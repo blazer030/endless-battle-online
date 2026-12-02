@@ -57,3 +57,5 @@ export const CompanionsEntranceFadeSeconds = 0.35
 export const PetHopSeconds = 0.5
 // 餵食成功時從柵欄浮起的字
 export const FeedEffectSeconds = 1.4
+// 背包頁動作成功的一行提示停留多久
+export const BagNoticeMilliseconds = 2_400

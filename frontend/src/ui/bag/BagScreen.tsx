@@ -1,32 +1,41 @@
-import { useEffect, useState, type CSSProperties } from "react"
-import type { ApiClient } from "../../api/client"
+import { useCallback, useEffect, useState, type CSSProperties } from "react"
+import { ApiError, type ApiClient } from "../../api/client"
 import {
   bagLayout,
   gridCells,
+  itemActions,
   readSortPreferences,
   sortFor,
   sortItems,
   toggleSort,
   writeSortPreferences,
+  type MainAction,
   type SortKey,
   type SortPreferences,
   type SortStorage,
 } from "../../game/bag"
 import { statChanges, statsWith, type StatsPreview } from "../../game/bagStats"
+import { noticeText, type Notice } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import {
   bagSlotsOf,
   categoryLabel,
   equippedIn,
+  errorMessage,
   isEquipment,
   itemCategories,
   meetsRequirements,
+  supplyEquipQuantity,
   type EquipmentSlot,
   type InventoryVo,
   type ItemCategory,
 } from "../../game/inventory"
 import { BackButton } from "../companions/BackButton"
+import { ActionWait } from "../feedback/ActionWait"
+import { FailurePopup } from "../feedback/FailurePopup"
+import { useActionFeedback } from "../feedback/useActionFeedback"
+import { BagNoticeMilliseconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
 import purse from "../../assets/town/purse.webp"
@@ -43,6 +52,7 @@ import iconRefineStone from "../../assets/bag/icon-refine-stone.webp"
 import iconStone from "../../assets/bag/icon-stone.webp"
 import iconWeapon from "../../assets/bag/icon-weapon.webp"
 import { CellContent } from "./BagCell"
+import { DetailActions } from "./DetailActions"
 import { ItemDetails, type DetailView } from "./ItemDetails"
 import { SortSlip } from "./SortSlip"
 import { StatsPanel } from "./StatsPanel"
@@ -152,6 +162,17 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
   // 關掉詳情卡時留著選中的那件，卡片帶著它滑出去
   const [selection, setSelection] = useState<Selection | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
+  const feedback = useActionFeedback()
+  const [failure, setFailure] = useState<string | null>(null)
+  const closeFailure = useCallback(() => setFailure(null), [])
+  // 每次成功都是新的物件，同一句也會重新計時
+  const [notice, setNotice] = useState<{ text: string } | null>(null)
+
+  useEffect(() => {
+    if (notice === null) return
+    const timer = setTimeout(() => setNotice(null), BagNoticeMilliseconds)
+    return () => clearTimeout(timer)
+  }, [notice])
   const data = load !== null && load !== "failed" ? load : null
   const shown = data === null ? null : bagSlotsOf(data.inventory, category)
   // 換分類、讀完、讀取失敗、擴充或道具數變了：可捲的高度會變，捲動提示要重算
@@ -219,8 +240,73 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
   const chooseCategory = (next: ItemCategory) => {
     setCategory(next)
     setSortOpen(false)
+    setNotice(null)
     closeDetail()
   }
+
+  // 送出動作：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、關卡、跳提示；失敗跳失敗彈窗，卡不關
+  const perform = async (send: () => Promise<{ inventory: InventoryVo; notice: Notice }>) => {
+    setNotice(null)
+    const outcome = await feedback.run(async () => {
+      const result = await send()
+      const character = await api.getMyCharacter().catch(() => null)
+      return { ...result, character }
+    })
+    if (!outcome.ok) {
+      setFailure(errorMessage(outcome.error instanceof ApiError ? outcome.error.reasons : []))
+      return
+    }
+    const { inventory, notice: done, character } = outcome.value
+    setLoad((current) =>
+      current === null || current === "failed"
+        ? current
+        : { inventory, character: character ?? current.character },
+    )
+    if (character !== null) onCharacterChange(character)
+    closeDetail()
+    setNotice({ text: noticeText(done) })
+  }
+
+  const runMain = (action: MainAction) => {
+    if (view === null || selection === null) return
+    const { item } = view
+    switch (action.kind) {
+      case "equip":
+        return perform(async () => ({
+          inventory: await api.equip(item.inventoryId),
+          notice: { kind: "equip", item },
+        }))
+      case "unequip":
+        if (selection.from !== "slot") return
+        return perform(async () => ({
+          inventory: await api.unequip(selection.slot),
+          notice: { kind: "unequip", item },
+        }))
+      case "supply": {
+        const quantity = supplyEquipQuantity(item)
+        return perform(async () => ({
+          inventory: await api.equip(item.inventoryId, quantity),
+          notice: { kind: "supply", item, quantity },
+        }))
+      }
+      case "use":
+        return perform(async () => {
+          const result = await api.useItem(item.inventoryId)
+          return {
+            inventory: result.inventory,
+            notice: { kind: "use", item, result, now: new Date() },
+          }
+        })
+    }
+  }
+
+  const actions =
+    data === null || view === null || selection === null
+      ? null
+      : itemActions(view.item, selection.from === "slot" ? selection.slot : "bag", {
+          inventory: data.inventory,
+          meetsRequirements: meetsRequirements(view.item, data.character),
+        })
   const chooseSort = (key: SortKey) => {
     const next = { ...preferences, [category]: toggleSort(sort, key) }
     setPreferences(next)
@@ -350,7 +436,10 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
         sort={sort}
         open={sortOpen && data !== null}
         disabled={data === null}
-        onToggle={() => setSortOpen((open) => !open)}
+        onToggle={() => {
+          setSortOpen((open) => !open)
+          setNotice(null)
+        }}
         onClose={() => setSortOpen(false)}
         onChoose={chooseSort}
       />
@@ -419,8 +508,24 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
           open={detailOpen && view !== null}
           character={data.character}
           onClose={closeDetail}
+          footer={
+            actions !== null && (
+              <DetailActions
+                actions={actions}
+                onSell={() => {}}
+                onMain={(action) => void runMain(action)}
+              />
+            )
+          }
         />
       )}
+      {notice !== null && (
+        <div className="bag__notice" role="status">
+          {notice.text}
+        </div>
+      )}
+      <ActionWait feedback={feedback} />
+      {failure !== null && <FailurePopup text={failure} onClose={closeFailure} />}
     </div>
   )
 }

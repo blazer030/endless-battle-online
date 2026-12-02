@@ -396,6 +396,18 @@
   --bag-worn-rgb: 80 170 150;
   --bag-worn-text: #b8eedd;
   --bag-worn-rim-rgb: 140 220 200;
+  --bag-button-text: #e8d8b4;
+  --bag-button-pressed-text: #fff2d6;
+  --bag-button-rim: #f0cf8a;
+  --bag-button-rim-rgb: 240 207 138;
+  --bag-primary-light: #b3262a;
+  --bag-primary: #7a1418;
+  --bag-primary-dark: #5e0e12;
+  --bag-primary-glow-rgb: 255 180 150;
+  --bag-primary-shade-rgb: 60 0 0;
+  --bag-primary-rim-inner: #6a4418;
+  --bag-notice-rgb: 36 23 12;
+  --bag-notice-text: #fbf3e2;
   --bag-cell-light-rgb: 255 235 200;
   --bag-cell-dark-rgb: 14 8 3;
   --bag-cell-floor-rgb: 20 12 5;

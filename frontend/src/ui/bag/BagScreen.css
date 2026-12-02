@@ -1308,3 +1308,116 @@
   text-align: right;
   color: var(--bag-effect);
 }
+
+/* 按鈕列：「賣出」靠左、主鈕紅色靠右 */
+.bag-detail__footer {
+  flex: 0 0 auto;
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.bag-button {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--bag-button-text);
+  background: rgb(var(--bag-box-rgb) / 0.3);
+  box-shadow: inset 0 0 0 1px rgb(var(--bag-well-rim-rgb) / 0.6);
+}
+
+.bag-button:not(:disabled):active {
+  color: var(--bag-button-pressed-text);
+  box-shadow: inset 0 0 0 1px var(--bag-button-rim);
+}
+
+.bag-button--primary {
+  color: var(--bag-button-pressed-text);
+  text-shadow: 0 1px 1px rgb(var(--bag-primary-shade-rgb) / 0.7);
+  background:
+    radial-gradient(
+      ellipse 60% 70% at 50% 0%,
+      rgb(var(--bag-primary-glow-rgb) / 0.35),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      var(--bag-primary-light),
+      var(--bag-primary) 60%,
+      var(--bag-primary-dark)
+    );
+  box-shadow:
+    inset 0 0 0 1px var(--bag-button-rim),
+    inset 0 0 0 2px var(--bag-primary-rim-inner),
+    inset 0 0 0 3px rgb(var(--bag-button-rim-rgb) / 0.55),
+    0 2px 4px rgb(var(--bag-box-rgb) / 0.4);
+}
+
+.bag-button--primary:not(:disabled):active {
+  filter: brightness(1.12);
+}
+
+.bag-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  filter: grayscale(0.5);
+}
+
+.bag-detail__sell {
+  margin-right: auto;
+  height: 38px;
+  padding: 0 18px;
+}
+
+.bag-detail__main {
+  min-width: 150px;
+  height: 38px;
+  font-size: 15px;
+}
+
+.bag-detail__warning {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--bag-worse);
+}
+
+/* 提示：一行帶結果，停 2.4 秒 */
+.bag__notice {
+  position: absolute;
+  left: 50%;
+  top: 400px;
+  z-index: 30;
+  max-width: 366px;
+  box-sizing: border-box;
+  padding: 8px 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 18px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--bag-notice-text);
+  background: rgb(var(--bag-notice-rgb) / 0.92);
+  box-shadow:
+    0 0 0 1px var(--bag-well-rim),
+    0 4px 12px rgb(var(--bag-detail-shadow-rgb) / 0.4);
+  transform: translateX(-50%);
+  animation: bag-notice-in 0.25s ease-out;
+}
+
+@keyframes bag-notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}

@@ -1,5 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { ApiError } from "../../api/client"
+import { ItemUseVo, type InventoryItem } from "../../game/inventory"
+import { BagNoticeMilliseconds } from "../../motion/timings"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
 import {
@@ -625,4 +628,263 @@ test("ScrollHints_FollowTheDetailBody", async () => {
   scrollTo(body, { scrollTop: 10, clientHeight: 200, scrollHeight: 400 })
 
   expect(hints(body)).toEqual({ top: true, bottom: true })
+})
+
+// 規格 bag-screen「Item actions」：各種道具的按鈕
+const buttonsOf = () =>
+  within(details())
+    .getAllByRole("button")
+    .filter((button) => button.getAttribute("aria-label") !== "關閉")
+    .map((button) => `${button.textContent}${button.hasAttribute("disabled") ? "（停用）" : ""}`)
+
+const openFrom = async (item: InventoryItem, tab: string) => {
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([item])) }),
+  })
+  fireEvent.click(screen.getByRole("tab", { name: tab }))
+  fireEvent.click(screen.getByRole("button", { name: item.name }))
+}
+
+test.each<[string, InventoryItem, string, string[]]>([
+  ["背包裡的裝備", steelSword, "武器", ["賣出", "裝備"]],
+  [
+    "條件不符的裝備",
+    makeBagItem({
+      inventoryId: 50,
+      name: "巨劍",
+      requires: { strength: 99, intelligence: 0, agility: 0, charisma: 0 },
+    }),
+    "武器",
+    ["賣出", "裝備（停用）"],
+  ],
+  ["補給藥劑", smallSupply, "道具", ["賣出", "放進補給欄"]],
+  [
+    "捕捉器",
+    makeBagItem({ inventoryId: 51, name: "捕獸網", category: "Consumable", consumable: "Capture" }),
+    "道具",
+    ["賣出", "放進補給欄"],
+  ],
+  [
+    "經驗膠囊",
+    makeBagItem({
+      inventoryId: 52,
+      name: "經驗膠囊",
+      category: "Consumable",
+      consumable: "ExperienceCapsule",
+    }),
+    "道具",
+    ["賣出", "使用"],
+  ],
+  [
+    "背包擴充券",
+    makeBagItem({
+      inventoryId: 53,
+      name: "擴充券",
+      category: "Consumable",
+      consumable: "BagExpansion",
+    }),
+    "道具",
+    ["賣出"],
+  ],
+  ["材料", ironOre, "材料", ["賣出"]],
+  ["勳章", makeBagItem({ inventoryId: 54, name: "勇氣勳章", category: "Medal" }), "勳章", []],
+])("Actions_%s", async (_, item, tab, expected) => {
+  await openFrom(item, tab)
+
+  expect(buttonsOf()).toEqual(expected)
+})
+
+test("Actions_WornItemOffersUnequip", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
+
+  expect(buttonsOf()).toEqual(["卸下"])
+})
+
+// 卸下時該類已滿：停用並說明
+test("Actions_UnequipBlockedWhenTheCategoryIsFull", async () => {
+  const inventory = bagWith([steelSword])
+  const full = {
+    ...inventory,
+    bag: inventory.bag.map((category) =>
+      category.category === "Weapon" ? { ...category, capacity: 1 } : category,
+    ),
+  }
+  await renderBag({ api: createBagApi({ getInventory: vi.fn().mockResolvedValue(full) }) })
+
+  fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
+
+  expect(buttonsOf()).toEqual(["卸下（停用）"])
+  expect(details()).toHaveTextContent("背包這一類已滿，卸不下來")
+})
+
+// 規格 Scenario「Equip from the grid」：換新畫面、關卡、提示、重讀角色
+test("Equip_ShowsTheNewBagAndReloadsTheCharacter", async () => {
+  const swapped = bagWith([wornSword], {
+    equipment: [{ slot: "Weapon", quantity: 1, item: steelSword }],
+  })
+  const richer = { ...fighter, money: 130_000 }
+  const api = createBagApi({
+    equip: vi.fn().mockResolvedValue(swapped),
+    getMyCharacter: vi.fn().mockResolvedValueOnce(fighter).mockResolvedValue(richer),
+  })
+  const { onCharacterChange } = await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "裝備" }))
+  await flush()
+
+  expect(api.equip).toHaveBeenCalledWith(2)
+  expect(screen.getByRole("button", { name: "武器：鋼劍" })).toBeInTheDocument()
+  expect(queryDetails()).not.toBeInTheDocument()
+  expect(screen.getByRole("status")).toHaveTextContent("已裝備 鋼劍")
+  expect(api.getMyCharacter).toHaveBeenCalledTimes(2)
+  expect(onCharacterChange).toHaveBeenLastCalledWith(richer)
+  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("130,000")
+})
+
+test("Unequip_SendsTheSlot", async () => {
+  const api = createBagApi({
+    unequip: vi.fn().mockResolvedValue(bagWith([steelSword, wornSword], { equipment: [] })),
+  })
+  await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "卸下" }))
+  await flush()
+
+  expect(api.unequip).toHaveBeenCalledWith("Weapon")
+  expect(screen.getByRole("button", { name: "武器：空" })).toBeInTheDocument()
+  expect(screen.getByRole("status")).toHaveTextContent("已卸下 鐵劍")
+})
+
+// 放進補給欄送整疊，最多 99
+test("Supply_SendsTheWholeStackUpTo99", async () => {
+  const stack = makeBagItem({ ...smallSupply, quantity: 120 })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([stack])),
+    equip: vi.fn().mockResolvedValue(bagWith([])),
+  })
+  await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "小補給藥劑" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "放進補給欄" }))
+  await flush()
+
+  expect(api.equip).toHaveBeenCalledWith(3, 99)
+  expect(screen.getByRole("status")).toHaveTextContent("小補給藥劑 ×99 放進補給欄")
+})
+
+test("Use_ShowsWhatTheBoxGave", async () => {
+  const box = makeBagItem({
+    inventoryId: 60,
+    name: "魔石寶箱",
+    category: "Consumable",
+    consumable: "StoneBox",
+    amount: 2,
+  })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([box])),
+    useItem: vi.fn().mockResolvedValue(
+      ItemUseVo.create({
+        inventory: bagWith([]),
+        obtained: ["紅魔石", "藍魔石"],
+        petName: null,
+        skillPoints: 0,
+        levelsGained: 0,
+        buff: null,
+      }),
+    ),
+  })
+  await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "魔石寶箱" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "使用" }))
+  await flush()
+
+  expect(api.useItem).toHaveBeenCalledWith(60)
+  expect(screen.getByRole("status")).toHaveTextContent("使用了 魔石寶箱：獲得 紅魔石、藍魔石")
+})
+
+// 等待中擋住第二次按下
+test("Actions_WaitingBlocksASecondPress", async () => {
+  const api = createBagApi({ equip: vi.fn(never) })
+  await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "裝備" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "裝備" }))
+  await flush()
+
+  expect(api.equip).toHaveBeenCalledTimes(1)
+})
+
+// 規格 Scenario「Failure keeps the card open」
+test("Actions_FailureShowsThePopupAndKeepsTheCard", async () => {
+  const api = createBagApi({ equip: vi.fn().mockRejectedValue(new ApiError(409, ["BAG_FULL"])) })
+  await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "裝備" }))
+  await flush()
+
+  const popup = screen.getByRole("alertdialog")
+  expect(popup).toHaveTextContent("背包已滿")
+  fireEvent.click(within(popup).getByRole("button", { name: "確定" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  expect(details()).toHaveTextContent("鋼劍")
+})
+
+// 提示停 2.4 秒；換分類時清掉
+test("Notice_DisappearsAfterItsTime", async () => {
+  const api = createBagApi({
+    unequip: vi.fn().mockResolvedValue(bagWith([steelSword, wornSword], { equipment: [] })),
+  })
+  await renderBag({ api })
+  fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "卸下" }))
+  await flush()
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(BagNoticeMilliseconds)
+  })
+
+  expect(screen.queryByRole("status")).not.toBeInTheDocument()
+})
+
+test("Notice_ClearsWhenTheCategoryChanges", async () => {
+  const api = createBagApi({
+    unequip: vi.fn().mockResolvedValue(bagWith([steelSword, wornSword], { equipment: [] })),
+  })
+  await renderBag({ api })
+  fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "卸下" }))
+  await flush()
+
+  fireEvent.click(screen.getByRole("tab", { name: "頭部" }))
+
+  expect(screen.queryByRole("status")).not.toBeInTheDocument()
+})
+
+// 重讀角色失敗：留著舊的、不報錯
+test("Actions_CharacterReloadFailureKeepsTheOldOne", async () => {
+  const api = createBagApi({
+    unequip: vi.fn().mockResolvedValue(bagWith([steelSword, wornSword], { equipment: [] })),
+    getMyCharacter: vi.fn().mockResolvedValueOnce(fighter).mockRejectedValue(new Error("offline")),
+  })
+  await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "卸下" }))
+  await flush()
+
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("128,400")
+  expect(screen.getByRole("status")).toHaveTextContent("已卸下 鐵劍")
 })
