@@ -50,6 +50,7 @@ public class ShopTests
         Assert.Equal(["INVALID_QUANTITY"], Shop.CanSell(TestItems.Entry(1, "sword"), Sword, 2));
         Assert.Empty(Shop.CanSell(TestItems.Entry(1, "supply", 10), Supply, 10));
         Assert.Equal(["INVALID_QUANTITY"], Shop.CanSell(TestItems.Entry(1, "supply", 10), Supply, 11));
+        Assert.Equal(["INVALID_QUANTITY"], Shop.CanSell(TestItems.Entry(1, "supply", 30), Supply, 31));
         Assert.Equal(["INVALID_QUANTITY"], Shop.CanSell(TestItems.Entry(1, "supply", 10), Supply, 0));
     }
 

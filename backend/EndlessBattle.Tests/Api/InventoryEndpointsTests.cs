@@ -166,6 +166,26 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, inventory.GetProperty("bonus").GetProperty("attack").GetInt32());
     }
 
+    // 規格 bag-actions「Bag and loadout」：穿著的護甲不在身體類、在 equipment 的 Body，加成算進 bonus
+    [Fact]
+    public async Task Get_ShowsWornArmorInTheLoadoutOnly()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var sword = await GiveAsync(characterId, "test-sword");
+        var armor = await GiveAsync(characterId, "test-armor");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = armor }, CancellationToken));
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        Assert.Empty(Category(inventory, "Body").GetProperty("items").EnumerateArray());
+        Assert.Equal(sword, Assert.Single(Category(inventory, "Weapon").GetProperty("items").EnumerateArray()).GetProperty("inventoryId").GetInt64());
+        var worn = Assert.Single(inventory.GetProperty("equipment").EnumerateArray());
+        Assert.Equal("Body", worn.GetProperty("slot").GetString());
+        Assert.Equal(armor, worn.GetProperty("item").GetProperty("inventoryId").GetInt64());
+        Assert.Equal(4, inventory.GetProperty("bonus").GetProperty("defense").GetInt32());
+    }
+
     // 每類容量＝15＋該類擴充：勳章 10 → 25、武器 5 → 20、其他 15
     [Fact]
     public async Task Get_ReportsCapacityPerCategory()

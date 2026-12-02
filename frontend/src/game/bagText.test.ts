@@ -229,7 +229,12 @@ describe("noticeText", () => {
       "賣出 小補給藥劑 ×3，獲得 30 金錢",
     ],
     [
-      "賣出一件",
+      "賣出一件（規格範例）",
+      { kind: "sell" as const, item: makeItem({ name: "鐵劍" }), quantity: 1, money: 100 },
+      "賣出 鐵劍，獲得 100 金錢",
+    ],
+    [
+      "賣出一件（千分位）",
       { kind: "sell" as const, item: makeItem({ name: "鐵劍" }), quantity: 1, money: 1000 },
       "賣出 鐵劍，獲得 1,000 金錢",
     ],

@@ -194,7 +194,7 @@ public class EconomyServiceTests
     {
         await AddCharacterAsync();
 
-        Assert.Equal(["ITEM_NOT_FOUND"], await ReasonsAsync(() => shop.SellAsync(AccountId, 999, 1, CancellationToken)));
+        Assert.Equal(["ITEM_NOT_FOUND"], await ReasonsAsync(() => shop.SellAsync(AccountId, 999999, 1, CancellationToken)));
     }
 
     [Fact]

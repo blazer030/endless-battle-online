@@ -842,12 +842,24 @@ test("Actions_WaitingBlocksASecondPress", async () => {
 })
 
 // 規格 Scenario「Failure keeps the card open」
+// 規格 Scenario「Failure keeps the card open」
 test("Actions_FailureShowsThePopupAndKeepsTheCard", async () => {
-  const api = createBagApi({ equip: vi.fn().mockRejectedValue(new ApiError(409, ["BAG_FULL"])) })
+  const box = makeBagItem({
+    inventoryId: 60,
+    name: "魔石寶箱",
+    category: "Consumable",
+    consumable: "StoneBox",
+    amount: 2,
+  })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([box])),
+    useItem: vi.fn().mockRejectedValue(new ApiError(409, ["BAG_FULL"])),
+  })
   await renderBag({ api })
 
-  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
-  fireEvent.click(within(details()).getByRole("button", { name: "裝備" }))
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "魔石寶箱" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "使用" }))
   await flush()
 
   const popup = screen.getByRole("alertdialog")
@@ -857,7 +869,7 @@ test("Actions_FailureShowsThePopupAndKeepsTheCard", async () => {
     await vi.advanceTimersByTimeAsync(1000)
   })
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
-  expect(details()).toHaveTextContent("鋼劍")
+  expect(details()).toHaveTextContent("魔石寶箱")
 })
 
 // 提示停 2.4 秒；換分類時清掉
@@ -1068,8 +1080,8 @@ test("Expand_TwiceInARow", async () => {
 test("Expand_SuccessFeedbackStaysInTheDialog", async () => {
   await renderBag({
     api: createBagApi({
-      getInventory: vi.fn().mockResolvedValue(bagWith([ticket(2)])),
-      expandBag: vi.fn().mockResolvedValue(withConsumableCapacity(bagWith([ticket(1)]), 20)),
+      getInventory: vi.fn().mockResolvedValue(withConsumableCapacity(bagWith([ticket(2)]), 20)),
+      expandBag: vi.fn().mockResolvedValue(withConsumableCapacity(bagWith([ticket(1)]), 25)),
     }),
   })
   fireEvent.click(screen.getByRole("tab", { name: "道具" }))
@@ -1080,7 +1092,7 @@ test("Expand_SuccessFeedbackStaysInTheDialog", async () => {
 
   const statuses = screen.getAllByRole("status")
   expect(statuses).toHaveLength(1)
-  expect(within(expansionDialog()).getByRole("status")).toHaveTextContent("道具欄 +5 格，共 20 格")
+  expect(within(expansionDialog()).getByRole("status")).toHaveTextContent("道具欄 +5 格，共 25 格")
   expect(within(expansionDialog()).getByText("+5")).toHaveAttribute("aria-hidden", "true")
 })
 

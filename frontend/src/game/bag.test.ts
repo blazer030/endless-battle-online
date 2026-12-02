@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 import { makeInventory, makeItem } from "../test/fixtures"
 import {
   bagLayout,
+  bagRevealOrigin,
   defaultSort,
   expansionTickets,
   gridCells,
@@ -415,4 +416,9 @@ describe("expansionTickets", () => {
   test("沒有券", () => {
     expect(expansionTickets(makeInventory([]))).toEqual({ first: null, quantity: 0 })
   })
+})
+
+// 城鎮「背包」紙籤的位置，進出背包頁的展開圓心（跟角色頁一樣在 GameScreen 用）
+test("bagRevealOrigin_IsTheBagSign", () => {
+  expect(bagRevealOrigin()).toEqual({ x: 311, y: 255 })
 })
