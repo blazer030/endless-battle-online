@@ -64,7 +64,11 @@ test("Tabs_ArrowKeysHomeAndEndMoveSelectionAndFocus", async () => {
 })
 
 test("ItemDetail_WeaponWithSkill_ShowsSkillLine", () => {
-  render(<ItemDetail item={makeItem({ weaponSkill: { name: "爆氣", level: 2, rate: 12 } })} />)
+  render(
+    <ItemDetail
+      item={makeItem({ weaponSkill: { skillId: "burst", name: "爆氣", level: 2, rate: 12 } })}
+    />,
+  )
 
   expect(screen.getByText("附帶技能 爆氣 Lv2（發動率 12%）")).toBeInTheDocument()
 })

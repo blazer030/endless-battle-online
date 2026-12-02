@@ -2,7 +2,13 @@ import { HonourShopVo, type HonourItemDetail } from "../game/honour"
 import { MercenaryOverviewVo } from "../game/mercenaries"
 import { PetsVo, type Pet } from "../game/pets"
 import { MissionBoardVo, type Mission } from "../game/missions"
-import { InventoryVo, ShopItemVo, type InventoryItem, type StatBonus } from "../game/inventory"
+import {
+  InventoryVo,
+  itemCategoryIds,
+  ShopItemVo,
+  type InventoryItem,
+  type StatBonus,
+} from "../game/inventory"
 import type { WorldAreaVo, WorldPlace } from "../game/world"
 import type { AdvanceSummary } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
@@ -215,30 +221,21 @@ export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem 
   refineStoneLevel: null,
   enhanced: false,
   weaponSkill: null,
+  contentOrder: 0,
+  elixir: null,
+  stone: null,
+  refineRanges: [],
+  key: null,
   ...overrides,
 })
 
-// 十一個分類都列出，道具依分類放進對應的格子；容量同後端預設 15
+// 十二個分類都列出，道具依分類放進對應的格子；容量同後端預設 15
 export const makeInventory = (
   items: InventoryItem[] = [],
   overrides: Partial<InventoryVo> = {},
 ): InventoryVo =>
   InventoryVo.create({
-    bag: (
-      [
-        "Weapon",
-        "Head",
-        "Body",
-        "Hand",
-        "Foot",
-        "Accessory",
-        "Consumable",
-        "Stone",
-        "RefineStone",
-        "Material",
-        "Medal",
-      ] as const
-    ).map((category) => ({
+    bag: itemCategoryIds.map((category) => ({
       category,
       capacity: 15,
       items: items.filter((item) => item.category === category),

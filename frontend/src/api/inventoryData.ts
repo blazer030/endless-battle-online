@@ -4,15 +4,21 @@ import {
   InventoryVo,
   itemCategoryIds,
   ItemUseVo,
+  refineStats,
   ShopItemVo,
   type BagCategory,
   type EquipmentRequirement,
   type EquippedItem,
   type InventoryItem,
+  type ItemElixir,
+  type ItemKey,
+  type ItemStone,
+  type RefineRange,
   type Socket,
   type StatBonus,
   type WeaponSkill,
 } from "../game/inventory"
+import { buffKinds } from "../game/buffs"
 import { BuffConverter } from "./lodgingData"
 import {
   parseArray,
@@ -68,9 +74,52 @@ const toWeaponSkill = (value: unknown, path: string): WeaponSkill | null => {
   if (value === null) return null
   const dto = parseObject(value, path)
   return {
+    skillId: parseString(dto.skillId, `${path}.skillId`),
     name: parseString(dto.name, `${path}.name`),
     level: parseNumber(dto.level, `${path}.level`),
     rate: parseNumber(dto.rate, `${path}.rate`),
+  }
+}
+
+const toElixir = (value: unknown, path: string): ItemElixir | null => {
+  if (value === null) return null
+  const dto = parseObject(value, path)
+  return {
+    kind: parseOneOf(dto.kind, buffKinds, `${path}.kind`),
+    multiplier: parseNumber(dto.multiplier, `${path}.multiplier`),
+    seconds: parseNumber(dto.seconds, `${path}.seconds`),
+  }
+}
+
+const toNullableStatBonus = (value: unknown, path: string): StatBonus | null =>
+  value === null ? null : toStatBonus(value, path)
+
+const toStone = (value: unknown, path: string): ItemStone | null => {
+  if (value === null) return null
+  const dto = parseObject(value, path)
+  return {
+    random: parseBoolean(dto.random, `${path}.random`),
+    fixed: toStatBonus(dto.fixed, `${path}.fixed`),
+    minimum: toNullableStatBonus(dto.minimum, `${path}.minimum`),
+    maximum: toNullableStatBonus(dto.maximum, `${path}.maximum`),
+  }
+}
+
+const toRefineRange = (value: unknown, path: string): RefineRange => {
+  const dto = parseObject(value, path)
+  return {
+    stat: parseOneOf(dto.stat, refineStats, `${path}.stat`),
+    minimum: parseNumber(dto.minimum, `${path}.minimum`),
+    maximum: parseNumber(dto.maximum, `${path}.maximum`),
+  }
+}
+
+const toKey = (value: unknown, path: string): ItemKey | null => {
+  if (value === null) return null
+  const dto = parseObject(value, path)
+  return {
+    placeName: parseString(dto.placeName, `${path}.placeName`),
+    seconds: parseNumber(dto.seconds, `${path}.seconds`),
   }
 }
 
@@ -99,6 +148,11 @@ export const toInventoryItem = (value: unknown, path: string): InventoryItem => 
     refineStoneLevel: parseNullableNumber(dto.refineStoneLevel, `${path}.refineStoneLevel`),
     enhanced: parseBoolean(dto.enhanced, `${path}.enhanced`),
     weaponSkill: toWeaponSkill(dto.weaponSkill, `${path}.weaponSkill`),
+    contentOrder: parseNumber(dto.contentOrder, `${path}.contentOrder`),
+    elixir: toElixir(dto.elixir, `${path}.elixir`),
+    stone: toStone(dto.stone, `${path}.stone`),
+    refineRanges: parseArray(dto.refineRanges, `${path}.refineRanges`, toRefineRange),
+    key: toKey(dto.key, `${path}.key`),
   }
 }
 

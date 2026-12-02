@@ -337,7 +337,11 @@ test("BagScreen_EquipCandidatesShowRequirementsAndCrimsonForUnmet", async () => 
 })
 
 test("BagScreen_EquippedWeaponPanelShowsItsSkill", async () => {
-  const worn = { ...sword, inventoryId: 9, weaponSkill: { name: "爆氣", level: 2, rate: 12 } }
+  const worn = {
+    ...sword,
+    inventoryId: 9,
+    weaponSkill: { skillId: "burst", name: "爆氣", level: 2, rate: 12 },
+  }
   renderBag(
     createFakeApi({
       getInventory: vi

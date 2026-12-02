@@ -1,6 +1,6 @@
 import { errorText, GenericErrorText } from "./errorText"
 import { formatNumber } from "./format"
-import { buffLabel, durationMinutes, type BuffVo } from "./buffs"
+import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
 import type { CharacterVo } from "./character"
 
@@ -77,9 +77,52 @@ export type Socket = {
   readonly rolled: StatBonus
 }
 
-export type WeaponSkill = { readonly name: string; readonly level: number; readonly rate: number }
+export type WeaponSkill = {
+  readonly skillId: string
+  readonly name: string
+  readonly level: number
+  readonly rate: number
+}
 
-// refineStoneLevel 只有精鍊石才有值；jobId 為 null 表示不限職業
+export type ItemElixir = {
+  readonly kind: BuffKind
+  readonly multiplier: number
+  readonly seconds: number
+}
+
+// minimum、maximum 只有隨機魔石有值
+export type ItemStone = {
+  readonly random: boolean
+  readonly fixed: StatBonus
+  readonly minimum: StatBonus | null
+  readonly maximum: StatBonus | null
+}
+
+// 精鍊石可能帶的能力，依後端送來的順序
+export const refineStats = [
+  "attack",
+  "magicAttack",
+  "defense",
+  "magicDefense",
+  "strength",
+  "intelligence",
+  "life",
+  "vitality",
+  "agility",
+  "charisma",
+  "faith",
+] as const
+export type RefineStat = (typeof refineStats)[number]
+
+export type RefineRange = {
+  readonly stat: RefineStat
+  readonly minimum: number
+  readonly maximum: number
+}
+
+export type ItemKey = { readonly placeName: string; readonly seconds: number }
+
+// refineStoneLevel 只有精鍊石才有值；jobId 為 null 表示不限職業；contentOrder 是內容清單的位置，依種類排序用
 export type InventoryItem = {
   readonly inventoryId: number
   readonly itemId: string
@@ -103,6 +146,11 @@ export type InventoryItem = {
   readonly refineStoneLevel: number | null
   readonly enhanced: boolean
   readonly weaponSkill: WeaponSkill | null
+  readonly contentOrder: number
+  readonly elixir: ItemElixir | null
+  readonly stone: ItemStone | null
+  readonly refineRanges: readonly RefineRange[]
+  readonly key: ItemKey | null
 }
 
 export type BagCategory = {

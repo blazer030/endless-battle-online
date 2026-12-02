@@ -19,7 +19,8 @@ const sword = makeItem({
       rolled: { ...makeItem().refineBonus, attack: 5 },
     },
   ],
-  weaponSkill: { name: "爆氣", level: 2, rate: 15 },
+  weaponSkill: { skillId: "burst", name: "爆氣", level: 2, rate: 15 },
+  contentOrder: 3,
 })
 const supply = makeItem({
   inventoryId: 8,
@@ -31,7 +32,41 @@ const supply = makeItem({
   supplyHealthPoints: 50,
   supplyManaPoints: 25,
 })
-const inventory = makeInventory([sword, supply], {
+const elixir = makeItem({
+  inventoryId: 9,
+  itemId: "test-exp-elixir",
+  category: "Consumable",
+  consumable: "Elixir",
+  elixir: { kind: "Experience", multiplier: 1.5, seconds: 3600 },
+})
+const randomStone = makeItem({
+  inventoryId: 10,
+  itemId: "test-random-stone",
+  category: "Stone",
+  stone: {
+    random: true,
+    fixed: makeItem().refineBonus,
+    minimum: { ...makeItem().refineBonus, attack: 1 },
+    maximum: { ...makeItem().refineBonus, attack: 5 },
+  },
+})
+const refineStone = makeItem({
+  inventoryId: 11,
+  itemId: "test-refine-stone",
+  category: "RefineStone",
+  refineStoneLevel: 1,
+  refineRanges: [
+    { stat: "attack", minimum: 1, maximum: 2 },
+    { stat: "defense", minimum: 1, maximum: 2 },
+  ],
+})
+const key = makeItem({
+  inventoryId: 12,
+  itemId: "test-key",
+  category: "Key",
+  key: { placeName: "測試禁地", seconds: 3600 },
+})
+const inventory = makeInventory([sword, supply, elixir, randomStone, refineStone, key], {
   equipment: [{ slot: "Supply", quantity: 5, item: supply }],
 })
 const inventoryDto = asDto(inventory)
@@ -62,6 +97,54 @@ test("InventoryConverter_MissingSupplyAmountNamesThePath", () => {
 
   expect(parseFailure(() => InventoryConverter.toVo(dto)).path).toBe(
     "inventory.bag[6].items[0].supplyHealthPoints",
+  )
+})
+
+test("InventoryConverter_KeepsTheBagScreenFields", () => {
+  const bag = InventoryConverter.toVo(inventoryDto).bag.flatMap((category) => category.items)
+  const find = (itemId: string) => bag.find((item) => item.itemId === itemId)!
+
+  expect(find("test-sword").contentOrder).toBe(3)
+  expect(find("test-sword").weaponSkill?.skillId).toBe("burst")
+  expect(find("test-exp-elixir").elixir).toEqual({
+    kind: "Experience",
+    multiplier: 1.5,
+    seconds: 3600,
+  })
+  expect(find("test-random-stone").stone?.maximum?.attack).toBe(5)
+  expect(find("test-refine-stone").refineRanges.map((range) => range.stat)).toEqual([
+    "attack",
+    "defense",
+  ])
+  expect(find("test-key").key).toEqual({ placeName: "測試禁地", seconds: 3600 })
+  expect(find("test-sword").elixir).toBeNull()
+  expect(find("test-sword").stone).toBeNull()
+  expect(find("test-sword").key).toBeNull()
+  expect(find("test-sword").refineRanges).toEqual([])
+})
+
+test.each([
+  ["contentOrder", "inventory.bag[0].items[0].contentOrder"],
+  ["elixir", "inventory.bag[0].items[0].elixir"],
+  ["stone", "inventory.bag[0].items[0].stone"],
+  ["refineRanges", "inventory.bag[0].items[0].refineRanges"],
+  ["key", "inventory.bag[0].items[0].key"],
+])("InventoryConverter_Missing_%s_NamesThePath", (field, path) => {
+  const dto = asDto(inventoryDto)
+  delete (dto.bag as { items: Record<string, unknown>[] }[])[0].items[0][field]
+
+  expect(parseFailure(() => InventoryConverter.toVo(dto)).path).toBe(path)
+})
+
+test("InventoryConverter_RejectsAnUnknownRefineStat", () => {
+  const dto = asDto(inventoryDto)
+  const refineStones = (
+    dto.bag as { category: string; items: { refineRanges: { stat: string }[] }[] }[]
+  ).find((entry) => entry.category === "RefineStone")!
+  refineStones.items[0].refineRanges[0].stat = "luck"
+
+  expect(parseFailure(() => InventoryConverter.toVo(dto)).path).toBe(
+    "inventory.bag[8].items[0].refineRanges[0].stat",
   )
 })
 
