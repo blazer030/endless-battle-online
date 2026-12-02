@@ -184,6 +184,32 @@ public sealed class InventoryService(
                 outcome.Buff is { } drunk ? BuffView.Of(drunk, content) : null);
         }, cancellationToken);
 
+    // 用背包裡的一張擴充券擴充指定分類：以版本鎖寫入角色的擴充 → 扣一張券。拒絕時什麼都不寫
+    public Task<InventoryView> ExpandAsync(long accountId, long inventoryId, ItemCategory category, CancellationToken cancellationToken) =>
+        unitOfWork.RunAsync(async cancellationToken =>
+        {
+            var character = await FindCharacterAsync(accountId, cancellationToken);
+            var state = await LoadAsync(character.Id, cancellationToken);
+            var entry = FindInBag(state, inventoryId);
+            var result = BagExpansion.Expand(character.BagExpansions, content.GetItem(entry.ItemId), category);
+            if (result.Reasons.Count > 0)
+            {
+                throw new InputValidationException("這個道具不能擴充背包", result.Reasons);
+            }
+
+            var updated = await characters.UpdateAsync(character with { BagExpansions = result.Expansions }, cancellationToken);
+            if (entry.Quantity > 1)
+            {
+                await inventory.UpdateQuantityAsync(updated.Id, entry.Id, entry.Quantity - 1, cancellationToken);
+            }
+            else
+            {
+                await inventory.RemoveAsync(updated.Id, entry.Id, cancellationToken);
+            }
+
+            return await ViewAsync(updated, cancellationToken);
+        }, cancellationToken);
+
     // 從背包那一格分出 quantity 個放到補給欄（整格裝上時直接引用該列）；原本的補給品先算好能放回背包才動手
     private async Task EquipSupplyAsync(
         Character character, InventoryState state, InventoryEntry entry, ItemDefinition item, int quantity, CancellationToken cancellationToken)

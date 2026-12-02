@@ -120,6 +120,87 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.All(capacities.Where(pair => pair.Key is not ("Medal" or "Weapon")), pair => Assert.Equal(15, pair.Value));
     }
 
+    private async Task<int> VersionAsync(long characterId)
+    {
+        await using var context = database.CreateDbContext();
+        return await context.Characters.Where(character => character.Id == characterId).Select(character => character.Version).SingleAsync(CancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<string>> ReasonsOf400Async(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        return problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()!).ToList();
+    }
+
+    private static IReadOnlyDictionary<string, int> Capacities(JsonElement inventory) =>
+        inventory.GetProperty("bag").EnumerateArray()
+            .ToDictionary(bag => bag.GetProperty("category").GetString()!, bag => bag.GetProperty("capacity").GetInt32());
+
+    // 3 張擴充券擴勳章兩次：勳章 25、券剩 1 張、其他 15
+    [Fact]
+    public async Task Expand_AddsTicketAmountToCategory()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var ticket = await GiveAsync(characterId, "test-bag-expansion", 3);
+
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/expand", new { inventoryId = ticket, category = "Medal" }, CancellationToken));
+        var inventory = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/expand", new { inventoryId = ticket, category = "Medal" }, CancellationToken));
+
+        var capacities = Capacities(inventory);
+        Assert.Equal(25, capacities["Medal"]);
+        Assert.All(capacities.Where(pair => pair.Key != "Medal"), pair => Assert.Equal(15, pair.Value));
+        var stack = Category(inventory, "Consumable").GetProperty("items").EnumerateArray().Single(item => item.GetProperty("inventoryId").GetInt64() == ticket);
+        Assert.Equal(1, stack.GetProperty("quantity").GetInt32());
+    }
+
+    // 規格的四種拒絕，加上不在 12 類裡的數字分類：回 400 與原因，背包、容量、版本都不變
+    [Fact]
+    public async Task Expand_RefusesWithReason()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var ticket = await GiveAsync(characterId, "test-bag-expansion", 2);
+        var supply = await GiveAsync(characterId, "test-supply", 3);
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+        var version = await VersionAsync(characterId);
+
+        object[] requests =
+        [
+            new { inventoryId = 999999, category = "Medal" },
+            new { inventoryId = supply, category = "Medal" },
+            new { inventoryId = ticket, category = "Pocket" },
+            new { inventoryId = ticket },
+            new { inventoryId = ticket, category = 99 },
+        ];
+        var reasons = new List<IReadOnlyList<string>>();
+        foreach (var request in requests)
+        {
+            reasons.Add(await ReasonsOf400Async(await client.PostAsJsonAsync("/api/inventory/expand", request, CancellationToken)));
+        }
+
+        Assert.Equal([["ITEM_NOT_FOUND"], ["NOT_USABLE"], ["REQUEST_INVALID"], ["REQUEST_INVALID"], ["REQUEST_INVALID"]], reasons);
+        var after = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+        Assert.Equal(before.GetRawText(), after.GetRawText());
+        Assert.Equal(version, await VersionAsync(characterId));
+    }
+
+    // 擴充券從「使用」用：400 NOT_USABLE，數量不變
+    [Fact]
+    public async Task Use_RefusesBagExpansionTicket()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var ticket = await GiveAsync(characterId, "test-bag-expansion", 2);
+
+        var response = await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = ticket }, CancellationToken);
+
+        Assert.Equal(["NOT_USABLE"], await ReasonsOf400Async(response));
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+        Assert.Equal(2, Category(inventory, "Consumable").GetProperty("items")[0].GetProperty("quantity").GetInt32());
+    }
+
     [Fact]
     public async Task Get_ReturnsRefineStoneLevel_OnlyForRefineStones()
     {

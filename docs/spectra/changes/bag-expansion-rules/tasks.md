@@ -9,8 +9,8 @@
 
 ## 3. 擴充券
 
-- [ ] 3.1 照設計「擴充券增加道具的 amount 格」在 Domain 新增 `Items/BagExpansion.Expand`（道具是 `BagExpansion` 時回傳該類加上 amount 的新 `BagExpansions`，否則 `NOT_USABLE`），`ConsumableUse` 對 `BagExpansion` 改成 `NOT_USABLE`、拿掉設定 `BagBonus` 的分支；`TestContent/items.json` 的 `test-bag-expansion` 改成 amount 5。先寫 `BagExpansionTests.Expand_AddsItemAmountToCategory`、`Expand_RefusesNonExpansionItem` 與 `ConsumableUseTests` 的 `BagExpansion` 不能使用，原本 `Use_BagExpansionSetsNotAdds` 這類舊規則測試刪除。 [after: 2.2]
-- [ ] 3.2 照設計「擴充 API 指定擴充券那一疊與分類」新增 `InventoryService.ExpandAsync` 與 `POST /api/inventory/expand`（`{ inventoryId, category }` → `InventoryResponse`），達成「Bag expansion ticket」的擴充與拒絕：先寫 Testcontainers 的 `InventoryEndpointsTests.Expand_AddsTicketAmountToCategory`（3 張擴勳章兩次 → 容量 25、剩 1 張、其他 15）、`Expand_RefusesWithReason`（規格表四列：`ITEM_NOT_FOUND`、`NOT_USABLE`、`REQUEST_INVALID` ×2，背包與版本不變）、`Use_RefusesBagExpansionTicket`；`dotnet build` 重產 `backend/openapi`，`frontend` 與 `admin` 執行 `pnpm generate:api`。 [after: 3.1]
+- [x] 3.1 照設計「擴充券增加道具的 amount 格」在 Domain 新增 `Items/BagExpansion.Expand`（道具是 `BagExpansion` 時回傳該類加上 amount 的新 `BagExpansions`，否則 `NOT_USABLE`），`ConsumableUse` 對 `BagExpansion` 改成 `NOT_USABLE`、拿掉設定 `BagBonus` 的分支；`TestContent/items.json` 的 `test-bag-expansion` 改成 amount 5。先寫 `BagExpansionTests.Expand_AddsItemAmountToCategory`、`Expand_RefusesNonExpansionItem` 與 `ConsumableUseTests` 的 `BagExpansion` 不能使用，原本 `Use_BagExpansionSetsNotAdds` 這類舊規則測試刪除。 [after: 2.2]
+- [x] 3.2 照設計「擴充 API 指定擴充券那一疊與分類」新增 `InventoryService.ExpandAsync` 與 `POST /api/inventory/expand`（`{ inventoryId, category }` → `InventoryResponse`），達成「Bag expansion ticket」的擴充與拒絕：先寫 Testcontainers 的 `InventoryEndpointsTests.Expand_AddsTicketAmountToCategory`（3 張擴勳章兩次 → 容量 25、剩 1 張、其他 15）、`Expand_RefusesWithReason`（規格表四列：`ITEM_NOT_FOUND`、`NOT_USABLE`、`REQUEST_INVALID` ×2，背包與版本不變）、`Use_RefusesBagExpansionTicket`；`dotnet build` 重產 `backend/openapi`，`frontend` 與 `admin` 執行 `pnpm generate:api`。 [after: 3.1]
 
 ## 4. 擴充券取代舊背包
 

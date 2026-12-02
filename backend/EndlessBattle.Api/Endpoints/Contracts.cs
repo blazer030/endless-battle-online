@@ -339,6 +339,9 @@ public sealed record UnequipRequest(EquipmentSlot? Slot);
 
 public sealed record UseItemRequest(long? InventoryId);
 
+// InventoryId：背包擴充券那一疊；Category：要擴充的分類
+public sealed record ExpandBagRequest(long? InventoryId, ItemCategory? Category);
+
 // Obtained：開出的道具名稱，依抽出順序；PetName：寵物蛋孵出的寵物；SkillPoints：加在目前職業的技能點；LevelsGained：經驗膠囊造成的升級數；
 // Buff：喝下的密藥
 public sealed record UseItemResponse(

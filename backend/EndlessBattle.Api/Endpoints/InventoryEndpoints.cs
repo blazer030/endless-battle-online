@@ -43,6 +43,13 @@ public static class InventoryEndpoints
                 result.Buff is { } buff ? CharacterEndpoints.ToResponse(buff) : null));
         });
 
+        inventory.MapPost("/expand", async (ExpandBagRequest request, ClaimsPrincipal user, InventoryService service, CancellationToken cancellationToken) =>
+        {
+            var inventoryId = request.InventoryId ?? throw RequestErrors.Invalid("缺少擴充券 id");
+            var category = request.Category is { } value && Enum.IsDefined(value) ? value : throw RequestErrors.Invalid("缺少或不認得的分類");
+            return TypedResults.Ok(ToResponse(await service.ExpandAsync(user.GetAccountId(), inventoryId, category, cancellationToken)));
+        });
+
         return app;
     }
 

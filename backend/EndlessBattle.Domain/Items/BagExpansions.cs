@@ -15,10 +15,6 @@ public sealed class BagExpansions : IEquatable<BagExpansions>
     public static BagExpansions From(IReadOnlyDictionary<ItemCategory, int> slots) =>
         new(slots.Where(pair => pair.Value > 0).ToDictionary(pair => pair.Key, pair => pair.Value));
 
-    // 舊規則：一個擴充值只給道具與魔石
-    public static BagExpansions Legacy(int bagBonus) =>
-        From(new Dictionary<ItemCategory, int> { [ItemCategory.Consumable] = bagBonus, [ItemCategory.Stone] = bagBonus });
-
     public int SlotsFor(ItemCategory category) => slots.GetValueOrDefault(category);
 
     public BagExpansions Add(ItemCategory category, int added)

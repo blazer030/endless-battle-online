@@ -18,17 +18,23 @@ public class ConsumableUseTests
 
     private static UseContext Context(Character character) => new(character, Warrior, 0, [], []);
 
-    // 擴充只在加成會變大時可用；目前已 ≥ 擴充格數 → NO_EFFECT
+    // 倉庫擴充只在加成會變大時可用；目前已 ≥ 擴充格數 → NO_EFFECT
     [Theory]
     [InlineData(4, new string[0])]
     [InlineData(5, new[] { "NO_EFFECT" })]
     [InlineData(8, new[] { "NO_EFFECT" })]
-    public void CanUse_ExpansionNeedsEffect(int bonus, string[] expected)
+    public void CanUse_DepotExpansionNeedsEffect(int bonus, string[] expected)
     {
-        var character = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { BagExpansions = BagExpansions.Legacy(bonus), DepotBonus = bonus };
+        var character = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { DepotBonus = bonus };
 
-        Assert.Equal(expected, ConsumableUse.CanUse(Context(character), BagExpansion));
         Assert.Equal(expected, ConsumableUse.CanUse(Context(character), DepotExpansion));
+    }
+
+    // 背包擴充券要指定分類，只能從擴充 API 用，不能從「使用」用
+    [Fact]
+    public void CanUse_RejectsBagExpansion()
+    {
+        Assert.Equal(["NOT_USABLE"], ConsumableUse.CanUse(Context(Hero), BagExpansion));
     }
 
     [Fact]
@@ -231,7 +237,7 @@ public class ConsumableUseTests
     [Fact]
     public void StoneBoxFits_AllCandidatesStackable()
     {
-        var expanded = Hero with { BagExpansions = BagExpansions.Legacy(5) };
+        var expanded = Hero with { BagExpansions = BagExpansions.None.Add(ItemCategory.Stone, 5) };
 
         Assert.True(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 2), StoneBag(20)));
     }
@@ -240,7 +246,7 @@ public class ConsumableUseTests
     [Fact]
     public void StoneBoxFits_FullStacksNeedNewSlots()
     {
-        var expanded = Hero with { BagExpansions = BagExpansions.Legacy(5) };
+        var expanded = Hero with { BagExpansions = BagExpansions.None.Add(ItemCategory.Stone, 5) };
 
         Assert.False(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 1), StoneBag(20, InventoryRules.StackLimit)));
     }

@@ -292,29 +292,28 @@ public class InventoryServiceTests
         Assert.Equal(14, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Base.Strength);
     }
 
-    // 擴充是「設定」為 5，不是累加：3 → 5（累加會變 8）；道具與魔石分類變 20 格
+    // 倉庫擴充是「設定」為 5，不是累加：3 → 5（累加會變 8）
     [Fact]
-    public async Task Use_BagExpansionSetsNotAdds()
+    public async Task Use_DepotExpansionSetsNotAdds()
     {
-        var character = await AddCharacterAsync(character => character with { BagExpansions = BagExpansions.Legacy(3), DepotBonus = 3 });
+        var character = await AddCharacterAsync(character => character with { DepotBonus = 3 });
 
-        var view = (await service.UseAsync(AccountId, await GiveAsync(character, "test-bag-expansion"), CancellationToken)).Inventory;
         await service.UseAsync(AccountId, await GiveAsync(character, "test-depot-expansion"), CancellationToken);
 
-        var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal((5, 5), (stored!.BagExpansions.SlotsFor(ItemCategory.Consumable), stored.DepotBonus));
-        Assert.Equal(20, view.Bag.Single(bag => bag.Category == ItemCategory.Consumable).Capacity);
-        Assert.Equal(15, view.Bag.Single(bag => bag.Category == ItemCategory.Material).Capacity);
+        Assert.Equal(5, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.DepotBonus);
     }
 
+    // 背包擴充券不能從「使用」用：400 NOT_USABLE，數量不變、不寫角色
     [Fact]
-    public async Task Use_ExpansionFromZero()
+    public async Task Use_RefusesBagExpansionTicket()
     {
         var character = await AddCharacterAsync();
+        var ticket = await GiveAsync(character, "test-bag-expansion", 2);
 
-        await service.UseAsync(AccountId, await GiveAsync(character, "test-bag-expansion"), CancellationToken);
+        Assert.Equal(["NOT_USABLE"], await ReasonsAsync(() => service.UseAsync(AccountId, ticket, CancellationToken)));
 
-        Assert.Equal(5, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.BagExpansions.SlotsFor(ItemCategory.Consumable));
+        Assert.Equal([2], (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => entry.Quantity));
+        Assert.Empty(log);
     }
 
     [Theory]
@@ -395,14 +394,12 @@ public class InventoryServiceTests
     [InlineData(8)]
     public async Task Use_ExpansionRejectedWhenNoEffect(int bonus)
     {
-        var character = await AddCharacterAsync(character => character with { BagExpansions = BagExpansions.Legacy(bonus), DepotBonus = bonus });
-        var bag = await GiveAsync(character, "test-bag-expansion", 2);
+        var character = await AddCharacterAsync(character => character with { DepotBonus = bonus });
         var depot = await GiveAsync(character, "test-depot-expansion");
 
-        Assert.Equal(["NO_EFFECT"], await ReasonsAsync(() => service.UseAsync(AccountId, bag, CancellationToken)));
         Assert.Equal(["NO_EFFECT"], await ReasonsAsync(() => service.UseAsync(AccountId, depot, CancellationToken)));
 
-        Assert.Equal([2, 1], (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => entry.Quantity));
+        Assert.Equal([1], (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => entry.Quantity));
         Assert.Empty(log);
     }
 

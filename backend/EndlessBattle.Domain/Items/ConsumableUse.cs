@@ -20,11 +20,10 @@ public static class ConsumableUse
     // 魔石寶箱 rand(1,100)：≤ 60 等級 1、61～90 等級 2、91～100 等級 3
     private const int ClassOneMax = 60, ClassTwoMax = 90;
 
-    // 原因代碼：NOT_USABLE（補給品、裝備、材料等不能從背包直接使用）、NO_EFFECT（擴充格數不比目前多）、PETS_FULL（寵物蛋）
+    // 原因代碼：NOT_USABLE（補給品、捕捉道具、背包擴充券、裝備、材料等不能從背包直接使用）、NO_EFFECT（倉庫擴充格數不比目前多）、PETS_FULL（寵物蛋）
     public static IReadOnlyList<string> CanUse(UseContext context, ItemDefinition item) => item.Consumable switch
     {
         ConsumableKind.StatPotion => [],
-        ConsumableKind.BagExpansion => item.Amount > context.Character.BagExpansions.SlotsFor(ItemCategory.Consumable) ? [] : [ErrorCodes.NoEffect],
         ConsumableKind.DepotExpansion => item.Amount > context.Character.DepotBonus ? [] : [ErrorCodes.NoEffect],
         ConsumableKind.StoneBox or ConsumableKind.RefineBox or ConsumableKind.ProficiencyBook or ConsumableKind.ExperienceCapsule
             or ConsumableKind.Elixir => [],
@@ -43,8 +42,7 @@ public static class ConsumableUse
         return item.Consumable switch
         {
             ConsumableKind.StatPotion => Changed(character with { Base = item.Bonus.AddTo(character.Base) }),
-            // 擴充是設定成道具的格數，不累加
-            ConsumableKind.BagExpansion => Changed(character with { BagExpansions = BagExpansions.Legacy(item.Amount) }),
+            // 倉庫擴充是設定成道具的格數，不累加
             ConsumableKind.DepotExpansion => Changed(character with { DepotBonus = item.Amount }),
             ConsumableKind.StoneBox => Granted(character, OpenStoneBox(context.AllItems, item.Amount, random)),
             ConsumableKind.RefineBox => Granted(character, [OpenRefineBox(context.AllItems, item.Amount, random)]),

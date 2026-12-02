@@ -545,6 +545,35 @@
         }
       }
     },
+    "/api/inventory/expand": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpandBagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shop": {
       "get": {
         "tags": [
@@ -3035,6 +3064,32 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ExpandBagRequest": {
+        "required": [
+          "inventoryId",
+          "category"
+        ],
+        "type": "object",
+        "properties": {
+          "inventoryId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "category": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemCategory"
+              }
+            ]
           }
         }
       },
