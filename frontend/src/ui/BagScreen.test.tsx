@@ -172,6 +172,32 @@ test("BagScreen_CaptureItemCanBeEquippedToTheSupplySlot", async () => {
   expect(api.equip).toHaveBeenCalledWith(41, 5)
 })
 
+// 規格 bag-expansion：倉庫與銀行拿掉後只剩四個子頁
+test("BagTab_OffersFourSubPages", async () => {
+  renderBag()
+
+  const tabs = within(await screen.findByRole("tablist", { name: "背包分頁" })).getAllByRole("tab")
+  expect(tabs.map((tab) => tab.textContent)).toEqual(["背包", "裝備", "商店", "鍛造"])
+})
+
+test("BagScreen_BagExpansionTicketHasNoUseButton", async () => {
+  const ticket = makeItem({
+    inventoryId: 42,
+    itemId: "bag-expansion-ticket",
+    category: "Consumable",
+    consumable: "BagExpansion",
+    name: "背包擴充券",
+    quantity: 2,
+    amount: 5,
+    bonus: emptyBonus,
+  })
+  renderBag(createFakeApi({ getInventory: vi.fn().mockResolvedValue(makeInventory([ticket])) }))
+  await user.click(await screen.findByRole("tab", { name: "道具" }))
+  await user.click(screen.getByRole("button", { name: /背包擴充券 ×2/ }))
+
+  expect(screen.queryByRole("button", { name: "使用" })).not.toBeInTheDocument()
+})
+
 test("BagScreen_ListsItemsByCategoryWithUsage", async () => {
   renderBag()
 

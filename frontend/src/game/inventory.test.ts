@@ -287,7 +287,6 @@ describe("errorMessage", () => {
 describe("isUsable", () => {
   it.each([
     "StatPotion",
-    "BagExpansion",
     "StoneBox",
     "RefineBox",
     "PetEgg",
@@ -298,9 +297,13 @@ describe("isUsable", () => {
     expect(isUsable(makeItem({ category: "Consumable", consumable }))).toBe(true)
   })
 
-  it.each(["Supply", "Capture", "None"] as const)("%s 不能從背包使用", (consumable) => {
-    expect(isUsable(makeItem({ category: "Consumable", consumable }))).toBe(false)
-  })
+  // 擴充券要在分類最後的「＋」格用，不從「使用」
+  it.each(["Supply", "Capture", "BagExpansion", "None"] as const)(
+    "%s 不能從背包使用",
+    (consumable) => {
+      expect(isUsable(makeItem({ category: "Consumable", consumable }))).toBe(false)
+    },
+  )
 })
 
 describe("itemUseResultLines", () => {

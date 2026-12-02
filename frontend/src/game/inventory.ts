@@ -262,7 +262,6 @@ export const isSupply = (item: InventoryItem) =>
 
 const usableKinds: ReadonlySet<InventoryItem["consumable"]> = new Set([
   "StatPotion",
-  "BagExpansion",
   "StoneBox",
   "RefineBox",
   "PetEgg",
@@ -271,7 +270,7 @@ const usableKinds: ReadonlySet<InventoryItem["consumable"]> = new Set([
   "Elixir",
 ])
 
-// 能從背包直接使用的消耗品；補給品與捕捉道具要放到補給欄
+// 能從背包直接使用的消耗品；補給品與捕捉道具要放到補給欄，擴充券在分類最後的「＋」格用
 export const isUsable = (item: InventoryItem) => usableKinds.has(item.consumable)
 
 // 使用後的結果行；寶箱沿用 WOG xmas_item 的「恭喜抽到」，名稱以空白分隔
