@@ -199,6 +199,7 @@ public class JobServiceTests
     [Theory]
     [InlineData(162, "job-6", 3500, "job-6", new[] { "SAME_JOB" })]
     [InlineData(120, "job-6", 1000, "job-10", new[] { "LEVEL_TOO_LOW", "PARENT_PROFICIENCY_TOO_LOW" })]
+    [InlineData(120, "job-6", 3500, "job-10", new[] { "LEVEL_TOO_LOW" })]
     [InlineData(162, "job-7", 0, "job-11", new[] { "PARENT_PROFICIENCY_TOO_LOW" })]
     [InlineData(162, "job-6", 3500, "job-9999", new[] { "JOB_UNKNOWN" })]
     public async Task Change_RejectsInOrder(int level, string jobId, int warriorProficiency, string target, string[] reasons)
@@ -218,6 +219,36 @@ public class JobServiceTests
         Assert.Equal(reasons, exception.Reasons);
         Assert.Empty(log);
         Assert.Equal(jobId, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.JobId);
+    }
+
+    // 規格 job-change：Lv 162 戰士、戰士熟練 3,500 可以轉成狂戰士
+    [Fact]
+    public async Task Change_SwitchesToAnAdvancedJob_WhenEligible()
+    {
+        var character = await characters.AddAsync(
+            TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { Level = 162, JobId = "job-6" }, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "job-6", 3500, 0, CancellationToken);
+        var formal = new JobService(characters, proficiencies, skillBook, equipment, FormalContent, unitOfWork);
+
+        var profile = await formal.ChangeAsync(AccountId, "job-10", CancellationToken);
+
+        Assert.Equal("job-10", profile.Character.JobId);
+        Assert.Equal(162, profile.Character.Level);
+    }
+
+    // 規格 job-change：爆氣學到 6 級、裝在欄位 1，轉職後等級與欄位都不變
+    [Fact]
+    public async Task JobChange_KeepsLearnedSkillLevels()
+    {
+        var character = await ArrangeAsync(new SkillSlot(1, "burst"));
+        await skillBook.UpsertAsync(character.Id, new LearnedSkill("burst", 6), CancellationToken);
+        skillBook.Log.Clear();
+
+        await service.ChangeAsync(AccountId, "thief", CancellationToken);
+
+        Assert.Empty(skillBook.Log);
+        Assert.Equal([new LearnedSkill("burst", 6)], await skillBook.ListAsync(character.Id, CancellationToken));
+        Assert.Equal([new SkillSlot(1, "burst")], await loadout.ListAsync(character.Id, CancellationToken));
     }
 
     // 戰士熟練度 2,450（70%）、沒當過術士：術士 0、0%
