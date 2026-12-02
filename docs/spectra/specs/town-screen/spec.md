@@ -102,7 +102,7 @@ While the town is shown the client SHALL NOT send adventure advance requests. Op
 ---
 ### Requirement: Facilities open the old tabbed screen
 
-Each facility in the town except the character sign, the inn, the companions, the honour hall and the mission board SHALL open the old tabbed screen at the following tab and bag sub-page, and the old tabbed screen SHALL show a "回城鎮" button on every tab that returns to the town at the gate segment. The character sign SHALL open the character screen (see the `character-screen` capability), and the old tabbed screen SHALL no longer have a character tab; the character screen's "轉職" button SHALL open the old tabbed screen at the skills tab. The inn SHALL open the inn screen instead (see the `inn-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an inn sub-page. The companions sign SHALL open the companions screen (see the `companions-screen` capability), and the old tabbed screen SHALL no longer have a companions tab. The honour hall sign SHALL open the honour screen (see the `honour-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an honour sub-page. The mission board sign SHALL open the missions screen (see the `missions-screen` capability), and the old tabbed screen SHALL no longer have a missions tab.
+Each facility in the town except the character sign, the inn, the companions, the honour hall and the mission board SHALL open the old tabbed screen at the following tab and bag sub-page, and the old tabbed screen SHALL show a "回城鎮" button on every tab that returns to the town at the gate segment. The character sign SHALL open the character screen (see the `character-screen` capability), and the old tabbed screen SHALL no longer have a character tab. Job change and skill learning SHALL happen only on the character screen; the old tabbed screen's skills tab SHALL show only the skill slots (which skills fill slots 1–5) and saving them. The inn SHALL open the inn screen instead (see the `inn-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an inn sub-page. The companions sign SHALL open the companions screen (see the `companions-screen` capability), and the old tabbed screen SHALL no longer have a companions tab. The honour hall sign SHALL open the honour screen (see the `honour-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an honour sub-page. The mission board sign SHALL open the missions screen (see the `missions-screen` capability), and the old tabbed screen SHALL no longer have a missions tab.
 
 | Facility | Tab | Bag sub-page |
 | --- | --- | --- |
@@ -165,6 +165,83 @@ Each facility in the town except the character sign, the inn, the companions, th
 
 - **WHEN** the player opens "商店街" from the market, then presses "回城鎮"
 - **THEN** the town is shown at the gate segment with the character handed back by the old tabbed screen
+
+
+#### Scenario: Skills tab keeps only the skill slots
+
+- **WHEN** the player opens "背包" from the gate and switches to the skills tab
+- **THEN** the tab shows the five skill slots and the save button, and no job list, "轉職" button or "學習" button
+
+
+<!-- @trace
+source: character-jobs
+updated: 2026-12-02
+code:
+  - tools/assets/src/process.ts
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/game/jobTexts.ts
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - tools/assets/src/preview.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/placeholders/job-seals.svg
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/character/JobRowButton.tsx
+  - docs/art/README.md
+  - frontend/src/ui/SkillsScreen.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/jobPages.ts
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/assets/placeholders/job-scenes.svg
+  - frontend/src/assets/character/sheet.webp
+  - frontend/src/game/skills.ts
+  - frontend/src/ui/PortraitFigure.css
+  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
+  - frontend/src/ui/character/JobList.tsx
+  - frontend/src/assets/character/sheet-top.webp
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/assets/placeholders/job-backgrounds.svg
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Tests/Domain/Equipment/UnequippingTests.cs
+  - frontend/src/assets/character/info-frame.webp
+  - frontend/src/ui/create/flavor.ts
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
+  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
+  - tools/assets/src/missing.ts
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - frontend/src/game/skillOverview.ts
+  - frontend/src/ui/PortraitFigure.tsx
+  - frontend/src/render/contentAssets.ts
+  - frontend/src/ui/SkillsScreen.css
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/assets/character/tier-shield-selected.webp
+tests:
+  - tools/assets/src/missing.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - tools/assets/src/process.test.ts
+  - frontend/src/ui/SkillsScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/jobTexts.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/game/skills.test.ts
+  - tools/assets/src/cli.test.ts
+  - frontend/src/test/fixtures.ts
+-->
 
 ---
 ### Requirement: Bonus row and list
