@@ -49,7 +49,21 @@ public static class JobEndpoints
         ToResponse(option.Growth),
         option.Current,
         option.ProficiencyPercent,
-        option.Eligible);
+        option.Eligible,
+        option.Proficiency,
+        option.Skills.Select(ToResponse).ToList());
+
+    private static JobOptionSkillResponse ToResponse(JobOptionSkill skill) => new(
+        skill.Id,
+        skill.Name,
+        skill.Description,
+        skill.SlotType,
+        skill.Icon,
+        skill.MaxLevel,
+        skill.Level,
+        skill.Prerequisite is { } prerequisite ? new SkillPrerequisiteResponse(prerequisite.SkillId, prerequisite.Name, prerequisite.Level) : null,
+        skill.Levels.Select(level => new JobOptionSkillLevelResponse(
+            level.Level, level.Rows.Select(row => new SkillDetailRowResponse(row.Kind, row.Text)).ToList())).ToList());
 
     private static JobGrowthResponse ToResponse(JobGrowth growth) => new(
         ToResponse(growth.Strength),

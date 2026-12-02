@@ -2,10 +2,12 @@ using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Inventory;
+using EndlessBattle.Application.Skills;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Jobs;
+using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Application.Jobs;
 
@@ -23,11 +25,35 @@ public sealed record JobOption(
     JobGrowth Growth,
     bool Current,
     int ProficiencyPercent,
-    bool Eligible);
+    bool Eligible)
+{
+    // 這個職業的熟練度數值（沒當過為 0）
+    public long Proficiency { get; init; }
+
+    // 職業教的技能，照技能內容順序
+    public IReadOnlyList<JobOptionSkill> Skills { get; init; } = [];
+}
+
+// Level 是角色目前的技能等級（沒學為 0）；Levels 是 1～MaxLevel 每級的數值列（同技能頁）
+public sealed record JobOptionSkill(
+    string Id,
+    string Name,
+    string Description,
+    SkillType SlotType,
+    string? Icon,
+    int MaxLevel,
+    int Level,
+    JobOptionSkillPrerequisite? Prerequisite,
+    IReadOnlyList<JobOptionSkillLevel> Levels);
+
+public sealed record JobOptionSkillPrerequisite(string SkillId, string Name, int Level);
+
+public sealed record JobOptionSkillLevel(int Level, IReadOnlyList<SkillDetailRow> Rows);
 
 public sealed class JobService(
     ICharacterRepository characters,
     IJobProficiencyRepository proficiencies,
+    ISkillBookRepository skillBook,
     IEquipmentRepository equipment,
     IGameContent content,
     IUnitOfWork unitOfWork)
@@ -36,6 +62,8 @@ public sealed class JobService(
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var rows = await proficiencies.ListAsync(character.Id, cancellationToken);
+        var levels = (await skillBook.ListAsync(character.Id, cancellationToken))
+            .ToDictionary(learned => learned.SkillId, learned => learned.Level, StringComparer.Ordinal);
 
         return content.AllJobs.Select(job =>
         {
@@ -55,9 +83,26 @@ public sealed class JobService(
                 job.Growth,
                 check.Current,
                 JobProficiencyDisplay.Percent(own),
-                check.Eligible);
+                check.Eligible)
+            {
+                Proficiency = own,
+                Skills = content.SkillsOf(job.Id).Select(skill => ToSkill(skill, levels.GetValueOrDefault(skill.Id))).ToList(),
+            };
         }).ToList();
     }
+
+    private JobOptionSkill ToSkill(SkillDefinition skill, int level) => new(
+        skill.Id,
+        skill.Name,
+        skill.Description,
+        skill.Type,
+        skill.Icon,
+        skill.MaxLevel,
+        level,
+        skill.Prerequisite is { } prerequisite
+            ? new JobOptionSkillPrerequisite(prerequisite.SkillId, content.GetSkill(prerequisite.SkillId).Name, prerequisite.Level)
+            : null,
+        skill.Levels.Select(skillLevel => new JobOptionSkillLevel(skillLevel.Level, SkillSummary.RowsOf(skillLevel))).ToList());
 
     // 轉職只換職業：裝備、補給、背包、技能欄都不動（2026-12-02 取代設計文件 §5.2 的「裝備全部卸下回背包」）
     public Task<CharacterProfile> ChangeAsync(long accountId, string jobId, CancellationToken cancellationToken) =>

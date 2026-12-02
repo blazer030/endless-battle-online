@@ -50,6 +50,38 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(Find("warrior").GetProperty("eligible").GetBoolean());
     }
 
+    // 新戰士：熟練度 0；戰士教爆氣、硬甲（未學），狂戰士的狂暴爆氣前置爆氣 3；每級數值列帶 kind／text、職業清單沒有原因代碼
+    [Fact]
+    public async Task List_CarriesSkillsWithoutReasons()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var jobs = (await client.GetFromJsonAsync<JsonElement>("/api/jobs", CancellationToken)).EnumerateArray().ToList();
+
+        JsonElement Find(string id) => jobs.First(job => job.GetProperty("id").GetString() == id);
+        var warrior = Find("warrior");
+        Assert.Equal(0, warrior.GetProperty("proficiency").GetInt64());
+        var skills = warrior.GetProperty("skills").EnumerateArray().ToList();
+        Assert.Equal(["burst", "iron-skin"], skills.Select(skill => skill.GetProperty("id").GetString()));
+        var burst = skills[0];
+        Assert.Equal(("爆氣", "Active", 5, 0), (
+            burst.GetProperty("name").GetString(), burst.GetProperty("slotType").GetString(),
+            burst.GetProperty("maxLevel").GetInt32(), burst.GetProperty("level").GetInt32()));
+        Assert.Equal(JsonValueKind.Null, burst.GetProperty("icon").ValueKind);
+        Assert.Equal(JsonValueKind.Null, burst.GetProperty("prerequisite").ValueKind);
+        var levels = burst.GetProperty("levels").EnumerateArray().ToList();
+        Assert.Equal([1, 2, 3, 4, 5], levels.Select(level => level.GetProperty("level").GetInt32()));
+        var firstRow = levels[0].GetProperty("rows")[0];
+        Assert.Equal("Trigger", firstRow.GetProperty("kind").GetString());
+        Assert.False(string.IsNullOrEmpty(firstRow.GetProperty("text").GetString()));
+        var advanced = Find("berserker").GetProperty("skills")[0];
+        var prerequisite = advanced.GetProperty("prerequisite");
+        Assert.Equal(("burst", "爆氣", 3), (
+            prerequisite.GetProperty("skillId").GetString(), prerequisite.GetProperty("name").GetString(), prerequisite.GetProperty("level").GetInt32()));
+        Assert.All(jobs, job => Assert.False(job.TryGetProperty("reasons", out _)));
+    }
+
     // 測試狂戰士：成長 str [3, 4]、需求 str 60
     [Fact]
     public async Task Jobs_UseCompleteGrowthNames()

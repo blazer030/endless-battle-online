@@ -3705,7 +3705,9 @@
           "growth",
           "current",
           "proficiencyPercent",
-          "eligible"
+          "eligible",
+          "proficiency",
+          "skills"
         ],
         "type": "object",
         "properties": {
@@ -3763,6 +3765,93 @@
           },
           "eligible": {
             "type": "boolean"
+          },
+          "proficiency": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobOptionSkillResponse"
+            }
+          }
+        }
+      },
+      "JobOptionSkillLevelResponse": {
+        "required": [
+          "level",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillDetailRowResponse"
+            }
+          }
+        }
+      },
+      "JobOptionSkillResponse": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "slotType",
+          "icon",
+          "maxLevel",
+          "level",
+          "prerequisite",
+          "levels"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "slotType": {
+            "$ref": "#/components/schemas/SkillType"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "prerequisite": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillPrerequisiteResponse"
+              }
+            ]
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobOptionSkillLevelResponse"
+            }
           }
         }
       },

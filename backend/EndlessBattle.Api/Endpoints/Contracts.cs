@@ -250,7 +250,23 @@ public sealed record JobOptionResponse(
     JobGrowthResponse Growth,
     bool Current,
     int ProficiencyPercent,
-    bool Eligible);
+    bool Eligible,
+    long Proficiency,
+    IReadOnlyList<JobOptionSkillResponse> Skills);
+
+// Level 是角色目前的技能等級（沒學為 0）；Levels 是 1～MaxLevel 每級的數值列，和技能頁同一份；Prerequisite 沒有前置技能時為 null
+public sealed record JobOptionSkillResponse(
+    string Id,
+    string Name,
+    string Description,
+    SkillType SlotType,
+    string? Icon,
+    int MaxLevel,
+    int Level,
+    SkillPrerequisiteResponse? Prerequisite,
+    IReadOnlyList<JobOptionSkillLevelResponse> Levels);
+
+public sealed record JobOptionSkillLevelResponse(int Level, IReadOnlyList<SkillDetailRowResponse> Rows);
 
 public sealed record JobStatCheckResponse(string Stat, int Minimum, bool Met);
 
