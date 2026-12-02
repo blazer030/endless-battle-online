@@ -626,34 +626,51 @@ public class InventoryServiceTests
             [new CharacterBuff(BuffKind.Experience, 1.5, Now.AddSeconds(60), Now.AddSeconds(3660), "test-exp-elixir")], await buffs.ListAsync(character.Id, CancellationToken));
     }
 
-    // 上次結算後 60 秒才吃膠囊：0～58.8 開打的 22 場（各 116 經驗）先以吃之前的角色結算，再加膠囊的 500；NextExp 很大，不升級
+    // 同樣狀態、不用道具、直接推進到現在的對照角色（另一個帳號）；亂數固定，戰鬥結果只取決於角色狀態
+    private async Task<Character> SettledTwinAsync(Func<Character, Character> customize)
+    {
+        await characters.AddAsync(customize(TestCharacters.Default(AccountId + 1, "對照者", 1, 1, DateTimeOffset.UnixEpoch)), CancellationToken);
+        return (await adventure.AdvanceAsync(AccountId + 1, CancellationToken)).Character;
+    }
+
+    // Lv10、上次結算後 60 秒才吃膠囊（+500）、NextExp 300：那 60 秒先以 Lv10 結算（不到 300、不升級），再加 500 升到 11。
+    // 經驗公式與玩家等級成反比：若先升級再結算，那 60 秒以 Lv11 計算，經驗會和 Lv10 的對照組不同
     [Fact]
     public async Task Use_ExperienceCapsuleDoesNotChangeUnsettledFights()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
+        static Character LevelTen(Character character) => character with { Level = 10, NextLevelExperience = 300, LastSettledAt = Now };
+        var character = await AddCharacterAsync(LevelTen);
         var capsule = await GiveAsync(character, "test-exp-capsule");
         clock.Advance(TimeSpan.FromSeconds(60));
 
         await service.UseAsync(AccountId, capsule, CancellationToken);
 
+        var twin = await SettledTwinAsync(LevelTen);
+        Assert.Equal(10, twin.Level);
+        Assert.InRange(twin.Experience, 1, 300);
         var saved = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
-        Assert.Equal((22 * 116) + 500L, saved.Experience);
-        Assert.True(saved.LastSettledAt > Now.AddSeconds(60));
+        Assert.Equal((11, twin.Experience + 500 - 300, twin.LastSettledAt), (saved.Level, saved.Experience, saved.LastSettledAt));
     }
 
-    // 上次結算後 60 秒才喝力量藥水：先結算那 22 場（結算時刻移過 60 秒），藥水加在結算後的角色上
+    // 上次結算後 60 秒才喝力量藥水（力量 +1、體質 +2）：那 60 秒以喝之前的能力結算，經驗、HP 與不喝藥的對照組相同，藥水加在結算後。
+    // 兩邊各用同一個種子的新亂數；這個種子下，以喝藥後的能力結算那 60 秒，經驗與 HP 都和喝之前不同
     [Fact]
     public async Task Use_StatPotionSettlesFirst()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
+        static Character Settled(Character character) => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 };
+        var character = await AddCharacterAsync(Settled);
         var potion = await GiveAsync(character, "test-str-potion");
         clock.Advance(TimeSpan.FromSeconds(60));
+        random.Next = new SeededRandom(20261022);
 
         await service.UseAsync(AccountId, potion, CancellationToken);
 
+        random.Next = new SeededRandom(20261022);
+        var twin = await SettledTwinAsync(Settled);
         var saved = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
-        Assert.Equal((22 * 116L, character.Base.Strength + 1), (saved.Experience, saved.Base.Strength));
-        Assert.True(saved.LastSettledAt > Now.AddSeconds(60));
+        Assert.Equal(
+            (twin.Experience, twin.HealthPoints, twin.LastSettledAt, Content.GetItem("test-str-potion").Bonus.AddTo(twin.Base)),
+            (saved.Experience, saved.HealthPoints, saved.LastSettledAt, saved.Base));
     }
 
     // 時鐘每讀一次前進 50 毫秒：推進讀到 61.59 秒並結算 0～58.8 的 22 場，下一場排在 61.6 秒（晚於推進讀到的時刻）。
