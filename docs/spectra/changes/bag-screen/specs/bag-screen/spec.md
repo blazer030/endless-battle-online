@@ -48,7 +48,16 @@ The stats panel SHALL show strength, intelligence, life, vitality, agility, char
 
 ### Requirement: Category tags and grid
 
-The lower part SHALL show twelve category tags in the order 武器, 頭部, 身體, 手部, 腳部, 飾品, 道具, 魔石, 精鍊石, 材料, 勳章, 鑰匙, and a grid of four columns for the selected category with as many cells as the category's capacity, items first in the selected sort order, empty cells after them, and one expansion cell "＋" at the end. Each item cell SHALL show the item picture (or the category placeholder), the refine level `+N`, the quantity `×N` for non-equipment, and holes; equipment whose requirements the character does not meet SHALL be covered in red. The tag column and the grid SHALL each scroll within their area; the opening category is Weapon.
+The lower part SHALL show twelve category tags in the order 武器, 頭部, 身體, 手部, 腳部, 飾品, 道具, 魔石, 精鍊石, 材料, 勳章, 鑰匙, and a grid of four columns for the selected category with as many cells as the category's capacity, items first in the selected sort order, empty cells after them, and one expansion cell "＋" at the end. Each item cell SHALL show the item picture (or the category placeholder), the refine level `+N`, the quantity `×N` for non-equipment, and holes; equipment whose requirements the character does not meet SHALL be covered in red. A hole holding a stone SHALL show a gem coloured by the stat with the largest rolled bonus (ties in the order attack, magic attack, defense, magic defense, max health points, strength, intelligence, life, vitality, agility, charisma, faith): attack or strength red, magic attack or intelligence purple, defense or vitality blue, magic defense or faith white, agility or charisma green, life or max health points yellow; an empty hole SHALL show the empty hole picture. The tag column and the grid SHALL each scroll within their area; the opening category is Weapon.
+
+##### Example: gem colours
+
+| Rolled bonus | Gem |
+| --- | --- |
+| attack 5 | red |
+| magic defense 3 | white |
+| life 2, max health points 700 | yellow |
+| agility 4, attack 4 | red |
 
 #### Scenario: Grid of an expanded category
 
