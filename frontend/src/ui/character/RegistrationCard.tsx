@@ -5,7 +5,8 @@ import type { CharacterData } from "./CharacterScreen"
 type Props = {
   // null＝讀取中或讀取失敗：字與數字留位置不寫、條是空的
   data: CharacterData | null
-  onOpenJobChange: () => void
+  // 登記證的「轉職」：打開職業列表
+  onOpenJobs: () => void
 }
 
 const Bar = ({ ratio, tone }: { ratio: number; tone: string }) => (
@@ -15,7 +16,7 @@ const Bar = ({ ratio, tone }: { ratio: number; tone: string }) => (
 )
 
 // 冒險者登記證：名字、職業與 Lv、轉職、熟練度、性別／屬性／出生地、HP／SP／EXP
-export const RegistrationCard = ({ data, onOpenJobChange }: Props) => {
+export const RegistrationCard = ({ data, onOpenJobs }: Props) => {
   const card = data === null ? null : characterCard(data.character, data.options)
   const value = (text: string | undefined) => (
     <span className="registration__value">{text ?? ""}</span>
@@ -30,7 +31,7 @@ export const RegistrationCard = ({ data, onOpenJobChange }: Props) => {
         <b>{value(card?.jobName)}</b>
         <em>{value(card?.level)}</em>
         {card !== null && (
-          <button type="button" className="registration__change" onClick={onOpenJobChange}>
+          <button type="button" className="registration__change" onClick={onOpenJobs}>
             轉職
           </button>
         )}

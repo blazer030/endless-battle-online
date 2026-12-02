@@ -184,7 +184,6 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
                 onCharacterChange={setCharacter}
                 onBack={close}
                 onSignOut={onSignOut}
-                onOpenJobChange={() => openShell("skills", "bag")}
               />
             ) : (
               <MissionsScreen

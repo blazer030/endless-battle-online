@@ -11,6 +11,7 @@ import {
   attackElixir,
   createCharacterApi,
   innWithLodging,
+  jobChoices,
   learnableSkill,
   Now,
   overviewWith,
@@ -30,7 +31,6 @@ type Options = {
   onBack?: () => void
   onCharacterChange?: () => void
   onSignOut?: () => void
-  onOpenJobChange?: () => void
   height?: number
 }
 
@@ -39,7 +39,6 @@ const renderCharacter = async ({
   onBack = vi.fn(),
   onCharacterChange = vi.fn(),
   onSignOut = vi.fn(),
-  onOpenJobChange = vi.fn(),
   height = 624,
 }: Options = {}) => {
   render(
@@ -50,12 +49,11 @@ const renderCharacter = async ({
         onCharacterChange={onCharacterChange}
         onBack={onBack}
         onSignOut={onSignOut}
-        onOpenJobChange={onOpenJobChange}
       />
     </StageContext>,
   )
   await flush()
-  return { api, onBack, onCharacterChange, onSignOut, onOpenJobChange }
+  return { api, onBack, onCharacterChange, onSignOut }
 }
 
 const card = () => screen.getByRole("group", { name: "冒險者登記證" })
@@ -69,8 +67,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// 規格 character-screen「Loading and load failure」：打開時讀六個 API
-test("LoadsSixRequestsOnOpen", async () => {
+// 規格 character-screen「Loading and load failure」：打開時讀七個 API
+test("LoadsSevenRequestsOnOpen", async () => {
   const { api } = await renderCharacter()
 
   for (const call of [
@@ -80,6 +78,7 @@ test("LoadsSixRequestsOnOpen", async () => {
     api.getInn,
     api.getSkills,
     api.getCreationOptions,
+    api.getJobs,
   ]) {
     expect(call).toHaveBeenCalledTimes(1)
   }
@@ -108,7 +107,31 @@ test("AnyFailureShowsRetry", async () => {
   expect(screen.getByRole("button", { name: "再試一次" })).toBeInTheDocument()
 })
 
-// 規格「Retry after a failure」
+// 規格「Retry after a failure」：職業清單讀不到也是整頁失敗，再試一次重送七個
+test("JobsFailureRetriesAllSeven", async () => {
+  const api = createCharacterApi()
+  const getJobs = vi.fn().mockRejectedValueOnce(new Error("斷線"))
+  getJobs.mockImplementation(api.getJobs)
+  await renderCharacter({ api: { ...api, getJobs } })
+
+  expect(screen.getByText("登記證的資料讀不到。")).toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await flush()
+
+  for (const call of [
+    api.getMyCharacter,
+    api.getAccount,
+    api.getBuffs,
+    api.getInn,
+    api.getSkills,
+    api.getCreationOptions,
+    getJobs,
+  ]) {
+    expect(call).toHaveBeenCalledTimes(2)
+  }
+  expect(within(card()).getByText("收尾者")).toBeInTheDocument()
+})
+
 test("RetryLoadsAgain", async () => {
   const getSkills = vi.fn().mockRejectedValueOnce(new Error("斷線"))
   const api = createCharacterApi()
@@ -206,13 +229,99 @@ test("BackReturnsToTown", async () => {
   expect(onCharacterChange).toHaveBeenCalledWith(latest)
 })
 
-// 「轉職」交出角色給外層開舊外殼技能分頁
-test("JobChangeButtonCallsBack", async () => {
-  const { onOpenJobChange } = await renderCharacter()
+// ── 職業列表 ──
+const jobsList = () => screen.getByRole("region", { name: "職業列表" })
+const jobRowsIn = (region: HTMLElement) =>
+  within(within(region).getByRole("list", { name: "職業" })).queryAllByRole("listitem")
+const openJobs = () => fireEvent.click(within(card()).getByRole("button", { name: "轉職" }))
 
-  fireEvent.click(within(card()).getByRole("button", { name: "轉職" }))
+// 規格「Registration card and portrait」：「轉職」打開職業列表，停在目前職業的 Class
+test("JobChangeOpensTheJobList", async () => {
+  await renderCharacter()
 
-  expect(onOpenJobChange).toHaveBeenCalledTimes(1)
+  openJobs()
+
+  const list = jobsList()
+  expect(list).toHaveTextContent("CLASS I・見習")
+  expect(jobRowsIn(list)).toHaveLength(4)
+  expect(within(list).getByRole("button", { name: "戰士" })).toHaveTextContent("現職")
+  expect(within(list).getByRole("button", { name: "Class I" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+})
+
+// 規格「Opens on the current tier」
+test("OpensOnTheCurrentTier", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-10", jobName: "狂戰士" }),
+      getJobs: vi
+        .fn()
+        .mockResolvedValue(jobChoices({ current: "job-10", proficiency: { "job-6": 3500 } })),
+    }),
+  })
+
+  openJobs()
+
+  const list = jobsList()
+  expect(list).toHaveTextContent("CLASS II・正式")
+  expect(jobRowsIn(list)).toHaveLength(8)
+  expect(within(list).getByRole("button", { name: "狂戰士" })).toHaveTextContent("現職")
+})
+
+// 列表「角色」關掉，回到角色頁
+test("BackClosesTheJobList", async () => {
+  await renderCharacter()
+  openJobs()
+
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "角色" }))
+
+  expect(screen.queryByRole("region", { name: "職業列表" })).toBeNull()
+})
+
+// 規格「Higher tiers are not open yet」
+test("HigherTierShowsComingSoon", async () => {
+  await renderCharacter()
+  openJobs()
+
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "Class III（敬請期待）" }))
+
+  expect(jobsList()).toHaveTextContent("敬請期待")
+  expect(jobsList()).toHaveTextContent("更高階的職業會在之後的版本開放")
+  expect(within(jobsList()).queryByRole("list", { name: "職業" })).toBeNull()
+})
+
+// 規格「Locked Class II job」
+test("LockedRowShowsUnlockTagAndChips", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, level: 120 }),
+      getJobs: vi
+        .fn()
+        .mockResolvedValue(jobChoices({ level: 120, proficiency: { "job-6": 1000 } })),
+    }),
+  })
+  openJobs()
+
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
+
+  const berserker = within(jobsList()).getByRole("button", { name: "狂戰士" })
+  expect(berserker).toHaveTextContent("Lv 150 解鎖")
+  expect(berserker).toHaveTextContent("戰士熟練 1,000/3,500")
+  expect(berserker).toHaveClass("job-row--locked")
+})
+
+// 關掉再打開時重新停在目前職業的 Class
+test("ReopenStartsOnTheCurrentTier", async () => {
+  await renderCharacter()
+  openJobs()
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "角色" }))
+
+  openJobs()
+
+  expect(jobsList()).toHaveTextContent("CLASS I・見習")
 })
 
 // ── 能力頁 ──
@@ -491,6 +600,17 @@ const settle = () =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(1000)
   })
+
+// 規格「Learning updates the job detail」：學技能成功後重讀職業清單
+test("LearningReloadsJobs", async () => {
+  const api = createCharacterApi({ learnSkill: vi.fn().mockResolvedValue(upgraded(7)) })
+  await openSkills(api)
+
+  pressSeal("爆氣")
+  await settle()
+
+  expect(api.getJobs).toHaveBeenCalledTimes(2)
+})
 
 // 規格「Upgrade with the current job」
 test("UpgradeShowsUpgradedPopup", async () => {

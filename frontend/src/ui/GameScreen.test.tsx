@@ -482,8 +482,8 @@ test("GameScreen_BackFromCharacterCarriesTheLatestCharacter", async () => {
   expect(screen.getByLabelText("金錢")).toHaveTextContent("555")
 })
 
-// 登記證的「轉職」：這一段先開舊外殼技能分頁
-test("GameScreen_JobChangeOpensTheSkillsTab", async () => {
+// 規格 character-screen「Registration card and portrait」：登記證的「轉職」在角色頁裡打開職業列表，不開舊外殼
+test("GameScreen_JobChangeOpensTheJobList", async () => {
   renderGame(characterApi())
   await openCharacter()
 
@@ -493,7 +493,8 @@ test("GameScreen_JobChangeOpensTheSkillsTab", async () => {
     }),
   )
 
-  expect(screen.getByText("舊外殼：skills／bag／Lv 6")).toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "職業列表" })).toBeInTheDocument()
+  expect(screen.queryByText(/舊外殼/)).toBeNull()
 })
 
 // 規格 Facilities open the old tabbed screen 的對照表

@@ -13,7 +13,12 @@ import {
 import type { CreationOptionsVo } from "../../game/creationOptions"
 import type { InnVo } from "../../game/inn"
 import { portraitKey } from "../../game/portrait"
-import type { LearnableSkill, SkillJob, SkillOverviewVo } from "../../game/skillOverview"
+import type {
+  JobChoiceVo,
+  LearnableSkill,
+  SkillJob,
+  SkillOverviewVo,
+} from "../../game/skillOverview"
 import { formatNumber } from "../../game/format"
 import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
@@ -26,11 +31,13 @@ import { FailurePopup } from "../feedback/FailurePopup"
 import { Popup } from "../feedback/Popup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { AbilitiesPage } from "./AbilitiesPage"
+import { JobList } from "./JobList"
 import { LearnedPopup } from "./LearnedPopup"
 import { RegistrationCard } from "./RegistrationCard"
 import { SkillsPage } from "./SkillsPage"
 import "../inn/InnScreen.css"
 import "./CharacterScreen.css"
+import "./JobPages.css"
 
 export type CharacterScreenApi = Pick<
   ApiClient,
@@ -40,7 +47,9 @@ export type CharacterScreenApi = Pick<
   | "getInn"
   | "getSkills"
   | "getCreationOptions"
+  | "getJobs"
   | "learnSkill"
+  | "changeJob"
 >
 
 type Props = {
@@ -51,8 +60,6 @@ type Props = {
   onBack: () => void
   // 登出確認後：清掉登入、回標題
   onSignOut: () => void
-  // 登記證的「轉職」：這一段先開舊外殼技能分頁
-  onOpenJobChange: () => void
 }
 
 export type CharacterData = {
@@ -62,6 +69,7 @@ export type CharacterData = {
   readonly inn: InnVo
   readonly skills: SkillOverviewVo
   readonly options: CreationOptionsVo
+  readonly jobs: readonly JobChoiceVo[]
 }
 
 type Load = CharacterData | "failed" | null
@@ -70,37 +78,36 @@ type Result =
   | { kind: "learned"; popup: LearnedPopupData; skill: LearnableSkill }
   | { kind: "failure"; text: string }
 type Page = "abilities" | "skills"
+// 職業列表與職業詳細：蓋在整個舞台上；關掉時留著最後的畫面滑出去
+type JobView = { page: "list"; tier: number }
 
 const portraitKeys = new Set(contentArtKeys("portraits"))
 
 // 打開時一次讀齊；任何一個失敗（含沒有角色）就整頁讀取失敗
 const loadAll = async (api: CharacterScreenApi): Promise<CharacterData> => {
-  const [character, account, buffs, inn, skills, options] = await Promise.all([
+  const [character, account, buffs, inn, skills, options, jobs] = await Promise.all([
     api.getMyCharacter(),
     api.getAccount(),
     api.getBuffs(),
     api.getInn(),
     api.getSkills(),
     api.getCreationOptions(),
+    api.getJobs(),
   ])
   if (character === null) throw new Error("沒有角色")
-  return { character, account, buffs, inn, skills, options }
+  return { character, account, buffs, inn, skills, options, jobs }
 }
 
 // 角色頁（設計板 CharacterFit）：裝備間的立繪與冒險者登記證，桌上攤開的手帳（能力／技能）
-export const CharacterScreen = ({
-  api,
-  onCharacterChange,
-  onBack,
-  onSignOut,
-  onOpenJobChange,
-}: Props) => {
+export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: Props) => {
   const stage = useStage()
   const [load, setLoad] = useState<Load>(null)
   const [attempt, setAttempt] = useState(0)
   const [page, setPage] = useState<Page>("abilities")
   const [askingSignOut, setAskingSignOut] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
+  const [jobView, setJobView] = useState<JobView>({ page: "list", tier: 1 })
+  const [jobsOpen, setJobsOpen] = useState(false)
   const feedback = useActionFeedback()
 
   useEffect(() => {
@@ -123,23 +130,31 @@ export const CharacterScreen = ({
   const data = load !== null && load !== "failed" ? load : null
 
   // 升級、學習：等待墨點收掉後，畫面換成新的技能與角色，再跳成功彈窗；失敗時畫面不變、跳失敗彈窗。
-  // 回應只有技能，錢要重讀角色；角色讀不到時錢袋留著舊的
+  // 回應只有技能，錢要重讀角色、技能等級要重讀職業清單；讀不到的留著舊的
   const learn = async (skill: LearnableSkill, job: SkillJob) => {
     const outcome = await feedback.run(async () => {
       const skills = await api.learnSkill(skill.id, job.current ? undefined : job.jobId)
-      const character = await api.getMyCharacter().catch(() => null)
-      return { skills, character }
+      const [character, jobs] = await Promise.all([
+        api.getMyCharacter().catch(() => null),
+        api.getJobs().catch(() => null),
+      ])
+      return { skills, character, jobs }
     })
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
       setResult({ kind: "failure", text: learnFailureText(reasons, skill) })
       return
     }
-    const { skills, character } = outcome.value
+    const { skills, character, jobs } = outcome.value
     setLoad((current) =>
       current === null || current === "failed"
         ? current
-        : { ...current, skills, character: character ?? current.character },
+        : {
+            ...current,
+            skills,
+            character: character ?? current.character,
+            jobs: jobs ?? current.jobs,
+          },
     )
     if (character !== null) onCharacterChange(character)
     const after = skills.jobs
@@ -154,6 +169,12 @@ export const CharacterScreen = ({
   const hasPortrait =
     character !== null && portraitKeys.has(portraitKey(character.jobId, character.sex))
   const offset = character === null ? 0 : portraitOffset(character.jobId, character.sex)
+  // 每次打開都停在目前職業的 Class
+  const openJobs = () => {
+    if (data === null) return
+    setJobView({ page: "list", tier: data.jobs.find((job) => job.current)?.tier ?? 1 })
+    setJobsOpen(true)
+  }
 
   return (
     <div
@@ -186,7 +207,7 @@ export const CharacterScreen = ({
           ))}
       </div>
 
-      <RegistrationCard data={data} onOpenJobChange={onOpenJobChange} />
+      <RegistrationCard data={data} onOpenJobs={openJobs} />
 
       <div className="character__tabs" role="tablist" aria-label="手帳">
         {(
@@ -245,6 +266,23 @@ export const CharacterScreen = ({
       </div>
 
       <BackButton label="城鎮" onClick={onBack} />
+
+      <div
+        className={`jobs${jobsOpen ? " jobs--open" : ""}`}
+        aria-hidden={!jobsOpen || undefined}
+        inert={!jobsOpen}
+      >
+        {data !== null && (
+          <JobList
+            jobs={data.jobs}
+            character={data.character}
+            tier={jobView.tier}
+            onTier={(tier) => setJobView({ page: "list", tier })}
+            onOpenJob={() => {}}
+            onClose={() => setJobsOpen(false)}
+          />
+        )}
+      </div>
 
       {result?.kind === "learned" && (
         <LearnedPopup popup={result.popup} skill={result.skill} onClose={closeResult} />
