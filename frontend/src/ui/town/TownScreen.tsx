@@ -12,7 +12,9 @@ import {
   type TownSegment,
 } from "../../game/town"
 import { SwipeClickGuardMilliseconds } from "../../motion/timings"
+import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
+import { PortraitFigure } from "../PortraitFigure"
 import { useStage } from "../stage/stageContext"
 import { TownBonuses } from "./TownBonuses"
 import { useTimeOfDay } from "../title/useTimeOfDay"
@@ -32,6 +34,11 @@ type Props = {
   // 從旅館回來停在市集；其他時候從城門口開始
   initialSegment?: TownSegment
 }
+
+// 立繪人物（頭頂到腳底）在基準全景上的高，跟全景一起縮
+const HeroHeight = 560
+
+const portraitKeys = new Set(contentArtKeys("portraits"))
 
 const percent = (value: number, maximum: number) =>
   maximum <= 0 ? 0 : Math.round((Math.min(value, maximum) / maximum) * 100)
@@ -116,6 +123,8 @@ export const TownScreen = ({ api, character, onOpen, initialSegment = 0 }: Props
 
   const offsets = panoramaOffsets(stage.height)
   const scale = panoramaScale(stage.height)
+  const heroKey = portraitKey(character.jobId, character.sex)
+  const heroAlt = `${character.name}（${character.jobName}）`
   // 剛滑完的那一下不算點擊：從紙籤上開始滑時，放開會再觸發紙籤
   const justSwiped = () => Date.now() - swipedAt.current < SwipeClickGuardMilliseconds
   const goTo = (target: TownSegment) => {
@@ -168,12 +177,21 @@ export const TownScreen = ({ api, character, onOpen, initialSegment = 0 }: Props
         <div className="town-world__fade" aria-hidden="true" />
 
         <div className="town-hero">
-          <ContentImage
-            className="town-hero__image"
-            category="portraits"
-            assetKey={portraitKey(character.jobId, character.sex)}
-            alt={`${character.name}（${character.jobName}）`}
-          />
+          {portraitKeys.has(heroKey) ? (
+            <PortraitFigure
+              className="town-hero__image"
+              portraitKey={heroKey}
+              height={HeroHeight * scale}
+              alt={heroAlt}
+            />
+          ) : (
+            <ContentImage
+              className="town-hero__image town-hero__image--placeholder"
+              category="portraits"
+              assetKey={heroKey}
+              alt={heroAlt}
+            />
+          )}
         </div>
 
         <Segment active={segment === 0}>

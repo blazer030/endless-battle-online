@@ -46,9 +46,9 @@
   pointer-events: none;
 }
 
-.character__portrait > img {
+.character__portrait-figure {
+  position: relative;
   flex: none;
-  height: 100%;
   transform: translateX(var(--portrait-shift));
   filter: drop-shadow(0 10px 16px rgb(var(--town-hero-shadow-rgb) / 0.25));
 }

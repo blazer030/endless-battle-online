@@ -28,6 +28,7 @@ import type {
 import { formatNumber } from "../../game/format"
 import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
+import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
@@ -237,9 +238,10 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
       <div className="character__portrait">
         {character !== null &&
           (hasPortrait ? (
-            <ContentImage
-              category="portraits"
-              assetKey={portraitKey(character.jobId, character.sex)}
+            <PortraitFigure
+              className="character__portrait-figure"
+              portraitKey={portraitKey(character.jobId, character.sex)}
+              height={layout.portraitHeight}
               alt={`${character.name}（${character.jobName}）`}
             />
           ) : (
