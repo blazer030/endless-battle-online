@@ -26,6 +26,7 @@
 
 ## 5. 舊外殼與收尾
 
-- [ ] 5.1 舊外殼技能分頁只留技能欄（需求「Facilities open the old tabbed screen」、design「舊外殼技能分頁只留技能欄」）：先寫失敗測試 `SkillsScreen_ShowsOnlySkillSlots`（沒有職業清單、「轉職」、「學習」，有五個欄位與「儲存欄位」）與 `AdventureScreen` 的對應測試；再從 `SkillsScreen` 拿掉學技能、轉職、職業清單與相關錯誤文字（API 只剩 `getSkills`、`setSkillSlots`、`getMyCharacter` 視需要），移除 `AdventureScreen` 的「你轉職為 X。」戰報與 `AdventureScreen_JobChangeUpdatesTopBarAndLogs`。驗證：`pnpm check`。 [after: 4.3]
+- [x] 5.1 舊外殼技能分頁只留技能欄（需求「Facilities open the old tabbed screen」、design「舊外殼技能分頁只留技能欄」）：先寫失敗測試 `SkillsScreen_ShowsOnlySkillSlots`（沒有職業清單、「轉職」、「學習」，有五個欄位與「儲存欄位」）與 `AdventureScreen` 的對應測試；再從 `SkillsScreen` 拿掉學技能、轉職、職業清單與相關錯誤文字（API 只剩 `getSkills`、`setSkillSlots`、`getMyCharacter` 視需要），移除 `AdventureScreen` 的「你轉職為 X。」戰報與 `AdventureScreen_JobChangeUpdatesTopBarAndLogs`。驗證：`pnpm check`。 [after: 4.3]
+  - 實作紀錄：SkillsScreen 只收 `api`（`getSkills`、`setSkillSlots`）與 `refreshSignal`，不再收角色；`game/skills` 拿掉只給舊技能分頁用的 `timingText`、`learnReasonText`、`unmetLearnTexts`、`unmetJobTexts`、`markCurrentJob` 與 `LearnConditionText.wrongJob`，連同測試與用不到的 CSS。`AdventureScreen_CharacterChangeIsReported` 原本靠舊外殼轉職，改用移動地區驗證；技能分頁的載入測試改看 `getSkills` 與「儲存欄位」。
 - [ ] 5.2 實機確認：本機起 API 與前端，用 624／700／780 三種高度看職業列表（Class I、II、III）、詳細（目前職業、可轉、鎖定、立繪待補）、轉職成功與失敗彈窗，逐格截圖對照 CharacterFit；轉職後確認裝備仍在（舊外殼背包）。驗證：截圖與發現的修正記在本任務紀錄。 [after: 2.3, 5.1]
 - [ ] 5.3 `./scripts/check.sh` exit code 0。 [after: 5.2]

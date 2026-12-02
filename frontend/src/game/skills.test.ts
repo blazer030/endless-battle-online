@@ -4,20 +4,14 @@ import {
   draftsFrom,
   equippedSummary,
   jobReasonText,
-  learnReasonText,
-  unmetLearnTexts,
-  markCurrentJob,
-  unmetJobTexts,
   proficiencyPercent,
   setSlot,
   slotReasonText,
-  timingText,
   toSlotCommands,
   validateLoadout,
 } from "./skills"
 import type { SlotDraft } from "./skills"
 import type { Skill, SkillOverviewVo } from "./skillOverview"
-import { makeJobChoice } from "../test/fixtures"
 
 const skill = (overrides: Partial<Skill>): Skill => ({
   id: "burst",
@@ -96,12 +90,6 @@ describe("skills", () => {
     expect(equippedSummary(drafts, overview, 4)).toBeNull()
   })
 
-  it("timingText_MarksSkillsThatActivateAfterAHit", () => {
-    expect(timingText("AfterHit")).toBe("命中後")
-    expect(timingText("RoundEnd")).toBe("回合結束")
-    expect(timingText("BeforeAttack")).toBeNull()
-  })
-
   it("toSlotCommands_SendsOnlyFilledSlots", () => {
     expect(toSlotCommands(drafts)).toEqual([
       { slot: 1, skillId: "burst" },
@@ -131,42 +119,6 @@ describe("skills", () => {
       expect(validateLoadout(loadout, overview)).toEqual(reasons)
   })
 
-  it("markCurrentJob_MovesCurrentToTheNewJob", () => {
-    const jobs = [
-      makeJobChoice({ id: "warrior", current: true, eligible: false }),
-      makeJobChoice({ id: "thief" }),
-      makeJobChoice({ id: "knight", levelMet: false, eligible: false }),
-    ]
-
-    expect(
-      markCurrentJob(jobs, "thief").map(({ id, current, eligible }) => ({ id, current, eligible })),
-    ).toEqual([
-      { id: "warrior", current: false, eligible: true },
-      { id: "thief", current: true, eligible: false },
-      { id: "knight", current: false, eligible: false },
-    ])
-  })
-
-  it("unmetJobTexts_ListsEachUnmetCondition", () => {
-    expect(unmetJobTexts(makeJobChoice({ current: true, eligible: false }))).toEqual([
-      "已是目前職業",
-    ])
-    expect(
-      unmetJobTexts(
-        makeJobChoice({
-          levelMet: false,
-          parentProficiencyMet: false,
-          statRequirements: [
-            { stat: "vitality", minimum: 60, met: false },
-            { stat: "strength", minimum: 20, met: true },
-          ],
-          eligible: false,
-        }),
-      ),
-    ).toEqual(["等級不足", "前置職業熟練度不足", "體質不足"])
-    expect(unmetJobTexts(makeJobChoice({}))).toEqual([])
-  })
-
   it("proficiencyPercent_FloorsAndCapsAtHundred", () => {
     expect(proficiencyPercent(-5)).toBe(0)
     expect(proficiencyPercent(0)).toBe(0)
@@ -180,45 +132,8 @@ describe("skills", () => {
     expect(jobReasonText("LEVEL_TOO_LOW")).toBe("等級不足")
     expect(jobReasonText("PARENT_PROFICIENCY_TOO_LOW")).toBe("前置職業熟練度不足")
     expect(jobReasonText("STAT_TOO_LOW:vitality")).toBe("體質不足")
-    expect(learnReasonText("WRONG_JOB")).toBe("不是目前職業的技能")
-    expect(learnReasonText("MAX_LEVEL")).toBe("已達最高等級")
-    expect(learnReasonText("NOT_ENOUGH_PROFICIENCY")).toBe("技能點不足")
-    expect(learnReasonText("NOT_LEARNED")).toBe("尚未學會這個技能")
-    expect(learnReasonText("NOT_ENOUGH_MONEY")).toBe("金錢不足")
-    expect(learnReasonText("PREREQUISITE")).toBe("前置技能等級不足")
     expect(slotReasonText("DUPLICATE_SKILL")).toBe("同一技能不能裝在兩個欄位")
     expect(slotReasonText("ACTIVE_IN_PASSIVE_SLOT")).toBe("被動欄只能放被動技能")
     expect(slotReasonText("somethingNew")).toBe("somethingNew")
-  })
-
-  it("unmetLearnTexts_ListsEachUnmetCondition", () => {
-    const next = {
-      level: 2,
-      money: 2000,
-      proficiency: 600,
-      summary: "",
-      canLearn: false,
-      enoughMoney: false,
-      enoughProficiency: false,
-    }
-    const advanced = skill({
-      id: "advanced-burst",
-      taughtByCurrentJob: false,
-      prerequisite: { skillId: "burst", name: "爆氣", level: 3, met: false },
-      next,
-    })
-
-    expect(unmetLearnTexts(advanced)).toEqual([
-      "不是目前職業的技能",
-      "前置技能：爆氣 Lv 3",
-      "技能點不足",
-      "金錢不足",
-    ])
-    expect(
-      unmetLearnTexts(
-        skill({ next: { ...next, canLearn: true, enoughMoney: true, enoughProficiency: true } }),
-      ),
-    ).toEqual([])
-    expect(unmetLearnTexts(skill({ next: null }))).toEqual([])
   })
 })

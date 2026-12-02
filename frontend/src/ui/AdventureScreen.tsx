@@ -122,7 +122,7 @@ export function AdventureScreen({
     setLines((previous) => [...previous, ...added].slice(-MaxLogLines))
   }
 
-  // 轉職、學技能、移動回傳的最新角色；轉職與移動時在戰報留一行本地訊息
+  // 設定面板回傳的最新角色；移動時在戰報留一行本地訊息
   const handleCharacterChange = (updated: CharacterVo) => {
     const previous = playback.displayedCharacter
     const moved = updated.placeId !== previous.placeId || updated.subPlace !== previous.subPlace
@@ -131,11 +131,7 @@ export function AdventureScreen({
     // 舊地區還沒播的戰鬥不再接在「你前往」後面
     if (moved) playback.discardQueued()
     setCharacter(playback.displayedCharacter)
-    const notes: LogEntry[] = []
-    if (updated.jobId !== previous.jobId)
-      notes.push({ text: `你轉職為${updated.jobName}。`, kind: "muted" })
-    if (moved) notes.push({ text: `你前往${locationTitle(updated)}。`, kind: "muted" })
-    if (notes.length > 0) appendLines(notes)
+    if (moved) appendLines([{ text: `你前往${locationTitle(updated)}。`, kind: "muted" }])
   }
 
   const handleItems = (items: PlaybackItem[]) => {
@@ -283,15 +279,10 @@ export function AdventureScreen({
             />
           )}
         </div>
-        {/* 技能分頁每次打開才載入，轉職條件與熟練度都是最新的 */}
+        {/* 技能分頁每次打開才載入，學過的技能都是最新的 */}
         {tab === "skills" && (
           <div className="adventure__sheet">
-            <SkillsScreen
-              api={api}
-              character={character}
-              onCharacterChange={handleCharacterChange}
-              refreshSignal={refreshSignals.skills}
-            />
+            <SkillsScreen api={api} refreshSignal={refreshSignals.skills} />
           </div>
         )}
         {/* 背包分頁每次打開才載入，背包、商店與倉庫都是最新的 */}

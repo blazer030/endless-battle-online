@@ -1,5 +1,5 @@
 import { statLabel } from "./stats"
-import type { JobChoiceVo, Skill, SkillOverviewVo, SkillSlotCommand } from "./skillOverview"
+import type { SkillOverviewVo, SkillSlotCommand } from "./skillOverview"
 
 // 與後端 SkillLoadout 相同：1～3 主動欄、4～5 被動欄；兩種欄位都不限職業，規則相同、只差欄位
 export type SlotNumber = 1 | 2 | 3 | 4 | 5
@@ -32,10 +32,6 @@ export const setSlot = (drafts: SlotDraft[], slot: SlotNumber, skillId: string) 
 
 export const clearSlot = (drafts: SlotDraft[], slot: SlotNumber) =>
   updateSlot(drafts, slot, (draft) => ({ ...draft, skillId: null }))
-
-// 命中後、回合結束才發動的技能在效果文字前標出時機；出手前是預設，不標
-export const timingText = (timing: Skill["timing"]): string | null =>
-  timing === "AfterHit" ? "命中後" : timing === "RoundEnd" ? "回合結束" : null
 
 // 主動欄裝入技能目前等級的效果文字；空欄、找不到技能、未學或被動欄回傳 null
 export const equippedSummary = (
@@ -94,9 +90,8 @@ const JobConditionText = {
 
 const statTooLowText = (stat: string) => `${statLabel(stat)}不足`
 
-// 舊外殼技能分頁與角色頁共用；角色頁看得到以前的職業，所以職業不對另有一句
+// 角色頁學技能的條件文字
 export const LearnConditionText = {
-  wrongJob: "不是目前職業的技能",
   wrongShownJob: "不是這個職業的技能",
   notEnoughProficiency: "技能點不足",
   notEnoughMoney: "金錢不足",
@@ -119,28 +114,6 @@ export const jobReasonText = (code: string) =>
     ? statTooLowText(code.slice(StatTooLowPrefix.length))
     : fixedJobReasonText(code)
 
-export const learnReasonText = translate({
-  WRONG_JOB: LearnConditionText.wrongJob,
-  MAX_LEVEL: LearnConditionText.maxLevel,
-  NOT_ENOUGH_PROFICIENCY: LearnConditionText.notEnoughProficiency,
-  NOT_ENOUGH_MONEY: LearnConditionText.notEnoughMoney,
-  PREREQUISITE: "前置技能等級不足",
-  NOT_LEARNED: LearnConditionText.notLearned,
-})
-
-// 技能卡上的未達成條件：前置技能寫出名稱與要求等級；滿級（next 為 null）不列
-export const unmetLearnTexts = ({ taughtByCurrentJob, prerequisite, next }: Skill): string[] =>
-  next === null
-    ? []
-    : [
-        ...(taughtByCurrentJob ? [] : [LearnConditionText.wrongJob]),
-        ...(prerequisite === null || prerequisite.met
-          ? []
-          : [prerequisiteText(prerequisite.name, prerequisite.level)]),
-        ...(next.enoughProficiency ? [] : [LearnConditionText.notEnoughProficiency]),
-        ...(next.enoughMoney ? [] : [LearnConditionText.notEnoughMoney]),
-      ]
-
 export const slotReasonText = translate({
   SLOT_OUT_OF_RANGE: "欄位編號不正確",
   DUPLICATE_SLOT: "欄位重複",
@@ -149,21 +122,3 @@ export const slotReasonText = translate({
   ACTIVE_IN_PASSIVE_SLOT: "被動欄只能放被動技能",
   PASSIVE_IN_ACTIVE_SLOT: "主動欄只能放主動技能",
 })
-
-const conditionsMet = (job: JobChoiceVo) =>
-  job.levelMet && job.parentProficiencyMet && job.statRequirements.every(({ met }) => met)
-
-// 轉職按鈕的提示：還沒達成的條件
-export const unmetJobTexts = (job: JobChoiceVo): string[] => [
-  ...(job.current ? [JobConditionText.sameJob] : []),
-  ...(job.levelMet ? [] : [JobConditionText.levelTooLow]),
-  ...(job.parentProficiencyMet ? [] : [JobConditionText.parentProficiencyTooLow]),
-  ...job.statRequirements.filter(({ met }) => !met).map(({ stat }) => statTooLowText(stat)),
-]
-
-// 轉職成功但列表沒能重新載入時，在本地改標目前職業；其他條件沿用上次的判定
-export const markCurrentJob = (jobs: JobChoiceVo[], currentJobId: string): JobChoiceVo[] =>
-  jobs.map((job) => {
-    const current = job.id === currentJobId
-    return { ...job, current, eligible: !current && conditionsMet(job) }
-  })

@@ -28,136 +28,6 @@
   letter-spacing: 4px;
 }
 
-.skills__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.skills__item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-top);
-}
-
-.skills__item-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
-.skills__item-name {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.skills__badge,
-.skills__type {
-  flex-shrink: 0;
-  margin-left: auto;
-  font-size: 12px;
-}
-
-.skills__badge {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--gold);
-  color: var(--night);
-  font-weight: 700;
-}
-
-.skills__type {
-  color: var(--text-muted);
-}
-
-.skills__requirements {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.skills__mark {
-  margin-right: 4px;
-  font-weight: 700;
-}
-
-.skills__requirement[data-met="true"] {
-  color: var(--green);
-}
-
-.skills__requirement[data-met="false"] {
-  color: var(--crimson-text);
-}
-
-.skills__description,
-.skills__next,
-.skills__unmet {
-  margin: 0;
-  font-size: 13px;
-}
-
-.skills__description,
-.skills__next {
-  color: var(--text-muted);
-}
-
-.skills__next {
-  font-variant-numeric: tabular-nums;
-}
-
-.skills__unmet {
-  color: var(--crimson-text);
-}
-
-.skills__action {
-  align-self: flex-end;
-  min-width: 72px;
-  padding: 6px 14px;
-  border: 1px solid var(--gold);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--gold);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.skills__action:enabled {
-  cursor: pointer;
-}
-
-.skills__action:disabled {
-  border-color: var(--border);
-  color: var(--text-muted);
-}
-
-.skills__points {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
 .skills__group-title {
   margin: 12px 0 6px;
   color: var(--text-muted);
@@ -196,7 +66,7 @@
   font-size: 16px;
 }
 
-/* 技能固定的發動率：技能卡與主動欄都用這個樣式 */
+/* 主動欄裝入技能目前等級的效果文字 */
 .skills__chance-value {
   color: var(--text-muted);
   font-size: 13px;
@@ -226,8 +96,7 @@
   font-size: 13px;
 }
 
-.skills__select:focus-visible,
-.skills__action:focus-visible {
+.skills__select:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
 }

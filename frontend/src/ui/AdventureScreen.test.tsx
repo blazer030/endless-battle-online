@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import type { Ref } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { ApiClient } from "../api/client"
-import type { JobChoiceVo, SkillOverviewVo } from "../game/skillOverview"
+import type { SkillOverviewVo } from "../game/skillOverview"
 import type { AdvanceVo } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
 import {
@@ -17,7 +17,6 @@ import {
   makeHonourShop,
   makeInventory,
   makeItem,
-  makeJobChoice,
   makeMercenaryOverview,
   makeMission,
   makeMissionBoard,
@@ -117,8 +116,6 @@ const levelUpResponse: AdvanceVo = {
   areaPassExpiresAt: null,
 }
 
-const thiefOption: JobChoiceVo = makeJobChoice({ id: "thief", name: "盜賊" })
-
 const skillOverview: SkillOverviewVo = {
   jobId: "test-warrior",
   skillPoints: 0,
@@ -136,8 +133,8 @@ const createFakeApi = (advanceResponse: AdvanceVo = response): ApiClient => ({
   advance: vi.fn().mockResolvedValue(advanceResponse),
   getPublicJobs: vi.fn().mockResolvedValue(makePublicJobs()),
   getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
-  getJobs: vi.fn().mockResolvedValue([thiefOption]),
-  changeJob: vi.fn().mockResolvedValue({ ...character, jobId: "thief", jobName: "盜賊" }),
+  getJobs: vi.fn(),
+  changeJob: vi.fn(),
   getSkills: vi.fn().mockResolvedValue(skillOverview),
   learnSkill: vi.fn(),
   setSkillSlots: vi.fn(),
@@ -382,21 +379,22 @@ test("AdventureScreen_SkillsTabLoadsSkillsScreenOnEachVisit", async () => {
   const api = createFakeApi()
   render(<AdventureScreen api={api} initialCharacter={character} />)
   await advanceTime(0)
-  expect(api.getJobs).not.toHaveBeenCalled()
+  expect(api.getSkills).not.toHaveBeenCalled()
 
   fireEvent.click(screen.getByRole("button", { name: "技能" }))
   await advanceTime(0)
 
   expect(screen.getByRole("button", { name: "技能" })).toHaveAttribute("aria-current", "page")
-  expect(screen.getByRole("heading", { name: "盜賊（基礎）" })).toBeVisible()
+  expect(screen.getByRole("button", { name: "儲存欄位" })).toBeVisible()
+  expect(screen.queryByRole("button", { name: "轉職" })).not.toBeInTheDocument()
   expect(screen.getByTestId("stage")).not.toBeVisible()
 
   fireEvent.click(screen.getByRole("button", { name: "冒險" }))
-  expect(screen.queryByRole("heading", { name: "盜賊（基礎）" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "儲存欄位" })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "技能" }))
   await advanceTime(0)
 
-  expect(api.getJobs).toHaveBeenCalledTimes(2)
+  expect(api.getSkills).toHaveBeenCalledTimes(2)
 })
 
 test("AdventureScreen_BagTabOpensBagScreen", async () => {
@@ -483,23 +481,6 @@ test("AdventureScreen_LoadsOnlyJobNames", async () => {
 
   expect(api.getPublicJobs).toHaveBeenCalledTimes(1)
   expect(api.getCreationOptions).not.toHaveBeenCalled()
-})
-
-test("AdventureScreen_JobChangeUpdatesTopBarAndLogs", async () => {
-  render(<AdventureScreen api={createFakeApi()} initialCharacter={character} />)
-  const topBar = screen.getByRole("banner")
-  expect(within(topBar).getByText("測試戰士")).toBeInTheDocument()
-  await advanceTime(0)
-
-  fireEvent.click(screen.getByRole("button", { name: "技能" }))
-  await advanceTime(0)
-  fireEvent.click(screen.getByRole("button", { name: "轉職" }))
-  await advanceTime(0)
-
-  expect(within(topBar).getByText("盜賊")).toBeInTheDocument()
-  fireEvent.click(screen.getByRole("button", { name: "冒險" }))
-  const lines = screen.getAllByRole("listitem").map((line) => line.textContent)
-  expect(lines).toContain("你轉職為盜賊。")
 })
 
 test("AdventureScreen_MovingUpdatesTheHeadingAndLogs", async () => {
@@ -767,12 +748,13 @@ test("AdventureScreen_CharacterChangeIsReported", async () => {
   )
   await advanceTime(0)
 
-  fireEvent.click(screen.getByRole("button", { name: "技能" }))
+  fireEvent.click(screen.getByRole("button", { name: "中央平原・香茅綠地 ▾" }))
   await advanceTime(0)
-  fireEvent.click(screen.getByRole("button", { name: "轉職" }))
+  fireEvent.click(screen.getByRole("button", { name: /^試鍊洞窟/ }))
+  fireEvent.click(screen.getByRole("button", { name: "燈影隧道" }))
   await advanceTime(0)
 
   expect(onConfirmedCharacter).toHaveBeenLastCalledWith(
-    expect.objectContaining({ jobId: "thief", jobName: "盜賊" }),
+    expect.objectContaining({ placeId: 2, subPlaceName: "燈影隧道" }),
   )
 })

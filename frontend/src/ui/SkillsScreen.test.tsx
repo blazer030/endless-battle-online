@@ -3,38 +3,8 @@ import { PanelRefreshMilliseconds } from "../motion/timings"
 import { user } from "../test/user"
 import { expect, test, vi } from "vitest"
 import { ApiError } from "../api/client"
-import type { JobChoiceVo, Skill, SkillOverviewVo } from "../game/skillOverview"
-import { makeCharacter, makeJobChoice } from "../test/fixtures"
+import type { Skill, SkillOverviewVo } from "../game/skillOverview"
 import { SkillsScreen, type SkillsApi } from "./SkillsScreen"
-
-const jobOption = (overrides: Partial<JobChoiceVo>): JobChoiceVo => makeJobChoice(overrides)
-
-const jobs: JobChoiceVo[] = [
-  jobOption({
-    id: "warrior",
-    name: "戰士",
-    current: true,
-    proficiencyPercent: 42,
-    eligible: false,
-  }),
-  jobOption({ id: "thief", name: "盜賊" }),
-  jobOption({
-    id: "knight",
-    name: "騎士",
-    tier: 2,
-    parentId: "warrior",
-    parentName: "戰士",
-    unlockLevel: 30,
-    levelMet: false,
-    proficiencyRequired: 3500,
-    parentProficiencyMet: false,
-    statRequirements: [
-      { stat: "vitality", minimum: 60, met: false },
-      { stat: "strength", minimum: 20, met: true },
-    ],
-    eligible: false,
-  }),
-]
 
 // 效果文字由後端依每級的條件、消耗、效果產生，畫面照樣顯示
 const next = (overrides: Partial<NonNullable<Skill["next"]>> = {}) => ({
@@ -143,205 +113,15 @@ const learned: SkillOverviewVo = {
 }
 
 const createApi = (overrides: Partial<SkillsApi> = {}): SkillsApi => ({
-  getJobs: vi.fn().mockResolvedValue(jobs),
-  changeJob: vi.fn(),
   getSkills: vi.fn().mockResolvedValue(overview),
-  learnSkill: vi.fn().mockResolvedValue(learned),
   setSkillSlots: vi.fn().mockResolvedValue(overview),
-  getMyCharacter: vi.fn().mockResolvedValue(null),
   ...overrides,
 })
 
 const renderScreen = (api: SkillsApi = createApi()) => {
-  const onCharacterChange = vi.fn()
-  render(
-    <SkillsScreen
-      api={api}
-      character={makeCharacter({ jobId: "warrior", money: 800 })}
-      onCharacterChange={onCharacterChange}
-    />,
-  )
-  return { api, onCharacterChange }
+  render(<SkillsScreen api={api} />)
+  return { api }
 }
-
-const jobCard = async (name: string) =>
-  (await screen.findByRole("heading", { name })).closest("li") as HTMLElement
-
-const skillCard = async (name: string) =>
-  (await screen.findByRole("heading", { name })).closest("li") as HTMLElement
-
-// 達標與否除了顏色，還要有 ✓／✗ 與可讀出的文字
-const expectRequirement = (card: HTMLElement, text: string, met: boolean) => {
-  const row = within(card)
-    .getAllByRole("listitem")
-    .find((item) => item.textContent?.endsWith(text))
-  expect(row).toHaveAttribute("data-met", String(met))
-  expect(row).toHaveTextContent(`${met ? "✓" : "✗"}${text}`)
-  expect(
-    within(row as HTMLElement).getByRole("img", { name: met ? "已達成" : "未達成" }),
-  ).toBeInTheDocument()
-}
-
-test("SkillsScreen_ListsJobsWithRequirementsAndReasons", async () => {
-  renderScreen()
-
-  const warrior = await jobCard("戰士（基礎）")
-  expect(within(warrior).getByText("目前")).toBeInTheDocument()
-  expectRequirement(warrior, "Lv 1", true)
-
-  const knight = await jobCard("騎士（進階）")
-  expect(within(knight).queryByText("目前")).not.toBeInTheDocument()
-  expectRequirement(knight, "Lv 30", false)
-  expectRequirement(knight, "戰士熟練度 42%／100%", false)
-  expectRequirement(knight, "體質 ≥ 60", false)
-  expectRequirement(knight, "力量 ≥ 20", true)
-  const change = within(knight).getByRole("button", { name: "轉職" })
-  expect(change).toBeDisabled()
-  expect(change).toHaveAttribute("title", "等級不足、前置職業熟練度不足、體質不足")
-
-  expect(within(warrior).getByRole("button", { name: "轉職" })).toBeDisabled()
-  expect(within(await jobCard("盜賊（基礎）")).getByRole("button", { name: "轉職" })).toBeEnabled()
-})
-
-test("SkillsScreen_ChangeJobReportsCharacterAndReloads", async () => {
-  const changed = makeCharacter({ jobId: "thief", jobName: "盜賊" })
-  const api = createApi({ changeJob: vi.fn().mockResolvedValue(changed) })
-  const { onCharacterChange } = renderScreen(api)
-
-  await user.click(within(await jobCard("盜賊（基礎）")).getByRole("button", { name: "轉職" }))
-
-  expect(api.changeJob).toHaveBeenCalledWith("thief")
-  expect(onCharacterChange).toHaveBeenCalledWith(changed)
-  expect(api.getJobs).toHaveBeenCalledTimes(2)
-  expect(api.getSkills).toHaveBeenCalledTimes(2)
-})
-
-test("SkillsScreen_JobChangeShowsBagFullAsAWholeSentence", async () => {
-  const api = createApi({
-    changeJob: vi.fn().mockRejectedValue(new ApiError(400, ["BAG_FULL"])),
-  })
-  renderScreen(api)
-
-  await user.click(within(await jobCard("盜賊（基礎）")).getByRole("button", { name: "轉職" }))
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("背包已滿，無法卸下全部裝備")
-})
-
-test("SkillsScreen_RequestInvalidShowsGenericText", async () => {
-  const api = createApi({
-    learnSkill: vi.fn().mockRejectedValue(new ApiError(400, ["REQUEST_INVALID"])),
-  })
-  renderScreen(api)
-
-  await user.click(within(await skillCard("爆氣 Lv 0/5")).getByRole("button", { name: "學習" }))
-
-  expect(await screen.findByRole("alert")).toHaveTextContent(/^發生錯誤，請稍後再試$/)
-})
-
-test("SkillsScreen_KeepsTheJobChange_WhenReloadFails", async () => {
-  const changed = makeCharacter({ jobId: "thief", jobName: "盜賊" })
-  const api = createApi({
-    changeJob: vi.fn().mockResolvedValue(changed),
-    getJobs: vi.fn().mockResolvedValueOnce(jobs).mockRejectedValueOnce(new TypeError("offline")),
-  })
-  const { onCharacterChange } = renderScreen(api)
-
-  await user.click(within(await jobCard("盜賊（基礎）")).getByRole("button", { name: "轉職" }))
-
-  expect(onCharacterChange).toHaveBeenCalledWith(changed)
-  expect(await screen.findByRole("alert")).toHaveTextContent("已轉職，重新載入失敗，請稍後再試")
-  expect(screen.queryByText(/發生錯誤/)).not.toBeInTheDocument()
-  const thief = await jobCard("盜賊（基礎）")
-  expect(within(thief).getByText("目前")).toBeInTheDocument()
-  expect(within(thief).getByRole("button", { name: "轉職" })).toBeDisabled()
-  expect(within(await jobCard("戰士（基礎）")).queryByText("目前")).not.toBeInTheDocument()
-})
-
-test("SkillsScreen_NamesThePrerequisiteSkill", async () => {
-  const advanced = skill({
-    id: "advanced-burst",
-    name: "狂暴爆氣",
-    prerequisite: { skillId: "burst", name: "爆氣", level: 3, met: false },
-    next: next({ canLearn: false, enoughMoney: false }),
-  })
-  renderScreen(
-    createApi({ getSkills: vi.fn().mockResolvedValue({ ...overview, skills: [advanced] }) }),
-  )
-
-  const card = await skillCard("狂暴爆氣 Lv 0/5")
-  expect(within(card).getByText("前置技能：爆氣 Lv 3、金錢不足")).toBeInTheDocument()
-  expect(within(card).getByRole("button", { name: "學習" })).toHaveAttribute(
-    "title",
-    "前置技能：爆氣 Lv 3、金錢不足",
-  )
-})
-
-test("SkillsScreen_ShowsSkillCardsWithNextLevelCost", async () => {
-  renderScreen()
-
-  expect(await screen.findByText("技能熟練度 1,200")).toBeInTheDocument()
-  const burst = await skillCard("爆氣 Lv 0/5")
-  expect(within(burst).getByText("提高物理攻擊力")).toBeInTheDocument()
-  expect(
-    within(burst).getByText("機率 40%｜消耗 SP 5｜自己物攻 +1%，3 回合・500 金錢・300 熟練度"),
-  ).toBeInTheDocument()
-  expect(within(burst).getByRole("button", { name: "學習" })).toBeEnabled()
-
-  // 被動常駐：效果文字與費用
-  const ironSkin = await skillCard("硬甲 Lv 2/5")
-  expect(within(ironSkin).getByText("常駐｜自己物防 +2%")).toBeInTheDocument()
-  expect(
-    within(ironSkin).getByText("常駐｜自己物防 +3%・4,500 金錢・300 熟練度"),
-  ).toBeInTheDocument()
-  const upgrade = within(ironSkin).getByRole("button", { name: "升級" })
-  expect(upgrade).toBeDisabled()
-  expect(upgrade).toHaveAttribute("title", "金錢不足")
-  expect(within(ironSkin).getByText("金錢不足")).toBeInTheDocument()
-
-  // 命中後才發動的技能在效果文字前標出時機
-  const parry = await skillCard("架式 Lv 1/5")
-  expect(within(parry).getByText("命中後")).toBeInTheDocument()
-  expect(within(parry).getByText("機率 40%｜自己物防 +1%，2 回合｜冷卻 3 回合")).toBeInTheDocument()
-
-  // 有冷卻與 HP 條件的技能照效果文字顯示
-  const heal = await skillCard("治癒 Lv 1/5")
-  expect(
-    within(heal).getByText("HP 低於 50%｜消耗 SP 5｜回復 HP 智力×100%，1 回合｜冷卻 4 回合"),
-  ).toBeInTheDocument()
-  expect(within(burst).queryByText("命中後")).not.toBeInTheDocument()
-
-  // 已學滿級的技能顯示目前等級的效果文字
-  const combo = await skillCard("連擊 Lv 5/5")
-  expect(within(combo).getByText("機率 80%｜消耗 SP 17｜物理連擊 6 次，3 回合")).toBeInTheDocument()
-  expect(within(combo).getByText("已達最高等級")).toBeInTheDocument()
-  expect(within(combo).queryByRole("button")).not.toBeInTheDocument()
-})
-
-test("SkillsScreen_LearnCallsApiAndShowsNewOverview", async () => {
-  const refreshed = makeCharacter({ money: 300 })
-  const api = createApi({ getMyCharacter: vi.fn().mockResolvedValue(refreshed) })
-  const { onCharacterChange } = renderScreen(api)
-
-  await user.click(within(await skillCard("爆氣 Lv 0/5")).getByRole("button", { name: "學習" }))
-
-  expect(api.learnSkill).toHaveBeenCalledWith("burst")
-  const burst = await skillCard("爆氣 Lv 1/5")
-  expect(within(burst).getByRole("button", { name: "升級" })).toBeEnabled()
-  expect(screen.getByText("技能熟練度 900")).toBeInTheDocument()
-  // 學技能扣了金錢，重新讀角色讓頂欄同步
-  expect(onCharacterChange).toHaveBeenCalledWith(refreshed)
-})
-
-test("SkillsScreen_ShowsLearnReasonsFromServer", async () => {
-  const api = createApi({
-    learnSkill: vi.fn().mockRejectedValue(new ApiError(400, ["NOT_ENOUGH_MONEY"])),
-  })
-  renderScreen(api)
-
-  await user.click(within(await skillCard("爆氣 Lv 0/5")).getByRole("button", { name: "學習" }))
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("無法學習技能：金錢不足")
-})
 
 test("SkillsScreen_SavesSlotsWithPutBody", async () => {
   const api = createApi({ getSkills: vi.fn().mockResolvedValue(learned) })
@@ -423,25 +203,33 @@ test("SkillsScreen_ReloadsWhenProficiencyChangesInBattle", async () => {
   vi.useFakeTimers()
   try {
     const api = createApi()
-    const props = {
-      api,
-      character: makeCharacter({ jobId: "warrior", money: 800 }),
-      onCharacterChange: vi.fn(),
-    }
-    const { rerender } = render(<SkillsScreen {...props} refreshSignal={0} />)
+    const { rerender } = render(<SkillsScreen api={api} refreshSignal={0} />)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(PanelRefreshMilliseconds)
     })
     expect(api.getSkills).toHaveBeenCalledTimes(1)
 
-    rerender(<SkillsScreen {...props} refreshSignal={1} />)
+    rerender(<SkillsScreen api={api} refreshSignal={1} />)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0)
     })
 
     expect(api.getSkills).toHaveBeenCalledTimes(2)
-    expect(api.getJobs).toHaveBeenCalledTimes(2)
   } finally {
     vi.useRealTimers()
   }
+})
+
+// 轉職與學技能搬到角色頁，舊外殼的技能分頁只留技能欄
+test("SkillsScreen_ShowsOnlySkillSlots", async () => {
+  const api = createApi()
+  renderScreen(api)
+
+  expect(await screen.findByRole("button", { name: "儲存欄位" })).toBeInTheDocument()
+  for (const slot of [1, 2, 3, 4, 5])
+    expect(screen.getByLabelText(`欄位 ${slot} 技能`)).toBeInTheDocument()
+  expect(screen.queryByRole("heading", { name: "職業" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("heading", { name: "技能" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "轉職" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: /學習|升級/ })).not.toBeInTheDocument()
 })
