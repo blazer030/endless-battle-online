@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
-import { makeInventory, makeItem } from "../test/fixtures"
-import { bonusDifferences, effectRow, noticeText } from "./bagText"
+import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
+import { bonusDifferences, detailRequirements, effectRow, noticeText } from "./bagText"
 import { BuffVo } from "./buffs"
 import { ItemUseVo, type InventoryItem, type StatBonus } from "./inventory"
 
@@ -240,5 +240,36 @@ describe("noticeText", () => {
     ],
   ])("%s", (_, notice, text) => {
     expect(noticeText(notice)).toBe(text)
+  })
+})
+
+// 詳情卡的裝備條件：職業在前，能力比對裸點；沒有條件時是空陣列（畫面寫「無」）
+describe("detailRequirements", () => {
+  const character = makeCharacter({
+    jobId: "job-6",
+    baseStats: { ...makeCharacter().baseStats, strength: 20, agility: 12 },
+  })
+
+  test("NoRequirements", () => {
+    expect(detailRequirements(makeItem(), character)).toEqual([])
+  })
+
+  test("JobFirstThenStats", () => {
+    const item = makeItem({
+      jobId: "job-7",
+      requires: { strength: 30, intelligence: 0, agility: 12, charisma: 0 },
+    })
+
+    expect(detailRequirements(item, character)).toEqual([
+      { label: "職業", value: "job-7", met: false },
+      { label: "力量", value: "30", met: false },
+      { label: "敏捷", value: "12", met: true },
+    ])
+  })
+
+  test("MatchingJob", () => {
+    expect(detailRequirements(makeItem({ jobId: "job-6" }), character)).toEqual([
+      { label: "職業", value: "job-6", met: true },
+    ])
   })
 })

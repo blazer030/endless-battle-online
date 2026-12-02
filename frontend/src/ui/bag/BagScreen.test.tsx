@@ -102,6 +102,14 @@ const hints = (element: HTMLElement) => ({
   bottom: element.dataset.moreBottom === "true",
 })
 
+const details = () => screen.getByRole("region", { name: "道具詳情" })
+const queryDetails = () => screen.queryByRole("region", { name: "道具詳情" })
+const bonusRow = (label: string) =>
+  within(within(details()).getByRole("group", { name: "能力" }))
+    .getAllByTestId("bonus-row")
+    .find((row) => row.firstChild?.textContent === label)
+const requirementsBox = () => within(details()).getByRole("group", { name: "裝備條件" })
+
 const scrollIntoView = vi.fn()
 
 beforeEach(() => {
@@ -444,4 +452,177 @@ test("ScrollHints_RecomputeAfterChangingCategory", async () => {
   fireEvent.click(screen.getByRole("tab", { name: "材料" }))
 
   expect(hints(screen.getByTestId("bag-grid"))).toEqual({ top: false, bottom: true })
+})
+
+// 規格 bag-screen「Item details」：點格子從下滑出，再點同一格／背幕／「×」關閉
+test("Details_OpenAndCloseThreeWays", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  expect(details()).toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  expect(queryDetails()).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(screen.getByTestId("detail-backdrop"))
+  expect(queryDetails()).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "關閉" }))
+  expect(queryDetails()).not.toBeInTheDocument()
+})
+
+// 背包裡的裝備：能力列與同部位身上那件的差值、條件「無」
+test("Details_EquipmentInTheBagShowsDifferences", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+
+  const card = details()
+  expect(card).toHaveTextContent("鋼劍")
+  expect(within(card).getByText("武器")).toBeInTheDocument()
+  expect(within(card).queryByText("裝備中")).not.toBeInTheDocument()
+  expect(bonusRow("物攻")).toHaveTextContent("物攻+12▲4")
+  expect(bonusRow("力量")).toHaveTextContent("力量+2▲2")
+  expect(within(requirementsBox()).getByText("無")).toBeInTheDocument()
+})
+
+// 身上的裝備：「裝備中」、沒有差值欄
+test("Details_WornEquipmentHasNoDifference", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
+
+  const card = details()
+  expect(card).toHaveTextContent("鐵劍 +2")
+  expect(within(card).getByText("裝備中")).toBeInTheDocument()
+  expect(bonusRow("物攻")).toHaveTextContent(/^物攻\+8$/)
+})
+
+// 條件不符的列紅字、格子蓋紅；職業列在前
+test("Details_UnmetRequirementsAreMarked", async () => {
+  const heavy = makeBagItem({
+    inventoryId: 40,
+    name: "巨劍",
+    requires: { strength: 30, intelligence: 0, agility: 12, charisma: 0 },
+  })
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([heavy])) }),
+  })
+
+  const cell = screen.getByRole("button", { name: "巨劍" })
+  expect(cell).toHaveAttribute("data-locked", "true")
+  fireEvent.click(cell)
+
+  const rows = within(requirementsBox()).getAllByTestId("requirement")
+  expect(rows.map((row) => [row.textContent, row.dataset.met])).toEqual([
+    ["力量30", "false"],
+    ["敏捷12", "true"],
+  ])
+})
+
+test("Details_WeaponSkillAndSockets", async () => {
+  const fancy = makeBagItem({
+    inventoryId: 41,
+    name: "雙孔劍",
+    holes: 2,
+    weaponSkill: { skillId: "skill-9", name: "連斬", level: 3, rate: 15 },
+    sockets: [
+      { hole: 1, stoneId: "red-stone", stoneName: "紅魔石", rolled: bonusOf({ attack: 5 }) },
+    ],
+  })
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([fancy])) }),
+  })
+
+  fireEvent.click(screen.getByRole("button", { name: "雙孔劍" }))
+
+  const skill = within(details()).getByRole("group", { name: "附帶技能" })
+  expect(skill).toHaveTextContent("連斬 Lv 3")
+  expect(skill).toHaveTextContent("發動率 15%")
+  const sockets = within(details()).getByRole("group", { name: "鑲嵌" })
+  expect(sockets).toHaveTextContent("1 / 2")
+  expect(sockets).toHaveTextContent("紅魔石物攻 +5")
+  expect(sockets).toHaveTextContent("空孔可以鑲一顆魔石")
+})
+
+// 非裝備：持有 N＋一列效果；材料沒有效果列
+test("Details_NonEquipmentShowsOneEffectRow", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "小補給藥劑" }))
+  expect(details()).toHaveTextContent("持有 30")
+  expect(within(details()).getByTestId("effect-row")).toHaveTextContent("回復HP +50、SP +25")
+
+  fireEvent.click(screen.getByRole("tab", { name: "材料" }))
+  fireEvent.click(screen.getByRole("button", { name: "鐵礦石" }))
+  expect(within(details()).queryByTestId("effect-row")).not.toBeInTheDocument()
+})
+
+// 換分類時關掉詳情卡
+test("Details_CloseWhenTheCategoryChanges", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(screen.getByRole("tab", { name: "頭部" }))
+
+  expect(queryDetails()).not.toBeInTheDocument()
+})
+
+// 例 swap preview：力量 22 ▲、物攻 34 ▲（12 + 22），物防不變
+test("StatsPreview_SwapIntoTheSlot", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+
+  expect(statValue("力量")).toHaveTextContent("22▲")
+  expect(statValue("物攻")).toHaveTextContent("34▲")
+  expect(statValue("物防")).toHaveTextContent(/^18$/)
+})
+
+test("StatsPreview_UnequipTheWornItem", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
+  expect(statValue("物攻")).toHaveTextContent("20▼")
+
+  fireEvent.click(within(details()).getByRole("button", { name: "關閉" }))
+  expect(statValue("物攻")).toHaveTextContent(/^28$/)
+})
+
+test("StatsPreview_NonEquipmentChangesNothing", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("tab", { name: "材料" }))
+  fireEvent.click(screen.getByRole("button", { name: "鐵礦石" }))
+
+  expect(statValue("物攻")).toHaveTextContent(/^28$/)
+})
+
+// 補給欄有東西時點了打開那件
+test("SupplySlot_OpensItsDetails", async () => {
+  const inventory = bagWith([], {
+    equipment: [
+      { slot: "Weapon", quantity: 1, item: wornSword },
+      { slot: "Supply", quantity: 30, item: smallSupply },
+    ],
+  })
+  await renderBag({ api: createBagApi({ getInventory: vi.fn().mockResolvedValue(inventory) }) })
+
+  fireEvent.click(screen.getByRole("button", { name: "補給欄" }))
+
+  expect(details()).toHaveTextContent("小補給藥劑")
+  expect(within(details()).getByText("裝備中")).toBeInTheDocument()
+})
+
+// 規格 bag-screen「Scroll hints」：詳情卡中段
+test("ScrollHints_FollowTheDetailBody", async () => {
+  await renderBag()
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  const body = screen.getByTestId("detail-body")
+
+  scrollTo(body, { scrollTop: 10, clientHeight: 200, scrollHeight: 400 })
+
+  expect(hints(body)).toEqual({ top: true, bottom: true })
 })

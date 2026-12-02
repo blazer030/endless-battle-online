@@ -852,6 +852,42 @@
   color: var(--bag-expand-hover);
 }
 
+/* 選中的格子：金色內框＋外框＋光暈 */
+.bag-cell.bag-cell--picked,
+.bag__supply--picked {
+  box-shadow:
+    inset 0 0 0 1px var(--bag-selected-rim),
+    inset 0 0 0 3px rgb(var(--bag-well-gap-rgb) / 0.75),
+    inset 0 0 0 4px rgb(var(--bag-selected-rim-rgb) / 0.6),
+    0 0 0 2px var(--bag-selected-outline),
+    0 0 12px rgb(var(--bag-selected-glow-rgb) / 0.55);
+}
+
+/* 條件不符的裝備：蓋一層紅 */
+.bag-cell[data-locked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: rgb(var(--bag-lock-rgb) / 0.28);
+  box-shadow: inset 0 0 0 1px rgb(var(--bag-lock-rim-rgb) / 0.6);
+}
+
+/* 能力面板的預覽：變多綠▲、變少紅▼ */
+.bag__stat b[data-change="up"] {
+  color: var(--bag-up);
+}
+
+.bag__stat b[data-change="down"] {
+  color: var(--bag-down);
+}
+
+.bag__stat b i {
+  margin-left: 1px;
+  font-style: normal;
+  font-size: 11px;
+}
+
 /* 讀取中：金錢、數值、補給名改淡色塊；格子與裝備欄明暗交替 */
 .bag--waiting .bag__money b,
 .bag--failed .bag__money b {
@@ -931,4 +967,344 @@
 
 .seal.bag__retry:not(:disabled):active {
   transform: rotate(-4deg) scale(0.9);
+}
+
+/* 詳情卡：從下面滑上來，最高到能力面板下面；中段在卡內捲動，按鈕列固定在卡底 */
+.bag-detail__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  background: rgb(var(--bag-detail-shadow-rgb) / 0.18);
+  animation: bag-fade 0.2s ease-out;
+}
+
+@keyframes bag-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.bag-detail {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 20;
+  max-height: var(--detail-max-height);
+  box-sizing: border-box;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px;
+  color: var(--bag-text);
+  font-family: var(--font-ui);
+  background:
+    radial-gradient(
+      ellipse 90px 70px at 40px 40px,
+      rgb(var(--bag-detail-glow-rgb) / 0.16),
+      transparent 70%
+    ),
+    linear-gradient(100deg, var(--bag-panel-light), var(--bag-well-dark));
+  box-shadow:
+    inset 0 0 0 1px var(--bag-well-rim),
+    inset 0 0 0 3px rgb(var(--bag-well-gap-rgb) / 0.75),
+    inset 0 0 0 4px rgb(var(--bag-well-rim-rgb) / 0.4),
+    0 -4px 18px rgb(var(--bag-detail-shadow-rgb) / 0.45);
+  transform: translateY(calc(100% + 20px));
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.bag-detail--open {
+  transform: none;
+}
+
+.bag-detail__close {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bag-close);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bag-detail__close:active {
+  color: var(--bag-close-pressed);
+}
+
+.bag-detail__head {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.bag-detail__picture {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+}
+
+.bag-detail__name {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-right: 24px;
+}
+
+.bag-detail__name b {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, var(--bag-name-light) 20%, var(--bag-name-gold) 85%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 var(--bag-name-shade));
+}
+
+.bag-detail__name em {
+  font-style: normal;
+}
+
+.bag-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--bag-meta);
+}
+
+.bag-detail__chip {
+  padding: 0 7px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 17px;
+  background: rgb(var(--bag-well-rim-rgb) / 0.18);
+  color: var(--bag-heading);
+  box-shadow: inset 0 0 0 1px rgb(var(--bag-well-rim-rgb) / 0.4);
+}
+
+.bag-detail__chip--worn {
+  background: rgb(var(--bag-worn-rgb) / 0.22);
+  color: var(--bag-worn-text);
+  box-shadow: inset 0 0 0 1px rgb(var(--bag-worn-rim-rgb) / 0.4);
+}
+
+.bag-detail__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  --fade-floor: 0.15;
+  --fade-color: rgb(var(--bag-mark-shadow-rgb));
+  mask: linear-gradient(
+    180deg,
+    rgb(var(--bag-mark-shadow-rgb) / var(--fade-floor)) 0,
+    var(--fade-color) var(--fade-top),
+    var(--fade-color) calc(100% - var(--fade-bottom)),
+    rgb(var(--bag-mark-shadow-rgb) / var(--fade-floor)) 100%
+  );
+}
+
+.bag-detail__body::-webkit-scrollbar {
+  display: none;
+}
+
+.bag-detail__body[data-more-top="true"] {
+  --fade-top: 24px;
+}
+
+.bag-detail__body[data-more-bottom="true"] {
+  --fade-bottom: 24px;
+}
+
+/* 能力、裝備條件並排；附帶技能、鑲嵌整行 */
+.bag-detail__columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: start;
+}
+
+.bag-detail__box,
+.bag-detail__effect {
+  padding: 6px 9px 8px;
+  border-radius: 4px;
+  background: rgb(var(--bag-box-rgb) / 0.25);
+  border: 1px solid rgb(var(--bag-well-rim-rgb) / 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bag-detail__wide {
+  margin-top: 8px;
+}
+
+.bag-detail__box h4 {
+  margin: 0 0 2px;
+  padding-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  border-bottom: 1px solid rgb(var(--bag-well-rim-rgb) / 0.25);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--bag-heading);
+}
+
+.bag-detail__box h4 small {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--bag-empty-name);
+}
+
+.bag-detail__row {
+  display: grid;
+  grid-template-columns: 1fr auto 38px;
+  gap: 4px;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--bag-meta);
+}
+
+.bag-detail__box--worn .bag-detail__row {
+  grid-template-columns: 1fr auto;
+}
+
+.bag-detail__row span {
+  white-space: nowrap;
+}
+
+.bag-detail__row b,
+.bag-detail__requirement b {
+  color: var(--bag-value);
+}
+
+.bag-detail__row i {
+  font-style: normal;
+  font-size: 11px;
+  text-align: right;
+  color: var(--bag-faint);
+}
+
+.bag-detail__row i[data-change="up"] {
+  color: var(--bag-better);
+}
+
+.bag-detail__row i[data-change="down"] {
+  color: var(--bag-worse);
+}
+
+.bag-detail__row i em {
+  margin-right: 3px;
+  font-style: normal;
+  font-size: 11px;
+}
+
+.bag-detail__requirement {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--bag-meta);
+}
+
+.bag-detail__requirement[data-met="false"] span,
+.bag-detail__requirement[data-met="false"] b {
+  color: var(--bag-worse);
+}
+
+/* 附帶技能：主動技能圓盤＋技能圖示、名稱 Lv、發動率 */
+.bag-detail__skill,
+.bag-detail__socket {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bag-detail__disc {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: url("../../assets/character/skill-disc-active.webp") center / 100% 100% no-repeat;
+}
+
+.bag-detail__disc img {
+  width: 60%;
+  height: 60%;
+  object-fit: contain;
+}
+
+.bag-detail__skill > span:last-child,
+.bag-detail__socket > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex: 1;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.bag-detail__skill b,
+.bag-detail__socket b {
+  font-weight: 700;
+  color: var(--bag-value);
+}
+
+.bag-detail__skill em,
+.bag-detail__socket em {
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--bag-effect);
+}
+
+.bag-detail__skill em {
+  font-size: 12px;
+}
+
+.bag-detail__socket img {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+}
+
+.bag-detail__socket--empty b {
+  font-weight: 400;
+  color: var(--bag-empty-name);
+}
+
+.bag-detail__socket--empty em {
+  color: var(--bag-empty-effect);
+}
+
+/* 非裝備：一個框一行效果 */
+.bag-detail__effect {
+  margin-top: 10px;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--bag-meta);
+}
+
+.bag-detail__effect b {
+  text-align: right;
+  color: var(--bag-effect);
 }

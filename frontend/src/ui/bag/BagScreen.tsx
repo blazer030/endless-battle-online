@@ -12,14 +12,16 @@ import {
   type SortPreferences,
   type SortStorage,
 } from "../../game/bag"
-import { statsWith } from "../../game/bagStats"
+import { statChanges, statsWith, type StatsPreview } from "../../game/bagStats"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import {
   bagSlotsOf,
   categoryLabel,
   equippedIn,
+  isEquipment,
   itemCategories,
+  meetsRequirements,
   type EquipmentSlot,
   type InventoryVo,
   type ItemCategory,
@@ -41,6 +43,7 @@ import iconRefineStone from "../../assets/bag/icon-refine-stone.webp"
 import iconStone from "../../assets/bag/icon-stone.webp"
 import iconWeapon from "../../assets/bag/icon-weapon.webp"
 import { CellContent } from "./BagCell"
+import { ItemDetails, type DetailView } from "./ItemDetails"
 import { SortSlip } from "./SortSlip"
 import { StatsPanel } from "./StatsPanel"
 import { hintAttributes, useScrollHints } from "./useScrollHints"
@@ -63,6 +66,36 @@ type Props = {
 }
 
 type BagData = { readonly inventory: InventoryVo; readonly character: CharacterVo }
+// 選中的：背包裡的一格（背包編號）或身上的一欄
+type Selection = { from: "bag"; inventoryId: number } | { from: "slot"; slot: EquipmentSlot }
+
+const sameSelection = (left: Selection | null, right: Selection) =>
+  left !== null &&
+  (left.from === "bag" && right.from === "bag"
+    ? left.inventoryId === right.inventoryId
+    : left.from === "slot" && right.from === "slot" && left.slot === right.slot)
+
+// 選中的那件現在的樣子；賣掉、卸下後找不到就是 null
+const detailOf = (inventory: InventoryVo, selection: Selection | null): DetailView | null => {
+  if (selection === null) return null
+  if (selection.from === "slot") {
+    const worn = equippedIn(inventory, selection.slot)
+    return worn === null ? null : { item: worn.item, worn: true, compareWith: null }
+  }
+  const item = inventory.bag
+    .flatMap((category) => category.items)
+    .find((entry) => entry.inventoryId === selection.inventoryId)
+  if (item === undefined) return null
+  const compareWith = isEquipment(item.category)
+    ? (inventory.equipment.find((entry) => entry.slot === item.category)?.item ?? null)
+    : null
+  return { item, worn: false, compareWith }
+}
+
+const previewOf = (view: DetailView | null): StatsPreview => {
+  if (view === null || !isEquipment(view.item.category)) return null
+  return view.worn ? { unequip: view.item } : { equip: view.item }
+}
 type Load = BagData | "failed" | null
 
 const categoryIcons: Record<ItemCategory, string> = {
@@ -116,6 +149,9 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
     readSortPreferences(storage),
   )
   const [sortOpen, setSortOpen] = useState(false)
+  // 關掉詳情卡時留著選中的那件，卡片帶著它滑出去
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
   const data = load !== null && load !== "failed" ? load : null
   const shown = data === null ? null : bagSlotsOf(data.inventory, category)
   // 換分類、讀完、讀取失敗、擴充或道具數變了：可捲的高度會變，捲動提示要重算
@@ -156,15 +192,34 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
   }, [api, attempt, onCharacterChange])
 
   const layout = bagLayout(stage.height)
+  const view = data === null ? null : detailOf(data.inventory, selection)
+  const preview = detailOpen ? previewOf(view) : null
   const stats = data === null ? null : statsWith(data.character.baseStats, data.inventory, null)
+  const previewStats =
+    data === null || preview === null
+      ? null
+      : statsWith(data.character.baseStats, data.inventory, preview)
   const supply = data === null ? null : equippedIn(data.inventory, "Supply")
   const sort = sortFor(preferences, category)
   const cells = gridCells(
     shown === null ? null : { capacity: shown.capacity, items: sortItems(shown.items, sort) },
   )
+  const closeDetail = () => setDetailOpen(false)
+  // 再點同一格（或同一欄）關掉
+  const pick = (next: Selection) => {
+    if (detailOpen && sameSelection(selection, next)) {
+      closeDetail()
+      return
+    }
+    setSelection(next)
+    setDetailOpen(true)
+    setSortOpen(false)
+  }
+  const isPicked = (next: Selection) => detailOpen && sameSelection(selection, next)
   const chooseCategory = (next: ItemCategory) => {
     setCategory(next)
     setSortOpen(false)
+    closeDetail()
   }
   const chooseSort = (key: SortKey) => {
     const next = { ...preferences, [category]: toggleSort(sort, key) }
@@ -182,6 +237,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
           "--h": `${stage.height}px`,
           "--tags-height": `${layout.tagColumnHeight}px`,
           "--grid-height": `${layout.gridHeight}px`,
+          "--detail-max-height": `${layout.detailMaxHeight}px`,
         } as CSSProperties
       }
     >
@@ -206,9 +262,10 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
             className={`bag__slot bag__slot--${slot.toLowerCase()}`}
             aria-label={`${label}：${worn === null ? "空" : worn.item.name}`}
             disabled={worn === null}
+            onClick={() => pick({ from: "slot", slot })}
           >
             <span
-              className={`bag-cell${worn === null ? " bag-cell--empty" : ""}`}
+              className={`bag-cell${worn === null ? " bag-cell--empty" : ""}${isPicked({ from: "slot", slot }) ? " bag-cell--picked" : ""}`}
               style={iconStyle(slot)}
             >
               {worn !== null && <CellContent item={worn.item} />}
@@ -217,7 +274,13 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
           </button>
         )
       })}
-      <button type="button" className="bag__supply" aria-label="補給欄" disabled={supply === null}>
+      <button
+        type="button"
+        className={`bag__supply${isPicked({ from: "slot", slot: "Supply" }) ? " bag__supply--picked" : ""}`}
+        aria-label="補給欄"
+        disabled={supply === null}
+        onClick={() => pick({ from: "slot", slot: "Supply" })}
+      >
         <span className="bag__supply-picture" style={iconStyle("Consumable")}>
           {supply !== null && <CellContent item={supply.item} showHoles={false} />}
         </span>
@@ -232,7 +295,10 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
           </b>
         </span>
       </button>
-      <StatsPanel stats={stats} />
+      <StatsPanel
+        stats={previewStats ?? stats}
+        changes={stats !== null && previewStats !== null ? statChanges(stats, previewStats) : null}
+      />
 
       <div className="bag__tray" aria-hidden="true" />
       {tagHints.top && (
@@ -315,8 +381,14 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
               <button
                 key={cell.item.inventoryId}
                 type="button"
-                className="bag-cell bag-cell--item"
+                className={`bag-cell bag-cell--item${isPicked({ from: "bag", inventoryId: cell.item.inventoryId }) ? " bag-cell--picked" : ""}`}
                 aria-label={cell.item.name}
+                data-locked={
+                  data !== null &&
+                  isEquipment(cell.item.category) &&
+                  !meetsRequirements(cell.item, data.character)
+                }
+                onClick={() => pick({ from: "bag", inventoryId: cell.item.inventoryId })}
               >
                 <CellContent item={cell.item} />
               </button>
@@ -340,6 +412,14 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
             ),
           )}
         </div>
+      )}
+      {data !== null && (
+        <ItemDetails
+          view={view}
+          open={detailOpen && view !== null}
+          character={data.character}
+          onClose={closeDetail}
+        />
       )}
     </div>
   )

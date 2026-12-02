@@ -1,11 +1,14 @@
 import { equipmentContribution } from "./bagStats"
+import type { CharacterVo } from "./character"
 import { buffLabel, durationMinutes } from "./buffs"
 import { formatNumber } from "./format"
+import { statLabel } from "./stats"
 import {
   bonusLabels,
   bonusText,
   categoryLabel,
   itemUseResultLines,
+  type EquipmentRequirement,
   type InventoryItem,
   type ItemCategory,
   type ItemUseVo,
@@ -114,6 +117,36 @@ export const effectRow = (item: InventoryItem): EffectRow | null => {
       return null
   }
 }
+
+export type DetailRequirement = {
+  readonly label: string
+  readonly value: string
+  readonly met: boolean
+}
+
+const requirementOrder: (keyof EquipmentRequirement)[] = [
+  "strength",
+  "intelligence",
+  "agility",
+  "charisma",
+]
+
+// 詳情卡的裝備條件：職業在前，能力比對裸點（同後端）；內容沒有道具限職業，職業先顯示編號
+export const detailRequirements = (
+  item: Pick<InventoryItem, "requires" | "jobId">,
+  character: Pick<CharacterVo, "baseStats" | "jobId">,
+): DetailRequirement[] => [
+  ...(item.jobId === null
+    ? []
+    : [{ label: "職業", value: item.jobId, met: character.jobId === item.jobId }]),
+  ...requirementOrder
+    .filter((stat) => item.requires[stat] > 0)
+    .map((stat) => ({
+      label: statLabel(stat),
+      value: String(item.requires[stat]),
+      met: character.baseStats[stat] >= item.requires[stat],
+    })),
+]
 
 export type BonusDifference = {
   readonly key: keyof StatBonus
