@@ -4,10 +4,14 @@ import { jobDetail, type JobSkillCard } from "../../game/jobPages"
 import type { JobChoiceVo } from "../../game/skillOverview"
 import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
+import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
 import { JobRowButton } from "./JobRowButton"
 
 const portraitKeys = new Set(contentArtKeys("portraits"))
+
+// 詳細頁的立繪高（人物頭頂到腳底）
+const PortraitHeight = 470
 
 type Props = {
   job: JobChoiceVo
@@ -94,10 +98,10 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
             {detail.english}
           </span>
           {portraitKeys.has(detail.portraitKey) ? (
-            <ContentImage
+            <PortraitFigure
               className={`job-detail__portrait${detail.locked ? " job-detail__portrait--locked" : ""}`}
-              category="portraits"
-              assetKey={detail.portraitKey}
+              portraitKey={detail.portraitKey}
+              height={PortraitHeight}
               alt={`${detail.name}立繪`}
             />
           ) : (

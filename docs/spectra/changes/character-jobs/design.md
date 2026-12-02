@@ -13,6 +13,7 @@
 - 快取：`.spectra/design-cache/character-jobs/CharacterFit.dc.html`（git 忽略；素材 `/_blob/<id>`）。顏色、陰影、漸層、字級以快取檔 `.jb`、`.jrow`、`.tier`、`.tiers`、`.dp`、`.dtop`、`.dcol`、`.dinfo`、`.jup`、`.sheet`、`.skr`、`.dsk`、`.reqbox`、`.rq`、`.pop-job` 規則為準。
 - 預覽：`cd .design-work && zsh work/characterfit/shots.sh <狀態>…`。
 - 板子上轉職鈕直接送出（沒有確認框）；轉職不再卸裝備，所以失敗表裡沒有背包滿。
+- 板子的立繪是裁到人物邊緣的原圖；R2 立繪是 800×1200 畫布、人物在 y 80～1180。表中「立繪高」指人物高：先排同樣大小的人物框，再用 `frontend/src/render/portraitFigure.ts` 把整張畫布放進框裡（實機確認時發現；角色頁另外處理，記在 `.spectra/todos.json`）。
 
 | 區塊 | 元素 | 數值 |
 | --- | --- | --- |

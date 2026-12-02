@@ -2,8 +2,12 @@ import type { CSSProperties } from "react"
 import type { JobRow } from "../../game/jobPages"
 import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
+import { PortraitFigure } from "../PortraitFigure"
 
 const portraitKeys = new Set(contentArtKeys("portraits"))
+
+// 列表大頭的立繪高（人物頭頂到腳底）
+const BustHeight = 330
 
 type Props = { row: JobRow; onOpen: (jobId: string) => void }
 
@@ -30,10 +34,10 @@ export const JobRowButton = ({ row, onOpen }: Props) => {
         style={{ "--bust-x": `${row.bustOffset}px` } as CSSProperties}
       >
         {portraitKeys.has(row.portraitKey) ? (
-          <ContentImage
+          <PortraitFigure
             className="job-row__portrait"
-            category="portraits"
-            assetKey={row.portraitKey}
+            portraitKey={row.portraitKey}
+            height={BustHeight}
             alt=""
           />
         ) : (

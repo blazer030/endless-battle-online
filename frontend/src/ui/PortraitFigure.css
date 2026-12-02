@@ -1,0 +1,11 @@
+.portrait-figure {
+  display: block;
+}
+
+.portrait-figure__image {
+  position: absolute;
+  left: var(--figure-image-left);
+  top: var(--figure-image-top);
+  height: var(--figure-image-height);
+  max-width: none;
+}
