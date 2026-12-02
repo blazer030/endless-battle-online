@@ -37,4 +37,4 @@
     - 修正：R2 立繪是 800×1200 畫布（人物 y 80～1180），板子用裁到人物邊緣的原圖，同高時人物小約 8%、偏下約 31px（列表大頭、詳細、彈窗都是）；改成照板子排人物框、再把畫布放進框（`render/portraitFigure.ts`、`ui/PortraitFigure.tsx`，df4714a）。角色頁登記證旁立繪同樣問題，使用者決定之後另做（`.spectra/todos.json`）。
     - 騎士這類淺色場景上「立繪待補」字看不清楚：請 EBO-design 改板子，CharacterFit v46 加了文字陰影與字後的放射暗影，照 v46 更新 `.job-changed-popup__pending`，騎士場景實機確認讀得清楚。
     - 技能圖示 R2 目前 0／76，技能卡顯示佔位圖，不屬這個變更。
-- [ ] 5.3 `./scripts/check.sh` exit code 0。 [after: 5.2]
+- [x] 5.3 `./scripts/check.sh` exit code 0。 [after: 5.2]
