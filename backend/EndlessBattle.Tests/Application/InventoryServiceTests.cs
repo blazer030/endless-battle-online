@@ -443,6 +443,32 @@ public class InventoryServiceTests
         Assert.Empty(log);
     }
 
+    // 魔石分類滿：擲骰前就拒絕，亂數一次都沒取用；空出一格再開，結果就是這個亂數源第一次抽出的那顆（拒絕沒有揭露、也沒有消耗結果）
+    [Fact]
+    public async Task Use_StoneBoxRejectionDoesNotLetARetryPickTheResult()
+    {
+        var character = await AddCharacterAsync();
+        var box = await GiveAsync(character, "test-stone-box", 2);
+        var stacks = new List<long>();
+        for (var index = 0; index < InventoryRules.SlotsPerCategory; index++)
+        {
+            stacks.Add(await GiveAsync(character, "test-stone", InventoryRules.StackLimit));
+        }
+
+        var scripted = new ScriptedRandom(0.0);
+        random.Next = scripted;
+
+        Assert.Equal(["BAG_FULL"], await ReasonsAsync(() => service.UseAsync(AccountId, box, CancellationToken)));
+        Assert.Equal(0, scripted.Consumed);
+        Assert.Equal(2, inventory.Find(character.Id, box).Quantity);
+
+        await inventory.RemoveAsync(character.Id, stacks[0], CancellationToken);
+        var result = await service.UseAsync(AccountId, box, CancellationToken);
+
+        Assert.Equal(["test-stone"], result.GrantedItemIds);
+        Assert.Equal(2, scripted.Consumed);
+    }
+
     // 已有 3 隻寵物：400 PETS_FULL，蛋還在、沒有新寵物、角色版本不變
     [Fact]
     public async Task Use_PetEggRejectedWhenPetsFull()

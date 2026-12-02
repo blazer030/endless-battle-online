@@ -206,4 +206,42 @@ public class ConsumableUseTests
 
         Assert.Equal(new CharacterBuff(BuffKind.Attack, 1.05, Now, Now.AddSeconds(7200), "item-2257"), outcome.Buff);
     }
+
+    // 寶箱檢查用的候選池：20 種等級 1 魔石（比魔石分類的 15 格多），外加不會從寶箱出現的等級 0 魔石
+    private static readonly ItemDefinition[] BoxPool =
+        [.. Enumerable.Range(1, 20).Select(index => Stone($"pool-stone-{index}", 1)), Stone("plain-stone", 0)];
+
+    private static UseContext PoolContext(Character character) => new(character, Warrior, 0, BoxPool, []);
+
+    private static IReadOnlyList<InventoryEntry> StoneBag(int used, int quantity = 5) =>
+        [.. Enumerable.Range(1, used).Select(index => TestItems.Entry(index, $"pool-stone-{index}", quantity))];
+
+    // 魔石分類 15 格：已用格數各是不同、數量 5 的魔石；候選裡沒在背包的還有 20 − 已用 種，最壞情況每顆都要新格子
+    [Theory]
+    [InlineData(15, 1, false)]
+    [InlineData(14, 1, true)]
+    [InlineData(14, 2, false)]
+    [InlineData(13, 2, true)]
+    public void StoneBoxFits_WorstCasePerBox(int used, int granted, bool expected)
+    {
+        Assert.Equal(expected, ConsumableUse.StoneBoxFits(PoolContext(Hero), Usable(ConsumableKind.StoneBox, granted), StoneBag(used)));
+    }
+
+    // 候選 20 種都已在背包、數量未滿 99：開出什麼都疊得上，格子全滿（擴充 5 格共 20 格）也放得下
+    [Fact]
+    public void StoneBoxFits_AllCandidatesStackable()
+    {
+        var expanded = Hero with { BagBonus = 5 };
+
+        Assert.True(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 2), StoneBag(20)));
+    }
+
+    // 同一批魔石都疊到 99：不能再疊，等於要新格子
+    [Fact]
+    public void StoneBoxFits_FullStacksNeedNewSlots()
+    {
+        var expanded = Hero with { BagBonus = 5 };
+
+        Assert.False(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 1), StoneBag(20, InventoryRules.StackLimit)));
+    }
 }

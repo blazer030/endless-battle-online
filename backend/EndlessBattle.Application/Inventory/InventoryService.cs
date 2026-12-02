@@ -86,7 +86,7 @@ public sealed class InventoryService(
             return await ViewAsync(character, cancellationToken);
         }, cancellationToken);
 
-    // 一筆交易：讀角色、背包（寵物蛋另讀寵物數）→ CanUse → Apply（擲骰）→ 開出的道具放進「扣掉這一個道具後」的背包，放不下 400 BAG_FULL、
+    // 一筆交易：讀角色、背包（寵物蛋另讀寵物數）→ CanUse →（魔石寶箱先檢查最壞情況）→ Apply（擲骰）→ 開出的道具放進「扣掉這一個道具後」的背包，放不下 400 BAG_FULL、
     // 什麼都不寫 → 以版本鎖寫入角色 → 背包（扣道具、加結果）→ 寵物 → 技能點 → 密藥。衝突時道具不動
     public Task<ItemUseResult> UseAsync(long accountId, long inventoryId, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
@@ -111,6 +111,13 @@ public sealed class InventoryService(
                 state = await LoadAsync(character.Id, cancellationToken);
                 entry = FindInBag(state, inventoryId);
                 context = context with { Character = character };
+            }
+
+            // 魔石寶箱在擲骰前檢查最壞情況：放不下就拒絕，不揭露結果、不扣寶箱
+            if (item.Consumable == ConsumableKind.StoneBox
+                && !ConsumableUse.StoneBoxFits(context, item, InventoryRules.InCategory(state.Bag, ItemCategory.Stone, content.GetItem)))
+            {
+                throw BagFull();
             }
 
             var outcome = ConsumableUse.Apply(context, item, clock.UtcNow, randomFactory.Create());
