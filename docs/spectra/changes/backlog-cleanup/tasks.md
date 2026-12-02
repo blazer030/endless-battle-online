@@ -17,7 +17,7 @@
 
 ## 4. 測試支援
 
-- [ ] 4.1 容器啟動重試的缺口。TDD：在 `ContainerStartupTests` 先寫：`attempts <= 0` 丟 `ArgumentOutOfRangeException`；`start` 自己丟的 `TimeoutException`（不是我們的逾時）在最後一次原樣傳出；`start` 完全不理 token 時靠 `WaitAsync` 在逾時內返回並重試；第一次丟例外、第二次成功回傳第二個實例且第一個已 dispose；`dispose` 丟例外時傳出的是原錯誤。實作 `ContainerStartup.StartWithRetryAsync`：參數檢查，只把我們自己的逾時（`WaitAsync` 的逾時或我們的 `CancellationTokenSource` 取消）改寫成「容器在 N 內沒有就緒」。驗證：`dotnet test --filter-class "*ContainerStartupTests"` 綠，其餘需要資料庫的測試照常啟動。
+- [x] 4.1 容器啟動重試的缺口。TDD：在 `ContainerStartupTests` 先寫：`attempts <= 0` 丟 `ArgumentOutOfRangeException`；`start` 自己丟的 `TimeoutException`（不是我們的逾時）在最後一次原樣傳出；`start` 完全不理 token 時靠 `WaitAsync` 在逾時內返回並重試；第一次丟例外、第二次成功回傳第二個實例且第一個已 dispose；`dispose` 丟例外時傳出的是原錯誤。實作 `ContainerStartup.StartWithRetryAsync`：參數檢查，只把我們自己的逾時（`WaitAsync` 的逾時或我們的 `CancellationTokenSource` 取消）改寫成「容器在 N 內沒有就緒」。驗證：`dotnet test --filter-class "*ContainerStartupTests"` 綠，其餘需要資料庫的測試照常啟動。
 
 ## 5. 部署設定
 

@@ -33,7 +33,7 @@ public sealed class MySqlDatabaseFixture : IAsyncLifetime
                 StartTimeout,
                 Attempts);
         }
-        catch (TimeoutException exception)
+        catch (ContainerStartTimeoutException exception)
         {
             throw new TimeoutException(
                 $"MySQL 測試容器在 {StartTimeout.TotalMinutes:0} 分鐘內沒有就緒（共 {Attempts} 次）；可先執行 scripts/clean-test-containers.sh",
