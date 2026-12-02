@@ -102,11 +102,10 @@ While the town is shown the client SHALL NOT send adventure advance requests. Op
 ---
 ### Requirement: Facilities open the old tabbed screen
 
-Each facility in the town except the character sign, the inn, the companions, the honour hall and the mission board SHALL open the old tabbed screen at the following tab and bag sub-page, and the old tabbed screen SHALL show a "回城鎮" button on every tab that returns to the town at the gate segment. The character sign SHALL open the character screen (see the `character-screen` capability), and the old tabbed screen SHALL no longer have a character tab. Job change and skill learning SHALL happen only on the character screen; the old tabbed screen's skills tab SHALL show only the skill slots (which skills fill slots 1–5) and saving them. The inn SHALL open the inn screen instead (see the `inn-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an inn sub-page. The companions sign SHALL open the companions screen (see the `companions-screen` capability), and the old tabbed screen SHALL no longer have a companions tab. The honour hall sign SHALL open the honour screen (see the `honour-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an honour sub-page. The mission board sign SHALL open the missions screen (see the `missions-screen` capability), and the old tabbed screen SHALL no longer have a missions tab.
+Each facility in the town except the character sign, the bag sign, the inn, the companions, the honour hall and the mission board SHALL open the old tabbed screen at the following tab and bag sub-page, and the old tabbed screen SHALL show a "回城鎮" button on every tab that returns to the town at the gate segment. The character sign SHALL open the character screen (see the `character-screen` capability), and the old tabbed screen SHALL no longer have a character tab. Job change and skill learning SHALL happen only on the character screen; the old tabbed screen's skills tab SHALL show only the skill slots (which skills fill slots 1–5) and saving them. The bag sign SHALL open the bag screen (see the `bag-screen` capability), and the old tabbed screen's bag tab SHALL have only the "商店" and "鍛造" sub-pages, opening at "商店" unless a facility names another. The inn SHALL open the inn screen instead (see the `inn-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an inn sub-page. The companions sign SHALL open the companions screen (see the `companions-screen` capability), and the old tabbed screen SHALL no longer have a companions tab. The honour hall sign SHALL open the honour screen (see the `honour-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an honour sub-page. The mission board sign SHALL open the missions screen (see the `missions-screen` capability), and the old tabbed screen SHALL no longer have a missions tab.
 
 | Facility | Tab | Bag sub-page |
 | --- | --- | --- |
-| 背包 | bag | bag |
 | 出發 | adventure | — |
 | 商店街 | bag | shop |
 | 鐵舖 | bag | forge |
@@ -116,9 +115,19 @@ Each facility in the town except the character sign, the inn, the companions, th
 - **WHEN** the player clicks "角色" at the gate
 - **THEN** the character screen opens and the old tabbed screen is not shown
 
+#### Scenario: Bag sign opens the bag screen
+
+- **WHEN** the player clicks "背包" at the gate
+- **THEN** the bag screen opens and the old tabbed screen is not shown
+
+#### Scenario: Bag tab keeps only the shop and the forge
+
+- **WHEN** the player opens "商店街" from the market
+- **THEN** the bag tab's sub-page buttons are "商店" and "鍛造", and "商店" is selected
+
 #### Scenario: Old tabbed screen has no character tab
 
-- **WHEN** the player opens "背包" from the gate
+- **WHEN** the player opens "商店街" from the market
 - **THEN** the old tabbed screen's tabs do not include "角色"
 
 #### Scenario: Inn opens the inn screen
@@ -128,7 +137,7 @@ Each facility in the town except the character sign, the inn, the companions, th
 
 #### Scenario: Bag tab has no inn sub-page
 
-- **WHEN** the player opens "背包" from the gate
+- **WHEN** the player opens "商店街" from the market
 - **THEN** the bag tab's sub-page buttons do not include "旅館"
 
 #### Scenario: Companions opens the companions screen
@@ -138,7 +147,7 @@ Each facility in the town except the character sign, the inn, the companions, th
 
 #### Scenario: Old tabbed screen has no companions tab
 
-- **WHEN** the player opens "背包" from the gate
+- **WHEN** the player opens "商店街" from the market
 - **THEN** the old tabbed screen's tabs do not include "同伴"
 
 #### Scenario: Honour hall opens the honour screen
@@ -148,7 +157,7 @@ Each facility in the town except the character sign, the inn, the companions, th
 
 #### Scenario: Bag tab has no honour sub-page
 
-- **WHEN** the player opens "背包" from the gate
+- **WHEN** the player opens "商店街" from the market
 - **THEN** the bag tab's sub-page buttons do not include "勳章所"
 
 #### Scenario: Mission board opens the missions screen
@@ -158,7 +167,7 @@ Each facility in the town except the character sign, the inn, the companions, th
 
 #### Scenario: Old tabbed screen has no missions tab
 
-- **WHEN** the player opens "背包" from the gate
+- **WHEN** the player opens "商店街" from the market
 - **THEN** the old tabbed screen's tabs do not include "任務"
 
 #### Scenario: Return to the town
@@ -166,81 +175,103 @@ Each facility in the town except the character sign, the inn, the companions, th
 - **WHEN** the player opens "商店街" from the market, then presses "回城鎮"
 - **THEN** the town is shown at the gate segment with the character handed back by the old tabbed screen
 
-
 #### Scenario: Skills tab keeps only the skill slots
 
-- **WHEN** the player opens "背包" from the gate and switches to the skills tab
+- **WHEN** the player opens "商店街" from the market and switches to the skills tab
 - **THEN** the tab shows the five skill slots and the save button, and no job list, "轉職" button or "學習" button
 
 
 <!-- @trace
-source: character-jobs
-updated: 2026-12-02
+source: bag-screen
+updated: 2026-12-03
 code:
-  - tools/assets/src/process.ts
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/character/RegistrationCard.tsx
-  - frontend/src/assets/character/tier-shield.webp
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - tools/assets/src/preview.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/assets/placeholders/job-seals.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/character/JobRowButton.tsx
-  - docs/art/README.md
-  - frontend/src/ui/SkillsScreen.tsx
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/assets/placeholders/job-scenes.svg
-  - frontend/src/assets/character/sheet.webp
-  - frontend/src/game/skills.ts
-  - frontend/src/ui/PortraitFigure.css
-  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
-  - frontend/src/ui/character/JobList.tsx
-  - frontend/src/assets/character/sheet-top.webp
-  - frontend/src/ui/create/JobBook.tsx
-  - frontend/src/assets/placeholders/job-backgrounds.svg
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Equipment/UnequippingTests.cs
-  - frontend/src/assets/character/info-frame.webp
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/api/schema.ts
+  - frontend/src/ui/ShopAndForgeScreen.css
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - tools/assets/src/missing.ts
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - frontend/src/game/skillOverview.ts
-  - frontend/src/ui/PortraitFigure.tsx
-  - frontend/src/render/contentAssets.ts
-  - frontend/src/ui/SkillsScreen.css
+  - frontend/src/ui/bag/DetailActions.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/bag/icon-foot.webp
+  - frontend/src/ui/ShopAndForgeScreen.tsx
+  - frontend/src/assets/bag/icon-consumable.webp
+  - frontend/src/ui/stage/screenImages.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/assets/bag/gem-purple.webp
+  - frontend/src/game/bagStats.ts
+  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
   - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/bag/ExpansionDialog.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/StatsPanel.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/assets/bag/socket-empty.webp
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/assets/bag/icon-refine-stone.webp
+  - frontend/src/assets/bag/gem-yellow.webp
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - frontend/src/assets/bag/icon-hand.webp
+  - frontend/src/assets/bag/tray-wood.webp
+  - frontend/src/assets/bag/icon-body.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
+  - frontend/src/ui/bag/useScrollHints.ts
+  - frontend/src/assets/bag/gem-white.webp
+  - frontend/src/assets/bag/tag.webp
+  - frontend/src/assets/bag/armory.webp
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/ui/bag/BagDialog.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - frontend/src/assets/bag/icon-medal.webp
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/game/bag.ts
+  - frontend/src/assets/bag/gem-red.webp
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - frontend/src/assets/bag/icon-weapon.webp
+  - frontend/src/assets/bag/icon-key.webp
+  - frontend/src/assets/bag/gem-green.webp
+  - frontend/src/ui/bag/gemImages.ts
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/ui/bagWidgets.tsx
+  - frontend/src/assets/bag/icon-accessory.webp
+  - frontend/src/assets/bag/icon-material.webp
+  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
+  - frontend/src/ui/BagScreen.css
+  - frontend/src/ui/BagScreen.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/bag/SaleDialog.tsx
+  - frontend/src/ui/bag/SortSlip.tsx
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - docs/art/README.md
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/assets/bag/icon-stone.webp
+  - frontend/src/assets/bag/icon-head.webp
+  - frontend/src/assets/bag/gem-blue.webp
 tests:
-  - tools/assets/src/missing.test.ts
-  - frontend/src/render/contentAssets.test.ts
-  - tools/assets/src/process.test.ts
-  - frontend/src/ui/SkillsScreen.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/jobTexts.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/bagStats.test.ts
   - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/render/portraitFigure.test.ts
-  - frontend/src/game/skills.test.ts
-  - tools/assets/src/cli.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
   - frontend/src/test/fixtures.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/BagScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/bag.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/ui/ShopAndForgeScreen.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
