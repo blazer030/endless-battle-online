@@ -16,7 +16,7 @@
 
 - [x] 3.1 職業英文名與介紹集中到 game 層（design「職業英文名與介紹集中到 game 層」，結構性部分單獨 commit）：先做結構性搬移——新增 `frontend/src/game/jobTexts.ts`（`jobTexts`，一階 4 職照搬 `ui/create/flavor.ts` 的 `english`、`description`），`flavor.ts` 只留 `role`、`line`，`JobBook`、`CreateScreen` 改讀 `jobTexts`；建角相關測試前後都綠，以 ♻️ refactor commit。再寫失敗測試 `jobTexts_CoversEveryJob`（正式內容 12 職都有英文名與介紹），補上 Class II 8 職（HomeJ `EN`、`DESC`）。驗證：`pnpm check`。
 - [x] 3.2 前端讀得到職業清單的新欄位：`pnpm generate:api` 重產 `frontend/src/api/schema.ts`；先寫失敗測試（`src/api/skillData.ts` 的職業轉換：`proficiency`、`skills` 的 `level`、`levels[].rows` 的 kind／text、`prerequisite`、`icon` null），再擴充 `JobChoiceVo` 與新的技能 VO 型別、`src/api/` 的轉換。驗證：`pnpm check`。 [after: 1.2]
-- [ ] 3.3 職業頁的資料由純函式算（design「職業頁的資料由純函式算」；需求「Job list」「Job detail」）：在 `frontend/src/game/jobPages.ts` 先寫失敗測試再實作——`jobTiers`（I～V、開放到內容最高 tier、`CLASS II・正式`）、`jobRow`（標籤 `現職`／`Lv 150 解鎖`／`條件未達`、小籤照需求「Job list」範例表四列、熟練度文字）、`jobDetail`（成長 `+min–max` 與最高項、按鈕 `目前職業`／`還有 N 項條件未達成`、職業技能 `Lv N / M`／`未學・最高 Lv M` 與每級行、進階路線或轉職條件 ✓／✕ 與「目前 / 需求」）、`jobSealKey`（Class II 用一階祖先）、`bustOffset`（頭中心表、沒有的職業 0）、`jobChangedPopup`、`jobChangeFailureText`（用 `jobReasonText`，未知或沒回應「連線失敗」）。驗證：`pnpm check`。 [after: 3.1, 3.2]
+- [x] 3.3 職業頁的資料由純函式算（design「職業頁的資料由純函式算」；需求「Job list」「Job detail」）：在 `frontend/src/game/jobPages.ts` 先寫失敗測試再實作——`jobTiers`（I～V、開放到內容最高 tier、`CLASS II・正式`）、`jobRow`（標籤 `現職`／`Lv 150 解鎖`／`條件未達`、小籤照需求「Job list」範例表四列、熟練度文字）、`jobDetail`（成長 `+min–max` 與最高項、按鈕 `目前職業`／`還有 N 項條件未達成`、職業技能 `Lv N / M`／`未學・最高 Lv M` 與每級行、進階路線或轉職條件 ✓／✕ 與「目前 / 需求」）、`jobSealKey`（Class II 用一階祖先）、`bustOffset`（頭中心表、沒有的職業 0）、`jobChangedPopup`、`jobChangeFailureText`（用 `jobReasonText`，未知或沒回應「連線失敗」）。驗證：`pnpm check`。 [after: 3.1, 3.2]
 
 ## 4. 角色頁的職業列表、詳細與轉職
 

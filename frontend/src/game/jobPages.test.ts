@@ -1,0 +1,417 @@
+import { describe, expect, it } from "vitest"
+import { makeCharacter, makeJobChoice } from "../test/fixtures"
+import {
+  bustOffset,
+  jobChangedPopup,
+  jobChangeFailureText,
+  jobDetail,
+  jobRow,
+  jobSealKey,
+  jobTiers,
+} from "./jobPages"
+import type { JobChoiceVo } from "./skillOverview"
+
+const growth = (values: [number, number][]) => {
+  const [strength, intelligence, life, vitality, agility, charisma, faith] = values.map(
+    ([minimum, maximum]) => ({ minimum, maximum }),
+  )
+  return { strength, intelligence, life, vitality, agility, charisma, faith }
+}
+
+const burst = {
+  id: "skill-1",
+  name: "爆氣",
+  description: "提升攻擊",
+  slotType: "Active" as const,
+  icon: "skill-1",
+  maxLevel: 10,
+  level: 6,
+  prerequisite: null,
+  levels: Array.from({ length: 10 }, (_, index) => ({
+    level: index + 1,
+    rows: [
+      { kind: "Trigger" as const, text: `機率 ${10 + index}%` },
+      { kind: "Effect" as const, text: `物攻 +${5 + index}%` },
+    ],
+  })),
+}
+
+const defence = {
+  id: "skill-61",
+  name: "防禦心得",
+  description: "",
+  slotType: "Passive" as const,
+  icon: null,
+  maxLevel: 5,
+  level: 0,
+  prerequisite: { skillId: "skill-1", name: "爆氣", level: 3 },
+  levels: [{ level: 1, rows: [{ kind: "Effect" as const, text: "物防 +5%" }] }],
+}
+
+// 戰士力量、生命最高；狂戰士力量、生命最高；騎士體質、力量最高
+type Situation = { level: number; current: string; warriorProficiency: number }
+
+const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo[] => {
+  const warriorMet = warriorProficiency >= 3500
+  const levelMet = level >= 150
+  const advanced = (id: string, name: string, values: [number, number][]) =>
+    makeJobChoice({
+      id,
+      name,
+      tier: 2,
+      parentId: "job-6",
+      parentName: "戰士",
+      unlockLevel: 150,
+      levelMet,
+      proficiencyRequired: 3500,
+      parentProficiencyMet: warriorMet,
+      growth: growth(values),
+      current: current === id,
+      eligible: current !== id && levelMet && warriorMet,
+    })
+  return [
+    makeJobChoice({
+      id: "job-6",
+      name: "戰士",
+      growth: growth([
+        [2, 3],
+        [0, 1],
+        [1, 3],
+        [2, 3],
+        [0, 1],
+        [0, 1],
+        [0, 1],
+      ]),
+      current: current === "job-6",
+      eligible: current !== "job-6",
+      proficiency: warriorProficiency,
+      proficiencyPercent: Math.floor((warriorProficiency / 3500) * 100),
+      skills: [burst, defence],
+    }),
+    makeJobChoice({ id: "job-7", name: "術士", current: current === "job-7" }),
+    advanced("job-10", "狂戰士", [
+      [3, 4],
+      [0, 1],
+      [2, 3],
+      [0, 1],
+      [1, 2],
+      [0, 1],
+      [0, 1],
+    ]),
+    advanced("job-11", "騎士", [
+      [2, 3],
+      [0, 1],
+      [2, 3],
+      [3, 4],
+      [0, 1],
+      [0, 1],
+      [0, 1],
+    ]),
+  ]
+}
+
+const characterFor = ({ level, current }: Situation) =>
+  makeCharacter({ level, jobId: current, sex: 1 })
+
+const rowIn = (situation: Situation, id: string) => {
+  const jobs = jobsFor(situation)
+  const job = jobs.find((candidate) => candidate.id === id)
+  if (job === undefined) throw new Error(id)
+  return jobRow(job, jobs, characterFor(situation))
+}
+
+const detailIn = (situation: Situation, id: string) => {
+  const jobs = jobsFor(situation)
+  const job = jobs.find((candidate) => candidate.id === id)
+  if (job === undefined) throw new Error(id)
+  return jobDetail(job, jobs, characterFor(situation))
+}
+
+const veteranWarrior = { level: 162, current: "job-6", warriorProficiency: 3500 }
+const youngWarrior = { level: 120, current: "job-6", warriorProficiency: 1000 }
+const sorcerer = { level: 162, current: "job-7", warriorProficiency: 0 }
+
+describe("jobTiers", () => {
+  // 規格 character-jobs：Opens on the current tier
+  it("Class II 的標題是 CLASS II・正式，列出那一階的職業", () => {
+    const tiers = jobTiers(jobsFor(veteranWarrior), 2)
+
+    expect(tiers.heading).toBe("CLASS II・正式")
+    expect(tiers.jobs.map((job) => job.id)).toEqual(["job-10", "job-11"])
+    expect(tiers.comingSoon).toBe(false)
+  })
+
+  // 規格 character-jobs：Higher tiers are not open yet
+  it("比內容最高階還高的 Class 敬請期待、沒有職業", () => {
+    const tiers = jobTiers(jobsFor(veteranWarrior), 3)
+
+    expect(tiers.comingSoon).toBe(true)
+    expect(tiers.jobs).toEqual([])
+    expect(tiers.heading).toBe("CLASS III・精英")
+  })
+
+  it("I～V 五個籤，開放到內容最高階", () => {
+    const tiers = jobTiers(jobsFor(veteranWarrior), 1)
+
+    expect(tiers.tabs.map((tab) => [tab.roman, tab.open, tab.selected])).toEqual([
+      ["I", true, true],
+      ["II", true, false],
+      ["III", false, false],
+      ["IV", false, false],
+      ["V", false, false],
+    ])
+    expect(tiers.tabs[2]?.label).toBe("Class III（敬請期待）")
+    expect(tiers.tabs[1]?.label).toBe("Class II")
+  })
+})
+
+describe("jobRow", () => {
+  // 規格 character-jobs：row tags and chips
+  it.each([
+    [veteranWarrior, "job-6", "現職", ["力量", "生命"]],
+    [veteranWarrior, "job-10", null, ["力量", "生命"]],
+    [sorcerer, "job-11", "條件未達", ["戰士熟練 0/3,500"]],
+    [youngWarrior, "job-10", "Lv 150 解鎖", ["Lv 150", "戰士熟練 1,000/3,500"]],
+  ] as const)("%o 的 %s：標籤 %s、小籤 %o", (situation, id, tag, chips) => {
+    const row = rowIn(situation, id)
+
+    expect(row.tag?.text ?? null).toBe(tag)
+    expect(row.chips.map((chip) => chip.text)).toEqual(chips)
+  })
+
+  // 規格 character-jobs：Locked Class II job
+  it("條件未達的職業鎖定，小籤標成未達", () => {
+    const row = rowIn(youngWarrior, "job-10")
+
+    expect(row.locked).toBe(true)
+    expect(row.tag?.kind).toBe("locked")
+    expect(row.chips.every((chip) => chip.unmet)).toBe(true)
+  })
+
+  it("現職不鎖定、標籤是 current", () => {
+    const row = rowIn(veteranWarrior, "job-6")
+
+    expect(row.locked).toBe(false)
+    expect(row.current).toBe(true)
+    expect(row.tag?.kind).toBe("current")
+  })
+
+  it("熟練度寫成數值 / 3,500，條長照比例", () => {
+    const row = rowIn(youngWarrior, "job-6")
+
+    expect(row.proficiencyText).toBe("1,000 / 3,500")
+    expect(row.proficiencyRatio).toBeCloseTo(1000 / 3500)
+  })
+
+  it("英文名、立繪鍵、大頭位移照性別", () => {
+    const jobs = jobsFor(veteranWarrior)
+    const [warrior] = jobs
+    if (warrior === undefined) throw new Error("warrior")
+    const row = jobRow(warrior, jobs, makeCharacter({ level: 162, jobId: "job-6", sex: 2 }))
+
+    expect(row.english).toBe("Warrior")
+    expect(row.portraitKey).toBe("job-6-female")
+    expect(row.bustOffset).toBeCloseTo(60 - 330 * 0.207)
+  })
+
+  it("能力需求未達時小籤寫能力名", () => {
+    const jobs = [
+      makeJobChoice({ id: "job-6", current: true }),
+      makeJobChoice({
+        id: "job-10",
+        tier: 2,
+        parentId: "job-6",
+        parentName: "戰士",
+        statRequirements: [{ stat: "strength", minimum: 60, met: false }],
+        eligible: false,
+      }),
+    ]
+    const [, berserker] = jobs
+    if (berserker === undefined) throw new Error("berserker")
+
+    expect(jobRow(berserker, jobs, makeCharacter()).chips.map((chip) => chip.text)).toEqual([
+      "力量",
+    ])
+  })
+})
+
+describe("jobDetail", () => {
+  // 規格 character-jobs：Current job
+  it("目前職業：按鈕「目前職業」停用，進階路線列出狂戰士與騎士", () => {
+    const detail = detailIn(veteranWarrior, "job-6")
+
+    expect(detail.button).toEqual({ text: "目前職業", disabled: true, reason: null })
+    expect(detail.path.title).toBe("進階路線")
+    expect(detail.path.kind === "advance" && detail.path.rows.map((row) => row.name)).toEqual([
+      "狂戰士",
+      "騎士",
+    ])
+  })
+
+  // 規格 character-jobs：Locked advanced job
+  it("鎖定的二階：還有 2 項條件未達成，轉職條件兩條 ✕", () => {
+    const detail = detailIn(youngWarrior, "job-10")
+
+    expect(detail.button).toEqual({ text: "轉職", disabled: true, reason: "還有 2 項條件未達成" })
+    expect(detail.locked).toBe(true)
+    expect(detail.path.title).toBe("轉職條件")
+    if (detail.path.kind !== "conditions") throw new Error("conditions")
+    expect(detail.path.conditions).toEqual([
+      { label: "角色等級", value: "120 / 150", short: "Lv 150", met: false },
+      { label: "戰士熟練度", value: "1,000 / 3,500", short: "戰士熟練 1,000/3,500", met: false },
+    ])
+    expect(detail.path.parent?.name).toBe("戰士")
+  })
+
+  it("條件都達成的職業可以轉", () => {
+    const detail = detailIn(veteranWarrior, "job-10")
+
+    expect(detail.button).toEqual({ text: "轉職", disabled: false, reason: null })
+    expect(detail.locked).toBe(false)
+  })
+
+  it("能力需求的條件寫裸點 / 需求", () => {
+    const jobs = [
+      makeJobChoice({ id: "job-6", current: true }),
+      makeJobChoice({
+        id: "job-10",
+        tier: 2,
+        parentId: "job-6",
+        parentName: "戰士",
+        levelMet: true,
+        parentProficiencyMet: true,
+        statRequirements: [{ stat: "strength", minimum: 60, met: false }],
+        eligible: false,
+      }),
+    ]
+    const [, berserker] = jobs
+    if (berserker === undefined) throw new Error("berserker")
+    const character = makeCharacter({
+      baseStats: { ...makeCharacter().baseStats, strength: 45 },
+    })
+
+    const detail = jobDetail(berserker, jobs, character)
+
+    if (detail.path.kind !== "conditions") throw new Error("conditions")
+    expect(detail.path.conditions.at(-1)).toEqual({
+      label: "力量",
+      value: "45 / 60",
+      short: "力量",
+      met: false,
+    })
+    expect(detail.button.reason).toBe("還有 1 項條件未達成")
+  })
+
+  it("成長寫成 +min–max，最高的項目標出來", () => {
+    const detail = detailIn(veteranWarrior, "job-10")
+
+    expect(detail.growth[0]).toEqual({ label: "力量", text: "+3–4", highest: true })
+    expect(detail.growth[2]).toEqual({ label: "生命", text: "+2–3", highest: false })
+  })
+
+  it("Class 寫成 Class <roman> <rank>，熟練度百分比與數值", () => {
+    const detail = detailIn(youngWarrior, "job-6")
+
+    expect(detail.tierText).toBe("Class I 見習")
+    expect(detail.proficiencyPercent).toBe("28%")
+    expect(detail.proficiencyText).toBe("1,000 / 3,500")
+    expect(detail.english).toBe("Warrior")
+    expect(detail.description).not.toBe("")
+  })
+
+  // 規格 character-jobs：Skill levels
+  it("技能列每一級，目前等級那行亮", () => {
+    const [card] = detailIn(veteranWarrior, "job-6").skills
+
+    expect(card?.levelText).toBe("Lv 6 / 10")
+    expect(card?.lines).toHaveLength(10)
+    expect(card?.lines.filter((line) => line.current).map((line) => line.level)).toEqual([6])
+    expect(card?.lines[0]?.text).toBe("機率 10%｜物攻 +5%")
+    expect(card?.typeLabel).toBe("主動")
+    expect(card?.prerequisite).toBeNull()
+  })
+
+  it("沒學的技能寫未學・最高 Lv M，前置技能寫在最上面", () => {
+    const [, card] = detailIn(veteranWarrior, "job-6").skills
+
+    expect(card?.levelText).toBe("未學・最高 Lv 5")
+    expect(card?.prerequisite).toBe("前置技能：爆氣 Lv 3")
+    expect(card?.typeLabel).toBe("被動")
+    expect(card?.description).toBe("（說明待補）")
+    expect(card?.lines.some((line) => line.current)).toBe(false)
+  })
+
+  it("浮水印章用一階祖先的章、背景用自己的", () => {
+    const detail = detailIn(veteranWarrior, "job-10")
+
+    expect(detail.sealKey).toBe("job-6")
+    expect(detail.backgroundKey).toBe("job-10")
+  })
+
+  it("找不到英文名與介紹的職業留空", () => {
+    const jobs = [makeJobChoice({ id: "job-99", current: true })]
+    const [job] = jobs
+    if (job === undefined) throw new Error("job")
+
+    const detail = jobDetail(job, jobs, makeCharacter())
+
+    expect(detail.english).toBe("")
+    expect(detail.description).toBe("")
+  })
+})
+
+describe("jobSealKey", () => {
+  it("一階用自己，二階沿 parentId 找到一階", () => {
+    const jobs = jobsFor(veteranWarrior)
+
+    expect(jobs.map((job) => jobSealKey(job, jobs))).toEqual(["job-6", "job-7", "job-6", "job-6"])
+  })
+
+  it("parentId 指向不存在的職業時停在最後找到的", () => {
+    const orphan = makeJobChoice({ id: "job-30", tier: 2, parentId: "job-404" })
+
+    expect(jobSealKey(orphan, [orphan])).toBe("job-30")
+  })
+})
+
+describe("bustOffset", () => {
+  it("left = 60 − 330 × 頭中心；沒有表的職業 0", () => {
+    expect(bustOffset("job-6", 1)).toBeCloseTo(60 - 330 * 0.315)
+    expect(bustOffset("job-9", 2)).toBeCloseTo(60 - 330 * 0.183)
+    expect(bustOffset("job-10", 1)).toBe(0)
+  })
+})
+
+describe("jobChangedPopup", () => {
+  // 規格 character-jobs：Successful change
+  it("轉職成功彈窗：名字、英文名、Class II・正式、場景與立繪鍵", () => {
+    const [, , berserker] = jobsFor(veteranWarrior)
+    if (berserker === undefined) throw new Error("berserker")
+
+    expect(jobChangedPopup(berserker, 2)).toEqual({
+      name: "狂戰士",
+      english: "Berserker",
+      tierText: "Class II・正式",
+      iconKey: "job-10",
+      sceneKey: "job-10",
+      portraitKey: "job-10-female",
+      feetOffset: 0,
+    })
+  })
+})
+
+describe("jobChangeFailureText", () => {
+  // 規格 character-jobs：Server rejection、No response
+  it.each([
+    [["LEVEL_TOO_LOW"], "等級不足"],
+    [["SAME_JOB"], "已是目前職業"],
+    [["PARENT_PROFICIENCY_TOO_LOW"], "前置職業熟練度不足"],
+    [["STAT_TOO_LOW:strength"], "力量不足"],
+    [["SOMETHING_NEW", "LEVEL_TOO_LOW"], "等級不足"],
+    [["SOMETHING_NEW"], "連線失敗"],
+    [[], "連線失敗"],
+    [null, "連線失敗"],
+  ] as const)("%o → %s", (reasons, text) => {
+    expect(jobChangeFailureText(reasons)).toBe(text)
+  })
+})
