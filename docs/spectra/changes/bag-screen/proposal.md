@@ -57,6 +57,6 @@
   - `frontend/src/ui/GameScreen.tsx`：背包改成新畫面、回城門口。
   - `frontend/src/ui/BagScreen.tsx`、`BagScreen.css`、`bagWidgets.tsx` 與測試：拿掉背包、裝備子頁。
   - `frontend/src/assets/bag/`：木台、吊牌、紙條、裝備欄等設計素材；`frontend/src/ui/stage/screenImages.ts` 城鎮預載。
-  - `frontend/src/motion/timings.ts`：提示停留、詳情卡滑入、選單時長。
+  - `frontend/src/motion/timings.ts`：提示停留時間（詳情卡、選單、擴充回饋等 CSS 動畫的時長寫在 `BagScreen.css`）。
   - `frontend/src/ui/theme.css`：新色碼。
 - 文件：`docs/superpowers/specs/2026-10-21-wog-remake-design.md` 註明勳章不能賣；`docs/art/README.md` 設計素材清單；`.claude/skills/ebo-canvas` 板子表加 BagFit；`docs/superpowers/specs/2026-10-23-deferred-backlog.md` 拿掉「背包『使用』不更新頂欄角色」。

@@ -157,7 +157,7 @@
 
 ### 背包頁打開時讀兩份資料
 
-打開時同時讀 `getInventory` 與 `getMyCharacter`；任一失敗就是讀取失敗，「再試一次」兩份都重讀。動作成功後：用回應裡的背包換掉畫面；賣出、使用之後再讀一次角色（金錢、裸點、等級會變），讀角色失敗不報錯、保留舊值；每次更新角色都 `onCharacterChange` 交回 `GameScreen`，城鎮回來時是最新值。
+打開時同時讀 `getInventory` 與 `getMyCharacter`；任一失敗就是讀取失敗，「再試一次」兩份都重讀。動作成功後：用回應裡的背包換掉畫面，每個動作之後都再讀一次角色（裝備改能力，賣出、使用改金錢、裸點、等級），讀角色失敗不報錯、保留舊值；每次更新角色都 `onCharacterChange` 交回 `GameScreen`，城鎮回來時是最新值。
 
 替代方案：把 `CharacterResponse` 放進 `UseItemResponse`——延後清單的建議修法，但新頁只要重讀一次就夠，不改 API 形狀。
 

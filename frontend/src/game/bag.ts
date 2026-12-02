@@ -5,6 +5,7 @@ import {
   isSupply,
   isUsable,
   itemCategoryIds,
+  MaxStackQuantity,
   type EquipmentSlot,
   type InventoryItem,
   type InventoryVo,
@@ -190,18 +191,33 @@ const action = (
   note,
 })
 
-// location："bag" 是背包裡，其他是身上的欄位；卸下回到的分類（補給欄算道具類）滿了就停用
+// 卸下放不放得回背包：照伺服器的規則，補給品先疊到同種、未強化的那疊（每疊上限 99），疊不下的才佔空格
+const fitsBackInBag = (
+  item: InventoryItem,
+  location: EquipmentSlot,
+  inventory: Pick<InventoryVo, "bag">,
+): boolean => {
+  const returnsTo = bagSlotsOf(inventory, location === "Supply" ? "Consumable" : location)
+  const freeSlots = returnsTo.capacity - returnsTo.items.length
+  if (location !== "Supply") return freeSlots > 0
+  const stackRoom = returnsTo.items
+    .filter((entry) => entry.itemId === item.itemId && !entry.enhanced)
+    .reduce((room, entry) => room + Math.max(0, MaxStackQuantity - entry.quantity), 0)
+  return stackRoom + Math.max(0, freeSlots) * MaxStackQuantity >= item.quantity
+}
+
+// location："bag" 是背包裡，其他是身上的欄位；卸下回到的分類（補給欄算道具類）放不下就停用
 export const itemActions = (
   item: InventoryItem,
   location: "bag" | EquipmentSlot,
   context: { readonly inventory: Pick<InventoryVo, "bag">; readonly meetsRequirements: boolean },
 ): ItemActions => {
   if (location !== "bag") {
-    const returnsTo = bagSlotsOf(context.inventory, location === "Supply" ? "Consumable" : location)
-    const full = returnsTo.items.length >= returnsTo.capacity
     return {
       sell: false,
-      main: full ? action("unequip", true, UnequipBlockedNote) : action("unequip"),
+      main: fitsBackInBag(item, location, context.inventory)
+        ? action("unequip")
+        : action("unequip", true, UnequipBlockedNote),
     }
   }
   if (item.category === "Medal") return { sell: false, main: null }

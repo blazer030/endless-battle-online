@@ -140,7 +140,7 @@ The details card SHALL offer actions by item:
 | Item | Sell | Main action |
 | --- | --- | --- |
 | equipment in the bag | yes | 裝備, disabled when requirements are not met |
-| equipped item or supply slot item | no | 卸下, disabled with "背包這一類已滿，卸不下來" when its bag category (Consumable for the supply slot) is full |
+| equipped item or supply slot item | no | 卸下, disabled with "背包這一類已滿，卸不下來" when its bag category (Consumable for the supply slot) has no room for it: the category is full and, for the supply slot, the non-enhanced stacks of the same item in the bag have less room left (99 − quantity, summed) than the slot holds |
 | supply or capture item | yes | 放進補給欄 (whole stack, at most 99) |
 | usable consumable | yes | 使用 |
 | bag expansion ticket, stone, refine stone, material, key | yes | none |
@@ -164,6 +164,11 @@ While a request is pending the shared waiting dots SHALL block input; on failure
 | unequip a helmet | 已卸下 {name} |
 | sell 3 small potions for 30 | 賣出 小補給藥劑 ×3，獲得 30 金錢 |
 | sell 1 sword for 100 | 賣出 {name}，獲得 100 金錢 |
+
+#### Scenario: Supply unequip fills a matching stack
+
+- **WHEN** the Consumable category is full and holds 51 small potions while the supply slot holds 30 small potions
+- **THEN** the supply slot's "卸下" is enabled
 
 #### Scenario: Failure keeps the card open
 

@@ -63,3 +63,14 @@
 
 - [x] 6.2 `./scripts/check.sh` exit code 0。 [after: 6.1]
   - 實作紀錄：上一個 commit 的原始碼跑 `./scripts/check.sh` exit 0（前端 1355 項測試、後端、admin、tools 全過）；之後只改了 tasks.md。
+
+## 7. verify／review 後續（2026-12-03）
+
+- [x] 7.1 補給欄「卸下」照伺服器的堆疊規則判斷（需求「Item actions」表的卸下列、Scenario「Supply unequip fills a matching stack」；review 與 verify 共同指出）：先在 `game/bag.test.ts` 寫失敗測試——道具類 15/15、其中小補給藥劑 ×51、補給欄 ×30 時「卸下」可按；同種道具只有 ×80（剩 19 < 30）或那疊強化過時仍停用；裝備欄維持「滿了就停用」；再改 `itemActions`：補給欄先算背包同 `itemId`、未強化各疊剩下的空間（99 − 數量）加總，加上空格 ×99，不小於補給欄數量就不停用。驗證：`pnpm check`。 [after: 6.2]
+  - 實作紀錄：新測試「補給欄卸下時同種道具疊得下就可以按」先失敗（×51 仍停用）；`itemActions` 抽出 `fitsBackInBag`：裝備欄看有沒有空格，補給欄算同 `itemId`、未強化各疊的剩餘空間＋空格 ×99 是否 ≥ 補給欄數量。舊測試「卸下時該類滿了停用並說明」的補給品原本跟滿格的寶箱共用預設 `itemId`，給它自己的 `potion-s`，斷言不變。
+
+- [ ] 7.2 刪掉 `game/inventory.ts` 的 `usageText` 與它的測試（結構性變更，單獨以 ♻️ refactor commit；舊背包頁刪掉後沒有人用）；前後 `pnpm check` 都綠。 [after: 7.1]
+
+- [ ] 7.3 測試對齊規格（行為不變）：`InventoryEndpointsTests` 補一條身上穿護甲、背包放劍的 `GET /api/inventory`——身體類不列出穿著的護甲、`equipment` 有 Body、`bonus` 算進護甲；`bagText.test.ts` 的賣出一件改成 100 金錢；`EconomyServiceTests` 的找不到道具改用 `inventoryId` 999999、`ShopTests` 的賣超過持有改成 31 of 30；`BagScreen.test.tsx` 的失敗不關卡改按「使用」、擴充回饋改從 20 格開始（20 → 25）；`game/bag.test.ts` 補 `bagRevealOrigin()` 是 (311, 255)。驗證：`./scripts/check.sh`。 [after: 7.2]
+
+- [ ] 7.4 `./scripts/check.sh` exit code 0。 [after: 7.3]

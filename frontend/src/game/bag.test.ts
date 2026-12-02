@@ -225,6 +225,7 @@ describe("itemActions", () => {
   const sword = makeItem({ inventoryId: 1 })
   const supply = makeItem({
     inventoryId: 2,
+    itemId: "potion-s",
     category: "Consumable",
     consumable: "Supply",
     quantity: 20,
@@ -316,6 +317,37 @@ describe("itemActions", () => {
     expect(
       itemActions(supply, "Supply", { inventory: fullConsumables, meetsRequirements: true }).main,
     ).toEqual(blocked)
+  })
+
+  // 規格 Scenario「Supply unequip fills a matching stack」：伺服器先疊到同種、未強化的那疊，疊得下就不用空格
+  test("補給欄卸下時同種道具疊得下就可以按", () => {
+    const potions = (quantity: number, enhanced = false) =>
+      makeInventory([
+        makeItem({
+          inventoryId: 300,
+          itemId: "potion-s",
+          category: "Consumable",
+          consumable: "Supply",
+          quantity,
+          enhanced,
+        }),
+        ...Array.from({ length: 14 }, (_, index) =>
+          makeItem({ inventoryId: 100 + index, category: "Consumable", consumable: "StoneBox" }),
+        ),
+      ])
+    const equipped = makeItem({
+      inventoryId: 2,
+      itemId: "potion-s",
+      category: "Consumable",
+      consumable: "Supply",
+      quantity: 30,
+    })
+    const actionsWith = (inventory: ReturnType<typeof makeInventory>) =>
+      itemActions(equipped, "Supply", { inventory, meetsRequirements: true }).main
+
+    expect(actionsWith(potions(51))).toEqual({ kind: "unequip", disabled: false, note: null })
+    expect(actionsWith(potions(80))?.disabled).toBe(true)
+    expect(actionsWith(potions(51, true))?.disabled).toBe(true)
   })
 })
 
