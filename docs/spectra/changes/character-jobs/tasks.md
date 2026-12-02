@@ -28,5 +28,13 @@
 
 - [x] 5.1 舊外殼技能分頁只留技能欄（需求「Facilities open the old tabbed screen」、design「舊外殼技能分頁只留技能欄」）：先寫失敗測試 `SkillsScreen_ShowsOnlySkillSlots`（沒有職業清單、「轉職」、「學習」，有五個欄位與「儲存欄位」）與 `AdventureScreen` 的對應測試；再從 `SkillsScreen` 拿掉學技能、轉職、職業清單與相關錯誤文字（API 只剩 `getSkills`、`setSkillSlots`、`getMyCharacter` 視需要），移除 `AdventureScreen` 的「你轉職為 X。」戰報與 `AdventureScreen_JobChangeUpdatesTopBarAndLogs`。驗證：`pnpm check`。 [after: 4.3]
   - 實作紀錄：SkillsScreen 只收 `api`（`getSkills`、`setSkillSlots`）與 `refreshSignal`，不再收角色；`game/skills` 拿掉只給舊技能分頁用的 `timingText`、`learnReasonText`、`unmetLearnTexts`、`unmetJobTexts`、`markCurrentJob` 與 `LearnConditionText.wrongJob`，連同測試與用不到的 CSS。`AdventureScreen_CharacterChangeIsReported` 原本靠舊外殼轉職，改用移動地區驗證；技能分頁的載入測試改看 `getSkills` 與「儲存欄位」。
-- [ ] 5.2 實機確認：本機起 API 與前端，用 624／700／780 三種高度看職業列表（Class I、II、III）、詳細（目前職業、可轉、鎖定、立繪待補）、轉職成功與失敗彈窗，逐格截圖對照 CharacterFit；轉職後確認裝備仍在（舊外殼背包）。驗證：截圖與發現的修正記在本任務紀錄。 [after: 2.3, 5.1]
+- [x] 5.2 實機確認：本機起 API 與前端，用 624／700／780 三種高度看職業列表（Class I、II、III）、詳細（目前職業、可轉、鎖定、立繪待補）、轉職成功與失敗彈窗，逐格截圖對照 CharacterFit；轉職後確認裝備仍在（舊外殼背包）。驗證：截圖與發現的修正記在本任務紀錄。 [after: 2.3, 5.1]
+  - 實作紀錄（2026-12-02）：本機 API＋前端（5175），測試角色戰士男、Lv 150、戰士熟練 3500、術士 820、盜賊 240，裝備武器 item-1823；624／700／780 逐格截圖對照 `.design-work/shots/cf2-*`。
+    - 列表 Class I（list1）、Class II（list2，等級未達時籤為「Lv 150 解鎖」、達到後為「條件未達」＋前置熟練小籤）、Class III 敬請期待（list3）三種高度都與板子一致。
+    - 詳細：目前職業（detailCur）、可轉＋立繪待補（狂戰士、騎士，對照 detailNoArt）、條件未達（魔導師，對照 detailLock；捲到底有轉職條件 ✓／✕ 與前一階職業列）一致；捲動時「職業列表」返回鈕疊在內容上，板子 `.jb .back` z 5 高於捲動區 z 2，照板子。
+    - 轉職失敗：先把等級改回 100 再按騎士「轉職」，彈出「等級不足」（changeNgLv）一致；轉職成功：騎士（立繪待補，changeOk）、術士、戰士（有立繪，changeOkArt）一致，按確定後詳細改成「目前職業」。
+    - 轉職三次後資料庫 `character_equipment` 仍是 Weapon item-1823，舊外殼「背包 → 裝備」顯示「爆氣火斧 +0」；舊外殼「技能」分頁只剩欄位 1～5 與「儲存欄位」。
+    - 修正：R2 立繪是 800×1200 畫布（人物 y 80～1180），板子用裁到人物邊緣的原圖，同高時人物小約 8%、偏下約 31px（列表大頭、詳細、彈窗都是）；改成照板子排人物框、再把畫布放進框（`render/portraitFigure.ts`、`ui/PortraitFigure.tsx`，df4714a）。角色頁登記證旁立繪同樣問題，使用者決定之後另做（`.spectra/todos.json`）。
+    - 騎士這類淺色場景上「立繪待補」字看不清楚：請 EBO-design 改板子，CharacterFit v46 加了文字陰影與字後的放射暗影，照 v46 更新 `.job-changed-popup__pending`，騎士場景實機確認讀得清楚。
+    - 技能圖示 R2 目前 0／76，技能卡顯示佔位圖，不屬這個變更。
 - [ ] 5.3 `./scripts/check.sh` exit code 0。 [after: 5.2]
