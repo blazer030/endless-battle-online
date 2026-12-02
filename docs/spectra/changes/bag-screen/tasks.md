@@ -53,4 +53,5 @@
     - 捲動提示：格子區頂端（只有下提示）、底端（只有上提示）；吊牌欄頂端、中間（上下箭頭都在）、底端（只有上箭頭），用滾輪實際捲動確認。
   - 修正 3 個差異：① `.bag` 由 `overflow: hidden` 改 `clip`——收起的詳情卡在舞台下方，`scrollIntoView`／焦點會把整頁往上捲 38px（點吊牌時發生）；② 舞台高度變了（轉向、調整視窗）捲動提示沒重算——新增 `ScrollHints_RecomputeAfterTheStageHeightChanges`（先紅後綠），觸發條件加上舞台高度；③ 讀取失敗時補給欄照設計稿不放色塊（只有讀取中才有）。
   - 留給使用者決定：擴充成功的提示（top 400、z 30）在擴充視窗的遮罩底下，624 時被視窗下緣蓋住一半；設計稿也是這個疊法。
-- [ ] 5.5 `./scripts/check.sh` exit code 0。 [after: 5.4]
+- [x] 5.5 `./scripts/check.sh` exit code 0。 [after: 5.4]
+  - 實作紀錄：f72af9e 的原始碼跑 `./scripts/check.sh` exit 0（前端 1353 項測試、後端建置與測試、admin、tools 全過）；之後只改了 tasks.md。
