@@ -75,4 +75,5 @@
 - [x] 7.3 測試對齊規格（行為不變）：`InventoryEndpointsTests` 補一條身上穿護甲、背包放劍的 `GET /api/inventory`——身體類不列出穿著的護甲、`equipment` 有 Body、`bonus` 算進護甲；`bagText.test.ts` 的賣出一件改成 100 金錢；`EconomyServiceTests` 的找不到道具改用 `inventoryId` 999999、`ShopTests` 的賣超過持有改成 31 of 30；`BagScreen.test.tsx` 的失敗不關卡改按「使用」、擴充回饋改從 20 格開始（20 → 25）；`game/bag.test.ts` 補 `bagRevealOrigin()` 是 (311, 255)。驗證：`./scripts/check.sh`。 [after: 7.2]
   - 實作紀錄：只補測試、行為不變，新測試一寫就綠（描述現有行為）：`Get_ShowsWornArmorInTheLoadoutOnly`（身體類空、`equipment` 的 Body 是那件護甲、`bonus.defense` 4）；`bagText` 補「賣出一件（規格範例）」100 金錢，原本 1000 的留著測千分位；`SellAsync` 改用 999999；`CanSell` 補 31 of 30；失敗不關卡改用寶箱按「使用」；擴充回饋改 20 → 25；`bagRevealOrigin_IsTheBagSign` (311, 255)。
 
-- [ ] 7.4 `./scripts/check.sh` exit code 0。 [after: 7.3]
+- [x] 7.4 `./scripts/check.sh` exit code 0。 [after: 7.3]
+  - 實作紀錄：上一個 commit 的原始碼跑 `./scripts/check.sh` exit 0；之後只改了 tasks.md。
