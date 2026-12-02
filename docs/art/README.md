@@ -72,7 +72,7 @@ cd tools/assets && pnpm cli missing monsters # 只看一類
 - 一律透過 `frontend/src/render/contentAssets.ts` 的 `contentAsset(類別, 鍵)`：清單有就回 R2 網址，沒有就回該類的佔位圖。
 - R2 的圖載入失敗時也退回佔位圖（`contentArtCandidates`）。
 - 佔位圖在 `frontend/src/assets/placeholders/<類別>.svg`，是灰階剪影。SVG 是美術檔不是程式碼，裡面的色碼不受「顏色只寫在 `theme.css`」的規則約束。
-- 道具另有各分類的線條佔位圖 `frontend/src/assets/placeholders/items/<分類>.svg`（`weapon`、`head`、`body`、`hand`、`foot`、`accessory`、`consumable`、`stone`、`refine-stone`、`material`、`medal`、`key`，產生器 `.design-work/work/placeholders/build.py`）；畫面用 `ContentImage` 的 `placeholder` 指定，目前只有勳章所用，背包、鐵舖、商店換新設計時再改用。
+- 道具另有各分類的線條佔位圖 `frontend/src/assets/placeholders/items/<分類>.svg`（`weapon`、`head`、`body`、`hand`、`foot`、`accessory`、`consumable`、`stone`、`refine-stone`、`material`、`medal`、`key`，產生器 `.design-work/work/placeholders/build.py`）；畫面用 `ContentImage` 的 `placeholder` 指定，目前勳章所與背包頁用，鐵舖、商店換新設計時再改用。
 - 冒險頁舞台：怪物與寵物用 `monsters/<怪物 id>`；怪物名字在血條上，寵物保留名牌。
 
 ## 設計素材
@@ -185,6 +185,19 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `info-frame` | 深色資訊框 9-slice（512，border-image 切 76；不要縮放） | `e169ed87` |
 
 登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、職業圖示、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`job-icons/<職業>`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：在裁到人物邊緣的立繪上（R2 立繪裁掉透明邊即可，等同板子上的立繪），取下方 75～97% 不透明像素的水平重心，離中線的距離除以人物高。職業頁（列表大頭、職業詳細、轉職成功彈窗）照板子排「裁到人物邊緣」的立繪框，再把 R2 的整張畫布放進框裡（`frontend/src/render/portraitFigure.ts`）；其中各張立繪人物的左右邊界 `figureBounds` 也是量圖得到的（畫布座標、不透明像素的最左與最右欄），換立繪要重量。
+
+### `bag/`：背包頁（設計板 BagFit）
+
+| 檔名 | 用途 | blob id |
+| --- | --- | --- |
+| `armory` | 裝備室背景（720） | `40d8cbd8` |
+| `tray-wood` | 下半部的木台（650） | `702d44ef` |
+| `tag` | 分類的皮革吊牌（164，原圖 916，顯示 82×45） | `aff0825d` |
+| `icon-weapon`、`icon-head`、`icon-body`、`icon-hand`、`icon-foot`、`icon-accessory`、`icon-consumable`、`icon-stone`、`icon-refine-stone`、`icon-material`、`icon-medal`、`icon-key` | 實心分類圖示，當 `mask` 用（裝備欄部位、吊牌、空格浮水印；96） | `6c56ac32`、`b60f2911`、`323e9bca`、`f31256cd`、`1eafd903`、`967cb04e`、`297c75bc`、`bbe7bd6b`、`2ed6ad7e`、`3a9ced37`、`fc823258`、`019dc383` |
+| `socket-empty` | 空孔（64，原圖 128） | `30a43fb9` |
+| `gem-red`、`gem-blue`、`gem-green`、`gem-yellow`、`gem-purple`、`gem-white` | 鑲了魔石的孔，顏色依擲出加成最大的那項（`game/bag.ts` 的 `socketGem`；64） | `3a2babaf`、`a0448adc`、`10587a2e`、`c563cbee`、`e210b7b6`、`f8115f03` |
+
+紅印章（再試一次、失敗彈窗）沿用 `title/seal`；錢袋沿用 `town/purse`；附帶技能的圓盤沿用 `character/skill-disc-active`；賣出、擴充視窗的紙框沿用 `inn/parchment`；容量紙條與排序選單的紙紋沿用 `title/book-page`。道具沒有圖時用 `placeholders/items/` 的分類線條佔位圖（設計稿的線條 PNG 不另轉）。
 
 ## 提示詞
 

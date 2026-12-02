@@ -18,8 +18,9 @@
 
 ## 3. 設計素材
 
-- [ ] 3.1 背包頁的設計素材與色票（design「Design Source」）：從 `.spectra/design-cache/bag-screen/BagFit.dc.html` 新比例覆寫段與它引用的 HomeJ 規則，列出背包頁實際用到的 blob（背景、木台、吊牌、紙條紙紋、裝備欄凹槽與部位圖示、分類圖示、孔圖——空孔與紅、藍、綠、黃、紫、白六色寶石、空格浮水印），先比對前端已有的同一張圖（紅印章、錢袋、技能圓盤、彈窗紙框）沿用；其餘用 `cd tools/assets && pnpm cli design bag <名稱> <.design-work/assets/<id>.*>` 轉到 `frontend/src/assets/bag/`；設計稿的色碼都進 `frontend/src/ui/theme.css` 變數；`docs/art/README.md` 補 `bag/` 表（檔名、blob id、用途）；`frontend/src/ui/stage/screenImages.ts` 加 `bagImages()` 並在 `GameScreen` 預載。驗證：README 表與檔案一致、`screenImages.test.ts` 的預載清單測試綠、`pnpm check`。
+- [x] 3.1 背包頁的設計素材與色票（design「Design Source」）：從 `.spectra/design-cache/bag-screen/BagFit.dc.html` 新比例覆寫段與它引用的 HomeJ 規則，列出背包頁實際用到的 blob（背景、木台、吊牌、紙條紙紋、裝備欄凹槽與部位圖示、分類圖示、孔圖——空孔與紅、藍、綠、黃、紫、白六色寶石、空格浮水印），先比對前端已有的同一張圖（紅印章、錢袋、技能圓盤、彈窗紙框）沿用；其餘用 `cd tools/assets && pnpm cli design bag <名稱> <.design-work/assets/<id>.*>` 轉到 `frontend/src/assets/bag/`；設計稿的色碼都進 `frontend/src/ui/theme.css` 變數；`docs/art/README.md` 補 `bag/` 表（檔名、blob id、用途）；`frontend/src/ui/stage/screenImages.ts` 加 `bagImages()` 並在 `GameScreen` 預載。驗證：README 表與檔案一致、`screenImages.test.ts` 的預載清單測試綠、`pnpm check`。
 
+  - 實作紀錄：轉了 22 張（背景、木台、吊牌、12 張實心分類圖示、空孔＋六色寶石）。道具佔位改用既有 `placeholders/items/*.svg`，設計稿的 12 張線條 PNG 不轉。沿用：`title/seal`、`town/purse`、`character/skill-disc-active`、`inn/parchment`（`75aeed6c`）、`title/book-page`（紙紋 `dd89ce59`）。`bagImages()` 先紅後綠並在 `GameScreen` 預載。色碼不先建一批變數：大多已有同值變數，背包頁要用的在 4.x 寫 CSS 時一起加進 `theme.css`，避免出現沒人用的變數。
 - [x] 3.2 孔的寶石顏色（需求「Category tags and grid」的 gem colours、design「孔的寶石顏色依能力分色」）：在 `frontend/src/game/bag.ts` 先寫失敗測試 `socketGem`（範例表 gem colours 四列；全 0 時照順序取第一項，回紅）再實作，回 `"red" | "purple" | "blue" | "white" | "green" | "yellow"`。驗證：`pnpm check`。 [after: 2.3]
   - 實作紀錄：8 條先紅（函式不存在）後綠；順序直接用 `bonusLabels`。
 

@@ -8,6 +8,7 @@ import type { SubPage } from "./BagScreen"
 import { StageFrame } from "./stage/StageFrame"
 import { preloadImages } from "./stage/preloadImages"
 import {
+  bagImages,
   characterImages,
   companionsImages,
   honourImages,
@@ -80,7 +81,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
     return () => clearTimeout(timer)
   }, [arriving])
   const [view, setView] = useState<View>({ name: "town", segment: 0 })
-  // 在城鎮時先把旅館、同伴、勳章所與任務板的圖載好，第一次打開時不會從空的慢慢冒出來；
+  // 在城鎮時先把旅館、同伴、勳章所、任務板、角色頁與背包頁的圖載好，第一次打開時不會從空的慢慢冒出來；
   // 等城鎮的圖（過場時已開始載，同一張只載一次）載完才開始，慢網路時不跟城鎮搶頻寬
   useEffect(() => {
     let isCurrent = true
@@ -92,6 +93,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
           ...honourImages(),
           ...missionsImages(),
           ...characterImages(),
+          ...bagImages(),
         ])
     })
     return () => {

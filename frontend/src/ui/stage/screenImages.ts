@@ -47,6 +47,16 @@ const characterArt = import.meta.glob<string>(
   ],
   { eager: true, import: "default" },
 )
+// 背包頁沿用角色頁的技能圓盤、旅館的羊皮紙（彈窗）與標題的紙紋（容量紙條、排序選單）
+const bagArt = import.meta.glob<string>(
+  [
+    "../../assets/bag/*.webp",
+    "../../assets/character/skill-disc-active.webp",
+    "../../assets/inn/parchment.webp",
+    "../../assets/title/book-page.webp",
+  ],
+  { eager: true, import: "default" },
+)
 // 紅印章、對話框：旅館與同伴共用（錢袋在城鎮資料夾，進城時已載）
 const sharedArt = import.meta.glob<string>(
   ["../../assets/title/seal.webp", "../../assets/title/bubble.webp"],
@@ -96,3 +106,6 @@ export const missionsImages = (): string[] => [
 
 // 角色頁（立繪、職業圖示是內容圖，打開時才載）
 export const characterImages = (): string[] => [...urlsOf(characterArt), ...urlsOf(sharedArt)]
+
+// 背包頁（道具、技能圖示是內容圖，打開時才載）
+export const bagImages = (): string[] => [...urlsOf(bagArt), ...urlsOf(sharedArt)]

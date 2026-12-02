@@ -1,5 +1,6 @@
 import { expect, test } from "vitest"
 import {
+  bagImages,
   companionsImages,
   honourImages,
   innImages,
@@ -67,6 +68,26 @@ test("CharacterImages_IncludeTheRoomArt", () => {
     "desk-edge",
     "seal",
     "parchment",
+  ]) {
+    expect(urls.some((url) => url.includes(name))).toBe(true)
+  }
+})
+
+test("BagImages_IncludeTheBagArtAndSharedPieces", () => {
+  const urls = bagImages()
+
+  for (const name of [
+    "armory",
+    "tray-wood",
+    "tag",
+    "icon-weapon",
+    "icon-key",
+    "socket-empty",
+    "gem-white",
+    "seal",
+    "skill-disc-active",
+    "parchment",
+    "book-page",
   ]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
