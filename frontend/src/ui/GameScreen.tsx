@@ -25,6 +25,8 @@ import { companionsRevealOrigin } from "../game/companions"
 import { honourRevealOrigin } from "../game/honour"
 import { missionsRevealOrigin } from "../game/missions"
 import { characterRevealOrigin } from "../game/characterScreen"
+import { bagRevealOrigin } from "../game/bag"
+import { BagScreen } from "./bag/BagScreen"
 import { CharacterScreen } from "./character/CharacterScreen"
 import { InnScreen } from "./inn/InnScreen"
 import { CompanionsScreen } from "./companions/CompanionsScreen"
@@ -32,10 +34,11 @@ import { HonourScreen } from "./honour/HonourScreen"
 import { MissionsScreen } from "./missions/MissionsScreen"
 import { TownScreen } from "./town/TownScreen"
 
-// 新畫面從城鎮展開：旅館從市集的名牌、同伴與角色從城門口的紙籤、勳章所與任務板從公會前的紙籤；收回後城鎮停在原本的段落
-type Revealed = "inn" | "companions" | "honour" | "missions" | "character"
+// 新畫面從城鎮展開：旅館從市集的名牌、同伴、角色與背包從城門口的紙籤、勳章所與任務板從公會前的紙籤；收回後城鎮停在原本的段落
+type Revealed = "inn" | "companions" | "honour" | "missions" | "character" | "bag"
 const revealed: Record<Revealed, { origin: RevealOrigin; segment: TownSegment }> = {
   character: { origin: characterRevealOrigin, segment: 0 },
+  bag: { origin: bagRevealOrigin, segment: 0 },
   inn: { origin: innRevealOrigin, segment: 1 },
   companions: { origin: companionsRevealOrigin, segment: 0 },
   honour: { origin: honourRevealOrigin, segment: 2 },
@@ -46,7 +49,6 @@ const isRevealed = (facility: TownFacility): facility is Revealed => facility in
 
 // 其他設施先接舊外殼：停在對應分頁（背包分頁再停在對應子頁）
 const facilityViews: Record<Exclude<TownFacility, Revealed>, { tab: Tab; bagPage: SubPage }> = {
-  bag: { tab: "bag", bagPage: "bag" },
   adventure: { tab: "adventure", bagPage: "bag" },
   shop: { tab: "bag", bagPage: "shop" },
   forge: { tab: "bag", bagPage: "forge" },
@@ -174,6 +176,13 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               />
             ) : view.facility === "honour" ? (
               <HonourScreen
+                api={api}
+                character={character}
+                onCharacterChange={setCharacter}
+                onBack={close}
+              />
+            ) : view.facility === "bag" ? (
+              <BagScreen
                 api={api}
                 character={character}
                 onCharacterChange={setCharacter}

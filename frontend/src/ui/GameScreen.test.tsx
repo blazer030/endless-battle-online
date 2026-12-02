@@ -11,6 +11,7 @@ import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
 import { MissionCompletionVo } from "../game/missions"
 import { createMissionsApi, lv150Board, regular } from "./missions/testing"
 import { createCharacterApi } from "./character/testing"
+import { createBagApi } from "./bag/testing"
 import { GameScreen } from "./GameScreen"
 
 // 舊外殼另有測試；這裡只看停在哪個分頁、回城鎮交回什麼角色
@@ -497,9 +498,48 @@ test("GameScreen_JobChangeOpensTheJobList", async () => {
   expect(screen.queryByText(/舊外殼/)).toBeNull()
 })
 
+// 規格 bag-screen「Entering and leaving the bag screen」：城門口「背包」展開背包頁，不開舊外殼
+const bagApi = (money = 1000) =>
+  ({
+    ...createApi(),
+    ...createBagApi({ getMyCharacter: vi.fn().mockResolvedValue({ ...character, money }) }),
+  }) as unknown as ApiClient
+
+const openBag = async () => {
+  click("背包")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+}
+
+test("GameScreen_BagOpensTheBagScreen", async () => {
+  const api = renderGame(bagApi())
+
+  await openBag()
+
+  expect(screen.getByRole("tablist", { name: "道具分類" })).toBeInTheDocument()
+  expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
+  expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
+  expect(api.advance).not.toHaveBeenCalled()
+})
+
+// 「城鎮」收回、停在城門口，帶回背包頁讀到的角色
+test("GameScreen_BackFromBagShowsTheGateWithTheLatestCharacter", async () => {
+  renderGame(bagApi(555))
+  await openBag()
+
+  click("城鎮")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+
+  expect(screen.queryByRole("tablist", { name: "道具分類" })).not.toBeInTheDocument()
+  expect(segmentOf()).toBe("0")
+  expect(screen.getByLabelText("金錢")).toHaveTextContent("555")
+})
+
 // 規格 Facilities open the old tabbed screen 的對照表
 test.each([
-  [[], "背包", "bag／bag"],
   [[], "出發 中央平原", "adventure／bag"],
   [["市集"], "商店街", "bag／shop"],
   [["市集", "公會前"], "鐵舖", "bag／forge"],
@@ -542,7 +582,8 @@ test("GameScreen_IgnoresResponsesFromAnEarlierShell", () => {
   click("出發 中央平原")
   const earlier = lateReports[lateReports.length - 1]
   click("回城鎮")
-  click("背包")
+  click("市集")
+  click("商店街")
   click("回城鎮")
 
   act(() => earlier({ ...character, level: 3 }))

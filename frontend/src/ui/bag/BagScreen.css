@@ -1,0 +1,710 @@
+/* 背包頁（設計板 BagFit）：--h 舞台高；上面紙娃娃那段（0～316）不縮放，木台以下跟高度伸縮、在區內捲動 */
+.bag {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font-number-ui);
+  color: var(--bag-slip-text);
+  background:
+    linear-gradient(
+      180deg,
+      rgb(var(--bag-wash-rgb) / 0.5) 0%,
+      rgb(var(--bag-wash-rgb) / 0.62) 38%,
+      rgb(var(--bag-floor-rgb) / 0.86) 54%,
+      rgb(var(--bag-floor-deep-rgb) / 0.9) 100%
+    ),
+    url("../../assets/bag/armory.webp") center top / cover no-repeat,
+    var(--bag-room);
+}
+
+.bag .inn__back {
+  z-index: 5;
+  color: var(--bag-back);
+  text-shadow: none;
+}
+
+/* 右上金錢：左側斜角的淡紙條 */
+.bag__money {
+  position: absolute;
+  right: 0;
+  top: 12px;
+  z-index: 5;
+  height: 30px;
+  padding: 0 14px 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bag-money);
+  background: rgb(var(--bag-wash-rgb) / 0.85);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.bag__money img {
+  width: 17px;
+  height: 17px;
+}
+
+.bag__money b {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.bag__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46px;
+  z-index: 3;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.4em;
+  color: var(--bag-title);
+}
+
+.bag__title i {
+  width: 46px;
+  height: 1px;
+  background: var(--bag-title-line);
+  mask: linear-gradient(90deg, transparent, rgb(var(--bag-mark-shadow-rgb)));
+}
+
+.bag__title i:last-child {
+  mask: linear-gradient(270deg, transparent, rgb(var(--bag-mark-shadow-rgb)));
+}
+
+.bag__title span {
+  padding-left: 0.4em;
+}
+
+/* 共用格子：深色凹槽＋金細框 */
+.bag-cell {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 42%, var(--bag-well-light), var(--bag-well-dark) 72%);
+  box-shadow:
+    inset 0 0 0 1px var(--bag-well-rim),
+    inset 0 0 0 3px rgb(var(--bag-well-gap-rgb) / 0.75),
+    inset 0 0 0 4px rgb(var(--bag-well-rim-rgb) / 0.35),
+    0 2px 4px rgb(var(--bag-well-shadow-rgb) / 0.3);
+}
+
+.bag-cell > img {
+  position: absolute;
+  left: 13%;
+  top: 13%;
+  width: 74%;
+  height: 74%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgb(var(--bag-mark-shadow-rgb) / 0.55));
+}
+
+.bag-cell__refine,
+.bag-cell__quantity {
+  position: absolute;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.bag-cell__refine {
+  left: 5px;
+  top: 3px;
+  color: var(--bag-refine);
+  text-shadow: 0 1px 2px rgb(var(--bag-mark-shadow-rgb));
+}
+
+.bag-cell__quantity {
+  right: 4px;
+  bottom: 2px;
+  color: var(--bag-quantity);
+  text-shadow:
+    0 0 2px rgb(var(--bag-mark-shadow-rgb)),
+    0 1px 2px rgb(var(--bag-mark-shadow-rgb));
+}
+
+.bag-cell__holes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  display: flex;
+  justify-content: center;
+  gap: 1px;
+}
+
+.bag-cell__holes img {
+  width: 12px;
+  height: 12px;
+  filter: drop-shadow(0 1px 1px rgb(var(--bag-mark-shadow-rgb) / 0.6));
+}
+
+/* 紙娃娃：左排武器、手部、飾品，右排頭部、身體、腳部 */
+.bag__slot {
+  position: absolute;
+  z-index: 2;
+  width: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bag__slot:disabled {
+  cursor: default;
+}
+
+.bag__slot--weapon,
+.bag__slot--hand,
+.bag__slot--accessory {
+  left: 16px;
+}
+
+.bag__slot--head,
+.bag__slot--body,
+.bag__slot--foot {
+  left: 312px;
+}
+
+.bag__slot--weapon,
+.bag__slot--head {
+  top: 72px;
+}
+
+.bag__slot--hand,
+.bag__slot--body {
+  top: 148px;
+}
+
+.bag__slot--accessory,
+.bag__slot--foot {
+  top: 224px;
+}
+
+.bag__slot .bag-cell {
+  width: 58px;
+  height: 58px;
+}
+
+.bag__slot .bag-cell__refine {
+  left: auto;
+  right: 4px;
+}
+
+/* 空的裝備欄：米色凹槽，中間該部位的淡圖示，四角小圓點 */
+.bag__slot .bag-cell--empty {
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgb(var(--bag-slot-light-rgb) / 0.85),
+    rgb(var(--bag-slot-rgb) / 0.7) 80%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--bag-slot-rim-rgb) / 0.55),
+    inset 0 0 0 4px rgb(var(--bag-wash-rgb) / 0.6),
+    inset 0 0 0 5px rgb(var(--bag-slot-rim-rgb) / 0.25),
+    inset 0 3px 8px rgb(var(--umber-rgb) / 0.18);
+}
+
+.bag__slot .bag-cell--empty::before {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  background: rgb(var(--bag-slot-icon-rgb) / 0.32);
+  mask: var(--ic) center / contain no-repeat;
+}
+
+.bag__slot .bag-cell--empty::after {
+  --dot: rgb(var(--bag-slot-rim-rgb) / 0.5);
+  content: "";
+  position: absolute;
+  inset: 3px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, var(--dot) 1.5px, transparent 2px) left top / 6px 6px,
+    radial-gradient(circle, var(--dot) 1.5px, transparent 2px) right top / 6px 6px,
+    radial-gradient(circle, var(--dot) 1.5px, transparent 2px) left bottom / 6px 6px,
+    radial-gradient(circle, var(--dot) 1.5px, transparent 2px) right bottom / 6px 6px;
+  background-repeat: no-repeat;
+}
+
+.bag__slot small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--bag-slot-label);
+  text-shadow:
+    0 0 3px var(--bag-slot-label-glow),
+    0 0 2px var(--bag-slot-label-glow),
+    0 0 1px var(--bag-slot-label-glow);
+}
+
+/* 補給欄：橫向長條（圖＋名稱數量） */
+.bag__supply {
+  position: absolute;
+  left: 106px;
+  top: 256px;
+  z-index: 2;
+  width: 178px;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 10px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  text-align: left;
+  color: var(--bag-text);
+  cursor: pointer;
+  background: linear-gradient(100deg, var(--bag-panel-light), var(--bag-well-dark));
+  box-shadow:
+    inset 0 0 0 1px var(--bag-well-rim),
+    inset 0 0 0 3px rgb(var(--bag-well-gap-rgb) / 0.75),
+    inset 0 0 0 4px rgb(var(--bag-well-rim-rgb) / 0.35),
+    0 2px 4px rgb(var(--bag-well-shadow-rgb) / 0.3);
+}
+
+.bag__supply:disabled {
+  cursor: default;
+}
+
+.bag__supply-picture {
+  position: relative;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+}
+
+.bag__supply-picture > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.bag__supply-picture .bag-cell__quantity {
+  display: none;
+}
+
+.bag__supply-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.bag__supply-text small {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--bag-well-rim);
+}
+
+.bag__supply-text b {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 能力面板：半透明黑底，兩欄 */
+.bag__stats {
+  position: absolute;
+  left: 92px;
+  top: 74px;
+  z-index: 2;
+  width: 206px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+  border-radius: 5px;
+  background: rgb(var(--bag-panel-rgb) / 0.5);
+  backdrop-filter: blur(1.5px);
+  box-shadow: inset 0 0 0 1px rgb(var(--bag-heading-rgb) / 0.35);
+  color: var(--bag-text);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.bag__stats h4 {
+  margin: 0 0 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgb(var(--bag-heading-rgb) / 0.3);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  color: var(--bag-heading);
+}
+
+.bag__stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.bag__stat span {
+  color: rgb(var(--bag-text-rgb) / 0.78);
+}
+
+.bag__stat b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgb(var(--bag-mark-shadow-rgb) / 0.6);
+}
+
+/* 木台：316 到底；格子區再壓一階深咖啡凹槽 */
+.bag__tray {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 316px;
+  bottom: 0;
+  background: url("../../assets/bag/tray-wood.webp") center top / cover no-repeat;
+  box-shadow:
+    inset 0 2px 0 var(--bag-well-rim),
+    inset 0 3px 0 rgb(var(--bag-well-gap-rgb) / 0.8),
+    inset 0 12px 14px -8px rgb(var(--bag-tray-shadow-rgb) / 0.6);
+}
+
+.bag__tray::before {
+  content: "";
+  position: absolute;
+  left: 86px;
+  right: 8px;
+  top: 12px;
+  bottom: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--bag-tray-light-rgb) / 0.62),
+    rgb(var(--bag-tray-dark-rgb) / 0.7)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--bag-well-rim-rgb) / 0.35),
+    inset 0 3px 8px rgb(var(--bag-mark-shadow-rgb) / 0.5),
+    0 3px 8px rgb(var(--bag-tray-shadow-rgb) / 0.5);
+}
+
+/* 分類：一排皮革吊牌，一張壓一張、微微歪斜；選中的往右拉出來。字只給讀屏 */
+.bag__tags {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 330px;
+  width: 96px;
+  height: var(--tags-height);
+  box-sizing: border-box;
+  padding: 2px 0 8px;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.bag__tags::-webkit-scrollbar {
+  display: none;
+}
+
+.bag__tag {
+  position: relative;
+  flex: 0 0 42px;
+  width: 82px;
+  height: 45px;
+  margin-bottom: -2px;
+  padding: 0;
+  border: 0;
+  font-size: 0;
+  color: transparent;
+  cursor: pointer;
+  background: url("../../assets/bag/tag.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(1px 2px 1.5px rgb(var(--bag-tray-shadow-rgb) / 0.55)) brightness(0.9);
+  transform: translateX(-8px) rotate(-2deg);
+  transition:
+    transform 0.18s cubic-bezier(0.3, 1.3, 0.5, 1),
+    filter 0.15s;
+}
+
+.bag__tag:nth-child(even) {
+  transform: translateX(-8px) rotate(1.5deg);
+}
+
+.bag__tag::before {
+  content: "";
+  position: absolute;
+  left: 56%;
+  top: 49%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  background: var(--bag-tag-icon);
+  mask: var(--ic) center / contain no-repeat;
+}
+
+.bag__tag[aria-selected="true"] {
+  z-index: 2;
+  transform: translateX(6px) rotate(0deg);
+  filter: drop-shadow(2px 3px 2px rgb(var(--bag-tray-shadow-rgb) / 0.6)) brightness(1.06);
+}
+
+.bag__tag[aria-selected="true"]::before {
+  background: var(--bag-tag-selected);
+}
+
+/* 分類紙條：釘在格子區右上角，只寫分類名＋排序鈕 */
+.bag__slip {
+  position: absolute;
+  right: 12px;
+  top: 326px;
+  z-index: 3;
+  height: 30px;
+  padding: 0 4px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--bag-slip-text);
+  background: url("../../assets/title/book-page.webp") center / cover;
+  box-shadow: 0 3px 6px rgb(var(--bag-mark-shadow-rgb) / 0.45);
+  transform: rotate(1.5deg);
+}
+
+.bag__slip::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--bag-pin-light), var(--bag-pin-dark));
+  box-shadow: 0 1px 2px rgb(var(--bag-mark-shadow-rgb) / 0.6);
+}
+
+.bag__sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0 6px 0 7px;
+  border: 0;
+  border-radius: 11px;
+  background: rgb(var(--bag-sort-rgb) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--bag-sort-rim-rgb) / 0.45);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--bag-slip-text);
+  cursor: pointer;
+}
+
+.bag__sort:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.bag__sort:disabled {
+  cursor: default;
+  color: transparent;
+}
+
+/* 格子：4 欄 × 64，區內捲動 */
+.bag__grid {
+  position: absolute;
+  left: 91px;
+  top: 362px;
+  width: 290px;
+  height: var(--grid-height);
+  box-sizing: border-box;
+  padding: 4px 0 4px 3px;
+  display: grid;
+  grid-template-columns: repeat(4, 64px);
+  grid-auto-rows: 64px;
+  align-content: start;
+  gap: 7px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.bag__grid::-webkit-scrollbar {
+  display: none;
+}
+
+.bag__grid .bag-cell {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 有道具：道具底光＋四角金折角 */
+.bag__grid .bag-cell--item {
+  background:
+    radial-gradient(
+      circle at 50% 46%,
+      color-mix(in srgb, var(--bag-item-glow) 42%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(circle at 50% 42%, var(--bag-well-light), var(--bag-well-dark) 72%);
+}
+
+.bag__grid .bag-cell--item::before {
+  --corner: rgb(var(--bag-corner-rgb) / 0.85);
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--corner), var(--corner)) left top / 8px 1.5px,
+    linear-gradient(var(--corner), var(--corner)) left top / 1.5px 8px,
+    linear-gradient(var(--corner), var(--corner)) right top / 8px 1.5px,
+    linear-gradient(var(--corner), var(--corner)) right top / 1.5px 8px,
+    linear-gradient(var(--corner), var(--corner)) left bottom / 8px 1.5px,
+    linear-gradient(var(--corner), var(--corner)) left bottom / 1.5px 8px,
+    linear-gradient(var(--corner), var(--corner)) right bottom / 8px 1.5px,
+    linear-gradient(var(--corner), var(--corner)) right bottom / 1.5px 8px;
+  background-repeat: no-repeat;
+}
+
+/* 空格：深色凹槽＋分類浮水印，不能點 */
+.bag__grid .bag-cell--empty {
+  cursor: default;
+  background:
+    radial-gradient(
+      circle at 50% 40%,
+      rgb(var(--bag-cell-light-rgb) / 0.05),
+      rgb(var(--bag-cell-dark-rgb) / 0.6) 78%
+    ),
+    rgb(var(--bag-cell-floor-rgb) / 0.35);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--bag-well-rim-rgb) / 0.26),
+    inset 0 2px 5px rgb(var(--bag-mark-shadow-rgb) / 0.45);
+}
+
+.bag__grid .bag-cell--empty::before {
+  content: "";
+  position: absolute;
+  inset: 17px;
+  background: rgb(var(--bag-well-rim-rgb) / 0.13);
+  mask: var(--ic) center / contain no-repeat;
+}
+
+/* 擴充格：虛線框＋大加號 */
+.bag__grid .bag-cell--expand {
+  background: rgb(var(--bag-cell-floor-rgb) / 0.45);
+  box-shadow: none;
+  border: 1.5px dashed rgb(var(--bag-well-rim-rgb) / 0.5);
+  color: var(--bag-expand);
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.bag__grid .bag-cell--expand:active {
+  background: rgb(var(--bag-cell-light-rgb) / 0.1);
+  color: var(--bag-expand-hover);
+}
+
+/* 讀取中：金錢、數值、補給名改淡色塊；格子與裝備欄明暗交替 */
+.bag--waiting .bag__money b,
+.bag--failed .bag__money b {
+  min-width: 44px;
+  height: 16px;
+  border-radius: 3px;
+  background: rgb(var(--bag-waiting-rgb) / 0.14);
+}
+
+.bag--waiting .bag__stat b,
+.bag--failed .bag__stat b {
+  min-width: 24px;
+  border-radius: 3px;
+  background: rgb(var(--bag-text-rgb) / 0.16);
+}
+
+.bag--waiting .bag__supply-text b,
+.bag--failed .bag__supply-text b {
+  min-width: 96px;
+  min-height: 16px;
+  border-radius: 3px;
+  background: rgb(var(--bag-text-rgb) / 0.14);
+}
+
+.bag--waiting .bag__grid .bag-cell,
+.bag--waiting .bag__slot .bag-cell {
+  animation: bag-wait 1s ease-in-out infinite alternate;
+}
+
+@keyframes bag-wait {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* 讀取失敗：格子區中間一句＋「再試一次」紅印章 */
+.bag__failed {
+  position: absolute;
+  left: 91px;
+  right: 9px;
+  top: 362px;
+  bottom: 12px;
+  box-sizing: border-box;
+  padding-top: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.bag__failed p {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--bag-failed);
+  text-shadow: 0 1px 2px rgb(var(--bag-mark-shadow-rgb) / 0.7);
+}
+
+.seal.bag__retry {
+  position: relative;
+  bottom: auto;
+  width: 92px;
+  height: 92px;
+  transform: rotate(-4deg);
+}
+
+.seal.bag__retry span {
+  padding: 0 22px;
+  writing-mode: horizontal-tb;
+  text-align: center;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+}
+
+.seal.bag__retry:not(:disabled):active {
+  transform: rotate(-4deg) scale(0.9);
+}

@@ -254,3 +254,6 @@ export const socketGem = (rolled: StatBonus): Gem => {
   const top = rest.reduce((best, key) => (rolled[key] > rolled[best] ? key : best), first)
   return gemOf[top]
 }
+
+// 從城門口「背包」紙籤中心圓形展開；城門口那段不跟高度縮放，圓心固定
+export const bagRevealOrigin = () => ({ x: 311, y: 255 })
