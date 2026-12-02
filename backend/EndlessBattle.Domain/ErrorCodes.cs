@@ -44,7 +44,7 @@ public static partial class ErrorCodes
     public const string PetsFull = "PETS_FULL";
     public static string StatTooLow(string stat) => $"STAT_TOO_LOW:{stat}";
 
-    // 商店、倉庫、銀行、旅館
+    // 商店、旅館
     public const string NotEnoughMoney = "NOT_ENOUGH_MONEY";
     public const string NotForSale = "NOT_FOR_SALE";
     public const string InvalidLevel = "INVALID_LEVEL";
