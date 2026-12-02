@@ -14,7 +14,7 @@
 | 2 | 暈眩讓怪物跳過出手時產生 `AttackEvent(Hit=false, Damage=0, Kind=Physical, Stunned=true)`，前端文案「{怪物}暈眩中，無法行動。」 | 計畫 5・Global Constraints（第 48 行） |
 | 3 | 選怪沒有候選時，退回該地區的全部怪物 | 計畫 6・Global Constraints（第 17 行，沿用計畫 5 的裁定） |
 | 4 | 移動前先把舊地區推進到現在（`AdventureService.AdvanceAsync`），再寫入新位置，舊地區的戰鬥不會算到新地區 | 計畫 6・Task 5 世界 API（第 162 行） |
-| 5 | 綁定物可以存取倉庫（WOG 的綁定只擋贈送） | 計畫 7・Task 4 商店、銀行、倉庫（第 156 行） |
+| 5 | ~~綁定物可以存取倉庫（WOG 的綁定只擋贈送）~~ 已作廢：2026-12-02 bag-expansion-rules 拿掉倉庫 | 計畫 7・Task 4 商店、銀行、倉庫（第 156 行） |
 | 6 | 推進摘要的 `Drops` 只計入真正放進背包的掉落，被丟棄的不算 | 計畫 7・Task 5 掉落（第 171 行） |
 | 7 | 同一隻怪是多個進行中任務的目標時，每個任務都 +1（PHP 以怪物 id 為 key 只算到一個，當成實作缺陷） | 計畫 8・Global Constraints（第 19 行）；自我檢查（第 501 行） |
 | 8 | 每日任務以 Asia/Taipei 09:00 重置（固定位移 +08:00，即每天 01:00 UTC）；WOG 用伺服器本地時間 `mktime(9,0,0)`，原服在台灣 | 計畫 8・Global Constraints（第 23 行） |

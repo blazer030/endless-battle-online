@@ -124,3 +124,10 @@ Migration：`backend/db/ddl/V000000022__bag_expansions_per_category.sql`，步�
 - 擴充券沒有上限：玩家可以一直買，背包會變得很大。這是使用者要的（想讓背包能放更多東西），之後若要上限再加規則。
 - 新背包頁完成前擴充券用不到：使用者同意；第二段變更會接上 API。
 - 舊背包 `amount` 是 2～6，換成每張 +5 後，玩家拿到的擴充可能比原本多或少；已經用掉的舊背包則照原格數記到道具與魔石，不會少。
+
+## 實作時的調整（2026-12-02）
+
+- 擴充券沒有說明文字：內容格式的道具沒有說明欄位（載入器不接受未知欄位），用法改由第二段新背包畫面的「＋」格暗示。
+- 測試位置：migration 轉換測試（舊 `bag_bonus`、舊背包換券）放在既有的 `MigrationTests`（它有逐版套用的工具），倉庫表不存在放在 `DatabaseSchemaTests`；正式內容的檢查放在 `ItemTableTests`、`MissionTableTests`；商店 Lv4 賣擴充券用內容測試確認，不另寫端點測試。
+- 原因代碼：除了 `DEPOT_FULL`、`STACK_LIMIT`、`INVALID_AMOUNT`、`NOT_ENOUGH_BANK`，`NO_EFFECT` 也跟著移除（只有舊背包的「設成 amount」會用到）；前端拿掉這些代碼與 `LEVEL_TOO_LOW` 在背包頁的文字。
+- 擴充時指定的擴充券若正裝備在補給欄，`FindInBag` 照既有規則回 `ALREADY_EQUIPPED`。
