@@ -170,6 +170,21 @@ public class WorldServiceTests
         Assert.Equal(["update", $"quantity:{keyId}", "pass:17"], log);
     }
 
+    // 已扣鑰匙、寫通行證失敗：整筆回滾，鑰匙還是 2 把、角色還在測試平原
+    [Fact]
+    public async Task Move_KeyRollbackWhenPassSaveFails()
+    {
+        var character = await AddCharacterAsync();
+        await GiveKeysAsync(character.Id, 2);
+        passes.FailSave = true;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.MoveAsync(AccountId, 17, 1, CancellationToken));
+
+        Assert.Equal(2, await KeysAsync(character.Id));
+        var stored = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((1, (int?)1), (stored.PlaceId, stored.SubPlace));
+    }
+
     // 驗證時讀到鑰匙，交易裡重讀時鑰匙已被別的請求用掉：409，不寫通行證，角色與背包回滾
     [Fact]
     public async Task Move_ConflictsWhenKeyIsGoneOnReread()
