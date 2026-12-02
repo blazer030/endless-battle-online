@@ -2819,6 +2819,27 @@ export interface components {
             /** Format: int32 */
             proficiencyPercent: number;
             eligible: boolean;
+            /** Format: int64 */
+            proficiency: number;
+            skills: components["schemas"]["JobOptionSkillResponse"][];
+        };
+        JobOptionSkillLevelResponse: {
+            /** Format: int32 */
+            level: number;
+            rows: components["schemas"]["SkillDetailRowResponse"][];
+        };
+        JobOptionSkillResponse: {
+            id: string;
+            name: string;
+            description: string;
+            slotType: components["schemas"]["SkillType"];
+            icon: null | string;
+            /** Format: int32 */
+            maxLevel: number;
+            /** Format: int32 */
+            level: number;
+            prerequisite: null | components["schemas"]["SkillPrerequisiteResponse"];
+            levels: components["schemas"]["JobOptionSkillLevelResponse"][];
         };
         JobProficiencyResponse: {
             jobId: string;

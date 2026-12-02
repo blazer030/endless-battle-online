@@ -1,5 +1,7 @@
 import {
   JobChoiceVo,
+  type JobSkill,
+  type JobSkillLevel,
   type JobStatCheck,
   SkillOverviewVo,
   skillTimings,
@@ -122,6 +124,29 @@ const toSkillJob = (value: unknown, path: string): SkillJob => {
   }
 }
 
+const toJobSkillLevel = (value: unknown, path: string): JobSkillLevel => {
+  const dto = parseObject(value, path)
+  return {
+    level: parseNumber(dto.level, `${path}.level`),
+    rows: parseArray(dto.rows, `${path}.rows`, toDetailRow),
+  }
+}
+
+const toJobSkill = (value: unknown, path: string): JobSkill => {
+  const dto = parseObject(value, path)
+  return {
+    id: parseString(dto.id, `${path}.id`),
+    name: parseString(dto.name, `${path}.name`),
+    description: parseString(dto.description, `${path}.description`),
+    slotType: parseOneOf(dto.slotType, skillTypes, `${path}.slotType`),
+    icon: parseNullableString(dto.icon, `${path}.icon`),
+    maxLevel: parseNumber(dto.maxLevel, `${path}.maxLevel`),
+    level: parseNumber(dto.level, `${path}.level`),
+    prerequisite: toPrerequisite(dto.prerequisite, `${path}.prerequisite`),
+    levels: parseArray(dto.levels, `${path}.levels`, toJobSkillLevel),
+  }
+}
+
 export const SkillOverviewConverter = {
   toVo(value: unknown, path = "skills"): SkillOverviewVo {
     const dto = parseObject(value, path)
@@ -159,6 +184,8 @@ export const JobChoiceConverter = {
       current: parseBoolean(dto.current, `${path}.current`),
       proficiencyPercent: parseNumber(dto.proficiencyPercent, `${path}.proficiencyPercent`),
       eligible: parseBoolean(dto.eligible, `${path}.eligible`),
+      proficiency: parseNumber(dto.proficiency, `${path}.proficiency`),
+      skills: parseArray(dto.skills, `${path}.skills`, toJobSkill),
     })
   },
 }

@@ -107,6 +107,34 @@ const jobDto = {
   current: false,
   proficiencyPercent: 40,
   eligible: false,
+  proficiency: 1400,
+  skills: [
+    {
+      id: "skill-1",
+      name: "爆氣",
+      description: "提升攻擊",
+      slotType: "Active",
+      icon: null,
+      maxLevel: 2,
+      level: 1,
+      prerequisite: null,
+      levels: [
+        { level: 1, rows: [{ kind: "Trigger", text: "10%" }] },
+        { level: 2, rows: [{ kind: "Effect", text: "物攻 +7%" }] },
+      ],
+    },
+    {
+      id: "skill-61",
+      name: "防禦心得",
+      description: "",
+      slotType: "Passive",
+      icon: "skill-61",
+      maxLevel: 1,
+      level: 0,
+      prerequisite: { skillId: "skill-1", name: "爆氣", level: 3 },
+      levels: [{ level: 1, rows: [{ kind: "Cooldown", text: "3 回合" }] }],
+    },
+  ],
 }
 
 const parseFailure = (convert: () => unknown): ParseError => {
@@ -173,6 +201,27 @@ test("JobChoiceConverter_ConvertsGrowthAndConditions", () => {
   expect(job.levelMet).toBe(false)
   expect(job.parentProficiencyMet).toBe(true)
   expect(job.parentName).toBe("戰士")
+})
+
+// 規格 character-jobs：Job list reports every job with its proficiency
+test("JobChoiceConverter_ReadsProficiency", () => {
+  expect(JobChoiceConverter.toVo(jobDto).proficiency).toBe(1400)
+})
+
+// 規格 character-jobs：Job list carries each job's skills
+test("JobChoiceConverter_ReadsJobSkills", () => {
+  const job = JobChoiceConverter.toVo(jobDto)
+
+  expect(job.skills).toEqual(jobDto.skills)
+})
+
+test("JobChoiceConverter_RejectsUnknownSkillRowKind", () => {
+  const [skill] = jobDto.skills
+  const skills = [{ ...skill, levels: [{ level: 1, rows: [{ kind: "Flavor", text: "?" }] }] }]
+
+  expect(parseFailure(() => JobChoiceConverter.toVo({ ...jobDto, skills })).path).toBe(
+    "job.skills[0].levels[0].rows[0].kind",
+  )
 })
 
 test("JobChoiceConverter_IgnoresUnknownFields", () => {
