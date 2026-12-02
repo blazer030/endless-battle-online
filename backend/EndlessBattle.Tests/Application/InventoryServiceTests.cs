@@ -217,6 +217,46 @@ public class InventoryServiceTests
         Assert.Equal(EquipmentBonus.Zero, view.Bonus);
     }
 
+    // 規格 bag-actions：武器 15 格已滿時換裝，舊的回背包、新的離開背包，仍是 15 件
+    [Fact]
+    public async Task Equip_SwapInFullCategoryKeepsCount()
+    {
+        var character = await AddCharacterAsync();
+        var worn = await GiveAsync(character, "test-sword");
+        var axes = new List<long>();
+        for (var index = 0; index < InventoryRules.SlotsPerCategory; index++)
+        {
+            axes.Add(await GiveAsync(character, "test-axe"));
+        }
+
+        await service.EquipAsync(AccountId, worn, null, CancellationToken);
+        var swapped = await service.EquipAsync(AccountId, axes[0], null, CancellationToken);
+
+        Assert.Equal([(EquipmentSlot.Weapon, "test-axe", 1)], EquippedOf(swapped));
+        Assert.Equal(InventoryRules.SlotsPerCategory, BagOf(swapped, ItemCategory.Weapon).Count());
+        Assert.Contains(("test-sword", 1), BagOf(swapped, ItemCategory.Weapon));
+    }
+
+    // 規格 bag-actions：補給欄原本的捕捉器放不回滿的道具類 → 400 BAG_FULL，補給欄與背包都不變
+    [Fact]
+    public async Task Equip_SupplySwapRejectsWhenPreviousDoesNotFit()
+    {
+        var character = await AddCharacterAsync();
+        var net = await GiveAsync(character, "test-capture-net", 5);
+        await service.EquipAsync(AccountId, net, null, CancellationToken);
+        var stacks = new List<long>();
+        for (var index = 0; index < InventoryRules.SlotsPerCategory; index++)
+        {
+            stacks.Add(await GiveAsync(character, "test-supply", InventoryRules.StackLimit));
+        }
+
+        var before = await RowsAsync(character);
+        Assert.Equal(["BAG_FULL"], await ReasonsAsync(() => service.EquipAsync(AccountId, stacks[0], 10, CancellationToken)));
+
+        Assert.Equal([(EquipmentSlot.Supply, "test-capture-net", 5)], EquippedOf(await service.GetAsync(AccountId, CancellationToken)));
+        Assert.Equal(before, await RowsAsync(character));
+    }
+
     // 背包武器 15 格已滿：卸下會多出一格 → 400 BAG_FULL，武器仍在身上
     [Fact]
     public async Task Unequip_EquipmentBagFull400()
