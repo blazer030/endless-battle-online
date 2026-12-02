@@ -81,25 +81,83 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("None", restricted.GetProperty("recommendation").GetString());
     }
 
+    // 把角色放進內容裡沒有的地區 999（模擬營運者移除了地區）
+    private static async Task PutInRemovedPlaceAsync(EndlessBattleApiFactory factory, HttpClient client)
+    {
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using var scope = factory.Services.CreateScope();
+        var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+        var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+        await characters.UpdateAsync(character! with { PlaceId = 999, SubPlace = null }, CancellationToken);
+    }
+
     // 內容移除了角色所在的地區（999）：時間沒有前進時可以移回存在的地區
     [Fact]
     public async Task Move_LeavesRemovedPlaceWithoutElapsedTime()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
-        using (var scope = factory.Services.CreateScope())
-        {
-            var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
-            var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
-            await characters.UpdateAsync(character! with { PlaceId = 999, SubPlace = null }, CancellationToken);
-        }
+        await PutInRemovedPlaceAsync(factory, client);
 
         var response = await MoveAsync(client, 1, 1);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal(1, body.GetProperty("placeId").GetInt32());
+    }
+
+    // 已移除地區、離線 600 秒：讀角色時送回起始地區 1・甲地
+    [Fact]
+    public async Task Get_RemovedPlaceReturnsToStartingPlace()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await PutInRemovedPlaceAsync(factory, client);
+        factory.Clock.Advance(TimeSpan.FromSeconds(600));
+
+        var response = await client.GetAsync("/api/characters/me", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(1, body.GetProperty("placeId").GetInt32());
+        Assert.Equal(1, body.GetProperty("subPlace").GetInt32());
+    }
+
+    // 已移除地區、離線 600 秒：推進不打怪、經驗金錢不變，角色存回起始地區
+    [Fact]
+    public async Task Advance_RemovedPlaceWithElapsedTimeRelocates()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        await PutInRemovedPlaceAsync(factory, client);
+        factory.Clock.Advance(TimeSpan.FromSeconds(600));
+
+        var response = await client.PostAsync("/api/adventure/advance", null, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Empty(body.GetProperty("events").EnumerateArray());
+        var character = body.GetProperty("character");
+        Assert.Equal(1, character.GetProperty("placeId").GetInt32());
+        Assert.Equal(before.GetProperty("experience").GetInt64(), character.GetProperty("experience").GetInt64());
+        Assert.Equal(before.GetProperty("money").GetInt64(), character.GetProperty("money").GetInt64());
+    }
+
+    // 已移除地區、離線 600 秒：照樣能移到存在的地區
+    [Fact]
+    public async Task Move_FromRemovedPlaceWithElapsedTime()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await PutInRemovedPlaceAsync(factory, client);
+        factory.Clock.Advance(TimeSpan.FromSeconds(600));
+
+        var response = await MoveAsync(client, 2, 3);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(2, body.GetProperty("placeId").GetInt32());
     }
 
     [Fact]

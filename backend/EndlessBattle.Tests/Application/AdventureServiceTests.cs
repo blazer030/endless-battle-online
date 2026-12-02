@@ -131,19 +131,35 @@ public class AdventureServiceTests
         Assert.Equal((8, (4 * 116L) + (4 * 128L)), (result.Summary.Wins, result.Summary.Experience));
     }
 
-    // 內容移除了角色所在的地區（999）：時間沒有前進時照樣回傳空結果，不查地區、不寫入
+    // 內容移除了角色所在的地區（999）：時間沒有前進時也送回起始地區 1・子地區 1，回傳空結果
     [Fact]
-    public async Task Advance_ZeroElapsedInRemovedPlaceReturnsEmpty()
+    public async Task Advance_ZeroElapsedInRemovedPlaceRelocates()
     {
-        var character = await AddCharacterAsync(character => character with { PlaceId = 999, SubPlace = null });
+        await AddCharacterAsync(character => character with { PlaceId = 999, SubPlace = null });
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
         Assert.Empty(result.Events);
         Assert.Equal(AdvanceSummary.Empty, result.Summary);
-        Assert.Equal(character, result.Character);
+        Assert.Equal((1, (int?)1, Start), (result.Character.PlaceId, result.Character.SubPlace, result.Character.LastSettledAt));
         Assert.Null(result.AreaPassExpiresAt);
-        Assert.Empty(log);
+        Assert.Equal(result.Character, await repository.FindByAccountAsync(AccountId, CancellationToken));
+    }
+
+    // 已移除地區、離線 600 秒：不模擬那段時間，經驗不變，結算時刻移到現在
+    [Fact]
+    public async Task Advance_RemovedPlaceWithElapsedTimeRelocates()
+    {
+        var character = await AddCharacterAsync(character => character with { PlaceId = 999, SubPlace = null });
+        clock.Advance(TimeSpan.FromSeconds(600));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Empty(result.Events);
+        Assert.Equal(AdvanceSummary.Empty, result.Summary);
+        var saved = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((1, (int?)1, clock.UtcNow, character.Experience), (saved.PlaceId, saved.SubPlace, saved.LastSettledAt, saved.Experience));
+        Assert.Equal(saved, result.Character);
     }
 
     // 禁地・禁一只有測試怨靈；通行證在 Start + 120 到期、離線 600 秒：只打開打時刻早於到期的場次，到期後的時間捨棄

@@ -54,10 +54,17 @@ public sealed class AdventureService(
         var equipped = await equipment.GetAsync(character.Id, cancellationToken);
         var bonus = EquipmentBonusCalculator.Sum(equipped, content.GetItem);
         var now = clock.UtcNow;
+
+        // 內容移除了目前地區：送回起始地區，那段時間不模擬
+        if (PlaceRecovery.Relocate(character, content.AllPlaces.Select(place => place.Id), content.StartingPlaceId, content.StartingSubPlace, now) is { } relocated)
+        {
+            return new AdvanceResult([], AdvanceSummary.Empty, EventsCoverAll: true, await characters.UpdateAsync(relocated, cancellationToken),
+                await proficiencies.ListAsync(character.Id, cancellationToken), bonus);
+        }
+
         var elapsedSeconds = (now - character.LastSettledAt).TotalSeconds;
-        // 內容移除了目前地區時找不到：不需要模擬就照樣回傳空結果，角色才能移出去
-        var currentPlace = content.AllPlaces.FirstOrDefault(place => place.Id == character.PlaceId);
-        var pass = currentPlace is { Restricted: true } ? await areaPasses.FindAsync(character.Id, currentPlace.Id, cancellationToken) : null;
+        var place = content.GetPlace(character.PlaceId);
+        var pass = place.Restricted ? await areaPasses.FindAsync(character.Id, place.Id, cancellationToken) : null;
 
         // 時鐘倒退或剛結算過：什麼都不做，也不寫入
         if (elapsedSeconds <= 0)
@@ -65,9 +72,6 @@ public sealed class AdventureService(
             return new AdvanceResult([], AdvanceSummary.Empty, EventsCoverAll: true, character,
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus, AreaPassExpiresAt: pass?.ExpiresAt);
         }
-
-        // 要模擬就必須有這個地區；已移除時 GetPlace 丟出內容錯誤
-        var place = currentPlace ?? content.GetPlace(character.PlaceId);
 
         // 超過上限的離線時間直接捨棄，只模擬最後 MaxSimulatedSeconds 秒
         var from = elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds

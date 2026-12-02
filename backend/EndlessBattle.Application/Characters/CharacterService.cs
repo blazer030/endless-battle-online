@@ -7,6 +7,7 @@ using EndlessBattle.Application.Items;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.Characters;
 
@@ -63,6 +64,11 @@ public sealed class CharacterService(
     public async Task<CharacterProfile> GetAsync(long accountId, CancellationToken cancellationToken)
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
+        // 內容移除了目前地區：送回起始地區（與推進同一條規則）
+        if (PlaceRecovery.Relocate(character, content.AllPlaces.Select(place => place.Id), content.StartingPlaceId, content.StartingSubPlace, clock.UtcNow) is { } relocated)
+        {
+            character = await characters.UpdateAsync(relocated, cancellationToken);
+        }
 
         return new CharacterProfile(
             character,
