@@ -44,4 +44,4 @@
 - [x] 8.1 送回起始地區的寫入包進 unit of work。TDD：先寫 `CharacterServiceTests` 的 `Get_RemovedPlaceDeadlockBecomesConflict` 與 `Advance_RemovedPlaceDeadlockBecomesConflict`（寫入時丟死鎖，預期 409 `CONCURRENT_UPDATE`、交易 begin → rollback），確認先失敗；`AdventureService.AdvanceAsync` 與 `CharacterService.GetAsync` 的送回寫入改用 `unitOfWork.RunAsync`。另補 `Get_RemovedPlaceSavesStartingPlaceAndNow`（讀回地區 1、子地區 1、結算時刻是現在）。驗證：測試綠。
 - [x] 8.2 膠囊與能力藥水的先結算測試改用會改變結果的數值。`Use_ExperienceCapsuleDoesNotChangeUnsettledFights`：Lv10、NextExp 300，膠囊升到 11，經驗等於 Lv10 對照組的經驗 + 500 − 300；`Use_StatPotionSettlesFirst`：固定種子，經驗、HP 與不喝藥的對照組相同。用暫時測試確認同樣 60 秒在 Lv10／Lv11、喝藥前／後的結算結果不同。驗證：測試綠。
 - [x] 8.3 密藥倍率以開打時刻判斷的測試。`Advance_ElixirExpiringMidFightStillCountsThatFight`：力量 10，第 1 場 0 秒開打、0.8 秒打完，密藥 0.5 秒到期，第 1 場仍是 174；把倍率改用打完時刻的暫時修改會讓測試失敗。延後清單刪掉這一條。驗證：測試綠、變異時紅。
-- [ ] 8.4 `./scripts/check.sh` exit code 0。[after: 8.1, 8.2, 8.3]
+- [x] 8.4 `./scripts/check.sh` exit code 0。[after: 8.1, 8.2, 8.3]
