@@ -1,4 +1,4 @@
-// 建角畫面上莉瑟的台詞與初階職業的介紹文字；內容檔只有數值，文字在這裡維護
+// 建角畫面上莉瑟的台詞與初階職業的定位、台詞；內容檔只有數值，文字在這裡維護（職業英文名與介紹在 game/jobTexts.ts）
 
 export const Questions = {
   name: "請問該怎麼稱呼您呢？",
@@ -33,31 +33,23 @@ export const birthLines: Record<number, string> = {
   4: "末日王城……那裡現在還好嗎？",
 }
 
-export type JobFlavor = { english: string; role: string; description: string; line: string }
+export type JobFlavor = { role: string; line: string }
 
 export const jobFlavors: Record<string, JobFlavor> = {
   "job-6": {
-    english: "Warrior",
     role: "近身前排，攻守兼備",
-    description: "持劍披甲站在最前線，力量、生命、體質都長得快，是最穩的物理職業。",
     line: "站在最前面保護大家的人——公會裡最多的就是戰士喔。",
   },
   "job-7": {
-    english: "Sorcerer",
     role: "遠距施法，魔攻見長",
-    description: "以法杖驅使元素的施法者。智力長得最快，之後還學得會治癒。",
     line: "術士要讀很多書呢……不過魔法打起來真的很厲害！",
   },
   "job-8": {
-    english: "Thief",
     role: "身手敏捷，先發制人",
-    description: "身手俐落的遊走者，靠敏捷搶先出手、一回合連砍好幾下。",
     line: "動作快、出手多——盜賊總是比怪物先動手呢。",
   },
   "job-9": {
-    english: "Bard",
     role: "樂聲支援，攻守靈活",
-    description: "以樂聲鼓舞自己、擾亂敵人的旅人。魅力長得最快，曲子越練越多。",
     line: "樂手會用歌聲讓自己更堅強，也能擾亂敵人喔。",
   },
 }

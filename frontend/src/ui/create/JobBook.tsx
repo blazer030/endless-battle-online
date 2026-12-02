@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react"
 import { growthStatKeys, type GrowthStatKey, type JobVo } from "../../game/jobBook"
+import { jobTexts } from "../../game/jobTexts"
 import { ContentImage } from "../ContentImage"
 import { useContentArtUrl } from "../useContentArtUrl"
 import { Seal } from "../title/Seal"
@@ -61,6 +62,7 @@ export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
   const job = jobs.find((candidate) => candidate.id === page) ?? jobs[0]
   if (job === undefined) return null
   const flavor = jobFlavors[job.id]
+  const text = jobTexts[job.id]
   const fastest = Math.max(...growthStatKeys.map((key) => job.growth[key].maximum))
 
   return (
@@ -83,7 +85,7 @@ export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
         <div className="job-book-head">
           <ContentImage category="job-icons" assetKey={job.id} alt="" />
           <b>{job.name}</b>
-          {flavor !== undefined && <small>{flavor.english}</small>}
+          {text !== undefined && <small>{text.english}</small>}
         </div>
         <div className="job-book-art">
           <ContentImage
@@ -94,12 +96,8 @@ export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
           />
         </div>
         <div className="job-book-info">
-          {flavor !== undefined && (
-            <>
-              <p className="job-book-role">{flavor.role}</p>
-              <p className="job-book-description">{flavor.description}</p>
-            </>
-          )}
+          {flavor !== undefined && <p className="job-book-role">{flavor.role}</p>}
+          {text !== undefined && <p className="job-book-description">{text.description}</p>}
           <h3>成長</h3>
           <ul className="job-book-growth" aria-label="成長">
             {growthStatKeys.map((key) => (
