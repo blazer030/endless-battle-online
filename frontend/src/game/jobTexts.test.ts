@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest"
+import { jobTexts } from "./jobTexts"
+
+// backend/content/jobs.json 的 12 個職業（2026-12-02 抽出）；前端測試不讀後端內容檔
+const jobIds = [
+  "job-6",
+  "job-7",
+  "job-8",
+  "job-9",
+  "job-10",
+  "job-11",
+  "job-12",
+  "job-13",
+  "job-14",
+  "job-15",
+  "job-16",
+  "job-17",
+]
+
+describe("jobTexts", () => {
+  it.each(jobIds)("%s 有英文名與介紹", (id) => {
+    expect(jobTexts[id]?.english).toMatch(/^[A-Z][a-z]+$/)
+    expect(jobTexts[id]?.description).not.toBe("")
+  })
+
+  it("Class II 的狂戰士用 Berserker 與一句介紹", () => {
+    expect(jobTexts["job-10"]).toEqual({
+      english: "Berserker",
+      description: "捨棄防守換取破壞力的狂戰士。",
+    })
+  })
+})
