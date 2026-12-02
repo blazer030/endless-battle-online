@@ -8,7 +8,7 @@ Elixirs are consumable items that multiply one battle quantity (experience, job 
 
 ### Requirement: Drinking an elixir starts a bonus
 
-Using an elixir item SHALL consume one of it and SHALL start a bonus of the elixir's kind and multiplier that applies to battles starting at or after the moment of use and before the moment of use plus the elixir's seconds. Before the bonus is saved, the elapsed adventure time SHALL be settled under the bonuses that were active until then. The bonus SHALL record the item that was drunk.
+Using an elixir item SHALL consume one of it and SHALL start a bonus of the elixir's kind and multiplier that applies to battles starting at or after the moment of use and before the moment of use plus the elixir's seconds. Before the bonus is saved, the elapsed adventure time SHALL be settled under the bonuses that were active until then. The moment of use SHALL be the same time the settlement ran up to, so the first battle after the settlement starts inside the bonus. The bonus SHALL record the item that was drunk.
 
 #### Scenario: Elixir applies only to later battles
 
@@ -19,6 +19,60 @@ Using an elixir item SHALL consume one of it and SHALL start a bonus of the elix
 
 - **WHEN** a player drinks item `item-2257` (神力秘藥LV1, Attack ×1.05, 7200 seconds) at 2026-11-12T08:00:00Z
 - **THEN** the saved Attack bonus has multiplier 1.05, starts at 2026-11-12T08:00:00Z, ends at 2026-11-12T10:00:00Z and records item `item-2257`
+
+#### Scenario: Clock moves between settling and saving the bonus
+
+- **WHEN** the settlement of an elixir use runs up to 2026-11-12T08:00:00.000Z and the clock reads 2026-11-12T08:00:00.050Z when the bonus is created
+- **THEN** the bonus starts at 2026-11-12T08:00:00.000Z, and a battle starting at the settled time gains the multiplier
+
+
+<!-- @trace
+source: backlog-cleanup
+updated: 2026-12-02
+code:
+  - frontend/src/render/contentAssets.ts
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/tsconfig.node.json
+  - scripts/deploy-nas.sh
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - frontend/src/ui/title/Seal.tsx
+  - backend/EndlessBattle.Tests/Support/MySqlDatabaseFixture.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/ContainerStartupTests.cs
+  - docker-compose.yml
+  - scripts/smoke-compose.sh
+  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
+  - README.md
+  - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
+  - backend/Dockerfile
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/vite-plugins/slimContentManifest.ts
+  - backend/EndlessBattle.Tests/Support/FakeClock.cs
+  - frontend/nginx.conf
+  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/World/PlaceRecovery.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.Partial.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Support/ContainerStartup.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceRecoveryTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - frontend/vite.config.ts
+tests:
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/game/format.test.ts
+  - frontend/src/render/contentAssets.test.ts
+  - frontend/vite-plugins/slimContentManifest.test.ts
+-->
 
 ---
 ### Requirement: One bonus per kind
