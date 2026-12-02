@@ -457,6 +457,25 @@ test("ScrollHints_RecomputeAfterChangingCategory", async () => {
   expect(hints(screen.getByTestId("bag-grid"))).toEqual({ top: false, bottom: true })
 })
 
+// 舞台高度變了（轉向、調整視窗）：格子區與吊牌欄高度跟著變，提示要重算
+test("ScrollHints_RecomputeAfterTheStageHeightChanges", async () => {
+  const api = createBagApi()
+  const screenAt = (height: number) => (
+    <StageContext value={{ height, scale: 1 }}>
+      <BagScreen api={api} character={fighter} onCharacterChange={vi.fn()} onBack={vi.fn()} />
+    </StageContext>
+  )
+  const { rerender } = render(screenAt(780))
+  await flush()
+  const grid = screen.getByTestId("bag-grid")
+  for (const [key, value] of Object.entries({ scrollTop: 0, clientHeight: 254, scrollHeight: 600 }))
+    Object.defineProperty(grid, key, { configurable: true, value })
+
+  rerender(screenAt(624))
+
+  expect(hints(screen.getByTestId("bag-grid"))).toEqual({ top: false, bottom: true })
+})
+
 // 規格 bag-screen「Item details」：點格子從下滑出，再點同一格／背幕／「×」關閉
 test("Details_OpenAndCloseThreeWays", async () => {
   await renderBag()

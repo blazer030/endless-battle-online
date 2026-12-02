@@ -2,7 +2,8 @@
 .bag {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* clip：收起的詳情卡在舞台下方，hidden 仍能被 scrollIntoView 或焦點捲動，整頁會往上跑 */
+  overflow: clip;
   font-family: var(--font-number-ui);
   color: var(--bag-slip-text);
   background:
@@ -904,8 +905,8 @@
   background: rgb(var(--bag-text-rgb) / 0.16);
 }
 
-.bag--waiting .bag__supply-text b,
-.bag--failed .bag__supply-text b {
+/* 讀取失敗時補給欄只留「補給」，不放色塊（設計稿 loadFail） */
+.bag--waiting .bag__supply-text b {
   min-width: 96px;
   min-height: 16px;
   border-radius: 3px;

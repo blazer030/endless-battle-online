@@ -182,8 +182,8 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
   }, [notice])
   const data = load !== null && load !== "failed" ? load : null
   const shown = data === null ? null : bagSlotsOf(data.inventory, category)
-  // 換分類、讀完、讀取失敗、擴充或道具數變了：可捲的高度會變，捲動提示要重算
-  const hintTrigger = `${category}|${load === null ? "waiting" : (shown?.capacity ?? "failed")}|${shown?.items.length ?? 0}`
+  // 換分類、讀完、讀取失敗、擴充、道具數或舞台高度變了：可捲的高度會變，捲動提示要重算
+  const hintTrigger = `${stage.height}|${category}|${load === null ? "waiting" : (shown?.capacity ?? "failed")}|${shown?.items.length ?? 0}`
   const {
     ref: tagsRef,
     hints: tagHints,

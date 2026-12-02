@@ -45,5 +45,12 @@
   - 實作紀錄：`git mv` 三個檔（`.tsx`、`.css`、`.test.tsx`）；`BagScreen`→`ShopAndForgeScreen`、`BagApi`→`ShopAndForgeApi`；CSS class 前綴 `bag`→`shop-forge`（`ShopAndForgeScreen`、`ForgePage`、`bagWidgets` 與 CSS，不動 `ui/bag/`），舊的 `.bag` 規則不會再套到新背包頁；測試名 `BagScreen_*`／`BagTab_*`→`ShopAndForgeScreen_*`、`AdventureScreen_BagTabOpensShopAndForgeScreen`。`SubPage`、`initialBagPage` 指的是舊外殼底下的「背包」分頁，名稱照舊。改名前後 `pnpm check` 都是 1352 條全綠，測試 diff 只有名稱與 prettier 換行。
 - [x] 5.3 文件：`docs/superpowers/specs/2026-10-21-wog-remake-design.md` 的「賣給商店 50%」註明「2026-12-02 bag-screen：勳章不能賣」；`docs/superpowers/specs/2026-10-23-deferred-backlog.md` 刪掉「背包『使用』不更新頂欄角色」；`.claude/skills/ebo-canvas` 的板子表加 BagFit（新成品、產生器 `work/bagfit/build.py`）；`.spectra/todos.json` 的「背包擴充新規則」標 completed（第一段已封存）。驗證：`git diff` 檢查文件內容。 [after: 5.2]
   - 實作紀錄：設計文件「賣給商店 50%」加註勳章不能賣；延後清單刪掉「背包『使用』不更新頂欄角色」（新背包頁每個動作後都重讀角色並交回）；`ebo-canvas` 板子表加 `BagFit` 一列、新成品清單補 BagFit；`.spectra/todos.json`（git 忽略，只改本機）的「背包擴充新規則」標 completed。
-- [ ] 5.4 實機對照設計稿：`./scripts/check.sh` 前先用 `cd frontend && pnpm dev` 與 API 跑起來，在內建瀏覽器以 390×624、390×700、390×780 截圖背包頁的預設、詳情卡（裝備與消耗品）、排序選單、賣出視窗、擴充視窗、讀取失敗，與 `.design-work` 的 `shots.sh` 同狀態並排比對；逐格記下差異，有差異修正後重拍；捲動提示要實際捲動確認頂端、中間、底部三種。驗證：截圖與差異紀錄寫在本任務的實作紀錄。 [after: 5.3]
+- [x] 5.4 實機對照設計稿：`./scripts/check.sh` 前先用 `cd frontend && pnpm dev` 與 API 跑起來，在內建瀏覽器以 390×624、390×700、390×780 截圖背包頁的預設、詳情卡（裝備與消耗品）、排序選單、賣出視窗、擴充視窗、讀取失敗，與 `.design-work` 的 `shots.sh` 同狀態並排比對；逐格記下差異，有差異修正後重拍；捲動提示要實際捲動確認頂端、中間、底部三種。驗證：截圖與差異紀錄寫在本任務的實作紀錄。 [after: 5.3]
+  - 實作紀錄：本機 API＋`pnpm dev`（5175），測試角色在開發資料庫補了武器（含精鍊 +3、鑲一顆、兩孔）、藥水 ×30、寶箱、膠囊、捕捉器、擴充券 ×2 與金錢；設計稿用 `shots.sh` 重拍 weapon、selNew、selBox、menuAcc、sellStack、sellLossy、expand、loadFail。逐格比對：
+    - 預設（624／700／780）：版位一致；格子區 362～H−12、吊牌欄 330～H−10、詳情卡最高 H−254（實測 780：406／526；700：326／446），整頁不捲。道具圖缺的照規格顯示分類佔位圖（這批道具 R2 還沒有圖）。
+    - 詳情卡（裝備、消耗品）、排序選單、賣出視窗（可堆疊、強化紅字）、擴充視窗：與設計稿一致；實際擴充一次 20→25 格、券 2→1，實際裝備一次跳「已裝備 木刀」、能力面板跟著換。
+    - 讀取失敗：停掉 API 再開背包頁，跳「背包的資料讀不到。」＋紅印章；重開 API 按「再試一次」恢復。
+    - 捲動提示：格子區頂端（只有下提示）、底端（只有上提示）；吊牌欄頂端、中間（上下箭頭都在）、底端（只有上箭頭），用滾輪實際捲動確認。
+  - 修正 3 個差異：① `.bag` 由 `overflow: hidden` 改 `clip`——收起的詳情卡在舞台下方，`scrollIntoView`／焦點會把整頁往上捲 38px（點吊牌時發生）；② 舞台高度變了（轉向、調整視窗）捲動提示沒重算——新增 `ScrollHints_RecomputeAfterTheStageHeightChanges`（先紅後綠），觸發條件加上舞台高度；③ 讀取失敗時補給欄照設計稿不放色塊（只有讀取中才有）。
+  - 留給使用者決定：擴充成功的提示（top 400、z 30）在擴充視窗的遮罩底下，624 時被視窗下緣蓋住一半；設計稿也是這個疊法。
 - [ ] 5.5 `./scripts/check.sh` exit code 0。 [after: 5.4]
