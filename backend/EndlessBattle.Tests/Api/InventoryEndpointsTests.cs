@@ -74,9 +74,71 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         var items = Category(inventory, "Weapon").GetProperty("items").EnumerateArray().ToList();
         var skill = items.Single(item => item.GetProperty("itemId").GetString() == "test-burst-blade").GetProperty("weaponSkill");
-        Assert.Equal(("爆氣", 2, 100), (skill.GetProperty("name").GetString(), skill.GetProperty("level").GetInt32(), skill.GetProperty("rate").GetInt32()));
+        Assert.Equal(("burst", "爆氣", 2, 100), (skill.GetProperty("skillId").GetString(), skill.GetProperty("name").GetString(), skill.GetProperty("level").GetInt32(), skill.GetProperty("rate").GetInt32()));
         Assert.Equal(JsonValueKind.Null, items.Single(item => item.GetProperty("itemId").GetString() == "test-sword").GetProperty("weaponSkill").ValueKind);
     }
+
+    // 規格 bag-actions：contentOrder 是道具在內容清單的位置（從 0 起）
+    [Fact]
+    public async Task Inventory_ItemsCarryContentOrder()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveAsync(characterId, "test-refine-stone");
+        await GiveAsync(characterId, "test-power-ring");
+
+        var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
+
+        Assert.Equal(3, BagItem(inventory, "test-refine-stone").GetProperty("contentOrder").GetInt32());
+        Assert.Equal(10, BagItem(inventory, "test-power-ring").GetProperty("contentOrder").GetInt32());
+    }
+
+    // 規格 bag-actions：密藥、魔石、精鍊石、鑰匙各自帶效果數值，其他效果欄位是 null 或空
+    [Fact]
+    public async Task Inventory_EffectFieldsFollowItemKind()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        foreach (var itemId in new[] { "test-exp-elixir", "test-stone", "test-random-stone", "test-refine-stone", "test-key", "test-sword" })
+        {
+            await GiveAsync(characterId, itemId);
+        }
+
+        var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
+
+        var elixir = BagItem(inventory, "test-exp-elixir").GetProperty("elixir");
+        Assert.Equal(("Experience", 1.5, 3600), (elixir.GetProperty("kind").GetString(), elixir.GetProperty("multiplier").GetDouble(), elixir.GetProperty("seconds").GetInt32()));
+
+        var fixedStone = BagItem(inventory, "test-stone").GetProperty("stone");
+        Assert.False(fixedStone.GetProperty("random").GetBoolean());
+        Assert.Equal(5, fixedStone.GetProperty("fixed").GetProperty("attack").GetInt32());
+        Assert.Equal(JsonValueKind.Null, fixedStone.GetProperty("minimum").ValueKind);
+        Assert.Equal(JsonValueKind.Null, fixedStone.GetProperty("maximum").ValueKind);
+
+        var randomStone = BagItem(inventory, "test-random-stone").GetProperty("stone");
+        Assert.True(randomStone.GetProperty("random").GetBoolean());
+        Assert.Equal(1, randomStone.GetProperty("minimum").GetProperty("attack").GetInt32());
+        Assert.Equal(5, randomStone.GetProperty("maximum").GetProperty("attack").GetInt32());
+
+        var ranges = BagItem(inventory, "test-refine-stone").GetProperty("refineRanges").EnumerateArray()
+            .Select(range => (range.GetProperty("stat").GetString(), range.GetProperty("minimum").GetInt32(), range.GetProperty("maximum").GetInt32()))
+            .ToList();
+        Assert.Equal([("attack", 1, 2), ("defense", 1, 2)], ranges);
+
+        var key = BagItem(inventory, "test-key").GetProperty("key");
+        Assert.Equal(("測試禁地", 3600), (key.GetProperty("placeName").GetString(), key.GetProperty("seconds").GetInt32()));
+
+        var sword = BagItem(inventory, "test-sword");
+        Assert.Equal(JsonValueKind.Null, sword.GetProperty("elixir").ValueKind);
+        Assert.Equal(JsonValueKind.Null, sword.GetProperty("stone").ValueKind);
+        Assert.Equal(JsonValueKind.Null, sword.GetProperty("key").ValueKind);
+        Assert.Empty(sword.GetProperty("refineRanges").EnumerateArray());
+    }
+
+    private static JsonElement BagItem(JsonElement inventory, string itemId) =>
+        inventory.GetProperty("bag").EnumerateArray()
+            .SelectMany(category => category.GetProperty("items").EnumerateArray())
+            .Single(item => item.GetProperty("itemId").GetString() == itemId);
 
     private static JsonElement Category(JsonElement inventory, string category) =>
         inventory.GetProperty("bag").EnumerateArray().Single(bag => bag.GetProperty("category").GetString() == category);

@@ -820,7 +820,7 @@ public class JsonGameContentTests
         var content = JsonGameContent.Load(TestContentDirectory);
         Assert.Equal(
             [
-                "test-sword", "test-helm", "test-supply", "test-refine-stone", "test-stone", "test-ore",
+                "test-sword", "test-helm", "test-supply", "test-refine-stone", "test-stone", "test-random-stone", "test-ore",
                 "test-burst-blade", "test-axe", "test-heavy-sword", "test-power-ring", "test-str-potion",
                 "test-bag-expansion", "test-life-amulet", "test-bound-sword",
                 "test-refine-stone-2", "item-1378", "item-3361", "safe-refine-stone",

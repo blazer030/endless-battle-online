@@ -3381,7 +3381,12 @@
           "bound",
           "refineStoneLevel",
           "enhanced",
-          "weaponSkill"
+          "weaponSkill",
+          "contentOrder",
+          "elixir",
+          "stone",
+          "refineRanges",
+          "key"
         ],
         "type": "object",
         "properties": {
@@ -3476,6 +3481,46 @@
                 "$ref": "#/components/schemas/WeaponSkillResponse"
               }
             ]
+          },
+          "contentOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "elixir": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemElixirResponse"
+              }
+            ]
+          },
+          "stone": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemStoneResponse"
+              }
+            ]
+          },
+          "refineRanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefineRangeResponse"
+            }
+          },
+          "key": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemKeyResponse"
+              }
+            ]
           }
         }
       },
@@ -3519,6 +3564,80 @@
           "Medal",
           "Key"
         ]
+      },
+      "ItemElixirResponse": {
+        "required": [
+          "kind",
+          "multiplier",
+          "seconds"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/BuffKind"
+          },
+          "multiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ItemKeyResponse": {
+        "required": [
+          "placeName",
+          "seconds"
+        ],
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ItemStoneResponse": {
+        "required": [
+          "random",
+          "fixed",
+          "minimum",
+          "maximum"
+        ],
+        "type": "object",
+        "properties": {
+          "random": {
+            "type": "boolean"
+          },
+          "fixed": {
+            "$ref": "#/components/schemas/StatBonusResponse"
+          },
+          "minimum": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatBonusResponse"
+              }
+            ]
+          },
+          "maximum": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatBonusResponse"
+              }
+            ]
+          }
+        }
       },
       "JobGrowthResponse": {
         "required": [
@@ -5249,6 +5368,27 @@
           "None"
         ]
       },
+      "RefineRangeResponse": {
+        "required": [
+          "stat",
+          "minimum",
+          "maximum"
+        ],
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string"
+          },
+          "minimum": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximum": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RefineRequest": {
         "required": [
           "inventoryId",
@@ -6115,12 +6255,16 @@
       },
       "WeaponSkillResponse": {
         "required": [
+          "skillId",
           "name",
           "level",
           "rate"
         ],
         "type": "object",
         "properties": {
+          "skillId": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },

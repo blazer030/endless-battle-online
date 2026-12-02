@@ -4,6 +4,7 @@ using EndlessBattle.Api.Errors;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Inventory;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Api.Endpoints;
@@ -80,5 +81,34 @@ public static class InventoryEndpoints
         item.Item.Bound,
         item.Item.Refine?.Level,
         item.Entry.IsEnhanced(item.Item),
-        item.Item.WeaponSkill is { } skill ? new WeaponSkillResponse(skill.SkillName, skill.Level, skill.Rate) : null);
+        item.Item.WeaponSkill is { } skill ? new WeaponSkillResponse(skill.SkillId, skill.SkillName, skill.Level, skill.Rate) : null,
+        item.ContentOrder,
+        item.Item.Elixir is { } elixir ? new ItemElixirResponse(elixir.Kind, elixir.Multiplier, elixir.Seconds) : null,
+        item.Item.Stone is { } stone
+            ? new ItemStoneResponse(
+                stone.Random,
+                StatBonusResponse.From(stone.Fixed),
+                stone.Min is { } minimum ? StatBonusResponse.From(minimum) : null,
+                stone.Max is { } maximum ? StatBonusResponse.From(maximum) : null)
+            : null,
+        item.Item.Refine is { } refine ? RefineRanges(refine) : [],
+        item.Item.Key is { } key && item.KeyPlaceName is { } placeName ? new ItemKeyResponse(placeName, key.Seconds) : null);
+
+    private static IReadOnlyList<RefineRangeResponse> RefineRanges(RefineStoneSpec refine) =>
+        new (string Stat, StatRange? Range)[]
+        {
+            ("attack", refine.Attack),
+            ("magicAttack", refine.MagicAttack),
+            ("defense", refine.Defense),
+            ("magicDefense", refine.MagicDefense),
+            ("strength", refine.Strength),
+            ("intelligence", refine.Intelligence),
+            ("life", refine.Life),
+            ("vitality", refine.Vitality),
+            ("agility", refine.Agility),
+            ("charisma", refine.Charisma),
+            ("faith", refine.Faith),
+        }
+        .SelectMany(pair => pair.Range is { } range ? [new RefineRangeResponse(pair.Stat, range.Minimum, range.Maximum)] : Array.Empty<RefineRangeResponse>())
+        .ToList();
 }

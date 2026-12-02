@@ -325,9 +325,24 @@ public sealed record InventoryItemResponse(
     bool Bound,
     int? RefineStoneLevel, // 只有精鍊石有值
     bool Enhanced, // 精鍊過、有鑲嵌或比原本多打了孔
-    WeaponSkillResponse? WeaponSkill); // 只有附帶技能的武器有值
+    WeaponSkillResponse? WeaponSkill, // 只有附帶技能的武器有值
+    int ContentOrder, // 道具在內容清單的位置（從 0 起），背包依種類排序用
+    ItemElixirResponse? Elixir, // 只有密藥有值
+    ItemStoneResponse? Stone, // 只有魔石有值
+    IReadOnlyList<RefineRangeResponse> RefineRanges, // 只有精鍊石不為空
+    ItemKeyResponse? Key); // 只有禁區鑰匙有值
 
-public sealed record WeaponSkillResponse(string Name, int Level, int Rate);
+public sealed record WeaponSkillResponse(string SkillId, string Name, int Level, int Rate);
+
+public sealed record ItemElixirResponse(BuffKind Kind, double Multiplier, int Seconds);
+
+// Minimum、Maximum 只有隨機魔石有值
+public sealed record ItemStoneResponse(bool Random, StatBonusResponse Fixed, StatBonusResponse? Minimum, StatBonusResponse? Maximum);
+
+// Stat 用 StatBonusResponse 的欄位名（attack、magicAttack…）
+public sealed record RefineRangeResponse(string Stat, int Minimum, int Maximum);
+
+public sealed record ItemKeyResponse(string PlaceName, int Seconds);
 
 public sealed record SocketResponse(int Hole, string StoneId, string StoneName, StatBonusResponse Rolled);
 

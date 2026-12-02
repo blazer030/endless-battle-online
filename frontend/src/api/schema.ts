@@ -2621,6 +2621,12 @@ export interface components {
             refineStoneLevel: null | number;
             enhanced: boolean;
             weaponSkill: null | components["schemas"]["WeaponSkillResponse"];
+            /** Format: int32 */
+            contentOrder: number;
+            elixir: null | components["schemas"]["ItemElixirResponse"];
+            stone: null | components["schemas"]["ItemStoneResponse"];
+            refineRanges: components["schemas"]["RefineRangeResponse"][];
+            key: null | components["schemas"]["ItemKeyResponse"];
         };
         InventoryResponse: {
             bag: components["schemas"]["BagCategoryResponse"][];
@@ -2629,6 +2635,24 @@ export interface components {
         };
         /** @enum {unknown} */
         ItemCategory: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory" | "Consumable" | "Stone" | "RefineStone" | "Material" | "Medal" | "Key";
+        ItemElixirResponse: {
+            kind: components["schemas"]["BuffKind"];
+            /** Format: double */
+            multiplier: number;
+            /** Format: int32 */
+            seconds: number;
+        };
+        ItemKeyResponse: {
+            placeName: string;
+            /** Format: int32 */
+            seconds: number;
+        };
+        ItemStoneResponse: {
+            random: boolean;
+            fixed: components["schemas"]["StatBonusResponse"];
+            minimum: null | components["schemas"]["StatBonusResponse"];
+            maximum: null | components["schemas"]["StatBonusResponse"];
+        };
         JobGrowthResponse: {
             strength: components["schemas"]["GrowthRangeResponse"];
             intelligence: components["schemas"]["GrowthRangeResponse"];
@@ -3074,6 +3098,13 @@ export interface components {
         };
         /** @enum {unknown} */
         Recommendation: "Recommended" | "TooHard" | "TooEasy" | "None";
+        RefineRangeResponse: {
+            stat: string;
+            /** Format: int32 */
+            minimum: number;
+            /** Format: int32 */
+            maximum: number;
+        };
         RefineRequest: {
             /** Format: int64 */
             inventoryId: null | number;
@@ -3318,6 +3349,7 @@ export interface components {
             buff: null | components["schemas"]["BuffResponse"];
         };
         WeaponSkillResponse: {
+            skillId: string;
             name: string;
             /** Format: int32 */
             level: number;
