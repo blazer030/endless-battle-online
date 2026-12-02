@@ -4,7 +4,7 @@
 
 | 去向 | 項目 |
 | --- | --- |
-| 這個變更處理 | 被移除的地區、魔石寶箱、膠囊與能力藥水先結算、密藥開始時刻、`UpdateSettingsAsync` 交易、EF sentinel、api healthcheck、`X-Forwarded-*`、smoke 腳本 `.env`、清單打包、僱用鈕 `aria-describedby`、容器啟動測試、`MoveAsync` 交易測試、`format.test.ts`、離線 24 小時規格 |
+| 這個變更處理 | 被移除的地區、魔石寶箱、膠囊與能力藥水先結算、密藥開始時刻、`UpdateSettingsAsync` 交易、EF sentinel、api healthcheck、`X-Forwarded-*`、smoke 腳本 `.env`、清單打包、僱用鈕 `aria-describedby`、容器啟動測試、`MoveAsync` 交易測試、`format.test.ts`、離線 24 小時規格、密藥倍率以開打時刻判斷的測試（verify 後補進） |
 | 決定不寫程式、從清單拿掉 | 孤兒列（個案處理） |
 | 已經不存在、從清單關閉 | `nameInvalid` 文案（舊建角畫面已刪）、賣出確認與放生的 `role="status"`（舊同伴頁已刪，新放生確認沒有說明文字）、`144ec3a` 的兩條測試（舊 `CharacterScreen.tsx` 在 `46fce03` 刪除）；`a5b1973`、`96b405f` 的行為已有測試，不回頭補 |
 | 舊外殼畫面，留在清單 | 移動後輪詢回來的順序、背景重載保護、`areaPassText`、`WorldPanel` 的 `new Date()`、舊怪物血條、背包「使用」不更新頂欄、改設定／喝密藥時先結算的戰鬥不播放、設定面板補給說明、逃跑戰報 `playerName` 接線測試、技能頁草稿重載測試 |
@@ -36,7 +36,7 @@
 
 取代裁定彙整（`docs/superpowers/specs/2026-10-22-wog-remake-rulings.md`）第 165 行「被移除的地區怎麼模擬，延到待辦」。規則寫在 Domain 的 `PlaceRecovery`（`backend/EndlessBattle.Domain/World/PlaceRecovery.cs`）：給角色、內容中的地區清單、起始地區與子地區、現在時刻，地區存在時回傳 `null`，不存在時回傳 `character with { PlaceId = 起始, SubPlace = 起始子地區, LastSettledAt = now }`。
 
-套用點只有兩個：`AdventureService.AdvanceAsync` 一開始（移動、改設定、喝密藥等都經過這裡）與 `CharacterService.GetAsync`（`GET /api/characters/me`）。兩處都在拿到新角色時以 `characters.UpdateAsync` 寫入（版本鎖照常）；推進在這種情況回傳空結果（沒有事件、空摘要），不模擬。不把規則塞進 repository：Infrastructure 不做遊戲規則。
+套用點只有兩個：`AdventureService.AdvanceAsync` 一開始（移動、改設定、喝密藥等都經過這裡）與 `CharacterService.GetAsync`（`GET /api/characters/me`）。兩處都在拿到新角色時以 `unitOfWork.RunAsync` 包住的 `characters.UpdateAsync` 寫入（版本鎖照常，資料庫死鎖轉成 409）；推進在這種情況回傳空結果（沒有事件、空摘要），不模擬。不把規則塞進 repository：Infrastructure 不做遊戲規則。
 
 其他直接讀角色、再呼叫 `ToResponse` 的端點不另外處理：前端開啟時一定先打 `GET /api/characters/me`，之後的寫入操作都先推進。
 
@@ -66,7 +66,7 @@
 
 ### EF sentinel 用 Partial 關掉設定欄位的值產生
 
-`EndlessBattleDbContext.Partial.cs` 的 `OnModelCreatingPartial` 對 `Character` 的 `PotionHpPercent`、`PotionSpPercent`、`RestHpPercent`、`RestSpPercent`、`EscapeHpPercent` 設 `ValueGeneratedNever()`，新增時一律送出值。只動這五個冒險設定欄位：其他有預設值的欄位（例如建立時間）可能依賴資料庫預設，不在範圍。不涉及 migration，資料表不變。
+`EndlessBattleDbContext.Partial.cs` 的 `OnModelCreatingPartial` 對 `Character` 的 `PotionHpPercent`、`PotionSpPercent`、`RestHpPercent`、`RestSpPercent` 設 `ValueGeneratedNever()`，新增時一律送出值。`EscapeHpPercent` 不用設：`escape_hp_percent` 沒有資料庫預設值（scaffold 沒有產生 `HasDefaultValueSql`），EF 本來就會送出 0。只動這四個冒險設定欄位：其他有預設值的欄位（例如建立時間）可能依賴資料庫預設，不在範圍。不涉及 migration，資料表不變。
 
 ### 部署：後端映像裝 curl 做 healthcheck
 
@@ -86,7 +86,7 @@ nginx 移除 `X-Forwarded-For` 與 `X-Forwarded-Proto`：API 沒有 `UseForwarde
 
 ### 僱用鈕的說明用 `aria-describedby`
 
-`Seal` 加選用的 `describedBy` prop，轉成按鈕的 `aria-describedby`。`HallPage` 的停用說明 `<p>` 加 `useId()` 產生的 id，價格為 null 或已有合約時把 id 傳給「僱用」的 `Seal`。
+`Seal` 加選用的 `describedBy` prop，轉成按鈕的 `aria-describedby`。`HallPage` 的停用說明 `<p>` 加 `useId()` 產生的 id，已有合約時把 id 傳給「僱用」的 `Seal`（價格為 null 時畫面沒有「僱用」按鈕，只有說明文字）。
 
 ## Implementation Contract
 

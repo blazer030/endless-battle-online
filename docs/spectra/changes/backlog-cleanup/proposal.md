@@ -11,7 +11,7 @@
 - compose 的 `api` 沒有 healthcheck，`web` 只等 `api` 啟動，剛啟動時 `/api/` 可能 502；nginx 送出 API 不讀的 `X-Forwarded-*` 標頭；`smoke-compose.sh` 會讀到根目錄 `.env`。
 - 內容圖清單整份（含執行時用不到的 `original`、`headY`）打包進前端 JS。
 - 傭兵所「僱用」停用時，說明文字沒有用 `aria-describedby` 連到按鈕。
-- 測試缺口：容器啟動重試、`WorldService.MoveAsync` 交易回滾、`game/format.ts`。
+- 測試缺口：容器啟動重試、`WorldService.MoveAsync` 交易回滾、`game/format.ts`、密藥倍率以開打時刻判斷（verify 後補進）。
 - 離線超過 24 小時時捨棄的是最舊、已付費的通行時間，規格沒寫。
 
 ## Root Cause
@@ -42,7 +42,7 @@
 - 後端映像裝 `curl`，compose 的 `api` 加 healthcheck，`web` 等 `service_healthy`；nginx 不再送 `X-Forwarded-For`、`X-Forwarded-Proto`；`smoke-compose.sh` 以空的 env 檔執行。
 - 前端打包時只保留清單的 `baseUrl` 與每筆的 `file`。
 - 傭兵所「僱用」停用時用 `aria-describedby` 指向說明文字。
-- 補測試：容器啟動重試（含 `attempts <= 0` 參數檢查、只把自己的逾時改寫成 TimeoutException）、`MoveAsync` 寫通行證失敗時鑰匙回滾、`format.test.ts`、離線 24 小時捨棄已付費通行時間。
+- 補測試：容器啟動重試（含 `attempts <= 0` 參數檢查、只把自己的逾時改寫成 TimeoutException）、`MoveAsync` 寫通行證失敗時鑰匙回滾、`format.test.ts`、離線 24 小時捨棄已付費通行時間、密藥在一場戰鬥中途到期時那一場仍吃加成。
 - 延後清單刪掉處理完與關閉的項目。
 
 ## Non-Goals
@@ -75,15 +75,19 @@
     - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
     - backend/EndlessBattle.Application/Characters/CharacterService.cs
     - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-    - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
     - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.Partial.cs
     - backend/EndlessBattle.Tests/Support/ContainerStartup.cs
     - backend/EndlessBattle.Tests/Infrastructure/ContainerStartupTests.cs
     - backend/EndlessBattle.Tests（Adventure、Characters、Inventory、World 相關測試）
+    - backend/EndlessBattle.Tests/Support/FakeClock.cs
+    - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
+    - backend/EndlessBattle.Tests/Support/MySqlDatabaseFixture.cs
+    - backend/EndlessBattle.Tests/TestContent/items.json
     - backend/Dockerfile
     - docker-compose.yml
     - frontend/nginx.conf
     - frontend/vite.config.ts
+    - frontend/tsconfig.node.json
     - frontend/src/render/contentAssets.ts
     - frontend/src/ui/companions/HallPage.tsx
     - frontend/src/ui/title/Seal.tsx
@@ -94,4 +98,6 @@
   - New:
     - backend/EndlessBattle.Domain/World/PlaceRecovery.cs
     - frontend/src/game/format.test.ts
+    - frontend/vite-plugins/slimContentManifest.ts
+    - frontend/vite-plugins/slimContentManifest.test.ts
   - Removed: none
