@@ -33,7 +33,7 @@ export const Specs: Record<Category, Spec> = {
   "room-backgrounds": { width: 800, height: 450, quality: 75, maxBytes: 61_440, alpha: false },
   // 職業場景、詳細背景照板子用的原圖尺寸；浮水印章只有一階職業；位元組上限是估計值，見 character-jobs design
   "job-scenes": { width: 734, height: 236, quality: 75, maxBytes: 40_960, alpha: false },
-  "job-backgrounds": { width: 1008, height: 576, quality: 75, maxBytes: 81_920, alpha: false },
+  "job-backgrounds": { width: 1008, height: 576, quality: 75, maxBytes: 122_880, alpha: false },
   "job-seals": { width: 160, height: 160, quality: 85, maxBytes: 16_384, alpha: true },
 }
 

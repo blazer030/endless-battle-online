@@ -113,6 +113,86 @@
       "file": "items/item-2257.0204c2d69248.webp",
       "original": "items/item-2257.4afebc84c1d2.png"
     },
+    "job-backgrounds/job-10": {
+      "file": "job-backgrounds/job-10.209a9617881d.webp",
+      "original": "job-backgrounds/job-10.6ba0546741eb.jpg"
+    },
+    "job-backgrounds/job-11": {
+      "file": "job-backgrounds/job-11.ac11e8fe0a62.webp",
+      "original": "job-backgrounds/job-11.4c80cbf8a0a0.jpg"
+    },
+    "job-backgrounds/job-12": {
+      "file": "job-backgrounds/job-12.1c27b2e395e8.webp",
+      "original": "job-backgrounds/job-12.b8be4cd5137e.jpg"
+    },
+    "job-backgrounds/job-13": {
+      "file": "job-backgrounds/job-13.46fcb58ad2d6.webp",
+      "original": "job-backgrounds/job-13.81f998c94a9e.jpg"
+    },
+    "job-backgrounds/job-14": {
+      "file": "job-backgrounds/job-14.e2338be28256.webp",
+      "original": "job-backgrounds/job-14.c9510ad4b0c8.jpg"
+    },
+    "job-backgrounds/job-15": {
+      "file": "job-backgrounds/job-15.14a65ac1f87c.webp",
+      "original": "job-backgrounds/job-15.475364ad2897.jpg"
+    },
+    "job-backgrounds/job-16": {
+      "file": "job-backgrounds/job-16.f0b9f492007b.webp",
+      "original": "job-backgrounds/job-16.0b884021b2a5.jpg"
+    },
+    "job-backgrounds/job-17": {
+      "file": "job-backgrounds/job-17.5ccd732d15b4.webp",
+      "original": "job-backgrounds/job-17.698f9ec38658.jpg"
+    },
+    "job-backgrounds/job-6": {
+      "file": "job-backgrounds/job-6.9c68e7162ba0.webp",
+      "original": "job-backgrounds/job-6.e7b854966075.jpg"
+    },
+    "job-backgrounds/job-7": {
+      "file": "job-backgrounds/job-7.41ab7c04c0f1.webp",
+      "original": "job-backgrounds/job-7.9b307aae229e.jpg"
+    },
+    "job-backgrounds/job-8": {
+      "file": "job-backgrounds/job-8.25bf2d381dc3.webp",
+      "original": "job-backgrounds/job-8.1c3f826914e8.jpg"
+    },
+    "job-backgrounds/job-9": {
+      "file": "job-backgrounds/job-9.f4761b69d6a6.webp",
+      "original": "job-backgrounds/job-9.3efbaaba334c.jpg"
+    },
+    "job-icons/job-10": {
+      "file": "job-icons/job-10.61c7bde6773e.webp",
+      "original": "job-icons/job-10.42ca599ade1e.png"
+    },
+    "job-icons/job-11": {
+      "file": "job-icons/job-11.80a495394fbc.webp",
+      "original": "job-icons/job-11.440e8c08e808.png"
+    },
+    "job-icons/job-12": {
+      "file": "job-icons/job-12.ee22b568d641.webp",
+      "original": "job-icons/job-12.653b7a79c208.png"
+    },
+    "job-icons/job-13": {
+      "file": "job-icons/job-13.d3b2553fda8b.webp",
+      "original": "job-icons/job-13.4cdfa529ef13.png"
+    },
+    "job-icons/job-14": {
+      "file": "job-icons/job-14.2bf4177b1bf5.webp",
+      "original": "job-icons/job-14.9a539eb7beac.png"
+    },
+    "job-icons/job-15": {
+      "file": "job-icons/job-15.f77a28d3435b.webp",
+      "original": "job-icons/job-15.d816389ff565.png"
+    },
+    "job-icons/job-16": {
+      "file": "job-icons/job-16.382ba83ece8b.webp",
+      "original": "job-icons/job-16.062b87895cea.png"
+    },
+    "job-icons/job-17": {
+      "file": "job-icons/job-17.3dbde074358e.webp",
+      "original": "job-icons/job-17.b6bdb44a0e04.png"
+    },
     "job-icons/job-6": {
       "file": "job-icons/job-6.02958cead7f7.webp",
       "original": "job-icons/job-6.0bc8473db569.png"
@@ -128,6 +208,70 @@
     "job-icons/job-9": {
       "file": "job-icons/job-9.56adc6a5f11e.webp",
       "original": "job-icons/job-9.35960802f769.png"
+    },
+    "job-scenes/job-10": {
+      "file": "job-scenes/job-10.7881b521c7e7.webp",
+      "original": "job-scenes/job-10.81ba9365f2bf.jpg"
+    },
+    "job-scenes/job-11": {
+      "file": "job-scenes/job-11.4a780e78adcc.webp",
+      "original": "job-scenes/job-11.4dfcd1090d23.jpg"
+    },
+    "job-scenes/job-12": {
+      "file": "job-scenes/job-12.f3621f72fec4.webp",
+      "original": "job-scenes/job-12.c5ac2ee41351.jpg"
+    },
+    "job-scenes/job-13": {
+      "file": "job-scenes/job-13.02ee2bb2d896.webp",
+      "original": "job-scenes/job-13.4330faf89e99.jpg"
+    },
+    "job-scenes/job-14": {
+      "file": "job-scenes/job-14.9898191504e0.webp",
+      "original": "job-scenes/job-14.0effa75ca747.jpg"
+    },
+    "job-scenes/job-15": {
+      "file": "job-scenes/job-15.2a2662119099.webp",
+      "original": "job-scenes/job-15.6894c3a76643.jpg"
+    },
+    "job-scenes/job-16": {
+      "file": "job-scenes/job-16.fc0aadf49ad1.webp",
+      "original": "job-scenes/job-16.9b51f5dd350b.jpg"
+    },
+    "job-scenes/job-17": {
+      "file": "job-scenes/job-17.889a4e7449a1.webp",
+      "original": "job-scenes/job-17.7a776bafbde2.jpg"
+    },
+    "job-scenes/job-6": {
+      "file": "job-scenes/job-6.57f42beec3ce.webp",
+      "original": "job-scenes/job-6.715e0ff498f7.jpg"
+    },
+    "job-scenes/job-7": {
+      "file": "job-scenes/job-7.407cb5cd0b8b.webp",
+      "original": "job-scenes/job-7.c7a100bebf36.jpg"
+    },
+    "job-scenes/job-8": {
+      "file": "job-scenes/job-8.571a7324170b.webp",
+      "original": "job-scenes/job-8.953687ef4c2a.jpg"
+    },
+    "job-scenes/job-9": {
+      "file": "job-scenes/job-9.4f7120049f68.webp",
+      "original": "job-scenes/job-9.3da0c8a4e901.jpg"
+    },
+    "job-seals/job-6": {
+      "file": "job-seals/job-6.6c31a7dd36e0.webp",
+      "original": "job-seals/job-6.8ee1c8f165a6.png"
+    },
+    "job-seals/job-7": {
+      "file": "job-seals/job-7.b00726aef400.webp",
+      "original": "job-seals/job-7.237103d5f12f.png"
+    },
+    "job-seals/job-8": {
+      "file": "job-seals/job-8.72256a13d828.webp",
+      "original": "job-seals/job-8.c28097c449d3.png"
+    },
+    "job-seals/job-9": {
+      "file": "job-seals/job-9.64643a46d956.webp",
+      "original": "job-seals/job-9.633087bd6a55.png"
     },
     "portraits/job-6-female": {
       "file": "portraits/job-6-female.e5679f6c8667.webp",
