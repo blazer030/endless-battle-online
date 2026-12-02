@@ -15,6 +15,7 @@ import type { InnVo } from "../../game/inn"
 import {
   jobChangedPopup,
   jobChangeFailureText,
+  markCurrentJob,
   type JobChangedPopup as JobChangedPopupData,
 } from "../../game/jobPages"
 import { portraitKey } from "../../game/portrait"
@@ -171,7 +172,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
     if (after !== undefined)
       setResult({ kind: "learned", popup: learnedPopup(skill, after), skill: after })
   }
-  // 轉職：等待墨點收掉後換新角色、技能、職業（重讀失敗的留舊的），停在同一個詳細頁，再跳轉職成功；
+  // 轉職：等待墨點收掉後換新角色、技能、職業（重讀失敗的留舊的，職業清單只改標目前職業），停在同一個詳細頁，再跳轉職成功；
   // 失敗時畫面不變、跳失敗彈窗
   const changeJob = async (job: JobChoiceVo) => {
     const outcome = await feedback.run(async () => {
@@ -195,7 +196,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
             ...current,
             character,
             skills: skills ?? current.skills,
-            jobs: jobs ?? current.jobs,
+            jobs: jobs ?? markCurrentJob(current.jobs, character.jobId),
           },
     )
     onCharacterChange(character)

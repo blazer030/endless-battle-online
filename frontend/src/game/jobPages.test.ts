@@ -8,6 +8,7 @@ import {
   jobRow,
   jobSealKey,
   jobTiers,
+  markCurrentJob,
 } from "./jobPages"
 import type { JobChoiceVo } from "./skillOverview"
 
@@ -423,5 +424,28 @@ describe("jobChangeFailureText", () => {
     [null, "連線失敗"],
   ] as const)("%o → %s", (reasons, text) => {
     expect(jobChangeFailureText(reasons)).toBe(text)
+  })
+})
+
+describe("markCurrentJob", () => {
+  // 轉職成功但職業清單重讀失敗：本地把目前職業移到新職業，其他條件沿用上次的判定
+  it("目前職業移到新職業，舊職業條件都達成時可以轉回", () => {
+    const jobs = [
+      makeJobChoice({ id: "job-6", current: true, eligible: false }),
+      makeJobChoice({ id: "job-10", tier: 2, parentId: "job-6" }),
+      makeJobChoice({ id: "job-11", tier: 2, parentId: "job-6", levelMet: false, eligible: false }),
+    ]
+
+    expect(
+      markCurrentJob(jobs, "job-10").map(({ id, current, eligible }) => ({
+        id,
+        current,
+        eligible,
+      })),
+    ).toEqual([
+      { id: "job-6", current: false, eligible: true },
+      { id: "job-10", current: true, eligible: false },
+      { id: "job-11", current: false, eligible: false },
+    ])
   })
 })

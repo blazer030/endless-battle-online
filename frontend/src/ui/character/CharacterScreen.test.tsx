@@ -956,6 +956,8 @@ test("JobChangeReloadFailureKeepsOldData", async () => {
   expect(screen.getByRole("dialog", { name: "轉職成功" })).toBeInTheDocument()
   expect(screen.queryByRole("alertdialog")).toBeNull()
   expect(within(card()).getByText("狂戰士")).toBeInTheDocument()
+  // 職業清單沒重讀成功，也要在本地把目前職業改成新職業，不能再按一次轉職
+  expect(within(jobDetailRegion()).getByRole("button", { name: "目前職業" })).toBeDisabled()
 })
 
 // 規格「Server rejection」

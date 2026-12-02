@@ -343,6 +343,16 @@ export const jobChangedPopup = (job: JobChoiceVo, sex: number): JobChangedPopup 
   feetOffset: portraitOffset(job.id, sex),
 })
 
+const conditionsMet = (job: JobChoiceVo) =>
+  job.levelMet && job.parentProficiencyMet && job.statRequirements.every(({ met }) => met)
+
+// 轉職成功但職業清單沒能重讀時，在本地改標目前職業；其他條件沿用上次的判定
+export const markCurrentJob = (jobs: readonly JobChoiceVo[], currentJobId: string): JobChoiceVo[] =>
+  jobs.map((job) => {
+    const current = job.id === currentJobId
+    return { ...job, current, eligible: !current && conditionsMet(job) }
+  })
+
 const ConnectionFailedText = "連線失敗"
 
 // reasons 為 null 表示沒連到伺服器；取第一個認得的原因，都不認得也算連線失敗
