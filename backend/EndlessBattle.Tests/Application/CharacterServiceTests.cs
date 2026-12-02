@@ -22,17 +22,18 @@ public class CharacterServiceTests
 
     // 冒險推進與角色服務共用同一組 repository
     private static (CharacterService Characters, AdventureService Adventure) Services(
-        InMemoryCharacterRepository repository,
+        ICharacterRepository repository,
         InMemoryJobProficiencyRepository proficiencies,
         InMemoryEquipmentRepository equipment,
         FakeClock clock,
-        InMemoryInventoryRepository? inventory = null)
+        InMemoryInventoryRepository? inventory = null,
+        IUnitOfWork? unitOfWork = null)
     {
         var adventure = new AdventureService(
             repository, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
             inventory ?? new InMemoryInventoryRepository(), equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(),
             new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), Content, clock, new FixedSeedRandomFactory(20261022), new InMemoryUnitOfWork());
-        return (new CharacterService(repository, proficiencies, equipment, new InMemoryBuffRepository(), Content, clock, adventure), adventure);
+        return (new CharacterService(repository, proficiencies, equipment, new InMemoryBuffRepository(), Content, clock, adventure, unitOfWork ?? new InMemoryUnitOfWork()), adventure);
     }
 
     private static CharacterService Service(InMemoryCharacterRepository repository, InMemoryEquipmentRepository equipment, FakeClock clock) =>
@@ -116,5 +117,64 @@ public class CharacterServiceTests
         Assert.Equal(["INVALID_PERCENT"], exception.Reasons);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((0, Now, AdventureSettings.Default), (stored!.Version, stored.LastSettledAt, stored.Settings));
+    }
+
+    // 模擬 EfUnitOfWork：交易內的死鎖（MySQL 1213）回滾並轉成 409 CONCURRENT_UPDATE；交易外的寫入不經過這層對映
+    private sealed class DeadlockMappingUnitOfWork : IUnitOfWork
+    {
+        public List<string> Log { get; } = [];
+
+        public async Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+        {
+            Log.Add("begin");
+            try
+            {
+                var result = await work(cancellationToken);
+                Log.Add("commit");
+                return result;
+            }
+            catch (DeadlockException exception)
+            {
+                Log.Add("rollback");
+                throw new ConflictException("死鎖", ["CONCURRENT_UPDATE"], exception);
+            }
+        }
+    }
+
+    private sealed class DeadlockException : Exception;
+
+    // 沒有經過時間（推進不寫入）：存設定的寫入遇到死鎖時回 409，與其他在交易裡的寫入一致
+    [Fact]
+    public async Task UpdateSettings_DeadlockBecomesConflict()
+    {
+        var repository = new LoggingCharacterRepository([]);
+        var unitOfWork = new DeadlockMappingUnitOfWork();
+        var (service, _) = Services(repository, new InMemoryJobProficiencyRepository(), NoEquipment(), new FakeClock(Now), unitOfWork: unitOfWork);
+        await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now), CancellationToken);
+        repository.BeforeNextUpdate = () => throw new DeadlockException();
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => service.UpdateSettingsAsync(AccountId, Thirsty, CancellationToken));
+
+        Assert.Equal(["CONCURRENT_UPDATE"], exception.Reasons);
+        Assert.Equal(["begin", "rollback"], unitOfWork.Log);
+    }
+
+    // 存設定的角色寫入在交易裡：寫入時交易已開始、尚未提交
+    [Fact]
+    public async Task UpdateSettings_WritesInsideUnitOfWork()
+    {
+        var log = new List<string>();
+        var repository = new LoggingCharacterRepository(log);
+        var unitOfWork = new InMemoryUnitOfWork();
+        var (service, _) = Services(repository, new InMemoryJobProficiencyRepository(), NoEquipment(), new FakeClock(Now), unitOfWork: unitOfWork);
+        await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now), CancellationToken);
+        List<string>? duringUpdate = null;
+        repository.BeforeNextUpdate = () => duringUpdate = [.. unitOfWork.Log];
+
+        await service.UpdateSettingsAsync(AccountId, Thirsty, CancellationToken);
+
+        Assert.Equal(["begin"], duringUpdate);
+        Assert.Equal(["update"], log);
+        Assert.Equal(["begin", "commit"], unitOfWork.Log);
     }
 }

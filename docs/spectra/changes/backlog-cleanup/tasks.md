@@ -11,7 +11,7 @@
 
 ## 3. 角色寫入
 
-- [ ] 3.1 `UpdateSettingsAsync` 的角色寫入包進 unit of work（design：`UpdateSettingsAsync` 照 `MoveAsync` 的寫法）。TDD：先寫 Testcontainers 或假 repository 的 `UpdateSettings_DeadlockBecomesConflict`（寫入丟 MySQL 1213 時回 `ConflictException`／409 `CONCURRENT_UPDATE`），確認先失敗；再寫 `CharacterServiceTests` 最小重現：寫入經過 `IUnitOfWork.RunAsync`。實作照 `WorldService.MoveAsync`：推進在交易外，推進後的 `characters.UpdateAsync` 在 `unitOfWork.RunAsync` 裡。驗證：測試綠、既有 `CharacterServiceTests` 全綠。[after: 1.1]
+- [x] 3.1 `UpdateSettingsAsync` 的角色寫入包進 unit of work（design：`UpdateSettingsAsync` 照 `MoveAsync` 的寫法）。TDD：先寫 Testcontainers 或假 repository 的 `UpdateSettings_DeadlockBecomesConflict`（寫入丟 MySQL 1213 時回 `ConflictException`／409 `CONCURRENT_UPDATE`），確認先失敗；再寫 `CharacterServiceTests` 最小重現：寫入經過 `IUnitOfWork.RunAsync`。實作照 `WorldService.MoveAsync`：推進在交易外，推進後的 `characters.UpdateAsync` 在 `unitOfWork.RunAsync` 裡。驗證：測試綠、既有 `CharacterServiceTests` 全綠。[after: 1.1]
 - [ ] 3.2 新增角色時冒險設定值照實寫入（design：EF sentinel 用 Partial 關掉設定欄位的值產生）。TDD：先寫 Testcontainers 的 `Add_ZeroSettingsAreStored`（以補給、休息、逃跑百分比全為 0 的設定新增角色，讀回都是 0），確認先失敗（目前會變成資料庫預設值）；最小重現是同一個 repository 測試，另加一條非 0 設定讀回不變。實作：`EndlessBattleDbContext.Partial.cs` 的 `OnModelCreatingPartial` 對 `Character` 的 `PotionHpPercent`、`PotionSpPercent`、`RestHpPercent`、`RestSpPercent`、`EscapeHpPercent` 設 `ValueGeneratedNever()`；不改 scaffold 產生檔、不加 migration。驗證：測試綠、既有 repository 測試全綠。
 - [ ] 3.3 補 `WorldService.MoveAsync` 交易回滾測試。寫 `Move_KeyRollbackWhenPassSaveFails`：進禁區、通行證寫入丟例外時，鑰匙數量與角色地點都沒變；用「拿掉 `unitOfWork.RunAsync` 包覆」的暫時修改確認測試會失敗（變異測試），再還原。驗證：測試綠，變異時紅（在任務回報裡記錄）。[after: 1.1]
 

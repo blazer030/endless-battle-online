@@ -18,7 +18,8 @@ public sealed class CharacterService(
     IBuffRepository buffs,
     IGameContent content,
     IClock clock,
-    AdventureService adventure)
+    AdventureService adventure,
+    IUnitOfWork unitOfWork)
 {
     private const int MinimumNameLength = 2;
     private const int MaximumNameLength = 12;
@@ -84,7 +85,8 @@ public sealed class CharacterService(
         return (await buffs.ListAsync(character.Id, cancellationToken)).Where(buff => !buff.ExpiredAt(now)).Select(buff => BuffView.Of(buff, content)).ToList();
     }
 
-    // 先以舊設定把經過的時間結算到現在（新設定不回溯），再以結算後的版本寫入新設定；推進或寫入撞版本都丟 ConflictException
+    // 先以舊設定把經過的時間結算到現在（新設定不回溯），再以結算後的版本寫入新設定；推進或寫入撞版本都丟 ConflictException。
+    // 推進自己提交；設定的寫入另包一筆交易，資料庫死鎖等才會轉成 409（同 WorldService.MoveAsync）
     public async Task<CharacterProfile> UpdateSettingsAsync(
         long accountId, AdventureSettings settings, CancellationToken cancellationToken)
     {
@@ -96,8 +98,8 @@ public sealed class CharacterService(
         }
 
         var settled = await adventure.AdvanceAsync(accountId, cancellationToken);
-        var updated = await characters.UpdateAsync(
-            settled.Character with { Settings = settings }, cancellationToken);
+        var updated = await unitOfWork.RunAsync(
+            cancellationToken => characters.UpdateAsync(settled.Character with { Settings = settings }, cancellationToken), cancellationToken);
         return new CharacterProfile(updated, settled.JobProficiency, settled.Equipment);
     }
 
