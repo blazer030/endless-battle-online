@@ -21,6 +21,9 @@
 | `battlefields` 戰鬥背景 | `<地點 id>`（`world.json` places 的數字） | 1024×1024 | 等比縮放後置中裁切填滿 | 否 | 75 | 150 KB |
 | `room-badges` 房型徽章 | `<房型 id>`（`inn.json` rooms） | 128×128 | 圖案長邊 88% 置中 | 是 | 85 | 16 KB |
 | `room-backgrounds` 房間背景 | `<房型 id>`（`inn.json` rooms） | 800×450 | 等比縮放後置中裁切填滿 | 否 | 75 | 60 KB |
+| `job-scenes` 職業場景 | `<職業 id>` | 734×236 | 等比縮放後置中裁切填滿 | 否 | 75 | 40 KB |
+| `job-backgrounds` 職業詳細背景 | `<職業 id>` | 1008×576 | 等比縮放後置中裁切填滿 | 否 | 75 | 120 KB |
+| `job-seals` 職業浮水印章 | `<職業 id>`（只有沒有 `parentId` 的一階職業；二階沿 `parentId` 用一階的章） | 160×160 | 圖案長邊 88% 置中 | 是 | 85 | 16 KB |
 
 - 鍵只能用小寫英文、數字與連字號，而且要是 `backend/content` 裡有的 id（見「看缺哪些圖」）；新內容要先加進內容檔再匯入圖。R2 鎖定後刪不掉，所以打錯的鍵會在上傳前被擋下，`--dry-run` 只提醒。
 - alpha > 24 的像素算不透明；「圖案」指不透明像素的外框。
@@ -175,8 +178,13 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `skill-disc-active`、`skill-disc-passive` | 技能圖示底下的主動／被動圓框（128，原圖 137） | `ce51ffe7`、`bd41af08` |
 | `level-pip`、`level-pip-lit` | 技能等級的銅框菱形、學到的琥珀菱形（48，原圖 430） | `15677f71`、`55a2cf6d` |
 | `job-button` | 登記證上的「轉職」紅鈕（144，原圖較大） | `ea244ccc` |
+| `guild-hall` | 職業列表的公會大廳背景（780） | `152ce6e1` |
+| `tier-shield`、`tier-shield-selected` | 職業列表 Class I～V 的盾形籤（一般／選中，154，顯示 28×33） | `feb6bad9`、`88fba3ec` |
+| `sheet-top` | 職業詳細羊皮紙的撕邊頂條（520） | `aa355c60` |
+| `sheet` | 職業詳細羊皮紙的紙身（520） | `e71193b8` |
+| `info-frame` | 深色資訊框 9-slice（512，border-image 切 76；不要縮放） | `e169ed87` |
 
-登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、職業圖示、技能圖示是內容圖（`portraits/<職業>-male|female`、`job-icons/<職業>`、`skills/<技能>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：取圖片下方 75～97% 不透明像素的水平重心，離圖片中線的距離除以圖高。
+登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、職業圖示、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`job-icons/<職業>`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：取圖片下方 75～97% 不透明像素的水平重心，離圖片中線的距離除以圖高。
 
 ## 提示詞
 
