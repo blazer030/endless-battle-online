@@ -152,6 +152,7 @@ const createFakeApi = (advanceResponse: AdvanceVo = response): ApiClient => ({
   getShop: vi.fn().mockResolvedValue([]),
   buy: vi.fn(),
   sell: vi.fn(),
+  expandBag: vi.fn(),
   refine: vi.fn(),
   socket: vi.fn(),
   unsocket: vi.fn(),

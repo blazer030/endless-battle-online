@@ -313,6 +313,7 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
   await client.getShop("Weapon", 3)
   await client.buy("wooden-sword", 1)
   await client.sell(7, 2)
+  await client.expandBag(70, "Consumable")
 
   const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
     init.method,
@@ -328,6 +329,7 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
     ["GET", "/api/shop?category=Weapon&level=3", undefined],
     ["POST", "/api/shop/buy", { itemId: "wooden-sword", quantity: 1 }],
     ["POST", "/api/shop/sell", { inventoryId: 7, quantity: 2 }],
+    ["POST", "/api/inventory/expand", { inventoryId: 70, category: "Consumable" }],
   ])
 })
 

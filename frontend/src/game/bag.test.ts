@@ -3,6 +3,7 @@ import { makeInventory, makeItem } from "../test/fixtures"
 import {
   bagLayout,
   defaultSort,
+  expansionTickets,
   gridCells,
   itemActions,
   LoadingCellCount,
@@ -359,5 +360,27 @@ describe("socketGem", () => {
     ["全 0 取第一項", rolled({}), "red"],
   ])("%s", (_, bonus, gem) => {
     expect(socketGem(bonus)).toBe(gem)
+  })
+})
+
+// 擴充券可能分成好幾疊：數量加總，擴充時用第一疊
+describe("expansionTickets", () => {
+  const ticket = (inventoryId: number, quantity: number) =>
+    makeItem({ inventoryId, category: "Consumable", consumable: "BagExpansion", quantity })
+
+  test("加總各疊，送第一疊", () => {
+    const inventory = makeInventory([
+      makeItem({ inventoryId: 1, category: "Consumable", consumable: "Supply", quantity: 9 }),
+      ticket(7, 2),
+      ticket(8, 3),
+    ])
+
+    const tickets = expansionTickets(inventory)
+
+    expect([tickets.first?.inventoryId, tickets.quantity]).toEqual([7, 5])
+  })
+
+  test("沒有券", () => {
+    expect(expansionTickets(makeInventory([]))).toEqual({ first: null, quantity: 0 })
   })
 })

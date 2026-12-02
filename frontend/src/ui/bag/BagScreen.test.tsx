@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import { ItemUseVo, type InventoryItem } from "../../game/inventory"
+import { InventoryVo, ItemUseVo, type InventoryItem } from "../../game/inventory"
 import { BagNoticeMilliseconds } from "../../motion/timings"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
@@ -887,4 +887,187 @@ test("Actions_CharacterReloadFailureKeepsTheOldOne", async () => {
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("128,400")
   expect(screen.getByRole("status")).toHaveTextContent("已卸下 鐵劍")
+})
+
+// 規格 bag-screen「Sale dialog」
+const saleDialog = () => screen.getByRole("dialog", { name: "確認賣出" })
+const querySaleDialog = () => screen.queryByRole("dialog", { name: "確認賣出" })
+
+const openSupplySale = async (api = createBagApi()) => {
+  await renderBag({ api })
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "小補給藥劑" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "賣出" }))
+  return api
+}
+
+// 規格 Scenario「Selling all of a stack」
+test("Sale_QuantityControlForAStack", async () => {
+  const api = await openSupplySale(
+    createBagApi({ sell: vi.fn().mockResolvedValue(bagWith([steelSword, ironOre])) }),
+  )
+
+  const dialog = saleDialog()
+  expect(dialog).toHaveTextContent("獲得10金錢")
+  expect(within(dialog).getByRole("button", { name: "減少" })).toBeDisabled()
+  fireEvent.click(within(dialog).getByRole("button", { name: "增加" }))
+  expect(dialog).toHaveTextContent("獲得20金錢")
+  fireEvent.click(within(dialog).getByRole("button", { name: "全部" }))
+  expect(dialog).toHaveTextContent("獲得300金錢")
+  expect(within(dialog).getByRole("button", { name: "增加" })).toBeDisabled()
+  expect(within(dialog).getByRole("button", { name: "全部" })).toBeDisabled()
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "確定賣出" }))
+  await flush()
+
+  expect(api.sell).toHaveBeenCalledWith(3, 30)
+  expect(querySaleDialog()).not.toBeInTheDocument()
+  expect(queryDetails()).not.toBeInTheDocument()
+  expect(screen.getByRole("status")).toHaveTextContent("賣出 小補給藥劑 ×30，獲得 300 金錢")
+  expect(api.getMyCharacter).toHaveBeenCalledTimes(2)
+})
+
+// 強化過的裝備多一行紅字；單件沒有數量鈕
+test("Sale_EnhancedEquipmentWarnsAndHasNoQuantity", async () => {
+  const enhanced = makeBagItem({ ...steelSword, refineLevel: 1, enhanced: true })
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([enhanced])) }),
+  })
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "賣出" }))
+
+  const dialog = saleDialog()
+  expect(dialog).toHaveTextContent("精鍊與鑲嵌不會補償")
+  expect(dialog).toHaveTextContent("獲得100金錢")
+  expect(within(dialog).queryByRole("button", { name: "增加" })).not.toBeInTheDocument()
+})
+
+test("Sale_PlainEquipmentHasNoWarning", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "賣出" }))
+
+  expect(saleDialog()).not.toHaveTextContent("精鍊與鑲嵌不會補償")
+})
+
+// 「取消」與點遮罩關閉，詳情卡還在
+test("Sale_CancelOrBackdropCloses", async () => {
+  await openSupplySale()
+
+  fireEvent.click(within(saleDialog()).getByRole("button", { name: "取消" }))
+  expect(querySaleDialog()).not.toBeInTheDocument()
+  expect(details()).toBeInTheDocument()
+
+  fireEvent.click(within(details()).getByRole("button", { name: "賣出" }))
+  fireEvent.click(screen.getByTestId("dialog-backdrop"))
+  expect(querySaleDialog()).not.toBeInTheDocument()
+})
+
+test("Sale_FailureKeepsTheDialog", async () => {
+  await openSupplySale(
+    createBagApi({ sell: vi.fn().mockRejectedValue(new ApiError(409, ["INVALID_QUANTITY"])) }),
+  )
+
+  fireEvent.click(within(saleDialog()).getByRole("button", { name: "確定賣出" }))
+  await flush()
+
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  expect(saleDialog()).toBeInTheDocument()
+})
+
+// 規格 bag-screen「Expansion dialog」
+const ticket = (quantity: number) =>
+  makeBagItem({
+    inventoryId: 70,
+    itemId: "bag-ticket",
+    name: "背包擴充券",
+    category: "Consumable",
+    consumable: "BagExpansion",
+    amount: 5,
+    quantity,
+  })
+
+const withConsumableCapacity = (inventory: InventoryVo, capacity: number) =>
+  InventoryVo.create({
+    ...inventory,
+    bag: inventory.bag.map((category) =>
+      category.category === "Consumable" ? { ...category, capacity } : category,
+    ),
+  })
+
+const expansionDialog = () => screen.getByRole("dialog", { name: "擴充道具欄" })
+
+// 打開時關掉詳情卡
+test("Expand_DialogShowsCapacitiesAndTickets", async () => {
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([ticket(2)])) }),
+  })
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "背包擴充券" }))
+
+  fireEvent.click(screen.getByRole("button", { name: "擴充道具欄" }))
+
+  expect(queryDetails()).not.toBeInTheDocument()
+  const dialog = expansionDialog()
+  expect(dialog).toHaveTextContent("15格→20格")
+  expect(dialog).toHaveTextContent("持有 2・每張 +5 格")
+  expect(within(dialog).getByRole("button", { name: "擴充 +5 格" })).toBeEnabled()
+})
+
+// 規格 Scenario「Expanding twice」：成功後視窗不關，可以連按
+test("Expand_TwiceInARow", async () => {
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([ticket(2)])),
+    expandBag: vi
+      .fn()
+      .mockResolvedValueOnce(withConsumableCapacity(bagWith([ticket(1)]), 20))
+      .mockResolvedValueOnce(withConsumableCapacity(bagWith([]), 25)),
+  })
+  await renderBag({ api })
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "擴充道具欄" }))
+
+  fireEvent.click(within(expansionDialog()).getByRole("button", { name: "擴充 +5 格" }))
+  await flush()
+  expect(screen.getByRole("status")).toHaveTextContent("道具欄 +5 格")
+  fireEvent.click(within(expansionDialog()).getByRole("button", { name: "擴充 +5 格" }))
+  await flush()
+
+  expect(api.expandBag).toHaveBeenCalledTimes(2)
+  expect(api.expandBag).toHaveBeenCalledWith(70, "Consumable")
+  const dialog = expansionDialog()
+  expect(dialog).toHaveTextContent("25格→30格")
+  expect(dialog).toHaveTextContent("持有 0")
+  expect(within(dialog).getByRole("button", { name: "擴充 +5 格" })).toBeDisabled()
+  expect(screen.getAllByRole("button", { name: "空格" })).toHaveLength(25)
+})
+
+test("Expand_WithoutTicketsIsDisabledAndCancelCloses", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "擴充武器欄" }))
+  const dialog = screen.getByRole("dialog", { name: "擴充武器欄" })
+  expect(within(dialog).getByRole("button", { name: "擴充 +5 格" })).toBeDisabled()
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }))
+  expect(screen.queryByRole("dialog", { name: "擴充武器欄" })).not.toBeInTheDocument()
+})
+
+test("Expand_FailureKeepsTheDialog", async () => {
+  await renderBag({
+    api: createBagApi({
+      getInventory: vi.fn().mockResolvedValue(bagWith([ticket(1)])),
+      expandBag: vi.fn().mockRejectedValue(new ApiError(409, ["INVALID_QUANTITY"])),
+    }),
+  })
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "擴充道具欄" }))
+
+  fireEvent.click(within(expansionDialog()).getByRole("button", { name: "擴充 +5 格" }))
+  await flush()
+
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  expect(expansionDialog()).toBeInTheDocument()
 })

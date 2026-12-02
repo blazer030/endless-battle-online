@@ -43,6 +43,7 @@ const createFakeApi = (advance: ApiClient["advance"]): ApiClient => ({
   getShop: vi.fn(),
   buy: vi.fn(),
   sell: vi.fn(),
+  expandBag: vi.fn(),
   refine: vi.fn(),
   socket: vi.fn(),
   unsocket: vi.fn(),

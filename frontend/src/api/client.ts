@@ -89,6 +89,8 @@ export type ApiClient = {
   getShop: (category: ItemCategory, level: number) => Promise<ShopItemVo[]>
   buy: (itemId: string, quantity: number) => Promise<InventoryVo>
   sell: (inventoryId: number, quantity: number) => Promise<InventoryVo>
+  // 用一張擴充券加大某一類背包
+  expandBag: (inventoryId: number, category: ItemCategory) => Promise<InventoryVo>
   refine: (
     inventoryId: number,
     stoneInventoryId: number,
@@ -277,6 +279,8 @@ export const createApiClient = (options: {
     buy: (itemId, quantity) => requestInventory("/api/shop/buy", "POST", { itemId, quantity }),
     sell: (inventoryId, quantity) =>
       requestInventory("/api/shop/sell", "POST", { inventoryId, quantity }),
+    expandBag: (inventoryId, category) =>
+      requestInventory("/api/inventory/expand", "POST", { inventoryId, category }),
     refine: (inventoryId, stoneInventoryId, useSafeStone) =>
       requestForge("/api/forge/refine", "POST", {
         inventoryId,

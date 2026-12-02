@@ -257,3 +257,22 @@ export const socketGem = (rolled: StatBonus): Gem => {
 
 // 從城門口「背包」紙籤中心圓形展開；城門口那段不跟高度縮放，圓心固定
 export const bagRevealOrigin = () => ({ x: 311, y: 255 })
+
+export type ExpansionTickets = {
+  readonly first: InventoryItem | null
+  readonly quantity: number
+}
+
+// 沒有擴充券時視窗顯示的每張格數（內容裡的擴充券都是 +5）
+export const DefaultExpansionStep = 5
+
+// 背包擴充券：各疊數量加總；擴充時送第一疊
+export const expansionTickets = (inventory: InventoryVo): ExpansionTickets => {
+  const tickets = bagSlotsOf(inventory, "Consumable").items.filter(
+    (item) => item.consumable === "BagExpansion",
+  )
+  return {
+    first: tickets[0] ?? null,
+    quantity: tickets.reduce((total, item) => total + item.quantity, 0),
+  }
+}

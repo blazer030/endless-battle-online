@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import {
   bagLayout,
+  expansionTickets,
   gridCells,
   itemActions,
   readSortPreferences,
@@ -26,6 +27,7 @@ import {
   isEquipment,
   itemCategories,
   meetsRequirements,
+  sellPrice,
   supplyEquipQuantity,
   type EquipmentSlot,
   type InventoryVo,
@@ -53,7 +55,9 @@ import iconStone from "../../assets/bag/icon-stone.webp"
 import iconWeapon from "../../assets/bag/icon-weapon.webp"
 import { CellContent } from "./BagCell"
 import { DetailActions } from "./DetailActions"
+import { ExpansionDialog } from "./ExpansionDialog"
 import { ItemDetails, type DetailView } from "./ItemDetails"
+import { SaleDialog } from "./SaleDialog"
 import { SortSlip } from "./SortSlip"
 import { StatsPanel } from "./StatsPanel"
 import { hintAttributes, useScrollHints } from "./useScrollHints"
@@ -62,7 +66,7 @@ import "./BagScreen.css"
 
 export type BagScreenApi = Pick<
   ApiClient,
-  "getInventory" | "getMyCharacter" | "equip" | "unequip" | "useItem" | "sell"
+  "getInventory" | "getMyCharacter" | "equip" | "unequip" | "useItem" | "sell" | "expandBag"
 >
 
 type Props = {
@@ -162,6 +166,9 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
   // 關掉詳情卡時留著選中的那件，卡片帶著它滑出去
   const [selection, setSelection] = useState<Selection | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
+  // 賣出視窗開在詳情卡上（賣的就是卡上那件）；擴充視窗開在目前分類
+  const [saleOpen, setSaleOpen] = useState(false)
+  const [expansionOpen, setExpansionOpen] = useState(false)
   const feedback = useActionFeedback()
   const [failure, setFailure] = useState<string | null>(null)
   const closeFailure = useCallback(() => setFailure(null), [])
@@ -244,8 +251,10 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
     closeDetail()
   }
 
-  // 送出動作：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、關卡、跳提示；失敗跳失敗彈窗，卡不關
-  const perform = async (send: () => Promise<{ inventory: InventoryVo; notice: Notice }>) => {
+  // 送出動作：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、關卡、跳提示；失敗跳失敗彈窗，卡不關。回傳是否成功
+  const perform = async (
+    send: () => Promise<{ inventory: InventoryVo; notice: Notice }>,
+  ): Promise<boolean> => {
     setNotice(null)
     const outcome = await feedback.run(async () => {
       const result = await send()
@@ -254,7 +263,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
     })
     if (!outcome.ok) {
       setFailure(errorMessage(outcome.error instanceof ApiError ? outcome.error.reasons : []))
-      return
+      return false
     }
     const { inventory, notice: done, character } = outcome.value
     setLoad((current) =>
@@ -265,6 +274,40 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
     if (character !== null) onCharacterChange(character)
     closeDetail()
     setNotice({ text: noticeText(done) })
+    return true
+  }
+
+  const sell = async (quantity: number) => {
+    if (view === null) return
+    const { item } = view
+    const sold = await perform(async () => ({
+      inventory: await api.sell(item.inventoryId, quantity),
+      notice: { kind: "sell", item, quantity, money: sellPrice(item.price, quantity) },
+    }))
+    if (sold) setSaleOpen(false)
+  }
+
+  const tickets = data === null ? null : expansionTickets(data.inventory)
+  const openExpansion = () => {
+    closeDetail()
+    setSortOpen(false)
+    setExpansionOpen(true)
+  }
+  const expand = () => {
+    const ticket = tickets?.first ?? null
+    if (shown === null || ticket === null) return
+    const before = shown.capacity
+    return perform(async () => {
+      const inventory = await api.expandBag(ticket.inventoryId, category)
+      return {
+        inventory,
+        notice: {
+          kind: "expand",
+          category,
+          added: bagSlotsOf(inventory, category).capacity - before,
+        },
+      }
+    })
   }
 
   const runMain = (action: MainAction) => {
@@ -495,6 +538,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
                 type="button"
                 className="bag-cell bag-cell--expand"
                 aria-label={`擴充${categoryLabel(category)}欄`}
+                onClick={openExpansion}
               >
                 +
               </button>
@@ -512,11 +556,28 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
             actions !== null && (
               <DetailActions
                 actions={actions}
-                onSell={() => {}}
+                onSell={() => setSaleOpen(true)}
                 onMain={(action) => void runMain(action)}
               />
             )
           }
+        />
+      )}
+      {saleOpen && view !== null && (
+        <SaleDialog
+          key={view.item.inventoryId}
+          item={view.item}
+          onCancel={() => setSaleOpen(false)}
+          onConfirm={(quantity) => void sell(quantity)}
+        />
+      )}
+      {expansionOpen && shown !== null && tickets !== null && (
+        <ExpansionDialog
+          category={category}
+          capacity={shown.capacity}
+          tickets={tickets}
+          onCancel={() => setExpansionOpen(false)}
+          onExpand={() => void expand()}
         />
       )}
       {notice !== null && (
