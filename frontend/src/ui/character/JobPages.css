@@ -473,3 +473,634 @@
 .job-row:hover .job-row__arrow::before {
   transform: translateX(2px);
 }
+
+/* ── 職業詳細：上半是固定的職業背景＋立繪＋資訊框；立繪以下是可捲動的羊皮紙，往上捲會蓋到立繪前面 ── */
+.job-detail {
+  overflow: hidden;
+  background: var(--job-detail-paper);
+}
+
+.job-detail__background {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 620px;
+}
+
+.job-detail__background img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.job-detail__background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--character-wash-rgb) / 0.82) 0,
+    rgb(var(--character-wash-rgb) / 0.45) 110px,
+    rgb(var(--character-wash-rgb) / 0.38) 60%,
+    rgb(var(--job-detail-paper-rgb) / 0.5) 100%
+  );
+}
+
+.job-detail__scroll {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.job-detail__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 立繪區用 sticky 固定在捲動容器頂端，紙頁從下面蓋上來 */
+.job-detail__top {
+  position: sticky;
+  top: 0;
+  height: 560px;
+}
+
+.job-detail__script {
+  position: absolute;
+  right: 14px;
+  top: 44px;
+  font-family: var(--font-script);
+  font-size: 50px;
+  font-weight: 400;
+  white-space: nowrap;
+  color: rgb(var(--job-script-rgb) / 0.85);
+  text-shadow: 0 1px 3px rgb(var(--job-script-shadow-rgb) / 0.8);
+}
+
+.job-detail__portrait {
+  position: absolute;
+  left: var(--portrait-left);
+  top: 62px;
+  height: 470px;
+  filter: drop-shadow(0 8px 14px rgb(var(--job-portrait-shadow-rgb) / 0.45));
+}
+
+.job-detail__portrait--locked {
+  filter: brightness(0) opacity(0.45);
+}
+
+.job-detail__pending {
+  position: absolute;
+  left: 30px;
+  top: 160px;
+  width: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--job-pending-text);
+  text-shadow: 0 1px 3px rgb(var(--job-shadow-rgb) / 1);
+}
+
+.job-detail__pending img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px rgb(var(--job-shadow-rgb) / 0.6));
+}
+
+.job-detail__column {
+  position: absolute;
+  left: 176px;
+  right: 8px;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 深色資訊框：9-slice（原圖 512，切 76） */
+.job-frame {
+  border-style: solid;
+  border-width: 22px;
+  border-image: url("../../assets/character/info-frame.webp") 76 / 28px stretch;
+  background: rgb(var(--job-frame-dark-rgb) / 0.6);
+  color: var(--job-frame-text);
+  text-shadow: 0 1px 2px rgb(var(--job-shadow-rgb) / 0.5);
+}
+
+.job-detail__info {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0 2px;
+}
+
+.job-detail__name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.job-detail__name img {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.job-detail__name b {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+}
+
+.job-detail__name small {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: rgb(var(--job-chip-rgb) / 0.16);
+  font-size: 11px;
+}
+
+.job-detail__proficiency {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--job-frame-soft);
+}
+
+.job-detail__proficiency b {
+  color: var(--job-level-current);
+}
+
+.job-detail__growth-title {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--job-frame-soft);
+}
+
+.job-detail__growth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  font-size: 11px;
+  color: var(--job-frame-soft);
+}
+
+.job-detail__growth > span {
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.job-detail__growth b {
+  font-weight: 400;
+  color: var(--job-growth);
+  white-space: nowrap;
+}
+
+.job-detail__growth b.job-detail__growth--highest {
+  font-weight: 700;
+  color: var(--job-growth-highest);
+}
+
+.job-detail__info p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--job-frame-text);
+}
+
+.job-detail__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  margin: 0 2px;
+}
+
+/* 轉職鈕：同技能卡升級鈕的金框紅漆；不能轉時是暗金框凹槽 */
+.job-detail__change {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  color: var(--job-button-text);
+  text-shadow: 0 1px 2px rgb(var(--job-button-text-shadow-rgb) / 0.75);
+  background:
+    radial-gradient(
+      ellipse 55% 70% at 50% 0%,
+      rgb(var(--job-button-glow-rgb) / 0.35),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--job-button-light), var(--job-button) 60%, var(--job-button-dark));
+  box-shadow:
+    inset 0 0 0 1px var(--job-gold),
+    inset 0 0 0 3px var(--job-button-rim-inner),
+    inset 0 0 0 4px rgb(var(--job-gold-rgb) / 0.55),
+    inset 0 -8px 10px rgb(var(--job-button-shade-rgb) / 0.35),
+    0 3px 6px rgb(var(--job-shadow-rgb) / 0.5);
+  transition:
+    filter 0.15s,
+    transform 0.1s;
+}
+
+.job-detail__change:not(:disabled):hover {
+  filter: brightness(1.12);
+}
+
+.job-detail__change:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.job-detail__change:disabled {
+  cursor: default;
+  color: var(--job-button-disabled-text);
+  text-shadow: none;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--job-button-disabled-top-rgb) / 0.92),
+    rgb(var(--job-button-disabled-bottom-rgb) / 0.92)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--job-rim-rgb) / 0.55),
+    inset 0 0 0 3px rgb(var(--job-pit-rgb) / 0.8),
+    inset 0 0 0 4px rgb(var(--job-rim-rgb) / 0.25),
+    inset 0 2px 6px rgb(var(--job-shadow-rgb) / 0.6),
+    0 2px 4px rgb(var(--job-shadow-rgb) / 0.35);
+}
+
+.job-detail__reason {
+  align-self: center;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: rgb(var(--job-pit-rgb) / 0.7);
+  color: var(--job-unmet-text);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* 羊皮紙：撕邊頂條＋紙身，上移 30 蓋住立繪下緣 */
+.job-detail__sheet {
+  position: relative;
+  z-index: 1;
+  min-height: 620px;
+  margin-top: -30px;
+  padding: 76px 0 34px;
+  background: url("../../assets/character/sheet-top.webp") center top / 100% auto no-repeat;
+  filter: drop-shadow(0 -5px 8px rgb(var(--job-sheet-shadow-rgb) / 0.45));
+}
+
+/* 紙身：撕邊頂條下半與紙身重疊 60px，紙身在重疊區淡入 */
+.job-detail__sheet::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100px;
+  bottom: 0;
+  z-index: -1;
+  background: url("../../assets/character/sheet.webp") center top / 100% 100% no-repeat;
+  mask: linear-gradient(180deg, transparent, black 60px);
+}
+
+.job-detail__seal {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 60px;
+  height: 60px;
+  margin-left: -30px;
+  filter: drop-shadow(0 2px 3px rgb(var(--job-seal-shadow-rgb) / 0.5));
+}
+
+.job-detail__seal img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.job-detail__section {
+  padding: 0 14px 20px;
+}
+
+.job-detail__path {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* 段落標題：置中、兩側金線菱形 */
+.job-detail__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: var(--job-title);
+}
+
+.job-detail__title::before,
+.job-detail__title::after {
+  content: "";
+  flex: 1;
+  height: 8px;
+  background: linear-gradient(var(--job-tierline-rule), var(--job-tierline-rule)) center / 100% 1px
+    no-repeat;
+}
+
+.job-detail__title::before {
+  mask: linear-gradient(90deg, transparent, black 40%);
+}
+
+.job-detail__title::after {
+  mask: linear-gradient(270deg, transparent, black 40%);
+}
+
+.job-detail__title i {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  background: var(--job-title-diamond);
+  transform: rotate(45deg);
+}
+
+/* 職業技能卡：同職業列的深色金框 */
+.job-skill {
+  position: relative;
+  margin-bottom: 8px;
+  border-radius: 5px;
+  color: var(--job-frame-text);
+  background:
+    radial-gradient(
+      ellipse 80px 60px at 34px 50%,
+      rgb(var(--job-skill-glow-rgb) / 0.16),
+      transparent 70%
+    ),
+    linear-gradient(100deg, var(--job-card-light), var(--job-card-dark));
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--job-rim-rgb) / 1),
+    inset 0 0 0 3px rgb(var(--job-frame-gap-rgb) / 0.75),
+    inset 0 0 0 4px rgb(var(--job-rim-rgb) / 0.4),
+    0 3px 6px rgb(var(--job-row-shadow-rgb) / 0.35);
+}
+
+.job-skill__toggle {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.job-skill__disc {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: url("../../assets/character/skill-disc-active.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 3px rgb(var(--job-shadow-rgb) / 0.5));
+}
+
+.job-skill__disc--passive {
+  background-image: url("../../assets/character/skill-disc-passive.webp");
+}
+
+.job-skill__disc img {
+  width: 60%;
+  height: 60%;
+  object-fit: contain;
+}
+
+.job-skill__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.job-skill__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.job-skill__head b {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, var(--job-gold-light) 20%, var(--job-gold) 85%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 var(--job-gold-shade));
+}
+
+.job-skill__badge {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.job-skill__badge--active {
+  background: rgb(var(--job-active-rgb) / 0.25);
+  color: var(--job-active-text);
+  box-shadow: inset 0 0 0 1px rgb(var(--job-active-ring-rgb) / 0.45);
+}
+
+.job-skill__badge--passive {
+  background: rgb(var(--job-passive-rgb) / 0.22);
+  color: var(--job-passive-text);
+  box-shadow: inset 0 0 0 1px rgb(var(--job-passive-ring-rgb) / 0.4);
+}
+
+.job-skill__level {
+  font-size: 11px;
+  color: var(--job-proficiency-text);
+}
+
+.job-skill__description {
+  font-size: 12px;
+  color: var(--job-frame-soft);
+}
+
+.job-skill__caret {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--job-gold);
+  box-shadow: inset 0 0 0 1px rgb(var(--job-gold-rgb) / 0.5);
+  transition: transform 0.25s;
+}
+
+.job-skill__caret svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.job-skill--open .job-skill__caret {
+  transform: rotate(180deg);
+}
+
+.job-skill__more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.job-skill--open .job-skill__more {
+  grid-template-rows: 1fr;
+}
+
+.job-skill__more-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px;
+}
+
+.job-skill--open .job-skill__more-inner {
+  padding-bottom: 10px;
+}
+
+.job-skill__prerequisite {
+  margin: 0 0 2px;
+  font-size: 12px;
+  color: var(--job-prerequisite);
+}
+
+.job-skill__levels {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-skill__level-line {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px dashed rgb(var(--job-rim-rgb) / 0.28);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--job-frame-soft);
+}
+
+.job-skill__level-line b {
+  font-family: var(--font-number);
+  font-size: 12px;
+  color: var(--job-english);
+}
+
+.job-skill__level--current {
+  color: var(--job-level-current);
+}
+
+.job-skill__level--current b {
+  color: var(--job-level-current-number);
+}
+
+/* 轉職條件：深色金框清單，一條一行，右邊是目前／需求 */
+.job-detail__conditions {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 5px;
+  list-style: none;
+  color: var(--job-frame-text);
+  background: linear-gradient(100deg, var(--job-card-light), var(--job-card-dark));
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--job-rim-rgb) / 1),
+    inset 0 0 0 3px rgb(var(--job-frame-gap-rgb) / 0.75),
+    inset 0 0 0 4px rgb(var(--job-rim-rgb) / 0.4),
+    0 3px 6px rgb(var(--job-row-shadow-rgb) / 0.35);
+}
+
+.job-detail__condition {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  font-size: 13px;
+}
+
+.job-detail__condition + .job-detail__condition {
+  border-top: 1px dashed rgb(var(--job-rim-rgb) / 0.3);
+}
+
+.job-detail__mark {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.job-detail__condition--met .job-detail__mark {
+  background: var(--job-current);
+  color: var(--job-met-mark);
+}
+
+.job-detail__condition--unmet .job-detail__mark {
+  background: var(--job-unmet-mark-bg);
+  color: var(--job-unmet-mark);
+}
+
+.job-detail__condition-value {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.job-detail__condition--met .job-detail__condition-value {
+  color: var(--job-met-text);
+}
+
+.job-detail__condition--unmet .job-detail__condition-value {
+  color: var(--job-unmet-text);
+}
+
+.job-detail__previous {
+  margin: 6px 2px 0;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--job-back);
+}

@@ -229,6 +229,7 @@ export type JobDetail = {
   readonly description: string
   readonly tierText: string
   readonly portraitKey: string
+  readonly portraitLeft: number
   readonly backgroundKey: string
   readonly sealKey: string
   readonly locked: boolean
@@ -239,6 +240,14 @@ export type JobDetail = {
   readonly button: JobButton
   readonly skills: readonly JobSkillCard[]
   readonly path: JobPath
+}
+
+// 職業詳細的立繪（高 470）left，照設計板逐張對好；[男, 女]，沒有的職業 0
+const detailPortraitLefts: Record<string, readonly [number, number]> = {
+  "job-6": [-34, 18],
+  "job-7": [-3, -24],
+  "job-8": [37, -34],
+  "job-9": [4, 18],
 }
 
 const skillCardOf = (skill: JobChoiceSkill): JobSkillCard => ({
@@ -282,6 +291,7 @@ export const jobDetail = (
     description: jobTexts[job.id]?.description ?? "",
     tierText: `Class ${romanOf(job.tier)} ${rankOf(job.tier)}`,
     portraitKey: portraitKey(job.id, character.sex),
+    portraitLeft: detailPortraitLefts[job.id]?.[character.sex === 2 ? 1 : 0] ?? 0,
     backgroundKey: job.id,
     sealKey: jobSealKey(job, jobs),
     locked: isLocked(job),

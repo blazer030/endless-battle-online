@@ -348,6 +348,16 @@ describe("jobDetail", () => {
     expect(detail.backgroundKey).toBe("job-10")
   })
 
+  it("詳細立繪的 left 照設計表（男／女），沒有的職業 0", () => {
+    const jobs = jobsFor(veteranWarrior)
+    const [warrior] = jobs
+    if (warrior === undefined) throw new Error("warrior")
+
+    expect(jobDetail(warrior, jobs, makeCharacter({ sex: 1 })).portraitLeft).toBe(-34)
+    expect(jobDetail(warrior, jobs, makeCharacter({ sex: 2 })).portraitLeft).toBe(18)
+    expect(detailIn(veteranWarrior, "job-10").portraitLeft).toBe(0)
+  })
+
   it("找不到英文名與介紹的職業留空", () => {
     const jobs = [makeJobChoice({ id: "job-99", current: true })]
     const [job] = jobs

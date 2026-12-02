@@ -10,6 +10,7 @@ import {
   at,
   attackElixir,
   createCharacterApi,
+  burstChoiceSkill,
   innWithLodging,
   jobChoices,
   learnableSkill,
@@ -322,6 +323,107 @@ test("ReopenStartsOnTheCurrentTier", async () => {
   openJobs()
 
   expect(jobsList()).toHaveTextContent("CLASS I・見習")
+})
+
+// ── 職業詳細 ──
+const jobDetailRegion = () => screen.getByRole("region", { name: "職業詳細" })
+const openDetailOf = (name: string, tab?: string) => {
+  openJobs()
+  if (tab !== undefined) fireEvent.click(within(jobsList()).getByRole("button", { name: tab }))
+  fireEvent.click(within(jobsList()).getByRole("button", { name }))
+}
+const youngWarriorApi = () =>
+  createCharacterApi({
+    getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, level: 120 }),
+    getJobs: vi.fn().mockResolvedValue(jobChoices({ level: 120, proficiency: { "job-6": 1000 } })),
+  })
+
+// 規格「Current job」
+test("CurrentJobDetailCannotChange", async () => {
+  await renderCharacter()
+
+  openDetailOf("戰士")
+
+  const detail = jobDetailRegion()
+  expect(screen.queryByRole("region", { name: "職業列表" })).toBeNull()
+  expect(within(detail).getByRole("button", { name: "目前職業" })).toBeDisabled()
+  expect(detail).toHaveTextContent("進階路線")
+  expect(within(detail).getByRole("button", { name: "狂戰士" })).toBeInTheDocument()
+  expect(within(detail).getByRole("button", { name: "騎士" })).toBeInTheDocument()
+  expect(detail).toHaveTextContent("Class I 見習")
+  expect(detail).toHaveTextContent("2,450 / 3,500")
+})
+
+// 規格「Locked advanced job」
+test("LockedAdvancedDetailListsUnmetConditions", async () => {
+  await renderCharacter({ api: youngWarriorApi() })
+
+  openDetailOf("狂戰士", "Class II")
+
+  const detail = jobDetailRegion()
+  expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
+  expect(detail).toHaveTextContent("還有 2 項條件未達成")
+  const conditions = within(within(detail).getByRole("list", { name: "轉職條件" })).getAllByRole(
+    "listitem",
+  )
+  expect(conditions.map((item) => item.textContent)).toEqual([
+    "✕角色等級120 / 150",
+    "✕戰士熟練度1,000 / 3,500",
+  ])
+  expect(detail).toHaveTextContent("前一階職業")
+  expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
+})
+
+// 規格「Skill levels」
+test("ExpandingASkillShowsEveryLevel", async () => {
+  await renderCharacter()
+  openDetailOf("戰士")
+
+  const toggle = within(jobDetailRegion()).getByRole("button", { name: "爆氣" })
+  expect(toggle).toHaveTextContent("Lv 6 / 10")
+  fireEvent.click(toggle)
+
+  expect(toggle).toHaveAttribute("aria-expanded", "true")
+  const levels = within(jobDetailRegion()).getAllByRole("listitem", { name: /^Lv \d+$/ })
+  expect(levels).toHaveLength(10)
+  expect(levels.filter((level) => level.classList.contains("job-skill__level--current"))).toEqual([
+    levels[5],
+  ])
+})
+
+// 「職業列表」回到列表，停在該職業的 Class
+test("BackFromDetailReturnsToTheJobsTier", async () => {
+  await renderCharacter()
+  openDetailOf("戰士")
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "狂戰士" }))
+
+  expect(jobDetailRegion()).toHaveTextContent("Class II 正式")
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "職業列表" }))
+
+  expect(screen.queryByRole("region", { name: "職業詳細" })).toBeNull()
+  expect(jobsList()).toHaveTextContent("CLASS II・正式")
+})
+
+// 規格「Learning updates the job detail」
+test("LearningUpdatesTheJobDetail", async () => {
+  const getJobs = vi
+    .fn()
+    .mockResolvedValueOnce(jobChoices())
+    .mockResolvedValueOnce(jobChoices({ skills: { "job-6": [burstChoiceSkill({ level: 7 })] } }))
+  const api = createCharacterApi({ getJobs, learnSkill: vi.fn().mockResolvedValue(upgraded(7)) })
+  await openSkills(api)
+  pressSeal("爆氣")
+  await settle()
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "升級成功" })).getByRole("button", { name: "確定" }),
+  )
+  await settle()
+
+  openDetailOf("戰士")
+
+  expect(within(jobDetailRegion()).getByRole("button", { name: "爆氣" })).toHaveTextContent(
+    "Lv 7 / 10",
+  )
 })
 
 // ── 能力頁 ──

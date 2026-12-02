@@ -31,6 +31,7 @@ import { FailurePopup } from "../feedback/FailurePopup"
 import { Popup } from "../feedback/Popup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { AbilitiesPage } from "./AbilitiesPage"
+import { JobDetail } from "./JobDetail"
 import { JobList } from "./JobList"
 import { LearnedPopup } from "./LearnedPopup"
 import { RegistrationCard } from "./RegistrationCard"
@@ -79,7 +80,7 @@ type Result =
   | { kind: "failure"; text: string }
 type Page = "abilities" | "skills"
 // 職業列表與職業詳細：蓋在整個舞台上；關掉時留著最後的畫面滑出去
-type JobView = { page: "list"; tier: number }
+type JobView = { page: "list"; tier: number } | { page: "detail"; jobId: string; tier: number }
 
 const portraitKeys = new Set(contentArtKeys("portraits"))
 
@@ -175,6 +176,10 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
     setJobView({ page: "list", tier: data.jobs.find((job) => job.current)?.tier ?? 1 })
     setJobsOpen(true)
   }
+  const openJobDetail = (jobId: string) =>
+    setJobView((current) => ({ page: "detail", jobId, tier: current.tier }))
+  const shownJob =
+    jobView.page === "detail" ? data?.jobs.find((job) => job.id === jobView.jobId) : undefined
 
   return (
     <div
@@ -272,14 +277,25 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
         aria-hidden={!jobsOpen || undefined}
         inert={!jobsOpen}
       >
-        {data !== null && (
+        {data !== null && jobView.page === "list" && (
           <JobList
             jobs={data.jobs}
             character={data.character}
             tier={jobView.tier}
             onTier={(tier) => setJobView({ page: "list", tier })}
-            onOpenJob={() => {}}
+            onOpenJob={openJobDetail}
             onClose={() => setJobsOpen(false)}
+          />
+        )}
+        {data !== null && shownJob !== undefined && (
+          <JobDetail
+            key={shownJob.id}
+            job={shownJob}
+            jobs={data.jobs}
+            character={data.character}
+            onOpenJob={openJobDetail}
+            onChange={() => undefined}
+            onBack={() => setJobView({ page: "list", tier: shownJob.tier })}
           />
         )}
       </div>

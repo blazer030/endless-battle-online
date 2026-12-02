@@ -21,7 +21,7 @@
 ## 4. 角色頁的職業列表、詳細與轉職
 
 - [x] 4.1 角色頁讀入職業清單、登記證「轉職」打開職業列表（需求「Loading and load failure」「Registration card and portrait」「Job list」、design「職業頁是角色頁裡的覆蓋層」）：先寫 `CharacterScreen.test.tsx` 失敗測試——讀入送七個請求、`/api/jobs` 失敗整頁讀取失敗、再試一次重送七個；按「轉職」列表滑入、停在目前職業的 Class、「角色」關掉；切 Class III 顯示敬請期待；鎖定列的標籤與小籤；學技能成功後重讀職業。再實作 `ui/character/JobList.tsx`、`CharacterScreen` 的 `jobView` 狀態，移除 `onOpenJobChange` 與 `GameScreen` 的 `openShell("skills", "bag")` 接線。驗證：`pnpm check`；`CharacterScreen.test.tsx` 的 `JobChangeButtonCallsBack` 改成新行為。 [after: 2.2, 2.4, 3.3]
-- [ ] 4.2 職業詳細（需求「Job detail」）：先寫失敗測試——目前職業按鈕 `目前職業` 停用、一階列進階路線、鎖定的二階 `還有 2 項條件未達成` 與 ✕ 條件、點開技能顯示每級行且目前等級亮、「職業列表」回到該職業的 Class、詳細裡的列可再打開別的職業；再實作 `ui/character/JobDetail.tsx` 與 CSS（照 Design Source：sticky 立繪、羊皮紙蓋上、浮水印章、深色資訊框）。驗證：`pnpm check`。 [after: 4.1]
+- [x] 4.2 職業詳細（需求「Job detail」）：先寫失敗測試——目前職業按鈕 `目前職業` 停用、一階列進階路線、鎖定的二階 `還有 2 項條件未達成` 與 ✕ 條件、點開技能顯示每級行且目前等級亮、「職業列表」回到該職業的 Class、詳細裡的列可再打開別的職業；再實作 `ui/character/JobDetail.tsx` 與 CSS（照 Design Source：sticky 立繪、羊皮紙蓋上、浮水印章、深色資訊框）。驗證：`pnpm check`。 [after: 4.1]
 - [ ] 4.3 從職業詳細轉職（需求「Job change from the job detail」、design「轉職的回饋」）：先寫失敗測試——成功時等待墨點收掉後角色、技能、職業都換新，詳細的按鈕變 `目前職業`，跳 `轉職成功`（名字、`Class II・正式`、立繪或立繪待補）；重讀技能或職業失敗時留舊的、不跳失敗彈窗；`LEVEL_TOO_LOW` 顯示 `等級不足`；沒回應 `連線失敗`；等待中擋住第二次按下。再實作 `ui/character/JobChangedPopup.tsx` 與 `CharacterScreen` 的轉職流程。驗證：`pnpm check`。 [after: 4.2]
 
 ## 5. 舊外殼與收尾
