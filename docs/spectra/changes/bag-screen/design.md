@@ -21,7 +21,7 @@
 
 ## Design Source
 
-- 來源：新成品「EBO 新比例畫面」https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts 的 `BagFit`（2026-12-02 v51，`project/BagFit.dc.html`）。
+- 來源：新成品「EBO 新比例畫面」https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts 的 `BagFit`（2026-12-02 v51，擴充成功回饋 v54，`project/BagFit.dc.html`）。
   - EBO-design 依本變更的 11 項決定畫，底稿是舊畫布 HomeJ 的背包第三版。
   - 產生器 `.design-work/work/bagfit/build.py`（說明區 `NOTES`）；點擊測試 `test-flow.js`、`test-sort.js`、`test-scroll.js`。
 - 快取：`.spectra/design-cache/bag-screen/BagFit.dc.html`（git 忽略；素材 `/_blob/<id>`，原檔在 `.design-work/assets/<id>.*`）。快取檔前半是從 HomeJ 抽的整份背包 CSS，後半（build.py 的新比例覆寫）才是最後生效的值；HomeJ 部分有立繪、光環的規則，但 BagFit 沒放這兩樣，不做。
@@ -172,7 +172,19 @@
 | 放進補給欄 | `{名稱} ×N 放進補給欄` |
 | 裝備／卸下 | `已裝備 {名稱}`／`已卸下 {名稱}` |
 | 賣出 | `賣出 {名稱} ×N，獲得 N 金錢`（N＝1 時不寫「 ×N」） |
-| 擴充 | `{分類}欄 +N 格` |
+| 擴充 | 不出提示（提示 z 30 在視窗遮罩 z 40 下面）；改在擴充視窗裡回饋，見「擴充成功回饋」 |
+
+### 擴充成功回饋（BagFit v54）
+
+使用者 2026-12-02 決定先改設計稿再照稿實作；取代原本「擴充成功出提示『{分類}欄 +N 格』」的做法（Supersedes：提示文字表的「擴充」列、任務 4.5 的「提示『道具欄 +5 格』」）。
+
+- 擴充視窗開著時成功不出提示；視窗不關，容量列換成新的數字，持有張數減一。
+- 左邊的現有格數播 0.5 秒 ease-out：從 1.35 倍、綠色縮回原本的金色。
+- 數字上方浮出綠色「+N」（N＝每張加的格數），`aria-hidden`；Cinzel 700、13px、line-height 1，底邊貼數字字頂（`bottom: calc(100% − 6px)`）；1.3 秒 ease-out：0% 透明、下移 6px，15%～70% 不透明、歸位，100% 透明、上移 4px。
+- 連按每次重播：以成功次數當 React `key` 重建元素；打開視窗時次數歸 0，不播。
+- 視窗裡放一個看不見的 `role="status"`，成功時寫「{分類}欄 +N 格，共 M 格」（帶總數，連按時字不同，螢幕閱讀器才會再念）。
+- 賣出成功會先關視窗，照舊用一行提示。
+- 綠色加進 `theme.css`（例如 `--bag-grow`、`--bag-grow-glow-rgb`），不寫死色碼。
 
 ### 按鈕與停用
 

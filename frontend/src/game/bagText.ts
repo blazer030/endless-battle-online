@@ -191,7 +191,12 @@ export type Notice =
       readonly quantity: number
       readonly money: number
     }
-  | { readonly kind: "expand"; readonly category: ItemCategory; readonly added: number }
+  | {
+      readonly kind: "expand"
+      readonly category: ItemCategory
+      readonly added: number
+      readonly capacity: number
+    }
 
 const noticeForUse = (notice: Extract<Notice, { kind: "use" }>) => {
   const { item, result, now } = notice
@@ -217,6 +222,6 @@ export const noticeText = (notice: Notice): string => {
     case "sell":
       return `賣出 ${notice.item.name}${notice.quantity > 1 ? ` ×${notice.quantity}` : ""}，獲得 ${formatNumber(notice.money)} 金錢`
     case "expand":
-      return `${categoryLabel(notice.category)}欄 +${notice.added} 格`
+      return `${categoryLabel(notice.category)}欄 +${notice.added} 格，共 ${notice.capacity} 格`
   }
 }

@@ -235,8 +235,8 @@ describe("noticeText", () => {
     ],
     [
       "擴充",
-      { kind: "expand" as const, category: "Consumable" as const, added: 5 },
-      "道具欄 +5 格",
+      { kind: "expand" as const, category: "Consumable" as const, added: 5, capacity: 25 },
+      "道具欄 +5 格，共 25 格",
     ],
   ])("%s", (_, notice, text) => {
     expect(noticeText(notice)).toBe(text)

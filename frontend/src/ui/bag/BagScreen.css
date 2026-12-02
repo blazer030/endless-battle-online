@@ -1598,6 +1598,70 @@
   color: var(--bag-better);
 }
 
+/* 擴充成功：現有格數從放大、綠色縮回金色，上方浮出「+N」；元素以成功次數當 key 重建，每次都重播 */
+.bag-dialog__now {
+  position: relative;
+  display: inline-block;
+}
+
+.bag-dialog__now--grew {
+  animation: bag-capacity-grew 0.5s ease-out;
+}
+
+.bag-dialog__grow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 6px);
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  pointer-events: none;
+  font-family: var(--font-number);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--bag-better);
+  text-shadow: 0 0 6px rgb(var(--bag-better-rgb) / 0.45);
+  animation: bag-capacity-plus 1.3s ease-out;
+}
+
+@keyframes bag-capacity-grew {
+  from {
+    transform: scale(1.35);
+    color: var(--bag-better);
+  }
+  to {
+    transform: none;
+    color: var(--bag-name-gold);
+  }
+}
+
+@keyframes bag-capacity-plus {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  15%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+}
+
+/* 給螢幕閱讀器的成功文字，畫面上看不見 */
+.bag-dialog__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .bag-dialog__arrow {
   color: var(--bag-faint);
 }

@@ -1050,17 +1050,58 @@ test("Expand_TwiceInARow", async () => {
 
   fireEvent.click(within(expansionDialog()).getByRole("button", { name: "擴充 +5 格" }))
   await flush()
-  expect(screen.getByRole("status")).toHaveTextContent("道具欄 +5 格")
+  expect(within(expansionDialog()).getByRole("status")).toHaveTextContent("道具欄 +5 格，共 20 格")
   fireEvent.click(within(expansionDialog()).getByRole("button", { name: "擴充 +5 格" }))
   await flush()
+  expect(within(expansionDialog()).getByRole("status")).toHaveTextContent("道具欄 +5 格，共 25 格")
 
   expect(api.expandBag).toHaveBeenCalledTimes(2)
   expect(api.expandBag).toHaveBeenCalledWith(70, "Consumable")
   const dialog = expansionDialog()
-  expect(dialog).toHaveTextContent("25格→30格")
+  expect(dialog).toHaveTextContent("→30格")
   expect(dialog).toHaveTextContent("持有 0")
   expect(within(dialog).getByRole("button", { name: "擴充 +5 格" })).toBeDisabled()
   expect(screen.getAllByRole("button", { name: "空格" })).toHaveLength(25)
+})
+
+// 規格 Scenario「Success feedback stays in the dialog」：視窗開著時不出一行提示，改在視窗裡回饋
+test("Expand_SuccessFeedbackStaysInTheDialog", async () => {
+  await renderBag({
+    api: createBagApi({
+      getInventory: vi.fn().mockResolvedValue(bagWith([ticket(2)])),
+      expandBag: vi.fn().mockResolvedValue(withConsumableCapacity(bagWith([ticket(1)]), 20)),
+    }),
+  })
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "擴充道具欄" }))
+
+  fireEvent.click(within(expansionDialog()).getByRole("button", { name: "擴充 +5 格" }))
+  await flush()
+
+  const statuses = screen.getAllByRole("status")
+  expect(statuses).toHaveLength(1)
+  expect(within(expansionDialog()).getByRole("status")).toHaveTextContent("道具欄 +5 格，共 20 格")
+  expect(within(expansionDialog()).getByText("+5")).toHaveAttribute("aria-hidden", "true")
+})
+
+// 規格 Scenario「Reopening plays nothing」：重新打開視窗時回饋歸零
+test("Expand_ReopeningPlaysNothing", async () => {
+  await renderBag({
+    api: createBagApi({
+      getInventory: vi.fn().mockResolvedValue(bagWith([ticket(2)])),
+      expandBag: vi.fn().mockResolvedValue(withConsumableCapacity(bagWith([ticket(1)]), 20)),
+    }),
+  })
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "擴充道具欄" }))
+  fireEvent.click(within(expansionDialog()).getByRole("button", { name: "擴充 +5 格" }))
+  await flush()
+  fireEvent.click(within(expansionDialog()).getByRole("button", { name: "取消" }))
+
+  fireEvent.click(screen.getByRole("button", { name: "擴充道具欄" }))
+
+  expect(within(expansionDialog()).getByRole("status")).toBeEmptyDOMElement()
+  expect(within(expansionDialog()).queryByText("+5")).not.toBeInTheDocument()
 })
 
 test("Expand_WithoutTicketsIsDisabledAndCancelCloses", async () => {

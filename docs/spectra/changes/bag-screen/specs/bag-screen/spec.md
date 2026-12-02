@@ -164,7 +164,6 @@ While a request is pending the shared waiting dots SHALL block input; on failure
 | unequip a helmet | 已卸下 {name} |
 | sell 3 small potions for 30 | 賣出 小補給藥劑 ×3，獲得 30 金錢 |
 | sell 1 sword for 100 | 賣出 {name}，獲得 100 金錢 |
-| expand the Consumable category | 道具欄 +5 格 |
 
 #### Scenario: Failure keeps the card open
 
@@ -182,12 +181,22 @@ While a request is pending the shared waiting dots SHALL block input; on failure
 
 ### Requirement: Expansion dialog
 
-The expansion cell SHALL open a dialog titled "擴充{category}欄" with "N格 → N+5格", the bag expansion tickets held ("持有 N・每張 +5 格") and "取消" and "擴充 +5 格", disabled when no ticket is held. Expanding SHALL send the first ticket stack and the category to `POST /api/inventory/expand`; on success the dialog SHALL stay open with the new capacities so the player can expand again.
+The expansion cell SHALL open a dialog titled "擴充{category}欄" with "N格 → N+5格", the bag expansion tickets held ("持有 N・每張 +5 格") and "取消" and "擴充 +5 格", disabled when no ticket is held. Expanding SHALL send the first ticket stack and the category to `POST /api/inventory/expand`; on success the dialog SHALL stay open with the new capacities so the player can expand again. While the expansion dialog is open a successful expansion SHALL NOT show the one-line notice; instead the current capacity in the dialog SHALL play a short highlight with a floating "+N" (decorative, hidden from assistive technology), replayed on every success, and a visually hidden status line in the dialog SHALL read "{category}欄 +N 格，共 M 格". Opening the dialog SHALL reset the highlight so nothing plays on open.
 
 #### Scenario: Expanding twice
 
 - **WHEN** the player holding 2 tickets opens the Consumable expansion dialog and presses "擴充 +5 格" twice
 - **THEN** the dialog shows "25格 → 30格", the tickets held is 0 and the button is disabled
+
+#### Scenario: Success feedback stays in the dialog
+
+- **WHEN** the player holding 2 tickets expands the Consumable category of 20 slots once
+- **THEN** no one-line notice is shown, the dialog status reads "道具欄 +5 格，共 25 格" and the current capacity shows a floating "+5"
+
+#### Scenario: Reopening plays nothing
+
+- **WHEN** the player expands once, closes the dialog and opens it again
+- **THEN** the dialog status is empty and no floating "+5" is shown
 
 ### Requirement: Bag screen layout
 

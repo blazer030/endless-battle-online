@@ -55,3 +55,10 @@
   - 留給使用者決定：擴充成功的提示（top 400、z 30）在擴充視窗的遮罩底下，624 時被視窗下緣蓋住一半；設計稿也是這個疊法。
 - [x] 5.5 `./scripts/check.sh` exit code 0。 [after: 5.4]
   - 實作紀錄：f72af9e 的原始碼跑 `./scripts/check.sh` exit 0（前端 1353 項測試、後端建置與測試、admin、tools 全過）；之後只改了 tasks.md。
+
+## 6. 擴充成功回饋改在視窗裡（BagFit v54）
+
+- [x] 6.1 擴充成功回饋（需求「Expansion dialog」的 Success feedback stays in the dialog、Reopening plays nothing，design「擴充成功回饋」；取代 4.5 的擴充成功提示）：先把 `Expand_TwiceInARow` 等擴充測試改成新行為的失敗測試——成功後畫面沒有一行提示（`bag__notice`）、視窗裡的 status 是「道具欄 +5 格，共 25 格」、連按第二次變「共 30 格」、現有格數旁有 `aria-hidden` 的「+5」；關掉再打開 status 是空的、沒有「+5」；再改 `ExpansionDialog`（成功次數當 key 重播動畫）與 `BagScreen` 的 `expand()`（不設提示），動畫時長放 `frontend/src/motion/timings.ts`、綠色放 `theme.css`。驗證：`pnpm check`，並在內建瀏覽器與 `shots.sh expandDone` 比對 624／700／780。 [after: 5.5]
+  - 實作紀錄：`Expand_SuccessFeedbackStaysInTheDialog`、`Expand_ReopeningPlaysNothing` 先失敗（找不到視窗裡的 status）、`Expand_TwiceInARow` 改成檢查「共 20 格」「共 25 格」；擴充的提示文字加總格數（`道具欄 +5 格，共 25 格`），只寫進視窗裡看不見的 status，`perform` 加 `announce` 參數，擴充時不跳一行提示。「+N」用這次加的格數（最後一張用完時也對）。動畫是 CSS keyframes（0.5 秒、1.3 秒），跟本頁其他 CSS 動畫一樣寫在 `BagScreen.css`，沒有放 `timings.ts`（那裡只放 JS 用的常數）；綠色沿用 `--bag-better`，加 `--bag-better-rgb` 給光暈。瀏覽器：測試帳號的登入狀態沒了，改在開發伺服器頁面直接渲染 `ExpansionDialog`（390×624），凍結在 +5 浮起的時間點，跟 `shots.sh expandDone` 比對：+5 在 25 正上方、底邊貼字頂、不碰標題，數字縮回金色；換成功次數後元素重建、兩段動畫都重播。
+
+- [ ] 6.2 `./scripts/check.sh` exit code 0。 [after: 6.1]

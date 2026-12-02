@@ -55,7 +55,7 @@ import iconStone from "../../assets/bag/icon-stone.webp"
 import iconWeapon from "../../assets/bag/icon-weapon.webp"
 import { CellContent } from "./BagCell"
 import { DetailActions } from "./DetailActions"
-import { ExpansionDialog } from "./ExpansionDialog"
+import { ExpansionDialog, type ExpansionGrowth } from "./ExpansionDialog"
 import { ItemDetails, type DetailView } from "./ItemDetails"
 import { SaleDialog } from "./SaleDialog"
 import { SortSlip } from "./SortSlip"
@@ -169,6 +169,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
   // 賣出視窗開在詳情卡上（賣的就是卡上那件）；擴充視窗開在目前分類
   const [saleOpen, setSaleOpen] = useState(false)
   const [expansionOpen, setExpansionOpen] = useState(false)
+  const [growth, setGrowth] = useState<ExpansionGrowth | null>(null)
   const feedback = useActionFeedback()
   const [failure, setFailure] = useState<string | null>(null)
   const closeFailure = useCallback(() => setFailure(null), [])
@@ -251,10 +252,12 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
     closeDetail()
   }
 
-  // 送出動作：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、關卡、跳提示；失敗跳失敗彈窗，卡不關。回傳是否成功
+  // 送出動作：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、關卡、跳提示；失敗跳失敗彈窗，卡不關。
+  // 成功回傳提示內容、失敗回傳 null；announce 為 false 時不跳提示（擴充視窗自己回饋）
   const perform = async (
     send: () => Promise<{ inventory: InventoryVo; notice: Notice }>,
-  ): Promise<boolean> => {
+    announce = true,
+  ): Promise<Notice | null> => {
     setNotice(null)
     const outcome = await feedback.run(async () => {
       const result = await send()
@@ -263,7 +266,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
     })
     if (!outcome.ok) {
       setFailure(errorMessage(outcome.error instanceof ApiError ? outcome.error.reasons : []))
-      return false
+      return null
     }
     const { inventory, notice: done, character } = outcome.value
     setLoad((current) =>
@@ -273,8 +276,8 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
     )
     if (character !== null) onCharacterChange(character)
     closeDetail()
-    setNotice({ text: noticeText(done) })
-    return true
+    if (announce) setNotice({ text: noticeText(done) })
+    return done
   }
 
   const sell = async (quantity: number) => {
@@ -284,30 +287,34 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
       inventory: await api.sell(item.inventoryId, quantity),
       notice: { kind: "sell", item, quantity, money: sellPrice(item.price, quantity) },
     }))
-    if (sold) setSaleOpen(false)
+    if (sold !== null) setSaleOpen(false)
   }
 
   const tickets = data === null ? null : expansionTickets(data.inventory)
   const openExpansion = () => {
     closeDetail()
     setSortOpen(false)
+    setGrowth(null)
     setExpansionOpen(true)
   }
-  const expand = () => {
+  const expand = async () => {
     const ticket = tickets?.first ?? null
     if (shown === null || ticket === null) return
     const before = shown.capacity
-    return perform(async () => {
+    const done = await perform(async () => {
       const inventory = await api.expandBag(ticket.inventoryId, category)
+      const capacity = bagSlotsOf(inventory, category).capacity
       return {
         inventory,
-        notice: {
-          kind: "expand",
-          category,
-          added: bagSlotsOf(inventory, category).capacity - before,
-        },
+        notice: { kind: "expand", category, added: capacity - before, capacity },
       }
-    })
+    }, false)
+    if (done === null || done.kind !== "expand") return
+    setGrowth((current) => ({
+      count: (current?.count ?? 0) + 1,
+      added: done.added,
+      text: noticeText(done),
+    }))
   }
 
   const runMain = (action: MainAction) => {
@@ -576,6 +583,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
           category={category}
           capacity={shown.capacity}
           tickets={tickets}
+          growth={growth}
           onCancel={() => setExpansionOpen(false)}
           onExpand={() => void expand()}
         />
