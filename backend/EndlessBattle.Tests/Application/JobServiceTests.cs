@@ -31,7 +31,7 @@ public class JobServiceTests
         loadout = new InMemorySkillLoadoutRepository(log);
         equipment = new InMemoryEquipmentRepository(inventory);
         unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory, equipment);
-        service = new JobService(characters, proficiencies, inventory, equipment, Content, unitOfWork);
+        service = new JobService(characters, proficiencies, equipment, Content, unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -42,25 +42,6 @@ public class JobServiceTests
         await loadout.ReplaceAsync(character.Id, slots, CancellationToken);
         log.Clear();
         return character;
-    }
-
-    // 職業已寫進角色、卸下補給時刪除補給列失敗：整筆回滾，職業、裝備欄與背包都回到原狀
-    [Fact]
-    public async Task ChangeJob_RollsBackJobWhenUnequipFails()
-    {
-        var character = await ArrangeAsync();
-        var supply = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-supply", 5), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Supply, supply, 5, CancellationToken);
-        var bag = await inventory.ListAsync(character.Id, CancellationToken);
-        var equipped = await equipment.GetAsync(character.Id, CancellationToken);
-        inventory.FailWrite = "remove";
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ChangeAsync(AccountId, "thief", CancellationToken));
-
-        Assert.Equal("rollback", unitOfWork.Log[^1]);
-        Assert.Equal(character, await characters.FindByAccountAsync(AccountId, CancellationToken));
-        Assert.Equal(bag, await inventory.ListAsync(character.Id, CancellationToken));
-        Assert.Equivalent(equipped, await equipment.GetAsync(character.Id, CancellationToken), strict: true);
     }
 
     // 任何職業學過的被動都能裝，轉職不再清被動欄：技能欄完全不動
@@ -143,29 +124,30 @@ public class JobServiceTests
     private async Task<IReadOnlyList<(string ItemId, int Quantity)>> ItemsAsync(Character character) =>
         (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => (entry.ItemId, entry.Quantity)).ToList();
 
-    // 轉職時六格裝備與補給欄全部回到背包，回應的裝備加成歸零
+    // 轉職只換職業：六格裝備與補給欄（5 個）原樣留在身上，背包不動，回應的裝備加成照算
     [Fact]
-    public async Task JobChange_UnequipsEverything()
+    public async Task JobChange_KeepsEquipmentAndSupply()
     {
         var character = await ArrangeAsync();
         await EquipAllSlotsAsync(character);
+        var bag = await inventory.ListAsync(character.Id, CancellationToken);
+        var equipped = await equipment.GetAsync(character.Id, CancellationToken);
+        inventory.Writes.Clear();
 
         var profile = await service.ChangeAsync(AccountId, "thief", CancellationToken);
 
         Assert.Equal("thief", profile.Character.JobId);
-        Assert.Equal(EquipmentBonus.Zero, profile.Equipment);
-        Assert.Empty((await equipment.GetAsync(character.Id, CancellationToken)).Equipped);
-        Assert.Equal(
-            [
-                ("test-sword", 1), ("test-helm", 1), ("test-armor", 1), ("test-gloves", 1), ("test-boots", 1),
-                ("test-power-ring", 1), ("test-supply", 5),
-            ],
-            await ItemsAsync(character));
+        Assert.Equal(["update"], log);
+        Assert.Empty(inventory.Writes);
+        Assert.Equal(bag, await inventory.ListAsync(character.Id, CancellationToken));
+        Assert.Equivalent(equipped, await equipment.GetAsync(character.Id, CancellationToken), strict: true);
+        Assert.Equal(5, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
+        Assert.NotEqual(EquipmentBonus.Zero, profile.Equipment);
     }
 
-    // 角色寫入（版本鎖）必須排在卸裝之前：衝突時裝備欄、背包列都不動
+    // 版本鎖衝突：職業不變，裝備也不動
     [Fact]
-    public async Task Change_ConflictLeavesEquippedItems()
+    public async Task Change_ConflictLeavesJob()
     {
         var character = await ArrangeAsync();
         await EquipAllSlotsAsync(character);
@@ -174,10 +156,9 @@ public class JobServiceTests
 
         await Assert.ThrowsAsync<ConflictException>(() => service.ChangeAsync(AccountId, "thief", CancellationToken));
 
+        Assert.Equal("warrior", (await characters.FindByAccountAsync(AccountId, CancellationToken))!.JobId);
         Assert.Empty(inventory.Writes);
-        var loadoutAfter = await equipment.GetAsync(character.Id, CancellationToken);
-        Assert.Equal(Enum.GetValues<EquipmentSlot>(), loadoutAfter.Equipped.Keys.Order());
-        Assert.Equal(5, loadoutAfter.SupplyQuantity);
+        Assert.Equal(Enum.GetValues<EquipmentSlot>(), (await equipment.GetAsync(character.Id, CancellationToken)).Equipped.Keys.Order());
     }
 
     private async Task EquipAllSlotsAsync(Character character)
@@ -191,24 +172,9 @@ public class JobServiceTests
         await EquipAsync(character, EquipmentSlot.Supply, "test-supply", 5);
     }
 
-    // 補給欄 5 個併回背包原有的 10 個，補給欄那一列刪除
+    // 武器分類 15 格全滿、身上還裝著劍與補給：轉職照樣成功，裝備留在身上
     [Fact]
-    public async Task JobChange_UnequipsSupplySlot()
-    {
-        var character = await ArrangeAsync();
-        var stack = await GiveAsync(character, "test-supply", 10);
-        await EquipAsync(character, EquipmentSlot.Supply, "test-supply", 5);
-
-        await service.ChangeAsync(AccountId, "thief", CancellationToken);
-
-        Assert.Empty((await equipment.GetAsync(character.Id, CancellationToken)).Equipped);
-        Assert.Equal([("test-supply", 15)], await ItemsAsync(character));
-        Assert.Equal(15, inventory.Find(character.Id, stack).Quantity);
-    }
-
-    // 武器分類 15 格全滿，裝備中的劍放不回去：不轉職、什麼都不寫
-    [Fact]
-    public async Task JobChange_BagFullWritesNothing()
+    public async Task JobChange_SucceedsWithFullBag()
     {
         var character = await ArrangeAsync(new SkillSlot(4, "iron-skin"));
         for (var index = 0; index < InventoryRules.SlotsPerCategory; index++)
@@ -218,14 +184,37 @@ public class JobServiceTests
 
         await EquipAsync(character, EquipmentSlot.Weapon, "test-sword");
         await EquipAsync(character, EquipmentSlot.Supply, "test-supply", 5);
-        inventory.Writes.Clear();
 
-        var exception = await Assert.ThrowsAsync<InputValidationException>(() => service.ChangeAsync(AccountId, "thief", CancellationToken));
+        var profile = await service.ChangeAsync(AccountId, "thief", CancellationToken);
 
-        Assert.Equal(["BAG_FULL"], exception.Reasons);
-        Assert.Empty(log);
-        Assert.Empty(inventory.Writes);
+        Assert.Equal("thief", profile.Character.JobId);
         Assert.Equal(2, (await equipment.GetAsync(character.Id, CancellationToken)).Equipped.Count);
-        Assert.Equal("warrior", (await characters.FindByAccountAsync(AccountId, CancellationToken))!.JobId);
+    }
+
+    private static readonly JsonGameContent FormalContent = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+
+    // 規格 job-change 的拒絕原因範例（正式內容：job-6 戰士、job-7 術士、job-10 狂戰士、job-11 騎士，都沒有能力需求）
+    [Theory]
+    [InlineData(162, "job-6", 3500, "job-6", new[] { "SAME_JOB" })]
+    [InlineData(120, "job-6", 1000, "job-10", new[] { "LEVEL_TOO_LOW", "PARENT_PROFICIENCY_TOO_LOW" })]
+    [InlineData(162, "job-7", 0, "job-11", new[] { "PARENT_PROFICIENCY_TOO_LOW" })]
+    [InlineData(162, "job-6", 3500, "job-9999", new[] { "JOB_UNKNOWN" })]
+    public async Task Change_RejectsInOrder(int level, string jobId, int warriorProficiency, string target, string[] reasons)
+    {
+        var character = await characters.AddAsync(
+            TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { Level = level, JobId = jobId }, CancellationToken);
+        if (warriorProficiency > 0)
+        {
+            await proficiencies.AddAsync(character.Id, "job-6", warriorProficiency, 0, CancellationToken);
+        }
+
+        log.Clear();
+        var formal = new JobService(characters, proficiencies, equipment, FormalContent, unitOfWork);
+
+        var exception = await Assert.ThrowsAsync<InputValidationException>(() => formal.ChangeAsync(AccountId, target, CancellationToken));
+
+        Assert.Equal(reasons, exception.Reasons);
+        Assert.Empty(log);
+        Assert.Equal(jobId, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.JobId);
     }
 }

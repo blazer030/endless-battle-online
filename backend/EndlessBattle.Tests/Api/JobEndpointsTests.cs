@@ -181,9 +181,9 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
     private static JsonElement Items(JsonElement inventory, string category) =>
         inventory.GetProperty("bag").EnumerateArray().Single(bag => bag.GetProperty("category").GetString() == category).GetProperty("items");
 
-    // 裝上 16 把劍中的 1 把：背包武器 15 格全滿，轉職要卸下的劍放不回去
+    // 裝上 16 把劍中的 1 把（背包武器 15 格全滿）：轉職照樣 200，劍留在身上
     [Fact]
-    public async Task JobChange_BagFullLeavesEquipmentAndJob()
+    public async Task JobChange_SucceedsWithFullBag()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
@@ -197,18 +197,14 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
 
         var response = await ChangeAsync(client, "thief");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(["BAG_FULL"], problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var equipped = Assert.Single((await InventoryAsync(client)).GetProperty("equipment").EnumerateArray());
         Assert.Equal(sword, equipped.GetProperty("item").GetProperty("inventoryId").GetInt64());
-        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal("warrior", me.GetProperty("jobId").GetString());
     }
 
-    // 補給欄裝 4 個（從 10 個那格分出）：轉職後併回原格成為 10 個，武器回到背包
+    // 武器與補給（從 10 個那格分出 4 個）：轉職回 200，裝備欄與背包都和轉職前一樣
     [Fact]
-    public async Task Change_UnequipsWeaponAndSupplyIntoBag()
+    public async Task Change_KeepsEquipment()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
@@ -216,14 +212,14 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         var supply = await GiveAsync(characterId, "test-supply", 10);
         (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = sword }, CancellationToken)).EnsureSuccessStatusCode();
         (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = supply, quantity = 4 }, CancellationToken)).EnsureSuccessStatusCode();
+        var before = await InventoryAsync(client);
 
-        (await ChangeAsync(client, "thief")).EnsureSuccessStatusCode();
+        var response = await ChangeAsync(client, "thief");
 
-        var inventory = await InventoryAsync(client);
-        Assert.Empty(inventory.GetProperty("equipment").EnumerateArray());
-        Assert.Equal(sword, Assert.Single(Items(inventory, "Weapon").EnumerateArray()).GetProperty("inventoryId").GetInt64());
-        var supplies = Assert.Single(Items(inventory, "Consumable").EnumerateArray());
-        Assert.Equal((supply, 10), (supplies.GetProperty("inventoryId").GetInt64(), supplies.GetProperty("quantity").GetInt32()));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var after = await InventoryAsync(client);
+        Assert.Equal(before.GetProperty("equipment").GetRawText(), after.GetProperty("equipment").GetRawText());
+        Assert.Equal(before.GetProperty("bag").GetRawText(), after.GetProperty("bag").GetRawText());
     }
 
     // 兩個角色同時轉職（各自過角色的版本鎖）：彼此的鎖不能互相卡住，10 輪全部 200
