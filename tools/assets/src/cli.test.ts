@@ -182,6 +182,26 @@ describe("import", () => {
       expect(lines.join("\n")).toContain("room-badges、room-backgrounds")
     })
 
+    // 規格 content-assets：Seal only for a first-tier job
+    it("浮水印章的鍵是有前一階的職業時拒絕並寫出 job-seals/job-10", async () => {
+      await writeFile(
+        join(root, "backend/content/jobs.json"),
+        JSON.stringify({ jobs: [{ id: "job-6" }, { id: "job-10", parentId: "job-6" }] }),
+      )
+      const { lines, output } = capture()
+
+      const exitCode = await runCli(
+        ["import", "job-seals", "job-10", "monster.png"],
+        output,
+        environment,
+      )
+
+      expect(exitCode).not.toBe(0)
+      expect(lines.join("\n")).toContain("job-seals/job-10")
+      expect(storage.puts).toEqual([])
+      expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)
+    })
+
     it("鍵不在內容裡時錯誤訊息寫出類別與鍵", async () => {
       const { lines, output } = capture()
 

@@ -17,13 +17,16 @@ const guides = (category: Category, width: number, height: number): string => {
     case "items":
     case "skills":
     case "job-icons":
-    case "room-badges": {
+    case "room-badges":
+    case "job-seals": {
       const inner = Math.round(width * 0.88)
       const offset = (width - inner) / 2
       return `<rect x="${offset}" y="${offset}" width="${inner}" height="${inner}" fill="none" stroke="#36c" stroke-width="1" stroke-dasharray="4 3"/>`
     }
     case "battlefields":
     case "room-backgrounds":
+    case "job-scenes":
+    case "job-backgrounds":
       return ""
   }
 }

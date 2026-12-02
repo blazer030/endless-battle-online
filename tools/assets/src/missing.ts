@@ -3,13 +3,13 @@ import { join } from "node:path"
 import { readManifest } from "./manifest.ts"
 import { AssetError, Categories, type Category } from "./process.ts"
 
-type Identified = { id: string | number }
+type Identified = { id: string | number; parentId?: string | null }
 
-const readList = async (
+const readEntries = async (
   contentDirectory: string,
   file: string,
   property: string,
-): Promise<string[]> => {
+): Promise<Identified[]> => {
   const path = join(contentDirectory, file)
   const parsed = JSON.parse(await readFile(path, "utf8").catch(() => "{}")) as Record<
     string,
@@ -17,14 +17,18 @@ const readList = async (
   >
   const list = parsed[property]
   if (!Array.isArray(list)) throw new AssetError(`${path} 沒有 ${property} 陣列`)
-  return (list as Identified[]).map((entry) => String(entry.id))
+  return list as Identified[]
 }
+
+const readList = async (contentDirectory: string, file: string, property: string) =>
+  (await readEntries(contentDirectory, file, property)).map((entry) => String(entry.id))
 
 // 每一類應該有圖的鍵，從 backend/content 推出來
 export const expectedKeys = async (
   contentDirectory: string,
 ): Promise<Record<Category, string[]>> => {
-  const jobs = await readList(contentDirectory, "jobs.json", "jobs")
+  const jobEntries = await readEntries(contentDirectory, "jobs.json", "jobs")
+  const jobs = jobEntries.map((entry) => String(entry.id))
   const rooms = await readList(contentDirectory, "inn.json", "rooms")
   return {
     portraits: jobs.flatMap((id) => [`${id}-male`, `${id}-female`]),
@@ -35,6 +39,12 @@ export const expectedKeys = async (
     battlefields: await readList(contentDirectory, "world.json", "places"),
     "room-badges": rooms,
     "room-backgrounds": rooms,
+    "job-scenes": jobs,
+    "job-backgrounds": jobs,
+    // 浮水印章只有一階職業；二階沿 parentId 用一階的章
+    "job-seals": jobEntries
+      .filter((entry) => entry.parentId == null)
+      .map((entry) => String(entry.id)),
   }
 }
 

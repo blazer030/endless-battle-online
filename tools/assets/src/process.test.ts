@@ -121,6 +121,42 @@ describe("processImage 房型", () => {
   })
 })
 
+describe("processImage 職業圖", () => {
+  // 規格 content-assets：Job scene covers its canvas
+  it("1468×472 的職業場景輸出 734×236 且沒有透明像素", async () => {
+    const source = await syntheticImage(1468, 472, [{ left: 0, top: 0, width: 1468, height: 472 }])
+
+    const measured = await measure((await processImage("job-scenes", source)).webp)
+
+    expect([measured.width, measured.height]).toEqual([734, 236])
+    expect(measured.hasAlpha).toBe(false)
+  })
+
+  it("2016×1152 的職業背景輸出 1008×576 且沒有透明像素", async () => {
+    const source = await syntheticImage(2016, 1152, [
+      { left: 0, top: 0, width: 2016, height: 1152 },
+    ])
+
+    const measured = await measure((await processImage("job-backgrounds", source)).webp)
+
+    expect([measured.width, measured.height]).toEqual([1008, 576])
+    expect(measured.hasAlpha).toBe(false)
+  })
+
+  it("155×160 的浮水印章輸出 160×160、長邊 141 並置中、保留透明", async () => {
+    const source = await syntheticImage(200, 200, [{ left: 20, top: 20, width: 155, height: 160 }])
+
+    const measured = await measure((await processImage("job-seals", source)).webp)
+
+    expect([measured.width, measured.height]).toEqual([160, 160])
+    expect(measured.hasAlpha).toBe(true)
+    const opaque = measured.opaque!
+    expect(opaque.bottom - opaque.top + 1).toBe(141)
+    expect(Math.abs(opaque.left - (159 - opaque.right))).toBeLessThanOrEqual(1)
+    expect(Math.abs(opaque.top - (159 - opaque.bottom))).toBeLessThanOrEqual(1)
+  })
+})
+
 describe("encodeWithinLimit", () => {
   it("上限設很小時依序嘗試 85、80…60 後拒絕", async () => {
     const tried: number[] = []
@@ -156,7 +192,7 @@ describe("輸入檢查", () => {
     expect(() => parseCategory("weapons")).toThrow(AssetError)
   })
 
-  it("八個類別都認得", () => {
+  it("十一個類別都認得", () => {
     for (const name of [
       "portraits",
       "job-icons",
@@ -166,6 +202,9 @@ describe("輸入檢查", () => {
       "battlefields",
       "room-badges",
       "room-backgrounds",
+      "job-scenes",
+      "job-backgrounds",
+      "job-seals",
     ])
       expect(parseCategory(name)).toBe(name)
   })

@@ -11,6 +11,9 @@ export const Categories = [
   "battlefields",
   "room-badges",
   "room-backgrounds",
+  "job-scenes",
+  "job-backgrounds",
+  "job-seals",
 ] as const
 
 export type Category = (typeof Categories)[number]
@@ -28,6 +31,10 @@ export const Specs: Record<Category, Spec> = {
   // 房型徽章最大顯示 60、房間背景最寬 390（2 倍密度）；位元組上限是估計值，見 inn-screen design
   "room-badges": { width: 128, height: 128, quality: 85, maxBytes: 16_384, alpha: true },
   "room-backgrounds": { width: 800, height: 450, quality: 75, maxBytes: 61_440, alpha: false },
+  // 職業場景、詳細背景照板子用的原圖尺寸；浮水印章只有一階職業；位元組上限是估計值，見 character-jobs design
+  "job-scenes": { width: 734, height: 236, quality: 75, maxBytes: 40_960, alpha: false },
+  "job-backgrounds": { width: 1008, height: 576, quality: 75, maxBytes: 81_920, alpha: false },
+  "job-seals": { width: 160, height: 160, quality: 85, maxBytes: 16_384, alpha: true },
 }
 
 const IconFill = 0.88
@@ -223,11 +230,14 @@ const compose = async (
     case "skills":
     case "job-icons":
     case "room-badges":
+    case "job-seals":
       return composeIcon(raw, spec)
     case "monsters":
       return composeMonster(raw, spec)
     case "battlefields":
     case "room-backgrounds":
+    case "job-scenes":
+    case "job-backgrounds":
       return composeBattlefield(raw, spec)
   }
 }

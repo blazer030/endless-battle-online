@@ -72,7 +72,25 @@ describe("missing", () => {
     expect(text).toContain("loft、bunk、tower、bulwark、chapel、chamber")
   })
 
-  it("沒有指定類別時八類都列出", async () => {
+  // 規格 content-assets：Seals only for first-tier jobs
+  it("浮水印章只列沒有前一階的職業，場景與背景列全部職業", async () => {
+    const jobs = Array.from({ length: 12 }, (_, index) => ({
+      id: `job-${index + 6}`,
+      parentId: index < 4 ? null : `job-${(index % 4) + 6}`,
+    }))
+    await writeJson("backend/content/jobs.json", { jobs })
+
+    const seals = (await run(["missing", "job-seals"])).text
+    const scenes = (await run(["missing", "job-scenes"])).text
+    const backgrounds = (await run(["missing", "job-backgrounds"])).text
+
+    expect(seals).toContain("job-seals：有圖 0／應有 4")
+    expect(seals).toContain("缺：job-6、job-7、job-8、job-9")
+    expect(scenes).toContain("job-scenes：有圖 0／應有 12")
+    expect(backgrounds).toContain("job-backgrounds：有圖 0／應有 12")
+  })
+
+  it("沒有指定類別時十一類都列出", async () => {
     const { exitCode, text } = await run(["missing"])
 
     expect(exitCode).toBe(0)
@@ -85,6 +103,9 @@ describe("missing", () => {
       "battlefields：有圖 0／應有 3",
       "room-badges：有圖 0／應有 6",
       "room-backgrounds：有圖 0／應有 6",
+      "job-scenes：有圖 0／應有 12",
+      "job-backgrounds：有圖 0／應有 12",
+      "job-seals：有圖 0／應有 12",
     ])
       expect(text).toContain(line)
   })
