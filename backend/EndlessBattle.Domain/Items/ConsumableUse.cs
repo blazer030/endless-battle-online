@@ -65,7 +65,7 @@ public static class ConsumableUse
         var needsNewSlot = context.AllItems
             .Where(item => item.Stone is { BoxClass: >= 1 })
             .Count(stone => !stoneBag.Any(entry => entry.ItemId == stone.Id && !entry.IsEnhanced() && entry.Quantity < InventoryRules.StackLimit));
-        var freeSlots = InventoryRules.Capacity(ItemCategory.Stone, context.Character.BagBonus) - stoneBag.Count;
+        var freeSlots = InventoryRules.Capacity(ItemCategory.Stone, BagExpansions.Legacy(context.Character.BagBonus)) - stoneBag.Count;
         return Math.Min(box.Amount, needsNewSlot) <= freeSlots;
     }
 

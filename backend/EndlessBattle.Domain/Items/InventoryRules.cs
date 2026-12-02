@@ -8,8 +8,8 @@ public static class InventoryRules
     public const int SlotsPerCategory = 15, StackLimit = 99;
 
     // 道具（消耗品）與魔石可以擴充；勳章、鑰匙與其他分類固定 15 格
-    public static int Capacity(ItemCategory category, int bagBonus) =>
-        category is ItemCategory.Consumable or ItemCategory.Stone ? SlotsPerCategory + bagBonus : SlotsPerCategory;
+    public static int Capacity(ItemCategory category, BagExpansions bagExpansions) =>
+        category is ItemCategory.Consumable or ItemCategory.Stone ? SlotsPerCategory + bagExpansions.SlotsFor(category) : SlotsPerCategory;
 
     // 扣掉數量後的背包（扣光的格子移除），用來計算放不放得下
     public static IReadOnlyList<InventoryEntry> AfterConsuming(IReadOnlyList<InventoryEntry> bag, InventoryEntry consumed, int quantity) =>
@@ -23,7 +23,7 @@ public static class InventoryRules
         bag.Where(entry => items(entry.ItemId).Category == category).ToList();
 
     // bag 是背包中與 item 同分類的道具（不含已裝備的）；先堆疊到同種道具上，再開新格，放不下的丟棄
-    public static AddResult TryAdd(IReadOnlyList<InventoryEntry> bag, ItemDefinition item, int quantity, int bagBonus)
+    public static AddResult TryAdd(IReadOnlyList<InventoryEntry> bag, ItemDefinition item, int quantity, BagExpansions bagExpansions)
     {
         var remaining = quantity;
         var updated = new List<InventoryEntry>();
@@ -43,7 +43,7 @@ public static class InventoryRules
         }
 
         var created = new List<InventoryEntry>();
-        var freeSlots = Capacity(item.Category, bagBonus) - bag.Count;
+        var freeSlots = Capacity(item.Category, bagExpansions) - bag.Count;
         var perSlot = item.Stackable ? StackLimit : 1;
         while (remaining > 0 && created.Count < freeSlots)
         {
@@ -56,7 +56,7 @@ public static class InventoryRules
     }
 
     // 依序各加 1 個（同 id 合併成一次 TryAdd），後面的道具以前面加完的背包計算；bag 是與這些道具同分類的道具
-    public static AddResult TryAddEach(IReadOnlyList<InventoryEntry> bag, IReadOnlyList<ItemDefinition> items, int bagBonus)
+    public static AddResult TryAddEach(IReadOnlyList<InventoryEntry> bag, IReadOnlyList<ItemDefinition> items, BagExpansions bagExpansions)
     {
         var current = bag.ToList();
         var created = new List<InventoryEntry>();
@@ -64,7 +64,7 @@ public static class InventoryRules
         var (accepted, discarded) = (0, 0);
         foreach (var group in items.GroupBy(item => item.Id))
         {
-            var result = TryAdd(current, group.First(), group.Count(), bagBonus);
+            var result = TryAdd(current, group.First(), group.Count(), bagExpansions);
             accepted += result.Accepted;
             discarded += result.Discarded;
             // 只有既有的格子（Id 不為 0）會被更新；不同 id 的道具不會疊到彼此的新格子上

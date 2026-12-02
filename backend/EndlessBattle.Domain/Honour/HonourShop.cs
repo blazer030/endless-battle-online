@@ -49,7 +49,7 @@ public static class HonourShop
 
         var item = items(exchange.ItemId ?? throw new InvalidOperationException($"兌換 {exchange.Id} 沒有道具也沒有傭兵"));
         var sameCategory = Delivery.After(bag, payment).Where(entry => items(entry.ItemId).Category == item.Category).ToList();
-        var added = InventoryRules.TryAdd(sameCategory, item, exchange.Quantity, character.BagBonus);
+        var added = InventoryRules.TryAdd(sameCategory, item, exchange.Quantity, BagExpansions.Legacy(character.BagBonus));
         if (added.Discarded > 0)
         {
             reasons.Add(ErrorCodes.BagFull);

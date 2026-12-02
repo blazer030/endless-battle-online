@@ -80,10 +80,10 @@ public class DepotRulesTests
     {
         var refined = TestItems.Entry(5, "sword") with { RefineLevel = 2, Holes = 1 };
 
-        var plan = DepotRules.TryTake([], Sword, refined, 1, 0);
+        var plan = DepotRules.TryTake([], Sword, refined, 1, BagExpansions.None);
 
         Assert.Equal((2, 1), (Assert.Single(plan.Created).RefineLevel, plan.Created[0].Holes));
-        Assert.Equal(["BAG_FULL"], DepotRules.TryTake(Filled(15), Sword, refined, 1, 0).Reasons);
+        Assert.Equal(["BAG_FULL"], DepotRules.TryTake(Filled(15), Sword, refined, 1, BagExpansions.None).Reasons);
     }
 
     [Fact]
@@ -91,11 +91,11 @@ public class DepotRulesTests
     {
         var bag = new[] { TestItems.Entry(1, "supply", 90) };
 
-        var plan = DepotRules.TryTake(bag, Supply, TestItems.Entry(5, "supply", 200), 20, 0);
+        var plan = DepotRules.TryTake(bag, Supply, TestItems.Entry(5, "supply", 200), 20, BagExpansions.None);
 
         Assert.Equal([(1L, 99)], plan.Updated.Select(entry => (entry.Id, entry.Quantity)));
         Assert.Equal([11], plan.Created.Select(entry => entry.Quantity));
-        Assert.Equal(["BAG_FULL"], DepotRules.TryTake(Filled(15), Supply, TestItems.Entry(5, "supply", 200), 5, 0).Reasons);
-        Assert.Equal(["INVALID_QUANTITY"], DepotRules.TryTake(bag, Supply, TestItems.Entry(5, "supply", 20), 21, 0).Reasons);
+        Assert.Equal(["BAG_FULL"], DepotRules.TryTake(Filled(15), Supply, TestItems.Entry(5, "supply", 200), 5, BagExpansions.None).Reasons);
+        Assert.Equal(["INVALID_QUANTITY"], DepotRules.TryTake(bag, Supply, TestItems.Entry(5, "supply", 20), 21, BagExpansions.None).Reasons);
     }
 }

@@ -44,7 +44,7 @@ public static class DepotRules
     // 取回背包：可堆疊的走 InventoryRules.TryAdd（背包堆疊上限 99），裝備佔一格並保留強化；
     // sameCategoryBag 是背包中同分類、沒有裝備上的道具。原因代碼：INVALID_QUANTITY、BAG_FULL
     public static DepotPlan TryTake(
-        IReadOnlyList<InventoryEntry> sameCategoryBag, ItemDefinition item, InventoryEntry entry, int quantity, int bagBonus)
+        IReadOnlyList<InventoryEntry> sameCategoryBag, ItemDefinition item, InventoryEntry entry, int quantity, BagExpansions bagExpansions)
     {
         var valid = item.IsEquipment ? quantity == 1 : quantity >= 1 && quantity <= entry.Quantity;
         if (!valid)
@@ -54,12 +54,12 @@ public static class DepotRules
 
         if (item.IsEquipment)
         {
-            return sameCategoryBag.Count >= InventoryRules.Capacity(item.Category, bagBonus)
+            return sameCategoryBag.Count >= InventoryRules.Capacity(item.Category, bagExpansions)
                 ? Rejected(ErrorCodes.BagFull)
                 : new DepotPlan([], [entry with { Id = 0, Quantity = 1 }], []);
         }
 
-        var added = InventoryRules.TryAdd(sameCategoryBag, item, quantity, bagBonus);
+        var added = InventoryRules.TryAdd(sameCategoryBag, item, quantity, bagExpansions);
         return added.Discarded > 0 ? Rejected(ErrorCodes.BagFull) : new DepotPlan([], added.NewEntries, added.UpdatedEntries);
     }
 

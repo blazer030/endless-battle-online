@@ -20,7 +20,7 @@ public class DropApplierTests
     {
         var bag = Enumerable.Range(1, 15).Select(index => TestItems.Entry(index, "sword")).ToList();
 
-        var result = DropApplier.Apply(bag, ["sword", "supply"], Find, bagBonus: 0);
+        var result = DropApplier.Apply(bag, ["sword", "supply"], Find, BagExpansions.None);
 
         Assert.Equal([true, false], result.Discarded);
         Assert.Equal(["supply"], result.NewEntries.Select(entry => entry.ItemId));
@@ -34,7 +34,7 @@ public class DropApplierTests
         var bag = Enumerable.Range(1, 14).Select(index => TestItems.Entry(index, $"other-{index}", 99))
             .Append(TestItems.Entry(15, "supply", 98)).ToList();
 
-        var result = DropApplier.Apply(bag, ["supply", "supply"], Find, bagBonus: 0);
+        var result = DropApplier.Apply(bag, ["supply", "supply"], Find, BagExpansions.None);
 
         // 第一個補到 99；第二個沒有空格也沒有堆疊空間 → 丟棄
         Assert.Equal([false, true], result.Discarded);
@@ -46,7 +46,7 @@ public class DropApplierTests
     [Fact]
     public void Drops_MergeIntoSlotsOpenedInTheSameBatch()
     {
-        var result = DropApplier.Apply([], ["supply", "supply", "ore"], Find, bagBonus: 0);
+        var result = DropApplier.Apply([], ["supply", "supply", "ore"], Find, BagExpansions.None);
 
         Assert.Equal([false, false, false], result.Discarded);
         Assert.Equal([("supply", 2), ("ore", 1)], result.NewEntries.Select(entry => (entry.ItemId, entry.Quantity)));

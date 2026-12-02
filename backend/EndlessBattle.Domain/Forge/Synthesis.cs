@@ -14,7 +14,7 @@ public static class Synthesis
     // 原因代碼依序為 MISSION_INCOMPLETE、INVALID_QUANTITY、MISSING_MATERIALS、NOT_ENOUGH_MONEY、BAG_FULL，只回第一個。
     // bag 是整個背包（不含已裝備的列）。金錢與背包都以全部成功估算，避免擲完才發現付不出或放不下
     public static IReadOnlyList<string> Check(
-        Recipe recipe, int attempts, IReadOnlyList<InventoryEntry> bag, long money, int bagBonus, Func<string, ItemDefinition> getItem,
+        Recipe recipe, int attempts, IReadOnlyList<InventoryEntry> bag, long money, BagExpansions bagExpansions, Func<string, ItemDefinition> getItem,
         IReadOnlySet<string>? completedMissionIds = null)
     {
         if (recipe.RequiredMissionId is { } missionId && completedMissionIds?.Contains(missionId) != true)
@@ -35,7 +35,7 @@ public static class Synthesis
 
         var result = getItem(recipe.ResultItemId);
         var sameCategory = AfterTaking(bag, Consumed(recipe, attempts)).Where(entry => getItem(entry.ItemId).Category == result.Category).ToList();
-        return InventoryRules.TryAdd(sameCategory, result, recipe.ResultQuantity * attempts, bagBonus).Discarded > 0 ? [ErrorCodes.BagFull] : [];
+        return InventoryRules.TryAdd(sameCategory, result, recipe.ResultQuantity * attempts, bagExpansions).Discarded > 0 ? [ErrorCodes.BagFull] : [];
     }
 
     // 每次獨立擲 rand(1, 100) ≤ 成功率（WOG syn.php:426-433）；材料一律依次數全扣

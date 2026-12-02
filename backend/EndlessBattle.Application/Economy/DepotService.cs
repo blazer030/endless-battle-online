@@ -73,7 +73,7 @@ public sealed class DepotService(
             var item = content.GetItem(entry.ItemId);
             var state = await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken);
             var sameCategory = state.Bag.Where(other => content.GetItem(other.ItemId).Category == item.Category).ToList();
-            var plan = DepotRules.TryTake(sameCategory, item, entry, quantity, character.BagBonus);
+            var plan = DepotRules.TryTake(sameCategory, item, entry, quantity, BagExpansions.Legacy(character.BagBonus));
             Check(plan, "無法取出");
 
             await characters.UpdateAsync(character, cancellationToken);

@@ -1,6 +1,6 @@
 ## 1. 擴充格數結構
 
-- [ ] 1.1 ♻️ 結構性變更（單獨 commit，行為不變）：照設計「擴充格數用 BagExpansions 值物件」新增 `Domain/Items/BagExpansions`（`SlotsFor(category)` 沒記的是 0、`Add(category, slots)` 累加、`BagExpansions.Legacy(bagBonus)` 只給道具與魔石），`InventoryRules.Capacity`／`TryAdd`／`TryAddEach`、`DepotRules.TryTake` 與所有傳 `character.BagBonus` 的呼叫端（`Shop`、`MissionRewards`、`HonourShop`、`ConsumableUse`、`InventoryService`、`ShopService`、`DepotService`、`ForgeService`、`AdventureService`）改成傳 `BagExpansions.Legacy(character.BagBonus)`；`Character.BagBonus` 暫時保留。先寫 `BagExpansionsTests`（`SlotsFor_MissingCategoryIsZero`、`Add_Accumulates`、`Legacy_GivesConsumableAndStoneOnly`），改動前後既有 `InventoryRulesTests`、`ConsumableUseTests` 與全部後端測試都綠。
+- [x] 1.1 ♻️ 結構性變更（單獨 commit，行為不變）：照設計「擴充格數用 BagExpansions 值物件」新增 `Domain/Items/BagExpansions`（`SlotsFor(category)` 沒記的是 0、`Add(category, slots)` 累加、`BagExpansions.Legacy(bagBonus)` 只給道具與魔石），`InventoryRules.Capacity`／`TryAdd`／`TryAddEach`、`DepotRules.TryTake` 與所有傳 `character.BagBonus` 的呼叫端（`Shop`、`MissionRewards`、`HonourShop`、`ConsumableUse`、`InventoryService`、`ShopService`、`DepotService`、`ForgeService`、`AdventureService`）改成傳 `BagExpansions.Legacy(character.BagBonus)`；`Character.BagBonus` 暫時保留。先寫 `BagExpansionsTests`（`SlotsFor_MissingCategoryIsZero`、`Add_Accumulates`、`Legacy_GivesConsumableAndStoneOnly`），改動前後既有 `InventoryRulesTests`、`ConsumableUseTests` 與全部後端測試都綠。
 
 ## 2. 每類擴充資料
 

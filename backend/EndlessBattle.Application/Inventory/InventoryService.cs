@@ -70,7 +70,7 @@ public sealed class InventoryService(
 
             if (slot == EquipmentSlot.Supply)
             {
-                var returned = TryReturn(state.Bag, equipped, state.Loadout.SupplyQuantity, character.BagBonus);
+                var returned = TryReturn(state.Bag, equipped, state.Loadout.SupplyQuantity, BagExpansions.Legacy(character.BagBonus));
                 await LockAsync(character, cancellationToken);
                 await equipment.SetSlotAsync(character.Id, slot, null, null, cancellationToken);
                 await ApplyReturnAsync(character.Id, equipped, returned, cancellationToken);
@@ -78,7 +78,7 @@ public sealed class InventoryService(
             else
             {
                 // 裝備的列本來就在背包表裡，只要確認放得下，清空欄位即可
-                TryReturn(state.Bag, equipped, 1, character.BagBonus);
+                TryReturn(state.Bag, equipped, 1, BagExpansions.Legacy(character.BagBonus));
                 await LockAsync(character, cancellationToken);
                 await equipment.SetSlotAsync(character.Id, slot, null, null, cancellationToken);
             }
@@ -134,7 +134,7 @@ public sealed class InventoryService(
             if (granted.Count > 0)
             {
                 var bagAfterUse = InventoryRules.InCategory(InventoryRules.AfterConsuming(state.Bag, entry, 1), granted[0].Category, content.GetItem);
-                added = InventoryRules.TryAddEach(bagAfterUse, granted, character.BagBonus);
+                added = InventoryRules.TryAddEach(bagAfterUse, granted, BagExpansions.Legacy(character.BagBonus));
                 if (added.Discarded > 0)
                 {
                     throw BagFull();
@@ -198,7 +198,7 @@ public sealed class InventoryService(
         var previous = state.Loadout.Equipped.GetValueOrDefault(EquipmentSlot.Supply);
         (InventoryEntry Entry, AddResult Result)? returning = previous is null
             ? null
-            : (previous, TryReturn(bagAfterSplit, previous, state.Loadout.SupplyQuantity, character.BagBonus));
+            : (previous, TryReturn(bagAfterSplit, previous, state.Loadout.SupplyQuantity, BagExpansions.Legacy(character.BagBonus)));
         await LockAsync(character, cancellationToken);
         if (returning is not null)
         {
@@ -220,8 +220,8 @@ public sealed class InventoryService(
     }
 
     // 卸下的道具要放回背包：同分類放不下就整筆拒絕（400 BAG_FULL），不丟棄
-    private AddResult TryReturn(IReadOnlyList<InventoryEntry> bag, InventoryEntry equipped, int quantity, int bagBonus) =>
-        Unequipping.TryReturn(bag, content.GetItem(equipped.ItemId), quantity, bagBonus, content.GetItem) ?? throw BagFull();
+    private AddResult TryReturn(IReadOnlyList<InventoryEntry> bag, InventoryEntry equipped, int quantity, BagExpansions bagExpansions) =>
+        Unequipping.TryReturn(bag, content.GetItem(equipped.ItemId), quantity, bagExpansions, content.GetItem) ?? throw BagFull();
 
     // 欄位必須先清空：裝備欄引用背包列，刪除仍被引用的列會撞外鍵
     private async Task ApplyReturnAsync(long characterId, InventoryEntry equipped, AddResult result, CancellationToken cancellationToken)
@@ -267,7 +267,7 @@ public sealed class InventoryService(
         var bag = Enum.GetValues<ItemCategory>()
             .Select(category => new BagCategory(
                 category,
-                InventoryRules.Capacity(category, character.BagBonus),
+                InventoryRules.Capacity(category, BagExpansions.Legacy(character.BagBonus)),
                 items.Where(item => item.Item.Category == category).ToList()))
             .ToList();
         var equipped = state.Loadout.Equipped

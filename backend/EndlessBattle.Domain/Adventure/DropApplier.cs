@@ -13,12 +13,12 @@ public static class DropApplier
 {
     // 依序一件一件放進背包：先堆疊、再開新格，該分類放不下就丟棄。bag 是背包中未裝備的道具（所有分類）
     public static DropApplication Apply(
-        IReadOnlyList<InventoryEntry> bag, IReadOnlyList<string> drops, Func<string, ItemDefinition> items, int bagBonus) =>
-        Apply(bag, drops.Select(itemId => new ItemQuantity(itemId, 1)).ToList(), items, bagBonus);
+        IReadOnlyList<InventoryEntry> bag, IReadOnlyList<string> drops, Func<string, ItemDefinition> items, BagExpansions bagExpansions) =>
+        Apply(bag, drops.Select(itemId => new ItemQuantity(itemId, 1)).ToList(), items, bagExpansions);
 
     // 依序一筆一筆放進背包（後面的以前面放完的背包計算），規則同上；任務獎勵也走這裡
     public static DropApplication Apply(
-        IReadOnlyList<InventoryEntry> bag, IReadOnlyList<ItemQuantity> drops, Func<string, ItemDefinition> items, int bagBonus)
+        IReadOnlyList<InventoryEntry> bag, IReadOnlyList<ItemQuantity> drops, Func<string, ItemDefinition> items, BagExpansions bagExpansions)
     {
         // 本批新開的格子先給暫時的負數 Id，後面的掉落才能合併進去；輸出時再還原成 0
         var working = bag.ToList();
@@ -30,7 +30,7 @@ public static class DropApplier
         {
             var item = items(itemId);
             var sameCategory = working.Where(entry => items(entry.ItemId).Category == item.Category).ToList();
-            var result = InventoryRules.TryAdd(sameCategory, item, quantity, bagBonus);
+            var result = InventoryRules.TryAdd(sameCategory, item, quantity, bagExpansions);
             discarded.Add(result.Discarded > 0);
 
             foreach (var entry in result.UpdatedEntries)

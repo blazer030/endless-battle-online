@@ -261,7 +261,7 @@ public sealed class AdventureService(
         }
 
         var state = await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken);
-        var applied = DropApplier.Apply(state.Bag, dropped, content.GetItem, character.BagBonus);
+        var applied = DropApplier.Apply(state.Bag, dropped, content.GetItem, BagExpansions.Legacy(character.BagBonus));
         foreach (var entry in applied.UpdatedEntries)
         {
             await inventory.UpdateQuantityAsync(character.Id, entry.Id, entry.Quantity, cancellationToken);
