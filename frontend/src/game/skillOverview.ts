@@ -114,8 +114,11 @@ export class SkillOverviewVo {
 }
 
 // 職業詳細的一個職業技能：level 0 表示尚未學習，levels 是每一級的數值列
-export type JobSkillLevel = { readonly level: number; readonly rows: readonly SkillDetailRow[] }
-export type JobSkill = {
+export type JobChoiceSkillLevel = {
+  readonly level: number
+  readonly rows: readonly SkillDetailRow[]
+}
+export type JobChoiceSkill = {
   readonly id: string
   readonly name: string
   readonly description: string
@@ -124,7 +127,7 @@ export type JobSkill = {
   readonly maxLevel: number
   readonly level: number
   readonly prerequisite: SkillPrerequisite | null
-  readonly levels: readonly JobSkillLevel[]
+  readonly levels: readonly JobChoiceSkillLevel[]
 }
 
 type JobChoiceVoParams = {
@@ -143,7 +146,7 @@ type JobChoiceVoParams = {
   proficiencyPercent: number
   eligible: boolean
   proficiency: number
-  skills: readonly JobSkill[]
+  skills: readonly JobChoiceSkill[]
 }
 
 // 轉職頁的一個職業：目前職業、熟練度、每個轉職條件有沒有達成
@@ -163,7 +166,7 @@ export class JobChoiceVo {
   readonly proficiencyPercent: number
   readonly eligible: boolean
   readonly proficiency: number
-  readonly skills: readonly JobSkill[]
+  readonly skills: readonly JobChoiceSkill[]
 
   private constructor(params: JobChoiceVoParams) {
     this.id = params.id
