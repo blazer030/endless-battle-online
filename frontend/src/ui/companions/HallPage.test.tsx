@@ -116,6 +116,9 @@ test("HireSheetDisablesWithoutMoneyOrWithContract", async () => {
 
   fireEvent.click(note("F級傭兵"))
   expect(within(sheet()).getByRole("button", { name: "僱用" })).toBeDisabled()
+  expect(within(sheet()).getByRole("button", { name: "僱用" })).not.toHaveAttribute(
+    "aria-describedby",
+  )
   expect(within(sheet()).getByText("可戰鬥 850 次")).toBeInTheDocument()
 })
 
@@ -123,8 +126,11 @@ test("HireSheetWithContractExplainsAndDisables", async () => {
   await renderHall({ current: contract(), money: 1_000_000 })
 
   fireEvent.click(note("E級傭兵"))
-  expect(within(sheet()).getByRole("button", { name: "僱用" })).toBeDisabled()
+  const seal = within(sheet()).getByRole("button", { name: "僱用" })
+  expect(seal).toBeDisabled()
   expect(sheet()).toHaveTextContent("已經和葛雷簽約了，一次只能僱用一位")
+  // 停用的原因要讓螢幕閱讀器跟著按鈕念出來
+  expect(seal).toHaveAccessibleDescription("已經和葛雷簽約了，一次只能僱用一位")
 })
 
 test("HonourOnlyHasNoSeal", async () => {

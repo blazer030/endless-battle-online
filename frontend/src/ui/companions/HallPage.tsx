@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useId, useRef, useState, type CSSProperties } from "react"
 import type { CharacterVo } from "../../game/character"
 import {
   canHire,
@@ -51,6 +51,7 @@ const noteLabel = (entry: MercenaryCatalogueEntry, hired: boolean) =>
 // 傭兵所：牆上名冊便條（F～B）＋木台上的契約；詳情與冒險地是從下方滑出的羊皮紙
 export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) => {
   const stage = useStage()
+  const noticeId = useId()
   const load = useCallback(() => api.getMercenaries(), [api])
   const { view, setView, loadFailed, event, setEvent, busy, alive, perform, run, retry } =
     useKeeperPage<MercenaryOverviewVo>({
@@ -427,7 +428,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
               <dd>{`${formatNumber(sheetEntry.deathCost)} 次`}</dd>
             </dl>
             {(sheetEntry.price === null || contract !== null) && (
-              <p className="inn-sheet__notice inn-sheet__notice--warn">
+              <p id={noticeId} className="inn-sheet__notice inn-sheet__notice--warn">
                 {sheetEntry.price === null
                   ? "只能在勳章所兌換"
                   : `已經和${contract!.name}簽約了，一次只能僱用一位`}
@@ -444,6 +445,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                 <Seal
                   className="inn-sheet__seal"
                   label="僱用"
+                  describedBy={contract !== null ? noticeId : undefined}
                   disabled={busy || !canHire(sheetEntry, contract, character.money)}
                   onClick={() => void hire(sheetEntry)}
                 />
