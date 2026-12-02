@@ -22,7 +22,6 @@ public sealed record Character(
     int? SubPlace,
     DateTimeOffset LastSettledAt,
     BagExpansions BagExpansions,
-    int DepotBonus,
     int Version)
 {
     public AdventureSettings Settings { get; init; } = AdventureSettings.Default;

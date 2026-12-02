@@ -1,13 +1,7 @@
 import { expect, test } from "vitest"
 import { InventoryVo } from "../game/inventory"
 import { makeInventory, makeItem, makeShopItem } from "../test/fixtures"
-import {
-  DepotConverter,
-  DepotMoveConverter,
-  InventoryConverter,
-  ItemUseConverter,
-  ShopItemConverter,
-} from "./inventoryData"
+import { InventoryConverter, ItemUseConverter, ShopItemConverter } from "./inventoryData"
 import { ParseError } from "./parse"
 
 // 回應本體就是 JSON：Vo 的欄位名稱與 API 相同，序列化後當成 DTO
@@ -41,7 +35,6 @@ const inventory = makeInventory([sword, supply], {
   equipment: [{ slot: "Supply", quantity: 5, item: supply }],
 })
 const inventoryDto = asDto(inventory)
-const depotDto = asDto({ entries: [makeItem({ inventoryId: 11 })], capacity: 30 })
 
 const parseFailure = (convert: () => unknown) => {
   try {
@@ -104,43 +97,6 @@ test("ShopItemConverter_MissingRequirementNamesThePath", () => {
 
 test("ShopItemConverter_IgnoresUnknownFields", () => {
   expect(ShopItemConverter.toVo({ ...asDto(makeShopItem()), stock: 3 })).not.toHaveProperty("stock")
-})
-
-test("DepotConverter_ConvertsTheWholeResponse", () => {
-  const depot = DepotConverter.toVo(depotDto)
-
-  expect(depot.capacity).toBe(30)
-  expect(depot.entries.map((entry) => entry.inventoryId)).toEqual([11])
-})
-
-test("DepotConverter_MissingCapacityNamesThePath", () => {
-  const dto = asDto(depotDto)
-  delete dto.capacity
-
-  expect(parseFailure(() => DepotConverter.toVo(dto)).path).toBe("depot.capacity")
-})
-
-test("DepotConverter_IgnoresUnknownFields", () => {
-  expect(DepotConverter.toVo({ ...depotDto, fee: 10 })).not.toHaveProperty("fee")
-})
-
-test("DepotMoveConverter_ConvertsBothSides", () => {
-  const moved = DepotMoveConverter.toVo({ inventory: inventoryDto, depot: depotDto })
-
-  expect(moved.inventory).toEqual(inventory)
-  expect(moved.depot.capacity).toBe(30)
-})
-
-test("DepotMoveConverter_MissingDepotNamesThePath", () => {
-  expect(parseFailure(() => DepotMoveConverter.toVo({ inventory: inventoryDto })).path).toBe(
-    "depotMove.depot",
-  )
-})
-
-test("DepotMoveConverter_IgnoresUnknownFields", () => {
-  expect(
-    DepotMoveConverter.toVo({ inventory: inventoryDto, depot: depotDto, note: "ok" }),
-  ).not.toHaveProperty("note")
 })
 
 const useDto = {

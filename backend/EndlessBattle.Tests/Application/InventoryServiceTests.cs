@@ -292,17 +292,6 @@ public class InventoryServiceTests
         Assert.Equal(14, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Base.Strength);
     }
 
-    // 倉庫擴充是「設定」為 5，不是累加：3 → 5（累加會變 8）
-    [Fact]
-    public async Task Use_DepotExpansionSetsNotAdds()
-    {
-        var character = await AddCharacterAsync(character => character with { DepotBonus = 3 });
-
-        await service.UseAsync(AccountId, await GiveAsync(character, "test-depot-expansion"), CancellationToken);
-
-        Assert.Equal(5, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.DepotBonus);
-    }
-
     // 背包擴充券不能從「使用」用：400 NOT_USABLE，數量不變、不寫角色
     [Fact]
     public async Task Use_RefusesBagExpansionTicket()
@@ -388,22 +377,6 @@ public class InventoryServiceTests
         Assert.Equal(["update", "update"], log);
     }
 
-    // 目前加成已 ≥ 擴充格數：400 NO_EFFECT，不消耗、不寫角色
-    [Theory]
-    [InlineData(5)]
-    [InlineData(8)]
-    public async Task Use_ExpansionRejectedWhenNoEffect(int bonus)
-    {
-        var character = await AddCharacterAsync(character => character with { DepotBonus = bonus });
-        var depot = await GiveAsync(character, "test-depot-expansion");
-
-        Assert.Equal(["NO_EFFECT"], await ReasonsAsync(() => service.UseAsync(AccountId, depot, CancellationToken)));
-
-        Assert.Equal([1], (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => entry.Quantity));
-        Assert.Empty(log);
-    }
-
-    // 容量只看同分類：道具分類 15 格全滿，卸下武器仍放得回武器分類
     [Fact]
     public async Task Unequip_IgnoresOtherFullCategories()
     {

@@ -110,7 +110,6 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
             SubPlace: 3,
             LastSettledAt: now,
             BagExpansions: BagExpansions.None,
-            DepotBonus: 0,
             Version: 0);
 
         var added = await new CharacterRepository(setupContext).AddAsync(character, cancellationToken);
@@ -118,26 +117,6 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var readContext = database.CreateDbContext();
         var stored = await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
         Assert.Equal(character with { Id = added.Id }, stored);
-    }
-
-    [Fact]
-    public async Task Character_RoundTripsDepotBonus()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var now = DateTimeOffset.UtcNow;
-        await using var context = database.CreateDbContext();
-        var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
-        var repository = new CharacterRepository(context);
-        var added = await repository.AddAsync(
-            TestCharacters.Default(accountId, UniqueName("倉庫"), 1, 1, now) with { DepotBonus = 6 }, cancellationToken);
-
-        var updated = await repository.UpdateAsync(added with { DepotBonus = 7 }, cancellationToken);
-
-        Assert.Equal(6, added.DepotBonus);
-        await using var readContext = database.CreateDbContext();
-        var stored = await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
-        Assert.Equal(7, stored!.DepotBonus);
-        Assert.Equal(updated, stored);
     }
 
     // 每類擴充格數存成 JSON，只存大於 0 的分類，讀回來相同

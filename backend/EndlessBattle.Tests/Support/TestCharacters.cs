@@ -26,6 +26,5 @@ public static class TestCharacters
         SubPlace: subPlace,
         LastSettledAt: lastSettledAt,
         BagExpansions: BagExpansions.None,
-        DepotBonus: 0,
         Version: 0);
 }

@@ -41,7 +41,6 @@ public static partial class ErrorCodes
     public const string NotEquipment = "NOT_EQUIPMENT";
     public const string JobMismatch = "JOB_MISMATCH";
     public const string NotUsable = "NOT_USABLE";
-    public const string NoEffect = "NO_EFFECT";
     public const string PetsFull = "PETS_FULL";
     public static string StatTooLow(string stat) => $"STAT_TOO_LOW:{stat}";
 
@@ -50,8 +49,6 @@ public static partial class ErrorCodes
     public const string NotForSale = "NOT_FOR_SALE";
     public const string InvalidLevel = "INVALID_LEVEL";
     public const string Equipped = "EQUIPPED";
-    public const string StackLimit = "STACK_LIMIT";
-    public const string DepotFull = "DEPOT_FULL";
     public const string LevelTooLow = "LEVEL_TOO_LOW";
     public const string UnknownRoom = "UNKNOWN_ROOM";
 

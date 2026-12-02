@@ -822,7 +822,7 @@ public class JsonGameContentTests
             [
                 "test-sword", "test-helm", "test-supply", "test-refine-stone", "test-stone", "test-ore",
                 "test-burst-blade", "test-axe", "test-heavy-sword", "test-power-ring", "test-str-potion",
-                "test-bag-expansion", "test-depot-expansion", "test-life-amulet", "test-bound-sword",
+                "test-bag-expansion", "test-life-amulet", "test-bound-sword",
                 "test-refine-stone-2", "item-1378", "item-3361", "safe-refine-stone",
                 "test-armor", "test-gloves", "test-boots", "test-medal-a", "test-medal-b", "test-capture-net", "test-key",
                 "test-arcane-refine-stone-2", "test-vigor-refine-stone", "test-stone-box", "test-pet-egg", "test-job-notes",

@@ -22,7 +22,6 @@ export const consumableKindLabels: Record<ConsumableKind, string> = {
   Capture: "捕捉道具",
   ExperienceCapsule: "經驗膠囊",
   BagExpansion: "背包擴充",
-  DepotExpansion: "倉庫擴充",
   ProficiencyBook: "熟練手冊",
   StoneBox: "魔石寶箱",
   RefineBox: "精鍊石寶箱",

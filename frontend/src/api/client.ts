@@ -10,8 +10,6 @@ import type { PetFeedVo, PetsVo } from "../game/pets"
 import type { MissionBoardVo, MissionCompletionVo } from "../game/missions"
 import type { ForgeResultVo, RecipeVo, SynthesisVo, UnsocketVo } from "../game/forge"
 import type {
-  DepotMoveVo,
-  DepotVo,
   EquipmentSlot,
   InventoryVo,
   ItemCategory,
@@ -37,13 +35,7 @@ import {
   SynthesisConverter,
   UnsocketConverter,
 } from "./forgeData"
-import {
-  DepotConverter,
-  DepotMoveConverter,
-  InventoryConverter,
-  ItemUseConverter,
-  ShopItemConverter,
-} from "./inventoryData"
+import { InventoryConverter, ItemUseConverter, ShopItemConverter } from "./inventoryData"
 import {
   HonourShopConverter,
   MercenaryHireConverter,
@@ -97,9 +89,6 @@ export type ApiClient = {
   getShop: (category: ItemCategory, level: number) => Promise<ShopItemVo[]>
   buy: (itemId: string, quantity: number) => Promise<InventoryVo>
   sell: (inventoryId: number, quantity: number) => Promise<InventoryVo>
-  getDepot: () => Promise<DepotVo>
-  store: (inventoryId: number, quantity: number) => Promise<DepotMoveVo>
-  take: (depotId: number, quantity: number) => Promise<DepotMoveVo>
   refine: (
     inventoryId: number,
     stoneInventoryId: number,
@@ -288,15 +277,6 @@ export const createApiClient = (options: {
     buy: (itemId, quantity) => requestInventory("/api/shop/buy", "POST", { itemId, quantity }),
     sell: (inventoryId, quantity) =>
       requestInventory("/api/shop/sell", "POST", { inventoryId, quantity }),
-    getDepot: async () => DepotConverter.toVo(await requestJson<unknown>("/api/depot", "GET")),
-    store: async (inventoryId, quantity) =>
-      DepotMoveConverter.toVo(
-        await requestJson<unknown>("/api/depot/store", "POST", { inventoryId, quantity }),
-      ),
-    take: async (depotId, quantity) =>
-      DepotMoveConverter.toVo(
-        await requestJson<unknown>("/api/depot/take", "POST", { depotId, quantity }),
-      ),
     refine: (inventoryId, stoneInventoryId, useSafeStone) =>
       requestForge("/api/forge/refine", "POST", {
         inventoryId,

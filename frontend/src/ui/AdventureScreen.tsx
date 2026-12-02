@@ -285,7 +285,7 @@ export function AdventureScreen({
             <SkillsScreen api={api} refreshSignal={refreshSignals.skills} />
           </div>
         )}
-        {/* 背包分頁每次打開才載入，背包、商店與倉庫都是最新的 */}
+        {/* 背包分頁每次打開才載入，背包與商店都是最新的 */}
         {tab === "bag" && (
           <div className="adventure__sheet">
             <BagScreen

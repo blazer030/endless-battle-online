@@ -9,7 +9,6 @@ public enum ConsumableKind
     Supply,
     StatPotion,
     BagExpansion,
-    DepotExpansion,
     Capture,
     StoneBox,
     RefineBox,

@@ -671,83 +671,6 @@
         }
       }
     },
-    "/api/depot": {
-      "get": {
-        "tags": [
-          "Depot"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DepotResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/depot/store": {
-      "post": {
-        "tags": [
-          "Depot"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StoreRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DepotMoveResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/depot/take": {
-      "post": {
-        "tags": [
-          "Depot"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TakeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DepotMoveResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/forge/refine": {
       "post": {
         "tags": [
@@ -2722,7 +2645,6 @@
           "Supply",
           "StatPotion",
           "BagExpansion",
-          "DepotExpansion",
           "Capture",
           "StoneBox",
           "RefineBox",
@@ -2806,40 +2728,6 @@
               "null",
               "string"
             ]
-          }
-        }
-      },
-      "DepotMoveResponse": {
-        "required": [
-          "inventory",
-          "depot"
-        ],
-        "type": "object",
-        "properties": {
-          "inventory": {
-            "$ref": "#/components/schemas/InventoryResponse"
-          },
-          "depot": {
-            "$ref": "#/components/schemas/DepotResponse"
-          }
-        }
-      },
-      "DepotResponse": {
-        "required": [
-          "entries",
-          "capacity"
-        ],
-        "type": "object",
-        "properties": {
-          "entries": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InventoryItemResponse"
-            }
-          },
-          "capacity": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
@@ -6040,29 +5928,6 @@
           }
         }
       },
-      "StoreRequest": {
-        "required": [
-          "inventoryId",
-          "quantity"
-        ],
-        "type": "object",
-        "properties": {
-          "inventoryId": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int64"
-          },
-          "quantity": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
       "SubPlaceResponse": {
         "required": [
           "index",
@@ -6119,29 +5984,6 @@
             ]
           },
           "attempts": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "TakeRequest": {
-        "required": [
-          "depotId",
-          "quantity"
-        ],
-        "type": "object",
-        "properties": {
-          "depotId": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int64"
-          },
-          "quantity": {
             "type": [
               "null",
               "integer"
@@ -6398,9 +6240,6 @@
     },
     {
       "name": "Shop"
-    },
-    {
-      "name": "Depot"
     },
     {
       "name": "Forge"

@@ -59,8 +59,6 @@ public partial class Character
 
     public string BagExpansions { get; set; } = null!;
 
-    public int DepotBonus { get; set; }
-
     public sbyte? AttackPreference { get; set; }
 
     public sbyte PotionHpPercent { get; set; }
@@ -78,8 +76,6 @@ public partial class Character
     public virtual ICollection<CharacterAreaPass> CharacterAreaPasses { get; set; } = new List<CharacterAreaPass>();
 
     public virtual ICollection<CharacterBuff> CharacterBuffs { get; set; } = new List<CharacterBuff>();
-
-    public virtual ICollection<CharacterDepot> CharacterDepots { get; set; } = new List<CharacterDepot>();
 
     public virtual ICollection<CharacterEquipment> CharacterEquipments { get; set; } = new List<CharacterEquipment>();
 

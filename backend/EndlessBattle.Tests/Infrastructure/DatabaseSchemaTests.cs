@@ -48,6 +48,24 @@ public class DatabaseSchemaTests(MySqlDatabaseFixture database)
         Assert.Empty(columns);
     }
 
+    // 倉庫與銀行已拿掉：沒有 character_depot 表，也沒有 bank、depot_bonus 欄位
+    [Fact]
+    public async Task Depot_TableIsGone()
+    {
+        await using var context = database.CreateDbContext();
+
+        var leftovers = await context.Database.SqlQueryRaw<string>(
+            """
+            SELECT TABLE_NAME AS Value FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'character_depot'
+            UNION ALL
+            SELECT COLUMN_NAME FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'characters' AND COLUMN_NAME IN ('bank', 'depot_bonus')
+            """).ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(leftovers);
+    }
+
     [Fact]
     public async Task Characters_HasNoSpecialAttackNameColumn()
     {
@@ -158,16 +176,13 @@ public class DatabaseSchemaTests(MySqlDatabaseFixture database)
         await using var context = database.CreateDbContext();
         var inventory = new CharacterInventory { CharacterId = characterId, ItemId = "sword", Quantity = 1 };
         context.CharacterInventories.Add(inventory);
-        context.CharacterDepots.Add(new CharacterDepot { CharacterId = characterId, ItemId = "potion", Quantity = 2 });
         await context.SaveChangesAsync(cancellationToken);
         context.CharacterEquipments.Add(new CharacterEquipment { CharacterId = characterId, Slot = "Weapon", InventoryId = inventory.Id });
         await context.SaveChangesAsync(cancellationToken);
 
         await using var reader = database.CreateDbContext();
         Assert.Equal("Weapon", (await reader.CharacterEquipments.SingleAsync(row => row.CharacterId == characterId, cancellationToken)).Slot);
-        Assert.Equal(2, (await reader.CharacterDepots.SingleAsync(row => row.CharacterId == characterId, cancellationToken)).Quantity);
         var stored = await reader.Characters.SingleAsync(character => character.Id == characterId, cancellationToken);
-        Assert.Equal(0, stored.DepotBonus);
         Assert.Equal("{}", stored.BagExpansions);
     }
 

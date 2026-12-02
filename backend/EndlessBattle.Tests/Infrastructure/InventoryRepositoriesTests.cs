@@ -232,39 +232,6 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
         Assert.Empty((await GetLoadoutAsync(other)).Equipped);
     }
 
-    [Fact]
-    public async Task Depot_RoundTrips()
-    {
-        var characterId = await CreateCharacterAsync();
-        var bonus = new StatBonus(0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0);
-        var sockets = new[] { new SocketedStone(1, "test-stone", bonus) };
-        var entry = new InventoryEntry(0, "test-sword", 1, 2, bonus, sockets, 1);
-
-        long id;
-        await using (var context = database.CreateDbContext())
-        {
-            id = await new DepotRepository(context, TestGameContent.Instance).AddAsync(characterId, entry, CancellationToken);
-        }
-
-        await using (var context = database.CreateDbContext())
-        {
-            var repository = new DepotRepository(context, TestGameContent.Instance);
-            var stored = Assert.Single(await repository.ListAsync(characterId, CancellationToken));
-            Assert.Equal((id, "test-sword", 1, 2, 1), (stored.Id, stored.ItemId, stored.Quantity, stored.RefineLevel, stored.Holes));
-            Assert.Equal(bonus, stored.RefineBonus);
-            Assert.Equal(sockets, stored.Sockets);
-            await repository.UpdateQuantityAsync(characterId, id, 4, CancellationToken);
-        }
-
-        await using (var context = database.CreateDbContext())
-        {
-            var repository = new DepotRepository(context, TestGameContent.Instance);
-            Assert.Equal(4, Assert.Single(await repository.ListAsync(characterId, CancellationToken)).Quantity);
-            await repository.RemoveAsync(characterId, id, CancellationToken);
-            Assert.Empty(await repository.ListAsync(characterId, CancellationToken));
-        }
-    }
-
     // 直接寫入資料庫，模擬內容檔移除了這個道具 id
     private async Task<long> InsertRawInventoryAsync(long characterId, string itemId, string? sockets = null)
     {
@@ -285,20 +252,14 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
         {
             await context.Database.ExecuteSqlRawAsync(
                 "INSERT INTO character_equipment (character_id, slot, inventory_id) VALUES ({0}, 'Weapon', {1})", [characterId, removed], CancellationToken);
-            await context.Database.ExecuteSqlRawAsync(
-                "INSERT INTO character_depot (character_id, item_id, quantity) VALUES ({0}, 'removed-item', 1), ({0}, 'test-supply', 2)",
-                [characterId], CancellationToken);
         }
 
         Assert.Equal([sword], (await ListInventoryAsync(characterId)).Select(entry => entry.Id));
         Assert.Empty((await GetLoadoutAsync(characterId)).Equipped);
         await using (var context = database.CreateDbContext())
         {
-            var depot = await new DepotRepository(context, TestGameContent.Instance).ListAsync(characterId, CancellationToken);
-            Assert.Equal(["test-supply"], depot.Select(entry => entry.ItemId));
             // 資料庫保留那幾列，內容加回來就恢復
             Assert.Equal(2, await context.CharacterInventories.CountAsync(row => row.CharacterId == characterId, CancellationToken));
-            Assert.Equal(2, await context.CharacterDepots.CountAsync(row => row.CharacterId == characterId, CancellationToken));
         }
     }
 

@@ -20,8 +20,6 @@ public partial class EndlessBattleDbContext : DbContext
 
     public virtual DbSet<CharacterBuff> CharacterBuffs { get; set; }
 
-    public virtual DbSet<CharacterDepot> CharacterDepots { get; set; }
-
     public virtual DbSet<CharacterEquipment> CharacterEquipments { get; set; }
 
     public virtual DbSet<CharacterInventory> CharacterInventories { get; set; }
@@ -113,7 +111,6 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasMaxLength(64)
                 .HasColumnName("current_stage_id");
             entity.Property(e => e.CurrentSubPlace).HasColumnName("current_sub_place");
-            entity.Property(e => e.DepotBonus).HasColumnName("depot_bonus");
             entity.Property(e => e.Element)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("element");
@@ -210,35 +207,6 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasForeignKey(d => d.CharacterId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_character_buffs_character");
-        });
-
-        modelBuilder.Entity<CharacterDepot>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PRIMARY");
-
-            entity.ToTable("character_depot");
-
-            entity.HasIndex(e => e.CharacterId, "ix_character_depot_character");
-
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.CharacterId).HasColumnName("character_id");
-            entity.Property(e => e.Holes).HasColumnName("holes");
-            entity.Property(e => e.ItemId)
-                .HasMaxLength(32)
-                .HasColumnName("item_id");
-            entity.Property(e => e.Quantity).HasColumnName("quantity");
-            entity.Property(e => e.RefineBonus)
-                .HasColumnType("json")
-                .HasColumnName("refine_bonus");
-            entity.Property(e => e.RefineLevel).HasColumnName("refine_level");
-            entity.Property(e => e.Sockets)
-                .HasColumnType("json")
-                .HasColumnName("sockets");
-
-            entity.HasOne(d => d.Character).WithMany(p => p.CharacterDepots)
-                .HasForeignKey(d => d.CharacterId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_character_depot_character");
         });
 
         modelBuilder.Entity<CharacterEquipment>(entity =>

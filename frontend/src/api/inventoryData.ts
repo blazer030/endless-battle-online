@@ -1,7 +1,5 @@
 import {
   consumableKinds,
-  DepotMoveVo,
-  DepotVo,
   equipmentSlotIds,
   InventoryVo,
   itemCategoryIds,
@@ -146,26 +144,6 @@ export const ShopItemConverter = {
       requires: toRequirement(dto.requires, `${path}.requires`),
       holes: parseNumber(dto.holes, `${path}.holes`),
       refineMax: parseNumber(dto.refineMax, `${path}.refineMax`),
-    })
-  },
-}
-
-export const DepotConverter = {
-  toVo(value: unknown, path = "depot"): DepotVo {
-    const dto = parseObject(value, path)
-    return DepotVo.create({
-      entries: parseArray(dto.entries, `${path}.entries`, toInventoryItem),
-      capacity: parseNumber(dto.capacity, `${path}.capacity`),
-    })
-  },
-}
-
-export const DepotMoveConverter = {
-  toVo(value: unknown, path = "depotMove"): DepotMoveVo {
-    const dto = parseObject(value, path)
-    return DepotMoveVo.create({
-      inventory: InventoryConverter.toVo(dto.inventory, `${path}.inventory`),
-      depot: DepotConverter.toVo(dto.depot, `${path}.depot`),
     })
   },
 }

@@ -973,119 +973,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/depot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DepotResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/depot/store": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["StoreRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DepotMoveResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/depot/take": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["TakeRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DepotMoveResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/forge/refine": {
         parameters: {
             query?: never;
@@ -2514,7 +2401,7 @@ export interface components {
         /** @enum {unknown} */
         CombatSide: "Player" | "Monster";
         /** @enum {unknown} */
-        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "DepotExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ProficiencyBook" | "ExperienceCapsule" | "Elixir";
+        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ProficiencyBook" | "ExperienceCapsule" | "Elixir";
         CreateCharacterRequest: {
             name: null | string;
             /** Format: int32 */
@@ -2529,15 +2416,6 @@ export interface components {
         CredentialsRequest: {
             username: null | string;
             password: null | string;
-        };
-        DepotMoveResponse: {
-            inventory: components["schemas"]["InventoryResponse"];
-            depot: components["schemas"]["DepotResponse"];
-        };
-        DepotResponse: {
-            entries: components["schemas"]["InventoryItemResponse"][];
-            /** Format: int32 */
-            capacity: number;
         };
         DrillRequest: {
             /** Format: int64 */
@@ -3392,12 +3270,6 @@ export interface components {
             /** Format: int32 */
             maxManaPoints: number;
         };
-        StoreRequest: {
-            /** Format: int64 */
-            inventoryId: null | number;
-            /** Format: int32 */
-            quantity: null | number;
-        };
         SubPlaceResponse: {
             /** Format: int32 */
             index: number;
@@ -3416,12 +3288,6 @@ export interface components {
             recipeId: null | string;
             /** Format: int32 */
             attempts: null | number;
-        };
-        TakeRequest: {
-            /** Format: int64 */
-            depotId: null | number;
-            /** Format: int32 */
-            quantity: null | number;
         };
         UnequipRequest: {
             slot: null | components["schemas"]["EquipmentSlot"];

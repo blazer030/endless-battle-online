@@ -60,7 +60,6 @@ public static class CharacterFactory
             SubPlace: startingSubPlace,
             LastSettledAt: now,
             BagExpansions: BagExpansions.None,
-            DepotBonus: 0,
             Version: 0);
     }
 

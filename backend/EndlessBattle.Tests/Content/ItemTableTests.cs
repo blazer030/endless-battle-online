@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Forge;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Infrastructure.Content;
@@ -47,11 +48,35 @@ public partial class ItemTableTests
         Assert.Equal(["bag-expansion-ticket"], Content.AllItems.Where(item => item.Consumable == ConsumableKind.BagExpansion).Select(item => item.Id));
     }
 
+    // 倉庫已拿掉：7 種倉庫櫃與做倉庫櫃的 3 個配方刪除，沒有倉庫擴充道具
+    [Fact]
+    public void Items_HaveNoDepotCabinets()
+    {
+        string[] cabinets = ["item-1838", "item-1839", "item-1840", "item-1841", "item-1850", "item-1851", "item-1852"];
+        string[] recipes = ["recipe-168", "recipe-169", "recipe-170"];
+
+        Assert.DoesNotContain(Content.AllItems, item => cabinets.Contains(item.Id));
+        Assert.DoesNotContain(Content.AllRecipes, recipe => recipes.Contains(recipe.Id));
+        Assert.DoesNotContain(Content.AllItems, item => item.Consumable.ToString() == "DepotExpansion");
+    }
+
+    // 原本掉 5 格倉庫櫃的兩隻怪改掉背包擴充券，機率不變
+    [Theory]
+    [InlineData("monster-399")]
+    [InlineData("monster-409")]
+    public void Monsters_DropTicketInsteadOfCabinet(string monsterId)
+    {
+        var drops = Content.AllMonsters.Single(monster => monster.Id == monsterId).Drops;
+
+        Assert.Contains(new DropEntry("bag-expansion-ticket", 370), drops);
+        Assert.DoesNotContain(drops, drop => drop.ItemId == "item-1838");
+    }
+
     [Fact]
     public void Recipes_UseShippedItems()
     {
-        // 原版 196 筆配方，成品與材料都是匯入的原版道具
-        Assert.Equal(196, Content.AllRecipes.Count);
+        // 原版 196 筆配方扣掉做倉庫櫃的 3 筆，成品與材料都是匯入的原版道具
+        Assert.Equal(193, Content.AllRecipes.Count);
         Assert.All(Content.AllRecipes, recipe =>
         {
             Assert.Matches(OriginalRecipeId(), recipe.Id);

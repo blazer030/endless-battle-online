@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useState } from "react"
 import { ApiError, type ApiClient } from "../api/client"
 import { GenericErrorText } from "../game/errorText"
 import {
-  bagItems,
   bagSlotsOf,
   bonusText,
   canAfford,
@@ -28,7 +27,6 @@ import {
   type JobName,
 } from "../game/inventory"
 import type {
-  DepotVo,
   EquipmentSlot,
   InventoryItem,
   InventoryVo,
@@ -60,9 +58,6 @@ export type BagApi = Pick<
   | "getShop"
   | "buy"
   | "sell"
-  | "getDepot"
-  | "store"
-  | "take"
   | "getMyCharacter"
   | keyof ForgeApi
 >
@@ -78,13 +73,12 @@ type Props = {
   initialPage?: SubPage
 }
 
-export type SubPage = "bag" | "equipment" | "shop" | "depot" | "forge"
+export type SubPage = "bag" | "equipment" | "shop" | "forge"
 
 const subPages: { id: SubPage; label: string }[] = [
   { id: "bag", label: "背包" },
   { id: "equipment", label: "裝備" },
   { id: "shop", label: "商店" },
-  { id: "depot", label: "倉庫" },
   { id: "forge", label: "鍛造" },
 ]
 
@@ -151,8 +145,6 @@ export function BagScreen({
         return <EquipmentPage api={api} inventory={current} {...shared} />
       case "shop":
         return <ShopPage api={api} {...shared} />
-      case "depot":
-        return <DepotPage api={api} inventory={current} busy={busy} mutate={mutate} />
       case "forge":
         return (
           <ForgePage
@@ -364,18 +356,6 @@ function BagPage({
                             {`賣出（${formatNumber(sellPrice(item.price, quantity))}）`}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          className="bag__action"
-                          disabled={busy}
-                          onClick={() =>
-                            void act(async () => ({
-                              inventory: (await api.store(item.inventoryId, quantity)).inventory,
-                            }))
-                          }
-                        >
-                          存入倉庫
-                        </button>
                       </div>
                       {confirmingSale && (
                         <p className="bag__warning crimson-text">精鍊與鑲嵌不會補償，確定賣出？</p>
@@ -665,148 +645,5 @@ function ShopPage({ api, character, busy, mutate, jobNames }: PageProps) {
         </TabPanel>
       </TabPanel>
     </section>
-  )
-}
-
-function DepotPage({
-  api,
-  inventory,
-  busy,
-  mutate,
-}: {
-  api: BagApi
-  inventory: InventoryVo
-  busy: boolean
-  mutate: Mutate
-}) {
-  const bagId = useId()
-  const depotId = useId()
-  const [depot, setDepot] = useState<DepotVo | null>(null)
-  const [loadError, setLoadError] = useState(false)
-  const [quantities, setQuantities] = useState<Record<string, number>>({})
-  const [error, setError] = useState<{ key: string; message: string } | null>(null)
-
-  const load = useCallback(
-    () =>
-      api.getDepot().then(
-        (loaded) => {
-          setDepot(loaded)
-          setLoadError(false)
-        },
-        () => setLoadError(true),
-      ),
-    [api],
-  )
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  const move = async (key: string, action: () => ReturnType<BagApi["store"]>) => {
-    setError(null)
-    const message = await mutate(async () => {
-      const moved = await action()
-      setDepot(moved.depot)
-      return { inventory: moved.inventory }
-    })
-    if (message === null) setQuantities((current) => ({ ...current, [key]: 1 }))
-    else setError({ key, message })
-  }
-
-  const row = (key: string, item: InventoryItem, label: string, onMove: (n: number) => void) => {
-    const quantity = quantities[key] ?? 1
-    return (
-      <li key={key} className="bag__item">
-        <ItemName item={item} />
-        <div className="bag__buy">
-          {!isEquipment(item.category) && item.quantity > 1 && (
-            <QuantityStepper
-              value={quantity}
-              max={item.quantity}
-              disabled={busy}
-              onChange={(next) => setQuantities((current) => ({ ...current, [key]: next }))}
-            />
-          )}
-          <button
-            type="button"
-            className="bag__action"
-            disabled={busy}
-            onClick={() => onMove(quantity)}
-          >
-            {label}
-          </button>
-        </div>
-        {error?.key === key && (
-          <p className="error" role="alert">
-            {error.message}
-          </p>
-        )}
-      </li>
-    )
-  }
-
-  if (loadError) {
-    return (
-      <section className="bag__card">
-        <p className="error" role="alert">
-          無法載入倉庫。
-        </p>
-        <div className="actions">
-          <button type="button" onClick={() => void load()}>
-            重試
-          </button>
-        </div>
-      </section>
-    )
-  }
-  if (depot === null) return <p className="bag__empty">載入中…</p>
-
-  const carried = bagItems(inventory)
-  return (
-    <>
-      <section className="bag__card" aria-labelledby={depotId}>
-        <h3 id={depotId} className="bag__panel-title">
-          倉庫
-        </h3>
-        <p className="bag__usage">{`倉庫 ${depot.entries.length}/${depot.capacity}`}</p>
-        {depot.entries.length === 0 ? (
-          <p className="bag__empty">倉庫是空的</p>
-        ) : (
-          <ul className="bag__list">
-            {depot.entries.map((item) =>
-              row(
-                `depot-${item.inventoryId}`,
-                item,
-                "取出",
-                (quantity) =>
-                  void move(`depot-${item.inventoryId}`, () =>
-                    api.take(item.inventoryId, quantity),
-                  ),
-              ),
-            )}
-          </ul>
-        )}
-      </section>
-      <section className="bag__card" aria-labelledby={bagId}>
-        <h3 id={bagId} className="bag__panel-title">
-          背包
-        </h3>
-        {carried.length === 0 ? (
-          <p className="bag__empty">背包是空的</p>
-        ) : (
-          <ul className="bag__list">
-            {carried.map((item) =>
-              row(
-                `bag-${item.inventoryId}`,
-                item,
-                "存入",
-                (quantity) =>
-                  void move(`bag-${item.inventoryId}`, () => api.store(item.inventoryId, quantity)),
-              ),
-            )}
-          </ul>
-        )}
-      </section>
-    </>
   )
 }

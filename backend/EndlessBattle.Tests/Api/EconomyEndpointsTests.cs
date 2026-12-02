@@ -135,70 +135,30 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Depot_StoresAndTakes()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var (client, characterId) = await CreateCharacterAsync(factory);
-        var sword = await GiveAsync(characterId, "test-sword");
-
-        var stored = await ReadAsync(await client.PostAsJsonAsync("/api/depot/store", new { inventoryId = sword, quantity = 1 }, CancellationToken));
-
-        Assert.Empty(Category(stored.GetProperty("inventory"), "Weapon").GetProperty("items").EnumerateArray());
-        var entry = Assert.Single(stored.GetProperty("depot").GetProperty("entries").EnumerateArray());
-        Assert.Equal(20, stored.GetProperty("depot").GetProperty("capacity").GetInt32());
-
-        var listed = await client.GetFromJsonAsync<JsonElement>("/api/depot", CancellationToken);
-        Assert.Single(listed.GetProperty("entries").EnumerateArray());
-
-        var taken = await ReadAsync(await client.PostAsJsonAsync(
-            "/api/depot/take", new { depotId = entry.GetProperty("inventoryId").GetInt64(), quantity = 1 }, CancellationToken));
-
-        Assert.Empty(taken.GetProperty("depot").GetProperty("entries").EnumerateArray());
-        Assert.Single(Category(taken.GetProperty("inventory"), "Weapon").GetProperty("items").EnumerateArray());
-    }
-
-    [Fact]
-    public async Task Depot_PreservesEnhancementsThroughStoreAndTake()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var (client, characterId) = await CreateCharacterAsync(factory);
-        var sword = await GiveAsync(characterId, "test-sword");
-        await using (var context = database.CreateDbContext())
-        {
-            await new InventoryRepository(context, TestGameContent.Instance).UpdateEnhancementAsync(
-                characterId, sword, 2, StatBonus.Zero with { Attack = 3 }, [new SocketedStone(1, "test-stone", StatBonus.Zero with { Attack = 5 })], 1, CancellationToken);
-        }
-
-        var stored = await ReadAsync(await client.PostAsJsonAsync("/api/depot/store", new { inventoryId = sword, quantity = 1 }, CancellationToken));
-        var depotId = stored.GetProperty("depot").GetProperty("entries")[0].GetProperty("inventoryId").GetInt64();
-        await ReadAsync(await client.PostAsJsonAsync("/api/depot/take", new { depotId, quantity = 1 }, CancellationToken));
-
-        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
-        var item = Assert.Single(Category(inventory, "Weapon").GetProperty("items").EnumerateArray());
-        Assert.Equal(2, item.GetProperty("refineLevel").GetInt32());
-        Assert.Equal(3, item.GetProperty("refineBonus").GetProperty("attack").GetInt32());
-        Assert.Equal(1, item.GetProperty("holes").GetInt32());
-        var socket = Assert.Single(item.GetProperty("sockets").EnumerateArray());
-        Assert.Equal("test-stone", socket.GetProperty("stoneId").GetString());
-        Assert.Equal(5, socket.GetProperty("rolled").GetProperty("attack").GetInt32());
-    }
-
-    [Fact]
-    public async Task Take_Returns400_WhenDepotItemMissing()
+    // 倉庫已拿掉：三條路由都 404
+    [Theory]
+    [InlineData("GET", "/api/depot")]
+    [InlineData("POST", "/api/depot/store")]
+    [InlineData("POST", "/api/depot/take")]
+    public async Task Depot_RoutesAreGone(string method, string path)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, _) = await CreateCharacterAsync(factory);
+        var request = new HttpRequestMessage(new HttpMethod(method), path);
+        if (method == "POST")
+        {
+            request.Content = JsonContent.Create(new { inventoryId = 1, depotId = 1, quantity = 1 });
+        }
 
-        var response = await client.PostAsJsonAsync("/api/depot/take", new { depotId = 999999, quantity = 1 }, CancellationToken);
+        var response = await client.SendAsync(request, CancellationToken);
 
-        Assert.Equal(["ITEM_NOT_FOUND"], await ReasonsOf400Async(response));
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Theory]
     [InlineData("GET", "/api/shop?category=Weapon&level=1")]
     [InlineData("POST", "/api/shop/buy")]
-    [InlineData("GET", "/api/depot")]
+    [InlineData("POST", "/api/shop/sell")]
     public async Task Economy_RequiresAuthentication(string method, string path)
     {
         await using var factory = new EndlessBattleApiFactory(database);
@@ -209,7 +169,6 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
     }
 
     [Theory]
-    [InlineData("GET", "/api/depot")]
     [InlineData("POST", "/api/shop/sell")]
     public async Task Economy_Returns404_WithoutCharacter(string method, string path)
     {

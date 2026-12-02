@@ -4,7 +4,7 @@ import { buffLabel, durationMinutes, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
 import type { CharacterVo } from "./character"
 
-// 背包、商店、倉庫與道具使用的資料（來自 /api/inventory、/api/shop、/api/depot），由 api/inventoryData.ts 轉換
+// 背包、商店與道具使用的資料（來自 /api/inventory、/api/shop），由 api/inventoryData.ts 轉換
 export const itemCategoryIds = [
   "Weapon",
   "Head",
@@ -26,7 +26,6 @@ export const consumableKinds = [
   "Supply",
   "StatPotion",
   "BagExpansion",
-  "DepotExpansion",
   "Capture",
   "StoneBox",
   "RefineBox",
@@ -177,39 +176,6 @@ export class ShopItemVo {
   }
 }
 
-// 倉庫的一筆的 inventoryId 是倉庫的 id（取出時用）
-type DepotVoParams = { entries: readonly InventoryItem[]; capacity: number }
-
-export class DepotVo {
-  readonly entries: readonly InventoryItem[]
-  readonly capacity: number
-
-  private constructor(params: DepotVoParams) {
-    this.entries = params.entries
-    this.capacity = params.capacity
-  }
-
-  static create(params: DepotVoParams): DepotVo {
-    return new DepotVo(params)
-  }
-}
-
-type DepotMoveVoParams = { inventory: InventoryVo; depot: DepotVo }
-
-export class DepotMoveVo {
-  readonly inventory: InventoryVo
-  readonly depot: DepotVo
-
-  private constructor(params: DepotMoveVoParams) {
-    this.inventory = params.inventory
-    this.depot = params.depot
-  }
-
-  static create(params: DepotMoveVoParams): DepotMoveVo {
-    return new DepotMoveVo(params)
-  }
-}
-
 // obtained 是寶箱抽到的道具名稱；petName 是孵出的寵物；buff 是喝下的密藥
 type ItemUseVoParams = {
   inventory: InventoryVo
@@ -297,7 +263,6 @@ export const isSupply = (item: InventoryItem) =>
 const usableKinds: ReadonlySet<InventoryItem["consumable"]> = new Set([
   "StatPotion",
   "BagExpansion",
-  "DepotExpansion",
   "StoneBox",
   "RefineBox",
   "PetEgg",
@@ -465,20 +430,17 @@ const fixedReasonTexts: Record<string, string> = {
   NOT_STONE: "這不是魔石",
   WRONG_STONE_LEVEL: "精鍊石等級不符",
   BAG_FULL: "背包已滿",
-  DEPOT_FULL: "倉庫已滿",
   EQUIPPED: "請先卸下這件裝備",
   INVALID_LEVEL: "商店等級不正確",
   INVALID_QUANTITY: "數量不正確",
   ITEM_NOT_FOUND: "找不到這件道具",
   JOB_MISMATCH: "職業不符",
-  NO_EFFECT: "使用後沒有效果",
   NOT_ENOUGH_MONEY: "金錢不足",
   NOT_EQUIPMENT: "這不是裝備",
   NOT_FOR_SALE: "商店沒有販售這個品項",
   NOT_USABLE: "這個道具不能直接使用",
   PETS_FULL: "牧場已滿，最多只能擁有3隻寵物",
   SLOT_EMPTY: "這一欄沒有裝備",
-  STACK_LIMIT: "已達堆疊上限",
   UNKNOWN_ROOM: "沒有這個房間",
 }
 

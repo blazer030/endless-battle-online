@@ -71,18 +71,18 @@ public class HonourEndpointsTests(MySqlDatabaseFixture database)
             mercenary.GetProperty("rewardName").GetString(), mercenary.GetProperty("affordable").GetBoolean()));
     }
 
-    // 規格 honour「Honour listing」：勳章只算背包，存進倉庫的不算
+    // 規格 honour「Honour listing」：勳章從背包數，分在兩疊的加總
     [Fact]
-    public async Task Honour_CountsMedalsInTheBagOnly()
+    public async Task Honour_CountsMedalsInTheBag()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        var medals = await GiveAsync(factory, client, "test-medal-a", 3);
-        await ReadOkAsync(await client.PostAsJsonAsync("/api/depot/store", new { inventoryId = medals, quantity = 2 }, CancellationToken));
+        await GiveAsync(factory, client, "test-medal-a", 1);
+        await GiveAsync(factory, client, "test-medal-a", 2);
 
         var shop = await ReadOkAsync(await client.GetAsync("/api/honour", CancellationToken));
 
-        Assert.Equal(1, shop.GetProperty("medals")[0].GetProperty("owned").GetInt32());
+        Assert.Equal(3, shop.GetProperty("medals")[0].GetProperty("owned").GetInt32());
     }
 
     [Fact]

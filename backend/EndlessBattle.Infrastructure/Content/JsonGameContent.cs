@@ -788,7 +788,7 @@ public sealed class JsonGameContent : IGameContent
             Require(item.Consumable == ConsumableKind.None, $"道具 {id} 不是消耗品，consumable 必須為 None");
         }
 
-        var usesAmount = item.Consumable is ConsumableKind.BagExpansion or ConsumableKind.DepotExpansion or ConsumableKind.Capture
+        var usesAmount = item.Consumable is ConsumableKind.BagExpansion or ConsumableKind.Capture
             or ConsumableKind.StoneBox or ConsumableKind.RefineBox or ConsumableKind.PetEgg
             or ConsumableKind.ProficiencyBook or ConsumableKind.ExperienceCapsule;
         // 先檢查該種消耗品自己需要的欄位，再檢查用不到的欄位為 0

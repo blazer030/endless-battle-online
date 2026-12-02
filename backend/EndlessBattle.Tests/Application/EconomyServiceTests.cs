@@ -20,21 +20,18 @@ public class EconomyServiceTests
     private readonly LoggingCharacterRepository characters;
     private readonly InMemoryInventoryRepository inventory = new();
     private readonly InMemoryEquipmentRepository equipment;
-    private readonly InMemoryDepotRepository depot = new();
     private readonly InMemoryUnitOfWork unitOfWork;
     private readonly InventoryService inventoryService;
     private readonly ShopService shop;
-    private readonly DepotService depotService;
 
     public EconomyServiceTests()
     {
         characters = new LoggingCharacterRepository(log);
         equipment = new InMemoryEquipmentRepository(inventory);
-        unitOfWork = new InMemoryUnitOfWork(characters, inventory, equipment, depot);
+        unitOfWork = new InMemoryUnitOfWork(characters, inventory, equipment);
         inventoryService = TestInventoryServices.Create(
             characters, inventory, equipment, Content, new FakeClock(DateTimeOffset.UnixEpoch), new FixedSeedRandomFactory(1), unitOfWork);
         shop = new ShopService(characters, inventory, equipment, Content, inventoryService, unitOfWork);
-        depotService = new DepotService(characters, inventory, equipment, depot, Content, inventoryService, unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -213,165 +210,6 @@ public class EconomyServiceTests
         Assert.Equal(2000, (await ReloadAsync()).Money);
     }
 
-    // 精鍊與鑲嵌存進倉庫、再取回都保留
-    [Fact]
-    public async Task Depot_StoresAndTakes()
-    {
-        var character = await AddCharacterAsync();
-        var id = await inventory.AddAsync(
-            character.Id,
-            TestItems.Entry(0, "test-sword") with { RefineLevel = 3, RefineBonus = StatBonus.Zero with { Attack = 4 }, Holes = 1 },
-            CancellationToken);
-
-        var stored = await depotService.StoreAsync(AccountId, id, 1, CancellationToken);
-
-        Assert.Empty(BagOf(stored.Inventory, ItemCategory.Weapon));
-        var inDepot = Assert.Single(stored.Depot.Entries).Entry;
-        Assert.Equal((3, 4, 1), (inDepot.RefineLevel, inDepot.RefineBonus.Attack, inDepot.Holes));
-        Assert.Equal(20, stored.Depot.Capacity);
-
-        var taken = await depotService.TakeAsync(AccountId, inDepot.Id, 1, CancellationToken);
-
-        Assert.Empty(taken.Depot.Entries);
-        var back = taken.Inventory.Bag.Single(bag => bag.Category == ItemCategory.Weapon).Items.Single().Entry;
-        Assert.Equal((3, 4, 1), (back.RefineLevel, back.RefineBonus.Attack, back.Holes));
-    }
-
-    [Fact]
-    public async Task Depot_StackLimit254()
-    {
-        var character = await AddCharacterAsync();
-        var first = await GiveAsync(character, "test-supply", 99);
-        await depotService.StoreAsync(AccountId, first, 99, CancellationToken);
-        var second = await GiveAsync(character, "test-supply", 99);
-        var merged = await depotService.StoreAsync(AccountId, second, 99, CancellationToken);
-        Assert.Equal(198, Assert.Single(merged.Depot.Entries).Entry.Quantity);
-        var third = await GiveAsync(character, "test-supply", 99);
-
-        Assert.Equal(["STACK_LIMIT"], await ReasonsAsync(() => depotService.StoreAsync(AccountId, third, 99, CancellationToken)));
-
-        var partial = await depotService.StoreAsync(AccountId, third, 56, CancellationToken);
-        Assert.Equal(254, Assert.Single(partial.Depot.Entries).Entry.Quantity);
-        Assert.Equal([("test-supply", 43)], BagOf(partial.Inventory, ItemCategory.Consumable));
-    }
-
-    [Fact]
-    public async Task Depot_RejectsWhenFull()
-    {
-        var character = await AddCharacterAsync();
-        for (var index = 0; index < 20; index++)
-        {
-            await depot.AddAsync(character.Id, TestItems.Entry(0, "test-axe"), CancellationToken);
-        }
-
-        var sword = await GiveAsync(character, "test-sword");
-
-        Assert.Equal(["DEPOT_FULL"], await ReasonsAsync(() => depotService.StoreAsync(AccountId, sword, 1, CancellationToken)));
-    }
-
-    [Fact]
-    public async Task Depot_CapacityIncludesBonus()
-    {
-        var character = await AddCharacterAsync(character => character with { DepotBonus = 5 });
-        for (var index = 0; index < 20; index++)
-        {
-            await depot.AddAsync(character.Id, TestItems.Entry(0, "test-axe"), CancellationToken);
-        }
-
-        var sword = await GiveAsync(character, "test-sword");
-        var stored = await depotService.StoreAsync(AccountId, sword, 1, CancellationToken);
-
-        Assert.Equal((21, 25), (stored.Depot.Entries.Count, stored.Depot.Capacity));
-    }
-
-    [Fact]
-    public async Task Take_RejectsWhenBagFull()
-    {
-        var character = await AddCharacterAsync();
-        for (var index = 0; index < 15; index++)
-        {
-            await GiveAsync(character, "test-axe");
-        }
-
-        var stored = await depot.AddAsync(character.Id, TestItems.Entry(0, "test-sword"), CancellationToken);
-
-        Assert.Equal(["BAG_FULL"], await ReasonsAsync(() => depotService.TakeAsync(AccountId, stored, 1, CancellationToken)));
-        Assert.Single(await depot.ListAsync(character.Id, CancellationToken));
-        Assert.Equal(15, (await inventory.ListAsync(character.Id, CancellationToken)).Count);
-    }
-
-    // 同分類 15 格（含一格已滿 99 的同種堆疊）：整筆拒絕，背包與倉庫都不變
-    [Fact]
-    public async Task Take_RejectsWhenBagFull_Stackable()
-    {
-        var character = await AddCharacterAsync();
-        await GiveAsync(character, "test-supply", 99);
-        for (var index = 0; index < 14; index++)
-        {
-            await GiveAsync(character, "test-str-potion");
-        }
-
-        var stored = await depot.AddAsync(character.Id, TestItems.Entry(0, "test-supply", 5), CancellationToken);
-
-        Assert.Equal(["BAG_FULL"], await ReasonsAsync(() => depotService.TakeAsync(AccountId, stored, 5, CancellationToken)));
-        var bag = await inventory.ListAsync(character.Id, CancellationToken);
-        Assert.Equal(15, bag.Count);
-        Assert.Equal(99, bag.Single(entry => entry.ItemId == "test-supply").Quantity);
-        Assert.Equal(5, Assert.Single(await depot.ListAsync(character.Id, CancellationToken)).Quantity);
-    }
-
-    // 倉庫 20 格已滿，但已有同種消耗品：合併不需要新格
-    [Fact]
-    public async Task Depot_MergesIntoExistingStackWhenFull()
-    {
-        var character = await AddCharacterAsync();
-        await depot.AddAsync(character.Id, TestItems.Entry(0, "test-supply", 10), CancellationToken);
-        for (var index = 0; index < 19; index++)
-        {
-            await depot.AddAsync(character.Id, TestItems.Entry(0, "test-axe"), CancellationToken);
-        }
-
-        var id = await GiveAsync(character, "test-supply", 5);
-        var stored = await depotService.StoreAsync(AccountId, id, 5, CancellationToken);
-
-        Assert.Equal(20, stored.Depot.Entries.Count);
-        Assert.Equal(15, stored.Depot.Entries.Single(entry => entry.Entry.ItemId == "test-supply").Entry.Quantity);
-    }
-
-    [Fact]
-    public async Task Depot_AllowsBound()
-    {
-        var character = await AddCharacterAsync();
-        var id = await GiveAsync(character, "test-bound-sword");
-
-        var stored = await depotService.StoreAsync(AccountId, id, 1, CancellationToken);
-
-        Assert.Equal("test-bound-sword", Assert.Single(stored.Depot.Entries).Entry.ItemId);
-    }
-
-    [Fact]
-    public async Task Store_RejectsEquipped()
-    {
-        var character = await AddCharacterAsync();
-        var sword = await GiveAsync(character, "test-sword");
-        await inventoryService.EquipAsync(AccountId, sword, null, CancellationToken);
-
-        Assert.Equal(["EQUIPPED"], await ReasonsAsync(() => depotService.StoreAsync(AccountId, sword, 1, CancellationToken)));
-    }
-
-    [Fact]
-    public async Task Store_ConflictWritesNothing()
-    {
-        var character = await AddCharacterAsync();
-        var id = await GiveAsync(character, "test-sword");
-        characters.FailNextUpdate = true;
-
-        await Assert.ThrowsAsync<ConflictException>(() => depotService.StoreAsync(AccountId, id, 1, CancellationToken));
-
-        Assert.Empty(await depot.ListAsync(character.Id, CancellationToken));
-        Assert.Single(await inventory.ListAsync(character.Id, CancellationToken));
-    }
-
     // 角色寫入（版本鎖與賣得的錢）失敗：整筆回滾，背包那格還在、金錢不變
     [Fact]
     public async Task Sell_RollsBackBagWhenCharacterWriteFails()
@@ -386,35 +224,5 @@ public class EconomyServiceTests
         Assert.Equal("rollback", unitOfWork.Log[^1]);
         Assert.Equal(character, await ReloadAsync());
         Assert.Equal(bag, await inventory.ListAsync(character.Id, CancellationToken));
-    }
-
-    // 角色版本已遞增、倉庫寫入失敗：整筆回滾，角色版本、背包與倉庫都回到原狀
-    [Fact]
-    public async Task Store_RollsBackBagWhenDepotWriteFails()
-    {
-        var character = await AddCharacterAsync();
-        var id = await GiveAsync(character, "test-supply", 5);
-        var bag = await inventory.ListAsync(character.Id, CancellationToken);
-        depot.FailWrite = "add";
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => depotService.StoreAsync(AccountId, id, 2, CancellationToken));
-
-        Assert.Equal("rollback", unitOfWork.Log[^1]);
-        Assert.Equal(character, await ReloadAsync());
-        Assert.Equal(bag, await inventory.ListAsync(character.Id, CancellationToken));
-        Assert.Empty(await depot.ListAsync(character.Id, CancellationToken));
-    }
-
-    [Fact]
-    public async Task Take_ConflictWritesNothing()
-    {
-        var character = await AddCharacterAsync();
-        var stored = await depot.AddAsync(character.Id, TestItems.Entry(0, "test-sword"), CancellationToken);
-        characters.FailNextUpdate = true;
-
-        await Assert.ThrowsAsync<ConflictException>(() => depotService.TakeAsync(AccountId, stored, 1, CancellationToken));
-
-        Assert.Single(await depot.ListAsync(character.Id, CancellationToken));
-        Assert.Empty(await inventory.ListAsync(character.Id, CancellationToken));
     }
 }

@@ -1234,7 +1234,7 @@ export interface components {
         /** @enum {unknown} */
         BalanceSkillLevel: "First" | "Max";
         /** @enum {unknown} */
-        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "DepotExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ProficiencyBook" | "ExperienceCapsule" | "Elixir" | null;
+        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ProficiencyBook" | "ExperienceCapsule" | "Elixir" | null;
         /** @enum {unknown} */
         ContentElement: "None" | "Earth" | "Water" | "Fire" | "Wood" | "Wind" | "Poison";
         /** @enum {unknown} */

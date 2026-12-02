@@ -90,7 +90,6 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.CurrentSubPlace = (sbyte?)character.SubPlace;
         row.LastSettledAt = character.LastSettledAt.UtcDateTime;
         row.BagExpansions = BagExpansionsJson.Serialize(character.BagExpansions);
-        row.DepotBonus = character.DepotBonus;
         var settings = character.Settings;
         row.AttackPreference = settings.Attack is { } attack ? (sbyte)((int)attack + 1) : null;
         row.PotionHpPercent = (sbyte)settings.PotionHealthPointsPercent;
@@ -119,7 +118,6 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         SubPlace: row.CurrentSubPlace,
         LastSettledAt: ToUtc(row.LastSettledAt),
         BagExpansions: BagExpansionsJson.Deserialize(row.BagExpansions),
-        DepotBonus: row.DepotBonus,
         Version: row.Version)
     {
         // attack_preference：NULL 自動、1 物理、2 魔法

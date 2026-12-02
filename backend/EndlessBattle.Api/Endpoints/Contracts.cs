@@ -356,14 +356,6 @@ public sealed record BuyRequest(string? ItemId, int? Quantity);
 
 public sealed record SellRequest(long? InventoryId, int? Quantity);
 
-public sealed record DepotResponse(IReadOnlyList<InventoryItemResponse> Entries, int Capacity);
-
-public sealed record DepotMoveResponse(InventoryResponse Inventory, DepotResponse Depot);
-
-public sealed record StoreRequest(long? InventoryId, int? Quantity);
-
-public sealed record TakeRequest(long? DepotId, int? Quantity);
-
 // UseSafeStone 省略時為 false
 public sealed record RefineRequest(long? InventoryId, long? StoneInventoryId, bool? UseSafeStone);
 

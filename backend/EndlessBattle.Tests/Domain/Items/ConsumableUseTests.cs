@@ -9,7 +9,6 @@ namespace EndlessBattle.Tests.Domain.Items;
 public class ConsumableUseTests
 {
     private static readonly ItemDefinition BagExpansion = TestItems.Consumable("bag", ConsumableKind.BagExpansion) with { Amount = 5 };
-    private static readonly ItemDefinition DepotExpansion = TestItems.Consumable("depot", ConsumableKind.DepotExpansion) with { Amount = 5 };
 
     private static readonly StatRange One = new(1, 1);
 
@@ -17,18 +16,6 @@ public class ConsumableUseTests
         new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], new JobGrowth(One, One, One, One, One, One, One));
 
     private static UseContext Context(Character character) => new(character, Warrior, 0, [], []);
-
-    // 倉庫擴充只在加成會變大時可用；目前已 ≥ 擴充格數 → NO_EFFECT
-    [Theory]
-    [InlineData(4, new string[0])]
-    [InlineData(5, new[] { "NO_EFFECT" })]
-    [InlineData(8, new[] { "NO_EFFECT" })]
-    public void CanUse_DepotExpansionNeedsEffect(int bonus, string[] expected)
-    {
-        var character = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { DepotBonus = bonus };
-
-        Assert.Equal(expected, ConsumableUse.CanUse(Context(character), DepotExpansion));
-    }
 
     // 背包擴充券要指定分類，只能從擴充 API 用，不能從「使用」用
     [Fact]

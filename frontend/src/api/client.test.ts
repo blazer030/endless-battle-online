@@ -6,7 +6,6 @@ import { InnBookVo } from "../game/inn"
 import {
   makeCharacter,
   makeInventory,
-  makeItem,
   makeHonourShop,
   makeMercenaryOverview,
   makeMissionBoard,
@@ -31,13 +30,9 @@ const advanceBody = {
 // 只驗證路徑與方法的測試共用：同時可當成角色，也帶著夾帶的角色
 const anyBody = { ...makeCharacter(), character: makeCharacter() }
 
-const depotBody = { entries: [makeItem({ inventoryId: 11 })], capacity: 30 }
-
-// 背包、商店、倉庫的回應依路徑給對應的本體
+// 背包、商店的回應依路徑給對應的本體
 const inventoryBodyFor = (path: string): unknown => {
   if (path.startsWith("/api/shop?")) return [makeShopItem()]
-  if (path === "/api/depot") return depotBody
-  if (path.startsWith("/api/depot/")) return { inventory: makeInventory(), depot: depotBody }
   if (path === "/api/inventory/use")
     return {
       inventory: makeInventory(),
@@ -318,9 +313,6 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
   await client.getShop("Weapon", 3)
   await client.buy("wooden-sword", 1)
   await client.sell(7, 2)
-  await client.getDepot()
-  await client.store(7, 5)
-  await client.take(11, 3)
 
   const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
     init.method,
@@ -336,9 +328,6 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
     ["GET", "/api/shop?category=Weapon&level=3", undefined],
     ["POST", "/api/shop/buy", { itemId: "wooden-sword", quantity: 1 }],
     ["POST", "/api/shop/sell", { inventoryId: 7, quantity: 2 }],
-    ["GET", "/api/depot", undefined],
-    ["POST", "/api/depot/store", { inventoryId: 7, quantity: 5 }],
-    ["POST", "/api/depot/take", { depotId: 11, quantity: 3 }],
   ])
 })
 

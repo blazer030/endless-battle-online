@@ -57,7 +57,6 @@ public static class DependencyInjection
         services.AddScoped<ISkillLoadoutRepository, SkillLoadoutRepository>();
         services.AddScoped<IInventoryRepository, InventoryRepository>();
         services.AddScoped<IEquipmentRepository, EquipmentRepository>();
-        services.AddScoped<IDepotRepository, DepotRepository>();
         services.AddScoped<IMissionRepository, MissionRepository>();
         services.AddScoped<IPetRepository, PetRepository>();
         services.AddScoped<IMercenaryRepository, MercenaryRepository>();

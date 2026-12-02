@@ -451,8 +451,6 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
             await context.Database.ExecuteSqlRawAsync(
                 "INSERT INTO character_equipment (character_id, slot, inventory_id, supply_quantity) VALUES ({0}, 'Weapon', {1}, NULL), ({0}, 'Supply', {2}, 3)",
                 [characterId, weapon, supply], CancellationToken);
-            await context.Database.ExecuteSqlRawAsync(
-                "INSERT INTO character_depot (character_id, item_id, quantity) VALUES ({0}, 'removed-item', 1)", [characterId], CancellationToken);
         }
 
         var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
@@ -463,8 +461,6 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         await ReadAsync(await client.GetAsync("/api/characters/me", CancellationToken));
         factory.Clock.Advance(TimeSpan.FromSeconds(60));
         await ReadAsync(await client.PostAsync("/api/adventure/advance", null, CancellationToken));
-        var depot = await ReadAsync(await client.GetAsync("/api/depot", CancellationToken));
-        Assert.Empty(depot.GetProperty("entries").EnumerateArray());
     }
 
     // test-sword 原有 1 孔、test-axe 原有 0 孔：精鍊、鑲嵌、多打的孔都算強化過
