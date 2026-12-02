@@ -53,7 +53,8 @@ Migration：`backend/db/ddl/V000000022__bag_expansions_per_category.sql`，步�
 | 情況 | 原因 |
 | --- | --- |
 | 缺 `inventoryId` 或 `category`、`category` 不是 12 類之一 | `REQUEST_INVALID` |
-| 背包裡沒有這一疊（不存在、不是自己的、或已裝備） | `ITEM_NOT_FOUND` |
+| 背包裡沒有這一疊（不存在、不是自己的） | `ITEM_NOT_FOUND` |
+| 這一疊已裝備 | `ALREADY_EQUIPPED` |
 | 那一疊不是 `BagExpansion` 道具 | `NOT_USABLE` |
 
 規則放 Domain 的 `Items/BagExpansion.Expand`（檢查＋回傳新的 `BagExpansions`），`InventoryService.ExpandAsync` 負責讀寫與扣券，Api 只轉換。擴充不需要先結算冒險（容量變大不影響過去的戰鬥）。

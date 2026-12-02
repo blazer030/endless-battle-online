@@ -11,7 +11,7 @@
 - **BREAKING** 拿掉倉庫：刪除 `GET /api/depot`、`POST /api/depot/store`、`POST /api/depot/take`，倉庫規則、服務、資料表 `character_depot`（使用者同意這次用一次 `DROP TABLE`）與 `characters.depot_bonus`；倉庫裡的道具直接作廢。
 - **BREAKING** 拿掉銀行：刪除 `POST /api/bank/deposit`、`POST /api/bank/withdraw`、銀行規則與服務、`characters.bank`；角色回應不再有 `bank`；既有存款直接作廢。
 - 倉庫櫃 7 種（`item-1838`～`item-1841`、`item-1850`～`item-1852`）連同玩家持有紀錄刪除；`monster-399`、`monster-409` 原本掉 5 格倉庫櫃的改掉背包擴充券；合成倉庫櫃的 `recipe-168`～`recipe-170` 刪除。
-- 只用於倉庫與銀行的原因代碼 `DEPOT_FULL`、`STACK_LIMIT`、`INVALID_AMOUNT`、`NOT_ENOUGH_BANK` 移除；`LEVEL_TOO_LOW` 仍給轉職與任務用。
+- 只用於倉庫與銀行的原因代碼 `DEPOT_FULL`、`STACK_LIMIT`、`INVALID_AMOUNT`、`NOT_ENOUGH_BANK` 移除，只有舊背包用的 `NO_EFFECT` 也一起移除；`LEVEL_TOO_LOW` 仍給轉職與任務用。
 - 舊外殼背包分頁拿掉「倉庫」「銀行」子頁；「使用」不再出現在擴充券上（新背包頁之前擴充券暫時無法在畫面上使用，使用者同意不加暫時按鈕）。
 - 推翻裁定彙整（一）第 5 條「綁定物可以存取倉庫」：倉庫不存在了，這條作廢。
 
