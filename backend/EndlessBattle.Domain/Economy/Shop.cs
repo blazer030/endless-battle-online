@@ -33,7 +33,7 @@ public static class Shop
             return [ErrorCodes.NotEnoughMoney];
         }
 
-        return InventoryRules.TryAdd(sameCategoryBag, item, quantity, BagExpansions.Legacy(character.BagBonus)).Discarded > 0 ? [ErrorCodes.BagFull] : [];
+        return InventoryRules.TryAdd(sameCategoryBag, item, quantity, character.BagExpansions).Discarded > 0 ? [ErrorCodes.BagFull] : [];
     }
 
     // 綁定的道具也可以賣給商店（WOG 的綁定只擋贈送、轉倉、交易）

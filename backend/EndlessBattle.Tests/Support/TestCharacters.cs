@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Tests.Support;
 
@@ -25,7 +26,7 @@ public static class TestCharacters
         SubPlace: subPlace,
         LastSettledAt: lastSettledAt,
         Bank: 0,
-        BagBonus: 0,
+        BagExpansions: BagExpansions.None,
         DepotBonus: 0,
         Version: 0);
 }

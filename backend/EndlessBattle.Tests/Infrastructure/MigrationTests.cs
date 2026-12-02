@@ -8,6 +8,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
 {
     private const long VersionBeforePlace = 5;
     private const long VersionBeforeKillProgress = 18;
+    private const long VersionBeforeBagExpansions = 21;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -53,6 +54,35 @@ public class MigrationTests(MySqlDatabaseFixture database)
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = new MySqlCommand("SELECT kill_progress FROM character_missions WHERE mission_id = 'mission-1'", connection);
         Assert.Equal("[2]", await command.ExecuteScalarAsync(TestContext.Current.CancellationToken));
+    }
+
+    // 舊的背包擴充只給道具與魔石：bag_bonus 4 轉成這兩類各 4，沒擴過的角色是空物件
+    [Fact]
+    public async Task BagExpansions_ConvertEarlierBagBonus()
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforeBagExpansions);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at)
+            VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6)), (2, 'newcomer', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (account_id, name, last_settled_at, created_at, bag_bonus)
+            VALUES (1, '擴過的', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), 4), (2, '沒擴過', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), 0);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeBagExpansions);
+
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new MySqlCommand(
+            """
+            SELECT JSON_EXTRACT(bag_expansions, '$.Consumable'), JSON_EXTRACT(bag_expansions, '$.Stone'), JSON_LENGTH(bag_expansions)
+            FROM characters ORDER BY name = '沒擴過'
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        Assert.True(await reader.ReadAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(("4", "4", 2L), (reader.GetString(0), reader.GetString(1), reader.GetInt64(2)));
+        Assert.True(await reader.ReadAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(0L, reader.GetInt64(2));
     }
 
     // Testcontainers 的 root 密碼與一般使用者相同；一般使用者沒有建立 schema 的權限

@@ -59,7 +59,7 @@ public partial class Character
 
     public long Bank { get; set; }
 
-    public int BagBonus { get; set; }
+    public string BagExpansions { get; set; } = null!;
 
     public int DepotBonus { get; set; }
 

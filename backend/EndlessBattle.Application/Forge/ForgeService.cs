@@ -92,7 +92,7 @@ public sealed class ForgeService(
             Check(Socket.CheckRemove(target, content.GetItem(target.ItemId), hole), "無法拆除魔石");
             var remover = FindTool(state, ForgeTools.StoneRemover);
             var stone = content.GetItem(target.Sockets.Single(socket => socket.Hole == hole).StoneId);
-            var added = InventoryRules.TryAdd(SameCategory(InventoryRules.AfterConsuming(state.Bag, remover, 1), stone), stone, 1, BagExpansions.Legacy(character.BagBonus));
+            var added = InventoryRules.TryAdd(SameCategory(InventoryRules.AfterConsuming(state.Bag, remover, 1), stone), stone, 1, character.BagExpansions);
             if (added.Discarded > 0)
             {
                 throw new InputValidationException("背包已滿", [ErrorCodes.BagFull]);
@@ -143,7 +143,7 @@ public sealed class ForgeService(
             var next = StoneMerge.SameKindNext(stoneItem, stoneItem, FindRefineStone) ?? throw new InvalidOperationException("Check 已確認可合成");
             var consumed = quantityPairs * StoneMerge.StonesPerPair;
             var added = InventoryRules.TryAdd(
-                SameCategory(InventoryRules.AfterConsuming(state.Bag, stone, consumed), next), next, quantityPairs, BagExpansions.Legacy(character.BagBonus));
+                SameCategory(InventoryRules.AfterConsuming(state.Bag, stone, consumed), next), next, quantityPairs, character.BagExpansions);
             if (added.Discarded > 0)
             {
                 throw new InputValidationException("背包已滿", [ErrorCodes.BagFull]);
@@ -175,7 +175,7 @@ public sealed class ForgeService(
                 .Select(_ => StoneMerge.CrossKindPrevious(firstItem, secondItem, refineStones, random))
                 .ToList();
             var bag = InventoryRules.AfterConsuming(InventoryRules.AfterConsuming(state.Bag, first, quantityPairs), second, quantityPairs);
-            var added = InventoryRules.TryAddEach(SameCategory(bag, results[0]), results, BagExpansions.Legacy(character.BagBonus));
+            var added = InventoryRules.TryAddEach(SameCategory(bag, results[0]), results, character.BagExpansions);
             if (added.Discarded > 0)
             {
                 throw new InputValidationException("背包已滿", [ErrorCodes.BagFull]);
@@ -210,7 +210,7 @@ public sealed class ForgeService(
             var recipe = content.AllRecipes.FirstOrDefault(candidate => candidate.Id == recipeId) ?? throw new NotFoundException("找不到配方", ErrorCodes.RecipeUnknown);
             var state = await LoadAsync(character.Id, cancellationToken);
             var completed = await CompletedByCharacterAsync(character.Id, cancellationToken);
-            Check(Synthesis.Check(recipe, attempts, state.Bag, character.Money, BagExpansions.Legacy(character.BagBonus), content.GetItem, completed), "無法合成");
+            Check(Synthesis.Check(recipe, attempts, state.Bag, character.Money, character.BagExpansions, content.GetItem, completed), "無法合成");
 
             var outcome = Synthesis.Attempt(recipe, attempts, state.Bag, randomFactory.Create());
             await characters.UpdateAsync(character with { Money = character.Money - outcome.Cost }, cancellationToken);
@@ -225,7 +225,7 @@ public sealed class ForgeService(
             {
                 var result = content.GetItem(recipe.ResultItemId);
                 var bag = Synthesis.AfterTaking(state.Bag, outcome.MaterialsConsumed);
-                var added = InventoryRules.TryAdd(SameCategory(bag, result), result, recipe.ResultQuantity * outcome.Successes, BagExpansions.Legacy(character.BagBonus));
+                var added = InventoryRules.TryAdd(SameCategory(bag, result), result, recipe.ResultQuantity * outcome.Successes, character.BagExpansions);
                 await ApplyAsync(character.Id, added, cancellationToken);
             }
 

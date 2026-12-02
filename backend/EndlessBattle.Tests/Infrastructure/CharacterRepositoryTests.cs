@@ -1,6 +1,7 @@
 using EndlessBattle.Application.Common;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Items;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -109,7 +110,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
             SubPlace: 3,
             LastSettledAt: now,
             Bank: 0,
-            BagBonus: 0,
+            BagExpansions: BagExpansions.None,
             DepotBonus: 0,
             Version: 0);
 
@@ -129,15 +130,36 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var repository = new CharacterRepository(context);
         var added = await repository.AddAsync(
-            TestCharacters.Default(accountId, UniqueName("銀行"), 1, 1, now) with { Bank = 123456789012, BagBonus = 4, DepotBonus = 6 }, cancellationToken);
+            TestCharacters.Default(accountId, UniqueName("銀行"), 1, 1, now) with { Bank = 123456789012, DepotBonus = 6 }, cancellationToken);
 
-        var updated = await repository.UpdateAsync(added with { Bank = 99, BagBonus = 5, DepotBonus = 7 }, cancellationToken);
+        var updated = await repository.UpdateAsync(added with { Bank = 99, DepotBonus = 7 }, cancellationToken);
 
-        Assert.Equal((123456789012, 4, 6), (added.Bank, added.BagBonus, added.DepotBonus));
+        Assert.Equal((123456789012, 6), (added.Bank, added.DepotBonus));
         await using var readContext = database.CreateDbContext();
         var stored = await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
-        Assert.Equal((99, 5, 7), (stored!.Bank, stored.BagBonus, stored.DepotBonus));
+        Assert.Equal((99, 7), (stored!.Bank, stored.DepotBonus));
         Assert.Equal(updated, stored);
+    }
+
+    // 每類擴充格數存成 JSON，只存大於 0 的分類，讀回來相同
+    [Fact]
+    public async Task UpdateAsync_StoresBagExpansions()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = DateTimeOffset.UtcNow;
+        await using var context = database.CreateDbContext();
+        var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
+        var repository = new CharacterRepository(context);
+        var added = await repository.AddAsync(TestCharacters.Default(accountId, UniqueName("擴充"), 1, 1, now), cancellationToken);
+        var expansions = BagExpansions.None.Add(ItemCategory.Medal, 10).Add(ItemCategory.Weapon, 5);
+
+        await repository.UpdateAsync(added with { BagExpansions = expansions }, cancellationToken);
+
+        await using var readContext = database.CreateDbContext();
+        var stored = await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
+        Assert.Equal(expansions, stored!.BagExpansions);
+        var row = await readContext.Characters.SingleAsync(character => character.Id == added.Id, cancellationToken);
+        Assert.Equal("{\"Medal\": 10, \"Weapon\": 5}", row.BagExpansions);
     }
 
     [Fact]

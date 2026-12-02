@@ -33,6 +33,13 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         return await new InventoryRepository(context, TestGameContent.Instance).AddAsync(characterId, TestItems.Entry(0, itemId, quantity), CancellationToken);
     }
 
+    private async Task SetBagExpansionsAsync(long characterId, string json)
+    {
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(update => update.SetProperty(character => character.BagExpansions, json), CancellationToken);
+    }
+
     private static async Task<JsonElement> ReadAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -95,6 +102,22 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(5, Category(inventory, "Consumable").GetProperty("items")[0].GetProperty("quantity").GetInt32());
         Assert.Empty(inventory.GetProperty("equipment").EnumerateArray());
         Assert.Equal(0, inventory.GetProperty("bonus").GetProperty("attack").GetInt32());
+    }
+
+    // 每類容量＝15＋該類擴充：勳章 10 → 25、武器 5 → 20、其他 15
+    [Fact]
+    public async Task Get_ReportsCapacityPerCategory()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await SetBagExpansionsAsync(characterId, """{"Medal": 10, "Weapon": 5}""");
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        var capacities = inventory.GetProperty("bag").EnumerateArray()
+            .ToDictionary(bag => bag.GetProperty("category").GetString()!, bag => bag.GetProperty("capacity").GetInt32());
+        Assert.Equal((25, 20), (capacities["Medal"], capacities["Weapon"]));
+        Assert.All(capacities.Where(pair => pair.Key is not ("Medal" or "Weapon")), pair => Assert.Equal(15, pair.Value));
     }
 
     [Fact]

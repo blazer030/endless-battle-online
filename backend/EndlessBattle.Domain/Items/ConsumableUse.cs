@@ -24,7 +24,7 @@ public static class ConsumableUse
     public static IReadOnlyList<string> CanUse(UseContext context, ItemDefinition item) => item.Consumable switch
     {
         ConsumableKind.StatPotion => [],
-        ConsumableKind.BagExpansion => item.Amount > context.Character.BagBonus ? [] : [ErrorCodes.NoEffect],
+        ConsumableKind.BagExpansion => item.Amount > context.Character.BagExpansions.SlotsFor(ItemCategory.Consumable) ? [] : [ErrorCodes.NoEffect],
         ConsumableKind.DepotExpansion => item.Amount > context.Character.DepotBonus ? [] : [ErrorCodes.NoEffect],
         ConsumableKind.StoneBox or ConsumableKind.RefineBox or ConsumableKind.ProficiencyBook or ConsumableKind.ExperienceCapsule
             or ConsumableKind.Elixir => [],
@@ -44,7 +44,7 @@ public static class ConsumableUse
         {
             ConsumableKind.StatPotion => Changed(character with { Base = item.Bonus.AddTo(character.Base) }),
             // 擴充是設定成道具的格數，不累加
-            ConsumableKind.BagExpansion => Changed(character with { BagBonus = item.Amount }),
+            ConsumableKind.BagExpansion => Changed(character with { BagExpansions = BagExpansions.Legacy(item.Amount) }),
             ConsumableKind.DepotExpansion => Changed(character with { DepotBonus = item.Amount }),
             ConsumableKind.StoneBox => Granted(character, OpenStoneBox(context.AllItems, item.Amount, random)),
             ConsumableKind.RefineBox => Granted(character, [OpenRefineBox(context.AllItems, item.Amount, random)]),
@@ -65,7 +65,7 @@ public static class ConsumableUse
         var needsNewSlot = context.AllItems
             .Where(item => item.Stone is { BoxClass: >= 1 })
             .Count(stone => !stoneBag.Any(entry => entry.ItemId == stone.Id && !entry.IsEnhanced() && entry.Quantity < InventoryRules.StackLimit));
-        var freeSlots = InventoryRules.Capacity(ItemCategory.Stone, BagExpansions.Legacy(context.Character.BagBonus)) - stoneBag.Count;
+        var freeSlots = InventoryRules.Capacity(ItemCategory.Stone, context.Character.BagExpansions) - stoneBag.Count;
         return Math.Min(box.Amount, needsNewSlot) <= freeSlots;
     }
 

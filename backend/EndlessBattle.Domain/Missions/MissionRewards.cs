@@ -36,7 +36,7 @@ public static class MissionRewards
         IRandomSource random)
     {
         var reward = objective.Reward;
-        var placed = DropApplier.Apply(bagAfterDelivery, reward.Items, items, BagExpansions.Legacy(character.BagBonus));
+        var placed = DropApplier.Apply(bagAfterDelivery, reward.Items, items, character.BagExpansions);
         var reasons = new List<string>();
         if (placed.Discarded.Contains(true))
         {

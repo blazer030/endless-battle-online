@@ -36,6 +36,13 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
             .ExecuteUpdateAsync(update => update.SetProperty(character => character.Level, level), CancellationToken);
     }
 
+    private async Task SetBagExpansionsAsync(long characterId, string json)
+    {
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(update => update.SetProperty(character => character.BagExpansions, json), CancellationToken);
+    }
+
     private static async Task<JsonElement> ReadAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -84,6 +91,21 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal("test-sword", Category(inventory, "Weapon").GetProperty("items")[0].GetProperty("itemId").GetString());
         Assert.Equal(1800, await MoneyAsync(client));
+    }
+
+    // 武器擴 5 格共 20 格：第 20 把買得到，第 21 把 BAG_FULL
+    [Fact]
+    public async Task Buy_RefusesWhenWeaponCategoryFull()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await SetBagExpansionsAsync(characterId, """{"Weapon": 5}""");
+        for (var index = 0; index < 19; index++) await GiveAsync(characterId, "test-sword");
+
+        await ReadAsync(await client.PostAsJsonAsync("/api/shop/buy", new { itemId = "test-sword", quantity = 1 }, CancellationToken));
+        var full = await client.PostAsJsonAsync("/api/shop/buy", new { itemId = "test-sword", quantity = 1 }, CancellationToken);
+
+        Assert.Equal(["BAG_FULL"], await ReasonsOf400Async(full));
     }
 
     [Fact]

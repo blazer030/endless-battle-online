@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Domain.Characters;
 
@@ -59,7 +60,7 @@ public static class CharacterFactory
             SubPlace: startingSubPlace,
             LastSettledAt: now,
             Bank: 0,
-            BagBonus: 0,
+            BagExpansions: BagExpansions.None,
             DepotBonus: 0,
             Version: 0);
     }

@@ -1,3 +1,5 @@
+using EndlessBattle.Domain.Items;
+
 namespace EndlessBattle.Domain.Characters;
 
 // Version 用於樂觀鎖：更新時必須和資料庫中的版本一致
@@ -20,7 +22,7 @@ public sealed record Character(
     int? SubPlace,
     DateTimeOffset LastSettledAt,
     long Bank,
-    int BagBonus,
+    BagExpansions BagExpansions,
     int DepotBonus,
     int Version)
 {

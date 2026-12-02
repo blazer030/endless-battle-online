@@ -39,7 +39,7 @@ public sealed class ShopService(
             }
 
             await characters.UpdateAsync(character with { Money = character.Money - Shop.BuyCost(item, quantity) }, cancellationToken);
-            var added = InventoryRules.TryAdd(sameCategory, item, quantity, BagExpansions.Legacy(character.BagBonus));
+            var added = InventoryRules.TryAdd(sameCategory, item, quantity, character.BagExpansions);
             foreach (var updated in added.UpdatedEntries)
             {
                 await inventory.UpdateQuantityAsync(character.Id, updated.Id, updated.Quantity, cancellationToken);

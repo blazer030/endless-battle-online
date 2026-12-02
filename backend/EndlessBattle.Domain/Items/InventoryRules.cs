@@ -7,9 +7,9 @@ public static class InventoryRules
 {
     public const int SlotsPerCategory = 15, StackLimit = 99;
 
-    // 道具（消耗品）與魔石可以擴充；勳章、鑰匙與其他分類固定 15 格
+    // 每個分類 15 格，加上該分類自己的擴充格數
     public static int Capacity(ItemCategory category, BagExpansions bagExpansions) =>
-        category is ItemCategory.Consumable or ItemCategory.Stone ? SlotsPerCategory + bagExpansions.SlotsFor(category) : SlotsPerCategory;
+        SlotsPerCategory + bagExpansions.SlotsFor(category);
 
     // 扣掉數量後的背包（扣光的格子移除），用來計算放不放得下
     public static IReadOnlyList<InventoryEntry> AfterConsuming(IReadOnlyList<InventoryEntry> bag, InventoryEntry consumed, int quantity) =>

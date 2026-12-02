@@ -90,7 +90,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.CurrentSubPlace = (sbyte?)character.SubPlace;
         row.LastSettledAt = character.LastSettledAt.UtcDateTime;
         row.Bank = character.Bank;
-        row.BagBonus = character.BagBonus;
+        row.BagExpansions = BagExpansionsJson.Serialize(character.BagExpansions);
         row.DepotBonus = character.DepotBonus;
         var settings = character.Settings;
         row.AttackPreference = settings.Attack is { } attack ? (sbyte)((int)attack + 1) : null;
@@ -120,7 +120,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         SubPlace: row.CurrentSubPlace,
         LastSettledAt: ToUtc(row.LastSettledAt),
         Bank: row.Bank,
-        BagBonus: row.BagBonus,
+        BagExpansions: BagExpansionsJson.Deserialize(row.BagExpansions),
         DepotBonus: row.DepotBonus,
         Version: row.Version)
     {

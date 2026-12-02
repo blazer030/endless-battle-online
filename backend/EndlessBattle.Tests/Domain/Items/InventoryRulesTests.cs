@@ -37,39 +37,29 @@ public class InventoryRulesTests
         Assert.Equal([(0L, "supply", 99)], Shape(result.NewEntries));
     }
 
+    // 每類 15 格加上該類自己的擴充：勳章 10 → 25、武器 5 → 20、其他 15
     [Fact]
-    public void TryAdd_RespectsBagBonusForConsumablesOnly()
+    public void Capacity_UsesEachCategoryExpansion()
     {
-        Assert.Equal(20, InventoryRules.Capacity(ItemCategory.Consumable, BagExpansions.Legacy(5)));
-        Assert.Equal(20, InventoryRules.Capacity(ItemCategory.Stone, BagExpansions.Legacy(5)));
-        Assert.Equal(15, InventoryRules.Capacity(ItemCategory.Weapon, BagExpansions.Legacy(5)));
-        Assert.Equal(15, InventoryRules.Capacity(ItemCategory.Material, BagExpansions.Legacy(5)));
+        var expansions = BagExpansions.None.Add(ItemCategory.Medal, 10).Add(ItemCategory.Weapon, 5);
 
+        var capacities = Enum.GetValues<ItemCategory>().ToDictionary(category => category, category => InventoryRules.Capacity(category, expansions));
+
+        Assert.Equal(25, capacities[ItemCategory.Medal]);
+        Assert.Equal(20, capacities[ItemCategory.Weapon]);
+        Assert.All(capacities.Where(pair => pair.Key is not (ItemCategory.Medal or ItemCategory.Weapon)), pair => Assert.Equal(15, pair.Value));
+    }
+
+    // 擴過的分類多出的格子放得下，沒擴的分類滿了就放不下；勳章可堆疊 99
+    [Fact]
+    public void TryAdd_UsesCategoryExpansion()
+    {
         var fullOfOthers = Enumerable.Range(1, 15).Select(index => TestItems.Entry(index, $"other-{index}", 99)).ToList();
-        Assert.Equal(1, InventoryRules.TryAdd(fullOfOthers, Supply, 1, BagExpansions.Legacy(5)).Accepted);
-        Assert.Equal(0, InventoryRules.TryAdd(fullOfOthers, TestItems.Item("ore", ItemCategory.Material), 1, BagExpansions.Legacy(5)).Accepted);
-    }
+        var expansions = BagExpansions.None.Add(ItemCategory.Medal, 5);
 
-    // 勳章 15 格、不能擴充、可堆疊 99
-    [Fact]
-    public void Capacity_MedalIgnoresBagBonus()
-    {
-        Assert.Equal(15, InventoryRules.Capacity(ItemCategory.Medal, BagExpansions.Legacy(5)));
-
-        var medal = TestItems.Item("medal", ItemCategory.Medal);
-        var result = InventoryRules.TryAdd([], medal, 120, BagExpansions.Legacy(5));
-        Assert.Equal([99, 21], result.NewEntries.Select(entry => entry.Quantity));
-    }
-
-    // 鑰匙同勳章：15 格、不能擴充、可堆疊 99
-    [Fact]
-    public void Capacity_KeyIgnoresBagBonus()
-    {
-        Assert.Equal(15, InventoryRules.Capacity(ItemCategory.Key, BagExpansions.Legacy(5)));
-
-        var key = TestItems.Item("key", ItemCategory.Key);
-        var result = InventoryRules.TryAdd([], key, 120, BagExpansions.Legacy(5));
-        Assert.Equal([99, 21], result.NewEntries.Select(entry => entry.Quantity));
+        Assert.Equal(1, InventoryRules.TryAdd(fullOfOthers, TestItems.Item("medal", ItemCategory.Medal), 1, expansions).Accepted);
+        Assert.Equal(0, InventoryRules.TryAdd(fullOfOthers, Supply, 1, expansions).Accepted);
+        Assert.Equal([99, 21], InventoryRules.TryAdd([], TestItems.Item("medal", ItemCategory.Medal), 120, expansions).NewEntries.Select(entry => entry.Quantity));
     }
 
     // 裝備每件一格、數量 1，帶著定義的孔數；不會疊到同種裝備上

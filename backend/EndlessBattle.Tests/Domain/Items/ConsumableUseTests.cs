@@ -25,7 +25,7 @@ public class ConsumableUseTests
     [InlineData(8, new[] { "NO_EFFECT" })]
     public void CanUse_ExpansionNeedsEffect(int bonus, string[] expected)
     {
-        var character = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { BagBonus = bonus, DepotBonus = bonus };
+        var character = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { BagExpansions = BagExpansions.Legacy(bonus), DepotBonus = bonus };
 
         Assert.Equal(expected, ConsumableUse.CanUse(Context(character), BagExpansion));
         Assert.Equal(expected, ConsumableUse.CanUse(Context(character), DepotExpansion));
@@ -231,7 +231,7 @@ public class ConsumableUseTests
     [Fact]
     public void StoneBoxFits_AllCandidatesStackable()
     {
-        var expanded = Hero with { BagBonus = 5 };
+        var expanded = Hero with { BagExpansions = BagExpansions.Legacy(5) };
 
         Assert.True(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 2), StoneBag(20)));
     }
@@ -240,7 +240,7 @@ public class ConsumableUseTests
     [Fact]
     public void StoneBoxFits_FullStacksNeedNewSlots()
     {
-        var expanded = Hero with { BagBonus = 5 };
+        var expanded = Hero with { BagExpansions = BagExpansions.Legacy(5) };
 
         Assert.False(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 1), StoneBag(20, InventoryRules.StackLimit)));
     }

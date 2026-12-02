@@ -296,13 +296,13 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_BagExpansionSetsNotAdds()
     {
-        var character = await AddCharacterAsync(character => character with { BagBonus = 3, DepotBonus = 3 });
+        var character = await AddCharacterAsync(character => character with { BagExpansions = BagExpansions.Legacy(3), DepotBonus = 3 });
 
         var view = (await service.UseAsync(AccountId, await GiveAsync(character, "test-bag-expansion"), CancellationToken)).Inventory;
         await service.UseAsync(AccountId, await GiveAsync(character, "test-depot-expansion"), CancellationToken);
 
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal((5, 5), (stored!.BagBonus, stored.DepotBonus));
+        Assert.Equal((5, 5), (stored!.BagExpansions.SlotsFor(ItemCategory.Consumable), stored.DepotBonus));
         Assert.Equal(20, view.Bag.Single(bag => bag.Category == ItemCategory.Consumable).Capacity);
         Assert.Equal(15, view.Bag.Single(bag => bag.Category == ItemCategory.Material).Capacity);
     }
@@ -314,7 +314,7 @@ public class InventoryServiceTests
 
         await service.UseAsync(AccountId, await GiveAsync(character, "test-bag-expansion"), CancellationToken);
 
-        Assert.Equal(5, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.BagBonus);
+        Assert.Equal(5, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.BagExpansions.SlotsFor(ItemCategory.Consumable));
     }
 
     [Theory]
@@ -395,7 +395,7 @@ public class InventoryServiceTests
     [InlineData(8)]
     public async Task Use_ExpansionRejectedWhenNoEffect(int bonus)
     {
-        var character = await AddCharacterAsync(character => character with { BagBonus = bonus, DepotBonus = bonus });
+        var character = await AddCharacterAsync(character => character with { BagExpansions = BagExpansions.Legacy(bonus), DepotBonus = bonus });
         var bag = await GiveAsync(character, "test-bag-expansion", 2);
         var depot = await GiveAsync(character, "test-depot-expansion");
 
