@@ -8,6 +8,7 @@ import {
   LoadingCellCount,
   readSortPreferences,
   scrollHints,
+  socketGem,
   sortItems,
   sortOptions,
   sortFor,
@@ -16,7 +17,7 @@ import {
   writeSortPreferences,
   type SortStorage,
 } from "./bag"
-import type { InventoryItem } from "./inventory"
+import type { InventoryItem, StatBonus } from "./inventory"
 
 const weapon = (
   inventoryId: number,
@@ -338,5 +339,25 @@ describe("bagLayout", () => {
     [780, 440, 406, 526],
   ])("H %i", (height, tagColumnHeight, gridHeight, detailMaxHeight) => {
     expect(bagLayout(height)).toEqual({ tagColumnHeight, gridHeight, detailMaxHeight })
+  })
+})
+
+describe("socketGem", () => {
+  const rolled = (values: Partial<StatBonus>): StatBonus => ({
+    ...makeItem().refineBonus,
+    ...values,
+  })
+
+  test.each([
+    ["物攻 5", rolled({ attack: 5 }), "red"],
+    ["魔防 3", rolled({ magicDefense: 3 }), "white"],
+    ["生命 2、HP 上限 700", rolled({ life: 2, maxHealthPoints: 700 }), "yellow"],
+    ["敏捷 4、物攻 4 同值照順序", rolled({ agility: 4, attack: 4 }), "red"],
+    ["魔攻", rolled({ magicAttack: 1 }), "purple"],
+    ["體質", rolled({ vitality: 2 }), "blue"],
+    ["魅力", rolled({ charisma: 2 }), "green"],
+    ["全 0 取第一項", rolled({}), "red"],
+  ])("%s", (_, bonus, gem) => {
+    expect(socketGem(bonus)).toBe(gem)
   })
 })

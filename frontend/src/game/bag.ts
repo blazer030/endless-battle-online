@@ -1,5 +1,6 @@
 import {
   bagSlotsOf,
+  bonusLabels,
   isEquipment,
   isSupply,
   isUsable,
@@ -229,3 +230,27 @@ export const bagLayout = (stageHeight: number) => ({
   gridHeight: stageHeight - 374,
   detailMaxHeight: stageHeight - 254,
 })
+
+export type Gem = "red" | "purple" | "blue" | "white" | "green" | "yellow"
+
+const gemOf: Record<keyof StatBonus, Gem> = {
+  attack: "red",
+  strength: "red",
+  magicAttack: "purple",
+  intelligence: "purple",
+  defense: "blue",
+  vitality: "blue",
+  magicDefense: "white",
+  faith: "white",
+  agility: "green",
+  charisma: "green",
+  life: "yellow",
+  maxHealthPoints: "yellow",
+}
+
+// 孔裡寶石的顏色：擲出的加成取數值最大的那項，同值照 bonusLabels 順序
+export const socketGem = (rolled: StatBonus): Gem => {
+  const [first, ...rest] = bonusLabels.map(({ key }) => key)
+  const top = rest.reduce((best, key) => (rolled[key] > rolled[best] ? key : best), first)
+  return gemOf[top]
+}
