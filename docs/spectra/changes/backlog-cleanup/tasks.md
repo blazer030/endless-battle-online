@@ -21,7 +21,7 @@
 
 ## 5. 部署設定
 
-- [ ] 5.1 compose 起整個 stack 時 web 等 api 可用、smoke 腳本與 `.env` 隔離、nginx 不送沒用的標頭。`backend/Dockerfile` 執行階段在 `USER $APP_UID` 前裝 `curl`（`--no-install-recommends`、清 apt 快取）；`docker-compose.yml` 的 `api` 加 healthcheck `curl -fsS http://127.0.0.1:8080/api/health`（interval 10s、timeout 5s、retries 12、start_period 20s），`web` 的 `depends_on.api` 改 `condition: service_healthy`；`frontend/nginx.conf` 移除 `X-Forwarded-For`、`X-Forwarded-Proto`；`scripts/smoke-compose.sh` 的 compose 呼叫加 `--env-file` 指向腳本建立的空暫存檔並在結束時刪除；`README.md` 裡「剛啟動可能 502」的兩段說明一併更新。驗證：`./scripts/smoke-compose.sh` exit 0；手動 `docker compose --profile app up -d --build` 後 `docker compose ps` 顯示 `api` healthy；用 `docker image ls` 記錄後端映像加 curl 前後的大小。
+- [x] 5.1 compose 起整個 stack 時 web 等 api 可用、smoke 腳本與 `.env` 隔離、nginx 不送沒用的標頭。`backend/Dockerfile` 執行階段在 `USER $APP_UID` 前裝 `curl`（`--no-install-recommends`、清 apt 快取）；`docker-compose.yml` 的 `api` 加 healthcheck `curl -fsS http://127.0.0.1:8080/api/health`（interval 10s、timeout 5s、retries 12、start_period 20s），`web` 的 `depends_on.api` 改 `condition: service_healthy`；`frontend/nginx.conf` 移除 `X-Forwarded-For`、`X-Forwarded-Proto`；`scripts/smoke-compose.sh` 的 compose 呼叫加 `--env-file` 指向腳本建立的空暫存檔並在結束時刪除；`README.md` 裡「剛啟動可能 502」的兩段說明一併更新。驗證：`./scripts/smoke-compose.sh` exit 0；手動 `docker compose --profile app up -d --build` 後 `docker compose ps` 顯示 `api` healthy；用 `docker image ls` 記錄後端映像加 curl 前後的大小。
 
 ## 6. 前端
 

@@ -65,11 +65,11 @@ docker compose --profile app up -d --build
 確認狀態：
 
 ```bash
-docker compose --profile app ps          # web 應為 healthy
+docker compose --profile app ps          # api、web 應為 healthy
 curl http://localhost:8080/api/health    # {"status":"ok"}；資料庫連不上時回 503
 ```
 
-`api` 沒有 healthcheck，`web` 只等它「啟動」而不是「就緒」，所以剛起來的幾秒內 `/api/` 可能回 502，稍等再試即可。
+`api` 的 healthcheck 打 `/api/health`（API 與資料庫都可用才 healthy），`web` 等 `api` healthy 才啟動，所以 `web` 起來時 `/api/` 已經可以用。
 
 ### 設定（`.env`）
 
@@ -126,7 +126,7 @@ docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" en
 - **3306 或 8080 已被占用**：在 `.env` 改 `EBO_MYSQL_PORT`／`EBO_WEB_PORT` 後重新 `up -d`。
 - **`required variable EBO_JWT_SIGNING_KEY is missing a value`**：還沒建立 `.env`，或其中沒有 `EBO_JWT_SIGNING_KEY`；先 `cp .env.example .env` 再修改。
 - **`api` 起不來或一直重啟**：`docker compose logs api`。常見原因是 `EBO_JWT_SIGNING_KEY` 不到 32 個字元，或 `flyway` 失敗（`docker compose logs flyway`）。
-- **網頁打得開但操作失敗**：`curl http://localhost:8080/api/health`；回 503 表示 API 連不上資料庫，剛啟動時回 502 表示 API 還沒就緒。
+- **網頁打得開但操作失敗**：`curl http://localhost:8080/api/health`；回 503 表示 API 連不上資料庫，回 502 表示 API 沒在執行（`docker compose --profile app ps` 看 `api` 是否 healthy）。
 - **改了 `.env` 的資料庫帳密後連不上**：帳密只在 volume 第一次建立時寫入，見「設定」。
 
 ## 開發

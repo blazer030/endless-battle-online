@@ -50,12 +50,20 @@ services:
       Content__Directory: /app/content
       ConnectionStrings__EndlessBattle: "Server=mysql;Port=3306;Database=endless_battle;User ID=${EBO_DB_USER:-ebo};Password=${EBO_DB_PASSWORD:-ebo_dev};"
       Jwt__SigningKey: ${EBO_JWT_SIGNING_KEY:?請先 cp .env.example .env 並設定 EBO_JWT_SIGNING_KEY}
+    healthcheck:
+      # /api/health 在資料庫連不上時回 503，所以 healthy 代表 API 與資料庫都可用
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
 
   web:
     profiles: [app]
     build: ./frontend
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     restart: unless-stopped
     ports:
       - "${EBO_WEB_PORT:-8080}:80"

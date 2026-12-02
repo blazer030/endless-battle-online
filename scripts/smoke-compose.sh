@@ -13,11 +13,14 @@ export EBO_JWT_SIGNING_KEY="${EBO_JWT_SIGNING_KEY:-smoke-only-signing-key-012345
 base_url="http://localhost:$EBO_WEB_PORT"
 timeout_seconds=180
 
+# compose 預設會讀 repo 根目錄的 .env；改讀空的 env 檔，資料庫帳密等一律用 compose 檔的預設值，不受本機設定影響
+empty_env_file="$(mktemp)"
+
 compose() {
-    docker compose --project-name ebo-smoke --profile app "$@"
+    docker compose --project-name ebo-smoke --env-file "$empty_env_file" --profile app "$@"
 }
 
-trap 'compose down -v --remove-orphans > /dev/null 2>&1 || true' EXIT
+trap 'compose down -v --remove-orphans > /dev/null 2>&1 || true; rm -f "$empty_env_file"' EXIT
 
 compose up -d --build
 
