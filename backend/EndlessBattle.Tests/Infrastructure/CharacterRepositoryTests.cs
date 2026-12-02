@@ -175,6 +175,23 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         Assert.Equal(changed with { Version = 1 }, stored);
     }
 
+    // 補給、休息的百分比欄位有資料庫預設值（15、100、15、15）：新增時值為 0 也要照實寫入，不能被當成「沒給值」改用預設
+    [Fact]
+    public async Task Add_ZeroSettingsAreStored()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        await using var setupContext = database.CreateDbContext();
+        var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
+        var zeros = new AdventureSettings(AttackKind.Physical, 0, 0, 0, 0, 0);
+
+        await new CharacterRepository(setupContext).AddAsync(
+            TestCharacters.Default(accountId, UniqueName("零值"), 1, 1, now) with { Settings = zeros }, cancellationToken);
+
+        await using var readContext = database.CreateDbContext();
+        Assert.Equal(zeros, (await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken))!.Settings);
+    }
+
     // 新增帶非預設值；更新含 0 與 -1 兩個邊界；攻擊方式 null（自動）也要能存回去
     [Fact]
     public async Task Settings_RoundTrip()
