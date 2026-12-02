@@ -184,7 +184,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `sheet` | 職業詳細羊皮紙的紙身（520） | `e71193b8` |
 | `info-frame` | 深色資訊框 9-slice（512，border-image 切 76；不要縮放） | `e169ed87` |
 
-登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、職業圖示、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`job-icons/<職業>`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：取圖片下方 75～97% 不透明像素的水平重心，離圖片中線的距離除以圖高。職業頁（列表大頭、職業詳細、轉職成功彈窗）照板子排「裁到人物邊緣」的立繪框，再把 R2 的整張畫布放進框裡（`frontend/src/render/portraitFigure.ts`）；其中各張立繪人物的左右邊界 `figureBounds` 也是量圖得到的（畫布座標、不透明像素的最左與最右欄），換立繪要重量。
+登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、職業圖示、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`job-icons/<職業>`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：在裁到人物邊緣的立繪上（R2 立繪裁掉透明邊即可，等同板子上的立繪），取下方 75～97% 不透明像素的水平重心，離中線的距離除以人物高。職業頁（列表大頭、職業詳細、轉職成功彈窗）照板子排「裁到人物邊緣」的立繪框，再把 R2 的整張畫布放進框裡（`frontend/src/render/portraitFigure.ts`）；其中各張立繪人物的左右邊界 `figureBounds` 也是量圖得到的（畫布座標、不透明像素的最左與最右欄），換立繪要重量。
 
 ## 提示詞
 

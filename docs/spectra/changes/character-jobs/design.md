@@ -89,7 +89,7 @@
 
 ### 職業頁是角色頁裡的覆蓋層
 
-`CharacterScreen` 多一個狀態 `jobView: null | { page: "list", tier } | { page: "detail", jobId, tier }`，畫在 `ui/character/JobList.tsx`、`JobDetail.tsx`，覆蓋整個舞台（z 80，在 `ActionWait` 與彈窗之下）。登記證「轉職」打開列表、停在目前職業的 Class；列表「角色」關掉；詳細「職業列表」回列表、停在該職業的 Class。關掉再打開時重新停在目前職業的 Class。`onOpenJobChange` prop 移除。
+`CharacterScreen` 多兩個狀態：`jobsOpen`（職業頁開著沒）與 `jobView: { page: "list", tier } | { page: "detail", jobId, tier }`（關掉時保留內容，才能做完滑出動畫），畫在 `ui/character/JobList.tsx`、`JobDetail.tsx`，覆蓋整個舞台（z 80，在 `ActionWait` 與彈窗之下）。登記證「轉職」打開列表、停在目前職業的 Class；列表「角色」關掉；詳細「職業列表」回列表、停在該職業的 Class。關掉再打開時重新停在目前職業的 Class。`onOpenJobChange` prop 移除。轉職成功但職業清單重讀失敗時，用 `markCurrentJob` 在本地把目前職業改標成新職業。
 
 ### 職業頁的資料由純函式算
 

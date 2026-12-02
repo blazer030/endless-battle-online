@@ -302,7 +302,8 @@ export const characterLayout = (stageHeight: number): CharacterLayout => {
   }
 }
 
-// 立繪雙腳中心離圖片中線多遠（以圖片高為 1，正＝偏右；量圖得到，換立繪要重量）；[男, 女]，沒量過的是 0
+// 立繪雙腳中心離人物框中線多遠（人物框＝板子上裁到人物邊緣的立繪，以人物高為 1，正＝偏右；
+// 量圖得到，換立繪要重量）；[男, 女]，沒量過的是 0。R2 整張畫布的中線不是人物框中線，套用時要先排人物框（ui/PortraitFigure）
 const feetOffsets: Record<string, readonly [number, number]> = {
   "job-6": [0, 0.01],
   "job-7": [0.035, 0.046],
