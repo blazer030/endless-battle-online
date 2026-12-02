@@ -58,7 +58,8 @@ public sealed class AdventureService(
         // 內容移除了目前地區：送回起始地區，那段時間不模擬
         if (PlaceRecovery.Relocate(character, content.AllPlaces.Select(place => place.Id), content.StartingPlaceId, content.StartingSubPlace, now) is { } relocated)
         {
-            return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, await characters.UpdateAsync(relocated, cancellationToken),
+            var saved = await unitOfWork.RunAsync(cancellationToken => characters.UpdateAsync(relocated, cancellationToken), cancellationToken);
+            return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, saved,
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus);
         }
 

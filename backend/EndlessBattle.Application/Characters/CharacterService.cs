@@ -68,7 +68,7 @@ public sealed class CharacterService(
         // 內容移除了目前地區：送回起始地區（與推進同一條規則）
         if (PlaceRecovery.Relocate(character, content.AllPlaces.Select(place => place.Id), content.StartingPlaceId, content.StartingSubPlace, clock.UtcNow) is { } relocated)
         {
-            character = await characters.UpdateAsync(relocated, cancellationToken);
+            character = await unitOfWork.RunAsync(cancellationToken => characters.UpdateAsync(relocated, cancellationToken), cancellationToken);
         }
 
         return new CharacterProfile(

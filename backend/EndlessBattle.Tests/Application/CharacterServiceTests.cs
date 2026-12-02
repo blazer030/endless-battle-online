@@ -20,7 +20,7 @@ public class CharacterServiceTests
 
     private static InMemoryEquipmentRepository NoEquipment() => new(new InMemoryInventoryRepository());
 
-    // 冒險推進與角色服務共用同一組 repository
+    // 冒險推進與角色服務共用同一組 repository 與 unit of work
     private static (CharacterService Characters, AdventureService Adventure) Services(
         ICharacterRepository repository,
         InMemoryJobProficiencyRepository proficiencies,
@@ -29,11 +29,12 @@ public class CharacterServiceTests
         InMemoryInventoryRepository? inventory = null,
         IUnitOfWork? unitOfWork = null)
     {
+        unitOfWork ??= new InMemoryUnitOfWork();
         var adventure = new AdventureService(
             repository, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
             inventory ?? new InMemoryInventoryRepository(), equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(),
-            new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), Content, clock, new FixedSeedRandomFactory(20261022), new InMemoryUnitOfWork());
-        return (new CharacterService(repository, proficiencies, equipment, new InMemoryBuffRepository(), Content, clock, adventure, unitOfWork ?? new InMemoryUnitOfWork()), adventure);
+            new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), Content, clock, new FixedSeedRandomFactory(20261022), unitOfWork);
+        return (new CharacterService(repository, proficiencies, equipment, new InMemoryBuffRepository(), Content, clock, adventure, unitOfWork), adventure);
     }
 
     private static CharacterService Service(InMemoryCharacterRepository repository, InMemoryEquipmentRepository equipment, FakeClock clock) =>
@@ -176,5 +177,53 @@ public class CharacterServiceTests
         Assert.Equal(["begin"], duringUpdate);
         Assert.Equal(["update"], log);
         Assert.Equal(["begin", "commit"], unitOfWork.Log);
+    }
+
+    // 地區 999 不在內容裡、離線 600 秒：讀取時送回起始地區（地區 1、子地區 1），結算時刻是現在、那段時間不結算
+    [Fact]
+    public async Task Get_RemovedPlaceSavesStartingPlaceAndNow()
+    {
+        var repository = new InMemoryCharacterRepository();
+        var clock = new FakeClock(Now);
+        var service = Service(repository, NoEquipment(), clock);
+        await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 999, null, Now.AddSeconds(-600)), CancellationToken);
+
+        var profile = await service.GetAsync(AccountId, CancellationToken);
+
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((1, (int?)1, Now), (stored.PlaceId, stored.SubPlace, stored.LastSettledAt));
+        Assert.Equal(stored, profile.Character);
+    }
+
+    // 讀取時的送回寫入在交易裡：死鎖轉成 409，與其他角色寫入一致
+    [Fact]
+    public async Task Get_RemovedPlaceDeadlockBecomesConflict()
+    {
+        var repository = new LoggingCharacterRepository([]);
+        var unitOfWork = new DeadlockMappingUnitOfWork();
+        var (service, _) = Services(repository, new InMemoryJobProficiencyRepository(), NoEquipment(), new FakeClock(Now), unitOfWork: unitOfWork);
+        await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 999, null, Now.AddSeconds(-600)), CancellationToken);
+        repository.BeforeNextUpdate = () => throw new DeadlockException();
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => service.GetAsync(AccountId, CancellationToken));
+
+        Assert.Equal(["CONCURRENT_UPDATE"], exception.Reasons);
+        Assert.Equal(["begin", "rollback"], unitOfWork.Log);
+    }
+
+    // 推進時的送回寫入在交易裡：死鎖轉成 409
+    [Fact]
+    public async Task Advance_RemovedPlaceDeadlockBecomesConflict()
+    {
+        var repository = new LoggingCharacterRepository([]);
+        var unitOfWork = new DeadlockMappingUnitOfWork();
+        var (_, adventure) = Services(repository, new InMemoryJobProficiencyRepository(), NoEquipment(), new FakeClock(Now), unitOfWork: unitOfWork);
+        await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 999, null, Now.AddSeconds(-600)), CancellationToken);
+        repository.BeforeNextUpdate = () => throw new DeadlockException();
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => adventure.AdvanceAsync(AccountId, CancellationToken));
+
+        Assert.Equal(["CONCURRENT_UPDATE"], exception.Reasons);
+        Assert.Equal(["begin", "rollback"], unitOfWork.Log);
     }
 }
