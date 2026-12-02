@@ -1,0 +1,244 @@
+import { describe, expect, test } from "vitest"
+import { makeInventory, makeItem } from "../test/fixtures"
+import { bonusDifferences, effectRow, noticeText } from "./bagText"
+import { BuffVo } from "./buffs"
+import { ItemUseVo, type InventoryItem, type StatBonus } from "./inventory"
+
+const zero = makeItem().refineBonus
+const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
+const consumable = (overrides: Partial<InventoryItem>) =>
+  makeItem({ category: "Consumable", consumable: "Supply", ...overrides })
+
+describe("effectRow", () => {
+  test.each([
+    ["補給", consumable({ supplyHealthPoints: 50, supplyManaPoints: 0 }), "回復", "HP +50"],
+    [
+      "補給兩項",
+      consumable({ supplyHealthPoints: 50, supplyManaPoints: 25 }),
+      "回復",
+      "HP +50、SP +25",
+    ],
+    [
+      "能力藥水",
+      consumable({ consumable: "StatPotion", bonus: bonusOf({ strength: 3 }) }),
+      "效果",
+      "力量 +3",
+    ],
+    [
+      "密藥",
+      consumable({
+        consumable: "Elixir",
+        elixir: { kind: "Attack", multiplier: 1.05, seconds: 7200 },
+      }),
+      "效果",
+      "物攻 ×1.05・120 分鐘",
+    ],
+    [
+      "經驗膠囊",
+      consumable({ consumable: "ExperienceCapsule", amount: 9000 }),
+      "效果",
+      "經驗值 +9,000",
+    ],
+    ["心得書", consumable({ consumable: "ProficiencyBook", amount: 50 }), "效果", "技能點 +50"],
+    ["魔石寶箱", consumable({ consumable: "StoneBox", amount: 2 }), "效果", "打開獲得 2 顆魔石"],
+    [
+      "精鍊寶盒",
+      consumable({ consumable: "RefineBox", amount: 3 }),
+      "效果",
+      "打開獲得 1 顆 Lv 3 精鍊石",
+    ],
+    [
+      "寵物蛋",
+      consumable({ consumable: "PetEgg", amount: 280 }),
+      "效果",
+      "孵出一隻寵物・能力 ×280",
+    ],
+    ["捕捉器", consumable({ consumable: "Capture", amount: 8 }), "效果", "捕捉寵物・能力 ×8"],
+    [
+      "背包擴充券",
+      consumable({ consumable: "BagExpansion", amount: 5 }),
+      "效果",
+      "在「＋」格使用，該分類 +5 格",
+    ],
+    [
+      "固定魔石",
+      makeItem({
+        category: "Stone",
+        stone: { random: false, fixed: bonusOf({ attack: 5 }), minimum: null, maximum: null },
+      }),
+      "鑲嵌效果",
+      "物攻 +5",
+    ],
+    [
+      "隨機魔石",
+      makeItem({
+        category: "Stone",
+        stone: {
+          random: true,
+          fixed: zero,
+          minimum: bonusOf({ attack: 1, defense: 1 }),
+          maximum: bonusOf({ attack: 5, defense: 3 }),
+        },
+      }),
+      "鑲嵌效果",
+      "物攻 +1～5、物防 +1～3",
+    ],
+    [
+      "精鍊石",
+      makeItem({
+        category: "RefineStone",
+        refineStoneLevel: 1,
+        refineRanges: [
+          { stat: "attack", minimum: 1, maximum: 2 },
+          { stat: "defense", minimum: 1, maximum: 2 },
+        ],
+      }),
+      "精鍊",
+      "Lv 1：物攻 +1～2、物防 +1～2",
+    ],
+    [
+      "鑰匙",
+      makeItem({ category: "Key", key: { placeName: "洞窟", seconds: 86400 } }),
+      "效果",
+      "進入 洞窟 停留 24 小時",
+    ],
+    [
+      "鑰匙（不整除小時）",
+      makeItem({ category: "Key", key: { placeName: "洞窟", seconds: 5400 } }),
+      "效果",
+      "進入 洞窟 停留 90 分鐘",
+    ],
+  ])("%s", (_, item, label, text) => {
+    expect(effectRow(item)).toEqual({ label, text })
+  })
+
+  test.each([
+    ["材料", makeItem({ category: "Material" })],
+    ["勳章", makeItem({ category: "Medal" })],
+    ["裝備", makeItem()],
+  ])("%s 沒有效果列", (_, item) => {
+    expect(effectRow(item)).toBeNull()
+  })
+})
+
+describe("bonusDifferences", () => {
+  const worn = makeItem({ inventoryId: 1, bonus: bonusOf({ attack: 8, agility: 2 }) })
+  const candidate = makeItem({
+    inventoryId: 2,
+    bonus: bonusOf({ attack: 12 }),
+    refineBonus: bonusOf({ attack: 1 }),
+    sockets: [{ hole: 1, stoneId: "s", stoneName: "s", rolled: bonusOf({ strength: 2 }) }],
+  })
+
+  test("背包裡的裝備與同部位比：兩件有的加成都列出", () => {
+    expect(bonusDifferences(candidate, worn)).toEqual([
+      { key: "attack", label: "物攻", value: 13, difference: 5 },
+      { key: "strength", label: "力量", value: 2, difference: 2 },
+      { key: "agility", label: "敏捷", value: 0, difference: -2 },
+    ])
+  })
+
+  test("同部位空著：差值就是數值", () => {
+    expect(bonusDifferences(worn, null)).toEqual([
+      { key: "attack", label: "物攻", value: 8, difference: 8 },
+      { key: "agility", label: "敏捷", value: 2, difference: 2 },
+    ])
+  })
+
+  test("身上那件沒有差值", () => {
+    expect(bonusDifferences(worn, "worn")).toEqual([
+      { key: "attack", label: "物攻", value: 8, difference: null },
+      { key: "agility", label: "敏捷", value: 2, difference: null },
+    ])
+  })
+})
+
+describe("noticeText", () => {
+  const now = new Date(Date.UTC(2026, 11, 2, 12))
+  const used = (values: Partial<Parameters<typeof ItemUseVo.create>[0]>) =>
+    ItemUseVo.create({
+      inventory: makeInventory(),
+      obtained: [],
+      petName: null,
+      skillPoints: 0,
+      levelsGained: 0,
+      buff: null,
+      ...values,
+    })
+
+  test.each([
+    [
+      "魔石寶箱",
+      {
+        kind: "use" as const,
+        item: consumable({ name: "魔石寶箱", consumable: "StoneBox" }),
+        result: used({ obtained: ["A", "B"] }),
+        now,
+      },
+      "使用了 魔石寶箱：獲得 A、B",
+    ],
+    [
+      "經驗膠囊升級",
+      {
+        kind: "use" as const,
+        item: consumable({ name: "經驗膠囊", consumable: "ExperienceCapsule", amount: 9000 }),
+        result: used({ levelsGained: 1 }),
+        now,
+      },
+      "使用了 經驗膠囊：經驗值 +9,000，升級了！",
+    ],
+    [
+      "密藥",
+      {
+        kind: "use" as const,
+        item: consumable({ name: "力量密藥", consumable: "Elixir" }),
+        result: used({
+          buff: BuffVo.create({
+            kind: "Attack",
+            multiplier: 1.05,
+            startsAt: now,
+            endsAt: new Date(now.getTime() + 7200 * 1000),
+            itemId: "x",
+            itemName: "力量密藥",
+          }),
+        }),
+        now,
+      },
+      "力量密藥 生效：物攻 ×1.05，持續 120 分鐘",
+    ],
+    [
+      "能力藥水沒有結果行",
+      {
+        kind: "use" as const,
+        item: consumable({ name: "力量藥水", consumable: "StatPotion" }),
+        result: used({}),
+        now,
+      },
+      "使用了 力量藥水",
+    ],
+    [
+      "放進補給欄",
+      { kind: "supply" as const, item: consumable({ name: "小補給藥劑" }), quantity: 30 },
+      "小補給藥劑 ×30 放進補給欄",
+    ],
+    ["裝備", { kind: "equip" as const, item: makeItem({ name: "鐵劍" }) }, "已裝備 鐵劍"],
+    ["卸下", { kind: "unequip" as const, item: makeItem({ name: "頭盔" }) }, "已卸下 頭盔"],
+    [
+      "賣出一疊",
+      { kind: "sell" as const, item: consumable({ name: "小補給藥劑" }), quantity: 3, money: 30 },
+      "賣出 小補給藥劑 ×3，獲得 30 金錢",
+    ],
+    [
+      "賣出一件",
+      { kind: "sell" as const, item: makeItem({ name: "鐵劍" }), quantity: 1, money: 1000 },
+      "賣出 鐵劍，獲得 1,000 金錢",
+    ],
+    [
+      "擴充",
+      { kind: "expand" as const, category: "Consumable" as const, added: 5 },
+      "道具欄 +5 格",
+    ],
+  ])("%s", (_, notice, text) => {
+    expect(noticeText(notice)).toBe(text)
+  })
+})

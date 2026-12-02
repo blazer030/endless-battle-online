@@ -1,0 +1,128 @@
+import { describe, expect, test } from "vitest"
+import { makeInventory, makeItem } from "../test/fixtures"
+import { statChanges, statsWith } from "./bagStats"
+import type { BaseStats, CharacterStats } from "./character"
+import type { StatBonus } from "./inventory"
+
+const zero = makeItem().refineBonus
+const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
+
+const base: BaseStats = {
+  strength: 20,
+  intelligence: 9,
+  life: 14,
+  vitality: 18,
+  agility: 12,
+  charisma: 9,
+  faith: 8,
+}
+
+const wornSword = makeItem({
+  inventoryId: 1,
+  name: "舊劍",
+  bonus: bonusOf({ attack: 8 }),
+  refineBonus: bonusOf({ attack: 2 }),
+  sockets: [
+    {
+      hole: 1,
+      stoneId: "s",
+      stoneName: "s",
+      rolled: bonusOf({ maxHealthPoints: 100, vitality: 1 }),
+    },
+  ],
+})
+const wornHelm = makeItem({
+  inventoryId: 2,
+  name: "頭盔",
+  category: "Head",
+  bonus: bonusOf({ defense: 6 }),
+})
+const supply = makeItem({
+  inventoryId: 3,
+  category: "Consumable",
+  consumable: "Supply",
+  quantity: 20,
+})
+
+// 後端 bonus：裝備本體＋精鍊＋魔石合計，補給欄不計
+const wornBonus = bonusOf({ attack: 10, defense: 6, maxHealthPoints: 100, vitality: 1 })
+const inventory = makeInventory([], {
+  bonus: wornBonus,
+  equipment: [
+    { slot: "Weapon", quantity: 1, item: wornSword },
+    { slot: "Head", quantity: 1, item: wornHelm },
+    { slot: "Supply", quantity: 20, item: supply },
+  ],
+})
+
+// 同一組資料的角色回應：力量 20、智力 9、生命 14、體質 18+1、信仰 8
+const serverStats: CharacterStats = {
+  strength: 20,
+  intelligence: 9,
+  life: 14,
+  vitality: 19,
+  agility: 12,
+  charisma: 9,
+  faith: 8,
+  attack: 30,
+  magicAttack: 9,
+  defense: 25,
+  magicDefense: 8,
+  maxHealthPoints: 14 * 25 + 50 + 100,
+  maxManaPoints: (9 + 8) * 3 + 25,
+}
+
+describe("statsWith", () => {
+  test("目前值等於角色回應的 stats", () => {
+    expect(statsWith(base, inventory, null)).toEqual(serverStats)
+  })
+
+  test("swap preview：力量 20、舊劍物攻 8、新劍物攻 12 力量 2", () => {
+    const plainBase = { ...base }
+    const plainWorn = makeItem({ inventoryId: 1, bonus: bonusOf({ attack: 8 }) })
+    const plainInventory = makeInventory([], {
+      bonus: bonusOf({ attack: 8 }),
+      equipment: [{ slot: "Weapon", quantity: 1, item: plainWorn }],
+    })
+    const newSword = makeItem({ inventoryId: 5, bonus: bonusOf({ attack: 12, strength: 2 }) })
+
+    const current = statsWith(plainBase, plainInventory, null)
+    const preview = statsWith(plainBase, plainInventory, { equip: newSword })
+
+    expect(current.attack).toBe(28)
+    expect(preview.strength).toBe(22)
+    expect(preview.attack).toBe(34)
+    expect(preview.defense).toBe(current.defense)
+  })
+
+  test("換上空欄位的裝備只加不減", () => {
+    const boots = makeItem({ inventoryId: 6, category: "Foot", bonus: bonusOf({ defense: 4 }) })
+
+    expect(statsWith(base, inventory, { equip: boots }).defense).toBe(serverStats.defense + 4)
+  })
+
+  test("卸下後減掉那件的本體、精鍊與魔石", () => {
+    const after = statsWith(base, inventory, { unequip: wornSword })
+
+    expect(after.attack).toBe(20)
+    expect(after.vitality).toBe(18)
+    expect(after.maxHealthPoints).toBe(14 * 25 + 50)
+  })
+
+  test("補給與非裝備不預覽", () => {
+    expect(statsWith(base, inventory, { unequip: supply })).toEqual(serverStats)
+    expect(statsWith(base, inventory, { equip: supply })).toEqual(serverStats)
+  })
+})
+
+describe("statChanges", () => {
+  test("變多 up、變少 down、不變 same", () => {
+    const after = { ...serverStats, strength: 22, defense: 20 }
+
+    const changes = statChanges(serverStats, after)
+
+    expect(changes.strength).toBe("up")
+    expect(changes.defense).toBe("down")
+    expect(changes.attack).toBe("same")
+  })
+})

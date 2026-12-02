@@ -1,10 +1,13 @@
 import { describe, expect, test } from "vitest"
-import { makeItem } from "../test/fixtures"
+import { makeInventory, makeItem } from "../test/fixtures"
 import {
+  bagLayout,
   defaultSort,
   gridCells,
+  itemActions,
   LoadingCellCount,
   readSortPreferences,
+  scrollHints,
   sortItems,
   sortOptions,
   sortFor,
@@ -213,5 +216,127 @@ describe("sort preferences", () => {
   test("localStorage 丟例外時讀到預設、寫入不報錯", () => {
     expect(sortFor(readSortPreferences(throwingStorage), "Weapon")).toEqual(defaultSort)
     expect(() => writeSortPreferences(throwingStorage, { Weapon: defaultSort })).not.toThrow()
+  })
+})
+
+describe("itemActions", () => {
+  const sword = makeItem({ inventoryId: 1 })
+  const supply = makeItem({
+    inventoryId: 2,
+    category: "Consumable",
+    consumable: "Supply",
+    quantity: 20,
+  })
+  const empty = makeInventory()
+  const fullConsumables = makeInventory(
+    Array.from({ length: 15 }, (_, index) =>
+      makeItem({ inventoryId: 100 + index, category: "Consumable", consumable: "StoneBox" }),
+    ),
+  )
+  const fullWeapons = makeInventory(
+    Array.from({ length: 15 }, (_, index) => makeItem({ inventoryId: 200 + index })),
+  )
+
+  test.each([
+    [
+      "背包裡的裝備",
+      sword,
+      "bag",
+      true,
+      { sell: true, main: { kind: "equip", disabled: false, note: null } },
+    ],
+    [
+      "條件不符的裝備",
+      sword,
+      "bag",
+      false,
+      { sell: true, main: { kind: "equip", disabled: true, note: null } },
+    ],
+    [
+      "補給藥劑",
+      supply,
+      "bag",
+      true,
+      { sell: true, main: { kind: "supply", disabled: false, note: null } },
+    ],
+    [
+      "捕捉器",
+      makeItem({ category: "Consumable", consumable: "Capture" }),
+      "bag",
+      true,
+      { sell: true, main: { kind: "supply", disabled: false, note: null } },
+    ],
+    [
+      "可以使用的消耗品",
+      makeItem({ category: "Consumable", consumable: "StoneBox" }),
+      "bag",
+      true,
+      { sell: true, main: { kind: "use", disabled: false, note: null } },
+    ],
+    [
+      "背包擴充券",
+      makeItem({ category: "Consumable", consumable: "BagExpansion" }),
+      "bag",
+      true,
+      { sell: true, main: null },
+    ],
+    ["魔石", makeItem({ category: "Stone" }), "bag", true, { sell: true, main: null }],
+    ["精鍊石", makeItem({ category: "RefineStone" }), "bag", true, { sell: true, main: null }],
+    ["材料", makeItem({ category: "Material" }), "bag", true, { sell: true, main: null }],
+    ["鑰匙", makeItem({ category: "Key" }), "bag", true, { sell: true, main: null }],
+    ["勳章", makeItem({ category: "Medal" }), "bag", true, { sell: false, main: null }],
+    [
+      "身上的裝備",
+      sword,
+      "Weapon",
+      true,
+      { sell: false, main: { kind: "unequip", disabled: false, note: null } },
+    ],
+    [
+      "補給欄",
+      supply,
+      "Supply",
+      true,
+      { sell: false, main: { kind: "unequip", disabled: false, note: null } },
+    ],
+  ] as const)("%s", (_, item, location, meets, expected) => {
+    expect(itemActions(item, location, { inventory: empty, meetsRequirements: meets })).toEqual(
+      expected,
+    )
+  })
+
+  test("卸下時該類滿了停用並說明", () => {
+    const blocked = { kind: "unequip", disabled: true, note: "背包這一類已滿，卸不下來" }
+
+    expect(
+      itemActions(sword, "Weapon", { inventory: fullWeapons, meetsRequirements: true }).main,
+    ).toEqual(blocked)
+    expect(
+      itemActions(supply, "Supply", { inventory: fullConsumables, meetsRequirements: true }).main,
+    ).toEqual(blocked)
+  })
+})
+
+describe("scrollHints", () => {
+  test.each([
+    [0, 284, 516, false, true],
+    [100, 284, 516, true, true],
+    [232, 284, 516, true, false],
+    [0, 440, 440, false, false],
+  ])(
+    "scrollTop %i、clientHeight %i、scrollHeight %i",
+    (scrollTop, clientHeight, scrollHeight, top, bottom) => {
+      expect(scrollHints({ scrollTop, clientHeight, scrollHeight })).toEqual({ top, bottom })
+    },
+  )
+})
+
+describe("bagLayout", () => {
+  test.each([
+    [624, 284, 250, 370],
+    [700, 360, 326, 446],
+    [780, 440, 406, 526],
+  ])("H %i", (height, tagColumnHeight, gridHeight, detailMaxHeight) => {
+    expect(bagLayout(height)).toEqual({ tagColumnHeight, gridHeight, detailMaxHeight })
   })
 })

@@ -1,7 +1,12 @@
 import {
+  bagSlotsOf,
   isEquipment,
+  isSupply,
+  isUsable,
   itemCategoryIds,
+  type EquipmentSlot,
   type InventoryItem,
+  type InventoryVo,
   type ItemCategory,
   type StatBonus,
 } from "./inventory"
@@ -163,3 +168,64 @@ export const writeSortPreferences = (storage: SortStorage, preferences: SortPref
     // 存不了只是下次回到預設排序
   }
 }
+
+export type MainAction = {
+  readonly kind: "equip" | "unequip" | "supply" | "use"
+  readonly disabled: boolean
+  readonly note: string | null
+}
+
+export type ItemActions = { readonly sell: boolean; readonly main: MainAction | null }
+
+export const UnequipBlockedNote = "背包這一類已滿，卸不下來"
+
+const action = (
+  kind: MainAction["kind"],
+  disabled = false,
+  note: string | null = null,
+): MainAction => ({
+  kind,
+  disabled,
+  note,
+})
+
+// location："bag" 是背包裡，其他是身上的欄位；卸下回到的分類（補給欄算道具類）滿了就停用
+export const itemActions = (
+  item: InventoryItem,
+  location: "bag" | EquipmentSlot,
+  context: { readonly inventory: Pick<InventoryVo, "bag">; readonly meetsRequirements: boolean },
+): ItemActions => {
+  if (location !== "bag") {
+    const returnsTo = bagSlotsOf(context.inventory, location === "Supply" ? "Consumable" : location)
+    const full = returnsTo.items.length >= returnsTo.capacity
+    return {
+      sell: false,
+      main: full ? action("unequip", true, UnequipBlockedNote) : action("unequip"),
+    }
+  }
+  if (item.category === "Medal") return { sell: false, main: null }
+  if (isEquipment(item.category))
+    return { sell: true, main: action("equip", !context.meetsRequirements) }
+  if (isSupply(item)) return { sell: true, main: action("supply") }
+  if (isUsable(item)) return { sell: true, main: action("use") }
+  return { sell: true, main: null }
+}
+
+export type ScrollMetrics = {
+  readonly scrollTop: number
+  readonly clientHeight: number
+  readonly scrollHeight: number
+}
+
+// 上方還有內容時顯示上緣提示，下方還有內容時顯示下緣提示；各留 1px 容差
+export const scrollHints = ({ scrollTop, clientHeight, scrollHeight }: ScrollMetrics) => ({
+  top: scrollTop > 1,
+  bottom: scrollTop + clientHeight < scrollHeight - 1,
+})
+
+// 舞台高 H：吊牌欄 330～H−10、格子 362～H−12、詳情卡最高 H−254
+export const bagLayout = (stageHeight: number) => ({
+  tagColumnHeight: stageHeight - 340,
+  gridHeight: stageHeight - 374,
+  detailMaxHeight: stageHeight - 254,
+})
