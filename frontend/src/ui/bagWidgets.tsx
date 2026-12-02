@@ -1,12 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react"
-import {
-  bonusText,
-  clampQuantity,
-  holeMarks,
-  itemTitle,
-  supplyText,
-  type Requirement,
-} from "../game/inventory"
+import { clampQuantity, holeMarks, itemTitle, type Requirement } from "../game/inventory"
 import type { InventoryItem, InventoryVo } from "../game/inventory"
 import type { CharacterVo } from "../game/character"
 
@@ -121,19 +114,6 @@ export function ItemName({ item }: { item: InventoryItem }) {
         </>
       )}
     </span>
-  )
-}
-
-export function ItemDetail({ item }: { item: InventoryItem }): ReactNode {
-  const text = item.consumable === "Supply" ? supplyText(item) : bonusText(item.bonus)
-  const skill = item.weaponSkill
-  return (
-    <>
-      {text !== "" && <p className="bag__detail">{text}</p>}
-      {skill && (
-        <p className="bag__detail">{`附帶技能 ${skill.name} Lv${skill.level}（發動率 ${skill.rate}%）`}</p>
-      )}
-    </>
   )
 }
 

@@ -55,11 +55,6 @@ const inventory: InventoryVo = makeInventory([sword, heavySword, potion, strengt
 
 const createFakeApi = (overrides: Partial<BagApi> = {}): BagApi => ({
   getInventory: vi.fn().mockResolvedValue(inventory),
-  equip: vi.fn().mockResolvedValue(inventory),
-  unequip: vi.fn().mockResolvedValue(inventory),
-  useItem: vi
-    .fn()
-    .mockResolvedValue({ inventory, obtained: [], petName: null, skillPoints: 0, levelsGained: 0 }),
   getShop: vi.fn().mockImplementation((category: string) =>
     Promise.resolve(
       category === "Consumable"
@@ -75,7 +70,6 @@ const createFakeApi = (overrides: Partial<BagApi> = {}): BagApi => ({
     ),
   ),
   buy: vi.fn().mockResolvedValue(inventory),
-  sell: vi.fn().mockResolvedValue(inventory),
   getMyCharacter: vi.fn().mockResolvedValue(makeCharacter({ money: 10 })),
   refine: vi.fn().mockResolvedValue({ success: true, inventory }),
   socket: vi.fn().mockResolvedValue({ success: true, inventory }),
@@ -106,37 +100,13 @@ test("BagScreen_SubPagesDoNotIncludeTheInnOrHonour", async () => {
   renderBag()
 
   const tabs = within(await screen.findByRole("tablist", { name: "背包分頁" })).getAllByRole("tab")
-  expect(tabs.map((tab) => tab.textContent)).toEqual(["背包", "裝備", "商店", "鍛造"])
-  expect(screen.getByRole("tab", { name: "背包" })).toHaveAttribute("aria-selected", "true")
-  expect(await screen.findByText("測試劍 +0")).toBeInTheDocument()
-
-  await openSubPage("裝備")
-  expect(screen.getByRole("button", { name: /^武器/ })).toBeInTheDocument()
-  await openSubPage("商店")
+  expect(tabs.map((tab) => tab.textContent)).toEqual(["商店", "鍛造"])
+  expect(screen.getByRole("tab", { name: "商店" })).toHaveAttribute("aria-selected", "true")
   expect(await screen.findByText("木劍 200 金錢")).toBeInTheDocument()
+
   await openSubPage("鍛造")
   const forgeTabs = within(screen.getByRole("tablist", { name: "鍛造項目" })).getAllByRole("tab")
   expect(forgeTabs.map((tab) => tab.textContent)).toEqual(["精鍊", "鑲嵌", "合成"])
-})
-
-test("BagScreen_ListsMedalsInTheirOwnCategory", async () => {
-  const medal = makeItem({
-    inventoryId: 40,
-    itemId: "continent-medal",
-    category: "Medal",
-    name: "大陸勳章",
-    quantity: 4,
-  })
-  renderBag(createFakeApi({ getInventory: vi.fn().mockResolvedValue(makeInventory([medal])) }))
-
-  const categories = within(await screen.findByRole("tablist", { name: "道具分類" }))
-    .getAllByRole("tab")
-    .map((tab) => tab.textContent)
-  expect(categories.slice(-2)).toEqual(["勳章", "鑰匙"])
-  await user.click(screen.getByRole("tab", { name: "勳章" }))
-
-  expect(screen.getByText("勳章 1/15")).toBeInTheDocument()
-  expect(screen.getByText("大陸勳章 ×4")).toBeInTheDocument()
 })
 
 test("BagScreen_ShopLeavesOutMedalsAndKeys", async () => {
@@ -149,139 +119,30 @@ test("BagScreen_ShopLeavesOutMedalsAndKeys", async () => {
   expect(shopTabs.queryByRole("tab", { name: "鑰匙" })).not.toBeInTheDocument()
 })
 
-test("BagScreen_CaptureItemCanBeEquippedToTheSupplySlot", async () => {
-  const net = makeItem({
-    inventoryId: 41,
-    itemId: "capture-net",
-    category: "Consumable",
-    consumable: "Capture",
-    name: "捕獸網",
-    quantity: 5,
-    amount: 1,
-    bonus: emptyBonus,
-  })
-  const { api } = renderBag(
-    createFakeApi({ getInventory: vi.fn().mockResolvedValue(makeInventory([net])) }),
-  )
-  await user.click(await screen.findByRole("tab", { name: "道具" }))
-  await user.click(screen.getByRole("button", { name: /捕獸網 ×5/ }))
-  expect(screen.queryByText("HP +0、SP +0")).not.toBeInTheDocument()
-
-  await user.click(screen.getByRole("button", { name: "裝備" }))
-
-  expect(api.equip).toHaveBeenCalledWith(41, 5)
-})
-
 // 規格 bag-expansion：倉庫與銀行拿掉後只剩四個子頁
-test("BagTab_OffersFourSubPages", async () => {
+// 規格 town-screen：Bag tab keeps only the shop and the forge——背包、裝備改到新背包頁
+test("BagTab_OffersOnlyShopAndForge", async () => {
   renderBag()
 
   const tabs = within(await screen.findByRole("tablist", { name: "背包分頁" })).getAllByRole("tab")
-  expect(tabs.map((tab) => tab.textContent)).toEqual(["背包", "裝備", "商店", "鍛造"])
+  expect(tabs.map((tab) => tab.textContent)).toEqual(["商店", "鍛造"])
 })
 
-test("BagScreen_BagExpansionTicketHasNoUseButton", async () => {
-  const ticket = makeItem({
-    inventoryId: 42,
-    itemId: "bag-expansion-ticket",
-    category: "Consumable",
-    consumable: "BagExpansion",
-    name: "背包擴充券",
-    quantity: 2,
-    amount: 5,
-    bonus: emptyBonus,
-  })
-  renderBag(createFakeApi({ getInventory: vi.fn().mockResolvedValue(makeInventory([ticket])) }))
-  await user.click(await screen.findByRole("tab", { name: "道具" }))
-  await user.click(screen.getByRole("button", { name: /背包擴充券 ×2/ }))
-
-  expect(screen.queryByRole("button", { name: "使用" })).not.toBeInTheDocument()
-})
-
-test("BagScreen_ListsItemsByCategoryWithUsage", async () => {
-  renderBag()
-
-  expect(await screen.findByText("武器 2/15")).toBeInTheDocument()
-  expect(screen.getByText("巨劍 +0")).toBeInTheDocument()
-  expect(screen.queryByText("小藥水 ×30")).not.toBeInTheDocument()
-
-  await user.click(screen.getByRole("tab", { name: "道具" }))
-
-  expect(screen.getByText("道具 2/15")).toBeInTheDocument()
-  expect(screen.getByText("小藥水 ×30")).toBeInTheDocument()
-  expect(screen.getByText("力量藥水 ×2")).toBeInTheDocument()
-})
-
-test("BagScreen_SellButtonShowsFloorPrice", async () => {
-  const { api, onCharacterChanged } = renderBag()
-  await user.click(await screen.findByRole("tab", { name: "道具" }))
-  await user.click(screen.getByRole("button", { name: /小藥水 ×30/ }))
-
-  // floor(25 × 0.5 × 1) = 12，三個是 floor(37.5) = 37
-  expect(screen.getByRole("button", { name: "賣出（12）" })).toBeInTheDocument()
-  await user.click(screen.getByRole("button", { name: "增加數量" }))
-  await user.click(screen.getByRole("button", { name: "增加數量" }))
-  await user.click(screen.getByRole("button", { name: "賣出（37）" }))
-
-  expect(api.sell).toHaveBeenCalledWith(3, 3)
-  expect(api.getMyCharacter).toHaveBeenCalled()
-  expect(onCharacterChanged).toHaveBeenCalledWith(expect.objectContaining({ money: 10 }))
-})
-
-test("BagScreen_ItemActionsMatchTheItemKind", async () => {
-  const { api } = renderBag()
-  await user.click(await screen.findByRole("button", { name: /測試劍 \+0/ }))
-
-  expect(screen.queryByRole("button", { name: "使用" })).not.toBeInTheDocument()
-  await user.click(screen.getByRole("button", { name: "裝備" }))
-  expect(api.equip).toHaveBeenCalledWith(1)
-
-  await user.click(screen.getByRole("tab", { name: "道具" }))
-  await user.click(screen.getByRole("button", { name: /力量藥水 ×2/ }))
-  expect(screen.queryByRole("button", { name: "裝備" })).not.toBeInTheDocument()
-  await user.click(screen.getByRole("button", { name: "使用" }))
-  expect(api.useItem).toHaveBeenCalledWith(4)
-})
-
-test("BagScreen_BagPageEquipsWholeSupplyStackCappedAt99", async () => {
-  const { api } = renderBag()
-  await user.click(await screen.findByRole("tab", { name: "道具" }))
-  await user.click(screen.getByRole("button", { name: /小藥水 ×30/ }))
-  await user.click(screen.getByRole("button", { name: "裝備" }))
-
-  // 與裝備子頁相同：整疊放上補給欄，上限 99
-  expect(api.equip).toHaveBeenCalledWith(3, 30)
-})
-
+// 買完換成回應的背包，鍛造頁不重新讀取就看得到
 test("BagScreen_ReplacesInventoryWithMutationResponse", async () => {
-  const afterSale = makeInventory([sword, heavySword, { ...potion, quantity: 29 }, strengthPotion])
   const afterPurchase = makeInventory([
-    sword,
-    heavySword,
-    { ...potion, quantity: 29 },
-    strengthPotion,
+    ...inventory.bag.flatMap((category) => category.items),
     makeItem({ inventoryId: 70, name: "新買的劍" }),
   ])
-  const api = createFakeApi({
-    sell: vi.fn().mockResolvedValue(afterSale),
-    buy: vi.fn().mockResolvedValue(afterPurchase),
-  })
+  const api = createFakeApi({ buy: vi.fn().mockResolvedValue(afterPurchase) })
   renderBag(api)
-  await user.click(await screen.findByRole("tab", { name: "道具" }))
-  await user.click(screen.getByRole("button", { name: /小藥水 ×30/ }))
-  await user.click(screen.getByRole("button", { name: "賣出（12）" }))
 
-  expect(await screen.findByText("小藥水 ×29")).toBeInTheDocument()
-  expect(screen.queryByText("小藥水 ×30")).not.toBeInTheDocument()
-
-  await openSubPage("商店")
   const line = (await screen.findByText("木劍 200 金錢")).closest("li")
   if (line === null) throw new Error("找不到商品列")
   await user.click(within(line).getByRole("button", { name: "購買" }))
-  await openSubPage("背包")
+  await openSubPage("鍛造")
 
-  expect(await screen.findByText("新買的劍 +0")).toBeInTheDocument()
-  expect(screen.getByText("武器 3/15")).toBeInTheDocument()
+  expect(await screen.findByText(/新買的劍/)).toBeInTheDocument()
   expect(api.getInventory).toHaveBeenCalledTimes(1)
 })
 
@@ -319,98 +180,27 @@ test("BagScreen_ShopLimitsEquipmentToOneAndDisablesWhenMoneyShort", async () => 
   expect(within(line).getByText("力量 ≥ 10")).toBeInTheDocument()
 })
 
-test("BagScreen_EquipCandidatesShowRequirementsAndCrimsonForUnmet", async () => {
-  const { api } = renderBag()
-  await openSubPage("裝備")
-
-  await user.click(screen.getByRole("button", { name: /^武器/ }))
-
-  const heavy = screen.getByText("巨劍 +0").closest("li")
-  const light = screen.getByText("測試劍 +0").closest("li")
-  if (heavy === null || light === null) throw new Error("找不到候選裝備")
-  // 測試角色裸點力量 11
-  expect(within(heavy).getByText("力量 ≥ 30")).toHaveClass("bag__requirement--unmet")
-  expect(within(heavy).getByRole("button", { name: "裝備" })).toBeDisabled()
-  await user.click(within(light).getByRole("button", { name: "裝備" }))
-
-  expect(api.equip).toHaveBeenCalledWith(1)
-})
-
-test("BagScreen_EquippedWeaponPanelShowsItsSkill", async () => {
-  const worn = {
-    ...sword,
-    inventoryId: 9,
-    weaponSkill: { skillId: "burst", name: "爆氣", level: 2, rate: 12 },
-  }
-  renderBag(
-    createFakeApi({
-      getInventory: vi
-        .fn()
-        .mockResolvedValue(
-          makeInventory([], { equipment: [{ slot: "Weapon", quantity: 1, item: worn }] }),
-        ),
-    }),
-  )
-  await openSubPage("裝備")
-
-  await user.click(screen.getByRole("button", { name: /^武器/ }))
-
-  expect(screen.getByText("附帶技能 爆氣 Lv2（發動率 12%）")).toBeInTheDocument()
-})
-
-test("BagScreen_EquipmentSlotsShowRefineAndHoles", async () => {
-  const { api } = renderBag()
-  await openSubPage("裝備")
-
-  expect(screen.getByRole("button", { name: /^武器 精鋼劍 \+2 ◆◇$/ })).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: /^頭部 （空）$/ })).toBeInTheDocument()
-
-  await user.click(screen.getByRole("button", { name: /^武器/ }))
-  await user.click(screen.getByRole("button", { name: "卸下" }))
-
-  expect(api.unequip).toHaveBeenCalledWith("Weapon")
-})
-
-test("BagScreen_SupplyEquipSendsQuantity", async () => {
-  const { api } = renderBag()
-  await openSubPage("裝備")
-  await user.click(screen.getByRole("button", { name: /^補給/ }))
-
-  const input = screen.getByRole("spinbutton", { name: "補給數量" })
-  await user.clear(input)
-  await user.type(input, "20")
-  await user.click(screen.getByRole("button", { name: "裝備" }))
-
-  expect(api.equip).toHaveBeenCalledWith(3, 20)
-})
-
 test("BagScreen_ShowsMappedErrorFromApiErrorReasons", async () => {
-  const api = createFakeApi({
-    buy: vi.fn().mockRejectedValue(new ApiError(400, ["BAG_FULL"])),
-    equip: vi.fn().mockRejectedValue(new ApiError(400, ["STAT_TOO_LOW:strength"])),
-  })
+  const api = createFakeApi({ buy: vi.fn().mockRejectedValue(new ApiError(400, ["BAG_FULL"])) })
   renderBag(api)
 
-  await user.click(await screen.findByRole("button", { name: /測試劍 \+0/ }))
-  await user.click(screen.getByRole("button", { name: "裝備" }))
-  expect(await screen.findByRole("alert")).toHaveTextContent("力量不足")
-
-  await openSubPage("商店")
   const line = (await screen.findByText("木劍 200 金錢")).closest("li")
   if (line === null) throw new Error("找不到商品列")
   await user.click(within(line).getByRole("button", { name: "購買" }))
+
   expect(await screen.findByRole("alert")).toHaveTextContent("背包已滿")
 })
 
 // spec game-api-contract：Unknown code in the front end
 test("BagScreen_UnknownCodeShowsGenericText", async () => {
   const api = createFakeApi({
-    equip: vi.fn().mockRejectedValue(new ApiError(400, ["SOMETHING_NEW"])),
+    buy: vi.fn().mockRejectedValue(new ApiError(400, ["SOMETHING_NEW"])),
   })
   renderBag(api)
 
-  await user.click(await screen.findByRole("button", { name: /測試劍 \+0/ }))
-  await user.click(screen.getByRole("button", { name: "裝備" }))
+  const line = (await screen.findByText("木劍 200 金錢")).closest("li")
+  if (line === null) throw new Error("找不到商品列")
+  await user.click(within(line).getByRole("button", { name: "購買" }))
 
   expect(await screen.findByRole("alert")).toHaveTextContent("發生錯誤，請稍後再試")
 })
@@ -423,7 +213,7 @@ test("BagScreen_ShowsRetry_WhenInventoryFailsToLoad", async () => {
 
   await user.click(await screen.findByRole("button", { name: "重試" }))
 
-  expect(await screen.findByText("測試劍 +0")).toBeInTheDocument()
+  expect(await screen.findByText("木劍 200 金錢")).toBeInTheDocument()
 })
 
 const refineStone = (inventoryId: number, level: number, quantity = 1) =>
@@ -756,85 +546,6 @@ test("BagScreen_ForgeSynthesizeUsesTheRecipeCost", async () => {
   expect(within(line).getByRole("button", { name: "合成（1,000 金錢上限）" })).toBeEnabled()
 })
 
-test("BagScreen_SupplyQuantityDefaultsToEachStackCappedAt99", async () => {
-  const smallStack = { ...potion, quantity: 8 }
-  const bigStack = makeItem({ ...potion, inventoryId: 5, name: "中藥水", quantity: 50 })
-  const { api } = renderBag(
-    createFakeApi({
-      getInventory: vi.fn().mockResolvedValue(makeInventory([sword, smallStack, bigStack])),
-    }),
-  )
-  await openSubPage("裝備")
-  await user.click(screen.getByRole("button", { name: /^補給/ }))
-
-  const small = screen.getByText("小藥水 ×8").closest("li")
-  const big = screen.getByText("中藥水 ×50").closest("li")
-  if (small === null || big === null) throw new Error("找不到補給品")
-  expect(within(small).getByRole("spinbutton", { name: "補給數量" })).toHaveValue(8)
-  expect(within(big).getByRole("spinbutton", { name: "補給數量" })).toHaveValue(50)
-  await user.click(within(small).getByRole("button", { name: "裝備" }))
-
-  expect(api.equip).toHaveBeenCalledWith(3, 8)
-})
-
-const stoneBox = makeItem({
-  inventoryId: 80,
-  itemId: "stone-box",
-  category: "Consumable",
-  consumable: "StoneBox",
-  name: "魔石寶箱",
-  amount: 1,
-  quantity: 2,
-})
-const petEgg = makeItem({
-  inventoryId: 81,
-  itemId: "pet-egg",
-  category: "Consumable",
-  consumable: "PetEgg",
-  name: "寵物蛋",
-  amount: 280,
-})
-
-test("BagScreen_UsingAStoneBoxListsTheObtainedStones", async () => {
-  const boxes = makeInventory([stoneBox, petEgg])
-  const opened = makeInventory([{ ...stoneBox, quantity: 1 }, petEgg])
-  const { api } = renderBag(
-    createFakeApi({
-      getInventory: vi.fn().mockResolvedValue(boxes),
-      useItem: vi.fn().mockResolvedValue({
-        inventory: opened,
-        obtained: ["攻擊魔石"],
-        petName: null,
-        skillPoints: 0,
-        levelsGained: 0,
-        buff: null,
-      }),
-    }),
-  )
-  await user.click(await screen.findByRole("tab", { name: "道具" }))
-  await user.click(screen.getByRole("button", { name: /魔石寶箱 ×2/ }))
-  await user.click(screen.getByRole("button", { name: "使用" }))
-
-  expect(api.useItem).toHaveBeenCalledWith(80)
-  expect(await screen.findByRole("status")).toHaveTextContent("恭喜抽到 攻擊魔石")
-  expect(screen.getByRole("button", { name: /魔石寶箱 ×1/ })).toBeInTheDocument()
-})
-
-test("BagScreen_PetEggShowsPetsFullError", async () => {
-  renderBag(
-    createFakeApi({
-      getInventory: vi.fn().mockResolvedValue(makeInventory([petEgg])),
-      useItem: vi.fn().mockRejectedValue(new ApiError(400, ["PETS_FULL"])),
-    }),
-  )
-  await user.click(await screen.findByRole("tab", { name: "道具" }))
-  await user.click(screen.getByRole("button", { name: /寵物蛋 ×1/ }))
-  await user.click(screen.getByRole("button", { name: "使用" }))
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("牧場已滿，最多只能擁有3隻寵物")
-  expect(screen.queryByRole("status")).not.toBeInTheDocument()
-})
-
 test("BagScreen_ForgeMergesDifferentRefineStones", async () => {
   const arcane = makeItem({
     inventoryId: 32,
@@ -877,35 +588,6 @@ test("BagScreen_ForgeMergesDifferentRefineStones", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("異類合成成功！")
 })
 
-test("BagScreen_EnhancedEquipmentAsksBeforeSelling", async () => {
-  const refined = makeItem({ inventoryId: 1, name: "測試劍", enhanced: true, refineLevel: 3 })
-  const api = createFakeApi({ getInventory: vi.fn().mockResolvedValue(makeInventory([refined])) })
-  renderBag(api)
-  await user.click(await screen.findByRole("button", { name: /測試劍 \+3/ }))
-
-  await user.click(screen.getByRole("button", { name: /^賣出/ }))
-
-  expect(api.sell).not.toHaveBeenCalled()
-  expect(screen.getByText("精鍊與鑲嵌不會補償，確定賣出？")).toBeInTheDocument()
-  await user.click(screen.getByRole("button", { name: "取消" }))
-  expect(screen.queryByText("精鍊與鑲嵌不會補償，確定賣出？")).not.toBeInTheDocument()
-
-  await user.click(screen.getByRole("button", { name: /^賣出/ }))
-  await user.click(screen.getByRole("button", { name: "確定賣出" }))
-
-  expect(api.sell).toHaveBeenCalledWith(1, 1)
-})
-
-test("BagScreen_PlainEquipmentSellsOnOneClick", async () => {
-  const { api } = renderBag()
-  await user.click(await screen.findByRole("button", { name: /測試劍 \+0/ }))
-
-  await user.click(screen.getByRole("button", { name: /^賣出/ }))
-
-  expect(api.sell).toHaveBeenCalledWith(1, 1)
-  expect(screen.queryByText("精鍊與鑲嵌不會補償，確定賣出？")).not.toBeInTheDocument()
-})
-
 test("BagScreen_ReloadsOnDropSignalAtMostOncePerFiveSeconds", async () => {
   vi.useFakeTimers()
   try {
@@ -929,44 +611,6 @@ test("BagScreen_ReloadsOnDropSignalAtMostOncePerFiveSeconds", async () => {
 
     await settle(1)
     expect(api.getInventory).toHaveBeenCalledTimes(3)
-  } finally {
-    vi.useRealTimers()
-  }
-})
-
-// 伺服器 03:00:00 喝下一小時的密藥，裝置時鐘慢 2 秒
-test("BagScreen_ElixirShowsSixtyMinutesWhenTheClockIsSlightlyBehind", async () => {
-  vi.useFakeTimers({ toFake: ["Date"] })
-  try {
-    vi.setSystemTime(new Date("2026-10-23T02:59:58Z"))
-    const elixir = makeItem({
-      inventoryId: 90,
-      itemId: "exp-elixir",
-      category: "Consumable",
-      consumable: "Elixir",
-      name: "經驗密藥",
-      quantity: 2,
-    })
-    renderBag(
-      createFakeApi({
-        getInventory: vi.fn().mockResolvedValue(makeInventory([elixir])),
-        useItem: vi.fn().mockResolvedValue({
-          inventory: makeInventory([{ ...elixir, quantity: 1 }]),
-          obtained: [],
-          petName: null,
-          skillPoints: 0,
-          levelsGained: 0,
-          buff: { kind: "Experience", multiplier: 1.5, endsAt: new Date("2026-10-23T04:00:00Z") },
-        }),
-      }),
-    )
-    await user.click(await screen.findByRole("tab", { name: "道具" }))
-    await user.click(screen.getByRole("button", { name: /經驗密藥 ×2/ }))
-    await user.click(screen.getByRole("button", { name: "使用" }))
-
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "經驗密藥生效：經驗 ×1.5，持續 60 分鐘",
-    )
   } finally {
     vi.useRealTimers()
   }

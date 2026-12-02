@@ -540,7 +540,7 @@ test("GameScreen_BackFromBagShowsTheGateWithTheLatestCharacter", async () => {
 
 // 規格 Facilities open the old tabbed screen 的對照表
 test.each([
-  [[], "出發 中央平原", "adventure／bag"],
+  [[], "出發 中央平原", "adventure／shop"],
   [["市集"], "商店街", "bag／shop"],
   [["市集", "公會前"], "鐵舖", "bag／forge"],
 ])("GameScreen_EachFacilityOpensItsTab %#", (path, facility, expected) => {

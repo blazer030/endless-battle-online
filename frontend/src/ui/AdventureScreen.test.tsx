@@ -404,7 +404,7 @@ test("AdventureScreen_BagTabOpensBagScreen", async () => {
 
   expect(screen.getByRole("button", { name: "背包" })).toHaveAttribute("aria-current", "page")
   expect(screen.getByRole("tablist", { name: "背包分頁" })).toBeVisible()
-  expect(screen.getByText("測試木劍 +0")).toBeVisible()
+  expect(screen.getByRole("tab", { name: "商店" })).toHaveAttribute("aria-selected", "true")
   expect(screen.getByTestId("stage")).not.toBeVisible()
 })
 

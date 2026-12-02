@@ -70,20 +70,12 @@
   color: var(--text-muted);
 }
 
-.bag__notice p {
-  margin: 0;
-  color: var(--gold);
-  font-size: 14px;
-  font-weight: 700;
-}
-
 .bag__empty {
   padding: 8px 0;
   text-align: center;
 }
 
 .bag__list,
-.bag__slots,
 .bag__requirements {
   display: flex;
   flex-direction: column;
@@ -92,8 +84,7 @@
   list-style: none;
 }
 
-.bag__list,
-.bag__slots {
+.bag__list {
   gap: 8px;
 }
 
@@ -106,44 +97,6 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg-top);
-}
-
-.bag__item-button,
-.bag__slot {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.bag__slot {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-top);
-}
-
-.bag__slot[aria-expanded="true"] {
-  border-color: var(--gold);
-}
-
-.bag__slot-label {
-  flex-shrink: 0;
-  min-width: 3em;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.bag__slot-empty {
-  color: var(--text-muted);
 }
 
 .bag__item-head {
@@ -189,14 +142,6 @@
 /* 未達成的需求；寫在 .bag__requirement 之後才蓋得過綠色 */
 .bag__requirement--unmet {
   color: var(--crimson-text);
-}
-
-.bag__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
 }
 
 .bag__buttons,
@@ -308,48 +253,9 @@
 }
 
 .bag__tab:focus-visible,
-.bag__item-button:focus-visible,
-.bag__slot:focus-visible,
 .bag__action:focus-visible,
 .bag__stepper button:focus-visible,
 .bag__field input:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
-}
-
-/* 背包有七個子頁，360px 寬時「勳章所」三個字要放得下 */
-.bag > .bag__tabs--pages .bag__tab {
-  font-size: 13px;
-}
-
-.bag__danger {
-  border-color: var(--crimson);
-  color: var(--crimson-text);
-}
-
-.bag__warning {
-  margin: 0;
-  font-size: 13px;
-}
-
-.bag__heading {
-  margin: 0;
-  color: var(--gold);
-  font-size: 1rem;
-}
-
-.bag__percent {
-  width: 3.4em;
-  padding: 4px 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-top);
-  color: var(--text);
-  font: inherit;
-  text-align: center;
-}
-
-.bag__percent:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
 }

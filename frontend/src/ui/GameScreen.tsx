@@ -49,7 +49,7 @@ const isRevealed = (facility: TownFacility): facility is Revealed => facility in
 
 // 其他設施先接舊外殼：停在對應分頁（背包分頁再停在對應子頁）
 const facilityViews: Record<Exclude<TownFacility, Revealed>, { tab: Tab; bagPage: SubPage }> = {
-  adventure: { tab: "adventure", bagPage: "bag" },
+  adventure: { tab: "adventure", bagPage: "shop" },
   shop: { tab: "bag", bagPage: "shop" },
   forge: { tab: "bag", bagPage: "forge" },
 }

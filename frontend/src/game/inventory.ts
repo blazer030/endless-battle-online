@@ -283,16 +283,6 @@ export const shopCategories = itemCategories.filter(({ id }) => id !== "Medal" &
 export const categoryLabel = (category: ItemCategory) =>
   itemCategories.find(({ id }) => id === category)?.label ?? category
 
-export const equipmentSlots: { id: EquipmentSlot; label: string }[] = [
-  { id: "Weapon", label: "武器" },
-  { id: "Head", label: "頭部" },
-  { id: "Body", label: "身體" },
-  { id: "Hand", label: "手部" },
-  { id: "Foot", label: "腳部" },
-  { id: "Accessory", label: "飾品" },
-  { id: "Supply", label: "補給" },
-]
-
 const equipmentCategories: ReadonlySet<ItemCategory> = new Set([
   "Weapon",
   "Head",
@@ -350,7 +340,6 @@ export const bagSlotsOf = (
     items: [],
   }
 
-// 每一列佔一格：裝備一件一格，可堆疊的一疊一格
 export const usageText = (slots: BagCategory) => `${slots.items.length}/${slots.capacity}`
 
 export const bagItems = (inventory: Pick<InventoryVo, "bag">) =>
@@ -384,14 +373,6 @@ export const bonusText = (bonus: StatBonus) =>
     .filter(({ key }) => bonus[key] !== 0)
     .map(({ key, label }) => `${label} +${bonus[key]}`)
     .join("、")
-
-export const supplyText = (item: Pick<InventoryItem, "supplyHealthPoints" | "supplyManaPoints">) =>
-  `HP +${item.supplyHealthPoints}、SP +${item.supplyManaPoints}`
-
-export const candidatesFor = (inventory: Pick<InventoryVo, "bag">, slot: EquipmentSlot) =>
-  slot === "Supply"
-    ? bagSlotsOf(inventory, "Consumable").items.filter(isSupply)
-    : bagSlotsOf(inventory, slot).items
 
 export const equippedIn = (inventory: Pick<InventoryVo, "equipment">, slot: EquipmentSlot) =>
   inventory.equipment.find((entry) => entry.slot === slot) ?? null

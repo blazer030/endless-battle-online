@@ -3,9 +3,7 @@ import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import type { InventoryItem } from "./inventory"
 import {
   bagSlotsOf,
-  candidatesFor,
   categoryLabel,
-  equipmentSlots,
   errorMessage,
   holeMarks,
   itemCategories,
@@ -17,7 +15,6 @@ import {
   sellPrice,
   shopCategories,
   supplyEquipQuantity,
-  usageText,
   isUsable,
   itemUseResultLines,
 } from "./inventory"
@@ -53,20 +50,6 @@ describe("itemCategories", () => {
   })
 })
 
-describe("equipmentSlots", () => {
-  it("lists six equipment slots and the supply slot", () => {
-    expect(equipmentSlots.map(({ id, label }) => `${id}:${label}`)).toEqual([
-      "Weapon:武器",
-      "Head:頭部",
-      "Body:身體",
-      "Hand:手部",
-      "Foot:腳部",
-      "Accessory:飾品",
-      "Supply:補給",
-    ])
-  })
-})
-
 describe("bagSlotsOf", () => {
   it("returns the items and capacity of a category", () => {
     const potion = makeItem({ inventoryId: 2, category: "Consumable", name: "小藥水" })
@@ -76,14 +59,12 @@ describe("bagSlotsOf", () => {
 
     expect(slots.items).toEqual([potion])
     expect(slots.capacity).toBe(15)
-    expect(usageText(slots)).toBe("1/15")
   })
 
   it("treats a category missing from the response as empty", () => {
     const slots = bagSlotsOf(makeInventory([], { bag: [] }), "Material")
 
     expect(slots).toEqual({ category: "Material", capacity: 0, items: [] })
-    expect(usageText(slots)).toBe("0/0")
   })
 })
 
@@ -111,39 +92,6 @@ describe("holeMarks", () => {
 
   it("is empty without holes", () => {
     expect(holeMarks(makeItem())).toBe("")
-  })
-})
-
-describe("candidatesFor", () => {
-  const sword = makeItem({ inventoryId: 1 })
-  const helmet = makeItem({ inventoryId: 2, category: "Head", name: "皮帽" })
-  const supply = makeItem({
-    inventoryId: 3,
-    category: "Consumable",
-    consumable: "Supply",
-    name: "小藥水",
-  })
-  const statPotion = makeItem({
-    inventoryId: 4,
-    category: "Consumable",
-    consumable: "StatPotion",
-    name: "力量藥水",
-  })
-  const net = makeItem({
-    inventoryId: 5,
-    category: "Consumable",
-    consumable: "Capture",
-    name: "捕獸網",
-    amount: 1,
-  })
-  const inventory = makeInventory([sword, helmet, supply, statPotion, net])
-
-  it("lists bag items of the slot's category", () => {
-    expect(candidatesFor(inventory, "Head")).toEqual([helmet])
-  })
-
-  it("lists supplies and capture items for the supply slot", () => {
-    expect(candidatesFor(inventory, "Supply")).toEqual([supply, net])
   })
 })
 

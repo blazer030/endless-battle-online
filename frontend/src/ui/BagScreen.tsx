@@ -2,64 +2,27 @@ import { useCallback, useEffect, useId, useState } from "react"
 import { ApiError, type ApiClient } from "../api/client"
 import { GenericErrorText } from "../game/errorText"
 import {
-  bagSlotsOf,
   bonusText,
   canAfford,
-  candidatesFor,
-  clampQuantity,
-  equipmentSlots,
-  equippedIn,
   errorMessage,
-  isEquipment,
-  isSupply,
-  isUsable,
-  itemUseResultLines,
-  itemCategories,
   MaxShopLevel,
   maxBuyQuantity,
-  meetsRequirements,
   MinShopLevel,
   requirementRows,
-  sellPrice,
   shopCategories,
-  supplyEquipQuantity,
-  usageText,
   type JobName,
 } from "../game/inventory"
-import type {
-  EquipmentSlot,
-  InventoryItem,
-  InventoryVo,
-  ItemCategory,
-  ShopItemVo,
-} from "../game/inventory"
+import type { InventoryVo, ItemCategory, ShopItemVo } from "../game/inventory"
 import type { CharacterVo } from "../game/character"
 import { formatNumber } from "../game/format"
 import "./BagScreen.css"
 import { ForgePage, type ForgeApi } from "./ForgePage"
-import {
-  ItemDetail,
-  ItemName,
-  QuantityStepper,
-  Requirements,
-  TabPanel,
-  Tabs,
-  type Mutate,
-  type Outcome,
-} from "./bagWidgets"
+import { QuantityStepper, Requirements, TabPanel, Tabs, type Mutate } from "./bagWidgets"
 import { usePanelRefresh } from "./usePanelRefresh"
 
 export type BagApi = Pick<
   ApiClient,
-  | "getInventory"
-  | "equip"
-  | "unequip"
-  | "useItem"
-  | "getShop"
-  | "buy"
-  | "sell"
-  | "getMyCharacter"
-  | keyof ForgeApi
+  "getInventory" | "getShop" | "buy" | "getMyCharacter" | keyof ForgeApi
 >
 
 type Props = {
@@ -73,11 +36,9 @@ type Props = {
   initialPage?: SubPage
 }
 
-export type SubPage = "bag" | "equipment" | "shop" | "forge"
+export type SubPage = "shop" | "forge"
 
 const subPages: { id: SubPage; label: string }[] = [
-  { id: "bag", label: "背包" },
-  { id: "equipment", label: "裝備" },
   { id: "shop", label: "商店" },
   { id: "forge", label: "鍛造" },
 ]
@@ -91,7 +52,7 @@ export function BagScreen({
   onCharacterChanged,
   jobNames = [],
   refreshSignal = 0,
-  initialPage = "bag",
+  initialPage = "shop",
 }: Props) {
   const tabsId = useId()
   const [page, setPage] = useState<SubPage>(initialPage)
@@ -139,10 +100,6 @@ export function BagScreen({
   const renderPage = (current: InventoryVo) => {
     const shared = { character, busy, mutate, jobNames }
     switch (page) {
-      case "bag":
-        return <BagPage api={api} inventory={current} {...shared} />
-      case "equipment":
-        return <EquipmentPage api={api} inventory={current} {...shared} />
       case "shop":
         return <ShopPage api={api} {...shared} />
       case "forge":
@@ -196,323 +153,6 @@ type PageProps = {
   busy: boolean
   mutate: Mutate
   jobNames: readonly JobName[]
-}
-
-function BagPage({
-  api,
-  inventory,
-  character,
-  busy,
-  mutate,
-  jobNames,
-}: PageProps & { inventory: InventoryVo }) {
-  const tabsId = useId()
-  const [category, setCategory] = useState<ItemCategory>("Weapon")
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [quantity, setQuantity] = useState(1)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string[]>([])
-  // 精鍊或鑲嵌過的裝備賣出前多確認一次
-  const [confirmingSale, setConfirmingSale] = useState(false)
-  const slots = bagSlotsOf(inventory, category)
-  const label = itemCategories.find(({ id }) => id === category)?.label ?? category
-
-  const select = (next: number | null) => {
-    setSelectedId(next)
-    setQuantity(1)
-    setError(null)
-    setNotice([])
-    setConfirmingSale(false)
-  }
-
-  const act = async (action: () => Promise<Outcome>) => {
-    setNotice([])
-    const message = await mutate(action)
-    setError(message)
-    if (message === null) setSelectedId(null)
-  }
-
-  const sell = async (item: InventoryItem) => {
-    setConfirmingSale(false)
-    await act(async () => ({ inventory: await api.sell(item.inventoryId, quantity) }))
-  }
-
-  return (
-    <section className="bag__card">
-      <Tabs
-        id={tabsId}
-        label="道具分類"
-        options={itemCategories}
-        selected={category}
-        onSelect={(next) => {
-          setCategory(next)
-          select(null)
-        }}
-      />
-      <TabPanel tabsId={tabsId} selected={category}>
-        <p className="bag__usage">{`${label} ${usageText(slots)}`}</p>
-        {notice.length > 0 && (
-          <div className="bag__notice" role="status">
-            {notice.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </div>
-        )}
-        {slots.items.length === 0 ? (
-          <p className="bag__empty">這個分類沒有道具</p>
-        ) : (
-          <ul className="bag__list">
-            {slots.items.map((item) => {
-              const selected = item.inventoryId === selectedId
-              return (
-                <li key={item.inventoryId} className="bag__item">
-                  <button
-                    type="button"
-                    className="bag__item-button"
-                    aria-expanded={selected}
-                    onClick={() => select(selected ? null : item.inventoryId)}
-                  >
-                    <ItemName item={item} />
-                  </button>
-                  <ItemDetail item={item} />
-                  {selected && (
-                    <div className="bag__actions">
-                      {isEquipment(item.category) && (
-                        <Requirements rows={requirementRows(item, character, jobNames)} />
-                      )}
-                      {!isEquipment(item.category) && item.quantity > 1 && (
-                        <QuantityStepper
-                          value={quantity}
-                          max={item.quantity}
-                          disabled={busy}
-                          onChange={setQuantity}
-                        />
-                      )}
-                      <div className="bag__buttons">
-                        {(isEquipment(item.category) || isSupply(item)) && (
-                          <button
-                            type="button"
-                            className="bag__action"
-                            disabled={
-                              busy ||
-                              (isEquipment(item.category) && !meetsRequirements(item, character))
-                            }
-                            onClick={() =>
-                              void act(async () => ({
-                                inventory: isSupply(item)
-                                  ? await api.equip(item.inventoryId, supplyEquipQuantity(item))
-                                  : await api.equip(item.inventoryId),
-                              }))
-                            }
-                          >
-                            裝備
-                          </button>
-                        )}
-                        {isUsable(item) && (
-                          <button
-                            type="button"
-                            className="bag__action"
-                            disabled={busy}
-                            onClick={() =>
-                              void act(async () => {
-                                const result = await api.useItem(item.inventoryId)
-                                setNotice(itemUseResultLines(item, result, new Date()))
-                                return { inventory: result.inventory }
-                              })
-                            }
-                          >
-                            使用
-                          </button>
-                        )}
-                        {confirmingSale ? (
-                          <>
-                            <button
-                              type="button"
-                              className="bag__action bag__danger"
-                              disabled={busy}
-                              onClick={() => void sell(item)}
-                            >
-                              確定賣出
-                            </button>
-                            <button
-                              type="button"
-                              className="bag__action"
-                              disabled={busy}
-                              onClick={() => setConfirmingSale(false)}
-                            >
-                              取消
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            className="bag__action"
-                            disabled={busy}
-                            onClick={() => {
-                              if (item.enhanced) setConfirmingSale(true)
-                              else void sell(item)
-                            }}
-                          >
-                            {`賣出（${formatNumber(sellPrice(item.price, quantity))}）`}
-                          </button>
-                        )}
-                      </div>
-                      {confirmingSale && (
-                        <p className="bag__warning crimson-text">精鍊與鑲嵌不會補償，確定賣出？</p>
-                      )}
-                      {error !== null && (
-                        <p className="error" role="alert">
-                          {error}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </TabPanel>
-    </section>
-  )
-}
-
-function EquipmentPage({
-  api,
-  inventory,
-  character,
-  busy,
-  mutate,
-  jobNames,
-}: PageProps & { inventory: InventoryVo }) {
-  const panelId = useId()
-  const [slot, setSlot] = useState<EquipmentSlot | null>(null)
-  // 每疊補給品各自的數量欄；沒改過時預設整疊（上限 99）
-  const [supplyQuantities, setSupplyQuantities] = useState<Record<number, string>>({})
-  const [error, setError] = useState<string | null>(null)
-
-  const act = async (action: () => Promise<Outcome>) => {
-    const message = await mutate(action)
-    setError(message)
-    // 堆疊數量變了，數量欄回到新的整疊預設
-    if (message === null) setSupplyQuantities({})
-  }
-
-  const selected = equipmentSlots.find(({ id }) => id === slot) ?? null
-  const current = slot === null ? null : equippedIn(inventory, slot)
-
-  return (
-    <section className="bag__card">
-      <ul className="bag__slots">
-        {equipmentSlots.map(({ id, label }) => {
-          const equipped = equippedIn(inventory, id)
-          return (
-            <li key={id}>
-              <button
-                type="button"
-                className="bag__slot"
-                aria-expanded={slot === id}
-                aria-controls={slot === id ? panelId : undefined}
-                onClick={() => {
-                  setSlot(slot === id ? null : id)
-                  setError(null)
-                }}
-              >
-                <span className="bag__slot-label">{label}</span>{" "}
-                {equipped === null ? (
-                  <span className="bag__slot-empty">（空）</span>
-                ) : (
-                  <ItemName item={{ ...equipped.item, quantity: equipped.quantity }} />
-                )}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      {selected !== null && (
-        <div id={panelId} className="bag__panel">
-          <h3 className="bag__panel-title">{selected.label}</h3>
-          {current !== null && (
-            <>
-              <div className="bag__current">
-                <ItemName item={{ ...current.item, quantity: current.quantity }} />
-                <button
-                  type="button"
-                  className="bag__action"
-                  disabled={busy}
-                  onClick={() =>
-                    void act(async () => ({ inventory: await api.unequip(selected.id) }))
-                  }
-                >
-                  卸下
-                </button>
-              </div>
-              <ItemDetail item={current.item} />
-            </>
-          )}
-          {candidatesFor(inventory, selected.id).length === 0 ? (
-            <p className="bag__empty">背包裡沒有可裝備的道具</p>
-          ) : (
-            <ul className="bag__list">
-              {candidatesFor(inventory, selected.id).map((item) => {
-                const supply = isSupply(item)
-                const allowed = supply || meetsRequirements(item, character)
-                const supplyQuantity =
-                  supplyQuantities[item.inventoryId] ?? String(supplyEquipQuantity(item))
-                return (
-                  <li key={item.inventoryId} className="bag__item">
-                    <ItemName item={item} />
-                    <ItemDetail item={item} />
-                    {!supply && <Requirements rows={requirementRows(item, character, jobNames)} />}
-                    {supply && (
-                      <label className="bag__field">
-                        補給數量
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          max={supplyEquipQuantity(item)}
-                          value={supplyQuantity}
-                          onChange={(event) =>
-                            setSupplyQuantities((current) => ({
-                              ...current,
-                              [item.inventoryId]: event.target.value,
-                            }))
-                          }
-                        />
-                      </label>
-                    )}
-                    <button
-                      type="button"
-                      className="bag__action bag__action--end"
-                      disabled={busy || !allowed}
-                      onClick={() =>
-                        void act(async () => ({
-                          inventory: supply
-                            ? await api.equip(
-                                item.inventoryId,
-                                clampQuantity(Number(supplyQuantity), supplyEquipQuantity(item)),
-                              )
-                            : await api.equip(item.inventoryId),
-                        }))
-                      }
-                    >
-                      裝備
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-          {error !== null && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-      )}
-    </section>
-  )
 }
 
 const shopLevels = Array.from({ length: MaxShopLevel - MinShopLevel + 1 }, (_, index) => ({
