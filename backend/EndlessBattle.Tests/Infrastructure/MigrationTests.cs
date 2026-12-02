@@ -9,6 +9,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private const long VersionBeforePlace = 5;
     private const long VersionBeforeKillProgress = 18;
     private const long VersionBeforeBagExpansions = 21;
+    private const long VersionBeforeTickets = 22;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -83,6 +84,33 @@ public class MigrationTests(MySqlDatabaseFixture database)
         Assert.Equal(("4", "4", 2L), (reader.GetString(0), reader.GetString(1), reader.GetInt64(2)));
         Assert.True(await reader.ReadAsync(TestContext.Current.CancellationToken));
         Assert.Equal(0L, reader.GetInt64(2));
+    }
+
+    // 持有的舊背包換成同數量的背包擴充券
+    [Fact]
+    public async Task EarlierBagItems_BecomeTickets()
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforeTickets);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at) VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at) VALUES (1, 1, '老角色', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            INSERT INTO character_inventory (character_id, item_id, quantity) VALUES (1, 'item-455', 2), (1, 'item-1332', 1), (1, 'item-429', 3);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeTickets);
+
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new MySqlCommand("SELECT item_id, quantity FROM character_inventory ORDER BY id", connection);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        var rows = new List<(string, int)>();
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            rows.Add((reader.GetString(0), reader.GetInt32(1)));
+        }
+
+        Assert.Equal([("bag-expansion-ticket", 2), ("bag-expansion-ticket", 1), ("item-429", 3)], rows);
     }
 
     // Testcontainers 的 root 密碼與一般使用者相同；一般使用者沒有建立 schema 的權限

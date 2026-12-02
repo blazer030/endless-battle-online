@@ -25,6 +25,16 @@ public class MissionTableTests
         { "mission-274", [8, 16], [800, 1000, 1200] },
     };
 
+    // 原本給薩佈雷 5 格、愛德華 6 格背包的兩個任務改給背包擴充券 ×1
+    [Fact]
+    public void MissionTable_BagRewardsAreTickets()
+    {
+        Assert.Equal(
+            [new ItemQuantity("bag-expansion-ticket", 1), new ItemQuantity("item-429", 1)],
+            Content.GetMission("mission-138").Rewards.Items);
+        Assert.Equal([new ItemQuantity("bag-expansion-ticket", 1)], Content.GetMission("mission-208").Rewards.Items);
+    }
+
     [Fact]
     public void MissionTable_RegularMissionsAreOriginal()
     {

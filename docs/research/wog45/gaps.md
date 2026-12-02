@@ -19,6 +19,11 @@
 | 原版 id | 名稱 | 原因 |
 |---|---|---|
 | 446 | 紅包 | 使用效果種類 d_type 11 不明 |
+| 455 | 2格背包 | 背包：2026-12-02 bag-expansion-rules 改成每類擴充，由自訂的背包擴充券取代，持有的換成擴充券 |
+| 456 | 3格背包 | 背包：2026-12-02 bag-expansion-rules 改成每類擴充，由自訂的背包擴充券取代，持有的換成擴充券 |
+| 533 | 4格背包 | 背包：2026-12-02 bag-expansion-rules 改成每類擴充，由自訂的背包擴充券取代，持有的換成擴充券 |
+| 542 | 薩佈雷5格背包 | 背包：2026-12-02 bag-expansion-rules 改成每類擴充，由自訂的背包擴充券取代，持有的換成擴充券 |
+| 1332 | 愛德華6格背包 | 背包：2026-12-02 bag-expansion-rules 改成每類擴充，由自訂的背包擴充券取代，持有的換成擴充券 |
 | 1422 | 木製寶石箱 | 魔石寶箱的分級 d_lv 與本作寶箱（只開 boxClass 1）對不上 |
 | 1423 | 銅製寶石箱 | 魔石寶箱的分級 d_lv 與本作寶箱（只開 boxClass 1）對不上 |
 | 1424 | 青銅製寶石箱 | 魔石寶箱的分級 d_lv 與本作寶箱（只開 boxClass 1）對不上 |
@@ -263,6 +268,7 @@
 - `refine-box` 精鍊寶盒：原版沒有開出精鍊石的道具
 - `pet-egg` 寵物蛋：原版沒有孵出寵物的道具
 - `safe-refine-stone` 安全精鍊石：原版的 2284 不在匯出的資料裡
+- `bag-expansion-ticket` 背包擴充券：取代原版 2～6 格背包，指定分類 +5 格（2026-12-02 bag-expansion-rules）
 - `honour-stone-box`：兌換保留的自訂道具 `stone-box`
 - `honour-large-stone-box`：兌換保留的自訂道具 `large-stone-box`
 - `honour-refine-box`：兌換保留的自訂道具 `refine-box`

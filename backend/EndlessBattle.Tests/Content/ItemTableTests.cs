@@ -21,8 +21,30 @@ public partial class ItemTableTests
     public void Items_KeepOnlyCustomItemsWithoutCounterpart()
     {
         Assert.Equal(
-            ["large-stone-box", "pet-egg", "refine-box", "safe-refine-stone", "stone-box"],
+            ["bag-expansion-ticket", "large-stone-box", "pet-egg", "refine-box", "safe-refine-stone", "stone-box"],
             CustomItems.Select(item => item.Id).Order());
+    }
+
+    // 背包擴充券：道具分類、一張 +5 格、商店道具 Lv4 賣 10,000
+    [Fact]
+    public void BagExpansionTicket_IsSoldAtShopLevel4()
+    {
+        var ticket = Content.GetItem("bag-expansion-ticket");
+
+        Assert.Equal(
+            ("背包擴充券", ItemCategory.Consumable, ConsumableKind.BagExpansion, 5, 10_000L, 4, true),
+            (ticket.Name, ticket.Category, ticket.Consumable, ticket.Amount, ticket.Price, ticket.ShopLevel, ticket.ShopSellable));
+        Assert.Contains(ticket, Content.ItemsForShop(ItemCategory.Consumable, 4));
+    }
+
+    // 舊的 5 種背包已刪除，擴充券是唯一的背包擴充道具
+    [Fact]
+    public void Items_HaveNoEarlierBagItems()
+    {
+        string[] earlierBags = ["item-455", "item-456", "item-533", "item-542", "item-1332"];
+
+        Assert.DoesNotContain(Content.AllItems, item => earlierBags.Contains(item.Id));
+        Assert.Equal(["bag-expansion-ticket"], Content.AllItems.Where(item => item.Consumable == ConsumableKind.BagExpansion).Select(item => item.Id));
     }
 
     [Fact]
@@ -70,7 +92,7 @@ public partial class ItemTableTests
             (key.Key!.Seconds, key.Consumable, key.ShopSellable)));
     }
 
-    // 保留的自訂消耗品：寶箱、寶盒、寵物蛋不在商店販賣（從勳章所兌換）
+    // 保留的自訂消耗品：寶箱、寶盒、寵物蛋不在商店販賣（從勳章所兌換）；背包擴充券另見 BagExpansionTicket_IsSoldAtShopLevel4
     [Fact]
     public void KeptConsumables_MatchTable()
     {
@@ -82,7 +104,7 @@ public partial class ItemTableTests
             ("pet-egg", "寵物蛋", ConsumableKind.PetEgg, 280, 10000),
         ];
 
-        var items = CustomItems.Where(item => item.Category == ItemCategory.Consumable).ToList();
+        var items = CustomItems.Where(item => item.Category == ItemCategory.Consumable && item.Consumable != ConsumableKind.BagExpansion).ToList();
 
         Assert.Equal(expected, items.Select(item => (item.Id, item.Name, item.Consumable, item.Amount, item.Price)));
         Assert.All(items, item => Assert.False(item.ShopSellable));

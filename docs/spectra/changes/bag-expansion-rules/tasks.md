@@ -14,7 +14,7 @@
 
 ## 4. 擴充券取代舊背包
 
-- [ ] 4.1 照設計「舊背包道具換成擴充券」達成「Earlier bag items become tickets」與「Bag expansion ticket」的上架：`backend/content/items.json` 新增 `bag-expansion-ticket`（背包擴充券、Consumable、BagExpansion、amount 5、price 10000、shopLevel 4、可買、說明「在任一分類最後的「＋」格使用，該分類 +5 格」），刪除 `item-455`、`item-456`、`item-533`、`item-542`、`item-1332`；`missions.json` 的 `mission-138`、`mission-208` 獎勵改成擴充券 ×1；新增 `backend/db/ddl/V000000023__replace_bag_items_with_ticket.sql` 把 `character_inventory`、`character_depot` 的 5 種舊背包 `item_id` 改成 `bag-expansion-ticket`，內容與 migration 同一個 commit。先寫 `JsonGameContentTests` 的擴充券定義、沒有舊背包、兩個任務獎勵（正式內容），Testcontainers 的 `DatabaseSchemaTests.EarlierBagItems_BecomeTickets`（2 個 `item-455` → 2 張擴充券）與 `EconomyEndpointsTests.Shop_Level4ListsBagExpansionTicket`。 [after: 3.2]
+- [x] 4.1 照設計「舊背包道具換成擴充券」達成「Earlier bag items become tickets」與「Bag expansion ticket」的上架：`backend/content/items.json` 新增 `bag-expansion-ticket`（背包擴充券、Consumable、BagExpansion、amount 5、price 10000、shopLevel 4、可買、說明「在任一分類最後的「＋」格使用，該分類 +5 格」），刪除 `item-455`、`item-456`、`item-533`、`item-542`、`item-1332`；`missions.json` 的 `mission-138`、`mission-208` 獎勵改成擴充券 ×1；新增 `backend/db/ddl/V000000023__replace_bag_items_with_ticket.sql` 把 `character_inventory`、`character_depot` 的 5 種舊背包 `item_id` 改成 `bag-expansion-ticket`，內容與 migration 同一個 commit。先寫 `JsonGameContentTests` 的擴充券定義、沒有舊背包、兩個任務獎勵（正式內容），Testcontainers 的 `DatabaseSchemaTests.EarlierBagItems_BecomeTickets`（2 個 `item-455` → 2 張擴充券）與 `EconomyEndpointsTests.Shop_Level4ListsBagExpansionTicket`。 [after: 3.2]
 
 ## 5. 拿掉銀行
 

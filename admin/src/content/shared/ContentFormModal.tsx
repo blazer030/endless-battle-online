@@ -49,7 +49,7 @@ function OpenFormModal<TVo extends ContentVo, TValues extends object>({
 }: Props<TVo, TValues> & { state: NonNullable<ContentEditorState<TVo>> }) {
   const [form] = Form.useForm<TValues>()
   const optionError = useOptionError()
-  // 道具有 3127 筆，不要每次重繪都重建
+  // 道具有三千多筆，不要每次重繪都重建
   const copyChoices = useMemo(
     () =>
       records.map((record) => {
