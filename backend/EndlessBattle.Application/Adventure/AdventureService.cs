@@ -58,7 +58,7 @@ public sealed class AdventureService(
         // 內容移除了目前地區：送回起始地區，那段時間不模擬
         if (PlaceRecovery.Relocate(character, content.AllPlaces.Select(place => place.Id), content.StartingPlaceId, content.StartingSubPlace, now) is { } relocated)
         {
-            return new AdvanceResult([], AdvanceSummary.Empty, EventsCoverAll: true, await characters.UpdateAsync(relocated, cancellationToken),
+            return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, await characters.UpdateAsync(relocated, cancellationToken),
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus);
         }
 
@@ -69,7 +69,7 @@ public sealed class AdventureService(
         // 時鐘倒退或剛結算過：什麼都不做，也不寫入
         if (elapsedSeconds <= 0)
         {
-            return new AdvanceResult([], AdvanceSummary.Empty, EventsCoverAll: true, character,
+            return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus, AreaPassExpiresAt: pass?.ExpiresAt);
         }
 
@@ -154,7 +154,7 @@ public sealed class AdventureService(
             }
 
             var report = await StoreMercenaryAsync(updated.Id, contract, mercenaryRun, cancellationToken);
-            return new AdvanceResult(drops.Events, run.Summary with { Drops = drops.Accepted }, run.EventsCoverAll, updated,
+            return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted }, run.EventsCoverAll, updated,
                 await proficiencies.ListAsync(updated.Id, cancellationToken), bonus, report, pass?.ExpiresAt);
         }, cancellationToken);
     }

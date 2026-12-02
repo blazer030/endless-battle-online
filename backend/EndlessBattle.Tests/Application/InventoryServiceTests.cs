@@ -656,6 +656,26 @@ public class InventoryServiceTests
         Assert.True(saved.LastSettledAt > Now.AddSeconds(60));
     }
 
+    // 時鐘每讀一次前進 50 毫秒：推進讀到 61.59 秒並結算 0～58.8 的 22 場，下一場排在 61.6 秒（晚於推進讀到的時刻）。
+    // 密藥要從推進讀到的 61.59 秒開始，61.6 秒開打的那場才吃得到 ×1.5（174）；若再讀一次時鐘（≥ 61.64）就會漏掉
+    [Fact]
+    public async Task Use_ElixirAppliesToTheFirstFightAfterSettling()
+    {
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
+        var elixir = await GiveAsync(character, "test-exp-elixir");
+        clock.Advance(TimeSpan.FromSeconds(61.59));
+        clock.StepPerRead = TimeSpan.FromMilliseconds(50);
+
+        await service.UseAsync(AccountId, elixir, CancellationToken);
+
+        clock.StepPerRead = TimeSpan.Zero;
+        var buff = Assert.Single(await buffs.ListAsync(character.Id, CancellationToken));
+        Assert.Equal(Now.AddSeconds(61.59), buff.StartsAt);
+        clock.Advance(TimeSpan.FromSeconds(2));
+        await adventure.AdvanceAsync(AccountId, CancellationToken);
+        Assert.Equal((22 * 116) + 174, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Experience);
+    }
+
     private sealed class ScriptedRandomFactory : IRandomSourceFactory
     {
         public IRandomSource Next { get; set; } = new ScriptedRandom(0.0);

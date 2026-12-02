@@ -7,8 +7,10 @@ using EndlessBattle.Domain.Progression;
 
 namespace EndlessBattle.Application.Adventure;
 
+// SettledAt 是這次推進讀到、結算用的時刻（之後開打的場次從角色的 LastSettledAt 起，不早於它）；
 // Mercenary 只在這次推進有傭兵戰鬥時才有值；AreaPassExpiresAt 只在目前地區是禁區且有通行證時有值
 public sealed record AdvanceResult(
+    DateTimeOffset SettledAt,
     IReadOnlyList<BattleEvent> Events,
     AdvanceSummary Summary,
     bool EventsCoverAll,

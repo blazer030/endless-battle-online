@@ -180,6 +180,23 @@ public class AdventureServiceTests
         Assert.Equal(clock.UtcNow, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
     }
 
+    // 推進回報結算用的時刻：有經過時間、沒經過時間、被移除的地區都是推進讀到的那個 now（之後再讀時鐘也不變）
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(0, 1)]
+    [InlineData(20, 999)]
+    public async Task Advance_ReportsTheSettlementTime(int elapsedSeconds, int placeId)
+    {
+        await AddCharacterAsync(character => character with { PlaceId = placeId, SubPlace = placeId == 1 ? 1 : null });
+        clock.Advance(TimeSpan.FromSeconds(elapsedSeconds));
+        var expected = Start.AddSeconds(elapsedSeconds);
+        clock.StepPerRead = TimeSpan.FromMilliseconds(50);
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(expected, result.SettledAt);
+    }
+
     // 離線 108000 秒、通行證在 8000 秒時（100000 秒前）到期：只模擬最後 86400 秒，已付費的通行時間落在窗口之前被捨棄，一場都不打
     [Fact]
     public async Task Advance_PassTimeBeforeWindowIsDiscarded()

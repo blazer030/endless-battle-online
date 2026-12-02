@@ -58,7 +58,7 @@
 
 `InventoryService.UseAsync` 目前只對 `ConsumableKind.Elixir` 先推進。改成 `ExperienceCapsule`、`StatPotion`、`Elixir` 都先 `AdventureService.AdvanceAsync`，再重讀背包、以結算後的角色組 `UseContext`。
 
-`AdvanceResult` 加一個 `SettledAt`（推進當下讀到的 `now`，沒有經過時間時也是那個 `now`；被移除地區時同樣是那個 `now`）。先結算的道具以 `SettledAt` 當 `ConsumableUse.Apply` 的 `now`；不先結算的道具照舊用 `clock.UtcNow`。這樣密藥 `StartsAt` 不會晚於下一場戰鬥的開打時刻（下一場從角色的 `LastSettledAt` 開始，且 `LastSettledAt <= SettledAt`）。
+`AdvanceResult` 加一個 `SettledAt`（推進當下讀到的 `now`，沒有經過時間時也是那個 `now`；被移除地區時同樣是那個 `now`）。先結算的道具以 `SettledAt` 當 `ConsumableUse.Apply` 的 `now`；不先結算的道具照舊用 `clock.UtcNow`。這樣密藥 `StartsAt` 不會晚於下一場戰鬥的開打時刻（下一場從角色的 `LastSettledAt` 開始；推進只在還有時間時開新場、打到一半的場次一定打完，所以 `LastSettledAt >= SettledAt`，下一場可能排在推進讀到的時刻之後幾十毫秒內）。
 
 ### `UpdateSettingsAsync` 照 `MoveAsync` 的寫法
 

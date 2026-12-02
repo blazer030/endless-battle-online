@@ -105,12 +105,20 @@ public sealed class InventoryService(
 
             // 膠囊、能力藥水、密藥不回溯：先以使用前的角色與密藥把經過的時間結算到現在（同改設定），
             // 推進的角色寫入就是交易裡第一個寫入（之前不能加寫入，否則模擬期間一直持有列鎖）；之後以結算後的角色與背包使用
+            // 先結算的道具以結算用的時刻當作使用時刻：密藥從那一刻開始，結算後的下一場一定吃得到
+            DateTimeOffset usedAt;
             if (ConsumableUse.SettlesFirst(item.Consumable))
             {
-                character = (await adventure.AdvanceAsync(accountId, cancellationToken)).Character;
+                var settled = await adventure.AdvanceAsync(accountId, cancellationToken);
+                character = settled.Character;
+                usedAt = settled.SettledAt;
                 state = await LoadAsync(character.Id, cancellationToken);
                 entry = FindInBag(state, inventoryId);
                 context = context with { Character = character };
+            }
+            else
+            {
+                usedAt = clock.UtcNow;
             }
 
             // 魔石寶箱在擲骰前檢查最壞情況：放不下就拒絕，不揭露結果、不扣寶箱
@@ -120,7 +128,7 @@ public sealed class InventoryService(
                 throw BagFull();
             }
 
-            var outcome = ConsumableUse.Apply(context, item, clock.UtcNow, randomFactory.Create());
+            var outcome = ConsumableUse.Apply(context, item, usedAt, randomFactory.Create());
             var granted = outcome.GrantedItemIds.Select(content.GetItem).ToList();
             AddResult? added = null;
             if (granted.Count > 0)
