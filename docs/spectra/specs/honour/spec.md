@@ -8,7 +8,7 @@ The honour hall lets a character trade the medals in their bag for equipment, co
 
 ### Requirement: Honour listing
 
-`GET /api/honour` SHALL return every medal item in content order with the quantity in the character's bag, and every exchange in content order with its reward (kind `item` or `mercenary`, reward id and name, quantity), its cost (each medal with the quantity needed and the quantity owned) and `affordable`, which SHALL be true only when every medal in the cost is owned in at least the needed quantity. Medals SHALL be counted from the bag only, not from equipment or the depot.
+`GET /api/honour` SHALL return every medal item in content order with the quantity in the character's bag, and every exchange in content order with its reward (kind `item` or `mercenary`, reward id and name, quantity), its cost (each medal with the quantity needed and the quantity owned) and `affordable`, which SHALL be true only when every medal in the cost is owned in at least the needed quantity. Medals SHALL be counted from the bag only, not from equipment.
 
 #### Scenario: Listing with medals in the bag
 
@@ -26,66 +26,111 @@ The honour hall lets a character trade the medals in their bag for equipment, co
 
 
 <!-- @trace
-source: honour-screen
-updated: 2026-11-14
+source: bag-expansion-rules
+updated: 2026-12-02
 code:
-  - frontend/src/assets/honour/felt.webp
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/EndlessBattle.Application/Economy/DepotService.cs
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - backend/EndlessBattle.Application/Inventory/IDepotRepository.cs
+  - backend/EndlessBattle.Api/Endpoints/DepotEndpoints.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterDepot.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Adventure/DropApplier.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/BagExpansionsJson.cs
+  - backend/db/ddl/V000000024__remove_bank.sql
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/db/ddl/V000000025__remove_depot.sql
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/BagExpansionsTests.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - docs/research/wog45/gaps.md
+  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
   - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/assets/placeholders/items/head.svg
-  - frontend/src/assets/placeholders/items/medal.svg
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - frontend/src/assets/placeholders/items/weapon.svg
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/honour/rack-frame.webp
-  - docs/art/README.md
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/assets/placeholders/items/hand.svg
-  - frontend/src/ui/honour/HonourScreen.css
-  - docs/art/prompts/demo/generations.jsonl
-  - frontend/src/ui/honour/RewardPicture.tsx
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - frontend/src/assets/placeholders/items/key.svg
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/api/companionData.ts
-  - frontend/src/assets/placeholders/items/foot.svg
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/assets/placeholders/items/consumable.svg
-  - frontend/src/ui/honour/HonourRack.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/assets/placeholders/items/stone.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/placeholders/items/refine-stone.svg
-  - frontend/src/assets/placeholders/items/accessory.svg
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - docs/art/prompts/demo/AssetsJItem.md
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/assets/placeholders/items/body.svg
+  - backend/EndlessBattle.Tests/Support/InMemoryDepotRepository.cs
+  - backend/db/ddl/V000000022__bag_expansions_per_category.sql
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/placeholders/items/material.svg
+  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
+  - backend/EndlessBattle.Api/Program.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/BagScreen.tsx
+  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
+  - backend/EndlessBattle.Domain/Items/BagExpansions.cs
+  - admin/src/content/shared/ContentFormModal.tsx
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/BankEndpoints.cs
+  - backend/EndlessBattle.Domain/Economy/DepotRules.cs
+  - backend/EndlessBattle.Tests/Domain/Items/BagExpansionTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Items/InventoryEntry.cs
+  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
+  - backend/EndlessBattle.Tests/Domain/Economy/DepotRulesTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Infrastructure/Persistence/DepotRepository.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - admin/src/content/items/ItemVo.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Economy/ShopService.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Domain/Economy/Bank.cs
+  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
+  - frontend/src/ui/BagScreen.css
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
+  - backend/db/ddl/V000000023__replace_bag_items_with_ticket.sql
+  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Items/BagExpansion.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - backend/content/missions.json
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/TestCharacters.cs
+  - frontend/src/api/client.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
+  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
+  - admin/src/content/items/itemLabels.ts
+  - backend/EndlessBattle.Domain/Honour/HonourShop.cs
+  - backend/EndlessBattle.Tests/Domain/Economy/BankTests.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Economy/BankService.cs
+  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/DropApplierTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/api/characterData.ts
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - frontend/src/game/character.ts
+  - backend/content/recipes.json
 tests:
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/test/honourContent.ts
-  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/client.test.ts
   - frontend/src/test/fixtures.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/api/characterData.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/ui/BagScreen.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/api/inventoryData.test.ts
 -->
 
 ---
