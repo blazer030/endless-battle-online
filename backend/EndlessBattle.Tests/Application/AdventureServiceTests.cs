@@ -103,6 +103,25 @@ public class AdventureServiceTests
         Assert.All(result.Events.OfType<RewardEvent>(), reward => Assert.Equal(174, reward.Experience));
     }
 
+    // 力量 10 時一場要打好幾回合：第 1 場 0 秒開打、0.8 秒打完。經驗密藥在 Start + 0.5 到期，倍率以開打時刻判斷，
+    // 第 1 場仍是 round(116 × 1.5) = 174；之後開打的 4 場 116（若改用打完時刻判斷，第 1 場會是 116）
+    [Fact]
+    public async Task Advance_ElixirExpiringMidFightStillCountsThatFight()
+    {
+        var character = await AddCharacterAsync(character => character with
+        {
+            NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 10, Intelligence = 1 },
+        });
+        await buffs.SaveAsync(character.Id, new CharacterBuff(BuffKind.Experience, 1.5, Start, Start.AddSeconds(0.5)), CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(20));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        var rewards = result.Events.OfType<RewardEvent>().ToList();
+        Assert.True(rewards[0].AtSeconds > 0.5);
+        Assert.Equal([174L, 116, 116, 116, 116], rewards.Select(reward => reward.Experience));
+    }
+
     // 住學徒閣樓（經驗 ×1.10）：8 場勝場各 round(116 × 1.1) = 128，沒住時是 116
     [Fact]
     public async Task Advance_PassesLodgingToSimulation()
