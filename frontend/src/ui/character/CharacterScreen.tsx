@@ -12,6 +12,11 @@ import {
 } from "../../game/characterScreen"
 import type { CreationOptionsVo } from "../../game/creationOptions"
 import type { InnVo } from "../../game/inn"
+import {
+  jobChangedPopup,
+  jobChangeFailureText,
+  type JobChangedPopup as JobChangedPopupData,
+} from "../../game/jobPages"
 import { portraitKey } from "../../game/portrait"
 import type {
   JobChoiceVo,
@@ -31,6 +36,7 @@ import { FailurePopup } from "../feedback/FailurePopup"
 import { Popup } from "../feedback/Popup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { AbilitiesPage } from "./AbilitiesPage"
+import { JobChangedPopup } from "./JobChangedPopup"
 import { JobDetail } from "./JobDetail"
 import { JobList } from "./JobList"
 import { LearnedPopup } from "./LearnedPopup"
@@ -77,6 +83,7 @@ type Load = CharacterData | "failed" | null
 
 type Result =
   | { kind: "learned"; popup: LearnedPopupData; skill: LearnableSkill }
+  | { kind: "jobChanged"; popup: JobChangedPopupData }
   | { kind: "failure"; text: string }
 type Page = "abilities" | "skills"
 // 職業列表與職業詳細：蓋在整個舞台上；關掉時留著最後的畫面滑出去
@@ -163,6 +170,36 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
       ?.skills.find((entry) => entry.id === skill.id)
     if (after !== undefined)
       setResult({ kind: "learned", popup: learnedPopup(skill, after), skill: after })
+  }
+  // 轉職：等待墨點收掉後換新角色、技能、職業（重讀失敗的留舊的），停在同一個詳細頁，再跳轉職成功；
+  // 失敗時畫面不變、跳失敗彈窗
+  const changeJob = async (job: JobChoiceVo) => {
+    const outcome = await feedback.run(async () => {
+      const character = await api.changeJob(job.id)
+      const [skills, jobs] = await Promise.all([
+        api.getSkills().catch(() => null),
+        api.getJobs().catch(() => null),
+      ])
+      return { character, skills, jobs }
+    })
+    if (!outcome.ok) {
+      const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
+      setResult({ kind: "failure", text: jobChangeFailureText(reasons) })
+      return
+    }
+    const { character, skills, jobs } = outcome.value
+    setLoad((current) =>
+      current === null || current === "failed"
+        ? current
+        : {
+            ...current,
+            character,
+            skills: skills ?? current.skills,
+            jobs: jobs ?? current.jobs,
+          },
+    )
+    onCharacterChange(character)
+    setResult({ kind: "jobChanged", popup: jobChangedPopup(job, character.sex) })
   }
   const closeResult = useCallback(() => setResult(null), [])
   const layout = characterLayout(stage.height)
@@ -294,7 +331,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
             jobs={data.jobs}
             character={data.character}
             onOpenJob={openJobDetail}
-            onChange={() => undefined}
+            onChange={(job) => void changeJob(job)}
             onBack={() => setJobView({ page: "list", tier: shownJob.tier })}
           />
         )}
@@ -302,6 +339,9 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
 
       {result?.kind === "learned" && (
         <LearnedPopup popup={result.popup} skill={result.skill} onClose={closeResult} />
+      )}
+      {result?.kind === "jobChanged" && (
+        <JobChangedPopup popup={result.popup} onClose={closeResult} />
       )}
       {result?.kind === "failure" && <FailurePopup text={result.text} onClose={closeResult} />}
       <ActionWait feedback={feedback} />

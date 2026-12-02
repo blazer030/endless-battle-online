@@ -892,3 +892,112 @@ test("WaitingBlocksSecondPress", async () => {
   expect(api.learnSkill).toHaveBeenCalledTimes(1)
   expect(document.querySelector(".action-wait__plate")).not.toBeNull()
 })
+
+// ── 轉職 ──
+const berserkerCharacter = { ...warrior, jobId: "job-10", jobName: "狂戰士" }
+const readyWarriorApi = (overrides: Partial<CharacterScreenApi> = {}) =>
+  createCharacterApi({
+    getJobs: vi
+      .fn()
+      .mockResolvedValueOnce(jobChoices({ proficiency: { "job-6": 3500 } }))
+      .mockResolvedValue(jobChoices({ current: "job-10", proficiency: { "job-6": 3500 } })),
+    changeJob: vi.fn().mockResolvedValue(berserkerCharacter),
+    ...overrides,
+  })
+const pressJobChange = () =>
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "轉職" }))
+
+// 規格「Successful change」
+test("JobChangeSuccessShowsPopupAndNewJob", async () => {
+  const { api, onCharacterChange } = await renderCharacter({ api: readyWarriorApi() })
+  openDetailOf("狂戰士", "Class II")
+
+  pressJobChange()
+  await settle()
+
+  expect(api.changeJob).toHaveBeenCalledWith("job-10")
+  const popup = screen.getByRole("dialog", { name: "轉職成功" })
+  expect(popup).toHaveTextContent("狂戰士")
+  expect(popup).toHaveTextContent("Berserker")
+  expect(popup).toHaveTextContent("Class II・正式")
+  expect(popup).toHaveTextContent("立繪待補")
+  expect(within(jobDetailRegion()).getByRole("button", { name: "目前職業" })).toBeDisabled()
+  expect(within(card()).getByText("狂戰士")).toBeInTheDocument()
+  expect(onCharacterChange).toHaveBeenLastCalledWith(berserkerCharacter)
+  expect(api.getSkills).toHaveBeenCalledTimes(2)
+  expect(api.getJobs).toHaveBeenCalledTimes(2)
+
+  fireEvent.click(within(popup).getByRole("button", { name: "確定" }))
+  await settle()
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: "職業列表" }))
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "角色" }))
+
+  expect(screen.queryByRole("dialog", { name: "轉職成功" })).toBeNull()
+  expect(within(card()).getByText("狂戰士")).toBeInTheDocument()
+})
+
+// 重讀技能或職業失敗時留舊的，不跳失敗彈窗
+test("JobChangeReloadFailureKeepsOldData", async () => {
+  const api = readyWarriorApi()
+  const getSkills = vi
+    .fn()
+    .mockImplementationOnce(api.getSkills)
+    .mockRejectedValue(new Error("斷線"))
+  const getJobs = vi
+    .fn()
+    .mockResolvedValueOnce(jobChoices({ proficiency: { "job-6": 3500 } }))
+    .mockRejectedValue(new Error("斷線"))
+  await renderCharacter({ api: { ...api, getSkills, getJobs } })
+  openDetailOf("狂戰士", "Class II")
+
+  pressJobChange()
+  await settle()
+
+  expect(screen.getByRole("dialog", { name: "轉職成功" })).toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog")).toBeNull()
+  expect(within(card()).getByText("狂戰士")).toBeInTheDocument()
+})
+
+// 規格「Server rejection」
+test("JobChangeRejectionShowsReason", async () => {
+  const { onCharacterChange } = await renderCharacter({
+    api: readyWarriorApi({
+      changeJob: vi.fn().mockRejectedValue(new ApiError(400, ["LEVEL_TOO_LOW"])),
+    }),
+  })
+  openDetailOf("狂戰士", "Class II")
+
+  pressJobChange()
+  await settle()
+
+  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("等級不足")
+  expect(within(card()).getByText("戰士")).toBeInTheDocument()
+  expect(onCharacterChange).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole("dialog", { name: "轉職成功" })).toBeNull()
+})
+
+// 規格「No response」
+test("JobChangeWithoutResponseShowsConnectionFailed", async () => {
+  await renderCharacter({
+    api: readyWarriorApi({ changeJob: vi.fn().mockRejectedValue(new Error("斷線")) }),
+  })
+  openDetailOf("狂戰士", "Class II")
+
+  pressJobChange()
+  await settle()
+
+  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("連線失敗")
+})
+
+// 等待中擋住第二次按下
+test("JobChangeWaitingBlocksSecondPress", async () => {
+  const api = readyWarriorApi({ changeJob: vi.fn(() => new Promise<never>(() => {})) })
+  await renderCharacter({ api })
+  openDetailOf("狂戰士", "Class II")
+
+  pressJobChange()
+  pressJobChange()
+  await settle()
+
+  expect(api.changeJob).toHaveBeenCalledTimes(1)
+})
