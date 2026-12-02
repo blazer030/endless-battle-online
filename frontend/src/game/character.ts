@@ -63,7 +63,6 @@ type CharacterVoParams = {
   experience: number
   nextLevelExperience: number
   money: number
-  bank: number
   healthPoints: number
   manaPoints: number
   sex: number
@@ -88,7 +87,6 @@ export class CharacterVo {
   readonly experience: number
   readonly nextLevelExperience: number
   readonly money: number
-  readonly bank: number
   readonly healthPoints: number
   readonly manaPoints: number
   readonly sex: number
@@ -114,7 +112,6 @@ export class CharacterVo {
     this.experience = params.experience
     this.nextLevelExperience = params.nextLevelExperience
     this.money = params.money
-    this.bank = params.bank
     this.healthPoints = params.healthPoints
     this.manaPoints = params.manaPoints
     this.sex = params.sex

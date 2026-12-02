@@ -25,7 +25,6 @@ public static class TestCharacters
         PlaceId: placeId,
         SubPlace: subPlace,
         LastSettledAt: lastSettledAt,
-        Bank: 0,
         BagExpansions: BagExpansions.None,
         DepotBonus: 0,
         Version: 0);

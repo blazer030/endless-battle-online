@@ -59,8 +59,6 @@
 }
 
 .bag__usage,
-.bag__balance,
-.bag__locked,
 .bag__empty {
   margin: 0;
   font-size: 13px;
@@ -82,17 +80,6 @@
 .bag__empty {
   padding: 8px 0;
   text-align: center;
-}
-
-.bag__balance {
-  color: var(--gold);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.bag__locked {
-  color: var(--crimson-text);
-  font-weight: 700;
 }
 
 .bag__list,
@@ -314,16 +301,6 @@
   font: inherit;
   /* iOS 在字級小於 16px 的欄位聚焦時會放大頁面 */
   font-size: 16px;
-}
-
-.bag__bank-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.bag__bank-form .bag__action {
-  height: 36px;
 }
 
 .bag__card .error {

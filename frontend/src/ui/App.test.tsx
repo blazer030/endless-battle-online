@@ -80,8 +80,6 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   getDepot: vi.fn(),
   store: vi.fn(),
   take: vi.fn(),
-  deposit: vi.fn(),
-  withdraw: vi.fn(),
   refine: vi.fn(),
   socket: vi.fn(),
   unsocket: vi.fn(),

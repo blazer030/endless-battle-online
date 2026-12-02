@@ -84,8 +84,6 @@ const createFakeApi = (overrides: Partial<BagApi> = {}): BagApi => ({
   getDepot: vi.fn().mockResolvedValue(depot),
   store: vi.fn().mockResolvedValue({ inventory, depot }),
   take: vi.fn().mockResolvedValue({ inventory, depot }),
-  deposit: vi.fn(),
-  withdraw: vi.fn(),
   getMyCharacter: vi.fn().mockResolvedValue(makeCharacter({ money: 10 })),
   refine: vi.fn().mockResolvedValue({ success: true, inventory }),
   socket: vi.fn().mockResolvedValue({ success: true, inventory }),
@@ -116,14 +114,7 @@ test("BagScreen_SubPagesDoNotIncludeTheInnOrHonour", async () => {
   renderBag()
 
   const tabs = within(await screen.findByRole("tablist", { name: "背包分頁" })).getAllByRole("tab")
-  expect(tabs.map((tab) => tab.textContent)).toEqual([
-    "背包",
-    "裝備",
-    "商店",
-    "倉庫",
-    "銀行",
-    "鍛造",
-  ])
+  expect(tabs.map((tab) => tab.textContent)).toEqual(["背包", "裝備", "商店", "倉庫", "鍛造"])
   expect(screen.getByRole("tab", { name: "背包" })).toHaveAttribute("aria-selected", "true")
   expect(await screen.findByText("測試劍 +0")).toBeInTheDocument()
 
@@ -133,8 +124,6 @@ test("BagScreen_SubPagesDoNotIncludeTheInnOrHonour", async () => {
   expect(await screen.findByText("木劍 200 金錢")).toBeInTheDocument()
   await openSubPage("倉庫")
   expect(await screen.findByText("倉庫 1/20")).toBeInTheDocument()
-  await openSubPage("銀行")
-  expect(screen.getByRole("button", { name: "提領" })).toBeInTheDocument()
   await openSubPage("鍛造")
   const forgeTabs = within(screen.getByRole("tablist", { name: "鍛造項目" })).getAllByRole("tab")
   expect(forgeTabs.map((tab) => tab.textContent)).toEqual(["精鍊", "鑲嵌", "合成"])
@@ -413,32 +402,6 @@ test("BagScreen_DepotStoresAndTakes", async () => {
   await user.click(within(supply).getByRole("button", { name: "增加數量" }))
   await user.click(within(supply).getByRole("button", { name: "存入" }))
   expect(api.store).toHaveBeenCalledWith(3, 2)
-})
-
-test("BagScreen_BankLockedBelowLevel15", async () => {
-  renderBag(createFakeApi(), makeCharacter({ level: 14, money: 5000 }))
-  await openSubPage("銀行")
-
-  expect(screen.getByText("Lv 15 開放")).toBeInTheDocument()
-  expect(screen.getByText("存款 0")).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "存入" })).toBeDisabled()
-  expect(screen.getByRole("button", { name: "提領" })).toBeEnabled()
-})
-
-test("BagScreen_BankDepositsAtLevel15", async () => {
-  const updated = makeCharacter({ level: 15, money: 4000 })
-  const api = createFakeApi({ deposit: vi.fn().mockResolvedValue(updated) })
-  const character = makeCharacter({ level: 15, money: 5000, bank: 3000 })
-  const { onCharacterChanged } = renderBag(api, character)
-  await openSubPage("銀行")
-
-  expect(screen.getByText("存款 3,000")).toBeInTheDocument()
-  expect(screen.queryByText("Lv 15 開放")).not.toBeInTheDocument()
-  await user.type(screen.getByRole("spinbutton", { name: "存入金額" }), "1000")
-  await user.click(screen.getByRole("button", { name: "存入" }))
-
-  expect(api.deposit).toHaveBeenCalledWith(1000)
-  expect(onCharacterChanged).toHaveBeenCalledWith(updated)
 })
 
 test("BagScreen_ShowsMappedErrorFromApiErrorReasons", async () => {

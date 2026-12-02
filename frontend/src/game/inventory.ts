@@ -242,11 +242,10 @@ export class ItemUseVo {
   }
 }
 
-// 與後端 InventoryRules／Shop／Bank 的常數一致
+// 與後端 InventoryRules／Shop 的常數一致
 export const MaxStackQuantity = 99
 export const MinShopLevel = 1
 export const MaxShopLevel = 7
-export const BankMinimumLevel = 15
 const SellRate = 0.5
 
 export const itemCategories: { id: ItemCategory; label: string }[] = [
@@ -438,8 +437,6 @@ export const clampQuantity = (value: number, max: number) =>
 export const canAfford = (money: number, price: number, quantity: number) =>
   money >= price * quantity
 
-export const isBankLocked = (level: number) => level < BankMinimumLevel
-
 // 鍛造消耗的道具（與後端 ForgeTools 一致）
 export const ForgeTools = {
   safeRefineStone: "safe-refine-stone",
@@ -470,14 +467,11 @@ const fixedReasonTexts: Record<string, string> = {
   BAG_FULL: "背包已滿",
   DEPOT_FULL: "倉庫已滿",
   EQUIPPED: "請先卸下這件裝備",
-  INVALID_AMOUNT: "金額不正確",
   INVALID_LEVEL: "商店等級不正確",
   INVALID_QUANTITY: "數量不正確",
   ITEM_NOT_FOUND: "找不到這件道具",
   JOB_MISMATCH: "職業不符",
-  LEVEL_TOO_LOW: `Lv ${BankMinimumLevel} 才能存款`,
   NO_EFFECT: "使用後沒有效果",
-  NOT_ENOUGH_BANK: "存款不足",
   NOT_ENOUGH_MONEY: "金錢不足",
   NOT_EQUIPMENT: "這不是裝備",
   NOT_FOR_SALE: "商店沒有販售這個品項",

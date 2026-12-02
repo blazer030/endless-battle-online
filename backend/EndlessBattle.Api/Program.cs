@@ -78,7 +78,6 @@ app.MapJobEndpoints();
 app.MapWorldEndpoints();
 app.MapInventoryEndpoints();
 app.MapShopEndpoints();
-app.MapBankEndpoints();
 app.MapDepotEndpoints();
 app.MapForgeEndpoints();
 app.MapMissionEndpoints();

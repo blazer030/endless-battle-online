@@ -70,7 +70,6 @@ export const CharacterConverter = {
       experience: parseNumber(dto.experience, `${path}.experience`),
       nextLevelExperience: parseNumber(dto.nextLevelExperience, `${path}.nextLevelExperience`),
       money: parseNumber(dto.money, `${path}.money`),
-      bank: parseNumber(dto.bank, `${path}.bank`),
       healthPoints: parseNumber(dto.healthPoints, `${path}.healthPoints`),
       manaPoints: parseNumber(dto.manaPoints, `${path}.manaPoints`),
       sex: parseNumber(dto.sex, `${path}.sex`),

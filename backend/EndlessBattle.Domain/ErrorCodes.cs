@@ -52,8 +52,6 @@ public static partial class ErrorCodes
     public const string Equipped = "EQUIPPED";
     public const string StackLimit = "STACK_LIMIT";
     public const string DepotFull = "DEPOT_FULL";
-    public const string InvalidAmount = "INVALID_AMOUNT";
-    public const string NotEnoughBank = "NOT_ENOUGH_BANK";
     public const string LevelTooLow = "LEVEL_TOO_LOW";
     public const string UnknownRoom = "UNKNOWN_ROOM";
 

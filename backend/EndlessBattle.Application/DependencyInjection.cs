@@ -44,7 +44,6 @@ public static class DependencyInjection
         services.AddScoped<WorldService>();
         services.AddScoped<InventoryService>();
         services.AddScoped<ShopService>();
-        services.AddScoped<BankService>();
         services.AddScoped<DepotService>();
         services.AddScoped<ForgeService>();
         services.AddScoped<MissionService>();

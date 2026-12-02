@@ -59,7 +59,6 @@ public static class CharacterFactory
             PlaceId: startingPlaceId,
             SubPlace: startingSubPlace,
             LastSettledAt: now,
-            Bank: 0,
             BagExpansions: BagExpansions.None,
             DepotBonus: 0,
             Version: 0);

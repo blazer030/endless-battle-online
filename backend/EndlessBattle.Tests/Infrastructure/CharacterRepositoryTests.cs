@@ -109,7 +109,6 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
             PlaceId: 16,
             SubPlace: 3,
             LastSettledAt: now,
-            Bank: 0,
             BagExpansions: BagExpansions.None,
             DepotBonus: 0,
             Version: 0);
@@ -122,7 +121,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
-    public async Task Character_RoundTripsBankAndBonuses()
+    public async Task Character_RoundTripsDepotBonus()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var now = DateTimeOffset.UtcNow;
@@ -130,14 +129,14 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var repository = new CharacterRepository(context);
         var added = await repository.AddAsync(
-            TestCharacters.Default(accountId, UniqueName("銀行"), 1, 1, now) with { Bank = 123456789012, DepotBonus = 6 }, cancellationToken);
+            TestCharacters.Default(accountId, UniqueName("倉庫"), 1, 1, now) with { DepotBonus = 6 }, cancellationToken);
 
-        var updated = await repository.UpdateAsync(added with { Bank = 99, DepotBonus = 7 }, cancellationToken);
+        var updated = await repository.UpdateAsync(added with { DepotBonus = 7 }, cancellationToken);
 
-        Assert.Equal((123456789012, 6), (added.Bank, added.DepotBonus));
+        Assert.Equal(6, added.DepotBonus);
         await using var readContext = database.CreateDbContext();
         var stored = await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
-        Assert.Equal((99, 7), (stored!.Bank, stored.DepotBonus));
+        Assert.Equal(7, stored!.DepotBonus);
         Assert.Equal(updated, stored);
     }
 

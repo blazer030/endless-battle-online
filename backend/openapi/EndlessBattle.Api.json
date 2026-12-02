@@ -671,64 +671,6 @@
         }
       }
     },
-    "/api/bank/deposit": {
-      "post": {
-        "tags": [
-          "Bank"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BankAmountRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CharacterResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/bank/withdraw": {
-      "post": {
-        "tags": [
-          "Bank"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BankAmountRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CharacterResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/depot": {
       "get": {
         "tags": [
@@ -1813,21 +1755,6 @@
           }
         }
       },
-      "BankAmountRequest": {
-        "required": [
-          "amount"
-        ],
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int64"
-          }
-        }
-      },
       "BaseStatsResponse": {
         "required": [
           "strength",
@@ -2679,7 +2606,6 @@
           "experience",
           "nextLevelExperience",
           "money",
-          "bank",
           "healthPoints",
           "manaPoints",
           "sex",
@@ -2715,10 +2641,6 @@
             "format": "int64"
           },
           "money": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "bank": {
             "type": "integer",
             "format": "int64"
           },
@@ -6476,9 +6398,6 @@
     },
     {
       "name": "Shop"
-    },
-    {
-      "name": "Bank"
     },
     {
       "name": "Depot"

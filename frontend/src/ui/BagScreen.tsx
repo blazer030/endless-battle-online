@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useId, useState } from "react"
 import { ApiError, type ApiClient } from "../api/client"
 import { GenericErrorText } from "../game/errorText"
 import {
   bagItems,
   bagSlotsOf,
-  BankMinimumLevel,
   bonusText,
   canAfford,
   candidatesFor,
@@ -12,7 +11,6 @@ import {
   equipmentSlots,
   equippedIn,
   errorMessage,
-  isBankLocked,
   isEquipment,
   isSupply,
   isUsable,
@@ -65,8 +63,6 @@ export type BagApi = Pick<
   | "getDepot"
   | "store"
   | "take"
-  | "deposit"
-  | "withdraw"
   | "getMyCharacter"
   | keyof ForgeApi
 >
@@ -82,14 +78,13 @@ type Props = {
   initialPage?: SubPage
 }
 
-export type SubPage = "bag" | "equipment" | "shop" | "depot" | "bank" | "forge"
+export type SubPage = "bag" | "equipment" | "shop" | "depot" | "forge"
 
 const subPages: { id: SubPage; label: string }[] = [
   { id: "bag", label: "背包" },
   { id: "equipment", label: "裝備" },
   { id: "shop", label: "商店" },
   { id: "depot", label: "倉庫" },
-  { id: "bank", label: "銀行" },
   { id: "forge", label: "鍛造" },
 ]
 
@@ -158,8 +153,6 @@ export function BagScreen({
         return <ShopPage api={api} {...shared} />
       case "depot":
         return <DepotPage api={api} inventory={current} busy={busy} mutate={mutate} />
-      case "bank":
-        return <BankPage api={api} character={character} busy={busy} mutate={mutate} />
       case "forge":
         return (
           <ForgePage
@@ -815,94 +808,5 @@ function DepotPage({
         )}
       </section>
     </>
-  )
-}
-
-function BankPage({
-  api,
-  character,
-  busy,
-  mutate,
-}: {
-  api: BagApi
-  character: CharacterVo
-  busy: boolean
-  mutate: Mutate
-}) {
-  const [depositAmount, setDepositAmount] = useState("")
-  const [withdrawAmount, setWithdrawAmount] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  const locked = isBankLocked(character.level)
-
-  const submit =
-    (amount: string, send: (value: number) => Promise<CharacterVo>, reset: () => void) =>
-    async (event: FormEvent) => {
-      event.preventDefault()
-      setError(null)
-      const message = await mutate(async () => ({
-        character: await send(Math.trunc(Number(amount))),
-      }))
-      setError(message)
-      if (message === null) reset()
-    }
-
-  return (
-    <section className="bag__card">
-      <p className="bag__balance">{`存款 ${formatNumber(character.bank)}`}</p>
-      <p className="bag__usage">{`金錢 ${formatNumber(character.money)}`}</p>
-      {locked && <p className="bag__locked">{`Lv ${BankMinimumLevel} 開放`}</p>}
-      <BankForm
-        label="存入"
-        value={depositAmount}
-        onChange={setDepositAmount}
-        disabled={busy || locked}
-        onSubmit={submit(depositAmount, api.deposit, () => setDepositAmount(""))}
-      />
-      <BankForm
-        label="提領"
-        value={withdrawAmount}
-        onChange={setWithdrawAmount}
-        disabled={busy}
-        onSubmit={submit(withdrawAmount, api.withdraw, () => setWithdrawAmount(""))}
-      />
-      {error !== null && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
-  )
-}
-
-function BankForm({
-  label,
-  value,
-  onChange,
-  disabled,
-  onSubmit,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  disabled: boolean
-  onSubmit: (event: FormEvent) => Promise<void>
-}) {
-  return (
-    <form className="bag__bank-form" onSubmit={(event) => void onSubmit(event)}>
-      <label className="bag__field">
-        {`${label}金額`}
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      </label>
-      <button type="submit" className="bag__action" disabled={disabled}>
-        {label}
-      </button>
-    </form>
   )
 }

@@ -79,7 +79,6 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasDefaultValueSql("'json_object()'")
                 .HasColumnType("json")
                 .HasColumnName("bag_expansions");
-            entity.Property(e => e.Bank).HasColumnName("bank");
             entity.Property(e => e.BaseAgi)
                 .HasDefaultValueSql("'10'")
                 .HasColumnName("base_agi");

@@ -18,7 +18,7 @@
 
 ## 5. 拿掉銀行
 
-- [ ] 5.1 照設計「倉庫與銀行整個拿掉」的銀行部分：先寫 Testcontainers 的 `EconomyEndpointsTests.Bank_RoutesAreGone`（deposit、withdraw 都 404）與 `CharacterEndpointsTests.Me_HasNoBankField`；刪除 `Domain/Economy/Bank`、`Application/Economy/BankService`、`Api/Endpoints/BankEndpoints`、`BankAmountRequest`、`Character.Bank`、`CharacterResponse.Bank`、`ErrorCodes` 的 `InvalidAmount`、`NotEnoughBank` 與相關測試；新增 `backend/db/ddl/V000000024__remove_bank.sql` 拿掉 `characters.bank`，`docker compose up -d` → `./scripts/scaffold-db.sh`；重產 `backend/openapi` 與兩邊 `schema.ts`；同一個 commit 裡前端跟著拿掉銀行（重產的 `schema.ts` 沒有 `bank` 與銀行路徑，不改會編譯失敗）：`api/client.ts` 的存款、提領方法，`game/character.ts`、`api/characterData.ts` 的 `bank`，`ui/BagScreen.tsx` 的「銀行」子頁與相關前端測試、`game/inventory.ts` 兩個已刪代碼的文字。後端全部測試與 `frontend` 的 `pnpm check` 綠。 [after: 4.1]
+- [x] 5.1 照設計「倉庫與銀行整個拿掉」的銀行部分：先寫 Testcontainers 的 `EconomyEndpointsTests.Bank_RoutesAreGone`（deposit、withdraw 都 404）與 `CharacterEndpointsTests.Me_HasNoBankField`；刪除 `Domain/Economy/Bank`、`Application/Economy/BankService`、`Api/Endpoints/BankEndpoints`、`BankAmountRequest`、`Character.Bank`、`CharacterResponse.Bank`、`ErrorCodes` 的 `InvalidAmount`、`NotEnoughBank` 與相關測試；新增 `backend/db/ddl/V000000024__remove_bank.sql` 拿掉 `characters.bank`，`docker compose up -d` → `./scripts/scaffold-db.sh`；重產 `backend/openapi` 與兩邊 `schema.ts`；同一個 commit 裡前端跟著拿掉銀行（重產的 `schema.ts` 沒有 `bank` 與銀行路徑，不改會編譯失敗）：`api/client.ts` 的存款、提領方法，`game/character.ts`、`api/characterData.ts` 的 `bank`，`ui/BagScreen.tsx` 的「銀行」子頁與相關前端測試、`game/inventory.ts` 兩個已刪代碼的文字。後端全部測試與 `frontend` 的 `pnpm check` 綠。 [after: 4.1]
 
 ## 6. 拿掉倉庫
 

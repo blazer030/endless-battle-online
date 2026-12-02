@@ -167,7 +167,7 @@ public class DatabaseSchemaTests(MySqlDatabaseFixture database)
         Assert.Equal("Weapon", (await reader.CharacterEquipments.SingleAsync(row => row.CharacterId == characterId, cancellationToken)).Slot);
         Assert.Equal(2, (await reader.CharacterDepots.SingleAsync(row => row.CharacterId == characterId, cancellationToken)).Quantity);
         var stored = await reader.Characters.SingleAsync(character => character.Id == characterId, cancellationToken);
-        Assert.Equal((0L, 0), (stored.Bank, stored.DepotBonus));
+        Assert.Equal(0, stored.DepotBonus);
         Assert.Equal("{}", stored.BagExpansions);
     }
 

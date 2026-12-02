@@ -3,13 +3,11 @@ import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import type { InventoryItem } from "./inventory"
 import {
   bagSlotsOf,
-  BankMinimumLevel,
   candidatesFor,
   categoryLabel,
   equipmentSlots,
   errorMessage,
   holeMarks,
-  isBankLocked,
   itemCategories,
   itemTitle,
   maxBuyQuantity,
@@ -236,14 +234,11 @@ describe("reasonText", () => {
     ["BAG_FULL", "背包已滿"],
     ["DEPOT_FULL", "倉庫已滿"],
     ["EQUIPPED", "請先卸下這件裝備"],
-    ["INVALID_AMOUNT", "金額不正確"],
     ["INVALID_LEVEL", "商店等級不正確"],
     ["INVALID_QUANTITY", "數量不正確"],
     ["ITEM_NOT_FOUND", "找不到這件道具"],
     ["JOB_MISMATCH", "職業不符"],
-    ["LEVEL_TOO_LOW", "Lv 15 才能存款"],
     ["NO_EFFECT", "使用後沒有效果"],
-    ["NOT_ENOUGH_BANK", "存款不足"],
     ["NOT_ENOUGH_MONEY", "金錢不足"],
     ["NOT_EQUIPMENT", "這不是裝備"],
     ["NOT_FOR_SALE", "商店沒有販售這個品項"],
@@ -289,14 +284,6 @@ describe("errorMessage", () => {
 
   it("uses the generic text when there are no reasons", () => {
     expect(errorMessage([])).toBe("發生錯誤，請稍後再試")
-  })
-})
-
-describe("bank", () => {
-  it("locks deposits below Lv 15", () => {
-    expect(BankMinimumLevel).toBe(15)
-    expect(isBankLocked(14)).toBe(true)
-    expect(isBankLocked(15)).toBe(false)
   })
 })
 

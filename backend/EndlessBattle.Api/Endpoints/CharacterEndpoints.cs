@@ -87,7 +87,6 @@ public static class CharacterEndpoints
             character.Experience,
             character.NextLevelExperience,
             character.Money,
-            character.Bank,
             vitals.HealthPoints,
             vitals.ManaPoints,
             character.Sex,

@@ -8,7 +8,6 @@ const characterDto: CharacterDto = {
   experience: 120,
   nextLevelExperience: 3300,
   money: 2000,
-  bank: 50,
   healthPoints: 300,
   manaPoints: 80,
   sex: 2,

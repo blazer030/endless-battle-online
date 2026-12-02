@@ -89,7 +89,6 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.CurrentPlaceId = character.PlaceId;
         row.CurrentSubPlace = (sbyte?)character.SubPlace;
         row.LastSettledAt = character.LastSettledAt.UtcDateTime;
-        row.Bank = character.Bank;
         row.BagExpansions = BagExpansionsJson.Serialize(character.BagExpansions);
         row.DepotBonus = character.DepotBonus;
         var settings = character.Settings;
@@ -119,7 +118,6 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         PlaceId: row.CurrentPlaceId,
         SubPlace: row.CurrentSubPlace,
         LastSettledAt: ToUtc(row.LastSettledAt),
-        Bank: row.Bank,
         BagExpansions: BagExpansionsJson.Deserialize(row.BagExpansions),
         DepotBonus: row.DepotBonus,
         Version: row.Version)

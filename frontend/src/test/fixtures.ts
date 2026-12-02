@@ -16,7 +16,6 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
   experience: 0,
   nextLevelExperience: 1000,
   money: 0,
-  bank: 0,
   healthPoints: 50,
   manaPoints: 25,
   sex: 1,

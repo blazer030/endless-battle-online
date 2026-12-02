@@ -24,7 +24,6 @@ public class EconomyServiceTests
     private readonly InMemoryUnitOfWork unitOfWork;
     private readonly InventoryService inventoryService;
     private readonly ShopService shop;
-    private readonly BankService bank;
     private readonly DepotService depotService;
 
     public EconomyServiceTests()
@@ -35,7 +34,6 @@ public class EconomyServiceTests
         inventoryService = TestInventoryServices.Create(
             characters, inventory, equipment, Content, new FakeClock(DateTimeOffset.UnixEpoch), new FixedSeedRandomFactory(1), unitOfWork);
         shop = new ShopService(characters, inventory, equipment, Content, inventoryService, unitOfWork);
-        bank = new BankService(characters, unitOfWork);
         depotService = new DepotService(characters, inventory, equipment, depot, Content, inventoryService, unitOfWork);
     }
 
@@ -213,40 +211,6 @@ public class EconomyServiceTests
 
         Assert.Single(await inventory.ListAsync(character.Id, CancellationToken));
         Assert.Equal(2000, (await ReloadAsync()).Money);
-    }
-
-    [Fact]
-    public async Task Bank_RequiresLevel15()
-    {
-        await AddCharacterAsync();
-
-        Assert.Equal(["LEVEL_TOO_LOW"], await ReasonsAsync(() => bank.DepositAsync(AccountId, 100, CancellationToken)));
-        Assert.Equal(2000, (await ReloadAsync()).Money);
-    }
-
-    [Fact]
-    public async Task Bank_DepositsAtLevel15_AndWithdrawsAnytime()
-    {
-        await AddCharacterAsync(character => character with { Level = 15 });
-
-        var deposited = await bank.DepositAsync(AccountId, 1500, CancellationToken);
-        Assert.Equal((500L, 1500L), (deposited.Money, deposited.Bank));
-
-        // 等級掉回 15 以下不影響領出
-        await characters.UpdateAsync(deposited with { Level = 1 }, CancellationToken);
-        var withdrawn = await bank.WithdrawAsync(AccountId, 1000, CancellationToken);
-
-        Assert.Equal((1500L, 500L), (withdrawn.Money, withdrawn.Bank));
-    }
-
-    [Fact]
-    public async Task Bank_RejectsOverdraft()
-    {
-        await AddCharacterAsync(character => character with { Level = 15, Bank = 100 });
-
-        Assert.Equal(["NOT_ENOUGH_MONEY"], await ReasonsAsync(() => bank.DepositAsync(AccountId, 2001, CancellationToken)));
-        Assert.Equal(["NOT_ENOUGH_BANK"], await ReasonsAsync(() => bank.WithdrawAsync(AccountId, 101, CancellationToken)));
-        Assert.Equal(["INVALID_AMOUNT"], await ReasonsAsync(() => bank.WithdrawAsync(AccountId, 0, CancellationToken)));
     }
 
     // 精鍊與鑲嵌存進倉庫、再取回都保留

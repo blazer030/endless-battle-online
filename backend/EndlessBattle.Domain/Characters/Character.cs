@@ -21,7 +21,6 @@ public sealed record Character(
     int PlaceId,
     int? SubPlace,
     DateTimeOffset LastSettledAt,
-    long Bank,
     BagExpansions BagExpansions,
     int DepotBonus,
     int Version)

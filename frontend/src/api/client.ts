@@ -100,8 +100,6 @@ export type ApiClient = {
   getDepot: () => Promise<DepotVo>
   store: (inventoryId: number, quantity: number) => Promise<DepotMoveVo>
   take: (depotId: number, quantity: number) => Promise<DepotMoveVo>
-  deposit: (amount: number) => Promise<CharacterVo>
-  withdraw: (amount: number) => Promise<CharacterVo>
   refine: (
     inventoryId: number,
     stoneInventoryId: number,
@@ -299,8 +297,6 @@ export const createApiClient = (options: {
       DepotMoveConverter.toVo(
         await requestJson<unknown>("/api/depot/take", "POST", { depotId, quantity }),
       ),
-    deposit: (amount) => requestCharacter("/api/bank/deposit", "POST", { amount }),
-    withdraw: (amount) => requestCharacter("/api/bank/withdraw", "POST", { amount }),
     refine: (inventoryId, stoneInventoryId, useSafeStone) =>
       requestForge("/api/forge/refine", "POST", {
         inventoryId,

@@ -121,28 +121,18 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(2100, await MoneyAsync(client));
     }
 
-    [Fact]
-    public async Task Bank_RequiresLevel15_ThenDepositsAndWithdraws()
+    // 銀行已拿掉：存款、提領都 404
+    [Theory]
+    [InlineData("/api/bank/deposit")]
+    [InlineData("/api/bank/withdraw")]
+    public async Task Bank_RoutesAreGone(string path)
     {
         await using var factory = new EndlessBattleApiFactory(database);
-        var (client, characterId) = await CreateCharacterAsync(factory);
+        var (client, _) = await CreateCharacterAsync(factory);
 
-        var early = await client.PostAsJsonAsync("/api/bank/deposit", new { amount = 100 }, CancellationToken);
-        Assert.Equal(["LEVEL_TOO_LOW"], await ReasonsOf400Async(early));
+        var response = await client.PostAsJsonAsync(path, new { amount = 100 }, CancellationToken);
 
-        var before = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal(0, before.GetProperty("bank").GetInt64());
-
-        await SetLevelAsync(characterId, 15);
-        var deposited = await ReadAsync(await client.PostAsJsonAsync("/api/bank/deposit", new { amount = 500 }, CancellationToken));
-        Assert.Equal(1500, deposited.GetProperty("money").GetInt64());
-        Assert.Equal(500, deposited.GetProperty("bank").GetInt64());
-        var withdrawn = await ReadAsync(await client.PostAsJsonAsync("/api/bank/withdraw", new { amount = 200 }, CancellationToken));
-        Assert.Equal(1700, withdrawn.GetProperty("money").GetInt64());
-        Assert.Equal(300, withdrawn.GetProperty("bank").GetInt64());
-
-        var overdraft = await client.PostAsJsonAsync("/api/bank/withdraw", new { amount = 301 }, CancellationToken);
-        Assert.Equal(["NOT_ENOUGH_BANK"], await ReasonsOf400Async(overdraft));
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]
@@ -208,7 +198,6 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
     [Theory]
     [InlineData("GET", "/api/shop?category=Weapon&level=1")]
     [InlineData("POST", "/api/shop/buy")]
-    [InlineData("POST", "/api/bank/deposit")]
     [InlineData("GET", "/api/depot")]
     public async Task Economy_RequiresAuthentication(string method, string path)
     {
@@ -221,7 +210,6 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
 
     [Theory]
     [InlineData("GET", "/api/depot")]
-    [InlineData("POST", "/api/bank/withdraw")]
     [InlineData("POST", "/api/shop/sell")]
     public async Task Economy_Returns404_WithoutCharacter(string method, string path)
     {

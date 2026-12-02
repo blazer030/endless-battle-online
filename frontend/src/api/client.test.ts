@@ -321,8 +321,6 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
   await client.getDepot()
   await client.store(7, 5)
   await client.take(11, 3)
-  await client.deposit(1000)
-  await client.withdraw(500)
 
   const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
     init.method,
@@ -341,8 +339,6 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
     ["GET", "/api/depot", undefined],
     ["POST", "/api/depot/store", { inventoryId: 7, quantity: 5 }],
     ["POST", "/api/depot/take", { depotId: 11, quantity: 3 }],
-    ["POST", "/api/bank/deposit", { amount: 1000 }],
-    ["POST", "/api/bank/withdraw", { amount: 500 }],
   ])
 })
 

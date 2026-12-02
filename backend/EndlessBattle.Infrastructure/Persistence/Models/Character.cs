@@ -57,8 +57,6 @@ public partial class Character
 
     public sbyte? CurrentSubPlace { get; set; }
 
-    public long Bank { get; set; }
-
     public string BagExpansions { get; set; } = null!;
 
     public int DepotBonus { get; set; }

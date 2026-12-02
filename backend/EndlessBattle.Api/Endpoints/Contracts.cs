@@ -53,7 +53,6 @@ public sealed record CharacterResponse(
     long Experience,
     long NextLevelExperience,
     long Money,
-    long Bank,
     int HealthPoints,
     int ManaPoints,
     int Sex,
@@ -356,8 +355,6 @@ public sealed record ShopItemResponse(
 public sealed record BuyRequest(string? ItemId, int? Quantity);
 
 public sealed record SellRequest(long? InventoryId, int? Quantity);
-
-public sealed record BankAmountRequest(long? Amount);
 
 public sealed record DepotResponse(IReadOnlyList<InventoryItemResponse> Entries, int Capacity);
 

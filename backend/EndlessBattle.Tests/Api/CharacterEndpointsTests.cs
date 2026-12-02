@@ -157,6 +157,19 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(91, stats.GetProperty("maxManaPoints").GetInt32());
     }
 
+    // 銀行已拿掉：角色回應沒有存款
+    [Fact]
+    public async Task Me_HasNoBankField()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("存款")));
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        Assert.False(me.TryGetProperty("bank", out _));
+    }
+
     // TestContent 的起始地：測試大陸・測試平原・甲地（正式內容為 中央大陸・中央平原・香茅綠地）
     [Fact]
     public async Task Me_ReturnsPlaceNames()
