@@ -1150,6 +1150,13 @@
   font-weight: 700;
   letter-spacing: 0.2em;
   color: var(--paper);
+  /* 場景有淺有深，字和圖示後面墊一圈暗影，字再加同英文草書的陰影 */
+  text-shadow: 0 1px 3px rgb(var(--shade-rgb) / 0.9);
+  background: radial-gradient(
+    ellipse 34% 46% at 50% 46%,
+    rgb(var(--job-frame-gap-rgb) / 0.5),
+    rgb(var(--job-frame-gap-rgb) / 0)
+  );
 }
 
 .job-changed-popup__pending img {

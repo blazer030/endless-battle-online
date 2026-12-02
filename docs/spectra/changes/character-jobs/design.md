@@ -9,7 +9,7 @@
 
 ## Design Source
 
-- 來源：新成品「EBO 新比例畫面」https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts 的 `CharacterFit`（2026-11-19 v40 定案；這次做板上「職業（第二段）」「轉職結果」兩組狀態）。產生器 `.design-work/work/characterfit/build.py`（轉職頁 markup 在「轉職頁：職業列表＋職業詳細」，邏輯在「職業列表／詳細」那段），點擊測試 `test-job.js`。
+- 來源：新成品「EBO 新比例畫面」https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts 的 `CharacterFit`（2026-11-19 v40 定案、2026-12-02 v46 立繪待補加陰影；這次做板上「職業（第二段）」「轉職結果」兩組狀態）。產生器 `.design-work/work/characterfit/build.py`（轉職頁 markup 在「轉職頁：職業列表＋職業詳細」，邏輯在「職業列表／詳細」那段），點擊測試 `test-job.js`。
 - 快取：`.spectra/design-cache/character-jobs/CharacterFit.dc.html`（git 忽略；素材 `/_blob/<id>`）。顏色、陰影、漸層、字級以快取檔 `.jb`、`.jrow`、`.tier`、`.tiers`、`.dp`、`.dtop`、`.dcol`、`.dinfo`、`.jup`、`.sheet`、`.skr`、`.dsk`、`.reqbox`、`.rq`、`.pop-job` 規則為準。
 - 預覽：`cd .design-work && zsh work/characterfit/shots.sh <狀態>…`。
 - 板子上轉職鈕直接送出（沒有確認框）；轉職不再卸裝備，所以失敗表裡沒有背包滿。
