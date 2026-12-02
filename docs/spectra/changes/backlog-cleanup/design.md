@@ -80,7 +80,7 @@ nginx 移除 `X-Forwarded-For` 與 `X-Forwarded-Proto`：API 沒有 `UseForwarde
 
 ### 前端打包時精簡內容圖清單
 
-`frontend/vite.config.ts` 加一個 `enforce: "pre"` 的小外掛：載入 `src/assets/content-manifest.json` 時只輸出 `{ baseUrl, assets: { [key]: { file } } }`。`contentAssets.ts` 的 `ContentManifest` 型別改成只有 `file`。vitest 共用 vite 設定，測試看到的也是精簡版。清單原檔與 `tools/assets` 不變。
+`frontend/vite-plugins/slimContentManifest.ts` 的外掛（`enforce: "pre"`、`apply: "build"`）在 build 時把 `src/assets/content-manifest.json` 轉成 `{ baseUrl, assets: { [key]: { file } } }`，`vite.config.ts` 掛上它。只在 build 套用：`contentAssets.test.ts` 的「正式清單格式正確」要檢查原檔的 `original`，開發與測試照讀原檔；精簡邏輯抽成純函式 `slimContentManifest` 單獨測試。`contentAssets.ts` 的 `ContentManifest` 型別改成只有 `file`，原檔格式另立 `ContentManifestFile` 給 `validateManifest` 用。清單原檔與 `tools/assets` 不變。
 
 數量：目前清單 7739 bytes（量測，`wc -c`）；全部圖匯入後約 3700 筆、約 400 KB（延後清單的估計，未量測）。不論估計準不準，外掛成本低，所以不依賴這個估計做決定。驗收以 build 產物不含 `"original"` 為準。
 
@@ -106,7 +106,7 @@ nginx 移除 `X-Forwarded-For` 與 `X-Forwarded-Proto`：API 沒有 `UseForwarde
 - `AdvanceResult` 新增 `DateTimeOffset SettledAt`。
 - 魔石寶箱檢查：Domain 函式，輸入魔石分類的背包、全部道具、開出數量、`BagBonus`，回傳是否放得下（或需要的格數）。
 - `Seal` 新增選用 prop `describedBy?: string`。
-- `ContentManifest` 型別：`{ baseUrl: string; assets: Record<string, { file: string }> }`。
+- `ContentManifest` 型別：`{ baseUrl: string; assets: Record<string, { file: string }> }`；原檔格式 `ContentManifestFile`（含 `original`、`headY`）。
 - API 回應形狀不變，`schema.ts` 不需重新產生。
 
 **失敗模式：**

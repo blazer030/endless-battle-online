@@ -24,7 +24,14 @@ export type ContentCategory = (typeof ContentCategories)[number]
 
 export type ContentAsset = { url: string; placeholder: boolean }
 
+// 執行時用的清單：build 時 vite-plugins/slimContentManifest.ts 只留 file
 export type ContentManifest = {
+  baseUrl: string
+  assets: Record<string, { file: string }>
+}
+
+// tools/assets 寫出的原檔格式（validateManifest 檢查用）
+export type ContentManifestFile = {
   baseUrl: string
   assets: Record<string, { file: string; original: string; headY?: number }>
 }
@@ -60,7 +67,7 @@ export const loadFirst = async <T>(
 const isCategory = (text: string): text is ContentCategory =>
   (ContentCategories as readonly string[]).includes(text)
 
-export const validateManifest = (manifest: ContentManifest): string[] => {
+export const validateManifest = (manifest: ContentManifestFile): string[] => {
   const errors: string[] = []
   if (!/^https:\/\/[^/]+(\/.*[^/])?$/.test(manifest.baseUrl))
     errors.push(`baseUrl 要是 https 且結尾沒有斜線：${manifest.baseUrl}`)

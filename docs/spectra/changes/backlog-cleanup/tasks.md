@@ -26,7 +26,7 @@
 ## 6. 前端
 
 - [x] 6.1 補 `frontend/src/game/format.test.ts`：`formatNumber(1234567)` 為 `1,234,567`、`formatNumber(0)` 為 `0`、負數帶千分位。描述現況的測試，預期一寫就綠。驗證：`pnpm test` 綠。
-- [ ] 6.2 前端打包只保留內容圖清單的 `baseUrl` 與每筆 `file`。TDD：先在 `contentAssets` 測試裡斷言載入的清單項目只有 `file` 鍵，確認先失敗；實作 `frontend/vite.config.ts` 的 `enforce: "pre"` 外掛（載入 `src/assets/content-manifest.json` 時輸出精簡 JSON），`ContentManifest` 型別改成只有 `file`。清單原檔與 `tools/assets` 不動。驗證：`pnpm check` 綠；`pnpm build` 後 `grep -r '"original"' frontend/dist` 沒有結果；記錄 build 前後含清單的 chunk 大小。
+- [x] 6.2 前端打包只保留內容圖清單的 `baseUrl` 與每筆 `file`。TDD：先在 `contentAssets` 測試裡斷言載入的清單項目只有 `file` 鍵，確認先失敗；實作 `frontend/vite.config.ts` 的 `enforce: "pre"` 外掛（載入 `src/assets/content-manifest.json` 時輸出精簡 JSON），`ContentManifest` 型別改成只有 `file`。清單原檔與 `tools/assets` 不動。驗證：`pnpm check` 綠；`pnpm build` 後 `grep -r '"original"' frontend/dist` 沒有結果；記錄 build 前後含清單的 chunk 大小。
 - [ ] 6.3 傭兵所「僱用」停用時用 `aria-describedby` 指向說明文字。TDD：先在 `HallPage` 測試寫「價格為 null 或已有合約時，停用的僱用按鈕 `aria-describedby` 指向『只能在勳章所兌換』或『一次只能僱用一位』那段文字」，確認先失敗；實作 `Seal` 的選用 prop `describedBy`（轉成按鈕的 `aria-describedby`）與 `HallPage` 說明段落的 `useId()`。驗證：測試綠、既有 `HallPage.test.tsx` 全綠。
 
 ## 7. 文件與收尾

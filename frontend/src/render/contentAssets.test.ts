@@ -7,7 +7,7 @@ import {
   loadFirst,
   validateManifest,
   type ContentCategory,
-  type ContentManifest,
+  type ContentManifestFile,
 } from "./contentAssets"
 
 const placeholders = Object.fromEntries(
@@ -134,7 +134,7 @@ describe("validateManifest", () => {
     const errors = validateManifest({
       baseUrl: "https://x",
       assets: { "items/item-1": { file: "items/item-1.3fa2c1d04e5b.webp" } },
-    } as unknown as ContentManifest)
+    } as unknown as ContentManifestFile)
 
     expect(errors.join("")).toContain("original")
   })
