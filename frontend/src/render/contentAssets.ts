@@ -1,14 +1,17 @@
 import manifestJson from "../assets/content-manifest.json"
 import battlefieldsPlaceholder from "../assets/placeholders/battlefields.svg"
 import itemsPlaceholder from "../assets/placeholders/items.svg"
+import jobBackgroundsPlaceholder from "../assets/placeholders/job-backgrounds.svg"
 import jobIconsPlaceholder from "../assets/placeholders/job-icons.svg"
+import jobScenesPlaceholder from "../assets/placeholders/job-scenes.svg"
+import jobSealsPlaceholder from "../assets/placeholders/job-seals.svg"
 import monstersPlaceholder from "../assets/placeholders/monsters.svg"
 import portraitsPlaceholder from "../assets/placeholders/portraits.svg"
 import roomBackgroundsPlaceholder from "../assets/placeholders/room-backgrounds.svg"
 import roomBadgesPlaceholder from "../assets/placeholders/room-badges.svg"
 import skillsPlaceholder from "../assets/placeholders/skills.svg"
 
-// 內容圖（道具、怪物、技能、職業立繪與圖示、戰鬥背景、旅館房型徽章與背景）放在 R2，清單由 tools/assets 的 import 指令維護
+// 內容圖（道具、怪物、技能、職業立繪與圖示、戰鬥背景、旅館房型徽章與背景、職業場景與背景與浮水印章）放在 R2，清單由 tools/assets 的 import 指令維護
 export const ContentCategories = [
   "portraits",
   "job-icons",
@@ -18,6 +21,9 @@ export const ContentCategories = [
   "battlefields",
   "room-badges",
   "room-backgrounds",
+  "job-scenes",
+  "job-backgrounds",
+  "job-seals",
 ] as const
 
 export type ContentCategory = (typeof ContentCategories)[number]
@@ -93,6 +99,9 @@ const placeholders: Record<ContentCategory, string> = {
   battlefields: battlefieldsPlaceholder,
   "room-badges": roomBadgesPlaceholder,
   "room-backgrounds": roomBackgroundsPlaceholder,
+  "job-scenes": jobScenesPlaceholder,
+  "job-backgrounds": jobBackgroundsPlaceholder,
+  "job-seals": jobSealsPlaceholder,
 }
 
 export const contentAsset = createContentAssets(manifestJson as ContentManifest, placeholders)

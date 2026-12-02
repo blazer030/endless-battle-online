@@ -53,6 +53,19 @@ describe("contentAsset", () => {
     })
   })
 
+  // 規格 character-jobs：Content manifest
+  it.each(["job-scenes", "job-backgrounds", "job-seals"] as const)(
+    "沒有 %s/job-10 時回傳該類佔位圖",
+    (category) => {
+      const contentAsset = createContentAssets(manifest, placeholders)
+
+      expect(contentAsset(category, "job-10")).toEqual({
+        url: `/placeholders/${category}.svg`,
+        placeholder: true,
+      })
+    },
+  )
+
   it("鍵相同但類別不同時不會拿錯圖", () => {
     const contentAsset = createContentAssets(manifest, placeholders)
 
@@ -79,6 +92,23 @@ describe("validateManifest", () => {
             file: "room-backgrounds/apprentice-loft.0a1b2c3d4e5f.webp",
             original: "o",
           },
+        },
+      }),
+    ).toEqual([])
+  })
+
+  // 規格 character-jobs：Content manifest
+  it("職業場景、背景、浮水印章三類的項目通過檢查", () => {
+    expect(
+      validateManifest({
+        baseUrl: "https://x",
+        assets: {
+          "job-scenes/job-10": { file: "job-scenes/job-10.0a1b2c3d4e5f.webp", original: "o" },
+          "job-backgrounds/job-10": {
+            file: "job-backgrounds/job-10.0a1b2c3d4e5f.webp",
+            original: "o",
+          },
+          "job-seals/job-6": { file: "job-seals/job-6.0a1b2c3d4e5f.webp", original: "o" },
         },
       }),
     ).toEqual([])
