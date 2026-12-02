@@ -370,6 +370,13 @@
   --bag-pin-dark: #5a5a5a;
   --bag-sort-rgb: 120 90 50;
   --bag-sort-rim-rgb: 90 60 30;
+  --bag-sort-icon: #6a5030;
+  --bag-sort-open: #5a3e20;
+  --bag-sort-open-text: #fbf1da;
+  --bag-sort-open-icon: #e8d2a8;
+  --bag-menu-text: #5a3e20;
+  --bag-menu-check: #8a2a1a;
+  --bag-arrow: #f0cf8a;
   --bag-cell-light-rgb: 255 235 200;
   --bag-cell-dark-rgb: 14 8 3;
   --bag-cell-floor-rgb: 20 12 5;

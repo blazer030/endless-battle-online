@@ -4,6 +4,7 @@ import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
 import {
   bagWith,
+  bonusOf,
   createBagApi,
   fighter,
   ironOre,
@@ -31,7 +32,7 @@ const renderBag = async ({
   onCharacterChange = vi.fn(),
   height = 624,
 }: Options = {}) => {
-  render(
+  const { unmount } = render(
     <StageContext value={{ height, scale: 1 }}>
       <BagScreen
         api={api}
@@ -42,7 +43,7 @@ const renderBag = async ({
     </StageContext>,
   )
   await flush()
-  return { api, onBack, onCharacterChange }
+  return { api, onBack, onCharacterChange, unmount }
 }
 
 const never = () => new Promise<never>(() => {})
@@ -50,8 +51,64 @@ const tabs = () => within(screen.getByRole("tablist", { name: "道具分類" }))
 const statValue = (label: string) =>
   within(screen.getByRole("group", { name: "能力與戰鬥數值" })).getByText(label).nextSibling
 
+// 例 weapon order：A (1, 8)、B (2, 12)、C (3, 8)
+const weaponsApi = () =>
+  createBagApi({
+    getInventory: vi.fn().mockResolvedValue(
+      bagWith([
+        makeBagItem({
+          inventoryId: 31,
+          name: "C",
+          contentOrder: 3,
+          bonus: bonusOf({ attack: 8 }),
+        }),
+        makeBagItem({
+          inventoryId: 32,
+          name: "A",
+          contentOrder: 1,
+          bonus: bonusOf({ attack: 8 }),
+        }),
+        makeBagItem({
+          inventoryId: 33,
+          name: "B",
+          contentOrder: 2,
+          bonus: bonusOf({ attack: 12 }),
+        }),
+      ]),
+    ),
+  })
+
+const openSortMenu = () => fireEvent.click(screen.getByRole("button", { name: /^排序：/ }))
+const sortOptionLabels = () =>
+  within(screen.getByRole("listbox", { name: "排序" }))
+    .getAllByRole("option")
+    .map((option) => option.textContent)
+const itemNames = () =>
+  within(screen.getByTestId("bag-grid"))
+    .getAllByRole("button")
+    .map((cell) => cell.getAttribute("aria-label"))
+    .filter((name) => name !== "空格" && !name?.startsWith("擴充"))
+
+const scrollTo = (
+  element: HTMLElement,
+  metrics: { scrollTop: number; clientHeight: number; scrollHeight: number },
+) => {
+  for (const [key, value] of Object.entries(metrics))
+    Object.defineProperty(element, key, { configurable: true, value })
+  fireEvent.scroll(element)
+}
+const hints = (element: HTMLElement) => ({
+  top: element.dataset.moreTop === "true",
+  bottom: element.dataset.moreBottom === "true",
+})
+
+const scrollIntoView = vi.fn()
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: false })
+  localStorage.clear()
+  scrollIntoView.mockClear()
+  Element.prototype.scrollIntoView = scrollIntoView
 })
 
 afterEach(() => {
@@ -250,4 +307,141 @@ test("Back_CallsOnBack", async () => {
   fireEvent.click(screen.getByRole("button", { name: "城鎮" }))
 
   expect(onBack).toHaveBeenCalled()
+})
+
+// 規格 bag-screen「Sorting」：紙條只寫分類名與排序鈕
+test("Slip_ShowsTheCategoryAndTheSortButton", async () => {
+  await renderBag()
+
+  const sort = screen.getByRole("button", { name: "排序：種類" })
+  expect(sort).toHaveAttribute("aria-expanded", "false")
+  expect(sort.parentElement).toHaveTextContent(/^武器種類$/)
+})
+
+test("SortMenu_OffersTheOptionsOfTheCategory", async () => {
+  await renderBag()
+
+  openSortMenu()
+  expect(sortOptionLabels()).toEqual(["種類", "取得順序", "物攻", "魔攻"])
+  expect(screen.getByRole("option", { name: "種類" })).toHaveAttribute("aria-selected", "true")
+
+  fireEvent.click(screen.getByRole("tab", { name: "材料" }))
+  openSortMenu()
+  expect(sortOptionLabels()).toEqual(["種類", "取得順序", "數量"])
+})
+
+// 例 weapon order：物攻 → B, A, C；再點一次 → A, C, B（倒序只反轉主鍵）
+test("SortMenu_ChoosingTheSameSortTogglesTheDirection", async () => {
+  await renderBag({ api: weaponsApi() })
+
+  openSortMenu()
+  fireEvent.click(screen.getByRole("option", { name: "物攻" }))
+  expect(screen.queryByRole("listbox", { name: "排序" })).not.toBeInTheDocument()
+  expect(itemNames()).toEqual(["B", "A", "C"])
+  expect(screen.getByRole("button", { name: "排序：物攻" })).toBeInTheDocument()
+
+  openSortMenu()
+  fireEvent.click(screen.getByRole("option", { name: "物攻" }))
+  expect(itemNames()).toEqual(["A", "C", "B"])
+  expect(screen.getByRole("button", { name: "排序：物攻（倒序）" })).toBeInTheDocument()
+})
+
+test("SortMenu_KindDescending", async () => {
+  await renderBag({ api: weaponsApi() })
+
+  openSortMenu()
+  fireEvent.click(screen.getByRole("option", { name: "種類" }))
+
+  expect(itemNames()).toEqual(["C", "B", "A"])
+})
+
+// 點選單外只收起選單，不觸發底下的東西
+test("SortMenu_ClickingOutsideOnlyClosesIt", async () => {
+  await renderBag()
+
+  openSortMenu()
+  fireEvent.click(screen.getByTestId("sort-mask"))
+
+  expect(screen.queryByRole("listbox", { name: "排序" })).not.toBeInTheDocument()
+  expect(screen.getByRole("tab", { name: "武器" })).toHaveAttribute("aria-selected", "true")
+})
+
+test("SortMenu_ClosesWhenTheCategoryChanges", async () => {
+  await renderBag()
+
+  openSortMenu()
+  fireEvent.click(screen.getByRole("tab", { name: "頭部" }))
+
+  expect(screen.queryByRole("listbox", { name: "排序" })).not.toBeInTheDocument()
+})
+
+// 每個分類各記各的，重開背包頁照 localStorage
+test("Sort_IsRememberedPerCategory", async () => {
+  const { unmount } = await renderBag({ api: weaponsApi() })
+  openSortMenu()
+  fireEvent.click(screen.getByRole("option", { name: "物攻" }))
+  unmount()
+
+  await renderBag({ api: weaponsApi() })
+
+  expect(itemNames()).toEqual(["B", "A", "C"])
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  expect(screen.getByRole("button", { name: "排序：種類" })).toBeInTheDocument()
+})
+
+test("Sort_UnreadableStorageFallsBackToKind", async () => {
+  localStorage.setItem("ebo.bag.sort", "{broken")
+  await renderBag({ api: weaponsApi() })
+
+  expect(itemNames()).toEqual(["A", "B", "C"])
+})
+
+// 規格 bag-screen「Scroll hints」
+test("ScrollHints_FollowTheTagColumn", async () => {
+  await renderBag()
+  const tags = screen.getByRole("tablist", { name: "道具分類" })
+
+  scrollTo(tags, { scrollTop: 0, clientHeight: 284, scrollHeight: 516 })
+  expect(hints(tags)).toEqual({ top: false, bottom: true })
+  expect(screen.queryByTestId("tags-up")).not.toBeInTheDocument()
+  expect(screen.getByTestId("tags-down")).toBeInTheDocument()
+
+  scrollTo(tags, { scrollTop: 100, clientHeight: 284, scrollHeight: 516 })
+  expect(hints(tags)).toEqual({ top: true, bottom: true })
+
+  scrollTo(tags, { scrollTop: 232, clientHeight: 284, scrollHeight: 516 })
+  expect(hints(tags)).toEqual({ top: true, bottom: false })
+  expect(screen.getByTestId("tags-up")).toBeInTheDocument()
+  expect(screen.queryByTestId("tags-down")).not.toBeInTheDocument()
+})
+
+test("ScrollHints_FollowTheGrid", async () => {
+  await renderBag()
+  const grid = screen.getByTestId("bag-grid")
+
+  scrollTo(grid, { scrollTop: 0, clientHeight: 440, scrollHeight: 440 })
+
+  expect(hints(grid)).toEqual({ top: false, bottom: false })
+})
+
+// 選中的吊牌捲進可見區
+test("SelectedTag_ScrollsIntoView", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("tab", { name: "鑰匙" }))
+
+  expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest" })
+  expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole("tab", { name: "鑰匙" }))
+})
+
+// 換分類後重算（不等捲動）
+test("ScrollHints_RecomputeAfterChangingCategory", async () => {
+  await renderBag()
+  const grid = screen.getByTestId("bag-grid")
+  for (const [key, value] of Object.entries({ scrollTop: 0, clientHeight: 254, scrollHeight: 600 }))
+    Object.defineProperty(grid, key, { configurable: true, value })
+
+  fireEvent.click(screen.getByRole("tab", { name: "材料" }))
+
+  expect(hints(screen.getByTestId("bag-grid"))).toEqual({ top: false, bottom: true })
 })

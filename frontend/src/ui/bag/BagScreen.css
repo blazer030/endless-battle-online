@@ -520,6 +520,53 @@
   cursor: pointer;
 }
 
+.bag__sort svg,
+.bag__sort-menu svg {
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bag__sort svg {
+  color: var(--bag-sort-icon);
+}
+
+.bag__direction svg {
+  stroke-width: 2.8;
+}
+
+.bag__caret {
+  stroke-width: 3.2;
+  transition: transform 0.18s;
+}
+
+/* 方向箭頭：朝下＝正序、朝上＝倒序 */
+.bag__direction {
+  display: inline-flex;
+  flex: 0 0 auto;
+  transition: transform 0.18s;
+}
+
+.bag__direction--reversed {
+  transform: rotate(180deg);
+}
+
+.bag__sort[aria-expanded="true"] {
+  background: var(--bag-sort-open);
+  color: var(--bag-sort-open-text);
+  box-shadow: none;
+}
+
+.bag__sort[aria-expanded="true"] svg {
+  color: var(--bag-sort-open-icon);
+}
+
+.bag__sort[aria-expanded="true"] .bag__caret {
+  transform: rotate(180deg);
+}
+
 .bag__sort:not(:disabled):active {
   transform: scale(0.96);
 }
@@ -527,6 +574,183 @@
 .bag__sort:disabled {
   cursor: default;
   color: transparent;
+}
+
+.bag__sort:disabled svg {
+  visibility: hidden;
+}
+
+/* 排序選單：紙條下面靠右，蓋在格子上；外層透明擋板點了只收起選單 */
+.bag__sort-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+.bag__sort-menu {
+  position: absolute;
+  z-index: 5;
+  right: 14px;
+  top: 360px;
+  min-width: 124px;
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 3px;
+  background: url("../../assets/title/book-page.webp") center / cover;
+  box-shadow:
+    0 6px 14px rgb(var(--bag-mark-shadow-rgb) / 0.55),
+    0 0 0 1px rgb(var(--bag-sort-rim-rgb) / 0.35);
+  transform-origin: 100% 0;
+  animation: bag-menu-in 0.16s ease-out;
+}
+
+@keyframes bag-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scaleY(0.94);
+  }
+}
+
+.bag__sort-menu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--bag-menu-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bag__sort-menu button + button {
+  box-shadow: inset 0 1px 0 rgb(var(--bag-sort-rim-rgb) / 0.18);
+}
+
+.bag__sort-menu button:active {
+  background: rgb(var(--bag-sort-rgb) / 0.16);
+}
+
+.bag__sort-menu button[aria-selected="true"] {
+  font-weight: 700;
+  color: var(--bag-slip-text);
+}
+
+.bag__check {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3.4;
+  visibility: hidden;
+  color: var(--bag-menu-check);
+}
+
+.bag__sort-menu .bag__direction {
+  margin-left: auto;
+  padding-left: 10px;
+  color: var(--bag-menu-check);
+  visibility: hidden;
+}
+
+.bag__sort-menu button[aria-selected="true"] .bag__check,
+.bag__sort-menu button[aria-selected="true"] .bag__direction {
+  visibility: visible;
+}
+
+/* 捲動提示：上面還有內容時上緣淡出、下面還有時下緣淡出；吊牌欄兩端另有小箭頭 */
+@property --fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.bag__tags,
+.bag__grid {
+  --fade-color: rgb(var(--bag-mark-shadow-rgb));
+  mask: linear-gradient(
+    180deg,
+    rgb(var(--bag-mark-shadow-rgb) / var(--fade-floor)) 0,
+    var(--fade-color) var(--fade-top),
+    var(--fade-color) calc(100% - var(--fade-bottom)),
+    rgb(var(--bag-mark-shadow-rgb) / var(--fade-floor)) 100%
+  );
+  transition:
+    --fade-top 0.2s,
+    --fade-bottom 0.2s;
+}
+
+.bag__tags {
+  --fade-floor: 0.12;
+}
+
+.bag__grid {
+  --fade-floor: 0.18;
+}
+
+.bag__tags[data-more-top="true"] {
+  --fade-top: 56px;
+}
+
+.bag__tags[data-more-bottom="true"] {
+  --fade-bottom: 56px;
+}
+
+.bag__grid[data-more-top="true"] {
+  --fade-top: 40px;
+}
+
+.bag__grid[data-more-bottom="true"] {
+  --fade-bottom: 40px;
+}
+
+.bag__tags-arrow {
+  position: absolute;
+  z-index: 2;
+  left: 25px;
+  width: 26px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  pointer-events: none;
+  color: var(--bag-arrow);
+  background: rgb(var(--bag-well-gap-rgb) / 0.82);
+  box-shadow:
+    0 0 0 1px rgb(var(--bag-well-rim-rgb) / 0.55),
+    0 2px 4px rgb(var(--bag-mark-shadow-rgb) / 0.6);
+}
+
+.bag__tags-arrow svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bag__tags-arrow--up {
+  top: 336px;
+}
+
+.bag__tags-arrow--up svg {
+  transform: rotate(180deg);
+}
+
+.bag__tags-arrow--down {
+  bottom: 14px;
 }
 
 /* 格子：4 欄 × 64，區內捲動 */
