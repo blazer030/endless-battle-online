@@ -36,9 +36,15 @@ public static class Shop
         return InventoryRules.TryAdd(sameCategoryBag, item, quantity, character.BagExpansions).Discarded > 0 ? [ErrorCodes.BagFull] : [];
     }
 
+    // 原因代碼依序為 NOT_FOR_SALE（勳章）、INVALID_QUANTITY；
     // 綁定的道具也可以賣給商店（WOG 的綁定只擋贈送、轉倉、交易）
     public static IReadOnlyList<string> CanSell(InventoryEntry entry, ItemDefinition item, int quantity)
     {
+        if (item.Category == ItemCategory.Medal)
+        {
+            return [ErrorCodes.NotForSale];
+        }
+
         var valid = item.IsEquipment ? quantity == 1 : quantity >= 1 && quantity <= entry.Quantity;
         return valid ? [] : [ErrorCodes.InvalidQuantity];
     }

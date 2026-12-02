@@ -121,6 +121,23 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(2100, await MoneyAsync(client));
     }
 
+    // 勳章不能賣：400 NOT_FOR_SALE，勳章還在、金錢不變
+    [Fact]
+    public async Task Sell_RefusesMedal()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var medal = await GiveAsync(characterId, "test-medal-a");
+        var moneyBefore = await MoneyAsync(client);
+
+        var response = await client.PostAsJsonAsync("/api/shop/sell", new { inventoryId = medal, quantity = 1 }, CancellationToken);
+
+        Assert.Equal(["NOT_FOR_SALE"], await ReasonsOf400Async(response));
+        var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
+        Assert.Single(Category(inventory, "Medal").GetProperty("items").EnumerateArray());
+        Assert.Equal(moneyBefore, await MoneyAsync(client));
+    }
+
     // 銀行已拿掉：存款、提領都 404
     [Theory]
     [InlineData("/api/bank/deposit")]

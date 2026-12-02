@@ -52,4 +52,14 @@ public class ShopTests
         Assert.Equal(["INVALID_QUANTITY"], Shop.CanSell(TestItems.Entry(1, "supply", 10), Supply, 11));
         Assert.Equal(["INVALID_QUANTITY"], Shop.CanSell(TestItems.Entry(1, "supply", 10), Supply, 0));
     }
+
+    // 勳章不能賣；數量不對也只回 NOT_FOR_SALE
+    [Fact]
+    public void CanSell_MedalIsNotForSale()
+    {
+        var medal = TestItems.Item("medal", ItemCategory.Medal) with { Price = 8 };
+
+        Assert.Equal(["NOT_FOR_SALE"], Shop.CanSell(TestItems.Entry(1, "medal"), medal, 1));
+        Assert.Equal(["NOT_FOR_SALE"], Shop.CanSell(TestItems.Entry(1, "medal"), medal, 0));
+    }
 }
