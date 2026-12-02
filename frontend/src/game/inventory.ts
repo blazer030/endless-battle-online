@@ -340,8 +340,6 @@ export const bagSlotsOf = (
     items: [],
   }
 
-export const usageText = (slots: BagCategory) => `${slots.items.length}/${slots.capacity}`
-
 export const bagItems = (inventory: Pick<InventoryVo, "bag">) =>
   itemCategories.flatMap(({ id }) => bagSlotsOf(inventory, id).items)
 
