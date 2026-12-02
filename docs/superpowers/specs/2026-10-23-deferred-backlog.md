@@ -28,5 +28,4 @@
 來源：`.superpowers/sdd/2026-10-22-plan-10-wrap-up/final-review.md` 的 Minor 1～9（兩個 Important 已在收尾修正）。
 
 - **改設定、喝密藥時先結算的那段戰鬥不會播放**：`CharacterService.cs:97`、`InventoryService.cs:109` 只取 `AdvanceAsync` 回傳的 `.Character`，事件與摘要丟掉，最多約 10 秒的戰報（含掉落、升級）不出現。建議 `ItemUseResult`／設定回應帶 `Summary`，前端寫一行摘要。測試：`SettingsPanel_ShowsTheSettledSummary`。跟冒險頁換新一起做。
-- **背包「使用」不更新頂欄角色**：`BagScreen.tsx:344` 只回 `inventory`、沒有呼叫 `onCharacterChanged`；膠囊、能力藥水在下一次輪詢前頂欄都是舊值。修法：`UseItemResponse` 帶 `CharacterResponse`。測試：`BagScreen_UsingACapsuleUpdatesTheTopBarLevel`。
 - **設定面板沒有提示補給 −1／0 的差別**：補給 HP 填 0 是「永遠不喝」，填 −1 是「略過 HP 條件」，畫面只說明 −1（`frontend/src/ui/SettingsPanel.tsx`）。建議說明加一句「HP 填 0 不使用恢復道具」。
