@@ -15,18 +15,18 @@ import {
 import type { InventoryVo, ItemCategory, ShopItemVo } from "../game/inventory"
 import type { CharacterVo } from "../game/character"
 import { formatNumber } from "../game/format"
-import "./BagScreen.css"
+import "./ShopAndForgeScreen.css"
 import { ForgePage, type ForgeApi } from "./ForgePage"
 import { QuantityStepper, Requirements, TabPanel, Tabs, type Mutate } from "./bagWidgets"
 import { usePanelRefresh } from "./usePanelRefresh"
 
-export type BagApi = Pick<
+export type ShopAndForgeApi = Pick<
   ApiClient,
   "getInventory" | "getShop" | "buy" | "getMyCharacter" | keyof ForgeApi
 >
 
 type Props = {
-  api: BagApi
+  api: ShopAndForgeApi
   character: CharacterVo
   onCharacterChanged: (character: CharacterVo) => void
   jobNames?: readonly JobName[]
@@ -46,7 +46,7 @@ const subPages: { id: SubPage; label: string }[] = [
 const describeError = (error: unknown) =>
   error instanceof ApiError ? errorMessage(error.reasons) : GenericErrorText
 
-export function BagScreen({
+export function ShopAndForgeScreen({
   api,
   character,
   onCharacterChanged,
@@ -116,7 +116,7 @@ export function BagScreen({
   }
 
   return (
-    <div className="bag">
+    <div className="shop-forge">
       <Tabs
         id={tabsId}
         label="背包分頁"
@@ -127,7 +127,7 @@ export function BagScreen({
       />
       <TabPanel tabsId={tabsId} selected={page}>
         {loadError ? (
-          <div className="bag__card">
+          <div className="shop-forge__card">
             <p className="error" role="alert">
               無法載入背包。
             </p>
@@ -138,7 +138,7 @@ export function BagScreen({
             </div>
           </div>
         ) : inventory === null ? (
-          <p className="bag__empty">載入中…</p>
+          <p className="shop-forge__empty">載入中…</p>
         ) : (
           renderPage(inventory)
         )}
@@ -148,7 +148,7 @@ export function BagScreen({
 }
 
 type PageProps = {
-  api: BagApi
+  api: ShopAndForgeApi
   character: CharacterVo
   busy: boolean
   mutate: Mutate
@@ -203,7 +203,7 @@ function ShopPage({ api, character, busy, mutate, jobNames }: PageProps) {
   }
 
   return (
-    <section className="bag__card">
+    <section className="shop-forge__card">
       <Tabs
         id={categoryTabsId}
         label="商店分類"
@@ -221,7 +221,7 @@ function ShopPage({ api, character, busy, mutate, jobNames }: PageProps) {
           onSelect={(next) => browse(category, next)}
         />
         <TabPanel tabsId={levelTabsId} selected={level}>
-          <p className="bag__usage">{`金錢 ${formatNumber(character.money)}`}</p>
+          <p className="shop-forge__usage">{`金錢 ${formatNumber(character.money)}`}</p>
           {loadError ? (
             <>
               <p className="error" role="alert">
@@ -234,18 +234,18 @@ function ShopPage({ api, character, busy, mutate, jobNames }: PageProps) {
               </div>
             </>
           ) : items === null ? (
-            <p className="bag__empty">載入中…</p>
+            <p className="shop-forge__empty">載入中…</p>
           ) : items.length === 0 ? (
-            <p className="bag__empty">這一頁沒有商品</p>
+            <p className="shop-forge__empty">這一頁沒有商品</p>
           ) : (
-            <ul className="bag__list">
+            <ul className="shop-forge__list">
               {items.map((item) => {
                 const quantity = quantities[item.id] ?? 1
                 return (
-                  <li key={item.id} className="bag__item">
-                    <span className="bag__item-name">{`${item.name} ${formatNumber(item.price)} 金錢`}</span>
+                  <li key={item.id} className="shop-forge__item">
+                    <span className="shop-forge__item-name">{`${item.name} ${formatNumber(item.price)} 金錢`}</span>
                     {bonusText(item.bonus) !== "" && (
-                      <p className="bag__detail">{bonusText(item.bonus)}</p>
+                      <p className="shop-forge__detail">{bonusText(item.bonus)}</p>
                     )}
                     <Requirements
                       rows={requirementRows(
@@ -254,7 +254,7 @@ function ShopPage({ api, character, busy, mutate, jobNames }: PageProps) {
                         jobNames,
                       )}
                     />
-                    <div className="bag__buy">
+                    <div className="shop-forge__buy">
                       <QuantityStepper
                         value={quantity}
                         max={maxBuyQuantity(item.category)}
@@ -265,7 +265,7 @@ function ShopPage({ api, character, busy, mutate, jobNames }: PageProps) {
                       />
                       <button
                         type="button"
-                        className="bag__action"
+                        className="shop-forge__action"
                         disabled={busy || !canAfford(character.money, item.price, quantity)}
                         onClick={() => void buy(item, quantity)}
                       >

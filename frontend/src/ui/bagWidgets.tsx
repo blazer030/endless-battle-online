@@ -52,7 +52,7 @@ export function Tabs<T extends string | number>({
 
   return (
     <div
-      className={`bag__tabs bag__tabs--${variant}`}
+      className={`shop-forge__tabs shop-forge__tabs--${variant}`}
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
@@ -67,7 +67,7 @@ export function Tabs<T extends string | number>({
           type="button"
           role="tab"
           id={tabIdOf(id, option.id)}
-          className="bag__tab"
+          className="shop-forge__tab"
           aria-selected={option.id === selected}
           aria-controls={panelIdOf(id, option.id)}
           tabIndex={option.id === selected ? 0 : -1}
@@ -105,12 +105,12 @@ export function TabPanel({
 export function ItemName({ item }: { item: InventoryItem }) {
   const holes = holeMarks(item)
   return (
-    <span className="bag__item-head">
-      <span className="bag__item-name">{itemTitle(item)}</span>
+    <span className="shop-forge__item-head">
+      <span className="shop-forge__item-name">{itemTitle(item)}</span>
       {holes !== "" && (
         <>
           {" "}
-          <span className="bag__holes">{holes}</span>
+          <span className="shop-forge__holes">{holes}</span>
         </>
       )}
     </span>
@@ -120,11 +120,15 @@ export function ItemName({ item }: { item: InventoryItem }) {
 export function Requirements({ rows }: { rows: Requirement[] }) {
   if (rows.length === 0) return null
   return (
-    <ul className="bag__requirements" aria-label="需求">
+    <ul className="shop-forge__requirements" aria-label="需求">
       {rows.map(({ text, met }) => (
         <li
           key={text}
-          className={met ? "bag__requirement" : "bag__requirement bag__requirement--unmet"}
+          className={
+            met
+              ? "shop-forge__requirement"
+              : "shop-forge__requirement shop-forge__requirement--unmet"
+          }
         >
           {text}
         </li>
@@ -145,7 +149,7 @@ export function QuantityStepper({
   onChange: (value: number) => void
 }) {
   return (
-    <span className="bag__stepper">
+    <span className="shop-forge__stepper">
       <button
         type="button"
         aria-label="減少數量"
@@ -154,7 +158,7 @@ export function QuantityStepper({
       >
         −
       </button>
-      <span className="bag__stepper-value">{value}</span>
+      <span className="shop-forge__stepper-value">{value}</span>
       <button
         type="button"
         aria-label="增加數量"

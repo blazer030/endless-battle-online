@@ -4,7 +4,7 @@ import type { CharacterVo } from "../game/character"
 import type { TownFacility, TownSegment } from "../game/town"
 import { RevealMilliseconds } from "../motion/timings"
 import { AdventureScreen, type Tab } from "./AdventureScreen"
-import type { SubPage } from "./BagScreen"
+import type { SubPage } from "./ShopAndForgeScreen"
 import { StageFrame } from "./stage/StageFrame"
 import { preloadImages } from "./stage/preloadImages"
 import {
