@@ -108,8 +108,13 @@ if [[ ! -t 0 ]]; then
 fi
 
 compose_command="sudo /usr/local/bin/docker compose --project-name ebo"
-# build 失敗時舊的容器會繼續跑
-ssh -t "$nas_host" "cd $quoted_directory/app && $compose_command up -d --build --remove-orphans"
+logs_hint="看紀錄：ssh -t $nas_host \"cd $quoted_directory/app && $compose_command logs --tail 100 api web\""
+# build 失敗時舊的容器會繼續跑；web 等 api healthy 才啟動，api 一直不健康時 up 本身會失敗
+if ! ssh -t "$nas_host" "cd $quoted_directory/app && $compose_command up -d --build --remove-orphans"; then
+    echo "部署失敗：docker compose up 沒有完成（建置失敗或 api 沒有變成 healthy）" >&2
+    echo "$logs_hint" >&2
+    exit 1
+fi
 
 web_port="$(ssh "$nas_host" "sed -n 's/^EBO_WEB_PORT=//p' $quoted_directory/.env")"
 base_url="http://$nas_address:$web_port"
@@ -118,7 +123,7 @@ deadline=$((SECONDS + health_timeout_seconds))
 until curl -fsS --max-time 5 "$base_url/api/health" > /dev/null 2>&1; do
     if ((SECONDS >= deadline)); then
         echo "部署失敗：$base_url/api/health 在 ${health_timeout_seconds} 秒內沒有回應" >&2
-        echo "看紀錄：ssh -t $nas_host \"cd $quoted_directory/app && $compose_command logs --tail 100 api web\"" >&2
+        echo "$logs_hint" >&2
         exit 1
     fi
     sleep 3

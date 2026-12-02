@@ -22,7 +22,12 @@ compose() {
 
 trap 'compose down -v --remove-orphans > /dev/null 2>&1 || true; rm -f "$empty_env_file"' EXIT
 
-compose up -d --build
+# web 等 api healthy 才啟動：api 一直不健康時 up 本身會失敗，先印紀錄再結束（結束時會連容器一起拆掉）
+if ! compose up -d --build; then
+    echo "smoke failed: compose up did not finish (api unhealthy or build failed)" >&2
+    compose logs --tail 50 api web >&2 || true
+    exit 1
+fi
 
 deadline=$((SECONDS + timeout_seconds))
 until curl -fsS "$base_url/api/health" > /dev/null 2>&1; do

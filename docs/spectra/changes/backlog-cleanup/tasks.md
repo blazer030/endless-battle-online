@@ -45,3 +45,4 @@
 - [x] 8.2 膠囊與能力藥水的先結算測試改用會改變結果的數值。`Use_ExperienceCapsuleDoesNotChangeUnsettledFights`：Lv10、NextExp 300，膠囊升到 11，經驗等於 Lv10 對照組的經驗 + 500 − 300；`Use_StatPotionSettlesFirst`：固定種子，經驗、HP 與不喝藥的對照組相同。用暫時測試確認同樣 60 秒在 Lv10／Lv11、喝藥前／後的結算結果不同。驗證：測試綠。
 - [x] 8.3 密藥倍率以開打時刻判斷的測試。`Advance_ElixirExpiringMidFightStillCountsThatFight`：力量 10，第 1 場 0 秒開打、0.8 秒打完，密藥 0.5 秒到期，第 1 場仍是 174；把倍率改用打完時刻的暫時修改會讓測試失敗。延後清單刪掉這一條。驗證：測試綠、變異時紅。
 - [x] 8.4 `./scripts/check.sh` exit code 0。[after: 8.1, 8.2, 8.3]
+- [x] 8.5 `web` 等 `api` healthy 後，`api` 一直不健康會讓 `docker compose up -d` 本身失敗：`scripts/smoke-compose.sh` 在 up 失敗時先印 `compose logs --tail 50 api web` 再結束，`scripts/deploy-nas.sh` 在 up 失敗時印出看紀錄的指令。驗證：`EBO_JWT_SIGNING_KEY=short ./scripts/smoke-compose.sh` exit 1 且輸出 api 的錯誤（「Jwt:SigningKey 至少要 32 個字元」）、容器已拆掉；`./scripts/smoke-compose.sh` exit 0；`deploy-nas.sh` 只做 `bash -n`（要 NAS 與 sudo 密碼，未實測）。
