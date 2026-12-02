@@ -180,6 +180,21 @@ public class AdventureServiceTests
         Assert.Equal(clock.UtcNow, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
     }
 
+    // 離線 108000 秒、通行證在 8000 秒時（100000 秒前）到期：只模擬最後 86400 秒，已付費的通行時間落在窗口之前被捨棄，一場都不打
+    [Fact]
+    public async Task Advance_PassTimeBeforeWindowIsDiscarded()
+    {
+        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1 });
+        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(8000)), CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(108000));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(0, result.Summary.Fights);
+        Assert.Empty(result.Events);
+        Assert.Equal(clock.UtcNow, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
+    }
+
     // 上次結算時通行證已到期：不打怪、不自動扣鑰匙，結算時刻直接移到現在
     [Fact]
     public async Task Advance_AfterExpiryFightsNothingAndMovesSettlementToNow()

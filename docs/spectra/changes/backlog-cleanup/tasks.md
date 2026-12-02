@@ -1,7 +1,7 @@
 ## 1. 被移除的地區與離線上限
 
 - [x] 1.1 角色所在地區被移除時送回起始地區（Requirement: A character in a removed place returns to the starting place）。TDD：先寫 Domain 最小重現 `PlaceRecoveryTests`（地區存在回 `null`；不存在回起始地區、起始子地區、`LastSettledAt = now`），再寫 API 層 Testcontainers 測試 `Get_RemovedPlaceReturnsToStartingPlace`、`Advance_RemovedPlaceWithElapsedTimeRelocates`（200、`events` 空、經驗金錢不變、角色在起始地區）、`Move_FromRemovedPlaceWithElapsedTime`，確認都先失敗（目前 500）。實作 `backend/EndlessBattle.Domain/World/PlaceRecovery.cs`，在 `AdventureService.AdvanceAsync` 開頭與 `CharacterService.GetAsync` 套用並以 `characters.UpdateAsync` 寫入，推進在這種情況回空結果；拿掉 `AdventureService` 裡「已移除時 GetPlace 丟出內容錯誤」的路徑。驗證：上述測試綠、既有 `AdventureServiceTests`、`CharacterServiceTests`、`WorldServiceTests` 全綠。
-- [ ] 1.2 釘住離線超過 24 小時時捨棄已付費通行時間的現況（Requirement: Offline time is capped at 24 hours 的 Scenario: Pass time before the window is discarded）。寫 `Advance_PassTimeBeforeWindowIsDiscarded`：禁區角色 108000 秒前結算、通行證 100000 秒前到期，推進沒有戰鬥、`LastSettledAt` 是現在。這是描述現況的測試，預期一寫就綠；若失敗代表現況與規格不同，停下回報。驗證：測試綠。[after: 1.1]
+- [x] 1.2 釘住離線超過 24 小時時捨棄已付費通行時間的現況（Requirement: Offline time is capped at 24 hours 的 Scenario: Pass time before the window is discarded）。寫 `Advance_PassTimeBeforeWindowIsDiscarded`：禁區角色 108000 秒前結算、通行證 100000 秒前到期，推進沒有戰鬥、`LastSettledAt` 是現在。這是描述現況的測試，預期一寫就綠；若失敗代表現況與規格不同，停下回報。驗證：測試綠。[after: 1.1]
 
 ## 2. 道具使用
 
