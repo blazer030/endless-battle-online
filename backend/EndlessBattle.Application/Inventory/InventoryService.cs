@@ -103,9 +103,9 @@ public sealed class InventoryService(
                 throw new InputValidationException("這個道具不能使用", reasons);
             }
 
-            // 密藥只對喝下之後開打的場次生效，且會覆蓋同種的舊密藥：先以舊密藥把經過的時間結算到現在（同改設定），
+            // 膠囊、能力藥水、密藥不回溯：先以使用前的角色與密藥把經過的時間結算到現在（同改設定），
             // 推進的角色寫入就是交易裡第一個寫入（之前不能加寫入，否則模擬期間一直持有列鎖）；之後以結算後的角色與背包使用
-            if (item.Consumable == ConsumableKind.Elixir)
+            if (ConsumableUse.SettlesFirst(item.Consumable))
             {
                 character = (await adventure.AdvanceAsync(accountId, cancellationToken)).Character;
                 state = await LoadAsync(character.Id, cancellationToken);

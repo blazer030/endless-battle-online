@@ -244,4 +244,18 @@ public class ConsumableUseTests
 
         Assert.False(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 1), StoneBag(20, InventoryRules.StackLimit)));
     }
+
+    // 會改變角色或戰鬥倍率的道具（膠囊、能力藥水、密藥）先結算再套用；其他不影響未結算的戰鬥
+    [Theory]
+    [InlineData(ConsumableKind.ExperienceCapsule, true)]
+    [InlineData(ConsumableKind.StatPotion, true)]
+    [InlineData(ConsumableKind.Elixir, true)]
+    [InlineData(ConsumableKind.StoneBox, false)]
+    [InlineData(ConsumableKind.ProficiencyBook, false)]
+    [InlineData(ConsumableKind.BagExpansion, false)]
+    [InlineData(ConsumableKind.PetEgg, false)]
+    public void SettlesFirst_CharacterChangingItems(ConsumableKind kind, bool expected)
+    {
+        Assert.Equal(expected, ConsumableUse.SettlesFirst(kind));
+    }
 }

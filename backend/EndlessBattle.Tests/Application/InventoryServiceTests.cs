@@ -274,11 +274,11 @@ public class InventoryServiceTests
         Assert.Equal(["SLOT_EMPTY"], await ReasonsAsync(() => service.UnequipAsync(AccountId, EquipmentSlot.Head, CancellationToken)));
     }
 
-    // 力量藥水 str +1、vit +2：永久加在裸點；×2 用一次剩 ×1，再用一次整格消失
+    // 力量藥水 str +1、vit +2：永久加在裸點；×2 用一次剩 ×1，再用一次整格消失（剛結算過，使用前的結算不打怪）
     [Fact]
     public async Task Use_StatPotionRaisesBase()
     {
-        var character = await AddCharacterAsync();
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now });
         var potion = await GiveAsync(character, "test-str-potion", 2);
 
         var view = (await service.UseAsync(AccountId, potion, CancellationToken)).Inventory;
@@ -624,6 +624,36 @@ public class InventoryServiceTests
         Assert.Equal(33 * 174, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Experience);
         Assert.Equal(
             [new CharacterBuff(BuffKind.Experience, 1.5, Now.AddSeconds(60), Now.AddSeconds(3660), "test-exp-elixir")], await buffs.ListAsync(character.Id, CancellationToken));
+    }
+
+    // 上次結算後 60 秒才吃膠囊：0～58.8 開打的 22 場（各 116 經驗）先以吃之前的角色結算，再加膠囊的 500；NextExp 很大，不升級
+    [Fact]
+    public async Task Use_ExperienceCapsuleDoesNotChangeUnsettledFights()
+    {
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
+        var capsule = await GiveAsync(character, "test-exp-capsule");
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        await service.UseAsync(AccountId, capsule, CancellationToken);
+
+        var saved = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((22 * 116) + 500L, saved.Experience);
+        Assert.True(saved.LastSettledAt > Now.AddSeconds(60));
+    }
+
+    // 上次結算後 60 秒才喝力量藥水：先結算那 22 場（結算時刻移過 60 秒），藥水加在結算後的角色上
+    [Fact]
+    public async Task Use_StatPotionSettlesFirst()
+    {
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
+        var potion = await GiveAsync(character, "test-str-potion");
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        await service.UseAsync(AccountId, potion, CancellationToken);
+
+        var saved = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((22 * 116L, character.Base.Strength + 1), (saved.Experience, saved.Base.Strength));
+        Assert.True(saved.LastSettledAt > Now.AddSeconds(60));
     }
 
     private sealed class ScriptedRandomFactory : IRandomSourceFactory

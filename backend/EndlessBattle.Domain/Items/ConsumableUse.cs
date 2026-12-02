@@ -32,6 +32,10 @@ public static class ConsumableUse
         _ => [ErrorCodes.NotUsable],
     };
 
+    // 會改變角色或戰鬥倍率的道具：使用前要先把經過的時間以使用前的狀態結算，新效果不回溯到未結算的戰鬥
+    public static bool SettlesFirst(ConsumableKind kind) =>
+        kind is ConsumableKind.ExperienceCapsule or ConsumableKind.StatPotion or ConsumableKind.Elixir;
+
     // 呼叫前先以 CanUse 確認可用
     public static UseOutcome Apply(UseContext context, ItemDefinition item, DateTimeOffset now, IRandomSource random)
     {
