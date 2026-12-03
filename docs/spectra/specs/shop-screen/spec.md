@@ -244,105 +244,31 @@ tests:
 ---
 ### Requirement: Inside a shop
 
-Clicking a card SHALL zoom the card's background to fill the stage and then show the shop: the shopkeeper's portrait, a speech bubble with the shop's greeting, the counter, the character's money at the top right and the closed menu on the counter with "Lv N" and the shop name on its nameplate. The back button "商店街" SHALL return to the shop list. Entering a shop SHALL request that shop's goods (`GET /api/shop/{level}`).
+Clicking a card SHALL zoom the card's background to fill the stage and then show the shop: the shopkeeper's portrait, a speech bubble with the shop's greeting, the counter, the character's money at the top right and the closed menu on the counter with "Lv N" and the shop name on its nameplate. The back button "商店街" SHALL return to the shop list, scrolled to where it was when the player entered the shop, with the scroll hints matching that position. Entering a shop SHALL request that shop's goods (`GET /api/shop/{level}`).
 
 #### Scenario: Enter and go back
 
 - **WHEN** the player clicks the "鐵砧鍛冶屋" card, then "商店街"
 - **THEN** the shop shows 巴爾克 with "哼，要買就挑把結實的，別讓鐵砧丟臉。" and the menu nameplate "Lv 2 鐵砧鍛冶屋", and going back shows the shop list
 
+#### Scenario: Going back keeps the list position
+
+- **WHEN** the player scrolls the shop list down, enters the "龍鱗秘庫" shop and presses "商店街"
+- **THEN** the shop list is shown at the same scroll position as before entering, and the scroll hints match that position
+
+##### Example: Scroll position restored
+
+- **GIVEN** the shop list is scrolled to 490 px
+- **WHEN** the player enters the level 7 shop and presses "商店街"
+- **THEN** the shop list's scroll position is 490 px
+
 
 <!-- @trace
-source: shop-screen
+source: shop-list-scroll-position
 updated: 2026-12-03
-code:
-  - frontend/src/assets/shop/shop-4.webp
-  - frontend/src/assets/shop/shop-6.webp
-  - frontend/src/assets/shop/keeper-5.webp
-  - CLAUDE.md
-  - frontend/src/ui/ForgeScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/api/schema.ts
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/assets/shop/shop-1.webp
-  - frontend/src/assets/shop/shop-5.webp
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/render/shopMenuBook.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Api/Endpoints/ShopEndpoints.cs
-  - frontend/src/assets/shop/keeper-1.webp
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/game/format.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/shop/keeper-6.webp
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/shopImages.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/assets/shop/keeper-4.webp
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/assets/shop/keeper-7.webp
-  - frontend/src/assets/shop/street.webp
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/assets/shop/shop-7.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - frontend/src/api/client.ts
-  - frontend/src/assets/shop/shop-2.webp
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/ForgeScreen.tsx
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/book.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - docs/art/README.md
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/assets/shop/keeper-2.webp
-  - frontend/src/render/pixiHost.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - frontend/src/assets/shop/shop-3.webp
-  - frontend/src/assets/shop/keeper-3.webp
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/ForgePage.tsx
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
 tests:
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
+  - frontend/src/ui/bag/useScrollHints.test.tsx
   - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/format.test.ts
-  - frontend/src/test/fixtures.ts
 -->
 
 ---
