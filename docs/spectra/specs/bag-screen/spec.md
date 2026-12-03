@@ -785,6 +785,7 @@ Clicking an item cell SHALL open its details card from the bottom; clicking the 
 | Item | Row |
 | --- | --- |
 | supply with 50 health points, 0 mana points | 回復 HP +50 |
+| supply with 1500 health points, 300 mana points | 回復 HP +1,500、SP +300 |
 | stat potion with strength 3 | 效果 力量 +3 |
 | elixir Attack ×1.05 for 7200 seconds | 效果 物攻 ×1.05・120 分鐘 |
 | experience capsule amount 9000 | 效果 經驗值 +9,000 |
@@ -793,8 +794,9 @@ Clicking an item cell SHALL open its details card from the bottom; clicking the 
 | refine box amount 3 | 效果 打開獲得 1 顆 Lv 3 精鍊石 |
 | pet egg amount 280 | 效果 孵出一隻寵物・能力 ×280 |
 | capture net amount 8 | 效果 捕捉寵物・能力 ×8 |
-| bag expansion ticket amount 5 | 效果 在「＋」格使用，該分類 +5 格 |
+| bag expansion ticket amount 5 | 效果 背包任一分類 +5 格 |
 | fixed stone attack 5 | 鑲嵌效果 物攻 +5 |
+| fixed stone attack 5, magic defense -2 | 鑲嵌效果 物攻 +5、魔防 -2 |
 | random stone attack 1～5, defense 1～3 | 鑲嵌效果 物攻 +1～5、物防 +1～3 |
 | refine stone Lv 1, attack 1～2, defense 1～2 | 精鍊 Lv 1：物攻 +1～2、物防 +1～2 |
 | key to 洞窟 for 86400 seconds | 效果 進入 洞窟 停留 24 小時 |
@@ -802,96 +804,96 @@ Clicking an item cell SHALL open its details card from the bottom; clicking the 
 
 
 <!-- @trace
-source: bag-screen
+source: shop-screen
 updated: 2026-12-03
 code:
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/motion/timings.ts
-  - frontend/src/assets/bag/icon-foot.webp
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/assets/bag/icon-consumable.webp
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/assets/bag/gem-purple.webp
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/assets/bag/socket-empty.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/bag/icon-refine-stone.webp
-  - frontend/src/assets/bag/gem-yellow.webp
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/bag/icon-hand.webp
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/assets/bag/icon-body.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/assets/bag/gem-white.webp
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/assets/bag/armory.webp
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/bag/BagDialog.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/assets/bag/icon-medal.webp
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/game/bag.ts
-  - frontend/src/assets/bag/gem-red.webp
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/assets/bag/icon-weapon.webp
-  - frontend/src/assets/bag/icon-key.webp
-  - frontend/src/assets/bag/gem-green.webp
-  - frontend/src/ui/bag/gemImages.ts
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/assets/bag/icon-accessory.webp
-  - frontend/src/assets/bag/icon-material.webp
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - frontend/src/ui/BagScreen.css
-  - frontend/src/ui/BagScreen.tsx
+  - frontend/src/assets/shop/shop-4.webp
+  - frontend/src/assets/shop/shop-6.webp
+  - frontend/src/assets/shop/keeper-5.webp
+  - CLAUDE.md
+  - frontend/src/ui/ForgeScreen.css
+  - frontend/src/ui/shop/ShopInterior.css
   - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/render/bookFlip.ts
+  - frontend/src/assets/shop/shop-1.webp
+  - frontend/src/assets/shop/shop-5.webp
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/render/shopMenuBook.ts
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - backend/EndlessBattle.Api/Endpoints/ShopEndpoints.cs
+  - frontend/src/assets/shop/keeper-1.webp
+  - frontend/src/ui/ShopAndForgeScreen.css
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - frontend/src/assets/shop/item-frame.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/game/format.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/assets/shop/keeper-6.webp
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/shopImages.ts
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/assets/shop/keeper-4.webp
+  - frontend/src/assets/shop/menu-inside.webp
+  - frontend/src/assets/shop/keeper-7.webp
+  - frontend/src/assets/shop/street.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/game/shop.ts
+  - frontend/src/assets/shop/shop-7.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/ui/ShopAndForgeScreen.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - frontend/src/api/client.ts
+  - frontend/src/assets/shop/shop-2.webp
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/ForgeScreen.tsx
+  - backend/EndlessBattle.Application/Economy/ShopService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/shopMenuCover.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/book.ts
+  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
   - docs/art/README.md
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/assets/bag/icon-stone.webp
-  - frontend/src/assets/bag/icon-head.webp
-  - frontend/src/assets/bag/gem-blue.webp
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/shop/menu-cover.webp
+  - frontend/src/assets/shop/keeper-2.webp
+  - frontend/src/render/pixiHost.ts
+  - frontend/src/ui/bag/Difference.tsx
+  - frontend/src/assets/shop/shop-3.webp
+  - frontend/src/assets/shop/keeper-3.webp
+  - frontend/src/assets/shop/strap.webp
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/ForgePage.tsx
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
 tests:
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/bag.test.ts
+  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/render/bookFlip.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
   - frontend/src/game/bagText.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
   - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/book.test.ts
+  - frontend/src/ui/ShopAndForgeScreen.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/format.test.ts
+  - frontend/src/test/fixtures.ts
 -->
 
 ---
