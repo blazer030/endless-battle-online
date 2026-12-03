@@ -338,8 +338,6 @@ export const equippedIn = (inventory: Pick<InventoryVo, "equipment">, slot: Equi
 
 export type Requirement = { text: string; met: boolean }
 
-export type JobName = { id: string; name: string }
-
 const requirementStats: (keyof EquipmentRequirement)[] = [
   "strength",
   "intelligence",
@@ -351,7 +349,6 @@ const requirementStats: (keyof EquipmentRequirement)[] = [
 export const requirementRows = (
   item: Pick<InventoryItem, "requires" | "jobId">,
   character: Pick<CharacterVo, "baseStats" | "jobId">,
-  jobNames: readonly JobName[] = [],
 ): Requirement[] => {
   const rows: Requirement[] = requirementStats
     .filter((stat) => item.requires[stat] > 0)
@@ -361,8 +358,7 @@ export const requirementRows = (
     }))
   if (item.jobId !== null) {
     const jobId = item.jobId
-    const name = jobNames.find((job) => job.id === jobId)?.name ?? jobId
-    rows.push({ text: `職業：${name}`, met: character.jobId === jobId })
+    rows.push({ text: `職業：${jobId}`, met: character.jobId === jobId })
   }
   return rows
 }

@@ -120,18 +120,11 @@ describe("requirementRows", () => {
   })
 
   it("adds the job requirement", () => {
-    const jobNames = [{ id: "mage", name: "法師" }]
     const item = makeItem({ jobId: "mage" })
 
-    expect(requirementRows(item, character, jobNames)).toEqual([{ text: "職業：法師", met: false }])
-    expect(requirementRows(item, { ...character, jobId: "mage" }, jobNames)).toEqual([
-      { text: "職業：法師", met: true },
-    ])
-  })
-
-  it("falls back to the job id without names", () => {
-    expect(requirementRows(makeItem({ jobId: "mage" }), character)).toEqual([
-      { text: "職業：mage", met: false },
+    expect(requirementRows(item, character)).toEqual([{ text: "職業：mage", met: false }])
+    expect(requirementRows(item, { ...character, jobId: "mage" })).toEqual([
+      { text: "職業：mage", met: true },
     ])
   })
 

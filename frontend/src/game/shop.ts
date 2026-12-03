@@ -2,6 +2,7 @@ import { detailRequirements, effectRow } from "./bagText"
 import type { CharacterVo } from "./character"
 import {
   bonusText,
+  canAfford,
   categoryLabel,
   errorMessage,
   isEquipment,
@@ -129,7 +130,7 @@ export const rowRequirement = (
   }
 }
 
-export const priceTooHigh = (price: number, money: number) => price > money
+export const priceTooHigh = (price: number, money: number) => !canAfford(money, price, 1)
 
 // 裝備一次買一件、沒有數量列；可疊的 1～99
 const maxQuantity = (item: Pick<InventoryItem, "category">) =>
@@ -155,7 +156,7 @@ export const purchaseTotal = (item: Pick<InventoryItem, "price">, quantity: numb
   item.price * quantity
 
 export const canPurchase = (item: Pick<InventoryItem, "price">, quantity: number, money: number) =>
-  purchaseTotal(item, quantity) <= money
+  canAfford(money, item.price, quantity)
 
 export const purchaseNotice = (name: string, quantity: number) =>
   `買了 ${name}${quantity > 1 ? ` ×${quantity}` : ""}，放進背包`
