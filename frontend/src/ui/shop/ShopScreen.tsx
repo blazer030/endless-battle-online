@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react"
-import type { ApiClient } from "../../api/client"
+import { ApiError, type ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import type { InventoryItem, InventoryVo } from "../../game/inventory"
-import { shopOf, shops } from "../../game/shop"
-import { ShopLeaveMilliseconds, ShopZoomMilliseconds } from "../../motion/timings"
+import { purchaseFailureText, purchaseNotice, shopOf, shops } from "../../game/shop"
+import {
+  ShopLeaveMilliseconds,
+  ShopNoticeMilliseconds,
+  ShopZoomMilliseconds,
+} from "../../motion/timings"
 import { createShopMenuBook, type MenuBookFactory } from "../../render/shopMenuBook"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
+import { ActionWait } from "../feedback/ActionWait"
+import { FailurePopup } from "../feedback/FailurePopup"
+import { useActionFeedback } from "../feedback/useActionFeedback"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import purse from "../../assets/town/purse.webp"
 import { shopBackground, shopKeeper } from "./shopImages"
@@ -86,6 +93,39 @@ export const ShopScreen = ({
   const requested = useRef(new Set<number>())
   const rootRef = useRef<HTMLDivElement>(null)
   const data = load !== null && load !== "failed" ? load : null
+  const feedback = useActionFeedback()
+  const [failure, setFailure] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (notice === null) return
+    const timer = window.setTimeout(() => setNotice(null), ShopNoticeMilliseconds)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  // 買：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、跳提示；失敗跳失敗彈窗，購買卡留著
+  const buy = async (item: InventoryItem, quantity: number): Promise<boolean> => {
+    setNotice(null)
+    const outcome = await feedback.run(async () => {
+      const inventory = await api.buy(item.itemId, quantity)
+      const character = await api.getMyCharacter().catch(() => null)
+      return { inventory, character }
+    })
+    if (!outcome.ok) {
+      const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : []
+      setFailure(purchaseFailureText(reasons, item.category))
+      return false
+    }
+    const { inventory, character } = outcome.value
+    setLoad((current) =>
+      current === null || current === "failed"
+        ? current
+        : { inventory, character: character ?? current.character },
+    )
+    if (character !== null) onCharacterChange(character)
+    setNotice(purchaseNotice(item.name, quantity))
+    return true
+  }
 
   const loadGoods = (level: number) => {
     if (requested.current.has(level)) return
@@ -171,12 +211,21 @@ export const ShopScreen = ({
         <ShopInterior
           shop={shop}
           character={data?.character ?? null}
+          inventory={data?.inventory ?? null}
           goods={goods[entered] ?? null}
           leaving={leaving}
           createMenuBook={createMenuBook}
           onRetryGoods={() => retryGoods(entered)}
+          onBuy={buy}
           onBack={() => setLeaving(true)}
         />
+        {notice !== null && (
+          <div className="shop__notice" role="status">
+            {notice}
+          </div>
+        )}
+        <ActionWait feedback={feedback} />
+        {failure !== null && <FailurePopup text={failure} onClose={() => setFailure(null)} />}
       </div>
     )
   }

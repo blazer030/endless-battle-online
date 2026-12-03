@@ -74,3 +74,5 @@ export const BookCanvasLingerMilliseconds = 120
 // 商店頁：點卡片後背景放大到上半部才進店、「商店街」淡出回列表
 export const ShopZoomMilliseconds = 420
 export const ShopLeaveMilliseconds = 260
+// 商店頁買成功的提示停留
+export const ShopNoticeMilliseconds = 2_400

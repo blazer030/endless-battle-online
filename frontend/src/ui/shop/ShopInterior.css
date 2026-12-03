@@ -560,3 +560,337 @@
     opacity: 0.5;
   }
 }
+
+.shop-menu__row--selected {
+  background: rgb(var(--shop-selected-rgb) / 0.12);
+}
+
+/* 選了商品：清單淡出，購買卡蓋在清單的位置 */
+.shop-menu__body,
+.shop-menu__arrow {
+  transition: opacity 0.25s;
+}
+
+.shop-menu--picking .shop-menu__body {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shop-menu--picking .shop-menu__arrow {
+  visibility: hidden;
+}
+
+/* 購買卡：y 150～H−74 */
+.shop-purchase {
+  --fade-floor: 0.15;
+  position: absolute;
+  z-index: 4;
+  left: 28px;
+  right: 28px;
+  top: 150px;
+  bottom: 74px;
+  padding: 12px 16px 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  color: var(--shop-ink);
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 42%,
+    rgb(var(--shop-card-wash-rgb) / 0.72),
+    rgb(var(--shop-card-wash-rgb) / 0.35) 60%,
+    rgb(var(--shop-card-wash-rgb) / 0) 85%
+  );
+  mask: linear-gradient(
+    180deg,
+    rgb(var(--shop-shadow-rgb) / var(--fade-floor)) 0,
+    rgb(var(--shop-shadow-rgb)) var(--fade-top),
+    rgb(var(--shop-shadow-rgb)) calc(100% - var(--fade-bottom)),
+    rgb(var(--shop-shadow-rgb) / var(--fade-floor)) 100%
+  );
+  transition:
+    --fade-top 0.2s,
+    --fade-bottom 0.2s;
+  animation: shop-purchase-in 0.25s ease-out;
+}
+
+.shop-purchase[data-more-top="true"] {
+  --fade-top: 24px;
+}
+
+.shop-purchase[data-more-bottom="true"] {
+  --fade-bottom: 24px;
+}
+
+.shop-purchase::-webkit-scrollbar {
+  display: none;
+}
+
+.shop-purchase__close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: url("../../assets/inn/close.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 2px rgb(var(--shop-page-shadow-rgb) / 0.4));
+  transition: transform 0.12s;
+}
+
+.shop-purchase__close:active {
+  transform: scale(0.9);
+}
+
+.shop-purchase__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 36px;
+}
+
+.shop-purchase__picture {
+  position: relative;
+  flex: 0 0 auto;
+  width: 63px;
+  height: 63px;
+  background: url("../../assets/shop/item-frame.webp") center / 100% 100% no-repeat;
+  animation: shop-purchase-picture 0.38s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+
+.shop-purchase__picture img {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgb(var(--shop-page-shadow-rgb) / 0.4));
+}
+
+.shop-purchase__name {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.shop-purchase__name b {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.shop-purchase__name span {
+  font-size: 12px;
+  color: var(--shop-effect);
+}
+
+.shop-purchase__rows {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shop-purchase__box {
+  padding: 4px 0 8px;
+  border-bottom: 1px dashed rgb(var(--shop-line-rgb) / 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shop-purchase__box h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--shop-label);
+}
+
+.shop-purchase__stat,
+.shop-purchase__requirement {
+  display: grid;
+  grid-template-columns: 1fr auto 46px;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--shop-label);
+}
+
+.shop-purchase__requirement {
+  grid-template-columns: 1fr auto;
+}
+
+.shop-purchase__stat b,
+.shop-purchase__requirement b {
+  font-family: var(--font-number);
+  color: var(--shop-ink);
+}
+
+.shop-purchase__stat i {
+  font-style: normal;
+  font-size: 12px;
+  text-align: right;
+  color: var(--shop-faint);
+}
+
+.shop-purchase__stat i em {
+  font-style: normal;
+  font-size: 11px;
+  margin-right: 3px;
+}
+
+.shop-purchase__stat i[data-change="up"] {
+  color: var(--shop-effect);
+}
+
+.shop-purchase__stat i[data-change="down"] {
+  color: var(--shop-short);
+}
+
+.shop-purchase__requirement--unmet span,
+.shop-purchase__requirement--unmet b {
+  color: var(--shop-short);
+}
+
+.shop-purchase__effect {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--shop-effect);
+}
+
+.shop-purchase__quantity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 12px;
+}
+
+.shop-purchase__quantity > span {
+  margin-right: auto;
+  letter-spacing: 0.2em;
+}
+
+.shop-purchase__quantity button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--shop-price);
+  background: rgb(var(--shop-skeleton-rgb) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--shop-line-rgb) / 0.45);
+}
+
+.shop-purchase__quantity button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.shop-purchase__quantity .shop-purchase__ten {
+  width: auto;
+  padding: 0 10px;
+  border-radius: 15px;
+  font-size: 12px;
+}
+
+.shop-purchase__quantity b {
+  min-width: 30px;
+  text-align: center;
+  font-family: var(--font-number);
+  font-size: 18px;
+}
+
+.shop-purchase__buy {
+  margin-top: 16px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.shop-purchase__total {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.shop-purchase__total img {
+  width: 20px;
+  height: 20px;
+}
+
+.shop-purchase__total b {
+  font-family: var(--font-number);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.shop-purchase__total--short b {
+  color: var(--shop-short);
+}
+
+/* 「購買」紅印章：字直書；錢不夠時灰掉、不給按下回饋 */
+.shop-purchase__seal {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: url("../../assets/title/seal.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 2px rgb(var(--shop-seal-shadow-rgb) / 0.35));
+  transform: rotate(-3deg);
+  transition:
+    transform 0.12s,
+    filter 0.12s;
+}
+
+.shop-purchase__seal span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--shop-seal-text);
+  text-shadow: 0 0 1px rgb(var(--shop-seal-ink-rgb) / 0.6);
+}
+
+.shop-purchase__seal:not(:disabled):active {
+  transform: rotate(-3deg) scale(0.9);
+  filter: none;
+}
+
+.shop-purchase__seal:disabled {
+  cursor: default;
+  filter: grayscale(0.85) opacity(0.45);
+}
+
+@keyframes shop-purchase-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes shop-purchase-picture {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}

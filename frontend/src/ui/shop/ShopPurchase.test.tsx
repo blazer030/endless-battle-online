@@ -1,0 +1,226 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { ApiError } from "../../api/client"
+import { ShopNoticeMilliseconds, ShopZoomMilliseconds } from "../../motion/timings"
+import { StageContext } from "../stage/stageContext"
+import { ShopScreen, type MenuBookFactory, type ShopScreenApi } from "./ShopScreen"
+import { buyer, createShopApi, heavyBlade, ironSword } from "./testing"
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const flush = (milliseconds = 0) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds)
+  })
+
+const noAnimation: MenuBookFactory = async () => null
+
+const renderShop = async (api: ShopScreenApi = createShopApi()) => {
+  const onCharacterChange = vi.fn()
+  render(
+    <StageContext value={{ height: 624, scale: 1 }}>
+      <ShopScreen
+        api={api}
+        character={buyer}
+        onCharacterChange={onCharacterChange}
+        onBack={vi.fn()}
+        createMenuBook={noAnimation}
+      />
+    </StageContext>,
+  )
+  await flush()
+  return { api, onCharacterChange }
+}
+
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
+
+// 進 Lv 2 店、翻開菜單、切到指定書籤
+const openPage = async (category = "武器") => {
+  click("Lv 2 鐵砧鍛冶屋")
+  await flush(ShopZoomMilliseconds)
+  click("鐵砧鍛冶屋 的菜單")
+  await flush()
+  fireEvent.click(screen.getByRole("tab", { name: category }))
+  await flush()
+}
+
+const card = () => screen.getByRole("region", { name: "購買" })
+const quantity = () => within(card()).getByLabelText("數量")
+const seal = () => within(card()).getByRole("button", { name: "購買" })
+
+// 規格 shop-screen「Purchase card」：點一列打開購買卡，再點同一列或「×」關閉
+test("PurchaseCard_OpensFromRowAndCloses", async () => {
+  await renderShop()
+  await openPage()
+
+  click("鐵劍 1,200 金錢")
+  expect(within(card()).getByText("鐵劍")).toBeInTheDocument()
+  expect(within(card()).getByText("武器・1 孔")).toBeInTheDocument()
+
+  click("取消選取")
+  expect(screen.queryByRole("region", { name: "購買" })).not.toBeInTheDocument()
+
+  click("鐵劍 1,200 金錢")
+  click("鐵劍 1,200 金錢")
+  expect(screen.queryByRole("region", { name: "購買" })).not.toBeInTheDocument()
+})
+
+// 裝備：跟身上同部位比較，兩件有的能力都列；條件紅字但印章可按；沒有數量列
+test("PurchaseCard_ComparesWithTheWornWeapon", async () => {
+  const api = createShopApi({ getShopGoods: vi.fn().mockResolvedValue([ironSword, heavyBlade]) })
+  await renderShop(api)
+  await openPage()
+
+  click("末日之劍 54,760 金錢")
+  click("取消選取")
+  click("鐵劍 1,200 金錢")
+
+  const attack = within(card()).getByText("物攻").closest("div")!
+  expect(attack).toHaveTextContent("+50")
+  expect(attack).toHaveTextContent("▲13")
+  expect(within(card()).getByText("力量").closest("div")).not.toHaveClass(
+    "shop-purchase__requirement--unmet",
+  )
+  expect(within(card()).queryByLabelText("數量")).not.toBeInTheDocument()
+  expect(seal()).toBeEnabled()
+})
+
+test("PurchaseCard_UnmetRequirementIsRedButBuyable", async () => {
+  const cheapBlade = { ...heavyBlade, price: 500 }
+  const api = createShopApi({ getShopGoods: vi.fn().mockResolvedValue([cheapBlade]) })
+  await renderShop(api)
+  await openPage()
+
+  click("末日之劍 500 金錢")
+
+  expect(within(card()).getByText("力量").closest("div")).toHaveClass(
+    "shop-purchase__requirement--unmet",
+  )
+  expect(seal()).toBeEnabled()
+})
+
+test("PurchaseCard_NoRequirementsSaysNone", async () => {
+  await renderShop()
+  await openPage("頭部")
+
+  click("皮帽 300 金錢")
+
+  expect(within(card()).getByText("無")).toBeInTheDocument()
+  expect(within(card()).getByText("物防").closest("div")).toHaveTextContent("▲6")
+})
+
+// 道具：效果列與數量列，上下限停用
+test("PurchaseCard_QuantityLimits", async () => {
+  await renderShop()
+  await openPage("道具")
+
+  click("300HP回復劑 14 金錢")
+  expect(within(card()).getByText("HP +300")).toBeInTheDocument()
+  expect(quantity()).toHaveTextContent("1")
+  expect(within(card()).getByRole("button", { name: "減少" })).toBeDisabled()
+
+  for (let press = 0; press < 10; press++) click("增加 10")
+  click("增加")
+
+  expect(quantity()).toHaveTextContent("99")
+  expect(within(card()).getByRole("button", { name: "增加" })).toBeDisabled()
+  expect(within(card()).getByRole("button", { name: "增加 10" })).toBeDisabled()
+  expect(within(card()).getByLabelText("合計")).toHaveTextContent("1,386")
+})
+
+test("PurchaseCard_MaterialHasQuantityButNoEffect", async () => {
+  await renderShop()
+  await openPage("材料")
+
+  click("鐵礦 40 金錢")
+
+  expect(quantity()).toHaveTextContent("1")
+  expect(within(card()).queryByText(/HP/)).not.toBeInTheDocument()
+})
+
+// 錢不夠：合計紅字、印章停用、不送請求
+test("PurchaseCard_NotEnoughMoney", async () => {
+  const api = createShopApi({ getShopGoods: vi.fn().mockResolvedValue([heavyBlade]) })
+  await renderShop(api)
+  await openPage()
+
+  click("末日之劍 54,760 金錢")
+
+  expect(within(card()).getByLabelText("合計")).toHaveClass("shop-purchase__total--short")
+  expect(seal()).toBeDisabled()
+  fireEvent.click(seal())
+  expect(api.buy).not.toHaveBeenCalled()
+})
+
+// 規格「Purchase feedback」Buying several：卡片關閉、金錢更新、提示停 2.4 秒、交回最新角色
+test("PurchaseFeedback_BuyingSeveral", async () => {
+  const afterPurchase = { ...buyer, money: buyer.money - 70 }
+  const getMyCharacter = vi.fn().mockResolvedValueOnce(buyer).mockResolvedValue(afterPurchase)
+  const { api, onCharacterChange } = await renderShop(createShopApi({ getMyCharacter }))
+  await openPage("道具")
+
+  click("300HP回復劑 14 金錢")
+  for (let press = 0; press < 4; press++) click("增加")
+  fireEvent.click(seal())
+  await flush()
+
+  expect(api.buy).toHaveBeenCalledWith("item-224", 5)
+  expect(screen.queryByRole("region", { name: "購買" })).not.toBeInTheDocument()
+  expect(screen.getByRole("status")).toHaveTextContent("買了 300HP回復劑 ×5，放進背包")
+  expect(screen.getAllByLabelText("持有金錢")[0]).toHaveTextContent("52,230")
+  expect(onCharacterChange).toHaveBeenLastCalledWith(afterPurchase)
+
+  await flush(ShopNoticeMilliseconds)
+  expect(screen.queryByRole("status")).not.toBeInTheDocument()
+})
+
+// Bag full：失敗彈窗，確定後購買卡還在
+test("PurchaseFeedback_BagFull", async () => {
+  const api = createShopApi({ buy: vi.fn().mockRejectedValue(new ApiError(409, ["BAG_FULL"])) })
+  await renderShop(api)
+  await openPage()
+
+  click("鐵劍 1,200 金錢")
+  fireEvent.click(seal())
+  await flush()
+
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("哎呀，武器的格子已經滿了……")
+  click("確定")
+  await flush(500)
+
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  expect(card()).toBeInTheDocument()
+})
+
+// 等待中出墨點
+test("PurchaseFeedback_ShowsWaitingDots", async () => {
+  const api = createShopApi({ buy: vi.fn(() => new Promise<never>(() => {})) })
+  await renderShop(api)
+  await openPage()
+
+  click("鐵劍 1,200 金錢")
+  fireEvent.click(seal())
+  await flush(1000)
+
+  expect(screen.getByLabelText("等待中")).toBeInTheDocument()
+})
+
+// 規格「Scroll hints」：購買卡超出時下緣淡出（沒有箭頭）
+test("ScrollHints_FollowThePurchaseCard", async () => {
+  await renderShop()
+  await openPage()
+  click("鐵劍 1,200 金錢")
+  const region = card()
+
+  for (const [key, value] of Object.entries({ scrollTop: 0, clientHeight: 400, scrollHeight: 520 }))
+    Object.defineProperty(region, key, { configurable: true, value })
+  fireEvent.scroll(region)
+
+  expect([region.dataset.moreTop, region.dataset.moreBottom]).toEqual(["false", "true"])
+})

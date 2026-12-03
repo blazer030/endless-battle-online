@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { CharacterVo } from "../../game/character"
 import { bookLine, closedBook, nextBook, type BookEvent, type BookState } from "../../game/book"
 import { formatNumber } from "../../game/format"
+import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { bookmarkCategories, type ShopInfo } from "../../game/shop"
 import type { MenuBook, MenuBookFactory } from "../../render/shopMenuBook"
 import { BackButton } from "../companions/BackButton"
@@ -14,10 +15,12 @@ import { bubbleStyle, keeperStyle } from "./shopLayout"
 type Props = {
   shop: ShopInfo
   character: CharacterVo | null
+  inventory: InventoryVo | null
   goods: Goods
   leaving: boolean
   createMenuBook: MenuBookFactory
   onRetryGoods: () => void
+  onBuy: (item: InventoryItem, quantity: number) => Promise<boolean>
   onBack: () => void
 }
 
@@ -29,10 +32,12 @@ const menuInk = (element: HTMLElement) =>
 export const ShopInterior = ({
   shop,
   character,
+  inventory,
   goods,
   leaving,
   createMenuBook,
   onRetryGoods,
+  onBuy,
   onBack,
 }: Props) => {
   const stage = useStage()
@@ -139,12 +144,14 @@ export const ShopInterior = ({
         <MenuPage
           shop={shop}
           character={character}
+          inventory={inventory}
           goods={goods}
           categories={categories}
           page={page}
           onTurn={(target) => send({ type: "turn", page: target }, (menuBook) => menuBook.turn())}
           onClose={() => send({ type: "close" }, (menuBook) => menuBook.close(heightRef.current))}
           onRetry={onRetryGoods}
+          onBuy={onBuy}
         />
       )}
     </div>

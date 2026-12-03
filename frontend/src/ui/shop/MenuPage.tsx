@@ -1,11 +1,18 @@
-import type { CSSProperties } from "react"
+import { useState, type CSSProperties } from "react"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
-import { categoryLabel, type InventoryItem, type ItemCategory } from "../../game/inventory"
+import {
+  categoryLabel,
+  isEquipment,
+  type InventoryItem,
+  type InventoryVo,
+  type ItemCategory,
+} from "../../game/inventory"
 import { goodsOf, priceTooHigh, rowEffect, rowRequirement, type ShopInfo } from "../../game/shop"
 import { ItemPicture } from "../bag/BagCell"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import { Seal } from "../title/Seal"
+import { PurchaseCard } from "./PurchaseCard"
 import purse from "../../assets/town/purse.webp"
 import bookmarkWarrior from "../../assets/title/bookmark-warrior.webp"
 import bookmarkThief from "../../assets/title/bookmark-thief.webp"
@@ -29,6 +36,7 @@ export type Goods = readonly InventoryItem[] | "failed" | null
 type Props = {
   shop: ShopInfo
   character: CharacterVo | null
+  inventory: InventoryVo | null
   goods: Goods
   categories: readonly ItemCategory[]
   // 正在顯示的書籤（翻頁時已經是目標頁）
@@ -36,6 +44,8 @@ type Props = {
   onTurn: (page: number) => void
   onClose: () => void
   onRetry: () => void
+  // 送出購買；成功回 true（購買卡關閉）
+  onBuy: (item: InventoryItem, quantity: number) => Promise<boolean>
 }
 
 // 書籤輪流用四色緞帶
@@ -70,14 +80,27 @@ const ScrollArrow = ({ direction }: { direction: "up" | "down" }) => (
   </div>
 )
 
-const GoodsRow = ({ item, character }: { item: InventoryItem; character: CharacterVo | null }) => {
+type RowProps = {
+  item: InventoryItem
+  character: CharacterVo | null
+  selected: boolean
+  onPick: () => void
+}
+
+const GoodsRow = ({ item, character, selected, onPick }: RowProps) => {
   const price = formatNumber(item.price)
   const effect = rowEffect(item)
   const requirement = character === null ? null : rowRequirement(item, character)
   const short = character !== null && priceTooHigh(item.price, character.money)
   return (
     <li>
-      <button type="button" className="shop-menu__row" aria-label={`${item.name} ${price} 金錢`}>
+      <button
+        type="button"
+        className={`shop-menu__row${selected ? " shop-menu__row--selected" : ""}`}
+        aria-label={`${item.name} ${price} 金錢`}
+        aria-pressed={selected}
+        onClick={onPick}
+      >
         <span className="shop-menu__picture">
           <ItemPicture item={item} />
         </span>
@@ -108,22 +131,37 @@ const GoodsRow = ({ item, character }: { item: InventoryItem; character: Charact
 export const MenuPage = ({
   shop,
   character,
+  inventory,
   goods,
   categories,
   page,
   onTurn,
   onClose,
   onRetry,
+  onBuy,
 }: Props) => {
   const category = categories[page] ?? categories[0] ?? null
   const items =
     goods === null || goods === "failed" || category === null ? [] : goodsOf(goods, category)
+  // 選中的商品只在原本的書籤有效，換頁就收起購買卡
+  const [picked, setPicked] = useState<{ category: ItemCategory; itemId: string } | null>(null)
+  const selected =
+    picked !== null && picked.category === category
+      ? (items.find((item) => item.itemId === picked.itemId) ?? null)
+      : null
+  const worn =
+    selected === null || inventory === null || !isEquipment(selected.category)
+      ? null
+      : (inventory.equipment.find((entry) => entry.slot === selected.category)?.item ?? null)
   const { ref, hints, onScroll } = useScrollHints<HTMLUListElement>(
     `${category ?? ""}|${items.length}`,
   )
 
   return (
-    <section className="shop-menu" aria-label={shop.name}>
+    <section
+      className={`shop-menu${selected === null ? "" : " shop-menu--picking"}`}
+      aria-label={shop.name}
+    >
       {categories.length > 0 && (
         <div
           className={`shop-menu__marks${categories.length < 5 ? " shop-menu__marks--few" : ""}`}
@@ -184,7 +222,19 @@ export const MenuPage = ({
             {...hintAttributes(hints)}
           >
             {items.map((item) => (
-              <GoodsRow key={item.itemId} item={item} character={character} />
+              <GoodsRow
+                key={item.itemId}
+                item={item}
+                character={character}
+                selected={selected?.itemId === item.itemId}
+                onPick={() =>
+                  setPicked(
+                    selected?.itemId === item.itemId || category === null
+                      ? null
+                      : { category, itemId: item.itemId },
+                  )
+                }
+              />
             ))}
           </ul>
           {hints.top && <ScrollArrow direction="up" />}
@@ -192,6 +242,20 @@ export const MenuPage = ({
         </>
       )}
       <button type="button" className="shop-menu__strap" aria-label="闔上菜單" onClick={onClose} />
+      {selected !== null && (
+        <PurchaseCard
+          key={selected.itemId}
+          item={selected}
+          worn={worn}
+          character={character}
+          onClose={() => setPicked(null)}
+          onBuy={(quantity) => {
+            onBuy(selected, quantity).then((bought) => {
+              if (bought) setPicked(null)
+            })
+          }}
+        />
+      )}
     </section>
   )
 }

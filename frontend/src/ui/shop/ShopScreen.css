@@ -374,3 +374,25 @@
     opacity: 1;
   }
 }
+
+/* 買成功的一行提示：bottom 106 */
+.shop__notice {
+  position: absolute;
+  left: 50%;
+  bottom: 106px;
+  z-index: 60;
+  max-width: 360px;
+  box-sizing: border-box;
+  padding: 7px 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 16px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  text-align: center;
+  color: var(--bag-notice-text);
+  background: rgb(var(--bag-notice-rgb) / 0.92);
+  transform: translateX(-50%);
+  animation: shop-fade-in 0.25s ease-out;
+}

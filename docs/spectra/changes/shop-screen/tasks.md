@@ -88,7 +88,7 @@
   - 店列表的背景與立繪在打開商店街時預載（`src/ui/stage/screenImages.ts`）。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.2, 3.1]
   - 實作紀錄：`ShopScreen` 6 條＋`GameScreen` 2 條（ShopStreetOpensTheShopScreen、BackFromShopShowsTheMarketWithTheLatestCharacter）；舊對照表拿掉「市集→商店街」，ReturnToTown 等兩條改走公會前「鐵舖」。列表讀取失敗的句子定為「角色的資料讀不到。」（設計稿沒寫）。預載 `shopImages()` 收 `assets/shop/` 全部。
-- [ ] 5.2 進店、菜單與書頁（需求「Inside a shop」「Menu book」「Menu page」「Loading the shop screen」「Scroll hints」「Shop screen layout」）。
+- [x] 5.2 進店、菜單與書頁（需求「Inside a shop」「Menu book」「Menu page」「Loading the shop screen」「Scroll hints」「Shop screen layout」）。
   - 先寫失敗測試：
     - 點卡片放大後進店，有店長、招呼語、金錢、菜單名牌「Lv 2 鐵砧鍛冶屋」；「商店街」回列表；
     - 進店讀 `getShopGoods(level)`，同一次打開讀過的店不重讀；
@@ -111,6 +111,7 @@
     - 失敗：等待墨點、`BAG_FULL` 彈窗「哎呀，武器的格子已經滿了……」，確定後購買卡還在；
     - 關閉商店把最新角色交回。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.2]
+  - 實作紀錄：`ShopPurchase.test.tsx` 11 條（含購買卡捲動淡出）。購買卡 `PurchaseCard`、選取狀態在 `MenuPage`（換書籤就收起）、購買流程與提示、等待墨點、失敗彈窗在 `ShopScreen`。沒穿同部位裝備時差值照背包頁算成對 0 的 ▲。實機買 50HP回復劑 ×5：金錢扣 40、卡片關閉、提示出現，主控台沒有錯誤。
 
 ## 6. 舊外殼與收尾
 
