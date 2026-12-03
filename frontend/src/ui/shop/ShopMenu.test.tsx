@@ -79,7 +79,7 @@ test("ShopInterior_EnterAndGoBack", async () => {
   await enter("Lv 2 鐵砧鍛冶屋")
 
   expect(screen.getByRole("img", { name: "矮人鐵匠・巴爾克" })).toBeInTheDocument()
-  expect(screen.getByText("哼，要買就挑把結實的，別讓我的鐵砧丟臉。")).toBeInTheDocument()
+  expect(screen.getByText("哼，要買就挑把結實的，別讓鐵砧丟臉。")).toBeInTheDocument()
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("52,300")
   const menu = screen.getByRole("button", { name: "鐵砧鍛冶屋 的菜單" })
   expect(menu).toHaveTextContent("Lv 2")

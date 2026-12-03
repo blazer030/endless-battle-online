@@ -36,7 +36,7 @@ export const shops: readonly ShopInfo[] = [
     level: 2,
     name: "鐵砧鍛冶屋",
     keeper: "矮人鐵匠・巴爾克",
-    greeting: "哼，要買就挑把結實的，別讓我的鐵砧丟臉。",
+    greeting: "哼，要買就挑把結實的，別讓鐵砧丟臉。",
     openLine: "看仔細點。",
     closeLine: "用壞了再來找我。",
   },

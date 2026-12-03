@@ -33,7 +33,7 @@ The shop list SHALL show the seven shops in level order as cards, each with the 
 | Level | Shop name | Shopkeeper | Greeting | On opening the menu | On closing the menu |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 轉角雜貨鋪 | 見習商人・莉可 | 歡迎光臨～冒險要用的小東西，這裡都有喔！ | 請慢慢挑～ | 謝謝光臨，下次再來喔！ |
-| 2 | 鐵砧鍛冶屋 | 矮人鐵匠・巴爾克 | 哼，要買就挑把結實的，別讓我的鐵砧丟臉。 | 看仔細點。 | 用壞了再來找我。 |
+| 2 | 鐵砧鍛冶屋 | 矮人鐵匠・巴爾克 | 哼，要買就挑把結實的，別讓鐵砧丟臉。 | 看仔細點。 | 用壞了再來找我。 |
 | 3 | 月銀細工坊 | 精靈銀匠・希爾薇 | 每一件都是在月光下細細打磨的作品。 | 請過目。 | 願月光照亮你的路。 |
 | 4 | 冒險者補給站 | 退役冒險者・葛雷 | 出遠門前，背包和捕獸籠記得備齊。 | 挑吧，別客氣。 | 路上小心，別逞強。 |
 | 5 | 魔導具工房 | 魔女・梅露 | 嘿嘿，這些道具可是很危險的唷～小心拿。 | 嘿嘿，看中哪個？ | 用的時候可別炸到自己唷～ |
@@ -57,7 +57,7 @@ Clicking a card SHALL zoom the card's background to fill the stage and then show
 #### Scenario: Enter and go back
 
 - **WHEN** the player clicks the "鐵砧鍛冶屋" card, then "商店街"
-- **THEN** the shop shows 巴爾克 with "哼，要買就挑把結實的，別讓我的鐵砧丟臉。" and the menu nameplate "Lv 2 鐵砧鍛冶屋", and going back shows the shop list
+- **THEN** the shop shows 巴爾克 with "哼，要買就挑把結實的，別讓鐵砧丟臉。" and the menu nameplate "Lv 2 鐵砧鍛冶屋", and going back shows the shop list
 
 ### Requirement: Menu book
 
