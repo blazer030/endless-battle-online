@@ -10,6 +10,10 @@ const townArt = import.meta.glob<string>("../../assets/town/*.webp", {
   eager: true,
   import: "default",
 })
+const shopArt = import.meta.glob<string>("../../assets/shop/*.webp", {
+  eager: true,
+  import: "default",
+})
 const innArt = import.meta.glob<string>("../../assets/inn/*.webp", {
   eager: true,
   import: "default",
@@ -109,3 +113,6 @@ export const characterImages = (): string[] => [...urlsOf(characterArt), ...urls
 
 // 背包頁（道具、技能圖示是內容圖，打開時才載）
 export const bagImages = (): string[] => [...urlsOf(bagArt), ...urlsOf(sharedArt)]
+
+// 商店頁：商店街、七家店面與店長、菜單（道具圖示是內容圖，打開時才載）
+export const shopImages = (): string[] => [...urlsOf(shopArt), ...urlsOf(sharedArt)]

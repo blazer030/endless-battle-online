@@ -12,6 +12,7 @@ import { MissionCompletionVo } from "../game/missions"
 import { createMissionsApi, lv150Board, regular } from "./missions/testing"
 import { createCharacterApi } from "./character/testing"
 import { createBagApi } from "./bag/testing"
+import { createShopApi } from "./shop/testing"
 import { GameScreen } from "./GameScreen"
 
 // 舊外殼另有測試；這裡只看停在哪個分頁、回城鎮交回什麼角色
@@ -538,10 +539,50 @@ test("GameScreen_BackFromBagShowsTheGateWithTheLatestCharacter", async () => {
   expect(screen.getByLabelText("金錢")).toHaveTextContent("555")
 })
 
+// 規格 shop-screen「Entering and leaving the shop screen」：市集「商店街」展開商店頁，不開舊外殼
+const shopApi = (money = 1000) =>
+  ({
+    ...createApi(),
+    ...createShopApi({ getMyCharacter: vi.fn().mockResolvedValue({ ...character, money }) }),
+  }) as unknown as ApiClient
+
+const openShop = async () => {
+  click("市集")
+  click("商店街")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+}
+
+test("GameScreen_ShopStreetOpensTheShopScreen", async () => {
+  const api = renderGame(shopApi())
+
+  await openShop()
+
+  expect(screen.getByRole("list", { name: "商店" })).toBeInTheDocument()
+  expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
+  expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
+  expect(api.advance).not.toHaveBeenCalled()
+})
+
+// 「市集」收回、停在市集，帶回商店頁讀到的角色
+test("GameScreen_BackFromShopShowsTheMarketWithTheLatestCharacter", async () => {
+  renderGame(shopApi(777))
+  await openShop()
+
+  click("市集")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+
+  expect(screen.queryByRole("list", { name: "商店" })).not.toBeInTheDocument()
+  expect(segmentOf()).toBe("1")
+  expect(screen.getByLabelText("金錢")).toHaveTextContent("777")
+})
+
 // 規格 Facilities open the old tabbed screen 的對照表
 test.each([
   [[], "出發 中央平原", "adventure／shop"],
-  [["市集"], "商店街", "bag／shop"],
   [["市集", "公會前"], "鐵舖", "bag／forge"],
 ])("GameScreen_EachFacilityOpensItsTab %#", (path, facility, expected) => {
   renderGame()
@@ -556,7 +597,8 @@ test.each([
 test("GameScreen_ReturnToTownShowsTheGateWithTheLatestCharacter", () => {
   renderGame()
   click("市集")
-  click("商店街")
+  click("公會前")
+  click("鐵舖")
 
   click("回城鎮")
 
@@ -583,7 +625,8 @@ test("GameScreen_IgnoresResponsesFromAnEarlierShell", () => {
   const earlier = lateReports[lateReports.length - 1]
   click("回城鎮")
   click("市集")
-  click("商店街")
+  click("公會前")
+  click("鐵舖")
   click("回城鎮")
 
   act(() => earlier({ ...character, level: 3 }))

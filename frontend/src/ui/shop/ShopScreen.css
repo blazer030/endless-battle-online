@@ -1,0 +1,299 @@
+/* 商店頁（設計板 ShopFit）：--h 舞台高；店列表在 74 以下的區內捲動 */
+.shop {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  font-family: var(--font-number-ui);
+  color: var(--bag-slip-text);
+  background:
+    linear-gradient(
+      180deg,
+      rgb(var(--bag-wash-rgb) / 0.82) 0,
+      rgb(var(--bag-wash-rgb) / 0.45) 14%,
+      rgb(var(--bag-wash-rgb) / 0.35) 60%,
+      rgb(var(--bag-floor-deep-rgb) / 0.55) 100%
+    ),
+    url("../../assets/shop/street.webp") center / cover no-repeat,
+    var(--bag-room);
+}
+
+.shop .inn__back {
+  z-index: 6;
+  color: var(--bag-back);
+  text-shadow: none;
+}
+
+/* 右上金錢：左側斜角的淡紙條（同背包頁） */
+.shop__money {
+  position: absolute;
+  right: 0;
+  top: 12px;
+  z-index: 6;
+  height: 30px;
+  min-width: 56px;
+  padding: 0 14px 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bag-money);
+  background: rgb(var(--bag-wash-rgb) / 0.88);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.shop__money img {
+  width: 14px;
+  height: 14px;
+}
+
+.shop__money b {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.4em;
+  color: var(--bag-title);
+}
+
+.shop__title i {
+  width: 46px;
+  height: 1px;
+  background: var(--bag-title-line);
+  mask: linear-gradient(90deg, transparent, rgb(var(--bag-mark-shadow-rgb)));
+}
+
+.shop__title i:last-child {
+  mask: linear-gradient(270deg, transparent, rgb(var(--bag-mark-shadow-rgb)));
+}
+
+.shop__title span {
+  padding-left: 0.4em;
+}
+
+/* 店列表：卡片上緣留 46px 給往上冒出的立繪 */
+.shop__list {
+  --fade-floor: 0.12;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 74px;
+  bottom: 0;
+  margin: 0;
+  padding: 46px 14px 24px;
+  box-sizing: border-box;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask: linear-gradient(
+    180deg,
+    rgb(var(--bag-mark-shadow-rgb) / var(--fade-floor)) 0,
+    rgb(var(--bag-mark-shadow-rgb)) var(--fade-top),
+    rgb(var(--bag-mark-shadow-rgb)) calc(100% - var(--fade-bottom)),
+    rgb(var(--bag-mark-shadow-rgb) / var(--fade-floor)) 100%
+  );
+  transition:
+    --fade-top 0.2s,
+    --fade-bottom 0.2s;
+}
+
+.shop__list::-webkit-scrollbar {
+  display: none;
+}
+
+.shop__list[data-more-top="true"] {
+  --fade-top: 56px;
+}
+
+.shop__list[data-more-bottom="true"] {
+  --fade-bottom: 56px;
+}
+
+.shop__card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 6px rgb(var(--bag-well-shadow-rgb) / 0.3);
+  transition: transform 0.15s;
+}
+
+.shop__card:hover {
+  transform: translateY(-2px);
+}
+
+.shop__card-background {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--bag-well-gap-rgb) / 0) 0,
+      rgb(var(--bag-well-gap-rgb) / 0.1) 32%,
+      rgb(var(--bag-well-gap-rgb) / 0.78) 62%,
+      rgb(var(--bag-well-gap-rgb) / 0.88) 100%
+    ),
+    var(--bg) right center / cover no-repeat;
+  box-shadow:
+    inset 0 0 0 1px var(--bag-well-rim),
+    inset 0 0 0 3px rgb(var(--bag-well-gap-rgb) / 0.6),
+    inset 0 0 0 4px rgb(var(--bag-well-rim-rgb) / 0.35);
+}
+
+/* 立繪往上冒出卡片 52px，下緣切在卡片裡 */
+.shop__card-keeper {
+  position: absolute;
+  left: 0;
+  width: 160px;
+  top: -52px;
+  bottom: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.shop__card-keeper img {
+  position: absolute;
+  left: 72px;
+  top: 14px;
+  height: 280px;
+  width: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(2px 0 6px rgb(var(--bag-well-gap-rgb) / 0.35));
+}
+
+.shop__card-text {
+  position: absolute;
+  z-index: 2;
+  right: 14px;
+  top: 0;
+  bottom: 0;
+  width: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  text-align: right;
+  color: var(--bag-text);
+}
+
+.shop__level {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-family: var(--font-number);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--bag-button-pressed-text);
+  background: linear-gradient(180deg, var(--bag-primary-light), var(--bag-primary));
+  box-shadow: inset 0 0 0 1px var(--bag-button-rim);
+}
+
+.shop__card-name {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  background: linear-gradient(180deg, var(--bag-name-light) 20%, var(--bag-name-gold) 85%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 1px rgb(var(--bag-mark-shadow-rgb)));
+}
+
+.shop__card-keeper-name {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--bag-button-text);
+  text-shadow: 0 1px 2px rgb(var(--bag-mark-shadow-rgb));
+}
+
+/* 捲動暗示的小箭頭（同背包頁吊牌欄） */
+.shop__arrow {
+  position: absolute;
+  z-index: 4;
+  left: 182px;
+  width: 26px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  pointer-events: none;
+  color: var(--bag-arrow);
+  background: rgb(var(--bag-well-gap-rgb) / 0.82);
+  box-shadow:
+    0 0 0 1px rgb(var(--bag-well-rim-rgb) / 0.55),
+    0 2px 4px rgb(var(--bag-mark-shadow-rgb) / 0.6);
+}
+
+.shop__arrow svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shop__arrow--up {
+  top: 80px;
+}
+
+.shop__arrow--up svg {
+  transform: rotate(180deg);
+}
+
+.shop__arrow--down {
+  bottom: 12px;
+}
+
+/* 讀取失敗：列表區中間一句＋紅印章 */
+.shop__failed {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-top: 56px;
+}
+
+.shop__failed p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--feedback-failure-text);
+}
+
+.shop__retry {
+  width: 92px;
+  height: 92px;
+  transform: rotate(-4deg);
+}

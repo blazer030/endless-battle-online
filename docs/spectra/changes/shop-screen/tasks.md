@@ -87,6 +87,7 @@
   - 實作 `frontend/src/ui/shop/` 的 `ShopScreen` 與店列表，`GameScreen` 的 revealed 加上 `shop`（第 1 段、`shopRevealOrigin`）。
   - 店列表的背景與立繪在打開商店街時預載（`src/ui/stage/screenImages.ts`）。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.2, 3.1]
+  - 實作紀錄：`ShopScreen` 6 條＋`GameScreen` 2 條（ShopStreetOpensTheShopScreen、BackFromShopShowsTheMarketWithTheLatestCharacter）；舊對照表拿掉「市集→商店街」，ReturnToTown 等兩條改走公會前「鐵舖」。列表讀取失敗的句子定為「角色的資料讀不到。」（設計稿沒寫）。預載 `shopImages()` 收 `assets/shop/` 全部。
 - [ ] 5.2 進店、菜單與書頁（需求「Inside a shop」「Menu book」「Menu page」「Loading the shop screen」「Scroll hints」「Shop screen layout」）。
   - 先寫失敗測試：
     - 點卡片放大後進店，有店長、招呼語、金錢、菜單名牌「Lv 2 鐵砧鍛冶屋」；「商店街」回列表；
