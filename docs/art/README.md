@@ -199,6 +199,20 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 紅印章（再試一次、失敗彈窗）沿用 `title/seal`；錢袋沿用 `town/purse`；附帶技能的圓盤沿用 `character/skill-disc-active`；賣出、擴充視窗的紙框沿用 `inn/parchment`；容量紙條與排序選單的紙紋沿用 `title/book-page`。道具沒有圖時用 `placeholders/items/` 的分類線條佔位圖（設計稿的線條 PNG 不另轉）。
 
+### `shop/`：商店頁（設計板 ShopFit）
+
+| 檔名 | 用途 | blob id |
+| --- | --- | --- |
+| `street` | 店列表的商店街背景（660，原圖 720；720 寬超過 200 KB） | `32edb90e` |
+| `shop-1`～`shop-7` | 各家店的店面背景：列表卡片與進店後的全景（原圖 1140） | `0ca90c8a`、`d70e1c91`、`7a53b482`、`44c1a067`、`e0734de4`、`daa8f676`、`7de8ab2b` |
+| `keeper-1`～`keeper-7` | 店長立繪：莉可、巴爾克、希爾薇、葛雷、梅露、艾蓮娜、薩格（原圖寬 443～570） | `4c12f82e`、`4dae0c2c`、`0b727ab3`、`87d75e56`、`8a2be364`、`11ecc908`、`4ad54db0` |
+| `menu-cover` | 櫃檯上的菜單封面，翻書時也當封面貼圖（原圖 741，顯示 222×315） | `40515345` |
+| `menu-inside` | 菜單封面內側的大理石紋，翻書時用（原圖 585） | `a23368eb` |
+| `strap` | 翻開整頁右下角的皮扣帶（336，原圖 600，顯示 168×42） | `49af717d` |
+| `item-frame` | 清單列與購買卡的商品圖框（128，原圖 256，顯示 46） | `10959e19` |
+
+對話框、紅印章（購買、再試一次）、錢袋、失敗彈窗紙框、× 鈕沿用 `title/bubble`、`title/seal`、`town/purse`、`title/note`、`inn/close`；翻開整頁的紙與金錢紙籤沿用 `title/book-page`；櫃檯的後板木條沿用 `inn/counter-edge`、櫃檯木台沿用 `bag/tray-wood`；四色書籤沿用 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`（設計稿的 blob 與這些檔案逐位元相同）；書籤上的分類圖示沿用 `bag/icon-*`。商品圖是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
+
 ## 提示詞
 
 日系手繪（設計畫布 EBO DEMO）的提示詞在 [`prompts/demo/`](prompts/demo/README.md)；道具描述檔在 `prompts/items/`。`prompts.md` 是舊的深藍夜色舞台範本，只留作參考。

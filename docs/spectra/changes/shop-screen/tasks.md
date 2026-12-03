@@ -50,12 +50,13 @@
 
 ## 3. 設計素材
 
-- [ ] 3.1 商店頁的設計素材與色票（design「Design Source」「硬規則」）。
+- [x] 3.1 商店頁的設計素材與色票（design「Design Source」「硬規則」）。
   - 從 `.spectra/design-cache/shop-screen/ShopFit.dc.html` 的新比例覆寫段與它引用的 HomeJ 規則，列出要用的素材（7 張店面背景、7 個店長立繪、菜單封面與內頁、紙頁、書籤四色、皮扣帶、購買印章、× 鈕、櫃檯與後板、對話框、相框、錢袋）。
   - 用 `cd tools/assets && pnpm cli design shop <名稱> <來源圖>` 轉到 `frontend/src/assets/shop/`，在本任務的實作紀錄記下每張的實際大小。單張超過 200 KB 的調 `--max-width`；分類圖示沿用 `frontend/src/assets/bag/icon-*.webp`。
   - 新色碼加進 `src/ui/theme.css`；Pixi 會用到的鍵加進 `src/render/palette.ts`，數值要跟 CSS 一致（`theme.test.ts` 會比對）。
   - `docs/art/README.md` 補商店素材清單。
   - 驗證：`cd frontend && pnpm check` 全綠（含 `theme.test.ts`）。
+  - 實作紀錄：新轉 19 張（大小見 `docs/art/README.md`）：`street` 168 KB（720 寬 206 KB 超過，改 660）、`shop-1`～`7` 147～173 KB、`keeper-1`～`7` 76～139 KB、`menu-cover` 122 KB、`menu-inside` 82 KB、`strap` 9 KB、`item-frame` 1 KB。對話框、印章、錢袋、彈窗紙、× 鈕、紙頁、木條、木台、四色書籤跟既有檔案逐位元相同，沿用不另轉。色票在 5.x 寫 CSS 時照實際用到的補進 `theme.css`（設計稿裡有不少舊版商店的樣式不會用到），Pixi 用到的色在 4.1 補 `palette.ts`。
 
 ## 4. PixiJS 翻書模組
 
