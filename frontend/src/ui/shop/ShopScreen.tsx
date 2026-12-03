@@ -1,17 +1,23 @@
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react"
 import type { ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
-import type { InventoryVo } from "../../game/inventory"
-import { shops } from "../../game/shop"
+import type { InventoryItem, InventoryVo } from "../../game/inventory"
+import { shopOf, shops } from "../../game/shop"
+import { ShopLeaveMilliseconds, ShopZoomMilliseconds } from "../../motion/timings"
+import { createShopMenuBook, type MenuBookFactory } from "../../render/shopMenuBook"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import purse from "../../assets/town/purse.webp"
 import { shopBackground, shopKeeper } from "./shopImages"
+import { ShopInterior } from "./ShopInterior"
 import "../inn/InnScreen.css"
 import "./ShopScreen.css"
+import "./ShopInterior.css"
+
+export type { MenuBookFactory } from "../../render/shopMenuBook"
 
 export type ShopScreenApi = Pick<
   ApiClient,
@@ -24,10 +30,23 @@ type Props = {
   onCharacterChange: (character: CharacterVo) => void
   // 店列表左上「市集」：回市集
   onBack: () => void
+  // 菜單的翻書動畫（測試換成不播動畫的版本）
+  createMenuBook?: MenuBookFactory
 }
 
 type ShopData = { readonly character: CharacterVo; readonly inventory: InventoryVo }
 type Load = ShopData | "failed" | null
+
+// 點卡片時卡片在舞台上的位置，背景從這裡放大到上半部
+type Zoom = {
+  readonly level: number
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+// 讀過的店不重讀；讀取失敗的店按「再試一次」重讀
+type GoodsByLevel = Readonly<Record<number, readonly InventoryItem[] | "failed">>
 
 const loadAll = async (api: ShopScreenApi): Promise<ShopData> => {
   const [character, inventory] = await Promise.all([api.getMyCharacter(), api.getInventory()])
@@ -51,11 +70,74 @@ export const Money = ({ data, className }: { data: ShopData | null; className: s
 )
 
 // 商店頁（設計板 ShopFit）：商店街的店列表 → 進店（店長與櫃檯上的菜單）→ 翻開整頁選商品
-export const ShopScreen = ({ api, onCharacterChange, onBack }: Props) => {
+export const ShopScreen = ({
+  api,
+  onCharacterChange,
+  onBack,
+  createMenuBook = createShopMenuBook,
+}: Props) => {
   const stage = useStage()
   const [load, setLoad] = useState<Load>(null)
   const [attempt, setAttempt] = useState(0)
+  const [zoom, setZoom] = useState<Zoom | null>(null)
+  const [entered, setEntered] = useState<number | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  const [goods, setGoods] = useState<GoodsByLevel>({})
+  const requested = useRef(new Set<number>())
+  const rootRef = useRef<HTMLDivElement>(null)
   const data = load !== null && load !== "failed" ? load : null
+
+  const loadGoods = (level: number) => {
+    if (requested.current.has(level)) return
+    requested.current.add(level)
+    api.getShopGoods(level).then(
+      (items) => setGoods((current) => ({ ...current, [level]: items })),
+      () => {
+        requested.current.delete(level)
+        setGoods((current) => ({ ...current, [level]: "failed" }))
+      },
+    )
+  }
+
+  const retryGoods = (level: number) => {
+    setGoods((current) =>
+      Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== level)),
+    )
+    loadGoods(level)
+  }
+
+  const enter = (level: number, event: MouseEvent<HTMLButtonElement>) => {
+    if (zoom !== null || entered !== null) return
+    loadGoods(level)
+    const card = event.currentTarget.getBoundingClientRect()
+    const root = rootRef.current?.getBoundingClientRect() ?? card
+    const scale = stage.scale || 1
+    setZoom({
+      level,
+      x: (card.left - root.left) / scale,
+      y: (card.top - root.top) / scale,
+      w: card.width / scale,
+      h: card.height / scale,
+    })
+  }
+
+  useEffect(() => {
+    if (zoom === null) return
+    const timer = window.setTimeout(() => {
+      setEntered(zoom.level)
+      setZoom(null)
+    }, ShopZoomMilliseconds)
+    return () => window.clearTimeout(timer)
+  }, [zoom])
+
+  useEffect(() => {
+    if (!leaving) return
+    const timer = window.setTimeout(() => {
+      setEntered(null)
+      setLeaving(false)
+    }, ShopLeaveMilliseconds)
+    return () => window.clearTimeout(timer)
+  }, [leaving])
 
   useEffect(() => {
     let isCurrent = true
@@ -82,8 +164,29 @@ export const ShopScreen = ({ api, onCharacterChange, onBack }: Props) => {
     onScroll,
   } = useScrollHints<HTMLUListElement>(`${stage.height}|${load === "failed" ? "failed" : "list"}`)
 
+  if (entered !== null) {
+    const shop = shopOf(entered)
+    return (
+      <div className="shop" ref={rootRef} style={{ "--h": `${stage.height}px` } as CSSProperties}>
+        <ShopInterior
+          shop={shop}
+          character={data?.character ?? null}
+          goods={goods[entered] ?? null}
+          leaving={leaving}
+          createMenuBook={createMenuBook}
+          onRetryGoods={() => retryGoods(entered)}
+          onBack={() => setLeaving(true)}
+        />
+      </div>
+    )
+  }
+
   return (
-    <div className="shop" style={{ "--h": `${stage.height}px` } as CSSProperties}>
+    <div
+      className={`shop${zoom === null ? "" : " shop--zooming"}`}
+      ref={rootRef}
+      style={{ "--h": `${stage.height}px` } as CSSProperties}
+    >
       <Money data={data} className="shop__money" />
       <BackButton label="市集" onClick={onBack} />
       <h2 className="shop__title">
@@ -117,7 +220,9 @@ export const ShopScreen = ({ api, onCharacterChange, onBack }: Props) => {
                 <button
                   type="button"
                   className="shop__card"
+                  aria-label={`Lv ${shop.level} ${shop.name}`}
                   style={{ "--bg": `url(${shopBackground(shop.level)})` } as CSSProperties}
+                  onClick={(event) => enter(shop.level, event)}
                 >
                   <span className="shop__card-background" aria-hidden="true" />
                   <span className="shop__card-keeper" aria-hidden="true">
@@ -135,6 +240,21 @@ export const ShopScreen = ({ api, onCharacterChange, onBack }: Props) => {
           {hints.top && <ScrollArrow direction="up" testId="shops-up" />}
           {hints.bottom && <ScrollArrow direction="down" testId="shops-down" />}
         </>
+      )}
+      {zoom !== null && (
+        <div
+          className="shop__zoom"
+          aria-hidden="true"
+          style={
+            {
+              "--bg": `url(${shopBackground(zoom.level)})`,
+              "--x": `${zoom.x}px`,
+              "--y": `${zoom.y}px`,
+              "--w": `${zoom.w}px`,
+              "--zh": `${zoom.h}px`,
+            } as CSSProperties
+          }
+        />
       )}
     </div>
   )

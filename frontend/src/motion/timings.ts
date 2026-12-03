@@ -70,3 +70,7 @@ export const BookLeafSeconds = 0.82
 export const BookTurnSeconds = 0.8
 // 動畫播完、DOM 切過去後，畫布多蓋兩幀再加這麼久才收，免得中間露出底下
 export const BookCanvasLingerMilliseconds = 120
+
+// 商店頁：點卡片後背景放大到上半部才進店、「商店街」淡出回列表
+export const ShopZoomMilliseconds = 420
+export const ShopLeaveMilliseconds = 260

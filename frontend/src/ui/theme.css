@@ -420,6 +420,24 @@
   --bag-expand-hover: #f0cf8a;
   --bag-failed: #ffb8a4;
   --bag-waiting-rgb: 74 52 18;
+  /* 商店頁（設計板 ShopFit）：店列表沿用背包頁的變數；店內櫃檯、菜單封面與書頁 */
+  --shop-ink: #3a2410;
+  --shop-menu-ink: #3a2410;
+  --shop-price: #5a3e20;
+  --shop-short: #b0301e;
+  --shop-effect: #2f7a6a;
+  --shop-requirement: #7a6040;
+  --shop-mark-icon: #f3e3c0;
+  --shop-pin-light: #c8c8c8;
+  --shop-pin-dark: #5a5a5a;
+  --shop-shadow-rgb: 0 0 0;
+  --shop-hero-shade-rgb: 42 27 14;
+  --shop-plank-shade-rgb: 20 10 4;
+  --shop-page-shadow-rgb: 60 35 10;
+  --shop-mark-shadow-rgb: 40 20 5;
+  --shop-line-rgb: 90 60 30;
+  --shop-skeleton-rgb: 120 90 50;
+  --shop-selected-rgb: 176 122 42;
   /* 舞台外的空間：所有新畫面共用，之後換成靜態大圖只改這裡 */
   --stage-backdrop: var(--ink);
   --font-serif: "Noto Serif TC", serif;

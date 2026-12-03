@@ -1,0 +1,562 @@
+/* 店內（設計板 ShopFit）：y 336 以上的店長、對話框、木條、金錢紙籤在各高度不動；菜單在 menuTop */
+.shop-interior {
+  position: absolute;
+  inset: 0;
+}
+
+.shop-interior--leaving {
+  animation: shop-interior-out 0.26s ease-in forwards;
+}
+
+.shop-interior__hero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 318px;
+  overflow: hidden;
+  background:
+    linear-gradient(rgb(var(--bag-wash-rgb) / 0.4), rgb(var(--bag-wash-rgb) / 0.4)),
+    var(--bg) 70% center / cover no-repeat;
+}
+
+.shop-interior__hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  background: linear-gradient(180deg, transparent, rgb(var(--shop-hero-shade-rgb) / 0.85));
+}
+
+.shop-interior__keeper {
+  position: absolute;
+  z-index: 1;
+  height: 410px;
+  width: auto;
+  filter: drop-shadow(3px 0 10px rgb(var(--bag-well-gap-rgb) / 0.4));
+  animation: shop-keeper-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.12s backwards;
+}
+
+.shop-interior .inn__back {
+  z-index: 6;
+  color: var(--bag-back);
+  text-shadow: none;
+  animation: shop-fade-in 0.3s 0.35s backwards;
+}
+
+.shop-interior__bubble {
+  position: absolute;
+  z-index: 2;
+  width: 190px;
+  height: 100px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 16px 12px 50px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--shop-ink);
+  background: url("../../assets/title/bubble.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 5px rgb(var(--bag-well-gap-rgb) / 0.35));
+  transform-origin: 12px 51%;
+  animation: shop-bubble-in 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s backwards;
+}
+
+/* 櫃檯：木台、上緣木條、右邊別著圖釘的金錢紙籤 */
+.shop-interior__desk {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  animation: shop-desk-in 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.shop-interior__desk > * {
+  pointer-events: auto;
+}
+
+.shop-interior__counter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 300px;
+  bottom: 0;
+  background: url("../../assets/bag/tray-wood.webp") center top / cover no-repeat;
+  filter: sepia(0.35) saturate(1.1) brightness(0.62) contrast(1.08);
+}
+
+.shop-interior__plank {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: 284px;
+  height: 52px;
+  background: url("../../assets/inn/counter-edge.webp") left center / auto 100% repeat-x;
+  filter: drop-shadow(0 3px 2px rgb(var(--shop-shadow-rgb) / 0.55));
+}
+
+.shop-interior__plank::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 30px;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--shop-plank-shade-rgb) / 0.55),
+    rgb(var(--shop-plank-shade-rgb) / 0)
+  );
+}
+
+.shop-interior__money {
+  position: absolute;
+  z-index: 4;
+  right: 16px;
+  top: 318px;
+  padding: 6px 12px 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transform: rotate(2.5deg);
+  background: url("../../assets/title/book-page.webp") center / cover;
+  box-shadow: 0 3px 6px rgb(var(--shop-shadow-rgb) / 0.45);
+}
+
+.shop-interior__money::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--shop-pin-light), var(--shop-pin-dark));
+  box-shadow: 0 1px 2px rgb(var(--shop-shadow-rgb) / 0.6);
+}
+
+.shop-interior__money img {
+  width: 20px;
+  height: 20px;
+}
+
+.shop-interior__money b {
+  min-width: 56px;
+  font-family: var(--font-number);
+  font-size: 16px;
+  color: var(--shop-ink);
+}
+
+/* 櫃檯上闔著的菜單：222×315 不縮放，名牌寫 Lv 與店名；比 624 高時往下移 */
+.shop-interior__menu {
+  position: absolute;
+  z-index: 4;
+  left: 84px;
+  top: calc(356px + (var(--h) - 624px) * 0.1795);
+  width: 222px;
+  height: 315px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: url("../../assets/shop/menu-cover.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 8px 10px rgb(var(--shop-shadow-rgb) / 0.5));
+  transition: transform 0.15s;
+}
+
+.shop-interior__menu:active {
+  transform: scale(0.98);
+}
+
+.shop-interior__menu--away {
+  visibility: hidden;
+}
+
+.shop-interior__menu > span,
+.shop-interior__menu > b {
+  position: absolute;
+  left: 0;
+  width: 97.4%;
+  display: block;
+  text-align: center;
+  line-height: 1;
+  color: var(--shop-menu-ink);
+  white-space: nowrap;
+}
+
+.shop-interior__menu > span {
+  top: calc(25.8% - 5.5px);
+  font-family: var(--font-number);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.shop-interior__menu > b {
+  top: calc(31.8% - 7px);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 1.7px;
+}
+
+/* 翻書動畫的畫布：蓋在最上面，翻書模組自己切換顯示 */
+.shop-interior__pixi {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.shop-interior__pixi canvas {
+  display: block;
+  width: 390px;
+  height: var(--h);
+}
+
+/* 翻開的整頁：書籤 y 0～120、店名列 top 96、清單 150～H−76、皮扣帶 bottom 20 */
+.shop-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  color: var(--shop-ink);
+  background: url("../../assets/title/book-page.webp") center / 100% 100%;
+  box-shadow: inset 14px 0 18px -10px rgb(var(--shop-page-shadow-rgb) / 0.55);
+}
+
+.shop-menu__marks {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 120px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.shop-menu__marks--few {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.shop-menu__mark {
+  position: relative;
+  width: 46px;
+  height: 120px;
+  padding: 0;
+  border: 0;
+  background: var(--m) center top / 100% 100% no-repeat;
+  cursor: pointer;
+  transform: translateY(-58px);
+  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  filter: drop-shadow(0 3px 3px rgb(var(--shop-mark-shadow-rgb) / 0.45));
+}
+
+.shop-menu__mark[aria-selected="true"] {
+  transform: translateY(-30px);
+}
+
+.shop-menu__mark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  background: var(--shop-mark-icon);
+  mask: var(--ic) center / contain no-repeat;
+}
+
+.shop-menu__header {
+  position: absolute;
+  left: 24px;
+  right: 20px;
+  top: 96px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid rgb(var(--shop-line-rgb) / 0.55);
+}
+
+.shop-menu__header h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+}
+
+.shop-menu__money {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-number);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.shop-menu__money img {
+  width: 20px;
+  height: 20px;
+}
+
+.shop-menu__money b {
+  min-width: 56px;
+  font: inherit;
+  text-align: right;
+}
+
+.shop-menu__body {
+  --fade-floor: 0.12;
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 150px;
+  bottom: 76px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask: linear-gradient(
+    180deg,
+    rgb(var(--shop-shadow-rgb) / var(--fade-floor)) 0,
+    rgb(var(--shop-shadow-rgb)) var(--fade-top),
+    rgb(var(--shop-shadow-rgb)) calc(100% - var(--fade-bottom)),
+    rgb(var(--shop-shadow-rgb) / var(--fade-floor)) 100%
+  );
+  transition:
+    --fade-top 0.2s,
+    --fade-bottom 0.2s;
+}
+
+.shop-menu__body::-webkit-scrollbar {
+  display: none;
+}
+
+.shop-menu__body[data-more-top="true"] {
+  --fade-top: 40px;
+}
+
+.shop-menu__body[data-more-bottom="true"] {
+  --fade-bottom: 40px;
+}
+
+.shop-menu__arrow--up {
+  top: 156px;
+}
+
+.shop-menu__arrow--down {
+  bottom: 82px;
+}
+
+/* 一列：圖示、品名……價錢，下一行效果與條件 */
+.shop-menu__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 64px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px dashed rgb(var(--shop-line-rgb) / 0.4);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--shop-ink);
+}
+
+.shop-menu__picture {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  background: url("../../assets/shop/item-frame.webp") center / 100% 100% no-repeat;
+}
+
+.shop-menu__picture img {
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgb(var(--shop-page-shadow-rgb) / 0.4));
+}
+
+.shop-menu__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shop-menu__line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.shop-menu__line > b {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.shop-menu__leader {
+  flex: 1;
+  min-width: 12px;
+  border-bottom: 2px dotted rgb(var(--shop-line-rgb) / 0.5);
+  transform: translateY(-4px);
+}
+
+.shop-menu__price {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-number);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--shop-price);
+}
+
+.shop-menu__price img {
+  width: 16px;
+  height: 16px;
+}
+
+.shop-menu__price--short {
+  color: var(--shop-short);
+}
+
+.shop-menu__text small {
+  font-size: 12px;
+  color: var(--shop-effect);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-menu__requirement {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--shop-requirement);
+}
+
+.shop-menu__requirement--unmet {
+  color: var(--shop-short);
+}
+
+/* 商品讀取中：6 列淡色空白列 */
+.shop-menu__skeleton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  border-bottom: 1px dashed rgb(var(--shop-line-rgb) / 0.25);
+  animation: shop-skeleton 1s ease-in-out infinite alternate;
+}
+
+.shop-menu__skeleton b {
+  flex: 0 0 46px;
+  height: 46px;
+  border-radius: 4px;
+  background: rgb(var(--shop-skeleton-rgb) / 0.14);
+}
+
+.shop-menu__skeleton span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.shop-menu__skeleton em {
+  display: block;
+  height: 13px;
+  border-radius: 3px;
+  background: rgb(var(--shop-skeleton-rgb) / 0.14);
+}
+
+.shop-menu__skeleton em + em {
+  width: 58%;
+  height: 11px;
+}
+
+.shop-menu__failed {
+  z-index: 2;
+}
+
+/* 右下皮扣帶：闔上菜單 */
+.shop-menu__strap {
+  position: absolute;
+  z-index: 3;
+  right: -34px;
+  bottom: 20px;
+  width: 168px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: url("../../assets/shop/strap.webp") left center / auto 100% no-repeat;
+  filter: drop-shadow(-2px 3px 3px rgb(var(--shop-page-shadow-rgb) / 0.45));
+  transition: transform 0.15s;
+}
+
+.shop-menu__strap:hover {
+  transform: translateX(-4px);
+}
+
+.shop-menu__strap:active {
+  transform: translateX(6px);
+}
+
+@keyframes shop-interior-out {
+  to {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes shop-keeper-in {
+  from {
+    opacity: 0;
+    transform: translateX(-46px);
+  }
+}
+
+@keyframes shop-bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes shop-desk-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+
+@keyframes shop-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shop-skeleton {
+  to {
+    opacity: 0.5;
+  }
+}

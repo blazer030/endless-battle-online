@@ -77,7 +77,7 @@
 
 ## 5. 商店頁
 
-- [ ] 5.1 商店頁的進出、讀取與店列表（需求「Entering and leaving the shop screen」「Loading the shop screen」「Shop list」「Scroll hints」「Facilities open the old tabbed screen」；design「打開時讀角色與背包，進店讀商品」）。
+- [x] 5.1 商店頁的進出、讀取與店列表（需求「Entering and leaving the shop screen」「Loading the shop screen」「Shop list」「Scroll hints」「Facilities open the old tabbed screen」；design「打開時讀角色與背包，進店讀商品」）。
   - 先寫失敗測試 `src/ui/shop/ShopScreen.test.tsx` 與 `GameScreen.test.tsx`：
     - 「商店街」打開商店頁、不出現舊外殼；圓心照 `shopRevealOrigin`；
     - 「市集」收回後城鎮停在市集，並帶回最新角色；
@@ -100,6 +100,7 @@
   - 翻書用 4.1 的模組；測試環境走狀態機的直接切換。
   - 版位照 Design Source（菜單 `menuTop`、書頁各區 top／bottom）。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 4.1, 5.1]
+  - 實作紀錄：`ShopMenu.test.tsx` 10 條（含商品清單捲動提示）。翻書包成 `src/render/shopMenuBook.ts`（`MenuBook`／`MenuBookFactory`，`ShopScreen` 的 `createMenuBook` 可換成不播動畫的替身）；店長與對話框位置照 ShopFit 的 kpos／bpos 放在 `src/ui/shop/shopLayout.ts`；顏色新增 `--shop-*`。實機（390×624／700／780）確認：進店、開書、翻頁、闔書都有動畫，菜單 top 356／384，主控台沒有錯誤。
 - [ ] 5.3 購買卡與購買回饋（需求「Purchase card」「Purchase feedback」；design「回饋與失敗文字」）。
   - 先寫失敗測試：
     - 點一列打開購買卡，再點同一列或「×」關閉；

@@ -88,3 +88,15 @@ export const createShopApi = (overrides: Partial<ShopScreenApi> = {}): ShopScree
   buy: vi.fn().mockResolvedValue(wearing()),
   ...overrides,
 })
+
+// 翻書動畫的替身：open／close／turn 掛著，finish() 才播完
+export const fakeMenuBook = () => {
+  const pending: (() => void)[] = []
+  const play = () => new Promise<void>((resolve) => pending.push(resolve))
+  const book = { open: vi.fn(play), close: vi.fn(play), turn: vi.fn(play), dispose: vi.fn() }
+  return {
+    book,
+    create: vi.fn(async () => book),
+    finish: () => pending.shift()?.(),
+  }
+}

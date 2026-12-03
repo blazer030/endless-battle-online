@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+import type { CharacterVo } from "../../game/character"
+import { bookLine, closedBook, nextBook, type BookEvent, type BookState } from "../../game/book"
+import { formatNumber } from "../../game/format"
+import { bookmarkCategories, type ShopInfo } from "../../game/shop"
+import type { MenuBook, MenuBookFactory } from "../../render/shopMenuBook"
+import { BackButton } from "../companions/BackButton"
+import { useStage } from "../stage/stageContext"
+import purse from "../../assets/town/purse.webp"
+import { MenuPage, type Goods } from "./MenuPage"
+import { shopBackground, shopKeeper } from "./shopImages"
+import { bubbleStyle, keeperStyle } from "./shopLayout"
+
+type Props = {
+  shop: ShopInfo
+  character: CharacterVo | null
+  goods: Goods
+  leaving: boolean
+  createMenuBook: MenuBookFactory
+  onRetryGoods: () => void
+  onBack: () => void
+}
+
+// 封面名牌的字色從 theme.css 讀（翻書貼圖是 canvas 畫的）
+const menuInk = (element: HTMLElement) =>
+  getComputedStyle(element).getPropertyValue("--shop-menu-ink").trim()
+
+// 店內：上半部店長與對話框、櫃檯與金錢紙籤，櫃檯上的菜單點了翻開成整頁
+export const ShopInterior = ({
+  shop,
+  character,
+  goods,
+  leaving,
+  createMenuBook,
+  onRetryGoods,
+  onBack,
+}: Props) => {
+  const stage = useStage()
+  const [book, setBook] = useState<BookState>(closedBook)
+  const bookRef = useRef(book)
+  const menuBookRef = useRef<MenuBook | null>(null)
+  const pixiRef = useRef<HTMLDivElement>(null)
+  const heightRef = useRef(stage.height)
+  useEffect(() => {
+    heightRef.current = stage.height
+  }, [stage.height])
+
+  useEffect(() => {
+    const host = pixiRef.current
+    if (host === null) return
+    let isCurrent = true
+    let created: MenuBook | null = null
+    createMenuBook(host, heightRef.current, shop, menuInk(host)).then(
+      (menuBook) => {
+        if (!isCurrent) {
+          menuBook?.dispose()
+          return
+        }
+        created = menuBook
+        menuBookRef.current = menuBook
+      },
+      (error: unknown) => console.error("菜單的翻書動畫起不來", error),
+    )
+    return () => {
+      isCurrent = false
+      created?.dispose()
+      menuBookRef.current = null
+    }
+  }, [createMenuBook, shop])
+
+  const update = (next: BookState) => {
+    bookRef.current = next
+    setBook(next)
+  }
+
+  const send = (event: BookEvent, play: (menuBook: MenuBook) => Promise<void>) => {
+    const menuBook = menuBookRef.current
+    const current = bookRef.current
+    const next = nextBook(current, event, menuBook !== null)
+    if (next === current) return
+    update(next)
+    if (menuBook === null) return
+    play(menuBook)
+      .catch((error: unknown) => console.error("翻書動畫失敗", error))
+      .finally(() => {
+        if (bookRef.current === next) update(nextBook(next, { type: "finished" }, true))
+      })
+  }
+
+  const categories = goods === null || goods === "failed" ? [] : bookmarkCategories(goods)
+  const line = bookLine(book, shop)
+  const page = book.phase === "turning" ? book.target : book.page
+  const pageShown = book.phase === "open" || book.phase === "turning"
+  const money = character === null ? "" : formatNumber(character.money)
+
+  return (
+    <div className={`shop-interior${leaving ? " shop-interior--leaving" : ""}`}>
+      <div
+        className="shop-interior__hero"
+        style={{ "--bg": `url(${shopBackground(shop.level)})` } as CSSProperties}
+      >
+        <img
+          className="shop-interior__keeper"
+          src={shopKeeper(shop.level)}
+          alt={shop.keeper}
+          style={keeperStyle(shop.level)}
+        />
+      </div>
+      <BackButton
+        label="商店街"
+        onClick={() => {
+          if (bookRef.current.phase === "closed") onBack()
+        }}
+      />
+      {line !== null && (
+        <p className="shop-interior__bubble" style={bubbleStyle(shop.level)}>
+          {line}
+        </p>
+      )}
+      <div className="shop-interior__desk">
+        <div className="shop-interior__counter" aria-hidden="true" />
+        <div className="shop-interior__plank" aria-hidden="true" />
+        <div className="shop-interior__money" aria-label="持有金錢">
+          <img src={purse} alt="" aria-hidden="true" />
+          <b>{money}</b>
+        </div>
+        <button
+          type="button"
+          className={`shop-interior__menu${book.phase === "closed" ? "" : " shop-interior__menu--away"}`}
+          aria-label={`${shop.name} 的菜單`}
+          onClick={() => send({ type: "open" }, (menuBook) => menuBook.open(heightRef.current))}
+        >
+          <span>Lv {shop.level}</span>
+          <b>{shop.name}</b>
+        </button>
+      </div>
+      <div className="shop-interior__pixi" ref={pixiRef} aria-hidden="true" />
+      {pageShown && (
+        <MenuPage
+          shop={shop}
+          character={character}
+          goods={goods}
+          categories={categories}
+          page={page}
+          onTurn={(target) => send({ type: "turn", page: target }, (menuBook) => menuBook.turn())}
+          onClose={() => send({ type: "close" }, (menuBook) => menuBook.close(heightRef.current))}
+          onRetry={onRetryGoods}
+        />
+      )}
+    </div>
+  )
+}

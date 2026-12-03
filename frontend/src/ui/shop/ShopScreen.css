@@ -297,3 +297,80 @@
   height: 92px;
   transform: rotate(-4deg);
 }
+
+/* 點卡片：卡片背景從卡片位置放大到上半部（同 ShopFit 的 .zm） */
+.shop__list,
+.shop__title {
+  transition: opacity 0.25s;
+}
+
+.shop--zooming .shop__list,
+.shop--zooming .shop__title {
+  opacity: 0;
+}
+
+.shop__zoom {
+  position: absolute;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg) 70% center / cover no-repeat;
+  animation: shop-zoom 0.42s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.shop__zoom::before,
+.shop__zoom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.shop__zoom::before {
+  background: linear-gradient(
+    90deg,
+    rgb(var(--bag-well-gap-rgb) / 0) 0,
+    rgb(var(--bag-well-gap-rgb) / 0.1) 32%,
+    rgb(var(--bag-well-gap-rgb) / 0.78) 62%,
+    rgb(var(--bag-well-gap-rgb) / 0.88) 100%
+  );
+  animation: shop-fade-out 0.42s ease-in forwards;
+}
+
+.shop__zoom::after {
+  background: rgb(var(--bag-wash-rgb) / 0.4);
+  opacity: 0;
+  animation: shop-fade-in-full 0.42s ease-in forwards;
+}
+
+@keyframes shop-zoom {
+  from {
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--zh);
+    border-radius: 6px;
+    background-position: right center;
+    box-shadow: inset 0 0 0 1px var(--brass);
+  }
+  to {
+    left: 0;
+    top: 0;
+    width: 390px;
+    height: 318px;
+    border-radius: 0;
+    background-position: 70% center;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
+@keyframes shop-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes shop-fade-in-full {
+  to {
+    opacity: 1;
+  }
+}
