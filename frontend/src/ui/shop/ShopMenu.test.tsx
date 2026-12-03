@@ -260,6 +260,22 @@ test("MenuPage_RowsShowEffectRequirementAndColours", async () => {
   expect(within(blade).getByText("54,760")).toHaveClass("shop-menu__price--short")
 })
 
+// 負的加成寫成「魔防 -100」，不是「+-100」
+test("MenuPage_NegativeBonusKeepsItsSign", async () => {
+  const cursedAxe = {
+    ...ironSword,
+    itemId: "item-254",
+    name: "逆天之斧",
+    bonus: { ...ironSword.bonus, attack: 2500, magicDefense: -100 },
+  }
+  const api = createShopApi({ getShopGoods: vi.fn().mockResolvedValue([cursedAxe]) })
+  await renderShop({ api })
+  await enter("Lv 2 鐵砧鍛冶屋")
+  await openMenu()
+
+  expect(within(row("逆天之斧")).getByText("物攻 +2500、魔防 -100・1 孔")).toBeInTheDocument()
+})
+
 // 規格「Loading the shop screen」：商品讀取中仍能翻開，6 列空白、沒有書籤
 test("MenuPage_ShowsSkeletonWhileGoodsLoad", async () => {
   await renderShop({ api: createShopApi({ getShopGoods: vi.fn(never) }) })

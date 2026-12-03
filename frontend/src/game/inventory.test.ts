@@ -3,6 +3,7 @@ import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import type { InventoryItem } from "./inventory"
 import {
   bagSlotsOf,
+  bonusText,
   categoryLabel,
   errorMessage,
   holeMarks,
@@ -91,6 +92,14 @@ describe("holeMarks", () => {
 
   it("is empty without holes", () => {
     expect(holeMarks(makeItem())).toBe("")
+  })
+})
+
+describe("bonusText", () => {
+  it("keeps a single minus on negative bonuses", () => {
+    const bonus = { ...makeItem().bonus, attack: 2500, magicDefense: -100 }
+
+    expect(bonusText(bonus)).toBe("物攻 +2500、魔防 -100")
   })
 })
 

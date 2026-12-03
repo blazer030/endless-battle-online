@@ -1,5 +1,5 @@
 import { errorText, GenericErrorText } from "./errorText"
-import { formatNumber } from "./format"
+import { formatNumber, formatSigned } from "./format"
 import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
 import type { CharacterVo } from "./character"
@@ -330,7 +330,7 @@ export const bonusLabels: { key: keyof StatBonus; label: string }[] = [
 export const bonusText = (bonus: StatBonus) =>
   bonusLabels
     .filter(({ key }) => bonus[key] !== 0)
-    .map(({ key, label }) => `${label} +${bonus[key]}`)
+    .map(({ key, label }) => `${label} ${formatSigned(bonus[key])}`)
     .join("、")
 
 export const equippedIn = (inventory: Pick<InventoryVo, "equipment">, slot: EquipmentSlot) =>
