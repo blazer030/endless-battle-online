@@ -41,7 +41,7 @@
   - 失敗文字：`BAG_FULL` 帶分類名，其他原因沿用 `inventory.ts` 的文字。
   - 驗證：`cd frontend && pnpm check` 全綠。
   - 實作紀錄：規格的圓心範例照設計稿公式重算（624 → (259.0, 329.5)、700 → (266.7, 367.3)，原本兩列算錯）。書籤順序用 `shopCategories`（飾品、魔石、精鍊石也有位置，目前內容沒有）。道具效果列直接用 `effectRow` 的文字；跟 ShopFit 的兩處文字差異（千分位、擴充券說法）待使用者決定。
-- [ ] 2.3 翻書狀態機（需求「Menu book」；design「翻書模組自己管一個 Application」）：在 `src/game/book.ts` 先寫失敗測試 `src/game/book.test.ts`，再實作（鐵舖之後共用）。
+- [x] 2.3 翻書狀態機（需求「Menu book」；design「翻書模組自己管一個 Application」）：在 `src/game/book.ts` 先寫失敗測試 `src/game/book.test.ts`，再實作（鐵舖之後共用）。
   - closed → opening → open → closing → closed，翻頁 open → turning → open；
   - 動畫中忽略開、闔、換分類；
   - 初始化失敗時開書直接到 open、闔書直接到 closed；
