@@ -19,6 +19,12 @@ describe("effectRow", () => {
       "HP +50、SP +25",
     ],
     [
+      "補給千分位",
+      consumable({ supplyHealthPoints: 1500, supplyManaPoints: 300 }),
+      "回復",
+      "HP +1,500、SP +300",
+    ],
+    [
       "能力藥水",
       consumable({ consumable: "StatPotion", bonus: bonusOf({ strength: 3 }) }),
       "效果",
@@ -58,7 +64,7 @@ describe("effectRow", () => {
       "背包擴充券",
       consumable({ consumable: "BagExpansion", amount: 5 }),
       "效果",
-      "在「＋」格使用，該分類 +5 格",
+      "背包任一分類 +5 格",
     ],
     [
       "固定魔石",

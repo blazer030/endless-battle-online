@@ -38,8 +38,8 @@ const consumableEffect = (item: InventoryItem): EffectRow | null => {
       return {
         label: "回復",
         text: [
-          item.supplyHealthPoints > 0 ? `HP +${item.supplyHealthPoints}` : null,
-          item.supplyManaPoints > 0 ? `SP +${item.supplyManaPoints}` : null,
+          item.supplyHealthPoints > 0 ? `HP +${formatNumber(item.supplyHealthPoints)}` : null,
+          item.supplyManaPoints > 0 ? `SP +${formatNumber(item.supplyManaPoints)}` : null,
         ]
           .filter((part) => part !== null)
           .join("、"),
@@ -66,7 +66,7 @@ const consumableEffect = (item: InventoryItem): EffectRow | null => {
     case "Capture":
       return { label: "效果", text: `捕捉寵物・能力 ×${item.amount}` }
     case "BagExpansion":
-      return { label: "效果", text: `在「＋」格使用，該分類 +${item.amount} 格` }
+      return { label: "效果", text: `背包任一分類 +${item.amount} 格` }
     case "None":
       return null
   }
