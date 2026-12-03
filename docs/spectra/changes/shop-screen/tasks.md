@@ -1,0 +1,128 @@
+## 1. 後端：商店規格與依店列出商品
+
+- [ ] 1.1 補 `shop` 規格「Buying an item」的現況測試（規則不變）。
+  - 先逐條情境對照既有測試，對照結果寫在本任務的實作紀錄：`ShopTests`（`BuyCost_IsPriceTimesQuantity`、`CanBuy_RejectsInOrder`、`CanBuy_RejectsWhenBagWouldDiscard`）、`EconomyServiceTests`（`Buy_DeductsMoneyAndAddsToBag`、`Buy_StacksConsumables`、`Buy_RejectsWhenBagFull`、`Buy_RejectsNotForSaleAndPoorAndBadQuantity`、`Buy_ConflictWritesNothing`、`Buy_RollsBackMoneyWhenBagWriteFails`）、`EconomyEndpointsTests`（`Buy_DeductsMoneyAndAddsToBag`、`Buy_RefusesWhenWeaponCategoryFull`、`Economy_RequiresAuthentication`）。
+  - 缺的先寫。預期要新增（既有測試已涵蓋就只記對照）：
+    - `EconomyServiceTests.Buy_FillsStackThenOpensSlot`：持有 95 個未強化，買 10 → 99＋6；
+    - `EconomyEndpointsTests.Buy_AnyShopLevel`：Lv1 角色買 shopLevel 7 的道具成功；
+    - `EconomyServiceTests.Buy_IgnoresRequirements`：力量不足照樣買得到。
+  - 這些描述現況，應該直接綠；若有紅的，停下回報，代表規格與現況不符。
+  - 驗證：`cd backend && dotnet test --filter-class "*EconomyServiceTests"`、`"*EconomyEndpointsTests"`、`"*ShopTests"` 全綠。
+- [ ] 1.2 新增 `GET /api/shop/{level}`（需求「Shop goods」；design「商店 API 依店一次拿全部分類」「商品欄位跟背包道具一致，詳情卡共用」）。
+  - 先寫失敗測試：
+    - `EconomyEndpointsTests.ShopGoods_ListsEveryCategoryInContentOrder`：`TestContent/items.json` 補一個 Lv1 道具與一個 Lv1 身體裝備，驗證全分類、依內容順序、`contentOrder` 正確、不含其他等級與不可買的；
+    - `ShopGoods_CarriesItemFields`：補給的 `consumable`／`supplyHealthPoints`、捕捉器的 `amount`、裝備的 `holes`／`refineMax`；
+    - `ShopGoods_RejectsLevelOutOfRange`：0 與 8 → `INVALID_LEVEL`；
+    - `Economy_RequiresAuthentication` 加 `GET /api/shop/1`；
+    - `EconomyServiceTests.List_RejectsLevelOutOfRange` 改呼叫新的 `List(level)`。
+  - 實作：`IGameContent.ItemsForShop(level)` 與 `JsonGameContent`、`ShopService.List(level)`、`ShopEndpoints` 新路由與 `ShopItemResponse` 新欄位。
+  - 舊路由 `GET /api/shop?category&level` 這次先留著（舊商店子頁還在用，見 5.2），它的回應欄位也照舊。
+  - `dotnet build` 會重產 `backend/openapi/`。
+  - 驗證：`cd backend && dotnet test --filter-class "*EconomyEndpointsTests"` 全綠。[after: 1.1]
+
+## 2. 前端資料與純函式
+
+- [ ] 2.1 前端讀得到一家店的商品（需求「Shop goods」；design「商品欄位跟背包道具一致，詳情卡共用」）。
+  - `cd frontend && pnpm generate:api` 重產 `src/api/schema.ts`；`admin/src/api/schema.ts` 若有變化也重產，並跑 admin 的 `pnpm check`。
+  - 先寫失敗測試 `client.test.ts` 的 `getShopGoods_ConvertsToInventoryItems`：轉成背包 `InventoryItem` 同形的 VO（數量 1、`refineLevel` 0、`sockets` 空、`elixir`／`stone`／`key` 為 null、`refineRanges` 空、`contentOrder` 照帶），呼叫 `GET /api/shop/{level}`。
+  - 再加 `api.getShopGoods(level)`。舊的 `getShop` 這次先留著。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 1.2]
+- [ ] 2.2 商店頁的純模型 `src/game/shop.ts`（需求「Shop list」「Entering and leaving the shop screen」「Menu page」「Purchase card」「Purchase feedback」「Shop screen layout」；design「店資料放前端」「回饋與失敗文字」）。先在 `src/game/shop.test.ts` 寫失敗測試，再實作：
+  - 店資料表 7 列（店名、店長、三句台詞，照 `shop-screen` 規格的表）；
+  - `shopRevealOrigin`（圓心範例表三列）；
+  - `menuTop`（624→356、780→384）；
+  - `bookmarkCategories`（依商品分類照武器→頭部→身體→手部→腳部→道具→材料，只列有的；規格書籤表的 Lv1、Lv2、Lv7 三種情況）；
+  - 清單列：效果列「物攻 +280、魔攻 +100・1 孔」、道具沿用 `effectRow`、材料沒有；條件列「需要 力量 211、智力 85」與紅字判斷（照 `detailRequirements` 對基礎能力）；價錢紅字（價錢 > 金錢）；
+  - 數量：裝備固定 1，可疊的 1～99，−、+、+10 的停用；合計與錢不夠；
+  - 提示文字「買了 X，放進背包」與「 ×N」；
+  - 失敗文字：`BAG_FULL` 帶分類名，其他原因沿用 `inventory.ts` 的文字。
+  - 驗證：`cd frontend && pnpm check` 全綠。
+- [ ] 2.3 翻書狀態機（需求「Menu book」；design「翻書模組自己管一個 Application」）：在 `src/game/book.ts` 先寫失敗測試 `src/game/book.test.ts`，再實作（鐵舖之後共用）。
+  - closed → opening → open → closing → closed，翻頁 open → turning → open；
+  - 動畫中忽略開、闔、換分類；
+  - 初始化失敗時開書直接到 open、闔書直接到 closed；
+  - 各階段對應的台詞：開書句、闔書句、平常的招呼、翻開時隱藏。
+  - 驗證：`cd frontend && pnpm check` 全綠。
+
+## 3. 設計素材
+
+- [ ] 3.1 商店頁的設計素材與色票（design「Design Source」「硬規則」）。
+  - 從 `.spectra/design-cache/shop-screen/ShopFit.dc.html` 的新比例覆寫段與它引用的 HomeJ 規則，列出要用的素材（7 張店面背景、7 個店長立繪、菜單封面與內頁、紙頁、書籤四色、皮扣帶、購買印章、× 鈕、櫃檯與後板、對話框、相框、錢袋）。
+  - 用 `cd tools/assets && pnpm cli design shop <名稱> <來源圖>` 轉到 `frontend/src/assets/shop/`，在本任務的實作紀錄記下每張的實際大小。單張超過 200 KB 的調 `--max-width`；分類圖示沿用 `frontend/src/assets/bag/icon-*.webp`。
+  - 新色碼加進 `src/ui/theme.css`；Pixi 會用到的鍵加進 `src/render/palette.ts`，數值要跟 CSS 一致（`theme.test.ts` 會比對）。
+  - `docs/art/README.md` 補商店素材清單。
+  - 驗證：`cd frontend && pnpm check` 全綠（含 `theme.test.ts`）。
+
+## 4. PixiJS 翻書模組
+
+- [ ] 4.1 共用翻書模組（需求「Menu book」；design「翻書模組自己管一個 Application」）。
+  - 在 `src/render/` 寫開書、闔書、翻一頁，沿用設計稿帳簿的做法：
+    - 封面貼圖用 canvas 2D 畫名牌（等字型載入），紙頁收在封面不透明範圍內，封面與紙頁共用轉軸；
+    - 整頁 390×H、透視中心 y＝H/2，書從 `menuTop` 的位置開始；
+    - 結束時先讓 DOM 內頁出來，畫布多蓋兩幀再收。
+  - 時長放 `src/motion/timings.ts`。
+  - 模組在呼叫端掛載時建立一個 `Application`、卸載時銷毀；建立失敗時回報，呼叫端改用狀態機的直接切換。
+  - `Application` 一律透過 `src/render/pixiHost.ts` 的 `createPixiHost` 建立（回傳 `{ application, dispose }`，失敗回 null），翻書模組不直接 `new Application`；之後改全域共用只改這個函式。
+  - 測試（jsdom 沒有 WebGL）：
+    - `bookFlip_FailsGracefullyWithoutWebGL`：建立失敗時回報、不丟例外；
+    - `bookFlip_DestroysApplicationOnDispose`：用假的 Application 驗證卸載時銷毀。
+  - 動畫本身在 5.3 與 6.4 實機逐格確認。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.3]
+
+## 5. 商店頁
+
+- [ ] 5.1 商店頁的進出、讀取與店列表（需求「Entering and leaving the shop screen」「Loading the shop screen」「Shop list」「Scroll hints」「Facilities open the old tabbed screen」；design「打開時讀角色與背包，進店讀商品」）。
+  - 先寫失敗測試 `src/ui/shop/ShopScreen.test.tsx` 與 `GameScreen.test.tsx`：
+    - 「商店街」打開商店頁、不出現舊外殼；圓心照 `shopRevealOrigin`；
+    - 「市集」收回後城鎮停在市集，並帶回最新角色；
+    - 打開時讀角色與背包；讀取中金錢不寫字；讀取失敗顯示一句加「再試一次」，按了重讀；
+    - 列表 7 張卡有 Lv、店名、店長名字，沒有商品數與價格；
+    - 列表在區內捲動，捲動提示在頂端只出下緣（`useScrollHints`）。
+  - 實作 `frontend/src/ui/shop/` 的 `ShopScreen` 與店列表，`GameScreen` 的 revealed 加上 `shop`（第 1 段、`shopRevealOrigin`）。
+  - 店列表的背景與立繪在打開商店街時預載（`src/ui/stage/screenImages.ts`）。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.2, 3.1]
+- [ ] 5.2 進店、菜單與書頁（需求「Inside a shop」「Menu book」「Menu page」「Loading the shop screen」「Scroll hints」「Shop screen layout」）。
+  - 先寫失敗測試：
+    - 點卡片放大後進店，有店長、招呼語、金錢、菜單名牌「Lv 2 鐵砧鍛冶屋」；「商店街」回列表；
+    - 進店讀 `getShopGoods(level)`，同一次打開讀過的店不重讀；
+    - 開書時台詞換成開書句、翻開後對話框隱藏、闔書句；
+    - 書籤照該店分類、第一個選中，換書籤顯示該分類商品；
+    - 清單列的品名、價錢、效果列、條件列與紅字；
+    - 讀取中 6 列空白列、沒有書籤；讀取失敗「商品的資料讀不到。」加「再試一次」，按了重讀；
+    - 皮扣帶闔上。
+  - 翻書用 4.1 的模組；測試環境走狀態機的直接切換。
+  - 版位照 Design Source（菜單 `menuTop`、書頁各區 top／bottom）。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 4.1, 5.1]
+- [ ] 5.3 購買卡與購買回饋（需求「Purchase card」「Purchase feedback」；design「回饋與失敗文字」）。
+  - 先寫失敗測試：
+    - 點一列打開購買卡，再點同一列或「×」關閉；
+    - 裝備列出兩件有的所有能力與差值（「物攻 +50」「▲13」，用 `bonusDifferences`）、條件紅字但印章可按、沒有條件寫「無」；
+    - 道具顯示效果列與數量列（−、+、+10、上下限停用），裝備沒有數量列；
+    - 合計超過金錢時紅字、印章停用、不送請求；
+    - 成功：送 `buy(itemId, quantity)`，購買卡關閉、重讀角色、金錢更新、提示「買了 300HP回復劑 ×5，放進背包」停 2.4 秒；
+    - 失敗：等待墨點、`BAG_FULL` 彈窗「哎呀，武器的格子已經滿了……」，確定後購買卡還在；
+    - 關閉商店把最新角色交回。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.2]
+
+## 6. 舊外殼與收尾
+
+- [ ] 6.1 舊外殼拿掉商店子頁（需求「Facilities open the old tabbed screen」；design「舊外殼拿掉商店子頁」）。
+  - 先把 `ShopAndForgeScreen.test.tsx`、`AdventureScreen.test.tsx`、`GameScreen.test.tsx` 改成新情境：
+    - 「鐵舖」打開時只有鍛造、沒有「商店」子頁；
+    - `town-screen` 情境裡原本「從市集開商店街」的，改成「從公會前開鐵舖」。
+  - 確認測試紅了，再刪掉商店子頁、`getShop` 的使用與 `SubPage` 的 `"shop"`；`GameScreen` 的 `facilityViews` 拿掉 `shop`。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.3]
+- [ ] 6.2 刪掉舊的商店清單路由（需求「Shop goods」的 Old route is gone）。
+  - 先寫失敗測試 `EconomyEndpointsTests.ShopGoods_OldRouteIsGone`：`GET /api/shop?category=Weapon&level=1` 不再回商品清單。
+  - `Buy_OnlyShopSellableByLevel` 改用新路由；`Economy_RequiresAuthentication` 拿掉舊路徑。
+  - 再刪後端舊路由與只有它用的程式；重產 `backend/openapi/` 與 `schema.ts`，刪前端的 `getShop` 與 `ShopItemVo`。前後端同一個 commit，重產後舊型別就不存在了。
+  - 驗證：後端 `dotnet test --filter-class "*EconomyEndpointsTests"` 與前端 `pnpm check` 全綠。[after: 6.1]
+- [ ] 6.3 `ShopAndForgeScreen` 改名為 `ForgeScreen`（結構性變更，單獨以 ♻️ refactor commit）。
+  - 一起改的：元件、檔案、CSS class 前綴、測試檔，以及 `AdventureScreen`／`GameScreen` 的引用。
+  - 改名前後 `cd frontend && pnpm check` 都要綠。[after: 6.2]
+- [ ] 6.4 文件與實機對照。
+  - `.claude/skills/ebo-canvas` 的板子表加 ShopFit。
+  - `CLAUDE.md` 遊戲前端第 6 條改成「同一時間只有一個 Pixi `Application`：各畫面掛載時建立、卸載時銷毀；Pixi `Text` 一律明確指定 `resolution: window.devicePixelRatio`」（design「翻書模組自己管一個 Application」）。
+  - 用 `cd frontend && pnpm dev` 與 API 跑起來，在內建瀏覽器以 390×624、390×700、390×780 截圖，對照 `.design-work/shots/sf2-<state>.png`：店列表、進店、菜單翻開（逐格看開書與換書籤的畫面）、Lv5 武器捲動、購買卡（武器、道具）、錢不夠、成功提示、背包滿、讀取失敗。
+  - 每一處差異記在本任務的實作紀錄並修正；跟設計衝突的停下討論。[after: 6.3]
+- [ ] 6.5 `./scripts/check.sh` exit code 0。[after: 6.4]
