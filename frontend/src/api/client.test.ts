@@ -4,9 +4,11 @@ import type { CreateCharacterCommand } from "../game/character"
 import { BuffVo } from "../game/buffs"
 import { InnBookVo } from "../game/inn"
 import {
+  emptyBonus,
   makeCharacter,
   makeInventory,
   makeHonourShop,
+  makeItem,
   makeMercenaryOverview,
   makeMissionBoard,
   makePets,
@@ -526,4 +528,44 @@ test("bookInn_PostsTheRoomId", async () => {
     "/api/inn/book",
     expect.objectContaining({ method: "POST", body: JSON.stringify({ roomId: "bulwark-room" }) }),
   )
+})
+
+// 一家店的商品轉成背包道具同形：數量 1、沒有精鍊與魔石，詳情卡共用
+test("getShopGoods_ConvertsToInventoryItems", async () => {
+  const goods = {
+    itemId: "item-224",
+    name: "300HP回復劑",
+    category: "Consumable",
+    consumable: "Supply",
+    price: 14,
+    bonus: emptyBonus,
+    requires: { strength: 0, intelligence: 0, agility: 0, charisma: 0 },
+    holes: 0,
+    refineMax: 0,
+    supplyHealthPoints: 300,
+    supplyManaPoints: 0,
+    amount: 0,
+    contentOrder: 218,
+  }
+  const fetchMock = vi.fn().mockResolvedValue(jsonResponse([goods]))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  const items = await client.getShopGoods(4)
+
+  const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+  expect([init.method, path]).toEqual(["GET", "/api/shop/4"])
+  expect(items).toEqual([
+    makeItem({
+      inventoryId: 0,
+      itemId: "item-224",
+      name: "300HP回復劑",
+      category: "Consumable",
+      consumable: "Supply",
+      bonus: emptyBonus,
+      refineMax: 0,
+      supplyHealthPoints: 300,
+      price: 14,
+      contentOrder: 218,
+    }),
+  ])
 })

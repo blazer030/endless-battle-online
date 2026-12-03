@@ -202,6 +202,57 @@ export const ShopItemConverter = {
   },
 }
 
+const zeroBonus: StatBonus = {
+  strength: 0,
+  intelligence: 0,
+  life: 0,
+  vitality: 0,
+  agility: 0,
+  charisma: 0,
+  faith: 0,
+  attack: 0,
+  magicAttack: 0,
+  defense: 0,
+  magicDefense: 0,
+  maxHealthPoints: 0,
+}
+
+// 商店商品不在背包裡：背包編號 0、數量 1，沒有精鍊、魔石與附加資訊
+export const ShopGoodsConverter = {
+  toVo(value: unknown, path = "shopGoods"): InventoryItem {
+    const dto = parseObject(value, path)
+    return {
+      inventoryId: 0,
+      itemId: parseString(dto.itemId, `${path}.itemId`),
+      name: parseString(dto.name, `${path}.name`),
+      category: parseOneOf(dto.category, itemCategoryIds, `${path}.category`),
+      consumable: parseOneOf(dto.consumable, consumableKinds, `${path}.consumable`),
+      quantity: 1,
+      bonus: toStatBonus(dto.bonus, `${path}.bonus`),
+      requires: toRequirement(dto.requires, `${path}.requires`),
+      jobId: null,
+      supplyHealthPoints: parseNumber(dto.supplyHealthPoints, `${path}.supplyHealthPoints`),
+      supplyManaPoints: parseNumber(dto.supplyManaPoints, `${path}.supplyManaPoints`),
+      amount: parseNumber(dto.amount, `${path}.amount`),
+      refineLevel: 0,
+      refineMax: parseNumber(dto.refineMax, `${path}.refineMax`),
+      refineBonus: zeroBonus,
+      holes: parseNumber(dto.holes, `${path}.holes`),
+      sockets: [],
+      price: parseNumber(dto.price, `${path}.price`),
+      bound: false,
+      refineStoneLevel: null,
+      enhanced: false,
+      weaponSkill: null,
+      contentOrder: parseNumber(dto.contentOrder, `${path}.contentOrder`),
+      elixir: null,
+      stone: null,
+      refineRanges: [],
+      key: null,
+    }
+  },
+}
+
 export const ItemUseConverter = {
   toVo(value: unknown, path = "itemUse"): ItemUseVo {
     const dto = parseObject(value, path)

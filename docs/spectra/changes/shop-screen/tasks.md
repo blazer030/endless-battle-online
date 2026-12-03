@@ -24,11 +24,12 @@
 
 ## 2. 前端資料與純函式
 
-- [ ] 2.1 前端讀得到一家店的商品（需求「Shop goods」；design「商品欄位跟背包道具一致，詳情卡共用」）。
+- [x] 2.1 前端讀得到一家店的商品（需求「Shop goods」；design「商品欄位跟背包道具一致，詳情卡共用」）。
   - `cd frontend && pnpm generate:api` 重產 `src/api/schema.ts`；`admin/src/api/schema.ts` 若有變化也重產，並跑 admin 的 `pnpm check`。
   - 先寫失敗測試 `client.test.ts` 的 `getShopGoods_ConvertsToInventoryItems`：轉成背包 `InventoryItem` 同形的 VO（數量 1、`refineLevel` 0、`sockets` 空、`elixir`／`stone`／`key` 為 null、`refineRanges` 空、`contentOrder` 照帶），呼叫 `GET /api/shop/{level}`。
   - 再加 `api.getShopGoods(level)`。舊的 `getShop` 這次先留著。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 1.2]
+  - 實作紀錄：`schema.ts` 已在 1.2 重產。轉換寫在 `inventoryData.ts` 的 `ShopGoodsConverter`，背包編號 0、`refineBonus` 全 0；測試替身（`AdventureScreen`、`useAdventureLoop`、`App`）補 `getShopGoods`。
 - [ ] 2.2 商店頁的純模型 `src/game/shop.ts`（需求「Shop list」「Entering and leaving the shop screen」「Menu page」「Purchase card」「Purchase feedback」「Shop screen layout」；design「店資料放前端」「回饋與失敗文字」）。先在 `src/game/shop.test.ts` 寫失敗測試，再實作：
   - 店資料表 7 列（店名、店長、三句台詞，照 `shop-screen` 規格的表）；
   - `shopRevealOrigin`（圓心範例表三列）；

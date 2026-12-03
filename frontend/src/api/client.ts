@@ -11,6 +11,7 @@ import type { MissionBoardVo, MissionCompletionVo } from "../game/missions"
 import type { ForgeResultVo, RecipeVo, SynthesisVo, UnsocketVo } from "../game/forge"
 import type {
   EquipmentSlot,
+  InventoryItem,
   InventoryVo,
   ItemCategory,
   ItemUseVo,
@@ -35,7 +36,12 @@ import {
   SynthesisConverter,
   UnsocketConverter,
 } from "./forgeData"
-import { InventoryConverter, ItemUseConverter, ShopItemConverter } from "./inventoryData"
+import {
+  InventoryConverter,
+  ItemUseConverter,
+  ShopGoodsConverter,
+  ShopItemConverter,
+} from "./inventoryData"
 import {
   HonourShopConverter,
   MercenaryHireConverter,
@@ -87,6 +93,7 @@ export type ApiClient = {
   unequip: (slot: EquipmentSlot) => Promise<InventoryVo>
   useItem: (inventoryId: number) => Promise<ItemUseVo>
   getShop: (category: ItemCategory, level: number) => Promise<ShopItemVo[]>
+  getShopGoods: (level: number) => Promise<InventoryItem[]>
   buy: (itemId: string, quantity: number) => Promise<InventoryVo>
   sell: (inventoryId: number, quantity: number) => Promise<InventoryVo>
   // 用一張擴充券加大某一類背包
@@ -275,6 +282,12 @@ export const createApiClient = (options: {
         ),
         "shop",
         (item, path) => ShopItemConverter.toVo(item, path),
+      ),
+    getShopGoods: async (level) =>
+      parseArray(
+        await requestJson<unknown>(`/api/shop/${level}`, "GET"),
+        "shopGoods",
+        (item, path) => ShopGoodsConverter.toVo(item, path),
       ),
     buy: (itemId, quantity) => requestInventory("/api/shop/buy", "POST", { itemId, quantity }),
     sell: (inventoryId, quantity) =>
