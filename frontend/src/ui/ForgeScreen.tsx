@@ -3,15 +3,15 @@ import { ApiError, type ApiClient } from "../api/client"
 import { GenericErrorText } from "../game/errorText"
 import { errorMessage, type InventoryVo } from "../game/inventory"
 import type { CharacterVo } from "../game/character"
-import "./ShopAndForgeScreen.css"
+import "./ForgeScreen.css"
 import { ForgePage, type ForgeApi } from "./ForgePage"
 import { TabPanel, Tabs, type Mutate } from "./bagWidgets"
 import { usePanelRefresh } from "./usePanelRefresh"
 
-export type ShopAndForgeApi = Pick<ApiClient, "getInventory" | "getMyCharacter" | keyof ForgeApi>
+export type ForgeScreenApi = Pick<ApiClient, "getInventory" | "getMyCharacter" | keyof ForgeApi>
 
 type Props = {
-  api: ShopAndForgeApi
+  api: ForgeScreenApi
   character: CharacterVo
   onCharacterChanged: (character: CharacterVo) => void
   // 戰報有掉落、喝藥水、捕捉或傭兵報告時遞增，開著的背包跟著重新載入
@@ -26,12 +26,7 @@ const subPages: { id: SubPage; label: string }[] = [{ id: "forge", label: "鍛�
 const describeError = (error: unknown) =>
   error instanceof ApiError ? errorMessage(error.reasons) : GenericErrorText
 
-export function ShopAndForgeScreen({
-  api,
-  character,
-  onCharacterChanged,
-  refreshSignal = 0,
-}: Props) {
+export function ForgeScreen({ api, character, onCharacterChanged, refreshSignal = 0 }: Props) {
   const tabsId = useId()
   const [page, setPage] = useState<SubPage>("forge")
   const [inventory, setInventory] = useState<InventoryVo | null>(null)
@@ -80,7 +75,7 @@ export function ShopAndForgeScreen({
   )
 
   return (
-    <div className="shop-forge">
+    <div className="forge-screen">
       <Tabs
         id={tabsId}
         label="背包分頁"
@@ -91,7 +86,7 @@ export function ShopAndForgeScreen({
       />
       <TabPanel tabsId={tabsId} selected={page}>
         {loadError ? (
-          <div className="shop-forge__card">
+          <div className="forge-screen__card">
             <p className="error" role="alert">
               無法載入背包。
             </p>
@@ -102,7 +97,7 @@ export function ShopAndForgeScreen({
             </div>
           </div>
         ) : inventory === null ? (
-          <p className="shop-forge__empty">載入中…</p>
+          <p className="forge-screen__empty">載入中…</p>
         ) : (
           renderPage(inventory)
         )}

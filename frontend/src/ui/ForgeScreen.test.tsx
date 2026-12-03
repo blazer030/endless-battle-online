@@ -7,7 +7,7 @@ import type { InventoryVo } from "../game/inventory"
 import type { CharacterVo } from "../game/character"
 import { emptyBonus, makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import { PanelRefreshMilliseconds } from "../motion/timings"
-import { ShopAndForgeScreen, type ShopAndForgeApi } from "./ShopAndForgeScreen"
+import { ForgeScreen, type ForgeScreenApi } from "./ForgeScreen"
 
 const sword = makeItem({ inventoryId: 1, name: "測試劍" })
 const heavySword = makeItem({
@@ -53,7 +53,7 @@ const inventory: InventoryVo = makeInventory([sword, heavySword, potion, strengt
   ],
 })
 
-const createFakeApi = (overrides: Partial<ShopAndForgeApi> = {}): ShopAndForgeApi => ({
+const createFakeApi = (overrides: Partial<ForgeScreenApi> = {}): ForgeScreenApi => ({
   getInventory: vi.fn().mockResolvedValue(inventory),
   getMyCharacter: vi.fn().mockResolvedValue(makeCharacter({ money: 10 })),
   refine: vi.fn().mockResolvedValue({ success: true, inventory }),
@@ -68,13 +68,11 @@ const createFakeApi = (overrides: Partial<ShopAndForgeApi> = {}): ShopAndForgeAp
 })
 
 const renderScreen = (
-  api: ShopAndForgeApi = createFakeApi(),
+  api: ForgeScreenApi = createFakeApi(),
   character: CharacterVo = makeCharacter({ money: 1000 }),
 ) => {
   const onCharacterChanged = vi.fn()
-  render(
-    <ShopAndForgeScreen api={api} character={character} onCharacterChanged={onCharacterChanged} />,
-  )
+  render(<ForgeScreen api={api} character={character} onCharacterChanged={onCharacterChanged} />)
   return { api, onCharacterChanged }
 }
 
@@ -84,7 +82,7 @@ const openSubPage = async (name: string) => {
 
 // 規格 town-screen：Bag tab has no inn sub-page、Bag tab has no honour sub-page——旅館、勳章所改從城鎮進
 // 規格 town-screen：Bag tab keeps only the forge——商店改到商店街的新畫面
-test("ShopAndForgeScreen_OffersOnlyTheForge", async () => {
+test("ForgeScreen_OffersOnlyTheForge", async () => {
   renderScreen()
 
   const tabs = within(await screen.findByRole("tablist", { name: "背包分頁" })).getAllByRole("tab")
@@ -97,7 +95,7 @@ test("ShopAndForgeScreen_OffersOnlyTheForge", async () => {
   expect(screen.queryByRole("tab", { name: "商店" })).not.toBeInTheDocument()
 })
 
-test("ShopAndForgeScreen_ShowsRetry_WhenInventoryFailsToLoad", async () => {
+test("ForgeScreen_ShowsRetry_WhenInventoryFailsToLoad", async () => {
   const api = createFakeApi({
     getInventory: vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(inventory),
   })
@@ -168,7 +166,7 @@ const crystal: RecipeVo = {
 }
 
 const renderForge = async (
-  overrides: Partial<ShopAndForgeApi> = {},
+  overrides: Partial<ForgeScreenApi> = {},
   character: CharacterVo = makeCharacter({ money: 5000 }),
 ) => {
   const rendered = renderScreen(
@@ -183,7 +181,7 @@ const renderForge = async (
   return rendered
 }
 
-test("ShopAndForgeScreen_ForgeRefineSendsBodyAndShowsSuccess", async () => {
+test("ForgeScreen_ForgeRefineSendsBodyAndShowsSuccess", async () => {
   const refined = makeInventory(forgeItems.slice(1), {
     equipment: [{ slot: "Weapon", quantity: 1, item: { ...wornSword, refineLevel: 3 } }],
   })
@@ -206,7 +204,7 @@ test("ShopAndForgeScreen_ForgeRefineSendsBodyAndShowsSuccess", async () => {
   expect(onCharacterChanged).toHaveBeenCalled()
 })
 
-test("ShopAndForgeScreen_ForgeRefineFailureNamesTheLostStone", async () => {
+test("ForgeScreen_ForgeRefineFailureNamesTheLostStone", async () => {
   const { api } = await renderForge({
     refine: vi.fn().mockResolvedValue({ success: false, inventory: forgeInventory }),
   })
@@ -221,7 +219,7 @@ test("ShopAndForgeScreen_ForgeRefineFailureNamesTheLostStone", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("精鍊失敗，安全石消失了。")
 })
 
-test("ShopAndForgeScreen_ForgeRefineDisablesMismatchedStonesAndMissingSafeStone", async () => {
+test("ForgeScreen_ForgeRefineDisablesMismatchedStonesAndMissingSafeStone", async () => {
   const withoutSafeStone = makeInventory(
     forgeItems.filter((item) => item.itemId !== "safe-refine-stone"),
     { equipment: [{ slot: "Weapon", quantity: 1, item: wornSword }] },
@@ -234,7 +232,7 @@ test("ShopAndForgeScreen_ForgeRefineDisablesMismatchedStonesAndMissingSafeStone"
   expect(screen.getByRole("button", { name: "精鍊" })).toBeDisabled()
 })
 
-test("ShopAndForgeScreen_ForgeRefineStopsAtRefineMax", async () => {
+test("ForgeScreen_ForgeRefineStopsAtRefineMax", async () => {
   await renderForge()
 
   await user.selectOptions(screen.getByRole("combobox", { name: "選擇裝備" }), "測試劍 +0")
@@ -247,7 +245,7 @@ test("ShopAndForgeScreen_ForgeRefineStopsAtRefineMax", async () => {
   expect(screen.getByRole("button", { name: "精鍊" })).toBeDisabled()
 })
 
-test("ShopAndForgeScreen_ForgeMergesRefineStones", async () => {
+test("ForgeScreen_ForgeMergesRefineStones", async () => {
   const { api } = await renderForge()
 
   const merge = screen.getByRole("region", { name: "精鍊石合成" })
@@ -259,7 +257,7 @@ test("ShopAndForgeScreen_ForgeMergesRefineStones", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("精鍊石合成成功！")
 })
 
-test("ShopAndForgeScreen_ForgeSocketSendsHoleAndStone", async () => {
+test("ForgeScreen_ForgeSocketSendsHoleAndStone", async () => {
   const { api } = await renderForge()
   await user.click(screen.getByRole("tab", { name: "鑲嵌" }))
 
@@ -273,7 +271,7 @@ test("ShopAndForgeScreen_ForgeSocketSendsHoleAndStone", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("鑲嵌成功！")
 })
 
-test("ShopAndForgeScreen_ForgeUnsocketAndDrillNarrateTheRoll", async () => {
+test("ForgeScreen_ForgeUnsocketAndDrillNarrateTheRoll", async () => {
   const { api } = await renderForge({
     unsocket: vi
       .fn()
@@ -291,7 +289,7 @@ test("ShopAndForgeScreen_ForgeUnsocketAndDrillNarrateTheRoll", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("打洞失敗。")
 })
 
-test("ShopAndForgeScreen_ForgeDrillDisabledAtFourHoles", async () => {
+test("ForgeScreen_ForgeDrillDisabledAtFourHoles", async () => {
   const fourHoles = makeInventory(forgeItems, {
     equipment: [{ slot: "Weapon", quantity: 1, item: { ...wornSword, holes: 4 } }],
   })
@@ -313,21 +311,21 @@ const lockedRecipeLine = async (completed: boolean) => {
   return (await screen.findByText(/剛龍巨斧．極/)).closest("li") as HTMLElement
 }
 
-test("ShopAndForgeScreen_LockedRecipeIsListedAndDisabled", async () => {
+test("ForgeScreen_LockedRecipeIsListedAndDisabled", async () => {
   const line = await lockedRecipeLine(false)
 
   expect(within(line).getByText("需完成「玉鋼之力」")).toBeInTheDocument()
   expect(within(line).getByRole("button", { name: /合成/ })).toBeDisabled()
 })
 
-test("ShopAndForgeScreen_UnlockedRecipeCanBeUsed", async () => {
+test("ForgeScreen_UnlockedRecipeCanBeUsed", async () => {
   const line = await lockedRecipeLine(true)
 
   expect(within(line).queryByText("需完成「玉鋼之力」")).not.toBeInTheDocument()
   expect(within(line).getByRole("button", { name: /合成/ })).toBeEnabled()
 })
 
-test("ShopAndForgeScreen_ForgeSynthesizeSendsRecipeAndAttempts", async () => {
+test("ForgeScreen_ForgeSynthesizeSendsRecipeAndAttempts", async () => {
   const { api } = await renderForge({
     synthesize: vi
       .fn()
@@ -349,7 +347,7 @@ test("ShopAndForgeScreen_ForgeSynthesizeSendsRecipeAndAttempts", async () => {
   expect(api.getMyCharacter).toHaveBeenCalled()
 })
 
-test("ShopAndForgeScreen_ForgeSynthesizeDisabledWithoutMaterials", async () => {
+test("ForgeScreen_ForgeSynthesizeDisabledWithoutMaterials", async () => {
   await renderForge()
   await user.click(screen.getByRole("tab", { name: "合成" }))
 
@@ -358,7 +356,7 @@ test("ShopAndForgeScreen_ForgeSynthesizeDisabledWithoutMaterials", async () => {
   expect(within(line).getByRole("button", { name: "合成（1,000 金錢上限）" })).toBeDisabled()
 })
 
-test("ShopAndForgeScreen_ForgeShowsMappedErrorReasons", async () => {
+test("ForgeScreen_ForgeShowsMappedErrorReasons", async () => {
   await renderForge({
     refine: vi.fn().mockRejectedValue(new ApiError(400, ["WRONG_STONE_LEVEL"])),
   })
@@ -370,7 +368,7 @@ test("ShopAndForgeScreen_ForgeShowsMappedErrorReasons", async () => {
 })
 
 // spec game-api-contract：Unknown code in the front end
-test("ShopAndForgeScreen_UnknownCodeShowsGenericText", async () => {
+test("ForgeScreen_UnknownCodeShowsGenericText", async () => {
   await renderForge({
     refine: vi.fn().mockRejectedValue(new ApiError(400, ["SOMETHING_NEW"])),
   })
@@ -381,7 +379,7 @@ test("ShopAndForgeScreen_UnknownCodeShowsGenericText", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("發生錯誤，請稍後再試")
 })
 
-test("ShopAndForgeScreen_ForgeHoleNamesItsStoneWithoutABagCopy", async () => {
+test("ForgeScreen_ForgeHoleNamesItsStoneWithoutABagCopy", async () => {
   const chaosSword = {
     ...wornSword,
     sockets: [{ hole: 1, stoneId: "chaos-stone", stoneName: "混沌魔石", rolled: emptyBonus }],
@@ -405,7 +403,7 @@ test("ShopAndForgeScreen_ForgeHoleNamesItsStoneWithoutABagCopy", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("拆除後混沌魔石消失了。")
 })
 
-test("ShopAndForgeScreen_ForgeSynthesizeNeedsMoneyForEveryAttempt", async () => {
+test("ForgeScreen_ForgeSynthesizeNeedsMoneyForEveryAttempt", async () => {
   await renderForge({}, makeCharacter({ money: 1500 }))
   await user.click(screen.getByRole("tab", { name: "合成" }))
 
@@ -424,7 +422,7 @@ test("ShopAndForgeScreen_ForgeSynthesizeNeedsMoneyForEveryAttempt", async () => 
   expect(within(exact).getByRole("button", { name: "合成（2,000 金錢上限）" })).toBeEnabled()
 })
 
-test("ShopAndForgeScreen_ForgeToolButtonsNeedTheirTools", async () => {
+test("ForgeScreen_ForgeToolButtonsNeedTheirTools", async () => {
   const withoutTools = makeInventory(
     forgeItems.filter((item) => item.itemId !== "item-1378" && item.itemId !== "item-3361"),
     { equipment: [{ slot: "Weapon", quantity: 1, item: wornSword }] },
@@ -437,7 +435,7 @@ test("ShopAndForgeScreen_ForgeToolButtonsNeedTheirTools", async () => {
   expect(screen.getByRole("button", { name: "打洞（需要鑽孔器，8%）" })).toBeDisabled()
 })
 
-test("ShopAndForgeScreen_ForgeSynthesizeUsesTheRecipeCost", async () => {
+test("ForgeScreen_ForgeSynthesizeUsesTheRecipeCost", async () => {
   await renderForge(
     { getRecipes: vi.fn().mockResolvedValue([{ ...ingot, costPerAttempt: 500 }]) },
     makeCharacter({ money: 1000 }),
@@ -450,7 +448,7 @@ test("ShopAndForgeScreen_ForgeSynthesizeUsesTheRecipeCost", async () => {
   expect(within(line).getByRole("button", { name: "合成（1,000 金錢上限）" })).toBeEnabled()
 })
 
-test("ShopAndForgeScreen_ForgeMergesDifferentRefineStones", async () => {
+test("ForgeScreen_ForgeMergesDifferentRefineStones", async () => {
   const arcane = makeItem({
     inventoryId: 32,
     itemId: "arcane-refine-stone-lv2",
@@ -492,12 +490,12 @@ test("ShopAndForgeScreen_ForgeMergesDifferentRefineStones", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("異類合成成功！")
 })
 
-test("ShopAndForgeScreen_ReloadsOnDropSignalAtMostOncePerFiveSeconds", async () => {
+test("ForgeScreen_ReloadsOnDropSignalAtMostOncePerFiveSeconds", async () => {
   vi.useFakeTimers()
   try {
     const api = createFakeApi()
     const props = { api, character: makeCharacter(), onCharacterChanged: vi.fn() }
-    const { rerender } = render(<ShopAndForgeScreen {...props} refreshSignal={0} />)
+    const { rerender } = render(<ForgeScreen {...props} refreshSignal={0} />)
     const settle = (milliseconds: number) =>
       act(async () => {
         await vi.advanceTimersByTimeAsync(milliseconds)
@@ -505,11 +503,11 @@ test("ShopAndForgeScreen_ReloadsOnDropSignalAtMostOncePerFiveSeconds", async () 
     await settle(PanelRefreshMilliseconds)
     expect(api.getInventory).toHaveBeenCalledTimes(1)
 
-    rerender(<ShopAndForgeScreen {...props} refreshSignal={1} />)
+    rerender(<ForgeScreen {...props} refreshSignal={1} />)
     await settle(0)
     expect(api.getInventory).toHaveBeenCalledTimes(2)
 
-    rerender(<ShopAndForgeScreen {...props} refreshSignal={2} />)
+    rerender(<ForgeScreen {...props} refreshSignal={2} />)
     await settle(PanelRefreshMilliseconds - 1)
     expect(api.getInventory).toHaveBeenCalledTimes(2)
 

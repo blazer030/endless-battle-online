@@ -393,7 +393,7 @@ test("AdventureScreen_SkillsTabLoadsSkillsScreenOnEachVisit", async () => {
   expect(api.getSkills).toHaveBeenCalledTimes(2)
 })
 
-test("AdventureScreen_BagTabOpensShopAndForgeScreen", async () => {
+test("AdventureScreen_BagTabOpensForgeScreen", async () => {
   const api = createFakeApi()
   render(<AdventureScreen api={api} initialCharacter={character} />)
   await advanceTime(0)

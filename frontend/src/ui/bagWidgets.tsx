@@ -52,7 +52,7 @@ export function Tabs<T extends string | number>({
 
   return (
     <div
-      className={`shop-forge__tabs shop-forge__tabs--${variant}`}
+      className={`forge-screen__tabs forge-screen__tabs--${variant}`}
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
@@ -67,7 +67,7 @@ export function Tabs<T extends string | number>({
           type="button"
           role="tab"
           id={tabIdOf(id, option.id)}
-          className="shop-forge__tab"
+          className="forge-screen__tab"
           aria-selected={option.id === selected}
           aria-controls={panelIdOf(id, option.id)}
           tabIndex={option.id === selected ? 0 : -1}
@@ -105,12 +105,12 @@ export function TabPanel({
 export function ItemName({ item }: { item: InventoryItem }) {
   const holes = holeMarks(item)
   return (
-    <span className="shop-forge__item-head">
-      <span className="shop-forge__item-name">{itemTitle(item)}</span>
+    <span className="forge-screen__item-head">
+      <span className="forge-screen__item-name">{itemTitle(item)}</span>
       {holes !== "" && (
         <>
           {" "}
-          <span className="shop-forge__holes">{holes}</span>
+          <span className="forge-screen__holes">{holes}</span>
         </>
       )}
     </span>
@@ -129,7 +129,7 @@ export function QuantityStepper({
   onChange: (value: number) => void
 }) {
   return (
-    <span className="shop-forge__stepper">
+    <span className="forge-screen__stepper">
       <button
         type="button"
         aria-label="減少數量"
@@ -138,7 +138,7 @@ export function QuantityStepper({
       >
         −
       </button>
-      <span className="shop-forge__stepper-value">{value}</span>
+      <span className="forge-screen__stepper-value">{value}</span>
       <button
         type="button"
         aria-label="增加數量"

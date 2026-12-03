@@ -122,7 +122,7 @@
   - 確認測試紅了，再刪掉商店子頁、`getShop` 的使用與 `SubPage` 的 `"shop"`；`GameScreen` 的 `facilityViews` 拿掉 `shop`。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.3]
   - 實作紀錄：背包分頁只剩一個「鍛造」分頁（保留分頁列，對應規格的 bag sub-page forge）；`SubPage`／`initialPage`／`initialBagPage` 與 `facilityViews` 的子頁拿掉。只給舊商店用的程式一併刪除：`bagWidgets` 的 `Requirements`、`maxBuyQuantity`、`MinShopLevel`／`MaxShopLevel`、舊外殼讀職業名稱（`AdventureScreen_LoadsOnlyJobNames` 改成 `LoadsNoCharacterOptions`）、對應 CSS。未知代碼的測試改走鍛造的精鍊。
-- [ ] 6.2 刪掉舊的商店清單路由（需求「Shop goods」的 Old route is gone）。
+- [x] 6.2 刪掉舊的商店清單路由（需求「Shop goods」的 Old route is gone）。
   - 先寫失敗測試 `EconomyEndpointsTests.ShopGoods_OldRouteIsGone`：`GET /api/shop?category=Weapon&level=1` 不再回商品清單。
   - `Buy_OnlyShopSellableByLevel` 改用新路由；`Economy_RequiresAuthentication` 拿掉舊路徑。
   - 再刪後端舊路由與只有它用的程式；重產 `backend/openapi/` 與 `schema.ts`，刪前端的 `getShop` 與 `ShopItemVo`。前後端同一個 commit，重產後舊型別就不存在了。
@@ -131,6 +131,7 @@
 - [ ] 6.3 `ShopAndForgeScreen` 改名為 `ForgeScreen`（結構性變更，單獨以 ♻️ refactor commit）。
   - 一起改的：元件、檔案、CSS class 前綴、測試檔，以及 `AdventureScreen`／`GameScreen` 的引用。
   - 改名前後 `cd frontend && pnpm check` 都要綠。[after: 6.2]
+  - 實作紀錄：CSS 前綴改成 `forge-screen`，不用 `forge`——`ForgePage.css` 已有 `forge__holes` 等同名 class。`ShopAndForgeApi` 改成 `ForgeScreenApi`（`ForgeApi` 已被鍛造用掉）。改名前後 `pnpm check` 都是 1418 條全綠。
 - [ ] 6.4 文件與實機對照。
   - `.claude/skills/ebo-canvas` 的板子表加 ShopFit。
   - `CLAUDE.md` 遊戲前端第 6 條改成「同一時間只有一個 Pixi `Application`：各畫面掛載時建立、卸載時銷毀；Pixi `Text` 一律明確指定 `resolution: window.devicePixelRatio`」（design「翻書模組自己管一個 Application」）。

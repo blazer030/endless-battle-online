@@ -88,7 +88,7 @@ export function ForgePage({ api, inventory, character, busy, mutate }: Props) {
 
   const shared = { api, inventory, busy, run }
   return (
-    <section className="shop-forge__card">
+    <section className="forge-screen__card">
       <Tabs
         id={tabsId}
         label="鍛造項目"
@@ -140,7 +140,7 @@ function TargetPicker({
 }) {
   const equippedIds = new Set(inventory.equipment.map(({ item }) => item.inventoryId))
   return (
-    <label className="shop-forge__field">
+    <label className="forge-screen__field">
       選擇裝備
       <select
         className="forge__select"
@@ -158,7 +158,7 @@ function TargetPicker({
 }
 
 function NoTargets() {
-  return <p className="shop-forge__empty">沒有可鍛造的裝備</p>
+  return <p className="forge-screen__empty">沒有可鍛造的裝備</p>
 }
 
 function StoneChoices({
@@ -175,7 +175,7 @@ function StoneChoices({
   onSelect: (inventoryId: number) => void
 }) {
   return (
-    <ul className="shop-forge__list">
+    <ul className="forge-screen__list">
       {options.map(({ stone, allowed }) => (
         <li key={stone.inventoryId}>
           <label className="forge__choice">
@@ -244,7 +244,7 @@ function RefineSection({ api, inventory, busy, run }: SectionProps) {
       />
       <p className="forge__preview">{atMax ? "已達上限" : refinePreview(target)}</p>
       {options.length === 0 ? (
-        <p className="shop-forge__empty">背包裡沒有精鍊石</p>
+        <p className="forge-screen__empty">背包裡沒有精鍊石</p>
       ) : (
         <StoneChoices
           name={groupName}
@@ -254,7 +254,7 @@ function RefineSection({ api, inventory, busy, run }: SectionProps) {
           onSelect={setStoneId}
         />
       )}
-      <div className="shop-forge__buttons">
+      <div className="forge-screen__buttons">
         <label className="forge__check">
           <input
             type="checkbox"
@@ -266,7 +266,7 @@ function RefineSection({ api, inventory, busy, run }: SectionProps) {
         </label>
         <button
           type="button"
-          className="shop-forge__action"
+          className="forge-screen__action"
           disabled={busy || atMax || stone === undefined}
           onClick={() => {
             if (stone !== undefined) void refine(stone.stone)
@@ -287,18 +287,18 @@ function MergeStones({ api, inventory, busy, run }: SectionProps) {
   const mergeable = mergeableStones(inventory)
   if (mergeable.length === 0) return null
   return (
-    <section className="shop-forge__panel forge__merge" aria-labelledby={titleId}>
-      <h3 id={titleId} className="shop-forge__panel-title">
+    <section className="forge-screen__panel forge__merge" aria-labelledby={titleId}>
+      <h3 id={titleId} className="forge-screen__panel-title">
         精鍊石合成
       </h3>
-      <p className="shop-forge__detail">兩顆同種同級合成一顆高一級的精鍊石</p>
-      <ul className="shop-forge__list">
+      <p className="forge-screen__detail">兩顆同種同級合成一顆高一級的精鍊石</p>
+      <ul className="forge-screen__list">
         {mergeable.map((item) => {
           const count = pairs[item.inventoryId] ?? 1
           return (
-            <li key={item.inventoryId} className="shop-forge__item">
+            <li key={item.inventoryId} className="forge-screen__item">
               <ItemName item={item} />
-              <div className="shop-forge__buy">
+              <div className="forge-screen__buy">
                 <QuantityStepper
                   value={count}
                   max={mergeablePairs(item)}
@@ -309,7 +309,7 @@ function MergeStones({ api, inventory, busy, run }: SectionProps) {
                 />
                 <button
                   type="button"
-                  className="shop-forge__action"
+                  className="forge-screen__action"
                   disabled={busy}
                   onClick={() =>
                     void run(async () => {
@@ -345,14 +345,14 @@ function CrossMergeStones({ api, inventory, busy, run }: SectionProps) {
   const maxPairs = crossMergeMaxPairs(first, second)
   const count = Math.min(pairs, maxPairs)
   return (
-    <section className="shop-forge__panel forge__merge" aria-labelledby={titleId}>
-      <h3 id={titleId} className="shop-forge__panel-title">
+    <section className="forge-screen__panel forge__merge" aria-labelledby={titleId}>
+      <h3 id={titleId} className="forge-screen__panel-title">
         異類合成
       </h3>
-      <p className="shop-forge__detail">
+      <p className="forge-screen__detail">
         兩顆同等級、不同種類的精鍊石合成一顆低一級的其他種類精鍊石（Lv1 不能異類合成）
       </p>
-      <label className="shop-forge__field">
+      <label className="forge-screen__field">
         第一格
         <select
           className="forge__select"
@@ -371,7 +371,7 @@ function CrossMergeStones({ api, inventory, busy, run }: SectionProps) {
           ))}
         </select>
       </label>
-      <label className="shop-forge__field">
+      <label className="forge-screen__field">
         第二格
         <select
           className="forge__select"
@@ -389,11 +389,11 @@ function CrossMergeStones({ api, inventory, busy, run }: SectionProps) {
           ))}
         </select>
       </label>
-      <div className="shop-forge__buy">
+      <div className="forge-screen__buy">
         <QuantityStepper value={count} max={maxPairs} disabled={busy} onChange={setPairs} />
         <button
           type="button"
-          className="shop-forge__action"
+          className="forge-screen__action"
           disabled={busy}
           onClick={() =>
             void run(async () => {
@@ -462,7 +462,7 @@ function SocketSection({ api, inventory, busy, run }: SectionProps) {
         }}
       />
       {slots.length === 0 ? (
-        <p className="shop-forge__empty">這件裝備沒有孔</p>
+        <p className="forge-screen__empty">這件裝備沒有孔</p>
       ) : (
         <div className="forge__holes" role="group" aria-label="孔位">
           {slots.map((slot) => (
@@ -484,9 +484,9 @@ function SocketSection({ api, inventory, busy, run }: SectionProps) {
       )}
       {selectedHole !== null &&
         (selectedHole.stoneName === null ? (
-          <div className="shop-forge__panel">
+          <div className="forge-screen__panel">
             {options.length === 0 ? (
-              <p className="shop-forge__empty">背包裡沒有魔石</p>
+              <p className="forge-screen__empty">背包裡沒有魔石</p>
             ) : (
               <StoneChoices
                 name={groupName}
@@ -498,7 +498,7 @@ function SocketSection({ api, inventory, busy, run }: SectionProps) {
             )}
             <button
               type="button"
-              className="shop-forge__action shop-forge__action--end"
+              className="forge-screen__action forge-screen__action--end"
               disabled={busy || stone === undefined}
               onClick={() => {
                 if (stone !== undefined) void socket(selectedHole.hole, stone.stone)
@@ -508,11 +508,11 @@ function SocketSection({ api, inventory, busy, run }: SectionProps) {
             </button>
           </div>
         ) : (
-          <div className="shop-forge__current">
-            <span className="shop-forge__item-name">{selectedHole.stoneName}</span>
+          <div className="forge-screen__current">
+            <span className="forge-screen__item-name">{selectedHole.stoneName}</span>
             <button
               type="button"
-              className="shop-forge__action"
+              className="forge-screen__action"
               disabled={busy || !hasTool(inventory, ForgeTools.stoneRemover)}
               onClick={() => {
                 if (selectedHole.stoneName !== null)
@@ -525,7 +525,7 @@ function SocketSection({ api, inventory, busy, run }: SectionProps) {
         ))}
       <button
         type="button"
-        className="shop-forge__action shop-forge__action--end"
+        className="forge-screen__action forge-screen__action--end"
         disabled={busy || !canDrill(target) || !hasTool(inventory, ForgeTools.holeDriller)}
         onClick={() => void drill()}
       >
@@ -570,23 +570,23 @@ function SynthesisSection({ api, inventory, busy, run, money }: SectionProps & {
       </>
     )
   }
-  if (recipes === null) return <p className="shop-forge__empty">載入中…</p>
-  if (recipes.length === 0) return <p className="shop-forge__empty">沒有配方</p>
+  if (recipes === null) return <p className="forge-screen__empty">載入中…</p>
+  if (recipes.length === 0) return <p className="forge-screen__empty">沒有配方</p>
 
   return (
-    <ul className="shop-forge__list">
+    <ul className="forge-screen__list">
       {recipes.map((recipe) => {
         const lockedBy = recipe.requiredMission?.completed === false ? recipe.requiredMission : null
         const max = lockedBy === null ? maxSynthesisAttempts(recipe, inventory) : 0
         const count = Math.min(attempts[recipe.id] ?? 1, Math.max(1, max))
         const allowed = max > 0 && canAfford(money, recipe.costPerAttempt, count)
         return (
-          <li key={recipe.id} className="shop-forge__item">
-            <span className="shop-forge__item-name">{recipeText(recipe)}</span>
+          <li key={recipe.id} className="forge-screen__item">
+            <span className="forge-screen__item-name">{recipeText(recipe)}</span>
             {lockedBy !== null && (
-              <span className="shop-forge__item-lock">{`需完成「${lockedBy.title}」`}</span>
+              <span className="forge-screen__item-lock">{`需完成「${lockedBy.title}」`}</span>
             )}
-            <div className="shop-forge__buy">
+            <div className="forge-screen__buy">
               <QuantityStepper
                 value={count}
                 max={Math.max(1, max)}
@@ -595,7 +595,7 @@ function SynthesisSection({ api, inventory, busy, run, money }: SectionProps & {
               />
               <button
                 type="button"
-                className="shop-forge__action"
+                className="forge-screen__action"
                 disabled={busy || !allowed}
                 onClick={() =>
                   void run(async () => {

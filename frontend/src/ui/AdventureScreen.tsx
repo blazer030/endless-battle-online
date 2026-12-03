@@ -12,7 +12,7 @@ import { locationTitle, passStatus } from "../game/world"
 import { LevelUpHintMilliseconds } from "../motion/timings"
 import { StageHeight } from "../render/stageLayout"
 import type { StageHandle } from "../render/StageRenderer"
-import { ShopAndForgeScreen } from "./ShopAndForgeScreen"
+import { ForgeScreen } from "./ForgeScreen"
 import { BattleLog } from "./BattleLog"
 import { formatNumber } from "../game/format"
 import { SettingsPanel } from "./SettingsPanel"
@@ -270,7 +270,7 @@ export function AdventureScreen({
         {/* 背包分頁（鍛造）每次打開才載入，背包是最新的 */}
         {tab === "bag" && (
           <div className="adventure__sheet">
-            <ShopAndForgeScreen
+            <ForgeScreen
               api={api}
               character={character}
               onCharacterChanged={handleCharacterChange}
