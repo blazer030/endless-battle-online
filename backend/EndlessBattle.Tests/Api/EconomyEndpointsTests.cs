@@ -93,6 +93,19 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(1800, await MoneyAsync(client));
     }
 
+    // Lv1 角色買 Lv7 店的道具：不看商店等級
+    [Fact]
+    public async Task Buy_AnyShopLevel()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var inventory = await ReadAsync(await client.PostAsJsonAsync("/api/shop/buy", new { itemId = "test-dragon-tonic", quantity = 1 }, CancellationToken));
+
+        Assert.Equal("test-dragon-tonic", Category(inventory, "Consumable").GetProperty("items")[0].GetProperty("itemId").GetString());
+        Assert.Equal(1000, await MoneyAsync(client));
+    }
+
     // 武器擴 5 格共 20 格：第 20 把買得到，第 21 把 BAG_FULL
     [Fact]
     public async Task Buy_RefusesWhenWeaponCategoryFull()

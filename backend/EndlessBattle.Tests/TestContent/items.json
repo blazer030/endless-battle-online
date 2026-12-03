@@ -33,6 +33,7 @@
     {"id": "test-job-notes", "name": "測試心得書", "category": "Consumable", "consumable": "ProficiencyBook", "amount": 300, "price": 2000, "shopLevel": 1, "shopSellable": false},
     {"id": "test-exp-elixir", "name": "測試經驗密藥", "category": "Consumable", "consumable": "Elixir", "price": 20000, "shopLevel": 6, "shopSellable": false, "elixir": {"kind": "Exp", "multiplier": 1.5, "seconds": 3600}},
     {"id": "test-exp-capsule", "name": "測試經驗膠囊", "category": "Consumable", "consumable": "ExperienceCapsule", "amount": 500, "price": 20000, "shopLevel": 6, "shopSellable": false},
-    {"id": "test-charm", "name": "測試魅力護符", "category": "Accessory", "bonus": {"be": 1}, "requires": {"au": 99}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false}
+    {"id": "test-charm", "name": "測試魅力護符", "category": "Accessory", "bonus": {"be": 1}, "requires": {"au": 99}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
+    {"id": "test-dragon-tonic", "name": "測試龍血藥", "category": "Consumable", "consumable": "Supply", "supplyHp": 500, "price": 1000, "shopLevel": 7, "shopSellable": true}
   ]
 }

@@ -77,6 +77,30 @@ public class EconomyServiceTests
         Assert.Equal([("test-supply", 99), ("test-supply", 11)], BagOf(view, ItemCategory.Consumable));
     }
 
+    // 先補滿同種未強化的那疊，剩下的開新格
+    [Fact]
+    public async Task Buy_FillsStackThenOpensSlot()
+    {
+        var character = await AddCharacterAsync();
+        await GiveAsync(character, "test-supply", 95);
+
+        var view = await shop.BuyAsync(AccountId, "test-supply", 10, CancellationToken);
+
+        Assert.Equal([("test-supply", 99), ("test-supply", 6)], BagOf(view, ItemCategory.Consumable));
+    }
+
+    // 力量 5、鐵劍要 10：購買不看能力需求
+    [Fact]
+    public async Task Buy_IgnoresRequirements()
+    {
+        await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 5 } });
+
+        var view = await shop.BuyAsync(AccountId, "test-sword", 1, CancellationToken);
+
+        Assert.Equal([("test-sword", 1)], BagOf(view, ItemCategory.Weapon));
+        Assert.Equal(1800, (await ReloadAsync()).Money);
+    }
+
     [Fact]
     public async Task Buy_RejectsWhenBagFull()
     {

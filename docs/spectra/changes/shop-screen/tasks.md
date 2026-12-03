@@ -1,6 +1,6 @@
 ## 1. 後端：商店規格與依店列出商品
 
-- [ ] 1.1 補 `shop` 規格「Buying an item」的現況測試（規則不變）。
+- [x] 1.1 補 `shop` 規格「Buying an item」的現況測試（規則不變）。
   - 先逐條情境對照既有測試，對照結果寫在本任務的實作紀錄：`ShopTests`（`BuyCost_IsPriceTimesQuantity`、`CanBuy_RejectsInOrder`、`CanBuy_RejectsWhenBagWouldDiscard`）、`EconomyServiceTests`（`Buy_DeductsMoneyAndAddsToBag`、`Buy_StacksConsumables`、`Buy_RejectsWhenBagFull`、`Buy_RejectsNotForSaleAndPoorAndBadQuantity`、`Buy_ConflictWritesNothing`、`Buy_RollsBackMoneyWhenBagWriteFails`）、`EconomyEndpointsTests`（`Buy_DeductsMoneyAndAddsToBag`、`Buy_RefusesWhenWeaponCategoryFull`、`Economy_RequiresAuthentication`）。
   - 缺的先寫。預期要新增（既有測試已涵蓋就只記對照）：
     - `EconomyServiceTests.Buy_FillsStackThenOpensSlot`：持有 95 個未強化，買 10 → 99＋6；
@@ -8,6 +8,7 @@
     - `EconomyServiceTests.Buy_IgnoresRequirements`：力量不足照樣買得到。
   - 這些描述現況，應該直接綠；若有紅的，停下回報，代表規格與現況不符。
   - 驗證：`cd backend && dotnet test --filter-class "*EconomyServiceTests"`、`"*EconomyEndpointsTests"`、`"*ShopTests"` 全綠。
+  - 實作紀錄：對照結果——買裝備：`Buy_DeductsMoneyAndAddsToBag`（服務與 API）；拒絕順序表 7 列：`ShopTests.CanBuy_RejectsInOrder`、`CanBuy_RejectsWhenBagWouldDiscard`；寫入失敗：`Buy_ConflictWritesNothing`、`Buy_RollsBackMoneyWhenBagWriteFails`。新增 `Buy_FillsStackThenOpensSlot`（95＋10）、`Buy_IgnoresRequirements`（力量 5 買要 10 的鐵劍；不另加裝備，避免改動平衡報告的店等級）、`Buy_AnyShopLevel`（TestContent 新增 Lv7 補給 `test-dragon-tonic`，`JsonGameContentTests` 的道具順序與 admin 道具數 35 跟著更新）。三條直接綠，規格與現況一致。
 - [ ] 1.2 新增 `GET /api/shop/{level}`（需求「Shop goods」；design「商店 API 依店一次拿全部分類」「商品欄位跟背包道具一致，詳情卡共用」）。
   - 先寫失敗測試：
     - `EconomyEndpointsTests.ShopGoods_ListsEveryCategoryInContentOrder`：`TestContent/items.json` 補一個 Lv1 道具與一個 Lv1 身體裝備，驗證全分類、依內容順序、`contentOrder` 正確、不含其他等級與不可買的；
