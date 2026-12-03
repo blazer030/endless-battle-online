@@ -174,7 +174,8 @@ test("MenuBook_OpeningAndClosingLines", async () => {
 
   click("闔上菜單")
   await flush()
-  expect(screen.getByText("謝謝光臨，下次再來喔！")).toBeInTheDocument()
+  // 稿上兩段式的台詞照原意換行
+  expect(screen.getByText(/謝謝光臨/).textContent).toBe("謝謝光臨，\n下次再來喔！")
   expect(menuBook.book.close).toHaveBeenCalledTimes(1)
 
   await act(async () => menuBook.finish())

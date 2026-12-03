@@ -58,6 +58,7 @@
   align-items: center;
   font-size: 13px;
   line-height: 1.55;
+  white-space: pre-line;
   color: var(--shop-ink);
   background: url("../../assets/title/bubble.webp") center / 100% 100% no-repeat;
   filter: drop-shadow(0 3px 5px rgb(var(--bag-well-gap-rgb) / 0.35));

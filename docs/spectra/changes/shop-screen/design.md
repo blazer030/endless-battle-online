@@ -14,6 +14,7 @@
 ## Design Source
 
 - 來源：新成品「EBO 新比例畫面」https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts 的 `ShopFit`，2026-12-03 v57（EBO-design 回報，使用者定稿）。產生器 `.design-work/work/shopfit/build.py`（商品直接讀 `backend/content/items.json`）。
+- 2026-12-03 v60（使用者決定照內文 ≥ 13px 改）：店長對話框 13px、寬 200（原 12px、190），`white-space: pre-line`，兩段式闔書台詞照稿裡的換行折行。
 - 快取：`.spectra/design-cache/shop-screen/ShopFit.dc.html`（git 忽略）。狀態 `startView`：list、shopLoading、shop1、shop4、shop7、menu1、menu1Use、menu1Mat、menu2Body、menu4Use、menu5、menu7、buyWeapon、buyBody、buyStack、buyTicket、buyShort、buyRed、bought、waitDots、ngNet、ngFull、loading、loadFail。
 - 截圖：`.design-work/shots/sf2-<state>.png`（`cd .design-work && zsh work/shopfit/shots.sh <state>`，三種高度並排）。點擊流程測試：`.design-work/work/shopfit/test-flow.js`。
 

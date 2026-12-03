@@ -30,7 +30,7 @@ export const shops: readonly ShopInfo[] = [
     keeper: "見習商人・莉可",
     greeting: "歡迎光臨～冒險要用的小東西，這裡都有喔！",
     openLine: "請慢慢挑～",
-    closeLine: "謝謝光臨，下次再來喔！",
+    closeLine: "謝謝光臨，\n下次再來喔！",
   },
   {
     level: 2,
@@ -54,7 +54,7 @@ export const shops: readonly ShopInfo[] = [
     keeper: "退役冒險者・葛雷",
     greeting: "出遠門前，背包和捕獸籠記得備齊。",
     openLine: "挑吧，別客氣。",
-    closeLine: "路上小心，別逞強。",
+    closeLine: "路上小心，\n別逞強。",
   },
   {
     level: 5,
@@ -62,7 +62,7 @@ export const shops: readonly ShopInfo[] = [
     keeper: "魔女・梅露",
     greeting: "嘿嘿，這些道具可是很危險的唷～小心拿。",
     openLine: "嘿嘿，看中哪個？",
-    closeLine: "用的時候可別炸到自己唷～",
+    closeLine: "用的時候可別\n炸到自己唷～",
   },
   {
     level: 6,
