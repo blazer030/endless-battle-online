@@ -40,7 +40,7 @@
   - 提示文字「買了 X，放進背包」與「 ×N」；
   - 失敗文字：`BAG_FULL` 帶分類名，其他原因沿用 `inventory.ts` 的文字。
   - 驗證：`cd frontend && pnpm check` 全綠。
-  - 實作紀錄：規格的圓心範例照設計稿公式重算（624 → (259.0, 329.5)、700 → (266.7, 367.3)，原本兩列算錯）。書籤順序用 `shopCategories`（飾品、魔石、精鍊石也有位置，目前內容沒有）。道具效果列直接用 `effectRow` 的文字；跟 ShopFit 的兩處文字差異（千分位、擴充券說法）待使用者決定。
+  - 實作紀錄：規格的圓心範例照設計稿公式重算（624 → (259.0, 329.5)、700 → (266.7, 367.3)，原本兩列算錯）。書籤順序用 `shopCategories`（飾品、魔石、精鍊石也有位置，目前內容沒有）。道具效果列直接用 `effectRow` 的文字；跟 ShopFit 的兩處文字差異（千分位、擴充券說法），使用者 2026-12-03 決定照稿改（a1aa338，背包共用，加 `bag-screen` delta spec）；同時決定一起修 `bonusText` 負值「+-100」（073083b）。
 - [x] 2.3 翻書狀態機（需求「Menu book」；design「翻書模組自己管一個 Application」）：在 `src/game/book.ts` 先寫失敗測試 `src/game/book.test.ts`，再實作（鐵舖之後共用）。
   - closed → opening → open → closing → closed，翻頁 open → turning → open；
   - 動畫中忽略開、闔、換分類；
@@ -143,3 +143,9 @@
 - [x] 6.5 `./scripts/check.sh` exit code 0。[after: 6.4]
   - 實作紀錄：check.sh exit 0（後端 2068、前端 1418、admin 144、tools/assets 71、tools/content-sheet 25 條全綠，API 文件與型別為最新）。
   - 驗證後補測試：`ShopInterior_LowLevelCharacterEntersTheTopShop`（Lv1 進 Lv7）、`MenuBook_DisposedWhenLeavingTheShop` 與 `MenuBook_DisposedWhenReadyAfterLeaving`（暫時拿掉 dispose 時兩條都紅）、`ShopGoods_ContentOrderCountsItemsOfOtherShops`（Lv2 的捕捉器編號 24，篩選後序號會是 0）、`Buy_MissingField_RequestInvalid`、`Economy_Returns404_WithoutCharacter` 加買。
+  - 驗證後依使用者決定：預載照 design.md（城鎮只載店列表的商店街、店面、店長；打開商店街才載菜單、櫃檯等店裡的圖，0ecd71c）；design.md 改成進店建立、離店銷毀 Pixi；`shop` 規格「Entry fields」範例改成測試資料的數值（Lv1 補給 50 HP／25 SP、Lv2 捕捉器 amount 2）。
+- [x] 6.6 道具效果列照 ShopFit 改寫並修負值（需求 `bag-screen`「Item details」；使用者 2026-12-03 驗證後決定）。
+  - 先改 `bagText.test.ts` 範例（補給「HP +1,500、SP +300」、擴充券「背包任一分類 +5 格」、固定魔石「物攻 +5、魔防 -2」）與 `bonusText` 負值測試、`MenuPage_NegativeBonusKeepsItsSign`，看它們紅。
+  - `effectRow` 補給加千分位、擴充券改寫；`bonusText` 改用 `formatSigned`。背包詳情卡與商店菜單共用。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 6.5]
+  - 實作紀錄：a1aa338（效果文字）、073083b（負值）；改前新測試紅、改後全綠。

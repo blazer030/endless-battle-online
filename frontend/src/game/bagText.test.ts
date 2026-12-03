@@ -76,6 +76,20 @@ describe("effectRow", () => {
       "物攻 +5",
     ],
     [
+      "固定魔石負值",
+      makeItem({
+        category: "Stone",
+        stone: {
+          random: false,
+          fixed: bonusOf({ attack: 5, magicDefense: -2 }),
+          minimum: null,
+          maximum: null,
+        },
+      }),
+      "鑲嵌效果",
+      "物攻 +5、魔防 -2",
+    ],
+    [
       "隨機魔石",
       makeItem({
         category: "Stone",

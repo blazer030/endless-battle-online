@@ -21,8 +21,8 @@ The shop sells the content items marked as shop-sellable, grouped into seven sho
 
 #### Scenario: Entry fields for the shop screen
 
-- **WHEN** the level 1 shop sells a supply item that restores 300 HP and a capture item with amount 8
-- **THEN** the supply entry has `consumable` "Supply" and `supplyHealthPoints` 300, and the capture entry has `consumable` "Capture" and `amount` 8
+- **WHEN** the level 1 shop sells a supply item that restores 50 HP and 25 SP, and the level 2 shop sells a capture item with amount 2
+- **THEN** the supply entry has `consumable` "Supply", `supplyHealthPoints` 50 and `supplyManaPoints` 25, and the capture entry has `consumable` "Capture" and `amount` 2
 
 #### Scenario: Level out of range
 

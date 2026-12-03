@@ -31,6 +31,7 @@
 ### Modified Capabilities
 
 - `town-screen`: 「商店街」改成打開商店頁、返回市集；舊外殼的背包分頁只剩鍛造。
+- `bag-screen`: 道具效果列照 ShopFit 的寫法（補給品數值加千分位、背包擴充券寫「背包任一分類 +N 格」），負的加成寫成「-N」；背包詳情卡與商店菜單共用。
 
 ## Impact
 
@@ -41,6 +42,7 @@
 - frontend：
   - `frontend/src/api/`：`schema.ts` 重新產生、商店轉換器。
   - `frontend/src/game/`：商店頁的純模型（店資料、分類、比較、數量、提示文字、版位、展開圓心）。
+  - `frontend/src/game/bagText.ts`、`frontend/src/game/inventory.ts`：效果列文字與加成正負號（背包共用）。
   - `frontend/src/render/`：PixiJS 翻書模組（開書、闔書、翻頁）。
   - `frontend/src/ui/shop/`：商店頁、店列表、店內、菜單、書頁、購買卡。
   - `frontend/src/ui/GameScreen.tsx`：商店街改成新畫面、回市集。
