@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
@@ -93,6 +100,8 @@ export const ShopScreen = ({
   const [leaving, setLeaving] = useState(false)
   const [goods, setGoods] = useState<GoodsByLevel>({})
   const requested = useRef(new Set<number>())
+  // 進店時列表捲到的位置，回列表時捲回去
+  const listScrollTop = useRef(0)
   const rootRef = useRef<HTMLDivElement>(null)
   const data = load !== null && load !== "failed" ? load : null
   const feedback = useActionFeedback()
@@ -156,6 +165,7 @@ export const ShopScreen = ({
   const enter = (level: number, event: MouseEvent<HTMLButtonElement>) => {
     if (zoom !== null || entered !== null) return
     loadGoods(level)
+    listScrollTop.current = listRef.current?.scrollTop ?? 0
     const card = event.currentTarget.getBoundingClientRect()
     const root = rootRef.current?.getBoundingClientRect() ?? card
     const scale = stage.scale || 1
@@ -209,7 +219,12 @@ export const ShopScreen = ({
     ref: listRef,
     hints,
     onScroll,
+    scrollTo,
   } = useScrollHints<HTMLUListElement>(`${stage.height}|${load === "failed" ? "failed" : "list"}`)
+
+  useLayoutEffect(() => {
+    if (entered === null) scrollTo(listScrollTop.current)
+  }, [entered, scrollTo])
 
   if (entered !== null) {
     const shop = shopOf(entered)

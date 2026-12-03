@@ -91,6 +91,21 @@ test("ShopInterior_EnterAndGoBack", async () => {
   expect(screen.getByRole("list", { name: "商店" })).toBeInTheDocument()
 })
 
+// 從店裡回店列表時，列表停在進店前捲到的位置
+test("ShopList_KeepsItsScrollPositionAfterLeavingAShop", async () => {
+  await renderShop()
+  scrollTo(screen.getByRole("list", { name: "商店" }), {
+    scrollTop: 490,
+    clientHeight: 550,
+    scrollHeight: 1040,
+  })
+
+  await enter("Lv 7 龍鱗秘庫")
+  await leave()
+
+  expect(screen.getByRole("list", { name: "商店" }).scrollTop).toBe(490)
+})
+
 // 規格 shop-screen「Shop list」：不鎖等級，Lv 1 角色也能進 Lv 7 的店
 test("ShopInterior_LowLevelCharacterEntersTheTopShop", async () => {
   await renderShop()

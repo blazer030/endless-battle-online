@@ -16,7 +16,16 @@ export const useScrollHints = <T extends HTMLElement>(trigger: unknown) => {
     )
   }, [])
   useLayoutEffect(update, [trigger, update])
-  return { ref, hints, onScroll: update }
+  // 捲到指定位置並重算（例如回到列表時捲回原本的位置）
+  const scrollTo = useCallback(
+    (top: number) => {
+      if (ref.current === null) return
+      ref.current.scrollTop = top
+      update()
+    },
+    [update],
+  )
+  return { ref, hints, onScroll: update, scrollTo }
 }
 
 // 給可捲區域的屬性：CSS 依 data-more-top／data-more-bottom 淡出上下緣
