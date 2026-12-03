@@ -28,15 +28,15 @@ Clicking "商店街" in the town's market SHALL open the shop screen at the shop
 
 ### Requirement: Shop list
 
-The shop list SHALL show the seven shops in level order as cards, each with the shop's background, the shopkeeper's portrait, a red "Lv N" tag, the shop name and the shopkeeper's name; it SHALL NOT show the number of goods or a price range. Every shop SHALL be enterable regardless of the character's level. The list SHALL scroll within its area and show the scroll hints. The shop data SHALL be defined in the frontend:
+The shop list SHALL show the seven shops in level order as cards, each with the shop's background, the shopkeeper's portrait, a red "Lv N" tag, the shop name and the shopkeeper's name; it SHALL NOT show the number of goods or a price range. Every shop SHALL be enterable regardless of the character's level. The list SHALL scroll within its area and show the scroll hints. The shop data SHALL be defined in the frontend; a "／" in a line marks a line break the speech bubble SHALL keep:
 
 | Level | Shop name | Shopkeeper | Greeting | On opening the menu | On closing the menu |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 轉角雜貨鋪 | 見習商人・莉可 | 歡迎光臨～冒險要用的小東西，這裡都有喔！ | 請慢慢挑～ | 謝謝光臨，下次再來喔！ |
+| 1 | 轉角雜貨鋪 | 見習商人・莉可 | 歡迎光臨～冒險要用的小東西，這裡都有喔！ | 請慢慢挑～ | 謝謝光臨，／下次再來喔！ |
 | 2 | 鐵砧鍛冶屋 | 矮人鐵匠・巴爾克 | 哼，要買就挑把結實的，別讓鐵砧丟臉。 | 看仔細點。 | 用壞了再來找我。 |
 | 3 | 月銀細工坊 | 精靈銀匠・希爾薇 | 每一件都是在月光下細細打磨的作品。 | 請過目。 | 願月光照亮你的路。 |
-| 4 | 冒險者補給站 | 退役冒險者・葛雷 | 出遠門前，背包和捕獸籠記得備齊。 | 挑吧，別客氣。 | 路上小心，別逞強。 |
-| 5 | 魔導具工房 | 魔女・梅露 | 嘿嘿，這些道具可是很危險的唷～小心拿。 | 嘿嘿，看中哪個？ | 用的時候可別炸到自己唷～ |
+| 4 | 冒險者補給站 | 退役冒險者・葛雷 | 出遠門前，背包和捕獸籠記得備齊。 | 挑吧，別客氣。 | 路上小心，／別逞強。 |
+| 5 | 魔導具工房 | 魔女・梅露 | 嘿嘿，這些道具可是很危險的唷～小心拿。 | 嘿嘿，看中哪個？ | 用的時候可別／炸到自己唷～ |
 | 6 | 星鐵商會 | 商會千金・艾蓮娜 | 本商會只經手一流的貨色，價錢自然也是。 | 本商會的目錄，請。 | 期待您再度光臨。 |
 | 7 | 龍鱗秘庫 | 龍人守庫者・薩格 | 能走到這裡的冒險者……已經不多了。 | ……看吧。 | 活著回來。 |
 
@@ -66,7 +66,7 @@ Clicking the menu on the counter SHALL open it into a full page with a PixiJS an
 #### Scenario: Opening and closing lines
 
 - **WHEN** the player opens the menu in the level 1 shop and later closes it
-- **THEN** the bubble says "請慢慢挑～" while it opens, is hidden while it is open, and says "謝謝光臨，下次再來喔！" while it closes
+- **THEN** the bubble says "請慢慢挑～" while it opens, is hidden while it is open, and says "謝謝光臨，" and "下次再來喔！" on two lines while it closes
 
 #### Scenario: Animation fallback
 

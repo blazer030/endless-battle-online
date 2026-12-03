@@ -15,9 +15,9 @@ The shop sells the content items marked as shop-sellable, grouped into seven sho
 
 ##### Example: Filtering and order
 
-- **GIVEN** content items in this order: `a` (Weapon, level 1, sellable), `b` (Weapon, level 2, sellable), `c` (Consumable, level 1, sellable), `d` (Weapon, level 1, not sellable), `e` (Body, level 1, sellable)
-- **WHEN** the player requests `GET /api/shop/1`
-- **THEN** the response lists `a`, `c`, `e` in that order with `contentOrder` 0, 2, 4
+- **GIVEN** the content item list starts with `test-sword` (Weapon, level 1, sellable), `test-helm` (Head, level 1, sellable) and `test-supply` (Consumable, level 1, sellable), every other level 1 item is not sellable (for example `test-axe`), and `test-capture-net` (Consumable, level 2, sellable) is item 24
+- **WHEN** the player requests `GET /api/shop/1` and `GET /api/shop/2`
+- **THEN** level 1 lists `test-sword`, `test-helm`, `test-supply` in that order with `contentOrder` 0, 1, 2, and level 2 lists only `test-capture-net` with `contentOrder` 24
 
 #### Scenario: Entry fields for the shop screen
 
