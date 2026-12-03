@@ -11,6 +11,7 @@ import {
   stepQuantity,
 } from "../../game/shop"
 import { ItemPicture } from "../bag/BagCell"
+import { Difference } from "../bag/Difference"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import purse from "../../assets/town/purse.webp"
 
@@ -23,16 +24,6 @@ type Props = {
   // 成功時呼叫端關卡，失敗時卡片留著
   onBuy: (quantity: number) => void
 }
-
-const Difference = ({ value }: { value: number }) =>
-  value === 0 ? (
-    <i>—</i>
-  ) : (
-    <i data-change={value > 0 ? "up" : "down"}>
-      <em>{value > 0 ? "▲" : "▼"}</em>
-      {Math.abs(value)}
-    </i>
-  )
 
 const EquipmentRows = ({ item, worn, character }: Pick<Props, "item" | "worn" | "character">) => {
   const stats = bonusDifferences(item, worn)

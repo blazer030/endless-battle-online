@@ -2,9 +2,11 @@ import type { ReactNode } from "react"
 import { socketGem } from "../../game/bag"
 import { bonusDifferences, detailRequirements, effectRow } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
+import { formatSigned } from "../../game/format"
 import { bonusText, categoryLabel, isEquipment, type InventoryItem } from "../../game/inventory"
 import { ContentImage } from "../ContentImage"
 import { ItemPicture } from "./BagCell"
+import { Difference } from "./Difference"
 import { gemImages } from "./gemImages"
 import { hintAttributes, useScrollHints } from "./useScrollHints"
 
@@ -25,18 +27,6 @@ type Props = {
   footer?: ReactNode
 }
 
-const signed = (value: number) => (value < 0 ? `${value}` : `+${value}`)
-
-const Difference = ({ value }: { value: number }) =>
-  value === 0 ? (
-    <i>—</i>
-  ) : (
-    <i data-change={value > 0 ? "up" : "down"}>
-      <em>{value > 0 ? "▲" : "▼"}</em>
-      {Math.abs(value)}
-    </i>
-  )
-
 const EquipmentBody = ({ view, character }: { view: DetailView; character: CharacterVo }) => {
   const { item } = view
   const rows = bonusDifferences(item, view.worn ? "worn" : view.compareWith)
@@ -54,7 +44,7 @@ const EquipmentBody = ({ view, character }: { view: DetailView; character: Chara
           {rows.map((row) => (
             <div key={row.key} className="bag-detail__row" data-testid="bonus-row">
               <span>{row.label}</span>
-              <b>{signed(row.value)}</b>
+              <b>{formatSigned(row.value)}</b>
               {row.difference !== null && <Difference value={row.difference} />}
             </div>
           ))}
