@@ -367,6 +367,22 @@ public sealed record BuffResponse(BuffKind Kind, double Multiplier, DateTimeOffs
 public sealed record ShopItemResponse(
     string Id, string Name, ItemCategory Category, long Price, StatBonusResponse Bonus, EquipmentRequirementResponse Requires, int Holes, int RefineMax);
 
+// 一家店的商品，欄位對齊背包道具（InventoryItemResponse），前端共用詳情卡
+public sealed record ShopGoodsItemResponse(
+    string ItemId,
+    string Name,
+    ItemCategory Category,
+    ConsumableKind Consumable,
+    long Price,
+    StatBonusResponse Bonus,
+    EquipmentRequirementResponse Requires,
+    int Holes,
+    int RefineMax,
+    int SupplyHealthPoints,
+    int SupplyManaPoints,
+    int Amount,
+    int ContentOrder);
+
 public sealed record BuyRequest(string? ItemId, int? Quantity);
 
 public sealed record SellRequest(long? InventoryId, int? Quantity);

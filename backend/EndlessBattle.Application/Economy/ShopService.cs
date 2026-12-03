@@ -24,6 +24,15 @@ public sealed class ShopService(
             ? throw new InputValidationException($"商店等級必須是 {MinLevel}～{MaxLevel}", [ErrorCodes.InvalidLevel])
             : content.ItemsForShop(category, level);
 
+    // 一家店全部分類的商品，照內容順序；ContentOrder 是道具在內容清單的位置（從 0 起）
+    public IReadOnlyList<ShopGood> List(int level) =>
+        level is < MinLevel or > MaxLevel
+            ? throw new InputValidationException($"商店等級必須是 {MinLevel}～{MaxLevel}", [ErrorCodes.InvalidLevel])
+            : content.AllItems
+                .Select((item, index) => new ShopGood(item, index))
+                .Where(good => good.Item.ShopSellable && good.Item.ShopLevel == level)
+                .ToList();
+
     public Task<InventoryView> BuyAsync(long accountId, string itemId, int quantity, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
         {
@@ -85,3 +94,5 @@ public sealed class ShopService(
     private async Task<Domain.Characters.Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>
         await characters.FindByAccountAsync(accountId, cancellationToken) ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
 }
+
+public sealed record ShopGood(ItemDefinition Item, int ContentOrder);

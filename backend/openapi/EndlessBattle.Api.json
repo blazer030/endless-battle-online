@@ -613,6 +613,39 @@
         }
       }
     },
+    "/api/shop/{level}": {
+      "get": {
+        "tags": [
+          "Shop"
+        ],
+        "parameters": [
+          {
+            "name": "level",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShopGoodsItemResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shop/buy": {
       "post": {
         "tags": [
@@ -5468,6 +5501,72 @@
             "items": {
               "$ref": "#/components/schemas/SkillSlotRequest"
             }
+          }
+        }
+      },
+      "ShopGoodsItemResponse": {
+        "required": [
+          "itemId",
+          "name",
+          "category",
+          "consumable",
+          "price",
+          "bonus",
+          "requires",
+          "holes",
+          "refineMax",
+          "supplyHealthPoints",
+          "supplyManaPoints",
+          "amount",
+          "contentOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ItemCategory"
+          },
+          "consumable": {
+            "$ref": "#/components/schemas/ConsumableKind"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bonus": {
+            "$ref": "#/components/schemas/StatBonusResponse"
+          },
+          "requires": {
+            "$ref": "#/components/schemas/EquipmentRequirementResponse"
+          },
+          "holes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refineMax": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "supplyHealthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "supplyManaPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "contentOrder": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

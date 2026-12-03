@@ -22,6 +22,22 @@ public static class ShopEndpoints
                 item.Id, item.Name, item.Category, item.Price, StatBonusResponse.From(item.Bonus), EquipmentRequirementResponse.From(item.Requires), item.Holes, item.RefineMax)).ToList());
         });
 
+        shop.MapGet("/{level:int}", (int level, ShopService service) =>
+            TypedResults.Ok(service.List(level).Select(good => new ShopGoodsItemResponse(
+                good.Item.Id,
+                good.Item.Name,
+                good.Item.Category,
+                good.Item.Consumable,
+                good.Item.Price,
+                StatBonusResponse.From(good.Item.Bonus),
+                EquipmentRequirementResponse.From(good.Item.Requires),
+                good.Item.Holes,
+                good.Item.RefineMax,
+                good.Item.SupplyHealthPoints,
+                good.Item.SupplyManaPoints,
+                good.Item.Amount,
+                good.ContentOrder)).ToList()));
+
         shop.MapPost("/buy", async (BuyRequest request, ClaimsPrincipal user, ShopService service, CancellationToken cancellationToken) =>
         {
             var itemId = request.ItemId ?? throw RequestErrors.Invalid("缺少品項 id");

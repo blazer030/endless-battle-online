@@ -895,6 +895,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shop/{level}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    level: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShopGoodsItemResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shop/buy": {
         parameters: {
             query?: never;
@@ -3124,6 +3161,28 @@ export interface components {
         };
         SetSkillSlotsRequest: {
             slots: null | components["schemas"]["SkillSlotRequest"][];
+        };
+        ShopGoodsItemResponse: {
+            itemId: string;
+            name: string;
+            category: components["schemas"]["ItemCategory"];
+            consumable: components["schemas"]["ConsumableKind"];
+            /** Format: int64 */
+            price: number;
+            bonus: components["schemas"]["StatBonusResponse"];
+            requires: components["schemas"]["EquipmentRequirementResponse"];
+            /** Format: int32 */
+            holes: number;
+            /** Format: int32 */
+            refineMax: number;
+            /** Format: int32 */
+            supplyHealthPoints: number;
+            /** Format: int32 */
+            supplyManaPoints: number;
+            /** Format: int32 */
+            amount: number;
+            /** Format: int32 */
+            contentOrder: number;
         };
         ShopItemResponse: {
             id: string;

@@ -9,7 +9,7 @@
   - 這些描述現況，應該直接綠；若有紅的，停下回報，代表規格與現況不符。
   - 驗證：`cd backend && dotnet test --filter-class "*EconomyServiceTests"`、`"*EconomyEndpointsTests"`、`"*ShopTests"` 全綠。
   - 實作紀錄：對照結果——買裝備：`Buy_DeductsMoneyAndAddsToBag`（服務與 API）；拒絕順序表 7 列：`ShopTests.CanBuy_RejectsInOrder`、`CanBuy_RejectsWhenBagWouldDiscard`；寫入失敗：`Buy_ConflictWritesNothing`、`Buy_RollsBackMoneyWhenBagWriteFails`。新增 `Buy_FillsStackThenOpensSlot`（95＋10）、`Buy_IgnoresRequirements`（力量 5 買要 10 的鐵劍；不另加裝備，避免改動平衡報告的店等級）、`Buy_AnyShopLevel`（TestContent 新增 Lv7 補給 `test-dragon-tonic`，`JsonGameContentTests` 的道具順序與 admin 道具數 35 跟著更新）。三條直接綠，規格與現況一致。
-- [ ] 1.2 新增 `GET /api/shop/{level}`（需求「Shop goods」；design「商店 API 依店一次拿全部分類」「商品欄位跟背包道具一致，詳情卡共用」）。
+- [x] 1.2 新增 `GET /api/shop/{level}`（需求「Shop goods」；design「商店 API 依店一次拿全部分類」「商品欄位跟背包道具一致，詳情卡共用」）。
   - 先寫失敗測試：
     - `EconomyEndpointsTests.ShopGoods_ListsEveryCategoryInContentOrder`：`TestContent/items.json` 補一個 Lv1 道具與一個 Lv1 身體裝備，驗證全分類、依內容順序、`contentOrder` 正確、不含其他等級與不可買的；
     - `ShopGoods_CarriesItemFields`：補給的 `consumable`／`supplyHealthPoints`、捕捉器的 `amount`、裝備的 `holes`／`refineMax`；
@@ -20,6 +20,7 @@
   - 舊路由 `GET /api/shop?category&level` 這次先留著（舊商店子頁還在用，見 5.2），它的回應欄位也照舊。
   - `dotnet build` 會重產 `backend/openapi/`。
   - 驗證：`cd backend && dotnet test --filter-class "*EconomyEndpointsTests"` 全綠。[after: 1.1]
+  - 實作紀錄：TestContent 既有的 Lv1 可買品已跨武器、頭部、道具三類（test-axe 不賣、test-capture-net 在 Lv2），不另加道具（加 Lv1 裝備會動到平衡報告）；欄位測試的捕捉器改讀 `/api/shop/2`。內容順序在 `ShopService.List(level)` 用 `AllItems` 的位置算，不加 `IGameContent` 方法。新回應型別叫 `ShopGoodsItemResponse`（舊路由還在用 `ShopItemResponse`，6.2 一起刪）；`frontend`／`admin` 的 `schema.ts` 同一個 commit 重產（admin 沒有變化）。拿掉新路由時 5 條測試紅、加回後綠。
 
 ## 2. 前端資料與純函式
 

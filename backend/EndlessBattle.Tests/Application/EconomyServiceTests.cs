@@ -153,7 +153,7 @@ public class EconomyServiceTests
 
     [Fact]
     public void List_RejectsLevelOutOfRange() =>
-        Assert.Equal(["INVALID_LEVEL"], Assert.Throws<InputValidationException>(() => shop.List(ItemCategory.Weapon, 8)).Reasons);
+        Assert.Equal(["INVALID_LEVEL"], Assert.Throws<InputValidationException>(() => shop.List(8)).Reasons);
 
     // 精鍊 +2、鑲嵌、打洞都不影響賣價：floor(200 × 0.5) = 100，列刪除
     [Fact]

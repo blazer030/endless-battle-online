@@ -81,6 +81,55 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["INVALID_LEVEL"], await ReasonsOf400Async(badLevel));
     }
 
+    // Lv1 可買：test-sword（0）、test-helm（1）、test-supply（2）；test-axe 不賣、test-capture-net 是 Lv2
+    [Fact]
+    public async Task ShopGoods_ListsEveryCategoryInContentOrder()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var goods = await ReadAsync(await client.GetAsync("/api/shop/1", CancellationToken));
+
+        Assert.Equal(
+            [("test-sword", "Weapon", 0), ("test-helm", "Head", 1), ("test-supply", "Consumable", 2)],
+            goods.EnumerateArray().Select(item => (
+                item.GetProperty("itemId").GetString(), item.GetProperty("category").GetString(), item.GetProperty("contentOrder").GetInt32())));
+    }
+
+    [Fact]
+    public async Task ShopGoods_CarriesItemFields()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var level1 = (await ReadAsync(await client.GetAsync("/api/shop/1", CancellationToken))).EnumerateArray().ToList();
+        var sword = level1.Single(item => item.GetProperty("itemId").GetString() == "test-sword");
+        var supply = level1.Single(item => item.GetProperty("itemId").GetString() == "test-supply");
+        var capture = Assert.Single((await ReadAsync(await client.GetAsync("/api/shop/2", CancellationToken))).EnumerateArray());
+
+        Assert.Equal(
+            ("測試鐵劍", 200L, 8, 10, 1, 4),
+            (sword.GetProperty("name").GetString(), sword.GetProperty("price").GetInt64(), sword.GetProperty("bonus").GetProperty("attack").GetInt32(),
+                sword.GetProperty("requires").GetProperty("strength").GetInt32(), sword.GetProperty("holes").GetInt32(), sword.GetProperty("refineMax").GetInt32()));
+        Assert.Equal(
+            ("Supply", 50, 25),
+            (supply.GetProperty("consumable").GetString(), supply.GetProperty("supplyHealthPoints").GetInt32(), supply.GetProperty("supplyManaPoints").GetInt32()));
+        Assert.Equal(
+            ("test-capture-net", "Capture", 2),
+            (capture.GetProperty("itemId").GetString(), capture.GetProperty("consumable").GetString(), capture.GetProperty("amount").GetInt32()));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    public async Task ShopGoods_RejectsLevelOutOfRange(int level)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        Assert.Equal(["INVALID_LEVEL"], await ReasonsOf400Async(await client.GetAsync($"/api/shop/{level}", CancellationToken)));
+    }
+
     [Fact]
     public async Task Buy_DeductsMoneyAndAddsToBag()
     {
@@ -187,6 +236,7 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
 
     [Theory]
     [InlineData("GET", "/api/shop?category=Weapon&level=1")]
+    [InlineData("GET", "/api/shop/1")]
     [InlineData("POST", "/api/shop/buy")]
     [InlineData("POST", "/api/shop/sell")]
     public async Task Economy_RequiresAuthentication(string method, string path)

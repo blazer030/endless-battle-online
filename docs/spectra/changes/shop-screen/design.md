@@ -147,7 +147,7 @@ ShopFit 跟需求有兩處不同，使用者定稿時照稿：店名下面留 12
 
 **介面：**
 
-- `GET /api/shop/{level}`（1～7）→ 200 `ShopItemResponse[]`，依內容順序：
+- `GET /api/shop/{level}`（1～7）→ 200 `ShopGoodsItemResponse[]`，依內容順序：
 
   ```json
   [{ "itemId": "item-224", "name": "300HP回復劑", "category": "Consumable", "consumable": "Supply",
