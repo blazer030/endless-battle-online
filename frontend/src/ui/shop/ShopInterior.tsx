@@ -79,6 +79,8 @@ export const ShopInterior = ({
   }
 
   const send = (event: BookEvent, play: (menuBook: MenuBook) => Promise<void>) => {
+    // 正在離店淡出：不再開書
+    if (leaving) return
     const menuBook = menuBookRef.current
     const current = bookRef.current
     const next = nextBook(current, event, menuBook !== null)

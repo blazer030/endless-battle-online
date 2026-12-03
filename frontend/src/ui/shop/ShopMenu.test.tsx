@@ -132,6 +132,18 @@ test("MenuBook_DisposedWhenReadyAfterLeaving", async () => {
   expect(menuBook.book.dispose).toHaveBeenCalledTimes(1)
 })
 
+// 按「商店街」後淡出的那段時間，櫃檯上的菜單不再接受點擊
+test("ShopInterior_MenuIgnoresClicksWhileLeaving", async () => {
+  await renderShop()
+  await enter("Lv 2 鐵砧鍛冶屋")
+
+  click("商店街")
+  click("鐵砧鍛冶屋 的菜單")
+  await flush()
+
+  expect(screen.queryByRole("tablist", { name: "商品分類" })).not.toBeInTheDocument()
+})
+
 // 進店讀該店商品；同一次打開讀過的店不重讀
 test("ShopInterior_LoadsGoodsOncePerShop", async () => {
   const { api } = await renderShop()
