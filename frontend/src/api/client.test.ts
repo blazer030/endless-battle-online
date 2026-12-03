@@ -12,7 +12,6 @@ import {
   makeMercenaryOverview,
   makeMissionBoard,
   makePets,
-  makeShopItem,
   makeSummary,
 } from "../test/fixtures"
 import { ApiError, createApiClient } from "./client"
@@ -34,7 +33,6 @@ const anyBody = { ...makeCharacter(), character: makeCharacter() }
 
 // 背包、商店的回應依路徑給對應的本體
 const inventoryBodyFor = (path: string): unknown => {
-  if (path.startsWith("/api/shop?")) return [makeShopItem()]
   if (path === "/api/inventory/use")
     return {
       inventory: makeInventory(),
@@ -312,7 +310,6 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
   await client.equip(8, 20)
   await client.unequip("Supply")
   await client.useItem(9)
-  await client.getShop("Weapon", 3)
   await client.buy("wooden-sword", 1)
   await client.sell(7, 2)
   await client.expandBag(70, "Consumable")
@@ -328,7 +325,6 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
     ["POST", "/api/inventory/equip", { inventoryId: 8, quantity: 20 }],
     ["POST", "/api/inventory/unequip", { slot: "Supply" }],
     ["POST", "/api/inventory/use", { inventoryId: 9 }],
-    ["GET", "/api/shop?category=Weapon&level=3", undefined],
     ["POST", "/api/shop/buy", { itemId: "wooden-sword", quantity: 1 }],
     ["POST", "/api/shop/sell", { inventoryId: 7, quantity: 2 }],
     ["POST", "/api/inventory/expand", { inventoryId: 70, category: "Consumable" }],

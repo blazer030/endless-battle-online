@@ -364,9 +364,6 @@ public sealed record UseItemResponse(
 // 生效中的密藥：開打時刻早於 EndsAt 的場次乘上 Multiplier
 public sealed record BuffResponse(BuffKind Kind, double Multiplier, DateTimeOffset StartsAt, DateTimeOffset EndsAt, string? ItemId, string? ItemName);
 
-public sealed record ShopItemResponse(
-    string Id, string Name, ItemCategory Category, long Price, StatBonusResponse Bonus, EquipmentRequirementResponse Requires, int Holes, int RefineMax);
-
 // 一家店的商品，欄位對齊背包道具（InventoryItemResponse），前端共用詳情卡
 public sealed record ShopGoodsItemResponse(
     string ItemId,

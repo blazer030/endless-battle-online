@@ -5,7 +5,6 @@ import {
   itemCategoryIds,
   ItemUseVo,
   refineStats,
-  ShopItemVo,
   type BagCategory,
   type EquipmentRequirement,
   type EquippedItem,
@@ -182,22 +181,6 @@ export const InventoryConverter = {
       bag: parseArray(dto.bag, `${path}.bag`, toBagCategory),
       equipment: parseArray(dto.equipment, `${path}.equipment`, toEquippedItem),
       bonus: toStatBonus(dto.bonus, `${path}.bonus`),
-    })
-  },
-}
-
-export const ShopItemConverter = {
-  toVo(value: unknown, path = "shop"): ShopItemVo {
-    const dto = parseObject(value, path)
-    return ShopItemVo.create({
-      id: parseString(dto.id, `${path}.id`),
-      name: parseString(dto.name, `${path}.name`),
-      category: parseOneOf(dto.category, itemCategoryIds, `${path}.category`),
-      price: parseNumber(dto.price, `${path}.price`),
-      bonus: toStatBonus(dto.bonus, `${path}.bonus`),
-      requires: toRequirement(dto.requires, `${path}.requires`),
-      holes: parseNumber(dto.holes, `${path}.holes`),
-      refineMax: parseNumber(dto.refineMax, `${path}.refineMax`),
     })
   },
 }

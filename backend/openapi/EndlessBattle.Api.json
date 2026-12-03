@@ -574,45 +574,6 @@
         }
       }
     },
-    "/api/shop": {
-      "get": {
-        "tags": [
-          "Shop"
-        ],
-        "parameters": [
-          {
-            "name": "category",
-            "in": "query",
-            "schema": {
-              "$ref": "#/components/schemas/ItemCategory"
-            }
-          },
-          {
-            "name": "level",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ShopItemResponse"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/shop/{level}": {
       "get": {
         "tags": [
@@ -5565,48 +5526,6 @@
             "format": "int32"
           },
           "contentOrder": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "ShopItemResponse": {
-        "required": [
-          "id",
-          "name",
-          "category",
-          "price",
-          "bonus",
-          "requires",
-          "holes",
-          "refineMax"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "category": {
-            "$ref": "#/components/schemas/ItemCategory"
-          },
-          "price": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "bonus": {
-            "$ref": "#/components/schemas/StatBonusResponse"
-          },
-          "requires": {
-            "$ref": "#/components/schemas/EquipmentRequirementResponse"
-          },
-          "holes": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "refineMax": {
             "type": "integer",
             "format": "int32"
           }

@@ -865,19 +865,6 @@ public class JsonGameContentTests
     }
 
     [Fact]
-    public void Content_ItemsForShop_FiltersByCategoryAndLevel()
-    {
-        var content = JsonGameContent.Load(TestContentDirectory);
-        Assert.Equal(["test-sword"], content.ItemsForShop(ItemCategory.Weapon, 1).Select(item => item.Id));
-        Assert.Equal(["test-helm"], content.ItemsForShop(ItemCategory.Head, 1).Select(item => item.Id));
-        Assert.Equal(["test-supply"], content.ItemsForShop(ItemCategory.Consumable, 1).Select(item => item.Id));
-        Assert.Empty(content.ItemsForShop(ItemCategory.Weapon, 2));
-        // 不在商店販賣的品項不出現
-        Assert.Empty(content.ItemsForShop(ItemCategory.RefineStone, 1));
-        Assert.Empty(content.ItemsForShop(ItemCategory.Material, 1));
-    }
-
-    [Fact]
     public void GetItem_UnknownThrows()
     {
         var content = JsonGameContent.Load(TestContentDirectory);

@@ -68,17 +68,28 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, _) = await CreateCharacterAsync(factory);
 
-        var level1 = await client.GetFromJsonAsync<JsonElement>("/api/shop?category=Weapon&level=1", CancellationToken);
-        var item = Assert.Single(level1.EnumerateArray());
-        Assert.Equal("test-sword", item.GetProperty("id").GetString());
-        Assert.Equal(200, item.GetProperty("price").GetInt64());
-        Assert.Equal(8, item.GetProperty("bonus").GetProperty("attack").GetInt32());
-        Assert.Empty((await client.GetFromJsonAsync<JsonElement>("/api/shop?category=Weapon&level=2", CancellationToken)).EnumerateArray());
+        var level1 = await client.GetFromJsonAsync<JsonElement>("/api/shop/1", CancellationToken);
+        var sword = Assert.Single(level1.EnumerateArray(), item => item.GetProperty("category").GetString() == "Weapon");
+        Assert.Equal("test-sword", sword.GetProperty("itemId").GetString());
+        Assert.Equal(200, sword.GetProperty("price").GetInt64());
+        Assert.Equal(8, sword.GetProperty("bonus").GetProperty("attack").GetInt32());
+        var level2 = await client.GetFromJsonAsync<JsonElement>("/api/shop/2", CancellationToken);
+        Assert.DoesNotContain(level2.EnumerateArray(), item => item.GetProperty("category").GetString() == "Weapon");
 
         var notForSale = await client.PostAsJsonAsync("/api/shop/buy", new { itemId = "test-axe", quantity = 1 }, CancellationToken);
         Assert.Equal(["NOT_FOR_SALE"], await ReasonsOf400Async(notForSale));
-        var badLevel = await client.GetAsync("/api/shop?category=Weapon&level=8", CancellationToken);
-        Assert.Equal(["INVALID_LEVEL"], await ReasonsOf400Async(badLevel));
+    }
+
+    // 規格 shop「Shop goods」Old route is gone：分類＋等級的舊清單不再回商品
+    [Fact]
+    public async Task ShopGoods_OldRouteIsGone()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var response = await client.GetAsync("/api/shop?category=Weapon&level=1", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     // Lv1 可買：test-sword（0）、test-helm（1）、test-supply（2）；test-axe 不賣、test-capture-net 是 Lv2
@@ -235,7 +246,6 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
     }
 
     [Theory]
-    [InlineData("GET", "/api/shop?category=Weapon&level=1")]
     [InlineData("GET", "/api/shop/1")]
     [InlineData("POST", "/api/shop/buy")]
     [InlineData("POST", "/api/shop/sell")]

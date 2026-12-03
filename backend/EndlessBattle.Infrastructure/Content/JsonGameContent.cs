@@ -356,9 +356,6 @@ public sealed class JsonGameContent : IGameContent
     public MercenaryDefinition GetMercenary(string mercenaryId) =>
         mercenaries.TryGetValue(mercenaryId, out var mercenary) ? mercenary : throw new GameContentException($"找不到傭兵：{mercenaryId}");
 
-    public IReadOnlyList<ItemDefinition> ItemsForShop(ItemCategory category, int level) =>
-        AllItems.Where(item => item.ShopSellable && item.Category == category && item.ShopLevel == level).ToList();
-
     public IReadOnlyList<MonsterDefinition> MonstersOf(int placeId) =>
         AllMonsters.Where(monster => monster.PlaceId == placeId || monster.PlaceId == MonsterPool.GlobalPlaceId).ToList();
 

@@ -115,7 +115,7 @@
 
 ## 6. 舊外殼與收尾
 
-- [ ] 6.1 舊外殼拿掉商店子頁（需求「Facilities open the old tabbed screen」；design「舊外殼拿掉商店子頁」）。
+- [x] 6.1 舊外殼拿掉商店子頁（需求「Facilities open the old tabbed screen」；design「舊外殼拿掉商店子頁」）。
   - 先把 `ShopAndForgeScreen.test.tsx`、`AdventureScreen.test.tsx`、`GameScreen.test.tsx` 改成新情境：
     - 「鐵舖」打開時只有鍛造、沒有「商店」子頁；
     - `town-screen` 情境裡原本「從市集開商店街」的，改成「從公會前開鐵舖」。
@@ -127,6 +127,7 @@
   - `Buy_OnlyShopSellableByLevel` 改用新路由；`Economy_RequiresAuthentication` 拿掉舊路徑。
   - 再刪後端舊路由與只有它用的程式；重產 `backend/openapi/` 與 `schema.ts`，刪前端的 `getShop` 與 `ShopItemVo`。前後端同一個 commit，重產後舊型別就不存在了。
   - 驗證：後端 `dotnet test --filter-class "*EconomyEndpointsTests"` 與前端 `pnpm check` 全綠。[after: 6.1]
+  - 實作紀錄：`ShopGoods_OldRouteIsGone` 刪路由前紅（回 200）、刪後綠（404）。一起刪的只有舊路由用到的 `ShopItemResponse`、`ShopService.List(category, level)`、`IGameContent.ItemsForShop`（含 `JsonGameContent` 實作與它的內容測試）；前端刪 `getShop`、`ShopItemVo`、`ShopItemConverter`、`makeShopItem` 與測試替身裡的 `getShop`。admin 的 `schema.ts` 沒有變化。
 - [ ] 6.3 `ShopAndForgeScreen` 改名為 `ForgeScreen`（結構性變更，單獨以 ♻️ refactor commit）。
   - 一起改的：元件、檔案、CSS class 前綴、測試檔，以及 `AdventureScreen`／`GameScreen` 的引用。
   - 改名前後 `cd frontend && pnpm check` 都要綠。[after: 6.2]

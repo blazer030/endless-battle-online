@@ -15,7 +15,6 @@ import type {
   InventoryVo,
   ItemCategory,
   ItemUseVo,
-  ShopItemVo,
 } from "../game/inventory"
 import type { AdventureSettings, CharacterVo, CreateCharacterCommand } from "../game/character"
 import type { CreationOptionsVo } from "../game/creationOptions"
@@ -36,12 +35,7 @@ import {
   SynthesisConverter,
   UnsocketConverter,
 } from "./forgeData"
-import {
-  InventoryConverter,
-  ItemUseConverter,
-  ShopGoodsConverter,
-  ShopItemConverter,
-} from "./inventoryData"
+import { InventoryConverter, ItemUseConverter, ShopGoodsConverter } from "./inventoryData"
 import {
   HonourShopConverter,
   MercenaryHireConverter,
@@ -92,7 +86,6 @@ export type ApiClient = {
   equip: (inventoryId: number, quantity?: number) => Promise<InventoryVo>
   unequip: (slot: EquipmentSlot) => Promise<InventoryVo>
   useItem: (inventoryId: number) => Promise<ItemUseVo>
-  getShop: (category: ItemCategory, level: number) => Promise<ShopItemVo[]>
   getShopGoods: (level: number) => Promise<InventoryItem[]>
   buy: (itemId: string, quantity: number) => Promise<InventoryVo>
   sell: (inventoryId: number, quantity: number) => Promise<InventoryVo>
@@ -273,15 +266,6 @@ export const createApiClient = (options: {
     useItem: async (inventoryId) =>
       ItemUseConverter.toVo(
         await requestJson<unknown>("/api/inventory/use", "POST", { inventoryId }),
-      ),
-    getShop: async (category, level) =>
-      parseArray(
-        await requestJson<unknown>(
-          `/api/shop?${new URLSearchParams({ category, level: String(level) }).toString()}`,
-          "GET",
-        ),
-        "shop",
-        (item, path) => ShopItemConverter.toVo(item, path),
       ),
     getShopGoods: async (level) =>
       parseArray(

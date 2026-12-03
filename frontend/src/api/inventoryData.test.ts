@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { InventoryVo } from "../game/inventory"
-import { makeInventory, makeItem, makeShopItem } from "../test/fixtures"
-import { InventoryConverter, ItemUseConverter, ShopItemConverter } from "./inventoryData"
+import { makeInventory, makeItem } from "../test/fixtures"
+import { InventoryConverter, ItemUseConverter } from "./inventoryData"
 import { ParseError } from "./parse"
 
 // 回應本體就是 JSON：Vo 的欄位名稱與 API 相同，序列化後當成 DTO
@@ -159,27 +159,6 @@ test("InventoryConverter_IgnoresUnknownFields", () => {
   const converted = InventoryConverter.toVo({ ...inventoryDto, weight: 12 })
 
   expect(converted).not.toHaveProperty("weight")
-})
-
-test("ShopItemConverter_ConvertsTheWholeResponse", () => {
-  const item = makeShopItem({
-    requires: { strength: 10, intelligence: 0, agility: 3, charisma: 0 },
-  })
-
-  expect(ShopItemConverter.toVo(asDto(item))).toEqual(item)
-})
-
-test("ShopItemConverter_MissingRequirementNamesThePath", () => {
-  const dto = asDto(makeShopItem())
-  delete (dto.requires as Record<string, unknown>).agility
-
-  expect(parseFailure(() => ShopItemConverter.toVo(dto, "shop[2]")).path).toBe(
-    "shop[2].requires.agility",
-  )
-})
-
-test("ShopItemConverter_IgnoresUnknownFields", () => {
-  expect(ShopItemConverter.toVo({ ...asDto(makeShopItem()), stock: 3 })).not.toHaveProperty("stock")
 })
 
 const useDto = {

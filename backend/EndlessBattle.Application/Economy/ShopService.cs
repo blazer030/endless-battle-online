@@ -19,11 +19,6 @@ public sealed class ShopService(
 {
     public const int MinLevel = 1, MaxLevel = 7;
 
-    public IReadOnlyList<ItemDefinition> List(ItemCategory category, int level) =>
-        level is < MinLevel or > MaxLevel
-            ? throw new InputValidationException($"商店等級必須是 {MinLevel}～{MaxLevel}", [ErrorCodes.InvalidLevel])
-            : content.ItemsForShop(category, level);
-
     // 一家店全部分類的商品，照內容順序；ContentOrder 是道具在內容清單的位置（從 0 起）
     public IReadOnlyList<ShopGood> List(int level) =>
         level is < MinLevel or > MaxLevel

@@ -2,13 +2,7 @@ import { HonourShopVo, type HonourItemDetail } from "../game/honour"
 import { MercenaryOverviewVo } from "../game/mercenaries"
 import { PetsVo, type Pet } from "../game/pets"
 import { MissionBoardVo, type Mission } from "../game/missions"
-import {
-  InventoryVo,
-  itemCategoryIds,
-  ShopItemVo,
-  type InventoryItem,
-  type StatBonus,
-} from "../game/inventory"
+import { InventoryVo, itemCategoryIds, type InventoryItem, type StatBonus } from "../game/inventory"
 import type { WorldAreaVo, WorldPlace } from "../game/world"
 import type { AdvanceSummary } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
@@ -242,19 +236,6 @@ export const makeInventory = (
     })),
     equipment: [],
     bonus: emptyBonus,
-    ...overrides,
-  })
-
-export const makeShopItem = (overrides: Partial<ShopItemVo> = {}): ShopItemVo =>
-  ShopItemVo.create({
-    id: "test-sword",
-    name: "測試劍",
-    category: "Weapon",
-    price: 200,
-    bonus: { ...emptyBonus, attack: 8 },
-    requires: { strength: 10, intelligence: 0, agility: 0, charisma: 0 },
-    holes: 0,
-    refineMax: 4,
     ...overrides,
   })
 

@@ -187,43 +187,6 @@ export class InventoryVo {
   }
 }
 
-type ShopItemVoParams = {
-  id: string
-  name: string
-  category: ItemCategory
-  price: number
-  bonus: StatBonus
-  requires: EquipmentRequirement
-  holes: number
-  refineMax: number
-}
-
-export class ShopItemVo {
-  readonly id: string
-  readonly name: string
-  readonly category: ItemCategory
-  readonly price: number
-  readonly bonus: StatBonus
-  readonly requires: EquipmentRequirement
-  readonly holes: number
-  readonly refineMax: number
-
-  private constructor(params: ShopItemVoParams) {
-    this.id = params.id
-    this.name = params.name
-    this.category = params.category
-    this.price = params.price
-    this.bonus = params.bonus
-    this.requires = params.requires
-    this.holes = params.holes
-    this.refineMax = params.refineMax
-  }
-
-  static create(params: ShopItemVoParams): ShopItemVo {
-    return new ShopItemVo(params)
-  }
-}
-
 // obtained 是寶箱抽到的道具名稱；petName 是孵出的寵物；buff 是喝下的密藥
 type ItemUseVoParams = {
   inventory: InventoryVo

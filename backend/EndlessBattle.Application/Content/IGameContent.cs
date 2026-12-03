@@ -70,7 +70,4 @@ public interface IGameContent
 
     // 關聯表有沒有「這個職業＋這個技能」
     bool Teaches(string jobId, string skillId);
-
-    // 商店該分類、該等級頁上販賣的品項，依內容檔中的順序
-    IReadOnlyList<ItemDefinition> ItemsForShop(ItemCategory category, int level);
 }

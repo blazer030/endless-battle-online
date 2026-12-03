@@ -74,7 +74,6 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   equip: vi.fn(),
   unequip: vi.fn(),
   useItem: vi.fn(),
-  getShop: vi.fn(),
   getShopGoods: vi.fn(),
   buy: vi.fn(),
   sell: vi.fn(),

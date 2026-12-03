@@ -35,7 +35,6 @@ public partial class ItemTableTests
         Assert.Equal(
             ("背包擴充券", ItemCategory.Consumable, ConsumableKind.BagExpansion, 5, 10_000L, 4, true),
             (ticket.Name, ticket.Category, ticket.Consumable, ticket.Amount, ticket.Price, ticket.ShopLevel, ticket.ShopSellable));
-        Assert.Contains(ticket, Content.ItemsForShop(ItemCategory.Consumable, 4));
     }
 
     // 舊的 5 種背包已刪除，擴充券是唯一的背包擴充道具
