@@ -141,3 +141,4 @@
   - 實作紀錄：以 390×624／700／780 對照店列表、進店（Lv1、Lv5）、菜單翻開、換書籤、Lv5 武器捲動、武器與道具購買卡、錢不夠，版位與內容都與稿一致（菜單上緣在 700 高為 369.6，介於 624 的 356 與 780 的 384 之間）。菜單店名列的金錢沒有白底紙條——`sf2-menu1.png`（11:59）比快取定稿（12:15）舊，定稿明寫不套，照定稿。內建瀏覽器沒有焦點時 `requestAnimationFrame` 會停，翻書畫布偶爾晚收；實測第二次 rAF 逾時，不是程式問題。成功提示在 5.3 實測過；背包滿、讀取失敗沒有在實機造出來，由 `ShopPurchase.test.tsx`、`ShopMenu.test.tsx` 涵蓋。另發現既有的 `bonusText` 把負值寫成「+-100」（龍鱗秘庫逆天之斧的魔防，稿也照這樣），背包共用，不在本變更修。
 - [x] 6.5 `./scripts/check.sh` exit code 0。[after: 6.4]
   - 實作紀錄：check.sh exit 0（後端 2068、前端 1418、admin 144、tools/assets 71、tools/content-sheet 25 條全綠，API 文件與型別為最新）。
+  - 驗證後補測試：`ShopInterior_LowLevelCharacterEntersTheTopShop`（Lv1 進 Lv7）、`MenuBook_DisposedWhenLeavingTheShop` 與 `MenuBook_DisposedWhenReadyAfterLeaving`（暫時拿掉 dispose 時兩條都紅）、`ShopGoods_ContentOrderCountsItemsOfOtherShops`（Lv2 的捕捉器編號 24，篩選後序號會是 0）、`Buy_MissingField_RequestInvalid`、`Economy_Returns404_WithoutCharacter` 加買。

@@ -107,6 +107,33 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
                 item.GetProperty("itemId").GetString(), item.GetProperty("category").GetString(), item.GetProperty("contentOrder").GetInt32())));
     }
 
+    // 編號是在整份內容裡的位置，不是篩選後的序號：Lv2 只有 test-capture-net，排在第 24 項
+    [Fact]
+    public async Task ShopGoods_ContentOrderCountsItemsOfOtherShops()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var capture = Assert.Single((await ReadAsync(await client.GetAsync("/api/shop/2", CancellationToken))).EnumerateArray());
+
+        Assert.Equal(24, capture.GetProperty("contentOrder").GetInt32());
+    }
+
+    // spec shop：Buying an item——缺品項或數量回 400 REQUEST_INVALID
+    [Theory]
+    [InlineData("{\"quantity\":1}")]
+    [InlineData("{\"itemId\":\"test-sword\"}")]
+    public async Task Buy_MissingField_RequestInvalid(string body)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var response = await client.PostAsync(
+            "/api/shop/buy", new StringContent(body, System.Text.Encoding.UTF8, "application/json"), CancellationToken);
+
+        Assert.Equal(["REQUEST_INVALID"], await ReasonsOf400Async(response));
+    }
+
     [Fact]
     public async Task ShopGoods_CarriesItemFields()
     {
@@ -259,6 +286,7 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
     }
 
     [Theory]
+    [InlineData("POST", "/api/shop/buy")]
     [InlineData("POST", "/api/shop/sell")]
     public async Task Economy_Returns404_WithoutCharacter(string method, string path)
     {
@@ -267,7 +295,7 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         var request = new HttpRequestMessage(new HttpMethod(method), path);
         if (method == "POST")
         {
-            request.Content = JsonContent.Create(new { amount = 1, inventoryId = 1, quantity = 1 });
+            request.Content = JsonContent.Create(new { amount = 1, inventoryId = 1, itemId = "test-sword", quantity = 1 });
         }
 
         var response = await client.SendAsync(request, CancellationToken);

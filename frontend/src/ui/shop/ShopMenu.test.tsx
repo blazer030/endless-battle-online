@@ -91,6 +91,47 @@ test("ShopInterior_EnterAndGoBack", async () => {
   expect(screen.getByRole("list", { name: "商店" })).toBeInTheDocument()
 })
 
+// 規格 shop-screen「Shop list」：不鎖等級，Lv 1 角色也能進 Lv 7 的店
+test("ShopInterior_LowLevelCharacterEntersTheTopShop", async () => {
+  await renderShop()
+
+  await enter("Lv 7 龍鱗秘庫")
+
+  expect(screen.getByRole("img", { name: "龍人守庫者・薩格" })).toBeInTheDocument()
+  expect(screen.getByText("能走到這裡的冒險者……已經不多了。")).toBeInTheDocument()
+})
+
+// 翻書模組進店建立、離店銷毀，同一時間只有一個 Pixi Application
+test("MenuBook_DisposedWhenLeavingTheShop", async () => {
+  const menuBook = fakeMenuBook()
+  await renderShop({ createMenuBook: menuBook.create })
+
+  await enter("Lv 2 鐵砧鍛冶屋")
+  expect(menuBook.create).toHaveBeenCalledTimes(1)
+  expect(menuBook.book.dispose).not.toHaveBeenCalled()
+
+  await leave()
+
+  expect(menuBook.book.dispose).toHaveBeenCalledTimes(1)
+})
+
+// 翻書模組還沒建好就離店：建好時直接銷毀
+test("MenuBook_DisposedWhenReadyAfterLeaving", async () => {
+  const menuBook = fakeMenuBook()
+  let ready: (book: typeof menuBook.book) => void = () => {}
+  const createMenuBook: MenuBookFactory = () =>
+    new Promise((resolve) => {
+      ready = resolve
+    })
+  await renderShop({ createMenuBook })
+
+  await enter("Lv 2 鐵砧鍛冶屋")
+  await leave()
+  await act(async () => ready(menuBook.book))
+
+  expect(menuBook.book.dispose).toHaveBeenCalledTimes(1)
+})
+
 // 進店讀該店商品；同一次打開讀過的店不重讀
 test("ShopInterior_LoadsGoodsOncePerShop", async () => {
   const { api } = await renderShop()
