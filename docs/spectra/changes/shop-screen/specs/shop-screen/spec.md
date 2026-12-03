@@ -17,8 +17,8 @@ Clicking "商店街" in the town's market SHALL open the shop screen at the shop
 
 | Stage height | Origin |
 | --- | --- |
-| 624 | (258.9, 326.5) |
-| 700 | (266.7, 367.6) |
+| 624 | (259.0, 329.5) |
+| 700 | (266.7, 367.3) |
 | 780 | (274.9, 407.2) |
 
 #### Scenario: Back returns to the market with the latest money

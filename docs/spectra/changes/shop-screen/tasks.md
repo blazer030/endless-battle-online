@@ -30,7 +30,7 @@
   - 再加 `api.getShopGoods(level)`。舊的 `getShop` 這次先留著。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 1.2]
   - 實作紀錄：`schema.ts` 已在 1.2 重產。轉換寫在 `inventoryData.ts` 的 `ShopGoodsConverter`，背包編號 0、`refineBonus` 全 0；測試替身（`AdventureScreen`、`useAdventureLoop`、`App`）補 `getShopGoods`。
-- [ ] 2.2 商店頁的純模型 `src/game/shop.ts`（需求「Shop list」「Entering and leaving the shop screen」「Menu page」「Purchase card」「Purchase feedback」「Shop screen layout」；design「店資料放前端」「回饋與失敗文字」）。先在 `src/game/shop.test.ts` 寫失敗測試，再實作：
+- [x] 2.2 商店頁的純模型 `src/game/shop.ts`（需求「Shop list」「Entering and leaving the shop screen」「Menu page」「Purchase card」「Purchase feedback」「Shop screen layout」；design「店資料放前端」「回饋與失敗文字」）。先在 `src/game/shop.test.ts` 寫失敗測試，再實作：
   - 店資料表 7 列（店名、店長、三句台詞，照 `shop-screen` 規格的表）；
   - `shopRevealOrigin`（圓心範例表三列）；
   - `menuTop`（624→356、780→384）；
@@ -40,6 +40,7 @@
   - 提示文字「買了 X，放進背包」與「 ×N」；
   - 失敗文字：`BAG_FULL` 帶分類名，其他原因沿用 `inventory.ts` 的文字。
   - 驗證：`cd frontend && pnpm check` 全綠。
+  - 實作紀錄：規格的圓心範例照設計稿公式重算（624 → (259.0, 329.5)、700 → (266.7, 367.3)，原本兩列算錯）。書籤順序用 `shopCategories`（飾品、魔石、精鍊石也有位置，目前內容沒有）。道具效果列直接用 `effectRow` 的文字；跟 ShopFit 的兩處文字差異（千分位、擴充券說法）待使用者決定。
 - [ ] 2.3 翻書狀態機（需求「Menu book」；design「翻書模組自己管一個 Application」）：在 `src/game/book.ts` 先寫失敗測試 `src/game/book.test.ts`，再實作（鐵舖之後共用）。
   - closed → opening → open → closing → closed，翻頁 open → turning → open；
   - 動畫中忽略開、闔、換分類；
