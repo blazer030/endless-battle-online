@@ -91,6 +91,26 @@ test("PurchaseCard_ComparesWithTheWornWeapon", async () => {
   expect(seal()).toBeEnabled()
 })
 
+// 負的加成照背包詳情卡寫成「-100」，不是「+-100」
+test("PurchaseCard_NegativeBonusKeepsItsSign", async () => {
+  const cursedAxe = {
+    ...ironSword,
+    itemId: "item-254",
+    name: "逆天之斧",
+    bonus: { ...ironSword.bonus, magicDefense: -100 },
+  }
+  const api = createShopApi({ getShopGoods: vi.fn().mockResolvedValue([cursedAxe]) })
+  await renderShop(api)
+  await openPage()
+
+  click("逆天之斧 1,200 金錢")
+
+  const row = within(card()).getByText("魔防").closest("div")!
+  expect(row).toHaveTextContent("-100")
+  expect(row).not.toHaveTextContent("+-100")
+  expect(row).toHaveTextContent("▼100")
+})
+
 test("PurchaseCard_UnmetRequirementIsRedButBuyable", async () => {
   const cheapBlade = { ...heavyBlade, price: 500 }
   const api = createShopApi({ getShopGoods: vi.fn().mockResolvedValue([cheapBlade]) })

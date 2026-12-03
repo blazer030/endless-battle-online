@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { bonusDifferences, detailRequirements } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
-import { formatNumber } from "../../game/format"
+import { formatNumber, formatSigned } from "../../game/format"
 import { categoryLabel, isEquipment, type InventoryItem } from "../../game/inventory"
 import {
   canPurchase,
@@ -35,7 +35,7 @@ const EquipmentRows = ({ item, worn, character }: Pick<Props, "item" | "worn" | 
         {stats.map((row) => (
           <div key={row.key} className="shop-purchase__stat">
             <span>{row.label}</span>
-            <b>+{row.value}</b>
+            <b>{formatSigned(row.value)}</b>
             {row.difference !== null && <Difference value={row.difference} />}
           </div>
         ))}

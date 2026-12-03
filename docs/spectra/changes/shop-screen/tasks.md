@@ -112,6 +112,7 @@
     - 關閉商店把最新角色交回。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.2]
   - 實作紀錄：`ShopPurchase.test.tsx` 11 條（含購買卡捲動淡出）。購買卡 `PurchaseCard`、選取狀態在 `MenuPage`（換書籤就收起）、購買流程與提示、等待墨點、失敗彈窗在 `ShopScreen`。沒穿同部位裝備時差值照背包頁算成對 0 的 ▲。實機買 50HP回復劑 ×5：金錢扣 40、卡片關閉、提示出現，主控台沒有錯誤。
+  - 驗證後修正：購買卡能力值原本寫死 `+{value}`，負值顯示成「+-100」，跟背包詳情卡不一致；`signed` 搬到 `game/format.ts` 改名 `formatSigned`、`Difference` 抽成 `ui/bag/Difference.tsx` 共用（♻️ 單獨 commit），再加 `PurchaseCard_NegativeBonusKeepsItsSign`（修前紅）與 `formatSigned` 單元測試後改用。
 
 ## 6. 舊外殼與收尾
 
@@ -132,10 +133,11 @@
   - 一起改的：元件、檔案、CSS class 前綴、測試檔，以及 `AdventureScreen`／`GameScreen` 的引用。
   - 改名前後 `cd frontend && pnpm check` 都要綠。[after: 6.2]
   - 實作紀錄：CSS 前綴改成 `forge-screen`，不用 `forge`——`ForgePage.css` 已有 `forge__holes` 等同名 class。`ShopAndForgeApi` 改成 `ForgeScreenApi`（`ForgeApi` 已被鍛造用掉）。改名前後 `pnpm check` 都是 1418 條全綠。
-- [ ] 6.4 文件與實機對照。
+- [x] 6.4 文件與實機對照。
   - `.claude/skills/ebo-canvas` 的板子表加 ShopFit。
   - `CLAUDE.md` 遊戲前端第 6 條改成「同一時間只有一個 Pixi `Application`：各畫面掛載時建立、卸載時銷毀；Pixi `Text` 一律明確指定 `resolution: window.devicePixelRatio`」（design「翻書模組自己管一個 Application」）。
   - 用 `cd frontend && pnpm dev` 與 API 跑起來，在內建瀏覽器以 390×624、390×700、390×780 截圖，對照 `.design-work/shots/sf2-<state>.png`：店列表、進店、菜單翻開（逐格看開書與換書籤的畫面）、Lv5 武器捲動、購買卡（武器、道具）、錢不夠、成功提示、背包滿、讀取失敗。
   - 每一處差異記在本任務的實作紀錄並修正；跟設計衝突的停下討論。[after: 6.3]
   - 實作紀錄：以 390×624／700／780 對照店列表、進店（Lv1、Lv5）、菜單翻開、換書籤、Lv5 武器捲動、武器與道具購買卡、錢不夠，版位與內容都與稿一致（菜單上緣在 700 高為 369.6，介於 624 的 356 與 780 的 384 之間）。菜單店名列的金錢沒有白底紙條——`sf2-menu1.png`（11:59）比快取定稿（12:15）舊，定稿明寫不套，照定稿。內建瀏覽器沒有焦點時 `requestAnimationFrame` 會停，翻書畫布偶爾晚收；實測第二次 rAF 逾時，不是程式問題。成功提示在 5.3 實測過；背包滿、讀取失敗沒有在實機造出來，由 `ShopPurchase.test.tsx`、`ShopMenu.test.tsx` 涵蓋。另發現既有的 `bonusText` 把負值寫成「+-100」（龍鱗秘庫逆天之斧的魔防，稿也照這樣），背包共用，不在本變更修。
-- [ ] 6.5 `./scripts/check.sh` exit code 0。[after: 6.4]
+- [x] 6.5 `./scripts/check.sh` exit code 0。[after: 6.4]
+  - 實作紀錄：check.sh exit 0（後端 2068、前端 1418、admin 144、tools/assets 71、tools/content-sheet 25 條全綠，API 文件與型別為最新）。
