@@ -11,6 +11,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 const flush = (milliseconds = 0) =>
@@ -101,9 +102,14 @@ test("ShopList_KeepsItsScrollPositionAfterLeavingAShop", async () => {
   })
 
   await enter("Lv 7 龍鱗秘庫")
+  // 進店前捲到底（下面沒有內容）；讓回來的新列表比較長，暗示要照新列表重算成上下都有
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(550)
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(2000)
   await leave()
 
-  expect(screen.getByRole("list", { name: "商店" }).scrollTop).toBe(490)
+  const list = screen.getByRole("list", { name: "商店" })
+  expect(list.scrollTop).toBe(490)
+  expect([list.dataset.moreTop, list.dataset.moreBottom]).toEqual(["true", "true"])
 })
 
 // 規格 shop-screen「Shop list」：不鎖等級，Lv 1 角色也能進 Lv 7 的店
