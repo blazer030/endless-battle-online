@@ -49,14 +49,14 @@
 .shop-interior__bubble {
   position: absolute;
   z-index: 2;
-  width: 190px;
+  width: 200px;
   height: 100px;
   box-sizing: border-box;
   margin: 0;
   padding: 12px 16px 12px 50px;
   display: flex;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.55;
   color: var(--shop-ink);
   background: url("../../assets/title/bubble.webp") center / 100% 100% no-repeat;
