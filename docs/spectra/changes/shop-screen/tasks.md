@@ -128,7 +128,7 @@
   - 再刪後端舊路由與只有它用的程式；重產 `backend/openapi/` 與 `schema.ts`，刪前端的 `getShop` 與 `ShopItemVo`。前後端同一個 commit，重產後舊型別就不存在了。
   - 驗證：後端 `dotnet test --filter-class "*EconomyEndpointsTests"` 與前端 `pnpm check` 全綠。[after: 6.1]
   - 實作紀錄：`ShopGoods_OldRouteIsGone` 刪路由前紅（回 200）、刪後綠（404）。一起刪的只有舊路由用到的 `ShopItemResponse`、`ShopService.List(category, level)`、`IGameContent.ItemsForShop`（含 `JsonGameContent` 實作與它的內容測試）；前端刪 `getShop`、`ShopItemVo`、`ShopItemConverter`、`makeShopItem` 與測試替身裡的 `getShop`。admin 的 `schema.ts` 沒有變化。
-- [ ] 6.3 `ShopAndForgeScreen` 改名為 `ForgeScreen`（結構性變更，單獨以 ♻️ refactor commit）。
+- [x] 6.3 `ShopAndForgeScreen` 改名為 `ForgeScreen`（結構性變更，單獨以 ♻️ refactor commit）。
   - 一起改的：元件、檔案、CSS class 前綴、測試檔，以及 `AdventureScreen`／`GameScreen` 的引用。
   - 改名前後 `cd frontend && pnpm check` 都要綠。[after: 6.2]
   - 實作紀錄：CSS 前綴改成 `forge-screen`，不用 `forge`——`ForgePage.css` 已有 `forge__holes` 等同名 class。`ShopAndForgeApi` 改成 `ForgeScreenApi`（`ForgeApi` 已被鍛造用掉）。改名前後 `pnpm check` 都是 1418 條全綠。
@@ -137,4 +137,5 @@
   - `CLAUDE.md` 遊戲前端第 6 條改成「同一時間只有一個 Pixi `Application`：各畫面掛載時建立、卸載時銷毀；Pixi `Text` 一律明確指定 `resolution: window.devicePixelRatio`」（design「翻書模組自己管一個 Application」）。
   - 用 `cd frontend && pnpm dev` 與 API 跑起來，在內建瀏覽器以 390×624、390×700、390×780 截圖，對照 `.design-work/shots/sf2-<state>.png`：店列表、進店、菜單翻開（逐格看開書與換書籤的畫面）、Lv5 武器捲動、購買卡（武器、道具）、錢不夠、成功提示、背包滿、讀取失敗。
   - 每一處差異記在本任務的實作紀錄並修正；跟設計衝突的停下討論。[after: 6.3]
+  - 實作紀錄：以 390×624／700／780 對照店列表、進店（Lv1、Lv5）、菜單翻開、換書籤、Lv5 武器捲動、武器與道具購買卡、錢不夠，版位與內容都與稿一致（菜單上緣在 700 高為 369.6，介於 624 的 356 與 780 的 384 之間）。菜單店名列的金錢沒有白底紙條——`sf2-menu1.png`（11:59）比快取定稿（12:15）舊，定稿明寫不套，照定稿。內建瀏覽器沒有焦點時 `requestAnimationFrame` 會停，翻書畫布偶爾晚收；實測第二次 rAF 逾時，不是程式問題。成功提示在 5.3 實測過；背包滿、讀取失敗沒有在實機造出來，由 `ShopPurchase.test.tsx`、`ShopMenu.test.tsx` 涵蓋。另發現既有的 `bonusText` 把負值寫成「+-100」（龍鱗秘庫逆天之斧的魔防，稿也照這樣），背包共用，不在本變更修。
 - [ ] 6.5 `./scripts/check.sh` exit code 0。[after: 6.4]

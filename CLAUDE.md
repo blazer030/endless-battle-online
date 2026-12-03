@@ -90,7 +90,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
    - 字型變數：`--font-ui`、`--font-title`（舊畫面）、`--font-serif`、`--font-number`、`--font-script`。
 4. 字型（Google Fonts）：介面用 Noto Sans TC 400／500／700／900；標題用 Noto Serif TC 700／900（中文）與 Cinzel 500／700（拉丁與數字），新畫面的英文副標用 Great Vibes；妖怪名牌用 Noto Serif TC 700。
 5. 遊戲狀態只存在 `src/game/` 的純 TS 物件；React state 與 Pixi 物件都不持有權威狀態。`src/game/` 不得 import React、Pixi、GSAP 或 `src/api/` 以外的瀏覽器 API。
-6. 整個 app 只有一個 Pixi `Application`；Pixi `Text` 一律明確指定 `resolution: window.devicePixelRatio`。
+6. 同一時間只有一個 Pixi `Application`：各畫面掛載時建立、卸載時銷毀；Pixi `Text` 一律明確指定 `resolution: window.devicePixelRatio`。
 7. 動畫時長、輪詢間隔等常數集中在 `src/motion/timings.ts`。
 8. 內容圖只透過 `src/render/contentAssets.ts` 的查找函式取得，缺圖或載入失敗時顯示該類佔位圖（`src/assets/placeholders/`）；設計素材（UI、場景、NPC）放 `src/assets/<分類>/`。規格、匯入流程與提示詞見 `docs/art/README.md`。
 9. `src/api/schema.ts` 是產生檔，不得手改。
