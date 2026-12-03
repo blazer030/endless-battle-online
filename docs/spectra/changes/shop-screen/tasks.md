@@ -60,7 +60,7 @@
 
 ## 4. PixiJS 翻書模組
 
-- [ ] 4.1 共用翻書模組（需求「Menu book」；design「翻書模組自己管一個 Application」）。
+- [x] 4.1 共用翻書模組（需求「Menu book」；design「翻書模組自己管一個 Application」）。
   - 在 `src/render/` 寫開書、闔書、翻一頁，沿用設計稿帳簿的做法：
     - 封面貼圖用 canvas 2D 畫名牌（等字型載入），紙頁收在封面不透明範圍內，封面與紙頁共用轉軸；
     - 整頁 390×H、透視中心 y＝H/2，書從 `menuTop` 的位置開始；
@@ -73,6 +73,7 @@
     - `bookFlip_DestroysApplicationOnDispose`：用假的 Application 驗證卸載時銷毀。
   - 動畫本身在 5.3 與 6.4 實機逐格確認。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.3]
+  - 實作紀錄：`src/render/pixiHost.ts`（`createPixiHost`，銷毀時 `texture: false`，貼圖留在 Assets 快取）、`src/render/bookFlip.ts`（`play("open"|"close")`、`turn()`、`resize`、`dispose`；動畫中途卸載時等待的 Promise 也會結束）、`src/render/shopMenuCover.ts`（封面名牌貼圖，字色由畫面傳入 CSS 變數的值，所以 `palette.ts` 不用加色）。時長 8 個常數放 `timings.ts`。
 
 ## 5. 商店頁
 

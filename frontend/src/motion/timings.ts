@@ -59,3 +59,14 @@ export const PetHopSeconds = 0.5
 export const FeedEffectSeconds = 1.4
 // 背包頁動作成功的一行提示停留多久
 export const BagNoticeMilliseconds = 2_400
+// 翻書（菜單、帳簿，src/render/bookFlip.ts）：封面掀開、整本從櫃檯放大（晚一點開始）、5 張紙頁依序飛過
+export const BookCoverOpenSeconds = 0.8
+export const BookGrowDelaySeconds = 0.25
+export const BookGrowSeconds = 1.1
+export const BookLeafStartSeconds = 0.5
+export const BookLeafGapSeconds = 0.15
+export const BookLeafSeconds = 0.82
+// 換分類時一張紙翻過整頁
+export const BookTurnSeconds = 0.8
+// 動畫播完、DOM 切過去後，畫布多蓋兩幀再加這麼久才收，免得中間露出底下
+export const BookCanvasLingerMilliseconds = 120
