@@ -4,8 +4,17 @@ import { StageContext } from "../stage/stageContext"
 import { ShopScreen, type ShopScreenApi } from "./ShopScreen"
 import { buyer, createShopApi } from "./testing"
 
+const preloads = vi.hoisted(() => [] as (readonly string[])[])
+vi.mock("../stage/preloadImages", () => ({
+  preloadImages: (urls: readonly string[]) => {
+    preloads.push(urls)
+    return Promise.resolve()
+  },
+}))
+
 beforeEach(() => {
   vi.useFakeTimers()
+  preloads.length = 0
 })
 
 afterEach(() => {
@@ -125,4 +134,13 @@ test("ScrollHints_FollowTheShopList", async () => {
   expect([list.dataset.moreTop, list.dataset.moreBottom]).toEqual(["true", "false"])
   expect(screen.getByTestId("shops-up")).toBeInTheDocument()
   expect(screen.queryByTestId("shops-down")).not.toBeInTheDocument()
+})
+
+// 打開商店街才載店裡的圖（菜單、櫃檯），城鎮只預載店列表
+test("ShopScreen_PreloadsTheInteriorOnOpen", async () => {
+  await renderShop()
+
+  expect(preloads).toHaveLength(1)
+  expect(preloads[0]!.some((url) => url.includes("menu-cover"))).toBe(true)
+  expect(preloads[0]!.some((url) => url.includes("keeper-1"))).toBe(false)
 })

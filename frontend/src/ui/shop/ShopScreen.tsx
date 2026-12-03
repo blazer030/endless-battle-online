@@ -17,6 +17,8 @@ import { ActionWait } from "../feedback/ActionWait"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
+import { preloadImages } from "../stage/preloadImages"
+import { shopInteriorImages } from "../stage/screenImages"
 import purse from "../../assets/town/purse.webp"
 import { shopBackground, shopKeeper } from "./shopImages"
 import { ShopInterior } from "./ShopInterior"
@@ -96,6 +98,11 @@ export const ShopScreen = ({
   const feedback = useActionFeedback()
   const [failure, setFailure] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+
+  // 店裡的圖（菜單、櫃檯）打開商店街才載，城鎮只預載店列表
+  useEffect(() => {
+    void preloadImages(shopInteriorImages())
+  }, [])
 
   useEffect(() => {
     if (notice === null) return

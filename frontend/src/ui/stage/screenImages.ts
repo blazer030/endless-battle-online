@@ -114,5 +114,32 @@ export const characterImages = (): string[] => [...urlsOf(characterArt), ...urls
 // 背包頁（道具、技能圖示是內容圖，打開時才載）
 export const bagImages = (): string[] => [...urlsOf(bagArt), ...urlsOf(sharedArt)]
 
-// 商店頁：商店街、七家店面與店長、菜單（道具圖示是內容圖，打開時才載）
-export const shopImages = (): string[] => [...urlsOf(shopArt), ...urlsOf(sharedArt)]
+// 店列表看得到的：商店街、七家店面與店長
+const isShopListArt = (path: string) => /\/(street|shop-\d|keeper-\d)\.webp$/.test(path)
+// 店裡沿用的：書籤與翻開的紙頁（標題）、櫃檯木台與分類圖示（背包）、櫃檯後緣與關閉鈕（旅館）
+const shopInteriorSharedArt = import.meta.glob<string>(
+  [
+    "../../assets/title/bookmark-*.webp",
+    "../../assets/title/book-page.webp",
+    "../../assets/bag/tray-wood.webp",
+    "../../assets/bag/icon-*.webp",
+    "../../assets/inn/counter-edge.webp",
+    "../../assets/inn/close.webp",
+  ],
+  { eager: true, import: "default" },
+)
+
+// 商店：城鎮只預載店列表（道具圖示是內容圖，翻開時才載）
+export const shopListImages = (): string[] =>
+  Object.entries(shopArt)
+    .filter(([path]) => isShopListArt(path))
+    .map(([, url]) => url)
+
+// 打開商店街時才載店裡的：菜單封面與內頁、皮扣帶、商品框，與沿用的櫃檯、書籤
+export const shopInteriorImages = (): string[] => [
+  ...Object.entries(shopArt)
+    .filter(([path]) => !isShopListArt(path))
+    .map(([, url]) => url),
+  ...urlsOf(shopInteriorSharedArt),
+  ...urlsOf(sharedArt),
+]

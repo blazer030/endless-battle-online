@@ -123,6 +123,9 @@ test("GameScreen_PreloadsInnerPagesAfterTheTown", async () => {
   expect(preloads).toHaveLength(2)
   expect(preloads[1]!.urls.some((url) => url.includes("stall-gate"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("medal-case"))).toBe(true)
+  // 商店只預載店列表；菜單等店裡的圖打開商店街才載
+  expect(preloads[1]!.urls.some((url) => url.includes("keeper-1"))).toBe(true)
+  expect(preloads[1]!.urls.some((url) => url.includes("menu-cover"))).toBe(false)
 })
 
 // 進城：城鎮從舞台正中間圓形展開，底下墊著過場；展開完拿掉過場，城鎮不重新掛載

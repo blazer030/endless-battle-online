@@ -13,7 +13,7 @@ import {
   honourImages,
   innImages,
   missionsImages,
-  shopImages,
+  shopListImages,
   townImages,
 } from "./stage/screenImages"
 import { timeOfDay } from "../game/timeOfDay"
@@ -98,7 +98,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
           ...missionsImages(),
           ...characterImages(),
           ...bagImages(),
-          ...shopImages(),
+          ...shopListImages(),
         ])
     })
     return () => {
