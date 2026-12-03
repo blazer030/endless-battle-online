@@ -405,7 +405,8 @@ test("AdventureScreen_BagTabOpensShopAndForgeScreen", async () => {
 
   expect(screen.getByRole("button", { name: "背包" })).toHaveAttribute("aria-current", "page")
   expect(screen.getByRole("tablist", { name: "背包分頁" })).toBeVisible()
-  expect(screen.getByRole("tab", { name: "商店" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByRole("tab", { name: "鍛造" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.queryByRole("tab", { name: "商店" })).not.toBeInTheDocument()
   expect(screen.getByTestId("stage")).not.toBeVisible()
 })
 
@@ -470,13 +471,13 @@ test("AdventureScreen_HasNoMissionsTab", async () => {
   expect(api.getMissions).not.toHaveBeenCalled()
 })
 
-// 舊角色分頁拿掉後只剩背包用職業名稱，不再讀性別、屬性、出生地
-test("AdventureScreen_LoadsOnlyJobNames", async () => {
+// 舊角色分頁與舊商店拿掉後，舊外殼不再讀職業名稱、性別、屬性、出生地
+test("AdventureScreen_LoadsNoCharacterOptions", async () => {
   const api = createFakeApi()
   render(<AdventureScreen api={api} initialCharacter={character} />)
   await advanceTime(0)
 
-  expect(api.getPublicJobs).toHaveBeenCalledTimes(1)
+  expect(api.getPublicJobs).not.toHaveBeenCalled()
   expect(api.getCreationOptions).not.toHaveBeenCalled()
 })
 
@@ -651,21 +652,20 @@ test("AdventureScreen_OpenBagReloadsAfterASummary", async () => {
   expect(api.getInventory).toHaveBeenCalledTimes(2)
 })
 
-// 從城鎮點商店街：停在背包分頁的商店子頁
-test("AdventureScreen_OpensAtTheGivenTabAndBagPage", async () => {
+// 從城鎮點鐵舖：停在背包分頁的鍛造
+test("AdventureScreen_OpensAtTheGivenTab", async () => {
   render(
     <AdventureScreen
       api={createFakeApi()}
       initialCharacter={character}
       initialTab="bag"
-      initialBagPage="shop"
       onReturnToTown={vi.fn()}
     />,
   )
   await advanceTime(0)
 
   expect(screen.getByRole("button", { name: "背包" })).toHaveAttribute("aria-current", "page")
-  expect(screen.getByRole("tab", { name: "商店" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByRole("tab", { name: "鍛造" })).toHaveAttribute("aria-selected", "true")
 })
 
 // 回城鎮：還沒播的戰鬥丟掉，交回伺服器最新的角色

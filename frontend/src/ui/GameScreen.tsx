@@ -4,7 +4,6 @@ import type { CharacterVo } from "../game/character"
 import type { TownFacility, TownSegment } from "../game/town"
 import { RevealMilliseconds } from "../motion/timings"
 import { AdventureScreen, type Tab } from "./AdventureScreen"
-import type { SubPage } from "./ShopAndForgeScreen"
 import { StageFrame } from "./stage/StageFrame"
 import { preloadImages } from "./stage/preloadImages"
 import {
@@ -51,10 +50,10 @@ const revealed: Record<Revealed, { origin: RevealOrigin; segment: TownSegment }>
 
 const isRevealed = (facility: TownFacility): facility is Revealed => facility in revealed
 
-// 其他設施先接舊外殼：停在對應分頁（背包分頁再停在對應子頁）
-const facilityViews: Record<Exclude<TownFacility, Revealed>, { tab: Tab; bagPage: SubPage }> = {
-  adventure: { tab: "adventure", bagPage: "shop" },
-  forge: { tab: "bag", bagPage: "forge" },
+// 其他設施先接舊外殼：停在對應分頁（鐵舖＝背包分頁的鍛造）
+const facilityViews: Record<Exclude<TownFacility, Revealed>, Tab> = {
+  adventure: "adventure",
+  forge: "bag",
 }
 
 // 展開與收回時城鎮留在底下；完全展開後才卸載城鎮，收回時以原本的段落重新顯示
@@ -62,7 +61,7 @@ type RevealPhase = "opening" | "open" | "closing"
 type View =
   | { name: "town"; segment: TownSegment }
   | { name: "revealed"; facility: Revealed; phase: RevealPhase }
-  | { name: "shell"; tab: Tab; bagPage: SubPage; shell: number }
+  | { name: "shell"; tab: Tab; shell: number }
 
 type Props = {
   api: ApiClient
@@ -109,9 +108,9 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   // 每打開一次舊外殼加一；回城鎮後才回來的回應只收最後打開的那次，較早的不蓋掉較新的角色
   const latestShell = useRef(0)
 
-  const openShell = (tab: Tab, bagPage: SubPage) => {
+  const openShell = (tab: Tab) => {
     latestShell.current += 1
-    setView({ name: "shell", tab, bagPage, shell: latestShell.current })
+    setView({ name: "shell", tab, shell: latestShell.current })
   }
 
   const open = (facility: TownFacility) => {
@@ -119,7 +118,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
       setView({ name: "revealed", facility, phase: "opening" })
       return
     }
-    openShell(facilityViews[facility].tab, facilityViews[facility].bagPage)
+    openShell(facilityViews[facility])
   }
 
   const revealedFacility = view.name === "revealed" ? view.facility : null
@@ -227,7 +226,6 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
       api={api}
       initialCharacter={character}
       initialTab={view.tab}
-      initialBagPage={view.bagPage}
       onReturnToTown={(latest) => {
         setCharacter(latest)
         setView({ name: "town", segment: 0 })

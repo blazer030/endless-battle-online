@@ -8,7 +8,6 @@ import {
   holeMarks,
   itemCategories,
   itemTitle,
-  maxBuyQuantity,
   meetsRequirements,
   reasonText,
   requirementRows,
@@ -164,15 +163,6 @@ describe("supplyEquipQuantity", () => {
     expect(supplyEquipQuantity(makeItem({ quantity: 30 }))).toBe(30)
     expect(supplyEquipQuantity(makeItem({ quantity: 99 }))).toBe(99)
     expect(supplyEquipQuantity(makeItem({ quantity: 120 }))).toBe(99)
-  })
-})
-
-describe("maxBuyQuantity", () => {
-  it("allows one piece of equipment and 99 of anything else", () => {
-    expect(maxBuyQuantity("Weapon")).toBe(1)
-    expect(maxBuyQuantity("Accessory")).toBe(1)
-    expect(maxBuyQuantity("Consumable")).toBe(99)
-    expect(maxBuyQuantity("Material")).toBe(99)
   })
 })
 

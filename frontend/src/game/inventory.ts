@@ -256,10 +256,8 @@ export class ItemUseVo {
   }
 }
 
-// 與後端 InventoryRules／Shop 的常數一致
+// 與後端 InventoryRules 的常數一致
 export const MaxStackQuantity = 99
-export const MinShopLevel = 1
-export const MaxShopLevel = 7
 const SellRate = 0.5
 
 export const itemCategories: { id: ItemCategory; label: string }[] = [
@@ -417,10 +415,6 @@ export const sellPrice = (price: number, quantity: number) =>
 // 補給欄預設放整疊，上限 99（背包頁與裝備頁共用）
 export const supplyEquipQuantity = (item: Pick<InventoryItem, "quantity">) =>
   Math.min(MaxStackQuantity, item.quantity)
-
-// 商店的裝備一次只能買一件
-export const maxBuyQuantity = (category: ItemCategory) =>
-  isEquipment(category) ? 1 : MaxStackQuantity
 
 export const clampQuantity = (value: number, max: number) =>
   Number.isFinite(value) ? Math.min(Math.max(1, Math.trunc(value)), Math.max(1, max)) : 1

@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react"
-import { clampQuantity, holeMarks, itemTitle, type Requirement } from "../game/inventory"
+import { clampQuantity, holeMarks, itemTitle } from "../game/inventory"
 import type { InventoryItem, InventoryVo } from "../game/inventory"
 import type { CharacterVo } from "../game/character"
 
@@ -114,26 +114,6 @@ export function ItemName({ item }: { item: InventoryItem }) {
         </>
       )}
     </span>
-  )
-}
-
-export function Requirements({ rows }: { rows: Requirement[] }) {
-  if (rows.length === 0) return null
-  return (
-    <ul className="shop-forge__requirements" aria-label="需求">
-      {rows.map(({ text, met }) => (
-        <li
-          key={text}
-          className={
-            met
-              ? "shop-forge__requirement"
-              : "shop-forge__requirement shop-forge__requirement--unmet"
-          }
-        >
-          {text}
-        </li>
-      ))}
-    </ul>
   )
 }
 

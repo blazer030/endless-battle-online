@@ -30,20 +30,18 @@ vi.mock("./AdventureScreen", () => ({
   AdventureScreen: ({
     initialCharacter,
     initialTab,
-    initialBagPage,
     onReturnToTown,
     onConfirmedCharacter,
   }: {
     initialCharacter: CharacterVo
     initialTab: string
-    initialBagPage: string
     onReturnToTown: (character: CharacterVo) => void
     onConfirmedCharacter: (character: CharacterVo) => void
   }) => {
     lateReports.push(onConfirmedCharacter)
     return (
       <>
-        <p>{`舊外殼：${initialTab}／${initialBagPage}／Lv ${initialCharacter.level}`}</p>
+        <p>{`舊外殼：${initialTab}／Lv ${initialCharacter.level}`}</p>
         <button type="button" onClick={() => onReturnToTown({ ...initialCharacter, level: 7 })}>
           回城鎮
         </button>
@@ -582,8 +580,8 @@ test("GameScreen_BackFromShopShowsTheMarketWithTheLatestCharacter", async () => 
 
 // 規格 Facilities open the old tabbed screen 的對照表
 test.each([
-  [[], "出發 中央平原", "adventure／shop"],
-  [["市集", "公會前"], "鐵舖", "bag／forge"],
+  [[], "出發 中央平原", "adventure"],
+  [["市集", "公會前"], "鐵舖", "bag"],
 ])("GameScreen_EachFacilityOpensItsTab %#", (path, facility, expected) => {
   renderGame()
 

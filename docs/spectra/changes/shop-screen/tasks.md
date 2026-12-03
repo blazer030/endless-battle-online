@@ -101,7 +101,7 @@
   - 版位照 Design Source（菜單 `menuTop`、書頁各區 top／bottom）。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 4.1, 5.1]
   - 實作紀錄：`ShopMenu.test.tsx` 10 條（含商品清單捲動提示）。翻書包成 `src/render/shopMenuBook.ts`（`MenuBook`／`MenuBookFactory`，`ShopScreen` 的 `createMenuBook` 可換成不播動畫的替身）；店長與對話框位置照 ShopFit 的 kpos／bpos 放在 `src/ui/shop/shopLayout.ts`；顏色新增 `--shop-*`。實機（390×624／700／780）確認：進店、開書、翻頁、闔書都有動畫，菜單 top 356／384，主控台沒有錯誤。
-- [ ] 5.3 購買卡與購買回饋（需求「Purchase card」「Purchase feedback」；design「回饋與失敗文字」）。
+- [x] 5.3 購買卡與購買回饋（需求「Purchase card」「Purchase feedback」；design「回饋與失敗文字」）。
   - 先寫失敗測試：
     - 點一列打開購買卡，再點同一列或「×」關閉；
     - 裝備列出兩件有的所有能力與差值（「物攻 +50」「▲13」，用 `bonusDifferences`）、條件紅字但印章可按、沒有條件寫「無」；
@@ -121,6 +121,7 @@
     - `town-screen` 情境裡原本「從市集開商店街」的，改成「從公會前開鐵舖」。
   - 確認測試紅了，再刪掉商店子頁、`getShop` 的使用與 `SubPage` 的 `"shop"`；`GameScreen` 的 `facilityViews` 拿掉 `shop`。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.3]
+  - 實作紀錄：背包分頁只剩一個「鍛造」分頁（保留分頁列，對應規格的 bag sub-page forge）；`SubPage`／`initialPage`／`initialBagPage` 與 `facilityViews` 的子頁拿掉。只給舊商店用的程式一併刪除：`bagWidgets` 的 `Requirements`、`maxBuyQuantity`、`MinShopLevel`／`MaxShopLevel`、舊外殼讀職業名稱（`AdventureScreen_LoadsOnlyJobNames` 改成 `LoadsNoCharacterOptions`）、對應 CSS。未知代碼的測試改走鍛造的精鍊。
 - [ ] 6.2 刪掉舊的商店清單路由（需求「Shop goods」的 Old route is gone）。
   - 先寫失敗測試 `EconomyEndpointsTests.ShopGoods_OldRouteIsGone`：`GET /api/shop?category=Weapon&level=1` 不再回商品清單。
   - `Buy_OnlyShopSellableByLevel` 改用新路由；`Economy_RequiresAuthentication` 拿掉舊路徑。

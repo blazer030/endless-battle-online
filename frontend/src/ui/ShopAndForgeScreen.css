@@ -58,14 +58,12 @@
   color: var(--night);
 }
 
-.shop-forge__usage,
 .shop-forge__empty {
   margin: 0;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-.shop-forge__usage,
 .shop-forge__empty {
   color: var(--text-muted);
 }
@@ -75,8 +73,7 @@
   text-align: center;
 }
 
-.shop-forge__list,
-.shop-forge__requirements {
+.shop-forge__list {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -125,23 +122,6 @@
   color: var(--text-muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-}
-
-.shop-forge__requirements {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.shop-forge__requirement {
-  color: var(--green);
-}
-
-/* 未達成的需求；寫在 .shop-forge__requirement 之後才蓋得過綠色 */
-.shop-forge__requirement--unmet {
-  color: var(--crimson-text);
 }
 
 .shop-forge__buttons,

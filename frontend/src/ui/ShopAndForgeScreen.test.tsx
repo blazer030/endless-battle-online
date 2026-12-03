@@ -5,7 +5,7 @@ import { ApiError } from "../api/client"
 import type { RecipeVo } from "../game/forge"
 import type { InventoryVo } from "../game/inventory"
 import type { CharacterVo } from "../game/character"
-import { emptyBonus, makeCharacter, makeInventory, makeItem, makeShopItem } from "../test/fixtures"
+import { emptyBonus, makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import { PanelRefreshMilliseconds } from "../motion/timings"
 import { ShopAndForgeScreen, type ShopAndForgeApi } from "./ShopAndForgeScreen"
 
@@ -55,21 +55,6 @@ const inventory: InventoryVo = makeInventory([sword, heavySword, potion, strengt
 
 const createFakeApi = (overrides: Partial<ShopAndForgeApi> = {}): ShopAndForgeApi => ({
   getInventory: vi.fn().mockResolvedValue(inventory),
-  getShop: vi.fn().mockImplementation((category: string) =>
-    Promise.resolve(
-      category === "Consumable"
-        ? [
-            makeShopItem({
-              id: "small-potion",
-              name: "小藥水",
-              category: "Consumable",
-              price: 20,
-            }),
-          ]
-        : [makeShopItem({ id: "wooden-sword", name: "木劍", price: 200 })],
-    ),
-  ),
-  buy: vi.fn().mockResolvedValue(inventory),
   getMyCharacter: vi.fn().mockResolvedValue(makeCharacter({ money: 10 })),
   refine: vi.fn().mockResolvedValue({ success: true, inventory }),
   socket: vi.fn().mockResolvedValue({ success: true, inventory }),
@@ -98,113 +83,18 @@ const openSubPage = async (name: string) => {
 }
 
 // 規格 town-screen：Bag tab has no inn sub-page、Bag tab has no honour sub-page——旅館、勳章所改從城鎮進
-test("ShopAndForgeScreen_SubPagesDoNotIncludeTheInnOrHonour", async () => {
+// 規格 town-screen：Bag tab keeps only the forge——商店改到商店街的新畫面
+test("ShopAndForgeScreen_OffersOnlyTheForge", async () => {
   renderScreen()
 
   const tabs = within(await screen.findByRole("tablist", { name: "背包分頁" })).getAllByRole("tab")
-  expect(tabs.map((tab) => tab.textContent)).toEqual(["商店", "鍛造"])
-  expect(screen.getByRole("tab", { name: "商店" })).toHaveAttribute("aria-selected", "true")
-  expect(await screen.findByText("木劍 200 金錢")).toBeInTheDocument()
-
-  await openSubPage("鍛造")
-  const forgeTabs = within(screen.getByRole("tablist", { name: "鍛造項目" })).getAllByRole("tab")
+  expect(tabs.map((tab) => tab.textContent)).toEqual(["鍛造"])
+  expect(screen.getByRole("tab", { name: "鍛造" })).toHaveAttribute("aria-selected", "true")
+  const forgeTabs = within(await screen.findByRole("tablist", { name: "鍛造項目" })).getAllByRole(
+    "tab",
+  )
   expect(forgeTabs.map((tab) => tab.textContent)).toEqual(["精鍊", "鑲嵌", "合成"])
-})
-
-test("ShopAndForgeScreen_ShopLeavesOutMedalsAndKeys", async () => {
-  renderScreen()
-  await openSubPage("商店")
-
-  expect(await screen.findByText("木劍 200 金錢")).toBeInTheDocument()
-  const shopTabs = within(screen.getByRole("tablist", { name: "商店分類" }))
-  expect(shopTabs.queryByRole("tab", { name: "勳章" })).not.toBeInTheDocument()
-  expect(shopTabs.queryByRole("tab", { name: "鑰匙" })).not.toBeInTheDocument()
-})
-
-// 規格 bag-expansion：倉庫與銀行拿掉後只剩四個子頁
-// 規格 town-screen：Bag tab keeps only the shop and the forge——背包、裝備改到新背包頁
-test("ShopAndForgeScreen_OffersOnlyShopAndForge", async () => {
-  renderScreen()
-
-  const tabs = within(await screen.findByRole("tablist", { name: "背包分頁" })).getAllByRole("tab")
-  expect(tabs.map((tab) => tab.textContent)).toEqual(["商店", "鍛造"])
-})
-
-// 買完換成回應的背包，鍛造頁不重新讀取就看得到
-test("ShopAndForgeScreen_ReplacesInventoryWithMutationResponse", async () => {
-  const afterPurchase = makeInventory([
-    ...inventory.bag.flatMap((category) => category.items),
-    makeItem({ inventoryId: 70, name: "新買的劍" }),
-  ])
-  const api = createFakeApi({ buy: vi.fn().mockResolvedValue(afterPurchase) })
-  renderScreen(api)
-
-  const line = (await screen.findByText("木劍 200 金錢")).closest("li")
-  if (line === null) throw new Error("找不到商品列")
-  await user.click(within(line).getByRole("button", { name: "購買" }))
-  await openSubPage("鍛造")
-
-  expect(await screen.findByText(/新買的劍/)).toBeInTheDocument()
-  expect(api.getInventory).toHaveBeenCalledTimes(1)
-})
-
-test("ShopAndForgeScreen_BuySendsItemIdAndQuantity", async () => {
-  const { api, onCharacterChanged } = renderScreen()
-  await openSubPage("商店")
-
-  expect(await screen.findByText("木劍 200 金錢")).toBeInTheDocument()
-  expect(api.getShop).toHaveBeenLastCalledWith("Weapon", 1)
-
-  await user.click(screen.getByRole("tab", { name: "道具" }))
-  const line = (await screen.findByText("小藥水 20 金錢")).closest("li")
-  if (line === null) throw new Error("找不到商品列")
-  expect(api.getShop).toHaveBeenLastCalledWith("Consumable", 1)
-  await user.click(within(line).getByRole("button", { name: "增加數量" }))
-  await user.click(within(line).getByRole("button", { name: "增加數量" }))
-  expect(within(line).getByText("3")).toBeInTheDocument()
-  await user.click(within(line).getByRole("button", { name: "購買" }))
-
-  expect(api.buy).toHaveBeenCalledWith("small-potion", 3)
-  expect(onCharacterChanged).toHaveBeenCalled()
-
-  await user.click(screen.getByRole("tab", { name: "Lv 2" }))
-  expect(api.getShop).toHaveBeenLastCalledWith("Consumable", 2)
-})
-
-test("ShopAndForgeScreen_ShopLimitsEquipmentToOneAndDisablesWhenMoneyShort", async () => {
-  renderScreen(createFakeApi(), makeCharacter({ money: 100 }))
-  await openSubPage("商店")
-
-  const line = (await screen.findByText("木劍 200 金錢")).closest("li")
-  if (line === null) throw new Error("找不到商品列")
-  expect(within(line).getByRole("button", { name: "增加數量" })).toBeDisabled()
-  expect(within(line).getByRole("button", { name: "購買" })).toBeDisabled()
-  expect(within(line).getByText("力量 ≥ 10")).toBeInTheDocument()
-})
-
-test("ShopAndForgeScreen_ShowsMappedErrorFromApiErrorReasons", async () => {
-  const api = createFakeApi({ buy: vi.fn().mockRejectedValue(new ApiError(400, ["BAG_FULL"])) })
-  renderScreen(api)
-
-  const line = (await screen.findByText("木劍 200 金錢")).closest("li")
-  if (line === null) throw new Error("找不到商品列")
-  await user.click(within(line).getByRole("button", { name: "購買" }))
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("背包已滿")
-})
-
-// spec game-api-contract：Unknown code in the front end
-test("ShopAndForgeScreen_UnknownCodeShowsGenericText", async () => {
-  const api = createFakeApi({
-    buy: vi.fn().mockRejectedValue(new ApiError(400, ["SOMETHING_NEW"])),
-  })
-  renderScreen(api)
-
-  const line = (await screen.findByText("木劍 200 金錢")).closest("li")
-  if (line === null) throw new Error("找不到商品列")
-  await user.click(within(line).getByRole("button", { name: "購買" }))
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("發生錯誤，請稍後再試")
+  expect(screen.queryByRole("tab", { name: "商店" })).not.toBeInTheDocument()
 })
 
 test("ShopAndForgeScreen_ShowsRetry_WhenInventoryFailsToLoad", async () => {
@@ -215,7 +105,7 @@ test("ShopAndForgeScreen_ShowsRetry_WhenInventoryFailsToLoad", async () => {
 
   await user.click(await screen.findByRole("button", { name: "重試" }))
 
-  expect(await screen.findByText("木劍 200 金錢")).toBeInTheDocument()
+  expect(await screen.findByRole("tablist", { name: "鍛造項目" })).toBeInTheDocument()
 })
 
 const refineStone = (inventoryId: number, level: number, quantity = 1) =>
@@ -477,6 +367,18 @@ test("ShopAndForgeScreen_ForgeShowsMappedErrorReasons", async () => {
   await user.click(screen.getByRole("button", { name: "精鍊" }))
 
   expect(await screen.findByRole("alert")).toHaveTextContent("精鍊石等級不符")
+})
+
+// spec game-api-contract：Unknown code in the front end
+test("ShopAndForgeScreen_UnknownCodeShowsGenericText", async () => {
+  await renderForge({
+    refine: vi.fn().mockRejectedValue(new ApiError(400, ["SOMETHING_NEW"])),
+  })
+
+  await user.click(screen.getByRole("radio", { name: /鋼鐵精鍊石 Lv3/ }))
+  await user.click(screen.getByRole("button", { name: "精鍊" }))
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("發生錯誤，請稍後再試")
 })
 
 test("ShopAndForgeScreen_ForgeHoleNamesItsStoneWithoutABagCopy", async () => {

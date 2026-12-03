@@ -6,14 +6,13 @@ import { BattlePlayback } from "../game/battlePlayback"
 import type { PlaybackItem } from "../game/battlePlayback"
 import { refreshSignalsFor } from "../game/refreshSignals"
 import { applyToStage, initialStageState, stageEffectsFor } from "../game/stageModel"
-import type { JobName } from "../game/inventory"
 import type { AdvanceVo } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
 import { locationTitle, passStatus } from "../game/world"
 import { LevelUpHintMilliseconds } from "../motion/timings"
 import { StageHeight } from "../render/stageLayout"
 import type { StageHandle } from "../render/StageRenderer"
-import { ShopAndForgeScreen, type SubPage } from "./ShopAndForgeScreen"
+import { ShopAndForgeScreen } from "./ShopAndForgeScreen"
 import { BattleLog } from "./BattleLog"
 import { formatNumber } from "../game/format"
 import { SettingsPanel } from "./SettingsPanel"
@@ -44,13 +43,12 @@ type AreaPass = {
   subPlace: CharacterVo["subPlace"]
 }
 
-// 從城鎮打開時停在 initialTab（背包分頁再停在 initialBagPage），
+// 從城鎮打開時停在 initialTab，
 // onReturnToTown 交回伺服器最新的角色
 type Props = {
   api: ApiClient
   initialCharacter: CharacterVo
   initialTab?: Tab
-  initialBagPage?: SubPage
   onReturnToTown?: (character: CharacterVo) => void
   // 伺服器回傳的角色（推進回應、轉職、移動、背包操作）；卸載後才回來的回應也會交出
   onConfirmedCharacter?: (character: CharacterVo) => void
@@ -60,11 +58,9 @@ export function AdventureScreen({
   api,
   initialCharacter,
   initialTab = "adventure",
-  initialBagPage = "shop",
   onReturnToTown,
   onConfirmedCharacter,
 }: Props) {
-  const [jobNames, setJobNames] = useState<readonly JobName[]>([])
   const [playback] = useState(() => new BattlePlayback(initialCharacter))
   const [character, setCharacter] = useState(initialCharacter)
   const [lines, setLines] = useState<LogLine[]>([])
@@ -96,20 +92,6 @@ export function AdventureScreen({
     handle.showEncounter(state.monsterId, currentMonsterName.current, state)
     handle.updateHealth(state)
   }, [])
-
-  useEffect(() => {
-    let isCurrent = true
-    // 職業名稱載入失敗時以 id 顯示，不擋住冒險
-    api.getPublicJobs().then(
-      (jobs) => {
-        if (isCurrent) setJobNames(jobs.map(({ id, name }) => ({ id, name })))
-      },
-      () => undefined,
-    )
-    return () => {
-      isCurrent = false
-    }
-  }, [api])
 
   useEffect(() => {
     if (levelUpHint === null) return
@@ -285,16 +267,14 @@ export function AdventureScreen({
             <SkillsScreen api={api} refreshSignal={refreshSignals.skills} />
           </div>
         )}
-        {/* 背包分頁（商店、鍛造）每次打開才載入，背包與商品都是最新的 */}
+        {/* 背包分頁（鍛造）每次打開才載入，背包是最新的 */}
         {tab === "bag" && (
           <div className="adventure__sheet">
             <ShopAndForgeScreen
               api={api}
               character={character}
               onCharacterChanged={handleCharacterChange}
-              jobNames={jobNames}
               refreshSignal={refreshSignals.bag}
-              initialPage={initialBagPage}
             />
           </div>
         )}
