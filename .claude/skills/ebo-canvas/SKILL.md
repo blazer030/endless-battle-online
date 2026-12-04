@@ -35,6 +35,7 @@ description: Use when working on the EBO design canvas (claude.ai artifact 5cCvc
 | `CharacterFit` | 角色頁（裝備間立繪、冒險者登記證、手帳能力／技能兩頁、職業列表與詳細、等待墨點與成功／失敗彈窗）的新比例稿，由 `work/characterfit/build.py` 產生（職業與技能讀 `build-data.py` 產的 `character-data.json`）；狀態截圖 `work/characterfit/shots.sh`；回饋採等待墨點＋彈窗（v40）；在新成品 |
 | `BagFit` | 背包頁（紙娃娃與裝備欄、補給欄、能力面板、木台上的分類吊牌與格子、排序紙條、詳情卡、賣出與擴充視窗、讀取與失敗）的新比例稿，由 `work/bagfit/build.py` 產生；狀態截圖 `work/bagfit/shots.sh`；在新成品 |
 | `ShopFit` | 商店頁（商店街的店列表、進店的店長與櫃檯菜單、PixiJS 翻開菜單與書籤換頁、商品清單、購買卡、錢不夠與背包滿、讀取與失敗）的新比例稿，由 `work/shopfit/build.py` 產生（商品讀 `items.json` 的 `shopSellable`、`shopLevel`）；狀態截圖 `work/shopfit/shots.sh`；在新成品 |
+| `ForgeFit` | 鐵舖頁（鐵匠與櫃檯上的三本帳簿、左右滑換本、PixiJS 翻開成整頁、精鍊與鑲嵌的裝備格子、精鍊卡與鑲嵌卡、合成帳簿的配方與精鍊石、操作卡、結果彈窗與「再一次」、等待與失敗、讀取與失敗）的新比例稿，由 `work/forgefit/build.py` 產生（配方讀 `recipes.json`、道具讀 `items.json`、任務名讀 `missions.json`）；狀態截圖 `work/forgefit/shots.sh`、回饋 `shots-fb.sh`；回饋採 B（結果彈窗＋再一次），定稿 v68；在新成品 |
 | `MissionsPages` | 任務板換頁方案 A／B／C 的比較板（2026-11-15，使用者選 A）；在新成品 |
 | `AssetsJ*` | 素材庫（介面、背景、精靈圖、職業、道具、立繪、備用）；`Fonts` 字型比較 |
 | `StyleE`、`Bag2`、`Character2`、`Town`、`Assets` | 棄用，在畫布最下面 |
@@ -52,7 +53,7 @@ description: Use when working on the EBO design canvas (claude.ai artifact 5cCvc
 
 ## 新比例成品「EBO 新比例畫面」
 
-https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts（Design 類型，跟舊畫布分開）：放照新比例（寬 390、高 624～780）實作的畫面稿，目前有 TitleFit、TownFit、InnFit、CompanionsFit、HonourFit、MissionsFit、MissionsPages、CharacterFit、BagFit、ShopFit。
+https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts（Design 類型，跟舊畫布分開）：放照新比例（寬 390、高 624～780）實作的畫面稿，目前有 TitleFit、TownFit、InnFit、CompanionsFit、HonourFit、MissionsFit、MissionsPages、CharacterFit、BagFit、ShopFit、ForgeFit。
 
 - 本機：`.design-work/fit/src/`（產生器的輸出，用舊畫布的 blob id，可直接預覽）→ `work/fit/remap.py` 換成新成品的 id → `.design-work/fit/project/`（發布用，含 `canvas.json`）。
 - 兩邊的素材 id 不同：舊畫布的素材要先複製進新成品（`Artifact` publish、`url`＝新成品、`asset: true`、`from_url`＝舊畫布、`asset_ids` 一次最多 10 個），結果的「新 id ← 舊 id」寫進 `work/fit/blobmap.json`。`remap.py --missing` 列出還沒複製的。新產的素材直接上傳到新成品，也記進 blobmap（舊 id 欄填新 id 本身）。
