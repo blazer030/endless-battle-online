@@ -1,37 +1,21 @@
 import type { PlaybackItem } from "./battlePlayback"
 
-// 播出的項目會讓哪些開著的分頁過時
-export type RefreshSignals = { bag: boolean; skills: boolean }
-
-const none: RefreshSignals = { bag: false, skills: false }
+// 播出的項目會讓哪些開著的分頁過時（舊外殼只剩技能分頁會重載）
+export type RefreshSignals = { skills: boolean }
 
 const signalsOf = (item: PlaybackItem): RefreshSignals => {
-  if (item.kind === "mercenary") return { ...none, bag: true }
-  // 摘要涵蓋沒有逐筆播出的場次，掉落可能變了
-  if (item.kind === "summary") return { ...none, bag: true }
+  if (item.kind !== "event") return { skills: false }
   const { event } = item
   switch (event.type) {
     case "reward":
-      return {
-        ...none,
-        bag: event.drops.some((drop) => !drop.discarded),
-        skills: event.jobExperience > 0,
-      }
-    case "potion":
-    case "capture":
-      return { ...none, bag: true }
+      return { skills: event.jobExperience > 0 }
     case "levelUp":
-      return { ...none, skills: true }
+      return { skills: true }
     default:
-      return none
+      return { skills: false }
   }
 }
 
-export const refreshSignalsFor = (items: PlaybackItem[]): RefreshSignals =>
-  items.map(signalsOf).reduce(
-    (total, signals) => ({
-      bag: total.bag || signals.bag,
-      skills: total.skills || signals.skills,
-    }),
-    none,
-  )
+export const refreshSignalsFor = (items: PlaybackItem[]): RefreshSignals => ({
+  skills: items.some((item) => signalsOf(item).skills),
+})

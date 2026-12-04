@@ -3,7 +3,7 @@ import type { PlaybackItem } from "./battlePlayback"
 import type { BattleEvent, Drop } from "./battleEvents"
 import { refreshSignalsFor } from "./refreshSignals"
 
-const none = { bag: false, skills: false }
+const none = { skills: false }
 
 const event = (value: BattleEvent): PlaybackItem => ({ kind: "event", event: value })
 
@@ -22,16 +22,12 @@ describe("refreshSignalsFor", () => {
     expect(refreshSignalsFor([])).toEqual(none)
   })
 
-  it("獎勵有留下的掉落時重載背包，熟練度增加時重載技能", () => {
-    expect(refreshSignalsFor([reward(0, [drop(false)])])).toEqual({ ...none, bag: true })
-    expect(refreshSignalsFor([reward(3)])).toEqual({ ...none, skills: true })
+  it("熟練度增加時重載技能；掉落不重載（舊外殼沒有背包分頁）", () => {
+    expect(refreshSignalsFor([reward(0, [drop(false)])])).toEqual(none)
+    expect(refreshSignalsFor([reward(3)])).toEqual({ skills: true })
   })
 
-  it("丟棄的掉落不算", () => {
-    expect(refreshSignalsFor([reward(0, [drop(true)])])).toEqual(none)
-  })
-
-  it("喝藥水、捕捉與傭兵報告重載背包", () => {
+  it("喝藥水、捕捉與傭兵報告不重載", () => {
     const potion = event({
       type: "potion",
       atSeconds: 0,
@@ -64,9 +60,9 @@ describe("refreshSignalsFor", () => {
         recent: [],
       },
     }
-    expect(refreshSignalsFor([potion])).toEqual({ ...none, bag: true })
-    expect(refreshSignalsFor([capture])).toEqual({ ...none, bag: true })
-    expect(refreshSignalsFor([mercenary])).toEqual({ ...none, bag: true })
+    expect(refreshSignalsFor([potion])).toEqual(none)
+    expect(refreshSignalsFor([capture])).toEqual(none)
+    expect(refreshSignalsFor([mercenary])).toEqual(none)
   })
 
   it("遇到 NPC 不重載任何東西，任務進度有自己的事件", () => {
@@ -107,7 +103,7 @@ describe("refreshSignalsFor", () => {
     })
     // 任務進度只給舊任務分頁用；任務板改從公會前進、打開時才讀，不再需要
     expect(refreshSignalsFor([mission])).toEqual(none)
-    expect(refreshSignalsFor([levelUp])).toEqual({ ...none, skills: true })
+    expect(refreshSignalsFor([levelUp])).toEqual({ skills: true })
   })
 
   it("一批裡多種事件時旗標合併", () => {
@@ -125,13 +121,10 @@ describe("refreshSignalsFor", () => {
       petName: null,
       petMonsterId: null,
     })
-    expect(refreshSignalsFor([encounter, reward(2, [drop(false)])])).toEqual({
-      bag: true,
-      skills: true,
-    })
+    expect(refreshSignalsFor([encounter, reward(2, [drop(false)])])).toEqual({ skills: true })
   })
 
-  it("背景回來的摘要涵蓋沒逐筆播出的場次，重載背包", () => {
+  it("背景回來的摘要不重載", () => {
     const summary: PlaybackItem = {
       kind: "summary",
       fights: 30,
@@ -142,6 +135,6 @@ describe("refreshSignalsFor", () => {
       missionKills: 0,
       petsCaptured: 0,
     }
-    expect(refreshSignalsFor([summary])).toEqual({ bag: true, skills: false })
+    expect(refreshSignalsFor([summary])).toEqual(none)
   })
 })

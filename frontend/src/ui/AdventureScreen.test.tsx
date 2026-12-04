@@ -5,11 +5,7 @@ import type { ApiClient } from "../api/client"
 import type { SkillOverviewVo } from "../game/skillOverview"
 import type { AdvanceVo } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
-import {
-  LevelUpHintMilliseconds,
-  PanelRefreshMilliseconds,
-  PollIntervalMilliseconds,
-} from "../motion/timings"
+import { LevelUpHintMilliseconds, PollIntervalMilliseconds } from "../motion/timings"
 import type { StageHandle } from "../render/StageRenderer"
 import {
   makeCharacter,
@@ -224,7 +220,6 @@ test("AdventureScreen_ShowsLogLineAndUpdatedTotals", async () => {
   expect(within(topBar).getByText("金錢 3")).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "冒險" })).toHaveAttribute("aria-current", "page")
   expect(screen.getByRole("button", { name: "技能" })).toBeEnabled()
-  expect(screen.getByRole("button", { name: "背包" })).toBeEnabled()
 })
 
 test("AdventureScreen_ShowsLevelUpHintWhenLevelUpPlays", async () => {
@@ -393,22 +388,6 @@ test("AdventureScreen_SkillsTabLoadsSkillsScreenOnEachVisit", async () => {
   expect(api.getSkills).toHaveBeenCalledTimes(2)
 })
 
-test("AdventureScreen_BagTabOpensForgeScreen", async () => {
-  const api = createFakeApi()
-  render(<AdventureScreen api={api} initialCharacter={character} />)
-  await advanceTime(0)
-  expect(api.getInventory).not.toHaveBeenCalled()
-
-  fireEvent.click(screen.getByRole("button", { name: "背包" }))
-  await advanceTime(0)
-
-  expect(screen.getByRole("button", { name: "背包" })).toHaveAttribute("aria-current", "page")
-  expect(screen.getByRole("tablist", { name: "背包分頁" })).toBeVisible()
-  expect(screen.getByRole("tab", { name: "鍛造" })).toHaveAttribute("aria-selected", "true")
-  expect(screen.queryByRole("tab", { name: "商店" })).not.toBeInTheDocument()
-  expect(screen.getByTestId("stage")).not.toBeVisible()
-})
-
 test("AdventureScreen_SettingsButtonOpensTheSettingsDialog", async () => {
   const api = createFakeApi()
   render(<AdventureScreen api={api} initialCharacter={character} />)
@@ -459,14 +438,14 @@ test("AdventureScreen_LogsTheMercenaryReportBeforeTheBatch", async () => {
   expect(within(screen.getByRole("banner")).getByText("金錢 10")).toBeInTheDocument()
 })
 
-// 規格 town-screen：舊外殼沒有任務分頁（任務板改從公會前進）
-test("AdventureScreen_HasNoMissionsTab", async () => {
+// 規格 town-screen：舊外殼只有冒險與技能（任務板、鐵舖都從公會前進，背包從城門口進）
+test("AdventureScreen_HasOnlyAdventureAndSkillsTabs", async () => {
   const api = createFakeApi()
   render(<AdventureScreen api={api} initialCharacter={character} />)
   await advanceTime(0)
 
   const navigation = within(screen.getByRole("navigation")).getAllByRole("button")
-  expect(navigation.map((button) => button.textContent)).toEqual(["冒險", "技能", "背包"])
+  expect(navigation.map((button) => button.textContent)).toEqual(["冒險", "技能"])
   expect(api.getMissions).not.toHaveBeenCalled()
 })
 
@@ -606,65 +585,19 @@ test("AdventureScreen_StaleResponseFromTheOldPlaceShowsNoPassCountdown", async (
   expect(screen.queryByText(/禁區通行/)).not.toBeInTheDocument()
 })
 
-test("AdventureScreen_OpenBagReloadsWhenADropPlays", async () => {
-  const api = createFakeApi({
-    ...response,
-    events: [
-      response.events[0],
-      {
-        type: "reward",
-        atSeconds: 1,
-        experience: 8,
-        money: 3,
-        jobExperience: 2,
-        drops: [{ itemId: "wolf-fang", name: "狼牙", quantity: 1, discarded: false }],
-      },
-    ],
-  })
-  render(<AdventureScreen api={api} initialCharacter={character} />)
-  await advanceTime(0)
-  fireEvent.click(screen.getByRole("button", { name: "背包" }))
-  await advanceTime(0)
-  expect(api.getInventory).toHaveBeenCalledTimes(1)
-
-  await advanceTime(PanelRefreshMilliseconds + 1_000)
-
-  expect(api.getInventory).toHaveBeenCalledTimes(2)
-})
-
-// 背景回來時伺服器只回最後一段事件，其餘場次的掉落由摘要交代
-test("AdventureScreen_OpenBagReloadsAfterASummary", async () => {
-  const api = createFakeApi({
-    ...response,
-    events: [],
-    summary: makeSummary({ fights: 30, wins: 30, experience: 240, money: 90 }),
-    eventsCoverAll: false,
-  })
-  render(<AdventureScreen api={api} initialCharacter={character} />)
-  await advanceTime(0)
-  fireEvent.click(screen.getByRole("button", { name: "背包" }))
-  await advanceTime(0)
-  expect(api.getInventory).toHaveBeenCalledTimes(1)
-
-  await advanceTime(PanelRefreshMilliseconds + 1_000)
-
-  expect(api.getInventory).toHaveBeenCalledTimes(2)
-})
-
-// 從城鎮點鐵舖：停在背包分頁的鍛造
+// 打開時停在指定的分頁
 test("AdventureScreen_OpensAtTheGivenTab", async () => {
   render(
     <AdventureScreen
       api={createFakeApi()}
       initialCharacter={character}
-      initialTab="bag"
+      initialTab="skills"
       onReturnToTown={vi.fn()}
     />,
   )
   await advanceTime(0)
 
-  expect(screen.getByRole("button", { name: "背包" })).toHaveAttribute("aria-current", "page")
-  expect(screen.getByRole("tab", { name: "鍛造" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByRole("button", { name: "技能" })).toHaveAttribute("aria-current", "page")
 })
 
 // 回城鎮：還沒播的戰鬥丟掉，交回伺服器最新的角色
@@ -732,7 +665,7 @@ test("AdventureScreen_ResponseAfterReturnToTownStillReportsTheCharacter", async 
   expect(onConfirmedCharacter).toHaveBeenLastCalledWith(response.character)
 })
 
-// 轉職、移動、背包操作回傳的角色也交出去
+// 轉職、移動回傳的角色也交出去
 test("AdventureScreen_CharacterChangeIsReported", async () => {
   const onConfirmedCharacter = vi.fn()
   render(

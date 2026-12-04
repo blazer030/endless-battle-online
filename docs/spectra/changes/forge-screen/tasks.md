@@ -167,12 +167,14 @@
 
 ## 6. 舊外殼與收尾
 
-- [ ] 6.1 舊外殼拿掉背包分頁與舊鍛造頁（需求 `town-screen`「Facilities open the old tabbed screen」；design「舊外殼拿掉背包分頁」）。
+- [x] 6.1 舊外殼拿掉背包分頁與舊鍛造頁（需求 `town-screen`「Facilities open the old tabbed screen」；design「舊外殼拿掉背包分頁」）。
   - 先把 `AdventureScreen.test.tsx`、`GameScreen.test.tsx` 改成新情境：
     - 舊外殼只有「冒險」「技能」；
     - 原本「從公會前開鐵舖」進舊外殼的情境改成「從城門口按出發」。
   - 確認測試紅了，再刪掉背包分頁、`ForgeScreen`、`ForgePage` 與它們的 CSS、測試，以及只有它們用的程式（預期 `bagWidgets` 整檔與它的測試、`game/forge.ts` 裡新畫面不用的函式）。刪之前用搜尋與 `tsc` 確認沒有別處引用，記在實作紀錄。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.3, 5.4, 5.5]
+
+  - 實作紀錄：`AdventureScreen_HasOnlyAdventureAndSkillsTabs`（原 `HasNoMissionsTab`，導覽只剩「冒險」「技能」）先轉紅；`OpensAtTheGivenTab` 改成停在技能分頁；刪掉 `BagTabOpensForgeScreen`、`OpenBagReloadsWhenADropPlays`、`OpenBagReloadsAfterASummary`。`GameScreen.test.tsx` 在 5.1 已改成從城門口按出發。刪除前搜尋確認：`src/ui/ForgeScreen.tsx` 只有 `AdventureScreen` 引用；`ForgePage`、`bagWidgets` 只有舊鍛造頁與它們自己的測試引用；舊 CSS 的 class、色碼變數、圖片都沒有別處用到。刪掉 `src/ui/ForgeScreen.tsx`／`.css`／`.test.tsx`、`src/ui/ForgePage.tsx`／`.css`、`src/ui/bagWidgets.tsx`／`.test.tsx`。`game/forge.ts` 只留新畫面用的 VO、常數、`forgeTargets`、`countInBag`，刪掉 `hasTool`、`refinePreview`、`isAtRefineMax`、`refineStoneOptions`、`refineResultText`、`mergeablePairs`、`mergeableStones`、`crossMerge*`、`holeSlots`、`socketStoneOptions`、`canDrill`、`unsocketResultText`、`drillResultText`、`recipeText`、`maxSynthesisAttempts`、`synthesisButtonText`、`synthesisResultText` 與它們的測試。`game/refreshSignals.ts` 的背包訊號只給背包分頁用，一起拿掉（掉落、藥水、捕捉、傭兵、摘要改成不重載；同任務分頁拿掉時的做法），`AdventureScreen` 只剩技能分頁的重載。`tsc -b`、eslint、vitest 全綠（98 檔 1,538 條）。
 - [ ] 6.2 文件與實機對照。
   - `.claude/skills/ebo-canvas` 的板子表加 ForgeFit（定稿 v68）。
   - 用 `cd frontend && pnpm dev` 與 API 跑起來，在內建瀏覽器以 390×624、390×700、390×780 截圖，對照 ForgeFit。範圍：

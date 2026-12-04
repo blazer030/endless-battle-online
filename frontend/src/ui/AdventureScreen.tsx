@@ -12,7 +12,6 @@ import { locationTitle, passStatus } from "../game/world"
 import { LevelUpHintMilliseconds } from "../motion/timings"
 import { StageHeight } from "../render/stageLayout"
 import type { StageHandle } from "../render/StageRenderer"
-import { ForgeScreen } from "./ForgeScreen"
 import { BattleLog } from "./BattleLog"
 import { formatNumber } from "../game/format"
 import { SettingsPanel } from "./SettingsPanel"
@@ -28,12 +27,11 @@ const PixiStage = lazy(() =>
   import("../render/PixiStage").then((module) => ({ default: module.PixiStage })),
 )
 
-export type Tab = "adventure" | "skills" | "bag"
+export type Tab = "adventure" | "skills"
 
 const tabs: { id: Tab; label: string }[] = [
   { id: "adventure", label: "冒險" },
   { id: "skills", label: "技能" },
-  { id: "bag", label: "背包" },
 ]
 
 type AreaPass = {
@@ -50,7 +48,7 @@ type Props = {
   initialCharacter: CharacterVo
   initialTab?: Tab
   onReturnToTown?: (character: CharacterVo) => void
-  // 伺服器回傳的角色（推進回應、轉職、移動、背包操作）；卸載後才回來的回應也會交出
+  // 伺服器回傳的角色（推進回應、轉職、移動）；卸載後才回來的回應也會交出
   onConfirmedCharacter?: (character: CharacterVo) => void
 }
 
@@ -77,7 +75,7 @@ export function AdventureScreen({
     subPlace: initialCharacter.subPlace,
   })
   // 戰報讓開著的分頁過時就遞增，分頁自己節流重載
-  const [refreshSignals, setRefreshSignals] = useState({ bag: 0, skills: 0 })
+  const [refreshSignals, setRefreshSignals] = useState({ skills: 0 })
   const stageHandle = useRef<StageHandle>(null)
   // 舞台狀態只是播放進度，不需要觸發重繪
   const stageState = useRef(initialStageState)
@@ -147,11 +145,7 @@ export function AdventureScreen({
     appendLines(added)
     setCharacter(playback.displayedCharacter)
     const signals = refreshSignalsFor(items)
-    if (signals.bag || signals.skills)
-      setRefreshSignals((previous) => ({
-        bag: previous.bag + Number(signals.bag),
-        skills: previous.skills + Number(signals.skills),
-      }))
+    if (signals.skills) setRefreshSignals((previous) => ({ skills: previous.skills + 1 }))
   }
 
   // 移動前送出的輪詢可能在移動後才回來，只顯示目前地點的通行狀態
@@ -265,17 +259,6 @@ export function AdventureScreen({
         {tab === "skills" && (
           <div className="adventure__sheet">
             <SkillsScreen api={api} refreshSignal={refreshSignals.skills} />
-          </div>
-        )}
-        {/* 背包分頁（鍛造）每次打開才載入，背包是最新的 */}
-        {tab === "bag" && (
-          <div className="adventure__sheet">
-            <ForgeScreen
-              api={api}
-              character={character}
-              onCharacterChanged={handleCharacterChange}
-              refreshSignal={refreshSignals.bag}
-            />
           </div>
         )}
       </main>
