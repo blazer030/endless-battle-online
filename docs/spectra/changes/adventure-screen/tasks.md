@@ -9,10 +9,10 @@
 
 ## 2. 純模型
 
-- [ ] 2.1 [after: 1.1] 離開期間摘要的純模型（需求「Offline summary popup」；design「離線摘要的門檻與內容放純模型」）。新檔 `frontend/src/game/offlineSummary.ts`，門檻 `OfflineSummaryMinimumSeconds = 600` 放 `frontend/src/motion/timings.ts`。
+- [x] 2.1 [after: 1.1] 離開期間摘要的純模型（需求「Offline summary popup」；design「離線摘要的門檻與內容放純模型」）。新檔 `frontend/src/game/offlineSummary.ts`，門檻 `OfflineSummaryMinimumSeconds = 600` 放 `frontend/src/motion/timings.ts`。
   - 先寫失敗測試 `offlineSummary.test.ts`，一次一條：`awaySeconds` 599 不顯示、600 顯示；0 場戰鬥且沒有傭兵戰報不顯示；標題時間與「敗＝敗場減逃跑」照規格的範例表四列；沒升級不出等級列；獲得為 0 的列省略；花費三種列（住宿次數與金額、金額 0 不寫金額、付不起住宿、用掉恢復道具）；道具照順序與「背包滿，丟掉 N 件」；任務「p/r」與「達成」；捕捉「N 隻」；傭兵段與「次數用完，已解僱」；沒有內容的段不出現（規格情境「Twelve minutes away」的整份結果）。
   - 驗證：這些測試全綠。
-- [ ] 2.2 [after: 2.1] 舞台狀態與效果照新稿（需求「Battle presentation」「Status box」；design「舞台狀態與效果留在 stageModel」）。`StageState` 加 SP、怪物名稱與等級、寵物代擋量與上限、NPC 名字與台詞、休息牌（倒下或住宿、倒數秒數、付費文字）；`StageEffect` 換成新稿的種類；這一項先加新的、舊畫面還在用的先留著，舊種類在 6.1 刪。
+- [x] 2.2 [after: 2.1] 舞台狀態與效果照新稿（需求「Battle presentation」「Status box」；design「舞台狀態與效果留在 stageModel」）。`StageState` 加 SP、怪物名稱與等級、寵物代擋量與上限、NPC 名字與台詞、休息牌（倒下或住宿、倒數秒數、付費文字）；`StageEffect` 換成新稿的種類；這一項先加新的、舊畫面還在用的先留著，舊種類在 6.1 刪。
   - 先寫失敗測試 `stageModel.test.ts`，一次一條：遭遇帶出名稱、等級、滿血與 `petGuard`；主角技能事件把 SP 設成 `manaPointsAfter`；喝藥加 HP／SP 且不超過上限；寵物代擋把代擋量設成 `guardAfter`、`retired` 時寵物退場；主角戰敗後的住宿是「倒下了」＋倒數秒數＋「休息後回到 小地區（沒有就地點名）」；沒戰敗的住宿是「旅館休息」＋「付了 N 金錢」／「付不起，經驗減少」／免費時沒有第二行；NPC 有台詞與沒台詞；任務達成的條件沿用現有判斷（`Completed`、不需交付、`SkillTooLow` 為否）；各事件對應的效果種類（主角出手、怪物出手、落空沒有數字、技能牌、升級、逃跑、膠著、掉落逐一、任務與捕捉緞帶）。
   - 驗證：新測試全綠，既有 `stageModel.test.ts` 的斷言只因種類改名而調整、行為不變。
 - [ ] 2.3 [after: 2.2] 戰報句子與分頁（需求「Battle log」；design「文字與常數放前端」）。

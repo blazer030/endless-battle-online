@@ -1,15 +1,41 @@
-import type { AttackEvent, BattleEvent, PetAttackEvent, PetGuardEvent } from "./battleEvents"
+import type {
+  AttackEvent,
+  BattleEvent,
+  MissionProgressEvent,
+  PetAttackEvent,
+  PetGuardEvent,
+  RestEvent,
+} from "./battleEvents"
+import { formatNumber } from "./format"
 
 export type StageState = {
   monsterId: string | null
+  monsterName: string | null
+  monsterLevel: number
   monsterHp: number
   monsterHpMax: number
   playerHp: number
   playerHpMax: number
+  playerMp: number
+  playerMpMax: number
   petName: string | null
   petMonsterId: string | null
   petActive: boolean
+  // 寵物的代擋量，遭遇時是滿的；沒帶寵物為 null
+  petGuard: number | null
+  petGuardMax: number | null
+  // 主角戰敗後倒在地上、怪物被打倒後淡出、主角逃跑後跑出畫面，都持續到下一場遭遇
+  playerDown: boolean
+  monsterDefeated: boolean
+  playerEscaped: boolean
+  // 住宿中的牌子（倒數秒數與付費文字），下一場遭遇時收起
+  rest: StageRest | null
+  // 遇到 NPC 時取代怪物；沒有台詞時 message 為 null
+  npc: { name: string; message: string | null } | null
 }
+
+// defeated 是戰敗後的住宿；payment 只在一般住宿有值
+export type StageRest = { defeated: boolean; seconds: number; payment: string | null }
 
 export type StageSide = "player" | "monster" | "pet"
 
@@ -40,44 +66,92 @@ export type StageEffect =
 
 export const initialStageState: StageState = {
   monsterId: null,
+  monsterName: null,
+  monsterLevel: 0,
   monsterHp: 0,
   monsterHpMax: 0,
   playerHp: 0,
   playerHpMax: 0,
+  playerMp: 0,
+  playerMpMax: 0,
   petName: null,
   petMonsterId: null,
   petActive: false,
+  petGuard: null,
+  petGuardMax: null,
+  playerDown: false,
+  monsterDefeated: false,
+  playerEscaped: false,
+  rest: null,
+  npc: null,
 }
+
+const noMonster = {
+  monsterId: null,
+  monsterName: null,
+  monsterLevel: 0,
+  monsterHp: 0,
+  monsterHpMax: 0,
+}
+
+const restPayment = (event: RestEvent) => {
+  if (event.experiencePenalty) return "付不起，經驗減少"
+  return event.cost > 0 ? `付了 ${formatNumber(event.cost)} 金錢` : null
+}
+
+// 住宿牌：戰敗後寫回到哪裡（小地區，沒有就寫地點名），一般住宿寫付了多少
+export const restPlate = (
+  rest: StageRest,
+  location: { place: string; subPlace: string | null },
+): { title: string; note: string | null } =>
+  rest.defeated
+    ? { title: "倒下了", note: `休息後回到 ${location.subPlace ?? location.place}` }
+    : { title: "旅館休息", note: rest.payment }
 
 export const applyToStage = (state: StageState, event: BattleEvent): StageState => {
   switch (event.type) {
     case "encounter":
       return {
         monsterId: event.monsterId,
+        monsterName: event.monsterName,
+        monsterLevel: event.monsterLevel,
         monsterHp: event.monsterHealthPoints,
         monsterHpMax: event.monsterMaxHealthPoints,
         playerHp: event.playerHealthPoints,
         playerHpMax: event.playerMaxHealthPoints,
+        playerMp: event.playerManaPoints,
+        playerMpMax: event.playerMaxManaPoints,
         petName: event.petName,
         petMonsterId: event.petMonsterId,
         petActive: event.petName != null,
+        petGuard: event.petGuard,
+        petGuardMax: event.petGuard,
+        playerDown: false,
+        monsterDefeated: false,
+        playerEscaped: false,
+        rest: null,
+        npc: null,
       }
     case "attack":
       return event.attacker === "Player"
         ? { ...state, monsterHp: event.targetHealthPointsAfter }
         : { ...state, playerHp: event.targetHealthPointsAfter }
     case "petGuard":
-      return event.retired ? { ...state, petActive: false } : state
+      return { ...state, petGuard: event.guardAfter, petActive: state.petActive && !event.retired }
     case "petAttack":
       return { ...state, monsterHp: event.targetHealthPointsAfter }
     case "skill": {
-      // 施放者扣消耗、加回復；削減 HP、持續傷害時對手改成剩下的 HP
+      // 施放者扣消耗、加回復；主角的 SP 改成施放後的值；削減 HP、持續傷害時對手改成剩下的 HP
       const change = event.heal - event.healthPointsCost
       const casterChanged =
-        change === 0
-          ? state
-          : event.caster === "Player"
-            ? { ...state, playerHp: Math.min(state.playerHpMax, state.playerHp + change) }
+        event.caster === "Player"
+          ? {
+              ...state,
+              playerHp: Math.min(state.playerHpMax, state.playerHp + change),
+              playerMp: event.manaPointsAfter,
+            }
+          : change === 0
+            ? state
             : { ...state, monsterHp: Math.min(state.monsterHpMax, state.monsterHp + change) }
       if (event.opponentHealthPointsAfter === null) return casterChanged
       return event.caster === "Player"
@@ -88,20 +162,36 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
       return {
         ...state,
         playerHp: Math.min(state.playerHpMax, state.playerHp + event.healthPoints),
+        playerMp: Math.min(state.playerMpMax, state.playerMp + event.manaPoints),
       }
     case "rest":
-      return { ...state, playerHp: state.playerHpMax }
-    case "round":
+      return {
+        ...state,
+        ...noMonster,
+        playerHp: state.playerHpMax,
+        playerMp: state.playerMpMax,
+        rest: {
+          defeated: state.playerDown,
+          seconds: event.waitSeconds,
+          payment: restPayment(event),
+        },
+      }
+    case "levelUp":
+      return { ...state, playerHp: state.playerHpMax, playerMp: state.playerMpMax }
     case "defeat":
+      return event.loser === "Player"
+        ? { ...state, ...noMonster, playerDown: true }
+        : { ...state, monsterDefeated: true }
+    case "escape":
+      return { ...state, playerEscaped: true }
+    case "round":
     case "timeout":
     case "reward":
-    case "levelUp":
     case "mission":
     case "capture":
-    case "escape":
       return state
     case "npc":
-      return { ...state, monsterId: null, monsterHp: 0, monsterHpMax: 0 }
+      return { ...state, ...noMonster, npc: { name: event.name, message: event.message } }
   }
 }
 
@@ -142,6 +232,10 @@ const petAttackEffects = (event: PetAttackEvent): StageEffect[] =>
       ]
     : [{ type: "miss", side: "monster" }]
 
+// 還有其他目標、要交付或技能等級不足的任務，這個目標滿了不算達成
+const missionAchieved = (event: MissionProgressEvent) =>
+  event.completed && !event.requiresDelivery && !event.skillTooLow
+
 export const stageEffectsFor = (event: BattleEvent): StageEffect[] => {
   switch (event.type) {
     case "attack":
@@ -167,10 +261,7 @@ export const stageEffectsFor = (event: BattleEvent): StageEffect[] => {
         .filter((drop) => !drop.discarded)
         .map((drop) => ({ type: "dropFloat", text: drop.name }))
     case "mission":
-      // 還有其他目標、要交付或技能等級不足的任務，這個目標滿了不算達成
-      return event.completed && !event.requiresDelivery && !event.skillTooLow
-        ? [{ type: "plate", text: "任務達成", tone: "gold" }]
-        : []
+      return missionAchieved(event) ? [{ type: "plate", text: "任務達成", tone: "gold" }] : []
     case "npc":
       return [
         { type: "clearMonster" },
@@ -188,6 +279,73 @@ export const stageEffectsFor = (event: BattleEvent): StageEffect[] => {
       return [{ type: "monsterFade" }]
     case "encounter":
     case "round":
+      return []
+  }
+}
+
+// 新冒險頁的舞台提示：一次性的動作、數字、牌子與緞帶；持續的狀態看 StageState
+// damage 為 null 表示落空（沒有數字、目標不閃）；暈眩沒有動作，只寫進戰報
+// 怪物的技能與持續傷害沒有舞台動作
+export type StageCue =
+  | {
+      type: "heroAttack" | "monsterAttack" | "petAttack"
+      damage: number | null
+      critical: boolean
+    }
+  // 喝藥的實際回復量（0 的那項不顯示）；寵物代擋顯示擋下的傷害
+  | { type: "potion"; healthPoints: number; manaPoints: number }
+  | { type: "petGuard"; blocked: number }
+  // 掉落逐一飄起（丟掉的不算）；緞帶是任務達成與捕捉成功
+  | { type: "drop"; name: string }
+  | { type: "ribbon"; title: "任務達成" | "捕捉成功"; detail: string }
+  | { type: "skill"; skillId: string; name: string }
+  | { type: "levelUp" | "escape" | "timeout" }
+
+export const stageCuesFor = (event: BattleEvent): StageCue[] => {
+  switch (event.type) {
+    case "attack":
+      if (event.stunned) return []
+      return [
+        {
+          type: event.attacker === "Player" ? "heroAttack" : "monsterAttack",
+          damage: event.hit ? event.damage : null,
+          critical: event.critical,
+        },
+      ]
+    case "skill":
+      return event.caster === "Player" && !event.lasting
+        ? [{ type: "skill", skillId: event.skillId, name: event.skillName }]
+        : []
+    case "levelUp":
+    case "escape":
+    case "timeout":
+      return [{ type: event.type }]
+    case "potion":
+      return [{ type: "potion", healthPoints: event.healthPoints, manaPoints: event.manaPoints }]
+    case "petGuard":
+      return [{ type: "petGuard", blocked: event.damage }]
+    case "petAttack":
+      return [
+        { type: "petAttack", damage: event.hit ? event.damage : null, critical: event.critical },
+      ]
+    case "reward":
+      return event.drops
+        .filter((drop) => !drop.discarded)
+        .map((drop) => ({ type: "drop", name: drop.name }))
+    case "mission":
+      return missionAchieved(event)
+        ? [{ type: "ribbon", title: "任務達成", detail: event.title }]
+        : []
+    case "capture":
+      return event.capturedMonsterName === null
+        ? []
+        : [{ type: "ribbon", title: "捕捉成功", detail: event.capturedMonsterName }]
+    // 遭遇、NPC、戰敗、住宿看 StageState
+    case "encounter":
+    case "round":
+    case "defeat":
+    case "rest":
+    case "npc":
       return []
   }
 }

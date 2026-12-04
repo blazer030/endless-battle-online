@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest"
-import { applyToStage, initialStageState, stageEffectsFor } from "./stageModel"
+import {
+  applyToStage,
+  initialStageState,
+  restPlate,
+  stageCuesFor,
+  stageEffectsFor,
+} from "./stageModel"
 import type { StageState } from "./stageModel"
 import type {
   AttackEvent,
   BattleEvent,
   CaptureEvent,
   EncounterEvent,
+  MissionProgressEvent,
   PetAttackEvent,
   PetGuardEvent,
+  RestEvent,
   SkillEvent,
 } from "./battleEvents"
 
@@ -63,14 +71,16 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
 })
 
 const midFight: StageState = {
+  ...initialStageState,
   monsterId: "frost-wolf",
+  monsterName: "寒狼",
+  monsterLevel: 3,
   monsterHp: 5,
   monsterHpMax: 50,
   playerHp: 12,
   playerHpMax: 80,
-  petName: null,
-  petMonsterId: null,
-  petActive: false,
+  playerMp: 6,
+  playerMpMax: 30,
 }
 
 const withPet = (event: EncounterEvent): EncounterEvent => ({
@@ -105,14 +115,29 @@ const petAttack = (overrides: Partial<PetAttackEvent> = {}): BattleEvent => ({
 describe("stageModel", () => {
   it("applyToStage_EncounterSetsBothHealthBarsFromEvent", () => {
     expect(applyToStage(midFight, encounter)).toEqual({
+      ...initialStageState,
       monsterId: "snow-sprite",
+      monsterName: "雪精",
+      monsterLevel: 1,
       monsterHp: 90,
       monsterHpMax: 100,
       playerHp: 150,
       playerHpMax: 200,
-      petName: null,
-      petMonsterId: null,
-      petActive: false,
+      playerMp: 10,
+      playerMpMax: 20,
+    })
+  })
+
+  it("applyToStage_Encounter_BringsNameLevelManaAndPetGuard", () => {
+    const met = applyToStage(midFight, { ...withPet(encounter), monsterLevel: 2, petGuard: 42 })
+
+    expect(met).toMatchObject({
+      monsterName: "雪精",
+      monsterLevel: 2,
+      playerMp: 10,
+      playerMpMax: 20,
+      petGuard: 42,
+      petGuardMax: 42,
     })
   })
 
@@ -130,6 +155,15 @@ describe("stageModel", () => {
     expect(guarded.playerHp).toBe(150)
     expect(guarded.petActive).toBe(true)
     expect(applyToStage(started, petGuard({ retired: true })).petActive).toBe(false)
+  })
+
+  it("applyToStage_PetGuard_SetsGuardToGuardAfter", () => {
+    const started = applyToStage(initialStageState, { ...withPet(encounter), petGuard: 42 })
+
+    expect(applyToStage(started, petGuard({ damage: 12, guardAfter: 30 }))).toMatchObject({
+      petGuard: 30,
+      petGuardMax: 42,
+    })
   })
 
   it("applyToStage_PetAttack_SetsMonsterHealth", () => {
@@ -204,38 +238,102 @@ describe("stageModel", () => {
     expect(started.monsterHp).toBe(90)
   })
 
-  it("applyToStage_RestRefillsPlayerHealth", () => {
-    const rest: BattleEvent = {
-      type: "rest",
-      cost: 0,
-      experiencePenalty: false,
-      waitSeconds: 15,
-      atSeconds: 3,
+  const rest = (overrides: Partial<RestEvent> = {}): BattleEvent => ({
+    type: "rest",
+    cost: 0,
+    experiencePenalty: false,
+    waitSeconds: 15,
+    atSeconds: 3,
+    ...overrides,
+  })
+
+  it("applyToStage_RestAfterDefeat_ShowsTheDownPlateAndNoMonster", () => {
+    const down = applyToStage(midFight, { type: "defeat", loser: "Player", atSeconds: 2 })
+    const rested = applyToStage(down, rest({ waitSeconds: 15 }))
+
+    expect(rested).toMatchObject({ monsterId: null, playerDown: true })
+    expect(rested.rest).toEqual({ defeated: true, seconds: 15, payment: null })
+    expect(restPlate(rested.rest!, { place: "中央平原", subPlace: "香茅綠地" })).toEqual({
+      title: "倒下了",
+      note: "休息後回到 香茅綠地",
+    })
+    expect(restPlate(rested.rest!, { place: "黑曜神廟", subPlace: null }).note).toBe(
+      "休息後回到 黑曜神廟",
+    )
+  })
+
+  it("applyToStage_Npc_ShowsNameAndMessageWithoutMonster", () => {
+    const npc = (message: string | null): BattleEvent => ({
+      type: "npc",
+      monsterId: "monster-265",
+      name: "探險者",
+      message,
+      atSeconds: 4,
+    })
+
+    expect(applyToStage(midFight, npc("你好"))).toMatchObject({
+      monsterId: null,
+      npc: { name: "探險者", message: "你好" },
+    })
+    expect(applyToStage(midFight, npc(null)).npc).toEqual({ name: "探險者", message: null })
+    expect(applyToStage(applyToStage(midFight, npc(null)), encounter).npc).toBeNull()
+  })
+
+  it("applyToStage_MonsterDefeatAndEscape_LastUntilTheNextEncounter", () => {
+    const beaten = applyToStage(midFight, { type: "defeat", loser: "Monster", atSeconds: 2 })
+    const escaped = applyToStage(midFight, { type: "escape", atSeconds: 2 })
+
+    expect(beaten.monsterDefeated).toBe(true)
+    expect(escaped.playerEscaped).toBe(true)
+    expect(applyToStage(beaten, encounter).monsterDefeated).toBe(false)
+    expect(applyToStage(escaped, encounter).playerEscaped).toBe(false)
+  })
+
+  it("applyToStage_LevelUp_FillsHealthAndMana", () => {
+    const levelUp: BattleEvent = {
+      type: "levelUp",
+      newLevel: 2,
+      growth: {
+        strength: 1,
+        intelligence: 0,
+        life: 0,
+        vitality: 0,
+        agility: 0,
+        charisma: 0,
+        faith: 0,
+      },
+      atSeconds: 2,
     }
-    expect(applyToStage({ ...midFight, playerHp: 0 }, rest)).toEqual({
-      ...midFight,
+
+    expect(applyToStage(midFight, levelUp)).toMatchObject({ playerHp: 80, playerMp: 30 })
+  })
+
+  it("applyToStage_RestRefillsHealthAndMana", () => {
+    expect(applyToStage({ ...midFight, playerHp: 0, playerMp: 0 }, rest())).toMatchObject({
       playerHp: 80,
+      playerMp: 30,
     })
   })
 
-  it("applyToStage_RoundTimeoutLevelUpLeaveStateUnchanged", () => {
+  it("restPlate_InnRest_ShowsThePayment", () => {
+    const plateOf = (event: BattleEvent) =>
+      restPlate(applyToStage(midFight, event).rest!, { place: "中央平原", subPlace: null })
+
+    expect(plateOf(rest({ cost: 120, waitSeconds: 5 }))).toEqual({
+      title: "旅館休息",
+      note: "付了 120 金錢",
+    })
+    expect(plateOf(rest({ experiencePenalty: true }))).toEqual({
+      title: "旅館休息",
+      note: "付不起，經驗減少",
+    })
+    expect(plateOf(rest())).toEqual({ title: "旅館休息", note: null })
+  })
+
+  it("applyToStage_RoundAndTimeoutLeaveStateUnchanged", () => {
     const events: BattleEvent[] = [
       { type: "round", round: 2, atSeconds: 1 },
       { type: "timeout", rounds: 100, damageDealt: 3, atSeconds: 80 },
-      {
-        type: "levelUp",
-        newLevel: 2,
-        growth: {
-          strength: 1,
-          intelligence: 0,
-          life: 0,
-          vitality: 0,
-          agility: 0,
-          charisma: 0,
-          faith: 0,
-        },
-        atSeconds: 2,
-      },
     ]
     for (const event of events) expect(applyToStage(midFight, event)).toBe(midFight)
   })
@@ -259,6 +357,13 @@ describe("stageModel", () => {
     expect([next.monsterHp, next.playerHp]).toEqual([monsterHp, playerHp])
   })
 
+  it("applyToStage_PlayerSkill_SetsManaToManaAfter", () => {
+    expect(applyToStage(midFight, skill({ manaPointsAfter: 2 })).playerMp).toBe(2)
+    expect(applyToStage(midFight, skill({ caster: "Monster", manaPointsAfter: 0 })).playerMp).toBe(
+      6,
+    )
+  })
+
   it("applyToStage_PlayerHpCostLowersPlayerHealth", () => {
     const state: StageState = { ...midFight, playerHp: 800, playerHpMax: 1000 }
 
@@ -268,7 +373,7 @@ describe("stageModel", () => {
   it("applyToStage_HealSkillRaisesPlayerHealthUpToMax", () => {
     expect(applyToStage(midFight, skill({ heal: 30 })).playerHp).toBe(42)
     expect(applyToStage(midFight, skill({ heal: 500 })).playerHp).toBe(80)
-    expect(applyToStage(midFight, skill())).toBe(midFight)
+    expect(applyToStage(midFight, skill())).toEqual({ ...midFight, playerMp: 3 })
   })
 
   it("applyToStage_DamagingSkillSetsMonsterHealth", () => {
@@ -287,8 +392,9 @@ describe("stageModel", () => {
       remaining: 8,
       atSeconds: 1,
     })
-    expect(applyToStage(midFight, potion(50))).toEqual({ ...midFight, playerHp: 62 })
+    expect(applyToStage(midFight, potion(50))).toEqual({ ...midFight, playerHp: 62, playerMp: 30 })
     expect(applyToStage(midFight, potion(800)).playerHp).toBe(80)
+    expect(applyToStage({ ...midFight, playerMp: 1 }, potion(0)).playerMp).toBe(26)
   })
 
   it("stageEffectsFor_Potion_FlashesPlayerGreen", () => {
@@ -405,10 +511,6 @@ describe("stageModel", () => {
     expect(stageEffectsFor({ type: "escape", atSeconds: 0.8 })).toEqual([{ type: "monsterFade" }])
   })
 
-  it("applyToStage_EscapeLeavesStateUnchanged", () => {
-    expect(applyToStage(midFight, { type: "escape", atSeconds: 0.8 })).toBe(midFight)
-  })
-
   it("stageEffectsFor_Timeout_StepsBackWithMutedPlate", () => {
     expect(
       stageEffectsFor({ type: "timeout", rounds: 100, damageDealt: 3, atSeconds: 80 }),
@@ -473,8 +575,11 @@ describe("stageModel", () => {
     expect(applyToStage(midFight, npc)).toEqual({
       ...midFight,
       monsterId: null,
+      monsterName: null,
+      monsterLevel: 0,
       monsterHp: 0,
       monsterHpMax: 0,
+      npc: { name: "倫魯", message: "我是倫魯" },
     })
   })
 
@@ -554,5 +659,133 @@ describe("stageModel", () => {
     expect(stageEffectsFor(attack({ hit: false, damage: 0, stunned: true }))).toEqual([
       { type: "plate", text: "暈眩", tone: "muted", over: "player" },
     ])
+  })
+})
+
+describe("stageCuesFor", () => {
+  it("stageCuesFor_HeroAttack_LungesWithDamageOrMiss", () => {
+    expect(stageCuesFor(attack({ damage: 74 }))).toEqual([
+      { type: "heroAttack", damage: 74, critical: false },
+    ])
+    expect(stageCuesFor(attack({ hit: false, damage: 0 }))).toEqual([
+      { type: "heroAttack", damage: null, critical: false },
+    ])
+  })
+
+  it("stageCuesFor_MonsterAttack_LungesAtTheHeroAndStunsShowNothing", () => {
+    expect(stageCuesFor(attack({ attacker: "Monster", damage: 12, critical: true }))).toEqual([
+      { type: "monsterAttack", damage: 12, critical: true },
+    ])
+    expect(stageCuesFor(attack({ attacker: "Monster", hit: false, damage: 0 }))).toEqual([
+      { type: "monsterAttack", damage: null, critical: false },
+    ])
+    expect(stageCuesFor(attack({ hit: false, damage: 0, stunned: true }))).toEqual([])
+  })
+
+  it("stageCuesFor_HeroSkill_ShowsThePlateOnlyWhenCast", () => {
+    expect(stageCuesFor(skill())).toEqual([{ type: "skill", skillId: "burst", name: "爆氣" }])
+    expect(stageCuesFor(skill({ lasting: true, damage: 5 }))).toEqual([])
+    expect(stageCuesFor(skill({ caster: "Monster" }))).toEqual([])
+  })
+
+  it("stageCuesFor_LevelUpEscapeAndTimeout", () => {
+    const levelUp: BattleEvent = {
+      type: "levelUp",
+      newLevel: 2,
+      growth: {
+        strength: 1,
+        intelligence: 0,
+        life: 0,
+        vitality: 0,
+        agility: 0,
+        charisma: 0,
+        faith: 0,
+      },
+      atSeconds: 2,
+    }
+
+    expect(stageCuesFor(levelUp)).toEqual([{ type: "levelUp" }])
+    expect(stageCuesFor({ type: "escape", atSeconds: 1 })).toEqual([{ type: "escape" }])
+    expect(stageCuesFor({ type: "timeout", rounds: 50, damageDealt: 3, atSeconds: 9 })).toEqual([
+      { type: "timeout" },
+    ])
+  })
+
+  it("stageCuesFor_PotionAndPet", () => {
+    const potion: BattleEvent = {
+      type: "potion",
+      itemId: "small-potion",
+      name: "小藥水",
+      healthPoints: 50,
+      manaPoints: 0,
+      remaining: 8,
+      atSeconds: 1,
+    }
+
+    expect(stageCuesFor(potion)).toEqual([{ type: "potion", healthPoints: 50, manaPoints: 0 }])
+    expect(stageCuesFor(petGuard({ damage: 12 }))).toEqual([{ type: "petGuard", blocked: 12 }])
+    expect(stageCuesFor(petAttack({ damage: 20 }))).toEqual([
+      { type: "petAttack", damage: 20, critical: false },
+    ])
+    expect(stageCuesFor(petAttack({ hit: false, damage: 0 }))).toEqual([
+      { type: "petAttack", damage: null, critical: false },
+    ])
+  })
+
+  it("stageCuesFor_RewardDrops_FloatEachKeptItemInOrder", () => {
+    const reward: BattleEvent = {
+      type: "reward",
+      experience: 5,
+      money: 3,
+      jobExperience: 1,
+      drops: [
+        { itemId: "item-1", name: "鐵礦石", quantity: 1, discarded: false },
+        { itemId: "item-3", name: "香菇", quantity: 1, discarded: true },
+        { itemId: "item-2", name: "毒蜂的針", quantity: 1, discarded: false },
+      ],
+      atSeconds: 2,
+    }
+
+    expect(stageCuesFor(reward)).toEqual([
+      { type: "drop", name: "鐵礦石" },
+      { type: "drop", name: "毒蜂的針" },
+    ])
+  })
+
+  it("stageCuesFor_MissionAchievedAndCapture_ShowRibbons", () => {
+    const mission = (overrides: Partial<MissionProgressEvent>): BattleEvent => ({
+      type: "mission",
+      missionId: "mission-1",
+      title: "草原清掃",
+      monsterId: "monster-1",
+      monsterName: "史萊姆",
+      progress: 10,
+      required: 10,
+      requiresDelivery: false,
+      completed: true,
+      skillTooLow: false,
+      atSeconds: 2,
+      ...overrides,
+    })
+    const capture: BattleEvent = {
+      type: "capture",
+      itemName: "捕獸網",
+      itemBroken: false,
+      capturedMonsterId: "monster-9",
+      capturedMonsterName: "飛兔",
+      remaining: 1,
+      atSeconds: 3,
+    }
+
+    expect(stageCuesFor(mission({}))).toEqual([
+      { type: "ribbon", title: "任務達成", detail: "草原清掃" },
+    ])
+    expect(stageCuesFor(mission({ requiresDelivery: true }))).toEqual([])
+    expect(stageCuesFor(mission({ skillTooLow: true }))).toEqual([])
+    expect(stageCuesFor(mission({ completed: false }))).toEqual([])
+    expect(stageCuesFor(capture)).toEqual([{ type: "ribbon", title: "捕捉成功", detail: "飛兔" }])
+    expect(
+      stageCuesFor({ ...capture, capturedMonsterId: null, capturedMonsterName: null }),
+    ).toEqual([])
   })
 })
