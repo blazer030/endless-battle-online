@@ -4,6 +4,7 @@
 - 用途：計畫 10 結束時仍未處理的延後項目。SDD 帳本與記憶檔 `ebo-plan-10-backlog.md` 在合併後刪除，這份是唯一清單；之後的計畫從這裡挑，做完就刪掉那一條。
 - 來源：計畫 10 的 SDD 帳本（各任務審查標為 backlog／deferred 的項目）、各任務報告的「未處理」段落、記憶檔裡計畫 10「延後項目分派」排了任務但實際沒有完成的項目。
 - 2026-12-02 `backlog-cleanup` 變更處理了不在舊外殼畫面上的項目，並關閉了畫面已刪除的項目；剩下的前端項目都在舊外殼畫面（`BagScreen`、`AdventureScreen`、`WorldPanel`、`SettingsPanel`、`SkillsScreen`、`useAdventureLoop`／`BattlePlayback`），換新頁面時處理。
+- 2026-12-05 `adventure-screen` 換新冒險頁、刪除舊外殼，處理了冒險頁、地圖、設定與技能頁的項目。
 - 已決定不做的項目見 `2026-10-22-wog-remake-rulings.md`（四）；計畫 10 怎麼分派記憶檔，見同檔附錄。
 
 ## 需要先做產品決定
@@ -12,20 +13,10 @@
 
 ## 前端
 
-- **移動前送出的輪詢在移動後才回來**：`BattlePlayback.enqueue` 會把已確認的角色換回舊地點、把舊地區的戰鬥排在「你前往」之後，地點標題最多 10 秒顯示舊地點。建議 `useAdventureLoop`（`useAdventureLoop.ts:39`）維護一個 generation，移動時遞增，回應回來時 generation 已變就整包丟棄。來源：Task 10 審查。
-- **背景重載與使用者操作沒有先後保護**：`BagScreen.tsx`、`SkillsScreen.tsx` 的背景重載若晚於賣出、學技能的回應，舊資料會蓋掉新結果；初次載入失敗後背景重載成功也不會清掉錯誤狀態。修法：`busy` 時略過背景重載，或只接受最新一次請求的回應。來源：Task 10 審查。
-- **通行倒數的判斷寫在畫面裡**：`AdventureScreen.tsx` 裡 `areaPassText` 的三行判斷建議抽到 `game/world.ts` 並寫單元測試，釘住「同 placeId、不同 subPlace 不顯示」。來源：Task 10 審查。
-- `WorldPanel.tsx:166` 在 render 裡呼叫 `new Date()`。來源：Task 4 實作者疑慮。
-- 移動後佇列清空了，但舞台上舊怪物的血條會留到下一場遭遇（≤10 秒）。來源：Task 10 審查。
-
-## 測試缺口
-
-- 逃跑戰報的角色名稱（`AdventureScreen` 傳 `playerName`）沒有接線測試。來源：Task 3 審查。
-- 技能頁「背景重載不覆蓋未儲存的草稿」沒有測試。來源：Task 10 審查。
+- **背景重載與使用者操作沒有先後保護**：`BagScreen.tsx` 的背景重載若晚於賣出的回應，舊資料會蓋掉新結果；初次載入失敗後背景重載成功也不會清掉錯誤狀態。修法：`busy` 時略過背景重載，或只接受最新一次請求的回應。來源：Task 10 審查。
 
 ## 計畫 10 最終審查延後項目
 
 來源：`.superpowers/sdd/2026-10-22-plan-10-wrap-up/final-review.md` 的 Minor 1～9（兩個 Important 已在收尾修正）。
 
-- **改設定、喝密藥時先結算的那段戰鬥不會播放**：`CharacterService.cs:97`、`InventoryService.cs:109` 只取 `AdvanceAsync` 回傳的 `.Character`，事件與摘要丟掉，最多約 10 秒的戰報（含掉落、升級）不出現。建議 `ItemUseResult`／設定回應帶 `Summary`，前端寫一行摘要。測試：`SettingsPanel_ShowsTheSettledSummary`。跟冒險頁換新一起做。
-- **設定面板沒有提示補給 −1／0 的差別**：補給 HP 填 0 是「永遠不喝」，填 −1 是「略過 HP 條件」，畫面只說明 −1（`frontend/src/ui/SettingsPanel.tsx`）。建議說明加一句「HP 填 0 不使用恢復道具」。
+- **喝密藥時先結算的那段戰鬥不會播放**：`InventoryService.cs:109` 只取 `AdvanceAsync` 回傳的 `.Character`，事件與摘要丟掉，最多約 10 秒的戰報（含掉落、升級）不出現。建議 `ItemUseResult` 帶 `Summary`，前端寫一行摘要。改設定已在 2026-12-05 `adventure-screen` 改成前端先推進、播完先結算的戰鬥再存設定。

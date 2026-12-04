@@ -78,7 +78,7 @@
 
 - [x] 6.1 [after: 5.10] 移除舊外殼與 Pixi 對戰舞台（需求 `town-screen`「Facilities open the old tabbed screen」的移除；design「舞台改用 DOM，移除 Pixi 對戰舞台」「舞台狀態與效果留在 stageModel」）。刪除提案 Impact「Removed」列的檔案、`GameScreen` 的 `shell` 相關程式、`stageModel` 與 `world` 裡只給舊畫面用的匯出、不再使用的 `timings` 常數與 `theme.css` 變數（確認沒有其他畫面引用才刪）。
   - 驗證：`grep -rnE "WorldPanel|SettingsPanel|SkillsScreen|PixiStage|StageRenderer|StageErrorBoundary" frontend/src` 沒有結果；`cd frontend && pnpm check` 全綠。
-- [ ] 6.2 [after: 6.1] 文件。`docs/superpowers/specs/2026-10-23-deferred-backlog.md` 刪掉已處理的條目（移動前送出的輪詢、通行倒數的判斷、`WorldPanel` 的 `new Date()`、移動後舊怪物的血條、逃跑名稱接線測試、技能頁草稿測試、補給 −1／0 的說明），「背景重載與使用者操作沒有先後保護」只留背包頁那一半，「改設定、喝密藥時先結算」改寫成只剩喝密藥。`CLAUDE.md` 的結構說明與遊戲前端規則 2、3 裡關於舊畫面（375×667、舊畫面色彩變數）的句子，先用 grep 確認還有沒有畫面在用，沒有才改寫，有就保留並在回報中列出。
+- [x] 6.2 [after: 6.1] 文件。`docs/superpowers/specs/2026-10-23-deferred-backlog.md` 刪掉已處理的條目（移動前送出的輪詢、通行倒數的判斷、`WorldPanel` 的 `new Date()`、移動後舊怪物的血條、逃跑名稱接線測試、技能頁草稿測試、補給 −1／0 的說明），「背景重載與使用者操作沒有先後保護」只留背包頁那一半，「改設定、喝密藥時先結算」改寫成只剩喝密藥。`CLAUDE.md` 的結構說明與遊戲前端規則 2、3 裡關於舊畫面（375×667、舊畫面色彩變數）的句子，先用 grep 確認還有沒有畫面在用，沒有才改寫，有就保留並在回報中列出。
   - 驗證：延後清單不再有上述條目；`CLAUDE.md` 的敘述與 `frontend/src` 的現況一致。
 - [ ] 6.3 [after: 6.1] 實機對照（design「Implementation Contract」的驗收）。`docker compose up -d`、API 以 Development 執行、`pnpm dev`，在 390×624、390×700、390×780 逐一對照設計稿：主畫面、舞台各狀態、禁區、地圖各狀態、冒險設定、技能欄位、離線摘要、等待與失敗；展開與收回、出手與被打要逐格看。對照結果（有差異的項目與處理）寫在這一項底下的實作紀錄。
   - 驗證：每一組狀態都有對照結果；離線摘要內容多時捲到最底，上方固定段（標題到勝／敗／膠著／逃跑四格）與「確定」都留在原位；沒有整頁捲動；瀏覽器 console 沒有錯誤。
