@@ -424,75 +424,86 @@ tests:
 ---
 ### Requirement: Exchanging from the sheet
 
-Pressing an enabled seal SHALL send the exchange. While it is in flight the seal SHALL look pressed with `兌換` blinking, and the close button, the tags and the medal case SHALL NOT respond. On success the sheet SHALL stay open on the same exchange and the whole screen SHALL use the returned listing, so owned counts, dimming and the seal's state are recalculated, and the character SHALL be reloaded. On failure the screen SHALL reload the honour listing and keep the sheet open.
+Pressing an enabled seal SHALL send the exchange with the shared waiting ink dots (see the `action-feedback` capability): the stage blocks every click at once, so the close button, the tags and the medal case do not respond, and the ink dots appear when the answer takes longer than 0.45 seconds. The seal SHALL keep its look while waiting and SHALL NOT look pressed or blink. After the waiting layer is removed: on success the sheet SHALL stay open on the same exchange and the whole screen SHALL use the returned listing, so owned counts, dimming and the seal's state are recalculated, and the character SHALL be reloaded; on failure the screen SHALL reload the honour listing and keep the sheet open.
 
 #### Scenario: Exchanging twice in a row
 
 - **WHEN** the player with 2 silver medals exchanges 90000HP回復劑 ×10 and the sheet stays open
 - **THEN** the sheet shows `持有 1／需要 1`, the seal is still enabled, and a second exchange leaves `持有 0／需要 1` with the seal disabled
 
+#### Scenario: Slow exchange shows the waiting ink dots
+
+- **WHEN** the player presses `兌換` and the exchange has not answered after 0.45 seconds
+- **THEN** the waiting ink dots named `等待中` are shown, the seal is not drawn pressed, and Lise's line appears only after the answer arrives and the ink dots are removed
+
 
 <!-- @trace
-source: honour-screen
-updated: 2026-11-14
+source: screen-consistency
+updated: 2026-12-04
 code:
-  - frontend/src/assets/honour/felt.webp
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/assets/placeholders/items/head.svg
-  - frontend/src/assets/placeholders/items/medal.svg
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - frontend/src/assets/placeholders/items/weapon.svg
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/honour/rack-frame.webp
-  - docs/art/README.md
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/assets/placeholders/items/hand.svg
-  - frontend/src/ui/honour/HonourScreen.css
-  - docs/art/prompts/demo/generations.jsonl
-  - frontend/src/ui/honour/RewardPicture.tsx
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - frontend/src/assets/placeholders/items/key.svg
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/api/companionData.ts
-  - frontend/src/assets/placeholders/items/foot.svg
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/assets/placeholders/items/consumable.svg
-  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/character/JobPages.css
   - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/feedback/Popup.css
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/feedback/LoadingStatus.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/feedback/LoadingStatus.css
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/feedback/reloadCharacter.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/companions/RenameField.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/feedback/HiddenAlert.tsx
   - frontend/src/ui/theme.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/assets/placeholders/items/stone.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/placeholders/items/refine-stone.svg
-  - frontend/src/assets/placeholders/items/accessory.svg
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - docs/art/prompts/demo/AssetsJItem.md
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/assets/placeholders/items/body.svg
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/placeholders/items/material.svg
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/game/inn.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/game/errorText.ts
+  - frontend/src/ui/feedback/useActionFeedback.ts
 tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
   - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/test/honourContent.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/companions.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/inventory.test.ts
 -->
 
 ---

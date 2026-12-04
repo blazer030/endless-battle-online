@@ -363,39 +363,248 @@ Results SHALL be spoken in the counter header, replacing its title with the keep
 ---
 ### Requirement: Companions load failure
 
-When the pets or the mercenaries cannot be loaded at the entrance, Mira SHALL say `咦，獸欄的名簿一下子找不到了……`, Barton SHALL say `嘖，名冊一時翻不到……`, the chips SHALL be hidden and a `再試一次` seal SHALL sit on the beam; the doors SHALL stay usable and each page SHALL load again. When the stable or the hall cannot load, its scene SHALL show only empty stalls or the empty roster board, the keeper SHALL say `咦，欄裡的名簿一時找不到……` or `嘖，名冊一時翻不到……` in the header, and the counter SHALL show only a `再試一次` seal; pressing it SHALL load again.
+When the pets or the mercenaries cannot be loaded at the entrance, Mira SHALL say `咦，獸欄的名簿一下子找不到了……`, Barton SHALL say `嘖，名冊一時翻不到……`, the chips SHALL be hidden and a `再試一次` seal SHALL sit on the beam; the doors SHALL stay usable and each page SHALL load again. When the stable or the hall cannot load, its scene SHALL show only empty stalls or the empty roster board, the keeper SHALL say the same line as at the entrance, `咦，獸欄的名簿一下子找不到了……` or `嘖，名冊一時翻不到……`, in the header, and the counter SHALL show only a `再試一次` seal; pressing it SHALL load again.
 
 #### Scenario: Retry at the entrance
 
 - **WHEN** loading the mercenaries fails once and the player presses `再試一次`
 - **THEN** both lines return to the greetings and the chips are shown
 
+#### Scenario: Stable load failure uses the entrance line
+
+- **WHEN** the stable page cannot load the pets
+- **THEN** Mira says `咦，獸欄的名簿一下子找不到了……` in the header and the counter shows a `再試一次` seal
+
+
 <!-- @trace
-source: companions-screen
-updated: 2026-11-14
+source: screen-consistency
+updated: 2026-12-04
 code:
   - frontend/src/ui/companions/useKeeperPage.ts
-  - frontend/src/game/names.ts
-  - frontend/src/ui/companions/RenameField.tsx
-  - frontend/src/game/companions.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/companions/HallPage.tsx
-  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
-  - frontend/src/render/contentAssets.ts
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/companions/PenButton.tsx
   - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/feedback/Popup.css
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/feedback/LoadingStatus.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/feedback/LoadingStatus.css
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/feedback/reloadCharacter.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
   - frontend/src/ui/companions/CompanionsScreen.tsx
-  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/stage/preloadImages.ts
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCareTests.cs
-  - frontend/src/ui/App.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/companions/RenameField.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/feedback/HiddenAlert.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/game/inn.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/game/errorText.ts
+  - frontend/src/ui/feedback/useActionFeedback.ts
 tests:
-  - frontend/src/ui/companions/RenameField.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/companions.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/inn/InnScreen.test.tsx
   - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/ui/companions/RenameField.test.tsx
   - frontend/src/ui/companions/StablePage.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/inventory.test.ts
+-->
+
+---
+### Requirement: Companion actions use the shared waiting
+
+Every companion action that sends a request SHALL use the shared waiting ink dots (see the `action-feedback` capability): in the stable, feeding a fruit, renaming, releasing, storing and carrying a pet; in the mercenary hall, hiring, deploying, renaming, dismissing and resting the mercenary. The stage SHALL block every click at once, the ink dots SHALL appear when the answer takes longer than 0.45 seconds, and the pressed button SHALL keep its look while waiting. The page's new data and the keeper's line, for success or failure, SHALL appear only after the waiting layer is removed. Failures SHALL still be spoken by the keeper and SHALL NOT use the shared failure popup. Loading the deploy place list and reloading the character after `NOT_ENOUGH_MONEY` SHALL NOT show the waiting ink dots.
+
+#### Scenario: Slow feeding shows the waiting ink dots
+
+- **WHEN** the player feeds a fruit to a pet and the request has not answered after 0.45 seconds
+- **THEN** the waiting ink dots named `等待中` are shown, and the feeding effect floats up only after the answer arrives and the ink dots are removed
+
+#### Scenario: Quick hiring shows no ink dots
+
+- **WHEN** the player hires a mercenary and the request answers within 0.45 seconds
+- **THEN** the waiting ink dots never appear and Barton's hiring line is shown
+
+
+<!-- @trace
+source: screen-consistency
+updated: 2026-12-04
+code:
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/feedback/Popup.css
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/feedback/LoadingStatus.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/feedback/LoadingStatus.css
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/feedback/reloadCharacter.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/companions/RenameField.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/feedback/HiddenAlert.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/game/inn.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/game/errorText.ts
+  - frontend/src/ui/feedback/useActionFeedback.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/companions.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/inventory.test.ts
+-->
+
+---
+### Requirement: Deploy place list load failure
+
+When the deploy sheet's place list cannot be loaded, Barton SHALL say `嘖，冒險地的清單一時翻不到……`, marked failed, inside the sheet, the list SHALL stay empty with `出發` disabled, and a `再試一次` seal SHALL be shown in the sheet; pressing it SHALL clear the line and load the list again. The generic mercenary failure line SHALL NOT be used for this case.
+
+#### Scenario: Place list fails and retry succeeds
+
+- **WHEN** the player opens the deploy sheet, the place list request fails, and the player presses `再試一次` and the second request succeeds
+- **THEN** Barton first says `嘖，冒險地的清單一時翻不到……` with a `再試一次` seal, and then the places are listed under their continents
+
+<!-- @trace
+source: screen-consistency
+updated: 2026-12-04
+code:
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/feedback/Popup.css
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/feedback/LoadingStatus.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/feedback/LoadingStatus.css
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/feedback/reloadCharacter.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/companions/RenameField.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/feedback/HiddenAlert.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/game/inn.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/game/errorText.ts
+  - frontend/src/ui/feedback/useActionFeedback.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/companions.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/inventory.test.ts
 -->

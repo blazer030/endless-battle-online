@@ -88,12 +88,17 @@ The "客房" tab SHALL list every room as a card with the room background, the r
 ---
 ### Requirement: Room detail and booking
 
-Clicking a room card SHALL slide up a detail sheet with the badge, name, effect, cost and a seal button "入住"; clicking outside the sheet or its close button SHALL close it. When a different room is in effect the sheet SHALL show `會取代目前的<room name>（<effect>，剩 <remaining>）`; when the same room is in effect it SHALL show `正在住這間，剩 <remaining>`, both in that remaining time format. When the money is less than the cost, the cost SHALL be marked as insufficient and the seal SHALL be disabled; the seal SHALL also be disabled while a booking is in flight. A successful booking SHALL replace the banner with the booked stay, update the money, close the sheet and report the new character to the game screen.
+Clicking a room card SHALL slide up a detail sheet with the badge, name, effect, cost and a seal button "入住"; clicking outside the sheet or its close button SHALL close it. When a different room is in effect the sheet SHALL show `會取代目前的<room name>（<effect>，剩 <remaining>）`; when the same room is in effect it SHALL show `正在住這間，剩 <remaining>`, both in that remaining time format. When the money is less than the cost, the cost SHALL be marked as insufficient and the seal SHALL be disabled. Pressing the seal SHALL send the booking with the shared waiting ink dots (see the `action-feedback` capability): the stage blocks every click at once and the ink dots appear when the answer takes longer than 0.45 seconds; the seal SHALL keep its look while waiting. A successful booking SHALL, after the waiting layer is removed, replace the banner with the booked stay, update the money, close the sheet and report the new character to the game screen.
 
 #### Scenario: Booking succeeds
 
 - **WHEN** a level 6 character with 1,000 money and no stay books `apprentice-loft`
 - **THEN** the banner shows `學徒閣樓`, the money shows `400`, the sheet closes and the innkeeper says `學徒閣樓收拾好了，好好睡一覺吧！`
+
+#### Scenario: Slow booking shows the waiting ink dots
+
+- **WHEN** the player presses "入住" and the booking has not answered after 0.45 seconds
+- **THEN** the waiting ink dots named `等待中` are shown, and the sheet closes and the innkeeper speaks only after the answer arrives and the ink dots are removed
 
 #### Scenario: Not enough money in the sheet
 
@@ -104,6 +109,76 @@ Clicking a room card SHALL slide up a detail sheet with the badge, name, effect,
 
 - **WHEN** a stay in `fighters-bunk` has 1:42 left and the player opens `apprentice-loft`
 - **THEN** the sheet shows `會取代目前的鬥士通鋪（物攻 ×1.05，剩 01:42）`
+
+
+<!-- @trace
+source: screen-consistency
+updated: 2026-12-04
+code:
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/feedback/Popup.css
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/feedback/LoadingStatus.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/feedback/LoadingStatus.css
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/feedback/reloadCharacter.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/companions/RenameField.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/feedback/HiddenAlert.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/game/inn.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/game/errorText.ts
+  - frontend/src/ui/feedback/useActionFeedback.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/companions.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/inventory.test.ts
+-->
 
 ---
 ### Requirement: Innkeeper lines

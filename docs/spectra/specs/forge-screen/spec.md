@@ -113,93 +113,86 @@ tests:
 ---
 ### Requirement: Loading the forge screen
 
-Opening the forge screen SHALL request the character, the inventory and the recipe list. While they load, the money SHALL show an empty placeholder, the ledgers SHALL still open, and an opened page SHALL show six blank placeholder rows and no bookmarks. When a request fails, an opened page SHALL show "鐵舖的資料讀不到。" and a "再試一次" seal that requests again.
+Opening the forge screen SHALL request the character, the inventory and the recipe list. While they load, the money SHALL show an empty placeholder, the ledgers SHALL still open, and an opened page SHALL show six blank placeholder rows and no bookmarks. When a request fails, the smith SHALL say "嘖，帳簿一時找不到……" while the ledgers are closed instead of the ledger's line, and an opened page SHALL show "鐵舖的資料讀不到。" and a "再試一次" seal that requests again; after a successful retry the smith SHALL say the middle ledger's line again.
 
 #### Scenario: Load failure can retry
 
 - **WHEN** the recipe list request fails and the player opens a ledger
 - **THEN** the page shows "鐵舖的資料讀不到。" and "再試一次", and clicking it requests again
 
+#### Scenario: Smith tells the load failure on the shelf
+
+- **WHEN** the inventory request fails and no ledger is open
+- **THEN** the smith says "嘖，帳簿一時找不到……"
+
 
 <!-- @trace
-source: forge-screen
+source: screen-consistency
 updated: 2026-12-04
 code:
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - docs/art/README.md
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/game/forgeRecipes.ts
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/honour/HonourScreen.tsx
   - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/game/forgeCards.ts
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/ui/ForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/api/forgeData.ts
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/api/client.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/refreshSignals.ts
-  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/game/shop.ts
   - frontend/src/game/forgeScreen.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/ForgeScreen.tsx
-  - frontend/src/ui/ForgePage.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/feedback/Popup.css
+  - frontend/src/ui/honour/HonourSheet.tsx
   - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/forgeLedgerBook.ts
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/game/forge.ts
-  - frontend/src/ui/bag/categoryIcons.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/forge/smith.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/ui/feedback/LoadingStatus.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/feedback/LoadingStatus.css
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/feedback/reloadCharacter.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/companions/RenameField.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/feedback/HiddenAlert.tsx
+  - frontend/src/ui/theme.css
   - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/RefineCard.tsx
   - frontend/src/game/forgeResults.ts
+  - frontend/src/game/inn.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/game/errorText.ts
+  - frontend/src/ui/feedback/useActionFeedback.ts
 tests:
   - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/forge.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/refreshSignals.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/companions.test.ts
   - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/ForgeScreen.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/inventory.test.ts
 -->
 
 ---
@@ -1604,4 +1597,83 @@ tests:
   - frontend/src/ui/forge/ForgeSocket.test.tsx
   - frontend/src/render/forgeLedgerBook.test.ts
   - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Back button while a ledger is open
+
+While a ledger is not closed (opening, open or closing), the "公會前" back button SHALL be disabled and drawn at 0.45 opacity; once the ledger is closed it SHALL be enabled again and return to the guild square.
+
+#### Scenario: Back is disabled while a ledger is open
+
+- **WHEN** the player opens the refine ledger
+- **THEN** the "公會前" button is disabled, and after the ledger is closed pressing it returns to the guild square
+
+<!-- @trace
+source: screen-consistency
+updated: 2026-12-04
+code:
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/game/shop.ts
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/feedback/Popup.css
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/feedback/LoadingStatus.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/feedback/LoadingStatus.css
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/feedback/reloadCharacter.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/companions/RenameField.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/feedback/HiddenAlert.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/inventory.ts
+  - frontend/src/game/forgeResults.ts
+  - frontend/src/game/inn.ts
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/game/errorText.ts
+  - frontend/src/ui/feedback/useActionFeedback.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/companions.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/inn/InnScreen.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/shop/ShopScreen.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/inventory.test.ts
 -->
