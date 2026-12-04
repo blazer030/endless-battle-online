@@ -25,6 +25,7 @@ import type { CompanionsApi } from "./CompanionsScreen"
 import { CounterHeader, KeeperSay } from "./KeeperSay"
 import { PenButton } from "./PenButton"
 import { RenameField } from "./RenameField"
+import { ActionWait } from "../feedback/ActionWait"
 import { useKeeperPage } from "./useKeeperPage"
 import purse from "../../assets/town/purse.webp"
 
@@ -53,7 +54,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
   const stage = useStage()
   const noticeId = useId()
   const load = useCallback(() => api.getMercenaries(), [api])
-  const { view, setView, loadFailed, event, setEvent, busy, alive, perform, run, retry } =
+  const { view, setView, loadFailed, event, setEvent, busy, feedback, alive, perform, run, retry } =
     useKeeperPage<MercenaryOverviewVo>({
       api,
       load,
@@ -501,6 +502,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
           </>
         )}
       </section>
+      <ActionWait feedback={feedback} />
     </section>
   )
 }

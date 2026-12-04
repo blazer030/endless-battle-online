@@ -169,6 +169,34 @@ test("HiringIsSpokenInTheHeader", async () => {
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("500")
 })
 
+// 規格 companions-screen：Quick hiring shows no ink dots
+test("HallPage_QuickHiringShowsNoInkDots", async () => {
+  const api = await renderHall()
+  vi.mocked(api.hireMercenary).mockResolvedValue(
+    MercenaryHireVo.create({
+      mercenaries: overview(
+        contract({
+          name: "F級傭兵",
+          remaining: 850,
+          fighting: false,
+          placeId: null,
+          placeName: null,
+        }),
+      ),
+      character: makeCharacter({ money: 500 }),
+    }),
+  )
+
+  fireEvent.click(note("F級傭兵"))
+  fireEvent.click(within(sheet()).getByRole("button", { name: "僱用" }))
+  expect(document.querySelector(".action-wait")).not.toBeNull()
+  await flush()
+
+  expect(document.querySelector(".action-wait")).toBeNull()
+  expect(screen.queryByRole("status", { name: "等待中" })).not.toBeInTheDocument()
+  expect(say()).toHaveTextContent("契約簽好了，F級傭兵歸你使喚。")
+})
+
 // 規格 companions-screen：Keepers speak——羊皮紙打開時在羊皮紙裡說
 test("SecondHireRejectionIsSpokenInTheSheet", async () => {
   const api = await renderHall({ money: 1000 })

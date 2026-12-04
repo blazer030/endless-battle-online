@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import type { KeeperEvent } from "../../game/companions"
+import { useActionFeedback } from "../feedback/useActionFeedback"
 import type { CompanionsApi } from "./CompanionsScreen"
 
 type Options<T> = {
@@ -16,7 +17,7 @@ type Options<T> = {
   failed: KeeperEvent
 }
 
-// 獸欄與傭兵所共用：讀資料、重試、同一時間只送一個請求、結果交給管理人說；錢不夠時重讀角色
+// 獸欄與傭兵所共用：讀資料、重試、送出走共用等待（同一時間只送一個）、等待層收掉後結果交給管理人說；錢不夠時重讀角色
 export const useKeeperPage = <T>({
   api,
   load,
@@ -29,7 +30,8 @@ export const useKeeperPage = <T>({
   const [loadFailedNow, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [event, setEvent] = useState<KeeperEvent | null>(null)
-  const [busy, setBusy] = useState(false)
+  const feedback = useActionFeedback()
+  const busy = feedback.phase !== "idle"
   const alive = useRef(true)
 
   useEffect(() => {
@@ -82,20 +84,16 @@ export const useKeeperPage = <T>({
     onSuccess: (result: R) => KeeperEvent | null,
     speak: () => boolean = () => true,
   ) => {
-    setBusy(true)
     setEvent(null)
-    try {
-      const result = await action()
-      if (!alive.current) return true
-      const said = onSuccess(result)
-      setEvent(speak() ? said : null)
-      return true
-    } catch (error) {
-      if (alive.current) fail(error, speak())
+    const outcome = await feedback.run(action)
+    if (!alive.current) return outcome.ok
+    if (!outcome.ok) {
+      fail(outcome.error, speak())
       return false
-    } finally {
-      if (alive.current) setBusy(false)
     }
+    const said = onSuccess(outcome.value)
+    setEvent(speak() ? said : null)
+    return true
   }
 
   // 回應就是新的頁面資料時：換上並說 success
@@ -122,6 +120,7 @@ export const useKeeperPage = <T>({
     event,
     setEvent,
     busy,
+    feedback,
     alive,
     perform,
     run,

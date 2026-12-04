@@ -31,6 +31,7 @@ import type { CompanionsApi } from "./CompanionsScreen"
 import { CounterHeader } from "./KeeperSay"
 import { PenButton } from "./PenButton"
 import { RenameField } from "./RenameField"
+import { ActionWait } from "../feedback/ActionWait"
 import { useKeeperPage } from "./useKeeperPage"
 import petSilhouette from "../../assets/companions/pet-silhouette.webp"
 import stallGate from "../../assets/companions/stall-gate.webp"
@@ -108,6 +109,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     event,
     setEvent,
     busy,
+    feedback,
     perform,
     run: send,
     retry,
@@ -410,6 +412,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
           )
         )}
       </section>
+      <ActionWait feedback={feedback} />
     </section>
   )
 }

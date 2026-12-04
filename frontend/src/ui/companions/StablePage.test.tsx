@@ -155,6 +155,38 @@ test("FeedingFloatsTheEffectAndSaysNothing", async () => {
   expect(fruit("初級活力果實")).toBeDisabled()
 })
 
+// 規格 companions-screen：Slow feeding shows the waiting ink dots
+test("StablePage_SlowFeedingShowsTheWaitingInkDots", async () => {
+  const api = await renderStable({ pets: [{ ...rabbit, satiety: 40, intimacy: 88 }] })
+  let answer: (fed: PetFeedVo) => void = () => undefined
+  vi.mocked(api.feedPet).mockReturnValue(
+    new Promise<PetFeedVo>((resolve) => {
+      answer = resolve
+    }),
+  )
+
+  fireEvent.click(fruit("初級活力果實"))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(450)
+  })
+  expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
+
+  answer(
+    PetFeedVo.create({
+      pets: makePets([{ ...rabbit, attack: 48, satiety: 55, intimacy: 92 }]),
+      character: makeCharacter({ money: 980 }),
+    }),
+  )
+  await flush()
+  expect(screen.queryByTestId("feed-effect")).not.toBeInTheDocument()
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500)
+  })
+  expect(screen.queryByRole("status", { name: "等待中" })).not.toBeInTheDocument()
+  expect(screen.getByTestId("feed-effect").textContent).toBe("AT +2　♥ +4")
+})
+
 // 規格 companions-screen：Fruits disabled
 test("FruitsDisabledWhenFullCoolingOrPoor", async () => {
   await renderStable({ pets: [{ ...rabbit, satiety: 100 }] })
