@@ -34,6 +34,19 @@ describe("refineCard", () => {
   const green = refineStone(11, "green-2", "綠精鍊石LV2", 2, 2)
   const redLevel3 = refineStone(12, "red-3", "紅精鍊石LV3", 3, 5)
 
+  it("選的那顆不在清單時，先改選跟上一次同一種的，沒有才選第一顆", () => {
+    const inventory = makeInventory([sword, red, green])
+    const selection = { stoneId: "green-1", useSafeStone: false }
+
+    expect(refineCard(inventory, sword, selection, "綠精鍊石LV1").selectedStone?.name).toBe(
+      "綠精鍊石LV2",
+    )
+    expect(refineCard(inventory, sword, selection, "白精鍊石LV1").selectedStone?.name).toBe(
+      "紅精鍊石LV2",
+    )
+    expect(refineCard(inventory, sword, selection).selectedStone?.name).toBe("紅精鍊石LV2")
+  })
+
   it("只列背包裡下一級的精鍊石與持有數", () => {
     const card = refineCard(makeInventory([sword, red, green, redLevel3]), sword, {
       stoneId: null,

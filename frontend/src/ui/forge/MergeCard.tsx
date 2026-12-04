@@ -46,7 +46,7 @@ export const MergeCard = ({
   const [popup, setPopup] = useState<ForgeResultPopup | null>(null)
   // 上一次異類合成的對象，「再合成」換成別種時寫出來
   const [usedPartnerId, setUsedPartnerId] = useState<string | null>(null)
-  const card = stone === null ? null : mergeCard(inventory, stone, selection)
+  const card = stone === null ? null : mergeCard(inventory, stone, selection, usedPartnerId)
 
   const choose = (change: Partial<MergeSelection>) =>
     setSelection((current) => ({ ...current, ...change }))

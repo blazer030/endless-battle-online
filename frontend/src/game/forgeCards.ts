@@ -1,6 +1,7 @@
 import { socketGem, type Gem } from "./bag"
 import { effectRow, refineRangesText } from "./bagText"
 import { countInBag, DrillSuccessPercent, MaxHoles } from "./forge"
+import { stoneSeries } from "./forgeRecipes"
 import {
   bagSlotsOf,
   bonusText,
@@ -62,11 +63,13 @@ export type RefineCard = {
 // 成功率低於這個數字時卡上改用警示色
 const LowRatePercent = 50
 
-// 成功率 101 − 10 × 下一級；只列持有的下一級精鍊石，選的不在清單就改選第一顆
+// 成功率 101 − 10 × 下一級；只列持有的下一級精鍊石。選的不在清單時，
+// 先改選跟上一次用的同一種（lastStoneName），沒有才選第一顆
 export const refineCard = (
   inventory: InventoryVo,
   item: InventoryItem,
   selection: RefineSelection,
+  lastStoneName: string | null = null,
 ): RefineCard => {
   const nextLevel = item.refineLevel + 1
   const atMax = item.refineLevel >= item.refineMax
@@ -77,9 +80,13 @@ export const refineCard = (
           (stone) => stone.refineStoneLevel === nextLevel,
         ),
       )
+  const sameKind =
+    lastStoneName === null
+      ? undefined
+      : rows.find((row) => stoneSeries(row.first.name) === stoneSeries(lastStoneName))
   const selectedId = rows.some((row) => row.first.itemId === selection.stoneId)
     ? selection.stoneId
-    : (rows[0]?.first.itemId ?? null)
+    : ((sameKind ?? rows[0])?.first.itemId ?? null)
   const stones = rows.map(({ first, owned }) => ({
     itemId: first.itemId,
     inventoryId: first.inventoryId,

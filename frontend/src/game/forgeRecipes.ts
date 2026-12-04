@@ -211,20 +211,22 @@ export type MergeCard = {
 const StonesPerPair = 2
 const LevelSuffix = /LV(\d+)$/
 
-// 精鍊石名稱都以「LV{等級}」結尾；前端沒有道具表，高一級的名稱從目前的推
 // 同一種精鍊石不分等級的名稱（白精鍊石LV2 → 白精鍊石）
 export const stoneSeries = (name: string) => name.replace(LevelSuffix, "")
 
+// 精鍊石名稱都以「LV{等級}」結尾；前端沒有道具表，高一級的名稱從目前的推
 export const nextLevelName = (stone: InventoryItem, nextLevel: number) =>
   LevelSuffix.test(stone.name)
     ? stone.name.replace(LevelSuffix, `LV${nextLevel}`)
     : `Lv ${nextLevel} 精鍊石`
 
-// 合成不收錢；同類上限 ⌊持有/2⌋，異類上限取兩格較少的
+// 合成不收錢；同類上限 ⌊持有/2⌋，異類上限取兩格較少的。
+// 異類對象那格不見時，先改選上一次同一種（lastPartnerItemId）的另一格，沒有才選第一種
 export const mergeCard = (
   inventory: InventoryVo,
   stone: InventoryItem,
   selection: MergeSelection,
+  lastPartnerItemId: string | null = null,
 ): MergeCard => {
   const level = stone.refineStoneLevel ?? 0
   const sameDisabledNote = level >= MaxRefineStoneLevel ? "已是最高級" : null
@@ -254,7 +256,10 @@ export const mergeCard = (
     }
   }
   const partner =
-    candidates.find((other) => other.inventoryId === selection.partnerId) ?? candidates[0] ?? null
+    candidates.find((other) => other.inventoryId === selection.partnerId) ??
+    candidates.find((other) => other.itemId === lastPartnerItemId) ??
+    candidates[0] ??
+    null
   const maximum = partner === null ? 0 : Math.min(stone.quantity, partner.quantity)
   const pairs = clampCount(selection.pairs, maximum)
   return {

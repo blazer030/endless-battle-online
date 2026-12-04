@@ -37,7 +37,7 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
   const [popup, setPopup] = useState<ForgeResultPopup | null>(null)
   // 上一次用的精鍊石與安全精鍊石，「再精鍊」那行比對用
   const [used, setUsed] = useState<UsedForRefine>({ stoneName: "", safeStone: false })
-  const card = refineCard(inventory, item, selection)
+  const card = refineCard(inventory, item, selection, used.stoneName)
 
   const go = async () => {
     const stone = card.selectedStone

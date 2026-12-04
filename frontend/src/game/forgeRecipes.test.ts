@@ -294,6 +294,17 @@ describe("mergeCard", () => {
     ]).toEqual(["Lv 2 精鍊石", "種類隨機（不會是這兩種）", 2, 2, "兩種各用掉 2 顆", false])
   })
 
+  it("異類對象那格不見時，先改選上一次同一種的另一格，沒有才選第一種", () => {
+    const blue3 = refineStone(7, "blue-3", "藍精鍊石LV3", 3, 3, 33)
+    const inventory = makeInventory([white3, yellow3, blue3])
+    const selection = { mode: "cross" as const, partnerId: 99, pairs: 1 }
+
+    expect(mergeCard(inventory, white3, selection, "blue-3").partner?.name).toBe("藍精鍊石LV3")
+    expect(mergeCard(inventory, white3, selection, "red-3").partner?.name).toBe(
+      mergeCard(inventory, white3, selection).partner?.name,
+    )
+  })
+
   it("異類沒有對象時寫句子、印章停用", () => {
     const card = mergeCard(makeInventory([white3]), white3, {
       mode: "cross",
