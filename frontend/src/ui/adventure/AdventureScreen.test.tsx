@@ -158,6 +158,19 @@ test("AdventureScreen_ShowsTheBonusRowLikeTheTown", async () => {
   expect(screen.queryByRole("list", { name: "加成" })).not.toBeInTheDocument()
 })
 
+// 關掉面板時加成列不重讀，不會空一下再出現
+test("AdventureScreen_KeepsTheBonusRowLoaded_AcrossASheet", async () => {
+  const { api } = await renderAdventure({
+    api: createAdventureApi({ getBuffs: vi.fn().mockResolvedValue([attackElixir]) }),
+  })
+
+  fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
+  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+
+  expect(screen.getByRole("button", { name: "神力秘藥LV1，剩 01:40" })).toBeInTheDocument()
+  expect(vi.mocked(api.getBuffs)).toHaveBeenCalledTimes(1)
+})
+
 // 規格 Before the first response
 test("AdventureScreen_BeforeTheFirstResponseNumbersAreBlankAndBackWorks", async () => {
   const { onBack } = await renderAdventure({

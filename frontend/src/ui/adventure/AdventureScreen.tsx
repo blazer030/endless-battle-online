@@ -323,15 +323,14 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         </div>
       )}
       {/* 面板打開時不顯示加成列 */}
-      {sheet === null && (
-        <TownBonuses
-          api={api}
-          className="adventure-bonuses"
-          open={bonusOpen}
-          onToggle={() => setBonusOpen((current) => !current)}
-          onClose={() => setBonusOpen(false)}
-        />
-      )}
+      <TownBonuses
+        api={api}
+        className="adventure-bonuses"
+        hidden={sheet !== null}
+        open={bonusOpen}
+        onToggle={() => setBonusOpen((current) => !current)}
+        onClose={() => setBonusOpen(false)}
+      />
       {sheet === "settings" && (
         <AdventureSettings
           api={api}
