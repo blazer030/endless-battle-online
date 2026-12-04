@@ -86,7 +86,8 @@ const durations = {
 
 // 舞台：背景由外層畫；這裡排主角、怪物與名牌，腳底貼地面線。
 // 各職業、各怪物還沒有自己的圖，主角與怪物都用同一張示意圖。
-// 出手時容器前衝、被打時圖片抖動閃色；換一次出手就換 key 重播動畫
+// 出手時內層前衝、被打時圖片抖動閃色；換一次出手就換內層的 key 重播動畫，
+// 倒下、逃跑、退場放在不換 key 的外層，出手提示過期時不會重播
 export const AdventureStage = ({ state, marks, passExpired, location }: Props) => {
   const monsterName = passExpired ? null : state.monsterName
   const npc = passExpired ? null : state.npc
@@ -120,28 +121,34 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
     >
       <i className="adventure-shadow adventure-shadow--hero" />
       <div
-        key={`hero-${heroAttack?.id ?? 0}`}
-        className={`adventure-hero${heroAttack === null ? "" : " adventure-hero--lunging"}${leveledUp ? " adventure-hero--leveled" : ""}${state.playerDown ? " adventure-hero--down" : ""}${state.playerEscaped ? " adventure-hero--escaping" : ""}${healing ? " adventure-hero--healing" : ""}`}
+        className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}${state.playerDown ? " adventure-hero--down" : ""}${state.playerEscaped ? " adventure-hero--escaping" : ""}${healing ? " adventure-hero--healing" : ""}`}
       >
-        <img
-          key={`hero-hit-${heroHit?.id ?? 0}`}
-          className={heroHit === null ? undefined : "adventure-hero--hit"}
-          src={heroArt}
-          alt="主角"
-        />
+        <div
+          key={`hero-${heroAttack?.id ?? 0}`}
+          className={`adventure-figure${heroAttack === null ? "" : " adventure-hero--lunging"}`}
+        >
+          <img
+            key={`hero-hit-${heroHit?.id ?? 0}`}
+            className={heroHit === null ? undefined : "adventure-hero--hit"}
+            src={heroArt}
+            alt="主角"
+          />
+        </div>
       </div>
       {petName !== null && (
         <>
-          <div
-            key={`pet-${petAttack?.id ?? 0}`}
-            className={`adventure-pet${petAttack === null ? "" : " adventure-pet--attacking"}${petRetired}`}
-          >
-            <img
-              key={`pet-guard-${petGuard?.id ?? 0}`}
-              className={petGuard === null ? undefined : "adventure-pet--guarding"}
-              src={petArt}
-              alt={petName}
-            />
+          <div className={`adventure-pet${petRetired}`}>
+            <div
+              key={`pet-${petAttack?.id ?? 0}`}
+              className={`adventure-figure${petAttack === null ? "" : " adventure-pet--attacking"}`}
+            >
+              <img
+                key={`pet-guard-${petGuard?.id ?? 0}`}
+                className={petGuard === null ? undefined : "adventure-pet--guarding"}
+                src={petArt}
+                alt={petName}
+              />
+            </div>
           </div>
           <div className={`adventure-pet-plate${petRetired}`} role="group" aria-label={petName}>
             <b>{petName}</b>
@@ -167,16 +174,18 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
       {monsterName !== null && (
         <>
           <i className={`adventure-shadow adventure-shadow--monster${defeated}`} />
-          <div
-            key={`monster-${monsterAttack?.id ?? 0}`}
-            className={`adventure-monster${monsterAttack === null ? "" : " adventure-monster--lunging"}${defeated}`}
-          >
-            <img
-              key={`monster-hit-${monsterHit?.id ?? 0}`}
-              className={monsterHit === null ? undefined : "adventure-monster--hit"}
-              src={monsterArt}
-              alt={monsterName}
-            />
+          <div className={`adventure-monster${defeated}`}>
+            <div
+              key={`monster-${monsterAttack?.id ?? 0}`}
+              className={`adventure-figure${monsterAttack === null ? "" : " adventure-monster--lunging"}`}
+            >
+              <img
+                key={`monster-hit-${monsterHit?.id ?? 0}`}
+                className={monsterHit === null ? undefined : "adventure-monster--hit"}
+                src={monsterArt}
+                alt={monsterName}
+              />
+            </div>
           </div>
           <div className={`adventure-plate${defeated}`} role="group" aria-label={monsterName}>
             <div className="adventure-plate__name">

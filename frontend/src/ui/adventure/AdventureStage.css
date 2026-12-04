@@ -51,6 +51,12 @@
   height: 118px;
 }
 
+/* 出手的那一層，填滿外框 */
+.adventure-figure {
+  width: 100%;
+  height: 100%;
+}
+
 /* 主角前衝 34、怪物往左撲 26 */
 .adventure-hero--lunging {
   animation: adventure-hero-lunge var(--adventure-round-duration) ease-out;

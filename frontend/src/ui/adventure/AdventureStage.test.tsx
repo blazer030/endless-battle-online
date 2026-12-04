@@ -350,6 +350,55 @@ describe("AdventureStage", () => {
     expect(hero()).not.toHaveClass("adventure-hero--escaping")
   })
 
+  // 出手提示 0.8 秒後過期，帶倒下、逃跑、退場的那一層不能重掛，否則淡出會從頭再播一次
+  const petAttack: BattleEvent = {
+    type: "petAttack",
+    atSeconds: 1,
+    petName: "飛兔",
+    kind: "Physical",
+    hit: true,
+    critical: false,
+    damage: 10,
+    targetHealthPointsAfter: 50,
+  }
+  it.each<[string, string, BattleEvent[]]>([
+    [
+      "the monster's defeat",
+      ".adventure-monster.adventure-defeated",
+      [attack({ attacker: "Monster" }), { type: "defeat", atSeconds: 1, loser: "Monster" }],
+    ],
+    [
+      "the hero's escape",
+      ".adventure-hero--escaping",
+      [attack(), { type: "escape", atSeconds: 1 }],
+    ],
+    [
+      "the pet's retirement",
+      "div.adventure-pet--retired:not(.adventure-pet-plate)",
+      [
+        petAttack,
+        {
+          type: "petGuard",
+          atSeconds: 1,
+          petName: "飛兔",
+          damage: 10,
+          guardAfter: 0,
+          retired: true,
+        },
+      ],
+    ],
+  ])("AdventureStage_KeepsTheSameNode_AfterTheAttackCueExpires %s", (_, selector, events) => {
+    const { container } = renderStage()
+    act(() => play([encounter({ petName: "飛兔", petMonsterId: "monster-9", petGuard: 10 })]))
+
+    act(() => play(events))
+    const before = container.querySelector(selector)
+    act(() => vi.advanceTimersByTime(AdventureRoundMilliseconds))
+
+    expect(before).not.toBeNull()
+    expect(container.querySelector(selector)).toBe(before)
+  })
+
   it("AdventureStage_StampsAStandOff_WhenTheFightTimesOut", () => {
     renderStage()
     act(() => play([encounter()]))
