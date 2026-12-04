@@ -64,7 +64,7 @@
 - [x] 5.7 [after: 5.6] 地圖與移動（需求「Map and moving」「Waiting and failures」；design「移動後丟掉舊回應」）。
   - 先寫失敗測試 `ui/adventure/AdventureMap.test.tsx`：規格的七個情境各一條（目前地點的面板、切小地區、移動成功、沒鑰匙、到期再進入、沒有小地區、讀取失敗再試）；另加：讀取中沒有圖釘；移動成功後舞台沒有怪物、未播的戰鬥丟掉、「已前往 …」3 秒後消失；移動失敗（`RESTRICTED`）出失敗彈窗、地圖不關；等待時「前往」不變灰。
   - 驗證：測試全綠。
-- [ ] 5.8 [after: 5.7] 冒險設定（需求「Adventure settings sheet」「Waiting and failures」；design「按了就存：先推進再送設定」）。
+- [x] 5.8 [after: 5.7] 冒險設定（需求「Adventure settings sheet」「Waiting and failures」；design「按了就存：先推進再送設定」）。
   - 先寫失敗測試 `ui/adventure/AdventureSettings.test.tsx`：三種攻擊方式與五個門檻；沒有「儲存」鈕與說明文字；按一下先送 advance 再送整份設定（值照步進）；advance 回 409 仍然送設定；成功後面板不關、顯示新值；失敗時退回原值並出失敗彈窗「連線失敗」；上下限的鈕停用；0.2 秒回來不出墨點。
   - 驗證：測試全綠；旅館頁的住宿門檻測試不改斷言而全綠。
 - [ ] 5.9 [after: 5.8] 技能欄位（需求「Skill slot sheet」「Waiting and failures」；design「技能欄位的候選來自技能總覽的職業清單」）。

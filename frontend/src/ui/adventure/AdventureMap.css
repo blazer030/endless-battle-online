@@ -486,7 +486,8 @@
 @property --adventure-map-list-more {
   syntax: "<length>";
   inherits: false;
-  initial-value: 22px;
+  /* 捲不動時沒有捲動時間軸，不淡出 */
+  initial-value: 0px;
 }
 
 .adventure-map__monster-list {

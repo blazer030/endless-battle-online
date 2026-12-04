@@ -1,0 +1,264 @@
+/* 冒險設定：段落是深色金框卡，跟面板的捲動區一起排 */
+.adventure-settings {
+  display: contents;
+}
+
+.adventure-settings__section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 12px 11px;
+  border-radius: 5px;
+  color: var(--adventure-settings-text);
+  background:
+    radial-gradient(
+      ellipse 70px 46px at 26px 22px,
+      rgb(var(--adventure-settings-glow-rgb) / 0.14),
+      transparent 70%
+    ),
+    linear-gradient(
+      100deg,
+      var(--adventure-settings-panel-light),
+      var(--adventure-settings-panel-dark)
+    );
+  box-shadow:
+    inset 0 0 0 1px var(--adventure-settings-rim),
+    inset 0 0 0 3px rgb(var(--adventure-settings-gap-rgb) / 0.75),
+    inset 0 0 0 4px rgb(var(--adventure-settings-rim-rgb) / 0.4),
+    0 3px 6px rgb(var(--adventure-settings-shadow-rgb) / 0.3);
+}
+
+.adventure-settings__heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.adventure-settings__emblem {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--adventure-settings-gold);
+  background: radial-gradient(
+    circle at 50% 40%,
+    var(--adventure-settings-emblem-light),
+    var(--adventure-settings-emblem-dark) 70%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--adventure-settings-rim),
+    0 0 0 1px rgb(var(--adventure-settings-emblem-edge-rgb) / 0.8);
+}
+
+.adventure-settings__emblem svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+
+.adventure-settings__heading b {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: transparent;
+  background: linear-gradient(
+    180deg,
+    var(--adventure-settings-gold-light) 20%,
+    var(--adventure-settings-gold) 85%
+  );
+  background-clip: text;
+}
+
+/* 攻擊方式：三格，選中的是紅底金邊 */
+.adventure-settings__attacks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.adventure-settings__attack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--adventure-settings-option);
+  cursor: pointer;
+  background: rgb(var(--adventure-settings-well-rgb) / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(var(--adventure-settings-rim-rgb) / 0.3);
+}
+
+.adventure-settings__attack svg {
+  width: 22px;
+  height: 22px;
+}
+
+.adventure-settings__attack[aria-pressed="true"] {
+  color: var(--adventure-settings-chosen-text);
+  background: linear-gradient(
+    180deg,
+    var(--adventure-settings-chosen-light),
+    var(--adventure-settings-chosen) 60%,
+    var(--adventure-settings-chosen-dark)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--adventure-settings-gold),
+    inset 0 0 0 2px var(--adventure-settings-chosen-rim-inner),
+    0 2px 4px rgb(var(--adventure-settings-well-rgb) / 0.4);
+}
+
+/* 門檻列：HP／SP 標籤、低於、−、量條、＋、值 */
+.adventure-settings__threshold {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.adventure-settings__tag {
+  flex: 0 0 auto;
+  width: 26px;
+  border-radius: 3px;
+  text-align: center;
+  font-family: var(--font-number);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--adventure-settings-hp-tag);
+  background: rgb(var(--adventure-settings-hp-tag-rgb) / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(var(--adventure-settings-hp-tag-rim-rgb) / 0.5);
+}
+
+.adventure-settings__threshold--sp .adventure-settings__tag {
+  color: var(--adventure-settings-sp-tag);
+  background: rgb(var(--adventure-settings-sp-tag-rgb) / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(var(--adventure-settings-sp-tag-rim-rgb) / 0.5);
+}
+
+.adventure-settings__below {
+  flex: 0 0 auto;
+  color: var(--adventure-settings-below);
+}
+
+.adventure-settings__step {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--adventure-settings-gold);
+  background: radial-gradient(
+    circle at 50% 35%,
+    var(--adventure-settings-step-light),
+    var(--adventure-settings-step-dark) 75%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--adventure-settings-rim),
+    0 1px 2px rgb(var(--adventure-settings-well-rgb) / 0.5);
+}
+
+.adventure-settings__step svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.8;
+}
+
+.adventure-settings__step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.adventure-settings__step:not(:disabled):active {
+  transform: scale(0.92);
+}
+
+.adventure-settings__gauge {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: rgb(var(--adventure-settings-well-rgb) / 0.4);
+  box-shadow: inset 0 0 0 1px rgb(var(--adventure-settings-rim-rgb) / 0.35);
+}
+
+.adventure-settings__gauge i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--adventure-settings-hp-gauge),
+    var(--adventure-settings-hp-gauge-light)
+  );
+  transition: width var(--adventure-settings-gauge-duration) ease;
+}
+
+.adventure-settings__threshold--sp .adventure-settings__gauge i {
+  background: linear-gradient(
+    90deg,
+    var(--adventure-settings-sp-gauge),
+    var(--adventure-settings-sp-gauge-light)
+  );
+}
+
+/* 四等分刻度 */
+.adventure-settings__gauge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(25% - 1px),
+    rgb(var(--adventure-settings-tick-rgb) / 0.18) calc(25% - 1px) 25%
+  );
+}
+
+/* 略過：斜紋 */
+.adventure-settings__gauge--skipped {
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(var(--adventure-settings-well-rgb) / 0.4) 0 5px,
+    rgb(var(--adventure-settings-rim-rgb) / 0.16) 5px 7px
+  );
+}
+
+.adventure-settings__value {
+  flex: 0 0 52px;
+  text-align: right;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--adventure-settings-value);
+}
+
+.adventure-settings__value--word {
+  font-size: 13px;
+  color: var(--adventure-settings-gold);
+}
+
+.adventure-settings__value--skipped {
+  font-size: 13px;
+  color: var(--adventure-settings-skipped);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-settings__gauge i {
+    transition: none;
+  }
+}

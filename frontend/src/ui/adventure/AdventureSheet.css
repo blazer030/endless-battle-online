@@ -1,0 +1,164 @@
+/* 羊皮紙面板：撕邊頂條＋紙身（同角色頁職業詳情），從下方升起，最高到舞台頂下 40 */
+.adventure-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgb(var(--adventure-sheet-scrim-rgb) / 0.42);
+}
+
+.adventure-sheet {
+  position: absolute;
+  z-index: 61;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: calc(100% - 40px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 46px 16px 16px;
+  background: url("../../assets/character/sheet-top.webp") center top / 100% auto no-repeat;
+  filter: drop-shadow(0 -5px 8px rgb(var(--adventure-sheet-shadow-rgb) / 0.45));
+  animation: adventure-sheet-rise var(--adventure-sheet-rise-duration)
+    cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* 紙身：與頂條重疊 60px，在重疊區淡入 */
+.adventure-sheet::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100px;
+  bottom: 0;
+  z-index: -1;
+  background: url("../../assets/character/sheet.webp") center top / 100% 100% no-repeat;
+  mask: linear-gradient(180deg, transparent, black 60px);
+}
+
+@keyframes adventure-sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.adventure-sheet__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 44px 10px;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.32em;
+  white-space: nowrap;
+  color: var(--adventure-sheet-title);
+}
+
+.adventure-sheet__title span {
+  padding-left: 0.32em;
+}
+
+.adventure-sheet__line {
+  flex: 1;
+  height: 1px;
+  background: var(--adventure-sheet-title-line);
+  mask: linear-gradient(90deg, transparent, black 40%);
+}
+
+.adventure-sheet__line--right {
+  mask: linear-gradient(270deg, transparent, black 40%);
+}
+
+.adventure-sheet__diamond {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  background: var(--adventure-sheet-title-diamond);
+  transform: rotate(45deg);
+}
+
+.adventure-sheet__close {
+  position: absolute;
+  right: 12px;
+  top: 40px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--adventure-sheet-title);
+  opacity: 0.85;
+}
+
+.adventure-sheet__close svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+/* 內容在面板裡捲動，上下緣淡出 */
+@property --adventure-sheet-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --adventure-sheet-more {
+  syntax: "<length>";
+  inherits: false;
+  /* 捲不動時沒有捲動時間軸，不淡出 */
+  initial-value: 0px;
+}
+
+.adventure-sheet__scroll {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+  scroll-timeline: --adventure-sheet-scroll block;
+  mask: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.2) 0,
+    #000 var(--adventure-sheet-top),
+    #000 calc(100% - var(--adventure-sheet-more)),
+    rgb(0 0 0 / 0.2) 100%
+  );
+  animation: adventure-sheet-edges linear both;
+  animation-timeline: --adventure-sheet-scroll;
+}
+
+.adventure-sheet__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes adventure-sheet-edges {
+  0% {
+    --adventure-sheet-top: 0px;
+    --adventure-sheet-more: 30px;
+  }
+  8% {
+    --adventure-sheet-top: 30px;
+  }
+  92% {
+    --adventure-sheet-more: 30px;
+  }
+  100% {
+    --adventure-sheet-top: 30px;
+    --adventure-sheet-more: 0px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-sheet {
+    animation: none;
+  }
+}

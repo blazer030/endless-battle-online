@@ -21,6 +21,7 @@ import { InkDots } from "../title/InkDots"
 import { useContentArtUrl } from "../useContentArtUrl"
 import { AdventureLog } from "./AdventureLog"
 import { AdventureMap } from "./AdventureMap"
+import { AdventureSettings } from "./AdventureSettings"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { useBattleLog } from "./useBattleLog"
@@ -31,7 +32,14 @@ import "./AdventureScreen.css"
 
 export type AdventureApi = Pick<
   ApiClient,
-  "enterAdventure" | "advance" | "getBuffs" | "getInn" | "getSkills" | "getWorld" | "moveTo"
+  | "enterAdventure"
+  | "advance"
+  | "getBuffs"
+  | "getInn"
+  | "getSkills"
+  | "getWorld"
+  | "moveTo"
+  | "updateSettings"
 >
 
 type Props = {
@@ -144,6 +152,18 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
     onBack()
   }
 
+  // 推進的回應（輪詢或存設定前）：角色交給外層、記下禁區通行證
+  const received = (response: AdvanceVo) => {
+    onCharacterChange(response.character)
+    setLoaded(true)
+    setShown(playback.displayedCharacter)
+    setAreaPass({
+      expiresAt: response.areaPassExpiresAt,
+      placeId: response.character.placeId,
+      subPlace: response.character.subPlace,
+    })
+  }
+
   const passLine = areaPassLine(areaPass, shown, now)
   const layout = adventureLayout(useStage().height)
   const background = useContentArtUrl("battlefields", String(shown.placeId))
@@ -201,16 +221,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
             append(entries)
             setShown(playback.displayedCharacter)
           }}
-          onResponse={(response) => {
-            onCharacterChange(response.character)
-            setLoaded(true)
-            setShown(playback.displayedCharacter)
-            setAreaPass({
-              expiresAt: response.areaPassExpiresAt,
-              placeId: response.character.placeId,
-              subPlace: response.character.subPlace,
-            })
-          }}
+          onResponse={received}
         />
       )}
       <BackButton label="城鎮" onClick={back} />
@@ -284,7 +295,16 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         />
       )}
       {sheet === "settings" && (
-        <section className="adventure-sheet" role="dialog" aria-label="冒險設定" />
+        <AdventureSettings
+          api={api}
+          character={shown}
+          onAdvanced={(response) => {
+            playback.enqueue(response, Date.now())
+            received(response)
+          }}
+          onCharacterChange={onCharacterChange}
+          onClose={() => setSheet(null)}
+        />
       )}
       {sheet === "map" && (
         <AdventureMap

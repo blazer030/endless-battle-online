@@ -115,3 +115,6 @@ export const PlacePanelOpenMilliseconds = 280
 export const PinBounceMilliseconds = 1_000
 // 「已前往 …」膠囊浮現
 export const ToastInMilliseconds = 250
+// 羊皮紙面板（冒險設定、技能欄位）從下方升起；門檻量條跟著數值伸縮
+export const SheetRiseMilliseconds = 280
+export const ThresholdGaugeMilliseconds = 200
