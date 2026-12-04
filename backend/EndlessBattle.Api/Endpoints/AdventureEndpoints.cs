@@ -17,17 +17,19 @@ public static class AdventureEndpoints
         adventure.MapPost("/advance", async (ClaimsPrincipal user, AdventureService service, IGameContent content, CancellationToken cancellationToken) =>
         {
             var result = await service.AdvanceAsync(user.GetAccountId(), cancellationToken);
-            return TypedResults.Ok(new AdvanceResponse(
-                result.Events.Select(BattleEventResponse.From).ToList(),
-                AdvanceSummaryResponse.From(result.Summary),
-                result.EventsCoverAll,
-                CharacterEndpoints.ToResponse(result.Character, result.JobProficiency, result.Equipment, content),
-                result.Mercenary is null ? null : ToResponse(result.Mercenary, content),
-                result.AreaPassExpiresAt));
+            return TypedResults.Ok(ToResponse(result, content));
         });
 
         return app;
     }
+
+    private static AdvanceResponse ToResponse(AdvanceResult result, IGameContent content) => new(
+        result.Events.Select(BattleEventResponse.From).ToList(),
+        AdvanceSummaryResponse.From(result.Summary),
+        result.EventsCoverAll,
+        CharacterEndpoints.ToResponse(result.Character, result.JobProficiency, result.Equipment, content),
+        result.Mercenary is null ? null : ToResponse(result.Mercenary, content),
+        result.AreaPassExpiresAt);
 
     // 內容檔移除的怪物以 id 代替名字
     private static MercenaryReportResponse ToResponse(MercenaryReport report, IGameContent content) => new(
