@@ -90,11 +90,6 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
 
         var body = await OfflineAsync(client);
 
-        foreach (var name in new[] { "events", "summary", "eventsCoverAll", "character", "mercenary", "areaPassExpiresAt" })
-        {
-            Assert.True(body.TryGetProperty(name, out _), name);
-        }
-
         Assert.NotEmpty(EventsOfType(body, "encounter"));
         Assert.True(body.GetProperty("summary").GetProperty("fights").GetInt32() > 1000);
         var offline = body.GetProperty("offline");
@@ -112,6 +107,21 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.True(item.GetProperty("quantity").GetInt32() > 0);
         Assert.False(string.IsNullOrEmpty(item.GetProperty("itemId").GetString()));
         Assert.False(string.IsNullOrEmpty(item.GetProperty("name").GetString()));
+    }
+
+    // offline 的頂層欄位＝advance 的全部頂層欄位＋offline；advance 多了欄位而 offline 沒跟上時這條會失敗
+    [Fact]
+    public async Task Offline_HasEveryTopLevelFieldOfAdvance()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+
+        static List<string> FieldsOf(JsonElement body) => body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal).ToList();
+        var offline = FieldsOf(await OfflineAsync(client));
+        var advance = FieldsOf(await AdvanceAsync(client));
+
+        Assert.Equal(advance.Append("offline").Order(StringComparer.Ordinal), offline);
     }
 
     // 同一刻打兩次：第二次沒有任何時間可以結算（上一場打完的時刻在現在之後）
