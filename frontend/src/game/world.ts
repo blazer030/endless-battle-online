@@ -119,3 +119,105 @@ export const passStatus = (areaPassExpiresAt: Date | null, now: Date): string | 
   const remaining = areaPassExpiresAt.getTime() - now.getTime()
   return `禁區通行剩 ${Math.ceil(remaining / MillisecondsPerMinute)} 分`
 }
+
+// 回應帶回的禁區通行證，以及當時角色所在的位置
+export type AreaPass = { expiresAt: Date | null; placeId: number; subPlace: number | null }
+
+export const areaPassLine = (
+  pass: AreaPass | null,
+  character: Pick<CharacterVo, "placeId" | "subPlace">,
+  now: Date,
+): { text: string; expired: boolean } | null => {
+  if (pass === null || pass.expiresAt === null) return null
+  // 移動前送出的輪詢可能在移動後才回來，只認目前位置的通行證
+  if (pass.placeId !== character.placeId || pass.subPlace !== character.subPlace) return null
+  if (!passActive(pass.expiresAt, now)) return { text: "通行證已到期", expired: true }
+  const remaining = pass.expiresAt.getTime() - now.getTime()
+  return { text: `禁區通行剩 ${Math.ceil(remaining / MillisecondsPerMinute)} 分`, expired: false }
+}
+
+export type PlacePanel = {
+  passRow: string | null
+  // here 是角色所在的小地區（「目前所在」）
+  subPlaces: { index: number; name: string; selected: boolean; here: boolean }[]
+  // 選中小地區的怪物（沒有小地區用地點的清單）
+  monstersTitle: string
+  monsters: { name: string; level: number; frequency: string; rare: boolean }[]
+  go: { enabled: boolean; text: string; note: string | null }
+}
+
+// 禁區的通行列：通行證有效免費進出；到期而人還在裡面、有鑰匙時寫到期；其他有鑰匙時進入用掉一把
+const passRow = (
+  place: WorldPlace,
+  character: Pick<CharacterVo, "placeId">,
+  now: Date,
+): string | null => {
+  if (!place.restricted) return null
+  const until = place.passExpiresAt
+  if (until !== null && passActive(until, now))
+    return `通行至 ${twoDigits(until.getHours())}:${twoDigits(until.getMinutes())}・免費進出`
+  if (place.keys === 0) return "沒有禁區鑰匙"
+  if (until !== null && place.id === character.placeId) return `通行證已到期・鑰匙 ${place.keys} 把`
+  return `鑰匙 ${place.keys} 把・進入用掉 1 把`
+}
+
+const locked = (place: WorldPlace, now: Date) =>
+  place.restricted && !passActive(place.passExpiresAt, now) && place.keys === 0
+
+export const placePanel = (
+  place: WorldPlace,
+  selectedSubPlace: number | null,
+  character: Pick<CharacterVo, "placeId" | "subPlace">,
+  now: Date,
+): PlacePanel => {
+  const inPlace = place.id === character.placeId
+  const hereSelected =
+    inPlace && (place.subPlaces.length === 0 || character.subPlace === selectedSubPlace)
+  // 通行證到期、人還在裡面而且有鑰匙：自己所在的小地區也能再進入
+  const reEnter =
+    hereSelected &&
+    place.passExpiresAt !== null &&
+    !passActive(place.passExpiresAt, now) &&
+    place.keys > 0
+  const go = locked(place, now)
+    ? { enabled: false, text: "鎖住了", note: null }
+    : hereSelected && !reEnter
+      ? { enabled: false, text: "前往", note: "目前在這裡" }
+      : { enabled: true, text: "前往", note: null }
+  const selected = place.subPlaces.find((subPlace) => subPlace.index === selectedSubPlace)
+  return {
+    passRow: passRow(place, character, now),
+    monstersTitle: selected === undefined ? "出現的怪物" : `${selected.name}・出現的怪物`,
+    monsters: (selected?.monsters ?? place.monsters).map((monster) => ({
+      name: monster.name,
+      level: monster.level,
+      frequency: monster.frequency === "Rare" ? "稀有" : "常見",
+      rare: monster.frequency === "Rare",
+    })),
+    subPlaces: place.subPlaces.map((subPlace) => ({
+      index: subPlace.index,
+      name: subPlace.name,
+      selected: subPlace.index === selectedSubPlace,
+      here: inPlace && subPlace.index === character.subPlace,
+    })),
+    go,
+  }
+}
+
+// 打開目前地點時選自己所在的小地區，其他地點選第一個；沒有小地區為 null
+export const initialSubPlace = (
+  place: WorldPlace,
+  character: Pick<CharacterVo, "placeId" | "subPlace">,
+): number | null => {
+  if (place.subPlaces.length === 0) return null
+  if (place.id === character.placeId && character.subPlace !== null) return character.subPlace
+  return place.subPlaces[0].index
+}
+
+// 地圖預設停在目前地點所屬的大陸（找不到就第一個）
+export const initialArea = (
+  areas: readonly WorldAreaVo[],
+  character: Pick<CharacterVo, "placeId">,
+): string | null =>
+  (areas.find((area) => area.places.some((place) => place.id === character.placeId)) ?? areas[0])
+    ?.id ?? null
