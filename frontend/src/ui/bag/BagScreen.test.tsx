@@ -1008,6 +1008,32 @@ test("Sale_FailureKeepsTheDialog", async () => {
   expect(saleDialog()).toBeInTheDocument()
 })
 
+// 規格 action-feedback「Shared failure popup」：只顯示第一個認得的原因，不串接
+test("BagScreen_FailurePopupShowsOnlyTheFirstKnownReason", async () => {
+  await openSupplySale(
+    createBagApi({
+      sell: vi
+        .fn()
+        .mockRejectedValue(new ApiError(409, ["SOMETHING_NEW", "BAG_FULL", "NOT_ENOUGH_MONEY"])),
+    }),
+  )
+
+  fireEvent.click(within(saleDialog()).getByRole("button", { name: "確定賣出" }))
+  await flush()
+
+  expect(screen.getByRole("alertdialog")).toHaveTextContent(/^！?背包已滿確定$/)
+})
+
+// 沒連到伺服器：「連線失敗」
+test("BagScreen_ConnectionFailureSaysConnectionFailed", async () => {
+  await openSupplySale(createBagApi({ sell: vi.fn().mockRejectedValue(new TypeError("offline")) }))
+
+  fireEvent.click(within(saleDialog()).getByRole("button", { name: "確定賣出" }))
+  await flush()
+
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("連線失敗")
+})
+
 // 規格 bag-screen「Expansion dialog」
 const ticket = (quantity: number) =>
   makeBagItem({

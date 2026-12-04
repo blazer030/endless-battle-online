@@ -4,7 +4,7 @@ import {
   bonusText,
   canAfford,
   categoryLabel,
-  errorMessage,
+  failureText,
   isEquipment,
   MaxStackQuantity,
   shopCategories,
@@ -161,7 +161,8 @@ export const canPurchase = (item: Pick<InventoryItem, "price">, quantity: number
 export const purchaseNotice = (name: string, quantity: number) =>
   `買了 ${name}${quantity > 1 ? ` ×${quantity}` : ""}，放進背包`
 
-export const purchaseFailureText = (reasons: readonly string[], category: ItemCategory) =>
-  reasons.includes("BAG_FULL")
+// reasons 為 null 表示沒連到伺服器
+export const purchaseFailureText = (reasons: readonly string[] | null, category: ItemCategory) =>
+  reasons?.includes("BAG_FULL")
     ? `哎呀，${categoryLabel(category)}的格子已經滿了……`
-    : errorMessage(reasons)
+    : failureText(reasons)

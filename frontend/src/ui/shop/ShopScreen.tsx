@@ -128,7 +128,7 @@ export const ShopScreen = ({
       return { inventory, character }
     })
     if (!outcome.ok) {
-      const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : []
+      const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
       setFailure(purchaseFailureText(reasons, item.category))
       return false
     }

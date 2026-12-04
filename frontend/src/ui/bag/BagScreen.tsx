@@ -23,7 +23,7 @@ import {
   bagSlotsOf,
   categoryLabel,
   equippedIn,
-  errorMessage,
+  failureText,
   isEquipment,
   itemCategories,
   meetsRequirements,
@@ -239,7 +239,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
       return { ...result, character }
     })
     if (!outcome.ok) {
-      setFailure(errorMessage(outcome.error instanceof ApiError ? outcome.error.reasons : []))
+      setFailure(failureText(outcome.error instanceof ApiError ? outcome.error.reasons : null))
       return null
     }
     const { inventory, notice: done, character } = outcome.value

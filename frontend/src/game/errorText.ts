@@ -24,7 +24,10 @@ const texts: Record<string, string> = {
   CONCURRENT_UPDATE: "資料正被其他請求使用，請重試",
 }
 
-export const errorText = (code: string) => texts[code] ?? GenericErrorText
+// 表裡有的代碼才回傳文字
+export const knownErrorText = (code: string): string | undefined => texts[code]
+
+export const errorText = (code: string) => knownErrorText(code) ?? GenericErrorText
 
 export const errorTextOf = (reasons: readonly string[]) =>
   reasons.length === 0 ? GenericErrorText : errorText(reasons[0]!)

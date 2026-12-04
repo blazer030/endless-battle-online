@@ -5,7 +5,7 @@ import {
   bagSlotsOf,
   bonusText,
   categoryLabel,
-  errorMessage,
+  failureText,
   holeMarks,
   itemCategories,
   itemTitle,
@@ -214,13 +214,20 @@ describe("reasonText", () => {
   })
 })
 
-describe("errorMessage", () => {
-  it("joins the translated reasons", () => {
-    expect(errorMessage(["JOB_MISMATCH", "STAT_TOO_LOW:strength"])).toBe("職業不符、力量不足")
+describe("failureText", () => {
+  it("says connection failed when the server was not reached", () => {
+    expect(failureText(null)).toBe("連線失敗")
   })
 
-  it("uses the generic text when there are no reasons", () => {
-    expect(errorMessage([])).toBe("發生錯誤，請稍後再試")
+  it("says connection failed when no reason is known", () => {
+    expect(failureText([])).toBe("連線失敗")
+    expect(failureText(["SOMETHING_NEW"])).toBe("連線失敗")
+  })
+
+  it("shows only the first known reason", () => {
+    expect(failureText(["SOMETHING_NEW", "BAG_FULL", "NOT_ENOUGH_MONEY"])).toBe("背包已滿")
+    expect(failureText(["STAT_TOO_LOW:strength", "JOB_MISMATCH"])).toBe("力量不足")
+    expect(failureText(["CONCURRENT_UPDATE"])).toBe("資料正被其他請求使用，請重試")
   })
 })
 

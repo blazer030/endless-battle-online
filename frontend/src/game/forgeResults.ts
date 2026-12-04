@@ -10,7 +10,7 @@ import {
   bonusLabels,
   bonusText,
   categoryLabel,
-  errorMessage,
+  failureText,
   ForgeToolNames,
   type InventoryItem,
   type InventoryVo,
@@ -334,15 +334,12 @@ export const mergeAgain = (card: MergeCard | null, usedPartnerItemId: string | n
   return { label, next: `下一次\u3000${card.pairs} 組・${card.used}${switched}`, disabled: false }
 }
 
-const ConnectionFailedText = "連線失敗"
-
 // reasons 為 null 表示沒連到伺服器；背包滿時依放進去的分類
 export const forgeFailureText = (
   reasons: readonly string[] | null,
   bagCategory: ItemCategory | null,
 ) => {
-  if (reasons === null) return ConnectionFailedText
-  if (reasons.includes("BAG_FULL") && bagCategory !== null)
+  if (reasons?.includes("BAG_FULL") && bagCategory !== null)
     return `哎呀，${categoryLabel(bagCategory)}的格子已經滿了……`
-  return errorMessage(reasons)
+  return failureText(reasons)
 }

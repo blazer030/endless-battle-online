@@ -1,4 +1,4 @@
-import { errorText, GenericErrorText } from "./errorText"
+import { errorText, knownErrorText } from "./errorText"
 import { formatNumber, formatSigned } from "./format"
 import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
@@ -433,13 +433,21 @@ const fixedReasonTexts: Record<string, string> = {
 const StatTooLowPrefix = "STAT_TOO_LOW:"
 const MissingToolPrefix = "MISSING_TOOL:"
 
-export const reasonText = (code: string) => {
+// 認得的代碼才有文字
+const knownReasonText = (code: string): string | undefined => {
   if (code.startsWith(StatTooLowPrefix))
     return `${statLabel(code.slice(StatTooLowPrefix.length))}不足`
   if (code.startsWith(MissingToolPrefix))
     return `缺少${toolNames[code.slice(MissingToolPrefix.length)] ?? "需要的道具"}`
-  return fixedReasonTexts[code] ?? errorText(code)
+  return fixedReasonTexts[code] ?? knownErrorText(code)
 }
 
-export const errorMessage = (reasons: readonly string[]) =>
-  reasons.length === 0 ? GenericErrorText : reasons.map(reasonText).join("、")
+export const reasonText = (code: string) => knownReasonText(code) ?? errorText(code)
+
+const ConnectionFailedText = "連線失敗"
+
+// 失敗彈窗的字（規格 action-feedback）：reasons 為 null 表示沒連到伺服器；只取第一個認得的原因，都不認得也算連線失敗
+export const failureText = (reasons: readonly string[] | null) => {
+  const known = reasons?.map(knownReasonText).find((text) => text !== undefined)
+  return known ?? ConnectionFailedText
+}
