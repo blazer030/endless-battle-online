@@ -62,10 +62,7 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
   // 送出中、莉瑟在委託單裡說的話、放棄的再確認、剛完成的那一筆
   const feedback = useActionFeedback()
   const busy = feedback.phase !== "idle"
-  // 等待時按鈕維持原樣，點擊由等待層擋住；這裡擋鍵盤
-  const unlessBusy = (action: () => void) => () => {
-    if (!busy) action()
-  }
+  const { unlessBusy } = feedback
   const [say, setSay] = useState<LiseLine | null>(null)
   const [asking, setAsking] = useState(false)
   const [result, setResult] = useState<{ id: string; value: MissionCompletionVo } | null>(null)

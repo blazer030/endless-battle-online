@@ -14,6 +14,8 @@ export type ActionFeedback = {
   readonly phase: ActionWaitPhase
   // 送出一個動作：等待層收掉之後才交回結果，畫面這時再換狀態、跳彈窗
   readonly run: <T>(send: () => Promise<T>) => Promise<ActionResult<T>>
+  // 等待時按鈕維持原樣，點擊由等待層擋住；不送請求的按鈕用它包起來擋鍵盤
+  readonly unlessBusy: (action: () => void) => () => void
 }
 
 const wait = (milliseconds: number) =>
@@ -54,5 +56,12 @@ export const useActionFeedback = (): ActionFeedback => {
     return result
   }, [])
 
-  return { phase, run }
+  const unlessBusy = useCallback(
+    (action: () => void) => () => {
+      if (!busy.current) action()
+    },
+    [],
+  )
+
+  return { phase, run, unlessBusy }
 }

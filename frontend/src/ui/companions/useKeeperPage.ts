@@ -32,11 +32,6 @@ export const useKeeperPage = <T>({
   const [attempt, setAttempt] = useState(0)
   const [event, setEvent] = useState<KeeperEvent | null>(null)
   const feedback = useActionFeedback()
-  const busy = feedback.phase !== "idle"
-  // 等待時按鈕維持原樣，點擊由等待層擋住；不送請求的按鈕用它擋鍵盤
-  const unlessBusy = (action: () => void) => () => {
-    if (!busy) action()
-  }
   const alive = useRef(true)
 
   useEffect(() => {
@@ -119,7 +114,7 @@ export const useKeeperPage = <T>({
     event,
     setEvent,
     feedback,
-    unlessBusy,
+    unlessBusy: feedback.unlessBusy,
     alive,
     perform,
     run,

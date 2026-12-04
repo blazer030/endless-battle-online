@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import {
@@ -18,6 +18,7 @@ import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
 import { ActionWait } from "../feedback/ActionWait"
 import { LoadingStatus } from "../feedback/LoadingStatus"
+import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { HonourRack } from "./HonourRack"
 import { HonourSheet } from "./HonourSheet"
@@ -50,10 +51,7 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
   const [sheetId, setSheetId] = useState<string | null>(null)
   const feedback = useActionFeedback()
   const busy = feedback.phase !== "idle"
-  // 等待時按鈕維持原樣，點擊由等待層擋住；這裡擋鍵盤
-  const unlessBusy = (action: () => void) => () => {
-    if (!busy) action()
-  }
+  const { unlessBusy } = feedback
   const [say, setSay] = useState<ClerkLine | null>(null)
   const alive = useRef(true)
 
@@ -91,15 +89,6 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
   const sheet =
     medal === undefined ? undefined : loaded?.exchanges.find((entry) => entry.id === sheetId)
 
-  const reloadCharacter = useCallback(async () => {
-    try {
-      const latest = await api.getMyCharacter()
-      if (alive.current && latest !== null) onCharacterChange(latest)
-    } catch {
-      // 城鎮收回時會再帶回角色
-    }
-  }, [api, onCharacterChange])
-
   // 兌換（共用等待，墨點收掉後才換畫面）：成功時整個畫面換成回傳的資料、羊皮紙留著可再換；失敗時莉瑟說原因並重讀勳章所
   const exchange = async (entry: HonourExchange) => {
     setSay(null)
@@ -116,7 +105,9 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
             : { kind: "exchangedItem" },
         ),
       )
-      void reloadCharacter()
+      void reloadCharacter(api, (character) => {
+        if (alive.current) onCharacterChange(character)
+      })
       return
     }
     const { error } = outcome
