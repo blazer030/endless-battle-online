@@ -1,18 +1,13 @@
 import { useState } from "react"
 import type { ForgeResultVo } from "../../game/forge"
-import { refineCard, type RefineSelection } from "../../game/forgeCards"
+import { equipmentHeading, refineCard, type RefineSelection } from "../../game/forgeCards"
 import {
   findForgeItem,
   refineAgain,
   refineResult,
   type ForgeResultPopup,
 } from "../../game/forgeResults"
-import {
-  categoryLabel,
-  ForgeTools,
-  type InventoryItem,
-  type InventoryVo,
-} from "../../game/inventory"
+import { ForgeTools, type InventoryItem, type InventoryVo } from "../../game/inventory"
 import { ContentImage } from "../ContentImage"
 import { categoryPlaceholders } from "../itemPlaceholders"
 import { ForgeCard } from "./ForgeCard"
@@ -69,8 +64,8 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
     <>
       <ForgeCard
         label="精鍊卡"
-        item={item}
-        subtitle={`${categoryLabel(item.category)}${worn ? "・裝備中" : ""}`}
+        picture={item}
+        {...equipmentHeading(item, worn)}
         onClose={onClose}
         footer={
           <div className="forge-card__actions">

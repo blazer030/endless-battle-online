@@ -4,11 +4,12 @@ import { ItemPicture } from "../bag/BagCell"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import { LedgerScrollArrow } from "./LedgerPage"
 
+type Picture = Pick<InventoryItem, "itemId" | "category">
+
 type Props = {
   label: string
-  item: InventoryItem
-  // 標題：預設是道具名（精鍊過的加 +N）
-  title?: string
+  picture: Picture
+  title: string
   subtitle: string
   onClose: () => void
   children: ReactNode
@@ -16,8 +17,16 @@ type Props = {
 }
 
 // 書頁上的操作卡：標頭（圖、名稱、副標）固定在上，中間卡內捲動，頁尾的印章固定在下
-export const ForgeCard = ({ label, item, title, subtitle, onClose, children, footer }: Props) => {
-  const { ref, hints, onScroll } = useScrollHints<HTMLDivElement>(item)
+export const ForgeCard = ({
+  label,
+  picture,
+  title,
+  subtitle,
+  onClose,
+  children,
+  footer,
+}: Props) => {
+  const { ref, hints, onScroll } = useScrollHints<HTMLDivElement>(picture)
   return (
     <section className="forge-card" role="group" aria-label={label}>
       <button
@@ -28,10 +37,10 @@ export const ForgeCard = ({ label, item, title, subtitle, onClose, children, foo
       />
       <div className="shop-purchase__head">
         <span className="shop-purchase__picture">
-          <ItemPicture item={item} />
+          <ItemPicture item={picture} />
         </span>
         <div className="shop-purchase__name">
-          <b>{title ?? (item.refineLevel > 0 ? `${item.name} +${item.refineLevel}` : item.name)}</b>
+          <b>{title}</b>
           <span>{subtitle}</span>
         </div>
       </div>

@@ -5,6 +5,7 @@ import {
   bagItems,
   bagSlotsOf,
   bonusText,
+  categoryLabel,
   ForgeTools,
   type InventoryItem,
   type InventoryVo,
@@ -32,6 +33,12 @@ const stackRows = (items: readonly InventoryItem[]): StackRow[] => {
   }
   return [...rows.values()]
 }
+
+// 精鍊卡、鑲嵌卡的標頭：道具名（精鍊過的加 +N）、部位與是否穿在身上
+export const equipmentHeading = (item: InventoryItem, worn: boolean) => ({
+  title: item.refineLevel > 0 ? `${item.name} +${item.refineLevel}` : item.name,
+  subtitle: `${categoryLabel(item.category)}${worn ? "・裝備中" : ""}`,
+})
 
 export type RefineSelection = { readonly stoneId: string | null; readonly useSafeStone: boolean }
 

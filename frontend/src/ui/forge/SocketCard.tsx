@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { ForgeResultVo, UnsocketVo } from "../../game/forge"
-import { holeGems, socketCard } from "../../game/forgeCards"
+import { equipmentHeading, holeGems, socketCard } from "../../game/forgeCards"
 import {
   drillAgain,
   drillResult,
@@ -9,12 +9,7 @@ import {
   unsocketResult,
   type ForgeResultPopup,
 } from "../../game/forgeResults"
-import {
-  categoryLabel,
-  ForgeTools,
-  type InventoryItem,
-  type InventoryVo,
-} from "../../game/inventory"
+import { ForgeTools, type InventoryItem, type InventoryVo } from "../../game/inventory"
 import { gemImages } from "../bag/gemImages"
 import { ContentImage } from "../ContentImage"
 import { categoryPlaceholders } from "../itemPlaceholders"
@@ -145,8 +140,8 @@ export const SocketCard = ({
     <>
       <ForgeCard
         label="鑲嵌卡"
-        item={item}
-        subtitle={`${categoryLabel(item.category)}${worn ? "・裝備中" : ""}`}
+        picture={item}
+        {...equipmentHeading(item, worn)}
         onClose={onClose}
         footer={
           <div className="forge-card__row forge-card__drill">

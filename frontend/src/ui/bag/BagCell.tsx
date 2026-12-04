@@ -10,7 +10,7 @@ const holesOf = (item: InventoryItem): (Gem | "empty")[] => [
   ...Array.from({ length: Math.max(0, item.holes - item.sockets.length) }, () => "empty" as const),
 ]
 
-export const ItemPicture = ({ item }: { item: InventoryItem }) => (
+export const ItemPicture = ({ item }: { item: Pick<InventoryItem, "itemId" | "category"> }) => (
   <ContentImage
     category="items"
     assetKey={item.itemId}
