@@ -298,6 +298,17 @@ describe("sameMergeResult", () => {
       { label: "效果", value: "力量 +6～7", tone: "gain" },
     ])
   })
+
+  it("新背包找不到那顆時用原本那顆的圖、不寫效果", () => {
+    const before = refineStone(1, "white-1", "白精鍊石LV1", 1, 2)
+
+    const popup = sameMergeResult({ stone: before, pairs: 1, after: makeInventory([]) })
+
+    expect(popup.gains).toEqual([
+      { itemId: "white-1", name: "白精鍊石LV2", category: "RefineStone", quantity: "×1" },
+    ])
+    expect(popup.rows).toEqual([{ label: "用掉", value: "白精鍊石LV1 ×2", tone: null }])
+  })
 })
 
 describe("crossMergeResult", () => {

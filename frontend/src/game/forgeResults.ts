@@ -211,7 +211,7 @@ export const synthesisResult = (params: {
   })
 }
 
-// 得到的那顆從新背包找（高一級、同名系列）
+// 得到的那顆從新背包找（高一級、同名系列）；找不到時用原本那顆的圖
 export const sameMergeResult = (params: {
   stone: InventoryItem
   pairs: number
@@ -226,7 +226,14 @@ export const sameMergeResult = (params: {
     title: "合成完成",
     success: true,
     stamp: "成",
-    gains: [{ itemId: gained?.itemId ?? "", name, category: "RefineStone", quantity: `×${pairs}` }],
+    gains: [
+      {
+        itemId: gained?.itemId ?? stone.itemId,
+        name,
+        category: "RefineStone",
+        quantity: `×${pairs}`,
+      },
+    ],
     rows: [
       row("用掉", `${stone.name} ×${pairs * 2}`),
       ...(gained === null ? [] : [row("效果", refineRangesText(gained), "gain")]),
