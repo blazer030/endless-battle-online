@@ -397,8 +397,8 @@ export const ForgeToolNames = {
 
 const toolNames: Record<string, string> = {
   [ForgeTools.safeRefineStone]: ForgeToolNames.safeRefineStone,
-  [ForgeTools.stoneRemover]: "拆石器",
-  [ForgeTools.holeDriller]: "鑽孔器",
+  [ForgeTools.stoneRemover]: ForgeToolNames.stoneRemover,
+  [ForgeTools.holeDriller]: ForgeToolNames.holeDriller,
 }
 
 const fixedReasonTexts: Record<string, string> = {
