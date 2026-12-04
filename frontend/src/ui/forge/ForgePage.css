@@ -455,7 +455,7 @@
 .forge-card__row:disabled,
 .forge-card__safe:disabled {
   cursor: default;
-  opacity: 0.42;
+  opacity: 0.45;
 }
 
 .forge-card__icon {
@@ -664,7 +664,7 @@
 }
 
 .forge-card__count button:disabled {
-  opacity: 0.35;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -767,7 +767,11 @@
 
 .forge-card__modes button:disabled {
   cursor: default;
-  color: var(--forge-switch-disabled);
+}
+
+/* 停用時只淡名稱，原因小字不淡 */
+.forge-card__modes button:disabled > span {
+  opacity: 0.45;
 }
 
 .forge-card__outcome .forge-card__text b {
@@ -1063,4 +1067,8 @@
 .forge-result__buttons .popup__button:disabled {
   cursor: default;
   opacity: 0.45;
+}
+
+.forge-result__buttons .popup__button--go:disabled {
+  filter: grayscale(0.85);
 }

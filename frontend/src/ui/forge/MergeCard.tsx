@@ -149,7 +149,7 @@ export const MergeCard = ({
               disabled={card.sameDisabledNote !== null}
               onClick={() => choose({ mode: "same" })}
             >
-              同類
+              <span>同類</span>
               {card.sameDisabledNote !== null && <small>{card.sameDisabledNote}</small>}
             </button>
             <button
@@ -158,7 +158,7 @@ export const MergeCard = ({
               disabled={card.crossDisabledNote !== null}
               onClick={() => choose({ mode: "cross" })}
             >
-              異類
+              <span>異類</span>
               {card.crossDisabledNote !== null && <small>{card.crossDisabledNote}</small>}
             </button>
           </div>

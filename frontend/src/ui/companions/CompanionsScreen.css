@@ -451,7 +451,7 @@
 }
 
 .companions-head__pen:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -520,8 +520,14 @@
 }
 
 .companions-button:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
+  filter: grayscale(0.85);
   cursor: default;
+}
+
+.companions-button--muted:disabled,
+.companions-button--quiet:disabled {
+  filter: none;
 }
 
 .companions-button:not(:disabled):active {
@@ -581,7 +587,7 @@
 }
 
 .rename-field__ok:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -922,8 +928,8 @@
 
 .stable-fruit:disabled {
   cursor: default;
-  opacity: 0.38;
-  filter: grayscale(0.6);
+  opacity: 0.45;
+  filter: grayscale(0.85);
 }
 
 /* ── 傭兵所：牆上木板當招牌，下面一排名冊便條（F～B）；僱用中的蓋紅章 ── */

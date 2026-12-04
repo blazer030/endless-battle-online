@@ -1369,9 +1369,12 @@
 }
 
 .bag-button:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
-  filter: grayscale(0.5);
+}
+
+.bag-button--primary:disabled {
+  filter: grayscale(0.85);
 }
 
 .bag-detail__sell {
@@ -1541,7 +1544,7 @@
 }
 
 .bag-dialog__stepper button:disabled {
-  opacity: 0.35;
+  opacity: 0.45;
   cursor: default;
 }
 

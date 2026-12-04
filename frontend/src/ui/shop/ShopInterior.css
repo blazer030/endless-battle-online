@@ -804,7 +804,7 @@
 }
 
 .shop-purchase__quantity button:disabled {
-  opacity: 0.35;
+  opacity: 0.45;
   cursor: default;
 }
 

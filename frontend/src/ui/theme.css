@@ -294,9 +294,6 @@
   --job-button-rim-inner: #6a4418;
   --job-button-shade-rgb: 30 0 0;
   --job-gold-rgb: 240 207 138;
-  --job-button-disabled-text: #a8936c;
-  --job-button-disabled-top-rgb: 20 13 6;
-  --job-button-disabled-bottom-rgb: 38 26 14;
   --job-pit-rgb: 20 12 6;
   --job-unmet-text: #ffa898;
   --job-met-text: #a8e4d4;
@@ -467,7 +464,6 @@
   --forge-separator: #9a8060;
   --forge-lock: #9a3a10;
   --forge-switch: #8a7050;
-  --forge-switch-disabled: #b0a088;
   --forge-retry-shadow-rgb: 60 20 8;
   --forge-sub-line-rgb: 176 122 42;
   --forge-hole-glow-rgb: 255 196 80;
