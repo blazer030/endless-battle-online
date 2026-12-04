@@ -262,6 +262,24 @@ test("Synthesize_SendsTheCountAndRefreshesTheMoney", async () => {
   expect(onCharacterChange).toHaveBeenLastCalledWith(afterwards)
 })
 
+// 規格 action-feedback「Money is reloaded after NOT_ENOUGH_MONEY」：拒絕後金錢換成重讀的值
+test("ForgeSynthesis_NotEnoughMoneyReloadsTheMoney", async () => {
+  const spentElsewhere = makeCharacter({ name: "收尾者", money: 800 })
+  const getMyCharacter = vi.fn().mockResolvedValueOnce(smithy).mockResolvedValue(spentElsewhere)
+  const synthesize = vi.fn().mockRejectedValue(new ApiError(400, ["NOT_ENOUGH_MONEY"]))
+  const { onCharacterChange } = await renderSynthesis({
+    overrides: { synthesize, getMyCharacter },
+  })
+  openBlade()
+
+  fireEvent.click(inCard("合成"))
+  await settle()
+
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("金錢不足")
+  for (const money of screen.getAllByLabelText("持有金錢")) expect(money).toHaveTextContent("800")
+  expect(onCharacterChange).toHaveBeenLastCalledWith(spentElsewhere)
+})
+
 test("Synthesize_AllFailedSaysSo", async () => {
   await renderSynthesis({
     overrides: { synthesize: vi.fn().mockResolvedValue(synthesized(0, 1, 6)) },

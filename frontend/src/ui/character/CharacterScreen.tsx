@@ -139,6 +139,16 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
 
   const data = load !== null && load !== "failed" ? load : null
 
+  // 錢不夠被拒時錢可能在別處花掉了：重讀角色換成最新的金錢，讀不到就維持原樣
+  const reloadCharacter = async () => {
+    const character = await api.getMyCharacter().catch(() => null)
+    if (character === null) return
+    setLoad((current) =>
+      current === null || current === "failed" ? current : { ...current, character },
+    )
+    onCharacterChange(character)
+  }
+
   // 升級、學習：等待墨點收掉後，畫面換成新的技能與角色，再跳成功彈窗；失敗時畫面不變、跳失敗彈窗。
   // 回應只有技能，錢要重讀角色、技能等級要重讀職業清單；讀不到的留著舊的
   const learn = async (skill: LearnableSkill, job: SkillJob) => {
@@ -153,6 +163,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
       setResult({ kind: "failure", text: learnFailureText(reasons, skill) })
+      if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter()
       return
     }
     const { skills, character, jobs } = outcome.value

@@ -119,6 +119,16 @@ export const ShopScreen = ({
     return () => window.clearTimeout(timer)
   }, [notice])
 
+  // 錢不夠被拒時錢可能在別處花掉了：重讀角色換成最新的金錢，讀不到就維持原樣
+  const reloadCharacter = async () => {
+    const character = await api.getMyCharacter().catch(() => null)
+    if (character === null) return
+    setLoad((current) =>
+      current === null || current === "failed" ? current : { ...current, character },
+    )
+    onCharacterChange(character)
+  }
+
   // 買：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、跳提示；失敗跳失敗彈窗，購買卡留著
   const buy = async (item: InventoryItem, quantity: number): Promise<boolean> => {
     setNotice(null)
@@ -130,6 +140,7 @@ export const ShopScreen = ({
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
       setFailure(purchaseFailureText(reasons, item.category))
+      if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter()
       return false
     }
     const { inventory, character } = outcome.value

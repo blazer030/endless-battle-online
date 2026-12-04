@@ -122,6 +122,7 @@ export const ForgeScreen = ({
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
       setFailure(forgeFailureText(reasons, bagCategory))
+      if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter()
       return null
     }
     const inventory = inventoryOf(outcome.value)
@@ -143,6 +144,12 @@ export const ForgeScreen = ({
       current === null || current === "failed" ? current : { ...current, character },
     )
     onCharacterChange(character)
+  }
+
+  // 錢不夠被拒時錢可能在別處花掉了：重讀角色換成最新的金錢，讀不到就維持原樣
+  const reloadCharacter = async () => {
+    const character = await api.getMyCharacter().catch(() => null)
+    if (character !== null) changeCharacter(character)
   }
 
   useEffect(() => {

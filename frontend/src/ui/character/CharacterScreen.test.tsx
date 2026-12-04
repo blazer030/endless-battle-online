@@ -868,6 +868,28 @@ test("RejectionShowsReasonText", async () => {
   expect(screen.queryByRole("dialog", { name: "升級成功" })).toBeNull()
 })
 
+// 規格 action-feedback「Money is reloaded after NOT_ENOUGH_MONEY」：拒絕後金錢換成重讀的值
+test("CharacterScreen_LearningWithoutEnoughMoneyReloadsTheMoney", async () => {
+  const spentElsewhere = { ...warrior, money: 800 }
+  const getMyCharacter = vi.fn().mockResolvedValueOnce(warrior).mockResolvedValue(spentElsewhere)
+  const onCharacterChange = vi.fn()
+  await renderCharacter({
+    api: createCharacterApi({
+      getMyCharacter,
+      learnSkill: vi.fn().mockRejectedValue(new ApiError(400, ["NOT_ENOUGH_MONEY"])),
+    }),
+    onCharacterChange,
+  })
+  fireEvent.click(screen.getByRole("tab", { name: "技能" }))
+
+  pressSeal("爆氣")
+  await settle()
+
+  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("金錢不足")
+  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("800")
+  expect(onCharacterChange).toHaveBeenLastCalledWith(spentElsewhere)
+})
+
 // 沒連到伺服器：連線失敗
 test("NetworkFailureShowsConnectionFailed", async () => {
   await openSkills(

@@ -218,6 +218,23 @@ test("PurchaseFeedback_BagFull", async () => {
   expect(card()).toBeInTheDocument()
 })
 
+// 規格 action-feedback「Money is reloaded after NOT_ENOUGH_MONEY」：錢在別處花掉了，拒絕後金錢換成重讀的值
+test("ShopScreen_NotEnoughMoneyReloadsTheMoney", async () => {
+  const spentElsewhere = { ...buyer, money: 800 }
+  const getMyCharacter = vi.fn().mockResolvedValueOnce(buyer).mockResolvedValue(spentElsewhere)
+  const buy = vi.fn().mockRejectedValue(new ApiError(400, ["NOT_ENOUGH_MONEY"]))
+  const { onCharacterChange } = await renderShop(createShopApi({ getMyCharacter, buy }))
+  await openPage()
+
+  click("鐵劍 1,200 金錢")
+  fireEvent.click(seal())
+  await flush(1000)
+
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("金錢不足")
+  expect(screen.getAllByLabelText("持有金錢")[0]).toHaveTextContent("800")
+  expect(onCharacterChange).toHaveBeenLastCalledWith(spentElsewhere)
+})
+
 // 等待中出墨點
 test("PurchaseFeedback_ShowsWaitingDots", async () => {
   const api = createShopApi({ buy: vi.fn(() => new Promise<never>(() => {})) })
