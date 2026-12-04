@@ -41,19 +41,8 @@ import { BagNoticeMilliseconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
 import purse from "../../assets/town/purse.webp"
-import iconAccessory from "../../assets/bag/icon-accessory.webp"
-import iconBody from "../../assets/bag/icon-body.webp"
-import iconConsumable from "../../assets/bag/icon-consumable.webp"
-import iconFoot from "../../assets/bag/icon-foot.webp"
-import iconHand from "../../assets/bag/icon-hand.webp"
-import iconHead from "../../assets/bag/icon-head.webp"
-import iconKey from "../../assets/bag/icon-key.webp"
-import iconMaterial from "../../assets/bag/icon-material.webp"
-import iconMedal from "../../assets/bag/icon-medal.webp"
-import iconRefineStone from "../../assets/bag/icon-refine-stone.webp"
-import iconStone from "../../assets/bag/icon-stone.webp"
-import iconWeapon from "../../assets/bag/icon-weapon.webp"
 import { CellContent } from "./BagCell"
+import { categoryIcons } from "./categoryIcons"
 import { DetailActions } from "./DetailActions"
 import { ExpansionDialog, type ExpansionGrowth } from "./ExpansionDialog"
 import { ItemDetails, type DetailView } from "./ItemDetails"
@@ -111,21 +100,6 @@ const previewOf = (view: DetailView | null): StatsPreview => {
   return view.worn ? { unequip: view.item } : { equip: view.item }
 }
 type Load = BagData | "failed" | null
-
-const categoryIcons: Record<ItemCategory, string> = {
-  Weapon: iconWeapon,
-  Head: iconHead,
-  Body: iconBody,
-  Hand: iconHand,
-  Foot: iconFoot,
-  Accessory: iconAccessory,
-  Consumable: iconConsumable,
-  Stone: iconStone,
-  RefineStone: iconRefineStone,
-  Material: iconMaterial,
-  Medal: iconMedal,
-  Key: iconKey,
-}
 
 const iconStyle = (category: ItemCategory) =>
   ({ "--ic": `url(${categoryIcons[category]})` }) as CSSProperties

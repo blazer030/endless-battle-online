@@ -10,6 +10,7 @@ import {
 } from "../../game/inventory"
 import { goodsOf, priceTooHigh, rowEffect, rowRequirement, type ShopInfo } from "../../game/shop"
 import { ItemPicture } from "../bag/BagCell"
+import { categoryIcons } from "../bag/categoryIcons"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import { Seal } from "../title/Seal"
 import { PurchaseCard } from "./PurchaseCard"
@@ -18,18 +19,6 @@ import bookmarkWarrior from "../../assets/title/bookmark-warrior.webp"
 import bookmarkThief from "../../assets/title/bookmark-thief.webp"
 import bookmarkSorcerer from "../../assets/title/bookmark-sorcerer.webp"
 import bookmarkBard from "../../assets/title/bookmark-bard.webp"
-import iconWeapon from "../../assets/bag/icon-weapon.webp"
-import iconHead from "../../assets/bag/icon-head.webp"
-import iconBody from "../../assets/bag/icon-body.webp"
-import iconHand from "../../assets/bag/icon-hand.webp"
-import iconFoot from "../../assets/bag/icon-foot.webp"
-import iconAccessory from "../../assets/bag/icon-accessory.webp"
-import iconConsumable from "../../assets/bag/icon-consumable.webp"
-import iconMaterial from "../../assets/bag/icon-material.webp"
-import iconStone from "../../assets/bag/icon-stone.webp"
-import iconRefineStone from "../../assets/bag/icon-refine-stone.webp"
-import iconMedal from "../../assets/bag/icon-medal.webp"
-import iconKey from "../../assets/bag/icon-key.webp"
 
 export type Goods = readonly InventoryItem[] | "failed" | null
 
@@ -50,21 +39,6 @@ type Props = {
 
 // 書籤輪流用四色緞帶
 const bookmarks = [bookmarkWarrior, bookmarkThief, bookmarkSorcerer, bookmarkBard]
-
-const categoryIcons: Record<ItemCategory, string> = {
-  Weapon: iconWeapon,
-  Head: iconHead,
-  Body: iconBody,
-  Hand: iconHand,
-  Foot: iconFoot,
-  Accessory: iconAccessory,
-  Consumable: iconConsumable,
-  Stone: iconStone,
-  RefineStone: iconRefineStone,
-  Material: iconMaterial,
-  Medal: iconMedal,
-  Key: iconKey,
-}
 
 const SkeletonRows = 6
 
