@@ -29,6 +29,7 @@ public abstract record BattleEventResponse(double AtSeconds)
             encounter.AtSeconds,
             encounter.MonsterId,
             encounter.MonsterName,
+            encounter.MonsterLevel,
             encounter.MonsterHealthPoints,
             encounter.MonsterMaxHealthPoints,
             encounter.PlayerHealthPoints,
@@ -36,7 +37,8 @@ public abstract record BattleEventResponse(double AtSeconds)
             encounter.PlayerManaPoints,
             encounter.PlayerMaxManaPoints,
             encounter.PetName,
-            encounter.PetMonsterId),
+            encounter.PetMonsterId,
+            encounter.PetGuard),
         RoundEvent round => new RoundEventResponse(round.AtSeconds, round.Round),
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
@@ -112,6 +114,7 @@ public sealed record EncounterEventResponse(
     double AtSeconds,
     string MonsterId,
     string MonsterName,
+    int MonsterLevel,
     int MonsterHealthPoints,
     int MonsterMaxHealthPoints,
     int PlayerHealthPoints,
@@ -119,7 +122,8 @@ public sealed record EncounterEventResponse(
     int PlayerManaPoints,
     int PlayerMaxManaPoints,
     string? PetName,
-    string? PetMonsterId) : BattleEventResponse(AtSeconds);
+    string? PetMonsterId,
+    int? PetGuard) : BattleEventResponse(AtSeconds);
 
 public sealed record RoundEventResponse(double AtSeconds, int Round) : BattleEventResponse(AtSeconds);
 

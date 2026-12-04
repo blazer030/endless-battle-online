@@ -1,12 +1,12 @@
 ## 1. 推進摘要的住宿計數
 
-- [ ] 1.1 規格「The summary counts automatic rests」、設計「住宿的三個數字放進推進摘要」（Domain）：`AdvanceSummary` 多 `Rests`、`RestCost`、`RestPenalties`，`AdventureSimulator.Run` 每次自動住宿都累計，事件窗口外的也算。一次一條，先寫失敗測試再實作，測試放 `AdventureSimulatorTests`：`Run_RestsOutsideEventWindow_AreCountedInSummary`（窗口外的收費住宿計入次數與金額、事件裡沒有住宿事件）→ `Run_RestPaidWithExperience_CountsPenalty`（付不起時 `RestCost` 0、`RestPenalties` 1）→ `Run_FreeRests_CountWithoutCost`（Lv 100 以下次數有算、金額 0）。完成時三條都綠、既有的 `AdventureSimulatorTests` 不改斷言而全綠。
-- [ ] 1.2 [after: 1.1] `summary` 回應多 `rests`、`restCost`、`restPenalties`（`AdvanceSummaryResponse`）。先在 `AdventureEndpointsTests`（Testcontainers）寫失敗測試 `Advance_SummaryIncludesRestCounts`：推進 10 秒後 `summary.rests`、`summary.restCost`、`summary.restPenalties` 都是數字，且 `rests` 等於同一個回應裡 `rest` 事件的數量（10 秒都在事件窗口內，每次住宿都有事件）；再補上對應。完成時該測試綠。
+- [x] 1.1 規格「The summary counts automatic rests」、設計「住宿的三個數字放進推進摘要」（Domain）：`AdvanceSummary` 多 `Rests`、`RestCost`、`RestPenalties`，`AdventureSimulator.Run` 每次自動住宿都累計，事件窗口外的也算。一次一條，先寫失敗測試再實作，測試放 `AdventureSimulatorTests`：`Run_RestsOutsideEventWindow_AreCountedInSummary`（窗口外的收費住宿計入次數與金額、事件裡沒有住宿事件）→ `Run_RestPaidWithExperience_CountsPenalty`（付不起時 `RestCost` 0、`RestPenalties` 1）→ `Run_FreeRests_CountWithoutCost`（Lv 100 以下次數有算、金額 0）。完成時三條都綠、既有的 `AdventureSimulatorTests` 不改斷言而全綠。
+- [x] 1.2 [after: 1.1] `summary` 回應多 `rests`、`restCost`、`restPenalties`（`AdvanceSummaryResponse`）。先在 `AdventureEndpointsTests`（Testcontainers）寫失敗測試 `Advance_SummaryIncludesRestCounts`：推進 10 秒後 `summary.rests`、`summary.restCost`、`summary.restPenalties` 都是數字，且 `rests` 等於同一個回應裡 `rest` 事件的數量（10 秒都在事件窗口內，每次住宿都有事件）；再補上對應。完成時該測試綠。
 
 ## 2. 遭遇事件的新欄位
 
-- [ ] 2.1 [after: 1.1] 規格「Encounter events carry the monster level」、設計「遭遇事件多帶怪物等級與寵物代擋量」的怪物等級：`EncounterEvent` 多 `MonsterLevel`，`encounter` 回應多 `monsterLevel`。先寫 `AdventureSimulatorTests` 的 `Run_Encounter_CarriesMonsterLevel`（內容等級 3 的怪物，遭遇事件等級 3），再寫 `BattleEventResponsesTests` 的 `From_Encounter_IncludesMonsterLevel`；實作讓兩條轉綠。
-- [ ] 2.2 [after: 2.1] 規格「Encounter events carry the pet's guard for the fight」、設計「遭遇事件多帶怪物等級與寵物代擋量」的代擋量：帶寵物時遭遇事件的 `PetGuard` 等於這一場寵物的代擋量、沒帶時為 null，`encounter` 回應多 `petGuard`。先寫 `AdventureSimulatorTests` 的 `Run_EncounterWithPet_CarriesPetGuard`（第一次代擋事件的 `GuardAfter` 等於 `PetGuard` 減那一下的傷害）與 `Run_EncounterWithoutPet_HasNoPetGuard`，再寫 `BattleEventResponsesTests` 的 `From_Encounter_IncludesPetGuard`；實作讓三條轉綠。
+- [x] 2.1 [after: 1.1] 規格「Encounter events carry the monster level」、設計「遭遇事件多帶怪物等級與寵物代擋量」的怪物等級：`EncounterEvent` 多 `MonsterLevel`，`encounter` 回應多 `monsterLevel`。先寫 `AdventureSimulatorTests` 的 `Run_Encounter_CarriesMonsterLevel`（內容等級 3 的怪物，遭遇事件等級 3），再寫 `BattleEventResponsesTests` 的 `From_Encounter_IncludesMonsterLevel`；實作讓兩條轉綠。
+- [x] 2.2 [after: 2.1] 規格「Encounter events carry the pet's guard for the fight」、設計「遭遇事件多帶怪物等級與寵物代擋量」的代擋量：帶寵物時遭遇事件的 `PetGuard` 等於這一場寵物的代擋量、沒帶時為 null，`encounter` 回應多 `petGuard`。先寫 `AdventureSimulatorTests` 的 `Run_EncounterWithPet_CarriesPetGuard`（第一次代擋事件的 `GuardAfter` 等於 `PetGuard` 減那一下的傷害）與 `Run_EncounterWithoutPet_HasNoPetGuard`，再寫 `BattleEventResponsesTests` 的 `From_Encounter_IncludesPetGuard`；實作讓三條轉綠。
 
 ## 3. 世界清單的怪物
 

@@ -9,6 +9,7 @@ public sealed record EncounterEvent(
     double AtSeconds,
     string MonsterId,
     string MonsterName,
+    int MonsterLevel,
     int MonsterHealthPoints,
     int MonsterMaxHealthPoints,
     int PlayerHealthPoints,
@@ -16,7 +17,8 @@ public sealed record EncounterEvent(
     int PlayerManaPoints,
     int PlayerMaxManaPoints,
     string? PetName = null,
-    string? PetMonsterId = null) : BattleEvent(AtSeconds);
+    string? PetMonsterId = null,
+    int? PetGuard = null) : BattleEvent(AtSeconds);
 
 public sealed record RoundEvent(double AtSeconds, int Round) : BattleEvent(AtSeconds);
 

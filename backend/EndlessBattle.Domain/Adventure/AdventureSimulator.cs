@@ -50,8 +50,8 @@ public static class AdventureSimulator
         var events = new List<BattleEvent>();
         var droppedItemIds = new List<string>();
         var eventsCoverAll = true;
-        int fights = 0, wins = 0, losses = 0, timeouts = 0, escapes = 0, levelsGained = 0, skillsCast = 0, potionsUsed = 0, missionKills = 0;
-        long experienceTotal = 0, moneyTotal = 0, jobExperienceTotal = 0;
+        int fights = 0, wins = 0, losses = 0, timeouts = 0, escapes = 0, levelsGained = 0, skillsCast = 0, potionsUsed = 0, missionKills = 0, rests = 0, restPenalties = 0;
+        long experienceTotal = 0, moneyTotal = 0, jobExperienceTotal = 0, restCost = 0;
         var cursor = 0.0;
 
         // 只要還有可用時間就開新的一場，開打的戰鬥一律打完（可能超過可用時間）
@@ -66,6 +66,9 @@ public static class AdventureSimulator
             {
                 var rest = Hotel.Rest(character, bonus);
                 character = rest.Character;
+                rests++;
+                restCost += rest.Cost;
+                restPenalties += rest.ExperiencePenalty ? 1 : 0;
                 if (keepEvents)
                 {
                     events.Add(new RestEvent(cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds));
@@ -112,8 +115,8 @@ public static class AdventureSimulator
 
             if (keepEvents)
             {
-                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, definition.HealthPoints, definition.HealthPoints,
-                    player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Name, carriedPet?.MonsterId));
+                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, definition.Level, definition.HealthPoints, definition.HealthPoints,
+                    player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Name, carriedPet?.MonsterId, pet?.Guard));
                 foreach (var battleEvent in outcome.Events)
                 {
                     events.Add(battleEvent with { AtSeconds = battleEvent.AtSeconds + fightStart });
@@ -223,7 +226,8 @@ public static class AdventureSimulator
             cursor += outcome.Rounds * BattleTiming.SecondsPerRound + BattleTiming.FightIntervalSeconds;
         }
 
-        var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, jobExperienceTotal, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes);
+        var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, jobExperienceTotal, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes,
+            Rests: rests, RestCost: restCost, RestPenalties: restPenalties);
         IReadOnlyList<JobGain> jobGains = jobExperienceTotal > 0 ? [new JobGain(job.Id, jobExperienceTotal, jobExperienceTotal)] : [];
         return new AdventureRun(
             events, summary, character, jobGains, cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured);

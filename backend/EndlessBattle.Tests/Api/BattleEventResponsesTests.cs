@@ -40,4 +40,23 @@ public sealed class BattleEventResponsesTests
 
         Assert.Equal(expected, Serialize(battleEvent).GetProperty("type").GetString());
     }
+
+    private static EncounterEvent Encounter(string? petName = null, int? petGuard = null) => new(
+        0, "monster-3", "史萊姆", MonsterLevel: 3, MonsterHealthPoints: 40, MonsterMaxHealthPoints: 40,
+        PlayerHealthPoints: 60, PlayerMaxHealthPoints: 350, PlayerManaPoints: 25, PlayerMaxManaPoints: 91, petName, petName is null ? null : "monster-9", petGuard);
+
+    [Fact]
+    public void From_Encounter_IncludesMonsterLevel()
+    {
+        var json = Serialize(Encounter());
+
+        Assert.Equal(3, json.GetProperty("monsterLevel").GetInt32());
+    }
+
+    [Fact]
+    public void From_Encounter_IncludesPetGuard()
+    {
+        Assert.Equal(42, Serialize(Encounter("小雪", petGuard: 42)).GetProperty("petGuard").GetInt32());
+        Assert.Equal(JsonValueKind.Null, Serialize(Encounter()).GetProperty("petGuard").ValueKind);
+    }
 }

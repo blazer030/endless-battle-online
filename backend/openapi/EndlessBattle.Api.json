@@ -1479,7 +1479,10 @@
           "potionsUsed",
           "missionKills",
           "petsCaptured",
-          "escapes"
+          "escapes",
+          "rests",
+          "restCost",
+          "restPenalties"
         ],
         "type": "object",
         "properties": {
@@ -1536,6 +1539,18 @@
             "format": "int32"
           },
           "escapes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "restCost": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "restPenalties": {
             "type": "integer",
             "format": "int32"
           }
@@ -1912,6 +1927,7 @@
         "required": [
           "monsterId",
           "monsterName",
+          "monsterLevel",
           "monsterHealthPoints",
           "monsterMaxHealthPoints",
           "playerHealthPoints",
@@ -1920,6 +1936,7 @@
           "playerMaxManaPoints",
           "petName",
           "petMonsterId",
+          "petGuard",
           "atSeconds"
         ],
         "properties": {
@@ -1934,6 +1951,10 @@
           },
           "monsterName": {
             "type": "string"
+          },
+          "monsterLevel": {
+            "type": "integer",
+            "format": "int32"
           },
           "monsterHealthPoints": {
             "type": "integer",
@@ -1970,6 +1991,13 @@
               "null",
               "string"
             ]
+          },
+          "petGuard": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "atSeconds": {
             "type": "number",

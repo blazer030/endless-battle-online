@@ -87,7 +87,7 @@ public class AdventureSimulatorTests
         var run = Run(Hero(), seconds: 1);
 
         Assert.Equal(
-            new EncounterEvent(0, "dummy", MonsterName: "dummy", MonsterHealthPoints: 100, MonsterMaxHealthPoints: 100, PlayerHealthPoints: 60, PlayerMaxHealthPoints: 350, PlayerManaPoints: 25, PlayerMaxManaPoints: 91),
+            new EncounterEvent(0, "dummy", MonsterName: "dummy", MonsterLevel: 5, MonsterHealthPoints: 100, MonsterMaxHealthPoints: 100, PlayerHealthPoints: 60, PlayerMaxHealthPoints: 350, PlayerManaPoints: 25, PlayerMaxManaPoints: 91),
             run.Events[0]);
         Assert.Contains(run.Events, battleEvent => battleEvent is RoundEvent);
         Assert.Contains(run.Events, battleEvent => battleEvent is AttackEvent);
@@ -104,6 +104,14 @@ public class AdventureSimulatorTests
         Assert.Equal(("monster-1", "史萊姆"), (encounter.MonsterId, encounter.MonsterName));
     }
 
+    [Fact]
+    public void Run_Encounter_CarriesMonsterLevel()
+    {
+        var run = Run(Hero(), seconds: 1, random: null, Monster("monster-3", level: 3));
+
+        Assert.Equal(3, Assert.IsType<EncounterEvent>(run.Events[0]).MonsterLevel);
+    }
+
     // 住宿：Lv ≤ 100 免費、回滿 HP 350／SP 91、死亡等 15 秒；第一場在 15 秒以滿血開打
     [Fact]
     public void Adventure_RestsBeforeNextFight_WhenDead()
@@ -112,7 +120,7 @@ public class AdventureSimulatorTests
 
         Assert.Equal(new RestEvent(0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 15), run.Events[0]);
         Assert.Equal(
-            new EncounterEvent(15, "dummy", MonsterName: "dummy", MonsterHealthPoints: 100, MonsterMaxHealthPoints: 100, PlayerHealthPoints: 350, PlayerMaxHealthPoints: 350, PlayerManaPoints: 91, PlayerMaxManaPoints: 91),
+            new EncounterEvent(15, "dummy", MonsterName: "dummy", MonsterLevel: 5, MonsterHealthPoints: 100, MonsterMaxHealthPoints: 100, PlayerHealthPoints: 350, PlayerMaxHealthPoints: 350, PlayerManaPoints: 91, PlayerMaxManaPoints: 91),
             run.Events[1]);
         Assert.Equal(1, run.Summary.Fights);
     }
@@ -154,6 +162,38 @@ public class AdventureSimulatorTests
         Assert.Equal(15, Assert.IsType<EncounterEvent>(run.Events[0]).AtSeconds);
         Assert.Equal(run.Summary.Fights, run.Events.OfType<EncounterEvent>().Count());
         Assert.True(run.EventsCoverAll);
+    }
+
+    // Lv 101 死亡住宿：10 × 101 × 2.1 = 2121（高於最低 1010）；50 秒、窗口從 20 秒起，0 秒的住宿在窗口外，之後每場都秒殺 dummy、不再住宿
+    [Fact]
+    public void Run_RestsOutsideEventWindow_AreCountedInSummary()
+    {
+        var run = Run(Hero() with { Level = 101, HealthPoints = 0, Money = 10_000 }, seconds: 50);
+
+        Assert.Empty(run.Events.OfType<RestEvent>());
+        Assert.Equal((Rests: 1, RestCost: 2121L, RestPenalties: 0), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
+    }
+
+    // Lv 101 死亡住宿要 2121、身上沒錢 → 改扣經驗，不收錢
+    [Fact]
+    public void Run_RestPaidWithExperience_CountsPenalty()
+    {
+        var run = Run(Hero() with { Level = 101, HealthPoints = 0, Money = 0 }, seconds: 1);
+
+        Assert.Equal((Rests: 1, RestCost: 0L, RestPenalties: 1), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
+    }
+
+    // Lv 50 免費住宿：生命 2（HpMax 100）、開場死亡 → 0 秒住宿 15 秒；15 秒對 brute 被一擊打倒（同 Adventure_CountsLossWithoutReward），
+    // 17.8 秒再住宿；20 秒內共兩次、都在窗口內
+    [Fact]
+    public void Run_FreeRests_CountWithoutCost()
+    {
+        var hero = Hero() with { Level = 50, Base = Hero().Base with { Life = 2 }, HealthPoints = 0 };
+
+        var run = Run(hero, seconds: 20, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
+
+        Assert.Equal([0, 17.8], run.Events.OfType<RestEvent>().Select(rest => Math.Round(rest.AtSeconds, 6)));
+        Assert.Equal((Rests: 2, RestCost: 0L, RestPenalties: 0), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
     }
 
     // brute（at 40、df 1000）：玩家每下 1 點打不死；怪物暴擊 A 48 對 df 10 → 48·4.8 − 10 = 220.4 + rand(1, 2) = 1 → 221 ≥ 50，
@@ -866,6 +906,43 @@ public class AdventureSimulatorTests
 
         Assert.All(guardsPerFight, count => Assert.InRange(count, 0, 1));
         Assert.True(guardsPerFight.Count(count => count == 1) >= 2);
+    }
+
+    // 代擋量條的上限：同一場第一次代擋後剩下的，等於遭遇事件帶的代擋量減那一下的傷害（退場時為 0）
+    [Fact]
+    public void Run_EncounterWithPet_CarriesPetGuard()
+    {
+        var pet = TestPets.Create("小雪", "test-sprite", defense: 40, spirit: 255, intimacy: 255);
+
+        var run = RunWithPet(Hero(), seconds: 60, pet, new SeededRandom(7));
+
+        EncounterEvent? encounter = null;
+        var checkedFights = 0;
+        foreach (var battleEvent in run.Events)
+        {
+            if (battleEvent is EncounterEvent next)
+            {
+                encounter = next;
+            }
+            else if (battleEvent is PetGuardEvent guard && encounter is not null)
+            {
+                Assert.NotNull(encounter.PetGuard);
+                Assert.Equal(guard.Retired ? 0 : encounter.PetGuard.Value - guard.Damage, guard.GuardAfter);
+                encounter = null;
+                checkedFights++;
+            }
+        }
+
+        Assert.True(checkedFights >= 1);
+    }
+
+    [Fact]
+    public void Run_EncounterWithoutPet_HasNoPetGuard()
+    {
+        var run = RunWithPet(Hero(), seconds: 60, pet: null, new SeededRandom(7));
+
+        Assert.NotEmpty(run.Events.OfType<EncounterEvent>());
+        Assert.All(run.Events.OfType<EncounterEvent>(), encounter => Assert.Null(encounter.PetGuard));
     }
 
     // 沒有攜帶寵物（companions 為 null 或 CarriedPet 為 null）：事件與擲骰都和計畫 8 相同

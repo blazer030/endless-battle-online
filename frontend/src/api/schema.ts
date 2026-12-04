@@ -2079,6 +2079,12 @@ export interface components {
             petsCaptured: number;
             /** Format: int32 */
             escapes: number;
+            /** Format: int32 */
+            rests: number;
+            /** Format: int64 */
+            restCost: number;
+            /** Format: int32 */
+            restPenalties: number;
         };
         AdventureSettingsRequest: {
             attack: null | components["schemas"]["AttackKind"];
@@ -2173,6 +2179,8 @@ export interface components {
             monsterId: string;
             monsterName: string;
             /** Format: int32 */
+            monsterLevel: number;
+            /** Format: int32 */
             monsterHealthPoints: number;
             /** Format: int32 */
             monsterMaxHealthPoints: number;
@@ -2186,6 +2194,8 @@ export interface components {
             playerMaxManaPoints: number;
             petName: null | string;
             petMonsterId: null | string;
+            /** Format: int32 */
+            petGuard: null | number;
             /** Format: double */
             atSeconds: number;
         };

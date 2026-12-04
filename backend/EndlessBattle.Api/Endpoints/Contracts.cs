@@ -128,7 +128,10 @@ public sealed record AdvanceSummaryResponse(
     int PotionsUsed,
     int MissionKills,
     int PetsCaptured,
-    int Escapes)
+    int Escapes,
+    int Rests,
+    long RestCost,
+    int RestPenalties)
 {
     internal static AdvanceSummaryResponse From(AdvanceSummary summary) => new(
         summary.Fights,
@@ -144,7 +147,10 @@ public sealed record AdvanceSummaryResponse(
         summary.PotionsUsed,
         summary.MissionKills,
         summary.PetsCaptured,
-        summary.Escapes);
+        summary.Escapes,
+        summary.Rests,
+        summary.RestCost,
+        summary.RestPenalties);
 }
 
 public sealed record JobProficiencyResponse(string JobId, long Proficiency, long SkillPoints);

@@ -57,6 +57,22 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(character.ToString(), me.ToString());
     }
 
+    // 10 秒都在事件窗口內，每次住宿都有事件；新角色一開始就先住宿
+    [Fact]
+    public async Task Advance_SummaryIncludesRestCounts()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+
+        var body = await AdvanceAsync(client);
+
+        var summary = body.GetProperty("summary");
+        Assert.Equal(EventsOfType(body, "rest").Count, summary.GetProperty("rests").GetInt32());
+        Assert.Equal(JsonValueKind.Number, summary.GetProperty("restCost").ValueKind);
+        Assert.Equal(JsonValueKind.Number, summary.GetProperty("restPenalties").ValueKind);
+    }
+
     [Fact]
     public async Task Advance_EventsUseCompleteNames()
     {
