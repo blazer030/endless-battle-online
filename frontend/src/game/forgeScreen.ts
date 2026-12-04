@@ -24,15 +24,20 @@ export const ledgers: readonly LedgerInfo[] = [
 
 const OpeningLine = "嗯，我瞧瞧。"
 const ClosingLine = "還有要敲的，／隨時拿過來。"
+const LoadFailedLine = "嘖，帳簿一時找不到……"
 
 export type BookMoment = "closed" | "opening" | "open" | "closing"
 
 // 翻開時對話框收起
-export const smithLine = (ledgerIndex: number, moment: BookMoment): string | null => {
+export const smithLine = (
+  ledgerIndex: number,
+  moment: BookMoment,
+  loadFailed = false,
+): string | null => {
   if (moment === "opening") return OpeningLine
   if (moment === "closing") return ClosingLine
   if (moment === "open") return null
-  return ledgers[ledgerIndex].greeting
+  return loadFailed ? LoadFailedLine : ledgers[ledgerIndex].greeting
 }
 
 // 從公會前的鐵舖招牌展開；k＝舞台高／844

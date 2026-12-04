@@ -80,6 +80,12 @@ describe("smithLine", () => {
     expect(smithLine(1, "open")).toBeNull()
     expect(smithLine(1, "closing")).toBe("還有要敲的，／隨時拿過來。")
   })
+
+  it("讀取失敗時帳簿闔著說找不到帳簿，開書、闔書照舊", () => {
+    expect(smithLine(2, "closed", true)).toBe("嘖，帳簿一時找不到……")
+    expect(smithLine(2, "opening", true)).toBe("嗯，我瞧瞧。")
+    expect(smithLine(2, "closing", true)).toBe("還有要敲的，／隨時拿過來。")
+  })
 })
 
 describe("equipmentBookmarks", () => {

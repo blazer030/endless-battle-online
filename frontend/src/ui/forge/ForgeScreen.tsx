@@ -251,7 +251,7 @@ export const ForgeScreen = ({
   const info = ledgers[ledger]
 
   const moment = book.phase === "turning" ? "open" : book.phase
-  const line = smithLine(ledger, moment)
+  const line = smithLine(ledger, moment, load === "failed")
   const busy = book.phase !== "closed"
 
   return (
@@ -268,7 +268,7 @@ export const ForgeScreen = ({
       <div className="forge__hero">
         <img className="forge__smith" src={smith} alt="鐵匠 洛岡" />
       </div>
-      <BackButton label="公會前" onClick={onBack} />
+      <BackButton label="公會前" disabled={busy} onClick={onBack} />
       {line !== null && (
         <p className="forge__bubble" data-testid="smith-line">
           {line.replaceAll("／", "\n")}
