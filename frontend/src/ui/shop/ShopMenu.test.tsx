@@ -364,3 +364,12 @@ test("ScrollHints_FollowTheGoodsList", async () => {
   expect(screen.getByTestId("goods-up")).toBeInTheDocument()
   expect(screen.queryByTestId("goods-down")).not.toBeInTheDocument()
 })
+
+// 規格「Loading and failures are announced」：進店時角色還沒讀到，也要讓讀屏軟體知道在讀取
+test("ShopInterior_AnnouncesLoadingWhileTheCharacterLoads", async () => {
+  await renderShop({ api: createShopApi({ getMyCharacter: vi.fn(never) }) })
+
+  await enter("Lv 2 鐵砧鍛冶屋")
+
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+})

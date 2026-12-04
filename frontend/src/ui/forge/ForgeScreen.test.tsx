@@ -91,6 +91,7 @@ test("ForgeScreen_SmithTellsTheLoadFailure", async () => {
   })
 
   expect(smithSays()).toBe("嘖，帳簿一時找不到……")
+  expect(screen.getByRole("alert")).toHaveTextContent("嘖，帳簿一時找不到……")
 })
 
 // 規格「Back button while a ledger is open」：帳簿沒闔上時「公會前」停用，闔上後才能回去

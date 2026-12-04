@@ -253,6 +253,7 @@ export const ShopScreen = ({
           onBuy={buy}
           onBack={() => setLeaving(true)}
         />
+        {load === null && <LoadingStatus />}
         {notice !== null && (
           <div className="shop__notice" role="status">
             {notice}

@@ -271,7 +271,11 @@ export const ForgeScreen = ({
       </div>
       <BackButton label="公會前" disabled={busy} onClick={onBack} />
       {line !== null && (
-        <p className="forge__bubble" data-testid="smith-line">
+        <p
+          className="forge__bubble"
+          data-testid="smith-line"
+          role={load === "failed" && moment === "closed" ? "alert" : undefined}
+        >
           {line.replaceAll("／", "\n")}
         </p>
       )}

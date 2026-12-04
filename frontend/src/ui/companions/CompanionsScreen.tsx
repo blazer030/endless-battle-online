@@ -157,6 +157,12 @@ export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: 
           }}
         />
       )}
+      {failed && (
+        // 兩人的氣泡在門的按鈕裡，讀屏軟體由這裡通報
+        <p className="companions-entrance__alert" role="alert">
+          {`${miraLine}\n${bartonLine}`}
+        </p>
+      )}
       {entrance === null && <LoadingStatus />}
       <BackButton label="城門" onClick={onBack} />
     </div>

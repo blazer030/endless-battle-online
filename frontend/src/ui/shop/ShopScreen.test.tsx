@@ -111,6 +111,14 @@ test("ShopScreen_ListLoadFailureNamesTheShoppingStreet", async () => {
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("52,300")
 })
 
+test("ShopScreen_InventoryLoadFailureNamesTheShoppingStreet", async () => {
+  await renderShop({
+    api: createShopApi({ getInventory: vi.fn().mockRejectedValue(new Error("斷線")) }),
+  })
+
+  expect(screen.getByRole("alert")).toHaveTextContent("商店街的資料讀不到。")
+})
+
 // 規格「Entering and leaving the shop screen」：「市集」收回
 test("ShopScreen_MarketButtonGoesBack", async () => {
   const { onBack, api } = await renderShop()

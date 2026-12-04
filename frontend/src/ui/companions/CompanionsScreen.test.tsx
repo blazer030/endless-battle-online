@@ -104,6 +104,10 @@ test("EntranceLoadFailureShowsTheRetrySeal", async () => {
 
   expect(screen.getByTestId("mira-line")).toHaveTextContent("咦，獸欄的名簿一下子找不到了……")
   expect(screen.getByTestId("barton-line")).toHaveTextContent("嘖，名冊一時翻不到……")
+  // 氣泡在門的按鈕裡，另外在按鈕外通報讀屏軟體
+  const alert = screen.getByRole("alert")
+  expect(alert).toHaveTextContent("咦，獸欄的名簿一下子找不到了……")
+  expect(alert).toHaveTextContent("嘖，名冊一時翻不到……")
   expect(door("獸欄")).not.toHaveTextContent("寵物")
   expect(screen.getByRole("button", { name: "再試一次" })).toBeInTheDocument()
   expect(door("傭兵所")).toBeEnabled()
