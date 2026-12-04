@@ -1,0 +1,1607 @@
+# forge-screen Specification
+
+## Purpose
+
+The forge screen is the redesigned forge opened from the town's guild square: the smith stands behind a counter with three ledgers (refine, socket, synthesis), and each ledger opens into a full page where the player picks equipment, a recipe or a refine stone and works on it in a card. Every roll ends in a result popup that can repeat the same action.
+
+## Requirements
+
+### Requirement: Entering and leaving the forge screen
+
+Clicking "鐵舖" in the town's guild square SHALL open the forge screen with a circular reveal centred on the stage point (1209k − p, 452k + 19), where k is the stage height / 844 and p = min(1295k − 195, 1512k − 390). The back button "公會前" SHALL close it with the reverse reveal toward the same point and SHALL show the town at the guild square segment with the latest character the forge screen holds. The forge screen SHALL make no adventure requests.
+
+#### Scenario: Reveal origin follows the stage height
+
+- **WHEN** the forge is opened
+- **THEN** the reveal is centred on the guild square's forge sign
+
+##### Example: Origins
+
+| Stage height | Origin |
+| --- | --- |
+| 624 | (166.0, 353.2) |
+| 700 | (138.7, 393.9) |
+| 780 | (115.5, 436.7) |
+
+#### Scenario: Back returns to the guild square with the latest money
+
+- **WHEN** the player synthesizes an item and clicks "公會前"
+- **THEN** the town is shown at the guild square segment with the money after the synthesis
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Loading the forge screen
+
+Opening the forge screen SHALL request the character, the inventory and the recipe list. While they load, the money SHALL show an empty placeholder, the ledgers SHALL still open, and an opened page SHALL show six blank placeholder rows and no bookmarks. When a request fails, an opened page SHALL show "鐵舖的資料讀不到。" and a "再試一次" seal that requests again.
+
+#### Scenario: Load failure can retry
+
+- **WHEN** the recipe list request fails and the player opens a ledger
+- **THEN** the page shows "鐵舖的資料讀不到。" and "再試一次", and clicking it requests again
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Smith and ledger shelf
+
+The top of the screen SHALL show the smith, a speech bubble and the money. The counter SHALL hold three ledgers in this order: 精鍊, 鑲嵌, 合成. The middle ledger SHALL be shown whole with its name label and the two others half visible at the sides. Clicking a side ledger, or swiping horizontally more than 40 px, SHALL bring the next ledger to the middle; clicking the middle ledger SHALL open it. The smith's line SHALL follow the middle ledger and the book state; a "／" in a line marks a line break the speech bubble SHALL keep:
+
+| State | Line |
+| --- | --- |
+| 精鍊 in the middle | 鐵砧空著呢。放上來，／我幫你把鈍邊都砸平整。 |
+| 鑲嵌 in the middle | 裝備上的槽可不是裝飾品。／挑顆合適的石頭放進去吧。 |
+| 合成 in the middle | 材料都帶齊了吧？剩下的，／交給我的爐子跟鎚子。 |
+| Opening a ledger | 嗯，我瞧瞧。 |
+| Ledger open | (bubble hidden) |
+| Closing a ledger | 還有要敲的，／隨時拿過來。 |
+
+#### Scenario: Swipe changes the ledger and the line
+
+- **WHEN** the player swipes left 60 px on the shelf with 精鍊 in the middle
+- **THEN** 鑲嵌 moves to the middle and the smith says "裝備上的槽可不是裝飾品。／挑顆合適的石頭放進去吧。"
+
+#### Scenario: Short drag is a click
+
+- **WHEN** the player drags 20 px on the middle ledger and releases
+- **THEN** the ledger opens and does not change
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Ledger book
+
+Opening a ledger SHALL play the shared PixiJS book animation from the ledger's place on the counter to a full page, and the leather strap at the bottom right SHALL close it back to the counter. Changing a bookmark SHALL turn one page. Clicks SHALL be ignored while the animation plays. When PixiJS cannot start, opening and closing SHALL switch to the result immediately. Only one PixiJS application SHALL exist while the forge screen is shown, and it SHALL be destroyed when the forge screen closes.
+
+#### Scenario: Without PixiJS the book switches at once
+
+- **WHEN** PixiJS fails to start and the player opens the refine ledger
+- **THEN** the refine page is shown at once and can be closed with the strap
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Equipment pages
+
+The refine and socket pages SHALL list the equipment worn first and then the equipment in the bag, in bag order, as cells. The bookmarks SHALL be "全部" followed by the equipment categories in the order 武器, 頭部, 身體, 手部, 腳部, 飾品; the refine page SHALL NOT have "飾品" and SHALL NOT list accessories, because their refine maximum is 0. A worn item SHALL carry the "裝" badge and a refined item its "+N". On the refine page an item at its refine maximum SHALL be dimmed and tagged "上限". On the socket page each item SHALL be tagged "stones/holes", or "無孔" and dimmed when it has no hole; a dimmed item SHALL still open its card.
+
+#### Scenario: Refine page leaves out accessories
+
+- **WHEN** the player wears a ring and opens the refine ledger
+- **THEN** the bookmarks are 全部, 武器, 頭部, 身體, 手部, 腳部 and the ring is not listed
+
+#### Scenario: Socket page tags holes
+
+- **WHEN** the player opens the socket ledger with a worn staff that has 1 stone in 3 holes and a ring with no hole
+- **THEN** the staff carries "裝" and "1/3", and the ring is dimmed with "無孔"
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Refine card
+
+Clicking an item on the refine page SHALL open its card with the item, "+N → +N+1" (or "上限" at the maximum), "成功率 X%" where X = 101 − 10 × (N + 1), "上限 +M" and the refine bonus so far ("—" when none). The card SHALL list only the refine stones in the bag whose level is N + 1, each with its name, stat ranges and "持有 n"; when there is none it SHALL show "背包裡沒有 Lv N+1 精鍊石。". The safe refine stone row SHALL show "持有 n" and toggle using it, and SHALL be disabled when n is 0. The "精鍊" seal SHALL be disabled at the refine maximum or when no stone is listed.
+
+#### Scenario: Only owned stones of the next level
+
+- **WHEN** the player opens a +1 sword's card with level 2 red ×4 and green ×2 stones and no other level 2 stone
+- **THEN** the card shows "+1 → +2", "成功率 81%" and lists exactly the red and green level 2 stones with "持有 4" and "持有 2"
+
+#### Scenario: No stone of the next level
+
+- **WHEN** the player opens a +3 item's card without level 4 stones
+- **THEN** the card shows "背包裡沒有 Lv 4 精鍊石。" and the "精鍊" seal is disabled
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Socket card
+
+Clicking an item on the socket page SHALL open its card with a row per hole showing the stone's name and effect, or "空孔". An item without holes SHALL show "沒有孔。". Clicking an empty hole SHALL expand the magic stones in the bag below it, each with its name, effect and "持有 n" and a "鑲嵌" seal; a stone already socketed in this item SHALL be disabled with "這件已經鑲了一顆"; with no magic stone the hole SHALL show "背包裡沒有魔石。". Clicking a filled hole SHALL expand the remove row: "分離魔石LV1", "持有 n・回收 24%" and a "拆下" seal disabled when n is 0. The drill row SHALL show "劣質打孔石", "持有 n・成功率 8%" (or "孔已滿" at 4 holes), "holes / 4" and a "鑽孔" seal disabled at 4 holes or when n is 0.
+
+#### Scenario: Duplicate stone is disabled
+
+- **WHEN** the player opens an empty hole of a staff that already holds a damage stone, with damage and life stones in the bag
+- **THEN** the damage stone is disabled with "這件已經鑲了一顆" and the life stone can be socketed
+
+#### Scenario: Ring without holes can be drilled
+
+- **WHEN** the player opens a ring with no hole and has 1 hole driller
+- **THEN** the card shows "沒有孔。" and the "鑽孔" seal is enabled
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Recipe pages
+
+The synthesis ledger SHALL have six text bookmarks; the first five group recipes by the result item's category and the last lists refine stones:
+
+| Bookmark | Result categories |
+| --- | --- |
+| 魔石 | Stone |
+| 武器 | Weapon |
+| 防具 | Head, Body, Hand, Foot |
+| 飾品 | Accessory |
+| 其他 | every other category |
+| 精鍊石 | (refine stone page) |
+
+A recipe page SHALL list every recipe of its bookmark in content order and SHALL scroll within the page. Each row SHALL show the result (with "×q" when the result quantity is above 1), its name, each material as "name owned/needed" (red when short), the success rate, and "可做 N", "材料不足" or "金錢不足", where N = min(⌊money / 1,000⌋, ⌊owned / needed⌋ for each material, adding up a material listed more than once) counting only the bag. A row with N = 0 SHALL be dimmed and SHALL still open. A recipe whose required mission is not completed SHALL be dimmed, SHALL show "需完成「mission title」" under the materials and SHALL NOT show the make count.
+
+#### Scenario: Armour bookmark groups four categories
+
+- **WHEN** the player opens the "防具" bookmark
+- **THEN** the page lists the recipes whose results are head, body, hand or foot items, in content order
+
+#### Scenario: Locked recipe shows its mission
+
+- **WHEN** the player has not completed "玉鋼之力" and opens the "武器" bookmark
+- **THEN** the recipes requiring it are dimmed with "需完成「玉鋼之力」" and no make count
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Recipe card
+
+Clicking a recipe SHALL open its card with the result, "成功率 X%", each material as "需 needed × count" and "持有 owned" (red when short), a count with "−", "+" and "最多" between 1 and the make count, the money for that many successes, and a "合成" seal. The seal SHALL be disabled when the make count is 0. For a locked recipe the seal SHALL be disabled and the line "需完成「mission title」" SHALL be shown in red above it.
+
+#### Scenario: Count is limited by money and materials
+
+- **WHEN** the player has 2,500 money and 9 of the 3 ore a recipe needs
+- **THEN** the count can go up to 2 and "最多" sets it to 2
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Refine stone merge card
+
+The "精鍊石" bookmark SHALL list the refine stones in the bag ordered by level and then kind, each with its name, stat ranges and "持有 n". Clicking one SHALL open its card with a "同類／異類" switch:
+
+- 同類 SHALL show the same-kind stone one level higher as the result with "×pairs", a pair count with "−", "+" and "最多" up to ⌊owned / 2⌋, and "用掉 2×pairs 顆". It SHALL be disabled with "已是最高級" for a level 10 stone.
+- 異類 SHALL list the other refine stones in the bag of the same level to pick one, show "Lv N−1 精鍊石" and "種類隨機（不會是這兩種）" as the result, a pair count up to the smaller of the two owned counts, and "兩種各用掉 pairs 顆". It SHALL be disabled with "Lv 2 起" for a level 1 stone, and show "背包裡沒有其他 Lv N 精鍊石。" when no partner exists.
+
+Merging SHALL cost no money. The "合成" seal SHALL be disabled when the chosen merge cannot run.
+
+#### Scenario: Level 1 stone only merges with its kind
+
+- **WHEN** the player opens a level 1 white stone ×5
+- **THEN** 同類 shows the level 2 white stone with a pair count up to 2, and 異類 is disabled with "Lv 2 起"
+
+#### Scenario: Cross merge needs a partner
+
+- **WHEN** the player opens a level 3 yellow stone and holds no other level 3 stone
+- **THEN** 異類 shows "背包裡沒有其他 Lv 3 精鍊石。" and its seal is disabled
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Cards stay open after an action
+
+After a forge action returns, the card SHALL stay open and SHALL update in place from the returned inventory: the refine card SHALL move to the next level and list the stones of the new next level, a count or pair count above its new maximum SHALL drop to that maximum, and an expanded hole SHALL collapse after socketing or removing. A refine stone card SHALL close only when that stone is used up.
+
+#### Scenario: Refine again from the same card
+
+- **WHEN** a +1 sword is refined to +2 and the result popup is closed
+- **THEN** the card still shows the sword with "+2 → +3" and the level 3 stones in the bag
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Result popup
+
+Every forge action that returns SHALL open a result popup in the shared popup frame. Its title SHALL be ink for a success and red for a failure, and the item picture SHALL carry a stamp: "成" for a success, a grey "碎" when a refine stone, a magic stone or a hole driller broke, and a grey "敗" when every synthesis attempt failed. The content SHALL be:
+
+| Action | Title | Content |
+| --- | --- | --- |
+| Refine success | 精鍊成功 | item, "+N → +N+1"; 擲出 (the stats rolled this time, green), 加成合計, 用掉 (the refine stone) |
+| Refine failure | 精鍊失敗 | item, "+N" and "維持"; 碎了 (the refine stone), or 碎了 安全精鍊石 and 還在 (the refine stone) when the safe stone was used |
+| Socket | 鑲嵌完成 | item, the row of holes with the new stone glowing; 鑲上 (stone), 效果 (green) |
+| Remove, recovered | 魔石回收了 | stone; 回收 "回到背包", 用掉 分離魔石LV1 |
+| Remove, lost | 魔石碎了 | stone; 碎了 (stone), 用掉 分離魔石LV1 |
+| Drill success | 鑽孔成功 | item, "孔 N → 孔 N+1"; 用掉 劣質打孔石 |
+| Drill failure | 鑽孔失敗 | item, "孔 N" and "維持"; 碎了 劣質打孔石 |
+| Synthesis | 合成結果, or 合成失敗 when every attempt failed | result; one dot per attempt (green for a success, at most 20 drawn), "成功 S　失敗 F", the results gained "×count", 用掉 each material × total, 花費 (money) |
+| Same-kind merge | 合成完成 | the stone gained "×pairs"; 用掉 (source stone × 2×pairs), 效果 (green) |
+| Cross merge | 異類合成 | each stone gained "×count" as reported by the API; 用掉 both source stones × pairs |
+
+The rolled stats of a refine SHALL be the difference between the item's refine bonus before and after the action.
+
+#### Scenario: Refine success shows the rolled stats
+
+- **WHEN** a +1 sword with refine bonus attack +3 is refined and its bonus becomes attack +3 and charm +7
+- **THEN** the popup shows "精鍊成功", "+1 → +2", 擲出 "魅力 +7", 加成合計 "物攻 +3、魅力 +7" and the stamp "成"
+
+#### Scenario: Synthesis with no success
+
+- **WHEN** a synthesis of 3 attempts returns 0 successes
+- **THEN** the popup title is "合成失敗" in red with three grey dots, "成功 0　失敗 3", 花費 "0" and the stamp "敗"
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Do it again
+
+The result popups of refine, drill, synthesis and refine stone merges SHALL have a "確定" button and a red button "再精鍊", "再鑽孔" or "再合成" that repeats the action with the card's current choices (stone, safe stone, count, pairs, partner). The line above the buttons SHALL show the next attempt, or the reason it cannot run, in which case the red button SHALL be disabled:
+
+| Action | Next attempt | Reasons |
+| --- | --- | --- |
+| Refine | 下一次　+N → +N+1・成功率 X% | 已達上限 +M; 背包裡沒有 Lv N+1 精鍊石。 |
+| Drill | 下一次　持有 n・成功率 8% | 孔已滿; 劣質打孔石用完了 |
+| Synthesis | 下一次　C 次・最多 (money) | 需完成「mission title」; 材料不夠了; 金錢不夠了 |
+| Merge | 下一次　P 組・用掉 … | 精鍊石不夠了 |
+
+When the stone used last time is gone, the refine card SHALL pick the next level of the same kind (same name without the "LV" suffix) before the first listed stone, and the merge card SHALL pick another stack of the same partner before the first listed partner. When the next refine uses another kind of stone, or the next cross merge another partner, the next-attempt line SHALL end with "・改用 (stone name)". When the last refine used the safe refine stone and none is left, the refine line SHALL end with "・沒有安全精鍊石了".
+
+Pressing the red button SHALL close the popup, run the action with the shared waiting, and open a new result popup. The socket and remove popups SHALL have only "確定". "確定" or clicking outside SHALL return to the card.
+
+#### Scenario: Refine again until the maximum
+
+- **WHEN** a sword with refine maximum +3 reaches +3 from the result popup's "再精鍊"
+- **THEN** the next popup's "再精鍊" is disabled with "已達上限 +3"
+
+#### Scenario: Partner ran out
+
+- **WHEN** a cross merge of 白精鍊石LV3 with the only 藍精鍊石LV3 succeeds and 紅精鍊石LV3 is still in the bag
+- **THEN** the line reads "下一次　1 組・兩種各用掉 1 顆・改用 紅精鍊石LV3"
+
+#### Scenario: Safe refine stone ran out
+
+- **WHEN** a refine with the last safe refine stone fails
+- **THEN** the line ends with "・沒有安全精鍊石了"
+
+#### Scenario: Socket has no repeat
+
+- **WHEN** a stone is socketed
+- **THEN** the result popup has only "確定"
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Waiting and failures
+
+A forge action SHALL use the shared action waiting: clicks are blocked at once, and the ink dots appear when the answer takes longer than 0.45 seconds and stay at least 0.3 seconds. A rejected or failed action SHALL open the shared failure popup and SHALL leave the card as it was. The failure line SHALL be:
+
+| Reason | Line |
+| --- | --- |
+| `BAG_FULL` | 哎呀，(category)的格子已經滿了…… — 魔石 for removing, the result's category for synthesis, 精鍊石 for merges |
+| `NOT_ENOUGH_MONEY` | 金錢不足 |
+| `ITEM_NOT_FOUND` | 找不到這件道具 |
+| Network failure | 連線失敗 |
+| Other reasons | the existing reason text |
+
+#### Scenario: Stone category full on removing
+
+- **WHEN** the player removes a stone and the response is `BAG_FULL`
+- **THEN** the failure popup says "哎呀，魔石的格子已經滿了……" and the stone is still shown in its hole
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Forge scroll hints
+
+The equipment cells, the recipe list, the refine stone list and the card body SHALL scroll within their areas and show the shared scroll hints at the top and bottom edges: the hint at an edge SHALL show only when there is more content beyond that edge.
+
+#### Scenario: Long recipe list
+
+- **WHEN** the player opens the "魔石" bookmark at the top of its 105 recipes
+- **THEN** only the bottom hint is shown
+
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->
+
+---
+### Requirement: Forge screen layout
+
+The forge screen SHALL fit stages 390 wide and 624–780 high. The smith, the speech bubble (13 px), the counter's back edge and the money SHALL be fixed in the top 336 px. The three ledgers SHALL scale by s = 0.76 + (H − 624) / 156 × 0.24 around the stage centre line, with the middle ledger 222s × 340s and its top at 344 + (H − 624) / 156 × 39; the name label SHALL NOT scale and SHALL be pinned at 76% of the cover height. An opened ledger SHALL fill the stage, with the bookmarks in the top 120 px, the list from 150 px to 76 px above the bottom and the card from 150 px to 74 px above the bottom.
+
+#### Scenario: Ledger size by stage height
+
+- **WHEN** the forge screen is shown at stage heights 624, 700 and 780
+- **THEN** the middle ledger scales and moves as in the example
+
+##### Example: Ledger scale
+
+| Stage height | s | Middle ledger top |
+| --- | --- | --- |
+| 624 | 0.76 | 344 |
+| 700 | 0.8769 | 363.0 |
+| 780 | 1.0 | 383 |
+
+<!-- @trace
+source: forge-screen
+updated: 2026-12-04
+code:
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
+  - frontend/src/ui/ForgePage.tsx
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
+tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
+-->

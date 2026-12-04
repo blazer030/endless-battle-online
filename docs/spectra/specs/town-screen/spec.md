@@ -102,12 +102,11 @@ While the town is shown the client SHALL NOT send adventure advance requests. Op
 ---
 ### Requirement: Facilities open the old tabbed screen
 
-Each facility in the town except the character sign, the bag sign, the shop street, the inn, the companions, the honour hall and the mission board SHALL open the old tabbed screen at the following tab and bag sub-page, and the old tabbed screen SHALL show a "回城鎮" button on every tab that returns to the town at the gate segment. The character sign SHALL open the character screen (see the `character-screen` capability), and the old tabbed screen SHALL no longer have a character tab. Job change and skill learning SHALL happen only on the character screen; the old tabbed screen's skills tab SHALL show only the skill slots (which skills fill slots 1–5) and saving them. The bag sign SHALL open the bag screen (see the `bag-screen` capability). The shop street sign "商店街" SHALL open the shop screen (see the `shop-screen` capability), and the old tabbed screen's bag tab SHALL have only the "鍛造" sub-page. The inn SHALL open the inn screen instead (see the `inn-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an inn sub-page. The companions sign SHALL open the companions screen (see the `companions-screen` capability), and the old tabbed screen SHALL no longer have a companions tab. The honour hall sign SHALL open the honour screen (see the `honour-screen` capability), and the old tabbed screen's bag tab SHALL no longer have an honour sub-page. The mission board sign SHALL open the missions screen (see the `missions-screen` capability), and the old tabbed screen SHALL no longer have a missions tab.
+Each facility in the town except the character sign, the bag sign, the shop street, the forge, the inn, the companions, the honour hall and the mission board SHALL open the old tabbed screen at the following tab, and the old tabbed screen SHALL show a "回城鎮" button on every tab that returns to the town at the gate segment. The old tabbed screen SHALL have only the adventure and skills tabs. The character sign SHALL open the character screen (see the `character-screen` capability), and the old tabbed screen SHALL no longer have a character tab. Job change and skill learning SHALL happen only on the character screen; the old tabbed screen's skills tab SHALL show only the skill slots (which skills fill slots 1–5) and saving them. The bag sign SHALL open the bag screen (see the `bag-screen` capability). The shop street sign "商店街" SHALL open the shop screen (see the `shop-screen` capability). The forge sign "鐵舖" SHALL open the forge screen (see the `forge-screen` capability), and the old tabbed screen SHALL no longer have a bag tab. The inn SHALL open the inn screen instead (see the `inn-screen` capability). The companions sign SHALL open the companions screen (see the `companions-screen` capability), and the old tabbed screen SHALL no longer have a companions tab. The honour hall sign SHALL open the honour screen (see the `honour-screen` capability). The mission board sign SHALL open the missions screen (see the `missions-screen` capability), and the old tabbed screen SHALL no longer have a missions tab.
 
-| Facility | Tab | Bag sub-page |
-| --- | --- | --- |
-| 出發 | adventure | — |
-| 鐵舖 | bag | forge |
+| Facility | Tab |
+| --- | --- |
+| 出發 | adventure |
 
 #### Scenario: Character sign opens the character screen
 
@@ -124,158 +123,126 @@ Each facility in the town except the character sign, the bag sign, the shop stre
 - **WHEN** the player clicks "商店街" in the market
 - **THEN** the shop screen opens and the old tabbed screen is not shown
 
-#### Scenario: Bag tab keeps only the forge
+#### Scenario: Forge opens the forge screen
 
-- **WHEN** the player opens "鐵舖" from the guild square
-- **THEN** the bag tab shows the forge and has no "商店" sub-page
+- **WHEN** the player clicks "鐵舖" at the guild square
+- **THEN** the forge screen opens and the old tabbed screen is not shown
 
-#### Scenario: Old tabbed screen has no character tab
+#### Scenario: Old tabbed screen has only adventure and skills
 
-- **WHEN** the player opens "鐵舖" from the guild square
-- **THEN** the old tabbed screen's tabs do not include "角色"
+- **WHEN** the player clicks "出發" at the gate
+- **THEN** the old tabbed screen opens at the adventure tab and its tabs are exactly "冒險" and "技能"
 
 #### Scenario: Inn opens the inn screen
 
 - **WHEN** the player clicks "旅館" in the market
 - **THEN** the inn screen opens and the old tabbed screen is not shown
 
-#### Scenario: Bag tab has no inn sub-page
-
-- **WHEN** the player opens "鐵舖" from the guild square
-- **THEN** the bag tab's sub-page buttons do not include "旅館"
-
 #### Scenario: Companions opens the companions screen
 
 - **WHEN** the player clicks "同伴" at the gate
 - **THEN** the companions entrance opens and the old tabbed screen is not shown
-
-#### Scenario: Old tabbed screen has no companions tab
-
-- **WHEN** the player opens "鐵舖" from the guild square
-- **THEN** the old tabbed screen's tabs do not include "同伴"
 
 #### Scenario: Honour hall opens the honour screen
 
 - **WHEN** the player clicks "勳章所" at the guild square
 - **THEN** the honour counter opens and the old tabbed screen is not shown
 
-#### Scenario: Bag tab has no honour sub-page
-
-- **WHEN** the player opens "鐵舖" from the guild square
-- **THEN** the bag tab's sub-page buttons do not include "勳章所"
-
 #### Scenario: Mission board opens the missions screen
 
 - **WHEN** the player clicks "任務板" at the guild square
 - **THEN** the mission board opens and the old tabbed screen is not shown
 
-#### Scenario: Old tabbed screen has no missions tab
-
-- **WHEN** the player opens "鐵舖" from the guild square
-- **THEN** the old tabbed screen's tabs do not include "任務"
-
 #### Scenario: Return to the town
 
-- **WHEN** the player opens "鐵舖" from the guild square, then presses "回城鎮"
+- **WHEN** the player clicks "出發" at the gate, then presses "回城鎮"
 - **THEN** the town is shown at the gate segment with the character handed back by the old tabbed screen
 
 #### Scenario: Skills tab keeps only the skill slots
 
-- **WHEN** the player opens "鐵舖" from the guild square and switches to the skills tab
+- **WHEN** the player clicks "出發" at the gate and switches to the skills tab
 - **THEN** the tab shows the five skill slots and the save button, and no job list, "轉職" button or "學習" button
 
 
 <!-- @trace
-source: shop-screen
-updated: 2026-12-03
+source: forge-screen
+updated: 2026-12-04
 code:
-  - frontend/src/assets/shop/shop-4.webp
-  - frontend/src/assets/shop/shop-6.webp
-  - frontend/src/assets/shop/keeper-5.webp
-  - CLAUDE.md
-  - frontend/src/ui/ForgeScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/api/schema.ts
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/assets/shop/shop-1.webp
-  - frontend/src/assets/shop/shop-5.webp
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/render/shopMenuBook.ts
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Api/Endpoints/ShopEndpoints.cs
-  - frontend/src/assets/shop/keeper-1.webp
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/game/format.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/shop/keeper-6.webp
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/shopImages.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/assets/shop/keeper-4.webp
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/assets/shop/keeper-7.webp
-  - frontend/src/assets/shop/street.webp
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/assets/shop/shop-7.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - frontend/src/api/client.ts
-  - frontend/src/assets/shop/shop-2.webp
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/ForgeScreen.tsx
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Content/ItemTableTests.cs
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/book.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - docs/art/README.md
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/assets/shop/keeper-2.webp
-  - frontend/src/render/pixiHost.ts
-  - frontend/src/ui/bag/Difference.tsx
-  - frontend/src/assets/shop/shop-3.webp
-  - frontend/src/assets/shop/keeper-3.webp
-  - frontend/src/assets/shop/strap.webp
   - frontend/src/game/bagText.ts
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/shop/ShopInterior.css
+  - frontend/src/ui/AdventureScreen.tsx
+  - frontend/src/ui/forge/RecipeCard.tsx
   - frontend/src/ui/ForgePage.tsx
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - frontend/src/assets/forge/ledger-socket.webp
+  - frontend/src/ui/bagWidgets.tsx
+  - docs/art/README.md
+  - frontend/src/assets/forge/ledger-refine.webp
+  - frontend/src/game/forgeRecipes.ts
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - frontend/src/ui/forge/forgeAction.ts
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/game/forgeCards.ts
+  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
+  - frontend/src/ui/ForgeScreen.css
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/forge/ForgeResultDialog.tsx
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - frontend/src/api/forgeData.ts
+  - frontend/src/assets/forge/ledger-synthesis.webp
+  - frontend/src/ui/forge/RecipeLedger.tsx
+  - frontend/src/ui/forge/testing.ts
+  - frontend/src/api/client.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/forge/ForgeCard.tsx
+  - frontend/src/game/refreshSignals.ts
+  - frontend/src/assets/forge/workshop.webp
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/ForgeScreen.tsx
+  - frontend/src/ui/ForgePage.css
+  - frontend/src/ui/forge/LedgerPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/forge/MergeCard.tsx
+  - frontend/src/ui/shop/ShopScreen.css
+  - frontend/src/render/forgeLedgerBook.ts
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - frontend/src/ui/forge/ForgePage.css
+  - frontend/src/game/forge.ts
+  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/ui/bag/BagCell.tsx
+  - frontend/src/ui/forge/SocketCard.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/RefineCard.tsx
+  - frontend/src/game/forgeResults.ts
 tests:
+  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shop.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeMerge.test.tsx
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/AdventureScreen.test.tsx
+  - frontend/src/ui/forge/ForgeRefine.test.tsx
   - frontend/src/api/client.test.ts
-  - frontend/src/game/format.test.ts
-  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/bagWidgets.test.tsx
+  - frontend/src/game/forge.test.ts
+  - frontend/src/game/forgeCards.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/refreshSignals.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/api/forgeData.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/render/forgeLedgerBook.test.ts
+  - frontend/src/ui/ForgeScreen.test.tsx
 -->
 
 ---
