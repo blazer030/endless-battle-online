@@ -1,0 +1,171 @@
+## 1. 後端：鍛造規格與兩處 API 調整
+
+- [x] 1.1 補 `forge` 規格的現況測試，規則不變（需求「Forge requests and writes」「Refining equipment」「Socketing a magic stone」「Removing a magic stone」「Drilling a hole」「Merging refine stones of one kind」「Synthesizing from a recipe」）。
+  - 逐條情境對照既有測試，對照結果寫在本任務的實作紀錄。範圍：
+    - 「Forge requests and writes」；
+    - 「Refining equipment」，含成功率範例表 +0→91%、+4→51%、+9→1%；
+    - 「Socketing a magic stone」「Removing a magic stone」「Drilling a hole」；
+    - 「Merging refine stones of one kind」「Synthesizing from a recipe」。
+  - 既有測試：`RefineTests`、`SocketTests`、`StoneMergeTests`、`SynthesisTests`、`ForgeServiceTests`、`ForgeEndpointsTests`。
+  - 缺的先寫。預期要新增（既有測試已涵蓋就只記對照）：
+    - `RefineTests.Refine_SuccessRateFollowsNextLevel`：用固定擲骰驗證 r＝10n 失敗、r＝10n＋1 成功，n＝1、5、10；
+    - `ForgeEndpointsTests` 補拆下、鑽孔、同類合成三條路由，以及鍛造路由未登入回 401。
+  - 這些描述現況，應該直接綠。若有紅的，停下回報，代表規格與現況不符。
+  - 驗證：`cd backend && dotnet test --filter-class "*ForgeServiceTests"`、`"*ForgeEndpointsTests"`，以及 `RefineTests`、`SocketTests`、`StoneMergeTests`、`SynthesisTests` 全綠。
+  - 實作紀錄（情境 → 測試）：
+    - Forge requests and writes：裝備中可指定 → `ForgeServiceTests.Refine_EquippedItemCanBeRefined`；別人的道具 404 → `Refine_OtherCharactersItemIsNotFound`、`ForgeEndpointsTests.Refine_ConsumesStoneAndReportsOutcome`；衝突不寫 → `Refine_ConflictWritesNothing`、`Synthesis_ConflictWritesNothing`、`Refine_RollsBackWhenEnhancementWriteFails`；未登入 401 → 新增 `ForgeEndpointsTests.Forge_RequiresAuthentication`（8 條路由）。
+    - Refining equipment：成功 → `RefineTests.Refine_SuccessAddsRolledBonus`；失敗 → `Refine_FailureKeepsEquipment`、`ForgeService_RefineFailureConsumesStoneOnly`；安全精鍊石 → `Refine_SafeStoneKeepsRefineStone`、`Refine_SafeStoneFailureConsumesSafeStone`、`Refine_SafeStoneMissingRejectsWithoutWrites`；成功率範例表 → 既有 `RefineTests.Refine_SuccessRateIs101Minus10n`（n＝1～10，r＝10n 成功、r＝10n−1 失敗，已含 +0／+4／+9），所以不另加 `Refine_SuccessRateFollowsNextLevel`；等級不對與上限 → `Refine_RequiresNextLevelStone`、`Refine_StopsAtMax`。
+    - Socketing a magic stone → `SocketTests.Socket_RandomStoneRollsOnce`、`Socket_FixedStoneConsumesNoRng`、`ForgeServiceTests.Socket_InsertsStoneAndConsumesIt`、`ForgeEndpointsTests.Socket_InsertsStoneAndRejectsOccupiedHole`；同一顆重複 → `Socket_RejectsDuplicateStoneKind`。
+    - Removing a magic stone：回收 → `Unsocket_RecoveredStoneReturnsToBag`；沒回收 → `ForgeService_UnsocketLostStoneStillClearsHole`；魔石滿 → `Unsocket_RejectsWhenStoneBagFull`；路由 → 新增 `ForgeEndpointsTests.Unsocket_Route`。
+    - Drilling a hole：成功 → `Drill_SuccessAddsHoleToSameEntry`；失敗 → `Drill_FailureStillConsumesDriller`；路由 → 新增 `ForgeEndpointsTests.Drill_Route`。
+    - Merging refine stones of one kind：成對升級 → `StoneMergeTests.Merge_SameKindRaisesLevel`、`ForgeServiceTests.Merge_ConsumesPairsAndAddsNextLevel`；Lv10 不能合 → `Merge_SingleMaxLevelStoneReportsCannotMerge`、`Merge_CheckRejectsBadQuantityAndUnmergeableStones`；路由與不收錢 → 新增 `ForgeEndpointsTests.MergeStones_Route`。
+    - Synthesizing from a recipe：材料每次扣、錢只收成功 → `SynthesisTests.Synthesis_ConsumesMaterialsEvenOnFailure`、`Synthesis_ChargesOnlySuccesses`、`ForgeServiceTests.Synthesis_ConsumesMaterialsAndChargesSuccesses`；錢要夠全部次數 → `Synthesis_CheckRequiresMoneyAndRoomForAllSuccesses`、`Synthesis_RequiresMoneyForAllAttempts`。
+    - 新增的 4 個測試直接綠；反向驗證：拿掉 `RequireAuthorization` 時 8 條 401 全紅、鑽孔不扣鑽孔器時 `Drill_Route` 紅，還原後全綠。
+- [ ] 1.2 配方清單帶成品分類（需求「Recipe list」；design「配方清單加成品分類」）。
+  - 先寫失敗測試 `ForgeEndpointsTests.Recipes_ReportResultCategory`：`test-forge-sword` 的 `resultCategory` 是 "Weapon"。
+  - 再在 `RecipeResponse` 加 `ResultCategory`。
+  - `dotnet build` 重產 `backend/openapi/`，同一個 commit 用 `pnpm generate:api` 重產 `frontend/src/api/schema.ts`（admin 有變化才重產）。
+  - 驗證：`cd backend && dotnet test --filter-class "*ForgeEndpointsTests"` 全綠；`cd frontend && pnpm check` 全綠。[after: 1.1]
+- [ ] 1.3 異類合成回傳得到的精鍊石（需求「Merging refine stones of two kinds」；design「異類合成回傳得到的精鍊石」）。
+  - 先寫失敗測試：
+    - `ForgeServiceTests.MergeCrossKind_ReportsObtainedStones`：照規格範例「Obtained list」，2 組得到 `test-vigor-refine-stone` ×2，合併成一筆；
+    - `ForgeEndpointsTests.MergeCross_ReportsObtained`：回應有 `obtained` 的 `itemId`、`name`、`quantity`。
+  - 再實作：`ForgeService.MergeCrossKindAsync` 回 `MergeCrossResult`，`ForgeEndpoints` 回 `MergeCrossResponse`。
+  - 重產 `backend/openapi/` 與 `schema.ts`。
+  - 驗證：`cd backend && dotnet test --filter-class "*ForgeServiceTests"`、`"*ForgeEndpointsTests"` 全綠。[after: 1.2]
+
+## 2. 前端資料與純模型
+
+- [ ] 2.1 前端讀得到成品分類與異類合成的結果（需求「Recipe list」「Merging refine stones of two kinds」）。
+  - 先寫失敗測試 `client.test.ts`：
+    - `getRecipes_CarriesResultCategory`；
+    - `mergeCrossStones_ReturnsObtained`：轉成 `ObtainedItemVo[]` 與 `InventoryVo`。
+  - 再改 `RecipeVo` 與 `api.mergeCrossStones`。舊鍛造頁暫時只取 `inventory`。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 1.3]
+- [ ] 2.2 帳簿架、書籤與裝備格子的純模型（需求「Entering and leaving the forge screen」「Smith and ledger shelf」「Equipment pages」「Forge screen layout」；design「鐵匠台詞與帳簿名稱放前端」「帳簿翻書沿用共用模組」）。
+  - 在 `src/game/` 新增鐵舖模型。先寫失敗測試，再實作：
+    - `forgeRevealOrigin`：圓心範例表三列；
+    - `ledgerScale`、`ledgerTop`：縮放範例表三列；
+    - 帳簿順序與名稱、鐵匠台詞表（含「／」換行）；
+    - 換本：滑動超過 40px 換、20px 當點擊，旁邊那本換到中間；
+    - 書籤：精鍊沒有飾品、鑲嵌有；
+    - 格子：身上的在前、背包依序，標籤「裝」「+N」「上限」「1/3」「無孔」與變淡。
+  - 驗證：`cd frontend && pnpm check` 全綠。
+- [ ] 2.3 精鍊卡與鑲嵌卡的純模型（需求「Refine card」「Socket card」「Cards stay open after an action」）。先寫失敗測試，再實作：
+  - 精鍊：「+1 → +2」、成功率 101 − 10n、上限、加成合計或「—」、只列持有的下一級精鍊石、沒有時的句子、安全精鍊石、印章停用；精鍊後改選新下一級的石頭。
+  - 鑲嵌：孔列、「空孔」、「沒有孔。」、可鑲的魔石與「這件已經鑲了一顆」、「背包裡沒有魔石。」、拆下列與持有數、鑽孔列「孔已滿」與停用。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.2]
+- [ ] 2.4 配方與精鍊石合成的純模型（需求「Recipe pages」「Recipe card」「Refine stone merge card」）。先寫失敗測試，再實作：
+  - 6 個書籤的分類表（防具含頭身手腳、其他含其餘分類）；
+  - 配方列：材料「名稱 持有/需要」與紅字、「×q」；
+  - 可做次數 min(⌊金錢/1,000⌋, 各材料 ⌊持有/需要⌋)，只算背包；「可做 N／材料不足／金錢不足」與鎖定句；
+  - 次數上下限與花費；
+  - 精鍊石清單依等級、種類排序；
+  - 同類：上限 ⌊持有/2⌋、「已是最高級」；
+  - 異類：同級其他種、「Lv 2 起」、「背包裡沒有其他 Lv N 精鍊石。」、上限取兩者較少；
+  - 用完時關卡。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.1, 2.2]
+- [ ] 2.5 結果彈窗、「再一次」與失敗文字的純模型（需求「Result popup」「Do it again」「Waiting and failures」；design「其他結果由前端從回應算」「「再一次」照卡上目前的選擇」「失敗文字」）。先寫失敗測試，再實作：
+  - 十種結果的標題、成敗、印章（成／碎／敗）、步驟、明細列；
+  - 精鍊擲出值用前後差值，身上與背包裡各一例，照規格範例「魅力 +7」；
+  - 圓點最多 20 顆；
+  - 「下一次」那行與停用原因表；
+  - 鑲嵌、拆下沒有「再一次」；
+  - 失敗文字：`BAG_FULL` 依動作帶魔石、成品分類、精鍊石，以及金錢不足、找不到這件道具。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.3, 2.4]
+
+## 3. 設計素材
+
+- [ ] 3.1 鐵舖頁的設計素材與色票（design「Design Source」「硬規則」）。
+  - 從 `.spectra/design-cache/forge-screen/ForgeFit.dc.html` 列出要用的素材：工坊背景、鐵匠立繪、三本帳簿封面、封面內側、櫃檯與木條等。
+  - 已有的沿用（書籤、紙頁、皮扣帶、印章、錢袋、寶石、分類圖示）。新的用 `cd tools/assets && pnpm cli design forge <名稱> <來源圖>` 轉到 `frontend/src/assets/forge/`。
+  - 在本任務的實作紀錄記下每張的實際大小；單張超過 200 KB 的調 `--max-width`。
+  - 新色碼加進 `src/ui/theme.css`；Pixi 用到的加進 `src/render/palette.ts`，數值與 CSS 一致（`theme.test.ts` 會比對）。
+  - `docs/art/README.md` 補鐵舖素材清單。
+  - 驗證：`cd frontend && pnpm check` 全綠（含 `theme.test.ts`）。
+
+## 4. 帳簿翻書
+
+- [ ] 4.1 帳簿翻書包裝（需求「Ledger book」；design「帳簿翻書沿用共用模組」）。
+  - 新增 `src/render/forgeLedgerBook.ts`，用 `createBookFlip` 播開書、闔書、翻頁：
+    - 三本各自的封面、內側與紙頁收縮比例（Design Source）；
+    - 闔著的位置 (195 − 111s, 上緣, 222s, 340s)。
+  - 建立透過 `createPixiHost`，失敗回 null。
+  - 先寫失敗測試：
+    - `forgeLedgerBook_ReturnsNullWithoutWebGL`；
+    - `forgeLedgerBook_DisposesTheFlip`：用假的翻書模組驗證。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.2, 3.1]
+
+## 5. 鐵舖頁
+
+- [ ] 5.1 進出、讀取與帳簿架（需求「Entering and leaving the forge screen」「Loading the forge screen」「Smith and ledger shelf」「Forge screen layout」；design「打開時一次讀角色、背包、配方」）。
+  - 先寫失敗測試 `src/ui/forge/ForgeScreen.test.tsx` 與 `GameScreen.test.tsx`：
+    - 公會前「鐵舖」打開鐵舖頁、不出現舊外殼，圓心照 `forgeRevealOrigin`；
+    - 「公會前」收回後城鎮停在公會前，並帶回最新角色；
+    - 打開時讀角色、背包、配方；
+    - 讀取中金錢不寫字；
+    - 帳簿架三本、點旁邊與左右滑換本、短拖是點擊、台詞跟著換。
+  - 實作 `frontend/src/ui/forge/` 的鐵舖頁與帳簿架；`GameScreen` 的 `revealed` 加 `forge`（第 2 段）、`facilityViews` 拿掉 `forge`。
+  - 圖片預載寫在 `src/ui/stage/screenImages.ts`。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.2, 3.1]
+- [ ] 5.2 翻開帳簿、書籤與精鍊（需求「Ledger book」「Equipment pages」「Refine card」「Cards stay open after an action」「Result popup」「Do it again」「Waiting and failures」「Forge scroll hints」）。
+  - 先寫失敗測試：
+    - 開書台詞、翻開時對話框隱藏、闔書台詞，皮扣帶闔上；
+    - PixiJS 起不來時直接切換；
+    - 讀取中 6 列空白、沒有書籤；讀取失敗「鐵舖的資料讀不到。」加「再試一次」，按了重讀；
+    - 精鍊頁書籤與格子；精鍊卡內容；
+    - 送 `refine(inventoryId, stoneInventoryId, useSafeStone)`；
+    - 成功與失敗的結果彈窗；「再精鍊」重送同樣的選擇；
+    - 到上限時停用並寫「已達上限 +3」；
+    - 卡片不關、數字更新；
+    - 失敗彈窗；
+    - 離開鐵舖時翻書被銷毀。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.3, 2.5, 4.1, 5.1]
+- [ ] 5.3 鑲嵌、拆下、鑽孔（需求「Socket card」「Result popup」「Do it again」「Waiting and failures」）。
+  - 先寫失敗測試：
+    - 鑲嵌頁書籤含飾品、格子標籤；
+    - 點空孔、鑲嵌、同種停用；點有魔石的孔、拆下（回收與碎了）；鑽孔（成功與失敗）；
+    - 結果彈窗內容；鑲嵌與拆下只有「確定」、鑽孔有「再鑽孔」；
+    - 拆下 `BAG_FULL` 的「哎呀，魔石的格子已經滿了……」，魔石還在孔裡；
+    - 鑲嵌、拆下後展開的孔收起。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.2]
+- [ ] 5.4 配方合成（需求「Recipe pages」「Recipe card」「Result popup」「Do it again」「Waiting and failures」「Forge scroll hints」）。
+  - 先寫失敗測試：
+    - 6 個書籤、魔石頁捲動提示只出下緣；
+    - 配方列文字、可做次數、鎖定「需完成「玉鋼之力」」與印章停用；
+    - 次數鈕與「最多」；
+    - 送 `synthesize(recipeId, attempts)`；
+    - 結果彈窗（圓點、成功／失敗、得到、用掉、花費、全失敗「合成失敗」）；
+    - 「再合成」；
+    - 合成後重讀角色、金錢更新；
+    - `BAG_FULL` 帶成品分類；
+    - 關閉時把最新角色交回。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.4, 2.5, 5.2]
+- [ ] 5.5 精鍊石同類與異類合成（需求「Refine stone merge card」「Result popup」「Do it again」「Cards stay open after an action」）。
+  - 先寫失敗測試：
+    - 精鍊石書籤清單；同類／異類切換；
+    - 同類組數與「已是最高級」；異類選對象、「Lv 2 起」、沒有對象的句子；
+    - 送 `mergeStones` 與 `mergeCrossStones`；
+    - 結果彈窗（異類照 `obtained` 列出）；「再合成」；
+    - 用完時卡片關閉。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.4, 2.5, 5.2]
+
+## 6. 舊外殼與收尾
+
+- [ ] 6.1 舊外殼拿掉背包分頁與舊鍛造頁（需求 `town-screen`「Facilities open the old tabbed screen」；design「舊外殼拿掉背包分頁」）。
+  - 先把 `AdventureScreen.test.tsx`、`GameScreen.test.tsx` 改成新情境：
+    - 舊外殼只有「冒險」「技能」；
+    - 原本「從公會前開鐵舖」進舊外殼的情境改成「從城門口按出發」。
+  - 確認測試紅了，再刪掉背包分頁、`ForgeScreen`、`ForgePage` 與它們的 CSS、測試，以及只有它們用的程式（預期 `bagWidgets` 整檔與它的測試、`game/forge.ts` 裡新畫面不用的函式）。刪之前用搜尋與 `tsc` 確認沒有別處引用，記在實作紀錄。
+  - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.3, 5.4, 5.5]
+- [ ] 6.2 文件與實機對照。
+  - `.claude/skills/ebo-canvas` 的板子表加 ForgeFit（定稿 v68）。
+  - 用 `cd frontend && pnpm dev` 與 API 跑起來，在內建瀏覽器以 390×624、390×700、390×780 截圖，對照 ForgeFit。範圍：
+    - 帳簿架、開書（逐格看開書與換書籤）；
+    - 精鍊卡與精鍊結果、安全石；
+    - 鑲嵌選孔、拆下、鑽孔；
+    - 魔石書籤捲動、鎖定配方、配方合成結果；
+    - 同類與異類合成；
+    - 背包滿、讀取失敗。
+  - 每一處差異記在本任務的實作紀錄並修正；跟設計衝突的停下討論。[after: 6.1]
+- [ ] 6.3 `./scripts/check.sh` exit code 0。[after: 6.2]
