@@ -75,7 +75,7 @@
   - 失敗文字：`BAG_FULL` 依動作帶魔石、成品分類、精鍊石，以及金錢不足、找不到這件道具。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.3, 2.4]
 
-  - 實作紀錄：模型在 `src/game/forgeResults.ts`。圓點照 ForgeFit 的寫法：20 次以內每次一顆，超過 20 次不畫、只寫「成功 S　失敗 F」。同類合成得到的那顆從新背包依推出來的名稱找，用來寫效果與圖。`MISSING_TOOL` 的舊工具名（拆石器、鑽孔器）沒動，前端先擋、不會送出。
+  - 實作紀錄：模型在 `src/game/forgeResults.ts`。圓點照 ForgeFit 的寫法：20 次以內每次一顆，超過 20 次不畫、只寫「成功 S　失敗 F」。同類合成得到的那顆從新背包依推出來的名稱找，用來寫效果與圖。`MISSING_TOOL` 的工具名原本是舊的（拆石器、鑽孔器），review 後改成道具表的名稱（見 6.3 的 review 修正）。
 
 ## 3. 設計素材
 
@@ -198,3 +198,10 @@
     - 帳簿標頭的金錢在讀取中、讀取失敗時留淡色塊（`.shop-menu__money b:empty`，商店菜單同一個設計）。
   - 沒改、另外處理：失敗彈窗的「確定」設計是淺色鈕（ShopFit、BagFit、ForgeFit 都是 `ts-btn pop-ok`），app 共用的 `FailurePopup` 是紅色，影響背包、商店、角色頁，不在這個變更改。背包滿與 Vite proxy 回 500 都走同一個失敗彈窗（proxy 錯誤顯示「發生錯誤，請稍後再試」，真的斷線才是「連線失敗」，有測試）；配方合成沒有材料、沒在實機做，結果彈窗靠 `Synthesize_*` 測試。
 - [x] 6.3 `./scripts/check.sh` exit code 0。[after: 6.2]
+  - review 修正（2026-12-04，verify／review 的 Warning 與建議全修）：
+    - 卡內捲動箭頭在內容變了（展開／收起孔、切換異類）時重算：`ForgeCard` 的重算時機改成內容本身（`SocketCard_ScrollHintFollowsTheExpandedHole`）。
+    - 上一次用的精鍊石或異類對象用完、「再精鍊／再合成」改用別種時，那行最後寫「・改用 X」；同一種不寫（`forgeResults.test.ts`「…改用別種時寫出來」兩條）。
+    - 工具名稱集中成 `ForgeToolNames`（在 `ForgeTools` 旁），`MISSING_TOOL` 改寫「缺少分離魔石LV1」「缺少劣質打孔石」。
+    - 鐵舖的數量改用 `countInBag`，拿掉重複的 `ownedCount`。
+    - 補測試：開書動畫播放時點旁邊那本或滑動都不換本（`ForgeScreen_SideLedgerIgnoredWhileTheBookOpens`）。
+    - 同類合成結果在新背包找不到那顆時，圖改用原本那顆（不再是空的 itemId）。
