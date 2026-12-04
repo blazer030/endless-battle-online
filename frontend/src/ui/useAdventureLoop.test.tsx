@@ -361,7 +361,8 @@ test("adventureLoop_DropsAResponseSentBeforeAMove", async () => {
   expect(onItems).not.toHaveBeenCalled()
 })
 
-test("adventureLoop_DropsAnOfflineResponseSentBeforeAMove", async () => {
+// 移動前送出的離開期間結算：戰鬥不排進佇列，但結算算數、摘要照常給，下一輪送 advance
+test("adventureLoop_OfflineResponseSentBeforeAMove_SettlesButQueuesNothing", async () => {
   let resolveOffline: (response: AdventureOfflineVo) => void = () => {}
   const enterAdventure = vi.fn(
     () =>
@@ -369,25 +370,28 @@ test("adventureLoop_DropsAnOfflineResponseSentBeforeAMove", async () => {
         resolveOffline = resolve
       }),
   )
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const onItems = vi.fn()
   const onResponse = vi.fn()
-  const api = createFakeApi(vi.fn().mockResolvedValue(emptyResponse), enterAdventure)
+  const api = createFakeApi(advance, enterAdventure)
   const { result } = renderHook(() =>
-    useAdventureLoop({
-      api,
-      playback: new BattlePlayback(character),
-      onItems: vi.fn(),
-      onResponse,
-    }),
+    useAdventureLoop({ api, playback: new BattlePlayback(character), onItems, onResponse }),
   )
   await advanceTime(0)
 
   act(() => result.current.onMoved())
   await act(async () => {
-    resolveOffline(offlineResponse)
+    resolveOffline(AdventureOfflineVo.create({ ...offlineResponse, events: [wolfEncounter] }))
   })
+  await advanceTime(100)
 
+  expect(result.current.offline).not.toBeNull()
   expect(onResponse).not.toHaveBeenCalled()
-  expect(result.current.offline).toBeNull()
+  expect(onItems).not.toHaveBeenCalled()
+
+  await advanceTime(PollIntervalMilliseconds)
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
+  expect(advance).toHaveBeenCalledTimes(1)
 })
 
 test("adventureLoop_RecoversAfterHungRequest", async () => {

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import type { PlaceMonster, WorldAreaVo } from "../../game/world"
 import { makePlace } from "../../test/fixtures"
@@ -294,4 +295,40 @@ test("AdventureMap_KeepsGoEnabledWhileMoving", async () => {
 
   expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
   expect(panel.getByRole("button", { name: "前往" })).toBeEnabled()
+})
+
+// 讀取中就移動：離開期間的戰鬥不播，但結算照算、摘要照常跳出
+test("AdventureMap_MovingWhileLoading_StillShowsTheOfflineSummary", async () => {
+  let settleOffline: (response: AdventureOfflineVo) => void = () => {}
+  const moved = { ...hunter, subPlace: 2, subPlaceName: "綠風草地" }
+  const api = createAdventureApi({
+    enterAdventure: vi.fn(
+      () =>
+        new Promise<AdventureOfflineVo>((resolve) => {
+          settleOffline = resolve
+        }),
+    ),
+    getWorld: vi.fn().mockResolvedValue(world()),
+    moveTo: vi.fn().mockResolvedValue(moved),
+  })
+  await renderAdventure({ api })
+  const panel = await openPlace(/^中央平原/)
+  fireEvent.click(panel.getByRole("button", { name: /綠風草地/ }))
+  fireEvent.click(panel.getByRole("button", { name: "前往" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  await act(async () => {
+    settleOffline(
+      offlineResponse(
+        { events: [encounter()], summary: { fights: 5, wins: 5 } },
+        { awaySeconds: 720 },
+      ),
+    )
+    await vi.advanceTimersByTimeAsync(100)
+  })
+
+  expect(screen.getByRole("dialog", { name: "離開期間" })).toBeInTheDocument()
+  expect(screen.queryByRole("group", { name: "史萊姆" })).not.toBeInTheDocument()
 })

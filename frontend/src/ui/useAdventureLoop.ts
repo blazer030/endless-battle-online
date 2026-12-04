@@ -37,7 +37,7 @@ export const useAdventureLoop = ({
   const inFlight = useRef<Promise<void> | null>(null)
   // 離開期間結算成功前不送 advance，兩種請求不會同時在路上而互相 409
   const offlineSettled = useRef(false)
-  // 移動成功就加一；請求回來時世代已變表示是舊地區的戰鬥，整包丟掉
+  // 移動成功就加一；請求回來時世代已變表示是舊地區的戰鬥，不排進播放佇列
   const generation = useRef(0)
 
   useEffect(() => {
@@ -55,17 +55,17 @@ export const useAdventureLoop = ({
         let response: AdvanceVo
         if (offlineSettled.current) {
           response = await api.advance()
-          if (sentGeneration !== generation.current) return
         } else {
+          // 移動過也算結算完成：摘要照常給，下一輪送 advance
           const settled = await api.enterAdventure()
-          if (sentGeneration !== generation.current) return
           offlineSettled.current = true
           setOffline(settled)
           response = settled
         }
+        setError(null)
+        if (sentGeneration !== generation.current) return
         playback.enqueue(response, now())
         onResponse?.(response)
-        setError(null)
       } catch (reason) {
         // 409 表示另一個請求正在結算，等下一輪即可
         if (!isConflict(reason)) setError(RetryMessage)
