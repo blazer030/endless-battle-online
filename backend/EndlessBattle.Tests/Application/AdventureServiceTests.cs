@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Domain.Adventure;
@@ -61,6 +62,40 @@ public class AdventureServiceTests
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
+    // 用同一組儲存庫、換一份內容的服務
+    private AdventureService ServiceWith(JsonGameContent content) => new(
+        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, passes, buffs, lodgings, content, clock, new ScriptedRandomFactory(), unitOfWork);
+
+    // TestContent 的副本：改寫指定內容檔的清單（例如 monsters.json 的 monsters）後載入，載入完就刪掉暫存目錄
+    private static JsonGameContent ContentWith(params (string File, Action<JsonArray> Edit)[] edits)
+    {
+        var directory = Directory.CreateTempSubdirectory("ebo-adventure-content-");
+        try
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestContent")))
+            {
+                File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
+            }
+
+            foreach (var (file, edit) in edits)
+            {
+                var path = Path.Combine(directory.FullName, file);
+                var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+                edit(root[Path.GetFileNameWithoutExtension(file)]!.AsArray());
+                File.WriteAllText(path, root.ToJsonString());
+            }
+
+            return JsonGameContent.Load(directory.FullName);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private static JsonObject NodeOf(JsonArray entries, string id) =>
+        entries.Select(node => node!.AsObject()).Single(entry => (string?)entry["id"] == id);
+
     private Task<Character> AddCharacterAsync(Func<Character, Character>? customize = null)
     {
         var character = TestCharacters.Default(AccountId, "測試者", 1, 1, Start);
@@ -85,6 +120,156 @@ public class AdventureServiceTests
         Assert.Equal(28, stored.Experience);
         Assert.Equal(result.Character, stored);
         Assert.Equal([new JobProficiency("warrior", 96, 96)], result.JobProficiency);
+    }
+
+    // 離開期間報告：上次結算 3600 秒前 → AwaySeconds 3600、沒有被上限截掉
+    [Fact]
+    public async Task AdvanceAsync_AfterAnHour_ReportsAwaySeconds()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(3600));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((3600L, false), (result.Offline.AwaySeconds, result.Offline.Capped));
+    }
+
+    // 108000 秒（30 小時）：只模擬最後 86400 秒，但 AwaySeconds 是完整的離開時間
+    [Fact]
+    public async Task AdvanceAsync_BeyondTheCap_ReportsCappedWithFullAwaySeconds()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(108_000));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((108_000L, true), (result.Offline.AwaySeconds, result.Offline.Capped));
+    }
+
+    // 同一刻推進兩次：第二次什麼都沒結算（最後一場打完的時刻在現在之後）→ 空的報告、結算前等級＝目前等級
+    [Fact]
+    public async Task AdvanceAsync_NoTimeElapsed_ReportsEmptyOffline()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await service.AdvanceAsync(AccountId, CancellationToken);
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Empty(result.Events);
+        Assert.Equal((0L, false, result.Character.Level), (result.Offline.AwaySeconds, result.Offline.Capped, result.Offline.LevelBefore));
+    }
+
+    // 20 秒 8 場，100 + 8 × 116 = 1028 > 1000 → 從 Lv1 升到 Lv2（同 Advance_SettlesThroughLastStartedFight）
+    [Fact]
+    public async Task AdvanceAsync_LevelsGained_ReportsLevelBefore()
+    {
+        await AddCharacterAsync(character => character with { Experience = 100 });
+        clock.Advance(TimeSpan.FromSeconds(20));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, 2), (result.Offline.LevelBefore, result.Character.Level));
+    }
+
+    // 已移除地區、離線 600 秒：那段時間不模擬，報告照樣帶離開秒數，其餘為空
+    [Fact]
+    public async Task AdvanceAsync_RemovedPlace_ReportsAwaySecondsWithoutSettling()
+    {
+        await AddCharacterAsync(character => character with { PlaceId = 999, SubPlace = null });
+        clock.Advance(TimeSpan.FromSeconds(600));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((600L, false, 1), (result.Offline.AwaySeconds, result.Offline.Capped, result.Offline.LevelBefore));
+    }
+
+    // 規格範例：測試雪精一場必掉鐵礦石、香菇、鐵礦石、香菇、毒蜂的針（topr 1 不擲骰）。材料分類 15 格全滿：鐵礦石 ×97、香菇 ×98、其餘 ×99
+    // → 鐵礦石 98、香菇 99、鐵礦石 99 收下，第二個香菇與毒蜂的針沒有位置被丟棄
+    [Fact]
+    public async Task AdvanceAsync_Drops_AreGroupedByItemInFirstDropOrder()
+    {
+        var content = ContentWith(
+            ("items.json", items =>
+            {
+                items.Add(JsonNode.Parse("""{"id": "test-iron-ore", "name": "鐵礦石", "category": "Material", "price": 10, "shopLevel": 1, "shopSellable": false}"""));
+                items.Add(JsonNode.Parse("""{"id": "test-mushroom", "name": "香菇", "category": "Material", "price": 10, "shopLevel": 1, "shopSellable": false}"""));
+                items.Add(JsonNode.Parse("""{"id": "test-sting", "name": "毒蜂的針", "category": "Material", "price": 10, "shopLevel": 1, "shopSellable": false}"""));
+            }),
+            ("monsters.json", monsters => NodeOf(monsters, "test-sprite")["drops"] = JsonNode.Parse(
+                """
+                [{"itemId": "test-iron-ore", "topr": 1}, {"itemId": "test-mushroom", "topr": 1}, {"itemId": "test-iron-ore", "topr": 1},
+                 {"itemId": "test-mushroom", "topr": 1}, {"itemId": "test-sting", "topr": 1}]
+                """)));
+        var character = await AddCharacterAsync();
+        await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-iron-ore", 97), CancellationToken);
+        await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-mushroom", 98), CancellationToken);
+        for (var index = 0; index < 13; index++)
+        {
+            await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-ore", 99), CancellationToken);
+        }
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal([new OfflineItem("test-iron-ore", "鐵礦石", 2), new OfflineItem("test-mushroom", "香菇", 1)], result.Offline.Items);
+        Assert.Equal(2, result.Offline.DiscardedItems);
+        Assert.Equal(3, result.Summary.Drops);
+    }
+
+    // 規格情境：5 秒打 2 場雪精（0、2.8 秒開打）。討伐甲 15/30 → 17/30、討伐乙 8/10 → 10/10，打寒狼的討伐丙沒有進度、不列
+    [Fact]
+    public async Task AdvanceAsync_MissionProgress_ListsOnlyAdvancedMissions()
+    {
+        static JsonNode Hunt(string id, string title, string monsterId, int count) => JsonNode.Parse(
+            $$$"""
+            {"id": "{{{id}}}", "giver": "測試村長", "title": "{{{title}}}", "description": "討伐。", "completionMessage": "謝謝。", "level": 1, "placeId": 1,
+             "daily": false, "kills": [{"monsterId": "{{{monsterId}}}", "count": {{{count}}}}], "rewards": {"money": 10}}
+            """)!;
+        var content = ContentWith(("missions.json", list =>
+        {
+            list.Add(Hunt("test-hunt-a", "討伐甲", "test-sprite", 30));
+            list.Add(Hunt("test-hunt-b", "討伐乙", "test-sprite", 10));
+            list.Add(Hunt("test-hunt-c", "討伐丙", "test-wolf", 5));
+        }));
+        var character = await AddCharacterAsync();
+        await AddMissionAsync(character, ActiveRecord("test-hunt-a", progress: 15));
+        await AddMissionAsync(character, ActiveRecord("test-hunt-b", progress: 8));
+        await AddMissionAsync(character, ActiveRecord("test-hunt-c"));
+        clock.Advance(TimeSpan.FromSeconds(5));
+
+        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(2, result.Summary.Wins);
+        Assert.Equal(
+            [new OfflineMission("test-hunt-a", "討伐甲", 17, 30, TargetsMet: false), new OfflineMission("test-hunt-b", "討伐乙", 10, 10, TargetsMet: true)],
+            result.Offline.Missions);
+    }
+
+    // 雪精改名飛兔；雪精首領改名史萊姆、遇敵率 0、排到最前面。首領的任務在 Start + 2 秒才接：0 秒那場只有飛兔，
+    // 2.8 秒那場首領入選（候選第一個），打一隻任務就滿、不再出現，5.6 秒那場又是飛兔。捕獸網每個勝場都捕到 → 飛兔、史萊姆、飛兔
+    [Fact]
+    public async Task AdvanceAsync_CapturedPets_AreGroupedByMonster()
+    {
+        var content = ContentWith(("monsters.json", monsters =>
+        {
+            NodeOf(monsters, "test-sprite")["name"] = "飛兔";
+            var chief = NodeOf(monsters, "test-sprite-chief");
+            chief["name"] = "史萊姆";
+            chief["meet"] = 0;
+            monsters.Remove(chief);
+            monsters.Insert(0, chief);
+        }));
+        var character = await AddCharacterAsync();
+        await AddMissionAsync(character, ActiveRecord("test-chief-hunt") with { AcceptedAt = Start.AddSeconds(2) });
+        await EquipCaptureNetAsync(inventory, equipment, character, quantity: 20);
+        clock.Advance(TimeSpan.FromSeconds(6));
+
+        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(["test-sprite", "test-sprite-chief", "test-sprite"], result.Events.OfType<EncounterEvent>().Select(encounter => encounter.MonsterId));
+        Assert.Equal([new OfflineCapture("test-sprite", "飛兔", 2), new OfflineCapture("test-sprite-chief", "史萊姆", 1)], result.Offline.Captured);
     }
 
     // 經驗密藥從 Start 起 1 小時：8 場勝場各 round(116 × 1.5) = 174；熟練密藥已在 Start 到期，熟練度仍是 8 × 12。
@@ -1007,6 +1192,9 @@ public class AdventureServiceTests
         Assert.Equal(8, drops.Count);
         Assert.All(drops, drop => Assert.True(drop.Discarded));
         Assert.Equal(0, result.Summary.Drops);
+        // 離開期間報告把傭兵的掉落一起算
+        Assert.Equal([new OfflineItem("test-supply", "測試補給藥劑", 1)], result.Offline.Items);
+        Assert.Equal(8, result.Offline.DiscardedItems);
     }
 
     // 只剩 1 次：三場到期只打第一場，合約刪除、報告標示解除僱用；角色自己的冒險照常
