@@ -2,6 +2,9 @@
 .town-bonuses {
   position: absolute;
   z-index: 40;
+}
+
+.town-bonuses--town {
   left: 14px;
   top: 104px;
 }
@@ -134,11 +137,14 @@
   }
 }
 
+.town-bonuses--town .town-bonus-list {
+  left: -2px;
+  top: 44px;
+}
+
 /* 點開的清單：深色金框 */
 .town-bonus-list {
   position: absolute;
-  left: -2px;
-  top: 44px;
   width: 236px;
   padding: 10px 12px 8px;
   border-radius: 5px;

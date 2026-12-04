@@ -307,6 +307,7 @@ export const TownScreen = ({ api, character, onOpen, initialSegment = 0 }: Props
 
       <TownBonuses
         api={api}
+        className="town-bonuses--town"
         open={bonusOpen}
         onToggle={() => setBonusOpen((current) => !current)}
         onClose={() => setBonusOpen(false)}
