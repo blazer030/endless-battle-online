@@ -136,6 +136,20 @@ test("ForgeScreen_ClickAfterASwipeIsIgnored", async () => {
   expect(smithSays()).toBe("裝備上的槽可不是裝飾品。\n挑顆合適的石頭放進去吧。")
 })
 
+// 規格「Ledger book」：開書動畫播放時點旁邊那本或滑動都不換本
+test("ForgeScreen_SideLedgerIgnoredWhileTheBookOpens", async () => {
+  const ledgerBook = fakeLedgerBook()
+  await renderForge({ createLedgerBook: ledgerBook.create })
+
+  fireEvent.click(screen.getByRole("button", { name: "精鍊" }))
+  await flush()
+  fireEvent.click(screen.getByRole("button", { name: "鑲嵌" }))
+  drag(shelf(), -60)
+
+  expect(ledgerBook.book.open).toHaveBeenCalledTimes(1)
+  expect(middleLedger()).toBe("精鍊")
+})
+
 // 規格「Short drag is a click」：在中間那本拖 20px 放開，翻開那本、不換本
 test("ForgeScreen_ShortDragOnTheMiddleLedgerOpensIt", async () => {
   const ledgerBook = fakeLedgerBook()
