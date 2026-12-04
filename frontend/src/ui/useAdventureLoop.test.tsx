@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../api/client"
 import type { ApiClient } from "../api/client"
 import { BattlePlayback } from "../game/battlePlayback"
-import type { AdvanceVo } from "../game/battleEvents"
+import { AdventureOfflineVo, type AdvanceVo, type BattleEvent } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
 import { PollIntervalMilliseconds, RequestTimeoutMilliseconds } from "../motion/timings"
 import { makeCharacter, makeSummary } from "../test/fixtures"
@@ -20,14 +20,48 @@ const emptyResponse: AdvanceVo = {
   areaPassExpiresAt: null,
 }
 
-const createFakeApi = (advance: ApiClient["advance"]): ApiClient => ({
+const wolfEncounter: BattleEvent = {
+  type: "encounter",
+  atSeconds: 0,
+  monsterId: "test-wolf",
+  monsterName: "測試寒狼",
+  monsterLevel: 1,
+  monsterHealthPoints: 60,
+  monsterMaxHealthPoints: 60,
+  playerHealthPoints: 120,
+  playerMaxHealthPoints: 120,
+  playerManaPoints: 10,
+  playerMaxManaPoints: 10,
+  petName: null,
+  petMonsterId: null,
+  petGuard: null,
+}
+
+const offlineResponse = AdventureOfflineVo.create({
+  ...emptyResponse,
+  events: [],
+  offline: {
+    awaySeconds: 0,
+    capped: false,
+    levelBefore: character.level,
+    items: [],
+    discardedItems: 0,
+    missions: [],
+    captured: [],
+  },
+})
+
+const createFakeApi = (
+  advance: ApiClient["advance"],
+  enterAdventure: ApiClient["enterAdventure"] = vi.fn().mockResolvedValue(offlineResponse),
+): ApiClient => ({
   register: vi.fn(),
   login: vi.fn(),
   getMyCharacter: vi.fn(),
   getAccount: vi.fn().mockResolvedValue({ accountId: 1, username: "tester" }),
   createCharacter: vi.fn(),
   advance,
-  enterAdventure: vi.fn(),
+  enterAdventure,
   getPublicJobs: vi.fn(),
   getCreationOptions: vi.fn(),
   getJobs: vi.fn(),
@@ -103,23 +137,38 @@ const setVisibility = (state: DocumentVisibilityState) =>
     document.dispatchEvent(new Event("visibilitychange"))
   })
 
-test("adventureLoop_AdvancesOnMountAndEveryInterval", async () => {
+test("adventureLoop_SendsOfflineOnceOnMount_AndNoAdvanceBeforeItSettles", async () => {
   const advance = vi.fn().mockResolvedValue(emptyResponse)
-  renderLoop(createFakeApi(advance))
+  const enterAdventure = vi.fn(() => new Promise<AdventureOfflineVo>(() => {}))
+  renderLoop(createFakeApi(advance, enterAdventure))
+
+  await advanceTime(30_000)
+
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
+  expect(advance).not.toHaveBeenCalled()
+})
+
+test("adventureLoop_AdvancesEveryIntervalAfterOfflineSettles", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const enterAdventure = vi.fn().mockResolvedValue(offlineResponse)
+  renderLoop(createFakeApi(advance, enterAdventure))
   await advanceTime(0)
-  expect(advance).toHaveBeenCalledTimes(1)
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
+  expect(advance).not.toHaveBeenCalled()
 
   await advanceTime(10_000)
-  expect(advance).toHaveBeenCalledTimes(2)
+  expect(advance).toHaveBeenCalledTimes(1)
 
   await advanceTime(20_000)
-  expect(advance).toHaveBeenCalledTimes(4)
+  expect(advance).toHaveBeenCalledTimes(3)
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
 })
 
 test("adventureLoop_IgnoresConflictAndKeepsPolling", async () => {
   const advance = vi.fn().mockRejectedValueOnce(new ApiError(409)).mockResolvedValue(emptyResponse)
   const { result } = renderLoop(createFakeApi(advance))
-  await advanceTime(0)
+  await advanceTime(10_000)
+  expect(advance).toHaveBeenCalledTimes(1)
   expect(result.current.error).toBeNull()
 
   await advanceTime(10_000)
@@ -134,7 +183,7 @@ test("adventureLoop_ShowsRetryMessage_OnNetworkError_AndClearsOnSuccess", async 
     .mockRejectedValueOnce(new TypeError("Failed to fetch"))
     .mockResolvedValue(emptyResponse)
   const { result } = renderLoop(createFakeApi(advance))
-  await advanceTime(0)
+  await advanceTime(10_000)
   expect(result.current.error).toBe("連線不穩，稍後自動重試")
 
   await advanceTime(10_000)
@@ -144,76 +193,201 @@ test("adventureLoop_ShowsRetryMessage_OnNetworkError_AndClearsOnSuccess", async 
 
 test("adventureLoop_StopsOnUnmount", async () => {
   const advance = vi.fn().mockResolvedValue(emptyResponse)
-  const { unmount } = renderLoop(createFakeApi(advance))
-  await advanceTime(0)
-  const callsBeforeUnmount = advance.mock.calls.length
+  const enterAdventure = vi.fn().mockResolvedValue(offlineResponse)
+  const { unmount } = renderLoop(createFakeApi(advance, enterAdventure))
+  await advanceTime(10_000)
+  const advancesBeforeUnmount = advance.mock.calls.length
 
   unmount()
   await advanceTime(30_000)
   document.dispatchEvent(new Event("visibilitychange"))
 
-  expect(advance).toHaveBeenCalledTimes(callsBeforeUnmount)
+  expect(advance).toHaveBeenCalledTimes(advancesBeforeUnmount)
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
 })
 
-test("adventureLoop_AdvancesWhenTabBecomesVisible", async () => {
+test("adventureLoop_SettlesOfflineAgainWhenTabBecomesVisible", async () => {
   const advance = vi.fn().mockResolvedValue(emptyResponse)
-  renderLoop(createFakeApi(advance))
+  const enterAdventure = vi.fn().mockResolvedValue(offlineResponse)
+  renderLoop(createFakeApi(advance, enterAdventure))
   await advanceTime(0)
 
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange"))
   })
 
-  expect(advance).toHaveBeenCalledTimes(2)
+  expect(enterAdventure).toHaveBeenCalledTimes(2)
+  expect(advance).not.toHaveBeenCalled()
 })
 
-test("adventureLoop_DoesNotPollWhileHidden", async () => {
+test("adventureLoop_SendsNothingWhileHidden_AndSettlesOfflineWhenVisible", async () => {
   const advance = vi.fn().mockResolvedValue(emptyResponse)
-  renderLoop(createFakeApi(advance))
-  await advanceTime(0)
+  const enterAdventure = vi.fn().mockResolvedValue(offlineResponse)
+  renderLoop(createFakeApi(advance, enterAdventure))
+  await advanceTime(10_000)
   expect(advance).toHaveBeenCalledTimes(1)
 
   await setVisibility("hidden")
-  await advanceTime(30_000)
+  await advanceTime(20 * 60_000)
   expect(advance).toHaveBeenCalledTimes(1)
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
 
   await setVisibility("visible")
-  expect(advance).toHaveBeenCalledTimes(2)
+  expect(enterAdventure).toHaveBeenCalledTimes(2)
+  expect(advance).toHaveBeenCalledTimes(1)
 
   await advanceTime(10_000)
-  expect(advance).toHaveBeenCalledTimes(3)
+  expect(advance).toHaveBeenCalledTimes(2)
+})
+
+test("adventureLoop_SettlesOffline_WhenTabBecameVisibleDuringAnAdvance", async () => {
+  let resolveAdvance: (response: AdvanceVo) => void = () => {}
+  const advance = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise<AdvanceVo>((resolve) => {
+          resolveAdvance = resolve
+        }),
+    )
+    .mockResolvedValue(emptyResponse)
+  const enterAdventure = vi.fn().mockResolvedValue(offlineResponse)
+  renderLoop(createFakeApi(advance, enterAdventure))
+  await advanceTime(10_000)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  await setVisibility("hidden")
+  await setVisibility("visible")
+  await act(async () => {
+    resolveAdvance(emptyResponse)
+  })
+  await advanceTime(10_000)
+
+  expect(enterAdventure).toHaveBeenCalledTimes(2)
+  expect(advance).toHaveBeenCalledTimes(1)
+})
+
+test("adventureLoop_RetriesOffline_AfterItFails", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const enterAdventure = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValue(offlineResponse)
+  const { result } = renderLoop(createFakeApi(advance, enterAdventure))
+  await advanceTime(0)
+  expect(result.current.error).toBe("連線不穩，稍後自動重試")
+
+  await advanceTime(10_000)
+
+  expect(enterAdventure).toHaveBeenCalledTimes(2)
+  expect(advance).not.toHaveBeenCalled()
+  expect(result.current.error).toBeNull()
+})
+
+test("adventureLoop_IgnoresOfflineConflict_AndSettlesAgain", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const enterAdventure = vi
+    .fn()
+    .mockRejectedValueOnce(new ApiError(409))
+    .mockResolvedValue(offlineResponse)
+  const { result } = renderLoop(createFakeApi(advance, enterAdventure))
+  await advanceTime(0)
+  expect(result.current.error).toBeNull()
+
+  await advanceTime(10_000)
+
+  expect(enterAdventure).toHaveBeenCalledTimes(2)
+  expect(advance).not.toHaveBeenCalled()
+})
+
+test("adventureLoop_ReturnsTheOfflineResponse", async () => {
+  const { result } = renderLoop(createFakeApi(vi.fn().mockResolvedValue(emptyResponse)))
+  expect(result.current.offline).toBeNull()
+
+  await advanceTime(0)
+
+  expect(result.current.offline).toBe(offlineResponse)
 })
 
 test("adventureLoop_HandsDueItemsToOnItems", async () => {
   const response: AdvanceVo = {
     ...emptyResponse,
-    events: [
-      {
-        type: "encounter",
-        atSeconds: 0,
-        monsterId: "test-wolf",
-        monsterName: "測試寒狼",
-        monsterLevel: 1,
-        monsterHealthPoints: 60,
-        monsterMaxHealthPoints: 60,
-        playerHealthPoints: 120,
-        playerMaxHealthPoints: 120,
-        playerManaPoints: 10,
-        playerMaxManaPoints: 10,
-        petName: null,
-        petMonsterId: null,
-        petGuard: null,
-      },
-    ],
+    events: [wolfEncounter],
   }
   const onItems = vi.fn()
-  const api = createFakeApi(vi.fn().mockResolvedValue(response))
+  const api = createFakeApi(
+    vi.fn().mockResolvedValue(emptyResponse),
+    vi.fn().mockResolvedValue(
+      AdventureOfflineVo.create({
+        ...response,
+        events: [wolfEncounter],
+        offline: offlineResponse.offline,
+      }),
+    ),
+  )
   renderHook(() => useAdventureLoop({ api, playback: new BattlePlayback(character), onItems }))
 
   await advanceTime(100)
 
   expect(onItems).toHaveBeenCalledTimes(1)
   expect(onItems).toHaveBeenCalledWith([{ kind: "event", event: response.events[0] }])
+})
+
+test("adventureLoop_DropsAResponseSentBeforeAMove", async () => {
+  let resolveAdvance: (response: AdvanceVo) => void = () => {}
+  const advance = vi.fn(
+    () =>
+      new Promise<AdvanceVo>((resolve) => {
+        resolveAdvance = resolve
+      }),
+  )
+  const onItems = vi.fn()
+  const onResponse = vi.fn()
+  const api = createFakeApi(advance)
+  const { result } = renderHook(() =>
+    useAdventureLoop({ api, playback: new BattlePlayback(character), onItems, onResponse }),
+  )
+  await advanceTime(10_000)
+  expect(advance).toHaveBeenCalledTimes(1)
+  onResponse.mockClear()
+
+  act(() => result.current.onMoved())
+  await act(async () => {
+    resolveAdvance({ ...emptyResponse, events: [wolfEncounter] })
+  })
+  await advanceTime(100)
+
+  expect(onResponse).not.toHaveBeenCalled()
+  expect(onItems).not.toHaveBeenCalled()
+})
+
+test("adventureLoop_DropsAnOfflineResponseSentBeforeAMove", async () => {
+  let resolveOffline: (response: AdventureOfflineVo) => void = () => {}
+  const enterAdventure = vi.fn(
+    () =>
+      new Promise<AdventureOfflineVo>((resolve) => {
+        resolveOffline = resolve
+      }),
+  )
+  const onResponse = vi.fn()
+  const api = createFakeApi(vi.fn().mockResolvedValue(emptyResponse), enterAdventure)
+  const { result } = renderHook(() =>
+    useAdventureLoop({
+      api,
+      playback: new BattlePlayback(character),
+      onItems: vi.fn(),
+      onResponse,
+    }),
+  )
+  await advanceTime(0)
+
+  act(() => result.current.onMoved())
+  await act(async () => {
+    resolveOffline(offlineResponse)
+  })
+
+  expect(onResponse).not.toHaveBeenCalled()
+  expect(result.current.offline).toBeNull()
 })
 
 test("adventureLoop_RecoversAfterHungRequest", async () => {
@@ -230,7 +404,7 @@ test("adventureLoop_RecoversAfterHungRequest", async () => {
     )
     .mockResolvedValue(emptyResponse)
   const { result } = renderLoop(createFakeApi(advance))
-  await advanceTime(0)
+  await advanceTime(PollIntervalMilliseconds)
   expect(result.current.error).toBeNull()
 
   await advanceTime(RequestTimeoutMilliseconds)

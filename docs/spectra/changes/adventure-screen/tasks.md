@@ -33,13 +33,13 @@
 
 ## 3. 素材
 
-- [ ] 3.1 冒險頁的設計素材與色票（design「Design Source」「硬規則」）。兩張示意圖（主角、怪物）與稿子沿用、但 `frontend/src/assets/` 還沒有的素材，用 `tools/assets` 的 `design` 指令轉成 `frontend/src/assets/adventure/*.webp`；稿子的色碼對不到現有變數的才加進 `frontend/src/ui/theme.css`；`frontend/src/ui/stage/screenImages.ts` 加 `adventureImages()`，並在 `GameScreen` 的預載清單裡。
+- [x] 3.1 冒險頁的設計素材與色票（design「Design Source」「硬規則」）。兩張示意圖（主角、怪物）與稿子沿用、但 `frontend/src/assets/` 還沒有的素材，用 `tools/assets` 的 `design` 指令轉成 `frontend/src/assets/adventure/*.webp`；稿子的色碼對不到現有變數的才加進 `frontend/src/ui/theme.css`；`frontend/src/ui/stage/screenImages.ts` 加 `adventureImages()`，並在 `GameScreen` 的預載清單裡。
   - 先寫失敗測試 `screenImages.test.ts`：`adventureImages()` 包含兩張示意圖與地圖底圖。
   - 驗證：測試全綠、`theme.test.ts` 全綠；`grep -rnE "#[0-9A-Fa-f]{3,8}\b" frontend/src/ui/adventure` 沒有結果（色碼只在 `theme.css`）。
 
 ## 4. 輪詢
 
-- [ ] 4.1 [after: 2.7] 進頁面先結算、之後才輪詢（需求「Settling on entry and polling」「Town makes no adventure requests」；design「進頁面先打 offline，回來前不輪詢」「移動後丟掉舊回應」）。改 `frontend/src/ui/useAdventureLoop.ts`，回傳離開期間的回應與「移動完成」時要呼叫的函式。
+- [x] 4.1 [after: 2.7] 進頁面先結算、之後才輪詢（需求「Settling on entry and polling」「Town makes no adventure requests」；design「進頁面先打 offline，回來前不輪詢」「移動後丟掉舊回應」）。改 `frontend/src/ui/useAdventureLoop.ts`，回傳離開期間的回應與「移動完成」時要呼叫的函式。
   - 先寫失敗測試 `useAdventureLoop.test.tsx`，一次一條：掛載只送一次 offline、回應前不送 advance；offline 成功後過一個間隔送 advance；隱藏時不送、變可見時送 offline；offline 失敗（非 409）下一輪重送 offline、不送 advance；409 不顯示錯誤；移動前送出的 advance 在移動後才回來時整包丟掉；卸載後不再送。
   - 驗證：測試全綠。
 
