@@ -8,10 +8,11 @@ export type CombatSide = (typeof combatSides)[number]
 // atSeconds 是相對於這批事件起點的秒數
 type EventBase<Type extends string> = { readonly type: Type; readonly atSeconds: number }
 
-// petName、petMonsterId 只在帶寵物出戰時才有值
+// petName、petMonsterId、petGuard（剩餘代擋量）只在帶寵物出戰時才有值
 export type EncounterEvent = EventBase<"encounter"> & {
   readonly monsterId: string
   readonly monsterName: string
+  readonly monsterLevel: number
   readonly monsterHealthPoints: number
   readonly monsterMaxHealthPoints: number
   readonly playerHealthPoints: number
@@ -20,6 +21,7 @@ export type EncounterEvent = EventBase<"encounter"> & {
   readonly playerMaxManaPoints: number
   readonly petName: string | null
   readonly petMonsterId: string | null
+  readonly petGuard: number | null
 }
 
 export type RoundEvent = EventBase<"round"> & { readonly round: number }
@@ -176,6 +178,10 @@ export type AdvanceSummary = {
   readonly missionKills: number
   readonly petsCaptured: number
   readonly escapes: number
+  // 住宿次數、住宿總花費、付不起住宿而扣經驗的次數
+  readonly rests: number
+  readonly restCost: number
+  readonly restPenalties: number
 }
 
 export type MercenaryFight = {
@@ -221,7 +227,7 @@ export class AdvanceVo {
   // 只在目前地區是禁區且有通行證時有值（可能已過期）
   readonly areaPassExpiresAt: Date | null
 
-  private constructor(params: AdvanceVoParams) {
+  protected constructor(params: AdvanceVoParams) {
     this.events = params.events
     this.summary = params.summary
     this.eventsCoverAll = params.eventsCoverAll
@@ -232,5 +238,52 @@ export class AdvanceVo {
 
   static create(params: AdvanceVoParams): AdvanceVo {
     return new AdvanceVo(params)
+  }
+}
+
+export type OfflineItem = {
+  readonly itemId: string
+  readonly name: string
+  readonly quantity: number
+}
+
+// progress、required 是各目標的合計；targetsMet 表示每個目標都滿了
+export type OfflineMission = {
+  readonly missionId: string
+  readonly title: string
+  readonly progress: number
+  readonly required: number
+  readonly targetsMet: boolean
+}
+
+export type OfflineCapture = {
+  readonly monsterId: string
+  readonly name: string
+  readonly quantity: number
+}
+
+// awaySeconds 是上次結算到現在的秒數（不受 24 小時上限影響）；capped 表示超過上限、最舊的時間被捨棄；
+// items 同名不同編號的道具分開列
+export type OfflineReport = {
+  readonly awaySeconds: number
+  readonly capped: boolean
+  readonly levelBefore: number
+  readonly items: readonly OfflineItem[]
+  readonly discardedItems: number
+  readonly missions: readonly OfflineMission[]
+  readonly captured: readonly OfflineCapture[]
+}
+
+// 進冒險頁時的離線結算（來自 /api/adventure/offline）：推進的全部欄位加上離開期間報告
+export class AdventureOfflineVo extends AdvanceVo {
+  readonly offline: OfflineReport
+
+  private constructor(params: AdvanceVoParams & { offline: OfflineReport }) {
+    super(params)
+    this.offline = params.offline
+  }
+
+  static override create(params: AdvanceVoParams & { offline: OfflineReport }): AdventureOfflineVo {
+    return new AdventureOfflineVo(params)
   }
 }

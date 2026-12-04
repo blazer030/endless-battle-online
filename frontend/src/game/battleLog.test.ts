@@ -24,6 +24,7 @@ const encounter = (overrides: Partial<EncounterEvent> = {}) =>
     type: "encounter",
     monsterId: "slime",
     monsterName: "史萊姆",
+    monsterLevel: 1,
     monsterHealthPoints: 10,
     monsterMaxHealthPoints: 10,
     playerHealthPoints: 20,
@@ -32,6 +33,7 @@ const encounter = (overrides: Partial<EncounterEvent> = {}) =>
     playerMaxManaPoints: 5,
     petName: null,
     petMonsterId: null,
+    petGuard: null,
     ...overrides,
   })
 

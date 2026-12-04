@@ -12,6 +12,7 @@ function encounter(atSeconds: number): BattleEvent {
     atSeconds,
     monsterId: "test-wolf",
     monsterName: "測試寒狼",
+    monsterLevel: 1,
     monsterHealthPoints: 60,
     monsterMaxHealthPoints: 60,
     playerHealthPoints: 120,
@@ -20,6 +21,7 @@ function encounter(atSeconds: number): BattleEvent {
     playerMaxManaPoints: 10,
     petName: null,
     petMonsterId: null,
+    petGuard: null,
   }
 }
 

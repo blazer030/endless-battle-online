@@ -1,10 +1,12 @@
 import { attackKinds } from "../game/character"
 import {
   AdvanceVo,
+  AdventureOfflineVo,
   combatSides,
   type AdvanceSummary,
   type BattleEvent,
   type MercenaryReport,
+  type OfflineReport,
 } from "../game/battleEvents"
 import { CharacterConverter, toBaseStats } from "./characterData"
 import {
@@ -58,6 +60,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         atSeconds,
         monsterId: text("monsterId"),
         monsterName: text("monsterName"),
+        monsterLevel: number("monsterLevel"),
         monsterHealthPoints: number("monsterHealthPoints"),
         monsterMaxHealthPoints: number("monsterMaxHealthPoints"),
         playerHealthPoints: number("playerHealthPoints"),
@@ -66,6 +69,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         playerMaxManaPoints: number("playerMaxManaPoints"),
         petName: nullableText("petName"),
         petMonsterId: nullableText("petMonsterId"),
+        petGuard: parseNullableNumber(dto.petGuard, `${path}.petGuard`),
       }
     case "round":
       return { type, atSeconds, round: number("round") }
@@ -225,6 +229,9 @@ const toSummary = (value: unknown, path: string): AdvanceSummary => {
     missionKills: number("missionKills"),
     petsCaptured: number("petsCaptured"),
     escapes: number("escapes"),
+    rests: number("rests"),
+    restCost: number("restCost"),
+    restPenalties: number("restPenalties"),
   }
 }
 
@@ -254,20 +261,70 @@ const toMercenaryReport = (value: unknown, path: string): MercenaryReport => {
   }
 }
 
+const toOfflineReport = (value: unknown, path: string): OfflineReport => {
+  const dto = parseObject(value, path)
+  const number = (key: string) => parseNumber(dto[key], `${path}.${key}`)
+  return {
+    awaySeconds: number("awaySeconds"),
+    capped: parseBoolean(dto.capped, `${path}.capped`),
+    levelBefore: number("levelBefore"),
+    items: parseArray(dto.items, `${path}.items`, (item, itemPath) => {
+      const row = parseObject(item, itemPath)
+      return {
+        itemId: parseString(row.itemId, `${itemPath}.itemId`),
+        name: parseString(row.name, `${itemPath}.name`),
+        quantity: parseNumber(row.quantity, `${itemPath}.quantity`),
+      }
+    }),
+    discardedItems: number("discardedItems"),
+    missions: parseArray(dto.missions, `${path}.missions`, (item, itemPath) => {
+      const row = parseObject(item, itemPath)
+      return {
+        missionId: parseString(row.missionId, `${itemPath}.missionId`),
+        title: parseString(row.title, `${itemPath}.title`),
+        progress: parseNumber(row.progress, `${itemPath}.progress`),
+        required: parseNumber(row.required, `${itemPath}.required`),
+        targetsMet: parseBoolean(row.targetsMet, `${itemPath}.targetsMet`),
+      }
+    }),
+    captured: parseArray(dto.captured, `${path}.captured`, (item, itemPath) => {
+      const row = parseObject(item, itemPath)
+      return {
+        monsterId: parseString(row.monsterId, `${itemPath}.monsterId`),
+        name: parseString(row.name, `${itemPath}.name`),
+        quantity: parseNumber(row.quantity, `${itemPath}.quantity`),
+      }
+    }),
+  }
+}
+
+const toAdvanceParams = (value: unknown, path: string) => {
+  const dto = parseObject(value, path)
+  return {
+    events: parseArray(dto.events, `${path}.events`, toEvent),
+    summary: toSummary(dto.summary, `${path}.summary`),
+    eventsCoverAll: parseBoolean(dto.eventsCoverAll, `${path}.eventsCoverAll`),
+    character: CharacterConverter.toVo(dto.character, `${path}.character`),
+    mercenary:
+      dto.mercenary === null ? null : toMercenaryReport(dto.mercenary, `${path}.mercenary`),
+    areaPassExpiresAt:
+      dto.areaPassExpiresAt === null
+        ? null
+        : parseTimestamp(dto.areaPassExpiresAt, `${path}.areaPassExpiresAt`),
+  }
+}
+
 export const AdvanceConverter = {
   toVo(value: unknown, path = "advance"): AdvanceVo {
-    const dto = parseObject(value, path)
-    return AdvanceVo.create({
-      events: parseArray(dto.events, `${path}.events`, toEvent),
-      summary: toSummary(dto.summary, `${path}.summary`),
-      eventsCoverAll: parseBoolean(dto.eventsCoverAll, `${path}.eventsCoverAll`),
-      character: CharacterConverter.toVo(dto.character, `${path}.character`),
-      mercenary:
-        dto.mercenary === null ? null : toMercenaryReport(dto.mercenary, `${path}.mercenary`),
-      areaPassExpiresAt:
-        dto.areaPassExpiresAt === null
-          ? null
-          : parseTimestamp(dto.areaPassExpiresAt, `${path}.areaPassExpiresAt`),
+    return AdvanceVo.create(toAdvanceParams(value, path))
+  },
+}
+
+export const AdventureOfflineConverter = {
+  toVo(value: unknown, path = "adventure"): AdventureOfflineVo {
+    return AdventureOfflineVo.create({
+      ...toAdvanceParams(value, path),
+      offline: toOfflineReport(parseObject(value, path).offline, `${path}.offline`),
     })
   },
 }

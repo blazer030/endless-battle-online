@@ -27,6 +27,7 @@ const createFakeApi = (advance: ApiClient["advance"]): ApiClient => ({
   getAccount: vi.fn().mockResolvedValue({ accountId: 1, username: "tester" }),
   createCharacter: vi.fn(),
   advance,
+  enterAdventure: vi.fn(),
   getPublicJobs: vi.fn(),
   getCreationOptions: vi.fn(),
   getJobs: vi.fn(),
@@ -192,6 +193,7 @@ test("adventureLoop_HandsDueItemsToOnItems", async () => {
         atSeconds: 0,
         monsterId: "test-wolf",
         monsterName: "測試寒狼",
+        monsterLevel: 1,
         monsterHealthPoints: 60,
         monsterMaxHealthPoints: 60,
         playerHealthPoints: 120,
@@ -200,6 +202,7 @@ test("adventureLoop_HandsDueItemsToOnItems", async () => {
         playerMaxManaPoints: 10,
         petName: null,
         petMonsterId: null,
+        petGuard: null,
       },
     ],
   }

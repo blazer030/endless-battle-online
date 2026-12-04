@@ -1,6 +1,6 @@
 ## 1. 資料與轉換層
 
-- [ ] 1.1 前端讀得到 `adventure-screen-api` 的新資料（design「Implementation Contract」的介面）。開始前先確認 `adventure-screen-api` 已完成、`frontend/src/api/schema.ts` 已有 `/api/adventure/offline`；沒有就停下回報。
+- [x] 1.1 前端讀得到 `adventure-screen-api` 的新資料（design「Implementation Contract」的介面）。開始前先確認 `adventure-screen-api` 已完成、`frontend/src/api/schema.ts` 已有 `/api/adventure/offline`；沒有就停下回報。
   - 先寫失敗測試，一次一條，再實作：
     - `frontend/src/api/adventureData.test.ts`：`summary` 轉出 `rests`、`restCost`、`restPenalties`；`encounter` 轉出 `monsterLevel` 與 `petGuard`（沒帶寵物為 `null`）；offline 回應轉成 `AdventureOfflineVo`（`AdvanceVo` 的欄位加 `offline` 的七個欄位）；`offline` 缺欄位時丟 `ParseError` 並指出路徑。
     - `frontend/src/api/worldData.test.ts`：地點與小地區都轉出 `monsters`（`monsterId`、`name`、`level`、`frequency`），`frequency` 不是 `Common`／`Rare` 時丟 `ParseError`。

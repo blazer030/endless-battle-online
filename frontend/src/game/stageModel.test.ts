@@ -15,6 +15,7 @@ const encounter: EncounterEvent = {
   type: "encounter",
   monsterId: "snow-sprite",
   monsterName: "雪精",
+  monsterLevel: 1,
   monsterHealthPoints: 90,
   monsterMaxHealthPoints: 100,
   playerHealthPoints: 150,
@@ -23,6 +24,7 @@ const encounter: EncounterEvent = {
   playerMaxManaPoints: 20,
   petName: null,
   petMonsterId: null,
+  petGuard: null,
   atSeconds: 0,
 }
 
@@ -75,6 +77,7 @@ const withPet = (event: EncounterEvent): EncounterEvent => ({
   ...event,
   petName: "小狼",
   petMonsterId: "wolf",
+  petGuard: 10,
 })
 
 const petGuard = (overrides: Partial<PetGuardEvent> = {}): BattleEvent => ({

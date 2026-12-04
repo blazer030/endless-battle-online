@@ -1,4 +1,10 @@
-import { recommendations, WorldAreaVo, type WorldPlace } from "../game/world"
+import {
+  monsterFrequencies,
+  recommendations,
+  WorldAreaVo,
+  type PlaceMonster,
+  type WorldPlace,
+} from "../game/world"
 import {
   parseArray,
   parseBoolean,
@@ -8,6 +14,17 @@ import {
   parseString,
   parseTimestamp,
 } from "./parse"
+
+const toMonsters = (value: unknown, path: string): PlaceMonster[] =>
+  parseArray(value, path, (item, itemPath) => {
+    const monster = parseObject(item, itemPath)
+    return {
+      monsterId: parseString(monster.monsterId, `${itemPath}.monsterId`),
+      name: parseString(monster.name, `${itemPath}.name`),
+      level: parseNumber(monster.level, `${itemPath}.level`),
+      frequency: parseOneOf(monster.frequency, monsterFrequencies, `${itemPath}.frequency`),
+    }
+  })
 
 const toPlace = (value: unknown, path: string): WorldPlace => {
   const dto = parseObject(value, path)
@@ -20,6 +37,7 @@ const toPlace = (value: unknown, path: string): WorldPlace => {
       return {
         index: parseNumber(subPlace.index, `${itemPath}.index`),
         name: parseString(subPlace.name, `${itemPath}.name`),
+        monsters: toMonsters(subPlace.monsters, `${itemPath}.monsters`),
       }
     }),
     recommended: {
@@ -34,6 +52,7 @@ const toPlace = (value: unknown, path: string): WorldPlace => {
       dto.passExpiresAt === null
         ? null
         : parseTimestamp(dto.passExpiresAt, `${path}.passExpiresAt`),
+    monsters: toMonsters(dto.monsters, `${path}.monsters`),
   }
 }
 

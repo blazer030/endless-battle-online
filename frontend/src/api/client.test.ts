@@ -524,6 +524,28 @@ test("getBuffs_GetsTheActiveBuffs", async () => {
   )
 })
 
+test("enterAdventure_PostsOfflineAndReadsTheReport", async () => {
+  const offline = {
+    awaySeconds: 720,
+    capped: false,
+    levelBefore: 1,
+    items: [],
+    discardedItems: 0,
+    missions: [],
+    captured: [],
+  }
+  const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ...advanceBody, offline }))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  const result = await client.enterAdventure()
+
+  expect(result.offline).toEqual(offline)
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/adventure/offline",
+    expect.objectContaining({ method: "POST" }),
+  )
+})
+
 test("getInn_GetsRoomsAndLodging", async () => {
   const inn = { rooms: [], lodging: null, restFee: 0 }
   const fetchMock = vi.fn().mockResolvedValue(jsonResponse(inn))

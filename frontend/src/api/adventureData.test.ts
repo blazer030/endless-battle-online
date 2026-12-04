@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import { makeCharacter } from "../test/fixtures"
-import { AdvanceConverter } from "./adventureData"
+import { AdvanceConverter, AdventureOfflineConverter } from "./adventureData"
 import { ParseError } from "./parse"
 
 const growth = {
@@ -20,6 +20,7 @@ const eventDtos = [
     atSeconds: 0,
     monsterId: "monster-1",
     monsterName: "史萊姆",
+    monsterLevel: 5,
     monsterHealthPoints: 32,
     monsterMaxHealthPoints: 32,
     playerHealthPoints: 300,
@@ -28,6 +29,7 @@ const eventDtos = [
     playerMaxManaPoints: 91,
     petName: null,
     petMonsterId: null,
+    petGuard: null,
   },
   { type: "round", atSeconds: 0, round: 1 },
   {
@@ -133,6 +135,9 @@ const summary = {
   missionKills: 1,
   petsCaptured: 1,
   escapes: 0,
+  rests: 2,
+  restCost: 40,
+  restPenalties: 1,
 }
 
 const advanceDto = {
@@ -209,4 +214,44 @@ test("AdvanceConverter_IgnoresUnknownFields", () => {
   const events = [{ ...eventDtos[1], weather: "rain" }]
 
   expect(AdvanceConverter.toVo({ ...advanceDto, events }).events).toEqual([eventDtos[1]])
+})
+
+const offline = {
+  awaySeconds: 720,
+  capped: false,
+  levelBefore: 11,
+  items: [
+    { itemId: "item-56", name: "冒險靴", quantity: 1 },
+    { itemId: "item-57", name: "冒險靴", quantity: 1 },
+  ],
+  discardedItems: 2,
+  missions: [
+    { missionId: "mission-1", title: "討伐史萊姆", progress: 3, required: 3, targetsMet: true },
+  ],
+  captured: [{ monsterId: "monster-1", name: "史萊姆", quantity: 1 }],
+}
+
+test("AdventureOfflineConverter_ConvertsTheAdvanceFieldsAndTheOfflineReport", () => {
+  const vo = AdventureOfflineConverter.toVo({ ...advanceDto, offline })
+
+  expect(vo.events).toEqual(eventDtos)
+  expect(vo.summary).toEqual(summary)
+  expect(vo.areaPassExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
+  expect(vo.offline).toEqual(offline)
+})
+
+test("AdventureOfflineConverter_MissingOfflineFieldNamesThePath", () => {
+  const { quantity: _removed, ...item } = offline.items[0]
+  void _removed
+  const dto = { ...advanceDto, offline: { ...offline, items: [item] } }
+
+  let failure: unknown
+  try {
+    AdventureOfflineConverter.toVo(dto)
+  } catch (error) {
+    failure = error
+  }
+
+  expect(failure).toBeInstanceOf(ParseError)
+  expect((failure as ParseError).path).toBe("adventure.offline.items[0].quantity")
 })

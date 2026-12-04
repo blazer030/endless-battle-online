@@ -6,8 +6,16 @@ const plainDto = {
   id: 1,
   name: "中央平原",
   subPlaces: [
-    { index: 1, name: "香茅綠地" },
-    { index: 2, name: "綠風草地" },
+    {
+      index: 1,
+      name: "香茅綠地",
+      monsters: [{ monsterId: "monster-1", name: "史萊姆", level: 1, frequency: "Common" }],
+    },
+    {
+      index: 2,
+      name: "綠風草地",
+      monsters: [{ monsterId: "monster-9", name: "飛兔", level: 4, frequency: "Rare" }],
+    },
   ],
   recommended: { minimum: 1, maximum: 10 },
   restricted: false,
@@ -15,6 +23,10 @@ const plainDto = {
   recommendation: "Recommended",
   keys: 0,
   passExpiresAt: null,
+  monsters: [
+    { monsterId: "monster-1", name: "史萊姆", level: 1, frequency: "Common" },
+    { monsterId: "monster-9", name: "飛兔", level: 4, frequency: "Rare" },
+  ],
 }
 
 const restrictedDto = {
@@ -64,4 +76,13 @@ test("WorldConverter_IgnoresAnUnknownFieldOnAPlace", () => {
 
   expect(area.places[0]).toEqual(plainDto)
   expect(area.places[0]).not.toHaveProperty("weather")
+})
+
+test("WorldConverter_RejectsAnUnknownMonsterFrequency", () => {
+  const monsters = [{ monsterId: "monster-1", name: "史萊姆", level: 1, frequency: "Legendary" }]
+  const place = { ...plainDto, monsters }
+
+  expect(parseFailure({ ...areaDto, places: [place] }).path).toBe(
+    "area.places[0].monsters[0].frequency",
+  )
 })

@@ -78,6 +78,9 @@ export const makeSummary = (overrides: Partial<AdvanceSummary> = {}): AdvanceSum
   skillsCast: 0,
   drops: 0,
   potionsUsed: 0,
+  rests: 0,
+  restCost: 0,
+  restPenalties: 0,
   escapes: 0,
   ...overrides,
 })
@@ -123,6 +126,7 @@ export const makePlace = (overrides: Partial<WorldPlace> & Pick<WorldPlace, "id"
     subPlaces: (subPlaceNames[overrides.id] ?? []).map((name, index) => ({
       index: index + 1,
       name,
+      monsters: [],
     })),
     recommended: { minimum: 1, maximum: 10 },
     restricted: false,
@@ -130,6 +134,7 @@ export const makePlace = (overrides: Partial<WorldPlace> & Pick<WorldPlace, "id"
     recommendation: "None",
     keys: 0,
     passExpiresAt: null,
+    monsters: [],
     ...overrides,
   }
   return place

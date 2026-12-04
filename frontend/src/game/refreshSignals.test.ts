@@ -112,6 +112,7 @@ describe("refreshSignalsFor", () => {
       atSeconds: 0,
       monsterId: "test-wolf",
       monsterName: "測試寒狼",
+      monsterLevel: 1,
       monsterHealthPoints: 60,
       monsterMaxHealthPoints: 60,
       playerHealthPoints: 120,
@@ -120,6 +121,7 @@ describe("refreshSignalsFor", () => {
       playerMaxManaPoints: 10,
       petName: null,
       petMonsterId: null,
+      petGuard: null,
     })
     expect(refreshSignalsFor([encounter, reward(2, [drop(false)])])).toEqual({ skills: true })
   })

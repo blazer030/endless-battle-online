@@ -6,11 +6,27 @@ export const recommendations = ["Recommended", "TooHard", "TooEasy", "None"] as 
 // 只是提示，移動不看等級；禁區為 None
 export type Recommendation = (typeof recommendations)[number]
 
-export type SubPlace = { readonly index: number; readonly name: string }
+export const monsterFrequencies = ["Common", "Rare"] as const
+export type MonsterFrequency = (typeof monsterFrequencies)[number]
+
+export type PlaceMonster = {
+  readonly monsterId: string
+  readonly name: string
+  readonly level: number
+  readonly frequency: MonsterFrequency
+}
+
+// monsters 是這個小地區會出現的怪物
+export type SubPlace = {
+  readonly index: number
+  readonly name: string
+  readonly monsters: readonly PlaceMonster[]
+}
 
 export type LevelRange = { readonly minimum: number; readonly maximum: number }
 
-// keys 是背包裡這個地區的鑰匙數，passExpiresAt 是通行證到期時刻（可能已過期），兩者只有禁區才有意義
+// keys 是背包裡這個地區的鑰匙數，passExpiresAt 是通行證到期時刻（可能已過期），兩者只有禁區才有意義；
+// monsters 是沒選小地區時整個地點會出現的怪物
 export type WorldPlace = {
   readonly id: number
   readonly name: string
@@ -21,6 +37,7 @@ export type WorldPlace = {
   readonly recommendation: Recommendation
   readonly keys: number
   readonly passExpiresAt: Date | null
+  readonly monsters: readonly PlaceMonster[]
 }
 
 type WorldAreaVoParams = { id: string; name: string; places: WorldPlace[] }
