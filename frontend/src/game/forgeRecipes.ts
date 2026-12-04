@@ -196,7 +196,7 @@ const StonesPerPair = 2
 const LevelSuffix = /LV(\d+)$/
 
 // 精鍊石名稱都以「LV{等級}」結尾；前端沒有道具表，高一級的名稱從目前的推
-const nextLevelName = (stone: InventoryItem, nextLevel: number) =>
+export const nextLevelName = (stone: InventoryItem, nextLevel: number) =>
   LevelSuffix.test(stone.name)
     ? stone.name.replace(LevelSuffix, `LV${nextLevel}`)
     : `Lv ${nextLevel} 精鍊石`
