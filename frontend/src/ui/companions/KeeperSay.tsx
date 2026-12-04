@@ -10,7 +10,10 @@ export type SpeakerLine = { keeper: Speaker; text: string; failed: boolean }
 
 // 管理人傳話：頭像＋一句，失敗的那句偏紅
 export const KeeperSay = ({ line }: { line: SpeakerLine }) => (
-  <div className={`keeper-say${line.failed ? " keeper-say--failed" : ""}`} role="status">
+  <div
+    className={`keeper-say${line.failed ? " keeper-say--failed" : ""}`}
+    role={line.failed ? "alert" : "status"}
+  >
     <span className={`keeper-say__face keeper-say__face--${line.keeper}`} aria-hidden="true" />
     <p>{line.text}</p>
   </div>

@@ -13,6 +13,7 @@ import type { MercenaryOverviewVo } from "../../game/mercenaries"
 import type { PetsVo } from "../../game/pets"
 import { CompanionsEntranceFadeSeconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { Seal } from "../title/Seal"
 import { BackButton } from "./BackButton"
 import { HallPage } from "./HallPage"
@@ -156,6 +157,7 @@ export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: 
           }}
         />
       )}
+      {entrance === null && <LoadingStatus />}
       <BackButton label="城門" onClick={onBack} />
     </div>
   )

@@ -116,12 +116,14 @@ test("RetryAfterLoadFailure", async () => {
   await renderHonour(api)
 
   expect(clerk().textContent).toBe("哎呀，帳冊一時\n翻不到了……")
+  expect(clerk()).toHaveAttribute("role", "alert")
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
   await flush()
 
   expect(screen.queryByRole("button", { name: "再試一次" })).not.toBeInTheDocument()
   expect(medalButton("大陸勳章")).toHaveTextContent("14")
   expect(clerk().textContent).toBe("歡迎來到勳章所！\n今天想兌換些什麼呢？")
+  expect(clerk()).toHaveAttribute("role", "status")
 })
 
 // 規格 honour-screen：No adventure requests

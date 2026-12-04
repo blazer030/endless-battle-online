@@ -19,6 +19,7 @@ import {
 import { useStage } from "../stage/stageContext"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { MissionBoard } from "./MissionBoard"
 import { MissionHand } from "./MissionHand"
@@ -281,6 +282,7 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
           onClose={closeSheet}
         />
       )}
+      {board === null && <LoadingStatus />}
       <ActionWait feedback={feedback} />
     </div>
   )

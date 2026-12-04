@@ -6,6 +6,7 @@ import {
   activeRoom,
   innCounterTop,
   innkeeperLine,
+  isInnkeeperFailure,
   InnVo,
   replaceNotice,
   roomEffect,
@@ -19,6 +20,7 @@ import { canAfford } from "../../game/inventory"
 import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { ContentImage } from "../ContentImage"
 import { useStage } from "../stage/stageContext"
@@ -153,7 +155,12 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
           onBack()
         }}
       />
-      <p className="inn__bubble" data-testid="innkeeper-line" aria-live="polite">
+      <p
+        className="inn__bubble"
+        data-testid="innkeeper-line"
+        role={isInnkeeperFailure(event) ? "alert" : undefined}
+        aria-live={isInnkeeperFailure(event) ? undefined : "polite"}
+      >
         <span key={`${event?.kind ?? "greet"}-${stay !== undefined}`}>
           {innkeeperLine(event, stay !== undefined)}
         </span>
@@ -338,6 +345,7 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
           </>
         )}
       </section>
+      {inn === null && !loadFailed && <LoadingStatus />}
       <ActionWait feedback={feedback} />
     </div>
   )

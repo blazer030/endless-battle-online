@@ -26,6 +26,7 @@ import { CounterHeader, KeeperSay } from "./KeeperSay"
 import { PenButton } from "./PenButton"
 import { RenameField } from "./RenameField"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useKeeperPage } from "./useKeeperPage"
 import purse from "../../assets/town/purse.webp"
 
@@ -515,6 +516,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
           </>
         )}
       </section>
+      {view === null && !loadFailed && <LoadingStatus />}
       <ActionWait feedback={feedback} />
     </section>
   )

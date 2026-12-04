@@ -9,6 +9,7 @@ import {
   bagWith,
   bonusOf,
   createBagApi,
+  demoBag,
   fighter,
   ironOre,
   makeBagItem,
@@ -133,6 +134,25 @@ test("LoadsTheInventoryAndTheCharacterOnOpen", async () => {
   expect(api.getInventory).toHaveBeenCalledTimes(1)
   expect(api.getMyCharacter).toHaveBeenCalledTimes(1)
   expect(onCharacterChange).toHaveBeenCalledWith(fighter)
+})
+
+// 規格 action-feedback「Loading and failures are announced」：讀取中恰有一個看不見的「讀取中」，讀完就拿掉
+test("BagScreen_AnnouncesLoading", async () => {
+  let answer: (inventory: InventoryVo) => void = () => undefined
+  const getInventory = vi.fn(
+    () =>
+      new Promise<InventoryVo>((resolve) => {
+        answer = resolve
+      }),
+  )
+  await renderBag({ api: createBagApi({ getInventory }) })
+
+  expect(screen.getAllByRole("status", { name: "讀取中" })).toHaveLength(1)
+
+  answer(demoBag())
+  await flush()
+
+  expect(screen.queryByRole("status", { name: "讀取中" })).not.toBeInTheDocument()
 })
 
 // 讀取中：裝備欄空著不能點、12 個空格沒有「＋」、排序鈕停用

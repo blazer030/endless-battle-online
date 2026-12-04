@@ -35,6 +35,7 @@ import {
 } from "../../game/inventory"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BagNoticeMilliseconds } from "../../motion/timings"
@@ -567,6 +568,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
           {notice.text}
         </div>
       )}
+      {load === null && <LoadingStatus />}
       <ActionWait feedback={feedback} />
       {failure !== null && <FailurePopup text={failure} onClose={closeFailure} />}
     </div>

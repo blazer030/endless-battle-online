@@ -21,6 +21,7 @@ import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
@@ -270,6 +271,7 @@ export const ShopScreen = ({
       style={{ "--h": `${stage.height}px` } as CSSProperties}
     >
       <Money data={data} className="shop__money" />
+      {load === null && <LoadingStatus />}
       <BackButton label="市集" onClick={onBack} />
       <h2 className="shop__title">
         <i />

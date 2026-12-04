@@ -17,6 +17,7 @@ import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { HonourRack } from "./HonourRack"
 import { HonourSheet } from "./HonourSheet"
@@ -158,7 +159,7 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
       {atCounter && (
         <p
           className={`honour__bubble${greeting.failed ? " honour__bubble--failed" : ""}`}
-          role="status"
+          role={greeting.failed ? "alert" : "status"}
           data-testid="clerk-line"
         >
           {greeting.text}
@@ -227,6 +228,7 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
       ) : (
         <BackButton label="櫃檯" disabled={busy} onClick={backToCounter} />
       )}
+      {shop === null && <LoadingStatus />}
       <ActionWait feedback={feedback} />
     </div>
   )

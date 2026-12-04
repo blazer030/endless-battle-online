@@ -22,6 +22,7 @@ import {
 } from "../../render/forgeLedgerBook"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { useStage } from "../stage/stageContext"
@@ -415,6 +416,7 @@ export const ForgeScreen = ({
             renderHoles={(item) => <CellHoles item={item} />}
           />
         ))}
+      {load === null && <LoadingStatus />}
       <ActionWait feedback={feedback} />
       {failure !== null && <FailurePopup text={failure} onClose={() => setFailure(null)} />}
     </div>

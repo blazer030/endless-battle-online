@@ -358,6 +358,7 @@ test("InnScreen_LoadFailureShowsOnlyTheRetrySeal", async () => {
   expect(screen.queryByRole("tablist")).not.toBeInTheDocument()
   expect(screen.queryByRole("region", { name: "目前入住" })).not.toBeInTheDocument()
   expect(bubble()).toHaveTextContent("哎呀，今天的房帳一時找不到……")
+  expect(bubble()).toHaveAttribute("role", "alert")
 })
 
 // 規格 inn-screen：Retry after a failed load

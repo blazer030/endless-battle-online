@@ -70,6 +70,8 @@ const renderStable = async ({
 
 const fruit = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) })
 const say = () => screen.getByRole("status")
+// 失敗的那句是 alert
+const failedSay = () => screen.getByRole("alert")
 const bar = (label: string) => screen.getByRole("progressbar", { name: label })
 
 beforeEach(() => {
@@ -211,8 +213,8 @@ test("FeedingRejectedOverOwnerIsSpoken", async () => {
   fireEvent.click(fruit("中級活力果實"))
   await flush()
 
-  expect(say()).toHaveTextContent("再吃下去，牠就要比你還強了呢。")
-  expect(say()).toHaveClass("keeper-say--failed")
+  expect(failedSay()).toHaveTextContent("再吃下去，牠就要比你還強了呢。")
+  expect(failedSay()).toHaveClass("keeper-say--failed")
 })
 
 // 規格 companions-screen：Keepers speak——錢不夠時重讀角色
@@ -224,7 +226,7 @@ test("NotEnoughMoneyReloadsTheCharacter", async () => {
   fireEvent.click(fruit("初級活力果實"))
   await flush()
 
-  expect(say()).toHaveTextContent("哎呀，這顆果實的錢好像不太夠。")
+  expect(failedSay()).toHaveTextContent("哎呀，這顆果實的錢好像不太夠。")
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("15")
 })
 
@@ -289,7 +291,7 @@ test("StablePage_LoadFailureUsesTheEntranceLine", async () => {
   vi.mocked(api.getPets).mockRejectedValueOnce(new TypeError("Failed to fetch"))
   await renderStable({ api })
 
-  expect(say()).toHaveTextContent("咦，獸欄的名簿一下子找不到了……")
+  expect(failedSay()).toHaveTextContent("咦，獸欄的名簿一下子找不到了……")
   expect(screen.queryByRole("group", { name: "果實" })).not.toBeInTheDocument()
   expect(screen.queryByText(/寵物 \d/)).not.toBeInTheDocument()
   const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")

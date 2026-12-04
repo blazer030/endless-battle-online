@@ -34,6 +34,7 @@ import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
 import purse from "../../assets/town/purse.webp"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { Popup } from "../feedback/Popup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
@@ -293,14 +294,14 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
         {/* 換分頁時重新掛載，捲動從頂端開始 */}
         <div key={page} className="character__page">
           {load === null && (
-            <div className="character__blank" aria-label="讀取中">
+            <div className="character__blank" aria-hidden="true">
               {Array.from({ length: 8 }, (_, index) => (
                 <i key={index} />
               ))}
             </div>
           )}
           {load === "failed" && (
-            <div className="character__failed">
+            <div className="character__failed" role="alert">
               <p className="character__failed-line">登記證的資料讀不到。</p>
               <Seal
                 className="character__retry"
@@ -358,6 +359,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
         <JobChangedPopup popup={result.popup} onClose={closeResult} />
       )}
       {result?.kind === "failure" && <FailurePopup text={result.text} onClose={closeResult} />}
+      {load === null && <LoadingStatus />}
       <ActionWait feedback={feedback} />
 
       {askingSignOut && data !== null && (

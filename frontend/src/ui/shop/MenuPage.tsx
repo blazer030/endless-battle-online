@@ -12,6 +12,7 @@ import { goodsOf, priceTooHigh, rowEffect, rowRequirement, type ShopInfo } from 
 import { ItemPicture } from "../bag/BagCell"
 import { categoryIcons } from "../bag/categoryIcons"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { Seal } from "../title/Seal"
 import { PurchaseCard } from "./PurchaseCard"
 import purse from "../../assets/town/purse.webp"
@@ -174,7 +175,8 @@ export const MenuPage = ({
           <Seal className="shop__retry" label="再試一次" onClick={onRetry} />
         </div>
       ) : goods === null ? (
-        <div className="shop-menu__body" aria-hidden="true">
+        <div className="shop-menu__body">
+          <LoadingStatus />
           {Array.from({ length: SkeletonRows }, (_, index) => (
             <i key={index} className="shop-menu__skeleton" data-testid="goods-skeleton">
               <b />

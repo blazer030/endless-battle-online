@@ -206,8 +206,8 @@ test("SecondHireRejectionIsSpokenInTheSheet", async () => {
   fireEvent.click(within(sheet()).getByRole("button", { name: "僱用" }))
   await flush()
 
-  expect(within(sheet()).getByRole("status")).toHaveTextContent("一次只接一份契約")
-  expect(within(sheet()).getByRole("status")).toHaveClass("keeper-say--failed")
+  expect(within(sheet()).getByRole("alert")).toHaveTextContent("一次只接一份契約")
+  expect(within(sheet()).getByRole("alert")).toHaveClass("keeper-say--failed")
 })
 
 // 規格 companions-screen：Mercenary hall——剩餘次數條的總數是名冊次數
@@ -275,7 +275,7 @@ test("RestrictedPlaceRejectionIsSpoken", async () => {
   fireEvent.click(within(sheet()).getByRole("button", { name: "出發" }))
   await flush()
 
-  expect(within(sheet()).getByRole("status")).toHaveTextContent("那裡是禁區，我的人不去送死。")
+  expect(within(sheet()).getByRole("alert")).toHaveTextContent("那裡是禁區，我的人不去送死。")
 })
 
 // 規格 companions-screen：lines 表的解約
@@ -315,7 +315,7 @@ test("HallLoadFailureShowsOnlyTheRetrySeal", async () => {
   vi.mocked(api.getMercenaries).mockRejectedValueOnce(new TypeError("Failed to fetch"))
   await renderHall({ api })
 
-  expect(say()).toHaveTextContent("嘖，名冊一時翻不到……")
+  expect(screen.getByRole("alert")).toHaveTextContent("嘖，名冊一時翻不到……")
   expect(screen.queryByRole("list", { name: "傭兵名冊" })).not.toBeInTheDocument()
   expect(screen.getByRole("region", { name: "櫃檯" })).not.toHaveTextContent("契約")
 
@@ -336,7 +336,7 @@ test("HallPage_PlaceListFailureCanRetry", async () => {
   fireEvent.click(screen.getByRole("button", { name: "派遣" }))
   await flush()
 
-  const status = within(sheet()).getByRole("status")
+  const status = within(sheet()).getByRole("alert")
   expect(status).toHaveTextContent("嘖，冒險地的清單一時翻不到……")
   expect(status).toHaveClass("keeper-say--failed")
   expect(within(sheet()).getByRole("button", { name: "出發" })).toBeDisabled()
@@ -345,7 +345,7 @@ test("HallPage_PlaceListFailureCanRetry", async () => {
   await flush()
 
   expect(api.getWorld).toHaveBeenCalledTimes(2)
-  expect(within(sheet()).queryByRole("status")).not.toBeInTheDocument()
+  expect(within(sheet()).queryByRole("alert")).not.toBeInTheDocument()
   expect(within(sheet()).queryByRole("button", { name: "再試一次" })).not.toBeInTheDocument()
   const places = within(sheet()).getByRole("group", { name: "冒險地" })
   expect(within(places).getByText("中央大陸")).toBeInTheDocument()

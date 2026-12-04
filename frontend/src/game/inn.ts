@@ -117,6 +117,16 @@ export type InnkeeperEvent =
   | { kind: "thresholdFailed" }
   | { kind: "loadFailed" }
 
+// 讀取、入住、存門檻失敗與錢不夠的台詞要讓讀屏軟體馬上念出來
+const failureKinds: ReadonlySet<InnkeeperEvent["kind"]> = new Set([
+  "notEnoughMoney",
+  "bookFailed",
+  "thresholdFailed",
+  "loadFailed",
+])
+export const isInnkeeperFailure = (event: InnkeeperEvent | null) =>
+  event !== null && failureKinds.has(event.kind)
+
 // 老闆娘瑪莎的台詞：最近的事件優先，沒有事件時依有沒有入住打招呼
 export function innkeeperLine(event: InnkeeperEvent | null, hasStay: boolean): string {
   switch (event?.kind) {

@@ -104,7 +104,7 @@ test("AnyFailureShowsRetry", async () => {
     api: createCharacterApi({ getMyCharacter: vi.fn().mockResolvedValue(null) }),
   })
 
-  expect(screen.getByText("登記證的資料讀不到。")).toBeInTheDocument()
+  expect(screen.getByRole("alert")).toHaveTextContent("登記證的資料讀不到。")
   expect(screen.getByRole("button", { name: "再試一次" })).toBeInTheDocument()
 })
 
