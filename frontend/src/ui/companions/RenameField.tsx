@@ -5,14 +5,13 @@ type Props = {
   label: string
   initial: string
   maxLength: number
-  busy: boolean
   onConfirm: (name: string) => void
   onCancel: () => void
 }
 
 // 改名欄：旁邊顯示字數 n / 上限（去頭尾空白、以字碼計，與伺服器一致），0 字時紅、確定停用
 // 超過上限時新輸入打不進去（只截掉超出的部分）；注音、拼音選字中不截，選完才截。不用輸入框的 maxLength，它以 UTF-16 計，emoji 會算兩個字
-export const RenameField = ({ label, initial, maxLength, busy, onConfirm, onCancel }: Props) => {
+export const RenameField = ({ label, initial, maxLength, onConfirm, onCancel }: Props) => {
   const [draft, setDraft] = useState(initial)
   // 選字開始前的名字；選完時拿它比對這次新插入了什麼
   const beforeComposing = useRef<string | null>(null)
@@ -45,7 +44,7 @@ export const RenameField = ({ label, initial, maxLength, busy, onConfirm, onCanc
       <button
         type="button"
         className="rename-field__ok"
-        disabled={busy || length === 0 || length > maxLength}
+        disabled={length === 0 || length > maxLength}
         onClick={() => onConfirm(name)}
       >
         確定

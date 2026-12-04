@@ -190,6 +190,7 @@ test("HallPage_QuickHiringShowsNoInkDots", async () => {
   fireEvent.click(note("F級傭兵"))
   fireEvent.click(within(sheet()).getByRole("button", { name: "僱用" }))
   expect(document.querySelector(".action-wait")).not.toBeNull()
+  expect(within(sheet()).getByRole("button", { name: "僱用" })).toBeEnabled()
   await flush()
 
   expect(document.querySelector(".action-wait")).toBeNull()

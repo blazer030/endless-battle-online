@@ -183,6 +183,7 @@ test("InnScreen_SlowBookingShowsTheWaitingInkDots", async () => {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(440)
   })
+  expect(seal()).toBeEnabled()
   expect(screen.queryByRole("status", { name: "等待中" })).not.toBeInTheDocument()
   await act(async () => {
     await vi.advanceTimersByTimeAsync(10)

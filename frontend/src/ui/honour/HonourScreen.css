@@ -585,11 +585,6 @@
   transform: scale(0.9);
 }
 
-.honour-sheet__close:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 /* 名稱到孔數在紙內捲動，下緣淡出 */
 .honour-sheet__scroll {
   flex: 0 1 auto;

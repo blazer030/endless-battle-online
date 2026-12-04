@@ -56,28 +56,19 @@ export const HonourSheet = ({
   const requirements = item === null ? [] : requirementRows(item)
   const slots = item === null ? null : slotLine(item)
   const blocked = sealBlock(exchange, hiredMercenaryName)
+  const close = () => {
+    if (!busy) onClose()
+  }
   return (
     <>
-      <div
-        className="honour-sheet__mask"
-        aria-hidden="true"
-        onClick={() => {
-          if (!busy) onClose()
-        }}
-      />
+      <div className="honour-sheet__mask" aria-hidden="true" onClick={close} />
       <section
         className="honour-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={exchange.rewardName}
       >
-        <button
-          type="button"
-          className="honour-sheet__close"
-          aria-label="關閉"
-          disabled={busy}
-          onClick={onClose}
-        />
+        <button type="button" className="honour-sheet__close" aria-label="關閉" onClick={close} />
         <div className="honour-sheet__scroll">
           <div className="honour-sheet__top">
             <span className="honour-sheet__picture">
@@ -140,7 +131,7 @@ export const HonourSheet = ({
           <button
             type="button"
             className="seal honour-sheet__seal"
-            disabled={busy || blocked !== null}
+            disabled={blocked !== null}
             onClick={onExchange}
           >
             <span>兌換</span>

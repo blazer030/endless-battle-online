@@ -8,7 +8,6 @@ const renderField = () =>
       label="傭兵名字"
       initial="葛雷"
       maxLength={8}
-      busy={false}
       onConfirm={vi.fn()}
       onCancel={vi.fn()}
     />,

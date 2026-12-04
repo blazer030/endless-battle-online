@@ -172,6 +172,7 @@ test("StablePage_SlowFeedingShowsTheWaitingInkDots", async () => {
     await vi.advanceTimersByTimeAsync(450)
   })
   expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
+  expect(fruit("初級活力果實")).toBeEnabled()
 
   answer(
     PetFeedVo.create({

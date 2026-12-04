@@ -31,7 +31,6 @@ export const useKeeperPage = <T>({
   const [attempt, setAttempt] = useState(0)
   const [event, setEvent] = useState<KeeperEvent | null>(null)
   const feedback = useActionFeedback()
-  const busy = feedback.phase !== "idle"
   const alive = useRef(true)
 
   useEffect(() => {
@@ -119,7 +118,6 @@ export const useKeeperPage = <T>({
     loadFailed: loadFailedNow,
     event,
     setEvent,
-    busy,
     feedback,
     alive,
     perform,

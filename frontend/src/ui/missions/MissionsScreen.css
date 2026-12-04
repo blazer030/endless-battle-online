@@ -651,11 +651,6 @@
   transform: scale(0.9);
 }
 
-.missions-sheet__close:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 /* 名稱到報酬在紙內捲動，下緣淡出 */
 .missions-sheet__scroll {
   flex: 0 1 auto;
@@ -941,11 +936,6 @@
 .missions-sheet__ink--danger {
   color: var(--inn-replace-warn);
   box-shadow: inset 0 0 0 1px rgb(var(--missions-seal-rgb) / 0.6);
-}
-
-.missions-sheet__ink:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .missions-sheet__note {

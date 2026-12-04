@@ -62,6 +62,10 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
   // 送出中、莉瑟在委託單裡說的話、放棄的再確認、剛完成的那一筆
   const feedback = useActionFeedback()
   const busy = feedback.phase !== "idle"
+  // 等待時按鈕維持原樣，點擊由等待層擋住；這裡擋鍵盤
+  const unlessBusy = (action: () => void) => () => {
+    if (!busy) action()
+  }
   const [say, setSay] = useState<LiseLine | null>(null)
   const [asking, setAsking] = useState(false)
   const [result, setResult] = useState<{ id: string; value: MissionCompletionVo } | null>(null)
@@ -217,7 +221,7 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
         } as CSSProperties
       }
     >
-      <BackButton label="公會前" disabled={busy} onClick={onBack} />
+      <BackButton label="公會前" onClick={unlessBusy(onBack)} />
       {loaded !== null && page === "daily" && dailyNotes(loaded).length > 0 && (
         <div className="missions__reset">
           <b>{resetText}</b>
@@ -263,23 +267,22 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
           say={say}
           actions={{
             ...sealState(loaded, sheetMission),
-            busy,
             asking,
             onSeal: () => {
               void (sealState(loaded, sheetMission).open
                 ? accept(sheetMission)
                 : complete(sheetMission))
             },
-            onAsk: () => {
+            onAsk: unlessBusy(() => {
               setSay(null)
               setAsking(true)
-            },
-            onCancelAsk: () => setAsking(false),
+            }),
+            onCancelAsk: unlessBusy(() => setAsking(false)),
             onAbandon: () => {
               void abandon(sheetMission)
             },
           }}
-          onClose={closeSheet}
+          onClose={unlessBusy(closeSheet)}
         />
       )}
       {board === null && <LoadingStatus />}

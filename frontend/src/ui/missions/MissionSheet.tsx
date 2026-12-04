@@ -20,34 +20,21 @@ import purse from "../../assets/town/purse.webp"
 type FrameProps = {
   label: string
   daily: boolean
-  closeDisabled?: boolean
   onClose: () => void
   children: ReactNode
 }
 
 // 拉近的羊皮紙：頂上圖釘（每日紅、一般黃銅）、右上關閉；點外面也收起
-const SheetFrame = ({ label, daily, closeDisabled = false, onClose, children }: FrameProps) => (
+const SheetFrame = ({ label, daily, onClose, children }: FrameProps) => (
   <>
-    <div
-      className="missions-sheet__mask"
-      aria-hidden="true"
-      onClick={() => {
-        if (!closeDisabled) onClose()
-      }}
-    />
+    <div className="missions-sheet__mask" aria-hidden="true" onClick={onClose} />
     <section
       className={`missions-sheet${daily ? " missions-sheet--daily" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={label}
     >
-      <button
-        type="button"
-        className="missions-sheet__close"
-        aria-label="關閉"
-        disabled={closeDisabled}
-        onClick={onClose}
-      />
+      <button type="button" className="missions-sheet__close" aria-label="關閉" onClick={onClose} />
       {children}
     </section>
   </>
@@ -88,7 +75,6 @@ export type SheetActions = {
   seal: string
   sealDisabled: boolean
   note: string | null
-  busy: boolean
   asking: boolean
   onSeal: () => void
   onAsk: () => void
@@ -121,12 +107,7 @@ export const MissionSheet = ({
   const percent = Math.round(progressRatio(mission) * 100)
   const quote = result === null ? mission.completionMessage : result.completionMessage || null
   return (
-    <SheetFrame
-      label={displayTitle(mission)}
-      daily={mission.daily}
-      closeDisabled={actions.busy}
-      onClose={onClose}
-    >
+    <SheetFrame label={displayTitle(mission)} daily={mission.daily} onClose={onClose}>
       {view === "done" && (
         <span
           className={`missions-sheet__stamp${result === null ? "" : " missions-sheet__stamp--fresh"}`}
@@ -224,27 +205,16 @@ export const MissionSheet = ({
                 <button
                   type="button"
                   className="missions-sheet__ink missions-sheet__ink--danger"
-                  disabled={actions.busy}
                   onClick={actions.onAbandon}
                 >
                   確定放棄
                 </button>
-                <button
-                  type="button"
-                  className="missions-sheet__ink"
-                  disabled={actions.busy}
-                  onClick={actions.onCancelAsk}
-                >
+                <button type="button" className="missions-sheet__ink" onClick={actions.onCancelAsk}>
                   取消
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                className="missions-sheet__ink"
-                disabled={actions.busy}
-                onClick={actions.onAsk}
-              >
+              <button type="button" className="missions-sheet__ink" onClick={actions.onAsk}>
                 放棄
               </button>
             ))}
@@ -252,7 +222,7 @@ export const MissionSheet = ({
           <button
             type="button"
             className="seal missions-sheet__seal"
-            disabled={actions.busy || actions.sealDisabled}
+            disabled={actions.sealDisabled}
             onClick={actions.onSeal}
           >
             <span>{actions.seal}</span>

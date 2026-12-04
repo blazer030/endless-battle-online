@@ -55,7 +55,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
   const stage = useStage()
   const noticeId = useId()
   const load = useCallback(() => api.getMercenaries(), [api])
-  const { view, setView, loadFailed, event, setEvent, busy, feedback, alive, perform, run, retry } =
+  const { view, setView, loadFailed, event, setEvent, feedback, alive, perform, run, retry } =
     useKeeperPage<MercenaryOverviewVo>({
       api,
       load,
@@ -265,7 +265,6 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                         label="傭兵名字"
                         initial={contract.name}
                         maxLength={MercenaryNameMaxLength}
-                        busy={busy}
                         onCancel={() => setRenaming(false)}
                         onConfirm={async (name) => {
                           if (
@@ -281,7 +280,6 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                       <>
                         <b className="companions-head__name">{contract.name}</b>
                         <PenButton
-                          disabled={busy}
                           onClick={() => {
                             setEvent(null)
                             setDismissing(false)
@@ -342,7 +340,6 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                         <button
                           type="button"
                           className="companions-button"
-                          disabled={busy}
                           onClick={() =>
                             void run(() => api.dismissMercenary(), {
                               kind: "dismissed",
@@ -365,7 +362,6 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                         <button
                           type="button"
                           className={`companions-button${contract.fighting ? " companions-button--muted" : ""}`}
-                          disabled={busy}
                           onClick={() =>
                             void (contract.fighting
                               ? run(() => api.restMercenary(), {
@@ -380,7 +376,6 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                         <button
                           type="button"
                           className="companions-button companions-button--quiet"
-                          disabled={busy}
                           onClick={() => {
                             setEvent(null)
                             setRenaming(false)
@@ -452,7 +447,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                   className="inn-sheet__seal"
                   label="僱用"
                   describedBy={contract !== null ? noticeId : undefined}
-                  disabled={busy || !canHire(sheetEntry, contract, character.money)}
+                  disabled={!canHire(sheetEntry, contract, character.money)}
                   onClick={() => void hire(sheetEntry)}
                 />
               </div>
@@ -507,7 +502,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
               <Seal
                 className="inn-sheet__seal"
                 label="出發"
-                disabled={busy || pick === null || contract === null}
+                disabled={pick === null || contract === null}
                 onClick={() => {
                   if (pick !== null && contract !== null) void deploy(contract, pick)
                 }}

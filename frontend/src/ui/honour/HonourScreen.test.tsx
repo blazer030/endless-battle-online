@@ -319,7 +319,8 @@ test("SealDisabledWhenShortOrHired", async () => {
   expect(within(hired.sheet).getByText("僱用中：葛雷")).toBeInTheDocument()
 })
 
-test("SendingBlocksTheSheet", async () => {
+// 規格 honour-screen：等待時印章維持原樣，點擊由等待層擋住
+test("SendingKeepsTheSealAndBlocksRepeats", async () => {
   const api = createHonourApi(shopWith({ exchanges: demoExchanges }))
   vi.mocked(api.exchangeHonour).mockReturnValue(new Promise(() => undefined))
   const { sheet } = await openSheet("大陸勳章", "巨石槌", api)
@@ -327,12 +328,16 @@ test("SendingBlocksTheSheet", async () => {
   fireEvent.click(seal(sheet))
   await flush()
 
-  expect(seal(sheet)).toBeDisabled()
-  expect(within(sheet).getByRole("button", { name: "關閉" })).toBeDisabled()
-  expect(screen.getByRole("button", { name: "櫃檯" })).toBeDisabled()
+  expect(seal(sheet)).toBeEnabled()
+  expect(within(sheet).getByRole("button", { name: "關閉" })).toBeEnabled()
+  expect(screen.getByRole("button", { name: "櫃檯" })).toBeEnabled()
   within(medalCase())
     .getAllByRole("button")
-    .forEach((medal) => expect(medal).toBeDisabled())
+    .forEach((medal) => expect(medal).toBeEnabled())
+  fireEvent.click(seal(sheet))
+  fireEvent.click(within(sheet).getByRole("button", { name: "關閉" }))
+  fireEvent.click(screen.getByRole("button", { name: "櫃檯" }))
+  expect(sheet).toBeInTheDocument()
   expect(api.exchangeHonour).toHaveBeenCalledExactlyOnceWith("9")
 })
 

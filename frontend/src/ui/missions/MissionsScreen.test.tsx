@@ -603,7 +603,8 @@ test("CompleteHandsBackTheCharacter", async () => {
   expect(onCharacterChange).toHaveBeenCalledWith(result.character)
 })
 
-test("SendingBlocksTheSheet", async () => {
+// 規格 missions-screen：等待時印章維持原樣，點擊由等待層擋住
+test("SendingKeepsTheSealAndBlocksRepeats", async () => {
   const api = createMissionsApi(lv150Board({ active: [ready] }))
   vi.mocked(api.completeMission).mockReturnValue(new Promise(() => undefined))
   const { onBack } = await renderMissions(api)
@@ -611,11 +612,15 @@ test("SendingBlocksTheSheet", async () => {
 
   fireEvent.click(seal(sheet))
 
-  expect(seal(sheet)).toBeDisabled()
-  expect(within(sheet).getByRole("button", { name: "放棄" })).toBeDisabled()
-  expect(within(sheet).getByRole("button", { name: "關閉" })).toBeDisabled()
-  expect(screen.getByRole("button", { name: "公會前" })).toBeDisabled()
+  expect(seal(sheet)).toBeEnabled()
+  expect(within(sheet).getByRole("button", { name: "放棄" })).toBeEnabled()
+  expect(within(sheet).getByRole("button", { name: "關閉" })).toBeEnabled()
+  expect(screen.getByRole("button", { name: "公會前" })).toBeEnabled()
+  fireEvent.click(seal(sheet))
+  fireEvent.click(within(sheet).getByRole("button", { name: "關閉" }))
   fireEvent.click(screen.getByRole("button", { name: "公會前" }))
+  expect(api.completeMission).toHaveBeenCalledOnce()
+  expect(sheet).toBeInTheDocument()
   expect(onBack).not.toHaveBeenCalled()
 })
 

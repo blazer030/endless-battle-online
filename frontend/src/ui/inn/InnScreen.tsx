@@ -60,7 +60,6 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
   const [shownId, setShownId] = useState<string | null>(null)
   const [event, setEvent] = useState<InnkeeperEvent | null>(null)
   const feedback = useActionFeedback()
-  const booking = feedback.phase !== "idle"
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [leaving, setLeaving] = useState(false)
@@ -338,7 +337,7 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
               <Seal
                 className="inn-sheet__seal"
                 label="入住"
-                disabled={booking || !affordable}
+                disabled={!affordable}
                 onClick={() => void book(shown)}
               />
             </div>

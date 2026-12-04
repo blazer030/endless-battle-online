@@ -50,6 +50,10 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
   const [sheetId, setSheetId] = useState<string | null>(null)
   const feedback = useActionFeedback()
   const busy = feedback.phase !== "idle"
+  // 等待時按鈕維持原樣，點擊由等待層擋住；這裡擋鍵盤
+  const unlessBusy = (action: () => void) => () => {
+    if (!busy) action()
+  }
   const [say, setSay] = useState<ClerkLine | null>(null)
   const alive = useRef(true)
 
@@ -198,8 +202,10 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
             style={{ left: `${medalSlots[index] ?? 0}%` }}
             aria-label={`${entry.name} ${loaded === null ? "" : entry.owned}`.trim()}
             aria-pressed={entry.itemId === medalId}
-            disabled={loaded === null || busy}
-            onClick={() => setMedalId(entry.itemId)}
+            disabled={loaded === null}
+            onClick={() => {
+              if (!busy) setMedalId(entry.itemId)
+            }}
           >
             <ContentImage category="items" assetKey={entry.itemId} alt="" />
             <span className="honour-case__count">{loaded === null ? "" : entry.owned}</span>
@@ -224,9 +230,9 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
       )}
 
       {atCounter ? (
-        <BackButton label="公會前" disabled={busy} onClick={onBack} />
+        <BackButton label="公會前" onClick={unlessBusy(onBack)} />
       ) : (
-        <BackButton label="櫃檯" disabled={busy} onClick={backToCounter} />
+        <BackButton label="櫃檯" onClick={unlessBusy(backToCounter)} />
       )}
       {shop === null && <LoadingStatus />}
       <ActionWait feedback={feedback} />

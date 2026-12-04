@@ -109,7 +109,6 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     loadFailed,
     event,
     setEvent,
-    busy,
     feedback,
     perform,
     run: send,
@@ -264,7 +263,6 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                     label="寵物名字"
                     initial={pet.name}
                     maxLength={PetNameMaxLength}
-                    busy={busy}
                     onCancel={() => setRenaming(false)}
                     onConfirm={async (name) => {
                       if (
@@ -277,7 +275,6 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   <>
                     <b className="companions-head__name">{pet.name}</b>
                     <PenButton
-                      disabled={busy}
                       onClick={() => {
                         setEvent(null)
                         setReleasing(false)
@@ -340,7 +337,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                       className={`stable-fruit${food.amount > 2 ? " stable-fruit--medium" : ""}`}
                       aria-label={`${food.name}，${fruitEffect(food)}，${food.cost} 金錢`}
                       data-short={short}
-                      disabled={busy || fruitDisabled(pet, food, character.money, now)}
+                      disabled={fruitDisabled(pet, food, character.money, now)}
                       onClick={() => void feed(pet, food)}
                     >
                       <img className="stable-fruit__image" src={fruitImages[food.stat]} alt="" />
@@ -359,7 +356,6 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                     <button
                       type="button"
                       className="companions-button companions-button--danger"
-                      disabled={busy}
                       onClick={() =>
                         void run(() => api.releasePet(pet.id), {
                           kind: "released",
@@ -385,7 +381,6 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                     <button
                       type="button"
                       className={`companions-button${pet.carried ? " companions-button--muted" : ""}`}
-                      disabled={busy}
                       onClick={() =>
                         void (pet.carried
                           ? run(() => api.storePet(pet.id), { kind: "stored", name: pet.name })
@@ -397,7 +392,6 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                     <button
                       type="button"
                       className="companions-button companions-button--quiet"
-                      disabled={busy}
                       onClick={() => {
                         setEvent(null)
                         setRenaming(false)
