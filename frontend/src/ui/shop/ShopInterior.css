@@ -362,6 +362,11 @@
   top: 156px;
 }
 
+/* 店內菜單、鐵舖帳簿與卡片共用：往上的箭頭把往下的圖轉過來 */
+.shop-menu__arrow--up svg {
+  transform: rotate(180deg);
+}
+
 .shop-menu__arrow--down {
   bottom: 82px;
 }
