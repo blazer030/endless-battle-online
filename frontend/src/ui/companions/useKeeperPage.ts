@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ApiError } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import type { KeeperEvent } from "../../game/companions"
+import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import type { CompanionsApi } from "./CompanionsScreen"
 
@@ -60,19 +61,13 @@ export const useKeeperPage = <T>({
     }
   }, [load, loadFailed, attempt])
 
-  const reloadCharacter = useCallback(async () => {
-    try {
-      const latest = await api.getMyCharacter()
-      if (alive.current && latest !== null) onCharacterChange(latest)
-    } catch {
-      // 維持原本的金錢
-    }
-  }, [api, onCharacterChange])
-
   const fail = (error: unknown, speak: boolean) => {
     if (error instanceof ApiError && error.reasons.length > 0) {
       if (speak) setEvent(rejected(error.reasons[0]!, view))
-      if (error.reasons.includes("NOT_ENOUGH_MONEY")) void reloadCharacter()
+      if (error.reasons.includes("NOT_ENOUGH_MONEY"))
+        void reloadCharacter(api, (character) => {
+          if (alive.current) onCharacterChange(character)
+        })
     } else if (speak) setEvent(failed)
   }
 

@@ -23,6 +23,7 @@ import { Seal } from "../title/Seal"
 import { ActionWait } from "../feedback/ActionWait"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
+import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import { preloadImages } from "../stage/preloadImages"
@@ -120,10 +121,7 @@ export const ShopScreen = ({
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  // 錢不夠被拒時錢可能在別處花掉了：重讀角色換成最新的金錢，讀不到就維持原樣
-  const reloadCharacter = async () => {
-    const character = await api.getMyCharacter().catch(() => null)
-    if (character === null) return
+  const changeCharacter = (character: CharacterVo) => {
     setLoad((current) =>
       current === null || current === "failed" ? current : { ...current, character },
     )
@@ -141,7 +139,7 @@ export const ShopScreen = ({
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
       setFailure(purchaseFailureText(reasons, item.category))
-      if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter()
+      if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter(api, changeCharacter)
       return false
     }
     const { inventory, character } = outcome.value
