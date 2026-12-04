@@ -122,7 +122,7 @@ The synthesis ledger SHALL have six text bookmarks; the first five group recipes
 | 其他 | every other category |
 | 精鍊石 | (refine stone page) |
 
-A recipe page SHALL list every recipe of its bookmark in content order and SHALL scroll within the page. Each row SHALL show the result (with "×q" when the result quantity is above 1), its name, each material as "name owned/needed" (red when short), the success rate, and "可做 N", "材料不足" or "金錢不足", where N = min(⌊money / 1,000⌋, ⌊owned / needed⌋ for each material) counting only the bag. A row with N = 0 SHALL be dimmed and SHALL still open. A recipe whose required mission is not completed SHALL be dimmed, SHALL show "需完成「mission title」" under the materials and SHALL NOT show the make count.
+A recipe page SHALL list every recipe of its bookmark in content order and SHALL scroll within the page. Each row SHALL show the result (with "×q" when the result quantity is above 1), its name, each material as "name owned/needed" (red when short), the success rate, and "可做 N", "材料不足" or "金錢不足", where N = min(⌊money / 1,000⌋, ⌊owned / needed⌋ for each material, adding up a material listed more than once) counting only the bag. A row with N = 0 SHALL be dimmed and SHALL still open. A recipe whose required mission is not completed SHALL be dimmed, SHALL show "需完成「mission title」" under the materials and SHALL NOT show the make count.
 
 #### Scenario: Armour bookmark groups four categories
 
@@ -211,12 +211,24 @@ The result popups of refine, drill, synthesis and refine stone merges SHALL have
 | Synthesis | 下一次　C 次・最多 (money) | 需完成「mission title」; 材料不夠了; 金錢不夠了 |
 | Merge | 下一次　P 組・用掉 … | 精鍊石不夠了 |
 
+When the stone used last time is gone, the refine card SHALL pick the next level of the same kind (same name without the "LV" suffix) before the first listed stone, and the merge card SHALL pick another stack of the same partner before the first listed partner. When the next refine uses another kind of stone, or the next cross merge another partner, the next-attempt line SHALL end with "・改用 (stone name)". When the last refine used the safe refine stone and none is left, the refine line SHALL end with "・沒有安全精鍊石了".
+
 Pressing the red button SHALL close the popup, run the action with the shared waiting, and open a new result popup. The socket and remove popups SHALL have only "確定". "確定" or clicking outside SHALL return to the card.
 
 #### Scenario: Refine again until the maximum
 
 - **WHEN** a sword with refine maximum +3 reaches +3 from the result popup's "再精鍊"
 - **THEN** the next popup's "再精鍊" is disabled with "已達上限 +3"
+
+#### Scenario: Partner ran out
+
+- **WHEN** a cross merge of 白精鍊石LV3 with the only 藍精鍊石LV3 succeeds and 紅精鍊石LV3 is still in the bag
+- **THEN** the line reads "下一次　1 組・兩種各用掉 1 顆・改用 紅精鍊石LV3"
+
+#### Scenario: Safe refine stone ran out
+
+- **WHEN** a refine with the last safe refine stone fails
+- **THEN** the line ends with "・沒有安全精鍊石了"
 
 #### Scenario: Socket has no repeat
 

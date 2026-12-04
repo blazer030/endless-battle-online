@@ -205,3 +205,8 @@
     - 鐵舖的數量改用 `countInBag`，拿掉重複的 `ownedCount`。
     - 補測試：開書動畫播放時點旁邊那本或滑動都不換本（`ForgeScreen_SideLedgerIgnoredWhileTheBookOpens`）。
     - 同類合成結果在新背包找不到那顆時，圖改用原本那顆（不再是空的 itemId）。
+  - 第二次 review 修正（2026-12-04，Warning 與建議全修，規格「Do it again」「Recipe pages」一起補）：
+    - 上一次開著安全精鍊石、這次沒有了時，「再精鍊」那行最後寫「・沒有安全精鍊石了」（`forgeResults.test.ts` 兩條）。
+    - 配方同一種材料寫好幾條時加總，可做次數、缺料紅字都照加總（同後端 `Synthesis.Required`；`forgeRecipes.test.ts`「同一種材料寫兩條時加總」）。
+    - 選的精鍊石不在清單時先改選上一次同一種的下一級，異類對象那格不見時先改選同一種的另一格，都沒有才選第一顆。
+    - 配方卡拿掉已經沒作用的 `useMemo`（捲動箭頭改成每次重繪重算）。
