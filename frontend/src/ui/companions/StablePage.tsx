@@ -110,6 +110,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     event,
     setEvent,
     feedback,
+    unlessBusy,
     perform,
     run: send,
     retry,
@@ -263,7 +264,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                     label="寵物名字"
                     initial={pet.name}
                     maxLength={PetNameMaxLength}
-                    onCancel={() => setRenaming(false)}
+                    onCancel={unlessBusy(() => setRenaming(false))}
                     onConfirm={async (name) => {
                       if (
                         await run(() => api.renamePet(pet.id, name), { kind: "petRenamed", name })
@@ -275,11 +276,11 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                   <>
                     <b className="companions-head__name">{pet.name}</b>
                     <PenButton
-                      onClick={() => {
+                      onClick={unlessBusy(() => {
                         setEvent(null)
                         setReleasing(false)
                         setRenaming(true)
-                      }}
+                      })}
                     />
                   </>
                 )}
@@ -371,7 +372,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                     <button
                       type="button"
                       className="companions-button companions-button--quiet"
-                      onClick={() => setReleasing(false)}
+                      onClick={unlessBusy(() => setReleasing(false))}
                     >
                       取消
                     </button>
@@ -392,11 +393,11 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
                     <button
                       type="button"
                       className="companions-button companions-button--quiet"
-                      onClick={() => {
+                      onClick={unlessBusy(() => {
                         setEvent(null)
                         setRenaming(false)
                         setReleasing(true)
-                      }}
+                      })}
                     >
                       放生
                     </button>

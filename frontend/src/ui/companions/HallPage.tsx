@@ -55,19 +55,30 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
   const stage = useStage()
   const noticeId = useId()
   const load = useCallback(() => api.getMercenaries(), [api])
-  const { view, setView, loadFailed, event, setEvent, feedback, alive, perform, run, retry } =
-    useKeeperPage<MercenaryOverviewVo>({
-      api,
-      load,
-      onCharacterChange,
-      loadFailed: HallLoadFailed,
-      rejected: (reason, current) => ({
-        kind: "mercenaryRejected",
-        reason,
-        contractName: current?.contract?.name,
-      }),
-      failed: MercenaryFailed,
-    })
+  const {
+    view,
+    setView,
+    loadFailed,
+    event,
+    setEvent,
+    feedback,
+    unlessBusy,
+    alive,
+    perform,
+    run,
+    retry,
+  } = useKeeperPage<MercenaryOverviewVo>({
+    api,
+    load,
+    onCharacterChange,
+    loadFailed: HallLoadFailed,
+    rejected: (reason, current) => ({
+      kind: "mercenaryRejected",
+      reason,
+      contractName: current?.contract?.name,
+    }),
+    failed: MercenaryFailed,
+  })
   const [renaming, setRenaming] = useState(false)
   const [dismissing, setDismissing] = useState(false)
   // 關上時保留上一張的內容，滑出去時才不會變空白
@@ -265,7 +276,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                         label="傭兵名字"
                         initial={contract.name}
                         maxLength={MercenaryNameMaxLength}
-                        onCancel={() => setRenaming(false)}
+                        onCancel={unlessBusy(() => setRenaming(false))}
                         onConfirm={async (name) => {
                           if (
                             await run(() => api.renameMercenary(name), {
@@ -280,11 +291,11 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                       <>
                         <b className="companions-head__name">{contract.name}</b>
                         <PenButton
-                          onClick={() => {
+                          onClick={unlessBusy(() => {
                             setEvent(null)
                             setDismissing(false)
                             setRenaming(true)
-                          }}
+                          })}
                         />
                       </>
                     )}
@@ -352,7 +363,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                         <button
                           type="button"
                           className="companions-button companions-button--quiet"
-                          onClick={() => setDismissing(false)}
+                          onClick={unlessBusy(() => setDismissing(false))}
                         >
                           取消
                         </button>
@@ -368,7 +379,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                                   kind: "rested",
                                   name: contract.name,
                                 })
-                              : openPlaces(contract))
+                              : unlessBusy(() => void openPlaces(contract))())
                           }
                         >
                           {contract.fighting ? "召回休息" : "派遣"}
@@ -376,11 +387,11 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                         <button
                           type="button"
                           className="companions-button companions-button--quiet"
-                          onClick={() => {
+                          onClick={unlessBusy(() => {
                             setEvent(null)
                             setRenaming(false)
                             setDismissing(true)
-                          }}
+                          })}
                         >
                           解約
                         </button>

@@ -435,3 +435,16 @@ test("LateHireLeavesTheNewSheetOpen", async () => {
   expect(screen.getByRole("dialog", { name: "E級傭兵" })).toBeInTheDocument()
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("999,500")
 })
+
+// 等待時按鈕維持原樣、點擊由等待層擋住；鍵盤按到別的按鈕也不換畫面
+test("HallPage_WaitingIgnoresOtherButtons", async () => {
+  const api = await renderHall({ current: contract() })
+  vi.mocked(api.restMercenary).mockReturnValue(new Promise(() => undefined))
+
+  fireEvent.click(screen.getByRole("button", { name: "召回休息" }))
+  fireEvent.click(screen.getByRole("button", { name: "解約" }))
+  fireEvent.click(screen.getByRole("button", { name: "改名" }))
+
+  expect(screen.queryByRole("button", { name: "確定解約" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("textbox", { name: "傭兵名字" })).not.toBeInTheDocument()
+})

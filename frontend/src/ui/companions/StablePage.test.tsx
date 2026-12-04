@@ -330,3 +330,17 @@ test("ReleaseKeepsTheSelectionMadeWhileWaiting", async () => {
 
   expect(within(screen.getByRole("region", { name: "寵物" })).getByText("雪球")).toBeInTheDocument()
 })
+
+// 等待時按鈕維持原樣、點擊由等待層擋住；鍵盤按到別的按鈕也不換畫面
+test("StablePage_WaitingIgnoresOtherButtons", async () => {
+  const api = await renderStable()
+  vi.mocked(api.carryPet).mockReturnValue(new Promise(() => undefined))
+  vi.mocked(api.storePet).mockReturnValue(new Promise(() => undefined))
+
+  fireEvent.click(screen.getByRole("button", { name: /^(攜帶|放回獸欄)$/ }))
+  fireEvent.click(screen.getByRole("button", { name: "放生" }))
+  fireEvent.click(screen.getByRole("button", { name: "改名" }))
+
+  expect(screen.queryByRole("button", { name: "確定放生" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("textbox", { name: "寵物名字" })).not.toBeInTheDocument()
+})
