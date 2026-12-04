@@ -1,7 +1,8 @@
+import type { Gem } from "./bag"
 import { refineRangesText } from "./bagText"
-import { DrillSuccessPercent, MaxHoles, type ObtainedItemVo, type RecipeVo } from "./forge"
+import { DrillSuccessPercent, type ObtainedItemVo, type RecipeVo } from "./forge"
 import type { RecipeCard, MergeCard } from "./forgeRecipes"
-import type { RefineCard, SocketCard } from "./forgeCards"
+import { holeGems, type RefineCard, type SocketCard } from "./forgeCards"
 import { nextLevelName } from "./forgeRecipes"
 import { formatNumber } from "./format"
 import {
@@ -44,7 +45,7 @@ export type ForgeResultPopup = {
   readonly stamp: ResultStamp
   readonly hero: ResultPicture | null
   readonly step: { readonly from: string; readonly to: string; readonly note: string | null } | null
-  readonly holes: readonly { readonly filled: boolean; readonly glowing: boolean }[] | null
+  readonly holes: readonly { readonly gem: Gem | "empty"; readonly glowing: boolean }[] | null
   readonly dots: readonly ("success" | "failure")[] | null
   readonly tally: string | null
   readonly gains: readonly ResultGain[]
@@ -128,10 +129,7 @@ export const socketResult = (params: { after: InventoryItem; hole: number }): Fo
     success: true,
     stamp: "成",
     hero: pictureOf(after),
-    holes: Array.from({ length: Math.min(after.holes, MaxHoles) }, (_, index) => ({
-      filled: after.sockets.some((candidate) => candidate.hole === index + 1),
-      glowing: index + 1 === hole,
-    })),
+    holes: holeGems(after).map((gem, index) => ({ gem, glowing: index + 1 === hole })),
     rows: [
       row("鑲上", socket?.stoneName ?? ""),
       row("效果", socket === undefined ? "" : bonusText(socket.rolled), "gain"),

@@ -33,6 +33,7 @@ import synthesisCover from "../../assets/forge/ledger-synthesis.webp"
 import { EquipmentLedger } from "./EquipmentLedger"
 import type { ForgeAction } from "./forgeAction"
 import { RefineCard } from "./RefineCard"
+import { CellHoles, SocketCard } from "./SocketCard"
 import { LedgerPage } from "./LedgerPage"
 import "../inn/InnScreen.css"
 import "../shop/ShopScreen.css"
@@ -44,7 +45,7 @@ export type { LedgerBookFactory } from "../../render/forgeLedgerBook"
 
 export type ForgeScreenApi = Pick<
   ApiClient,
-  "getMyCharacter" | "getInventory" | "getRecipes" | "refine"
+  "getMyCharacter" | "getInventory" | "getRecipes" | "refine" | "socket" | "unsocket" | "drill"
 >
 
 type Props = {
@@ -312,21 +313,36 @@ export const ForgeScreen = ({
             onTurn={turn}
             onClose={closeBook}
             onRetry={retry}
-            renderCard={(item) =>
-              data === null || info.id !== "refine" ? null : (
+            renderCard={(item) => {
+              if (data === null) return null
+              const worn = data.inventory.equipment.some(
+                (entry) => entry.item.inventoryId === item.inventoryId,
+              )
+              return info.id === "refine" ? (
                 <RefineCard
                   key={item.inventoryId}
                   item={item}
                   inventory={data.inventory}
-                  worn={data.inventory.equipment.some(
-                    (entry) => entry.item.inventoryId === item.inventoryId,
-                  )}
+                  worn={worn}
                   refine={api.refine}
                   perform={perform}
                   onClose={() => setSelected(null)}
                 />
+              ) : (
+                <SocketCard
+                  key={item.inventoryId}
+                  item={item}
+                  inventory={data.inventory}
+                  worn={worn}
+                  socket={api.socket}
+                  unsocket={api.unsocket}
+                  drill={api.drill}
+                  perform={perform}
+                  onClose={() => setSelected(null)}
+                />
               )
-            }
+            }}
+            renderHoles={info.id === "socket" ? (item) => <CellHoles item={item} /> : undefined}
           />
         ))}
       <ActionWait feedback={feedback} />

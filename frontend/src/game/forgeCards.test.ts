@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { emptyBonus, makeInventory, makeItem } from "../test/fixtures"
-import { refineCard, socketCard } from "./forgeCards"
+import { holeGems, refineCard, socketCard } from "./forgeCards"
 import { ForgeTools } from "./inventory"
 
 const refineStone = (
@@ -189,13 +189,21 @@ describe("socketCard", () => {
   })
   const ring = makeItem({ inventoryId: 2, name: "銅戒", category: "Accessory", holes: 0 })
 
+  it("格子上的孔：每個孔的寶石色，最多 4 個", () => {
+    expect(holeGems(staff)).toEqual(["red", "empty", "empty"])
+    expect(holeGems(ring)).toEqual([])
+    expect(holeGems({ ...staff, holes: 6 })).toHaveLength(4)
+  })
+
   it("每個孔一列：魔石名稱與效果，或「空孔」", () => {
     const card = socketCard(makeInventory([damage]), staff, null)
 
-    expect(card.holes.map((hole) => [hole.hole, hole.name, hole.effect, hole.filled])).toEqual([
-      [1, "傷害魔石", "物攻 +5", true],
-      [2, "空孔", "", false],
-      [3, "空孔", "", false],
+    expect(
+      card.holes.map((hole) => [hole.hole, hole.name, hole.effect, hole.filled, hole.gem]),
+    ).toEqual([
+      [1, "傷害魔石", "物攻 +5", true, "red"],
+      [2, "空孔", "", false, "empty"],
+      [3, "空孔", "", false, "empty"],
     ])
     expect(card.noHoleText).toBeNull()
     expect(card.gems).toEqual([])
@@ -207,10 +215,10 @@ describe("socketCard", () => {
 
     expect(card.holes[1].open).toBe(true)
     expect(
-      card.gems.map((gem) => [gem.name, gem.effect, gem.owned, gem.disabled, gem.note]),
+      card.gems.map((gem) => [gem.itemId, gem.name, gem.effect, gem.owned, gem.disabled, gem.note]),
     ).toEqual([
-      ["傷害魔石", "物攻 +5", "持有 2", true, "這件已經鑲了一顆"],
-      ["生命魔石", "生命 +4", "持有 1", false, null],
+      ["damage-stone", "傷害魔石", "物攻 +5", "持有 2", true, "這件已經鑲了一顆"],
+      ["life-stone", "生命魔石", "生命 +4", "持有 1", false, null],
     ])
     expect(card.noGemText).toBeNull()
   })

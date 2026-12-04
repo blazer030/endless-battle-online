@@ -130,7 +130,7 @@
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.3, 2.5, 4.1, 5.1]
 
   - 實作紀錄：`ForgeLedger_*` 10 條（開書台詞、皮扣帶、沒有 PixiJS、讀取中、讀取失敗重試、精鍊頁不列飾品、格子標籤、換書籤、離開銷毀、格子捲動提示）、`RefineCard_*`／`Refine_*` 9 條（只列下一級、沒有下一級、安全石停用、送出選擇、成功彈窗與卡片前進、失敗、再精鍊到上限、被拒、連線失敗）。書頁框、書籤、標頭、皮扣帶、空白列沿用商店菜單的 `shop-menu*` 樣式；操作卡共用 `ForgeCard`（標頭固定、卡內捲動、頁尾印章），結果彈窗 `ForgeResultDialog` 用共用 `Popup`；鍛造動作走 `ForgeAction`（共用等待，成功換背包、失敗跳失敗彈窗）。新增 `src/ui/bag/categoryIcons.ts`（背包、商店另有一份同樣的對照，之後另做結構整理）。孔在結果彈窗的畫法要魔石顏色，留到 5.3。新色碼 `--forge-safe-on-rgb`、`--forge-dot-empty`、`--forge-tally`、`--forge-rule`（設計的標題細線 #B08850，跟 `--brass` 不同）。變異確認：不送安全石、「再精鍊」不送、不換背包、格子不接捲動，各自有測試轉紅。畫面還沒實機看，6.2 一起對照。
-- [ ] 5.3 鑲嵌、拆下、鑽孔（需求「Socket card」「Result popup」「Do it again」「Waiting and failures」）。
+- [x] 5.3 鑲嵌、拆下、鑽孔（需求「Socket card」「Result popup」「Do it again」「Waiting and failures」）。
   - 先寫失敗測試：
     - 鑲嵌頁書籤含飾品、格子標籤；
     - 點空孔、鑲嵌、同種停用；點有魔石的孔、拆下（回收與碎了）；鑽孔（成功與失敗）；
@@ -138,6 +138,8 @@
     - 拆下 `BAG_FULL` 的「哎呀，魔石的格子已經滿了……」，魔石還在孔裡；
     - 鑲嵌、拆下後展開的孔收起。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.2]
+
+  - 實作紀錄：`SocketLedger_ListsAccessoriesAndTagsHoles`、`SocketCard_*` 4 條（同種停用、沒有魔石、沒孔可鑽、孔滿停用）、`Socket_SendsTheStoneAndCollapsesTheHole`、`Unsocket_*` 4 條（回收、碎了、沒有分離魔石停用、`BAG_FULL` 魔石留在孔裡）、`Drill_*` 2 條（成功再鑽孔到用完、失敗）。孔圖顏色用背包頁的 `socketGem`：模型新增 `holeGems`（格子左下角、卡片的孔列、結果彈窗共用），結果彈窗的孔從 `{filled}` 改成 `{gem}`；魔石列帶 `itemId` 畫內容圖。列上的小印章（鑲嵌、拆下、鑽孔）是 `forge-seal--mini`（42px，同 ForgeFit 的 fk-mini）。新色碼 `--forge-sub-line-rgb`、`--forge-hole-glow-rgb`、`--forge-mini-shadow-rgb`。5.2 提到背包、商店各一份的分類圖示對照，已在結構性 commit（d199076）改用共用的 `categoryIcons.ts`。變異確認：拆下不帶 Stone 分類、鑲嵌後不收起孔、「再鑽孔」不送、送錯孔號、同種不停用，各自有測試轉紅。畫面還沒實機看，6.2 一起對照。
 - [ ] 5.4 配方合成（需求「Recipe pages」「Recipe card」「Result popup」「Do it again」「Waiting and failures」「Forge scroll hints」）。
   - 先寫失敗測試：
     - 6 個書籤、魔石頁捲動提示只出下緣；

@@ -375,6 +375,48 @@
   background: var(--inn-detail-effect);
 }
 
+/* 鑲嵌卡：每個孔一列（點了展開魔石或拆下列），頁尾是鑽孔 */
+.forge-card__holes {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+
+.forge-card__hole img {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+}
+
+.forge-card__hole--empty .forge-card__text b {
+  font-weight: 400;
+  color: var(--umber-faded);
+}
+
+.forge-card__sub {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 4px;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid rgb(var(--forge-sub-line-rgb) / 0.5);
+}
+
+.forge-card__line {
+  cursor: default;
+}
+
+.forge-card__text b i {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--inn-detail-text);
+}
+
+.forge-card__drill {
+  cursor: default;
+  border-bottom: 0;
+}
+
 /* 主要動作：紅印章，字直排；按下去像蓋章 */
 .forge-seal {
   position: relative;
@@ -414,6 +456,28 @@
 .forge-seal:disabled {
   cursor: default;
   filter: grayscale(0.85) opacity(0.45);
+}
+
+/* 列上的小動作（鑲嵌、拆下、鑽孔）：同一顆紅印章縮小，兩個字直排 */
+.forge-seal--mini {
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 1px 1.5px rgb(var(--forge-mini-shadow-rgb) / 0.35));
+  transform: rotate(-4deg);
+}
+
+.forge-seal--mini span {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.forge-seal--mini:not(:disabled):active {
+  transform: rotate(-4deg) scale(0.88);
+}
+
+.forge-card__drill > .forge-seal--mini {
+  margin-left: 6px;
 }
 
 /* ── 結果彈窗（回饋 B）── */
@@ -541,6 +605,24 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--shop-requirement);
+}
+
+.forge-result__holes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+}
+
+.forge-result__holes img {
+  width: 26px;
+  height: 26px;
+  opacity: 0.75;
+}
+
+.forge-result__holes .forge-result__hole--new {
+  opacity: 1;
+  filter: drop-shadow(0 0 5px rgb(var(--forge-hole-glow-rgb) / 0.95));
 }
 
 .forge-result__dots {

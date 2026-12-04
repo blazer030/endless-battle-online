@@ -76,6 +76,36 @@ export const safeStone = (quantity: number) =>
     refineMax: 0,
   })
 
+// 鑲嵌頁：3 孔的橡木杖（孔 1 鑲了傷害魔石）、魔石與工具
+export const oakStaff = makeItem({
+  inventoryId: 5,
+  itemId: "item-60",
+  name: "橡木杖",
+  holes: 3,
+  sockets: [
+    { hole: 1, stoneId: "item-801", stoneName: "傷害魔石", rolled: bonusOf({ attack: 12 }) },
+  ],
+  contentOrder: 60,
+})
+const magicStone = (inventoryId: number, itemId: string, name: string, fixed: StatBonus) =>
+  makeItem({
+    inventoryId,
+    itemId,
+    name,
+    category: "Stone",
+    refineMax: 0,
+    stone: { random: false, fixed, minimum: null, maximum: null },
+    contentOrder: 800 + inventoryId,
+  })
+export const damageStone = magicStone(40, "item-801", "傷害魔石", bonusOf({ attack: 12 }))
+export const lifeStone = magicStone(41, "item-802", "生命魔石", bonusOf({ life: 30 }))
+const tool = (inventoryId: number, itemId: string, name: string, quantity: number) =>
+  makeItem({ inventoryId, itemId, name, category: "Material", quantity, refineMax: 0 })
+export const remover = (quantity: number) =>
+  tool(31, ForgeTools.stoneRemover, "分離魔石LV1", quantity)
+export const driller = (quantity: number) =>
+  tool(32, ForgeTools.holeDriller, "劣質打孔石", quantity)
+
 // worn 放身上（部位＝分類），bag 放背包
 export const forgeInventoryWith = ({
   worn = [],
@@ -110,6 +140,9 @@ export const createForgeApi = (overrides: Partial<ForgeScreenApi> = {}): ForgeSc
   getInventory: vi.fn().mockResolvedValue(forgeInventory()),
   getRecipes: vi.fn().mockResolvedValue([shieldRecipe]),
   refine: vi.fn(),
+  socket: vi.fn(),
+  unsocket: vi.fn(),
+  drill: vi.fn(),
   ...overrides,
 })
 

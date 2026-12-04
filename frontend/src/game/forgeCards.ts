@@ -1,3 +1,4 @@
+import { socketGem, type Gem } from "./bag"
 import { effectRow, refineRangesText } from "./bagText"
 import { DrillSuccessPercent, MaxHoles } from "./forge"
 import {
@@ -106,11 +107,14 @@ export type HoleRow = {
   readonly name: string
   readonly effect: string
   readonly filled: boolean
+  // 孔圖：空孔或擲出加成對應的寶石色
+  readonly gem: Gem | "empty"
   readonly open: boolean
 }
 
 export type GemRow = {
   readonly inventoryId: number
+  readonly itemId: string
   readonly name: string
   readonly effect: string
   readonly owned: string
@@ -137,6 +141,13 @@ export type SocketCard = {
   }
 }
 
+// 孔圖（格子、卡片共用）：每個孔是空孔或擲出加成對應的寶石色
+export const holeGems = (item: InventoryItem): (Gem | "empty")[] =>
+  Array.from({ length: Math.min(item.holes, MaxHoles) }, (_, index) => {
+    const socket = item.sockets.find((candidate) => candidate.hole === index + 1)
+    return socket === undefined ? "empty" : socketGem(socket.rolled)
+  })
+
 // openHole 從 1 起算；點空孔展開背包裡的魔石，點有魔石的孔展開拆下列
 export const socketCard = (
   inventory: InventoryVo,
@@ -146,7 +157,7 @@ export const socketCard = (
   const holeCount = Math.min(item.holes, MaxHoles)
   const opened = openHole !== null && openHole >= 1 && openHole <= holeCount ? openHole : null
   const socketAt = (hole: number) => item.sockets.find((socket) => socket.hole === hole) ?? null
-  const holes = Array.from({ length: holeCount }, (_, index) => {
+  const holes = holeGems(item).map((gem, index) => {
     const hole = index + 1
     const socket = socketAt(hole)
     return {
@@ -154,6 +165,7 @@ export const socketCard = (
       name: socket?.stoneName ?? "空孔",
       effect: socket === null ? "" : bonusText(socket.rolled),
       filled: socket !== null,
+      gem,
       open: hole === opened,
     }
   })
@@ -164,6 +176,7 @@ export const socketCard = (
         const duplicate = item.sockets.some((socket) => socket.stoneId === first.itemId)
         return {
           inventoryId: first.inventoryId,
+          itemId: first.itemId,
           name: first.name,
           effect: effectRow(first)?.text ?? "",
           owned: `持有 ${owned}`,
