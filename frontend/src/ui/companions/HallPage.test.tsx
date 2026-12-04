@@ -326,17 +326,29 @@ test("HallLoadFailureShowsOnlyTheRetrySeal", async () => {
   expect(screen.getByRole("region", { name: "契約" })).toBeInTheDocument()
 })
 
-// design：冒險地清單讀不到時巴頓在羊皮紙裡說連線失敗
-test("DeployPlacesLoadFailureIsSpokenInTheSheet", async () => {
-  const api = await renderHall({ current: contract({ fighting: false }) })
+// 規格 companions-screen：Deploy place list load failure：巴頓在羊皮紙裡說清單翻不到，「再試一次」重讀
+test("HallPage_PlaceListFailureCanRetry", async () => {
+  const api = await renderHall({
+    current: contract({ fighting: false, placeId: null, placeName: null }),
+  })
   vi.mocked(api.getWorld).mockRejectedValueOnce(new TypeError("Failed to fetch"))
 
   fireEvent.click(screen.getByRole("button", { name: "派遣" }))
   await flush()
 
   const status = within(sheet()).getByRole("status")
-  expect(status).toHaveTextContent("嘖，文書出了點差錯，再來一次。")
+  expect(status).toHaveTextContent("嘖，冒險地的清單一時翻不到……")
   expect(status).toHaveClass("keeper-say--failed")
+  expect(within(sheet()).getByRole("button", { name: "出發" })).toBeDisabled()
+
+  fireEvent.click(within(sheet()).getByRole("button", { name: "再試一次" }))
+  await flush()
+
+  expect(api.getWorld).toHaveBeenCalledTimes(2)
+  expect(within(sheet()).queryByRole("status")).not.toBeInTheDocument()
+  expect(within(sheet()).queryByRole("button", { name: "再試一次" })).not.toBeInTheDocument()
+  const places = within(sheet()).getByRole("group", { name: "冒險地" })
+  expect(within(places).getByText("中央大陸")).toBeInTheDocument()
 })
 
 // 冒險地清單晚回來時，已經換成的僱用詳情不被蓋掉，也不出現它的錯誤台詞

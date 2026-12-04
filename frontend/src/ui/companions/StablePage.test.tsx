@@ -283,13 +283,13 @@ test("ReleaseNeedsConfirmation", async () => {
   expect(within(screen.getByRole("region", { name: "寵物" })).getByText("夜影")).toBeInTheDocument()
 })
 
-// 規格 companions-screen：Companions load failure（獸欄）
-test("StableLoadFailureShowsOnlyTheRetrySeal", async () => {
+// 規格 companions-screen：Companions load failure（獸欄）：說入口那句，櫃檯只留「再試一次」
+test("StablePage_LoadFailureUsesTheEntranceLine", async () => {
   const api = createCompanionsApi()
   vi.mocked(api.getPets).mockRejectedValueOnce(new TypeError("Failed to fetch"))
   await renderStable({ api })
 
-  expect(say()).toHaveTextContent("咦，欄裡的名簿一時找不到……")
+  expect(say()).toHaveTextContent("咦，獸欄的名簿一下子找不到了……")
   expect(screen.queryByRole("group", { name: "果實" })).not.toBeInTheDocument()
   expect(screen.queryByText(/寵物 \d/)).not.toBeInTheDocument()
   const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")

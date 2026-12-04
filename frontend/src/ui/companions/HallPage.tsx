@@ -73,6 +73,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [groups, setGroups] = useState<DeployGroup[] | null>(null)
+  const [placesFailed, setPlacesFailed] = useState(false)
   // 每次打開或關上羊皮紙加一；冒險地清單回來時用來判斷是不是還開著同一張
   const sheetVersion = useRef(0)
   // 羊皮紙現在是否開著（請求回來時要知道，state 在那時是舊的）
@@ -129,6 +130,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
   // 回來時羊皮紙已經關掉或換成別張（版本變了）就不套用，也不說它的錯誤
   const openPlaces = async (current: MercenaryContract) => {
     setGroups(null)
+    setPlacesFailed(false)
     openSheet({ kind: "place", pick: null })
     const version = sheetVersion.current
     const stillOpen = () => alive.current && sheetVersion.current === version
@@ -146,7 +148,9 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
             : shown,
         )
     } catch {
-      if (stillOpen()) setEvent({ kind: "mercenaryFailed" })
+      if (!stillOpen()) return
+      setPlacesFailed(true)
+      setEvent({ kind: "placesLoadFailed" })
     }
   }
 
@@ -462,6 +466,15 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                 <span>{contract?.name ?? ""}</span>
               </span>
             </div>
+            {placesFailed && contract !== null && (
+              <div className="companions-retry">
+                <Seal
+                  className="companions-retry__seal"
+                  label="再試一次"
+                  onClick={() => void openPlaces(contract)}
+                />
+              </div>
+            )}
             <div className="hall-places" role="group" aria-label="冒險地">
               {(groups ?? []).map((group) => (
                 <div key={group.name} className="hall-places__group">

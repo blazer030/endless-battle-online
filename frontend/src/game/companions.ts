@@ -15,7 +15,7 @@ export type KeeperEvent =
   | { kind: "deployed"; name: string; place: string }
   | { kind: "rested" | "dismissed" | "mercenaryRenamed"; name: string }
   | { kind: "mercenaryRejected"; reason: string; contractName?: string }
-  | { kind: "mercenaryFailed" | "hallLoadFailed" }
+  | { kind: "mercenaryFailed" | "hallLoadFailed" | "placesLoadFailed" }
 
 export type KeeperLine = { keeper: Keeper; text: string; failed: boolean }
 
@@ -50,6 +50,9 @@ const bartonRejection = (reason: string, contractName: string | undefined): stri
 const mira = (text: string, failed = false): KeeperLine => ({ keeper: "mira", text, failed })
 const barton = (text: string, failed = false): KeeperLine => ({ keeper: "barton", text, failed })
 
+export const MiraLoadFailedGreeting = "咦，獸欄的名簿一下子找不到了……"
+export const BartonLoadFailedGreeting = "嘖，名冊一時翻不到……"
+
 // 管理人在木台標頭（或羊皮紙裡）說的一句；伺服器不認得的原因與連線錯誤都用「沒弄好」那句
 export function keeperLine(event: KeeperEvent): KeeperLine {
   switch (event.kind) {
@@ -66,7 +69,7 @@ export function keeperLine(event: KeeperEvent): KeeperLine {
     case "petFailed":
       return mira(MiraFailed, true)
     case "stableLoadFailed":
-      return mira("咦，欄裡的名簿一時找不到……", true)
+      return mira(MiraLoadFailedGreeting, true)
     case "hired":
       return barton(`契約簽好了，${event.name}歸你使喚。`)
     case "deployed":
@@ -82,12 +85,11 @@ export function keeperLine(event: KeeperEvent): KeeperLine {
     case "mercenaryFailed":
       return barton(BartonFailed, true)
     case "hallLoadFailed":
-      return barton("嘖，名冊一時翻不到……", true)
+      return barton(BartonLoadFailedGreeting, true)
+    case "placesLoadFailed":
+      return barton("嘖，冒險地的清單一時翻不到……", true)
   }
 }
-
-export const MiraLoadFailedGreeting = "咦，獸欄的名簿一下子找不到了……"
-export const BartonLoadFailedGreeting = "嘖，名冊一時翻不到……"
 
 export function miraGreeting(pets: readonly Pet[]): string {
   if (pets.length === 0) return "獸欄空蕩蕩的……抓到寵物就帶來給我照顧吧！"
