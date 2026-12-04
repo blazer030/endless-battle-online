@@ -21,6 +21,7 @@ import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
 import { LoadingStatus } from "../feedback/LoadingStatus"
+import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { ContentImage } from "../ContentImage"
 import { useStage } from "../stage/stageContext"
@@ -121,13 +122,9 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
     const { error } = outcome
     if (error instanceof ApiError && error.reasons.includes("NOT_ENOUGH_MONEY")) {
       setEvent({ kind: "notEnoughMoney" })
-      // 錢可能在別處花掉了：重讀角色換成最新的金錢，讀不到就維持原樣
-      try {
-        const latest = await api.getMyCharacter()
-        if (alive.current && latest !== null) onCharacterChange(latest)
-      } catch {
-        // 維持原本的金錢
-      }
+      await reloadCharacter(api, (character) => {
+        if (alive.current) onCharacterChange(character)
+      })
     } else {
       setEvent({ kind: "bookFailed" })
     }
