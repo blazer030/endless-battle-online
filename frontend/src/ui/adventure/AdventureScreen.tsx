@@ -126,7 +126,12 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
       <div className="adventure-lower" />
       {/* 讀取中舞台只有背景 */}
       {loaded ? (
-        <AdventureStage state={stage} marks={marks} passExpired={passLine?.expired === true} />
+        <AdventureStage
+          state={stage}
+          marks={marks}
+          passExpired={passLine?.expired === true}
+          location={{ place: shown.placeName, subPlace: shown.subPlaceName }}
+        />
       ) : (
         <InkDots className="adventure-waiting" label="讀取中" />
       )}

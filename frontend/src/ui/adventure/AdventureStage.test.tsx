@@ -8,6 +8,9 @@ import {
   AdventureRoundMilliseconds,
   DropFloatIntervalMilliseconds,
   LevelUpMilliseconds,
+  PetRetireMilliseconds,
+  RibbonMilliseconds,
+  FightIntervalMilliseconds,
 } from "../../motion/timings"
 import { useStageMarks } from "./useStageMarks"
 import { attack, encounter, heroSkill, levelUp, reward } from "./testing"
@@ -25,7 +28,14 @@ const Harness = ({ passExpired = false }: { passExpired?: boolean }) => {
       show(events)
     }
   })
-  return <AdventureStage state={state} marks={marks} passExpired={passExpired} />
+  return (
+    <AdventureStage
+      state={state}
+      marks={marks}
+      passExpired={passExpired}
+      location={{ place: "中央平原", subPlace: "香茅綠地" }}
+    />
+  )
 }
 
 const renderStage = () => render(<Harness />)
@@ -150,5 +160,309 @@ describe("AdventureStage", () => {
     rerender(<Harness passExpired />)
 
     expect(monsterShown()).toBe(false)
+  })
+
+  // 規格 Defeat then rest
+  it("AdventureStage_ShowsTheDownPlateCountingDown_WhenTheHeroRestsAfterADefeat", () => {
+    renderStage()
+    act(() => play([encounter()]))
+
+    act(() =>
+      play([
+        { type: "defeat", atSeconds: 1, loser: "Player" },
+        { type: "rest", atSeconds: 2, cost: 0, experiencePenalty: false, waitSeconds: 15 },
+      ]),
+    )
+
+    expect(monsterShown()).toBe(false)
+    const plate = screen.getByRole("status")
+    expect(plate).toHaveTextContent("倒下了")
+    expect(plate).toHaveTextContent("15")
+    expect(plate).toHaveTextContent("休息後回到 香茅綠地")
+    act(() => vi.advanceTimersByTime(1_000))
+    expect(plate).toHaveTextContent("14")
+  })
+
+  // 規格 Paid and unpaid rests
+  it("AdventureStage_ShowsWhatTheRestCost", () => {
+    renderStage()
+    const rest = (cost: number, experiencePenalty: boolean) =>
+      ({ type: "rest", atSeconds: 1, cost, experiencePenalty, waitSeconds: 5 }) as const
+
+    act(() => play([encounter(), rest(120, false)]))
+    expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
+    expect(screen.getByRole("status")).toHaveTextContent("付了 120 金錢")
+
+    act(() => play([encounter(), rest(0, true)]))
+    expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
+    expect(screen.getByRole("status")).toHaveTextContent("付不起，經驗減少")
+  })
+
+  // 補播時遭遇與下一次住宿可能在同一批
+  it("AdventureStage_RestartsTheCountdown_ForTheNextRestInTheSameBatch", () => {
+    renderStage()
+    const rest = {
+      type: "rest",
+      atSeconds: 1,
+      cost: 0,
+      experiencePenalty: false,
+      waitSeconds: 5,
+    } as const
+    act(() => play([encounter(), rest]))
+    act(() => vi.advanceTimersByTime(2_000))
+    expect(screen.getByRole("status")).toHaveTextContent("3")
+
+    act(() => play([encounter(), rest]))
+
+    expect(screen.getByRole("status")).toHaveTextContent("5")
+  })
+
+  // 規格 Pet guard bar
+  it("AdventureStage_DropsThePetGuardBar_WhenThePetGuards", () => {
+    renderStage()
+    act(() => play([encounter({ petName: "飛兔", petMonsterId: "monster-9", petGuard: 42 })]))
+    const guard = () =>
+      within(screen.getByRole("group", { name: "飛兔" })).getByRole("meter", { name: "飛兔 代擋" })
+    expect(guard()).toHaveAttribute("aria-valuenow", "42")
+    expect(guard()).toHaveAttribute("aria-valuemax", "42")
+
+    act(() =>
+      play([
+        {
+          type: "petGuard",
+          atSeconds: 1,
+          petName: "飛兔",
+          damage: 12,
+          guardAfter: 30,
+          retired: false,
+        },
+      ]),
+    )
+
+    expect(screen.getByText("擋 12")).toBeInTheDocument()
+    expect(guard()).toHaveAttribute("aria-valuenow", "30")
+    expect(guard()).toHaveAttribute("aria-valuemax", "42")
+  })
+
+  it("AdventureStage_FadesThePetOut_WhenItRetires", () => {
+    renderStage()
+    act(() => play([encounter({ petName: "飛兔", petMonsterId: "monster-9", petGuard: 10 })]))
+
+    act(() =>
+      play([
+        {
+          type: "petGuard",
+          atSeconds: 1,
+          petName: "飛兔",
+          damage: 10,
+          guardAfter: 0,
+          retired: true,
+        },
+      ]),
+    )
+
+    expect(screen.getByRole("group", { name: "飛兔" })).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(PetRetireMilliseconds))
+    expect(screen.queryByRole("group", { name: "飛兔" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: "飛兔" })).not.toBeInTheDocument()
+  })
+
+  it("AdventureStage_ShowsASecondNumberOverTheMonster_WhenThePetAttacks", () => {
+    renderStage()
+    act(() => play([encounter({ petName: "飛兔", petMonsterId: "monster-9", petGuard: 42 })]))
+
+    act(() =>
+      play([
+        attack({ damage: 74, targetHealthPointsAfter: 46 }),
+        {
+          type: "petAttack",
+          atSeconds: 1,
+          petName: "飛兔",
+          kind: "Physical",
+          hit: true,
+          critical: false,
+          damage: 30,
+          targetHealthPointsAfter: 16,
+        },
+      ]),
+    )
+
+    expect(screen.getByText("74")).toBeInTheDocument()
+    expect(screen.getByText("30")).toBeInTheDocument()
+  })
+
+  // 規格 NPC without a message
+  it("AdventureStage_ShowsTheNpcPlateWithoutABubble_WhenItHasNoMessage", () => {
+    renderStage()
+    act(() => play([encounter()]))
+
+    act(() =>
+      play([{ type: "npc", atSeconds: 1, monsterId: "npc-1", name: "探險者", message: null }]),
+    )
+
+    const plate = screen.getByRole("group", { name: "探險者" })
+    expect(plate).toHaveTextContent(/^探險者$/)
+    expect(within(plate).queryByRole("meter")).not.toBeInTheDocument()
+    expect(screen.queryByRole("group", { name: "史萊姆" })).not.toBeInTheDocument()
+  })
+
+  it("AdventureStage_ShowsTheNpcMessageInABubble", () => {
+    renderStage()
+
+    act(() =>
+      play([
+        {
+          type: "npc",
+          atSeconds: 1,
+          monsterId: "npc-1",
+          name: "探險者",
+          message: "這片草原上，史萊姆最愛偷吃野莓。",
+        },
+      ]),
+    )
+
+    expect(screen.getByRole("group", { name: "探險者" })).toHaveTextContent(
+      "這片草原上，史萊姆最愛偷吃野莓。",
+    )
+  })
+
+  it("AdventureStage_ShowsNoNpcPlate_WhenTheAreaPassHasExpired", () => {
+    const { rerender } = renderStage()
+    act(() =>
+      play([{ type: "npc", atSeconds: 1, monsterId: "npc-1", name: "探險者", message: null }]),
+    )
+
+    rerender(<Harness passExpired />)
+
+    expect(screen.queryByRole("group", { name: "探險者" })).not.toBeInTheDocument()
+  })
+
+  // 逃跑後主角轉身跑出左邊，下一場遭遇才回來
+  it("AdventureStage_RunsTheHeroOff_WhenTheHeroEscapes", () => {
+    const { container } = renderStage()
+    act(() => play([encounter()]))
+    const hero = () => container.querySelector(".adventure-hero")
+
+    act(() => play([{ type: "escape", atSeconds: 1 }]))
+    expect(hero()).toHaveClass("adventure-hero--escaping")
+
+    act(() => play([encounter()]))
+    expect(hero()).not.toHaveClass("adventure-hero--escaping")
+  })
+
+  it("AdventureStage_StampsAStandOff_WhenTheFightTimesOut", () => {
+    renderStage()
+    act(() => play([encounter()]))
+
+    act(() => play([{ type: "timeout", atSeconds: 16, rounds: 20, damageDealt: 90 }]))
+
+    expect(screen.getByText("膠著")).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(FightIntervalMilliseconds))
+    expect(screen.queryByText("膠著")).not.toBeInTheDocument()
+  })
+
+  describe("potion", () => {
+    const potion = (healthPoints: number, manaPoints: number) =>
+      ({
+        type: "potion",
+        atSeconds: 1,
+        itemId: "item-3",
+        name: "小補給藥劑",
+        healthPoints,
+        manaPoints,
+        remaining: 4,
+      }) as const
+
+    it("AdventureStage_ShowsTheHealthRestored_WhenAPotionRestoresHealth", () => {
+      renderStage()
+      act(() => play([encounter()]))
+
+      act(() => play([potion(180, 0)]))
+
+      expect(screen.getByText("+180 HP")).toBeInTheDocument()
+      expect(screen.queryByText(/SP$/)).not.toBeInTheDocument()
+    })
+
+    it("AdventureStage_ShowsTheManaRestored_WhenAPotionRestoresMana", () => {
+      renderStage()
+      act(() => play([encounter()]))
+
+      act(() => play([potion(0, 18)]))
+
+      expect(screen.getByText("+18 SP")).toBeInTheDocument()
+      expect(screen.queryByText(/HP$/)).not.toBeInTheDocument()
+    })
+
+    it("AdventureStage_ShowsBoth_WhenAPotionRestoresHealthAndMana", () => {
+      renderStage()
+      act(() => play([encounter()]))
+
+      act(() => play([potion(180, 18)]))
+
+      expect(screen.getByText("+180 HP")).toBeInTheDocument()
+      expect(screen.getByText("+18 SP")).toBeInTheDocument()
+    })
+  })
+
+  describe("ribbon", () => {
+    const mission = (completed: boolean, requiresDelivery = false) =>
+      ({
+        type: "mission",
+        atSeconds: 1,
+        missionId: "mission-3",
+        title: "草原清掃",
+        monsterId: "monster-1",
+        monsterName: "史萊姆",
+        progress: completed ? 10 : 9,
+        required: 10,
+        requiresDelivery,
+        completed,
+        skillTooLow: false,
+      }) as const
+
+    it("AdventureStage_ShowsTheMissionRibbonForThreeSeconds_WhenAMissionIsAchieved", () => {
+      renderStage()
+      act(() => play([encounter()]))
+
+      act(() => play([mission(true)]))
+
+      const ribbon = screen.getByRole("status")
+      expect(ribbon).toHaveTextContent("任務達成")
+      expect(ribbon).toHaveTextContent("草原清掃")
+      act(() => vi.advanceTimersByTime(RibbonMilliseconds))
+      expect(screen.queryByText("任務達成")).not.toBeInTheDocument()
+    })
+
+    it("AdventureStage_ShowsNoRibbon_WhenTheMissionIsOnlyPartlyDone", () => {
+      renderStage()
+      act(() => play([encounter()]))
+
+      act(() => play([mission(false), mission(true, true)]))
+
+      expect(screen.queryByText("任務達成")).not.toBeInTheDocument()
+    })
+
+    it("AdventureStage_ShowsTheCaptureRibbon_WhenAPetIsCaught", () => {
+      renderStage()
+      act(() => play([encounter({ monsterName: "飛兔" })]))
+
+      act(() =>
+        play([
+          {
+            type: "capture",
+            atSeconds: 1,
+            itemName: "捕獸網",
+            itemBroken: true,
+            capturedMonsterId: "monster-9",
+            capturedMonsterName: "飛兔",
+            remaining: 2,
+          },
+        ]),
+      )
+
+      const ribbon = screen.getByRole("status")
+      expect(ribbon).toHaveTextContent("捕捉成功")
+      expect(ribbon).toHaveTextContent("飛兔")
+    })
   })
 })

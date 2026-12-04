@@ -1,3 +1,5 @@
+import { formatNumber } from "./format"
+
 // 冒險頁從城門口的「出發」展開、收回也回到同一點：離舞台底 114、x 300
 export const adventureRevealOrigin = (stageHeight: number) => ({ x: 300, y: stageHeight - 114 })
 
@@ -23,3 +25,15 @@ export const adventureLayout = (stageHeight: number) => {
 
 // 升級時主角頭上的字
 export const LevelUpText = "升級！"
+
+// 戰鬥超過回合上限時舞台中間的墨章
+export const StandOffText = "膠著"
+
+// 喝恢復道具時主角頭上的回復量；回復 0 的那項不寫
+export const potionTexts = (healthPoints: number, manaPoints: number) => [
+  ...(healthPoints > 0 ? [`+${formatNumber(healthPoints)} HP`] : []),
+  ...(manaPoints > 0 ? [`+${formatNumber(manaPoints)} SP`] : []),
+]
+
+// 寵物代擋時擋下的傷害
+export const guardText = (blocked: number) => `擋 ${formatNumber(blocked)}`

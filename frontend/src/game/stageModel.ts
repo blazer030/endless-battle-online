@@ -292,9 +292,9 @@ export type StageCue =
       damage: number | null
       critical: boolean
     }
-  // 喝藥的實際回復量（0 的那項不顯示）；寵物代擋顯示擋下的傷害
+  // 喝藥的實際回復量（0 的那項不顯示）；寵物代擋顯示擋下的傷害，retired 時寵物淡出
   | { type: "potion"; healthPoints: number; manaPoints: number }
-  | { type: "petGuard"; blocked: number }
+  | { type: "petGuard"; blocked: number; retired: boolean }
   // 掉落逐一飄起（丟掉的不算）；緞帶是任務達成與捕捉成功
   | { type: "drop"; name: string }
   | { type: "ribbon"; title: "任務達成" | "捕捉成功"; detail: string }
@@ -323,7 +323,7 @@ export const stageCuesFor = (event: BattleEvent): StageCue[] => {
     case "potion":
       return [{ type: "potion", healthPoints: event.healthPoints, manaPoints: event.manaPoints }]
     case "petGuard":
-      return [{ type: "petGuard", blocked: event.damage }]
+      return [{ type: "petGuard", blocked: event.damage, retired: event.retired }]
     case "petAttack":
       return [
         { type: "petAttack", damage: event.hit ? event.damage : null, critical: event.critical },

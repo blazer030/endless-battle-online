@@ -6,7 +6,10 @@ import {
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
+  PetRetireMilliseconds,
+  RibbonMilliseconds,
   SkillSealGlowMilliseconds,
+  FightIntervalMilliseconds,
 } from "../../motion/timings"
 import type { StageMark } from "./AdventureStage"
 
@@ -19,6 +22,13 @@ const markMilliseconds = (cue: StageCue) => {
       return LevelUpMilliseconds
     case "skill":
       return SkillSealGlowMilliseconds
+    case "timeout":
+      return FightIntervalMilliseconds
+    case "ribbon":
+      return RibbonMilliseconds
+    // 退場的那一下留到寵物淡出完
+    case "petGuard":
+      return cue.retired ? PetRetireMilliseconds : AdventureRoundMilliseconds
     default:
       return AdventureRoundMilliseconds
   }

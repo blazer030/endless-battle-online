@@ -723,7 +723,12 @@ describe("stageCuesFor", () => {
     }
 
     expect(stageCuesFor(potion)).toEqual([{ type: "potion", healthPoints: 50, manaPoints: 0 }])
-    expect(stageCuesFor(petGuard({ damage: 12 }))).toEqual([{ type: "petGuard", blocked: 12 }])
+    expect(stageCuesFor(petGuard({ damage: 12 }))).toEqual([
+      { type: "petGuard", blocked: 12, retired: false },
+    ])
+    expect(stageCuesFor(petGuard({ damage: 12, retired: true }))).toEqual([
+      { type: "petGuard", blocked: 12, retired: true },
+    ])
     expect(stageCuesFor(petAttack({ damage: 20 }))).toEqual([
       { type: "petAttack", damage: 20, critical: false },
     ])
