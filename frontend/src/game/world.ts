@@ -1,4 +1,4 @@
-import { errorText, knownErrorText } from "./errorText"
+import { knownErrorText } from "./errorText"
 import type { CharacterVo } from "./character"
 
 // 世界地圖（來自 /api/world），由 api/worldData.ts 轉換
@@ -79,8 +79,6 @@ const moveReasonTexts: Record<string, string> = {
   SAME_PLACE: "你已經在這裡",
 }
 
-export const moveReasonText = (code: string) => moveReasonTexts[code] ?? errorText(code)
-
 // 移動失敗彈窗的字：第一個認得的原因，沒有就是連線失敗
 export const moveFailureText = (reasons: readonly string[] | null) =>
   reasons
@@ -95,36 +93,10 @@ export const locationTitle = ({
 
 const MillisecondsPerMinute = 60_000
 
-export const passActive = (passExpiresAt: Date | null, now: Date) =>
+const passActive = (passExpiresAt: Date | null, now: Date) =>
   passExpiresAt !== null && passExpiresAt.getTime() > now.getTime()
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
-
-// 禁區：通行證未到期免費進入，否則持有鑰匙才能進入（進入時扣一把）
-export const placeAccess = (
-  place: Pick<WorldPlace, "restricted" | "keys" | "passExpiresAt">,
-  now: Date,
-): { open: boolean; label: string | null } => {
-  if (!place.restricted) return { open: true, label: null }
-  const until = place.passExpiresAt
-  if (until !== null && passActive(until, now)) {
-    return {
-      open: true,
-      label: `通行至 ${twoDigits(until.getHours())}:${twoDigits(until.getMinutes())}`,
-    }
-  }
-  return place.keys > 0
-    ? { open: true, label: `需要鑰匙（持有 ${place.keys}）` }
-    : { open: false, label: "需要鑰匙" }
-}
-
-// 冒險頁地點標題下的禁區通行狀態；剩餘分鐘無條件進位
-export const passStatus = (areaPassExpiresAt: Date | null, now: Date): string | null => {
-  if (areaPassExpiresAt === null) return null
-  if (!passActive(areaPassExpiresAt, now)) return "禁區通行時間已結束，請到地圖用鑰匙再次進入"
-  const remaining = areaPassExpiresAt.getTime() - now.getTime()
-  return `禁區通行剩 ${Math.ceil(remaining / MillisecondsPerMinute)} 分`
-}
 
 // 回應帶回的禁區通行證，以及當時角色所在的位置
 export type AreaPass = { expiresAt: Date | null; placeId: number; subPlace: number | null }

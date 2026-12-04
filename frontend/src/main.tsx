@@ -1,7 +1,6 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import "./ui/theme.css"
-import "./ui/screens.css"
 import { createApiClient } from "./api/client"
 import { App, type SessionExpiryListener } from "./ui/App"
 

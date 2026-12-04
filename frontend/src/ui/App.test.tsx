@@ -13,13 +13,6 @@ import {
 import { makeCharacter, makeCreationOptions, makePublicJobs } from "../test/fixtures"
 import { App, type SessionExpiryListener } from "./App"
 
-// 路由測試只關心切到哪個畫面，冒險畫面本身另有測試
-vi.mock("./AdventureScreen", () => ({
-  AdventureScreen: ({ initialCharacter }: { initialCharacter: CharacterVo }) => (
-    <p>冒險中：{initialCharacter.name}</p>
-  ),
-}))
-
 // 登出在角色頁（從城門口「角色」打開）；角色頁本身另有測試
 vi.mock("./character/CharacterScreen", () => ({
   CharacterScreen: ({ onSignOut }: { onSignOut: () => void }) => (
@@ -586,7 +579,6 @@ test("App_OpeningWithACharacterShowsTheTown", async () => {
   await passIntoGame()
 
   expect(screen.getByTestId("town-world").dataset.segment).toBe("0")
-  expect(screen.queryByText("冒險中：青衣")).not.toBeInTheDocument()
   expect(api.advance).not.toHaveBeenCalled()
 })
 

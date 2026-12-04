@@ -12,8 +12,8 @@ import type {
 export type SlotNumber = 1 | 2 | 3 | 4 | 5
 export type SlotDraft = { slot: SlotNumber; skillId: string | null }
 
-export const ActiveSlots: readonly SlotNumber[] = [1, 2, 3]
-export const PassiveSlots: readonly SlotNumber[] = [4, 5]
+const ActiveSlots: readonly SlotNumber[] = [1, 2, 3]
+const PassiveSlots: readonly SlotNumber[] = [4, 5]
 // 熟練度累積到此值顯示 100%
 export const FullProficiency = 3500
 
@@ -39,17 +39,6 @@ export const setSlot = (drafts: SlotDraft[], slot: SlotNumber, skillId: string) 
 
 export const clearSlot = (drafts: SlotDraft[], slot: SlotNumber) =>
   updateSlot(drafts, slot, (draft) => ({ ...draft, skillId: null }))
-
-// 主動欄裝入技能目前等級的效果文字；空欄、找不到技能、未學或被動欄回傳 null
-export const equippedSummary = (
-  drafts: SlotDraft[],
-  overview: SkillOverviewVo,
-  slot: SlotNumber,
-): string | null => {
-  if (!isActiveSlot(slot)) return null
-  const skillId = drafts.find((draft) => draft.slot === slot)?.skillId ?? null
-  return overview.skills.find((candidate) => candidate.id === skillId)?.summary ?? null
-}
 
 // 空欄不送，後端把未列出的欄位視為清空
 export const toSlotCommands = (drafts: SlotDraft[]): SkillSlotCommand[] =>
@@ -129,8 +118,6 @@ const slotReasonTexts: Record<string, string> = {
   ACTIVE_IN_PASSIVE_SLOT: "被動欄只能放被動技能",
   PASSIVE_IN_ACTIVE_SLOT: "主動欄只能放主動技能",
 }
-
-export const slotReasonText = translate(slotReasonTexts)
 
 // 失敗彈窗的字：reasons 為 null 表示沒連到伺服器；取第一個認得的原因，都不認得也算連線失敗
 export const slotFailureText = (reasons: readonly string[] | null) =>

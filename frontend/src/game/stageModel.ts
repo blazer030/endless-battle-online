@@ -1,11 +1,4 @@
-import type {
-  AttackEvent,
-  BattleEvent,
-  MissionProgressEvent,
-  PetAttackEvent,
-  PetGuardEvent,
-  RestEvent,
-} from "./battleEvents"
+import type { BattleEvent, MissionProgressEvent, RestEvent } from "./battleEvents"
 import { formatNumber } from "./format"
 
 export type StageState = {
@@ -36,33 +29,6 @@ export type StageState = {
 
 // defeated 是戰敗後的住宿；payment 只在一般住宿有值
 export type StageRest = { defeated: boolean; seconds: number; payment: string | null }
-
-export type StageSide = "player" | "monster" | "pet"
-
-export type StageEffect =
-  | { type: "slash" }
-  | { type: "beam" }
-  | { type: "damageNumber"; side: StageSide; value: number; critical: boolean }
-  | { type: "miss"; side: StageSide }
-  // over 省略時名牌落在舞台中央；指定時落在該方頭頂，standing 時落在怪物站的高度
-  | {
-      type: "plate"
-      text: string
-      tone: "gold" | "muted" | "cyan"
-      over?: StageSide
-      standing?: boolean
-    }
-  | { type: "hitShake"; side: StageSide }
-  | { type: "impactBurst" }
-  | { type: "standOff" }
-  | { type: "levelUpFlash" }
-  | { type: "skillFlash" }
-  | { type: "potionFlash" }
-  | { type: "dropFloat"; text: string }
-  | { type: "petRetire" }
-  | { type: "monsterFade" }
-  | { type: "clearMonster" }
-  | { type: "fade"; seconds: number }
 
 export const initialStageState: StageState = {
   monsterId: null,
@@ -195,93 +161,9 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
   }
 }
 
-const attackEffects = (event: AttackEvent): StageEffect[] => {
-  if (event.attacker === "Monster") {
-    if (event.stunned) return [{ type: "plate", text: "暈眩", tone: "muted", over: "monster" }]
-    return event.hit
-      ? [
-          { type: "damageNumber", side: "player", value: event.damage, critical: event.critical },
-          { type: "hitShake", side: "player" },
-        ]
-      : [{ type: "miss", side: "player" }]
-  }
-  if (event.stunned) return [{ type: "plate", text: "暈眩", tone: "muted", over: "player" }]
-  const stroke: StageEffect = event.kind === "Magic" ? { type: "beam" } : { type: "slash" }
-  if (!event.hit) return [stroke, { type: "miss", side: "monster" }]
-  return [
-    stroke,
-    { type: "damageNumber", side: "monster", value: event.damage, critical: event.critical },
-    { type: "hitShake", side: "monster" },
-  ]
-}
-
-const petGuardEffects = (event: PetGuardEvent): StageEffect[] => {
-  const effects: StageEffect[] = [
-    { type: "damageNumber", side: "pet", value: event.damage, critical: false },
-    { type: "hitShake", side: "pet" },
-  ]
-  if (event.retired) effects.push({ type: "petRetire" })
-  return effects
-}
-
-const petAttackEffects = (event: PetAttackEvent): StageEffect[] =>
-  event.hit
-    ? [
-        { type: "damageNumber", side: "monster", value: event.damage, critical: event.critical },
-        { type: "hitShake", side: "monster" },
-      ]
-    : [{ type: "miss", side: "monster" }]
-
 // 還有其他目標、要交付或技能等級不足的任務，這個目標滿了不算達成
 const missionAchieved = (event: MissionProgressEvent) =>
   event.completed && !event.requiresDelivery && !event.skillTooLow
-
-export const stageEffectsFor = (event: BattleEvent): StageEffect[] => {
-  switch (event.type) {
-    case "attack":
-      return attackEffects(event)
-    case "skill":
-      // 持續傷害的結算不是施放，只扣對手 HP；怪物施放只有名牌，全畫面閃光留給玩家
-      if (event.lasting) return []
-      return event.caster === "Player"
-        ? [{ type: "skillFlash" }, { type: "plate", text: event.skillName, tone: "cyan" }]
-        : [{ type: "plate", text: event.skillName, tone: "cyan", over: "monster" }]
-    case "defeat":
-      return event.loser === "Monster" ? [{ type: "impactBurst" }] : []
-    case "timeout":
-      return [{ type: "standOff" }, { type: "plate", text: "膠著", tone: "muted" }]
-    case "levelUp":
-      return [{ type: "levelUpFlash" }, { type: "plate", text: "LEVEL UP", tone: "gold" }]
-    case "rest":
-      return [{ type: "fade", seconds: event.waitSeconds }]
-    case "potion":
-      return [{ type: "potionFlash" }]
-    case "reward":
-      return event.drops
-        .filter((drop) => !drop.discarded)
-        .map((drop) => ({ type: "dropFloat", text: drop.name }))
-    case "mission":
-      return missionAchieved(event) ? [{ type: "plate", text: "任務達成", tone: "gold" }] : []
-    case "npc":
-      return [
-        { type: "clearMonster" },
-        { type: "plate", text: event.name, tone: "cyan", over: "monster", standing: true },
-      ]
-    case "petGuard":
-      return petGuardEffects(event)
-    case "petAttack":
-      return petAttackEffects(event)
-    case "capture":
-      return event.capturedMonsterId === null
-        ? []
-        : [{ type: "plate", text: "捕捉成功", tone: "gold" }]
-    case "escape":
-      return [{ type: "monsterFade" }]
-    case "encounter":
-    case "round":
-      return []
-  }
-}
 
 // 新冒險頁的舞台提示：一次性的動作、數字、牌子與緞帶；持續的狀態看 StageState
 // damage 為 null 表示落空（沒有數字、目標不閃）；暈眩沒有動作，只寫進戰報

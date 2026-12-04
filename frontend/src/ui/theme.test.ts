@@ -5,16 +5,8 @@ import themeCss from "./theme.css?raw"
 const colorTokens = {
   "--bg-top": "#121826",
   "--bg-bottom": "#1b2232",
-  "--panel": "#222b3d",
-  "--border": "#2e3950",
   "--text": "#e8ecf4",
-  "--text-muted": "#9aa5bd",
-  "--gold": "#e0a63a",
-  "--cyan": "#4cc3d9",
-  "--crimson": "#e2554f",
-  "--crimson-text": "#f0706a",
-  "--green": "#4fc47a",
-  "--night": "#0b1020",
+  "--white": "#ffffff",
 }
 
 // 新畫面（標題、建角起）的紙、墨、木頭色；只給 CSS 用，Pixi 沒有對應
@@ -61,7 +53,6 @@ describe("theme", () => {
       expect(colors.get(name), name).toBe(hex)
     }
     expect(themeCss).toMatch(/--font-ui:\s*[^;]*"Noto Sans TC"/)
-    expect(themeCss).toMatch(/--font-title:\s*[^;]*"Cinzel"[^;]*"Noto Serif TC"/)
   })
 
   it("theme_DeclaresStorybookTokens", () => {

@@ -5,13 +5,11 @@ import {
   equipSkill,
   slotSave,
   slotFailureText,
-  equippedSummary,
   jobReasonText,
   proficiencyPercent,
   setSlot,
   skillRail,
   slotSheet,
-  slotReasonText,
   toSlotCommands,
   validateLoadout,
 } from "./skills"
@@ -84,17 +82,6 @@ describe("skills", () => {
     expect(draftOf(cleared, 1)).toEqual({ slot: 1, skillId: null })
   })
 
-  // 主動欄顯示裝入技能目前等級的效果文字；空欄、未學與被動欄沒有
-  it("equippedSummary_ShowsTheSkillsCurrentSummary", () => {
-    expect(equippedSummary(drafts, overview, 1)).toBe("機率 40%｜消耗 SP 5｜自己物攻 +1%，3 回合")
-    expect(equippedSummary(setSlot(drafts, 2, "heal"), overview, 2)).toBe(
-      "HP 低於 50%｜消耗 SP 5｜回復 HP 智力×100%，1 回合｜冷卻 4 回合",
-    )
-    expect(equippedSummary(setSlot(drafts, 2, "war-cry"), overview, 2)).toBeNull()
-    expect(equippedSummary(drafts, overview, 3)).toBeNull()
-    expect(equippedSummary(drafts, overview, 4)).toBeNull()
-  })
-
   it("toSlotCommands_SendsOnlyFilledSlots", () => {
     expect(toSlotCommands(drafts)).toEqual([
       { slot: 1, skillId: "burst" },
@@ -137,9 +124,8 @@ describe("skills", () => {
     expect(jobReasonText("LEVEL_TOO_LOW")).toBe("等級不足")
     expect(jobReasonText("PARENT_PROFICIENCY_TOO_LOW")).toBe("前置職業熟練度不足")
     expect(jobReasonText("STAT_TOO_LOW:vitality")).toBe("體質不足")
-    expect(slotReasonText("DUPLICATE_SKILL")).toBe("同一技能不能裝在兩個欄位")
-    expect(slotReasonText("ACTIVE_IN_PASSIVE_SLOT")).toBe("被動欄只能放被動技能")
-    expect(slotReasonText("somethingNew")).toBe("somethingNew")
+    expect(slotFailureText(["DUPLICATE_SKILL"])).toBe("同一技能不能裝在兩個欄位")
+    expect(slotFailureText(["ACTIVE_IN_PASSIVE_SLOT"])).toBe("被動欄只能放被動技能")
   })
 })
 
