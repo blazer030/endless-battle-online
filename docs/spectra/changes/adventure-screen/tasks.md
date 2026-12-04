@@ -70,7 +70,7 @@
 - [x] 5.9 [after: 5.8] 技能欄位（需求「Skill slot sheet」「Waiting and failures」；design「技能欄位的候選來自技能總覽的職業清單」）。
   - 先寫失敗測試 `ui/adventure/AdventureSkillSlot.test.tsx`：規格的五個情境各一條（候選符合類型、裝上會搬移、卸下、空清單文字、失敗退回）；另加卡片內容（名稱、Lv n/最高、描述、發動與消耗列）、依職業分組的標題。
   - 驗證：測試全綠。
-- [ ] 5.10 [after: 5.9] 離開期間摘要彈窗（需求「Offline summary popup」）。
+- [x] 5.10 [after: 5.9] 離開期間摘要彈窗（需求「Offline summary popup」）。
   - 先寫失敗測試 `ui/adventure/OfflineSummary.test.tsx`：規格情境「Twelve minutes away」「Short absences show nothing」「Nothing happened while away」「Confirm closes the popup」；回到前景再結算一次、離開夠久時再跳一次；彈窗開著時後面的戰鬥照常播（戰報有新行）。
   - 驗證：測試全綠。
 

@@ -1,0 +1,218 @@
+/* 離開期間：內容少時置中，多時上下各留 24、中間捲動；標題到勝敗格與「確定」不捲 */
+.popup.offline-summary {
+  max-height: calc(100% - 48px);
+  display: flex;
+  flex-direction: column;
+  padding: 6px 14px 12px;
+  text-align: left;
+}
+
+.offline-summary__top {
+  flex: 0 0 160px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 8px;
+}
+
+.offline-summary__heading {
+  padding-bottom: 8px;
+  text-align: center;
+  border-bottom: 1px dashed rgb(var(--adventure-offline-rule-rgb) / 0.35);
+}
+
+.offline-summary__heading b {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: var(--adventure-offline-ink);
+}
+
+.offline-summary__heading small {
+  font-size: 13px;
+  color: var(--adventure-offline-soft);
+}
+
+.offline-summary__heading em {
+  font-style: normal;
+  font-family: var(--font-number);
+  font-weight: 700;
+  color: var(--adventure-offline-ink);
+}
+
+.offline-summary__fights {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--adventure-offline-fights);
+}
+
+.offline-summary__fights b {
+  font-family: var(--font-number);
+  font-size: 22px;
+  color: var(--adventure-offline-ink);
+}
+
+.offline-summary__tally {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.offline-summary__count {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 3px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--adventure-offline-soft);
+  background: rgb(var(--adventure-offline-rule-rgb) / 0.1);
+}
+
+.offline-summary__count b {
+  font-family: var(--font-number);
+  font-size: 15px;
+  color: var(--adventure-offline-ink);
+}
+
+.offline-summary__count--win b {
+  color: var(--adventure-offline-gain);
+}
+
+.offline-summary__count--loss b {
+  color: var(--adventure-offline-loss);
+}
+
+/* 中間的段落：放不下時在這裡捲動，上下緣淡出 */
+@property --offline-summary-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --offline-summary-more {
+  syntax: "<length>";
+  inherits: false;
+  /* 捲不動時沒有捲動時間軸，不淡出 */
+  initial-value: 0px;
+}
+
+.offline-summary__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 8px 2px 4px;
+  scrollbar-width: none;
+  scroll-timeline: --offline-summary-scroll block;
+  mask: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.15) 0,
+    #000 var(--offline-summary-top),
+    #000 calc(100% - var(--offline-summary-more)),
+    rgb(0 0 0 / 0.15) 100%
+  );
+  animation: offline-summary-edges linear both;
+  animation-timeline: --offline-summary-scroll;
+}
+
+.offline-summary__body::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes offline-summary-edges {
+  0% {
+    --offline-summary-top: 0px;
+    --offline-summary-more: 30px;
+  }
+  8% {
+    --offline-summary-top: 30px;
+  }
+  92% {
+    --offline-summary-more: 30px;
+  }
+  100% {
+    --offline-summary-top: 30px;
+    --offline-summary-more: 0px;
+  }
+}
+
+.offline-summary__level {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--adventure-offline-ink);
+}
+
+.offline-summary__level b {
+  font-family: var(--font-number);
+  font-size: 20px;
+  color: var(--adventure-offline-level);
+  text-shadow: 0 0 6px rgb(var(--adventure-offline-level-glow-rgb) / 0.6);
+}
+
+.offline-summary__section {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.offline-summary__section h4 {
+  margin: 0 0 1px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: var(--adventure-offline-soft);
+}
+
+.offline-summary__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.offline-summary__row > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.offline-summary__row b {
+  font-family: var(--font-number);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--adventure-offline-ink);
+}
+
+.offline-summary__row b.offline-summary__value--gain {
+  color: var(--adventure-offline-gain);
+}
+
+.offline-summary__row b.offline-summary__value--loss {
+  color: var(--adventure-offline-loss);
+}
+
+.offline-summary__row--muted {
+  color: var(--adventure-offline-muted);
+}
+
+.popup.offline-summary .popup__button--confirm {
+  flex: 0 0 auto;
+  margin-top: 10px;
+}

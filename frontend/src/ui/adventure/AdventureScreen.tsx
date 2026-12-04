@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import type { ApiClient } from "../../api/client"
 import { BattlePlayback, type PlaybackItem } from "../../game/battlePlayback"
-import type { AdvanceVo } from "../../game/battleEvents"
+import type { AdvanceVo, AdventureOfflineVo } from "../../game/battleEvents"
+import { offlineSummary } from "../../game/offlineSummary"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
 import type { CharacterVo } from "../../game/character"
 import type { SkillOverviewVo } from "../../game/skillOverview"
@@ -23,6 +24,7 @@ import { AdventureLog } from "./AdventureLog"
 import { AdventureMap } from "./AdventureMap"
 import { AdventureSettings } from "./AdventureSettings"
 import { AdventureSkillSlot } from "./AdventureSkillSlot"
+import { OfflineSummaryPopup } from "./OfflineSummaryPopup"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { useBattleLog } from "./useBattleLog"
@@ -65,17 +67,27 @@ type LoopProps = {
 
 // 輪詢放在子元件：按「城鎮」就卸載，收回動畫期間不再送請求；連線不穩的膠囊浮在狀態框上方
 const AdventureLoop = ({ api, playback, onItems, onResponse, movedSignalRef }: LoopProps) => {
-  const { error, onMoved } = useAdventureLoop({ api, playback, onItems, onResponse })
+  const { error, offline, onMoved } = useAdventureLoop({ api, playback, onItems, onResponse })
   useEffect(() => {
     movedSignalRef.current = onMoved
   })
-  return error === null ? null : (
-    <div className="adventure-unstable" role="status">
-      <i />
-      <i />
-      <i />
-      {error}
-    </div>
+  // 按過「確定」的那次結算不再跳；回到前景重新結算是新的一次
+  const [closedOffline, setClosedOffline] = useState<AdventureOfflineVo | null>(null)
+  const summary = offline === null || offline === closedOffline ? null : offlineSummary(offline)
+  return (
+    <>
+      {error !== null && (
+        <div className="adventure-unstable" role="status">
+          <i />
+          <i />
+          <i />
+          {error}
+        </div>
+      )}
+      {summary !== null && (
+        <OfflineSummaryPopup summary={summary} onClose={() => setClosedOffline(offline)} />
+      )}
+    </>
   )
 }
 

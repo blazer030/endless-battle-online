@@ -2,6 +2,7 @@ import { vi } from "vitest"
 import {
   AdvanceVo,
   AdventureOfflineVo,
+  type AdvanceSummary,
   type AttackEvent,
   type BattleEvent,
   type EncounterEvent,
@@ -34,15 +35,17 @@ type ResponseParts = {
   character?: CharacterVo
   events?: BattleEvent[]
   areaPassExpiresAt?: Date | null
+  summary?: Partial<AdvanceSummary>
 }
 
 const responseParams = ({
   character = hunter,
   events = [],
   areaPassExpiresAt = null,
+  summary = {},
 }: ResponseParts) => ({
   events,
-  summary: makeSummary(),
+  summary: makeSummary(summary),
   eventsCoverAll: true,
   character,
   mercenary: null,
