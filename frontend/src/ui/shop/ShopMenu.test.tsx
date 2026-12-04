@@ -385,3 +385,22 @@ test("ShopInterior_AnnouncesLoadingOnceWhileTheMenuLoads", async () => {
 
   expect(screen.getAllByRole("status", { name: "讀取中" })).toHaveLength(1)
 })
+
+// 規格「Loading and failures are announced」：進店後角色才讀失敗，店裡也要通報
+test("ShopInterior_AnnouncesALoadFailureAfterEntering", async () => {
+  let fail: () => void = () => {}
+  const getMyCharacter = vi.fn(
+    () =>
+      new Promise<never>((_, reject) => {
+        fail = () => reject(new Error("斷線"))
+      }),
+  )
+  await renderShop({ api: createShopApi({ getMyCharacter }) })
+  await enter("Lv 2 鐵砧鍛冶屋")
+
+  fail()
+  await flush()
+
+  expect(screen.queryByRole("status", { name: "讀取中" })).not.toBeInTheDocument()
+  expect(screen.getByRole("alert")).toHaveTextContent("商店街的資料讀不到。")
+})
