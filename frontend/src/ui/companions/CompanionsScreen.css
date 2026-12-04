@@ -37,7 +37,7 @@
   transition: filter 0.15s;
 }
 
-.companions-door:active {
+.companions-door:not(:disabled):active {
   filter: brightness(0.92);
 }
 
@@ -983,7 +983,7 @@
   transition: transform 0.15s;
 }
 
-.hall-note:active {
+.hall-note:not(:disabled):active {
   transform: rotate(var(--tilt)) translateY(-2px);
 }
 

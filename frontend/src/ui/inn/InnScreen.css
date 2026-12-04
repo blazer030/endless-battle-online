@@ -598,7 +598,7 @@
   cursor: pointer;
 }
 
-.inn-sheet__close:active {
+.inn-sheet__close:not(:disabled):active {
   transform: scale(0.9);
 }
 
@@ -855,6 +855,7 @@
   bottom: auto;
   width: 92px;
   height: 92px;
+  transform: rotate(-4deg);
 }
 
 .seal.inn__retry-seal span {

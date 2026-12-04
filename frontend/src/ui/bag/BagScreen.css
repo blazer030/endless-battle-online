@@ -635,7 +635,7 @@
   box-shadow: inset 0 1px 0 rgb(var(--bag-sort-rim-rgb) / 0.18);
 }
 
-.bag__sort-menu button:active {
+.bag__sort-menu button:not(:disabled):active {
   background: rgb(var(--bag-sort-rgb) / 0.16);
 }
 
@@ -848,7 +848,7 @@
   line-height: 1;
 }
 
-.bag__grid .bag-cell--expand:active {
+.bag__grid .bag-cell--expand:not(:disabled):active {
   background: rgb(var(--bag-cell-light-rgb) / 0.1);
   color: var(--bag-expand-hover);
 }
@@ -1034,7 +1034,7 @@
   cursor: pointer;
 }
 
-.bag-detail__close:active {
+.bag-detail__close:not(:disabled):active {
   color: var(--bag-close-pressed);
 }
 

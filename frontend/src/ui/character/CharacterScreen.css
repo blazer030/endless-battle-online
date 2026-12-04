@@ -667,7 +667,7 @@
   cursor: pointer;
 }
 
-.job-switch__button:active {
+.job-switch__button:not(:disabled):active {
   transform: translateY(1px);
 }
 

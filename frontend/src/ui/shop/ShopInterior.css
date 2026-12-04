@@ -169,7 +169,7 @@
   transition: transform 0.15s;
 }
 
-.shop-interior__menu:active {
+.shop-interior__menu:not(:disabled):active {
   transform: scale(0.98);
 }
 
@@ -530,7 +530,7 @@
   transform: translateX(-4px);
 }
 
-.shop-menu__strap:active {
+.shop-menu__strap:not(:disabled):active {
   transform: translateX(6px);
 }
 
@@ -652,7 +652,7 @@
   transition: transform 0.12s;
 }
 
-.shop-purchase__close:active {
+.shop-purchase__close:not(:disabled):active {
   transform: scale(0.9);
 }
 
