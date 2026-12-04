@@ -18,6 +18,8 @@ import {
 } from "../../game/missions"
 import { useStage } from "../stage/stageContext"
 import { BackButton } from "../companions/BackButton"
+import { ActionWait } from "../feedback/ActionWait"
+import { useActionFeedback } from "../feedback/useActionFeedback"
 import { MissionBoard } from "./MissionBoard"
 import { MissionHand } from "./MissionHand"
 import { CompletedList, MissionSheet } from "./MissionSheet"
@@ -57,7 +59,8 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
   // 第一次讀到任務板時選頁；玩家自己換過頁就不再改
   const pageChosen = useRef(false)
   // 送出中、莉瑟在委託單裡說的話、放棄的再確認、剛完成的那一筆
-  const [busy, setBusy] = useState(false)
+  const feedback = useActionFeedback()
+  const busy = feedback.phase !== "idle"
   const [say, setSay] = useState<LiseLine | null>(null)
   const [asking, setAsking] = useState(false)
   const [result, setResult] = useState<{ id: string; value: MissionCompletionVo } | null>(null)
@@ -118,57 +121,64 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
     if (!busy) showSheet({ kind: "mission", id, fromPile: false })
   }
 
-  // 同一時間只送一個請求；成功換成回傳的任務板、委託單留著；失敗時莉瑟說原因並重讀任務板
-  const send = async (
+  // 同一時間只送一個請求；等待層收掉後才套用：成功換成回傳的任務板、委託單留著；
+  // 失敗時莉瑟說原因並重讀任務板
+  const send = async <Value,>(
     mission: Mission,
-    request: () => Promise<MissionBoardVo>,
+    request: () => Promise<Value>,
+    apply: (value: Value) => MissionBoardVo,
     success: LiseLine | null,
   ) => {
-    setBusy(true)
     setSay(null)
     setAsking(false)
     latestRequest.current += 1
-    try {
-      const next = await request()
-      if (!alive.current) return
-      setBoard(next)
+    const outcome = await feedback.run(request)
+    if (!alive.current) return
+    if (outcome.ok) {
+      setBoard(apply(outcome.value))
       setSay(success)
-    } catch (error) {
-      if (!alive.current) return
-      setSay(
-        liseLine(
-          error instanceof ApiError && error.reasons.length > 0
-            ? { kind: "refused", reasons: error.reasons, mission, activeLimit: handLimit }
-            : { kind: "failed" },
-        ),
-      )
-      const reload = ++latestRequest.current
-      api.getMissions().then(
-        (latest) => {
-          if (alive.current && reload === latestRequest.current) setBoard(latest)
-        },
-        () => undefined,
-      )
-    } finally {
-      if (alive.current) setBusy(false)
+      return
     }
+    const { error } = outcome
+    setSay(
+      liseLine(
+        error instanceof ApiError && error.reasons.length > 0
+          ? { kind: "refused", reasons: error.reasons, mission, activeLimit: handLimit }
+          : { kind: "failed" },
+      ),
+    )
+    const reload = ++latestRequest.current
+    api.getMissions().then(
+      (latest) => {
+        if (alive.current && reload === latestRequest.current) setBoard(latest)
+      },
+      () => undefined,
+    )
   }
 
   const accept = (mission: Mission) =>
-    send(mission, () => api.acceptMission(mission.id), liseLine({ kind: "accepted", mission }))
+    send(
+      mission,
+      () => api.acceptMission(mission.id),
+      (next) => next,
+      liseLine({ kind: "accepted", mission }),
+    )
 
   const abandon = (mission: Mission) =>
-    send(mission, () => api.abandonMission(mission.id), liseLine({ kind: "abandoned" }))
+    send(
+      mission,
+      () => api.abandonMission(mission.id),
+      (next) => next,
+      liseLine({ kind: "abandoned" }),
+    )
 
   const complete = (mission: Mission) =>
     send(
       mission,
-      async () => {
-        const value = await api.completeMission(mission.id)
-        if (alive.current) {
-          setResult({ id: mission.id, value })
-          onCharacterChange(value.character)
-        }
+      () => api.completeMission(mission.id),
+      (value) => {
+        setResult({ id: mission.id, value })
+        onCharacterChange(value.character)
         return value.board
       },
       null,
@@ -271,6 +281,7 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
           onClose={closeSheet}
         />
       )}
+      <ActionWait feedback={feedback} />
     </div>
   )
 }

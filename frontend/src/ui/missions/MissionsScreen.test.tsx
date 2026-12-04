@@ -483,6 +483,37 @@ test("AcceptKeepsTheSheetOpen", async () => {
   expect(within(hand()).getByRole("button", { name: /^製作漁網/ })).toBeInTheDocument()
 })
 
+// 規格 Slow accept shows the waiting ink dots
+test("MissionsScreen_SlowAcceptShowsTheWaitingInkDots", async () => {
+  const api = createMissionsApi(makeMissionBoard({ available: [mission1] }))
+  let answer: (board: MissionBoardVo) => void = () => undefined
+  vi.mocked(api.acceptMission).mockReturnValue(
+    new Promise<MissionBoardVo>((resolve) => {
+      answer = resolve
+    }),
+  )
+  await renderMissions(api)
+  const sheet = openSheet(/^製作漁網/)
+
+  fireEvent.click(seal(sheet))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(450)
+  })
+  expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
+  expect(seal(sheet)).not.toHaveClass("missions-sheet__seal--busy")
+  expect(seal(sheet)).not.toHaveAttribute("aria-busy")
+
+  answer(makeMissionBoard({ active: [mission1] }))
+  await flush()
+  expect(screen.queryByText("「製作漁網」就拜託您了，路上小心！")).not.toBeInTheDocument()
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500)
+  })
+  expect(screen.queryByRole("status", { name: "等待中" })).not.toBeInTheDocument()
+  expect(liseSays()).toHaveTextContent("「製作漁網」就拜託您了，路上小心！")
+})
+
 // 規格 Hand is full
 test("AcceptDisabledWhenHandIsFull", async () => {
   await renderMissions(
@@ -581,7 +612,6 @@ test("SendingBlocksTheSheet", async () => {
   fireEvent.click(seal(sheet))
 
   expect(seal(sheet)).toBeDisabled()
-  expect(seal(sheet)).toHaveAttribute("aria-busy", "true")
   expect(within(sheet).getByRole("button", { name: "放棄" })).toBeDisabled()
   expect(within(sheet).getByRole("button", { name: "關閉" })).toBeDisabled()
   expect(screen.getByRole("button", { name: "公會前" })).toBeDisabled()

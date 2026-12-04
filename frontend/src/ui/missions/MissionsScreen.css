@@ -966,23 +966,6 @@
   font-size: 19px;
 }
 
-.seal.missions-sheet__seal--busy,
-.seal.missions-sheet__seal--busy:disabled {
-  transform: rotate(-3deg) scale(0.92);
-  filter: drop-shadow(0 1px 1px rgb(var(--shade-rgb) / 0.35)) brightness(0.92);
-  cursor: progress;
-}
-
-.seal.missions-sheet__seal--busy span {
-  animation: missions-busy 0.8s ease-in-out infinite alternate;
-}
-
-@keyframes missions-busy {
-  to {
-    opacity: 0.35;
-  }
-}
-
 /* 完成的委託清單 */
 .missions-done {
   width: 100%;

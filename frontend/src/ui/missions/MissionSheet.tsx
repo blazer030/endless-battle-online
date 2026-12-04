@@ -251,8 +251,7 @@ export const MissionSheet = ({
           {actions.note !== null && <span className="missions-sheet__note">{actions.note}</span>}
           <button
             type="button"
-            className={`seal missions-sheet__seal${actions.busy ? " missions-sheet__seal--busy" : ""}`}
-            aria-busy={actions.busy}
+            className="seal missions-sheet__seal"
             disabled={actions.busy || actions.sealDisabled}
             onClick={actions.onSeal}
           >
