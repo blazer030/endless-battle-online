@@ -55,6 +55,9 @@ export type RefineCard = {
   readonly current: string
   readonly next: string
   readonly rate: string | null
+  // 卡上數字另寫：到上限是「—」
+  readonly ratePercent: string
+  readonly rateLow: boolean
   readonly maximum: string
   readonly bonus: string
   readonly stones: readonly RefineStoneRow[]
@@ -63,6 +66,9 @@ export type RefineCard = {
   readonly safeStone: { readonly owned: string; readonly disabled: boolean; readonly on: boolean }
   readonly sealDisabled: boolean
 }
+
+// 成功率低於這個數字時卡上改用警示色
+const LowRatePercent = 50
 
 // 成功率 101 − 10 × 下一級；只列持有的下一級精鍊石，選的不在清單就改選第一顆
 export const refineCard = (
@@ -91,10 +97,13 @@ export const refineCard = (
     selected: first.itemId === selectedId,
   }))
   const safeOwned = ownedCount(inventory, ForgeTools.safeRefineStone)
+  const successPercent = 101 - 10 * nextLevel
   return {
     current: `+${item.refineLevel}`,
     next: atMax ? "上限" : `+${nextLevel}`,
-    rate: atMax ? null : `成功率 ${101 - 10 * nextLevel}%`,
+    rate: atMax ? null : `成功率 ${successPercent}%`,
+    ratePercent: atMax ? "—" : `${successPercent}%`,
+    rateLow: !atMax && successPercent < LowRatePercent,
     maximum: `上限 +${item.refineMax}`,
     bonus: bonusText(item.refineBonus) || "—",
     stones,

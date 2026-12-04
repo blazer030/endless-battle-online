@@ -69,31 +69,35 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
         onClose={onClose}
         footer={
           <div className="forge-card__actions">
-            <button
-              type="button"
-              className={`forge-card__safe${card.safeStone.on ? " forge-card__safe--on" : ""}`}
-              role="switch"
-              aria-checked={card.safeStone.on}
-              aria-label={`安全精鍊石 ${card.safeStone.owned}`}
-              disabled={card.safeStone.disabled}
-              onClick={() =>
-                setSelection((current) => ({ ...current, useSafeStone: !current.useSafeStone }))
-              }
-            >
-              <span className="forge-card__check" aria-hidden="true" />
-              <span className="forge-card__icon" aria-hidden="true">
-                <ContentImage
-                  category="items"
-                  assetKey={ForgeTools.safeRefineStone}
-                  alt=""
-                  placeholder={categoryPlaceholders.Material}
-                />
-              </span>
-              <span className="forge-card__text">
-                <b>安全精鍊石</b>
-                <small>{card.safeStone.owned}</small>
-              </span>
-            </button>
+            {card.rate === null ? (
+              <span className="forge-card__used">已達上限</span>
+            ) : (
+              <button
+                type="button"
+                className={`forge-card__safe${card.safeStone.on ? " forge-card__safe--on" : ""}`}
+                role="switch"
+                aria-checked={card.safeStone.on}
+                aria-label={`安全精鍊石 ${card.safeStone.owned}`}
+                disabled={card.safeStone.disabled}
+                onClick={() =>
+                  setSelection((current) => ({ ...current, useSafeStone: !current.useSafeStone }))
+                }
+              >
+                <span className="forge-card__check" aria-hidden="true" />
+                <span className="forge-card__icon" aria-hidden="true">
+                  <ContentImage
+                    category="items"
+                    assetKey={ForgeTools.safeRefineStone}
+                    alt=""
+                    placeholder={categoryPlaceholders.Material}
+                  />
+                </span>
+                <span className="forge-card__text">
+                  <b>安全精鍊石</b>
+                  <small>{card.safeStone.owned}</small>
+                </span>
+              </button>
+            )}
             <button
               type="button"
               className="forge-seal"
@@ -112,7 +116,12 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
               <path d="M1 7h17M13 2l6 5-6 5" />
             </svg>
             <b className="forge-card__next">{card.next}</b>
-            {card.rate !== null && <span className="forge-card__rate">{card.rate}</span>}
+            <span
+              className={`forge-card__rate${card.rate === null ? " forge-card__rate--off" : card.rateLow ? " forge-card__rate--low" : ""}`}
+            >
+              <small>成功率 </small>
+              {card.ratePercent}
+            </span>
           </div>
           <div className="forge-card__pair">
             <span>{card.maximum}</span>

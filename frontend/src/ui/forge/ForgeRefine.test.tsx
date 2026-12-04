@@ -111,6 +111,18 @@ test("RefineCard_SafeStoneIsDisabledWithoutAny", async () => {
   expect(within(card()).getByRole("switch", { name: /安全精鍊石/ })).toBeDisabled()
 })
 
+// 到上限：沒有安全精鍊石那一列，改寫「已達上限」，印章停用
+test("RefineCard_AtTheMaximumShowsOnlyTheLimit", async () => {
+  const maxed = { ...ironSword, refineLevel: 3 }
+  await renderRefine(withInventory(forgeInventoryWith({ worn: [maxed], bag: [safeStone(2)] })))
+
+  pickCell("鐵劍 +3，裝備中，精鍊上限 +3")
+
+  expect(within(card()).queryByRole("switch", { name: /安全精鍊石/ })).not.toBeInTheDocument()
+  expect(card()).toHaveTextContent("已達上限")
+  expect(within(card()).getByRole("button", { name: "精鍊" })).toBeDisabled()
+})
+
 // 送出選的精鍊石與安全精鍊石
 test("Refine_SendsTheChosenStoneAndSafeStone", async () => {
   const refine = vi

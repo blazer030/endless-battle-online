@@ -405,7 +405,7 @@ export const ForgeScreen = ({
                 />
               )
             }}
-            renderHoles={info.id === "socket" ? (item) => <CellHoles item={item} /> : undefined}
+            renderHoles={(item) => <CellHoles item={item} />}
           />
         ))}
       <ActionWait feedback={feedback} />

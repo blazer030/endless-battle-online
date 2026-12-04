@@ -185,4 +185,12 @@
     - 同類與異類合成；
     - 背包滿、讀取失敗。
   - 每一處差異記在本任務的實作紀錄並修正；跟設計衝突的停下討論。[after: 6.1]
+  - 實作紀錄（第一輪，2026-12-04）：板子表已加 ForgeFit。以 390×624／700／780 對照 shelf、開書、refine、refineCard、refineMax、socket、socketCard、socketPick、synStone、recipeCard、synRs、mergeSame。修正：
+    - 精鍊頁格子左下也畫孔（設計兩頁都畫，原本只有鑲嵌頁）。
+    - 精鍊卡成功率改成上下兩行（小字「成功率」11px、數字 20px），低於 50% 用 `--forge-rate-low`，到上限寫「—」；模型新增 `ratePercent`、`rateLow`（測試「成功率拆成數字…」）。
+    - 到上限的精鍊卡不放安全精鍊石，改寫「已達上限」（`RefineCard_AtTheMaximumShowsOnlyTheLimit`）。
+    - `.forge` 改 `overflow: clip`：焦點落在側邊時整個畫面被捲動 34px（同商店、背包）。
+    - 精鍊石列的「持有 n」改一般字重。
+  - 照規格、與設計稿不同、保留：配方卡材料寫「需 n × 次數」（規格「Recipe card」；設計寫總數「需 4」）、材料不放圖示（決定 c）；鑲嵌卡「空孔」用 `--umber-faded`（設計是深色彈窗沿用的 #C9B58E，在紙上對比太低）；同類合成的結果列沒有加成範圍（下一級的石頭不在背包時前端沒有它的資料，規格也沒要求）。
+  - 開書：封面掀開、放大、紙頁飛過約 2 秒，最後一格是空白紙頁，書頁內容在動畫結束後才出現，同商店菜單。
 - [ ] 6.3 `./scripts/check.sh` exit code 0。[after: 6.2]

@@ -2,7 +2,8 @@
 .forge {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* clip：焦點落在兩側半露的帳簿時也不會被捲動 */
+  overflow: clip;
   background: var(--ink);
 }
 

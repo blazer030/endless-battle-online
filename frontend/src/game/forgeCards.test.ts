@@ -92,6 +92,18 @@ describe("refineCard", () => {
     expect(card.selectedStone?.itemId).toBe("red-3")
   })
 
+  it("成功率拆成數字，低於 50% 標成低，到上限寫「—」", () => {
+    const rateOf = (refineLevel: number) => {
+      const item = makeItem({ ...sword, refineLevel })
+      const card = refineCard(makeInventory([item]), item, { stoneId: null, useSafeStone: false })
+      return [card.ratePercent, card.rateLow]
+    }
+
+    expect(rateOf(1)).toEqual(["81%", false])
+    expect(rateOf(5)).toEqual(["41%", true])
+    expect(rateOf(7)).toEqual(["—", false])
+  })
+
   it("沒有下一級的石頭：寫句子、印章停用", () => {
     const item = makeItem({
       inventoryId: 2,

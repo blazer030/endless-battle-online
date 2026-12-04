@@ -260,6 +260,7 @@
 
 .forge-recipe--stone .forge-recipe__side small {
   font-size: 13px;
+  font-weight: 400;
 }
 
 /* 操作卡：標頭固定、中間卡內捲動（上下 24px 淡出＋箭頭）、頁尾固定；624 時印章也在畫面內 */
@@ -379,11 +380,31 @@
 }
 
 .forge-card__rate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   margin-left: auto;
   font-family: var(--font-number);
-  font-size: 15px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
   color: var(--inn-detail-effect);
+}
+
+.forge-card__rate small {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--shop-requirement);
+}
+
+.forge-card__rate--low {
+  color: var(--forge-rate-low);
+}
+
+.forge-card__rate--off {
+  color: var(--inn-off);
 }
 
 .forge-card__pair {
