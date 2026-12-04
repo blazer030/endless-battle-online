@@ -273,10 +273,13 @@ export type AgainLine = {
 const switchedTo = (name: string | null, changed: boolean) =>
   name !== null && changed ? `・改用 ${name}` : ""
 
+// 上一次精鍊用了什麼：精鍊石換種類、安全精鍊石用完時，那行寫出來
+export type UsedForRefine = { readonly stoneName: string; readonly safeStone: boolean }
+
 export const refineAgain = (
   card: RefineCard,
   item: InventoryItem,
-  usedStoneName: string,
+  used: UsedForRefine,
 ): AgainLine => {
   const label = "再精鍊"
   if (card.rate === null) return { label, next: `已達上限 +${item.refineMax}`, disabled: true }
@@ -284,11 +287,13 @@ export const refineAgain = (
   const stone = card.selectedStone
   const switched = switchedTo(
     stone?.name ?? null,
-    stone !== null && stoneSeries(stone.name) !== stoneSeries(usedStoneName),
+    stone !== null && stoneSeries(stone.name) !== stoneSeries(used.stoneName),
   )
+  const unprotected =
+    used.safeStone && !card.safeStone.on ? `・沒有${ForgeToolNames.safeRefineStone}了` : ""
   return {
     label,
-    next: `下一次\u3000${card.current} → ${card.next}・${card.rate}${switched}`,
+    next: `下一次\u3000${card.current} → ${card.next}・${card.rate}${switched}${unprotected}`,
     disabled: false,
   }
 }

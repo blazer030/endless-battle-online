@@ -344,7 +344,7 @@ describe("再一次", () => {
       useSafeStone: false,
     })
 
-    expect(refineAgain(card, refined, "紅精鍊石LV2")).toEqual({
+    expect(refineAgain(card, refined, { stoneName: "紅精鍊石LV2", safeStone: false })).toEqual({
       label: "再精鍊",
       next: "下一次　+2 → +3・成功率 71%",
       disabled: false,
@@ -357,8 +357,36 @@ describe("再一次", () => {
       useSafeStone: false,
     })
 
-    expect(refineAgain(card, refined, "白精鍊石LV3").next).toBe(
+    expect(refineAgain(card, refined, { stoneName: "白精鍊石LV3", safeStone: false }).next).toBe(
       "下一次　+2 → +3・成功率 71%・改用 紅精鍊石LV3",
+    )
+  })
+
+  it("再精鍊：上一次開著安全精鍊石、這次沒有了時寫出來", () => {
+    const card = refineCard(makeInventory([refined, redLevel3]), refined, {
+      stoneId: null,
+      useSafeStone: true,
+    })
+
+    expect(refineAgain(card, refined, { stoneName: "紅精鍊石LV3", safeStone: true }).next).toBe(
+      "下一次　+2 → +3・成功率 71%・沒有安全精鍊石了",
+    )
+  })
+
+  it("再精鍊：安全精鍊石還有時照常寫", () => {
+    const safe = makeItem({
+      inventoryId: 30,
+      itemId: ForgeTools.safeRefineStone,
+      category: "Material",
+      quantity: 1,
+    })
+    const card = refineCard(makeInventory([refined, redLevel3, safe]), refined, {
+      stoneId: null,
+      useSafeStone: true,
+    })
+
+    expect(refineAgain(card, refined, { stoneName: "紅精鍊石LV3", safeStone: true }).next).toBe(
+      "下一次　+2 → +3・成功率 71%",
     )
   })
 
@@ -373,12 +401,12 @@ describe("再一次", () => {
       useSafeStone: false,
     })
 
-    expect(refineAgain(maxCard, atMax, "紅精鍊石LV3")).toEqual({
+    expect(refineAgain(maxCard, atMax, { stoneName: "紅精鍊石LV3", safeStone: false })).toEqual({
       label: "再精鍊",
       next: "已達上限 +3",
       disabled: true,
     })
-    expect(refineAgain(noStone, refined, "紅精鍊石LV3")).toEqual({
+    expect(refineAgain(noStone, refined, { stoneName: "紅精鍊石LV3", safeStone: false })).toEqual({
       label: "再精鍊",
       next: "背包裡沒有 Lv 3 精鍊石。",
       disabled: true,
