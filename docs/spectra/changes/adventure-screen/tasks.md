@@ -46,7 +46,7 @@
 ## 5. 冒險頁
 
 - [x] 5.1 加成圖示列可以放在冒險頁（design「加成圖示列沿用城鎮的元件」）。結構性變更：把 `TownBonuses` 裡綁城鎮版位的部份改成由外層決定，行為不變；單獨以結構性變更 commit。驗證：`TownScreen.test.tsx` 不改斷言而全綠。
-- [ ] 5.2 [after: 5.1, 4.1, 3.1] 進出、外框、讀取與連線狀態（需求「Entering and leaving the adventure screen」「Adventure screen layout」「Location bar and area pass」「Loading and connection states」）。新資料夾 `frontend/src/ui/adventure/`；`GameScreen` 的 `revealed` 加 `adventure`（第 0 段、圓心 `adventureRevealOrigin`），這一項起「出發」打開新畫面，舊外殼的檔案先留著、不再被引用。
+- [x] 5.2 [after: 5.1, 4.1, 3.1] 進出、外框、讀取與連線狀態（需求「Entering and leaving the adventure screen」「Adventure screen layout」「Location bar and area pass」「Loading and connection states」）。新資料夾 `frontend/src/ui/adventure/`；`GameScreen` 的 `revealed` 加 `adventure`（第 0 段、圓心 `adventureRevealOrigin`），這一項起「出發」打開新畫面，舊外殼的檔案先留著、不再被引用。
   - 先寫失敗測試 `ui/adventure/AdventureScreen.test.tsx` 與 `GameScreen.test.tsx`：「出發」打開冒險頁、沒有分頁列；「城鎮」收回後城鎮在城門口並帶回最新角色；較早那次打開的回應不蓋掉較新的角色；地點條「地點・小地區」與禁區第二行（倒數不靠新回應）；點地點條開地圖、點齒輪開設定；加成圖示列；第一個回應前金錢與數字空白、沒有怪物、返回可按；連線不穩膠囊出現與消失、409 不出現；讀取與膠囊有無障礙宣告（`LoadingStatus`、`HiddenAlert`）。
   - 驗證：測試全綠；原本 `GameScreen.test.tsx` 裡走舊外殼的案例改成對應新畫面。
 - [ ] 5.3 [after: 5.2] 狀態框與技能列（需求「Status box」「Skill rail」）。打開時讀 `GET /api/skills`；讀不到時印章空白、點了不開面板。

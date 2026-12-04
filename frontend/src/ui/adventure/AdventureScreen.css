@@ -1,0 +1,244 @@
+/* 冒險頁（AdventureFit）：舞台 390×H；舞台圖畫到狀態框上緣下 24，地面線在舞台圖底上 40，舞台變高只多出天空 */
+.adventure-screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--adventure-ground);
+  font-family: var(--font-ui);
+  color: var(--town-text);
+}
+
+.adventure-picture {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--adventure-picture-height);
+  overflow: hidden;
+  background-position: 50% 100%;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.adventure-picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--town-wash-rgb) / 0.55) 0,
+    rgb(var(--town-wash-rgb) / 0) 24%,
+    rgb(var(--town-wash-rgb) / 0) 78%,
+    rgb(var(--adventure-ground-rgb) / 0.95) 100%
+  );
+}
+
+.adventure-lower {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--adventure-picture-height);
+  bottom: 0;
+  background: linear-gradient(180deg, var(--adventure-ground), var(--adventure-ground-deep));
+}
+
+/* 第一個回應前：舞台上的墨點 */
+.adventure-waiting {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--adventure-ground-line) - 90px);
+  align-items: center;
+  width: 104px;
+  height: 48px;
+  margin-left: -52px;
+  border-radius: 24px;
+  background: rgb(var(--bonus-shadow-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(var(--brass-rgb) / 0.45);
+}
+
+/* 上方：返回、地點（開地圖）、設定 */
+.adventure-screen .inn__back {
+  left: 8px;
+  top: 12px;
+  height: 34px;
+  padding: 0 8px 0 2px;
+  letter-spacing: 0.12em;
+  color: var(--adventure-back);
+  text-shadow:
+    0 0 4px rgb(var(--town-wash-rgb) / 0.95),
+    0 0 8px rgb(var(--town-wash-rgb) / 0.8);
+}
+
+.adventure-location {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 17px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font: inherit;
+  color: var(--town-text);
+  white-space: nowrap;
+  cursor: pointer;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--town-wash-rgb) / 0.95),
+    rgb(var(--town-wash-rgb) / 0.84)
+  );
+  box-shadow: 0 2px 8px rgb(var(--town-shadow-rgb) / 0.2);
+}
+
+.adventure-location__place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.adventure-location__place svg:first-child path {
+  fill: var(--town-hp);
+  stroke: var(--white);
+  stroke-width: 1.5;
+}
+
+.adventure-location__place svg:first-child circle {
+  fill: var(--white);
+}
+
+.adventure-location__chevron path {
+  fill: none;
+  stroke: var(--town-muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.adventure-location__pass {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--adventure-pass);
+}
+
+.adventure-location__pass svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.adventure-location--expired {
+  animation: adventure-location-pulse 1.4s ease-in-out infinite;
+}
+
+.adventure-location--expired .adventure-location__pass {
+  font-weight: 700;
+  color: var(--feedback-failure-text);
+}
+
+@keyframes adventure-location-pulse {
+  50% {
+    box-shadow:
+      0 2px 8px rgb(var(--town-shadow-rgb) / 0.2),
+      0 0 0 4px rgb(var(--adventure-alert-rgb) / 0.35);
+  }
+}
+
+.adventure-gear {
+  position: absolute;
+  z-index: 6;
+  right: 10px;
+  top: 9px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: url("../../assets/adventure/gear-base.webp") center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgb(var(--town-shadow-rgb) / 0.3));
+}
+
+.adventure-gear::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background: url("../../assets/adventure/gear.webp") center / contain no-repeat;
+}
+
+/* 加成列：地點條下置中，禁區多一行時往下 12 */
+.adventure-bonuses {
+  left: 50%;
+  top: 56px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+}
+
+.adventure-screen--pass .adventure-bonuses {
+  top: 68px;
+}
+
+.adventure-bonuses .town-bonuses__row {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 12px;
+}
+
+.adventure-bonuses .town-bonus-list {
+  left: 50%;
+  top: 48px;
+  transform: translateX(-50%);
+}
+
+/* 連線不穩：狀態框上方的膠囊 */
+.adventure-unstable {
+  position: absolute;
+  z-index: 41;
+  left: 50%;
+  top: calc(var(--adventure-status-top) - 44px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--adventure-unstable-text);
+  background: rgb(var(--adventure-unstable-rgb) / 0.86);
+  box-shadow: 0 3px 10px rgb(var(--adventure-unstable-shadow-rgb) / 0.35);
+}
+
+.adventure-unstable i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--adventure-unstable-dot);
+  animation: ink-dot 1.2s ease-in-out infinite;
+}
+
+.adventure-unstable i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.adventure-unstable i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-location--expired,
+  .adventure-unstable i {
+    animation: none;
+  }
+}

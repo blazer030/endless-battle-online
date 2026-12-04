@@ -1,0 +1,168 @@
+import { useEffect, useState, type CSSProperties } from "react"
+import type { ApiClient } from "../../api/client"
+import { BattlePlayback, type PlaybackItem } from "../../game/battlePlayback"
+import type { AdvanceVo } from "../../game/battleEvents"
+import type { CharacterVo } from "../../game/character"
+import { areaPassLine, locationTitle, type AreaPass } from "../../game/world"
+import { CountdownTickMilliseconds } from "../../motion/timings"
+import { BackButton } from "../companions/BackButton"
+import { TownBonuses } from "../town/TownBonuses"
+import { adventureLayout } from "../../game/adventureScreen"
+import { useStage } from "../stage/stageContext"
+import { InkDots } from "../title/InkDots"
+import { useContentArtUrl } from "../useContentArtUrl"
+import { AdventureStatus } from "./AdventureStatus"
+import { useAdventureLoop } from "../useAdventureLoop"
+import "./AdventureScreen.css"
+
+export type AdventureApi = Pick<ApiClient, "enterAdventure" | "advance" | "getBuffs" | "getInn">
+
+type Props = {
+  api: AdventureApi
+  character: CharacterVo
+  // 伺服器回傳的角色；收回城鎮後才回來的回應也會交出
+  onCharacterChange: (character: CharacterVo) => void
+  onBack: () => void
+}
+
+type LoopProps = {
+  api: AdventureApi
+  playback: BattlePlayback
+  onItems: (items: PlaybackItem[]) => void
+  onResponse: (response: AdvanceVo) => void
+}
+
+// 輪詢放在子元件：按「城鎮」就卸載，收回動畫期間不再送請求；連線不穩的膠囊浮在狀態框上方
+const AdventureLoop = ({ api, playback, onItems, onResponse }: LoopProps) => {
+  const { error } = useAdventureLoop({ api, playback, onItems, onResponse })
+  return error === null ? null : (
+    <div className="adventure-unstable" role="status">
+      <i />
+      <i />
+      <i />
+      {error}
+    </div>
+  )
+}
+
+export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: Props) => {
+  const [playback] = useState(() => new BattlePlayback(character))
+  const [shown, setShown] = useState(character)
+  const [leaving, setLeaving] = useState(false)
+  // 第一個離開期間結算回來前，數字與金錢空白
+  const [loaded, setLoaded] = useState(false)
+  // 同時只開一張：地圖、設定或技能欄位
+  const [sheet, setSheet] = useState<"map" | "settings" | null>(null)
+  const [bonusOpen, setBonusOpen] = useState(false)
+  // 最近一次回應的禁區通行證與它所屬的地點；剩餘分鐘用本機時鐘倒數
+  const [areaPass, setAreaPass] = useState<AreaPass | null>(null)
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), CountdownTickMilliseconds)
+    return () => clearInterval(timer)
+  }, [])
+
+  const back = () => {
+    // 還沒播的戰鬥不再播，顯示值就等於伺服器最新的角色
+    playback.discardQueued()
+    onCharacterChange(playback.displayedCharacter)
+    setLeaving(true)
+    onBack()
+  }
+
+  const passLine = areaPassLine(areaPass, shown, now)
+  const layout = adventureLayout(useStage().height)
+  const background = useContentArtUrl("battlefields", String(shown.placeId))
+  // 版位由舞台高決定：戰報、狀態框、舞台圖與地面線
+  const frame = {
+    "--adventure-log-height": `${layout.logHeight}px`,
+    "--adventure-status-top": `${layout.statusTop}px`,
+    "--adventure-picture-height": `${layout.stageHeight}px`,
+    "--adventure-ground-line": `${layout.groundLine}px`,
+  } as CSSProperties
+
+  return (
+    <div
+      className={`adventure-screen${passLine === null ? "" : " adventure-screen--pass"}`}
+      style={frame}
+    >
+      <div
+        className="adventure-picture"
+        style={{ backgroundImage: `url("${background}")` } as CSSProperties}
+      />
+      <div className="adventure-lower" />
+      {!loaded && <InkDots className="adventure-waiting" label="讀取中" />}
+      {!leaving && (
+        <AdventureLoop
+          api={api}
+          playback={playback}
+          onItems={() => setShown(playback.displayedCharacter)}
+          onResponse={(response) => {
+            onCharacterChange(response.character)
+            setLoaded(true)
+            setShown(playback.displayedCharacter)
+            setAreaPass({
+              expiresAt: response.areaPassExpiresAt,
+              placeId: response.character.placeId,
+              subPlace: response.character.subPlace,
+            })
+          }}
+        />
+      )}
+      <BackButton label="城鎮" onClick={back} />
+      <button
+        type="button"
+        className={`adventure-location${passLine?.expired === true ? " adventure-location--expired" : ""}`}
+        aria-label="開啟地圖"
+        onClick={() => setSheet("map")}
+      >
+        <span className="adventure-location__place">
+          <svg aria-hidden="true" width="13" height="15" viewBox="0 0 14 18">
+            <path d="M7 17s6-6.2 6-10.2A6 6 0 0 0 1 6.8C1 10.8 7 17 7 17z" />
+            <circle cx="7" cy="7" r="2.2" />
+          </svg>
+          {locationTitle(shown)}
+          <svg
+            aria-hidden="true"
+            className="adventure-location__chevron"
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </span>
+        {passLine !== null && (
+          <span className="adventure-location__pass">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24">
+              <circle cx="8" cy="8" r="4.5" />
+              <path d="M11.5 11.5L20 20M16 16l2.5-2.5M18.5 18.5l2-2" />
+            </svg>
+            {passLine.text}
+          </span>
+        )}
+      </button>
+      <button
+        type="button"
+        className="adventure-gear"
+        aria-label="冒險設定"
+        onClick={() => setSheet("settings")}
+      />
+      <AdventureStatus character={shown} loaded={loaded} />
+      {/* 面板打開時不顯示加成列 */}
+      {sheet === null && (
+        <TownBonuses
+          api={api}
+          className="adventure-bonuses"
+          open={bonusOpen}
+          onToggle={() => setBonusOpen((current) => !current)}
+          onClose={() => setBonusOpen(false)}
+        />
+      )}
+      {sheet === "settings" && (
+        <section className="adventure-sheet" role="dialog" aria-label="冒險設定" />
+      )}
+      {sheet === "map" && <section className="adventure-map" aria-label="地圖" />}
+    </div>
+  )
+}

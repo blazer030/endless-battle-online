@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { ApiClient } from "../api/client"
-import type { CharacterVo } from "../game/character"
 import { InnBookVo, InnVo } from "../game/inn"
 import { MercenaryHireVo } from "../game/mercenaries"
 import { RevealMilliseconds, PollIntervalMilliseconds } from "../motion/timings"
@@ -15,12 +14,11 @@ import { createBagApi } from "./bag/testing"
 import { createShopApi } from "./shop/testing"
 import { createForgeApi } from "./forge/testing"
 import { forgeRevealOrigin } from "../game/forgeScreen"
+import { adventureRevealOrigin } from "../game/adventureScreen"
 import { fitStage } from "./stage/fitStage"
 import { GameScreen } from "./GameScreen"
-
-// 舊外殼另有測試；這裡只看停在哪個分頁、回城鎮交回什麼角色
-// 每個舊外殼交出的「之後才回來的角色」記在這裡，測試在回城鎮後再送
-const lateReports: ((character: CharacterVo) => void)[] = []
+import { advanceResponse, offlineResponse } from "./adventure/testing"
+import type { AdventureOfflineVo } from "../game/battleEvents"
 
 // 預載只記下被要了哪些圖；每次呼叫各自等測試放行
 const preloads: { urls: readonly string[]; finish: () => void }[] = []
@@ -31,30 +29,6 @@ vi.mock("./stage/preloadImages", () => ({
 
 // 鐵舖的帳簿翻書要 WebGL；這裡只看進出，換成起不來的版本
 vi.mock("../render/forgeLedgerBook", () => ({ createForgeLedgerBook: async () => null }))
-
-vi.mock("./AdventureScreen", () => ({
-  AdventureScreen: ({
-    initialCharacter,
-    initialTab,
-    onReturnToTown,
-    onConfirmedCharacter,
-  }: {
-    initialCharacter: CharacterVo
-    initialTab: string
-    onReturnToTown: (character: CharacterVo) => void
-    onConfirmedCharacter: (character: CharacterVo) => void
-  }) => {
-    lateReports.push(onConfirmedCharacter)
-    return (
-      <>
-        <p>{`舊外殼：${initialTab}／Lv ${initialCharacter.level}`}</p>
-        <button type="button" onClick={() => onReturnToTown({ ...initialCharacter, level: 7 })}>
-          回城鎮
-        </button>
-      </>
-    )
-  },
-}))
 
 const character = makeCharacter({ name: "收尾者", level: 6, money: 1000 })
 
@@ -78,6 +52,7 @@ const createApi = () =>
     updateSettings: vi.fn(),
     getMyCharacter: vi.fn(),
     advance: vi.fn(),
+    enterAdventure: vi.fn(() => new Promise(() => {})),
   }) as unknown as ApiClient
 
 const renderGame = (api = createApi()) => {
@@ -90,7 +65,6 @@ const click = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 
 beforeEach(() => {
   preloads.length = 0
-  lateReports.length = 0
   vi.useFakeTimers()
 })
 
@@ -109,6 +83,7 @@ test("GameScreen_StartsAtTheGateWithoutAdventureRequests", async () => {
   expect(segmentOf()).toBe("0")
   expect(within(screen.getByRole("region", { name: "角色狀態" })).getByText("收尾者")).toBeVisible()
   expect(api.advance).not.toHaveBeenCalled()
+  expect(api.enterAdventure).not.toHaveBeenCalled()
 })
 
 // 城鎮的圖先載完，才在背景載旅館與同伴的圖（慢網路時不跟城鎮搶頻寬）
@@ -641,48 +616,134 @@ test("GameScreen_BackFromForgeShowsTheGuildSquareWithTheLatestCharacter", async 
   expect(screen.getByLabelText("金錢")).toHaveTextContent("888")
 })
 
-// 規格 Facilities open the old tabbed screen 的對照表：只剩「出發」
-test("GameScreen_DepartOpensTheAdventureTab", () => {
+// 規格 Depart opens the adventure screen
+test("GameScreen_DepartOpensTheAdventureScreen", async () => {
   renderGame()
 
   click("出發 中央平原")
 
-  expect(screen.getByText("舊外殼：adventure／Lv 6")).toBeInTheDocument()
+  const layer = screen
+    .getByRole("button", { name: "開啟地圖" })
+    .closest(".reveal-layer") as HTMLElement
+  const origin = adventureRevealOrigin(fitStage(window.innerWidth, window.innerHeight).stageHeight)
+  expect([layer.style.getPropertyValue("--ox"), layer.style.getPropertyValue("--oy")]).toEqual([
+    `${origin.x}px`,
+    `${origin.y}px`,
+  ])
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+
+  expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
+  expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "技能" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "回城鎮" })).not.toBeInTheDocument()
 })
 
-// 規格 Return to the town
-test("GameScreen_ReturnToTownShowsTheGateWithTheLatestCharacter", () => {
-  renderGame()
+const openAdventure = async () => {
   click("出發 中央平原")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+}
 
-  click("回城鎮")
+const backToTown = async () => {
+  click("城鎮")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+}
+
+// 規格 Back returns to the gate with the latest character
+test("GameScreen_BackFromAdventureShowsTheGateWithTheLatestCharacter", async () => {
+  const api = createApi()
+  api.enterAdventure = vi
+    .fn()
+    .mockResolvedValue(offlineResponse({ character: { ...character, money: 1035 } }))
+  renderGame(api)
+  await openAdventure()
+
+  await backToTown()
 
   expect(segmentOf()).toBe("0")
-  expect(screen.getByRole("button", { name: "角色 Lv 7" })).toBeInTheDocument()
+  expect(screen.getByLabelText("金錢")).toHaveTextContent("1,035")
+})
+
+// 規格 Returning to the town stops polling
+test("GameScreen_ReturningToTheTownStopsAdventureRequests", async () => {
+  const api = createApi()
+  api.enterAdventure = vi.fn().mockResolvedValue(offlineResponse({ character }))
+  api.advance = vi.fn().mockResolvedValue(advanceResponse({ character }))
+  renderGame(api)
+  await openAdventure()
+
+  await backToTown()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(PollIntervalMilliseconds * 3)
+  })
+
+  expect(api.enterAdventure).toHaveBeenCalledTimes(1)
+  expect(api.advance).not.toHaveBeenCalled()
+})
+
+// 收回動畫還沒結束時回到前景，也不再結算
+test("GameScreen_SendsNothingWhileTheAdventureIsClosing", async () => {
+  const api = createApi()
+  api.enterAdventure = vi.fn().mockResolvedValue(offlineResponse({ character }))
+  renderGame(api)
+  await openAdventure()
+
+  click("城鎮")
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"))
+  })
+
+  expect(api.enterAdventure).toHaveBeenCalledTimes(1)
 })
 
 // 規格 A response arriving after returning to the town
-test("GameScreen_LateResponseAfterReturnUpdatesTheTown", () => {
-  renderGame()
-  click("出發 中央平原")
-  const report = lateReports[lateReports.length - 1]
-  click("回城鎮")
+test("GameScreen_LateResponseAfterReturnUpdatesTheTown", async () => {
+  const api = createApi()
+  let resolveOffline: (response: AdventureOfflineVo) => void = () => {}
+  api.enterAdventure = vi.fn(
+    () =>
+      new Promise<AdventureOfflineVo>((resolve) => {
+        resolveOffline = resolve
+      }),
+  )
+  renderGame(api)
+  await openAdventure()
+  await backToTown()
 
-  act(() => report({ ...character, level: 19 }))
+  await act(async () => {
+    resolveOffline(offlineResponse({ character: { ...character, level: 19 } }))
+  })
 
   expect(screen.getByRole("button", { name: "角色 Lv 19" })).toBeInTheDocument()
 })
 
-// 比較早打開的舊外殼回應較晚到時，不蓋掉之後那次的角色
-test("GameScreen_IgnoresResponsesFromAnEarlierShell", () => {
-  renderGame()
-  click("出發 中央平原")
-  const earlier = lateReports[lateReports.length - 1]
-  click("回城鎮")
-  click("出發 中央平原")
-  click("回城鎮")
+// 比較早打開的那次回應較晚到時，不蓋掉之後那次的角色
+test("GameScreen_IgnoresResponsesFromAnEarlierOpening", async () => {
+  const api = createApi()
+  const resolvers: ((response: AdventureOfflineVo) => void)[] = []
+  api.enterAdventure = vi.fn(
+    () =>
+      new Promise<AdventureOfflineVo>((resolve) => {
+        resolvers.push(resolve)
+      }),
+  )
+  renderGame(api)
+  await openAdventure()
+  await backToTown()
+  await openAdventure()
+  await act(async () => {
+    resolvers[1](offlineResponse({ character: { ...character, level: 7 } }))
+  })
+  await backToTown()
 
-  act(() => earlier({ ...character, level: 3 }))
+  await act(async () => {
+    resolvers[0](offlineResponse({ character: { ...character, level: 3 } }))
+  })
 
   expect(screen.getByRole("button", { name: "角色 Lv 7" })).toBeInTheDocument()
 })

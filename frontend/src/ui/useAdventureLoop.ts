@@ -8,7 +8,7 @@ import { PollIntervalMilliseconds } from "../motion/timings"
 const RetryMessage = "連線不穩，稍後自動重試"
 
 type Options = {
-  api: ApiClient
+  api: Pick<ApiClient, "advance" | "enterAdventure">
   playback: BattlePlayback
   onItems: (items: PlaybackItem[]) => void
   // 每次推進回應都會呼叫，用來取播放佇列以外的資訊（例如禁區通行證）

@@ -3,7 +3,7 @@ import type { ApiClient } from "../api/client"
 import type { CharacterVo } from "../game/character"
 import type { TownFacility, TownSegment } from "../game/town"
 import { RevealMilliseconds } from "../motion/timings"
-import { AdventureScreen, type Tab } from "./AdventureScreen"
+import { AdventureScreen } from "./adventure/AdventureScreen"
 import { StageFrame } from "./stage/StageFrame"
 import { preloadImages } from "./stage/preloadImages"
 import {
@@ -30,6 +30,7 @@ import { characterRevealOrigin } from "../game/characterScreen"
 import { bagRevealOrigin } from "../game/bag"
 import { shopRevealOrigin } from "../game/shop"
 import { forgeRevealOrigin } from "../game/forgeScreen"
+import { adventureRevealOrigin } from "../game/adventureScreen"
 import { BagScreen } from "./bag/BagScreen"
 import { CharacterScreen } from "./character/CharacterScreen"
 import { InnScreen } from "./inn/InnScreen"
@@ -40,10 +41,8 @@ import { MissionsScreen } from "./missions/MissionsScreen"
 import { ShopScreen } from "./shop/ShopScreen"
 import { TownScreen } from "./town/TownScreen"
 
-// 新畫面從城鎮展開：旅館與商店街從市集的名牌、同伴、角色與背包從城門口的紙籤、勳章所、任務板與鐵舖從公會前；收回後城鎮停在原本的段落
-type Revealed =
-  "inn" | "shop" | "companions" | "honour" | "missions" | "character" | "bag" | "forge"
-const revealed: Record<Revealed, { origin: RevealOrigin; segment: TownSegment }> = {
+// 每個畫面從城鎮展開：旅館與商店街從市集的名牌、同伴、角色、背包與冒險從城門口、勳章所、任務板與鐵舖從公會前；收回後城鎮停在原本的段落
+const revealed: Record<TownFacility, { origin: RevealOrigin; segment: TownSegment }> = {
   character: { origin: characterRevealOrigin, segment: 0 },
   bag: { origin: bagRevealOrigin, segment: 0 },
   inn: { origin: innRevealOrigin, segment: 1 },
@@ -52,21 +51,15 @@ const revealed: Record<Revealed, { origin: RevealOrigin; segment: TownSegment }>
   honour: { origin: honourRevealOrigin, segment: 2 },
   missions: { origin: missionsRevealOrigin, segment: 2 },
   forge: { origin: forgeRevealOrigin, segment: 2 },
-}
-
-const isRevealed = (facility: TownFacility): facility is Revealed => facility in revealed
-
-// 其他設施先接舊外殼：停在對應分頁
-const facilityViews: Record<Exclude<TownFacility, Revealed>, Tab> = {
-  adventure: "adventure",
+  adventure: { origin: adventureRevealOrigin, segment: 0 },
 }
 
 // 展開與收回時城鎮留在底下；完全展開後才卸載城鎮，收回時以原本的段落重新顯示
 type RevealPhase = "opening" | "open" | "closing"
 type View =
   | { name: "town"; segment: TownSegment }
-  | { name: "revealed"; facility: Revealed; phase: RevealPhase }
-  | { name: "shell"; tab: Tab; shell: number }
+  // opening：第幾次打開；收回後才回來的回應只收最後打開的那次，較早的不蓋掉較新的角色
+  | { name: "revealed"; facility: TownFacility; phase: RevealPhase; opening: number }
 
 type Props = {
   api: ApiClient
@@ -79,8 +72,7 @@ type Props = {
 // 進城時城鎮的圓心在舞台正中間
 const arrivalReveal = { "--ox": "50%", "--oy": "50%" } as CSSProperties
 
-// 進遊戲後先在城鎮（不連線）；點設施打開舊外殼開始掛機，回城鎮時舊外殼卸載、輪詢停止
-// 卸載前送出的請求回來時仍會交出角色，城鎮跟著更新
+// 進遊戲後先在城鎮（不連線）；「出發」打開冒險頁開始掛機，收回城鎮時冒險頁卸載、輪詢停止
 export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props) => {
   const [character, setCharacter] = useState(initialCharacter)
   const [arriving, setArriving] = useState(arrival !== undefined)
@@ -112,20 +104,10 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
       isCurrent = false
     }
   }, [])
-  // 每打開一次舊外殼加一；回城鎮後才回來的回應只收最後打開的那次，較早的不蓋掉較新的角色
-  const latestShell = useRef(0)
-
-  const openShell = (tab: Tab) => {
-    latestShell.current += 1
-    setView({ name: "shell", tab, shell: latestShell.current })
-  }
-
+  const latestOpening = useRef(0)
   const open = (facility: TownFacility) => {
-    if (isRevealed(facility)) {
-      setView({ name: "revealed", facility, phase: "opening" })
-      return
-    }
-    openShell(facilityViews[facility])
+    latestOpening.current += 1
+    setView({ name: "revealed", facility, phase: "opening", opening: latestOpening.current })
   }
 
   const revealedFacility = view.name === "revealed" ? view.facility : null
@@ -135,118 +117,111 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
       return
     const timer = setTimeout(
       () =>
-        setView(
-          revealPhase === "opening"
-            ? { name: "revealed", facility: revealedFacility, phase: "open" }
-            : { name: "town", segment: revealed[revealedFacility].segment },
+        setView((current) =>
+          current.name !== "revealed"
+            ? current
+            : revealPhase === "opening"
+              ? { ...current, phase: "open" }
+              : { name: "town", segment: revealed[revealedFacility].segment },
         ),
       RevealMilliseconds,
     )
     return () => clearTimeout(timer)
   }, [revealedFacility, revealPhase])
 
-  if (view.name === "town" || view.name === "revealed") {
-    const showTown = view.name === "town" || view.phase !== "open"
-    const close = () => {
-      if (view.name === "revealed") setView({ ...view, phase: "closing" })
-    }
-    return (
-      <StageFrame>
-        {arriving && <div className="game-arrival">{arrival}</div>}
-        {showTown && (
-          // 進城展開時套圓形展開的樣式；展開完只拿掉樣式，城鎮不重新掛載
-          <div
-            inert={view.name === "revealed"}
-            className={arriving ? "reveal-layer" : undefined}
-            style={arriving ? arrivalReveal : undefined}
-          >
-            <TownScreen
+  const showTown = view.name === "town" || view.phase !== "open"
+  const close = () => {
+    if (view.name === "revealed") setView({ ...view, phase: "closing" })
+  }
+  return (
+    <StageFrame>
+      {arriving && <div className="game-arrival">{arrival}</div>}
+      {showTown && (
+        // 進城展開時套圓形展開的樣式；展開完只拿掉樣式，城鎮不重新掛載
+        <div
+          inert={view.name === "revealed"}
+          className={arriving ? "reveal-layer" : undefined}
+          style={arriving ? arrivalReveal : undefined}
+        >
+          <TownScreen
+            api={api}
+            character={character}
+            onOpen={open}
+            initialSegment={view.name === "town" ? view.segment : revealed[view.facility].segment}
+          />
+        </div>
+      )}
+      {view.name === "revealed" && (
+        <RevealLayer origin={revealed[view.facility].origin} closing={view.phase === "closing"}>
+          {view.facility === "inn" ? (
+            <InnScreen
               api={api}
               character={character}
-              onOpen={open}
-              initialSegment={view.name === "town" ? view.segment : revealed[view.facility].segment}
+              onCharacterChange={setCharacter}
+              onBack={close}
             />
-          </div>
-        )}
-        {view.name === "revealed" && (
-          <RevealLayer origin={revealed[view.facility].origin} closing={view.phase === "closing"}>
-            {view.facility === "inn" ? (
-              <InnScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-              />
-            ) : view.facility === "companions" ? (
-              <CompanionsScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-              />
-            ) : view.facility === "honour" ? (
-              <HonourScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-              />
-            ) : view.facility === "shop" ? (
-              <ShopScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-              />
-            ) : view.facility === "forge" ? (
-              <ForgeScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-              />
-            ) : view.facility === "bag" ? (
-              <BagScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-              />
-            ) : view.facility === "character" ? (
-              <CharacterScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-                onSignOut={onSignOut}
-              />
-            ) : (
-              <MissionsScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-              />
-            )}
-          </RevealLayer>
-        )}
-      </StageFrame>
-    )
-  }
-
-  const { shell } = view
-  return (
-    <AdventureScreen
-      api={api}
-      initialCharacter={character}
-      initialTab={view.tab}
-      onReturnToTown={(latest) => {
-        setCharacter(latest)
-        setView({ name: "town", segment: 0 })
-      }}
-      onConfirmedCharacter={(confirmed) => {
-        if (shell === latestShell.current) setCharacter(confirmed)
-      }}
-    />
+          ) : view.facility === "companions" ? (
+            <CompanionsScreen
+              api={api}
+              character={character}
+              onCharacterChange={setCharacter}
+              onBack={close}
+            />
+          ) : view.facility === "honour" ? (
+            <HonourScreen
+              api={api}
+              character={character}
+              onCharacterChange={setCharacter}
+              onBack={close}
+            />
+          ) : view.facility === "shop" ? (
+            <ShopScreen
+              api={api}
+              character={character}
+              onCharacterChange={setCharacter}
+              onBack={close}
+            />
+          ) : view.facility === "forge" ? (
+            <ForgeScreen
+              api={api}
+              character={character}
+              onCharacterChange={setCharacter}
+              onBack={close}
+            />
+          ) : view.facility === "bag" ? (
+            <BagScreen
+              api={api}
+              character={character}
+              onCharacterChange={setCharacter}
+              onBack={close}
+            />
+          ) : view.facility === "adventure" ? (
+            <AdventureScreen
+              api={api}
+              character={character}
+              onCharacterChange={(latest) => {
+                if (view.opening === latestOpening.current) setCharacter(latest)
+              }}
+              onBack={close}
+            />
+          ) : view.facility === "character" ? (
+            <CharacterScreen
+              api={api}
+              character={character}
+              onCharacterChange={setCharacter}
+              onBack={close}
+              onSignOut={onSignOut}
+            />
+          ) : (
+            <MissionsScreen
+              api={api}
+              character={character}
+              onCharacterChange={setCharacter}
+              onBack={close}
+            />
+          )}
+        </RevealLayer>
+      )}
+    </StageFrame>
   )
 }

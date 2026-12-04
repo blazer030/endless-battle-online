@@ -471,6 +471,24 @@
   --forge-stepper-light: #4a3420;
   --forge-stepper-dark: #20150a;
   /* 舞台外的空間：所有新畫面共用，之後換成靜態大圖只改這裡 */
+  /* 冒險頁（AdventureFit）；狀態框沿用城鎮狀態板的 --town-* */
+  --adventure-ground: #efe7d6;
+  --adventure-ground-deep: #e8ddc6;
+  --adventure-ground-rgb: 239 231 214;
+  --adventure-back: #5a4428;
+  --adventure-pass: #5a3e7a;
+  --adventure-alert-rgb: 176 50 42;
+  --adventure-unstable-rgb: 120 30 20;
+  --adventure-unstable-text: #ffe8dc;
+  --adventure-unstable-dot: #ffd0c0;
+  --adventure-unstable-shadow-rgb: 40 10 4;
+  --adventure-status-rim: #d9c49a;
+  --adventure-job: #6a5434;
+  --adventure-exp-label: #8a6212;
+  --adventure-exp-light: #f2d98a;
+  --adventure-exp: #c99a2e;
+  --adventure-number: #3a2410;
+  --adventure-skeleton-rgb: 120 90 50;
   --stage-backdrop: var(--ink);
   --font-serif: "Noto Serif TC", serif;
   --font-number: "Cinzel", serif;
