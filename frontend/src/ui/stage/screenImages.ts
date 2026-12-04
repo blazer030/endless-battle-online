@@ -14,6 +14,10 @@ const shopArt = import.meta.glob<string>("../../assets/shop/*.webp", {
   eager: true,
   import: "default",
 })
+const forgeArt = import.meta.glob<string>("../../assets/forge/*.webp", {
+  eager: true,
+  import: "default",
+})
 const innArt = import.meta.glob<string>("../../assets/inn/*.webp", {
   eager: true,
   import: "default",
@@ -141,5 +145,26 @@ export const shopInteriorImages = (): string[] => [
     .filter(([path]) => !isShopListArt(path))
     .map(([, url]) => url),
   ...urlsOf(shopInteriorSharedArt),
+  ...urlsOf(sharedArt),
+]
+
+// 鐵舖：工坊、鐵匠、三本帳簿封面；櫃檯、木條沿用背包與旅館，翻開的內側、紙頁、書籤沿用商店與標題
+// （道具、魔石、精鍊石是內容圖，翻開時才載）
+const forgeSharedArt = import.meta.glob<string>(
+  [
+    "../../assets/shop/menu-inside.webp",
+    "../../assets/title/bookmark-*.webp",
+    "../../assets/title/book-page.webp",
+    "../../assets/bag/tray-wood.webp",
+    "../../assets/bag/icon-*.webp",
+    "../../assets/inn/counter-edge.webp",
+    "../../assets/inn/close.webp",
+  ],
+  { eager: true, import: "default" },
+)
+
+export const forgeImages = (): string[] => [
+  ...urlsOf(forgeArt),
+  ...urlsOf(forgeSharedArt),
   ...urlsOf(sharedArt),
 ]

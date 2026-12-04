@@ -103,7 +103,7 @@
 
 ## 5. 鐵舖頁
 
-- [ ] 5.1 進出、讀取與帳簿架（需求「Entering and leaving the forge screen」「Loading the forge screen」「Smith and ledger shelf」「Forge screen layout」；design「打開時一次讀角色、背包、配方」）。
+- [x] 5.1 進出、讀取與帳簿架（需求「Entering and leaving the forge screen」「Loading the forge screen」「Smith and ledger shelf」「Forge screen layout」；design「打開時一次讀角色、背包、配方」）。
   - 先寫失敗測試 `src/ui/forge/ForgeScreen.test.tsx` 與 `GameScreen.test.tsx`：
     - 公會前「鐵舖」打開鐵舖頁、不出現舊外殼，圓心照 `forgeRevealOrigin`；
     - 「公會前」收回後城鎮停在公會前，並帶回最新角色；
@@ -113,6 +113,8 @@
   - 實作 `frontend/src/ui/forge/` 的鐵舖頁與帳簿架；`GameScreen` 的 `revealed` 加 `forge`（第 2 段）、`facilityViews` 拿掉 `forge`。
   - 圖片預載寫在 `src/ui/stage/screenImages.ts`。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.2, 3.1]
+
+  - 實作紀錄：測試 `ForgeScreen_*` 9 條、`GameScreen_ForgeOpensTheForgeScreen`、`GameScreen_BackFromForgeShowsTheGuildSquareWithTheLatestCharacter`、預載 `ForgeImages_IncludeTheWorkshopSmithAndLedgers`。舊外殼的對照表只剩「出發」（`GameScreen_DepartOpensTheAdventureTab`），原本從鐵舖進舊外殼的兩條改成按出發；舊外殼的背包分頁留給 6.1 刪。點中間那本先接上翻書狀態與 `LedgerBookFactory`（翻開後的書頁在 5.2）。變異確認：拿掉滑動後的 click 防護、拿掉 `forgeImages` 預載、不交回讀到的角色，各自有測試轉紅。dots 的亮色新增 `--forge-dot-on`（同設計 #F0CF8A）；GameScreen 測試把 `forgeLedgerBook` 換成起不來的版本，避免在 jsdom 建 PixiJS。
 - [ ] 5.2 翻開帳簿、書籤與精鍊（需求「Ledger book」「Equipment pages」「Refine card」「Cards stay open after an action」「Result popup」「Do it again」「Waiting and failures」「Forge scroll hints」）。
   - 先寫失敗測試：
     - 開書台詞、翻開時對話框隱藏、闔書台詞，皮扣帶闔上；

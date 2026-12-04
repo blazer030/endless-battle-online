@@ -15,6 +15,12 @@ export type LedgerBook = {
   dispose(): void
 }
 
+// 畫面換成測試用的替身時用這個型別；PixiJS 起不來回 null
+export type LedgerBookFactory = (
+  host: HTMLElement,
+  stageHeight: number,
+) => Promise<LedgerBook | null>
+
 export type LedgerBookDependencies = {
   readonly createFlip: (
     host: HTMLElement,

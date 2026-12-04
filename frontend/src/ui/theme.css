@@ -447,6 +447,7 @@
   /* 鐵舖頁（設計板 ForgeFit）：櫃檯、帳簿與書頁沿用商店頁的變數，這裡只放鐵舖新增的 */
   --forge-hero-wash-rgb: 251 236 214;
   --forge-dot-rgb: 240 220 180;
+  --forge-dot-on: #f0cf8a;
   --forge-cell-selected-rgb: 176 106 16;
   --forge-refine-level: #9a3a10;
   --forge-refine-halo: #fff6e0;

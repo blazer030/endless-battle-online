@@ -10,6 +10,7 @@ import {
   bagImages,
   characterImages,
   companionsImages,
+  forgeImages,
   honourImages,
   innImages,
   missionsImages,
@@ -27,17 +28,20 @@ import { missionsRevealOrigin } from "../game/missions"
 import { characterRevealOrigin } from "../game/characterScreen"
 import { bagRevealOrigin } from "../game/bag"
 import { shopRevealOrigin } from "../game/shop"
+import { forgeRevealOrigin } from "../game/forgeScreen"
 import { BagScreen } from "./bag/BagScreen"
 import { CharacterScreen } from "./character/CharacterScreen"
 import { InnScreen } from "./inn/InnScreen"
 import { CompanionsScreen } from "./companions/CompanionsScreen"
+import { ForgeScreen } from "./forge/ForgeScreen"
 import { HonourScreen } from "./honour/HonourScreen"
 import { MissionsScreen } from "./missions/MissionsScreen"
 import { ShopScreen } from "./shop/ShopScreen"
 import { TownScreen } from "./town/TownScreen"
 
-// 新畫面從城鎮展開：旅館與商店街從市集的名牌、同伴、角色與背包從城門口的紙籤、勳章所與任務板從公會前的紙籤；收回後城鎮停在原本的段落
-type Revealed = "inn" | "shop" | "companions" | "honour" | "missions" | "character" | "bag"
+// 新畫面從城鎮展開：旅館與商店街從市集的名牌、同伴、角色與背包從城門口的紙籤、勳章所、任務板與鐵舖從公會前；收回後城鎮停在原本的段落
+type Revealed =
+  "inn" | "shop" | "companions" | "honour" | "missions" | "character" | "bag" | "forge"
 const revealed: Record<Revealed, { origin: RevealOrigin; segment: TownSegment }> = {
   character: { origin: characterRevealOrigin, segment: 0 },
   bag: { origin: bagRevealOrigin, segment: 0 },
@@ -46,14 +50,14 @@ const revealed: Record<Revealed, { origin: RevealOrigin; segment: TownSegment }>
   companions: { origin: companionsRevealOrigin, segment: 0 },
   honour: { origin: honourRevealOrigin, segment: 2 },
   missions: { origin: missionsRevealOrigin, segment: 2 },
+  forge: { origin: forgeRevealOrigin, segment: 2 },
 }
 
 const isRevealed = (facility: TownFacility): facility is Revealed => facility in revealed
 
-// 其他設施先接舊外殼：停在對應分頁（鐵舖＝背包分頁的鍛造）
+// 其他設施先接舊外殼：停在對應分頁
 const facilityViews: Record<Exclude<TownFacility, Revealed>, Tab> = {
   adventure: "adventure",
-  forge: "bag",
 }
 
 // 展開與收回時城鎮留在底下；完全展開後才卸載城鎮，收回時以原本的段落重新顯示
@@ -85,7 +89,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
     return () => clearTimeout(timer)
   }, [arriving])
   const [view, setView] = useState<View>({ name: "town", segment: 0 })
-  // 在城鎮時先把旅館、同伴、勳章所、任務板、角色頁與背包頁的圖載好，第一次打開時不會從空的慢慢冒出來；
+  // 在城鎮時先把旅館、同伴、勳章所、任務板、角色頁、背包頁與鐵舖的圖載好，第一次打開時不會從空的慢慢冒出來；
   // 等城鎮的圖（過場時已開始載，同一張只載一次）載完才開始，慢網路時不跟城鎮搶頻寬
   useEffect(() => {
     let isCurrent = true
@@ -99,6 +103,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
           ...characterImages(),
           ...bagImages(),
           ...shopListImages(),
+          ...forgeImages(),
         ])
     })
     return () => {
@@ -186,6 +191,13 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               />
             ) : view.facility === "shop" ? (
               <ShopScreen
+                api={api}
+                character={character}
+                onCharacterChange={setCharacter}
+                onBack={close}
+              />
+            ) : view.facility === "forge" ? (
+              <ForgeScreen
                 api={api}
                 character={character}
                 onCharacterChange={setCharacter}

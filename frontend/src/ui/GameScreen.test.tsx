@@ -13,6 +13,9 @@ import { createMissionsApi, lv150Board, regular } from "./missions/testing"
 import { createCharacterApi } from "./character/testing"
 import { createBagApi } from "./bag/testing"
 import { createShopApi } from "./shop/testing"
+import { createForgeApi } from "./forge/testing"
+import { forgeRevealOrigin } from "../game/forgeScreen"
+import { fitStage } from "./stage/fitStage"
 import { GameScreen } from "./GameScreen"
 
 // 舊外殼另有測試；這裡只看停在哪個分頁、回城鎮交回什麼角色
@@ -25,6 +28,9 @@ vi.mock("./stage/preloadImages", () => ({
   preloadImages: (urls: readonly string[]) =>
     new Promise<void>((resolve) => preloads.push({ urls, finish: resolve })),
 }))
+
+// 鐵舖的帳簿翻書要 WebGL；這裡只看進出，換成起不來的版本
+vi.mock("../render/forgeLedgerBook", () => ({ createForgeLedgerBook: async () => null }))
 
 vi.mock("./AdventureScreen", () => ({
   AdventureScreen: ({
@@ -126,6 +132,7 @@ test("GameScreen_PreloadsInnerPagesAfterTheTown", async () => {
   // 商店只預載店列表；菜單等店裡的圖打開商店街才載
   expect(preloads[1]!.urls.some((url) => url.includes("keeper-1"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("menu-cover"))).toBe(false)
+  expect(preloads[1]!.urls.some((url) => url.includes("ledger-refine"))).toBe(true)
 })
 
 // 進城：城鎮從舞台正中間圓形展開，底下墊著過場；展開完拿掉過場，城鎮不重新掛載
@@ -581,25 +588,72 @@ test("GameScreen_BackFromShopShowsTheMarketWithTheLatestCharacter", async () => 
   expect(screen.getByLabelText("金錢")).toHaveTextContent("777")
 })
 
-// 規格 Facilities open the old tabbed screen 的對照表
-test.each([
-  [[], "出發 中央平原", "adventure"],
-  [["市集", "公會前"], "鐵舖", "bag"],
-])("GameScreen_EachFacilityOpensItsTab %#", (path, facility, expected) => {
+// 規格 forge-screen「Entering and leaving the forge screen」：公會前「鐵舖」展開鐵舖頁，不開舊外殼
+const forgeApi = (money = 1000) =>
+  ({
+    ...createApi(),
+    ...createForgeApi({ getMyCharacter: vi.fn().mockResolvedValue({ ...character, money }) }),
+  }) as unknown as ApiClient
+
+const openForge = async () => {
+  click("市集")
+  click("公會前")
+  click("鐵舖")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+}
+
+test("GameScreen_ForgeOpensTheForgeScreen", async () => {
+  const api = renderGame(forgeApi())
+  click("市集")
+  click("公會前")
+  click("鐵舖")
+
+  const layer = screen.getByRole("group", { name: "帳簿" }).closest(".reveal-layer") as HTMLElement
+  const origin = forgeRevealOrigin(fitStage(window.innerWidth, window.innerHeight).stageHeight)
+  expect([layer.style.getPropertyValue("--ox"), layer.style.getPropertyValue("--oy")]).toEqual([
+    `${origin.x}px`,
+    `${origin.y}px`,
+  ])
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+
+  expect(screen.getByRole("group", { name: "帳簿" })).toBeInTheDocument()
+  expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
+  expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
+  expect(api.advance).not.toHaveBeenCalled()
+})
+
+// 「公會前」收回、停在公會前，帶回鐵舖頁讀到的角色
+test("GameScreen_BackFromForgeShowsTheGuildSquareWithTheLatestCharacter", async () => {
+  renderGame(forgeApi(888))
+  await openForge()
+
+  click("公會前")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+
+  expect(screen.queryByRole("group", { name: "帳簿" })).not.toBeInTheDocument()
+  expect(segmentOf()).toBe("2")
+  expect(screen.getByLabelText("金錢")).toHaveTextContent("888")
+})
+
+// 規格 Facilities open the old tabbed screen 的對照表：只剩「出發」
+test("GameScreen_DepartOpensTheAdventureTab", () => {
   renderGame()
 
-  for (const sign of path) click(sign)
-  click(facility)
+  click("出發 中央平原")
 
-  expect(screen.getByText(`舊外殼：${expected}／Lv 6`)).toBeInTheDocument()
+  expect(screen.getByText("舊外殼：adventure／Lv 6")).toBeInTheDocument()
 })
 
 // 規格 Return to the town
 test("GameScreen_ReturnToTownShowsTheGateWithTheLatestCharacter", () => {
   renderGame()
-  click("市集")
-  click("公會前")
-  click("鐵舖")
+  click("出發 中央平原")
 
   click("回城鎮")
 
@@ -625,9 +679,7 @@ test("GameScreen_IgnoresResponsesFromAnEarlierShell", () => {
   click("出發 中央平原")
   const earlier = lateReports[lateReports.length - 1]
   click("回城鎮")
-  click("市集")
-  click("公會前")
-  click("鐵舖")
+  click("出發 中央平原")
   click("回城鎮")
 
   act(() => earlier({ ...character, level: 3 }))
