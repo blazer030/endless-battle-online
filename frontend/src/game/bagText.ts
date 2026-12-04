@@ -88,6 +88,16 @@ const stoneEffect = (item: InventoryItem): EffectRow | null => {
   }
 }
 
+// 精鍊石可能帶的能力範圍
+export const refineRangesText = (item: Pick<InventoryItem, "refineRanges">) =>
+  rangeText(
+    item.refineRanges.map((range) => ({
+      key: range.stat,
+      minimum: range.minimum,
+      maximum: range.maximum,
+    })),
+  )
+
 // 材料、勳章與裝備沒有效果列
 export const effectRow = (item: InventoryItem): EffectRow | null => {
   switch (item.category) {
@@ -98,13 +108,7 @@ export const effectRow = (item: InventoryItem): EffectRow | null => {
     case "RefineStone":
       return {
         label: "精鍊",
-        text: `Lv ${item.refineStoneLevel ?? 0}：${rangeText(
-          item.refineRanges.map((range) => ({
-            key: range.stat,
-            minimum: range.minimum,
-            maximum: range.maximum,
-          })),
-        )}`,
+        text: `Lv ${item.refineStoneLevel ?? 0}：${refineRangesText(item)}`,
       }
     case "Key":
       return item.key === null
