@@ -3,8 +3,12 @@ import {
   AdvanceVo,
   AdventureOfflineVo,
   type BattleEvent,
+  type EncounterEvent,
   type OfflineReport,
+  type RewardEvent,
+  type SkillEvent,
 } from "../../game/battleEvents"
+import type { Skill, SkillOverviewVo } from "../../game/skillOverview"
 import type { CharacterVo } from "../../game/character"
 import { InnVo } from "../../game/inn"
 import { makeCharacter, makeSummary } from "../../test/fixtures"
@@ -49,8 +53,90 @@ export const advanceResponse = (parts: ResponseParts = {}) =>
 export const offlineResponse = (parts: ResponseParts = {}, offline: Partial<OfflineReport> = {}) =>
   AdventureOfflineVo.create({ ...responseParams(parts), offline: offlineReport(offline) })
 
+export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEvent => ({
+  type: "encounter",
+  atSeconds: 0,
+  monsterId: "monster-1",
+  monsterName: "史萊姆",
+  monsterLevel: 2,
+  monsterHealthPoints: 120,
+  monsterMaxHealthPoints: 120,
+  playerHealthPoints: 317,
+  playerMaxHealthPoints: 600,
+  playerManaPoints: 88,
+  playerMaxManaPoints: 106,
+  petName: null,
+  petMonsterId: null,
+  petGuard: null,
+  ...overrides,
+})
+
+export const reward = (overrides: Partial<RewardEvent> = {}): RewardEvent => ({
+  type: "reward",
+  atSeconds: 1,
+  experience: 0,
+  money: 0,
+  jobExperience: 0,
+  drops: [],
+  ...overrides,
+})
+
+export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
+  type: "skill",
+  atSeconds: 1,
+  caster: "Player",
+  skillId: "skill-1",
+  skillName: "爆氣",
+  level: 3,
+  manaPointsAfter: 80,
+  heal: 0,
+  damage: 0,
+  opponentHealthPointsAfter: null,
+  healthPointsCost: 0,
+  manaPointsCost: 8,
+  moneyCost: 0,
+  opponentManaPointsLoss: 0,
+  manaPointsGain: 0,
+  lasting: false,
+  ...overrides,
+})
+
+const skill = (overrides: Partial<Skill>): Skill => ({
+  id: "skill-1",
+  name: "爆氣",
+  slotType: "Active",
+  timing: "BeforeAttack",
+  description: "",
+  icon: null,
+  level: 3,
+  maxLevel: 5,
+  summary: "發動率 40%",
+  taughtByCurrentJob: true,
+  prerequisite: null,
+  next: null,
+  ...overrides,
+})
+
+// 技能列：爆氣、破滅一擊（Lv 3、發動率 30%）、空、正義火雷（被動）、空
+export const skillOverview: SkillOverviewVo = {
+  jobId: "job-6",
+  skillPoints: 0,
+  jobs: [],
+  skills: [
+    skill({}),
+    skill({ id: "skill-2", name: "破滅一擊", level: 3, summary: "發動率 30%" }),
+    skill({ id: "skill-9", name: "正義火雷", slotType: "Passive", level: 2, summary: "常駐" }),
+  ],
+  slots: [
+    { slot: 1, skillId: "skill-1" },
+    { slot: 2, skillId: "skill-2" },
+    { slot: 4, skillId: "skill-9" },
+  ],
+}
+
 export const createAdventureApi = (overrides: Partial<AdventureApi> = {}): AdventureApi => ({
   enterAdventure: vi.fn().mockResolvedValue(offlineResponse()),
+  getSkills: vi.fn().mockResolvedValue(skillOverview),
   advance: vi.fn().mockResolvedValue(advanceResponse()),
   getBuffs: vi.fn().mockResolvedValue([]),
   getInn: vi.fn().mockResolvedValue(InnVo.create({ rooms: [], lodging: null, restFee: 0 })),

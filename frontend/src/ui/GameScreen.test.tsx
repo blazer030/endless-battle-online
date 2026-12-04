@@ -53,6 +53,7 @@ const createApi = () =>
     getMyCharacter: vi.fn(),
     advance: vi.fn(),
     enterAdventure: vi.fn(() => new Promise(() => {})),
+    getSkills: vi.fn(() => new Promise(() => {})),
   }) as unknown as ApiClient
 
 const renderGame = (api = createApi()) => {

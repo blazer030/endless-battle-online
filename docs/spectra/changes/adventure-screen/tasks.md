@@ -49,7 +49,7 @@
 - [x] 5.2 [after: 5.1, 4.1, 3.1] 進出、外框、讀取與連線狀態（需求「Entering and leaving the adventure screen」「Adventure screen layout」「Location bar and area pass」「Loading and connection states」）。新資料夾 `frontend/src/ui/adventure/`；`GameScreen` 的 `revealed` 加 `adventure`（第 0 段、圓心 `adventureRevealOrigin`），這一項起「出發」打開新畫面，舊外殼的檔案先留著、不再被引用。
   - 先寫失敗測試 `ui/adventure/AdventureScreen.test.tsx` 與 `GameScreen.test.tsx`：「出發」打開冒險頁、沒有分頁列；「城鎮」收回後城鎮在城門口並帶回最新角色；較早那次打開的回應不蓋掉較新的角色；地點條「地點・小地區」與禁區第二行（倒數不靠新回應）；點地點條開地圖、點齒輪開設定；加成圖示列；第一個回應前金錢與數字空白、沒有怪物、返回可按；連線不穩膠囊出現與消失、409 不出現；讀取與膠囊有無障礙宣告（`LoadingStatus`、`HiddenAlert`）。
   - 驗證：測試全綠；原本 `GameScreen.test.tsx` 裡走舊外殼的案例改成對應新畫面。
-- [ ] 5.3 [after: 5.2] 狀態框與技能列（需求「Status box」「Skill rail」）。打開時讀 `GET /api/skills`；讀不到時印章空白、點了不開面板。
+- [x] 5.3 [after: 5.2] 狀態框與技能列（需求「Status box」「Skill rail」）。打開時讀 `GET /api/skills`；讀不到時印章空白、點了不開面板。
   - 先寫失敗測試：名字、職業、Lv、金錢千分位、三條的「目前 / 上限」；金錢在獎勵播出時才變；SP 跟著主角技能事件；印章兩個字與「空」；主角施展時該格發光（class）；滑過與長按出提示、內容是名稱 Lv 與條件句；沒有冷卻數字。
   - 驗證：測試全綠。
 - [ ] 5.4 [after: 5.3] 舞台：一般戰鬥（需求「Battle presentation」；design「舞台改用 DOM，移除 Pixi 對戰舞台」）。DOM 舞台：背景（`contentAssets` 的戰鬥背景）、共用主角圖朝右、共用怪物圖朝左、名牌（名稱、Lv、HP 條）、出手與被打、落空、技能牌、掉落逐一飄起、升級。動畫時長放 `frontend/src/motion/timings.ts`。

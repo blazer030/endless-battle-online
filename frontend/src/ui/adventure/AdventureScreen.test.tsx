@@ -5,7 +5,17 @@ import { BuffVo } from "../../game/buffs"
 import type { CharacterVo } from "../../game/character"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
-import { advanceResponse, createAdventureApi, hunter, offlineResponse } from "./testing"
+import {
+  advanceResponse,
+  createAdventureApi,
+  encounter,
+  heroSkill,
+  hunter,
+  offlineResponse,
+  reward,
+} from "./testing"
+import { formatNumber } from "../../game/format"
+import { LongPressMilliseconds } from "../../motion/timings"
 
 type Options = {
   api?: AdventureApi
@@ -201,4 +211,152 @@ test("AdventureScreen_ConflictShowsNoCapsule", async () => {
   await advanceTime(10_000)
 
   expect(screen.queryByText("連線不穩，稍後自動重試")).not.toBeInTheDocument()
+})
+
+// 規格 Status box
+const statusBox = () => screen.getByRole("region", { name: "角色狀態" })
+
+test("AdventureStatus_ShowsIdentityMoneyAndThreeBars", async () => {
+  await renderAdventure()
+
+  const status = statusBox()
+  expect(status).toHaveTextContent("收尾者")
+  expect(status).toHaveTextContent(`${hunter.jobName} Lv 9`)
+  expect(within(status).getByLabelText("金錢")).toHaveTextContent("12,480")
+  expect(within(status).getByRole("meter", { name: "SP" })).toHaveTextContent(
+    `${hunter.manaPoints} / ${hunter.stats.maxManaPoints}`,
+  )
+  expect(within(status).getByRole("meter", { name: "EXP" })).toHaveTextContent(
+    `${hunter.experience} / ${formatNumber(hunter.nextLevelExperience)}`,
+  )
+})
+
+// 規格 Money changes when the reward is played
+test("AdventureStatus_MoneyChangesWhenTheRewardIsPlayed", async () => {
+  await renderAdventure({
+    api: createAdventureApi({
+      enterAdventure: vi.fn().mockResolvedValue(
+        offlineResponse({
+          character: { ...hunter, money: 12_515 },
+          events: [encounter(), reward({ atSeconds: 2, money: 35 })],
+        }),
+      ),
+    }),
+  })
+  expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,480")
+
+  await advanceTime(3_000)
+
+  expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,515")
+})
+
+// 規格 SP follows a skill
+test("AdventureStatus_ManaFollowsTheHerosSkill", async () => {
+  await renderAdventure({
+    api: createAdventureApi({
+      enterAdventure: vi
+        .fn()
+        .mockResolvedValue(
+          offlineResponse({ events: [encounter(), heroSkill({ manaPointsAfter: 80 })] }),
+        ),
+    }),
+  })
+
+  await advanceTime(3_000)
+
+  expect(within(statusBox()).getByRole("meter", { name: "SP" })).toHaveTextContent("80 / 106")
+})
+
+// 規格 Skill rail
+const seals = () =>
+  within(screen.getByRole("group", { name: "戰鬥技能欄位" }))
+    .getAllByRole("button")
+    .map((seal) => seal.textContent)
+
+// 規格 Seals show two characters
+test("AdventureSkillRail_SealsShowTwoCharactersOrEmpty", async () => {
+  await renderAdventure()
+
+  expect(seals()).toEqual(["爆氣", "破滅", "空", "正義", "空"])
+})
+
+const seal = (slot: number) =>
+  within(screen.getByRole("group", { name: "戰鬥技能欄位" })).getByRole("button", {
+    name: new RegExp(`^欄位 ${slot}：`),
+  })
+
+// 規格 A cast makes its seal glow
+test("AdventureSkillRail_TheCastSkillsSealGlows", async () => {
+  await renderAdventure({
+    api: createAdventureApi({
+      enterAdventure: vi.fn().mockResolvedValue(
+        offlineResponse({
+          events: [encounter(), heroSkill({ skillId: "skill-2", skillName: "破滅一擊" })],
+        }),
+      ),
+    }),
+  })
+
+  await advanceTime(1_100)
+
+  expect(seal(2)).toHaveClass("adventure-seal--glowing")
+  for (const other of [1, 3, 4, 5]) expect(seal(other)).not.toHaveClass("adventure-seal--glowing")
+
+  await advanceTime(800)
+  expect(seal(2)).not.toHaveClass("adventure-seal--glowing")
+})
+
+// 規格 Tooltip shows the condition
+test("AdventureSkillRail_HoverShowsTheTooltip", async () => {
+  await renderAdventure()
+
+  fireEvent.pointerEnter(seal(2), { pointerType: "mouse" })
+
+  const tooltip = screen.getByRole("tooltip")
+  expect(tooltip).toHaveTextContent("破滅一擊")
+  expect(tooltip).toHaveTextContent("Lv 3")
+  expect(tooltip).toHaveTextContent("發動率 30%")
+
+  fireEvent.pointerLeave(seal(2), { pointerType: "mouse" })
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+})
+
+test("AdventureSkillRail_PressAndHoldShowsTheTooltipWithoutOpeningTheSheet", async () => {
+  await renderAdventure()
+
+  fireEvent.pointerDown(seal(1), { pointerType: "touch" })
+  await advanceTime(LongPressMilliseconds)
+  expect(screen.getByRole("tooltip")).toHaveTextContent("爆氣")
+
+  fireEvent.pointerUp(seal(1), { pointerType: "touch" })
+  fireEvent.click(seal(1))
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+})
+
+test("AdventureSkillRail_EmptySealsHaveNoTooltip", async () => {
+  await renderAdventure()
+
+  fireEvent.pointerEnter(seal(3), { pointerType: "mouse" })
+
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+})
+
+test("AdventureSkillRail_ClickingASealOpensItsSlotSheet", async () => {
+  await renderAdventure()
+
+  fireEvent.click(seal(2))
+
+  expect(screen.getByRole("dialog", { name: "欄位 2・主動" })).toBeInTheDocument()
+})
+
+// 技能總覽讀不到：印章空白、點了不開面板
+test("AdventureSkillRail_WithoutTheSkillOverviewSealsAreBlankAndInert", async () => {
+  await renderAdventure({
+    api: createAdventureApi({ getSkills: vi.fn().mockRejectedValue(new TypeError("Failed")) }),
+  })
+
+  expect(seals()).toEqual(["", "", "", "", ""])
+  fireEvent.click(seal(2))
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 })

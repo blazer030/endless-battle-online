@@ -3,19 +3,31 @@ import type { ApiClient } from "../../api/client"
 import { BattlePlayback, type PlaybackItem } from "../../game/battlePlayback"
 import type { AdvanceVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
+import type { SkillOverviewVo } from "../../game/skillOverview"
+import { skillRail, slotSheet, type SlotNumber } from "../../game/skills"
+import {
+  applyToStage,
+  initialStageState,
+  stageCuesFor,
+  type StageState,
+} from "../../game/stageModel"
 import { areaPassLine, locationTitle, type AreaPass } from "../../game/world"
-import { CountdownTickMilliseconds } from "../../motion/timings"
+import { CountdownTickMilliseconds, SkillSealGlowMilliseconds } from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
 import { TownBonuses } from "../town/TownBonuses"
 import { adventureLayout } from "../../game/adventureScreen"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
 import { useContentArtUrl } from "../useContentArtUrl"
+import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStatus } from "./AdventureStatus"
 import { useAdventureLoop } from "../useAdventureLoop"
 import "./AdventureScreen.css"
 
-export type AdventureApi = Pick<ApiClient, "enterAdventure" | "advance" | "getBuffs" | "getInn">
+export type AdventureApi = Pick<
+  ApiClient,
+  "enterAdventure" | "advance" | "getBuffs" | "getInn" | "getSkills"
+>
 
 type Props = {
   api: AdventureApi
@@ -24,6 +36,8 @@ type Props = {
   onCharacterChange: (character: CharacterVo) => void
   onBack: () => void
 }
+
+type Sheet = "map" | "settings" | { slot: SlotNumber }
 
 type LoopProps = {
   api: AdventureApi
@@ -48,11 +62,34 @@ const AdventureLoop = ({ api, playback, onItems, onResponse }: LoopProps) => {
 export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: Props) => {
   const [playback] = useState(() => new BattlePlayback(character))
   const [shown, setShown] = useState(character)
+  // 舞台狀態跟著播出的事件走：怪物、雙方 HP、主角 SP
+  const [stage, setStage] = useState<StageState>(initialStageState)
   const [leaving, setLeaving] = useState(false)
   // 第一個離開期間結算回來前，數字與金錢空白
   const [loaded, setLoaded] = useState(false)
+  // 技能總覽：打開時讀一次；讀不到時印章空白
+  const [skills, setSkills] = useState<SkillOverviewVo | null>(null)
+  useEffect(() => {
+    let isCurrent = true
+    api.getSkills().then(
+      (overview) => {
+        if (isCurrent) setSkills(overview)
+      },
+      () => {},
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [api])
+  // 正在施展的主角技能；那一格印章發光一回合
+  const [castSkill, setCastSkill] = useState<{ skillId: string; at: number } | null>(null)
+  useEffect(() => {
+    if (castSkill === null) return
+    const timer = setTimeout(() => setCastSkill(null), SkillSealGlowMilliseconds)
+    return () => clearTimeout(timer)
+  }, [castSkill])
   // 同時只開一張：地圖、設定或技能欄位
-  const [sheet, setSheet] = useState<"map" | "settings" | null>(null)
+  const [sheet, setSheet] = useState<Sheet | null>(null)
   const [bonusOpen, setBonusOpen] = useState(false)
   // 最近一次回應的禁區通行證與它所屬的地點；剩餘分鐘用本機時鐘倒數
   const [areaPass, setAreaPass] = useState<AreaPass | null>(null)
@@ -96,7 +133,20 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         <AdventureLoop
           api={api}
           playback={playback}
-          onItems={() => setShown(playback.displayedCharacter)}
+          onItems={(items) => {
+            setStage((current) =>
+              items.reduce(
+                (state, item) => (item.kind === "event" ? applyToStage(state, item.event) : state),
+                current,
+              ),
+            )
+            for (const item of items) {
+              if (item.kind !== "event") continue
+              for (const cue of stageCuesFor(item.event))
+                if (cue.type === "skill") setCastSkill({ skillId: cue.skillId, at: Date.now() })
+            }
+            setShown(playback.displayedCharacter)
+          }}
           onResponse={(response) => {
             onCharacterChange(response.character)
             setLoaded(true)
@@ -148,7 +198,16 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         aria-label="冒險設定"
         onClick={() => setSheet("settings")}
       />
-      <AdventureStatus character={shown} loaded={loaded} />
+      <AdventureStatus character={shown} stage={stage} loaded={loaded}>
+        <AdventureSkillRail
+          seals={skillRail(skills)}
+          castSkillId={castSkill?.skillId ?? null}
+          onPick={(slot) => {
+            // 技能總覽讀不到時不開
+            if (skills !== null) setSheet({ slot })
+          }}
+        />
+      </AdventureStatus>
       {/* 面板打開時不顯示加成列 */}
       {sheet === null && (
         <TownBonuses
@@ -163,6 +222,13 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         <section className="adventure-sheet" role="dialog" aria-label="冒險設定" />
       )}
       {sheet === "map" && <section className="adventure-map" aria-label="地圖" />}
+      {skills !== null && typeof sheet === "object" && sheet !== null && (
+        <section
+          className="adventure-sheet"
+          role="dialog"
+          aria-label={slotSheet(skills, sheet.slot).title}
+        />
+      )}
     </div>
   )
 }
