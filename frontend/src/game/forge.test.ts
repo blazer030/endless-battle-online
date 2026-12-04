@@ -55,6 +55,7 @@ const recipe: RecipeVo = {
   id: "iron-ingot",
   resultItemId: "iron-ingot",
   resultName: "鐵錠",
+  resultCategory: "Material",
   resultQuantity: 1,
   materials: [
     { itemId: "iron-ore", name: "鐵礦石", quantity: 3 },

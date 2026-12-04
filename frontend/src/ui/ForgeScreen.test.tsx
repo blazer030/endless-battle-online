@@ -148,6 +148,7 @@ const ingot: RecipeVo = {
   id: "iron-ingot",
   resultItemId: "iron-ingot",
   resultName: "鐵錠",
+  resultCategory: "Material",
   resultQuantity: 1,
   materials: [
     { itemId: "iron-ore", name: "鐵礦石", quantity: 3 },
@@ -162,6 +163,7 @@ const crystal: RecipeVo = {
   id: "crystal",
   resultItemId: "crystal",
   resultName: "晶石",
+  resultCategory: "Stone",
   materials: [{ itemId: "crystal-shard", name: "水晶碎片", quantity: 2 }],
 }
 
@@ -304,6 +306,7 @@ const lockedRecipeLine = async (completed: boolean) => {
     ...ingot,
     id: "recipe-174",
     resultName: "剛龍巨斧．極",
+    resultCategory: "Weapon",
     requiredMission: { id: "mission-317", title: "玉鋼之力", completed },
   }
   await renderForge({ getRecipes: vi.fn().mockResolvedValue([locked]) })

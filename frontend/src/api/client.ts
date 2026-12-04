@@ -8,7 +8,7 @@ import type { HonourShopVo } from "../game/honour"
 import type { MercenaryHireVo, MercenaryOverviewVo } from "../game/mercenaries"
 import type { PetFeedVo, PetsVo } from "../game/pets"
 import type { MissionBoardVo, MissionCompletionVo } from "../game/missions"
-import type { ForgeResultVo, RecipeVo, SynthesisVo, UnsocketVo } from "../game/forge"
+import type { ForgeResultVo, MergeCrossVo, RecipeVo, SynthesisVo, UnsocketVo } from "../game/forge"
 import type {
   EquipmentSlot,
   InventoryItem,
@@ -31,6 +31,7 @@ import {
 } from "./characterData"
 import {
   ForgeResultConverter,
+  MergeCrossConverter,
   RecipeConverter,
   SynthesisConverter,
   UnsocketConverter,
@@ -105,7 +106,7 @@ export type ApiClient = {
     firstInventoryId: number,
     secondInventoryId: number,
     quantityPairs: number,
-  ) => Promise<ForgeResultVo>
+  ) => Promise<MergeCrossVo>
   getRecipes: () => Promise<RecipeVo[]>
   synthesize: (recipeId: string, attempts: number) => Promise<SynthesisVo>
   getMissions: () => Promise<MissionBoardVo>
@@ -300,12 +301,14 @@ export const createApiClient = (options: {
         stoneInventoryId,
         quantityPairs,
       }),
-    mergeCrossStones: (firstInventoryId, secondInventoryId, quantityPairs) =>
-      requestForge("/api/forge/merge-cross", "POST", {
-        firstInventoryId,
-        secondInventoryId,
-        quantityPairs,
-      }),
+    mergeCrossStones: async (firstInventoryId, secondInventoryId, quantityPairs) =>
+      MergeCrossConverter.toVo(
+        await requestJson<unknown>("/api/forge/merge-cross", "POST", {
+          firstInventoryId,
+          secondInventoryId,
+          quantityPairs,
+        }),
+      ),
     getRecipes: async () =>
       parseArray(await requestJson<unknown>("/api/forge/recipes", "GET"), "recipes", (item, path) =>
         RecipeConverter.toVo(item, path),

@@ -15,6 +15,7 @@ import {
   makeSummary,
 } from "../test/fixtures"
 import { ApiError, createApiClient } from "./client"
+import { InventoryConverter } from "./inventoryData"
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
@@ -76,6 +77,8 @@ const forgeBodyFor = (path: string): unknown => {
     return { successes: 1, attempts: 2, cost: 100, inventory: makeInventory() }
   if (path === "/api/forge/unsocket")
     return { success: true, recovered: false, inventory: makeInventory() }
+  if (path === "/api/forge/merge-cross")
+    return { success: true, obtained: [], inventory: makeInventory() }
   return { success: true, inventory: makeInventory() }
 }
 
@@ -365,6 +368,40 @@ test("forgeCalls_UseTheirEndpoints", async () => {
     ["GET", "/api/forge/recipes", undefined],
     ["POST", "/api/forge/synthesize", { recipeId: "iron-ingot", attempts: 5 }],
   ])
+})
+
+const recipeBody = {
+  id: "test-forge-sword",
+  resultItemId: "test-sword",
+  resultName: "測試鐵劍",
+  resultCategory: "Weapon",
+  resultQuantity: 1,
+  materials: [{ itemId: "test-ore", name: "測試礦石", quantity: 3 }],
+  successRate: 70,
+  costPerAttempt: 1000,
+  requiredMission: null,
+}
+
+test("getRecipes_CarriesResultCategory", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(jsonResponse([recipeBody]))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  const [recipe] = await client.getRecipes()
+
+  expect(recipe.resultCategory).toBe("Weapon")
+})
+
+test("mergeCrossStones_ReturnsObtained", async () => {
+  const obtained = [{ itemId: "test-vigor-refine-stone", name: "測試活力精鍊石 Lv1", quantity: 2 }]
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue(jsonResponse({ success: true, obtained, inventory: makeInventory() }))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  const result = await client.mergeCrossStones(30, 32, 2)
+
+  expect(result.obtained).toEqual(obtained)
+  expect(result.inventory).toEqual(InventoryConverter.toVo(makeInventory()))
 })
 
 test("missionCalls_UseTheirEndpoints", async () => {

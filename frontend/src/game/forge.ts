@@ -1,6 +1,6 @@
 import { formatNumber } from "./format"
 import { bagItems, bagSlotsOf, isEquipment } from "./inventory"
-import type { InventoryItem, InventoryVo } from "./inventory"
+import type { InventoryItem, InventoryVo, ItemCategory } from "./inventory"
 
 // 鐵舖的回應（來自 /api/forge/...），由 api/forgeData.ts 轉換；inventory 是操作後的背包
 type ForgeResultVoParams = { success: boolean; inventory: InventoryVo }
@@ -55,6 +55,7 @@ type RecipeVoParams = {
   id: string
   resultItemId: string
   resultName: string
+  resultCategory: ItemCategory
   resultQuantity: number
   materials: readonly RecipeMaterial[]
   successRate: number
@@ -66,6 +67,7 @@ export class RecipeVo {
   readonly id: string
   readonly resultItemId: string
   readonly resultName: string
+  readonly resultCategory: ItemCategory
   readonly resultQuantity: number
   readonly materials: readonly RecipeMaterial[]
   readonly successRate: number
@@ -76,6 +78,7 @@ export class RecipeVo {
     this.id = params.id
     this.resultItemId = params.resultItemId
     this.resultName = params.resultName
+    this.resultCategory = params.resultCategory
     this.resultQuantity = params.resultQuantity
     this.materials = params.materials
     this.successRate = params.successRate
@@ -85,6 +88,32 @@ export class RecipeVo {
 
   static create(params: RecipeVoParams): RecipeVo {
     return new RecipeVo(params)
+  }
+}
+
+// 異類合成擲出的精鍊石，依道具合併計數
+export type ObtainedItemVo = {
+  readonly itemId: string
+  readonly name: string
+  readonly quantity: number
+}
+
+type MergeCrossVoParams = {
+  obtained: readonly ObtainedItemVo[]
+  inventory: InventoryVo
+}
+
+export class MergeCrossVo {
+  readonly obtained: readonly ObtainedItemVo[]
+  readonly inventory: InventoryVo
+
+  private constructor(params: MergeCrossVoParams) {
+    this.obtained = params.obtained
+    this.inventory = params.inventory
+  }
+
+  static create(params: MergeCrossVoParams): MergeCrossVo {
+    return new MergeCrossVo(params)
   }
 }
 

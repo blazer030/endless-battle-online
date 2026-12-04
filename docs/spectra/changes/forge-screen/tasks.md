@@ -36,7 +36,7 @@
 
 ## 2. 前端資料與純模型
 
-- [ ] 2.1 前端讀得到成品分類與異類合成的結果（需求「Recipe list」「Merging refine stones of two kinds」）。
+- [x] 2.1 前端讀得到成品分類與異類合成的結果（需求「Recipe list」「Merging refine stones of two kinds」）。
   - 先寫失敗測試 `client.test.ts`：
     - `getRecipes_CarriesResultCategory`；
     - `mergeCrossStones_ReturnsObtained`：轉成 `ObtainedItemVo[]` 與 `InventoryVo`。

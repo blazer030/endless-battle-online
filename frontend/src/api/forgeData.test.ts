@@ -71,6 +71,7 @@ const recipeDto = {
   id: "iron-ingot",
   resultItemId: "item-iron-ingot",
   resultName: "鐵錠",
+  resultCategory: "Material" as const,
   resultQuantity: 1,
   materials: [{ itemId: "iron-ore", name: "鐵礦", quantity: 3 }],
   successRate: 80,
