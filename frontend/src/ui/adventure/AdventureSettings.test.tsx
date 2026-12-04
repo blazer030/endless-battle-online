@@ -258,3 +258,27 @@ it.each([
 
   expect(shown).toBe(dots)
 })
+
+// 存好的設定要留在畫面上：關掉再打開仍是新值，下一次存檔送出的整份設定也帶著它
+test("AdventureSettings_SavedValueSurvivesReopeningAndTheNextSave", async () => {
+  const magic = withSettings({ attack: "Magic" })
+  const { api } = await renderAdventure({
+    api: apiFor(hunter, { updateSettings: vi.fn().mockResolvedValue(magic) }),
+  })
+  fireEvent.click(openSettings().getByRole("button", { name: "魔法攻擊" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+  const sheet = openSettings()
+  expect(sheet.getByRole("button", { name: "魔法攻擊" })).toHaveAttribute("aria-pressed", "true")
+  pressRestHealthPlus(sheet)
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  expect(vi.mocked(api.updateSettings)).toHaveBeenLastCalledWith(
+    expect.objectContaining({ attack: "Magic" }),
+  )
+})

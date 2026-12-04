@@ -167,6 +167,13 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
   }
 
   // 推進的回應（輪詢或存設定前）：角色交給外層、記下禁區通行證
+  // 存好的設定要進播放模型，畫面與下次打開的設定才看得到
+  const settingsSaved = (character: CharacterVo) => {
+    playback.confirm(character)
+    setShown(playback.displayedCharacter)
+    onCharacterChange(character)
+  }
+
   const received = (response: AdvanceVo) => {
     onCharacterChange(response.character)
     setLoaded(true)
@@ -316,7 +323,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
             playback.enqueue(response, Date.now())
             received(response)
           }}
-          onCharacterChange={onCharacterChange}
+          onCharacterChange={settingsSaved}
           onClose={() => setSheet(null)}
         />
       )}
