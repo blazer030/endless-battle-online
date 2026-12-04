@@ -52,6 +52,10 @@
 - [x] 5.3 [after: 5.2] 狀態框與技能列（需求「Status box」「Skill rail」）。打開時讀 `GET /api/skills`；讀不到時印章空白、點了不開面板。
   - 先寫失敗測試：名字、職業、Lv、金錢千分位、三條的「目前 / 上限」；金錢在獎勵播出時才變；SP 跟著主角技能事件；印章兩個字與「空」；主角施展時該格發光（class）；滑過與長按出提示、內容是名稱 Lv 與條件句；沒有冷卻數字。
   - 驗證：測試全綠。
+  - 實作紀錄（2026-12-05）：
+    - 長按門檻 500 毫秒（`LongPressMilliseconds`，`timings.ts`）。設計稿只寫「滑過（電腦）或長按（手機）出提示泡泡」，沒給時間；500 毫秒是常見的長按門檻，主 session 2026-12-05 決定採用。
+    - 印章發光 0.8 秒（`SkillSealGlowMilliseconds` ＝ `AdventureRoundMilliseconds`），維持「這一回合」的長度，由新稿事件間隔推算；主 session 2026-12-05 確認。
+    - 長按行為有測試：500 毫秒內放開不出泡泡（`AdventureSkillRail_ReleasingBeforeTheHoldShowsNoTooltip`）、手指移開不出泡泡（`AdventureSkillRail_MovingOffTheSealBeforeTheHoldShowsNoTooltip`）、放開後泡泡收起且長按後那一下點擊不開技能欄位（`AdventureSkillRail_PressAndHoldShowsTheTooltipWithoutOpeningTheSheet`）。手指移開原本不會取消計時：觸控按下時指標鎖在印章上、收不到 `pointerleave`；改成按下時放開鎖定，移開就取消計時並收起泡泡。
 - [x] 5.4 [after: 5.3] 舞台：一般戰鬥（需求「Battle presentation」；design「舞台改用 DOM，移除 Pixi 對戰舞台」）。DOM 舞台：背景（`contentAssets` 的戰鬥背景）、共用主角圖朝右、共用怪物圖朝左、名牌（名稱、Lv、HP 條）、出手與被打、落空、技能牌、掉落逐一飄起、升級。動畫時長放 `frontend/src/motion/timings.ts`。
   - 先寫失敗測試 `ui/adventure/AdventureStage.test.tsx`：名牌顯示名稱、「Lv 2」與滿血；不同職業、不同怪物都是同一張圖；被打後 HP 條與傷害數字；落空沒有數字；技能牌寫技能名；兩件掉落依序出現；升級顯示「升級！」；第一場遭遇前與通行證到期時沒有怪物與名牌。
   - 驗證：測試全綠（位置、顏色不測）。

@@ -51,10 +51,13 @@ export const AdventureSkillRail = ({ seals, castSkillId, onPick }: Props) => {
             if (event.pointerType === "mouse") setTipSlot(seal.slot)
           }}
           onPointerLeave={(event) => {
-            if (event.pointerType === "mouse") setTipSlot(null)
+            if (event.pointerType !== "mouse") cancelPress()
+            setTipSlot(null)
           }}
           onPointerDown={(event) => {
             if (event.pointerType === "mouse") return
+            // 觸控預設把指標鎖在按下的元素上，放開鎖定，手指移開才收得到 pointerleave
+            event.currentTarget.releasePointerCapture?.(event.pointerId)
             heldSlot.current = null
             cancelPress()
             pressTimer.current = setTimeout(() => {

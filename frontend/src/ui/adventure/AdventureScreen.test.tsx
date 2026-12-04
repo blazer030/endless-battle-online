@@ -335,6 +335,28 @@ test("AdventureSkillRail_PressAndHoldShowsTheTooltipWithoutOpeningTheSheet", asy
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 })
 
+test("AdventureSkillRail_ReleasingBeforeTheHoldShowsNoTooltip", async () => {
+  await renderAdventure()
+
+  fireEvent.pointerDown(seal(1), { pointerType: "touch" })
+  await advanceTime(LongPressMilliseconds - 100)
+  fireEvent.pointerUp(seal(1), { pointerType: "touch" })
+  await advanceTime(LongPressMilliseconds)
+
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+})
+
+test("AdventureSkillRail_MovingOffTheSealBeforeTheHoldShowsNoTooltip", async () => {
+  await renderAdventure()
+
+  fireEvent.pointerDown(seal(1), { pointerType: "touch" })
+  await advanceTime(LongPressMilliseconds - 100)
+  fireEvent.pointerLeave(seal(1), { pointerType: "touch" })
+  await advanceTime(LongPressMilliseconds)
+
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+})
+
 test("AdventureSkillRail_EmptySealsHaveNoTooltip", async () => {
   await renderAdventure()
 
