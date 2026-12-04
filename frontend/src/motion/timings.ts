@@ -76,3 +76,5 @@ export const ShopZoomMilliseconds = 420
 export const ShopLeaveMilliseconds = 260
 // 商店頁買成功的提示停留
 export const ShopNoticeMilliseconds = 2_400
+// 離開超過這個秒數，進冒險頁時才跳「離開期間」摘要
+export const OfflineSummaryMinimumSeconds = 600
