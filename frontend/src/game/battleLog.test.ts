@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { describeMercenaryReport, describePlaybackItem } from "./battleLog"
+import { describeMercenaryReport, describePlaybackItem, logLinesForTab } from "./battleLog"
 import type { LogLineKind } from "./battleLog"
 import type { PlaybackItem } from "./battlePlayback"
 import type {
@@ -102,7 +102,7 @@ type Line = [string, LogLineKind]
 const cases: [string, PlaybackItem, Line[]][] = [
   ["encounter", encounter(), [["遭遇 史萊姆！", "normal"]]],
   ["round", event({ type: "round", round: 3 }), []],
-  ["player physical hit", attack({}), [["你攻擊 史萊姆，造成 1,234 點傷害。", "normal"]]],
+  ["player physical hit", attack({}), [["你攻擊史萊姆，造成 1,234 點傷害。", "normal"]]],
   [
     "player magic hit",
     attack({ kind: "Magic", damage: 88 }),
@@ -254,7 +254,7 @@ const cases: [string, PlaybackItem, Line[]][] = [
     attack({ attacker: "Monster", hit: false, damage: 0, stunned: true }),
     [["史萊姆暈眩中，無法行動。", "muted"]],
   ],
-  ["multi-hit strike", attack({ damage: 40 }), [["你攻擊 史萊姆，造成 40 點傷害。", "normal"]]],
+  ["multi-hit strike", attack({ damage: 40 }), [["你攻擊史萊姆，造成 40 點傷害。", "normal"]]],
   ["monster defeated", event({ type: "defeat", loser: "Monster" }), [["史萊姆倒下了。", "normal"]]],
   ["player defeated", event({ type: "defeat", loser: "Player" }), [["你倒下了……", "muted"]]],
   [
@@ -585,7 +585,7 @@ const cases: [string, PlaybackItem, Line[]][] = [
 // WOG end_date「{角色名} 逃跑成功」
 test("describePlaybackItem_EscapeNamesThePlayer", () => {
   expect(describePlaybackItem(event({ type: "escape" }), "史萊姆", "青衣")).toEqual([
-    { text: "青衣 逃跑成功", kind: "muted" },
+    { text: "青衣 逃跑成功。", kind: "muted" },
   ])
 })
 
@@ -673,5 +673,20 @@ describe("describeMercenaryReport", () => {
     expect(describePlaybackItem({ kind: "mercenary", report: mercenaryReport() }, null)).toEqual(
       describeMercenaryReport(mercenaryReport()),
     )
+  })
+})
+
+describe("logLinesForTab", () => {
+  const lines = [
+    { id: 3, text: "暴擊！你攻擊史萊姆，造成 142 點傷害！", kind: "trigger" as const },
+    { id: 2, text: "獲得 鐵礦石 ×1", kind: "drop" as const },
+    { id: 1, text: "你攻擊史萊姆，造成 74 點傷害。", kind: "normal" as const },
+    { id: 0, text: "背包已滿，香菇被丟棄了。", kind: "muted" as const },
+  ]
+
+  test("logLinesForTab_FiltersByKindAndKeepsTheOrder", () => {
+    expect(logLinesForTab(lines, "all")).toEqual(lines)
+    expect(logLinesForTab(lines, "drop").map((line) => line.id)).toEqual([2])
+    expect(logLinesForTab(lines, "trigger").map((line) => line.id)).toEqual([3])
   })
 })

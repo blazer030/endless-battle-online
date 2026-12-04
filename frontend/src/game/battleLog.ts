@@ -20,6 +20,12 @@ export type LogEntry = Omit<LogLine, "id">
 
 export const MaxLogLines = 200
 
+export type LogTab = "all" | "drop" | "trigger"
+
+// 「掉落」只列 drop、「觸發」只列 trigger，順序不變
+export const logLinesForTab = (lines: readonly LogLine[], tab: LogTab): readonly LogLine[] =>
+  tab === "all" ? lines : lines.filter((line) => line.kind === tab)
+
 const describeAttack = (event: AttackEvent, monster: string): LogEntry => {
   const damage = formatNumber(event.damage)
   if (event.attacker === "Player") {
@@ -32,7 +38,7 @@ const describeAttack = (event: AttackEvent, monster: string): LogEntry => {
     }
     return event.kind === "Magic"
       ? { text: `你施放魔法，${monster}受到 ${damage} 點傷害。`, kind: "normal" }
-      : { text: `你攻擊 ${monster}，造成 ${damage} 點傷害。`, kind: "normal" }
+      : { text: `你攻擊${monster}，造成 ${damage} 點傷害。`, kind: "normal" }
   }
   if (event.stunned) return { text: `${monster}暈眩中，無法行動。`, kind: "muted" }
   if (!event.hit) return { text: `${monster}的攻擊落空了。`, kind: "normal" }
@@ -231,8 +237,8 @@ export const describePlaybackItem = (
     case "timeout":
       return [{ text: "戰鬥陷入膠著，雙方收手。", kind: "muted" }]
     case "escape":
-      // WOG end_date
-      return [{ text: `${playerName} 逃跑成功`, kind: "muted" }]
+      // WOG end_date，補上句號
+      return [{ text: `${playerName} 逃跑成功。`, kind: "muted" }]
     case "potion":
       return [
         {
