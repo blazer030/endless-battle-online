@@ -183,6 +183,39 @@ describe("AdventureStage", () => {
     expect(plate).toHaveTextContent("14")
   })
 
+  // 住宿與 NPC 前面沒有遭遇：主角不能停在上一場倒下或逃跑的樣子
+  it("AdventureStage_StandsTheHeroUp_WhenARestOrNpcFollowsWithoutAnEncounter", () => {
+    const { container } = renderStage()
+    const hero = () => container.querySelector(".adventure-hero")
+    const rest = { type: "rest", atSeconds: 2, cost: 120, experiencePenalty: false } as const
+    const npc = {
+      type: "npc",
+      atSeconds: 4,
+      monsterId: "npc-1",
+      name: "旅行商人",
+      message: null,
+    } as const
+
+    act(() =>
+      play([
+        encounter(),
+        { type: "defeat", atSeconds: 1, loser: "Player" },
+        { ...rest, cost: 0, waitSeconds: 2 },
+        npc,
+      ]),
+    )
+    expect(hero()).not.toHaveClass("adventure-hero--down")
+    expect(screen.queryByText("倒下了")).not.toBeInTheDocument()
+    expect(screen.getByRole("group", { name: "旅行商人" })).toBeInTheDocument()
+
+    act(() => play([encounter(), { type: "escape", atSeconds: 1 }, { ...rest, waitSeconds: 5 }]))
+    expect(hero()).not.toHaveClass("adventure-hero--escaping")
+    expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
+
+    act(() => play([encounter(), { type: "escape", atSeconds: 1 }, npc]))
+    expect(hero()).not.toHaveClass("adventure-hero--escaping")
+  })
+
   // 規格 Paid and unpaid rests
   it("AdventureStage_ShowsWhatTheRestCost", () => {
     renderStage()

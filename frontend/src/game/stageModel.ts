@@ -17,11 +17,12 @@ export type StageState = {
   // 寵物的代擋量，遭遇時是滿的；沒帶寵物為 null
   petGuard: number | null
   petGuardMax: number | null
-  // 主角戰敗後倒在地上、怪物被打倒後淡出、主角逃跑後跑出畫面，都持續到下一場遭遇
+  // 主角戰敗後倒在地上、怪物被打倒後淡出、主角逃跑後跑出畫面，持續到下一場遭遇或 NPC；
+  // 逃跑後住宿時主角回來站著
   playerDown: boolean
   monsterDefeated: boolean
   playerEscaped: boolean
-  // 住宿中的牌子（倒數秒數與付費文字），下一場遭遇時收起
+  // 住宿中的牌子（倒數秒數與付費文字），下一場遭遇或 NPC 時收起
   rest: StageRest | null
   // 遇到 NPC 時取代怪物；沒有台詞時 message 為 null
   npc: { name: string; message: string | null } | null
@@ -131,9 +132,11 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerMp: Math.min(state.playerMpMax, state.playerMp + event.manaPoints),
       }
     case "rest":
+      // 逃跑後回來站著休息；倒下後的住宿仍躺著
       return {
         ...state,
         ...noMonster,
+        playerEscaped: false,
         playerHp: state.playerHpMax,
         playerMp: state.playerMpMax,
         rest: {
@@ -157,7 +160,16 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
     case "capture":
       return state
     case "npc":
-      return { ...state, ...noMonster, npc: { name: event.name, message: event.message } }
+      // 後端的 NPC 前面沒有遭遇，跟新的遭遇一樣把上一場收乾淨
+      return {
+        ...state,
+        ...noMonster,
+        playerDown: false,
+        monsterDefeated: false,
+        playerEscaped: false,
+        rest: null,
+        npc: { name: event.name, message: event.message },
+      }
   }
 }
 

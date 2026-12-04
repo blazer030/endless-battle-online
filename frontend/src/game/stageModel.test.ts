@@ -241,6 +241,35 @@ describe("stageModel", () => {
     expect(applyToStage(escaped, encounter).playerEscaped).toBe(false)
   })
 
+  // 後端的住宿與 NPC 前面沒有遭遇：NPC 也要把上一場收乾淨
+  it("applyToStage_Npc_ClearsTheLastFightLikeAnEncounter", () => {
+    const npc: BattleEvent = {
+      type: "npc",
+      monsterId: "npc-1",
+      name: "旅行商人",
+      message: null,
+      atSeconds: 4,
+    }
+    const down = applyToStage(midFight, { type: "defeat", loser: "Player", atSeconds: 2 })
+    const rested = applyToStage(down, rest({ waitSeconds: 2 }))
+    const escaped = applyToStage(midFight, { type: "escape", atSeconds: 2 })
+    const beaten = applyToStage(midFight, { type: "defeat", loser: "Monster", atSeconds: 2 })
+
+    expect(applyToStage(rested, npc)).toMatchObject({ rest: null, playerDown: false })
+    expect(applyToStage(escaped, npc).playerEscaped).toBe(false)
+    expect(applyToStage(beaten, npc).monsterDefeated).toBe(false)
+  })
+
+  // 逃跑後住宿：主角回來站著休息；倒下後的住宿仍躺著
+  it("applyToStage_RestAfterEscape_BringsTheHeroBackStanding", () => {
+    const escaped = applyToStage(midFight, { type: "escape", atSeconds: 2 })
+
+    const rested = applyToStage(escaped, rest({ cost: 120 }))
+
+    expect(rested).toMatchObject({ playerEscaped: false, playerDown: false })
+    expect(rested.rest?.defeated).toBe(false)
+  })
+
   it("applyToStage_LevelUp_FillsHealthAndMana", () => {
     const levelUp: BattleEvent = {
       type: "levelUp",

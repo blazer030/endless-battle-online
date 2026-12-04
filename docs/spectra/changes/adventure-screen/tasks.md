@@ -70,6 +70,7 @@
   - 驗證：測試全綠。
   - 實作紀錄（2026-12-05 驗證後修正）：
     - 第 3 項：主角、怪物、寵物的外框 `key` 綁出手提示的編號，提示 0.8 秒過期時 key 變回 0、整個外框重掛，倒下、逃跑、退場的淡出從頭再播。改成外框不換 key、帶倒下／逃跑／退場的 class；出手的前衝放進內層 `adventure-figure`，只有內層換 key（`AdventureStage_KeepsTheSameNode_AfterTheAttackCueExpires`，倒下、逃跑、寵物退場三種）。
+    - 主 session 實機發現：舞台狀態只在遭遇時重設，後端的住宿與 NPC 前面沒有遭遇，倒下→住宿→NPC 時主角仍躺著、「倒下了」牌蓋住 NPC 名牌，逃跑→住宿／NPC 時主角不見。改 `applyToStage`：`npc` 跟遭遇一樣收掉休息牌、倒下、逃跑與怪物倒下；`rest` 收掉逃跑（倒下後的住宿仍躺著）。後端迴圈裡其他事件（獎勵、捕捉、任務、升級）只跟在同一場的勝場或膠著後面，不會接在逃跑或倒下後，不用改（`applyToStage_Npc_ClearsTheLastFightLikeAnEncounter`、`applyToStage_RestAfterEscape_BringsTheHeroBackStanding`、`AdventureStage_StandsTheHeroUp_WhenARestOrNpcFollowsWithoutAnEncounter`）。
 - [x] 5.6 [after: 5.5] 戰報（需求「Battle log」）。三個分頁、新的在上、最多 200 行、區內捲動、四種 kind 的 class。
   - 先寫失敗測試 `ui/adventure/AdventureLog.test.tsx`：規格情境「Tabs filter by kind」「Newest on top」；超過 200 行丟最舊的；行首沒有回合數。
   - 驗證：測試全綠。
