@@ -1,0 +1,414 @@
+## Purpose
+
+The adventure screen is the redesigned idle-battle screen opened from the town gate's depart compass: a stage where the hero fights the monsters of the current place, a status box with the skill rail, and a battle log, with a full-page map, the adventure settings, the skill slots and a summary of what happened while the player was away. It replaces the old tabbed screen.
+
+## ADDED Requirements
+
+### Requirement: Entering and leaving the adventure screen
+
+Clicking "出發" at the town gate SHALL open the adventure screen with a circular reveal centred on the stage point (300, H − 114), where H is the stage height, taking the same time as the other screens' reveal. The back button "城鎮" at the top left SHALL close it with the reverse reveal toward the same point and SHALL show the town at the gate segment with the latest character the adventure screen holds. The old tabbed screen SHALL no longer exist: there SHALL be no "冒險／技能" tab bar and no "回城鎮" button.
+
+#### Scenario: Depart opens the adventure screen
+
+- **WHEN** the player clicks "出發" at the gate
+- **THEN** the adventure screen opens with its reveal centred on the depart compass and no tab bar is shown
+
+##### Example: Origins
+
+| Stage height | Origin |
+| --- | --- |
+| 624 | (300, 510) |
+| 700 | (300, 586) |
+| 780 | (300, 666) |
+
+#### Scenario: Back returns to the gate with the latest character
+
+- **WHEN** the player wins a battle that pays 35 money on the adventure screen and clicks "城鎮"
+- **THEN** the town is shown at the gate segment and its status board shows the money including those 35
+
+### Requirement: Settling on entry and polling
+
+When the adventure screen opens, and each time the page becomes visible again after being hidden, the screen SHALL send `POST /api/adventure/offline` and SHALL NOT send `POST /api/adventure/advance` until that request has settled. After a successful offline settlement the screen SHALL send an advance every polling interval (10 seconds) while the page is visible and SHALL send nothing while it is hidden. A 409 response to either request SHALL be ignored and the same kind of request SHALL be sent again at the next interval. When an offline settlement request fails for any other reason, the next interval SHALL send the offline settlement again, not advance. Battles from both responses SHALL be queued and played in order. A response to a request sent before a move SHALL be discarded when it arrives after the move succeeded.
+
+#### Scenario: The offline settlement comes first
+
+- **WHEN** the adventure screen opens
+- **THEN** exactly one `POST /api/adventure/offline` is sent, and no `POST /api/adventure/advance` is sent before its response arrives
+
+#### Scenario: Polling follows a successful offline settlement
+
+- **WHEN** the offline settlement response has arrived and one polling interval passes with the page visible
+- **THEN** one `POST /api/adventure/advance` is sent
+
+#### Scenario: Coming back to the page settles again
+
+- **WHEN** the page is hidden for 20 minutes and becomes visible
+- **THEN** no request was sent while it was hidden, and `POST /api/adventure/offline` is sent when it becomes visible
+
+#### Scenario: A failed offline settlement is retried
+
+- **WHEN** the offline settlement request fails without reaching the server and one polling interval passes
+- **THEN** `POST /api/adventure/offline` is sent again and no advance has been sent
+
+#### Scenario: A response from before a move is dropped
+
+- **WHEN** an advance is sent, the player then moves to another place successfully, and the advance response arrives afterwards
+- **THEN** none of that response's battles are played and the location bar keeps the new place
+
+### Requirement: Offline summary popup
+
+After an offline settlement response whose `offline.awaySeconds` is 600 or more and that reports at least one battle or a mercenary report, the screen SHALL show the "離開期間" popup over the adventure screen. Otherwise no popup SHALL appear. The popup SHALL show, from top to bottom, and SHALL omit every section that has nothing to show:
+
+| Section | Content |
+| --- | --- |
+| Heading | "離開期間" and the time away: under one hour "N 分"; otherwise "H 小時 M 分", or "H 小時" when M is 0. When `offline.capped` is true the time is "24 小時" followed by "（最多結算 24 小時）". |
+| Battles | "戰鬥 N 場", then 勝 (wins), 敗 (losses minus escapes), 膠著 (timeouts), 逃跑 (escapes). |
+| Level | "Lv a → b", only when the character's level is higher than `offline.levelBefore`. |
+| 獲得 | 經驗, 金錢, 熟練度 as "+N" with thousands separators; a row is omitted when its number is 0. |
+| 花費 | "住宿 N 次" with "−C" when rests were charged (no amount when C is 0), "付不起住宿" with "經驗減少 N 次" when rests were paid with experience, and "用掉恢復道具" with "N 個". |
+| 道具 | Every entry of `offline.items` as its name and "×N", in the order given, then "背包滿，丟掉" with "N 件" when `offline.discardedItems` is above 0. |
+| 任務 | Every entry of `offline.missions` as its title and "p/r", with " 達成" appended when `targetsMet` is true. |
+| 捕捉 | Every entry of `offline.captured` as its name and "N 隻". |
+| 傭兵・name | "戰鬥 N 場" with "勝 W", 金錢 and 經驗 as "+N", and "次數用完，已解僱" when the mercenary was dismissed. |
+
+The title, the time away, the battle count and the four 勝／敗／膠著／逃跑 cells SHALL stay fixed at the top of the popup and the "確定" button SHALL stay fixed at the bottom; they SHALL NOT scroll. When the sections below the four cells (level, 獲得, 花費, 道具, 任務, 捕捉, 傭兵) are taller than the space between the two, only those sections SHALL scroll inside the popup. "確定" SHALL close the popup. The battles of the offline settlement response SHALL be played behind the popup as usual.
+
+#### Scenario: Twelve minutes away
+
+- **WHEN** the offline settlement response reports `awaySeconds` 720, 5 fights all won, experience 70, money 35, job experience 10, and items 鐵礦石 ×1 and 毒蜂的針 ×1
+- **THEN** the popup shows "12 分", "戰鬥 5 場", 勝 5, 敗 0, 膠著 0, 逃跑 0, the 獲得 rows "+70", "+35", "+10", the two items, and no 花費, 任務, 捕捉 or 傭兵 section and no level line
+
+#### Scenario: Short absences show nothing
+
+- **WHEN** the offline settlement response reports `awaySeconds` 599 and 4 fights
+- **THEN** no popup appears
+
+#### Scenario: Nothing happened while away
+
+- **WHEN** the offline settlement response reports `awaySeconds` 7200, 0 fights and no mercenary report
+- **THEN** no popup appears
+
+#### Scenario: Away time and counts
+
+- **WHEN** the popup is shown for the responses in the example
+- **THEN** the heading and the 敗 count match the example
+
+##### Example: Heading and losses
+
+| awaySeconds | capped | losses | escapes | Heading time | 敗 |
+| --- | --- | --- | --- | --- | --- |
+| 720 | false | 0 | 0 | 12 分 | 0 |
+| 3600 | false | 2 | 2 | 1 小時 | 0 |
+| 29520 | false | 24 | 18 | 8 小時 12 分 | 6 |
+| 108000 | true | 66 | 52 | 24 小時（最多結算 24 小時） | 14 |
+
+#### Scenario: Confirm closes the popup
+
+- **WHEN** the player clicks "確定"
+- **THEN** the popup closes and the adventure screen is usable
+
+### Requirement: Adventure screen layout
+
+The stage is 390 wide and H high (624 to 780). The battle log SHALL sit 12 above the bottom with height 160 + (H − 624) / 156 × 60; the status box SHALL be 134 high and sit 8 above the log; the stage picture SHALL fill from the top down to 24 below the status box's top edge, with the ground line 40 above the stage picture's bottom. The hero, the monster, the pet and the name plates SHALL be placed from the ground line upward, so a taller stage only adds sky. The back button, the location bar, the settings gear and the bonus row SHALL stay at the top. The page SHALL NOT scroll as a whole; only the battle log and the sheets' lists scroll inside their own areas.
+
+#### Scenario: Stretching with the stage height
+
+- **WHEN** the stage height changes
+- **THEN** the log, the status box and the stage picture follow the example
+
+##### Example: Three heights
+
+| Stage height | Log height | Status box top | Stage picture height | Ground line |
+| --- | --- | --- | --- | --- |
+| 624 | 160 | 310 | 334 | 294 |
+| 700 | 189 | 357 | 381 | 341 |
+| 780 | 220 | 406 | 430 | 390 |
+
+### Requirement: Location bar and area pass
+
+The top of the screen SHALL show the current location as "place・sub place" (the place name alone when it has no sub place); clicking it SHALL open the map. In a restricted place with an area pass, the bar SHALL show a second line: "禁區通行剩 N 分" with N the remaining minutes rounded up while the pass is valid, and "通行證已到期" once it has expired. The remaining minutes SHALL count down without a new response. The bonus row below the bar SHALL behave as the town's bonus row and list (see the `town-screen` capability). The settings gear at the top right SHALL open the adventure settings.
+
+#### Scenario: Pass countdown
+
+- **WHEN** the character is in a restricted place whose pass expires in 24 minutes and 10 seconds
+- **THEN** the location bar's second line is "禁區通行剩 25 分"
+
+#### Scenario: Pass expired
+
+- **WHEN** the pass of the current restricted place has expired
+- **THEN** the second line is "通行證已到期" and the stage shows no monster
+
+#### Scenario: No second line outside restricted places
+
+- **WHEN** the character is in an unrestricted place
+- **THEN** the location bar has one line
+
+### Requirement: Status box
+
+The status box SHALL show the character's name, job name, "Lv" with the level, the money with thousands separators, and three bars with their numbers as "current / maximum": HP, SP and EXP (current experience over the experience the next level needs). The values SHALL follow the battles as they are played, not the newest response: the money, experience and level SHALL change when the reward, rest or level-up being played happens; HP SHALL follow each played blow, heal and rest; SP SHALL follow the played encounter, the hero's skills, potions and rests.
+
+#### Scenario: Money changes when the reward is played
+
+- **WHEN** a response containing a fight that pays 35 money arrives while that fight has not been played yet
+- **THEN** the status box still shows the money before the fight, and shows 35 more once the reward is played
+
+#### Scenario: SP follows a skill
+
+- **WHEN** the hero's skill event with `manaPointsAfter` 80 is played
+- **THEN** the SP bar shows 80 over the maximum
+
+### Requirement: Skill rail
+
+Below the bars the status box SHALL show five seals for skill slots 1 to 5, slots 1–3 (active) and 4–5 (passive) separated by a divider. A filled seal SHALL show the first two characters of the skill's name; an empty seal SHALL show "空". While a skill event cast by the hero is being played, the seal of the slot holding that skill SHALL glow. Hovering a filled seal with a mouse, or pressing and holding it on a touch screen, SHALL show a tooltip with the skill's name, "Lv" and its level, and the one-sentence trigger condition the skill overview provides. Clicking a seal SHALL open the skill slot sheet for that slot. The rail SHALL show no cooldown number.
+
+#### Scenario: Seals show two characters
+
+- **WHEN** slot 1 holds 爆氣, slot 2 holds 破滅一擊 and slot 5 is empty
+- **THEN** the seals read "爆氣", "破滅" and "空"
+
+#### Scenario: A cast makes its seal glow
+
+- **WHEN** the hero's skill event for the skill in slot 2 is played
+- **THEN** the seal of slot 2 glows and the other seals do not
+
+#### Scenario: Tooltip shows the condition
+
+- **WHEN** the player hovers the seal of a level 3 skill whose condition sentence is "發動率 30%"
+- **THEN** the tooltip shows the skill's name with "Lv 3" and "發動率 30%"
+
+### Requirement: Battle presentation
+
+The stage SHALL show the battle background of the current place, one shared hero picture on the left facing right for every job, and one shared monster picture on the right facing left for every monster, with a name plate above the monster showing its name, "Lv" with `monsterLevel`, and an HP bar. The stage SHALL present each played event as follows:
+
+| Event | Presentation |
+| --- | --- |
+| The hero's hit | The hero lunges toward the monster; the monster flashes and shakes, its HP bar drops, and the damage floats up above it. |
+| The monster's hit | The monster lunges toward the hero; the hero shakes and flashes red, and the damage floats up above the hero. |
+| A miss | No damage number; the target does not flash. |
+| The hero's skill | A small dark plate with the skill's name above the hero, and the seal glow of the skill rail. |
+| Reward with drops | The monster fades out and each dropped item's name floats up from it, one after another. |
+| Level up | "升級！" above the hero and the level in the status box glows; the HP and SP bars are full. |
+| The hero is defeated, then rests | The monster is gone and the hero lies grey; a plate reads "倒下了" with a countdown of the rest's waiting seconds and "休息後回到 " followed by the sub place name (the place name when there is none). |
+| A rest without defeat | A plate reads "旅館休息" with a countdown of the rest's waiting seconds, and "付了 N 金錢" when the rest charged money or "付不起，經驗減少" when it was paid with experience. |
+| Escape | The hero turns and runs off the left edge. |
+| Timeout | Both step back and a red seal reads "膠著". |
+| Potion | A green "+N HP" above the hero, or "+N SP" for mana, both when the potion restores both. |
+| Pet carried | The shared pet silhouette stands in front of the hero with its name and a guard bar that starts full at `petGuard`. |
+| Pet guard | The pet flashes and a green "擋 N" shows the blocked damage; the guard bar drops to `guardAfter`. When the pet retires it turns grey and fades out with its name. |
+| Pet attack | A second damage number above the monster. |
+| NPC | No monster; a paper plate with the NPC's name and no HP bar or level, and a speech bubble with its message when it has one. |
+| Mission achieved | A red ribbon "任務達成" with the mission title for 3 seconds, under the same condition as the `monster-encounters` capability's mission-achieved plate. |
+| Capture | A red ribbon "捕捉成功" with the monster's name for 3 seconds. |
+
+When the area pass of the current restricted place has expired, or before the first encounter is played, the stage SHALL show no monster and no name plate.
+
+#### Scenario: Name plate shows the level
+
+- **WHEN** an encounter with 史萊姆, `monsterLevel` 2 and 40 of 40 HP is played
+- **THEN** the name plate shows "史萊姆", "Lv 2" and a full HP bar
+
+#### Scenario: Shared pictures
+
+- **WHEN** a mage meets 飛兔 and later a warrior meets 史萊姆
+- **THEN** both fights show the same hero picture and the same monster picture
+
+#### Scenario: Defeat then rest
+
+- **WHEN** the hero is defeated in 香茅綠地 and the following rest event with 15 waiting seconds is played
+- **THEN** the stage shows no monster and a plate "倒下了" counting down from 15 with "休息後回到 香茅綠地"
+
+#### Scenario: Paid and unpaid rests
+
+- **WHEN** a rest that charged 120 money is played, and later a rest paid with experience is played
+- **THEN** the first plate reads "旅館休息" with "付了 120 金錢" and the second reads "旅館休息" with "付不起，經驗減少"
+
+#### Scenario: Pet guard bar
+
+- **WHEN** an encounter with `petGuard` 42 is played and then a pet guard event with damage 12 and `guardAfter` 30
+- **THEN** the guard bar starts full, "擋 12" appears, and the bar shows 30 of 42
+
+#### Scenario: NPC without a message
+
+- **WHEN** an NPC event named 探險者 with no message is played
+- **THEN** the stage shows a plate "探險者" without an HP bar and no speech bubble
+
+#### Scenario: Drops float one by one
+
+- **WHEN** a reward with the drops 鐵礦石 and 毒蜂的針 is played
+- **THEN** "鐵礦石" floats up first and "毒蜂的針" after it
+
+### Requirement: Battle log
+
+The battle log SHALL have three tabs: "全部" (every line), "掉落" (lines of the drop kind) and "觸發" (lines of the trigger kind). The newest line SHALL be at the top, the log SHALL keep at most 200 lines and drop the oldest, and it SHALL scroll inside its own area. Lines SHALL carry no round number. Each line SHALL be styled by its kind (normal, muted, drop, trigger). The hero's attack line SHALL read "你攻擊" directly followed by the monster's name, and the escape line SHALL read the character's name, a space, "逃跑成功。".
+
+#### Scenario: Tabs filter by kind
+
+- **WHEN** the log holds a normal attack line, a drop line "獲得 鐵礦石" and a trigger line for a critical hit, and the player selects "掉落"
+- **THEN** only the drop line is shown; selecting "觸發" shows only the critical line; selecting "全部" shows all three
+
+#### Scenario: Newest on top
+
+- **WHEN** an attack is played and then a reward
+- **THEN** the reward line is above the attack line
+
+#### Scenario: Attack and escape sentences
+
+- **WHEN** the hero 收尾者 hits 史萊姆 for 74 and later escapes
+- **THEN** the log has "你攻擊史萊姆，造成 74 點傷害。" and "收尾者 逃跑成功。"
+
+### Requirement: Map and moving
+
+Clicking the location bar SHALL open the map as a full page and request `GET /api/world`. The map SHALL have one tab per continent and one pin per place of the selected continent, opening on the continent of the current place. Clicking a pin SHALL open the place panel with the place's name, its recommended level range, and either the label "推薦", "偏難" or "偏易" from the world list, or, for a restricted place, its pass row:
+
+| State of the restricted place | Pass row | "前往" |
+| --- | --- | --- |
+| The pass is valid | "通行至 HH:MM・免費進出" | enabled |
+| No valid pass, keys held | "鑰匙 N 把・進入用掉 1 把" | enabled |
+| The pass has expired and the character is inside, keys held | "通行證已到期・鑰匙 N 把" | enabled, also for the sub place the character is in |
+| No valid pass, no key | "沒有禁區鑰匙" | disabled and reading "鎖住了" |
+
+The panel SHALL list the place's sub places as cards; the selected sub place starts as the character's own when the panel is for the current place and the first one otherwise. Below them the panel SHALL list the monsters of the selected sub place from the world list (the place's own list when it has no sub places) under the heading "sub place・出現的怪物" (or "出現的怪物"), each with its name, "Lv" and level, and "常見" or "稀有". The monster list SHALL scroll inside the panel.
+
+Clicking "前往" SHALL move the character to the selected place and sub place. The sub place the character is already in SHALL be marked "目前所在", with "前往" disabled and "目前在這裡" beside it, except in the expired-pass row above. After a successful move the map SHALL close, the stage SHALL show no monster until the next encounter, battles not yet played SHALL be discarded, the location bar SHALL show the new location, and a capsule "已前往 " followed by the new location SHALL show for 3 seconds. Moving SHALL use the waiting ink dots and the failure popup (see "Waiting and failures").
+
+While the world list loads the map SHALL show no pins and the loading ink dots; when it fails the map SHALL show "地圖的資料讀不到。" and a "再試一次" seal that requests again.
+
+#### Scenario: Panel of the current place
+
+- **WHEN** the character is in 中央平原・香茅綠地 and the player opens the map and clicks the 中央平原 pin
+- **THEN** the panel selects 香茅綠地, marks it "目前所在", shows "目前在這裡", disables "前往" and lists that sub place's monsters under "香茅綠地・出現的怪物"
+
+#### Scenario: Monsters follow the selected sub place
+
+- **WHEN** the player selects another sub place card in the panel
+- **THEN** the monster list and its heading change to that sub place, and "前往" is enabled
+
+#### Scenario: Moving
+
+- **WHEN** the player selects 綠風草地 and clicks "前往", and the move succeeds
+- **THEN** the map closes, the location bar reads "中央平原・綠風草地", the stage shows no monster, and "已前往 中央平原・綠風草地" shows for 3 seconds
+
+#### Scenario: Restricted place without a key
+
+- **WHEN** the player opens the panel of a restricted place with no valid pass and no key
+- **THEN** the pass row reads "沒有禁區鑰匙" and the button reads "鎖住了" and is disabled
+
+#### Scenario: Re-entering after the pass expired
+
+- **WHEN** the character is inside a restricted place whose pass has expired, holds 2 keys, and opens that place's panel
+- **THEN** the pass row reads "通行證已到期・鑰匙 2 把" and "前往" is enabled for the sub place the character is in
+
+#### Scenario: A place without sub places
+
+- **WHEN** the player opens the panel of a place with no sub places
+- **THEN** the panel shows no sub place cards and lists the place's monsters under "出現的怪物"
+
+#### Scenario: World list fails to load
+
+- **WHEN** `GET /api/world` fails
+- **THEN** the map shows "地圖的資料讀不到。" and "再試一次", and clicking it requests the world list again
+
+### Requirement: Adventure settings sheet
+
+The settings gear SHALL open the "冒險設定" sheet with the attack method (自動, 物理攻擊, 魔法攻擊) and five thresholds: 自動用藥 HP and SP, 自動住宿 HP and SP, and 逃跑 HP. Each threshold SHALL have a minus and a plus button that change it by 5, snapping a value that is not a multiple of 5 to the next multiple in that direction, within −1 to 100 for the potion and rest thresholds (the step below 0 is −1, and the step above −1 is 0) and 0 to 100 for the escape threshold. The value SHALL read "N%" except: −1 reads "略過"; a potion threshold of 0 reads "不用藥" and of 100 reads "未滿"; an escape threshold of 0 reads "不逃跑". The sheet SHALL have no save button, no unsaved marker and no explanatory text.
+
+Every press SHALL save at once: the screen SHALL first request an advance so the battles up to that moment are queued for playing, then send the whole settings with the changed value. On success the sheet SHALL show the saved values and stay open. On failure the value SHALL return to what it was before the press and the failure popup SHALL show. The rest thresholds are the same setting the inn screen edits.
+
+#### Scenario: Stepping a threshold
+
+- **WHEN** the player presses the buttons in the example
+- **THEN** the threshold changes as shown
+
+##### Example: Steps
+
+| Threshold | Before | Press | After | Text after |
+| --- | --- | --- | --- | --- |
+| 自動用藥 HP | 30 | + | 35 | 35% |
+| 自動用藥 HP | 33 | + | 35 | 35% |
+| 自動用藥 HP | 33 | − | 30 | 30% |
+| 自動用藥 HP | 5 | − | 0 | 不用藥 |
+| 自動用藥 HP | 0 | − | −1 | 略過 |
+| 自動用藥 HP | −1 | + | 0 | 不用藥 |
+| 自動用藥 SP | 95 | + | 100 | 未滿 |
+| 自動住宿 HP | 0 | − | −1 | 略過 |
+| 自動住宿 HP | 95 | + | 100 | 100% |
+| 逃跑 HP | 5 | − | 0 | 不逃跑 |
+
+#### Scenario: Limits disable the buttons
+
+- **WHEN** 逃跑 HP is 0 and 自動住宿 SP is 100
+- **THEN** the minus button of 逃跑 HP and the plus button of 自動住宿 SP are disabled
+
+#### Scenario: A press saves at once
+
+- **WHEN** the player presses plus on 自動住宿 HP at 30
+- **THEN** an advance is requested, then the settings are sent with the rest HP threshold 35, and no save button is involved
+
+#### Scenario: A failed save reverts
+
+- **WHEN** the player selects 魔法攻擊 while 自動 is selected and the settings request fails without reaching the server
+- **THEN** 自動 is selected again and the failure popup reads "連線失敗"
+
+### Requirement: Skill slot sheet
+
+Clicking a seal of the skill rail SHALL open the sheet for that slot, titled "欄位 N・主動" for slots 1–3 and "欄位 N・被動" for slots 4–5. The top SHALL show the skill currently in the slot with a "卸下" button, or nothing when the slot is empty. Below it the sheet SHALL list, grouped under each job's name, every other learned skill (level 1 or higher) of the slot's type from every job the skill overview lists; each card SHALL show the first two characters of the name as a seal, the name, "Lv" with level over maximum level, the description, and the trigger and cost rows of its current level, and SHALL carry "欄位 N" when the skill is in another slot. When there is no such skill the list SHALL read "沒有其他學過的主動技能" or "沒有其他學過的被動技能", or "還沒有學過主動技能" or "還沒有學過被動技能" when the slot itself is also empty.
+
+Clicking a card SHALL put that skill in the slot and save at once; a skill that was in another slot leaves that slot empty. "卸下" SHALL empty the slot and save at once. On success the rail and the sheet SHALL show the saved slots. On failure the slots SHALL return to what they were and the failure popup SHALL show.
+
+#### Scenario: Candidates match the slot type
+
+- **WHEN** the character has learned the active skills 爆氣 (in slot 1), 破滅一擊 (in slot 2) and 嗜血 (in no slot) and the passive skill 正義火雷, and opens slot 1
+- **THEN** the sheet is titled "欄位 1・主動", shows 爆氣 on top with "卸下", and lists 破滅一擊 with "欄位 2" and 嗜血, but not 正義火雷
+
+#### Scenario: Equipping moves a skill
+
+- **WHEN** the player clicks the 破滅一擊 card in the sheet of slot 1
+- **THEN** the slots are saved with 破滅一擊 in slot 1 and slot 2 empty, and the rail shows "破滅" in slot 1 and "空" in slot 2
+
+#### Scenario: Unequipping
+
+- **WHEN** the player clicks "卸下" in the sheet of slot 1
+- **THEN** the slots are saved without slot 1 and its seal shows "空"
+
+#### Scenario: Empty texts
+
+- **WHEN** the character has learned no passive skill and opens slot 4
+- **THEN** the sheet reads "還沒有學過被動技能"
+
+#### Scenario: A failed save reverts
+
+- **WHEN** the player clicks a card and the request fails without reaching the server
+- **THEN** the rail shows the slots as they were and the failure popup reads "連線失敗"
+
+### Requirement: Loading and connection states
+
+Until the first offline settlement response arrives the screen SHALL show the stage background without hero or monster and the loading ink dots, the bars empty, the numbers, the money and the seals blank, and the log with blank placeholder rows; the back button SHALL work. When an offline settlement or advance request fails for a reason other than a 409, a capsule "連線不穩，稍後自動重試" SHALL show above the status box, with no button, and SHALL disappear after the next successful response. The loading state and the capsule SHALL be announced to assistive technology as the other screens' loading and failures are (see the `action-feedback` capability).
+
+#### Scenario: Before the first response
+
+- **WHEN** the adventure screen has opened and the offline settlement response has not arrived
+- **THEN** the money and the bar numbers are blank and no monster is shown
+
+#### Scenario: Unstable connection
+
+- **WHEN** an advance fails without reaching the server
+- **THEN** "連線不穩，稍後自動重試" shows above the status box, and it disappears when a later advance succeeds
+
+#### Scenario: A conflict shows nothing
+
+- **WHEN** an advance is answered with 409
+- **THEN** no capsule appears
+
+### Requirement: Waiting and failures
+
+Moving, every settings press and every skill slot change SHALL use the shared waiting ink dots and the shared failure popup of the `action-feedback` capability: the stage is blocked while the request is in flight, the ink dots appear only when it takes longer than 0.45 seconds, and the pressed control SHALL NOT turn grey while waiting. The failure text SHALL be "連線失敗" when the request did not reach the server or carries no reason code the screen knows, and otherwise the screen's text for the first known reason code.
+
+#### Scenario: A quick save shows no ink dots
+
+- **WHEN** a settings press is answered after 0.2 seconds
+- **THEN** no ink dots appear
+
+#### Scenario: A move refused with a reason
+
+- **WHEN** the player clicks "前往" and the server answers with the reason code `RESTRICTED`
+- **THEN** the failure popup shows the screen's text for that code and the map stays open
