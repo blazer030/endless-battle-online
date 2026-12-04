@@ -388,8 +388,15 @@ export const ForgeTools = {
   holeDriller: "item-3361",
 } as const
 
+// 工具名稱照道具表
+export const ForgeToolNames = {
+  safeRefineStone: "安全精鍊石",
+  stoneRemover: "分離魔石LV1",
+  holeDriller: "劣質打孔石",
+} as const
+
 const toolNames: Record<string, string> = {
-  [ForgeTools.safeRefineStone]: "安全精鍊石",
+  [ForgeTools.safeRefineStone]: ForgeToolNames.safeRefineStone,
   [ForgeTools.stoneRemover]: "拆石器",
   [ForgeTools.holeDriller]: "鑽孔器",
 }

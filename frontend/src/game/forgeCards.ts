@@ -5,6 +5,7 @@ import {
   bagSlotsOf,
   bonusText,
   categoryLabel,
+  ForgeToolNames,
   ForgeTools,
   type InventoryItem,
   type InventoryVo,
@@ -12,9 +13,6 @@ import {
 
 // 鐵舖的精鍊卡與鑲嵌卡（設計：ForgeFit）
 
-// 工具名稱照道具表
-const StoneRemoverName = "分離魔石LV1"
-const HoleDrillerName = "劣質打孔石"
 const RecoverPercent = 24
 
 // 同種道具分好幾格時合成一列：持有數加總、送出用第一格
@@ -205,13 +203,13 @@ export const socketCard = (
     noGemText: openEmpty && gems.length === 0 ? "背包裡沒有魔石。" : null,
     remover: openFilled
       ? {
-          name: StoneRemoverName,
+          name: ForgeToolNames.stoneRemover,
           detail: `持有 ${removers}・回收 ${RecoverPercent}%`,
           disabled: removers === 0,
         }
       : null,
     drill: {
-      name: HoleDrillerName,
+      name: ForgeToolNames.holeDriller,
       owned: `持有 ${drillers}`,
       rate: full ? "孔已滿" : `成功率 ${DrillSuccessPercent}%`,
       holes: `${holeCount} / ${MaxHoles}`,

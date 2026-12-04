@@ -11,6 +11,7 @@ import {
   bonusText,
   categoryLabel,
   errorMessage,
+  ForgeToolNames,
   type InventoryItem,
   type InventoryVo,
   type ItemCategory,
@@ -19,9 +20,6 @@ import {
 
 // 鐵舖的結果彈窗內容、「再一次」那行與失敗文字（設計：ForgeFit 回饋 B）
 
-const SafeRefineStoneName = "安全精鍊石"
-const StoneRemoverName = "分離魔石LV1"
-const HoleDrillerName = "劣質打孔石"
 // 超過這個次數不畫圓點，只寫次數
 const MaxDots = 20
 
@@ -115,7 +113,7 @@ export const refineResult = (params: {
     hero: pictureOf(before),
     step: { from, to: from, note: "維持" },
     rows: usedSafeStone
-      ? [row("碎了", SafeRefineStoneName, "loss"), row("還在", stoneName, "gain")]
+      ? [row("碎了", ForgeToolNames.safeRefineStone, "loss"), row("還在", stoneName, "gain")]
       : [row("碎了", stoneName, "loss")],
   })
 }
@@ -150,7 +148,7 @@ export const unsocketResult = (params: {
     hero: { itemId: stoneId, name: stoneName, category: "Stone" },
     rows: [
       recovered ? row("回收", "回到背包", "gain") : row("碎了", stoneName, "loss"),
-      row("用掉", StoneRemoverName),
+      row("用掉", ForgeToolNames.stoneRemover),
     ],
   })
 }
@@ -169,7 +167,11 @@ export const drillResult = (params: {
     step: success
       ? { from, to: `孔 ${before.holes + 1}`, note: null }
       : { from, to: from, note: "維持" },
-    rows: [success ? row("用掉", HoleDrillerName) : row("碎了", HoleDrillerName, "loss")],
+    rows: [
+      success
+        ? row("用掉", ForgeToolNames.holeDriller)
+        : row("碎了", ForgeToolNames.holeDriller, "loss"),
+    ],
   })
 }
 
@@ -287,7 +289,8 @@ export const refineAgain = (
 export const drillAgain = (card: SocketCard): AgainLine => {
   const label = "再鑽孔"
   if (card.drill.rate === "孔已滿") return { label, next: "孔已滿", disabled: true }
-  if (card.drill.disabled) return { label, next: `${HoleDrillerName}用完了`, disabled: true }
+  if (card.drill.disabled)
+    return { label, next: `${ForgeToolNames.holeDriller}用完了`, disabled: true }
   return {
     label,
     next: `下一次\u3000${card.drill.owned}・成功率 ${DrillSuccessPercent}%`,
