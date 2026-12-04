@@ -176,5 +176,6 @@ export const createAdventureApi = (overrides: Partial<AdventureApi> = {}): Adven
   getWorld: vi.fn(() => new Promise<never>(() => {})),
   moveTo: vi.fn(() => new Promise<never>(() => {})),
   updateSettings: vi.fn(() => new Promise<never>(() => {})),
+  setSkillSlots: vi.fn(() => new Promise<never>(() => {})),
   ...overrides,
 })

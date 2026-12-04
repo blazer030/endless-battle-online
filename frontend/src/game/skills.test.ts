@@ -4,6 +4,7 @@ import {
   draftsFrom,
   equipSkill,
   slotSave,
+  slotFailureText,
   equippedSummary,
   jobReasonText,
   proficiencyPercent,
@@ -303,5 +304,13 @@ describe("equipSkill", () => {
       ok: true,
       commands: [{ slot: 2, skillId: "ruin" }],
     })
+  })
+})
+
+describe("slotFailureText", () => {
+  it("uses the first known reason and otherwise says the connection failed", () => {
+    expect(slotFailureText(null)).toBe("連線失敗")
+    expect(slotFailureText(["somethingNew", "NOT_LEARNED"])).toBe("尚未學會這個技能")
+    expect(slotFailureText(["somethingNew"])).toBe("連線失敗")
   })
 })

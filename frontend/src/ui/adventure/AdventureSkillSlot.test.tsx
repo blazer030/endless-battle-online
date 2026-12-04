@@ -1,0 +1,233 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { SkillOverviewVo, type LearnableSkill, type Skill } from "../../game/skillOverview"
+import { StageContext } from "../stage/stageContext"
+import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
+import { createAdventureApi, hunter } from "./testing"
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date("2026-12-05T03:00:00Z"))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const skill = (id: string, name: string, overrides: Partial<Skill> = {}): Skill => ({
+  id,
+  name,
+  slotType: "Active",
+  timing: "BeforeAttack",
+  description: "",
+  icon: null,
+  level: 1,
+  maxLevel: 5,
+  summary: null,
+  taughtByCurrentJob: true,
+  prerequisite: null,
+  next: null,
+  ...overrides,
+})
+
+const learnable = (overrides: Partial<LearnableSkill>): LearnableSkill => ({
+  id: "burst",
+  name: "爆氣",
+  slotType: "Active",
+  timing: "BeforeAttack",
+  description: "提升物攻",
+  icon: null,
+  level: 1,
+  maxLevel: 5,
+  rows: [
+    { kind: "Trigger", text: "機率 40%" },
+    { kind: "Cost", text: "SP 5" },
+    { kind: "Effect", text: "物攻 +1%" },
+  ],
+  prerequisite: null,
+  next: null,
+  ...overrides,
+})
+
+// 戰士學過爆氣（欄位 1）、破滅一擊（欄位 2）；狂戰士學過嗜血（沒裝）與被動的正義火雷
+const overview = (
+  slots: { slot: number; skillId: string }[] = [
+    { slot: 1, skillId: "burst" },
+    { slot: 2, skillId: "ruin" },
+  ],
+  jobs: SkillOverviewVo["jobs"] = [
+    {
+      jobId: "job-1",
+      jobName: "戰士",
+      tier: 1,
+      current: false,
+      skillPoints: 0,
+      skills: [
+        learnable({ id: "burst", name: "爆氣", level: 3 }),
+        learnable({ id: "ruin", name: "破滅一擊", level: 2, maxLevel: 10 }),
+      ],
+    },
+    {
+      jobId: "job-6",
+      jobName: "狂戰士",
+      tier: 2,
+      current: true,
+      skillPoints: 3,
+      skills: [
+        learnable({ id: "thirst", name: "嗜血", description: "吸取生命" }),
+        learnable({ id: "thunder", name: "正義火雷", slotType: "Passive" }),
+      ],
+    },
+  ],
+) =>
+  SkillOverviewVo.create({
+    jobId: "job-6",
+    skillPoints: 3,
+    skills: [
+      skill("burst", "爆氣", { level: 3 }),
+      skill("ruin", "破滅一擊", { level: 2 }),
+      skill("thirst", "嗜血"),
+      skill("thunder", "正義火雷", { slotType: "Passive" }),
+    ],
+    slots,
+    jobs: [...jobs],
+  })
+
+const renderAdventure = async (overrides: Partial<AdventureApi> = {}) => {
+  const api = createAdventureApi({
+    getSkills: vi.fn().mockResolvedValue(overview()),
+    ...overrides,
+  })
+  render(
+    <StageContext value={{ height: 624, scale: 1 }}>
+      <AdventureScreen api={api} character={hunter} onCharacterChange={vi.fn()} onBack={vi.fn()} />
+    </StageContext>,
+  )
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  return { api }
+}
+
+const rail = () => within(screen.getByRole("group", { name: "戰鬥技能欄位" }))
+
+const openSlot = (slot: number, title: string) => {
+  fireEvent.click(rail().getByRole("button", { name: new RegExp(`^欄位 ${slot}：`) }))
+  return within(screen.getByRole("dialog", { name: title }))
+}
+
+const cardNames = (sheet: ReturnType<typeof within>) =>
+  sheet
+    .getAllByRole("button")
+    .map((button: HTMLElement) => button.textContent ?? "")
+    .filter((text: string) => text !== "卸下" && text !== "")
+
+test("AdventureSkillSlot_CandidatesMatchTheSlotType", async () => {
+  await renderAdventure()
+
+  const sheet = openSlot(1, "欄位 1・主動")
+
+  const current = sheet.getByRole("button", { name: "卸下" }).parentElement
+  expect(current).toHaveTextContent("爆氣")
+  // 目前這一格不再標「欄位 1」
+  expect(current).not.toHaveTextContent("欄位 1")
+  const cards = cardNames(sheet)
+  expect(cards).toHaveLength(2)
+  expect(cards[0]).toContain("破滅一擊")
+  expect(cards[0]).toContain("欄位 2")
+  expect(cards[1]).toContain("嗜血")
+  expect(sheet.queryByText("正義火雷")).toBeNull()
+})
+
+const sealTexts = () =>
+  rail()
+    .getAllByRole("button")
+    .map((seal) => seal.textContent)
+
+const settle = async () => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+}
+
+// 技能列顯示伺服器存好的欄位（這裡伺服器回的另有欄位 3）
+test("AdventureSkillSlot_EquippingMovesASkill", async () => {
+  const saved = overview([
+    { slot: 1, skillId: "ruin" },
+    { slot: 3, skillId: "thirst" },
+  ])
+  const { api } = await renderAdventure({ setSkillSlots: vi.fn().mockResolvedValue(saved) })
+  const sheet = openSlot(1, "欄位 1・主動")
+
+  fireEvent.click(sheet.getByRole("button", { name: /破滅一擊/ }))
+  await settle()
+
+  expect(api.setSkillSlots).toHaveBeenCalledWith([{ slot: 1, skillId: "ruin" }])
+  expect(sealTexts().slice(0, 3)).toEqual(["破滅", "空", "嗜血"])
+})
+
+test("AdventureSkillSlot_Unequipping", async () => {
+  const saved = overview([{ slot: 2, skillId: "ruin" }])
+  const { api } = await renderAdventure({ setSkillSlots: vi.fn().mockResolvedValue(saved) })
+  const sheet = openSlot(1, "欄位 1・主動")
+
+  fireEvent.click(sheet.getByRole("button", { name: "卸下" }))
+  await settle()
+
+  expect(api.setSkillSlots).toHaveBeenCalledWith([{ slot: 2, skillId: "ruin" }])
+  expect(sealTexts()[0]).toBe("空")
+})
+
+test("AdventureSkillSlot_EmptyTexts", async () => {
+  await renderAdventure({
+    getSkills: vi.fn().mockResolvedValue(
+      overview(
+        [],
+        [
+          {
+            jobId: "job-1",
+            jobName: "戰士",
+            tier: 1,
+            current: true,
+            skillPoints: 0,
+            skills: [learnable({ id: "burst", name: "爆氣" })],
+          },
+        ],
+      ),
+    ),
+  })
+
+  const sheet = openSlot(4, "欄位 4・被動")
+
+  expect(sheet.getByText("還沒有學過被動技能")).toBeInTheDocument()
+})
+
+test("AdventureSkillSlot_FailedSave_RevertsTheRail", async () => {
+  await renderAdventure({
+    setSkillSlots: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+  })
+  const sheet = openSlot(1, "欄位 1・主動")
+
+  fireEvent.click(sheet.getByRole("button", { name: /破滅一擊/ }))
+  await settle()
+
+  expect(sealTexts().slice(0, 2)).toEqual(["爆氣", "破滅"])
+  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("連線失敗")
+})
+
+test("AdventureSkillSlot_CardsShowTheSkillAndAreGroupedByJob", async () => {
+  await renderAdventure()
+
+  const sheet = openSlot(1, "欄位 1・主動")
+
+  expect(sheet.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(
+    ["戰士", "狂戰士"],
+  )
+  const thirst = sheet.getByRole("button", { name: /嗜血/ })
+  expect(thirst).toHaveTextContent("嗜血")
+  expect(thirst).toHaveTextContent("Lv 1/5")
+  expect(thirst).toHaveTextContent("吸取生命")
+  expect(thirst).toHaveTextContent("機率 40%・SP 5")
+  expect(thirst).not.toHaveTextContent("物攻 +1%")
+  expect(sheet.getByRole("button", { name: /破滅一擊/ })).toHaveTextContent("Lv 2/10")
+})

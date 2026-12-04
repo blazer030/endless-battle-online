@@ -1,3 +1,4 @@
+import { knownErrorText } from "./errorText"
 import { statLabel } from "./stats"
 import type {
   LearnableSkill,
@@ -120,14 +121,22 @@ export const jobReasonText = (code: string) =>
     ? statTooLowText(code.slice(StatTooLowPrefix.length))
     : fixedJobReasonText(code)
 
-export const slotReasonText = translate({
+const slotReasonTexts: Record<string, string> = {
   SLOT_OUT_OF_RANGE: "欄位編號不正確",
   DUPLICATE_SLOT: "欄位重複",
   NOT_LEARNED: "尚未學會這個技能",
   DUPLICATE_SKILL: "同一技能不能裝在兩個欄位",
   ACTIVE_IN_PASSIVE_SLOT: "被動欄只能放被動技能",
   PASSIVE_IN_ACTIVE_SLOT: "主動欄只能放主動技能",
-})
+}
+
+export const slotReasonText = translate(slotReasonTexts)
+
+// 失敗彈窗的字：reasons 為 null 表示沒連到伺服器；取第一個認得的原因，都不認得也算連線失敗
+export const slotFailureText = (reasons: readonly string[] | null) =>
+  reasons
+    ?.map((code) => slotReasonTexts[code] ?? knownErrorText(code))
+    .find((text) => text !== undefined) ?? "連線失敗"
 
 // 技能列的一格：印章是技能名前兩字、空欄「空」；技能總覽讀不到時全部空白；
 // 提示泡泡寫名稱、等級與技能總覽給的條件句（空欄沒有提示）

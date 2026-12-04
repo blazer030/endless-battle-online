@@ -67,7 +67,7 @@
 - [x] 5.8 [after: 5.7] 冒險設定（需求「Adventure settings sheet」「Waiting and failures」；design「按了就存：先推進再送設定」）。
   - 先寫失敗測試 `ui/adventure/AdventureSettings.test.tsx`：三種攻擊方式與五個門檻；沒有「儲存」鈕與說明文字；按一下先送 advance 再送整份設定（值照步進）；advance 回 409 仍然送設定；成功後面板不關、顯示新值；失敗時退回原值並出失敗彈窗「連線失敗」；上下限的鈕停用；0.2 秒回來不出墨點。
   - 驗證：測試全綠；旅館頁的住宿門檻測試不改斷言而全綠。
-- [ ] 5.9 [after: 5.8] 技能欄位（需求「Skill slot sheet」「Waiting and failures」；design「技能欄位的候選來自技能總覽的職業清單」）。
+- [x] 5.9 [after: 5.8] 技能欄位（需求「Skill slot sheet」「Waiting and failures」；design「技能欄位的候選來自技能總覽的職業清單」）。
   - 先寫失敗測試 `ui/adventure/AdventureSkillSlot.test.tsx`：規格的五個情境各一條（候選符合類型、裝上會搬移、卸下、空清單文字、失敗退回）；另加卡片內容（名稱、Lv n/最高、描述、發動與消耗列）、依職業分組的標題。
   - 驗證：測試全綠。
 - [ ] 5.10 [after: 5.9] 離開期間摘要彈窗（需求「Offline summary popup」）。

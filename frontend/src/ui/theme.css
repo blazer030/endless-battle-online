@@ -629,6 +629,22 @@
   --adventure-settings-tick-rgb: 255 240 210;
   --adventure-settings-value: #f6e8c8;
   --adventure-settings-skipped: #a8926e;
+  /* 技能欄位：深色金框卡（目前這一格金邊）、職業標題 */
+  --adventure-skill-card-text: #f1e6cf;
+  --adventure-skill-card-light: #3a2716;
+  --adventure-skill-card-dark: #24170c;
+  --adventure-skill-card-rim: #c9a464;
+  --adventure-skill-card-gap-rgb: 30 18 8;
+  --adventure-skill-card-shadow-rgb: 40 26 12;
+  --adventure-skill-card-current-rim: #f0cf8a;
+  --adventure-skill-card-current-rim-rgb: 240 207 138;
+  --adventure-skill-card-name: #fff2d6;
+  --adventure-skill-card-soft: #b8a27a;
+  --adventure-skill-card-where: #e8c888;
+  --adventure-skill-card-where-text: #2a1c0e;
+  --adventure-skill-card-description: #e3d3b2;
+  --adventure-skill-slot-job: #5a4428;
+  --adventure-skill-slot-empty: #7a6446;
   /* 移動後的提示膠囊 */
   --adventure-toast-rgb: 58 44 28;
   --adventure-toast-text: #fbf3e2;

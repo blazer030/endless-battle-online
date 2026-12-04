@@ -1,0 +1,139 @@
+/* 技能欄位：深色金框卡，目前這一格是金邊、右邊「卸下」；候選卡依職業分組 */
+.adventure-skill-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 5px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  color: var(--adventure-skill-card-text);
+  background: linear-gradient(
+    100deg,
+    var(--adventure-skill-card-light),
+    var(--adventure-skill-card-dark)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--adventure-skill-card-rim),
+    inset 0 0 0 3px rgb(var(--adventure-skill-card-gap-rgb) / 0.75),
+    0 2px 4px rgb(var(--adventure-skill-card-shadow-rgb) / 0.3);
+}
+
+button.adventure-skill-card:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.adventure-skill-card--current {
+  cursor: default;
+  box-shadow:
+    inset 0 0 0 1px var(--adventure-skill-card-current-rim),
+    inset 0 0 0 3px rgb(var(--adventure-skill-card-gap-rgb) / 0.75),
+    inset 0 0 0 4px rgb(var(--adventure-skill-card-current-rim-rgb) / 0.6),
+    0 2px 4px rgb(var(--adventure-skill-card-shadow-rgb) / 0.3);
+}
+
+/* 印章：同技能列 */
+.adventure-skill-card__seal {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: var(--adventure-seal-text);
+  background: url("../../assets/character/skill-disc-active.webp") center / 100% 100% no-repeat;
+  box-shadow: 0 2px 4px rgb(var(--town-shadow-rgb) / 0.25);
+}
+
+.adventure-skill-card__seal--passive {
+  color: var(--town-teal);
+  background-image: url("../../assets/character/skill-disc-passive.webp");
+}
+
+.adventure-skill-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.adventure-skill-card__head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.adventure-skill-card__head b {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--adventure-skill-card-name);
+}
+
+.adventure-skill-card__head small {
+  font-family: var(--font-number);
+  font-size: 11px;
+  color: var(--adventure-skill-card-soft);
+}
+
+.adventure-skill-card__where {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+  color: var(--adventure-skill-card-where-text);
+  background: var(--adventure-skill-card-where);
+}
+
+.adventure-skill-card__description {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--adventure-skill-card-description);
+}
+
+.adventure-skill-card__rows {
+  font-size: 11px;
+  color: var(--adventure-skill-card-soft);
+}
+
+.popup__button.adventure-skill-card__unequip {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.adventure-skill-slot__group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adventure-skill-slot__job {
+  margin: 4px 2px -2px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: var(--adventure-skill-slot-job);
+}
+
+.adventure-skill-slot__empty {
+  margin: 0;
+  padding: 16px 6px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--adventure-skill-slot-empty);
+}

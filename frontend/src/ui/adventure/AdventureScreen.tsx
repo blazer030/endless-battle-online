@@ -5,7 +5,7 @@ import type { AdvanceVo } from "../../game/battleEvents"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
 import type { CharacterVo } from "../../game/character"
 import type { SkillOverviewVo } from "../../game/skillOverview"
-import { skillRail, slotSheet, type SlotNumber } from "../../game/skills"
+import { skillRail, type SlotNumber } from "../../game/skills"
 import { applyToStage, initialStageState, type StageState } from "../../game/stageModel"
 import { areaPassLine, locationTitle, type AreaPass } from "../../game/world"
 import {
@@ -22,6 +22,7 @@ import { useContentArtUrl } from "../useContentArtUrl"
 import { AdventureLog } from "./AdventureLog"
 import { AdventureMap } from "./AdventureMap"
 import { AdventureSettings } from "./AdventureSettings"
+import { AdventureSkillSlot } from "./AdventureSkillSlot"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { useBattleLog } from "./useBattleLog"
@@ -40,6 +41,7 @@ export type AdventureApi = Pick<
   | "getWorld"
   | "moveTo"
   | "updateSettings"
+  | "setSkillSlots"
 >
 
 type Props = {
@@ -316,10 +318,12 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         />
       )}
       {skills !== null && typeof sheet === "object" && sheet !== null && (
-        <section
-          className="adventure-sheet"
-          role="dialog"
-          aria-label={slotSheet(skills, sheet.slot).title}
+        <AdventureSkillSlot
+          api={api}
+          overview={skills}
+          slot={sheet.slot}
+          onOverviewChange={setSkills}
+          onClose={() => setSheet(null)}
         />
       )}
     </div>
