@@ -42,7 +42,7 @@
     - `mergeCrossStones_ReturnsObtained`：轉成 `ObtainedItemVo[]` 與 `InventoryVo`。
   - 再改 `RecipeVo` 與 `api.mergeCrossStones`。舊鍛造頁暫時只取 `inventory`。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 1.3]
-- [ ] 2.2 帳簿架、書籤與裝備格子的純模型（需求「Entering and leaving the forge screen」「Smith and ledger shelf」「Equipment pages」「Forge screen layout」；design「鐵匠台詞與帳簿名稱放前端」「帳簿翻書沿用共用模組」）。
+- [x] 2.2 帳簿架、書籤與裝備格子的純模型（需求「Entering and leaving the forge screen」「Smith and ledger shelf」「Equipment pages」「Forge screen layout」；design「鐵匠台詞與帳簿名稱放前端」「帳簿翻書沿用共用模組」）。
   - 在 `src/game/` 新增鐵舖模型。先寫失敗測試，再實作：
     - `forgeRevealOrigin`：圓心範例表三列；
     - `ledgerScale`、`ledgerTop`：縮放範例表三列；
