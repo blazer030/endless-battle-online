@@ -26,7 +26,7 @@
   - 再在 `RecipeResponse` 加 `ResultCategory`。
   - `dotnet build` 重產 `backend/openapi/`，同一個 commit 用 `pnpm generate:api` 重產 `frontend/src/api/schema.ts`（admin 有變化才重產）。
   - 驗證：`cd backend && dotnet test --filter-class "*ForgeEndpointsTests"` 全綠；`cd frontend && pnpm check` 全綠。[after: 1.1]
-- [ ] 1.3 異類合成回傳得到的精鍊石（需求「Merging refine stones of two kinds」；design「異類合成回傳得到的精鍊石」）。
+- [x] 1.3 異類合成回傳得到的精鍊石（需求「Merging refine stones of two kinds」；design「異類合成回傳得到的精鍊石」）。
   - 先寫失敗測試：
     - `ForgeServiceTests.MergeCrossKind_ReportsObtainedStones`：照規格範例「Obtained list」，2 組得到 `test-vigor-refine-stone` ×2，合併成一筆；
     - `ForgeEndpointsTests.MergeCross_ReportsObtained`：回應有 `obtained` 的 `itemId`、`name`、`quantity`。

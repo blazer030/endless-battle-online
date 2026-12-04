@@ -401,6 +401,11 @@ public sealed record MergeCrossRequest(long? FirstInventoryId, long? SecondInven
 // Success：精鍊、打洞為擲骰結果；鑲嵌、合成成功才會回 200，一律為 true
 public sealed record ForgeResponse(bool Success, InventoryResponse Inventory);
 
+// 異類合成：Obtained 是擲出的精鍊石，依道具合併計數、照內容順序；Success 一律為 true
+public sealed record MergeCrossResponse(bool Success, IReadOnlyList<ObtainedItemResponse> Obtained, InventoryResponse Inventory);
+
+public sealed record ObtainedItemResponse(string ItemId, string Name, int Quantity);
+
 public sealed record RecipeResponse(
     string Id,
     string ResultItemId,

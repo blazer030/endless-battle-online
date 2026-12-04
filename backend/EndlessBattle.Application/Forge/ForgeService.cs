@@ -16,6 +16,11 @@ public sealed record ForgeResult(bool Success, InventoryView Inventory);
 // Recovered 為 false：沒擲中回收
 public sealed record UnsocketResult(bool Recovered, InventoryView Inventory);
 
+// Obtained：異類合成擲出的精鍊石，依道具合併計數、照內容順序
+public sealed record MergeCrossResult(IReadOnlyList<ObtainedItem> Obtained, InventoryView Inventory);
+
+public sealed record ObtainedItem(string ItemId, string Name, int Quantity);
+
 public sealed record SynthesisResult(int Successes, int Attempts, long Cost, InventoryView Inventory);
 
 // 精鍊與鑲嵌的對象可以在背包或裝備欄；石頭與道具必須在背包。
@@ -157,7 +162,7 @@ public sealed class ForgeService(
 
     // 異類合成（規則見 StoneMerge）：兩格各扣 quantityPairs 顆，每組獨立擲出一顆低一級的其他種類精鍊石；
     // 先擲完、算好放不放得下（放不下 400 BAG_FULL，什麼都不寫），再以版本鎖寫入角色、扣石頭、放結果
-    public Task<InventoryView> MergeCrossKindAsync(
+    public Task<MergeCrossResult> MergeCrossKindAsync(
         long accountId, long firstInventoryId, long secondInventoryId, int quantityPairs, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
         {
@@ -185,7 +190,12 @@ public sealed class ForgeService(
             await ConsumeAsync(character.Id, first, quantityPairs, cancellationToken);
             await ConsumeAsync(character.Id, second, quantityPairs, cancellationToken);
             await ApplyAsync(character.Id, added, cancellationToken);
-            return await inventoryService.GetAsync(accountId, cancellationToken);
+            var obtained = results
+                .GroupBy(result => result.Id)
+                .OrderBy(group => refineStones.FindIndex(item => item.Id == group.Key))
+                .Select(group => new ObtainedItem(group.Key, group.First().Name, group.Count()))
+                .ToList();
+            return new MergeCrossResult(obtained, await inventoryService.GetAsync(accountId, cancellationToken));
         }, cancellationToken);
 
     // 配方清單用：這個帳號的角色已完成的任務

@@ -57,8 +57,11 @@ public static class ForgeEndpoints
             var firstInventoryId = request.FirstInventoryId ?? throw RequestErrors.Invalid("缺少第一格精鍊石 id");
             var secondInventoryId = request.SecondInventoryId ?? throw RequestErrors.Invalid("缺少第二格精鍊石 id");
             var quantityPairs = request.QuantityPairs ?? throw RequestErrors.Invalid("缺少合成組數");
-            var inventory = await service.MergeCrossKindAsync(user.GetAccountId(), firstInventoryId, secondInventoryId, quantityPairs, cancellationToken);
-            return TypedResults.Ok(new ForgeResponse(true, InventoryEndpoints.ToResponse(inventory)));
+            var result = await service.MergeCrossKindAsync(user.GetAccountId(), firstInventoryId, secondInventoryId, quantityPairs, cancellationToken);
+            return TypedResults.Ok(new MergeCrossResponse(
+                true,
+                result.Obtained.Select(item => new ObtainedItemResponse(item.ItemId, item.Name, item.Quantity)).ToList(),
+                InventoryEndpoints.ToResponse(result.Inventory)));
         });
 
         forge.MapGet("/recipes", async (ClaimsPrincipal user, ForgeService service, IGameContent content, CancellationToken cancellationToken) =>

@@ -1195,7 +1195,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ForgeResponse"];
+                        "application/json": components["schemas"]["MergeCrossResponse"];
                     };
                 };
             };
@@ -2854,6 +2854,11 @@ export interface components {
             /** Format: int32 */
             quantityPairs: null | number;
         };
+        MergeCrossResponse: {
+            success: boolean;
+            obtained: components["schemas"]["ObtainedItemResponse"][];
+            inventory: components["schemas"]["InventoryResponse"];
+        };
         MergeStonesRequest: {
             /** Format: int64 */
             stoneInventoryId: null | number;
@@ -2990,6 +2995,12 @@ export interface components {
             placeId: null | number;
             /** Format: int32 */
             subPlace: null | number;
+        };
+        ObtainedItemResponse: {
+            itemId: string;
+            name: string;
+            /** Format: int32 */
+            quantity: number;
         };
         OptionResponse: {
             /** Format: int32 */

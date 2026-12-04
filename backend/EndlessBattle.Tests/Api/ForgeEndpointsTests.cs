@@ -278,6 +278,24 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
                 .Select(item => (item.GetProperty("itemId").GetString(), item.GetProperty("quantity").GetInt32())));
     }
 
+    // 異類合成回傳擲出的精鍊石，前端不必比對背包
+    [Fact]
+    public async Task MergeCross_ReportsObtained()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var iron = await GiveAsync(characterId, "test-refine-stone-2", 2);
+        var arcane = await GiveAsync(characterId, "test-arcane-refine-stone-2", 2);
+
+        var result = await ReadAsync(await client.PostAsJsonAsync(
+            "/api/forge/merge-cross", new { firstInventoryId = iron, secondInventoryId = arcane, quantityPairs = 2 }, CancellationToken));
+
+        var obtained = Assert.Single(result.GetProperty("obtained").EnumerateArray());
+        Assert.Equal(
+            ("test-vigor-refine-stone", "測試活力精鍊石 Lv1", 2),
+            (obtained.GetProperty("itemId").GetString(), obtained.GetProperty("name").GetString(), obtained.GetProperty("quantity").GetInt32()));
+    }
+
     // 拆石器 24% 回收，成敗不寫死：孔位一律清空、拆石器用掉，回收時魔石回背包
     [Fact]
     public async Task Unsocket_Route()

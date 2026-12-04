@@ -346,6 +346,20 @@ public class ForgeServiceTests
         Assert.Equal(["update"], log);
     }
 
+    // 規格範例「Obtained list」：兩組都擲到活力 Lv1，合併成一筆；兩格來源用完
+    [Fact]
+    public async Task MergeCrossKind_ReportsObtainedStones()
+    {
+        var character = await AddCharacterAsync();
+        var iron = await GiveAsync(character, "test-refine-stone-2", 2);
+        var arcane = await GiveAsync(character, "test-arcane-refine-stone-2", 2);
+
+        var result = await service.MergeCrossKindAsync(AccountId, iron, arcane, 2, CancellationToken);
+
+        Assert.Equal([new ObtainedItem("test-vigor-refine-stone", "測試活力精鍊石 Lv1", 2)], result.Obtained);
+        Assert.Equal([("test-vigor-refine-stone", 2)], await ItemsAsync(character));
+    }
+
     // 精鍊石分類 15 格全滿、兩格來源都還有剩 → 活力 Lv1 沒有格子放：400 BAG_FULL，什麼都不寫
     [Fact]
     public async Task MergeCrossKind_RejectsWhenRefineBagFull()

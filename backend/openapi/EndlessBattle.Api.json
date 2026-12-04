@@ -831,7 +831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ForgeResponse"
+                  "$ref": "#/components/schemas/MergeCrossResponse"
                 }
               }
             }
@@ -4400,6 +4400,28 @@
           }
         }
       },
+      "MergeCrossResponse": {
+        "required": [
+          "success",
+          "obtained",
+          "inventory"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "obtained": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObtainedItemResponse"
+            }
+          },
+          "inventory": {
+            "$ref": "#/components/schemas/InventoryResponse"
+          }
+        }
+      },
       "MergeStonesRequest": {
         "required": [
           "stoneInventoryId",
@@ -4968,6 +4990,26 @@
               "null",
               "integer"
             ],
+            "format": "int32"
+          }
+        }
+      },
+      "ObtainedItemResponse": {
+        "required": [
+          "itemId",
+          "name",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
             "format": "int32"
           }
         }
