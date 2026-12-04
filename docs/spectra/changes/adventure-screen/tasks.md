@@ -15,19 +15,19 @@
 - [x] 2.2 [after: 2.1] 舞台狀態與效果照新稿（需求「Battle presentation」「Status box」；design「舞台狀態與效果留在 stageModel」）。`StageState` 加 SP、怪物名稱與等級、寵物代擋量與上限、NPC 名字與台詞、休息牌（倒下或住宿、倒數秒數、付費文字）；`StageEffect` 換成新稿的種類；這一項先加新的、舊畫面還在用的先留著，舊種類在 6.1 刪。
   - 先寫失敗測試 `stageModel.test.ts`，一次一條：遭遇帶出名稱、等級、滿血與 `petGuard`；主角技能事件把 SP 設成 `manaPointsAfter`；喝藥加 HP／SP 且不超過上限；寵物代擋把代擋量設成 `guardAfter`、`retired` 時寵物退場；主角戰敗後的住宿是「倒下了」＋倒數秒數＋「休息後回到 小地區（沒有就地點名）」；沒戰敗的住宿是「旅館休息」＋「付了 N 金錢」／「付不起，經驗減少」／免費時沒有第二行；NPC 有台詞與沒台詞；任務達成的條件沿用現有判斷（`Completed`、不需交付、`SkillTooLow` 為否）；各事件對應的效果種類（主角出手、怪物出手、落空沒有數字、技能牌、升級、逃跑、膠著、掉落逐一、任務與捕捉緞帶）。
   - 驗證：新測試全綠，既有 `stageModel.test.ts` 的斷言只因種類改名而調整、行為不變。
-- [ ] 2.3 [after: 2.2] 戰報句子與分頁（需求「Battle log」；design「文字與常數放前端」）。
+- [x] 2.3 [after: 2.2] 戰報句子與分頁（需求「Battle log」；design「文字與常數放前端」）。
   - 先寫失敗測試 `battleLog.test.ts`：主角攻擊句是「你攻擊史萊姆，造成 74 點傷害。」（沒有空白）；逃跑句是「收尾者 逃跑成功。」（補句號，並釘住角色名稱有傳進來——延後清單「逃跑戰報的角色名稱沒有接線測試」）；新函式依分頁（全部／掉落／觸發）篩行、順序不變。
   - 驗證：測試全綠。
-- [ ] 2.4 [after: 2.3] 地點條與地圖的純模型（需求「Location bar and area pass」「Map and moving」；design「文字與常數放前端」）。放 `frontend/src/game/world.ts`。
+- [x] 2.4 [after: 2.3] 地點條與地圖的純模型（需求「Location bar and area pass」「Map and moving」；design「文字與常數放前端」）。放 `frontend/src/game/world.ts`。
   - 先寫失敗測試 `world.test.ts`，一次一條：通行中「禁區通行剩 N 分」（無條件進位，24 分 10 秒 → 25）、到期「通行證已到期」、非禁區或同地點不同狀況不顯示的既有規則（延後清單「通行倒數的判斷寫在畫面裡」，判斷從畫面搬進來）；面板的通行列四種狀態與「前往」的啟用與文字（規格的表）；打開目前地點時預選自己的小地區、其他地點預選第一個；「目前所在」與「目前在這裡」；到期且人在裡面時同一個小地區也能前往；怪物清單與標題跟著選的小地區（沒有小地區用地點的清單、標題「出現的怪物」）；地圖預設停在目前地點所屬的大陸。
   - 驗證：測試全綠；舊的 `placeAccess`、`passStatus` 在 6.1 一起刪。
-- [ ] 2.5 [after: 2.4] 冒險設定的步進與數值文字（需求「Adventure settings sheet」）。放 `frontend/src/game/settings.ts`。
+- [x] 2.5 [after: 2.4] 冒險設定的步進與數值文字（需求「Adventure settings sheet」）。放 `frontend/src/game/settings.ts`。
   - 先寫失敗測試 `settings.test.ts`：步進照規格範例表十列（每格 5、非 5 的倍數往該方向對齊、0 與 −1 之間、上下限）；到上下限時不能再按；數值文字（「略過」「不用藥」「未滿」「不逃跑」「N%」）；產生要送出的整份設定（只換被按的那一項）。
   - 驗證：測試全綠。
-- [ ] 2.6 [after: 2.5] 技能列與技能欄位的純模型（需求「Skill rail」「Skill slot sheet」；design「技能欄位的候選來自技能總覽的職業清單」）。放 `frontend/src/game/skills.ts`。
+- [x] 2.6 [after: 2.5] 技能列與技能欄位的純模型（需求「Skill rail」「Skill slot sheet」；design「技能欄位的候選來自技能總覽的職業清單」）。放 `frontend/src/game/skills.ts`。
   - 先寫失敗測試 `skills.test.ts`：印章文字（技能名前兩字、空欄「空」）；提示內容（名稱、Lv、`summary`）；候選依職業分組、只列已學且類型相符、排除目前這一格、在別格的帶「欄位 N」；空清單四種文字；點卡片後的欄位（原本在別格的那一格清空）；卸下後的欄位；送出前用 `validateLoadout` 檢查。
   - 驗證：測試全綠。
-- [ ] 2.7 [after: 2.6] 版位與展開圓心（需求「Adventure screen layout」「Entering and leaving the adventure screen」）。新檔 `frontend/src/game/adventureScreen.ts`。
+- [x] 2.7 [after: 2.6] 版位與展開圓心（需求「Adventure screen layout」「Entering and leaving the adventure screen」）。新檔 `frontend/src/game/adventureScreen.ts`。
   - 先寫失敗測試 `adventureScreen.test.ts`：`adventureRevealOrigin` 在 624／700／780 是 (300, 510)／(300, 586)／(300, 666)；戰報高、狀態框 top、舞台圖高、地面線照規格範例表三列。
   - 驗證：測試全綠。
 
