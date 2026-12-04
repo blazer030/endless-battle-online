@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
-import type { ApiClient } from "../../api/client"
+import { ApiError, type ApiClient } from "../../api/client"
 import { closedBook, nextBook, type BookEvent, type BookState } from "../../game/book"
 import type { CharacterVo } from "../../game/character"
 import type { RecipeVo } from "../../game/forge"
@@ -13,6 +13,7 @@ import {
   turnLedger,
 } from "../../game/forgeScreen"
 import { formatNumber } from "../../game/format"
+import { forgeFailureText } from "../../game/forgeResults"
 import type { InventoryVo } from "../../game/inventory"
 import {
   createForgeLedgerBook,
@@ -20,18 +21,31 @@ import {
   type LedgerBookFactory,
 } from "../../render/forgeLedgerBook"
 import { BackButton } from "../companions/BackButton"
+import { ActionWait } from "../feedback/ActionWait"
+import { FailurePopup } from "../feedback/FailurePopup"
+import { useActionFeedback } from "../feedback/useActionFeedback"
 import { useStage } from "../stage/stageContext"
 import purse from "../../assets/town/purse.webp"
 import smith from "../../assets/forge/smith.webp"
 import refineCover from "../../assets/forge/ledger-refine.webp"
 import socketCover from "../../assets/forge/ledger-socket.webp"
 import synthesisCover from "../../assets/forge/ledger-synthesis.webp"
+import { EquipmentLedger } from "./EquipmentLedger"
+import type { ForgeAction } from "./forgeAction"
+import { RefineCard } from "./RefineCard"
+import { LedgerPage } from "./LedgerPage"
 import "../inn/InnScreen.css"
+import "../shop/ShopScreen.css"
+import "../shop/ShopInterior.css"
 import "./ForgeScreen.css"
+import "./ForgePage.css"
 
 export type { LedgerBookFactory } from "../../render/forgeLedgerBook"
 
-export type ForgeScreenApi = Pick<ApiClient, "getMyCharacter" | "getInventory" | "getRecipes">
+export type ForgeScreenApi = Pick<
+  ApiClient,
+  "getMyCharacter" | "getInventory" | "getRecipes" | "refine"
+>
 
 type Props = {
   api: ForgeScreenApi
@@ -72,6 +86,9 @@ export const ForgeScreen = ({
 }: Props) => {
   const stage = useStage()
   const [load, setLoad] = useState<Load>(null)
+  const [attempt, setAttempt] = useState(0)
+  // 帳簿裡選中的那件（卡片打開）；換書籤、闔書時收起
+  const [selected, setSelected] = useState<number | null>(null)
   const [ledger, setLedger] = useState(0)
   const [book, setBook] = useState<BookState>(closedBook)
   const bookRef = useRef(book)
@@ -82,6 +99,23 @@ export const ForgeScreen = ({
   const dragStart = useRef<number | null>(null)
   const swiped = useRef(false)
   const data = load !== null && load !== "failed" ? load : null
+  const feedback = useActionFeedback()
+  const [failure, setFailure] = useState<string | null>(null)
+
+  // 等待層收掉後：成功換成回傳的背包，失敗跳失敗彈窗（卡片照舊）
+  const perform: ForgeAction = async (send, inventoryOf, bagCategory) => {
+    const outcome = await feedback.run(send)
+    if (!outcome.ok) {
+      const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
+      setFailure(forgeFailureText(reasons, bagCategory))
+      return null
+    }
+    const inventory = inventoryOf(outcome.value)
+    setLoad((current) =>
+      current === null || current === "failed" ? current : { ...current, inventory },
+    )
+    return outcome.value
+  }
 
   useEffect(() => {
     heightRef.current = stage.height
@@ -102,9 +136,9 @@ export const ForgeScreen = ({
     return () => {
       isCurrent = false
     }
-    // onCharacterChange 每次重繪都是新的函式，只在打開時讀
+    // onCharacterChange 每次重繪都是新的函式，只在打開與重試時讀
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api])
+  }, [api, attempt])
 
   useEffect(() => {
     const host = pixiRef.current
@@ -157,6 +191,25 @@ export const ForgeScreen = ({
     }
     send({ type: "open" }, (ledgerBook) => ledgerBook.open(index, heightRef.current))
   }
+
+  const turn = (target: number) => {
+    setSelected(null)
+    send({ type: "turn", page: target }, (ledgerBook) => ledgerBook.turn())
+  }
+
+  const closeBook = () => {
+    setSelected(null)
+    send({ type: "close" }, (ledgerBook) => ledgerBook.close(ledger, heightRef.current))
+  }
+
+  const retry = () => {
+    setLoad(null)
+    setAttempt((count) => count + 1)
+  }
+
+  const page = book.phase === "turning" ? book.target : book.page
+  const pageShown = book.phase === "open" || book.phase === "turning"
+  const info = ledgers[ledger]
 
   const moment = book.phase === "turning" ? "open" : book.phase
   const line = smithLine(ledger, moment)
@@ -229,6 +282,55 @@ export const ForgeScreen = ({
         ))}
       </div>
       <div className="forge__pixi" ref={pixiRef} aria-hidden="true" />
+      {pageShown &&
+        (info.id === "synthesis" ? (
+          <LedgerPage
+            ledger={info}
+            character={data?.character ?? null}
+            bookmarks={data === null ? null : []}
+            failed={load === "failed"}
+            page={page}
+            picking={false}
+            hints={{ top: false, bottom: false }}
+            onTurn={turn}
+            onClose={closeBook}
+            onRetry={retry}
+            list={null}
+            card={null}
+          />
+        ) : (
+          <EquipmentLedger
+            ledger={{ ...info, id: info.id }}
+            character={data?.character ?? null}
+            inventory={data?.inventory ?? null}
+            failed={load === "failed"}
+            page={page}
+            selected={selected}
+            onSelect={(inventoryId) =>
+              setSelected((current) => (current === inventoryId ? null : inventoryId))
+            }
+            onTurn={turn}
+            onClose={closeBook}
+            onRetry={retry}
+            renderCard={(item) =>
+              data === null || info.id !== "refine" ? null : (
+                <RefineCard
+                  key={item.inventoryId}
+                  item={item}
+                  inventory={data.inventory}
+                  worn={data.inventory.equipment.some(
+                    (entry) => entry.item.inventoryId === item.inventoryId,
+                  )}
+                  refine={api.refine}
+                  perform={perform}
+                  onClose={() => setSelected(null)}
+                />
+              )
+            }
+          />
+        ))}
+      <ActionWait feedback={feedback} />
+      {failure !== null && <FailurePopup text={failure} onClose={() => setFailure(null)} />}
     </div>
   )
 }

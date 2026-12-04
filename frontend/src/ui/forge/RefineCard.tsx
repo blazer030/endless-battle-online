@@ -1,0 +1,169 @@
+import { useState } from "react"
+import type { ForgeResultVo } from "../../game/forge"
+import { refineCard, type RefineSelection } from "../../game/forgeCards"
+import {
+  findForgeItem,
+  refineAgain,
+  refineResult,
+  type ForgeResultPopup,
+} from "../../game/forgeResults"
+import {
+  categoryLabel,
+  ForgeTools,
+  type InventoryItem,
+  type InventoryVo,
+} from "../../game/inventory"
+import { ContentImage } from "../ContentImage"
+import { categoryPlaceholders } from "../itemPlaceholders"
+import { ForgeCard } from "./ForgeCard"
+import { ForgeResultDialog } from "./ForgeResultDialog"
+import type { ForgeAction } from "./forgeAction"
+
+type Props = {
+  item: InventoryItem
+  inventory: InventoryVo
+  worn: boolean
+  refine: (
+    inventoryId: number,
+    stoneInventoryId: number,
+    useSafeStone: boolean,
+  ) => Promise<ForgeResultVo>
+  perform: ForgeAction
+  onClose: () => void
+}
+
+// 精鍊卡：+N → +N+1、成功率、上限與加成；下一級的精鍊石（持有的）、安全精鍊石、「精鍊」印章
+export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: Props) => {
+  const [selection, setSelection] = useState<RefineSelection>({
+    stoneId: null,
+    useSafeStone: false,
+  })
+  const [popup, setPopup] = useState<ForgeResultPopup | null>(null)
+  const card = refineCard(inventory, item, selection)
+
+  const go = async () => {
+    const stone = card.selectedStone
+    if (card.sealDisabled || stone === null) return
+    const useSafeStone = card.safeStone.on
+    const before = item
+    const result = await perform(
+      () => refine(before.inventoryId, stone.inventoryId, useSafeStone),
+      (value) => value.inventory,
+      null,
+    )
+    if (result === null) return
+    const after = findForgeItem(result.inventory, before.inventoryId)
+    if (after === null) return
+    setPopup(
+      refineResult({
+        before,
+        after,
+        success: result.success,
+        stoneName: stone.name,
+        usedSafeStone: useSafeStone,
+      }),
+    )
+  }
+
+  return (
+    <>
+      <ForgeCard
+        label="精鍊卡"
+        item={item}
+        subtitle={`${categoryLabel(item.category)}${worn ? "・裝備中" : ""}`}
+        onClose={onClose}
+        footer={
+          <div className="forge-card__actions">
+            <button
+              type="button"
+              className={`forge-card__safe${card.safeStone.on ? " forge-card__safe--on" : ""}`}
+              role="switch"
+              aria-checked={card.safeStone.on}
+              aria-label={`安全精鍊石 ${card.safeStone.owned}`}
+              disabled={card.safeStone.disabled}
+              onClick={() =>
+                setSelection((current) => ({ ...current, useSafeStone: !current.useSafeStone }))
+              }
+            >
+              <span className="forge-card__check" aria-hidden="true" />
+              <span className="forge-card__icon" aria-hidden="true">
+                <ContentImage
+                  category="items"
+                  assetKey={ForgeTools.safeRefineStone}
+                  alt=""
+                  placeholder={categoryPlaceholders.Material}
+                />
+              </span>
+              <span className="forge-card__text">
+                <b>安全精鍊石</b>
+                <small>{card.safeStone.owned}</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="forge-seal"
+              disabled={card.sealDisabled}
+              onClick={() => void go()}
+            >
+              <span>精鍊</span>
+            </button>
+          </div>
+        }
+      >
+        <div className="forge-card__box">
+          <div className="forge-card__step">
+            <b>{card.current}</b>
+            <svg aria-hidden="true" width="22" height="14" viewBox="0 0 22 14">
+              <path d="M1 7h17M13 2l6 5-6 5" />
+            </svg>
+            <b className="forge-card__next">{card.next}</b>
+            {card.rate !== null && <span className="forge-card__rate">{card.rate}</span>}
+          </div>
+          <div className="forge-card__pair">
+            <span>{card.maximum}</span>
+            <b>{card.bonus}</b>
+          </div>
+        </div>
+        {card.rate !== null && (
+          <div className="forge-card__stones">
+            {card.stones.map((stone) => (
+              <button
+                key={stone.itemId}
+                type="button"
+                className={`forge-card__row${stone.selected ? " forge-card__row--on" : ""}`}
+                aria-pressed={stone.selected}
+                onClick={() => setSelection((current) => ({ ...current, stoneId: stone.itemId }))}
+              >
+                <span className="forge-card__icon" aria-hidden="true">
+                  <ContentImage
+                    category="items"
+                    assetKey={stone.itemId}
+                    alt=""
+                    placeholder={categoryPlaceholders.RefineStone}
+                  />
+                </span>
+                <span className="forge-card__text">
+                  <b>{stone.name}</b>
+                  <small>{stone.effect}</small>
+                </span>
+                <em>{stone.owned}</em>
+              </button>
+            ))}
+            {card.emptyText !== null && <p className="forge-card__empty">{card.emptyText}</p>}
+          </div>
+        )}
+      </ForgeCard>
+      {popup !== null && (
+        <ForgeResultDialog
+          popup={popup}
+          again={refineAgain(card, item)}
+          onAgain={() => {
+            setPopup(null)
+            void go()
+          }}
+          onClose={() => setPopup(null)}
+        />
+      )}
+    </>
+  )
+}

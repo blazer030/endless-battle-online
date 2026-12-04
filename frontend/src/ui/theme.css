@@ -448,6 +448,10 @@
   --forge-hero-wash-rgb: 251 236 214;
   --forge-dot-rgb: 240 220 180;
   --forge-dot-on: #f0cf8a;
+  --forge-safe-on-rgb: 47 122 106;
+  --forge-dot-empty: #b8a27e;
+  --forge-tally: #5a4026;
+  --forge-rule: #b08850;
   --forge-cell-selected-rgb: 176 106 16;
   --forge-refine-level: #9a3a10;
   --forge-refine-halo: #fff6e0;

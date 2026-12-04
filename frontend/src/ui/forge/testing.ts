@@ -1,21 +1,97 @@
 import { vi } from "vitest"
 import { RecipeVo } from "../../game/forge"
+import {
+  equipmentSlotIds,
+  ForgeTools,
+  type InventoryItem,
+  type InventoryVo,
+  type StatBonus,
+} from "../../game/inventory"
 import { makeCharacter, makeInventory, makeItem } from "../../test/fixtures"
 import type { ForgeScreenApi } from "./ForgeScreen"
 
 // 示範角色：錢 52,300（同 ForgeFit）
 export const smithy = makeCharacter({ name: "收尾者", money: 52_300 })
 
+const zero = makeItem().refineBonus
+export const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
+
+// 身上的 +1 鐵劍：上限 +3、已精鍊出物攻 +3
 export const ironSword = makeItem({
   inventoryId: 1,
   itemId: "item-10",
   name: "鐵劍",
-  refineMax: 5,
+  refineLevel: 1,
+  refineMax: 3,
+  refineBonus: bonusOf({ attack: 3 }),
   holes: 1,
   contentOrder: 10,
 })
+export const leatherCap = makeItem({
+  inventoryId: 2,
+  itemId: "item-102",
+  name: "皮帽",
+  category: "Head",
+  refineMax: 2,
+  contentOrder: 102,
+})
+// 飾品精鍊上限是 0
+export const silverRing = makeItem({
+  inventoryId: 3,
+  itemId: "item-150",
+  name: "銀戒指",
+  category: "Accessory",
+  refineMax: 0,
+  contentOrder: 150,
+})
 
-export const forgeInventory = () => makeInventory([ironSword])
+const refineStone = (
+  inventoryId: number,
+  itemId: string,
+  name: string,
+  level: number,
+  quantity: number,
+) =>
+  makeItem({
+    inventoryId,
+    itemId,
+    name,
+    category: "RefineStone",
+    refineStoneLevel: level,
+    quantity,
+    refineMax: 0,
+    refineRanges: [{ stat: "charisma", minimum: 1, maximum: 8 }],
+    contentOrder: 700 + level,
+  })
+export const redStone = refineStone(20, "item-701", "紅精鍊石LV2", 2, 4)
+export const greenStone = refineStone(21, "item-702", "綠精鍊石LV2", 2, 2)
+export const redStoneLevel3 = refineStone(22, "item-703", "紅精鍊石LV3", 3, 1)
+export const safeStone = (quantity: number) =>
+  makeItem({
+    inventoryId: 30,
+    itemId: ForgeTools.safeRefineStone,
+    name: "安全精鍊石",
+    category: "Material",
+    quantity,
+    refineMax: 0,
+  })
+
+// worn 放身上（部位＝分類），bag 放背包
+export const forgeInventoryWith = ({
+  worn = [],
+  bag = [],
+}: {
+  worn?: InventoryItem[]
+  bag?: InventoryItem[]
+}): InventoryVo =>
+  makeInventory(bag, {
+    equipment: worn.flatMap((item) => {
+      const slot = equipmentSlotIds.find((id) => id === item.category)
+      return slot === undefined ? [] : [{ slot, quantity: 1, item }]
+    }),
+  })
+
+export const forgeInventory = () => forgeInventoryWith({ worn: [ironSword] })
 
 export const shieldRecipe = RecipeVo.create({
   id: "recipe-1",
@@ -33,6 +109,7 @@ export const createForgeApi = (overrides: Partial<ForgeScreenApi> = {}): ForgeSc
   getMyCharacter: vi.fn().mockResolvedValue(smithy),
   getInventory: vi.fn().mockResolvedValue(forgeInventory()),
   getRecipes: vi.fn().mockResolvedValue([shieldRecipe]),
+  refine: vi.fn(),
   ...overrides,
 })
 

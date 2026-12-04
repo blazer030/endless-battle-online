@@ -115,7 +115,7 @@
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.2, 3.1]
 
   - 實作紀錄：測試 `ForgeScreen_*` 9 條、`GameScreen_ForgeOpensTheForgeScreen`、`GameScreen_BackFromForgeShowsTheGuildSquareWithTheLatestCharacter`、預載 `ForgeImages_IncludeTheWorkshopSmithAndLedgers`。舊外殼的對照表只剩「出發」（`GameScreen_DepartOpensTheAdventureTab`），原本從鐵舖進舊外殼的兩條改成按出發；舊外殼的背包分頁留給 6.1 刪。點中間那本先接上翻書狀態與 `LedgerBookFactory`（翻開後的書頁在 5.2）。變異確認：拿掉滑動後的 click 防護、拿掉 `forgeImages` 預載、不交回讀到的角色，各自有測試轉紅。dots 的亮色新增 `--forge-dot-on`（同設計 #F0CF8A）；GameScreen 測試把 `forgeLedgerBook` 換成起不來的版本，避免在 jsdom 建 PixiJS。
-- [ ] 5.2 翻開帳簿、書籤與精鍊（需求「Ledger book」「Equipment pages」「Refine card」「Cards stay open after an action」「Result popup」「Do it again」「Waiting and failures」「Forge scroll hints」）。
+- [x] 5.2 翻開帳簿、書籤與精鍊（需求「Ledger book」「Equipment pages」「Refine card」「Cards stay open after an action」「Result popup」「Do it again」「Waiting and failures」「Forge scroll hints」）。
   - 先寫失敗測試：
     - 開書台詞、翻開時對話框隱藏、闔書台詞，皮扣帶闔上；
     - PixiJS 起不來時直接切換；
@@ -128,6 +128,8 @@
     - 失敗彈窗；
     - 離開鐵舖時翻書被銷毀。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.3, 2.5, 4.1, 5.1]
+
+  - 實作紀錄：`ForgeLedger_*` 10 條（開書台詞、皮扣帶、沒有 PixiJS、讀取中、讀取失敗重試、精鍊頁不列飾品、格子標籤、換書籤、離開銷毀、格子捲動提示）、`RefineCard_*`／`Refine_*` 9 條（只列下一級、沒有下一級、安全石停用、送出選擇、成功彈窗與卡片前進、失敗、再精鍊到上限、被拒、連線失敗）。書頁框、書籤、標頭、皮扣帶、空白列沿用商店菜單的 `shop-menu*` 樣式；操作卡共用 `ForgeCard`（標頭固定、卡內捲動、頁尾印章），結果彈窗 `ForgeResultDialog` 用共用 `Popup`；鍛造動作走 `ForgeAction`（共用等待，成功換背包、失敗跳失敗彈窗）。新增 `src/ui/bag/categoryIcons.ts`（背包、商店另有一份同樣的對照，之後另做結構整理）。孔在結果彈窗的畫法要魔石顏色，留到 5.3。新色碼 `--forge-safe-on-rgb`、`--forge-dot-empty`、`--forge-tally`、`--forge-rule`（設計的標題細線 #B08850，跟 `--brass` 不同）。變異確認：不送安全石、「再精鍊」不送、不換背包、格子不接捲動，各自有測試轉紅。畫面還沒實機看，6.2 一起對照。
 - [ ] 5.3 鑲嵌、拆下、鑽孔（需求「Socket card」「Result popup」「Do it again」「Waiting and failures」）。
   - 先寫失敗測試：
     - 鑲嵌頁書籤含飾品、格子標籤；

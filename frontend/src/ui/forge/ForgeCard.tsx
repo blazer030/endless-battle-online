@@ -1,0 +1,52 @@
+import type { ReactNode } from "react"
+import type { InventoryItem } from "../../game/inventory"
+import { ItemPicture } from "../bag/BagCell"
+import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
+import { LedgerScrollArrow } from "./LedgerPage"
+
+type Props = {
+  label: string
+  item: InventoryItem
+  // 標題：預設是道具名（精鍊過的加 +N）
+  title?: string
+  subtitle: string
+  onClose: () => void
+  children: ReactNode
+  footer: ReactNode
+}
+
+// 書頁上的操作卡：標頭（圖、名稱、副標）固定在上，中間卡內捲動，頁尾的印章固定在下
+export const ForgeCard = ({ label, item, title, subtitle, onClose, children, footer }: Props) => {
+  const { ref, hints, onScroll } = useScrollHints<HTMLDivElement>(item)
+  return (
+    <section className="forge-card" role="group" aria-label={label}>
+      <button
+        type="button"
+        className="shop-purchase__close"
+        aria-label="取消選取"
+        onClick={onClose}
+      />
+      <div className="shop-purchase__head">
+        <span className="shop-purchase__picture">
+          <ItemPicture item={item} />
+        </span>
+        <div className="shop-purchase__name">
+          <b>{title ?? (item.refineLevel > 0 ? `${item.name} +${item.refineLevel}` : item.name)}</b>
+          <span>{subtitle}</span>
+        </div>
+      </div>
+      <div className="forge-card__window">
+        <div ref={ref} className="forge-card__body" onScroll={onScroll} {...hintAttributes(hints)}>
+          {children}
+        </div>
+        {hints.top && (
+          <LedgerScrollArrow direction="up" testId="card-up" className="forge-card__arrow" />
+        )}
+        {hints.bottom && (
+          <LedgerScrollArrow direction="down" testId="card-down" className="forge-card__arrow" />
+        )}
+      </div>
+      <div className="forge-card__footer">{footer}</div>
+    </section>
+  )
+}
