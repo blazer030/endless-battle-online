@@ -6,6 +6,7 @@ import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { bookmarkCategories, type ShopInfo } from "../../game/shop"
 import type { MenuBook, MenuBookFactory } from "../../render/shopMenuBook"
 import { BackButton } from "../companions/BackButton"
+import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useStage } from "../stage/stageContext"
 import purse from "../../assets/town/purse.webp"
 import { MenuPage, type Goods } from "./MenuPage"
@@ -15,6 +16,8 @@ import { bubbleStyle, keeperStyle } from "./shopLayout"
 type Props = {
   shop: ShopInfo
   character: CharacterVo | null
+  // 角色與背包還在讀
+  loading: boolean
   inventory: InventoryVo | null
   goods: Goods
   leaving: boolean
@@ -32,6 +35,7 @@ const menuInk = (element: HTMLElement) =>
 export const ShopInterior = ({
   shop,
   character,
+  loading,
   inventory,
   goods,
   leaving,
@@ -157,6 +161,8 @@ export const ShopInterior = ({
           onBuy={onBuy}
         />
       )}
+      {/* 菜單翻開、商品也還在讀時，菜單頁自己會說讀取中 */}
+      {loading && !(pageShown && goods === null) && <LoadingStatus />}
     </div>
   )
 }

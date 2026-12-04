@@ -373,3 +373,15 @@ test("ShopInterior_AnnouncesLoadingWhileTheCharacterLoads", async () => {
 
   expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
 })
+
+// 角色和商品都還在讀時翻開菜單：只有一個「讀取中」
+test("ShopInterior_AnnouncesLoadingOnceWhileTheMenuLoads", async () => {
+  await renderShop({
+    api: createShopApi({ getMyCharacter: vi.fn(never), getShopGoods: vi.fn(never) }),
+  })
+
+  await enter("Lv 2 鐵砧鍛冶屋")
+  await openMenu()
+
+  expect(screen.getAllByRole("status", { name: "讀取中" })).toHaveLength(1)
+})

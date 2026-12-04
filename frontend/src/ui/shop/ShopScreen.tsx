@@ -243,6 +243,7 @@ export const ShopScreen = ({
         <ShopInterior
           shop={shop}
           character={data?.character ?? null}
+          loading={load === null}
           inventory={data?.inventory ?? null}
           goods={goods[entered] ?? null}
           leaving={leaving}
@@ -251,7 +252,6 @@ export const ShopScreen = ({
           onBuy={buy}
           onBack={() => setLeaving(true)}
         />
-        {load === null && <LoadingStatus />}
         {notice !== null && (
           <div className="shop__notice" role="status">
             {notice}
