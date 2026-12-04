@@ -1,0 +1,268 @@
+import { describe, expect, it } from "vitest"
+import { emptyBonus, makeInventory, makeItem } from "../test/fixtures"
+import { refineCard, socketCard } from "./forgeCards"
+import { ForgeTools } from "./inventory"
+
+const refineStone = (
+  inventoryId: number,
+  itemId: string,
+  name: string,
+  level: number,
+  quantity: number,
+) =>
+  makeItem({
+    inventoryId,
+    itemId,
+    name,
+    category: "RefineStone",
+    refineStoneLevel: level,
+    quantity,
+    refineRanges: [{ stat: "attack", minimum: 1, maximum: 3 }],
+  })
+const tool = (inventoryId: number, itemId: string, quantity: number) =>
+  makeItem({ inventoryId, itemId, name: itemId, category: "Material", quantity })
+
+describe("refineCard", () => {
+  const sword = makeItem({
+    inventoryId: 1,
+    name: "彎刀",
+    refineLevel: 1,
+    refineMax: 7,
+    refineBonus: { ...emptyBonus, attack: 3 },
+  })
+  const red = refineStone(10, "red-2", "紅精鍊石LV2", 2, 4)
+  const green = refineStone(11, "green-2", "綠精鍊石LV2", 2, 2)
+  const redLevel3 = refineStone(12, "red-3", "紅精鍊石LV3", 3, 5)
+
+  it("只列背包裡下一級的精鍊石與持有數", () => {
+    const card = refineCard(makeInventory([sword, red, green, redLevel3]), sword, {
+      stoneId: null,
+      useSafeStone: false,
+    })
+
+    expect([card.current, card.next, card.rate, card.maximum, card.bonus]).toEqual([
+      "+1",
+      "+2",
+      "成功率 81%",
+      "上限 +7",
+      "物攻 +3",
+    ])
+    expect(card.stones.map((stone) => [stone.name, stone.effect, stone.owned])).toEqual([
+      ["紅精鍊石LV2", "物攻 +1～3", "持有 4"],
+      ["綠精鍊石LV2", "物攻 +1～3", "持有 2"],
+    ])
+    expect(card.emptyText).toBeNull()
+    expect(card.sealDisabled).toBe(false)
+  })
+
+  it("同種精鍊石分兩格時合併持有數，送出用第一格", () => {
+    const card = refineCard(
+      makeInventory([sword, red, refineStone(13, "red-2", "紅精鍊石LV2", 2, 3)]),
+      sword,
+      { stoneId: null, useSafeStone: false },
+    )
+
+    expect(card.stones.map((stone) => [stone.owned, stone.inventoryId])).toEqual([["持有 7", 10]])
+  })
+
+  it("沒選或選的不在清單時選第一顆；選了別顆就用那顆", () => {
+    const inventory = makeInventory([sword, red, green])
+
+    expect(
+      refineCard(inventory, sword, { stoneId: null, useSafeStone: false }).selectedStone?.itemId,
+    ).toBe("red-2")
+    expect(
+      refineCard(inventory, sword, { stoneId: "red-3", useSafeStone: false }).selectedStone?.itemId,
+    ).toBe("red-2")
+    expect(
+      refineCard(inventory, sword, { stoneId: "green-2", useSafeStone: false }).selectedStone
+        ?.itemId,
+    ).toBe("green-2")
+  })
+
+  it("精鍊成功後同一張卡換成新下一級的石頭", () => {
+    const refined = makeItem({ ...sword, refineLevel: 2 })
+
+    const card = refineCard(makeInventory([refined, red, redLevel3]), refined, {
+      stoneId: "red-2",
+      useSafeStone: false,
+    })
+
+    expect([card.current, card.next, card.rate]).toEqual(["+2", "+3", "成功率 71%"])
+    expect(card.selectedStone?.itemId).toBe("red-3")
+  })
+
+  it("沒有下一級的石頭：寫句子、印章停用", () => {
+    const item = makeItem({
+      inventoryId: 2,
+      name: "皮帽",
+      category: "Head",
+      refineLevel: 3,
+      refineMax: 7,
+    })
+
+    const card = refineCard(makeInventory([item, red]), item, {
+      stoneId: null,
+      useSafeStone: false,
+    })
+
+    expect(card.stones).toEqual([])
+    expect(card.emptyText).toBe("背包裡沒有 Lv 4 精鍊石。")
+    expect(card.sealDisabled).toBe(true)
+  })
+
+  it("到上限：顯示「上限」、不列石頭、印章停用；沒加成時寫「—」", () => {
+    const item = makeItem({
+      inventoryId: 2,
+      name: "皮帽",
+      category: "Head",
+      refineLevel: 4,
+      refineMax: 4,
+    })
+
+    const card = refineCard(makeInventory([item]), item, { stoneId: null, useSafeStone: false })
+
+    expect([card.next, card.rate, card.bonus, card.emptyText, card.sealDisabled]).toEqual([
+      "上限",
+      null,
+      "—",
+      null,
+      true,
+    ])
+  })
+
+  it("安全精鍊石：持有數、沒有時停用也不會勾", () => {
+    const withSafe = refineCard(
+      makeInventory([sword, red, tool(20, ForgeTools.safeRefineStone, 2)]),
+      sword,
+      {
+        stoneId: null,
+        useSafeStone: true,
+      },
+    )
+    const without = refineCard(makeInventory([sword, red]), sword, {
+      stoneId: null,
+      useSafeStone: true,
+    })
+
+    expect([withSafe.safeStone.owned, withSafe.safeStone.disabled, withSafe.safeStone.on]).toEqual([
+      "持有 2",
+      false,
+      true,
+    ])
+    expect([without.safeStone.owned, without.safeStone.disabled, without.safeStone.on]).toEqual([
+      "持有 0",
+      true,
+      false,
+    ])
+  })
+})
+
+describe("socketCard", () => {
+  const damage = makeItem({
+    inventoryId: 30,
+    itemId: "damage-stone",
+    name: "傷害魔石",
+    category: "Stone",
+    quantity: 2,
+    stone: { random: false, fixed: { ...emptyBonus, attack: 5 }, minimum: null, maximum: null },
+  })
+  const life = makeItem({
+    inventoryId: 31,
+    itemId: "life-stone",
+    name: "生命魔石",
+    category: "Stone",
+    stone: { random: false, fixed: { ...emptyBonus, life: 4 }, minimum: null, maximum: null },
+  })
+  const staff = makeItem({
+    inventoryId: 1,
+    name: "木杖",
+    holes: 3,
+    sockets: [
+      {
+        hole: 1,
+        stoneId: "damage-stone",
+        stoneName: "傷害魔石",
+        rolled: { ...emptyBonus, attack: 5 },
+      },
+    ],
+  })
+  const ring = makeItem({ inventoryId: 2, name: "銅戒", category: "Accessory", holes: 0 })
+
+  it("每個孔一列：魔石名稱與效果，或「空孔」", () => {
+    const card = socketCard(makeInventory([damage]), staff, null)
+
+    expect(card.holes.map((hole) => [hole.hole, hole.name, hole.effect, hole.filled])).toEqual([
+      [1, "傷害魔石", "物攻 +5", true],
+      [2, "空孔", "", false],
+      [3, "空孔", "", false],
+    ])
+    expect(card.noHoleText).toBeNull()
+    expect(card.gems).toEqual([])
+    expect(card.remover).toBeNull()
+  })
+
+  it("點空孔：列背包裡的魔石，這件已經鑲的那種停用", () => {
+    const card = socketCard(makeInventory([damage, life]), staff, 2)
+
+    expect(card.holes[1].open).toBe(true)
+    expect(
+      card.gems.map((gem) => [gem.name, gem.effect, gem.owned, gem.disabled, gem.note]),
+    ).toEqual([
+      ["傷害魔石", "物攻 +5", "持有 2", true, "這件已經鑲了一顆"],
+      ["生命魔石", "生命 +4", "持有 1", false, null],
+    ])
+    expect(card.noGemText).toBeNull()
+  })
+
+  it("點空孔但背包沒有魔石", () => {
+    const card = socketCard(makeInventory([]), staff, 2)
+
+    expect(card.gems).toEqual([])
+    expect(card.noGemText).toBe("背包裡沒有魔石。")
+  })
+
+  it("點有魔石的孔：拆下列，沒有分離魔石時停用", () => {
+    const withRemover = socketCard(makeInventory([tool(40, ForgeTools.stoneRemover, 3)]), staff, 1)
+    const without = socketCard(makeInventory([]), staff, 1)
+
+    expect(withRemover.remover).toEqual({
+      name: "分離魔石LV1",
+      detail: "持有 3・回收 24%",
+      disabled: false,
+    })
+    expect(without.remover?.disabled).toBe(true)
+    expect(withRemover.gems).toEqual([])
+  })
+
+  it("沒有孔的飾品寫「沒有孔。」，有打孔石就能鑽", () => {
+    const card = socketCard(makeInventory([tool(41, ForgeTools.holeDriller, 1)]), ring, null)
+
+    expect(card.noHoleText).toBe("沒有孔。")
+    expect(card.drill).toEqual({
+      name: "劣質打孔石",
+      owned: "持有 1",
+      rate: "成功率 8%",
+      holes: "0 / 4",
+      disabled: false,
+    })
+  })
+
+  it("孔已滿或沒有打孔石時鑽孔停用", () => {
+    const full = makeItem({ ...staff, holes: 4 })
+
+    expect(
+      socketCard(makeInventory([tool(41, ForgeTools.holeDriller, 1)]), full, null).drill,
+    ).toMatchObject({
+      rate: "孔已滿",
+      holes: "4 / 4",
+      disabled: true,
+    })
+    expect(socketCard(makeInventory([]), staff, null).drill.disabled).toBe(true)
+  })
+
+  it("打開的孔超出孔數時當作沒打開", () => {
+    expect(socketCard(makeInventory([damage]), ring, 1).holes).toEqual([])
+    expect(socketCard(makeInventory([damage]), ring, 1).gems).toEqual([])
+  })
+})
