@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import type { CharacterVo } from "../../game/character"
 import type { RecipeVo, SynthesisVo } from "../../game/forge"
 import { recipeCard } from "../../game/forgeRecipes"
@@ -35,10 +35,7 @@ export const RecipeCard = ({
   const [count, setCount] = useState(1)
   const [popup, setPopup] = useState<ForgeResultPopup | null>(null)
   const card = recipeCard(recipe, inventory, money, count)
-  const picture = useMemo(
-    () => ({ itemId: recipe.resultItemId, category: recipe.resultCategory }),
-    [recipe],
-  )
+  const picture = { itemId: recipe.resultItemId, category: recipe.resultCategory }
   const canAdd = card.lockText === null && card.count < card.maximum
 
   const go = async () => {

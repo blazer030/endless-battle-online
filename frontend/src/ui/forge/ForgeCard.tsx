@@ -26,7 +26,7 @@ export const ForgeCard = ({
   children,
   footer,
 }: Props) => {
-  // 卡內內容一變（展開孔、切換異類）就重算
+  // 卡內內容每次重繪都是新的，所以每次重繪都重算（展開孔、切換異類也跟著變）
   const { ref, hints, onScroll } = useScrollHints<HTMLDivElement>(children)
   return (
     <section className="forge-card" role="group" aria-label={label}>
