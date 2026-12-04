@@ -50,6 +50,7 @@
     - backend/openapi/EndlessBattle.Api.json
     - frontend/src/api/schema.ts
   - New:
+    - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
     - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
     - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
   - Removed: (none)
