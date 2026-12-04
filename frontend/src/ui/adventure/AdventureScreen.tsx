@@ -63,13 +63,28 @@ type LoopProps = {
   onResponse: (response: AdvanceVo) => void
   // 交出「移動成功」的通知，移動前送出的請求回來時整包丟掉
   movedSignalRef: RefObject<() => void>
+  // 交出「先結算再說」：存設定前用，送哪個請求由輪詢決定
+  settleRef: RefObject<() => Promise<void>>
 }
 
 // 輪詢放在子元件：按「城鎮」就卸載，收回動畫期間不再送請求；連線不穩的膠囊浮在狀態框上方
-const AdventureLoop = ({ api, playback, onItems, onResponse, movedSignalRef }: LoopProps) => {
-  const { error, offline, onMoved } = useAdventureLoop({ api, playback, onItems, onResponse })
+const AdventureLoop = ({
+  api,
+  playback,
+  onItems,
+  onResponse,
+  movedSignalRef,
+  settleRef,
+}: LoopProps) => {
+  const { error, offline, onMoved, settle } = useAdventureLoop({
+    api,
+    playback,
+    onItems,
+    onResponse,
+  })
   useEffect(() => {
     movedSignalRef.current = onMoved
+    settleRef.current = settle
   })
   // 按過「確定」的那次結算不再跳；回到前景重新結算是新的一次
   const [closedOffline, setClosedOffline] = useState<AdventureOfflineVo | null>(null)
@@ -119,6 +134,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
   // 舞台的一次性提示；主角施展的技能那一格印章跟著技能牌發光
   const { marks, show, clear: clearMarks } = useStageMarks()
   const movedSignalRef = useRef<() => void>(() => {})
+  const settleRef = useRef<() => Promise<void>>(() => Promise.resolve())
   // 「已前往 …」膠囊
   const [toast, setToast] = useState<{ text: string; serial: number } | null>(null)
   useEffect(() => {
@@ -223,6 +239,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
           api={api}
           playback={playback}
           movedSignalRef={movedSignalRef}
+          settleRef={settleRef}
           onItems={(items) => {
             const entries: LogEntry[] = []
             let state = latestStage.current
@@ -319,10 +336,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         <AdventureSettings
           api={api}
           character={shown}
-          onAdvanced={(response) => {
-            playback.enqueue(response, Date.now())
-            received(response)
-          }}
+          settle={() => settleRef.current()}
           onCharacterChange={settingsSaved}
           onClose={() => setSheet(null)}
         />

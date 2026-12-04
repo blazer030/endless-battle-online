@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { AdventureSettings, CharacterVo } from "../../game/character"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
@@ -281,4 +282,44 @@ test("AdventureSettings_SavedValueSurvivesReopeningAndTheNextSave", async () => 
   expect(vi.mocked(api.updateSettings)).toHaveBeenLastCalledWith(
     expect.objectContaining({ attack: "Magic" }),
   )
+})
+
+// 進頁的離開期間結算還沒回來前不送 advance：等結算回來才存，摘要照常跳出
+test("AdventureSettings_BeforeOfflineSettles_WaitsForItInsteadOfAdvancing", async () => {
+  let settleOffline: (response: AdventureOfflineVo) => void = () => {}
+  const character = withSettings({ restHealthPointsPercent: 30 })
+  const saved = withSettings({ restHealthPointsPercent: 35 })
+  const { api } = await renderAdventure({
+    api: apiFor(character, {
+      enterAdventure: vi.fn(
+        () =>
+          new Promise<AdventureOfflineVo>((resolve) => {
+            settleOffline = resolve
+          }),
+      ),
+      updateSettings: vi.fn().mockResolvedValue(saved),
+    }),
+    character,
+  })
+
+  pressRestHealthPlus(openSettings())
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  expect(vi.mocked(api.advance)).not.toHaveBeenCalled()
+  expect(vi.mocked(api.updateSettings)).not.toHaveBeenCalled()
+
+  await act(async () => {
+    settleOffline(
+      offlineResponse({ character, summary: { fights: 5, wins: 5 } }, { awaySeconds: 720 }),
+    )
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  expect(vi.mocked(api.advance)).not.toHaveBeenCalled()
+  expect(vi.mocked(api.updateSettings)).toHaveBeenCalledWith({
+    ...character.settings,
+    restHealthPointsPercent: 35,
+  })
+  expect(screen.getByRole("dialog", { name: "離開期間" })).toBeInTheDocument()
 })

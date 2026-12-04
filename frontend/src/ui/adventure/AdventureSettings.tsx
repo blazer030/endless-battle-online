@@ -1,6 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
-import type { AdvanceVo } from "../../game/battleEvents"
 import type { AdventureSettings as Settings, CharacterVo } from "../../game/character"
 import {
   attackChoices,
@@ -19,10 +18,10 @@ import { AdventureSheet } from "./AdventureSheet"
 import "./AdventureSettings.css"
 
 type Props = {
-  api: Pick<ApiClient, "advance" | "updateSettings">
+  api: Pick<ApiClient, "updateSettings">
   character: CharacterVo
-  // 存設定前先推進一次，回應照常排進播放佇列
-  onAdvanced: (response: AdvanceVo) => void
+  // 存設定前先把到現在為止的戰鬥結算完，回應由輪詢照常排進播放佇列
+  settle: () => Promise<void>
   onCharacterChange: (character: CharacterVo) => void
   onClose: () => void
 }
@@ -89,11 +88,11 @@ const Section = ({
   </div>
 )
 
-// 冒險設定：按一下就存（先推進、再送整份設定），失敗時退回按之前的值
+// 冒險設定：按一下就存（先結算、再送整份設定），失敗時退回按之前的值
 export const AdventureSettings = ({
   api,
   character,
-  onAdvanced,
+  settle,
   onCharacterChange,
   onClose,
 }: Props) => {
@@ -105,12 +104,7 @@ export const AdventureSettings = ({
     const before = settings
     setSettings(next)
     const outcome = await feedback.run(async () => {
-      try {
-        onAdvanced(await api.advance())
-      } catch (reason) {
-        // 409：另一個推進正在結算，照樣存設定
-        if (!(reason instanceof ApiError && reason.status === 409)) throw reason
-      }
+      await settle()
       return api.updateSettings(next)
     })
     if (outcome.ok) {

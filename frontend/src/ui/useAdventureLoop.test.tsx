@@ -414,3 +414,46 @@ test("adventureLoop_RecoversAfterHungRequest", async () => {
   expect(advance).toHaveBeenCalledTimes(2)
   expect(result.current.error).toBeNull()
 })
+
+test("adventureLoop_SettleWaitsForTheOfflineInFlight_InsteadOfAdvancing", async () => {
+  let resolveOffline: (response: AdventureOfflineVo) => void = () => {}
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const enterAdventure = vi.fn(
+    () =>
+      new Promise<AdventureOfflineVo>((resolve) => {
+        resolveOffline = resolve
+      }),
+  )
+  const { result } = renderLoop(createFakeApi(advance, enterAdventure))
+  await advanceTime(0)
+
+  let settled = false
+  act(() => {
+    void result.current.settle().then(() => {
+      settled = true
+    })
+  })
+  await advanceTime(0)
+  expect(settled).toBe(false)
+
+  await act(async () => {
+    resolveOffline(offlineResponse)
+  })
+  await advanceTime(0)
+
+  expect(settled).toBe(true)
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
+  expect(advance).not.toHaveBeenCalled()
+})
+
+test("adventureLoop_SettleAdvancesOnceOfflineHasSettled", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const { result } = renderLoop(createFakeApi(advance))
+  await advanceTime(0)
+
+  await act(async () => {
+    await result.current.settle()
+  })
+
+  expect(advance).toHaveBeenCalledTimes(1)
+})

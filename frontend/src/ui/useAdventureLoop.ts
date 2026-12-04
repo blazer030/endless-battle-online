@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "../api/client"
 import type { ApiClient } from "../api/client"
 import type { BattlePlayback, PlaybackItem } from "../game/battlePlayback"
@@ -6,6 +6,8 @@ import type { AdvanceVo, AdventureOfflineVo } from "../game/battleEvents"
 import { PollIntervalMilliseconds } from "../motion/timings"
 
 const RetryMessage = "連線不穩，稍後自動重試"
+
+const isConflict = (reason: unknown) => reason instanceof ApiError && reason.status === 409
 
 type Options = {
   api: Pick<ApiClient, "advance" | "enterAdventure">
@@ -26,12 +28,13 @@ export const useAdventureLoop = ({
   error: string | null
   offline: AdventureOfflineVo | null
   onMoved: () => void
+  settle: () => Promise<void>
 } => {
   const [error, setError] = useState<string | null>(null)
   const [offline, setOffline] = useState<AdventureOfflineVo | null>(null)
   const latest = useRef({ api, playback, onItems, onResponse, now })
   // 放在 ref 而非 effect 內，StrictMode 重掛時不會在請求未回來前再送一次
-  const requestInFlight = useRef(false)
+  const inFlight = useRef<Promise<void> | null>(null)
   // 離開期間結算成功前不送 advance，兩種請求不會同時在路上而互相 409
   const offlineSettled = useRef(false)
   // 移動成功就加一；請求回來時世代已變表示是舊地區的戰鬥，整包丟掉
@@ -41,10 +44,11 @@ export const useAdventureLoop = ({
     latest.current = { api, playback, onItems, onResponse, now }
   })
 
-  useEffect(() => {
-    const advance = async () => {
-      if (requestInFlight.current) return
-      requestInFlight.current = true
+  // 整頁唯一決定送哪個請求的地方：已有請求在路上就等它；
+  // 離開期間還沒結算就送結算，否則送 advance。失敗時往外丟，讓呼叫的人決定怎麼處理
+  const send = useCallback((): Promise<void> => {
+    if (inFlight.current !== null) return inFlight.current
+    const request = (async () => {
       const { api, playback, onResponse, now } = latest.current
       const sentGeneration = generation.current
       try {
@@ -64,10 +68,20 @@ export const useAdventureLoop = ({
         setError(null)
       } catch (reason) {
         // 409 表示另一個請求正在結算，等下一輪即可
-        if (!(reason instanceof ApiError && reason.status === 409)) setError(RetryMessage)
-      } finally {
-        requestInFlight.current = false
+        if (!isConflict(reason)) setError(RetryMessage)
+        throw reason
       }
+    })().finally(() => {
+      inFlight.current = null
+    })
+    inFlight.current = request
+    return request
+  }, [])
+
+  useEffect(() => {
+    // 輪詢失敗只顯示連線不穩，下一輪再試
+    const poll = () => {
+      send().catch(() => {})
     }
 
     // 分頁在背景時 animation frame 暫停，回來後第一幀會一次交出所有到期項目
@@ -83,13 +97,13 @@ export const useAdventureLoop = ({
       if (document.visibilityState !== "visible") return
       // 背景期間沒有輪詢，回到前景先結算離開期間
       offlineSettled.current = false
-      void advance()
+      poll()
     }
 
-    void advance()
+    poll()
     // 背景時不輪詢：伺服器會結算離開期間，回到前景時一次拿回摘要與最後一段事件
     const interval = setInterval(() => {
-      if (document.visibilityState !== "hidden") void advance()
+      if (document.visibilityState !== "hidden") poll()
     }, PollIntervalMilliseconds)
     frame = requestAnimationFrame(tick)
     document.addEventListener("visibilitychange", onVisibilityChange)
@@ -98,11 +112,20 @@ export const useAdventureLoop = ({
       cancelAnimationFrame(frame)
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
-  }, [])
+  }, [send])
+
+  // 存設定前先把到現在為止的戰鬥結算完；409 表示別的請求正在結算，照樣往下做
+  const settle = useCallback(
+    () =>
+      send().catch((reason: unknown) => {
+        if (!isConflict(reason)) throw reason
+      }),
+    [send],
+  )
 
   const onMoved = () => {
     generation.current += 1
   }
 
-  return { error, offline, onMoved }
+  return { error, offline, onMoved, settle }
 }
