@@ -74,5 +74,11 @@ export const useStageMarks = () => {
       }
     }
   }
-  return { marks, show }
+  // 移動後舊地區的提示全部收掉
+  const clear = () => {
+    for (const timer of timers.current) clearTimeout(timer)
+    timers.current.clear()
+    setMarks([])
+  }
+  return { marks, show, clear }
 }

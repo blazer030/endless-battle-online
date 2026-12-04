@@ -1,4 +1,4 @@
-import { errorText } from "./errorText"
+import { errorText, knownErrorText } from "./errorText"
 import type { CharacterVo } from "./character"
 
 // 世界地圖（來自 /api/world），由 api/worldData.ts 轉換
@@ -81,6 +81,12 @@ const moveReasonTexts: Record<string, string> = {
 
 export const moveReasonText = (code: string) => moveReasonTexts[code] ?? errorText(code)
 
+// 移動失敗彈窗的字：第一個認得的原因，沒有就是連線失敗
+export const moveFailureText = (reasons: readonly string[] | null) =>
+  reasons
+    ?.map((code) => moveReasonTexts[code] ?? knownErrorText(code))
+    .find((text) => text !== undefined) ?? "連線失敗"
+
 export const locationTitle = ({
   placeName,
   subPlaceName,
@@ -136,8 +142,11 @@ export const areaPassLine = (
   return { text: `禁區通行剩 ${Math.ceil(remaining / MillisecondsPerMinute)} 分`, expired: false }
 }
 
+// open：通行證有效；locked：沒有鑰匙進不去；keys：要用鑰匙
+export type PassRow = { text: string; tone: "open" | "locked" | "keys" }
+
 export type PlacePanel = {
-  passRow: string | null
+  passRow: PassRow | null
   // here 是角色所在的小地區（「目前所在」）
   subPlaces: { index: number; name: string; selected: boolean; here: boolean }[]
   // 選中小地區的怪物（沒有小地區用地點的清單）
@@ -151,14 +160,18 @@ const passRow = (
   place: WorldPlace,
   character: Pick<CharacterVo, "placeId">,
   now: Date,
-): string | null => {
+): PassRow | null => {
   if (!place.restricted) return null
   const until = place.passExpiresAt
   if (until !== null && passActive(until, now))
-    return `通行至 ${twoDigits(until.getHours())}:${twoDigits(until.getMinutes())}・免費進出`
-  if (place.keys === 0) return "沒有禁區鑰匙"
-  if (until !== null && place.id === character.placeId) return `通行證已到期・鑰匙 ${place.keys} 把`
-  return `鑰匙 ${place.keys} 把・進入用掉 1 把`
+    return {
+      text: `通行至 ${twoDigits(until.getHours())}:${twoDigits(until.getMinutes())}・免費進出`,
+      tone: "open",
+    }
+  if (place.keys === 0) return { text: "沒有禁區鑰匙", tone: "locked" }
+  if (until !== null && place.id === character.placeId)
+    return { text: `通行證已到期・鑰匙 ${place.keys} 把`, tone: "keys" }
+  return { text: `鑰匙 ${place.keys} 把・進入用掉 1 把`, tone: "keys" }
 }
 
 const locked = (place: WorldPlace, now: Date) =>

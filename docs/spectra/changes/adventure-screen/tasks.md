@@ -61,7 +61,7 @@
 - [x] 5.6 [after: 5.5] 戰報（需求「Battle log」）。三個分頁、新的在上、最多 200 行、區內捲動、四種 kind 的 class。
   - 先寫失敗測試 `ui/adventure/AdventureLog.test.tsx`：規格情境「Tabs filter by kind」「Newest on top」；超過 200 行丟最舊的；行首沒有回合數。
   - 驗證：測試全綠。
-- [ ] 5.7 [after: 5.6] 地圖與移動（需求「Map and moving」「Waiting and failures」；design「移動後丟掉舊回應」）。
+- [x] 5.7 [after: 5.6] 地圖與移動（需求「Map and moving」「Waiting and failures」；design「移動後丟掉舊回應」）。
   - 先寫失敗測試 `ui/adventure/AdventureMap.test.tsx`：規格的七個情境各一條（目前地點的面板、切小地區、移動成功、沒鑰匙、到期再進入、沒有小地區、讀取失敗再試）；另加：讀取中沒有圖釘；移動成功後舞台沒有怪物、未播的戰鬥丟掉、「已前往 …」3 秒後消失；移動失敗（`RESTRICTED`）出失敗彈窗、地圖不關；等待時「前往」不變灰。
   - 驗證：測試全綠。
 - [ ] 5.8 [after: 5.7] 冒險設定（需求「Adventure settings sheet」「Waiting and failures」；design「按了就存：先推進再送設定」）。

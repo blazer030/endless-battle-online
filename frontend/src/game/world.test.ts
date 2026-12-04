@@ -10,6 +10,7 @@ import {
   passStatus,
   placeAccess,
   recommendationLabel,
+  moveFailureText,
 } from "./world"
 
 describe("recommendationLabel", () => {
@@ -157,14 +158,30 @@ describe("placePanel", () => {
     makePlace({ id: 17, name: "禁區", restricted: true, keys, passExpiresAt })
 
   it.each([
-    ["a valid pass", restricted(0, later), outside, "通行至 15:40・免費進出", true, "前往"],
-    ["keys without a pass", restricted(2, null), outside, "鑰匙 2 把・進入用掉 1 把", true, "前往"],
-    ["an expired pass inside", restricted(2, now), inside, "通行證已到期・鑰匙 2 把", true, "前往"],
-    ["no pass and no key", restricted(0, null), outside, "沒有禁區鑰匙", false, "鎖住了"],
-  ])("shows the pass row for %s", (_, place, character, passRow, goEnabled, goText) => {
+    ["a valid pass", restricted(0, later), outside, "通行至 15:40・免費進出", "open", true, "前往"],
+    [
+      "keys without a pass",
+      restricted(2, null),
+      outside,
+      "鑰匙 2 把・進入用掉 1 把",
+      "keys",
+      true,
+      "前往",
+    ],
+    [
+      "an expired pass inside",
+      restricted(2, now),
+      inside,
+      "通行證已到期・鑰匙 2 把",
+      "keys",
+      true,
+      "前往",
+    ],
+    ["no pass and no key", restricted(0, null), outside, "沒有禁區鑰匙", "locked", false, "鎖住了"],
+  ] as const)("shows the pass row for %s", (_, place, character, text, tone, goEnabled, goText) => {
     const panel = placePanel(place, 2, character, now)
 
-    expect(panel.passRow).toBe(passRow)
+    expect(panel.passRow).toEqual({ text, tone })
     expect(panel.go).toMatchObject({ enabled: goEnabled, text: goText })
   })
 })
@@ -257,5 +274,16 @@ describe("initialArea", () => {
   it("opens on the continent of the current place", () => {
     expect(initialArea(makeWorld(), makeCharacter({ placeId: 2 }))).toBe("magic")
     expect(initialArea(makeWorld(), makeCharacter({ placeId: 1 }))).toBe("central")
+  })
+})
+
+// 失敗彈窗的字：取第一個認得的原因，沒有就是連線失敗
+describe("moveFailureText", () => {
+  it("moveFailureText_UsesTheFirstKnownReasonOrConnectionFailed", () => {
+    expect(moveFailureText(["RESTRICTED"])).toBe("需用鑰匙開啟地區")
+    expect(moveFailureText(["SOMETHING_NEW", "SAME_PLACE"])).toBe("你已經在這裡")
+    expect(moveFailureText(["SOMETHING_NEW"])).toBe("連線失敗")
+    expect(moveFailureText([])).toBe("連線失敗")
+    expect(moveFailureText(null)).toBe("連線失敗")
   })
 })

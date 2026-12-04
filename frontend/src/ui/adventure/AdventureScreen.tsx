@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import type { ApiClient } from "../../api/client"
 import { BattlePlayback, type PlaybackItem } from "../../game/battlePlayback"
 import type { AdvanceVo } from "../../game/battleEvents"
@@ -8,7 +8,11 @@ import type { SkillOverviewVo } from "../../game/skillOverview"
 import { skillRail, slotSheet, type SlotNumber } from "../../game/skills"
 import { applyToStage, initialStageState, type StageState } from "../../game/stageModel"
 import { areaPassLine, locationTitle, type AreaPass } from "../../game/world"
-import { CountdownTickMilliseconds } from "../../motion/timings"
+import {
+  CountdownTickMilliseconds,
+  MovedToastMilliseconds,
+  ToastInMilliseconds,
+} from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
 import { TownBonuses } from "../town/TownBonuses"
 import { adventureLayout } from "../../game/adventureScreen"
@@ -16,6 +20,7 @@ import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
 import { useContentArtUrl } from "../useContentArtUrl"
 import { AdventureLog } from "./AdventureLog"
+import { AdventureMap } from "./AdventureMap"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { useBattleLog } from "./useBattleLog"
@@ -26,7 +31,7 @@ import "./AdventureScreen.css"
 
 export type AdventureApi = Pick<
   ApiClient,
-  "enterAdventure" | "advance" | "getBuffs" | "getInn" | "getSkills"
+  "enterAdventure" | "advance" | "getBuffs" | "getInn" | "getSkills" | "getWorld" | "moveTo"
 >
 
 type Props = {
@@ -44,11 +49,16 @@ type LoopProps = {
   playback: BattlePlayback
   onItems: (items: PlaybackItem[]) => void
   onResponse: (response: AdvanceVo) => void
+  // 交出「移動成功」的通知，移動前送出的請求回來時整包丟掉
+  movedSignalRef: RefObject<() => void>
 }
 
 // 輪詢放在子元件：按「城鎮」就卸載，收回動畫期間不再送請求；連線不穩的膠囊浮在狀態框上方
-const AdventureLoop = ({ api, playback, onItems, onResponse }: LoopProps) => {
-  const { error } = useAdventureLoop({ api, playback, onItems, onResponse })
+const AdventureLoop = ({ api, playback, onItems, onResponse, movedSignalRef }: LoopProps) => {
+  const { error, onMoved } = useAdventureLoop({ api, playback, onItems, onResponse })
+  useEffect(() => {
+    movedSignalRef.current = onMoved
+  })
   return error === null ? null : (
     <div className="adventure-unstable" role="status">
       <i />
@@ -85,7 +95,15 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
     }
   }, [api])
   // 舞台的一次性提示；主角施展的技能那一格印章跟著技能牌發光
-  const { marks, show } = useStageMarks()
+  const { marks, show, clear: clearMarks } = useStageMarks()
+  const movedSignalRef = useRef<() => void>(() => {})
+  // 「已前往 …」膠囊
+  const [toast, setToast] = useState<{ text: string; serial: number } | null>(null)
+  useEffect(() => {
+    if (toast === null) return
+    const timer = setTimeout(() => setToast(null), MovedToastMilliseconds)
+    return () => clearTimeout(timer)
+  }, [toast])
   const castSkillId = marks.reduce<string | null>(
     (latest, mark) => (mark.cue.type === "skill" ? mark.cue.skillId : latest),
     null,
@@ -100,6 +118,23 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
     const timer = setInterval(() => setNow(new Date()), CountdownTickMilliseconds)
     return () => clearInterval(timer)
   }, [])
+
+  // 移動成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物
+  const moved = (character: CharacterVo) => {
+    movedSignalRef.current()
+    playback.discardQueued()
+    playback.confirm(character)
+    latestStage.current = initialStageState
+    setStage(initialStageState)
+    clearMarks()
+    onCharacterChange(character)
+    setShown(playback.displayedCharacter)
+    setSheet(null)
+    setToast((current) => ({
+      text: `已前往 ${locationTitle(character)}`,
+      serial: (current?.serial ?? 0) + 1,
+    }))
+  }
 
   const back = () => {
     // 還沒播的戰鬥不再播，顯示值就等於伺服器最新的角色
@@ -118,6 +153,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
     "--adventure-status-top": `${layout.statusTop}px`,
     "--adventure-picture-height": `${layout.stageHeight}px`,
     "--adventure-ground-line": `${layout.groundLine}px`,
+    "--adventure-toast-duration": `${ToastInMilliseconds}ms`,
   } as CSSProperties
 
   return (
@@ -145,6 +181,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         <AdventureLoop
           api={api}
           playback={playback}
+          movedSignalRef={movedSignalRef}
           onItems={(items) => {
             const entries: LogEntry[] = []
             let state = latestStage.current
@@ -231,6 +268,11 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         />
       </AdventureStatus>
       <AdventureLog lines={lines} loaded={loaded} />
+      {toast !== null && (
+        <div key={toast.serial} className="adventure-toast" role="status">
+          {toast.text}
+        </div>
+      )}
       {/* 面板打開時不顯示加成列 */}
       {sheet === null && (
         <TownBonuses
@@ -244,7 +286,15 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
       {sheet === "settings" && (
         <section className="adventure-sheet" role="dialog" aria-label="冒險設定" />
       )}
-      {sheet === "map" && <section className="adventure-map" aria-label="地圖" />}
+      {sheet === "map" && (
+        <AdventureMap
+          api={api}
+          character={shown}
+          now={now}
+          onClose={() => setSheet(null)}
+          onMoved={moved}
+        />
+      )}
       {skills !== null && typeof sheet === "object" && sheet !== null && (
         <section
           className="adventure-sheet"

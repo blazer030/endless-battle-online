@@ -1,0 +1,599 @@
+/* 地圖整頁：蓋住冒險頁，木桌上攤開世界地圖；大陸分頁與地點面板 */
+.adventure-map {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: var(--adventure-map-table);
+  animation: adventure-map-in var(--adventure-map-open-duration) cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes adventure-map-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.adventure-map__view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 50% 40%,
+      rgb(var(--adventure-map-vignette-rgb) / 0.15) 0%,
+      rgb(var(--adventure-map-vignette-rgb) / 0.45) 70%,
+      rgb(var(--adventure-map-vignette-edge-rgb) / 0.7) 100%
+    ),
+    url("../../assets/adventure/map-table.webp") center top / 400px 400px repeat-y,
+    var(--adventure-map-table);
+}
+
+.adventure-map__sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 896px;
+  height: 1200px;
+  transform-origin: 0 0;
+  filter: drop-shadow(0 6px 10px rgb(var(--adventure-map-sheet-shadow-rgb) / 0.55));
+  transition: transform var(--adventure-map-pan-duration) cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.adventure-map__world {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: url("../../assets/adventure/world-map.webp") 0 0 / 896px 1200px no-repeat;
+  box-shadow: inset 0 0 36px 14px rgb(var(--adventure-map-world-edge-rgb) / 0.45);
+}
+
+/* 上方壓暗，返回鍵與分頁看得清楚 */
+.adventure-map__shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 120px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--adventure-map-shade-rgb) / 0.62) 0%,
+    rgb(var(--adventure-map-shade-rgb) / 0.38) 55%,
+    rgb(var(--adventure-map-shade-rgb) / 0) 100%
+  );
+}
+
+.adventure-screen .adventure-map .inn__back {
+  z-index: 2;
+  color: var(--adventure-map-back);
+  text-shadow: 0 1px 3px rgb(var(--adventure-map-sheet-shadow-rgb) / 0.8);
+}
+
+/* 分頁與圖釘名牌共用卷軸底圖；選中的卷軸較高 */
+.adventure-map__scroll {
+  position: relative;
+  isolation: isolate;
+}
+
+.adventure-map__scroll::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("../../assets/adventure/map-tab.webp") center / 100% 100% no-repeat;
+}
+
+.adventure-map__scroll[aria-selected="true"]::before,
+.adventure-map__pin[aria-pressed="true"] .adventure-map__scroll::before {
+  top: -5.85%;
+  background-image: url("../../assets/adventure/map-tab-selected.webp");
+}
+
+.adventure-map__tabs {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 44px;
+  height: 42px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.adventure-map__tab {
+  flex: 1 0 0;
+  min-width: 0;
+  height: 38px;
+  padding: 0 6px 3px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--adventure-map-tab);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.adventure-map__tab[aria-selected="true"] {
+  color: var(--adventure-map-selected);
+  font-weight: 700;
+}
+
+/* 圖釘：座標是釘尖，整顆往上提 26 */
+.adventure-map__pin {
+  position: absolute;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transform: translate(-50%, -26px);
+  transition:
+    left var(--adventure-map-pan-duration) cubic-bezier(0.65, 0, 0.25, 1),
+    top var(--adventure-map-pan-duration) cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.adventure-map__pin svg {
+  filter: drop-shadow(0 2px 2px rgb(var(--adventure-map-pin-shadow-rgb) / 0.4));
+}
+
+.adventure-map__pin path {
+  stroke: var(--adventure-map-pin-rim);
+  stroke-width: 2;
+}
+
+.adventure-map__pin circle {
+  fill: var(--adventure-map-pin-rim);
+}
+
+.adventure-map__pin--recommended path {
+  fill: var(--adventure-map-pin-recommended);
+}
+
+.adventure-map__pin--too-hard path {
+  fill: var(--adventure-map-pin-too-hard);
+}
+
+.adventure-map__pin--too-easy path {
+  fill: var(--adventure-map-pin-too-easy);
+}
+
+.adventure-map__pin--restricted path {
+  fill: var(--adventure-map-pin-restricted);
+}
+
+.adventure-map__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  height: 52px;
+  box-sizing: border-box;
+  padding: 12px 14px 7px;
+  line-height: 1.15;
+  white-space: nowrap;
+  filter: drop-shadow(0 2px 3px rgb(var(--adventure-map-label-shadow-rgb) / 0.35));
+}
+
+.adventure-map__label b {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--adventure-map-label);
+}
+
+.adventure-map__label small {
+  font-family: var(--font-number);
+  font-size: 11px;
+  color: var(--adventure-map-label-level);
+}
+
+.adventure-map__pin[aria-pressed="true"] {
+  z-index: 3;
+}
+
+.adventure-map__pin[aria-pressed="true"] .adventure-map__label b {
+  color: var(--adventure-map-selected);
+}
+
+.adventure-map__pin[aria-pressed="true"] svg {
+  animation: adventure-map-pin-bounce var(--adventure-map-pin-bounce-duration) ease-in-out infinite;
+}
+
+@keyframes adventure-map-pin-bounce {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.adventure-map__here {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--adventure-map-here-text);
+  background: var(--adventure-map-here);
+}
+
+/* 讀取中、讀不到 */
+.adventure-map__waiting {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+}
+
+.adventure-map__waiting .adventure-waiting {
+  position: static;
+  margin: 0;
+}
+
+.adventure-map__failed {
+  position: absolute;
+  z-index: 4;
+  left: 30px;
+  right: 30px;
+  top: 42%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.adventure-map__failed p {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--adventure-map-failed-text);
+  background: rgb(var(--adventure-map-failed-rgb) / 0.7);
+}
+
+.seal.adventure-map__retry {
+  position: relative;
+  bottom: auto;
+  width: 92px;
+  height: 92px;
+  transform: rotate(-4deg);
+}
+
+.seal.adventure-map__retry span {
+  padding: 0 22px;
+  writing-mode: horizontal-tb;
+  text-align: center;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+}
+
+.seal.adventure-map__retry:not(:disabled):active {
+  transform: rotate(-4deg) scale(0.9);
+}
+
+/* 地點面板：高＝舞台一半＋80，紅緞帶寫地點名 */
+.adventure-map__panel {
+  position: absolute;
+  z-index: 5;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  height: calc(var(--adventure-map-stage-height) * 0.5 + 80px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px 2px 0;
+  border-style: solid;
+  border-width: 22px;
+  border-image: url("../../assets/character/info-frame.webp") 76 / 28px stretch;
+  color: var(--adventure-map-panel-text);
+  background: rgb(var(--adventure-map-panel-rgb) / 0.62);
+  backdrop-filter: blur(3px);
+  animation: adventure-map-panel-in var(--adventure-map-panel-duration)
+    cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes adventure-map-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.adventure-map__ribbon {
+  position: absolute;
+  left: -14px;
+  top: -48px;
+  height: 50px;
+  min-width: 170px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 30px 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  color: var(--adventure-ribbon-text);
+  background: url("../../assets/adventure/ribbon.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 4px rgb(var(--adventure-ribbon-shadow-rgb) / 0.45));
+}
+
+.adventure-map__close {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: url("../../assets/adventure/close.webp") center / contain no-repeat;
+}
+
+.adventure-map__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 30px;
+  font-size: 13px;
+  color: var(--adventure-map-meta);
+}
+
+.adventure-map__meta b {
+  font-family: var(--font-number);
+  color: var(--adventure-map-meta-strong);
+}
+
+.adventure-map__badge {
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.adventure-map__badge--recommended {
+  color: var(--adventure-map-badge-recommended-text);
+  background: var(--adventure-map-badge-recommended);
+}
+
+.adventure-map__badge--too-hard {
+  color: var(--adventure-map-badge-too-hard-text);
+  background: var(--adventure-map-badge-too-hard);
+}
+
+.adventure-map__badge--too-easy {
+  color: var(--adventure-map-badge-too-easy-text);
+  background: var(--adventure-map-badge-too-easy);
+}
+
+.adventure-map__pass {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--adventure-map-pass);
+}
+
+.adventure-map__pass--open {
+  color: var(--adventure-map-pass-open);
+}
+
+.adventure-map__pass--locked {
+  color: var(--adventure-map-pass-locked);
+}
+
+.adventure-map__pass svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.adventure-map__sub-places {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.adventure-map__sub-place {
+  position: relative;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 12px 2px 20px;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--adventure-map-sub-place);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: url("../../assets/adventure/sub-place-card.webp") center / 100% 100% no-repeat;
+}
+
+.adventure-map__sub-place[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--adventure-map-selected);
+  background-image: url("../../assets/adventure/sub-place-card-selected.webp");
+}
+
+.adventure-map__sub-place small {
+  position: absolute;
+  right: -4px;
+  top: -8px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0;
+  color: var(--adventure-map-here-text);
+  background: var(--adventure-map-here);
+}
+
+/* 怪物清單在面板裡捲動，上下緣淡出 */
+.adventure-map__monsters {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.adventure-map__monsters h3 {
+  flex: 0 0 auto;
+  margin: 0 0 2px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--adventure-map-soft);
+}
+
+@property --adventure-map-list-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --adventure-map-list-more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 22px;
+}
+
+.adventure-map__monster-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 4px;
+  scrollbar-width: none;
+  scroll-timeline: --adventure-map-list block;
+  mask: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.2) 0,
+    rgb(0 0 0) var(--adventure-map-list-top),
+    rgb(0 0 0) calc(100% - var(--adventure-map-list-more)),
+    rgb(0 0 0 / 0.2) 100%
+  );
+  animation: adventure-map-list-edges linear both;
+  animation-timeline: --adventure-map-list;
+}
+
+.adventure-map__monster-list::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes adventure-map-list-edges {
+  0% {
+    --adventure-map-list-top: 0px;
+    --adventure-map-list-more: 22px;
+  }
+  8% {
+    --adventure-map-list-top: 22px;
+  }
+  92% {
+    --adventure-map-list-more: 22px;
+  }
+  100% {
+    --adventure-map-list-top: 22px;
+    --adventure-map-list-more: 0px;
+  }
+}
+
+.adventure-map__monster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+  border-bottom: 1px dashed rgb(var(--adventure-map-rule-rgb) / 0.28);
+}
+
+.adventure-map__monster-level {
+  min-width: 52px;
+  font-family: var(--font-number);
+  font-size: 12px;
+  color: var(--adventure-map-soft);
+}
+
+.adventure-map__frequency {
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--adventure-map-common-text);
+  background: var(--adventure-map-common);
+}
+
+.adventure-map__frequency--rare {
+  color: var(--adventure-map-rare-text);
+  background: var(--adventure-map-rare);
+}
+
+.adventure-map__go {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 2px 0 8px;
+}
+
+.adventure-map__go small {
+  font-size: 12px;
+  color: var(--adventure-map-soft);
+}
+
+.popup__button.adventure-map__go-button {
+  min-width: 120px;
+  min-height: 38px;
+  font-size: 15px;
+}
+
+.popup__button.adventure-map__go-button:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.85);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-map,
+  .adventure-map__panel,
+  .adventure-map__pin[aria-pressed="true"] svg {
+    animation: none;
+  }
+
+  .adventure-map__sheet,
+  .adventure-map__pin {
+    transition: none;
+  }
+}

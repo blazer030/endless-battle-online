@@ -201,6 +201,30 @@
   transform: translateX(-50%);
 }
 
+/* 移動成功：狀態框上方「已前往 …」 */
+.adventure-toast {
+  position: absolute;
+  z-index: 41;
+  left: 50%;
+  top: calc(var(--adventure-status-top) - 46px);
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 18px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--adventure-toast-text);
+  background: rgb(var(--adventure-toast-rgb) / 0.9);
+  box-shadow: 0 3px 10px rgb(var(--adventure-toast-shadow-rgb) / 0.35);
+  animation: adventure-toast-in var(--adventure-toast-duration) ease-out;
+}
+
+@keyframes adventure-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
 /* 連線不穩：狀態框上方的膠囊 */
 .adventure-unstable {
   position: absolute;
@@ -237,6 +261,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .adventure-toast,
   .adventure-location--expired,
   .adventure-unstable i {
     animation: none;

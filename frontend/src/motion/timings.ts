@@ -106,3 +106,12 @@ export const FightIntervalMilliseconds = 2_000
 export const RibbonMilliseconds = 3_000
 // 戰報讀取中的骨架行一明一暗的週期
 export const LogSkeletonPulseMilliseconds = 1_000
+// 移動成功後「已前往 …」膠囊停留
+export const MovedToastMilliseconds = 3_000
+// 地圖：從下方滑入、換大陸或選地點時地圖平移、地點面板升起、選中的圖釘上下跳的週期
+export const MapOpenMilliseconds = 320
+export const MapPanMilliseconds = 600
+export const PlacePanelOpenMilliseconds = 280
+export const PinBounceMilliseconds = 1_000
+// 「已前往 …」膠囊浮現
+export const ToastInMilliseconds = 250
