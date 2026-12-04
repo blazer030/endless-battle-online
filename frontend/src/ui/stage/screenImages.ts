@@ -168,3 +168,29 @@ export const forgeImages = (): string[] => [
   ...urlsOf(forgeSharedArt),
   ...urlsOf(sharedArt),
 ]
+
+// 冒險頁：主角與怪物示意圖、地圖、木桌、地圖分頁、小地區卡、緞帶、齒輪、關閉；
+// 沿用的羊皮紙（設定與技能欄位）、字條（離線摘要）、印章底盤、資訊框、寵物剪影
+// （戰鬥背景是內容圖，舞台顯示時才載）
+const adventureArt = import.meta.glob<string>("../../assets/adventure/*.webp", {
+  eager: true,
+  import: "default",
+})
+const adventureSharedArt = import.meta.glob<string>(
+  [
+    "../../assets/character/sheet-top.webp",
+    "../../assets/character/sheet.webp",
+    "../../assets/character/skill-disc-active.webp",
+    "../../assets/character/skill-disc-passive.webp",
+    "../../assets/character/info-frame.webp",
+    "../../assets/title/note.webp",
+    "../../assets/companions/pet-silhouette.webp",
+  ],
+  { eager: true, import: "default" },
+)
+
+export const adventureImages = (): string[] => [
+  ...urlsOf(adventureArt),
+  ...urlsOf(adventureSharedArt),
+  ...urlsOf(sharedArt),
+]

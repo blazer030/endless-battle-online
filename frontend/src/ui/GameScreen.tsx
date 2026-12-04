@@ -10,6 +10,7 @@ import {
   bagImages,
   characterImages,
   companionsImages,
+  adventureImages,
   forgeImages,
   honourImages,
   innImages,
@@ -104,6 +105,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
           ...bagImages(),
           ...shopListImages(),
           ...forgeImages(),
+          ...adventureImages(),
         ])
     })
     return () => {

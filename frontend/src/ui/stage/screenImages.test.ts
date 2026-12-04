@@ -1,5 +1,6 @@
 import { expect, test } from "vitest"
 import {
+  adventureImages,
   bagImages,
   companionsImages,
   forgeImages,
@@ -145,6 +146,14 @@ test("ForgeImages_IncludeTheWorkshopSmithAndLedgers", () => {
     "counter-edge",
     "bubble",
   ]) {
+    expect(urls.some((url) => url.includes(name))).toBe(true)
+  }
+})
+
+test("AdventureImages_IncludeTheFiguresAndTheMap", () => {
+  const urls = adventureImages()
+
+  for (const name of ["adventure/hero", "adventure/monster", "adventure/world-map"]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
 })
