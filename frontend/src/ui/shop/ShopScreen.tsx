@@ -278,7 +278,7 @@ export const ShopScreen = ({
       </h2>
       {load === "failed" ? (
         <div className="shop__failed" role="alert">
-          <p>角色的資料讀不到。</p>
+          <p>商店街的資料讀不到。</p>
           <Seal
             className="shop__retry"
             label="再試一次"

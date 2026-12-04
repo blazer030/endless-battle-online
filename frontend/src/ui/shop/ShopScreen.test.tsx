@@ -98,11 +98,12 @@ test("ShopScreen_MoneyIsBlankWhileLoading", async () => {
   expect(cards()).toHaveLength(7)
 })
 
-test("ShopScreen_LoadFailureOffersRetry", async () => {
+// 規格「Loading the shop screen」：角色或背包讀不到時寫商店街，「再試一次」兩個都重讀
+test("ShopScreen_ListLoadFailureNamesTheShoppingStreet", async () => {
   const getMyCharacter = vi.fn().mockRejectedValueOnce(new Error("斷線")).mockResolvedValue(buyer)
   await renderShop({ api: createShopApi({ getMyCharacter }) })
 
-  expect(screen.getByRole("alert")).toHaveTextContent("角色的資料讀不到。")
+  expect(screen.getByRole("alert")).toHaveTextContent("商店街的資料讀不到。")
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
   await flush()
 

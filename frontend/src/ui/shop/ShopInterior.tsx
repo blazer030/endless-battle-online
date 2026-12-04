@@ -115,6 +115,7 @@ export const ShopInterior = ({
       </div>
       <BackButton
         label="商店街"
+        disabled={book.phase !== "closed"}
         onClick={() => {
           if (bookRef.current.phase === "closed") onBack()
         }}

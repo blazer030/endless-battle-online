@@ -204,6 +204,27 @@ test("MenuBook_OpeningAndClosingLines", async () => {
   expect(screen.getByRole("button", { name: "轉角雜貨鋪 的菜單" })).toBeInTheDocument()
 })
 
+// 規格「Back button while the menu book is open」：菜單沒闔上時「商店街」停用，闔上後才能離開
+test("ShopInterior_BackDisabledWhileTheMenuIsOpen", async () => {
+  const menuBook = fakeMenuBook()
+  await renderShop({ createMenuBook: menuBook.create })
+  await enter("Lv 1 轉角雜貨鋪")
+
+  await openMenu("轉角雜貨鋪")
+  expect(screen.getByRole("button", { name: "商店街" })).toBeDisabled()
+  await act(async () => menuBook.finish())
+  expect(screen.getByRole("button", { name: "商店街" })).toBeDisabled()
+
+  click("闔上菜單")
+  await flush()
+  expect(screen.getByRole("button", { name: "商店街" })).toBeDisabled()
+  await act(async () => menuBook.finish())
+
+  expect(screen.getByRole("button", { name: "商店街" })).toBeEnabled()
+  await leave()
+  expect(screen.getByRole("list", { name: "商店" })).toBeInTheDocument()
+})
+
 // PixiJS 起不來：直接翻開
 test("MenuBook_FallsBackWithoutAnimation", async () => {
   await renderShop()
