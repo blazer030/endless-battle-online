@@ -213,6 +213,16 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 對話框、紅印章（購買、再試一次）、錢袋、失敗彈窗紙框、× 鈕沿用 `title/bubble`、`title/seal`、`town/purse`、`title/note`、`inn/close`；翻開整頁的紙與金錢紙籤沿用 `title/book-page`；櫃檯的後板木條沿用 `inn/counter-edge`、櫃檯木台沿用 `bag/tray-wood`；四色書籤沿用 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`（設計稿的 blob 與這些檔案逐位元相同）；書籤上的分類圖示沿用 `bag/icon-*`。商品圖是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
 
+### `forge/`：鐵舖（設計板 ForgeFit）
+
+| 檔名 | 用途 | blob id |
+| --- | --- | --- |
+| `workshop` | 上方的工坊背景（原圖 960，顯示寬 390、高 330） | `d3201d8f` |
+| `smith` | 鐵匠洛岡立繪，露到腰（564，原圖 657，顯示高 430） | `563c47f6` |
+| `ledger-refine`、`ledger-socket`、`ledger-synthesis` | 精鍊、鑲嵌、合成三本帳簿的封面，翻書時也當封面貼圖（原圖 494／466／509，顯示 222×340） | `15b1606f`、`7835fc3c`、`e003a93b` |
+
+以下和既有素材逐位元相同，直接沿用：封面內側 `shop/menu-inside`、皮扣帶 `shop/strap`、道具圖框 `shop/item-frame`、櫃檯木台 `inn/counter-wood`、櫃檯木條 `inn/counter-edge`、翻開整頁的紙 `title/book-page`、對話框 `title/bubble`、紅印章 `title/seal`、錢袋 `town/purse`、× 鈕 `inn/close`、書籤 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`、分類圖示 `bag/icon-*`、空孔與寶石 `bag/socket-empty`、`bag/gem-*`。道具、精鍊石、魔石與配方成品是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
+
 ## 提示詞
 
 日系手繪（設計畫布 EBO DEMO）的提示詞在 [`prompts/demo/`](prompts/demo/README.md)；道具描述檔在 `prompts/items/`。`prompts.md` 是舊的深藍夜色舞台範本，只留作參考。

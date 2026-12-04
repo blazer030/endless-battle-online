@@ -79,13 +79,15 @@
 
 ## 3. 設計素材
 
-- [ ] 3.1 鐵舖頁的設計素材與色票（design「Design Source」「硬規則」）。
+- [x] 3.1 鐵舖頁的設計素材與色票（design「Design Source」「硬規則」）。
   - 從 `.spectra/design-cache/forge-screen/ForgeFit.dc.html` 列出要用的素材：工坊背景、鐵匠立繪、三本帳簿封面、封面內側、櫃檯與木條等。
   - 已有的沿用（書籤、紙頁、皮扣帶、印章、錢袋、寶石、分類圖示）。新的用 `cd tools/assets && pnpm cli design forge <名稱> <來源圖>` 轉到 `frontend/src/assets/forge/`。
   - 在本任務的實作紀錄記下每張的實際大小；單張超過 200 KB 的調 `--max-width`。
   - 新色碼加進 `src/ui/theme.css`；Pixi 用到的加進 `src/render/palette.ts`，數值與 CSS 一致（`theme.test.ts` 會比對）。
   - `docs/art/README.md` 補鐵舖素材清單。
   - 驗證：`cd frontend && pnpm check` 全綠（含 `theme.test.ts`）。
+
+  - 實作紀錄：新轉 5 張，大小：`workshop.webp` 93,644 bytes、`smith.webp` 104,486 bytes（`--max-width 564`）、`ledger-refine.webp` 52,968、`ledger-socket.webp` 46,880、`ledger-synthesis.webp` 46,424，都在 200 KB 以下。其餘 ForgeFit 用到的 blob 與既有素材逐位元相同（清單寫在 `docs/art/README.md` 的 `forge/` 段）；道具水彩圖是內容圖、線條佔位圖已有 SVG，都不轉。新色碼 19 個加成 `--forge-*`，值與既有變數相同的沿用商店頁與共用變數；翻書沒有用到 Pixi 色票，`palette.ts` 不動。
 
 ## 4. 帳簿翻書
 

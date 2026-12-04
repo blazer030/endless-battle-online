@@ -444,6 +444,26 @@
   --shop-seal-text: #f6ebd5;
   --shop-seal-ink-rgb: 120 20 10;
   --shop-seal-shadow-rgb: 80 20 10;
+  /* 鐵舖頁（設計板 ForgeFit）：櫃檯、帳簿與書頁沿用商店頁的變數，這裡只放鐵舖新增的 */
+  --forge-hero-wash-rgb: 251 236 214;
+  --forge-dot-rgb: 240 220 180;
+  --forge-cell-selected-rgb: 176 106 16;
+  --forge-refine-level: #9a3a10;
+  --forge-refine-halo: #fff6e0;
+  --forge-worn-text: #fff0d8;
+  --forge-worn-light: #c23a30;
+  --forge-big-rim: #a88a5a;
+  --forge-big-dark-rgb: 220 190 140;
+  --forge-next-level: #b06a10;
+  --forge-rate-low: #b0601e;
+  --forge-chosen-rgb: 201 140 60;
+  --forge-check-wash-rgb: 255 250 235;
+  --forge-cost: #7a4e14;
+  --forge-separator: #9a8060;
+  --forge-lock: #9a3a10;
+  --forge-switch: #8a7050;
+  --forge-switch-disabled: #b0a088;
+  --forge-retry-shadow-rgb: 60 20 8;
   /* 舞台外的空間：所有新畫面共用，之後換成靜態大圖只改這裡 */
   --stage-backdrop: var(--ink);
   --font-serif: "Noto Serif TC", serif;
