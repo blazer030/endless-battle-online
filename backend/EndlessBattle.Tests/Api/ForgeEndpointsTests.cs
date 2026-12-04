@@ -265,4 +265,84 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
             Items(result.GetProperty("inventory"), "RefineStone").EnumerateArray()
                 .Select(item => (item.GetProperty("itemId").GetString(), item.GetProperty("quantity").GetInt32())));
     }
+
+    // 拆石器 24% 回收，成敗不寫死：孔位一律清空、拆石器用掉，回收時魔石回背包
+    [Fact]
+    public async Task Unsocket_Route()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var sword = await GiveAsync(characterId, "test-sword", holes: 1);
+        var stone = await GiveAsync(characterId, "test-stone");
+        await ReadAsync(await client.PostAsJsonAsync("/api/forge/socket", new { inventoryId = sword, hole = 1, stoneInventoryId = stone }, CancellationToken));
+        await GiveAsync(characterId, "item-1378");
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/forge/unsocket", new { inventoryId = sword, hole = 1 }, CancellationToken));
+
+        var recovered = result.GetProperty("recovered").GetBoolean();
+        var inventory = result.GetProperty("inventory");
+        Assert.Empty(Assert.Single(Items(inventory, "Weapon").EnumerateArray()).GetProperty("sockets").EnumerateArray());
+        Assert.Empty(Items(inventory, "Material").EnumerateArray());
+        Assert.Equal(recovered ? ["test-stone"] : [], Items(inventory, "Stone").EnumerateArray().Select(item => item.GetProperty("itemId").GetString()));
+    }
+
+    // 鑽孔器 8% 成功，成敗不寫死：鑽孔器一律用掉，成功時孔數 +1
+    [Fact]
+    public async Task Drill_Route()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var sword = await GiveAsync(characterId, "test-sword");
+        await GiveAsync(characterId, "item-3361");
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/forge/drill", new { inventoryId = sword }, CancellationToken));
+
+        var success = result.GetProperty("success").GetBoolean();
+        var inventory = result.GetProperty("inventory");
+        Assert.Equal(success ? 1 : 0, Assert.Single(Items(inventory, "Weapon").EnumerateArray()).GetProperty("holes").GetInt32());
+        Assert.Empty(Items(inventory, "Material").EnumerateArray());
+    }
+
+    // 同類合成：2 顆 Lv1 → 1 顆 Lv2，不收錢
+    [Fact]
+    public async Task MergeStones_Route()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var stone = await GiveAsync(characterId, "test-refine-stone", 3);
+        var moneyBefore = await MoneyAsync(characterId);
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/forge/merge-stones", new { stoneInventoryId = stone, quantityPairs = 1 }, CancellationToken));
+
+        Assert.True(result.GetProperty("success").GetBoolean());
+        Assert.Equal(
+            [("test-refine-stone", 1), ("test-refine-stone-2", 1)],
+            Items(result.GetProperty("inventory"), "RefineStone").EnumerateArray()
+                .Select(item => (item.GetProperty("itemId").GetString(), item.GetProperty("quantity").GetInt32())));
+        Assert.Equal(moneyBefore, await MoneyAsync(characterId));
+    }
+
+    private async Task<long> MoneyAsync(long characterId)
+    {
+        await using var context = database.CreateDbContext();
+        return await context.Characters.Where(character => character.Id == characterId).Select(character => character.Money).SingleAsync(CancellationToken);
+    }
+
+    [Theory]
+    [InlineData("POST", "/api/forge/refine")]
+    [InlineData("POST", "/api/forge/socket")]
+    [InlineData("POST", "/api/forge/unsocket")]
+    [InlineData("POST", "/api/forge/drill")]
+    [InlineData("POST", "/api/forge/merge-stones")]
+    [InlineData("POST", "/api/forge/merge-cross")]
+    [InlineData("GET", "/api/forge/recipes")]
+    [InlineData("POST", "/api/forge/synthesize")]
+    public async Task Forge_RequiresAuthentication(string method, string path)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var response = await factory.CreateClient().SendAsync(new HttpRequestMessage(new HttpMethod(method), path), CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 }
