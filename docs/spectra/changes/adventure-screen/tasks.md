@@ -35,13 +35,16 @@
 
 - [x] 3.1 冒險頁的設計素材與色票（design「Design Source」「硬規則」）。兩張示意圖（主角、怪物）與稿子沿用、但 `frontend/src/assets/` 還沒有的素材，用 `tools/assets` 的 `design` 指令轉成 `frontend/src/assets/adventure/*.webp`；稿子的色碼對不到現有變數的才加進 `frontend/src/ui/theme.css`；`frontend/src/ui/stage/screenImages.ts` 加 `adventureImages()`，並在 `GameScreen` 的預載清單裡。
   - 先寫失敗測試 `screenImages.test.ts`：`adventureImages()` 包含兩張示意圖與地圖底圖。
-  - 驗證：測試全綠、`theme.test.ts` 全綠；`grep -rnE "#[0-9A-Fa-f]{3,8}\b" frontend/src/ui/adventure` 沒有結果（色碼只在 `theme.css`）。
+  - 驗證：測試全綠、`theme.test.ts` 全綠；`grep -rnE "#[0-9A-Fa-f]{3,8}\b" frontend/src/ui/adventure` 除了淡出遮罩漸層的 `#000` 以外沒有結果（色碼只在 `theme.css`）。
 
 ## 4. 輪詢
 
 - [x] 4.1 [after: 2.7] 進頁面先結算、之後才輪詢（需求「Settling on entry and polling」「Town makes no adventure requests」；design「進頁面先打 offline，回來前不輪詢」「移動後丟掉舊回應」）。改 `frontend/src/ui/useAdventureLoop.ts`，回傳離開期間的回應與「移動完成」時要呼叫的函式。
   - 先寫失敗測試 `useAdventureLoop.test.tsx`，一次一條：掛載只送一次 offline、回應前不送 advance；offline 成功後過一個間隔送 advance；隱藏時不送、變可見時送 offline；offline 失敗（非 409）下一輪重送 offline、不送 advance；409 不顯示錯誤；移動前送出的 advance 在移動後才回來時整包丟掉；卸載後不再送。
   - 驗證：測試全綠。
+  - 實作紀錄（2026-12-05 驗證後修正）：
+    - 第 2 項：設定存檔前直接送 advance，繞過了輪詢的「離開期間結算前不送 advance」。改成整頁只有 `useAdventureLoop` 的 `send` 決定送哪個請求（有請求在路上就等它、還沒結算送 offline、結算過送 advance），設定改呼叫它交出的 `settle`；畫面不變，齒輪照常可按（`AdventureSettings_BeforeOfflineSettles_WaitsForItInsteadOfAdvancing`、`adventureLoop_SettleWaitsForTheOfflineInFlight_InsteadOfAdvancing`、`adventureLoop_SettleAdvancesOnceOfflineHasSettled`）。
+    - 第 4 項：讀取中移動，offline 回來時世代已變就整個 return，沒記下已結算、也不給摘要。改成世代變了只略過排進播放佇列與 `onResponse`，已結算與 `offline` 照常記錄，下一輪送 advance（`adventureLoop_OfflineResponseSentBeforeAMove_SettlesButQueuesNothing`，取代原本斷言摘要為空的 `adventureLoop_DropsAnOfflineResponseSentBeforeAMove`；`AdventureMap_MovingWhileLoading_StillShowsTheOfflineSummary`）。
 
 ## 5. 冒險頁
 
@@ -49,6 +52,9 @@
 - [x] 5.2 [after: 5.1, 4.1, 3.1] 進出、外框、讀取與連線狀態（需求「Entering and leaving the adventure screen」「Adventure screen layout」「Location bar and area pass」「Loading and connection states」）。新資料夾 `frontend/src/ui/adventure/`；`GameScreen` 的 `revealed` 加 `adventure`（第 0 段、圓心 `adventureRevealOrigin`），這一項起「出發」打開新畫面，舊外殼的檔案先留著、不再被引用。
   - 先寫失敗測試 `ui/adventure/AdventureScreen.test.tsx` 與 `GameScreen.test.tsx`：「出發」打開冒險頁、沒有分頁列；「城鎮」收回後城鎮在城門口並帶回最新角色；較早那次打開的回應不蓋掉較新的角色；地點條「地點・小地區」與禁區第二行（倒數不靠新回應）；點地點條開地圖、點齒輪開設定；加成圖示列；第一個回應前金錢與數字空白、沒有怪物、返回可按；連線不穩膠囊出現與消失、409 不出現；讀取與膠囊有無障礙宣告（`LoadingStatus`、`HiddenAlert`）。
   - 驗證：測試全綠；原本 `GameScreen.test.tsx` 裡走舊外殼的案例改成對應新畫面。
+  - 實作紀錄（2026-12-05 驗證後修正）：
+    - 第 5 項：加成列在面板開著時卸載，關面板就重讀 `getBuffs`、`getInn`，讀回來前空著。改成一直掛著，面板開著時用 `TownBonuses` 新加的 `hidden` 藏起來（`AdventureScreen_KeepsTheBonusRowLoaded_AcrossASheet`）。
+    - 第 6 項：讀取中空欄印章仍顯示「空」（CSS 用 `:not(.adventure-seal--empty)` 只藏了有技能的字）。改成 `AdventureSkillRail` 收 `loaded`，第一個回應前所有印章不輸出文字；原本只用來藏字的 CSS 規則與 `adventure-status--loading` 已沒有作用，一併刪除（`AdventureScreen_BeforeTheFirstResponseNumbersAreBlankAndBackWorks` 加了印章空白的斷言）。
 - [x] 5.3 [after: 5.2] 狀態框與技能列（需求「Status box」「Skill rail」）。打開時讀 `GET /api/skills`；讀不到時印章空白、點了不開面板。
   - 先寫失敗測試：名字、職業、Lv、金錢千分位、三條的「目前 / 上限」；金錢在獎勵播出時才變；SP 跟著主角技能事件；印章兩個字與「空」；主角施展時該格發光（class）；滑過與長按出提示、內容是名稱 Lv 與條件句；沒有冷卻數字。
   - 驗證：測試全綠。
@@ -62,6 +68,8 @@
 - [x] 5.5 [after: 5.4] 舞台：其餘狀態（需求「Battle presentation」）。倒下與住宿牌（倒數）、逃跑、膠著、喝恢復道具、寵物（名牌、代擋量條、「擋 N」、退場）、寵物攻擊的第二個數字、NPC 名牌與對話泡泡、任務達成與捕捉成功緞帶（3 秒）。
   - 先寫失敗測試：規格情境「Defeat then rest」「Paid and unpaid rests」「Pet guard bar」「NPC without a message」各一條，另加逃跑、膠著、喝藥（HP、SP、兩者）、緞帶 3 秒後消失、任務只完成一部份不出緞帶。
   - 驗證：測試全綠。
+  - 實作紀錄（2026-12-05 驗證後修正）：
+    - 第 3 項：主角、怪物、寵物的外框 `key` 綁出手提示的編號，提示 0.8 秒過期時 key 變回 0、整個外框重掛，倒下、逃跑、退場的淡出從頭再播。改成外框不換 key、帶倒下／逃跑／退場的 class；出手的前衝放進內層 `adventure-figure`，只有內層換 key（`AdventureStage_KeepsTheSameNode_AfterTheAttackCueExpires`，倒下、逃跑、寵物退場三種）。
 - [x] 5.6 [after: 5.5] 戰報（需求「Battle log」）。三個分頁、新的在上、最多 200 行、區內捲動、四種 kind 的 class。
   - 先寫失敗測試 `ui/adventure/AdventureLog.test.tsx`：規格情境「Tabs filter by kind」「Newest on top」；超過 200 行丟最舊的；行首沒有回合數。
   - 驗證：測試全綠。
@@ -71,6 +79,8 @@
 - [x] 5.8 [after: 5.7] 冒險設定（需求「Adventure settings sheet」「Waiting and failures」；design「按了就存：先推進再送設定」）。
   - 先寫失敗測試 `ui/adventure/AdventureSettings.test.tsx`：三種攻擊方式與五個門檻；沒有「儲存」鈕與說明文字；按一下先送 advance 再送整份設定（值照步進）；advance 回 409 仍然送設定；成功後面板不關、顯示新值；失敗時退回原值並出失敗彈窗「連線失敗」；上下限的鈕停用；0.2 秒回來不出墨點。
   - 驗證：測試全綠；旅館頁的住宿門檻測試不改斷言而全綠。
+  - 實作紀錄（2026-12-05 驗證後修正）：
+    - 第 1 項：存檔成功只通知外層，畫面自己的 `playback` 與 `shown` 沒更新，關掉再開面板與下一次存檔都用舊值。改成照 `moved()` 的做法：`playback.confirm`、`setShown(playback.displayedCharacter)`，再交給外層（`AdventureSettings_SavedValueSurvivesReopeningAndTheNextSave`）。
 - [x] 5.9 [after: 5.8] 技能欄位（需求「Skill slot sheet」「Waiting and failures」；design「技能欄位的候選來自技能總覽的職業清單」）。
   - 先寫失敗測試 `ui/adventure/AdventureSkillSlot.test.tsx`：規格的五個情境各一條（候選符合類型、裝上會搬移、卸下、空清單文字、失敗退回）；另加卡片內容（名稱、Lv n/最高、描述、發動與消耗列）、依職業分組的標題。
   - 驗證：測試全綠。
