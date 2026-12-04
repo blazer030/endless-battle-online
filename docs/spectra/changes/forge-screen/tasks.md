@@ -91,7 +91,7 @@
 
 ## 4. 帳簿翻書
 
-- [ ] 4.1 帳簿翻書包裝（需求「Ledger book」；design「帳簿翻書沿用共用模組」）。
+- [x] 4.1 帳簿翻書包裝（需求「Ledger book」；design「帳簿翻書沿用共用模組」）。
   - 新增 `src/render/forgeLedgerBook.ts`，用 `createBookFlip` 播開書、闔書、翻頁：
     - 三本各自的封面、內側與紙頁收縮比例（Design Source）；
     - 闔著的位置 (195 − 111s, 上緣, 222s, 340s)。
