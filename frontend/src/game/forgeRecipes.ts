@@ -151,6 +151,7 @@ export const recipeCard = (
 
 export type RefineStoneRow = {
   readonly stone: InventoryItem
+  readonly ariaLabel: string
   readonly effect: string
   readonly owned: string
 }
@@ -166,6 +167,7 @@ const refineStones = (inventory: InventoryVo) =>
 export const refineStoneRows = (inventory: InventoryVo): RefineStoneRow[] =>
   refineStones(inventory).map((stone) => ({
     stone,
+    ariaLabel: `${stone.name}，持有 ${stone.quantity}`,
     effect: refineRangesText(stone),
     owned: `持有 ${stone.quantity}`,
   }))

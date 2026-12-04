@@ -154,7 +154,7 @@
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.4, 2.5, 5.2]
 
   - 實作紀錄：`RecipeLedger_*` 2 條（六個書籤與「防具」收四個部位、清單只出下緣提示）、`RecipeRow_*` 2 條（數量角標、材料「持有/需要」、可做次數與材料不足；鎖定寫任務、不寫可做）、`RecipeCard_*` 3 條（錢 2,500＋鐵礦 9 最多 2、做不了停用、鎖定停用並寫任務）、`Synthesize_*` 4 條（送次數、結果彈窗、重讀角色後櫃檯與書頁金錢都換新並交回、全失敗、再合成照卡上次數、`BAG_FULL` 寫成品分類）。「關閉時把最新角色交回」照商店做法：合成成功就重讀角色並交回（`onCharacterChange`），讀不到留舊的。配方列名稱（成品、成功率、鎖定的任務）放進 `recipeRow.ariaLabel`。材料照決定 c 只寫名字。卡片標頭共用 `ForgeCard`：先做結構性 commit（198c69e）把它改成收圖與標題。結果彈窗明細列的 key 改用索引（多種材料時第二列起標籤是空字串，原本會撞 key）。新色碼 `--forge-stepper-light`、`--forge-stepper-dark`（次數鈕，同設計 fg-qty）。變異確認：送錯次數、`BAG_FULL` 不帶分類、不交回角色、「最多」不設到上限、「再合成」不送、書籤不篩配方、不重讀角色，各自有測試轉紅。精鍊石書籤在 5.5 接上。畫面還沒實機看，6.2 一起對照。
-- [ ] 5.5 精鍊石同類與異類合成（需求「Refine stone merge card」「Result popup」「Do it again」「Cards stay open after an action」）。
+- [x] 5.5 精鍊石同類與異類合成（需求「Refine stone merge card」「Result popup」「Do it again」「Cards stay open after an action」）。
   - 先寫失敗測試：
     - 精鍊石書籤清單；同類／異類切換；
     - 同類組數與「已是最高級」；異類選對象、「Lv 2 起」、沒有對象的句子；
@@ -162,6 +162,8 @@
     - 結果彈窗（異類照 `obtained` 列出）；「再合成」；
     - 用完時卡片關閉。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.4, 2.5, 5.2]
+
+  - 實作紀錄：`StoneLedger_ListsRefineStonesByLevelThenKind`、`MergeCard_*` 4 條（Lv 1 只能同類、異類沒有對象、Lv 10 預設異類、異類預設第一個對象並可換、組數上限取兩種較少的）、`MergeSame_*` 2 條（送組數、卡片留著並照新背包更新；再合成照組數）、`Merge_UsedUpStoneClosesTheCard`、`MergeCross_SendsBothStonesAndListsWhatCameOut`、`Merge_BagFullNamesRefineStones`。精鍊石書籤接在 `RecipeLedger`（一格一列，列名稱放進 `refineStoneRows.ariaLabel`）；選中的那格以 inventoryId 記住。用完時卡片收起、結果彈窗留著（「再合成」停用、寫「精鍊石不夠了」），按「確定」才清掉選取。合成結果列的圖用目前那顆（精鍊石沒有內容圖，都是分類佔位圖）。變異確認：同類送錯組數、異類送錯對象、Lv 10 不預設異類、換不了對象、`BAG_FULL` 不帶分類、「再合成」不送，各自有測試轉紅；「用完後不清選取」只影響清單淡出的樣式（`shop-menu--picking`），照「樣式不寫測試」不另加測試。沒有新色碼（同類／異類切換沿用 `--forge-switch`、`--forge-switch-disabled`）。畫面還沒實機看，6.2 一起對照。
 
 ## 6. 舊外殼與收尾
 

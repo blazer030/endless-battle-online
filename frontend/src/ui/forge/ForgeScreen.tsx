@@ -32,6 +32,7 @@ import socketCover from "../../assets/forge/ledger-socket.webp"
 import synthesisCover from "../../assets/forge/ledger-synthesis.webp"
 import { EquipmentLedger } from "./EquipmentLedger"
 import type { ForgeAction } from "./forgeAction"
+import { MergeCard } from "./MergeCard"
 import { RecipeCard, type Synthesized } from "./RecipeCard"
 import { RecipeLedger } from "./RecipeLedger"
 import { RefineCard } from "./RefineCard"
@@ -54,6 +55,8 @@ export type ForgeScreenApi = Pick<
   | "unsocket"
   | "drill"
   | "synthesize"
+  | "mergeStones"
+  | "mergeCrossStones"
 >
 
 type Props = {
@@ -99,6 +102,7 @@ export const ForgeScreen = ({
   // 帳簿裡選中的那件（卡片打開）；換書籤、闔書時收起
   const [selected, setSelected] = useState<number | null>(null)
   const [selectedRecipe, setSelectedRecipe] = useState<string | null>(null)
+  const [selectedStone, setSelectedStone] = useState<number | null>(null)
   const [ledger, setLedger] = useState(0)
   const [book, setBook] = useState<BookState>(closedBook)
   const bookRef = useRef(book)
@@ -219,12 +223,14 @@ export const ForgeScreen = ({
   const turn = (target: number) => {
     setSelected(null)
     setSelectedRecipe(null)
+    setSelectedStone(null)
     send({ type: "turn", page: target }, (ledgerBook) => ledgerBook.turn())
   }
 
   const closeBook = () => {
     setSelected(null)
     setSelectedRecipe(null)
+    setSelectedStone(null)
     send({ type: "close" }, (ledgerBook) => ledgerBook.close(ledger, heightRef.current))
   }
 
@@ -335,6 +341,23 @@ export const ForgeScreen = ({
                   perform={perform}
                   onCharacter={changeCharacter}
                   onClose={() => setSelectedRecipe(null)}
+                />
+              )
+            }
+            selectedStone={selectedStone}
+            onSelectStone={(inventoryId) =>
+              setSelectedStone((current) => (current === inventoryId ? null : inventoryId))
+            }
+            renderStoneCard={(inventoryId) =>
+              data === null ? null : (
+                <MergeCard
+                  key={inventoryId}
+                  stoneId={inventoryId}
+                  inventory={data.inventory}
+                  mergeStones={api.mergeStones}
+                  mergeCrossStones={api.mergeCrossStones}
+                  perform={perform}
+                  onClose={() => setSelectedStone(null)}
                 />
               )
             }

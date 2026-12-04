@@ -206,6 +206,7 @@ describe("refineStoneRows", () => {
       ["白精鍊石LV2", "力量 +3～4", "持有 4"],
       ["黃精鍊石LV2", "力量 +3～4", "持有 3"],
     ])
+    expect(rows[0].ariaLabel).toBe("白精鍊石LV1，持有 5")
   })
 })
 
