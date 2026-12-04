@@ -1,5 +1,11 @@
 import { statLabel } from "./stats"
-import type { SkillOverviewVo, SkillSlotCommand } from "./skillOverview"
+import type {
+  LearnableSkill,
+  SkillDetailKind,
+  SkillOverviewVo,
+  SkillSlotCommand,
+  SkillType,
+} from "./skillOverview"
 
 // 與後端 SkillLoadout 相同：1～3 主動欄、4～5 被動欄；兩種欄位都不限職業，規則相同、只差欄位
 export type SlotNumber = 1 | 2 | 3 | 4 | 5
@@ -122,3 +128,112 @@ export const slotReasonText = translate({
   ACTIVE_IN_PASSIVE_SLOT: "被動欄只能放被動技能",
   PASSIVE_IN_ACTIVE_SLOT: "主動欄只能放主動技能",
 })
+
+// 技能列的一格：印章是技能名前兩字、空欄「空」；技能總覽讀不到時全部空白；
+// 提示泡泡寫名稱、等級與技能總覽給的條件句（空欄沒有提示）
+export type RailSeal = {
+  slot: SlotNumber
+  skillId: string | null
+  text: string
+  tooltip: { name: string; level: string; condition: string } | null
+}
+
+const sealText = (name: string) => name.slice(0, 2)
+
+export const skillRail = (overview: SkillOverviewVo | null): RailSeal[] =>
+  allSlots.map((slot) => {
+    if (overview === null) return { slot, skillId: null, text: "", tooltip: null }
+    const skillId = overview.slots.find((entry) => entry.slot === slot)?.skillId ?? null
+    const skill = overview.skills.find((candidate) => candidate.id === skillId)
+    if (skill === undefined) return { slot, skillId, text: "空", tooltip: null }
+    return {
+      slot,
+      skillId,
+      text: sealText(skill.name),
+      tooltip: { name: skill.name, level: `Lv ${skill.level}`, condition: skill.summary ?? "" },
+    }
+  })
+
+export type SlotCard = {
+  skillId: string
+  seal: string
+  name: string
+  level: string
+  description: string
+  trigger: string | null
+  cost: string | null
+  where: string | null
+}
+
+export type SlotSheet = {
+  title: string
+  current: SlotCard | null
+  groups: { jobName: string; cards: SlotCard[] }[]
+  emptyText: string | null
+}
+
+const rowText = (skill: LearnableSkill, kind: SkillDetailKind) =>
+  skill.rows?.find((row) => row.kind === kind)?.text ?? null
+
+const slotCard = (skill: LearnableSkill, overview: SkillOverviewVo): SlotCard => {
+  const placed = overview.slots.find((entry) => entry.skillId === skill.id)
+  return {
+    skillId: skill.id,
+    seal: sealText(skill.name),
+    name: skill.name,
+    level: `Lv ${skill.level}/${skill.maxLevel}`,
+    description: skill.description,
+    trigger: rowText(skill, "Trigger"),
+    cost: rowText(skill, "Cost"),
+    where: placed === undefined ? null : `欄位 ${placed.slot}`,
+  }
+}
+
+// 候選＝各職業已學（Lv 1 以上）、類型與欄位相符、不是這一格的技能，依職業分組
+export const slotSheet = (overview: SkillOverviewVo, slot: SlotNumber): SlotSheet => {
+  const slotType: SkillType = isActiveSlot(slot) ? "Active" : "Passive"
+  const typeText = slotType === "Active" ? "主動" : "被動"
+  const currentId = overview.slots.find((entry) => entry.slot === slot)?.skillId ?? null
+  const learned = (skill: LearnableSkill) => skill.level >= 1 && skill.slotType === slotType
+  const currentSkill = overview.jobs
+    .flatMap((job) => job.skills)
+    .find((skill) => skill.id === currentId)
+  const groups = overview.jobs
+    .map((job) => ({
+      jobName: job.jobName,
+      cards: job.skills
+        .filter((skill) => learned(skill) && skill.id !== currentId)
+        .map((skill) => slotCard(skill, overview)),
+    }))
+    .filter((group) => group.cards.length > 0)
+  return {
+    title: `欄位 ${slot}・${typeText}`,
+    current: currentSkill === undefined ? null : slotCard(currentSkill, overview),
+    groups,
+    emptyText:
+      groups.length > 0
+        ? null
+        : currentId === null
+          ? `還沒有學過${typeText}技能`
+          : `沒有其他學過的${typeText}技能`,
+  }
+}
+
+// 裝上：原本在別格的那一格清空
+export const equipSkill = (drafts: SlotDraft[], slot: SlotNumber, skillId: string) =>
+  setSlot(
+    drafts.map((draft) => (draft.skillId === skillId ? { ...draft, skillId: null } : draft)),
+    slot,
+    skillId,
+  )
+
+// 送出前先用 validateLoadout 檢查，後端會拒絕的就不送
+export const slotSave = (
+  drafts: SlotDraft[],
+  overview: SkillOverviewVo,
+): { ok: true; commands: SkillSlotCommand[] } | { ok: false; reasons: string[] } => {
+  const reasons = validateLoadout(drafts, overview)
+  return reasons.length > 0
+    ? { ok: false, reasons }
+    : { ok: true, commands: toSlotCommands(drafts) }
+}
