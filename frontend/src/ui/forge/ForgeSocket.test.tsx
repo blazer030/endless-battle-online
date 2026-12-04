@@ -104,6 +104,24 @@ test("SocketCard_DuplicateStoneIsDisabled", async () => {
   expect(inCard("鑲嵌 生命魔石")).toBeEnabled()
 })
 
+// 規格「Forge scroll hints」：展開孔讓卡內變長時，不用捲動就出現往下的箭頭；收起後消失
+test("SocketCard_ScrollHintFollowsTheExpandedHole", async () => {
+  await renderSocket(withInventory(baseInventory()))
+  openStaff()
+  const body = card().querySelector(".forge-card__body") as HTMLElement
+  Object.defineProperty(body, "clientHeight", { configurable: true, value: 300 })
+  Object.defineProperty(body, "scrollHeight", {
+    configurable: true,
+    get: () => body.querySelectorAll("button").length * 70,
+  })
+
+  fireEvent.click(inCard("孔 2 空孔"))
+  expect(screen.getByTestId("card-down")).toBeInTheDocument()
+
+  fireEvent.click(inCard("孔 2 空孔"))
+  expect(screen.queryByTestId("card-down")).not.toBeInTheDocument()
+})
+
 // 沒有魔石時那個孔寫一句話
 test("SocketCard_NoMagicStoneSaysSo", async () => {
   await renderSocket(withInventory(baseInventory([])))

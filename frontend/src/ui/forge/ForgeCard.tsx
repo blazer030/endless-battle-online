@@ -26,7 +26,8 @@ export const ForgeCard = ({
   children,
   footer,
 }: Props) => {
-  const { ref, hints, onScroll } = useScrollHints<HTMLDivElement>(picture)
+  // 卡內內容一變（展開孔、切換異類）就重算
+  const { ref, hints, onScroll } = useScrollHints<HTMLDivElement>(children)
   return (
     <section className="forge-card" role="group" aria-label={label}>
       <button
