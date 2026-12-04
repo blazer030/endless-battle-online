@@ -82,6 +82,7 @@ public static class ForgeEndpoints
         recipe.Id,
         recipe.ResultItemId,
         content.GetItem(recipe.ResultItemId).Name,
+        content.GetItem(recipe.ResultItemId).Category,
         recipe.ResultQuantity,
         recipe.Materials.Select(material => new RecipeMaterialResponse(material.ItemId, content.GetItem(material.ItemId).Name, material.Quantity)).ToList(),
         recipe.SuccessRate,

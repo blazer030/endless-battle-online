@@ -21,7 +21,7 @@
     - Merging refine stones of one kind：成對升級 → `StoneMergeTests.Merge_SameKindRaisesLevel`、`ForgeServiceTests.Merge_ConsumesPairsAndAddsNextLevel`；Lv10 不能合 → `Merge_SingleMaxLevelStoneReportsCannotMerge`、`Merge_CheckRejectsBadQuantityAndUnmergeableStones`；路由與不收錢 → 新增 `ForgeEndpointsTests.MergeStones_Route`。
     - Synthesizing from a recipe：材料每次扣、錢只收成功 → `SynthesisTests.Synthesis_ConsumesMaterialsEvenOnFailure`、`Synthesis_ChargesOnlySuccesses`、`ForgeServiceTests.Synthesis_ConsumesMaterialsAndChargesSuccesses`；錢要夠全部次數 → `Synthesis_CheckRequiresMoneyAndRoomForAllSuccesses`、`Synthesis_RequiresMoneyForAllAttempts`。
     - 新增的 4 個測試直接綠；反向驗證：拿掉 `RequireAuthorization` 時 8 條 401 全紅、鑽孔不扣鑽孔器時 `Drill_Route` 紅，還原後全綠。
-- [ ] 1.2 配方清單帶成品分類（需求「Recipe list」；design「配方清單加成品分類」）。
+- [x] 1.2 配方清單帶成品分類（需求「Recipe list」；design「配方清單加成品分類」）。
   - 先寫失敗測試 `ForgeEndpointsTests.Recipes_ReportResultCategory`：`test-forge-sword` 的 `resultCategory` 是 "Weapon"。
   - 再在 `RecipeResponse` 加 `ResultCategory`。
   - `dotnet build` 重產 `backend/openapi/`，同一個 commit 用 `pnpm generate:api` 重產 `frontend/src/api/schema.ts`（admin 有變化才重產）。

@@ -405,6 +405,7 @@ public sealed record RecipeResponse(
     string Id,
     string ResultItemId,
     string ResultName,
+    ItemCategory ResultCategory,
     int ResultQuantity,
     IReadOnlyList<RecipeMaterialResponse> Materials,
     int SuccessRate,

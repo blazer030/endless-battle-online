@@ -5307,6 +5307,7 @@
           "id",
           "resultItemId",
           "resultName",
+          "resultCategory",
           "resultQuantity",
           "materials",
           "successRate",
@@ -5323,6 +5324,9 @@
           },
           "resultName": {
             "type": "string"
+          },
+          "resultCategory": {
+            "$ref": "#/components/schemas/ItemCategory"
           },
           "resultQuantity": {
             "type": "integer",

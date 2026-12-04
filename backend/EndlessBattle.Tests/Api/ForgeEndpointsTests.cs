@@ -128,6 +128,18 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(("test-ore", "測試礦石", 3), (material.GetProperty("itemId").GetString(), material.GetProperty("name").GetString(), material.GetProperty("quantity").GetInt32()));
     }
 
+    // 前端沒有道具表，配方要帶成品分類才排得進書籤
+    [Fact]
+    public async Task Recipes_ReportResultCategory()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var recipes = (await client.GetFromJsonAsync<JsonElement>("/api/forge/recipes", CancellationToken)).EnumerateArray();
+
+        Assert.Equal("Weapon", recipes.Single(recipe => recipe.GetProperty("id").GetString() == "test-forge-sword").GetProperty("resultCategory").GetString());
+    }
+
     [Fact]
     public async Task Recipes_ReportRequiredMissionState()
     {

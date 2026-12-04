@@ -3086,6 +3086,7 @@ export interface components {
             id: string;
             resultItemId: string;
             resultName: string;
+            resultCategory: components["schemas"]["ItemCategory"];
             /** Format: int32 */
             resultQuantity: number;
             materials: components["schemas"]["RecipeMaterialResponse"][];
