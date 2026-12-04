@@ -34,6 +34,8 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
     useSafeStone: false,
   })
   const [popup, setPopup] = useState<ForgeResultPopup | null>(null)
+  // 上一次用的精鍊石，「再精鍊」換成別種時寫出來
+  const [usedStoneName, setUsedStoneName] = useState("")
   const card = refineCard(inventory, item, selection)
 
   const go = async () => {
@@ -49,6 +51,7 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
     if (result === null) return
     const after = findForgeItem(result.inventory, before.inventoryId)
     if (after === null) return
+    setUsedStoneName(stone.name)
     setPopup(
       refineResult({
         before,
@@ -160,7 +163,7 @@ export const RefineCard = ({ item, inventory, worn, refine, perform, onClose }: 
       {popup !== null && (
         <ForgeResultDialog
           popup={popup}
-          again={refineAgain(card, item)}
+          again={refineAgain(card, item, usedStoneName)}
           onAgain={() => {
             setPopup(null)
             void go()

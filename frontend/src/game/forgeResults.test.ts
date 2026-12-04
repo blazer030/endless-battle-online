@@ -333,11 +333,22 @@ describe("再一次", () => {
       useSafeStone: false,
     })
 
-    expect(refineAgain(card, refined)).toEqual({
+    expect(refineAgain(card, refined, "紅精鍊石LV2")).toEqual({
       label: "再精鍊",
       next: "下一次　+2 → +3・成功率 71%",
       disabled: false,
     })
+  })
+
+  it("再精鍊：選的那種用完、下一次改用別種時寫出來", () => {
+    const card = refineCard(makeInventory([refined, redLevel3]), refined, {
+      stoneId: "white-3",
+      useSafeStone: false,
+    })
+
+    expect(refineAgain(card, refined, "白精鍊石LV3").next).toBe(
+      "下一次　+2 → +3・成功率 71%・改用 紅精鍊石LV3",
+    )
   })
 
   it("再精鍊：到上限或沒有石頭時停用並寫原因", () => {
@@ -351,12 +362,12 @@ describe("再一次", () => {
       useSafeStone: false,
     })
 
-    expect(refineAgain(maxCard, atMax)).toEqual({
+    expect(refineAgain(maxCard, atMax, "紅精鍊石LV3")).toEqual({
       label: "再精鍊",
       next: "已達上限 +3",
       disabled: true,
     })
-    expect(refineAgain(noStone, refined)).toEqual({
+    expect(refineAgain(noStone, refined, "紅精鍊石LV3")).toEqual({
       label: "再精鍊",
       next: "背包裡沒有 Lv 3 精鍊石。",
       disabled: true,
@@ -414,17 +425,36 @@ describe("再一次", () => {
     const one = refineStone(1, "white-1", "白精鍊石LV1", 1, 1)
     const selection = { mode: "same" as const, partnerId: null, pairs: 2 }
 
-    expect(mergeAgain(mergeCard(makeInventory([white]), white, selection))).toEqual({
+    expect(mergeAgain(mergeCard(makeInventory([white]), white, selection), null)).toEqual({
       label: "再合成",
       next: "下一次　2 組・用掉 4 顆",
       disabled: false,
     })
-    expect(mergeAgain(mergeCard(makeInventory([one]), one, selection))).toEqual({
+    expect(mergeAgain(mergeCard(makeInventory([one]), one, selection), null)).toEqual({
       label: "再合成",
       next: "精鍊石不夠了",
       disabled: true,
     })
-    expect(mergeAgain(null)).toEqual({ label: "再合成", next: "精鍊石不夠了", disabled: true })
+    expect(mergeAgain(null, null)).toEqual({
+      label: "再合成",
+      next: "精鍊石不夠了",
+      disabled: true,
+    })
+  })
+
+  it("再異類合成：對象用完、下一次改用別種時寫出來", () => {
+    const white = refineStone(1, "white-3", "白精鍊石LV3", 3, 4)
+    const blue = refineStone(2, "blue-3", "藍精鍊石LV3", 3, 4)
+    const card = mergeCard(makeInventory([white, blue]), white, {
+      mode: "cross",
+      partnerId: 9,
+      pairs: 1,
+    })
+
+    expect(mergeAgain(card, "yellow-3").next).toBe(
+      "下一次　1 組・兩種各用掉 1 顆・改用 藍精鍊石LV3",
+    )
+    expect(mergeAgain(card, "blue-3").next).toBe("下一次　1 組・兩種各用掉 1 顆")
   })
 })
 

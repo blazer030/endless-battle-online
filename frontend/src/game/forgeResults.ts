@@ -3,7 +3,7 @@ import { refineRangesText } from "./bagText"
 import { DrillSuccessPercent, type ObtainedItemVo, type RecipeVo } from "./forge"
 import type { RecipeCard, MergeCard } from "./forgeRecipes"
 import { holeGems, type RefineCard, type SocketCard } from "./forgeCards"
-import { nextLevelName } from "./forgeRecipes"
+import { nextLevelName, stoneSeries } from "./forgeRecipes"
 import { formatNumber } from "./format"
 import {
   bagItems,
@@ -260,13 +260,26 @@ export type AgainLine = {
   readonly disabled: boolean
 }
 
-export const refineAgain = (card: RefineCard, item: InventoryItem): AgainLine => {
+// 上一次用的那種用完、下一次改用別種時，那行最後寫「・改用 X」
+const switchedTo = (name: string | null, changed: boolean) =>
+  name !== null && changed ? `・改用 ${name}` : ""
+
+export const refineAgain = (
+  card: RefineCard,
+  item: InventoryItem,
+  usedStoneName: string,
+): AgainLine => {
   const label = "再精鍊"
   if (card.rate === null) return { label, next: `已達上限 +${item.refineMax}`, disabled: true }
   if (card.emptyText !== null) return { label, next: card.emptyText, disabled: true }
+  const stone = card.selectedStone
+  const switched = switchedTo(
+    stone?.name ?? null,
+    stone !== null && stoneSeries(stone.name) !== stoneSeries(usedStoneName),
+  )
   return {
     label,
-    next: `下一次\u3000${card.current} → ${card.next}・${card.rate}`,
+    next: `下一次\u3000${card.current} → ${card.next}・${card.rate}${switched}`,
     disabled: false,
   }
 }
@@ -294,11 +307,16 @@ export const synthesisAgain = (card: RecipeCard): AgainLine => {
   return { label, next: `下一次\u3000${card.count} 次・最多 ${card.cost}`, disabled: false }
 }
 
-// 精鍊石用完時卡片已關，傳 null
-export const mergeAgain = (card: MergeCard | null): AgainLine => {
+// 精鍊石用完時卡片已關，傳 null；usedPartnerItemId 是上一次異類合成的對象（同類傳 null）
+export const mergeAgain = (card: MergeCard | null, usedPartnerItemId: string | null): AgainLine => {
   const label = "再合成"
   if (card === null || card.sealDisabled) return { label, next: "精鍊石不夠了", disabled: true }
-  return { label, next: `下一次\u3000${card.pairs} 組・${card.used}`, disabled: false }
+  const partner = card.partner
+  const switched = switchedTo(
+    partner?.name ?? null,
+    partner !== null && usedPartnerItemId !== null && partner.itemId !== usedPartnerItemId,
+  )
+  return { label, next: `下一次\u3000${card.pairs} 組・${card.used}${switched}`, disabled: false }
 }
 
 const ConnectionFailedText = "連線失敗"

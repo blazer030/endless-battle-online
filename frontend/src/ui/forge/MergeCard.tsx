@@ -44,6 +44,8 @@ export const MergeCard = ({
     pairs: 1,
   }))
   const [popup, setPopup] = useState<ForgeResultPopup | null>(null)
+  // 上一次異類合成的對象，「再合成」換成別種時寫出來
+  const [usedPartnerId, setUsedPartnerId] = useState<string | null>(null)
   const card = stone === null ? null : mergeCard(inventory, stone, selection)
 
   const choose = (change: Partial<MergeSelection>) =>
@@ -58,8 +60,9 @@ export const MergeCard = ({
         (value) => value.inventory,
         "RefineStone",
       )
-      if (outcome !== null)
-        setPopup(sameMergeResult({ stone, pairs: used, after: outcome.inventory }))
+      if (outcome === null) return
+      setUsedPartnerId(null)
+      setPopup(sameMergeResult({ stone, pairs: used, after: outcome.inventory }))
       return
     }
     const partner = card.partner
@@ -69,15 +72,16 @@ export const MergeCard = ({
       (value) => value.inventory,
       "RefineStone",
     )
-    if (outcome !== null)
-      setPopup(
-        crossMergeResult({
-          firstName: stone.name,
-          secondName: partner.name,
-          pairs: used,
-          obtained: outcome.obtained,
-        }),
-      )
+    if (outcome === null) return
+    setUsedPartnerId(partner.itemId)
+    setPopup(
+      crossMergeResult({
+        firstName: stone.name,
+        secondName: partner.name,
+        pairs: used,
+        obtained: outcome.obtained,
+      }),
+    )
   }
 
   const closePopup = () => {
@@ -198,7 +202,7 @@ export const MergeCard = ({
       {popup !== null && (
         <ForgeResultDialog
           popup={popup}
-          again={mergeAgain(card)}
+          again={mergeAgain(card, usedPartnerId)}
           onAgain={() => {
             setPopup(null)
             void go()
