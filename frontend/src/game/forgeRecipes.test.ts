@@ -81,6 +81,27 @@ describe("makeCount", () => {
     expect(makeCount(recipe("a", "Weapon"), inventory, 5000)).toBe(0)
   })
 
+  it("同一種材料寫兩條時加總", () => {
+    const doubled = recipe("a", "Weapon", {
+      materials: [
+        { itemId: "ore", name: "鐵礦", quantity: 2 },
+        { itemId: "ore", name: "鐵礦", quantity: 2 },
+      ],
+    })
+
+    expect(makeCount(doubled, makeInventory([ore(9)]), 999_999)).toBe(2)
+    const row = recipeRow(doubled, makeInventory([ore(3)]), 999_999)
+    expect([row.status, row.materials.map((material) => material.short)]).toEqual([
+      "材料不足",
+      [true, true],
+    ])
+    expect(
+      recipeCard(doubled, makeInventory([ore(3)]), 999_999, 1).materials.map(
+        (material) => material.short,
+      ),
+    ).toEqual([true, true])
+  })
+
   it("最多 99 次", () => {
     expect(makeCount(recipe("a", "Weapon"), makeInventory([ore(99 * 3 + 3)]), 999_999)).toBe(99)
   })

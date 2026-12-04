@@ -50,19 +50,27 @@ const lockText = (recipe: RecipeVo) =>
     ? `需完成「${recipe.requiredMission.title}」`
     : null
 
+// 每次要用掉的量：同一種材料寫好幾條時加總（同後端）
+const neededPerAttempt = (recipe: RecipeVo) => {
+  const needed = new Map<string, number>()
+  for (const material of recipe.materials)
+    needed.set(material.itemId, (needed.get(material.itemId) ?? 0) + material.quantity)
+  return needed
+}
+
 // 錢以全部成功估；材料不論成敗都會用掉；只算背包
 export const makeCount = (recipe: RecipeVo, inventory: InventoryVo, money: number) =>
   Math.min(
     MaxSynthesisAttempts,
     Math.floor(money / recipe.costPerAttempt),
-    ...recipe.materials.map((material) =>
-      Math.floor(countInBag(inventory, material.itemId) / material.quantity),
+    ...Array.from(neededPerAttempt(recipe), ([itemId, quantity]) =>
+      Math.floor(countInBag(inventory, itemId) / quantity),
     ),
   )
 
 const materialsShort = (recipe: RecipeVo, inventory: InventoryVo, attempts: number) =>
-  recipe.materials.some(
-    (material) => countInBag(inventory, material.itemId) < material.quantity * attempts,
+  Array.from(neededPerAttempt(recipe)).some(
+    ([itemId, quantity]) => countInBag(inventory, itemId) < quantity * attempts,
   )
 
 export type RecipeRow = {
@@ -87,6 +95,7 @@ export const recipeRow = (recipe: RecipeVo, inventory: InventoryVo, money: numbe
         ? "材料不足"
         : "金錢不足"
   const lock = lockText(recipe)
+  const needed = neededPerAttempt(recipe)
   return {
     ariaLabel: `${recipe.resultName}，成功率 ${recipe.successRate}%${lock === null ? "" : `，${lock}`}`,
     quantityLabel: recipe.resultQuantity > 1 ? `×${recipe.resultQuantity}` : null,
@@ -94,7 +103,7 @@ export const recipeRow = (recipe: RecipeVo, inventory: InventoryVo, money: numbe
       const owned = countInBag(inventory, material.itemId)
       return {
         text: `${material.name} ${owned}/${material.quantity}`,
-        short: owned < material.quantity,
+        short: owned < (needed.get(material.itemId) ?? material.quantity),
       }
     }),
     rate: `${recipe.successRate}%`,
@@ -130,6 +139,7 @@ export const recipeCard = (
 ): RecipeCard => {
   const maximum = makeCount(recipe, inventory, money)
   const attempts = clampCount(count, maximum)
+  const needed = neededPerAttempt(recipe)
   return {
     rate: `成功率 ${recipe.successRate}%`,
     materials: recipe.materials.map((material) => {
@@ -138,7 +148,7 @@ export const recipeCard = (
         name: material.name,
         need: `需 ${material.quantity} × ${attempts}`,
         owned: `持有 ${owned}`,
-        short: owned < material.quantity * attempts,
+        short: owned < (needed.get(material.itemId) ?? material.quantity) * attempts,
       }
     }),
     count: attempts,
