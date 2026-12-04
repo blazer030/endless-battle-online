@@ -497,6 +497,25 @@
   --adventure-tip-rgb: 40 28 14;
   --adventure-tip-text: #fbf3e2;
   --adventure-tip-shadow-rgb: 40 30 18;
+  /* 冒險頁舞台：影子、名牌、傷害數字、技能牌、升級、掉落 */
+  --adventure-shadow-rgb: 60 50 30;
+  --adventure-plate-rim: #e2d2ae;
+  --adventure-plate-level: #7a6446;
+  --adventure-damage-text: #fff7e0;
+  --adventure-damage-edge: #7a2e12;
+  --adventure-damage-glow-rgb: 255 160 60;
+  --adventure-hurt-text: #ffe4da;
+  --adventure-hurt-edge: #6a1408;
+  --adventure-skill-plate-text: #fff2d6;
+  --adventure-skill-plate-rgb: 30 18 8;
+  --adventure-skill-plate-rim: #c9a464;
+  --adventure-level-up-text: #fff2c0;
+  --adventure-level-up-edge: #7a4a08;
+  --adventure-level-up-glow-rgb: 255 200 80;
+  --adventure-hero-glow-rgb: 255 214 110;
+  --adventure-level-glow-text: #b07a00;
+  --adventure-drop-text: #fff0c0;
+  --adventure-drop-edge: #5a3a08;
   --stage-backdrop: var(--ink);
   --font-serif: "Noto Serif TC", serif;
   --font-number: "Cinzel", serif;

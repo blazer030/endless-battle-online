@@ -52,7 +52,7 @@
 - [x] 5.3 [after: 5.2] 狀態框與技能列（需求「Status box」「Skill rail」）。打開時讀 `GET /api/skills`；讀不到時印章空白、點了不開面板。
   - 先寫失敗測試：名字、職業、Lv、金錢千分位、三條的「目前 / 上限」；金錢在獎勵播出時才變；SP 跟著主角技能事件；印章兩個字與「空」；主角施展時該格發光（class）；滑過與長按出提示、內容是名稱 Lv 與條件句；沒有冷卻數字。
   - 驗證：測試全綠。
-- [ ] 5.4 [after: 5.3] 舞台：一般戰鬥（需求「Battle presentation」；design「舞台改用 DOM，移除 Pixi 對戰舞台」）。DOM 舞台：背景（`contentAssets` 的戰鬥背景）、共用主角圖朝右、共用怪物圖朝左、名牌（名稱、Lv、HP 條）、出手與被打、落空、技能牌、掉落逐一飄起、升級。動畫時長放 `frontend/src/motion/timings.ts`。
+- [x] 5.4 [after: 5.3] 舞台：一般戰鬥（需求「Battle presentation」；design「舞台改用 DOM，移除 Pixi 對戰舞台」）。DOM 舞台：背景（`contentAssets` 的戰鬥背景）、共用主角圖朝右、共用怪物圖朝左、名牌（名稱、Lv、HP 條）、出手與被打、落空、技能牌、掉落逐一飄起、升級。動畫時長放 `frontend/src/motion/timings.ts`。
   - 先寫失敗測試 `ui/adventure/AdventureStage.test.tsx`：名牌顯示名稱、「Lv 2」與滿血；不同職業、不同怪物都是同一張圖；被打後 HP 條與傷害數字；落空沒有數字；技能牌寫技能名；兩件掉落依序出現；升級顯示「升級！」；第一場遭遇前與通行證到期時沒有怪物與名牌。
   - 驗證：測試全綠（位置、顏色不測）。
 - [ ] 5.5 [after: 5.4] 舞台：其餘狀態（需求「Battle presentation」）。倒下與住宿牌（倒數）、逃跑、膠著、喝恢復道具、寵物（名牌、代擋量條、「擋 N」、退場）、寵物攻擊的第二個數字、NPC 名牌與對話泡泡、任務達成與捕捉成功緞帶（3 秒）。

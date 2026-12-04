@@ -2,8 +2,10 @@ import { vi } from "vitest"
 import {
   AdvanceVo,
   AdventureOfflineVo,
+  type AttackEvent,
   type BattleEvent,
   type EncounterEvent,
+  type LevelUpEvent,
   type OfflineReport,
   type RewardEvent,
   type SkillEvent,
@@ -68,6 +70,37 @@ export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEve
   petName: null,
   petMonsterId: null,
   petGuard: null,
+  ...overrides,
+})
+
+// 主角砍史萊姆 74；怪物出手改 attacker
+export const attack = (overrides: Partial<AttackEvent> = {}): AttackEvent => ({
+  type: "attack",
+  atSeconds: 1,
+  attacker: "Player",
+  kind: "Physical",
+  hit: true,
+  critical: false,
+  damage: 74,
+  elementMultiplier: 1,
+  targetHealthPointsAfter: 46,
+  stunned: false,
+  ...overrides,
+})
+
+export const levelUp = (overrides: Partial<LevelUpEvent> = {}): LevelUpEvent => ({
+  type: "levelUp",
+  atSeconds: 2,
+  newLevel: 10,
+  growth: {
+    strength: 2,
+    intelligence: 1,
+    life: 1,
+    vitality: 1,
+    agility: 1,
+    charisma: 0,
+    faith: 0,
+  },
   ...overrides,
 })
 

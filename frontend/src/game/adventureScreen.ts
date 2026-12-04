@@ -20,3 +20,6 @@ export const adventureLayout = (stageHeight: number) => {
     groundLine: pictureHeight - GroundAboveStagePictureBottom,
   }
 }
+
+// 升級時主角頭上的字
+export const LevelUpText = "升級！"

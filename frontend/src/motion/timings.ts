@@ -85,3 +85,14 @@ export const AdventureRoundMilliseconds = 800
 export const SkillSealGlowMilliseconds = AdventureRoundMilliseconds
 // 手機長按技能印章這麼久才出提示泡泡
 export const LongPressMilliseconds = 500
+// 舞台：打倒怪物後掉落的道具名一個一個飄起
+export const DropFloatIntervalMilliseconds = 450
+// 每個道具名從怪物身上飄起到淡出
+export const DropFloatMilliseconds = 3_000
+// 升級：主角頭上「升級！」與狀態框的 Lv 發光
+export const LevelUpMilliseconds = 3_000
+// 升級期間狀態框的 Lv 一明一暗的週期
+export const LevelGlowPulseMilliseconds = 1_000
+// 怪物被打倒後淡出、名牌收起
+export const MonsterFadeMilliseconds = 1_000
+export const PlateFadeMilliseconds = 600

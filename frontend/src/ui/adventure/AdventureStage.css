@@ -1,0 +1,435 @@
+/* 冒險頁舞台（AdventureFit .av-hero／.av-mon／.av-plate）：人物腳底貼地面線；出手一回合（--adventure-round-duration） */
+.adventure-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.adventure-shadow {
+  position: absolute;
+  top: calc(var(--adventure-ground-line) - 8px);
+  height: 16px;
+  border-radius: 50%;
+  background: rgb(var(--adventure-shadow-rgb) / 0.22);
+}
+
+.adventure-shadow--hero {
+  left: 34px;
+  width: 100px;
+}
+
+.adventure-shadow--monster {
+  left: 256px;
+  width: 108px;
+}
+
+.adventure-hero,
+.adventure-monster {
+  position: absolute;
+}
+
+.adventure-hero img,
+.adventure-monster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+.adventure-hero {
+  left: 14px;
+  top: calc(var(--adventure-ground-line) - 132px);
+  width: 132px;
+  height: 132px;
+}
+
+.adventure-monster {
+  left: 246px;
+  top: calc(var(--adventure-ground-line) - 118px);
+  width: 124px;
+  height: 118px;
+}
+
+/* 主角前衝 34、怪物往左撲 26 */
+.adventure-hero--lunging {
+  animation: adventure-hero-lunge var(--adventure-round-duration) ease-out;
+}
+
+@keyframes adventure-hero-lunge {
+  0% {
+    transform: translateX(0);
+  }
+  20%,
+  35% {
+    transform: translateX(34px);
+  }
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.adventure-monster--lunging {
+  animation: adventure-monster-lunge var(--adventure-round-duration) ease-out;
+}
+
+@keyframes adventure-monster-lunge {
+  0% {
+    transform: translateX(0);
+  }
+  25%,
+  40% {
+    transform: translateX(-26px);
+  }
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* 怪物被打：閃白、往右後退 9；主角被打：抖、閃紅 */
+img.adventure-monster--hit {
+  animation: adventure-monster-hit var(--adventure-round-duration);
+}
+
+@keyframes adventure-monster-hit {
+  0%,
+  18% {
+    transform: translateX(0);
+    filter: none;
+  }
+  24% {
+    transform: translateX(9px);
+    filter: brightness(2.4) saturate(0.2);
+  }
+  34% {
+    transform: translateX(-4px);
+    filter: brightness(1.4);
+  }
+  48%,
+  100% {
+    transform: translateX(0);
+    filter: none;
+  }
+}
+
+img.adventure-hero--hit {
+  animation: adventure-hero-hit var(--adventure-round-duration);
+}
+
+@keyframes adventure-hero-hit {
+  0%,
+  26% {
+    transform: translateX(0);
+    filter: none;
+  }
+  32% {
+    transform: translateX(-6px);
+    filter: brightness(1.4) sepia(0.6) hue-rotate(-30deg) saturate(3);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  54%,
+  100% {
+    transform: translateX(0);
+    filter: none;
+  }
+}
+
+/* 打倒後怪物灰掉往下淡出、名牌收起 */
+/* 怪物、影子與名牌共用 */
+.adventure-defeated {
+  animation: adventure-monster-down var(--adventure-monster-fade-duration) forwards;
+}
+
+.adventure-plate.adventure-defeated {
+  animation-duration: var(--adventure-plate-fade-duration);
+}
+
+.adventure-shadow.adventure-defeated {
+  animation-duration: var(--adventure-monster-fade-duration);
+}
+
+@keyframes adventure-monster-down {
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: grayscale(1);
+  }
+}
+
+.adventure-plate {
+  position: absolute;
+  left: 222px;
+  top: calc(var(--adventure-ground-line) - 172px);
+  width: 148px;
+  box-sizing: border-box;
+  padding: 6px 11px 8px;
+  border-radius: 7px;
+  background: rgb(var(--town-wash-rgb) / 0.92);
+  border: 1px solid var(--adventure-plate-rim);
+  box-shadow: 0 2px 6px rgb(var(--town-shadow-rgb) / 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.adventure-plate__name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.adventure-plate__name b {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adventure-plate__name small {
+  font-family: var(--font-number);
+  font-size: 11px;
+  color: var(--adventure-plate-level);
+}
+
+.adventure-plate__bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--town-bar-rgb) / 0.16);
+  overflow: hidden;
+}
+
+.adventure-plate__bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--town-hp-light), var(--town-hp));
+  transition: width var(--adventure-plate-fade-duration);
+}
+
+/* 白色掉血段：被打的那一下亮起再淡掉 */
+.adventure-plate__bar em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--white);
+  opacity: 0;
+  animation: adventure-chunk var(--adventure-round-duration);
+}
+
+@keyframes adventure-chunk {
+  0%,
+  18% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.95;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 傷害數字：怪物頭上、主角頭上往上飄 */
+.adventure-damage {
+  position: absolute;
+  opacity: 0;
+  font-family: var(--font-number);
+  font-size: 26px;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: adventure-damage var(--adventure-round-duration) forwards;
+}
+
+.adventure-damage--monster {
+  left: 286px;
+  top: calc(var(--adventure-ground-line) - 108px);
+  color: var(--adventure-damage-text);
+  text-shadow:
+    0 0 2px var(--adventure-damage-edge),
+    0 0 2px var(--adventure-damage-edge),
+    0 2px 2px var(--adventure-damage-edge),
+    0 0 8px rgb(var(--adventure-damage-glow-rgb) / 0.7);
+}
+
+.adventure-damage--hero {
+  left: 58px;
+  top: calc(var(--adventure-ground-line) - 150px);
+  font-size: 22px;
+  color: var(--adventure-hurt-text);
+  text-shadow:
+    0 0 2px var(--adventure-hurt-edge),
+    0 0 2px var(--adventure-hurt-edge),
+    0 2px 2px var(--adventure-hurt-edge);
+}
+
+@keyframes adventure-damage {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  28% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.15);
+  }
+  38% {
+    transform: translateY(-10px) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(-26px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-32px);
+  }
+}
+
+/* 主角的技能牌：頭上的小深色牌 */
+.adventure-skill-plate {
+  position: absolute;
+  left: 30px;
+  top: calc(var(--adventure-ground-line) - 160px);
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  color: var(--adventure-skill-plate-text);
+  background: rgb(var(--adventure-skill-plate-rgb) / 0.82);
+  box-shadow: inset 0 0 0 1px var(--adventure-skill-plate-rim);
+  animation: adventure-skill-plate var(--adventure-round-duration) forwards;
+}
+
+@keyframes adventure-skill-plate {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  15%,
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 升級：主角頭上「升級！」、主角發金光 */
+.adventure-level-up {
+  position: absolute;
+  left: 18px;
+  top: calc(var(--adventure-ground-line) - 172px);
+  width: 132px;
+  text-align: center;
+  animation: adventure-level-up var(--adventure-level-up-duration) forwards;
+}
+
+.adventure-level-up b {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--adventure-level-up-text);
+  text-shadow:
+    0 0 2px var(--adventure-level-up-edge),
+    0 0 2px var(--adventure-level-up-edge),
+    0 2px 3px var(--adventure-level-up-edge),
+    0 0 14px rgb(var(--adventure-level-up-glow-rgb) / 0.9);
+}
+
+@keyframes adventure-level-up {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.7);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08);
+  }
+  16% {
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.adventure-hero--leveled img {
+  filter: drop-shadow(0 0 10px rgb(var(--adventure-hero-glow-rgb) / 0.95));
+}
+
+/* 掉落：道具名從怪物身上一個一個飄起，左右錯開 */
+.adventure-drops {
+  position: absolute;
+  left: 236px;
+  top: calc(var(--adventure-ground-line) - 70px);
+  width: 150px;
+  display: flex;
+  justify-content: center;
+}
+
+.adventure-drops span {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--adventure-drop-text);
+  opacity: 0;
+  text-shadow:
+    0 0 2px var(--adventure-drop-edge),
+    0 0 2px var(--adventure-drop-edge),
+    0 1px 2px var(--adventure-drop-edge);
+  animation: adventure-drop var(--adventure-drop-duration) forwards;
+}
+
+.adventure-drops span:nth-child(3n + 1) {
+  margin-left: -24px;
+}
+
+.adventure-drops span:nth-child(3n + 2) {
+  margin-left: 22px;
+}
+
+.adventure-drops span:nth-child(3n) {
+  margin-left: -10px;
+}
+
+@keyframes adventure-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-46px);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: translateY(-54px);
+  }
+}

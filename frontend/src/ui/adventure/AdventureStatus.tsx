@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import type { StageState } from "../../game/stageModel"
-import { SkillSealGlowMilliseconds } from "../../motion/timings"
+import { LevelGlowPulseMilliseconds, SkillSealGlowMilliseconds } from "../../motion/timings"
 import purse from "../../assets/town/purse.webp"
 import "./AdventureStatus.css"
 
@@ -29,7 +29,14 @@ const Bar = ({ label, tone, value, maximum, loaded }: BarProps) => {
   )
 }
 
-type Props = { character: CharacterVo; stage: StageState; loaded: boolean; children: ReactNode }
+// levelGlowing：剛升級，Lv 發金光
+type Props = {
+  character: CharacterVo
+  stage: StageState
+  loaded: boolean
+  levelGlowing: boolean
+  children: ReactNode
+}
 
 // HP、SP 跟著播出的出手、喝藥、住宿走；第一場遭遇播出前用角色資料
 const vitals = (character: CharacterVo, stage: StageState) =>
@@ -48,14 +55,17 @@ const vitals = (character: CharacterVo, stage: StageState) =>
       }
 
 // children 是技能列，排在三條下面
-export const AdventureStatus = ({ character, stage, loaded, children }: Props) => {
+export const AdventureStatus = ({ character, stage, loaded, levelGlowing, children }: Props) => {
   const { health, maxHealth, mana, maxMana } = vitals(character, stage)
   return (
     <section
       className={`adventure-status${loaded ? "" : " adventure-status--loading"}`}
       aria-label="角色狀態"
       style={
-        { "--adventure-seal-glow-duration": `${SkillSealGlowMilliseconds}ms` } as CSSProperties
+        {
+          "--adventure-seal-glow-duration": `${SkillSealGlowMilliseconds}ms`,
+          "--adventure-level-glow-duration": `${LevelGlowPulseMilliseconds}ms`,
+        } as CSSProperties
       }
     >
       <div className="adventure-status__top">
@@ -63,7 +73,9 @@ export const AdventureStatus = ({ character, stage, loaded, children }: Props) =
           <b>{character.name}</b>
           <span className="adventure-status__job">
             {character.jobName}{" "}
-            <span className="adventure-status__level">{`Lv ${character.level}`}</span>
+            <span
+              className={`adventure-status__level${levelGlowing ? " adventure-status__level--glowing" : ""}`}
+            >{`Lv ${character.level}`}</span>
           </span>
           <span className="adventure-status__money">
             <img src={purse} alt="" />

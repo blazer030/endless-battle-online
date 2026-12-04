@@ -53,6 +53,19 @@
   color: var(--town-teal);
 }
 
+/* 剛升級：Lv 發金光、一明一暗 */
+.adventure-status__level--glowing {
+  color: var(--adventure-level-glow-text);
+  text-shadow: 0 0 8px rgb(var(--adventure-level-up-glow-rgb) / 0.9);
+  animation: adventure-level-glow var(--adventure-level-glow-duration) ease-in-out infinite;
+}
+
+@keyframes adventure-level-glow {
+  50% {
+    text-shadow: 0 0 2px rgb(var(--adventure-level-up-glow-rgb) / 0.4);
+  }
+}
+
 .adventure-status__money {
   display: flex;
   align-items: center;

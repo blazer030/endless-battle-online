@@ -5,14 +5,9 @@ import type { AdvanceVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import type { SkillOverviewVo } from "../../game/skillOverview"
 import { skillRail, slotSheet, type SlotNumber } from "../../game/skills"
-import {
-  applyToStage,
-  initialStageState,
-  stageCuesFor,
-  type StageState,
-} from "../../game/stageModel"
+import { applyToStage, initialStageState, type StageState } from "../../game/stageModel"
 import { areaPassLine, locationTitle, type AreaPass } from "../../game/world"
-import { CountdownTickMilliseconds, SkillSealGlowMilliseconds } from "../../motion/timings"
+import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
 import { TownBonuses } from "../town/TownBonuses"
 import { adventureLayout } from "../../game/adventureScreen"
@@ -20,6 +15,8 @@ import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
 import { useContentArtUrl } from "../useContentArtUrl"
 import { AdventureSkillRail } from "./AdventureSkillRail"
+import { AdventureStage } from "./AdventureStage"
+import { useStageMarks } from "./useStageMarks"
 import { AdventureStatus } from "./AdventureStatus"
 import { useAdventureLoop } from "../useAdventureLoop"
 import "./AdventureScreen.css"
@@ -81,13 +78,12 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
       isCurrent = false
     }
   }, [api])
-  // 正在施展的主角技能；那一格印章發光一回合
-  const [castSkill, setCastSkill] = useState<{ skillId: string; at: number } | null>(null)
-  useEffect(() => {
-    if (castSkill === null) return
-    const timer = setTimeout(() => setCastSkill(null), SkillSealGlowMilliseconds)
-    return () => clearTimeout(timer)
-  }, [castSkill])
+  // 舞台的一次性提示；主角施展的技能那一格印章跟著技能牌發光
+  const { marks, show } = useStageMarks()
+  const castSkillId = marks.reduce<string | null>(
+    (latest, mark) => (mark.cue.type === "skill" ? mark.cue.skillId : latest),
+    null,
+  )
   // 同時只開一張：地圖、設定或技能欄位
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [bonusOpen, setBonusOpen] = useState(false)
@@ -128,23 +124,20 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         style={{ backgroundImage: `url("${background}")` } as CSSProperties}
       />
       <div className="adventure-lower" />
-      {!loaded && <InkDots className="adventure-waiting" label="讀取中" />}
+      {/* 讀取中舞台只有背景 */}
+      {loaded ? (
+        <AdventureStage state={stage} marks={marks} passExpired={passLine?.expired === true} />
+      ) : (
+        <InkDots className="adventure-waiting" label="讀取中" />
+      )}
       {!leaving && (
         <AdventureLoop
           api={api}
           playback={playback}
           onItems={(items) => {
-            setStage((current) =>
-              items.reduce(
-                (state, item) => (item.kind === "event" ? applyToStage(state, item.event) : state),
-                current,
-              ),
-            )
-            for (const item of items) {
-              if (item.kind !== "event") continue
-              for (const cue of stageCuesFor(item.event))
-                if (cue.type === "skill") setCastSkill({ skillId: cue.skillId, at: Date.now() })
-            }
+            const events = items.flatMap((item) => (item.kind === "event" ? [item.event] : []))
+            setStage((current) => events.reduce(applyToStage, current))
+            show(events)
             setShown(playback.displayedCharacter)
           }}
           onResponse={(response) => {
@@ -198,10 +191,15 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         aria-label="冒險設定"
         onClick={() => setSheet("settings")}
       />
-      <AdventureStatus character={shown} stage={stage} loaded={loaded}>
+      <AdventureStatus
+        character={shown}
+        stage={stage}
+        loaded={loaded}
+        levelGlowing={marks.some((mark) => mark.cue.type === "levelUp")}
+      >
         <AdventureSkillRail
           seals={skillRail(skills)}
-          castSkillId={castSkill?.skillId ?? null}
+          castSkillId={castSkillId}
           onPick={(slot) => {
             // 技能總覽讀不到時不開
             if (skills !== null) setSheet({ slot })
