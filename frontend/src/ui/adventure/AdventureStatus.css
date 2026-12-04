@@ -227,11 +227,6 @@
   font-weight: 400;
 }
 
-/* 第一個回應前印章空白 */
-.adventure-status--loading .adventure-seal:not(.adventure-seal--empty) .adventure-seal__disc {
-  color: transparent;
-}
-
 .adventure-seal--glowing .adventure-seal__disc {
   animation: adventure-seal-glow var(--adventure-seal-glow-duration) ease-out;
 }

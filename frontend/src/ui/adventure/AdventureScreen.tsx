@@ -310,6 +310,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
         <AdventureSkillRail
           seals={skillRail(skills)}
           castSkillId={castSkillId}
+          loaded={loaded}
           onPick={(slot) => {
             // 技能總覽讀不到時不開
             if (skills !== null) setSheet({ slot })

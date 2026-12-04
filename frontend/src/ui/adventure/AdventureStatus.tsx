@@ -59,7 +59,7 @@ export const AdventureStatus = ({ character, stage, loaded, levelGlowing, childr
   const { health, maxHealth, mana, maxMana } = vitals(character, stage)
   return (
     <section
-      className={`adventure-status${loaded ? "" : " adventure-status--loading"}`}
+      className="adventure-status"
       aria-label="角色狀態"
       style={
         {

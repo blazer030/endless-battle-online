@@ -182,6 +182,11 @@ test("AdventureScreen_BeforeTheFirstResponseNumbersAreBlankAndBackWorks", async 
   for (const name of ["HP", "SP", "EXP"])
     expect(within(status).getByRole("meter", { name })).toHaveTextContent(/^$/)
   expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  // 印章也空白，空欄不寫「空」
+  for (const seal of within(screen.getByRole("group", { name: "戰鬥技能欄位" })).getAllByRole(
+    "button",
+  ))
+    expect(seal).toHaveTextContent(/^$/)
 
   fireEvent.click(screen.getByRole("button", { name: "城鎮" }))
   expect(onBack).toHaveBeenCalledOnce()
