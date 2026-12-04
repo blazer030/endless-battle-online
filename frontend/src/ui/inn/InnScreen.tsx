@@ -18,6 +18,8 @@ import {
 import { canAfford } from "../../game/inventory"
 import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
+import { ActionWait } from "../feedback/ActionWait"
+import { useActionFeedback } from "../feedback/useActionFeedback"
 import { ContentImage } from "../ContentImage"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
@@ -55,7 +57,8 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
   // 詳情滑出去時沿用最後一間的內容，才不會在收起途中變空白
   const [shownId, setShownId] = useState<string | null>(null)
   const [event, setEvent] = useState<InnkeeperEvent | null>(null)
-  const [booking, setBooking] = useState(false)
+  const feedback = useActionFeedback()
+  const booking = feedback.phase !== "idle"
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [leaving, setLeaving] = useState(false)
@@ -100,33 +103,32 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
     setShownId(roomId)
   }
 
+  // 入住：等待層收掉後才換資料、關卡片、瑪莎說話；錢不夠時在背景重讀角色
   const book = async (room: InnRoom) => {
     if (inn === null) return
-    setBooking(true)
     setEvent(null)
-    try {
-      const booked = await api.bookInn(room.id)
-      if (!alive.current) return
+    const outcome = await feedback.run(() => api.bookInn(room.id))
+    if (!alive.current) return
+    if (outcome.ok) {
+      const booked = outcome.value
       onCharacterChange(booked.character)
       setInn(InnVo.create({ rooms: inn.rooms, lodging: booked.lodging, restFee: inn.restFee }))
       setSelectedId(null)
       setEvent({ kind: "booked", roomName: room.name })
-    } catch (error) {
-      if (!alive.current) return
-      if (error instanceof ApiError && error.reasons.includes("NOT_ENOUGH_MONEY")) {
-        setEvent({ kind: "notEnoughMoney" })
-        // 錢可能在別處花掉了：重讀角色換成最新的金錢，讀不到就維持原樣
-        try {
-          const latest = await api.getMyCharacter()
-          if (alive.current && latest !== null) onCharacterChange(latest)
-        } catch {
-          // 維持原本的金錢
-        }
-      } else {
-        setEvent({ kind: "bookFailed" })
+      return
+    }
+    const { error } = outcome
+    if (error instanceof ApiError && error.reasons.includes("NOT_ENOUGH_MONEY")) {
+      setEvent({ kind: "notEnoughMoney" })
+      // 錢可能在別處花掉了：重讀角色換成最新的金錢，讀不到就維持原樣
+      try {
+        const latest = await api.getMyCharacter()
+        if (alive.current && latest !== null) onCharacterChange(latest)
+      } catch {
+        // 維持原本的金錢
       }
-    } finally {
-      if (alive.current) setBooking(false)
+    } else {
+      setEvent({ kind: "bookFailed" })
     }
   }
 
@@ -336,6 +338,7 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
           </>
         )}
       </section>
+      <ActionWait feedback={feedback} />
     </div>
   )
 }

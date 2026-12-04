@@ -167,6 +167,47 @@ test("InnScreen_BookingUpdatesBannerMoneyAndLine", async () => {
   expect(bubble()).toHaveTextContent("學徒閣樓收拾好了，好好睡一覺吧！")
 })
 
+// 規格 inn-screen：Slow booking shows the waiting ink dots
+test("InnScreen_SlowBookingShowsTheWaitingInkDots", async () => {
+  const api = createApi()
+  let answer: (booked: InnBookVo) => void = () => undefined
+  vi.mocked(api.bookInn).mockReturnValue(
+    new Promise<InnBookVo>((resolve) => {
+      answer = resolve
+    }),
+  )
+  await renderInn({ api })
+
+  fireEvent.click(roomCard("學徒閣樓"))
+  fireEvent.click(seal())
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(440)
+  })
+  expect(screen.queryByRole("status", { name: "等待中" })).not.toBeInTheDocument()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10)
+  })
+  expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
+
+  answer(
+    InnBookVo.create({
+      character: makeCharacter({ level: 6, money: 400 }),
+      lodging: { roomId: "apprentice-loft", startsAt: at(8, 1), endsAt: at(16, 1) },
+      cost: 600,
+    }),
+  )
+  await flush()
+  expect(sheet()).toBeInTheDocument()
+  expect(bubble()).not.toHaveTextContent("學徒閣樓收拾好了")
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500)
+  })
+  expect(screen.queryByRole("status", { name: "等待中" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("dialog", { name: "入住" })).not.toBeInTheDocument()
+  expect(bubble()).toHaveTextContent("學徒閣樓收拾好了，好好睡一覺吧！")
+})
+
 // 規格 inn-screen：Money spent elsewhere
 test("InnScreen_NotEnoughMoneyReloadsTheCharacter", async () => {
   const api = createApi()
