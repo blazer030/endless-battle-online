@@ -315,6 +315,13 @@
   text-align: right;
 }
 
+/* 讀取中、讀取失敗：金錢不寫字，留一塊淡色（同 ShopFit、ForgeFit） */
+.shop-menu__money b:empty {
+  height: 16px;
+  border-radius: 3px;
+  background: rgb(var(--umber-rgb) / 0.16);
+}
+
 .shop-menu__body {
   --fade-floor: 0.12;
   position: absolute;

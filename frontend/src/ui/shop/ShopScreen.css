@@ -292,10 +292,27 @@
   color: var(--feedback-failure-text);
 }
 
-.shop__retry {
+/* 共用印章預設貼底（absolute）、字直書；這裡排在句子下面、「再試／一次」橫排兩行（同 ShopFit、ForgeFit 的 .retry） */
+.seal.shop__retry {
+  position: relative;
+  bottom: auto;
   width: 92px;
   height: 92px;
   transform: rotate(-4deg);
+}
+
+.seal.shop__retry span {
+  padding: 0 22px;
+  writing-mode: horizontal-tb;
+  text-align: center;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+}
+
+.seal.shop__retry:not(:disabled):active {
+  transform: rotate(-4deg) scale(0.9);
 }
 
 /* 點卡片：卡片背景從卡片位置放大到上半部（同 ShopFit 的 .zm） */

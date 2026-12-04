@@ -175,7 +175,7 @@
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.3, 5.4, 5.5]
 
   - 實作紀錄：`AdventureScreen_HasOnlyAdventureAndSkillsTabs`（原 `HasNoMissionsTab`，導覽只剩「冒險」「技能」）先轉紅；`OpensAtTheGivenTab` 改成停在技能分頁；刪掉 `BagTabOpensForgeScreen`、`OpenBagReloadsWhenADropPlays`、`OpenBagReloadsAfterASummary`。`GameScreen.test.tsx` 在 5.1 已改成從城門口按出發。刪除前搜尋確認：`src/ui/ForgeScreen.tsx` 只有 `AdventureScreen` 引用；`ForgePage`、`bagWidgets` 只有舊鍛造頁與它們自己的測試引用；舊 CSS 的 class、色碼變數、圖片都沒有別處用到。刪掉 `src/ui/ForgeScreen.tsx`／`.css`／`.test.tsx`、`src/ui/ForgePage.tsx`／`.css`、`src/ui/bagWidgets.tsx`／`.test.tsx`。`game/forge.ts` 只留新畫面用的 VO、常數、`forgeTargets`、`countInBag`，刪掉 `hasTool`、`refinePreview`、`isAtRefineMax`、`refineStoneOptions`、`refineResultText`、`mergeablePairs`、`mergeableStones`、`crossMerge*`、`holeSlots`、`socketStoneOptions`、`canDrill`、`unsocketResultText`、`drillResultText`、`recipeText`、`maxSynthesisAttempts`、`synthesisButtonText`、`synthesisResultText` 與它們的測試。`game/refreshSignals.ts` 的背包訊號只給背包分頁用，一起拿掉（掉落、藥水、捕捉、傭兵、摘要改成不重載；同任務分頁拿掉時的做法），`AdventureScreen` 只剩技能分頁的重載。`tsc -b`、eslint、vitest 全綠（98 檔 1,538 條）。
-- [ ] 6.2 文件與實機對照。
+- [x] 6.2 文件與實機對照。
   - `.claude/skills/ebo-canvas` 的板子表加 ForgeFit（定稿 v68）。
   - 用 `cd frontend && pnpm dev` 與 API 跑起來，在內建瀏覽器以 390×624、390×700、390×780 截圖，對照 ForgeFit。範圍：
     - 帳簿架、開書（逐格看開書與換書籤）；
@@ -193,4 +193,8 @@
     - 精鍊石列的「持有 n」改一般字重。
   - 照規格、與設計稿不同、保留：配方卡材料寫「需 n × 次數」（規格「Recipe card」；設計寫總數「需 4」）、材料不放圖示（決定 c）；鑲嵌卡「空孔」用 `--umber-faded`（設計是深色彈窗沿用的 #C9B58E，在紙上對比太低）；同類合成的結果列沒有加成範圍（下一級的石頭不在背包時前端沒有它的資料，規格也沒要求）。
   - 開書：封面掀開、放大、紙頁飛過約 2 秒，最後一格是空白紙頁，書頁內容在動畫結束後才出現，同商店菜單。
-- [ ] 6.3 `./scripts/check.sh` exit code 0。[after: 6.2]
+  - 實作紀錄（第二輪，測試帳號實際操作）：精鍊成功（resWin，沒有下一級石頭時「再精鍊」停用並寫原因、卡片前進到 +1→+2 且寫「背包裡沒有 Lv 2 精鍊石。」）、鑲嵌（resSocket，鑲完孔收起）、同類合成（resSame）都和設計一致。API 停掉時：動作跳失敗彈窗、進鐵舖翻開是讀取失敗頁，API 回來後「再試一次」能讀到。修正：
+    - 讀取失敗的「再試一次」疊在句子上：共用 `.seal` 是 absolute 貼底，`.shop__retry` 改排在句子下面、字橫排「再試／一次」（ShopFit、ForgeFit 同一個 `.retry`，商店菜單一起修好）。
+    - 帳簿標頭的金錢在讀取中、讀取失敗時留淡色塊（`.shop-menu__money b:empty`，商店菜單同一個設計）。
+  - 沒改、另外處理：失敗彈窗的「確定」設計是淺色鈕（ShopFit、BagFit、ForgeFit 都是 `ts-btn pop-ok`），app 共用的 `FailurePopup` 是紅色，影響背包、商店、角色頁，不在這個變更改。背包滿與 Vite proxy 回 500 都走同一個失敗彈窗（proxy 錯誤顯示「發生錯誤，請稍後再試」，真的斷線才是「連線失敗」，有測試）；配方合成沒有材料、沒在實機做，結果彈窗靠 `Synthesize_*` 測試。
+- [x] 6.3 `./scripts/check.sh` exit code 0。[after: 6.2]
