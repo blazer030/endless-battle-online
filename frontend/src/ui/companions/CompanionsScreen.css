@@ -1295,12 +1295,3 @@
   font-family: var(--font-serif);
   font-size: 15px;
 }
-
-.companions-entrance__alert {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: pre;
-}

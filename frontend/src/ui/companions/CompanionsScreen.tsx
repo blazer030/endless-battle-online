@@ -13,6 +13,7 @@ import type { MercenaryOverviewVo } from "../../game/mercenaries"
 import type { PetsVo } from "../../game/pets"
 import { CompanionsEntranceFadeSeconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
+import { HiddenAlert } from "../feedback/HiddenAlert"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { Seal } from "../title/Seal"
 import { BackButton } from "./BackButton"
@@ -159,9 +160,7 @@ export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: 
       )}
       {failed && (
         // 兩人的氣泡在門的按鈕裡，讀屏軟體由這裡通報
-        <p className="companions-entrance__alert" role="alert">
-          {`${miraLine}\n${bartonLine}`}
-        </p>
+        <HiddenAlert text={`${miraLine}\n${bartonLine}`} />
       )}
       {entrance === null && <LoadingStatus />}
       <BackButton label="城門" onClick={onBack} />
