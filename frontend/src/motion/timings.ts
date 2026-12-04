@@ -104,3 +104,5 @@ export const PetRetireMilliseconds = 2_400
 export const FightIntervalMilliseconds = 2_000
 // 任務達成、捕捉成功的紅緞帶
 export const RibbonMilliseconds = 3_000
+// 戰報讀取中的骨架行一明一暗的週期
+export const LogSkeletonPulseMilliseconds = 1_000

@@ -58,7 +58,7 @@
 - [x] 5.5 [after: 5.4] 舞台：其餘狀態（需求「Battle presentation」）。倒下與住宿牌（倒數）、逃跑、膠著、喝恢復道具、寵物（名牌、代擋量條、「擋 N」、退場）、寵物攻擊的第二個數字、NPC 名牌與對話泡泡、任務達成與捕捉成功緞帶（3 秒）。
   - 先寫失敗測試：規格情境「Defeat then rest」「Paid and unpaid rests」「Pet guard bar」「NPC without a message」各一條，另加逃跑、膠著、喝藥（HP、SP、兩者）、緞帶 3 秒後消失、任務只完成一部份不出緞帶。
   - 驗證：測試全綠。
-- [ ] 5.6 [after: 5.5] 戰報（需求「Battle log」）。三個分頁、新的在上、最多 200 行、區內捲動、四種 kind 的 class。
+- [x] 5.6 [after: 5.5] 戰報（需求「Battle log」）。三個分頁、新的在上、最多 200 行、區內捲動、四種 kind 的 class。
   - 先寫失敗測試 `ui/adventure/AdventureLog.test.tsx`：規格情境「Tabs filter by kind」「Newest on top」；超過 200 行丟最舊的；行首沒有回合數。
   - 驗證：測試全綠。
 - [ ] 5.7 [after: 5.6] 地圖與移動（需求「Map and moving」「Waiting and failures」；design「移動後丟掉舊回應」）。

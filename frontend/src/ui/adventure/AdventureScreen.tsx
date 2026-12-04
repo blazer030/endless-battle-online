@@ -1,7 +1,8 @@
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { ApiClient } from "../../api/client"
 import { BattlePlayback, type PlaybackItem } from "../../game/battlePlayback"
 import type { AdvanceVo } from "../../game/battleEvents"
+import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
 import type { CharacterVo } from "../../game/character"
 import type { SkillOverviewVo } from "../../game/skillOverview"
 import { skillRail, slotSheet, type SlotNumber } from "../../game/skills"
@@ -14,8 +15,10 @@ import { adventureLayout } from "../../game/adventureScreen"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
 import { useContentArtUrl } from "../useContentArtUrl"
+import { AdventureLog } from "./AdventureLog"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
+import { useBattleLog } from "./useBattleLog"
 import { useStageMarks } from "./useStageMarks"
 import { AdventureStatus } from "./AdventureStatus"
 import { useAdventureLoop } from "../useAdventureLoop"
@@ -61,6 +64,9 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
   const [shown, setShown] = useState(character)
   // 舞台狀態跟著播出的事件走：怪物、雙方 HP、主角 SP
   const [stage, setStage] = useState<StageState>(initialStageState)
+  // 一批裡逐項推進，戰報的句子要用當下對戰的怪物名
+  const latestStage = useRef<StageState>(initialStageState)
+  const { lines, append } = useBattleLog()
   const [leaving, setLeaving] = useState(false)
   // 第一個離開期間結算回來前，數字與金錢空白
   const [loaded, setLoaded] = useState(false)
@@ -140,9 +146,22 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
           api={api}
           playback={playback}
           onItems={(items) => {
-            const events = items.flatMap((item) => (item.kind === "event" ? [item.event] : []))
-            setStage((current) => events.reduce(applyToStage, current))
-            show(events)
+            const entries: LogEntry[] = []
+            let state = latestStage.current
+            for (const item of items) {
+              if (item.kind === "event") state = applyToStage(state, item.event)
+              entries.push(
+                ...describePlaybackItem(
+                  item,
+                  state.monsterId === null ? null : state.monsterName,
+                  playback.displayedCharacter.name,
+                ),
+              )
+            }
+            latestStage.current = state
+            setStage(state)
+            show(items.flatMap((item) => (item.kind === "event" ? [item.event] : [])))
+            append(entries)
             setShown(playback.displayedCharacter)
           }}
           onResponse={(response) => {
@@ -211,6 +230,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
           }}
         />
       </AdventureStatus>
+      <AdventureLog lines={lines} loaded={loaded} />
       {/* 面板打開時不顯示加成列 */}
       {sheet === null && (
         <TownBonuses

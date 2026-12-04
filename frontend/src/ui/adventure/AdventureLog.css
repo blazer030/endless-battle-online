@@ -1,0 +1,139 @@
+/* 戰報（AdventureFit .av-log）：離底 12、高隨舞台高；行在區內捲動，上下緣淡出 28px */
+.adventure-log {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: var(--adventure-log-height);
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  background: rgb(var(--town-wash-rgb) / 0.94);
+  box-shadow: 0 2px 10px rgb(var(--town-shadow-rgb) / 0.16);
+}
+
+.adventure-log__tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  padding: 3px 8px 0;
+  border-bottom: 1px solid var(--adventure-log-rule);
+}
+
+.adventure-log__tab {
+  border: 0;
+  background: none;
+  padding: 5px 10px 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--town-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.adventure-log__tab[aria-pressed="true"] {
+  color: var(--town-text);
+  font-weight: 700;
+  border-bottom-color: var(--town-pin);
+}
+
+@property --adventure-log-more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --adventure-log-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* 在最頂端時上緣不淡出、捲到底時下緣不淡出 */
+.adventure-log__lines {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px 14px 10px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  scrollbar-width: none;
+  scroll-timeline: --adventure-log block;
+  mask: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.18) 0,
+    #000 var(--adventure-log-top),
+    #000 calc(100% - var(--adventure-log-more)),
+    rgb(0 0 0 / 0.18) 100%
+  );
+  animation: adventure-log-more linear both;
+  animation-timeline: --adventure-log;
+}
+
+.adventure-log__lines::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes adventure-log-more {
+  0% {
+    --adventure-log-top: 0px;
+    --adventure-log-more: 28px;
+  }
+  8% {
+    --adventure-log-top: 28px;
+  }
+  92% {
+    --adventure-log-more: 28px;
+  }
+  100% {
+    --adventure-log-top: 28px;
+    --adventure-log-more: 0px;
+  }
+}
+
+.adventure-log__lines li {
+  margin: 0;
+}
+
+.adventure-log__line--muted {
+  color: var(--adventure-log-muted);
+}
+
+.adventure-log__line--drop {
+  color: var(--adventure-log-drop);
+  font-weight: 700;
+}
+
+.adventure-log__line--trigger {
+  color: var(--adventure-log-trigger);
+  font-weight: 700;
+}
+
+.adventure-log__skeleton {
+  display: flex;
+  gap: 8px;
+}
+
+.adventure-log__skeleton i {
+  flex: 0 0 18px;
+}
+
+.adventure-log__skeleton em {
+  flex: 1;
+  height: 12px;
+  margin: 3px 0;
+  border-radius: 3px;
+  background: rgb(var(--adventure-skeleton-rgb) / 0.13);
+  animation: adventure-log-wait var(--adventure-log-pulse-duration) ease-in-out infinite alternate;
+}
+
+@keyframes adventure-log-wait {
+  to {
+    opacity: 0.5;
+  }
+}

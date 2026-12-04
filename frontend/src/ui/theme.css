@@ -538,6 +538,11 @@
   --adventure-ribbon-text: #fff6e6;
   --adventure-ribbon-detail: #ffe2c8;
   --adventure-ribbon-shadow-rgb: 40 10 0;
+  /* 冒險頁戰報 */
+  --adventure-log-rule: #e6d8b8;
+  --adventure-log-muted: #9a8462;
+  --adventure-log-drop: #7a5208;
+  --adventure-log-trigger: #9a2a1e;
   --stage-backdrop: var(--ink);
   --font-serif: "Noto Serif TC", serif;
   --font-number: "Cinzel", serif;

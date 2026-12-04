@@ -7,6 +7,7 @@ import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import {
   advanceResponse,
+  attack,
   createAdventureApi,
   encounter,
   heroSkill,
@@ -359,4 +360,27 @@ test("AdventureSkillRail_WithoutTheSkillOverviewSealsAreBlankAndInert", async ()
   expect(seals()).toEqual(["", "", "", "", ""])
   fireEvent.click(seal(2))
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+})
+
+// 規格 Attack and escape sentences
+test("AdventureScreen_LogsTheAttackWithTheMonsterAndTheEscapeWithTheHeroName", async () => {
+  await renderAdventure({
+    api: createAdventureApi({
+      enterAdventure: vi.fn().mockResolvedValue(
+        offlineResponse({
+          events: [
+            encounter({ atSeconds: 0 }),
+            attack({ atSeconds: 0, damage: 74 }),
+            { type: "escape", atSeconds: 0.4 },
+          ],
+        }),
+      ),
+    }),
+  })
+
+  await advanceTime(1_000)
+
+  const log = within(screen.getByRole("region", { name: "戰報" }))
+  expect(log.getByText("你攻擊史萊姆，造成 74 點傷害。")).toBeInTheDocument()
+  expect(log.getByText("收尾者 逃跑成功。")).toBeInTheDocument()
 })
