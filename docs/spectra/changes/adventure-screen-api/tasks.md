@@ -10,8 +10,8 @@
 
 ## 3. 世界清單的怪物
 
-- [ ] 3.1 規格「The world lists the monsters of each place and sub place」的分類與排序、設計「常見與稀有的判定放 Domain」：新增 Domain 的 `PlaceMonsters`，輸入一個地點的怪物、地點 id 與小地區（可為 null），輸出排序好的清單與 `MonsterFrequency`（遇敵率 0 為 `Common`，其餘 `Rare`）；NPC 與任務怪不列；常見在前、再依等級、再依內容順序；小地區歸屬沿用 `MonsterPool` 的判斷，不重寫一份。測試放新檔 `PlaceMonstersTests`，一次一條：`For_SubPlace_ListsItsMonstersAndGlobalOnes`（用規格範例的 A～G 六隻，驗小地區 0、1 與整個地點三份清單的內容與順序）→ `For_ExcludesNpcsAndMissionMonsters` → `For_EncounterRateAboveZero_IsRare`（遇敵率 0 與 1 各一隻）。完成時三條都綠。
-- [ ] 3.2 [after: 3.1] 規格「The world lists the monsters of each place and sub place」的 API：`GET /api/world` 每個地點與小地區多 `monsters`（`monsterId`、`name`、`level`、`frequency`），沒有小地區的地點清單放在地點上。先寫 `WorldServiceTests` 的 `GetAsync_ListsMonstersOfEachPlaceAndSubPlace`，再寫 `WorldEndpointsTests`（Testcontainers）的 `World_ListsMonstersWithFrequency`（回應的 `frequency` 是字串 `Common` 或 `Rare`）；實作讓兩條轉綠。另外用正式內容（`backend/content`）量一次 `GET /api/world` 的回應大小，把數字寫在任務完成的回報裡；超過 200 KB 就停下回報，不自行改回應形狀。
+- [x] 3.1 規格「The world lists the monsters of each place and sub place」的分類與排序、設計「常見與稀有的判定放 Domain」：新增 Domain 的 `PlaceMonsters`，輸入一個地點的怪物、地點 id 與小地區（可為 null），輸出排序好的清單與 `MonsterFrequency`（遇敵率 0 為 `Common`，其餘 `Rare`）；NPC 與任務怪不列；常見在前、再依等級、再依內容順序；小地區歸屬沿用 `MonsterPool` 的判斷，不重寫一份。測試放新檔 `PlaceMonstersTests`，一次一條：`For_SubPlace_ListsItsMonstersAndGlobalOnes`（用規格範例的 A～G 六隻，驗小地區 0、1 與整個地點三份清單的內容與順序）→ `For_ExcludesNpcsAndMissionMonsters` → `For_EncounterRateAboveZero_IsRare`（遇敵率 0 與 1 各一隻）。完成時三條都綠。
+- [x] 3.2 [after: 3.1] 規格「The world lists the monsters of each place and sub place」的 API：`GET /api/world` 每個地點與小地區多 `monsters`（`monsterId`、`name`、`level`、`frequency`），沒有小地區的地點清單放在地點上。先寫 `WorldServiceTests` 的 `GetAsync_ListsMonstersOfEachPlaceAndSubPlace`，再寫 `WorldEndpointsTests`（Testcontainers）的 `World_ListsMonstersWithFrequency`（回應的 `frequency` 是字串 `Common` 或 `Rare`）；實作讓兩條轉綠。另外用正式內容（`backend/content`）量一次 `GET /api/world` 的回應大小，把數字寫在任務完成的回報裡；超過 200 KB 就停下回報，不自行改回應形狀。
 
 ## 4. 離開期間報告與 offline 端點
 
@@ -24,3 +24,7 @@
 
 - [ ] 5.1 [after: 4.4, 3.2, 2.2] API 文件與前端型別跟上：`dotnet build` 產生的 `backend/openapi/EndlessBattle.Api.json` 有 `/api/adventure/offline`、離開期間報告的型別、`summary` 的三個住宿欄位、`encounter` 的 `monsterLevel` 與 `petGuard`、世界清單的 `monsters`；在 `frontend` 跑 `pnpm generate:api` 重新產生 `src/api/schema.ts`（不手改）。驗證：`cd frontend && pnpm check` exit code 0，前端的畫面、遊戲狀態與轉換層沒有為了接新欄位而修改（`git diff --stat frontend/src` 只有 `api/schema.ts`；若型別檢查逼得要改別的檔，只改到通過並在回報中列出）。
 - [ ] 5.2 [after: 5.1] `./scripts/check.sh` exit code 0（執行時不接 `; echo`，以實際 exit code 判斷）。
+
+## 實作紀錄
+
+- 3.2：正式內容（`backend/content`，21 個地點）的 `GET /api/world` 回應 95,997 bytes（約 94 KiB），低於 200 KB；地點層 375 筆、小地區 712 筆怪物。

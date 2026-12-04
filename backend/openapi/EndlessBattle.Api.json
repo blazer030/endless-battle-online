@@ -4999,6 +4999,12 @@
           }
         }
       },
+      "MonsterFrequency": {
+        "enum": [
+          "Common",
+          "Rare"
+        ]
+      },
       "MoveRequest": {
         "required": [
           "placeId",
@@ -5249,6 +5255,30 @@
           "Defense",
           "Spirit"
         ]
+      },
+      "PlaceMonsterResponse": {
+        "required": [
+          "monsterId",
+          "name",
+          "level",
+          "frequency"
+        ],
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/MonsterFrequency"
+          }
+        }
       },
       "PublicJobResponse": {
         "required": [
@@ -6163,7 +6193,8 @@
       "SubPlaceResponse": {
         "required": [
           "index",
-          "name"
+          "name",
+          "monsters"
         ],
         "type": "object",
         "properties": {
@@ -6173,6 +6204,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "monsters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceMonsterResponse"
+            }
           }
         }
       },
@@ -6402,7 +6439,8 @@
           "current",
           "recommendation",
           "keys",
-          "passExpiresAt"
+          "passExpiresAt",
+          "monsters"
         ],
         "type": "object",
         "properties": {
@@ -6441,6 +6479,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "monsters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceMonsterResponse"
+            }
           }
         }
       }

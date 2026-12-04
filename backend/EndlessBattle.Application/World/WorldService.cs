@@ -10,17 +10,21 @@ using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.World;
 
-// Keys 是背包裡這個地區的鑰匙總數；PassExpiresAt 是通行證到期時刻（可能已過期），兩者只有禁區才有
+// Keys 是背包裡這個地區的鑰匙總數；PassExpiresAt 是通行證到期時刻（可能已過期），兩者只有禁區才有；
+// Monsters 是整個地點會遇到的怪物（沒有小地區的地點就看這一份）
 public sealed record WorldPlaceView(
     int Id,
     string Name,
-    IReadOnlyList<SubPlaceDefinition> SubPlaces,
+    IReadOnlyList<WorldSubPlaceView> SubPlaces,
     LevelRange Recommended,
     bool Restricted,
     bool Current,
     Recommendation Recommendation,
     int Keys,
-    DateTimeOffset? PassExpiresAt);
+    DateTimeOffset? PassExpiresAt,
+    IReadOnlyList<PlaceMonster> Monsters);
+
+public sealed record WorldSubPlaceView(int Index, string Name, IReadOnlyList<PlaceMonster> Monsters);
 
 public sealed record WorldAreaView(string Id, string Name, IReadOnlyList<WorldPlaceView> Places);
 
@@ -46,13 +50,16 @@ public sealed class WorldService(
             area.PlaceIds.Select(content.GetPlace).Select(place => new WorldPlaceView(
                 place.Id,
                 place.Name,
-                place.SubPlaces,
+                place.SubPlaces
+                    .Select(subPlace => new WorldSubPlaceView(subPlace.Index, subPlace.Name, PlaceMonsters.For(content.MonstersOf(place.Id), place.Id, subPlace.Index)))
+                    .ToList(),
                 place.Recommended,
                 place.Restricted,
                 place.Id == character.PlaceId,
                 PlaceRecommendation.For(place, character.Level),
                 bag.Where(entry => keyItems.GetValueOrDefault(entry.ItemId)?.Key?.PlaceId == place.Id).Sum(entry => entry.Quantity),
-                passes.GetValueOrDefault(place.Id)?.ExpiresAt)).ToList())).ToList();
+                passes.GetValueOrDefault(place.Id)?.ExpiresAt,
+                PlaceMonsters.For(content.MonstersOf(place.Id), place.Id, subPlace: null))).ToList())).ToList();
     }
 
     // 先把到現在為止的時間在舊地區結算，再以結算後的版本寫入新位置；推進或寫入撞版本都丟 ConflictException。

@@ -280,7 +280,7 @@ public sealed record ChangeJobRequest(string? JobId);
 public sealed record WorldAreaResponse(string Id, string Name, IReadOnlyList<WorldPlaceResponse> Places);
 
 // Recommendation 只是提示，移動不看等級；禁區為 None。Keys 是背包裡這個地區的鑰匙數，
-// PassExpiresAt 是通行證到期時刻（可能已過期），兩者只有禁區才有
+// PassExpiresAt 是通行證到期時刻（可能已過期），兩者只有禁區才有；Monsters 是整個地點會遇到的怪物（沒有小地區的地點看這一份）
 public sealed record WorldPlaceResponse(
     int Id,
     string Name,
@@ -290,9 +290,16 @@ public sealed record WorldPlaceResponse(
     bool Current,
     Recommendation Recommendation,
     int Keys,
-    DateTimeOffset? PassExpiresAt);
+    DateTimeOffset? PassExpiresAt,
+    IReadOnlyList<PlaceMonsterResponse> Monsters);
 
-public sealed record SubPlaceResponse(int Index, string Name);
+// Monsters 是站在這個小地區一般遇敵會遇到的怪物：常見（遇敵率 0）在前、再依等級
+public sealed record SubPlaceResponse(int Index, string Name, IReadOnlyList<PlaceMonsterResponse> Monsters);
+
+public sealed record PlaceMonsterResponse(string MonsterId, string Name, int Level, MonsterFrequency Frequency)
+{
+    internal static PlaceMonsterResponse From(PlaceMonster entry) => new(entry.Monster.Id, entry.Monster.Name, entry.Monster.Level, entry.Frequency);
+}
 
 public sealed record LevelRangeResponse(int Minimum, int Maximum);
 

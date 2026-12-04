@@ -52,7 +52,7 @@ public static class MonsterPool
     private static bool InPlace(MonsterDefinition monster, int placeId) =>
         monster.PlaceId == GlobalPlaceId || monster.PlaceId == placeId;
 
-    private static bool InSubPlace(MonsterDefinition monster, int placeId, int? subPlace) =>
+    internal static bool InSubPlace(MonsterDefinition monster, int placeId, int? subPlace) =>
         monster.PlaceId == GlobalPlaceId
         || (monster.PlaceId == placeId && (subPlace is null || monster.SubPlaces.Count == 0 || monster.SubPlaces.Contains(subPlace.Value)));
 }

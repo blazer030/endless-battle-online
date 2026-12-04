@@ -39,11 +39,12 @@ public static class WorldEndpoints
         area.Places.Select(place => new WorldPlaceResponse(
             place.Id,
             place.Name,
-            place.SubPlaces.Select(subPlace => new SubPlaceResponse(subPlace.Index, subPlace.Name)).ToList(),
+            place.SubPlaces.Select(subPlace => new SubPlaceResponse(subPlace.Index, subPlace.Name, subPlace.Monsters.Select(PlaceMonsterResponse.From).ToList())).ToList(),
             new LevelRangeResponse(place.Recommended.Minimum, place.Recommended.Maximum),
             place.Restricted,
             place.Current,
             place.Recommendation,
             place.Keys,
-            place.PassExpiresAt)).ToList());
+            place.PassExpiresAt,
+            place.Monsters.Select(PlaceMonsterResponse.From).ToList())).ToList());
 }

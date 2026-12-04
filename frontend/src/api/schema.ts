@@ -3000,6 +3000,8 @@ export interface components {
             /** Format: int32 */
             level: number;
         };
+        /** @enum {unknown} */
+        MonsterFrequency: "Common" | "Rare";
         MoveRequest: {
             /** Format: int32 */
             placeId: null | number;
@@ -3073,6 +3075,13 @@ export interface components {
         };
         /** @enum {unknown} */
         PetStat: "Attack" | "Magic" | "Defense" | "Spirit";
+        PlaceMonsterResponse: {
+            monsterId: string;
+            name: string;
+            /** Format: int32 */
+            level: number;
+            frequency: components["schemas"]["MonsterFrequency"];
+        };
         PublicJobResponse: {
             id: string;
             name: string;
@@ -3335,6 +3344,7 @@ export interface components {
             /** Format: int32 */
             index: number;
             name: string;
+            monsters: components["schemas"]["PlaceMonsterResponse"][];
         };
         SynthesisResponse: {
             /** Format: int32 */
@@ -3404,6 +3414,7 @@ export interface components {
             keys: number;
             /** Format: date-time */
             passExpiresAt: null | string;
+            monsters: components["schemas"]["PlaceMonsterResponse"][];
         };
     };
     responses: never;

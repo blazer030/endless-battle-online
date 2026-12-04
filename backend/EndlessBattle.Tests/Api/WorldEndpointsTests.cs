@@ -39,6 +39,25 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
             .SelectMany(area => area.GetProperty("places").EnumerateArray())
             .Single(place => place.GetProperty("id").GetInt32() == placeId);
 
+    // 甲地有雪精（常見）與寒狼（稀有）；地點層同一份；測試神廟沒有小地區
+    [Fact]
+    public async Task World_ListsMonstersWithFrequency()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var plain = await PlaceAsync(client, 1);
+
+        static List<(string?, string?, int, string?)> Monsters(JsonElement owner) => owner.GetProperty("monsters").EnumerateArray()
+            .Select(monster => (monster.GetProperty("monsterId").GetString(), monster.GetProperty("name").GetString(), monster.GetProperty("level").GetInt32(),
+                monster.GetProperty("frequency").GetString()))
+            .ToList();
+        List<(string?, string?, int, string?)> expected = [("test-sprite", "測試雪精", 3, "Common"), ("test-wolf", "測試寒狼", 5, "Rare")];
+        Assert.Equal(expected, Monsters(plain));
+        Assert.Equal(expected, Monsters(plain.GetProperty("subPlaces")[0]));
+        Assert.Equal([("test-guardian", "測試守衛", 35, "Common")], Monsters(await PlaceAsync(client, 20)));
+    }
+
     // 測試平原的建議等級是 1～10
     [Fact]
     public async Task World_RecommendedRangeUsesCompleteNames()

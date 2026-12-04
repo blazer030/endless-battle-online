@@ -67,6 +67,27 @@ public class WorldServiceTests
         Assert.Equal(expected, areas.SelectMany(area => area.Places).Single(place => place.Id == placeId).Recommendation);
     }
 
+    // 測試平原：雪精（遇敵率 0、小地區 1、2）常見、寒狼（遇敵率 30、小地區 1、3）稀有，信使（NPC）與雪精首領（任務怪）不列；
+    // 丁地沒有怪物；測試神廟沒有小地區，清單在地點上
+    [Fact]
+    public async Task GetAsync_ListsMonstersOfEachPlaceAndSubPlace()
+    {
+        await AddCharacterAsync();
+
+        var places = (await service.GetAsync(AccountId, CancellationToken)).SelectMany(area => area.Places).ToDictionary(place => place.Id);
+
+        static List<(string, MonsterFrequency)> Names(IReadOnlyList<PlaceMonster> monsters) =>
+            monsters.Select(entry => (entry.Monster.Id, entry.Frequency)).ToList();
+        var plain = places[1];
+        Assert.Equal([("test-sprite", MonsterFrequency.Common), ("test-wolf", MonsterFrequency.Rare)], Names(plain.Monsters));
+        Assert.Equal([("test-sprite", MonsterFrequency.Common), ("test-wolf", MonsterFrequency.Rare)], Names(plain.SubPlaces[0].Monsters));
+        Assert.Equal([("test-sprite", MonsterFrequency.Common)], Names(plain.SubPlaces[1].Monsters));
+        Assert.Equal([("test-wolf", MonsterFrequency.Rare)], Names(plain.SubPlaces[2].Monsters));
+        Assert.Empty(plain.SubPlaces[3].Monsters);
+        Assert.Empty(places[20].SubPlaces);
+        Assert.Equal([("test-guardian", MonsterFrequency.Common)], Names(places[20].Monsters));
+    }
+
     [Fact]
     public async Task Move_UpdatesPlaceAndSubPlace()
     {
