@@ -126,6 +126,13 @@ describe("recipeRow", () => {
     const row = recipeRow(locked, makeInventory([ore(9)]), 9000)
 
     expect([row.dimmed, row.lockText, row.status]).toEqual([true, "需完成「玉鋼之力」", null])
+    expect(row.ariaLabel).toBe("a 成品，成功率 70%，需完成「玉鋼之力」")
+  })
+
+  it("列的名稱：成品與成功率", () => {
+    expect(recipeRow(recipe("a", "Weapon"), makeInventory([]), 0).ariaLabel).toBe(
+      "a 成品，成功率 70%",
+    )
   })
 })
 

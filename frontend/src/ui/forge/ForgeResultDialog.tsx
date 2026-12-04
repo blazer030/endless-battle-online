@@ -130,8 +130,8 @@ export const ForgeResultDialog = ({ popup, again, onAgain, onClose }: Props) => 
     )}
     {popup.rows.length > 0 && (
       <div className="forge-result__rows">
-        {popup.rows.map((row) => (
-          <div key={row.label} className="forge-result__row">
+        {popup.rows.map((row, index) => (
+          <div key={index} className="forge-result__row">
             <span>{row.label}</span>
             <b className={row.tone === null ? undefined : `forge-result__value--${row.tone}`}>
               {row.value}

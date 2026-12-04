@@ -140,7 +140,7 @@
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 5.2]
 
   - 實作紀錄：`SocketLedger_ListsAccessoriesAndTagsHoles`、`SocketCard_*` 4 條（同種停用、沒有魔石、沒孔可鑽、孔滿停用）、`Socket_SendsTheStoneAndCollapsesTheHole`、`Unsocket_*` 4 條（回收、碎了、沒有分離魔石停用、`BAG_FULL` 魔石留在孔裡）、`Drill_*` 2 條（成功再鑽孔到用完、失敗）。孔圖顏色用背包頁的 `socketGem`：模型新增 `holeGems`（格子左下角、卡片的孔列、結果彈窗共用），結果彈窗的孔從 `{filled}` 改成 `{gem}`；魔石列帶 `itemId` 畫內容圖。列上的小印章（鑲嵌、拆下、鑽孔）是 `forge-seal--mini`（42px，同 ForgeFit 的 fk-mini）。新色碼 `--forge-sub-line-rgb`、`--forge-hole-glow-rgb`、`--forge-mini-shadow-rgb`。5.2 提到背包、商店各一份的分類圖示對照，已在結構性 commit（d199076）改用共用的 `categoryIcons.ts`。變異確認：拆下不帶 Stone 分類、鑲嵌後不收起孔、「再鑽孔」不送、送錯孔號、同種不停用，各自有測試轉紅。畫面還沒實機看，6.2 一起對照。
-- [ ] 5.4 配方合成（需求「Recipe pages」「Recipe card」「Result popup」「Do it again」「Waiting and failures」「Forge scroll hints」）。
+- [x] 5.4 配方合成（需求「Recipe pages」「Recipe card」「Result popup」「Do it again」「Waiting and failures」「Forge scroll hints」）。
   - 先寫失敗測試：
     - 6 個書籤、魔石頁捲動提示只出下緣；
     - 配方列文字、可做次數、鎖定「需完成「玉鋼之力」」與印章停用；
@@ -152,6 +152,8 @@
     - `BAG_FULL` 帶成品分類；
     - 關閉時把最新角色交回。
   - 驗證：`cd frontend && pnpm check` 全綠。[after: 2.4, 2.5, 5.2]
+
+  - 實作紀錄：`RecipeLedger_*` 2 條（六個書籤與「防具」收四個部位、清單只出下緣提示）、`RecipeRow_*` 2 條（數量角標、材料「持有/需要」、可做次數與材料不足；鎖定寫任務、不寫可做）、`RecipeCard_*` 3 條（錢 2,500＋鐵礦 9 最多 2、做不了停用、鎖定停用並寫任務）、`Synthesize_*` 4 條（送次數、結果彈窗、重讀角色後櫃檯與書頁金錢都換新並交回、全失敗、再合成照卡上次數、`BAG_FULL` 寫成品分類）。「關閉時把最新角色交回」照商店做法：合成成功就重讀角色並交回（`onCharacterChange`），讀不到留舊的。配方列名稱（成品、成功率、鎖定的任務）放進 `recipeRow.ariaLabel`。材料照決定 c 只寫名字。卡片標頭共用 `ForgeCard`：先做結構性 commit（198c69e）把它改成收圖與標題。結果彈窗明細列的 key 改用索引（多種材料時第二列起標籤是空字串，原本會撞 key）。新色碼 `--forge-stepper-light`、`--forge-stepper-dark`（次數鈕，同設計 fg-qty）。變異確認：送錯次數、`BAG_FULL` 不帶分類、不交回角色、「最多」不設到上限、「再合成」不送、書籤不篩配方、不重讀角色，各自有測試轉紅。精鍊石書籤在 5.5 接上。畫面還沒實機看，6.2 一起對照。
 - [ ] 5.5 精鍊石同類與異類合成（需求「Refine stone merge card」「Result popup」「Do it again」「Cards stay open after an action」）。
   - 先寫失敗測試：
     - 精鍊石書籤清單；同類／異類切換；

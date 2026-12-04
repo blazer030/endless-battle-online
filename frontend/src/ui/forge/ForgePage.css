@@ -114,6 +114,135 @@
   height: 11px;
 }
 
+/* 合成帳簿：配方一條一列（成品、材料兩行內、成功率與可做幾次） */
+.forge-page__recipes {
+  display: flex;
+  flex-direction: column;
+}
+
+.forge-recipe {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 4px;
+  border: 0;
+  border-bottom: 1px dashed rgb(var(--shop-line-rgb) / 0.4);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--umber-deep);
+}
+
+.forge-recipe--selected {
+  background: rgb(var(--shop-selected-rgb) / 0.12);
+}
+
+.forge-recipe--dimmed .forge-recipe__result,
+.forge-recipe--dimmed .forge-recipe__text > b,
+.forge-recipe--dimmed .forge-recipe__side em {
+  opacity: 0.5;
+}
+
+.forge-recipe__result {
+  position: relative;
+  flex: 0 0 46px;
+  height: 46px;
+  margin-top: 1px;
+  background: url("../../assets/shop/item-frame.webp") center / 100% 100% no-repeat;
+}
+
+.forge-recipe__result img {
+  position: absolute;
+  inset: 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  object-fit: contain;
+}
+
+.forge-recipe__result i {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  font: 700 11px / 1 var(--font-number);
+  font-style: normal;
+  color: var(--umber-deep);
+  text-shadow:
+    0 0 2px var(--forge-refine-halo),
+    0 0 2px var(--forge-refine-halo);
+}
+
+.forge-recipe__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.forge-recipe__text > b {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 22px;
+}
+
+.forge-recipe__materials {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--inn-detail-text);
+}
+
+.forge-recipe__materials > span {
+  white-space: nowrap;
+}
+
+.forge-recipe__materials > span + span::before {
+  content: "・";
+  color: var(--forge-separator);
+}
+
+.forge-recipe__materials .forge-recipe__short {
+  color: var(--shop-short);
+}
+
+.forge-recipe__lock {
+  font-style: normal;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--forge-lock);
+}
+
+.forge-recipe__side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding-top: 1px;
+  font-family: var(--font-number);
+  font-weight: 700;
+}
+
+.forge-recipe__side em {
+  font-style: normal;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--inn-detail-effect);
+}
+
+.forge-recipe__side small {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--shop-price);
+}
+
 /* 操作卡：標頭固定、中間卡內捲動（上下 24px 淡出＋箭頭）、頁尾固定；624 時印章也在畫面內 */
 .forge-card {
   position: absolute;
@@ -456,6 +585,92 @@
 .forge-seal:disabled {
   cursor: default;
   filter: grayscale(0.85) opacity(0.45);
+}
+
+/* 配方卡：材料不夠的紅字、次數（−、+、最多）、任務前置、花費 */
+.forge-card__row > em.forge-card__short {
+  color: var(--shop-short);
+}
+
+.forge-card__count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--inn-detail-text);
+}
+
+.forge-card__count > span {
+  margin-right: auto;
+}
+
+.forge-card__count button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--forge-dot-on);
+  background: radial-gradient(
+    circle at 50% 35%,
+    var(--forge-stepper-light),
+    var(--forge-stepper-dark) 75%
+  );
+  box-shadow: inset 0 0 0 1px var(--brass);
+}
+
+.forge-card__count button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.forge-card__count .forge-card__most {
+  width: auto;
+  padding: 0 10px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+
+.forge-card__count b {
+  min-width: 28px;
+  text-align: center;
+  font-family: var(--font-number);
+  font-size: 18px;
+  color: var(--umber-deep);
+}
+
+.forge-card__lock {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--forge-lock);
+}
+
+.forge-card__cost {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.forge-card__cost small {
+  font-size: 12px;
+  color: var(--inn-detail-text);
+}
+
+.forge-card__cost img {
+  width: 16px;
+  height: 16px;
+}
+
+.forge-card__cost b {
+  font-family: var(--font-number);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--forge-cost);
 }
 
 /* 列上的小動作（鑲嵌、拆下、鑽孔）：同一顆紅印章縮小，兩個字直排 */

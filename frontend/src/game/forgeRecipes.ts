@@ -66,6 +66,8 @@ const materialsShort = (recipe: RecipeVo, inventory: InventoryVo, attempts: numb
   )
 
 export type RecipeRow = {
+  // 列的名稱：成品、成功率，鎖定的加任務
+  readonly ariaLabel: string
   readonly quantityLabel: string | null
   readonly materials: readonly { readonly text: string; readonly short: boolean }[]
   readonly rate: string
@@ -84,7 +86,9 @@ export const recipeRow = (recipe: RecipeVo, inventory: InventoryVo, money: numbe
       : materialsShort(recipe, inventory, 1)
         ? "材料不足"
         : "金錢不足"
+  const lock = lockText(recipe)
   return {
+    ariaLabel: `${recipe.resultName}，成功率 ${recipe.successRate}%${lock === null ? "" : `，${lock}`}`,
     quantityLabel: recipe.resultQuantity > 1 ? `×${recipe.resultQuantity}` : null,
     materials: recipe.materials.map((material) => {
       const owned = countInBag(inventory, material.itemId)
@@ -96,7 +100,7 @@ export const recipeRow = (recipe: RecipeVo, inventory: InventoryVo, money: numbe
     rate: `${recipe.successRate}%`,
     status,
     dimmed: locked || count === 0,
-    lockText: lockText(recipe),
+    lockText: lock,
   }
 }
 

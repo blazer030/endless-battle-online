@@ -32,9 +32,10 @@ import socketCover from "../../assets/forge/ledger-socket.webp"
 import synthesisCover from "../../assets/forge/ledger-synthesis.webp"
 import { EquipmentLedger } from "./EquipmentLedger"
 import type { ForgeAction } from "./forgeAction"
+import { RecipeCard, type Synthesized } from "./RecipeCard"
+import { RecipeLedger } from "./RecipeLedger"
 import { RefineCard } from "./RefineCard"
 import { CellHoles, SocketCard } from "./SocketCard"
-import { LedgerPage } from "./LedgerPage"
 import "../inn/InnScreen.css"
 import "../shop/ShopScreen.css"
 import "../shop/ShopInterior.css"
@@ -45,7 +46,14 @@ export type { LedgerBookFactory } from "../../render/forgeLedgerBook"
 
 export type ForgeScreenApi = Pick<
   ApiClient,
-  "getMyCharacter" | "getInventory" | "getRecipes" | "refine" | "socket" | "unsocket" | "drill"
+  | "getMyCharacter"
+  | "getInventory"
+  | "getRecipes"
+  | "refine"
+  | "socket"
+  | "unsocket"
+  | "drill"
+  | "synthesize"
 >
 
 type Props = {
@@ -90,6 +98,7 @@ export const ForgeScreen = ({
   const [attempt, setAttempt] = useState(0)
   // 帳簿裡選中的那件（卡片打開）；換書籤、闔書時收起
   const [selected, setSelected] = useState<number | null>(null)
+  const [selectedRecipe, setSelectedRecipe] = useState<string | null>(null)
   const [ledger, setLedger] = useState(0)
   const [book, setBook] = useState<BookState>(closedBook)
   const bookRef = useRef(book)
@@ -116,6 +125,20 @@ export const ForgeScreen = ({
       current === null || current === "failed" ? current : { ...current, inventory },
     )
     return outcome.value
+  }
+
+  // 合成會花錢：送出後重讀角色（讀不到留舊的）
+  const synthesize = async (recipeId: string, attempts: number): Promise<Synthesized> => {
+    const result = await api.synthesize(recipeId, attempts)
+    const character = await api.getMyCharacter().catch(() => null)
+    return { result, character }
+  }
+
+  const changeCharacter = (character: CharacterVo) => {
+    setLoad((current) =>
+      current === null || current === "failed" ? current : { ...current, character },
+    )
+    onCharacterChange(character)
   }
 
   useEffect(() => {
@@ -195,11 +218,13 @@ export const ForgeScreen = ({
 
   const turn = (target: number) => {
     setSelected(null)
+    setSelectedRecipe(null)
     send({ type: "turn", page: target }, (ledgerBook) => ledgerBook.turn())
   }
 
   const closeBook = () => {
     setSelected(null)
+    setSelectedRecipe(null)
     send({ type: "close" }, (ledgerBook) => ledgerBook.close(ledger, heightRef.current))
   }
 
@@ -285,19 +310,34 @@ export const ForgeScreen = ({
       <div className="forge__pixi" ref={pixiRef} aria-hidden="true" />
       {pageShown &&
         (info.id === "synthesis" ? (
-          <LedgerPage
+          <RecipeLedger
             ledger={info}
             character={data?.character ?? null}
-            bookmarks={data === null ? null : []}
+            inventory={data?.inventory ?? null}
+            recipes={data?.recipes ?? null}
             failed={load === "failed"}
             page={page}
-            picking={false}
-            hints={{ top: false, bottom: false }}
+            selected={selectedRecipe}
+            onSelect={(recipeId) =>
+              setSelectedRecipe((current) => (current === recipeId ? null : recipeId))
+            }
             onTurn={turn}
             onClose={closeBook}
             onRetry={retry}
-            list={null}
-            card={null}
+            renderCard={(recipe) =>
+              data === null ? null : (
+                <RecipeCard
+                  key={recipe.id}
+                  recipe={recipe}
+                  inventory={data.inventory}
+                  money={data.character.money}
+                  synthesize={synthesize}
+                  perform={perform}
+                  onCharacter={changeCharacter}
+                  onClose={() => setSelectedRecipe(null)}
+                />
+              )
+            }
           />
         ) : (
           <EquipmentLedger

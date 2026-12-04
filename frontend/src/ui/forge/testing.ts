@@ -140,6 +140,7 @@ export const createForgeApi = (overrides: Partial<ForgeScreenApi> = {}): ForgeSc
   getInventory: vi.fn().mockResolvedValue(forgeInventory()),
   getRecipes: vi.fn().mockResolvedValue([shieldRecipe]),
   refine: vi.fn(),
+  synthesize: vi.fn(),
   socket: vi.fn(),
   unsocket: vi.fn(),
   drill: vi.fn(),
