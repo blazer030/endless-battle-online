@@ -14,11 +14,6 @@
   z-index: 30;
 }
 
-.missions .inn__back:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 /* 每日委託的重置時間：釘在牆上的小紙條 */
 .missions__reset {
   position: absolute;
@@ -442,7 +437,9 @@
   transform: rotate(-4deg);
 }
 
+/* 左右內縮到只放得下兩個字：再試／一次 */
 .seal.missions-board__retry span {
+  inset: 0 22px;
   writing-mode: horizontal-tb;
   text-align: center;
   font-size: 19px;

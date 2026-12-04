@@ -13,6 +13,7 @@ import {
 } from "../../game/missions"
 import { formatNumber } from "../../game/format"
 import { KeeperSay } from "../companions/KeeperSay"
+import { Seal } from "../title/Seal"
 
 type Props = {
   board: MissionBoardVo | "failed" | null
@@ -152,13 +153,7 @@ export const MissionBoard = ({ board, page, level, onPage, onPick, onPile, onRet
         {board === "failed" && (
           <div className="missions-board__failed">
             <KeeperSay line={{ keeper: "lise", text: boardLoadFailedLine, failed: true }} />
-            <button type="button" className="seal missions-board__retry" onClick={onRetry}>
-              <span>
-                再試
-                <br />
-                一次
-              </span>
-            </button>
+            <Seal className="missions-board__retry" label="再試一次" onClick={onRetry} />
           </div>
         )}
         {pile.length > 0 && (

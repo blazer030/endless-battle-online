@@ -17,6 +17,7 @@ import {
 } from "../../game/inn"
 import { canAfford } from "../../game/inventory"
 import { CountdownTickMilliseconds } from "../../motion/timings"
+import { BackButton } from "../companions/BackButton"
 import { ContentImage } from "../ContentImage"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
@@ -143,19 +144,13 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
     <div className="inn" style={{ "--pt": `${innCounterTop(stage.height)}px` } as CSSProperties}>
       <div className="inn__lobby" aria-hidden="true" />
       <img className="inn__innkeeper" src={innkeeper} alt="老闆娘 瑪莎" />
-      <button
-        type="button"
-        className="inn__back"
+      <BackButton
+        label="市集"
         onClick={() => {
           setLeaving(true)
           onBack()
         }}
-      >
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
-          <path d="M14.5 5.5c-2.2 2.3-4.4 4.4-6.5 6.4 2 2.1 4.2 4.3 6.6 6.6" />
-        </svg>
-        市集
-      </button>
+      />
       <p className="inn__bubble" data-testid="innkeeper-line" aria-live="polite">
         <span key={`${event?.kind ?? "greet"}-${stay !== undefined}`}>
           {innkeeperLine(event, stay !== undefined)}

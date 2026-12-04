@@ -79,6 +79,12 @@
   cursor: pointer;
 }
 
+/* 返回鍵停用：半透明、沒有按下回饋（各畫面共用） */
+.inn__back:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .inn__back svg {
   fill: none;
   stroke: currentColor;
