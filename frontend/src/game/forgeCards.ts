@@ -1,8 +1,7 @@
 import { socketGem, type Gem } from "./bag"
 import { effectRow, refineRangesText } from "./bagText"
-import { DrillSuccessPercent, MaxHoles } from "./forge"
+import { countInBag, DrillSuccessPercent, MaxHoles } from "./forge"
 import {
-  bagItems,
   bagSlotsOf,
   bonusText,
   categoryLabel,
@@ -17,11 +16,6 @@ import {
 const StoneRemoverName = "分離魔石LV1"
 const HoleDrillerName = "劣質打孔石"
 const RecoverPercent = 24
-
-const ownedCount = (inventory: InventoryVo, itemId: string) =>
-  bagItems(inventory)
-    .filter((item) => item.itemId === itemId)
-    .reduce((total, item) => total + item.quantity, 0)
 
 // 同種道具分好幾格時合成一列：持有數加總、送出用第一格
 type StackRow = { readonly first: InventoryItem; readonly owned: number }
@@ -96,7 +90,7 @@ export const refineCard = (
     owned: `持有 ${owned}`,
     selected: first.itemId === selectedId,
   }))
-  const safeOwned = ownedCount(inventory, ForgeTools.safeRefineStone)
+  const safeOwned = countInBag(inventory, ForgeTools.safeRefineStone)
   const successPercent = 101 - 10 * nextLevel
   return {
     current: `+${item.refineLevel}`,
@@ -201,8 +195,8 @@ export const socketCard = (
         }
       })
     : []
-  const removers = ownedCount(inventory, ForgeTools.stoneRemover)
-  const drillers = ownedCount(inventory, ForgeTools.holeDriller)
+  const removers = countInBag(inventory, ForgeTools.stoneRemover)
+  const drillers = countInBag(inventory, ForgeTools.holeDriller)
   const full = holeCount >= MaxHoles
   return {
     holes,
