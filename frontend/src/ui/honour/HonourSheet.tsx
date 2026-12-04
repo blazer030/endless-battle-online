@@ -139,8 +139,7 @@ export const HonourSheet = ({
           <span className="honour-sheet__note">{blocked ?? ""}</span>
           <button
             type="button"
-            className={`seal honour-sheet__seal${busy ? " honour-sheet__seal--busy" : ""}`}
-            aria-busy={busy}
+            className="seal honour-sheet__seal"
             disabled={busy || blocked !== null}
             onClick={onExchange}
           >

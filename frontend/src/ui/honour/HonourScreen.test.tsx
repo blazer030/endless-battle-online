@@ -325,7 +325,6 @@ test("SendingBlocksTheSheet", async () => {
   fireEvent.click(seal(sheet))
   await flush()
 
-  expect(seal(sheet)).toHaveAttribute("aria-busy", "true")
   expect(seal(sheet)).toBeDisabled()
   expect(within(sheet).getByRole("button", { name: "關閉" })).toBeDisabled()
   expect(screen.getByRole("button", { name: "櫃檯" })).toBeDisabled()
@@ -333,6 +332,36 @@ test("SendingBlocksTheSheet", async () => {
     .getAllByRole("button")
     .forEach((medal) => expect(medal).toBeDisabled())
   expect(api.exchangeHonour).toHaveBeenCalledExactlyOnceWith("9")
+})
+
+// 規格 honour-screen：Slow exchange shows the waiting ink dots
+test("HonourScreen_SlowExchangeShowsTheWaitingInkDots", async () => {
+  const api = createHonourApi(shopWith({ exchanges: demoExchanges }))
+  let finish: (shop: ReturnType<typeof shopWith>) => void = () => undefined
+  vi.mocked(api.exchangeHonour).mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve
+    }),
+  )
+  const { sheet } = await openSheet("大陸勳章", "巨石槌", api)
+
+  fireEvent.click(seal(sheet))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(450)
+  })
+  expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
+  expect(seal(sheet)).not.toHaveClass("honour-sheet__seal--busy")
+  expect(seal(sheet)).not.toHaveAttribute("aria-busy")
+
+  finish(shopWith({ exchanges: demoExchanges }))
+  await flush()
+  expect(within(sheet).queryByText("換好了！已經幫您放進背包囉。")).not.toBeInTheDocument()
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500)
+  })
+  expect(screen.queryByRole("status", { name: "等待中" })).not.toBeInTheDocument()
+  expect(said(sheet)).toHaveTextContent("換好了！已經幫您放進背包囉。")
 })
 
 // 修正：送出中按「櫃檯」換到別張吊牌，先前那筆的結果不能說在別張羊皮紙裡

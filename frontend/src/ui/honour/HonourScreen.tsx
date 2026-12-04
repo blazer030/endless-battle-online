@@ -16,6 +16,8 @@ import { ContentImage } from "../ContentImage"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
+import { ActionWait } from "../feedback/ActionWait"
+import { useActionFeedback } from "../feedback/useActionFeedback"
 import { HonourRack } from "./HonourRack"
 import { HonourSheet } from "./HonourSheet"
 import "../companions/CompanionsScreen.css"
@@ -45,7 +47,8 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
   const [visit, setVisit] = useState<CounterState["visit"]>("first")
   // 打開的吊牌（羊皮紙詳情）、送出中、莉瑟在羊皮紙裡說的話
   const [sheetId, setSheetId] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const feedback = useActionFeedback()
+  const busy = feedback.phase !== "idle"
   const [say, setSay] = useState<ClerkLine | null>(null)
   const alive = useRef(true)
 
@@ -92,13 +95,13 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
     }
   }, [api, onCharacterChange])
 
-  // 兌換：成功時整個畫面換成回傳的資料、羊皮紙留著可再換；失敗時莉瑟說原因並重讀勳章所
+  // 兌換（共用等待，墨點收掉後才換畫面）：成功時整個畫面換成回傳的資料、羊皮紙留著可再換；失敗時莉瑟說原因並重讀勳章所
   const exchange = async (entry: HonourExchange) => {
-    setBusy(true)
     setSay(null)
-    try {
-      const next = await api.exchangeHonour(entry.id)
-      if (!alive.current) return
+    const outcome = await feedback.run(() => api.exchangeHonour(entry.id))
+    if (!alive.current) return
+    if (outcome.ok) {
+      const next = outcome.value
       setShop(next)
       setVisit("exchanged")
       setSay(
@@ -109,24 +112,22 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
         ),
       )
       void reloadCharacter()
-    } catch (error) {
-      if (!alive.current) return
-      setSay(
-        clerkLine(
-          error instanceof ApiError && error.reasons.length > 0
-            ? { kind: "refused", reasons: error.reasons, category: entry.item?.category ?? null }
-            : { kind: "failed" },
-        ),
-      )
-      api.getHonourShop().then(
-        (latest) => {
-          if (alive.current) setShop(latest)
-        },
-        () => undefined,
-      )
-    } finally {
-      if (alive.current) setBusy(false)
+      return
     }
+    const { error } = outcome
+    setSay(
+      clerkLine(
+        error instanceof ApiError && error.reasons.length > 0
+          ? { kind: "refused", reasons: error.reasons, category: entry.item?.category ?? null }
+          : { kind: "failed" },
+      ),
+    )
+    api.getHonourShop().then(
+      (latest) => {
+        if (alive.current) setShop(latest)
+      },
+      () => undefined,
+    )
   }
 
   const openSheet = (exchangeId: string | null) => {
@@ -226,6 +227,7 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
       ) : (
         <BackButton label="櫃檯" disabled={busy} onClick={backToCounter} />
       )}
+      <ActionWait feedback={feedback} />
     </div>
   )
 }

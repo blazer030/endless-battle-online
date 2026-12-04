@@ -807,21 +807,3 @@
 .seal.honour-sheet__seal span {
   font-size: 19px;
 }
-
-/* 送出中：印章壓下去、字一明一暗 */
-.seal.honour-sheet__seal--busy,
-.seal.honour-sheet__seal--busy:disabled {
-  transform: rotate(-3deg) scale(0.92);
-  filter: drop-shadow(0 1px 1px rgb(var(--shade-rgb) / 0.35)) brightness(0.92);
-  cursor: progress;
-}
-
-.seal.honour-sheet__seal--busy span {
-  animation: honour-busy 0.8s ease-in-out infinite alternate;
-}
-
-@keyframes honour-busy {
-  to {
-    opacity: 0.35;
-  }
-}
