@@ -73,6 +73,93 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Number, summary.GetProperty("restPenalties").ValueKind);
     }
 
+    private static async Task<JsonElement> OfflineAsync(HttpClient client)
+    {
+        var response = await client.PostAsync("/api/adventure/offline", null, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+    }
+
+    // 離開一小時：回應有 advance 的全部欄位，另外帶離開期間報告
+    [Fact]
+    public async Task Offline_AfterAnHour_ReturnsAdvanceFieldsAndOfflineReport()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(3600));
+
+        var body = await OfflineAsync(client);
+
+        foreach (var name in new[] { "events", "summary", "eventsCoverAll", "character", "mercenary", "areaPassExpiresAt" })
+        {
+            Assert.True(body.TryGetProperty(name, out _), name);
+        }
+
+        Assert.NotEmpty(EventsOfType(body, "encounter"));
+        Assert.True(body.GetProperty("summary").GetProperty("fights").GetInt32() > 1000);
+        var offline = body.GetProperty("offline");
+        Assert.Equal(3600, offline.GetProperty("awaySeconds").GetInt64());
+        Assert.False(offline.GetProperty("capped").GetBoolean());
+        Assert.Equal(1, offline.GetProperty("levelBefore").GetInt32());
+        Assert.Equal(JsonValueKind.Number, offline.GetProperty("discardedItems").ValueKind);
+        foreach (var name in new[] { "items", "missions", "captured" })
+        {
+            Assert.Equal(JsonValueKind.Array, offline.GetProperty(name).ValueKind);
+        }
+
+        Assert.NotEmpty(offline.GetProperty("items").EnumerateArray());
+        var item = offline.GetProperty("items")[0];
+        Assert.True(item.GetProperty("quantity").GetInt32() > 0);
+        Assert.False(string.IsNullOrEmpty(item.GetProperty("itemId").GetString()));
+        Assert.False(string.IsNullOrEmpty(item.GetProperty("name").GetString()));
+    }
+
+    // 同一刻打兩次：第二次沒有任何時間可以結算（上一場打完的時刻在現在之後）
+    [Fact]
+    public async Task Offline_TwiceAtTheSameMoment_ReturnsEmptyOffline()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+        await OfflineAsync(client);
+
+        var body = await OfflineAsync(client);
+
+        Assert.Empty(body.GetProperty("events").EnumerateArray());
+        Assert.Equal(0, body.GetProperty("summary").GetProperty("fights").GetInt32());
+        var offline = body.GetProperty("offline");
+        Assert.Equal((0L, false), (offline.GetProperty("awaySeconds").GetInt64(), offline.GetProperty("capped").GetBoolean()));
+        Assert.Equal(body.GetProperty("character").GetProperty("level").GetInt32(), offline.GetProperty("levelBefore").GetInt32());
+        Assert.Equal(0, offline.GetProperty("discardedItems").GetInt32());
+        Assert.All(new[] { "items", "missions", "captured" }, name => Assert.Empty(offline.GetProperty(name).EnumerateArray()));
+    }
+
+    [Fact]
+    public async Task Offline_WithoutCharacter_Returns404CharacterNotFound()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsync("/api/adventure/offline", null, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(["CHARACTER_NOT_FOUND"], await response.ReadReasonsAsync());
+    }
+
+    // 離開期間報告只有 offline 會回
+    [Fact]
+    public async Task Advance_HasNoOfflineField()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(3600));
+
+        var body = await AdvanceAsync(client);
+
+        Assert.True(body.TryGetProperty("summary", out _));
+        Assert.False(body.TryGetProperty("offline", out _));
+    }
+
     [Fact]
     public async Task Advance_EventsUseCompleteNames()
     {

@@ -20,6 +20,21 @@ public static class AdventureEndpoints
             return TypedResults.Ok(ToResponse(result, content));
         });
 
+        // 進冒險頁時打：結算與 advance 相同，另外回離開期間報告
+        adventure.MapPost("/offline", async (ClaimsPrincipal user, AdventureService service, IGameContent content, CancellationToken cancellationToken) =>
+        {
+            var result = await service.AdvanceAsync(user.GetAccountId(), cancellationToken);
+            var advance = ToResponse(result, content);
+            return TypedResults.Ok(new AdventureOfflineResponse(
+                advance.Events,
+                advance.Summary,
+                advance.EventsCoverAll,
+                advance.Character,
+                advance.Mercenary,
+                advance.AreaPassExpiresAt,
+                OfflineReportResponse.From(result.Offline)));
+        });
+
         return app;
     }
 

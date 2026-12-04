@@ -405,6 +405,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/adventure/offline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdventureOfflineResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/skills": {
         parameters: {
             query?: never;
@@ -2086,6 +2121,16 @@ export interface components {
             /** Format: int32 */
             restPenalties: number;
         };
+        AdventureOfflineResponse: {
+            events: components["schemas"]["BattleEventResponse"][];
+            summary: components["schemas"]["AdvanceSummaryResponse"];
+            eventsCoverAll: boolean;
+            character: components["schemas"]["CharacterResponse"];
+            mercenary: null | components["schemas"]["MercenaryReportResponse"];
+            /** Format: date-time */
+            areaPassExpiresAt: null | string;
+            offline: components["schemas"]["OfflineReportResponse"];
+        };
         AdventureSettingsRequest: {
             attack: null | components["schemas"]["AttackKind"];
             /** Format: int32 */
@@ -3013,6 +3058,39 @@ export interface components {
             name: string;
             /** Format: int32 */
             quantity: number;
+        };
+        OfflineCaptureResponse: {
+            monsterId: string;
+            name: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        OfflineItemResponse: {
+            itemId: string;
+            name: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        OfflineMissionResponse: {
+            missionId: string;
+            title: string;
+            /** Format: int32 */
+            progress: number;
+            /** Format: int32 */
+            required: number;
+            targetsMet: boolean;
+        };
+        OfflineReportResponse: {
+            /** Format: int64 */
+            awaySeconds: number;
+            capped: boolean;
+            /** Format: int32 */
+            levelBefore: number;
+            items: components["schemas"]["OfflineItemResponse"][];
+            /** Format: int32 */
+            discardedItems: number;
+            missions: components["schemas"]["OfflineMissionResponse"][];
+            captured: components["schemas"]["OfflineCaptureResponse"][];
         };
         OptionResponse: {
             /** Format: int32 */

@@ -260,6 +260,25 @@
         }
       }
     },
+    "/api/adventure/offline": {
+      "post": {
+        "tags": [
+          "Adventure"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdventureOfflineResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/skills": {
       "get": {
         "tags": [
@@ -1553,6 +1572,55 @@
           "restPenalties": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AdventureOfflineResponse": {
+        "required": [
+          "events",
+          "summary",
+          "eventsCoverAll",
+          "character",
+          "mercenary",
+          "areaPassExpiresAt",
+          "offline"
+        ],
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BattleEventResponse"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AdvanceSummaryResponse"
+          },
+          "eventsCoverAll": {
+            "type": "boolean"
+          },
+          "character": {
+            "$ref": "#/components/schemas/CharacterResponse"
+          },
+          "mercenary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MercenaryReportResponse"
+              }
+            ]
+          },
+          "areaPassExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "offline": {
+            "$ref": "#/components/schemas/OfflineReportResponse"
           }
         }
       },
@@ -5045,6 +5113,122 @@
           "quantity": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "OfflineCaptureResponse": {
+        "required": [
+          "monsterId",
+          "name",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "OfflineItemResponse": {
+        "required": [
+          "itemId",
+          "name",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "OfflineMissionResponse": {
+        "required": [
+          "missionId",
+          "title",
+          "progress",
+          "required",
+          "targetsMet"
+        ],
+        "type": "object",
+        "properties": {
+          "missionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "required": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "targetsMet": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OfflineReportResponse": {
+        "required": [
+          "awaySeconds",
+          "capped",
+          "levelBefore",
+          "items",
+          "discardedItems",
+          "missions",
+          "captured"
+        ],
+        "type": "object",
+        "properties": {
+          "awaySeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "capped": {
+            "type": "boolean"
+          },
+          "levelBefore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfflineItemResponse"
+            }
+          },
+          "discardedItems": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfflineMissionResponse"
+            }
+          },
+          "captured": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfflineCaptureResponse"
+            }
           }
         }
       },

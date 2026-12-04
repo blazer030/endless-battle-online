@@ -1,3 +1,4 @@
+using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
@@ -164,6 +165,44 @@ public sealed record AdvanceResponse(
     CharacterResponse Character,
     MercenaryReportResponse? Mercenary,
     DateTimeOffset? AreaPassExpiresAt);
+
+// 進冒險頁的結算：欄位同 AdvanceResponse，另外帶離開期間報告；要不要顯示摘要由前端比對 Offline.AwaySeconds 決定
+public sealed record AdventureOfflineResponse(
+    IReadOnlyList<BattleEventResponse> Events,
+    AdvanceSummaryResponse Summary,
+    bool EventsCoverAll,
+    CharacterResponse Character,
+    MercenaryReportResponse? Mercenary,
+    DateTimeOffset? AreaPassExpiresAt,
+    OfflineReportResponse Offline);
+
+// AwaySeconds 是上次結算到現在的整秒數（不受 24 小時上限影響）；Capped 表示超過上限、最舊的時間被捨棄；
+// Items 依道具彙總、照第一次掉落的順序；Missions 只列擊殺進度有增加的任務；Captured 依怪物彙總、照捕捉順序
+public sealed record OfflineReportResponse(
+    long AwaySeconds,
+    bool Capped,
+    int LevelBefore,
+    IReadOnlyList<OfflineItemResponse> Items,
+    int DiscardedItems,
+    IReadOnlyList<OfflineMissionResponse> Missions,
+    IReadOnlyList<OfflineCaptureResponse> Captured)
+{
+    internal static OfflineReportResponse From(OfflineReport report) => new(
+        report.AwaySeconds,
+        report.Capped,
+        report.LevelBefore,
+        report.Items.Select(item => new OfflineItemResponse(item.ItemId, item.Name, item.Quantity)).ToList(),
+        report.DiscardedItems,
+        report.Missions.Select(mission => new OfflineMissionResponse(mission.MissionId, mission.Title, mission.Progress, mission.Required, mission.TargetsMet)).ToList(),
+        report.Captured.Select(pet => new OfflineCaptureResponse(pet.MonsterId, pet.Name, pet.Quantity)).ToList());
+}
+
+public sealed record OfflineItemResponse(string ItemId, string Name, int Quantity);
+
+// Progress、Required 是各目標的合計；TargetsMet 表示每個目標都滿了
+public sealed record OfflineMissionResponse(string MissionId, string Title, int Progress, int Required, bool TargetsMet);
+
+public sealed record OfflineCaptureResponse(string MonsterId, string Name, int Quantity);
 
 // Fights 是這次推進的場數；Recent 是最後 5 場，依時間；Dismissed 表示次數用完、已解除僱用
 public sealed record MercenaryReportResponse(
