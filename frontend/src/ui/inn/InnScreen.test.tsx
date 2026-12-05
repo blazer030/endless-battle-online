@@ -48,11 +48,19 @@ const createApi = (inn = innWith(null)): InnApi & Pick<ApiClient, "advance"> => 
 })
 
 // 角色由外層（GameScreen）保管：入住成功後換成回應的角色
-const Harness = ({ api, initial }: { api: InnApi; initial: CharacterVo }) => {
+const Harness = ({
+  api,
+  initial,
+  onBack,
+}: {
+  api: InnApi
+  initial: CharacterVo
+  onBack: () => void
+}) => {
   const [current, setCurrent] = useState(initial)
   return (
     <StageContext value={{ height: 624, scale: 1 }}>
-      <InnScreen api={api} character={current} onCharacterChange={setCurrent} onBack={vi.fn()} />
+      <InnScreen api={api} character={current} onCharacterChange={setCurrent} onBack={onBack} />
     </StageContext>
   )
 }
@@ -60,8 +68,9 @@ const Harness = ({ api, initial }: { api: InnApi; initial: CharacterVo }) => {
 const renderInn = async ({
   api = createApi(),
   initial = character,
-}: { api?: ReturnType<typeof createApi>; initial?: CharacterVo } = {}) => {
-  render(<Harness api={api} initial={initial} />)
+  onBack = vi.fn(),
+}: { api?: ReturnType<typeof createApi>; initial?: CharacterVo; onBack?: () => void } = {}) => {
+  render(<Harness api={api} initial={initial} onBack={onBack} />)
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
@@ -320,7 +329,7 @@ test("InnScreen_LeavingSavesAPendingStep", async () => {
   const api = createApi()
   const initial = withThresholds(15, 15)
   vi.mocked(api.updateSettings).mockImplementation(async (settings) => ({ ...initial, settings }))
-  const { unmount } = render(<Harness api={api} initial={initial} />)
+  const { unmount } = render(<Harness api={api} initial={initial} onBack={vi.fn()} />)
   await flush()
   openAutoRest()
 
@@ -349,33 +358,44 @@ test.each([
   expect(box).toHaveTextContent(`自動住宿一次${feeText}`)
 })
 
-// 規格 inn-screen：Inn load failure——木台上只剩「再試一次」
-test("InnScreen_LoadFailureShowsOnlyTheRetrySeal", async () => {
-  const api = createApi()
-  vi.mocked(api.getInn).mockRejectedValue(new TypeError("Failed to fetch"))
-  await renderInn({ api })
-
-  expect(screen.getByRole("button", { name: "再試一次" })).toBeInTheDocument()
-  expect(screen.queryByRole("tablist")).not.toBeInTheDocument()
-  expect(screen.queryByRole("region", { name: "目前入住" })).not.toBeInTheDocument()
-  expect(bubble()).toHaveTextContent("哎呀，今天的房帳一時找不到……")
-  expect(bubble()).toHaveAttribute("role", "alert")
-})
-
-// 規格 inn-screen：Retry after a failed load
-test("InnScreen_RetryShowsTheRooms", async () => {
+// 規格 inn-screen：Inn load failure——共用的讀取失敗彈窗，背後維持讀取中，瑪莎不說話
+test("a failed load shows the load failure popup and retry loads the rooms", async () => {
   const api = createApi()
   vi.mocked(api.getInn)
     .mockRejectedValueOnce(new TypeError("Failed to fetch"))
     .mockResolvedValue(innWith(null))
   await renderInn({ api })
 
-  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  const popup = screen.getByRole("alertdialog", { name: "讀取失敗" })
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByRole("tablist")).not.toBeInTheDocument()
+  expect(screen.queryByTestId("innkeeper-line")).not.toBeInTheDocument()
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+
+  fireEvent.click(within(popup).getByRole("button", { name: "再試一次" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
   await flush()
 
   expect(within(screen.getByRole("list", { name: "客房" })).getAllByRole("button")).toHaveLength(6)
-  expect(screen.queryByRole("button", { name: "再試一次" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(bubble()).toHaveTextContent("歡迎光臨暖爐亭！今晚想住哪一間？")
+})
+
+test("回城鎮 leaves the inn", async () => {
+  const api = createApi()
+  vi.mocked(api.getInn).mockRejectedValue(new TypeError("Failed to fetch"))
+  const onBack = vi.fn()
+  await renderInn({ api, onBack })
+
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+
+  expect(onBack).toHaveBeenCalledTimes(1)
+  expect(api.getInn).toHaveBeenCalledTimes(1)
 })
 
 // 剛入住時剩餘不會超過 8 小時：伺服器的開始時間比畫面的「現在」晚 30 秒

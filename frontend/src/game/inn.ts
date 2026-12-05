@@ -115,14 +115,12 @@ export type InnkeeperEvent =
   | { kind: "notEnoughMoney" }
   | { kind: "bookFailed" }
   | { kind: "thresholdFailed" }
-  | { kind: "loadFailed" }
 
-// 讀取、入住、存門檻失敗與錢不夠的台詞要讓讀屏軟體馬上念出來
+// 入住、存門檻失敗與錢不夠的台詞要讓讀屏軟體馬上念出來
 const failureKinds: ReadonlySet<InnkeeperEvent["kind"]> = new Set([
   "notEnoughMoney",
   "bookFailed",
   "thresholdFailed",
-  "loadFailed",
 ])
 export const isInnkeeperFailure = (event: InnkeeperEvent | null) =>
   event !== null && failureKinds.has(event.kind)
@@ -138,8 +136,6 @@ export function innkeeperLine(event: InnkeeperEvent | null, hasStay: boolean): s
       return "咦，登記簿沒寫上去……等會兒再來吧。"
     case "thresholdFailed":
       return "剛剛那個沒記下來，再調一次好嗎？"
-    case "loadFailed":
-      return "哎呀，今天的房帳一時找不到……"
     case undefined:
       return hasStay ? "房間還幫你留著呢。要換一間，還是續住？" : "歡迎光臨暖爐亭！今晚想住哪一間？"
   }

@@ -20,6 +20,7 @@ import { canAfford } from "../../game/inventory"
 import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
@@ -85,7 +86,6 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
       () => {
         if (!isCurrent) return
         setLoadFailed(true)
-        setEvent({ kind: "loadFailed" })
       },
     )
     return () => {
@@ -139,28 +139,28 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
       : replaceNotice(inn.lodging, inn.rooms, shown.id, now)
   const affordable = shown !== undefined && canAfford(character.money, shown.price, 1)
   const sheetOpen = selectedId !== null && shown !== undefined
+  const leave = () => {
+    setLeaving(true)
+    onBack()
+  }
 
   return (
     <div className="inn" style={{ "--pt": `${innCounterTop(stage.height)}px` } as CSSProperties}>
       <div className="inn__lobby" aria-hidden="true" />
       <img className="inn__innkeeper" src={innkeeper} alt="老闆娘 瑪莎" />
-      <BackButton
-        label="市集"
-        onClick={() => {
-          setLeaving(true)
-          onBack()
-        }}
-      />
-      <p
-        className="inn__bubble"
-        data-testid="innkeeper-line"
-        role={isInnkeeperFailure(event) ? "alert" : undefined}
-        aria-live={isInnkeeperFailure(event) ? undefined : "polite"}
-      >
-        <span key={`${event?.kind ?? "greet"}-${stay !== undefined}`}>
-          {innkeeperLine(event, stay !== undefined)}
-        </span>
-      </p>
+      <BackButton label="市集" onClick={leave} />
+      {!loadFailed && (
+        <p
+          className="inn__bubble"
+          data-testid="innkeeper-line"
+          role={isInnkeeperFailure(event) ? "alert" : undefined}
+          aria-live={isInnkeeperFailure(event) ? undefined : "polite"}
+        >
+          <span key={`${event?.kind ?? "greet"}-${stay !== undefined}`}>
+            {innkeeperLine(event, stay !== undefined)}
+          </span>
+        </p>
+      )}
 
       <section className="inn__counter" aria-label="旅館">
         <header className="inn__header">
@@ -174,20 +174,6 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
           </span>
         </header>
         <i className="inn__rule" aria-hidden="true" />
-
-        {inn === null && loadFailed && (
-          <div className="inn__retry">
-            <Seal
-              className="inn__retry-seal"
-              label="再試一次"
-              onClick={() => {
-                setEvent(null)
-                setLoadFailed(false)
-                setAttempt((count) => count + 1)
-              }}
-            />
-          </div>
-        )}
 
         {inn !== null && (
           <>
@@ -341,7 +327,17 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
           </>
         )}
       </section>
-      {inn === null && !loadFailed && <LoadingStatus />}
+      {inn === null && <LoadingStatus />}
+      {loadFailed && (
+        <LoadFailurePopup
+          leave="town"
+          onRetry={() => {
+            setLoadFailed(false)
+            setAttempt((count) => count + 1)
+          }}
+          onLeave={leave}
+        />
+      )}
       <ActionWait feedback={feedback} />
     </div>
   )
