@@ -631,6 +631,8 @@
   --adventure-skill-slot-job: #5a4428;
   --adventure-skill-slot-empty: #7a6446;
   /* 離開期間摘要：標題、場數、勝敗格、段落列 */
+  /* 離開期間彈窗的紙色：比 --paper 暗，九宮格細縫透出也不會變亮線 */
+  --adventure-offline-paper: #ede4ce;
   --adventure-offline-ink: #3a2410;
   --adventure-offline-soft: #7a5a30;
   --adventure-offline-rule-rgb: 120 90 50;
