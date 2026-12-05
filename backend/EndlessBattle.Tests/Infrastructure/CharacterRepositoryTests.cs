@@ -240,9 +240,14 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
             TestCharacters.Default(accountId, UniqueName("等待"), 1, 1, now), cancellationToken);
         Assert.Equal(SavedWait.None, (await ReadAsync())!.SavedWait);
 
-        var rest = new SavedWait("rest", 20, 35, true, true);
-        await UpdateAsync(rest);
-        Assert.Equal(rest, (await ReadAsync())!.SavedWait);
+        // 扣經驗與倒下給不同值，兩欄對調也看得出來
+        var penalised = new SavedWait("rest", 10, 35, true, false);
+        await UpdateAsync(penalised);
+        Assert.Equal(penalised, (await ReadAsync())!.SavedWait);
+
+        var defeated = new SavedWait("rest", 20, 0, false, true);
+        await UpdateAsync(defeated);
+        Assert.Equal(defeated, (await ReadAsync())!.SavedWait);
 
         var interval = new SavedWait("interval", 4.5, null, null, null);
         await UpdateAsync(interval);
