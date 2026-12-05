@@ -71,6 +71,16 @@ public partial class Character
 
     public sbyte EscapeHpPercent { get; set; }
 
+    public string? AdventureWaitKind { get; set; }
+
+    public double? AdventureWaitSeconds { get; set; }
+
+    public long? AdventureWaitRestCost { get; set; }
+
+    public bool? AdventureWaitExperiencePenalty { get; set; }
+
+    public bool? AdventureWaitDefeated { get; set; }
+
     public virtual Account Account { get; set; } = null!;
 
     public virtual ICollection<CharacterAreaPass> CharacterAreaPasses { get; set; } = new List<CharacterAreaPass>();

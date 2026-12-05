@@ -1,4 +1,5 @@
 using EndlessBattle.Application.Common;
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Items;
@@ -224,6 +225,42 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         {
             await using var readContext = database.CreateDbContext();
             return await new CharacterRepository(readContext).FindByAccountAsync(account, cancellationToken);
+        }
+    }
+
+    // 存下來的等待：住宿（含費用、付不起、倒下）、間隔、空都要能存回去
+    [Fact]
+    public async Task SavedWait_RoundTrip()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        await using var setupContext = database.CreateDbContext();
+        var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
+        var character = await new CharacterRepository(setupContext).AddAsync(
+            TestCharacters.Default(accountId, UniqueName("等待"), 1, 1, now), cancellationToken);
+        Assert.Equal(SavedWait.None, (await ReadAsync())!.SavedWait);
+
+        var rest = new SavedWait("rest", 20, 35, true, true);
+        await UpdateAsync(rest);
+        Assert.Equal(rest, (await ReadAsync())!.SavedWait);
+
+        var interval = new SavedWait("interval", 4.5, null, null, null);
+        await UpdateAsync(interval);
+        Assert.Equal(interval, (await ReadAsync())!.SavedWait);
+
+        await UpdateAsync(SavedWait.None);
+        Assert.Equal(SavedWait.None, (await ReadAsync())!.SavedWait);
+
+        async Task UpdateAsync(SavedWait wait)
+        {
+            await using var context = database.CreateDbContext();
+            character = await new CharacterRepository(context).UpdateAsync(character with { SavedWait = wait }, cancellationToken);
+        }
+
+        async Task<Character?> ReadAsync()
+        {
+            await using var readContext = database.CreateDbContext();
+            return await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
         }
     }
 

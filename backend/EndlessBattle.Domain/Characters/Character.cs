@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Domain.Characters;
@@ -25,4 +26,7 @@ public sealed record Character(
     int Version)
 {
     public AdventureSettings Settings { get; init; } = AdventureSettings.Default;
+
+    // 只由結算寫入；舊角色是空的
+    public SavedWait SavedWait { get; init; } = SavedWait.None;
 }

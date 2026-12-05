@@ -1,6 +1,7 @@
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Domain;
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using Microsoft.EntityFrameworkCore;
@@ -97,6 +98,12 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.RestHpPercent = (sbyte)settings.RestHealthPointsPercent;
         row.RestSpPercent = (sbyte)settings.RestManaPointsPercent;
         row.EscapeHpPercent = (sbyte)settings.EscapeHealthPointsPercent;
+        var wait = character.SavedWait;
+        row.AdventureWaitKind = wait.Kind;
+        row.AdventureWaitSeconds = wait.WaitSeconds;
+        row.AdventureWaitRestCost = wait.RestCost;
+        row.AdventureWaitExperiencePenalty = wait.ExperiencePenalty;
+        row.AdventureWaitDefeated = wait.Defeated;
     }
 
     private static Character ToDomain(CharacterRow row) => new(
@@ -128,6 +135,12 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
             row.RestHpPercent,
             row.RestSpPercent,
             row.EscapeHpPercent),
+        SavedWait = new SavedWait(
+            row.AdventureWaitKind,
+            row.AdventureWaitSeconds,
+            row.AdventureWaitRestCost,
+            row.AdventureWaitExperiencePenalty,
+            row.AdventureWaitDefeated),
     };
 
     private static DateTimeOffset ToUtc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));

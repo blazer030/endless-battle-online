@@ -72,6 +72,13 @@ public partial class EndlessBattleDbContext : DbContext
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.AccountId).HasColumnName("account_id");
+            entity.Property(e => e.AdventureWaitDefeated).HasColumnName("adventure_wait_defeated");
+            entity.Property(e => e.AdventureWaitExperiencePenalty).HasColumnName("adventure_wait_experience_penalty");
+            entity.Property(e => e.AdventureWaitKind)
+                .HasMaxLength(16)
+                .HasColumnName("adventure_wait_kind");
+            entity.Property(e => e.AdventureWaitRestCost).HasColumnName("adventure_wait_rest_cost");
+            entity.Property(e => e.AdventureWaitSeconds).HasColumnName("adventure_wait_seconds");
             entity.Property(e => e.AttackPreference).HasColumnName("attack_preference");
             entity.Property(e => e.BagExpansions)
                 .HasDefaultValueSql("'json_object()'")
