@@ -1,3 +1,4 @@
+import { act, fireEvent, screen, within } from "@testing-library/react"
 import { vi } from "vitest"
 import {
   AdvanceVo,
@@ -13,8 +14,9 @@ import {
 } from "../../game/battleEvents"
 import type { Skill, SkillOverviewVo } from "../../game/skillOverview"
 import type { CharacterVo } from "../../game/character"
+import type { PlaceMonster, WorldAreaVo } from "../../game/world"
 import { InnVo } from "../../game/inn"
-import { makeCharacter, makeSummary } from "../../test/fixtures"
+import { makeCharacter, makePlace, makeSummary } from "../../test/fixtures"
 import type { AdventureApi } from "./AdventureScreen"
 
 // 示範角色：收尾者・戰士 Lv 9，在中央平原・香茅綠地（同 AdventureFit）
@@ -182,3 +184,64 @@ export const createAdventureApi = (overrides: Partial<AdventureApi> = {}): Adven
   setSkillSlots: vi.fn(() => new Promise<never>(() => {})),
   ...overrides,
 })
+
+export const monster = (
+  name: string,
+  level: number,
+  frequency: PlaceMonster["frequency"] = "Common",
+) => ({
+  monsterId: `monster-${name}`,
+  name,
+  level,
+  frequency,
+})
+
+// 中央平原四個小地區（香茅綠地＝1、綠風草地＝2）；禁區有靜止之城與黑曜神廟（沒有小地區）
+export const world = (): WorldAreaVo[] => [
+  {
+    id: "central",
+    name: "中央大陸",
+    places: [
+      makePlace({
+        id: 1,
+        name: "中央平原",
+        current: true,
+        recommendation: "Recommended",
+        subPlaces: [
+          { index: 1, name: "香茅綠地", monsters: [monster("史萊姆", 2), monster("毒蜂", 1)] },
+          { index: 2, name: "綠風草地", monsters: [monster("飛兔", 6, "Rare")] },
+          { index: 3, name: "白沙海灣", monsters: [] },
+          { index: 4, name: "眠獸洞穴", monsters: [] },
+        ],
+      }),
+    ],
+  },
+  {
+    id: "restricted",
+    name: "禁區",
+    places: [
+      makePlace({ id: 17, name: "廢棄洞窟", restricted: true, keys: 0 }),
+      makePlace({
+        id: 20,
+        name: "黑曜神廟",
+        restricted: false,
+        subPlaces: [],
+        monsters: [monster("黑曜守衛", 140)],
+      }),
+    ],
+  },
+]
+
+export const openMap = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "開啟地圖" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  return within(screen.getByRole("region", { name: "地圖" }))
+}
+
+export const openPlace = async (name: RegExp) => {
+  const map = await openMap()
+  fireEvent.click(map.getByRole("button", { name }))
+  return within(screen.getByRole("region", { name: "地點" }))
+}

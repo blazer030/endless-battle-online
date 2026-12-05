@@ -3,55 +3,21 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
-import type { PlaceMonster, WorldAreaVo } from "../../game/world"
+import type { WorldAreaVo } from "../../game/world"
 import { makePlace } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import { MovedToastMilliseconds } from "../../motion/timings"
-import { attack, createAdventureApi, encounter, hunter, offlineResponse } from "./testing"
-
-const monster = (name: string, level: number, frequency: PlaceMonster["frequency"] = "Common") => ({
-  monsterId: `monster-${name}`,
-  name,
-  level,
-  frequency,
-})
-
-// 中央平原四個小地區（香茅綠地＝1、綠風草地＝2）；禁區有靜止之城與黑曜神廟（沒有小地區）
-const world = (): WorldAreaVo[] => [
-  {
-    id: "central",
-    name: "中央大陸",
-    places: [
-      makePlace({
-        id: 1,
-        name: "中央平原",
-        current: true,
-        recommendation: "Recommended",
-        subPlaces: [
-          { index: 1, name: "香茅綠地", monsters: [monster("史萊姆", 2), monster("毒蜂", 1)] },
-          { index: 2, name: "綠風草地", monsters: [monster("飛兔", 6, "Rare")] },
-          { index: 3, name: "白沙海灣", monsters: [] },
-          { index: 4, name: "眠獸洞穴", monsters: [] },
-        ],
-      }),
-    ],
-  },
-  {
-    id: "restricted",
-    name: "禁區",
-    places: [
-      makePlace({ id: 17, name: "廢棄洞窟", restricted: true, keys: 0 }),
-      makePlace({
-        id: 20,
-        name: "黑曜神廟",
-        restricted: false,
-        subPlaces: [],
-        monsters: [monster("黑曜守衛", 140)],
-      }),
-    ],
-  },
-]
+import {
+  attack,
+  createAdventureApi,
+  encounter,
+  hunter,
+  offlineResponse,
+  openMap,
+  openPlace,
+  world,
+} from "./testing"
 
 const renderAdventure = async ({
   api = createAdventureApi({ getWorld: vi.fn().mockResolvedValue(world()) }),
@@ -71,20 +37,6 @@ const renderAdventure = async ({
     await vi.advanceTimersByTimeAsync(0)
   })
   return { api }
-}
-
-const openMap = async () => {
-  fireEvent.click(screen.getByRole("button", { name: "開啟地圖" }))
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
-  return within(screen.getByRole("region", { name: "地圖" }))
-}
-
-const openPlace = async (name: RegExp) => {
-  const map = await openMap()
-  fireEvent.click(map.getByRole("button", { name }))
-  return within(screen.getByRole("region", { name: "地點" }))
 }
 
 beforeEach(() => {
