@@ -551,6 +551,21 @@ describe("BattlePlayback", () => {
       expect(playback.timelineEndsAt).toBe(6_000)
     })
 
+    // 進場時只帶傭兵戰報：傭兵那行照樣播，等待不必等它播完才接上
+    it("picks up the wait when only a mercenary report is queued", () => {
+      const playback = new BattlePlayback(startCharacter)
+      const entering = {
+        ...response([], {}, {}, true, mercenaryReport),
+        waitSecondsLeft: 12,
+        waitEvent: defeated,
+      }
+      playback.enqueue(entering, 5_000)
+
+      expect(playback.resumeWait(entering, 5_000)).toEqual({ wait: defeated, secondsLeft: 12 })
+      expect(playback.timelineEndsAt).toBe(17_000)
+      expect(playback.takeDue(5_000)).toEqual([{ kind: "mercenary", report: mercenaryReport }])
+    })
+
     it("does nothing when no seconds are left", () => {
       const playback = new BattlePlayback(startCharacter)
 

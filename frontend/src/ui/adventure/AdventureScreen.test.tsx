@@ -499,6 +499,36 @@ test("resumes the rest after a defeat on entering", async () => {
   expect(api.advance).toHaveBeenCalledTimes(polled + 1)
 })
 
+// 進場時同時帶傭兵戰報：傭兵那行照樣寫進戰報，住宿牌不必等它播完才出現
+test("resumes the rest at once when the response also carries a mercenary report", async () => {
+  await renderAdventure({
+    api: createAdventureApi({
+      enterAdventure: vi.fn().mockResolvedValue(
+        offlineResponse({
+          waitSecondsLeft: 12,
+          waitEvent: { ...fallenRest, atSeconds: 0 },
+          mercenary: {
+            name: "巴頓",
+            fights: 120,
+            wins: 104,
+            experience: 40,
+            money: 7,
+            levelsGained: 0,
+            remaining: 97,
+            dismissed: false,
+            recent: [],
+          },
+        }),
+      ),
+    }),
+  })
+
+  expect(restPlate()).toContain("倒下了")
+  expect(restPlate()).toContain("12")
+  await advanceTime(500)
+  expect(screen.getByRole("region", { name: "戰報" })).toHaveTextContent("【傭兵】巴頓")
+})
+
 // 規格 Returning while waiting for the next fight
 test("resumes the next-fight countdown on entering", async () => {
   await renderAdventure({

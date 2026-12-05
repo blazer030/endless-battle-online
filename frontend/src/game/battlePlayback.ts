@@ -68,6 +68,8 @@ export class BattlePlayback {
   private pending: ScheduledItem[] = []
   private levelBaseline: LevelBaseline | null = null
   private timelineEnd = 0
+  // 舞台上的東西播到哪裡：只帶傭兵戰報的那批不算（傭兵只寫進戰報），進場的等待照樣能接上
+  private stageEnd = 0
   private nextOrder = 0
   private lastReceivedWait: WaitEvent | null = null
 
@@ -125,6 +127,7 @@ export class BattlePlayback {
     const closingWait =
       last?.type === "interval" || last?.type === "rest" ? last.waitSeconds : RestAfterBatchSeconds
     this.timelineEnd = batchStart + (lastSeconds + closingWait) * 1000
+    if (events.length > 0 || showSummary) this.stageEnd = this.timelineEnd
 
     if (this.levelBaseline === null && this.pendingGain().levels > 0) {
       this.levelBaseline = {
@@ -165,12 +168,14 @@ export class BattlePlayback {
   }
 
   // 回應沒有事件、還要等，而收到的都已播完：時間線接到等待結尾，交出要接著倒數的等待（null 是「下一場」）。
-  // 還有東西在播或在等時不接，牌子交給播放的事件
+  // 舞台上還有東西在播或在等時不接，牌子交給播放的事件；只剩傭兵戰報那行時照樣接
   resumeWait(response: AdvanceVo, nowMilliseconds: number): ResumedWait | null {
     const secondsLeft = response.waitSecondsLeft
     if (response.events.length > 0 || secondsLeft <= 0) return null
-    if (this.pending.length > 0 || this.timelineEnd > nowMilliseconds) return null
+    if (this.pending.some((scheduled) => scheduled.item.kind !== "mercenary")) return null
+    if (this.stageEnd > nowMilliseconds) return null
     this.timelineEnd = nowMilliseconds + secondsLeft * 1000
+    this.stageEnd = this.timelineEnd
     if (response.waitEvent !== null) this.lastReceivedWait = response.waitEvent
     return { wait: response.waitEvent, secondsLeft }
   }
@@ -178,6 +183,7 @@ export class BattlePlayback {
   // 移動後還要等的時間：下一批從這裡接上，走完就該要下一批
   waitUntil(milliseconds: number): void {
     this.timelineEnd = milliseconds
+    this.stageEnd = milliseconds
   }
 
   // 移動後舊地區的戰鬥不再播；增量已含在已確認的角色資料裡，顯示值直接等於它
@@ -186,6 +192,7 @@ export class BattlePlayback {
     this.pending = []
     this.levelBaseline = null
     this.timelineEnd = 0
+    this.stageEnd = 0
     return discarded
   }
 

@@ -9,6 +9,7 @@ import {
   type BattleEvent,
   type EncounterEvent,
   type LevelUpEvent,
+  type MercenaryReport,
   type OfflineReport,
   type RewardEvent,
   type SkillEvent,
@@ -42,6 +43,7 @@ type ResponseParts = {
   summary?: Partial<AdvanceSummary>
   waitSecondsLeft?: number
   waitEvent?: WaitEvent | null
+  mercenary?: MercenaryReport | null
 }
 
 const responseParams = ({
@@ -51,12 +53,13 @@ const responseParams = ({
   summary = {},
   waitSecondsLeft = 0,
   waitEvent = null,
+  mercenary = null,
 }: ResponseParts) => ({
   events,
   summary: makeSummary(summary),
   eventsCoverAll: true,
   character,
-  mercenary: null,
+  mercenary,
   areaPassExpiresAt,
   waitSecondsLeft,
   waitEvent,
