@@ -139,3 +139,29 @@ While an interval event is being played the adventure screen SHALL show a plate 
 
 - **WHEN** the hero falls and the rest event is played
 - **THEN** the rest plate counts down from 20 and no 「下一場」 plate is shown
+
+### Requirement: A move keeps the wait in view
+
+The response of a successful move (`PUT /api/world/location`) SHALL report the wait the character is still in: the seconds left until the next encounter can begin (0 when there is none), and, when the settlement done by the move itself ended in an interval or a rest, that event. Moving SHALL NOT shorten or restart the wait.
+
+After a successful move the adventure screen SHALL keep counting down while seconds are left: it SHALL show the plate of the wait event reported by the move, or, when the move reports none, of the last interval or rest event the screen had received before the move (whether already played or still queued), starting from the seconds left reported by the move. When neither is known it SHALL show the 「下一場」 plate. A hero who is resting after a defeat SHALL stay shown as fallen. When no seconds are left the stage SHALL show no plate.
+
+#### Scenario: Moving while resting after a defeat
+
+- **WHEN** the hero falls, the rest plate has counted down from 20 to 12, and the player moves to another place successfully
+- **THEN** the move response reports 12 seconds left, the stage shows the new location with no monster, the hero is still shown as fallen, and the rest plate continues from 12
+
+#### Scenario: Moving while waiting for the next fight
+
+- **WHEN** the 「下一場」 plate shows 3 and the player moves to another place successfully
+- **THEN** the 「下一場」 plate continues from 3 at the new location
+
+#### Scenario: The move itself settles a lost fight
+
+- **WHEN** the move settles a fight the screen never received, the character falls in it, and that fight and its rest end 22 seconds after the move
+- **THEN** the move response reports 22 seconds left together with that rest event, and the stage shows the fallen hero and the rest plate counting down from 22
+
+#### Scenario: Moving with no wait left
+
+- **WHEN** the player moves and the move response reports 0 seconds left
+- **THEN** the stage shows no plate until the next encounter

@@ -40,7 +40,7 @@
 
 ## 6. 等下一場的倒數（2026-12-05 追加）
 
-規格：battle-pacing「Time between fights」「The wait before the next fight is reported」「The adventure screen counts down to the next fight」。設計：「間隔與住宿」「等下一場的 5 秒由後端說」「Design Source」。任務 2.1、2.2 已完成的「一場之後固定加 5 秒」由 6.1 補正（見設計的 Supersedes）。
+規格：battle-pacing「Time between fights」「The wait before the next fight is reported」「The adventure screen counts down to the next fight」。設計：「間隔與住宿」「等下一場的 5 秒由後端說」「前端播放要把等待的時間算進去」「Design Source」。任務 2.1、2.2 已完成的「一場之後固定加 5 秒」由 6.1 補正（見設計的 Supersedes）。
 
 - [x] 6.1 （Time between fights）一場結束後角色符合住宿條件時，住宿從戰鬥結束那一刻開始、不先等 5 秒：倒下的一場結束在 T，住宿事件在 T、等 20 秒，下一個遭遇在 T＋20；打贏但 HP 低於門檻時住宿在 T、下一個遭遇在 T＋10；不用住宿時仍是 T＋5。擲骰順序不變。驗證：`AdventureSimulatorTests` 新測試 `Rest_starts_when_a_lost_fight_ends`、`Rest_after_a_won_fight_replaces_the_interval`；同檔與 `AdventureServiceTests` 裡因此變動的時間斷言改成新值（含 adventure-catch-up「resting first and then fighting from second 20」仍成立）。
 - [x] 6.2 [after: 6.1] （The wait before the next fight is reported）`AdventureSimulator` 每次套用 5 秒間隔時發 `IntervalEvent(AtSeconds, WaitSeconds: 5)`：戰鬥後在戰鬥結束的時刻、NPC 遭遇後在遭遇的時刻；接著住宿時不發；事件跟著它那一場進出 30 秒窗口。驗證：`AdventureSimulatorTests` 新測試 `Interval_event_follows_a_fight_that_needs_no_rest`、`No_interval_event_before_a_rest`、`Npc_encounter_reports_its_interval`、`Interval_event_is_dropped_with_a_fight_outside_the_window`。
@@ -52,3 +52,13 @@
 - [x] 6.10 [after: 6.9] 連著兩次間隔（或補播時同一批裡有好幾次）每次都從該事件的秒數重新倒數。驗證：`AdventureStage.test.tsx` 新測試 `restarts the countdown for each interval`。
 - [x] 6.7 [after: 6.10] 實機確認：打倒後看到「下一場 5→1」再出現下一隻；倒下後直接是休息牌 20；advance 回應裡間隔事件的 `atSeconds`＋5 等於下一個遭遇的 `atSeconds`。
 - [x] 6.8 [after: 6.7] `./scripts/check.sh` exit 0。
+
+## 7. 移動後等待的倒數（2026-12-05 追加）
+
+規格：battle-pacing「A move keeps the wait in view」。設計：「移動後等待還在，倒數也要還在」。
+
+- [ ] 7.1 （A move keeps the wait in view）移動成功的回應帶回還要等多久：到下一場遭遇可以開始的秒數（沒有等待時 0），以及移動那次結算的最後一個事件是間隔或住宿時的那個事件；移動不改變等待的結束時間。修缺陷寫兩條：API 層 `Move_reports_the_wait_left_after_a_defeat`（倒下後第 8 秒移動，回應是 12 秒）與最小重現（Application 或 Domain 層，同一個秒數計算）；另加 `Move_reports_the_rest_of_a_fight_it_settled`（移動那次結算打輸的一場，回應帶住宿事件）與 `Move_reports_no_wait_when_none_is_left`。OpenAPI 文件與 `frontend/src/api/schema.ts` 重產。
+- [ ] 7.2 [after: 7.1] 前端狀態：移動回應轉成 VO；播放模型記得最後收到的間隔或住宿事件（播過或還在佇列），丟掉佇列後仍拿得到；舞台狀態能從「等待事件＋剩餘秒數」重建（倒下的住宿主角是倒下的）。驗證：`adventureData`（或移動回應的轉換）、`battlePlayback.test.ts`、`stageModel` 測試各新增一條（`converts the wait of a move`、`remembers the last wait after the queue is discarded`、`a wait restored after a move keeps its plate and the seconds left`）。
+- [ ] 7.3 [after: 7.2] （A move keeps the wait in view）冒險頁移動成功後，秒數大於 0 就顯示對應的倒數牌並從剩餘秒數數起：移動回應帶的事件優先，其次是移動前最後收到的等待事件，都沒有就是「下一場」；秒數 0 時沒有牌。驗證：`AdventureScreen.test.tsx` 新增 `keeps the rest countdown after moving while fallen`、`keeps the next-fight countdown after moving`、`shows the rest reported by the move itself`、`shows no plate after moving with no wait left`。
+- [ ] 7.4 [after: 7.3] 實機確認：倒下後休息牌數到一半時換地點——地點列換成新地點、主角仍倒下、休息牌接著數，數完才出現下一隻；「下一場」倒數時換地點同樣接著數。
+- [ ] 7.5 [after: 7.4] `./scripts/check.sh` exit 0。
