@@ -266,13 +266,14 @@ test("AdventureStatus_MoneyChangesWhenTheRewardIsPlayed", async () => {
           events: [encounter(), reward({ atSeconds: 2, money: 35 })],
         }),
       ),
-      // 時間線剛好走完時會要下一批：回的角色要跟伺服器一致
+      // 輪詢若提早要下一批，回的角色要跟伺服器一致
       advance: vi.fn().mockResolvedValue(advanceResponse({ character: rewarded })),
     }),
   })
   expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,480")
 
-  await advanceTime(3_000)
+  // 獎勵在 2 秒播出；停在時間線結尾之前，不碰「走完就要下一批」的邊界
+  await advanceTime(2_500)
 
   expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,515")
 })
