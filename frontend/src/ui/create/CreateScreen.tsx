@@ -29,6 +29,7 @@ import { Seal } from "../title/Seal"
 import { elementIcons } from "./art"
 import { birthLines, jobFlavors, Lines, Questions, sexAddress } from "./flavor"
 import { JobBook } from "./JobBook"
+import "../feedback/Paper.css"
 import "./CreateScreen.css"
 
 export type CreateApi = Pick<ApiClient, "createCharacter" | "getMyCharacter">
@@ -234,7 +235,7 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
 
       {asking && <div className="create-dim" aria-hidden="true" onClick={close} />}
       {asking && (
-        <div className="create-ask" role="dialog" aria-label="回答">
+        <div className="create-ask paper-formal" role="dialog" aria-label="回答">
           <div className={`create-options${step === "element" ? " create-options--three" : ""}`}>
             {step === "name" && (
               <>
