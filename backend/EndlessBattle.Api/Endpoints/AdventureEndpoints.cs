@@ -24,20 +24,26 @@ public static class AdventureEndpoints
         adventure.MapPost("/offline", async (ClaimsPrincipal user, AdventureService service, IGameContent content, CancellationToken cancellationToken) =>
         {
             var result = await service.AdvanceAsync(user.GetAccountId(), cancellationToken);
-            var advance = ToResponse(result, content);
-            return TypedResults.Ok(new AdventureOfflineResponse(
-                advance.Events,
-                advance.Summary,
-                advance.EventsCoverAll,
-                advance.Character,
-                advance.Mercenary,
-                advance.AreaPassExpiresAt,
-                advance.WaitSecondsLeft,
-                advance.WaitEvent,
-                OfflineReportResponse.From(result.Offline)));
+            return TypedResults.Ok(ToOfflineResponse(result, content));
         });
 
         return app;
+    }
+
+    // 結算加上離開期間報告：進冒險頁與使用先結算的道具共用
+    internal static AdventureOfflineResponse ToOfflineResponse(AdvanceResult result, IGameContent content)
+    {
+        var advance = ToResponse(result, content);
+        return new AdventureOfflineResponse(
+            advance.Events,
+            advance.Summary,
+            advance.EventsCoverAll,
+            advance.Character,
+            advance.Mercenary,
+            advance.AreaPassExpiresAt,
+            advance.WaitSecondsLeft,
+            advance.WaitEvent,
+            OfflineReportResponse.From(result.Offline));
     }
 
     private static AdvanceResponse ToResponse(AdvanceResult result, IGameContent content) => new(
