@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import { PopupOutSeconds } from "../../motion/timings"
@@ -16,11 +17,20 @@ afterEach(() => {
   Reflect.deleteProperty(document, "visibilityState")
 })
 
-const renderAdventure = async (overrides: Partial<AdventureApi> = {}) => {
+const renderAdventure = async (
+  overrides: Partial<AdventureApi> = {},
+  keptOffline: AdventureOfflineVo | null = null,
+) => {
   const api = createAdventureApi(overrides)
   render(
     <StageContext value={{ height: 624, scale: 1 }}>
-      <AdventureScreen api={api} character={hunter} onCharacterChange={vi.fn()} onBack={vi.fn()} />
+      <AdventureScreen
+        api={api}
+        character={hunter}
+        keptOffline={keptOffline}
+        onCharacterChange={vi.fn()}
+        onBack={vi.fn()}
+      />
     </StageContext>,
   )
   await act(async () => {
@@ -137,4 +147,42 @@ test("OfflineSummary_BattlesPlayBehindThePopup", async () => {
 
   expect(screen.getByRole("dialog", { name: "離開期間" })).toBeInTheDocument()
   expect(screen.getByRole("region", { name: "戰報" })).toHaveTextContent("遭遇 毒蜂！")
+})
+
+// 規格情境「Elixir after two hours away」的冒險頁這一半；保存的那段戰鬥不上舞台
+test("OfflineSummary_KeptReport_ShowsOnEntering", async () => {
+  const kept = offlineResponse(
+    { summary: { fights: 40, wins: 40 }, events: [encounter({ monsterName: "毒蜂" })] },
+    { awaySeconds: 7_200 },
+  )
+  await renderAdventure({ enterAdventure: vi.fn().mockResolvedValue(away(0, 0)) }, kept)
+
+  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 40 場")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100)
+  })
+  // 保存的那段戰鬥不上舞台
+  expect(screen.getByRole("region", { name: "戰報" })).not.toHaveTextContent("毒蜂")
+
+  await confirm()
+
+  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+})
+
+// 規格情境「Both reports qualify」
+test("OfflineSummary_KeptAndEntryReports_ShowOneAfterTheOther", async () => {
+  await renderAdventure(
+    { enterAdventure: vi.fn().mockResolvedValue(away(1_800, 9)) },
+    away(7_200, 40),
+  )
+
+  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 40 場")
+  await confirm()
+  // 第二張是新的一張，不會跟著第一張的淡出自己關掉
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
+  })
+  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 9 場")
+  await confirm()
+  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
 })

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import { InventoryVo } from "../game/inventory"
-import { makeInventory, makeItem } from "../test/fixtures"
+import { makeCharacter, makeInventory, makeItem, makeSummary } from "../test/fixtures"
 import { InventoryConverter, ItemUseConverter } from "./inventoryData"
 import { ParseError } from "./parse"
 
@@ -175,6 +175,7 @@ const useDto = {
     itemId: "item-2255",
     itemName: "戰鬥熟練手冊LV1",
   },
+  offline: null,
 }
 
 test("ItemUseConverter_ConvertsTheBuffEndToADate", () => {
@@ -193,6 +194,39 @@ test("ItemUseConverter_ConvertsTheBuffEndToADate", () => {
 
 test("ItemUseConverter_KeepsANoBuffResultAsNull", () => {
   expect(ItemUseConverter.toVo({ ...useDto, buff: null }).buff).toBeNull()
+})
+
+// 規格 Using an item reports the adventure it settled：先結算的道具帶那次結算，形狀同進冒險頁的回應
+test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
+  const offline = {
+    events: [],
+    summary: makeSummary({ fights: 300, wins: 300 }),
+    eventsCoverAll: false,
+    character: makeCharacter(),
+    mercenary: null,
+    areaPassExpiresAt: null,
+    waitSecondsLeft: 0,
+    waitEvent: null,
+    offline: {
+      awaySeconds: 7200,
+      capped: false,
+      levelBefore: 1,
+      items: [],
+      discardedItems: 0,
+      missions: [],
+      captured: [],
+    },
+  }
+
+  const used = ItemUseConverter.toVo({ ...useDto, offline })
+
+  expect(used.offline?.offline.awaySeconds).toBe(7200)
+  expect(used.offline?.summary.fights).toBe(300)
+  expect(ItemUseConverter.toVo(useDto).offline).toBeNull()
+  expect(
+    parseFailure(() => ItemUseConverter.toVo({ ...useDto, offline: { ...offline, offline: null } }))
+      .path,
+  ).toBe("itemUse.offline.offline")
 })
 
 test("ItemUseConverter_MissingInventoryFieldNamesThePath", () => {

@@ -10,7 +10,8 @@ import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
 import { MissionCompletionVo } from "../game/missions"
 import { createMissionsApi, lv150Board, regular } from "./missions/testing"
 import { createCharacterApi } from "./character/testing"
-import { createBagApi } from "./bag/testing"
+import { bagWith, createBagApi, makeBagItem } from "./bag/testing"
+import { ItemUseVo } from "../game/inventory"
 import { createShopApi } from "./shop/testing"
 import { createForgeApi } from "./forge/testing"
 import { forgeRevealOrigin } from "../game/forgeScreen"
@@ -747,4 +748,93 @@ test("GameScreen_IgnoresResponsesFromAnEarlierOpening", async () => {
   })
 
   expect(screen.getByRole("button", { name: "角色 Lv 7" })).toBeInTheDocument()
+})
+
+// 規格 adventure-screen「An offline report from using an item is shown on entering the adventure」
+const elixir = makeBagItem({
+  inventoryId: 61,
+  name: "經驗藥水",
+  category: "Consumable",
+  consumable: "Elixir",
+  amount: 1,
+})
+
+const settlingBagApi = () =>
+  ({
+    ...createApi(),
+    ...createCharacterApi({ getMyCharacter: vi.fn().mockResolvedValue(character) }),
+    ...createBagApi({
+      getMyCharacter: vi.fn().mockResolvedValue(character),
+      getInventory: vi.fn().mockResolvedValue(bagWith([elixir])),
+      useItem: vi.fn().mockResolvedValue(
+        ItemUseVo.create({
+          inventory: bagWith([]),
+          obtained: [],
+          petName: null,
+          skillPoints: 0,
+          levelsGained: 0,
+          buff: null,
+          offline: offlineResponse(
+            { character, summary: { fights: 300, wins: 300 } },
+            { awaySeconds: 7_200 },
+          ),
+        }),
+      ),
+    }),
+    enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character })),
+  }) as unknown as ApiClient
+
+const useElixirInTheBag = async () => {
+  await openBag()
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "經驗藥水" }))
+  fireEvent.click(screen.getByRole("button", { name: "使用" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  await backToTown()
+}
+
+const timeAway = () => screen.queryByRole("dialog", { name: "離開期間" })
+
+// 規格情境「Elixir after two hours away」
+test("GameScreen_TheTimeAwaySettledInTheBagShowsOnceInTheAdventure", async () => {
+  renderGame(settlingBagApi())
+  await useElixirInTheBag()
+
+  await openAdventure()
+
+  expect(timeAway()).toHaveTextContent("戰鬥 300 場")
+  fireEvent.click(within(timeAway()!).getByRole("button", { name: "確定" }))
+  await backToTown()
+  await openAdventure()
+  expect(timeAway()).toBeNull()
+})
+
+// 收回城鎮前沒關掉也算顯示過
+test("GameScreen_TheKeptTimeAwayIsGoneAfterOneEntry", async () => {
+  renderGame(settlingBagApi())
+  await useElixirInTheBag()
+  await openAdventure()
+
+  await backToTown()
+  await openAdventure()
+
+  expect(timeAway()).toBeNull()
+})
+
+test("GameScreen_SigningOutClearsTheKeptTimeAway", async () => {
+  renderGame(settlingBagApi())
+  await useElixirInTheBag()
+  await openCharacter()
+
+  const abilities = () => screen.getByRole("tabpanel", { name: "能力" })
+  fireEvent.click(within(abilities()).getByRole("button", { name: "登出" }))
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "登出" })).getByRole("button", { name: "登出" }),
+  )
+  await backToTown()
+  await openAdventure()
+
+  expect(timeAway()).toBeNull()
 })

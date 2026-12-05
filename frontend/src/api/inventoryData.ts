@@ -18,6 +18,7 @@ import {
   type WeaponSkill,
 } from "../game/inventory"
 import { buffKinds } from "../game/buffs"
+import { AdventureOfflineConverter } from "./adventureData"
 import { BuffConverter } from "./lodgingData"
 import {
   parseArray,
@@ -246,6 +247,10 @@ export const ItemUseConverter = {
       skillPoints: parseNumber(dto.skillPoints, `${path}.skillPoints`),
       levelsGained: parseNumber(dto.levelsGained, `${path}.levelsGained`),
       buff: dto.buff === null ? null : BuffConverter.toVo(dto.buff, `${path}.buff`),
+      offline:
+        dto.offline === null
+          ? null
+          : AdventureOfflineConverter.toVo(dto.offline, `${path}.offline`),
     })
   },
 }

@@ -15,7 +15,7 @@
 
 - [x] 3.1 [after: 2.3] （規格「Using an item reports the adventure it settled」）使用前先結算的道具，`POST /api/inventory/use` 的回應 `offline` 帶跟 `POST /api/adventure/offline` 同一份計算、同一組 DTO 的報告與結算摘要；不先結算的道具為 null；角色狀態的結果與原本相同。驗證：新增測試（離開 2 小時喝密藥 → 7200 秒與場數；只給道具的箱子 → null；剛結算過 → 沒有戰鬥）通過，`item-use` 既有測試不改斷言照樣通過；OpenAPI 與 `schema.ts` 重新產生。
 - [x] 3.2 [after: 3.1] `src/game/` 有一個保存離開期間報告的純 TS 狀態：只收符合摘要條件的（沿用冒險頁現有的判斷函式），已有一份時只在新的離開時間較長才換，取出後清空。驗證：該模組的單元測試（符合才收、40 秒不收、較長才換、取出後清空）。
-- [ ] 3.3 [after: 3.2, 2.4] 背包使用道具成功後把回應的報告交給保存狀態；冒險頁進場時先顯示保存的那份、這次進場的結算也符合時在關掉後接著顯示；顯示過就清掉；登出清掉；那段戰鬥不上舞台。驗證：`BagScreen` 與 `AdventureScreen`／`GameScreen` 的測試涵蓋規格「An offline report from using an item is shown on entering the adventure」的三個情境與登出。
+- [x] 3.3 [after: 3.2, 2.4] 背包使用道具成功後把回應的報告交給保存狀態；冒險頁進場時先顯示保存的那份、這次進場的結算也符合時在關掉後接著顯示；顯示過就清掉；登出清掉；那段戰鬥不上舞台。驗證：`BagScreen` 與 `AdventureScreen`／`GameScreen` 的測試涵蓋規格「An offline report from using an item is shown on entering the adventure」的三個情境與登出。
 
 ## 4. 驗收
 

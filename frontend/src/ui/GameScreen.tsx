@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { ApiClient } from "../api/client"
 import type { CharacterVo } from "../game/character"
+import type { AdventureOfflineVo } from "../game/battleEvents"
+import { KeptOfflineReport } from "../game/keptOfflineReport"
 import type { TownFacility, TownSegment } from "../game/town"
 import { RevealMilliseconds } from "../motion/timings"
 import { AdventureScreen } from "./adventure/AdventureScreen"
@@ -104,10 +106,18 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
       isCurrent = false
     }
   }, [])
+  // 背包用道具時先結算好的離開期間報告：留到下次打開冒險頁才顯示，打開時就拿走
+  const [keptOffline] = useState(() => new KeptOfflineReport())
+  const [adventureKept, setAdventureKept] = useState<AdventureOfflineVo | null>(null)
   const latestOpening = useRef(0)
   const open = (facility: TownFacility) => {
     latestOpening.current += 1
+    if (facility === "adventure") setAdventureKept(keptOffline.take())
     setView({ name: "revealed", facility, phase: "opening", opening: latestOpening.current })
+  }
+  const signOut = () => {
+    keptOffline.clear()
+    onSignOut()
   }
 
   const revealedFacility = view.name === "revealed" ? view.facility : null
@@ -193,12 +203,14 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               api={api}
               character={character}
               onCharacterChange={setCharacter}
+              onAdventureSettled={(report) => keptOffline.keep(report)}
               onBack={close}
             />
           ) : view.facility === "adventure" ? (
             <AdventureScreen
               api={api}
               character={character}
+              keptOffline={adventureKept}
               onCharacterChange={(latest) => {
                 if (view.opening === latestOpening.current) setCharacter(latest)
               }}
@@ -210,7 +222,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               character={character}
               onCharacterChange={setCharacter}
               onBack={close}
-              onSignOut={onSignOut}
+              onSignOut={signOut}
             />
           ) : (
             <MissionsScreen

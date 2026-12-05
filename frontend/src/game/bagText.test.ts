@@ -183,6 +183,7 @@ describe("noticeText", () => {
       skillPoints: 0,
       levelsGained: 0,
       buff: null,
+      offline: null,
       ...values,
     })
 

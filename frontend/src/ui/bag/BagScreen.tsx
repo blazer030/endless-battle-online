@@ -17,6 +17,7 @@ import {
 } from "../../game/bag"
 import { statChanges, statsWith, type StatsPreview } from "../../game/bagStats"
 import { noticeText, type Notice } from "../../game/bagText"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import {
@@ -63,6 +64,8 @@ type Props = {
   api: BagScreenApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
+  // 使用道具前先結算了冒險：把那份報告交出去，進冒險頁時再顯示
+  onAdventureSettled?: (report: AdventureOfflineVo) => void
   // 左上「城鎮」：回城門口
   onBack: () => void
   // 每個分類的排序記在本機；測試可換掉
@@ -129,7 +132,13 @@ const loadAll = async (api: BagScreenApi): Promise<BagData> => {
 }
 
 // 背包頁（設計板 BagFit）：上面紙娃娃、補給欄與能力面板，下面木台上的分類吊牌與格子
-export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserStorage }: Props) => {
+export const BagScreen = ({
+  api,
+  onCharacterChange,
+  onAdventureSettled,
+  onBack,
+  storage = browserStorage,
+}: Props) => {
   const stage = useStage()
   const [load, setLoad] = useState<Load>(null)
   const [attempt, setAttempt] = useState(0)
@@ -317,6 +326,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
       case "use":
         return perform(async () => {
           const result = await api.useItem(item.inventoryId)
+          if (result.offline !== null) onAdventureSettled?.(result.offline)
           return {
             inventory: result.inventory,
             notice: { kind: "use", item, result, now: new Date() },

@@ -2,6 +2,7 @@ import { errorText, knownErrorText } from "./errorText"
 import { formatNumber, formatSigned } from "./format"
 import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
+import type { AdventureOfflineVo } from "./battleEvents"
 import type { CharacterVo } from "./character"
 
 // 背包、商店與道具使用的資料（來自 /api/inventory、/api/shop），由 api/inventoryData.ts 轉換
@@ -195,6 +196,7 @@ type ItemUseVoParams = {
   skillPoints: number
   levelsGained: number
   buff: BuffVo | null
+  offline: AdventureOfflineVo | null
 }
 
 export class ItemUseVo {
@@ -204,6 +206,8 @@ export class ItemUseVo {
   readonly skillPoints: number
   readonly levelsGained: number
   readonly buff: BuffVo | null
+  // 使用前先結算的那次（含離開期間報告）；不先結算的道具為 null
+  readonly offline: AdventureOfflineVo | null
 
   private constructor(params: ItemUseVoParams) {
     this.inventory = params.inventory
@@ -212,6 +216,7 @@ export class ItemUseVo {
     this.skillPoints = params.skillPoints
     this.levelsGained = params.levelsGained
     this.buff = params.buff
+    this.offline = params.offline
   }
 
   static create(params: ItemUseVoParams): ItemUseVo {

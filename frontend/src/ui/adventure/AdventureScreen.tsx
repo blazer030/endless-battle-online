@@ -54,6 +54,8 @@ export type AdventureApi = Pick<
 type Props = {
   api: AdventureApi
   character: CharacterVo
+  // 進來前（背包用道具時）結算好、留到這次進場才顯示的離開期間報告；那段戰鬥不上舞台
+  keptOffline?: AdventureOfflineVo | null
   // 伺服器回傳的角色；收回城鎮後才回來的回應也會交出
   onCharacterChange: (character: CharacterVo) => void
   onBack: () => void
@@ -70,6 +72,7 @@ type LoopProps = {
   movedSignalRef: RefObject<(waitSecondsLeft: number) => void>
   // 交出「先結算再說」：存設定前用，送哪個請求由輪詢決定
   settleRef: RefObject<() => Promise<void>>
+  keptOffline: AdventureOfflineVo | null
 }
 
 // 輪詢放在子元件：按「城鎮」就卸載，收回動畫期間不再送請求；連線不穩的膠囊浮在狀態框上方
@@ -80,6 +83,7 @@ const AdventureLoop = ({
   onResponse,
   movedSignalRef,
   settleRef,
+  keptOffline,
 }: LoopProps) => {
   const { error, offline, onMoved, settle } = useAdventureLoop({
     api,
@@ -93,7 +97,11 @@ const AdventureLoop = ({
   })
   // 按過「確定」的那次結算不再跳；回到前景重新結算是新的一次
   const [closedOffline, setClosedOffline] = useState<AdventureOfflineVo | null>(null)
-  const summary = offline === null || offline === closedOffline ? null : offlineSummary(offline)
+  // 保存的那份先跳；關掉後，這次進場的結算也符合就接著跳
+  const [kept, setKept] = useState(keptOffline)
+  const keptSummary = kept === null ? null : offlineSummary(kept)
+  const summary =
+    keptSummary ?? (offline === null || offline === closedOffline ? null : offlineSummary(offline))
   return (
     <>
       {error !== null && (
@@ -105,13 +113,23 @@ const AdventureLoop = ({
         </div>
       )}
       {summary !== null && (
-        <OfflineSummaryPopup summary={summary} onClose={() => setClosedOffline(offline)} />
+        <OfflineSummaryPopup
+          key={keptSummary === null ? "settled" : "kept"}
+          summary={summary}
+          onClose={() => (keptSummary === null ? setClosedOffline(offline) : setKept(null))}
+        />
       )}
     </>
   )
 }
 
-export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: Props) => {
+export const AdventureScreen = ({
+  api,
+  character,
+  keptOffline = null,
+  onCharacterChange,
+  onBack,
+}: Props) => {
   const [playback] = useState(() => new BattlePlayback(character))
   const [shown, setShown] = useState(character)
   // 舞台狀態跟著播出的事件走：怪物、雙方 HP、主角 SP
@@ -254,6 +272,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
           playback={playback}
           movedSignalRef={movedSignalRef}
           settleRef={settleRef}
+          keptOffline={keptOffline}
           onItems={(items) => {
             const entries: LogEntry[] = []
             let state = latestStage.current

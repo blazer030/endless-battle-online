@@ -44,6 +44,7 @@ const inventoryBodyFor = (path: string): unknown => {
       skillPoints: 0,
       levelsGained: 0,
       buff: null,
+      offline: null,
     }
   if (path.startsWith("/api/inventory") || path.startsWith("/api/shop/")) return makeInventory()
   return anyBody
@@ -500,6 +501,7 @@ test("useItem_ReturnsTheUseResult", async () => {
     skillPoints: 0,
     levelsGained: 0,
     buff: null,
+    offline: null,
   }
   const fetchMock = vi.fn().mockResolvedValue(jsonResponse(body))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })

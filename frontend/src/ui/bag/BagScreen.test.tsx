@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { InventoryVo, ItemUseVo, type InventoryItem } from "../../game/inventory"
 import { BagNoticeMilliseconds } from "../../motion/timings"
+import { offlineResponse } from "../adventure/testing"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
 import {
@@ -27,6 +29,7 @@ type Options = {
   api?: BagScreenApi
   onBack?: () => void
   onCharacterChange?: () => void
+  onAdventureSettled?: (report: AdventureOfflineVo) => void
   height?: number
 }
 
@@ -34,6 +37,7 @@ const renderBag = async ({
   api = createBagApi(),
   onBack = vi.fn(),
   onCharacterChange = vi.fn(),
+  onAdventureSettled = vi.fn(),
   height = 624,
 }: Options = {}) => {
   const { unmount } = render(
@@ -42,12 +46,13 @@ const renderBag = async ({
         api={api}
         character={fighter}
         onCharacterChange={onCharacterChange}
+        onAdventureSettled={onAdventureSettled}
         onBack={onBack}
       />
     </StageContext>,
   )
   await flush()
-  return { api, onBack, onCharacterChange, unmount }
+  return { api, onBack, onCharacterChange, onAdventureSettled, unmount }
 }
 
 const never = () => new Promise<never>(() => {})
@@ -848,6 +853,7 @@ test("Use_ShowsWhatTheBoxGave", async () => {
         skillPoints: 0,
         levelsGained: 0,
         buff: null,
+        offline: null,
       }),
     ),
   })
@@ -860,6 +866,77 @@ test("Use_ShowsWhatTheBoxGave", async () => {
 
   expect(api.useItem).toHaveBeenCalledWith(60)
   expect(screen.getByRole("status")).toHaveTextContent("使用了 魔石寶箱：獲得 紅魔石、藍魔石")
+})
+
+// 規格 Scenario「Using an item keeps the settled report for the adventure screen」
+test("Use_HandsOverTheSettledTimeAway", async () => {
+  const elixir = makeBagItem({
+    inventoryId: 61,
+    name: "經驗藥水",
+    category: "Consumable",
+    consumable: "Elixir",
+    amount: 1,
+  })
+  const report = offlineResponse({}, { awaySeconds: 7200 })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([elixir])),
+    useItem: vi.fn().mockResolvedValue(
+      ItemUseVo.create({
+        inventory: bagWith([]),
+        obtained: [],
+        petName: null,
+        skillPoints: 0,
+        levelsGained: 0,
+        buff: null,
+        offline: report,
+      }),
+    ),
+  })
+  const { onAdventureSettled } = await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "經驗藥水" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "使用" }))
+  await flush()
+
+  expect(onAdventureSettled).toHaveBeenCalledExactlyOnceWith(report)
+})
+
+test("Use_WithoutTimeAwayOrOnFailure_HandsOverNothing", async () => {
+  const box = makeBagItem({
+    inventoryId: 60,
+    name: "魔石寶箱",
+    category: "Consumable",
+    consumable: "StoneBox",
+    amount: 2,
+  })
+  const useItem = vi
+    .fn()
+    .mockRejectedValueOnce(new ApiError(409, ["BAG_FULL"]))
+    .mockResolvedValueOnce(
+      ItemUseVo.create({
+        inventory: bagWith([box]),
+        obtained: ["紅魔石"],
+        petName: null,
+        skillPoints: 0,
+        levelsGained: 0,
+        buff: null,
+        offline: null,
+      }),
+    )
+  const api = createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([box])), useItem })
+  const { onAdventureSettled } = await renderBag({ api })
+
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name: "魔石寶箱" }))
+  fireEvent.click(within(details()).getByRole("button", { name: "使用" }))
+  await flush()
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button"))
+  fireEvent.click(within(details()).getByRole("button", { name: "使用" }))
+  await flush()
+
+  expect(useItem).toHaveBeenCalledTimes(2)
+  expect(onAdventureSettled).not.toHaveBeenCalled()
 })
 
 // 等待中擋住第二次按下
