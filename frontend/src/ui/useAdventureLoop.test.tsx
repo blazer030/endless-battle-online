@@ -165,6 +165,21 @@ test("adventureLoop_AdvancesEveryIntervalAfterOfflineSettles", async () => {
   expect(enterAdventure).toHaveBeenCalledTimes(1)
 })
 
+// 規格 Another request restarts the polling interval：輪詢從上一次送出起算滿 10 秒才送
+test("another request restarts the polling interval", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const { result } = renderLoop(createFakeApi(advance))
+  await advanceTime(4_000)
+
+  await act(() => result.current.settle())
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  await advanceTime(6_000)
+  expect(advance).toHaveBeenCalledTimes(1)
+  await advanceTime(4_000)
+  expect(advance).toHaveBeenCalledTimes(2)
+})
+
 test("adventureLoop_IgnoresConflictAndKeepsPolling", async () => {
   const advance = vi.fn().mockRejectedValueOnce(new ApiError(409)).mockResolvedValue(emptyResponse)
   const { result } = renderLoop(createFakeApi(advance))

@@ -41,6 +41,8 @@ export const useAdventureLoop = ({
   const generation = useRef(0)
   // 已為哪一段時間線的結尾送過請求；同一段等待只送一次，沒拿到新事件就交回輪詢
   const fetchedForTimelineEnd = useRef(0)
+  // 輪詢只在停下來時補上：每送出一個新請求就從頭計時；掛載期間由 effect 提供
+  const restartPolling = useRef(() => {})
 
   useEffect(() => {
     latest.current = { api, playback, onItems, onResponse, now }
@@ -50,6 +52,7 @@ export const useAdventureLoop = ({
   // 離開期間還沒結算就送結算，否則送 advance。失敗時往外丟，讓呼叫的人決定怎麼處理
   const send = useCallback((): Promise<void> => {
     if (inFlight.current !== null) return inFlight.current
+    restartPolling.current()
     const request = (async () => {
       const { api, playback, onResponse, now } = latest.current
       const sentGeneration = generation.current
@@ -114,15 +117,24 @@ export const useAdventureLoop = ({
       poll()
     }
 
+    // 背景時不輪詢：伺服器會結算離開期間，回到前景時一次拿回摘要與最後一段事件。
+    // 先排好下一輪再送：請求還在路上時 send 不會重新計時，輪詢也不會就此停掉
+    let pollTimer: ReturnType<typeof setTimeout> | null = null
+    const schedulePoll = () => {
+      if (pollTimer !== null) clearTimeout(pollTimer)
+      pollTimer = setTimeout(() => {
+        schedulePoll()
+        if (document.visibilityState !== "hidden") poll()
+      }, PollIntervalMilliseconds)
+    }
+    restartPolling.current = schedulePoll
+
     poll()
-    // 背景時不輪詢：伺服器會結算離開期間，回到前景時一次拿回摘要與最後一段事件
-    const interval = setInterval(() => {
-      if (document.visibilityState !== "hidden") poll()
-    }, PollIntervalMilliseconds)
     frame = requestAnimationFrame(tick)
     document.addEventListener("visibilitychange", onVisibilityChange)
     return () => {
-      clearInterval(interval)
+      restartPolling.current = () => {}
+      if (pollTimer !== null) clearTimeout(pollTimer)
       cancelAnimationFrame(frame)
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
