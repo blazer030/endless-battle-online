@@ -2,7 +2,7 @@
 
 ### Requirement: Drops of one reward are shown without overlapping
 
-When a reward is played, the drops of that reward that were not discarded SHALL be grouped by item: each item SHALL float up as one label, in the order the item first appears among the drops. A label SHALL read the item's name alone when the summed quantity is 1 and 「name ×N」 when it is N greater than 1. Each label SHALL have a fixed place decided by its order among the labels handed to the stage together (the labels of one reward, or of several rewards when they are played in the same frame), SHALL NOT overlap another label shown at the same time, SHALL NOT move sideways when another label is removed, and SHALL stay inside the stage above the status box however many labels are handed over at once: places SHALL be reused once the label that held them is gone. The battle log is unchanged.
+When a reward is played, the drops of that reward that were not discarded SHALL be grouped by item: each item SHALL float up as one label, in the order the item first appears among the drops. A label SHALL read the item's name alone when the summed quantity is 1 and 「name ×N」 when it is N greater than 1. Labels SHALL appear one after another at a fixed interval, all from the same place, and rise at a steady speed that carries each label clear of the next one's starting place before that one appears, so that no label overlaps another shown at the same time, no label moves sideways when another is removed, and every label stays inside the stage above the status box however many are handed over at once (the labels of one reward, or of several rewards played in the same frame). The battle log is unchanged.
 
 #### Scenario: The same item dropped twice
 
@@ -17,7 +17,7 @@ When a reward is played, the drops of that reward that were not discarded SHALL 
 #### Scenario: Many rewards played in one frame
 
 - **WHEN** the tab returns from the background and rewards with 9 different items in total are played in the same frame
-- **THEN** the labels appear one after another, no two labels shown at the same time share a place, and every label is shown above the status box
+- **THEN** the labels appear one after another, no two labels shown at the same time overlap, and every label is shown above the status box
 
 #### Scenario: Discarded drops are left out
 

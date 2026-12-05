@@ -56,10 +56,16 @@
 
 `AdvanceResponse` 與 `AdventureOfflineResponse` 加 `waitSecondsLeft`（數字）與 `waitEvent`（可為空），意義與 `MoveResponse` 相同。前端 `AdvanceVo` 加同名欄位。冒險頁：回應沒有任何事件且 `waitSecondsLeft > 0` 時，比照移動後的處理——`playback.waitUntil`、舞台用 `stageAfterMove(waitEvent, secondsLeft)` 顯示牌子與倒下的主角；有事件時照舊播放，不看這兩個欄位。進場時若同時要跳離開期間摘要，倒數照常在背後進行。
 
+### 掉落提示不分格，從同一處等速飄起
+
+**Supersedes**: adventure-wrap-up / 掉落提示在前端合併同種道具（只取代其中「位置由序號決定」的部分；合併與「名稱 ×N」不變）
+
+2026-12-05 實作後發現：位置由序號決定時，一次交出很多筆會往下排到狀態框後面；改成位置循環使用也不行——飄字會往上掃過別的格子，在狀態框以上的空間裡沒有任何格距能避免交疊（EBO-dev 實機與推導確認）。改成全部從同一處出現、依固定間隔一筆接一筆、上升段等速，速度要讓前一筆在下一筆出現前已升過一個字高以上；筆數再多也不往下長。提示不再帶序號或位置。
+
 ## Implementation Contract
 
 - **行為**：
-  - 一次獎勵裡同種道具合併成「名稱 ×N」（N 為 1 時只有名稱），各筆位置固定、互不重疊。
+  - 一次獎勵裡同種道具合併成「名稱 ×N」（N 為 1 時只有名稱），各筆從同一處依序等速飄起、同時在畫面上的互不重疊、都在狀態框上方。
   - 主角逃跑後主角影子不可見，直到下一場遭遇、住宿或 NPC。
   - `POST /api/inventory/use` 的回應多 `offline`：使用前有先結算時是跟 `POST /api/adventure/offline` 的 `offline` 同形狀的報告（含結算摘要需要的欄位，形狀以現有 `AdventureOfflineResponse` 的 `offline` 與 `summary` 為準，實作時決定是一個物件帶兩者或兩個欄位，兩支 API 用同一組 DTO）；沒有先結算的道具為 `null`。
   - `POST /api/adventure/offline`、`POST /api/adventure/advance` 的回應多 `waitSecondsLeft`、`waitEvent`；`PUT /api/world/location` 的 `waitEvent` 在這次移動沒有新事件時改回存下來的等待。
