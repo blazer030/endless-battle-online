@@ -59,34 +59,35 @@ public static class WogBattle
         var monsterModifiers = monsterCaster.Current;
         var fighter = player;
         var opponent = monster;
+        // 戰鬥內的時鐘：從開場延遲開始，每記下一個動作就往前走一個動作的長度
+        var clock = BattleTiming.EncounterLeadSeconds;
 
         for (var round = 1; round <= MaxRounds; round++)
         {
-            var roundStart = (round - 1) * BattleTiming.SecondsPerRound;
             playerCaster.ExpireAtRoundStart();
             monsterCaster.ExpireAtRoundStart();
-            events.Add(new RoundEvent(roundStart, round));
-            DrinkPotion(roundStart);
+            events.Add(new RoundEvent(clock, round));
+            DrinkPotion();
 
             // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑；逃跑率加成看回合開頭失效後的修正
             if (round > 1 && EscapeRules.ShouldTry(playerHealthPoints, player.MaxHealthPoints, escapeHealthPointsPercent) && EscapeRules.Succeeds(random, playerCaster.Current.EscapeBonus))
             {
-                events.Add(new EscapeEvent(roundStart));
+                events.Add(new EscapeEvent(Act()));
                 return Outcome(null, round) with { Escaped = true };
             }
 
-            RecordPlayer(playerCaster.CastBeforeAttack(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints), roundStart);
+            RecordPlayer(playerCaster.CastBeforeAttack(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints));
             if (monsterHealthPoints == 0)
             {
-                events.Add(new DefeatEvent(roundStart, CombatSide.Monster));
+                events.Add(new DefeatEvent(events[^1].AtSeconds, CombatSide.Monster));
                 return Outcome(CombatSide.Player, round);
             }
 
             // 怪物接在玩家之後施放，雙方的敏捷增減都影響這一回合的先攻
-            RecordMonster(monsterCaster.CastBeforeAttack(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints), roundStart);
+            RecordMonster(monsterCaster.CastBeforeAttack(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints));
             if (playerHealthPoints == 0)
             {
-                events.Add(new DefeatEvent(roundStart, CombatSide.Player));
+                events.Add(new DefeatEvent(events[^1].AtSeconds, CombatSide.Player));
                 return Outcome(CombatSide.Monster, round);
             }
 
@@ -97,15 +98,14 @@ public static class WogBattle
             var firstAttacker = RoundResolver.PlayerStrikesFirst(fighter.Agility, opponent.Agility, random) ? CombatSide.Player : CombatSide.Monster;
 
             // 先攻者擊倒對手時，後攻者不再出手
-            if (Strike(firstAttacker, roundStart) || Strike(Opponent(firstAttacker), roundStart + SecondStrikeOffsetSeconds))
+            if (Strike(firstAttacker) || Strike(Opponent(firstAttacker)))
             {
                 var loser = monsterHealthPoints == 0 ? CombatSide.Monster : CombatSide.Player;
                 events.Add(new DefeatEvent(events[^1].AtSeconds, loser));
                 return Outcome(Opponent(loser), round);
             }
 
-            var roundEnd = roundStart + PetStrikeOffsetSeconds;
-            if (PetStrike(roundEnd) || RoundEndSkills(roundEnd) || DamageOverTime(roundEnd))
+            if (PetStrike() || RoundEndSkills() || DamageOverTime())
             {
                 var loser = monsterHealthPoints == 0 ? CombatSide.Monster : CombatSide.Player;
                 events.Add(new DefeatEvent(events[^1].AtSeconds, loser));
@@ -113,28 +113,35 @@ public static class WogBattle
             }
         }
 
-        events.Add(new TimeoutEvent(MaxRounds * BattleTiming.SecondsPerRound, MaxRounds, damageDealt));
+        events.Add(new TimeoutEvent(clock, MaxRounds, damageDealt));
         return Outcome(null, MaxRounds);
 
-        // 回傳守方是否倒下
-        bool Strike(CombatSide attacker, double atSeconds) =>
-            attacker == CombatSide.Player ? PlayerStrike(atSeconds) : MonsterStrike(atSeconds);
+        // 動作發生在目前的時鐘，之後時鐘往前走一個動作
+        double Act()
+        {
+            var atSeconds = clock;
+            clock += BattleTiming.ActionSeconds;
+            return atSeconds;
+        }
 
-        // 連打每下各自擲命中／暴擊／傷害，擊倒就停；各下平均分在攻方的半回合內，最後一下早於對手出手
-        bool PlayerStrike(double atSeconds)
+        // 回傳守方是否倒下
+        bool Strike(CombatSide attacker) =>
+            attacker == CombatSide.Player ? PlayerStrike() : MonsterStrike();
+
+        // 連打每下各自擲命中／暴擊／傷害，擊倒就停；每一下各佔一個動作，被暈眩的那一次也佔一個
+        bool PlayerStrike()
         {
             if (monsterModifiers.StunChance > 0 && PhpRandom.Between(random, 1, 100) <= monsterModifiers.StunChance)
             {
-                events.Add(new AttackEvent(atSeconds, CombatSide.Player, playerKind, Hit: false, Critical: false, Damage: 0,
+                events.Add(new AttackEvent(Act(), CombatSide.Player, playerKind, Hit: false, Critical: false, Damage: 0,
                     ElementMultiplier: 1.0, monsterHealthPoints, Stunned: true));
                 return false;
             }
 
             var hits = playerKind == AttackKind.Physical ? playerModifiers.PhysicalHits : playerModifiers.MagicHits;
-            var intervalSeconds = SecondStrikeOffsetSeconds / hits;
             for (var hit = 0; hit < hits; hit++)
             {
-                var hitSeconds = atSeconds + hit * intervalSeconds;
+                var hitSeconds = Act();
                 var result = RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), playerKind, random,
                     playerModifiers.HitRate + monsterModifiers.EnemyHitRate, playerModifiers.CriticalChanceFor(playerKind), playerModifiers.BonusDamageFor(playerKind),
                     playerModifiers.CriticalCapFor(playerKind), playerModifiers.ElementAdvantagePercent);
@@ -158,21 +165,20 @@ public static class WogBattle
             return false;
         }
 
-        bool MonsterStrike(double atSeconds)
+        bool MonsterStrike()
         {
             if (playerModifiers.StunChance > 0 && PhpRandom.Between(random, 1, 100) <= playerModifiers.StunChance)
             {
-                events.Add(new AttackEvent(atSeconds, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0,
+                events.Add(new AttackEvent(Act(), CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0,
                     ElementMultiplier: 1.0, playerHealthPoints, Stunned: true));
                 return false;
             }
 
             var monsterKind = RoundResolver.ChooseKind(opponent.Attack, opponent.MagicAttack, random);
             var hits = monsterKind == AttackKind.Physical ? monsterModifiers.PhysicalHits : monsterModifiers.MagicHits;
-            var intervalSeconds = SecondStrikeOffsetSeconds / hits;
             for (var hit = 0; hit < hits; hit++)
             {
-                var hitSeconds = atSeconds + hit * intervalSeconds;
+                var hitSeconds = Act();
                 var result = RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), monsterKind, random,
                     playerModifiers.EnemyHitRate + monsterModifiers.HitRate, monsterModifiers.CriticalChanceFor(monsterKind), monsterModifiers.BonusDamageFor(monsterKind),
                     monsterModifiers.CriticalCapFor(monsterKind), monsterModifiers.ElementAdvantagePercent);
@@ -205,7 +211,7 @@ public static class WogBattle
         }
 
         // 回傳怪物是否倒下；寵物傷害計入對怪物的累計傷害
-        bool PetStrike(double atSeconds)
+        bool PetStrike()
         {
             if (pet is null || guard <= 0 || !PetBattle.Activates(pet, random))
             {
@@ -216,12 +222,12 @@ public static class WogBattle
             var damage = monsterModifiers.DamageTaken(result.Kind, result.Damage);
             monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);
             damageDealt += damage;
-            events.Add(new PetAttackEvent(atSeconds, pet.Name, result.Kind, result.Hit, result.Critical, damage, monsterHealthPoints));
+            events.Add(new PetAttackEvent(Act(), pet.Name, result.Kind, result.Hit, result.Critical, damage, monsterHealthPoints));
             return monsterHealthPoints == 0;
         }
 
-        // 玩家出手前（技能判定之前）喝補給，不佔用這回合的攻擊、不擲骰
-        void DrinkPotion(double atSeconds)
+        // 玩家出手前（技能判定之前）喝補給，不佔用這回合的攻擊、不擲骰；喝一次佔一個動作
+        void DrinkPotion()
         {
             if (supply is null || !PotionRules.ShouldUse(player with { HealthPoints = playerHealthPoints, ManaPoints = playerManaPoints }, supply, potionsUsed))
             {
@@ -234,10 +240,11 @@ public static class WogBattle
             playerManaPoints += manaPointsGained;
             supply = supply with { Quantity = supply.Quantity - 1 };
             potionsUsed++;
-            events.Add(new PotionEvent(atSeconds, supply.ItemId, supply.Name, healthPointsGained, manaPointsGained, supply.Quantity));
+            events.Add(new PotionEvent(Act(), supply.ItemId, supply.Name, healthPointsGained, manaPointsGained, supply.Quantity));
         }
 
-        void RecordPlayer(IReadOnlyList<SkillCast> casts, double atSeconds)
+        // 出手前與回合結束的每一招各佔一個動作；命中後觸發的技能帶那一下的時間（atSeconds），不佔時間
+        void RecordPlayer(IReadOnlyList<SkillCast> casts, double? atSeconds = null)
         {
             foreach (var cast in casts)
             {
@@ -247,11 +254,11 @@ public static class WogBattle
                 damageDealt += cast.OpponentDamage;
                 monsterManaPoints = Math.Max(0, monsterManaPoints - cast.OpponentManaPointsLoss);
                 monsterCaster.Silence(cast.SilenceRounds);
-                events.Add(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds));
+                events.Add(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds ?? Act()));
             }
         }
 
-        void RecordMonster(IReadOnlyList<SkillCast> casts, double atSeconds)
+        void RecordMonster(IReadOnlyList<SkillCast> casts, double? atSeconds = null)
         {
             foreach (var cast in casts)
             {
@@ -260,31 +267,31 @@ public static class WogBattle
                 playerHealthPoints = Math.Max(0, playerHealthPoints - cast.OpponentDamage);
                 playerManaPoints = Math.Max(0, playerManaPoints - cast.OpponentManaPointsLoss);
                 playerCaster.Silence(cast.SilenceRounds);
-                events.Add(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds));
+                events.Add(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds ?? Act()));
             }
         }
 
         // 回合結束時機的技能，玩家先、怪物後；回傳是否有人倒下
-        bool RoundEndSkills(double atSeconds)
+        bool RoundEndSkills()
         {
-            RecordPlayer(playerCaster.CastAtRoundEnd(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints), atSeconds);
+            RecordPlayer(playerCaster.CastAtRoundEnd(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints));
             if (monsterHealthPoints == 0)
             {
                 return true;
             }
 
-            RecordMonster(monsterCaster.CastAtRoundEnd(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints), atSeconds);
+            RecordMonster(monsterCaster.CastAtRoundEnd(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints));
             return playerHealthPoints == 0;
         }
 
-        // 回合結束時持續傷害生效，玩家的先、怪物的後；回傳是否有人倒下
-        bool DamageOverTime(double atSeconds)
+        // 回合結束時持續傷害生效，玩家的先、怪物的後，每個各佔一個動作；回傳是否有人倒下
+        bool DamageOverTime()
         {
             foreach (var (equipped, damage) in playerCaster.DamageOverTimeBySkill())
             {
                 monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);
                 damageDealt += damage;
-                events.Add(new SkillEvent(atSeconds, CombatSide.Player, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
+                events.Add(new SkillEvent(Act(), CombatSide.Player, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
                     playerManaPoints, Heal: 0, damage, monsterHealthPoints, Lasting: true));
                 if (monsterHealthPoints == 0)
                 {
@@ -295,7 +302,7 @@ public static class WogBattle
             foreach (var (equipped, damage) in monsterCaster.DamageOverTimeBySkill())
             {
                 playerHealthPoints = Math.Max(0, playerHealthPoints - damage);
-                events.Add(new SkillEvent(atSeconds, CombatSide.Monster, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
+                events.Add(new SkillEvent(Act(), CombatSide.Monster, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
                     monsterManaPoints, Heal: 0, damage, playerHealthPoints, Lasting: true));
                 if (playerHealthPoints == 0)
                 {
@@ -308,7 +315,7 @@ public static class WogBattle
 
         BattleOutcome Outcome(CombatSide? winner, int rounds) =>
             new(events, winner, rounds, damageDealt, player with { HealthPoints = playerHealthPoints, ManaPoints = playerManaPoints }, monster with { HealthPoints = monsterHealthPoints, ManaPoints = monsterManaPoints }, supply,
-                MoneySpent: money - playerCaster.Money ?? 0);
+                MoneySpent: money - playerCaster.Money ?? 0, DurationSeconds: clock);
     }
 
     private static SkillEvent SkillEventOf(SkillCast cast, CombatSide side, int opponentHealthPoints, double atSeconds) =>

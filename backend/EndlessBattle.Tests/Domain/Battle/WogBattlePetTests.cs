@@ -10,7 +10,8 @@ namespace EndlessBattle.Tests.Domain.Battle;
 public class WogBattlePetTests
 {
     private const string PetName = "小雪";
-    private static readonly double PetAttackOffset = BattleTiming.SecondsPerRound * 0.95;
+    // 沒有技能的第 1 回合：雙方出手在 1.0、1.5，寵物接在後面
+    private const double PetAttackInFirstRound = 2.0;
 
     private static CombatantState Player(int hp = 100, int at = 10, int df = 50, int agi = 10, int au = 10) =>
         new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, MagicAttack: 0, df, MagicDefense: 50, agi, au, Element: 0, Strength: at, Intelligence: 0);
@@ -36,10 +37,10 @@ public class WogBattlePetTests
         Assert.Equal(
             new BattleEvent[]
             {
-                new RoundEvent(0, 1),
-                new PetGuardEvent(0, PetName, Damage: 150, GuardAfter: 350, Retired: false),
-                new AttackEvent(0.4, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 1000),
-                new RoundEvent(BattleTiming.SecondsPerRound, 2),
+                new RoundEvent(1.0, 1),
+                new PetGuardEvent(1.0, PetName, Damage: 150, GuardAfter: 350, Retired: false),
+                new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 1000),
+                new RoundEvent(2.0, 2),
             },
             outcome.Events.Take(4));
         Assert.Equal(100, outcome.Player.HealthPoints);
@@ -54,7 +55,7 @@ public class WogBattlePetTests
 
         Assert.Empty(outcome.Events.OfType<PetGuardEvent>());
         Assert.Equal(
-            new AttackEvent(0.4, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
+            new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
             outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player));
     }
 
@@ -68,9 +69,9 @@ public class WogBattlePetTests
         var outcome = Run(Player(df: 5), Monster(at: 10), Pet(guard: 10),
             new ScriptedRandom(0.0, 0.99, 0.0, 0.99, 0.5, 0.0, 0.99, 0.99, 0.0, 0.99, 0.5, 0.0));
 
-        Assert.Equal(new PetGuardEvent(0, PetName, Damage: 15, GuardAfter: 0, Retired: true), outcome.Events.OfType<PetGuardEvent>().Single());
+        Assert.Equal(new PetGuardEvent(1.0, PetName, Damage: 15, GuardAfter: 0, Retired: true), outcome.Events.OfType<PetGuardEvent>().Single());
         Assert.Contains(
-            new AttackEvent(BattleTiming.SecondsPerRound, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 15, ElementMultiplier: 1.0, TargetHealthPointsAfter: 85),
+            new AttackEvent(2.0, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 15, ElementMultiplier: 1.0, TargetHealthPointsAfter: 85),
             outcome.Events);
         Assert.Empty(outcome.Events.OfType<PetAttackEvent>());
         Assert.Equal(CombatSide.Monster, outcome.Winner);
@@ -84,9 +85,9 @@ public class WogBattlePetTests
         var outcome = Run(Player(df: 5), Monster(at: 10), Pet(guard: 15),
             new ScriptedRandom(0.0, 0.99, 0.0, 0.99, 0.5, 0.0, 0.99, 0.99, 0.0, 0.99, 0.5, 0.0));
 
-        Assert.Equal(new PetGuardEvent(0, PetName, Damage: 15, GuardAfter: 0, Retired: true), outcome.Events.OfType<PetGuardEvent>().Single());
+        Assert.Equal(new PetGuardEvent(1.0, PetName, Damage: 15, GuardAfter: 0, Retired: true), outcome.Events.OfType<PetGuardEvent>().Single());
         Assert.Contains(
-            new AttackEvent(BattleTiming.SecondsPerRound, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 15, ElementMultiplier: 1.0, TargetHealthPointsAfter: 85),
+            new AttackEvent(2.0, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 15, ElementMultiplier: 1.0, TargetHealthPointsAfter: 85),
             outcome.Events);
         Assert.Empty(outcome.Events.OfType<PetAttackEvent>());
     }
@@ -120,7 +121,7 @@ public class WogBattlePetTests
         Assert.Empty(outcome.Events.OfType<PetGuardEvent>());
         Assert.Empty(outcome.Events.OfType<PetAttackEvent>());
         Assert.Equal(
-            new AttackEvent(0, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
+            new AttackEvent(1.0, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
             outcome.Events.OfType<AttackEvent>().First());
     }
 
@@ -128,7 +129,8 @@ public class WogBattlePetTests
     // 技能前 r = (10+100)/(10+100) = 1 → 機率 10；技能後 r = 115/105 → 機率 10.95、倍率 1.314。
     // 擲骰：兩個技能各擲發動 0.0；先攻 105 > 95 → 0.0 玩家先；玩家命中 0.99 落空；怪物（at 0）命中 0.99 落空；
     // 寵物出擊 0.0、物理 0.0、命中 0.0、暴擊 0.095 → 10（技能後 10 < 10.95 暴擊；技能前 10 < 10 不成立）、傷害擲骰 0.0。
-    // Attack 30 × 1.314 = 39.43 對 df 6：259.10 − 6 = 253.10，比值 6.42 → rand(2,3) 擲 2，+1 → round(256.10) = 256
+    // Attack 30 × 1.314 = 39.43 對 df 6：259.10 − 6 = 253.10，比值 6.42 → rand(2,3) 擲 2，+1 → round(256.10) = 256。
+    // 時間：兩個技能 1.0、1.5，雙方出手 2.0、2.5，寵物 3.0
     [Fact]
     public void Battle_PetAttackUsesPostSkillValues()
     {
@@ -142,7 +144,7 @@ public class WogBattlePetTests
             new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.095, 0.0), Pet());
 
         Assert.Equal(
-            new PetAttackEvent(PetAttackOffset, PetName, AttackKind.Physical, Hit: true, Critical: true, Damage: 256, TargetHealthPointsAfter: 744),
+            new PetAttackEvent(3.0, PetName, AttackKind.Physical, Hit: true, Critical: true, Damage: 256, TargetHealthPointsAfter: 744),
             outcome.Events.OfType<PetAttackEvent>().First());
     }
 
@@ -158,7 +160,7 @@ public class WogBattlePetTests
         var outcome = Run(Player(agi: 12), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, kindRoll, 0.0, 0.99, 0.0));
 
         Assert.Equal(
-            new PetAttackEvent(PetAttackOffset, PetName, kind, Hit: true, Critical: false, damage, TargetHealthPointsAfter: 1000 - damage),
+            new PetAttackEvent(PetAttackInFirstRound, PetName, kind, Hit: true, Critical: false, damage, TargetHealthPointsAfter: 1000 - damage),
             outcome.Events.OfType<PetAttackEvent>().Single());
         Assert.Equal(1000 - damage, outcome.Monster.HealthPoints);
         Assert.Equal(damage, outcome.DamageDealtToMonster);
@@ -171,7 +173,7 @@ public class WogBattlePetTests
         var outcome = Run(Player(agi: 12), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.99));
 
         Assert.Equal(
-            new PetAttackEvent(PetAttackOffset, PetName, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, TargetHealthPointsAfter: 1000),
+            new PetAttackEvent(PetAttackInFirstRound, PetName, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, TargetHealthPointsAfter: 1000),
             outcome.Events.OfType<PetAttackEvent>().Single());
         Assert.Equal(0, outcome.DamageDealtToMonster);
     }
@@ -203,11 +205,11 @@ public class WogBattlePetTests
         Assert.Equal(
             new BattleEvent[]
             {
-                new RoundEvent(0, 1),
-                new AttackEvent(0, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 5),
-                new AttackEvent(0.4, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 100),
-                new PetAttackEvent(PetAttackOffset, PetName, AttackKind.Physical, Hit: true, Critical: false, Damage: 146, TargetHealthPointsAfter: 0),
-                new DefeatEvent(PetAttackOffset, CombatSide.Monster),
+                new RoundEvent(1.0, 1),
+                new AttackEvent(1.0, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 5),
+                new AttackEvent(1.5, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 100),
+                new PetAttackEvent(PetAttackInFirstRound, PetName, AttackKind.Physical, Hit: true, Critical: false, Damage: 146, TargetHealthPointsAfter: 0),
+                new DefeatEvent(PetAttackInFirstRound, CombatSide.Monster),
             },
             outcome.Events);
         Assert.Equal(CombatSide.Player, outcome.Winner);
@@ -236,5 +238,27 @@ public class WogBattlePetTests
             (actual.Winner, actual.Rounds, actual.DamageDealtToMonster, actual.Player, actual.Monster));
         Assert.Equal(before.Consumed, after.Consumed);
         Assert.True(before.Consumed > 10);
+    }
+
+    // 寵物出手佔一個動作，接在雙方出手之後，下一回合再晚 0.5 秒。局面同 Battle_PetAttackDealsRestoredDamage（物理），雪精 1000 血打不倒
+    [Fact]
+    public void Pet_attack_follows_the_last_attack_by_half_a_second()
+    {
+        var outcome = Run(Player(agi: 12), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.99, 0.0));
+
+        Assert.Equal(
+            [(typeof(RoundEvent), 1.0), (typeof(AttackEvent), 1.0), (typeof(AttackEvent), 1.5), (typeof(PetAttackEvent), 2.0), (typeof(RoundEvent), 2.5)],
+            outcome.Events.Take(5).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+    }
+
+    // 代擋就是怪物的那一下，不另外多佔時間。局面同 Battle_PetGuardAbsorbsHit
+    [Fact]
+    public void Pet_guard_takes_the_place_of_the_monster_hit()
+    {
+        var outcome = Run(Player(), Monster(at: 100), Pet(guard: 500), new ScriptedRandom(0.99, 0.99, 0.0, 0.99, 0.5, 0.0, 0.99, 0.99));
+
+        Assert.Equal(
+            [(typeof(RoundEvent), 1.0), (typeof(PetGuardEvent), 1.0), (typeof(AttackEvent), 1.5), (typeof(RoundEvent), 2.0)],
+            outcome.Events.Take(4).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
 }

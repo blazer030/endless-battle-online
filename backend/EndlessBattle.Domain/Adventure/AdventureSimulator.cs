@@ -223,7 +223,7 @@ public static class AdventureSimulator
                 }
             }
 
-            cursor += outcome.Rounds * BattleTiming.SecondsPerRound + BattleTiming.FightIntervalSeconds;
+            cursor += outcome.DurationSeconds + BattleTiming.FightIntervalSeconds;
         }
 
         var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, jobExperienceTotal, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes,

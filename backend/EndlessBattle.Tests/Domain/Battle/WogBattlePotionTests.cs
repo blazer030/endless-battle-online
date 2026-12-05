@@ -66,10 +66,10 @@ public class WogBattlePotionTests
         Assert.Equal(
             new BattleEvent[]
             {
-                new RoundEvent(0, 1),
-                new PotionEvent(0, "test-supply", "測試補給藥劑", HealthPoints: 50, ManaPoints: 25, Remaining: 4),
-                new AttackEvent(0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
-                new DefeatEvent(0, CombatSide.Monster),
+                new RoundEvent(1.0, 1),
+                new PotionEvent(1.0, "test-supply", "測試補給藥劑", HealthPoints: 50, ManaPoints: 25, Remaining: 4),
+                new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
+                new DefeatEvent(1.5, CombatSide.Monster),
             },
             outcome.Events);
         Assert.Equal((64, 75), (outcome.Player.HealthPoints, outcome.Player.ManaPoints));
@@ -112,11 +112,12 @@ public class WogBattlePotionTests
     {
         var outcome = Run(Player(hp: 14, sp: 90), Supply(hp: 800, sp: 400, quantity: 2), new ScriptedRandom(0.99, 0.695, 0.0, 0.99, 0.5));
 
-        Assert.Equal(new PotionEvent(0, "test-supply", "測試補給藥劑", HealthPoints: 86, ManaPoints: 10, Remaining: 1), outcome.Events.OfType<PotionEvent>().Single());
+        Assert.Equal(new PotionEvent(1.0, "test-supply", "測試補給藥劑", HealthPoints: 86, ManaPoints: 10, Remaining: 1), outcome.Events.OfType<PotionEvent>().Single());
     }
 
     // 雙方 df 1000、每下 1 點（擲骰一律 0.0，玩家先攻）：HP 14 → 喝 1 → 15 → 被打 → 14，每回合開頭都符合門檻。
-    // 前 9 回合各喝一次；第 10 回合開頭 HP 仍是 14、SP 0，但本場已用滿 9 次 → 不喝
+    // 前 9 回合各喝一次；第 10 回合開頭 HP 仍是 14、SP 0，但本場已用滿 9 次 → 不喝。
+    // 時間：每回合喝藥、雙方出手三個動作，第 r 回合從 1 + (r−1) × 1.5 秒開始
     [Fact]
     public void Battle_PotionStopsAfterNineUses()
     {
@@ -124,19 +125,20 @@ public class WogBattlePotionTests
             Monster(hp: 1000, at: 1, df: 1000));
 
         var potions = outcome.Events.OfType<PotionEvent>().ToList();
-        Assert.Equal(Enumerable.Range(0, 9).Select(round => round * BattleTiming.SecondsPerRound), potions.Select(potion => potion.AtSeconds));
+        Assert.Equal(Enumerable.Range(0, 9).Select(round => 1.0 + round * 1.5), potions.Select(potion => potion.AtSeconds));
         Assert.All(potions, potion => Assert.Equal(1, potion.HealthPoints));
         Assert.Equal(90, potions[^1].Remaining);
         Assert.Equal(90, outcome.Supply!.Quantity);
 
-        var roundTen = outcome.Events.ToList().IndexOf(new RoundEvent(9 * BattleTiming.SecondsPerRound, 10));
+        var roundTen = outcome.Events.ToList().IndexOf(new RoundEvent(14.5, 10));
         var hpAtRoundTen = outcome.Events.Take(roundTen).OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter;
         Assert.Equal(14, hpAtRoundTen);
         Assert.IsNotType<PotionEvent>(outcome.Events[roundTen + 1]);
     }
 
     // 預設門檻（HP 15／SP 100）的多回合戰鬥：期望值是修正前（計畫 9）的序列，寫死喝藥時刻、回復量、擲骰次數與事件數。
-    // 第 2、3 回合開頭 HP 低於 52.5 各喝一瓶，第二瓶後 SP 補滿，第 3 回合倒下
+    // 第 2、3 回合開頭 HP 低於 52.5 各喝一瓶，第二瓶後 SP 補滿，第 3 回合倒下。
+    // 時間：第 1 回合雙方出手兩個動作 → 第 2 回合 2.0 喝；再加喝藥與兩下 → 第 3 回合 3.5 喝
     [Fact]
     public void Potion_DefaultSettingsKeepPlan9Sequence()
     {
@@ -145,7 +147,7 @@ public class WogBattlePotionTests
         var outcome = Run(Player(hp: 60, sp: 25, hpMax: 350, spMax: 58, at: 1), Supply(quantity: 20), random, Monster(hp: 1000, at: 60, df: 1000));
 
         Assert.Equal(
-            new (double, int, int, int)[] { (1 * BattleTiming.SecondsPerRound, 50, 25, 19), (2 * BattleTiming.SecondsPerRound, 50, 8, 18) },
+            new (double, int, int, int)[] { (2.0, 50, 25, 19), (3.5, 50, 8, 18) },
             outcome.Events.OfType<PotionEvent>().Select(potion => (potion.AtSeconds, potion.HealthPoints, potion.ManaPoints, potion.Remaining)));
         Assert.Equal((3, 12, 21, 18), (outcome.Rounds, outcome.Events.Count, random.Consumed, outcome.Supply!.Quantity));
     }
@@ -155,4 +157,15 @@ public class WogBattlePotionTests
 
     private static BattleOutcome Run(CombatantState player, SupplyState? supply, ScriptedRandom random, CombatantState? monster = null) =>
         WogBattle.Run(player, monster ?? Monster(), playerPreferred: null, skills: [], supply, random);
+
+    // 喝補給佔一個動作，出手接在後面。局面同 Battle_UsesPotionBelowThreshold
+    [Fact]
+    public void A_potion_takes_half_a_second_before_the_attacks()
+    {
+        var outcome = Run(Player(hp: 14, sp: 50), Supply(quantity: 5), new ScriptedRandom(0.99, 0.695, 0.0, 0.99, 0.5));
+
+        Assert.Equal(
+            [(typeof(RoundEvent), 1.0), (typeof(PotionEvent), 1.0), (typeof(AttackEvent), 1.5), (typeof(DefeatEvent), 1.5)],
+            outcome.Events.Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+    }
 }

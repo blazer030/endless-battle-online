@@ -602,8 +602,8 @@ public class InventoryServiceTests
         Assert.Equal(["update", "buff:Experience"], log);
     }
 
-    // 測試雪精每場 2.8 秒、擲骰 0.0 時勝場經驗 116，經驗密藥 → 174（見 AdventureServiceTests 上方）；NextExp 很大，不升級。
-    // 上次結算後 60 秒才喝、90 秒推進：0～58.8 開打的 22 場在喝之前，經驗不變；61.6～89.6 的 11 場在喝之後才加成
+    // 測試雪精每場 6.5 秒、擲骰 0.0 時勝場經驗 116，經驗密藥 → 174（見 AdventureServiceTests 上方）；NextExp 很大，不升級。
+    // 上次結算後 60 秒才喝、90 秒推進：0～58.5 開打的 10 場在喝之前，經驗不變；65～84.5 的 4 場在喝之後才加成
     [Fact]
     public async Task Use_ElixirDoesNotApplyToUnsettledFightsBeforeIt()
     {
@@ -615,10 +615,10 @@ public class InventoryServiceTests
         clock.Advance(TimeSpan.FromSeconds(30));
         await adventure.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal((22 * 116) + (11 * 174), (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Experience);
+        Assert.Equal((10 * 116) + (4 * 174), (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Experience);
     }
 
-    // 再喝一瓶同種密藥會覆蓋舊的：喝之前先把經過的時間以舊密藥結算掉，0～58.8 的 22 場仍是 174；之後的 11 場由新密藥加成
+    // 再喝一瓶同種密藥會覆蓋舊的：喝之前先把經過的時間以舊密藥結算掉，0～58.5 的 10 場仍是 174；之後的 4 場由新密藥加成
     [Fact]
     public async Task Use_ElixirSettlesElapsedTimeUnderTheBuffItReplaces()
     {
@@ -631,7 +631,7 @@ public class InventoryServiceTests
         clock.Advance(TimeSpan.FromSeconds(30));
         await adventure.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal(33 * 174, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Experience);
+        Assert.Equal(14 * 174, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Experience);
         Assert.Equal(
             [new CharacterBuff(BuffKind.Experience, 1.5, Now.AddSeconds(60), Now.AddSeconds(3660), "test-exp-elixir")], await buffs.ListAsync(character.Id, CancellationToken));
     }
@@ -683,24 +683,24 @@ public class InventoryServiceTests
             (saved.Experience, saved.HealthPoints, saved.LastSettledAt, saved.Base));
     }
 
-    // 時鐘每讀一次前進 50 毫秒：推進讀到 61.59 秒並結算 0～58.8 的 22 場，下一場排在 61.6 秒（晚於推進讀到的時刻）。
-    // 密藥要從推進讀到的 61.59 秒開始，61.6 秒開打的那場才吃得到 ×1.5（174）；若再讀一次時鐘（≥ 61.64）就會漏掉
+    // 時鐘每讀一次前進 50 毫秒：推進讀到 64.99 秒並結算 0～58.5 的 10 場，下一場排在 65 秒（晚於推進讀到的時刻）。
+    // 密藥要從推進讀到的 64.99 秒開始，65 秒開打的那場才吃得到 ×1.5（174）；若再讀一次時鐘（≥ 65.04）就會漏掉
     [Fact]
     public async Task Use_ElixirAppliesToTheFirstFightAfterSettling()
     {
         var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
         var elixir = await GiveAsync(character, "test-exp-elixir");
-        clock.Advance(TimeSpan.FromSeconds(61.59));
+        clock.Advance(TimeSpan.FromSeconds(64.99));
         clock.StepPerRead = TimeSpan.FromMilliseconds(50);
 
         await service.UseAsync(AccountId, elixir, CancellationToken);
 
         clock.StepPerRead = TimeSpan.Zero;
         var buff = Assert.Single(await buffs.ListAsync(character.Id, CancellationToken));
-        Assert.Equal(Now.AddSeconds(61.59), buff.StartsAt);
+        Assert.Equal(Now.Add(TimeSpan.FromSeconds(64.99)), buff.StartsAt);
         clock.Advance(TimeSpan.FromSeconds(2));
         await adventure.AdvanceAsync(AccountId, CancellationToken);
-        Assert.Equal((22 * 116) + 174, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Experience);
+        Assert.Equal((10 * 116) + 174, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Experience);
     }
 
     private sealed class ScriptedRandomFactory : IRandomSourceFactory

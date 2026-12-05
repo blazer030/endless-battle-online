@@ -286,8 +286,8 @@ public class WorldServiceTests
         Assert.Empty(log);
     }
 
-    // 擲骰全 0：舊地區 1 只遇到測試雪精（每場 2.8 秒、經驗 116、熟練度 12，見 AdventureServiceTests）。
-    // 20 秒打 8 場、結算到 22.4 秒：經驗 928、熟練度 96；若先搬到地區 2 才結算，會打測試蝙蝠（熟練度 14）
+    // 擲骰全 0：舊地區 1 只遇到測試雪精（每場 6.5 秒、經驗 116、熟練度 12，見 AdventureServiceTests）。
+    // 20 秒打 4 場、結算到 26 秒：經驗 464、熟練度 48；若先搬到地區 2 才結算，會打測試蝙蝠（熟練度 14）
     [Fact]
     public async Task Move_SettlesOldPlaceFirst()
     {
@@ -298,10 +298,10 @@ public class WorldServiceTests
 
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((2, (int?)1), (stored!.PlaceId, stored.SubPlace));
-        Assert.Equal(Start.AddSeconds(22.4), stored.LastSettledAt, TimeSpan.FromMilliseconds(1));
-        Assert.Equal(928, stored.Experience);
+        Assert.Equal(Start.AddSeconds(26), stored.LastSettledAt, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(464, stored.Experience);
         Assert.Equal(2, stored.Version);
-        Assert.Equal([new JobProficiency("warrior", 96, 96)], profile.JobProficiency);
+        Assert.Equal([new JobProficiency("warrior", 48, 48)], profile.JobProficiency);
         Assert.Equal(stored.Experience, profile.Character.Experience);
     }
 

@@ -11,7 +11,7 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Application;
 
 // TestContent 的 inn.json：8 小時、每級 50；學徒閣樓（經驗 ×1.10）與修練廂房價格倍率 2，其餘 1。
-// 預設角色 Lv 1、金錢 2000、HpMax 350。擲骰一律 0.0：測試雪精每場 2.8 秒、勝場經驗 116，學徒閣樓 → 128（見 AdventureServiceTests 上方）
+// 預設角色 Lv 1、金錢 2000、HpMax 350。擲骰一律 0.0：測試雪精每場 6.5 秒、勝場經驗 116，學徒閣樓 → 128（見 AdventureServiceTests 上方）
 public class InnServiceTests
 {
     private const long AccountId = 7;
@@ -98,7 +98,7 @@ public class InnServiceTests
         Assert.Empty(log);
     }
 
-    // 上次結算後 60 秒才入住、90 秒推進：0～58.8 開打的 22 場在入住之前，經驗不變；61.6～89.6 的 11 場才加成
+    // 上次結算後 60 秒才入住、90 秒推進：0～58.5 開打的 10 場在入住之前，經驗不變；65～84.5 的 4 場才加成
     [Fact]
     public async Task Book_DoesNotBoostFightsBeforeBooking()
     {
@@ -109,7 +109,7 @@ public class InnServiceTests
         clock.Advance(TimeSpan.FromSeconds(30));
         await adventure.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal((22 * 116) + (11 * 128), (await ReloadAsync()).Experience);
+        Assert.Equal((10 * 116) + (4 * 128), (await ReloadAsync()).Experience);
     }
 
     // 規格 inn：Booking does not settle adventure time——上次結算 1 小時前，入住後仍是那時，也不打任何一場

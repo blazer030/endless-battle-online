@@ -558,7 +558,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
     }
 
-    // 建角 10 秒後喝經驗密藥（同一筆交易裡先結算這 10 秒）：使用結果帶出效果；列表只含 now < endsAt 的密藥（已到期的物攻密藥不列），1 小時後全部到期
+    // 建角 15 秒後喝經驗密藥（同一筆交易裡先結算這 15 秒，先住宿 10 秒再打一場）：使用結果帶出效果；列表只含 now < endsAt 的密藥（已到期的物攻密藥不列），1 小時後全部到期
     [Fact]
     public async Task Buffs_ListsOnlyActive()
     {
@@ -566,7 +566,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var name = UniqueName("密藥");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
-        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+        factory.Clock.Advance(TimeSpan.FromSeconds(15));
         var now = factory.Clock.UtcNow;
         long elixir;
         await using (var context = database.CreateDbContext())

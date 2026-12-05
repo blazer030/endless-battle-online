@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
@@ -32,7 +33,7 @@ public class WogBattleSkillTests
     private static List<AttackEvent> AttacksBy(BattleOutcome outcome, CombatSide side) =>
         outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == side).ToList();
 
-    // 連打的時間是半回合平分後的小數，時間比到小數 6 位，其餘欄位完全相同
+    // 時間比到小數 6 位，其餘欄位完全相同
     private static void AssertEventsAt(IEnumerable<BattleEvent> expected, IEnumerable<BattleEvent> actual)
     {
         var expectedEvents = expected.ToList();
@@ -83,11 +84,11 @@ public class WogBattleSkillTests
         var outcome = WogBattle.Run(Player(), Monster(hp: 10000), null, [Equip(Burst, level: 5)], random);
 
         Assert.Equal([171, 171, 171, 150], AttacksBy(outcome, CombatSide.Player).Take(4).Select(attack => attack.Damage));
-        Assert.Equal(new SkillEvent(0, CombatSide.Player, "burst", "爆氣", Level: 5, ManaPointsAfter: 83, Heal: 0, ManaPointsCost: 17), Assert.Single(outcome.Events.OfType<SkillEvent>()));
+        Assert.Equal(new SkillEvent(1.0, CombatSide.Player, "burst", "爆氣", Level: 5, ManaPointsAfter: 83, Heal: 0, ManaPointsCost: 17), Assert.Single(outcome.Events.OfType<SkillEvent>()));
         Assert.Equal(83, outcome.Player.ManaPoints);
     }
 
-    // 連擊 lv2（sp 8）：物理 3 下、每下 at ×0.98 → 98：98·1.96 − 50 = 142.08 → 142；平均分在攻方的半回合（0.4 秒）內：0、0.1333、0.2667，各自擲命中／暴擊／傷害。
+    // 連擊 lv2（sp 8）：物理 3 下、每下 at ×0.98 → 98：98·1.96 − 50 = 142.08 → 142；每下各佔一個動作：技能 1.0 之後 1.5、2.0、2.5，各自擲命中／暴擊／傷害。
     // 擲骰：連擊 0.0；先攻 0.0；第 1 下 命中 0.0、暴擊 0.99、傷害 0.0；第 2 下 命中 0.99 → 100 未命中；
     // 第 3 下 命中 0.0、暴擊 0.99、傷害 0.0；怪物命中 0.99 未命中
     [Fact]
@@ -100,36 +101,36 @@ public class WogBattleSkillTests
         AssertEventsAt(
             new BattleEvent[]
             {
-                new RoundEvent(0, 1),
-                new SkillEvent(0, CombatSide.Player, "combo", "連擊", Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
-                new AttackEvent(0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 858),
-                new AttackEvent(0.133333, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 858),
-                new AttackEvent(0.266667, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 716),
-                new AttackEvent(0.4, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 1000),
+                new RoundEvent(1.0, 1),
+                new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
+                new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 858),
+                new AttackEvent(2.0, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 858),
+                new AttackEvent(2.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 716),
+                new AttackEvent(3.0, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 1000),
             },
             outcome.Events.Take(6));
     }
 
-    // 連擊 lv5 → 6 下，間隔 0.4 / 6 = 0.0667：最後一下 0.3333 仍早於怪物在 0.4 出手。
+    // 連擊 lv5 → 6 下，技能 1.0 之後每下一個動作：1.5～4.0，全部早於怪物在 4.5 出手；第 2 回合從 5.0 開始。
     // 擲骰：連擊 0.0；先攻 0.0；6 下命中都擲 0.99 → 未命中（不再擲暴擊／傷害）；怪物命中 0.99 未命中
     [Fact]
-    public void Battle_ComboHitsStayInsideHalfRound()
+    public void Battle_ComboHitsAllComeBeforeTheMonster()
     {
         var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(Combo, level: 5)], new ScriptedRandom(0.99, 0.0, 0.0));
 
-        var firstRound = outcome.Events.OfType<AttackEvent>().Where(attack => attack.AtSeconds < BattleTiming.SecondsPerRound).ToList();
+        var firstRound = outcome.Events.OfType<AttackEvent>().Where(attack => attack.AtSeconds < 5.0).ToList();
         var playerHits = firstRound.Where(attack => attack.Attacker == CombatSide.Player).Select(attack => attack.AtSeconds).ToList();
         Assert.Equal(6, playerHits.Count);
-        foreach (var (expected, actual) in new[] { 0, 1 / 15.0, 2 / 15.0, 3 / 15.0, 4 / 15.0, 5 / 15.0 }.Zip(playerHits))
+        foreach (var (expected, actual) in new[] { 1.5, 2.0, 2.5, 3.0, 3.5, 4.0 }.Zip(playerHits))
         {
             Assert.Equal(expected, actual, 6);
         }
 
-        Assert.True(playerHits[^1] < 0.4);
-        Assert.Equal(0.4, firstRound.Single(attack => attack.Attacker == CombatSide.Monster).AtSeconds);
+        Assert.True(playerHits[^1] < 4.5);
+        Assert.Equal(4.5, firstRound.Single(attack => attack.Attacker == CombatSide.Monster).AtSeconds);
     }
 
-    // 同上的 142 點連打，怪物只有 200 血：第 2 下擊倒（0.1333 秒）就停，不打第 3 下。
+    // 同上的 142 點連打，怪物只有 200 血：第 2 下擊倒（2.0 秒）就停，不打第 3 下。
     // 擲骰：連擊 0.0；先攻 0.0；兩下都是 命中 0.0、暴擊 0.99、傷害 0.0
     [Fact]
     public void Battle_ComboStopsWhenMonsterFalls()
@@ -141,11 +142,11 @@ public class WogBattleSkillTests
         AssertEventsAt(
             new BattleEvent[]
             {
-                new RoundEvent(0, 1),
-                new SkillEvent(0, CombatSide.Player, "combo", "連擊", Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
-                new AttackEvent(0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 58),
-                new AttackEvent(0.133333, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
-                new DefeatEvent(0.133333, CombatSide.Monster),
+                new RoundEvent(1.0, 1),
+                new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
+                new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 58),
+                new AttackEvent(2.0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
+                new DefeatEvent(2.0, CombatSide.Monster),
             },
             outcome.Events);
     }
@@ -164,10 +165,10 @@ public class WogBattleSkillTests
         Assert.Equal(
             new BattleEvent[]
             {
-                new RoundEvent(0, 1),
-                new SkillEvent(0, CombatSide.Player, "heal", "治癒", Level: 3, ManaPointsAfter: 89, expectedHeal, ManaPointsCost: 11),
-                new AttackEvent(0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
-                new DefeatEvent(0, CombatSide.Monster),
+                new RoundEvent(1.0, 1),
+                new SkillEvent(1.0, CombatSide.Player, "heal", "治癒", Level: 3, ManaPointsAfter: 89, expectedHeal, ManaPointsCost: 11),
+                new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
+                new DefeatEvent(1.5, CombatSide.Monster),
             },
             outcome.Events);
         Assert.Equal(expectedHp, outcome.Player.HealthPoints);
@@ -219,8 +220,8 @@ public class WogBattleSkillTests
         Assert.Equal(
             new[]
             {
-                new AttackEvent(0, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 1000, Stunned: true),
-                new AttackEvent(0.8, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
+                new AttackEvent(1.5, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 1000, Stunned: true),
+                new AttackEvent(2.5, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
             },
             AttacksBy(outcome, CombatSide.Monster).Take(2));
     }
@@ -243,7 +244,7 @@ public class WogBattleSkillTests
 
         Assert.Equal("sparta", outcome.Events.OfType<SkillEvent>().First().SkillId);
         Assert.Equal(
-            new AttackEvent(0, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
+            new AttackEvent(1.5, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
             AttacksBy(outcome, CombatSide.Monster).First());
     }
 
@@ -260,13 +261,13 @@ public class WogBattleSkillTests
         Assert.Equal(
             new BattleEvent[]
             {
-                new RoundEvent(0, 1),
-                new AttackEvent(0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
-                new SkillEvent(0, CombatSide.Player, "bloodthirst", "嗜血", Level: 5, ManaPointsAfter: 100, Heal: 15),
-                new AttackEvent(0.4, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 515),
-                new RoundEvent(0.8, 2),
-                new AttackEvent(0.8, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
-                new AttackEvent(0.8 + 0.4, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 515),
+                new RoundEvent(1.0, 1),
+                new AttackEvent(1.0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
+                new SkillEvent(1.0, CombatSide.Player, "bloodthirst", "嗜血", Level: 5, ManaPointsAfter: 100, Heal: 15),
+                new AttackEvent(1.5, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 515),
+                new RoundEvent(2.0, 2),
+                new AttackEvent(2.0, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
+                new AttackEvent(2.5, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 515),
             },
             outcome.Events.Take(7));
         Assert.Single(outcome.Events.OfType<SkillEvent>());
@@ -283,7 +284,7 @@ public class WogBattleSkillTests
         var outcome = WogBattle.Run(Player(), Monster(at: 100), null, [Equip(Counter, level: 5, slot: 4)], random);
 
         Assert.Equal(
-            new AttackEvent(0, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 123, ElementMultiplier: 1.0, TargetHealthPointsAfter: 877),
+            new AttackEvent(1.0, CombatSide.Monster, AttackKind.Physical, Hit: true, Critical: false, Damage: 123, ElementMultiplier: 1.0, TargetHealthPointsAfter: 877),
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
@@ -300,7 +301,7 @@ public class WogBattleSkillTests
         var outcome = WogBattle.Run(Player(str: 100), Monster(), null, [Equip(WarGodWrath, level: 5)], random);
 
         Assert.Equal(
-            new AttackEvent(0, CombatSide.Player, AttackKind.Physical, expectedHit, Critical: false, expectedDamage, ElementMultiplier: 1.0,
+            new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, expectedHit, Critical: false, expectedDamage, ElementMultiplier: 1.0,
                 TargetHealthPointsAfter: 1000 - expectedDamage),
             AttacksBy(outcome, CombatSide.Player)[0]);
     }
@@ -317,7 +318,7 @@ public class WogBattleSkillTests
         var outcome = WogBattle.Run(Player(), Monster(at: monsterAt, mat: monsterMat), null, [Equip(Weaken, level: 5)], random);
 
         Assert.Equal(
-            new AttackEvent(0, CombatSide.Monster, expectedKind, Hit: true, Critical: false, Damage: 112, ElementMultiplier: 1.0, TargetHealthPointsAfter: 888),
+            new AttackEvent(1.5, CombatSide.Monster, expectedKind, Hit: true, Critical: false, Damage: 112, ElementMultiplier: 1.0, TargetHealthPointsAfter: 888),
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
@@ -336,12 +337,12 @@ public class WogBattleSkillTests
         var outcome = WogBattle.Run(player, Monster(), kind, [Equip(keenEdge, level: 5, slot: 4)], new ScriptedRandom(0.99, rolls));
 
         Assert.Equal(
-            new AttackEvent(0, CombatSide.Player, kind, Hit: true, expectedCritical, expectedDamage, ElementMultiplier: 1.0,
+            new AttackEvent(1.0, CombatSide.Player, kind, Hit: true, expectedCritical, expectedDamage, ElementMultiplier: 1.0,
                 TargetHealthPointsAfter: 1000 - expectedDamage),
             AttacksBy(outcome, CombatSide.Player)[0]);
     }
 
-    // 附加傷 lv5：round(au 10 × 0.4) = 4，物理與魔法每次命中都加；魔連擊 lv1 → 魔法 2 下（0、0.2 秒）。
+    // 附加傷 lv5：round(au 10 × 0.4) = 4，物理與魔法每次命中都加；魔連擊 lv1 → 魔法 2 下（兩個技能 1.0、1.5 之後，2.0、2.5 秒）。
     // 玩家指定魔法、mat 100 打 mdf 50 = 150 + 4 = 154。擲骰：魔連擊 0.0、附加傷 0.0；先攻 0.0；
     // 兩下各 暴擊 0.99（au 相同，機率 10）、傷害 0.0；怪物命中 0.99 未命中
     [Fact]
@@ -357,8 +358,8 @@ public class WogBattleSkillTests
         AssertEventsAt(
             new[]
             {
-                new AttackEvent(0, CombatSide.Player, AttackKind.Magic, Hit: true, Critical: false, Damage: 154, ElementMultiplier: 1.0, TargetHealthPointsAfter: 846),
-                new AttackEvent(0.2, CombatSide.Player, AttackKind.Magic, Hit: true, Critical: false, Damage: 154, ElementMultiplier: 1.0, TargetHealthPointsAfter: 692),
+                new AttackEvent(2.0, CombatSide.Player, AttackKind.Magic, Hit: true, Critical: false, Damage: 154, ElementMultiplier: 1.0, TargetHealthPointsAfter: 846),
+                new AttackEvent(2.5, CombatSide.Player, AttackKind.Magic, Hit: true, Critical: false, Damage: 154, ElementMultiplier: 1.0, TargetHealthPointsAfter: 692),
             },
             AttacksBy(outcome, CombatSide.Player).Take(2));
     }
@@ -390,7 +391,7 @@ public class WogBattleSkillTests
 
         var outcome = WogBattle.Run(Player(hp: 100, hpMax: 100), Monster(at: 60), null, [Equip(Heal, level: 3)], random);
 
-        Assert.Equal(new SkillEvent(0.8, CombatSide.Player, "heal", "治癒", Level: 3, ManaPointsAfter: 89, Heal: 22, ManaPointsCost: 11), Assert.Single(outcome.Events.OfType<SkillEvent>()));
+        Assert.Equal(new SkillEvent(2.0, CombatSide.Player, "heal", "治癒", Level: 3, ManaPointsAfter: 89, Heal: 22, ManaPointsCost: 11), Assert.Single(outcome.Events.OfType<SkillEvent>()));
         Assert.Equal(100, outcome.Player.HealthPoints);
     }
 
@@ -404,7 +405,7 @@ public class WogBattleSkillTests
         var outcome = WogBattle.Run(Player(), Monster(mat: 100), null, [Equip(Counter, level: 5, slot: 4)], random);
 
         Assert.Equal(
-            new AttackEvent(0, CombatSide.Monster, AttackKind.Magic, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
+            new AttackEvent(1.0, CombatSide.Monster, AttackKind.Magic, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 850),
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
@@ -419,7 +420,7 @@ public class WogBattleSkillTests
 
         var first = outcome.Events.OfType<AttackEvent>().First();
         Assert.Equal(CombatSide.Player, first.Attacker);
-        Assert.Equal(0, first.AtSeconds);
+        Assert.Equal(1.0, first.AtSeconds);
     }
 
     // 固定種子的整場戰鬥：數值是加入技能前（a61c9de）的舊程式跑出來的，新舊兩個多載都必須完全相同
@@ -439,5 +440,69 @@ public class WogBattleSkillTests
             (legacy.Events.Count, legacy.Winner, legacy.Rounds, legacy.DamageDealtToMonster, legacy.Player.HealthPoints, legacy.Monster.HealthPoints, legacy.Player.ManaPoints));
         Assert.Equal((30, 3, 1, 13), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Kind == AttackKind.Magic)));
         Assert.Equal(new DefeatEvent(attacks[^1].AtSeconds, CombatSide.Player), legacy.Events[^1]);
+    }
+
+    // 常駐的連擊 lv2（被動、沒有施放事件）→ 3 下，每下各佔一個動作：1.0、1.5、2.0，怪物在 2.5。
+    // 擲骰：先攻 0.0 玩家先；之後全是 0.99：3 下與怪物都未命中
+    [Fact]
+    public void Each_hit_of_a_multi_hit_attack_takes_half_a_second()
+    {
+        var steadyCombo = TestSkills.Battle("steady-combo", "連擊", SkillPreset.MultiHit, SkillType.Passive);
+
+        var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(steadyCombo, level: 2, slot: 4)], new ScriptedRandom(0.99, 0.0));
+
+        Assert.Equal([1.0, 1.5, 2.0], AttacksBy(outcome, CombatSide.Player).Take(3).Select(attack => attack.AtSeconds));
+        Assert.Equal(2.5, AttacksBy(outcome, CombatSide.Monster).First().AtSeconds);
+    }
+
+    // 被暈眩的那一次也佔一個動作，下一下晚 0.5 秒。擲骰同 Battle_StunSkipsMonsterTurn
+    [Fact]
+    public void A_stunned_attack_takes_half_a_second()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.14, 0.99, 0.99, 0.15, 0.0, 0.99, 0.0, 0.99);
+
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), null, [Equip(Stun, level: 5)], random);
+
+        var stunned = AttacksBy(outcome, CombatSide.Monster).First();
+        Assert.True(stunned.Stunned);
+        Assert.Equal(stunned.AtSeconds + BattleTiming.ActionSeconds, AttacksBy(outcome, CombatSide.Player).First().AtSeconds);
+    }
+
+    // 嗜血在命中的那一下觸發，不佔時間：和那一下同時，下一個動作仍只晚 0.5 秒。擲骰同 Battle_BloodthirstHealsAfterPhysicalHit
+    [Fact]
+    public void A_hit_triggered_skill_takes_no_time()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99, 0.99);
+
+        var outcome = WogBattle.Run(Player(hp: 500), Monster(), null, [Equip(Bloodthirst, level: 5, slot: 4)], random);
+
+        Assert.Equal(
+            [(typeof(AttackEvent), 1.0), (typeof(SkillEvent), 1.0), (typeof(AttackEvent), 1.5)],
+            outcome.Events.Skip(1).Take(3).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+    }
+
+    // 規格「Actions of two rounds」：每回合玩家先放一招（只在發動回合生效，下一回合再放）、玩家先攻、怪物後攻、寵物出手，第一回合沒有人倒下。
+    // 每回合擲骰：技能 0.0；先攻 0.0 玩家先；玩家命中 0.99 落空；怪物命中 0.99 落空；寵物出擊 0.0、方式 0.0、命中 0.99 落空
+    [Fact]
+    public void Skill_then_attacks_then_next_round_times()
+    {
+        var focus = new SkillDefinition("focus", "專注", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 1, null, null, Rounds: 0)])]);
+        double[] round = [0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.99];
+        var pet = new PetCombatant("小雪", Attack: 30, Magic: 20, Guard: 500, Activation: 35);
+
+        var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(focus, level: 1)], supply: null, new ScriptedRandom(0.99, [.. round, .. round]), pet);
+
+        Assert.Equal(
+        [
+            (typeof(RoundEvent), 1.0),
+            (typeof(SkillEvent), 1.0),
+            (typeof(AttackEvent), 1.5),
+            (typeof(AttackEvent), 2.0),
+            (typeof(PetAttackEvent), 2.5),
+            (typeof(RoundEvent), 3.0),
+            (typeof(SkillEvent), 3.0),
+            (typeof(AttackEvent), 3.5),
+        ], outcome.Events.Take(8).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
 }

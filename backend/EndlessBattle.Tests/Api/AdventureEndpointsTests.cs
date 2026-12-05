@@ -31,15 +31,15 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
-    public async Task Advance_AfterTenSeconds_ReturnsEventsAndPersistsGains()
+    public async Task Advance_AfterFifteenSeconds_ReturnsEventsAndPersistsGains()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+        factory.Clock.Advance(TimeSpan.FromSeconds(15));
 
         var body = await AdvanceAsync(client);
 
-        // 新角色 Hp 50／350 低於自動住宿門檻，先住宿 5 秒再開打
+        // 新角色 Hp 50／350 低於自動住宿門檻，先住宿 10 秒再開打
         var events = body.GetProperty("events").EnumerateArray().ToList();
         Assert.Equal("rest", events[0].GetProperty("type").GetString());
         Assert.Equal("encounter", events[1].GetProperty("type").GetString());
@@ -91,7 +91,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var body = await OfflineAsync(client);
 
         Assert.NotEmpty(EventsOfType(body, "encounter"));
-        Assert.True(body.GetProperty("summary").GetProperty("fights").GetInt32() > 1000);
+        // 摘要算進整個小時，遠多於 30 秒事件窗口裡的幾場
+        Assert.True(body.GetProperty("summary").GetProperty("fights").GetInt32() > 100);
         var offline = body.GetProperty("offline");
         Assert.Equal(3600, offline.GetProperty("awaySeconds").GetInt64());
         Assert.False(offline.GetProperty("capped").GetBoolean());
@@ -276,7 +277,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var weak = await factory.CreateAuthenticatedClientAsync();
         (await strong.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"力士{Random.Shared.Next(100000, 999999)}", strength: 7, intelligence: 1, life: 1, agility: 1))).EnsureSuccessStatusCode();
         (await weak.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"命士{Random.Shared.Next(100000, 999999)}", strength: 1, intelligence: 1, life: 7, agility: 1))).EnsureSuccessStatusCode();
-        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+        // 新角色先住宿 10 秒，15 秒才打得到第一場
+        factory.Clock.Advance(TimeSpan.FromSeconds(15));
 
         var strongBody = await AdvanceAsync(strong);
         var weakBody = await AdvanceAsync(weak);
@@ -428,7 +430,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(tooLow, progress.Value.GetProperty("skillTooLow").GetBoolean());
     }
 
-    // 剛接取就遇到 NPC 的那批事件：npc 以 "npc" 為 discriminator 序列化，帶名稱與訊息
+    // 剛接取就遇到 NPC 的那批事件：npc 以 "npc" 為 discriminator 序列化，帶名稱與訊息。
+    // 每次推進都從同一個種子開始擲骰，一次推進 30 秒（仍在事件窗口內）才打得到好幾場、輪得到信使
     [Fact]
     public async Task Advance_SerializesNpcEncounter()
     {
@@ -438,7 +441,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         JsonElement? npc = null;
         for (var attempt = 0; attempt < 60 && npc is null; attempt++)
         {
-            factory.Clock.Advance(TimeSpan.FromSeconds(10));
+            factory.Clock.Advance(TimeSpan.FromSeconds(30));
             var found = EventsOfType(await AdvanceAsync(client), "npc");
             npc = found.Count > 0 ? found[0] : null;
         }

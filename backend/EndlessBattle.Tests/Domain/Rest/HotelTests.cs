@@ -33,7 +33,7 @@ public class HotelTests
         Assert.Equal(hero with { HealthPoints = 1000, ManaPoints = 91 }, result.Character);
         Assert.Equal(0, result.Cost);
         Assert.False(result.ExperiencePenalty);
-        Assert.Equal(5.0, result.WaitSeconds);
+        Assert.Equal(10.0, result.WaitSeconds);
     }
 
     // Lv 120、HP 30／1000：1000/10 = 100 > 30 → 係數 1.8；round(10×120×1.8) = 2160 ≥ 下限 1200
@@ -48,7 +48,7 @@ public class HotelTests
         Assert.Equal(91, result.Character.ManaPoints);
         Assert.Equal(500, result.Character.Experience);
         Assert.False(result.ExperiencePenalty);
-        Assert.Equal(5.0, result.WaitSeconds);
+        Assert.Equal(10.0, result.WaitSeconds);
     }
 
     // HP 990／1000：係數 1.4×10/1000 = 0.014；round(1200×0.014 = 16.8) = 17 < 下限 1200 → 1200
@@ -86,13 +86,13 @@ public class HotelTests
         Assert.Equal(799, Hotel.Rest(Hero(120, hp: 30, money: 0, exp: 999)).Character.Experience);
     }
 
-    // 死亡等待 15 秒；存活 5 秒（Lv ≤ 100 與付費路徑皆然）
+    // 死亡等待 20 秒；存活 10 秒（Lv ≤ 100 與付費路徑皆然）
     [Fact]
-    public void Hotel_WaitsFifteenSecondsWhenDead()
+    public void Hotel_WaitsTwentySecondsWhenDead()
     {
-        Assert.Equal(15.0, Hotel.Rest(Hero(50, hp: 0)).WaitSeconds);
-        Assert.Equal(15.0, Hotel.Rest(Hero(120, hp: 0)).WaitSeconds);
-        Assert.Equal(5.0, Hotel.Rest(Hero(120, hp: 1)).WaitSeconds);
+        Assert.Equal(20.0, Hotel.Rest(Hero(50, hp: 0)).WaitSeconds);
+        Assert.Equal(20.0, Hotel.Rest(Hero(120, hp: 0)).WaitSeconds);
+        Assert.Equal(10.0, Hotel.Rest(Hero(120, hp: 1)).WaitSeconds);
     }
 
     // 經驗懲罰四捨五入（WOG 寫回 INT 欄位）：Exp 3 × 0.8 = 2.4 → 2；Exp 2 × 0.8 = 1.6 → 2（截斷會得 1）
