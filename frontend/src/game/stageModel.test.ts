@@ -525,6 +525,26 @@ describe("stageCuesFor", () => {
     ])
   })
 
+  // 同一種道具一筆被丟掉、一筆留下：只算留下的那筆，不帶數量
+  it("stageCuesFor_RewardDrops_LeaveTheDiscardedOneOutOfTheQuantity", () => {
+    const reward: BattleEvent = {
+      type: "reward",
+      experience: 5,
+      money: 3,
+      jobExperience: 1,
+      drops: [
+        { itemId: "item-1", name: "鐵礦石", quantity: 1, discarded: true },
+        { itemId: "item-1", name: "鐵礦石", quantity: 1, discarded: false },
+      ],
+      atSeconds: 2,
+    }
+
+    const cues = stageCuesFor(reward)
+
+    expect(cues).toEqual([{ type: "drop", name: "鐵礦石", quantity: 1, order: 0 }])
+    expect(cues.map((cue) => (cue.type === "drop" ? dropLabel(cue) : null))).toEqual(["鐵礦石"])
+  })
+
   // 規格 The same item dropped twice
   it("stageCuesFor_RewardDrops_GroupTheSameItemAndSumTheQuantity", () => {
     const drop = (itemId: string, name: string) => ({ itemId, name, quantity: 1, discarded: false })
