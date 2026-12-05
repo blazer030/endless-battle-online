@@ -2084,6 +2084,9 @@ export interface components {
             mercenary: null | components["schemas"]["MercenaryReportResponse"];
             /** Format: date-time */
             areaPassExpiresAt: null | string;
+            /** Format: double */
+            waitSecondsLeft: number;
+            waitEvent: null | components["schemas"]["BattleEventResponse"];
         };
         AdvanceSummaryResponse: {
             /** Format: int32 */
@@ -2129,6 +2132,9 @@ export interface components {
             mercenary: null | components["schemas"]["MercenaryReportResponse"];
             /** Format: date-time */
             areaPassExpiresAt: null | string;
+            /** Format: double */
+            waitSecondsLeft: number;
+            waitEvent: null | components["schemas"]["BattleEventResponse"];
             offline: components["schemas"]["OfflineReportResponse"];
         };
         AdventureSettingsRequest: {

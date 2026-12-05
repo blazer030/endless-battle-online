@@ -283,7 +283,8 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
-    // 倒下（HP 0）後的推進先住宿 20 秒；第 8 秒移動：那次結算沒有新事件，等待還剩 12 秒、不重算
+    // 規格 Moving during a wait with nothing new to settle：倒下（HP 0）後的推進先住宿 20 秒；第 8 秒移動，那次結算沒有新事件，
+    // 等待還剩 12 秒、不重算，等待事件是存下來的那段住宿
     [Fact]
     public async Task Move_reports_the_wait_left_after_a_defeat()
     {
@@ -297,7 +298,10 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         var body = await MovedAsync(client, 2, 3);
 
         Assert.Equal(12, body.GetProperty("waitSecondsLeft").GetDouble(), 9);
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("waitEvent").ValueKind);
+        var wait = body.GetProperty("waitEvent");
+        Assert.Equal("rest", wait.GetProperty("type").GetString());
+        Assert.True(wait.GetProperty("defeated").GetBoolean());
+        Assert.Equal(20, wait.GetProperty("waitSeconds").GetDouble());
         Assert.Equal(2, body.GetProperty("character").GetProperty("placeId").GetInt32());
         factory.Clock.Advance(TimeSpan.FromSeconds(11));
         var advance = await (await client.PostAsync("/api/adventure/advance", null, CancellationToken)).Content.ReadFromJsonAsync<JsonElement>(CancellationToken);

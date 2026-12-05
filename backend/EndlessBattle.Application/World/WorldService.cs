@@ -114,8 +114,8 @@ public sealed class WorldService(
 
             return new MoveResult(
                 new CharacterProfile(updated, settled.JobProficiency, settled.Equipment),
-                AdventureWait.SecondsLeft(updated.LastSettledAt, settled.SettledAt),
-                AdventureWait.Closing(settled.Events));
+                settled.WaitSecondsLeft,
+                settled.WaitEvent);
         }, cancellationToken);
     }
 

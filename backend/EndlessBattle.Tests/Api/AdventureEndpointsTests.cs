@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Domain.Adventure;
+using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -174,6 +176,118 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal(["CHARACTER_NOT_FOUND"], await response.ReadReasonsAsync());
+    }
+
+    private static async Task UpdateCharacterAsync(EndlessBattleApiFactory factory, HttpClient client, Func<Character, Character> change)
+    {
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using var scope = factory.Services.CreateScope();
+        var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+        var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+        await characters.UpdateAsync(change(character!), CancellationToken);
+    }
+
+    // 倒下（HP 0）：1 秒時的推進結算 0 秒起住宿 20 秒
+    private static async Task<HttpClient> DefeatedAndSettledAsync(EndlessBattleApiFactory factory)
+    {
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 0, LastSettledAt = factory.Clock.UtcNow });
+        factory.Clock.Advance(TimeSpan.FromSeconds(1));
+        await AdvanceAsync(client);
+        return client;
+    }
+
+    // 規格 Entering during a rest after a defeat：8 秒時進冒險頁，沒有事件、剩 12 秒、等待是那段倒下後的住宿
+    [Fact]
+    public async Task Offline_DuringTheRestAfterADefeat_ReportsTheRest()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await DefeatedAndSettledAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(7));
+
+        var body = await OfflineAsync(client);
+
+        Assert.Empty(body.GetProperty("events").EnumerateArray());
+        Assert.Equal(12, body.GetProperty("waitSecondsLeft").GetDouble(), 9);
+        var wait = body.GetProperty("waitEvent");
+        Assert.Equal("rest", wait.GetProperty("type").GetString());
+        Assert.True(wait.GetProperty("defeated").GetBoolean());
+        Assert.Equal(20, wait.GetProperty("waitSeconds").GetDouble());
+    }
+
+    // 規格 Advancing during the wait between fights：不住宿的一場打完後等 5 秒；間隔開始後 2 秒推進，剩 3 秒、等待是那個間隔
+    [Fact]
+    public async Task Advance_DuringTheInterval_ReportsTheInterval()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            LastSettledAt = factory.Clock.UtcNow,
+            Settings = character.Settings with { RestHealthPointsPercent = AdventureSettings.Skip, RestManaPointsPercent = AdventureSettings.Skip },
+        });
+        factory.Clock.Advance(TimeSpan.FromSeconds(1));
+        var settled = await AdvanceAsync(client);
+        var interval = EventsOfType(settled, "interval").Single();
+        factory.Clock.Advance(TimeSpan.FromSeconds(interval.GetProperty("atSeconds").GetDouble() + 2 - 1));
+
+        var body = await AdvanceAsync(client);
+
+        Assert.Empty(body.GetProperty("events").EnumerateArray());
+        Assert.Equal(3, body.GetProperty("waitSecondsLeft").GetDouble(), 6);
+        var wait = body.GetProperty("waitEvent");
+        Assert.Equal("interval", wait.GetProperty("type").GetString());
+        Assert.Equal(5, wait.GetProperty("waitSeconds").GetDouble());
+    }
+
+    // 有事件的回應：等待是這次事件收尾的那一個
+    [Fact]
+    public async Task Advance_WithEvents_ReportsTheirClosingWait()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 0, LastSettledAt = factory.Clock.UtcNow });
+        factory.Clock.Advance(TimeSpan.FromSeconds(1));
+
+        var body = await AdvanceAsync(client);
+
+        var events = body.GetProperty("events").EnumerateArray().ToList();
+        Assert.Equal(events[^1].ToString(), body.GetProperty("waitEvent").ToString());
+        Assert.Equal(19, body.GetProperty("waitSecondsLeft").GetDouble(), 6);
+    }
+
+    // 規格 No wait left：倒下後的住宿在 20 秒走完，那一刻推進沒有事件，剩 0 秒、沒有等待
+    [Fact]
+    public async Task Advance_AfterTheWaitEnded_ReportsNoWait()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await DefeatedAndSettledAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(19));
+
+        var body = await AdvanceAsync(client);
+
+        Assert.Empty(body.GetProperty("events").EnumerateArray());
+        Assert.Equal(0, body.GetProperty("waitSecondsLeft").GetDouble());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("waitEvent").ValueKind);
+    }
+
+    // 規格 A character from before this change：沒有存下的等待、離結算時刻還有 3 秒
+    [Fact]
+    public async Task Advance_WithoutAStoredWait_ReportsOnlyTheSecondsLeft()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            LastSettledAt = factory.Clock.UtcNow.AddSeconds(3),
+            SavedWait = SavedWait.None,
+        });
+
+        var body = await AdvanceAsync(client);
+
+        Assert.Empty(body.GetProperty("events").EnumerateArray());
+        Assert.Equal(3, body.GetProperty("waitSecondsLeft").GetDouble(), 6);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("waitEvent").ValueKind);
     }
 
     // 離開期間報告只有 offline 會回

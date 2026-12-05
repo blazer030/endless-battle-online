@@ -1445,7 +1445,9 @@
           "eventsCoverAll",
           "character",
           "mercenary",
-          "areaPassExpiresAt"
+          "areaPassExpiresAt",
+          "waitSecondsLeft",
+          "waitEvent"
         ],
         "type": "object",
         "properties": {
@@ -1480,6 +1482,20 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "waitSecondsLeft": {
+            "type": "number",
+            "format": "double"
+          },
+          "waitEvent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BattleEventResponse"
+              }
+            ]
           }
         }
       },
@@ -1583,6 +1599,8 @@
           "character",
           "mercenary",
           "areaPassExpiresAt",
+          "waitSecondsLeft",
+          "waitEvent",
           "offline"
         ],
         "type": "object",
@@ -1618,6 +1636,20 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "waitSecondsLeft": {
+            "type": "number",
+            "format": "double"
+          },
+          "waitEvent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BattleEventResponse"
+              }
+            ]
           },
           "offline": {
             "$ref": "#/components/schemas/OfflineReportResponse"

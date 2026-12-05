@@ -32,6 +32,8 @@ public static class AdventureEndpoints
                 advance.Character,
                 advance.Mercenary,
                 advance.AreaPassExpiresAt,
+                advance.WaitSecondsLeft,
+                advance.WaitEvent,
                 OfflineReportResponse.From(result.Offline)));
         });
 
@@ -44,7 +46,9 @@ public static class AdventureEndpoints
         result.EventsCoverAll,
         CharacterEndpoints.ToResponse(result.Character, result.JobProficiency, result.Equipment, content),
         result.Mercenary is null ? null : ToResponse(result.Mercenary, content),
-        result.AreaPassExpiresAt);
+        result.AreaPassExpiresAt,
+        result.WaitSecondsLeft,
+        result.WaitEvent is null ? null : BattleEventResponse.From(result.WaitEvent));
 
     // 內容檔移除的怪物以 id 代替名字
     private static MercenaryReportResponse ToResponse(MercenaryReport report, IGameContent content) => new(

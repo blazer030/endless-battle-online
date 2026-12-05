@@ -11,4 +11,8 @@ public static class AdventureWait
     // 一次結算的最後一個事件是間隔或住宿時，就是正在等的那一段
     public static BattleEvent? Closing(IReadOnlyList<BattleEvent> events) =>
         events.Count > 0 && events[^1] is IntervalEvent or RestEvent ? events[^1] : null;
+
+    // 回應要回報的等待：這次事件收尾的間隔或住宿，沒有就用存下來的；沒有剩餘秒數時不回
+    public static BattleEvent? Reported(IReadOnlyList<BattleEvent> events, SavedWait saved, double secondsLeft) =>
+        secondsLeft <= 0 ? null : Closing(events) ?? saved.ToEvent();
 }

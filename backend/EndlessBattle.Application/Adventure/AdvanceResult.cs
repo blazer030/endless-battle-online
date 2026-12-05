@@ -19,7 +19,14 @@ public sealed record AdvanceResult(
     EquipmentBonus Equipment,
     OfflineReport Offline,
     MercenaryReport? Mercenary = null,
-    DateTimeOffset? AreaPassExpiresAt = null);
+    DateTimeOffset? AreaPassExpiresAt = null)
+{
+    // 到下一場遭遇可以開始的秒數；沒有等待時 0
+    public double WaitSecondsLeft => AdventureWait.SecondsLeft(Character.LastSettledAt, SettledAt);
+
+    // 正在等的間隔或住宿：這次事件收尾的那一個，沒有就用存在角色上的；沒有剩餘秒數或讀不出來時 null
+    public BattleEvent? WaitEvent => AdventureWait.Reported(Events, Character.SavedWait, WaitSecondsLeft);
+}
 
 // Remaining 在解除僱用時為 0；Experience、Money 是打折後的合計
 public sealed record MercenaryReport(

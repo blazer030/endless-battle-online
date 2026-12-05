@@ -8,7 +8,7 @@
 
 - [x] 2.1 新增 migration `V000000026__add_character_adventure_wait.sql`（只加可為空的欄位，欄位以 `RestEvent`、`IntervalEvent` 與前端住宿牌實際用到的資料為準），套用後用 `./scripts/scaffold-db.sh` 重新產生 model，Domain 的角色帶「存下來的等待」。驗證：`./scripts/check-sql.sh` 通過、既有後端測試全綠。
 - [x] 2.2 [after: 2.1] 結算推進 `LastSettledAt` 時一併存整段結算最後的等待（含不在回報事件裡的），沒有經過時間的結算不改；Domain 能把存下來的資料還原成等待事件，讀不出來時當成沒有。驗證：新增 Domain 與 `AdventureService` 的測試——倒下後住宿、戰鬥間隔、2 小時結算的最後等待不在回報事件裡、等待中再結算不改、空值還原成沒有。
-- [ ] 2.3 [after: 2.2] `POST /api/adventure/advance` 與 `POST /api/adventure/offline` 的回應帶 `waitSecondsLeft` 與 `waitEvent`（這次有就用這次的、沒有用存下來的、剩 0 秒為 null）；移動在這次沒有新等待時回存下來的等待。驗證：API 測試涵蓋規格 battle-pacing「The wait in progress is remembered and reported on every settlement」的六個情境；OpenAPI 文件與 `frontend/src/api/schema.ts` 重新產生。
+- [x] 2.3 [after: 2.2] `POST /api/adventure/advance` 與 `POST /api/adventure/offline` 的回應帶 `waitSecondsLeft` 與 `waitEvent`（這次有就用這次的、沒有用存下來的、剩 0 秒為 null）；移動在這次沒有新等待時回存下來的等待。驗證：API 測試涵蓋規格 battle-pacing「The wait in progress is remembered and reported on every settlement」的六個情境；OpenAPI 文件與 `frontend/src/api/schema.ts` 重新產生。
 - [ ] 2.4 [after: 2.3] 冒險頁收到沒有事件、還有剩餘秒數的回應（進場、回到前景、輪詢）時顯示對應的牌並從剩餘秒數倒數、最低 1，倒下後住宿顯示倒下的主角，秒數走完立刻送 advance；有事件的回應照舊播放。驗證：`AdvanceVo` 轉換的測試、`useAdventureLoop`／`AdventureScreen` 的測試涵蓋規格「The adventure screen resumes a wait it did not see begin」的三個情境。
 
 ## 3. 使用道具的回應帶離開期間的報告，前端保留到進冒險頁

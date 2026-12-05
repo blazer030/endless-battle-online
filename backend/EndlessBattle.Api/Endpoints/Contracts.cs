@@ -158,13 +158,16 @@ public sealed record JobProficiencyResponse(string JobId, long Proficiency, long
 
 // Events 只含最後 30 秒開始的場次與住宿，其餘只計入 Summary；EventsCoverAll 為 false 表示有戰鬥被略去（只略去住宿仍為 true）
 // Mercenary 只在這次推進有傭兵戰鬥時才有值；AreaPassExpiresAt 只在目前地區是禁區且有通行證時有值（可能已過期）
+// WaitSecondsLeft、WaitEvent 同 MoveResponse；這次沒有事件時 WaitEvent 是存在角色上的等待
 public sealed record AdvanceResponse(
     IReadOnlyList<BattleEventResponse> Events,
     AdvanceSummaryResponse Summary,
     bool EventsCoverAll,
     CharacterResponse Character,
     MercenaryReportResponse? Mercenary,
-    DateTimeOffset? AreaPassExpiresAt);
+    DateTimeOffset? AreaPassExpiresAt,
+    double WaitSecondsLeft,
+    BattleEventResponse? WaitEvent);
 
 // 進冒險頁的結算：欄位同 AdvanceResponse，另外帶離開期間報告；要不要顯示摘要由前端比對 Offline.AwaySeconds 決定
 public sealed record AdventureOfflineResponse(
@@ -174,6 +177,8 @@ public sealed record AdventureOfflineResponse(
     CharacterResponse Character,
     MercenaryReportResponse? Mercenary,
     DateTimeOffset? AreaPassExpiresAt,
+    double WaitSecondsLeft,
+    BattleEventResponse? WaitEvent,
     OfflineReportResponse Offline);
 
 // AwaySeconds 是上次結算到現在的整秒數（不受 24 小時上限影響）；Capped 表示超過上限、最舊的時間被捨棄；
@@ -345,7 +350,8 @@ public sealed record LevelRangeResponse(int Minimum, int Maximum);
 // 沒有子地區的地區 SubPlace 必須為 null
 public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 
-// WaitSecondsLeft：到下一場遭遇可以開始的秒數（沒有等待時 0）；WaitEvent：移動那次結算以間隔或住宿收尾時的那個事件
+// WaitSecondsLeft：到下一場遭遇可以開始的秒數（沒有等待時 0）；WaitEvent：移動那次結算以間隔或住宿收尾時的那個事件，
+// 沒有新事件時是存在角色上的等待；沒有剩餘秒數時 null
 public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
 
 // 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量
