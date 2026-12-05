@@ -123,6 +123,10 @@ Supersedes：本文件原先寫「一場之後固定加 5 秒，住宿的 10／2
 - 做：`BattleTiming`、`WogBattle`、`BattleOutcome`、`AdventureSimulator`、相關測試、前端動作長度、裁定彙整補註。
 - 不做：見 Non-Goals。
 
+### 前端播放要把等待的時間算進去
+
+`battlePlayback.enqueue` 原本讓下一批接在上一批最後一個事件後 1 秒（`RestAfterBatchSeconds`）。後端每一批的時間從上一批結算到的時刻算起，而一批的最後通常是間隔或住宿事件，它的等待落在兩批之間，所以等待在畫面上被壓成 1 秒（原本就有，倒數牌出現後才看得出來；EBO-dev 2026-12-05 實機發現）。改成：一批最後是間隔或住宿事件時，這一批的結尾是該事件的時間加它的 `waitSeconds`。同一張倒數牌遇到新的間隔事件要重新從頭數。
+
 ## Design Source
 
 AdventureFit v85（新比例成品 Y1nSuzweihhZm9NQEbZSts，板「冒險（新比例 390×624～780）」；EBO-design 2026-12-05 回報）。快取檔：`.spectra/design-cache/battle-pacing/AdventureFit.dc.html`（請 EBO-design 放入；沒有檔案時以下列數值為準，不得猜其他數值）。

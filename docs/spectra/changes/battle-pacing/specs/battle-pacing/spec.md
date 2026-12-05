@@ -130,6 +130,11 @@ While an interval event is being played the adventure screen SHALL show a plate 
 - **WHEN** an interval event with a wait of 5 seconds is played after a monster is defeated
 - **THEN** the plate shows 「下一場」 and 5, shows 4 one second later, and is gone when the next encounter is played
 
+#### Scenario: The wait is played in full across two responses
+
+- **WHEN** one advance response ends with an interval event with a wait of 5 seconds and the next response, already received, begins with an encounter
+- **THEN** that encounter is played 5 seconds after the interval event, not sooner
+
 #### Scenario: A defeated hero sees only the rest plate
 
 - **WHEN** the hero falls and the rest event is played
