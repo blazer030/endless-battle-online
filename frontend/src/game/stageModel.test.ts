@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   applyToStage,
+  dropLabel,
   initialStageState,
   restPlate,
   stageAfterMove,
@@ -519,9 +520,32 @@ describe("stageCuesFor", () => {
     }
 
     expect(stageCuesFor(reward)).toEqual([
-      { type: "drop", name: "鐵礦石" },
-      { type: "drop", name: "毒蜂的針" },
+      { type: "drop", name: "鐵礦石", quantity: 1, order: 0 },
+      { type: "drop", name: "毒蜂的針", quantity: 1, order: 1 },
     ])
+  })
+
+  // 規格 The same item dropped twice
+  it("stageCuesFor_RewardDrops_GroupTheSameItemAndSumTheQuantity", () => {
+    const drop = (itemId: string, name: string) => ({ itemId, name, quantity: 1, discarded: false })
+    const reward: BattleEvent = {
+      type: "reward",
+      experience: 5,
+      money: 3,
+      jobExperience: 1,
+      drops: [drop("item-1", "鐵礦石"), drop("item-1", "鐵礦石"), drop("item-2", "毒蜂的針")],
+      atSeconds: 2,
+    }
+
+    expect(stageCuesFor(reward)).toEqual([
+      { type: "drop", name: "鐵礦石", quantity: 2, order: 0 },
+      { type: "drop", name: "毒蜂的針", quantity: 1, order: 1 },
+    ])
+  })
+
+  it("dropLabel_ShowsTheQuantityOnlyAboveOne", () => {
+    expect(dropLabel({ name: "鐵礦石", quantity: 2 })).toBe("鐵礦石 ×2")
+    expect(dropLabel({ name: "鐵礦石", quantity: 1 })).toBe("鐵礦石")
   })
 
   it("stageCuesFor_MissionAchievedAndCapture_ShowRibbons", () => {

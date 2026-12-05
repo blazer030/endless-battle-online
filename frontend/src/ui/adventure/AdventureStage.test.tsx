@@ -135,6 +135,37 @@ describe("AdventureStage", () => {
     expect(screen.getByText("毒蜂的針")).toBeInTheDocument()
   })
 
+  // 規格 The same item dropped twice：同種合併成「名稱 ×N」，被丟棄的不顯示
+  it("AdventureStage_FloatsOneLabelPerItemWithItsQuantity", () => {
+    renderStage()
+    act(() => play([encounter()]))
+    const drop = (itemId: string, name: string, discarded = false) => ({
+      itemId,
+      name,
+      quantity: 1,
+      discarded,
+    })
+
+    act(() =>
+      play([
+        reward({
+          drops: [
+            drop("item-1", "鐵礦石"),
+            drop("item-1", "鐵礦石"),
+            drop("item-2", "毒蜂的針"),
+            drop("item-3", "香菇", true),
+          ],
+        }),
+      ]),
+    )
+    act(() => vi.advanceTimersByTime(DropFloatIntervalMilliseconds * 2))
+
+    const labels = [...document.querySelectorAll(".adventure-drops span")].map(
+      (label) => label.textContent,
+    )
+    expect(labels).toEqual(["鐵礦石 ×2", "毒蜂的針"])
+  })
+
   it("AdventureStage_ShowsLevelUpOverTheHero_ForAWhile", () => {
     renderStage()
     act(() => play([encounter()]))

@@ -1,4 +1,4 @@
-import type { BattleEvent, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
+import type { BattleEvent, Drop, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
 import { formatNumber } from "./format"
 
 export type StageState = {
@@ -215,11 +215,27 @@ export type StageCue =
   // 喝藥的實際回復量（0 的那項不顯示）；寵物代擋顯示擋下的傷害，retired 時寵物淡出
   | { type: "potion"; healthPoints: number; manaPoints: number }
   | { type: "petGuard"; blocked: number; retired: boolean }
-  // 掉落逐一飄起（丟掉的不算）；緞帶是任務達成與捕捉成功
-  | { type: "drop"; name: string }
+  // 掉落逐一飄起（丟掉的不算，同種合併）；order 是這次獎勵裡的序號，決定飄字的位置；緞帶是任務達成與捕捉成功
+  | { type: "drop"; name: string; quantity: number; order: number }
   | { type: "ribbon"; title: "任務達成" | "捕捉成功"; detail: string }
   | { type: "skill"; skillId: string; name: string }
   | { type: "levelUp" | "escape" | "timeout" }
+
+// 同一次獎勵裡同種道具合併、數量相加，照第一次出現的順序
+const groupDrops = (drops: readonly Drop[]) => {
+  const grouped = new Map<string, { name: string; quantity: number }>()
+  for (const drop of drops) {
+    if (drop.discarded) continue
+    const found = grouped.get(drop.itemId)
+    if (found === undefined) grouped.set(drop.itemId, { name: drop.name, quantity: drop.quantity })
+    else found.quantity += drop.quantity
+  }
+  return [...grouped.values()]
+}
+
+// 掉落飄字：數量 1 只有名稱
+export const dropLabel = ({ name, quantity }: { name: string; quantity: number }) =>
+  quantity > 1 ? `${name} ×${quantity}` : name
 
 export const stageCuesFor = (event: BattleEvent): StageCue[] => {
   switch (event.type) {
@@ -249,9 +265,7 @@ export const stageCuesFor = (event: BattleEvent): StageCue[] => {
         { type: "petAttack", damage: event.hit ? event.damage : null, critical: event.critical },
       ]
     case "reward":
-      return event.drops
-        .filter((drop) => !drop.discarded)
-        .map((drop) => ({ type: "drop", name: drop.name }))
+      return groupDrops(event.drops).map((drop, order) => ({ type: "drop", ...drop, order }))
     case "mission":
       return missionAchieved(event)
         ? [{ type: "ribbon", title: "任務達成", detail: event.title }]

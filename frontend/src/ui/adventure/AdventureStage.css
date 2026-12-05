@@ -394,10 +394,13 @@ img.adventure-hero--hit {
   justify-content: center;
 }
 
+/* 每筆依這次獎勵裡的序號往下排一格：後出現的上升得比較少，相鄰兩筆的距離不會小於一格 */
 .adventure-drops span {
   position: absolute;
+  top: calc(var(--drop-order, 0) * 16px);
   white-space: nowrap;
   font-size: 14px;
+  line-height: 1;
   font-weight: 700;
   color: var(--adventure-drop-text);
   opacity: 0;
@@ -406,18 +409,6 @@ img.adventure-hero--hit {
     0 0 2px var(--adventure-drop-edge),
     0 1px 2px var(--adventure-drop-edge);
   animation: adventure-drop var(--adventure-drop-duration) forwards;
-}
-
-.adventure-drops span:nth-child(3n + 1) {
-  margin-left: -24px;
-}
-
-.adventure-drops span:nth-child(3n + 2) {
-  margin-left: 22px;
-}
-
-.adventure-drops span:nth-child(3n) {
-  margin-left: -10px;
 }
 
 @keyframes adventure-drop {

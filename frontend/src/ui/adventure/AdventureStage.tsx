@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react"
 import { guardText, LevelUpText, potionTexts, StandOffText } from "../../game/adventureScreen"
 import { formatNumber } from "../../game/format"
 import {
+  dropLabel,
   restPlate,
   type StageCue,
   type StageNextFight,
@@ -356,7 +357,11 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
       {drops.length > 0 && (
         <div className="adventure-drops">
           {drops.map(({ id, cue }) =>
-            cue.type === "drop" ? <span key={id}>{cue.name}</span> : null,
+            cue.type === "drop" ? (
+              <span key={id} style={{ "--drop-order": cue.order } as CSSProperties}>
+                {dropLabel(cue)}
+              </span>
+            ) : null,
           )}
         </div>
       )}
