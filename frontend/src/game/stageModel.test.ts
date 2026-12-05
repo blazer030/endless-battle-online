@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { applyToStage, initialStageState, restPlate, stageCuesFor } from "./stageModel"
+import {
+  applyToStage,
+  initialStageState,
+  restPlate,
+  stageAfterMove,
+  stageCuesFor,
+} from "./stageModel"
 import type { StageState } from "./stageModel"
 import type {
   AttackEvent,
@@ -190,7 +196,7 @@ describe("stageModel", () => {
     expect(started.monsterHp).toBe(90)
   })
 
-  const rest = (overrides: Partial<RestEvent> = {}): BattleEvent => ({
+  const rest = (overrides: Partial<RestEvent> = {}): RestEvent => ({
     type: "rest",
     cost: 0,
     experiencePenalty: false,
@@ -210,6 +216,20 @@ describe("stageModel", () => {
     const standing = applyToStage(down, rest({ defeated: false }))
     expect(standing.playerDown).toBe(false)
     expect(standing.rest?.defeated).toBe(false)
+  })
+
+  // 規格 Moving while resting after a defeat、Moving while waiting for the next fight、Moving with no wait left
+  it("a wait restored after a move keeps its plate and the seconds left", () => {
+    const fallen = stageAfterMove(rest({ defeated: true, waitSeconds: 20 }), 12)
+    expect(fallen).toMatchObject({ monsterId: null, playerDown: true, nextFight: null })
+    expect(fallen.rest).toEqual({ defeated: true, seconds: 12, payment: null })
+
+    const waiting = stageAfterMove({ type: "interval", atSeconds: 2, waitSeconds: 5 }, 3)
+    expect(waiting).toMatchObject({ rest: null, nextFight: { seconds: 3 }, playerDown: false })
+
+    expect(stageAfterMove(null, 4).nextFight).toEqual({ seconds: 4 })
+    expect(stageAfterMove(null, 2.3).nextFight).toEqual({ seconds: 3 })
+    expect(stageAfterMove(rest(), 0)).toEqual(initialStageState)
   })
 
   it("applyToStage_RestAfterDefeat_ShowsTheDownPlateAndNoMonster", () => {

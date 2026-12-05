@@ -2,11 +2,13 @@ import { attackKinds } from "../game/character"
 import {
   AdvanceVo,
   AdventureOfflineVo,
+  MoveVo,
   combatSides,
   type AdvanceSummary,
   type BattleEvent,
   type MercenaryReport,
   type OfflineReport,
+  type WaitEvent,
 } from "../game/battleEvents"
 import { CharacterConverter, toBaseStats } from "./characterData"
 import {
@@ -19,6 +21,7 @@ import {
   parseOneOf,
   parseString,
   parseTimestamp,
+  ParseError,
 } from "./parse"
 import type { components } from "./schema"
 
@@ -329,6 +332,23 @@ export const AdventureOfflineConverter = {
     return AdventureOfflineVo.create({
       ...toAdvanceParams(value, path),
       offline: toOfflineReport(parseObject(value, path).offline, `${path}.offline`),
+    })
+  },
+}
+
+const toWaitEvent = (value: unknown, path: string): WaitEvent => {
+  const event = toEvent(value, path)
+  if (event.type === "interval" || event.type === "rest") return event
+  throw new ParseError(`${path}.type`, "間隔或住宿")
+}
+
+export const MoveConverter = {
+  toVo(value: unknown, path = "move"): MoveVo {
+    const dto = parseObject(value, path)
+    return MoveVo.create({
+      character: CharacterConverter.toVo(dto.character, `${path}.character`),
+      waitSecondsLeft: parseNumber(dto.waitSecondsLeft, `${path}.waitSecondsLeft`),
+      waitEvent: dto.waitEvent === null ? null : toWaitEvent(dto.waitEvent, `${path}.waitEvent`),
     })
   },
 }

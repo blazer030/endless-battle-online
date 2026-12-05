@@ -247,6 +247,33 @@ export class AdvanceVo {
   }
 }
 
+// 正在等的那一段：間隔或住宿
+export type WaitEvent = IntervalEvent | RestEvent
+
+type MoveVoParams = {
+  character: CharacterVo
+  waitSecondsLeft: number
+  waitEvent: WaitEvent | null
+}
+
+export class MoveVo {
+  readonly character: CharacterVo
+  // 到下一場遭遇可以開始的秒數；沒有等待時 0
+  readonly waitSecondsLeft: number
+  // 移動那次結算以間隔或住宿收尾時的那個事件
+  readonly waitEvent: WaitEvent | null
+
+  protected constructor(params: MoveVoParams) {
+    this.character = params.character
+    this.waitSecondsLeft = params.waitSecondsLeft
+    this.waitEvent = params.waitEvent
+  }
+
+  static create(params: MoveVoParams): MoveVo {
+    return new MoveVo(params)
+  }
+}
+
 export type OfflineItem = {
   readonly itemId: string
   readonly name: string

@@ -1,4 +1,4 @@
-import type { BattleEvent, MissionProgressEvent, RestEvent } from "./battleEvents"
+import type { BattleEvent, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
 import { formatNumber } from "./format"
 
 export type StageState = {
@@ -182,6 +182,21 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         npc: { name: event.name, message: event.message },
       }
   }
+}
+
+// 移動後的舞台：沒有怪物；還要等時把等待放回去，倒數從剩下的秒數（進位成整秒）數起。
+// 不知道在等什麼時就是「下一場」；倒下的住宿主角仍躺著
+export const stageAfterMove = (wait: WaitEvent | null, secondsLeft: number): StageState => {
+  if (secondsLeft <= 0) return initialStageState
+  const seconds = Math.ceil(secondsLeft)
+  if (wait?.type === "rest") {
+    return {
+      ...initialStageState,
+      playerDown: wait.defeated,
+      rest: { defeated: wait.defeated, seconds, payment: restPayment(wait) },
+    }
+  }
+  return { ...initialStageState, nextFight: { seconds } }
 }
 
 // 還有其他目標、要交付或技能等級不足的任務，這個目標滿了不算達成

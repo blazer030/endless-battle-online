@@ -1,5 +1,11 @@
 import { RestAfterBatchSeconds } from "../motion/timings"
-import type { AdvanceSummary, AdvanceVo, BattleEvent, MercenaryReport } from "./battleEvents"
+import type {
+  AdvanceSummary,
+  AdvanceVo,
+  BattleEvent,
+  MercenaryReport,
+  WaitEvent,
+} from "./battleEvents"
 import type { CharacterVo } from "./character"
 
 export type PlaybackItem =
@@ -61,6 +67,7 @@ export class BattlePlayback {
   private levelBaseline: LevelBaseline | null = null
   private timelineEnd = 0
   private nextOrder = 0
+  private lastReceivedWait: WaitEvent | null = null
 
   constructor(character: CharacterVo) {
     this.confirmedCharacter = character
@@ -70,6 +77,10 @@ export class BattlePlayback {
     const before = this.displayedCharacter
     this.confirmedCharacter = response.character
     const events = response.events
+    const waits = events.filter(
+      (event): event is WaitEvent => event.type === "interval" || event.type === "rest",
+    )
+    if (waits.length > 0) this.lastReceivedWait = waits[waits.length - 1]
     // 伺服器只回最後一段的事件時，其餘場次由回應的摘要交代
     const showSummary = response.summary.fights > 0 && !response.eventsCoverAll
     const mercenary = response.mercenary
@@ -139,6 +150,11 @@ export class BattlePlayback {
       if (this.pendingGain().levels === 0) this.levelBaseline = null
     }
     return due.map((scheduled) => scheduled.item)
+  }
+
+  // 最後收到的間隔或住宿（播過或還在佇列都算）；移動後丟掉佇列仍留著，舞台靠它接著倒數
+  get lastWait(): WaitEvent | null {
+    return this.lastReceivedWait
   }
 
   // 移動後舊地區的戰鬥不再播；增量已含在已確認的角色資料裡，顯示值直接等於它

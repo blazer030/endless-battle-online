@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import { makeCharacter } from "../test/fixtures"
-import { AdvanceConverter, AdventureOfflineConverter } from "./adventureData"
+import { AdvanceConverter, AdventureOfflineConverter, MoveConverter } from "./adventureData"
 import { ParseError } from "./parse"
 
 const growth = {
@@ -206,6 +206,31 @@ test("converts an interval event", () => {
   const events = [{ type: "interval", atSeconds: 1.5, waitSeconds: 5 }]
 
   expect(AdvanceConverter.toVo({ ...advanceDto, events }).events).toEqual(events)
+})
+
+// 規格 A move keeps the wait in view：移動回應的等待只會是間隔或住宿
+test("converts the wait of a move", () => {
+  const character = makeCharacter({ placeId: 2 })
+  const waitEvent = {
+    type: "rest",
+    atSeconds: 2,
+    cost: 0,
+    experiencePenalty: false,
+    waitSeconds: 20,
+    defeated: true,
+  }
+
+  const moved = MoveConverter.toVo({ character, waitSecondsLeft: 12.5, waitEvent })
+
+  expect(moved).toMatchObject({ waitSecondsLeft: 12.5, waitEvent })
+  expect(moved.character.placeId).toBe(2)
+  expect(
+    MoveConverter.toVo({ character, waitSecondsLeft: 0, waitEvent: null }).waitEvent,
+  ).toBeNull()
+  const round = { type: "round", atSeconds: 0, round: 1 }
+  expect(() => MoveConverter.toVo({ character, waitSecondsLeft: 3, waitEvent: round })).toThrow(
+    ParseError,
+  )
 })
 
 test("AdvanceConverter_RejectsAnUnknownEventType", () => {

@@ -459,6 +459,23 @@ describe("BattlePlayback", () => {
     })
   })
 
+  // 規格 A move keeps the wait in view：播過或還在佇列的都算
+  it("remembers the last wait after the queue is discarded", () => {
+    const playback = new BattlePlayback(startCharacter)
+    expect(playback.lastWait).toBeNull()
+    const interval: BattleEvent = { type: "interval", atSeconds: 2, waitSeconds: 5 }
+
+    playback.enqueue(response([encounter(0), interval]), 0)
+    expect(playback.lastWait).toEqual(interval)
+    playback.takeDue(100_000)
+    expect(playback.lastWait).toEqual(interval)
+
+    playback.enqueue(response([encounter(0), rest(1, 0)]), 100_000)
+    playback.enqueue(response([]), 100_000)
+    playback.discardQueued()
+    expect(playback.lastWait).toEqual(rest(1, 0))
+  })
+
   it("enqueue_EmptyEvents_UpdatesCharacterOnly", () => {
     const playback = new BattlePlayback(startCharacter)
     playback.enqueue(response([], { experience: 7, money: 3 }), 0)
