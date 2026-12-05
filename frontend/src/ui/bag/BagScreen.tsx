@@ -35,12 +35,12 @@ import {
 } from "../../game/inventory"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BagNoticeMilliseconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
-import { Seal } from "../title/Seal"
 import purse from "../../assets/town/purse.webp"
 import { CellContent } from "./BagCell"
 import { categoryIcons } from "./categoryIcons"
@@ -158,8 +158,8 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
   }, [notice])
   const data = load !== null && load !== "failed" ? load : null
   const shown = data === null ? null : bagSlotsOf(data.inventory, category)
-  // 換分類、讀完、讀取失敗、擴充、道具數或舞台高度變了：可捲的高度會變，捲動提示要重算
-  const hintTrigger = `${stage.height}|${category}|${load === null ? "waiting" : (shown?.capacity ?? "failed")}|${shown?.items.length ?? 0}`
+  // 換分類、讀完、擴充、道具數或舞台高度變了：可捲的高度會變，捲動提示要重算
+  const hintTrigger = `${stage.height}|${category}|${shown?.capacity ?? "waiting"}|${shown?.items.length ?? 0}`
   const {
     ref: tagsRef,
     hints: tagHints,
@@ -341,7 +341,7 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
 
   return (
     <div
-      className={`bag${load === null ? " bag--waiting" : ""}${load === "failed" ? " bag--failed" : ""}`}
+      className={`bag${data === null ? " bag--waiting" : ""}`}
       aria-label="背包"
       style={
         {
@@ -469,65 +469,51 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
         onChoose={chooseSort}
       />
 
-      {load === "failed" ? (
-        <div className="bag__failed" role="alert">
-          <p>背包的資料讀不到。</p>
-          <Seal
-            className="bag__retry"
-            label="再試一次"
-            onClick={() => {
-              setLoad(null)
-              setAttempt((count) => count + 1)
-            }}
-          />
-        </div>
-      ) : (
-        <div
-          ref={gridRef}
-          className="bag__grid"
-          style={iconStyle(category)}
-          data-testid="bag-grid"
-          onScroll={onGridScroll}
-          {...hintAttributes(gridHints)}
-        >
-          {cells.map((cell, index) =>
-            cell.kind === "item" ? (
-              <button
-                key={cell.item.inventoryId}
-                type="button"
-                className={`bag-cell bag-cell--item${isPicked({ from: "bag", inventoryId: cell.item.inventoryId }) ? " bag-cell--picked" : ""}`}
-                aria-label={cell.item.name}
-                data-locked={
-                  data !== null &&
-                  isEquipment(cell.item.category) &&
-                  !meetsRequirements(cell.item, data.character)
-                }
-                onClick={() => pick({ from: "bag", inventoryId: cell.item.inventoryId })}
-              >
-                <CellContent item={cell.item} />
-              </button>
-            ) : cell.kind === "empty" ? (
-              <button
-                key={`empty-${index}`}
-                type="button"
-                className="bag-cell bag-cell--empty"
-                aria-label="空格"
-                disabled
-              />
-            ) : (
-              <button
-                key="expand"
-                type="button"
-                className="bag-cell bag-cell--expand"
-                aria-label={`擴充${categoryLabel(category)}欄`}
-                onClick={openExpansion}
-              >
-                +
-              </button>
-            ),
-          )}
-        </div>
-      )}
+      <div
+        ref={gridRef}
+        className="bag__grid"
+        style={iconStyle(category)}
+        data-testid="bag-grid"
+        onScroll={onGridScroll}
+        {...hintAttributes(gridHints)}
+      >
+        {cells.map((cell, index) =>
+          cell.kind === "item" ? (
+            <button
+              key={cell.item.inventoryId}
+              type="button"
+              className={`bag-cell bag-cell--item${isPicked({ from: "bag", inventoryId: cell.item.inventoryId }) ? " bag-cell--picked" : ""}`}
+              aria-label={cell.item.name}
+              data-locked={
+                data !== null &&
+                isEquipment(cell.item.category) &&
+                !meetsRequirements(cell.item, data.character)
+              }
+              onClick={() => pick({ from: "bag", inventoryId: cell.item.inventoryId })}
+            >
+              <CellContent item={cell.item} />
+            </button>
+          ) : cell.kind === "empty" ? (
+            <button
+              key={`empty-${index}`}
+              type="button"
+              className="bag-cell bag-cell--empty"
+              aria-label="空格"
+              disabled
+            />
+          ) : (
+            <button
+              key="expand"
+              type="button"
+              className="bag-cell bag-cell--expand"
+              aria-label={`擴充${categoryLabel(category)}欄`}
+              onClick={openExpansion}
+            >
+              +
+            </button>
+          ),
+        )}
+      </div>
       {data !== null && (
         <ItemDetails
           view={view}
@@ -568,7 +554,17 @@ export const BagScreen = ({ api, onCharacterChange, onBack, storage = browserSto
           {notice.text}
         </div>
       )}
-      {load === null && <LoadingStatus />}
+      {data === null && <LoadingStatus />}
+      {load === "failed" && (
+        <LoadFailurePopup
+          leave="town"
+          onRetry={() => {
+            setLoad(null)
+            setAttempt((count) => count + 1)
+          }}
+          onLeave={onBack}
+        />
+      )}
       <ActionWait feedback={feedback} />
       {failure !== null && <FailurePopup text={failure} onClose={closeFailure} />}
     </div>

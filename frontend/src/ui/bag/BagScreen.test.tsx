@@ -170,8 +170,13 @@ test("WhileLoading_ShowsEmptySlotsAndTwelveEmptyCells", async () => {
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("")
 })
 
-// 任一個讀不到就整頁失敗；「再試一次」兩個都重送
-test("LoadFailure_RetryLoadsBothAgain", async () => {
+const closePopup = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+
+// 規格「Load failure and retry」：任一個讀不到就跳共用的讀取失敗彈窗，背後維持讀取中；再試一次兩個都重送
+test("a failed load shows the load failure popup and retry shows the bag", async () => {
   const api = createBagApi({
     getInventory: vi
       .fn()
@@ -180,22 +185,31 @@ test("LoadFailure_RetryLoadsBothAgain", async () => {
   })
   await renderBag({ api })
 
-  expect(screen.getByText("背包的資料讀不到。")).toBeInTheDocument()
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(screen.getAllByRole("button", { name: "空格" })).toHaveLength(12)
+  expect(screen.getByRole("button", { name: /^排序/ })).toBeDisabled()
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await closePopup()
   await flush()
 
   expect(api.getInventory).toHaveBeenCalledTimes(2)
   expect(api.getMyCharacter).toHaveBeenCalledTimes(2)
-  expect(screen.queryByText("背包的資料讀不到。")).not.toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "鋼劍" })).toBeInTheDocument()
 })
 
 test("LoadFailure_WhenOnlyTheCharacterFails", async () => {
-  await renderBag({
+  const { onBack } = await renderBag({
     api: createBagApi({ getMyCharacter: vi.fn().mockRejectedValue(new Error("offline")) }),
   })
 
-  expect(screen.getByText("背包的資料讀不到。")).toBeInTheDocument()
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await closePopup()
+  expect(onBack).toHaveBeenCalledTimes(1)
 })
 
 // 規格 bag-screen「Equipment doll, supply slot and money」

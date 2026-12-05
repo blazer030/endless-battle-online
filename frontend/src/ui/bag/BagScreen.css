@@ -890,22 +890,19 @@
 }
 
 /* 讀取中：金錢、數值、補給名改淡色塊；格子與裝備欄明暗交替 */
-.bag--waiting .bag__money b,
-.bag--failed .bag__money b {
+.bag--waiting .bag__money b {
   min-width: 44px;
   height: 16px;
   border-radius: 3px;
   background: rgb(var(--bag-waiting-rgb) / 0.14);
 }
 
-.bag--waiting .bag__stat b,
-.bag--failed .bag__stat b {
+.bag--waiting .bag__stat b {
   min-width: 24px;
   border-radius: 3px;
   background: rgb(var(--bag-text-rgb) / 0.16);
 }
 
-/* 讀取失敗時補給欄只留「補給」，不放色塊（設計稿 loadFail） */
 .bag--waiting .bag__supply-text b {
   min-width: 96px;
   min-height: 16px;
@@ -922,52 +919,6 @@
   to {
     opacity: 0.55;
   }
-}
-
-/* 讀取失敗：格子區中間一句＋「再試一次」紅印章 */
-.bag__failed {
-  position: absolute;
-  left: 91px;
-  right: 9px;
-  top: 362px;
-  bottom: 12px;
-  box-sizing: border-box;
-  padding-top: 36px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-
-.bag__failed p {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--bag-failed);
-  text-shadow: 0 1px 2px rgb(var(--bag-mark-shadow-rgb) / 0.7);
-}
-
-.seal.bag__retry {
-  position: relative;
-  bottom: auto;
-  width: 92px;
-  height: 92px;
-  transform: rotate(-4deg);
-}
-
-.seal.bag__retry span {
-  padding: 0 22px;
-  writing-mode: horizontal-tb;
-  text-align: center;
-  font-size: 19px;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
-}
-
-.seal.bag__retry:not(:disabled):active {
-  transform: rotate(-4deg) scale(0.9);
 }
 
 /* 詳情卡：從下面滑上來，最高到能力面板下面；中段在卡內捲動，按鈕列固定在卡底 */
