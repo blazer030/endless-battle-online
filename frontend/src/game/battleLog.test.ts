@@ -331,12 +331,12 @@ const cases: [string, PlaybackItem, Line[]][] = [
   ],
   [
     "free rest",
-    event({ type: "rest", cost: 0, experiencePenalty: false, waitSeconds: 15 }),
+    event({ type: "rest", cost: 0, experiencePenalty: false, waitSeconds: 15, defeated: false }),
     [["你在旅館休息，恢復了體力。", "muted"]],
   ],
   [
     "paid rest",
-    event({ type: "rest", cost: 2100, experiencePenalty: false, waitSeconds: 15 }),
+    event({ type: "rest", cost: 2100, experiencePenalty: false, waitSeconds: 15, defeated: false }),
     [
       ["你在旅館休息，恢復了體力。", "muted"],
       ["付了 2,100 金錢住宿。", "muted"],
@@ -344,7 +344,7 @@ const cases: [string, PlaybackItem, Line[]][] = [
   ],
   [
     "rest with exp penalty",
-    event({ type: "rest", cost: 0, experiencePenalty: true, waitSeconds: 15 }),
+    event({ type: "rest", cost: 0, experiencePenalty: true, waitSeconds: 15, defeated: false }),
     [
       ["你在旅館休息，恢復了體力。", "muted"],
       ["付不起住宿費，經驗減少了。", "muted"],

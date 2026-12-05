@@ -4,7 +4,8 @@ using EndlessBattle.Domain.Equipment;
 
 namespace EndlessBattle.Domain.Rest;
 
-public sealed record HotelResult(Character Character, long Cost, bool ExperiencePenalty, double WaitSeconds);
+// Defeated：住宿開始時已倒下（HP ≤ 0），等待較久
+public sealed record HotelResult(Character Character, long Cost, bool ExperiencePenalty, double WaitSeconds, bool Defeated);
 
 public static class Hotel
 {
@@ -19,12 +20,13 @@ public static class Hotel
     public static HotelResult Rest(Character c, EquipmentBonus equipment)
     {
         var stats = DerivedStats.From(c.Base, equipment);
-        var wait = c.HealthPoints <= 0 ? BattleTiming.RestWaitWhenDeadSeconds : BattleTiming.RestWaitSeconds;
+        var defeated = c.HealthPoints <= 0;
+        var wait = defeated ? BattleTiming.RestWaitWhenDeadSeconds : BattleTiming.RestWaitSeconds;
         var healed = c with { HealthPoints = stats.MaxHealthPoints, ManaPoints = stats.MaxManaPoints };
 
         if (c.Level <= FreeLevelMax)
         {
-            return new HotelResult(healed, 0, false, wait);
+            return new HotelResult(healed, 0, false, wait, defeated);
         }
 
         // healthPoints 夾回上限，缺血比例才不會變負（不變量：係數 ≥ 0）
@@ -33,8 +35,8 @@ public static class Hotel
             MinimumCost(c.Level));
 
         return c.Money >= cost
-            ? new HotelResult(healed with { Money = c.Money - cost }, cost, false, wait)
-            : new HotelResult(healed with { Experience = (long)Math.Round(c.Experience * 0.8, MidpointRounding.AwayFromZero) }, 0, true, wait);
+            ? new HotelResult(healed with { Money = c.Money - cost }, cost, false, wait, defeated)
+            : new HotelResult(healed with { Experience = (long)Math.Round(c.Experience * 0.8, MidpointRounding.AwayFromZero) }, 0, true, wait, defeated);
     }
 
     private static double Coefficient(int healthPoints, int maxHealthPoints)

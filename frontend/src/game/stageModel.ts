@@ -138,16 +138,17 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerMp: Math.min(state.playerMpMax, state.playerMp + event.manaPoints),
       }
     case "rest":
-      // 逃跑後回來站著休息；倒下後的住宿仍躺著
+      // 逃跑後回來站著休息；倒下後的住宿仍躺著（看事件自己的 defeated，不看前面的事件）
       return {
         ...state,
         ...noMonster,
+        playerDown: event.defeated,
         playerEscaped: false,
         playerHp: state.playerHpMax,
         playerMp: state.playerMpMax,
         nextFight: null,
         rest: {
-          defeated: state.playerDown,
+          defeated: event.defeated,
           seconds: event.waitSeconds,
           payment: restPayment(event),
         },

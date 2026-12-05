@@ -87,7 +87,7 @@ public abstract record BattleEventResponse(double AtSeconds)
                 levelUp.Growth.Agility,
                 levelUp.Growth.Charisma,
                 levelUp.Growth.Faith)),
-        RestEvent rest => new RestEventResponse(rest.AtSeconds, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds),
+        RestEvent rest => new RestEventResponse(rest.AtSeconds, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds, rest.Defeated),
         IntervalEvent interval => new IntervalEventResponse(interval.AtSeconds, interval.WaitSeconds),
         MissionProgressEvent mission => new MissionProgressEventResponse(
             mission.AtSeconds,
@@ -174,7 +174,7 @@ public sealed record DropResponse(string ItemId, string Name, int Quantity, bool
 
 public sealed record LevelUpEventResponse(double AtSeconds, int NewLevel, BaseStatsResponse Growth) : BattleEventResponse(AtSeconds);
 
-public sealed record RestEventResponse(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds) : BattleEventResponse(AtSeconds);
+public sealed record RestEventResponse(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds, bool Defeated) : BattleEventResponse(AtSeconds);
 
 public sealed record IntervalEventResponse(double AtSeconds, double WaitSeconds) : BattleEventResponse(AtSeconds);
 

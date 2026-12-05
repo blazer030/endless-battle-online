@@ -170,7 +170,14 @@ describe("AdventureStage", () => {
     act(() =>
       play([
         { type: "defeat", atSeconds: 1, loser: "Player" },
-        { type: "rest", atSeconds: 2, cost: 0, experiencePenalty: false, waitSeconds: 15 },
+        {
+          type: "rest",
+          atSeconds: 2,
+          cost: 0,
+          experiencePenalty: false,
+          waitSeconds: 15,
+          defeated: true,
+        },
       ]),
     )
 
@@ -228,7 +235,14 @@ describe("AdventureStage", () => {
     act(() =>
       play([
         { type: "defeat", atSeconds: 1, loser: "Player" },
-        { type: "rest", atSeconds: 1.5, cost: 0, experiencePenalty: false, waitSeconds: 20 },
+        {
+          type: "rest",
+          atSeconds: 1.5,
+          cost: 0,
+          experiencePenalty: false,
+          waitSeconds: 20,
+          defeated: true,
+        },
       ]),
     )
 
@@ -242,7 +256,13 @@ describe("AdventureStage", () => {
   it("AdventureStage_StandsTheHeroUp_WhenARestOrNpcFollowsWithoutAnEncounter", () => {
     const { container } = renderStage()
     const hero = () => container.querySelector(".adventure-hero")
-    const rest = { type: "rest", atSeconds: 2, cost: 120, experiencePenalty: false } as const
+    const rest = {
+      type: "rest",
+      atSeconds: 2,
+      cost: 120,
+      experiencePenalty: false,
+      defeated: false,
+    } as const
     const npc = {
       type: "npc",
       atSeconds: 4,
@@ -255,7 +275,7 @@ describe("AdventureStage", () => {
       play([
         encounter(),
         { type: "defeat", atSeconds: 1, loser: "Player" },
-        { ...rest, cost: 0, waitSeconds: 2 },
+        { ...rest, cost: 0, waitSeconds: 2, defeated: true },
         npc,
       ]),
     )
@@ -275,7 +295,14 @@ describe("AdventureStage", () => {
   it("AdventureStage_ShowsWhatTheRestCost", () => {
     renderStage()
     const rest = (cost: number, experiencePenalty: boolean) =>
-      ({ type: "rest", atSeconds: 1, cost, experiencePenalty, waitSeconds: 5 }) as const
+      ({
+        type: "rest",
+        atSeconds: 1,
+        cost,
+        experiencePenalty,
+        waitSeconds: 5,
+        defeated: false,
+      }) as const
 
     act(() => play([encounter(), rest(120, false)]))
     expect(screen.getByRole("status")).toHaveTextContent("旅館休息")
@@ -295,6 +322,7 @@ describe("AdventureStage", () => {
       cost: 0,
       experiencePenalty: false,
       waitSeconds: 5,
+      defeated: false,
     } as const
     act(() => play([encounter(), rest]))
     act(() => vi.advanceTimersByTime(2_000))

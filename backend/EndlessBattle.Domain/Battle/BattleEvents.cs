@@ -73,7 +73,7 @@ public sealed record DropResult(string ItemId, string Name, int Quantity, bool D
 
 public sealed record LevelUpEvent(double AtSeconds, int NewLevel, BaseStats Growth) : BattleEvent(AtSeconds);
 
-public sealed record RestEvent(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds) : BattleEvent(AtSeconds);
+public sealed record RestEvent(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds, bool Defeated) : BattleEvent(AtSeconds);
 
 // 等下一場的間隔：戰鬥結束或 NPC 遭遇的時刻開始，等 WaitSeconds 才有下一個遭遇；接著住宿時沒有這個事件
 public sealed record IntervalEvent(double AtSeconds, double WaitSeconds) : BattleEvent(AtSeconds);

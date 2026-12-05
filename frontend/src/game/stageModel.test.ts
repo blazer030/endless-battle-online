@@ -195,13 +195,26 @@ describe("stageModel", () => {
     cost: 0,
     experiencePenalty: false,
     waitSeconds: 15,
+    defeated: false,
     atSeconds: 3,
     ...overrides,
   })
 
+  // 規格 A rest event says whether it follows a defeat
+  it("a rest shows the fallen hero from its own defeated flag", () => {
+    const fallen = applyToStage(initialStageState, rest({ defeated: true, waitSeconds: 20 }))
+    expect(fallen.playerDown).toBe(true)
+    expect(fallen.rest).toEqual({ defeated: true, seconds: 20, payment: null })
+
+    const down = applyToStage(midFight, { type: "defeat", loser: "Player", atSeconds: 2 })
+    const standing = applyToStage(down, rest({ defeated: false }))
+    expect(standing.playerDown).toBe(false)
+    expect(standing.rest?.defeated).toBe(false)
+  })
+
   it("applyToStage_RestAfterDefeat_ShowsTheDownPlateAndNoMonster", () => {
     const down = applyToStage(midFight, { type: "defeat", loser: "Player", atSeconds: 2 })
-    const rested = applyToStage(down, rest({ waitSeconds: 15 }))
+    const rested = applyToStage(down, rest({ waitSeconds: 15, defeated: true }))
 
     expect(rested).toMatchObject({ monsterId: null, playerDown: true })
     expect(rested.rest).toEqual({ defeated: true, seconds: 15, payment: null })

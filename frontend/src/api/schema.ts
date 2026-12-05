@@ -2341,6 +2341,7 @@ export interface components {
             experiencePenalty: boolean;
             /** Format: double */
             waitSeconds: number;
+            defeated: boolean;
             /** Format: double */
             atSeconds: number;
         };

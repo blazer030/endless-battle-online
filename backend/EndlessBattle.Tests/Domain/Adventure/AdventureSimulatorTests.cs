@@ -119,7 +119,7 @@ public class AdventureSimulatorTests
     {
         var run = Run(Hero() with { HealthPoints = 0 }, seconds: 21);
 
-        Assert.Equal(new RestEvent(0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20), run.Events[0]);
+        Assert.Equal(new RestEvent(0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20, Defeated: true), run.Events[0]);
         Assert.Equal(
             new EncounterEvent(20, "dummy", MonsterName: "dummy", MonsterLevel: 5, MonsterHealthPoints: 100, MonsterMaxHealthPoints: 100, PlayerHealthPoints: 350, PlayerMaxHealthPoints: 350, PlayerManaPoints: 91, PlayerMaxManaPoints: 91),
             run.Events[1]);
@@ -138,7 +138,7 @@ public class AdventureSimulatorTests
 
         if (rests)
         {
-            Assert.Equal(new RestEvent(0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10), run.Events[0]);
+            Assert.Equal(new RestEvent(0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10, Defeated: false), run.Events[0]);
             var encounter = Assert.IsType<EncounterEvent>(run.Events[1]);
             Assert.Equal(10, encounter.AtSeconds);
             Assert.Equal(100, encounter.PlayerHealthPoints);
@@ -299,7 +299,7 @@ public class AdventureSimulatorTests
         Assert.Equal(20, run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter);
         Assert.Empty(run.JobGains);
         // HP 20 低於門檻 52.5：住宿從戰鬥結束那一刻開始、等 10 秒，不加場間的 5 秒
-        Assert.Equal(new RestEvent(41, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10), run.Events.OfType<RestEvent>().Single());
+        Assert.Equal(new RestEvent(41, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10, Defeated: false), run.Events.OfType<RestEvent>().Single());
         Assert.Equal(51, run.ConsumedSeconds, 9);
     }
 
@@ -1315,7 +1315,7 @@ public class AdventureSimulatorTests
     {
         var run = Run(Hero(), seconds: 3, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
 
-        Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20), run.Events.OfType<RestEvent>().Single());
+        Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20, Defeated: true), run.Events.OfType<RestEvent>().Single());
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
@@ -1325,7 +1325,7 @@ public class AdventureSimulatorTests
     {
         var run = Run(Hero(), seconds: 1, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
 
-        Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20), run.Events.OfType<RestEvent>().Single());
+        Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20, Defeated: true), run.Events.OfType<RestEvent>().Single());
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
@@ -1341,8 +1341,20 @@ public class AdventureSimulatorTests
         var fightEnd = run.Events.OfType<DefeatEvent>().First().AtSeconds + 0.5;
         Assert.Equal(CombatSide.Monster, run.Events.OfType<DefeatEvent>().First().Loser);
         Assert.InRange(run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter, 1, 14);
-        Assert.Equal(new RestEvent(fightEnd, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10), run.Events.OfType<RestEvent>().Single());
+        Assert.Equal(new RestEvent(fightEnd, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10, Defeated: false), run.Events.OfType<RestEvent>().Single());
         Assert.Equal(fightEnd + 10, run.ConsumedSeconds, 9);
+    }
+
+    // 被 brute 打倒後的住宿標成倒下；打贏但 HP 低於門檻（同 Rest_after_a_won_fight_replaces_the_interval）的住宿不是
+    [Fact]
+    public void Rest_event_says_whether_it_follows_a_defeat()
+    {
+        var lost = Run(Hero(), seconds: 3, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
+        var hurt = Hero() with { Base = Hero().Base with { Life = 2 }, HealthPoints = 20 };
+        var won = Run(hurt, seconds: 4, monsters: Monster("biter", hp: 300, at: 11, df: 1));
+
+        Assert.True(lost.Events.OfType<RestEvent>().Single().Defeated);
+        Assert.False(won.Events.OfType<RestEvent>().Single().Defeated);
     }
 
     // 每場第一下就打倒 dummy、打完於 1.5：間隔事件在 1.5、等 5 秒，排在下一個遭遇（6.5）之前

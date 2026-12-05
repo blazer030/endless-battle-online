@@ -47,7 +47,14 @@ function levelUp(atSeconds: number, newLevel: number): BattleEvent {
 }
 
 function rest(atSeconds: number, cost: number): BattleEvent {
-  return { type: "rest", atSeconds, cost, experiencePenalty: false, waitSeconds: 15 }
+  return {
+    type: "rest",
+    atSeconds,
+    cost,
+    experiencePenalty: false,
+    waitSeconds: 15,
+    defeated: false,
+  }
 }
 
 function response(

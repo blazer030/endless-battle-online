@@ -154,6 +154,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         cost: number("cost"),
         experiencePenalty: flag("experiencePenalty"),
         waitSeconds: number("waitSeconds"),
+        defeated: flag("defeated"),
       }
     case "interval":
       return { type, atSeconds, waitSeconds: number("waitSeconds") }

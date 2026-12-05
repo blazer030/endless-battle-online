@@ -323,6 +323,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
 
         var wait = body.GetProperty("waitEvent");
         Assert.Equal("rest", wait.GetProperty("type").GetString());
+        Assert.True(wait.GetProperty("defeated").GetBoolean());
         Assert.Equal(20, wait.GetProperty("waitSeconds").GetDouble());
         Assert.Equal(wait.GetProperty("atSeconds").GetDouble() + 20 - 1, body.GetProperty("waitSecondsLeft").GetDouble(), 9);
     }

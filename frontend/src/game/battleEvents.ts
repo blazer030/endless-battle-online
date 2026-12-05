@@ -92,10 +92,12 @@ export type LevelUpEvent = EventBase<"levelUp"> & {
   readonly growth: BaseStats
 }
 
+// defeated：住宿開始時已倒下，舞台的主角躺著、休息牌寫「倒下了」
 export type RestEvent = EventBase<"rest"> & {
   readonly cost: number
   readonly experiencePenalty: boolean
   readonly waitSeconds: number
+  readonly defeated: boolean
 }
 
 // 等下一場：戰鬥結束或 NPC 遭遇後等 waitSeconds 才有下一個遭遇；接著住宿時沒有這個事件

@@ -66,7 +66,7 @@ public static class AdventureSimulator
             restPenalties += rest.ExperiencePenalty ? 1 : 0;
             if (keepEvent)
             {
-                events.Add(new RestEvent(cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds));
+                events.Add(new RestEvent(cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds, rest.Defeated));
             }
 
             cursor += rest.WaitSeconds;

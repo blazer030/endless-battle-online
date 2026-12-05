@@ -82,7 +82,14 @@ const eventDtos = [
     drops: [{ itemId: "item-204", name: "黏液", quantity: 1, discarded: false }],
   },
   { type: "levelUp", atSeconds: 2, newLevel: 2, growth },
-  { type: "rest", atSeconds: 3, cost: 0, experiencePenalty: false, waitSeconds: 5 },
+  {
+    type: "rest",
+    atSeconds: 3,
+    cost: 0,
+    experiencePenalty: false,
+    waitSeconds: 5,
+    defeated: false,
+  },
   {
     type: "mission",
     atSeconds: 3,
