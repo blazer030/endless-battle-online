@@ -198,7 +198,7 @@ public class AdventureSimulatorTests
     }
 
     // brute（at 40、df 1000）：玩家每下 1 點打不死；怪物暴擊 A 48 對 df 10 → 48·4.8 − 10 = 220.4 + rand(1, 2) = 1 → 221 ≥ 50，
-    // 玩家先出手（1.0），怪物在 1.5 秒打倒玩家，打完於 2.0。敗場沒有獎勵，HP 留在 0；住宿從 2.0 開始，但可用時間已用完
+    // 玩家先出手（1.0），怪物在 1.5 秒打倒玩家，打完於 2.0。敗場沒有獎勵；住宿跟這場同一次結算，HP 回滿 350
     [Fact]
     public void Adventure_CountsLossWithoutReward()
     {
@@ -206,10 +206,10 @@ public class AdventureSimulatorTests
 
         Assert.Equal(new DefeatEvent(1.5, CombatSide.Player), run.Events.OfType<DefeatEvent>().Single());
         Assert.Empty(run.Events.OfType<RewardEvent>());
-        Assert.Equal(0, run.Character.HealthPoints);
-        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 1, Timeouts: 0, Experience: 0, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0), run.Summary);
+        Assert.Equal(350, run.Character.HealthPoints);
+        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 1, Timeouts: 0, Experience: 0, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0, Rests: 1), run.Summary);
         Assert.Empty(run.JobGains);
-        Assert.Equal(2.0, run.ConsumedSeconds, 9);
+        Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
     // 智力 5 → Mat 5 < At 12，自動會用物理；設定指定魔法後整場都用魔法
@@ -295,11 +295,12 @@ public class AdventureSimulatorTests
         Assert.Equal(new TimeoutEvent(41, 40, 40), run.Events.OfType<TimeoutEvent>().Single());
         Assert.Equal(new RewardEvent(41, Experience: 43, Money: 0, JobExperience: 0), run.Events.OfType<RewardEvent>().Single());
         Assert.Equal(43, RewardFormulas.Experience(rock, 27, playerLevel: 1, killed: false, new ScriptedRandom(0.0), levelOverride: 3));
-        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 0, Timeouts: 1, Experience: 43, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0), run.Summary);
-        Assert.Equal(20, run.Character.HealthPoints);
+        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 0, Timeouts: 1, Experience: 43, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0, Rests: 1), run.Summary);
+        Assert.Equal(20, run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter);
         Assert.Empty(run.JobGains);
-        // HP 20 低於門檻 52.5：住宿從戰鬥結束那一刻開始，不加場間的 5 秒
-        Assert.Equal(41, run.ConsumedSeconds, 9);
+        // HP 20 低於門檻 52.5：住宿從戰鬥結束那一刻開始、等 10 秒，不加場間的 5 秒
+        Assert.Equal(new RestEvent(41, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10), run.Events.OfType<RestEvent>().Single());
+        Assert.Equal(51, run.ConsumedSeconds, 9);
     }
 
     // 遇敵擲骰 rand(0,100) = ⌊擲骰 × 101⌋：0.5 → 50，兩隻都入選，0.7 → NextInt(2) = 1 → wolf；
@@ -451,7 +452,7 @@ public class AdventureSimulatorTests
 
     // pebble（hp 2、at 40、df 1000）對 Df 1000 的角色：雙方每下 1 點，玩家先攻，第 2 回合擊倒。
     // HP 53 ≥ 52.5 不住宿；第 1 回合（1.0、1.5）被打到 52 < 52.5 → 第 2 回合開頭 2.0 喝（+1 → 53）、2.5 擊倒、打完於 3.0。第二場在 8 秒開打，同樣在第 2 回合符合門檻，
-    // 但補給只剩 0 → 不喝、以 52 收場
+    // 但補給只剩 0 → 不喝、以 52 收場（之後低於門檻住宿）
     [Fact]
     public void Adventure_CarriesSupplyAcrossFights()
     {
@@ -466,7 +467,7 @@ public class AdventureSimulatorTests
         Assert.Equal(new PotionEvent(2.0, "tonic", "補給", HealthPoints: 1, ManaPoints: 0, Remaining: 0), run.Events.OfType<PotionEvent>().Single());
         Assert.Equal(1, run.Summary.PotionsUsed);
         Assert.Equal(0, run.SupplyRemaining);
-        Assert.Equal(52, run.Character.HealthPoints);
+        Assert.Equal(52, run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter);
     }
 
     // pebble 改成 hp 10：第 1 回合被打到 52，第 2～10 回合開頭各喝一次（+1 → 53），第 10 回合擊倒時停在 53，不住宿。
@@ -1313,6 +1314,16 @@ public class AdventureSimulatorTests
     public void Rest_starts_when_a_lost_fight_ends()
     {
         var run = Run(Hero(), seconds: 3, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
+
+        Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20), run.Events.OfType<RestEvent>().Single());
+        Assert.Equal(22.0, run.ConsumedSeconds, 9);
+    }
+
+    // 可用 1 秒、被 brute 打倒在 2.0：這場打到可用時間之後，住宿仍跟它在同一次結算，下一場最早在 22 秒
+    [Fact]
+    public void Rest_is_settled_with_a_fight_that_runs_past_the_window()
+    {
+        var run = Run(Hero(), seconds: 1, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
 
         Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20), run.Events.OfType<RestEvent>().Single());
         Assert.Equal(22.0, run.ConsumedSeconds, 9);

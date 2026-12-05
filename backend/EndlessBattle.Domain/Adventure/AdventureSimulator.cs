@@ -57,25 +57,31 @@ public static class AdventureSimulator
         var usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
         bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state.Base, bonus), usesSkillPoints);
 
+        void SettleRest(bool keepEvent)
+        {
+            var rest = Hotel.Rest(character, bonus);
+            character = rest.Character;
+            rests++;
+            restCost += rest.Cost;
+            restPenalties += rest.ExperiencePenalty ? 1 : 0;
+            if (keepEvent)
+            {
+                events.Add(new RestEvent(cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds));
+            }
+
+            cursor += rest.WaitSeconds;
+        }
+
         // 只要還有可用時間就開新的一場，開打的戰鬥一律打完（可能超過可用時間）
         while (cursor < totalSeconds)
         {
             // 事件以整場為單位取捨；窗口外的場次照樣結算，只是不輸出事件
             var keepEvents = cursor >= windowStart;
 
+            // 一開始就符合住宿條件：先住宿再開打
             if (NeedsRest(character))
             {
-                var rest = Hotel.Rest(character, bonus);
-                character = rest.Character;
-                rests++;
-                restCost += rest.Cost;
-                restPenalties += rest.ExperiencePenalty ? 1 : 0;
-                if (keepEvents)
-                {
-                    events.Add(new RestEvent(cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds));
-                }
-
-                cursor += rest.WaitSeconds;
+                SettleRest(keepEvents);
                 continue;
             }
 
@@ -225,9 +231,13 @@ public static class AdventureSimulator
                 }
             }
 
-            // 打完要住宿時，住宿從戰鬥結束那一刻開始，不先等場間的 5 秒
+            // 打完要住宿時，住宿從戰鬥結束那一刻開始、跟這場在同一次結算（就算這場打到可用時間之後），不先等場間的 5 秒
             cursor += outcome.DurationSeconds;
-            if (!NeedsRest(character))
+            if (NeedsRest(character))
+            {
+                SettleRest(keepEvents);
+            }
+            else
             {
                 if (keepEvents)
                 {
