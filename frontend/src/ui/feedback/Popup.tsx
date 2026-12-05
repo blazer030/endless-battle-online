@@ -7,13 +7,23 @@ type Props = {
   role?: "dialog" | "alertdialog"
   className?: string
   onClose: () => void
+  // 點遮罩是否關閉；讀取失敗彈窗不行，一定要選一顆鈕
+  closesOnScrim?: boolean
   children: ReactNode
   // 下方的按鈕；沒給就是一個「確定」。close 會先淡出再呼叫 onClose
   actions?: (close: () => void) => ReactNode
 }
 
 // 共用彈窗：紙框置中、遮罩；點遮罩或「確定」淡出後關閉
-export const Popup = ({ label, role = "dialog", className, onClose, children, actions }: Props) => {
+export const Popup = ({
+  label,
+  role = "dialog",
+  className,
+  onClose,
+  closesOnScrim = true,
+  children,
+  actions,
+}: Props) => {
   const [closing, setClosing] = useState(false)
   // 淡出完才交給呼叫端關掉；卸載時取消
   useEffect(() => {
@@ -27,7 +37,7 @@ export const Popup = ({ label, role = "dialog", className, onClose, children, ac
       <div
         className={`popup-scrim${closing ? " popup-scrim--closing" : ""}`}
         aria-hidden="true"
-        onClick={close}
+        onClick={closesOnScrim ? close : undefined}
       />
       <div
         role={role}

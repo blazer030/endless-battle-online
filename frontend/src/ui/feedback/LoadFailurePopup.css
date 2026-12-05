@@ -1,0 +1,12 @@
+.load-failure-popup__buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.load-failure-popup__buttons .popup__button {
+  width: 120px;
+  height: 36px;
+  padding: 0;
+}

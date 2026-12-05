@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useRef } from "react"
+import { Popup } from "./Popup"
+import "./FailurePopup.css"
+import "./LoadFailurePopup.css"
+
+type Props = {
+  // 整頁讀取失敗回城鎮；畫面裡再打開的頁或單子讀取失敗就關閉、回到打開它的地方
+  leave: "town" | "close"
+  onRetry: () => void
+  onLeave: () => void
+}
+
+const leaveLabels = { town: "回城鎮", close: "關閉" } as const
+
+// 全遊戲共用的讀取失敗彈窗：紅蠟封＋「讀取失敗」，左離開、右再試一次；點遮罩不關
+export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
+  const chosen = useRef<"retry" | "leave">("retry")
+  const latest = useRef({ onRetry, onLeave })
+  useEffect(() => {
+    latest.current = { onRetry, onLeave }
+  })
+  // 淡出完才交給呼叫端；用穩定的函式，淡出途中重繪不會重新計時
+  const closed = useCallback(() => {
+    if (chosen.current === "retry") latest.current.onRetry()
+    else latest.current.onLeave()
+  }, [])
+  return (
+    <Popup
+      label="讀取失敗"
+      role="alertdialog"
+      className="failure-popup load-failure-popup"
+      closesOnScrim={false}
+      onClose={closed}
+      actions={(close) => (
+        <div className="load-failure-popup__buttons">
+          <button
+            type="button"
+            className="popup__button"
+            onClick={() => {
+              chosen.current = "leave"
+              close()
+            }}
+          >
+            {leaveLabels[leave]}
+          </button>
+          <button
+            type="button"
+            className="popup__button"
+            onClick={() => {
+              chosen.current = "retry"
+              close()
+            }}
+          >
+            再試一次
+          </button>
+        </div>
+      )}
+    >
+      <span className="failure-popup__mark" aria-hidden="true">
+        ！
+      </span>
+      <p className="failure-popup__text">讀取失敗</p>
+    </Popup>
+  )
+}

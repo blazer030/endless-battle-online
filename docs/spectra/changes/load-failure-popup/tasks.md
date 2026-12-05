@@ -2,8 +2,8 @@
 
 規格：action-feedback「Shared load failure popup」「Loading and failures are announced」。設計：「讀取失敗一律用共用彈窗，NPC 不說」「彈窗兩顆鈕，第二顆依讀取的範圍決定」「文字固定「讀取失敗」，不分原因」「硬規則」「Design Source」。
 
-- [ ] 1.1 （Shared load failure popup）新增共用元件：`role="alertdialog"`、名稱「讀取失敗」、文字「讀取失敗」、兩顆淺色鈕——右「再試一次」按下呼叫重試並收起，左依參數是「回城鎮」或「關閉」並呼叫對應的處理；點遮罩不關。先寫失敗測試：`LoadFailurePopup.test.tsx` 的 `shows 讀取失敗 with retry and the town button`、`shows 關閉 for a part of a screen`、`pressing outside does nothing`。
-- [ ] 1.2 [after: 1.1] 樣式照「Design Source」的數值（兩顆鈕的排法、寬度、顏色用 `theme.css` 既有變數，淡入淡出用 `timings.ts` 既有常數）。樣式不寫測試；驗證：瀏覽器量彈窗與兩顆鈕的尺寸符合設計數值。照 Design Source 的表：兩鈕各 120×36、間距 10、文字下方 14px，直接用既有 `.popup__button`。
+- [x] 1.1 （Shared load failure popup）新增共用元件：`role="alertdialog"`、名稱「讀取失敗」、文字「讀取失敗」、兩顆淺色鈕——右「再試一次」按下呼叫重試並收起，左依參數是「回城鎮」或「關閉」並呼叫對應的處理；點遮罩不關。先寫失敗測試：`LoadFailurePopup.test.tsx` 的 `shows 讀取失敗 with retry and the town button`、`shows 關閉 for a part of a screen`、`pressing outside does nothing`。
+- [x] 1.2 [after: 1.1] 樣式照「Design Source」的數值（兩顆鈕的排法、寬度、顏色用 `theme.css` 既有變數，淡入淡出用 `timings.ts` 既有常數）。樣式不寫測試；驗證：瀏覽器量彈窗與兩顆鈕的尺寸符合設計數值。照 Design Source 的表：兩鈕各 120×36、間距 10、文字下方 14px，直接用既有 `.popup__button`。
 
 ## 2. 整頁讀取失敗改用彈窗
 
