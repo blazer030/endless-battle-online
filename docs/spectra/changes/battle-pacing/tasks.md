@@ -36,7 +36,7 @@
 
 - [x] 5.1 [after: 2.3] 裁定彙整 `docs/superpowers/specs/2026-10-22-wog-remake-rulings.md` 逃跑計時那一條補註「已由 battle-pacing 取代：逃跑佔一個動作 0.5 秒」。驗證：內容檢查。
 - [x] 5.2 [after: 3.2, 4.2, 5.1] 實機確認：`preview_start` 開 api 與 web，出發後看一場戰鬥——怪物出現後約 1 秒才第一次出手、動作之間有停頓、打倒後約 5 秒才有下一隻；用 advance 回應的 `events` 核對 `atSeconds` 相鄰動作差 0.5。
-- [ ] 5.3 [after: 5.2] `./scripts/check.sh` exit 0。
+- [x] 5.3 [after: 5.2] `./scripts/check.sh` exit 0。
 
 ## 6. 等下一場的倒數（2026-12-05 追加）
 
