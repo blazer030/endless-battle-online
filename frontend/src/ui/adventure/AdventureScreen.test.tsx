@@ -80,6 +80,7 @@ test("AdventureScreen_LocationBarShowsThePlaceAloneWithoutASubPlace", async () =
     character: city,
     api: createAdventureApi({
       enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character: city })),
+      advance: vi.fn().mockResolvedValue(advanceResponse({ character: city })),
     }),
   })
 
@@ -256,14 +257,17 @@ test("AdventureStatus_ShowsIdentityMoneyAndThreeBars", async () => {
 
 // 規格 Money changes when the reward is played
 test("AdventureStatus_MoneyChangesWhenTheRewardIsPlayed", async () => {
+  const rewarded = { ...hunter, money: 12_515 }
   await renderAdventure({
     api: createAdventureApi({
       enterAdventure: vi.fn().mockResolvedValue(
         offlineResponse({
-          character: { ...hunter, money: 12_515 },
+          character: rewarded,
           events: [encounter(), reward({ atSeconds: 2, money: 35 })],
         }),
       ),
+      // 時間線剛好走完時會要下一批：回的角色要跟伺服器一致
+      advance: vi.fn().mockResolvedValue(advanceResponse({ character: rewarded })),
     }),
   })
   expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,480")
@@ -452,12 +456,20 @@ const fallenRest = {
   defeated: true,
 } as const
 
-const adventureWith = (events: BattleEvent[], moved: MoveVo) =>
-  createAdventureApi({
+const adventureWith = (events: BattleEvent[], moved: MoveVo) => {
+  const moveTo = vi.fn().mockResolvedValue(moved)
+  return createAdventureApi({
     enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ events })),
     getWorld: vi.fn().mockResolvedValue(world()),
-    moveTo: vi.fn().mockResolvedValue(moved),
+    moveTo,
+    // 移動後再要下一批時，伺服器那邊已經在新的地點
+    advance: vi.fn(() =>
+      Promise.resolve(
+        advanceResponse({ character: moveTo.mock.calls.length > 0 ? moved.character : hunter }),
+      ),
+    ),
   })
+}
 
 // 規格 Moving while resting after a defeat
 test("keeps the rest countdown after moving while fallen", async () => {
