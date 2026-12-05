@@ -14,7 +14,7 @@ type Props = { popup: JobChangedPopupData; onClose: () => void }
 
 // 轉職成功：職業場景底＋立繪胸像（沒有立繪寫立繪待補）、英文草書、圖示＋名字、Class
 export const JobChangedPopup = ({ popup, onClose }: Props) => (
-  <Popup label="轉職成功" className="job-changed-popup" onClose={onClose}>
+  <Popup label="轉職成功" className="job-changed-popup popup--certificate" onClose={onClose}>
     <h3 className="learned-popup__title">
       <i />
       轉職成功

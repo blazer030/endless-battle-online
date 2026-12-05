@@ -7,7 +7,7 @@ type Props = { popup: LearnedPopupData; skill: LearnableSkill; onClose: () => vo
 
 // 升級成功／習得成功：技能圖示（滿級加「精通」章）、名字、等級、菱形、新等級的數值（跟上一級不同的綠字）
 export const LearnedPopup = ({ popup, skill, onClose }: Props) => (
-  <Popup label={popup.title} className="learned-popup" onClose={onClose}>
+  <Popup label={popup.title} className="learned-popup popup--certificate" onClose={onClose}>
     <h3 className="learned-popup__title">
       <i />
       {popup.title}

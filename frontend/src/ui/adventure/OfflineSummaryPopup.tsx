@@ -6,7 +6,7 @@ type Props = { summary: OfflineSummary; onClose: () => void }
 
 // 離開期間：標題、場數與勝敗固定在上面，「確定」固定在下面，中間的段落太長時在彈窗裡捲動
 export const OfflineSummaryPopup = ({ summary, onClose }: Props) => (
-  <Popup label="離開期間" className="offline-summary" onClose={onClose}>
+  <Popup label="離開期間" className="offline-summary popup--certificate" onClose={onClose}>
     <div className="offline-summary__top">
       <div className="offline-summary__heading">
         <b>離開期間</b>

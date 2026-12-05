@@ -3,10 +3,6 @@
   max-height: calc(100% - 48px);
   display: flex;
   flex-direction: column;
-  /* 平整紙四邊等寬切片；紙色鋪在內距區，切片接縫落在小數像素時不會透出後面的遮罩 */
-  border-width: 18px;
-  border-image: url("../../assets/inn/parchment-even.webp") 64 fill / 19px stretch;
-  background: var(--adventure-offline-paper) padding-box;
   padding: 2px 10px 8px;
   text-align: left;
 }

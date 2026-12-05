@@ -1264,3 +1264,9 @@
   background: rgb(var(--character-column-rgb) / 0.7);
   box-shadow: inset 0 0 0 1px rgb(var(--umber-rgb) / 0.3);
 }
+
+/* 證書紙的邊框比舊羊皮紙寬 4，內距各少 4，內容位置不變 */
+.popup.learned-popup,
+.popup.job-changed-popup {
+  padding: 4px 8px 8px;
+}

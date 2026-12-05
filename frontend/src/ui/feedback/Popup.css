@@ -29,6 +29,13 @@
   transition: opacity 0.15s;
 }
 
+/* 證書紙：結算與成功類彈窗用，四角角花固定、中間拉伸；紙色鋪在內距區，切片接縫落在小數像素時不會透出遮罩 */
+.popup.popup--certificate {
+  border-width: 18px;
+  border-image: url("../../assets/inn/parchment-certificate.webp") 170 fill / 54px stretch;
+  background: var(--paper-sheet) padding-box;
+}
+
 .popup-scrim--closing,
 .popup--closing {
   opacity: 0;
