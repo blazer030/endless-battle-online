@@ -16,7 +16,7 @@
 - [x] 2.5 [after: 1.1] （character-screen「Loading and load failure」）角色頁七個請求任一失敗顯示共用彈窗（回城鎮），登記證與手札維持讀取中；「再試一次」七個全部重送。測試：`CharacterScreen` 的 `a failed request shows the load failure popup and retry sends all seven again`。
 - [x] 2.6 [after: 1.1] （bag-screen「Loading the bag screen」）背包讀取失敗顯示共用彈窗（回城鎮），格子維持讀取中。測試：`BagScreen` 的 `a failed load shows the load failure popup and retry shows the bag`。
 - [x] 2.7 [after: 1.1] （shop-screen「Loading the shop screen」的角色與背包）商店街讀取失敗顯示共用彈窗（回城鎮），隱藏的讀取失敗 alert 一併移除。測試：`ShopScreen` 的 `a failed character or inventory load shows the load failure popup`。
-- [ ] 2.8 [after: 1.1] （forge-screen「Loading the forge screen」）鐵舖三個請求任一失敗顯示共用彈窗（回城鎮），不論帳簿有沒有翻開；鐵匠不說「嘖，帳簿一時找不到……」，重試三個全部重送。測試：`ForgeScreen` 的 `a failed load shows the load failure popup whether or not a ledger is open`、`the smith does not speak the load failure`。
+- [x] 2.8 [after: 1.1] （forge-screen「Loading the forge screen」）鐵舖三個請求任一失敗顯示共用彈窗（回城鎮），不論帳簿有沒有翻開；鐵匠不說「嘖，帳簿一時找不到……」，重試三個全部重送。測試：`ForgeScreen` 的 `a failed load shows the load failure popup whether or not a ledger is open`、`the smith does not speak the load failure`。
 
 - [ ] 2.9 [after: 2.1, 2.2, 2.3, 2.4, 2.8] （Shared load failure popup）彈窗出現時 NPC 的台詞泡泡不顯示（旅館、同伴、勳章所、任務板、鐵舖）。測試：`ForgeScreen` 的 `the speech bubble is hidden under the load failure popup`，其餘四頁在各自 2.x 的測試裡加同一個斷言。
 

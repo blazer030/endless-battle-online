@@ -84,14 +84,28 @@ test("ForgeScreen_BackReturnsToTheGuildSquare", async () => {
   expect(onBack).toHaveBeenCalledOnce()
 })
 
-// 規格「Loading the forge screen」：讀取失敗、帳簿闔著時鐵匠說找不到帳簿
-test("ForgeScreen_SmithTellsTheLoadFailure", async () => {
+// 規格「The smith does not speak the failure」：讀取失敗時鐵匠不說找不到帳簿
+test("the smith does not speak the load failure", async () => {
   await renderForge({
     api: createForgeApi({ getInventory: vi.fn().mockRejectedValue(new Error("斷線")) }),
   })
 
-  expect(smithSays()).toBe("嘖，帳簿一時找不到……")
-  expect(screen.getByRole("alert")).toHaveTextContent("嘖，帳簿一時找不到……")
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(smithSays()).not.toBe("嘖，帳簿一時找不到……")
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+})
+
+// 帳簿闔著時也跳彈窗；「回城鎮」離開鐵舖
+test("回城鎮 leaves the forge after a failed load", async () => {
+  const { onBack } = await renderForge({
+    api: createForgeApi({ getRecipes: vi.fn().mockRejectedValue(new Error("斷線")) }),
+  })
+
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+  expect(onBack).toHaveBeenCalledOnce()
 })
 
 // 規格「Back button while a ledger is open」：帳簿沒闔上時「公會前」停用，闔上後才能回去

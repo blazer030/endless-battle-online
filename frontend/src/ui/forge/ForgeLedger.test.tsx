@@ -105,18 +105,40 @@ test("ForgeLedger_LoadingShowsBlankRowsWithoutBookmarks", async () => {
   expect(screen.queryByRole("tablist", { name: "分類" })).not.toBeInTheDocument()
 })
 
-// 規格「Load failure can retry」
-test("ForgeLedger_LoadFailureCanRetry", async () => {
-  const getRecipes = vi.fn().mockRejectedValueOnce(new Error("斷線")).mockResolvedValue([])
+const closePopup = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+
+// 規格「Load failure can retry」：不論帳簿有沒有翻開都跳共用的讀取失敗彈窗，翻開的書頁維持 6 列空白；再試一次三個都重送
+test("a failed load shows the load failure popup whether or not a ledger is open", async () => {
+  let fail: () => void = () => {}
+  const getRecipes = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise<never>((_, reject) => {
+        fail = () => reject(new Error("斷線"))
+      }),
+    )
+    .mockResolvedValue([])
   const { api } = await renderForge({ api: createForgeApi({ getRecipes }) })
   click("精鍊")
-
-  expect(screen.getByRole("alert")).toHaveTextContent("鐵舖的資料讀不到。")
-  click("再試一次")
+  fail()
   await flush()
 
-  expect(api.getRecipes).toHaveBeenCalledTimes(2)
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(screen.getAllByTestId("ledger-skeleton")).toHaveLength(6)
+  expect(screen.queryByRole("tablist", { name: "分類" })).not.toBeInTheDocument()
   expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+
+  click("再試一次")
+  await closePopup()
+  await flush()
+
+  expect(api.getMyCharacter).toHaveBeenCalledTimes(2)
+  expect(api.getInventory).toHaveBeenCalledTimes(2)
+  expect(api.getRecipes).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(cells()).toHaveLength(1)
 })
 

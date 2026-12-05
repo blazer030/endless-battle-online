@@ -13,14 +13,12 @@ type Props = {
   character: CharacterVo | null
   inventory: InventoryVo | null
   recipes: readonly RecipeVo[] | null
-  failed: boolean
   page: number
   // 選中的配方（卡片打開時）
   selected: string | null
   onSelect: (recipeId: string) => void
   onTurn: (page: number) => void
   onClose: () => void
-  onRetry: () => void
   renderCard: (recipe: RecipeVo) => ReactNode
   // 精鍊石書籤：選中的那格（inventoryId）與它的合成卡
   selectedStone: number | null
@@ -36,13 +34,11 @@ export const RecipeLedger = ({
   character,
   inventory,
   recipes,
-  failed,
   page,
   selected,
   onSelect,
   onTurn,
   onClose,
-  onRetry,
   renderCard,
   selectedStone,
   onSelectStone,
@@ -70,13 +66,11 @@ export const RecipeLedger = ({
       ledger={ledger}
       character={character}
       bookmarks={loaded ? bookmarks : null}
-      failed={failed}
       page={page}
       picking={picking}
       hints={hints}
       onTurn={onTurn}
       onClose={onClose}
-      onRetry={onRetry}
       list={
         stonePage ? (
           <ul

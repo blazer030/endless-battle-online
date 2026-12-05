@@ -17,14 +17,12 @@ type Props = {
   ledger: LedgerInfo & { readonly id: EquipmentLedgerId }
   character: CharacterVo | null
   inventory: InventoryVo | null
-  failed: boolean
   page: number
   // 選中的那件（卡片打開時）
   selected: number | null
   onSelect: (inventoryId: number) => void
   onTurn: (page: number) => void
   onClose: () => void
-  onRetry: () => void
   renderCard: (item: InventoryItem) => ReactNode
   // 鑲嵌頁在格子上畫孔
   renderHoles?: (item: InventoryItem) => ReactNode
@@ -63,13 +61,11 @@ export const EquipmentLedger = ({
   ledger,
   character,
   inventory,
-  failed,
   page,
   selected,
   onSelect,
   onTurn,
   onClose,
-  onRetry,
   renderCard,
   renderHoles,
 }: Props) => {
@@ -95,13 +91,11 @@ export const EquipmentLedger = ({
       ledger={ledger}
       character={character}
       bookmarks={bookmarks}
-      failed={failed}
       page={page}
       picking={picked !== null}
       hints={hints}
       onTurn={onTurn}
       onClose={onClose}
-      onRetry={onRetry}
       list={
         <ul
           key={bookmark.id}

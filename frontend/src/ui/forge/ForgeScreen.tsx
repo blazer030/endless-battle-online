@@ -22,6 +22,7 @@ import {
 } from "../../render/forgeLedgerBook"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { reloadCharacter } from "../feedback/reloadCharacter"
@@ -247,7 +248,7 @@ export const ForgeScreen = ({
   const info = ledgers[ledger]
 
   const moment = book.phase === "turning" ? "open" : book.phase
-  const line = smithLine(ledger, moment, load === "failed")
+  const line = smithLine(ledger, moment)
   const busy = book.phase !== "closed"
 
   return (
@@ -266,11 +267,7 @@ export const ForgeScreen = ({
       </div>
       <BackButton label="公會前" disabled={busy} onClick={onBack} />
       {line !== null && (
-        <p
-          className="forge__bubble"
-          data-testid="smith-line"
-          role={load === "failed" && moment === "closed" ? "alert" : undefined}
-        >
+        <p className="forge__bubble" data-testid="smith-line">
           {line.replaceAll("／", "\n")}
         </p>
       )}
@@ -328,7 +325,6 @@ export const ForgeScreen = ({
             character={data?.character ?? null}
             inventory={data?.inventory ?? null}
             recipes={data?.recipes ?? null}
-            failed={load === "failed"}
             page={page}
             selected={selectedRecipe}
             onSelect={(recipeId) =>
@@ -336,7 +332,6 @@ export const ForgeScreen = ({
             }
             onTurn={turn}
             onClose={closeBook}
-            onRetry={retry}
             renderCard={(recipe) =>
               data === null ? null : (
                 <RecipeCard
@@ -374,7 +369,6 @@ export const ForgeScreen = ({
             ledger={{ ...info, id: info.id }}
             character={data?.character ?? null}
             inventory={data?.inventory ?? null}
-            failed={load === "failed"}
             page={page}
             selected={selected}
             onSelect={(inventoryId) =>
@@ -382,7 +376,6 @@ export const ForgeScreen = ({
             }
             onTurn={turn}
             onClose={closeBook}
-            onRetry={retry}
             renderCard={(item) => {
               if (data === null) return null
               const worn = data.inventory.equipment.some(
@@ -415,7 +408,8 @@ export const ForgeScreen = ({
             renderHoles={(item) => <CellHoles item={item} />}
           />
         ))}
-      {load === null && <LoadingStatus />}
+      {data === null && <LoadingStatus />}
+      {load === "failed" && <LoadFailurePopup leave="town" onRetry={retry} onLeave={onBack} />}
       <ActionWait feedback={feedback} />
       {failure !== null && <FailurePopup text={failure} onClose={() => setFailure(null)} />}
     </div>
