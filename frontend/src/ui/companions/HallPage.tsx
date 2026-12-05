@@ -161,7 +161,6 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
     } catch {
       if (!stillOpen()) return
       setPlacesFailed(true)
-      setEvent({ kind: "placesLoadFailed" })
     }
   }
 
@@ -466,15 +465,6 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
                 <span>{contract?.name ?? ""}</span>
               </span>
             </div>
-            {placesFailed && contract !== null && (
-              <div className="companions-retry">
-                <Seal
-                  className="companions-retry__seal"
-                  label="再試一次"
-                  onClick={() => void openPlaces(contract)}
-                />
-              </div>
-            )}
             <div className="hall-places" role="group" aria-label="冒險地">
               {(groups ?? []).map((group) => (
                 <div key={group.name} className="hall-places__group">
@@ -517,6 +507,16 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
       </section>
       {view === null && <LoadingStatus />}
       {loadFailed && <LoadFailurePopup leave="close" onRetry={retry} onLeave={onBack} />}
+      {placesFailed && contract !== null && (
+        <LoadFailurePopup
+          leave="close"
+          onRetry={() => void openPlaces(contract)}
+          onLeave={() => {
+            setPlacesFailed(false)
+            closeSheet()
+          }}
+        />
+      )}
       <ActionWait feedback={feedback} />
     </section>
   )

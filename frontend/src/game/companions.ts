@@ -15,7 +15,7 @@ export type KeeperEvent =
   | { kind: "deployed"; name: string; place: string }
   | { kind: "rested" | "dismissed" | "mercenaryRenamed"; name: string }
   | { kind: "mercenaryRejected"; reason: string; contractName?: string }
-  | { kind: "mercenaryFailed" | "placesLoadFailed" }
+  | { kind: "mercenaryFailed" }
 
 export type KeeperLine = { keeper: Keeper; text: string; failed: boolean }
 
@@ -79,8 +79,6 @@ export function keeperLine(event: KeeperEvent): KeeperLine {
       return barton(bartonRejection(event.reason, event.contractName) ?? BartonFailed, true)
     case "mercenaryFailed":
       return barton(BartonFailed, true)
-    case "placesLoadFailed":
-      return barton("嘖，冒險地的清單一時翻不到……", true)
   }
 }
 

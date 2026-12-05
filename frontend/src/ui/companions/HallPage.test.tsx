@@ -349,8 +349,13 @@ test("retry on the hall load failure popup shows the roster", async () => {
   expect(screen.getByRole("region", { name: "契約" })).toBeInTheDocument()
 })
 
-// 規格 companions-screen：Deploy place list load failure：巴頓在羊皮紙裡說清單翻不到，「再試一次」重讀
-test("HallPage_PlaceListFailureCanRetry", async () => {
+const closePopup = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+
+// 規格 companions-screen：Deploy place list load failure——共用的讀取失敗彈窗（關閉），清單空著、出發停用，巴頓不說話
+test("a failed place list shows the load failure popup and 關閉 closes the deploy sheet", async () => {
   const api = await renderHall({
     current: contract({ fighting: false, placeId: null, placeName: null }),
   })
@@ -359,17 +364,40 @@ test("HallPage_PlaceListFailureCanRetry", async () => {
   fireEvent.click(screen.getByRole("button", { name: "派遣" }))
   await flush()
 
-  const status = within(sheet()).getByRole("alert")
-  expect(status).toHaveTextContent("嘖，冒險地的清單一時翻不到……")
-  expect(status).toHaveClass("keeper-say--failed")
+  const popup = screen.getByRole("alertdialog", { name: "讀取失敗" })
+  expect(
+    within(popup)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["關閉", "再試一次"])
+  expect(within(sheet()).queryByRole("alert")).not.toBeInTheDocument()
+  expect(within(sheet()).queryByRole("status")).not.toBeInTheDocument()
   expect(within(sheet()).getByRole("button", { name: "出發" })).toBeDisabled()
+  expect(
+    within(within(sheet()).getByRole("group", { name: "冒險地" })).queryAllByRole("button"),
+  ).toHaveLength(0)
 
-  fireEvent.click(within(sheet()).getByRole("button", { name: "再試一次" }))
+  fireEvent.click(within(popup).getByRole("button", { name: "關閉" }))
+  await closePopup()
+
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("dialog", { name: "冒險地" })).not.toBeInTheDocument()
+})
+
+test("retry on the place list popup lists the places", async () => {
+  const api = await renderHall({
+    current: contract({ fighting: false, placeId: null, placeName: null }),
+  })
+  vi.mocked(api.getWorld).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+  fireEvent.click(screen.getByRole("button", { name: "派遣" }))
+  await flush()
+
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await closePopup()
   await flush()
 
   expect(api.getWorld).toHaveBeenCalledTimes(2)
-  expect(within(sheet()).queryByRole("alert")).not.toBeInTheDocument()
-  expect(within(sheet()).queryByRole("button", { name: "再試一次" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   const places = within(sheet()).getByRole("group", { name: "冒險地" })
   expect(within(places).getByText("中央大陸")).toBeInTheDocument()
 })
@@ -399,6 +427,7 @@ test.each([
   expect(screen.getByRole("dialog", { name: "E級傭兵" })).toBeInTheDocument()
   expect(screen.queryByRole("dialog", { name: "冒險地" })).not.toBeInTheDocument()
   expect(within(sheet()).queryByRole("status")).not.toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
 })
 
 // 派遣送出後換開了僱用詳情：回應回來時不關掉它，也不在它裡面說派遣的結果

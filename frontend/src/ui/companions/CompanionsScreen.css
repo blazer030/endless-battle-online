@@ -201,37 +201,6 @@
   filter: drop-shadow(0 3px 3px rgb(var(--shade-rgb) / 0.6));
 }
 
-.seal.companions-retry__seal {
-  width: 92px;
-  height: 92px;
-  transform: rotate(-4deg);
-}
-
-.seal.companions-retry__seal {
-  position: relative;
-  bottom: auto;
-}
-
-.seal.companions-retry__seal span {
-  padding: 0 22px;
-  writing-mode: horizontal-tb;
-  text-align: center;
-  font-size: 19px;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
-}
-
-.seal.companions-retry__seal:not(:disabled):active {
-  transform: rotate(-4deg) scale(0.9);
-}
-
-.companions-retry {
-  display: grid;
-  place-items: center;
-  padding: 24px 0 20px;
-}
-
 /* ── 頁面：上半場景、下半木台（沿用旅館的木台與標頭） ── */
 .companions-page {
   position: absolute;
