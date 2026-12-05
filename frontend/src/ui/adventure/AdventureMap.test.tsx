@@ -13,6 +13,7 @@ import {
   createAdventureApi,
   encounter,
   hunter,
+  moveResponse,
   offlineResponse,
   openMap,
   openPlace,
@@ -89,7 +90,7 @@ test("AdventureMap_Moving_ClosesTheMapClearsTheStageAndShowsWhereTheHeroWent", a
       }),
     ),
     getWorld: vi.fn().mockResolvedValue(world()),
-    moveTo: vi.fn().mockResolvedValue(moved),
+    moveTo: vi.fn().mockResolvedValue(moveResponse(moved)),
   })
   await renderAdventure({ api })
   await act(async () => {
@@ -261,7 +262,7 @@ test("AdventureMap_MovingWhileLoading_StillShowsTheOfflineSummary", async () => 
         }),
     ),
     getWorld: vi.fn().mockResolvedValue(world()),
-    moveTo: vi.fn().mockResolvedValue(moved),
+    moveTo: vi.fn().mockResolvedValue(moveResponse(moved)),
   })
   await renderAdventure({ api })
   const panel = await openPlace(/^中央平原/)

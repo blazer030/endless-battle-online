@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import type { ApiClient } from "../../api/client"
 import { BattlePlayback, type PlaybackItem } from "../../game/battlePlayback"
-import type { AdvanceVo, AdventureOfflineVo } from "../../game/battleEvents"
+import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../../game/battleEvents"
 import { offlineSummary } from "../../game/offlineSummary"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
 import type { CharacterVo } from "../../game/character"
 import type { SkillOverviewVo } from "../../game/skillOverview"
 import { skillRail, type SlotNumber } from "../../game/skills"
-import { applyToStage, initialStageState, type StageState } from "../../game/stageModel"
+import {
+  applyToStage,
+  initialStageState,
+  stageAfterMove,
+  type StageState,
+} from "../../game/stageModel"
 import { areaPassLine, locationTitle, type AreaPass } from "../../game/world"
 import {
   CountdownTickMilliseconds,
@@ -157,13 +162,15 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
     return () => clearInterval(timer)
   }, [])
 
-  // 移動成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物
-  const moved = (character: CharacterVo) => {
+  // 移動成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
+  // 還要等時把等待放回舞台接著倒數：移動回應帶的優先，其次是移動前最後收到的
+  const moved = ({ character, waitSecondsLeft, waitEvent }: MoveVo) => {
     movedSignalRef.current()
     playback.discardQueued()
     playback.confirm(character)
-    latestStage.current = initialStageState
-    setStage(initialStageState)
+    const restored = stageAfterMove(waitEvent ?? playback.lastWait, waitSecondsLeft)
+    latestStage.current = restored
+    setStage(restored)
     clearMarks()
     onCharacterChange(character)
     setShown(playback.displayedCharacter)

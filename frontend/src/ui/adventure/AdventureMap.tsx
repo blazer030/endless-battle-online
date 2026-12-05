@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
+import type { MoveVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import {
   initialArea,
@@ -34,7 +35,7 @@ type Props = {
   now: Date
   onClose: () => void
   // 移動成功：伺服器回的角色
-  onMoved: (character: CharacterVo) => void
+  onMoved: (move: MoveVo) => void
 }
 
 type Load = WorldAreaVo[] | "loading" | "failed"

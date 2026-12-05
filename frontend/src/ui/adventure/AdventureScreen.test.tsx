@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
+import type { BattleEvent, MoveVo } from "../../game/battleEvents"
 import { BuffVo } from "../../game/buffs"
 import type { CharacterVo } from "../../game/character"
 import { StageContext } from "../stage/stageContext"
@@ -12,8 +13,11 @@ import {
   encounter,
   heroSkill,
   hunter,
+  moveResponse,
   offlineResponse,
+  openPlace,
   reward,
+  world,
 } from "./testing"
 import { formatNumber } from "../../game/format"
 import { LongPressMilliseconds } from "../../motion/timings"
@@ -423,4 +427,109 @@ test("AdventureScreen_LogsTheAttackWithTheMonsterAndTheEscapeWithTheHeroName", a
   const log = within(screen.getByRole("region", { name: "戰報" }))
   expect(log.getByText("你攻擊史萊姆，造成 74 點傷害。")).toBeInTheDocument()
   expect(log.getByText("收尾者 逃跑成功。")).toBeInTheDocument()
+})
+
+// 移動到中央平原・綠風草地
+const movedHunter = { ...hunter, subPlace: 2, subPlaceName: "綠風草地" }
+
+const moveAway = async () => {
+  const panel = await openPlace(/^中央平原/)
+  fireEvent.click(panel.getByRole("button", { name: /綠風草地/ }))
+  fireEvent.click(panel.getByRole("button", { name: "前往" }))
+  await advanceTime(0)
+}
+
+const restPlate = () => document.querySelector(".adventure-rest")?.textContent ?? null
+const nextFightPlate = () => screen.queryByRole("status", { name: "下一場" })?.textContent ?? null
+const hero = () => document.querySelector(".adventure-hero")
+
+const fallenRest = {
+  type: "rest",
+  atSeconds: 1.5,
+  cost: 0,
+  experiencePenalty: false,
+  waitSeconds: 20,
+  defeated: true,
+} as const
+
+const adventureWith = (events: BattleEvent[], moved: MoveVo) =>
+  createAdventureApi({
+    enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ events })),
+    getWorld: vi.fn().mockResolvedValue(world()),
+    moveTo: vi.fn().mockResolvedValue(moved),
+  })
+
+// 規格 Moving while resting after a defeat
+test("keeps the rest countdown after moving while fallen", async () => {
+  const api = adventureWith(
+    [encounter({ atSeconds: 0 }), { type: "defeat", atSeconds: 1, loser: "Player" }, fallenRest],
+    moveResponse(movedHunter, 12),
+  )
+  await renderAdventure({ api })
+  await advanceTime(2_000)
+  expect(restPlate()).toContain("倒下了")
+
+  await moveAway()
+
+  expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent("中央平原・綠風草地")
+  expect(screen.queryByRole("group", { name: "史萊姆" })).not.toBeInTheDocument()
+  expect(hero()).toHaveClass("adventure-hero--down")
+  expect(restPlate()).toContain("倒下了")
+  expect(restPlate()).toContain("12")
+  await advanceTime(1_000)
+  expect(restPlate()).toContain("11")
+})
+
+// 規格 Moving while waiting for the next fight
+test("keeps the next-fight countdown after moving", async () => {
+  const api = adventureWith(
+    [
+      encounter({ atSeconds: 0 }),
+      { type: "defeat", atSeconds: 1, loser: "Monster" },
+      { type: "interval", atSeconds: 1.5, waitSeconds: 5 },
+    ],
+    moveResponse(movedHunter, 3),
+  )
+  await renderAdventure({ api })
+  await advanceTime(2_000)
+  expect(nextFightPlate()).toContain("5")
+
+  await moveAway()
+
+  expect(nextFightPlate()).toContain("3")
+  expect(restPlate()).toBeNull()
+  await advanceTime(1_000)
+  expect(nextFightPlate()).toContain("2")
+})
+
+// 規格 The move itself settles a lost fight
+test("shows the rest reported by the move itself", async () => {
+  const api = adventureWith([], moveResponse(movedHunter, 22, { ...fallenRest, atSeconds: 2 }))
+  await renderAdventure({ api })
+
+  await moveAway()
+
+  expect(hero()).toHaveClass("adventure-hero--down")
+  expect(restPlate()).toContain("倒下了")
+  expect(restPlate()).toContain("22")
+  expect(nextFightPlate()).toBeNull()
+})
+
+// 規格 Moving with no wait left
+test("shows no plate after moving with no wait left", async () => {
+  const api = adventureWith(
+    [
+      encounter({ atSeconds: 0 }),
+      { type: "defeat", atSeconds: 1, loser: "Monster" },
+      { type: "interval", atSeconds: 1.5, waitSeconds: 5 },
+    ],
+    moveResponse(movedHunter, 0),
+  )
+  await renderAdventure({ api })
+  await advanceTime(2_000)
+
+  await moveAway()
+
+  expect(nextFightPlate()).toBeNull()
+  expect(restPlate()).toBeNull()
 })

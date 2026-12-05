@@ -1,5 +1,5 @@
 import type { Account } from "../game/account"
-import type { AdvanceVo, AdventureOfflineVo } from "../game/battleEvents"
+import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../game/battleEvents"
 import type { JobChoiceVo, SkillOverviewVo, SkillSlotCommand } from "../game/skillOverview"
 import type { WorldAreaVo } from "../game/world"
 import type { BuffVo } from "../game/buffs"
@@ -21,9 +21,9 @@ import type { CreationOptionsVo } from "../game/creationOptions"
 import type { JobVo } from "../game/jobBook"
 import { RequestTimeoutMilliseconds } from "../motion/timings"
 import { clearAccessToken, readAccessToken, saveAccessToken } from "./authStorage"
-import { parseArray, parseObject } from "./parse"
+import { parseArray } from "./parse"
 import { AccountConverter } from "./accountData"
-import { AdvanceConverter, AdventureOfflineConverter } from "./adventureData"
+import { AdvanceConverter, AdventureOfflineConverter, MoveConverter } from "./adventureData"
 import {
   AdventureSettingsConverter,
   CharacterConverter,
@@ -83,7 +83,7 @@ export type ApiClient = {
   learnSkill: (skillId: string, jobId?: string) => Promise<SkillOverviewVo>
   setSkillSlots: (slots: SkillSlotCommand[]) => Promise<SkillOverviewVo>
   getWorld: () => Promise<WorldAreaVo[]>
-  moveTo: (placeId: number, subPlace: number | null) => Promise<CharacterVo>
+  moveTo: (placeId: number, subPlace: number | null) => Promise<MoveVo>
   getInventory: () => Promise<InventoryVo>
   // quantity 只用於補給品：從那一格分出幾個放到補給欄
   equip: (inventoryId: number, quantity?: number) => Promise<InventoryVo>
@@ -262,13 +262,10 @@ export const createApiClient = (options: {
       parseArray(await requestJson<unknown>("/api/world", "GET"), "world", (item, path) =>
         WorldConverter.toVo(item, path),
       ),
-    moveTo: async (placeId, subPlace) => {
-      const body = parseObject(
+    moveTo: async (placeId, subPlace) =>
+      MoveConverter.toVo(
         await requestJson<unknown>("/api/world/location", "PUT", { placeId, subPlace }),
-        "move",
-      )
-      return CharacterConverter.toVo(body.character, "move.character")
-    },
+      ),
     getInventory: () => requestInventory("/api/inventory", "GET"),
     equip: (inventoryId, quantity) =>
       requestInventory("/api/inventory/equip", "POST", { inventoryId, quantity }),

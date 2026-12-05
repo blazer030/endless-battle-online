@@ -3,6 +3,7 @@ import { vi } from "vitest"
 import {
   AdvanceVo,
   AdventureOfflineVo,
+  MoveVo,
   type AdvanceSummary,
   type AttackEvent,
   type BattleEvent,
@@ -11,6 +12,7 @@ import {
   type OfflineReport,
   type RewardEvent,
   type SkillEvent,
+  type WaitEvent,
 } from "../../game/battleEvents"
 import type { Skill, SkillOverviewVo } from "../../game/skillOverview"
 import type { CharacterVo } from "../../game/character"
@@ -59,6 +61,12 @@ export const advanceResponse = (parts: ResponseParts = {}) =>
 
 export const offlineResponse = (parts: ResponseParts = {}, offline: Partial<OfflineReport> = {}) =>
   AdventureOfflineVo.create({ ...responseParams(parts), offline: offlineReport(offline) })
+
+export const moveResponse = (
+  character: CharacterVo,
+  waitSecondsLeft = 0,
+  waitEvent: WaitEvent | null = null,
+) => MoveVo.create({ character, waitSecondsLeft, waitEvent })
 
 export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEvent => ({
   type: "encounter",
