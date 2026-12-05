@@ -497,3 +497,33 @@ test("the keeper's bubble is hidden when the character fails to load in the shop
   expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
   expect(keeperBubble()).toBeNull()
 })
+
+// 規格 action-feedback「Loading and failures are announced」：角色和商品都讀不到時只有外層一個彈窗；整頁重讀好了商品還是讀不到才換店內的
+test("only the whole-screen popup shows when the character and the goods both fail", async () => {
+  let fail: () => void = () => {}
+  const getMyCharacter = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise<never>((_, reject) => {
+        fail = () => reject(new Error("斷線"))
+      }),
+    )
+    .mockResolvedValue(buyer)
+  const getShopGoods = vi.fn().mockRejectedValue(new Error("斷線"))
+  await renderShop({ api: createShopApi({ getMyCharacter, getShopGoods }) })
+  await enter("Lv 2 鐵砧鍛冶屋")
+  fail()
+  await flush()
+
+  const popups = screen.getAllByRole("alertdialog", { name: "讀取失敗" })
+  expect(popups).toHaveLength(1)
+  expect(within(popups[0]!).getByRole("button", { name: "回城鎮" })).toBeInTheDocument()
+
+  click("再試一次")
+  await flush(150)
+  await flush()
+
+  const after = screen.getAllByRole("alertdialog", { name: "讀取失敗" })
+  expect(after).toHaveLength(1)
+  expect(within(after[0]!).getByRole("button", { name: "關閉" })).toBeInTheDocument()
+})
