@@ -166,6 +166,31 @@ describe("AdventureStage", () => {
     expect(labels).toEqual(["鐵礦石 ×2", "毒蜂的針"])
   })
 
+  // 分頁從背景回來時一次交出好幾場：各場的掉落接著前一場排，不疊在同一個位置
+  it("AdventureStage_DropsOfSeveralRewardsInOneBatch_FollowOneAnother", () => {
+    renderStage()
+    act(() => play([encounter()]))
+    const drop = (itemId: string, name: string) => ({ itemId, name, quantity: 1, discarded: false })
+    const labels = () =>
+      [...document.querySelectorAll<HTMLElement>(".adventure-drops span")].map(
+        (label) => `${label.textContent} ${label.style.getPropertyValue("--drop-order")}`,
+      )
+
+    act(() =>
+      play([
+        reward({ drops: [drop("item-1", "鐵礦石"), drop("item-2", "毒蜂的針")] }),
+        encounter(),
+        reward({ drops: [drop("item-3", "香菇")] }),
+      ]),
+    )
+
+    expect(labels()).toEqual(["鐵礦石 0"])
+    act(() => vi.advanceTimersByTime(DropFloatIntervalMilliseconds))
+    expect(labels()).toEqual(["鐵礦石 0", "毒蜂的針 1"])
+    act(() => vi.advanceTimersByTime(DropFloatIntervalMilliseconds))
+    expect(labels()).toEqual(["鐵礦石 0", "毒蜂的針 1", "香菇 2"])
+  })
+
   it("AdventureStage_ShowsLevelUpOverTheHero_ForAWhile", () => {
     renderStage()
     act(() => play([encounter()]))

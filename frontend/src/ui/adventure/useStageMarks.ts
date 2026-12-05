@@ -61,14 +61,15 @@ export const useStageMarks = () => {
     )
   }
   const show = (events: readonly BattleEvent[]) => {
+    // 同一批的掉落依序出現、往下排：分頁從背景回來一次交出好幾場時，後一場接著前一場排，不疊在一起
+    let drops = 0
     for (const event of events) {
-      // 同一次獎勵的掉落依序出現
-      let drops = 0
       for (const cue of stageCuesFor(event)) {
         if (cue.type !== "drop") add(cue)
         else {
-          if (drops === 0) add(cue)
-          else later(drops * DropFloatIntervalMilliseconds, () => add(cue))
+          const ordered = { ...cue, order: drops }
+          if (drops === 0) add(ordered)
+          else later(drops * DropFloatIntervalMilliseconds, () => add(ordered))
           drops += 1
         }
       }
