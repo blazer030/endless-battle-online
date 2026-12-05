@@ -2,7 +2,7 @@
 
 ### Requirement: Drops of one reward are shown without overlapping
 
-When a reward is played, the drops of that reward that were not discarded SHALL be grouped by item: each item SHALL float up as one label, in the order the item first appears among the drops. A label SHALL read the item's name alone when the summed quantity is 1 and 「name ×N」 when it is N greater than 1. Labels of the same reward SHALL each have a fixed place decided by their order in that reward, SHALL NOT overlap one another while shown together, and SHALL NOT move sideways when another label is removed. The battle log is unchanged.
+When a reward is played, the drops of that reward that were not discarded SHALL be grouped by item: each item SHALL float up as one label, in the order the item first appears among the drops. A label SHALL read the item's name alone when the summed quantity is 1 and 「name ×N」 when it is N greater than 1. Each label SHALL have a fixed place decided by its order among the labels handed to the stage together (the labels of one reward, or of several rewards when they are played in the same frame), SHALL NOT overlap another label shown at the same time, SHALL NOT move sideways when another label is removed, and SHALL stay inside the stage above the status box however many labels are handed over at once: places SHALL be reused once the label that held them is gone. The battle log is unchanged.
 
 #### Scenario: The same item dropped twice
 
@@ -13,6 +13,11 @@ When a reward is played, the drops of that reward that were not discarded SHALL 
 
 - **WHEN** a reward with the single drop 鐵礦石 of quantity 1 is played
 - **THEN** one label reading 「鐵礦石」 floats up
+
+#### Scenario: Many rewards played in one frame
+
+- **WHEN** the tab returns from the background and rewards with 9 different items in total are played in the same frame
+- **THEN** the labels appear one after another, no two labels shown at the same time share a place, and every label is shown above the status box
 
 #### Scenario: Discarded drops are left out
 
