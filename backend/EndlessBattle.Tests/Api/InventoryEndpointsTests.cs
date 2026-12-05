@@ -74,8 +74,10 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var settled = (await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = elixir }, CancellationToken))).GetProperty("offline");
 
         Assert.Equal(7200, settled.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
-        Assert.True(settled.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
-        Assert.True(settled.GetProperty("summary").GetProperty("rests").GetInt32() > 0);
+        var summary = settled.GetProperty("summary");
+        Assert.True(summary.GetProperty("fights").GetInt32() > 0);
+        Assert.True(summary.GetProperty("experience").GetInt64() > 0 || summary.GetProperty("money").GetInt64() > 0);
+        Assert.True(summary.GetProperty("rests").GetInt32() > 0);
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(me.GetProperty("level").GetInt32(), settled.GetProperty("character").GetProperty("level").GetInt32());
         // 已經結算過：接著進冒險頁不會再有那 2 小時
