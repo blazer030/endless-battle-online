@@ -53,6 +53,9 @@ public static class AdventureSimulator
         int fights = 0, wins = 0, losses = 0, timeouts = 0, escapes = 0, levelsGained = 0, skillsCast = 0, potionsUsed = 0, missionKills = 0, rests = 0, restPenalties = 0;
         long experienceTotal = 0, moneyTotal = 0, jobExperienceTotal = 0, restCost = 0;
         var cursor = 0.0;
+        // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
+        var usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
+        bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state.Base, bonus), usesSkillPoints);
 
         // 只要還有可用時間就開新的一場，開打的戰鬥一律打完（可能超過可用時間）
         while (cursor < totalSeconds)
@@ -60,9 +63,7 @@ public static class AdventureSimulator
             // 事件以整場為單位取捨；窗口外的場次照樣結算，只是不輸出事件
             var keepEvents = cursor >= windowStart;
 
-            // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
-            var usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
-            if (RestRules.ShouldRest(character, DerivedStats.From(character.Base, bonus), usesSkillPoints))
+            if (NeedsRest(character))
             {
                 var rest = Hotel.Rest(character, bonus);
                 character = rest.Character;
@@ -223,7 +224,12 @@ public static class AdventureSimulator
                 }
             }
 
-            cursor += outcome.DurationSeconds + BattleTiming.FightIntervalSeconds;
+            // 打完要住宿時，住宿從戰鬥結束那一刻開始，不先等場間的 5 秒
+            cursor += outcome.DurationSeconds;
+            if (!NeedsRest(character))
+            {
+                cursor += BattleTiming.FightIntervalSeconds;
+            }
         }
 
         var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, jobExperienceTotal, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes,

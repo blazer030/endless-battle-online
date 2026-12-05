@@ -185,7 +185,7 @@ public class AdventureSimulatorTests
     }
 
     // Lv 50 免費住宿：生命 2（HpMax 100）、開場死亡 → 0 秒住宿 20 秒；20 秒對 brute 被一擊打倒（同 Adventure_CountsLossWithoutReward，打完於 2 秒），
-    // 隔 5 秒、27 秒再住宿；28 秒內共兩次、都在窗口內
+    // 打完立刻在 22 秒再住宿；28 秒內共兩次、都在窗口內
     [Fact]
     public void Run_FreeRests_CountWithoutCost()
     {
@@ -193,12 +193,12 @@ public class AdventureSimulatorTests
 
         var run = Run(hero, seconds: 28, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
 
-        Assert.Equal([0, 27], run.Events.OfType<RestEvent>().Select(rest => Math.Round(rest.AtSeconds, 6)));
+        Assert.Equal([0, 22], run.Events.OfType<RestEvent>().Select(rest => Math.Round(rest.AtSeconds, 6)));
         Assert.Equal((Rests: 2, RestCost: 0L, RestPenalties: 0), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
     }
 
     // brute（at 40、df 1000）：玩家每下 1 點打不死；怪物暴擊 A 48 對 df 10 → 48·4.8 − 10 = 220.4 + rand(1, 2) = 1 → 221 ≥ 50，
-    // 玩家先出手（1.0），怪物在 1.5 秒打倒玩家，打完於 2.0。敗場沒有獎勵，HP 留在 0（下一場前才住宿）
+    // 玩家先出手（1.0），怪物在 1.5 秒打倒玩家，打完於 2.0。敗場沒有獎勵，HP 留在 0；住宿從 2.0 開始，但可用時間已用完
     [Fact]
     public void Adventure_CountsLossWithoutReward()
     {
@@ -209,7 +209,7 @@ public class AdventureSimulatorTests
         Assert.Equal(0, run.Character.HealthPoints);
         Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 1, Timeouts: 0, Experience: 0, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0), run.Summary);
         Assert.Empty(run.JobGains);
-        Assert.Equal(7.0, run.ConsumedSeconds, 9);
+        Assert.Equal(2.0, run.ConsumedSeconds, 9);
     }
 
     // 智力 5 → Mat 5 < At 12，自動會用物理；設定指定魔法後整場都用魔法
@@ -298,7 +298,8 @@ public class AdventureSimulatorTests
         Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 0, Timeouts: 1, Experience: 43, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0), run.Summary);
         Assert.Equal(20, run.Character.HealthPoints);
         Assert.Empty(run.JobGains);
-        Assert.Equal(46, run.ConsumedSeconds, 9);
+        // HP 20 低於門檻 52.5：住宿從戰鬥結束那一刻開始，不加場間的 5 秒
+        Assert.Equal(41, run.ConsumedSeconds, 9);
     }
 
     // 遇敵擲骰 rand(0,100) = ⌊擲骰 × 101⌋：0.5 → 50，兩隻都入選，0.7 → NextInt(2) = 1 → wolf；
@@ -378,18 +379,18 @@ public class AdventureSimulatorTests
         Assert.Equal([20, 15], run.Events.OfType<SkillEvent>().Select(skill => skill.ManaPointsAfter));
     }
 
-    // 每場耗 SP 5，開打前 SP < 91 × 15% = 13.65 就住宿（10 秒，回滿 91）。時間線（每場 2 + 5 = 7 秒）：
-    // 0、7、14 秒 3 場（SP 25 → 10）、21 秒住宿到 31；16 場到 136（91 → 11）、143 住宿到 153；16 場到 258、265 住宿到 275；275、282、289 各 1 場。
-    // 共 38 場、38 次施放。只保留 260 秒起開打的場次：最後 3 場的施放事件；其餘施放仍要計入
+    // 每場耗 SP 5，SP < 91 × 15% = 13.65 就住宿（10 秒，回滿 91），打完就要住宿時從戰鬥結束那一刻開始。時間線（每場 2 + 5 = 7 秒）：
+    // 0、7、14 秒 3 場（SP 25 → 10）、16 秒住宿到 26；16 場到 133（91 → 11）、住宿到 143；16 場到 250、住宿到 260；260、267、274、281、288 各 1 場。
+    // 共 40 場、40 次施放。只保留 260 秒起開打的場次：最後 5 場的施放事件；其餘施放仍要計入
     [Fact]
     public void Adventure_CountsSkillsCastAcrossDroppedFights()
     {
         var run = Run(Hero(), seconds: 290, skills: [Burst]);
 
-        Assert.Equal(38, run.Summary.Fights);
-        Assert.Equal(3, run.Events.OfType<SkillEvent>().Count());
-        Assert.Equal(38, run.Summary.SkillsCast);
-        Assert.Equal(91 - 3 * 5, run.Character.ManaPoints);
+        Assert.Equal(40, run.Summary.Fights);
+        Assert.Equal(5, run.Events.OfType<SkillEvent>().Count());
+        Assert.Equal(40, run.Summary.SkillsCast);
+        Assert.Equal(91 - 5 * 5, run.Character.ManaPoints);
     }
 
     // 施毒每回合結束的持續傷害不算施放：施放次數只數發動（怪物 1000 血，第 1 回合打不倒，才有持續傷害）
@@ -874,13 +875,14 @@ public class AdventureSimulatorTests
         Assert.NotEmpty(run.Events.OfType<PetAttackEvent>());
     }
 
-    // 代擋量 1：每場第一次代擋就退場（之後不再代擋），但下一場重新建立、又能代擋一次 → 不只一次退場，且各在不同場次
+    // 代擋量 1：每場第一次代擋就退場（之後不再代擋），但下一場重新建立、又能代擋一次 → 不只一次退場，且各在不同場次。
+    // 推進 30 秒，每一場都在事件窗口內
     [Fact]
     public void Adventure_PetGuardResetsEachFight()
     {
         var pet = TestPets.Create("小雪", "test-sprite", defense: 1, spirit: 255, intimacy: 255);
 
-        var run = RunWithPet(Hero(), seconds: 60, pet, new SeededRandom(7));
+        var run = RunWithPet(Hero(), seconds: 30, pet, new SeededRandom(7));
 
         var guardsPerFight = new List<int>();
         foreach (var battleEvent in run.Events)
@@ -1303,5 +1305,31 @@ public class AdventureSimulatorTests
 
         Assert.Equal([(typeof(RestEvent), 0.0), (typeof(EncounterEvent), 20.0)], dead.Events.Take(2).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
         Assert.Equal([(typeof(RestEvent), 0.0), (typeof(EncounterEvent), 10.0)], wounded.Events.Take(2).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+    }
+
+    // 被 brute 打倒（同 Adventure_CountsLossWithoutReward）：最後一個動作做完在 2.0，住宿就從 2.0 開始、等 20 秒，下一個遭遇在 22.0
+    [Fact]
+    public void Rest_starts_when_a_lost_fight_ends()
+    {
+        var run = Run(Hero(), seconds: 3, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
+
+        Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20), run.Events.OfType<RestEvent>().Single());
+        Assert.Equal(22.0, run.ConsumedSeconds, 9);
+    }
+
+    // 生命 2（HpMax 100、門檻 15）、HP 20 開打不住宿；biter（hp 300）挨一下沒死，暴擊 A 13.2 回敬讓 HP 掉到門檻下，第 2 回合被打倒。
+    // 打贏後要住宿：住宿從戰鬥結束那一刻開始、等 10 秒，下一個遭遇在結束後 10 秒
+    [Fact]
+    public void Rest_after_a_won_fight_replaces_the_interval()
+    {
+        var hero = Hero() with { Base = Hero().Base with { Life = 2 }, HealthPoints = 20 };
+
+        var run = Run(hero, seconds: 4, monsters: Monster("biter", hp: 300, at: 11, df: 1));
+
+        var fightEnd = run.Events.OfType<DefeatEvent>().First().AtSeconds + 0.5;
+        Assert.Equal(CombatSide.Monster, run.Events.OfType<DefeatEvent>().First().Loser);
+        Assert.InRange(run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter, 1, 14);
+        Assert.Equal(new RestEvent(fightEnd, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10), run.Events.OfType<RestEvent>().Single());
+        Assert.Equal(fightEnd + 10, run.ConsumedSeconds, 9);
     }
 }
