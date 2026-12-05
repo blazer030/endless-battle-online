@@ -11,6 +11,7 @@ import {
 } from "../../game/stageModel"
 import {
   AdventureActionMilliseconds,
+  DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   MonsterFadeMilliseconds,
@@ -115,6 +116,8 @@ const NextFightPlate = ({ nextFight }: { nextFight: StageNextFight }) => {
 const durations = {
   "--adventure-action-duration": `${AdventureActionMilliseconds}ms`,
   "--adventure-drop-duration": `${DropFloatMilliseconds}ms`,
+  // 掉落飄完一趟經過幾個間隔：每個間隔升過一個字高（加一點空隙），下一筆出現時前一筆已讓開
+  "--adventure-drop-intervals": DropFloatMilliseconds / DropFloatIntervalMilliseconds,
   "--adventure-level-up-duration": `${LevelUpMilliseconds}ms`,
   "--adventure-monster-fade-duration": `${MonsterFadeMilliseconds}ms`,
   "--adventure-next-fight-fade-duration": `${NextFightFadeInMilliseconds}ms`,
@@ -360,7 +363,10 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
         <div className="adventure-drops">
           {drops.map(({ id, cue }) =>
             cue.type === "drop" ? (
-              <span key={id} style={{ "--drop-order": cue.order } as CSSProperties}>
+              <span
+                key={id}
+                style={{ "--drop-delay": `${cue.delayMilliseconds}ms` } as CSSProperties}
+              >
                 {dropLabel(cue)}
               </span>
             ) : null,

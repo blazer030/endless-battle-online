@@ -6,7 +6,9 @@ import {
   restPlate,
   stageAfterMove,
   stageCuesFor,
+  stageCuesForBatch,
 } from "./stageModel"
+import { DropFloatIntervalMilliseconds } from "../motion/timings"
 import type { StageState } from "./stageModel"
 import type {
   AttackEvent,
@@ -520,8 +522,13 @@ describe("stageCuesFor", () => {
     }
 
     expect(stageCuesFor(reward)).toEqual([
-      { type: "drop", name: "鐵礦石", quantity: 1, order: 0 },
-      { type: "drop", name: "毒蜂的針", quantity: 1, order: 1 },
+      { type: "drop", name: "鐵礦石", quantity: 1, delayMilliseconds: 0 },
+      {
+        type: "drop",
+        name: "毒蜂的針",
+        quantity: 1,
+        delayMilliseconds: DropFloatIntervalMilliseconds,
+      },
     ])
   })
 
@@ -541,8 +548,34 @@ describe("stageCuesFor", () => {
 
     const cues = stageCuesFor(reward)
 
-    expect(cues).toEqual([{ type: "drop", name: "鐵礦石", quantity: 1, order: 0 }])
+    expect(cues).toEqual([{ type: "drop", name: "鐵礦石", quantity: 1, delayMilliseconds: 0 }])
     expect(cues.map((cue) => (cue.type === "drop" ? dropLabel(cue) : null))).toEqual(["鐵礦石"])
+  })
+
+  // 規格 Many rewards played in one frame：同一幀兩場共 9 種掉落，整批一筆接一筆，各差一個間隔、不帶位置
+  it("stageCuesForBatch_ManyDrops_FollowOneAnotherAnIntervalApart", () => {
+    const rewardWith = (names: string[]): BattleEvent => ({
+      type: "reward",
+      experience: 5,
+      money: 3,
+      jobExperience: 1,
+      drops: names.map((name) => ({ itemId: `item-${name}`, name, quantity: 1, discarded: false })),
+      atSeconds: 2,
+    })
+
+    const cues = stageCuesForBatch([
+      rewardWith(["一", "二", "三", "四"]),
+      rewardWith(["五", "六", "七", "八", "九"]),
+    ])
+
+    expect(cues).toEqual(
+      ["一", "二", "三", "四", "五", "六", "七", "八", "九"].map((name, index) => ({
+        type: "drop",
+        name,
+        quantity: 1,
+        delayMilliseconds: index * DropFloatIntervalMilliseconds,
+      })),
+    )
   })
 
   // 規格 The same item dropped twice
@@ -558,8 +591,13 @@ describe("stageCuesFor", () => {
     }
 
     expect(stageCuesFor(reward)).toEqual([
-      { type: "drop", name: "鐵礦石", quantity: 2, order: 0 },
-      { type: "drop", name: "毒蜂的針", quantity: 1, order: 1 },
+      { type: "drop", name: "鐵礦石", quantity: 2, delayMilliseconds: 0 },
+      {
+        type: "drop",
+        name: "毒蜂的針",
+        quantity: 1,
+        delayMilliseconds: DropFloatIntervalMilliseconds,
+      },
     ])
   })
 

@@ -1,5 +1,6 @@
 import type { BattleEvent, Drop, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
 import { formatNumber } from "./format"
+import { DropFloatIntervalMilliseconds } from "../motion/timings"
 
 export type StageState = {
   monsterId: string | null
@@ -215,8 +216,9 @@ export type StageCue =
   // 喝藥的實際回復量（0 的那項不顯示）；寵物代擋顯示擋下的傷害，retired 時寵物淡出
   | { type: "potion"; healthPoints: number; manaPoints: number }
   | { type: "petGuard"; blocked: number; retired: boolean }
-  // 掉落逐一飄起（丟掉的不算，同種合併）；order 是這次獎勵裡的序號，決定飄字的位置；緞帶是任務達成與捕捉成功
-  | { type: "drop"; name: string; quantity: number; order: number }
+  // 掉落逐一飄起（丟掉的不算，同種合併）：delayMilliseconds 是交給舞台後過多久才飄起，
+  // 由 stageCuesForBatch 依整批的順序決定。緞帶是任務達成與捕捉成功
+  | { type: "drop"; name: string; quantity: number; delayMilliseconds: number }
   | { type: "ribbon"; title: "任務達成" | "捕捉成功"; detail: string }
   | { type: "skill"; skillId: string; name: string }
   | { type: "levelUp" | "escape" | "timeout" }
@@ -237,7 +239,29 @@ const groupDrops = (drops: readonly Drop[]) => {
 export const dropLabel = ({ name, quantity }: { name: string; quantity: number }) =>
   quantity > 1 ? `${name} ×${quantity}` : name
 
-export const stageCuesFor = (event: BattleEvent): StageCue[] => {
+// 一批同時交給舞台的事件（一場獎勵，或分頁從背景回來時同一幀交出的好幾場）：
+// 掉落照整批的順序一筆接一筆，每筆比前一筆晚一個間隔
+export const stageCuesForBatch = (events: readonly BattleEvent[]): StageCue[] => {
+  const cues: StageCue[] = []
+  let drops = 0
+  for (const event of events) {
+    if (event.type === "reward") {
+      for (const drop of groupDrops(event.drops)) {
+        cues.push({
+          type: "drop",
+          ...drop,
+          delayMilliseconds: drops * DropFloatIntervalMilliseconds,
+        })
+        drops += 1
+      }
+    } else cues.push(...eventCues(event))
+  }
+  return cues
+}
+
+export const stageCuesFor = (event: BattleEvent): StageCue[] => stageCuesForBatch([event])
+
+const eventCues = (event: BattleEvent): StageCue[] => {
   switch (event.type) {
     case "attack":
       if (event.stunned) return []
@@ -264,8 +288,9 @@ export const stageCuesFor = (event: BattleEvent): StageCue[] => {
       return [
         { type: "petAttack", damage: event.hit ? event.damage : null, critical: event.critical },
       ]
+    // 掉落要照整批排先後，由 stageCuesForBatch 處理
     case "reward":
-      return groupDrops(event.drops).map((drop, order) => ({ type: "drop", ...drop, order }))
+      return []
     case "mission":
       return missionAchieved(event)
         ? [{ type: "ribbon", title: "任務達成", detail: event.title }]

@@ -384,20 +384,21 @@ img.adventure-hero--hit {
   filter: drop-shadow(0 0 10px rgb(var(--adventure-hero-glow-rgb) / 0.95));
 }
 
-/* 掉落：道具名從怪物身上一個一個飄起，左右錯開 */
+/* 掉落：道具名從怪物身上同一處一個一個飄起 */
 .adventure-drops {
   position: absolute;
   left: 236px;
-  top: calc(var(--adventure-ground-line) - 70px);
+  top: calc(var(--adventure-ground-line) - 44px);
   width: 150px;
   display: flex;
   justify-content: center;
 }
 
-/* 每筆依這次獎勵裡的序號往下排一格：後出現的上升得比較少，相鄰兩筆的距離不會小於一格 */
+/* 每筆比前一筆晚一個間隔（--drop-delay），整段等速上升：每個間隔升過一個字高加 2px，
+   下一筆出現時前一筆已讓開，淡出時也不減速，不會被追上；起點在狀態框上緣（地面線下 16px）之上 */
 .adventure-drops span {
   position: absolute;
-  top: calc(var(--drop-order, 0) * 16px);
+  top: 0;
   white-space: nowrap;
   font-size: 14px;
   line-height: 1;
@@ -408,26 +409,25 @@ img.adventure-hero--hit {
     0 0 2px var(--adventure-drop-edge),
     0 0 2px var(--adventure-drop-edge),
     0 1px 2px var(--adventure-drop-edge);
-  animation: adventure-drop var(--adventure-drop-duration) forwards;
+  /* 延後期間停在起點（透明） */
+  animation: adventure-drop var(--adventure-drop-duration) linear var(--drop-delay, 0ms) both;
 }
 
 @keyframes adventure-drop {
   0% {
     opacity: 0;
-    transform: translateY(10px);
-  }
-  10% {
-    opacity: 1;
     transform: translateY(0);
   }
+  10%,
   60% {
     opacity: 1;
-    transform: translateY(-46px);
   }
-  75%,
+  75% {
+    opacity: 0;
+  }
   100% {
     opacity: 0;
-    transform: translateY(-54px);
+    transform: translateY(calc(-1 * (1em + 2px) * var(--adventure-drop-intervals)));
   }
 }
 

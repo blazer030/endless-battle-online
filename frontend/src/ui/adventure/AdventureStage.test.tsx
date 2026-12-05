@@ -7,6 +7,7 @@ import { AdventureStage } from "./AdventureStage"
 import {
   AdventureActionMilliseconds,
   DropFloatIntervalMilliseconds,
+  DropFloatMilliseconds,
   LevelUpMilliseconds,
   PetRetireMilliseconds,
   RibbonMilliseconds,
@@ -17,6 +18,15 @@ import { attack, encounter, heroSkill, levelUp, reward } from "./testing"
 
 const stage: { play: (events: readonly BattleEvent[]) => void } = { play: () => {} }
 const play = (events: readonly BattleEvent[]) => stage.play(events)
+
+// 舞台上的掉落飄字：名稱與延後多久飄起
+const dropLabels = () =>
+  [...document.querySelectorAll<HTMLElement>(".adventure-drops span")].map((label) => ({
+    name: label.textContent,
+    delay: label.style.getPropertyValue("--drop-delay"),
+  }))
+
+const afterIntervals = (count: number) => `${count * DropFloatIntervalMilliseconds}ms`
 
 // 照冒險頁的接法：事件改舞台狀態，再排出一次性的提示
 const Harness = ({ passExpired = false }: { passExpired?: boolean }) => {
@@ -129,10 +139,11 @@ describe("AdventureStage", () => {
 
     act(() => play([reward({ drops: [drop("item-1", "鐵礦石"), drop("item-2", "毒蜂的針")] })]))
 
-    expect(screen.getByText("鐵礦石")).toBeInTheDocument()
-    expect(screen.queryByText("毒蜂的針")).not.toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(DropFloatIntervalMilliseconds))
-    expect(screen.getByText("毒蜂的針")).toBeInTheDocument()
+    // 第二筆晚一個間隔飄起（CSS 延後）
+    expect(dropLabels()).toEqual([
+      { name: "鐵礦石", delay: afterIntervals(0) },
+      { name: "毒蜂的針", delay: afterIntervals(1) },
+    ])
   })
 
   // 規格 The same item dropped twice：同種合併成「名稱 ×N」，被丟棄的不顯示
@@ -166,15 +177,11 @@ describe("AdventureStage", () => {
     expect(labels).toEqual(["鐵礦石 ×2", "毒蜂的針"])
   })
 
-  // 分頁從背景回來時一次交出好幾場：各場的掉落接著前一場排，不疊在同一個位置
+  // 分頁從背景回來時一次交出好幾場：各場的掉落接著前一場排，依序延後飄起
   it("AdventureStage_DropsOfSeveralRewardsInOneBatch_FollowOneAnother", () => {
     renderStage()
     act(() => play([encounter()]))
     const drop = (itemId: string, name: string) => ({ itemId, name, quantity: 1, discarded: false })
-    const labels = () =>
-      [...document.querySelectorAll<HTMLElement>(".adventure-drops span")].map(
-        (label) => `${label.textContent} ${label.style.getPropertyValue("--drop-order")}`,
-      )
 
     act(() =>
       play([
@@ -184,11 +191,41 @@ describe("AdventureStage", () => {
       ]),
     )
 
-    expect(labels()).toEqual(["鐵礦石 0"])
-    act(() => vi.advanceTimersByTime(DropFloatIntervalMilliseconds))
-    expect(labels()).toEqual(["鐵礦石 0", "毒蜂的針 1"])
-    act(() => vi.advanceTimersByTime(DropFloatIntervalMilliseconds))
-    expect(labels()).toEqual(["鐵礦石 0", "毒蜂的針 1", "香菇 2"])
+    expect(dropLabels()).toEqual([
+      { name: "鐵礦石", delay: afterIntervals(0) },
+      { name: "毒蜂的針", delay: afterIntervals(1) },
+      { name: "香菇", delay: afterIntervals(2) },
+    ])
+    // 每筆留到自己飄完：最後一筆比第一筆晚兩個間隔收掉
+    act(() => vi.advanceTimersByTime(DropFloatMilliseconds))
+    expect(dropLabels().map(({ name }) => name)).toEqual(["毒蜂的針", "香菇"])
+    act(() => vi.advanceTimersByTime(DropFloatIntervalMilliseconds * 2))
+    expect(dropLabels()).toEqual([])
+  })
+
+  // 規格 Many rewards played in one frame：一筆接一筆，各差一個間隔，每筆留到自己飄完
+  it("AdventureStage_ManyDropsInOneFrame_FollowOneAnotherAnIntervalApart", () => {
+    renderStage()
+    act(() => play([encounter()]))
+    const names = ["一", "二", "三", "四", "五", "六", "七", "八", "九"]
+    const drops = names.map((name, index) => ({
+      itemId: `item-${index + 1}`,
+      name,
+      quantity: 1,
+      discarded: false,
+    }))
+
+    act(() =>
+      play([reward({ drops: drops.slice(0, 4) }), encounter(), reward({ drops: drops.slice(4) })]),
+    )
+
+    expect(dropLabels()).toEqual(
+      names.map((name, index) => ({ name, delay: afterIntervals(index) })),
+    )
+    act(() => vi.advanceTimersByTime(8 * DropFloatIntervalMilliseconds + DropFloatMilliseconds - 1))
+    expect(dropLabels().map(({ name }) => name)).toEqual(["九"])
+    act(() => vi.advanceTimersByTime(1))
+    expect(dropLabels()).toEqual([])
   })
 
   it("AdventureStage_ShowsLevelUpOverTheHero_ForAWhile", () => {

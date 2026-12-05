@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import type { BattleEvent } from "../../game/battleEvents"
-import { stageCuesFor, type StageCue } from "../../game/stageModel"
+import { stageCuesForBatch, type StageCue } from "../../game/stageModel"
 import {
   AdventureActionMilliseconds,
-  DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   PetRetireMilliseconds,
@@ -13,11 +12,11 @@ import {
 } from "../../motion/timings"
 import type { StageMark } from "./AdventureStage"
 
-// 出手、技能牌留一回合；飄字留到飄完
+// 出手、技能牌留一回合；飄字留到飄完（掉落從延後結束起算）
 const markMilliseconds = (cue: StageCue) => {
   switch (cue.type) {
     case "drop":
-      return DropFloatMilliseconds
+      return cue.delayMilliseconds + DropFloatMilliseconds
     case "levelUp":
       return LevelUpMilliseconds
     case "skill":
@@ -60,20 +59,9 @@ export const useStageMarks = () => {
       setMarks((current) => current.filter((mark) => mark.id !== id)),
     )
   }
+  // 一批的提示一起放上舞台；掉落的先後由 CSS 延後，計時器擠在一起時也不會同時飄起
   const show = (events: readonly BattleEvent[]) => {
-    // 同一批的掉落依序出現、往下排：分頁從背景回來一次交出好幾場時，後一場接著前一場排，不疊在一起
-    let drops = 0
-    for (const event of events) {
-      for (const cue of stageCuesFor(event)) {
-        if (cue.type !== "drop") add(cue)
-        else {
-          const ordered = { ...cue, order: drops }
-          if (drops === 0) add(ordered)
-          else later(drops * DropFloatIntervalMilliseconds, () => add(ordered))
-          drops += 1
-        }
-      }
-    }
+    for (const cue of stageCuesForBatch(events)) add(cue)
   }
   // 移動後舊地區的提示全部收掉
   const clear = () => {
