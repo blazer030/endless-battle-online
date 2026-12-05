@@ -65,4 +65,5 @@
 - [x] 7.4 [after: 7.3] 實機確認：倒下後休息牌數到一半時換地點——地點列換成新地點、主角仍倒下、休息牌接著數，數完才出現下一隻；「下一場」倒數時換地點同樣接著數。
 - [x] 7.5 [after: 7.4] `./scripts/check.sh` exit 0。
 - [x] 7.7 （A move keeps the wait in view）移動後剩餘秒數走完就立刻送一次 advance，不等下一次輪詢；倒數牌最低停在 1。主 session 2026-12-05 實機：倒下 14 時移動、回應 11.59 秒，牌從 12 數到 0 後停了約 8 秒才出現下一隻（輪詢 10 秒一次，等待結束時沒有請求）。送請求仍走 `useAdventureLoop` 唯一的 `send`（不會跟輪詢重複送）；離開頁面或再移動時取消。驗證：`useAdventureLoop` 測試新增 `sends an advance when the wait left after a move runs out`，`AdventureStage.test.tsx` 新增 `a restored countdown stops at 1`。
-- [ ] 7.8 [after: 7.7] 實機確認：倒下時移動，牌數到 1 之後 1 秒內出現下一隻；`./scripts/check.sh` exit 0。
+- [ ] 7.9 [after: 7.7] （The adventure screen counts down to the next fight）不只移動後的第一次：收到的事件都播完、收尾的等待走完、佇列裡沒有下一批時，立刻送一次 advance（走 `useAdventureLoop` 唯一的 `send`，輪詢保留當後備；同一段等待只送一次，請求失敗或沒有新事件時交回輪詢，不連續重送）。EBO-dev 2026-12-05 實機：移動後每次「下一場 1」之後停 3～5 秒才出下一隻。7.7 的「移動後等待走完送 advance」併進這個通則，不留兩套。驗證：`useAdventureLoop` 測試新增 `sends an advance when the played timeline runs out`、`does not resend when the advance brings no events`；7.7 的測試照樣通過。
+- [ ] 7.8 [after: 7.9] 實機確認：倒下時移動，牌數到 1 之後 1.5 秒內出現下一隻（「1」本身停 1 秒，加請求來回）；移動後連續看 5 場，每次「下一場 1」之後也在 1.5 秒內出現下一隻；`./scripts/check.sh` exit 0。

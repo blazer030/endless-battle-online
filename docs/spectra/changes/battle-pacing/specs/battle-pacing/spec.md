@@ -128,7 +128,7 @@ On the adventure screen the animations that show one action — the hero's and t
 
 ### Requirement: The adventure screen counts down to the next fight
 
-While an interval event is being played the adventure screen SHALL show a plate between the hero and the monster's place reading 「下一場」 with the seconds left, starting from the event's wait and decreasing by one each second. The plate SHALL be removed when the next encounter, NPC encounter or rest is played. The plate SHALL NOT be shown while a rest plate is shown.
+While an interval event is being played the adventure screen SHALL show a plate between the hero and the monster's place reading 「下一場」 with the seconds left, starting from the event's wait and decreasing by one each second. The plate SHALL be removed when the next encounter, NPC encounter or rest is played. The plate SHALL NOT be shown while a rest plate is shown. Whenever everything received has been played, the wait that closes it has run out and nothing further is queued, the screen SHALL request an advance at once instead of waiting for the next polling interval, so that the next encounter follows the countdown; the polling interval remains as the fallback.
 
 #### Scenario: Counting down after a monster is defeated
 
@@ -139,6 +139,11 @@ While an interval event is being played the adventure screen SHALL show a plate 
 
 - **WHEN** one advance response ends with an interval event with a wait of 5 seconds and the next response, already received, begins with an encounter
 - **THEN** that encounter is played 5 seconds after the interval event, not sooner
+
+#### Scenario: The next fight is fetched when the countdown ends
+
+- **WHEN** the last event received is an interval with a wait of 5 seconds, nothing else is queued, and the next polling interval is 4 seconds after that wait ends
+- **THEN** an advance is sent when the wait ends and the encounter from that response is played without waiting for the polling interval
 
 #### Scenario: A defeated hero sees only the rest plate
 
