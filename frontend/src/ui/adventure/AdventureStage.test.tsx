@@ -551,6 +551,19 @@ describe("AdventureStage", () => {
     expect(hero()).not.toHaveClass("adventure-hero--escaping")
   })
 
+  // 規格 The hero's shadow leaves with an escaping hero
+  it("AdventureStage_TheHerosShadowLeavesWithTheHero_UntilTheNextEncounter", () => {
+    const { container } = renderStage()
+    act(() => play([encounter()]))
+    const shadow = () => container.querySelector(".adventure-shadow--hero")
+
+    act(() => play([{ type: "escape", atSeconds: 1 }]))
+    expect(shadow()).toHaveClass("adventure-shadow--escaping")
+
+    act(() => play([encounter()]))
+    expect(shadow()).not.toHaveClass("adventure-shadow--escaping")
+  })
+
   // 出手提示 0.8 秒後過期，帶倒下、逃跑、退場的那一層不能重掛，否則淡出會從頭再播一次
   const petAttack: BattleEvent = {
     type: "petAttack",

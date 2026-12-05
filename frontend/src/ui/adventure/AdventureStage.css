@@ -712,6 +712,24 @@ img.adventure-pet--guarding {
   }
 }
 
+/* 影子跟著主角往左離開、一起淡掉 */
+.adventure-shadow--escaping {
+  animation: adventure-shadow-escape var(--adventure-fight-interval-duration) forwards;
+}
+
+@keyframes adventure-shadow-escape {
+  0%,
+  20% {
+    transform: none;
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateX(-130px);
+    opacity: 0;
+  }
+}
+
 .adventure-dust {
   position: absolute;
   left: 40px;

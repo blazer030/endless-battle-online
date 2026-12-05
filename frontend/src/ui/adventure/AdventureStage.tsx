@@ -159,7 +159,9 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
       className={`adventure-stage${petName === null ? "" : " adventure-stage--pet"}${standingOff ? " adventure-stage--stand-off" : ""}`}
       style={durations}
     >
-      <i className="adventure-shadow adventure-shadow--hero" />
+      <i
+        className={`adventure-shadow adventure-shadow--hero${state.playerEscaped ? " adventure-shadow--escaping" : ""}`}
+      />
       <div
         className={`adventure-hero${leveledUp ? " adventure-hero--leveled" : ""}${state.playerDown ? " adventure-hero--down" : ""}${state.playerEscaped ? " adventure-hero--escaping" : ""}${healing ? " adventure-hero--healing" : ""}`}
       >
