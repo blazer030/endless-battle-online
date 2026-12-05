@@ -868,7 +868,7 @@ test("Use_ShowsWhatTheBoxGave", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("使用了 魔石寶箱：獲得 紅魔石、藍魔石")
 })
 
-// 規格 Scenario「Using an item keeps the settled report for the adventure screen」
+// 規格 adventure-screen「An offline report from using an item is shown on entering the adventure」
 test("Use_HandsOverTheSettledTimeAway", async () => {
   const elixir = makeBagItem({
     inventoryId: 61,
