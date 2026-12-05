@@ -57,6 +57,24 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(character.ToString(), me.ToString());
     }
 
+    // 新角色先住宿 10 秒再開打；不用住宿的一場打完後有間隔事件（等 5 秒），下一個遭遇就在它之後 5 秒
+    [Fact]
+    public async Task Advance_reports_the_interval_before_the_next_fight()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(30));
+
+        var body = await AdvanceAsync(client);
+
+        var events = body.GetProperty("events").EnumerateArray().ToList();
+        var interval = events.FindIndex(battleEvent => battleEvent.GetProperty("type").GetString() == "interval");
+        Assert.True(interval >= 0);
+        Assert.Equal(5, events[interval].GetProperty("waitSeconds").GetDouble());
+        var next = events.Skip(interval + 1).First(battleEvent => battleEvent.GetProperty("type").GetString() is "encounter" or "npc");
+        Assert.Equal(events[interval].GetProperty("atSeconds").GetDouble() + 5, next.GetProperty("atSeconds").GetDouble(), 9);
+    }
+
     // 10 秒都在事件窗口內，每次住宿都有事件；新角色一開始就先住宿
     [Fact]
     public async Task Advance_SummaryIncludesRestCounts()

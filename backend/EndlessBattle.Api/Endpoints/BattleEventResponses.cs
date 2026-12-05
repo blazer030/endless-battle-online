@@ -15,6 +15,7 @@ namespace EndlessBattle.Api.Endpoints;
 [JsonDerivedType(typeof(RewardEventResponse), "reward")]
 [JsonDerivedType(typeof(LevelUpEventResponse), "levelUp")]
 [JsonDerivedType(typeof(RestEventResponse), "rest")]
+[JsonDerivedType(typeof(IntervalEventResponse), "interval")]
 [JsonDerivedType(typeof(MissionProgressEventResponse), "mission")]
 [JsonDerivedType(typeof(NpcEncounterEventResponse), "npc")]
 [JsonDerivedType(typeof(PetGuardEventResponse), "petGuard")]
@@ -87,6 +88,7 @@ public abstract record BattleEventResponse(double AtSeconds)
                 levelUp.Growth.Charisma,
                 levelUp.Growth.Faith)),
         RestEvent rest => new RestEventResponse(rest.AtSeconds, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds),
+        IntervalEvent interval => new IntervalEventResponse(interval.AtSeconds, interval.WaitSeconds),
         MissionProgressEvent mission => new MissionProgressEventResponse(
             mission.AtSeconds,
             mission.MissionId,
@@ -173,6 +175,8 @@ public sealed record DropResponse(string ItemId, string Name, int Quantity, bool
 public sealed record LevelUpEventResponse(double AtSeconds, int NewLevel, BaseStatsResponse Growth) : BattleEventResponse(AtSeconds);
 
 public sealed record RestEventResponse(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds) : BattleEventResponse(AtSeconds);
+
+public sealed record IntervalEventResponse(double AtSeconds, double WaitSeconds) : BattleEventResponse(AtSeconds);
 
 // RequiresDelivery：擊殺滿了仍要交付；Completed：擊殺目標都滿了；SkillTooLow：技能等級不夠還不能回報
 public sealed record MissionProgressEventResponse(

@@ -1834,6 +1834,9 @@
             "$ref": "#/components/schemas/BattleEventResponseRestEventResponse"
           },
           {
+            "$ref": "#/components/schemas/BattleEventResponseIntervalEventResponse"
+          },
+          {
             "$ref": "#/components/schemas/BattleEventResponseMissionProgressEventResponse"
           },
           {
@@ -1865,6 +1868,7 @@
             "reward": "#/components/schemas/BattleEventResponseRewardEventResponse",
             "levelUp": "#/components/schemas/BattleEventResponseLevelUpEventResponse",
             "rest": "#/components/schemas/BattleEventResponseRestEventResponse",
+            "interval": "#/components/schemas/BattleEventResponseIntervalEventResponse",
             "mission": "#/components/schemas/BattleEventResponseMissionProgressEventResponse",
             "npc": "#/components/schemas/BattleEventResponseNpcEncounterEventResponse",
             "petGuard": "#/components/schemas/BattleEventResponsePetGuardEventResponse",
@@ -2083,6 +2087,28 @@
               "escape"
             ],
             "type": "string"
+          },
+          "atSeconds": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BattleEventResponseIntervalEventResponse": {
+        "required": [
+          "waitSeconds",
+          "atSeconds"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "interval"
+            ],
+            "type": "string"
+          },
+          "waitSeconds": {
+            "type": "number",
+            "format": "double"
           },
           "atSeconds": {
             "type": "number",

@@ -2181,7 +2181,7 @@ export interface components {
             /** Format: int32 */
             faith: number;
         };
-        BattleEventResponse: components["schemas"]["BattleEventResponseEncounterEventResponse"] | components["schemas"]["BattleEventResponseRoundEventResponse"] | components["schemas"]["BattleEventResponseAttackEventResponse"] | components["schemas"]["BattleEventResponseSkillEventResponse"] | components["schemas"]["BattleEventResponsePotionEventResponse"] | components["schemas"]["BattleEventResponseDefeatEventResponse"] | components["schemas"]["BattleEventResponseTimeoutEventResponse"] | components["schemas"]["BattleEventResponseRewardEventResponse"] | components["schemas"]["BattleEventResponseLevelUpEventResponse"] | components["schemas"]["BattleEventResponseRestEventResponse"] | components["schemas"]["BattleEventResponseMissionProgressEventResponse"] | components["schemas"]["BattleEventResponseNpcEncounterEventResponse"] | components["schemas"]["BattleEventResponsePetGuardEventResponse"] | components["schemas"]["BattleEventResponsePetAttackEventResponse"] | components["schemas"]["BattleEventResponseCaptureEventResponse"] | components["schemas"]["BattleEventResponseEscapeEventResponse"];
+        BattleEventResponse: components["schemas"]["BattleEventResponseEncounterEventResponse"] | components["schemas"]["BattleEventResponseRoundEventResponse"] | components["schemas"]["BattleEventResponseAttackEventResponse"] | components["schemas"]["BattleEventResponseSkillEventResponse"] | components["schemas"]["BattleEventResponsePotionEventResponse"] | components["schemas"]["BattleEventResponseDefeatEventResponse"] | components["schemas"]["BattleEventResponseTimeoutEventResponse"] | components["schemas"]["BattleEventResponseRewardEventResponse"] | components["schemas"]["BattleEventResponseLevelUpEventResponse"] | components["schemas"]["BattleEventResponseRestEventResponse"] | components["schemas"]["BattleEventResponseIntervalEventResponse"] | components["schemas"]["BattleEventResponseMissionProgressEventResponse"] | components["schemas"]["BattleEventResponseNpcEncounterEventResponse"] | components["schemas"]["BattleEventResponsePetGuardEventResponse"] | components["schemas"]["BattleEventResponsePetAttackEventResponse"] | components["schemas"]["BattleEventResponseCaptureEventResponse"] | components["schemas"]["BattleEventResponseEscapeEventResponse"];
         BattleEventResponseAttackEventResponse: {
             /** @enum {string} */
             type?: "attack";
@@ -2247,6 +2247,14 @@ export interface components {
         BattleEventResponseEscapeEventResponse: {
             /** @enum {string} */
             type?: "escape";
+            /** Format: double */
+            atSeconds: number;
+        };
+        BattleEventResponseIntervalEventResponse: {
+            /** @enum {string} */
+            type?: "interval";
+            /** Format: double */
+            waitSeconds: number;
             /** Format: double */
             atSeconds: number;
         };

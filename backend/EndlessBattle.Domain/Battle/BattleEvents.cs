@@ -75,6 +75,9 @@ public sealed record LevelUpEvent(double AtSeconds, int NewLevel, BaseStats Grow
 
 public sealed record RestEvent(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds) : BattleEvent(AtSeconds);
 
+// 等下一場的間隔：戰鬥結束或 NPC 遭遇的時刻開始，等 WaitSeconds 才有下一個遭遇；接著住宿時沒有這個事件
+public sealed record IntervalEvent(double AtSeconds, double WaitSeconds) : BattleEvent(AtSeconds);
+
 // 遇到 NPC：不戰鬥、沒有報酬；任務目標未滿時，後面緊接 MissionProgressEvent。Message 是原版訊息，可以沒有
 public sealed record NpcEncounterEvent(double AtSeconds, string MonsterId, string Name, string? Message) : BattleEvent(AtSeconds);
 

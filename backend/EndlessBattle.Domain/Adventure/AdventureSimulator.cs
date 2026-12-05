@@ -94,6 +94,7 @@ public static class AdventureSimulator
                 {
                     events.Add(new NpcEncounterEvent(cursor, definition.Id, definition.Name, definition.NpcMessage));
                     events.AddRange(ProgressEvents(met, definition, cursor));
+                    events.Add(new IntervalEvent(cursor, BattleTiming.FightIntervalSeconds));
                 }
 
                 cursor += BattleTiming.FightIntervalSeconds;
@@ -228,6 +229,11 @@ public static class AdventureSimulator
             cursor += outcome.DurationSeconds;
             if (!NeedsRest(character))
             {
+                if (keepEvents)
+                {
+                    events.Add(new IntervalEvent(cursor, BattleTiming.FightIntervalSeconds));
+                }
+
                 cursor += BattleTiming.FightIntervalSeconds;
             }
         }

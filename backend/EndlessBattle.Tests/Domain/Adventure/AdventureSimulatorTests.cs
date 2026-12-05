@@ -618,7 +618,8 @@ public class AdventureSimulatorTests
         Assert.Collection(
             run.Events,
             first => Assert.Equal(new NpcEncounterEvent(0, "npc", "信使", "我是信使"), first),
-            second => Assert.Equal(new MissionProgressEvent(0, "visit", "拜訪", "npc", "信使", 1, 1, false, true, false), second));
+            second => Assert.Equal(new MissionProgressEvent(0, "visit", "拜訪", "npc", "信使", 1, 1, false, true, false), second),
+            third => Assert.Equal(new IntervalEvent(0, WaitSeconds: 5), third));
         Assert.Equal((0, 0, 0, 0L, 0L, 1), (run.Summary.Fights, run.Summary.Wins, run.Summary.Losses, run.Summary.Experience, run.Summary.Money, run.Summary.MissionKills));
         Assert.Equal(hero, run.Character);
         TrackedMissions.AssertSame([Visit().WithProgress(1)], run.Missions);
@@ -632,7 +633,7 @@ public class AdventureSimulatorTests
 
         var run = RunWithMissions(Hero(), seconds: 1, [mission], monsters: Npc());
 
-        Assert.IsType<NpcEncounterEvent>(Assert.Single(run.Events));
+        Assert.Equal([typeof(NpcEncounterEvent), typeof(IntervalEvent)], run.Events.Select(battleEvent => battleEvent.GetType()));
         Assert.Equal(0, run.Summary.MissionKills);
     }
 
@@ -1331,5 +1332,47 @@ public class AdventureSimulatorTests
         Assert.InRange(run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter, 1, 14);
         Assert.Equal(new RestEvent(fightEnd, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10), run.Events.OfType<RestEvent>().Single());
         Assert.Equal(fightEnd + 10, run.ConsumedSeconds, 9);
+    }
+
+    // 每場第一下就打倒 dummy、打完於 1.5：間隔事件在 1.5、等 5 秒，排在下一個遭遇（6.5）之前
+    [Fact]
+    public void Interval_event_follows_a_fight_that_needs_no_rest()
+    {
+        var run = Run(Hero(), seconds: 7);
+
+        Assert.Equal(
+            [(typeof(IntervalEvent), 1.5), (typeof(EncounterEvent), 6.5)],
+            run.Events.Where(battleEvent => battleEvent is IntervalEvent or EncounterEvent).Skip(1).Take(2).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+        Assert.Equal(new IntervalEvent(1.5, WaitSeconds: 5), run.Events.OfType<IntervalEvent>().First());
+    }
+
+    // 被 brute 打倒：打完直接住宿，沒有間隔事件
+    [Fact]
+    public void No_interval_event_before_a_rest()
+    {
+        var run = Run(Hero(), seconds: 3, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
+
+        Assert.Single(run.Events.OfType<RestEvent>());
+        Assert.Empty(run.Events.OfType<IntervalEvent>());
+    }
+
+    // NPC 遭遇在 0、5、10：每次都在遭遇的時刻發間隔事件
+    [Fact]
+    public void Npc_encounter_reports_its_interval()
+    {
+        var run = RunWithMissions(Hero(), seconds: 12, [Visit(required: 9)], monsters: Npc());
+
+        Assert.Equal([0.0, 5.0, 10.0], run.Events.OfType<IntervalEvent>().Select(interval => interval.AtSeconds));
+        Assert.All(run.Events.OfType<IntervalEvent>(), interval => Assert.Equal(5, interval.WaitSeconds));
+    }
+
+    // 每場 6.5 秒：遭遇在 0、6.5、13、19.5、26、32.5。推進 37 秒、窗口從 7 秒起：6.5 開打的那一場在窗口外，
+    // 它在 8.0 的間隔事件雖然晚於 7 秒，也跟著那一場略去
+    [Fact]
+    public void Interval_event_is_dropped_with_a_fight_outside_the_window()
+    {
+        var run = Run(Hero(), seconds: 37);
+
+        Assert.Equal([14.5, 21.0, 27.5, 34.0], run.Events.OfType<IntervalEvent>().Select(interval => interval.AtSeconds));
     }
 }
