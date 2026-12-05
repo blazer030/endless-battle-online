@@ -8,7 +8,9 @@ How long a fight and the pauses around it take: each action in a fight, the dela
 
 Within one fight the encounter event SHALL be at second 0 and the first round SHALL begin 1 second later. From then on every action SHALL take 0.5 seconds: an action's event time SHALL be the end of the previous action, across round boundaries as well, so a round with more actions lasts longer. A round event SHALL carry the time at which its round begins and SHALL take no time.
 
-Each of these SHALL be one action: a supply potion drunk at the start of a round; a successful escape; every skill event recorded before the attacks or at the end of the round, for either side; every damage-over-time skill event; every single hit of an attack, including each hit of a multi-hit attack and an attack lost to a stun; a pet guard, which stands for the monster hit it blocks; a pet attack.
+Each of these SHALL be one action: a supply potion drunk at the start of a round; a successful escape; every skill event recorded before the attacks or at the end of the round, for either side; every damage-over-time skill event; one attack, whether it lands one hit or several, and an attack lost to a stun; a pet guard, which stands for the monster hit it blocks; a pet attack.
+
+The hits of a multi-hit attack SHALL be spread evenly within its 0.5 seconds, the first at the start of the action.
 
 These SHALL take no time and SHALL carry the time of the action they follow: a skill event triggered by a hit, and the defeat event. A timeout event SHALL carry the time at which the last action ends.
 
@@ -41,7 +43,7 @@ The rolls, their order and every value other than the event times SHALL be uncha
 #### Scenario: A multi-hit attack
 
 - **WHEN** the player's attack has three hits and strikes first at second 1.0
-- **THEN** the three hits are at 1.0, 1.5 and 2.0, and the monster's attack is at 2.5
+- **THEN** the three hits are spread evenly within that action, at 1.0, 1.167 and 1.333 (rounded to three decimals), and the monster's attack is at 1.5
 
 #### Scenario: A hit-triggered skill takes no time
 
