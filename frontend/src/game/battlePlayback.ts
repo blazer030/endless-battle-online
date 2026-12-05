@@ -157,6 +157,16 @@ export class BattlePlayback {
     return this.lastReceivedWait
   }
 
+  // 收到的事件與最後的等待走完的時間；0 表示還沒有可接的時間線
+  get timelineEndsAt(): number {
+    return this.timelineEnd
+  }
+
+  // 移動後還要等的時間：下一批從這裡接上，走完就該要下一批
+  waitUntil(milliseconds: number): void {
+    this.timelineEnd = milliseconds
+  }
+
   // 移動後舊地區的戰鬥不再播；增量已含在已確認的角色資料裡，顯示值直接等於它
   discardQueued(): number {
     const discarded = this.pending.length

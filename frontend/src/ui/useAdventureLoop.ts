@@ -39,8 +39,8 @@ export const useAdventureLoop = ({
   const offlineSettled = useRef(false)
   // 移動成功就加一；請求回來時世代已變表示是舊地區的戰鬥，不排進播放佇列
   const generation = useRef(0)
-  // 移動後等待走完就送的那一次；再移動或卸載時取消
-  const waitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 已為哪一段時間線的結尾送過請求；同一段等待只送一次，沒拿到新事件就交回輪詢
+  const fetchedForTimelineEnd = useRef(0)
 
   useEffect(() => {
     latest.current = { api, playback, onItems, onResponse, now }
@@ -90,8 +90,20 @@ export const useAdventureLoop = ({
     let frame = 0
     const tick = () => {
       const { playback, onItems, now } = latest.current
-      const items = playback.takeDue(now())
+      const current = now()
+      const items = playback.takeDue(current)
       if (items.length > 0) onItems(items)
+      // 收到的都播完、最後的等待也走完：馬上要下一批，不等輪詢
+      const end = playback.timelineEndsAt
+      if (
+        end > 0 &&
+        current >= end &&
+        fetchedForTimelineEnd.current !== end &&
+        document.visibilityState !== "hidden"
+      ) {
+        fetchedForTimelineEnd.current = end
+        poll()
+      }
       frame = requestAnimationFrame(tick)
     }
 
@@ -111,7 +123,6 @@ export const useAdventureLoop = ({
     document.addEventListener("visibilitychange", onVisibilityChange)
     return () => {
       clearInterval(interval)
-      if (waitTimer.current !== null) clearTimeout(waitTimer.current)
       cancelAnimationFrame(frame)
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
@@ -126,16 +137,11 @@ export const useAdventureLoop = ({
     [send],
   )
 
-  // 移動後佇列已丟掉、手上沒有下一場：還要等時，等待走完就送一次，不等下一輪輪詢
+  // 移動後佇列已丟掉：還要等時，時間線接在等待結尾，走完就照同一條規則要下一批
   const onMoved = (waitSecondsLeft: number) => {
     generation.current += 1
-    if (waitTimer.current !== null) clearTimeout(waitTimer.current)
-    waitTimer.current = null
-    if (waitSecondsLeft <= 0) return
-    waitTimer.current = setTimeout(() => {
-      waitTimer.current = null
-      send().catch(() => {})
-    }, waitSecondsLeft * 1000)
+    const { playback, now } = latest.current
+    playback.waitUntil(waitSecondsLeft > 0 ? now() + waitSecondsLeft * 1000 : 0)
   }
 
   return { error, offline, onMoved, settle }

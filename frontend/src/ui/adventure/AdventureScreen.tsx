@@ -165,8 +165,8 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
   // 移動成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
   // 還要等時把等待放回舞台接著倒數：移動回應帶的優先，其次是移動前最後收到的
   const moved = ({ character, waitSecondsLeft, waitEvent }: MoveVo) => {
-    movedSignalRef.current(waitSecondsLeft)
     playback.discardQueued()
+    movedSignalRef.current(waitSecondsLeft)
     playback.confirm(character)
     const restored = stageAfterMove(waitEvent ?? playback.lastWait, waitSecondsLeft)
     latestStage.current = restored

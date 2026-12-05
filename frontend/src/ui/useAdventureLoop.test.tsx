@@ -362,6 +362,36 @@ test("adventureLoop_DropsAResponseSentBeforeAMove", async () => {
   expect(onItems).not.toHaveBeenCalled()
 })
 
+// 打完一場、間隔 5 秒（1 秒的戰鬥＋5 秒＝第 6 秒走完）
+const fightThenInterval = AdventureOfflineVo.create({
+  ...offlineResponse,
+  events: [wolfEncounter, { type: "interval", atSeconds: 1, waitSeconds: 5 }],
+})
+
+// 規格 The next fight is fetched when the countdown ends：不等第 10 秒的輪詢
+test("sends an advance when the played timeline runs out", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  renderLoop(createFakeApi(advance, vi.fn().mockResolvedValue(fightThenInterval)))
+  await advanceTime(0)
+
+  await advanceTime(5_900)
+  expect(advance).not.toHaveBeenCalled()
+  await advanceTime(200)
+  expect(advance).toHaveBeenCalledTimes(1)
+})
+
+// 同一段等待只送一次：回應沒有新事件時交回輪詢，不每一幀重送
+test("does not resend when the advance brings no events", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  renderLoop(createFakeApi(advance, vi.fn().mockResolvedValue(fightThenInterval)))
+  await advanceTime(0)
+
+  await advanceTime(6_100)
+  expect(advance).toHaveBeenCalledTimes(1)
+  await advanceTime(3_800)
+  expect(advance).toHaveBeenCalledTimes(1)
+})
+
 // 規格 The next fight follows the countdown after a move：等待走完就送，不等輪詢（10 秒）；再移動或離開頁面時取消
 test("sends an advance when the wait left after a move runs out", async () => {
   const advance = vi.fn().mockResolvedValue(emptyResponse)
@@ -372,7 +402,8 @@ test("sends an advance when the wait left after a move runs out", async () => {
   act(() => result.current.onMoved(3))
   await advanceTime(2_900)
   expect(advance).not.toHaveBeenCalled()
-  await advanceTime(100)
+  // 等待結尾由下一幀察覺，最多晚一幀
+  await advanceTime(200)
   expect(advance).toHaveBeenCalledTimes(1)
   await advanceTime(2_000)
   expect(advance).toHaveBeenCalledTimes(1)
