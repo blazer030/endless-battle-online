@@ -60,10 +60,10 @@ export const ShopNoticeMilliseconds = 2_400
 // 離開超過這個秒數，進冒險頁時才跳「離開期間」摘要
 export const OfflineSummaryMinimumSeconds = 600
 
-// 冒險頁：後端排的戰鬥事件一回合間隔 0.8 秒，舞台與技能列的動畫要在下一個事件前播完
-export const AdventureRoundMilliseconds = 800
-// 主角施展技能時，那一格印章發光一回合
-export const SkillSealGlowMilliseconds = AdventureRoundMilliseconds
+// 冒險頁：後端排的戰鬥事件一個動作的長度，舞台與技能列的動畫要在下一個動作前播完
+export const AdventureActionMilliseconds = 800
+// 主角施展技能時，那一格印章發光一個動作
+export const SkillSealGlowMilliseconds = AdventureActionMilliseconds
 // 手機長按技能印章這麼久才出提示泡泡
 export const LongPressMilliseconds = 500
 // 舞台：打倒怪物後掉落的道具名一個一個飄起

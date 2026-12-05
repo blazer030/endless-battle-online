@@ -3,7 +3,7 @@ import { guardText, LevelUpText, potionTexts, StandOffText } from "../../game/ad
 import { formatNumber } from "../../game/format"
 import { restPlate, type StageCue, type StageRest, type StageState } from "../../game/stageModel"
 import {
-  AdventureRoundMilliseconds,
+  AdventureActionMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   MonsterFadeMilliseconds,
@@ -74,7 +74,7 @@ const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) 
 }
 
 const durations = {
-  "--adventure-round-duration": `${AdventureRoundMilliseconds}ms`,
+  "--adventure-action-duration": `${AdventureActionMilliseconds}ms`,
   "--adventure-drop-duration": `${DropFloatMilliseconds}ms`,
   "--adventure-level-up-duration": `${LevelUpMilliseconds}ms`,
   "--adventure-monster-fade-duration": `${MonsterFadeMilliseconds}ms`,

@@ -5,7 +5,7 @@ import type { BattleEvent } from "../../game/battleEvents"
 import { applyToStage, initialStageState } from "../../game/stageModel"
 import { AdventureStage } from "./AdventureStage"
 import {
-  AdventureRoundMilliseconds,
+  AdventureActionMilliseconds,
   DropFloatIntervalMilliseconds,
   LevelUpMilliseconds,
   PetRetireMilliseconds,
@@ -90,7 +90,7 @@ describe("AdventureStage", () => {
 
     expect(screen.getByRole("meter", { name: "史萊姆 HP" })).toHaveAttribute("aria-valuenow", "46")
     expect(screen.getByText("74")).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(AdventureRoundMilliseconds))
+    act(() => vi.advanceTimersByTime(AdventureActionMilliseconds))
     expect(screen.queryByText("74")).not.toBeInTheDocument()
   })
 
@@ -426,7 +426,7 @@ describe("AdventureStage", () => {
 
     act(() => play(events))
     const before = container.querySelector(selector)
-    act(() => vi.advanceTimersByTime(AdventureRoundMilliseconds))
+    act(() => vi.advanceTimersByTime(AdventureActionMilliseconds))
 
     expect(before).not.toBeNull()
     expect(container.querySelector(selector)).toBe(before)

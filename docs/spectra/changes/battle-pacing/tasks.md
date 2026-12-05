@@ -29,7 +29,7 @@
 
 規格：battle-pacing「The adventure screen plays one action at a time」。設計：「前端的動作長度」。
 
-- [ ] 4.1 結構性變更（單獨 commit）：`AdventureRoundMilliseconds` 改名 `AdventureActionMilliseconds`、CSS 變數 `--adventure-round-duration` 改名 `--adventure-action-duration`，數值仍是 800。驗證：`grep -rn "AdventureRoundMilliseconds\|adventure-round-duration" frontend/src` 沒有結果，`cd frontend && pnpm check` 通過。
+- [x] 4.1 結構性變更（單獨 commit）：`AdventureRoundMilliseconds` 改名 `AdventureActionMilliseconds`、CSS 變數 `--adventure-round-duration` 改名 `--adventure-action-duration`，數值仍是 800。驗證：`grep -rn "AdventureRoundMilliseconds\|adventure-round-duration" frontend/src` 沒有結果，`cd frontend && pnpm check` 通過。
 - [ ] 4.2 [after: 4.1] （The adventure screen plays one action at a time）`AdventureActionMilliseconds` 改成 500：出手、被打、傷害數字、技能牌、印章發光都是 0.5 秒。樣式不寫測試；驗證：`cd frontend && pnpm check` 通過（`AdventureStage.test.tsx` 用常數推進計時器，不寫死數字），並在瀏覽器確認 `.adventure-stage` 的 `--adventure-action-duration` 是 `500ms`。
 
 ## 5. 文件與收尾

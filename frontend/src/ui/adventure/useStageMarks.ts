@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import type { BattleEvent } from "../../game/battleEvents"
 import { stageCuesFor, type StageCue } from "../../game/stageModel"
 import {
-  AdventureRoundMilliseconds,
+  AdventureActionMilliseconds,
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
@@ -28,9 +28,9 @@ const markMilliseconds = (cue: StageCue) => {
       return RibbonMilliseconds
     // 退場的那一下留到寵物淡出完
     case "petGuard":
-      return cue.retired ? PetRetireMilliseconds : AdventureRoundMilliseconds
+      return cue.retired ? PetRetireMilliseconds : AdventureActionMilliseconds
     default:
-      return AdventureRoundMilliseconds
+      return AdventureActionMilliseconds
   }
 }
 
