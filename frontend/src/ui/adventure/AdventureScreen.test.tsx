@@ -508,6 +508,36 @@ test("resumes the next-fight countdown on entering", async () => {
   expect(restPlate()).toBeNull()
 })
 
+// 倒數中輪詢回來的等待秒數不蓋掉正在走的倒數，怪物也留著
+test("keeps the countdown in progress when a poll reports the wait", async () => {
+  const interval = { type: "interval", atSeconds: 1.5, waitSeconds: 20 } as const
+  const api = createAdventureApi({
+    enterAdventure: vi.fn().mockResolvedValue(
+      offlineResponse({
+        events: [
+          encounter({ atSeconds: 0 }),
+          { type: "defeat", atSeconds: 1, loser: "Monster" },
+          interval,
+        ],
+      }),
+    ),
+    advance: vi
+      .fn()
+      .mockResolvedValue(advanceResponse({ waitSecondsLeft: 3, waitEvent: interval })),
+  })
+  await renderAdventure({ api })
+  // 一秒一秒走，倒數牌的計時器才跟得上
+  for (let second = 0; second < 9; second++) await advanceTime(1_000)
+  expect(nextFightPlate()).toContain("13")
+
+  await advanceTime(1_000)
+  await advanceTime(500)
+
+  expect(api.advance).toHaveBeenCalledOnce()
+  expect(nextFightPlate()).toContain("12")
+  expect(screen.getByRole("group", { name: "史萊姆" })).toBeInTheDocument()
+})
+
 // 規格 A response with events ignores the reported wait
 test("plays the events of a response that also reports a wait", async () => {
   await renderAdventure({

@@ -540,6 +540,17 @@ describe("BattlePlayback", () => {
       expect(playback.timelineEndsAt).toBe(16_000)
     })
 
+    // 輪詢在倒數中回來：播完了但時間線還沒走到，不重設倒數
+    it("leaves the countdown of a batch already played", () => {
+      const playback = new BattlePlayback(startCharacter)
+      const interval: WaitEvent = { type: "interval", atSeconds: 1, waitSeconds: 5 }
+      playback.enqueue(response([encounter(0), interval]), 0)
+      playback.takeDue(2_000)
+
+      expect(playback.resumeWait(waiting(4, interval), 2_000)).toBeNull()
+      expect(playback.timelineEndsAt).toBe(6_000)
+    })
+
     it("does nothing when no seconds are left", () => {
       const playback = new BattlePlayback(startCharacter)
 
