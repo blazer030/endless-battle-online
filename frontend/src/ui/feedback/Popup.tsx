@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { PopupOutSeconds } from "../../motion/timings"
+import "./Paper.css"
 import "./Popup.css"
 
 type Props = {
@@ -43,7 +44,7 @@ export const Popup = ({
         role={role}
         aria-modal="true"
         aria-label={label}
-        className={`popup${closing ? " popup--closing" : ""}${className === undefined ? "" : ` ${className}`}`}
+        className={`popup paper-formal${closing ? " popup--closing" : ""}${className === undefined ? "" : ` ${className}`}`}
       >
         {children}
         {actions === undefined ? (

@@ -20,11 +20,7 @@
   color: var(--umber-deep);
   text-align: center;
   font-family: var(--font-ui);
-  /* 預設是正式紙：雙線框、無角花；紙色墊滿整個框，切片接縫落在小數像素時不會透出遮罩 */
-  border-style: solid;
-  border-width: 18px;
-  border-image: url("../../assets/inn/parchment-formal.webp") 48 fill / 19px stretch;
-  background: var(--paper-sheet);
+  /* 預設是正式紙（Paper.css 的 .paper-formal） */
   filter: drop-shadow(0 10px 16px rgb(var(--shade-rgb) / 0.6));
   animation: popup-in 0.22s ease-out;
   transition: opacity 0.15s;
