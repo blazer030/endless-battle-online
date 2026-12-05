@@ -811,6 +811,11 @@
 }
 
 /* ── 結果彈窗（回饋 B）── */
+/* 成功類的證書紙角花比正式紙寬：左右與下面多留，「確定／再一次」不碰到下角的角花 */
+.popup.forge-result.popup--certificate {
+  padding: 4px 16px 14px;
+}
+
 .forge-result__title {
   display: flex;
   align-items: center;

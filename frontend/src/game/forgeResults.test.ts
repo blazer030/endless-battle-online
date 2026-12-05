@@ -172,8 +172,9 @@ describe("drillResult", () => {
   it("成功：孔 N → 孔 N+1、用掉劣質打孔石", () => {
     const popup = drillResult({ before: ring, success: true })
 
-    expect([popup.title, popup.stamp, popup.step]).toEqual([
+    expect([popup.title, popup.success, popup.stamp, popup.step]).toEqual([
       "鑽孔成功",
+      true,
       "成",
       { from: "孔 0", to: "孔 1", note: null },
     ])

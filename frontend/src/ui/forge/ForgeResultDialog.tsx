@@ -30,10 +30,11 @@ export const ResultImage = ({
 )
 
 // 結果彈窗（ForgeFit 回饋 B）：標題、主圖與印章、步驟、圓點、得到、明細；下面「確定」＋「再一次」
+// 成功類用證書紙，失敗類用正式紙
 export const ForgeResultDialog = ({ popup, again, onAgain, onClose }: Props) => (
   <Popup
     label={popup.title}
-    className="forge-result"
+    className={popup.success ? "forge-result popup--certificate" : "forge-result"}
     onClose={onClose}
     actions={
       again === null
