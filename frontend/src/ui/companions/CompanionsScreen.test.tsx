@@ -171,3 +171,22 @@ test("MakesNoAdventureRequests", async () => {
 
   expect((api as unknown as Pick<ApiClient, "advance">).advance).not.toHaveBeenCalled()
 })
+
+// 規格 companions-screen：獸欄頁讀不到時按「關閉」回到入口
+test("關閉 on the stable's load failure popup returns to the entrance", async () => {
+  const api = createCompanionsApi()
+  await renderCompanions(api)
+  vi.mocked(api.getPets).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+
+  fireEvent.click(door("獸欄"))
+  await flush()
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+  await closePopup()
+  await flush()
+
+  expect(screen.queryByRole("region", { name: "獸欄" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+  expect(door("獸欄")).toHaveTextContent("寵物 2 / 3")
+})

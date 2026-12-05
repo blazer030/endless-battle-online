@@ -542,3 +542,36 @@ test("one loading status while the character loads and the goods failed", async 
 
   expect(screen.getAllByRole("status", { name: "讀取中" })).toHaveLength(1)
 })
+
+// 商品重讀送出後、回應回來前：彈窗已收起，菜單是讀取中
+test("the goods popup is gone while the retry is on its way", async () => {
+  const getShopGoods = vi.fn().mockRejectedValueOnce(new Error("斷線")).mockImplementation(never)
+  await renderShop({ api: createShopApi({ getShopGoods }) })
+  await enter("Lv 2 鐵砧鍛冶屋")
+
+  click("再試一次")
+  await flush(150)
+  await flush()
+
+  expect(getShopGoods).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+})
+
+// 離店淡出途中商品才讀不到：不跳商品的讀取失敗彈窗
+test("goods failing while leaving the shop show no popup", async () => {
+  let fail: () => void = () => {}
+  const getShopGoods = vi.fn(
+    () =>
+      new Promise<never>((_, reject) => {
+        fail = () => reject(new Error("斷線"))
+      }),
+  )
+  await renderShop({ api: createShopApi({ getShopGoods }) })
+  await enter("Lv 2 鐵砧鍛冶屋")
+
+  click("商店街")
+  fail()
+  await flush()
+
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+})
