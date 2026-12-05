@@ -32,6 +32,8 @@ const offlineVo = (
     character: makeCharacter({ level }),
     mercenary,
     areaPassExpiresAt: null,
+    waitSecondsLeft: 0,
+    waitEvent: null,
     offline: report(offline),
   })
 

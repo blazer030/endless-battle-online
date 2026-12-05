@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import type { BattleEvent, MoveVo } from "../../game/battleEvents"
+import type { BattleEvent, MoveVo, WaitEvent } from "../../game/battleEvents"
 import { BuffVo } from "../../game/buffs"
 import type { CharacterVo } from "../../game/character"
 import { StageContext } from "../stage/stageContext"
@@ -470,6 +470,61 @@ const adventureWith = (events: BattleEvent[], moved: MoveVo) => {
     ),
   })
 }
+
+const enteringWith = (
+  waitSecondsLeft: number,
+  waitEvent: WaitEvent | null,
+  events: BattleEvent[] = [],
+) =>
+  createAdventureApi({
+    enterAdventure: vi
+      .fn()
+      .mockResolvedValue(offlineResponse({ events, waitSecondsLeft, waitEvent })),
+  })
+
+// 規格 Returning to the adventure while resting after a defeat
+test("resumes the rest after a defeat on entering", async () => {
+  const { api } = await renderAdventure({ api: enteringWith(12, { ...fallenRest, atSeconds: 0 }) })
+
+  expect(hero()).toHaveClass("adventure-hero--down")
+  expect(restPlate()).toContain("倒下了")
+  expect(restPlate()).toContain("12")
+  await advanceTime(1_000)
+  expect(restPlate()).toContain("11")
+  // 10 秒的輪詢之外，等待走完立刻再要一次
+  await advanceTime(10_900)
+  const polled = vi.mocked(api.advance).mock.calls.length
+  await advanceTime(200)
+  expect(api.advance).toHaveBeenCalledTimes(polled + 1)
+})
+
+// 規格 Returning while waiting for the next fight
+test("resumes the next-fight countdown on entering", async () => {
+  await renderAdventure({
+    api: enteringWith(3, { type: "interval", atSeconds: 0, waitSeconds: 5 }),
+  })
+
+  expect(nextFightPlate()).toContain("3")
+  expect(restPlate()).toBeNull()
+})
+
+// 規格 A response with events ignores the reported wait
+test("plays the events of a response that also reports a wait", async () => {
+  await renderAdventure({
+    api: enteringWith(4, { type: "interval", atSeconds: 1, waitSeconds: 5 }, [
+      encounter({ atSeconds: 0 }),
+      attack({ atSeconds: 0.5 }),
+      { type: "interval", atSeconds: 1, waitSeconds: 5 },
+    ]),
+  })
+  // 遭遇還沒播出前也不先擺牌子
+  expect(nextFightPlate()).toBeNull()
+  await advanceTime(100)
+
+  expect(screen.getByRole("group", { name: "史萊姆" })).toBeInTheDocument()
+  expect(nextFightPlate()).toBeNull()
+  expect(restPlate()).toBeNull()
+})
 
 // 規格 Moving while resting after a defeat
 test("keeps the rest countdown after moving while fallen", async () => {

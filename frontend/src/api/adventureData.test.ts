@@ -173,6 +173,8 @@ const advanceDto = {
     ],
   },
   areaPassExpiresAt: "2026-11-11T09:00:00Z",
+  waitSecondsLeft: 0,
+  waitEvent: null,
 }
 
 const parseFailure = (value: unknown): ParseError => {
@@ -231,6 +233,28 @@ test("converts the wait of a move", () => {
   expect(() => MoveConverter.toVo({ character, waitSecondsLeft: 3, waitEvent: round })).toThrow(
     ParseError,
   )
+})
+
+// 規格 The wait in progress is reported on every settlement：advance 與 offline 也帶剩餘秒數與等待事件
+test("converts the wait reported by an advance and by entering", () => {
+  const waitEvent = {
+    type: "rest",
+    atSeconds: 0,
+    cost: 0,
+    experiencePenalty: false,
+    waitSeconds: 20,
+    defeated: true,
+  }
+  const waiting = { ...advanceDto, events: [], waitSecondsLeft: 12, waitEvent }
+
+  expect(AdvanceConverter.toVo(waiting)).toMatchObject({ waitSecondsLeft: 12, waitEvent })
+  expect(AdventureOfflineConverter.toVo({ ...waiting, offline })).toMatchObject({
+    waitSecondsLeft: 12,
+    waitEvent,
+  })
+  expect(AdvanceConverter.toVo(advanceDto)).toMatchObject({ waitSecondsLeft: 0, waitEvent: null })
+  const round = { type: "round", atSeconds: 0, round: 1 }
+  expect(parseFailure({ ...waiting, waitEvent: round }).path).toBe("advance.waitEvent.type")
 })
 
 test("AdvanceConverter_RejectsAnUnknownEventType", () => {

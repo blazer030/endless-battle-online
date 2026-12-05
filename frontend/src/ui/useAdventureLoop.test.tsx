@@ -18,6 +18,8 @@ const emptyResponse: AdvanceVo = {
   character,
   mercenary: null,
   areaPassExpiresAt: null,
+  waitSecondsLeft: 0,
+  waitEvent: null,
 }
 
 const wolfEncounter: BattleEvent = {

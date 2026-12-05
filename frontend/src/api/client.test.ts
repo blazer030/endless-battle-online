@@ -27,6 +27,8 @@ const advanceBody = {
   character: makeCharacter(),
   mercenary: null,
   areaPassExpiresAt: null,
+  waitSecondsLeft: 0,
+  waitEvent: null,
 }
 
 // 只驗證路徑與方法的測試共用：同時可當成角色，也帶著夾帶的角色

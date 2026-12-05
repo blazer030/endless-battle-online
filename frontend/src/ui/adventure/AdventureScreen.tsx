@@ -198,6 +198,13 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
   }
 
   const received = (response: AdvanceVo) => {
+    // 沒有事件、還在等（進場、回到前景、輪詢）而手上的都播完了：照移動後的樣子接著倒數，走完就要下一批
+    const resumed = playback.resumeWait(response, Date.now())
+    if (resumed !== null) {
+      const restored = stageAfterMove(resumed.wait, resumed.secondsLeft)
+      latestStage.current = restored
+      setStage(restored)
+    }
     onCharacterChange(response.character)
     setLoaded(true)
     setShown(playback.displayedCharacter)

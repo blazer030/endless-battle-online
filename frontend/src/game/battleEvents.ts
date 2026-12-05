@@ -219,6 +219,8 @@ type AdvanceVoParams = {
   character: CharacterVo
   mercenary: MercenaryReport | null
   areaPassExpiresAt: Date | null
+  waitSecondsLeft: number
+  waitEvent: WaitEvent | null
 }
 
 export class AdvanceVo {
@@ -232,6 +234,10 @@ export class AdvanceVo {
   readonly mercenary: MercenaryReport | null
   // 只在目前地區是禁區且有通行證時有值（可能已過期）
   readonly areaPassExpiresAt: Date | null
+  // 到下一場遭遇可以開始的秒數；沒有等待時 0
+  readonly waitSecondsLeft: number
+  // 正在等的間隔或住宿：這次事件收尾的那一個，沒有事件時是先前存下來的；沒有剩餘秒數時 null
+  readonly waitEvent: WaitEvent | null
 
   protected constructor(params: AdvanceVoParams) {
     this.events = params.events
@@ -240,6 +246,8 @@ export class AdvanceVo {
     this.character = params.character
     this.mercenary = params.mercenary
     this.areaPassExpiresAt = params.areaPassExpiresAt
+    this.waitSecondsLeft = params.waitSecondsLeft
+    this.waitEvent = params.waitEvent
   }
 
   static create(params: AdvanceVoParams): AdvanceVo {

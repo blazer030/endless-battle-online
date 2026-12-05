@@ -305,6 +305,12 @@ const toOfflineReport = (value: unknown, path: string): OfflineReport => {
   }
 }
 
+const toWaitEvent = (value: unknown, path: string): WaitEvent => {
+  const event = toEvent(value, path)
+  if (event.type === "interval" || event.type === "rest") return event
+  throw new ParseError(`${path}.type`, "間隔或住宿")
+}
+
 const toAdvanceParams = (value: unknown, path: string) => {
   const dto = parseObject(value, path)
   return {
@@ -318,6 +324,8 @@ const toAdvanceParams = (value: unknown, path: string) => {
       dto.areaPassExpiresAt === null
         ? null
         : parseTimestamp(dto.areaPassExpiresAt, `${path}.areaPassExpiresAt`),
+    waitSecondsLeft: parseNumber(dto.waitSecondsLeft, `${path}.waitSecondsLeft`),
+    waitEvent: dto.waitEvent === null ? null : toWaitEvent(dto.waitEvent, `${path}.waitEvent`),
   }
 }
 
@@ -334,12 +342,6 @@ export const AdventureOfflineConverter = {
       offline: toOfflineReport(parseObject(value, path).offline, `${path}.offline`),
     })
   },
-}
-
-const toWaitEvent = (value: unknown, path: string): WaitEvent => {
-  const event = toEvent(value, path)
-  if (event.type === "interval" || event.type === "rest") return event
-  throw new ParseError(`${path}.type`, "間隔或住宿")
 }
 
 export const MoveConverter = {

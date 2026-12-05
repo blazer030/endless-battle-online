@@ -61,6 +61,8 @@ const sumGains = (gains: Gain[]): Gain =>
     noGain,
   )
 
+export type ResumedWait = { wait: WaitEvent | null; secondsLeft: number }
+
 export class BattlePlayback {
   private confirmedCharacter: CharacterVo
   private pending: ScheduledItem[] = []
@@ -160,6 +162,17 @@ export class BattlePlayback {
   // 收到的事件與最後的等待走完的時間；0 表示還沒有可接的時間線
   get timelineEndsAt(): number {
     return this.timelineEnd
+  }
+
+  // 回應沒有事件、還要等，而收到的都已播完：時間線接到等待結尾，交出要接著倒數的等待（null 是「下一場」）。
+  // 還有東西在播或在等時不接，牌子交給播放的事件
+  resumeWait(response: AdvanceVo, nowMilliseconds: number): ResumedWait | null {
+    const secondsLeft = response.waitSecondsLeft
+    if (response.events.length > 0 || secondsLeft <= 0) return null
+    if (this.pending.length > 0 || this.timelineEnd > nowMilliseconds) return null
+    this.timelineEnd = nowMilliseconds + secondsLeft * 1000
+    if (response.waitEvent !== null) this.lastReceivedWait = response.waitEvent
+    return { wait: response.waitEvent, secondsLeft }
   }
 
   // 移動後還要等的時間：下一批從這裡接上，走完就該要下一批

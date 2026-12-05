@@ -40,6 +40,8 @@ type ResponseParts = {
   events?: BattleEvent[]
   areaPassExpiresAt?: Date | null
   summary?: Partial<AdvanceSummary>
+  waitSecondsLeft?: number
+  waitEvent?: WaitEvent | null
 }
 
 const responseParams = ({
@@ -47,6 +49,8 @@ const responseParams = ({
   events = [],
   areaPassExpiresAt = null,
   summary = {},
+  waitSecondsLeft = 0,
+  waitEvent = null,
 }: ResponseParts) => ({
   events,
   summary: makeSummary(summary),
@@ -54,6 +58,8 @@ const responseParams = ({
   character,
   mercenary: null,
   areaPassExpiresAt,
+  waitSecondsLeft,
+  waitEvent,
 })
 
 export const advanceResponse = (parts: ResponseParts = {}) =>

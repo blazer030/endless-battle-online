@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import type { AdvanceSummary, AdvanceVo, BattleEvent, MercenaryReport } from "./battleEvents"
+import type {
+  AdvanceSummary,
+  AdvanceVo,
+  BattleEvent,
+  MercenaryReport,
+  WaitEvent,
+} from "./battleEvents"
 import type { CharacterVo } from "./character"
 import { makeCharacter, makeSummary } from "../test/fixtures"
 import { BattlePlayback } from "./battlePlayback"
@@ -71,6 +77,8 @@ function response(
     character: { ...startCharacter, ...character },
     mercenary,
     areaPassExpiresAt: null,
+    waitSecondsLeft: 0,
+    waitEvent: null,
   }
 }
 
@@ -474,6 +482,70 @@ describe("BattlePlayback", () => {
     playback.enqueue(response([]), 100_000)
     playback.discardQueued()
     expect(playback.lastWait).toEqual(rest(1, 0))
+  })
+
+  // 規格 The adventure screen resumes a wait it did not see begin
+  describe("resumeWait", () => {
+    const defeated: WaitEvent = {
+      type: "rest",
+      atSeconds: 0,
+      cost: 0,
+      experiencePenalty: false,
+      waitSeconds: 20,
+      defeated: true,
+    }
+    const waiting = (
+      waitSecondsLeft: number,
+      waitEvent: WaitEvent | null,
+      events: BattleEvent[] = [],
+    ) => ({
+      ...response(events),
+      waitSecondsLeft,
+      waitEvent,
+    })
+
+    it("picks up the reported wait when nothing is left to play", () => {
+      const playback = new BattlePlayback(startCharacter)
+
+      expect(playback.resumeWait(waiting(12, defeated), 5_000)).toEqual({
+        wait: defeated,
+        secondsLeft: 12,
+      })
+      expect(playback.timelineEndsAt).toBe(17_000)
+      expect(playback.lastWait).toEqual(defeated)
+    })
+
+    it("counts down to the next fight when no wait is reported", () => {
+      const playback = new BattlePlayback(startCharacter)
+
+      expect(playback.resumeWait(waiting(3, null), 0)).toEqual({ wait: null, secondsLeft: 3 })
+      expect(playback.timelineEndsAt).toBe(3_000)
+    })
+
+    it("leaves a response with events to be played", () => {
+      const playback = new BattlePlayback(startCharacter)
+      const interval: WaitEvent = { type: "interval", atSeconds: 1, waitSeconds: 5 }
+      const fight = waiting(6, interval, [encounter(0), interval])
+      playback.enqueue(fight, 0)
+
+      expect(playback.resumeWait(fight, 0)).toBeNull()
+      expect(playback.timelineEndsAt).toBe(6_000)
+    })
+
+    it("leaves the wait of a batch still playing", () => {
+      const playback = new BattlePlayback(startCharacter)
+      playback.enqueue(response([encounter(0), rest(1, 0)]), 0)
+
+      expect(playback.resumeWait(waiting(10, defeated), 500)).toBeNull()
+      expect(playback.timelineEndsAt).toBe(16_000)
+    })
+
+    it("does nothing when no seconds are left", () => {
+      const playback = new BattlePlayback(startCharacter)
+
+      expect(playback.resumeWait(waiting(0, null), 0)).toBeNull()
+      expect(playback.timelineEndsAt).toBe(0)
+    })
   })
 
   it("enqueue_EmptyEvents_UpdatesCharacterOnly", () => {
