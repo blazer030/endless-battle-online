@@ -44,23 +44,24 @@ const honourSharedArt = import.meta.glob<string>(
   ],
   { eager: true, import: "default" },
 )
-// 角色頁沿用標題的登記證、木桌與木條，彈窗用旅館的羊皮紙
+// 角色頁沿用標題的登記證、木桌與木條；彈窗用證書紙（升級、習得、轉職成功）與正式紙（失敗、登出確認）
 const characterArt = import.meta.glob<string>(
   [
     "../../assets/character/*.webp",
     "../../assets/title/card-sealed.webp",
     "../../assets/title/desk.webp",
     "../../assets/title/desk-edge.webp",
-    "../../assets/inn/parchment.webp",
+    "../../assets/inn/parchment-certificate.webp",
+    "../../assets/inn/parchment-formal.webp",
   ],
   { eager: true, import: "default" },
 )
-// 背包頁沿用角色頁的技能圓盤、旅館的羊皮紙（彈窗）與標題的紙紋（容量紙條、排序選單）
+// 背包頁沿用角色頁的技能圓盤、正式紙（彈窗）與標題的紙紋（容量紙條、排序選單）
 const bagArt = import.meta.glob<string>(
   [
     "../../assets/bag/*.webp",
     "../../assets/character/skill-disc-active.webp",
-    "../../assets/inn/parchment.webp",
+    "../../assets/inn/parchment-formal.webp",
     "../../assets/title/book-page.webp",
   ],
   { eager: true, import: "default" },
