@@ -281,10 +281,10 @@ describe("stageModel", () => {
       atSeconds: 7,
     }
 
-    expect(waiting).toMatchObject({ nextFightSeconds: 5, monsterDefeated: true })
-    expect(applyToStage(waiting, encounter).nextFightSeconds).toBeNull()
-    expect(applyToStage(waiting, npc).nextFightSeconds).toBeNull()
-    expect(applyToStage(waiting, rest()).nextFightSeconds).toBeNull()
+    expect(waiting).toMatchObject({ nextFight: { seconds: 5 }, monsterDefeated: true })
+    expect(applyToStage(waiting, encounter).nextFight).toBeNull()
+    expect(applyToStage(waiting, npc).nextFight).toBeNull()
+    expect(applyToStage(waiting, rest()).nextFight).toBeNull()
   })
 
   it("applyToStage_LevelUp_FillsHealthAndMana", () => {

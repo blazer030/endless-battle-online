@@ -26,9 +26,11 @@ export type StageState = {
   rest: StageRest | null
   // 遇到 NPC 時取代怪物；沒有台詞時 message 為 null
   npc: { name: string; message: string | null } | null
-  // 等下一場的秒數（間隔事件帶來的），下一場遭遇、NPC 或住宿時收起
-  nextFightSeconds: number | null
+  // 等下一場的牌子（間隔事件帶來的秒數），下一場遭遇、NPC 或住宿時收起；每次間隔都是新的一張
+  nextFight: StageNextFight | null
 }
+
+export type StageNextFight = { seconds: number }
 
 // defeated 是戰敗後的住宿；payment 只在一般住宿有值
 export type StageRest = { defeated: boolean; seconds: number; payment: string | null }
@@ -53,7 +55,7 @@ export const initialStageState: StageState = {
   playerEscaped: false,
   rest: null,
   npc: null,
-  nextFightSeconds: null,
+  nextFight: null,
 }
 
 const noMonster = {
@@ -101,7 +103,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerEscaped: false,
         rest: null,
         npc: null,
-        nextFightSeconds: null,
+        nextFight: null,
       }
     case "attack":
       return event.attacker === "Player"
@@ -143,7 +145,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerEscaped: false,
         playerHp: state.playerHpMax,
         playerMp: state.playerMpMax,
-        nextFightSeconds: null,
+        nextFight: null,
         rest: {
           defeated: state.playerDown,
           seconds: event.waitSeconds,
@@ -159,7 +161,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
     case "escape":
       return { ...state, playerEscaped: true }
     case "interval":
-      return { ...state, nextFightSeconds: event.waitSeconds }
+      return { ...state, nextFight: { seconds: event.waitSeconds } }
     case "round":
     case "timeout":
     case "reward":
@@ -175,7 +177,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         monsterDefeated: false,
         playerEscaped: false,
         rest: null,
-        nextFightSeconds: null,
+        nextFight: null,
         npc: { name: event.name, message: event.message },
       }
   }

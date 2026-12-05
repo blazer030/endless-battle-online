@@ -1,7 +1,13 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import { guardText, LevelUpText, potionTexts, StandOffText } from "../../game/adventureScreen"
 import { formatNumber } from "../../game/format"
-import { restPlate, type StageCue, type StageRest, type StageState } from "../../game/stageModel"
+import {
+  restPlate,
+  type StageCue,
+  type StageNextFight,
+  type StageRest,
+  type StageState,
+} from "../../game/stageModel"
 import {
   AdventureActionMilliseconds,
   DropFloatMilliseconds,
@@ -75,8 +81,14 @@ const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) 
 }
 
 // 下一場倒數牌：一場結束後等下一隻怪物，每秒減一、停在 1，下一場遭遇、NPC 或住宿時收起
-const NextFightPlate = ({ seconds }: { seconds: number }) => {
-  const [secondsLeft, setSecondsLeft] = useState(seconds)
+// 補播時好幾次間隔可能在同一批，牌子沒收起；換了一次間隔就從頭倒數
+const NextFightPlate = ({ nextFight }: { nextFight: StageNextFight }) => {
+  const [secondsLeft, setSecondsLeft] = useState(nextFight.seconds)
+  const [countedNextFight, setCountedNextFight] = useState(nextFight)
+  if (countedNextFight !== nextFight) {
+    setCountedNextFight(nextFight)
+    setSecondsLeft(nextFight.seconds)
+  }
   useEffect(() => {
     const timer = setInterval(
       () => setSecondsLeft((current) => Math.max(1, current - 1)),
@@ -336,8 +348,8 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
         </>
       )}
       {state.rest !== null && <RestPlate rest={state.rest} location={location} />}
-      {state.nextFightSeconds !== null && state.rest === null && (
-        <NextFightPlate seconds={state.nextFightSeconds} />
+      {state.nextFight !== null && state.rest === null && (
+        <NextFightPlate nextFight={state.nextFight} />
       )}
       {drops.length > 0 && (
         <div className="adventure-drops">

@@ -203,6 +203,23 @@ describe("AdventureStage", () => {
     expect(screen.queryByRole("status", { name: "下一場" })).toBeNull()
   })
 
+  // 補播時好幾場在同一批：每次間隔都從該事件的秒數重新倒數
+  it("restarts the countdown for each interval", () => {
+    renderStage()
+    const fightThenWait = (atSeconds: number): BattleEvent[] => [
+      encounter(),
+      { type: "defeat", atSeconds: atSeconds + 1, loser: "Monster" },
+      { type: "interval", atSeconds: atSeconds + 1.5, waitSeconds: 5 },
+    ]
+    act(() => play(fightThenWait(0)))
+    act(() => vi.advanceTimersByTime(2_000))
+    expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場3")
+
+    act(() => play([...fightThenWait(6.5), ...fightThenWait(13)]))
+
+    expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場5")
+  })
+
   // 規格 A defeated hero sees only the rest plate
   it("shows only the rest plate when the hero falls", () => {
     renderStage()
