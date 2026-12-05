@@ -47,7 +47,7 @@ const landed = (mark: StageMark | null) =>
 type Location = { place: string; subPlace: string | null }
 
 // 住宿牌：倒下了／旅館休息，大數字倒數等待秒數
-// 補播時遭遇與下一次住宿可能在同一批，牌子沒收起；換了一次住宿就從頭倒數
+// 補播時遭遇與下一次住宿可能在同一批，牌子沒收起；換了一次住宿就從頭倒數；最低停在 1，等下一場遭遇收起
 const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) => {
   const [secondsLeft, setSecondsLeft] = useState(rest.seconds)
   const [countedRest, setCountedRest] = useState(rest)
@@ -57,7 +57,7 @@ const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) 
   }
   useEffect(() => {
     const timer = setInterval(
-      () => setSecondsLeft((current) => Math.max(0, current - 1)),
+      () => setSecondsLeft((current) => Math.max(1, current - 1)),
       RestCountdownTickMilliseconds,
     )
     return () => clearInterval(timer)

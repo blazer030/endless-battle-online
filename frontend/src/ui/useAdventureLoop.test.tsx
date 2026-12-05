@@ -351,7 +351,7 @@ test("adventureLoop_DropsAResponseSentBeforeAMove", async () => {
   expect(advance).toHaveBeenCalledTimes(1)
   onResponse.mockClear()
 
-  act(() => result.current.onMoved())
+  act(() => result.current.onMoved(0))
   await act(async () => {
     resolveAdvance({ ...emptyResponse, events: [wolfEncounter] })
   })
@@ -359,6 +359,27 @@ test("adventureLoop_DropsAResponseSentBeforeAMove", async () => {
 
   expect(onResponse).not.toHaveBeenCalled()
   expect(onItems).not.toHaveBeenCalled()
+})
+
+// 規格 The next fight follows the countdown after a move：等待走完就送，不等輪詢（10 秒）；再移動或離開頁面時取消
+test("sends an advance when the wait left after a move runs out", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const { result, unmount } = renderLoop(createFakeApi(advance))
+  await advanceTime(1_000)
+
+  act(() => result.current.onMoved(5))
+  act(() => result.current.onMoved(3))
+  await advanceTime(2_900)
+  expect(advance).not.toHaveBeenCalled()
+  await advanceTime(100)
+  expect(advance).toHaveBeenCalledTimes(1)
+  await advanceTime(2_000)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  act(() => result.current.onMoved(2))
+  unmount()
+  await advanceTime(3_000)
+  expect(advance).toHaveBeenCalledTimes(1)
 })
 
 // 移動前送出的離開期間結算：戰鬥不排進佇列，但結算算數、摘要照常給，下一輪送 advance
@@ -379,7 +400,7 @@ test("adventureLoop_OfflineResponseSentBeforeAMove_SettlesButQueuesNothing", asy
   )
   await advanceTime(0)
 
-  act(() => result.current.onMoved())
+  act(() => result.current.onMoved(0))
   await act(async () => {
     resolveOffline(AdventureOfflineVo.create({ ...offlineResponse, events: [wolfEncounter] }))
   })

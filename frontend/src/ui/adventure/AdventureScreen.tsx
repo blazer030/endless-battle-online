@@ -67,7 +67,7 @@ type LoopProps = {
   onItems: (items: PlaybackItem[]) => void
   onResponse: (response: AdvanceVo) => void
   // 交出「移動成功」的通知，移動前送出的請求回來時整包丟掉
-  movedSignalRef: RefObject<() => void>
+  movedSignalRef: RefObject<(waitSecondsLeft: number) => void>
   // 交出「先結算再說」：存設定前用，送哪個請求由輪詢決定
   settleRef: RefObject<() => Promise<void>>
 }
@@ -138,7 +138,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
   }, [api])
   // 舞台的一次性提示；主角施展的技能那一格印章跟著技能牌發光
   const { marks, show, clear: clearMarks } = useStageMarks()
-  const movedSignalRef = useRef<() => void>(() => {})
+  const movedSignalRef = useRef<(waitSecondsLeft: number) => void>(() => {})
   const settleRef = useRef<() => Promise<void>>(() => Promise.resolve())
   // 「已前往 …」膠囊
   const [toast, setToast] = useState<{ text: string; serial: number } | null>(null)
@@ -165,7 +165,7 @@ export const AdventureScreen = ({ api, character, onCharacterChange, onBack }: P
   // 移動成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
   // 還要等時把等待放回舞台接著倒數：移動回應帶的優先，其次是移動前最後收到的
   const moved = ({ character, waitSecondsLeft, waitEvent }: MoveVo) => {
-    movedSignalRef.current()
+    movedSignalRef.current(waitSecondsLeft)
     playback.discardQueued()
     playback.confirm(character)
     const restored = stageAfterMove(waitEvent ?? playback.lastWait, waitSecondsLeft)

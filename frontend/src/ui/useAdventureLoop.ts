@@ -27,7 +27,7 @@ export const useAdventureLoop = ({
 }: Options): {
   error: string | null
   offline: AdventureOfflineVo | null
-  onMoved: () => void
+  onMoved: (waitSecondsLeft: number) => void
   settle: () => Promise<void>
 } => {
   const [error, setError] = useState<string | null>(null)
@@ -39,6 +39,8 @@ export const useAdventureLoop = ({
   const offlineSettled = useRef(false)
   // 移動成功就加一；請求回來時世代已變表示是舊地區的戰鬥，不排進播放佇列
   const generation = useRef(0)
+  // 移動後等待走完就送的那一次；再移動或卸載時取消
+  const waitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     latest.current = { api, playback, onItems, onResponse, now }
@@ -109,6 +111,7 @@ export const useAdventureLoop = ({
     document.addEventListener("visibilitychange", onVisibilityChange)
     return () => {
       clearInterval(interval)
+      if (waitTimer.current !== null) clearTimeout(waitTimer.current)
       cancelAnimationFrame(frame)
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
@@ -123,8 +126,16 @@ export const useAdventureLoop = ({
     [send],
   )
 
-  const onMoved = () => {
+  // 移動後佇列已丟掉、手上沒有下一場：還要等時，等待走完就送一次，不等下一輪輪詢
+  const onMoved = (waitSecondsLeft: number) => {
     generation.current += 1
+    if (waitTimer.current !== null) clearTimeout(waitTimer.current)
+    waitTimer.current = null
+    if (waitSecondsLeft <= 0) return
+    waitTimer.current = setTimeout(() => {
+      waitTimer.current = null
+      send().catch(() => {})
+    }, waitSecondsLeft * 1000)
   }
 
   return { error, offline, onMoved, settle }

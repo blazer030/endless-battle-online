@@ -260,6 +260,27 @@ describe("AdventureStage", () => {
     expect(document.querySelector(".adventure-rest")).toHaveTextContent("8")
   })
 
+  // 規格 The next fight follows the countdown after a move：牌最低停在 1，下一場由請求帶來
+  it("a restored countdown stops at 1", () => {
+    renderStage()
+    act(() =>
+      play([
+        {
+          type: "rest",
+          atSeconds: 0,
+          cost: 0,
+          experiencePenalty: false,
+          waitSeconds: 3,
+          defeated: true,
+        },
+      ]),
+    )
+
+    act(() => vi.advanceTimersByTime(5_000))
+
+    expect(document.querySelector(".adventure-rest")).toHaveTextContent("倒下了1")
+  })
+
   // 規格 A defeated hero sees only the rest plate
   it("shows only the rest plate when the hero falls", () => {
     renderStage()
