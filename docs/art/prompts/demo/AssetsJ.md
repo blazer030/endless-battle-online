@@ -555,6 +555,28 @@ A single empty speech bubble UI element for a fantasy RPG dialogue box: a rounde
 A single blank aged parchment notice slip, slightly torn and uneven edges, light cream paper with faint stains, completely empty, no writing, flat hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
 ```
 
+## 證書紙（現用）
+
+- 素材：`/_blob/2e27cb903e43356a55d996b043f95d19`
+- 產圖：grok（gen.sh item），比例 9:16
+- 對應方式：2026-12-05 產（paper-formal-b），raw/paper-formal-b.prompt.txt；後製：work/adventurefit/paper-trim.mjs 裁去背殘邊（6px）→ paper-tone.mjs 調成羊皮紙色 → paper-flatten.mjs 攤平紙面（fringe paper）→ paper-tone.mjs
+- 參考圖：無
+
+```text
+A single tall blank sheet of fine cream parchment paper in portrait orientation, about twice as tall as it is wide, clean straight edges, a thin single ink border frame drawn just inside the edges, with a small elegant antique gold and ink flourish ornament in each of the four corners only, like a formal award certificate, the long sides of the frame are plain straight lines, the paper surface is evenly toned warm cream with only a very faint fine grain, no stains, no blotches, no folds, no tears, no ornaments in the middle, the sheet is perfectly flat and upright hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 正式紙 A（現用）
+
+- 素材：`/_blob/cb93065516855139105a246aa55f849f`
+- 產圖：grok（gen.sh item），比例 9:16
+- 對應方式：2026-12-05 產（paper-formal-a），raw/paper-formal-a.prompt.txt；後製：work/adventurefit/paper-trim.mjs 裁去背殘邊（6px）→ paper-tone.mjs 調成羊皮紙色 → paper-flatten.mjs 攤平紙面（fringe paper）→ paper-tone.mjs；2026-12-05 定為失敗彈窗與讀取失敗彈窗的紙（切 48、寬 19）
+- 參考圖：無
+
+```text
+A single tall blank sheet of fine cream stationery paper in portrait orientation, about twice as tall as it is wide, clean straight trimmed edges with very slightly rounded corners, a thin elegant double ink border line drawn evenly just inside all four edges like an official certificate, the paper surface is evenly toned warm cream with only a very faint fine grain, no stains, no blotches, no folds, no tears, no ornaments, the sheet is perfectly flat and upright hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
 ## 圖釘（紅／黃銅）・紅圖釘（現用）
 
 - 素材：`/_blob/c75865467836d084fe4594bed3e214e5`

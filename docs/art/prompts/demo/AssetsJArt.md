@@ -484,3 +484,25 @@ Use the image-generator subagent to generate ONE image and name the file exactly
 ```text
 A mysterious unknown little beast drawn as a soft dark silhouette: a cute chubby four-legged creature sitting upright and facing the viewer, round head with two perky pointed ears, a fluffy tail curled beside it, the whole body filled with one flat deep warm umber-gray ink wash with subtle watercolor texture and a slightly lighter rim along the top edge, only two small round glowing amber eyes visible, no mouth, no nose, no fur details, no markings, simple readable shape hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
 ```
+
+## 冒險示意角色（現用）
+
+- 素材：`/_blob/0d82261466a965046a2890114950c885`
+- 產圖：grok（gen.sh item），比例 1:1
+- 對應方式：2026-12-05 產，raw/adv-hero-proxy.prompt.txt
+- 參考圖：無
+
+```text
+A cute chibi adventurer for a side-view RPG battle, full body standing, body turned to the right in three-quarter side view, wearing a plain hooded traveling cloak in muted brown and a simple tunic, holding a short plain sword pointed forward, big round head, simple neutral design without any class-specific gear, feet visible, hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 冒險示意怪物（現用）
+
+- 素材：`/_blob/2a9a8322f44439cc8f5924dbb66f29c0`
+- 產圖：grok（gen.sh item），比例 1:1
+- 對應方式：2026-12-05 產，raw/adv-monster-proxy.prompt.txt
+- 參考圖：無
+
+```text
+A cute chibi generic fantasy monster for a side-view RPG battle, full body, body turned to the left in three-quarter side view so it faces the left edge of the image, a round chunky furry beast with moss-green and slate-grey fur and a cream belly, two small curved horns, glowing yellow eyes, small claws and stubby legs, mischievous but friendly look, feet visible, absolutely no purple or pink anywhere on the creature, hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```

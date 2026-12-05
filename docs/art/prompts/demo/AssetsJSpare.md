@@ -278,3 +278,47 @@ A single military honour medal: a round engraved metal coin hanging from a folde
 ```text
 A single military honour medal: a round engraved metal coin hanging from a folded fabric ribbon at the top, same composition as a classic campaign medal, tall narrow vertical shape, the ribbon section above the coin is as tall as the coin is wide, the ribbon is about as wide as the coin, the coin fills the lower half, weathered bronze-green coin engraved with a broad jungle leaf and vines, forest green ribbon with a pale yellow center stripe hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
 ```
+
+## 平整紙（備用）
+
+- 素材：`/_blob/6ed8db4f2c71a2476a253bbb427b472e`
+- 產圖：grok（gen.sh item），比例 9:16
+- 對應方式：2026-12-05 產（paper-tall-b），raw/paper-tall-b.prompt.txt；後製：work/adventurefit/paper-tone.mjs 調成羊皮紙的顏色 → paper-flatten.mjs 攤平紙面明暗、半透明邊改墨色 → 再跑一次 paper-tone.mjs
+- 參考圖：無
+
+```text
+A single tall blank sheet of aged cream parchment paper in portrait orientation, about twice as tall as it is wide, with softly torn deckled edges outlined by thin dark ink lines all around, the paper surface is evenly toned warm cream with only a very faint fine grain, slightly darker warm tint just along the torn edges, no stains, no blotches, no folds, no curled corners, no holes, the sheet is perfectly flat and upright hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 證書紙去角花（備用）
+
+- 素材：`/_blob/f57a9ac2ed6ba60a4e0a7e829144f66e`
+- 產圖：grok（gen.sh item），比例 9:16
+- 對應方式：2026-12-05 由證書紙（2e27cb90…）後製，沒另外產圖：work/adventurefit/paper-decorner.mjs 角塊 210，四角用旁邊乾淨的邊鏡射補回、拿掉角花；提示詞同證書紙
+- 參考圖：無
+
+```text
+A single tall blank sheet of fine cream parchment paper in portrait orientation, about twice as tall as it is wide, clean straight edges, a thin single ink border frame drawn just inside the edges, with a small elegant antique gold and ink flourish ornament in each of the four corners only, like a formal award certificate, the long sides of the frame are plain straight lines, the paper surface is evenly toned warm cream with only a very faint fine grain, no stains, no blotches, no folds, no tears, no ornaments in the middle, the sheet is perfectly flat and upright hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 證書紙去角花＋暗紅框（備用）
+
+- 素材：`/_blob/32f3b0d6733f04888d12c70a31f80ac9`
+- 產圖：grok（gen.sh item），比例 9:16
+- 對應方式：2026-12-05 由證書紙去角花（f57a9ac2…）後製：work/adventurefit/paper-redline.mjs 框線改暗紅（--seal-red 色系）；提示詞同證書紙
+- 參考圖：無
+
+```text
+A single tall blank sheet of fine cream parchment paper in portrait orientation, about twice as tall as it is wide, clean straight edges, a thin single ink border frame drawn just inside the edges, with a small elegant antique gold and ink flourish ornament in each of the four corners only, like a formal award certificate, the long sides of the frame are plain straight lines, the paper surface is evenly toned warm cream with only a very faint fine grain, no stains, no blotches, no folds, no tears, no ornaments in the middle, the sheet is perfectly flat and upright hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 正式紙 C 手工紙細毛邊（備用）
+
+- 素材：`/_blob/e79129171f1bd70e5f4fc3ccbf0bc8a0`
+- 產圖：grok（gen.sh item），比例 9:16
+- 對應方式：2026-12-05 產（paper-formal-c），raw/paper-formal-c.prompt.txt；後製：work/adventurefit/paper-tone.mjs 調成羊皮紙色 → paper-flatten.mjs 攤平紙面（fringe paper）→ paper-tone.mjs
+- 參考圖：無
+
+```text
+A single tall blank sheet of thick handmade cream paper in portrait orientation, about twice as tall as it is wide, neat edges that are almost straight with only a gentle soft feathered paper-fiber edge, no tears, no jagged cuts, outlined by a fine thin ink line, slightly darker warm tint just along the edges, the paper surface is evenly toned warm cream with only a very faint fine grain, no stains, no blotches, no folds, no curled corners, the sheet is perfectly flat and upright hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
