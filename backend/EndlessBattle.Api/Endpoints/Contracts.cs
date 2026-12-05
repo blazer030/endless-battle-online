@@ -419,7 +419,8 @@ public sealed record ExpandBagRequest(long? InventoryId, ItemCategory? Category)
 
 // Obtained：開出的道具名稱，依抽出順序；PetName：寵物蛋孵出的寵物；SkillPoints：加在目前職業的技能點；LevelsGained：經驗膠囊造成的升級數；
 // Buff：喝下的密藥
-// Offline：使用前先結算時，那次結算與離開期間報告（同 /api/adventure/offline 的回應）；不先結算的道具為 null
+// Offline：使用前先結算時，那次結算與離開期間報告（同 /api/adventure/offline 的回應）；不先結算的道具為 null。
+// 裡面的 Character 是結算後、使用道具前的角色，不含這次使用的效果，不能拿來更新角色狀態
 public sealed record UseItemResponse(
     InventoryResponse Inventory, IReadOnlyList<string> Obtained, string? PetName, long SkillPoints, int LevelsGained, BuffResponse? Buff,
     AdventureOfflineResponse? Offline);
