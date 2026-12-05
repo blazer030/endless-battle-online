@@ -13,7 +13,6 @@ import { ItemPicture } from "../bag/BagCell"
 import { categoryIcons } from "../bag/categoryIcons"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import { LoadingStatus } from "../feedback/LoadingStatus"
-import { Seal } from "../title/Seal"
 import { PurchaseCard } from "./PurchaseCard"
 import purse from "../../assets/town/purse.webp"
 import bookmarkWarrior from "../../assets/title/bookmark-warrior.webp"
@@ -33,7 +32,6 @@ type Props = {
   page: number
   onTurn: (page: number) => void
   onClose: () => void
-  onRetry: () => void
   // 送出購買；成功回 true（購買卡關閉）
   onBuy: (item: InventoryItem, quantity: number) => Promise<boolean>
 }
@@ -112,7 +110,6 @@ export const MenuPage = ({
   page,
   onTurn,
   onClose,
-  onRetry,
   onBuy,
 }: Props) => {
   const category = categories[page] ?? categories[0] ?? null
@@ -169,12 +166,7 @@ export const MenuPage = ({
           <b>{character === null ? "" : formatNumber(character.money)}</b>
         </span>
       </div>
-      {goods === "failed" ? (
-        <div className="shop__failed shop-menu__failed" role="alert">
-          <p>商品的資料讀不到。</p>
-          <Seal className="shop__retry" label="再試一次" onClick={onRetry} />
-        </div>
-      ) : goods === null ? (
+      {goods === null || goods === "failed" ? (
         <div className="shop-menu__body">
           <LoadingStatus />
           {Array.from({ length: SkeletonRows }, (_, index) => (

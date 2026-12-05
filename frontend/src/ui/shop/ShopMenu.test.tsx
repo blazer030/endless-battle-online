@@ -329,6 +329,7 @@ test("MenuPage_ShowsSkeletonWhileGoodsLoad", async () => {
   expect(screen.getByRole("button", { name: "闔上菜單" })).toBeInTheDocument()
 })
 
+// 規格「Goods fail and retry」：共用的讀取失敗彈窗（關閉），書頁維持 6 列空白；再試一次重讀
 test("MenuPage_GoodsFailAndRetry", async () => {
   const getShopGoods = vi
     .fn()
@@ -338,12 +339,42 @@ test("MenuPage_GoodsFailAndRetry", async () => {
   await enter("Lv 2 鐵砧鍛冶屋")
   await openMenu()
 
-  expect(screen.getByRole("alert")).toHaveTextContent("商品的資料讀不到。")
+  const popup = screen.getByRole("alertdialog", { name: "讀取失敗" })
+  expect(
+    within(popup)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["關閉", "再試一次"])
+  expect(screen.getAllByTestId("goods-skeleton")).toHaveLength(6)
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   click("再試一次")
+  await flush(150)
   await flush()
 
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(bookmarks().map((tab) => tab.getAttribute("aria-label"))).toEqual(["武器", "道具"])
+  expect(getShopGoods).toHaveBeenCalledTimes(2)
+})
+
+test("failed goods show the load failure popup and 關閉 returns to the shop list", async () => {
+  const getShopGoods = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("斷線"))
+    .mockResolvedValue([ironSword, potion])
+  await renderShop({ api: createShopApi({ getShopGoods }) })
+  await enter("Lv 2 鐵砧鍛冶屋")
+
+  // 菜單還沒翻開也跳：這一頁的資料讀不到
+  click("關閉")
+  await flush(150)
+  await flush(ShopLeaveMilliseconds)
+
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+  expect(screen.getByRole("list", { name: "商店" })).toBeInTheDocument()
+
+  // 再進同一間店會重讀，不會一進去就跳上一次的失敗
+  await enter("Lv 2 鐵砧鍛冶屋")
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(getShopGoods).toHaveBeenCalledTimes(2)
 })
 

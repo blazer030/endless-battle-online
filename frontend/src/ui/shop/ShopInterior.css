@@ -506,10 +506,6 @@
   height: 11px;
 }
 
-.shop-menu__failed {
-  z-index: 2;
-}
-
 /* 右下皮扣帶：闔上菜單 */
 .shop-menu__strap {
   position: absolute;

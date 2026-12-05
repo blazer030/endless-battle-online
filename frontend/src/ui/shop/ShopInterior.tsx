@@ -6,6 +6,7 @@ import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { bookmarkCategories, type ShopInfo } from "../../game/shop"
 import type { MenuBook, MenuBookFactory } from "../../render/shopMenuBook"
 import { BackButton } from "../companions/BackButton"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useStage } from "../stage/stageContext"
 import purse from "../../assets/town/purse.webp"
@@ -157,12 +158,14 @@ export const ShopInterior = ({
           page={page}
           onTurn={(target) => send({ type: "turn", page: target }, (menuBook) => menuBook.turn())}
           onClose={() => send({ type: "close" }, (menuBook) => menuBook.close(heightRef.current))}
-          onRetry={onRetryGoods}
           onBuy={onBuy}
         />
       )}
       {/* 菜單翻開、商品也還在讀時，菜單頁自己會說讀取中 */}
       {loading && !(pageShown && goods === null) && <LoadingStatus />}
+      {goods === "failed" && !leaving && (
+        <LoadFailurePopup leave="close" onRetry={onRetryGoods} onLeave={onBack} />
+      )}
     </div>
   )
 }

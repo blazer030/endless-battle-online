@@ -156,6 +156,12 @@ export const ShopScreen = ({
   const loadGoods = (level: number) => {
     if (requested.current.has(level)) return
     requested.current.add(level)
+    // 上次讀不到的先清掉：重讀回來前是讀取中，不會一進店就又跳讀取失敗
+    setGoods((current) =>
+      current[level] === "failed"
+        ? Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== level))
+        : current,
+    )
     api.getShopGoods(level).then(
       (items) => setGoods((current) => ({ ...current, [level]: items })),
       () => {
@@ -163,13 +169,6 @@ export const ShopScreen = ({
         setGoods((current) => ({ ...current, [level]: "failed" }))
       },
     )
-  }
-
-  const retryGoods = (level: number) => {
-    setGoods((current) =>
-      Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== level)),
-    )
-    loadGoods(level)
   }
 
   const enter = (level: number, event: MouseEvent<HTMLButtonElement>) => {
@@ -260,7 +259,7 @@ export const ShopScreen = ({
           goods={goods[entered] ?? null}
           leaving={leaving}
           createMenuBook={createMenuBook}
-          onRetryGoods={() => retryGoods(entered)}
+          onRetryGoods={() => loadGoods(entered)}
           onBuy={buy}
           onBack={() => setLeaving(true)}
         />
