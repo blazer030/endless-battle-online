@@ -57,7 +57,7 @@ The rolls, their order and every value other than the event times SHALL be uncha
 
 ### Requirement: Time between fights
 
-During adventure settlement a fight SHALL occupy the time from its encounter to the end of its last action. When the character's state after the fight, with rewards and level-ups applied, meets the automatic rest conditions, the rest SHALL begin at the end of the fight; otherwise the next encounter SHALL be 5 seconds after the end of the fight. An NPC encounter SHALL be followed by the same 5 seconds. Reward, level-up, mission and capture events SHALL carry the time of the fight's last battle event.
+During adventure settlement a fight SHALL occupy the time from its encounter to the end of its last action. When the character's state after the fight, with rewards and level-ups applied, meets the automatic rest conditions, the rest SHALL begin at the end of the fight and SHALL be settled together with that fight, including when the fight ends after the time available to the settlement; otherwise the next encounter SHALL be 5 seconds after the end of the fight. An NPC encounter SHALL be followed by the same 5 seconds. Reward, level-up, mission and capture events SHALL carry the time of the fight's last battle event.
 
 #### Scenario: The next encounter after a one-hit fight
 
@@ -78,6 +78,11 @@ During adventure settlement a fight SHALL occupy the time from its encounter to 
 
 - **WHEN** the character wins a fight that ends at second 3.0 with HP below the rest threshold
 - **THEN** the rest event is at second 3.0 with a wait of 10 seconds, and the next encounter is at second 13.0
+
+#### Scenario: A lost fight that runs past the time available
+
+- **WHEN** 10 seconds are available, a fight starts at second 8 and the character falls in it at second 12
+- **THEN** the same settlement contains the rest event at second 12 with a wait of 20 seconds, and the next encounter can begin at second 32
 
 ### Requirement: The wait before the next fight is reported
 

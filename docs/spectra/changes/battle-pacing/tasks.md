@@ -57,7 +57,8 @@
 
 規格：battle-pacing「A move keeps the wait in view」。設計：「移動後等待還在，倒數也要還在」。
 
-- [ ] 7.1 （A move keeps the wait in view）移動成功的回應帶回還要等多久：到下一場遭遇可以開始的秒數（沒有等待時 0），以及移動那次結算的最後一個事件是間隔或住宿時的那個事件；移動不改變等待的結束時間。修缺陷寫兩條：API 層 `Move_reports_the_wait_left_after_a_defeat`（倒下後第 8 秒移動，回應是 12 秒）與最小重現（Application 或 Domain 層，同一個秒數計算）；另加 `Move_reports_the_rest_of_a_fight_it_settled`（移動那次結算打輸的一場，回應帶住宿事件）與 `Move_reports_no_wait_when_none_is_left`。OpenAPI 文件與 `frontend/src/api/schema.ts` 重產。
+- [ ] 7.0 （Time between fights）打完要住宿時，住宿跟那一場在同一次結算裡：住宿事件與它的等待秒數在同一輪加上，就算那場打到可用時間之後也一樣；一開始就符合住宿條件的情況照舊在開頭住宿。擲骰順序不變。驗證：`AdventureSimulatorTests` 新測試 `Rest_is_settled_with_a_fight_that_runs_past_the_window`（可用 10 秒、第 8 秒開打、第 12 秒倒下：同一次結算有第 12 秒的住宿事件，消耗 32 秒）；既有測試因此變動的斷言改成新值。
+- [ ] 7.1 [after: 7.0] （A move keeps the wait in view）移動成功的回應帶回還要等多久：到下一場遭遇可以開始的秒數（沒有等待時 0），以及移動那次結算的最後一個事件是間隔或住宿時的那個事件；移動不改變等待的結束時間。修缺陷寫兩條：API 層 `Move_reports_the_wait_left_after_a_defeat`（倒下後第 8 秒移動，回應是 12 秒）與最小重現（Application 或 Domain 層，同一個秒數計算）；另加 `Move_reports_the_rest_of_a_fight_it_settled`（移動那次結算打輸的一場，回應帶住宿事件）與 `Move_reports_no_wait_when_none_is_left`。OpenAPI 文件與 `frontend/src/api/schema.ts` 重產。
 - [ ] 7.2 [after: 7.1] 前端狀態：移動回應轉成 VO；播放模型記得最後收到的間隔或住宿事件（播過或還在佇列），丟掉佇列後仍拿得到；舞台狀態能從「等待事件＋剩餘秒數」重建（倒下的住宿主角是倒下的）。驗證：`adventureData`（或移動回應的轉換）、`battlePlayback.test.ts`、`stageModel` 測試各新增一條（`converts the wait of a move`、`remembers the last wait after the queue is discarded`、`a wait restored after a move keeps its plate and the seconds left`）。
 - [ ] 7.3 [after: 7.2] （A move keeps the wait in view）冒險頁移動成功後，秒數大於 0 就顯示對應的倒數牌並從剩餘秒數數起：移動回應帶的事件優先，其次是移動前最後收到的等待事件，都沒有就是「下一場」；秒數 0 時沒有牌。驗證：`AdventureScreen.test.tsx` 新增 `keeps the rest countdown after moving while fallen`、`keeps the next-fight countdown after moving`、`shows the rest reported by the move itself`、`shows no plate after moving with no wait left`。
 - [ ] 7.4 [after: 7.3] 實機確認：倒下後休息牌數到一半時換地點——地點列換成新地點、主角仍倒下、休息牌接著數，數完才出現下一隻；「下一場」倒數時換地點同樣接著數。
