@@ -37,13 +37,6 @@
   background: var(--paper-sheet);
 }
 
-/* 正式紙：失敗類彈窗用，雙線框、無角花；紙色一樣墊滿整個框 */
-.popup.popup--formal {
-  border-width: 18px;
-  border-image: url("../../assets/inn/parchment-formal.webp") 48 fill / 19px stretch;
-  background: var(--paper-sheet);
-}
-
 .popup-scrim--closing,
 .popup--closing {
   opacity: 0;
