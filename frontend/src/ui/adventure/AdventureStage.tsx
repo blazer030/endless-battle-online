@@ -7,6 +7,7 @@ import {
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   MonsterFadeMilliseconds,
+  NextFightFadeInMilliseconds,
   PetRetireMilliseconds,
   PlateFadeMilliseconds,
   RestCountdownTickMilliseconds,
@@ -73,11 +74,35 @@ const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) 
   )
 }
 
+// 下一場倒數牌：一場結束後等下一隻怪物，每秒減一、停在 1，下一場遭遇、NPC 或住宿時收起
+const NextFightPlate = ({ seconds }: { seconds: number }) => {
+  const [secondsLeft, setSecondsLeft] = useState(seconds)
+  useEffect(() => {
+    const timer = setInterval(
+      () => setSecondsLeft((current) => Math.max(1, current - 1)),
+      RestCountdownTickMilliseconds,
+    )
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <div className="adventure-next-fight" role="status" aria-label="下一場">
+      <span className="adventure-next-fight__title">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
+          <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" />
+        </svg>
+        下一場
+      </span>
+      <span className="adventure-next-fight__count">{secondsLeft}</span>
+    </div>
+  )
+}
+
 const durations = {
   "--adventure-action-duration": `${AdventureActionMilliseconds}ms`,
   "--adventure-drop-duration": `${DropFloatMilliseconds}ms`,
   "--adventure-level-up-duration": `${LevelUpMilliseconds}ms`,
   "--adventure-monster-fade-duration": `${MonsterFadeMilliseconds}ms`,
+  "--adventure-next-fight-fade-duration": `${NextFightFadeInMilliseconds}ms`,
   "--adventure-plate-fade-duration": `${PlateFadeMilliseconds}ms`,
   "--adventure-pet-retire-duration": `${PetRetireMilliseconds}ms`,
   "--adventure-ribbon-duration": `${RibbonMilliseconds}ms`,
@@ -311,6 +336,9 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
         </>
       )}
       {state.rest !== null && <RestPlate rest={state.rest} location={location} />}
+      {state.nextFightSeconds !== null && state.rest === null && (
+        <NextFightPlate seconds={state.nextFightSeconds} />
+      )}
       {drops.length > 0 && (
         <div className="adventure-drops">
           {drops.map(({ id, cue }) =>

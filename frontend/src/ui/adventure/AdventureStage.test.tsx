@@ -183,6 +183,44 @@ describe("AdventureStage", () => {
     expect(plate).toHaveTextContent("14")
   })
 
+  // 規格 Counting down after a monster is defeated
+  it("counts down to the next fight", () => {
+    renderStage()
+    act(() => play([encounter()]))
+
+    act(() =>
+      play([
+        { type: "defeat", atSeconds: 1, loser: "Monster" },
+        { type: "interval", atSeconds: 1.5, waitSeconds: 5 },
+      ]),
+    )
+
+    const plate = screen.getByRole("status", { name: "下一場" })
+    expect(plate).toHaveTextContent("下一場5")
+    act(() => vi.advanceTimersByTime(1_000))
+    expect(plate).toHaveTextContent("下一場4")
+    act(() => play([encounter()]))
+    expect(screen.queryByRole("status", { name: "下一場" })).toBeNull()
+  })
+
+  // 規格 A defeated hero sees only the rest plate
+  it("shows only the rest plate when the hero falls", () => {
+    renderStage()
+    act(() => play([encounter()]))
+
+    act(() =>
+      play([
+        { type: "defeat", atSeconds: 1, loser: "Player" },
+        { type: "rest", atSeconds: 1.5, cost: 0, experiencePenalty: false, waitSeconds: 20 },
+      ]),
+    )
+
+    const plate = screen.getByRole("status")
+    expect(plate).toHaveTextContent("倒下了")
+    expect(plate).toHaveTextContent("20")
+    expect(screen.queryByText("下一場")).toBeNull()
+  })
+
   // 住宿與 NPC 前面沒有遭遇：主角不能停在上一場倒下或逃跑的樣子
   it("AdventureStage_StandsTheHeroUp_WhenARestOrNpcFollowsWithoutAnEncounter", () => {
     const { container } = renderStage()

@@ -77,8 +77,10 @@ export const LevelGlowPulseMilliseconds = 1_000
 // 怪物被打倒後淡出、名牌收起
 export const MonsterFadeMilliseconds = 1_000
 export const PlateFadeMilliseconds = 600
-// 住宿牌的倒數一秒跳一次
+// 住宿牌與下一場倒數牌的倒數一秒跳一次
 export const RestCountdownTickMilliseconds = 1_000
+// 下一場倒數牌出現時淡入
+export const NextFightFadeInMilliseconds = 300
 // 寵物代擋量用完，灰掉淡出、連名牌一起離場
 export const PetRetireMilliseconds = 2_400
 // 後端兩場戰鬥的間隔：膠著的墨章與雙方後退、逃跑的主角都留到下一場遭遇
