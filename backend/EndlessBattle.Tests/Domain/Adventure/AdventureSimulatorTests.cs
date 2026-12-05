@@ -333,6 +333,17 @@ public class AdventureSimulatorTests
         Assert.Equal(new RestEvent(0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20, Defeated: true), run.ClosingWait);
     }
 
+    // 開場倒下住宿 20 秒，接著遇到 NPC：收尾的是 NPC 之後的 5 秒間隔，不是前面的住宿
+    [Fact]
+    public void Run_ClosingWait_IsTheIntervalAfterAnNpc()
+    {
+        var run = RunWithMissions(Hero() with { HealthPoints = 0 }, seconds: 21, [Visit(required: 9)], monsters: Npc());
+
+        Assert.IsType<RestEvent>(run.Events[0]);
+        Assert.Equal(20, run.Events.OfType<NpcEncounterEvent>().Single().AtSeconds);
+        Assert.Equal(new IntervalEvent(20, 5), run.ClosingWait);
+    }
+
     [Fact]
     public void Run_ClosingWait_IsNoneWithoutTime()
     {
