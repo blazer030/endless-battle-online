@@ -22,8 +22,8 @@
 
 規格：battle-pacing「Offline settlement uses the same timing」、adventure-catch-up「Only the last 30 seconds are reported as events」。設計：「離線結算用同一套時間」。
 
-- [ ] 3.1 [after: 2.2] （Offline settlement uses the same timing；Only the last 30 seconds are reported as events）離線結算照同一條時間軸算場數：每場第一下打倒、不住宿的角色離開 65 秒，離線報告是 10 場（遭遇在 0、6.5、…、58.5）。驗證：`AdventureServiceTests` 新測試 `Offline_counts_fights_by_their_actual_length`；同檔既有依舊時間算出的場數與秒數斷言改成新值（含 `adventure-catch-up` 情境「resting first and then fighting from second 20」）。
-- [ ] 3.2 [after: 3.1] 同一個角色狀態、種子與經過時間，離線結算與 advance 的場數與合計相同。驗證：`AdventureServiceTests` 新測試 `Offline_and_advance_settle_the_same_fights`。
+- [x] 3.1 [after: 2.2] （Offline settlement uses the same timing；Only the last 30 seconds are reported as events）離線結算照同一條時間軸算場數：每場第一下打倒、不住宿的角色離開 65 秒，離線報告是 10 場（遭遇在 0、6.5、…、58.5）。驗證：`AdventureServiceTests` 新測試 `Offline_counts_fights_by_their_actual_length`；同檔既有依舊時間算出的場數與秒數斷言改成新值（含 `adventure-catch-up` 情境「resting first and then fighting from second 20」）。
+- [x] 3.2 [after: 3.1] 同一個角色狀態、種子與經過時間，離線結算與 advance 的場數與合計相同。驗證：`AdventureServiceTests` 新測試 `Offline_and_advance_settle_the_same_fights`。
 
 ## 4. 冒險頁的動作長度（frontend）
 

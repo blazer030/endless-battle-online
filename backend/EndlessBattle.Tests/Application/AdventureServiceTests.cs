@@ -1346,4 +1346,48 @@ public class AdventureServiceTests
 
         Assert.Empty(result.Events.OfType<SkillEvent>());
     }
+
+    // 規格 battle-pacing：Fights in a period away——每場第一下打倒、不住宿的角色離開 65 秒：
+    // 遭遇在 0、6.5、…、58.5 共 10 場；事件只留最後 30 秒（35 秒起）開打的 39、45.5、52、58.5
+    [Fact]
+    public async Task Offline_counts_fights_by_their_actual_length()
+    {
+        await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
+        clock.Advance(TimeSpan.FromSeconds(65));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((65L, 10, 10), (result.Offline.AwaySeconds, result.Summary.Fights, result.Summary.Wins));
+        Assert.Equal([39.0, 45.5, 52.0, 58.5], result.Events.OfType<EncounterEvent>().Select(encounter => encounter.AtSeconds));
+        Assert.Equal(Start.AddSeconds(65), (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt, TimeSpan.FromMilliseconds(1));
+    }
+
+    // 同一個角色狀態、擲骰與經過時間：進冒險頁時一次結算 65 秒（offline），和留在頁面上每 10 秒推進一次（advance）
+    // 打的是同一條時間軸上的同樣 10 場，場數、經驗、熟練度與結算到的時刻都相同
+    [Fact]
+    public async Task Offline_and_advance_settle_the_same_fights()
+    {
+        static Character Customize(Character character) => character with { NextLevelExperience = 1_000_000_000 };
+        await AddCharacterAsync(Customize);
+        clock.Advance(TimeSpan.FromSeconds(65));
+        var offline = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        var polling = new AdventureServiceTests();
+        await polling.AddCharacterAsync(Customize);
+        var advances = new List<AdvanceResult>();
+        foreach (var seconds in new[] { 10, 10, 10, 10, 10, 10, 5 })
+        {
+            polling.clock.Advance(TimeSpan.FromSeconds(seconds));
+            advances.Add(await polling.service.AdvanceAsync(AccountId, CancellationToken));
+        }
+
+        Assert.Equal(10, offline.Summary.Fights);
+        Assert.Equal(
+            (offline.Summary.Fights, offline.Summary.Wins, offline.Summary.Experience, offline.Summary.JobExperience),
+            (advances.Sum(advance => advance.Summary.Fights), advances.Sum(advance => advance.Summary.Wins),
+                advances.Sum(advance => advance.Summary.Experience), advances.Sum(advance => advance.Summary.JobExperience)));
+        var settled = await repository.FindByAccountAsync(AccountId, CancellationToken);
+        var polled = await polling.repository.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.Equal((settled!.LastSettledAt, settled.Experience), (polled!.LastSettledAt, polled.Experience));
+    }
 }
