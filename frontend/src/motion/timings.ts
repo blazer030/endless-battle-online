@@ -61,7 +61,7 @@ export const ShopNoticeMilliseconds = 2_400
 export const OfflineSummaryMinimumSeconds = 600
 
 // 冒險頁：後端排的戰鬥事件一個動作的長度，舞台與技能列的動畫要在下一個動作前播完
-export const AdventureActionMilliseconds = 800
+export const AdventureActionMilliseconds = 500
 // 主角施展技能時，那一格印章發光一個動作
 export const SkillSealGlowMilliseconds = AdventureActionMilliseconds
 // 手機長按技能印章這麼久才出提示泡泡
