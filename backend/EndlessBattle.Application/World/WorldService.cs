@@ -4,6 +4,8 @@ using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Inventory;
 using EndlessBattle.Domain;
+using EndlessBattle.Domain.Adventure;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.World;
@@ -27,6 +29,9 @@ public sealed record WorldPlaceView(
 public sealed record WorldSubPlaceView(int Index, string Name, IReadOnlyList<PlaceMonster> Monsters);
 
 public sealed record WorldAreaView(string Id, string Name, IReadOnlyList<WorldPlaceView> Places);
+
+// 移動不改變等待：WaitSecondsLeft 是到下一場可以開始的秒數；WaitEvent 是移動那次結算以間隔或住宿收尾時的那個事件
+public sealed record MoveResult(CharacterProfile Profile, double WaitSecondsLeft, BattleEvent? WaitEvent);
 
 public sealed class WorldService(
     ICharacterRepository characters,
@@ -64,7 +69,7 @@ public sealed class WorldService(
 
     // 先把到現在為止的時間在舊地區結算，再以結算後的版本寫入新位置；推進或寫入撞版本都丟 ConflictException。
     // 進入禁區時沒有有效通行證就扣一把鑰匙、開新的通行證
-    public async Task<CharacterProfile> MoveAsync(long accountId, int placeId, int? subPlace, CancellationToken cancellationToken)
+    public async Task<MoveResult> MoveAsync(long accountId, int placeId, int? subPlace, CancellationToken cancellationToken)
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var target = content.AllPlaces.FirstOrDefault(place => place.Id == placeId);
@@ -107,7 +112,10 @@ public sealed class WorldService(
                 await areaPasses.SaveAsync(updated.Id, AreaKeys.Enter(keySpec, now), cancellationToken);
             }
 
-            return new CharacterProfile(updated, settled.JobProficiency, settled.Equipment);
+            return new MoveResult(
+                new CharacterProfile(updated, settled.JobProficiency, settled.Equipment),
+                AdventureWait.SecondsLeft(updated.LastSettledAt, settled.SettledAt),
+                AdventureWait.Closing(settled.Events));
         }, cancellationToken);
     }
 

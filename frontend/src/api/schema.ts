@@ -689,7 +689,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["CharacterResponse"];
+                        "application/json": components["schemas"]["MoveResponse"];
                     };
                 };
             };
@@ -3060,6 +3060,12 @@ export interface components {
             placeId: null | number;
             /** Format: int32 */
             subPlace: null | number;
+        };
+        MoveResponse: {
+            character: components["schemas"]["CharacterResponse"];
+            /** Format: double */
+            waitSecondsLeft: number;
+            waitEvent: null | components["schemas"]["BattleEventResponse"];
         };
         ObtainedItemResponse: {
             itemId: string;

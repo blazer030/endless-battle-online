@@ -21,7 +21,7 @@ import type { CreationOptionsVo } from "../game/creationOptions"
 import type { JobVo } from "../game/jobBook"
 import { RequestTimeoutMilliseconds } from "../motion/timings"
 import { clearAccessToken, readAccessToken, saveAccessToken } from "./authStorage"
-import { parseArray } from "./parse"
+import { parseArray, parseObject } from "./parse"
 import { AccountConverter } from "./accountData"
 import { AdvanceConverter, AdventureOfflineConverter } from "./adventureData"
 import {
@@ -262,8 +262,13 @@ export const createApiClient = (options: {
       parseArray(await requestJson<unknown>("/api/world", "GET"), "world", (item, path) =>
         WorldConverter.toVo(item, path),
       ),
-    moveTo: (placeId, subPlace) =>
-      requestCharacter("/api/world/location", "PUT", { placeId, subPlace }),
+    moveTo: async (placeId, subPlace) => {
+      const body = parseObject(
+        await requestJson<unknown>("/api/world/location", "PUT", { placeId, subPlace }),
+        "move",
+      )
+      return CharacterConverter.toVo(body.character, "move.character")
+    },
     getInventory: () => requestInventory("/api/inventory", "GET"),
     equip: (inventoryId, quantity) =>
       requestInventory("/api/inventory/equip", "POST", { inventoryId, quantity }),

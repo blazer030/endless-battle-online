@@ -345,6 +345,9 @@ public sealed record LevelRangeResponse(int Minimum, int Maximum);
 // 沒有子地區的地區 SubPlace 必須為 null
 public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 
+// WaitSecondsLeft：到下一場遭遇可以開始的秒數（沒有等待時 0）；WaitEvent：移動那次結算以間隔或住宿收尾時的那個事件
+public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
+
 // 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量
 public sealed record InventoryResponse(
     IReadOnlyList<BagCategoryResponse> Bag,

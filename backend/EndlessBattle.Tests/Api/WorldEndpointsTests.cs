@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Inventory;
+using EndlessBattle.Domain.Characters;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -121,7 +122,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         var response = await MoveAsync(client, 1, 1);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var body = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("character");
         Assert.Equal(1, body.GetProperty("placeId").GetInt32());
     }
 
@@ -175,7 +176,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         var response = await MoveAsync(client, 2, 3);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var body = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("character");
         Assert.Equal(2, body.GetProperty("placeId").GetInt32());
     }
 
@@ -189,7 +190,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         var response = await MoveAsync(client, 2, 3);
 
         response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var body = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("character");
         Assert.Equal(2, body.GetProperty("placeId").GetInt32());
         Assert.Equal("測試洞窟", body.GetProperty("placeName").GetString());
         Assert.Equal(3, body.GetProperty("subPlace").GetInt32());
@@ -256,13 +257,87 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         var response = await MoveAsync(client, 17, 1);
 
         response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var body = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("character");
         Assert.Equal((17, "測試禁地"), (body.GetProperty("placeId").GetInt32(), body.GetProperty("placeName").GetString()));
         var expiresAt = factory.Clock.UtcNow.AddSeconds(3600);
         factory.Clock.Advance(TimeSpan.FromSeconds(10));
         var advance = await (await client.PostAsync("/api/adventure/advance", null, CancellationToken)).Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal(expiresAt, advance.GetProperty("areaPassExpiresAt").GetDateTimeOffset());
         Assert.Equal(0, (await PlaceAsync(client, 17)).GetProperty("keys").GetInt32());
+    }
+
+    // 直接改角色狀態：倒下、門檻這些要靠戰鬥才會出現的狀態，這裡跳過
+    private static async Task UpdateCharacterAsync(EndlessBattleApiFactory factory, HttpClient client, Func<Character, Character> change)
+    {
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using var scope = factory.Services.CreateScope();
+        var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+        var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+        await characters.UpdateAsync(change(character!), CancellationToken);
+    }
+
+    private static async Task<JsonElement> MovedAsync(HttpClient client, int placeId, int? subPlace)
+    {
+        var response = await MoveAsync(client, placeId, subPlace);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+    }
+
+    // 倒下（HP 0）後的推進先住宿 20 秒；第 8 秒移動：那次結算沒有新事件，等待還剩 12 秒、不重算
+    [Fact]
+    public async Task Move_reports_the_wait_left_after_a_defeat()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 0, LastSettledAt = factory.Clock.UtcNow });
+        factory.Clock.Advance(TimeSpan.FromSeconds(1));
+        (await client.PostAsync("/api/adventure/advance", null, CancellationToken)).EnsureSuccessStatusCode();
+        factory.Clock.Advance(TimeSpan.FromSeconds(7));
+
+        var body = await MovedAsync(client, 2, 3);
+
+        Assert.Equal(12, body.GetProperty("waitSecondsLeft").GetDouble(), 9);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("waitEvent").ValueKind);
+        Assert.Equal(2, body.GetProperty("character").GetProperty("placeId").GetInt32());
+        factory.Clock.Advance(TimeSpan.FromSeconds(11));
+        var advance = await (await client.PostAsync("/api/adventure/advance", null, CancellationToken)).Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Empty(advance.GetProperty("events").EnumerateArray());
+    }
+
+    // HP 1、力量智力 1、不看 HP 門檻、不逃跑：移動那次結算的第一場被打倒，住宿跟那場一起結算，回應帶住宿事件與剩下的秒數
+    [Fact]
+    public async Task Move_reports_the_rest_of_a_fight_it_settled()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            HealthPoints = 1,
+            Base = character.Base with { Strength = 1, Intelligence = 1 },
+            LastSettledAt = factory.Clock.UtcNow,
+            Settings = character.Settings with { RestHealthPointsPercent = AdventureSettings.Skip, EscapeHealthPointsPercent = 0 },
+        });
+        factory.Clock.Advance(TimeSpan.FromSeconds(1));
+
+        var body = await MovedAsync(client, 2, 3);
+
+        var wait = body.GetProperty("waitEvent");
+        Assert.Equal("rest", wait.GetProperty("type").GetString());
+        Assert.Equal(20, wait.GetProperty("waitSeconds").GetDouble());
+        Assert.Equal(wait.GetProperty("atSeconds").GetDouble() + 20 - 1, body.GetProperty("waitSecondsLeft").GetDouble(), 9);
+    }
+
+    // 剛建好的角色還沒推進過：沒有等待
+    [Fact]
+    public async Task Move_reports_no_wait_when_none_is_left()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var body = await MovedAsync(client, 2, 3);
+
+        Assert.Equal(0, body.GetProperty("waitSecondsLeft").GetDouble());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("waitEvent").ValueKind);
     }
 
     [Fact]

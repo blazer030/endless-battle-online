@@ -1,0 +1,14 @@
+using EndlessBattle.Domain.Battle;
+
+namespace EndlessBattle.Domain.Adventure;
+
+// 結算後還要等多久才能開下一場：結算到的時刻可能在未來（最後一場的間隔或住宿還沒過完）
+public static class AdventureWait
+{
+    public static double SecondsLeft(DateTimeOffset settledUntil, DateTimeOffset now) =>
+        Math.Max(0, (settledUntil - now).TotalSeconds);
+
+    // 一次結算的最後一個事件是間隔或住宿時，就是正在等的那一段
+    public static BattleEvent? Closing(IReadOnlyList<BattleEvent> events) =>
+        events.Count > 0 && events[^1] is IntervalEvent or RestEvent ? events[^1] : null;
+}

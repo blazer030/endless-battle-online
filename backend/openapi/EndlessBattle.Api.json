@@ -450,7 +450,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CharacterResponse"
+                  "$ref": "#/components/schemas/MoveResponse"
                 }
               }
             }
@@ -5119,6 +5119,33 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MoveResponse": {
+        "required": [
+          "character",
+          "waitSecondsLeft",
+          "waitEvent"
+        ],
+        "type": "object",
+        "properties": {
+          "character": {
+            "$ref": "#/components/schemas/CharacterResponse"
+          },
+          "waitSecondsLeft": {
+            "type": "number",
+            "format": "double"
+          },
+          "waitEvent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BattleEventResponse"
+              }
+            ]
           }
         }
       },

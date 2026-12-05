@@ -26,8 +26,12 @@ public static class WorldEndpoints
                 throw RequestErrors.Invalid("請指定地區");
             }
 
-            var profile = await service.MoveAsync(user.GetAccountId(), placeId, request.SubPlace, cancellationToken);
-            return TypedResults.Ok(CharacterEndpoints.ToResponse(profile.Character, profile.JobProficiency, profile.Equipment, content));
+            var moved = await service.MoveAsync(user.GetAccountId(), placeId, request.SubPlace, cancellationToken);
+            var profile = moved.Profile;
+            return TypedResults.Ok(new MoveResponse(
+                CharacterEndpoints.ToResponse(profile.Character, profile.JobProficiency, profile.Equipment, content),
+                moved.WaitSecondsLeft,
+                moved.WaitEvent is null ? null : BattleEventResponse.From(moved.WaitEvent)));
         });
 
         return app;

@@ -280,6 +280,14 @@ test("worldCalls_UseTheirEndpoints", async () => {
   ])
 })
 
+test("moveTo_ReadsTheCharacterOfTheMove", async () => {
+  const body = { character: makeCharacter({ placeId: 2 }), waitSecondsLeft: 0, waitEvent: null }
+  const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(body)))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  expect((await client.moveTo(2, 1)).placeId).toBe(2)
+})
+
 test("updateSettings_PutsTheCommand", async () => {
   const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(anyBody)))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })

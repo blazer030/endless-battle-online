@@ -1,6 +1,7 @@
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.World;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Randomness;
@@ -93,9 +94,9 @@ public class WorldServiceTests
     {
         await AddCharacterAsync();
 
-        var profile = await service.MoveAsync(AccountId, 2, 3, CancellationToken);
+        var moved = await service.MoveAsync(AccountId, 2, 3, CancellationToken);
 
-        Assert.Equal((2, 3), (profile.Character.PlaceId, profile.Character.SubPlace));
+        Assert.Equal((2, 3), (moved.Profile.Character.PlaceId, moved.Profile.Character.SubPlace));
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((2, 3), (stored!.PlaceId, stored.SubPlace));
         Assert.Equal(1, stored.Version);
@@ -134,9 +135,9 @@ public class WorldServiceTests
         var character = await AddCharacterAsync();
         await GiveKeysAsync(character.Id, 2);
 
-        var profile = await service.MoveAsync(AccountId, 17, 1, CancellationToken);
+        var moved = await service.MoveAsync(AccountId, 17, 1, CancellationToken);
 
-        Assert.Equal((17, (int?)1), (profile.Character.PlaceId, profile.Character.SubPlace));
+        Assert.Equal((17, (int?)1), (moved.Profile.Character.PlaceId, moved.Profile.Character.SubPlace));
         Assert.Equal(1, await KeysAsync(character.Id));
         var places = (await service.GetAsync(AccountId, CancellationToken)).SelectMany(area => area.Places).ToList();
         var restricted = places.Single(place => place.Id == 17);
@@ -170,9 +171,9 @@ public class WorldServiceTests
         await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(60)), CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(600));
 
-        var profile = await service.MoveAsync(AccountId, 17, 1, CancellationToken);
+        var moved = await service.MoveAsync(AccountId, 17, 1, CancellationToken);
 
-        Assert.Equal((17, (int?)1), (profile.Character.PlaceId, profile.Character.SubPlace));
+        Assert.Equal((17, (int?)1), (moved.Profile.Character.PlaceId, moved.Profile.Character.SubPlace));
         Assert.Equal(0, await KeysAsync(character.Id));
         Assert.Equal(new AreaPass(17, clock.UtcNow.AddSeconds(3600)), await passes.FindAsync(character.Id, 17, CancellationToken));
         Assert.Equal(clock.UtcNow, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
@@ -233,8 +234,8 @@ public class WorldServiceTests
 
         Assert.Equal(["SUB_PLACE_NOT_ALLOWED"], exception.Reasons);
         Assert.Empty(log);
-        var profile = await service.MoveAsync(AccountId, 20, null, CancellationToken);
-        Assert.Equal((20, (int?)null), (profile.Character.PlaceId, profile.Character.SubPlace));
+        var moved = await service.MoveAsync(AccountId, 20, null, CancellationToken);
+        Assert.Equal((20, (int?)null), (moved.Profile.Character.PlaceId, moved.Profile.Character.SubPlace));
     }
 
     [Fact]
@@ -271,8 +272,8 @@ public class WorldServiceTests
 
         Assert.Equal(["SAME_PLACE"], exception.Reasons);
         Assert.Empty(log);
-        var profile = await service.MoveAsync(AccountId, 1, 2, CancellationToken);
-        Assert.Equal((1, (int?)2), (profile.Character.PlaceId, profile.Character.SubPlace));
+        var moved = await service.MoveAsync(AccountId, 1, 2, CancellationToken);
+        Assert.Equal((1, (int?)2), (moved.Profile.Character.PlaceId, moved.Profile.Character.SubPlace));
     }
 
     [Fact]
@@ -294,15 +295,42 @@ public class WorldServiceTests
         await AddCharacterAsync();
         clock.Advance(TimeSpan.FromSeconds(20));
 
-        var profile = await service.MoveAsync(AccountId, 2, 1, CancellationToken);
+        var moved = await service.MoveAsync(AccountId, 2, 1, CancellationToken);
 
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((2, (int?)1), (stored!.PlaceId, stored.SubPlace));
         Assert.Equal(Start.AddSeconds(26), stored.LastSettledAt, TimeSpan.FromMilliseconds(1));
         Assert.Equal(464, stored.Experience);
         Assert.Equal(2, stored.Version);
-        Assert.Equal([new JobProficiency("warrior", 48, 48)], profile.JobProficiency);
-        Assert.Equal(stored.Experience, profile.Character.Experience);
+        Assert.Equal([new JobProficiency("warrior", 48, 48)], moved.Profile.JobProficiency);
+        Assert.Equal(stored.Experience, moved.Profile.Character.Experience);
+    }
+
+    // 已結算到第 20 秒（例如倒下的住宿），第 8 秒移動：不重算，還要等 12 秒；那次結算沒有新事件
+    [Fact]
+    public async Task Move_reports_the_seconds_left_until_the_settled_time()
+    {
+        await AddCharacterAsync(character => character with { LastSettledAt = Start.AddSeconds(20) });
+        clock.Advance(TimeSpan.FromSeconds(8));
+
+        var moved = await service.MoveAsync(AccountId, 2, 1, CancellationToken);
+
+        Assert.Equal(12, moved.WaitSecondsLeft, 9);
+        Assert.Null(moved.WaitEvent);
+        Assert.Equal(Start.AddSeconds(20), (await characters.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
+    }
+
+    // 同 Move_SettlesOldPlaceFirst：第 4 場打完接 5 秒間隔、結算到 26 秒；第 20 秒移動還要等 6 秒，回應帶那個間隔事件
+    [Fact]
+    public async Task Move_reports_the_interval_it_settled()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(20));
+
+        var moved = await service.MoveAsync(AccountId, 2, 1, CancellationToken);
+
+        Assert.Equal(6, moved.WaitSecondsLeft, 9);
+        Assert.Equal(new IntervalEvent(21, WaitSeconds: 5), moved.WaitEvent);
     }
 
     // 推進撞上別的請求（輪詢）時直接丟 409，位置不變
