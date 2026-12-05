@@ -61,7 +61,8 @@ const RestPlate = ({ rest, location }: { rest: StageRest; location: Location }) 
       RestCountdownTickMilliseconds,
     )
     return () => clearInterval(timer)
-  }, [])
+    // 換一張牌就重新計時，第一秒才會滿一秒
+  }, [rest])
   const { title, note } = restPlate(rest, location)
   return (
     <div className="adventure-rest" role="status">
@@ -95,7 +96,8 @@ const NextFightPlate = ({ nextFight }: { nextFight: StageNextFight }) => {
       RestCountdownTickMilliseconds,
     )
     return () => clearInterval(timer)
-  }, [])
+    // 換一張牌就重新計時，第一秒才會滿一秒
+  }, [nextFight])
   return (
     <div className="adventure-next-fight" role="status" aria-label="下一場">
       <span className="adventure-next-fight__title">

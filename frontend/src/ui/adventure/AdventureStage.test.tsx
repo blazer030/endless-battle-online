@@ -227,6 +227,39 @@ describe("AdventureStage", () => {
     expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場5")
   })
 
+  // 換了一張牌（移動後放回的等待、同一批的下一次等待）時，第一秒也要滿一秒
+  it("counts a full first second after a plate restarts", () => {
+    renderStage()
+    const interval = (atSeconds: number): BattleEvent => ({
+      type: "interval",
+      atSeconds,
+      waitSeconds: 5,
+    })
+    act(() => play([encounter(), interval(1)]))
+    act(() => vi.advanceTimersByTime(1_600))
+    act(() => play([interval(0)]))
+    act(() => vi.advanceTimersByTime(500))
+    expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場5")
+    act(() => vi.advanceTimersByTime(500))
+    expect(screen.getByRole("status", { name: "下一場" })).toHaveTextContent("下一場4")
+
+    const rest = {
+      type: "rest",
+      atSeconds: 0,
+      cost: 0,
+      experiencePenalty: false,
+      waitSeconds: 9,
+      defeated: true,
+    } as const
+    act(() => play([rest]))
+    act(() => vi.advanceTimersByTime(1_600))
+    act(() => play([{ ...rest }]))
+    act(() => vi.advanceTimersByTime(500))
+    expect(document.querySelector(".adventure-rest")).toHaveTextContent("9")
+    act(() => vi.advanceTimersByTime(500))
+    expect(document.querySelector(".adventure-rest")).toHaveTextContent("8")
+  })
+
   // 規格 A defeated hero sees only the rest plate
   it("shows only the rest plate when the hero falls", () => {
     renderStage()
