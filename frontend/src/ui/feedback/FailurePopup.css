@@ -1,5 +1,6 @@
-.failure-popup {
-  padding-top: 4px;
+/* 正式紙的邊框比舊羊皮紙寬 4，內距跟著少，內容離外緣維持上 18、左右與下 26 */
+.popup.failure-popup {
+  padding: 0 8px 8px;
 }
 
 .failure-popup__mark {
