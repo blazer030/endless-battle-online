@@ -149,7 +149,7 @@ While an interval event is being played the adventure screen SHALL show a plate 
 
 The response of a successful move (`PUT /api/world/location`) SHALL report the wait the character is still in: the seconds left until the next encounter can begin (0 when there is none), and, when the settlement done by the move itself ended in an interval or a rest, that event. Moving SHALL NOT shorten or restart the wait. Every rest event SHALL say whether the character was defeated when the rest began, and the adventure screen SHALL show the fallen hero and the defeat wording of the rest plate from that value, not from an earlier event.
 
-After a successful move the adventure screen SHALL keep counting down while seconds are left: it SHALL show the plate of the wait event reported by the move, or, when the move reports none, of the last interval or rest event the screen had received before the move (whether already played or still queued), starting from the seconds left reported by the move. When neither is known it SHALL show the 「下一場」 plate. A hero who is resting after a defeat SHALL stay shown as fallen. When no seconds are left the stage SHALL show no plate.
+After a successful move the adventure screen SHALL keep counting down while seconds are left: it SHALL show the plate of the wait event reported by the move, or, when the move reports none, of the last interval or rest event the screen had received before the move (whether already played or still queued), starting from the seconds left reported by the move. When neither is known it SHALL show the 「下一場」 plate. A hero who is resting after a defeat SHALL stay shown as fallen. When no seconds are left the stage SHALL show no plate. When the seconds left after a move run out, the screen SHALL request an advance at once instead of waiting for the next polling interval, and the plate SHALL NOT count below 1.
 
 #### Scenario: Moving while resting after a defeat
 
@@ -165,6 +165,11 @@ After a successful move the adventure screen SHALL keep counting down while seco
 
 - **WHEN** the move settles a fight the screen never received, the character falls in it, and that fight and its rest end 22 seconds after the move
 - **THEN** the move response reports 22 seconds left together with that rest event, and the stage shows the fallen hero and the rest plate counting down from 22
+
+#### Scenario: The next fight follows the countdown after a move
+
+- **WHEN** the player moves with 12 seconds left and the next polling interval is 9 seconds after those 12 seconds end
+- **THEN** an advance is sent when the 12 seconds end, the next encounter is played from that response, and the plate never shows 0
 
 #### Scenario: A rest event says whether it follows a defeat
 

@@ -64,3 +64,5 @@
 - [x] 7.3 [after: 7.2] （A move keeps the wait in view）冒險頁移動成功後，秒數大於 0 就顯示對應的倒數牌並從剩餘秒數數起：移動回應帶的事件優先，其次是移動前最後收到的等待事件，都沒有就是「下一場」；秒數 0 時沒有牌。驗證：`AdventureScreen.test.tsx` 新增 `keeps the rest countdown after moving while fallen`、`keeps the next-fight countdown after moving`、`shows the rest reported by the move itself`、`shows no plate after moving with no wait left`。
 - [x] 7.4 [after: 7.3] 實機確認：倒下後休息牌數到一半時換地點——地點列換成新地點、主角仍倒下、休息牌接著數，數完才出現下一隻；「下一場」倒數時換地點同樣接著數。
 - [x] 7.5 [after: 7.4] `./scripts/check.sh` exit 0。
+- [ ] 7.7 （A move keeps the wait in view）移動後剩餘秒數走完就立刻送一次 advance，不等下一次輪詢；倒數牌最低停在 1。主 session 2026-12-05 實機：倒下 14 時移動、回應 11.59 秒，牌從 12 數到 0 後停了約 8 秒才出現下一隻（輪詢 10 秒一次，等待結束時沒有請求）。送請求仍走 `useAdventureLoop` 唯一的 `send`（不會跟輪詢重複送）；離開頁面或再移動時取消。驗證：`useAdventureLoop` 測試新增 `sends an advance when the wait left after a move runs out`，`AdventureStage.test.tsx` 新增 `a restored countdown stops at 1`。
+- [ ] 7.8 [after: 7.7] 實機確認：倒下時移動，牌數到 1 之後 1 秒內出現下一隻；`./scripts/check.sh` exit 0。
