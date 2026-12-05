@@ -164,8 +164,8 @@ export const ShopInterior = ({
           onBuy={onBuy}
         />
       )}
-      {/* 菜單翻開、商品也還在讀時，菜單頁自己會說讀取中 */}
-      {loading && !(pageShown && goods === null) && <LoadingStatus />}
+      {/* 菜單翻開、商品還在讀或讀不到時，菜單頁自己會說讀取中 */}
+      {loading && !(pageShown && (goods === null || goods === "failed")) && <LoadingStatus />}
       {/* 角色與背包也讀不到時只留外層的彈窗，整頁重讀好了才換這個 */}
       {goods === "failed" && !loadFailed && !leaving && (
         <LoadFailurePopup leave="close" onRetry={onRetryGoods} onLeave={onBack} />

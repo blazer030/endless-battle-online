@@ -527,3 +527,18 @@ test("only the whole-screen popup shows when the character and the goods both fa
   expect(after).toHaveLength(1)
   expect(within(after[0]!).getByRole("button", { name: "關閉" })).toBeInTheDocument()
 })
+
+// 角色還在讀、商品讀不到時翻開菜單：也只有一個「讀取中」
+test("one loading status while the character loads and the goods failed", async () => {
+  await renderShop({
+    api: createShopApi({
+      getMyCharacter: vi.fn(never),
+      getShopGoods: vi.fn().mockRejectedValue(new Error("斷線")),
+    }),
+  })
+
+  await enter("Lv 2 鐵砧鍛冶屋")
+  await openMenu()
+
+  expect(screen.getAllByRole("status", { name: "讀取中" })).toHaveLength(1)
+})
