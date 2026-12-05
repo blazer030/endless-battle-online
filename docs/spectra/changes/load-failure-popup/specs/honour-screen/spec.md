@@ -2,7 +2,7 @@
 
 ### Requirement: Honour loading and load failure
 
-While the honour listing is loading, Lise SHALL say the loading line, the medal counts SHALL keep their place without numbers, and the medals SHALL NOT respond. When loading fails, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); behind it Lise SHALL keep saying the loading line, and pressing `再試一次` SHALL load the listing again.
+While the honour listing is loading, Lise SHALL say the loading line, the medal counts SHALL keep their place without numbers, and the medals SHALL NOT respond. When loading fails, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); while it is shown Lise's speech bubble SHALL be hidden, and pressing `再試一次` SHALL load the listing again, with Lise saying the loading line until the load answers.
 
 #### Scenario: Retry after a load failure
 
