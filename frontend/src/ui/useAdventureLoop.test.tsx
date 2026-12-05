@@ -111,10 +111,11 @@ const createFakeApi = (
   bookInn: vi.fn(),
 })
 
-const renderLoop = (api: ApiClient) =>
-  renderHook(() =>
-    useAdventureLoop({ api, playback: new BattlePlayback(character), onItems: vi.fn() }),
-  )
+// 畫面上的播放器整頁只有一個；每次 render 都新建會把時間線丟掉
+const renderLoop = (api: ApiClient) => {
+  const playback = new BattlePlayback(character)
+  return renderHook(() => useAdventureLoop({ api, playback, onItems: vi.fn() }))
+}
 
 const advanceTime = (milliseconds: number) =>
   act(async () => {
