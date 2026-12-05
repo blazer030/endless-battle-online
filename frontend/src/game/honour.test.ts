@@ -167,17 +167,13 @@ describe("rackSections", () => {
 describe("clerk lines", () => {
   // 規格 honour-screen「Lise speaks feedback and errors」的 clerk lines 表（櫃檯的話含換行）
   it.each([
-    [{ load: "ready", medals: 5, visit: "first" }, "歡迎來到勳章所！\n今天想兌換些什麼呢？", false],
-    [{ load: "ready", medals: 0, visit: "first" }, "啊，您還沒有勳章呢……\n有了再來找我喔！", false],
-    [{ load: "ready", medals: 5, visit: "browsed" }, "慢慢挑沒關係，\n陳列板不會跑掉的～", false],
-    [{ load: "ready", medals: 0, visit: "exchanged" }, "兌換好了！\n祝您冒險一路順風。", false],
-    [
-      { load: "loading", medals: 0, visit: "first" },
-      "歡迎來到勳章所！\n我翻一下您的帳冊喔……",
-      false,
-    ],
-  ] as const)("counter %o", (state, text, failed) => {
-    expect(clerkGreeting(state)).toEqual({ text, failed })
+    [{ load: "ready", medals: 5, visit: "first" }, "歡迎來到勳章所！\n今天想兌換些什麼呢？"],
+    [{ load: "ready", medals: 0, visit: "first" }, "啊，您還沒有勳章呢……\n有了再來找我喔！"],
+    [{ load: "ready", medals: 5, visit: "browsed" }, "慢慢挑沒關係，\n陳列板不會跑掉的～"],
+    [{ load: "ready", medals: 0, visit: "exchanged" }, "兌換好了！\n祝您冒險一路順風。"],
+    [{ load: "loading", medals: 0, visit: "first" }, "歡迎來到勳章所！\n我翻一下您的帳冊喔……"],
+  ] as const)("counter %o", (state, text) => {
+    expect(clerkGreeting(state)).toBe(text)
   })
 
   it.each([

@@ -153,7 +153,7 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
       <img className="honour__clerk" src={clerk} alt="" aria-hidden={!atCounter} />
       {atCounter && shop !== "failed" && (
         <p className="honour__bubble" role="status" data-testid="clerk-line">
-          {greeting.text}
+          {greeting}
         </p>
       )}
 

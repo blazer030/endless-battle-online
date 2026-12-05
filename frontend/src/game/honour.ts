@@ -176,14 +176,12 @@ export type CounterState = {
 }
 
 // 櫃檯對話框裡莉瑟說的話（\n 是對話框裡的換行）
-export const clerkGreeting = (state: CounterState): ClerkLine => {
-  if (state.load === "loading")
-    return { text: "歡迎來到勳章所！\n我翻一下您的帳冊喔……", failed: false }
-  if (state.visit === "exchanged") return { text: "兌換好了！\n祝您冒險一路順風。", failed: false }
-  if (state.visit === "browsed")
-    return { text: "慢慢挑沒關係，\n陳列板不會跑掉的～", failed: false }
-  if (state.medals === 0) return { text: "啊，您還沒有勳章呢……\n有了再來找我喔！", failed: false }
-  return { text: "歡迎來到勳章所！\n今天想兌換些什麼呢？", failed: false }
+export const clerkGreeting = (state: CounterState): string => {
+  if (state.load === "loading") return "歡迎來到勳章所！\n我翻一下您的帳冊喔……"
+  if (state.visit === "exchanged") return "兌換好了！\n祝您冒險一路順風。"
+  if (state.visit === "browsed") return "慢慢挑沒關係，\n陳列板不會跑掉的～"
+  if (state.medals === 0) return "啊，您還沒有勳章呢……\n有了再來找我喔！"
+  return "歡迎來到勳章所！\n今天想兌換些什麼呢？"
 }
 
 export type ClerkEvent =
