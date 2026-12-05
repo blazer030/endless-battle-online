@@ -570,8 +570,6 @@
   --adventure-map-common-text: #5a4428;
   --adventure-map-rare: #f3e0b0;
   --adventure-map-rare-text: #8a4a0e;
-  --adventure-map-failed-text: #ffe2d6;
-  --adventure-map-failed-rgb: 30 18 8;
   /* 羊皮紙面板（冒險設定、技能欄位）：撕邊頂條＋紙身、標題兩側金線菱形 */
   --adventure-sheet-scrim-rgb: 40 30 18;
   --adventure-sheet-shadow-rgb: 30 18 6;

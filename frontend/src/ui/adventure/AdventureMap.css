@@ -247,50 +247,6 @@
   margin: 0;
 }
 
-.adventure-map__failed {
-  position: absolute;
-  z-index: 4;
-  left: 30px;
-  right: 30px;
-  top: 42%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  text-align: center;
-}
-
-.adventure-map__failed p {
-  margin: 0;
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 14px;
-  color: var(--adventure-map-failed-text);
-  background: rgb(var(--adventure-map-failed-rgb) / 0.7);
-}
-
-.seal.adventure-map__retry {
-  position: relative;
-  bottom: auto;
-  width: 92px;
-  height: 92px;
-  transform: rotate(-4deg);
-}
-
-.seal.adventure-map__retry span {
-  padding: 0 22px;
-  writing-mode: horizontal-tb;
-  text-align: center;
-  font-size: 19px;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
-}
-
-.seal.adventure-map__retry:not(:disabled):active {
-  transform: rotate(-4deg) scale(0.9);
-}
-
 /* 地點面板：高＝舞台一半＋80，紅緞帶寫地點名 */
 .adventure-map__panel {
   position: absolute;

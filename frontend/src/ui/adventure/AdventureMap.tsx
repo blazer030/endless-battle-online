@@ -20,11 +20,11 @@ import {
 } from "../../motion/timings"
 import { ActionWait } from "../feedback/ActionWait"
 import { FailurePopup } from "../feedback/FailurePopup"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
-import { Seal } from "../title/Seal"
 import "./AdventureMap.css"
 
 export type MapApi = Pick<ApiClient, "getWorld" | "moveTo">
@@ -181,22 +181,9 @@ export const AdventureMap = ({ api, character, now, onClose, onMoved }: Props) =
           ))}
         </div>
       )}
-      {load === "loading" && (
+      {!Array.isArray(load) && (
         <div className="adventure-map__waiting">
           <InkDots className="adventure-waiting" label="讀取中" />
-        </div>
-      )}
-      {load === "failed" && (
-        <div className="adventure-map__failed">
-          <p>地圖的資料讀不到。</p>
-          <Seal
-            className="adventure-map__retry"
-            label="再試一次"
-            onClick={() => {
-              setLoad("loading")
-              setAttempt((current) => current + 1)
-            }}
-          />
         </div>
       )}
       {place !== null && panel !== null && (
@@ -281,6 +268,16 @@ export const AdventureMap = ({ api, character, now, onClose, onMoved }: Props) =
       )}
       <ActionWait feedback={feedback} />
       {failure !== null && <FailurePopup text={failure} onClose={() => setFailure(null)} />}
+      {load === "failed" && (
+        <LoadFailurePopup
+          leave="close"
+          onRetry={() => {
+            setLoad("loading")
+            setAttempt((current) => current + 1)
+          }}
+          onLeave={onClose}
+        />
+      )}
     </section>
   )
 }

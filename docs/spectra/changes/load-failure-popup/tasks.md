@@ -25,7 +25,7 @@
 - [x] 3.1 [after: 2.2] （companions-screen「Companions load failure」）獸欄與傭兵所讀取失敗顯示共用彈窗（關閉），關閉回入口；背後只有空欄位或空名冊。測試：`StablePage`、`HallPage` 各一條 `a failed load shows the load failure popup and 關閉 returns to the entrance`。
 - [x] 3.2 [after: 3.1] （companions-screen「Deploy place list load failure」）派遣地點清單讀取失敗顯示共用彈窗（關閉），關閉收起派遣單；巴頓不說「嘖，冒險地的清單一時翻不到……」。測試：`HallPage` 的 `a failed place list shows the load failure popup and 關閉 closes the deploy sheet`。
 - [x] 3.3 [after: 2.7] （shop-screen「Loading the shop screen」的商品）商品讀取失敗顯示共用彈窗（關閉），關閉回商店街；頁面維持六列空白。測試：`MenuPage`（或 `ShopScreen`）的 `failed goods show the load failure popup and 關閉 returns to the shop list`。
-- [ ] 3.4 [after: 1.1] （adventure-screen「Map and moving」）地圖的世界清單讀取失敗顯示共用彈窗（關閉），關閉收起地圖。測試：`AdventureMap` 的 `a failed world list shows the load failure popup and 關閉 closes the map`。
+- [x] 3.4 [after: 1.1] （adventure-screen「Map and moving」）地圖的世界清單讀取失敗顯示共用彈窗（關閉），關閉收起地圖。測試：`AdventureMap` 的 `a failed world list shows the load failure popup and 關閉 closes the map`。
 
 ## 4. 收尾
 

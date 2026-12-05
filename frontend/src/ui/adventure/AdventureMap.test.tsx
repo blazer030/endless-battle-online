@@ -200,21 +200,45 @@ test("AdventureMap_ShowsNoPinsWhileTheWorldLoads", async () => {
   expect(map.queryByRole("button", { name: /Lv/ })).not.toBeInTheDocument()
 })
 
-// 規格 World list fails to load
-test("AdventureMap_WorldListFails_ShowsTheMessageAndRetries", async () => {
+// 規格 World list fails to load：共用的讀取失敗彈窗（關閉），背後沒有圖釘、維持讀取中；再試一次重讀
+test("AdventureMap_WorldListFails_ShowsThePopupAndRetries", async () => {
   const getWorld = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(world())
   await renderAdventure({ api: createAdventureApi({ getWorld }) })
   const map = await openMap()
-  expect(map.getByText("地圖的資料讀不到。")).toBeInTheDocument()
 
-  fireEvent.click(map.getByRole("button", { name: "再試一次" }))
+  const popup = screen.getByRole("alertdialog", { name: "讀取失敗" })
+  expect(
+    within(popup)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["關閉", "再試一次"])
+  expect(map.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(map.queryByRole("button", { name: /Lv/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+
+  fireEvent.click(within(popup).getByRole("button", { name: "再試一次" }))
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(150)
   })
 
   expect(getWorld).toHaveBeenCalledTimes(2)
-  expect(map.queryByText("地圖的資料讀不到。")).not.toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(map.getByRole("button", { name: /^中央平原/ })).toBeInTheDocument()
+})
+
+test("a failed world list shows the load failure popup and 關閉 closes the map", async () => {
+  await renderAdventure({
+    api: createAdventureApi({ getWorld: vi.fn().mockRejectedValue(new Error("offline")) }),
+  })
+  await openMap()
+
+  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("region", { name: "地圖" })).not.toBeInTheDocument()
 })
 
 test("AdventureMap_MoveFails_ShowsTheFailurePopupAndKeepsTheMap", async () => {
