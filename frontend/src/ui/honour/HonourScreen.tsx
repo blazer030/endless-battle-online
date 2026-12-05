@@ -15,8 +15,8 @@ import type { HonourShopVo } from "../../game/honour"
 import { ContentImage } from "../ContentImage"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
-import { Seal } from "../title/Seal"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
@@ -80,7 +80,7 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
   const loaded = shop !== null && shop !== "failed" ? shop : null
   const layout = medalCase(stage.height)
   const greeting = clerkGreeting({
-    load: shop === null ? "loading" : shop === "failed" ? "failed" : "ready",
+    load: loaded === null ? "loading" : "ready",
     medals: loaded?.medals.reduce((total, medal) => total + medal.owned, 0) ?? 0,
     visit,
   })
@@ -151,24 +151,10 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
       }
     >
       <img className="honour__clerk" src={clerk} alt="" aria-hidden={!atCounter} />
-      {atCounter && (
-        <p
-          className={`honour__bubble${greeting.failed ? " honour__bubble--failed" : ""}`}
-          role={greeting.failed ? "alert" : "status"}
-          data-testid="clerk-line"
-        >
+      {atCounter && shop !== "failed" && (
+        <p className="honour__bubble" role="status" data-testid="clerk-line">
           {greeting.text}
         </p>
-      )}
-      {atCounter && shop === "failed" && (
-        <Seal
-          className="honour__retry"
-          label="再試一次"
-          onClick={() => {
-            setShop(null)
-            setAttempt((count) => count + 1)
-          }}
-        />
       )}
 
       {loaded !== null && medal !== undefined && (
@@ -225,7 +211,17 @@ export const HonourScreen = ({ api, onCharacterChange, onBack }: Props) => {
       ) : (
         <BackButton label="櫃檯" onClick={unlessBusy(backToCounter)} />
       )}
-      {shop === null && <LoadingStatus />}
+      {loaded === null && <LoadingStatus />}
+      {shop === "failed" && (
+        <LoadFailurePopup
+          leave="town"
+          onRetry={() => {
+            setShop(null)
+            setAttempt((count) => count + 1)
+          }}
+          onLeave={onBack}
+        />
+      )}
       <ActionWait feedback={feedback} />
     </div>
   )

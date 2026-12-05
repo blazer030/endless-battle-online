@@ -176,7 +176,6 @@ describe("clerk lines", () => {
       "歡迎來到勳章所！\n我翻一下您的帳冊喔……",
       false,
     ],
-    [{ load: "failed", medals: 0, visit: "first" }, "哎呀，帳冊一時\n翻不到了……", true],
   ] as const)("counter %o", (state, text, failed) => {
     expect(clerkGreeting(state)).toEqual({ text, failed })
   })

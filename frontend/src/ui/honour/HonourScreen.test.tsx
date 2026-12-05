@@ -106,24 +106,50 @@ test("LoadingHidesCountsAndBlocksMedals", async () => {
   })
 })
 
-// 規格 honour-screen：Retry after a load failure
-test("RetryAfterLoadFailure", async () => {
+// 規格 honour-screen：Retry after a load failure——共用的讀取失敗彈窗；重讀回來前莉瑟說讀取中的句子
+test("a failed load shows the load failure popup and retry greets the player", async () => {
   const api = createHonourApi()
+  let answer: (shop: ReturnType<typeof shopWith>) => void = () => undefined
   api.getHonourShop = vi
     .fn()
     .mockRejectedValueOnce(new Error("offline"))
-    .mockResolvedValueOnce(shopWith())
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
   await renderHonour(api)
 
-  expect(clerk().textContent).toBe("哎呀，帳冊一時\n翻不到了……")
-  expect(clerk()).toHaveAttribute("role", "alert")
-  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
-  await flush()
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(screen.queryByTestId("clerk-line")).not.toBeInTheDocument()
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  within(medalCase())
+    .getAllByRole("button")
+    .forEach((button) => expect(button).toBeDisabled())
 
-  expect(screen.queryByRole("button", { name: "再試一次" })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+  expect(clerk().textContent).toBe("歡迎來到勳章所！\n我翻一下您的帳冊喔……")
+
+  answer(shopWith())
+  await flush()
   expect(medalButton("大陸勳章")).toHaveTextContent("14")
   expect(clerk().textContent).toBe("歡迎來到勳章所！\n今天想兌換些什麼呢？")
-  expect(clerk()).toHaveAttribute("role", "status")
+})
+
+test("回城鎮 leaves the honour hall", async () => {
+  const api = createHonourApi()
+  api.getHonourShop = vi.fn().mockRejectedValue(new Error("offline"))
+  const { onBack } = await renderHonour(api)
+
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+  expect(onBack).toHaveBeenCalledTimes(1)
 })
 
 // 規格 honour-screen：No adventure requests

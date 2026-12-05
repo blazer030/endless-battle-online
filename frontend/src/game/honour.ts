@@ -170,7 +170,7 @@ export type ClerkLine = { text: string; failed: boolean }
 
 // first：剛進來；browsed：從陳列板回來、沒換過；exchanged：換過再回來
 export type CounterState = {
-  load: "loading" | "ready" | "failed"
+  load: "loading" | "ready"
   medals: number
   visit: "first" | "browsed" | "exchanged"
 }
@@ -179,7 +179,6 @@ export type CounterState = {
 export const clerkGreeting = (state: CounterState): ClerkLine => {
   if (state.load === "loading")
     return { text: "歡迎來到勳章所！\n我翻一下您的帳冊喔……", failed: false }
-  if (state.load === "failed") return { text: "哎呀，帳冊一時\n翻不到了……", failed: true }
   if (state.visit === "exchanged") return { text: "兌換好了！\n祝您冒險一路順風。", failed: false }
   if (state.visit === "browsed")
     return { text: "慢慢挑沒關係，\n陳列板不會跑掉的～", failed: false }

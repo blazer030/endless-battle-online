@@ -61,31 +61,6 @@
   }
 }
 
-/* 載入失敗：對話框下方「再試一次」紅印章（同同伴） */
-.seal.honour__retry {
-  z-index: 3;
-  left: 216px;
-  top: 206px;
-  bottom: auto;
-  width: 92px;
-  height: 92px;
-  transform: rotate(-4deg);
-}
-
-.seal.honour__retry span {
-  padding: 0 22px;
-  writing-mode: horizontal-tb;
-  text-align: center;
-  font-size: 19px;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
-}
-
-.seal.honour__retry:not(:disabled):active {
-  transform: rotate(-4deg) scale(0.9);
-}
-
 /* 櫃檯與前緣木條（同任務板的櫃檯） */
 .honour__counter {
   position: absolute;
