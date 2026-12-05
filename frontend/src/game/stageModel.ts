@@ -26,6 +26,8 @@ export type StageState = {
   rest: StageRest | null
   // 遇到 NPC 時取代怪物；沒有台詞時 message 為 null
   npc: { name: string; message: string | null } | null
+  // 等下一場的秒數（間隔事件帶來的），下一場遭遇、NPC 或住宿時收起
+  nextFightSeconds: number | null
 }
 
 // defeated 是戰敗後的住宿；payment 只在一般住宿有值
@@ -51,6 +53,7 @@ export const initialStageState: StageState = {
   playerEscaped: false,
   rest: null,
   npc: null,
+  nextFightSeconds: null,
 }
 
 const noMonster = {
@@ -98,6 +101,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerEscaped: false,
         rest: null,
         npc: null,
+        nextFightSeconds: null,
       }
     case "attack":
       return event.attacker === "Player"
@@ -139,6 +143,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerEscaped: false,
         playerHp: state.playerHpMax,
         playerMp: state.playerMpMax,
+        nextFightSeconds: null,
         rest: {
           defeated: state.playerDown,
           seconds: event.waitSeconds,
@@ -153,6 +158,8 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         : { ...state, monsterDefeated: true }
     case "escape":
       return { ...state, playerEscaped: true }
+    case "interval":
+      return { ...state, nextFightSeconds: event.waitSeconds }
     case "round":
     case "timeout":
     case "reward":
@@ -168,6 +175,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         monsterDefeated: false,
         playerEscaped: false,
         rest: null,
+        nextFightSeconds: null,
         npc: { name: event.name, message: event.message },
       }
   }
@@ -234,11 +242,12 @@ export const stageCuesFor = (event: BattleEvent): StageCue[] => {
       return event.capturedMonsterName === null
         ? []
         : [{ type: "ribbon", title: "捕捉成功", detail: event.capturedMonsterName }]
-    // 遭遇、NPC、戰敗、住宿看 StageState
+    // 遭遇、NPC、戰敗、住宿、等下一場看 StageState
     case "encounter":
     case "round":
     case "defeat":
     case "rest":
+    case "interval":
     case "npc":
       return []
   }

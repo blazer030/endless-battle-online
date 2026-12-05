@@ -35,6 +35,7 @@ const eventTypes = [
   "reward",
   "levelUp",
   "rest",
+  "interval",
   "mission",
   "npc",
   "petGuard",
@@ -154,6 +155,8 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         experiencePenalty: flag("experiencePenalty"),
         waitSeconds: number("waitSeconds"),
       }
+    case "interval":
+      return { type, atSeconds, waitSeconds: number("waitSeconds") }
     case "mission":
       return {
         type,

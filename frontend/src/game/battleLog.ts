@@ -223,6 +223,7 @@ export const describePlaybackItem = (
     case "encounter":
       return [{ text: `遭遇 ${event.monsterName}！`, kind: "normal" }]
     case "round":
+    case "interval":
       return []
     case "attack":
       return [describeAttack(event, current)]

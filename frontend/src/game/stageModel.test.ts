@@ -270,6 +270,23 @@ describe("stageModel", () => {
     expect(rested.rest?.defeated).toBe(false)
   })
 
+  it("an interval shows the next-fight wait until the next encounter, npc or rest", () => {
+    const beaten = applyToStage(midFight, { type: "defeat", loser: "Monster", atSeconds: 2 })
+    const waiting = applyToStage(beaten, { type: "interval", waitSeconds: 5, atSeconds: 2.5 })
+    const npc: BattleEvent = {
+      type: "npc",
+      monsterId: "npc-1",
+      name: "旅行商人",
+      message: null,
+      atSeconds: 7,
+    }
+
+    expect(waiting).toMatchObject({ nextFightSeconds: 5, monsterDefeated: true })
+    expect(applyToStage(waiting, encounter).nextFightSeconds).toBeNull()
+    expect(applyToStage(waiting, npc).nextFightSeconds).toBeNull()
+    expect(applyToStage(waiting, rest()).nextFightSeconds).toBeNull()
+  })
+
   it("applyToStage_LevelUp_FillsHealthAndMana", () => {
     const levelUp: BattleEvent = {
       type: "levelUp",

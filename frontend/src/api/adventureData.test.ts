@@ -195,6 +195,12 @@ test("AdvanceConverter_AllowsNoMercenaryAndNoPass", () => {
   expect(advance.areaPassExpiresAt).toBeNull()
 })
 
+test("converts an interval event", () => {
+  const events = [{ type: "interval", atSeconds: 1.5, waitSeconds: 5 }]
+
+  expect(AdvanceConverter.toVo({ ...advanceDto, events }).events).toEqual(events)
+})
+
 test("AdvanceConverter_RejectsAnUnknownEventType", () => {
   const events = [{ type: "dance", atSeconds: 0 }]
 

@@ -98,6 +98,9 @@ export type RestEvent = EventBase<"rest"> & {
   readonly waitSeconds: number
 }
 
+// 等下一場：戰鬥結束或 NPC 遭遇後等 waitSeconds 才有下一個遭遇；接著住宿時沒有這個事件
+export type IntervalEvent = EventBase<"interval"> & { readonly waitSeconds: number }
+
 export type MissionProgressEvent = EventBase<"mission"> & {
   readonly missionId: string
   readonly title: string
@@ -156,6 +159,7 @@ export type BattleEvent =
   | RewardEvent
   | LevelUpEvent
   | RestEvent
+  | IntervalEvent
   | MissionProgressEvent
   | NpcEncounterEvent
   | PetGuardEvent
