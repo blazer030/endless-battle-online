@@ -10,12 +10,12 @@ export type Keeper = "mira" | "barton"
 export type KeeperEvent =
   | { kind: "carried" | "stored" | "petRenamed" | "released"; name: string }
   | { kind: "petRejected"; reason: string }
-  | { kind: "petFailed" | "stableLoadFailed" }
+  | { kind: "petFailed" }
   | { kind: "hired"; name: string }
   | { kind: "deployed"; name: string; place: string }
   | { kind: "rested" | "dismissed" | "mercenaryRenamed"; name: string }
   | { kind: "mercenaryRejected"; reason: string; contractName?: string }
-  | { kind: "mercenaryFailed" | "hallLoadFailed" | "placesLoadFailed" }
+  | { kind: "mercenaryFailed" | "placesLoadFailed" }
 
 export type KeeperLine = { keeper: Keeper; text: string; failed: boolean }
 
@@ -50,9 +50,6 @@ const bartonRejection = (reason: string, contractName: string | undefined): stri
 const mira = (text: string, failed = false): KeeperLine => ({ keeper: "mira", text, failed })
 const barton = (text: string, failed = false): KeeperLine => ({ keeper: "barton", text, failed })
 
-export const MiraLoadFailedGreeting = "咦，獸欄的名簿一下子找不到了……"
-export const BartonLoadFailedGreeting = "嘖，名冊一時翻不到……"
-
 // 管理人在木台標頭（或羊皮紙裡）說的一句；伺服器不認得的原因與連線錯誤都用「沒弄好」那句
 export function keeperLine(event: KeeperEvent): KeeperLine {
   switch (event.kind) {
@@ -68,8 +65,6 @@ export function keeperLine(event: KeeperEvent): KeeperLine {
       return mira(miraRejections[event.reason] ?? MiraFailed, true)
     case "petFailed":
       return mira(MiraFailed, true)
-    case "stableLoadFailed":
-      return mira(MiraLoadFailedGreeting, true)
     case "hired":
       return barton(`契約簽好了，${event.name}歸你使喚。`)
     case "deployed":
@@ -84,8 +79,6 @@ export function keeperLine(event: KeeperEvent): KeeperLine {
       return barton(bartonRejection(event.reason, event.contractName) ?? BartonFailed, true)
     case "mercenaryFailed":
       return barton(BartonFailed, true)
-    case "hallLoadFailed":
-      return barton(BartonLoadFailedGreeting, true)
     case "placesLoadFailed":
       return barton("嘖，冒險地的清單一時翻不到……", true)
   }

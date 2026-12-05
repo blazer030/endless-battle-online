@@ -25,13 +25,13 @@ import {
 import { ContentImage } from "../ContentImage"
 import { FeedEffectSeconds, PetHopSeconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
-import { Seal } from "../title/Seal"
 import { BackButton } from "./BackButton"
 import type { CompanionsApi } from "./CompanionsScreen"
 import { CounterHeader } from "./KeeperSay"
 import { PenButton } from "./PenButton"
 import { RenameField } from "./RenameField"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useKeeperPage } from "./useKeeperPage"
 import petSilhouette from "../../assets/companions/pet-silhouette.webp"
@@ -51,7 +51,6 @@ type Props = {
 
 // 設計稿的版面固定三格柵欄
 const Stalls = 3
-const StableLoadFailed: KeeperEvent = { kind: "stableLoadFailed" }
 const PetFailed: KeeperEvent = { kind: "petFailed" }
 // setTimeout 的上限（32 位元有號整數）
 const MaxTimerMilliseconds = 2_147_483_647
@@ -118,7 +117,6 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     api,
     load,
     onCharacterChange,
-    loadFailed: StableLoadFailed,
     rejected: (reason) => ({ kind: "petRejected", reason }),
     failed: PetFailed,
   })
@@ -251,164 +249,157 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
           money={character.money}
         />
         <i className="inn__rule" aria-hidden="true" />
-        {loadFailed ? (
-          <div className="companions-retry">
-            <Seal className="companions-retry__seal" label="再試一次" onClick={retry} />
-          </div>
-        ) : (
-          pet !== null && (
-            <div className="companions-body">
-              <div className="companions-head">
-                {renaming ? (
-                  <RenameField
-                    label="寵物名字"
-                    initial={pet.name}
-                    maxLength={PetNameMaxLength}
-                    onCancel={unlessBusy(() => setRenaming(false))}
-                    onConfirm={async (name) => {
-                      if (
-                        await run(() => api.renamePet(pet.id, name), { kind: "petRenamed", name })
-                      )
-                        setRenaming(false)
-                    }}
+        {pet !== null && (
+          <div className="companions-body">
+            <div className="companions-head">
+              {renaming ? (
+                <RenameField
+                  label="寵物名字"
+                  initial={pet.name}
+                  maxLength={PetNameMaxLength}
+                  onCancel={unlessBusy(() => setRenaming(false))}
+                  onConfirm={async (name) => {
+                    if (await run(() => api.renamePet(pet.id, name), { kind: "petRenamed", name }))
+                      setRenaming(false)
+                  }}
+                />
+              ) : (
+                <>
+                  <b className="companions-head__name">{pet.name}</b>
+                  <PenButton
+                    onClick={unlessBusy(() => {
+                      setEvent(null)
+                      setReleasing(false)
+                      setRenaming(true)
+                    })}
                   />
-                ) : (
-                  <>
-                    <b className="companions-head__name">{pet.name}</b>
-                    <PenButton
-                      onClick={unlessBusy(() => {
-                        setEvent(null)
-                        setReleasing(false)
-                        setRenaming(true)
-                      })}
-                    />
-                  </>
-                )}
-                <span className="companions-head__tag">{personalityLabel(pet.personality)}</span>
-              </div>
-              <p className="companions-sub">{`${pet.species}・${pet.age} 歲`}</p>
-              <ul className="stable-stats" aria-label="能力">
-                {(
-                  [
-                    ["AT", pet.attack],
-                    ["MT", pet.magic],
-                    ["DEF", pet.defense],
-                    ["出擊值", pet.spirit],
-                  ] as const
-                ).map(([label, value]) => (
-                  <li key={label}>
-                    <span>{label}</span>
-                    <b>{formatNumber(value)}</b>
-                  </li>
-                ))}
-              </ul>
-              <div className="stable-bars">
-                <Bar
-                  label="飽腹"
-                  kind="satiety"
-                  ratio={satietyRatio(pet.satiety)}
-                  value={formatNumber(pet.satiety)}
-                />
-                <Bar
-                  label="親密"
-                  kind="intimacy"
-                  ratio={intimacyRatio(pet.intimacy)}
-                  value={formatNumber(pet.intimacy)}
-                />
-                <Bar
-                  label="出擊率"
-                  kind="activation"
-                  ratio={activationRatio(pet.activationPercent)}
-                  value={`${pet.activationPercent.toFixed(1)}%`}
-                />
-              </div>
-              <div className="stable-trough" role="group" aria-label="果實">
-                {now.getTime() < pet.nextFeedAt.getTime() && (
-                  <CooldownLine
-                    key={`${pet.id}-${pet.nextFeedAt.getTime()}`}
-                    until={pet.nextFeedAt}
-                  />
-                )}
-                {(view?.foods ?? []).map((food) => {
-                  const short = character.money < food.cost
-                  return (
-                    <button
-                      key={food.id}
-                      type="button"
-                      className={`stable-fruit${food.amount > 2 ? " stable-fruit--medium" : ""}`}
-                      aria-label={`${food.name}，${fruitEffect(food)}，${food.cost} 金錢`}
-                      data-short={short}
-                      disabled={fruitDisabled(pet, food, character.money, now)}
-                      onClick={() => void feed(pet, food)}
-                    >
-                      <img className="stable-fruit__image" src={fruitImages[food.stat]} alt="" />
-                      <span className="stable-fruit__effect">{fruitEffect(food)}</span>
-                      <span className="stable-fruit__price">
-                        <img src={purse} alt="" />
-                        {formatNumber(food.cost)}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-              <div className="companions-actions">
-                {releasing ? (
-                  <>
-                    <button
-                      type="button"
-                      className="companions-button companions-button--danger"
-                      onClick={() =>
-                        void run(() => api.releasePet(pet.id), {
-                          kind: "released",
-                          name: pet.name,
-                        }).then((done) => {
-                          setReleasing(false)
-                          if (done) setSelectedId((id) => (id === pet.id ? null : id))
-                        })
-                      }
-                    >
-                      確定放生
-                    </button>
-                    <button
-                      type="button"
-                      className="companions-button companions-button--quiet"
-                      onClick={unlessBusy(() => setReleasing(false))}
-                    >
-                      取消
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className={`companions-button${pet.carried ? " companions-button--muted" : ""}`}
-                      onClick={() =>
-                        void (pet.carried
-                          ? run(() => api.storePet(pet.id), { kind: "stored", name: pet.name })
-                          : run(() => api.carryPet(pet.id), { kind: "carried", name: pet.name }))
-                      }
-                    >
-                      {pet.carried ? "放回獸欄" : "攜帶"}
-                    </button>
-                    <button
-                      type="button"
-                      className="companions-button companions-button--quiet"
-                      onClick={unlessBusy(() => {
-                        setEvent(null)
-                        setRenaming(false)
-                        setReleasing(true)
-                      })}
-                    >
-                      放生
-                    </button>
-                  </>
-                )}
-              </div>
+                </>
+              )}
+              <span className="companions-head__tag">{personalityLabel(pet.personality)}</span>
             </div>
-          )
+            <p className="companions-sub">{`${pet.species}・${pet.age} 歲`}</p>
+            <ul className="stable-stats" aria-label="能力">
+              {(
+                [
+                  ["AT", pet.attack],
+                  ["MT", pet.magic],
+                  ["DEF", pet.defense],
+                  ["出擊值", pet.spirit],
+                ] as const
+              ).map(([label, value]) => (
+                <li key={label}>
+                  <span>{label}</span>
+                  <b>{formatNumber(value)}</b>
+                </li>
+              ))}
+            </ul>
+            <div className="stable-bars">
+              <Bar
+                label="飽腹"
+                kind="satiety"
+                ratio={satietyRatio(pet.satiety)}
+                value={formatNumber(pet.satiety)}
+              />
+              <Bar
+                label="親密"
+                kind="intimacy"
+                ratio={intimacyRatio(pet.intimacy)}
+                value={formatNumber(pet.intimacy)}
+              />
+              <Bar
+                label="出擊率"
+                kind="activation"
+                ratio={activationRatio(pet.activationPercent)}
+                value={`${pet.activationPercent.toFixed(1)}%`}
+              />
+            </div>
+            <div className="stable-trough" role="group" aria-label="果實">
+              {now.getTime() < pet.nextFeedAt.getTime() && (
+                <CooldownLine
+                  key={`${pet.id}-${pet.nextFeedAt.getTime()}`}
+                  until={pet.nextFeedAt}
+                />
+              )}
+              {(view?.foods ?? []).map((food) => {
+                const short = character.money < food.cost
+                return (
+                  <button
+                    key={food.id}
+                    type="button"
+                    className={`stable-fruit${food.amount > 2 ? " stable-fruit--medium" : ""}`}
+                    aria-label={`${food.name}，${fruitEffect(food)}，${food.cost} 金錢`}
+                    data-short={short}
+                    disabled={fruitDisabled(pet, food, character.money, now)}
+                    onClick={() => void feed(pet, food)}
+                  >
+                    <img className="stable-fruit__image" src={fruitImages[food.stat]} alt="" />
+                    <span className="stable-fruit__effect">{fruitEffect(food)}</span>
+                    <span className="stable-fruit__price">
+                      <img src={purse} alt="" />
+                      {formatNumber(food.cost)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="companions-actions">
+              {releasing ? (
+                <>
+                  <button
+                    type="button"
+                    className="companions-button companions-button--danger"
+                    onClick={() =>
+                      void run(() => api.releasePet(pet.id), {
+                        kind: "released",
+                        name: pet.name,
+                      }).then((done) => {
+                        setReleasing(false)
+                        if (done) setSelectedId((id) => (id === pet.id ? null : id))
+                      })
+                    }
+                  >
+                    確定放生
+                  </button>
+                  <button
+                    type="button"
+                    className="companions-button companions-button--quiet"
+                    onClick={unlessBusy(() => setReleasing(false))}
+                  >
+                    取消
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={`companions-button${pet.carried ? " companions-button--muted" : ""}`}
+                    onClick={() =>
+                      void (pet.carried
+                        ? run(() => api.storePet(pet.id), { kind: "stored", name: pet.name })
+                        : run(() => api.carryPet(pet.id), { kind: "carried", name: pet.name }))
+                    }
+                  >
+                    {pet.carried ? "放回獸欄" : "攜帶"}
+                  </button>
+                  <button
+                    type="button"
+                    className="companions-button companions-button--quiet"
+                    onClick={unlessBusy(() => {
+                      setEvent(null)
+                      setRenaming(false)
+                      setReleasing(true)
+                    })}
+                  >
+                    放生
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
         )}
       </section>
-      {view === null && !loadFailed && <LoadingStatus />}
+      {view === null && <LoadingStatus />}
+      {loadFailed && <LoadFailurePopup leave="close" onRetry={retry} onLeave={onBack} />}
       <ActionWait feedback={feedback} />
     </section>
   )

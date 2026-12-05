@@ -26,6 +26,7 @@ import { CounterHeader, KeeperSay } from "./KeeperSay"
 import { PenButton } from "./PenButton"
 import { RenameField } from "./RenameField"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useKeeperPage } from "./useKeeperPage"
 import purse from "../../assets/town/purse.webp"
@@ -40,7 +41,6 @@ type Props = {
 // 名冊便條輪流傾斜
 const NoteTilts = [-3, 2, -1.5, 2.5, -2]
 
-const HallLoadFailed: KeeperEvent = { kind: "hallLoadFailed" }
 const MercenaryFailed: KeeperEvent = { kind: "mercenaryFailed" }
 
 type Sheet = { kind: "hire"; entryId: string } | { kind: "place"; pick: number | null }
@@ -71,7 +71,6 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
     api,
     load,
     onCharacterChange,
-    loadFailed: HallLoadFailed,
     rejected: (reason, current) => ({
       kind: "mercenaryRejected",
       reason,
@@ -253,155 +252,149 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
           money={character.money}
         />
         <i className="inn__rule" aria-hidden="true" />
-        {loadFailed ? (
-          <div className="companions-retry">
-            <Seal className="companions-retry__seal" label="再試一次" onClick={retry} />
-          </div>
-        ) : (
-          view !== null && (
-            <div className="companions-body">
-              {contract === null ? (
-                <div className="inn-now inn-now--none">目前沒有僱用傭兵</div>
-              ) : (
-                <section className="hall-contract" aria-label="契約">
-                  <span
-                    className={`hall-contract__stamp${contract.fighting ? "" : " hall-contract__stamp--resting"}`}
-                  >
-                    {contract.fighting ? "戰鬥中" : "休息中"}
-                  </span>
-                  <span className="hall-contract__label">傭兵契約</span>
-                  <div className="companions-head">
-                    {renaming ? (
-                      <RenameField
-                        label="傭兵名字"
-                        initial={contract.name}
-                        maxLength={MercenaryNameMaxLength}
-                        onCancel={unlessBusy(() => setRenaming(false))}
-                        onConfirm={async (name) => {
-                          if (
-                            await run(() => api.renameMercenary(name), {
-                              kind: "mercenaryRenamed",
-                              name,
-                            })
-                          )
-                            setRenaming(false)
-                        }}
-                      />
-                    ) : (
-                      <>
-                        <b className="companions-head__name">{contract.name}</b>
-                        <PenButton
-                          onClick={unlessBusy(() => {
-                            setEvent(null)
-                            setDismissing(false)
-                            setRenaming(true)
-                          })}
-                        />
-                      </>
-                    )}
-                  </div>
-                  {contractEntry !== undefined && (
-                    <p className="companions-sub">{contractEntry.name}</p>
-                  )}
-                  <div className="hall-contract__remaining">
-                    <span>剩餘戰鬥</span>
-                    <b>{formatNumber(contract.remaining)}</b>
-                    <span>{`/ ${formatNumber(contractEntry?.fights ?? contract.remaining)}`}</span>
-                  </div>
-                  <span className="hall-contract__bar">
-                    <i
-                      role="progressbar"
-                      aria-label="剩餘次數"
-                      style={{
-                        width: `${Math.round(
-                          Math.min(
-                            1,
-                            contract.remaining / (contractEntry?.fights ?? contract.remaining),
-                          ) * 100,
-                        )}%`,
+        {view !== null && (
+          <div className="companions-body">
+            {contract === null ? (
+              <div className="inn-now inn-now--none">目前沒有僱用傭兵</div>
+            ) : (
+              <section className="hall-contract" aria-label="契約">
+                <span
+                  className={`hall-contract__stamp${contract.fighting ? "" : " hall-contract__stamp--resting"}`}
+                >
+                  {contract.fighting ? "戰鬥中" : "休息中"}
+                </span>
+                <span className="hall-contract__label">傭兵契約</span>
+                <div className="companions-head">
+                  {renaming ? (
+                    <RenameField
+                      label="傭兵名字"
+                      initial={contract.name}
+                      maxLength={MercenaryNameMaxLength}
+                      onCancel={unlessBusy(() => setRenaming(false))}
+                      onConfirm={async (name) => {
+                        if (
+                          await run(() => api.renameMercenary(name), {
+                            kind: "mercenaryRenamed",
+                            name,
+                          })
+                        )
+                          setRenaming(false)
                       }}
                     />
-                  </span>
-                  <dl className="hall-facts">
-                    <dt>冒險地</dt>
-                    <dd>
-                      {contract.fighting && contract.placeName !== null ? contract.placeName : "—"}
-                    </dd>
-                  </dl>
-                  {contractEntry !== undefined && (
-                    <ul className="hall-contract__rates" aria-label="分成">
-                      {(
-                        [
-                          ["金錢", `${contractEntry.moneyPercent}%`],
-                          ["寶物", `${contractEntry.dropPercent}%`],
-                          ["經驗", `${contractEntry.experiencePercent}%`],
-                          ["戰敗", `−${contractEntry.deathCost}`],
-                        ] as const
-                      ).map(([label, value]) => (
-                        <li key={label}>
-                          <span>{label}</span>
-                          <b>{value}</b>
-                        </li>
-                      ))}
-                    </ul>
+                  ) : (
+                    <>
+                      <b className="companions-head__name">{contract.name}</b>
+                      <PenButton
+                        onClick={unlessBusy(() => {
+                          setEvent(null)
+                          setDismissing(false)
+                          setRenaming(true)
+                        })}
+                      />
+                    </>
                   )}
-                  <div className="companions-actions">
-                    {dismissing ? (
-                      <>
-                        <button
-                          type="button"
-                          className="companions-button"
-                          onClick={() =>
-                            void run(() => api.dismissMercenary(), {
-                              kind: "dismissed",
-                              name: contract.name,
-                            }).then(() => setDismissing(false))
-                          }
-                        >
-                          確定解約
-                        </button>
-                        <button
-                          type="button"
-                          className="companions-button companions-button--quiet"
-                          onClick={unlessBusy(() => setDismissing(false))}
-                        >
-                          取消
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className={`companions-button${contract.fighting ? " companions-button--muted" : ""}`}
-                          onClick={() =>
-                            void (contract.fighting
-                              ? run(() => api.restMercenary(), {
-                                  kind: "rested",
-                                  name: contract.name,
-                                })
-                              : unlessBusy(() => void openPlaces(contract))())
-                          }
-                        >
-                          {contract.fighting ? "召回休息" : "派遣"}
-                        </button>
-                        <button
-                          type="button"
-                          className="companions-button companions-button--quiet"
-                          onClick={unlessBusy(() => {
-                            setEvent(null)
-                            setRenaming(false)
-                            setDismissing(true)
-                          })}
-                        >
-                          解約
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </section>
-              )}
-            </div>
-          )
+                </div>
+                {contractEntry !== undefined && (
+                  <p className="companions-sub">{contractEntry.name}</p>
+                )}
+                <div className="hall-contract__remaining">
+                  <span>剩餘戰鬥</span>
+                  <b>{formatNumber(contract.remaining)}</b>
+                  <span>{`/ ${formatNumber(contractEntry?.fights ?? contract.remaining)}`}</span>
+                </div>
+                <span className="hall-contract__bar">
+                  <i
+                    role="progressbar"
+                    aria-label="剩餘次數"
+                    style={{
+                      width: `${Math.round(
+                        Math.min(
+                          1,
+                          contract.remaining / (contractEntry?.fights ?? contract.remaining),
+                        ) * 100,
+                      )}%`,
+                    }}
+                  />
+                </span>
+                <dl className="hall-facts">
+                  <dt>冒險地</dt>
+                  <dd>
+                    {contract.fighting && contract.placeName !== null ? contract.placeName : "—"}
+                  </dd>
+                </dl>
+                {contractEntry !== undefined && (
+                  <ul className="hall-contract__rates" aria-label="分成">
+                    {(
+                      [
+                        ["金錢", `${contractEntry.moneyPercent}%`],
+                        ["寶物", `${contractEntry.dropPercent}%`],
+                        ["經驗", `${contractEntry.experiencePercent}%`],
+                        ["戰敗", `−${contractEntry.deathCost}`],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <li key={label}>
+                        <span>{label}</span>
+                        <b>{value}</b>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="companions-actions">
+                  {dismissing ? (
+                    <>
+                      <button
+                        type="button"
+                        className="companions-button"
+                        onClick={() =>
+                          void run(() => api.dismissMercenary(), {
+                            kind: "dismissed",
+                            name: contract.name,
+                          }).then(() => setDismissing(false))
+                        }
+                      >
+                        確定解約
+                      </button>
+                      <button
+                        type="button"
+                        className="companions-button companions-button--quiet"
+                        onClick={unlessBusy(() => setDismissing(false))}
+                      >
+                        取消
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className={`companions-button${contract.fighting ? " companions-button--muted" : ""}`}
+                        onClick={() =>
+                          void (contract.fighting
+                            ? run(() => api.restMercenary(), {
+                                kind: "rested",
+                                name: contract.name,
+                              })
+                            : unlessBusy(() => void openPlaces(contract))())
+                        }
+                      >
+                        {contract.fighting ? "召回休息" : "派遣"}
+                      </button>
+                      <button
+                        type="button"
+                        className="companions-button companions-button--quiet"
+                        onClick={unlessBusy(() => {
+                          setEvent(null)
+                          setRenaming(false)
+                          setDismissing(true)
+                        })}
+                      >
+                        解約
+                      </button>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
         )}
       </section>
 
@@ -522,7 +515,8 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
           </>
         )}
       </section>
-      {view === null && !loadFailed && <LoadingStatus />}
+      {view === null && <LoadingStatus />}
+      {loadFailed && <LoadFailurePopup leave="close" onRetry={retry} onLeave={onBack} />}
       <ActionWait feedback={feedback} />
     </section>
   )

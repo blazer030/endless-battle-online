@@ -41,14 +41,16 @@ const panther = makePet({
 const Harness = ({
   api,
   initial,
+  onBack,
 }: {
   api: ReturnType<typeof createCompanionsApi>
   initial: CharacterVo
+  onBack: () => void
 }) => {
   const [current, setCurrent] = useState(initial)
   return (
     <StageContext value={{ height: 624, scale: 1 }}>
-      <StablePage api={api} character={current} onCharacterChange={setCurrent} onBack={vi.fn()} />
+      <StablePage api={api} character={current} onCharacterChange={setCurrent} onBack={onBack} />
     </StageContext>
   )
 }
@@ -62,8 +64,9 @@ const renderStable = async ({
   pets = [rabbit, panther] as Pet[],
   api = createCompanionsApi(makePets(pets)),
   money = 1000,
+  onBack = vi.fn() as () => void,
 } = {}) => {
-  render(<Harness api={api} initial={makeCharacter({ money })} />)
+  render(<Harness api={api} initial={makeCharacter({ money })} onBack={onBack} />)
   await flush()
   return api
 }
@@ -286,21 +289,44 @@ test("ReleaseNeedsConfirmation", async () => {
   expect(within(screen.getByRole("region", { name: "寵物" })).getByText("夜影")).toBeInTheDocument()
 })
 
-// 規格 companions-screen：Companions load failure（獸欄）：說入口那句，櫃檯只留「再試一次」
-test("StablePage_LoadFailureUsesTheEntranceLine", async () => {
+// 規格 companions-screen：Stable load failure——共用的讀取失敗彈窗（關閉），背後只有空柵欄，米菈不說話
+test("a failed load shows the load failure popup and 關閉 returns to the entrance", async () => {
+  const api = createCompanionsApi()
+  vi.mocked(api.getPets).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+  const onBack = vi.fn()
+  await renderStable({ api, onBack })
+
+  const popup = screen.getByRole("alertdialog", { name: "讀取失敗" })
+  expect(
+    within(popup)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["關閉", "再試一次"])
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  expect(screen.queryByText("咦，獸欄的名簿一下子找不到了……")).not.toBeInTheDocument()
+  expect(screen.queryByRole("group", { name: "果實" })).not.toBeInTheDocument()
+  const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")
+  expect(stalls.every((stall) => stall.getAttribute("aria-label") === "空的柵欄")).toBe(true)
+
+  fireEvent.click(within(popup).getByRole("button", { name: "關閉" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test("retry on the stable load failure popup shows the pets", async () => {
   const api = createCompanionsApi()
   vi.mocked(api.getPets).mockRejectedValueOnce(new TypeError("Failed to fetch"))
   await renderStable({ api })
 
-  expect(failedSay()).toHaveTextContent("咦，獸欄的名簿一下子找不到了……")
-  expect(screen.queryByRole("group", { name: "果實" })).not.toBeInTheDocument()
-  expect(screen.queryByText(/寵物 \d/)).not.toBeInTheDocument()
-  const stalls = within(screen.getByRole("list", { name: "柵欄" })).getAllByRole("button")
-  expect(stalls.every((stall) => stall.getAttribute("aria-label") === "空的柵欄")).toBe(true)
-
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
   await flush()
 
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(screen.getByRole("group", { name: "果實" })).toBeInTheDocument()
 })
 

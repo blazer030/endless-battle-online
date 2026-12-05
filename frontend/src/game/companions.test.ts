@@ -99,8 +99,6 @@ test.each<[KeeperEvent, "mira" | "barton", string, boolean]>([
     true,
   ],
   [{ kind: "mercenaryFailed" }, "barton", "嘖，文書出了點差錯，再來一次。", true],
-  [{ kind: "stableLoadFailed" }, "mira", "咦，獸欄的名簿一下子找不到了……", true],
-  [{ kind: "hallLoadFailed" }, "barton", "嘖，名冊一時翻不到……", true],
   [{ kind: "placesLoadFailed" }, "barton", "嘖，冒險地的清單一時翻不到……", true],
 ])("keeperLine_%#", (event, keeper, text, failed) => {
   expect(keeperLine(event)).toEqual({ keeper, text, failed })

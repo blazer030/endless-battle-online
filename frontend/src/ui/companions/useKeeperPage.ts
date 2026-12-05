@@ -11,19 +11,16 @@ type Options<T> = {
   // 進頁與重試時讀的資料；呼叫端用 useCallback 固定
   load: () => Promise<T>
   onCharacterChange: (character: CharacterVo) => void
-  // 讀不到時說的事件；呼叫端傳模組常數
-  loadFailed: KeeperEvent
   // 伺服器擋下時的原因代碼（與目前的頁面資料）→ 管理人的事件；連線錯誤與沒有原因代碼時用 failed
   rejected: (reason: string, view: T | null) => KeeperEvent
   failed: KeeperEvent
 }
 
-// 獸欄與傭兵所共用：讀資料、重試、送出走共用等待（同一時間只送一個）、等待層收掉後結果交給管理人說；錢不夠時重讀角色
+// 獸欄與傭兵所共用：讀資料、重試（讀不到時由頁面跳讀取失敗彈窗，管理人不說話）、送出走共用等待（同一時間只送一個）、等待層收掉後結果交給管理人說；錢不夠時重讀角色
 export const useKeeperPage = <T>({
   api,
   load,
   onCharacterChange,
-  loadFailed,
   rejected,
   failed,
 }: Options<T>) => {
@@ -53,13 +50,12 @@ export const useKeeperPage = <T>({
       () => {
         if (!isCurrent) return
         setLoadFailed(true)
-        setEvent(loadFailed)
       },
     )
     return () => {
       isCurrent = false
     }
-  }, [load, loadFailed, attempt])
+  }, [load, attempt])
 
   const fail = (error: unknown, speak: boolean) => {
     if (error instanceof ApiError && error.reasons.length > 0) {

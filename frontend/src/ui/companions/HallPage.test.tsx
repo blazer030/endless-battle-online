@@ -53,14 +53,16 @@ const overview = (current: MercenaryContract | null) =>
 const Harness = ({
   api,
   initial,
+  onBack,
 }: {
   api: ReturnType<typeof createCompanionsApi>
   initial: CharacterVo
+  onBack: () => void
 }) => {
   const [current, setCurrent] = useState(initial)
   return (
     <StageContext value={{ height: 624, scale: 1 }}>
-      <HallPage api={api} character={current} onCharacterChange={setCurrent} onBack={vi.fn()} />
+      <HallPage api={api} character={current} onCharacterChange={setCurrent} onBack={onBack} />
     </StageContext>
   )
 }
@@ -74,8 +76,9 @@ const renderHall = async ({
   current = null as MercenaryContract | null,
   money = 1000,
   api = createCompanionsApi(makePets([]), overview(current)),
+  onBack = vi.fn() as () => void,
 } = {}) => {
-  render(<Harness api={api} initial={makeCharacter({ money })} />)
+  render(<Harness api={api} initial={makeCharacter({ money })} onBack={onBack} />)
   await flush()
   return api
 }
@@ -310,19 +313,38 @@ test("RenameMercenaryCountsToEight", async () => {
   expect(say()).toHaveTextContent("老葛？行，名冊上改好了。")
 })
 
-// 規格 companions-screen：Companions load failure（傭兵所）
-test("HallLoadFailureShowsOnlyTheRetrySeal", async () => {
+// 規格 companions-screen：Companions load failure（傭兵所）——共用的讀取失敗彈窗（關閉），背後只有空名冊，巴頓不說話
+test("a failed load shows the load failure popup and 關閉 returns to the entrance", async () => {
+  const api = createCompanionsApi(makePets([]), overview(contract()))
+  vi.mocked(api.getMercenaries).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+  const onBack = vi.fn()
+  await renderHall({ api, onBack })
+
+  const popup = screen.getByRole("alertdialog", { name: "讀取失敗" })
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  expect(screen.queryByText("嘖，名冊一時翻不到……")).not.toBeInTheDocument()
+  expect(screen.queryByRole("list", { name: "傭兵名冊" })).not.toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "櫃檯" })).not.toHaveTextContent("契約")
+
+  fireEvent.click(within(popup).getByRole("button", { name: "關閉" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test("retry on the hall load failure popup shows the roster", async () => {
   const api = createCompanionsApi(makePets([]), overview(contract()))
   vi.mocked(api.getMercenaries).mockRejectedValueOnce(new TypeError("Failed to fetch"))
   await renderHall({ api })
 
-  expect(screen.getByRole("alert")).toHaveTextContent("嘖，名冊一時翻不到……")
-  expect(screen.queryByRole("list", { name: "傭兵名冊" })).not.toBeInTheDocument()
-  expect(screen.getByRole("region", { name: "櫃檯" })).not.toHaveTextContent("契約")
-
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
   await flush()
 
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(screen.getByRole("list", { name: "傭兵名冊" })).toBeInTheDocument()
   expect(screen.getByRole("region", { name: "契約" })).toBeInTheDocument()
 })
