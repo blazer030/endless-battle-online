@@ -11,6 +11,7 @@ import {
 import { InkDots } from "./InkDots"
 import { Seal } from "./Seal"
 import { TitleBackdrop } from "./TitleBackdrop"
+import "../feedback/Paper.css"
 import "./TitleScreen.css"
 
 export type TitleApi = Pick<ApiClient, "login" | "register">
@@ -270,7 +271,7 @@ export const TitleScreen = ({ api, initialAccount = "", loading, onSignedIn, onR
 
       <InkDots className="title-wait" />
       {loading === "fail" && (
-        <section className="title-fail" role="alert" aria-label="讀取失敗">
+        <section className="title-fail paper-formal" role="alert" aria-label="讀取失敗">
           <p>公會那邊沒有回音……</p>
           <Seal label="重試" className="seal--glow" onClick={onRetry} />
         </section>

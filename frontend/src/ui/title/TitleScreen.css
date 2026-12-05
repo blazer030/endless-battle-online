@@ -281,11 +281,11 @@
   width: 274px;
   height: 176px;
   box-sizing: border-box;
-  padding: 0 30px 26px;
+  /* 紙是正式紙（.paper-formal，邊框 18px）；內距扣掉邊框，文字區與換紙前一樣大 */
+  padding: 0 12px 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url("../../assets/title/note.webp") center / 100% 100% no-repeat;
   filter: drop-shadow(0 6px 8px rgb(var(--shade-rgb) / 0.55));
   transform: rotate(-2deg);
   animation: title-slip 0.45s cubic-bezier(0.3, 1.1, 0.4, 1);
@@ -302,9 +302,10 @@
   text-align: center;
 }
 
+/* 從內距邊算起：扣掉 18px 邊框，印章仍在離紙外緣右 14、下 −14 的位置 */
 .title-fail .seal {
-  right: 14px;
-  bottom: -14px;
+  right: -4px;
+  bottom: -32px;
 }
 
 @keyframes title-slip {
