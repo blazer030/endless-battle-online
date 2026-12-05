@@ -124,7 +124,7 @@ When a booking is made, records whose end is earlier than the booking time minus
 ---
 ### Requirement: Automatic rest
 
-Before each fight during adventure settlement the character SHALL rest when dead, when HP × 100 is below the HP threshold × max HP, or, only when an active skill is equipped, when SP × 100 is below the SP threshold × max SP; a threshold of −1 SHALL skip that condition. Resting SHALL restore HP and SP to their maximum including equipment and SHALL wait 5 seconds, or 15 seconds when dead. Resting SHALL be free at level 100 or below. Above level 100 it SHALL cost max(round(10 × level × coefficient), 10 × level), where the coefficient is 2.1 when dead, 1.8 when HP is below a tenth of max HP, and otherwise 1.4 × (max HP − HP) / max HP; when the character cannot pay, no money SHALL be taken and the experience SHALL become round(experience × 0.8) (midpoint away from zero).
+Before each fight during adventure settlement the character SHALL rest when dead, when HP × 100 is below the HP threshold × max HP, or, only when an active skill is equipped, when SP × 100 is below the SP threshold × max SP; a threshold of −1 SHALL skip that condition. Resting SHALL restore HP and SP to their maximum including equipment and SHALL wait 10 seconds, or 20 seconds when dead. Resting SHALL be free at level 100 or below. Above level 100 it SHALL cost max(round(10 × level × coefficient), 10 × level), where the coefficient is 2.1 when dead, 1.8 when HP is below a tenth of max HP, and otherwise 1.4 × (max HP − HP) / max HP; when the character cannot pay, no money SHALL be taken and the experience SHALL become round(experience × 0.8) (midpoint away from zero).
 
 #### Scenario: Rest triggers
 
@@ -156,3 +156,30 @@ Before each fight during adventure settlement the character SHALL rest when dead
 | 120 | 5 | 5000 | 2160 | 1000 |
 | 120 | 50 | 5000 | 1200 | 1000 |
 | 120 | 50 | 100 | 0 | 800 |
+
+#### Scenario: Rest waiting time
+
+- **WHEN** a living character rests, and when a dead character rests
+- **THEN** the rest event's wait is 10 seconds for the living character and 20 seconds for the dead one, and the next encounter is at the end of that wait, with no further interval
+
+<!-- @trace
+source: battle-pacing
+updated: 2026-12-05
+code:
+  - docs/art/prompts/demo/AssetsJ.md
+  - frontend/src/ui/feedback/FailurePopup.css
+  - frontend/src/assets/inn/parchment-formal.webp
+  - docs/art/prompts/demo/AssetsJArt.md
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/assets/inn/parchment-certificate.webp
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/adventure/OfflineSummaryPopup.css
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
+  - frontend/src/ui/feedback/Popup.css
+tests:
+  - frontend/src/ui/stage/screenImages.test.ts
+-->

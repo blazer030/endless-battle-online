@@ -96,8 +96,31 @@ The advance response SHALL contain battle events only for battles that start wit
 
 #### Scenario: Only an opening rest is skipped
 
-- **WHEN** a defeated character advances after 40 seconds, resting first and then fighting from second 15
+- **WHEN** a defeated character advances after 40 seconds, resting first and then fighting from second 20
 - **THEN** all battles are in the events and `eventsCoverAll` is true
+
+
+<!-- @trace
+source: battle-pacing
+updated: 2026-12-05
+code:
+  - docs/art/prompts/demo/AssetsJ.md
+  - frontend/src/ui/feedback/FailurePopup.css
+  - frontend/src/assets/inn/parchment-formal.webp
+  - docs/art/prompts/demo/AssetsJArt.md
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/assets/inn/parchment-certificate.webp
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/adventure/OfflineSummaryPopup.css
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
+  - frontend/src/ui/feedback/Popup.css
+tests:
+  - frontend/src/ui/stage/screenImages.test.ts
+-->
 
 ---
 ### Requirement: A character in a removed place returns to the starting place

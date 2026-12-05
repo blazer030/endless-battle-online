@@ -39,7 +39,7 @@ code:
 ---
 ### Requirement: Settling on entry and polling
 
-When the adventure screen opens, and each time the page becomes visible again after being hidden, the screen SHALL send `POST /api/adventure/offline` and SHALL NOT send `POST /api/adventure/advance` until that request has settled. After a successful offline settlement the screen SHALL send an advance every polling interval (10 seconds) while the page is visible and SHALL send nothing while it is hidden. A 409 response to either request SHALL be ignored and the same kind of request SHALL be sent again at the next interval. When an offline settlement request fails for any other reason, the next interval SHALL send the offline settlement again, not advance. Battles from both responses SHALL be queued and played in order. A response to a request sent before a move SHALL be discarded when it arrives after the move succeeded.
+When the adventure screen opens, and each time the page becomes visible again after being hidden, the screen SHALL send `POST /api/adventure/offline` and SHALL NOT send `POST /api/adventure/advance` until that request has settled. After a successful offline settlement the screen SHALL send an advance whenever one polling interval (10 seconds) has passed since its last settlement request was sent, while the page is visible, and SHALL send nothing while it is hidden; a request sent for any other reason (see `battle-pacing` "The adventure screen counts down to the next fight") SHALL restart that interval. A 409 response to either request SHALL be ignored and the same kind of request SHALL be sent again at the next interval. When an offline settlement request fails for any other reason, the next interval SHALL send the offline settlement again, not advance. Battles from both responses SHALL be queued and played in order. A response to a request sent before a move SHALL be discarded when it arrives after the move succeeded.
 
 #### Scenario: The offline settlement comes first
 
@@ -48,8 +48,13 @@ When the adventure screen opens, and each time the page becomes visible again af
 
 #### Scenario: Polling follows a successful offline settlement
 
-- **WHEN** the offline settlement response has arrived and one polling interval passes with the page visible
+- **WHEN** the offline settlement response has arrived and one polling interval passes with the page visible and no other request sent
 - **THEN** one `POST /api/adventure/advance` is sent
+
+#### Scenario: Another request restarts the polling interval
+
+- **WHEN** an advance is sent 6 seconds after the previous request because the played timeline ran out
+- **THEN** no polling advance is sent 4 seconds later, and one is sent 10 seconds after that advance when no other request was sent in between
 
 #### Scenario: Coming back to the page settles again
 
@@ -68,10 +73,25 @@ When the adventure screen opens, and each time the page becomes visible again af
 
 
 <!-- @trace
-source: adventure-screen
+source: battle-pacing
 updated: 2026-12-05
 code:
+  - docs/art/prompts/demo/AssetsJ.md
+  - frontend/src/ui/feedback/FailurePopup.css
+  - frontend/src/assets/inn/parchment-formal.webp
   - docs/art/prompts/demo/AssetsJArt.md
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/assets/inn/parchment-certificate.webp
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/adventure/OfflineSummaryPopup.css
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
+  - frontend/src/ui/feedback/Popup.css
+tests:
+  - frontend/src/ui/stage/screenImages.test.ts
 -->
 
 ---
