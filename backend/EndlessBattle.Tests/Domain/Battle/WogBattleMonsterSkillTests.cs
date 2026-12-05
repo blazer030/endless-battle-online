@@ -253,8 +253,8 @@ public class WogBattleMonsterSkillTests
 
         var hits = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).ToList();
         Assert.Equal([50, 0], hits.Select(hit => hit.TargetHealthPointsAfter));
-        // 每下各佔一個動作，第 2 下緊接在第 1 下之後，不是下一回合才打
-        Assert.Equal(0.5, hits[1].AtSeconds - hits[0].AtSeconds, 6);
+        // 3 下平分在怪物那一個動作（0.5 秒）內，第 2 下不是下一回合才打
+        Assert.Equal(0.5 / 3, hits[1].AtSeconds - hits[0].AtSeconds, 6);
         Assert.Equal(CombatSide.Monster, outcome.Winner);
     }
 

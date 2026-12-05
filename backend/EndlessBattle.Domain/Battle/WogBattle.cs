@@ -128,7 +128,7 @@ public static class WogBattle
         bool Strike(CombatSide attacker) =>
             attacker == CombatSide.Player ? PlayerStrike() : MonsterStrike();
 
-        // 連打每下各自擲命中／暴擊／傷害，擊倒就停；每一下各佔一個動作，被暈眩的那一次也佔一個
+        // 連打每下各自擲命中／暴擊／傷害，擊倒就停；整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個
         bool PlayerStrike()
         {
             if (monsterModifiers.StunChance > 0 && PhpRandom.Between(random, 1, 100) <= monsterModifiers.StunChance)
@@ -139,9 +139,10 @@ public static class WogBattle
             }
 
             var hits = playerKind == AttackKind.Physical ? playerModifiers.PhysicalHits : playerModifiers.MagicHits;
+            var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
-                var hitSeconds = Act();
+                var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 var result = RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), playerKind, random,
                     playerModifiers.HitRate + monsterModifiers.EnemyHitRate, playerModifiers.CriticalChanceFor(playerKind), playerModifiers.BonusDamageFor(playerKind),
                     playerModifiers.CriticalCapFor(playerKind), playerModifiers.ElementAdvantagePercent);
@@ -176,9 +177,10 @@ public static class WogBattle
 
             var monsterKind = RoundResolver.ChooseKind(opponent.Attack, opponent.MagicAttack, random);
             var hits = monsterKind == AttackKind.Physical ? monsterModifiers.PhysicalHits : monsterModifiers.MagicHits;
+            var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
-                var hitSeconds = Act();
+                var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 var result = RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), monsterKind, random,
                     playerModifiers.EnemyHitRate + monsterModifiers.HitRate, monsterModifiers.CriticalChanceFor(monsterKind), monsterModifiers.BonusDamageFor(monsterKind),
                     monsterModifiers.CriticalCapFor(monsterKind), monsterModifiers.ElementAdvantagePercent);

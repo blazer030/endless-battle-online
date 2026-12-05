@@ -88,7 +88,7 @@ public class WogBattleSkillTests
         Assert.Equal(83, outcome.Player.ManaPoints);
     }
 
-    // 連擊 lv2（sp 8）：物理 3 下、每下 at ×0.98 → 98：98·1.96 − 50 = 142.08 → 142；每下各佔一個動作：技能 1.0 之後 1.5、2.0、2.5，各自擲命中／暴擊／傷害。
+    // 連擊 lv2（sp 8）：物理 3 下、每下 at ×0.98 → 98：98·1.96 − 50 = 142.08 → 142；整次出手佔一個動作，技能 1.0 之後 3 下平均分在 1.5～2.0 之間：1.5、1.6667、1.8333，各自擲命中／暴擊／傷害。
     // 擲骰：連擊 0.0；先攻 0.0；第 1 下 命中 0.0、暴擊 0.99、傷害 0.0；第 2 下 命中 0.99 → 100 未命中；
     // 第 3 下 命中 0.0、暴擊 0.99、傷害 0.0；怪物命中 0.99 未命中
     [Fact]
@@ -104,33 +104,33 @@ public class WogBattleSkillTests
                 new RoundEvent(1.0, 1),
                 new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
                 new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 858),
-                new AttackEvent(2.0, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 858),
-                new AttackEvent(2.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 716),
-                new AttackEvent(3.0, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 1000),
+                new AttackEvent(1.666667, CombatSide.Player, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 858),
+                new AttackEvent(1.833333, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 716),
+                new AttackEvent(2.0, CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 1000),
             },
             outcome.Events.Take(6));
     }
 
-    // 連擊 lv5 → 6 下，技能 1.0 之後每下一個動作：1.5～4.0，全部早於怪物在 4.5 出手；第 2 回合從 5.0 開始。
+    // 連擊 lv5 → 6 下，技能 1.0 之後整次出手一個動作，間隔 0.5 / 6 = 0.0833：最後一下 1.9167 仍早於怪物在 2.0 出手；第 2 回合從 2.5 開始。
     // 擲骰：連擊 0.0；先攻 0.0；6 下命中都擲 0.99 → 未命中（不再擲暴擊／傷害）；怪物命中 0.99 未命中
     [Fact]
-    public void Battle_ComboHitsAllComeBeforeTheMonster()
+    public void Battle_ComboHitsStayInsideOneAction()
     {
         var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(Combo, level: 5)], new ScriptedRandom(0.99, 0.0, 0.0));
 
-        var firstRound = outcome.Events.OfType<AttackEvent>().Where(attack => attack.AtSeconds < 5.0).ToList();
+        var firstRound = outcome.Events.OfType<AttackEvent>().Where(attack => attack.AtSeconds < 2.5).ToList();
         var playerHits = firstRound.Where(attack => attack.Attacker == CombatSide.Player).Select(attack => attack.AtSeconds).ToList();
         Assert.Equal(6, playerHits.Count);
-        foreach (var (expected, actual) in new[] { 1.5, 2.0, 2.5, 3.0, 3.5, 4.0 }.Zip(playerHits))
+        foreach (var (expected, actual) in new[] { 1.5, 1.5 + 1 / 12.0, 1.5 + 2 / 12.0, 1.5 + 3 / 12.0, 1.5 + 4 / 12.0, 1.5 + 5 / 12.0 }.Zip(playerHits))
         {
             Assert.Equal(expected, actual, 6);
         }
 
-        Assert.True(playerHits[^1] < 4.5);
-        Assert.Equal(4.5, firstRound.Single(attack => attack.Attacker == CombatSide.Monster).AtSeconds);
+        Assert.True(playerHits[^1] < 2.0);
+        Assert.Equal(2.0, firstRound.Single(attack => attack.Attacker == CombatSide.Monster).AtSeconds);
     }
 
-    // 同上的 142 點連打，怪物只有 200 血：第 2 下擊倒（2.0 秒）就停，不打第 3 下。
+    // 同上的 142 點連打，怪物只有 200 血：第 2 下擊倒（1.6667 秒）就停，不打第 3 下。
     // 擲骰：連擊 0.0；先攻 0.0；兩下都是 命中 0.0、暴擊 0.99、傷害 0.0
     [Fact]
     public void Battle_ComboStopsWhenMonsterFalls()
@@ -145,8 +145,8 @@ public class WogBattleSkillTests
                 new RoundEvent(1.0, 1),
                 new SkillEvent(1.0, CombatSide.Player, "combo", "連擊", Level: 2, ManaPointsAfter: 92, Heal: 0, ManaPointsCost: 8),
                 new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 58),
-                new AttackEvent(2.0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
-                new DefeatEvent(2.0, CombatSide.Monster),
+                new AttackEvent(1.666667, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 142, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
+                new DefeatEvent(1.666667, CombatSide.Monster),
             },
             outcome.Events);
     }
@@ -342,7 +342,7 @@ public class WogBattleSkillTests
             AttacksBy(outcome, CombatSide.Player)[0]);
     }
 
-    // 附加傷 lv5：round(au 10 × 0.4) = 4，物理與魔法每次命中都加；魔連擊 lv1 → 魔法 2 下（兩個技能 1.0、1.5 之後，2.0、2.5 秒）。
+    // 附加傷 lv5：round(au 10 × 0.4) = 4，物理與魔法每次命中都加；魔連擊 lv1 → 魔法 2 下（兩個技能 1.0、1.5 之後，一個動作內的 2.0、2.25 秒）。
     // 玩家指定魔法、mat 100 打 mdf 50 = 150 + 4 = 154。擲骰：魔連擊 0.0、附加傷 0.0；先攻 0.0；
     // 兩下各 暴擊 0.99（au 相同，機率 10）、傷害 0.0；怪物命中 0.99 未命中
     [Fact]
@@ -359,7 +359,7 @@ public class WogBattleSkillTests
             new[]
             {
                 new AttackEvent(2.0, CombatSide.Player, AttackKind.Magic, Hit: true, Critical: false, Damage: 154, ElementMultiplier: 1.0, TargetHealthPointsAfter: 846),
-                new AttackEvent(2.5, CombatSide.Player, AttackKind.Magic, Hit: true, Critical: false, Damage: 154, ElementMultiplier: 1.0, TargetHealthPointsAfter: 692),
+                new AttackEvent(2.25, CombatSide.Player, AttackKind.Magic, Hit: true, Critical: false, Damage: 154, ElementMultiplier: 1.0, TargetHealthPointsAfter: 692),
             },
             AttacksBy(outcome, CombatSide.Player).Take(2));
     }
@@ -442,17 +442,17 @@ public class WogBattleSkillTests
         Assert.Equal(new DefeatEvent(attacks[^1].AtSeconds, CombatSide.Player), legacy.Events[^1]);
     }
 
-    // 常駐的連擊 lv2（被動、沒有施放事件）→ 3 下，每下各佔一個動作：1.0、1.5、2.0，怪物在 2.5。
+    // 常駐的連擊 lv2（被動、沒有施放事件）→ 3 下，整次出手算一個動作：3 下平均分在 1.0～1.5 之間（1.0、1.167、1.333），怪物在 1.5。
     // 擲骰：先攻 0.0 玩家先；之後全是 0.99：3 下與怪物都未命中
     [Fact]
-    public void Each_hit_of_a_multi_hit_attack_takes_half_a_second()
+    public void A_multi_hit_attack_takes_half_a_second_in_all()
     {
         var steadyCombo = TestSkills.Battle("steady-combo", "連擊", SkillPreset.MultiHit, SkillType.Passive);
 
         var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(steadyCombo, level: 2, slot: 4)], new ScriptedRandom(0.99, 0.0));
 
-        Assert.Equal([1.0, 1.5, 2.0], AttacksBy(outcome, CombatSide.Player).Take(3).Select(attack => attack.AtSeconds));
-        Assert.Equal(2.5, AttacksBy(outcome, CombatSide.Monster).First().AtSeconds);
+        Assert.Equal([1.0, 1.167, 1.333], AttacksBy(outcome, CombatSide.Player).Take(3).Select(attack => Math.Round(attack.AtSeconds, 3)));
+        Assert.Equal(1.5, AttacksBy(outcome, CombatSide.Monster).First().AtSeconds);
     }
 
     // 被暈眩的那一次也佔一個動作，下一下晚 0.5 秒。擲骰同 Battle_StunSkipsMonsterTurn
