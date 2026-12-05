@@ -30,5 +30,5 @@
 ## 4. 收尾
 
 - [x] 4.1 [after: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.1, 3.2, 3.3, 3.4] （Loading and failures are announced）頁面裡不再有讀取失敗的 `role="alert"` 訊息。驗證：`LoadFailurePopup` 或任一頁的測試 `a load failure is announced only by the popup`；`grep -rn "資料讀不到\|一時找不到\|一時翻不到\|一下子找不到" frontend/src` 沒有讀取失敗用的字串。
-- [ ] 4.2 [after: 4.1] 實機確認：`preview_start` 開 api 與 web，在頁面攔下請求讓它失敗，13 處各看一次——彈窗出現、背後是讀取中、「再試一次」成功後顯示內容、第二顆鈕回到規格表列的地方；舞台高 624 與 780 各看一次彈窗沒有超出舞台。
-- [ ] 4.3 [after: 4.2] `./scripts/check.sh` exit 0。
+- [x] 4.2 [after: 4.1] 實機確認：`preview_start` 開 api 與 web，在頁面攔下請求讓它失敗，13 處各看一次——彈窗出現、背後是讀取中、「再試一次」成功後顯示內容、第二顆鈕回到規格表列的地方；舞台高 624 與 780 各看一次彈窗沒有超出舞台。
+- [x] 4.3 [after: 4.2] `./scripts/check.sh` exit 0。
