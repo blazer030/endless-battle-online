@@ -41,6 +41,10 @@
   filter: brightness(0.92);
 }
 
+.companions-door:disabled {
+  cursor: default;
+}
+
 .companions-door > * {
   pointer-events: none;
 }
@@ -197,20 +201,10 @@
   filter: drop-shadow(0 3px 3px rgb(var(--shade-rgb) / 0.6));
 }
 
-.seal.companions-entrance__retry,
 .seal.companions-retry__seal {
   width: 92px;
   height: 92px;
   transform: rotate(-4deg);
-}
-
-.seal.companions-entrance__retry {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  top: calc(var(--h) / 2 + 2px);
-  bottom: auto;
-  margin: -46px 0 0 -46px;
 }
 
 .seal.companions-retry__seal {
@@ -218,7 +212,6 @@
   bottom: auto;
 }
 
-.seal.companions-entrance__retry span,
 .seal.companions-retry__seal span {
   padding: 0 22px;
   writing-mode: horizontal-tb;
@@ -229,7 +222,6 @@
   text-indent: 0.12em;
 }
 
-.seal.companions-entrance__retry:not(:disabled):active,
 .seal.companions-retry__seal:not(:disabled):active {
   transform: rotate(-4deg) scale(0.9);
 }

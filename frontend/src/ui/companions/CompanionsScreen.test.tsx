@@ -96,21 +96,48 @@ test("ReturningClearsTheOldLinesUntilReloaded", async () => {
   expect(door("傭兵所")).not.toHaveTextContent("沒有契約")
 })
 
-// 規格 companions-screen：Companions load failure（入口）
-test("EntranceLoadFailureShowsTheRetrySeal", async () => {
+const closePopup = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+
+// 規格 companions-screen：Companions load failure（入口）——共用的讀取失敗彈窗，背後維持讀取中
+test("a failed load at the entrance shows the load failure popup", async () => {
   const api = createCompanionsApi()
   vi.mocked(api.getMercenaries).mockRejectedValue(new TypeError("Failed to fetch"))
+  const { onBack } = await renderCompanions(api)
+
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByTestId("mira-line")).not.toBeInTheDocument()
+  expect(screen.queryByTestId("barton-line")).not.toBeInTheDocument()
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  expect(door("獸欄")).not.toHaveTextContent("寵物")
+
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await closePopup()
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test("the doors do not respond until a load succeeds", async () => {
+  const api = createCompanionsApi()
+  vi.mocked(api.getMercenaries).mockReturnValueOnce(new Promise(() => {}))
   await renderCompanions(api)
 
-  expect(screen.getByTestId("mira-line")).toHaveTextContent("咦，獸欄的名簿一下子找不到了……")
-  expect(screen.getByTestId("barton-line")).toHaveTextContent("嘖，名冊一時翻不到……")
-  // 氣泡在門的按鈕裡，另外在按鈕外通報讀屏軟體
-  const alert = screen.getByRole("alert")
-  expect(alert).toHaveTextContent("咦，獸欄的名簿一下子找不到了……")
-  expect(alert).toHaveTextContent("嘖，名冊一時翻不到……")
-  expect(door("獸欄")).not.toHaveTextContent("寵物")
-  expect(screen.getByRole("button", { name: "再試一次" })).toBeInTheDocument()
-  expect(door("傭兵所")).toBeEnabled()
+  expect(door("獸欄")).toBeDisabled()
+  expect(door("傭兵所")).toBeDisabled()
+  fireEvent.click(door("獸欄"))
+  await flush()
+  expect(screen.queryByRole("region", { name: "獸欄" })).not.toBeInTheDocument()
+})
+
+test("the doors stay disabled behind the load failure popup", async () => {
+  const api = createCompanionsApi()
+  vi.mocked(api.getMercenaries).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+  await renderCompanions(api)
+
+  expect(door("獸欄")).toBeDisabled()
+  expect(door("傭兵所")).toBeDisabled()
 })
 
 // 規格 companions-screen：Retry at the entrance
@@ -120,13 +147,18 @@ test("EntranceRetryRestoresTheGreetings", async () => {
   await renderCompanions(api)
 
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await closePopup()
   await flush()
 
+  expect(screen.getByTestId("mira-line")).toHaveTextContent(
+    "小風今天也很有精神喔！要來看看牠們嗎？",
+  )
   expect(screen.getByTestId("barton-line")).toHaveTextContent(
     "葛雷還在迷霧森林幹活，契約我幫你顧著。",
   )
   expect(door("傭兵所")).toHaveTextContent("葛雷・戰鬥中")
-  expect(screen.queryByRole("button", { name: "再試一次" })).not.toBeInTheDocument()
+  expect(door("傭兵所")).toBeEnabled()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
 })
 
 // 規格 companions-screen：Enter and leave（不呼叫冒險推進）

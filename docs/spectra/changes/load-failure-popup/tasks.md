@@ -10,7 +10,7 @@
 設計：「彈窗後面是讀取中的樣子」。每一項單獨一個行為性 commit；移除後用不到的 CSS、台詞與型別在同一個 commit 一起拿掉。
 
 - [x] 2.1 [after: 1.1] （inn-screen「Inn load failure」「Innkeeper lines」）旅館讀取失敗顯示共用彈窗（回城鎮），背後是讀取中的櫃檯，瑪莎不說讀取失敗的句子；台詞表拿掉「哎呀，今天的房帳一時找不到……」。先改寫既有的讀取失敗測試並新增 `InnScreen` 測試 `a failed load shows the load failure popup and retry loads the rooms`、`回城鎮 leaves the inn`。
-- [ ] 2.2 [after: 1.1] （companions-screen「Companions load failure」）同伴入口讀取失敗顯示共用彈窗（回城鎮），讀取成功前門不能按，米菈與巴頓不說讀取失敗的句子。測試：`CompanionsScreen` 的 `a failed load at the entrance shows the load failure popup`、`the doors do not respond until a load succeeds`。
+- [x] 2.2 [after: 1.1] （companions-screen「Companions load failure」）同伴入口讀取失敗顯示共用彈窗（回城鎮），讀取成功前門不能按，米菈與巴頓不說讀取失敗的句子。測試：`CompanionsScreen` 的 `a failed load at the entrance shows the load failure popup`、`the doors do not respond until a load succeeds`。
 - [ ] 2.3 [after: 1.1] （honour-screen「Honour loading and load failure」「Lise speaks feedback and errors」）勳章所讀取失敗顯示共用彈窗（回城鎮），莉瑟維持讀取中的句子；台詞表拿掉「哎呀，帳冊一時翻不到了……」。測試：`HonourScreen` 的 `a failed load shows the load failure popup and retry greets the player`。
 - [ ] 2.4 [after: 1.1] （missions-screen「Loading, load failure and empty boards」）任務板讀取失敗顯示共用彈窗（回城鎮），軟木板維持 6 張空白紙條，莉瑟不說讀取失敗的句子。測試：`MissionsScreen`（或 `MissionBoard`）的 `a failed load shows the load failure popup over the blank board`。
 - [ ] 2.5 [after: 1.1] （character-screen「Loading and load failure」）角色頁七個請求任一失敗顯示共用彈窗（回城鎮），登記證與手札維持讀取中；「再試一次」七個全部重送。測試：`CharacterScreen` 的 `a failed request shows the load failure popup and retry sends all seven again`。

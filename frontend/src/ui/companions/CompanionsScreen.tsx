@@ -1,21 +1,13 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import type { ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
-import {
-  BartonLoadFailedGreeting,
-  bartonGreeting,
-  hallChip,
-  MiraLoadFailedGreeting,
-  miraGreeting,
-  stableChip,
-} from "../../game/companions"
+import { bartonGreeting, hallChip, miraGreeting, stableChip } from "../../game/companions"
 import type { MercenaryOverviewVo } from "../../game/mercenaries"
 import type { PetsVo } from "../../game/pets"
 import { CompanionsEntranceFadeSeconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
-import { HiddenAlert } from "../feedback/HiddenAlert"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
-import { Seal } from "../title/Seal"
 import { BackButton } from "./BackButton"
 import { HallPage } from "./HallPage"
 import { StablePage } from "./StablePage"
@@ -92,16 +84,8 @@ export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: 
 
   const loaded = entrance !== null && entrance !== "failed" ? entrance : null
   const failed = entrance === "failed"
-  const miraLine = failed
-    ? MiraLoadFailedGreeting
-    : loaded === null
-      ? ""
-      : miraGreeting(loaded.pets.pets)
-  const bartonLine = failed
-    ? BartonLoadFailedGreeting
-    : loaded === null
-      ? ""
-      : bartonGreeting(loaded.mercenaries.contract)
+  const miraLine = loaded === null ? "" : miraGreeting(loaded.pets.pets)
+  const bartonLine = loaded === null ? "" : bartonGreeting(loaded.mercenaries.contract)
 
   return (
     <div
@@ -117,12 +101,16 @@ export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: 
         type="button"
         className="companions-door companions-door--stable"
         aria-label="獸欄"
+        // 讀取成功前門不能按
+        disabled={loaded === null}
         onClick={() => open("stable")}
       >
         <img className="companions-door__keeper" src={mira} alt="" />
-        <p className="companions-door__bubble" data-testid="mira-line">
-          {miraLine}
-        </p>
+        {!failed && (
+          <p className="companions-door__bubble" data-testid="mira-line">
+            {miraLine}
+          </p>
+        )}
         <span className="companions-door__sign">
           <b>獸欄</b>
           <small className={loaded === null ? "companions-door__chip--pending" : undefined}>
@@ -134,12 +122,16 @@ export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: 
         type="button"
         className="companions-door companions-door--hall"
         aria-label="傭兵所"
+        // 讀取成功前門不能按
+        disabled={loaded === null}
         onClick={() => open("hall")}
       >
         <img className="companions-door__keeper" src={barton} alt="" />
-        <p className="companions-door__bubble" data-testid="barton-line">
-          {bartonLine}
-        </p>
+        {!failed && (
+          <p className="companions-door__bubble" data-testid="barton-line">
+            {bartonLine}
+          </p>
+        )}
         <span className="companions-door__sign">
           <b>傭兵所</b>
           <small className={loaded === null ? "companions-door__chip--pending" : undefined}>
@@ -148,22 +140,18 @@ export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: 
         </span>
       </button>
       <i className="companions-entrance__beam" aria-hidden="true" />
+      {loaded === null && <LoadingStatus />}
+      <BackButton label="城門" onClick={onBack} />
       {failed && (
-        <Seal
-          className="companions-entrance__retry"
-          label="再試一次"
-          onClick={() => {
+        <LoadFailurePopup
+          leave="town"
+          onRetry={() => {
             setEntrance(null)
             setAttempt((count) => count + 1)
           }}
+          onLeave={onBack}
         />
       )}
-      {failed && (
-        // 兩人的氣泡在門的按鈕裡，讀屏軟體由這裡通報
-        <HiddenAlert text={`${miraLine}\n${bartonLine}`} />
-      )}
-      {entrance === null && <LoadingStatus />}
-      <BackButton label="城門" onClick={onBack} />
     </div>
   )
 }
