@@ -8,7 +8,6 @@ public static class BattleTiming
     // 遭遇後到第一回合的延遲，怪物先出現再開打
     public const double EncounterLeadSeconds = 1;
 
-    public const double SecondsPerRound = 0.8;
     public const double FightIntervalSeconds = 5;
     public const double RestWaitSeconds = 10;
     public const double RestWaitWhenDeadSeconds = 20;

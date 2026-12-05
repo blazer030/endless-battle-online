@@ -562,7 +562,9 @@ public class AdventureServiceTests
         Assert.True(result.Summary.Fights > 1000);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(from.AddSeconds(expected.ConsumedSeconds), stored!.LastSettledAt);
-        Assert.InRange(stored.LastSettledAt, clock.UtcNow, clock.UtcNow.AddSeconds(WogBattle.MaxRounds * BattleTiming.SecondsPerRound + BattleTiming.FightIntervalSeconds));
+        // 最後一場在 now 之前開打；打滿 40 回合雙方互打再加場間，也不會超過這個上限
+        var longestFightSeconds = BattleTiming.EncounterLeadSeconds + WogBattle.MaxRounds * 2 * BattleTiming.ActionSeconds;
+        Assert.InRange(stored.LastSettledAt, clock.UtcNow, clock.UtcNow.AddSeconds(longestFightSeconds + BattleTiming.FightIntervalSeconds));
         Assert.All(result.Events, battleEvent => Assert.True(battleEvent.AtSeconds >= AdventureSimulator.MaxSimulatedSeconds - AdventureSimulator.CatchUpWindowSeconds));
     }
 

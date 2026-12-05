@@ -16,7 +16,7 @@
 
 - [x] 2.1 [after: 1.6] （Time between fights）`AdventureSimulator` 的下一場開始時間＝這一場的 `DurationSeconds`＋`FightIntervalSeconds`，`FightIntervalSeconds` 改成 5：第一下打倒的一場之後，下一個遭遇在 6.5 秒；NPC 遭遇後隔 5 秒。驗證：`AdventureSimulatorTests` 新測試 `Next_encounter_is_five_seconds_after_the_fight_ends`、`Npc_encounter_is_followed_by_five_seconds`；同檔既有用 `Rounds × 0.8 + 2` 算出的時間斷言改成新時間。
 - [x] 2.2 [after: 2.1] （Automatic rest）住宿等 10 秒、倒下後 20 秒（`RestWaitSeconds`、`RestWaitWhenDeadSeconds`），住宿後直接判斷下一場、不另加 5 秒。驗證：`HotelTests` 的等待秒數斷言改成 10／20（`Rest waiting time` 情境）；`AdventureSimulatorTests` 新測試 `Fight_starts_right_after_the_rest_wait`。
-- [ ] 2.3 [after: 2.2] 結構性變更（單獨 commit）：刪除不再使用的 `BattleTiming.SecondsPerRound` 與 `WogBattle` 的後攻、寵物位移常數。驗證：`grep -rn SecondsPerRound backend --include='*.cs'` 沒有結果，`dotnet build` 無警告、測試全綠。
+- [x] 2.3 [after: 2.2] 結構性變更（單獨 commit）：刪除不再使用的 `BattleTiming.SecondsPerRound` 與 `WogBattle` 的後攻、寵物位移常數。驗證：`grep -rn SecondsPerRound backend --include='*.cs'` 沒有結果，`dotnet build` 無警告、測試全綠。
 
 ## 3. 離線結算（Application）
 

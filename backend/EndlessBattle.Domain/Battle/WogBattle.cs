@@ -7,12 +7,6 @@ public static class WogBattle
 {
     public const int MaxRounds = 40;
 
-    // 同一回合的後攻者晚半回合出手
-    private const double SecondStrikeOffsetSeconds = BattleTiming.SecondsPerRound / 2;
-
-    // 寵物在雙方出手之後、回合結束前出手
-    private const double PetStrikeOffsetSeconds = BattleTiming.SecondsPerRound * 0.95;
-
     public static BattleOutcome Run(CombatantState player, CombatantState monster, AttackKind? playerPreferred, IRandomSource random) =>
         Run(player, monster, playerPreferred, [], random);
 
