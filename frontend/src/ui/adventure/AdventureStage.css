@@ -641,6 +641,65 @@ img.adventure-pet--guarding {
   color: var(--adventure-rest-note);
 }
 
+/* 下一場倒數：主角與怪物中間、地面線上的小牌，底與字同住宿牌 */
+.adventure-next-fight {
+  position: absolute;
+  left: 195px;
+  top: calc(var(--adventure-ground-line) - 34px);
+  transform: translateX(-50%);
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px 0 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgb(var(--adventure-skill-plate-rgb) / 0.78);
+  box-shadow:
+    inset 0 0 0 1px var(--adventure-skill-plate-rim),
+    0 4px 10px rgb(var(--adventure-rest-shadow-rgb) / 0.35);
+  animation: adventure-next-fight var(--adventure-next-fight-fade-duration) ease-out both;
+}
+
+@keyframes adventure-next-fight {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+}
+
+.adventure-next-fight__title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--adventure-rest-title);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.adventure-next-fight__title svg {
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.adventure-next-fight__count {
+  min-width: 16px;
+  text-align: center;
+  font-family: var(--font-number);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--adventure-skill-plate-text);
+}
+
 /* 逃跑：主角轉身往左跑出去，腳邊揚起塵土 */
 .adventure-hero--escaping {
   animation: adventure-escape var(--adventure-fight-interval-duration) forwards;
@@ -861,9 +920,10 @@ img.adventure-pet--guarding {
 }
 
 /* 任務達成、捕捉成功：舞台中間的紅緞帶 */
+/* 中心偏右在怪物上方，讓開主角頭上的「升級！」 */
 .adventure-ribbon {
   position: absolute;
-  left: 50%;
+  left: 240px;
   top: calc(var(--adventure-ground-line) - 174px);
   transform: translateX(-50%);
   min-width: 210px;
