@@ -14,7 +14,8 @@ const leaveLabels = { town: "回城鎮", close: "關閉" } as const
 
 // 全遊戲共用的讀取失敗彈窗：紅蠟封＋「讀取失敗」，左離開、右再試一次；點遮罩不關
 export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
-  const chosen = useRef<"retry" | "leave">("retry")
+  // 第一次選的鈕；淡出途中再按的不算
+  const chosen = useRef<"retry" | "leave" | null>(null)
   const latest = useRef({ onRetry, onLeave })
   // 重試後換一個新的彈窗：重試當下又失敗時，呼叫端不會先卸下彈窗，要回到可以再按的樣子
   // 離開時不換：畫面收回的期間彈窗停在關閉中
@@ -28,6 +29,7 @@ export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
       latest.current.onLeave()
       return
     }
+    chosen.current = null
     latest.current.onRetry()
     setShown((count) => count + 1)
   }, [])
@@ -45,6 +47,7 @@ export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
             type="button"
             className="popup__button"
             onClick={() => {
+              if (chosen.current !== null) return
               chosen.current = "leave"
               close()
             }}
@@ -55,6 +58,7 @@ export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
             type="button"
             className="popup__button"
             onClick={() => {
+              if (chosen.current !== null) return
               chosen.current = "retry"
               close()
             }}

@@ -116,3 +116,18 @@ test("stays usable when the caller keeps it after a retry", async () => {
 
   expect(onRetry).toHaveBeenCalledTimes(2)
 })
+
+// 淡出途中再按另一顆鈕不算：第一次選的生效
+test("ignores the other button while fading out", async () => {
+  const onRetry = vi.fn()
+  const onLeave = vi.fn()
+  render(<LoadFailurePopup leave="town" onRetry={onRetry} onLeave={onLeave} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await advance(50)
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await advance(150)
+
+  expect(onLeave).toHaveBeenCalledTimes(1)
+  expect(onRetry).not.toHaveBeenCalled()
+})
