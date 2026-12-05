@@ -25,6 +25,7 @@
 
 - `inn`: 「Automatic rest」的等待秒數從 5／15 改成 10／20
 - `adventure-catch-up`: 「Only the last 30 seconds are reported as events」的情境裡，倒下後住宿的秒數從 15 改成 20
+- `adventure-screen`: 「Settling on entry and polling」的輪詢從固定每 10 秒改成距離上一次請求滿 10 秒才送
 
 ## Impact
 
