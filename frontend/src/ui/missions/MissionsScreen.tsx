@@ -19,6 +19,7 @@ import {
 import { useStage } from "../stage/stageContext"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { MissionBoard } from "./MissionBoard"
@@ -225,7 +226,7 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
         </div>
       )}
       <MissionBoard
-        board={board}
+        board={loaded}
         page={page}
         level={character.level}
         onPage={(next) => {
@@ -235,10 +236,6 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
         onPick={pick}
         onPile={() => {
           if (!busy) showSheet({ kind: "pile" })
-        }}
-        onRetry={() => {
-          setBoard(null)
-          setAttempt((count) => count + 1)
         }}
       />
       <div className="missions__counter" aria-hidden="true" />
@@ -282,7 +279,17 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
           onClose={unlessBusy(closeSheet)}
         />
       )}
-      {board === null && <LoadingStatus />}
+      {loaded === null && <LoadingStatus />}
+      {board === "failed" && (
+        <LoadFailurePopup
+          leave="town"
+          onRetry={() => {
+            setBoard(null)
+            setAttempt((count) => count + 1)
+          }}
+          onLeave={onBack}
+        />
+      )}
       <ActionWait feedback={feedback} />
     </div>
   )

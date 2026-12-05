@@ -471,8 +471,6 @@ const MaxPetsInStable = 3
 
 const sentFailed: LiseLine = { text: "咦，剛剛沒送出去……再試一次吧？", failed: true }
 
-export const boardLoadFailedLine = "哎呀，委託單一時找不到了……"
-
 // 報酬道具都同一分類時說那一類，否則說背包（後端只回 BAG_FULL，不知道是哪一件放不下）
 const fullCategory = (mission: Mission) => {
   const categories = new Set(mission.rewards.items.map((item) => item.category))

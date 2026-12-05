@@ -179,17 +179,39 @@ test("LoadingShowsBlankSlips", async () => {
   expect(screen.getByTestId("hand-count")).toHaveTextContent("")
 })
 
-test("RetryAfterLoadFailure", async () => {
+// 規格 Retry after a failure——共用的讀取失敗彈窗，軟木板維持 6 張空白紙條，莉瑟不說話
+test("a failed load shows the load failure popup over the blank board", async () => {
   const api = createMissionsApi(lv150Board())
   vi.mocked(api.getMissions).mockRejectedValueOnce(new Error("offline"))
   await renderMissions(api)
 
-  expect(within(board()).getByText("哎呀，委託單一時找不到了……")).toBeInTheDocument()
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(within(board()).getAllByTestId("board-blank")).toHaveLength(6)
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByText("哎呀，委託單一時找不到了……")).toBeNull()
+  expect(screen.queryByRole("alert")).toBeNull()
+
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
   await flush()
 
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).toBeNull()
   expect(slips()).toHaveLength(4)
   expect(currentPage()).toBe("每日委託")
+})
+
+test("回城鎮 leaves the mission board", async () => {
+  const api = createMissionsApi(lv150Board())
+  vi.mocked(api.getMissions).mockRejectedValue(new Error("offline"))
+  const { onBack } = await renderMissions(api)
+
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+  expect(onBack).toHaveBeenCalledOnce()
 })
 
 // 規格 Daily missions not open yet

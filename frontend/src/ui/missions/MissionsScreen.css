@@ -408,48 +408,6 @@
   filter: drop-shadow(0 2px 1px rgb(var(--shade-rgb) / 0.5));
 }
 
-/* 讀取失敗：軟木正中間，莉瑟的話＋「再試一次」紅印章 */
-.missions-board__failed {
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  top: 50%;
-  transform: translateY(-45%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.missions-board__failed .keeper-say {
-  align-self: stretch;
-}
-
-.missions-board__failed .keeper-say p {
-  background: var(--keeper-say-sheet-failed);
-}
-
-.seal.missions-board__retry {
-  position: relative;
-  bottom: auto;
-  width: 92px;
-  height: 92px;
-  transform: rotate(-4deg);
-}
-
-/* 左右內縮到只放得下兩個字：再試／一次 */
-.seal.missions-board__retry span {
-  inset: 0 22px;
-  writing-mode: horizontal-tb;
-  text-align: center;
-  font-size: 19px;
-  line-height: 1.2;
-}
-
-.seal.missions-board__retry:not(:disabled):active {
-  transform: rotate(-4deg) scale(0.9);
-}
-
 /* 完成過的一般委託：一般頁右上角釘著的一疊 */
 .missions-pile {
   position: absolute;
