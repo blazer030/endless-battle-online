@@ -233,7 +233,7 @@
   background: var(--adventure-map-here);
 }
 
-/* 讀取中、讀不到 */
+/* 讀取中的墨點；讀不到時讀取失敗彈窗背後也是這個樣子 */
 .adventure-map__waiting {
   position: absolute;
   inset: 0;
