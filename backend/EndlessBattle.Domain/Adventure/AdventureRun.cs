@@ -36,4 +36,7 @@ public sealed record AdventureRun(
     public IReadOnlyList<ActiveMission> Missions { get; init; } = Missions ?? [];
 
     public IReadOnlyList<CapturedPet> Captured { get; init; } = Captured ?? [];
+
+    // 整段結算最後的間隔或住宿（不在事件窗口裡的也算）；沒有可用時間時為 null
+    public BattleEvent? ClosingWait { get; init; }
 }

@@ -53,6 +53,7 @@ public static class AdventureSimulator
         int fights = 0, wins = 0, losses = 0, timeouts = 0, escapes = 0, levelsGained = 0, skillsCast = 0, potionsUsed = 0, missionKills = 0, rests = 0, restPenalties = 0;
         long experienceTotal = 0, moneyTotal = 0, jobExperienceTotal = 0, restCost = 0;
         var cursor = 0.0;
+        BattleEvent? closingWait = null;
         // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
         var usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
         bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state.Base, bonus), usesSkillPoints);
@@ -64,9 +65,11 @@ public static class AdventureSimulator
             rests++;
             restCost += rest.Cost;
             restPenalties += rest.ExperiencePenalty ? 1 : 0;
+            var restEvent = new RestEvent(cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds, rest.Defeated);
+            closingWait = restEvent;
             if (keepEvent)
             {
-                events.Add(new RestEvent(cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds, rest.Defeated));
+                events.Add(restEvent);
             }
 
             cursor += rest.WaitSeconds;
@@ -96,11 +99,13 @@ public static class AdventureSimulator
                 var met = KillCounter.Apply(missions, definition.Id, fightStartsAt);
                 missions = met.Missions;
                 missionKills += met.Advanced.Count;
+                var npcInterval = new IntervalEvent(cursor, BattleTiming.FightIntervalSeconds);
+                closingWait = npcInterval;
                 if (keepEvents)
                 {
                     events.Add(new NpcEncounterEvent(cursor, definition.Id, definition.Name, definition.NpcMessage));
                     events.AddRange(ProgressEvents(met, definition, cursor));
-                    events.Add(new IntervalEvent(cursor, BattleTiming.FightIntervalSeconds));
+                    events.Add(npcInterval);
                 }
 
                 cursor += BattleTiming.FightIntervalSeconds;
@@ -239,9 +244,11 @@ public static class AdventureSimulator
             }
             else
             {
+                var interval = new IntervalEvent(cursor, BattleTiming.FightIntervalSeconds);
+                closingWait = interval;
                 if (keepEvents)
                 {
-                    events.Add(new IntervalEvent(cursor, BattleTiming.FightIntervalSeconds));
+                    events.Add(interval);
                 }
 
                 cursor += BattleTiming.FightIntervalSeconds;
@@ -252,7 +259,10 @@ public static class AdventureSimulator
             Rests: rests, RestCost: restCost, RestPenalties: restPenalties);
         IReadOnlyList<JobGain> jobGains = jobExperienceTotal > 0 ? [new JobGain(job.Id, jobExperienceTotal, jobExperienceTotal)] : [];
         return new AdventureRun(
-            events, summary, character, jobGains, cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured);
+            events, summary, character, jobGains, cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured)
+        {
+            ClosingWait = closingWait,
+        };
     }
 
     private static IEnumerable<MissionProgressEvent> ProgressEvents(KillResult result, MonsterDefinition monster, double atSeconds) =>

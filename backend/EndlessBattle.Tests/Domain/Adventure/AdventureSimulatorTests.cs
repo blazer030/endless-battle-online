@@ -303,6 +303,42 @@ public class AdventureSimulatorTests
         Assert.Equal(51, run.ConsumedSeconds, 9);
     }
 
+    // 同上的超限場：31 秒、窗口從 1 秒起；0 秒開打的那場在窗口外、打到 41 秒，接著的住宿也不在事件裡，但仍是這段結算最後的等待
+    [Fact]
+    public void Run_ClosingWait_IsTheLastWaitEvenOutsideTheEventWindow()
+    {
+        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 } };
+
+        var run = Run(tough, seconds: 31, monsters: Monster("rock", hp: 60, at: 40, df: 1000));
+
+        Assert.Empty(run.Events.OfType<RestEvent>());
+        Assert.Equal(new RestEvent(41, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10, Defeated: false), run.ClosingWait);
+    }
+
+    // 秒殺 dummy：打完於 1.5 秒、接著等 5 秒的間隔
+    [Fact]
+    public void Run_ClosingWait_IsTheIntervalAfterTheLastFight()
+    {
+        var run = Run(Hero(), seconds: 1);
+
+        Assert.Equal(new IntervalEvent(1.5, 5), run.ClosingWait);
+    }
+
+    // 開場死亡：0 秒住宿 20 秒，1 秒內不再開打
+    [Fact]
+    public void Run_ClosingWait_IsTheRestAfterADefeat()
+    {
+        var run = Run(Hero() with { HealthPoints = 0 }, seconds: 1);
+
+        Assert.Equal(new RestEvent(0, Cost: 0, ExperiencePenalty: false, WaitSeconds: 20, Defeated: true), run.ClosingWait);
+    }
+
+    [Fact]
+    public void Run_ClosingWait_IsNoneWithoutTime()
+    {
+        Assert.Null(Run(Hero(), seconds: 0).ClosingWait);
+    }
+
     // 遇敵擲骰 rand(0,100) = ⌊擲骰 × 101⌋：0.5 → 50，兩隻都入選，0.7 → NextInt(2) = 1 → wolf；
     // 0.3 → 30 恰好等於 wolf 的 Meet 30，m_meet ≤ rand 仍入選 → wolf；
     // 0.25 → 25，只有 Meet 0 的 sprite；全部 Meet 50 而擲出 0 → 沒有候選，退回全部怪物中均勻抽

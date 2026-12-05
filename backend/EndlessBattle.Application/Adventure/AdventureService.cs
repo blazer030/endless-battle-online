@@ -125,11 +125,12 @@ public sealed class AdventureService(
         return await unitOfWork.RunAsync(async cancellationToken =>
         {
             // 結算到最後一場打完的時間；最後一場可能超過現在，下次推進前會先回傳空結果。
-            // 通行證在現在之前到期時直接結算到現在
+            // 通行證在現在之前到期時直接結算到現在。一起存下整段結算最後的等待（不在事件窗口裡的也算）
             var updated = await characters.UpdateAsync(
                 run.Character with
                 {
                     LastSettledAt = until < now ? now : from.AddSeconds(run.ConsumedSeconds),
+                    SavedWait = SavedWait.From(run.ClosingWait),
                 },
                 cancellationToken);
 

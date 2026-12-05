@@ -516,6 +516,71 @@ public class AdventureServiceTests
         Assert.Equal(1, stored.Version);
     }
 
+    // 規格 The wait in progress is remembered：HP 0 → 0 秒倒下後住宿 20 秒，1 秒內不再開打；結算到 20 秒、存下那段住宿
+    [Fact]
+    public async Task Advance_StoresTheRestAfterADefeat()
+    {
+        await AddCharacterAsync(character => character with { HealthPoints = 0 });
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        await service.AdvanceAsync(AccountId, CancellationToken);
+
+        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.Equal(Start.AddSeconds(20), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(new SavedWait("rest", 20, 0, false, true), stored.SavedWait);
+    }
+
+    // 1 秒內 0 秒開打、1.5 秒擊倒雪精，接著等 5 秒的間隔
+    [Fact]
+    public async Task Advance_StoresTheIntervalAfterTheLastFight()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        await service.AdvanceAsync(AccountId, CancellationToken);
+
+        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.Equal(new SavedWait("interval", 5, null, null, null), stored!.SavedWait);
+    }
+
+    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色 vit 1000：一場 41 秒超限、HP 剩 20 → 住宿 10 秒。
+    // 離線 31 秒、窗口從 1 秒起：0 秒開打的那場與之後的住宿都不在回報的事件裡，存下的仍是那段住宿
+    [Fact]
+    public async Task Advance_StoresTheClosingWaitThatIsNotAmongTheReportedEvents()
+    {
+        var content = ContentWith(("monsters.json", monsters =>
+        {
+            var sprite = NodeOf(monsters, "test-sprite");
+            (sprite["level"], sprite["hp"], sprite["sp"], sprite["at"], sprite["mat"], sprite["df"]) = (5, 60, 5, 40, 0, 1000);
+            (sprite["mdf"], sprite["agi"], sprite["au"], sprite["element"]) = (1, 12, 10, 0);
+        }));
+        await AddCharacterAsync(character => character with { Base = character.Base with { Vitality = 1000 } });
+        clock.Advance(TimeSpan.FromSeconds(31));
+
+        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Empty(result.Events);
+        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.Equal(Start.AddSeconds(51), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(new SavedWait("rest", 10, 0, false, false), stored.SavedWait);
+    }
+
+    // 倒下後住宿到 20 秒；8 秒時再結算是在等待中，存下的等待不變
+    [Fact]
+    public async Task Advance_DuringTheWait_LeavesTheStoredWait()
+    {
+        await AddCharacterAsync(character => character with { HealthPoints = 0 });
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await service.AdvanceAsync(AccountId, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(7));
+
+        await service.AdvanceAsync(AccountId, CancellationToken);
+
+        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.Equal(new SavedWait("rest", 20, 0, false, true), stored!.SavedWait);
+        Assert.Equal(1, stored.Version);
+    }
+
     // 陣亡的角色離線 40 秒：0 秒住宿（窗口 10 秒起，被略去）後 20 秒起連戰，戰鬥全部輸出 → EventsCoverAll 仍為 true
     [Fact]
     public async Task Advance_ReportsAllEvents_WhenOnlyTheOpeningRestIsSkipped()

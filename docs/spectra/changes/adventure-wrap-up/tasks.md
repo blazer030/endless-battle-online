@@ -1,13 +1,13 @@
 ## 1. 掉落提示在前端合併同種道具、主角影子跟著逃跑狀態
 
-- [ ] 1.1 （規格「Drops of one reward are shown without overlapping」）同一次獎勵的掉落依道具合併、數量相加，提示帶名稱、數量與序號；舞台上數量 1 只顯示名稱、大於 1 顯示「名稱 ×N」，被丟棄的不顯示。驗證：`stageModel` 的測試（鐵礦石、鐵礦石、毒蜂的針 → 「鐵礦石 ×2」「毒蜂的針」；單件；有丟棄的）與 `AdventureStage` 的測試（畫面文字）通過。
+- [x] 1.1 （規格「Drops of one reward are shown without overlapping」）同一次獎勵的掉落依道具合併、數量相加，提示帶名稱、數量與序號；舞台上數量 1 只顯示名稱、大於 1 顯示「名稱 ×N」，被丟棄的不顯示。驗證：`stageModel` 的測試（鐵礦石、鐵礦石、毒蜂的針 → 「鐵礦石 ×2」「毒蜂的針」；單件；有丟棄的）與 `AdventureStage` 的測試（畫面文字）通過。
 - [ ] 1.2 [after: 1.1] 各筆掉落提示的位置由序號決定，同時在畫面上的相鄰兩筆文字框不重疊，別筆消失時不跳位（不用 `nth-child`）。樣式不寫測試；驗證：實機在舞台 1.1 倍（視窗寬 430）下用假事件播三種道具的獎勵，逐格記錄每筆的 `getBoundingClientRect` 沒有交疊並截圖。
-- [ ] 1.3 （規格「The hero's shadow leaves with an escaping hero」）逃跑播出時主角影子帶逃跑狀態並淡出，下一場遭遇、住宿、NPC 時恢復。驗證：`AdventureStage` 的測試（逃跑後影子有逃跑狀態、之後的遭遇沒有）通過；淡出效果實機看。
+- [x] 1.3 （規格「The hero's shadow leaves with an escaping hero」）逃跑播出時主角影子帶逃跑狀態並淡出，下一場遭遇、住宿、NPC 時恢復。驗證：`AdventureStage` 的測試（逃跑後影子有逃跑狀態、之後的遭遇沒有）通過；淡出效果實機看。
 
 ## 2. 等待的原因存在角色上、offline 與 advance 的回應也回等待
 
-- [ ] 2.1 新增 migration `V000000026__add_character_adventure_wait.sql`（只加可為空的欄位，欄位以 `RestEvent`、`IntervalEvent` 與前端住宿牌實際用到的資料為準），套用後用 `./scripts/scaffold-db.sh` 重新產生 model，Domain 的角色帶「存下來的等待」。驗證：`./scripts/check-sql.sh` 通過、既有後端測試全綠。
-- [ ] 2.2 [after: 2.1] 結算推進 `LastSettledAt` 時一併存整段結算最後的等待（含不在回報事件裡的），沒有經過時間的結算不改；Domain 能把存下來的資料還原成等待事件，讀不出來時當成沒有。驗證：新增 Domain 與 `AdventureService` 的測試——倒下後住宿、戰鬥間隔、2 小時結算的最後等待不在回報事件裡、等待中再結算不改、空值還原成沒有。
+- [x] 2.1 新增 migration `V000000026__add_character_adventure_wait.sql`（只加可為空的欄位，欄位以 `RestEvent`、`IntervalEvent` 與前端住宿牌實際用到的資料為準），套用後用 `./scripts/scaffold-db.sh` 重新產生 model，Domain 的角色帶「存下來的等待」。驗證：`./scripts/check-sql.sh` 通過、既有後端測試全綠。
+- [x] 2.2 [after: 2.1] 結算推進 `LastSettledAt` 時一併存整段結算最後的等待（含不在回報事件裡的），沒有經過時間的結算不改；Domain 能把存下來的資料還原成等待事件，讀不出來時當成沒有。驗證：新增 Domain 與 `AdventureService` 的測試——倒下後住宿、戰鬥間隔、2 小時結算的最後等待不在回報事件裡、等待中再結算不改、空值還原成沒有。
 - [ ] 2.3 [after: 2.2] `POST /api/adventure/advance` 與 `POST /api/adventure/offline` 的回應帶 `waitSecondsLeft` 與 `waitEvent`（這次有就用這次的、沒有用存下來的、剩 0 秒為 null）；移動在這次沒有新等待時回存下來的等待。驗證：API 測試涵蓋規格 battle-pacing「The wait in progress is remembered and reported on every settlement」的六個情境；OpenAPI 文件與 `frontend/src/api/schema.ts` 重新產生。
 - [ ] 2.4 [after: 2.3] 冒險頁收到沒有事件、還有剩餘秒數的回應（進場、回到前景、輪詢）時顯示對應的牌並從剩餘秒數倒數、最低 1，倒下後住宿顯示倒下的主角，秒數走完立刻送 advance；有事件的回應照舊播放。驗證：`AdvanceVo` 轉換的測試、`useAdventureLoop`／`AdventureScreen` 的測試涵蓋規格「The adventure screen resumes a wait it did not see begin」的三個情境。
 
