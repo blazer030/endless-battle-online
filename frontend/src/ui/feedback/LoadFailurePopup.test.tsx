@@ -92,3 +92,17 @@ test("a load failure is announced only by the popup", () => {
   expect(screen.getByRole("alertdialog")).toHaveAccessibleName("讀取失敗")
   expect(screen.queryByRole("alert")).not.toBeInTheDocument()
 })
+
+// 重試當下又失敗、呼叫端沒卸下彈窗：彈窗回到可以再按的樣子，再按一次仍交給呼叫端
+test("stays usable when the caller keeps it after a retry", async () => {
+  const onRetry = vi.fn()
+  render(<LoadFailurePopup leave="town" onRetry={onRetry} onLeave={vi.fn()} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await advance(150)
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).not.toHaveClass("popup--closing")
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await advance(150)
+
+  expect(onRetry).toHaveBeenCalledTimes(2)
+})

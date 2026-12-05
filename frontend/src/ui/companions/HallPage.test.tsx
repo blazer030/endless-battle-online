@@ -384,6 +384,28 @@ test("a failed place list shows the load failure popup and 關閉 closes the dep
   expect(screen.queryByRole("dialog", { name: "冒險地" })).not.toBeInTheDocument()
 })
 
+// 重試又失敗：彈窗要換成新的一個，再按「再試一次」仍會重讀
+test("a place list that fails again can be retried again", async () => {
+  const api = await renderHall({
+    current: contract({ fighting: false, placeId: null, placeName: null }),
+  })
+  vi.mocked(api.getWorld)
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+  fireEvent.click(screen.getByRole("button", { name: "派遣" }))
+  await flush()
+
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await closePopup()
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).not.toHaveClass("popup--closing")
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await closePopup()
+  await flush()
+
+  expect(api.getWorld).toHaveBeenCalledTimes(3)
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+})
+
 test("retry on the place list popup lists the places", async () => {
   const api = await renderHall({
     current: contract({ fighting: false, placeId: null, placeName: null }),

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Popup } from "./Popup"
 import "./FailurePopup.css"
 import "./LoadFailurePopup.css"
@@ -16,6 +16,8 @@ const leaveLabels = { town: "回城鎮", close: "關閉" } as const
 export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
   const chosen = useRef<"retry" | "leave">("retry")
   const latest = useRef({ onRetry, onLeave })
+  // 交給呼叫端後換一個新的彈窗：重試當下又失敗時，呼叫端不會先卸下彈窗，要回到可以再按的樣子
+  const [shown, setShown] = useState(0)
   useEffect(() => {
     latest.current = { onRetry, onLeave }
   })
@@ -23,9 +25,11 @@ export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
   const closed = useCallback(() => {
     if (chosen.current === "retry") latest.current.onRetry()
     else latest.current.onLeave()
+    setShown((count) => count + 1)
   }, [])
   return (
     <Popup
+      key={shown}
       label="讀取失敗"
       role="alertdialog"
       className="failure-popup load-failure-popup"

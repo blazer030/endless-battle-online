@@ -356,6 +356,27 @@ test("MenuPage_GoodsFailAndRetry", async () => {
   expect(getShopGoods).toHaveBeenCalledTimes(2)
 })
 
+// 重試又失敗：彈窗要換成新的一個，再按「再試一次」仍會重讀
+test("goods that fail again can be retried again", async () => {
+  const getShopGoods = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("斷線"))
+    .mockRejectedValueOnce(new Error("斷線"))
+    .mockResolvedValue([ironSword, potion])
+  await renderShop({ api: createShopApi({ getShopGoods }) })
+  await enter("Lv 2 鐵砧鍛冶屋")
+
+  click("再試一次")
+  await flush(150)
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).not.toHaveClass("popup--closing")
+  click("再試一次")
+  await flush(150)
+  await flush()
+
+  expect(getShopGoods).toHaveBeenCalledTimes(3)
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+})
+
 test("failed goods show the load failure popup and 關閉 returns to the shop list", async () => {
   const getShopGoods = vi
     .fn()
