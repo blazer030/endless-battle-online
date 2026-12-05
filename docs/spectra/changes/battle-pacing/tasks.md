@@ -62,5 +62,5 @@
 - [x] 7.6 [after: 7.1] （A move keeps the wait in view）住宿事件帶 `defeated`（住宿開始時 HP ≤ 0，在 Domain 判斷），API 送出、OpenAPI 與 `schema.ts` 重產；前端的休息牌與主角倒下改看這個欄位，不再靠前一個打倒事件推。驗證：`AdventureSimulatorTests` 新測試 `Rest_event_says_whether_it_follows_a_defeat`、API 住宿事件測試補欄位、`stageModel` 測試 `a rest shows the fallen hero from its own defeated flag`。
 - [x] 7.2 [after: 7.6] 前端狀態：移動回應轉成 VO；播放模型記得最後收到的間隔或住宿事件（播過或還在佇列），丟掉佇列後仍拿得到；舞台狀態能從「等待事件＋剩餘秒數」重建（倒下的住宿主角是倒下的）。驗證：`adventureData`（或移動回應的轉換）、`battlePlayback.test.ts`、`stageModel` 測試各新增一條（`converts the wait of a move`、`remembers the last wait after the queue is discarded`、`a wait restored after a move keeps its plate and the seconds left`）。
 - [x] 7.3 [after: 7.2] （A move keeps the wait in view）冒險頁移動成功後，秒數大於 0 就顯示對應的倒數牌並從剩餘秒數數起：移動回應帶的事件優先，其次是移動前最後收到的等待事件，都沒有就是「下一場」；秒數 0 時沒有牌。驗證：`AdventureScreen.test.tsx` 新增 `keeps the rest countdown after moving while fallen`、`keeps the next-fight countdown after moving`、`shows the rest reported by the move itself`、`shows no plate after moving with no wait left`。
-- [ ] 7.4 [after: 7.3] 實機確認：倒下後休息牌數到一半時換地點——地點列換成新地點、主角仍倒下、休息牌接著數，數完才出現下一隻；「下一場」倒數時換地點同樣接著數。
-- [ ] 7.5 [after: 7.4] `./scripts/check.sh` exit 0。
+- [x] 7.4 [after: 7.3] 實機確認：倒下後休息牌數到一半時換地點——地點列換成新地點、主角仍倒下、休息牌接著數，數完才出現下一隻；「下一場」倒數時換地點同樣接著數。
+- [x] 7.5 [after: 7.4] `./scripts/check.sh` exit 0。
