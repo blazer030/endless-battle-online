@@ -95,6 +95,21 @@ test("the smith does not speak the load failure", async () => {
   expect(screen.queryByRole("alert")).not.toBeInTheDocument()
 })
 
+// 規格 action-feedback「The speech bubble is hidden under the popup」：重讀時才回到帳簿的招呼
+test("the speech bubble is hidden under the load failure popup", async () => {
+  const getInventory = vi.fn().mockRejectedValueOnce(new Error("斷線")).mockImplementation(never)
+  await renderForge({ api: createForgeApi({ getInventory }) })
+
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(screen.queryByTestId("smith-line")).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+  expect(smithSays()).toBe("鐵砧空著呢。放上來，\n我幫你把鈍邊都砸平整。")
+})
+
 // 帳簿闔著時也跳彈窗；「回城鎮」離開鐵舖
 test("回城鎮 leaves the forge after a failed load", async () => {
   const { onBack } = await renderForge({

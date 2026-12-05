@@ -266,7 +266,7 @@ export const ForgeScreen = ({
         <img className="forge__smith" src={smith} alt="鐵匠 洛岡" />
       </div>
       <BackButton label="公會前" disabled={busy} onClick={onBack} />
-      {line !== null && (
+      {line !== null && load !== "failed" && (
         <p className="forge__bubble" data-testid="smith-line">
           {line.replaceAll("／", "\n")}
         </p>
