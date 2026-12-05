@@ -281,8 +281,8 @@
   width: 274px;
   height: 176px;
   box-sizing: border-box;
-  /* 紙是正式紙（.paper-formal，邊框 18px）；內距扣掉邊框，文字區與換紙前一樣大 */
-  padding: 0 12px 8px;
+  /* 紙是正式紙（.paper-formal，邊框 18px）：內容離外緣上 18、左右 30、下 44 */
+  padding: 0 12px 26px;
   display: flex;
   align-items: center;
   justify-content: center;
