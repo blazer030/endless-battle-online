@@ -427,44 +427,6 @@
   }
 }
 
-.character__failed {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 26px 6px 10px;
-}
-
-.character__failed-line {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  color: var(--error-red);
-}
-
-/* 讀取失敗的「再試一次」：排在那句話下面，字橫書兩行（同同伴、勳章所） */
-.seal.character__retry {
-  position: relative;
-  bottom: auto;
-  width: 92px;
-  height: 92px;
-  transform: rotate(-4deg);
-}
-
-.seal.character__retry span {
-  padding: 0 22px;
-  writing-mode: horizontal-tb;
-  text-align: center;
-  font-size: 19px;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
-}
-
-.seal.character__retry:not(:disabled):active {
-  transform: rotate(-4deg) scale(0.9);
-}
-
 .character .inn__back {
   z-index: 31;
 }

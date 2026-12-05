@@ -31,9 +31,9 @@ import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
-import { Seal } from "../title/Seal"
 import purse from "../../assets/town/purse.webp"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { Popup } from "../feedback/Popup"
@@ -291,24 +291,11 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
       <div className="character__journal">
         {/* 換分頁時重新掛載，捲動從頂端開始 */}
         <div key={page} className="character__page">
-          {load === null && (
+          {data === null && (
             <div className="character__blank" aria-hidden="true">
               {Array.from({ length: 8 }, (_, index) => (
                 <i key={index} />
               ))}
-            </div>
-          )}
-          {load === "failed" && (
-            <div className="character__failed" role="alert">
-              <p className="character__failed-line">登記證的資料讀不到。</p>
-              <Seal
-                className="character__retry"
-                label="再試一次"
-                onClick={() => {
-                  setLoad(null)
-                  setAttempt((count) => count + 1)
-                }}
-              />
             </div>
           )}
           {data !== null && page === "abilities" && (
@@ -357,7 +344,17 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
         <JobChangedPopup popup={result.popup} onClose={closeResult} />
       )}
       {result?.kind === "failure" && <FailurePopup text={result.text} onClose={closeResult} />}
-      {load === null && <LoadingStatus />}
+      {data === null && <LoadingStatus />}
+      {load === "failed" && (
+        <LoadFailurePopup
+          leave="town"
+          onRetry={() => {
+            setLoad(null)
+            setAttempt((count) => count + 1)
+          }}
+          onLeave={onBack}
+        />
+      )}
       <ActionWait feedback={feedback} />
 
       {askingSignOut && data !== null && (

@@ -98,25 +98,35 @@ test("LoadingShowsFaintBlocks", async () => {
   expect(screen.getByLabelText("持有金錢")).not.toHaveTextContent("128,400")
 })
 
-// 任何一個失敗就整頁讀取失敗；回 null（沒有角色）也算
-test("AnyFailureShowsRetry", async () => {
+const closePopup = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
+
+// 任何一個失敗就是整頁讀取失敗；回 null（沒有角色）也算
+test("a missing character shows the load failure popup", async () => {
   await renderCharacter({
     api: createCharacterApi({ getMyCharacter: vi.fn().mockResolvedValue(null) }),
   })
 
-  expect(screen.getByRole("alert")).toHaveTextContent("登記證的資料讀不到。")
-  expect(screen.getByRole("button", { name: "再試一次" })).toBeInTheDocument()
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
 })
 
-// 規格「Retry after a failure」：職業清單讀不到也是整頁失敗，再試一次重送七個
-test("JobsFailureRetriesAllSeven", async () => {
+// 規格「Retry after a failure」：共用的讀取失敗彈窗，背後維持讀取中；再試一次重送七個
+test("a failed request shows the load failure popup and retry sends all seven again", async () => {
   const api = createCharacterApi()
   const getJobs = vi.fn().mockRejectedValueOnce(new Error("斷線"))
   getJobs.mockImplementation(api.getJobs)
   await renderCharacter({ api: { ...api, getJobs } })
 
-  expect(screen.getByText("登記證的資料讀不到。")).toBeInTheDocument()
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(card()).toHaveAttribute("aria-busy", "true")
+  expect(document.querySelector(".character__blank")).not.toBeNull()
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByRole("alert")).toBeNull()
+
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await closePopup()
   await flush()
 
   for (const call of [
@@ -131,21 +141,18 @@ test("JobsFailureRetriesAllSeven", async () => {
     expect(call).toHaveBeenCalledTimes(2)
   }
   expect(within(card()).getByText("收尾者")).toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).toBeNull()
 })
 
-test("RetryLoadsAgain", async () => {
-  const getSkills = vi.fn().mockRejectedValueOnce(new Error("斷線"))
-  const api = createCharacterApi()
-  getSkills.mockImplementation(api.getSkills)
-  await renderCharacter({ api: { ...api, getSkills } })
+test("回城鎮 leaves the character screen", async () => {
+  const { onBack } = await renderCharacter({
+    api: createCharacterApi({ getSkills: vi.fn().mockRejectedValue(new Error("斷線")) }),
+  })
 
-  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
-  await flush()
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await closePopup()
 
-  expect(getSkills).toHaveBeenCalledTimes(2)
-  expect(api.getMyCharacter).toHaveBeenCalledTimes(2)
-  expect(within(card()).getByText("收尾者")).toBeInTheDocument()
-  expect(screen.queryByText("登記證的資料讀不到。")).toBeNull()
+  expect(onBack).toHaveBeenCalledTimes(1)
 })
 
 // 規格「Card values」：用讀回來的角色
