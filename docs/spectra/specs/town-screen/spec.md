@@ -82,167 +82,29 @@ The town SHALL show, pinned to the top of the stage and not moving with the pano
 ---
 ### Requirement: Town makes no adventure requests
 
-While the town is shown the client SHALL NOT send adventure advance requests. Opening any facility from the town SHALL open the old tabbed screen, which polls the adventure as before; returning to the town SHALL stop polling and SHALL discard battle playback that has not been shown, so the town shows the latest character returned by the server.
+While the town is shown the client SHALL NOT send adventure requests (neither `POST /api/adventure/offline` nor `POST /api/adventure/advance`). Opening the adventure screen from the depart compass SHALL start them (see the `adventure-screen` capability); returning to the town SHALL stop polling and SHALL discard battle playback that has not been shown, so the town shows the latest character returned by the server. The other facility screens SHALL make no adventure requests.
 
 #### Scenario: Idling in the town
 
 - **WHEN** the town stays shown for longer than one polling interval
-- **THEN** no request to `POST /api/adventure/advance` is sent
+- **THEN** no request to `POST /api/adventure/advance` or `POST /api/adventure/offline` is sent
 
 #### Scenario: Returning to the town stops polling
 
-- **WHEN** the player opens the adventure tab from the town, then presses "回城鎮"
+- **WHEN** the player opens the adventure screen from the town, then presses "城鎮"
 - **THEN** no further adventure requests are sent and the town shows the character from the last adventure response
 
 #### Scenario: A response arriving after returning to the town
 
-- **WHEN** an adventure advance or a facility action was sent before the player pressed "回城鎮" and its response arrives while the town is shown
-- **THEN** the town shows the character from that response, unless the player has opened the old tabbed screen again since; a response from an earlier opening never replaces the character from a later one
-
----
-### Requirement: Facilities open the old tabbed screen
-
-Each facility in the town except the character sign, the bag sign, the shop street, the forge, the inn, the companions, the honour hall and the mission board SHALL open the old tabbed screen at the following tab, and the old tabbed screen SHALL show a "回城鎮" button on every tab that returns to the town at the gate segment. The old tabbed screen SHALL have only the adventure and skills tabs. The character sign SHALL open the character screen (see the `character-screen` capability), and the old tabbed screen SHALL no longer have a character tab. Job change and skill learning SHALL happen only on the character screen; the old tabbed screen's skills tab SHALL show only the skill slots (which skills fill slots 1–5) and saving them. The bag sign SHALL open the bag screen (see the `bag-screen` capability). The shop street sign "商店街" SHALL open the shop screen (see the `shop-screen` capability). The forge sign "鐵舖" SHALL open the forge screen (see the `forge-screen` capability), and the old tabbed screen SHALL no longer have a bag tab. The inn SHALL open the inn screen instead (see the `inn-screen` capability). The companions sign SHALL open the companions screen (see the `companions-screen` capability), and the old tabbed screen SHALL no longer have a companions tab. The honour hall sign SHALL open the honour screen (see the `honour-screen` capability). The mission board sign SHALL open the missions screen (see the `missions-screen` capability), and the old tabbed screen SHALL no longer have a missions tab.
-
-| Facility | Tab |
-| --- | --- |
-| 出發 | adventure |
-
-#### Scenario: Character sign opens the character screen
-
-- **WHEN** the player clicks "角色" at the gate
-- **THEN** the character screen opens and the old tabbed screen is not shown
-
-#### Scenario: Bag sign opens the bag screen
-
-- **WHEN** the player clicks "背包" at the gate
-- **THEN** the bag screen opens and the old tabbed screen is not shown
-
-#### Scenario: Shop street opens the shop screen
-
-- **WHEN** the player clicks "商店街" in the market
-- **THEN** the shop screen opens and the old tabbed screen is not shown
-
-#### Scenario: Forge opens the forge screen
-
-- **WHEN** the player clicks "鐵舖" at the guild square
-- **THEN** the forge screen opens and the old tabbed screen is not shown
-
-#### Scenario: Old tabbed screen has only adventure and skills
-
-- **WHEN** the player clicks "出發" at the gate
-- **THEN** the old tabbed screen opens at the adventure tab and its tabs are exactly "冒險" and "技能"
-
-#### Scenario: Inn opens the inn screen
-
-- **WHEN** the player clicks "旅館" in the market
-- **THEN** the inn screen opens and the old tabbed screen is not shown
-
-#### Scenario: Companions opens the companions screen
-
-- **WHEN** the player clicks "同伴" at the gate
-- **THEN** the companions entrance opens and the old tabbed screen is not shown
-
-#### Scenario: Honour hall opens the honour screen
-
-- **WHEN** the player clicks "勳章所" at the guild square
-- **THEN** the honour counter opens and the old tabbed screen is not shown
-
-#### Scenario: Mission board opens the missions screen
-
-- **WHEN** the player clicks "任務板" at the guild square
-- **THEN** the mission board opens and the old tabbed screen is not shown
-
-#### Scenario: Return to the town
-
-- **WHEN** the player clicks "出發" at the gate, then presses "回城鎮"
-- **THEN** the town is shown at the gate segment with the character handed back by the old tabbed screen
-
-#### Scenario: Skills tab keeps only the skill slots
-
-- **WHEN** the player clicks "出發" at the gate and switches to the skills tab
-- **THEN** the tab shows the five skill slots and the save button, and no job list, "轉職" button or "學習" button
+- **WHEN** an adventure request or an adventure screen action was sent before the player pressed "城鎮" and its response arrives while the town is shown
+- **THEN** the town shows the character from that response, unless the player has opened the adventure screen again since; a response from an earlier opening never replaces the character from a later one
 
 
 <!-- @trace
-source: forge-screen
-updated: 2026-12-04
+source: adventure-screen
+updated: 2026-12-05
 code:
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - docs/art/README.md
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/game/forgeRecipes.ts
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/game/forgeCards.ts
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/ui/ForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/api/forgeData.ts
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/api/client.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/refreshSignals.ts
-  - frontend/src/assets/forge/workshop.webp
-  - frontend/src/game/forgeScreen.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/ForgeScreen.tsx
-  - frontend/src/ui/ForgePage.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/forgeLedgerBook.ts
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/game/forge.ts
-  - frontend/src/ui/bag/categoryIcons.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/forge/smith.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/game/forgeResults.ts
-tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/forge.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/refreshSignals.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/ForgeScreen.test.tsx
+  - docs/art/prompts/demo/AssetsJArt.md
 -->
 
 ---
