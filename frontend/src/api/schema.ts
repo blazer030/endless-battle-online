@@ -3486,6 +3486,7 @@ export interface components {
             /** Format: int32 */
             levelsGained: number;
             buff: null | components["schemas"]["BuffResponse"];
+            offline: null | components["schemas"]["AdventureOfflineResponse"];
         };
         WeaponSkillResponse: {
             skillId: string;

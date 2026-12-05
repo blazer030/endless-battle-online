@@ -41,7 +41,8 @@ public static class InventoryEndpoints
                 result.PetName,
                 result.SkillPoints,
                 result.LevelsGained,
-                result.Buff is { } buff ? CharacterEndpoints.ToResponse(buff) : null));
+                result.Buff is { } buff ? CharacterEndpoints.ToResponse(buff) : null,
+                result.Settled is { } settled ? AdventureEndpoints.ToOfflineResponse(settled, content) : null));
         });
 
         inventory.MapPost("/expand", async (ExpandBagRequest request, ClaimsPrincipal user, InventoryService service, CancellationToken cancellationToken) =>

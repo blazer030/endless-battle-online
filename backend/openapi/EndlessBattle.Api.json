@@ -6616,7 +6616,8 @@
           "petName",
           "skillPoints",
           "levelsGained",
-          "buff"
+          "buff",
+          "offline"
         ],
         "type": "object",
         "properties": {
@@ -6650,6 +6651,16 @@
               },
               {
                 "$ref": "#/components/schemas/BuffResponse"
+              }
+            ]
+          },
+          "offline": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdventureOfflineResponse"
               }
             ]
           }

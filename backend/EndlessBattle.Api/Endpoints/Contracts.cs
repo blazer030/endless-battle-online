@@ -419,8 +419,10 @@ public sealed record ExpandBagRequest(long? InventoryId, ItemCategory? Category)
 
 // Obtained：開出的道具名稱，依抽出順序；PetName：寵物蛋孵出的寵物；SkillPoints：加在目前職業的技能點；LevelsGained：經驗膠囊造成的升級數；
 // Buff：喝下的密藥
+// Offline：使用前先結算時，那次結算與離開期間報告（同 /api/adventure/offline 的回應）；不先結算的道具為 null
 public sealed record UseItemResponse(
-    InventoryResponse Inventory, IReadOnlyList<string> Obtained, string? PetName, long SkillPoints, int LevelsGained, BuffResponse? Buff);
+    InventoryResponse Inventory, IReadOnlyList<string> Obtained, string? PetName, long SkillPoints, int LevelsGained, BuffResponse? Buff,
+    AdventureOfflineResponse? Offline);
 
 // 生效中的密藥：開打時刻早於 EndsAt 的場次乘上 Multiplier
 public sealed record BuffResponse(BuffKind Kind, double Multiplier, DateTimeOffset StartsAt, DateTimeOffset EndsAt, string? ItemId, string? ItemName);

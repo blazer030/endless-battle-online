@@ -62,6 +62,55 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(now, buff.GetProperty("startsAt").GetDateTimeOffset());
     }
 
+    // 規格 Using an item reports the adventure it settled：離開 2 小時後喝密藥，回應帶那 2 小時的離開期間報告與結算摘要，形狀同 /api/adventure/offline
+    [Fact]
+    public async Task Use_ElixirAfterTwoHours_ReportsTheTimeAway()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var elixir = await GiveAsync(characterId, "test-exp-elixir");
+        factory.Clock.Advance(TimeSpan.FromHours(2));
+
+        var settled = (await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = elixir }, CancellationToken))).GetProperty("offline");
+
+        Assert.Equal(7200, settled.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+        Assert.True(settled.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
+        Assert.True(settled.GetProperty("summary").GetProperty("rests").GetInt32() > 0);
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal(me.GetProperty("level").GetInt32(), settled.GetProperty("character").GetProperty("level").GetInt32());
+        // 已經結算過：接著進冒險頁不會再有那 2 小時
+        var entered = await ReadAsync(await client.PostAsync("/api/adventure/offline", null, CancellationToken));
+        Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
+    }
+
+    // 只給道具的魔石寶箱不先結算
+    [Fact]
+    public async Task Use_StoneBox_ReportsNoTimeAway()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var box = await GiveAsync(characterId, "test-stone-box");
+        factory.Clock.Advance(TimeSpan.FromHours(2));
+
+        var body = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = box }, CancellationToken));
+
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("offline").ValueKind);
+    }
+
+    // 剛結算過（剛建好角色）就用經驗膠囊：報告裡沒有戰鬥
+    [Fact]
+    public async Task Use_CapsuleRightAfterSettling_ReportsNoBattles()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var capsule = await GiveAsync(characterId, "test-exp-capsule");
+
+        var settled = (await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = capsule }, CancellationToken))).GetProperty("offline");
+
+        Assert.Equal(0, settled.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.Equal(0, settled.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+    }
+
     [Fact]
     public async Task Inventory_WeaponWithSkill_ReturnsWeaponSkill()
     {
