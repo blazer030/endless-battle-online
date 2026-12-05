@@ -57,17 +57,46 @@ The rolls, their order and every value other than the event times SHALL be uncha
 
 ### Requirement: Time between fights
 
-During adventure settlement a fight SHALL occupy the time from its encounter to the end of its last action, and the next fight, rest or NPC encounter SHALL begin 5 seconds after that. An NPC encounter SHALL be followed by the same 5 seconds. Reward, level-up, mission and capture events SHALL carry the time of the fight's last battle event.
+During adventure settlement a fight SHALL occupy the time from its encounter to the end of its last action. When the character's state after the fight, with rewards and level-ups applied, meets the automatic rest conditions, the rest SHALL begin at the end of the fight; otherwise the next encounter SHALL be 5 seconds after the end of the fight. An NPC encounter SHALL be followed by the same 5 seconds. Reward, level-up, mission and capture events SHALL carry the time of the fight's last battle event.
 
 #### Scenario: The next encounter after a one-hit fight
 
-- **WHEN** a fight that starts at second 0 ends with the first hit at second 1.0
+- **WHEN** a fight that starts at second 0 ends with the first hit at second 1.0 and the character does not need to rest
 - **THEN** the next encounter is at second 6.5
 
 #### Scenario: A stand-off
 
-- **WHEN** a fight reaches 40 rounds with one player attack and one monster attack in every round and no other action
+- **WHEN** a fight reaches 40 rounds with one player attack and one monster attack in every round and no other action, and the character does not need to rest
 - **THEN** the timeout event is at second 41 and the next encounter is at second 46
+
+#### Scenario: A defeated character rests at once
+
+- **WHEN** the character falls in a fight that ends at second 3.0
+- **THEN** the rest event is at second 3.0 with a wait of 20 seconds, and the next encounter is at second 23.0
+
+#### Scenario: A rest after a won fight replaces the interval
+
+- **WHEN** the character wins a fight that ends at second 3.0 with HP below the rest threshold
+- **THEN** the rest event is at second 3.0 with a wait of 10 seconds, and the next encounter is at second 13.0
+
+### Requirement: The wait before the next fight is reported
+
+Whenever settlement applies the 5 seconds between fights it SHALL report an interval event carrying the time the wait begins and a wait of 5 seconds: the end of the fight, or the time of the NPC encounter. No interval event SHALL be reported when a rest begins at the end of the fight. An interval event SHALL be kept in or left out of the reported events together with the fight it follows.
+
+#### Scenario: Interval after a won fight
+
+- **WHEN** a fight that starts at second 0 ends at second 1.5 and the character does not need to rest
+- **THEN** the events contain an interval event at second 1.5 with a wait of 5 seconds, before the encounter at second 6.5
+
+#### Scenario: No interval before a rest
+
+- **WHEN** the character falls in a fight
+- **THEN** the events contain the rest event and no interval event for that fight
+
+#### Scenario: Interval after an NPC encounter
+
+- **WHEN** an NPC encounter happens at second 10
+- **THEN** the events contain an interval event at second 10 with a wait of 5 seconds, and the next encounter is at second 15
 
 ### Requirement: Offline settlement uses the same timing
 
@@ -91,3 +120,17 @@ On the adventure screen the animations that show one action — the hero's and t
 
 - **WHEN** an encounter is played and its first hit, 1 second later, defeats the monster
 - **THEN** the monster and its name plate are shown for that second before the hit, and only then does the monster fade out
+
+### Requirement: The adventure screen counts down to the next fight
+
+While an interval event is being played the adventure screen SHALL show a plate between the hero and the monster's place reading 「下一場」 with the seconds left, starting from the event's wait and decreasing by one each second. The plate SHALL be removed when the next encounter, NPC encounter or rest is played. The plate SHALL NOT be shown while a rest plate is shown.
+
+#### Scenario: Counting down after a monster is defeated
+
+- **WHEN** an interval event with a wait of 5 seconds is played after a monster is defeated
+- **THEN** the plate shows 「下一場」 and 5, shows 4 one second later, and is gone when the next encounter is played
+
+#### Scenario: A defeated hero sees only the rest plate
+
+- **WHEN** the hero falls and the rest event is played
+- **THEN** the rest plate counts down from 20 and no 「下一場」 plate is shown

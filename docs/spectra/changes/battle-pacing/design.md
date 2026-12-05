@@ -25,7 +25,7 @@
 - 不改傭兵的結算（`MercenarySimulator` 不用 `BattleTiming`）。
 - 不改 30 秒的事件窗口、24 小時上限、輪詢間隔。
 - 不做精靈圖動作、技能冷卻顯示、推薦等級校正。
-- 不改 API 的欄位；只有 `atSeconds` 的數值變。
+- 既有事件的欄位不改，只有 `atSeconds` 的數值變；新增一種間隔事件。
 
 ## Decisions
 
@@ -61,7 +61,15 @@
 
 ### 間隔與住宿
 
-`FightIntervalSeconds = 5`、`RestWaitSeconds = 10`、`RestWaitWhenDeadSeconds = 20`。住宿的 10／20 秒是住宿事件本身的等待（取代 5／15），住宿後直接判斷下一場，不另外再加 5 秒——照現況 `continue` 的寫法；這是 Claude 對「有住宿的話 10 秒，死掉的話 20 秒」的解讀。NPC 遭遇後一樣隔 5 秒。
+`FightIntervalSeconds = 5`、`RestWaitSeconds = 10`、`RestWaitWhenDeadSeconds = 20`。
+
+一場結束後（報酬與升級都算完）：角色的狀態符合住宿條件（`RestRules.ShouldRest`）時，住宿從戰鬥結束那一刻開始，不先等 5 秒；否則等 5 秒才有下一個遭遇。住宿等完直接判斷下一場，也不再加 5 秒。所以打完到下一隻怪物出現：一般 5 秒、要住宿 10 秒、倒下 20 秒——這就是使用者說的「正常打完 5 秒、有住宿 10 秒、死掉 20 秒」。NPC 遭遇後一樣隔 5 秒。
+
+Supersedes：本文件原先寫「一場之後固定加 5 秒，住宿的 10／20 秒另計」（倒下會變成 25 秒）。2026-12-05 EBO-design 出「下一場」倒數牌時定為「倒下直接進 20 秒的休息牌」，對照使用者原話後改成上面的算法；已完成的任務 2.1、2.2 由任務 6.1 補正。
+
+### 等下一場的 5 秒由後端說
+
+使用者 2026-12-05：「打倒後的 5 秒可以像住宿或死掉會有一個提示做倒數」。加一種事件 `IntervalEvent(AtSeconds, WaitSeconds)`：`AdventureSimulator` 每次套用 5 秒間隔時發一個，`AtSeconds` 是那一場結束的時刻（遭遇時間＋`DurationSeconds`；NPC 遭遇則是遭遇的時刻），`WaitSeconds = 5`。接著要住宿時沒有間隔，也就沒有這個事件。事件跟著它那一場一起取捨（30 秒窗口以整場為單位）。前端不自己推算間隔（硬規則 1）。API 事件多一種，OpenAPI 文件與 `frontend/src/api/schema.ts` 要重產（`dotnet build`、`pnpm generate:api`）。
 
 ### 離線結算用同一套時間
 
@@ -76,7 +84,9 @@
 ### 硬規則
 
 - 規則 1（遊戲規則只寫在 Domain）：時間的算法都在 `EndlessBattle.Domain`，前端只有動畫長度。
-- 內容檔、資料表、scaffold 產生檔、`schema.ts`、admin 路由：不涉及（API 欄位不變，OpenAPI 文件與 `schema.ts` 不用重產）。
+- 硬規則「`src/api/schema.ts` 是產生檔」：新事件要重產，不手改。
+- 遊戲前端規則 3、7：倒數牌的顏色用 `theme.css` 既有變數（照休息牌的做法），淡入時長放 `timings.ts`。
+- 內容檔、資料表、scaffold 產生檔、admin 路由：不涉及。
 
 ## Implementation Contract
 
@@ -84,7 +94,9 @@
 
 - 一場戰鬥的事件時間：遭遇 0 秒；第一回合 1 秒開始；之後每個動作比前一個動作晚 0.5 秒，跨回合也是。
 - 例（主角放一招、主角先攻、怪物後攻、寵物出手，兩回合）：技能 1.0、主角攻擊 1.5、怪物攻擊 2.0、寵物 2.5；第二回合的 `RoundEvent` 3.0，之後照樣往後排。
-- 第一下就打倒：遭遇 0、`RoundEvent` 1.0、攻擊 1.0、`DefeatEvent` 1.0，`DurationSeconds` 1.5；下一場遭遇在 6.5 秒。
+- 第一下就打倒：遭遇 0、`RoundEvent` 1.0、攻擊 1.0、`DefeatEvent` 1.0，`DurationSeconds` 1.5；間隔事件在 1.5（等 5 秒）；下一場遭遇在 6.5 秒。
+- 倒下：住宿事件在戰鬥結束那一刻、等 20 秒，沒有間隔事件；下一場遭遇在戰鬥結束後 20 秒。
+- 冒險頁：間隔事件出現時顯示「下一場」倒數牌 5→1，下一個遭遇、NPC 或住宿出現時消失。
 - 住宿事件的 `waitSeconds` 是 10 或 20，下一個事件在那之後。
 - 冒險頁：出手與被打的動畫 0.5 秒；怪物出現後 1 秒才被打。
 - 離線結算：離開一段時間回來，報告的場數是照上面的時間一場一場排進那段時間的場數。
@@ -93,6 +105,7 @@
 
 - `BattleTiming`：`ActionSeconds = 0.5`、`EncounterLeadSeconds = 1`、`FightIntervalSeconds = 5`、`RestWaitSeconds = 10`、`RestWaitWhenDeadSeconds = 20`；移除 `SecondsPerRound`。
 - `BattleOutcome.DurationSeconds`（double）。
+- `IntervalEvent(AtSeconds, WaitSeconds)`；API 事件 `type` 與欄位照既有 `RestEvent` 的回應寫法（`waitSeconds`）。
 - 前端 `AdventureActionMilliseconds = 500`。
 
 **不變的東西（驗收時要證明）**
@@ -109,6 +122,20 @@
 
 - 做：`BattleTiming`、`WogBattle`、`BattleOutcome`、`AdventureSimulator`、相關測試、前端動作長度、裁定彙整補註。
 - 不做：見 Non-Goals。
+
+## Design Source
+
+AdventureFit v85（新比例成品 Y1nSuzweihhZm9NQEbZSts，板「冒險（新比例 390×624～780）」；EBO-design 2026-12-05 回報）。快取檔：`.spectra/design-cache/battle-pacing/AdventureFit.dc.html`（請 EBO-design 放入；沒有檔案時以下列數值為準，不得猜其他數值）。
+
+「下一場」倒數牌：
+
+- 深色底同休息牌 `rgba(30,18,8,.78)`、黃銅細框 `#C9A464`、圓角 8。
+- 由左到右：沙漏圖示 16、「下一場」思源宋體 900 14px `#F0CF8A`（letter-spacing .12em）、倒數數字 Cinzel 700 24px `#FFF2D6`，每秒 5→1。
+- 位置：主角與怪物中間。中心 x 195、寬 112（內容決定，x 139～251）、高 40；top＝地面線 − 34（舞台高 624 → 260、700 → 307、780 → 356）。
+- 時機：一場結束那一刻出現（0.3 秒淡入、往上移 4px），下一隻怪物出現時消失；接著要住宿時直接換成休息牌；倒下不出這張牌。
+- 打倒、膠著、逃跑、NPC 遭遇之後都是同一張牌、同一個標題。
+
+一起改的：任務達成／捕捉成功緞帶的中心從舞台正中改到 x 240（x 135～345，top 不變＝地面線 − 174），避開主角頭上的「升級！」。休息牌的倒數是 10／20（數字本來就來自事件的 `waitSeconds`）。
 
 ## Risks / Trade-offs
 
