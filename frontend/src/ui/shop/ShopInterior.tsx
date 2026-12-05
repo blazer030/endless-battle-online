@@ -19,6 +19,8 @@ type Props = {
   character: CharacterVo | null
   // 角色與背包還沒讀好（讀不到時也是，外層的讀取失敗彈窗蓋在上面）
   loading: boolean
+  // 角色與背包讀不到（外層的讀取失敗彈窗蓋在上面，店長不說話）
+  loadFailed: boolean
   inventory: InventoryVo | null
   goods: Goods
   leaving: boolean
@@ -37,6 +39,7 @@ export const ShopInterior = ({
   shop,
   character,
   loading,
+  loadFailed,
   inventory,
   goods,
   leaving,
@@ -125,7 +128,7 @@ export const ShopInterior = ({
           if (bookRef.current.phase === "closed") onBack()
         }}
       />
-      {line !== null && (
+      {line !== null && !loadFailed && goods !== "failed" && (
         <p className="shop-interior__bubble" style={bubbleStyle(shop.level)}>
           {line}
         </p>

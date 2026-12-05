@@ -457,3 +457,43 @@ test("a load failure after entering shows the load failure popup in the shop", a
   expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
   expect(screen.queryByRole("alert")).not.toBeInTheDocument()
 })
+
+const keeperBubble = () => document.querySelector(".shop-interior__bubble")
+
+// 規格 action-feedback「The speech bubble is hidden under the popup」：商品讀不到時店長不說話，重讀到了才招呼
+test("the keeper's bubble is hidden under the goods load failure popup", async () => {
+  const getShopGoods = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("斷線"))
+    .mockResolvedValue([ironSword, potion])
+  await renderShop({ api: createShopApi({ getShopGoods }) })
+  await enter("Lv 2 鐵砧鍛冶屋")
+
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(keeperBubble()).toBeNull()
+
+  click("再試一次")
+  await flush(150)
+  await flush()
+  expect(keeperBubble()).not.toBeNull()
+})
+
+// 進店後角色讀不到：店長也不說話
+test("the keeper's bubble is hidden when the character fails to load in the shop", async () => {
+  let fail: () => void = () => {}
+  const getMyCharacter = vi.fn(
+    () =>
+      new Promise<never>((_, reject) => {
+        fail = () => reject(new Error("斷線"))
+      }),
+  )
+  await renderShop({ api: createShopApi({ getMyCharacter }) })
+  await enter("Lv 2 鐵砧鍛冶屋")
+  expect(keeperBubble()).not.toBeNull()
+
+  fail()
+  await flush()
+
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(keeperBubble()).toBeNull()
+})

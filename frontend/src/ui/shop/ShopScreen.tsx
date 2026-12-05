@@ -255,6 +255,7 @@ export const ShopScreen = ({
           shop={shop}
           character={data?.character ?? null}
           loading={data === null}
+          loadFailed={load === "failed"}
           inventory={data?.inventory ?? null}
           goods={goods[entered] ?? null}
           leaving={leaving}
