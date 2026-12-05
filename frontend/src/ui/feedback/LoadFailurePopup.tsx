@@ -16,15 +16,19 @@ const leaveLabels = { town: "回城鎮", close: "關閉" } as const
 export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
   const chosen = useRef<"retry" | "leave">("retry")
   const latest = useRef({ onRetry, onLeave })
-  // 交給呼叫端後換一個新的彈窗：重試當下又失敗時，呼叫端不會先卸下彈窗，要回到可以再按的樣子
+  // 重試後換一個新的彈窗：重試當下又失敗時，呼叫端不會先卸下彈窗，要回到可以再按的樣子
+  // 離開時不換：畫面收回的期間彈窗停在關閉中
   const [shown, setShown] = useState(0)
   useEffect(() => {
     latest.current = { onRetry, onLeave }
   })
   // 淡出完才交給呼叫端；用穩定的函式，淡出途中重繪不會重新計時
   const closed = useCallback(() => {
-    if (chosen.current === "retry") latest.current.onRetry()
-    else latest.current.onLeave()
+    if (chosen.current === "leave") {
+      latest.current.onLeave()
+      return
+    }
+    latest.current.onRetry()
     setShown((count) => count + 1)
   }, [])
   return (

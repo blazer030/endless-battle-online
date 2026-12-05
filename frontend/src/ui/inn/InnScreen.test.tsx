@@ -396,6 +396,11 @@ test("回城鎮 leaves the inn", async () => {
 
   expect(onBack).toHaveBeenCalledTimes(1)
   expect(api.getInn).toHaveBeenCalledTimes(1)
+  // 城鎮收回畫面的期間旅館還掛著：彈窗停在關閉中，不重新淡入
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toHaveClass("popup--closing")
 })
 
 // 剛入住時剩餘不會超過 8 小時：伺服器的開始時間比畫面的「現在」晚 30 秒

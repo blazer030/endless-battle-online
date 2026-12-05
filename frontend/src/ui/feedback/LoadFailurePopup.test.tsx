@@ -49,6 +49,16 @@ test("回城鎮 calls the leave handler", async () => {
   expect(onRetry).not.toHaveBeenCalled()
 })
 
+// 離開後呼叫端還沒卸下彈窗（畫面正在收回）：停在關閉中的樣子，不重新出現
+test("stays closed after leaving while the caller keeps it", async () => {
+  render(<LoadFailurePopup leave="town" onRetry={vi.fn()} onLeave={vi.fn()} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await advance(1000)
+
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toHaveClass("popup--closing")
+})
+
 // 頁內的局部讀取失敗：左鈕是「關閉」
 test("shows 關閉 for a part of a screen", async () => {
   const onLeave = vi.fn()
