@@ -106,8 +106,12 @@ export class BattlePlayback {
         batchStart + atSeconds * 1000,
       )
     })
-    const lastSeconds = events.length > 0 ? events[events.length - 1].atSeconds - offset : 0
-    this.timelineEnd = batchStart + (lastSeconds + RestAfterBatchSeconds) * 1000
+    const last = events.length > 0 ? events[events.length - 1] : null
+    const lastSeconds = last === null ? 0 : last.atSeconds - offset
+    // 最後是間隔或住宿時，等待落在兩批之間：下一批要等它走完才開始，跟後端的時間接上
+    const closingWait =
+      last?.type === "interval" || last?.type === "rest" ? last.waitSeconds : RestAfterBatchSeconds
+    this.timelineEnd = batchStart + (lastSeconds + closingWait) * 1000
 
     if (this.levelBaseline === null && this.pendingGain().levels > 0) {
       this.levelBaseline = {

@@ -48,7 +48,7 @@
 - [x] 6.4 [after: 6.3] 前端狀態：`adventureData` 把間隔事件轉成 VO；`stageModel.applyToStage` 收到間隔事件時記下「下一場」與秒數，收到遭遇、NPC、住宿事件時清掉；戰報不為它加一行。驗證：`adventureData` 與 `stageModel` 的測試各新增一條（`converts an interval event`、`an interval shows the next-fight wait until the next encounter, npc or rest`）。
 - [x] 6.5 [after: 6.4] （The adventure screen counts down to the next fight）舞台顯示「下一場」倒數牌：出現時是事件的秒數，每秒減一，下一個遭遇、NPC 或住宿時消失；有休息牌時不顯示；`role="status"`。驗證：`AdventureStage.test.tsx` 新增 `counts down to the next fight` 與 `shows only the rest plate when the hero falls`。
 - [x] 6.6 [after: 6.5] 樣式照「Design Source」：倒數牌的位置、尺寸、字級與淡入（顏色用 `theme.css` 既有變數，淡入時長放 `timings.ts`）；任務達成／捕捉成功緞帶中心改到 x 240。樣式不寫測試；驗證：瀏覽器在舞台高 624、700、780 量倒數牌的 left／top／寬高符合設計數值，且與掉落名稱、緞帶、升級字不重疊。
-- [ ] 6.9 [after: 6.6] 播放時一批事件的結尾跟後端的時間接上：最後一個事件是間隔或住宿時，下一批等它的 `waitSeconds` 走完才開始播（不再只隔 `RestAfterBatchSeconds`）；最後不是這兩種事件時維持原本的 1 秒。驗證：`battlePlayback.test.ts` 新測試 `the next batch starts after the wait of a closing interval`、`the next batch starts after the wait of a closing rest`。
+- [x] 6.9 [after: 6.6] 播放時一批事件的結尾跟後端的時間接上：最後一個事件是間隔或住宿時，下一批等它的 `waitSeconds` 走完才開始播（不再只隔 `RestAfterBatchSeconds`）；最後不是這兩種事件時維持原本的 1 秒。驗證：`battlePlayback.test.ts` 新測試 `the next batch starts after the wait of a closing interval`、`the next batch starts after the wait of a closing rest`。
 - [ ] 6.10 [after: 6.9] 連著兩次間隔（或補播時同一批裡有好幾次）每次都從該事件的秒數重新倒數。驗證：`AdventureStage.test.tsx` 新測試 `restarts the countdown for each interval`。
 - [ ] 6.7 [after: 6.10] 實機確認：打倒後看到「下一場 5→1」再出現下一隻；倒下後直接是休息牌 20；advance 回應裡間隔事件的 `atSeconds`＋5 等於下一個遭遇的 `atSeconds`。
 - [ ] 6.8 [after: 6.7] `./scripts/check.sh` exit 0。

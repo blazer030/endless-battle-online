@@ -164,6 +164,36 @@ describe("BattlePlayback", () => {
     expect(playback.takeDue(7000)).toEqual([{ kind: "event", event: secondBatchFirst }])
   })
 
+  // 規格 The wait is played in full across two responses
+  it("the next batch starts after the wait of a closing interval", () => {
+    const playback = new BattlePlayback(startCharacter)
+    playback.enqueue(
+      response([
+        encounter(0),
+        reward(1.5, 0, 0),
+        { type: "interval", atSeconds: 2, waitSeconds: 5 },
+      ]),
+      0,
+    )
+    const nextEncounter = encounter(0)
+    playback.enqueue(response([nextEncounter]), 1000)
+
+    playback.takeDue(2000)
+    expect(playback.takeDue(6999)).toEqual([])
+    expect(playback.takeDue(7000)).toEqual([{ kind: "event", event: nextEncounter }])
+  })
+
+  it("the next batch starts after the wait of a closing rest", () => {
+    const playback = new BattlePlayback(startCharacter)
+    playback.enqueue(response([encounter(0), rest(2, 0)]), 0)
+    const nextEncounter = encounter(0)
+    playback.enqueue(response([nextEncounter]), 1000)
+
+    playback.takeDue(2000)
+    expect(playback.takeDue(16_999)).toEqual([])
+    expect(playback.takeDue(17_000)).toEqual([{ kind: "event", event: nextEncounter }])
+  })
+
   it("enqueue_LongBatch_PlaysEveryEventWithoutClientCompression", () => {
     const playback = new BattlePlayback(startCharacter)
     const late = reward(45, 5, 2)
