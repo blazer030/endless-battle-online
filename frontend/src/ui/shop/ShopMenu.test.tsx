@@ -386,8 +386,8 @@ test("ShopInterior_AnnouncesLoadingOnceWhileTheMenuLoads", async () => {
   expect(screen.getAllByRole("status", { name: "讀取中" })).toHaveLength(1)
 })
 
-// 規格「Loading and failures are announced」：進店後角色才讀失敗，店裡也要通報
-test("ShopInterior_AnnouncesALoadFailureAfterEntering", async () => {
+// 進店後角色才讀失敗：店裡也跳共用的讀取失敗彈窗，背後維持讀取中
+test("a load failure after entering shows the load failure popup in the shop", async () => {
   let fail: () => void = () => {}
   const getMyCharacter = vi.fn(
     () =>
@@ -401,6 +401,7 @@ test("ShopInterior_AnnouncesALoadFailureAfterEntering", async () => {
   fail()
   await flush()
 
-  expect(screen.queryByRole("status", { name: "讀取中" })).not.toBeInTheDocument()
-  expect(screen.getByRole("alert")).toHaveTextContent("商店街的資料讀不到。")
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
 })

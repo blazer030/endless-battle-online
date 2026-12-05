@@ -6,7 +6,6 @@ import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { bookmarkCategories, type ShopInfo } from "../../game/shop"
 import type { MenuBook, MenuBookFactory } from "../../render/shopMenuBook"
 import { BackButton } from "../companions/BackButton"
-import { HiddenAlert } from "../feedback/HiddenAlert"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useStage } from "../stage/stageContext"
 import purse from "../../assets/town/purse.webp"
@@ -17,8 +16,8 @@ import { bubbleStyle, keeperStyle } from "./shopLayout"
 type Props = {
   shop: ShopInfo
   character: CharacterVo | null
-  // 角色與背包：讀取中、讀不到、讀好了
-  load: "loading" | "failed" | "ready"
+  // 角色與背包還沒讀好（讀不到時也是，外層的讀取失敗彈窗蓋在上面）
+  loading: boolean
   inventory: InventoryVo | null
   goods: Goods
   leaving: boolean
@@ -36,7 +35,7 @@ const menuInk = (element: HTMLElement) =>
 export const ShopInterior = ({
   shop,
   character,
-  load,
+  loading,
   inventory,
   goods,
   leaving,
@@ -163,9 +162,7 @@ export const ShopInterior = ({
         />
       )}
       {/* 菜單翻開、商品也還在讀時，菜單頁自己會說讀取中 */}
-      {load === "loading" && !(pageShown && goods === null) && <LoadingStatus />}
-      {/* 店裡沒有放失敗文字的地方，回商店街才看得到「再試一次」 */}
-      {load === "failed" && <HiddenAlert text="商店街的資料讀不到。" />}
+      {loading && !(pageShown && goods === null) && <LoadingStatus />}
     </div>
   )
 }

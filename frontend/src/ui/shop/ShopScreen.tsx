@@ -19,8 +19,8 @@ import {
 import { createShopMenuBook, type MenuBookFactory } from "../../render/shopMenuBook"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
-import { Seal } from "../title/Seal"
 import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { reloadCharacter } from "../feedback/reloadCharacter"
@@ -230,11 +230,23 @@ export const ShopScreen = ({
     hints,
     onScroll,
     scrollTo,
-  } = useScrollHints<HTMLUListElement>(`${stage.height}|${load === "failed" ? "failed" : "list"}`)
+  } = useScrollHints<HTMLUListElement>(`${stage.height}`)
 
   useLayoutEffect(() => {
     if (entered === null) scrollTo(listScrollTop.current)
   }, [entered, scrollTo])
+
+  // 角色或背包讀不到：店裡、店外都跳同一個彈窗，背後維持讀取中
+  const loadFailure = load === "failed" && (
+    <LoadFailurePopup
+      leave="town"
+      onRetry={() => {
+        setLoad(null)
+        setAttempt((count) => count + 1)
+      }}
+      onLeave={onBack}
+    />
+  )
 
   if (entered !== null) {
     const shop = shopOf(entered)
@@ -243,7 +255,7 @@ export const ShopScreen = ({
         <ShopInterior
           shop={shop}
           character={data?.character ?? null}
-          load={load === null ? "loading" : load === "failed" ? "failed" : "ready"}
+          loading={data === null}
           inventory={data?.inventory ?? null}
           goods={goods[entered] ?? null}
           leaving={leaving}
@@ -259,6 +271,7 @@ export const ShopScreen = ({
         )}
         <ActionWait feedback={feedback} />
         {failure !== null && <FailurePopup text={failure} onClose={() => setFailure(null)} />}
+        {loadFailure}
       </div>
     )
   }
@@ -270,60 +283,44 @@ export const ShopScreen = ({
       style={{ "--h": `${stage.height}px` } as CSSProperties}
     >
       <Money data={data} className="shop__money" />
-      {load === null && <LoadingStatus />}
+      {data === null && <LoadingStatus />}
       <BackButton label="市集" onClick={onBack} />
       <h2 className="shop__title">
         <i />
         <span>商店街</span>
         <i />
       </h2>
-      {load === "failed" ? (
-        <div className="shop__failed" role="alert">
-          <p>商店街的資料讀不到。</p>
-          <Seal
-            className="shop__retry"
-            label="再試一次"
-            onClick={() => {
-              setLoad(null)
-              setAttempt((count) => count + 1)
-            }}
-          />
-        </div>
-      ) : (
-        <>
-          <ul
-            ref={listRef}
-            className="shop__list"
-            aria-label="商店"
-            onScroll={onScroll}
-            {...hintAttributes(hints)}
-          >
-            {shops.map((shop) => (
-              <li key={shop.level}>
-                <button
-                  type="button"
-                  className="shop__card"
-                  aria-label={`Lv ${shop.level} ${shop.name}`}
-                  style={{ "--bg": `url(${shopBackground(shop.level)})` } as CSSProperties}
-                  onClick={(event) => enter(shop.level, event)}
-                >
-                  <span className="shop__card-background" aria-hidden="true" />
-                  <span className="shop__card-keeper" aria-hidden="true">
-                    <img src={shopKeeper(shop.level)} alt="" />
-                  </span>
-                  <span className="shop__card-text">
-                    <span className="shop__level">Lv {shop.level}</span>
-                    <span className="shop__card-name">{shop.name}</span>
-                    <span className="shop__card-keeper-name">{shop.keeper}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {hints.top && <ScrollArrow direction="up" testId="shops-up" />}
-          {hints.bottom && <ScrollArrow direction="down" testId="shops-down" />}
-        </>
-      )}
+      <ul
+        ref={listRef}
+        className="shop__list"
+        aria-label="商店"
+        onScroll={onScroll}
+        {...hintAttributes(hints)}
+      >
+        {shops.map((shop) => (
+          <li key={shop.level}>
+            <button
+              type="button"
+              className="shop__card"
+              aria-label={`Lv ${shop.level} ${shop.name}`}
+              style={{ "--bg": `url(${shopBackground(shop.level)})` } as CSSProperties}
+              onClick={(event) => enter(shop.level, event)}
+            >
+              <span className="shop__card-background" aria-hidden="true" />
+              <span className="shop__card-keeper" aria-hidden="true">
+                <img src={shopKeeper(shop.level)} alt="" />
+              </span>
+              <span className="shop__card-text">
+                <span className="shop__level">Lv {shop.level}</span>
+                <span className="shop__card-name">{shop.name}</span>
+                <span className="shop__card-keeper-name">{shop.keeper}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {hints.top && <ScrollArrow direction="up" testId="shops-up" />}
+      {hints.bottom && <ScrollArrow direction="down" testId="shops-down" />}
       {zoom !== null && (
         <div
           className="shop__zoom"
@@ -339,6 +336,7 @@ export const ShopScreen = ({
           }
         />
       )}
+      {loadFailure}
     </div>
   )
 }

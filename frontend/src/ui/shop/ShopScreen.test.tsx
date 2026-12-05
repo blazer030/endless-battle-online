@@ -98,25 +98,42 @@ test("ShopScreen_MoneyIsBlankWhileLoading", async () => {
   expect(cards()).toHaveLength(7)
 })
 
-// 規格「Loading the shop screen」：角色或背包讀不到時寫商店街，「再試一次」兩個都重讀
-test("ShopScreen_ListLoadFailureNamesTheShoppingStreet", async () => {
-  const getMyCharacter = vi.fn().mockRejectedValueOnce(new Error("斷線")).mockResolvedValue(buyer)
-  await renderShop({ api: createShopApi({ getMyCharacter }) })
+const closePopup = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(150)
+  })
 
-  expect(screen.getByRole("alert")).toHaveTextContent("商店街的資料讀不到。")
+// 規格「Shop list fails」：角色或背包讀不到時跳共用的讀取失敗彈窗，商店列表維持讀取中；「再試一次」兩個都重讀
+test("a failed character or inventory load shows the load failure popup", async () => {
+  const getMyCharacter = vi.fn().mockRejectedValueOnce(new Error("斷線")).mockResolvedValue(buyer)
+  const api = createShopApi({ getMyCharacter })
+  await renderShop({ api })
+
+  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
+  expect(cards()).toHaveLength(7)
+  expect(screen.getByLabelText("持有金錢")).toHaveTextContent("")
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+
   fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await closePopup()
   await flush()
 
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  expect(getMyCharacter).toHaveBeenCalledTimes(2)
+  expect(api.getInventory).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent("52,300")
 })
 
-test("ShopScreen_InventoryLoadFailureNamesTheShoppingStreet", async () => {
-  await renderShop({
+test("回城鎮 leaves the shopping street when the inventory fails", async () => {
+  const { onBack } = await renderShop({
     api: createShopApi({ getInventory: vi.fn().mockRejectedValue(new Error("斷線")) }),
   })
 
-  expect(screen.getByRole("alert")).toHaveTextContent("商店街的資料讀不到。")
+  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
+  await closePopup()
+
+  expect(onBack).toHaveBeenCalledTimes(1)
 })
 
 // 規格「Entering and leaving the shop screen」：「市集」收回
