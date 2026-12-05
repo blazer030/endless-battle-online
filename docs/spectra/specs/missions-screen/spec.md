@@ -289,7 +289,7 @@ Feedback and errors on the sheet SHALL be spoken by Lise above the action row, w
 ---
 ### Requirement: Loading, load failure and empty boards
 
-While the board is loading, the cork SHALL show 6 blank slips that cannot be clicked, the hand SHALL show empty slots, the "進行中" count SHALL be blank, and the reset paper and the completed pile SHALL NOT be shown. When loading fails, the middle of the cork SHALL show Lise saying "哎呀，委託單一時找不到了……" and a red seal "再試一次" that reloads the board. A page with no slip SHALL show only pins, with no text; when the character's level is below `firstDailyLevel`, the daily page SHALL show a small paper "Lv N" with N = `firstDailyLevel`.
+While the board is loading, the cork SHALL show 6 blank slips that cannot be clicked, the hand SHALL show empty slots, the "進行中" count SHALL be blank, and the reset paper and the completed pile SHALL NOT be shown. When loading fails, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); behind it the board SHALL keep its loading look, Lise SHALL NOT say a line for the failure, and pressing `再試一次` SHALL reload the board. A page with no slip SHALL show only pins, with no text; when the character's level is below `firstDailyLevel`, the daily page SHALL show a small paper "Lv N" with N = `firstDailyLevel`.
 
 #### Scenario: Retry after a failure
 
@@ -302,6 +302,16 @@ While the board is loading, the cork SHALL show 6 blank slips that cannot be cli
 - **GIVEN** a level-20 character and `firstDailyLevel` 50
 - **WHEN** the daily page is shown
 - **THEN** the cork shows a "Lv 50" paper and no slip
+
+
+<!-- @trace
+source: load-failure-popup
+updated: 2026-12-05
+code:
+  - docs/art/prompts/demo/AssetsJArt.md
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - docs/art/prompts/demo/AssetsJ.md
+-->
 
 ---
 ### Requirement: Mission board layout follows the stage height

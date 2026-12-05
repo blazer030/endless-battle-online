@@ -200,7 +200,16 @@ The innkeeper's speech bubble SHALL show one line chosen from the latest event, 
 | Booking rejected with `NOT_ENOUGH_MONEY` | 哎呀，這間的錢好像還差一點呢。 |
 | Booking failed otherwise | 咦，登記簿沒寫上去……等會兒再來吧。 |
 | Saving a threshold failed | 剛剛那個沒記下來，再調一次好嗎？ |
-| Loading the inn failed | 哎呀，今天的房帳一時找不到…… |
+
+
+<!-- @trace
+source: load-failure-popup
+updated: 2026-12-05
+code:
+  - docs/art/prompts/demo/AssetsJArt.md
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - docs/art/prompts/demo/AssetsJ.md
+-->
 
 ---
 ### Requirement: Booking failures
@@ -267,9 +276,18 @@ The "自動住宿" tab SHALL show the rest fee for the character's level: `免�
 ---
 ### Requirement: Inn load failure
 
-When loading the inn fails, the counter SHALL show only a seal button `再試一次` without the banner, tabs or lists, and the innkeeper SHALL say the load failure line; pressing the seal SHALL load the inn again and show the rooms when it succeeds.
+When loading the inn fails, the inn SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); behind it the counter SHALL look as it does while loading, and the innkeeper SHALL NOT say a line for the failure. Pressing `再試一次` SHALL load the inn again and show the rooms when it succeeds.
 
 #### Scenario: Retry after a failed load
 
 - **WHEN** loading the inn fails once and the player presses `再試一次`
 - **THEN** the inn loads again and the six room cards are shown
+
+<!-- @trace
+source: load-failure-popup
+updated: 2026-12-05
+code:
+  - docs/art/prompts/demo/AssetsJArt.md
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - docs/art/prompts/demo/AssetsJ.md
+-->

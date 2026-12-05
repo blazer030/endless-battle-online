@@ -374,7 +374,7 @@ The panel SHALL list the place's sub places as cards; the selected sub place sta
 
 Clicking "前往" SHALL move the character to the selected place and sub place. The sub place the character is already in SHALL be marked "目前所在", with "前往" disabled and "目前在這裡" beside it, except in the expired-pass row above. After a successful move the map SHALL close, the stage SHALL show no monster until the next encounter, battles not yet played SHALL be discarded, the location bar SHALL show the new location, and a capsule "已前往 " followed by the new location SHALL show for 3 seconds. Moving SHALL use the waiting ink dots and the failure popup (see "Waiting and failures").
 
-While the world list loads the map SHALL show no pins and the loading ink dots; when it fails the map SHALL show "地圖的資料讀不到。" and a "再試一次" seal that requests again.
+While the world list loads the map SHALL show no pins and the loading ink dots; when it fails the screen SHALL show the load failure popup with `關閉` (see the `action-feedback` capability, "Shared load failure popup"); behind it the map SHALL keep showing no pins, pressing `再試一次` SHALL request the world list again and pressing `關閉` SHALL close the map.
 
 #### Scenario: Panel of the current place
 
@@ -409,14 +409,16 @@ While the world list loads the map SHALL show no pins and the loading ink dots; 
 #### Scenario: World list fails to load
 
 - **WHEN** `GET /api/world` fails
-- **THEN** the map shows "地圖的資料讀不到。" and "再試一次", and clicking it requests the world list again
+- **THEN** the load failure popup is shown; pressing `再試一次` requests the world list again and pressing `關閉` closes the map
 
 
 <!-- @trace
-source: adventure-screen
+source: load-failure-popup
 updated: 2026-12-05
 code:
   - docs/art/prompts/demo/AssetsJArt.md
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - docs/art/prompts/demo/AssetsJ.md
 -->
 
 ---

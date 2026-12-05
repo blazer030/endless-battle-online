@@ -112,105 +112,21 @@ tests:
 ---
 ### Requirement: Loading the bag screen
 
-On opening, the bag screen SHALL load the inventory and the character. While loading, the money, stat values and supply name SHALL show pale blocks, the equipment slots SHALL be empty and not clickable, the grid SHALL show 12 empty cells without the expansion cell, and the sort button SHALL be disabled. When either request fails, the grid area SHALL show "背包的資料讀不到。" and a "再試一次" seal that loads both again.
+On opening, the bag screen SHALL load the inventory and the character. While loading, the money, stat values and supply name SHALL show pale blocks, the equipment slots SHALL be empty and not clickable, the grid SHALL show 12 empty cells without the expansion cell, and the sort button SHALL be disabled. When either request fails, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); behind it the bag SHALL keep its loading look, and pressing `再試一次` SHALL load both again.
 
 #### Scenario: Load failure and retry
 
 - **WHEN** the inventory request fails and the player presses "再試一次" and the second load succeeds
-- **THEN** the failure text disappears and the bag is shown
+- **THEN** the popup closes and the bag is shown
 
 
 <!-- @trace
-source: bag-screen
-updated: 2026-12-03
+source: load-failure-popup
+updated: 2026-12-05
 code:
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/motion/timings.ts
-  - frontend/src/assets/bag/icon-foot.webp
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/assets/bag/icon-consumable.webp
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/assets/bag/gem-purple.webp
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/assets/bag/socket-empty.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/bag/icon-refine-stone.webp
-  - frontend/src/assets/bag/gem-yellow.webp
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/bag/icon-hand.webp
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/assets/bag/icon-body.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/assets/bag/gem-white.webp
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/assets/bag/armory.webp
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/bag/BagDialog.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/assets/bag/icon-medal.webp
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/game/bag.ts
-  - frontend/src/assets/bag/gem-red.webp
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/assets/bag/icon-weapon.webp
-  - frontend/src/assets/bag/icon-key.webp
-  - frontend/src/assets/bag/gem-green.webp
-  - frontend/src/ui/bag/gemImages.ts
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/assets/bag/icon-accessory.webp
-  - frontend/src/assets/bag/icon-material.webp
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - frontend/src/ui/BagScreen.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - docs/art/README.md
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/assets/bag/icon-stone.webp
-  - frontend/src/assets/bag/icon-head.webp
-  - frontend/src/assets/bag/gem-blue.webp
-tests:
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
+  - docs/art/prompts/demo/AssetsJArt.md
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - docs/art/prompts/demo/AssetsJ.md
 -->
 
 ---

@@ -731,86 +731,26 @@ tests:
 ---
 ### Requirement: Loading the shop screen
 
-Opening the shop screen SHALL load the character and the inventory; entering a shop SHALL load that shop's goods. While the character is loading the money tags SHALL keep their space and show no text. While the goods are loading the menu SHALL still open and the page SHALL show six pale empty rows and no bookmarks. If the goods fail to load the page SHALL show "商品的資料讀不到。" and a "再試一次" seal that loads them again. If the character or inventory fails to load the shop list SHALL show "商店街的資料讀不到。" with a "再試一次" seal that loads both again.
+Opening the shop screen SHALL load the character and the inventory; entering a shop SHALL load that shop's goods. While the character is loading the money tags SHALL keep their space and show no text. While the goods are loading the menu SHALL still open and the page SHALL show six pale empty rows and no bookmarks. If the goods fail to load, the screen SHALL at once, whether or not the menu is open, hide the shopkeeper's speech bubble and show the load failure popup with `關閉` (see the `action-feedback` capability, "Shared load failure popup"); behind it the page SHALL keep its six pale empty rows, pressing `再試一次` SHALL load the goods again and pressing `關閉` SHALL return to the shop list. If the character or inventory fails to load, the screen SHALL show the load failure popup with `回城鎮`; behind it the shop list SHALL keep its loading look and pressing `再試一次` SHALL load both again.
 
 #### Scenario: Goods fail and retry
 
 - **WHEN** loading a shop's goods fails and the player presses "再試一次" and the second load succeeds
-- **THEN** the page first shows "商品的資料讀不到。" and then the bookmarks and goods
+- **THEN** the popup is shown first, and then the bookmarks and goods
 
 #### Scenario: Shop list fails
 
 - **WHEN** loading the inventory fails when the shop screen opens
-- **THEN** the shop list shows "商店街的資料讀不到。" and a "再試一次" seal
+- **THEN** the load failure popup is shown with `再試一次` and `回城鎮`
 
 
 <!-- @trace
-source: screen-consistency
-updated: 2026-12-04
+source: load-failure-popup
+updated: 2026-12-05
 code:
-  - frontend/src/ui/companions/useKeeperPage.ts
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/ui/companions/PenButton.tsx
-  - frontend/src/ui/companions/StablePage.tsx
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/create/CreateScreen.css
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/missions/MissionsScreen.css
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/honour/HonourScreen.css
-  - frontend/src/ui/companions/CompanionsScreen.css
-  - frontend/src/ui/feedback/Popup.css
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/feedback/LoadingStatus.tsx
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/inn/InnScreen.css
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/ui/feedback/LoadingStatus.css
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/feedback/reloadCharacter.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/companions/CompanionsScreen.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/ui/companions/RenameField.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/inn/InnScreen.tsx
-  - frontend/src/game/companions.ts
-  - frontend/src/ui/feedback/HiddenAlert.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/game/inn.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/ui/missions/MissionBoard.tsx
-  - frontend/src/game/errorText.ts
-  - frontend/src/ui/feedback/useActionFeedback.ts
-tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/companions/KeeperSay.test.tsx
-  - frontend/src/game/companions.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/ui/companions/RenameField.test.tsx
-  - frontend/src/ui/companions/StablePage.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/inventory.test.ts
+  - docs/art/prompts/demo/AssetsJArt.md
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - docs/art/prompts/demo/AssetsJ.md
 -->
 
 ---

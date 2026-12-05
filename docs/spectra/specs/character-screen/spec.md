@@ -28,7 +28,7 @@ Pressing "角色" at the town gate SHALL open the character screen with a 0.55-s
 ---
 ### Requirement: Loading and load failure
 
-Each time the character screen opens, it SHALL request `GET /api/characters/me`, `GET /api/accounts/me`, `GET /api/characters/me/buffs`, `GET /api/inn`, `GET /api/skills`, `GET /api/public/settings` and `GET /api/jobs`. While any of them is loading, the registration card SHALL keep the place of every name and number as a faint block with empty bars, the portrait SHALL not be shown, the wallet number SHALL be a faint block, and the journal SHALL show blank lines. When any of them fails, the journal SHALL show the line `登記證的資料讀不到。` and a "再試一次" red seal; pressing the seal SHALL request all seven again.
+Each time the character screen opens, it SHALL request `GET /api/characters/me`, `GET /api/accounts/me`, `GET /api/characters/me/buffs`, `GET /api/inn`, `GET /api/skills`, `GET /api/public/settings` and `GET /api/jobs`. While any of them is loading, the registration card SHALL keep the place of every name and number as a faint block with empty bars, the portrait SHALL not be shown, the wallet number SHALL be a faint block, and the journal SHALL show blank lines. When any of them fails, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); behind it the card and the journal SHALL keep their loading look, and pressing `再試一次` SHALL request all seven again.
 
 #### Scenario: Loading
 
@@ -42,73 +42,12 @@ Each time the character screen opens, it SHALL request `GET /api/characters/me`,
 
 
 <!-- @trace
-source: character-jobs
-updated: 2026-12-02
+source: load-failure-popup
+updated: 2026-12-05
 code:
-  - tools/assets/src/process.ts
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/character/RegistrationCard.tsx
-  - frontend/src/assets/character/tier-shield.webp
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - tools/assets/src/preview.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/assets/placeholders/job-seals.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/character/JobRowButton.tsx
-  - docs/art/README.md
-  - frontend/src/ui/SkillsScreen.tsx
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/assets/placeholders/job-scenes.svg
-  - frontend/src/assets/character/sheet.webp
-  - frontend/src/game/skills.ts
-  - frontend/src/ui/PortraitFigure.css
-  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
-  - frontend/src/ui/character/JobList.tsx
-  - frontend/src/assets/character/sheet-top.webp
-  - frontend/src/ui/create/JobBook.tsx
-  - frontend/src/assets/placeholders/job-backgrounds.svg
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Equipment/UnequippingTests.cs
-  - frontend/src/assets/character/info-frame.webp
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - tools/assets/src/missing.ts
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - frontend/src/game/skillOverview.ts
-  - frontend/src/ui/PortraitFigure.tsx
-  - frontend/src/render/contentAssets.ts
-  - frontend/src/ui/SkillsScreen.css
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/character/tier-shield-selected.webp
-tests:
-  - tools/assets/src/missing.test.ts
-  - frontend/src/render/contentAssets.test.ts
-  - tools/assets/src/process.test.ts
-  - frontend/src/ui/SkillsScreen.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/render/portraitFigure.test.ts
-  - frontend/src/game/skills.test.ts
-  - tools/assets/src/cli.test.ts
-  - frontend/src/test/fixtures.ts
+  - docs/art/prompts/demo/AssetsJArt.md
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - docs/art/prompts/demo/AssetsJ.md
 -->
 
 ---

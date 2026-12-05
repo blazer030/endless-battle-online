@@ -113,86 +113,26 @@ tests:
 ---
 ### Requirement: Loading the forge screen
 
-Opening the forge screen SHALL request the character, the inventory and the recipe list. While they load, the money SHALL show an empty placeholder, the ledgers SHALL still open, and an opened page SHALL show six blank placeholder rows and no bookmarks. When a request fails, the smith SHALL say "嘖，帳簿一時找不到……" while the ledgers are closed instead of the ledger's line, and an opened page SHALL show "鐵舖的資料讀不到。" and a "再試一次" seal that requests again; after a successful retry the smith SHALL say the middle ledger's line again.
+Opening the forge screen SHALL request the character, the inventory and the recipe list. While they load, the money SHALL show an empty placeholder, the ledgers SHALL still open, and an opened page SHALL show six blank placeholder rows and no bookmarks. When a request fails, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"), whether or not a ledger is open; behind it the money and an opened page SHALL keep their loading look, the smith SHALL NOT say a line for the failure and his speech bubble SHALL be hidden while the popup is shown, and pressing `再試一次` SHALL request the three again; after a successful retry the smith SHALL say the ledger's line again.
 
 #### Scenario: Load failure can retry
 
-- **WHEN** the recipe list request fails and the player opens a ledger
-- **THEN** the page shows "鐵舖的資料讀不到。" and "再試一次", and clicking it requests again
+- **WHEN** the recipe list request fails, the player presses `再試一次` and the second load succeeds
+- **THEN** the popup closes and the ledgers show their recipes
 
-#### Scenario: Smith tells the load failure on the shelf
+#### Scenario: The smith does not speak the failure
 
 - **WHEN** the inventory request fails and no ledger is open
-- **THEN** the smith says "嘖，帳簿一時找不到……"
+- **THEN** the load failure popup is shown and the smith's speech bubble is not shown
 
 
 <!-- @trace
-source: screen-consistency
-updated: 2026-12-04
+source: load-failure-popup
+updated: 2026-12-05
 code:
-  - frontend/src/ui/companions/useKeeperPage.ts
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/ui/companions/PenButton.tsx
-  - frontend/src/ui/companions/StablePage.tsx
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/create/CreateScreen.css
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/missions/MissionsScreen.css
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/honour/HonourScreen.css
-  - frontend/src/ui/companions/CompanionsScreen.css
-  - frontend/src/ui/feedback/Popup.css
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/feedback/LoadingStatus.tsx
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/inn/InnScreen.css
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/ui/feedback/LoadingStatus.css
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/feedback/reloadCharacter.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/companions/CompanionsScreen.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/ui/companions/RenameField.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/inn/InnScreen.tsx
-  - frontend/src/game/companions.ts
-  - frontend/src/ui/feedback/HiddenAlert.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/game/inn.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/ui/missions/MissionBoard.tsx
-  - frontend/src/game/errorText.ts
-  - frontend/src/ui/feedback/useActionFeedback.ts
-tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/companions/KeeperSay.test.tsx
-  - frontend/src/game/companions.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/ui/companions/RenameField.test.tsx
-  - frontend/src/ui/companions/StablePage.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/inventory.test.ts
+  - docs/art/prompts/demo/AssetsJArt.md
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - docs/art/prompts/demo/AssetsJ.md
 -->
 
 ---
