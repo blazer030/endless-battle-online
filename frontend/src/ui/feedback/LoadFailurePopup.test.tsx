@@ -83,3 +83,12 @@ test("pressing outside does nothing", async () => {
   expect(onRetry).not.toHaveBeenCalled()
   expect(onLeave).not.toHaveBeenCalled()
 })
+
+// 規格 action-feedback「Loading and failures are announced」：讀取失敗只由彈窗宣告，裡面沒有另一個 alert
+test("a load failure is announced only by the popup", () => {
+  render(<LoadFailurePopup leave="town" onRetry={vi.fn()} onLeave={vi.fn()} />)
+
+  expect(screen.getAllByRole("alertdialog")).toHaveLength(1)
+  expect(screen.getByRole("alertdialog")).toHaveAccessibleName("讀取失敗")
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+})
