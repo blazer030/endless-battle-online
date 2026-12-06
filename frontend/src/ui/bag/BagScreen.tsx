@@ -252,8 +252,7 @@ export const BagScreen = ({
   }
 
   // 送出動作：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、關卡、跳提示；失敗跳失敗彈窗，卡不關。
-  // 成功回傳提示內容、失敗回傳 null；announce 為 false 時不跳提示（擴充視窗自己回饋）
-  // 成功時交回 send 的結果（呼叫端要用回應裡的其他欄位時直接拿），失敗交回 null
+  // 成功交回 send 的結果（呼叫端可直接取回應的其他欄位）、失敗交回 null；announce 為 false 時不跳提示（擴充視窗自己回饋）
   const perform = async <Sent extends { inventory: InventoryVo; notice: Notice }>(
     send: () => Promise<Sent>,
     announce = true,
