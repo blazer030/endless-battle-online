@@ -188,10 +188,18 @@ export class InventoryVo {
   }
 }
 
-// obtained 是寶箱抽到的道具名稱；petName 是孵出的寵物；buff 是喝下的密藥
+// 使用道具得到的道具：依抽出順序、同一種合併；category 是背包分類（找內容圖與佔位圖用）
+export type ObtainedItem = {
+  readonly itemId: string
+  readonly name: string
+  readonly category: ItemCategory
+  readonly quantity: number
+}
+
+// obtained 是寶箱抽到的道具；petName 是孵出的寵物；buff 是喝下的密藥
 type ItemUseVoParams = {
   inventory: InventoryVo
-  obtained: readonly string[]
+  obtained: readonly ObtainedItem[]
   petName: string | null
   skillPoints: number
   levelsGained: number
@@ -201,7 +209,7 @@ type ItemUseVoParams = {
 
 export class ItemUseVo {
   readonly inventory: InventoryVo
-  readonly obtained: readonly string[]
+  readonly obtained: readonly ObtainedItem[]
   readonly petName: string | null
   readonly skillPoints: number
   readonly levelsGained: number
@@ -284,7 +292,8 @@ export const itemUseResultLines = (
   now: Date,
 ): string[] => {
   const lines: string[] = []
-  if (result.obtained.length > 0) lines.push(`恭喜抽到 ${result.obtained.join(" ")}`)
+  if (result.obtained.length > 0)
+    lines.push(`恭喜抽到 ${result.obtained.map((item) => item.name).join(" ")}`)
   if (result.petName !== null) lines.push(`獲得寵物 ${result.petName}`)
   if (result.skillPoints > 0) lines.push(`技能點 +${formatNumber(result.skillPoints)}`)
   if (item.consumable === "ExperienceCapsule")

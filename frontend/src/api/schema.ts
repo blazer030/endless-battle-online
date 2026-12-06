@@ -2539,6 +2539,13 @@ export interface components {
             success: boolean;
             inventory: components["schemas"]["InventoryResponse"];
         };
+        GrantedItemResponse: {
+            itemId: string;
+            name: string;
+            category: components["schemas"]["ItemCategory"];
+            /** Format: int32 */
+            quantity: number;
+        };
         GrowthRangeResponse: {
             /** Format: int32 */
             minimum: number;
@@ -3479,7 +3486,7 @@ export interface components {
         };
         UseItemResponse: {
             inventory: components["schemas"]["InventoryResponse"];
-            obtained: string[];
+            obtained: components["schemas"]["GrantedItemResponse"][];
             petName: null | string;
             /** Format: int64 */
             skillPoints: number;

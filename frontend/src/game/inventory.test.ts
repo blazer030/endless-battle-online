@@ -263,12 +263,32 @@ describe("itemUseResultLines", () => {
     expect(
       itemUseResultLines(
         used("StoneBox", 2),
-        { ...nothing, obtained: ["攻擊魔石", "疾風魔石"] },
+        {
+          ...nothing,
+          obtained: [
+            { itemId: "stone-a", name: "攻擊魔石", category: "Stone" as const, quantity: 1 },
+            { itemId: "stone-b", name: "疾風魔石", category: "Stone" as const, quantity: 1 },
+          ],
+        },
         now,
       ),
     ).toEqual(["恭喜抽到 攻擊魔石 疾風魔石"])
     expect(
-      itemUseResultLines(used("RefineBox", 3), { ...nothing, obtained: ["秘法精鍊石 Lv3"] }, now),
+      itemUseResultLines(
+        used("RefineBox", 3),
+        {
+          ...nothing,
+          obtained: [
+            {
+              itemId: "refine-3",
+              name: "秘法精鍊石 Lv3",
+              category: "RefineStone" as const,
+              quantity: 1,
+            },
+          ],
+        },
+        now,
+      ),
     ).toEqual(["恭喜抽到 秘法精鍊石 Lv3"])
   })
 

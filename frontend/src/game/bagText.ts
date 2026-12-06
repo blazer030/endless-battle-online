@@ -207,7 +207,9 @@ const noticeForUse = (notice: Extract<Notice, { kind: "use" }>) => {
   if (result.buff !== null)
     return `${item.name} 生效：${buffLabel(result.buff.kind)} ×${result.buff.multiplier}，持續 ${durationMinutes(result.buff.endsAt, now)} 分鐘`
   const lines = [
-    ...(result.obtained.length > 0 ? [`獲得 ${result.obtained.join("、")}`] : []),
+    ...(result.obtained.length > 0
+      ? [`獲得 ${result.obtained.map((item) => item.name).join("、")}`]
+      : []),
     ...itemUseResultLines(item, { ...result, obtained: [] }, now),
   ]
   return lines.length === 0 ? `使用了 ${item.name}` : `使用了 ${item.name}：${lines.join("，")}`

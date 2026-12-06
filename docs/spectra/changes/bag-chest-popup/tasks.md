@@ -1,7 +1,7 @@
 ## 1. obtained 改成帶編號、名稱、分類、數量的清單
 
-- [ ] 1.1 `POST /api/inventory/use` 的 `obtained` 回 `{ itemId, name, category, quantity }` 清單（規格 item-use「Using an item reports the items it granted」），同一種合併、依抽出順序；OpenAPI 文件與 `frontend/src/api/schema.ts` 重新產生。驗證：`InventoryEndpointsTests` 涵蓋該規格的三個情境。
-- [ ] 1.2 [after: 1.1] 前端 `ItemUseVo.obtained` 改成物件清單，轉換只在 `inventoryData.ts`；提示條與舊畫面顯示名稱的地方改讀 `name`，顯示的文字不變。驗證：`inventoryData.test.ts`、`bagText.test.ts`、`inventory.test.ts` 通過，`tsc -b` 沒有錯誤。
+- [x] 1.1 `POST /api/inventory/use` 的 `obtained` 回 `{ itemId, name, category, quantity }` 清單（規格 item-use「Using an item reports the items it granted」），同一種合併、依抽出順序；OpenAPI 文件與 `frontend/src/api/schema.ts` 重新產生。驗證：`InventoryEndpointsTests` 涵蓋該規格的三個情境。
+- [x] 1.2 [after: 1.1] 前端 `ItemUseVo.obtained` 改成物件清單，轉換只在 `inventoryData.ts`；提示條與舊畫面顯示名稱的地方改讀 `name`，顯示的文字不變。驗證：`inventoryData.test.ts`、`bagText.test.ts`、`inventory.test.ts` 通過，`tsc -b` 沒有錯誤。
 
 ## 2. 只有寶箱類用彈窗
 

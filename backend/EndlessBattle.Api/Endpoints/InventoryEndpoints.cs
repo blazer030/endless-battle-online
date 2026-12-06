@@ -37,7 +37,7 @@ public static class InventoryEndpoints
             var result = await service.UseAsync(user.GetAccountId(), inventoryId, cancellationToken);
             return TypedResults.Ok(new UseItemResponse(
                 ToResponse(result.Inventory),
-                result.GrantedItemIds.Select(itemId => content.GetItem(itemId).Name).ToList(),
+                ToObtained(result.GrantedItemIds, content),
                 result.PetName,
                 result.SkillPoints,
                 result.LevelsGained,
@@ -54,6 +54,17 @@ public static class InventoryEndpoints
 
         return app;
     }
+
+    // 依抽出順序，同一種道具合併成一項、加總數量
+    public static IReadOnlyList<GrantedItemResponse> ToObtained(IReadOnlyList<string> grantedItemIds, IGameContent content) =>
+        grantedItemIds
+            .GroupBy(itemId => itemId)
+            .Select(group =>
+            {
+                var item = content.GetItem(group.Key);
+                return new GrantedItemResponse(item.Id, item.Name, item.Category, group.Count());
+            })
+            .ToList();
 
     internal static InventoryResponse ToResponse(InventoryView view) => new(
         view.Bag.Select(category => new BagCategoryResponse(category.Category, category.Capacity, category.Items.Select(ToItem).ToList())).ToList(),

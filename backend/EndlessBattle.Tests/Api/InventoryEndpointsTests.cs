@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
@@ -111,6 +113,36 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(0, settled.GetProperty("summary").GetProperty("fights").GetInt32());
         Assert.Equal(0, settled.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+    }
+
+    // 規格 item-use「A use that grants nothing」
+    [Fact]
+    public async Task Use_Capsule_ObtainsNothing()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var capsule = await GiveAsync(characterId, "test-exp-capsule");
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = capsule }, CancellationToken));
+
+        Assert.Equal(JsonValueKind.Array, result.GetProperty("obtained").ValueKind);
+        Assert.Empty(result.GetProperty("obtained").EnumerateArray());
+    }
+
+    // 規格 item-use「A large stone box grants two stones」：大魔石寶箱抽出兩顆不重複的魔石，依抽出順序各一項；
+    // 抽取本身由 Domain 測，這裡用正式內容測回應怎麼組（同一種合併、加總數量）
+    [Fact]
+    public void Obtained_ListsEachDrawnItemInOrder()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+
+        var obtained = InventoryEndpoints.ToObtained(["item-573", "item-568"], content);
+
+        Assert.Equal(
+            [("item-573", "魔力魔石LV1", ItemCategory.Stone, 1), ("item-568", "傷害魔石LV1", ItemCategory.Stone, 1)],
+            obtained.Select(item => (item.ItemId, item.Name, item.Category, item.Quantity)));
+        var merged = Assert.Single(InventoryEndpoints.ToObtained(["item-568", "item-568"], content));
+        Assert.Equal(2, merged.Quantity);
     }
 
     [Fact]
@@ -540,9 +572,9 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    // 測試魔石寶箱的候選只有測試攻擊魔石：回傳抽到的道具名稱與更新後的背包；其餘結果欄位為空值
+    // 規格 item-use「A stone box grants one stone」：測試魔石寶箱的候選只有測試攻擊魔石；回傳抽到的道具與更新後的背包，其餘結果欄位為空值
     [Fact]
-    public async Task Use_ReturnsObtainedNames()
+    public async Task Use_StoneBox_ReportsTheStoneItGranted()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateCharacterAsync(factory);
@@ -550,7 +582,11 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         var result = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = box }, CancellationToken));
 
-        Assert.Equal(["測試攻擊魔石"], result.GetProperty("obtained").EnumerateArray().Select(name => name.GetString()));
+        var obtained = Assert.Single(result.GetProperty("obtained").EnumerateArray());
+        Assert.Equal(
+            ("test-stone", "測試攻擊魔石", "Stone", 1),
+            (obtained.GetProperty("itemId").GetString(), obtained.GetProperty("name").GetString(),
+                obtained.GetProperty("category").GetString(), obtained.GetProperty("quantity").GetInt32()));
         Assert.Equal(JsonValueKind.Null, result.GetProperty("petName").ValueKind);
         Assert.Equal(JsonValueKind.Null, result.GetProperty("buff").ValueKind);
         Assert.Equal((0L, 0), (result.GetProperty("skillPoints").GetInt64(), result.GetProperty("levelsGained").GetInt32()));

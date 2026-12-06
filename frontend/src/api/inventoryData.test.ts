@@ -163,7 +163,7 @@ test("InventoryConverter_IgnoresUnknownFields", () => {
 
 const useDto = {
   inventory: inventoryDto,
-  obtained: ["攻擊魔石"],
+  obtained: [{ itemId: "item-568", name: "攻擊魔石", category: "Stone", quantity: 1 }],
   petName: null,
   skillPoints: 0,
   levelsGained: 0,
@@ -181,7 +181,9 @@ const useDto = {
 test("ItemUseConverter_ConvertsTheBuffEndToADate", () => {
   const used = ItemUseConverter.toVo(useDto)
 
-  expect(used.obtained).toEqual(["攻擊魔石"])
+  expect(used.obtained).toEqual([
+    { itemId: "item-568", name: "攻擊魔石", category: "Stone", quantity: 1 },
+  ])
   expect(used.buff).toEqual({
     kind: "Experience",
     multiplier: 1.5,

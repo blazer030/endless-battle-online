@@ -3070,6 +3070,30 @@
           }
         }
       },
+      "GrantedItemResponse": {
+        "required": [
+          "itemId",
+          "name",
+          "category",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ItemCategory"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "GrowthRangeResponse": {
         "required": [
           "minimum",
@@ -6627,7 +6651,7 @@
           "obtained": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/GrantedItemResponse"
             }
           },
           "petName": {

@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { InventoryVo, ItemUseVo, type InventoryItem } from "../../game/inventory"
 import { BagNoticeMilliseconds } from "../../motion/timings"
+import { makeObtainedItem } from "../../test/fixtures"
 import { offlineResponse } from "../adventure/testing"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
@@ -848,7 +849,7 @@ test("Use_ShowsWhatTheBoxGave", async () => {
     useItem: vi.fn().mockResolvedValue(
       ItemUseVo.create({
         inventory: bagWith([]),
-        obtained: ["紅魔石", "藍魔石"],
+        obtained: [makeObtainedItem("紅魔石"), makeObtainedItem("藍魔石")],
         petName: null,
         skillPoints: 0,
         levelsGained: 0,
@@ -916,7 +917,7 @@ test("Use_WithoutTimeAwayOrOnFailure_HandsOverNothing", async () => {
     .mockResolvedValueOnce(
       ItemUseVo.create({
         inventory: bagWith([box]),
-        obtained: ["紅魔石"],
+        obtained: [makeObtainedItem("紅魔石")],
         petName: null,
         skillPoints: 0,
         levelsGained: 0,

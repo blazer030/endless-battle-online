@@ -496,7 +496,10 @@ test("companionCalls_UseTheirEndpoints", async () => {
 test("useItem_ReturnsTheUseResult", async () => {
   const body = {
     inventory: makeInventory(),
-    obtained: ["攻擊魔石", "疾風魔石"],
+    obtained: [
+      { itemId: "stone-a", name: "攻擊魔石", category: "Stone", quantity: 1 },
+      { itemId: "stone-b", name: "疾風魔石", category: "Stone", quantity: 1 },
+    ],
     petName: null,
     skillPoints: 0,
     levelsGained: 0,
@@ -508,7 +511,7 @@ test("useItem_ReturnsTheUseResult", async () => {
 
   const result = await client.useItem(9)
 
-  expect(result.obtained).toEqual(["攻擊魔石", "疾風魔石"])
+  expect(result.obtained.map((item) => item.name)).toEqual(["攻擊魔石", "疾風魔石"])
   expect(result.inventory).toEqual(makeInventory())
 })
 

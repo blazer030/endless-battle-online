@@ -193,7 +193,12 @@ describe("noticeText", () => {
       {
         kind: "use" as const,
         item: consumable({ name: "魔石寶箱", consumable: "StoneBox" }),
-        result: used({ obtained: ["A", "B"] }),
+        result: used({
+          obtained: [
+            { itemId: "a", name: "A", category: "Stone" as const, quantity: 1 },
+            { itemId: "b", name: "B", category: "Stone" as const, quantity: 1 },
+          ],
+        }),
         now,
       },
       "使用了 魔石寶箱：獲得 A、B",

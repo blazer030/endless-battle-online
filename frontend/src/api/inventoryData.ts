@@ -12,6 +12,7 @@ import {
   type ItemElixir,
   type ItemKey,
   type ItemStone,
+  type ObtainedItem,
   type RefineRange,
   type Socket,
   type StatBonus,
@@ -237,12 +238,22 @@ export const ShopGoodsConverter = {
   },
 }
 
+const toObtainedItem = (value: unknown, path: string): ObtainedItem => {
+  const dto = parseObject(value, path)
+  return {
+    itemId: parseString(dto.itemId, `${path}.itemId`),
+    name: parseString(dto.name, `${path}.name`),
+    category: parseOneOf(dto.category, itemCategoryIds, `${path}.category`),
+    quantity: parseNumber(dto.quantity, `${path}.quantity`),
+  }
+}
+
 export const ItemUseConverter = {
   toVo(value: unknown, path = "itemUse"): ItemUseVo {
     const dto = parseObject(value, path)
     return ItemUseVo.create({
       inventory: InventoryConverter.toVo(dto.inventory, `${path}.inventory`),
-      obtained: parseArray(dto.obtained, `${path}.obtained`, parseString),
+      obtained: parseArray(dto.obtained, `${path}.obtained`, toObtainedItem),
       petName: parseNullableString(dto.petName, `${path}.petName`),
       skillPoints: parseNumber(dto.skillPoints, `${path}.skillPoints`),
       levelsGained: parseNumber(dto.levelsGained, `${path}.levelsGained`),

@@ -2,7 +2,13 @@ import { HonourShopVo, type HonourItemDetail } from "../game/honour"
 import { MercenaryOverviewVo } from "../game/mercenaries"
 import { PetsVo, type Pet } from "../game/pets"
 import { MissionBoardVo, type Mission } from "../game/missions"
-import { InventoryVo, itemCategoryIds, type InventoryItem, type StatBonus } from "../game/inventory"
+import {
+  InventoryVo,
+  itemCategoryIds,
+  type InventoryItem,
+  type ObtainedItem,
+  type StatBonus,
+} from "../game/inventory"
 import type { WorldAreaVo, WorldPlace } from "../game/world"
 import type { AdvanceSummary } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
@@ -502,3 +508,15 @@ export const makeCreationOptions = () =>
       { id: 4, name: "末日王城" },
     ],
   })
+
+// 使用道具得到的道具：預設一顆魔石
+export const makeObtainedItem = (
+  name: string,
+  overrides: Partial<ObtainedItem> = {},
+): ObtainedItem => ({
+  itemId: `stone-${name}`,
+  name,
+  category: "Stone",
+  quantity: 1,
+  ...overrides,
+})
