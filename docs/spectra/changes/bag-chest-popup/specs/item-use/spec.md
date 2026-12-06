@@ -6,8 +6,8 @@ The response of `POST /api/inventory/use` SHALL carry `obtained`, a list with on
 
 #### Scenario: A stone box grants one stone
 
-- **WHEN** a player opens a `stone-box` that draws the stone `test-fire-stone`
-- **THEN** `obtained` is one entry with `itemId` `test-fire-stone`, that stone's name, `category` `Stone` and `quantity` 1
+- **WHEN** a player opens a `stone-box` that draws the stone `test-stone`
+- **THEN** `obtained` is one entry with `itemId` `test-stone`, that stone's name, `category` `Stone` and `quantity` 1
 
 #### Scenario: A large stone box grants two stones
 
