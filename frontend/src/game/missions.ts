@@ -174,6 +174,11 @@ export class MissionCompletionVo {
 // 手邊上限以伺服器回傳的 activeLimit 為準；這個只在任務板讀到之前畫空位用
 export const MaxActiveMissions = 3
 
+// 城鎮任務板名牌的紅點：有可交付的進行中委託，或手上未滿時有每日委託可接
+export const needsAttention = (board: MissionBoardVo) =>
+  board.active.some((mission) => mission.ready) ||
+  (board.active.length < board.activeLimit && board.available.some((mission) => mission.daily))
+
 const clampRatio = (value: number) => Math.min(Math.max(value, 0), 1)
 
 export const progressRatio = (mission: Mission): number => {

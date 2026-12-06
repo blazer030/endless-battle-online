@@ -10,6 +10,7 @@ import {
   kindLabel,
   liseLine,
   missionsLayout,
+  needsAttention,
   missionsRevealOrigin,
   objectiveRows,
   openingPage,
@@ -545,4 +546,39 @@ describe("Mission board layout follows the stage height", () => {
     })
     expect(missionsRevealOrigin(height)).toEqual({ x, y })
   })
+})
+
+// 規格 Mission board sign shows a dot when something needs attention 的條件表
+describe("needsAttention", () => {
+  const board = (
+    readyActive: number,
+    availableDaily: number,
+    active: number,
+    activeLimit: number,
+  ) =>
+    makeMissionBoard({
+      active: Array.from({ length: active }, (_, index) =>
+        makeMission({ id: `active-${index}`, ready: index < readyActive }),
+      ),
+      available: [
+        makeMission({ id: "regular", daily: false }),
+        ...Array.from({ length: availableDaily }, (_, index) =>
+          makeMission({ id: `daily-${index}`, daily: true }),
+        ),
+      ],
+      activeLimit,
+    })
+
+  it.each([
+    [1, 0, 1, 3, true],
+    [0, 1, 2, 3, true],
+    [0, 1, 3, 3, false],
+    [1, 1, 3, 3, true],
+    [0, 0, 0, 3, false],
+  ])(
+    "ready %i、available daily %i、active %i / %i → %s",
+    (readyActive, availableDaily, active, activeLimit, expected) => {
+      expect(needsAttention(board(readyActive, availableDaily, active, activeLimit))).toBe(expected)
+    },
+  )
 })
