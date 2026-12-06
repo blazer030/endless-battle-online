@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import {
   bagLayout,
+  boxesLeft,
   expansionTickets,
   gridCells,
+  isBox,
   itemActions,
   readSortPreferences,
   sortFor,
@@ -31,8 +33,11 @@ import {
   sellPrice,
   supplyEquipQuantity,
   type EquipmentSlot,
+  type InventoryItem,
   type InventoryVo,
   type ItemCategory,
+  type ItemUseVo,
+  type ObtainedItem,
 } from "../../game/inventory"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
@@ -44,6 +49,7 @@ import { BagNoticeMilliseconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
 import purse from "../../assets/town/purse.webp"
 import { CellContent } from "./BagCell"
+import { ChestResultPopup } from "./ChestResultPopup"
 import { categoryIcons } from "./categoryIcons"
 import { DetailActions } from "./DetailActions"
 import { ExpansionDialog, type ExpansionGrowth } from "./ExpansionDialog"
@@ -157,6 +163,15 @@ export const BagScreen = ({
   const feedback = useActionFeedback()
   const [failure, setFailure] = useState<string | null>(null)
   const closeFailure = useCallback(() => setFailure(null), [])
+  // 開寶箱的結果彈窗：開的是哪個寶箱、開到什麼
+  const [boxResult, setBoxResult] = useState<{
+    box: InventoryItem
+    obtained: readonly ObtainedItem[]
+    left: number
+  } | null>(null)
+  const closeBoxResult = useCallback(() => setBoxResult(null), [])
+  const showBoxResult = (box: InventoryItem, used: ItemUseVo) =>
+    setBoxResult({ box, obtained: used.obtained, left: boxesLeft(used.inventory, box).count })
   // 每次成功都是新的物件，同一句也會重新計時
   const [notice, setNotice] = useState<{ text: string } | null>(null)
 
@@ -324,15 +339,33 @@ export const BagScreen = ({
         }))
       }
       case "use":
-        return perform(async () => {
-          const result = await api.useItem(item.inventoryId)
-          if (result.offline !== null) onAdventureSettled?.(result.offline)
-          return {
-            inventory: result.inventory,
-            notice: { kind: "use", item, result, now: new Date() },
-          }
-        })
+        return consume(item)
     }
+  }
+
+  // 寶箱不出提示條，改跳開箱結果
+  const consume = async (item: InventoryItem) => {
+    let used: ItemUseVo | null = null
+    const done = await perform(async () => {
+      const result = await api.useItem(item.inventoryId)
+      used = result
+      if (result.offline !== null) onAdventureSettled?.(result.offline)
+      return {
+        inventory: result.inventory,
+        notice: { kind: "use", item, result, now: new Date() },
+      }
+    }, !isBox(item))
+    if (isBox(item) && done !== null && used !== null) showBoxResult(item, used)
+  }
+
+  // 「再開一個」：用同一種寶箱的下一格
+  const openAnother = () => {
+    if (boxResult === null || data === null) return
+    const next = boxesLeft(data.inventory, boxResult.box).next
+    if (next === null) return
+    // 同鐵舖的「再一次」：先收掉結果，等待墨點才不會被彈窗蓋住；成功再跳新的結果，失敗由失敗彈窗說原因
+    setBoxResult(null)
+    void consume(next)
   }
 
   const actions =
@@ -573,6 +606,15 @@ export const BagScreen = ({
             setAttempt((count) => count + 1)
           }}
           onLeave={onBack}
+        />
+      )}
+      {boxResult !== null && (
+        <ChestResultPopup
+          box={boxResult.box}
+          obtained={boxResult.obtained}
+          left={boxResult.left}
+          onClose={closeBoxResult}
+          onOpenAnother={openAnother}
         />
       )}
       <ActionWait feedback={feedback} />

@@ -836,37 +836,181 @@ test("Supply_SendsTheWholeStackUpTo99", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("小補給藥劑 ×99 放進補給欄")
 })
 
-test("Use_ShowsWhatTheBoxGave", async () => {
-  const box = makeBagItem({
+const usedResult = (
+  inventory: InventoryVo,
+  values: Partial<Parameters<typeof ItemUseVo.create>[0]>,
+) =>
+  ItemUseVo.create({
+    inventory,
+    obtained: [],
+    petName: null,
+    skillPoints: 0,
+    levelsGained: 0,
+    buff: null,
+    offline: null,
+    ...values,
+  })
+
+const stoneBox = (quantity: number) =>
+  makeBagItem({
     inventoryId: 60,
+    itemId: "stone-box",
     name: "魔石寶箱",
     category: "Consumable",
     consumable: "StoneBox",
-    amount: 2,
+    amount: 1,
+    quantity,
+  })
+
+const useFromConsumables = async (name: string) => {
+  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
+  fireEvent.click(screen.getByRole("button", { name }))
+  fireEvent.click(within(details()).getByRole("button", { name: "使用" }))
+  await flush()
+}
+
+const boxResult = () => screen.getByRole("dialog", { name: "開箱結果" })
+const queryBoxResult = () => screen.queryByRole("dialog", { name: "開箱結果" })
+const boxRows = () =>
+  within(boxResult())
+    .getAllByRole("listitem")
+    .map((row) => row.textContent)
+
+// 規格 bag-screen「Open one of several boxes」
+test("Use_BoxShowsTheResultPopupInsteadOfANotice", async () => {
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([stoneBox(3)])),
+    useItem: vi
+      .fn()
+      .mockResolvedValue(
+        usedResult(bagWith([stoneBox(2)]), { obtained: [makeObtainedItem("火之魔石")] }),
+      ),
+  })
+  await renderBag({ api })
+
+  await useFromConsumables("魔石寶箱")
+
+  expect(api.useItem).toHaveBeenCalledWith(60)
+  expect(queryDetails()).not.toBeInTheDocument()
+  expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  expect(within(boxResult()).getByText("魔石寶箱")).toBeInTheDocument()
+  expect(boxRows()).toEqual(["火之魔石×1"])
+  expect(within(boxResult()).getByText("剩 2 個")).toBeInTheDocument()
+  expect(
+    within(boxResult())
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["確定", "再開一個"])
+})
+
+// 規格 bag-screen「Open another」：再送一次使用，彈窗只換成新結果與新的剩餘數量
+test("Use_OpenAnotherShowsOnlyTheNewResult", async () => {
+  const useItem = vi
+    .fn()
+    .mockResolvedValueOnce(
+      usedResult(bagWith([stoneBox(2)]), { obtained: [makeObtainedItem("火之魔石")] }),
+    )
+    .mockResolvedValueOnce(
+      usedResult(bagWith([stoneBox(1)]), { obtained: [makeObtainedItem("水之魔石")] }),
+    )
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([stoneBox(3)])),
+    useItem,
+  })
+  await renderBag({ api })
+  await useFromConsumables("魔石寶箱")
+
+  fireEvent.click(within(boxResult()).getByRole("button", { name: "再開一個" }))
+  await flush()
+
+  expect(useItem).toHaveBeenCalledTimes(2)
+  expect(useItem).toHaveBeenLastCalledWith(60)
+  expect(boxRows()).toEqual(["水之魔石×1"])
+  expect(within(boxResult()).getByText("剩 1 個")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "魔石寶箱" })).toHaveTextContent("×1")
+})
+
+// 規格 bag-screen「Opening another fails」：結果彈窗關掉，跳失敗彈窗
+test("Use_OpenAnotherFailureShowsTheReason", async () => {
+  const useItem = vi
+    .fn()
+    .mockResolvedValueOnce(
+      usedResult(bagWith([stoneBox(2)]), { obtained: [makeObtainedItem("火之魔石")] }),
+    )
+    .mockRejectedValueOnce(new ApiError(409, ["BAG_FULL"]))
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([stoneBox(3)])),
+    useItem,
+  })
+  await renderBag({ api })
+  await useFromConsumables("魔石寶箱")
+
+  fireEvent.click(within(boxResult()).getByRole("button", { name: "再開一個" }))
+  await flush()
+
+  expect(queryBoxResult()).not.toBeInTheDocument()
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("背包已滿")
+})
+
+// 規格 bag-screen「Open the last box」：最後一個只有「確定」，按了關掉
+test("Use_LastBoxOffersOnlyConfirm", async () => {
+  const refineBox = makeBagItem({
+    inventoryId: 62,
+    itemId: "refine-box",
+    name: "精鍊寶盒",
+    category: "Consumable",
+    consumable: "RefineBox",
+    amount: 3,
   })
   const api = createBagApi({
-    getInventory: vi.fn().mockResolvedValue(bagWith([box])),
+    getInventory: vi.fn().mockResolvedValue(bagWith([refineBox])),
     useItem: vi.fn().mockResolvedValue(
-      ItemUseVo.create({
-        inventory: bagWith([]),
-        obtained: [makeObtainedItem("紅魔石"), makeObtainedItem("藍魔石")],
-        petName: null,
-        skillPoints: 0,
-        levelsGained: 0,
-        buff: null,
-        offline: null,
+      usedResult(bagWith([]), {
+        obtained: [
+          makeObtainedItem("紅精鍊石LV3", { itemId: "red-refine-3", category: "RefineStone" }),
+        ],
       }),
     ),
   })
   await renderBag({ api })
 
-  fireEvent.click(screen.getByRole("tab", { name: "道具" }))
-  fireEvent.click(screen.getByRole("button", { name: "魔石寶箱" }))
-  fireEvent.click(within(details()).getByRole("button", { name: "使用" }))
-  await flush()
+  await useFromConsumables("精鍊寶盒")
 
-  expect(api.useItem).toHaveBeenCalledWith(60)
-  expect(screen.getByRole("status")).toHaveTextContent("使用了 魔石寶箱：獲得 紅魔石、藍魔石")
+  expect(boxRows()).toEqual(["紅精鍊石LV3×1"])
+  expect(within(boxResult()).queryByText(/^剩/)).not.toBeInTheDocument()
+  expect(
+    within(boxResult())
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["確定"])
+
+  fireEvent.click(within(boxResult()).getByRole("button", { name: "確定" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(queryBoxResult()).not.toBeInTheDocument()
+})
+
+// 規格 bag-screen「Other consumables keep the notice」
+test("Use_OtherConsumablesKeepTheNotice", async () => {
+  const capsule = makeBagItem({
+    inventoryId: 63,
+    itemId: "exp-capsule",
+    name: "經驗膠囊",
+    category: "Consumable",
+    consumable: "ExperienceCapsule",
+    amount: 9000,
+  })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([capsule])),
+    useItem: vi.fn().mockResolvedValue(usedResult(bagWith([]), { levelsGained: 1 })),
+  })
+  await renderBag({ api })
+
+  await useFromConsumables("經驗膠囊")
+
+  expect(queryBoxResult()).not.toBeInTheDocument()
+  expect(screen.getByRole("status")).toHaveTextContent("使用了 經驗膠囊：經驗值 +9,000，升級了！")
 })
 
 // 規格 adventure-screen「An offline report from using an item is shown on entering the adventure」

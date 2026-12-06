@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest"
 import { makeInventory, makeItem } from "../test/fixtures"
 import {
+  boxesLeft,
+  isBox,
   bagLayout,
   bagRevealOrigin,
   defaultSort,
@@ -421,4 +423,54 @@ describe("expansionTickets", () => {
 // 城鎮「背包」紙籤的位置，進出背包頁的展開圓心（跟角色頁一樣在 GameScreen 用）
 test("bagRevealOrigin_IsTheBagSign", () => {
   expect(bagRevealOrigin()).toEqual({ x: 311, y: 255 })
+})
+
+// 只有魔石寶箱與精鍊寶盒開出結果彈窗，其他消耗品照舊出提示條
+describe("isBox", () => {
+  test.each([
+    ["StoneBox", true],
+    ["RefineBox", true],
+    ["None", false],
+    ["Supply", false],
+    ["StatPotion", false],
+    ["BagExpansion", false],
+    ["Capture", false],
+    ["PetEgg", false],
+    ["ProficiencyBook", false],
+    ["ExperienceCapsule", false],
+    ["Elixir", false],
+  ] as const)("%s → %s", (consumable, expected) => {
+    expect(isBox(makeItem({ category: "Consumable", consumable }))).toBe(expected)
+  })
+})
+
+// 規格 bag-screen「Opening a box shows a result popup」的 popup content 表：用掉之後背包裡同一種寶箱還剩幾個
+describe("boxesLeft", () => {
+  const box = (inventoryId: number, itemId: string, quantity: number) =>
+    makeItem({ inventoryId, itemId, category: "Consumable", consumable: "StoneBox", quantity })
+
+  test.each([
+    ["魔石寶箱還剩 2 個", [box(60, "stone-box", 2)], "stone-box", 2],
+    ["大魔石寶箱用完了", [box(61, "stone-box", 3)], "large-stone-box", 0],
+    ["精鍊寶盒還剩 1 個", [box(62, "refine-box", 1)], "refine-box", 1],
+  ])("%s", (_case, items, itemId, count) => {
+    expect(boxesLeft(makeInventory(items), { inventoryId: 60, itemId }).count).toBe(count)
+  })
+
+  test("好幾疊時加總，下一個優先用原本那一疊", () => {
+    const left = boxesLeft(makeInventory([box(70, "stone-box", 99), box(60, "stone-box", 4)]), {
+      inventoryId: 60,
+      itemId: "stone-box",
+    })
+    expect(left.count).toBe(103)
+    expect(left.next?.inventoryId).toBe(60)
+  })
+
+  test("原本那一疊用完了就用同一種的另一疊；都沒有就沒有下一個", () => {
+    const inventory = makeInventory([box(70, "stone-box", 5)])
+    expect(boxesLeft(inventory, { inventoryId: 60, itemId: "stone-box" }).next?.inventoryId).toBe(
+      70,
+    )
+    expect(boxesLeft(inventory, { inventoryId: 70, itemId: "refine-box" }).next).toBeNull()
+  })
 })

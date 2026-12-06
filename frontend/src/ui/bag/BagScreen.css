@@ -1625,3 +1625,152 @@
   grid-template-columns: 1fr 1.4fr;
   gap: 10px;
 }
+
+/* ── 開箱結果（證書紙）：內容離外緣上 18、左右 34、下 32，按鈕讓開下角的角花；放不下時清單在框裡捲動 ── */
+.popup.chest-result.popup--certificate {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 48px);
+  padding: 0 16px 14px;
+}
+
+.chest-result__title {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px 0 10px;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: var(--umber-deep);
+}
+
+.chest-result__title i {
+  flex: 0 0 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--bag-box-rule));
+}
+
+.chest-result__title i:last-child {
+  background: linear-gradient(90deg, var(--bag-box-rule), transparent);
+}
+
+.chest-result__picture {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 63px;
+  height: 63px;
+  margin: 0 auto 4px;
+  background: url("../../assets/shop/item-frame.webp") center / 100% 100% no-repeat;
+}
+
+.chest-result__picture img {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgb(var(--bag-box-picture-shadow-rgb) / 0.4));
+}
+
+.chest-result__picture--small {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+
+.chest-result__picture--small img {
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+}
+
+.chest-result__name {
+  flex: none;
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--umber-deep);
+}
+
+.chest-result__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 238px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  margin: 10px 0 0;
+  padding: 4px 10px;
+  list-style: none;
+  border-radius: 4px;
+  text-align: left;
+  background: rgb(var(--bag-box-list-rgb) / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(var(--bag-box-line-rgb) / 0.3);
+}
+
+.chest-result__list::-webkit-scrollbar {
+  display: none;
+}
+
+.chest-result__list--more {
+  mask: linear-gradient(180deg, var(--white) calc(100% - 28px), rgb(var(--shade-rgb) / 0.15));
+}
+
+.chest-result__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.chest-result__row + .chest-result__row {
+  border-top: 1px dashed rgb(var(--bag-box-line-rgb) / 0.3);
+}
+
+.chest-result__row b {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--umber-deep);
+}
+
+.chest-result__row em {
+  font-style: normal;
+  font-family: var(--font-number);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--bag-box-quantity);
+}
+
+.chest-result__remaining {
+  flex: none;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--bag-box-remaining);
+}
+
+.chest-result__buttons {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.chest-result__buttons .popup__button {
+  flex: 1;
+}
+
+/* 最後一個只有「確定」：照共用的寬 150、上距 14，但不跟著清單縮 */
+.chest-result .popup__button--confirm {
+  flex: none;
+}

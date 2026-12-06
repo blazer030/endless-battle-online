@@ -405,6 +405,13 @@
   --bag-expand: #c9a464;
   --bag-expand-hover: #f0cf8a;
   --bag-waiting-rgb: 74 52 18;
+  /* 開箱結果彈窗（證書紙） */
+  --bag-box-rule: #b08850;
+  --bag-box-list-rgb: 255 250 238;
+  --bag-box-line-rgb: 150 110 60;
+  --bag-box-quantity: #2f7a6a;
+  --bag-box-remaining: #7a6040;
+  --bag-box-picture-shadow-rgb: 60 35 10;
   /* 商店頁（設計板 ShopFit）：店列表沿用背包頁的變數；店內櫃檯、菜單封面與書頁 */
   --shop-ink: #3a2410;
   --shop-menu-ink: #3a2410;

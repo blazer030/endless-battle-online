@@ -22,6 +22,24 @@ export type GridCell =
 
 export const LoadingCellCount = 12
 
+// 開寶箱用結果彈窗，其他消耗品用提示條
+export const isBox = (item: Pick<InventoryItem, "consumable">) =>
+  item.consumable === "StoneBox" || item.consumable === "RefineBox"
+
+// 用掉一個之後，背包裡同一種寶箱還剩幾個（各疊加總）；「再開一個」優先用原本那一疊，不在了就用同一種的另一疊
+export const boxesLeft = (
+  inventory: Pick<InventoryVo, "bag">,
+  box: Pick<InventoryItem, "inventoryId" | "itemId">,
+): { count: number; next: InventoryItem | null } => {
+  const stacks = bagSlotsOf(inventory, "Consumable").items.filter(
+    (item) => item.itemId === box.itemId,
+  )
+  return {
+    count: stacks.reduce((total, item) => total + item.quantity, 0),
+    next: stacks.find((item) => item.inventoryId === box.inventoryId) ?? stacks[0] ?? null,
+  }
+}
+
 // 道具在前、空格補到容量、最後一格「＋」；讀取中（null）固定 12 個空格
 export const gridCells = (
   category: { readonly capacity: number; readonly items: readonly InventoryItem[] } | null,
