@@ -1,5 +1,4 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react"
-import type { ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import { portraitKey } from "../../game/portrait"
@@ -16,7 +15,7 @@ import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { useStage } from "../stage/stageContext"
-import { TownBonuses } from "./TownBonuses"
+import { TownBonuses, type TownBonusesApi } from "./TownBonuses"
 import { useTimeOfDay } from "../title/useTimeOfDay"
 import iconBag from "../../assets/town/icon-bag.webp"
 import iconCharacter from "../../assets/town/icon-character.webp"
@@ -24,7 +23,7 @@ import iconCompanions from "../../assets/town/icon-companions.webp"
 import purse from "../../assets/town/purse.webp"
 import "./TownScreen.css"
 
-export type TownApi = Pick<ApiClient, "getBuffs" | "getInn">
+export type TownApi = TownBonusesApi
 
 type Props = {
   api: TownApi

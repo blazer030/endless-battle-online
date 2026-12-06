@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
+import type { ApiClient } from "../../api/client"
 import type { BuffVo } from "../../game/buffs"
 import type { InnVo } from "../../game/inn"
 import { bonusRows, expiredSince } from "../../game/town"
 import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BonusBadgeImage } from "./BonusBadgeImage"
 import { bonusBadgeClass } from "./bonusBadge"
-import type { TownApi } from "./TownScreen"
 import "./TownBonuses.css"
+
+export type TownBonusesApi = Pick<ApiClient, "getBuffs" | "getInn">
 
 type Loaded = { buffs: readonly BuffVo[]; inn: InnVo; at: Date }
 
 type Props = {
-  api: TownApi
+  api: TownBonusesApi
   // 版位由外層決定（城鎮在狀態板下、冒險頁在地點條下）
   className: string
   // 冒險頁開面板時藏起來但保持掛載，關面板不必重讀
