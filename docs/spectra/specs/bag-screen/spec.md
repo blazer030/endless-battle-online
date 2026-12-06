@@ -826,7 +826,7 @@ The details card SHALL offer actions by item:
 | bag expansion ticket, stone, refine stone, material, key | yes | none |
 | medal | no | none |
 
-While a request is pending the shared waiting dots SHALL block input; on failure the shared failure popup SHALL show the reason text and the card stays open; on success the screen SHALL show the new inventory, reload the character, close the card and show a one-line notice for 2.4 seconds.
+While a request is pending the shared waiting dots SHALL block input; on failure the shared failure popup SHALL show the reason text and the card stays open; on success the screen SHALL show the new inventory, reload the character, close the card and show a one-line notice for 2.4 seconds, except that opening a box shows the box result popup instead of a notice.
 
 #### Scenario: Equip from the grid
 
@@ -837,7 +837,6 @@ While a request is pending the shared waiting dots SHALL block input; on failure
 
 | Action | Notice |
 | --- | --- |
-| use a stone box that grants A and B | 使用了 魔石寶箱：獲得 A、B |
 | use an experience capsule of 9000 that levels up | 使用了 經驗膠囊：經驗值 +9,000，升級了！ |
 | use an elixir Attack ×1.05 for 7200 seconds | {name} 生效：物攻 ×1.05，持續 120 分鐘 |
 | put 30 small potions in the supply slot | 小補給藥劑 ×30 放進補給欄 |
@@ -857,96 +856,41 @@ While a request is pending the shared waiting dots SHALL block input; on failure
 
 
 <!-- @trace
-source: bag-screen
-updated: 2026-12-03
+source: bag-chest-popup
+updated: 2026-12-06
 code:
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/motion/timings.ts
-  - frontend/src/assets/bag/icon-foot.webp
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/assets/bag/icon-consumable.webp
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/assets/bag/gem-purple.webp
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/assets/bag/socket-empty.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/bag/icon-refine-stone.webp
-  - frontend/src/assets/bag/gem-yellow.webp
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/bag/icon-hand.webp
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/assets/bag/icon-body.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/assets/bag/gem-white.webp
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/assets/bag/armory.webp
   - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/bag/BagDialog.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/assets/bag/icon-medal.webp
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/game/missionAttention.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/theme.css
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/GameScreen.tsx
   - frontend/src/api/inventoryData.ts
   - frontend/src/game/bag.ts
-  - frontend/src/assets/bag/gem-red.webp
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/assets/bag/icon-weapon.webp
-  - frontend/src/assets/bag/icon-key.webp
-  - frontend/src/assets/bag/gem-green.webp
-  - frontend/src/ui/bag/gemImages.ts
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/assets/bag/icon-accessory.webp
-  - frontend/src/assets/bag/icon-material.webp
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - frontend/src/ui/BagScreen.css
-  - frontend/src/ui/BagScreen.tsx
+  - frontend/src/game/missions.ts
   - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - docs/art/README.md
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/assets/bag/icon-stone.webp
-  - frontend/src/assets/bag/icon-head.webp
-  - frontend/src/assets/bag/gem-blue.webp
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/town/TownScreen.css
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/town/TownBonuses.tsx
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
 tests:
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
   - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
   - frontend/src/game/bagText.test.ts
   - frontend/src/api/client.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/game/missionAttention.test.ts
   - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
@@ -1268,4 +1212,82 @@ tests:
   - frontend/src/ui/ShopAndForgeScreen.test.tsx
   - frontend/src/ui/useAdventureLoop.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Opening a box shows a result popup
+
+When the player uses a consumable whose kind is `StoneBox` or `RefineBox` and the use succeeds, the bag screen SHALL show a popup named "開箱結果" on the certificate paper instead of the one-line notice. The popup SHALL show the box's image and name and one row per entry of `obtained`, in the order returned, each with the item's content image (the category placeholder when there is none), its name and "×{quantity}". With more than 4 rows the list SHALL scroll inside the popup.
+
+The popup SHALL count the boxes of the same item id left in the returned inventory (quantities summed). When at least one is left it SHALL show "剩 {N} 個" and two buttons, "確定" and "再開一個"; when none is left it SHALL show only "確定". "確定" or pressing outside the popup SHALL close it. "再開一個" SHALL use one more box of the same item id while the shared waiting dots block input; on success the popup SHALL show only the new result and the new count, and the screen SHALL show the new inventory; on failure the result popup SHALL close and the shared failure popup SHALL show the reason text. Other consumables SHALL keep the one-line notice.
+
+#### Scenario: Open one of several boxes
+
+- **WHEN** the player holds 3 魔石寶箱, presses "使用" and the box grants 1 火之魔石
+- **THEN** the details card closes, no notice appears, and the "開箱結果" popup shows 魔石寶箱, one row "火之魔石 ×1", "剩 2 個" and the buttons "確定" and "再開一個"
+
+#### Scenario: Open the last box
+
+- **WHEN** the player uses their only 精鍊寶盒
+- **THEN** the popup shows the granted refine stone, no "剩" line and only "確定"
+
+#### Scenario: Open another
+
+- **WHEN** the popup shows "剩 2 個" and the player presses "再開一個" and the box grants 1 水之魔石
+- **THEN** one more use request is sent, and the popup then shows only "水之魔石 ×1" and "剩 1 個"
+
+#### Scenario: Opening another fails
+
+- **WHEN** the player presses "再開一個" and the server refuses with `BAG_FULL`
+- **THEN** the result popup closes and the failure popup shows "背包已滿"
+
+#### Scenario: Other consumables keep the notice
+
+- **WHEN** the player uses an experience capsule
+- **THEN** no "開箱結果" popup appears and the notice reads "使用了 經驗膠囊：經驗值 +9,000，升級了！" style text
+
+##### Example: popup content
+
+| Box used | Same box left in the bag | Rows | Remaining line | Buttons |
+| --- | --- | --- | --- | --- |
+| 魔石寶箱 granting A | 2 | A ×1 | 剩 2 個 | 確定, 再開一個 |
+| 大魔石寶箱 granting A and B | 0 | A ×1, B ×1 | none | 確定 |
+| 精鍊寶盒 granting R | 1 | R ×1 | 剩 1 個 | 確定, 再開一個 |
+
+<!-- @trace
+source: bag-chest-popup
+updated: 2026-12-06
+code:
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/game/missionAttention.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/theme.css
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/game/bag.ts
+  - frontend/src/game/missions.ts
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/town/TownScreen.css
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/town/TownBonuses.tsx
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+tests:
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/game/missionAttention.test.ts
+  - frontend/src/game/inventory.test.ts
 -->

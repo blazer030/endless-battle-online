@@ -169,3 +169,61 @@ code:
   - docs/art/prompts/demo/AssetsJSpare.md
   - docs/art/prompts/demo/AssetsJ.md
 -->
+
+---
+### Requirement: Using an item reports the items it granted
+
+The response of `POST /api/inventory/use` SHALL carry `obtained`, a list with one entry per distinct item the use put into the bag, in the order the items were drawn. Each entry SHALL hold `itemId`, `name`, `category` (the item's bag category) and `quantity` (how many of that item this use granted). A use that grants no items SHALL return an empty list.
+
+#### Scenario: A stone box grants one stone
+
+- **WHEN** a player opens a `stone-box` that draws the stone `test-stone`
+- **THEN** `obtained` is one entry with `itemId` `test-stone`, that stone's name, `category` `Stone` and `quantity` 1
+
+#### Scenario: A large stone box grants two stones
+
+- **WHEN** a player opens a `large-stone-box`
+- **THEN** `obtained` has two entries with different `itemId`, each with `quantity` 1, in the order drawn
+
+#### Scenario: A use that grants nothing
+
+- **WHEN** a player uses an experience capsule
+- **THEN** `obtained` is an empty list
+
+<!-- @trace
+source: bag-chest-popup
+updated: 2026-12-06
+code:
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/game/missionAttention.ts
+  - frontend/src/ui/bag/ChestResultPopup.tsx
+  - frontend/src/ui/theme.css
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/game/bag.ts
+  - frontend/src/game/missions.ts
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/town/TownScreen.css
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/town/TownBonuses.tsx
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+tests:
+  - frontend/src/game/bag.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/game/missionAttention.test.ts
+  - frontend/src/game/inventory.test.ts
+-->
