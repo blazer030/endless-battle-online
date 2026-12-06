@@ -253,21 +253,23 @@ export const BagScreen = ({
 
   // 送出動作：等待層收掉後換成新背包、重讀角色（讀不到留舊的）、關卡、跳提示；失敗跳失敗彈窗，卡不關。
   // 成功回傳提示內容、失敗回傳 null；announce 為 false 時不跳提示（擴充視窗自己回饋）
-  const perform = async (
-    send: () => Promise<{ inventory: InventoryVo; notice: Notice }>,
+  // 成功時交回 send 的結果（呼叫端要用回應裡的其他欄位時直接拿），失敗交回 null
+  const perform = async <Sent extends { inventory: InventoryVo; notice: Notice }>(
+    send: () => Promise<Sent>,
     announce = true,
-  ): Promise<Notice | null> => {
+  ): Promise<Sent | null> => {
     setNotice(null)
     const outcome = await feedback.run(async () => {
-      const result = await send()
+      const sent = await send()
       const character = await api.getMyCharacter().catch(() => null)
-      return { ...result, character }
+      return { sent, character }
     })
     if (!outcome.ok) {
       setFailure(failureText(outcome.error instanceof ApiError ? outcome.error.reasons : null))
       return null
     }
-    const { inventory, notice: done, character } = outcome.value
+    const { sent, character } = outcome.value
+    const { inventory } = sent
     setLoad((current) =>
       current === null || current === "failed"
         ? current
@@ -275,8 +277,8 @@ export const BagScreen = ({
     )
     if (character !== null) onCharacterChange(character)
     closeDetail()
-    if (announce) setNotice({ text: noticeText(done) })
-    return done
+    if (announce) setNotice({ text: noticeText(sent.notice) })
+    return sent
   }
 
   const sell = async (quantity: number) => {
@@ -300,19 +302,20 @@ export const BagScreen = ({
     const ticket = tickets?.first ?? null
     if (shown === null || ticket === null) return
     const before = shown.capacity
-    const done = await perform(async () => {
+    const expanded = await perform(async () => {
       const inventory = await api.expandBag(ticket.inventoryId, category)
       const capacity = bagSlotsOf(inventory, category).capacity
       return {
         inventory,
-        notice: { kind: "expand", category, added: capacity - before, capacity },
+        notice: { kind: "expand" as const, category, added: capacity - before, capacity },
       }
     }, false)
-    if (done === null || done.kind !== "expand") return
+    if (expanded === null) return
+    const { notice } = expanded
     setGrowth((current) => ({
       count: (current?.count ?? 0) + 1,
-      added: done.added,
-      text: noticeText(done),
+      added: notice.added,
+      text: noticeText(notice),
     }))
   }
 
@@ -345,17 +348,16 @@ export const BagScreen = ({
 
   // 寶箱不出提示條，改跳開箱結果
   const consume = async (item: InventoryItem) => {
-    let used: ItemUseVo | null = null
-    const done = await perform(async () => {
+    const used = await perform(async () => {
       const result = await api.useItem(item.inventoryId)
-      used = result
       if (result.offline !== null) onAdventureSettled?.(result.offline)
       return {
         inventory: result.inventory,
-        notice: { kind: "use", item, result, now: new Date() },
+        notice: { kind: "use" as const, item, result, now: new Date() },
+        result,
       }
     }, !isBox(item))
-    if (isBox(item) && done !== null && used !== null) showBoxResult(item, used)
+    if (isBox(item) && used !== null) showBoxResult(item, used.result)
   }
 
   // 「再開一個」：用同一種寶箱的下一格
