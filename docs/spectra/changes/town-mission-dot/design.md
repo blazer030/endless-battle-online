@@ -45,7 +45,8 @@
 - **資料**：只用 `GET /api/missions` 現有欄位（`active[].ready`、`available[].daily`、`active` 長度、`activeLimit`）；不新增 API。
 - **請求**：城鎮每次顯示出來一次；城鎮停留期間不重送；仍不得送 `POST /api/adventure/offline`、`POST /api/adventure/advance`。
 - **驗收**：tasks 列的測試；實機在 390 與 430 寬看紅點位置與設計一致；`./scripts/check.sh` exit 0。
-- **範圍**：只動 `frontend/src/game/`、`frontend/src/ui/town/` 與必要的 theme 變數；任務板畫面與後端不動。
+- **範圍**：只動 `frontend/src/game/`、`frontend/src/ui/town/`、`frontend/src/ui/GameScreen.tsx`（只為了建立並傳入保存上次結果的物件）與必要的 theme 變數；任務板畫面與後端不動。
+- **上次結果放哪裡**：設施展開後 `GameScreen` 會卸下 `TownScreen`、收回時重新掛載，元件自己的 state 留不住上次結果。上次的紅點結果放在 `src/game/` 的純 TS 物件（做法比照 `keptOfflineReport`），由 `GameScreen` 建立一個、以 prop 傳給 `TownScreen`；`GameScreen` 卸載（登出）時跟著消失，不寫進瀏覽器儲存。
 
 ## Risks / Trade-offs
 
