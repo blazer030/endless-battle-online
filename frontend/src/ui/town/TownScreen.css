@@ -235,6 +235,19 @@
   color: var(--town-muted);
 }
 
+/* 任務板名牌右上角的紅點：一半壓出紙邊，不跟全景縮放；底 10×10 加 2px 邊 */
+.town-mission-dot {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--town-dot-ring);
+  border-radius: 50%;
+  background: var(--town-dot);
+  box-shadow: 0 1px 2px rgb(var(--town-pin-shadow-rgb) / 0.3);
+}
+
 /* 出發羅盤：貼下緣，外圈慢慢轉，字不動 */
 .town-compass {
   position: absolute;

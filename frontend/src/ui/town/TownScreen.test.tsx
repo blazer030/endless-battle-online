@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { ApiClient } from "../../api/client"
 import { BuffVo } from "../../game/buffs"
 import { InnVo } from "../../game/inn"
 import { BuffTickMilliseconds, PollIntervalMilliseconds } from "../../motion/timings"
-import { makeCharacter } from "../../test/fixtures"
+import { MissionAttention } from "../../game/missionAttention"
+import type { MissionBoardVo } from "../../game/missions"
+import { makeCharacter, makeMission, makeMissionBoard } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { TownScreen, type TownApi } from "./TownScreen"
 import roomBadgesPlaceholder from "../../assets/placeholders/room-badges.svg"
@@ -24,6 +26,7 @@ const character = makeCharacter({
 const createApi = (): TownApi & Pick<ApiClient, "advance"> => ({
   getBuffs: vi.fn().mockResolvedValue([]),
   getInn: vi.fn().mockResolvedValue({ rooms: [], lodging: null, restFee: 0 }),
+  getMissions: vi.fn().mockResolvedValue(makeMissionBoard()),
   advance: vi.fn(),
 })
 
@@ -32,13 +35,20 @@ const renderTown = ({
   api = createApi(),
   onOpen = vi.fn(),
   initialSegment = 0 as 0 | 1 | 2,
+  missionAttention = new MissionAttention(),
 } = {}) => {
-  render(
+  const view = render(
     <StageContext value={{ height: 624, scale }}>
-      <TownScreen api={api} character={character} onOpen={onOpen} initialSegment={initialSegment} />
+      <TownScreen
+        api={api}
+        character={character}
+        onOpen={onOpen}
+        initialSegment={initialSegment}
+        missionAttention={missionAttention}
+      />
     </StageContext>,
   )
-  return { api, onOpen }
+  return { api, onOpen, unmount: view.unmount }
 }
 
 const world = () => screen.getByTestId("town-world")
@@ -172,6 +182,138 @@ test("TownScreen_MakesNoAdventureRequests", async () => {
   })
 
   expect(api.advance).not.toHaveBeenCalled()
+})
+
+const readyBoard = makeMissionBoard({ active: [makeMission({ ready: true })] })
+const quietBoard = makeMissionBoard({ active: [makeMission({ ready: false })] })
+
+// 規格 Mission board sign shows a dot：城鎮顯示出來讀一次任務板，停留期間不重送
+test("TownScreen_ReadsTheMissionBoardOncePerShowing", async () => {
+  const { api } = renderTown()
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(PollIntervalMilliseconds * 5)
+  })
+
+  expect(api.getMissions).toHaveBeenCalledTimes(1)
+})
+
+// 前一次顯示時送出、晚回來的結果不蓋掉這次的
+test("TownScreen_IgnoresAMissionReadFromAnEarlierShowing", async () => {
+  const missionAttention = new MissionAttention()
+  let resolveEarlier: (board: MissionBoardVo) => void = () => {}
+  let resolveLater: (board: MissionBoardVo) => void = () => {}
+  const api = createApi()
+  vi.mocked(api.getMissions)
+    .mockReturnValueOnce(new Promise((resolve) => (resolveEarlier = resolve)))
+    .mockReturnValueOnce(new Promise((resolve) => (resolveLater = resolve)))
+
+  renderTown({ api, missionAttention }).unmount()
+  renderTown({ api, missionAttention })
+  await act(async () => {
+    resolveLater(readyBoard)
+    await vi.advanceTimersByTimeAsync(0)
+    resolveEarlier(quietBoard)
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  expect(missionAttention.shown).toBe(true)
+})
+
+// 規格 The read fails：不顯示錯誤，保存的結果也一併視為沒有
+test("TownScreen_MissionReadFailureShowsNoError", async () => {
+  const missionAttention = new MissionAttention()
+  missionAttention.read(readyBoard)
+  const api = createApi()
+  vi.mocked(api.getMissions).mockRejectedValue(new Error("boom"))
+
+  renderTown({ api, missionAttention })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  expect(missionAttention.shown).toBe(false)
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+})
+
+const missionDots = () => document.querySelectorAll(".town-mission-dot")
+
+const showGuildWith = async (board: MissionBoardVo) => {
+  const api = createApi()
+  vi.mocked(api.getMissions).mockResolvedValue(board)
+  renderTown({ api, initialSegment: 2 })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+}
+
+// 規格 A mission is ready to complete／A daily mission can be accepted／Hands are full／Nothing to do
+test.each([
+  ["ready", makeMissionBoard({ active: [makeMission({ ready: true })] }), true],
+  [
+    "daily with room",
+    makeMissionBoard({
+      available: [makeMission({ id: "daily", daily: true })],
+      active: [makeMission({ id: "a" }), makeMission({ id: "b" })],
+      activeLimit: 3,
+    }),
+    true,
+  ],
+  [
+    "hands full",
+    makeMissionBoard({
+      available: [makeMission({ id: "daily", daily: true })],
+      active: [makeMission({ id: "a" }), makeMission({ id: "b" }), makeMission({ id: "c" })],
+      activeLimit: 3,
+    }),
+    false,
+  ],
+  [
+    "nothing to do",
+    makeMissionBoard({
+      available: [makeMission({ id: "regular", daily: false })],
+      active: [makeMission({ id: "a", ready: false })],
+    }),
+    false,
+  ],
+])("TownScreen_MissionDot_%s", async (_case, board, shown) => {
+  await showGuildWith(board)
+
+  expect(
+    screen.getByRole("button", { name: shown ? "任務板，有委託要處理" : "任務板" }),
+  ).toBeInTheDocument()
+  expect(missionDots()).toHaveLength(shown ? 1 : 0)
+})
+
+// 第一次讀取中不亮；之後的讀取中沿用上一次的結果
+test("TownScreen_MissionDotWhileReading", () => {
+  const api = createApi()
+  vi.mocked(api.getMissions).mockReturnValue(new Promise(() => {}))
+  renderTown({ api, initialSegment: 2 })
+  expect(missionDots()).toHaveLength(0)
+  cleanup()
+
+  const missionAttention = new MissionAttention()
+  missionAttention.read(readyBoard)
+  renderTown({ api, initialSegment: 2, missionAttention })
+  expect(screen.getByRole("button", { name: "任務板，有委託要處理" })).toBeInTheDocument()
+  expect(missionDots()).toHaveLength(1)
+})
+
+// 規格 The read fails：上次亮著也一併熄掉
+test("TownScreen_MissionDotGoesOutWhenTheReadFails", async () => {
+  const missionAttention = new MissionAttention()
+  missionAttention.read(readyBoard)
+  const api = createApi()
+  vi.mocked(api.getMissions).mockRejectedValue(new Error("boom"))
+
+  renderTown({ api, initialSegment: 2, missionAttention })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  expect(screen.getByRole("button", { name: "任務板" })).toBeInTheDocument()
+  expect(missionDots()).toHaveLength(0)
 })
 
 const at = (seconds: number) => new Date(Date.parse("2026-11-12T08:00:00Z") + seconds * 1000)

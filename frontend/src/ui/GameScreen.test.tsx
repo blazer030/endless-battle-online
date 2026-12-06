@@ -417,6 +417,60 @@ test("GameScreen_BackFromMissionsCarriesTheLatestCharacter", async () => {
   expect(api.advance).not.toHaveBeenCalled()
 })
 
+// 規格 town-screen：Returning from the mission board——完成委託回來，紅點熄掉，回到城鎮只讀一次任務板
+test("GameScreen_ReturningFromMissionsReadsTheBoardOnce", async () => {
+  const api = createApi()
+  const done = regular("mission-50", 1, { title: "擊敗青魔導士", ready: true })
+  // 完成後沒有可交付、也沒有可接的每日委託
+  const afterCompletion = lv150Board({ available: [regular("mission-1")], completed: [done] })
+  vi.mocked(api.getMissions).mockResolvedValue(lv150Board({ active: [done] }))
+  vi.mocked(api.completeMission).mockResolvedValue(
+    MissionCompletionVo.create({
+      board: afterCompletion,
+      character,
+      completionMessage: "",
+      experience: 190,
+      money: 50,
+      items: [],
+      skill: null,
+      skillGranted: false,
+      levelsGained: 0,
+      pet: null,
+    }),
+  )
+  renderGame(api)
+  click("市集")
+  click("公會前")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  click("任務板，有委託要處理")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "手邊的委託" })).getByRole("button", {
+      name: /^擊敗青魔導士/,
+    }),
+  )
+  click("完成")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  click("關閉")
+  vi.mocked(api.getMissions).mockResolvedValue(afterCompletion)
+  const beforeReturn = vi.mocked(api.getMissions).mock.calls.length
+
+  click("公會前")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds + PollIntervalMilliseconds * 3)
+  })
+
+  expect(vi.mocked(api.getMissions).mock.calls.length - beforeReturn).toBe(1)
+  expect(screen.getByRole("button", { name: "任務板" })).toBeInTheDocument()
+  expect(document.querySelector(".town-mission-dot")).toBeNull()
+})
+
 // 規格 character-screen：Enter and leave the character screen——城門口「角色」展開角色頁，不呼叫推進
 const characterApi = (money = 1000) =>
   ({

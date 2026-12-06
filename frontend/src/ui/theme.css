@@ -53,6 +53,8 @@
   --town-compass-shadow-rgb: 80 60 20;
   --town-compass-glow-rgb: 230 180 80;
   --town-pin-shadow-rgb: 0 0 0;
+  --town-dot: #d8473c;
+  --town-dot-ring: #fff6e6;
   /* 城鎮加成列：圓章底色（依加成種類；住宿另一色）與深色清單 */
   --buff-experience-rgb: 216 176 72;
   --buff-job-experience-rgb: 104 176 96;

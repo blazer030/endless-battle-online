@@ -1,6 +1,8 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import type { ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
+import type { MissionAttention } from "../../game/missionAttention"
 import { portraitKey } from "../../game/portrait"
 import {
   isSwipe,
@@ -23,7 +25,7 @@ import iconCompanions from "../../assets/town/icon-companions.webp"
 import purse from "../../assets/town/purse.webp"
 import "./TownScreen.css"
 
-export type TownApi = TownBonusesApi
+export type TownApi = TownBonusesApi & Pick<ApiClient, "getMissions">
 
 type Props = {
   api: TownApi
@@ -32,6 +34,8 @@ type Props = {
   onOpen: (facility: TownFacility) => void
   // 從旅館回來停在市集；其他時候從城門口開始
   initialSegment?: TownSegment
+  // 任務板名牌紅點的上一次結果；城鎮每次顯示都重新讀，讀到之前沿用
+  missionAttention: MissionAttention
 }
 
 // 立繪人物（頭頂到腳底）在基準全景上的高，跟全景一起縮
@@ -107,7 +111,13 @@ const Segment = ({ active, children }: { active: boolean; children: ReactNode })
 )
 
 // 城鎮：三段全景（城門口、市集、公會前），點紙籤或左右滑換段；上方固定名字、狀態與金錢
-export const TownScreen = ({ api, character, onOpen, initialSegment = 0 }: Props) => {
+export const TownScreen = ({
+  api,
+  character,
+  onOpen,
+  initialSegment = 0,
+  missionAttention,
+}: Props) => {
   const stage = useStage()
   const time = useTimeOfDay()
   const [segment, setSegmentState] = useState<TownSegment>(initialSegment)
@@ -117,6 +127,26 @@ export const TownScreen = ({ api, character, onOpen, initialSegment = 0 }: Props
     setSegmentState(target)
     setBonusOpen(false)
   }
+  const [missionDot, setMissionDot] = useState(() => missionAttention.shown)
+  // 城鎮顯示出來讀一次任務板；讀不到不亮也不報錯（同加成列）
+  useEffect(() => {
+    let isCurrent = true
+    api.getMissions().then(
+      (board) => {
+        if (!isCurrent) return
+        missionAttention.read(board)
+        setMissionDot(missionAttention.shown)
+      },
+      () => {
+        if (!isCurrent) return
+        missionAttention.fail()
+        setMissionDot(missionAttention.shown)
+      },
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [api, missionAttention])
   const pointer = useRef<{ x: number; y: number } | null>(null)
   const swipedAt = useRef(Number.NEGATIVE_INFINITY)
 
@@ -287,9 +317,11 @@ export const TownScreen = ({ api, character, onOpen, initialSegment = 0 }: Props
           <Sign
             className="town-sign town-fade"
             style={pinned(1399, 540)}
+            label={missionDot ? "任務板，有委託要處理" : undefined}
             onClick={() => open("missions", 2)}
           >
             任務板
+            {missionDot && <span className="town-mission-dot" aria-hidden="true" />}
           </Sign>
         </Segment>
       </div>

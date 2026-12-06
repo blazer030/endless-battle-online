@@ -3,6 +3,7 @@ import type { ApiClient } from "../api/client"
 import type { CharacterVo } from "../game/character"
 import type { AdventureOfflineVo } from "../game/battleEvents"
 import { KeptOfflineReport } from "../game/keptOfflineReport"
+import { MissionAttention } from "../game/missionAttention"
 import type { TownFacility, TownSegment } from "../game/town"
 import { RevealMilliseconds } from "../motion/timings"
 import { AdventureScreen } from "./adventure/AdventureScreen"
@@ -108,6 +109,8 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   }, [])
   // 背包用道具時先結算好的離開期間報告：留到下次打開冒險頁才顯示，打開時就拿走
   const [keptOffline] = useState(() => new KeptOfflineReport())
+  // 任務板名牌紅點的上一次結果：城鎮卸載再顯示時沿用到新的讀取回來
+  const [missionAttention] = useState(() => new MissionAttention())
   const [adventureKept, setAdventureKept] = useState<AdventureOfflineVo | null>(null)
   const latestOpening = useRef(0)
   const open = (facility: TownFacility) => {
@@ -157,6 +160,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
             api={api}
             character={character}
             onOpen={open}
+            missionAttention={missionAttention}
             initialSegment={view.name === "town" ? view.segment : revealed[view.facility].segment}
           />
         </div>
