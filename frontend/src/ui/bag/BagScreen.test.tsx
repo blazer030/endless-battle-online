@@ -991,6 +991,93 @@ test("Use_LastBoxOffersOnlyConfirm", async () => {
   expect(queryBoxResult()).not.toBeInTheDocument()
 })
 
+// 規格 bag-screen「popup content」第 2 列：大魔石寶箱開出 A、B，沒剩只有「確定」
+test("Use_LargeBoxListsEveryItemWithOnlyConfirm", async () => {
+  const largeBox = makeBagItem({
+    inventoryId: 61,
+    itemId: "large-stone-box",
+    name: "大魔石寶箱",
+    category: "Consumable",
+    consumable: "StoneBox",
+    amount: 2,
+  })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([largeBox])),
+    useItem: vi.fn().mockResolvedValue(
+      usedResult(bagWith([]), {
+        obtained: [makeObtainedItem("火之魔石"), makeObtainedItem("水之魔石")],
+      }),
+    ),
+  })
+  await renderBag({ api })
+
+  await useFromConsumables("大魔石寶箱")
+
+  expect(boxRows()).toEqual(["火之魔石×1", "水之魔石×1"])
+  expect(within(boxResult()).queryByText(/^剩/)).not.toBeInTheDocument()
+  expect(
+    within(boxResult())
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["確定"])
+})
+
+// 規格 bag-screen「popup content」第 3 列：精鍊寶盒還剩 1 個
+test("Use_RefineBoxWithOneLeftOffersAnother", async () => {
+  const refineBox = (quantity: number) =>
+    makeBagItem({
+      inventoryId: 62,
+      itemId: "refine-box",
+      name: "精鍊寶盒",
+      category: "Consumable",
+      consumable: "RefineBox",
+      amount: 3,
+      quantity,
+    })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([refineBox(2)])),
+    useItem: vi.fn().mockResolvedValue(
+      usedResult(bagWith([refineBox(1)]), {
+        obtained: [
+          makeObtainedItem("紅精鍊石LV3", { itemId: "red-refine-3", category: "RefineStone" }),
+        ],
+      }),
+    ),
+  })
+  await renderBag({ api })
+
+  await useFromConsumables("精鍊寶盒")
+
+  expect(boxRows()).toEqual(["紅精鍊石LV3×1"])
+  expect(within(boxResult()).getByText("剩 1 個")).toBeInTheDocument()
+  expect(
+    within(boxResult())
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["確定", "再開一個"])
+})
+
+// 規格 bag-screen「Opening a box shows a result popup」：點彈窗外面也會關掉
+test("Use_PressingOutsideClosesTheBoxResult", async () => {
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([stoneBox(3)])),
+    useItem: vi
+      .fn()
+      .mockResolvedValue(
+        usedResult(bagWith([stoneBox(2)]), { obtained: [makeObtainedItem("火之魔石")] }),
+      ),
+  })
+  await renderBag({ api })
+  await useFromConsumables("魔石寶箱")
+
+  fireEvent.click(document.querySelector(".popup-scrim")!)
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+
+  expect(queryBoxResult()).not.toBeInTheDocument()
+})
+
 // 規格 bag-screen「Other consumables keep the notice」
 test("Use_OtherConsumablesKeepTheNotice", async () => {
   const capsule = makeBagItem({
