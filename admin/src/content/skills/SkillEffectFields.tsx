@@ -1,5 +1,5 @@
 import { DeleteOutlined } from "@ant-design/icons"
-import { Button, Checkbox, Col, Form, InputNumber, Row, Select } from "antd"
+import { Button, Col, Form, InputNumber, Row, Select } from "antd"
 import type { ReactNode } from "react"
 import { contentElements, elementLabels, type ContentElement } from "../shared/elements"
 import { requiredNumber } from "../shared/rules"
@@ -155,7 +155,6 @@ function EffectRowFields({ levelIndex, rowName, index, onRemove }: RowProps) {
   const path = ["levels", levelIndex, "effects", rowName]
   const kind = Form.useWatch([...path, "kind"], form) as EffectKind | undefined
   const mode = Form.useWatch([...path, "mode"], form) as EffectMode | undefined
-  const hasChanceByStat = Form.useWatch([...path, "hasChanceByStat"], form) as boolean | undefined
   const label = `效果 ${index + 1}`
 
   const number = (field: string, text: string, integer = false) => (
@@ -284,34 +283,6 @@ function EffectRowFields({ levelIndex, rowName, index, onRemove }: RowProps) {
           </>
         )}
         {(kind === "Stun" || kind === "Silence") && number("chance", "機率", true)}
-        {kind === "Stun" && (
-          <Field>
-            <Form.Item name={[rowName, "hasChanceByStat"]} valuePropName="checked">
-              <Checkbox aria-label={`${label} 依能力調整`}>依能力調整機率</Checkbox>
-            </Form.Item>
-          </Field>
-        )}
-        {kind === "Stun" && hasChanceByStat && (
-          <>
-            <Field>
-              <Form.Item
-                name={[rowName, "chanceByStat", "stat"]}
-                label="調整能力"
-                rules={[{ required: true, message: "請選擇能力" }]}
-              >
-                <Select aria-label={`${label} 調整能力`} options={skillBasisChoices} />
-              </Form.Item>
-            </Field>
-            <Field>
-              <RequiredNumber
-                name={[rowName, "chanceByStat", "percent"]}
-                label="調整百分比"
-                aria={`${label} 調整百分比`}
-                integer
-              />
-            </Field>
-          </>
-        )}
         {(kind === "PercentDamage" || kind === "ElementAdvantage") && number("percent", "百分比")}
         {kind === "ReduceSkillPoints" && (
           <>

@@ -102,22 +102,22 @@ public sealed class SkillCaster
             .Select(equipped => (equipped, ActiveEffects(equipped).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped))))
             .Where(entry => entry.Item2 > 0)];
 
-    // 出手前，依欄位順序嘗試施放；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果
+    // 出手前，依欄位順序嘗試施放；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖
     public IReadOnlyList<SkillCast> CastBeforeAttack(
-        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0) =>
-        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints));
+        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
+        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
 
     // 物理命中後（嗜血）；主動技能施放後本回合持續中，同一回合不會再發動
     public IReadOnlyList<SkillCast> CastAfterPhysicalHit(
-        int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0) =>
-        Cast(SkillTiming.AfterHit, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints));
+        int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
+        Cast(SkillTiming.AfterHit, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
 
-    private readonly record struct Opponent(int HealthPoints, int ManaPoints, int MaxManaPoints);
+    private readonly record struct Opponent(int HealthPoints, int ManaPoints, int MaxManaPoints, double Resistance);
 
     // 回合結束時嘗試施放
     public IReadOnlyList<SkillCast> CastAtRoundEnd(
-        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0) =>
-        Cast(SkillTiming.RoundEnd, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints));
+        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
+        Cast(SkillTiming.RoundEnd, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
 
     private List<SkillCast> Cast(SkillTiming timing, int healthPoints, int manaPoints, IRandomSource random, int damage, Opponent opponent)
     {
@@ -178,7 +178,7 @@ public sealed class SkillCaster
             remainingRounds[equipped] = LastingRounds(level);
             ages[equipped] = 0;
             missedEffects[equipped] = RollEffectChances(level, random);
-            var silenceRounds = RollSilence(level, random);
+            var silenceRounds = RollSilence(level, random, opponent.Resistance);
             StartCooldown(equipped, level);
             recompute = true;
             casts.Add(new SkillCast(equipped, healthPoints, manaPoints, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
@@ -263,10 +263,10 @@ public sealed class SkillCaster
         return missed;
     }
 
-    // 封鎖在效果自己的機率之後依序擲；只在發動回合生效的封鎖也算 1 回合
-    private static int RollSilence(SkillLevel level, IRandomSource random) =>
+    // 封鎖在效果自己的機率之後依序擲，機率乘（1−對手的抵抗率）；只在發動回合生效的封鎖也算 1 回合
+    private static int RollSilence(SkillLevel level, IRandomSource random, double opponentResistance) =>
         level.Effects.OfType<SilenceEffect>()
-            .Where(silence => PhpRandom.Between(random, 1, 100) <= silence.Chance)
+            .Where(silence => CombatFormulas.Roll(CombatFormulas.Resist(silence.Chance, opponentResistance), random))
             .Select(silence => Math.Max(1, silence.Rounds))
             .DefaultIfEmpty(0)
             .Max();
@@ -276,10 +276,6 @@ public sealed class SkillCaster
         BattleModifiers.Round(scaling.Sum(term => term.Ratio * (term.Basis == SkillScalingBasis.SkillPoints
             ? castSkillPoints.GetValueOrDefault(equipped, caster.ManaPoints)
             : StatOf(term.Basis, caster))));
-
-    private int StunChanceOf(StunEffect stun) => stun.ChanceByStat is not { } adjustment
-        ? stun.Chance
-        : stun.Chance + (StatOf(adjustment.Stat, caster) > StatOf(adjustment.Stat, opponentStats) ? adjustment.Percent : -adjustment.Percent);
 
     // 沒有對手資料時一律當 0
     private static int StatOf(SkillScalingBasis basis, CombatantState? state) => state is null ? 0 : basis switch
@@ -364,7 +360,7 @@ public sealed class SkillCaster
                     magicReduction += reduction.AttackKind == SkillAttackKind.Physical ? 0 : reduction.Percent;
                     break;
                 case StunEffect stun:
-                    modifiers = modifiers with { StunChance = Math.Max(modifiers.StunChance, StunChanceOf(stun)) };
+                    modifiers = modifiers with { StunChance = Math.Max(modifiers.StunChance, stun.Chance) };
                     break;
                 case AttackElementEffect element:
                     modifiers = modifiers with { AttackElement = element.Element };

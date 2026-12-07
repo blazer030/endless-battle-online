@@ -67,7 +67,7 @@ public static class WogBattle
                 return Outcome(null, round) with { Escaped = true };
             }
 
-            RecordPlayer(playerCaster.CastBeforeAttack(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints));
+            RecordPlayer(playerCaster.CastBeforeAttack(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)));
             if (monsterHealthPoints == 0)
             {
                 events.Add(new DefeatEvent(events[^1].AtSeconds, CombatSide.Monster));
@@ -75,7 +75,7 @@ public static class WogBattle
             }
 
             // 怪物接在玩家之後施放，雙方的敏捷增減都影響這一回合的先攻
-            RecordMonster(monsterCaster.CastBeforeAttack(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints));
+            RecordMonster(monsterCaster.CastBeforeAttack(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)));
             if (playerHealthPoints == 0)
             {
                 events.Add(new DefeatEvent(events[^1].AtSeconds, CombatSide.Player));
@@ -115,6 +115,16 @@ public static class WogBattle
             return atSeconds;
         }
 
+        // target 對異常狀態的抵抗率（%）：雙方精神都看目前的技能修正
+        double ResistanceOf(CombatSide target)
+        {
+            var playerState = monsterCaster.Current.ApplyToOpponent(playerCaster.Current.ApplyToCaster(player));
+            var monsterState = playerCaster.Current.ApplyToOpponent(monsterCaster.Current.ApplyToCaster(monster));
+            return target == CombatSide.Player
+                ? CombatFormulas.StatusResistance(playerState.Spirit, monsterState.Spirit)
+                : CombatFormulas.StatusResistance(monsterState.Spirit, playerState.Spirit);
+        }
+
         bool Escapes()
         {
             var playerModifiers = playerCaster.Current;
@@ -132,7 +142,8 @@ public static class WogBattle
         // 整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個
         bool PlayerStrike()
         {
-            if (monsterModifiers.StunChance > 0 && PhpRandom.Between(random, 1, 100) <= monsterModifiers.StunChance)
+            if (monsterModifiers.StunChance > 0
+                && CombatFormulas.Roll(CombatFormulas.Resist(monsterModifiers.StunChance, CombatFormulas.StatusResistance(fighter.Spirit, opponent.Spirit)), random))
             {
                 events.Add(new AttackEvent(Act(), CombatSide.Player, [], Damage: 0, ElementMultiplier: 1.0, monsterHealthPoints, Stunned: true));
                 return false;
@@ -153,7 +164,7 @@ public static class WogBattle
 
                 if (result.Parts.FirstOrDefault(part => part.Kind == AttackKind.Physical && part.Hit) is { } physicalHit)
                 {
-                    RecordPlayer(playerCaster.CastAfterPhysicalHit(physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints), hitSeconds);
+                    RecordPlayer(playerCaster.CastAfterPhysicalHit(physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)), hitSeconds);
                 }
 
                 if (monsterHealthPoints == 0)
@@ -167,7 +178,8 @@ public static class WogBattle
 
         bool MonsterStrike()
         {
-            if (playerModifiers.StunChance > 0 && PhpRandom.Between(random, 1, 100) <= playerModifiers.StunChance)
+            if (playerModifiers.StunChance > 0
+                && CombatFormulas.Roll(CombatFormulas.Resist(playerModifiers.StunChance, CombatFormulas.StatusResistance(opponent.Spirit, fighter.Spirit)), random))
             {
                 events.Add(new AttackEvent(Act(), CombatSide.Monster, [], Damage: 0, ElementMultiplier: 1.0, playerHealthPoints, Stunned: true));
                 return false;
@@ -197,7 +209,7 @@ public static class WogBattle
 
                 if (monsterKind == AttackKind.Physical && hitPart)
                 {
-                    RecordMonster(monsterCaster.CastAfterPhysicalHit(damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints), hitSeconds);
+                    RecordMonster(monsterCaster.CastAfterPhysicalHit(damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)), hitSeconds);
                 }
 
                 if (playerHealthPoints == 0)
@@ -273,36 +285,38 @@ public static class WogBattle
         // 回合結束時機的技能，玩家先、怪物後；回傳是否有人倒下
         bool RoundEndSkills()
         {
-            RecordPlayer(playerCaster.CastAtRoundEnd(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints));
+            RecordPlayer(playerCaster.CastAtRoundEnd(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)));
             if (monsterHealthPoints == 0)
             {
                 return true;
             }
 
-            RecordMonster(monsterCaster.CastAtRoundEnd(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints));
+            RecordMonster(monsterCaster.CastAtRoundEnd(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)));
             return playerHealthPoints == 0;
         }
 
-        // 回合結束時持續傷害生效，玩家的先、怪物的後，每個各佔一個動作；回傳是否有人倒下
+        // 回合結束時持續傷害生效，玩家的先、怪物的後，每個各佔一個動作；真實傷害：不看護甲與減傷，只乘（1−對手的抵抗率）。回傳是否有人倒下
         bool DamageOverTime()
         {
-            foreach (var (equipped, damage) in playerCaster.DamageOverTimeBySkill())
+            foreach (var (equipped, scaled) in playerCaster.DamageOverTimeBySkill())
             {
+                var damage = CombatFormulas.ResistDamage(scaled, ResistanceOf(CombatSide.Monster));
                 monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);
                 damageDealt += damage;
                 events.Add(new SkillEvent(Act(), CombatSide.Player, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
-                    playerManaPoints, Heal: 0, damage, monsterHealthPoints, Lasting: true));
+                    playerManaPoints, Heal: 0, damage, monsterHealthPoints, Lasting: true, TrueDamage: true));
                 if (monsterHealthPoints == 0)
                 {
                     return true;
                 }
             }
 
-            foreach (var (equipped, damage) in monsterCaster.DamageOverTimeBySkill())
+            foreach (var (equipped, scaled) in monsterCaster.DamageOverTimeBySkill())
             {
+                var damage = CombatFormulas.ResistDamage(scaled, ResistanceOf(CombatSide.Player));
                 playerHealthPoints = Math.Max(0, playerHealthPoints - damage);
                 events.Add(new SkillEvent(Act(), CombatSide.Monster, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
-                    monsterManaPoints, Heal: 0, damage, playerHealthPoints, Lasting: true));
+                    monsterManaPoints, Heal: 0, damage, playerHealthPoints, Lasting: true, TrueDamage: true));
                 if (playerHealthPoints == 0)
                 {
                     return true;
@@ -317,10 +331,11 @@ public static class WogBattle
                 MoneySpent: money - playerCaster.Money ?? 0, DurationSeconds: clock);
     }
 
+    // 發動當下對對手的傷害只有削減目前 HP 的百分比，是真實傷害
     private static SkillEvent SkillEventOf(SkillCast cast, CombatSide side, int opponentHealthPoints, double atSeconds) =>
         new(atSeconds, side, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level,
             cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponentHealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
-            cast.OpponentManaPointsLoss, cast.ManaPointsGain);
+            cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0);
 
     private static CombatSide Opponent(CombatSide side) => side == CombatSide.Player ? CombatSide.Monster : CombatSide.Player;
 }

@@ -83,6 +83,14 @@ public class JsonGameContentTests
         Assert.Contains(value, exception.Message);
     }
 
+    // 規格「A stun chance can depend on comparing a stat」已移除：暈眩帶 chanceByStat 載入失敗並指出技能
+    [Fact]
+    public void Load_RejectsChanceByStat() =>
+        AssertSkillsRejected(
+            ComposedSkillJson("apparent-death", 1, ComposedLevel(1, ChanceForty,
+                """[{ "kind": "Stun", "chance": 14, "chanceByStat": { "stat": "Intelligence", "percent": 5 }, "rounds": 1 }]""")),
+            "apparent-death");
+
     // 複製正式內容、把檔案裡第一個 find 換成 replacement 後載入，回傳載入失敗的例外
     private static GameContentException LoadShippedContentWith(string fileName, string find, string replacement)
     {
@@ -774,26 +782,6 @@ public class JsonGameContentTests
     [InlineData("""[{ "kind": "StatChange", "target": "Opponent", "stat": "EscapeRate", "amount": 5, "rounds": 3 }]""")]
     public void Skills_RejectStatChangesOutsideTheirUse(string effects) =>
         AssertSkillsRejected(ComposedSkillJson("odd-stat", 1, ComposedLevel(1, ChanceForty, effects)), "odd-stat 第 1 級");
-
-    [Fact]
-    public void Load_ChanceByStat_IsOnStunEffect()
-    {
-        const string effects = """[{ "kind": "Stun", "chance": 2, "chanceByStat": { "stat": "Intelligence", "percent": 5 }, "rounds": 1 }]""";
-
-        var level = LoadSkills(ComposedSkillJson("apparent-death", 1, ComposedLevel(1, ChanceForty, effects))).GetSkill("apparent-death").LevelAt(1);
-
-        Assert.Equal(new SkillChanceAdjustment(SkillScalingBasis.Intelligence, 5), Assert.IsType<StunEffect>(level.Effects[0]).ChanceByStat);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(101)]
-    public void Load_InvalidChanceByStat_Throws(int percent)
-    {
-        var effects = $$"""[{ "kind": "Stun", "chance": 2, "chanceByStat": { "stat": "Intelligence", "percent": {{percent}} }, "rounds": 1 }]""";
-
-        AssertSkillsRejected(ComposedSkillJson("apparent-death", 1, ComposedLevel(1, ChanceForty, effects)), "apparent-death");
-    }
 
     [Fact]
     public void Skill_DamageControlAndElementEffectsLoad()

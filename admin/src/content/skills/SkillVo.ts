@@ -100,12 +100,7 @@ export type SkillEffectVo =
       readonly percentOfMaximum?: number
       readonly rounds: number
     }
-  | {
-      readonly kind: "Stun"
-      readonly chance: number
-      readonly chanceByStat?: { readonly stat: SkillBasis; readonly percent: number }
-      readonly rounds: number
-    }
+  | { readonly kind: "Stun"; readonly chance: number; readonly rounds: number }
   | { readonly kind: "Silence"; readonly chance: number; readonly rounds: number }
   | {
       readonly kind: "PercentDamage" | "ElementAdvantage"

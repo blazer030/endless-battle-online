@@ -293,11 +293,11 @@ public class WogBattleMonsterSkillTests
     {
         var poison = Skill("施毒", [], new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3));
 
-        // 怪物力量 100：回合結束扣 100，玩家 50 倒下；雙方攻擊都落空
+        // 怪物力量 100：精神相同抵抗 30% → 回合結束扣 70，玩家 50 倒下；雙方攻擊都落空
         var outcome = WogBattle.Run(Player(hp: 50), Monster(), null, [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
 
         var lasting = outcome.Events.OfType<SkillEvent>().Last();
-        Assert.Equal((CombatSide.Monster, true, 100, (int?)0), (lasting.Caster, lasting.Lasting, lasting.Damage, lasting.OpponentHealthPointsAfter));
+        Assert.Equal((CombatSide.Monster, true, 70, (int?)0), (lasting.Caster, lasting.Lasting, lasting.Damage, lasting.OpponentHealthPointsAfter));
         Assert.IsType<DefeatEvent>(outcome.Events[^1]);
         Assert.Equal(CombatSide.Player, ((DefeatEvent)outcome.Events[^1]).Loser);
         Assert.Equal(CombatSide.Monster, outcome.Winner);
@@ -366,10 +366,10 @@ public class WogBattleMonsterSkillTests
     [Fact]
     public void Run_PlayerSilencesMonster_BlocksForRounds()
     {
-        // 玩家的 SP 只夠放一次，第 3 回合不會再封鎖
+        // 玩家的 SP 只夠放一次，第 3 回合不會再封鎖。怪物精神 1 對玩家 1000：抵抗率 0.06%，封鎖 99.94% 擲 0.99 成功
         var silence = Skill("葬心", [new SkillCost(SkillCostKind.SkillPoints, 5)], new SilenceEffect(100, Rounds: 2));
 
-        var outcome = WogBattle.Run(Player(sp: 5), Monster(), null, [silence], null, new ScriptedRandom(LastRoll), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
+        var outcome = WogBattle.Run(Player(sp: 5) with { Spirit = 1000 }, Monster() with { Spirit = 1 }, null, [silence], null, new ScriptedRandom(LastRoll), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
 
         // 第 1 回合：封鎖 1.0、雙方出手 1.5、2.0；第 2 回合只有雙方出手 2.5、3.0；第 3 回合從 3.5 開始
         var firstCast = outcome.Events.OfType<SkillEvent>().First(cast => cast.Caster == CombatSide.Monster);
@@ -379,10 +379,11 @@ public class WogBattleMonsterSkillTests
     [Fact]
     public void Run_MonsterSilencesPlayer_BlocksRoundEndSkill()
     {
+        // 玩家精神 1 對怪物 1000：抵抗率 0.06%，封鎖 99.94% 擲 0.99 成功
         var silence = Skill("葬心", [], new SilenceEffect(100, Rounds: 1));
         var roundEnd = Timed(SkillTiming.RoundEnd, "回合結束", OneRoundBuff);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [roundEnd], null, new ScriptedRandom(LastRoll), null, monsterSkills: [silence]);
+        var outcome = WogBattle.Run(Player() with { Spirit = 1 }, Monster() with { Spirit = 1000 }, null, [roundEnd], null, new ScriptedRandom(LastRoll), null, monsterSkills: [silence]);
 
         Assert.DoesNotContain(outcome.Events.OfType<SkillEvent>(), cast => cast.Caster == CombatSide.Player);
     }
@@ -392,12 +393,39 @@ public class WogBattleMonsterSkillTests
     {
         var silence = Skill("葬心", [], new SilenceEffect(10, Rounds: 2));
 
-        // 擲骰：玩家發動 → 封鎖擲 11，超過 10 → 怪物照常施放
-        var outcome = WogBattle.Run(Player(), Monster(), null, [silence], null, new ScriptedRandom(LastRoll, FirstRoll, 0.1), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
+        // 怪物精神 1 對玩家 1000（抵抗 0.06%，封鎖 9.99%）；擲骰：玩家發動 → 封鎖擲 0.1 → 10 落空 → 怪物照常施放
+        var outcome = WogBattle.Run(Player() with { Spirit = 1000 }, Monster() with { Spirit = 1 }, null, [silence], null, new ScriptedRandom(LastRoll, FirstRoll, 0.1), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
 
         // 第 1 回合玩家 1.0 施放後，怪物緊接在 1.5 施放
         var firstCast = outcome.Events.OfType<SkillEvent>().First(cast => cast.Caster == CombatSide.Monster);
         Assert.Equal(1.5, firstCast.AtSeconds);
+    }
+
+    // 封鎖 50% 對精神相同（10 對 10）的怪物：抵抗率 30% → 35%。擲骰：玩家發動 → 封鎖骰 0.345 成功、0.355 落空
+    [Theory]
+    [InlineData(0.345, true)]
+    [InlineData(0.355, false)]
+    public void Silence_IsReducedByTheTargetsResistance(double roll, bool silenced)
+    {
+        var silence = Skill("葬心", [], new SilenceEffect(50, Rounds: 2));
+
+        var outcome = WogBattle.Run(Player(), Monster(), null, [silence], null, new ScriptedRandom(LastRoll, FirstRoll, roll), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
+
+        // 沒被封鎖時，怪物緊接在玩家 1.0 施放之後的 1.5 施放
+        Assert.Equal(silenced, !outcome.Events.OfType<SkillEvent>().Any(cast => cast.Caster == CombatSide.Monster && cast.AtSeconds == 1.5));
+    }
+
+    // 持續傷害是真實傷害：護甲 100000 也不減，只乘（1−抵抗率）；精神相同 → 100 × 70% = 70，事件標示真實傷害
+    [Fact]
+    public void DamageOverTime_IgnoresArmorAndIsResisted()
+    {
+        var poison = Skill("施毒", [], new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3));
+        var armored = Player() with { PhysicalArmor = 100000, MagicArmor = 100000 };
+
+        var outcome = WogBattle.Run(armored, Monster(), null, [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
+
+        var lasting = outcome.Events.OfType<SkillEvent>().First(cast => cast.Lasting);
+        Assert.Equal((70, true), (lasting.Damage, lasting.TrueDamage));
     }
 
     [Fact]

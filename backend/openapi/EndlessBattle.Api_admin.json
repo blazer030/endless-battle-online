@@ -2322,22 +2322,6 @@
           "Any"
         ]
       },
-      "SkillChanceByStatRecord": {
-        "required": [
-          "stat",
-          "percent"
-        ],
-        "type": "object",
-        "properties": {
-          "stat": {
-            "$ref": "#/components/schemas/SkillScalingBasis"
-          },
-          "percent": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "SkillConditionRecord": {
         "required": [
           "kind"
@@ -2952,16 +2936,6 @@
           "chance": {
             "type": "integer",
             "format": "int32"
-          },
-          "chanceByStat": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SkillChanceByStatRecord"
-              }
-            ]
           },
           "rounds": {
             "type": "integer",

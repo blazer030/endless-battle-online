@@ -384,7 +384,8 @@ public class SkillEffectTests
         Assert.Equal([5, 5, 5, 0], damage);
     }
 
-    // 持續傷害在回合結束時生效，記成技能事件；打倒怪物就結束戰鬥
+    // 持續傷害在回合結束時生效，記成技能事件；打倒怪物就結束戰鬥。
+    // 怪物精神 10 對玩家 25 → 抵抗率 10/35×60 = 17.1%：5000 → 4143
     [Fact]
     public void DamageOverTime_DefeatsMonsterAtRoundEnd()
     {
@@ -394,11 +395,11 @@ public class SkillEffectTests
 
         Assert.Equal(CombatSide.Player, outcome.Winner);
         var tick = outcome.Events.OfType<SkillEvent>().Last();
-        Assert.Equal((5000, 0), (tick.Damage, tick.OpponentHealthPointsAfter));
+        Assert.Equal((4143, 0), (tick.Damage, tick.OpponentHealthPointsAfter));
         Assert.IsType<DefeatEvent>(outcome.Events[^1]);
     }
 
-    // 發動那一次是施放；同一回合結束起的持續傷害標成持續結算
+    // 發動那一次是施放；同一回合結束起的持續傷害標成持續結算（5 乘 1−17.1% → 4）
     [Fact]
     public void DamageOverTime_TicksAreMarkedLasting()
     {
@@ -408,7 +409,7 @@ public class SkillEffectTests
 
         var events = outcome.Events.OfType<SkillEvent>().Take(2).ToList();
         Assert.Equal((false, 0), (events[0].Lasting, events[0].Damage));
-        Assert.Equal((true, 5), (events[1].Lasting, events[1].Damage));
+        Assert.Equal((true, 4), (events[1].Lasting, events[1].Damage));
     }
 
     // 常駐削減對手 SP 每回合生效：事件帶出實際削減的量（30 → 10 → 0），削完就沒有事件
@@ -487,24 +488,6 @@ public class SkillEffectTests
         var cast = Assert.Single(caster.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0), opponentManaPoints: 100));
 
         Assert.Equal(20, cast.OpponentManaPointsLoss);
-    }
-
-    // 假死：比基礎能力，高就加、其餘（含相等）就減，不大於 0 不會暈眩（spec skill-effects）
-    [Theory]
-    [InlineData(2, 100, 50, 7)]
-    [InlineData(2, 50, 50, 0)]
-    [InlineData(2, 50, 100, 0)]
-    [InlineData(14, 100, 50, 19)]
-    [InlineData(14, 50, 100, 9)]
-    public void Stun_ChanceByStat_FollowsComparison(int chance, int casterSmart, int opponentSmart, int expected)
-    {
-        var stun = new StunEffect(chance, Rounds: 1) { ChanceByStat = new SkillChanceAdjustment(SkillScalingBasis.Intelligence, 5) };
-        var skill = new EquippedSkill(Skill(SkillType.Active, Level(1, [Chance(100)], [stun])), 1, 1);
-        var caster = new SkillCaster(Player() with { Intelligence = casterSmart }, [skill], Player() with { Intelligence = opponentSmart });
-
-        caster.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0));
-
-        Assert.Equal(expected, caster.Current.StunChance);
     }
 
     [Fact]

@@ -45,7 +45,7 @@ describe("skill level effects", () => {
     ["連擊", ["種類", "攻擊方式", "連擊次數", "回合"]],
     ["減傷", ["種類", "攻擊方式", "百分比", "回合"]],
     ["回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "回合"]],
-    ["暈眩", ["種類", "機率", "依能力調整", "回合"]],
+    ["暈眩", ["種類", "機率", "回合"]],
     ["封鎖", ["種類", "機率", "回合"]],
     ["百分比傷害", ["種類", "百分比", "回合"]],
     ["屬性剋制", ["種類", "百分比", "回合"]],
@@ -102,20 +102,6 @@ describe("skill level effects", () => {
     ])
   })
 
-  it("sends the stat and percent when Stun adjusts its chance by a stat", async () => {
-    const calls = renderSkillPage(skillWith([{ kind: "Stun", chance: 20, rounds: 1 }]))
-    const dialog = await openSkillEdit()
-
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: "效果 1 依能力調整" }))
-    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 調整能力" }), "智力")
-    await setNumber(dialog, "效果 1 調整百分比", "10")
-    await saveSkill(dialog, calls)
-
-    expect(lastSkillPut(calls).levels[0].effects).toEqual([
-      { kind: "Stun", chance: 20, chanceByStat: { stat: "Intelligence", percent: 10 }, rounds: 1 },
-    ])
-  })
-
   it("drops the optional chance when it is cleared", async () => {
     const calls = renderSkillPage(skillWith([{ ...statChange, chance: 50 }]))
     const dialog = await openSkillEdit()
@@ -163,7 +149,6 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 type FilePart = Record<string, unknown> & {
   stat?: string
   scaling?: { basis: string; ratio: number }[]
-  chanceByStat?: { stat: string; percent: number }
 }
 
 const partToApi = (part: FilePart) => ({
@@ -172,9 +157,6 @@ const partToApi = (part: FilePart) => ({
   ...(part.scaling === undefined
     ? {}
     : { scaling: part.scaling.map((row) => ({ ...row, basis: capitalize(row.basis) })) }),
-  ...(part.chanceByStat === undefined
-    ? {}
-    : { chanceByStat: { ...part.chanceByStat, stat: capitalize(part.chanceByStat.stat) } }),
 })
 
 type FileLevel = {

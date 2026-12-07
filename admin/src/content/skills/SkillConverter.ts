@@ -118,22 +118,7 @@ function parseEffect(item: unknown, path: string): SkillEffectVo {
         percentOfMaximum: optional("percentOfMaximum"),
         rounds: rounds(),
       }
-    case "Stun": {
-      const byStatPath = `${path}.chanceByStat`
-      const byStat =
-        part.chanceByStat === undefined || part.chanceByStat === null
-          ? undefined
-          : parseObject(part.chanceByStat, byStatPath)
-      return {
-        kind,
-        chance: number("chance"),
-        chanceByStat: byStat && {
-          stat: parseBasis(byStat.stat, `${byStatPath}.stat`),
-          percent: parseNumber(byStat.percent, `${byStatPath}.percent`),
-        },
-        rounds: rounds(),
-      }
-    }
+    case "Stun":
     case "Silence":
       return { kind, chance: number("chance"), rounds: rounds() }
     case "PercentDamage":

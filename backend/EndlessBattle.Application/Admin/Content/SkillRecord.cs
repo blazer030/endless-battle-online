@@ -123,13 +123,6 @@ public sealed record SkillScalingRecord
     public required double Ratio { get; init; }
 }
 
-public sealed record SkillChanceByStatRecord
-{
-    public required SkillScalingBasis Stat { get; init; }
-
-    public required int Percent { get; init; }
-}
-
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(StatChangeEffectRecord), "StatChange")]
 [JsonDerivedType(typeof(BonusDamageEffectRecord), "BonusDamage")]
@@ -218,9 +211,6 @@ public sealed record RestoreEffectRecord : SkillEffectRecord
 public sealed record StunEffectRecord : SkillEffectRecord
 {
     public required int Chance { get; init; }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SkillChanceByStatRecord? ChanceByStat { get; init; }
 
     public required int Rounds { get; init; }
 }

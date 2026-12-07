@@ -1555,11 +1555,6 @@ export interface components {
         };
         /** @enum {unknown} */
         SkillAttackKind: "Physical" | "Magic" | "Any";
-        SkillChanceByStatRecord: {
-            stat: components["schemas"]["SkillScalingBasis"];
-            /** Format: int32 */
-            percent: number;
-        };
         SkillConditionRecord: components["schemas"]["SkillConditionRecordChanceConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowConditionRecord"] | components["schemas"]["SkillConditionRecordHitPointsBelowOpponentConditionRecord"] | components["schemas"]["SkillConditionRecordStatAboveConditionRecord"];
         SkillConditionRecordChanceConditionRecord: {
             /** @enum {string} */
@@ -1722,7 +1717,6 @@ export interface components {
             kind?: "Stun";
             /** Format: int32 */
             chance: number;
-            chanceByStat?: null | components["schemas"]["SkillChanceByStatRecord"];
             /** Format: int32 */
             rounds: number;
         };

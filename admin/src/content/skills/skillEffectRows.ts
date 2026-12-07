@@ -1,7 +1,6 @@
 import type { ContentElement } from "../shared/elements"
 import type {
   SkillAttackKind,
-  SkillBasis,
   SkillEffectVo,
   SkillResource,
   SkillScalingVo,
@@ -29,8 +28,6 @@ export type EffectRow = {
   attackKind?: SkillAttackKind
   hits?: number
   resource?: SkillResource
-  hasChanceByStat?: boolean
-  chanceByStat?: { stat: SkillBasis; percent: number }
   element?: ContentElement
 }
 
@@ -84,7 +81,6 @@ function modeOf(effect: SkillEffectVo): EffectMode | undefined {
 export const effectToRow = (effect: SkillEffectVo): EffectRow => ({
   ...(structuredClone(effect) as EffectRow),
   mode: modeOf(effect),
-  hasChanceByStat: effect.kind === "Stun" && effect.chanceByStat !== undefined,
 })
 
 const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...term }))
@@ -133,14 +129,6 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
         rounds,
       }
     case "Stun":
-      return {
-        kind,
-        chance: row.chance ?? 0,
-        ...(row.hasChanceByStat
-          ? { chanceByStat: row.chanceByStat ?? { stat: "Strength", percent: 0 } }
-          : {}),
-        rounds,
-      }
     case "Silence":
       return { kind, chance: row.chance ?? 0, rounds }
     case "PercentDamage":
