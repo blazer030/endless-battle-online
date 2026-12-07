@@ -131,20 +131,20 @@ describe("AdventureStage", () => {
   })
 
   // 規格「A missed physical part beside a resisted magic part」：MISS 在上、被抵抗的魔法在下，
-  // 怪物身上散出光點；數字旁沒有任何字
+  // 怪物身上散出光點、血條扣 321；數字旁沒有任何字
   it("AdventureStage_StacksTheStrikeParts", () => {
     const { container } = renderStage()
-    act(() => play([encounter()]))
+    act(() => play([encounter({ monsterHealthPoints: 500, monsterMaxHealthPoints: 500 })]))
 
     act(() =>
       play([
         attack({
           parts: [
             { kind: "Physical", hit: false, critical: false, resisted: false, damage: 0 },
-            { kind: "Magic", hit: true, critical: true, resisted: true, damage: 321 },
+            { kind: "Magic", hit: true, critical: false, resisted: true, damage: 321 },
           ],
           damage: 321,
-          targetHealthPointsAfter: 0,
+          targetHealthPointsAfter: 179,
         }),
       ]),
     )
@@ -152,6 +152,7 @@ describe("AdventureStage", () => {
     const stack = container.querySelector(".adventure-damage-stack--monster")!
     expect([...stack.children].map((line) => line.textContent)).toEqual(["MISS", "321"])
     expect(screen.getByTestId("magic-resist-motes")).toHaveClass("adventure-motes--monster")
+    expect(screen.getByRole("meter", { name: "史萊姆 HP" })).toHaveAttribute("aria-valuenow", "179")
     expect(container.querySelector(".adventure-stage")).not.toHaveTextContent(/暴擊|抵抗/)
   })
 
