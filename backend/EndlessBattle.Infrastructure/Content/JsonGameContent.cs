@@ -935,7 +935,7 @@ public sealed class JsonGameContent : IGameContent
         StatRange?[] ranges =
         [
             refine.Attack, refine.MagicAttack, refine.Defense, refine.MagicDefense, refine.Strength, refine.Intelligence,
-            refine.Agility, refine.Spirit, refine.MaxHealthPoints,
+            refine.Agility, refine.Spirit, refine.MaxHealthPoints, refine.ArmorPenetration,
         ];
         if (ranges.All(range => range is null))
         {
@@ -989,7 +989,7 @@ public sealed class JsonGameContent : IGameContent
     private static int[] Values(StatBonus bonus) =>
     [
         bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit,
-        bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints,
+        bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints, bonus.ArmorPenetration,
     ];
 
     private static void ValidateRecipe(Recipe recipe, Dictionary<string, ItemDefinition> items)
