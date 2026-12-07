@@ -2482,7 +2482,6 @@ export interface components {
             /** Format: int32 */
             birth: null | number;
             jobId: null | string;
-            allocation: null | components["schemas"]["StatAllocationRequest"];
         };
         CredentialsRequest: {
             username: null | string;
@@ -3392,16 +3391,6 @@ export interface components {
             stoneId: string;
             stoneName: string;
             rolled: components["schemas"]["StatBonusResponse"];
-        };
-        StatAllocationRequest: {
-            /** Format: int32 */
-            strength: null | number;
-            /** Format: int32 */
-            intelligence: null | number;
-            /** Format: int32 */
-            life: null | number;
-            /** Format: int32 */
-            agility: null | number;
         };
         StatBonusResponse: {
             /** Format: int32 */

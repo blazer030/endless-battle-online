@@ -31,22 +31,15 @@ public static class ApiClientExtensions
         return client;
     }
 
-    // 合法的創角 body（戰士、配點 2/4/2/2，剛好 10 點）；可覆寫個別欄位
-    public static object ValidCharacterBody(
-        string name,
-        string jobId = "warrior",
-        int strength = 2,
-        int intelligence = 4,
-        int life = 2,
-        int agility = 2) => new
-        {
-            name,
-            sex = 1,
-            element = 3,
-            birth = 1,
-            jobId,
-            allocation = new { strength, intelligence, life, agility },
-        };
+    // 合法的創角 body（戰士）；可覆寫名字與職業
+    public static object ValidCharacterBody(string name, string jobId = "warrior") => new
+    {
+        name,
+        sex = 1,
+        element = 3,
+        birth = 1,
+        jobId,
+    };
 
     public static async Task<HttpResponseMessage> CreateCharacterAsync(this HttpClient client, object body) =>
         await client.PostAsJsonAsync("/api/characters", body, TestContext.Current.CancellationToken);

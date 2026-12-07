@@ -12,15 +12,12 @@ using EndlessBattle.Domain.World;
 namespace EndlessBattle.Application.Balance;
 
 // 平衡報告：用內容與 Domain 的戰鬥、冒險模擬算出數字，只列數字、不判好壞。
-// 參考角色（所有階級的職業）：不穿裝備，同一個地區各職業用同一份能力值——各職業以固定配點建角、每級成長取期望值 (min + max) / 2 累計後捨去，
+// 參考角色（所有階級的職業）：不穿裝備，同一個地區各職業用同一份能力值——各職業照建角規則建角、每級成長取期望值 (min + max) / 2 累計後捨去，
 // 到推薦等級下限的能力總和取平均，再照請求的分配方式分配；帶職業技能、固定亂數種子；每小時經驗從 0 元開始冒險固定時數
 public sealed class BalanceReportService
 {
     public const int Seed = 20261104;
     public const double SimulatedHours = 8;
-
-    // 同 BalanceTests 的最弱新角色配點
-    public static readonly StatAllocation Allocation = new(Strength: 4, Intelligence: 4, Life: 1, Agility: 1);
 
     private static readonly DateTimeOffset Start = new(2026, 11, 4, 0, 0, 0, TimeSpan.Zero);
 
@@ -36,7 +33,6 @@ public sealed class BalanceReportService
 
         return profiles.Select(profile => new BalanceReport(
             new BalanceAssumptions(
-                Allocation,
                 Seed,
                 SimulatedHours,
                 options.SkillLevel,
@@ -254,7 +250,7 @@ public sealed class BalanceReportService
             : content.AllJobs.First(candidate => candidate.Tier == CharacterFactory.StartingJobTier);
         var character = CharacterFactory.Create(
             accountId: 1,
-            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, creatable.Id, Allocation),
+            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, creatable.Id),
             creatable,
             content.StartingPlaceId,
             content.StartingSubPlace,

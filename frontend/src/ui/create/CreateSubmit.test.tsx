@@ -72,7 +72,6 @@ test("CreateScreen_DepartSendsTheCardAndShowsThePassage", async () => {
     birth: 3,
     element: 5,
     jobId: "job-6",
-    allocation: { strength: 7, intelligence: 1, life: 1, agility: 1 },
   })
   expect(await screen.findByText("踏上旅途")).toBeInTheDocument()
   expect(onCreated).not.toHaveBeenCalled()
@@ -137,14 +136,14 @@ test("CreateScreen_AccountAlreadyHasCharacterButLoadFailsKeepsCard", async () =>
 test("CreateScreen_BadRequestSpeaksTheReason", async () => {
   const user = setupUser()
   const api = {
-    createCharacter: vi.fn().mockRejectedValue(new ApiError(400, ["POINTS_NOT_SPENT"])),
+    createCharacter: vi.fn().mockRejectedValue(new ApiError(400, ["JOB_NOT_FIRST_TIER"])),
   }
   renderCreate(api)
   await fillCard(user)
 
   await user.click(depart())
 
-  await vi.waitFor(() => expect(lise()).toHaveTextContent("能力點數必須剛好分完 10 點"))
+  await vi.waitFor(() => expect(lise()).toHaveTextContent("只能選擇初階職業"))
   expect(depart()).toBeEnabled()
 })
 

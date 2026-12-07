@@ -12,7 +12,6 @@ afterEach(() => {
 
 const emptyReport: BalanceReport = {
   assumptions: {
-    allocation: { strength: 4, intelligence: 4, life: 1, agility: 1 },
     seed: 1,
     simulatedHours: 8,
     skillLevel: "Max",

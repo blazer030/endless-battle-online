@@ -461,7 +461,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.True(inventory.GetProperty("bonus").TryGetProperty("magicDefense", out _));
     }
 
-    // 鐵劍 at 8 → at 20；怪力戒指 str +50 → 有效 str 62、at 8 + 62 = 70；裸點仍是 12
+    // 測試戰士力量 15：鐵劍 at 8 → at 23；怪力戒指 str +50 → 有效 str 65、at 8 + 65 = 73；裸點仍是 15
     [Fact]
     public async Task Equip_ChangesEffectiveStatsInMe()
     {
@@ -475,14 +475,14 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("Weapon", slot.GetProperty("slot").GetString());
         Assert.Empty(Category(equipped, "Weapon").GetProperty("items").EnumerateArray());
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal(20, me.GetProperty("stats").GetProperty("attack").GetInt32());
+        Assert.Equal(23, me.GetProperty("stats").GetProperty("attack").GetInt32());
 
         await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = ring }, CancellationToken));
 
         me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal(62, me.GetProperty("stats").GetProperty("strength").GetInt32());
-        Assert.Equal(70, me.GetProperty("stats").GetProperty("attack").GetInt32());
-        Assert.Equal(12, me.GetProperty("baseStats").GetProperty("strength").GetInt32());
+        Assert.Equal(65, me.GetProperty("stats").GetProperty("strength").GetInt32());
+        Assert.Equal(73, me.GetProperty("stats").GetProperty("attack").GetInt32());
+        Assert.Equal(15, me.GetProperty("baseStats").GetProperty("strength").GetInt32());
     }
 
     [Fact]
@@ -514,7 +514,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Contains("STAT_TOO_LOW:spirit", problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
     }
 
-    // 補給欄裝 3、卸下後疊回背包；用掉一瓶力量藥水 → 裸點 str 13
+    // 補給欄裝 3、卸下後疊回背包；用掉一瓶力量藥水 → 裸點 str 15 + 1 = 16
     [Fact]
     public async Task Unequip_And_Use_RoundTrip()
     {
@@ -532,7 +532,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = potion }, CancellationToken));
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal(13, me.GetProperty("baseStats").GetProperty("strength").GetInt32());
+        Assert.Equal(16, me.GetProperty("baseStats").GetProperty("strength").GetInt32());
     }
 
     // 生命護符 life +20 → hpMax 32×25+50 = 850；在身上時 hp 850，卸下後上限回到 350，hp 不能超過

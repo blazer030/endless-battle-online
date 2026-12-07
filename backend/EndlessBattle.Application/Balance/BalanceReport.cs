@@ -56,7 +56,6 @@ public readonly record struct BalanceStatProfile(BaseStat? Favored)
 
 // 報告採用的參考角色假設；和遊戲規則無關
 public sealed record BalanceAssumptions(
-    StatAllocation Allocation,
     int Seed,
     double SimulatedHours,
     BalanceSkillLevel SkillLevel,

@@ -49,7 +49,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             element = 3,
             birth = 1,
             jobId = "warrior",
-            allocation = new { strength = 4, intelligence = 2, life = 3, agility = 1 },
         };
         Assert.Equal(HttpStatusCode.Created, (await client.CreateCharacterAsync(body)).StatusCode);
 
@@ -61,7 +60,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, me.GetProperty("experience").GetInt64());
         Assert.Equal(1000, me.GetProperty("nextLevelExperience").GetInt64());
         Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""{"strength":14,"intelligence":12,"agility":11,"spirit":10}"""),
+            JsonNode.Parse("""{"strength":15,"intelligence":10,"agility":10,"spirit":10}"""),
             JsonNode.Parse(me.GetProperty("baseStats").GetRawText())));
         var stats = me.GetProperty("stats");
         foreach (var name in new[]
@@ -103,27 +102,42 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             me.GetProperty("stats").EnumerateObject().Select(stat => stat.Name));
     }
 
+    // 規格「Created without an allocation」
     [Fact]
-    public async Task Create_TakesCompleteAllocationNames()
+    public async Task Create_WithoutAllocation_Returns201()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var body = new { name = UniqueName("免配"), sex = 1, element = 4, birth = 2, jobId = "warrior" };
+
+        var created = await client.CreateCharacterAsync(body);
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+    }
+
+    // 請求裡的 allocation 不看：測試戰士的主能力是力量，照樣是 15／10／10／10
+    [Fact]
+    public async Task Create_IgnoresAnAllocationField()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
         var body = new
         {
-            name = UniqueName("配點"),
+            name = UniqueName("舊配"),
             sex = 1,
             element = 3,
             birth = 1,
             jobId = "warrior",
-            allocation = new { strength = 1, intelligence = 1, life = 1, agility = 7 },
+            allocation = new { strength = 9, intelligence = -3, life = 0, agility = 50 },
         };
 
         var created = await client.CreateCharacterAsync(body);
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var character = await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(11, character.GetProperty("baseStats").GetProperty("strength").GetInt32());
-        Assert.Equal(17, character.GetProperty("baseStats").GetProperty("agility").GetInt32());
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"strength":15,"intelligence":10,"agility":10,"spirit":10}"""),
+            JsonNode.Parse(character.GetProperty("baseStats").GetRawText())));
     }
 
     [Fact]
@@ -138,7 +152,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             element = 3,
             birth = 1,
             jobId = "warrior",
-            allocation = new { strength = 2, intelligence = 4, life = 2, agility = 2 },
         };
 
         var created = await client.CreateCharacterAsync(body);
@@ -148,7 +161,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(character.TryGetProperty("specialAttackName", out _));
     }
 
-    // 戰士、配點 4/2/3/1 → Base (14,12,13,10,11,10,10)；HP、SP 上限是測試戰士的起始值 350／60，沒穿裝備物防、魔防 0
+    // 測試戰士主能力力量 → Base (15,10,10,10)；HP、SP 上限是測試戰士的起始值 350／60，沒穿裝備物防、魔防 0
     [Fact]
     public async Task Create_ReturnsFullCharacter()
     {
@@ -156,7 +169,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var name = UniqueName("全貌");
 
-        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name, strength: 4, intelligence: 2, life: 3, agility: 1));
+        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name));
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var body = await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -165,8 +178,8 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("測試戰士", body.GetProperty("jobName").GetString());
         Assert.Equal(3, body.GetProperty("element").GetInt32());
         var stats = body.GetProperty("stats");
-        Assert.Equal(14, stats.GetProperty("attack").GetInt32());
-        Assert.Equal(12, stats.GetProperty("magicAttack").GetInt32());
+        Assert.Equal(15, stats.GetProperty("attack").GetInt32());
+        Assert.Equal(10, stats.GetProperty("magicAttack").GetInt32());
         Assert.Equal(0, stats.GetProperty("defense").GetInt32());
         Assert.Equal(0, stats.GetProperty("magicDefense").GetInt32());
         Assert.Equal(350, stats.GetProperty("maxHealthPoints").GetInt32());
@@ -217,46 +230,12 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(body.GetProperty("jobProficiency").EnumerateArray());
     }
 
-    public static TheoryData<object?> InvalidAllocations => new()
-    {
-        new { str = 5, smart = 2, life = 2, agi = 2 },
-        new { str = 0, smart = 4, life = 3, agi = 3 },
-        new { str = -1, smart = 4, life = 4, agi = 3 },
-        new { str = int.MaxValue, smart = int.MaxValue, life = 1, agi = 1 },
-        // 以下兩筆其餘欄位補到 10 點，400 只會來自非整數、缺欄位
-        new { str = 2.5, smart = 4, life = 2, agi = 2 },
-        new { str = 4, smart = 3, life = 3 },
-        (object?)null,
-    };
-
-    [Theory]
-    [MemberData(nameof(InvalidAllocations))]
-    public async Task Create_RejectsInvalidAllocation(object? allocation)
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await factory.CreateAuthenticatedClientAsync();
-        var body = new
-        {
-            name = UniqueName("配點"),
-            sex = 1,
-            element = 3,
-            birth = 1,
-            jobId = "warrior",
-            allocation,
-        };
-
-        var response = await client.CreateCharacterAsync(body);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
     [Theory]
     [InlineData("name")]
     [InlineData("sex")]
     [InlineData("element")]
     [InlineData("birth")]
     [InlineData("jobId")]
-    [InlineData("allocation")]
     public async Task Create_Returns400_WhenAnyFieldIsMissing(string missingField)
     {
         await using var factory = new EndlessBattleApiFactory(database);
@@ -268,7 +247,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             ["element"] = 3,
             ["birth"] = 1,
             ["jobId"] = "warrior",
-            ["allocation"] = new { str = 2, smart = 4, life = 2, agi = 2 },
         };
         body.Remove(missingField);
 
@@ -289,20 +267,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Create_Returns400_WhenPointsUnspent()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await factory.CreateAuthenticatedClientAsync();
-
-        // 1/1/1/3 只花了 6 點
-        var response = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("留點"), strength: 1, intelligence: 1, life: 1, agility: 3));
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(["POINTS_NOT_SPENT"], await response.ReadReasonsAsync());
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/characters/me", CancellationToken)).StatusCode);
-    }
-
     [Theory]
     [InlineData(3, 3, 1, "warrior", "SEX_INVALID")]
     [InlineData(1, 7, 1, "warrior", "ELEMENT_INVALID")]
@@ -320,7 +284,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             element,
             birth,
             jobId,
-            allocation = new { strength = 2, intelligence = 4, life = 2, agility = 2 },
         };
 
         var response = await client.CreateCharacterAsync(body);
@@ -382,21 +345,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var response = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    }
-
-    [Theory]
-    [InlineData(1, 1, 1, 3, "POINTS_NOT_SPENT")]
-    [InlineData(4, 2, 3, 2, "POINTS_NOT_SPENT")]
-    [InlineData(0, 4, 3, 3, "STAT_BELOW_ONE")]
-    public async Task Create_Returns400_WithAllocationReason(int str, int smart, int life, int agi, string reason)
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await factory.CreateAuthenticatedClientAsync();
-
-        var response = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("配點"), strength: str, intelligence: smart, life: life, agility: agi));
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal([reason], await response.ReadReasonsAsync());
     }
 
     [Fact]

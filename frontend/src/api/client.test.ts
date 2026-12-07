@@ -91,7 +91,6 @@ const command: CreateCharacterCommand = {
   element: 3,
   birth: 4,
   jobId: "sorcerer",
-  allocation: { strength: 1, intelligence: 5, life: 3, agility: 1 },
 }
 
 beforeEach(() => localStorage.clear())

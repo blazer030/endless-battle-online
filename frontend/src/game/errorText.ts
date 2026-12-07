@@ -12,8 +12,6 @@ const texts: Record<string, string> = {
   CHARACTER_NAME_TOO_COMPLEX: "角色名稱含有過多組合字元，請改用較簡單的字",
   JOB_UNKNOWN: "找不到職業",
   JOB_NOT_FIRST_TIER: "只能選擇初階職業",
-  STAT_BELOW_ONE: "每項能力至少要分配 1 點",
-  POINTS_NOT_SPENT: "能力點數必須剛好分完 10 點",
   SEX_INVALID: "性別選項無效",
   ELEMENT_INVALID: "屬性選項無效",
   BIRTH_INVALID: "出生地選項無效",

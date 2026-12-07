@@ -27,8 +27,6 @@ public static partial class ErrorCodes
     public const string AccountHasCharacter = "ACCOUNT_HAS_CHARACTER";
     public const string JobUnknown = "JOB_UNKNOWN";
     public const string JobNotFirstTier = "JOB_NOT_FIRST_TIER";
-    public const string StatBelowOne = "STAT_BELOW_ONE";
-    public const string PointsNotSpent = "POINTS_NOT_SPENT";
     public const string SexInvalid = "SEX_INVALID";
     public const string ElementInvalid = "ELEMENT_INVALID";
     public const string BirthInvalid = "BIRTH_INVALID";

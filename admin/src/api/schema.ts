@@ -1251,7 +1251,6 @@ export interface components {
             placeIds: number[];
         };
         BalanceAssumptions: {
-            allocation: components["schemas"]["StatAllocation"];
             /** Format: int32 */
             seed: number;
             /** Format: double */
@@ -1772,16 +1771,6 @@ export interface components {
         SkillTarget: "Caster" | "Opponent";
         /** @enum {unknown} */
         SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd";
-        StatAllocation: {
-            /** Format: int32 */
-            strength: number;
-            /** Format: int32 */
-            intelligence: number;
-            /** Format: int32 */
-            life: number;
-            /** Format: int32 */
-            agility: number;
-        };
     };
     responses: never;
     parameters: never;

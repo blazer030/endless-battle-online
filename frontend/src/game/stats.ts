@@ -2,8 +2,8 @@ import type { BaseStats, StatAllocation } from "./character"
 
 export type { BaseStats, DerivedStats } from "./character"
 
-// 與後端 CharacterFactory 相同：可分配 10 點，分配的四項另加 10
-// 建角拿掉配點時（stats-seven-to-four 3.5）連同 allocatedStats、allocationStatLabels 一起刪
+// 登記證上暫留的配點：可分配 10 點，分配的四項另加 10（建角請求已不送配點）
+// 登記證的能力列改成照職業顯示時（stats-seven-to-four 4.1）連同 allocatedStats、allocationStatLabels 一起刪
 export const AllocationTotalPoints = 10
 export const MinimumAllocation = 1
 const StartingBonus = 10

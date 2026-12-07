@@ -24,10 +24,7 @@ public sealed record CreateCharacterRequest(
     int? Sex,
     int? Element,
     int? Birth,
-    string? JobId,
-    StatAllocationRequest? Allocation);
-
-public sealed record StatAllocationRequest(int? Strength, int? Intelligence, int? Life, int? Agility);
+    string? JobId);
 
 public sealed record StatsResponse(
     int Strength,

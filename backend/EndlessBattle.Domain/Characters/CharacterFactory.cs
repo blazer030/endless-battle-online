@@ -5,9 +5,8 @@ namespace EndlessBattle.Domain.Characters;
 
 public static class CharacterFactory
 {
-    public const int TotalPoints = 10;
-    public const int StartingBonus = 10;
-    public const int UnallocatedStatValue = 10;
+    public const int StartingStatValue = 10;
+    public const int MainStatBonus = 5;
     public const long StartingMoney = 2000;
     public const int StartingLevel = 1;
     public const long StartingNextLevelExperience = 1000;
@@ -22,8 +21,6 @@ public static class CharacterFactory
         int? startingSubPlace,
         DateTimeOffset now)
     {
-        var allocation = command.Allocation;
-        ValidateAllocation(allocation);
         ValidateChoice(command.Sex, CharacterOptions.Sexes.Count, "性別", ErrorCodes.SexInvalid);
         ValidateChoice(command.Element, CharacterOptions.Elements.Count, "屬性", ErrorCodes.ElementInvalid);
         ValidateChoice(command.Birth, CharacterOptions.Births.Count, "出生地", ErrorCodes.BirthInvalid);
@@ -47,12 +44,7 @@ public static class CharacterFactory
             Element: command.Element,
             Birth: command.Birth,
             JobId: job.Id,
-            // 生命已移除：分給生命的點數照樣要分完，但不再加到任何能力（過渡，建角改成不配點後整段拿掉）
-            Base: new BaseStats(
-                Strength: allocation.Strength + StartingBonus,
-                Intelligence: allocation.Intelligence + StartingBonus,
-                Agility: allocation.Agility + StartingBonus,
-                Spirit: UnallocatedStatValue),
+            Base: StartingBase(job.MainStat),
             HealthPoints: starting.MaxHealthPoints,
             ManaPoints: starting.MaxManaPoints,
             BaseMaxHealthPoints: starting.MaxHealthPoints,
@@ -64,20 +56,11 @@ public static class CharacterFactory
             Version: 0);
     }
 
-    // 每項至少 1 點、總和剛好 10（WOG 允許沒分完，這裡不允許：沒分完沒有好處，多半是誤點）
-    private static void ValidateAllocation(StatAllocation allocation)
+    // 四項各 10，職業的主能力 +5
+    private static BaseStats StartingBase(BaseStat mainStat)
     {
-        int[] points = [allocation.Strength, allocation.Intelligence, allocation.Life, allocation.Agility];
-        if (points.Any(point => point < 1))
-        {
-            throw new CharacterCreationException("每項能力至少要分配 1 點", ErrorCodes.StatBelowOne);
-        }
-
-        // 先擋單項過大，避免加總溢位
-        if (points.Any(point => point > TotalPoints) || points.Sum() != TotalPoints)
-        {
-            throw new CharacterCreationException($"能力點數必須剛好分完 {TotalPoints} 點", ErrorCodes.PointsNotSpent);
-        }
+        var even = new BaseStats(StartingStatValue, StartingStatValue, StartingStatValue, StartingStatValue);
+        return even.With(mainStat, StartingStatValue + MainStatBonus);
     }
 
     private static void ValidateChoice(int value, int count, string label, string reason)

@@ -104,7 +104,7 @@ public class BalanceReportServiceTests
         });
     }
 
-    // 測試洞窟推薦 6 級起：建角能力總和 49（配點 4、4、1、1，分給生命的 1 點已不算），加 5 級的成長期望值（每項 5 × (min + max) / 2 捨去），七個職業取平均、四捨五入
+    // 測試洞窟推薦 6 級起：建角能力總和 45（四項各 10、主能力 +5），加 5 級的成長期望值（每項 5 × (min + max) / 2 捨去），七個職業取平均、四捨五入
     [Fact]
     public void Matchups_StatTotalIsTheAverageExpectedTotalAtTheRecommendedMinimum()
     {
@@ -112,7 +112,7 @@ public class BalanceReportServiceTests
         var expected = content.AllJobs.Average(job =>
         {
             var growth = job.Growth;
-            return 49 + new[] { growth.Strength, growth.Intelligence, growth.Agility, growth.Spirit }
+            return 45 + new[] { growth.Strength, growth.Intelligence, growth.Agility, growth.Spirit }
                 .Sum(range => 5 * (range.Minimum + range.Maximum) / 2);
         });
 
@@ -121,7 +121,7 @@ public class BalanceReportServiceTests
         Assert.All(
             report.Matchups.Where(row => row.PlaceId == 2),
             row => Assert.Equal((int)Math.Round(expected, MidpointRounding.AwayFromZero), row.StatTotal));
-        Assert.All(report.Matchups.Where(row => row.PlaceId == 1), row => Assert.Equal(49, row.StatTotal));
+        Assert.All(report.Matchups.Where(row => row.PlaceId == 1), row => Assert.Equal(45, row.StatTotal));
     }
 
     // 規格 Example「balanced profile」的算法套在四項能力上：100 平均分成 25；102 的餘數 2 依序補給前兩項
@@ -211,7 +211,7 @@ public class BalanceReportServiceTests
         var bonus = EquipmentBonus.Zero;
         var created = CharacterFactory.Create(
             accountId: 1,
-            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, job.Id, BalanceReportService.Allocation),
+            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, job.Id),
             job,
             content.StartingPlaceId,
             content.StartingSubPlace,

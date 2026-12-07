@@ -51,7 +51,6 @@ export type CreateCharacterCommand = {
   readonly element: number
   readonly birth: number
   readonly jobId: string
-  readonly allocation: StatAllocation
 }
 
 type CharacterVoParams = {

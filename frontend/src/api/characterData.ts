@@ -104,7 +104,6 @@ export const CreateCharacterConverter = {
       element: command.element,
       birth: command.birth,
       jobId: command.jobId,
-      allocation: { ...command.allocation },
     }
   },
 }

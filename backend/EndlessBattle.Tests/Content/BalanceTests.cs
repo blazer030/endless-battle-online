@@ -10,7 +10,6 @@ namespace EndlessBattle.Tests.Content;
 // 新手安全規則：起始子地區的每隻非任務怪，最大單擊都不能超過最弱新角色 HP 的一半
 public class BalanceTests
 {
-    private const int HalfOfReferenceHp = 175;
     private const int FarthestRoll = 100;
 
     private static readonly JsonGameContent Content =
@@ -18,12 +17,11 @@ public class BalanceTests
 
     private static readonly DateTimeOffset Now = new(2026, 10, 22, 0, 0, 0, TimeSpan.Zero);
 
-    private static CombatantState Create(StatAllocation allocation, int element)
+    private static CombatantState Create(JobDefinition job)
     {
-        var job = Content.AllJobs.First(candidate => candidate.Tier == CharacterFactory.StartingJobTier);
         var character = CharacterFactory.Create(
             1,
-            new CreateCharacterCommand("基準", Sex: 1, element, Birth: 1, job.Id, allocation),
+            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, job.Id),
             job,
             Content.StartingPlaceId,
             Content.StartingSubPlace,
@@ -31,36 +29,29 @@ public class BalanceTests
         return CombatBridge.ToCombatant(character);
     }
 
-    private static CombatantState Reference() => Create(new StatAllocation(4, 4, 1, 1), element: 1);
+    // 最弱的新角色：四個初階職業各自建角，HP 上限、物防、魔防、敏捷、精神各取最小
+    private static CombatantState Reference()
+    {
+        var starts = Content.AllJobs.Where(job => job.Tier == CharacterFactory.StartingJobTier).Select(Create).ToList();
+        var weakestHealth = starts.Min(start => start.MaxHealthPoints);
+        return starts[0] with
+        {
+            HealthPoints = weakestHealth,
+            MaxHealthPoints = weakestHealth,
+            Defense = starts.Min(start => start.Defense),
+            MagicDefense = starts.Min(start => start.MagicDefense),
+            Agility = starts.Min(start => start.Agility),
+            Spirit = starts.Min(start => start.Spirit),
+        };
+    }
 
+    // 術士 HP 250 最低；沒穿裝備物防、魔防 0；敏捷、精神最低是不以它們為主能力的 10
     [Fact]
-    public void Balance_ReferenceCharacterIsTheWeakestStart()
+    public void Balance_ReferenceIsTheWeakestOfTheFirstTierStarts()
     {
         var reference = Reference();
 
-        Assert.Equal(350, reference.MaxHealthPoints);
-        Assert.Equal(0, reference.Defense);
-        Assert.Equal(0, reference.MagicDefense);
-        Assert.Equal(11, reference.Agility);
-        Assert.Equal(10, reference.Spirit);
-
-        for (var str = 1; str <= 7; str++)
-        for (var smart = 1; smart <= 7; smart++)
-        for (var life = 1; life <= 7; life++)
-        for (var agi = 1; agi <= 7; agi++)
-        {
-            if (str + smart + life + agi != CharacterFactory.TotalPoints)
-            {
-                continue;
-            }
-
-            var other = Create(new StatAllocation(str, smart, life, agi), element: 1);
-            Assert.True(other.MaxHealthPoints >= reference.MaxHealthPoints, $"{str}/{smart}/{life}/{agi} HpMax {other.MaxHealthPoints}");
-            Assert.True(other.Defense >= reference.Defense, $"{str}/{smart}/{life}/{agi} Df {other.Defense}");
-            Assert.True(other.MagicDefense >= reference.MagicDefense, $"{str}/{smart}/{life}/{agi} Mdf {other.MagicDefense}");
-            Assert.True(other.Agility >= reference.Agility, $"{str}/{smart}/{life}/{agi} Agi {other.Agility}");
-            Assert.True(other.Spirit >= reference.Spirit, $"{str}/{smart}/{life}/{agi} Au {other.Spirit}");
-        }
+        Assert.Equal((250, 0, 0, 10, 10), (reference.MaxHealthPoints, reference.Defense, reference.MagicDefense, reference.Agility, reference.Spirit));
     }
 
     [Fact]
@@ -78,7 +69,7 @@ public class BalanceTests
 
         var tooStrong = candidates
             .Select(monster => (monster.Id, Hit: HighestSingleHit(monster, reference)))
-            .Where(entry => entry.Hit > HalfOfReferenceHp)
+            .Where(entry => entry.Hit > reference.MaxHealthPoints / 2)
             .Select(entry => $"{entry.Id} 最大單擊 {entry.Hit}")
             .ToList();
 
@@ -87,8 +78,8 @@ public class BalanceTests
         // 下列怪物都超過一半 HP；第三段換戰鬥公式時一起調，到時這份清單要跟著收回
         Assert.Equal(
             [
-                "monster-1 最大單擊 636", "monster-3 最大單擊 850", "monster-9 最大單擊 5076", "monster-49 最大單擊 256",
-                "monster-51 最大單擊 571", "monster-192 最大單擊 179", "monster-226 最大單擊 776",
+                "monster-1 最大單擊 636", "monster-3 最大單擊 850", "monster-9 最大單擊 5265", "monster-49 最大單擊 256",
+                "monster-51 最大單擊 571", "monster-192 最大單擊 179", "monster-226 最大單擊 890",
             ],
             tooStrong);
     }

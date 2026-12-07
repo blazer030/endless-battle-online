@@ -57,19 +57,16 @@ public static class CharacterEndpoints
     // 只檢查欄位是否齊全；數值範圍由 Domain 的 CharacterFactory 驗證
     private static CreateCharacterCommand ToCommand(CreateCharacterRequest request)
     {
-        var allocation = request.Allocation;
         if (request.Name is null
             || request.Sex is not { } sex
             || request.Element is not { } element
             || request.Birth is not { } birth
-            || request.JobId is null
-            || allocation is not { Strength: { } strength, Intelligence: { } intelligence, Life: { } life, Agility: { } agility })
+            || request.JobId is null)
         {
             throw RequestErrors.Invalid("創角資料不完整");
         }
 
-        return new CreateCharacterCommand(
-            request.Name, sex, element, birth, request.JobId, new StatAllocation(strength, intelligence, life, agility));
+        return new CreateCharacterCommand(request.Name, sex, element, birth, request.JobId);
     }
 
     // Stats 是有效值（裸點 + 裝備），BaseStats 是裸點

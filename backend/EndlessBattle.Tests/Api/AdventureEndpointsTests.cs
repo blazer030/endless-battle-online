@@ -392,6 +392,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
                 .AddAsync(character!.Id, "warrior", 0, 300, CancellationToken);
         }
 
+        // 沒穿裝備物防 0，測試雪精兩下就打倒新角色、倒下回城會補滿 SP；把 HP 拉高，SP 才看得出技能的消耗
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 5000, BaseMaxHealthPoints = 5000 });
         (await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken)).EnsureSuccessStatusCode();
         (await client.PutAsJsonAsync("/api/skills/slots", new { slots = new[] { new { slot = 1, skillId = "burst" } } }, CancellationToken))
             .EnsureSuccessStatusCode();
@@ -421,14 +423,15 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, body.GetProperty("summary").GetProperty("skillsCast").GetInt32());
     }
 
+    // 測試戰士力量 15、樂手力量 10：同樣的種子，戰士的最大一擊比較重
     [Fact]
     public async Task Advance_UsesCharacterStats()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var strong = await factory.CreateAuthenticatedClientAsync();
         var weak = await factory.CreateAuthenticatedClientAsync();
-        (await strong.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"力士{Random.Shared.Next(100000, 999999)}", strength: 7, intelligence: 1, life: 1, agility: 1))).EnsureSuccessStatusCode();
-        (await weak.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"命士{Random.Shared.Next(100000, 999999)}", strength: 1, intelligence: 1, life: 7, agility: 1))).EnsureSuccessStatusCode();
+        (await strong.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"力士{Random.Shared.Next(100000, 999999)}", jobId: "warrior"))).EnsureSuccessStatusCode();
+        (await weak.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"樂士{Random.Shared.Next(100000, 999999)}", jobId: "bard"))).EnsureSuccessStatusCode();
         // 新角色先住宿 10 秒，15 秒才打得到第一場
         factory.Clock.Advance(TimeSpan.FromSeconds(15));
 

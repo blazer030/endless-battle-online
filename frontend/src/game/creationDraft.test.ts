@@ -85,7 +85,6 @@ test("CreationDraft_ReadyOnlyWhenAllSixRowsFilled", () => {
     birth: 2,
     element: 3,
     jobId: "job-7",
-    allocation: { strength: 1, intelligence: 7, life: 1, agility: 1 },
   })
 })
 

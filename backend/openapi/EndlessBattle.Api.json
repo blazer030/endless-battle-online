@@ -2817,8 +2817,7 @@
           "sex",
           "element",
           "birth",
-          "jobId",
-          "allocation"
+          "jobId"
         ],
         "type": "object",
         "properties": {
@@ -2853,16 +2852,6 @@
             "type": [
               "null",
               "string"
-            ]
-          },
-          "allocation": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/StatAllocationRequest"
-              }
             ]
           }
         }
@@ -6347,45 +6336,6 @@
           },
           "rolled": {
             "$ref": "#/components/schemas/StatBonusResponse"
-          }
-        }
-      },
-      "StatAllocationRequest": {
-        "required": [
-          "strength",
-          "intelligence",
-          "life",
-          "agility"
-        ],
-        "type": "object",
-        "properties": {
-          "strength": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "intelligence": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "life": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "agility": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
           }
         }
       },

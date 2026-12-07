@@ -20,22 +20,18 @@ public class CharacterFactoryTests
     private static readonly JobDefinition Warrior = new("warrior", "戰士", 1, null, 1, 0, [], BaseStat.Strength, Growth, new JobStartingValues(350, 60));
     private static readonly JobDefinition Berserker = new("berserker", "狂戰士", 2, "warrior", 30, 3500, [new StatRequirement(BaseStat.Strength, 60)], BaseStat.Strength, Growth, null);
 
-    private static CreateCharacterCommand Command(
-        StatAllocation? allocation = null,
-        int sex = 2,
-        int element = 3,
-        int birth = 4) =>
-        new("墨客", sex, element, birth, "warrior", allocation ?? new StatAllocation(4, 2, 3, 1));
+    private static CreateCharacterCommand Command(int sex = 2, int element = 3, int birth = 4) =>
+        new("墨客", sex, element, birth, "warrior");
 
     private static Character Create(CreateCharacterCommand command, JobDefinition? job = null) =>
         CharacterFactory.Create(AccountId, command, job ?? Warrior, StartingPlaceId, StartingSubPlace, Now);
 
     [Fact]
-    public void Create_AppliesAllocationAndDefaults()
+    public void Create_AppliesDefaults()
     {
         var character = Create(Command());
 
-        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 12, Agility: 11, Spirit: 10), character.Base);
+        Assert.Equal(new BaseStats(Strength: 15, Intelligence: 10, Agility: 10, Spirit: 10), character.Base);
         Assert.Equal(2000, character.Money);
         Assert.Equal(1, character.Level);
         Assert.Equal(1000, character.NextLevelExperience);
@@ -65,6 +61,19 @@ public class CharacterFactoryTests
         Assert.Equal((health, mana, health, mana), (character.HealthPoints, character.ManaPoints, character.BaseMaxHealthPoints, character.BaseMaxManaPoints));
     }
 
+    // 規格 character-creation-rules「starting values per job」：四項各 10，主能力 15
+    [Theory]
+    [InlineData("job-6", 15, 10, 10, 10)]
+    [InlineData("job-7", 10, 15, 10, 10)]
+    [InlineData("job-8", 10, 10, 15, 10)]
+    [InlineData("job-9", 10, 10, 10, 15)]
+    public void Create_GivesTenToEachStatAndFifteenToTheMainStat(string jobId, int strength, int intelligence, int agility, int spirit)
+    {
+        var character = Create(Command(), OfficialContent.GetJob(jobId));
+
+        Assert.Equal(new BaseStats(strength, intelligence, agility, spirit), character.Base);
+    }
+
     // 起始地由呼叫端從內容檔傳入：1 中央平原、子地區 1 香茅綠地
     [Fact]
     public void Factory_StartsAtCentralPlainsSubOne()
@@ -73,39 +82,6 @@ public class CharacterFactoryTests
 
         Assert.Equal(1, character.PlaceId);
         Assert.Equal(1, character.SubPlace);
-    }
-
-    [Fact]
-    public void Create_RejectsAllocationOverTen()
-    {
-        Assert.Equal("POINTS_NOT_SPENT", Assert.Throws<CharacterCreationException>(() => Create(Command(new StatAllocation(4, 3, 3, 1)))).Reason);
-    }
-
-    [Fact]
-    public void Create_RejectsAllocationThatOverflows()
-    {
-        Assert.Throws<CharacterCreationException>(() => Create(Command(new StatAllocation(int.MaxValue, int.MaxValue, 1, 1))));
-    }
-
-    [Theory]
-    [InlineData(0, 3, 3, 3)]
-    [InlineData(3, 0, 3, 3)]
-    [InlineData(3, 3, 0, 3)]
-    [InlineData(3, 3, 3, 0)]
-    [InlineData(-1, 4, 4, 3)]
-    public void Create_RejectsZeroInAnyStat(int str, int smart, int life, int agi)
-    {
-        Assert.Equal("STAT_BELOW_ONE", Assert.Throws<CharacterCreationException>(() => Create(Command(new StatAllocation(str, smart, life, agi)))).Reason);
-    }
-
-    [Theory]
-    [InlineData(1, 1, 1, 3)]
-    [InlineData(4, 2, 3, 2)]
-    public void Create_RejectsUnspentPoints(int str, int smart, int life, int agi)
-    {
-        var exception = Assert.Throws<CharacterCreationException>(() => Create(Command(new StatAllocation(str, smart, life, agi))));
-
-        Assert.Equal("POINTS_NOT_SPENT", exception.Reason);
     }
 
     [Theory]

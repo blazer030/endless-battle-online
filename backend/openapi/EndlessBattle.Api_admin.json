@@ -1125,7 +1125,6 @@
       },
       "BalanceAssumptions": {
         "required": [
-          "allocation",
           "seed",
           "simulatedHours",
           "skillLevel",
@@ -1137,9 +1136,6 @@
         ],
         "type": "object",
         "properties": {
-          "allocation": {
-            "$ref": "#/components/schemas/StatAllocation"
-          },
           "seed": {
             "type": "integer",
             "format": "int32"
@@ -3158,33 +3154,6 @@
           "AfterHit",
           "RoundEnd"
         ]
-      },
-      "StatAllocation": {
-        "required": [
-          "strength",
-          "intelligence",
-          "life",
-          "agility"
-        ],
-        "type": "object",
-        "properties": {
-          "strength": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "intelligence": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "life": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "agility": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
       }
     }
   },

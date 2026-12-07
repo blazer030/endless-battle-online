@@ -98,15 +98,9 @@ test("CharacterConverter_IgnoresUnknownFields", () => {
   expect(character.healthPoints).toBe(300)
 })
 
-test("CreateCharacterConverter_SendsCompleteAllocationNames", () => {
+// 規格「Creation choices」：建角只送名字、性別、屬性、出身、職業，不再配點
+test("CreateCharacterConverter_SendsNoAllocation", () => {
   expect(
-    CreateCharacterConverter.toDto({
-      name: "墨客",
-      sex: 1,
-      element: 3,
-      birth: 1,
-      jobId: "job-6",
-      allocation: { strength: 1, intelligence: 1, life: 1, agility: 7 },
-    }).allocation,
-  ).toEqual({ strength: 1, intelligence: 1, life: 1, agility: 7 })
+    CreateCharacterConverter.toDto({ name: "墨客", sex: 1, element: 3, birth: 1, jobId: "job-6" }),
+  ).toEqual({ name: "墨客", sex: 1, element: 3, birth: 1, jobId: "job-6" })
 })

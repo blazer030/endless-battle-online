@@ -74,7 +74,7 @@ export const previewStats = ({ allocation }: CreationDraft) => {
 }
 
 export const toCommand = (draft: CreationDraft): CreateCharacterCommand => {
-  const { name, sex, birth, element, jobId, allocation } = draft
+  const { name, sex, birth, element, jobId } = draft
   if (
     name === null ||
     sex === null ||
@@ -84,5 +84,5 @@ export const toCommand = (draft: CreationDraft): CreateCharacterCommand => {
     !isReady(draft)
   )
     throw new Error("登記證還沒填完")
-  return { name, sex, birth, element, jobId, allocation }
+  return { name, sex, birth, element, jobId }
 }
