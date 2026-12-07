@@ -163,6 +163,26 @@ describe("matchupTable", () => {
     expect(best("damagePerSecond")).toEqual([["sorcerer"], []])
   })
 
+  it("marks every cell that displays the best value", () => {
+    const report: BalanceReport = {
+      ...official,
+      matchups: [
+        matchup(1, "平原", "warrior", "戰士", { winRate: 1, damagePerSecond: 30.04 }),
+        matchup(1, "平原", "sorcerer", "術士", { winRate: 0.9957, damagePerSecond: 29.96 }),
+        matchup(1, "平原", "thief", "盜賊", { winRate: 0.5, damagePerSecond: 12 }),
+      ],
+    }
+
+    const best = (metric: Parameters<typeof matchupTable>[1]) =>
+      matchupTable(report, metric)
+        .rows[0].cells.filter((cell) => cell.best)
+        .map((cell) => cell.key)
+
+    // 都顯示 100%、30.0
+    expect(best("winRate")).toEqual(["warrior", "sorcerer"])
+    expect(best("damagePerSecond")).toEqual(["warrior", "sorcerer"])
+  })
+
   it("marks cells that differ from the compared report", () => {
     const baseline: BalanceReport = {
       ...official,

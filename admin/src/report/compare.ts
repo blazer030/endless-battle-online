@@ -72,9 +72,11 @@ const distinctBy = <T>(items: readonly T[], key: (item: T) => string) => [
   ...new Map(items.map((item) => [key(item), item])).values(),
 ]
 
-// 比大小用的數字；沒損血（∞）算最大
-const matchupNumber = (row: MatchupRow, metric: MatchupMetric) =>
-  metric === "roundsSurvived" ? (row.roundsSurvived ?? Infinity) : row[metric]
+// 用畫面上顯示的值比大小，顯示一樣的格子一起標；沒損血（∞）算最大
+const displayedNumber = (row: MatchupRow, metric: MatchupMetric) => {
+  const shown = formatMatchup(row, metric)
+  return shown === "∞" ? Infinity : Number.parseFloat(shown)
+}
 
 // 職業對照：一列一個地區、一格一個職業，一次看一個指標；每列最高的格子標 best，整列一樣時不標
 export function matchupTable(
@@ -99,7 +101,7 @@ export function matchupTable(
       ],
       cells: bestMarked(
         report.matchups.filter((row) => row.placeId === place.placeId),
-        (row) => matchupNumber(row, metric),
+        (row) => displayedNumber(row, metric),
       ).map(({ item: row, best }) => ({
         ...compare(
           row.jobId,
