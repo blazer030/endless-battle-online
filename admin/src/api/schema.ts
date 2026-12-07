@@ -1224,12 +1224,15 @@ export interface components {
             /** Format: int32 */
             maxReportedLevel: number;
             skillLevel: components["schemas"]["BalanceSkillLevel"];
+            /** Format: int32 */
+            duelsPerMonster: number;
         };
         BalanceReport: {
             assumptions: components["schemas"]["BalanceAssumptions"];
             shopLevels: number[];
             wearLevels: components["schemas"]["WearLevelRow"][];
             adventures: components["schemas"]["AdventureRow"][];
+            matchups: components["schemas"]["MatchupRow"][];
         };
         /** @enum {unknown} */
         BalanceSkillLevel: "First" | "Max";
@@ -1397,6 +1400,23 @@ export interface components {
             stat: components["schemas"]["ContentStat"];
             /** Format: int32 */
             minimum: number;
+        };
+        MatchupRow: {
+            /** Format: int32 */
+            placeId: number;
+            placeName: string;
+            restricted: boolean;
+            /** Format: int32 */
+            level: number;
+            jobId: string;
+            jobName: string;
+            equipmentShopLevels: number[];
+            /** Format: double */
+            winRate: number;
+            /** Format: double */
+            damagePerSecond: number;
+            /** Format: double */
+            roundsSurvived: null | number;
         };
         MissionSummaryRecord: {
             id: string;

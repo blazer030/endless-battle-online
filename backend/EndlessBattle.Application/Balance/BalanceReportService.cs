@@ -41,10 +41,11 @@ public sealed class BalanceReportService
         var shopLevels = equipment.Select(item => item.ShopLevel).Distinct().Order().ToList();
 
         return new BalanceReport(
-            new BalanceAssumptions(Allocation, Seed, SimulatedHours, MaxReportedLevel, options.SkillLevel),
+            new BalanceAssumptions(Allocation, Seed, SimulatedHours, MaxReportedLevel, options.SkillLevel, options.DuelsPerMonster),
             shopLevels,
             WearLevels(content, jobs, equipment, shopLevels),
-            Adventures(content, jobs, equipment, options.SkillLevel));
+            Adventures(content, jobs, equipment, options.SkillLevel),
+            Matchups(content, jobs, equipment, options));
     }
 
     private static List<WearLevelRow> WearLevels(
@@ -113,6 +114,80 @@ public sealed class BalanceReportService
         }
 
         return rows;
+    }
+
+    private static List<MatchupRow> Matchups(
+        IGameContent content, IReadOnlyList<JobDefinition> jobs, IReadOnlyList<ItemDefinition> equipment, BalanceReportOptions options)
+    {
+        var rows = new List<MatchupRow>();
+        foreach (var place in content.AllPlaces)
+        {
+            var monsters = content.MonstersOf(place.Id);
+            if (monsters.Count == 0)
+            {
+                continue;
+            }
+
+            var level = Math.Max(1, place.Recommended.Minimum);
+            foreach (var job in jobs)
+            {
+                var character = ReferenceAt(content, job, place, level);
+                var gear = BestWearable(character, equipment);
+                var skills = Loadout(content.SkillsOf(job.Id), options.SkillLevel);
+                var duels = Duel(character, gear, skills, DuelMonsters(monsters, character), options.DuelsPerMonster);
+                rows.Add(new MatchupRow(
+                    place.Id,
+                    place.Name,
+                    place.Restricted,
+                    level,
+                    job.Id,
+                    job.Name,
+                    gear.Select(item => item.ShopLevel).ToList(),
+                    duels.WinRate,
+                    duels.DamagePerSecond,
+                    duels.RoundsSurvived));
+            }
+        }
+
+        return rows;
+    }
+
+    // 沒有進行中任務時，第一個子地區擲任何骰點都可能遇到的怪（沒有子地區就是全部）；NPC 不戰鬥，不算
+    private static List<MonsterDefinition> DuelMonsters(IReadOnlyList<MonsterDefinition> monsters, Character character)
+    {
+        var encountered = Enumerable.Range(0, 101)
+            .SelectMany(roll => MonsterPool.Candidates(monsters, character.PlaceId, character.SubPlace, roll))
+            .ToHashSet();
+        return monsters.Where(monster => !monster.Npc && encountered.Contains(monster)).ToList();
+    }
+
+    // 每隻怪各打固定場數，每場都滿 HP、滿 SP 開打；不帶補給、寵物，不逃跑，技能的金錢消耗不限；一格用一個固定種子
+    private static DuelTotals Duel(
+        Character character, IReadOnlyList<ItemDefinition> gear, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
+    {
+        var bonus = new EquipmentBonus(gear.Aggregate(StatBonus.Zero, (total, item) => total + item.Bonus));
+        var derived = DerivedStats.From(character.Base, bonus);
+        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, bonus);
+        var random = new SeededRandom(Seed);
+        int duels = 0, wins = 0, rounds = 0;
+        long damage = 0, healthPointsLost = 0;
+        var seconds = 0.0;
+        foreach (var monster in monsters)
+        {
+            for (var duel = 0; duel < duelsPerMonster; duel++)
+            {
+                var outcome = WogBattle.Run(
+                    player, CombatantState.From(monster), character.Settings.Attack, skills, supply: null, random, pet: null, monsterSkills: monster.Skills);
+                duels++;
+                wins += outcome.Winner == CombatSide.Player ? 1 : 0;
+                damage += outcome.DamageDealtToMonster;
+                seconds += outcome.DurationSeconds;
+                healthPointsLost += Math.Max(0, player.MaxHealthPoints - outcome.Player.HealthPoints);
+                rounds += outcome.Rounds;
+            }
+        }
+
+        return new DuelTotals(duels, wins, damage, seconds, healthPointsLost, rounds, player.MaxHealthPoints);
     }
 
     private static AdventureResult Simulate(

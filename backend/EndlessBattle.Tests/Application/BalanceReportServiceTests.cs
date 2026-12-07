@@ -116,6 +116,73 @@ public class BalanceReportServiceTests
             row => Assert.Equal(JsonSerializer.Serialize(row.WithoutSkills), JsonSerializer.Serialize(row.WithSkills)));
     }
 
+    // 戰士的被動技能「硬甲」改成每次都讓怪物暈眩，測試平原的怪 HP 降到 5：怪物一下都打不到戰士，而且一定被打倒
+    [Fact]
+    public void Matchups_WinRateIsOneAndRoundsSurvivedIsAbsentAgainstAHarmlessMonster()
+    {
+        using var directories = new AdminContentDirectories();
+        Edit(directories, "skills.json", root =>
+        {
+            var ironSkin = root["skills"]!.AsArray().Single(skill => skill!["id"]!.GetValue<string>() == "iron-skin")!;
+            foreach (var level in ironSkin["levels"]!.AsArray())
+            {
+                level!["effects"] = new JsonArray(new JsonObject { ["kind"] = "Stun", ["chance"] = 100, ["rounds"] = 0 });
+            }
+        });
+        Edit(directories, "monsters.json", root =>
+        {
+            foreach (var monster in root["monsters"]!.AsArray().Where(monster => monster!["placeId"]!.GetValue<int>() == 1))
+            {
+                monster!["hp"] = 5;
+            }
+        });
+
+        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5));
+
+        var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
+        Assert.Equal(1, plain.WinRate);
+        Assert.True(plain.DamagePerSecond > 0);
+        Assert.Null(plain.RoundsSurvived);
+    }
+
+    // 規格 Example「damage per second」
+    [Fact]
+    public void Matchups_DamagePerSecondIsTotalDamageOverTotalBattleSeconds()
+    {
+        var duels = new DuelTotals(Duels: 10, Wins: 10, DamageDealt: 12_000, Seconds: 300, HealthPointsLost: 0, Rounds: 50, MaxHealthPoints: 500);
+
+        Assert.Equal(40, duels.DamagePerSecond);
+    }
+
+    // 規格 Example「rounds survived」
+    [Fact]
+    public void Matchups_RoundsSurvivedIsMaxHealthOverAverageLossPerRound()
+    {
+        var duels = new DuelTotals(Duels: 10, Wins: 4, DamageDealt: 3_000, Seconds: 400, HealthPointsLost: 2_000, Rounds: 80, MaxHealthPoints: 500);
+
+        Assert.Equal(20, duels.RoundsSurvived);
+    }
+
+    [Fact]
+    public void Matchups_ReferenceCharacterStartsAtThePlacesRecommendedMinimum()
+    {
+        var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5));
+
+        // 4 個有怪物的地區 × 4 個初階職業
+        Assert.Equal(16, report.Matchups.Count);
+        var cave = report.Matchups.Single(row => row.PlaceId == 2 && row.JobId == "warrior");
+        Assert.Equal(6, cave.Level);
+        Assert.Equal([1, 1], cave.EquipmentShopLevels);
+    }
+
+    private static void Edit(AdminContentDirectories directories, string file, Action<JsonObject> change)
+    {
+        var path = Path.Combine(directories.Official, file);
+        var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        change(root);
+        File.WriteAllText(path, ContentFileFormatter.Format(root));
+    }
+
     private static IReadOnlyList<AdventureRow> Warrior(BalanceReport report) => report.Adventures.Where(row => row.JobId == "warrior").ToList();
 
     private static IReadOnlyList<int?> StrengthLevels(BalanceReport report, string jobId) =>
