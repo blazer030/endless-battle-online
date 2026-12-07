@@ -15,9 +15,9 @@ The admin console SHALL offer an action that saves the official content's report
 
 #### Scenario: Changed cell is marked
 
-- **GIVEN** the official report gives warrior a wear level of 8 for one shop level and the draft report gives 10, and all other cells are equal
+- **GIVEN** the official report gives warrior a win rate of 40% in one place and the draft report gives 55%, and all other cells are equal
 - **WHEN** the developer opens the report page
-- **THEN** that cell shows "8 → 10" and is marked, and no other cell is marked
+- **THEN** that cell shows "40% → 55%" and is marked, and no other cell is marked
 
 #### Scenario: Choose a stat profile
 

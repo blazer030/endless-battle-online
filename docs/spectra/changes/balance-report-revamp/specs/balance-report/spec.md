@@ -127,3 +127,11 @@ The system SHALL keep at most one report baseline in a file inside the repositor
 
 - **WHEN** a baseline has been saved and the official content changes afterwards
 - **THEN** `GET /admin/reports/baseline` still returns the report that was saved
+
+## REMOVED Requirements
+
+### Requirement: Wear levels
+
+**Reason**: The table answers how many levels a job needs before it can wear each shop tier, which is a question about equipment and resources, not about job balance; the reference character of this report wears no equipment.
+
+**Migration**: The report no longer returns wear levels or shop levels. There is no replacement in this change; a report about equipment and resources will be proposed separately when it is needed.

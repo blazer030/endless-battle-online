@@ -33,7 +33,7 @@
 
 - 不改任何公式、能力值、內容數值，不重調怪物。
 - 不做「超出範圍就不過」的自動檢查。界線的數字要等看過第一份報告才定得出來；等第三段新公式有了第一版數字，再用另一個變更加上去。
-- 不改穿戴等級表（它的能力項目寫死四項，第二段改能力值時一起處理）。
+- 不保留穿戴等級表，也不在這次用別的方式取代它；之後要看裝備與資源分配再另外做。
 - 不量子地區：仍然只量每個地區的第一個子地區、推薦等級下限，跟現在的報告一致，基準才比得起來。
 - 不動遊戲前端。
 
@@ -74,11 +74,17 @@
 - HP、MP 照現行規則由這份能力值算（`DerivedStats.From`，零裝備），每場滿血滿魔。
 - 技能照舊帶該職業的技能；進階職業跟初階用同一份能力值。角色的等級欄位填 L（只影響規則裡看等級的地方，例如經驗），不影響能力值。
 - **能力敏感度固定用 `balanced`**，不跟著請求的 `statProfile` 變：平均分配時每項能力起點相同，+10% 才比得出哪一項有用。
-- 穿戴等級表不動，它本來就是「幾級穿得上」的表。
+- 穿戴等級表拿掉，見「拿掉穿戴等級表」。
 
 T 的算法、偏重給一半、敏感度固定用平均，都是 Claude 的決定。
 
 **預期會看到的結果**：現行公式下戰鬥幾乎不看職業（攻防命中全由能力值決定，職業只差在技能），所以同能力值、不穿裝備時各職業的數字會很接近，技能 Lv1 時更接近。另外怪物的數值是照有裝備的玩家填的，不穿裝備時勝率會普遍很低。這兩點都是基準要呈現的事實，不是報告壞掉；這個階段要看的是每秒傷害與能撐幾回合，勝率要等第三段重調怪物後才有意義。
+
+### 拿掉穿戴等級表
+
+**Supersedes**: balance-report-revamp / 參考角色不穿裝備、同一個地區所有職業用同一份能力值（其中「穿戴等級表不動」一句）
+
+使用者 2026-12-07：「先不要用穿戴等級那張表好了，我覺得那個也比較像是資源分配的事了」。報告不再有 `wearLevels` 與 `shopLevels`，`assumptions.maxReportedLevel` 一起拿掉；報告頁沒有「穿戴等級」分頁。只為這張表存在的程式與測試一併刪除。總點數 T 仍要用到「職業到某等級的能力期望值」，那段算法留著。
 
 ### 每小時經驗沿用冒險模擬
 
@@ -116,7 +122,7 @@ T 的算法、偏重給一半、敏感度固定用平均，都是 Claude 的決�
 
 ### 報告頁改成樞紐表並可跟基準比
 
-- 分頁順序：職業對照、能力敏感度、穿戴等級。
+- 分頁順序：職業對照、能力敏感度。
 - 上方多一個「能力分配」選擇（平均／偏力量／偏智力……，選項由報告給的 `assumptions.statProfiles` 產生），換了就重新請求報告與基準。
 - 職業對照：一列一個地區（名稱、禁區標記、能力總點數），一欄一個職業，上方選一個指標（勝率／每秒傷害／能撐幾回合／每小時經驗），一次只看一個；每列最高的那一格加粗。
 - 能力敏感度：一列一個職業，一欄一項能力，上方選指標（每秒傷害／能撐幾回合／勝率）；格子顯示帶正負號的百分比（勝率是百分點）。
@@ -143,7 +149,7 @@ T 的算法、偏重給一半、敏感度固定用平均，都是 Claude 的決�
 
 **行為**
 
-- `POST /admin/reports` 回傳的 `BalanceReport` 是：`assumptions`、`shopLevels`、`wearLevels`（不變）、`matchups`、`sensitivities`。
+- `POST /admin/reports` 回傳的 `BalanceReport` 是：`assumptions`、`matchups`、`sensitivities`（沒有 `shopLevels`、`wearLevels`）。
 - `POST /admin/reports` 的請求多 `statProfile`（字串，省略為 `balanced`；不在清單裡的值回 400）。
 - `matchups` 每筆：`placeId`、`placeName`、`restricted`、`statTotal`、`jobId`、`jobName`、`winRate`（0～1）、`damagePerSecond`、`roundsSurvived`（可為 null）、`expPerHour`。有怪物的每個地區 × 每個職業各一筆，順序是地區（內容順序）再職業（內容順序）。
 - `sensitivities` 每筆：`jobId`、`jobName`、`stat`（`BaseStatCode` 的代碼）、`damagePerSecondChange`、`roundsSurvivedChange`（兩者是比例，可為 null）、`winRateChange`（差值，可為 null）。每個職業 × `BaseStat` 每一項各一筆。
@@ -171,7 +177,7 @@ T 的算法、偏重給一半、敏感度固定用平均，都是 Claude 的決�
 **範圍**
 
 - 範圍內：報告的計算與型別、基準的存取、admin 兩個 endpoint、報告頁、OpenAPI 與 `schema.ts` 重新產生、第一份基準檔。
-- 範圍外：`WogBattle`、`AdventureSimulator` 與任何公式；`backend/content/`；穿戴等級的算法；遊戲前端；自動界線檢查。
+- 範圍外：`WogBattle`、`AdventureSimulator` 與任何公式；`backend/content/`；遊戲前端；自動界線檢查。
 - 做法：先加新欄位（舊的 `adventures` 還在）、後台改用新欄位、最後才刪舊欄位，每一步結束時 build 與測試都要過。
 
 ## Risks / Trade-offs
