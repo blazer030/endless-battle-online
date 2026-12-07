@@ -53,8 +53,8 @@ public sealed record BattleModifiers(
     // 能力倍率最低 0.9，正值四捨五入後仍至少 1，所以不另設下限；倍率為 1 時數值完全不變
     public CombatantState ApplyToCaster(CombatantState caster) => caster with
     {
-        PhysicalDamage = caster.PhysicalDamage?.Scale(this.PhysicalDamage).Add(FlatPhysicalDamage),
-        MagicDamage = caster.MagicDamage?.Scale(this.MagicDamage).Add(FlatMagicDamage),
+        PhysicalDamage = caster.PhysicalDamage?.Scale(this.PhysicalDamage).AddToMaximum(FlatPhysicalDamage, caster.Stability),
+        MagicDamage = caster.MagicDamage?.Scale(this.MagicDamage).AddToMaximum(FlatMagicDamage, caster.Stability),
         PhysicalArmor = Math.Max(0, Scale(caster.PhysicalArmor, this.PhysicalArmor) + FlatPhysicalArmor),
         MagicArmor = Math.Max(0, Scale(caster.MagicArmor, this.MagicArmor) + FlatMagicArmor),
         Agility = Math.Max(1, Scale(caster.Agility, this.Agility) + FlatAgility),
@@ -63,8 +63,8 @@ public sealed record BattleModifiers(
 
     public CombatantState ApplyToOpponent(CombatantState opponent) => opponent with
     {
-        PhysicalDamage = opponent.PhysicalDamage?.Scale(EnemyPhysicalDamage).Add(EnemyFlatPhysicalDamage),
-        MagicDamage = opponent.MagicDamage?.Scale(EnemyMagicDamage).Add(EnemyFlatMagicDamage),
+        PhysicalDamage = opponent.PhysicalDamage?.Scale(EnemyPhysicalDamage).AddToMaximum(EnemyFlatPhysicalDamage, opponent.Stability),
+        MagicDamage = opponent.MagicDamage?.Scale(EnemyMagicDamage).AddToMaximum(EnemyFlatMagicDamage, opponent.Stability),
         PhysicalArmor = Math.Max(0, Scale(opponent.PhysicalArmor, EnemyPhysicalArmor) + EnemyFlatPhysicalArmor),
         MagicArmor = Math.Max(0, Scale(opponent.MagicArmor, EnemyMagicArmor) + EnemyFlatMagicArmor),
         Agility = Math.Max(1, Scale(opponent.Agility, EnemyAgility) + EnemyFlatAgility),

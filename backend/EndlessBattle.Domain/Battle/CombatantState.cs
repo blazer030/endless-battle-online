@@ -31,6 +31,14 @@ public sealed record CombatantState(
 
     public int ArmorPenetration { get; init; }
 
+    // 技能的固定值加在上限後，下限＝上限×穩定度；直接建立的狀態沒有浮動
+    public int Stability { get; init; } = 100;
+
+    // 不分種類的追加傷害照兩個加乘的比例分給兩份
+    public double PhysicalMultiplier { get; init; } = 1;
+
+    public double MagicMultiplier { get; init; } = 1;
+
     // 怪物每場都從滿 HP／SP 開始；兩份的上限是資料的物理、魔法傷害，下限照穩定度
     public static CombatantState From(MonsterDefinition monster)
     {
@@ -54,6 +62,7 @@ public sealed record CombatantState(
             FixedHit = monster.Hit,
             FixedEvasion = monster.Evasion,
             ArmorPenetration = monster.ArmorPenetration ?? 0,
+            Stability = stability,
         };
     }
 

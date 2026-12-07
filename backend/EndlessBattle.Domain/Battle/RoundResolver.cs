@@ -55,12 +55,23 @@ public static class RoundResolver
         var parts = new List<StrikePart>(kinds.Count);
         foreach (var kind in kinds)
         {
-            // 不分種類的追加傷害先全部給第一份
-            var bonusDamage = attackerSkills.PartBonusDamage(kind) + (parts.Count == 0 ? attackerSkills.BonusDamage : 0);
+            var bonusDamage = attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage);
             parts.Add(Part(attacker, defender, kind, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage));
         }
 
         return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
+    }
+
+    // 不分種類的追加傷害：只打一份時全給那一份；兩份都打時照物理、魔法加乘的比例分，魔法拿剩下的
+    private static int AnyKindShare(CombatantState attacker, IReadOnlyList<AttackKind> kinds, AttackKind kind, int bonusDamage)
+    {
+        if (kinds.Count < 2 || bonusDamage == 0)
+        {
+            return bonusDamage;
+        }
+
+        var physical = DerivedStatsRound(bonusDamage * attacker.PhysicalMultiplier / (attacker.PhysicalMultiplier + attacker.MagicMultiplier));
+        return kind == AttackKind.Physical ? physical : bonusDamage - physical;
     }
 
     private static StrikePart Part(

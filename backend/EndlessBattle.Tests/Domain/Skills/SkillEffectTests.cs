@@ -218,6 +218,41 @@ public class SkillEffectTests
     private static SkillCaster AlwaysOn(CombatantState player, params SkillEffect[] effects) =>
         new(player, [new EquippedSkill(Skill(SkillType.Passive, Level(1, [], effects)), 1, 4)]);
 
+    // 爆氣 lv10：物理傷害 +10%，上下限一起乘：158～210 → 174～231
+    [Fact]
+    public void PercentIncrease_ScalesBothBounds()
+    {
+        var warrior = Player() with { PhysicalDamage = new DamageRange(158, 210) };
+
+        var raised = AlwaysOn(warrior, AttackPercent(10)).Current.ApplyToCaster(warrior);
+
+        Assert.Equal(new DamageRange(174, 231), raised.PhysicalDamage);
+    }
+
+    // 固定值加在上限，下限照穩定度重算：穩定度 75、上限 210 加 20 → 230×0.75 = 172.5 → 173～230
+    [Fact]
+    public void AmountIncrease_AddsToMaximumAndRecomputesTheMinimum()
+    {
+        var warrior = Player() with { PhysicalDamage = new DamageRange(158, 210), Stability = 75 };
+
+        var raised = AlwaysOn(warrior, Change(SkillStat.PhysicalDamage, amount: 20)).Current.ApplyToCaster(warrior);
+
+        Assert.Equal(new DamageRange(173, 230), raised.PhysicalDamage);
+    }
+
+    // 舞者（物理加乘 0.3、魔法 0.7）不分種類的追加傷害 100：物理那一份加 30、魔法那一份加 70，都在減傷之前。
+    // 對手護甲 0；擲骰：物理命中 0.0、暴擊 0.99、傷害；魔法暴擊 0.99、傷害、魔法抵抗 0.99 都不成立
+    [Fact]
+    public void BonusDamageOfAnyKind_IsSplitByTheMultipliers()
+    {
+        var dancer = Player() with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100), PhysicalMultiplier = 0.3, MagicMultiplier = 0.7 };
+        var target = Monster() with { PhysicalArmor = 0, MagicArmor = 0 };
+
+        var result = RoundResolver.Strike(dancer, target, [AttackKind.Physical, AttackKind.Magic], new ScriptedRandom(0.99, 0.0), new BattleModifiers(BonusDamage: 100));
+
+        Assert.Equal([130, 170], result.Parts.Select(part => part.Damage));
+    }
+
     [Fact]
     public void Evasion_LowersOpponentHitChance()
     {

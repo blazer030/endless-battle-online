@@ -12,10 +12,10 @@ public sealed record DamageRange(int Minimum, int Maximum)
         ? this
         : new DamageRange(DerivedStats.RoundLikePhp(Minimum * multiplier), DerivedStats.RoundLikePhp(Maximum * multiplier));
 
-    // 固定值的增減：加在兩端，不低於 0
-    public DamageRange Add(int amount) => amount == 0
+    // 固定值的增減：加在上限（不低於 0），下限＝新上限×穩定度
+    public DamageRange AddToMaximum(int amount, int stability) => amount == 0
         ? this
-        : new DamageRange(Math.Max(0, Minimum + amount), Math.Max(0, Maximum + amount));
+        : CombatFormulas.Range(Math.Max(0, Maximum + amount), stability);
 }
 
 // 基礎傷害與兩份的上下限；加乘是 0 的那一份是 null，代表不打那一種

@@ -113,7 +113,7 @@ public class CharacterFactoryTests
     }
 
     // TestCharacters.Default（戰士）：Base (12,12,12,10)、基礎上限 350／91 → 基礎傷害 12×1.2＋12×0.4＝19.2，物理 14～19、
-    // 沒有魔法；沒穿裝備護甲 0；HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始
+    // 沒有魔法；沒穿裝備護甲 0；HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始；穩定度與兩個加乘照職業
     [Fact]
     public void CombatBridge_MapsCharacterToCombatant()
     {
@@ -122,7 +122,12 @@ public class CharacterFactoryTests
         var combatant = CombatBridge.ToCombatant(character, TestJobs.WarriorDamage);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(14, 19), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 12, Spirit: 10, Element: 1, Strength: 12, Intelligence: 12, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(14, 19), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 12, Spirit: 10, Element: 1, Strength: 12, Intelligence: 12, Level: 1)
+            {
+                Stability = 75,
+                PhysicalMultiplier = 1,
+                MagicMultiplier = 0,
+            },
             combatant);
     }
 
@@ -141,6 +146,9 @@ public class CharacterFactoryTests
             new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(23, 30), MagicDamage: null, PhysicalArmor: 9, MagicArmor: 11, Agility: 17, Spirit: 16, Element: 1, Strength: 14, Intelligence: 13, Level: 1)
             {
                 ArmorPenetration = 15,
+                Stability = 75,
+                PhysicalMultiplier = 1,
+                MagicMultiplier = 0,
             },
             combatant);
     }
