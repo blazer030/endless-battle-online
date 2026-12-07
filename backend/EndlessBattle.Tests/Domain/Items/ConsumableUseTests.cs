@@ -189,7 +189,7 @@ public class ConsumableUseTests
         Assert.Equal(0, random.Consumed);
     }
 
-    // 規格範例：喝下 item-2257（物攻 ×1.05、7200 秒）記下道具
+    // 規格範例：喝下 item-2257（物理傷害 ×1.05、7200 秒）記下道具
     [Fact]
     public void Elixir_RecordsTheItem()
     {

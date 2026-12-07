@@ -6,7 +6,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 規格 character-stats：道具的生命、體質、信仰照等值換成 HP 上限 ×25、物防、魔防；能力藥水另有例外
+// 規格 character-stats：道具的生命、體質、信仰照等值換成 HP 上限 ×25、物理護甲、魔法護甲；能力藥水另有例外
 public class OfficialItemStatsTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));

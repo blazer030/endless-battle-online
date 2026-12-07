@@ -155,7 +155,7 @@ public class WogBattleMonsterSkillTests
         var pet = new PetCombatant("小雪", Attack: 100, Magic: 0, Guard: 500, Activation: 35);
 
         // 擲骰：怪物施放 → 先攻玩家 → 玩家命中、不暴擊、傷害 → 怪物落空 → 寵物出擊、物理、命中、不暴擊（寵物不擲傷害）
-        // 怪物物防 50：玩家與寵物的 100 都減傷 50/150 → 67
+        // 怪物物理護甲 50：玩家與寵物的 100 都減傷 50/150 → 67
         var outcome = WogBattle.Run(Player(), Monster() with { PhysicalArmor = 50 }, [], null,
             new ScriptedRandom(LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical),
             pet, monsterSkills: [reduction]);

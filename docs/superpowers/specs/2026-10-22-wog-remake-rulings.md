@@ -11,7 +11,7 @@
 | # | 規則 | 出處 |
 |---|---|---|
 | 1 | 連打時每一下各一個 `AttackEvent`，平均分配在攻方的半回合內（間隔 = 0.4 秒 ÷ 下數，最後一下早於對手出手）；原訂每下 +0.1 秒會超出半回合 | 計畫 5・Global Constraints（第 48 行，執行時裁定） |
-| 2 | 暈眩讓怪物跳過出手時產生 `AttackEvent(Hit=false, Damage=0, Kind=Physical, Stunned=true)`，前端文案「{怪物}暈眩中，無法行動。」 | 計畫 5・Global Constraints（第 48 行） |
+| 2 | 暈眩讓怪物跳過出手時產生 `AttackEvent(Hit=false, Damage=0, Kind=Physical, Stunned=true)`，前端文案「{怪物}暈眩中，無法行動。」（已由 combat-formula-revamp 調整：攻擊事件改帶各份的 `parts`，暈眩時 `parts` 是空的，事件本身沒有 Kind／Hit） | 計畫 5・Global Constraints（第 48 行） |
 | 3 | 選怪沒有候選時，退回該地區的全部怪物 | 計畫 6・Global Constraints（第 17 行，沿用計畫 5 的裁定） |
 | 4 | 移動前先把舊地區推進到現在（`AdventureService.AdvanceAsync`），再寫入新位置，舊地區的戰鬥不會算到新地區 | 計畫 6・Task 5 世界 API（第 162 行） |
 | 5 | ~~綁定物可以存取倉庫（WOG 的綁定只擋贈送）~~ 已作廢：2026-12-02 bag-expansion-rules 拿掉倉庫 | 計畫 7・Task 4 商店、銀行、倉庫（第 156 行） |
@@ -52,7 +52,7 @@ grep 沒有命中。計畫 3 的主題與創角規則依 spec §3、§10，判�
 ### 計畫 6：世界
 
 - 〔設計〕21 個地區的推薦等級表（`wog_area_lv` 遺失），最大值兼作怪物等級上限。— 計畫 6・Global Constraints（第 18 行）
-- 〔設計〕怪物生成公式與角色倍率（普通／坦／速／法／精英），依 WOG 傷害公式 `A·(A/D)−D` 校準為同級 3～6 下擊殺、每下受傷約 HP 的 3～6%。— 計畫 6・Global Constraints（第 29 行）
+- 〔設計〕怪物生成公式與角色倍率（普通／坦／速／法／精英），依 WOG 傷害公式 `A·(A/D)−D` 校準為同級 3～6 下擊殺、每下受傷約 HP 的 3～6%。— 計畫 6・Global Constraints（第 29 行）（傷害公式已由 combat-formula-revamp 取代：職業決定物理／魔法的權重與倍率，護甲減傷，規格 `combat-formulas`）
 - 〔判斷〕自動住宿：開打前 `hp < 15%` 或 `sp < 15%` 就住宿，SP 條件只在有裝備技能時才看（計畫 10 改為玩家可設定，預設值不變）。— 計畫 6・Global Constraints（第 31 行）
 
 ### 計畫 7：道具與經濟
@@ -121,7 +121,7 @@ grep 沒有命中。計畫 3 的主題與創角規則依 spec §3、§10，判�
 
 - 補給門檻放在 `SupplyState` 帶進戰鬥 — 補給判斷只在 Domain 一處 — 無。
 - 逃跑在第 2 回合起、每回合開頭喝完補給後判定；`EscapeEvent` 的時刻是該回合開頭，推進時間計入那一回合 — WOG 在回合尾檢查，結果等價，時間計法與敗北一致 — 時間軸差一回合（0.8 秒）。（已由 battle-pacing 取代：逃跑佔一個動作 0.5 秒）
-- 未定義的攻擊方式回 400 `invalidAttack` — JSON 可以送任意整數 — 多一個錯誤碼。
+- 未定義的攻擊方式回 400 `invalidAttack` — JSON 可以送任意整數 — 多一個錯誤碼。（已由 combat-formula-revamp 取代：攻擊方式由職業決定，設定沒有這個欄位，錯誤碼已移除）
 - 改設定時先以舊設定結算再寫入，兩筆交易、以版本鎖保護（同 `WorldService.MoveAsync`） — 沿用既有模式 — 兩步之間有並行寫入時回 409，玩家重送即可。
 - 逃跑時舞台加 `monsterFade` 效果 — 既有敗北效果沒有淡出 — 無。
 

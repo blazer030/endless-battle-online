@@ -121,7 +121,7 @@ public class MercenarySimulatorTests
         var rock = Monster("rock", hp: 60, at: 40, df: 1000);
         var half = Full with { ExperiencePercent = 50 };
 
-        // 力量、敏捷 0 → 每下 1 點；穿物防 1000 的裝備，rock 每下 6、滿血 350 撐過 40 回合，打到超限
+        // 力量、敏捷 0 → 每下 1 點；穿物理護甲 1000 的裝備，rock 每下 6、滿血 350 撐過 40 回合，打到超限
         var feeble = Hero() with { Base = Hero().Base with { Strength = 0, Agility = 0 } };
         var run = Run(feeble, Contract(10, Now), half, monsters: [rock], equipment: new EquipmentBonus(StatBonus.Zero with { Defense = 1000 }));
 

@@ -23,7 +23,7 @@ internal static class EnhancementJson
         json is null ? [] : JsonSerializer.Deserialize<List<StoredSocket>>(json, Options)!.Select(socket => socket.ToDomain()).ToList();
 
     // 寫入只用新鍵；讀取也認得能力值七改四之前的鍵，照內容的換算規則併入：
-    // 生命 ×25 併入 HP 上限、體質併入物防、信仰併入魔防、魅力（au）改叫精神
+    // 生命 ×25 併入 HP 上限、體質併入物理護甲、信仰併入魔法護甲、魅力（au）改叫精神
     private sealed record StoredStatBonus(
         [property: JsonPropertyName("str")] int Str,
         [property: JsonPropertyName("smart")] int Smart,

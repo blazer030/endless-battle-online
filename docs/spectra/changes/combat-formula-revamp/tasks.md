@@ -55,5 +55,5 @@
 
 ## 8. 收尾
 
-- [ ] 8.1 清理：`grep -rnE "playerPreferred|InvalidAttack|ChanceByStat|CriticalCap|物攻|魔攻|物防|魔防" backend frontend/src admin/src --include='*.cs' --include='*.ts' --include='*.tsx'` 的結果逐筆分類寫進回報，只留舊 migration、基準檔與刻意保留的測試；`CLAUDE.md` 與 `docs/` 提到舊算式的地方更新。 [after: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 6.4]
+- [x] 8.1 清理：`grep -rnE "playerPreferred|InvalidAttack|ChanceByStat|CriticalCap|物攻|魔攻|物防|魔防" backend frontend/src admin/src --include='*.cs' --include='*.ts' --include='*.tsx'` 的結果逐筆分類寫進回報，只留舊 migration、基準檔與刻意保留的測試；`CLAUDE.md` 與 `docs/` 提到舊算式的地方更新。 [after: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 6.4]
 - [ ] 8.2 `./scripts/check.sh` exit code 0。 [after: 8.1]

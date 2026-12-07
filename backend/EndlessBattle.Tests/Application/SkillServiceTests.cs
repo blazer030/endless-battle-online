@@ -125,7 +125,7 @@ public class SkillServiceTests
     public async Task Learn_Throws_WhenNoCharacter_EvenIfSkillUnknown() =>
         await Assert.ThrowsAsync<NotFoundException>(() => service.LearnAsync(AccountId, "no-such-skill", CancellationToken));
 
-    // 效果文字取目前等級的數值：burst 升到 lv2 → 機率 50%、SP 8、物攻 +2%；下一級是 lv3
+    // 效果文字取目前等級的數值：burst 升到 lv2 → 機率 50%、SP 8、物理傷害 +2%；下一級是 lv3
     [Fact]
     public async Task Learn_RaisingAnActive_UpdatesItsSummary()
     {

@@ -324,7 +324,7 @@ public class SkillEffectTests
     [Fact]
     public void Scaling_UsesSpirit()
     {
-        // 力量之舞：物攻 + 精神×5%；精神 100 → +5
+        // 力量之舞：物理傷害 + 精神×5%；精神 100 → +5
         var player = Player(at: 200) with { Spirit = 100 };
         var caster = AlwaysOn(player, Change(SkillStat.PhysicalDamage, scaling: [new SkillScaling(SkillScalingBasis.Spirit, 0.05)]));
 
@@ -426,7 +426,7 @@ public class SkillEffectTests
     [Fact]
     public void ChanceCoversAllEffects()
     {
-        // 施毒：機率 25% 擲 20，對手物攻降低與持續傷害兩個效果都生效
+        // 施毒：機率 25% 擲 20，對手物理傷害降低與持續傷害兩個效果都生效
         var skill = Skill(SkillType.Active, Level(1, [Chance(25)],
         [
             Change(SkillStat.PhysicalDamage, percent: -8, target: SkillTarget.Opponent) with { Rounds = 3 },
@@ -566,7 +566,7 @@ public class SkillEffectTests
     [Fact]
     public void StatAbove_BlocksWhenLower()
     {
-        // 劍雨：魔攻比對手高才發動；50 對 60 不發動、不扣 SP、不擲骰
+        // 劍雨：魔法傷害比對手高才發動；50 對 60 不發動、不扣 SP、不擲骰
         var skill = Skill(SkillType.Active, Level(1,
             [new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = SkillScalingBasis.MagicDamage }, Chance(40)],
             [AttackPercent(5)], costs: [new SkillCost(SkillCostKind.SkillPoints, 5)]));
@@ -603,7 +603,7 @@ public class SkillEffectTests
     [Fact]
     public void EffectValues_UseResourcesBeforeCost()
     {
-        // 魔力爆發：消耗全部 SP，魔攻 + SP×0.1；SP 300、魔攻 100 → 130，SP 變 0
+        // 魔力爆發：消耗全部 SP，魔法傷害 + SP×0.1；SP 300、魔法傷害 100 → 130，SP 變 0
         var player = Player() with { MagicDamage = Damage.Fixed(100), ManaPoints = 300, MaxManaPoints = 300 };
         var skill = Skill(SkillType.Active, Level(1, [Chance(100)],
             [Change(SkillStat.MagicDamage, scaling: [new SkillScaling(SkillScalingBasis.SkillPoints, 0.1)]) with { Rounds = 1 }],

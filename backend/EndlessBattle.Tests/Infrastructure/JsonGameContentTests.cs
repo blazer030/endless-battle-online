@@ -39,7 +39,7 @@ public class JsonGameContentTests
         Assert.Equal(StatBonus.Zero with { MaxHealthPoints = 90 }, lifeStone.Fixed);
 
         var randomStone = content.GetItem("item-2265").Stone!;
-        // 原本體質 10～21：換成物防
+        // 原本體質 10～21：換成物理護甲
         Assert.Equal(StatBonus.Zero with { Strength = 25, Defense = 10, MaxHealthPoints = 700 }, randomStone.Min);
         Assert.Equal(StatBonus.Zero with { Strength = 40, Defense = 21, MaxHealthPoints = 1900 }, randomStone.Max);
     }

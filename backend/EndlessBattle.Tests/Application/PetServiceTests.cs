@@ -68,7 +68,7 @@ public class PetServiceTests
         Assert.Equal(PetCare.Foods, overview.Foods);
     }
 
-    // 主人的物防、魔防只來自裝備：沒穿裝備時防禦 0，要餵食成功的寵物防禦也設 0
+    // 主人的物理護甲、魔法護甲只來自裝備：沒穿裝備時防禦 0，要餵食成功的寵物理護甲禦也設 0
     [Fact]
     public async Task Feed_ChargesMoneyAndWritesCharacterFirst()
     {

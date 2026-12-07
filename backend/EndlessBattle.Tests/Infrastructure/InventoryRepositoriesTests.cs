@@ -305,7 +305,7 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
         Assert.Equal(new StatBonus(0, 0, 0, 0, 5, 0, 0, 0, MaxHealthPoints: 30), socket.Rolled);
     }
 
-    // 規格「Stored refine bonus with earlier keys」：生命 ×25 併入 HP 上限、體質併入物防、信仰併入魔防、魅力改叫精神
+    // 規格「Stored refine bonus with earlier keys」：生命 ×25 併入 HP 上限、體質併入物理護甲、信仰併入魔法護甲、魅力改叫精神
     private const string EarlierRefineBonus =
         "{\"str\":2,\"smart\":0,\"life\":2,\"vit\":3,\"agi\":0,\"au\":4,\"be\":5,\"at\":3,\"mat\":0,\"df\":1,\"mdf\":0,\"hpMax\":10}";
 

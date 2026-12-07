@@ -44,13 +44,13 @@ public class AdventureSimulatorTests
     // 力量、敏捷 0：物理 0～0，減傷後至少 1 → 每下剛好 1 點
     private static Character Feeble(Character character) => character with { Base = character.Base with { Strength = 0, Agility = 0 } };
 
-    // 跟 rock 耗到超限的角色：每下 1 點，HP 260 撐得住 rock 40 回合（暴擊 60 被物防 1000 減到上限九成 → 每下 6），剩 20
+    // 跟 rock 耗到超限的角色：每下 1 點，HP 260 撐得住 rock 40 回合（暴擊 60 被物理護甲 1000 減到上限九成 → 每下 6），剩 20
     private static Character Holdout() => Feeble(Hero()) with { HealthPoints = 260 };
 
-    // 防禦只來自裝備：耐打的角色穿物防 1000 的裝備，怪物每下只打 1 點
+    // 防禦只來自裝備：耐打的角色穿物理護甲 1000 的裝備，怪物每下只打 1 點
     private static readonly EquipmentBonus Fortress = new(StatBonus.Zero with { Defense = 1000 });
 
-    // 物防 10、魔防 10 的護甲：沿用改版前預設角色（體質、信仰各 10）挨打的算式
+    // 物理護甲 10、魔法護甲 10 的護甲：沿用改版前預設角色（體質、信仰各 10）挨打的算式
     private static readonly EquipmentBonus Armor = new(StatBonus.Zero with { Defense = 10, MagicDefense = 10 });
 
     private static readonly EquippedSkill Burst = new(TestSkills.Create("burst", SkillType.Active), Level: 1, Slot: 1);
@@ -212,7 +212,7 @@ public class AdventureSimulatorTests
         Assert.Equal((Rests: 2, RestCost: 0L, RestPenalties: 0), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
     }
 
-    // brute（hp 60、at 80、df 1000）：玩家暴擊 116 被物防 1000 減到上限九成 → 12，打不死；怪物暴擊 80×1.5 = 120 ≥ 60（穿物防 10 的護甲仍有 111），
+    // brute（hp 60、at 80、df 1000）：玩家暴擊 116 被物理護甲 1000 減到上限九成 → 12，打不死；怪物暴擊 80×1.5 = 120 ≥ 60（穿物理護甲 10 的護甲仍有 111），
     // 玩家先出手（1.0），怪物在 1.5 秒打倒玩家，打完於 2.0。敗場沒有獎勵；住宿跟這場同一次結算，HP 回滿 350
     [Fact]
     public void Adventure_CountsLossWithoutReward()
@@ -227,7 +227,7 @@ public class AdventureSimulatorTests
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
-    // wall（hp 60）第 1 回合只挨 12；怪物暴擊 15 對物防 10 → 9：HP 70 → 61，第 2 回合開頭仍低於 50%，擲 0 逃跑成功；
+    // wall（hp 60）第 1 回合只挨 12；怪物暴擊 15 對物理護甲 10 → 9：HP 70 → 61，第 2 回合開頭仍低於 50%，擲 0 逃跑成功；
     // 61 不低於住宿門檻 52.5，逃跑後不住宿。
     // 逃跑算敗場、沒有任何報酬，但不是死亡（HP 不歸零）；第 1 回合兩下 1.0、1.5，第 2 回合 2.0 逃跑、打完於 2.5，再加場間 5 秒
     [Fact]
@@ -280,7 +280,7 @@ public class AdventureSimulatorTests
         Assert.Equal(468, run.ConsumedSeconds, 6);
     }
 
-    // rock（hp 60、at 40、df 1000）對 Holdout（每下 1 點、HP 260、物防 1000 → 每下挨 6）：40 回合後超限（1 + 80 × 0.5 = 41 秒），rock 剩 20、角色剩 20。
+    // rock（hp 60、at 40、df 1000）對 Holdout（每下 1 點、HP 260、物理護甲 1000 → 每下挨 6）：40 回合後超限（1 + 80 × 0.5 = 41 秒），rock 剩 20、角色剩 20。
     // 累計傷害 40 → round(40 / 1.5) = 27；等級以 5 × 0.6 = 3 計：base 20 → rand(20, 23) = 20；×1.3 = 26；
     // 3 × 26 × 3 × (27/60) × 0.18 = 18.954；未擊殺再 ×0.45 = 8.5293；×2.5 = 21.32325；×2 = 42.6465 → 43。沒有金錢與熟練度、不算敗場
     [Fact]
@@ -494,7 +494,7 @@ public class AdventureSimulatorTests
         Assert.Equal(850, run.Character.HealthPoints);
     }
 
-    // pebble（hp 2、at 1）對穿物防 1000 裝備的 Feeble 角色：雙方每下 1 點（怪物暴擊 2 減傷後至少 1），玩家先攻，第 2 回合擊倒。
+    // pebble（hp 2、at 1）對穿物理護甲 1000 裝備的 Feeble 角色：雙方每下 1 點（怪物暴擊 2 減傷後至少 1），玩家先攻，第 2 回合擊倒。
     // HP 53 ≥ 52.5 不住宿；第 1 回合（1.0、1.5）被打到 52 < 52.5 → 第 2 回合開頭 2.0 喝（+1 → 53）、2.5 擊倒、打完於 3.0。第二場在 8 秒開打，同樣在第 2 回合符合門檻，
     // 但補給只剩 0 → 不喝、以 52 收場（之後低於門檻住宿）
     [Fact]
@@ -781,7 +781,7 @@ public class AdventureSimulatorTests
         Assert.Equal(0, timedOut.Summary.MissionKills);
     }
 
-    // 離線結算跨過 09:00（01:00 UTC）。耐打的角色（物防 1000 的裝備，NextExp 很大避免升級後 HP 門檻上升而住宿）對 hp 2、at 1 的雪精（Feeble 角色）：雙方每下 1 點，
+    // 離線結算跨過 09:00（01:00 UTC）。耐打的角色（物理護甲 1000 的裝備，NextExp 很大避免升級後 HP 門檻上升而住宿）對 hp 2、at 1 的雪精（Feeble 角色）：雙方每下 1 點，
     // 玩家先攻、第 2 回合（2.0 秒）擊倒，打完於 2.5，每場 2.5 + 場間 5 秒 = 7.5 秒。從 00:59:37 起 23 秒 4 場，開打於 0、7.5、15、22.5 秒、
     // 擊倒於開打 + 2 秒：前 3 場擊倒於 00:59:39、46.5、54 計入；第 4 場在 00:59:59.5（重置前）開打、
     // 01:00:01.5（重置後）擊倒，以擊倒的時刻判斷 → 不計
@@ -1289,7 +1289,7 @@ public class AdventureSimulatorTests
         Assert.Equal(omitted.ConsumedSeconds, withNull.ConsumedSeconds);
     }
 
-    // 物攻密藥只在開打時刻落在窗口內的場次生效：打不倒的怪物在超限前累計的傷害變大；已到期的密藥事件與沒喝相同
+    // 物理傷害密藥只在開打時刻落在窗口內的場次生效：打不倒的怪物在超限前累計的傷害變大；已到期的密藥事件與沒喝相同
     [Fact]
     public void Adventure_AttackElixirStrengthensThePlayer()
     {
@@ -1372,7 +1372,7 @@ public class AdventureSimulatorTests
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
-    // 穿護甲、基礎 HP 上限 100（門檻 15）、HP 20 開打不住宿；biter（hp 200）挨一下 115 沒死，暴擊 17 被物防 10 減到 11 回敬讓 HP 掉到 9，第 2 回合被打倒。
+    // 穿護甲、基礎 HP 上限 100（門檻 15）、HP 20 開打不住宿；biter（hp 200）挨一下 115 沒死，暴擊 17 被物理護甲 10 減到 11 回敬讓 HP 掉到 9，第 2 回合被打倒。
     // 打贏後要住宿：住宿從戰鬥結束那一刻開始、等 10 秒，下一個遭遇在結束後 10 秒
     [Fact]
     public void Rest_after_a_won_fight_replaces_the_interval()

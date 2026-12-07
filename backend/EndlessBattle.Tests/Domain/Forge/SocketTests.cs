@@ -40,8 +40,8 @@ public class SocketTests
         Assert.Equal(["HOLE_OCCUPIED"], Socket.CheckInsert(equipment, Sword, 1, Attack));
     }
 
-    // 隨機魔石在鑲嵌當下依力量、智力、敏捷、精神、物攻、魔攻、物防、魔防、HP 上限的順序各擲一次 rand(min, max)，
-    // 結果寫進孔位後固定；前 4 項與物防、魔防範圍是 [0, 0]
+    // 隨機魔石在鑲嵌當下依力量、智力、敏捷、精神、物理攻擊、魔法攻擊、物理護甲、魔法護甲、HP 上限的順序各擲一次 rand(min, max)，
+    // 結果寫進孔位後固定；前 4 項與物理護甲、魔法護甲範圍是 [0, 0]
     [Fact]
     public void Socket_RandomStoneRollsOnce()
     {

@@ -75,7 +75,7 @@ public class BuffsTests
     public void ApplyTo_MultipliesOnlyItsOwnStat(BuffKind kind, int at, int mat, int df, int mdf) =>
         Assert.Equal(Player with { PhysicalDamage = Damage.Fixed(at), MagicDamage = Damage.Fixed(mat), PhysicalArmor = df, MagicArmor = mdf }, Buffs.ApplyTo(Player, [Buff(kind, 1.2)], StartsAt));
 
-    // 規格 inn：Settling after switching rooms——鬥士通鋪（物攻 ×1.05）06:00–10:00、學徒閣樓（經驗 ×1.10）10:00–18:00
+    // 規格 inn：Settling after switching rooms——鬥士通鋪（物理傷害 ×1.05）06:00–10:00、學徒閣樓（經驗 ×1.10）10:00–18:00
     [Theory]
     [InlineData(5, 30, 1.0, 1.0)]
     [InlineData(9, 0, 1.05, 1.0)]

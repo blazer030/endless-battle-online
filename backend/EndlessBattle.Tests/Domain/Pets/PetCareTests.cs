@@ -195,7 +195,7 @@ public class PetCareTests
         Assert.Equal(age, PetCare.Age(pet, Now));
     }
 
-    // 規格 pets：refusals 表（主人物攻 31 時，攻擊 30 的寵物吃中級活力果實會變 34）
+    // 規格 pets：refusals 表（主人的攻擊上限 31 時，攻擊 30 的寵物吃中級活力果實會變 34）
     [Theory]
     [InlineData("fed5SecondsAgo", "TOO_SOON")]
     [InlineData("satiety100", "FULL")]

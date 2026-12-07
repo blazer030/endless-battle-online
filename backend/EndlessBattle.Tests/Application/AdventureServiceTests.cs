@@ -21,7 +21,7 @@ namespace EndlessBattle.Tests.Application;
 
 // 擲骰一律 0.0：遇敵擲骰 0 → 只有 Meet 0 的測試雪精（Lv3、30 血、at 14、mat 8、df 6、agi 9、水、jobExp 12）。
 // 預設角色力量 12、敏捷 12、地屬性 → 物理 14～19：擲 0 先攻、命中、暴擊 → 19×1.5 = 28.5 → 29；地剋水 ×1.2 = 34.8 → 35；
-// 物防 6 減傷 6/41 → 30 ≥ 30，第 1 回合擊倒，雪精不出手。
+// 物理護甲 6 減傷 6/41 → 30 ≥ 30，第 1 回合擊倒，雪精不出手。
 // 第 1 回合 1 秒出手擊倒、1.5 秒打完，再隔 5 秒 → 每場 6.5 秒。獎勵（玩家 Lv1）：經驗 base 11 → rand(11, 14) = 11；×1.3 = 14.3；3 × 14.3 × 3 × 0.18 = 23.166；
 // ×2.5 = 57.915；×2 = 115.83 → 116。金錢擲 0 → 0。熟練度 12
 public class AdventureServiceTests
@@ -321,7 +321,7 @@ public class AdventureServiceTests
         Assert.Equal((4, 4 * 128L), (result.Summary.Wins, result.Summary.Experience));
     }
 
-    // 規格 inn：Settling after switching rooms——鬥士通鋪（物攻）到第 10 秒、之後學徒閣樓（經驗 ×1.10），20 秒後才結算：
+    // 規格 inn：Settling after switching rooms——鬥士通鋪（物理傷害）到第 10 秒、之後學徒閣樓（經驗 ×1.10），20 秒後才結算：
     // 開打 0、6.5 的 2 場經驗 116，13、19.5 的 2 場 128
     [Fact]
     public async Task Advance_UsesEachStayByFightStart()
@@ -544,7 +544,7 @@ public class AdventureServiceTests
         Assert.Equal(new SavedWait("interval", 5, null, null, null), stored!.SavedWait);
     }
 
-    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色力量與敏捷 0（每下 1 點）、HP 260、穿物防 1000 的鎧甲（每下挨 6）：
+    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色力量與敏捷 0（每下 1 點）、HP 260、穿物理護甲 1000 的鎧甲（每下挨 6）：
     // 一場 41 秒超限、HP 剩 20 → 住宿 10 秒。
     // 離線 31 秒、窗口從 1 秒起：0 秒開打的那場與之後的住宿都不在回報的事件裡，存下的仍是那段住宿
     [Fact]
@@ -739,7 +739,7 @@ public class AdventureServiceTests
         Assert.Equal(3, result.Summary.SkillsCast);
     }
 
-    // 裝上測試鐵劍（物理攻擊 8）→ 物理上限 19.2×1.08 = 20.736 → 21：暴擊 21×1.5 = 31.5 → 32；地剋水 ×1.2 = 38.4 → 38；雪精物防 6 減傷 6/44 → 33
+    // 裝上測試鐵劍（物理攻擊 8）→ 物理上限 19.2×1.08 = 20.736 → 21：暴擊 21×1.5 = 31.5 → 32；地剋水 ×1.2 = 38.4 → 38；雪精物理護甲 6 減傷 6/44 → 33
     [Fact]
     public async Task Advance_UsesEquipmentStats()
     {
@@ -840,7 +840,7 @@ public class AdventureServiceTests
         Assert.Empty(await BagAsync(character.Id));
     }
 
-    // 力量、敏捷 0 → 物理 0～0，減傷後至少 1：每下只打雪精 1 點；穿頭盔、鎧甲、手套、鞋子共物防 10，雪精每下十幾點。HP 60／350、SP 25／58。
+    // 力量、敏捷 0 → 物理 0～0，減傷後至少 1：每下只打雪精 1 點；穿頭盔、鎧甲、手套、鞋子共物理護甲 10，雪精每下十幾點。HP 60／350、SP 25／58。
     // 1 秒只開打一場：HP 掉到 52.5 以下的下一回合開頭喝；SP 補滿後 HP 再低也不喝，最後倒下。共喝 2 瓶
     private async Task<Character> AddWeakCharacterAsync(int? agility = null)
     {
@@ -853,7 +853,7 @@ public class AdventureServiceTests
         return character;
     }
 
-    // 防禦只來自裝備：頭盔 2、鎧甲 4、手套 2、鞋子 2，共物防 10（沿用改版前體質 10 的物防）；直接寫入裝備欄，不檢查需求
+    // 防禦只來自裝備：頭盔 2、鎧甲 4、手套 2、鞋子 2，共物理護甲 10（沿用改版前體質 10 的物理護甲）；直接寫入裝備欄，不檢查需求
     private async Task WearDefenseTenAsync(Character character)
     {
         foreach (var (slot, itemId) in new[]

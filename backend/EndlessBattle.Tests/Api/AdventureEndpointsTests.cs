@@ -418,7 +418,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
                 .AddAsync(character!.Id, "warrior", 0, 300, CancellationToken);
         }
 
-        // 沒穿裝備物防 0，測試雪精兩下就打倒新角色、倒下回城會補滿 SP；把 HP 拉高，SP 才看得出技能的消耗
+        // 沒穿裝備物理護甲 0，測試雪精兩下就打倒新角色、倒下回城會補滿 SP；把 HP 拉高，SP 才看得出技能的消耗
         await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 5000, BaseMaxHealthPoints = 5000 });
         (await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken)).EnsureSuccessStatusCode();
         (await client.PutAsJsonAsync("/api/skills/slots", new { slots = new[] { new { slot = 1, skillId = "burst" } } }, CancellationToken))

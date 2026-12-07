@@ -178,7 +178,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(character.TryGetProperty("specialAttackName", out _));
     }
 
-    // 測試戰士主能力力量 → Base (15,10,10,10)；HP、SP 上限是測試戰士的起始值 350／60，沒穿裝備物防、魔防 0
+    // 測試戰士主能力力量 → Base (15,10,10,10)；HP、SP 上限是測試戰士的起始值 350／60，沒穿裝備物理護甲、魔法護甲 0
     [Fact]
     public async Task Create_ReturnsFullCharacter()
     {
@@ -577,7 +577,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
     }
 
-    // 建角 15 秒後喝經驗密藥（同一筆交易裡先結算這 15 秒，先住宿 10 秒再打一場）：使用結果帶出效果；列表只含 now < endsAt 的密藥（已到期的物攻密藥不列），1 小時後全部到期
+    // 建角 15 秒後喝經驗密藥（同一筆交易裡先結算這 15 秒，先住宿 10 秒再打一場）：使用結果帶出效果；列表只含 now < endsAt 的密藥（已到期的物理傷害密藥不列），1 小時後全部到期
     [Fact]
     public async Task Buffs_ListsOnlyActive()
     {

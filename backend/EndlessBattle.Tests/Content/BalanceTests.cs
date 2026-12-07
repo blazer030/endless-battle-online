@@ -29,7 +29,7 @@ public class BalanceTests
         return CombatBridge.ToCombatant(character, job.Damage);
     }
 
-    // 最弱的新角色：四個初階職業各自建角，HP 上限、物防、魔防、敏捷、精神各取最小
+    // 最弱的新角色：四個初階職業各自建角，HP 上限、物理護甲、魔法護甲、敏捷、精神各取最小
     private static CombatantState Reference()
     {
         var starts = Content.AllJobs.Where(job => job.Tier == CharacterFactory.StartingJobTier).Select(Create).ToList();
@@ -45,7 +45,7 @@ public class BalanceTests
         };
     }
 
-    // 術士 HP 250 最低；沒穿裝備物防、魔防 0；敏捷、精神最低是不以它們為主能力的 10
+    // 術士 HP 250 最低；沒穿裝備物理護甲、魔法護甲 0；敏捷、精神最低是不以它們為主能力的 10
     [Fact]
     public void Balance_ReferenceIsTheWeakestOfTheFirstTierStarts()
     {
