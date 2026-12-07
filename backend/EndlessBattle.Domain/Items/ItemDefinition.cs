@@ -9,7 +9,7 @@ public sealed record StatBonus(
     int Life,
     int Vitality,
     int Agility,
-    int Charisma,
+    int Spirit,
     int Faith,
     int Attack,
     int MagicAttack,
@@ -26,7 +26,7 @@ public sealed record StatBonus(
         Life: stats.Life + Life,
         Vitality: stats.Vitality + Vitality,
         Agility: stats.Agility + Agility,
-        Charisma: stats.Charisma + Charisma,
+        Spirit: stats.Spirit + Spirit,
         Faith: stats.Faith + Faith);
 
     public static StatBonus operator +(StatBonus left, StatBonus right) => new(
@@ -35,7 +35,7 @@ public sealed record StatBonus(
         left.Life + right.Life,
         left.Vitality + right.Vitality,
         left.Agility + right.Agility,
-        left.Charisma + right.Charisma,
+        left.Spirit + right.Spirit,
         left.Faith + right.Faith,
         left.Attack + right.Attack,
         left.MagicAttack + right.MagicAttack,
@@ -45,7 +45,7 @@ public sealed record StatBonus(
 }
 
 // 裝備需求只比對這四項裸點
-public sealed record EquipmentRequirement(int Strength, int Intelligence, int Agility, int Charisma)
+public sealed record EquipmentRequirement(int Strength, int Intelligence, int Agility, int Spirit)
 {
     public static EquipmentRequirement None { get; } = new(0, 0, 0, 0);
 }
@@ -63,7 +63,7 @@ public sealed record RefineStoneSpec(
     StatRange? Life,
     StatRange? Vitality,
     StatRange? Agility,
-    StatRange? Charisma,
+    StatRange? Spirit,
     StatRange? Faith,
     StatRange? MaxHealthPoints = null);
 

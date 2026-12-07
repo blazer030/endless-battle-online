@@ -119,7 +119,7 @@ public static class InventoryEndpoints
             ("life", refine.Life),
             ("vitality", refine.Vitality),
             ("agility", refine.Agility),
-            ("charisma", refine.Charisma),
+            ("charisma", refine.Spirit),
             ("faith", refine.Faith),
         }
         .SelectMany(pair => pair.Range is { } range ? [new RefineRangeResponse(pair.Stat, range.Minimum, range.Maximum)] : Array.Empty<RefineRangeResponse>())

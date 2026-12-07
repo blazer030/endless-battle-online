@@ -29,17 +29,17 @@ public sealed record BattleModifiers(
     double EnemyMagicAttack = 1,
     int PhysicalBonusDamage = 0,
     int MagicBonusDamage = 0,
-    double Charisma = 1,
-    int FlatCharisma = 0,
+    double Spirit = 1,
+    int FlatSpirit = 0,
     double EnemyDefense = 1,
     double EnemyMagicDefense = 1,
-    double EnemyCharisma = 1,
+    double EnemySpirit = 1,
     int EnemyFlatAttack = 0,
     int EnemyFlatMagicAttack = 0,
     int EnemyFlatDefense = 0,
     int EnemyFlatMagicDefense = 0,
     int EnemyFlatAgility = 0,
-    int EnemyFlatCharisma = 0,
+    int EnemyFlatSpirit = 0,
     int EnemyHitRate = 0,
     double MagicCritChanceBonus = 0,
     double PhysicalCritCapBonus = 0,
@@ -58,7 +58,7 @@ public sealed record BattleModifiers(
         Defense = Math.Max(0, Scale(caster.Defense, this.Defense) + FlatDefense),
         MagicDefense = Math.Max(0, Scale(caster.MagicDefense, this.MagicDefense) + FlatMagicDefense),
         Agility = Math.Max(1, Scale(caster.Agility, this.Agility) + FlatAgility),
-        Charisma = Math.Max(1, Scale(caster.Charisma, this.Charisma) + FlatCharisma),
+        Spirit = Math.Max(1, Scale(caster.Spirit, this.Spirit) + FlatSpirit),
     };
 
     public CombatantState ApplyToOpponent(CombatantState opponent) => opponent with
@@ -68,7 +68,7 @@ public sealed record BattleModifiers(
         Defense = Math.Max(0, Scale(opponent.Defense, EnemyDefense) + EnemyFlatDefense),
         MagicDefense = Math.Max(0, Scale(opponent.MagicDefense, EnemyMagicDefense) + EnemyFlatMagicDefense),
         Agility = Math.Max(1, Scale(opponent.Agility, EnemyAgility) + EnemyFlatAgility),
-        Charisma = Math.Max(1, Scale(opponent.Charisma, EnemyCharisma) + EnemyFlatCharisma),
+        Spirit = Math.Max(1, Scale(opponent.Spirit, EnemySpirit) + EnemyFlatSpirit),
     };
 
     // 施放者受到的物理傷害；原本有傷害時減免後至少 1

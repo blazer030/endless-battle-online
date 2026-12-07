@@ -112,7 +112,7 @@ public class BalanceReportServiceTests
         var expected = content.AllJobs.Average(job =>
         {
             var growth = job.Growth;
-            return 80 + new[] { growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Charisma, growth.Faith }
+            return 80 + new[] { growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Spirit, growth.Faith }
                 .Sum(range => 5 * (range.Minimum + range.Maximum) / 2);
         });
 

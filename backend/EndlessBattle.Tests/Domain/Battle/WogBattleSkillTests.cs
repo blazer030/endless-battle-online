@@ -23,10 +23,10 @@ public class WogBattleSkillTests
     private static readonly SkillDefinition Weaken = TestSkills.Battle("weaken", "減益", SkillPreset.EnemyAttackDown);
 
     private static CombatantState Player(int hp = 1000, int hpMax = 1000, int sp = 100, int str = 100, int smart = 20) =>
-        new(hp, hpMax, sp, MaxManaPoints: 100, Attack: 100, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 20, Charisma: 10, Element: 0, str, smart);
+        new(hp, hpMax, sp, MaxManaPoints: 100, Attack: 100, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 20, Spirit: 10, Element: 0, str, smart);
 
     private static CombatantState Monster(int hp = 1000, int at = 0, int mat = 0) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, mat, Defense: 50, MagicDefense: 50, Agility: 10, Charisma: 10, Element: 0, Strength: at, Intelligence: mat);
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, mat, Defense: 50, MagicDefense: 50, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: mat);
 
     private static EquippedSkill Equip(SkillDefinition skill, int level, int slot = 1) => new(skill, level, slot);
 

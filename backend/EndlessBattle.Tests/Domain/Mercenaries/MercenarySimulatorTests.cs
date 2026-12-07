@@ -26,7 +26,7 @@ public class MercenarySimulatorTests
     private static readonly MercenaryDefinition Full = new("test", "測試傭兵", Price: 100, Fights: 10, MoneyPercent: 100, DropPercent: 100, ExperiencePercent: 100, DeathCost: 2);
 
     private static MonsterDefinition Monster(string id, int hp = 100, int at = 10, int df = 1, int placeId = 1) =>
-        new(id, id, Level: 5, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Charisma: 10, Element: 0, JobExperience: 12, Meet: 0, placeId);
+        new(id, id, Level: 5, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, JobExperience: 12, Meet: 0, placeId);
 
     private static readonly MonsterDefinition Dummy = Monster("dummy");
 
@@ -204,7 +204,7 @@ public class MercenarySimulatorTests
     }
 
     private static readonly MonsterDefinition Herald = new(
-        "herald", "信使", Level: 0, HealthPoints: 0, ManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Charisma: 0, Element: 0, JobExperience: 0, Meet: 0, PlaceId: 1, SubPlaces: [])
+        "herald", "信使", Level: 0, HealthPoints: 0, ManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, JobExperience: 0, Meet: 0, PlaceId: 1, SubPlaces: [])
     {
         MissionId = "visit",
         Npc = true,

@@ -20,7 +20,7 @@ public static class MonsterFormula
             Defense: Round(5 + 1.0m * level),
             MagicDefense: Round(2 + 0.9m * level),
             Agility: Round(6 + 1.3m * level),
-            Charisma: Round(4 + 1.1m * level),
+            Spirit: Round(4 + 1.1m * level),
             Element: 0,
             JobExperience: Round(8 + 1.6m * level),
             Meet: 0);

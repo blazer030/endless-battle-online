@@ -53,7 +53,7 @@ public static class CharacterFactory
                 Life: allocation.Life + StartingBonus,
                 Vitality: UnallocatedStatValue,
                 Agility: allocation.Agility + StartingBonus,
-                Charisma: UnallocatedStatValue,
+                Spirit: UnallocatedStatValue,
                 Faith: UnallocatedStatValue),
             HealthPoints: starting.MaxHealthPoints,
             ManaPoints: starting.MaxManaPoints,

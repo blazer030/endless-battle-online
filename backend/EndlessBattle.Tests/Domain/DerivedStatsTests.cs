@@ -10,7 +10,7 @@ public class DerivedStatsTests
     // 生命、體質、信仰都給不為 0 的值，證明它們不再影響衍生數值
     private static readonly Character Sample = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
     {
-        Base = new BaseStats(Strength: 40, Intelligence: 12, Life: 30, Vitality: 20, Agility: 15, Charisma: 10, Faith: 25),
+        Base = new BaseStats(Strength: 40, Intelligence: 12, Life: 30, Vitality: 20, Agility: 15, Spirit: 10, Faith: 25),
         BaseMaxHealthPoints = 900,
         BaseMaxManaPoints = 80,
     };
@@ -54,9 +54,9 @@ public class DerivedStatsTests
     public void Effective_AddsSevenStatsOfTheBonus()
     {
         var bonus = new EquipmentBonus(new StatBonus(
-            Strength: 2, Intelligence: 1, Life: 4, Vitality: 3, Agility: 5, Charisma: 6, Faith: 2, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
-        var bare = new BaseStats(Strength: 12, Intelligence: 12, Life: 12, Vitality: 10, Agility: 12, Charisma: 10, Faith: 10);
+            Strength: 2, Intelligence: 1, Life: 4, Vitality: 3, Agility: 5, Spirit: 6, Faith: 2, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
+        var bare = new BaseStats(Strength: 12, Intelligence: 12, Life: 12, Vitality: 10, Agility: 12, Spirit: 10, Faith: 10);
 
-        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 13, Life: 16, Vitality: 13, Agility: 17, Charisma: 16, Faith: 12), bonus.Effective(bare));
+        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 13, Life: 16, Vitality: 13, Agility: 17, Spirit: 16, Faith: 12), bonus.Effective(bare));
     }
 }

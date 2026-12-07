@@ -271,7 +271,7 @@ public sealed class BalanceReportService
             Life: start.Life + Expected(growth.Life, levelsGained),
             Vitality: start.Vitality + Expected(growth.Vitality, levelsGained),
             Agility: start.Agility + Expected(growth.Agility, levelsGained),
-            Charisma: start.Charisma + Expected(growth.Charisma, levelsGained),
+            Spirit: start.Spirit + Expected(growth.Spirit, levelsGained),
             Faith: start.Faith + Expected(growth.Faith, levelsGained));
     }
 

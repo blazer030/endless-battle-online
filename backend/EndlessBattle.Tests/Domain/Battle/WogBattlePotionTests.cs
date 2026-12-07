@@ -7,7 +7,7 @@ namespace EndlessBattle.Tests.Domain.Battle;
 public class WogBattlePotionTests
 {
     private static CombatantState Player(int hp, int sp, int hpMax = 100, int spMax = 100, int at = 100, int df = 50) =>
-        new(hp, hpMax, sp, spMax, at, MagicAttack: 0, df, MagicDefense: 50, Agility: 20, Charisma: 10, Element: 0, Strength: 100, Intelligence: 0);
+        new(hp, hpMax, sp, spMax, at, MagicAttack: 0, df, MagicDefense: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 0);
 
     private static SupplyState Supply(int hp = 50, int sp = 25, int quantity = 5, int hpPercent = 15, int spPercent = 100) =>
         new("test-supply", "測試補給藥劑", hp, sp, quantity) { HealthPointsPercent = hpPercent, ManaPointsPercent = spPercent };
@@ -153,7 +153,7 @@ public class WogBattlePotionTests
     }
 
     private static CombatantState Monster(int hp = 100, int at = 0, int df = 50) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, MagicAttack: 0, df, MagicDefense: 50, Agility: 10, Charisma: 10, Element: 0, Strength: at, Intelligence: 0);
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, MagicAttack: 0, df, MagicDefense: 50, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: 0);
 
     private static BattleOutcome Run(CombatantState player, SupplyState? supply, ScriptedRandom random, CombatantState? monster = null) =>
         WogBattle.Run(player, monster ?? Monster(), playerPreferred: null, skills: [], supply, random);

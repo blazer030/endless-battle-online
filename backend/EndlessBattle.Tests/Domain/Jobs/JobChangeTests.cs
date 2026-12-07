@@ -48,7 +48,7 @@ public class JobChangeTests
     [InlineData(BaseStat.Life, "life", 13)]
     [InlineData(BaseStat.Vitality, "vitality", 11)]
     [InlineData(BaseStat.Agility, "agility", 13)]
-    [InlineData(BaseStat.Charisma, "charisma", 11)]
+    [InlineData(BaseStat.Spirit, "charisma", 11)]
     [InlineData(BaseStat.Faith, "faith", 11)]
     public void Evaluate_ComparesEachBaseStatByName(BaseStat stat, string code, int minimum)
     {

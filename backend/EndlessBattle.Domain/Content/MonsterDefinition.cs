@@ -17,7 +17,7 @@ public sealed record MonsterDefinition(
     int Defense,
     int MagicDefense,
     int Agility,
-    int Charisma,
+    int Spirit,
     int Element,
     long JobExperience,
     int Meet,

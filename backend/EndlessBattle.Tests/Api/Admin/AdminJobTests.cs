@@ -37,7 +37,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
 
         var requirement = jobs.EnumerateArray().SelectMany(job => job.GetProperty("statRequirements").EnumerateArray()).First();
 
-        Assert.Contains(requirement.GetProperty("stat").GetString(), new[] { "Strength", "Intelligence", "Life", "Vitality", "Agility", "Charisma", "Faith" });
+        Assert.Contains(requirement.GetProperty("stat").GetString(), new[] { "Strength", "Intelligence", "Life", "Vitality", "Agility", "Spirit", "Faith" });
     }
 
     [Fact]

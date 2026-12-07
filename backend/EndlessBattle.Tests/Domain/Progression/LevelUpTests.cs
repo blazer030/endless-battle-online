@@ -29,7 +29,7 @@ public class LevelUpTests
             Life: new StatRange(3, 4),
             Vitality: new StatRange(1, 1),
             Agility: new StatRange(2, 6),
-            Charisma: new StatRange(0, 2),
+            Spirit: new StatRange(0, 2),
             Faith: new StatRange(1, 2),
             MaxHealthPoints: new StatRange(0, 0),
             MaxManaPoints: new StatRange(0, 0)));
@@ -37,7 +37,7 @@ public class LevelUpTests
 
         var result = LevelUp.Apply(Novice with { Experience = 1001 }, job, random, atSeconds: 12.0);
 
-        var growth = new BaseStats(Strength: 5, Intelligence: 0, Life: 4, Vitality: 1, Agility: 6, Charisma: 0, Faith: 2);
+        var growth = new BaseStats(Strength: 5, Intelligence: 0, Life: 4, Vitality: 1, Agility: 6, Spirit: 0, Faith: 2);
         Assert.Equal(
             Novice with { Level = 2, Experience = 1, NextLevelExperience = 2184, Base = new BaseStats(17, 12, 16, 11, 18, 10, 12) },
             result.Character);

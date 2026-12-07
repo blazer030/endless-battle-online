@@ -80,7 +80,7 @@ public static class Socket
         PhpRandom.Between(random, min.Life, max.Life),
         PhpRandom.Between(random, min.Vitality, max.Vitality),
         PhpRandom.Between(random, min.Agility, max.Agility),
-        PhpRandom.Between(random, min.Charisma, max.Charisma),
+        PhpRandom.Between(random, min.Spirit, max.Spirit),
         PhpRandom.Between(random, min.Faith, max.Faith),
         PhpRandom.Between(random, min.Attack, max.Attack),
         PhpRandom.Between(random, min.MagicAttack, max.MagicAttack),

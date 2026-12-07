@@ -8,11 +8,11 @@ public enum BaseStat
     Life,
     Vitality,
     Agility,
-    Charisma,
+    Spirit,
     Faith,
 }
 
-public sealed record BaseStats(int Strength, int Intelligence, int Life, int Vitality, int Agility, int Charisma, int Faith)
+public sealed record BaseStats(int Strength, int Intelligence, int Life, int Vitality, int Agility, int Spirit, int Faith)
 {
     public int Of(BaseStat stat) => stat switch
     {
@@ -21,7 +21,7 @@ public sealed record BaseStats(int Strength, int Intelligence, int Life, int Vit
         BaseStat.Life => Life,
         BaseStat.Vitality => Vitality,
         BaseStat.Agility => Agility,
-        BaseStat.Charisma => Charisma,
+        BaseStat.Spirit => Spirit,
         BaseStat.Faith => Faith,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
@@ -34,7 +34,7 @@ public sealed record BaseStats(int Strength, int Intelligence, int Life, int Vit
         BaseStat.Life => this with { Life = value },
         BaseStat.Vitality => this with { Vitality = value },
         BaseStat.Agility => this with { Agility = value },
-        BaseStat.Charisma => this with { Charisma = value },
+        BaseStat.Spirit => this with { Spirit = value },
         BaseStat.Faith => this with { Faith = value },
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
@@ -50,7 +50,7 @@ public static class BaseStatCode
         BaseStat.Life => "life",
         BaseStat.Vitality => "vitality",
         BaseStat.Agility => "agility",
-        BaseStat.Charisma => "charisma",
+        BaseStat.Spirit => "charisma",
         BaseStat.Faith => "faith",
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };

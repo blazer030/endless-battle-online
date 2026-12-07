@@ -113,7 +113,7 @@ public class HonourServiceTests
         await characters.AddAsync(
             TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
             {
-                Base = new BaseStats(Strength: 300, Intelligence: 12, Life: 12, Vitality: 10, Agility: 12, Charisma: 10, Faith: 10),
+                Base = new BaseStats(Strength: 300, Intelligence: 12, Life: 12, Vitality: 10, Agility: 12, Spirit: 10, Faith: 10),
             },
             CancellationToken);
 

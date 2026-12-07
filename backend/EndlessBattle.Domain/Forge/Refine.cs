@@ -57,7 +57,7 @@ public static class Refine
         Roll(spec.Life, random),
         Roll(spec.Vitality, random),
         Roll(spec.Agility, random),
-        Roll(spec.Charisma, random),
+        Roll(spec.Spirit, random),
         Roll(spec.Faith, random),
         Roll(spec.Attack, random),
         Roll(spec.MagicAttack, random),

@@ -71,7 +71,7 @@ public static class JobEndpoints
         ToResponse(growth.Life),
         ToResponse(growth.Vitality),
         ToResponse(growth.Agility),
-        ToResponse(growth.Charisma),
+        ToResponse(growth.Spirit),
         ToResponse(growth.Faith));
 
     private static GrowthRangeResponse ToResponse(StatRange range) => new(range.Minimum, range.Maximum);

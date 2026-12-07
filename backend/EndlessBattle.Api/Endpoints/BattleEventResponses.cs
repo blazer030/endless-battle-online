@@ -85,7 +85,7 @@ public abstract record BattleEventResponse(double AtSeconds)
                 levelUp.Growth.Life,
                 levelUp.Growth.Vitality,
                 levelUp.Growth.Agility,
-                levelUp.Growth.Charisma,
+                levelUp.Growth.Spirit,
                 levelUp.Growth.Faith),
             levelUp.MaxHealthPointsGrowth,
             levelUp.MaxManaPointsGrowth),

@@ -26,7 +26,7 @@ public static class EquipmentRules
                      (BaseStat.Strength, bare.Strength, required.Strength),
                      (BaseStat.Intelligence, bare.Intelligence, required.Intelligence),
                      (BaseStat.Agility, bare.Agility, required.Agility),
-                     (BaseStat.Charisma, bare.Charisma, required.Charisma),
+                     (BaseStat.Spirit, bare.Spirit, required.Spirit),
                  })
         {
             if (have < need)

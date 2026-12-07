@@ -23,7 +23,7 @@ public static class CombatBridge
             Defense: derived.Defense,
             MagicDefense: derived.MagicDefense,
             Agility: total.Agility,
-            Charisma: total.Charisma,
+            Spirit: total.Spirit,
             Element: character.Element,
             Strength: total.Strength,
             Intelligence: total.Intelligence,

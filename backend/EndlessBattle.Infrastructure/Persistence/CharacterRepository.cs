@@ -83,7 +83,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.BaseLife = character.Base.Life;
         row.BaseVit = character.Base.Vitality;
         row.BaseAgi = character.Base.Agility;
-        row.BaseAu = character.Base.Charisma;
+        row.BaseAu = character.Base.Spirit;
         row.BaseBe = character.Base.Faith;
         row.Hp = character.HealthPoints;
         row.Sp = character.ManaPoints;

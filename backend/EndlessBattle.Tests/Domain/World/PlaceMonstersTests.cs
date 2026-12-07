@@ -6,7 +6,7 @@ namespace EndlessBattle.Tests.Domain.World;
 public class PlaceMonstersTests
 {
     private static MonsterDefinition Monster(string id, int placeId, int level, int meet, params int[] subPlaces) =>
-        new(id, id, level, HealthPoints: 10, ManaPoints: 0, Attack: 1, MagicAttack: 0, Defense: 1, MagicDefense: 0, Agility: 1, Charisma: 1, Element: 0,
+        new(id, id, level, HealthPoints: 10, ManaPoints: 0, Attack: 1, MagicAttack: 0, Defense: 1, MagicDefense: 0, Agility: 1, Spirit: 1, Element: 0,
             JobExperience: 1, meet, placeId, subPlaces);
 
     private static List<(string Id, int Level, MonsterFrequency Frequency)> Listed(IReadOnlyList<MonsterDefinition> monsters, int placeId, int? subPlace) =>

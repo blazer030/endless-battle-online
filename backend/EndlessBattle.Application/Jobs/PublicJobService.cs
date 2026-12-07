@@ -14,7 +14,7 @@ public sealed record JobGrowthView(
     GrowthRangeView Life,
     GrowthRangeView Vitality,
     GrowthRangeView Agility,
-    GrowthRangeView Charisma,
+    GrowthRangeView Spirit,
     GrowthRangeView Faith);
 
 // Stat 用完整名稱（strength、intelligence…）
@@ -61,7 +61,7 @@ public sealed class PublicJobService(IGameContent content)
             Range(job.Growth.Life),
             Range(job.Growth.Vitality),
             Range(job.Growth.Agility),
-            Range(job.Growth.Charisma),
+            Range(job.Growth.Spirit),
             Range(job.Growth.Faith)),
         content.SkillsOf(job.Id).Select(ToView).ToList());
 

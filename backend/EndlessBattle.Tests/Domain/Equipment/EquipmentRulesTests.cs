@@ -14,7 +14,7 @@ public class EquipmentRulesTests
     [Fact]
     public void Equip_RequirementsUseBaseStats()
     {
-        var heavy = TestItems.Equipment("heavy", requires: new EquipmentRequirement(Strength: 60, Intelligence: 0, Agility: 13, Charisma: 10));
+        var heavy = TestItems.Equipment("heavy", requires: new EquipmentRequirement(Strength: 60, Intelligence: 0, Agility: 13, Spirit: 10));
 
         Assert.Equal(["STAT_TOO_LOW:strength", "STAT_TOO_LOW:agility"], EquipmentRules.CanEquip(Warrior, heavy));
     }

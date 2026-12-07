@@ -10,7 +10,7 @@ namespace EndlessBattle.Tests.Domain.Skills;
 public class SkillEffectTests
 {
     private static CombatantState Player(int at = 200, int hp = 1000, int sp = 100, int str = 100) =>
-        new(HealthPoints: hp, MaxHealthPoints: 1000, ManaPoints: sp, MaxManaPoints: 100, Attack: at, MagicAttack: 100, Defense: 50, MagicDefense: 50, Agility: 20, Charisma: 25, Element: 0, Strength: str, Intelligence: 50);
+        new(HealthPoints: hp, MaxHealthPoints: 1000, ManaPoints: sp, MaxManaPoints: 100, Attack: at, MagicAttack: 100, Defense: 50, MagicDefense: 50, Agility: 20, Spirit: 25, Element: 0, Strength: str, Intelligence: 50);
 
     private static SkillDefinition Skill(SkillType type, params SkillLevel[] levels) =>
         new("skill", "技能", type, SkillTiming.BeforeAttack, "說明", levels);
@@ -166,7 +166,7 @@ public class SkillEffectTests
     }
 
     private static CombatantState Monster() =>
-        new(HealthPoints: 3000, MaxHealthPoints: 3000, ManaPoints: 0, MaxManaPoints: 0, Attack: 120, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 15, Charisma: 10, Element: 0, Strength: 0, Intelligence: 0);
+        new(HealthPoints: 3000, MaxHealthPoints: 3000, ManaPoints: 0, MaxManaPoints: 0, Attack: 120, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 0, Intelligence: 0);
 
     private static string BattleWith(SkillDefinition skill, int level, int slot = 1) =>
         // 以執行期型別序列化，才會寫出各事件自己的欄位
@@ -233,8 +233,8 @@ public class SkillEffectTests
     [Fact]
     public void MagicCriticalChance_RaisesMagicCriticalOdds()
     {
-        var mage = Player() with { MagicAttack = 300, Charisma = 10 };
-        var target = Monster() with { Charisma = 10 };
+        var mage = Player() with { MagicAttack = 300, Spirit = 10 };
+        var target = Monster() with { Spirit = 10 };
         // 魔法必中；暴擊擲 30：基本 10% 不暴擊，加 50% 後暴擊
         var withoutBonus = RoundResolver.Strike(mage, target, AttackKind.Magic, new ScriptedRandom(0.0, Roll(30)));
         var withBonus = RoundResolver.Strike(mage, target, AttackKind.Magic, new ScriptedRandom(0.0, Roll(30)), criticalChanceBonus: 50);
@@ -271,19 +271,19 @@ public class SkillEffectTests
     [Fact]
     public void OpponentStat_LowersMonsterAgility()
     {
-        var monster = Monster() with { Agility = 250, Charisma = 100 };
+        var monster = Monster() with { Agility = 250, Spirit = 100 };
 
         var lowered = AlwaysOn(Player(), Change(SkillStat.Agility, amount: -200, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
         var floored = AlwaysOn(Player(), Change(SkillStat.Charisma, amount: -4900, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
 
-        Assert.Equal((50, 1), (lowered.Agility, floored.Charisma));
+        Assert.Equal((50, 1), (lowered.Agility, floored.Spirit));
     }
 
     [Fact]
-    public void Scaling_UsesCharisma()
+    public void Scaling_UsesSpirit()
     {
         // 力量之舞：物攻 + 魅力×5%；魅力 100 → +5
-        var player = Player(at: 200) with { Charisma = 100 };
+        var player = Player(at: 200) with { Spirit = 100 };
         var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling: [new SkillScaling(SkillScalingBasis.Charisma, 0.05)]));
 
         Assert.Equal(205, caster.Current.ApplyToCaster(player).Attack);

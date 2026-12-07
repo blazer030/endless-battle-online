@@ -101,7 +101,7 @@ public sealed class HonourService(
         return new HonourOverview(offers, medals, contract?.Name);
     }
 
-    private static readonly BaseStat[] RequirementStats = [BaseStat.Strength, BaseStat.Intelligence, BaseStat.Agility, BaseStat.Charisma];
+    private static readonly BaseStat[] RequirementStats = [BaseStat.Strength, BaseStat.Intelligence, BaseStat.Agility, BaseStat.Spirit];
 
     private IReadOnlyList<HonourRequirement> Requirements(Character character, HonourExchange exchange)
     {
@@ -125,7 +125,7 @@ public sealed class HonourService(
         BaseStat.Strength => requires.Strength,
         BaseStat.Intelligence => requires.Intelligence,
         BaseStat.Agility => requires.Agility,
-        BaseStat.Charisma => requires.Charisma,
+        BaseStat.Spirit => requires.Spirit,
         _ => 0,
     };
 

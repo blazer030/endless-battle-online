@@ -30,8 +30,8 @@ public static class PetBattle
         var magic = pet.Personality == PetPersonality.Cold ? pet.Magic * PersonalityBonus : pet.Magic;
         var guard = pet.Personality == PetPersonality.Ironwall ? DerivedStats.RoundLikePhp(pet.Defense * PersonalityBonus) : pet.Defense;
 
-        var monsterCharisma = monster.Charisma == 0 ? 1 : monster.Charisma;
-        var activation = Activation(pet, DerivedStats.RoundLikePhp((double)player.Charisma / monsterCharisma));
+        var monsterSpirit = monster.Spirit == 0 ? 1 : monster.Spirit;
+        var activation = Activation(pet, DerivedStats.RoundLikePhp((double)player.Spirit / monsterSpirit));
         return new PetCombatant(pet.Name, attack, magic, guard, activation);
     }
 
@@ -58,7 +58,7 @@ public static class PetBattle
             return new PetStrikeResult(kind, Hit: false, Critical: false, Damage: 0);
         }
 
-        var ratio = (double)(player.Charisma + player.Agility) / Math.Max(1, monster.Charisma + monster.Agility);
+        var ratio = (double)(player.Spirit + player.Agility) / Math.Max(1, monster.Spirit + monster.Agility);
         var critical = PhpRandom.Between(random, 1, 100) < Math.Min(MaximumCriticalChance, ratio * BaseCriticalChance);
         var multiplier = critical ? Math.Min(MaximumCriticalMultiplier, ratio * BaseCriticalMultiplier) : 1;
         var (attack, defense) = kind == AttackKind.Physical ? (pet.Attack, monster.Defense) : (pet.Magic, monster.MagicDefense);

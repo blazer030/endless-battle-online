@@ -23,7 +23,7 @@ public class InnTests
             HealthPoints = 30,
             ManaPoints = 3,
             Money = money,
-            Base = new BaseStats(Strength: 12, Intelligence: 12, Life: 38, Vitality: 10, Agility: 12, Charisma: 10, Faith: 10),
+            Base = new BaseStats(Strength: 12, Intelligence: 12, Life: 38, Vitality: 10, Agility: 12, Spirit: 10, Faith: 10),
         };
 
     private static CharacterBuff Elixir(BuffKind kind, double multiplier) =>
@@ -170,7 +170,7 @@ public class InnTests
     public void ApplyTo_WithLodgingRoundsOnce()
     {
         var player = new CombatantState(
-            HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 100, MagicAttack: 40, Defense: 11, MagicDefense: 15, Agility: 12, Charisma: 10, Element: 1,
+            HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 100, MagicAttack: 40, Defense: 11, MagicDefense: 15, Agility: 12, Spirit: 10, Element: 1,
             Strength: 12, Intelligence: 12);
 
         var buffed = Buffs.ApplyTo(player, [Elixir(BuffKind.Attack, 1.2)], Now, [Stay(BuffKind.Attack, 1.05)]);

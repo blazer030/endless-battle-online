@@ -10,7 +10,7 @@ public sealed record JobGrowth(
     StatRange Life,
     StatRange Vitality,
     StatRange Agility,
-    StatRange Charisma,
+    StatRange Spirit,
     StatRange Faith,
     StatRange MaxHealthPoints,
     StatRange MaxManaPoints);

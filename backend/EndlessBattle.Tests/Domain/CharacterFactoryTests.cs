@@ -35,7 +35,7 @@ public class CharacterFactoryTests
     {
         var character = Create(Command());
 
-        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 12, Life: 13, Vitality: 10, Agility: 11, Charisma: 10, Faith: 10), character.Base);
+        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 12, Life: 13, Vitality: 10, Agility: 11, Spirit: 10, Faith: 10), character.Base);
         Assert.Equal(2000, character.Money);
         Assert.Equal(1, character.Level);
         Assert.Equal(1000, character.NextLevelExperience);
@@ -146,7 +146,7 @@ public class CharacterFactoryTests
         var combatant = CombatBridge.ToCombatant(character);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 12, MagicAttack: 12, Defense: 0, MagicDefense: 0, Agility: 12, Charisma: 10, Element: 1, Strength: 12, Intelligence: 12, Vitality: 10, Faith: 10, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 12, MagicAttack: 12, Defense: 0, MagicDefense: 0, Agility: 12, Spirit: 10, Element: 1, Strength: 12, Intelligence: 12, Vitality: 10, Faith: 10, Level: 1),
             combatant);
     }
 
@@ -156,12 +156,12 @@ public class CharacterFactoryTests
     {
         var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now);
         var bonus = new EquipmentBonus(new StatBonus(
-            Strength: 2, Intelligence: 1, Life: 4, Vitality: 3, Agility: 5, Charisma: 6, Faith: 2, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
+            Strength: 2, Intelligence: 1, Life: 4, Vitality: 3, Agility: 5, Spirit: 6, Faith: 2, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
 
         var combatant = CombatBridge.ToCombatant(character, bonus);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, Attack: 42, MagicAttack: 20, Defense: 9, MagicDefense: 11, Agility: 17, Charisma: 16, Element: 1, Strength: 14, Intelligence: 13, Vitality: 13, Faith: 12, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, Attack: 42, MagicAttack: 20, Defense: 9, MagicDefense: 11, Agility: 17, Spirit: 16, Element: 1, Strength: 14, Intelligence: 13, Vitality: 13, Faith: 12, Level: 1),
             combatant);
     }
 
@@ -172,9 +172,9 @@ public class CharacterFactoryTests
     public void CombatBridge_CarriesEquipmentAgiAndAuIntoBattle()
     {
         var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now);
-        var bonus = new EquipmentBonus(StatBonus.Zero with { Agility = 5, Charisma = 5 });
+        var bonus = new EquipmentBonus(StatBonus.Zero with { Agility = 5, Spirit = 5 });
         var monster = new CombatantState(
-            HealthPoints: 1, MaxHealthPoints: 1, ManaPoints: 0, MaxManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 1, MagicDefense: 1, Agility: 15, Charisma: 12, Element: 0, Strength: 0, Intelligence: 0);
+            HealthPoints: 1, MaxHealthPoints: 1, ManaPoints: 0, MaxManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 1, MagicDefense: 1, Agility: 15, Spirit: 12, Element: 0, Strength: 0, Intelligence: 0);
 
         var outcome = WogBattle.Run(CombatBridge.ToCombatant(character, bonus), monster, AttackKind.Magic, new ScriptedRandom(0.99, 0.5, 0.11));
 

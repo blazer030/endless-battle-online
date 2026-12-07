@@ -48,7 +48,7 @@ public static class RoundResolver
 
         var (criticalChance, criticalMultiplier) = physical
             ? CriticalOdds(attacker.Agility, defender.Agility, criticalCapPercent)
-            : CriticalOdds(attacker.Charisma, defender.Charisma, criticalCapPercent);
+            : CriticalOdds(attacker.Spirit, defender.Spirit, criticalCapPercent);
 
         // 暴擊率技能加在 20% 上限之後、不再封頂
         var critical = PhpRandom.Between(random, 1, 100) < criticalChance + criticalChanceBonus;

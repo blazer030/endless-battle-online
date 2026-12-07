@@ -42,7 +42,7 @@ public class BalanceTests
         Assert.Equal(0, reference.Defense);
         Assert.Equal(0, reference.MagicDefense);
         Assert.Equal(11, reference.Agility);
-        Assert.Equal(10, reference.Charisma);
+        Assert.Equal(10, reference.Spirit);
 
         for (var str = 1; str <= 7; str++)
         for (var smart = 1; smart <= 7; smart++)
@@ -59,7 +59,7 @@ public class BalanceTests
             Assert.True(other.Defense >= reference.Defense, $"{str}/{smart}/{life}/{agi} Df {other.Defense}");
             Assert.True(other.MagicDefense >= reference.MagicDefense, $"{str}/{smart}/{life}/{agi} Mdf {other.MagicDefense}");
             Assert.True(other.Agility >= reference.Agility, $"{str}/{smart}/{life}/{agi} Agi {other.Agility}");
-            Assert.True(other.Charisma >= reference.Charisma, $"{str}/{smart}/{life}/{agi} Au {other.Charisma}");
+            Assert.True(other.Spirit >= reference.Spirit, $"{str}/{smart}/{life}/{agi} Au {other.Spirit}");
         }
     }
 
@@ -100,7 +100,7 @@ public class BalanceTests
         var physical = WogDamage.Fight(
             monster.Attack * RoundResolver.CriticalOdds(monster.Agility, player.Agility).Multiplier, player.Defense, StrongestElement(monster), random);
         var magic = WogDamage.Fight(
-            monster.MagicAttack * RoundResolver.CriticalOdds(monster.Charisma, player.Charisma).Multiplier, player.MagicDefense, StrongestElement(monster), random);
+            monster.MagicAttack * RoundResolver.CriticalOdds(monster.Spirit, player.Spirit).Multiplier, player.MagicDefense, StrongestElement(monster), random);
         return Math.Max(physical, magic);
     }
 

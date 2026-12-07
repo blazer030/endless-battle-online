@@ -137,7 +137,7 @@ public class WogBattlePetTests
         var quicken = TestSkills.Battle("quicken", "加敏", SkillPreset.AgiMultiplier);
         var slow = TestSkills.Battle("slow", "降敵敏", SkillPreset.EnemyAgiDown);
         EquippedSkill[] skills = [new(quicken, Level: 5, Slot: 1), new(slow, Level: 5, Slot: 2)];
-        var player = new CombatantState(1000, 1000, ManaPoints: 100, MaxManaPoints: 100, Attack: 10, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 100, Charisma: 10, Element: 0, Strength: 10, Intelligence: 0);
+        var player = new CombatantState(1000, 1000, ManaPoints: 100, MaxManaPoints: 100, Attack: 10, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 100, Spirit: 10, Element: 0, Strength: 10, Intelligence: 0);
         var monster = Monster(at: 0, df: 6, mdf: 4, agi: 100, au: 10);
 
         var outcome = WogBattle.Run(player, monster, playerPreferred: null, skills, supply: null,

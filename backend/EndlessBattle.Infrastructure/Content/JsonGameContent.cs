@@ -55,7 +55,7 @@ public sealed class JsonGameContent : IGameContent
         ["life"] = BaseStat.Life,
         ["vit"] = BaseStat.Vitality,
         ["agi"] = BaseStat.Agility,
-        ["au"] = BaseStat.Charisma,
+        ["au"] = BaseStat.Spirit,
         ["be"] = BaseStat.Faith,
     };
 
@@ -629,7 +629,7 @@ public sealed class JsonGameContent : IGameContent
         }
 
         var growth = job.Growth;
-        StatRange[] ranges = [growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Charisma, growth.Faith, growth.MaxHealthPoints, growth.MaxManaPoints];
+        StatRange[] ranges = [growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Spirit, growth.Faith, growth.MaxHealthPoints, growth.MaxManaPoints];
         if (ranges.Any(range => range.Minimum < 0 || range.Minimum > range.Maximum))
         {
             throw new GameContentException($"職業 {job.Id} 的成長範圍必須 0 ≤ min ≤ max");
@@ -924,7 +924,7 @@ public sealed class JsonGameContent : IGameContent
         StatRange?[] ranges =
         [
             refine.Attack, refine.MagicAttack, refine.Defense, refine.MagicDefense, refine.Strength, refine.Intelligence, refine.Life, refine.Vitality,
-            refine.Agility, refine.Charisma, refine.Faith, refine.MaxHealthPoints,
+            refine.Agility, refine.Spirit, refine.Faith, refine.MaxHealthPoints,
         ];
         if (ranges.All(range => range is null))
         {
@@ -977,7 +977,7 @@ public sealed class JsonGameContent : IGameContent
 
     private static int[] Values(StatBonus bonus) =>
     [
-        bonus.Strength, bonus.Intelligence, bonus.Life, bonus.Vitality, bonus.Agility, bonus.Charisma, bonus.Faith,
+        bonus.Strength, bonus.Intelligence, bonus.Life, bonus.Vitality, bonus.Agility, bonus.Spirit, bonus.Faith,
         bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints,
     ];
 

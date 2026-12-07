@@ -41,7 +41,7 @@ public static class LevelUp
         Life: Roll(growth.Life, random),
         Vitality: Roll(growth.Vitality, random),
         Agility: Roll(growth.Agility, random),
-        Charisma: Roll(growth.Charisma, random),
+        Spirit: Roll(growth.Spirit, random),
         Faith: Roll(growth.Faith, random));
 
     private static int Roll(StatRange range, IRandomSource random) => PhpRandom.Between(random, range.Minimum, range.Maximum);
@@ -52,6 +52,6 @@ public static class LevelUp
         stats.Life + growth.Life,
         stats.Vitality + growth.Vitality,
         stats.Agility + growth.Agility,
-        stats.Charisma + growth.Charisma,
+        stats.Spirit + growth.Spirit,
         stats.Faith + growth.Faith);
 }

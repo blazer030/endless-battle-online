@@ -15,15 +15,15 @@ public class OfficialJobStatsTests
         { "job-6", BaseStat.Strength, 40, 60, 2, 4, 350, 60 },
         { "job-7", BaseStat.Intelligence, 25, 40, 8, 12, 250, 120 },
         { "job-8", BaseStat.Agility, 30, 45, 3, 6, 300, 70 },
-        { "job-9", BaseStat.Charisma, 30, 45, 6, 10, 300, 100 },
+        { "job-9", BaseStat.Spirit, 30, 45, 6, 10, 300, 100 },
         { "job-10", BaseStat.Strength, 45, 70, 2, 4, null, null },
         { "job-11", BaseStat.Strength, 60, 90, 4, 6, null, null },
         { "job-12", BaseStat.Intelligence, 25, 45, 12, 18, null, null },
         { "job-13", BaseStat.Intelligence, 35, 55, 10, 14, null, null },
         { "job-14", BaseStat.Agility, 35, 55, 4, 8, null, null },
         { "job-15", BaseStat.Agility, 45, 65, 3, 6, null, null },
-        { "job-16", BaseStat.Charisma, 30, 50, 8, 12, null, null },
-        { "job-17", BaseStat.Charisma, 40, 60, 6, 10, null, null },
+        { "job-16", BaseStat.Spirit, 30, 50, 8, 12, null, null },
+        { "job-17", BaseStat.Spirit, 40, 60, 6, 10, null, null },
     };
 
     [Theory]

@@ -41,7 +41,7 @@ public static class PublicEndpoints
             ToResponse(job.Growth.Life),
             ToResponse(job.Growth.Vitality),
             ToResponse(job.Growth.Agility),
-            ToResponse(job.Growth.Charisma),
+            ToResponse(job.Growth.Spirit),
             ToResponse(job.Growth.Faith)),
         job.Skills.Select(skill => new JobSkillResponse(
             skill.Id,

@@ -39,7 +39,7 @@ public class BuffsTests
     public void ApplyTo_MultipliesAttackWithPhpRounding()
     {
         var player = new CombatantState(
-            HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 25, MagicAttack: 17, Defense: 11, MagicDefense: 9, Agility: 12, Charisma: 10, Element: 1,
+            HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 25, MagicAttack: 17, Defense: 11, MagicDefense: 9, Agility: 12, Spirit: 10, Element: 1,
             Strength: 12, Intelligence: 12);
 
         var buffed = Buffs.ApplyTo(player, [Buff(BuffKind.Attack, 1.2), Buff(BuffKind.Defense, 1.2)], StartsAt);
@@ -50,7 +50,7 @@ public class BuffsTests
 
     // 四項戰鬥數值各不相同，乘 1.2 後也各不相同：任兩種對應互換都會被抓到
     private static readonly CombatantState Player = new(
-        HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 25, MagicAttack: 40, Defense: 11, MagicDefense: 15, Agility: 12, Charisma: 10, Element: 1,
+        HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 25, MagicAttack: 40, Defense: 11, MagicDefense: 15, Agility: 12, Spirit: 10, Element: 1,
         Strength: 12, Intelligence: 12);
 
     // mat 40 × 1.2 = 48，其他不變

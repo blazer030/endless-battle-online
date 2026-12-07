@@ -30,7 +30,7 @@ public class OfficialItemStatsTests
     public void ConvertedEquipment_KeepsWhatItGave()
     {
         var hammer = Content.GetItem("item-1384");
-        Assert.Equal(StatBonus.Zero with { Strength = 5, Intelligence = 13, Charisma = 15, Attack = 225, Defense = 14, MagicDefense = 16 }, hammer.Bonus);
+        Assert.Equal(StatBonus.Zero with { Strength = 5, Intelligence = 13, Spirit = 15, Attack = 225, Defense = 14, MagicDefense = 16 }, hammer.Bonus);
         Assert.Equal(145, hammer.Requires.Strength);
 
         Assert.Equal(StatBonus.Zero with { MaxHealthPoints = 90 }, Content.GetItem("item-589").Stone!.Fixed);
@@ -47,6 +47,6 @@ public class OfficialItemStatsTests
     [InlineData("item-289", 0, 0, 0, 3, 0)]
     public void StatPotions_GiveBaseMaximumHealthOrSpirit(string itemId, int strength, int intelligence, int agility, int spirit, int maxHealthPoints) =>
         Assert.Equal(
-            StatBonus.Zero with { Strength = strength, Intelligence = intelligence, Agility = agility, Charisma = spirit, MaxHealthPoints = maxHealthPoints },
+            StatBonus.Zero with { Strength = strength, Intelligence = intelligence, Agility = agility, Spirit = spirit, MaxHealthPoints = maxHealthPoints },
             Content.GetItem(itemId).Bonus);
 }
