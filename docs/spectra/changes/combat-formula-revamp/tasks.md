@@ -44,14 +44,16 @@
 - [ ] 6.3 內容試算表來回：`cd tools/content-sheet && pnpm cli export` 後直接 `pnpm cli import`，輸出「內容檔沒有變更」且 `git diff backend/content` 為空；`pnpm check` 綠。有差異就修工具並補測試。 [after: 4.5, 2.1]
 - [ ] 6.4 對照舊基準並回報：啟動 API 與後台，平衡報告頁選「基準」，記下技能最高級、平均分配下每個職業在中央平原的每秒傷害與能撐幾回合（舊 → 新），以及 PUT 以外的報告請求時間；寫進完成回報，不重存基準。 [after: 6.2, 5.4]
 
-## 7. 畫面（等 EBO-design 的稿，design「畫面改動等設計稿」；Design Source 補齊前不得開始）
+## 7. 畫面（照 design 的「Design Source」與「畫面照設計稿，文字用全名」；視覺數值只看快取的稿與筆記，樣式不寫測試、用畫面確認）
 
-- [ ] 7.1 角色頁戰鬥數值六格：物理傷害、魔法傷害、物理護甲、魔法護甲、命中、迴避，不再列 HP、SP 上限；排法等新稿。規格差異、測試名稱與視覺數值由 `/spectra-ingest` 補。 [after: 5.1]
-- [ ] 7.2 背包能力面板與穿脫預覽改成新的戰鬥數值；道具詳情、商店、鐵舖的屬性改用全名（物理攻擊、魔法攻擊、物理護甲、魔法護甲）。規格差異與視覺數值由 `/spectra-ingest` 補。 [after: 5.1]
-- [ ] 7.3 冒險頁的傷害數字分三種顏色（物理紅、魔法藍、真實白），混合職業一次出手同時顯示兩個數字，物理未命中、暴擊、魔法被抵抗各自用數字的樣子區分（不加字，物理未命中顯示 MISS）；顏色加在 `theme.css` 的變數。規格差異與視覺數值由 `/spectra-ingest` 補。 [after: 5.2]
-- [ ] 7.4 冒險設定面板拿掉攻擊方式後的排法照稿（需求「Adventure settings sheet」的版面）。 [after: 4.8]
+- [ ] 7.1 角色頁戰鬥數值六格（需求「Abilities page」）：三欄兩列，上排物理傷害、魔法傷害、命中，下排物理護甲、魔法護甲、迴避，數字千分位，不列 HP、SP 上限。先寫失敗測試 `AbilitiesPage_ShowsSixBattleValues`（規格的例子：1,128／0／342／864／302／256）。驗收：測試綠，624 與 780 高各截一張圖對照 `CharacterFit` 的 `stats` 狀態。 [after: 5.1]
+- [ ] 7.2 背包能力面板與換裝預覽（需求「Stats panel and previews」「Battle values and item bonuses use the new names in the APIs」的 `jobDamage`）：`GET /api/inventory` 多帶 `jobDamage`（先寫 API 測試 `GetInventory_CarriesTheJobDamageSettings`，重新產生 OpenAPI 與 `schema.ts`）；`frontend/src/game/bagStats.ts` 照 `combat-formulas` 算傷害上限、護甲、命中、迴避，先寫 `BagStats_SwapPreviewOfAWarrior`（30→34）與 `BagStats_ArmorPreview`（護甲 25、HP 1,000）；面板照稿改成能力｜物理／魔法對照表、命中、迴避、HP｜SP，▲▼ 在數字左邊。驗收：測試綠，面板數字與 `GET /api/characters/me` 的 `stats` 相同，截圖對照 `BagFit` 的 `selAcc`。 [after: 5.1]
+- [ ] 7.3 屬性與加成用全名（需求「Item details」「Sorting」「Item actions」「Result popup」「Room detail and booking」「Exchange sheet」「Bonus row and list」「Effect text is generated from the parts」「Skill level detail rows」「Job introduction book」）：道具加成、排序、效果文字、鐵舖結果用物理攻擊、魔法攻擊、物理護甲、魔法護甲；密藥、住宿、技能效果用物理傷害、魔法傷害、物理護甲、魔法護甲；`skills.json` 的說明與 `flavor.ts` 的短評換全名；背包詳情的鑲嵌列改兩行、名稱與數值不拆行。先把各處既有的文字測試改成規格的新字樣（例如 `鑲嵌效果 物理攻擊 +5、魔法護甲 -2`、`效果 物理傷害 ×1.05・120 分鐘`、`自己物理傷害 +1%，3 回合`）讓它們失敗，再改程式。驗收：`grep -rnE "物攻|魔攻|物防|魔防" frontend/src admin/src backend/content` 沒有結果；`selLong`、`refineMulti` 兩個狀態截圖對照。 [after: 5.1, 4.5]
+- [ ] 7.4 商店的孔畫在道具圖上（需求「Menu page」「Purchase card」）：菜單列與購買卡的效果、分類不寫孔數，圖下緣畫空孔；效果最多兩行、列高至少 64。先寫 `MenuRow_ShowsHolesOnThePictureNotInTheText` 與 `PurchaseCard_ShowsHolesOnThePicture`。驗收：測試綠，截圖對照 `ShopFit` 的 `menu7`、`buyRed`、`holes4`。 [after: 7.3]
+- [ ] 7.5 冒險頁傷害數字（需求「Battle presentation」）：`src/game/` 的播放模型把攻擊事件的每一份變成一行（物理在上、魔法在下），帶種類、暴擊、魔法抵抗、未命中；真實傷害自己一行；寵物的數字照種類上色；戰報多一句 muted 的魔法抵抗。先寫 `AttackParts_BecomeDamageLines`（物理 20＋魔法暴擊 90）、`MissedPhysicalPart_BecomesAMissLine`、`ResistedMagicPart_IsMarkedAndLogged`（兩種主詞的句子）、`TrueDamage_IsItsOwnLine`。舞台照稿做三色、暴擊的猛縮與放射光芒、魔法抵抗的灰藍小字與光點、MISS；顏色加在 `theme.css`，時長加在 `src/motion/timings.ts`。驗收：測試綠；逐格截圖確認一般、暴擊、魔法抵抗、暴擊＋魔法抵抗、MISS＋魔法暴擊、主角受擊六種情況，沒有任何「暴擊」「抵抗」字樣。 [after: 5.2]
+- [ ] 7.6 冒險設定面板拿掉攻擊方式後的排法照稿（需求「Adventure settings sheet」的版面）：三張卡往上補，624 高時不用捲。驗收：624 與 780 高截圖對照 `AdventureFit` 的 `settings`。 [after: 4.8]
 
 ## 8. 收尾
 
-- [ ] 8.1 清理：`grep -rnE "playerPreferred|InvalidAttack|ChanceByStat|CriticalCap|物攻|魔攻|物防|魔防" backend frontend/src admin/src --include='*.cs' --include='*.ts' --include='*.tsx'` 的結果逐筆分類寫進回報，只留舊 migration、基準檔與刻意保留的測試；`CLAUDE.md` 與 `docs/` 提到舊算式的地方更新。 [after: 7.1, 7.2, 7.3, 7.4, 6.4]
+- [ ] 8.1 清理：`grep -rnE "playerPreferred|InvalidAttack|ChanceByStat|CriticalCap|物攻|魔攻|物防|魔防" backend frontend/src admin/src --include='*.cs' --include='*.ts' --include='*.tsx'` 的結果逐筆分類寫進回報，只留舊 migration、基準檔與刻意保留的測試；`CLAUDE.md` 與 `docs/` 提到舊算式的地方更新。 [after: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 6.4]
 - [ ] 8.2 `./scripts/check.sh` exit code 0。 [after: 8.1]

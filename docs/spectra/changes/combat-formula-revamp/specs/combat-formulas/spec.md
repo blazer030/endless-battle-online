@@ -328,7 +328,12 @@ The adventure settings SHALL NOT include an attack method. A character SHALL str
 
 ### Requirement: Battle values and item bonuses use the new names in the APIs
 
-A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Stored refine and stone data written before this change SHALL still be read.
+A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Stored refine and stone data written before this change SHALL still be read. `GET /api/inventory` SHALL carry `jobDamage` with the current job's `weights` (`strength`, `intelligence`, `agility`, `spirit`) and `physicalShare`, so that the bag screen can preview battle values.
+
+#### Scenario: Inventory carries the job's damage settings
+
+- **WHEN** a 戰士 requests `GET /api/inventory`
+- **THEN** `jobDamage` is `{"weights":{"strength":1.2,"intelligence":0,"agility":0.4,"spirit":0},"physicalShare":100}`
 
 #### Scenario: A new character's stats
 
