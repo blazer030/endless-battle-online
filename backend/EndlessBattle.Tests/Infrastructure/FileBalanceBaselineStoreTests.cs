@@ -29,6 +29,29 @@ public sealed class FileBalanceBaselineStoreTests : IDisposable
         Assert.Null(await store.LoadAsync(CancellationToken));
     }
 
+    // 讀不出來要照一般未處理例外回 500，不能當成沒有基準
+    [Fact]
+    public async Task Load_ThrowsWhenTheFileIsNotJson()
+    {
+        WriteBaselineFile("{");
+
+        await Assert.ThrowsAnyAsync<JsonException>(() => new FileBalanceBaselineStore(File).LoadAsync(CancellationToken));
+    }
+
+    [Fact]
+    public async Task Load_ThrowsWhenTheFileHoldsNull()
+    {
+        WriteBaselineFile("null");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => new FileBalanceBaselineStore(File).LoadAsync(CancellationToken));
+    }
+
+    private void WriteBaselineFile(string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(File)!);
+        System.IO.File.WriteAllText(File, text);
+    }
+
     [Fact]
     public async Task SaveThenLoad_ReturnsTheSameBaseline()
     {
