@@ -101,6 +101,46 @@ describe("JobListPage", () => {
     })
   })
 
+  // 規格「Edit a job's HP growth and main stat」
+  it("sends the edited HP growth and main stat", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+    const minimum = within(dialog).getByLabelText("HP最小")
+    const maximum = within(dialog).getByLabelText("HP最大")
+
+    await userEvent.clear(minimum)
+    await userEvent.type(minimum, "45")
+    await userEvent.clear(maximum)
+    await userEvent.type(maximum, "65")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "主能力" }), "敏捷")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).growth.maxHealthPoints).toEqual({ minimum: 45, maximum: 65 })
+    expect(lastPut(calls).mainStat).toBe("Agility")
+  })
+
+  it("edits the starting HP and SP of a first-tier job only", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+    const health = within(dialog).getByLabelText("起始 HP")
+
+    await userEvent.clear(health)
+    await userEvent.type(health, "380")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).startingHealthPoints).toBe(380)
+  })
+
+  it("hides the starting HP and SP of a higher-tier job", async () => {
+    renderJobs()
+    const dialog = await openEdit("job-10")
+
+    expect(within(dialog).queryByLabelText("起始 HP")).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("起始 SP")).not.toBeInTheDocument()
+  })
+
   it("chooses a parent job and adds a stat requirement", async () => {
     const calls = renderJobs()
     const dialog = await openEdit("job-10")

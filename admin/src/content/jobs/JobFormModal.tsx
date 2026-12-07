@@ -63,12 +63,17 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   startingManaPoints: job.startingManaPoints,
 })
 
-const jobFromValues = (values: JobFormValues): JobVo =>
-  JobVo.create({
+// 起始 HP／SP 只有初階職業有，高階職業一律存 null
+const jobFromValues = (values: JobFormValues): JobVo => {
+  const firstTier = values.tier === 1
+  return JobVo.create({
     ...values,
     id: values.id.trim(),
     parentJobId: values.parentJobId === "" ? null : values.parentJobId,
+    startingHealthPoints: firstTier ? values.startingHealthPoints : null,
+    startingManaPoints: firstTier ? values.startingManaPoints : null,
   })
+}
 
 function StatRequirementList() {
   return (
@@ -115,13 +120,29 @@ function GrowthTable() {
     <StatRangeGrid
       title="升級成長（最小～最大）"
       required
-      rows={contentStats.map(({ key, label }, index) => ({
-        key,
-        label,
-        ariaLabel: label,
-        minimumName: ["growth", index, "minimum"],
-        maximumName: ["growth", index, "maximum"],
-      }))}
+      rows={[
+        ...contentStats.map(({ key, label }, index) => ({
+          key,
+          label,
+          ariaLabel: label,
+          minimumName: ["growth", index, "minimum"],
+          maximumName: ["growth", index, "maximum"],
+        })),
+        {
+          key: "maxHealthPoints",
+          label: "HP",
+          ariaLabel: "HP",
+          minimumName: ["healthGrowth", "minimum"],
+          maximumName: ["healthGrowth", "maximum"],
+        },
+        {
+          key: "maxManaPoints",
+          label: "SP",
+          ariaLabel: "SP",
+          minimumName: ["manaGrowth", "minimum"],
+          maximumName: ["manaGrowth", "maximum"],
+        },
+      ]}
     />
   )
 }
@@ -129,6 +150,7 @@ function GrowthTable() {
 function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "create" }) {
   const form = Form.useFormInstance<JobFormValues>()
   const id = Form.useWatch("id", form)
+  const tier = Form.useWatch("tier", form)
   return (
     <>
       <Row gutter={16}>
@@ -163,6 +185,21 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
         <Col span={8}>
           <NumberField name="proficiencyRequired" label="所需熟練度" min={0} />
         </Col>
+        <Col span={8}>
+          <Form.Item name="mainStat" label="主能力">
+            <Select options={contentStatChoices} />
+          </Form.Item>
+        </Col>
+        {tier === 1 && (
+          <>
+            <Col span={8}>
+              <NumberField name="startingHealthPoints" label="起始 HP" min={1} />
+            </Col>
+            <Col span={8}>
+              <NumberField name="startingManaPoints" label="起始 SP" min={0} />
+            </Col>
+          </>
+        )}
       </Row>
       <StatRequirementList />
       <GrowthTable />

@@ -103,6 +103,21 @@ describe("ItemFormModal equipment", () => {
     })
   })
 
+  // 規格「Stat inputs list four stats」
+  it("lists only the four stats in bonus and requirement inputs", async () => {
+    renderItemPage()
+    const dialog = await openItemEdit()
+
+    for (const group of ["加成", "需求"]) {
+      for (const label of ["力量", "智力", "敏捷", "精神"]) {
+        expect(within(dialog).getByLabelText(`${group} ${label}`)).toBeInTheDocument()
+      }
+      for (const label of ["生命", "體質", "魅力", "信仰"]) {
+        expect(within(dialog).queryByLabelText(`${group} ${label}`)).not.toBeInTheDocument()
+      }
+    }
+  })
+
   it("has no element or weapon skill fields on body armor", async () => {
     renderItemPage()
     const dialog = await openItemEdit("item-10")

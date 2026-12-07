@@ -28,7 +28,7 @@
 
 ## 5. 後台、工具與平衡報告
 
-- [ ] 5.1 [after: 3.3] 後台表單改四項（需求 Structured fields are edited item by item）：職業成長四項＋HP、SP 範圍、主能力選單、初階職業的起始 HP／SP（高階隱藏）；道具加成與需求、怪物的能力輸入只有四項。先寫失敗測試「Edit a job's HP growth and main stat」「Stat inputs list four stats」，再改實作。
+- [x] 5.1 [after: 3.3] 後台表單改四項（需求 Structured fields are edited item by item）：職業成長四項＋HP、SP 範圍、主能力選單、初階職業的起始 HP／SP（高階隱藏）；道具加成與需求、怪物的能力輸入只有四項。先寫失敗測試「Edit a job's HP growth and main stat」「Stat inputs list four stats」，再改實作。
 - [ ] 5.2 [after: 3.5] 平衡報告在新規則下可用、舊基準仍可比對（需求 Report baseline；design「平衡報告」）。先寫失敗測試 `Baseline_SavedUnderSevenStats_StillReads`（用 repo 裡現有的 `backend/balance-baseline/report.json`）與報告頁「基準裡有、現在沒有的能力不顯示也不報錯」的頁面測試，再改實作；報告頁的能力分配選項只剩平均與四項。`git diff --stat backend/balance-baseline/` 必須沒有變動。
 - [ ] 5.3 [after: 3.3] `tools/content-sheet` 對新內容可用：`pnpm check` 通過；`pnpm cli export` 後不改任何東西直接 `pnpm cli import`，`git diff backend/content` 沒有差異（結果寫在回報裡）。
 

@@ -34,7 +34,7 @@ export class JobVo {
   readonly unlockLevel: number
   readonly proficiencyRequired: number
   readonly statRequirements: readonly JobStatRequirementVo[]
-  // 七項能力各一列，順序固定
+  // 四項能力各一列，順序固定
   readonly growth: readonly JobGrowthRowVo[]
   readonly mainStat: ContentStatValue
   readonly healthGrowth: JobRangeVo
