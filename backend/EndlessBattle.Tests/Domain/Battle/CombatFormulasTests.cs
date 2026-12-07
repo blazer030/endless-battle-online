@@ -1,6 +1,7 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Battle;
 
@@ -58,5 +59,34 @@ public class CombatFormulasTests
 
         Assert.Null(damage.Physical);
         Assert.Equal(new DamageRange(203, 290), damage.Magic);
+    }
+
+    [Theory]
+    [InlineData(0.0, 158)]
+    [InlineData(0.5, 184)]
+    [InlineData(0.9999, 210)]
+    public void Part_RollsBetweenMinimumAndMaximum(double roll, int expected)
+    {
+        var random = new ScriptedRandom(0, roll);
+
+        var damage = CombatFormulas.RollPart(new DamageRange(158, 210), AttackKind.Physical, critical: false, criticalDamageBonus: 0, random);
+
+        Assert.Equal(expected, damage);
+        Assert.Equal(1, random.Consumed);
+    }
+
+    [Theory]
+    [InlineData(AttackKind.Physical, 0, 315)]
+    [InlineData(AttackKind.Physical, 50, 420)]
+    [InlineData(AttackKind.Magic, 0, 273)]
+    [InlineData(AttackKind.Magic, 50, 378)]
+    public void CriticalPart_TakesTheMaximumTimesCriticalDamage(AttackKind kind, int bonus, int expected)
+    {
+        var random = new ScriptedRandom(0);
+
+        var damage = CombatFormulas.RollPart(new DamageRange(158, 210), kind, critical: true, criticalDamageBonus: bonus, random);
+
+        Assert.Equal(expected, damage);
+        Assert.Equal(0, random.Consumed);
     }
 }

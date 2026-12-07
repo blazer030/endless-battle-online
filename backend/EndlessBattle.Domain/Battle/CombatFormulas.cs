@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Randomness;
 
 namespace EndlessBattle.Domain.Battle;
 
@@ -12,6 +13,9 @@ public sealed record DamageProfile(double Base, DamageRange? Physical, DamageRan
 // 戰鬥公式：常數都集中在這裡
 public static class CombatFormulas
 {
+    public const int PhysicalCriticalDamage = 150;
+    public const int MagicCriticalDamage = 130;
+
     public static DamageProfile Damage(BaseStats effectiveStats, JobDamage job, int physicalAttack, int magicAttack)
     {
         var weights = job.Weights;
@@ -23,6 +27,18 @@ public static class CombatFormulas
             baseDamage,
             Part(baseDamage, job.PhysicalMultiplier, physicalAttack, job.Stability),
             Part(baseDamage, job.MagicMultiplier, magicAttack, job.Stability));
+    }
+
+    // 暴擊不擲骰，取上限×暴擊傷害（百分比，含技能加的百分點）
+    public static int RollPart(DamageRange range, AttackKind kind, bool critical, int criticalDamageBonus, IRandomSource random)
+    {
+        if (!critical)
+        {
+            return PhpRandom.Between(random, range.Minimum, range.Maximum);
+        }
+
+        var criticalDamage = (kind == AttackKind.Physical ? PhysicalCriticalDamage : MagicCriticalDamage) + criticalDamageBonus;
+        return Round(range.Maximum * criticalDamage / 100.0);
     }
 
     private static DamageRange? Part(double baseDamage, double multiplier, int equipmentAttack, int stability)
