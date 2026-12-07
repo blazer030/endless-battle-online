@@ -53,15 +53,10 @@ const toStrikePart = (value: unknown, path: string) => {
     kind: parseOneOf(dto.kind, attackKinds, `${path}.kind`),
     hit: parseBoolean(dto.hit, `${path}.hit`),
     critical: parseBoolean(dto.critical, `${path}.critical`),
+    resisted: parseBoolean(dto.resisted, `${path}.resisted`),
+    damage: parseNumber(dto.damage, `${path}.damage`),
   }
 }
-
-// 畫面還用一份的顯示欄位：種類取第一份，任一份命中就算命中、任一份暴擊就算暴擊；暈眩時沒有任何一份
-const mergeParts = (parts: ReturnType<typeof toStrikePart>[]) => ({
-  kind: parts[0]?.kind ?? "Physical",
-  hit: parts.some((part) => part.hit),
-  critical: parts.some((part) => part.critical),
-})
 
 const toEvent = (value: unknown, path: string): BattleEvent => {
   const dto = parseObject(value, path)
@@ -98,7 +93,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         type,
         atSeconds,
         attacker: side("attacker"),
-        ...mergeParts(parseArray(dto.parts, `${path}.parts`, toStrikePart)),
+        parts: parseArray(dto.parts, `${path}.parts`, toStrikePart),
         damage: number("damage"),
         elementMultiplier: number("elementMultiplier"),
         targetHealthPointsAfter: number("targetHealthPointsAfter"),
@@ -125,6 +120,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         opponentManaPointsLoss: number("opponentManaPointsLoss"),
         manaPointsGain: number("manaPointsGain"),
         lasting: flag("lasting"),
+        trueDamage: flag("trueDamage"),
       }
     case "potion":
       return {

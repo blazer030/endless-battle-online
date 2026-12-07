@@ -26,12 +26,19 @@ export type EncounterEvent = EventBase<"encounter"> & {
 
 export type RoundEvent = EventBase<"round"> & { readonly round: number }
 
-// 未命中時 damage 為 0；stunned 表示攻方暈眩、這次沒有出手
-export type AttackEvent = EventBase<"attack"> & {
-  readonly attacker: CombatSide
+// 一次出手的一份：物理或魔法；未命中時 damage 為 0，resisted 是魔法被抵抗、傷害減半
+export type StrikePart = {
   readonly kind: AttackKind
   readonly hit: boolean
   readonly critical: boolean
+  readonly resisted: boolean
+  readonly damage: number
+}
+
+// damage 是各份的合計；stunned 表示攻方暈眩、這次沒有出手，parts 是空的
+export type AttackEvent = EventBase<"attack"> & {
+  readonly attacker: CombatSide
+  readonly parts: readonly StrikePart[]
   readonly damage: number
   readonly elementMultiplier: number
   readonly targetHealthPointsAfter: number
@@ -54,6 +61,8 @@ export type SkillEvent = EventBase<"skill"> & {
   readonly opponentManaPointsLoss: number
   readonly manaPointsGain: number
   readonly lasting: boolean
+  // 持續傷害與削減目前 HP：不看護甲的真實傷害
+  readonly trueDamage: boolean
 }
 
 // healthPoints、manaPoints 是實際回復量；remaining 是喝完後的剩餘數量
@@ -152,6 +161,11 @@ export type CaptureEvent = EventBase<"capture"> & {
 }
 
 export type EscapeEvent = EventBase<"escape">
+
+// 戰報的合計：任一份命中就算命中、任一份暴擊就算暴擊，種類取第一份
+export const strikeHit = (event: AttackEvent) => event.parts.some((part) => part.hit)
+export const strikeCritical = (event: AttackEvent) => event.parts.some((part) => part.critical)
+export const strikeKind = (event: AttackEvent): AttackKind => event.parts[0]?.kind ?? "Physical"
 
 export type BattleEvent =
   | EncounterEvent

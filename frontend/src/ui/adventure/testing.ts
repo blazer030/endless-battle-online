@@ -13,6 +13,7 @@ import {
   type OfflineReport,
   type RewardEvent,
   type SkillEvent,
+  type StrikePart,
   type WaitEvent,
 } from "../../game/battleEvents"
 import type { Skill, SkillOverviewVo } from "../../game/skillOverview"
@@ -95,20 +96,30 @@ export const encounter = (overrides: Partial<EncounterEvent> = {}): EncounterEve
   ...overrides,
 })
 
+// 只有一份的出手：kind、hit、critical 是那一份的
+export type SinglePartAttack = Partial<AttackEvent> &
+  Partial<Pick<StrikePart, "kind" | "hit" | "critical">>
+
 // 主角砍史萊姆 74；怪物出手改 attacker
-export const attack = (overrides: Partial<AttackEvent> = {}): AttackEvent => ({
-  type: "attack",
-  atSeconds: 1,
-  attacker: "Player",
-  kind: "Physical",
-  hit: true,
-  critical: false,
-  damage: 74,
-  elementMultiplier: 1,
-  targetHealthPointsAfter: 46,
-  stunned: false,
-  ...overrides,
-})
+export const attack = ({
+  kind = "Physical",
+  hit = true,
+  critical = false,
+  ...overrides
+}: SinglePartAttack = {}): AttackEvent => {
+  const damage = overrides.damage ?? 74
+  return {
+    type: "attack",
+    atSeconds: 1,
+    attacker: "Player",
+    parts: [{ kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    damage,
+    elementMultiplier: 1,
+    targetHealthPointsAfter: 46,
+    stunned: false,
+    ...overrides,
+  }
+}
 
 export const levelUp = (overrides: Partial<LevelUpEvent> = {}): LevelUpEvent => ({
   type: "levelUp",
@@ -152,6 +163,7 @@ export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
   opponentManaPointsLoss: 0,
   manaPointsGain: 0,
   lasting: false,
+  trueDamage: false,
   ...overrides,
 })
 

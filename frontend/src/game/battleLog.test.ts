@@ -9,6 +9,7 @@ import type {
   MercenaryReport,
   PetAttackEvent,
   SkillEvent,
+  StrikePart,
 } from "./battleEvents"
 import type { BaseStats } from "./character"
 
@@ -37,19 +38,25 @@ const encounter = (overrides: Partial<EncounterEvent> = {}) =>
     ...overrides,
   })
 
-const attack = (overrides: Partial<AttackEvent>) =>
-  event({
+// 只有一份的出手：kind、hit、critical 是那一份的
+const attack = ({
+  kind = "Physical",
+  hit = true,
+  critical = false,
+  ...overrides
+}: Partial<AttackEvent> & Partial<Pick<StrikePart, "kind" | "hit" | "critical">>) => {
+  const damage = overrides.damage ?? 1234
+  return event({
     type: "attack",
     attacker: "Player",
-    kind: "Physical",
-    hit: true,
-    critical: false,
-    damage: 1234,
+    parts: [{ kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 5,
     stunned: false,
     ...overrides,
   })
+}
 
 const petAttack = (overrides: Partial<PetAttackEvent & { atSeconds: number }>) => {
   const { atSeconds = 0, ...rest } = overrides
@@ -83,6 +90,7 @@ const skill = (overrides: Partial<SkillEvent>) =>
     opponentManaPointsLoss: 0,
     manaPointsGain: 0,
     lasting: false,
+    trueDamage: false,
     ...overrides,
   })
 

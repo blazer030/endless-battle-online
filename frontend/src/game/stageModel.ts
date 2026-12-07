@@ -1,4 +1,5 @@
 import type { BattleEvent, Drop, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
+import { strikeCritical, strikeHit } from "./battleEvents"
 import { formatNumber } from "./format"
 import { DropFloatIntervalMilliseconds } from "../motion/timings"
 
@@ -268,8 +269,8 @@ const eventCues = (event: BattleEvent): StageCue[] => {
       return [
         {
           type: event.attacker === "Player" ? "heroAttack" : "monsterAttack",
-          damage: event.hit ? event.damage : null,
-          critical: event.critical,
+          damage: strikeHit(event) ? event.damage : null,
+          critical: strikeCritical(event),
         },
       ]
     case "skill":

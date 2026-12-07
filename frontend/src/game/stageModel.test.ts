@@ -19,6 +19,7 @@ import type {
   PetGuardEvent,
   RestEvent,
   SkillEvent,
+  StrikePart,
 } from "./battleEvents"
 
 const encounter: EncounterEvent = {
@@ -38,19 +39,27 @@ const encounter: EncounterEvent = {
   atSeconds: 0,
 }
 
-const attack = (overrides: Partial<AttackEvent> = {}): BattleEvent => ({
-  type: "attack",
-  attacker: "Player",
-  kind: "Physical",
-  hit: true,
-  critical: false,
-  damage: 30,
-  elementMultiplier: 1,
-  targetHealthPointsAfter: 70,
-  stunned: false,
-  atSeconds: 1,
-  ...overrides,
-})
+// 只有一份的出手：kind、hit、critical 是那一份的
+const attack = ({
+  kind = "Physical",
+  hit = true,
+  critical = false,
+  ...overrides
+}: Partial<AttackEvent> &
+  Partial<Pick<StrikePart, "kind" | "hit" | "critical">> = {}): BattleEvent => {
+  const damage = overrides.damage ?? 30
+  return {
+    type: "attack",
+    attacker: "Player",
+    parts: [{ kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    damage,
+    elementMultiplier: 1,
+    targetHealthPointsAfter: 70,
+    stunned: false,
+    atSeconds: 1,
+    ...overrides,
+  }
+}
 
 const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   type: "skill",
@@ -68,6 +77,7 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   opponentManaPointsLoss: 0,
   manaPointsGain: 0,
   lasting: false,
+  trueDamage: false,
   atSeconds: 1,
   ...overrides,
 })
