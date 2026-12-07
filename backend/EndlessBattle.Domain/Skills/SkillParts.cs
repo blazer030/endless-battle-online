@@ -111,7 +111,7 @@ public static class SkillPartRules
         _ => null,
     };
 
-    // 命中、迴避、暴擊率、暴擊上限、逃跑率是百分點：固定值就是百分點，不能用 percent
+    // 命中、迴避、暴擊率、暴擊傷害、逃跑率是百分點：固定值就是百分點，不能用 percent
     public static bool IsPercentagePoint(SkillStat stat) => stat is SkillStat.HitRate or SkillStat.Evasion or SkillStat.PhysicalCriticalChance
         or SkillStat.MagicCriticalChance or SkillStat.PhysicalCriticalDamage or SkillStat.MagicCriticalDamage or SkillStat.EscapeRate;
 }

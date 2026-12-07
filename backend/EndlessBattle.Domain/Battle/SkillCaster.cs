@@ -397,7 +397,7 @@ public sealed class SkillCaster
 
         foreach (var ((target, stat), flat) in flats)
         {
-            // 暴擊率、暴擊上限可以有小數；其餘能力是整數
+            // 暴擊率、暴擊傷害可以有小數；其餘能力是整數
             var whole = BattleModifiers.Round(flat);
             modifiers = (target, stat) switch
             {

@@ -48,6 +48,19 @@ public class SkillSummaryTests
         Assert.Equal("力量比對手高｜機率 40%｜消耗 HP 最大值×45%｜消耗全部 SP｜自己魔法傷害 +SP×10%，1 回合", SkillSummary.Of(level));
     }
 
+    // 暴擊相關能力的名稱與後台（SkillEffectFields）一致
+    [Theory]
+    [InlineData(SkillStat.PhysicalCriticalChance, "物理暴擊率")]
+    [InlineData(SkillStat.MagicCriticalChance, "魔法暴擊率")]
+    [InlineData(SkillStat.PhysicalCriticalDamage, "物理暴擊傷害")]
+    [InlineData(SkillStat.MagicCriticalDamage, "魔法暴擊傷害")]
+    public void Summary_NamesCriticalStats(SkillStat stat, string name)
+    {
+        var level = Level([], [], [new StatChangeEffect(SkillTarget.Caster, stat, null, 20, null, Rounds: 3)]);
+
+        Assert.Equal($"常駐｜自己{name} +20%，3 回合", SkillSummary.Of(level));
+    }
+
     // ── 規格 skill-learning「Skill level detail rows」：每級拆成 發動／消耗／效果／冷卻 ──
     private static readonly IReadOnlyList<SkillDefinition> RealSkills =
         JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")).AllSkills;
