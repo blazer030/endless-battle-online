@@ -193,18 +193,29 @@ describe("ItemFormModal materials and medals", () => {
 type FileRecord = Record<string, unknown>
 
 const fileStatNames: Record<string, string> = {
-  str: "strength",
-  smart: "intelligence",
-  agi: "agility",
+  strength: "strength",
+  intelligence: "intelligence",
+  agility: "agility",
   spirit: "spirit",
-  at: "attack",
-  mat: "magicAttack",
-  df: "defense",
-  mdf: "magicDefense",
-  hpMax: "maxHitPoints",
+  physicalAttack: "attack",
+  magicAttack: "magicAttack",
+  physicalArmor: "defense",
+  magicArmor: "magicDefense",
+  maxHealthPoints: "maxHitPoints",
 }
 
 const elementNames = ["None", "Earth", "Water", "Fire", "Wood", "Wind", "Poison"]
+
+// 內容檔的密藥種類用完整名稱，後台紀錄維持原本的值
+const fileElixirKinds: Record<string, string> = { Experience: "Exp", JobExperience: "JobExp" }
+
+const elixirFromFile = (values: unknown) => {
+  if (values === undefined) {
+    return undefined
+  }
+  const { kind, ...rest } = values as FileRecord
+  return { kind: fileElixirKinds[kind as string] ?? kind, ...rest }
+}
 
 const statsFromFile = (values: unknown) =>
   values === undefined
@@ -221,9 +232,9 @@ function requiresFromFile(values: unknown) {
   }
   const file = values as FileRecord
   return {
-    strength: file.str ?? 0,
-    intelligence: file.smart ?? 0,
-    agility: file.agi ?? 0,
+    strength: file.strength ?? 0,
+    intelligence: file.intelligence ?? 0,
+    agility: file.agility ?? 0,
     spirit: file.spirit ?? 0,
   }
 }
@@ -254,8 +265,8 @@ function itemFromFile(file: FileRecord): ItemDto {
     category: file.category,
     consumableKind: file.consumable,
     bonus: statsFromFile(file.bonus),
-    supplyHitPoints: file.supplyHp,
-    supplySkillPoints: file.supplySp,
+    supplyHitPoints: file.supplyHealthPoints,
+    supplySkillPoints: file.supplyManaPoints,
     amount: file.amount,
     requires: requiresFromFile(file.requires),
     element: file.element === undefined ? undefined : elementNames[file.element as number],
@@ -274,7 +285,7 @@ function itemFromFile(file: FileRecord): ItemDto {
       boxClass: stone.boxClass,
     },
     key: file.key,
-    elixir: file.elixir,
+    elixir: elixirFromFile(file.elixir),
     weaponSkill: skill && {
       skillId: skill.skillId,
       level: skill.level,
