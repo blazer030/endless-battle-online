@@ -54,8 +54,8 @@ public class WogBattleSkillTests
         var monster = Monster(at: 60);
         EquippedSkill[] skills = [Equip(Burst, level: 1)];
 
-        var withSkill = WogBattle.Run(player, monster, null, skills, new SeededRandom(7));
-        var withoutSkill = WogBattle.Run(player, monster, null, new SeededRandom(7));
+        var withSkill = WogBattle.Run(player, monster, skills, new SeededRandom(7));
+        var withoutSkill = WogBattle.Run(player, monster, new SeededRandom(7));
 
         Assert.Empty(withSkill.Events.OfType<SkillEvent>());
         Assert.Equal(withoutSkill.Events, withSkill.Events);
@@ -63,8 +63,8 @@ public class WogBattleSkillTests
 
         var scriptedWithSkill = new ScriptedRandom(0.5);
         var scriptedWithoutSkill = new ScriptedRandom(0.5);
-        WogBattle.Run(player, monster, null, skills, scriptedWithSkill);
-        WogBattle.Run(player, monster, null, scriptedWithoutSkill);
+        WogBattle.Run(player, monster, skills, scriptedWithSkill);
+        WogBattle.Run(player, monster, scriptedWithoutSkill);
         Assert.Equal(scriptedWithoutSkill.Consumed, scriptedWithSkill.Consumed);
     }
 
@@ -81,7 +81,7 @@ public class WogBattleSkillTests
             0.0, 0.0, 0.99, 0.0, 0.99,
             0.99, 0.0, 0.0, 0.99, 0.0, 0.99);
 
-        var outcome = WogBattle.Run(Player(), Monster(hp: 10000), null, [Equip(Burst, level: 5)], random);
+        var outcome = WogBattle.Run(Player(), Monster(hp: 10000), [Equip(Burst, level: 5)], random);
 
         Assert.Equal([105, 105, 105, 100], AttacksBy(outcome, CombatSide.Player).Take(4).Select(attack => attack.Damage));
         Assert.Equal(new SkillEvent(1.0, CombatSide.Player, "burst", "爆氣", Level: 5, ManaPointsAfter: 83, Heal: 0, ManaPointsCost: 17), Assert.Single(outcome.Events.OfType<SkillEvent>()));
@@ -96,7 +96,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(Combo, level: 2)], random);
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(Combo, level: 2)], random);
 
         AssertEventsAt(
             new BattleEvent[]
@@ -116,7 +116,7 @@ public class WogBattleSkillTests
     [Fact]
     public void Battle_ComboHitsStayInsideOneAction()
     {
-        var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(Combo, level: 5)], new ScriptedRandom(0.99, 0.0, 0.0));
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(Combo, level: 5)], new ScriptedRandom(0.99, 0.0, 0.0));
 
         var firstRound = outcome.Events.OfType<AttackEvent>().Where(attack => attack.AtSeconds < 2.5).ToList();
         var playerHits = firstRound.Where(attack => attack.Attacker == CombatSide.Player).Select(attack => attack.AtSeconds).ToList();
@@ -137,7 +137,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.0, 0.0, 0.99, 0.0);
 
-        var outcome = WogBattle.Run(Player(), Monster(hp: 196), null, [Equip(Combo, level: 2)], random);
+        var outcome = WogBattle.Run(Player(), Monster(hp: 196), [Equip(Combo, level: 2)], random);
 
         AssertEventsAt(
             new BattleEvent[]
@@ -160,7 +160,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.0);
 
-        var outcome = WogBattle.Run(Player(hp: hp, hpMax: 100), Monster(hp: 100), null, [Equip(Heal, level: 3)], random);
+        var outcome = WogBattle.Run(Player(hp: hp, hpMax: 100), Monster(hp: 100), [Equip(Heal, level: 3)], random);
 
         Assert.Equal(
             new BattleEvent[]
@@ -182,8 +182,8 @@ public class WogBattleSkillTests
         var withSkill = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0);
         var withoutSkill = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0);
 
-        var outcome = WogBattle.Run(player, Monster(hp: 100), null, [Equip(Heal, level: 3)], withSkill);
-        var baseline = WogBattle.Run(player, Monster(hp: 100), null, withoutSkill);
+        var outcome = WogBattle.Run(player, Monster(hp: 100), [Equip(Heal, level: 3)], withSkill);
+        var baseline = WogBattle.Run(player, Monster(hp: 100), withoutSkill);
 
         Assert.Empty(outcome.Events.OfType<SkillEvent>());
         Assert.Equal(100, outcome.Player.ManaPoints);
@@ -198,8 +198,8 @@ public class WogBattleSkillTests
         var withSkill = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0);
         var withoutSkill = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0);
 
-        var outcome = WogBattle.Run(Player(), Monster(hp: 150), null, [Equip(Bloodthirst, level: 5, slot: 4)], withSkill);
-        var baseline = WogBattle.Run(Player(), Monster(hp: 150), null, withoutSkill);
+        var outcome = WogBattle.Run(Player(), Monster(hp: 150), [Equip(Bloodthirst, level: 5, slot: 4)], withSkill);
+        var baseline = WogBattle.Run(Player(), Monster(hp: 150), withoutSkill);
 
         Assert.Empty(outcome.Events.OfType<SkillEvent>());
         Assert.Equal(100, outcome.Player.ManaPoints);
@@ -215,7 +215,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.10, 0.99, 0.99, 0.15, 0.0, 0.99, 0.0, 0.99);
 
-        var outcome = WogBattle.Run(Player(), Monster(at: 100), null, [Equip(Stun, level: 5)], random);
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(Stun, level: 5)], random);
 
         Assert.Equal(
             new[]
@@ -236,7 +236,7 @@ public class WogBattleSkillTests
         var halfStun = new SkillDefinition("half-stun", "暈擊", SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(50, 1)])]);
 
-        var outcome = WogBattle.Run(Player(), Monster(at: 100), null, [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, 0.99, roll));
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, 0.99, roll));
 
         Assert.Equal(stunned, AttacksBy(outcome, CombatSide.Monster).First().Stunned);
     }
@@ -247,7 +247,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.10, 0.99);
 
-        var outcome = WogBattle.Run(Player(), Monster(at: 100), null, [Equip(Stun, level: 5)], random);
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(Stun, level: 5)], random);
 
         var stunned = AttacksBy(outcome, CombatSide.Monster).First();
         Assert.True(stunned.Stunned);
@@ -269,7 +269,7 @@ public class WogBattleSkillTests
         ]);
         var random = new ScriptedRandom(0.99, 0.29, 0.99, 0.49, 0.0, 0.99, 0.0);
 
-        var outcome = WogBattle.Run(Player(str: 150), Monster(at: 100), null, [Equip(sparta, level: 1)], random);
+        var outcome = WogBattle.Run(Player(str: 150), Monster(at: 100), [Equip(sparta, level: 1)], random);
 
         Assert.Equal("sparta", outcome.Events.OfType<SkillEvent>().First().SkillId);
         Assert.Equal(
@@ -285,7 +285,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99, 0.99);
 
-        var outcome = WogBattle.Run(Player(hp: 500), Monster(), null, [Equip(Bloodthirst, level: 5, slot: 4)], random);
+        var outcome = WogBattle.Run(Player(hp: 500), Monster(), [Equip(Bloodthirst, level: 5, slot: 4)], random);
 
         Assert.Equal(
             new BattleEvent[]
@@ -310,7 +310,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.99, 0.0, 0.99, 0.0, 0.99);
 
-        var outcome = WogBattle.Run(Player(), Monster(at: 100), null, [Equip(Counter, level: 5, slot: 4)], random);
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(Counter, level: 5, slot: 4)], random);
 
         Assert.Equal(
             TestAttacks.One(1.0, CombatSide.Monster, AttackKind.Physical, hit: true, critical: false, damage: 82, elementMultiplier: 1.0, targetHealthPointsAfter: 918),
@@ -327,7 +327,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.0, hitRoll, 0.99, 0.0);
 
-        var outcome = WogBattle.Run(Player(str: 100), Monster(), null, [Equip(WarGodWrath, level: 5)], random);
+        var outcome = WogBattle.Run(Player(str: 100), Monster(), [Equip(WarGodWrath, level: 5)], random);
 
         Assert.Equal(
             TestAttacks.One(1.5, CombatSide.Player, AttackKind.Physical, hit: expectedHit, critical: false, damage: expectedDamage, elementMultiplier: 1.0, targetHealthPointsAfter: 1000 - expectedDamage),
@@ -344,7 +344,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99);
 
-        var outcome = WogBattle.Run(Player(), Monster(at: monsterAt, mat: monsterMat), null, [Equip(Weaken, level: 5)], random);
+        var outcome = WogBattle.Run(Player(), Monster(at: monsterAt, mat: monsterMat), [Equip(Weaken, level: 5)], random);
 
         Assert.Equal(
             TestAttacks.One(1.5, CombatSide.Monster, expectedKind, hit: true, critical: false, damage: 90, elementMultiplier: 1.0, targetHealthPointsAfter: 910),
@@ -365,7 +365,7 @@ public class WogBattleSkillTests
             ? Player() with { Agility = 10 }
             : Player() with { PhysicalDamage = null, MagicDamage = Damage.Fixed(100), Agility = 10 };
 
-        var outcome = WogBattle.Run(player, Monster(), null, [Equip(keenEdge, level: 5, slot: 4)], new ScriptedRandom(0.99, rolls));
+        var outcome = WogBattle.Run(player, Monster(), [Equip(keenEdge, level: 5, slot: 4)], new ScriptedRandom(0.99, rolls));
 
         Assert.Equal(
             TestAttacks.One(1.0, CombatSide.Player, kind, hit: true, critical: expectedCritical, damage: expectedDamage, elementMultiplier: 1.0, targetHealthPointsAfter: 1000 - expectedDamage),
@@ -383,7 +383,7 @@ public class WogBattleSkillTests
         var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.0, 0.99, 0.99, 0.0);
         var player = Player() with { PhysicalDamage = null, MagicDamage = Damage.Fixed(100) };
 
-        var outcome = WogBattle.Run(player, Monster(), null, [Equip(magicCombo, level: 1), Equip(bonusStrike, level: 5, slot: 2)], random);
+        var outcome = WogBattle.Run(player, Monster(), [Equip(magicCombo, level: 1), Equip(bonusStrike, level: 5, slot: 2)], random);
 
         AssertEventsAt(
             new[]
@@ -402,7 +402,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.99, 0.0);
 
-        var outcome = WogBattle.Run(Player(hp: 500), Monster(hp: 100), null, [Equip(Bloodthirst, level: 5, slot: 4)], random);
+        var outcome = WogBattle.Run(Player(hp: 500), Monster(hp: 100), [Equip(Bloodthirst, level: 5, slot: 4)], random);
 
         Assert.Equal(7, random.Consumed);
         Assert.Equal(10, Assert.Single(outcome.Events.OfType<SkillEvent>()).Heal);
@@ -419,7 +419,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.99, 0.0, 0.99, 0.0, 0.99, 0.0);
 
-        var outcome = WogBattle.Run(Player(hp: 100, hpMax: 100), Monster(at: 22), null, [Equip(Heal, level: 3)], random);
+        var outcome = WogBattle.Run(Player(hp: 100, hpMax: 100), Monster(at: 22), [Equip(Heal, level: 3)], random);
 
         Assert.Equal(new SkillEvent(2.0, CombatSide.Player, "heal", "治癒", Level: 3, ManaPointsAfter: 89, Heal: 22, ManaPointsCost: 11), Assert.Single(outcome.Events.OfType<SkillEvent>()));
         Assert.Equal(100, outcome.Player.HealthPoints);
@@ -432,7 +432,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.99, 0.0, 0.99, 0.0, 0.99);
 
-        var outcome = WogBattle.Run(Player(), Monster(mat: 100), null, [Equip(Counter, level: 5, slot: 4)], random);
+        var outcome = WogBattle.Run(Player(), Monster(mat: 100), [Equip(Counter, level: 5, slot: 4)], random);
 
         Assert.Equal(
             TestAttacks.One(1.0, CombatSide.Monster, AttackKind.Magic, hit: true, critical: false, damage: 100, elementMultiplier: 1.0, targetHealthPointsAfter: 900),
@@ -446,7 +446,7 @@ public class WogBattleSkillTests
     {
         var swiftShadow = TestSkills.Battle("swift-shadow", "急影", SkillPreset.AgiMultiplier, SkillType.Passive);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(swiftShadow, level: 5, slot: 4)], new ScriptedRandom(0.99, 0.5));
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(swiftShadow, level: 5, slot: 4)], new ScriptedRandom(0.99, 0.5));
 
         var first = outcome.Events.OfType<AttackEvent>().First();
         Assert.Equal(CombatSide.Player, first.Attacker);
@@ -460,8 +460,8 @@ public class WogBattleSkillTests
         var player = new CombatantState(900, 900, 50, 50, Damage.Fixed(40), Damage.Fixed(10), 20, 15, 18, 12, 1, Strength: 40, Intelligence: 10);
         var monster = new CombatantState(1500, 1500, 0, 0, Damage.Fixed(30), Damage.Fixed(35), 18, 12, 15, 10, 3, Strength: 30, Intelligence: 35);
 
-        var legacy = WogBattle.Run(player, monster, null, new SeededRandom(20261021));
-        var withEmptySkills = WogBattle.Run(player, monster, null, [], new SeededRandom(20261021));
+        var legacy = WogBattle.Run(player, monster, new SeededRandom(20261021));
+        var withEmptySkills = WogBattle.Run(player, monster, [], new SeededRandom(20261021));
 
         Assert.Equal(legacy.Events, withEmptySkills.Events);
         var attacks = legacy.Events.OfType<AttackEvent>().ToList();
@@ -479,7 +479,7 @@ public class WogBattleSkillTests
     {
         var steadyCombo = TestSkills.Battle("steady-combo", "連擊", SkillPreset.MultiHit, SkillType.Passive);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(steadyCombo, level: 2, slot: 4)], new ScriptedRandom(0.99, 0.0));
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(steadyCombo, level: 2, slot: 4)], new ScriptedRandom(0.99, 0.0));
 
         Assert.Equal([1.0, 1.167, 1.333], AttacksBy(outcome, CombatSide.Player).Take(3).Select(attack => Math.Round(attack.AtSeconds, 3)));
         Assert.Equal(1.5, AttacksBy(outcome, CombatSide.Monster).First().AtSeconds);
@@ -491,7 +491,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.10, 0.99, 0.99, 0.15, 0.0, 0.99, 0.0, 0.99);
 
-        var outcome = WogBattle.Run(Player(), Monster(at: 100), null, [Equip(Stun, level: 5)], random);
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(Stun, level: 5)], random);
 
         var stunned = AttacksBy(outcome, CombatSide.Monster).First();
         Assert.True(stunned.Stunned);
@@ -504,7 +504,7 @@ public class WogBattleSkillTests
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99, 0.99);
 
-        var outcome = WogBattle.Run(Player(hp: 500), Monster(), null, [Equip(Bloodthirst, level: 5, slot: 4)], random);
+        var outcome = WogBattle.Run(Player(hp: 500), Monster(), [Equip(Bloodthirst, level: 5, slot: 4)], random);
 
         Assert.Equal(
             [(typeof(AttackEvent), 1.0), (typeof(SkillEvent), 1.0), (typeof(AttackEvent), 1.5)],
@@ -521,7 +521,7 @@ public class WogBattleSkillTests
         double[] round = [0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.99];
         var pet = new PetCombatant("小雪", Attack: 30, Magic: 20, Guard: 500, Activation: 35);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [Equip(focus, level: 1)], supply: null, new ScriptedRandom(0.99, [.. round, .. round]), pet);
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(focus, level: 1)], supply: null, new ScriptedRandom(0.99, [.. round, .. round]), pet);
 
         Assert.Equal(
         [

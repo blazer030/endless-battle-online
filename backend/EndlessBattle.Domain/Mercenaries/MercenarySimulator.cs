@@ -87,7 +87,7 @@ public static class MercenarySimulator
             var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job.Damage, equipment);
             var opponent = CombatantState.From(monster);
             var pet = carriedPet is null ? null : PetBattle.ToCombatant(carriedPet, player, opponent);
-            var outcome = WogBattle.Run(player, opponent, playerPreferred: null, skills, supply: null, random, pet, monsterSkills: monster.Skills);
+            var outcome = WogBattle.Run(player, opponent, skills, supply: null, random, pet, monsterSkills: monster.Skills);
 
             long experience = 0, money = 0;
             IReadOnlyList<string> dropped = [];

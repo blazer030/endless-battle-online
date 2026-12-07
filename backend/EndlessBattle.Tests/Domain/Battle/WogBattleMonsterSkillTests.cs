@@ -34,7 +34,7 @@ public class WogBattleMonsterSkillTests
         var player = Skill("玩家的技能", [new SkillCost(SkillCostKind.SkillPoints, 5)], RaiseAttack);
         var monster = Skill("怪物的技能", [new SkillCost(SkillCostKind.SkillPoints, 4), new SkillCost(SkillCostKind.HitPoints, 10)], RaiseAttack);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [player], null, new ScriptedRandom(LastRoll), null, monsterSkills: [monster]);
+        var outcome = WogBattle.Run(Player(), Monster(), [player], null, new ScriptedRandom(LastRoll), null, monsterSkills: [monster]);
 
         var casts = outcome.Events.OfType<SkillEvent>().Take(2).ToList();
         Assert.Equal([CombatSide.Player, CombatSide.Monster], casts.Select(cast => cast.Caster));
@@ -48,7 +48,7 @@ public class WogBattleMonsterSkillTests
         var heal = Skill("治癒術", [], new RestoreEffect(SkillResource.HitPoints, null, null, 0) { PercentOfMaximum = 5 });
 
         // 怪物 800 回復 50，玩家先攻命中 100 → 750
-        var outcome = WogBattle.Run(Player(), Monster(hp: 800), null, [], null,
+        var outcome = WogBattle.Run(Player(), Monster(hp: 800), [], null,
             new ScriptedRandom(LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll), null, monsterSkills: [heal]);
 
         var cast = outcome.Events.OfType<SkillEvent>().First();
@@ -61,8 +61,8 @@ public class WogBattleMonsterSkillTests
     {
         var skill = Skill("爆氣", [new SkillCost(SkillCostKind.SkillPoints, 4)], RaiseAttack);
 
-        var withSkill = WogBattle.Run(Player(), Monster(sp: 3), null, [], null, new SeededRandom(7), null, monsterSkills: [skill]);
-        var withoutSkill = WogBattle.Run(Player(), Monster(sp: 3), null, [], null, new SeededRandom(7), null);
+        var withSkill = WogBattle.Run(Player(), Monster(sp: 3), [], null, new SeededRandom(7), null, monsterSkills: [skill]);
+        var withoutSkill = WogBattle.Run(Player(), Monster(sp: 3), [], null, new SeededRandom(7), null);
 
         Assert.Empty(withSkill.Events.OfType<SkillEvent>());
         Assert.Equal(withoutSkill.Events, withSkill.Events);
@@ -74,7 +74,7 @@ public class WogBattleMonsterSkillTests
         var finisher = Skill("星芒", [], new PercentDamageEffect(100, 0));
         var monsterSkill = Skill("爆氣", [], RaiseAttack);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [finisher], null, new ScriptedRandom(FirstRoll), null, monsterSkills: [monsterSkill]);
+        var outcome = WogBattle.Run(Player(), Monster(), [finisher], null, new ScriptedRandom(FirstRoll), null, monsterSkills: [monsterSkill]);
 
         Assert.DoesNotContain(outcome.Events.OfType<SkillEvent>(), cast => cast.Caster == CombatSide.Monster);
         Assert.Equal(CombatSide.Player, outcome.Winner);
@@ -85,7 +85,7 @@ public class WogBattleMonsterSkillTests
     {
         var finisher = Skill("星芒", [], new PercentDamageEffect(100, 0));
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [], null, new ScriptedRandom(FirstRoll), null, monsterSkills: [finisher]);
+        var outcome = WogBattle.Run(Player(), Monster(), [], null, new ScriptedRandom(FirstRoll), null, monsterSkills: [finisher]);
 
         Assert.Equal(CombatSide.Monster, outcome.Winner);
         Assert.Equal(CombatSide.Player, outcome.Events.OfType<DefeatEvent>().Single().Loser);
@@ -99,7 +99,7 @@ public class WogBattleMonsterSkillTests
     {
         var skill = Skill("賄賂", [new SkillCost(SkillCostKind.Money, 500)], RaiseAttack);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [], null, new ScriptedRandom(LastRoll), null, money: 1000, monsterSkills: [skill]);
+        var outcome = WogBattle.Run(Player(), Monster(), [], null, new ScriptedRandom(LastRoll), null, money: 1000, monsterSkills: [skill]);
 
         Assert.Equal(0, outcome.Events.OfType<SkillEvent>().First().MoneyCost);
         Assert.Equal(0, outcome.MoneySpent);
@@ -113,7 +113,7 @@ public class WogBattleMonsterSkillTests
     private static readonly double[] PlayerAttacksFirst = [FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll];
 
     private static BattleOutcome RunWithMonsterSkill(EquippedSkill skill, double[] rolls, CombatantState? player = null, CombatantState? monster = null) =>
-        WogBattle.Run(player ?? Player(), monster ?? Monster(), null, [], null, new ScriptedRandom(NoCritical, rolls), null, monsterSkills: [skill]);
+        WogBattle.Run(player ?? Player(), monster ?? Monster(), [], null, new ScriptedRandom(NoCritical, rolls), null, monsterSkills: [skill]);
 
     [Fact]
     public void Run_MonsterBuff_RaisesItsDamage()
@@ -142,7 +142,7 @@ public class WogBattleMonsterSkillTests
         var weaken = Skill("減益", [], new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, -50, null, null, Rounds: 3));
 
         // 擲骰：玩家施放 → 怪物施放 → 先攻 → 命中 → 暴擊 → 傷害；100 × 2 × 0.5 = 100
-        var outcome = WogBattle.Run(Player(), Monster(), null, [playerSkill], null,
+        var outcome = WogBattle.Run(Player(), Monster(), [playerSkill], null,
             new ScriptedRandom(NoCritical, FirstRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll), null, monsterSkills: [weaken]);
 
         Assert.Equal(100, FirstAttackBy(outcome, CombatSide.Player).Damage);
@@ -156,7 +156,7 @@ public class WogBattleMonsterSkillTests
 
         // 擲骰：怪物施放 → 先攻玩家 → 玩家命中、不暴擊、傷害 → 怪物落空 → 寵物出擊、物理、命中、不暴擊（寵物不擲傷害）
         // 怪物物防 50：玩家與寵物的 100 都減傷 50/150 → 67
-        var outcome = WogBattle.Run(Player(), Monster() with { PhysicalArmor = 50 }, null, [], null,
+        var outcome = WogBattle.Run(Player(), Monster() with { PhysicalArmor = 50 }, [], null,
             new ScriptedRandom(LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical),
             pet, monsterSkills: [reduction]);
 
@@ -281,7 +281,7 @@ public class WogBattleMonsterSkillTests
         var pet = new PetCombatant("小雪", Attack: 0, Magic: 0, Guard: 500, Activation: 35);
 
         // 擲骰：先攻怪物 → 命中、不暴擊、傷害 → 寵物代擋；之後全部落空
-        var outcome = WogBattle.Run(Player(), Monster(hp: 500), null, [], null,
+        var outcome = WogBattle.Run(Player(), Monster(hp: 500), [], null,
             new ScriptedRandom(LastRoll, LastRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll), pet, monsterSkills: [bloodthirst]);
 
         Assert.NotEmpty(outcome.Events.OfType<PetGuardEvent>());
@@ -294,7 +294,7 @@ public class WogBattleMonsterSkillTests
         var poison = Skill("施毒", [], new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3));
 
         // 怪物力量 100：精神相同抵抗 30% → 回合結束扣 70，玩家 50 倒下；雙方攻擊都落空
-        var outcome = WogBattle.Run(Player(hp: 50), Monster(), null, [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
+        var outcome = WogBattle.Run(Player(hp: 50), Monster(), [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
 
         var lasting = outcome.Events.OfType<SkillEvent>().Last();
         Assert.Equal((CombatSide.Monster, true, 70, (int?)0), (lasting.Caster, lasting.Lasting, lasting.Damage, lasting.OpponentHealthPointsAfter));
@@ -310,7 +310,7 @@ public class WogBattleMonsterSkillTests
         var pet = new PetCombatant("小雪", Attack: 0, Magic: 0, Guard: 500, Activation: 35);
 
         // 全部擲 1：代擋（1 < 35）隨時都能成立，技能傷害仍然直接打在玩家身上
-        var outcome = WogBattle.Run(Player(), Monster(), null, [], null, new ScriptedRandom(FirstRoll), pet, monsterSkills: [starlight]);
+        var outcome = WogBattle.Run(Player(), Monster(), [], null, new ScriptedRandom(FirstRoll), pet, monsterSkills: [starlight]);
 
         Assert.Equal(900, outcome.Events.OfType<SkillEvent>().First().OpponentHealthPointsAfter);
         Assert.Empty(outcome.Events.TakeWhile(battleEvent => battleEvent is not AttackEvent).OfType<PetGuardEvent>());
@@ -324,7 +324,7 @@ public class WogBattleMonsterSkillTests
         var player = new[] { Timed(SkillTiming.BeforeAttack, "玩家毒", Poison()), Timed(SkillTiming.RoundEnd, "玩家回合結束", Restore()) with { Slot = 2 } };
         var monster = new[] { Timed(SkillTiming.BeforeAttack, "怪物毒", Poison()), Timed(SkillTiming.RoundEnd, "怪物回合結束", Restore()) with { Slot = 2 } };
 
-        var outcome = WogBattle.Run(Player(sp: 50), Monster(sp: 50), null, player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
+        var outcome = WogBattle.Run(Player(sp: 50), Monster(sp: 50), player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
 
         // 第 1 回合出手前兩招在 1.0、1.5，雙方出手 2.0、2.5，回合結束從 3.0 開始
         var firstRoundEnd = outcome.Events.OfType<SkillEvent>().Where(cast => cast.AtSeconds >= 3.0).Take(4)
@@ -343,7 +343,7 @@ public class WogBattleMonsterSkillTests
     {
         var finisher = Timed(SkillTiming.RoundEnd, "星芒", new PercentDamageEffect(100, 0));
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [finisher]);
+        var outcome = WogBattle.Run(Player(), Monster(), [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [finisher]);
 
         Assert.Equal(CombatSide.Player, ((DefeatEvent)outcome.Events[^1]).Loser);
         Assert.Equal(CombatSide.Monster, outcome.Winner);
@@ -369,7 +369,7 @@ public class WogBattleMonsterSkillTests
         // 玩家的 SP 只夠放一次，第 3 回合不會再封鎖。怪物精神 1 對玩家 1000：抵抗率 0.06%，封鎖 99.94% 擲 0.99 成功
         var silence = Skill("葬心", [new SkillCost(SkillCostKind.SkillPoints, 5)], new SilenceEffect(100, Rounds: 2));
 
-        var outcome = WogBattle.Run(Player(sp: 5) with { Spirit = 1000 }, Monster() with { Spirit = 1 }, null, [silence], null, new ScriptedRandom(LastRoll), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
+        var outcome = WogBattle.Run(Player(sp: 5) with { Spirit = 1000 }, Monster() with { Spirit = 1 }, [silence], null, new ScriptedRandom(LastRoll), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
 
         // 第 1 回合：封鎖 1.0、雙方出手 1.5、2.0；第 2 回合只有雙方出手 2.5、3.0；第 3 回合從 3.5 開始
         var firstCast = outcome.Events.OfType<SkillEvent>().First(cast => cast.Caster == CombatSide.Monster);
@@ -383,7 +383,7 @@ public class WogBattleMonsterSkillTests
         var silence = Skill("葬心", [], new SilenceEffect(100, Rounds: 1));
         var roundEnd = Timed(SkillTiming.RoundEnd, "回合結束", OneRoundBuff);
 
-        var outcome = WogBattle.Run(Player() with { Spirit = 1 }, Monster() with { Spirit = 1000 }, null, [roundEnd], null, new ScriptedRandom(LastRoll), null, monsterSkills: [silence]);
+        var outcome = WogBattle.Run(Player() with { Spirit = 1 }, Monster() with { Spirit = 1000 }, [roundEnd], null, new ScriptedRandom(LastRoll), null, monsterSkills: [silence]);
 
         Assert.DoesNotContain(outcome.Events.OfType<SkillEvent>(), cast => cast.Caster == CombatSide.Player);
     }
@@ -394,7 +394,7 @@ public class WogBattleMonsterSkillTests
         var silence = Skill("葬心", [], new SilenceEffect(10, Rounds: 2));
 
         // 怪物精神 1 對玩家 1000（抵抗 0.06%，封鎖 9.99%）；擲骰：玩家發動 → 封鎖擲 0.1 → 10 落空 → 怪物照常施放
-        var outcome = WogBattle.Run(Player() with { Spirit = 1000 }, Monster() with { Spirit = 1 }, null, [silence], null, new ScriptedRandom(LastRoll, FirstRoll, 0.1), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
+        var outcome = WogBattle.Run(Player() with { Spirit = 1000 }, Monster() with { Spirit = 1 }, [silence], null, new ScriptedRandom(LastRoll, FirstRoll, 0.1), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
 
         // 第 1 回合玩家 1.0 施放後，怪物緊接在 1.5 施放
         var firstCast = outcome.Events.OfType<SkillEvent>().First(cast => cast.Caster == CombatSide.Monster);
@@ -409,7 +409,7 @@ public class WogBattleMonsterSkillTests
     {
         var silence = Skill("葬心", [], new SilenceEffect(50, Rounds: 2));
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [silence], null, new ScriptedRandom(LastRoll, FirstRoll, roll), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
+        var outcome = WogBattle.Run(Player(), Monster(), [silence], null, new ScriptedRandom(LastRoll, FirstRoll, roll), null, monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
 
         // 沒被封鎖時，怪物緊接在玩家 1.0 施放之後的 1.5 施放
         Assert.Equal(silenced, !outcome.Events.OfType<SkillEvent>().Any(cast => cast.Caster == CombatSide.Monster && cast.AtSeconds == 1.5));
@@ -422,7 +422,7 @@ public class WogBattleMonsterSkillTests
         var poison = Skill("施毒", [], new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3));
         var armored = Player() with { PhysicalArmor = 100000, MagicArmor = 100000 };
 
-        var outcome = WogBattle.Run(armored, Monster(), null, [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
+        var outcome = WogBattle.Run(armored, Monster(), [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [poison]);
 
         var lasting = outcome.Events.OfType<SkillEvent>().First(cast => cast.Lasting);
         Assert.Equal((70, true), (lasting.Damage, lasting.TrueDamage));
@@ -435,7 +435,7 @@ public class WogBattleMonsterSkillTests
             new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, -1, null, null, Rounds: 2) { Chance = 50 }, new SilenceEffect(10, Rounds: 2));
 
         // 擲骰：玩家發動 → 效果機率擲 100 落空 → 封鎖擲 1 成功；順序相反的話封鎖會落空
-        var outcome = WogBattle.Run(Player(sp: 5), Monster(), null, [weakenThenSilence], null, new ScriptedRandom(LastRoll, FirstRoll, LastRoll, FirstRoll), null,
+        var outcome = WogBattle.Run(Player(sp: 5), Monster(), [weakenThenSilence], null, new ScriptedRandom(LastRoll, FirstRoll, LastRoll, FirstRoll), null,
             monsterSkills: [Skill("爆氣", [], OneRoundBuff)]);
 
         // 時間同 Run_PlayerSilencesMonster_BlocksForRounds：第 3 回合從 3.5 開始
@@ -449,7 +449,7 @@ public class WogBattleMonsterSkillTests
     {
         var monster = Skill("怪物的技能", [], RaiseAttack);
 
-        var outcome = WogBattle.Run(Player(), Monster(), null, [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [monster]);
+        var outcome = WogBattle.Run(Player(), Monster(), [], null, new ScriptedRandom(LastRoll), null, monsterSkills: [monster]);
 
         Assert.Equal(
             [(typeof(RoundEvent), 1.0), (typeof(SkillEvent), 1.0), (typeof(AttackEvent), 1.5), (typeof(AttackEvent), 2.0)],
@@ -466,7 +466,7 @@ public class WogBattleMonsterSkillTests
         var player = new[] { Timed(SkillTiming.BeforeAttack, "玩家毒", Poison()), Timed(SkillTiming.RoundEnd, "玩家回合結束", Restore()) with { Slot = 2 } };
         var monster = new[] { Timed(SkillTiming.BeforeAttack, "怪物毒", Poison()), Timed(SkillTiming.RoundEnd, "怪物回合結束", Restore()) with { Slot = 2 } };
 
-        var outcome = WogBattle.Run(Player(sp: 50), Monster(sp: 50), null, player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
+        var outcome = WogBattle.Run(Player(sp: 50), Monster(sp: 50), player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
 
         Assert.Equal(
             [1.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0],

@@ -156,7 +156,7 @@ public class WogBattlePotionTests
         new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), MagicDamage: null, df, MagicArmor: 0, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: 0);
 
     private static BattleOutcome Run(CombatantState player, SupplyState? supply, ScriptedRandom random, CombatantState? monster = null) =>
-        WogBattle.Run(player, monster ?? Monster(), playerPreferred: null, skills: [], supply, random);
+        WogBattle.Run(player, monster ?? Monster(), skills: [], supply, random);
 
     // 喝補給佔一個動作，出手接在後面。局面同 Battle_UsesPotionBelowThreshold
     [Fact]

@@ -90,7 +90,7 @@ public class MercenarySimulatorTests
         var wounded = Hero() with { HealthPoints = 1, ManaPoints = 3 };
         Assert.Equal(
             CombatSide.Monster,
-            WogBattle.Run(CombatBridge.ToCombatant(wounded, Warrior.Damage), CombatantState.From(hornet), playerPreferred: null, new ScriptedRandom(0.0)).Winner);
+            WogBattle.Run(CombatBridge.ToCombatant(wounded, Warrior.Damage), CombatantState.From(hornet), new ScriptedRandom(0.0)).Winner);
 
         var run = Run(wounded, Contract(10, Now), monsters: [hornet]);
 

@@ -165,7 +165,7 @@ public class CharacterFactoryTests
             HealthPoints: 1, MaxHealthPoints: 1, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(0), MagicDamage: Damage.Fixed(0), PhysicalArmor: 1, MagicArmor: 1, Agility: 15, Spirit: 12, Element: 0, Strength: 0, Intelligence: 0);
         var magicOnly = new JobDamage(new DamageWeights(0, 1.3, 0, 0.3), PhysicalMultiplier: 0, MagicMultiplier: 1, Stability: 70);
 
-        var outcome = WogBattle.Run(CombatBridge.ToCombatant(character, magicOnly, bonus), monster, null, new ScriptedRandom(0.99, 0.5, 0.20));
+        var outcome = WogBattle.Run(CombatBridge.ToCombatant(character, magicOnly, bonus), monster, new ScriptedRandom(0.99, 0.5, 0.20));
 
         var first = outcome.Events.OfType<AttackEvent>().First();
         Assert.Equal((CombatSide.Player, AttackKind.Magic, true), (first.Attacker, first.Kind, first.Critical));

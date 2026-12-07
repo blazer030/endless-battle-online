@@ -171,7 +171,7 @@ public class SkillEffectTests
     private static string BattleWith(SkillDefinition skill, int level, int slot = 1) =>
         // 以執行期型別序列化，才會寫出各事件自己的欄位
         JsonSerializer.Serialize(
-            WogBattle.Run(Player(), Monster(), AttackKind.Physical, [new EquippedSkill(skill, level, slot)], new SeededRandom(7)).Events.Cast<object>().ToList());
+            WogBattle.Run(Player(), Monster(), [new EquippedSkill(skill, level, slot)], new SeededRandom(7)).Events.Cast<object>().ToList());
 
     private static SkillLevel AttackLevel(int level, double percent) =>
         Level(level, [Chance(60)], [AttackPercent(percent)], costs: [new SkillCost(SkillCostKind.SkillPoints, 5)]);
@@ -391,7 +391,7 @@ public class SkillEffectTests
     {
         var poison = Skill(SkillType.Active, Level(1, [Chance(100)], [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Intelligence, 100)], Rounds: 3)]));
 
-        var outcome = WogBattle.Run(Player(), Monster(), AttackKind.Physical, [new EquippedSkill(poison, 1, 1)], new SeededRandom(7));
+        var outcome = WogBattle.Run(Player(), Monster(), [new EquippedSkill(poison, 1, 1)], new SeededRandom(7));
 
         Assert.Equal(CombatSide.Player, outcome.Winner);
         var tick = outcome.Events.OfType<SkillEvent>().Last();
@@ -405,7 +405,7 @@ public class SkillEffectTests
     {
         var poison = Skill(SkillType.Active, Level(1, [Chance(100)], [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Intelligence, 0.1)], Rounds: 3)]));
 
-        var outcome = WogBattle.Run(Player(), Monster(), AttackKind.Physical, [new EquippedSkill(poison, 1, 1)], new SeededRandom(7));
+        var outcome = WogBattle.Run(Player(), Monster(), [new EquippedSkill(poison, 1, 1)], new SeededRandom(7));
 
         var events = outcome.Events.OfType<SkillEvent>().Take(2).ToList();
         Assert.Equal((false, 0), (events[0].Lasting, events[0].Damage));
@@ -418,7 +418,7 @@ public class SkillEffectTests
     {
         var drain = Skill(SkillType.Passive, Level(1, [], [new ReduceSkillPointsEffect(Amount: 20, PercentOfMaximum: null, Rounds: 0)]));
 
-        var outcome = WogBattle.Run(Player(), Monster() with { ManaPoints = 30, MaxManaPoints = 30 }, AttackKind.Physical, [new EquippedSkill(drain, 1, 4)], new SeededRandom(7));
+        var outcome = WogBattle.Run(Player(), Monster() with { ManaPoints = 30, MaxManaPoints = 30 }, [new EquippedSkill(drain, 1, 4)], new SeededRandom(7));
 
         Assert.Equal([20, 10], outcome.Events.OfType<SkillEvent>().Select(skill => skill.OpponentManaPointsLoss));
     }

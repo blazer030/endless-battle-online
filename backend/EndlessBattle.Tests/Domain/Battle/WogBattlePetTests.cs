@@ -27,7 +27,7 @@ public class WogBattlePetTests
     private static PetCombatant Pet(int guard = 500) => new(PetName, Attack: 30, Magic: 20, guard, Activation: 35);
 
     private static BattleOutcome Run(CombatantState player, CombatantState monster, PetCombatant? pet, IRandomSource random) =>
-        WogBattle.Run(player, monster, playerPreferred: null, skills: [], supply: null, random, pet);
+        WogBattle.Run(player, monster, skills: [], supply: null, random, pet);
 
     // agi 相同 → 30% 先攻。擲骰：先攻 0.99 怪物先；命中 0.0；暴擊 0.99 不中；傷害吃掉 0.5 → 100；
     // 代擋 0.0 → 1 < 35 → 寵物承受 100，代擋量 500 → 400；玩家命中 0.99 落空；寵物出擊 0.99 不出擊
@@ -141,7 +141,7 @@ public class WogBattlePetTests
         var player = new CombatantState(1000, 1000, ManaPoints: 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(10), MagicDamage: null, PhysicalArmor: 50, MagicArmor: 50, Agility: 100, Spirit: 10, Element: 0, Strength: 10, Intelligence: 0);
         var monster = Monster(at: 0, df: 6, mdf: 4, agi: 100, au: 10);
 
-        var outcome = WogBattle.Run(player, monster, playerPreferred: null, skills, supply: null,
+        var outcome = WogBattle.Run(player, monster, skills, supply: null,
             new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.205), Pet());
 
         Assert.Equal(
@@ -224,8 +224,8 @@ public class WogBattlePetTests
         var before = new ScriptedRandom(0.5, script);
         var after = new ScriptedRandom(0.5, script);
 
-        var expected = WogBattle.Run(player, monster, playerPreferred: null, skills: [], supply: null, before);
-        var actual = WogBattle.Run(player, monster, playerPreferred: null, skills: [], supply: null, after, pet: null);
+        var expected = WogBattle.Run(player, monster, skills: [], supply: null, before);
+        var actual = WogBattle.Run(player, monster, skills: [], supply: null, after, pet: null);
 
         Assert.Equivalent(expected.Events, actual.Events, strict: true);
         Assert.Equal(

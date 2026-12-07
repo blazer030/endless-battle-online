@@ -72,7 +72,7 @@ public class SkillActivationRateTests
         // 暈擊第 2 級 Stun 機率 6、怪物發動率 10：擲 10 發動；玩家出手前擲 7，沒有暈眩
         var stun = new EquippedSkill(Skill([new SkillCondition(SkillConditionKind.Chance, 50)], new StunEffect(6, Rounds: 1)).WithActivationRate(10), 1, 1);
 
-        var outcome = WogBattle.Run(Combatant(), Combatant(), null, [], null, new ScriptedRandom(0.99, 0.09, 0.0, 0.06), null, monsterSkills: [stun]);
+        var outcome = WogBattle.Run(Combatant(), Combatant(), [], null, new ScriptedRandom(0.99, 0.09, 0.0, 0.06), null, monsterSkills: [stun]);
 
         Assert.Single(outcome.Events.OfType<SkillEvent>().Take(1));
         Assert.False(outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).Stunned);

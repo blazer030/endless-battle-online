@@ -7,24 +7,23 @@ public static class WogBattle
 {
     public const int MaxRounds = 40;
 
-    public static BattleOutcome Run(CombatantState player, CombatantState monster, AttackKind? playerPreferred, IRandomSource random) =>
-        Run(player, monster, playerPreferred, [], random);
+    public static BattleOutcome Run(CombatantState player, CombatantState monster, IRandomSource random) =>
+        Run(player, monster, [], random);
 
     // skills 已由呼叫端整理好（被動欄只放當前職業的技能）
-    public static BattleOutcome Run(CombatantState player, CombatantState monster, AttackKind? playerPreferred, IReadOnlyList<EquippedSkill> skills, IRandomSource random) =>
-        Run(player, monster, playerPreferred, skills, supply: null, random);
+    public static BattleOutcome Run(CombatantState player, CombatantState monster, IReadOnlyList<EquippedSkill> skills, IRandomSource random) =>
+        Run(player, monster, skills, supply: null, random);
 
     // supply 為補給欄的補給品，null 表示沒有；剩餘數量由 BattleOutcome.Supply 帶回
     public static BattleOutcome Run(
-        CombatantState player, CombatantState monster, AttackKind? playerPreferred, IReadOnlyList<EquippedSkill> skills, SupplyState? supply, IRandomSource random) =>
-        Run(player, monster, playerPreferred, skills, supply, random, pet: null);
+        CombatantState player, CombatantState monster, IReadOnlyList<EquippedSkill> skills, SupplyState? supply, IRandomSource random) =>
+        Run(player, monster, skills, supply, random, pet: null);
 
     // pet 為攜帶中的寵物，null 表示沒有（不擲任何寵物的骰）；escapeHealthPointsPercent 為 0 表示不逃（不擲逃跑的骰）；
     // money 是玩家身上的錢，給金錢消耗的技能用，null 表示不限（不扣）；monsterSkills 是怪物的技能，沒有技能時不擲任何骰
     public static BattleOutcome Run(
         CombatantState player,
         CombatantState monster,
-        AttackKind? playerPreferred,
         IReadOnlyList<EquippedSkill> skills,
         SupplyState? supply,
         IRandomSource random,

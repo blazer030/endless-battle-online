@@ -77,7 +77,7 @@ public class RoundResolverTests
     {
         var warrior = Fighter(physical: new DamageRange(500, 500));
 
-        var outcome = WogBattle.Run(warrior, Fighter(), null, new ScriptedRandom(0.0));
+        var outcome = WogBattle.Run(warrior, Fighter(), new ScriptedRandom(0.0));
 
         var first = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
         Assert.Equal(AttackKind.Physical, Assert.Single(first.Parts).Kind);
