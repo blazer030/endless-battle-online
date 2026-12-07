@@ -91,7 +91,6 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.LastSettledAt = character.LastSettledAt.UtcDateTime;
         row.BagExpansions = BagExpansionsJson.Serialize(character.BagExpansions);
         var settings = character.Settings;
-        row.AttackPreference = settings.Attack is { } attack ? (sbyte)((int)attack + 1) : null;
         row.PotionHpPercent = (sbyte)settings.PotionHealthPointsPercent;
         row.PotionSpPercent = (sbyte)settings.PotionManaPointsPercent;
         row.RestHpPercent = (sbyte)settings.RestHealthPointsPercent;
@@ -128,9 +127,8 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         BagExpansions: BagExpansionsJson.Deserialize(row.BagExpansions),
         Version: row.Version)
     {
-        // attack_preference：NULL 自動、1 物理、2 魔法
+        // attack_preference 欄位保留但不再讀寫：攻擊方式由職業決定
         Settings = new AdventureSettings(
-            row.AttackPreference is { } attack ? (AttackKind)(attack - 1) : null,
             row.PotionHpPercent,
             row.PotionSpPercent,
             row.RestHpPercent,

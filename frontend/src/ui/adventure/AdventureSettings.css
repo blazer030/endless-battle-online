@@ -72,49 +72,6 @@
   background-clip: text;
 }
 
-/* 攻擊方式：三格，選中的是紅底金邊 */
-.adventure-settings__attacks {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.adventure-settings__attack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 7px 4px 6px;
-  border: 0;
-  border-radius: 4px;
-  font: inherit;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  color: var(--adventure-settings-option);
-  cursor: pointer;
-  background: rgb(var(--adventure-settings-well-rgb) / 0.25);
-  box-shadow: inset 0 0 0 1px rgb(var(--adventure-settings-rim-rgb) / 0.3);
-}
-
-.adventure-settings__attack svg {
-  width: 22px;
-  height: 22px;
-}
-
-.adventure-settings__attack[aria-pressed="true"] {
-  color: var(--adventure-settings-chosen-text);
-  background: linear-gradient(
-    180deg,
-    var(--adventure-settings-chosen-light),
-    var(--adventure-settings-chosen) 60%,
-    var(--adventure-settings-chosen-dark)
-  );
-  box-shadow:
-    inset 0 0 0 1px var(--adventure-settings-gold),
-    inset 0 0 0 2px var(--adventure-settings-chosen-rim-inner),
-    0 2px 4px rgb(var(--adventure-settings-well-rgb) / 0.4);
-}
-
 /* 門檻列：HP／SP 標籤、低於、−、量條、＋、值 */
 .adventure-settings__threshold {
   display: flex;

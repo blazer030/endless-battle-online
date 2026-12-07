@@ -1,5 +1,4 @@
 import {
-  attackKinds,
   CharacterVo,
   type AdventureSettings,
   type BaseStats,
@@ -12,7 +11,6 @@ import {
   parseNullableString,
   parseNumber,
   parseObject,
-  parseOneOf,
   parseString,
 } from "./parse"
 import type { components } from "./schema"
@@ -49,7 +47,6 @@ const toSettings = (value: unknown, path: string): AdventureSettings => {
   const dto = parseObject(value, path)
   const percent = (key: string) => parseNumber(dto[key], `${path}.${key}`)
   return {
-    attack: dto.attack === null ? null : parseOneOf(dto.attack, attackKinds, `${path}.attack`),
     potionHealthPointsPercent: percent("potionHealthPointsPercent"),
     potionManaPointsPercent: percent("potionManaPointsPercent"),
     restHealthPointsPercent: percent("restHealthPointsPercent"),

@@ -89,7 +89,6 @@ public static partial class ErrorCodes
     public const string SubPlaceRequired = "SUB_PLACE_REQUIRED";
     public const string SubPlaceOutOfRange = "SUB_PLACE_OUT_OF_RANGE";
     public const string InvalidPercent = "INVALID_PERCENT";
-    public const string InvalidAttack = "INVALID_ATTACK";
 
     // 同伴（寵物、傭兵）
     public const string Full = "FULL";

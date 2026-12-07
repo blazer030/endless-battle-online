@@ -47,14 +47,13 @@ const openSettingsAgain = () => within(screen.getByRole("dialog", { name: "冒�
 const valueOf = (sheet: ReturnType<typeof within>, group: string, tag: "HP" | "SP") =>
   within(sheet.getByRole("group", { name: group })).getByTestId(`threshold-${tag.toLowerCase()}`)
 
-test("AdventureSettings_ShowsTheAttackMethodsAndFiveThresholds", async () => {
+// 攻擊方式由職業決定，設定面板只有五個門檻
+test("AdventureSettings_ShowsFiveThresholdsAndNoAttackMethod", async () => {
   await renderAdventure()
 
   const sheet = openSettings()
 
-  const attacks = within(sheet.getByRole("group", { name: "攻擊方式" })).getAllByRole("button")
-  expect(attacks.map((button) => button.textContent)).toEqual(["自動", "物理攻擊", "魔法攻擊"])
-  expect(attacks[0]).toHaveAttribute("aria-pressed", "true")
+  expect(sheet.queryByRole("group", { name: "攻擊方式" })).toBeNull()
   expect(valueOf(sheet, "自動用藥", "HP")).toHaveTextContent("15%")
   expect(valueOf(sheet, "自動用藥", "SP")).toHaveTextContent("未滿")
   expect(valueOf(sheet, "自動住宿", "HP")).toHaveTextContent("15%")
@@ -161,23 +160,16 @@ test("AdventureSettings_FailedSave_RevertsAndShowsTheFailure", async () => {
   })
   const sheet = openSettings()
 
-  fireEvent.click(sheet.getByRole("button", { name: "魔法攻擊" }))
+  pressRestHealthPlus(sheet)
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
 
   expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("連線失敗")
-  expect(openSettingsAgain().getByRole("button", { name: "自動" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  )
-  expect(openSettingsAgain().getByRole("button", { name: "魔法攻擊" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  )
+  expect(valueOf(openSettingsAgain(), "自動住宿", "HP")).toHaveTextContent("15%")
 })
 
-type StepKey = Exclude<keyof AdventureSettings, "attack">
+type StepKey = keyof AdventureSettings
 
 // 規格範例「Steps」：門檻、按之前、按哪顆、送出的值、按完的字
 it.each<[string, StepKey, string, "HP" | "SP", number, "+" | "−", number, string]>([
@@ -262,25 +254,25 @@ it.each([
 
 // 存好的設定要留在畫面上：關掉再打開仍是新值，下一次存檔送出的整份設定也帶著它
 test("AdventureSettings_SavedValueSurvivesReopeningAndTheNextSave", async () => {
-  const magic = withSettings({ attack: "Magic" })
+  const saved = withSettings({ restHealthPointsPercent: 20 })
   const { api } = await renderAdventure({
-    api: apiFor(hunter, { updateSettings: vi.fn().mockResolvedValue(magic) }),
+    api: apiFor(hunter, { updateSettings: vi.fn().mockResolvedValue(saved) }),
   })
-  fireEvent.click(openSettings().getByRole("button", { name: "魔法攻擊" }))
+  pressRestHealthPlus(openSettings())
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
 
   fireEvent.click(screen.getByRole("button", { name: "關閉" }))
   const sheet = openSettings()
-  expect(sheet.getByRole("button", { name: "魔法攻擊" })).toHaveAttribute("aria-pressed", "true")
+  expect(valueOf(sheet, "自動住宿", "HP")).toHaveTextContent("20%")
   pressRestHealthPlus(sheet)
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
 
   expect(vi.mocked(api.updateSettings)).toHaveBeenLastCalledWith(
-    expect.objectContaining({ attack: "Magic" }),
+    expect.objectContaining({ restHealthPointsPercent: 25 }),
   )
 })
 

@@ -1,12 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { makeCharacter } from "../test/fixtures"
-import {
-  InvalidPercentMessage,
-  stepSetting,
-  withAttack,
-  thresholdText,
-  settingsErrorMessage,
-} from "./settings"
+import { InvalidPercentMessage, stepSetting, thresholdText, settingsErrorMessage } from "./settings"
 
 describe("settingsErrorMessage", () => {
   test("InvalidPercentMessage_MatchesCopy", () => {
@@ -15,7 +9,6 @@ describe("settingsErrorMessage", () => {
 
   test("settingsErrorMessage_TranslatesKnownReasons", () => {
     expect(settingsErrorMessage(["INVALID_PERCENT"])).toBe(InvalidPercentMessage)
-    expect(settingsErrorMessage(["INVALID_ATTACK"])).toBe("設定無效")
     expect(settingsErrorMessage(["REQUEST_INVALID"])).toBe("發生錯誤，請稍後再試")
     expect(settingsErrorMessage(["CHARACTER_NOT_FOUND"])).toBe("尚未建立角色")
   })
@@ -63,14 +56,5 @@ describe("stepSetting limits", () => {
       ...settings,
       restManaPointsPercent: 95,
     })
-  })
-})
-
-describe("withAttack", () => {
-  test("sends auto as no attack and keeps the thresholds", () => {
-    const settings = { ...makeCharacter().settings, attack: "Physical" as const }
-
-    expect(withAttack(settings, "Magic")).toEqual({ ...settings, attack: "Magic" })
-    expect(withAttack(settings, "auto")).toEqual({ ...settings, attack: null })
   })
 })

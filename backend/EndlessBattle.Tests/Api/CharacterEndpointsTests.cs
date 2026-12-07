@@ -414,16 +414,52 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(name, body.GetProperty("name").GetString());
     }
 
-    private static object SettingsBody(string? attack = "Magic", int potionHp = 30, int potionSp = -1, int restHp = 20, int restSp = -1, int escapeHp = 10) =>
+    private static object SettingsBody(int potionHp = 30, int potionSp = -1, int restHp = 20, int restSp = -1, int escapeHp = 10) =>
         new
         {
-            attack,
             potionHealthPointsPercent = potionHp,
             potionManaPointsPercent = potionSp,
             restHealthPointsPercent = restHp,
             restManaPointsPercent = restSp,
             escapeHealthPointsPercent = escapeHp,
         };
+
+    // 規格「The job decides the attack, not a setting」：設定只有五個門檻，沒有 attack
+    [Fact]
+    public async Task GetCharacter_SettingsHaveNoAttack()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        Assert.False(me.GetProperty("settings").TryGetProperty("attack", out _));
+    }
+
+    // 送來的 attack（即使是不存在的值 7）直接忽略，門檻照常儲存
+    [Fact]
+    public async Task PutSettings_IgnoresAnAttackField()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
+        var body = new
+        {
+            attack = 7,
+            potionHealthPointsPercent = 42,
+            potionManaPointsPercent = -1,
+            restHealthPointsPercent = 20,
+            restManaPointsPercent = -1,
+            escapeHealthPointsPercent = 10,
+        };
+
+        var response = await client.PutAsJsonAsync("/api/characters/me/settings", body, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal(42, me.GetProperty("settings").GetProperty("potionHealthPointsPercent").GetInt32());
+    }
 
     [Fact]
     public async Task Settings_UpdateAndReadBack()
@@ -433,7 +469,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
         var created = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(
-            """{"attack":null,"potionHealthPointsPercent":15,"potionManaPointsPercent":100,"restHealthPointsPercent":15,"restManaPointsPercent":15,"escapeHealthPointsPercent":0}""",
+            """{"potionHealthPointsPercent":15,"potionManaPointsPercent":100,"restHealthPointsPercent":15,"restManaPointsPercent":15,"escapeHealthPointsPercent":0}""",
             created.GetProperty("settings").GetRawText());
 
         var response = await client.PutAsJsonAsync("/api/characters/me/settings", SettingsBody(), CancellationToken);
@@ -442,7 +478,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(
-            """{"attack":"Magic","potionHealthPointsPercent":30,"potionManaPointsPercent":-1,"restHealthPointsPercent":20,"restManaPointsPercent":-1,"escapeHealthPointsPercent":10}""",
+            """{"potionHealthPointsPercent":30,"potionManaPointsPercent":-1,"restHealthPointsPercent":20,"restManaPointsPercent":-1,"escapeHealthPointsPercent":10}""",
             me.GetProperty("settings").GetRawText());
         Assert.Equal(body.GetProperty("settings").GetRawText(), me.GetProperty("settings").GetRawText());
     }

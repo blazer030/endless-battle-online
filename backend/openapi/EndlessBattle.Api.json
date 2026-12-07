@@ -1658,7 +1658,6 @@
       },
       "AdventureSettingsRequest": {
         "required": [
-          "attack",
           "potionHealthPointsPercent",
           "potionManaPointsPercent",
           "restHealthPointsPercent",
@@ -1667,16 +1666,6 @@
         ],
         "type": "object",
         "properties": {
-          "attack": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AttackKind"
-              }
-            ]
-          },
           "potionHealthPointsPercent": {
             "type": [
               "null",
@@ -1716,7 +1705,6 @@
       },
       "AdventureSettingsResponse": {
         "required": [
-          "attack",
           "potionHealthPointsPercent",
           "potionManaPointsPercent",
           "restHealthPointsPercent",
@@ -1725,16 +1713,6 @@
         ],
         "type": "object",
         "properties": {
-          "attack": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AttackKind"
-              }
-            ]
-          },
           "potionHealthPointsPercent": {
             "type": "integer",
             "format": "int32"
@@ -1760,8 +1738,7 @@
       "AttackKind": {
         "enum": [
           "Physical",
-          "Magic",
-          null
+          "Magic"
         ]
       },
       "BagCategoryResponse": {

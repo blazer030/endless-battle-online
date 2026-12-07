@@ -2,12 +2,9 @@ import { useState, type CSSProperties, type ReactNode } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import type { AdventureSettings as Settings, CharacterVo } from "../../game/character"
 import {
-  attackChoices,
   settingsErrorMessage,
   stepSetting,
   thresholdText,
-  withAttack,
-  type AttackChoice,
   type ThresholdKey,
 } from "../../game/settings"
 import { ThresholdGaugeMilliseconds } from "../../motion/timings"
@@ -39,12 +36,6 @@ const icon = (path: string) => (
     <path d={path} />
   </svg>
 )
-
-const attackIcons: Record<AttackChoice, string> = {
-  auto: "M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4",
-  Physical: "M20 4L9.5 14.5M20 4h-3.5M20 4v3.5M7 12l5 5M9.5 14.5L4 20",
-  Magic: "M5 20L15 10M15 4v3M12.5 7H18M20 9l-1.5 1.5M17 2l1 1M19 13l1 1",
-}
 
 const groups: { title: string; icon: string; rows: { key: ThresholdKey; tag: "HP" | "SP" }[] }[] = [
   {
@@ -118,7 +109,6 @@ export const AdventureSettings = ({
     )
   }
 
-  const chosenAttack: AttackChoice = settings.attack ?? "auto"
   return (
     <>
       <AdventureSheet title="冒險設定" onClose={onClose}>
@@ -130,32 +120,6 @@ export const AdventureSettings = ({
             } as CSSProperties
           }
         >
-          <div className="adventure-settings__section" role="group" aria-label="攻擊方式">
-            <div className="adventure-settings__heading">
-              <span className="adventure-settings__emblem">
-                {icon(
-                  "M4 4l9 9M4 4h4M4 4v4M20 4l-9 9M20 4h-4M20 4v4M8 16l-3 3M16 16l3 3M9.5 14.5l-2 2M14.5 14.5l2 2",
-                )}
-              </span>
-              <b>攻擊方式</b>
-            </div>
-            <div className="adventure-settings__attacks">
-              {attackChoices.map((choice) => (
-                <button
-                  key={choice.value}
-                  type="button"
-                  className="adventure-settings__attack"
-                  aria-pressed={choice.value === chosenAttack}
-                  onClick={() => {
-                    if (choice.value !== chosenAttack) void save(withAttack(settings, choice.value))
-                  }}
-                >
-                  {icon(attackIcons[choice.value])}
-                  {choice.label}
-                </button>
-              ))}
-            </div>
-          </div>
           {groups.map((group) => (
             <Section key={group.title} title={group.title} path={group.icon}>
               {group.rows.map(({ key, tag }) => {

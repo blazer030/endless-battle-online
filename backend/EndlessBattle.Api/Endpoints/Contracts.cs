@@ -67,9 +67,8 @@ public sealed record CharacterResponse(
     IReadOnlyList<JobProficiencyResponse> JobProficiency,
     AdventureSettingsResponse Settings);
 
-// 冒險設定：Attack null 表示自動；補給與住宿 -1 表示略過該條件；逃跑 0 表示不逃
+// 冒險設定：補給與住宿 -1 表示略過該條件；逃跑 0 表示不逃
 public sealed record AdventureSettingsResponse(
-    AttackKind? Attack,
     int PotionHealthPointsPercent,
     int PotionManaPointsPercent,
     int RestHealthPointsPercent,
@@ -78,7 +77,6 @@ public sealed record AdventureSettingsResponse(
 
 // 範圍由 Domain 驗證；數值欄位缺漏時回 400
 public sealed record AdventureSettingsRequest(
-    AttackKind? Attack,
     int? PotionHealthPointsPercent,
     int? PotionManaPointsPercent,
     int? RestHealthPointsPercent,

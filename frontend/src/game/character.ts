@@ -28,9 +28,8 @@ export type JobProficiency = {
   readonly skillPoints: number
 }
 
-// attack 為 null 表示自動；補給與住宿 -1 表示略過該條件；逃跑 0 表示不逃
+// 補給與住宿 -1 表示略過該條件；逃跑 0 表示不逃
 export type AdventureSettings = {
-  readonly attack: AttackKind | null
   readonly potionHealthPointsPercent: number
   readonly potionManaPointsPercent: number
   readonly restHealthPointsPercent: number

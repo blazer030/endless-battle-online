@@ -56,7 +56,6 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
   areaName: "中央大陸",
   jobProficiency: [],
   settings: {
-    attack: null,
     potionHealthPointsPercent: 15,
     potionManaPointsPercent: 100,
     restHealthPointsPercent: 15,

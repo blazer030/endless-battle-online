@@ -300,7 +300,6 @@ test("updateSettings_PutsTheCommand", async () => {
   const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(anyBody)))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
   const command = {
-    attack: null,
     potionHealthPointsPercent: 30,
     potionManaPointsPercent: -1,
     restHealthPointsPercent: 20,

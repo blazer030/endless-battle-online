@@ -69,7 +69,7 @@ public class CharacterServiceTests
         Assert.Equal(StatBonus.Zero with { Attack = 8 }, profile.Equipment.Total);
     }
 
-    private static readonly AdventureSettings Thirsty = new(AttackKind.Magic, PotionHealthPointsPercent: 100, PotionManaPointsPercent: -1, RestHealthPointsPercent: 20, RestManaPointsPercent: -1, EscapeHealthPointsPercent: 5);
+    private static readonly AdventureSettings Thirsty = new(PotionHealthPointsPercent: 100, PotionManaPointsPercent: -1, RestHealthPointsPercent: 20, RestManaPointsPercent: -1, EscapeHealthPointsPercent: 5);
 
     // SP 全滿（91／91）、沒有技能：舊門檻（SP < 100%）永遠不喝；新門檻（HP < 100%、略過 SP）幾乎每回合都會喝。
     // 存設定前先以舊門檻結算經過的 60 秒 → 補給一瓶都沒少；存完之後的推進才用新門檻

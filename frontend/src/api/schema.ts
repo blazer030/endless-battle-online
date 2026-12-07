@@ -2138,7 +2138,6 @@ export interface components {
             offline: components["schemas"]["OfflineReportResponse"];
         };
         AdventureSettingsRequest: {
-            attack: null | components["schemas"]["AttackKind"];
             /** Format: int32 */
             potionHealthPointsPercent: null | number;
             /** Format: int32 */
@@ -2151,7 +2150,6 @@ export interface components {
             escapeHealthPointsPercent: null | number;
         };
         AdventureSettingsResponse: {
-            attack: null | components["schemas"]["AttackKind"];
             /** Format: int32 */
             potionHealthPointsPercent: number;
             /** Format: int32 */
@@ -2164,7 +2162,7 @@ export interface components {
             escapeHealthPointsPercent: number;
         };
         /** @enum {unknown} */
-        AttackKind: "Physical" | "Magic" | null;
+        AttackKind: "Physical" | "Magic";
         BagCategoryResponse: {
             category: components["schemas"]["ItemCategory"];
             /** Format: int32 */

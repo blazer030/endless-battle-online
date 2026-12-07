@@ -42,7 +42,6 @@ const characterDto: CharacterDto = {
   areaName: "中央大陸",
   jobProficiency: [{ jobId: "job-6", proficiency: 40, skillPoints: 2 }],
   settings: {
-    attack: "Magic",
     potionHealthPointsPercent: 30,
     potionManaPointsPercent: -1,
     restHealthPointsPercent: 20,
@@ -84,10 +83,13 @@ test("CharacterConverter_MissingStrengthNamesThePath", () => {
   expect(parseFailure({ ...characterDto, stats }).path).toBe("character.stats.strength")
 })
 
-test("CharacterConverter_RejectsAnUnknownAttack", () => {
-  const settings = { ...characterDto.settings, attack: "Fire" }
+// 舊伺服器還帶 attack 時不讀進設定
+test("CharacterConverter_SettingsDropAnAttackField", () => {
+  const settings = { ...characterDto.settings, attack: "Magic" }
 
-  expect(parseFailure({ ...characterDto, settings }).path).toBe("character.settings.attack")
+  const character = CharacterConverter.toVo({ ...characterDto, settings })
+
+  expect(character.settings).not.toHaveProperty("attack")
 })
 
 test("CharacterConverter_IgnoresUnknownFields", () => {
