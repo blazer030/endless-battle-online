@@ -306,6 +306,20 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
             Assert.DoesNotContain(new[] { "attack", "defense", "magicDefense" }, name => bonus.TryGetProperty(name, out _)));
     }
 
+    // 規格 Scenario「Inventory carries the job's damage settings」：測試戰士權重 力量 1.2＋敏捷 0.4，沒寫的權重是 0；不帶穩定度
+    [Fact]
+    public async Task GetInventory_CarriesTheJobDamageSettings()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        Assert.Equal(
+            """{"weights":{"strength":1.2,"intelligence":0,"agility":0.4,"spirit":0},"physicalMultiplier":1,"magicMultiplier":0}""",
+            inventory.GetProperty("jobDamage").GetRawText());
+    }
+
     // 每類容量＝15＋該類擴充：勳章 10 → 25、武器 5 → 20、其他 15
     [Fact]
     public async Task Get_ReportsCapacityPerCategory()

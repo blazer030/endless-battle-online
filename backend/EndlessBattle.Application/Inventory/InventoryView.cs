@@ -1,4 +1,5 @@
 using EndlessBattle.Application.Content;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 
@@ -27,4 +28,5 @@ public sealed record BagCategory(ItemCategory Category, int Capacity, IReadOnlyL
 // Quantity：補給欄為補給數量，其他欄為 1
 public sealed record EquippedItem(EquipmentSlot Slot, InventoryItem Item, int Quantity);
 
-public sealed record InventoryView(IReadOnlyList<BagCategory> Bag, IReadOnlyList<EquippedItem> Equipped, EquipmentBonus Bonus);
+// JobDamage：目前職業的傷害設定，讓背包畫面預覽換裝後的戰鬥數值
+public sealed record InventoryView(IReadOnlyList<BagCategory> Bag, IReadOnlyList<EquippedItem> Equipped, EquipmentBonus Bonus, JobDamage JobDamage);

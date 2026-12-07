@@ -241,6 +241,12 @@ export const makeInventory = (
     })),
     equipment: [],
     bonus: emptyBonus,
+    // 測試戰士的傷害設定
+    jobDamage: {
+      weights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
+      physicalMultiplier: 1,
+      magicMultiplier: 0,
+    },
     ...overrides,
   })
 

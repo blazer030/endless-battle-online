@@ -3,7 +3,7 @@ import { formatNumber, formatSigned } from "./format"
 import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
 import type { AdventureOfflineVo } from "./battleEvents"
-import type { CharacterVo } from "./character"
+import type { BaseStats, CharacterVo } from "./character"
 
 // 背包、商店與道具使用的資料（來自 /api/inventory、/api/shop），由 api/inventoryData.ts 轉換
 export const itemCategoryIds = [
@@ -161,21 +161,31 @@ export type EquippedItem = {
   readonly item: InventoryItem
 }
 
+// 目前職業的傷害設定（權重、物理加乘、魔法加乘），背包預覽換裝後的傷害用
+export type JobDamage = {
+  readonly weights: BaseStats
+  readonly physicalMultiplier: number
+  readonly magicMultiplier: number
+}
+
 type InventoryVoParams = {
   bag: readonly BagCategory[]
   equipment: readonly EquippedItem[]
   bonus: StatBonus
+  jobDamage: JobDamage
 }
 
 export class InventoryVo {
   readonly bag: readonly BagCategory[]
   readonly equipment: readonly EquippedItem[]
   readonly bonus: StatBonus
+  readonly jobDamage: JobDamage
 
   private constructor(params: InventoryVoParams) {
     this.bag = params.bag
     this.equipment = params.equipment
     this.bonus = params.bonus
+    this.jobDamage = params.jobDamage
   }
 
   static create(params: InventoryVoParams): InventoryVo {

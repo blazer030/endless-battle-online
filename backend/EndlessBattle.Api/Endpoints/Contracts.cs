@@ -2,6 +2,7 @@ using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Pets;
@@ -357,7 +358,19 @@ public sealed record MoveResponse(CharacterResponse Character, double WaitSecond
 public sealed record InventoryResponse(
     IReadOnlyList<BagCategoryResponse> Bag,
     IReadOnlyList<EquippedItemResponse> Equipment,
-    StatBonusResponse Bonus);
+    StatBonusResponse Bonus,
+    JobDamageResponse JobDamage);
+
+// 目前職業的傷害設定（不含穩定度：背包只預覽上限）
+public sealed record JobDamageResponse(DamageWeightsResponse Weights, double PhysicalMultiplier, double MagicMultiplier)
+{
+    public static JobDamageResponse From(JobDamage damage) => new(
+        new DamageWeightsResponse(damage.Weights.Strength, damage.Weights.Intelligence, damage.Weights.Agility, damage.Weights.Spirit),
+        damage.PhysicalMultiplier,
+        damage.MagicMultiplier);
+}
+
+public sealed record DamageWeightsResponse(double Strength, double Intelligence, double Agility, double Spirit);
 
 public sealed record BagCategoryResponse(ItemCategory Category, int Capacity, IReadOnlyList<InventoryItemResponse> Items);
 

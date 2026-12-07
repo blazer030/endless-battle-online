@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest"
 import { makeInventory, makeItem } from "../test/fixtures"
 import { statChanges, statsWith } from "./bagStats"
 import type { BaseStats, CharacterStats } from "./character"
-import type { StatBonus } from "./inventory"
+import type { JobDamage, StatBonus } from "./inventory"
 
 const zero = makeItem().refineBonus
 const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
@@ -15,6 +15,13 @@ const baseStats: BaseStats = {
 }
 
 const base = { baseStats, baseMaxHealthPoints: 412, baseMaxManaPoints: 97 }
+
+// 測試戰士：力量 1.2＋敏捷 0.4，只打物理
+const warriorDamage: JobDamage = {
+  weights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
+  physicalMultiplier: 1,
+  magicMultiplier: 0,
+}
 
 const wornSword = makeItem({
   inventoryId: 1,
@@ -47,6 +54,7 @@ const supply = makeItem({
 const wornBonus = bonusOf({ attack: 10, defense: 6, maxHealthPoints: 100, spirit: 1 })
 const inventory = makeInventory([], {
   bonus: wornBonus,
+  jobDamage: warriorDamage,
   equipment: [
     { slot: "Weapon", quantity: 1, item: wornSword },
     { slot: "Head", quantity: 1, item: wornHelm },
@@ -54,14 +62,15 @@ const inventory = makeInventory([], {
   ],
 })
 
-// 同一組資料的角色回應：力量 20、智力 9、敏捷 12、精神 8+1；物防、魔防只看裝備，HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
+// 同一組資料的角色回應：力量 20、智力 9、敏捷 12、精神 8+1；物理傷害＝(20×1.2＋12×0.4)×(1＋10÷100)＝31.68 → 32，魔法加乘 0 是 0；
+// 護甲只看裝備，命中、迴避＝有效敏捷，HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
 const serverStats: CharacterStats = {
   strength: 20,
   intelligence: 9,
   agility: 12,
   spirit: 9,
-  physicalDamage: 30,
-  magicDamage: 9,
+  physicalDamage: 32,
+  magicDamage: 0,
   physicalArmor: 6,
   magicArmor: 0,
   hit: 12,
@@ -75,22 +84,31 @@ describe("statsWith", () => {
     expect(statsWith(base, inventory, null)).toEqual(serverStats)
   })
 
-  test("swap preview：力量 20、舊劍物攻 8、新劍物攻 12 力量 2", () => {
-    const plainBase = { ...base, baseStats: { ...baseStats } }
+  // 規格 Example「swap preview」：(20×1.2＋10×0.4)×1.08＝30.24 → 30；換上後 (22×1.2＋10×0.4)×1.12＝34.048 → 34
+  test("BagStats_SwapPreviewOfAWarrior", () => {
+    const warrior = { ...base, baseStats: { ...baseStats, agility: 10 } }
     const plainWorn = makeItem({ inventoryId: 1, bonus: bonusOf({ attack: 8 }) })
     const plainInventory = makeInventory([], {
       bonus: bonusOf({ attack: 8 }),
       equipment: [{ slot: "Weapon", quantity: 1, item: plainWorn }],
+      jobDamage: warriorDamage,
     })
     const newSword = makeItem({ inventoryId: 5, bonus: bonusOf({ attack: 12, strength: 2 }) })
 
-    const current = statsWith(plainBase, plainInventory, null)
-    const preview = statsWith(plainBase, plainInventory, { equip: newSword })
+    const current = statsWith(warrior, plainInventory, null)
+    const preview = statsWith(warrior, plainInventory, { equip: newSword })
 
-    expect(current.physicalDamage).toBe(28)
+    expect(current.physicalDamage).toBe(30)
     expect(preview.strength).toBe(22)
     expect(preview.physicalDamage).toBe(34)
-    expect(preview.physicalArmor).toBe(current.physicalArmor)
+    expect(statChanges(current, preview)).toMatchObject({
+      strength: "up",
+      physicalDamage: "up",
+      physicalArmor: "same",
+      magicArmor: "same",
+      hit: "same",
+      evasion: "same",
+    })
   })
 
   test("換上空欄位的裝備只加不減", () => {
@@ -104,15 +122,16 @@ describe("statsWith", () => {
   test("卸下後減掉那件的本體、精鍊與魔石", () => {
     const after = statsWith(base, inventory, { unequip: wornSword })
 
-    expect(after.physicalDamage).toBe(20)
+    // (20×1.2＋12×0.4)×1＝28.8 → 29
+    expect(after.physicalDamage).toBe(29)
     expect(after.spirit).toBe(8)
     expect(after.maxHealthPoints).toBe(412)
   })
 
-  // 規格 Example「armor preview」
-  test("armor preview：基礎 HP 上限 900、沒穿身體裝備，鎧甲物防 25、HP 上限 100", () => {
+  // 規格 Example「armor preview」：基礎 HP 上限 900、沒穿身體裝備，鎧甲物理護甲 25、HP 上限 100
+  test("BagStats_ArmorPreview", () => {
     const character = { baseStats, baseMaxHealthPoints: 900, baseMaxManaPoints: 80 }
-    const bare = makeInventory([], { bonus: zero, equipment: [] })
+    const bare = makeInventory([], { bonus: zero, equipment: [], jobDamage: warriorDamage })
     const armor = makeItem({
       inventoryId: 7,
       category: "Body",

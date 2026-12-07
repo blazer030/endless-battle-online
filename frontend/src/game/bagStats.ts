@@ -4,10 +4,11 @@ import {
   type ItemCategory,
   type InventoryItem,
   type InventoryVo,
+  type JobDamage,
   type StatBonus,
 } from "./inventory"
 
-// 背包頁能力面板的目前值與換裝、卸下預覽；公式同後端 DerivedStats.From(character, equipment)
+// 背包頁能力面板的目前值與換裝、卸下預覽；公式同後端 DerivedStats.From(character, job, equipment)
 export type StatsBase = Pick<CharacterVo, "baseStats" | "baseMaxHealthPoints" | "baseMaxManaPoints">
 
 const bonusKeys = [
@@ -32,9 +33,20 @@ export const equipmentContribution = (item: InventoryItem): StatBonus =>
     combine(item.bonus, item.refineBonus, 1),
   )
 
-// 物攻、魔攻＝有效力量、智力＋裝備；物防、魔防只看裝備；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
+// 同後端：先取到小數 6 位，再 .5 遠離零進位
+const roundLikeServer = (value: number) => {
+  const trimmed = Number(value.toFixed(6))
+  return Math.sign(trimmed) * Math.round(Math.abs(trimmed))
+}
+
+// 傷害上限＝(各能力×權重的和)×加乘×(1＋裝備攻擊÷100)，加乘是 0 的那一份是 0
+const damageMaximum = (baseDamage: number, multiplier: number, equipmentAttack: number) =>
+  multiplier <= 0 ? 0 : roundLikeServer(baseDamage * multiplier * (1 + equipmentAttack / 100))
+
+// 護甲只看裝備；命中、迴避＝有效敏捷；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
 const statsFrom = (
   { baseStats: base, baseMaxHealthPoints, baseMaxManaPoints }: StatsBase,
+  { weights, physicalMultiplier, magicMultiplier }: JobDamage,
   bonus: StatBonus,
 ): CharacterStats => {
   const effective: BaseStats = {
@@ -43,10 +55,15 @@ const statsFrom = (
     agility: base.agility + bonus.agility,
     spirit: base.spirit + bonus.spirit,
   }
+  const baseDamage =
+    effective.strength * weights.strength +
+    effective.intelligence * weights.intelligence +
+    effective.agility * weights.agility +
+    effective.spirit * weights.spirit
   return {
     ...effective,
-    physicalDamage: bonus.attack + effective.strength,
-    magicDamage: bonus.magicAttack + effective.intelligence,
+    physicalDamage: damageMaximum(baseDamage, physicalMultiplier, bonus.attack),
+    magicDamage: damageMaximum(baseDamage, magicMultiplier, bonus.magicAttack),
     physicalArmor: bonus.defense,
     magicArmor: bonus.magicDefense,
     hit: effective.agility,
@@ -87,9 +104,9 @@ const previewBonus = (
 // preview 為 null 時是目前值；補給欄與非裝備不預覽
 export const statsWith = (
   base: StatsBase,
-  inventory: Pick<InventoryVo, "bonus" | "equipment">,
+  inventory: Pick<InventoryVo, "bonus" | "equipment" | "jobDamage">,
   preview: StatsPreview,
-): CharacterStats => statsFrom(base, previewBonus(inventory, preview))
+): CharacterStats => statsFrom(base, inventory.jobDamage, previewBonus(inventory, preview))
 
 export type StatChange = "up" | "down" | "same"
 

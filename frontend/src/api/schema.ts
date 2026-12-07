@@ -2484,6 +2484,16 @@ export interface components {
             username: null | string;
             password: null | string;
         };
+        DamageWeightsResponse: {
+            /** Format: double */
+            strength: number;
+            /** Format: double */
+            intelligence: number;
+            /** Format: double */
+            agility: number;
+            /** Format: double */
+            spirit: number;
+        };
         DrillRequest: {
             /** Format: int64 */
             inventoryId: null | number;
@@ -2706,6 +2716,7 @@ export interface components {
             bag: components["schemas"]["BagCategoryResponse"][];
             equipment: components["schemas"]["EquippedItemResponse"][];
             bonus: components["schemas"]["StatBonusResponse"];
+            jobDamage: components["schemas"]["JobDamageResponse"];
         };
         /** @enum {unknown} */
         ItemCategory: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory" | "Consumable" | "Stone" | "RefineStone" | "Material" | "Medal" | "Key";
@@ -2726,6 +2737,13 @@ export interface components {
             fixed: components["schemas"]["StatBonusResponse"];
             minimum: null | components["schemas"]["StatBonusResponse"];
             maximum: null | components["schemas"]["StatBonusResponse"];
+        };
+        JobDamageResponse: {
+            weights: components["schemas"]["DamageWeightsResponse"];
+            /** Format: double */
+            physicalMultiplier: number;
+            /** Format: double */
+            magicMultiplier: number;
         };
         JobGrowthResponse: {
             strength: components["schemas"]["GrowthRangeResponse"];

@@ -323,16 +323,17 @@
 }
 
 /* 能力面板：半透明黑底，兩欄 */
+/* 左欄能力四項、右欄物理／魔法對照表＋命中迴避、底列 HP｜SP；高 139，底到 213 */
 .bag__stats {
   position: absolute;
-  left: 92px;
+  left: 84px;
   top: 74px;
   z-index: 2;
-  width: 206px;
+  width: 222px;
   box-sizing: border-box;
-  padding: 8px 12px;
+  padding: 7px 10px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 62px 126px;
   gap: 0 14px;
   border-radius: 5px;
   background: rgb(var(--bag-panel-rgb) / 0.5);
@@ -364,9 +365,57 @@
 }
 
 .bag__stat b {
+  position: relative;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px rgb(var(--bag-mark-shadow-rgb) / 0.6);
+}
+
+/* 對照表：名稱欄 24、物理、魔法兩欄數字靠右；表頭同 h4 但字距 .04em、不換行 */
+.bag__stats-table {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr;
+  column-gap: 12px;
+  align-items: baseline;
+}
+
+.bag__stats h4.bag__stats-table {
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.bag__stats h4.bag__stats-table > span + span {
+  margin-right: -0.04em;
+  text-align: right;
+}
+
+.bag__stats-table > b {
+  justify-self: end;
+  text-align: right;
+}
+
+/* 命中、迴避不進對照表：表下虛線後各一行 */
+.bag__stats-accuracy {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed rgb(var(--bag-heading-rgb) / 0.25);
+}
+
+.bag__stats-pools {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 62px 126px;
+  column-gap: 14px;
+  margin-top: 4px;
+  padding-top: 3px;
+  border-top: 1px solid rgb(var(--bag-heading-rgb) / 0.3);
+}
+
+.bag__stats-pools .bag__stat > span {
+  font-family: var(--font-number);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 /* 木台：316 到底；格子區再壓一階深咖啡凹槽 */
@@ -883,10 +932,15 @@
   color: var(--bag-down);
 }
 
+/* ▲▼ 掛在數字左邊，不佔欄寬 */
 .bag__stat b i {
-  margin-left: 1px;
+  position: absolute;
+  top: 0;
+  right: 100%;
+  margin-right: 1px;
   font-style: normal;
   font-size: 11px;
+  line-height: 17px;
 }
 
 /* 讀取中：金錢、數值、補給名改淡色塊；格子與裝備欄明暗交替 */

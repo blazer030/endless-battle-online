@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { InventoryVo, ItemUseVo, type InventoryItem } from "../../game/inventory"
 import { BagNoticeMilliseconds } from "../../motion/timings"
-import { makeObtainedItem } from "../../test/fixtures"
+import { makeCharacter, makeObtainedItem } from "../../test/fixtures"
 import { offlineResponse } from "../adventure/testing"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
@@ -58,8 +58,13 @@ const renderBag = async ({
 
 const never = () => new Promise<never>(() => {})
 const tabs = () => within(screen.getByRole("tablist", { name: "道具分類" })).getAllByRole("tab")
-const statValue = (label: string) =>
-  within(screen.getByRole("group", { name: "能力與戰鬥數值" })).getByText(label).nextSibling
+const statsPanel = () => screen.getByRole("group", { name: "能力與戰鬥數值" })
+const statValue = (label: string) => within(statsPanel()).getByText(label).nextSibling
+// 物理／魔法對照表的一格：列是傷害或護甲，欄是物理或魔法
+const tableValue = (row: "傷害" | "護甲", column: "物理" | "魔法") =>
+  within(statsPanel()).getByText(row).parentElement!.querySelectorAll("b")[
+    column === "物理" ? 0 : 1
+  ]
 
 // 例 weapon order：A (1, 8)、B (2, 12)、C (3, 8)
 const weaponsApi = () =>
@@ -261,14 +266,31 @@ test("StatsPanel_ShowsTheCharacterStats", async () => {
     ["智力", "9"],
     ["敏捷", "12"],
     ["精神", "9"],
-    ["物攻", "28"],
-    ["魔攻", "9"],
-    ["物防", "0"],
-    ["魔防", "0"],
+    ["命中", "12"],
+    ["迴避", "12"],
     ["HP", "400"],
     ["SP", "76"],
   ]
-  for (const [label, value] of expected) expect(statValue(label)).toHaveTextContent(value)
+  for (const [label, value] of expected)
+    expect(statValue(label)).toHaveTextContent(new RegExp(`^${value}$`))
+  expect(within(statsPanel()).getByRole("heading", { name: "戰鬥物理魔法" })).toBeInTheDocument()
+  expect(tableValue("傷害", "物理")).toHaveTextContent(/^31$/)
+  expect(tableValue("傷害", "魔法")).toHaveTextContent(/^0$/)
+  expect(tableValue("護甲", "物理")).toHaveTextContent(/^0$/)
+  expect(tableValue("護甲", "魔法")).toHaveTextContent(/^0$/)
+})
+
+// 規格「Stats panel and previews」：數字千分位
+test("StatsPanel_UsesThousandsSeparators", async () => {
+  await renderBag({
+    api: createBagApi({
+      getMyCharacter: vi
+        .fn()
+        .mockResolvedValue(makeCharacter({ ...fighter, baseMaxHealthPoints: 12_345 })),
+    }),
+  })
+
+  expect(statValue("HP")).toHaveTextContent(/^12,345$/)
 })
 
 // 規格 bag-screen「Category tags and grid」
@@ -635,19 +657,24 @@ test("StatsPreview_SwapIntoTheSlot", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
 
-  expect(statValue("力量")).toHaveTextContent("22▲")
-  expect(statValue("物攻")).toHaveTextContent("34▲")
-  expect(statValue("物防")).toHaveTextContent(/^0$/)
+  // ▲▼ 在數字左邊；(22×1.2＋12×0.4)×1.12＝34.944 → 35
+  expect(statValue("力量")).toHaveTextContent(/^▲22$/)
+  expect(tableValue("傷害", "物理")).toHaveTextContent(/^▲35$/)
+  expect(tableValue("傷害", "物理")).toHaveAttribute("data-change", "up")
+  expect(tableValue("護甲", "物理")).toHaveTextContent(/^0$/)
+  expect(statValue("命中")).toHaveTextContent(/^12$/)
 })
 
 test("StatsPreview_UnequipTheWornItem", async () => {
   await renderBag()
 
   fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
-  expect(statValue("物攻")).toHaveTextContent("20▼")
+  // 卸下後 (20×1.2＋12×0.4)×1＝28.8 → 29
+  expect(tableValue("傷害", "物理")).toHaveTextContent(/^▼29$/)
+  expect(tableValue("傷害", "物理")).toHaveAttribute("data-change", "down")
 
   fireEvent.click(within(details()).getByRole("button", { name: "關閉" }))
-  expect(statValue("物攻")).toHaveTextContent(/^28$/)
+  expect(tableValue("傷害", "物理")).toHaveTextContent(/^31$/)
 })
 
 test("StatsPreview_NonEquipmentChangesNothing", async () => {
@@ -656,7 +683,7 @@ test("StatsPreview_NonEquipmentChangesNothing", async () => {
   fireEvent.click(screen.getByRole("tab", { name: "材料" }))
   fireEvent.click(screen.getByRole("button", { name: "鐵礦石" }))
 
-  expect(statValue("物攻")).toHaveTextContent(/^28$/)
+  expect(tableValue("傷害", "物理")).toHaveTextContent(/^31$/)
 })
 
 // 補給欄有東西時點了打開那件

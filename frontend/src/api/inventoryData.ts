@@ -11,6 +11,7 @@ import {
   type ItemElixir,
   type ItemKey,
   type ItemStone,
+  type JobDamage,
   type ObtainedItem,
   type RefineRange,
   type RefineStat,
@@ -20,6 +21,7 @@ import {
 } from "../game/inventory"
 import { buffKinds } from "../game/buffs"
 import { AdventureOfflineConverter } from "./adventureData"
+import { toBaseStats } from "./characterData"
 import { BuffConverter } from "./lodgingData"
 import {
   parseArray,
@@ -201,8 +203,18 @@ export const InventoryConverter = {
       bag: parseArray(dto.bag, `${path}.bag`, toBagCategory),
       equipment: parseArray(dto.equipment, `${path}.equipment`, toEquippedItem),
       bonus: toStatBonus(dto.bonus, `${path}.bonus`),
+      jobDamage: toJobDamage(dto.jobDamage, `${path}.jobDamage`),
     })
   },
+}
+
+const toJobDamage = (value: unknown, path: string): JobDamage => {
+  const dto = parseObject(value, path)
+  return {
+    weights: toBaseStats(dto.weights, `${path}.weights`),
+    physicalMultiplier: parseNumber(dto.physicalMultiplier, `${path}.physicalMultiplier`),
+    magicMultiplier: parseNumber(dto.magicMultiplier, `${path}.magicMultiplier`),
+  }
 }
 
 const zeroBonus: StatBonus = {

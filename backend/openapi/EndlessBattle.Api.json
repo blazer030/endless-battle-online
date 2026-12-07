@@ -2853,6 +2853,33 @@
           }
         }
       },
+      "DamageWeightsResponse": {
+        "required": [
+          "strength",
+          "intelligence",
+          "agility",
+          "spirit"
+        ],
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "number",
+            "format": "double"
+          },
+          "intelligence": {
+            "type": "number",
+            "format": "double"
+          },
+          "agility": {
+            "type": "number",
+            "format": "double"
+          },
+          "spirit": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "DrillRequest": {
         "required": [
           "inventoryId"
@@ -3674,7 +3701,8 @@
         "required": [
           "bag",
           "equipment",
-          "bonus"
+          "bonus",
+          "jobDamage"
         ],
         "type": "object",
         "properties": {
@@ -3692,6 +3720,9 @@
           },
           "bonus": {
             "$ref": "#/components/schemas/StatBonusResponse"
+          },
+          "jobDamage": {
+            "$ref": "#/components/schemas/JobDamageResponse"
           }
         }
       },
@@ -3782,6 +3813,27 @@
                 "$ref": "#/components/schemas/StatBonusResponse"
               }
             ]
+          }
+        }
+      },
+      "JobDamageResponse": {
+        "required": [
+          "weights",
+          "physicalMultiplier",
+          "magicMultiplier"
+        ],
+        "type": "object",
+        "properties": {
+          "weights": {
+            "$ref": "#/components/schemas/DamageWeightsResponse"
+          },
+          "physicalMultiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "magicMultiplier": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
