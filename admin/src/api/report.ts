@@ -30,6 +30,31 @@ export async function fetchReport(
   }
 }
 
+export type ReportBaseline = components["schemas"]["ReportBaseline"]
+type BaselineSaved = components["schemas"]["BaselineSaved"]
+
+// 沒存過基準時回傳 missing，不當成錯誤
+export type BaselineOutcome = { baseline: ReportBaseline } | { missing: true }
+
+export async function fetchBaseline(skillLevel: BalanceSkillLevel): Promise<BaselineOutcome> {
+  try {
+    return {
+      baseline: await request<ReportBaseline>(`/admin/reports/baseline?skillLevel=${skillLevel}`),
+    }
+  } catch (error) {
+    if (error instanceof AdminApiError && error.status === 404) {
+      return { missing: true }
+    }
+    throw error
+  }
+}
+
+// 把正式內容的報告存成基準，回傳存檔時間
+export async function saveBaseline(): Promise<string> {
+  const saved = await request<BaselineSaved>("/admin/reports/baseline", { method: "PUT" })
+  return saved.savedAt
+}
+
 function refusalMessage(body: unknown): string {
   return typeof body === "object" &&
     body !== null &&
