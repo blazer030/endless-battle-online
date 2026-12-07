@@ -73,26 +73,22 @@ public class BalanceTests
             .Select(entry => $"{entry.Id} 最大單擊 {entry.Hit}")
             .ToList();
 
-        // 原版飛兔（Lv6、物攻 33）照原版保留，整體平衡之後另外處理。
-        // 能力七改四後防禦只來自裝備、怪物還沒重調（stats-seven-to-four design 的 Risks）：沒穿裝備的新角色防禦 0，
-        // 下列怪物都超過一半 HP；第三段換戰鬥公式時一起調，到時這份清單要跟著收回
-        Assert.Equal(
-            [
-                "monster-1 最大單擊 636", "monster-3 最大單擊 850", "monster-9 最大單擊 5265", "monster-49 最大單擊 256",
-                "monster-51 最大單擊 571", "monster-192 最大單擊 179", "monster-226 最大單擊 890",
-            ],
-            tooStrong);
+        // 過渡狀態：怪物還沒重調。新公式的怪物傷害只跟攻擊成正比（不再平方），起始地區已沒有超過一半 HP 的怪；
+        // 怪物重調後這裡要重新確認
+        Assert.Empty(tooStrong);
     }
 
-    // 以暴擊倍率（RoundResolver.CriticalOdds）計算；取物理與魔法較大者
+    // 暴擊（取上限×暴擊傷害）、最剋制的屬性，再用參考角色的護甲減傷、不被魔法抵抗；取物理與魔法較大者
     private static int HighestSingleHit(MonsterDefinition monster, CombatantState player)
     {
-        var random = new HighestRandom();
-        var physical = WogDamage.Fight(
-            monster.Attack * RoundResolver.CriticalOdds(monster.Agility, player.Agility).Multiplier, player.PhysicalArmor, StrongestElement(monster), random);
-        var magic = WogDamage.Fight(
-            monster.MagicAttack * RoundResolver.CriticalOdds(monster.Spirit, player.Spirit).Multiplier, player.MagicArmor, StrongestElement(monster), random);
-        return Math.Max(physical, magic);
+        var state = CombatantState.From(monster);
+        int Part(DamageRange range, AttackKind kind, int armor) => CombatFormulas.Mitigate(
+            DerivedStats.RoundLikePhp(CombatFormulas.RollPart(range, kind, critical: true, criticalDamageBonus: 0, new HighestRandom()) * StrongestElement(monster)),
+            armor,
+            state.ArmorPenetration);
+        return Math.Max(
+            Part(state.PhysicalDamage!, AttackKind.Physical, player.PhysicalArmor),
+            Part(state.MagicDamage!, AttackKind.Magic, player.MagicArmor));
     }
 
     private static double StrongestElement(MonsterDefinition monster) =>

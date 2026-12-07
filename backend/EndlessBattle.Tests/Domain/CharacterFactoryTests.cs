@@ -145,9 +145,9 @@ public class CharacterFactoryTests
             combatant);
     }
 
-    // 裝備的敏捷 +5、精神 +5 要帶進戰鬥：怪物敏捷 15、精神 12。
+    // 裝備的敏捷 +5、精神 +5 要帶進戰鬥：怪物敏捷 15、精神 12，角色是只有魔法那一份的職業。
     // 先攻：有效 agi 17 > 15 → 門檻 70，擲 0.5 → 51 ≤ 70 玩家先（裸點 12 時門檻 30，怪物先）；
-    // 魔法暴擊比精神：15/12 → 機率 12.5，擲 0.11 → 12 < 12.5 暴擊（裸點 10 ≤ 12 時機率 10，不暴擊）
+    // 魔法暴擊比精神：5＋15/27×30 = 21.7%，擲 0.20 → 20 暴擊（裸點 10 時 5＋10/22×30 = 18.6%，不暴擊）
     [Fact]
     public void CombatBridge_CarriesEquipmentAgiAndAuIntoBattle()
     {
@@ -155,8 +155,9 @@ public class CharacterFactoryTests
         var bonus = new EquipmentBonus(StatBonus.Zero with { Agility = 5, Spirit = 5 });
         var monster = new CombatantState(
             HealthPoints: 1, MaxHealthPoints: 1, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(0), MagicDamage: Damage.Fixed(0), PhysicalArmor: 1, MagicArmor: 1, Agility: 15, Spirit: 12, Element: 0, Strength: 0, Intelligence: 0);
+        var magicOnly = new JobDamage(new DamageWeights(0, 1.3, 0, 0.3), PhysicalMultiplier: 0, MagicMultiplier: 1, Stability: 70);
 
-        var outcome = WogBattle.Run(CombatBridge.ToCombatant(character, TestJobs.WarriorDamage, bonus), monster, AttackKind.Magic, new ScriptedRandom(0.99, 0.5, 0.11));
+        var outcome = WogBattle.Run(CombatBridge.ToCombatant(character, magicOnly, bonus), monster, null, new ScriptedRandom(0.99, 0.5, 0.20));
 
         var first = outcome.Events.OfType<AttackEvent>().First();
         Assert.Equal((CombatSide.Player, AttackKind.Magic, true), (first.Attacker, first.Kind, first.Critical));

@@ -22,17 +22,30 @@ public sealed record EncounterEvent(
 
 public sealed record RoundEvent(double AtSeconds, int Round) : BattleEvent(AtSeconds);
 
-// 未命中時 Damage 為 0、ElementMultiplier 為 1；Stunned 表示攻方暈眩、這次沒有出手
+// Parts 是這一下的各份（一份或兩份）；Damage 是各份合計；全部沒中時 ElementMultiplier 為 1；
+// Stunned 表示攻方暈眩、這次沒有出手（Parts 是空的）
 public sealed record AttackEvent(
     double AtSeconds,
     CombatSide Attacker,
-    AttackKind Kind,
-    bool Hit,
-    bool Critical,
+    IReadOnlyList<StrikePart> Parts,
     int Damage,
     double ElementMultiplier,
     int TargetHealthPointsAfter,
-    bool Stunned = false) : BattleEvent(AtSeconds);
+    bool Stunned = false) : BattleEvent(AtSeconds)
+{
+    // 各份逐一比對，不比清單的參照
+    public bool Equals(AttackEvent? other) =>
+        other is not null
+        && base.Equals(other)
+        && Attacker == other.Attacker
+        && Parts.SequenceEqual(other.Parts)
+        && Damage == other.Damage
+        && ElementMultiplier.Equals(other.ElementMultiplier)
+        && TargetHealthPointsAfter == other.TargetHealthPointsAfter
+        && Stunned == other.Stunned;
+
+    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Parts.Count, Damage, TargetHealthPointsAfter, Stunned);
+}
 
 // 寵物代擋怪物的這一下（取代那一下的怪物 AttackEvent，玩家 HP 不變）；Retired 表示代擋量用完、寵物退出這一場
 public sealed record PetGuardEvent(double AtSeconds, string PetName, int Damage, int GuardAfter, bool Retired) : BattleEvent(AtSeconds);

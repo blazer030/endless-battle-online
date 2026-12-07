@@ -243,7 +243,7 @@ public class JsonGameContentTests
             content.GetMonster("test-wolf"),
             strict: true);
         Assert.Equivalent(
-            new MonsterDefinition("test-sprite", "測試雪精", Level: 3, HealthPoints: 60, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, JobExperience: 12, Meet: 0, PlaceId: 1, SubPlaces: [1, 2], Drops: [new DropEntry("test-supply", 1)]),
+            new MonsterDefinition("test-sprite", "測試雪精", Level: 3, HealthPoints: 30, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, JobExperience: 12, Meet: 0, PlaceId: 1, SubPlaces: [1, 2], Drops: [new DropEntry("test-supply", 1)]),
             content.GetMonster("test-sprite"),
             strict: true);
     }

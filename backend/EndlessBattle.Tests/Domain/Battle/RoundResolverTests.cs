@@ -3,38 +3,114 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Battle;
 
+// 一次出手的各份。ScriptedRandom 的 NextDouble 照給的值；機率判定是 值×100 < 機率。
+// 每一份的擲骰順序：物理擲命中 → 擲暴擊 → 擲傷害（暴擊不擲）→ 魔法擲魔法抵抗
 public class RoundResolverTests
 {
-    // 雙方敏捷、精神都是 10 → 物理與魔法的基礎暴擊率都是 10；物暴擊率 +10 只加在物理 → 20。
-    // 擲骰：物理先擲命中 0.0；暴擊 0.145 → 15（物理 15 < 20 暴擊、魔法 15 < 10 不暴擊）；傷害 0.0
-    [Theory]
-    [InlineData(AttackKind.Physical, true)]
-    [InlineData(AttackKind.Magic, false)]
-    public void Strike_CritChanceBonusAppliesToPhysicalOnly(AttackKind kind, bool expectedCritical)
+    private static CombatantState Fighter(
+        DamageRange? physical = null, DamageRange? magic = null, int physicalArmor = 0, int magicArmor = 0, int agility = 10, int spirit = 10) =>
+        new(100, 100, 0, 0, physical, magic, physicalArmor, magicArmor, agility, spirit, Element: 0, Strength: 0, Intelligence: 0);
+
+    // 規格 Scenario「A mixed strike can hit with one part only」：舞者的物理那一份沒中（命中率 96.2，擲 0.99 → 99），
+    // 魔法那一份必中：暴擊率 20 擲 0.5 不暴擊、傷害 100、魔法抵抗 20 擲 0.5 沒觸發
+    [Fact]
+    public void Strike_OfAMixedJobCanHitWithOnePartOnly()
     {
-        var fighter = new CombatantState(100, 100, 0, 0, PhysicalDamage: Damage.Fixed(100), MagicDamage: Damage.Fixed(100), PhysicalArmor: 50, MagicArmor: 50, Agility: 10, Spirit: 10, Element: 0, Strength: 100, Intelligence: 100);
-        var rolls = kind == AttackKind.Physical ? new[] { 0.0, 0.145, 0.0 } : [0.145, 0.0];
+        var dancer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100));
+        var random = new ScriptedRandom(0, 0.99, 0.5, 0.0, 0.5);
 
-        // 物理暴擊率技能只算進物理攻擊：依攻擊方式取這一下的暴擊率加成
-        var bonus = new BattleModifiers(CritChanceBonus: 10).CriticalChanceFor(kind);
-        var result = RoundResolver.Strike(fighter, fighter, kind, new ScriptedRandom(0.99, rolls), criticalChanceBonus: bonus);
+        var result = RoundResolver.Strike(dancer, Fighter(), [AttackKind.Physical, AttackKind.Magic], random);
 
-        Assert.Equal(expectedCritical, result.Critical);
+        Assert.Equal(
+            [
+                new StrikePart(AttackKind.Physical, Hit: false, Critical: false, Resisted: false, Damage: 0),
+                new StrikePart(AttackKind.Magic, Hit: true, Critical: false, Resisted: false, Damage: 100),
+            ],
+            result.Parts);
+        Assert.Equal(100, result.Damage);
+        Assert.Equal(4, random.Consumed);
     }
 
-    // 規格 Scenario「Magic critical chance reads spirit」：精神 60 對 20 → 比值 3，機率 min(20, 30) = 20，與原本魅力 60 對 20 相同；
-    // 反過來 20 對 60 只有基礎 10。擲 0.145 → 15：前者暴擊、後者不暴擊
-    [Theory]
-    [InlineData(60, 20, true)]
-    [InlineData(20, 60, false)]
-    public void MagicCritical_ReadsSpirit(int attackerSpirit, int defenderSpirit, bool expectedCritical)
+    // 規格 Scenario「A magic part always hits」：精神 1 的術士打迴避 100000 的怪，不擲命中（只擲暴擊、傷害、魔法抵抗）
+    [Fact]
+    public void MagicPart_AlwaysHits()
     {
-        CombatantState Fighter(int spirit) =>
-            new(100, 100, 0, 0, PhysicalDamage: Damage.Fixed(100), MagicDamage: Damage.Fixed(100), PhysicalArmor: 50, MagicArmor: 50, Agility: 10, Spirit: spirit, Element: 0, Strength: 100, Intelligence: 100);
+        var sorcerer = Fighter(magic: new DamageRange(50, 50), spirit: 1);
+        var random = new ScriptedRandom(0, 0.99, 0.0, 0.99);
 
-        var result = RoundResolver.Strike(Fighter(attackerSpirit), Fighter(defenderSpirit), AttackKind.Magic, new ScriptedRandom(0.99, 0.145, 0.0));
+        var result = RoundResolver.Strike(sorcerer, Fighter(agility: 100000, spirit: 1), [AttackKind.Magic], random);
 
-        Assert.Equal(expectedCritical, result.Critical);
-        Assert.Equal((20, 2.0), RoundResolver.CriticalOdds(60, 20));
+        Assert.True(Assert.Single(result.Parts).Hit);
+        Assert.Equal(3, random.Consumed);
+    }
+
+    // 規格 Example「magic resistance table」：雙方精神 100 → 觸發率 20%；減傷後 200 的魔法那一份被抵抗時是 100。
+    // 擲 0.1 → 10 < 20 觸發；擲 0.2 → 20 不小於 20，沒觸發
+    [Theory]
+    [InlineData(0.1, true, 100)]
+    [InlineData(0.2, false, 200)]
+    public void MagicPart_IsHalvedWhenResisted(double resistanceRoll, bool resisted, int damage)
+    {
+        var caster = Fighter(magic: new DamageRange(200, 200), spirit: 100);
+
+        var result = RoundResolver.Strike(caster, Fighter(spirit: 100), [AttackKind.Magic], new ScriptedRandom(0, 0.99, 0.0, resistanceRoll));
+
+        Assert.Equal(new StrikePart(AttackKind.Magic, Hit: true, Critical: false, resisted, damage), Assert.Single(result.Parts));
+    }
+
+    // 規格 Scenario「A physical part is never resisted」：戰士打精神 100000 的怪，只擲命中、暴擊、傷害
+    [Fact]
+    public void PhysicalPart_IsNeverResisted()
+    {
+        var warrior = Fighter(physical: new DamageRange(120, 120));
+        var random = new ScriptedRandom(0, 0.0, 0.99, 0.0);
+
+        var result = RoundResolver.Strike(warrior, Fighter(spirit: 100000), [AttackKind.Physical], random);
+
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: false, Resisted: false, Damage: 120), Assert.Single(result.Parts));
+        Assert.Equal(3, random.Consumed);
+    }
+
+    // 規格 Scenario「A physical job's strike」：沒有魔法那一份的職業只打物理
+    [Fact]
+    public void Strike_OfAPhysicalJobHasOnePart()
+    {
+        var warrior = Fighter(physical: new DamageRange(500, 500));
+
+        var outcome = WogBattle.Run(warrior, Fighter(), null, new ScriptedRandom(0.0));
+
+        var first = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
+        Assert.Equal(AttackKind.Physical, Assert.Single(first.Parts).Kind);
+        Assert.Equal([AttackKind.Physical, AttackKind.Magic], RoundResolver.PlayerKinds(Fighter(physical: new DamageRange(1, 1), magic: new DamageRange(1, 1))));
+    }
+
+    // 規格 Example「水妖」：魔法上限 25 > 物理 20 → 擲 80% 魔法；物理上限不小於魔法時一定物理、不擲骰
+    [Theory]
+    [InlineData(0.79, AttackKind.Magic)]
+    [InlineData(0.80, AttackKind.Physical)]
+    public void MonsterStrike_IsMagicWithEightyPercentWhenMagicIsHigher(double roll, AttackKind expected)
+    {
+        var waterSpirit = Fighter(physical: new DamageRange(14, 20), magic: new DamageRange(18, 25));
+        var crab = Fighter(physical: new DamageRange(15, 22), magic: new DamageRange(14, 20));
+        var random = new ScriptedRandom(0);
+
+        Assert.Equal(expected, RoundResolver.MonsterKind(waterSpirit, new ScriptedRandom(0, roll)));
+        Assert.Equal(AttackKind.Physical, RoundResolver.MonsterKind(crab, random));
+        Assert.Equal(0, random.Consumed);
+    }
+
+    // 減傷前乘屬性、加追加傷害，再用護甲減傷（穿甲先打折護甲）
+    [Fact]
+    public void Part_AppliesElementAndBonusBeforeArmor()
+    {
+        var attacker = Fighter(physical: new DamageRange(100, 100)) with { Element = 1, ArmorPenetration = 50 };
+        var defender = Fighter(physicalArmor: 300) with { Element = 2 };
+
+        var result = RoundResolver.Strike(attacker, defender, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.99, 0.0),
+            new BattleModifiers(PhysicalBonusDamage: 30));
+
+        // 100×1.2＋30＝150；護甲 300×50%＝150 → 減傷 50% → 75
+        Assert.Equal(75, result.Damage);
+        Assert.Equal(1.2, result.ElementMultiplier);
     }
 }

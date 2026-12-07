@@ -62,7 +62,24 @@ public static class PetBattle
         var critical = PhpRandom.Between(random, 1, 100) < Math.Min(MaximumCriticalChance, ratio * BaseCriticalChance);
         var multiplier = critical ? Math.Min(MaximumCriticalMultiplier, ratio * BaseCriticalMultiplier) : 1;
         var (attack, defense) = kind == AttackKind.Physical ? (pet.Attack, monster.PhysicalArmor) : (pet.Magic, monster.MagicArmor);
-        var damage = WogDamage.Fight(attack * multiplier, defense, elementMultiplier: 1.0, random, bonusDamage: PetBonusDamage);
+        var damage = Fight(attack * multiplier, defense, random, PetBonusDamage);
         return new PetStrikeResult(kind, Hit: true, critical, damage);
+    }
+
+    // WOG fight()（無屬性）：attack 已乘上暴擊倍率，所以是小數
+    private static int Fight(double attack, int defense, IRandomSource random, int bonusDamage)
+    {
+        var attackValue = Math.Max(attack, 1);
+        var defenseValue = Math.Max(defense, 1);
+
+        var damage = attackValue * (attackValue / defenseValue) - defenseValue;
+        if (damage <= 0)
+        {
+            damage = 1;
+        }
+
+        var ratio = damage / attackValue;
+        damage += PhpRandom.Between(random, (int)(ratio / 3), (int)(ratio / 2));
+        return (int)Math.Round(damage + bonusDamage, MidpointRounding.AwayFromZero);
     }
 }

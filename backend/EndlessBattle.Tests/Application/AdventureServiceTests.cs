@@ -19,11 +19,11 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Application;
 
-// 擲骰一律 0.0：遇敵擲骰 0 → 只有 Meet 0 的測試雪精（Lv3、60 血、at 14、mat 8、df 6、agi 9、水、jobExp 12）。
-// 預設角色 At 12、agi 12、地屬性：agi 較高 → 1 ≤ 70 先攻；必中；比值 12/9 → 暴擊機率 13.3（1 < 13.3）、倍率 1.6 → A = 19.2；
-// 地剋水 ×1.2：(19.2·3.2 − 6)·1.2 = 66.528，rand(1,1) = 1 → round(67.528) = 68 ≥ 60，第 1 回合擊倒，雪精不出手。
+// 擲骰一律 0.0：遇敵擲骰 0 → 只有 Meet 0 的測試雪精（Lv3、30 血、at 14、mat 8、df 6、agi 9、水、jobExp 12）。
+// 預設角色力量 12、敏捷 12、地屬性 → 物理 14～19：擲 0 先攻、命中、暴擊 → 19×1.5 = 28.5 → 29；地剋水 ×1.2 = 34.8 → 35；
+// 物防 6 減傷 6/41 → 30 ≥ 30，第 1 回合擊倒，雪精不出手。
 // 第 1 回合 1 秒出手擊倒、1.5 秒打完，再隔 5 秒 → 每場 6.5 秒。獎勵（玩家 Lv1）：經驗 base 11 → rand(11, 14) = 11；×1.3 = 14.3；3 × 14.3 × 3 × 0.18 = 23.166；
-// ×2.5 = 57.915；×2 = 115.83 → 116。金錢 rand(1.2, 3) = 1 × rand(22/3, 60/22×0.4) 對調為 rand(1, 7) = 1 → round(0.4) = 0。熟練度 12
+// ×2.5 = 57.915；×2 = 115.83 → 116。金錢擲 0 → 0。熟練度 12
 public class AdventureServiceTests
 {
     private const long AccountId = 7;
@@ -544,7 +544,8 @@ public class AdventureServiceTests
         Assert.Equal(new SavedWait("interval", 5, null, null, null), stored!.SavedWait);
     }
 
-    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色穿物防 1000 的鎧甲：一場 41 秒超限、HP 剩 20 → 住宿 10 秒。
+    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色力量與敏捷 0（每下 1 點）、HP 260、穿物防 1000 的鎧甲（每下挨 6）：
+    // 一場 41 秒超限、HP 剩 20 → 住宿 10 秒。
     // 離線 31 秒、窗口從 1 秒起：0 秒開打的那場與之後的住宿都不在回報的事件裡，存下的仍是那段住宿
     [Fact]
     public async Task Advance_StoresTheClosingWaitThatIsNotAmongTheReportedEvents()
@@ -555,7 +556,7 @@ public class AdventureServiceTests
             (sprite["level"], sprite["healthPoints"], sprite["manaPoints"], sprite["physicalDamage"], sprite["magicDamage"], sprite["physicalArmor"]) = (5, 60, 5, 40, 0, 1000);
             (sprite["magicArmor"], sprite["agility"], sprite["spirit"], sprite["element"]) = (1, 12, 10, 0);
         }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["physicalArmor"] = 1000 }));
-        var character = await AddCharacterAsync();
+        var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 0, Agility = 0 }, HealthPoints = 260 });
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, await AddToBagAsync(character, "test-armor"), null, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(31));
 
@@ -738,7 +739,7 @@ public class AdventureServiceTests
         Assert.Equal(3, result.Summary.SkillsCast);
     }
 
-    // 裝上測試鐵劍（物理攻擊 8）→ 物理上限 19.2×1.08＝21：暴擊 A = 21×1.6 = 33.6；(33.6·33.6/6 − 6)·1.2 = 218.6，比值 6.5 → rand(2,3) = 2 → 221
+    // 裝上測試鐵劍（物理攻擊 8）→ 物理上限 19.2×1.08 = 20.736 → 21：暴擊 21×1.5 = 31.5 → 32；地剋水 ×1.2 = 38.4 → 38；雪精物防 6 減傷 6/44 → 33
     [Fact]
     public async Task Advance_UsesEquipmentStats()
     {
@@ -751,7 +752,7 @@ public class AdventureServiceTests
 
         var first = result.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
         Assert.True(first.Critical);
-        Assert.Equal(221, first.Damage);
+        Assert.Equal(33, first.Damage);
         Assert.Equal(8, result.Equipment.Total.Attack);
     }
 
@@ -839,15 +840,13 @@ public class AdventureServiceTests
         Assert.Empty(await BagAsync(character.Id));
     }
 
-    // 力量、智力都 1 → At 1、Mat 1：每下只打雪精 1 點；穿頭盔、鎧甲、手套、鞋子共物防 10，雪精每下 15 點。HP 60／350、SP 25／58。
-    // 1 秒只開打一場：第 1 回合被打到 45 < 52.5 → 第 2 回合開頭喝（+50／+25 → 95／50）；第 4 回合後 50 → 第 5 回合再喝（+50／+8，SP 滿）。
-    // 之後 SP 已滿，HP 再低也不喝，第 11 回合倒下。共喝 2 瓶
-    // 戰士的傷害也看敏捷：要像改版前一樣每下只打 1 點、打不贏時，敏捷也要壓低
+    // 力量、敏捷 0 → 物理 0～0，減傷後至少 1：每下只打雪精 1 點；穿頭盔、鎧甲、手套、鞋子共物防 10，雪精每下十幾點。HP 60／350、SP 25／58。
+    // 1 秒只開打一場：HP 掉到 52.5 以下的下一回合開頭喝；SP 補滿後 HP 再低也不喝，最後倒下。共喝 2 瓶
     private async Task<Character> AddWeakCharacterAsync(int? agility = null)
     {
         var character = await AddCharacterAsync(character => character with
         {
-            Base = character.Base with { Strength = 1, Intelligence = 1, Agility = agility ?? character.Base.Agility },
+            Base = character.Base with { Strength = 0, Intelligence = 1, Agility = agility ?? 0 },
             BaseMaxManaPoints = 58,
         });
         await WearDefenseTenAsync(character);

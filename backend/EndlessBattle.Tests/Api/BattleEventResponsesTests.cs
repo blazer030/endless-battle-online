@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Api;
 
@@ -12,8 +13,7 @@ public sealed class BattleEventResponsesTests
     [Fact]
     public void AttackEvent_SerializesWithoutSpecialAttackName()
     {
-        var json = Serialize(new AttackEvent(0, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: true,
-            Damage: 500, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0));
+        var json = Serialize(TestAttacks.One(0, CombatSide.Player, AttackKind.Physical, hit: true, critical: true, damage: 500, elementMultiplier: 1.0, targetHealthPointsAfter: 0));
 
         Assert.Equal("attack", json.GetProperty("type").GetString());
         Assert.True(json.GetProperty("critical").GetBoolean());

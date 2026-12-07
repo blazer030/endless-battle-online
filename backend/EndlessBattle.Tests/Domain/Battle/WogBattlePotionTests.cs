@@ -6,8 +6,8 @@ namespace EndlessBattle.Tests.Domain.Battle;
 // 補給門檻（預設）：HP < 15% 且 SP 未滿、本場已用 < 9 次；喝藥不擲骰，所以腳本與 WogBattleTests 相同
 public class WogBattlePotionTests
 {
-    private static CombatantState Player(int hp, int sp, int hpMax = 100, int spMax = 100, int at = 100, int df = 50) =>
-        new(hp, hpMax, sp, spMax, Damage.Fixed(at), MagicDamage: Damage.Fixed(0), df, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 0);
+    private static CombatantState Player(int hp, int sp, int hpMax = 100, int spMax = 100, int at = 100, int df = 0) =>
+        new(hp, hpMax, sp, spMax, Damage.Fixed(at), MagicDamage: null, df, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 0);
 
     private static SupplyState Supply(int hp = 50, int sp = 25, int quantity = 5, int hpPercent = 15, int spPercent = 100) =>
         new("test-supply", "測試補給藥劑", hp, sp, quantity) { HealthPointsPercent = hpPercent, ManaPointsPercent = spPercent };
@@ -56,7 +56,7 @@ public class WogBattlePotionTests
         Assert.Equal(expected, PotionRules.ShouldUse(Player(hp, sp: 50), Supply(hpPercent: 50), usedThisFight: 0));
     }
 
-    // 擲骰同 WogBattleTests.Battle_PlayerStrikesFirst_WhenRollBelowSeventy：玩家先攻、150 傷害第 1 回合擊倒。
+    // 擲骰同 WogBattleTests.Battle_PlayerStrikesFirst_WhenRollBelowSeventy：玩家先攻、100 傷害第 1 回合擊倒。
     // 開打 HP 14／100、SP 50／100 → 回合開頭先喝：64／75，剩 4
     [Fact]
     public void Battle_UsesPotionBelowThreshold()
@@ -68,7 +68,7 @@ public class WogBattlePotionTests
             {
                 new RoundEvent(1.0, 1),
                 new PotionEvent(1.0, "test-supply", "測試補給藥劑", HealthPoints: 50, ManaPoints: 25, Remaining: 4),
-                new AttackEvent(1.5, CombatSide.Player, AttackKind.Physical, Hit: true, Critical: false, Damage: 150, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0),
+                TestAttacks.One(1.5, CombatSide.Player, AttackKind.Physical, hit: true, critical: false, damage: 100, elementMultiplier: 1.0, targetHealthPointsAfter: 0),
                 new DefeatEvent(1.5, CombatSide.Monster),
             },
             outcome.Events);
@@ -136,24 +136,24 @@ public class WogBattlePotionTests
         Assert.IsNotType<PotionEvent>(outcome.Events[roundTen + 1]);
     }
 
-    // 預設門檻（HP 15／SP 100）的多回合戰鬥：期望值是修正前（計畫 9）的序列，寫死喝藥時刻、回復量、擲骰次數與事件數。
-    // 第 2、3 回合開頭 HP 低於 52.5 各喝一瓶，第二瓶後 SP 補滿，第 3 回合倒下。
-    // 時間：第 1 回合雙方出手兩個動作 → 第 2 回合 2.0 喝；再加喝藥與兩下 → 第 3 回合 3.5 喝
+    // 預設門檻（HP 15／SP 100）的多回合戰鬥：寫死喝藥時刻、回復量、擲骰次數與事件數。
+    // 全部擲 0.0：怪物每下暴擊 36×1.5 = 54。HP 60 → 6，第 2 回合開頭喝（56）→ 2，第 3 回合開頭再喝（52，SP 補滿）→ 倒下。
+    // 每回合擲 5 次（先攻、雙方各命中與暴擊；暴擊不擲傷害）。時間：第 1 回合雙方出手兩個動作 → 第 2 回合 2.0 喝；再加喝藥與兩下 → 第 3 回合 3.5 喝
     [Fact]
-    public void Potion_DefaultSettingsKeepPlan9Sequence()
+    public void Potion_DefaultSettingsDrinkTwiceBeforeFalling()
     {
         var random = new ScriptedRandom(0.0);
 
-        var outcome = Run(Player(hp: 60, sp: 25, hpMax: 350, spMax: 58, at: 1), Supply(quantity: 20), random, Monster(hp: 1000, at: 60, df: 1000));
+        var outcome = Run(Player(hp: 60, sp: 25, hpMax: 350, spMax: 58, at: 1), Supply(quantity: 20), random, Monster(hp: 1000, at: 36, df: 1000));
 
         Assert.Equal(
             new (double, int, int, int)[] { (2.0, 50, 25, 19), (3.5, 50, 8, 18) },
             outcome.Events.OfType<PotionEvent>().Select(potion => (potion.AtSeconds, potion.HealthPoints, potion.ManaPoints, potion.Remaining)));
-        Assert.Equal((3, 12, 21, 18), (outcome.Rounds, outcome.Events.Count, random.Consumed, outcome.Supply!.Quantity));
+        Assert.Equal((3, 12, 15, 18), (outcome.Rounds, outcome.Events.Count, random.Consumed, outcome.Supply!.Quantity));
     }
 
-    private static CombatantState Monster(int hp = 100, int at = 0, int df = 50) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(at), MagicDamage: Damage.Fixed(0), df, MagicArmor: 50, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: 0);
+    private static CombatantState Monster(int hp = 100, int at = 0, int df = 0) =>
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), MagicDamage: null, df, MagicArmor: 0, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: 0);
 
     private static BattleOutcome Run(CombatantState player, SupplyState? supply, ScriptedRandom random, CombatantState? monster = null) =>
         WogBattle.Run(player, monster ?? Monster(), playerPreferred: null, skills: [], supply, random);

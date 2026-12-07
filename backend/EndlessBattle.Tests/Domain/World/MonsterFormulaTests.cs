@@ -28,20 +28,4 @@ public class MonsterFormulaTests
     [Fact]
     public void Formula_RoundsHalfAwayFromZero() =>
         Assert.Equal(7, MonsterFormula.Baseline(5).MagicDefense);
-
-    // 校準目標：Lv1 戰士（at 14、df 10、HP 400）3～6 下打倒同級普通怪，每下受傷約 3～6% HP
-    [Fact]
-    public void Formula_LevelOneWarriorTradesSeveralHits()
-    {
-        var monster = MonsterFormula.Baseline(1);
-        const int warriorAt = 14;
-        const int warriorDf = 10;
-        const int warriorHpMax = 400;
-
-        var dealt = WogDamage.Fight(warriorAt, monster.Defense, elementMultiplier: 1.0, new ScriptedRandom(0.0));
-        var taken = WogDamage.Fight(monster.Attack, warriorDf, elementMultiplier: 1.0, new ScriptedRandom(0.0));
-
-        Assert.InRange((monster.HealthPoints + dealt - 1) / dealt, 3, 6);
-        Assert.InRange((double)taken / warriorHpMax, 0.03, 0.06);
-    }
 }

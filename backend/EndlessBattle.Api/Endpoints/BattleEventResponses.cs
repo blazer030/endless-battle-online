@@ -44,9 +44,9 @@ public abstract record BattleEventResponse(double AtSeconds)
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
             attack.Attacker,
-            attack.Kind,
-            attack.Hit,
-            attack.Critical,
+            attack.Parts.Count > 0 ? attack.Parts[0].Kind : AttackKind.Physical,
+            attack.Parts.Any(part => part.Hit),
+            attack.Parts.Any(part => part.Critical),
             attack.Damage,
             attack.ElementMultiplier,
             attack.TargetHealthPointsAfter,

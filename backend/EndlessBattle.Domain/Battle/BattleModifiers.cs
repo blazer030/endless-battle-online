@@ -88,8 +88,11 @@ public sealed record BattleModifiers(
 
     public double CriticalCapFor(AttackKind kind) => kind == AttackKind.Physical ? PhysicalCritCapBonus : MagicCritCapBonus;
 
-    // 施放者這一下的附加傷害：不分攻擊方式的加上該方式專屬的
-    public int BonusDamageFor(AttackKind kind) => BonusDamage + (kind == AttackKind.Physical ? PhysicalBonusDamage : MagicBonusDamage);
+    // 這一份的連打下數
+    public int HitsOf(AttackKind kind) => kind == AttackKind.Physical ? PhysicalHits : MagicHits;
+
+    // 施放者這一份專屬的追加傷害（不含不分種類的 BonusDamage）
+    public int PartBonusDamage(AttackKind kind) => kind == AttackKind.Physical ? PhysicalBonusDamage : MagicBonusDamage;
 
     internal static int Round(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 

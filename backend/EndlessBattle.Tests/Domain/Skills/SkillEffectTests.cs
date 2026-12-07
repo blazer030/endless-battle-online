@@ -64,8 +64,8 @@ public class SkillEffectTests
 
         caster.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0));
 
-        Assert.Equal((45, -70), (caster.Current.BonusDamageFor(AttackKind.Physical), caster.Current.HitRate));
-        Assert.Equal(0, caster.Current.BonusDamageFor(AttackKind.Magic));
+        Assert.Equal((45, -70), (caster.Current.PartBonusDamage(AttackKind.Physical), caster.Current.HitRate));
+        Assert.Equal(0, caster.Current.PartBonusDamage(AttackKind.Magic));
     }
 
     [Theory]
@@ -221,13 +221,14 @@ public class SkillEffectTests
     [Fact]
     public void Evasion_LowersOpponentHitChance()
     {
-        // 怪物 agi 15 對玩家 20：命中 15/35×100 + 20 ≈ 62.9；迴避 70 後低於 0，整場打不中
+        // 怪物敏捷 15 對玩家 20：命中 15×125÷(15＋20×0.3) ≈ 89.3；迴避 70 後 19.3，夾到下限 20。擲 0.25 → 25：沒有迴避時命中，有迴避時落空
         var caster = AlwaysOn(Player(), Change(SkillStat.Evasion, amount: 70));
-        var outcome = WogBattle.Run(Player(), Monster(), AttackKind.Physical,
-            [new EquippedSkill(Skill(SkillType.Passive, Level(1, [], [Change(SkillStat.Evasion, amount: 70)])), 1, 4)], new SeededRandom(3));
+
+        var without = RoundResolver.Strike(Monster(), Player(), [AttackKind.Physical], new ScriptedRandom(0.99, 0.25));
+        var with = RoundResolver.Strike(Monster(), Player(), [AttackKind.Physical], new ScriptedRandom(0.99, 0.25), defenderModifiers: caster.Current);
 
         Assert.Equal(-70, caster.Current.EnemyHitRate);
-        Assert.DoesNotContain(outcome.Events.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Monster && attack.Hit);
+        Assert.Equal((true, false), (without.Parts[0].Hit, with.Parts[0].Hit));
     }
 
     [Fact]
@@ -235,11 +236,11 @@ public class SkillEffectTests
     {
         var mage = Player() with { MagicDamage = Damage.Fixed(300), Spirit = 10 };
         var target = Monster() with { Spirit = 10 };
-        // 魔法必中；暴擊擲 30：基本 10% 不暴擊，加 50% 後暴擊
-        var withoutBonus = RoundResolver.Strike(mage, target, AttackKind.Magic, new ScriptedRandom(0.0, Roll(30)));
-        var withBonus = RoundResolver.Strike(mage, target, AttackKind.Magic, new ScriptedRandom(0.0, Roll(30)), criticalChanceBonus: 50);
+        // 魔法必中；暴擊擲 0.3 → 30：精神相同時暴擊率 20% 不暴擊，加 50 個百分點後 70% 暴擊
+        var withoutBonus = RoundResolver.Strike(mage, target, [AttackKind.Magic], new ScriptedRandom(0.0, 0.3));
+        var withBonus = RoundResolver.Strike(mage, target, [AttackKind.Magic], new ScriptedRandom(0.0, 0.3), new BattleModifiers(MagicCritChanceBonus: 50));
 
-        Assert.Equal((false, true), (withoutBonus.Critical, withBonus.Critical));
+        Assert.Equal((false, true), (withoutBonus.Parts[0].Critical, withBonus.Parts[0].Critical));
         Assert.Equal(50, AlwaysOn(Player(), Change(SkillStat.MagicCriticalChance, amount: 50)).Current.CriticalChanceFor(AttackKind.Magic));
         Assert.Equal(0, AlwaysOn(Player(), Change(SkillStat.MagicCriticalChance, amount: 50)).Current.CriticalChanceFor(AttackKind.Physical));
     }
@@ -247,10 +248,15 @@ public class SkillEffectTests
     [Fact]
     public void PhysicalCriticalCap_RaisesCriticalMultiplierLimit()
     {
-        // 比值 10 → 1.2×10 = 12，上限 2；上限提高 25% 後是 2.5
-        Assert.Equal(2, RoundResolver.CriticalOdds(100, 10).Multiplier);
-        Assert.Equal(2.5, RoundResolver.CriticalOdds(100, 10, criticalCapPercent: 25).Multiplier, 10);
-        Assert.Equal(25, AlwaysOn(Player(), Change(SkillStat.PhysicalCriticalCap, amount: 25)).Current.CriticalCapFor(AttackKind.Physical));
+        // 物理暴擊傷害 150% 加 25 個百分點 → 175%：上限 210 暴擊時 210×1.75＝368（不擲傷害）
+        var modifiers = AlwaysOn(Player(), Change(SkillStat.PhysicalCriticalCap, amount: 25)).Current;
+        var attacker = Player() with { PhysicalDamage = new DamageRange(158, 210) };
+        var defender = Monster() with { PhysicalArmor = 0 };
+
+        var result = RoundResolver.Strike(attacker, defender, [AttackKind.Physical], new ScriptedRandom(0.99, 0.0, 0.0), modifiers);
+
+        Assert.Equal(25, modifiers.CriticalCapFor(AttackKind.Physical));
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: true, Resisted: false, Damage: 368), result.Parts[0]);
     }
 
     [Fact]
@@ -422,7 +428,7 @@ public class SkillEffectTests
         var caster = AlwaysOn(Player(), new AttackElementEffect(Element: 3, Rounds: 0));
         var attacker = caster.Current.AttackingAs(Player());
 
-        Assert.Equal(1.2, RoundResolver.Strike(attacker, Monster() with { Element = 4 }, AttackKind.Magic, new ScriptedRandom(0.0)).ElementMultiplier);
+        Assert.Equal(1.2, RoundResolver.Strike(attacker, Monster() with { Element = 4 }, [AttackKind.Magic], new ScriptedRandom(0.0)).ElementMultiplier);
         Assert.Equal(0, caster.Current.DefendingAs(Player()).Element);
     }
 
@@ -431,7 +437,7 @@ public class SkillEffectTests
     {
         var fire = Player() with { Element = 3 };
 
-        var result = RoundResolver.Strike(fire, Monster() with { Element = 4 }, AttackKind.Magic, new ScriptedRandom(0.0), elementAdvantagePercent: 5);
+        var result = RoundResolver.Strike(fire, Monster() with { Element = 4 }, [AttackKind.Magic], new ScriptedRandom(0.0), new BattleModifiers(ElementAdvantagePercent: 5));
 
         Assert.Equal(1.26, result.ElementMultiplier, 10);
         Assert.Equal(5, AlwaysOn(Player(), new ElementAdvantageEffect(Percent: 5, Rounds: 0)).Current.ElementAdvantagePercent);
@@ -521,7 +527,7 @@ public class SkillEffectTests
 
         caster.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0, 0.0, Roll(roll)));
 
-        Assert.Equal(expected, caster.Current.BonusDamageFor(AttackKind.Physical));
+        Assert.Equal(expected, caster.Current.PartBonusDamage(AttackKind.Physical));
     }
 
     [Fact]

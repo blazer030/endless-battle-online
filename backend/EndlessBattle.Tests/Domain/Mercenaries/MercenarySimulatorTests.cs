@@ -14,14 +14,14 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Domain.Mercenaries;
 
 // 除非另外指定，擲骰一律 0.0。地區 1 的 dummy（Lv5、hp 100、at 10、df 1、Meet 0）：
-// 滿血的預設角色第 1 回合以 210 點擊倒，怪物不出手；獎勵（Lv1）經驗 146、金錢 2、熟練度 12（手算見 AdventureSimulatorTests）
+// 滿血的預設角色（測試戰士物理倍率 4，同 AdventureSimulatorTests）第 1 回合以 115 點擊倒，怪物不出手；獎勵（Lv1）經驗 146、金錢 2、熟練度 12（手算見 AdventureSimulatorTests）
 public class MercenarySimulatorTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
 
     private static readonly JobDefinition Warrior = new(
         "warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength,
-        new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null, TestJobs.WarriorDamage);
+        new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null, TestJobs.WarriorDamage with { PhysicalMultiplier = 4 });
 
     private static readonly MercenaryDefinition Full = new("test", "測試傭兵", Price: 100, Fights: 10, MoneyPercent: 100, DropPercent: 100, ExperiencePercent: 100, DeathCost: 2);
 
@@ -81,16 +81,16 @@ public class MercenarySimulatorTests
         Assert.Equal(full.Fights.Sum(fight => MercenaryRules.Discount(fight.Experience, 50)), discounted.Character.Experience);
     }
 
-    // hornet（hp 300）：玩家第 1 回合 210 點打不死，怪物還手；Hp 1 的角色會倒下，傭兵以滿血開打所以第 2 回合擊倒。
+    // hornet（hp 200）：玩家第 1 回合 115 點打不死，怪物還手；Hp 1 的角色會倒下，傭兵以滿血開打所以第 2 回合擊倒。
     // 傭兵沒有補給參數也不住宿；角色的 Hp／Sp 原樣留著
     [Fact]
     public void Mercenary_FightsAtFullHealthWithoutTouchingCharacterHp()
     {
-        var hornet = Monster("hornet", hp: 750);
+        var hornet = Monster("hornet", hp: 200);
         var wounded = Hero() with { HealthPoints = 1, ManaPoints = 3 };
         Assert.Equal(
             CombatSide.Monster,
-            WogBattle.Run(CombatBridge.ToCombatant(wounded, TestJobs.WarriorDamage), CombatantState.From(hornet), playerPreferred: null, new ScriptedRandom(0.0)).Winner);
+            WogBattle.Run(CombatBridge.ToCombatant(wounded, Warrior.Damage), CombatantState.From(hornet), playerPreferred: null, new ScriptedRandom(0.0)).Winner);
 
         var run = Run(wounded, Contract(10, Now), monsters: [hornet]);
 
@@ -121,8 +121,9 @@ public class MercenarySimulatorTests
         var rock = Monster("rock", hp: 60, at: 40, df: 1000);
         var half = Full with { ExperiencePercent = 50 };
 
-        // 防禦只來自裝備：穿物防 1000 的裝備，雙方每下 1 點，打到超限
-        var run = Run(Hero(), Contract(10, Now), half, monsters: [rock], equipment: new EquipmentBonus(StatBonus.Zero with { Defense = 1000 }));
+        // 力量、敏捷 0 → 每下 1 點；穿物防 1000 的裝備，rock 每下 6、滿血 350 撐過 40 回合，打到超限
+        var feeble = Hero() with { Base = Hero().Base with { Strength = 0, Agility = 0 } };
+        var run = Run(feeble, Contract(10, Now), half, monsters: [rock], equipment: new EquipmentBonus(StatBonus.Zero with { Defense = 1000 }));
 
         var fight = Assert.Single(run.Fights);
         Assert.Equal((MercenaryFightResult.Timeout, 22L, 0L), (fight.Result, fight.Experience, fight.Money));
@@ -268,12 +269,12 @@ public class MercenarySimulatorTests
         Assert.Equal(new BaseStats(14, 12, 13, 10), run.Character.Base);
     }
 
-    // rock 對 Vit 1000 的角色：雙方每下 1 點，沒有寵物時 40 回合超限。
+    // 力量、敏捷 0 的角色每下 1 點打 rock，沒有寵物時 40 回合超限（rock 每下 60，滿血 350 撐不住時就是敗場，都不是勝場）。
     // 帶寵物（出擊率 10 + 10 + 1 = 21，擲 1 < 21）：怪物命中都由寵物代擋，回合末寵物物理一擊 6000 對 df 1000 擊倒 rock
     [Fact]
     public void Mercenary_CarriedPetJoins()
     {
-        var tough = Hero();
+        var tough = Hero() with { Base = Hero().Base with { Strength = 0, Agility = 0 } };
         var rock = Monster("rock", hp: 60, at: 40, df: 1000);
         var pet = TestPets.Create(attack: 5000, defense: 5000, spirit: 255, intimacy: 255);
 

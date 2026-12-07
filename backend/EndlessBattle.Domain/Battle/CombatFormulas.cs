@@ -59,7 +59,7 @@ public static class CombatFormulas
     }
 
     // 暴擊不擲骰，取上限×暴擊傷害（百分比，含技能加的百分點）
-    public static int RollPart(DamageRange range, AttackKind kind, bool critical, int criticalDamageBonus, IRandomSource random)
+    public static int RollPart(DamageRange range, AttackKind kind, bool critical, double criticalDamageBonus, IRandomSource random)
     {
         if (!critical)
         {

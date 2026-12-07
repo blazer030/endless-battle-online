@@ -45,9 +45,6 @@ public static class WogBattle
         // 代擋量 ≤ 0 表示寵物不在場（退出這一場），不再代擋也不再出手
         var guard = pet?.Guard ?? 0;
 
-        // 玩家的攻擊方式整場只決定一次（WOG 在開戰時擲 m_type）；怪物每次出手前重擲
-        var playerKind = playerPreferred ?? RoundResolver.ChooseKind(player.PhysicalMaximum, player.MagicMaximum, random);
-
         // 本回合雙方的技能修正與套用後的能力值；每回合開頭都會重新指定，這裡的初值只是讓區域函式能捕捉
         var playerModifiers = playerCaster.Current;
         var monsterModifiers = monsterCaster.Current;
@@ -122,33 +119,32 @@ public static class WogBattle
         bool Strike(CombatSide attacker) =>
             attacker == CombatSide.Player ? PlayerStrike() : MonsterStrike();
 
-        // 連打每下各自擲命中／暴擊／傷害，擊倒就停；整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個
+        // 玩家照職業打一份或兩份；連打時每一份各自的下數，第 n 下只打下數夠的那幾份，每下各自擲骰，擊倒就停。
+        // 整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個
         bool PlayerStrike()
         {
             if (monsterModifiers.StunChance > 0 && PhpRandom.Between(random, 1, 100) <= monsterModifiers.StunChance)
             {
-                events.Add(new AttackEvent(Act(), CombatSide.Player, playerKind, Hit: false, Critical: false, Damage: 0,
-                    ElementMultiplier: 1.0, monsterHealthPoints, Stunned: true));
+                events.Add(new AttackEvent(Act(), CombatSide.Player, [], Damage: 0, ElementMultiplier: 1.0, monsterHealthPoints, Stunned: true));
                 return false;
             }
 
-            var hits = playerKind == AttackKind.Physical ? playerModifiers.PhysicalHits : playerModifiers.MagicHits;
+            var kinds = RoundResolver.PlayerKinds(fighter);
+            var hits = kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
-                var result = RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), playerKind, random,
-                    playerModifiers.HitRate + monsterModifiers.EnemyHitRate, playerModifiers.CriticalChanceFor(playerKind), playerModifiers.BonusDamageFor(playerKind),
-                    playerModifiers.CriticalCapFor(playerKind), playerModifiers.ElementAdvantagePercent);
-                var damage = monsterModifiers.DamageTaken(playerKind, result.Damage);
+                var result = RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
+                    kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers);
+                var damage = result.Damage;
                 monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);
                 damageDealt += damage;
-                events.Add(new AttackEvent(hitSeconds, CombatSide.Player, playerKind, result.Hit, result.Critical, damage,
-                    result.ElementMultiplier, monsterHealthPoints));
+                events.Add(new AttackEvent(hitSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
 
-                if (playerKind == AttackKind.Physical && result.Hit)
+                if (result.Parts.FirstOrDefault(part => part.Kind == AttackKind.Physical && part.Hit) is { } physicalHit)
                 {
-                    RecordPlayer(playerCaster.CastAfterPhysicalHit(damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints), hitSeconds);
+                    RecordPlayer(playerCaster.CastAfterPhysicalHit(physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints), hitSeconds);
                 }
 
                 if (monsterHealthPoints == 0)
@@ -164,24 +160,23 @@ public static class WogBattle
         {
             if (playerModifiers.StunChance > 0 && PhpRandom.Between(random, 1, 100) <= playerModifiers.StunChance)
             {
-                events.Add(new AttackEvent(Act(), CombatSide.Monster, AttackKind.Physical, Hit: false, Critical: false, Damage: 0,
-                    ElementMultiplier: 1.0, playerHealthPoints, Stunned: true));
+                events.Add(new AttackEvent(Act(), CombatSide.Monster, [], Damage: 0, ElementMultiplier: 1.0, playerHealthPoints, Stunned: true));
                 return false;
             }
 
-            var monsterKind = RoundResolver.ChooseKind(opponent.PhysicalMaximum, opponent.MagicMaximum, random);
-            var hits = monsterKind == AttackKind.Physical ? monsterModifiers.PhysicalHits : monsterModifiers.MagicHits;
+            var monsterKind = RoundResolver.MonsterKind(opponent, random);
+            var hits = monsterModifiers.HitsOf(monsterKind);
             var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
-                var result = RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), monsterKind, random,
-                    playerModifiers.EnemyHitRate + monsterModifiers.HitRate, monsterModifiers.CriticalChanceFor(monsterKind), monsterModifiers.BonusDamageFor(monsterKind),
-                    monsterModifiers.CriticalCapFor(monsterKind), monsterModifiers.ElementAdvantagePercent);
-                var damage = playerModifiers.DamageTaken(monsterKind, result.Damage);
+                var result = RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
+                    monsterModifiers, playerModifiers);
+                var damage = result.Damage;
+                var hitPart = result.Parts[0].Hit;
 
                 // 只有命中的那一下才擲代擋；代擋成功時整下由寵物承受，玩家沒有受傷，也不觸發怪物的命中後技能
-                if (result.Hit && pet is not null && guard > 0 && PetBattle.Activates(pet, random))
+                if (hitPart && pet is not null && guard > 0 && PetBattle.Activates(pet, random))
                 {
                     guard -= damage;
                     events.Add(new PetGuardEvent(hitSeconds, pet.Name, damage, GuardAfter: Math.Max(0, guard), Retired: guard <= 0));
@@ -189,10 +184,9 @@ public static class WogBattle
                 }
 
                 playerHealthPoints = Math.Max(0, playerHealthPoints - damage);
-                events.Add(new AttackEvent(hitSeconds, CombatSide.Monster, monsterKind, result.Hit, result.Critical, damage,
-                    result.ElementMultiplier, playerHealthPoints));
+                events.Add(new AttackEvent(hitSeconds, CombatSide.Monster, result.Parts, damage, result.ElementMultiplier, playerHealthPoints));
 
-                if (monsterKind == AttackKind.Physical && result.Hit)
+                if (monsterKind == AttackKind.Physical && hitPart)
                 {
                     RecordMonster(monsterCaster.CastAfterPhysicalHit(damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints), hitSeconds);
                 }
