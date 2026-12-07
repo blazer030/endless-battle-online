@@ -27,15 +27,15 @@ The report SHALL NOT contain results without skills, fight counts, loss counts, 
 
 ##### Example: balanced profile
 
-- **GIVEN** a place whose stat total is 100 and a domain with 7 base stats
+- **GIVEN** a place whose stat total is 102 and a domain with 4 base stats
 - **WHEN** the report is requested with the balanced profile
-- **THEN** the reference character's first two base stats are 15 and the other five are 14
+- **THEN** the reference character's first two base stats are 26 and the other two are 25
 
 ##### Example: profile weighted to one base stat
 
-- **GIVEN** a place whose stat total is 100 and a domain with 7 base stats
+- **GIVEN** a place whose stat total is 100 and a domain with 4 base stats
 - **WHEN** the report is requested with the strength profile
-- **THEN** the reference character's strength is 50, the next two base stats are 9, and the remaining four are 8
+- **THEN** the reference character's strength is 50, the next two base stats are 17, and the last one is 16
 
 #### Scenario: Equipment content does not change the entries
 
