@@ -58,7 +58,7 @@ public sealed class BalanceReportService
             shopLevels,
             WearLevels(content, jobs, equipment, shopLevels),
             cells.Select(cell => Matchup(content, cell)).ToList(),
-            Sensitivities(content.AllJobs, cells, options));
+            Sensitivities(content, cells, options));
     }
 
     private static List<WearLevelRow> WearLevels(
@@ -145,26 +145,25 @@ public sealed class BalanceReportService
         cell.Duels.RoundsSurvived,
         ExpPerHour(content, cell));
 
-    // 能力清單取自 Domain 的 BaseStat；每項只加裸點，只重跑單挑。
-    // 加之前也用敏感度的場數重打一次（場數跟職業對照一樣時直接沿用），前後才比得起來
-    private static List<SensitivityRow> Sensitivities(IReadOnlyList<JobDefinition> jobs, IReadOnlyList<MatchupCell> cells, BalanceReportOptions options)
+    // 能力清單取自 Domain 的 BaseStat；參考角色固定用平均分配（不跟請求的分配方式），每項只加裸點，只重跑單挑。
+    // 加之前也用敏感度的場數打（職業對照剛好是平均分配、場數相同時直接沿用），前後才比得起來
+    private static List<SensitivityRow> Sensitivities(IGameContent content, IReadOnlyList<MatchupCell> cells, BalanceReportOptions options)
     {
         var count = options.SensitivityDuelsPerMonster;
+        var references = options.StatProfile == BalanceStatProfile.Balanced && count == options.DuelsPerMonster
+            ? cells
+            : MatchupCells(content, content.AllJobs, options with { StatProfile = BalanceStatProfile.Balanced, DuelsPerMonster = count });
         var rows = new List<SensitivityRow>();
-        foreach (var job in jobs)
+        foreach (var job in content.AllJobs)
         {
-            var jobCells = cells
-                .Where(cell => cell.Job.Id == job.Id)
-                .Select(cell => (Cell: cell, Before: count == options.DuelsPerMonster ? cell.Duels : Duel(cell.Character, cell.Skills, cell.DuelMonsters, count)))
-                .ToList();
+            var jobCells = references.Where(cell => cell.Job.Id == job.Id).ToList();
             foreach (var stat in Enum.GetValues<BaseStat>())
             {
-                var places = jobCells.Select(entry =>
+                var places = jobCells.Select(cell =>
                 {
-                    var (cell, before) = entry;
                     var value = cell.Character.Base.Of(stat);
                     var raised = cell.Character with { Base = cell.Character.Base.With(stat, value + StatSensitivity.RaiseBy(value)) };
-                    return (before, Duel(raised, cell.Skills, cell.DuelMonsters, count));
+                    return (cell.Duels, Duel(raised, cell.Skills, cell.DuelMonsters, count));
                 }).ToList();
                 var change = StatSensitivity.Change(places);
                 rows.Add(new SensitivityRow(job.Id, job.Name, BaseStatCode.Of(stat), change.DamagePerSecond, change.RoundsSurvived, change.WinRate));

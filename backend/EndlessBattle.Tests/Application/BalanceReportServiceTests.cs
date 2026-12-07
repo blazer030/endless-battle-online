@@ -368,6 +368,18 @@ public class BalanceReportServiceTests
         Assert.True(report.Sensitivities.Single(row => row.JobId == "warrior" && row.Stat == BaseStatCode.Of(BaseStat.Strength)).DamagePerSecondChange > 0);
     }
 
+    // 規格 Scenario「Sensitivity does not follow the requested profile」
+    [Fact]
+    public void Sensitivities_DoNotFollowTheRequestedStatProfile()
+    {
+        var balanced = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 2, SensitivityDuelsPerMonster: 2));
+        var strength = Service.Build(
+            TestGameContent.Instance,
+            new BalanceReportOptions(DuelsPerMonster: 2, SensitivityDuelsPerMonster: 2, StatProfile: new BalanceStatProfile(BaseStat.Strength)));
+
+        Assert.Equal(JsonSerializer.Serialize(balanced.Sensitivities), JsonSerializer.Serialize(strength.Sensitivities));
+    }
+
     // 只看單挑的三個數字，每小時經驗另有測試
     private static IReadOnlyList<(double, double, double?)> DuelMetrics(IReadOnlyList<MatchupRow> rows, string jobId) =>
         rows.Where(row => row.JobId == jobId).Select(row => (row.WinRate, row.DamagePerSecond, row.RoundsSurvived)).ToList();
