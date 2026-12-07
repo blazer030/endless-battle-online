@@ -36,7 +36,6 @@
     - backend/EndlessBattle.Application/Balance/BalanceReport.cs
     - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
     - backend/EndlessBattle.Application/Admin/ContentReportService.cs
-    - backend/EndlessBattle.Application/DependencyInjection.cs
     - backend/EndlessBattle.Domain/Characters/BaseStats.cs
     - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
     - backend/EndlessBattle.Api/Endpoints/Admin/AdminReportEndpoints.cs
