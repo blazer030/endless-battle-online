@@ -33,7 +33,7 @@ public class AdminItemTests(MySqlDatabaseFixture database)
     }
 
     [Theory]
-    [InlineData("item-2255", "elixir", "kind", "Exp")]
+    [InlineData("item-2255", "elixir", "kind", "Experience")]
     [InlineData("item-1338", "key", "placeId", "17")]
     [InlineData("item-1863", "refine", "kind", "1")]
     public async Task Items_ExposeTheSectionOfTheirCategory(string id, string section, string field, string expected)

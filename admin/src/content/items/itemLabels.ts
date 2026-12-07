@@ -39,8 +39,8 @@ export const amountMeanings: Partial<Record<ConsumableKind, string>> = {
 }
 
 export const elixirKindLabels: Record<ElixirKind, string> = {
-  Exp: "經驗",
-  JobExp: "職業經驗",
+  Experience: "經驗",
+  JobExperience: "職業經驗",
   // 密藥乘的是角色的戰鬥數值，用角色那邊的名稱
   Attack: "物理傷害",
   Magic: "魔法傷害",
@@ -57,6 +57,6 @@ export const itemStatLabels: Record<ItemStatKey, string> = {
   magicAttack: "魔法攻擊",
   physicalArmor: "物理護甲",
   magicArmor: "魔法護甲",
-  maxHitPoints: "HP 上限",
+  maxHealthPoints: "HP 上限",
   armorPenetration: "穿甲",
 }

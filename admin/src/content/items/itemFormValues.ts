@@ -75,7 +75,7 @@ export const blankItemValues: ItemFormValues = {
   weaponSkillId: "",
   weaponSkillLevel: null,
   weaponSkillRate: null,
-  elixir: { kind: "Exp", multiplier: null, seconds: null },
+  elixir: { kind: "Experience", multiplier: null, seconds: null },
   key: { placeId: null, seconds: null },
   refine: { level: null, kind: null, ranges: {} },
   stone: { random: false, fixed: {}, minimum: {}, maximum: {}, boxClass: null },

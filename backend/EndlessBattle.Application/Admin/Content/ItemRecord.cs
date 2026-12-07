@@ -5,8 +5,8 @@ namespace EndlessBattle.Application.Admin.Content;
 
 public enum ContentElixirKind
 {
-    Exp,
-    JobExp,
+    Experience,
+    JobExperience,
     Attack,
     Magic,
     Defense,
@@ -95,7 +95,7 @@ public sealed record ItemStatsRecord
 
     public required int MagicArmor { get; init; }
 
-    public required int MaxHitPoints { get; init; }
+    public required int MaxHealthPoints { get; init; }
 
     public required int ArmorPenetration { get; init; }
 }
@@ -132,7 +132,7 @@ public sealed record ItemRefineRecord
     public ContentRange? MagicArmor { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ContentRange? MaxHitPoints { get; init; }
+    public ContentRange? MaxHealthPoints { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentRange? ArmorPenetration { get; init; }

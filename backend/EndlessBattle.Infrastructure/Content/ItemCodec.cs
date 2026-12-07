@@ -57,7 +57,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Intelligence = ToRange(refine.Intelligence, entry.Id),
                 Agility = ToRange(refine.Agility, entry.Id),
                 Spirit = ToRange(refine.Spirit, entry.Id),
-                MaxHitPoints = ToRange(refine.MaxHealthPoints, entry.Id),
+                MaxHealthPoints = ToRange(refine.MaxHealthPoints, entry.Id),
             }
             : null,
         Stone = entry.Stone is { } stone
@@ -119,7 +119,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Intelligence = FromRange(refine.Intelligence),
                 Agility = FromRange(refine.Agility),
                 Spirit = FromRange(refine.Spirit),
-                MaxHealthPoints = FromRange(refine.MaxHitPoints),
+                MaxHealthPoints = FromRange(refine.MaxHealthPoints),
             }
             : null,
         Stone = record.Stone is { } stone
@@ -160,7 +160,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             MagicAttack = stats.MagicAttack ?? 0,
             PhysicalArmor = stats.PhysicalArmor ?? 0,
             MagicArmor = stats.MagicArmor ?? 0,
-            MaxHitPoints = stats.MaxHealthPoints ?? 0,
+            MaxHealthPoints = stats.MaxHealthPoints ?? 0,
             ArmorPenetration = stats.ArmorPenetration ?? 0,
         };
 
@@ -176,16 +176,16 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             MagicAttack = OmitZero(stats.MagicAttack),
             PhysicalArmor = OmitZero(stats.PhysicalArmor),
             MagicArmor = OmitZero(stats.MagicArmor),
-            MaxHealthPoints = OmitZero(stats.MaxHitPoints),
+            MaxHealthPoints = OmitZero(stats.MaxHealthPoints),
             ArmorPenetration = OmitZero(stats.ArmorPenetration),
         };
 
     // 屬性的宣告順序就是檔案的欄位順序
-    // 後台紀錄沿用 Exp、JobExp；內容檔寫完整名稱
+    // 內容檔能寫的密藥種類，與後台紀錄同名
     private static readonly Dictionary<ContentElixirKind, string> ElixirKindsInFile = new()
     {
-        [ContentElixirKind.Exp] = "Experience",
-        [ContentElixirKind.JobExp] = "JobExperience",
+        [ContentElixirKind.Experience] = "Experience",
+        [ContentElixirKind.JobExperience] = "JobExperience",
         [ContentElixirKind.Attack] = "Attack",
         [ContentElixirKind.Magic] = "Magic",
         [ContentElixirKind.Defense] = "Defense",

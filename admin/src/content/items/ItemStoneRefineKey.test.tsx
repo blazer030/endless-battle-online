@@ -98,8 +98,8 @@ describe("ItemFormModal stones", () => {
 
     const sent = lastItemBody(calls, "PUT").stone
     expect(sent?.fixed).toBeUndefined()
-    expect(sent?.minimum).toEqual(stats({ maxHitPoints: 700 }))
-    expect(sent?.maximum).toEqual(stats({ maxHitPoints: 1900 }))
+    expect(sent?.minimum).toEqual(stats({ maxHealthPoints: 700 }))
+    expect(sent?.maximum).toEqual(stats({ maxHealthPoints: 1900 }))
   })
 })
 
@@ -164,7 +164,7 @@ describe("ItemFormModal refine stones", () => {
     expect(lastItemBody(calls, "PUT").refine).toEqual({
       level: 1,
       kind: 1,
-      maxHitPoints: { minimum: 25, maximum: 50 },
+      maxHealthPoints: { minimum: 25, maximum: 50 },
       strength: { minimum: 3, maximum: 4 },
     })
   })
@@ -201,21 +201,10 @@ const fileStatNames: Record<string, string> = {
   magicAttack: "magicAttack",
   physicalArmor: "physicalArmor",
   magicArmor: "magicArmor",
-  maxHealthPoints: "maxHitPoints",
+  maxHealthPoints: "maxHealthPoints",
 }
 
 const elementNames = ["None", "Earth", "Water", "Fire", "Wood", "Wind", "Poison"]
-
-// 內容檔的密藥種類用完整名稱，後台紀錄維持原本的值
-const fileElixirKinds: Record<string, string> = { Experience: "Exp", JobExperience: "JobExp" }
-
-const elixirFromFile = (values: unknown) => {
-  if (values === undefined) {
-    return undefined
-  }
-  const { kind, ...rest } = values as FileRecord
-  return { kind: fileElixirKinds[kind as string] ?? kind, ...rest }
-}
 
 const statsFromFile = (values: unknown) =>
   values === undefined
@@ -285,7 +274,7 @@ function itemFromFile(file: FileRecord): ItemDto {
       boxClass: stone.boxClass,
     },
     key: file.key,
-    elixir: elixirFromFile(file.elixir),
+    elixir: file.elixir,
     weaponSkill: skill && {
       skillId: skill.skillId,
       level: skill.level,

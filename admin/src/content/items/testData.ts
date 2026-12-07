@@ -22,7 +22,7 @@ export const stats = (
   magicAttack: 0,
   physicalArmor: 0,
   magicArmor: 0,
-  maxHitPoints: 0,
+  maxHealthPoints: 0,
   armorPenetration: 0,
   ...overrides,
 })

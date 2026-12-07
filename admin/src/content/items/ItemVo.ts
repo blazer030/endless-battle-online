@@ -38,7 +38,14 @@ export const usesAmount = (kind: ConsumableKind | null) =>
 export const canBeBound = (category: ItemCategory) =>
   category !== "Stone" && category !== "RefineStone"
 
-export const elixirKinds = ["Exp", "JobExp", "Attack", "Magic", "Defense", "MagicDefense"] as const
+export const elixirKinds = [
+  "Experience",
+  "JobExperience",
+  "Attack",
+  "Magic",
+  "Defense",
+  "MagicDefense",
+] as const
 export type ElixirKind = (typeof elixirKinds)[number]
 
 export const itemStatKeys = [
@@ -50,7 +57,7 @@ export const itemStatKeys = [
   "magicAttack",
   "physicalArmor",
   "magicArmor",
-  "maxHitPoints",
+  "maxHealthPoints",
   "armorPenetration",
 ] as const
 export type ItemStatKey = (typeof itemStatKeys)[number]
@@ -67,7 +74,7 @@ export const itemRefineKeys = [
   "magicAttack",
   "physicalArmor",
   "magicArmor",
-  "maxHitPoints",
+  "maxHealthPoints",
   "armorPenetration",
   "strength",
   "intelligence",

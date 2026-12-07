@@ -1242,8 +1242,8 @@
       },
       "ContentElixirKind": {
         "enum": [
-          "Exp",
-          "JobExp",
+          "Experience",
+          "JobExperience",
           "Attack",
           "Magic",
           "Defense",
@@ -1589,7 +1589,7 @@
               }
             ]
           },
-          "maxHitPoints": {
+          "maxHealthPoints": {
             "oneOf": [
               {
                 "type": "null"
@@ -1688,7 +1688,7 @@
           "magicAttack",
           "physicalArmor",
           "magicArmor",
-          "maxHitPoints",
+          "maxHealthPoints",
           "armorPenetration"
         ],
         "type": "object",
@@ -1725,7 +1725,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "maxHitPoints": {
+          "maxHealthPoints": {
             "type": "integer",
             "format": "int32"
           },

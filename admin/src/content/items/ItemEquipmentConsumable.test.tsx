@@ -259,7 +259,7 @@ describe("ItemFormModal bonus", () => {
     await saveItem(dialog, calls, "PUT")
 
     expect(lastItemBody(calls, "PUT").bonus).toEqual(
-      stats({ physicalAttack: 15, maxHitPoints: 100 }),
+      stats({ physicalAttack: 15, maxHealthPoints: 100 }),
     )
   })
 })

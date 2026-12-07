@@ -1281,7 +1281,7 @@ export interface components {
         /** @enum {unknown} */
         ContentElement: "None" | "Earth" | "Water" | "Fire" | "Wood" | "Wind" | "Poison";
         /** @enum {unknown} */
-        ContentElixirKind: "Exp" | "JobExp" | "Attack" | "Magic" | "Defense" | "MagicDefense";
+        ContentElixirKind: "Experience" | "JobExperience" | "Attack" | "Magic" | "Defense" | "MagicDefense";
         ContentFieldError: {
             field: string;
             message: string;
@@ -1355,7 +1355,7 @@ export interface components {
             magicAttack?: null | components["schemas"]["ContentRange"];
             physicalArmor?: null | components["schemas"]["ContentRange"];
             magicArmor?: null | components["schemas"]["ContentRange"];
-            maxHitPoints?: null | components["schemas"]["ContentRange"];
+            maxHealthPoints?: null | components["schemas"]["ContentRange"];
             armorPenetration?: null | components["schemas"]["ContentRange"];
             strength?: null | components["schemas"]["ContentRange"];
             intelligence?: null | components["schemas"]["ContentRange"];
@@ -1390,7 +1390,7 @@ export interface components {
             /** Format: int32 */
             magicArmor: number;
             /** Format: int32 */
-            maxHitPoints: number;
+            maxHealthPoints: number;
             /** Format: int32 */
             armorPenetration: number;
         };
