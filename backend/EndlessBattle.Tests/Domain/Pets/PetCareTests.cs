@@ -1,4 +1,6 @@
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Equipment;
+using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Pets;
 using EndlessBattle.Tests.Support;
 
@@ -9,7 +11,7 @@ namespace EndlessBattle.Tests.Domain.Pets;
 public class PetCareTests
 {
     private static readonly DateTimeOffset Now = new(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
-    private static readonly DerivedStats Owner = new(Attack: 180, MagicAttack: 180, Defense: 50, MagicDefense: 80, MaxHealthPoints: 500, MaxManaPoints: 100);
+    private static readonly PetOwnerLimits Owner = new(Attack: 180, Magic: 180, Defense: 80);
 
     private static PetFood Food(string id) => PetCare.Foods.Single(food => food.Id == id);
 
@@ -211,5 +213,15 @@ public class PetCareTests
         };
 
         Assert.Equal([reason], PetCare.CanFeed(pet, food, owner, money, Now));
+    }
+
+    // 規格 pets 的 OVER_OWNER：攻比有效力量＋物理攻擊、魔比有效智力＋魔法攻擊、防比物理與魔法護甲較高者（跟職業的傷害設定無關）
+    [Fact]
+    public void OwnerLimits_UseEffectiveStatsAndEquipment()
+    {
+        var owner = TestCharacters.Default(1, "主人", 1, 1, Now) with { Base = new BaseStats(40, 30, 12, 10) };
+        var equipment = new EquipmentBonus(StatBonus.Zero with { Strength = 2, Intelligence = 3, Attack = 50, MagicAttack = 20, Defense = 25, MagicDefense = 31 });
+
+        Assert.Equal(new PetOwnerLimits(Attack: 92, Magic: 53, Defense: 31), PetOwnerLimits.From(owner, equipment));
     }
 }

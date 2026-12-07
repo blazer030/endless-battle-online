@@ -35,7 +35,7 @@ public static class PetCare
     ];
 
     // 依序 TOO_SOON、full、OVER_OWNER、NOT_ENOUGH_MONEY，只回第一個成立的；owner 是含裝備的有效能力
-    public static IReadOnlyList<string> CanFeed(Pet pet, PetFood food, DerivedStats owner, long money, DateTimeOffset now)
+    public static IReadOnlyList<string> CanFeed(Pet pet, PetFood food, PetOwnerLimits owner, long money, DateTimeOffset now)
     {
         if (now < NextFeedAt(pet))
         {
@@ -91,8 +91,8 @@ public static class PetCare
 
     public static DateTimeOffset NextFeedAt(Pet pet) => pet.HungerSince.AddSeconds(FeedCooldownSeconds);
 
-    private static bool ExceedsOwner(Pet pet, DerivedStats owner) =>
-        pet.Attack > owner.Attack || pet.Magic > owner.MagicAttack || pet.Defense > Math.Max(owner.Defense, owner.MagicDefense);
+    private static bool ExceedsOwner(Pet pet, PetOwnerLimits owner) =>
+        pet.Attack > owner.Attack || pet.Magic > owner.Magic || pet.Defense > owner.Defense;
 
     private static Pet Raise(Pet pet, PetFood food) => food.Stat switch
     {
