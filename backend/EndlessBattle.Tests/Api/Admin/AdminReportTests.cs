@@ -49,6 +49,23 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // 規格 Scenario「The earlier baseline still reads」：repo 裡的基準檔是舊公式時存的，複製一份來讀，原檔不動
+    [Fact]
+    public async Task Baseline_SavedBeforeTheNewFormulasStillReads()
+    {
+        using var directories = new AdminContentDirectories();
+        Directory.CreateDirectory(Path.GetDirectoryName(directories.BaselineFile)!);
+        File.Copy(Path.Combine(BackendPaths.BackendDirectory, "balance-baseline", "report.json"), directories.BaselineFile);
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var response = await directories.CreateClient(factory).GetAsync("/admin/reports/baseline", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(DateTimeOffset.Parse("2026-12-07T10:18:45.198913+00:00"), body.GetProperty("savedAt").GetDateTimeOffset());
+        Assert.NotEmpty(body.GetProperty("report").GetProperty("matchups").EnumerateArray());
+    }
+
     [Fact]
     public async Task Baseline_PutThenGetReturnsTheOfficialReportAndSaveTime()
     {

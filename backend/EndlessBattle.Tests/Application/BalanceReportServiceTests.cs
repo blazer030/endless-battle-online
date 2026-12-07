@@ -105,6 +105,36 @@ public class BalanceReportServiceTests
         });
     }
 
+    // 規格 Scenario「Jobs differ on the same stat table」：每個職業每級成長固定 11 點，測試洞窟（推薦 6 級起）總點數 45 + 5 × 11 = 100，平均分配四項各 25；
+    // 戰士權重 力量 1.2＋敏捷 0.4、術士 智力 1.3＋精神 0.3，都是 1.6 × 25 = 40
+    [Fact]
+    public void Matchups_JobsDifferOnTheSameStatTable()
+    {
+        using var directories = new AdminContentDirectories();
+        Edit(directories, "jobs.json", root =>
+        {
+            foreach (var job in root["jobs"]!.AsArray())
+            {
+                job!["growth"]!["strength"] = new JsonArray(3, 3);
+                job["growth"]!["intelligence"] = new JsonArray(3, 3);
+                job["growth"]!["agility"] = new JsonArray(3, 3);
+                job["growth"]!["spirit"] = new JsonArray(2, 2);
+            }
+        });
+        var content = JsonGameContent.Load(directories.Official);
+        var cave = content.GetPlace(2);
+
+        var warrior = content.GetJob("warrior");
+        var sorcerer = content.GetJob("sorcerer");
+        var warriorStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, warrior, cave, BalanceStatProfile.Balanced), warrior.Damage);
+        var sorcererStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, sorcerer, cave, BalanceStatProfile.Balanced), sorcerer.Damage);
+
+        Assert.Equal(40, warriorStats.PhysicalDamage?.Maximum);
+        Assert.Null(warriorStats.MagicDamage);
+        Assert.Equal(40, sorcererStats.MagicDamage?.Maximum);
+        Assert.Null(sorcererStats.PhysicalDamage);
+    }
+
     // 測試洞窟推薦 6 級起：建角能力總和 45（四項各 10、主能力 +5），加 5 級的成長期望值（每項 5 × (min + max) / 2 捨去），七個職業取平均、四捨五入
     [Fact]
     public void Matchups_StatTotalIsTheAverageExpectedTotalAtTheRecommendedMinimum()
