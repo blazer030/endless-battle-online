@@ -183,7 +183,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
     private T Enum<T>(JsonElement element, string name, string label) where T : struct, Enum
     {
         var value = String(element, name, label);
-        return System.Enum.TryParse<T>(value, ignoreCase: true, out var parsed) && System.Enum.IsDefined(parsed)
+        return System.Enum.TryParse<T>(value, ignoreCase: false, out var parsed) && System.Enum.IsDefined(parsed)
             ? parsed
             : throw Rejected($"的{label}無法辨識：{value}");
     }

@@ -53,6 +53,27 @@ public class JsonGameContentTests
     [InlineData("monsters.json", "\"encounterRate\":", "\"meet\":", "meet")]
     public void Load_RejectsAbbreviatedKeys(string fileName, string completeKey, string abbreviatedKey, string key)
     {
+        var exception = LoadShippedContentWith(fileName, completeKey, abbreviatedKey);
+        Assert.Contains(fileName, exception.Message);
+        Assert.Contains($"「{key}」", exception.Message);
+    }
+
+    // 規格「Content files use complete names」的值：列舉值首字大寫、不縮寫，舊值載入失敗並指出值
+    [Theory]
+    [InlineData("jobs.json", "\"mainStat\": \"Strength\"", "\"mainStat\": \"str\"", "str")]
+    [InlineData("items.json", "\"kind\": \"Experience\"", "\"kind\": \"Exp\"", "Exp")]
+    [InlineData("inn.json", "\"kind\": \"JobExperience\"", "\"kind\": \"JobExp\"", "JobExp")]
+    [InlineData("skills.json", "\"stat\": \"Agility\"", "\"stat\": \"agility\"", "agility")]
+    [InlineData("skills.json", "\"basis\": \"Intelligence\"", "\"basis\": \"intelligence\"", "intelligence")]
+    public void Load_RejectsOldEnumerationValues(string fileName, string completeValue, string oldValue, string value)
+    {
+        var exception = LoadShippedContentWith(fileName, completeValue, oldValue);
+        Assert.Contains(value, exception.Message);
+    }
+
+    // 複製正式內容、把檔案裡第一個 find 換成 replacement 後載入，回傳載入失敗的例外
+    private static GameContentException LoadShippedContentWith(string fileName, string find, string replacement)
+    {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
         {
@@ -63,12 +84,10 @@ public class JsonGameContentTests
 
             var path = Path.Combine(directory.FullName, fileName);
             var text = File.ReadAllText(path);
-            var at = text.IndexOf(completeKey, StringComparison.Ordinal);
-            File.WriteAllText(path, at < 0 ? text : string.Concat(text.AsSpan(0, at), abbreviatedKey, text.AsSpan(at + completeKey.Length)));
+            var at = text.IndexOf(find, StringComparison.Ordinal);
+            File.WriteAllText(path, at < 0 ? text : string.Concat(text.AsSpan(0, at), replacement, text.AsSpan(at + find.Length)));
 
-            var exception = Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName));
-            Assert.Contains(fileName, exception.Message);
-            Assert.Contains($"「{key}」", exception.Message);
+            return Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName));
         }
         finally
         {
@@ -85,7 +104,7 @@ public class JsonGameContentTests
         """{ "strength": [2, 3], "intelligence": [0, 1], "agility": [1, 2], "spirit": [0, 1], "healthPoints": [40, 60], "manaPoints": [2, 4] }""";
 
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -108,7 +127,7 @@ public class JsonGameContentTests
     private const string ValidHonourShop = """{ "exchanges": [] }""";
 
     private const string ValidInn =
-        """{ "seconds": 28800, "pricePerLevel": 50, "rooms": [{ "id": "loft", "name": "閣樓", "kind": "Exp", "multiplier": 1.10, "priceRate": 2 }] }""";
+        """{ "seconds": 28800, "pricePerLevel": 50, "rooms": [{ "id": "loft", "name": "閣樓", "kind": "Experience", "multiplier": 1.10, "priceRate": 2 }] }""";
 
     // 主動技能的一級；被動常駐，sp／rounds／chance 都是 0
     private const string ValidJobs = $$"""{ "jobs": [{{ValidWarrior}}] }""";
@@ -127,13 +146,13 @@ public class JsonGameContentTests
 
     public static TheoryData<string, string> InvalidJobs => new()
     {
-        { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}} }] }""", "orphan" },
-        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "rooted" },
-        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"strength\": [2, 3]", "\"strength\": [3, 2]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "shrunk" },
-        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "gambler" },
+        { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth}} }] }""", "orphan" },
+        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "rooted" },
+        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth.Replace("\"strength\": [2, 3]", "\"strength\": [3, 2]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "shrunk" },
+        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "Strength", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "gambler" },
         { $$"""{ "jobs": [{{ValidWarrior}}, {{ValidWarrior}}] }""", "warrior" },
-        { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}} }] }""", "rootless" },
-        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "drained" },
+        { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth}} }] }""", "rootless" },
+        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "drained" },
     };
 
     [Fact]
@@ -283,7 +302,7 @@ public class JsonGameContentTests
     {
         { ValidMonster.Replace("\"agility\": 9,", "\"agility\": 9, \"au\": 6,"), ValidWarrior, ValidItem, "sprite" },
         { ValidMonster, ValidWarrior.Replace("\"agility\": [1, 2],", "\"agility\": [1, 2], \"au\": [0, 1],"), ValidItem, "warrior" },
-        { ValidMonster, ValidWarrior.Replace("\"mainStat\": \"str\"", "\"mainStat\": \"au\""), ValidItem, "warrior" },
+        { ValidMonster, ValidWarrior.Replace("\"mainStat\": \"Strength\"", "\"mainStat\": \"au\""), ValidItem, "warrior" },
         { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"physicalAttack\": 8 }", "\"bonus\": { \"physicalAttack\": 8, \"au\": 3 }"), "blade" },
         { ValidMonster, ValidWarrior, ValidItem.Replace("\"requires\": { \"strength\": 10 }", "\"requires\": { \"au\": 10 }"), "blade" },
         { ValidMonster, ValidWarrior, ValidRefineStone.Replace("\"physicalAttack\": [1, 2]", "\"au\": [1, 2]"), "whetstone" },
@@ -304,7 +323,7 @@ public class JsonGameContentTests
         { ValidMonster, ValidWarrior, ValidStone.Replace("\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": { \"life\": 5 }"), "gem" },
         { ValidMonster, ValidWarrior.Replace("\"agility\": [1, 2],", "\"agility\": [1, 2], \"life\": [1, 2],"), ValidItem, "warrior" },
         { ValidMonster, ValidWarrior.Replace("\"agility\": [1, 2],", "\"agility\": [1, 2], \"be\": [0, 1],"), ValidItem, "warrior" },
-        { ValidMonster, ValidWarrior.Replace("\"mainStat\": \"str\"", "\"mainStat\": \"vit\""), ValidItem, "warrior" },
+        { ValidMonster, ValidWarrior.Replace("\"mainStat\": \"Strength\"", "\"mainStat\": \"vit\""), ValidItem, "warrior" },
         { ValidMonster.Replace("\"agility\": 9,", "\"agility\": 9, \"vit\": 7,"), ValidWarrior, ValidItem, "sprite" },
         { ValidMonster.Replace("\"agility\": 9,", "\"agility\": 9, \"be\": 5,"), ValidWarrior, ValidItem, "sprite" },
     };
@@ -336,11 +355,11 @@ public class JsonGameContentTests
 
     [Fact]
     public void Job_WithoutMainStat_FailsToLoad() =>
-        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace("\"mainStat\": \"str\", ", "")}}] }""", "warrior");
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace("\"mainStat\": \"Strength\", ", "")}}] }""", "warrior");
 
     [Fact]
     public void Job_WithAnUnknownMainStat_FailsToLoad() =>
-        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace("\"mainStat\": \"str\"", "\"mainStat\": \"luck\"")}}] }""", "warrior");
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace("\"mainStat\": \"Strength\"", "\"mainStat\": \"luck\"")}}] }""", "warrior");
 
     [Fact]
     public void Job_WithoutHealthGrowth_FailsToLoad() =>
@@ -359,7 +378,7 @@ public class JsonGameContentTests
 
     private const string ChanceForty = """[{ "kind": "Chance", "percent": 40 }]""";
 
-    private const string AttackUp = """[{ "kind": "StatChange", "target": "Caster", "stat": "attack", "percent": 1, "rounds": 3 }]""";
+    private const string AttackUp = """[{ "kind": "StatChange", "target": "Caster", "stat": "Attack", "percent": 1, "rounds": 3 }]""";
 
     private static string ComposedSkillJson(string id, int maxLevel, params string[] levels) =>
         $$"""{ "id": "{{id}}", "name": "技", "slotType": "Active", "timing": "BeforeAttack", "description": "說明", "maxLevel": {{maxLevel}}, "levels": [{{string.Join(", ", levels)}}] }""";
@@ -379,7 +398,7 @@ public class JsonGameContentTests
     [Fact]
     public void Skill_MissingEffectValueIsRejected() =>
         AssertSkillsRejected(
-            ComposedSkillJson("burst", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "StatChange", "target": "Caster", "stat": "attack", "rounds": 3 }]""")),
+            ComposedSkillJson("burst", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "StatChange", "target": "Caster", "stat": "Attack", "rounds": 3 }]""")),
             "burst 第 1 級");
 
     [Fact]
@@ -421,7 +440,7 @@ public class JsonGameContentTests
     [Fact]
     public void Skill_AlwaysOnLevelWithCostIsRejected() =>
         AssertSkillsRejected(
-            ComposedSkillJson("burst", 1, ComposedLevel(1, "[]", """[{ "kind": "StatChange", "target": "Caster", "stat": "defense", "percent": 1, "rounds": 0 }]""",
+            ComposedSkillJson("burst", 1, ComposedLevel(1, "[]", """[{ "kind": "StatChange", "target": "Caster", "stat": "Defense", "percent": 1, "rounds": 0 }]""",
                 costs: """[{ "kind": "SkillPoints", "amount": 3 }]""")),
             "burst 第 1 級");
 
@@ -571,8 +590,8 @@ public class JsonGameContentTests
 
             var jobsPath = Path.Combine(directory.FullName, "jobs.json");
             var jobs = File.ReadAllText(jobsPath);
-            Assert.Contains("""{"stat": "str", "minimum": 60}""", jobs);
-            File.WriteAllText(jobsPath, jobs.Replace("""{"stat": "str", "minimum": 60}""", """{"stat": "strong", "minimum": 60}""", StringComparison.Ordinal));
+            Assert.Contains("""{"stat": "Strength", "minimum": 60}""", jobs);
+            File.WriteAllText(jobsPath, jobs.Replace("""{"stat": "Strength", "minimum": 60}""", """{"stat": "strong", "minimum": 60}""", StringComparison.Ordinal));
 
             var exception = Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName));
             Assert.Contains("berserker", exception.Message);
@@ -644,15 +663,15 @@ public class JsonGameContentTests
 
     // 命中、迴避、暴擊率等百分點只能用 amount；對手只能增減戰鬥用的能力
     [Theory]
-    [InlineData("""[{ "kind": "StatChange", "target": "Caster", "stat": "evasion", "percent": 5, "rounds": 3 }]""")]
-    [InlineData("""[{ "kind": "StatChange", "target": "Opponent", "stat": "escapeRate", "amount": 5, "rounds": 3 }]""")]
+    [InlineData("""[{ "kind": "StatChange", "target": "Caster", "stat": "Evasion", "percent": 5, "rounds": 3 }]""")]
+    [InlineData("""[{ "kind": "StatChange", "target": "Opponent", "stat": "EscapeRate", "amount": 5, "rounds": 3 }]""")]
     public void Skills_RejectStatChangesOutsideTheirUse(string effects) =>
         AssertSkillsRejected(ComposedSkillJson("odd-stat", 1, ComposedLevel(1, ChanceForty, effects)), "odd-stat 第 1 級");
 
     [Fact]
     public void Load_ChanceByStat_IsOnStunEffect()
     {
-        const string effects = """[{ "kind": "Stun", "chance": 2, "chanceByStat": { "stat": "intelligence", "percent": 5 }, "rounds": 1 }]""";
+        const string effects = """[{ "kind": "Stun", "chance": 2, "chanceByStat": { "stat": "Intelligence", "percent": 5 }, "rounds": 1 }]""";
 
         var level = LoadSkills(ComposedSkillJson("apparent-death", 1, ComposedLevel(1, ChanceForty, effects))).GetSkill("apparent-death").LevelAt(1);
 
@@ -664,7 +683,7 @@ public class JsonGameContentTests
     [InlineData(101)]
     public void Load_InvalidChanceByStat_Throws(int percent)
     {
-        var effects = $$"""[{ "kind": "Stun", "chance": 2, "chanceByStat": { "stat": "intelligence", "percent": {{percent}} }, "rounds": 1 }]""";
+        var effects = $$"""[{ "kind": "Stun", "chance": 2, "chanceByStat": { "stat": "Intelligence", "percent": {{percent}} }, "rounds": 1 }]""";
 
         AssertSkillsRejected(ComposedSkillJson("apparent-death", 1, ComposedLevel(1, ChanceForty, effects)), "apparent-death");
     }
@@ -673,7 +692,7 @@ public class JsonGameContentTests
     public void Skill_DamageControlAndElementEffectsLoad()
     {
         const string effects = """
-            [{ "kind": "BonusDamage", "attackKind": "Physical", "scaling": [{ "basis": "agility", "ratio": 0.15 }], "chance": 20, "rounds": 1 },
+            [{ "kind": "BonusDamage", "attackKind": "Physical", "scaling": [{ "basis": "Agility", "ratio": 0.15 }], "chance": 20, "rounds": 1 },
              { "kind": "Silence", "chance": 10, "rounds": 2 },
              { "kind": "AttackElement", "element": "Fire", "rounds": 5 },
              { "kind": "Restore", "resource": "SkillPoints", "percentOfMaximum": 2, "rounds": 0 }]
@@ -696,7 +715,7 @@ public class JsonGameContentTests
     [Fact]
     public void Skill_ConditionsAndCostsLoad()
     {
-        const string conditions = """[{ "kind": "StatAbove", "stat": "strength" }, { "kind": "HitPointsBelowOpponent" }, { "kind": "Chance", "percent": 40 }]""";
+        const string conditions = """[{ "kind": "StatAbove", "stat": "Strength" }, { "kind": "HitPointsBelowOpponent" }, { "kind": "Chance", "percent": 40 }]""";
         const string costs = """[{ "kind": "HitPoints", "percent": 45 }, { "kind": "SkillPoints", "all": true }, { "kind": "Money", "amount": 100 }]""";
 
         var level = LoadSkills(ComposedSkillJson("bold", 1, ComposedLevel(1, conditions, AttackUp, costs))).GetSkill("bold").LevelAt(1);
@@ -716,7 +735,7 @@ public class JsonGameContentTests
     public void Skills_RejectUnknownEnumValue()
     {
         AssertSkillsRejected(ComposedSkillJson("bogus-type", 1, ComposedLevel(1, ChanceForty, AttackUp)).Replace("\"Active\"", "\"bogus\""), "bogus-type");
-        AssertSkillsRejected(ComposedSkillJson("bogus-stat", 1, ComposedLevel(1, ChanceForty, AttackUp.Replace("attack", "moonlight"))), "bogus-stat 第 1 級");
+        AssertSkillsRejected(ComposedSkillJson("bogus-stat", 1, ComposedLevel(1, ChanceForty, AttackUp.Replace("Attack", "Moonlight"))), "bogus-stat 第 1 級");
     }
 
     [Fact]
@@ -2152,7 +2171,7 @@ public class JsonGameContentTests
     [Fact]
     public void Inn_RejectsDuplicateRoomId()
     {
-        const string Room = """{ "id": "loft", "name": "閣樓", "kind": "Exp", "multiplier": 1.10, "priceRate": 2 }""";
+        const string Room = """{ "id": "loft", "name": "閣樓", "kind": "Experience", "multiplier": 1.10, "priceRate": 2 }""";
         var message = InnRejection($$"""{ "seconds": 28800, "pricePerLevel": 50, "rooms": [{{Room}}, {{Room}}] }""");
         Assert.Contains("loft", message);
     }
@@ -2162,8 +2181,8 @@ public class JsonGameContentTests
     [InlineData("\"pricePerLevel\": 50", "\"pricePerLevel\": 0", "pricePerLevel")]
     [InlineData("\"seconds\": 28800", "\"seconds\": 59", "seconds")]
     [InlineData("\"seconds\": 28800", "\"seconds\": 86401", "seconds")]
-    [InlineData("\"kind\": \"Exp\"", "\"kind\": \"Luck\"", "kind")]
-    [InlineData("\"kind\": \"Exp\"", "\"kind\": \"Experience\"", "kind")]
+    [InlineData("\"kind\": \"Experience\"", "\"kind\": \"Luck\"", "kind")]
+    [InlineData("\"kind\": \"Experience\"", "\"kind\": \"Exp\"", "kind")]
     public void Inn_RejectsInvalidFields(string valid, string invalid, string expected) =>
         Assert.Contains(expected, InnRejection(Replace(ValidInn, valid, invalid)));
 
@@ -2213,17 +2232,17 @@ public class JsonGameContentTests
     }
 
     private const string ValidElixir =
-        """{ "id": "brew", "name": "密藥", "category": "Consumable", "consumable": "Elixir", "price": 20000, "shopLevel": 6, "shopSellable": true, "elixir": { "kind": "Exp", "multiplier": 1.5, "seconds": 3600 } }""";
+        """{ "id": "brew", "name": "密藥", "category": "Consumable", "consumable": "Elixir", "price": 20000, "shopLevel": 6, "shopSellable": true, "elixir": { "kind": "Experience", "multiplier": 1.5, "seconds": 3600 } }""";
 
-    // 密藥必須有 elixir：倍率 1.01～3.00、秒數 60～86 400、kind 是內容檔的儲存代碼（經驗寫 Exp，不接受 Domain 名稱 Experience）；非密藥不得有 elixir
+    // 密藥必須有 elixir：倍率 1.01～3.00、秒數 60～86 400、kind 寫完整名稱（經驗寫 Experience，不接受舊的 Exp）；非密藥不得有 elixir
     [Theory]
     [InlineData("\"multiplier\": 1.5", "\"multiplier\": 1", "multiplier")]
     [InlineData("\"multiplier\": 1.5", "\"multiplier\": 3.01", "multiplier")]
     [InlineData("\"seconds\": 3600", "\"seconds\": 59", "seconds")]
     [InlineData("\"seconds\": 3600", "\"seconds\": 86401", "seconds")]
-    [InlineData("\"kind\": \"Exp\"", "\"kind\": \"Luck\"", "kind")]
-    [InlineData("\"kind\": \"Exp\"", "\"kind\": \"Experience\"", "kind")]
-    [InlineData(", \"elixir\": { \"kind\": \"Exp\", \"multiplier\": 1.5, \"seconds\": 3600 }", "", "elixir")]
+    [InlineData("\"kind\": \"Experience\"", "\"kind\": \"Luck\"", "kind")]
+    [InlineData("\"kind\": \"Experience\"", "\"kind\": \"Exp\"", "kind")]
+    [InlineData(", \"elixir\": { \"kind\": \"Experience\", \"multiplier\": 1.5, \"seconds\": 3600 }", "", "elixir")]
     [InlineData("\"consumable\": \"Elixir\"", "\"consumable\": \"StatPotion\", \"bonus\": { \"strength\": 1 }", "elixir")]
     public void Items_RejectElixirMultiplierOutOfRange(string validField, string invalidField, string expected)
     {

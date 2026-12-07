@@ -51,11 +51,15 @@ public sealed class JsonGameContent : IGameContent
 
     private static readonly Dictionary<string, BaseStat> BaseStatsByCode = new()
     {
-        ["str"] = BaseStat.Strength,
-        ["smart"] = BaseStat.Intelligence,
-        ["agi"] = BaseStat.Agility,
-        ["spirit"] = BaseStat.Spirit,
+        ["Strength"] = BaseStat.Strength,
+        ["Intelligence"] = BaseStat.Intelligence,
+        ["Agility"] = BaseStat.Agility,
+        ["Spirit"] = BaseStat.Spirit,
     };
+
+    // 密藥與房型的種類在內容檔寫 Domain 的名稱（Experience、JobExperience…），大小寫要相符；資料庫的儲存代碼另見 BuffKindCodes
+    private static bool TryParseBuffKind(string? value, out BuffKind kind) =>
+        Enum.TryParse(value, ignoreCase: false, out kind) && Enum.IsDefined(kind) && !char.IsAsciiDigit(value![0]);
 
     private readonly Dictionary<string, MonsterDefinition> monsters;
     private readonly Dictionary<string, JobDefinition> jobs;
@@ -1318,7 +1322,7 @@ public sealed class JsonGameContent : IGameContent
             Require(id.Length > 0, "的房型必須有 id");
             Require(ids.Add(id), $"房型 id 重複：{id}");
             Require(!string.IsNullOrWhiteSpace(entry.Name), $"房型 {id} 必須有 name");
-            Require(BuffKindCodes.TryParse(entry.Kind, out var kind),
+            Require(TryParseBuffKind(entry.Kind, out var kind),
                 $"房型 {id} 的 kind 無法辨識：{entry.Kind}");
             Require(entry.Multiplier is >= MinimumElixirMultiplier and <= MaximumElixirMultiplier,
                 $"房型 {id} 的 multiplier 必須在 {MinimumElixirMultiplier:0.00}～{MaximumElixirMultiplier:0.00}");
@@ -1587,7 +1591,7 @@ public sealed class JsonGameContent : IGameContent
             entry.Key,
             entry.Elixir is { } elixir
                 ? new ElixirSpec(
-                    BuffKindCodes.TryParse(elixir.Kind, out var kind) ? kind : throw new GameContentException($"道具 {entry.Id} 的 elixir.kind 無法辨識：{elixir.Kind}"),
+                    TryParseBuffKind(elixir.Kind, out var kind) ? kind : throw new GameContentException($"道具 {entry.Id} 的 elixir.kind 無法辨識：{elixir.Kind}"),
                     elixir.Multiplier,
                     elixir.Seconds)
                 : null) { WeaponSkill = entry.WeaponSkill };
@@ -1694,7 +1698,7 @@ public sealed class JsonGameContent : IGameContent
 
     private sealed record StartEntry(int? HealthPoints, int? ManaPoints);
 
-    // 職業需求的能力在內容檔裡寫成代碼（str、smart…）
+    // 職業需求的能力在內容檔裡寫成 Strength、Intelligence、Agility、Spirit
     private sealed record StatRequirementCodeEntry(string Stat, int Minimum);
 
     // 內容檔裡不認得的鍵收在 UnknownKeys，用來擋下已移除的能力鍵

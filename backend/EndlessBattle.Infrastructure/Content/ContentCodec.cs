@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using EndlessBattle.Application.Admin.Content;
-using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Infrastructure.Content;
 
@@ -37,13 +36,8 @@ public static class ContentFileJson
         RespectNullableAnnotations = true,
         // 寫出後由 ContentFileFormatter 保留原文，中文不能變成 \uXXXX
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        // 技能的能力在內容檔是小寫開頭，其他列舉與 API 相同
-        Converters =
-        {
-            new JsonStringEnumConverter<SkillStat>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-            new JsonStringEnumConverter<SkillScalingBasis>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-            new JsonStringEnumConverter(allowIntegerValues: false),
-        },
+        // 列舉在內容檔與 API 都寫成首字大寫的完整名稱
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
     };
 
     public static IReadOnlyList<TEntry> ReadArray<TEntry>(string fileText, string fileName, string arrayProperty)
@@ -83,10 +77,10 @@ public static class ContentFileJson
 
     private static readonly Dictionary<string, ContentStat> StatsByFileName = new()
     {
-        ["str"] = ContentStat.Strength,
-        ["smart"] = ContentStat.Intelligence,
-        ["agi"] = ContentStat.Agility,
-        ["spirit"] = ContentStat.Spirit,
+        ["Strength"] = ContentStat.Strength,
+        ["Intelligence"] = ContentStat.Intelligence,
+        ["Agility"] = ContentStat.Agility,
+        ["Spirit"] = ContentStat.Spirit,
     };
 
     public static ContentStat ToStat(string fileName, string owner) =>

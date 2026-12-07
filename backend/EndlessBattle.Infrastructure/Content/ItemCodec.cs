@@ -70,7 +70,9 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             }
             : null,
         Key = entry.Key,
-        Elixir = entry.Elixir,
+        Elixir = entry.Elixir is { } elixir
+            ? new ItemElixirRecord { Kind = ToElixirKind(elixir.Kind, entry.Id), Multiplier = elixir.Multiplier, Seconds = elixir.Seconds }
+            : null,
         WeaponSkill = entry.WeaponSkill is { } skill
             ? new ItemWeaponSkillRecord { SkillId = skill.SkillId, Level = skill.Level, ActivationRate = skill.Rate }
             : null,
@@ -129,7 +131,9 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             }
             : null,
         Key = record.Key,
-        Elixir = record.Elixir,
+        Elixir = record.Elixir is { } elixir
+            ? new ElixirEntry { Kind = ElixirKindsInFile[elixir.Kind], Multiplier = elixir.Multiplier, Seconds = elixir.Seconds }
+            : null,
         WeaponSkill = record.WeaponSkill is { } skill
             ? new WeaponSkillEntry { SkillId = skill.SkillId, Level = skill.Level, Rate = skill.ActivationRate }
             : null,
@@ -173,6 +177,31 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         };
 
     // 屬性的宣告順序就是檔案的欄位順序
+    // 後台紀錄沿用 Exp、JobExp；內容檔寫完整名稱
+    private static readonly Dictionary<ContentElixirKind, string> ElixirKindsInFile = new()
+    {
+        [ContentElixirKind.Exp] = "Experience",
+        [ContentElixirKind.JobExp] = "JobExperience",
+        [ContentElixirKind.Attack] = "Attack",
+        [ContentElixirKind.Magic] = "Magic",
+        [ContentElixirKind.Defense] = "Defense",
+        [ContentElixirKind.MagicDefense] = "MagicDefense",
+    };
+
+    private static ContentElixirKind ToElixirKind(string kind, string itemId) =>
+        ElixirKindsInFile.FirstOrDefault(pair => pair.Value == kind) is { Value: not null } pair
+            ? pair.Key
+            : throw new GameContentException($"道具 {itemId} 的 elixir.kind 無法辨識：{kind}");
+
+    private sealed record ElixirEntry
+    {
+        public required string Kind { get; init; }
+
+        public required double Multiplier { get; init; }
+
+        public required int Seconds { get; init; }
+    }
+
     private sealed record ItemEntry
     {
         public required string Id { get; init; }
@@ -227,7 +256,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public ItemKeyRecord? Key { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public ItemElixirRecord? Elixir { get; init; }
+        public ElixirEntry? Elixir { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public WeaponSkillEntry? WeaponSkill { get; init; }
