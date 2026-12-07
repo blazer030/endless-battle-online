@@ -27,6 +27,17 @@ export type LogTab = "all" | "drop" | "trigger"
 export const logLinesForTab = (lines: readonly LogLine[], tab: LogTab): readonly LogLine[] =>
   tab === "all" ? lines : lines.filter((line) => line.kind === tab)
 
+// 魔法被抵抗：傷害那句後面另起一句灰字
+const describeResisted = (event: AttackEvent, monster: string): LogEntry[] =>
+  event.parts.some((part) => part.resisted)
+    ? [
+        {
+          text: `${event.attacker === "Player" ? monster : "你"}抵抗了魔法，傷害減半。`,
+          kind: "muted",
+        },
+      ]
+    : []
+
 const describeAttack = (event: AttackEvent, monster: string): LogEntry => {
   const damage = formatNumber(event.damage)
   const hit = strikeHit(event)
@@ -235,7 +246,7 @@ export const describePlaybackItem = (
     case "interval":
       return []
     case "attack":
-      return [describeAttack(event, current)]
+      return [describeAttack(event, current), ...describeResisted(event, current)]
     case "skill":
       return describeSkill(event, current)
     case "defeat":

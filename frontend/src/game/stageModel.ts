@@ -1,5 +1,6 @@
 import type { BattleEvent, Drop, MissionProgressEvent, RestEvent, WaitEvent } from "./battleEvents"
-import { strikeCritical, strikeHit } from "./battleEvents"
+import { strikeHit, type AttackEvent, type SkillEvent } from "./battleEvents"
+import type { AttackKind } from "./character"
 import { formatNumber } from "./format"
 import { DropFloatIntervalMilliseconds } from "../motion/timings"
 
@@ -205,15 +206,22 @@ export const stageAfterMove = (wait: WaitEvent | null, secondsLeft: number): Sta
 const missionAchieved = (event: MissionProgressEvent) =>
   event.completed && !event.requiresDelivery && !event.skillTooLow
 
+// 傷害數字的一行：種類決定顏色（真實傷害自己一行）；missed 是物理沒中、寫 MISS；
+// resisted 是魔法被抵抗、傷害減半
+export type DamageLine = {
+  kind: AttackKind | "True"
+  damage: number
+  critical: boolean
+  resisted: boolean
+  missed: boolean
+}
+
 // 新冒險頁的舞台提示：一次性的動作、數字、牌子與緞帶；持續的狀態看 StageState
-// damage 為 null 表示落空（沒有數字、目標不閃）；暈眩沒有動作，只寫進戰報
-// 怪物的技能與持續傷害沒有舞台動作
+// 出手的 damage 是各份合計，null 表示全部沒中（目標不閃）；暈眩沒有動作，只寫進戰報
+// 傷害數字疊在受擊方頭上，由上到下物理、魔法；怪物的技能沒有舞台動作，只有真實傷害的數字
 export type StageCue =
-  | {
-      type: "heroAttack" | "monsterAttack" | "petAttack"
-      damage: number | null
-      critical: boolean
-    }
+  | { type: "heroAttack" | "monsterAttack" | "petAttack"; damage: number | null }
+  | { type: "damage"; target: "hero" | "monster"; lines: DamageLine[] }
   // 喝藥的實際回復量（0 的那項不顯示）；寵物代擋顯示擋下的傷害，retired 時寵物淡出
   | { type: "potion"; healthPoints: number; manaPoints: number }
   | { type: "petGuard"; blocked: number; retired: boolean }
@@ -262,21 +270,54 @@ export const stageCuesForBatch = (events: readonly BattleEvent[]): StageCue[] =>
 
 export const stageCuesFor = (event: BattleEvent): StageCue[] => stageCuesForBatch([event])
 
-const eventCues = (event: BattleEvent): StageCue[] => {
-  switch (event.type) {
-    case "attack":
-      if (event.stunned) return []
-      return [
+const kindOrder: Record<AttackKind, number> = { Physical: 0, Magic: 1 }
+
+// 物理在上、魔法在下；魔法不會落空，沒中的魔法不寫 MISS
+const attackLines = (event: AttackEvent): DamageLine[] =>
+  [...event.parts]
+    .sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind])
+    .filter((part) => part.hit || part.kind === "Physical")
+    .map((part) => ({
+      kind: part.kind,
+      damage: part.damage,
+      critical: part.critical,
+      resisted: part.resisted,
+      missed: !part.hit,
+    }))
+
+const trueDamageCue = (event: SkillEvent): StageCue[] =>
+  event.trueDamage && event.damage > 0
+    ? [
         {
-          type: event.attacker === "Player" ? "heroAttack" : "monsterAttack",
-          damage: strikeHit(event) ? event.damage : null,
-          critical: strikeCritical(event),
+          type: "damage",
+          target: event.caster === "Player" ? "monster" : "hero",
+          lines: [
+            { kind: "True", damage: event.damage, critical: false, resisted: false, missed: false },
+          ],
         },
       ]
+    : []
+
+const eventCues = (event: BattleEvent): StageCue[] => {
+  switch (event.type) {
+    case "attack": {
+      if (event.stunned) return []
+      const hero = event.attacker === "Player"
+      return [
+        {
+          type: hero ? "heroAttack" : "monsterAttack",
+          damage: strikeHit(event) ? event.damage : null,
+        },
+        { type: "damage", target: hero ? "monster" : "hero", lines: attackLines(event) },
+      ]
+    }
     case "skill":
-      return event.caster === "Player" && !event.lasting
-        ? [{ type: "skill", skillId: event.skillId, name: event.skillName }]
-        : []
+      return [
+        ...(event.caster === "Player" && !event.lasting
+          ? [{ type: "skill" as const, skillId: event.skillId, name: event.skillName }]
+          : []),
+        ...trueDamageCue(event),
+      ]
     case "levelUp":
     case "escape":
     case "timeout":
@@ -285,9 +326,27 @@ const eventCues = (event: BattleEvent): StageCue[] => {
       return [{ type: "potion", healthPoints: event.healthPoints, manaPoints: event.manaPoints }]
     case "petGuard":
       return [{ type: "petGuard", blocked: event.damage, retired: event.retired }]
+    // 寵物打怪物：怪物頭上的數字照那一擊的種類上色，沒中沒有數字
     case "petAttack":
       return [
-        { type: "petAttack", damage: event.hit ? event.damage : null, critical: event.critical },
+        { type: "petAttack", damage: event.hit ? event.damage : null },
+        ...(event.hit
+          ? [
+              {
+                type: "damage" as const,
+                target: "monster" as const,
+                lines: [
+                  {
+                    kind: event.kind,
+                    damage: event.damage,
+                    critical: event.critical,
+                    resisted: false,
+                    missed: false,
+                  },
+                ],
+              },
+            ]
+          : []),
       ]
     // 掉落要照整批排先後，由 stageCuesForBatch 處理
     case "reward":

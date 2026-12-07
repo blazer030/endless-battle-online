@@ -6,6 +6,8 @@ import { applyToStage, initialStageState } from "../../game/stageModel"
 import { AdventureStage } from "./AdventureStage"
 import {
   AdventureActionMilliseconds,
+  DamageNumberDelayMilliseconds,
+  DamageNumberMilliseconds,
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
@@ -54,8 +56,6 @@ const renderStage = () => render(<Harness />)
 const monsterShown = () =>
   screen.queryByRole("group") !== null || screen.queryAllByRole("img").length > 1
 
-const damageNumbers = (container: HTMLElement) => container.querySelectorAll(".adventure-damage")
-
 describe("AdventureStage", () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -100,7 +100,10 @@ describe("AdventureStage", () => {
 
     expect(screen.getByRole("meter", { name: "史萊姆 HP" })).toHaveAttribute("aria-valuenow", "46")
     expect(screen.getByText("74")).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(AdventureActionMilliseconds))
+    // 數字留到淡完：受擊那一刻跳出、飄完才收掉
+    act(() => vi.advanceTimersByTime(DamageNumberDelayMilliseconds + DamageNumberMilliseconds - 1))
+    expect(screen.getByText("74")).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(1))
     expect(screen.queryByText("74")).not.toBeInTheDocument()
   })
 
@@ -110,17 +113,46 @@ describe("AdventureStage", () => {
 
     act(() => play([attack({ attacker: "Monster", damage: 12, targetHealthPointsAfter: 305 })]))
 
-    expect(screen.getByText("12")).toHaveClass("adventure-damage--hero")
+    expect(screen.getByText("12").closest(".adventure-damage-stack")).toHaveClass(
+      "adventure-damage-stack--hero",
+    )
   })
 
-  it("AdventureStage_ShowsNoDamageNumber_WhenAnAttackMisses", () => {
+  // 物理沒中寫 MISS；全部沒中時目標不閃
+  it("AdventureStage_ShowsMissWithoutAFlash_WhenAPhysicalAttackMisses", () => {
     const { container } = renderStage()
     act(() => play([encounter()]))
 
     act(() => play([attack({ hit: false, damage: 0, targetHealthPointsAfter: 120 })]))
     act(() => play([attack({ attacker: "Monster", hit: false, damage: 0 })]))
 
-    expect(damageNumbers(container)).toHaveLength(0)
+    expect(screen.getAllByText("MISS")).toHaveLength(2)
+    expect(container.querySelector(".adventure-monster--hit, .adventure-hero--hit")).toBeNull()
+  })
+
+  // 規格「A missed physical part beside a resisted magic part」：MISS 在上、被抵抗的魔法在下，
+  // 怪物身上散出光點；數字旁沒有任何字
+  it("AdventureStage_StacksTheStrikeParts", () => {
+    const { container } = renderStage()
+    act(() => play([encounter()]))
+
+    act(() =>
+      play([
+        attack({
+          parts: [
+            { kind: "Physical", hit: false, critical: false, resisted: false, damage: 0 },
+            { kind: "Magic", hit: true, critical: true, resisted: true, damage: 321 },
+          ],
+          damage: 321,
+          targetHealthPointsAfter: 0,
+        }),
+      ]),
+    )
+
+    const stack = container.querySelector(".adventure-damage-stack--monster")!
+    expect([...stack.children].map((line) => line.textContent)).toEqual(["MISS", "321"])
+    expect(screen.getByTestId("magic-resist-motes")).toHaveClass("adventure-motes--monster")
+    expect(container.querySelector(".adventure-stage")).not.toHaveTextContent(/暴擊|抵抗/)
   })
 
   it("AdventureStage_ShowsTheSkillName_WhenTheHeroCastsASkill", () => {

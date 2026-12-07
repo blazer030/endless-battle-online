@@ -246,7 +246,7 @@ img.adventure-hero--hit {
   }
 }
 
-/* 傷害數字：怪物頭上、主角頭上往上飄 */
+/* 掉落、喝藥、擋 N 共用的飄字 */
 .adventure-damage {
   position: absolute;
   opacity: 0;
@@ -257,26 +257,325 @@ img.adventure-hero--hit {
   animation: adventure-damage var(--adventure-action-duration) forwards;
 }
 
-.adventure-damage--monster {
-  left: 286px;
-  top: calc(var(--adventure-ground-line) - 108px);
-  color: var(--adventure-damage-text);
-  text-shadow:
-    0 0 2px var(--adventure-damage-edge),
-    0 0 2px var(--adventure-damage-edge),
-    0 2px 2px var(--adventure-damage-edge),
-    0 0 8px rgb(var(--adventure-damage-glow-rgb) / 0.7);
+/* 傷害數字（AdventureFit 傷害跳字定稿 v110）：受擊方頭上置中疊成一欄，由上到下物理、魔法。
+   動畫照稿以 2.4 秒一圈的百分比寫（--adventure-damage-cycle），每行的延後由元件給 */
+.adventure-damage-stack {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transform: translateX(-50%);
 }
 
-.adventure-damage--hero {
-  left: 58px;
+.adventure-damage-stack--monster {
+  left: 308px;
+  top: calc(var(--adventure-ground-line) - 106px);
+}
+
+.adventure-damage-stack--hero {
+  left: 80px;
   top: calc(var(--adventure-ground-line) - 150px);
-  font-size: 22px;
-  color: var(--adventure-hurt-text);
+}
+
+.adventure-damage-line {
+  --damage-size: 26px;
+  --damage-line-height: 28px;
+  --damage-glow: rgb(var(--damage-glow-rgb) / var(--damage-glow-alpha));
+  --burst-size: 124px;
+  --burst-peak: 1;
+  position: relative;
+  opacity: 0;
+  font-family: var(--font-number);
+  font-size: var(--damage-size);
+  font-weight: 700;
+  line-height: var(--damage-line-height);
+  white-space: nowrap;
+  color: var(--damage-text);
   text-shadow:
-    0 0 2px var(--adventure-hurt-edge),
-    0 0 2px var(--adventure-hurt-edge),
-    0 2px 2px var(--adventure-hurt-edge);
+    0 0 2px var(--damage-edge),
+    0 0 2px var(--damage-edge),
+    0 2px 2px var(--damage-edge),
+    0 0 8px var(--damage-glow);
+  animation: adventure-damage-pop var(--adventure-damage-cycle) var(--adventure-damage-line-delay)
+    both;
+}
+
+.adventure-damage-stack--hero .adventure-damage-line {
+  --damage-size: 22px;
+  --damage-line-height: 24px;
+  --burst-size: 104px;
+}
+
+.adventure-damage-line--physical {
+  --damage-text: var(--adventure-damage-physical-text);
+  --damage-edge: var(--adventure-damage-physical-edge);
+  --damage-glow-rgb: var(--adventure-damage-physical-glow-rgb);
+  --damage-glow-alpha: 0.55;
+  --damage-burst-rgb: var(--adventure-burst-physical-rgb);
+  --damage-burst-alpha: 0.95;
+}
+
+.adventure-damage-line--magic {
+  --damage-text: var(--adventure-damage-magic-text);
+  --damage-edge: var(--adventure-damage-magic-edge);
+  --damage-glow-rgb: var(--adventure-damage-magic-glow-rgb);
+  --damage-glow-alpha: 0.55;
+  --damage-burst-rgb: var(--adventure-burst-magic-rgb);
+  --damage-burst-alpha: 0.95;
+}
+
+.adventure-damage-line--true {
+  --damage-text: var(--adventure-damage-true-text);
+  --damage-edge: var(--adventure-damage-true-edge);
+  --damage-glow-rgb: var(--adventure-damage-true-glow-rgb);
+  --damage-glow-alpha: 0.75;
+  --damage-burst-rgb: var(--adventure-burst-true-rgb);
+  --damage-burst-alpha: 0.95;
+}
+
+/* 暴擊：字放大、光暈加兩層、猛縮再彈開，背後放射光芒 */
+.adventure-damage-line--critical {
+  --damage-size: 36px;
+  --damage-line-height: 38px;
+  text-shadow:
+    0 0 2px var(--damage-edge),
+    0 0 2px var(--damage-edge),
+    0 2px 2px var(--damage-edge),
+    0 0 8px var(--damage-glow),
+    0 0 10px var(--damage-glow),
+    0 0 22px var(--damage-glow);
+  animation-name: adventure-damage-critical;
+}
+
+.adventure-damage-stack--hero .adventure-damage-line--critical {
+  --damage-size: 31px;
+  --damage-line-height: 33px;
+}
+
+.adventure-damage-line--critical::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: var(--burst-size);
+  height: var(--burst-size);
+  margin: calc(var(--burst-size) / -2) 0 0 calc(var(--burst-size) / -2);
+  border-radius: 50%;
+  opacity: 0;
+  background:
+    radial-gradient(
+      circle,
+      rgb(var(--adventure-burst-core-rgb) / 0.95) 0 9%,
+      rgb(var(--damage-burst-rgb) / var(--damage-burst-alpha)) 20%,
+      transparent 44%
+    ),
+    repeating-conic-gradient(
+      from 6deg,
+      rgb(var(--damage-burst-rgb) / var(--damage-burst-alpha)) 0 7deg,
+      transparent 7deg 22.5deg
+    );
+  mask: radial-gradient(circle, black 30%, rgb(0 0 0 / 0.85) 52%, transparent 72%);
+  animation: adventure-damage-burst var(--adventure-damage-cycle) var(--adventure-damage-line-delay)
+    both;
+}
+
+/* 魔法抵抗：較小的灰藍字，沒有外光暈 */
+.adventure-damage-line--resisted {
+  --damage-size: 21px;
+  --damage-line-height: 23px;
+  --damage-text: var(--adventure-damage-resisted-text);
+  text-shadow:
+    0 0 2px var(--damage-edge),
+    0 0 2px var(--damage-edge),
+    0 2px 2px var(--damage-edge);
+}
+
+.adventure-damage-stack--hero .adventure-damage-line--resisted {
+  --damage-size: 18px;
+  --damage-line-height: 20px;
+}
+
+/* 暴擊又被抵抗：介於一般與暴擊之間，光芒換灰藍、較暗 */
+.adventure-damage-line--critical.adventure-damage-line--resisted {
+  --damage-size: 28px;
+  --damage-line-height: 30px;
+  --damage-burst-rgb: var(--adventure-burst-resisted-rgb);
+  --damage-burst-alpha: 0.85;
+  --burst-peak: 0.6;
+}
+
+.adventure-damage-stack--hero .adventure-damage-line--critical.adventure-damage-line--resisted {
+  --damage-size: 24px;
+  --damage-line-height: 26px;
+}
+
+/* 物理沒中：淡紅 MISS 斜往右上飄開；疊在同一擊魔法暴擊的光芒上面 */
+.adventure-damage-line--missed {
+  --damage-size: 20px;
+  --damage-line-height: 28px;
+  --damage-text: var(--adventure-miss-physical-text);
+  z-index: 1;
+  margin-right: -0.1em;
+  letter-spacing: 0.1em;
+  animation-name: adventure-damage-miss;
+}
+
+.adventure-damage-stack--hero .adventure-damage-line--missed {
+  --damage-size: 17px;
+  --damage-line-height: 24px;
+}
+
+@keyframes adventure-damage-pop {
+  0%,
+  1% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  4% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.15);
+  }
+  8% {
+    transform: translateY(-10px) scale(1);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(-26px);
+  }
+  28%,
+  100% {
+    opacity: 0;
+    transform: translateY(-32px);
+  }
+}
+
+@keyframes adventure-damage-critical {
+  0%,
+  1% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+  3% {
+    opacity: 1;
+    transform: scale(0.82);
+  }
+  5% {
+    transform: translateY(-3px) scale(1.18) rotate(-4deg);
+  }
+  7% {
+    transform: translateY(-6px) scale(0.95) rotate(2deg);
+  }
+  9% {
+    transform: translateY(-8px) scale(1);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(-26px);
+  }
+  28%,
+  100% {
+    opacity: 0;
+    transform: translateY(-32px);
+  }
+}
+
+@keyframes adventure-damage-burst {
+  0%,
+  1% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  3% {
+    opacity: var(--burst-peak);
+    transform: scale(0.9) rotate(8deg);
+  }
+  8% {
+    opacity: calc(var(--burst-peak) * 0.6);
+    transform: scale(1.35) rotate(18deg);
+  }
+  13%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6) rotate(24deg);
+  }
+}
+
+@keyframes adventure-damage-miss {
+  0%,
+  1% {
+    opacity: 0;
+    transform: translate(-8px, 4px);
+  }
+  5% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(6px, -14px);
+  }
+  28%,
+  100% {
+    opacity: 0;
+    transform: translate(9px, -18px);
+  }
+}
+
+/* 魔法抵抗的光點：受擊方身上一團淡藍光點往外散、往上飄，縮放 .8→1.4 後淡掉 */
+.adventure-motes {
+  position: absolute;
+  z-index: 29;
+}
+
+.adventure-motes--monster {
+  left: 256px;
+  top: calc(var(--adventure-ground-line) - 107px);
+  width: 104px;
+  height: 96px;
+}
+
+.adventure-motes--hero {
+  left: 32px;
+  top: calc(var(--adventure-ground-line) - 122px);
+  width: 96px;
+  height: 112px;
+}
+
+.adventure-motes i {
+  position: absolute;
+  left: calc(50% + var(--x));
+  top: calc(50% + var(--y));
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    var(--adventure-mote-core) 0 35%,
+    rgb(var(--adventure-mote-glow-rgb) / 0.85) 60%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 0 4px var(--adventure-mote-glow));
+  animation: adventure-mote var(--adventure-motes-duration) var(--adventure-motes-delay) ease-out
+    both;
+}
+
+@keyframes adventure-mote {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1.4);
+  }
 }
 
 @keyframes adventure-damage {

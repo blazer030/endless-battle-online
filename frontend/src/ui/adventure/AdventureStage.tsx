@@ -1,6 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import { guardText, LevelUpText, potionTexts, StandOffText } from "../../game/adventureScreen"
-import { formatNumber } from "../../game/format"
 import {
   dropLabel,
   restPlate,
@@ -25,6 +24,7 @@ import {
 import heroArt from "../../assets/adventure/hero.webp"
 import monsterArt from "../../assets/adventure/monster.webp"
 import petArt from "../../assets/companions/pet-silhouette.webp"
+import { DamageNumbers } from "./DamageNumbers"
 import "./AdventureStage.css"
 
 export type StageMark = { id: number; cue: StageCue }
@@ -258,27 +258,13 @@ export const AdventureStage = ({ state, marks, passExpired, location }: Props) =
       )}
       {marks.map(({ id, cue }) => {
         switch (cue.type) {
+          // 出手只動人物；數字由傷害提示畫
           case "heroAttack":
           case "monsterAttack":
-            // 落空沒有數字
-            return cue.damage === null ? null : (
-              <span
-                key={id}
-                className={`adventure-damage adventure-damage--${cue.type === "heroAttack" ? "monster" : "hero"}`}
-              >
-                {formatNumber(cue.damage)}
-              </span>
-            )
-          // 寵物打怪物：怪物頭上第二個數字
           case "petAttack":
-            return cue.damage === null ? null : (
-              <span
-                key={id}
-                className="adventure-damage adventure-damage--monster adventure-damage--second"
-              >
-                {formatNumber(cue.damage)}
-              </span>
-            )
+            return null
+          case "damage":
+            return <DamageNumbers key={id} target={cue.target} lines={cue.lines} />
           case "petGuard":
             return (
               <span key={id} className="adventure-damage adventure-damage--pet">

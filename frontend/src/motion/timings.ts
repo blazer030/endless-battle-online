@@ -62,6 +62,14 @@ export const OfflineSummaryMinimumSeconds = 600
 
 // 冒險頁：後端排的戰鬥事件一個動作的長度，舞台與技能列的動畫要在下一個動作前播完
 export const AdventureActionMilliseconds = 500
+// 傷害數字：動畫照稿以 2.4 秒一圈的百分比寫，數字在 28%（約 0.67 秒）淡完，提示留到淡完
+export const DamageCycleMilliseconds = 2_400
+export const DamageNumberMilliseconds = 680
+// 受擊那一刻（出手動作的 18%）才跳出；同一次出手每多一行晚 0.1 秒
+export const DamageNumberDelayMilliseconds = 90
+export const DamageLineStaggerMilliseconds = 100
+// 魔法抵抗：受擊方身上的光點散開、淡掉
+export const MagicResistMotesMilliseconds = 380
 // 主角施展技能時，那一格印章發光一個動作
 export const SkillSealGlowMilliseconds = AdventureActionMilliseconds
 // 手機長按技能印章這麼久才出提示泡泡

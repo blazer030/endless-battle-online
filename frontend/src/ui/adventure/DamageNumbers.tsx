@@ -1,0 +1,112 @@
+import type { CSSProperties } from "react"
+import { formatNumber } from "../../game/format"
+import type { DamageLine } from "../../game/stageModel"
+import {
+  DamageCycleMilliseconds,
+  DamageLineStaggerMilliseconds,
+  DamageNumberDelayMilliseconds,
+  MagicResistMotesMilliseconds,
+} from "../../motion/timings"
+
+type Target = "hero" | "monster"
+
+const lineDelay = (index: number) =>
+  DamageNumberDelayMilliseconds + DamageLineStaggerMilliseconds * index
+
+const lineClass = (line: DamageLine) =>
+  [
+    "adventure-damage-line",
+    `adventure-damage-line--${line.kind === "True" ? "true" : line.kind === "Magic" ? "magic" : "physical"}`,
+    line.missed ? "adventure-damage-line--missed" : null,
+    line.critical && !line.missed ? "adventure-damage-line--critical" : null,
+    line.resisted ? "adventure-damage-line--resisted" : null,
+  ]
+    .filter((name): name is string => name !== null)
+    .join(" ")
+
+// 光點：散在受擊方身上（黃金角排開、離中心 8～37），往外 20～30、往上 10～16 飄，直徑 5～11；
+// 暴擊又被抵抗時多 7 顆、飄遠 1.3 倍
+type Mote = { x: number; y: number; dx: number; dy: number; size: number }
+
+const motesOf = (count: number, reach: number): Mote[] =>
+  Array.from({ length: count }, (_, index) => {
+    const angle = (index * 137.5 * Math.PI) / 180
+    const start = 8 + ((index * 11) % 30)
+    const travel = (20 + ((index * 3) % 11)) * reach
+    const rise = (10 + ((index * 5) % 7)) * reach
+    return {
+      x: Math.round(Math.cos(angle) * start),
+      y: Math.round(Math.sin(angle) * start * 0.8),
+      dx: Math.round(Math.cos(angle) * travel),
+      dy: Math.round(Math.sin(angle) * travel * 0.5 - rise),
+      size: 5 + ((index * 5) % 7),
+    }
+  })
+
+const plainMotes = motesOf(14, 1)
+const denseMotes = motesOf(21, 1.3)
+
+const Motes = ({ target, dense, delay }: { target: Target; dense: boolean; delay: number }) => (
+  <div
+    className={`adventure-motes adventure-motes--${target}`}
+    aria-hidden="true"
+    data-testid="magic-resist-motes"
+    style={
+      {
+        "--adventure-motes-delay": `${delay}ms`,
+        "--adventure-motes-duration": `${MagicResistMotesMilliseconds}ms`,
+      } as CSSProperties
+    }
+  >
+    {(dense ? denseMotes : plainMotes).map((mote, index) => (
+      <i
+        key={index}
+        style={
+          {
+            "--x": `${mote.x}px`,
+            "--y": `${mote.y}px`,
+            "--dx": `${mote.dx}px`,
+            "--dy": `${mote.dy}px`,
+            "--size": `${mote.size}px`,
+          } as CSSProperties
+        }
+      />
+    ))}
+  </div>
+)
+
+// 受擊方頭上的傷害數字：由上到下物理、魔法，每行晚一點；沒中的物理寫 MISS，數字旁不加任何字
+export const DamageNumbers = ({
+  target,
+  lines,
+}: {
+  target: Target
+  lines: readonly DamageLine[]
+}) => {
+  const resistedIndex = lines.findIndex((line) => line.resisted)
+  return (
+    <>
+      <div
+        className={`adventure-damage-stack adventure-damage-stack--${target}`}
+        style={{ "--adventure-damage-cycle": `${DamageCycleMilliseconds}ms` } as CSSProperties}
+      >
+        {lines.map((line, index) => (
+          <span
+            key={index}
+            className={lineClass(line)}
+            style={{ "--adventure-damage-line-delay": `${lineDelay(index)}ms` } as CSSProperties}
+          >
+            {line.missed ? "MISS" : formatNumber(line.damage)}
+          </span>
+        ))}
+      </div>
+      {resistedIndex >= 0 && (
+        <Motes
+          target={target}
+          dense={lines[resistedIndex].critical}
+          delay={lineDelay(resistedIndex)}
+        />
+      )}
+    </>
+  )
+}

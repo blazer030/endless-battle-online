@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { describeMercenaryReport, describePlaybackItem, logLinesForTab } from "./battleLog"
+import { stageCuesFor } from "./stageModel"
 import type { LogLineKind } from "./battleLog"
 import type { PlaybackItem } from "./battlePlayback"
 import type {
@@ -613,6 +614,40 @@ const cases: [string, PlaybackItem, Line[]][] = [
 test("describePlaybackItem_EscapeNamesThePlayer", () => {
   expect(describePlaybackItem(event({ type: "escape" }), "史萊姆", "青衣")).toEqual([
     { text: "青衣 逃跑成功。", kind: "muted" },
+  ])
+})
+
+// 規格「A missed physical part beside a resisted magic part」「The hero resists magic」：
+// 舞台那一行標成魔法抵抗，戰報在傷害那句後面多一句灰字
+test("ResistedMagicPart_IsMarkedAndLogged", () => {
+  const resisted = (attacker: "Player" | "Monster", damage: number): AttackEvent => ({
+    type: "attack",
+    atSeconds: 0,
+    attacker,
+    parts: [{ kind: "Magic", hit: true, critical: false, resisted: true, damage }],
+    damage,
+    elementMultiplier: 1,
+    targetHealthPointsAfter: 5,
+    stunned: false,
+  })
+  const onMonster = resisted("Player", 321)
+  const onHero = resisted("Monster", 58)
+
+  expect(stageCuesFor(onMonster)[1]).toMatchObject({
+    target: "monster",
+    lines: [{ kind: "Magic", damage: 321, resisted: true }],
+  })
+  expect(stageCuesFor(onHero)[1]).toMatchObject({
+    target: "hero",
+    lines: [{ kind: "Magic", damage: 58, resisted: true }],
+  })
+  expect(describePlaybackItem({ kind: "event", event: onMonster }, "史萊姆")).toEqual([
+    { text: "你施放魔法，史萊姆受到 321 點傷害。", kind: "normal" },
+    { text: "史萊姆抵抗了魔法，傷害減半。", kind: "muted" },
+  ])
+  expect(describePlaybackItem({ kind: "event", event: onHero }, "史萊姆")).toEqual([
+    { text: "史萊姆攻擊，你受到 58 點傷害。", kind: "normal" },
+    { text: "你抵抗了魔法，傷害減半。", kind: "muted" },
   ])
 })
 

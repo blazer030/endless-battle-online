@@ -9,7 +9,7 @@ import {
   stageCuesForBatch,
 } from "./stageModel"
 import { DropFloatIntervalMilliseconds } from "../motion/timings"
-import type { StageState } from "./stageModel"
+import type { DamageLine, StageState } from "./stageModel"
 import type {
   AttackEvent,
   BattleEvent,
@@ -441,23 +441,105 @@ describe("stageModel", () => {
   })
 })
 
+// 一次出手的各份
+const part = (overrides: Partial<StrikePart>): StrikePart => ({
+  kind: "Physical",
+  hit: true,
+  critical: false,
+  resisted: false,
+  damage: 0,
+  ...overrides,
+})
+const strike = (attacker: "Player" | "Monster", parts: StrikePart[]) =>
+  attack({
+    attacker,
+    parts,
+    damage: parts.reduce((total, each) => total + each.damage, 0),
+  })
+const line = (overrides: Partial<DamageLine>): DamageLine => ({
+  kind: "Physical",
+  damage: 0,
+  critical: false,
+  resisted: false,
+  missed: false,
+  ...overrides,
+})
+
+describe("damage lines", () => {
+  // 規格「A mixed strike shows two numbers」：物理在上、魔法在下，各帶種類與暴擊
+  it("AttackParts_BecomeDamageLines", () => {
+    const mixed = strike("Player", [
+      part({ damage: 20 }),
+      part({ kind: "Magic", critical: true, damage: 90 }),
+    ])
+
+    expect(stageCuesFor(mixed)).toEqual([
+      { type: "heroAttack", damage: 110 },
+      {
+        type: "damage",
+        target: "monster",
+        lines: [line({ damage: 20 }), line({ kind: "Magic", damage: 90, critical: true })],
+      },
+    ])
+  })
+
+  // 物理沒中寫 MISS；全部沒中時目標不閃（出手沒有傷害）
+  it("MissedPhysicalPart_BecomesAMissLine", () => {
+    const missedThenMagic = strike("Player", [
+      part({ hit: false }),
+      part({ kind: "Magic", resisted: true, damage: 321 }),
+    ])
+    const missed = strike("Monster", [part({ hit: false })])
+
+    expect(stageCuesFor(missedThenMagic)).toEqual([
+      { type: "heroAttack", damage: 321 },
+      {
+        type: "damage",
+        target: "monster",
+        lines: [line({ missed: true }), line({ kind: "Magic", damage: 321, resisted: true })],
+      },
+    ])
+    expect(stageCuesFor(missed)).toEqual([
+      { type: "monsterAttack", damage: null },
+      { type: "damage", target: "hero", lines: [line({ missed: true })] },
+    ])
+  })
+
+  // 持續傷害、削減目前 HP 是真實傷害，在對手頭上自己一行
+  it("TrueDamage_IsItsOwnLine", () => {
+    const poison = skill({ lasting: true, trueDamage: true, damage: 50 })
+    const drain = skill({ caster: "Monster", trueDamage: true, damage: 70 })
+
+    expect(stageCuesFor(poison)).toEqual([
+      { type: "damage", target: "monster", lines: [line({ kind: "True", damage: 50 })] },
+    ])
+    expect(stageCuesFor(drain)).toEqual([
+      { type: "damage", target: "hero", lines: [line({ kind: "True", damage: 70 })] },
+    ])
+  })
+})
+
 describe("stageCuesFor", () => {
   it("stageCuesFor_HeroAttack_LungesWithDamageOrMiss", () => {
     expect(stageCuesFor(attack({ damage: 74 }))).toEqual([
-      { type: "heroAttack", damage: 74, critical: false },
+      { type: "heroAttack", damage: 74 },
+      { type: "damage", target: "monster", lines: [line({ damage: 74 })] },
     ])
-    expect(stageCuesFor(attack({ hit: false, damage: 0 }))).toEqual([
-      { type: "heroAttack", damage: null, critical: false },
-    ])
+    expect(stageCuesFor(attack({ hit: false, damage: 0 }))[0]).toEqual({
+      type: "heroAttack",
+      damage: null,
+    })
   })
 
   it("stageCuesFor_MonsterAttack_LungesAtTheHeroAndStunsShowNothing", () => {
     expect(stageCuesFor(attack({ attacker: "Monster", damage: 12, critical: true }))).toEqual([
-      { type: "monsterAttack", damage: 12, critical: true },
+      { type: "monsterAttack", damage: 12 },
+      { type: "damage", target: "hero", lines: [line({ damage: 12, critical: true })] },
     ])
-    expect(stageCuesFor(attack({ attacker: "Monster", hit: false, damage: 0 }))).toEqual([
-      { type: "monsterAttack", damage: null, critical: false },
-    ])
+    expect(stageCuesFor(attack({ attacker: "Monster", hit: false, damage: 0 }))[0]).toEqual({
+      type: "monsterAttack",
+      damage: null,
+    })
     expect(stageCuesFor(attack({ hit: false, damage: 0, stunned: true }))).toEqual([])
   })
 
@@ -508,10 +590,14 @@ describe("stageCuesFor", () => {
       { type: "petGuard", blocked: 12, retired: true },
     ])
     expect(stageCuesFor(petAttack({ damage: 20 }))).toEqual([
-      { type: "petAttack", damage: 20, critical: false },
+      { type: "petAttack", damage: 20 },
+      { type: "damage", target: "monster", lines: [line({ damage: 20 })] },
     ])
+    expect(stageCuesFor(petAttack({ kind: "Magic", damage: 20 }))[1]).toMatchObject({
+      lines: [{ kind: "Magic" }],
+    })
     expect(stageCuesFor(petAttack({ hit: false, damage: 0 }))).toEqual([
-      { type: "petAttack", damage: null, critical: false },
+      { type: "petAttack", damage: null },
     ])
   })
 

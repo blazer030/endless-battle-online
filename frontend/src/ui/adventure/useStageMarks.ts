@@ -3,6 +3,9 @@ import type { BattleEvent } from "../../game/battleEvents"
 import { stageCuesForBatch, type StageCue } from "../../game/stageModel"
 import {
   AdventureActionMilliseconds,
+  DamageLineStaggerMilliseconds,
+  DamageNumberDelayMilliseconds,
+  DamageNumberMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   PetRetireMilliseconds,
@@ -12,9 +15,15 @@ import {
 } from "../../motion/timings"
 import type { StageMark } from "./AdventureStage"
 
-// 出手、技能牌留一回合；飄字留到飄完（掉落從延後結束起算）
+// 出手、技能牌留一回合；傷害數字留到最後一行淡完；飄字留到飄完（掉落從延後結束起算）
 const markMilliseconds = (cue: StageCue) => {
   switch (cue.type) {
+    case "damage":
+      return (
+        DamageNumberDelayMilliseconds +
+        DamageLineStaggerMilliseconds * (cue.lines.length - 1) +
+        DamageNumberMilliseconds
+      )
     case "drop":
       return cue.delayMilliseconds + DropFloatMilliseconds
     case "levelUp":

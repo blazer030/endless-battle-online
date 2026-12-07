@@ -496,11 +496,28 @@
   --adventure-shadow-rgb: 60 50 30;
   --adventure-plate-rim: #e2d2ae;
   --adventure-plate-level: #7a6446;
-  --adventure-damage-text: #fff7e0;
-  --adventure-damage-edge: #7a2e12;
-  --adventure-damage-glow-rgb: 255 160 60;
-  --adventure-hurt-text: #ffe4da;
-  --adventure-hurt-edge: #6a1408;
+  /* 傷害數字：物理紅、魔法藍、真實白；魔法抵抗灰藍、MISS 淡紅 */
+  --adventure-damage-physical-text: #ff6b57;
+  --adventure-damage-physical-edge: #5c0f06;
+  --adventure-damage-physical-glow-rgb: 255 80 50;
+  --adventure-damage-magic-text: #7ccbff;
+  --adventure-damage-magic-edge: #0b2b5e;
+  --adventure-damage-magic-glow-rgb: 70 160 255;
+  --adventure-damage-true-text: #ffffff;
+  --adventure-damage-true-edge: #3a3530;
+  --adventure-damage-true-glow-rgb: 255 255 255;
+  --adventure-damage-resisted-text: #8fb4d6;
+  --adventure-miss-physical-text: #f6c9c1;
+  /* 暴擊的放射光芒：中心近白、光芒照種類；暴擊又被抵抗時灰藍 */
+  --adventure-burst-core-rgb: 255 255 255;
+  --adventure-burst-physical-rgb: 255 196 120;
+  --adventure-burst-magic-rgb: 176 228 255;
+  --adventure-burst-true-rgb: 255 255 255;
+  --adventure-burst-resisted-rgb: 168 196 220;
+  /* 魔法抵抗：受擊方身上化開的淡藍光點 */
+  --adventure-mote-core: #e8f8ff;
+  --adventure-mote-glow: #7ccbff;
+  --adventure-mote-glow-rgb: 124 203 255;
   --adventure-skill-plate-text: #fff2d6;
   --adventure-skill-plate-rgb: 30 18 8;
   --adventure-skill-plate-rim: #c9a464;
