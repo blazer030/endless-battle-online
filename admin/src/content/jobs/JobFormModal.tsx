@@ -1,5 +1,6 @@
 import { DeleteOutlined } from "@ant-design/icons"
-import { Button, Col, Form, Input, InputNumber, Row, Select, Space } from "antd"
+import { Button, Col, Form, Input, InputNumber, Row, Select, Space, Typography } from "antd"
+import type { NamePath } from "antd/es/form/interface"
 import { filterChoice, namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { NumberField } from "../shared/fields"
@@ -155,6 +156,51 @@ function GrowthTable() {
   )
 }
 
+// 權重與加乘可以有小數；穩定度是傷害下限佔上限的百分比
+const damageInputs: readonly {
+  name: NamePath
+  label: string
+  min: number
+  max?: number
+  precision?: number
+}[] = [
+  ...contentStats.map(({ key, label }) => ({ name: ["damage", "weights", key], label, min: 0 })),
+  { name: ["damage", "physicalMultiplier"], label: "物理加乘", min: 0 },
+  { name: ["damage", "magicMultiplier"], label: "魔法加乘", min: 0 },
+  { name: ["damage", "stability"], label: "穩定度", min: 1, max: 100, precision: 0 },
+]
+
+function DamageSection() {
+  return (
+    <section aria-label="傷害">
+      <Form.Item label="傷害">
+        <Row gutter={[12, 8]}>
+          {damageInputs.map(({ name, label, min, max, precision }) => (
+            <Col key={label} span={6}>
+              <Typography.Text
+                type="secondary"
+                style={{ display: "block", fontSize: 12, marginBottom: 2 }}
+              >
+                {label}
+              </Typography.Text>
+              <Form.Item name={name} noStyle rules={[requiredNumber(label)]}>
+                <InputNumber
+                  aria-label={label}
+                  min={min}
+                  max={max}
+                  precision={precision}
+                  step={precision === 0 ? 1 : 0.1}
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+            </Col>
+          ))}
+        </Row>
+      </Form.Item>
+    </section>
+  )
+}
+
 function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "create" }) {
   const form = Form.useFormInstance<JobFormValues>()
   const id = Form.useWatch("id", form)
@@ -211,6 +257,7 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
       </Row>
       <StatRequirementList />
       <GrowthTable />
+      <DamageSection />
     </>
   )
 }

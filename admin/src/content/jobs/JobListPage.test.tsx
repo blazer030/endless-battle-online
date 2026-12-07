@@ -120,6 +120,47 @@ describe("JobListPage", () => {
     expect(lastPut(calls).mainStat).toBe("Agility")
   })
 
+  const damageSection = (dialog: HTMLElement) =>
+    within(dialog).getByRole("region", { name: "傷害" })
+
+  const setDamage = async (dialog: HTMLElement, label: string, value: string) => {
+    const input = within(damageSection(dialog)).getByLabelText(label)
+    await userEvent.clear(input)
+    await userEvent.type(input, value)
+  }
+
+  // 規格「Edit a job's damage settings」：只改力量權重與穩定度，其他傷害設定不變
+  it("JobForm_EditsDamageSettings", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await setDamage(dialog, "力量", "1.3")
+    await setDamage(dialog, "穩定度", "80")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    const damage = jobDto().damage
+    expect(lastPut(calls).damage).toEqual({
+      ...damage,
+      weights: { ...damage.weights, strength: 1.3 },
+      stability: 80,
+    })
+  })
+
+  // 規格「The multipliers are independent」
+  it("JobForm_SavesIndependentMultipliers", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await setDamage(dialog, "物理加乘", "1")
+    await setDamage(dialog, "魔法加乘", "0.1")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).damage.physicalMultiplier).toBe(1)
+    expect(lastPut(calls).damage.magicMultiplier).toBe(0.1)
+  })
+
   it("edits the starting HP and SP of a first-tier job only", async () => {
     const calls = renderJobs()
     const dialog = await openEdit("job-6")

@@ -24,15 +24,28 @@ const combatFields: readonly (readonly [keyof MonsterFormValues, string])[] = [
   ["level", "等級"],
   ["hitPoints", "HP"],
   ["skillPoints", "SP"],
-  ["physicalDamage", "攻擊"],
-  ["magicDamage", "魔攻"],
-  ["physicalArmor", "防禦"],
-  ["magicArmor", "魔防"],
+  ["physicalDamage", "物理傷害"],
+  ["magicDamage", "魔法傷害"],
+  ["physicalArmor", "物理護甲"],
+  ["magicArmor", "魔法護甲"],
   ["strength", "力量"],
   ["intelligence", "智力"],
   ["agility", "敏捷"],
   ["spirit", "精神"],
   ["jobExperience", "職業經驗"],
+]
+
+// 可選的戰鬥欄位：留白就不寫進內容檔，戰鬥用預設值
+const optionalCombatFields: readonly (readonly [
+  keyof MonsterFormValues,
+  string,
+  number,
+  number?,
+])[] = [
+  ["hit", "命中", 0],
+  ["evasion", "迴避", 0],
+  ["stability", "穩定度", 1, 100],
+  ["armorPenetration", "穿甲", 0, 100],
 ]
 
 function DropList() {
@@ -262,6 +275,13 @@ function MonsterFields({ mode }: { mode: "edit" | "create" }) {
             {combatFields.map(([name, label]) => (
               <Col key={name} span={6}>
                 <NumberField name={name} label={label} />
+              </Col>
+            ))}
+            {optionalCombatFields.map(([name, label, min, max]) => (
+              <Col key={name} span={6}>
+                <Form.Item name={name} label={label}>
+                  <InputNumber precision={0} min={min} max={max} style={{ width: "100%" }} />
+                </Form.Item>
               </Col>
             ))}
           </Row>

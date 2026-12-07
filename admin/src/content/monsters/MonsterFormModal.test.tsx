@@ -55,6 +55,36 @@ const setNumber = async (dialog: HTMLElement, label: string, value: string) => {
 }
 
 describe("MonsterFormModal", () => {
+  // 規格「Empty optional monster inputs stay unset」
+  it("MonsterForm_LeavesOptionalFieldsUnset", async () => {
+    const calls = renderMonsters()
+    const dialog = await openEdit()
+
+    for (const label of ["命中", "迴避", "穩定度", "穿甲"]) {
+      expect(within(dialog).getByLabelText(label)).toHaveValue("")
+    }
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    const body = lastBody(calls, "PUT")
+    for (const field of ["hit", "evasion", "stability", "armorPenetration"]) {
+      expect(field in body).toBe(false)
+    }
+  })
+
+  it("saves a filled optional input and clears it again", async () => {
+    const calls = renderMonsters({}, [monsterDto({ evasion: 12 })])
+    const dialog = await openEdit()
+
+    await setNumber(dialog, "命中", "30")
+    await userEvent.clear(within(dialog).getByLabelText("迴避"))
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect(lastBody(calls, "PUT").hit).toBe(30)
+    expect("evasion" in lastBody(calls, "PUT")).toBe(false)
+  })
+
   it("saves the new level, closes the dialog and shows it in the list", async () => {
     let saved = monsterDto()
     const calls = renderMonsters({
@@ -150,11 +180,22 @@ describe("MonsterFormModal", () => {
       monsterDto({ exclusiveMissionId: "mission-2", encounterRate: 30 }),
     ])
     const dialog = await openEdit()
-    expect(within(dialog).getByLabelText("攻擊")).toBeInTheDocument()
+    expect(within(dialog).getByLabelText("物理傷害")).toBeInTheDocument()
 
     await userEvent.click(within(dialog).getByRole("checkbox", { name: "NPC" }))
 
-    for (const hidden of ["等級", "HP", "SP", "攻擊", "魔攻", "防禦", "魔防", "力量", "職業經驗"]) {
+    for (const hidden of [
+      "等級",
+      "HP",
+      "SP",
+      "物理傷害",
+      "魔法傷害",
+      "物理護甲",
+      "魔法護甲",
+      "力量",
+      "職業經驗",
+      "命中",
+    ]) {
       expect(within(dialog).queryByLabelText(hidden)).not.toBeInTheDocument()
     }
     expect(within(dialog).queryByRole("button", { name: "新增掉落" })).not.toBeInTheDocument()

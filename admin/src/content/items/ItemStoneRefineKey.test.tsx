@@ -30,11 +30,11 @@ describe("ItemFormModal keys", () => {
     const dialog = await openItemCreate()
     await userEvent.type(within(dialog).getByLabelText("id"), "item-9002")
     await userEvent.type(within(dialog).getByLabelText("名稱"), "洞窟鑰匙")
-    await setNumber(dialog, "加成 攻擊", "9")
+    await setNumber(dialog, "加成 物理攻擊", "9")
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "分類" }), "鑰匙")
 
-    expect(within(dialog).queryByLabelText("加成 攻擊")).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("加成 物理攻擊")).not.toBeInTheDocument()
     expect(within(dialog).queryByLabelText("孔數")).not.toBeInTheDocument()
     await chooseOption(within(dialog).getByRole("combobox", { name: "鑰匙地區" }), "灼熱荒漠")
     await setNumber(dialog, "鑰匙秒數", "86400")
@@ -75,7 +75,7 @@ describe("ItemFormModal stones", () => {
     const calls = renderItemPage([...items, stone])
     const dialog = await openItemEdit("item-568")
 
-    await setNumber(dialog, "固定值 攻擊", "6")
+    await setNumber(dialog, "固定值 物理攻擊", "6")
     await setNumber(dialog, "寶箱等級", "2")
     await saveItem(dialog, calls, "PUT")
 
@@ -91,7 +91,7 @@ describe("ItemFormModal stones", () => {
     const dialog = await openItemEdit("item-568")
 
     await userEvent.click(within(dialog).getByRole("checkbox", { name: "隨機" }))
-    expect(within(dialog).queryByLabelText("固定值 攻擊")).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("固定值 物理攻擊")).not.toBeInTheDocument()
     await setNumber(dialog, "最小 HP 上限", "700")
     await setNumber(dialog, "最大 HP 上限", "1900")
     await saveItem(dialog, calls, "PUT")
@@ -140,8 +140,8 @@ describe("ItemFormModal refine stones", () => {
 
     await setNumber(dialog, "精鍊等級", "2")
     await setNumber(dialog, "系列", "8")
-    await setNumber(dialog, "精鍊 攻擊最小", "2")
-    await setNumber(dialog, "精鍊 攻擊最大", "3")
+    await setNumber(dialog, "精鍊 物理攻擊最小", "2")
+    await setNumber(dialog, "精鍊 物理攻擊最大", "3")
     await userEvent.clear(within(dialog).getByLabelText("精鍊 力量最小"))
     await userEvent.clear(within(dialog).getByLabelText("精鍊 力量最大"))
     await saveItem(dialog, calls, "PUT")
@@ -177,7 +177,7 @@ describe("ItemFormModal materials and medals", () => {
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "分類" }), categoryLabel)
 
-    expect(within(dialog).queryByLabelText("加成 攻擊")).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("加成 物理攻擊")).not.toBeInTheDocument()
     expect(within(dialog).queryByRole("combobox", { name: "消耗品種類" })).not.toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole("checkbox", { name: "綁定" }))
     await saveItem(dialog, calls, "PUT")

@@ -88,11 +88,27 @@ describe("ItemFormModal equipment", () => {
     expect(lastItemBody(calls, "POST")).toEqual({ ...items[0], id: "item-9001" })
   })
 
+  // 規格「Job form edits the damage settings」：道具加成叫物理攻擊、魔法攻擊、物理護甲、魔法護甲，另有穿甲
+  it("labels the battle bonuses with the new names and edits the penetration", async () => {
+    const calls = renderItemPage()
+    const dialog = await openItemEdit()
+
+    for (const label of ["物理攻擊", "魔法攻擊", "物理護甲", "魔法護甲", "穿甲"]) {
+      expect(within(dialog).getByLabelText(`加成 ${label}`)).toBeInTheDocument()
+    }
+    await setNumber(dialog, "加成 穿甲", "5")
+    await saveItem(dialog, calls, "PUT")
+
+    expect(lastItemBody(calls, "PUT").bonus).toEqual(
+      stats({ physicalAttack: 15, armorPenetration: 5 }),
+    )
+  })
+
   it("edits a stat bonus and leaves the other stats unchanged", async () => {
     const calls = renderItemPage()
     const dialog = await openItemEdit()
 
-    await setNumber(dialog, "加成 攻擊", "20")
+    await setNumber(dialog, "加成 物理攻擊", "20")
     await setNumber(dialog, "需求 力量", "12")
     await saveItem(dialog, calls, "PUT")
 
@@ -135,7 +151,7 @@ describe("ItemFormModal equipment", () => {
 
     expect(within(dialog).queryByLabelText("孔數")).not.toBeInTheDocument()
     expect(within(dialog).queryByLabelText("精鍊上限")).not.toBeInTheDocument()
-    expect(within(dialog).getByLabelText("加成 攻擊")).toBeInTheDocument()
+    expect(within(dialog).getByLabelText("加成 物理攻擊")).toBeInTheDocument()
   })
 
   it("sends the chosen weapon skill with its level and activation rate", async () => {
@@ -230,7 +246,7 @@ describe("ItemFormModal copying", () => {
     await userEvent.click(clear as Element)
 
     expect(within(dialog).getByLabelText("名稱")).toHaveValue("")
-    expect(within(dialog).getByLabelText("加成 攻擊")).toHaveValue("")
+    expect(within(dialog).getByLabelText("加成 物理攻擊")).toHaveValue("")
   })
 })
 
@@ -253,7 +269,7 @@ describe("ItemFormModal consumables", () => {
     const calls = renderItemPage()
     const dialog = await openItemEdit("item-223")
 
-    expect(within(dialog).queryByLabelText("加成 攻擊")).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("加成 物理攻擊")).not.toBeInTheDocument()
     expect(within(dialog).queryByLabelText("數值")).not.toBeInTheDocument()
     await setNumber(dialog, "回復 SP", "20")
     await saveItem(dialog, calls, "PUT")
@@ -264,7 +280,7 @@ describe("ItemFormModal consumables", () => {
   it.each([
     [
       "能力藥水",
-      "加成 攻擊",
+      "加成 物理攻擊",
       { consumableKind: "StatPotion", bonus: stats({ physicalAttack: 7 }) },
       "7",
     ],
