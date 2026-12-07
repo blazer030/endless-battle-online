@@ -113,4 +113,15 @@ public class RoundResolverTests
         Assert.Equal(75, result.Damage);
         Assert.Equal(1.2, result.ElementMultiplier);
     }
+
+    // 規格 Example「initiative table」：敏捷 200 對 100 → 80%；100 對 400 → 5.9%（擲 v×100 < 機率 → 玩家先）
+    [Theory]
+    [InlineData(200, 100, 0.795, true)]
+    [InlineData(200, 100, 0.805, false)]
+    [InlineData(100, 400, 0.058, true)]
+    [InlineData(100, 400, 0.059, false)]
+    public void Round_FirstStrikeFollowsTheSquaredRatio(int playerAgility, int monsterAgility, double roll, bool playerFirst)
+    {
+        Assert.Equal(playerFirst, RoundResolver.PlayerStrikesFirst(playerAgility, monsterAgility, new ScriptedRandom(0, roll)));
+    }
 }

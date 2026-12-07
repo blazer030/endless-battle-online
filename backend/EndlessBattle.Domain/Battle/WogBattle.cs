@@ -60,8 +60,8 @@ public static class WogBattle
             events.Add(new RoundEvent(clock, round));
             DrinkPotion();
 
-            // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑；逃跑率加成看回合開頭失效後的修正
-            if (round > 1 && EscapeRules.ShouldTry(playerHealthPoints, player.MaxHealthPoints, escapeHealthPointsPercent) && EscapeRules.Succeeds(random, playerCaster.Current.EscapeBonus))
+            // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑；敏捷與逃跑率加成都看回合開頭失效後的修正
+            if (round > 1 && EscapeRules.ShouldTry(playerHealthPoints, player.MaxHealthPoints, escapeHealthPointsPercent) && Escapes())
             {
                 events.Add(new EscapeEvent(Act()));
                 return Outcome(null, round) with { Escaped = true };
@@ -113,6 +113,15 @@ public static class WogBattle
             var atSeconds = clock;
             clock += BattleTiming.ActionSeconds;
             return atSeconds;
+        }
+
+        bool Escapes()
+        {
+            var playerModifiers = playerCaster.Current;
+            var monsterModifiers = monsterCaster.Current;
+            var escaping = monsterModifiers.ApplyToOpponent(playerModifiers.ApplyToCaster(player));
+            var chasing = playerModifiers.ApplyToOpponent(monsterModifiers.ApplyToCaster(monster));
+            return EscapeRules.Succeeds(random, escaping.Agility, chasing.Agility, playerModifiers.EscapeBonus);
         }
 
         // 回傳守方是否倒下

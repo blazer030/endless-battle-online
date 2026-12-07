@@ -8,7 +8,7 @@ namespace EndlessBattle.Tests.Domain.Battle;
 
 // ScriptedRandom 的擲骰換算同 WogBattleTests：rand(1,100) = ⌊v×100⌋ + 1。
 // 每回合的擲骰順序：玩家攻擊前技能 → 怪物攻擊前技能 → 先攻 → 攻擊（命中、暴擊、傷害）。
-// 基準：雙方敏捷 20、精神 10 → 先攻門檻 30（擲 0.0 玩家先、0.99 怪物先）、命中 96.2（擲 0.99 落空）、暴擊率 20。
+// 基準：雙方敏捷 20、精神 10 → 先攻率 50（擲 0.0 玩家先、0.99 怪物先）、命中 96.2（擲 0.99 落空）、暴擊率 20。
 // 雙方都只有物理那一份 100、護甲 0，傷害不減
 public class WogBattleMonsterSkillTests
 {
@@ -168,7 +168,7 @@ public class WogBattleMonsterSkillTests
     [Fact]
     public void Run_MonsterSpeedChange_AffectsFirstAttackerThatRound()
     {
-        // 怪物敏捷 10 → 40，高過玩家的 20：玩家先攻門檻從 70 降到 30，擲 51 變成怪物先攻
+        // 怪物敏捷 10 → 40，高過玩家的 20：玩家先攻率從 80 降到 20，擲 0.5 變成怪物先攻
         var haste = Skill("急影", [], new StatChangeEffect(SkillTarget.Caster, SkillStat.Agility, 300, null, null, Rounds: 3));
 
         var outcome = RunWithMonsterSkill(haste, [FirstRoll, NoCritical], monster: Monster() with { Agility = 10 });

@@ -56,7 +56,7 @@ public class WogBattlePotionTests
         Assert.Equal(expected, PotionRules.ShouldUse(Player(hp, sp: 50), Supply(hpPercent: 50), usedThisFight: 0));
     }
 
-    // 擲骰同 WogBattleTests.Battle_PlayerStrikesFirst_WhenRollBelowSeventy：玩家先攻、100 傷害第 1 回合擊倒。
+    // 擲骰同 WogBattleTests.Battle_PlayerStrikesFirst_WhenRollBelowEighty：玩家先攻、100 傷害第 1 回合擊倒。
     // 開打 HP 14／100、SP 50／100 → 回合開頭先喝：64／75，剩 4
     [Fact]
     public void Battle_UsesPotionBelowThreshold()

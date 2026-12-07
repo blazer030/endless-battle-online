@@ -22,9 +22,9 @@ public class WogBattleTests
 
     private static CombatantState SparringMonster(int hp) => Monster(hp: hp, at: 1, df: 50, agi: 10);
 
-    // 擲骰：先攻 0.695 → 70 ≤ 70 玩家先；命中必中（擲 0.0）；暴擊 0.99 → 99 不成立；傷害 rand(100,100) 吃掉 0.5 → 100 ≥ 怪物 100 血，第 1 回合擊倒
+    // 擲骰：先攻率 20²÷(20²＋10²) = 80，0.695 → 69.5 < 80 玩家先；命中必中（擲 0.0）；暴擊 0.99 → 99 不成立；傷害 rand(100,100) 吃掉 0.5 → 100 ≥ 怪物 100 血，第 1 回合擊倒
     [Fact]
-    public void Battle_PlayerStrikesFirst_WhenRollBelowSeventy()
+    public void Battle_PlayerStrikesFirst_WhenRollBelowEighty()
     {
         var outcome = WogBattle.Run(Player(), Monster(), null, new ScriptedRandom(0.99, 0.695, 0.0, 0.99, 0.5));
 
@@ -43,12 +43,12 @@ public class WogBattleTests
         Assert.Equal(100, outcome.Player.HealthPoints);
     }
 
-    // 擲骰：先攻 0.705 → 71 > 70 怪物先；怪物命中率 10×125÷(10＋6) = 78.1，擲 0.99 → 未命中；
+    // 擲骰：先攻 0.805 → 80.5 ≥ 80 怪物先；怪物命中率 10×125÷(10＋6) = 78.1，擲 0.99 → 未命中；
     // 玩家命中 0.0、暴擊 0.99 不中、傷害吃掉 0.5 → 100，第 1 回合後攻擊倒
     [Fact]
-    public void Battle_MonsterStrikesFirst_WhenRollAboveSeventy()
+    public void Battle_MonsterStrikesFirst_WhenRollAboveEighty()
     {
-        var outcome = WogBattle.Run(Player(), Monster(), null, new ScriptedRandom(0.99, 0.705, 0.99, 0.0, 0.99, 0.5));
+        var outcome = WogBattle.Run(Player(), Monster(), null, new ScriptedRandom(0.99, 0.805, 0.99, 0.0, 0.99, 0.5));
 
         Assert.Equal(
             new BattleEvent[]
@@ -62,7 +62,7 @@ public class WogBattleTests
     }
 
     // 地 1 打水 2 本該 ×1.2，但未命中時不計屬性。
-    // 怪物敏捷 100：玩家命中率 20×125÷(20＋30) = 50；擲骰：先攻 0.0 → 1 ≤ 30 玩家先；命中 0.99 → 未命中，傷害 0
+    // 怪物敏捷 100：玩家命中率 20×125÷(20＋30) = 50；擲骰：先攻 0.0 玩家先；命中 0.99 → 未命中，傷害 0
     [Fact]
     public void Battle_PhysicalMiss_DealsZero()
     {
@@ -74,7 +74,7 @@ public class WogBattleTests
     }
 
     // 只有魔法那一份的玩家敏捷 1 對 1000：魔法不擲命中。
-    // 擲骰：先攻 0.0 → 1 ≤ 30 玩家先；暴擊 0.99 → 精神相同機率 20 不中（若誤擲命中，這顆 99 會變成未命中）；
+    // 擲骰：先攻 0.0 玩家先；暴擊 0.99 → 精神相同機率 20 不中（若誤擲命中，這顆 99 會變成未命中）；
     // 傷害吃掉 0.5 → 100；魔法抵抗 10/20×40 = 20，擲 0.99 不觸發 → 擊倒 100 血的怪物
     [Fact]
     public void Battle_MagicAlwaysHits()
@@ -106,7 +106,7 @@ public class WogBattleTests
     }
 
     // 怪物敏捷 90 對玩家 10，用與玩家相同的公式：暴擊率 32、物理暴擊 150%。
-    // 擲骰：先攻 0.99 → 100 > 30 怪物先；命中 0.0；暴擊 0.315 → 31.5 < 32 → 150，玩家 HP 不低於 0
+    // 擲骰：先攻 0.99 怪物先；命中 0.0；暴擊 0.315 → 31.5 < 32 → 150，玩家 HP 不低於 0
     [Fact]
     public void Battle_MonsterCritUsesSameFormula()
     {
@@ -125,7 +125,7 @@ public class WogBattleTests
         Assert.Equal(0, outcome.DamageDealtToMonster);
     }
 
-    // 雙方每下 1 點（SparringPlayer／SparringMonster），全部擲骰 0.0：每回合玩家先攻（1 ≤ 30）、必中、暴擊 2 被護甲減到 1。
+    // 雙方每下 1 點（SparringPlayer／SparringMonster），全部擲骰 0.0：每回合玩家先攻（擲 0.0）、必中、暴擊 2 被護甲減到 1。
     // 40 回合各扣 40，雙方 1000 血都還在 → 第 40 回合結束（1 + 80 個動作 × 0.5 = 41 秒）逾時，累計傷害 40。
     // 部分經驗由 Task 5 依 DamageDealt 計算，這裡只驗事件與傷害
     [Fact]
@@ -165,7 +165,7 @@ public class WogBattleTests
     }
 
     // 逃跑局面：雙方每下 1 點（同上），玩家 HP 20／100、門檻 30%。第 1 回合不逃；
-    // 第 1 回合擲 5 次（先攻 1、雙方各命中／暴擊 2，暴擊不擲傷害），第 2 回合開頭 HP 19 < 30% → 第 6 次擲逃跑 rand(1,100)
+    // 第 1 回合擲 5 次（先攻 1、雙方各命中／暴擊 2，暴擊不擲傷害），第 2 回合開頭 HP 19 < 30% → 第 6 次擲逃跑（敏捷相同：10＋50%×80 = 50）
     private static CombatantState Fleeing() => SparringPlayer(100) with { HealthPoints = 20 };
 
     private static ScriptedRandom EscapeRoll(double roll) => new(0.0, [.. Enumerable.Repeat(0.0, 5), roll]);
@@ -173,7 +173,7 @@ public class WogBattleTests
     private static BattleOutcome RunFleeing(IRandomSource random, int escapeHealthPointsPercent) =>
         WogBattle.Run(Fleeing(), SparringMonster(1000), null, [], supply: null, random, pet: null, escapeHealthPointsPercent);
 
-    // 0.095 → rand(1,100) = 10 ≤ 10 成功：這場在第 2 回合開頭結束，之後沒有任何出手
+    // 0.095 → 9.5 < 50 成功：這場在第 2 回合開頭結束，之後沒有任何出手
     [Fact]
     public void Battle_EscapesWhenBelowThresholdAndRollSucceeds()
     {
@@ -191,11 +191,11 @@ public class WogBattleTests
         Assert.Equal(6, random.Consumed);
     }
 
-    // 0.105 → 11 > 10 失敗：第 2 回合照常出手；第 3 回合開頭 HP 18 再擲（0.0 → 1）成功
+    // 0.505 → 50.5 ≥ 50 失敗：第 2 回合照常出手；第 3 回合開頭 HP 18 再擲（0.0）成功
     [Fact]
-    public void Battle_EscapeRollFailsAt11()
+    public void Battle_EscapeRollFailsAtOrAboveChance()
     {
-        var outcome = RunFleeing(EscapeRoll(0.105), escapeHealthPointsPercent: 30);
+        var outcome = RunFleeing(EscapeRoll(0.505), escapeHealthPointsPercent: 30);
 
         var events = outcome.Events.ToList();
         var roundTwo = events.IndexOf(new RoundEvent(2.0, 2));
@@ -206,8 +206,8 @@ public class WogBattleTests
         Assert.Equal(3, outcome.Rounds);
     }
 
-    // 第 1 回合發動逃跑率 +5（發動骰 0.0 → 1 ≤ 100），之後同上的 5 次；第 2 回合開頭擲 0.145 → 15：
-    // 持續 2 回合時加成還在（15 ≤ 15）第 2 回合就逃；持續 1 回合時第 2 回合開頭已失效（15 > 10），第 3 回合才逃。
+    // 第 1 回合發動逃跑率 +5（發動骰 0.0 → 1 ≤ 100），之後同上的 5 次；第 2 回合開頭擲 0.525 → 52.5：
+    // 持續 2 回合時加成還在（52.5 < 55）第 2 回合就逃；持續 1 回合時第 2 回合開頭已失效（52.5 ≥ 50），第 3 回合才逃。
     // 時間：第 1 回合技能、雙方出手三個動作 → 第 2 回合 2.5；持續 1 回合時第 2 回合重新發動，再三個動作 → 第 3 回合 4.0
     [Theory]
     [InlineData(2, 2.5)]
@@ -219,7 +219,7 @@ public class WogBattleTests
             new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new StatChangeEffect(SkillTarget.Caster, SkillStat.EscapeRate, null, 5, null, rounds)]),
         ]);
-        var random = new ScriptedRandom(0.0, [.. Enumerable.Repeat(0.0, 6), 0.145]);
+        var random = new ScriptedRandom(0.0, [.. Enumerable.Repeat(0.0, 6), 0.525]);
 
         var outcome = WogBattle.Run(
             Fleeing(), SparringMonster(1000), null, [new EquippedSkill(smokeScreen, 1, 1)], supply: null, random, pet: null, escapeHealthPointsPercent: 30);
@@ -311,7 +311,7 @@ public class WogBattleTests
             outcome.Events.OfType<AttackEvent>().First());
     }
 
-    // 命中率＝命中×125÷（命中＋迴避×0.3）；玩家的命中、迴避都是敏捷。怪物敏捷 30（> 玩家 → 先攻門檻 30，擲 0.0 玩家先）。
+    // 命中率＝命中×125÷（命中＋迴避×0.3）；玩家的命中、迴避都是敏捷。怪物敏捷 30（> 玩家 → 先攻率 20²÷(20²＋30²) = 30.8，擲 0.0 玩家先）。
     // 敏捷 20：2500÷29 = 86.2 → 85.5（0.855）命中、86.5（0.865）未命中；敏捷 10：1250÷19 = 65.8 → 65.5 命中、66.5 未命中。
     // 暴擊 0.99 不中，命中時傷害 100，怪物 1000 → 900
     [Theory]
@@ -329,22 +329,22 @@ public class WogBattleTests
             outcome.Events.OfType<AttackEvent>().First());
     }
 
-    // agi 相等（10 對 10）不算玩家較高 → 先攻門檻 30。先攻 0.305 → 31 > 30 → 怪物先出手
+    // agi 相等（10 對 10）→ 先攻率 50。先攻 0.505 → 50.5 ≥ 50 → 怪物先出手
     [Fact]
-    public void Battle_MonsterStrikesFirst_WhenAgiEqualAndRollAboveThirty()
+    public void Battle_MonsterStrikesFirst_WhenAgiEqualAndRollAtOrAboveHalf()
     {
-        var outcome = WogBattle.Run(Player(agi: 10), Monster(agi: 10), null, new ScriptedRandom(0.99, 0.305));
+        var outcome = WogBattle.Run(Player(agi: 10), Monster(agi: 10), null, new ScriptedRandom(0.99, 0.505));
 
         var first = outcome.Events.OfType<AttackEvent>().First();
         Assert.Equal(CombatSide.Monster, first.Attacker);
         Assert.Equal(1.0, first.AtSeconds);
     }
 
-    // agi 相等，先攻 0.295 → 30 ≤ 30 → 玩家先出手
+    // agi 相等，先攻 0.495 → 49.5 < 50 → 玩家先出手
     [Fact]
-    public void Battle_PlayerStrikesFirst_WhenAgiEqualAndRollAtThirty()
+    public void Battle_PlayerStrikesFirst_WhenAgiEqualAndRollBelowHalf()
     {
-        var outcome = WogBattle.Run(Player(agi: 10), Monster(agi: 10), null, new ScriptedRandom(0.99, 0.295));
+        var outcome = WogBattle.Run(Player(agi: 10), Monster(agi: 10), null, new ScriptedRandom(0.99, 0.495));
 
         var first = outcome.Events.OfType<AttackEvent>().First();
         Assert.Equal(CombatSide.Player, first.Attacker);
@@ -352,7 +352,7 @@ public class WogBattleTests
     }
 
     // 魔法暴擊比的是精神：敏捷 10 對 10（若誤用敏捷 → 機率 20），精神 90 對 10 → 5＋90/100×30 = 32。
-    // 擲骰：先攻 0.0 → 1 ≤ 30 玩家先；暴擊 0.315 → 31.5 < 32 → 100×130% = 130；魔法抵抗 10/100×40 = 4，擲 0.99 不觸發，怪物 1000 → 870
+    // 擲骰：先攻 0.0 玩家先；暴擊 0.315 → 31.5 < 32 → 100×130% = 130；魔法抵抗 10/100×40 = 4，擲 0.99 不觸發，怪物 1000 → 870
     [Fact]
     public void Battle_MagicCriticalUsesSpiritRatio()
     {
@@ -363,7 +363,7 @@ public class WogBattleTests
             outcome.Events.OfType<AttackEvent>().First());
     }
 
-    // 遭遇在 0 秒，第一回合與第一個動作在 1 秒：怪物先出現再開打。擲骰同 Battle_PlayerStrikesFirst_WhenRollBelowSeventy
+    // 遭遇在 0 秒，第一回合與第一個動作在 1 秒：怪物先出現再開打。擲骰同 Battle_PlayerStrikesFirst_WhenRollBelowEighty
     [Fact]
     public void First_round_starts_one_second_after_the_encounter()
     {
@@ -398,7 +398,7 @@ public class WogBattleTests
             outcome.Events.TakeLast(3).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
 
-    // 第一下就打倒：攻擊與倒下都在 1.0，一場到最後一個動作結束是 1.5。擲骰同 Battle_PlayerStrikesFirst_WhenRollBelowSeventy
+    // 第一下就打倒：攻擊與倒下都在 1.0，一場到最後一個動作結束是 1.5。擲骰同 Battle_PlayerStrikesFirst_WhenRollBelowEighty
     [Fact]
     public void Duration_ends_half_a_second_after_the_last_action()
     {

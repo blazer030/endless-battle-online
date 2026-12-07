@@ -32,7 +32,7 @@ public static class RoundResolver
     }
 
     public static bool PlayerStrikesFirst(int playerAgility, int monsterAgility, IRandomSource random) =>
-        PhpRandom.Between(random, 1, 100) <= (playerAgility > monsterAgility ? 70 : 30);
+        CombatFormulas.Roll(CombatFormulas.InitiativeChance(playerAgility, monsterAgility), random);
 
     // attacker／defender 已套用技能修正與屬性轉換；modifiers 是雙方這一回合的技能修正（命中、暴擊、追加傷害、減傷）。
     // 每一份依序：物理擲命中（魔法必中）→ 中了擲暴擊 → 擲傷害（暴擊不擲）→ 乘屬性 → 加追加傷害 → 護甲減傷 → 魔法判魔法抵抗 → 減傷技能

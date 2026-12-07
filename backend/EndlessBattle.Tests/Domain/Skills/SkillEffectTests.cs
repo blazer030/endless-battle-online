@@ -269,8 +269,9 @@ public class SkillEffectTests
     [Fact]
     public void EscapeRate_RaisesEscapeChance()
     {
-        Assert.False(EscapeRules.Succeeds(new ScriptedRandom(Roll(25))));
-        Assert.True(EscapeRules.Succeeds(new ScriptedRandom(Roll(25)), bonus: 20));
+        // 敏捷 10 對 30：10＋10/40×80 = 30；擲 0.4 → 40，加 20 個百分點（50）才逃得掉
+        Assert.False(EscapeRules.Succeeds(new ScriptedRandom(0.4), 10, 30));
+        Assert.True(EscapeRules.Succeeds(new ScriptedRandom(0.4), 10, 30, bonus: 20));
         Assert.Equal(20, AlwaysOn(Player(), Change(SkillStat.EscapeRate, amount: 20)).Current.EscapeBonus);
     }
 

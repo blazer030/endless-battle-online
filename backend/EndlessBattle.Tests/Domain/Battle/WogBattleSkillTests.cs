@@ -9,7 +9,7 @@ namespace EndlessBattle.Tests.Domain.Battle;
 // ScriptedRandom 的擲骰換算同 WogBattleTests：rand(1,100) = ⌊v×100⌋ + 1；機率判定是 v×100 < 機率。
 // 每回合玩家側的擲骰順序：生效中技能失效 → 欄位 1→5 的攻擊前技能（持續中或 SP 不足不擲）→ 先攻 → 攻擊。
 // 一份物理擲命中 → 擲暴擊 → 擲傷害（暴擊不擲）；一份魔法擲暴擊 → 擲傷害 → 擲魔法抵抗。怪物物理上限 ≥ 魔法上限時不擲攻擊方式。
-// 基準：雙方敏捷 20、精神 10 → 先攻門檻 30、命中 2500÷26 = 96.2（擲 0.99 落空）、暴擊率 20、魔法抵抗 20；護甲 0，傷害不減。
+// 基準：雙方敏捷 20、精神 10 → 先攻率 50、命中 2500÷26 = 96.2（擲 0.99 落空）、暴擊率 20、魔法抵抗 20；護甲 0，傷害不減。
 // 玩家只有物理那一份：100
 public class WogBattleSkillTests
 {
@@ -336,7 +336,7 @@ public class WogBattleSkillTests
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
-    // 物暴擊率 lv5（被動、常駐不擲骰）：物理暴擊率 +10。玩家敏捷 10 對 20 → 先攻門檻 30、物理暴擊率 5＋10/30×30 = 15；魔法比精神 → 20。
+    // 物暴擊率 lv5（被動、常駐不擲骰）：物理暴擊率 +10。玩家敏捷 10 對 20 → 先攻率 20、物理暴擊率 5＋10/30×30 = 15；魔法比精神 → 20。
     // 擲骰：先攻 0.0；物理時命中 0.0；暴擊 0.22 → 22（物理 22 < 25 暴擊、魔法 22 ≥ 20 不暴擊）；魔法時傷害 0.0、抵抗 0.99。
     // 物理暴擊 100×150% = 150；魔法 100
     [Theory]
@@ -424,8 +424,8 @@ public class WogBattleSkillTests
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
-    // 急影 lv5（被動、常駐不擲骰）：agi 20 ×1.05 = 21 > 怪物 20 → 先攻門檻由 30 變 70。
-    // 擲骰：先攻 0.5 → 51（≤ 70 玩家先；沒有急影時 > 30 怪物先）
+    // 急影 lv5（被動、常駐不擲骰）：agi 20 ×1.05 = 21 對怪物 20 → 先攻率由 50 變 21²÷(21²＋20²) = 52.4。
+    // 擲骰：先攻 0.5 → 50（< 52.4 玩家先；沒有急影時 ≥ 50 怪物先）
     [Fact]
     public void Battle_FirstStrikeUsesModifiedAgi()
     {
@@ -451,9 +451,9 @@ public class WogBattleSkillTests
         Assert.Equal(legacy.Events, withEmptySkills.Events);
         var attacks = legacy.Events.OfType<AttackEvent>().ToList();
         Assert.Equal(
-            (112, (CombatSide?)CombatSide.Monster, 37, 1299, 0, 201, 50),
+            (111, (CombatSide?)CombatSide.Monster, 37, 1264, 0, 236, 50),
             (legacy.Events.Count, legacy.Winner, legacy.Rounds, legacy.DamageDealtToMonster, legacy.Player.HealthPoints, legacy.Monster.HealthPoints, legacy.Player.ManaPoints));
-        Assert.Equal((74, 21, 0, 66), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
+        Assert.Equal((73, 21, 0, 65), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
         Assert.Equal(new DefeatEvent(attacks[^1].AtSeconds, CombatSide.Player), legacy.Events[^1]);
     }
 

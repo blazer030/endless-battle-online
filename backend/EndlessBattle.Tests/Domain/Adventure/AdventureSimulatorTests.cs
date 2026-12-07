@@ -17,7 +17,7 @@ namespace EndlessBattle.Tests.Domain.Adventure;
 // 除非另外指定，擲骰一律 0.0：rand 取下限、NextInt 取 0、遇敵擲骰 rand(0,100) = 0 → 只有 Meet 0 的怪物入選。
 // 預設角色（TestCharacters.Default）：Lv1、Base (12,12,12,10,12,10,10)、地屬性、Hp 60／350、Sp 25／91。
 // 測試用戰士的物理倍率 4：(12×1.2＋12×0.4)×4 = 76.8 → 物理 58～77。
-// 對上 dummy（agi 12、df 1、無屬性）：agi 相同 → 30% 先攻，擲 1 ≤ 30 玩家先攻；命中擲 0 必中；暴擊擲 0 < 5 → 77×1.5 = 115.5 → 116；
+// 對上 dummy（agi 12、df 1、無屬性）：agi 相同 → 50% 先攻，擲 0 玩家先攻；命中擲 0 必中；暴擊擲 0 < 5 → 77×1.5 = 115.5 → 116；
 // 護甲 1 減傷 1/117 → 115 ≥ 100，第 1 回合在 1 秒擊倒，怪物不出手；
 // 一場打完於 1.5 秒，隔 5 秒 → 每場 6.5 秒。
 public class AdventureSimulatorTests
@@ -227,7 +227,7 @@ public class AdventureSimulatorTests
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
-    // wall（hp 60）第 1 回合只挨 12；怪物暴擊 15 對物防 10 → 9：HP 70 → 61，第 2 回合開頭仍低於 50%，擲 1 ≤ 10 逃跑成功；
+    // wall（hp 60）第 1 回合只挨 12；怪物暴擊 15 對物防 10 → 9：HP 70 → 61，第 2 回合開頭仍低於 50%，擲 0 逃跑成功；
     // 61 不低於住宿門檻 52.5，逃跑後不住宿。
     // 逃跑算敗場、沒有任何報酬，但不是死亡（HP 不歸零）；第 1 回合兩下 1.0、1.5，第 2 回合 2.0 逃跑、打完於 2.5，再加場間 5 秒
     [Fact]
@@ -840,7 +840,7 @@ public class AdventureSimulatorTests
         Monster("test-sprite-chief", meet: 60, placeId: 1, subPlaces: 1) with { MissionId = "test-chief-hunt" },
     ];
 
-    // SeededRandom(9)、100 秒：帶著 test-chief-hunt 0/1 時，首領在 80 秒那場出現並被擊倒（進度事件 82 秒），
+    // SeededRandom(20)、100 秒：帶著 test-chief-hunt 0/1 時，首領出現並被擊倒（進度事件 76 秒），
     // 之後任務已達成，遭遇都不是牠。用 100 秒而非更長，讓擊倒首領的那場落在 30 秒事件窗口內（此後的窗口內碰巧沒有擲到首領的機會，
     // 所以另以「已達成／已過期的任務 → 序列與沒帶任務相同」確認過濾）
     [Fact]
@@ -848,8 +848,8 @@ public class AdventureSimulatorTests
     {
         var chiefHunt = TrackedMissions.Single("test-chief-hunt", "測試首領", "test-sprite-chief", Required: 1, Progress: 0, AcceptedAt: From, ExpiresAt: null);
 
-        var without = RunWithMissions(Hero(), seconds: 100, [], random: new SeededRandom(9), equipment: Armor, monsters: ChiefPlace);
-        var with = RunWithMissions(Hero(), seconds: 100, [chiefHunt], random: new SeededRandom(9), equipment: Armor, monsters: ChiefPlace);
+        var without = RunWithMissions(Hero(), seconds: 100, [], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
+        var with = RunWithMissions(Hero(), seconds: 100, [chiefHunt], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
 
         Assert.DoesNotContain(without.Events.OfType<EncounterEvent>(), encounter => encounter.MonsterId == "test-sprite-chief");
         var events = with.Events.ToList();
@@ -863,10 +863,10 @@ public class AdventureSimulatorTests
         Assert.Equal(1, with.Summary.MissionKills);
 
         // 已達成、已過期或尚未接取的任務不讓首領出現：遭遇序列與沒帶任務時完全相同
-        var reached = RunWithMissions(Hero(), seconds: 100, [chiefHunt.WithProgress(1)], random: new SeededRandom(9), equipment: Armor, monsters: ChiefPlace);
-        var expired = RunWithMissions(Hero(), seconds: 100, [chiefHunt with { ExpiresAt = From }], random: new SeededRandom(9), equipment: Armor, monsters: ChiefPlace);
+        var reached = RunWithMissions(Hero(), seconds: 100, [chiefHunt.WithProgress(1)], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
+        var expired = RunWithMissions(Hero(), seconds: 100, [chiefHunt with { ExpiresAt = From }], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
         var notYetAccepted = RunWithMissions(
-            Hero(), seconds: 100, [chiefHunt with { AcceptedAt = From.AddSeconds(100) }], random: new SeededRandom(9), equipment: Armor, monsters: ChiefPlace);
+            Hero(), seconds: 100, [chiefHunt with { AcceptedAt = From.AddSeconds(100) }], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
         Assert.Equal(Monsters(without), Monsters(reached));
         Assert.Equal(Monsters(without), Monsters(expired));
         Assert.Equal(Monsters(without), Monsters(notYetAccepted));
@@ -928,7 +928,7 @@ public class AdventureSimulatorTests
     {
         var pet = TestPets.Create("小雪", "test-sprite", defense: 1, spirit: 255, intimacy: 255);
 
-        var run = RunWithPet(Hero(), seconds: 30, pet, new SeededRandom(7));
+        var run = RunWithPet(Hero(), seconds: 30, pet, new SeededRandom(4));
 
         var guardsPerFight = new List<int>();
         foreach (var battleEvent in run.Events)
