@@ -101,7 +101,7 @@ type Assumptions = BalanceReport["assumptions"]
 
 // 指標的一句說明；場數、時數從報告的假設取
 const matchupExplanations = (assumptions: Assumptions): Record<MatchupMetric, string> => ({
-  winRate: `對該地區的每隻怪各打 ${assumptions.duelsPerMonster} 場，每場都從滿 HP、滿 MP 開始，贏的比例。`,
+  winRate: `對該地區的每隻怪各打 ${assumptions.duelsPerMonster} 場，每場都從滿 HP、滿 SP 開始，贏的比例。`,
   damagePerSecond: "對怪物造成的傷害合計 ÷ 戰鬥秒數合計。",
   roundsSurvived: "最大 HP ÷ 平均每回合損失的 HP。∞ 表示完全沒損血。",
   expPerHour: `連續冒險 ${assumptions.simulatedHours} 小時（包含倒下後住宿的時間）平均每小時拿到的經驗。`,

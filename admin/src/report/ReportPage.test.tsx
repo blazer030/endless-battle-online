@@ -97,7 +97,7 @@ describe("ReportPage", () => {
 
     renderReportPage()
     expect(
-      await screen.findByText("對該地區的每隻怪各打 100 場，每場都從滿 HP、滿 MP 開始，贏的比例。"),
+      await screen.findByText("對該地區的每隻怪各打 100 場，每場都從滿 HP、滿 SP 開始，贏的比例。"),
     ).toBeInTheDocument()
 
     await userEvent.click(screen.getByText("每秒傷害"))
