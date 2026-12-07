@@ -47,6 +47,22 @@ const eventTypes = [
   "escape",
 ] as const
 
+const toStrikePart = (value: unknown, path: string) => {
+  const dto = parseObject(value, path)
+  return {
+    kind: parseOneOf(dto.kind, attackKinds, `${path}.kind`),
+    hit: parseBoolean(dto.hit, `${path}.hit`),
+    critical: parseBoolean(dto.critical, `${path}.critical`),
+  }
+}
+
+// 畫面還用一份的顯示欄位：種類取第一份，任一份命中就算命中、任一份暴擊就算暴擊；暈眩時沒有任何一份
+const mergeParts = (parts: ReturnType<typeof toStrikePart>[]) => ({
+  kind: parts[0]?.kind ?? "Physical",
+  hit: parts.some((part) => part.hit),
+  critical: parts.some((part) => part.critical),
+})
+
 const toEvent = (value: unknown, path: string): BattleEvent => {
   const dto = parseObject(value, path)
   const text = (key: string) => parseString(dto[key], `${path}.${key}`)
@@ -82,9 +98,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         type,
         atSeconds,
         attacker: side("attacker"),
-        kind: attackKind(),
-        hit: flag("hit"),
-        critical: flag("critical"),
+        ...mergeParts(parseArray(dto.parts, `${path}.parts`, toStrikePart)),
         damage: number("damage"),
         elementMultiplier: number("elementMultiplier"),
         targetHealthPointsAfter: number("targetHealthPointsAfter"),

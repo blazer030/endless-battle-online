@@ -34,9 +34,7 @@ const eventDtos = [
     type: "attack",
     atSeconds: 0,
     attacker: "Player",
-    kind: "Physical",
-    hit: true,
-    critical: false,
+    parts: [{ kind: "Physical", hit: true, critical: false, resisted: false, damage: 20 }],
     damage: 20,
     elementMultiplier: 1,
     targetHealthPointsAfter: 12,
@@ -59,6 +57,7 @@ const eventDtos = [
     opponentManaPointsLoss: 0,
     manaPointsGain: 0,
     lasting: false,
+    trueDamage: false,
   },
   {
     type: "potion",
@@ -192,10 +191,79 @@ const parseFailure = (value: unknown): ParseError => {
   throw new Error("沒有丟出 ParseError")
 }
 
+// 畫面還用一份的顯示欄位：攻擊事件的各份先合成一份，技能事件的 trueDamage 先不讀
+const without = (event: object, key: string) =>
+  Object.fromEntries(Object.entries(event).filter(([name]) => name !== key))
+
+const eventVos = eventDtos.map((event) => {
+  if (event.type === "attack")
+    return { ...without(event, "parts"), kind: "Physical", hit: true, critical: false }
+  if (event.type === "skill") return without(event, "trueDamage")
+  return event
+})
+
+const attackDto = (parts: unknown[], damage: number, stunned = false) => ({
+  type: "attack",
+  atSeconds: 0,
+  attacker: "Player",
+  parts,
+  damage,
+  elementMultiplier: 1,
+  targetHealthPointsAfter: 12,
+  stunned,
+})
+
+const attackOf = (dto: unknown) => AdvanceConverter.toVo({ ...advanceDto, events: [dto] }).events[0]
+
+// 規格「A mixed strike」：合計沿用事件的 damage；暴擊＝任一份暴擊，種類取第一份
+test("AdvanceConverter_MergesTheStrikeParts", () => {
+  const mixed = attackDto(
+    [
+      { kind: "Physical", hit: true, critical: false, resisted: false, damage: 20 },
+      { kind: "Magic", hit: true, critical: true, resisted: false, damage: 90 },
+    ],
+    110,
+  )
+
+  expect(attackOf(mixed)).toMatchObject({
+    kind: "Physical",
+    hit: true,
+    critical: true,
+    damage: 110,
+  })
+})
+
+// 未命中＝全部沒中；只中一份就算命中
+test.each([
+  [[false, false], false],
+  [[false, true], true],
+])("AdvanceConverter_HitWhenAnyPartHits %j", (hits, hit) => {
+  const parts = hits.map((partHit, index) => ({
+    kind: index === 0 ? "Physical" : "Magic",
+    hit: partHit,
+    critical: false,
+    resisted: false,
+    damage: partHit ? 9 : 0,
+  }))
+
+  expect(attackOf(attackDto(parts, hit ? 9 : 0))).toMatchObject({ hit, critical: false })
+})
+
+// 暈眩沒有出手：沒有任何一份
+test("AdvanceConverter_StunnedStrikeHasNoParts", () => {
+  expect(attackOf(attackDto([], 0, true))).toMatchObject({
+    kind: "Physical",
+    hit: false,
+    critical: false,
+    damage: 0,
+    stunned: true,
+  })
+})
+
 test("AdvanceConverter_ConvertsEveryEventType", () => {
   const advance = AdvanceConverter.toVo(advanceDto)
 
-  expect(advance.events).toEqual(eventDtos)
+  expect(advance.events).toEqual(eventVos)
   expect(advance.summary).toEqual(summary)
   expect(advance.character.name).toBe(makeCharacter().name)
   expect(advance.mercenary?.recent[0].at.toISOString()).toBe("2026-11-11T08:00:00.000Z")
@@ -305,7 +373,7 @@ const offline = {
 test("AdventureOfflineConverter_ConvertsTheAdvanceFieldsAndTheOfflineReport", () => {
   const vo = AdventureOfflineConverter.toVo({ ...advanceDto, offline })
 
-  expect(vo.events).toEqual(eventDtos)
+  expect(vo.events).toEqual(eventVos)
   expect(vo.summary).toEqual(summary)
   expect(vo.areaPassExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
   expect(vo.offline).toEqual(offline)

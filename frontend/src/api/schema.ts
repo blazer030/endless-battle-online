@@ -2184,9 +2184,7 @@ export interface components {
             /** @enum {string} */
             type?: "attack";
             attacker: components["schemas"]["CombatSide"];
-            kind: components["schemas"]["AttackKind"];
-            hit: boolean;
-            critical: boolean;
+            parts: components["schemas"]["StrikePartResponse"][];
             /** Format: int32 */
             damage: number;
             /** Format: double */
@@ -2395,6 +2393,7 @@ export interface components {
             /** Format: int32 */
             manaPointsGain: number;
             lasting: boolean;
+            trueDamage: boolean;
             /** Format: double */
             atSeconds: number;
         };
@@ -3437,6 +3436,14 @@ export interface components {
             maxHealthPoints: number;
             /** Format: int32 */
             maxManaPoints: number;
+        };
+        StrikePartResponse: {
+            kind: components["schemas"]["AttackKind"];
+            hit: boolean;
+            critical: boolean;
+            resisted: boolean;
+            /** Format: int32 */
+            damage: number;
         };
         SubPlaceResponse: {
             /** Format: int32 */

@@ -44,9 +44,7 @@ public abstract record BattleEventResponse(double AtSeconds)
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
             attack.Attacker,
-            attack.Parts.Count > 0 ? attack.Parts[0].Kind : AttackKind.Physical,
-            attack.Parts.Any(part => part.Hit),
-            attack.Parts.Any(part => part.Critical),
+            attack.Parts.Select(part => new StrikePartResponse(part.Kind, part.Hit, part.Critical, part.Resisted, part.Damage)).ToList(),
             attack.Damage,
             attack.ElementMultiplier,
             attack.TargetHealthPointsAfter,
@@ -66,7 +64,8 @@ public abstract record BattleEventResponse(double AtSeconds)
             skill.MoneyCost,
             skill.OpponentManaPointsLoss,
             skill.ManaPointsGain,
-            skill.Lasting),
+            skill.Lasting,
+            skill.TrueDamage),
         PotionEvent potion => new PotionEventResponse(potion.AtSeconds, potion.ItemId, potion.Name, potion.HealthPoints, potion.ManaPoints, potion.Remaining),
         DefeatEvent defeat => new DefeatEventResponse(defeat.AtSeconds, defeat.Loser),
         TimeoutEvent timeout => new TimeoutEventResponse(timeout.AtSeconds, timeout.Rounds, timeout.DamageDealt),
@@ -128,19 +127,21 @@ public sealed record EncounterEventResponse(
 
 public sealed record RoundEventResponse(double AtSeconds, int Round) : BattleEventResponse(AtSeconds);
 
-// 未命中時 Damage 為 0、ElementMultiplier 為 1；Stunned 表示攻方暈眩、這次沒有出手
+// Parts 是這一下的各份（一份或兩份），Damage 是各份合計；全部沒中時 ElementMultiplier 為 1；Stunned 表示攻方暈眩、這次沒有出手（Parts 是空的）
 public sealed record AttackEventResponse(
     double AtSeconds,
     CombatSide Attacker,
-    AttackKind Kind,
-    bool Hit,
-    bool Critical,
+    IReadOnlyList<StrikePartResponse> Parts,
     int Damage,
     double ElementMultiplier,
     int TargetHealthPointsAfter,
     bool Stunned) : BattleEventResponse(AtSeconds);
 
-// Heal、ManaPointsGain 是實際回復量；Damage 是對對手造成的傷害，OpponentHealthPointsAfter 沒有傷害時為 null；Lasting 表示持續傷害的結算
+// 一份的結果：Damage 是扣過護甲、魔法抵抗與減傷後的傷害，沒中時為 0；Resisted 表示魔法抵抗生效
+public sealed record StrikePartResponse(AttackKind Kind, bool Hit, bool Critical, bool Resisted, int Damage);
+
+// Heal、ManaPointsGain 是實際回復量；Damage 是對對手造成的傷害，OpponentHealthPointsAfter 沒有傷害時為 null；Lasting 表示持續傷害的結算；
+// TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷
 public sealed record SkillEventResponse(
     double AtSeconds,
     CombatSide Caster,
@@ -156,7 +157,8 @@ public sealed record SkillEventResponse(
     int MoneyCost,
     int OpponentManaPointsLoss,
     int ManaPointsGain,
-    bool Lasting) : BattleEventResponse(AtSeconds);
+    bool Lasting,
+    bool TrueDamage) : BattleEventResponse(AtSeconds);
 
 // HealthPoints／ManaPoints 是實際回復量；Remaining 是喝完後的剩餘數量
 public sealed record PotionEventResponse(double AtSeconds, string ItemId, string Name, int HealthPoints, int ManaPoints, int Remaining) : BattleEventResponse(AtSeconds);

@@ -1875,9 +1875,7 @@
       "BattleEventResponseAttackEventResponse": {
         "required": [
           "attacker",
-          "kind",
-          "hit",
-          "critical",
+          "parts",
           "damage",
           "elementMultiplier",
           "targetHealthPointsAfter",
@@ -1894,14 +1892,11 @@
           "attacker": {
             "$ref": "#/components/schemas/CombatSide"
           },
-          "kind": {
-            "$ref": "#/components/schemas/AttackKind"
-          },
-          "hit": {
-            "type": "boolean"
-          },
-          "critical": {
-            "type": "boolean"
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StrikePartResponse"
+            }
           },
           "damage": {
             "type": "integer",
@@ -2463,6 +2458,7 @@
           "opponentManaPointsLoss",
           "manaPointsGain",
           "lasting",
+          "trueDamage",
           "atSeconds"
         ],
         "properties": {
@@ -2525,6 +2521,9 @@
             "format": "int32"
           },
           "lasting": {
+            "type": "boolean"
+          },
+          "trueDamage": {
             "type": "boolean"
           },
           "atSeconds": {
@@ -6435,6 +6434,34 @@
             "format": "int32"
           },
           "maxManaPoints": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StrikePartResponse": {
+        "required": [
+          "kind",
+          "hit",
+          "critical",
+          "resisted",
+          "damage"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AttackKind"
+          },
+          "hit": {
+            "type": "boolean"
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "resisted": {
+            "type": "boolean"
+          },
+          "damage": {
             "type": "integer",
             "format": "int32"
           }

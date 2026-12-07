@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Tests.Support;
@@ -7,8 +8,11 @@ namespace EndlessBattle.Tests.Api;
 
 public sealed class BattleEventResponsesTests
 {
+    // 與 Program.cs 相同：列舉序列化成名稱
+    private static readonly JsonSerializerOptions ApiOptions = new(JsonSerializerOptions.Web) { Converters = { new JsonStringEnumConverter() } };
+
     private static JsonElement Serialize(BattleEvent battleEvent) =>
-        JsonSerializer.SerializeToElement(BattleEventResponse.From(battleEvent), JsonSerializerOptions.Web);
+        JsonSerializer.SerializeToElement(BattleEventResponse.From(battleEvent), ApiOptions);
 
     [Fact]
     public void AttackEvent_SerializesWithoutSpecialAttackName()
@@ -16,8 +20,41 @@ public sealed class BattleEventResponsesTests
         var json = Serialize(TestAttacks.One(0, CombatSide.Player, AttackKind.Physical, hit: true, critical: true, damage: 500, elementMultiplier: 1.0, targetHealthPointsAfter: 0));
 
         Assert.Equal("attack", json.GetProperty("type").GetString());
-        Assert.True(json.GetProperty("critical").GetBoolean());
+        Assert.True(json.GetProperty("parts")[0].GetProperty("critical").GetBoolean());
         Assert.False(json.TryGetProperty("specialAttackName", out _));
+    }
+
+    // 規格「A mixed strike」：物理 20、魔法暴擊 90，合計 110
+    [Fact]
+    public void AttackEvent_MixedStrikeCarriesBothParts()
+    {
+        var json = Serialize(new AttackEvent(0, CombatSide.Player,
+            [new StrikePart(AttackKind.Physical, true, false, false, 20), new StrikePart(AttackKind.Magic, true, true, false, 90)],
+            Damage: 110, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0));
+
+        Assert.Equal(
+            """[{"kind":"Physical","hit":true,"critical":false,"resisted":false,"damage":20},{"kind":"Magic","hit":true,"critical":true,"resisted":false,"damage":90}]""",
+            json.GetProperty("parts").GetRawText());
+        Assert.Equal(110, json.GetProperty("damage").GetInt32());
+        Assert.DoesNotContain(new[] { "kind", "hit", "critical" }, name => json.TryGetProperty(name, out _));
+    }
+
+    // 暈眩的那一下沒有出手：parts 是空的
+    [Fact]
+    public void AttackEvent_StunnedHasNoParts()
+    {
+        var json = Serialize(new AttackEvent(0, CombatSide.Monster, [], Damage: 0, ElementMultiplier: 1.0, TargetHealthPointsAfter: 50, Stunned: true));
+
+        Assert.Empty(json.GetProperty("parts").EnumerateArray());
+    }
+
+    [Fact]
+    public void SkillEvent_CarriesTrueDamage()
+    {
+        var json = Serialize(new SkillEvent(0, CombatSide.Player, "poison", "毒", Level: 1, ManaPointsAfter: 10, Heal: 0, Damage: 8, OpponentHealthPointsAfter: 40,
+            Lasting: true, TrueDamage: true));
+
+        Assert.True(json.GetProperty("trueDamage").GetBoolean());
     }
 
     [Fact]

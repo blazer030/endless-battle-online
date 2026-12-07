@@ -320,6 +320,32 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(body.TryGetProperty("offline", out _));
     }
 
+    // 規格「Attack events carry one entry per part」：每份有種類、命中、暴擊、抵抗與傷害，合計是事件的 damage；戰士只有一份物理
+    [Fact]
+    public async Task Advance_AttackEventsCarryParts()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(30));
+
+        var body = await AdvanceAsync(client);
+
+        var playerAttacks = EventsOfType(body, "attack")
+            .Where(attack => attack.GetProperty("attacker").GetString() == "Player" && !attack.GetProperty("stunned").GetBoolean())
+            .ToList();
+        Assert.NotEmpty(playerAttacks);
+        Assert.All(playerAttacks, attack =>
+        {
+            var part = Assert.Single(attack.GetProperty("parts").EnumerateArray());
+            Assert.Equal("Physical", part.GetProperty("kind").GetString());
+            Assert.Equal(JsonValueKind.False, part.GetProperty("resisted").ValueKind);
+            Assert.True(part.TryGetProperty("hit", out _));
+            Assert.True(part.TryGetProperty("critical", out _));
+            Assert.Equal(attack.GetProperty("damage").GetInt32(), part.GetProperty("damage").GetInt32());
+            Assert.DoesNotContain(new[] { "kind", "hit", "critical" }, name => attack.TryGetProperty(name, out _));
+        });
+    }
+
     [Fact]
     public async Task Advance_EventsUseCompleteNames()
     {
