@@ -1,0 +1,48 @@
+using System.Text.Json;
+using EndlessBattle.Application.Balance;
+using EndlessBattle.Infrastructure.Balance;
+using EndlessBattle.Tests.Support;
+
+namespace EndlessBattle.Tests.Infrastructure;
+
+public sealed class FileBalanceBaselineStoreTests : IDisposable
+{
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    private readonly string directory = Path.Combine(Path.GetTempPath(), $"ebo-baseline-{Guid.NewGuid():N}");
+
+    private string File => Path.Combine(directory, "balance-baseline", "report.json");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(directory))
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Load_ReturnsNullWhenTheFileIsMissing()
+    {
+        var store = new FileBalanceBaselineStore(File);
+
+        Assert.Null(await store.LoadAsync(CancellationToken));
+    }
+
+    [Fact]
+    public async Task SaveThenLoad_ReturnsTheSameBaseline()
+    {
+        var service = new BalanceReportService();
+        var baseline = new BalanceBaseline(
+            new DateTimeOffset(2026, 12, 7, 3, 4, 5, TimeSpan.Zero),
+            Max: service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.Max, DuelsPerMonster: 2)),
+            First: service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.First, DuelsPerMonster: 2)));
+        var store = new FileBalanceBaselineStore(File);
+
+        await store.SaveAsync(baseline, CancellationToken);
+        var loaded = await new FileBalanceBaselineStore(File).LoadAsync(CancellationToken);
+
+        Assert.NotNull(loaded);
+        Assert.Equal(JsonSerializer.Serialize(baseline), JsonSerializer.Serialize(loaded));
+    }
+}

@@ -1,6 +1,7 @@
 using EndlessBattle.Application.Admin.Content;
 using EndlessBattle.Application.Accounts;
 using EndlessBattle.Application.Admin;
+using EndlessBattle.Application.Balance;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
@@ -12,6 +13,7 @@ using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Rest;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Application.World;
+using EndlessBattle.Infrastructure.Balance;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Infrastructure.Randomness;
@@ -42,6 +44,9 @@ public static class DependencyInjection
             Path.GetFullPath(Path.Combine(contentRootPath, contentDirectory)),
             Path.GetFullPath(Path.Combine(contentRootPath, draftDirectory)));
         services.AddSingleton<IContentDraftStore>(draftStore);
+        var baselineFile = configuration["Admin:BaselineFile"]
+            ?? throw new InvalidOperationException("缺少設定 Admin:BaselineFile");
+        services.AddSingleton<IBalanceBaselineStore>(new FileBalanceBaselineStore(Path.GetFullPath(Path.Combine(contentRootPath, baselineFile))));
         services.AddSingleton<IContentRecordStore<MonsterRecord>>(new CodecContentRecordStore<MonsterRecord>(draftStore, new MonsterCodec()));
         services.AddSingleton<IContentRecordStore<ItemRecord>>(new CodecContentRecordStore<ItemRecord>(draftStore, new ItemCodec()));
         services.AddSingleton<IContentRecordStore<JobRecord>>(new CodecContentRecordStore<JobRecord>(draftStore, new JobCodec()));
