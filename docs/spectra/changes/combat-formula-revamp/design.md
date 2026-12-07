@@ -58,7 +58,7 @@
 
 ### Claude 的決定：12 個職業的示意數字
 
-權重、物理比例、穩定度寫在 `jobs.json` 每個職業的 `damage` 物件：`{"weights": {"str": 1.2, "agi": 0.4}, "physical": 100, "stability": 75}`（沒寫的權重是 0；`physical` 是 0～100 的整數，魔法比例＝100−`physical`；`stability` 是 1～100）。數字是示意，之後用平衡報告調。
+權重、物理比例、穩定度寫在 `jobs.json` 每個職業的 `damage` 物件：`{"weights": {"strength": 1.2, "agility": 0.4}, "physical": 100, "stability": 75}`（沒寫的權重是 0；`physical` 是 0～100 的整數，魔法比例＝100−`physical`；`stability` 是 1～100）。數字是示意，之後用平衡報告調。
 
 | 職業 | 權重 | 物理比例 | 穩定度 |
 | --- | --- | --- | --- |
@@ -83,11 +83,11 @@
 
 ### Claude 的決定：怪物機械式對應
 
-`monsters.json` 的數值不動：`at`、`mat` 當物理、魔法傷害的上限，`df`、`mdf` 當物理、魔法護甲。怪物每次出手只打一份：物理上限≥魔法上限打物理，否則 80% 魔法、20% 物理（照現在的 `RoundResolver.ChooseKind`，改成比上限）。新增可選欄位 `physicalHit`、`physicalEvasion`、`magicHit`、`magicEvasion`、`stability`、`armorPenetration`，都沒寫時用預設。`MonsterFormula.Baseline` 的係數不動。強度重調另開變更。
+`monsters.json` 的數值不動，鍵改名（見「內容檔的鍵與值用完整名稱」）：原本的 `at`、`mat` 改叫 `physicalDamage`、`magicDamage`，當物理、魔法傷害的上限；`df`、`mdf` 改叫 `physicalArmor`、`magicArmor`。怪物每次出手只打一份：物理上限≥魔法上限打物理，否則 80% 魔法、20% 物理（照現在的 `RoundResolver.ChooseKind`，改成比上限）。新增可選欄位 `physicalHit`、`physicalEvasion`、`magicHit`、`magicEvasion`、`stability`、`armorPenetration`，都沒寫時用預設。`MonsterFormula.Baseline` 的係數不動。強度重調另開變更。
 
 ### Claude 的決定：技能效果對應到新數值
 
-資料不重寫，只改種類名稱與套用的位置。`skills.json` 的 `stat` 與 `basis` 值跟著改名（內容檔用小駝峰）。
+資料不重寫，只改種類名稱與套用的位置。`skills.json` 的 `stat` 與 `basis` 值跟著改名（值首字大寫，例如 `PhysicalDamage`；下表左欄是改名前的種類，右欄的新名稱在內容檔裡都首字大寫）。
 
 | 現在 | 改成 | 套用方式 |
 | --- | --- | --- |
@@ -117,10 +117,41 @@
 ### Claude 的決定：名稱與 API 欄位
 
 - 角色 `stats`：`strength`、`intelligence`、`agility`、`spirit`、`physicalDamage`、`magicDamage`、`physicalArmor`、`magicArmor`、`physicalHit`、`physicalEvasion`、`magicHit`、`magicEvasion`、`maxHealthPoints`、`maxManaPoints`。`physicalDamage`、`magicDamage` 是上限。
-- 道具加成（遊戲 API 與後台 API）：`attack`→`physicalAttack`、`defense`→`physicalArmor`、`magicDefense`→`magicArmor`，`magicAttack` 不變，多 `armorPenetration`。內容檔的鍵 `at`、`mat`、`df`、`mdf` 不改（內容檔本來就用縮寫），穿甲用 `armorPenetration`。
+- 道具加成（遊戲 API 與後台 API）：`attack`→`physicalAttack`、`defense`→`physicalArmor`、`magicDefense`→`magicArmor`，`magicAttack` 不變，多 `armorPenetration`。內容檔的鍵跟著改成同樣的名稱（見下一節）。
 - 存在資料庫的精鍊、魔石 JSON（`EnhancementJson`）鍵不改，多 `armorPenetration`。
 - 攻擊事件：`parts` 陣列，每份有 `kind`（`Physical`／`Magic`）、`hit`、`critical`、`damage`；事件保留合計的 `damage` 與 `targetHealthPointsAfter`，原本事件上的 `kind`、`hit`、`critical` 移除。技能事件多 `trueDamage`（布林）標示持續傷害與直接扣血。
 - 冒險設定：`attack` 從請求與回應移除。資料表欄位留著不讀不寫（刪欄位要另外問使用者）。
+
+### Claude 的決定：內容檔的鍵與值用完整名稱
+
+使用者 2026-12-07 的決定：內容檔也改成完整名稱；內容會留在專案的 JSON，不搬進資料庫，所以值得把檔案本身整理好。以下的對照是 Claude 定的，原則是「跟後台紀錄、遊戲 API 用同一個字」。先做、單獨成一組結構性任務（數值與行為不變），後面的任務都在新名稱上進行。
+
+鍵（所有內容檔，含巢狀的 `bonus`、`refine`、`stone.fixed／min／max`、`requires`、`growth`、`start`、`weights`）：
+
+| 舊 | 新 | 出現在 |
+| --- | --- | --- |
+| `str`、`smart`、`agi` | `strength`、`intelligence`、`agility` | 道具、職業、怪物（`spirit` 不變） |
+| `hp`、`sp` | `healthPoints`、`manaPoints` | 職業成長與起始值、怪物 |
+| `hpMax` | `maxHealthPoints` | 道具加成、精鍊、魔石 |
+| `supplyHp`、`supplySp` | `supplyHealthPoints`、`supplyManaPoints` | 道具 |
+| `at`、`mat`、`df`、`mdf`（道具） | `physicalAttack`、`magicAttack`、`physicalArmor`、`magicArmor` | 道具加成、精鍊、魔石 |
+| `at`、`mat`、`df`、`mdf`（怪物） | `physicalDamage`、`magicDamage`、`physicalArmor`、`magicArmor` | 怪物（怪物沒有武器，這兩個數字就是傷害上限） |
+| `jobExp` | `jobExperience` | 怪物 |
+| `meet` | `encounterRate` | 怪物（後台紀錄已經叫這個名字） |
+| `topr` | `dropRarity` | 怪物掉落（同上） |
+| `expPercent` | `experiencePercent` | 傭兵 |
+
+SP 在程式與 API 一直叫 `manaPoints`，內容檔跟著用，畫面上的名稱仍是 SP。`npc`、`id`、其餘已經是完整字詞的鍵不動。
+
+值：`mainStat` 的 `str`／`smart`／`agi`／`spirit` 改 `Strength`／`Intelligence`／`Agility`／`Spirit`；`skills.json` 的 `stat`、`basis` 值首字大寫（`agility`→`Agility`、`hitRate`→`HitRate`…），戰鬥數值的新名稱在第 4 組的技能任務再換；密藥與房型的 `kind`：`Exp`→`Experience`、`JobExp`→`JobExperience`。
+
+不改的：
+- 道具 `element`（`"1"`～`"6"`、`"None"`）與精鍊石 `kind`（1～18）是原版的編號，不是縮寫，這次不動。
+- 存在資料庫的精鍊、魔石 JSON（`EnhancementJson`）的鍵不改：那是玩家資料，改名要寫資料轉換的 migration，另外處理。
+- 後台紀錄與遊戲 API 的欄位名不因這一組而變（怪物紀錄的 `attack`→`physicalDamage` 等在第 5 組才改）。
+- `scripts/import-wog45.py`：從第二段起就寫不出現行格式（內容已經手改過），這次不修；規格 `wog-content-import` 說內容由它產生的那一句已不符現況，列為待辦另外處理。
+
+舊鍵、舊值不做相容：載入時直接失敗並指出檔案與鍵。`backend/content-draft/` 若有未發布的舊格式草稿要先發布或捨棄。試算表工具 `tools/content-sheet` 的欄名跟著鍵走；改名前匯出的試算表不能再匯入（工具本來就會擋內容檔已變更的情況）。
 
 ### Claude 的決定：平衡報告的基準
 
@@ -143,14 +174,14 @@
 
 - `jobs.json` 每個職業必須有 `damage`（見上表的形狀）；缺少、權重全為 0、`physical` 不在 0～100、`stability` 不在 1～100 時載入失敗並指出職業。
 - `monsters.json` 的新欄位都是可選；`stability` 不在 1～100、`armorPenetration` 不在 0～100 時載入失敗。
-- `skills.json` 出現舊的種類名稱（`attack`、`magicAttack`、`defense`、`magicDefense`、`physicalCriticalCap`、`magicCriticalCap`）或 `chanceByStat` 時載入失敗。
+- `skills.json` 出現舊的種類名稱（`Attack`、`MagicAttack`、`Defense`、`MagicDefense`、`PhysicalCriticalCap`、`MagicCriticalCap`）或 `chanceByStat` 時載入失敗。
 - API 欄位照「名稱與 API 欄位」一節；兩份 OpenAPI 文件與兩個 `schema.ts` 重新產生。
 
 **硬規則**
 
 - 規則 1、2：算式全部在 Domain；Api 只把結果轉成回應。
 - 規則 3、4：不新增 migration、不動 scaffold 產生檔。
-- 規則 6：內容只改 `backend/content/jobs.json`、`skills.json` 與 `EndlessBattle.Tests/TestContent/`。
+- 規則 6：內容檔全部改鍵名與列舉值（數值不變），`jobs.json` 加傷害設定、`skills.json` 改種類名稱並拿掉假死的特例；`EndlessBattle.Tests/TestContent/` 同步。
 - 前端規則 3、9、admin 規則 6：顏色只加在 `theme.css` 的變數；`schema.ts` 只用 `pnpm generate:api` 產生。
 
 **驗收**

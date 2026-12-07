@@ -10,6 +10,7 @@
 - **命中**改比命中值與迴避值（物理看敏捷、魔法看精神），魔法不再必中；**暴擊**、**先攻**、**逃跑**、**抵抗異常狀態**都改成依雙方能力比例的新算式。
 - **真實傷害**：持續傷害（施毒）與直接扣血（星芒）不看護甲；持續傷害會被精神抵抗減少。
 - **BREAKING** 冒險設定的「攻擊方式」拿掉（`PUT /api/characters/me/settings` 不再收 `attack`，錯誤代碼 `invalidAttack` 移除）。推翻裁定彙整「Task 3：冒險設定與逃跑」裡「未定義的攻擊方式回 400 `invalidAttack`」與逃跑率固定 10% 的照搬；推翻計畫 6 的「依 WOG 傷害公式 `A·(A/D)−D` 校準」。
+- **內容檔改用完整名稱**：`backend/content/*.json` 的縮寫鍵（`at`、`mdf`、`str`、`hp`、`topr`…）與縮寫的列舉值改成跟後台紀錄、遊戲 API 同一套字；數值與行為不變，最先做。舊名稱不相容，載入時直接失敗。
 - **BREAKING** 名稱：裝備、魔石、精鍊石上的屬性叫物理攻擊、魔法攻擊、物理護甲、魔法護甲；角色的戰鬥數值叫物理傷害、魔法傷害、物理護甲、魔法護甲、物理命中、物理迴避、魔法命中、魔法迴避。遊戲 API 與後台 API 的欄位跟著改名（`attack`→`physicalAttack`、`defense`→`physicalArmor`、`magicDefense`→`magicArmor`；角色 `stats` 改成八項加 HP、SP 上限）。
 - **BREAKING** 戰鬥事件：一次攻擊改成帶一到兩份傷害（物理、魔法各自的命中、暴擊、傷害），持續傷害與直接扣血標成真實傷害。
 - **技能**：76 招的資料不重寫，只把效果對應到新數值（對應表在 design.md）；「假死」看智力加減暈眩機率的特例拿掉，異常狀態一律用精神抵抗。
@@ -50,8 +51,8 @@
 - Infrastructure：`backend/EndlessBattle.Infrastructure/Content/`（內容載入與驗證）、`Persistence/`（冒險設定的攻擊方式不再讀寫、`EnhancementJson`）、`Balance/`。
 - Api：角色、背包、商店、鐵舖、冒險、設定、公開職業資料的回應型別；`Endpoints/Admin/`；`backend/openapi/` 兩份文件。
 - Tests：`backend/EndlessBattle.Tests/Domain/Battle/`、`Domain/Skills/`、`Content/BalanceTests.cs`、Api 與 Application 的對應測試。
-- content：`backend/content/jobs.json`（12 個職業加三組設定）、`skills.json`（能力種類改名、假死拿掉特例）、`monsters.json` 與 `items.json` 不改數值；`EndlessBattle.Tests/TestContent/` 同步。
+- content：`backend/content/*.json` 的縮寫鍵與列舉值全部改成完整名稱（數值不變）；`jobs.json`（12 個職業加三組設定）、`skills.json`（能力種類改名、假死拿掉特例）；`monsters.json` 與 `items.json` 不改數值；`EndlessBattle.Tests/TestContent/` 同步。`tools/content-sheet` 的欄名跟著改。
 - db：不新增 migration。
 - frontend：`frontend/src/api/`（schema 重新產生、轉換層）、`src/game/`（戰鬥事件、設定、角色數值）、`src/ui/` 的角色頁、背包、商店、鐵舖、冒險頁；`src/ui/theme.css` 可能新增傷害數字的顏色變數。
 - admin：`admin/src/content/jobs/`、`monsters/`、`items/`、`skills/` 的表單與 `admin/src/api/schema.ts`。
-- tools：`tools/content-sheet` 的欄位由內容檔推導，預期不用改，匯出匯入來回要驗證。
+- tools：`tools/content-sheet` 的欄位由內容檔推導，測試裡寫死的舊鍵要更新，匯出匯入來回要驗證。

@@ -210,7 +210,7 @@ Damage over time and damage that removes a percent of the opponent's current HP 
 
 ### Requirement: Monsters use the same formulas with their content values
 
-A monster's physical and magic damage maximums SHALL be its content attack and magic attack, its minimums SHALL be the maximums × its stability (70 when its content gives none), and its physical and magic armor SHALL be its content defense and magic defense. Each monster strike SHALL have one part: physical when its physical maximum is at least its magic maximum, otherwise magic with 80% chance and physical with 20%. Monster content MAY give `physicalHit`, `physicalEvasion`, `magicHit`, `magicEvasion`, `stability` (1 to 100) and `armorPenetration` (0 to 100); loading SHALL fail, naming the monster, when stability or armor penetration is out of range.
+A monster's physical and magic damage maximums SHALL be its content `physicalDamage` and `magicDamage`, its minimums SHALL be the maximums × its stability (70 when its content gives none), and its physical and magic armor SHALL be its content `physicalArmor` and `magicArmor`. Each monster strike SHALL have one part: physical when its physical maximum is at least its magic maximum, otherwise magic with 80% chance and physical with 20%. Monster content MAY give `physicalHit`, `physicalEvasion`, `magicHit`, `magicEvasion`, `stability` (1 to 100) and `armorPenetration` (0 to 100); loading SHALL fail, naming the monster, when stability or armor penetration is out of range.
 
 #### Scenario: A monster without the new fields
 
@@ -227,22 +227,22 @@ A monster's physical and magic damage maximums SHALL be its content attack and m
 
 ### Requirement: Skill effects apply to the new battle values
 
-Skill content SHALL name battle values as `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `physicalCriticalDamage` and `magicCriticalDamage`; loading SHALL fail when a skill uses `attack`, `magicAttack`, `defense`, `magicDefense`, `physicalCriticalCap` or `magicCriticalCap`. Effects SHALL apply as follows:
+Skill content SHALL name battle values as `PhysicalDamage`, `MagicDamage`, `PhysicalArmor`, `MagicArmor`, `PhysicalCriticalDamage` and `MagicCriticalDamage`; loading SHALL fail when a skill uses `Attack`, `MagicAttack`, `Defense`, `MagicDefense`, `PhysicalCriticalCap` or `MagicCriticalCap`. Effects SHALL apply as follows:
 
 | Effect | Applies to |
 | --- | --- |
-| `physicalDamage` / `magicDamage` percent | multiplies that part's maximum and minimum |
-| `physicalDamage` / `magicDamage` amount or scaling | adds to that part's maximum; the minimum is the new maximum × stability |
-| `physicalArmor` / `magicArmor` | changes that armor |
-| `agility` / `spirit` | changes the stat, and with it the hit and evasion values, initiative, critical chance and resistance |
-| `hitRate` / `evasion` | percentage points on the hit chance of both parts |
-| `physicalCriticalChance` / `magicCriticalChance` | percentage points on that part's critical chance |
-| `physicalCriticalDamage` / `magicCriticalDamage` | percentage points on that part's critical damage |
+| `PhysicalDamage` / `MagicDamage` percent | multiplies that part's maximum and minimum |
+| `PhysicalDamage` / `MagicDamage` amount or scaling | adds to that part's maximum; the minimum is the new maximum × stability |
+| `PhysicalArmor` / `MagicArmor` | changes that armor |
+| `Agility` / `Spirit` | changes the stat, and with it the hit and evasion values, initiative, critical chance and resistance |
+| `HitRate` / `Evasion` | percentage points on the hit chance of both parts |
+| `PhysicalCriticalChance` / `MagicCriticalChance` | percentage points on that part's critical chance |
+| `PhysicalCriticalDamage` / `MagicCriticalDamage` | percentage points on that part's critical damage |
 | bonus damage `Physical` / `Magic` | added to that part's damage before armor, only when the part hits |
 | bonus damage `Any` | split between the parts by the attacker's physical share; a monster gives all of it to the part it strikes with |
 | multi-hit `Physical` / `Magic` | that part strikes the given number of times |
 | damage reduction | multiplies the part's damage after armor |
-| scaling basis `physicalDamage` / `magicDamage` / `physicalArmor` | the caster's maximum of that part, or that armor |
+| scaling basis `PhysicalDamage` / `MagicDamage` / `PhysicalArmor` | the caster's maximum of that part, or that armor |
 
 Element multipliers SHALL multiply each part's damage before armor. Elixir and lodging buffs SHALL keep their kinds: `Attack` multiplies the physical maximum, `Magic` the magic maximum, `Defense` the physical armor and `MagicDefense` the magic armor.
 
@@ -250,7 +250,7 @@ Element multipliers SHALL multiply each part's damage before armor. Elixir and l
 
 ##### Example: 爆氣 level 10
 
-- **GIVEN** a 戰士 whose physical part is 158 to 210 and an active `physicalDamage` +10%
+- **GIVEN** a 戰士 whose physical part is 158 to 210 and an active `PhysicalDamage` +10%
 - **WHEN** it strikes
 - **THEN** the part is rolled from 174 to 231
 
@@ -262,7 +262,7 @@ Element multipliers SHALL multiply each part's damage before armor. Elixir and l
 
 #### Scenario: Old value names are rejected
 
-- **WHEN** a skill effect uses stat `attack` or `physicalCriticalCap`
+- **WHEN** a skill effect uses stat `attack` or `PhysicalCriticalCap`
 - **THEN** loading throws a `GameContentException` that names the skill
 
 #### Scenario: Official skills keep their numbers
