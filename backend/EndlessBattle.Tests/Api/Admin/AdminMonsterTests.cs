@@ -42,6 +42,29 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.False(monster.TryGetProperty("at", out _));
     }
 
+    // 內容檔改用完整鍵名後，後台紀錄的欄位名不變；原樣存回時草稿寫出新鍵、數值相同
+    [Fact]
+    public async Task AdminMonster_RecordKeepsItsFieldNamesAfterTheContentRename()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "monster-1");
+        Assert.Equal((19, 15, 8, 5, 32, 100), ((int)monster["attack"]!, (int)monster["magicAttack"]!, (int)monster["defense"]!,
+            (int)monster["magicDefense"]!, (int)monster["hitPoints"]!, (int)monster["skillPoints"]!));
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var entry = Assert.Single(ReadDraft(directories, "monsters.json").Split('\n'), line => line.Contains("\"id\": \"monster-1\","));
+        Assert.Contains(
+            "\"healthPoints\": 32, \"manaPoints\": 100, \"physicalDamage\": 19, \"magicDamage\": 15, \"physicalArmor\": 8, \"magicArmor\": 5, \"agility\": 2",
+            entry);
+        Assert.Contains("\"jobExperience\": 1, \"encounterRate\": 0", entry);
+        Assert.Contains("{\"itemId\": \"item-204\", \"dropRarity\": 90}", entry);
+        Assert.Contains("\"strength\": 12, \"intelligence\": 10", entry);
+    }
+
     [Fact]
     public async Task Monsters_ListNpcFields()
     {
