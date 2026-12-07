@@ -15,6 +15,8 @@ public static class CombatFormulas
 {
     public const int PhysicalCriticalDamage = 150;
     public const int MagicCriticalDamage = 130;
+    public const double ArmorCoefficient = 1;
+    public const double MaximumArmorReduction = 0.9;
 
     public static DamageProfile Damage(BaseStats effectiveStats, JobDamage job, int physicalAttack, int magicAttack)
     {
@@ -39,6 +41,16 @@ public static class CombatFormulas
 
         var criticalDamage = (kind == AttackKind.Physical ? PhysicalCriticalDamage : MagicCriticalDamage) + criticalDamageBonus;
         return Round(range.Maximum * criticalDamage / 100.0);
+    }
+
+    // 減傷＝護甲÷（護甲＋係數×傷害），上限 90%；穿甲先打折護甲；命中的一份至少 1
+    public static int Mitigate(int damage, int armor, int armorPenetration)
+    {
+        var effectiveArmor = armor * (1 - armorPenetration / 100.0);
+        var reduction = effectiveArmor <= 0
+            ? 0
+            : Math.Min(MaximumArmorReduction, effectiveArmor / (effectiveArmor + ArmorCoefficient * damage));
+        return Math.Max(1, Round(damage * (1 - reduction)));
     }
 
     private static DamageRange? Part(double baseDamage, double multiplier, int equipmentAttack, int stability)

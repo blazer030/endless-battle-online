@@ -89,4 +89,18 @@ public class CombatFormulasTests
         Assert.Equal(expected, damage);
         Assert.Equal(0, random.Consumed);
     }
+
+    [Theory]
+    [InlineData(0, 200, 0, 200)]
+    [InlineData(1000, 200, 0, 33)]
+    [InlineData(1000, 1000, 0, 500)]
+    [InlineData(1000, 5000, 0, 4167)]
+    [InlineData(4000, 1000, 0, 200)]
+    [InlineData(20000, 1000, 0, 100)]
+    [InlineData(1000, 1000, 50, 667)]
+    [InlineData(100000, 3, 0, 1)]
+    public void Mitigation_FollowsTheTable(int armor, int damage, int penetration, int expected)
+    {
+        Assert.Equal(expected, CombatFormulas.Mitigate(damage, armor, penetration));
+    }
 }
