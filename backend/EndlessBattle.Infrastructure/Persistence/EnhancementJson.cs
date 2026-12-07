@@ -37,6 +37,10 @@ internal static class EnhancementJson
     {
         private const int HealthPointsPerLife = 25;
 
+        // 後來加的：沒有的舊資料讀成 0；是 0 時不寫，既有資料的形狀不變
+        [JsonPropertyName("armorPenetration"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int ArmorPenetration { get; init; }
+
         [JsonPropertyName("life"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? EarlierLife { get; init; }
 
@@ -50,7 +54,10 @@ internal static class EnhancementJson
         public int? EarlierFaith { get; init; }
 
         public static StoredStatBonus From(StatBonus bonus) => new(
-            bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints);
+            bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints)
+        {
+            ArmorPenetration = bonus.ArmorPenetration,
+        };
 
         public StatBonus ToDomain() => new(
             Str,
@@ -61,7 +68,8 @@ internal static class EnhancementJson
             Mat,
             Df + (EarlierVitality ?? 0),
             Mdf + (EarlierFaith ?? 0),
-            HpMax + (EarlierLife ?? 0) * HealthPointsPerLife);
+            HpMax + (EarlierLife ?? 0) * HealthPointsPerLife,
+            ArmorPenetration);
     }
 
     private sealed record StoredSocket(

@@ -9,7 +9,7 @@
 
 - [x] 2.1 職業有傷害設定（需求「Jobs define how damage is built」、design「Claude 的決定：12 個職業的示意數字」）：`JobDefinition` 多傷害權重、物理加乘、魔法加乘、穩定度，`jobs.json` 與 `TestContent` 的職業都加上 `damage`，缺少或超出範圍時載入失敗並指出職業。先寫失敗測試 `OfficialJobs_HaveTheDamageSettingsOfTheTable` 與 `Load_RejectsAJobWithoutDamageSettings`（缺少、權重全 0、兩個加乘都 0、加乘 −0.1、穩定度 0 各一例），再實作。驗收：兩條測試通過、後端全部測試綠。 [after: 1.4]
 - [x] 2.2 怪物有可選的戰鬥欄位（需求「Monsters use the same formulas with their content values」的載入部分、design「Claude 的決定：怪物機械式對應」）：`MonsterDefinition` 多 `Hit`、`Evasion`、`Stability`、`ArmorPenetration`（都可為空），穩定度不在 1～100 或穿甲不在 0～100 時載入失敗。先寫 `Load_ReadsOptionalMonsterCombatFields` 與 `Load_RejectsOutOfRangeMonsterCombatFields`。`monsters.json` 不改。
-- [ ] 2.3 道具與強化資料有穿甲（需求「Armor reduces each part by its own damage」的來源部分）：道具加成、精鍊、魔石可以帶 `armorPenetration`，`EquipmentBonus` 合計它，`EnhancementJson` 讀寫它且舊資料照常讀回。先寫 `EquipmentBonus_SumsArmorPenetration` 與 `StoredBonus_WithoutArmorPenetration_ReadsAsZero`。`items.json` 不改。
+- [x] 2.3 道具與強化資料有穿甲（需求「Armor reduces each part by its own damage」的來源部分）：道具加成、精鍊、魔石可以帶 `armorPenetration`，`EquipmentBonus` 合計它，`EnhancementJson` 讀寫它且舊資料照常讀回。先寫 `EquipmentBonus_SumsArmorPenetration` 與 `StoredBonus_WithoutArmorPenetration_ReadsAsZero`。`items.json` 不改。
 
 ## 3. 新算式（先加在旁邊，戰鬥還沒用）
 

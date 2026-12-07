@@ -1606,7 +1606,8 @@ public sealed class JsonGameContent : IGameContent
             ? new RefineStoneSpec(
                 spec.Level, spec.Kind,
                 ToRange(spec.PhysicalAttack), ToRange(spec.MagicAttack), ToRange(spec.PhysicalArmor), ToRange(spec.MagicArmor),
-                ToRange(spec.Strength), ToRange(spec.Intelligence), ToRange(spec.Agility), ToRange(spec.Spirit), ToRange(spec.MaxHealthPoints))
+                ToRange(spec.Strength), ToRange(spec.Intelligence), ToRange(spec.Agility), ToRange(spec.Spirit), ToRange(spec.MaxHealthPoints),
+                ToRange(spec.ArmorPenetration))
             : null;
         var stone = entry.Stone is { } stoneEntry
             ? new StoneSpec(
@@ -1805,16 +1806,27 @@ public sealed class JsonGameContent : IGameContent
         int[]? Intelligence,
         int[]? Agility,
         int[]? Spirit,
-        int[]? MaxHealthPoints) : StatKeysEntry;
+        int[]? MaxHealthPoints,
+        int[]? ArmorPenetration) : StatKeysEntry;
 
     private sealed record StoneEntry(bool Random, StatBonusEntry? Fixed, StatBonusEntry? Min, StatBonusEntry? Max, int BoxClass = 0);
 
     // 內容檔的能力鍵是儲存格式，與 Domain 的命名脫鉤；省略的能力為 0
     private sealed record StatBonusEntry(
-        int Strength, int Intelligence, int Agility, int Spirit, int PhysicalAttack, int MagicAttack, int PhysicalArmor, int MagicArmor, int MaxHealthPoints)
+        int Strength,
+        int Intelligence,
+        int Agility,
+        int Spirit,
+        int PhysicalAttack,
+        int MagicAttack,
+        int PhysicalArmor,
+        int MagicArmor,
+        int MaxHealthPoints,
+        int ArmorPenetration)
         : StatKeysEntry
     {
-        public StatBonus ToDomain() => new(Strength, Intelligence, Agility, Spirit, PhysicalAttack, MagicAttack, PhysicalArmor, MagicArmor, MaxHealthPoints);
+        public StatBonus ToDomain() =>
+            new(Strength, Intelligence, Agility, Spirit, PhysicalAttack, MagicAttack, PhysicalArmor, MagicArmor, MaxHealthPoints, ArmorPenetration);
     }
 
     private sealed record StatRequirementEntry(int Strength, int Intelligence, int Agility, int Spirit) : StatKeysEntry

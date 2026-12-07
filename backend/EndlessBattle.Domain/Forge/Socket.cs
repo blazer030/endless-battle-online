@@ -83,7 +83,9 @@ public static class Socket
         PhpRandom.Between(random, min.MagicAttack, max.MagicAttack),
         PhpRandom.Between(random, min.Defense, max.Defense),
         PhpRandom.Between(random, min.MagicDefense, max.MagicDefense),
-        PhpRandom.Between(random, min.MaxHealthPoints, max.MaxHealthPoints));
+        PhpRandom.Between(random, min.MaxHealthPoints, max.MaxHealthPoints),
+        // 穿甲是後來加的：上下限相同（多半都是 0）時不擲，不改變其他魔石的擲骰順序
+        min.ArmorPenetration == max.ArmorPenetration ? min.ArmorPenetration : PhpRandom.Between(random, min.ArmorPenetration, max.ArmorPenetration));
 
     private static IReadOnlyList<string> InsertReasons(InventoryEntry equipment, int hole, ItemDefinition stone)
     {

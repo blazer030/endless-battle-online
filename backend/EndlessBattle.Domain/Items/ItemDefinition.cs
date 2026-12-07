@@ -12,7 +12,8 @@ public sealed record StatBonus(
     int MagicAttack,
     int Defense,
     int MagicDefense,
-    int MaxHealthPoints = 0)
+    int MaxHealthPoints = 0,
+    int ArmorPenetration = 0)
 {
     public static StatBonus Zero { get; } = new(0, 0, 0, 0, 0, 0, 0, 0);
 
@@ -32,7 +33,8 @@ public sealed record StatBonus(
         left.MagicAttack + right.MagicAttack,
         left.Defense + right.Defense,
         left.MagicDefense + right.MagicDefense,
-        left.MaxHealthPoints + right.MaxHealthPoints);
+        left.MaxHealthPoints + right.MaxHealthPoints,
+        left.ArmorPenetration + right.ArmorPenetration);
 }
 
 // 裝備需求只比對這四項裸點
@@ -53,7 +55,8 @@ public sealed record RefineStoneSpec(
     StatRange? Intelligence,
     StatRange? Agility,
     StatRange? Spirit,
-    StatRange? MaxHealthPoints = null);
+    StatRange? MaxHealthPoints = null,
+    StatRange? ArmorPenetration = null);
 
 // 固定魔石取 Fixed；隨機魔石鑲嵌當下各能力在 [Min, Max] 擲骰。BoxClass 1～3 是魔石寶箱的等級，0 不會從寶箱出現
 public sealed record StoneSpec(bool Random, StatBonus Fixed, StatBonus? Min, StatBonus? Max, int BoxClass = 0);

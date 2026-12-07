@@ -40,6 +40,25 @@ public class EquipmentBonusTests
         Assert.Equal((42, 2, 400), (derived.Attack, derived.Defense, derived.MaxHealthPoints));
     }
 
+    // 穿甲：本體 10＋精鍊 5＋魔石 3
+    [Fact]
+    public void EquipmentBonus_SumsArmorPenetration()
+    {
+        var items = new[] { TestItems.Equipment("piercer", bonus: StatBonus.Zero with { ArmorPenetration = 10 }) }.ToDictionary(item => item.Id);
+        var loadout = new Loadout(new Dictionary<EquipmentSlot, InventoryEntry>
+        {
+            [EquipmentSlot.Weapon] = TestItems.Entry(1, "piercer") with
+            {
+                RefineLevel = 1,
+                RefineBonus = StatBonus.Zero with { ArmorPenetration = 5 },
+                Holes = 1,
+                Sockets = [new SocketedStone(1, "stone", StatBonus.Zero with { ArmorPenetration = 3 })],
+            },
+        }, SupplyQuantity: 0);
+
+        Assert.Equal(18, EquipmentBonusCalculator.Sum(loadout, id => items[id]).Total.ArmorPenetration);
+    }
+
     [Fact]
     public void Sum_EmptyLoadoutIsZero()
     {

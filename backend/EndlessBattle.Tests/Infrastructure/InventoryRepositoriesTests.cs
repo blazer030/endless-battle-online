@@ -340,6 +340,29 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
         Assert.Equal(ConvertedSocket, Assert.Single(entry.Sockets).Rolled);
     }
 
+    // 穿甲是後來加的：舊資料沒有這個鍵時讀成 0，有值時寫入再讀回不變
+    [Fact]
+    public async Task StoredBonus_WithoutArmorPenetration_ReadsAsZero()
+    {
+        var characterId = await CreateCharacterAsync();
+        await InsertEarlierEnhancementsAsync(characterId);
+        var entry = Assert.Single(await ListInventoryAsync(characterId));
+        Assert.Equal(0, entry.RefineBonus.ArmorPenetration);
+        Assert.Equal(0, Assert.Single(entry.Sockets).Rolled.ArmorPenetration);
+
+        var pierced = entry.RefineBonus with { ArmorPenetration = 7 };
+        SocketedStone[] sockets = [entry.Sockets[0] with { Rolled = entry.Sockets[0].Rolled with { ArmorPenetration = 3 } }];
+        await using (var context = database.CreateDbContext())
+        {
+            await new InventoryRepository(context, TestGameContent.Instance).UpdateEnhancementAsync(
+                characterId, entry.Id, entry.RefineLevel, pierced, sockets, entry.Holes, CancellationToken);
+        }
+
+        var stored = Assert.Single(await ListInventoryAsync(characterId));
+        Assert.Equal(7, stored.RefineBonus.ArmorPenetration);
+        Assert.Equal(3, Assert.Single(stored.Sockets).Rolled.ArmorPenetration);
+    }
+
     private static readonly string[] NewKeys = ["str", "smart", "agi", "spirit", "at", "mat", "df", "mdf", "hpMax"];
 
     private static string[] KeysOf(JsonNode? node) => [.. node!.AsObject().Select(pair => pair.Key).Order()];
