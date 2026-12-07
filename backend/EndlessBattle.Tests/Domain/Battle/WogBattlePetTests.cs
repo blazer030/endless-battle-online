@@ -128,11 +128,10 @@ public class WogBattlePetTests
     }
 
     // 寵物的暴擊比用本回合套用技能後的能力：欄位 1 加敏 lv5（玩家 agi 100 → 105）、欄位 2 降敵敏 lv5（怪 agi 100 → 95）。
-    // 技能前 r = (10+100)/(10+100) = 1 → 機率 10；技能後 r = 115/105 → 機率 10.95、倍率 1.314。
-    // 擲骰：兩個技能各擲發動 0.0；先攻 105 > 95 → 0.0 玩家先；玩家命中 105×125÷(105＋28.5) = 98.3，擲 0.99 落空；怪物命中 93.9，擲 0.99 落空；
-    // 寵物出擊 0.0、物理 0.0、命中 0.0、暴擊 0.095 → 10（技能後 10 < 10.95 暴擊；技能前 10 < 10 不成立）、傷害擲骰 0.0。
-    // Attack 30 × 1.314 = 39.43 對 df 6：259.10 − 6 = 253.10，比值 6.42 → rand(2,3) 擲 2，+1 → round(256.10) = 256。
-    // 時間：兩個技能 1.0、1.5，雙方出手 2.0、2.5，寵物 3.0
+    // 技能前（敏捷＋精神）110 對 110 → 機率 20；技能後 115 對 105 → 5＋115/220×30 = 20.68。
+    // 擲骰：兩個技能各擲發動 0.0；先攻 0.0 玩家先；玩家命中 105×125÷(105＋28.5) = 98.3，擲 0.99 落空；怪物命中 93.9，擲 0.99 落空；
+    // 寵物出擊 0.0、物理 0.0、命中 0.0、暴擊 0.205 → 20.5（技能後 < 20.68 暴擊；技能前 ≥ 20 不成立）。
+    // Attack 30 × 150% = 45 對 df 6：減 6/51 → 39.7 → 40。時間：兩個技能 1.0、1.5，雙方出手 2.0、2.5，寵物 3.0
     [Fact]
     public void Battle_PetAttackUsesPostSkillValues()
     {
@@ -143,23 +142,22 @@ public class WogBattlePetTests
         var monster = Monster(at: 0, df: 6, mdf: 4, agi: 100, au: 10);
 
         var outcome = WogBattle.Run(player, monster, playerPreferred: null, skills, supply: null,
-            new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.095, 0.0), Pet());
+            new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.205), Pet());
 
         Assert.Equal(
-            new PetAttackEvent(3.0, PetName, AttackKind.Physical, Hit: true, Critical: true, Damage: 256, TargetHealthPointsAfter: 744),
+            new PetAttackEvent(3.0, PetName, AttackKind.Physical, Hit: true, Critical: true, Damage: 40, TargetHealthPointsAfter: 960),
             outcome.Events.OfType<PetAttackEvent>().First());
     }
 
-    // 玩家 agi 12 > 9 → 70% 先攻。擲骰：先攻 0.0 玩家先；玩家命中 0.99 落空；怪物只有物理（不擲方式）命中 0.99 落空；
-    // 寵物：出擊 0.0 → 1 < 35；方式 rand(1,2) 依參數；命中 rand(1,3) 0.0 → 1 < 3；暴擊 0.99 → 100 不中；
-    // 物理 Attack 30 對 df 6：30·5 − 6 = 144，比值 4.8 → rand(1,2) 擲 0.0 → 1，再加 1 → 146；
-    // 魔法 Magic 20 對 mdf 4：20·5 − 4 = 96，同樣 +1 +1 → 98
+    // 擲骰：先攻 0.0 玩家先；玩家命中 0.99 落空；怪物只有物理（不擲方式）命中 0.99 落空；
+    // 寵物：出擊 0.0 → 1 < 35；方式 rand(1,2) 依參數；命中 rand(1,3) 0.0 → 1 < 3；暴擊 0.99 不中；不擲浮動。
+    // 物理 Attack 30 對 df 6：減 6/36 → 25；魔法 Magic 20 對 mdf 4：減 4/24 → 16.7 → 17
     [Theory]
-    [InlineData(0.0, AttackKind.Physical, 146)]
-    [InlineData(0.5, AttackKind.Magic, 98)]
-    public void Battle_PetAttackDealsRestoredDamage(double kindRoll, AttackKind kind, int damage)
+    [InlineData(0.0, AttackKind.Physical, 25)]
+    [InlineData(0.5, AttackKind.Magic, 17)]
+    public void Battle_PetAttackIsReducedByArmor(double kindRoll, AttackKind kind, int damage)
     {
-        var outcome = Run(Player(agi: 12), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, kindRoll, 0.0, 0.99, 0.0));
+        var outcome = Run(Player(agi: 12), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, kindRoll, 0.0, 0.99));
 
         Assert.Equal(
             new PetAttackEvent(PetAttackInFirstRound, PetName, kind, Hit: true, Critical: false, damage, TargetHealthPointsAfter: 1000 - damage),
@@ -180,25 +178,24 @@ public class WogBattlePetTests
         Assert.Equal(0, outcome.DamageDealtToMonster);
     }
 
-    // 暴擊比 r = (玩家 au 10 + agi 12) / (怪 au 6 + agi 9) = 22/15：機率 min(20, 14.67)、倍率 min(2, 1.76)。
-    // 0.135 → 14 < 14.67 暴擊：Attack 30 × 1.76 = 52.8，52.8·8.8 − 6 = 458.64，比值 8.69 → rand(2,4) 擲 0.0 → 2，+1 → round(461.64) = 462；
-    // 0.145 → 15 不暴擊 → 146
+    // 暴擊比（敏捷＋精神）：玩家 12＋10 = 22 對雪精 9＋6 = 15 → 5＋22/37×30 = 22.84%。
+    // 0.225 → 22.5 暴擊：30 × 150% = 45 對 df 6 → 39.7 → 40；0.235 → 23.5 不暴擊 → 25
     [Theory]
-    [InlineData(0.135, true, 462)]
-    [InlineData(0.145, false, 146)]
-    public void Battle_PetCriticalUsesAuAgiRatio(double criticalRoll, bool critical, int damage)
+    [InlineData(0.225, true, 40)]
+    [InlineData(0.235, false, 25)]
+    public void Battle_PetCriticalComparesAgilityPlusSpirit(double criticalRoll, bool critical, int damage)
     {
-        var outcome = Run(Player(agi: 12, au: 10), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, criticalRoll, 0.0));
+        var outcome = Run(Player(agi: 12, au: 10), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, criticalRoll));
 
         var attack = outcome.Events.OfType<PetAttackEvent>().Single();
         Assert.Equal((true, critical, damage), (attack.Hit, attack.Critical, attack.Damage));
     }
 
-    // 擲骰同 Battle_PetAttackDealsRestoredDamage（物理）：雪精只剩 5 HP，寵物 146 擊倒 → 玩家勝，傷害計入
+    // 擲骰同 Battle_PetAttackIsReducedByArmor（物理）：雪精只剩 5 HP，寵物 25 擊倒 → 玩家勝，傷害計入
     [Fact]
     public void Battle_PetKillWinsTheFight()
     {
-        var outcome = Run(Player(agi: 12), Sprite(hp: 5), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.99, 0.0));
+        var outcome = Run(Player(agi: 12), Sprite(hp: 5), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.99));
 
         Assert.Equal(
             new BattleEvent[]
@@ -206,13 +203,13 @@ public class WogBattlePetTests
                 new RoundEvent(1.0, 1),
                 TestAttacks.One(1.0, CombatSide.Player, AttackKind.Physical, hit: false, critical: false, damage: 0, elementMultiplier: 1.0, targetHealthPointsAfter: 5),
                 TestAttacks.One(1.5, CombatSide.Monster, AttackKind.Physical, hit: false, critical: false, damage: 0, elementMultiplier: 1.0, targetHealthPointsAfter: 100),
-                new PetAttackEvent(PetAttackInFirstRound, PetName, AttackKind.Physical, Hit: true, Critical: false, Damage: 146, TargetHealthPointsAfter: 0),
+                new PetAttackEvent(PetAttackInFirstRound, PetName, AttackKind.Physical, Hit: true, Critical: false, Damage: 25, TargetHealthPointsAfter: 0),
                 new DefeatEvent(PetAttackInFirstRound, CombatSide.Monster),
             },
             outcome.Events);
         Assert.Equal(CombatSide.Player, outcome.Winner);
         Assert.Equal(1, outcome.Rounds);
-        Assert.Equal(146, outcome.DamageDealtToMonster);
+        Assert.Equal(25, outcome.DamageDealtToMonster);
         Assert.Equal(0, outcome.Monster.HealthPoints);
     }
 
@@ -238,11 +235,11 @@ public class WogBattlePetTests
         Assert.True(before.Consumed > 10);
     }
 
-    // 寵物出手佔一個動作，接在雙方出手之後，下一回合再晚 0.5 秒。局面同 Battle_PetAttackDealsRestoredDamage（物理），雪精 1000 血打不倒
+    // 寵物出手佔一個動作，接在雙方出手之後，下一回合再晚 0.5 秒。局面同 Battle_PetAttackIsReducedByArmor（物理），雪精 1000 血打不倒
     [Fact]
     public void Pet_attack_follows_the_last_attack_by_half_a_second()
     {
-        var outcome = Run(Player(agi: 12), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.99, 0.0));
+        var outcome = Run(Player(agi: 12), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.99));
 
         Assert.Equal(
             [(typeof(RoundEvent), 1.0), (typeof(AttackEvent), 1.0), (typeof(AttackEvent), 1.5), (typeof(PetAttackEvent), 2.0), (typeof(RoundEvent), 2.5)],

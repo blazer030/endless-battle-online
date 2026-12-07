@@ -154,15 +154,15 @@ public class WogBattleMonsterSkillTests
         var reduction = Skill("魔力盾", [], new DamageReductionEffect(SkillAttackKind.Physical, 50, Rounds: 3));
         var pet = new PetCombatant("小雪", Attack: 100, Magic: 0, Guard: 500, Activation: 35);
 
-        // 擲骰：怪物施放 → 先攻玩家 → 玩家命中、不暴擊、傷害 → 怪物落空 → 寵物出擊、物理、命中、不暴擊、傷害
-        // 怪物物防 50：玩家 100 減傷 50/150 → 67
+        // 擲骰：怪物施放 → 先攻玩家 → 玩家命中、不暴擊、傷害 → 怪物落空 → 寵物出擊、物理、命中、不暴擊（寵物不擲傷害）
+        // 怪物物防 50：玩家與寵物的 100 都減傷 50/150 → 67
         var outcome = WogBattle.Run(Player(), Monster() with { PhysicalArmor = 50 }, null, [], null,
-            new ScriptedRandom(LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll),
+            new ScriptedRandom(LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, LastRoll, FirstRoll, FirstRoll, FirstRoll, NoCritical),
             pet, monsterSkills: [reduction]);
 
-        // 玩家 67 減半四捨五入 34；寵物 150 + 附加 1 = 151 減半四捨五入 76
+        // 兩者都是 67 減半四捨五入 34
         Assert.Equal(34, FirstAttackBy(outcome, CombatSide.Player).Damage);
-        Assert.Equal(76, outcome.Events.OfType<PetAttackEvent>().First().Damage);
+        Assert.Equal(34, outcome.Events.OfType<PetAttackEvent>().First().Damage);
     }
 
     [Fact]
