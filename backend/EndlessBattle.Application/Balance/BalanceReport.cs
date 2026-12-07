@@ -8,12 +8,13 @@ public enum BalanceSkillLevel
     Max,
 }
 
-// DuelsPerMonster：職業對照對每隻怪打幾場單挑
-public sealed record BalanceReportOptions(BalanceSkillLevel SkillLevel = BalanceSkillLevel.Max, int DuelsPerMonster = 100);
+// DuelsPerMonster：職業對照對每隻怪打幾場單挑；SensitivityDuelsPerMonster：能力敏感度的場數（正式內容要在 15 秒內算完，比職業對照少）
+public sealed record BalanceReportOptions(
+    BalanceSkillLevel SkillLevel = BalanceSkillLevel.Max, int DuelsPerMonster = 100, int SensitivityDuelsPerMonster = 50);
 
 // 報告採用的參考角色假設；和遊戲規則無關
 public sealed record BalanceAssumptions(
-    StatAllocation Allocation, int Seed, double SimulatedHours, int MaxReportedLevel, BalanceSkillLevel SkillLevel, int DuelsPerMonster, double StatIncrease);
+    StatAllocation Allocation, int Seed, double SimulatedHours, int MaxReportedLevel, BalanceSkillLevel SkillLevel, int DuelsPerMonster, int SensitivityDuelsPerMonster, double StatIncrease);
 
 // Required：該商店等級這項能力的最低需求，沒有需求時為 null；Level：達到需求的最低等級，超過上限時為 null
 public sealed record WearLevelCell(int ShopLevel, int? Required, int? Level);

@@ -255,6 +255,18 @@ public class BalanceReportServiceTests
         Assert.Equal(0.1, report.Assumptions.StatIncrease);
     }
 
+    // 敏感度的場數可以比職業對照少（執行時間）；職業對照不受影響
+    [Fact]
+    public void Sensitivities_UseTheirOwnDuelCount()
+    {
+        var same = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 3, SensitivityDuelsPerMonster: 3));
+        var fewer = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 3, SensitivityDuelsPerMonster: 1));
+
+        Assert.Equal(1, fewer.Assumptions.SensitivityDuelsPerMonster);
+        Assert.Equal(JsonSerializer.Serialize(same.Matchups), JsonSerializer.Serialize(fewer.Matchups));
+        Assert.NotEqual(JsonSerializer.Serialize(same.Sensitivities), JsonSerializer.Serialize(fewer.Sensitivities));
+    }
+
     // 規格 Example「relative change averaged over places」：A 地 100 → 110、B 地 50 → 60
     [Fact]
     public void Sensitivities_DamageChangeIsTheAverageRelativeChangeOverPlaces()

@@ -1289,6 +1289,8 @@ export interface components {
             skillLevel: components["schemas"]["BalanceSkillLevel"];
             /** Format: int32 */
             duelsPerMonster: number;
+            /** Format: int32 */
+            sensitivityDuelsPerMonster: number;
             /** Format: double */
             statIncrease: number;
         };
