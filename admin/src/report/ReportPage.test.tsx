@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { App } from "../App"
@@ -36,21 +37,150 @@ const reportWithWarriorLevel = (level: number): BalanceReport => ({
   sensitivities: [],
 })
 
+type Matchup = BalanceReport["matchups"][number]
+
+const plainMatchup = (jobId: string, jobName: string, values: Partial<Matchup>): Matchup => ({
+  placeId: 1,
+  placeName: "平原",
+  restricted: false,
+  level: 5,
+  jobId,
+  jobName,
+  equipmentShopLevels: [1, 1],
+  winRate: 0.5,
+  damagePerSecond: 10,
+  roundsSurvived: 8,
+  expPerHour: 1200,
+  ...values,
+})
+
+// 平原一列：戰士與術士；只有戰士的勝率由參數決定
+const reportWithWarriorWinRate = (winRate: number): BalanceReport => ({
+  ...reportWithWarriorLevel(8),
+  matchups: [
+    plainMatchup("warrior", "戰士", { winRate, damagePerSecond: 25 }),
+    plainMatchup("sorcerer", "術士", { winRate: 0.3, damagePerSecond: 31.5 }),
+  ],
+  sensitivities: [
+    {
+      jobId: "warrior",
+      jobName: "戰士",
+      stat: "strength",
+      damagePerSecondChange: 0.1,
+      roundsSurvivedChange: 0,
+      winRateChange: 0.02,
+    },
+  ],
+})
+
+const renderReportPage = () =>
+  render(
+    <MemoryRouter initialEntries={["/reports"]}>
+      <App />
+    </MemoryRouter>,
+  )
+
+const plainRow = () => screen.getByText("平原").closest("tr")!
+
 describe("ReportPage", () => {
+  it("shows the win rate pivot by default and switches metric", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
+    })
+
+    renderReportPage()
+
+    expect(await screen.findByText("60%")).toBeInTheDocument()
+    expect(within(plainRow()).getByText("30%")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText("每秒傷害"))
+
+    expect(within(plainRow()).getByText("25.0")).toBeInTheDocument()
+    expect(within(plainRow()).getByText("31.5")).toBeInTheDocument()
+  })
+
+  it("compares with the baseline when chosen", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.75),
+      "GET /admin/reports/baseline?skillLevel=Max": {
+        savedAt: "2026-12-07T03:04:05+00:00",
+        report: reportWithWarriorWinRate(0.6),
+      },
+    })
+
+    renderReportPage()
+    expect(await screen.findByText("75%")).toBeInTheDocument()
+
+    await userEvent.click(await screen.findByText("基準"))
+
+    const changed = await screen.findByText("60% → 75%")
+    expect(changed.closest("[data-changed]")).not.toBeNull()
+    expect(document.querySelectorAll("[data-changed]")).toHaveLength(1)
+  })
+
+  it("disables the baseline choice when none is saved", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
+      "GET /admin/reports/baseline?skillLevel=Max": { status: 404 },
+    })
+
+    renderReportPage()
+    expect(await screen.findByText("60%")).toBeInTheDocument()
+
+    const choice = screen.getByText("基準").closest("label")!
+    expect(choice.querySelector("input")).toBeDisabled()
+    // 只有「沒有草稿」的提示，沒有錯誤
+    expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
+      "沒有草稿，顯示正式內容的報告",
+    ])
+  })
+
+  it("saves the baseline after confirmation", async () => {
+    let saved = false
+    const calls = mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
+      "GET /admin/reports/baseline?skillLevel=Max": () =>
+        saved
+          ? { savedAt: "2026-12-07T03:04:05+00:00", report: reportWithWarriorWinRate(0.6) }
+          : { status: 404 },
+      "PUT /admin/reports/baseline": () => {
+        saved = true
+        return { savedAt: "2026-12-07T03:04:05+00:00" }
+      },
+    })
+
+    renderReportPage()
+    expect(await screen.findByText("60%")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("button", { name: "存成基準" }))
+    expect(calls.some((call) => call.method === "PUT")).toBe(false)
+    await userEvent.click(await screen.findByRole("button", { name: "儲存" }))
+
+    expect(await screen.findByText("基準存於 2026-12-07 03:04 UTC")).toBeInTheDocument()
+    expect(calls.filter((call) => call.method === "PUT").map((call) => call.url)).toEqual([
+      "/admin/reports/baseline",
+    ])
+    expect(screen.getByText("基準").closest("label")!.querySelector("input")).toBeEnabled()
+  })
+
   it("shows the draft report and marks only the cell that differs from the official one", async () => {
     mockFetch({
       "GET /admin/draft": { exists: true, valid: true, error: null },
       "POST /admin/reports": (body: { source: string }) =>
-        reportWithWarriorLevel(body.source === "Draft" ? 10 : 8),
+        reportWithWarriorWinRate(body.source === "Draft" ? 0.75 : 0.6),
     })
 
-    render(
-      <MemoryRouter initialEntries={["/reports"]}>
-        <App />
-      </MemoryRouter>,
-    )
+    renderReportPage()
 
-    expect(await screen.findByText("8 → 10")).toBeInTheDocument()
+    expect(await screen.findByText("60% → 75%")).toBeInTheDocument()
     expect(document.querySelectorAll("[data-changed]")).toHaveLength(1)
   })
 
@@ -58,17 +188,13 @@ describe("ReportPage", () => {
     mockFetch({
       "GET /admin/draft": { exists: false, valid: true, error: null },
       "POST /admin/reports": (body: { source: string }) =>
-        body.source === "Draft" ? { status: 404 } : reportWithWarriorLevel(8),
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
     })
 
-    render(
-      <MemoryRouter initialEntries={["/reports"]}>
-        <App />
-      </MemoryRouter>,
-    )
+    renderReportPage()
 
     expect(await screen.findByText("沒有草稿，顯示正式內容的報告")).toBeInTheDocument()
-    expect(await screen.findByText("8")).toBeInTheDocument()
+    expect(await screen.findByText("60%")).toBeInTheDocument()
     expect(document.querySelectorAll("[data-changed]")).toHaveLength(0)
   })
 })

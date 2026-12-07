@@ -1,38 +1,60 @@
-import { useQuery } from "@tanstack/react-query"
-import { Alert, Segmented, Space, Table, Tabs, Typography } from "antd"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { Alert, App, Button, Popconfirm, Segmented, Space, Table, Tabs, Typography } from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { useState } from "react"
-import { fetchReport, type BalanceReport, type BalanceSkillLevel } from "../api/report"
-import { adventureMetrics, adventureTable, wearLevelTable, type ComparedRow } from "./compare"
+import {
+  fetchBaseline,
+  fetchReport,
+  saveBaseline,
+  type BalanceReport,
+  type BalanceSkillLevel,
+} from "../api/report"
+import {
+  matchupMetrics,
+  matchupTable,
+  sensitivityMetrics,
+  sensitivityTable,
+  wearLevelTable,
+  type ComparedRow,
+  type MatchupMetric,
+  type PivotTable,
+  type SensitivityMetric,
+} from "./compare"
 
-const metricLabels: Record<(typeof adventureMetrics)[number], string> = {
-  fights: "場數",
+const matchupLabels: Record<MatchupMetric, string> = {
   winRate: "勝率",
-  losses: "敗",
-  timeouts: "超時",
+  damagePerSecond: "每秒傷害",
+  roundsSurvived: "能撐幾回合",
   expPerHour: "經驗／時",
-  netMoneyPerHour: "淨收入／時",
-  levelsGained: "升級",
-  nextTierHours: "下一階（時）",
+}
+
+const sensitivityLabels: Record<SensitivityMetric, string> = {
+  damagePerSecondChange: "每秒傷害",
+  roundsSurvivedChange: "能撐幾回合",
+  winRateChange: "勝率",
 }
 
 const statLabels: Record<string, string> = {
   strength: "力量",
   intelligence: "智力",
+  life: "生命",
+  vitality: "體質",
   agility: "敏捷",
   charisma: "魅力",
+  faith: "信仰",
 }
 
 function Cell({ row, cellKey }: { row: ComparedRow; cellKey: string }) {
   const cell = row.cells.find((candidate) => candidate.key === cellKey)
   if (!cell) return null
-  return cell.before === undefined ? (
-    cell.value
-  ) : (
-    <Typography.Text type="warning" strong data-changed>
-      {`${cell.before} → ${cell.value}`}
-    </Typography.Text>
-  )
+  if (cell.before !== undefined) {
+    return (
+      <Typography.Text type="warning" strong data-changed>
+        {`${cell.before} → ${cell.value}`}
+      </Typography.Text>
+    )
+  }
+  return cell.best ? <Typography.Text strong>{cell.value}</Typography.Text> : cell.value
 }
 
 function wearColumns(report: BalanceReport): ColumnsType<ComparedRow> {
@@ -47,28 +69,49 @@ function wearColumns(report: BalanceReport): ColumnsType<ComparedRow> {
   ]
 }
 
-const variantColumns = (variant: "withoutSkills" | "withSkills", title: string) => ({
-  key: variant,
-  title,
-  children: adventureMetrics.map((metric) => ({
-    key: `${variant}.${metric}`,
-    title: metricLabels[metric],
-    render: (_: unknown, row: ComparedRow) => <Cell row={row} cellKey={`${variant}.${metric}`} />,
-  })),
-})
+function pivotColumns(table: PivotTable, labels: string[]): ColumnsType<ComparedRow> {
+  return [
+    ...labels.map((title, index) => ({
+      key: `label${index}`,
+      title,
+      fixed: index === 0 ? ("left" as const) : undefined,
+      render: (_: unknown, row: ComparedRow) => row.label[index],
+    })),
+    ...table.columns.map((column) => ({
+      key: column.key,
+      title: statLabels[column.label] ?? column.label,
+      render: (_: unknown, row: ComparedRow) => <Cell row={row} cellKey={column.key} />,
+    })),
+  ]
+}
 
-const adventureColumns: ColumnsType<ComparedRow> = [
-  { key: "place", title: "地區", fixed: "left", render: (_, row) => row.label[0] },
-  { key: "job", title: "職業", render: (_, row) => row.label[1] },
-  { key: "level", title: "等級", render: (_, row) => <Cell row={row} cellKey="level" /> },
-  { key: "equipment", title: "裝備階", render: (_, row) => <Cell row={row} cellKey="equipment" /> },
-  variantColumns("withoutSkills", "不帶技能"),
-  variantColumns("withSkills", "帶技能"),
-]
+function PivotView({ table, labels }: { table: PivotTable; labels: string[] }) {
+  return (
+    <Table<ComparedRow>
+      rowKey="key"
+      size="small"
+      pagination={false}
+      scroll={{ x: "max-content" }}
+      dataSource={table.rows}
+      columns={pivotColumns(table, labels)}
+    />
+  )
+}
+
+// 基準的存檔時間一律以 UTC 顯示到分鐘
+const savedAtText = (savedAt: string) =>
+  `${new Date(savedAt).toISOString().slice(0, 16).replace("T", " ")} UTC`
 
 // 草稿與正式內容的報告：有草稿時顯示草稿的數字，和正式內容不同的格子標成「正式 → 草稿」
 export function ReportPage() {
   const [skillLevel, setSkillLevel] = useState<BalanceSkillLevel>("Max")
+  const [matchupMetric, setMatchupMetric] = useState<MatchupMetric>("winRate")
+  const [sensitivityMetric, setSensitivityMetric] =
+    useState<SensitivityMetric>("damagePerSecondChange")
+  const [compareWith, setCompareWith] = useState<"official" | "baseline">("official")
+  const [saving, setSaving] = useState(false)
+  const queryClient = useQueryClient()
+  const { message } = App.useApp()
   const official = useQuery({
     queryKey: ["admin", "report", "Official", skillLevel],
     queryFn: () => fetchReport("Official", skillLevel),
@@ -78,11 +121,38 @@ export function ReportPage() {
     queryFn: () => fetchReport("Draft", skillLevel),
   })
 
+  const baseline = useQuery({
+    queryKey: ["admin", "report", "baseline", skillLevel],
+    queryFn: () => fetchBaseline(skillLevel),
+  })
+
+  const savedBaseline =
+    baseline.data && "baseline" in baseline.data ? baseline.data.baseline : undefined
+  const baselineReport = savedBaseline?.report
+
+  // 只存正式內容；兩種技能等級的基準都重新讀
+  const save = async () => {
+    setSaving(true)
+    try {
+      await saveBaseline()
+      await queryClient.invalidateQueries({ queryKey: ["admin", "report", "baseline"] })
+    } catch {
+      void message.error("存成基準失敗")
+    } finally {
+      setSaving(false)
+    }
+  }
   const officialReport =
     official.data && "report" in official.data ? official.data.report : undefined
   const draftReport = draft.data && "report" in draft.data ? draft.data.report : undefined
   const shown = draftReport ?? officialReport
-  const against = draftReport ? officialReport : undefined
+  // 跟基準比時，畫面上的報告（有草稿是草稿）對基準；否則草稿對正式內容
+  const against =
+    compareWith === "baseline" && baselineReport
+      ? baselineReport
+      : draftReport
+        ? officialReport
+        : undefined
 
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
@@ -95,6 +165,27 @@ export function ReportPage() {
           { value: "First", label: "技能 Lv1" },
         ]}
       />
+      <Space wrap>
+        <Segmented<"official" | "baseline">
+          value={compareWith}
+          onChange={setCompareWith}
+          options={[
+            { value: "official", label: "正式內容" },
+            { value: "baseline", label: "基準", disabled: !baselineReport },
+          ]}
+        />
+        <Popconfirm
+          title="把正式內容的報告存成基準？現有的基準會被蓋掉"
+          okText="儲存"
+          cancelText="取消"
+          onConfirm={save}
+        >
+          <Button loading={saving}>存成基準</Button>
+        </Popconfirm>
+        {savedBaseline && (
+          <Typography.Text type="secondary">{`基準存於 ${savedAtText(savedBaseline.savedAt)}`}</Typography.Text>
+        )}
+      </Space>
       {draft.data && "missing" in draft.data && (
         <Alert type="info" message="沒有草稿，顯示正式內容的報告" />
       )}
@@ -102,6 +193,46 @@ export function ReportPage() {
       {shown && (
         <Tabs
           items={[
+            {
+              key: "matchups",
+              label: "職業對照",
+              children: (
+                <Space direction="vertical" style={{ width: "100%" }}>
+                  <Segmented<MatchupMetric>
+                    value={matchupMetric}
+                    onChange={setMatchupMetric}
+                    options={matchupMetrics.map((metric) => ({
+                      value: metric,
+                      label: matchupLabels[metric],
+                    }))}
+                  />
+                  <PivotView
+                    table={matchupTable(shown, matchupMetric, against)}
+                    labels={["地區", "等級"]}
+                  />
+                </Space>
+              ),
+            },
+            {
+              key: "sensitivities",
+              label: "能力敏感度",
+              children: (
+                <Space direction="vertical" style={{ width: "100%" }}>
+                  <Segmented<SensitivityMetric>
+                    value={sensitivityMetric}
+                    onChange={setSensitivityMetric}
+                    options={sensitivityMetrics.map((metric) => ({
+                      value: metric,
+                      label: sensitivityLabels[metric],
+                    }))}
+                  />
+                  <PivotView
+                    table={sensitivityTable(shown, sensitivityMetric, against)}
+                    labels={["職業"]}
+                  />
+                </Space>
+              ),
+            },
             {
               key: "wear",
               label: "穿戴等級",
@@ -112,20 +243,6 @@ export function ReportPage() {
                   pagination={false}
                   dataSource={wearLevelTable(shown, against)}
                   columns={wearColumns(shown)}
-                />
-              ),
-            },
-            {
-              key: "adventure",
-              label: "冒險效率",
-              children: (
-                <Table<ComparedRow>
-                  rowKey="key"
-                  size="small"
-                  pagination={false}
-                  scroll={{ x: "max-content" }}
-                  dataSource={adventureTable(shown, against)}
-                  columns={adventureColumns}
                 />
               ),
             },
