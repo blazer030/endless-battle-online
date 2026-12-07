@@ -69,7 +69,7 @@ test("JobBook_ListsWarriorSkillsWithPrerequisiteAndDescription", () => {
   expect(skills).toHaveLength(2)
   expect(skills[0]).toHaveTextContent("爆氣")
   expect(skills[0]).toHaveTextContent("入門")
-  expect(skills[0]).toHaveTextContent("爆發體內的鬥氣，接下來幾回合物攻提升。")
+  expect(skills[0]).toHaveTextContent("爆發體內的鬥氣，接下來幾回合物理傷害提升。")
   expect(skills[1]).toHaveTextContent("防禦心得")
   expect(skills[1]).toHaveTextContent("前置 爆氣 Lv3")
   expect(skills[1]).toHaveTextContent("看準來勢架開攻擊，減輕受到的物理傷害。")

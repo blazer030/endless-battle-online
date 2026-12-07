@@ -33,7 +33,7 @@ const burst = {
     level: index + 1,
     rows: [
       { kind: "Trigger" as const, text: `機率 ${10 + index}%` },
-      { kind: "Effect" as const, text: `物攻 +${5 + index}%` },
+      { kind: "Effect" as const, text: `物理傷害 +${5 + index}%` },
     ],
   })),
 }
@@ -47,7 +47,7 @@ const defence = {
   maxLevel: 5,
   level: 0,
   prerequisite: { skillId: "skill-1", name: "爆氣", level: 3 },
-  levels: [{ level: 1, rows: [{ kind: "Effect" as const, text: "物防 +5%" }] }],
+  levels: [{ level: 1, rows: [{ kind: "Effect" as const, text: "物理護甲 +5%" }] }],
 }
 
 // 戰士、狂戰士、騎士的主能力都是力量；狂戰士的成長照 design 的數字
@@ -328,7 +328,7 @@ describe("jobDetail", () => {
     expect(card?.levelText).toBe("Lv 6 / 10")
     expect(card?.lines).toHaveLength(10)
     expect(card?.lines.filter((line) => line.current).map((line) => line.level)).toEqual([6])
-    expect(card?.lines[0]?.text).toBe("機率 10%｜物攻 +5%")
+    expect(card?.lines[0]?.text).toBe("機率 10%｜物理傷害 +5%")
     expect(card?.typeLabel).toBe("主動")
     expect(card?.prerequisite).toBeNull()
   })

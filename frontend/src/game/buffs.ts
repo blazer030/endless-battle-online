@@ -44,10 +44,11 @@ export class BuffVo {
 const buffLabels: Record<BuffKind, string> = {
   Experience: "經驗",
   JobExperience: "熟練度",
-  Attack: "物攻",
-  Magic: "魔攻",
-  Defense: "物防",
-  MagicDefense: "魔防",
+  // 密藥與住宿乘的是角色的戰鬥數值，用角色那邊的名稱
+  Attack: "物理傷害",
+  Magic: "魔法傷害",
+  Defense: "物理護甲",
+  MagicDefense: "魔法護甲",
 }
 
 export const buffLabel = (kind: BuffKind) => buffLabels[kind]

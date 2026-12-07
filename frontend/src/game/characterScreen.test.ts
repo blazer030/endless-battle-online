@@ -40,13 +40,13 @@ const skill = (overrides: Partial<LearnableSkill> = {}): LearnableSkill => ({
   icon: "skill-1",
   level: 6,
   maxLevel: 10,
-  rows: rows("機率 90%", "SP 12", "自己物攻 +6%，3 回合"),
+  rows: rows("機率 90%", "SP 12", "自己物理傷害 +6%，3 回合"),
   prerequisite: null,
   next: {
     level: 7,
     money: 27000,
     skillPoints: 2587,
-    rows: rows("機率 100%", "SP 12", "自己物攻 +7%，3 回合"),
+    rows: rows("機率 100%", "SP 12", "自己物理傷害 +7%，3 回合"),
     canLearn: true,
     enoughMoney: true,
     enoughSkillPoints: true,
@@ -264,12 +264,12 @@ describe("characterScreen", () => {
     expect(learned.currentRows).toEqual([
       { label: "發動", text: "機率 90%", changed: false },
       { label: "消耗", text: "SP 12", changed: false },
-      { label: "效果", text: "自己物攻 +6%，3 回合", changed: false },
+      { label: "效果", text: "自己物理傷害 +6%，3 回合", changed: false },
     ])
     expect(learned.nextRows).toEqual([
       { label: "發動", text: "機率 100%", changed: true },
       { label: "消耗", text: "SP 12", changed: false },
-      { label: "效果", text: "自己物攻 +7%，3 回合", changed: true },
+      { label: "效果", text: "自己物理傷害 +7%，3 回合", changed: true },
     ])
     expect(unlearned.currentRows).toBeNull()
     expect(unlearned.nextRows?.every((row) => !row.changed)).toBe(true)
@@ -278,12 +278,12 @@ describe("characterScreen", () => {
   // 規格「Upgrade with the current job」「Learning a new skill」、升到滿級
   it("learnedPopup_UpgradedLearnedAndMastered", () => {
     const before = skill()
-    const after = skill({ level: 7, rows: rows("機率 100%", "SP 12", "自己物攻 +7%，3 回合") })
+    const after = skill({ level: 7, rows: rows("機率 100%", "SP 12", "自己物理傷害 +7%，3 回合") })
 
     const upgraded = learnedPopup(before, after)
     const learned = learnedPopup(
       skill({ level: 0, rows: null }),
-      skill({ level: 1, rows: rows("機率 40%", "SP 2", "自己物攻 +1%，3 回合") }),
+      skill({ level: 1, rows: rows("機率 40%", "SP 2", "自己物理傷害 +1%，3 回合") }),
     )
     const mastered = learnedPopup(skill({ level: 9 }), skill({ level: 10, next: null }))
 

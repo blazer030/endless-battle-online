@@ -35,14 +35,14 @@ const learnable = (overrides: Partial<LearnableSkill>): LearnableSkill => ({
   name: "爆氣",
   slotType: "Active",
   timing: "BeforeAttack",
-  description: "提升物攻",
+  description: "提升物理傷害",
   icon: null,
   level: 1,
   maxLevel: 5,
   rows: [
     { kind: "Trigger", text: "機率 40%" },
     { kind: "Cost", text: "SP 5" },
-    { kind: "Effect", text: "物攻 +1%" },
+    { kind: "Effect", text: "物理傷害 +1%" },
   ],
   prerequisite: null,
   next: null,
@@ -228,6 +228,6 @@ test("AdventureSkillSlot_CardsShowTheSkillAndAreGroupedByJob", async () => {
   expect(thirst).toHaveTextContent("Lv 1/5")
   expect(thirst).toHaveTextContent("吸取生命")
   expect(thirst).toHaveTextContent("機率 40%・SP 5")
-  expect(thirst).not.toHaveTextContent("物攻 +1%")
+  expect(thirst).not.toHaveTextContent("物理傷害 +1%")
   expect(sheet.getByRole("button", { name: /破滅一擊/ })).toHaveTextContent("Lv 2/10")
 })

@@ -94,8 +94,8 @@ describe("bonusRows", () => {
     )
 
     expect(rows.map(({ name, effect }) => ({ name, effect }))).toEqual([
-      { name: "神力秘藥LV1", effect: "物攻 ×1.05" },
-      { name: "物防 ×1.05", effect: null },
+      { name: "神力秘藥LV1", effect: "物理傷害 ×1.05" },
+      { name: "物理護甲 ×1.05", effect: null },
     ])
   })
 
@@ -114,8 +114,8 @@ describe("bonusRows", () => {
     expect(rows.map(({ name, effect, isLodging }) => [name, effect, isLodging])).toEqual([
       ["學徒閣樓", "經驗 ×1.10", true],
       ["技能熟練手冊LV1", "熟練度 ×1.5", false],
-      ["神力秘藥LV1", "物攻 ×1.05", false],
-      ["精神秘藥LV1", "魔防 ×1.05", false],
+      ["神力秘藥LV1", "物理傷害 ×1.05", false],
+      ["精神秘藥LV1", "魔法護甲 ×1.05", false],
     ])
   })
 

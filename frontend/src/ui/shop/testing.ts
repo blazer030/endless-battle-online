@@ -67,7 +67,7 @@ export const ore = goods({
   contentOrder: 600,
 })
 
-// 身上穿著物攻 +37 的劍
+// 身上穿著物理攻擊 +37 的劍
 export const wornBlade = makeItem({
   inventoryId: 5,
   itemId: "item-9",

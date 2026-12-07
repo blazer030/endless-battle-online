@@ -32,10 +32,10 @@ test("roomEffect_LabelsEachOfTheSixKinds", () => {
   const labels: [BuffKind, string][] = [
     ["Experience", "經驗 ×1.10"],
     ["JobExperience", "熟練度 ×1.10"],
-    ["Attack", "物攻 ×1.10"],
-    ["Magic", "魔攻 ×1.10"],
-    ["Defense", "物防 ×1.10"],
-    ["MagicDefense", "魔防 ×1.10"],
+    ["Attack", "物理傷害 ×1.10"],
+    ["Magic", "魔法傷害 ×1.10"],
+    ["Defense", "物理護甲 ×1.10"],
+    ["MagicDefense", "魔法護甲 ×1.10"],
   ]
   for (const [kind, text] of labels) expect(roomEffect(room({ kind }))).toBe(text)
   expect(roomEffect(room({ multiplier: 1.05 }))).toBe("經驗 ×1.05")
@@ -142,7 +142,7 @@ test("replaceNotice_NamesTheRoomOrSaysItIsTheSame", () => {
   ]
 
   expect(replaceNotice(lodging, rooms, "apprentice-loft", now)).toEqual({
-    text: "會取代目前的鬥士通鋪（物攻 ×1.05，剩 01:42）",
+    text: "會取代目前的鬥士通鋪（物理傷害 ×1.05，剩 01:42）",
     replacing: true,
   })
   expect(replaceNotice(lodging, rooms, "fighters-bunk", now)).toEqual({

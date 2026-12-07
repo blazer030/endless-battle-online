@@ -126,12 +126,12 @@ describe("rowEffect", () => {
       rowEffect(
         goods("Weapon", "w", { bonus: bonusOf({ attack: 280, magicAttack: 100 }), holes: 1 }),
       ),
-    ).toBe("物攻 +280、魔攻 +100・1 孔")
+    ).toBe("物理攻擊\u00A0+280、魔法攻擊\u00A0+100・1 孔")
   })
 
   test("沒有孔就不加孔數", () => {
     expect(rowEffect(goods("Head", "h", { bonus: bonusOf({ defense: 12 }), holes: 0 }))).toBe(
-      "物防 +12",
+      "物理護甲\u00A0+12",
     )
   })
 
@@ -194,7 +194,7 @@ describe("quantity", () => {
     expect(stepQuantity(goods("Weapon", "w"), 1, 10)).toBe(1)
   })
 
-  test("道具 1～99：+10 十次再 + 一次停在 99", () => {
+  test("道具 1\u2060～\u206099：+10 十次再 + 一次停在 99", () => {
     let quantity = 1
     for (let press = 0; press < 10; press++) quantity = stepQuantity(supply, quantity, 10)
     quantity = stepQuantity(supply, quantity, 1)

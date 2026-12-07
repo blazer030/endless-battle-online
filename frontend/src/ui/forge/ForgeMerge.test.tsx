@@ -94,7 +94,9 @@ test("StoneLedger_ListsRefineStonesByLevelThenKind", async () => {
     "白精鍊石LV3，持有 1",
     "紅精鍊石LV3，持有 2",
   ])
-  expect(within(list).getAllByRole("button")[0]).toHaveTextContent(refineRangesText(white(1, 5)))
+  expect(within(list).getAllByRole("button")[0].textContent).toContain(
+    refineRangesText(white(1, 5)),
+  )
 })
 
 // 規格「Level 1 stone only merges with its kind」

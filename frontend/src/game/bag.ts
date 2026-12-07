@@ -71,10 +71,10 @@ export const defaultSort: SortPreference = { key: "kind", descending: false }
 const sortLabels: Record<SortKey, string> = {
   kind: "種類",
   acquired: "取得順序",
-  attack: "物攻",
-  magicAttack: "魔攻",
-  defense: "物防",
-  magicDefense: "魔防",
+  attack: "物理攻擊",
+  magicAttack: "魔法攻擊",
+  defense: "物理護甲",
+  magicDefense: "魔法護甲",
   quantity: "數量",
 }
 

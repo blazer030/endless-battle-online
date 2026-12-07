@@ -419,6 +419,19 @@
 .forge-card__pair b {
   color: var(--umber-deep);
   text-align: right;
+  word-break: keep-all;
+  line-height: 1.45;
+}
+
+/* 屬性全名：左邊不換行，加成放不下就往下換行 */
+.forge-card__pair span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* 精鍊石、魔石的效果只在「、」後換行 */
+.forge small {
+  word-break: keep-all;
 }
 
 .forge-card__stones {

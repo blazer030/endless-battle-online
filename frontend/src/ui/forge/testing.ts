@@ -16,7 +16,7 @@ export const smithy = makeCharacter({ name: "收尾者", money: 52_300 })
 const zero = makeItem().refineBonus
 export const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
 
-// 身上的 +1 鐵劍：上限 +3、已精鍊出物攻 +3
+// 身上的 +1 鐵劍：上限 +3、已精鍊出物理攻擊 +3
 export const ironSword = makeItem({
   inventoryId: 1,
   itemId: "item-10",

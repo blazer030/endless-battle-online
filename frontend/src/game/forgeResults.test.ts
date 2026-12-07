@@ -60,8 +60,8 @@ describe("refineResult", () => {
     expect(popup.hero).toEqual({ itemId: "sword", name: "彎刀", category: "Weapon" })
     expect(popup.step).toEqual({ from: "+1", to: "+2", note: null })
     expect(popup.rows).toEqual([
-      { label: "擲出", value: "精神 +7", tone: "gain" },
-      { label: "加成合計", value: "物攻 +3、精神 +7", tone: null },
+      { label: "擲出", value: "精神\u00A0+7", tone: "gain" },
+      { label: "加成合計", value: "物理攻擊\u00A0+3、精神\u00A0+7", tone: null },
       { label: "用掉", value: "紅精鍊石LV2", tone: null },
     ])
   })
@@ -79,7 +79,7 @@ describe("refineResult", () => {
       usedSafeStone: false,
     })
 
-    expect(popup.rows[0].value).toBe("精神 +7")
+    expect(popup.rows[0].value).toBe("精神\u00A0+7")
   })
 
   it("失敗：+N 維持、碎了精鍊石，蓋「碎」", () => {
@@ -135,7 +135,7 @@ describe("socketResult", () => {
     ])
     expect(popup.rows).toEqual([
       { label: "鑲上", value: "傷害魔石", tone: null },
-      { label: "效果", value: "物攻 +5", tone: "gain" },
+      { label: "效果", value: "物理攻擊\u00A0+5", tone: "gain" },
     ])
   })
 })
@@ -296,7 +296,7 @@ describe("sameMergeResult", () => {
     ])
     expect(popup.rows).toEqual([
       { label: "用掉", value: "白精鍊石LV1 ×4", tone: null },
-      { label: "效果", value: "力量 +6～7", tone: "gain" },
+      { label: "效果", value: "力量\u00A0+6\u2060～\u20607", tone: "gain" },
     ])
   })
 

@@ -85,9 +85,9 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(next.GetProperty("enoughProficiency").GetBoolean());
         Assert.False(next.TryGetProperty("reasons", out _));
         // 效果文字由條件、消耗、效果產生；未學時目前等級沒有效果文字；被動硬甲常駐
-        Assert.Equal("機率 40%｜消耗 SP 5｜自己物攻 +1%，3 回合", next.GetProperty("summary").GetString());
+        Assert.Equal("機率 40%｜消耗 SP 5｜自己物理傷害 +1%，3 回合", next.GetProperty("summary").GetString());
         Assert.Equal(JsonValueKind.Null, burst.GetProperty("summary").ValueKind);
-        Assert.Equal("常駐｜自己物防 +1%", skills[1].GetProperty("next").GetProperty("summary").GetString());
+        Assert.Equal("常駐｜自己物理護甲 +1%", skills[1].GetProperty("next").GetProperty("summary").GetString());
     }
 
     // 滿級時 next 為 null；直接寫入技能書，跳過五次學習
@@ -197,7 +197,7 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, body.GetProperty("skillPoints").GetInt64());
         var burst = body.GetProperty("skills").EnumerateArray().First(skill => skill.GetProperty("id").GetString() == "burst");
         Assert.Equal(1, burst.GetProperty("level").GetInt32());
-        Assert.Equal("機率 40%｜消耗 SP 5｜自己物攻 +1%，3 回合", burst.GetProperty("summary").GetString());
+        Assert.Equal("機率 40%｜消耗 SP 5｜自己物理傷害 +1%，3 回合", burst.GetProperty("summary").GetString());
         Assert.Equal(2, burst.GetProperty("next").GetProperty("level").GetInt32());
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(1500, me.GetProperty("money").GetInt64());

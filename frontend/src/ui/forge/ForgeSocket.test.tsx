@@ -96,7 +96,7 @@ test("SocketCard_DuplicateStoneIsDisabled", async () => {
   await renderSocket(withInventory(baseInventory()))
   openStaff()
 
-  expect(inCard("孔 1 傷害魔石")).toHaveTextContent("物攻 +12")
+  expect(inCard("孔 1 傷害魔石")).toHaveTextContent("物理攻擊 +12")
   fireEvent.click(inCard("孔 2 空孔"))
 
   expect(inCard("鑲嵌 傷害魔石")).toBeDisabled()

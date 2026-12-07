@@ -61,10 +61,10 @@ describe("gridCells", () => {
 
 describe("sortOptions", () => {
   test.each([
-    ["Weapon", ["種類", "取得順序", "物攻", "魔攻"]],
-    ["Head", ["種類", "取得順序", "物防", "魔防"]],
-    ["Foot", ["種類", "取得順序", "物防", "魔防"]],
-    ["Accessory", ["種類", "取得順序", "物攻", "魔攻", "物防", "魔防"]],
+    ["Weapon", ["種類", "取得順序", "物理攻擊", "魔法攻擊"]],
+    ["Head", ["種類", "取得順序", "物理護甲", "魔法護甲"]],
+    ["Foot", ["種類", "取得順序", "物理護甲", "魔法護甲"]],
+    ["Accessory", ["種類", "取得順序", "物理攻擊", "魔法攻擊", "物理護甲", "魔法護甲"]],
     ["Consumable", ["種類", "取得順序", "數量"]],
     ["Key", ["種類", "取得順序", "數量"]],
   ] as const)("%s", (category, labels) => {
@@ -93,7 +93,7 @@ describe("sortItems", () => {
     expect(names(sortItems([plain, refined], defaultSort))).toEqual(["refined", "plain"])
   })
 
-  test("物攻算進精鍊加成與魔石", () => {
+  test("物理攻擊算進精鍊加成與魔石", () => {
     const refined = weapon(1, 1, 8, {
       name: "refined",
       refineBonus: { ...makeItem().refineBonus, attack: 3 },
@@ -385,12 +385,12 @@ describe("socketGem", () => {
   })
 
   test.each([
-    ["物攻 5", rolled({ attack: 5 }), "red"],
-    ["魔防 3", rolled({ magicDefense: 3 }), "white"],
+    ["物理攻擊 5", rolled({ attack: 5 }), "red"],
+    ["魔法護甲 3", rolled({ magicDefense: 3 }), "white"],
     ["HP 上限 700、精神 4", rolled({ maxHealthPoints: 700, spirit: 4 }), "yellow"],
-    ["敏捷 4、物攻 4 同值照順序", rolled({ agility: 4, attack: 4 }), "red"],
-    ["魔攻", rolled({ magicAttack: 1 }), "purple"],
-    ["物防", rolled({ defense: 2 }), "blue"],
+    ["敏捷 4、物理攻擊 4 同值照順序", rolled({ agility: 4, attack: 4 }), "red"],
+    ["魔法攻擊", rolled({ magicAttack: 1 }), "purple"],
+    ["物理護甲", rolled({ defense: 2 }), "blue"],
     ["精神", rolled({ spirit: 2 }), "green"],
     ["全 0 取第一項", rolled({}), "red"],
   ])("%s", (_, bonus, gem) => {

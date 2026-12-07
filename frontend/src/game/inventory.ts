@@ -328,25 +328,31 @@ export const itemTitle = (item: InventoryItem) =>
     ? `${item.name} +${item.refineLevel}`
     : `${item.name} ×${item.quantity}`
 
+export const NoBreakSpace = "\u00A0"
+// 範圍的「～」前後不斷行
+export const RangeSeparator = "\u2060～\u2060"
+
 export const holeMarks = (item: InventoryItem) =>
   "◆".repeat(item.sockets.length) + "◇".repeat(Math.max(0, item.holes - item.sockets.length))
 
+// 道具上的屬性用裝備的名稱；「HP 上限」中間是不斷行空白
 export const bonusLabels: { key: keyof StatBonus; label: string }[] = [
-  { key: "attack", label: "物攻" },
-  { key: "magicAttack", label: "魔攻" },
-  { key: "defense", label: "物防" },
-  { key: "magicDefense", label: "魔防" },
-  { key: "maxHealthPoints", label: "HP 上限" },
+  { key: "attack", label: "物理攻擊" },
+  { key: "magicAttack", label: "魔法攻擊" },
+  { key: "defense", label: "物理護甲" },
+  { key: "magicDefense", label: "魔法護甲" },
+  { key: "maxHealthPoints", label: `HP${NoBreakSpace}上限` },
   { key: "strength", label: "力量" },
   { key: "intelligence", label: "智力" },
   { key: "agility", label: "敏捷" },
   { key: "spirit", label: "精神" },
 ]
 
+// 名稱與數值之間用不斷行空白，只在「、」後換行（容器要 word-break: keep-all）
 export const bonusText = (bonus: StatBonus) =>
   bonusLabels
     .filter(({ key }) => bonus[key] !== 0)
-    .map(({ key, label }) => `${label} ${formatSigned(bonus[key])}`)
+    .map(({ key, label }) => `${label}${NoBreakSpace}${formatSigned(bonus[key])}`)
     .join("、")
 
 export const equippedIn = (inventory: Pick<InventoryVo, "equipment">, slot: EquipmentSlot) =>

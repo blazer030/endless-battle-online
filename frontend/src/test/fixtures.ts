@@ -458,7 +458,7 @@ export const makePublicJob = (overrides: Partial<Parameters<typeof JobVo.create>
       {
         id: "skill-1",
         name: "爆氣",
-        description: "爆發體內的鬥氣，接下來幾回合物攻提升。",
+        description: "爆發體內的鬥氣，接下來幾回合物理傷害提升。",
         maxLevel: 10,
         prerequisite: null,
         levels: Array.from({ length: 10 }, (_, index) => ({

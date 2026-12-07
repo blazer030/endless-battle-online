@@ -140,7 +140,7 @@ test("InnScreen_SheetShowsTheReplacement", async () => {
 
   fireEvent.click(roomCard("學徒閣樓"))
 
-  expect(sheet()).toHaveTextContent("會取代目前的鬥士通鋪（物攻 ×1.05，剩 01:42）")
+  expect(sheet()).toHaveTextContent("會取代目前的鬥士通鋪（物理傷害 ×1.05，剩 01:42）")
 })
 
 // 規格 inn-screen：Not enough money in the sheet

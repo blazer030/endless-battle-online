@@ -292,17 +292,17 @@ test("MenuPage_RowsShowEffectRequirementAndColours", async () => {
   await openMenu()
 
   const sword = row("鐵劍")
-  expect(within(sword).getByText("物攻 +50・1 孔")).toBeInTheDocument()
+  expect(within(sword).getByText("物理攻擊 +50・1 孔")).toBeInTheDocument()
   expect(within(sword).getByText("需要 力量 30")).not.toHaveClass("shop-menu__requirement--unmet")
   expect(within(sword).getByText("1,200")).not.toHaveClass("shop-menu__price--short")
 
   const blade = row("末日之劍")
-  expect(within(blade).getByText("物攻 +2800")).toBeInTheDocument()
+  expect(within(blade).getByText("物理攻擊 +2800")).toBeInTheDocument()
   expect(within(blade).getByText("需要 力量 470")).toHaveClass("shop-menu__requirement--unmet")
   expect(within(blade).getByText("54,760")).toHaveClass("shop-menu__price--short")
 })
 
-// 負的加成寫成「魔防 -100」，不是「+-100」
+// 負的加成寫成「魔法護甲 -100」，不是「+-100」
 test("MenuPage_NegativeBonusKeepsItsSign", async () => {
   const cursedAxe = {
     ...ironSword,
@@ -315,7 +315,9 @@ test("MenuPage_NegativeBonusKeepsItsSign", async () => {
   await enter("Lv 2 鐵砧鍛冶屋")
   await openMenu()
 
-  expect(within(row("逆天之斧")).getByText("物攻 +2500、魔防 -100・1 孔")).toBeInTheDocument()
+  expect(
+    within(row("逆天之斧")).getByText("物理攻擊 +2500、魔法護甲 -100・1 孔"),
+  ).toBeInTheDocument()
 })
 
 // 規格「Loading the shop screen」：商品讀取中仍能翻開，6 列空白、沒有書籤

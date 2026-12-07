@@ -290,7 +290,7 @@ test("SheetShowsEquipmentDetailsAndRequirementColours", async () => {
   const requirement = within(sheet).getByTestId("requirement-strength")
   expect(requirement).toHaveTextContent("力量435")
   expect(requirement).toHaveAttribute("data-met", "false")
-  expect(within(sheet).getByText("物攻")).toBeInTheDocument()
+  expect(within(sheet).getByText("物理攻擊")).toBeInTheDocument()
   expect(within(sheet).getByText("孔 2・精鍊上限 +4")).toBeInTheDocument()
   expect(within(sheet).getByTestId("pay-item-1304")).toHaveTextContent("持有 14／需要 9")
   expect(seal(sheet)).toBeEnabled()

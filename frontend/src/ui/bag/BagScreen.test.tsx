@@ -392,7 +392,7 @@ test("SortMenu_OffersTheOptionsOfTheCategory", async () => {
   await renderBag()
 
   openSortMenu()
-  expect(sortOptionLabels()).toEqual(["種類", "取得順序", "物攻", "魔攻"])
+  expect(sortOptionLabels()).toEqual(["種類", "取得順序", "物理攻擊", "魔法攻擊"])
   expect(screen.getByRole("option", { name: "種類" })).toHaveAttribute("aria-selected", "true")
 
   fireEvent.click(screen.getByRole("tab", { name: "材料" }))
@@ -400,20 +400,20 @@ test("SortMenu_OffersTheOptionsOfTheCategory", async () => {
   expect(sortOptionLabels()).toEqual(["種類", "取得順序", "數量"])
 })
 
-// 例 weapon order：物攻 → B, A, C；再點一次 → A, C, B（倒序只反轉主鍵）
+// 例 weapon order：物理攻擊 → B, A, C；再點一次 → A, C, B（倒序只反轉主鍵）
 test("SortMenu_ChoosingTheSameSortTogglesTheDirection", async () => {
   await renderBag({ api: weaponsApi() })
 
   openSortMenu()
-  fireEvent.click(screen.getByRole("option", { name: "物攻" }))
+  fireEvent.click(screen.getByRole("option", { name: "物理攻擊" }))
   expect(screen.queryByRole("listbox", { name: "排序" })).not.toBeInTheDocument()
   expect(itemNames()).toEqual(["B", "A", "C"])
-  expect(screen.getByRole("button", { name: "排序：物攻" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "排序：物理攻擊" })).toBeInTheDocument()
 
   openSortMenu()
-  fireEvent.click(screen.getByRole("option", { name: "物攻" }))
+  fireEvent.click(screen.getByRole("option", { name: "物理攻擊" }))
   expect(itemNames()).toEqual(["A", "C", "B"])
-  expect(screen.getByRole("button", { name: "排序：物攻（倒序）" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "排序：物理攻擊（倒序）" })).toBeInTheDocument()
 })
 
 test("SortMenu_KindDescending", async () => {
@@ -449,7 +449,7 @@ test("SortMenu_ClosesWhenTheCategoryChanges", async () => {
 test("Sort_IsRememberedPerCategory", async () => {
   const { unmount } = await renderBag({ api: weaponsApi() })
   openSortMenu()
-  fireEvent.click(screen.getByRole("option", { name: "物攻" }))
+  fireEvent.click(screen.getByRole("option", { name: "物理攻擊" }))
   unmount()
 
   await renderBag({ api: weaponsApi() })
@@ -563,7 +563,7 @@ test("Details_EquipmentInTheBagShowsDifferences", async () => {
   expect(card).toHaveTextContent("鋼劍")
   expect(within(card).getByText("武器")).toBeInTheDocument()
   expect(within(card).queryByText("裝備中")).not.toBeInTheDocument()
-  expect(bonusRow("物攻")).toHaveTextContent("物攻+12▲4")
+  expect(bonusRow("物理攻擊")).toHaveTextContent("物理攻擊+12▲4")
   expect(bonusRow("力量")).toHaveTextContent("力量+2▲2")
   expect(within(requirementsBox()).getByText("無")).toBeInTheDocument()
 })
@@ -577,7 +577,7 @@ test("Details_WornEquipmentHasNoDifference", async () => {
   const card = details()
   expect(card).toHaveTextContent("鐵劍 +2")
   expect(within(card).getByText("裝備中")).toBeInTheDocument()
-  expect(bonusRow("物攻")).toHaveTextContent(/^物攻\+8$/)
+  expect(bonusRow("物理攻擊")).toHaveTextContent(/^物理攻擊\+8$/)
 })
 
 // 條件不符的列紅字、格子蓋紅；職業列在前
@@ -623,7 +623,7 @@ test("Details_WeaponSkillAndSockets", async () => {
   expect(skill).toHaveTextContent("發動率 15%")
   const sockets = within(details()).getByRole("group", { name: "鑲嵌" })
   expect(sockets).toHaveTextContent("1 / 2")
-  expect(sockets).toHaveTextContent("紅魔石物攻 +5")
+  expect(sockets).toHaveTextContent("紅魔石物理攻擊 +5")
   expect(sockets).toHaveTextContent("空孔可以鑲一顆魔石")
 })
 
@@ -651,7 +651,7 @@ test("Details_CloseWhenTheCategoryChanges", async () => {
   expect(queryDetails()).not.toBeInTheDocument()
 })
 
-// 例 swap preview：力量 22 ▲、物攻 34 ▲（12 + 22），物防不變
+// 例 swap preview：力量 22 ▲、物理攻擊 34 ▲（12 + 22），物理護甲不變
 test("StatsPreview_SwapIntoTheSlot", async () => {
   await renderBag()
 

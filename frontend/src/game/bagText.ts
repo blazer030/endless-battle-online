@@ -6,6 +6,8 @@ import { statLabel } from "./stats"
 import {
   bonusLabels,
   bonusText,
+  NoBreakSpace,
+  RangeSeparator,
   categoryLabel,
   itemUseResultLines,
   type EquipmentRequirement,
@@ -25,7 +27,12 @@ const SecondsPerHour = 3600
 const labelOf = (key: keyof StatBonus) => bonusLabels.find((row) => row.key === key)?.label ?? key
 
 const rangeText = (rows: readonly { key: keyof StatBonus; minimum: number; maximum: number }[]) =>
-  rows.map(({ key, minimum, maximum }) => `${labelOf(key)} +${minimum}～${maximum}`).join("、")
+  rows
+    .map(
+      ({ key, minimum, maximum }) =>
+        `${labelOf(key)}${NoBreakSpace}+${minimum}${RangeSeparator}${maximum}`,
+    )
+    .join("、")
 
 const durationText = (seconds: number) =>
   seconds % SecondsPerHour === 0
@@ -51,7 +58,7 @@ const consumableEffect = (item: InventoryItem): EffectRow | null => {
         ? null
         : {
             label: "效果",
-            text: `${buffLabel(item.elixir.kind)} ×${item.elixir.multiplier}・${item.elixir.seconds / SecondsPerMinute} 分鐘`,
+            text: `${buffLabel(item.elixir.kind)}${NoBreakSpace}×${item.elixir.multiplier}・${item.elixir.seconds / SecondsPerMinute} 分鐘`,
           }
     case "ExperienceCapsule":
       return { label: "效果", text: `經驗值 +${formatNumber(item.amount)}` }

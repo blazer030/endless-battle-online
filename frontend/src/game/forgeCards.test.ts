@@ -58,11 +58,11 @@ describe("refineCard", () => {
       "+2",
       "成功率 81%",
       "上限 +7",
-      "物攻 +3",
+      "物理攻擊\u00A0+3",
     ])
     expect(card.stones.map((stone) => [stone.name, stone.effect, stone.owned])).toEqual([
-      ["紅精鍊石LV2", "物攻 +1～3", "持有 4"],
-      ["綠精鍊石LV2", "物攻 +1～3", "持有 2"],
+      ["紅精鍊石LV2", "物理攻擊\u00A0+1\u2060～\u20603", "持有 4"],
+      ["綠精鍊石LV2", "物理攻擊\u00A0+1\u2060～\u20603", "持有 2"],
     ])
     expect(card.emptyText).toBeNull()
     expect(card.sealDisabled).toBe(false)
@@ -226,7 +226,7 @@ describe("socketCard", () => {
     expect(
       card.holes.map((hole) => [hole.hole, hole.name, hole.effect, hole.filled, hole.gem]),
     ).toEqual([
-      [1, "傷害魔石", "物攻 +5", true, "red"],
+      [1, "傷害魔石", "物理攻擊\u00A0+5", true, "red"],
       [2, "空孔", "", false, "empty"],
       [3, "空孔", "", false, "empty"],
     ])
@@ -242,8 +242,8 @@ describe("socketCard", () => {
     expect(
       card.gems.map((gem) => [gem.itemId, gem.name, gem.effect, gem.owned, gem.disabled, gem.note]),
     ).toEqual([
-      ["damage-stone", "傷害魔石", "物攻 +5", "持有 2", true, "這件已經鑲了一顆"],
-      ["spirit-stone", "精神魔石", "精神 +4", "持有 1", false, null],
+      ["damage-stone", "傷害魔石", "物理攻擊\u00A0+5", "持有 2", true, "這件已經鑲了一顆"],
+      ["spirit-stone", "精神魔石", "精神\u00A0+4", "持有 1", false, null],
     ])
     expect(card.noGemText).toBeNull()
   })

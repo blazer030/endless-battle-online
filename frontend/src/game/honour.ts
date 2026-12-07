@@ -258,7 +258,7 @@ export const categoryLine = (item: HonourItemDetail) =>
 export const slotLine = (item: HonourItemDetail) =>
   item.holes > 0 || item.refineMax > 0 ? `孔 ${item.holes}・精鍊上限 +${item.refineMax}` : null
 
-// 照設計稿：七項能力在前，物攻、魔攻、物防、魔防、HP 上限在後
+// 照設計稿：七項能力在前，物理攻擊、魔法攻擊、物理護甲、魔法護甲、HP 上限在後
 const bonusOrder: (keyof StatBonus)[] = [
   "strength",
   "intelligence",

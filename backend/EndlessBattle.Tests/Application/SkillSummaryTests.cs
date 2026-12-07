@@ -19,7 +19,7 @@ public class SkillSummaryTests
             [new SkillCost(SkillCostKind.SkillPoints, 2)],
             [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 3)]);
 
-        Assert.Equal("機率 40%｜消耗 SP 2｜自己物攻 +1%，3 回合", SkillSummary.Of(burst));
+        Assert.Equal("機率 40%｜消耗 SP 2｜自己物理傷害 +1%，3 回合", SkillSummary.Of(burst));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class SkillSummaryTests
             [new SkillCost(SkillCostKind.HitPoints, 0) { Percent = 45 }, new SkillCost(SkillCostKind.SkillPoints, 0) { All = true }],
             [new StatChangeEffect(SkillTarget.Caster, SkillStat.MagicDamage, null, null, [new SkillScaling(SkillScalingBasis.SkillPoints, 0.1)], Rounds: 1)]);
 
-        Assert.Equal("力量比對手高｜機率 40%｜消耗 HP 最大值×45%｜消耗全部 SP｜自己魔攻 +SP×10%，1 回合", SkillSummary.Of(level));
+        Assert.Equal("力量比對手高｜機率 40%｜消耗 HP 最大值×45%｜消耗全部 SP｜自己魔法傷害 +SP×10%，1 回合", SkillSummary.Of(level));
     }
 
     // ── 規格 skill-learning「Skill level detail rows」：每級拆成 發動／消耗／效果／冷卻 ──
@@ -61,7 +61,7 @@ public class SkillSummaryTests
             [
                 new SkillDetailRow(SkillDetailKind.Trigger, "機率 40%"),
                 new SkillDetailRow(SkillDetailKind.Cost, "SP 2"),
-                new SkillDetailRow(SkillDetailKind.Effect, "自己物攻 +1%，3 回合"),
+                new SkillDetailRow(SkillDetailKind.Effect, "自己物理傷害 +1%，3 回合"),
             ],
             SkillSummary.RowsOf(RealLevel("skill-1", 1)));
     }

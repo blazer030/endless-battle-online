@@ -20,7 +20,7 @@ describe("buffLabel", () => {
       (["Experience", "JobExperience", "Attack", "Magic", "Defense", "MagicDefense"] as const).map(
         buffLabel,
       ),
-    ).toEqual(["經驗", "熟練度", "物攻", "魔攻", "物防", "魔防"])
+    ).toEqual(["經驗", "熟練度", "物理傷害", "魔法傷害", "物理護甲", "魔法護甲"])
   })
 })
 
@@ -40,7 +40,7 @@ describe("buffLines", () => {
         [buff(), buff({ kind: "MagicDefense", multiplier: 1.2, endsAt: endingIn(90_001) })],
         now,
       ),
-    ).toEqual(["經驗 ×1.5（剩 60 分）", "魔防 ×1.2（剩 2 分）"])
+    ).toEqual(["經驗 ×1.5（剩 60 分）", "魔法護甲 ×1.2（剩 2 分）"])
   })
 
   it("到期的不列出：到期那一刻就算到期", () => {

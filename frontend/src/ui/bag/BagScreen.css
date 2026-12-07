@@ -1201,6 +1201,11 @@
   color: var(--bag-value);
 }
 
+/* 屬性全名：「名稱＋數值」不拆開，只在「、」後換行 */
+.bag-detail__row b {
+  word-break: keep-all;
+}
+
 .bag-detail__row i {
   font-style: normal;
   font-size: 11px;
@@ -1276,12 +1281,25 @@
 .bag-detail__skill em,
 .bag-detail__socket em {
   font-style: normal;
-  white-space: nowrap;
   color: var(--bag-effect);
 }
 
 .bag-detail__skill em {
   font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 魔石：名稱一行、效果在下面，效果多時照「、」換行 */
+.bag-detail__socket > span {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.bag-detail__socket em {
+  text-align: left;
+  word-break: keep-all;
+  line-height: 1.45;
 }
 
 .bag-detail__socket img {

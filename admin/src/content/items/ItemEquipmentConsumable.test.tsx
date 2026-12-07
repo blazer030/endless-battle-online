@@ -312,7 +312,7 @@ describe("ItemFormModal consumables", () => {
     const dialog = await openItemEdit("item-223")
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "消耗品種類" }), "密藥")
-    await chooseOption(within(dialog).getByRole("combobox", { name: "密藥種類" }), "攻擊")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "密藥種類" }), "物理傷害")
     await setNumber(dialog, "倍率", "1.5")
     await setNumber(dialog, "秒數", "7200")
     await saveItem(dialog, calls, "PUT")

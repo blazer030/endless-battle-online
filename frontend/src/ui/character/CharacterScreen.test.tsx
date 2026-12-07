@@ -488,7 +488,7 @@ test("BonusListLodgingFirst", async () => {
     "神力秘藥LV1",
   ])
   expect(items[0]).toHaveTextContent("07:00")
-  expect(items[1]).toHaveTextContent("物攻 ×1.05")
+  expect(items[1]).toHaveTextContent("物理傷害 ×1.05")
   expect(items[1]).toHaveTextContent("01:40")
 })
 
@@ -712,7 +712,7 @@ const upgraded = (level: number) =>
       skills: [
         learnableSkill({
           level,
-          rows: rows("機率 100%", "SP 12", "自己物攻 +7%，3 回合"),
+          rows: rows("機率 100%", "SP 12", "自己物理傷害 +7%，3 回合"),
           next: level >= 10 ? null : learnableSkill().next,
         }),
         ...warriorJob().skills.slice(1),

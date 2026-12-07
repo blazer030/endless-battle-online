@@ -223,9 +223,9 @@ describe("refineStoneRows", () => {
     const rows = refineStoneRows(makeInventory([yellow2, white1, white2]))
 
     expect(rows.map((row) => [row.stone.name, row.effect, row.owned])).toEqual([
-      ["白精鍊石LV1", "力量 +3～4", "持有 5"],
-      ["白精鍊石LV2", "力量 +3～4", "持有 4"],
-      ["黃精鍊石LV2", "力量 +3～4", "持有 3"],
+      ["白精鍊石LV1", "力量\u00A0+3\u2060～\u20604", "持有 5"],
+      ["白精鍊石LV2", "力量\u00A0+3\u2060～\u20604", "持有 4"],
+      ["黃精鍊石LV2", "力量\u00A0+3\u2060～\u20604", "持有 3"],
     ])
     expect(rows[0].ariaLabel).toBe("白精鍊石LV1，持有 5")
   })

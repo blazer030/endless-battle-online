@@ -40,7 +40,7 @@ export const jobFlavors: Record<string, JobFlavor> = {
     line: "站在最前面保護大家的人——公會裡最多的就是戰士喔。",
   },
   "job-7": {
-    role: "遠距施法，魔攻見長",
+    role: "遠距施法，魔法傷害見長",
     line: "術士要讀很多書呢……不過魔法打起來真的很厲害！",
   },
   "job-8": {

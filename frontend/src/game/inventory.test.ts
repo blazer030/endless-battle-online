@@ -99,7 +99,7 @@ describe("bonusText", () => {
   it("keeps a single minus on negative bonuses", () => {
     const bonus = { ...makeItem().bonus, attack: 2500, magicDefense: -100 }
 
-    expect(bonusText(bonus)).toBe("物攻 +2500、魔防 -100")
+    expect(bonusText(bonus)).toBe("物理攻擊\u00A0+2500、魔法護甲\u00A0-100")
   })
 })
 

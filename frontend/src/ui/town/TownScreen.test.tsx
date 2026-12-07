@@ -369,7 +369,11 @@ test("TownScreen_BonusRowShowsLodgingThenElixirs", async () => {
   renderTown({ api: bonusApi() })
   await flush()
 
-  expect(badges()).toEqual(["學徒閣樓，剩 07:00", "神力秘藥LV1，剩 01:40", "物防 ×1.05，剩 05:00"])
+  expect(badges()).toEqual([
+    "學徒閣樓，剩 07:00",
+    "神力秘藥LV1，剩 01:40",
+    "物理護甲 ×1.05，剩 05:00",
+  ])
 })
 
 const lodgingBadge = () =>
@@ -418,9 +422,9 @@ test("TownScreen_BonusListOpensAndClosesOnOutsideClick", async () => {
   const list = screen.getByRole("dialog", { name: "生效中的加成" })
   expect(within(list).getByText("住宿 1・密藥 2")).toBeInTheDocument()
   expect(within(list).getByText("神力秘藥LV1")).toBeInTheDocument()
-  expect(within(list).getByText("物攻 ×1.05")).toBeInTheDocument()
+  expect(within(list).getByText("物理傷害 ×1.05")).toBeInTheDocument()
   // 舊資料：名稱就是「種類 ×倍率」，沒有第二行
-  expect(within(list).getAllByText("物防 ×1.05")).toHaveLength(1)
+  expect(within(list).getAllByText("物理護甲 ×1.05")).toHaveLength(1)
 
   fireEvent.click(screen.getByRole("button", { name: "關閉" }))
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -441,12 +445,12 @@ test("TownScreen_CountsSecondsUnderAnHour", async () => {
   renderTown({ api: bonusApi() })
   await flush()
 
-  expect(screen.getByRole("button", { name: "物防 ×1.05，剩 05:00" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "物理護甲 ×1.05，剩 05:00" })).toBeInTheDocument()
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1000)
   })
 
-  expect(screen.getByRole("button", { name: "物防 ×1.05，剩 04:59" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "物理護甲 ×1.05，剩 04:59" })).toBeInTheDocument()
 })
 
 // review 補修：剛入住、本機時鐘比伺服器慢 90 秒時，圓章跟旅館一樣顯示 08:00
@@ -469,7 +473,7 @@ test("TownScreen_EndingSoonBadgeIsMarked", async () => {
   renderTown({ api: bonusApi() })
   await flush()
 
-  expect(screen.getByRole("button", { name: "物防 ×1.05，剩 05:00" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "物理護甲 ×1.05，剩 05:00" })).toHaveAttribute(
     "data-ending-soon",
     "true",
   )
@@ -492,7 +496,7 @@ test("TownScreen_ExpiredBonusTriggersOneRefresh", async () => {
 
   expect(api.getBuffs).toHaveBeenCalledTimes(2)
   expect(api.getInn).toHaveBeenCalledTimes(2)
-  expect(screen.queryByRole("button", { name: /物防/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: /物理護甲/ })).not.toBeInTheDocument()
 })
 
 test("TownScreen_BonusRowHiddenWhenLoadingFails", async () => {

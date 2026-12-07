@@ -176,7 +176,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             string.IsNullOrWhiteSpace(skill.GetProperty("description").GetString()),
             $"{skill.GetProperty("name").GetString()} 沒有描述"));
         var burst = starterSkills.First(skill => skill.GetProperty("id").GetString() == "skill-1");
-        Assert.Equal("爆發體內的鬥氣，接下來幾回合物攻提升。", burst.GetProperty("description").GetString());
+        Assert.Equal("爆發體內的鬥氣，接下來幾回合物理傷害提升。", burst.GetProperty("description").GetString());
     }
 
     [Fact]

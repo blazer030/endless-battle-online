@@ -84,13 +84,13 @@ test("RefineCard_ListsOnlyOwnedStonesOfTheNextLevel", async () => {
   expect(card()).toHaveTextContent("+2")
   expect(card()).toHaveTextContent("成功率 81%")
   expect(card()).toHaveTextContent("上限 +3")
-  expect(card()).toHaveTextContent("物攻 +3")
+  expect(card()).toHaveTextContent("物理攻擊 +3")
   const stones = within(card())
     .getAllByRole("button", { pressed: true })
     .concat(within(card()).getAllByRole("button", { pressed: false }))
   expect(stones.map((stone) => stone.textContent)).toEqual([
-    "紅精鍊石LV2精神 +1～8持有 4",
-    "綠精鍊石LV2精神 +1～8持有 2",
+    "紅精鍊石LV2精神\u00A0+1\u2060～\u20608持有 4",
+    "綠精鍊石LV2精神\u00A0+1\u2060～\u20608持有 2",
   ])
 })
 
@@ -160,8 +160,8 @@ test("Refine_SuccessShowsTheResultAndTheCardMovesOn", async () => {
 
   expect(result()).toHaveAccessibleName("精鍊成功")
   expect(within(result()).getByText("成")).toBeInTheDocument()
-  expect(rowValue("擲出")).toBe("精神 +7")
-  expect(rowValue("加成合計")).toBe("物攻 +3、精神 +7")
+  expect(rowValue("擲出")).toBe("精神\u00A0+7")
+  expect(rowValue("加成合計")).toBe("物理攻擊\u00A0+3、精神\u00A0+7")
   expect(rowValue("用掉")).toBe("紅精鍊石LV2")
   // 全形空白在比對時會被當成一般空白
   expect(result()).toHaveTextContent("下一次 +2 → +3・成功率 71%")

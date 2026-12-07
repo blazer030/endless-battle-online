@@ -221,7 +221,7 @@ describe("effectText", () => {
     ],
     [
       { consumable: "Elixir", elixir: { kind: "Attack", multiplier: 1.05, seconds: 7200 } },
-      "物攻 ×1.05，2 小時",
+      "物理傷害 ×1.05，2 小時",
     ],
     [{ consumable: "Capture", amount: 5 }, "捕捉寵物用（捕捉力 5）"],
     [{ consumable: "StoneBox", amount: 1 }, "打開隨機獲得魔石 ×1"],
@@ -261,7 +261,7 @@ describe("sheet rows", () => {
     expect(slotLine(makeHonourItem({ category: "Consumable", holes: 0, refineMax: 0 }))).toBeNull()
   })
 
-  // 照設計稿：先列七項能力，再列物攻、魔攻、物防、魔防、HP 上限
+  // 照設計稿：先列七項能力，再列物理攻擊、魔法攻擊、物理護甲、魔法護甲、HP 上限
   it("lists the non-zero bonuses, base stats first", () => {
     expect(
       bonusRows({
@@ -276,8 +276,8 @@ describe("sheet rows", () => {
       { label: "力量", value: "+31" },
       { label: "敏捷", value: "+14" },
       { label: "精神", value: "+16" },
-      { label: "物攻", value: "+440" },
-      { label: "魔防", value: "+30" },
+      { label: "物理攻擊", value: "+440" },
+      { label: "魔法護甲", value: "+30" },
     ])
   })
 

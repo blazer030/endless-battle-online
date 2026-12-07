@@ -17,14 +17,14 @@ const overviewDto = {
       icon: null,
       level: 1,
       maxLevel: 5,
-      summary: "機率 10%｜自己物攻 +5%",
+      summary: "機率 10%｜自己物理傷害 +5%",
       taughtByCurrentJob: true,
       prerequisite: null,
       next: {
         level: 2,
         money: 100,
         proficiency: 50,
-        summary: "機率 12%｜自己物攻 +7%",
+        summary: "機率 12%｜自己物理傷害 +7%",
         canLearn: false,
         enoughMoney: true,
         enoughProficiency: false,
@@ -66,7 +66,7 @@ const overviewDto = {
           rows: [
             { kind: "Trigger", text: "機率 60%" },
             { kind: "Cost", text: "SP 6" },
-            { kind: "Effect", text: "自己魔攻 +3%，3 回合" },
+            { kind: "Effect", text: "自己魔法傷害 +3%，3 回合" },
           ],
           prerequisite: null,
           next: {
@@ -122,7 +122,7 @@ const jobDto = {
       prerequisite: null,
       levels: [
         { level: 1, rows: [{ kind: "Trigger", text: "10%" }] },
-        { level: 2, rows: [{ kind: "Effect", text: "物攻 +7%" }] },
+        { level: 2, rows: [{ kind: "Effect", text: "物理傷害 +7%" }] },
       ],
     },
     {

@@ -28,7 +28,7 @@ describe("effectRow", () => {
       "能力藥水",
       consumable({ consumable: "StatPotion", bonus: bonusOf({ strength: 3 }) }),
       "效果",
-      "力量 +3",
+      "力量\u00A0+3",
     ],
     [
       "密藥",
@@ -37,7 +37,7 @@ describe("effectRow", () => {
         elixir: { kind: "Attack", multiplier: 1.05, seconds: 7200 },
       }),
       "效果",
-      "物攻 ×1.05・120 分鐘",
+      "物理傷害\u00A0×1.05・120 分鐘",
     ],
     [
       "經驗膠囊",
@@ -73,7 +73,7 @@ describe("effectRow", () => {
         stone: { random: false, fixed: bonusOf({ attack: 5 }), minimum: null, maximum: null },
       }),
       "鑲嵌效果",
-      "物攻 +5",
+      "物理攻擊\u00A0+5",
     ],
     [
       "固定魔石負值",
@@ -87,7 +87,7 @@ describe("effectRow", () => {
         },
       }),
       "鑲嵌效果",
-      "物攻 +5、魔防 -2",
+      "物理攻擊\u00A0+5、魔法護甲\u00A0-2",
     ],
     [
       "隨機魔石",
@@ -101,7 +101,7 @@ describe("effectRow", () => {
         },
       }),
       "鑲嵌效果",
-      "物攻 +1～5、物防 +1～3",
+      "物理攻擊\u00A0+1\u2060～\u20605、物理護甲\u00A0+1\u2060～\u20603",
     ],
     [
       "精鍊石",
@@ -114,7 +114,7 @@ describe("effectRow", () => {
         ],
       }),
       "精鍊",
-      "Lv 1：物攻 +1～2、物防 +1～2",
+      "Lv 1：物理攻擊\u00A0+1\u2060～\u20602、物理護甲\u00A0+1\u2060～\u20602",
     ],
     [
       "HP 上限的精鍊石",
@@ -124,7 +124,7 @@ describe("effectRow", () => {
         refineRanges: [{ stat: "maxHealthPoints", minimum: 25, maximum: 50 }],
       }),
       "精鍊",
-      "Lv 9：HP 上限 +25～50",
+      "Lv 9：HP\u00A0上限\u00A0+25\u2060～\u206050",
     ],
     [
       "鑰匙",
@@ -162,7 +162,7 @@ describe("bonusDifferences", () => {
 
   test("背包裡的裝備與同部位比：兩件有的加成都列出", () => {
     expect(bonusDifferences(candidate, worn)).toEqual([
-      { key: "attack", label: "物攻", value: 13, difference: 5 },
+      { key: "attack", label: "物理攻擊", value: 13, difference: 5 },
       { key: "strength", label: "力量", value: 2, difference: 2 },
       { key: "agility", label: "敏捷", value: 0, difference: -2 },
     ])
@@ -170,14 +170,14 @@ describe("bonusDifferences", () => {
 
   test("同部位空著：差值就是數值", () => {
     expect(bonusDifferences(worn, null)).toEqual([
-      { key: "attack", label: "物攻", value: 8, difference: 8 },
+      { key: "attack", label: "物理攻擊", value: 8, difference: 8 },
       { key: "agility", label: "敏捷", value: 2, difference: 2 },
     ])
   })
 
   test("身上那件沒有差值", () => {
     expect(bonusDifferences(worn, "worn")).toEqual([
-      { key: "attack", label: "物攻", value: 8, difference: null },
+      { key: "attack", label: "物理攻擊", value: 8, difference: null },
       { key: "agility", label: "敏捷", value: 2, difference: null },
     ])
   })
@@ -240,7 +240,7 @@ describe("noticeText", () => {
         }),
         now,
       },
-      "力量密藥 生效：物攻 ×1.05，持續 120 分鐘",
+      "力量密藥 生效：物理傷害 ×1.05，持續 120 分鐘",
     ],
     [
       "能力藥水沒有結果行",

@@ -35,8 +35,8 @@ const warriorDto: JobDto = {
       maxLevel: 2,
       prerequisite: null,
       levels: [
-        { level: 1, summary: "機率 10%｜自己物攻 +5%" },
-        { level: 2, summary: "機率 12%｜自己物攻 +7%" },
+        { level: 1, summary: "機率 10%｜自己物理傷害 +5%" },
+        { level: 2, summary: "機率 12%｜自己物理傷害 +7%" },
       ],
     },
     {
@@ -72,8 +72,8 @@ test("JobConverter_KeepsEveryFieldOfACompleteJob", () => {
   expect(job.skills[0].prerequisite).toBeNull()
   expect(job.skills[1].prerequisite).toEqual({ skillId: "skill-1", name: "爆氣", level: 3 })
   expect(job.skills[0].levels).toEqual([
-    { level: 1, summary: "機率 10%｜自己物攻 +5%" },
-    { level: 2, summary: "機率 12%｜自己物攻 +7%" },
+    { level: 1, summary: "機率 10%｜自己物理傷害 +5%" },
+    { level: 2, summary: "機率 12%｜自己物理傷害 +7%" },
   ])
 })
 

@@ -81,7 +81,7 @@ test("PurchaseCard_ComparesWithTheWornWeapon", async () => {
   click("取消選取")
   click("鐵劍 1,200 金錢")
 
-  const attack = within(card()).getByText("物攻").closest("div")!
+  const attack = within(card()).getByText("物理攻擊").closest("div")!
   expect(attack).toHaveTextContent("+50")
   expect(attack).toHaveTextContent("▲13")
   expect(within(card()).getByText("力量").closest("div")).not.toHaveClass(
@@ -105,7 +105,7 @@ test("PurchaseCard_NegativeBonusKeepsItsSign", async () => {
 
   click("逆天之斧 1,200 金錢")
 
-  const row = within(card()).getByText("魔防").closest("div")!
+  const row = within(card()).getByText("魔法護甲").closest("div")!
   expect(row).toHaveTextContent("-100")
   expect(row).not.toHaveTextContent("+-100")
   expect(row).toHaveTextContent("▼100")
@@ -132,7 +132,7 @@ test("PurchaseCard_NoRequirementsSaysNone", async () => {
   click("皮帽 300 金錢")
 
   expect(within(card()).getByText("無")).toBeInTheDocument()
-  expect(within(card()).getByText("物防").closest("div")).toHaveTextContent("▲6")
+  expect(within(card()).getByText("物理護甲").closest("div")).toHaveTextContent("▲6")
 })
 
 // 道具：效果列與數量列，上下限停用
