@@ -145,7 +145,8 @@ public sealed class BalanceReportService
                     gear.Select(item => item.ShopLevel).ToList(),
                     duels.WinRate,
                     duels.DamagePerSecond,
-                    duels.RoundsSurvived));
+                    duels.RoundsSurvived,
+                    Simulate(content, job, place, monsters, character, gear, equipment, skills).ExpPerHour));
             }
         }
 

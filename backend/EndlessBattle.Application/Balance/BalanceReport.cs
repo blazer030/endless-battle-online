@@ -56,7 +56,7 @@ public sealed record DuelTotals(int Duels, int Wins, long DamageDealt, double Se
     public double? RoundsSurvived => HealthPointsLost == 0 ? null : MaxHealthPoints / ((double)HealthPointsLost / Rounds);
 }
 
-// 職業對照的一格：勝率、每秒傷害、能撐幾回合來自滿血單挑
+// 職業對照的一格：勝率、每秒傷害、能撐幾回合來自滿血單挑，每小時經驗來自帶技能的冒險模擬
 public sealed record MatchupRow(
     int PlaceId,
     string PlaceName,
@@ -67,7 +67,8 @@ public sealed record MatchupRow(
     IReadOnlyList<int> EquipmentShopLevels,
     double WinRate,
     double DamagePerSecond,
-    double? RoundsSurvived);
+    double? RoundsSurvived,
+    double ExpPerHour);
 
 public sealed record BalanceReport(
     BalanceAssumptions Assumptions,

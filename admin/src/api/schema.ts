@@ -1417,6 +1417,8 @@ export interface components {
             damagePerSecond: number;
             /** Format: double */
             roundsSurvived: null | number;
+            /** Format: double */
+            expPerHour: number;
         };
         MissionSummaryRecord: {
             id: string;

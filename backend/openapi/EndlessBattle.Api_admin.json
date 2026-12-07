@@ -1983,7 +1983,8 @@
           "equipmentShopLevels",
           "winRate",
           "damagePerSecond",
-          "roundsSurvived"
+          "roundsSurvived",
+          "expPerHour"
         ],
         "type": "object",
         "properties": {
@@ -2027,6 +2028,10 @@
               "null",
               "number"
             ],
+            "format": "double"
+          },
+          "expPerHour": {
+            "type": "number",
             "format": "double"
           }
         }

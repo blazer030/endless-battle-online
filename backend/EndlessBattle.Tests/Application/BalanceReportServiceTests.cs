@@ -175,6 +175,16 @@ public class BalanceReportServiceTests
         Assert.Equal([1, 1], cave.EquipmentShopLevels);
     }
 
+    [Fact]
+    public void Matchups_ExpPerHourMatchesTheAdventureSimulationWithSkills()
+    {
+        var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5));
+
+        Assert.Equal(
+            report.Adventures.Select(row => (row.PlaceId, row.JobId, row.WithSkills.ExpPerHour)),
+            report.Matchups.Select(row => (row.PlaceId, row.JobId, row.ExpPerHour)));
+    }
+
     private static void Edit(AdminContentDirectories directories, string file, Action<JsonObject> change)
     {
         var path = Path.Combine(directories.Official, file);
