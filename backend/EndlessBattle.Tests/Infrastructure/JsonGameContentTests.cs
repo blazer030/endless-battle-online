@@ -35,11 +35,13 @@ public class JsonGameContentTests
         Assert.Equal(new EquipmentRequirement(8, 8, 8, 0), staff.Requires);
 
         var lifeStone = content.GetItem("item-589").Stone!;
-        Assert.Equal(new StatBonus(0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 15), lifeStone.Fixed);
+        // 原本生命 3、HP 上限 15：生命換成 HP 上限 ×25
+        Assert.Equal(StatBonus.Zero with { MaxHealthPoints = 90 }, lifeStone.Fixed);
 
         var randomStone = content.GetItem("item-2265").Stone!;
-        Assert.Equal(new StatBonus(25, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 700), randomStone.Min);
-        Assert.Equal(new StatBonus(40, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 1900), randomStone.Max);
+        // 原本體質 10～21：換成物防
+        Assert.Equal(StatBonus.Zero with { Strength = 25, Defense = 10, MaxHealthPoints = 700 }, randomStone.Min);
+        Assert.Equal(StatBonus.Zero with { Strength = 40, Defense = 21, MaxHealthPoints = 1900 }, randomStone.Max);
     }
 
     private const string ValidMonster =

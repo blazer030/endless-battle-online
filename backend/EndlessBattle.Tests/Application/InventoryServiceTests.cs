@@ -314,7 +314,7 @@ public class InventoryServiceTests
         Assert.Equal(["SLOT_EMPTY"], await ReasonsAsync(() => service.UnequipAsync(AccountId, EquipmentSlot.Head, CancellationToken)));
     }
 
-    // 力量藥水 str +1、vit +2：永久加在裸點；×2 用一次剩 ×1，再用一次整格消失（剛結算過，使用前的結算不打怪）
+    // 力量藥水 str +1、HP 上限 +50：永久加在裸點與基礎 HP 上限；×2 用一次剩 ×1，再用一次整格消失（剛結算過，使用前的結算不打怪）
     [Fact]
     public async Task Use_StatPotionRaisesBase()
     {
@@ -324,7 +324,8 @@ public class InventoryServiceTests
         var view = (await service.UseAsync(AccountId, potion, CancellationToken)).Inventory;
 
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal(character.Base with { Strength = 13, Vitality = 12 }, stored!.Base);
+        Assert.Equal(character.Base with { Strength = 13 }, stored!.Base);
+        Assert.Equal(character.BaseMaxHealthPoints + 50, stored.BaseMaxHealthPoints);
         Assert.Equal([("test-str-potion", 1)], BagOf(view, ItemCategory.Consumable));
 
         var emptied = (await service.UseAsync(AccountId, potion, CancellationToken)).Inventory;

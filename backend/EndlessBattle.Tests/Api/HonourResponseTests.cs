@@ -28,7 +28,7 @@ public class HonourResponseTests
         Assert.Null(response.Mercenary);
         var item = response.Item!;
         Assert.Equal((ItemCategory.Weapon, 2, 5, true), (item.Category, item.Holes, item.RefineMax, item.Bound));
-        Assert.Equal(new StatBonusResponse(5, 13, 0, 14, 0, 15, 16, 225, 0, 0, 0, 0), item.Bonus);
+        Assert.Equal(new StatBonusResponse(5, 13, 0, 0, 0, 15, 0, 225, 0, 14, 16, 0), item.Bonus);
         Assert.Equal([new HonourRequirementResponse("strength", 145, true)], item.Requirements);
     }
 
