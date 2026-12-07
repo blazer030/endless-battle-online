@@ -132,7 +132,7 @@ export function ReportPage() {
   const [saving, setSaving] = useState(false)
   const queryClient = useQueryClient()
   const { message } = App.useApp()
-  // 換選項時先留著上一份正式報告，分配方式的選項才不會在讀取中消失
+  // 換選項時先留著上一份正式報告，分配方式的選項才不會在讀取中消失（見下面 officialReport）
   const official = useQuery({
     queryKey: ["admin", "report", "Official", skillLevel, statProfile],
     queryFn: () => fetchReport("Official", skillLevel, statProfile),
@@ -165,11 +165,13 @@ export function ReportPage() {
       setSaving(false)
     }
   }
-  const officialReport =
+  const latestOfficial =
     official.data && "report" in official.data ? official.data.report : undefined
+  // 上一個選項的報告只拿來維持分配方式的選項；新的報告回來前當成還沒有報告，不拿它來比
+  const officialReport = official.isPlaceholderData ? undefined : latestOfficial
   const draftReport = draft.data && "report" in draft.data ? draft.data.report : undefined
   const shown = draftReport ?? officialReport
-  const statProfiles = officialReport?.assumptions.statProfiles ?? [statProfile]
+  const statProfiles = latestOfficial?.assumptions.statProfiles ?? [statProfile]
   // 跟基準比時，畫面上的報告（有草稿是草稿）對基準；否則草稿對正式內容
   const against =
     compareWith === "baseline" && baselineReport

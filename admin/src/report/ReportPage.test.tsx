@@ -235,6 +235,54 @@ describe("ReportPage", () => {
     )
   })
 
+  // 換分配方式時，新的正式報告還沒回來前不能拿上一份報告跟新的基準比
+  it("marks no cell while the report of the new stat profile is still being computed", async () => {
+    const calls = mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": {
+        savedAt: "2026-12-07T03:04:05+00:00",
+        report: reportWithWarriorWinRate(0.6),
+      },
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=strength": {
+        savedAt: "2026-12-07T03:04:05+00:00",
+        report: reportWithWarriorWinRate(0.3),
+      },
+    })
+    const routed = globalThis.fetch
+    let finish = () => {}
+    vi.stubGlobal("fetch", (input: string, init?: RequestInit) => {
+      const body =
+        typeof init?.body === "string"
+          ? (JSON.parse(init.body) as { source: string; statProfile: string })
+          : undefined
+      return body?.source === "Official" && body.statProfile === "strength"
+        ? new Promise<Response>((resolve) => {
+            finish = () => resolve(new Response(JSON.stringify(reportWithWarriorWinRate(0.3))))
+          })
+        : routed(input, init)
+    })
+
+    renderReportPage()
+    expect(await screen.findByText("60%")).toBeInTheDocument()
+    await userEvent.click(screen.getByText("基準"))
+    await userEvent.click(screen.getByText("偏力量"))
+    await waitFor(() =>
+      expect(calls.map((call) => call.url)).toContain(
+        "/admin/reports/baseline?skillLevel=Max&statProfile=strength",
+      ),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(document.querySelectorAll("[data-changed]")).toHaveLength(0)
+    expect(screen.getByText("計算中，約需十幾秒")).toBeInTheDocument()
+    finish()
+    // 新的報告：戰士與術士都是 30%，跟偏力量的基準一樣
+    expect(await screen.findAllByText("30%")).toHaveLength(2)
+    expect(document.querySelectorAll("[data-changed]")).toHaveLength(0)
+  })
+
   it("disables the baseline choice when the baseline has no report for the profile", async () => {
     mockFetch({
       "GET /admin/draft": { exists: false, valid: true, error: null },
