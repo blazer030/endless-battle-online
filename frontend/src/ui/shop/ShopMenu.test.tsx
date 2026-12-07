@@ -292,14 +292,31 @@ test("MenuPage_RowsShowEffectRequirementAndColours", async () => {
   await openMenu()
 
   const sword = row("鐵劍")
-  expect(within(sword).getByText("物理攻擊 +50・1 孔")).toBeInTheDocument()
+  expect(within(sword).getByText("物理攻擊 +50")).toBeInTheDocument()
   expect(within(sword).getByText("需要 力量 30")).not.toHaveClass("shop-menu__requirement--unmet")
   expect(within(sword).getByText("1,200")).not.toHaveClass("shop-menu__price--short")
 
   const blade = row("末日之劍")
-  expect(within(blade).getByText("物理攻擊 +2800")).toBeInTheDocument()
+  expect(within(blade).getByText("物理攻擊 +2,800")).toBeInTheDocument()
   expect(within(blade).getByText("需要 力量 470")).toHaveClass("shop-menu__requirement--unmet")
   expect(within(blade).getByText("54,760")).toHaveClass("shop-menu__price--short")
+})
+
+// 規格「Menu page」Holes on the picture：效果只列能力（千分位），孔畫在道具圖下緣
+test("MenuRow_ShowsHolesOnThePictureNotInTheText", async () => {
+  const bigSword = { ...ironSword, bonus: { ...ironSword.bonus, attack: 2000 } }
+  const api = createShopApi({ getShopGoods: vi.fn().mockResolvedValue([bigSword]) })
+  await renderShop({ api })
+  await enter("Lv 2 鐵砧鍛冶屋")
+  await openMenu()
+
+  const sword = row("鐵劍")
+  expect(within(sword).getByText("物理攻擊 +2,000")).toBeInTheDocument()
+  expect(sword).not.toHaveTextContent("孔")
+  const holes = within(sword).getAllByTestId("hole")
+  expect(holes).toHaveLength(1)
+  expect(holes[0]).toHaveAttribute("data-gem", "empty")
+  expect(holes[0].closest(".shop-menu__picture")).not.toBeNull()
 })
 
 // 負的加成寫成「魔法護甲 -100」，不是「+-100」
@@ -315,9 +332,7 @@ test("MenuPage_NegativeBonusKeepsItsSign", async () => {
   await enter("Lv 2 鐵砧鍛冶屋")
   await openMenu()
 
-  expect(
-    within(row("逆天之斧")).getByText("物理攻擊 +2500、魔法護甲 -100・1 孔"),
-  ).toBeInTheDocument()
+  expect(within(row("逆天之斧")).getByText("物理攻擊 +2,500、魔法護甲 -100")).toBeInTheDocument()
 })
 
 // 規格「Loading the shop screen」：商品讀取中仍能翻開，6 列空白、沒有書籤

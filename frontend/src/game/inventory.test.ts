@@ -96,10 +96,10 @@ describe("holeMarks", () => {
 })
 
 describe("bonusText", () => {
-  it("keeps a single minus on negative bonuses", () => {
+  it("keeps a single minus on negative bonuses and groups thousands", () => {
     const bonus = { ...makeItem().bonus, attack: 2500, magicDefense: -100 }
 
-    expect(bonusText(bonus)).toBe("物理攻擊\u00A0+2500、魔法護甲\u00A0-100")
+    expect(bonusText(bonus)).toBe("物理攻擊\u00A0+2,500、魔法護甲\u00A0-100")
   })
 })
 

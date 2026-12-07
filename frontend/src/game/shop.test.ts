@@ -121,15 +121,15 @@ describe("bookmarkCategories", () => {
 })
 
 describe("rowEffect", () => {
-  test("裝備列出加成與孔數", () => {
+  test("裝備只列加成，孔數畫在圖上", () => {
     expect(
       rowEffect(
         goods("Weapon", "w", { bonus: bonusOf({ attack: 280, magicAttack: 100 }), holes: 1 }),
       ),
-    ).toBe("物理攻擊\u00A0+280、魔法攻擊\u00A0+100・1 孔")
+    ).toBe("物理攻擊\u00A0+280、魔法攻擊\u00A0+100")
   })
 
-  test("沒有孔就不加孔數", () => {
+  test("沒有孔也一樣", () => {
     expect(rowEffect(goods("Head", "h", { bonus: bonusOf({ defense: 12 }), holes: 0 }))).toBe(
       "物理護甲\u00A0+12",
     )

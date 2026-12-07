@@ -61,7 +61,7 @@ test("PurchaseCard_OpensFromRowAndCloses", async () => {
 
   click("鐵劍 1,200 金錢")
   expect(within(card()).getByText("鐵劍")).toBeInTheDocument()
-  expect(within(card()).getByText("武器・1 孔")).toBeInTheDocument()
+  expect(within(card()).getByText("武器")).toBeInTheDocument()
 
   click("取消選取")
   expect(screen.queryByRole("region", { name: "購買" })).not.toBeInTheDocument()
@@ -69,6 +69,21 @@ test("PurchaseCard_OpensFromRowAndCloses", async () => {
   click("鐵劍 1,200 金錢")
   click("鐵劍 1,200 金錢")
   expect(screen.queryByRole("region", { name: "購買" })).not.toBeInTheDocument()
+})
+
+// 規格「Purchase card」：分類那行只寫分類，孔畫在道具圖下緣
+test("PurchaseCard_ShowsHolesOnThePicture", async () => {
+  await renderShop()
+  await openPage()
+
+  click("鐵劍 1,200 金錢")
+
+  expect(within(card()).getByText("武器")).toBeInTheDocument()
+  expect(card()).not.toHaveTextContent("孔")
+  const holes = within(card()).getAllByTestId("hole")
+  expect(holes).toHaveLength(1)
+  expect(holes[0]).toHaveAttribute("data-gem", "empty")
+  expect(holes[0].closest(".shop-purchase__picture")).not.toBeNull()
 })
 
 // 裝備：跟身上同部位比較，兩件有的能力都列；條件紅字但印章可按；沒有數量列

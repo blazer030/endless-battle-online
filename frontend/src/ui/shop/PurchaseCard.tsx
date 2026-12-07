@@ -13,6 +13,7 @@ import {
 import { ItemPicture } from "../bag/BagCell"
 import { Difference } from "../bag/Difference"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
+import { PictureHoles } from "./PictureHoles"
 import purse from "../../assets/town/purse.webp"
 
 type Props = {
@@ -89,13 +90,11 @@ export const PurchaseCard = ({ item, worn, character, onClose, onBuy }: Props) =
       <div className="shop-purchase__head">
         <span className="shop-purchase__picture">
           <ItemPicture item={item} />
+          <PictureHoles holes={item.holes} />
         </span>
         <div className="shop-purchase__name">
           <b>{item.name}</b>
-          <span>
-            {categoryLabel(item.category)}
-            {item.holes > 0 ? `・${item.holes} 孔` : ""}
-          </span>
+          <span>{categoryLabel(item.category)}</span>
         </div>
       </div>
       <div className="shop-purchase__rows">

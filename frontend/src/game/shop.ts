@@ -108,12 +108,9 @@ export const bookmarkCategories = (goods: readonly InventoryItem[]): ItemCategor
 export const goodsOf = (goods: readonly InventoryItem[], category: ItemCategory) =>
   goods.filter((item) => item.category === category)
 
-// 裝備：加成＋孔數；其他沿用背包的效果文字；材料沒有
+// 裝備：加成（孔畫在圖上）；其他沿用背包的效果文字；材料沒有
 export const rowEffect = (item: InventoryItem): string | null => {
-  if (isEquipment(item.category)) {
-    const holes = item.holes > 0 ? `・${item.holes} 孔` : ""
-    return `${bonusText(item.bonus)}${holes}`
-  }
+  if (isEquipment(item.category)) return bonusText(item.bonus)
   return effectRow(item)?.text ?? null
 }
 

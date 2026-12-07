@@ -13,6 +13,7 @@ import { ItemPicture } from "../bag/BagCell"
 import { categoryIcons } from "../bag/categoryIcons"
 import { hintAttributes, useScrollHints } from "../bag/useScrollHints"
 import { LoadingStatus } from "../feedback/LoadingStatus"
+import { PictureHoles } from "./PictureHoles"
 import { PurchaseCard } from "./PurchaseCard"
 import purse from "../../assets/town/purse.webp"
 import bookmarkWarrior from "../../assets/title/bookmark-warrior.webp"
@@ -76,6 +77,7 @@ const GoodsRow = ({ item, character, selected, onPick }: RowProps) => {
       >
         <span className="shop-menu__picture">
           <ItemPicture item={item} />
+          <PictureHoles holes={item.holes} />
         </span>
         <span className="shop-menu__text">
           <span className="shop-menu__line">
