@@ -22,6 +22,8 @@ public static class TestCharacters
         Base: new BaseStats(Strength: 12, Intelligence: 12, Life: 12, Vitality: 10, Agility: 12, Charisma: 10, Faith: 10),
         HealthPoints: 60,
         ManaPoints: 25,
+        BaseMaxHealthPoints: 350,
+        BaseMaxManaPoints: 91,
         PlaceId: placeId,
         SubPlace: subPlace,
         LastSettledAt: lastSettledAt,

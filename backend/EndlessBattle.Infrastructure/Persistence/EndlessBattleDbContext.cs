@@ -136,6 +136,8 @@ public partial class EndlessBattleDbContext : DbContext
             entity.Property(e => e.Level)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("level");
+            entity.Property(e => e.MaxHp).HasColumnName("max_hp");
+            entity.Property(e => e.MaxSp).HasColumnName("max_sp");
             entity.Property(e => e.Money).HasColumnName("money");
             entity.Property(e => e.Name)
                 .HasMaxLength(12)

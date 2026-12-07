@@ -19,6 +19,9 @@ public sealed record Character(
     BaseStats Base,
     int HealthPoints,
     int ManaPoints,
+    // 基礎 HP、SP 上限（不含裝備），升級時成長
+    int BaseMaxHealthPoints,
+    int BaseMaxManaPoints,
     int PlaceId,
     int? SubPlace,
     DateTimeOffset LastSettledAt,

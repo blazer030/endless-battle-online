@@ -107,6 +107,8 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
             Base: new BaseStats(Strength: 14, Intelligence: 15, Life: 16, Vitality: 17, Agility: 18, Charisma: 19, Faith: 20),
             HealthPoints: 37,
             ManaPoints: 19,
+            BaseMaxHealthPoints: 412,
+            BaseMaxManaPoints: 97,
             PlaceId: 16,
             SubPlace: 3,
             LastSettledAt: now,
@@ -118,6 +120,24 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var readContext = database.CreateDbContext();
         var stored = await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
         Assert.Equal(character with { Id = added.Id }, stored);
+    }
+
+    // 基礎 HP、SP 上限存在角色身上，存入再讀出不變
+    [Fact]
+    public async Task Character_RoundTripsBaseMaximums()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = DateTimeOffset.UtcNow;
+        await using var context = database.CreateDbContext();
+        var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
+        var repository = new CharacterRepository(context);
+        var added = await repository.AddAsync(TestCharacters.Default(accountId, UniqueName("上限"), 1, 1, now), cancellationToken);
+
+        await repository.UpdateAsync(added with { BaseMaxHealthPoints = 2800, BaseMaxManaPoints = 207 }, cancellationToken);
+
+        await using var readContext = database.CreateDbContext();
+        var stored = await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
+        Assert.Equal((2800, 207), (stored!.BaseMaxHealthPoints, stored.BaseMaxManaPoints));
     }
 
     // 每類擴充格數存成 JSON，只存大於 0 的分類，讀回來相同

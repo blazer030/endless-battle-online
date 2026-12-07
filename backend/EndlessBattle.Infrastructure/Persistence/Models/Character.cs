@@ -81,6 +81,10 @@ public partial class Character
 
     public bool? AdventureWaitDefeated { get; set; }
 
+    public int MaxHp { get; set; }
+
+    public int MaxSp { get; set; }
+
     public virtual Account Account { get; set; } = null!;
 
     public virtual ICollection<CharacterAreaPass> CharacterAreaPasses { get; set; } = new List<CharacterAreaPass>();

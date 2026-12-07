@@ -87,6 +87,8 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.BaseBe = character.Base.Faith;
         row.Hp = character.HealthPoints;
         row.Sp = character.ManaPoints;
+        row.MaxHp = character.BaseMaxHealthPoints;
+        row.MaxSp = character.BaseMaxManaPoints;
         row.CurrentPlaceId = character.PlaceId;
         row.CurrentSubPlace = (sbyte?)character.SubPlace;
         row.LastSettledAt = character.LastSettledAt.UtcDateTime;
@@ -121,6 +123,8 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         Base: new BaseStats(row.BaseStr, row.BaseSmart, row.BaseLife, row.BaseVit, row.BaseAgi, row.BaseAu, row.BaseBe),
         HealthPoints: row.Hp,
         ManaPoints: row.Sp,
+        BaseMaxHealthPoints: row.MaxHp,
+        BaseMaxManaPoints: row.MaxSp,
         PlaceId: row.CurrentPlaceId,
         SubPlace: row.CurrentSubPlace,
         LastSettledAt: ToUtc(row.LastSettledAt),

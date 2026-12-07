@@ -56,6 +56,8 @@ public static class CharacterFactory
                 Faith: UnallocatedStatValue),
             HealthPoints: StartingHealthPoints,
             ManaPoints: StartingManaPoints,
+            BaseMaxHealthPoints: StartingHealthPoints,
+            BaseMaxManaPoints: StartingManaPoints,
             PlaceId: startingPlaceId,
             SubPlace: startingSubPlace,
             LastSettledAt: now,
