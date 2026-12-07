@@ -245,9 +245,10 @@
 
 **資料形狀**：見上面「API 形狀」「內容檔的鍵與等值換算」。資料表：
 
-- ddl `backend/db/ddl/V000000027__character_stats_to_four.sql`：`base_au` 改名 `base_spirit`；加 `max_hp`、`max_sp`（INT NOT NULL DEFAULT 0）。
+- ddl `backend/db/ddl/V000000027__character_stats_to_four.sql`：加 `max_hp`、`max_sp`（INT NOT NULL DEFAULT 0）。
 - dml `backend/db/dml/V000000028__convert_characters_to_four_stats.sql`：照「現有角色與已存道具的轉換」算出每個角色的 `max_hp`、`max_sp`。
-- ddl `backend/db/ddl/V000000029__drop_removed_character_stats.sql`：移除 `base_life`、`base_vit`、`base_be`。
+- ddl `backend/db/ddl/V000000029__drop_removed_character_stats.sql`：`base_au` 改名 `base_spirit`（任務 3.2 時 commit，之後不得再改）。
+- ddl `backend/db/ddl/V000000030__drop_removed_character_stats_columns.sql`：移除 `base_life`、`base_vit`、`base_be`（任務 3.3；2026-12-07 實作中補上，因為 V029 已經 commit）。
 - 步驟：加 migration → `docker compose up -d` → `./scripts/scaffold-db.sh` → 改用到它的程式與測試。版本號以動工時 `backend/db` 裡最大的為準往下排。
 
 **硬規則**
