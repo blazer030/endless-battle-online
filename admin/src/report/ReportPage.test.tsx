@@ -260,6 +260,35 @@ describe("ReportPage", () => {
   })
 
   // 規格 Changed cell is marked：戰士勝率正式 40%、草稿 55%，其他格子都一樣
+  // 正式內容存基準要兩分多鐘，等待中不能再按
+  it("disables the save button while the baseline is being saved", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": { status: 404 },
+    })
+    const routed = globalThis.fetch
+    let finish = () => {}
+    vi.stubGlobal("fetch", (input: string, init?: RequestInit) =>
+      init?.method === "PUT"
+        ? new Promise<Response>((resolve) => {
+            finish = () =>
+              resolve(new Response(JSON.stringify({ savedAt: "2026-12-07T03:04:05+00:00" })))
+          })
+        : routed(input, init),
+    )
+
+    renderReportPage()
+    expect(await screen.findByText("60%")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "存成基準" }))
+    await userEvent.click(await screen.findByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /存成基準/ })).toBeDisabled())
+    finish()
+    await waitFor(() => expect(screen.getByRole("button", { name: /存成基準/ })).toBeEnabled())
+  })
+
   it("shows the draft report and marks only the cell that differs from the official one", async () => {
     mockFetch({
       "GET /admin/draft": { exists: true, valid: true, error: null },

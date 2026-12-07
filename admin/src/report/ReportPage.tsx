@@ -214,9 +214,13 @@ export function ReportPage() {
           okText="儲存"
           cancelText="取消"
           onConfirm={save}
+          disabled={saving}
         >
-          <Button loading={saving}>存成基準</Button>
+          <Button loading={saving} disabled={saving}>
+            存成基準
+          </Button>
         </Popconfirm>
+        {saving && <Hint>存基準約需兩分鐘</Hint>}
         <Hint>
           正式內容：有草稿時，標出草稿跟正式內容不同的格子。基準：跟之前存下來的報告比，格子顯示「基準
           → 現在」。
