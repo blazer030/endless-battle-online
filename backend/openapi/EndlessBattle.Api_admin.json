@@ -1038,6 +1038,54 @@
           }
         }
       }
+    },
+    "/admin/reports/baseline": {
+      "put": {
+        "tags": [
+          "Admin Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineSaved"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Admin Reports"
+        ],
+        "parameters": [
+          {
+            "name": "skillLevel",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/BalanceSkillLevel"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportBaseline"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1270,6 +1318,18 @@
           "First",
           "Max"
         ]
+      },
+      "BaselineSaved": {
+        "required": [
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "ConsumableKind": {
         "enum": [
@@ -2307,6 +2367,22 @@
         "properties": {
           "restartRequired": {
             "type": "boolean"
+          }
+        }
+      },
+      "ReportBaseline": {
+        "required": [
+          "savedAt",
+          "report"
+        ],
+        "type": "object",
+        "properties": {
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "report": {
+            "$ref": "#/components/schemas/BalanceReport"
           }
         }
       },

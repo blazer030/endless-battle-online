@@ -9,6 +9,8 @@ public sealed record ReportRequest(ReportSource Source, BalanceSkillLevel? Skill
 
 public sealed record ReportRefusal(string Error);
 
+public sealed record BaselineSaved(DateTimeOffset SavedAt);
+
 public static class AdminReportEndpoints
 {
     public static RouteGroupBuilder MapAdminReportEndpoints(this RouteGroupBuilder admin)
@@ -21,6 +23,18 @@ public static class AdminReportEndpoints
                 { Outcome: ReportOutcome.InvalidDraft } result => TypedResults.Conflict(new ReportRefusal(result.Error ?? "")),
                 _ => TypedResults.NotFound(),
             })
+            .WithTags("Admin Reports");
+
+        admin.MapPut("/reports/baseline", async (ContentReportService service, CancellationToken cancellationToken) =>
+                TypedResults.Ok(new BaselineSaved(await service.SaveBaselineAsync(cancellationToken))))
+            .WithTags("Admin Reports");
+
+        // skillLevel 省略時為 Max
+        admin.MapGet("/reports/baseline", async Task<Results<Ok<ReportBaseline>, NotFound>> (
+                BalanceSkillLevel? skillLevel, ContentReportService service, CancellationToken cancellationToken) =>
+            await service.LoadBaselineAsync(skillLevel ?? BalanceSkillLevel.Max, cancellationToken) is { } baseline
+                ? TypedResults.Ok(baseline)
+                : TypedResults.NotFound())
             .WithTags("Admin Reports");
 
         return admin;

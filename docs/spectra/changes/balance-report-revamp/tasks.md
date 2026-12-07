@@ -16,7 +16,7 @@
 ## 4. 基準（後端）
 
 - [x] 4.1 基準的存取（設計「基準存成 repo 裡的檔案」）：Application 的 `IBalanceBaselineStore`（讀、存「存檔時間＋兩種技能等級的報告」）與 Infrastructure 的檔案實作，路徑來自 `Admin:BaselineFile`（`appsettings.json` 預設 `../balance-baseline/report.json`）。先寫失敗測試 `FileBalanceBaselineStoreTests.Load_ReturnsNullWhenTheFileIsMissing`、`SaveThenLoad_ReturnsTheSameBaseline`（暫存資料夾），再實作並註冊 DI。驗證：兩條測試通過。
-- [ ] 4.2 [after: 3.1, 4.1] `PUT /admin/reports/baseline` 與 `GET /admin/reports/baseline?skillLevel=`（規格 Report baseline）：PUT 用正式內容算兩份報告、覆寫基準、回存檔時間；GET 回存檔時間與那一份報告，沒有基準 404；計算放 `ContentReportService`，endpoint 只呼叫，掛在 `/admin` 群組。先寫失敗的 Testcontainers API 測試（`AdminReportTests`）：`Baseline_GetWithoutASavedBaselineReturnsNotFound`、`Baseline_PutThenGetReturnsTheOfficialReportAndSaveTime`、`Baseline_StaysTheSameAfterTheOfficialContentChanges`，測試主機的 `Admin:BaselineFile` 指到暫存位置，不寫到 repo。驗證：三條測試通過；`dotnet build` 後 `backend/openapi/EndlessBattle.Api_admin.json` 有這兩個路徑與 `matchups`、`sensitivities`。
+- [x] 4.2 [after: 3.1, 4.1] `PUT /admin/reports/baseline` 與 `GET /admin/reports/baseline?skillLevel=`（規格 Report baseline）：PUT 用正式內容算兩份報告、覆寫基準、回存檔時間；GET 回存檔時間與那一份報告，沒有基準 404；計算放 `ContentReportService`，endpoint 只呼叫，掛在 `/admin` 群組。先寫失敗的 Testcontainers API 測試（`AdminReportTests`）：`Baseline_GetWithoutASavedBaselineReturnsNotFound`、`Baseline_PutThenGetReturnsTheOfficialReportAndSaveTime`、`Baseline_StaysTheSameAfterTheOfficialContentChanges`，測試主機的 `Admin:BaselineFile` 指到暫存位置，不寫到 repo。驗證：三條測試通過；`dotnet build` 後 `backend/openapi/EndlessBattle.Api_admin.json` 有這兩個路徑與 `matchups`、`sensitivities`。
 
 ## 5. 後台報告頁
 

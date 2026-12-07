@@ -23,6 +23,9 @@ public sealed class AdminContentDirectories : IDisposable
 
     public string Draft { get; }
 
+    // 測試主機的平衡報告基準檔，不寫到 repo
+    public string BaselineFile => Path.Combine(Root, "balance-baseline", "report.json");
+
     // 指向這組資料夾、開啟 admin 的 API 主機；要讀主機內的服務時用它，只要送請求就用 CreateClient
     public WebApplicationFactory<Program> Configure(EndlessBattleApiFactory factory) =>
         factory.WithWebHostBuilder(builder =>
@@ -30,6 +33,7 @@ public sealed class AdminContentDirectories : IDisposable
             builder.UseSetting("Admin:Enabled", "true");
             builder.UseSetting("Content:Directory", Official);
             builder.UseSetting("Admin:DraftDirectory", Draft);
+            builder.UseSetting("Admin:BaselineFile", BaselineFile);
         });
 
     public HttpClient CreateClient(EndlessBattleApiFactory factory) => Configure(factory).CreateClient();

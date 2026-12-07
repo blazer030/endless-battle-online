@@ -1170,6 +1170,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/reports/baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    skillLevel?: components["schemas"]["BalanceSkillLevel"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportBaseline"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BaselineSaved"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1239,6 +1302,10 @@ export interface components {
         };
         /** @enum {unknown} */
         BalanceSkillLevel: "First" | "Max";
+        BaselineSaved: {
+            /** Format: date-time */
+            savedAt: string;
+        };
         /** @enum {unknown} */
         ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ProficiencyBook" | "ExperienceCapsule" | "Elixir" | null;
         /** @enum {unknown} */
@@ -1498,6 +1565,11 @@ export interface components {
         };
         PublishResponse: {
             restartRequired: boolean;
+        };
+        ReportBaseline: {
+            /** Format: date-time */
+            savedAt: string;
+            report: components["schemas"]["BalanceReport"];
         };
         ReportRefusal: {
             error: string;

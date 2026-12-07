@@ -39,6 +39,64 @@ public class AdminReportTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
+    public async Task Baseline_GetWithoutASavedBaselineReturnsNotFound()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var response = await directories.CreateClient(factory).GetAsync("/admin/reports/baseline?skillLevel=Max", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Baseline_PutThenGetReturnsTheOfficialReportAndSaveTime()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var saved = await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken);
+        var max = await client.GetAsync("/admin/reports/baseline?skillLevel=Max", CancellationToken);
+        var first = await client.GetAsync("/admin/reports/baseline?skillLevel=First", CancellationToken);
+        var official = await client.PostAsJsonAsync("/admin/reports", new { source = "official" }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, max.StatusCode);
+        var savedAt = (await saved.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("savedAt").GetDateTimeOffset();
+        Assert.Equal(factory.Clock.UtcNow, savedAt);
+        var maxBody = await max.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(savedAt, maxBody.GetProperty("savedAt").GetDateTimeOffset());
+        Assert.Equal(
+            (await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetRawText(),
+            maxBody.GetProperty("report").GetRawText());
+        var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("First", firstBody.GetProperty("report").GetProperty("assumptions").GetProperty("skillLevel").GetString());
+        Assert.True(File.Exists(directories.BaselineFile));
+    }
+
+    [Fact]
+    public async Task Baseline_StaysTheSameAfterTheOfficialContentChanges()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        (await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken)).EnsureSuccessStatusCode();
+
+        // 存了基準之後，正式內容的測試洞窟推薦等級改成 7 起
+        var world = Path.Combine(directories.Official, "world.json");
+        var root = JsonNode.Parse(File.ReadAllText(world))!.AsObject();
+        root["places"]!.AsArray().Single(place => place!["id"]!.GetValue<int>() == 2)!["recommended"] = new JsonArray(7, 15);
+        File.WriteAllText(world, root.ToJsonString());
+
+        var baseline = await client.GetFromJsonAsync<JsonElement>("/admin/reports/baseline?skillLevel=Max", CancellationToken);
+        var official = await client.PostAsJsonAsync("/admin/reports", new { source = "official" }, CancellationToken);
+
+        Assert.Equal(6, LevelAt(baseline.GetProperty("report"), 2));
+        Assert.Equal(7, LevelAt(await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken), 2));
+    }
+
+    [Fact]
     public async Task Report_DraftWithoutADraftReturnsNotFound()
     {
         using var directories = new AdminContentDirectories();
