@@ -211,8 +211,8 @@
   color: var(--umber-faded);
 }
 
-.job-book-growth .job-book-growth--top,
-.job-book-growth .job-book-growth--top i {
+.job-book-growth .job-book-growth--main,
+.job-book-growth .job-book-growth--main i {
   font-weight: 700;
   color: var(--seal-red);
 }
@@ -223,7 +223,7 @@
   position: absolute;
   left: 28px;
   right: 18px;
-  top: 234px;
+  top: 216px;
   bottom: 0;
   display: flex;
   flex-direction: column;

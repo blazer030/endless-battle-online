@@ -1,4 +1,6 @@
 // 職業介紹冊用的職業資料（來自 /api/public/jobs）
+import { baseStatLabels } from "./stats"
+
 export const growthStatKeys = ["strength", "intelligence", "agility", "spirit"] as const
 
 export type GrowthStatKey = (typeof growthStatKeys)[number]
@@ -83,3 +85,25 @@ export class JobVo {
     return new JobVo(params)
   }
 }
+
+export type JobGrowthSource = Pick<
+  JobVo,
+  "mainStat" | "growth" | "maxHealthPointsGrowth" | "maxManaPointsGrowth"
+>
+
+export type GrowthCell = { readonly label: string; readonly text: string; readonly main: boolean }
+
+// 「+a<dash>b」，兩端相同時只寫「+a」
+export const growthRangeText = ({ minimum, maximum }: GrowthRange, dash: string) =>
+  minimum === maximum ? `+${minimum}` : `+${minimum}${dash}${maximum}`
+
+// 每升一級的成長六格：HP、SP、力量、智力、敏捷、精神；只有主能力那格強調，HP、SP 永遠不強調
+export const growthCells = (job: JobGrowthSource, dash: string): GrowthCell[] => [
+  { label: "HP", text: growthRangeText(job.maxHealthPointsGrowth, dash), main: false },
+  { label: "SP", text: growthRangeText(job.maxManaPointsGrowth, dash), main: false },
+  ...baseStatLabels.map(({ key, label }) => ({
+    label,
+    text: growthRangeText(job.growth[key], dash),
+    main: key === job.mainStat,
+  })),
+]

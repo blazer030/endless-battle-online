@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react"
-import { growthStatKeys, type GrowthStatKey, type JobVo } from "../../game/jobBook"
+import { growthCells, type JobVo } from "../../game/jobBook"
 import { jobTexts } from "../../game/jobTexts"
 import { ContentImage } from "../ContentImage"
 import { useContentArtUrl } from "../useContentArtUrl"
@@ -17,16 +17,6 @@ type Props = {
   onPage: (jobId: string) => void
   onPick: (job: JobVo) => void
 }
-
-const growthLabels: Record<GrowthStatKey, string> = {
-  strength: "力量",
-  intelligence: "智力",
-  agility: "敏捷",
-  spirit: "精神",
-}
-
-const growthText = ({ minimum, maximum }: { minimum: number; maximum: number }) =>
-  minimum === maximum ? `+${minimum}` : `+${minimum}～${maximum}`
 
 // 書籤：圖示是職業圖示的遮罩，讀不到 R2 的圖時用佔位圖
 const Bookmark = ({
@@ -60,7 +50,6 @@ export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
   if (job === undefined) return null
   const flavor = jobFlavors[job.id]
   const text = jobTexts[job.id]
-  const fastest = Math.max(...growthStatKeys.map((key) => job.growth[key].maximum))
 
   return (
     <div
@@ -97,13 +86,10 @@ export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
           {text !== undefined && <p className="job-book-description">{text.description}</p>}
           <h3>成長</h3>
           <ul className="job-book-growth" aria-label="成長">
-            {growthStatKeys.map((key) => (
-              <li
-                key={key}
-                className={job.growth[key].maximum === fastest ? "job-book-growth--top" : undefined}
-              >
-                <i>{growthLabels[key]}</i>
-                {growthText(job.growth[key])}
+            {growthCells(job, "～").map((cell) => (
+              <li key={cell.label} className={cell.main ? "job-book-growth--main" : undefined}>
+                <i>{cell.label}</i>
+                {cell.text}
               </li>
             ))}
           </ul>

@@ -29,18 +29,35 @@ test("JobBook_UsesMalePortraitOtherwise", () => {
   )
 })
 
-test("JobBook_ShowsRoleDescriptionAndFastestGrowth", () => {
+test("JobBook_ShowsRoleAndDescription", () => {
   renderBook("job-6", 1)
 
   const page = screen.getByRole("tabpanel", { name: "戰士" })
   expect(page).toHaveTextContent("近身前排，攻守兼備")
-  expect(page).toHaveTextContent("持劍披甲站在最前線")
-  // 戰士成長：力量最高 +1～3
-  const growth = within(screen.getByRole("list", { name: "成長" }))
-  expect(growth.getByText("力量").closest("li")).toHaveClass("job-book-growth--top")
-  expect(growth.getByText("力量").closest("li")).toHaveTextContent("+1～3")
-  expect(growth.getByText("精神").closest("li")).toHaveTextContent("+1")
-  expect(growth.getByText("精神").closest("li")).not.toHaveClass("job-book-growth--top")
+  expect(page).toHaveTextContent("持劍披甲站在最前線，力量與 HP 都長得快，是最穩的物理職業。")
+})
+
+// 規格「Growth of 戰士」：六格依 HP、SP、力量、智力、敏捷、精神，兩端相同只寫 +N，主能力力量強調
+test("JobBook_GrowthOfWarrior", () => {
+  renderBook("job-6", 1)
+
+  const items = within(screen.getByRole("list", { name: "成長" })).getAllByRole("listitem")
+  expect(items.map((item) => item.textContent)).toEqual([
+    "HP+40～60",
+    "SP+2～4",
+    "力量+2～3",
+    "智力+0～1",
+    "敏捷+1",
+    "精神+1",
+  ])
+  expect(items.map((item) => item.classList.contains("job-book-growth--main"))).toEqual([
+    false,
+    false,
+    true,
+    false,
+    false,
+    false,
+  ])
 })
 
 // 介紹冊讓人大概了解職業特性：只寫入門或前置與描述，不寫最高等級與各級效果

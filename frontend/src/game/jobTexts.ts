@@ -4,7 +4,7 @@ export type JobText = { english: string; description: string }
 export const jobTexts: Record<string, JobText> = {
   "job-6": {
     english: "Warrior",
-    description: "持劍披甲站在最前線，力量、生命、體質都長得快，是最穩的物理職業。",
+    description: "持劍披甲站在最前線，力量與 HP 都長得快，是最穩的物理職業。",
   },
   "job-7": {
     english: "Sorcerer",

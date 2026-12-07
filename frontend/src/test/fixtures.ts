@@ -435,9 +435,9 @@ export const makePublicJob = (overrides: Partial<Parameters<typeof JobVo.create>
     statRequirements: [],
     mainStat: "strength",
     growth: {
-      strength: { minimum: 1, maximum: 3 },
+      strength: { minimum: 2, maximum: 3 },
       intelligence: { minimum: 0, maximum: 1 },
-      agility: { minimum: 0, maximum: 1 },
+      agility: { minimum: 1, maximum: 1 },
       spirit: { minimum: 1, maximum: 1 },
     },
     maxHealthPointsGrowth: { minimum: 40, maximum: 60 },
