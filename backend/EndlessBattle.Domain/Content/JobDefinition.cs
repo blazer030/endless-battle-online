@@ -21,7 +21,40 @@ public sealed record StatRequirement(BaseStat Stat, int Minimum);
 // 穩定度是傷害下限佔上限的百分比（1～100）
 public sealed record DamageWeights(double Strength, double Intelligence, double Agility, double Spirit);
 
-public sealed record JobDamage(DamageWeights Weights, double PhysicalMultiplier, double MagicMultiplier, int Stability);
+public sealed record JobDamage(DamageWeights Weights, double PhysicalMultiplier, double MagicMultiplier, int Stability)
+{
+    public const int MinimumStability = 1;
+    public const int MaximumStability = 100;
+
+    // 內容載入與後台存檔共用：權重與加乘都不能是負數；權重不能全 0、兩個加乘不能都是 0，否則這個職業打不出傷害。Field 是 damage 底下的欄位名
+    public static JobDamageProblem? FindProblem(DamageWeights weights, double physicalMultiplier, double magicMultiplier, int stability)
+    {
+        double[] all = [weights.Strength, weights.Intelligence, weights.Agility, weights.Spirit];
+        if (all.Any(weight => weight < 0))
+        {
+            return new("weights", "不能是負數");
+        }
+
+        if (!all.Any(weight => weight > 0))
+        {
+            return new("weights", "不能全是 0");
+        }
+
+        if (physicalMultiplier < 0 || magicMultiplier < 0)
+        {
+            return new(physicalMultiplier < 0 ? "physicalMultiplier" : "magicMultiplier", "必須是 0 以上");
+        }
+
+        if (physicalMultiplier == 0 && magicMultiplier == 0)
+        {
+            return new("physicalMultiplier", "與 magicMultiplier 不能都是 0");
+        }
+
+        return stability is < MinimumStability or > MaximumStability ? new("stability", $"必須在 {MinimumStability}～{MaximumStability}") : null;
+    }
+}
+
+public sealed record JobDamageProblem(string Field, string Message);
 
 public sealed record JobDefinition(
     string Id,

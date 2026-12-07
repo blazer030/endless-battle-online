@@ -1556,10 +1556,10 @@ public sealed class JsonGameContent : IGameContent
             ToJobDamage(entry.Id, entry.Damage));
     }
 
-    private const int MinimumStability = 1;
-    private const int MaximumStability = 100;
+    private const int MinimumStability = JobDamage.MinimumStability;
+    private const int MaximumStability = JobDamage.MaximumStability;
 
-    // 權重與加乘都不能是負數；權重不能全 0、兩個加乘不能都是 0，否則這個職業打不出傷害
+    // 規則在 JobDamage.FindProblem；這裡只多檢查欄位有沒有寫
     private static JobDamage ToJobDamage(string jobId, DamageEntry? entry)
     {
         void Require([DoesNotReturnIf(false)] bool condition, string message)
@@ -1575,13 +1575,10 @@ public sealed class JsonGameContent : IGameContent
         Require(weights?.UnknownKeys is null or { Count: 0 },
             $"的 damage.weights 只能有 strength、intelligence、agility、spirit：{string.Join("、", weights?.UnknownKeys?.Keys ?? Enumerable.Empty<string>())}");
         var values = new DamageWeights(weights?.Strength ?? 0, weights?.Intelligence ?? 0, weights?.Agility ?? 0, weights?.Spirit ?? 0);
-        double[] all = [values.Strength, values.Intelligence, values.Agility, values.Spirit];
-        Require(all.All(weight => weight >= 0), "的 damage.weights 不能是負數");
-        Require(all.Any(weight => weight > 0), "的 damage.weights 不能全是 0");
-        Require(entry.PhysicalMultiplier is >= 0 && entry.MagicMultiplier is >= 0, "的 damage.physicalMultiplier 與 magicMultiplier 必須是 0 以上");
-        Require(entry.PhysicalMultiplier > 0 || entry.MagicMultiplier > 0, "的 damage.physicalMultiplier 與 magicMultiplier 不能都是 0");
-        Require(entry.Stability is >= MinimumStability and <= MaximumStability,
-            $"的 damage.stability 必須在 {MinimumStability}～{MaximumStability}");
+        Require(entry is { PhysicalMultiplier: not null, MagicMultiplier: not null, Stability: not null },
+            "的 damage 缺少 physicalMultiplier、magicMultiplier 或 stability");
+        var problem = JobDamage.FindProblem(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value);
+        Require(problem is null, $"的 damage.{problem?.Field} {problem?.Message}");
 
         return new JobDamage(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value);
     }
