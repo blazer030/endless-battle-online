@@ -172,13 +172,11 @@ export function ReportPage() {
   const draftReport = draft.data && "report" in draft.data ? draft.data.report : undefined
   const shown = draftReport ?? officialReport
   const statProfiles = latestOfficial?.assumptions.statProfiles ?? [statProfile]
+  // 這個技能等級與分配方式沒有基準時，對照一律顯示並使用「正式內容」
+  const comparing = compareWith === "baseline" && baselineReport ? "baseline" : "official"
   // 跟基準比時，畫面上的報告（有草稿是草稿）對基準；否則草稿對正式內容
   const against =
-    compareWith === "baseline" && baselineReport
-      ? baselineReport
-      : draftReport
-        ? officialReport
-        : undefined
+    comparing === "baseline" ? baselineReport : draftReport ? officialReport : undefined
 
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
@@ -204,7 +202,7 @@ export function ReportPage() {
       </Space>
       <Space wrap>
         <Segmented<"official" | "baseline">
-          value={compareWith}
+          value={comparing}
           onChange={setCompareWith}
           options={[
             { value: "official", label: "正式內容" },

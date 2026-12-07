@@ -283,6 +283,41 @@ describe("ReportPage", () => {
     expect(document.querySelectorAll("[data-changed]")).toHaveLength(0)
   })
 
+  // 選了「基準」再切到沒有基準的分配方式：對照改成「正式內容」，表格比的是正式 → 草稿
+  it("falls back to the official comparison when the profile has no baseline", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: true, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string; statProfile: string }) =>
+        reportWithWarriorWinRate(
+          body.statProfile === "strength" ? (body.source === "Draft" ? 0.55 : 0.4) : 0.6,
+        ),
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": {
+        savedAt: "2026-12-07T03:04:05+00:00",
+        report: reportWithWarriorWinRate(0.6),
+      },
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=strength": { status: 404 },
+    })
+    const choice = (label: string) =>
+      screen.getByText(label).closest("label")!.querySelector("input")
+    // Segmented 的選取狀態看 class（動畫結束才會加上）
+    const selected = (label: string) =>
+      screen
+        .getByText(label)
+        .closest(".ant-segmented-item")!
+        .classList.contains("ant-segmented-item-selected")
+
+    renderReportPage()
+    await waitFor(() => expect(choice("基準")).toBeEnabled())
+    await userEvent.click(screen.getByText("基準"))
+    await waitFor(() => expect(selected("基準")).toBe(true))
+
+    await userEvent.click(screen.getByText("偏力量"))
+
+    expect(await screen.findByText("40% → 55%")).toBeInTheDocument()
+    expect(choice("基準")).toBeDisabled()
+    await waitFor(() => expect(selected("正式內容")).toBe(true))
+  })
+
   it("disables the baseline choice when the baseline has no report for the profile", async () => {
     mockFetch({
       "GET /admin/draft": { exists: false, valid: true, error: null },
