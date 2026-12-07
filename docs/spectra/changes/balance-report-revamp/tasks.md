@@ -1,6 +1,6 @@
 ## 1. 能力值的通用寫入
 
-- [ ] 1.1 `BaseStats.With(BaseStat stat, int value)` 回傳只改了那一項的新值，其他項不變（給「能力敏感度取自 Domain 的能力定義」用，不改任何規則）。先寫失敗測試 `BaseStatsTests.With_ReplacesOnlyTheGivenStat`（對 `Enum.GetValues<BaseStat>()` 每一項：`With(stat, 99).Of(stat)` 是 99、其餘各項等於原值），再實作。驗證：該測試與 `dotnet test --filter-class "*BaseStatsTests"` 通過。
+- [x] 1.1 `BaseStats.With(BaseStat stat, int value)` 回傳只改了那一項的新值，其他項不變（給「能力敏感度取自 Domain 的能力定義」用，不改任何規則）。先寫失敗測試 `BaseStatsTests.With_ReplacesOnlyTheGivenStat`（對 `Enum.GetValues<BaseStat>()` 每一項：`With(stat, 99).Of(stat)` 是 99、其餘各項等於原值），再實作。驗證：該測試與 `dotnet test --filter-class "*BaseStatsTests"` 通過。
 
 ## 2. 職業對照（後端，新欄位與舊欄位並存）
 

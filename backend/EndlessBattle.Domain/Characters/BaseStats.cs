@@ -25,6 +25,19 @@ public sealed record BaseStats(int Strength, int Intelligence, int Life, int Vit
         BaseStat.Faith => Faith,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
+
+    // 只換掉一項，其他不變；跟 Of 成對
+    public BaseStats With(BaseStat stat, int value) => stat switch
+    {
+        BaseStat.Strength => this with { Strength = value },
+        BaseStat.Intelligence => this with { Intelligence = value },
+        BaseStat.Life => this with { Life = value },
+        BaseStat.Vitality => this with { Vitality = value },
+        BaseStat.Agility => this with { Agility = value },
+        BaseStat.Charisma => this with { Charisma = value },
+        BaseStat.Faith => this with { Faith = value },
+        _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
+    };
 }
 
 // 對外的能力代碼（原因代碼 STAT_TOO_LOW:<代碼>、轉職需求），集中在這裡產生
