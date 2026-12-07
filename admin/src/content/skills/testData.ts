@@ -8,7 +8,9 @@ export const skillLevel = (level: number, overrides: Partial<SkillDto["levels"][
     cooldown: 0,
     conditions: [{ kind: "Chance", percent: 40 }],
     costs: [{ kind: "SkillPoints", amount: 2 }],
-    effects: [{ kind: "StatChange", target: "Caster", stat: "Attack", percent: level, rounds: 3 }],
+    effects: [
+      { kind: "StatChange", target: "Caster", stat: "PhysicalDamage", percent: level, rounds: 3 },
+    ],
     ...overrides,
   }) as SkillDto["levels"][number]
 

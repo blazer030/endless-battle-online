@@ -502,7 +502,7 @@ public class WogBattleSkillTests
     public void Skill_then_attacks_then_next_round_times()
     {
         var focus = new SkillDefinition("focus", "專注", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 1, null, null, Rounds: 0)])]);
+            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 0)])]);
         double[] round = [0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.99];
         var pet = new PetCombatant("小雪", Attack: 30, Magic: 20, Guard: 500, Activation: 35);
 

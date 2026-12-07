@@ -33,18 +33,18 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
 ]
 
 const statLabels: Record<SkillStat, string> = {
-  Attack: "攻擊",
-  MagicAttack: "魔攻",
-  Defense: "防禦",
-  MagicDefense: "魔防",
+  PhysicalDamage: "物理傷害",
+  MagicDamage: "魔法傷害",
+  PhysicalArmor: "物理護甲",
+  MagicArmor: "魔法護甲",
   Agility: "敏捷",
   Spirit: "精神",
   HitRate: "命中",
   Evasion: "迴避",
   PhysicalCriticalChance: "物理暴擊率",
   MagicCriticalChance: "魔法暴擊率",
-  PhysicalCriticalCap: "物理暴擊上限",
-  MagicCriticalCap: "魔法暴擊上限",
+  PhysicalCriticalDamage: "物理暴擊傷害",
+  MagicCriticalDamage: "魔法暴擊傷害",
   EscapeRate: "逃跑率",
 }
 

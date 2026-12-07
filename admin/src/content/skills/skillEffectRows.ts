@@ -39,7 +39,7 @@ const defaultScaling = (): SkillScalingVo[] => [{ basis: "Strength", ratio: 1 }]
 export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
   switch (kind) {
     case "StatChange":
-      return { kind, rounds, target: "Caster", stat: "Attack", mode: "percent", percent: 0 }
+      return { kind, rounds, target: "Caster", stat: "PhysicalDamage", mode: "percent", percent: 0 }
     case "BonusDamage":
       return { kind, rounds, attackKind: "Physical", scaling: defaultScaling() }
     case "MultiHit":
@@ -100,7 +100,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       return {
         kind,
         target: row.target ?? "Caster",
-        stat: row.stat ?? "Attack",
+        stat: row.stat ?? "PhysicalDamage",
         ...(row.mode === "scaling"
           ? { scaling: scalingOf(row) }
           : row.mode === "amount"

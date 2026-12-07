@@ -42,8 +42,8 @@ public sealed record BattleModifiers(
     int EnemyFlatSpirit = 0,
     int EnemyHitRate = 0,
     double MagicCritChanceBonus = 0,
-    double PhysicalCritCapBonus = 0,
-    double MagicCritCapBonus = 0,
+    double PhysicalCriticalDamageBonus = 0,
+    double MagicCriticalDamageBonus = 0,
     int EscapeBonus = 0,
     double MagicTaken = 1,
     int? AttackElement = null,
@@ -83,10 +83,10 @@ public sealed record BattleModifiers(
 
     public CombatantState DefendingAs(CombatantState caster) => DefenseElement is { } element ? caster with { Element = element } : caster;
 
-    // 施放者這一下的暴擊率加成（百分點）與暴擊倍率上限加成（百分比），依攻擊方式
+    // 施放者這一下的暴擊率加成與暴擊傷害加成（都是百分點），依攻擊方式
     public double CriticalChanceFor(AttackKind kind) => kind == AttackKind.Physical ? CritChanceBonus : MagicCritChanceBonus;
 
-    public double CriticalCapFor(AttackKind kind) => kind == AttackKind.Physical ? PhysicalCritCapBonus : MagicCritCapBonus;
+    public double CriticalDamageFor(AttackKind kind) => kind == AttackKind.Physical ? PhysicalCriticalDamageBonus : MagicCriticalDamageBonus;
 
     // 這一份的連打下數
     public int HitsOf(AttackKind kind) => kind == AttackKind.Physical ? PhysicalHits : MagicHits;

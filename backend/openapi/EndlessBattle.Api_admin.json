@@ -3103,9 +3103,9 @@
           "Agility",
           "Spirit",
           "Level",
-          "Attack",
-          "MagicAttack",
-          "Defense",
+          "PhysicalDamage",
+          "MagicDamage",
+          "PhysicalArmor",
           "SkillPoints"
         ]
       },
@@ -3127,18 +3127,18 @@
       },
       "SkillStat": {
         "enum": [
-          "Attack",
-          "MagicAttack",
-          "Defense",
-          "MagicDefense",
+          "PhysicalDamage",
+          "MagicDamage",
+          "PhysicalArmor",
+          "MagicArmor",
           "Agility",
           "Spirit",
           "HitRate",
           "Evasion",
           "PhysicalCriticalChance",
           "MagicCriticalChance",
-          "PhysicalCriticalCap",
-          "MagicCriticalCap",
+          "PhysicalCriticalDamage",
+          "MagicCriticalDamage",
           "EscapeRate"
         ]
       },

@@ -7,18 +7,18 @@ export const skillTimings = ["BeforeAttack", "AfterHit", "RoundEnd"] as const
 export type SkillTiming = (typeof skillTimings)[number]
 
 export const skillStatChoices = [
-  "Attack",
-  "MagicAttack",
-  "Defense",
-  "MagicDefense",
+  "PhysicalDamage",
+  "MagicDamage",
+  "PhysicalArmor",
+  "MagicArmor",
   "Agility",
   "Spirit",
   "HitRate",
   "Evasion",
   "PhysicalCriticalChance",
   "MagicCriticalChance",
-  "PhysicalCriticalCap",
-  "MagicCriticalCap",
+  "PhysicalCriticalDamage",
+  "MagicCriticalDamage",
   "EscapeRate",
 ] as const
 export type SkillStat = (typeof skillStatChoices)[number]
@@ -29,9 +29,9 @@ export const skillBases = [
   "Agility",
   "Spirit",
   "Level",
-  "Attack",
-  "MagicAttack",
-  "Defense",
+  "PhysicalDamage",
+  "MagicDamage",
+  "PhysicalArmor",
   "SkillPoints",
 ] as const
 export type SkillBasis = (typeof skillBases)[number]

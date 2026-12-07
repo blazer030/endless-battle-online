@@ -14,9 +14,9 @@ export const skillBasisLabels: Record<SkillBasis, string> = {
   Agility: "敏捷",
   Spirit: "精神",
   Level: "等級",
-  Attack: "攻擊",
-  MagicAttack: "魔攻",
-  Defense: "防禦",
+  PhysicalDamage: "物理傷害",
+  MagicDamage: "魔法傷害",
+  PhysicalArmor: "物理護甲",
   SkillPoints: "SP",
 }
 

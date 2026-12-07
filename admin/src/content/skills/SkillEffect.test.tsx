@@ -16,7 +16,13 @@ const skillWith = (effects: unknown[]) => [
   skillDto({ maxLevel: 1, levels: [skillLevel(1, { effects: effects as never })] }),
 ]
 
-const statChange = { kind: "StatChange", target: "Caster", stat: "Attack", percent: 5, rounds: 3 }
+const statChange = {
+  kind: "StatChange",
+  target: "Caster",
+  stat: "PhysicalDamage",
+  percent: 5,
+  rounds: 3,
+}
 
 const effectFields = (dialog: HTMLElement) => [
   ...new Set(
@@ -86,7 +92,7 @@ describe("skill level effects", () => {
       {
         kind: "StatChange",
         target: "Caster",
-        stat: "Attack",
+        stat: "PhysicalDamage",
         scaling: [
           { basis: "Intelligence", ratio: 1.5 },
           { basis: "Level", ratio: 2 },

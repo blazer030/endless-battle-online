@@ -47,21 +47,21 @@ public static class TestSkills
 
     private static IReadOnlyList<SkillEffect> Effects(SkillPreset preset, int n, int rounds) => preset switch
     {
-        SkillPreset.AtMultiplier => [Stat(SkillStat.Attack, n, rounds)],
-        SkillPreset.MatMultiplier => [Stat(SkillStat.MagicAttack, n, rounds)],
-        SkillPreset.DfMultiplier => [Stat(SkillStat.Defense, n, rounds)],
-        SkillPreset.MdfMultiplier => [Stat(SkillStat.MagicDefense, n, rounds)],
+        SkillPreset.AtMultiplier => [Stat(SkillStat.PhysicalDamage, n, rounds)],
+        SkillPreset.MatMultiplier => [Stat(SkillStat.MagicDamage, n, rounds)],
+        SkillPreset.DfMultiplier => [Stat(SkillStat.PhysicalArmor, n, rounds)],
+        SkillPreset.MdfMultiplier => [Stat(SkillStat.MagicArmor, n, rounds)],
         SkillPreset.AgiMultiplier => [Stat(SkillStat.Agility, n, rounds)],
-        SkillPreset.MultiHit => [new MultiHitEffect(SkillAttackKind.Physical, n + 1, rounds), Stat(SkillStat.Attack, -n, rounds)],
+        SkillPreset.MultiHit => [new MultiHitEffect(SkillAttackKind.Physical, n + 1, rounds), Stat(SkillStat.PhysicalDamage, -n, rounds)],
         SkillPreset.MagicMultiHit => [new MultiHitEffect(SkillAttackKind.Magic, n + 1, rounds)],
         SkillPreset.EnemyAgiDown => [Stat(SkillStat.Agility, -n, rounds, SkillTarget.Opponent)],
         SkillPreset.EnemyAttackDown =>
-            [Stat(SkillStat.Attack, -2 * n, rounds, SkillTarget.Opponent), Stat(SkillStat.MagicAttack, -2 * n, rounds, SkillTarget.Opponent)],
+            [Stat(SkillStat.PhysicalDamage, -2 * n, rounds, SkillTarget.Opponent), Stat(SkillStat.MagicDamage, -2 * n, rounds, SkillTarget.Opponent)],
         SkillPreset.Heal =>
             [new RestoreEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Intelligence, 1 + 0.375 * (n - 1))], null, rounds)],
         SkillPreset.WarGodWrath =>
-            [Stat(SkillStat.Attack, null, rounds, scaling: [new SkillScaling(SkillScalingBasis.Strength, 0.45)]), Stat(SkillStat.HitRate, null, rounds, amount: -75 + 5 * n)],
-        SkillPreset.Counter => [new DamageReductionEffect(SkillAttackKind.Physical, 8 + 2 * n, rounds), Stat(SkillStat.Attack, n, rounds)],
+            [Stat(SkillStat.PhysicalDamage, null, rounds, scaling: [new SkillScaling(SkillScalingBasis.Strength, 0.45)]), Stat(SkillStat.HitRate, null, rounds, amount: -75 + 5 * n)],
+        SkillPreset.Counter => [new DamageReductionEffect(SkillAttackKind.Physical, 8 + 2 * n, rounds), Stat(SkillStat.PhysicalDamage, n, rounds)],
         SkillPreset.CritChanceUp => [Stat(SkillStat.PhysicalCriticalChance, null, rounds, amount: 2 * n)],
         SkillPreset.Bloodthirst => [new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 2 * n, rounds)],
         SkillPreset.BonusDamage => [new BonusDamageEffect(SkillAttackKind.Any, [new SkillScaling(SkillScalingBasis.Spirit, 0.08 * n)], rounds)],

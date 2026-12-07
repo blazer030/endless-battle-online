@@ -264,7 +264,7 @@ public class WogImportTests
             var values = burst.LevelAt(level);
             Assert.Equal([new SkillCondition(SkillConditionKind.Chance, Math.Min(100, 30 + 10 * level))], values.Conditions);
             Assert.Equal([new SkillCost(SkillCostKind.SkillPoints, 2 * level)], values.Costs);
-            Assert.Equal([new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, level, null, null, 3)], values.Effects);
+            Assert.Equal([new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, level, null, null, 3)], values.Effects);
         });
     }
 
@@ -275,7 +275,7 @@ public class WogImportTests
 
         Assert.Equal(("石人陣", SkillType.Passive, true), (stoneWall.Name, stoneWall.Type, stoneWall.IsAlwaysOn));
         Assert.Empty(stoneWall.LevelAt(1).Costs);
-        Assert.Equal([new StatChangeEffect(SkillTarget.Caster, SkillStat.Defense, null, 150, null, 0)], stoneWall.LevelAt(1).Effects);
+        Assert.Equal([new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalArmor, null, 150, null, 0)], stoneWall.LevelAt(1).Effects);
         Assert.Contains("| 550 | 石人陣 | 原版被動發動率 28%，本作常駐 |", Gaps);
     }
 

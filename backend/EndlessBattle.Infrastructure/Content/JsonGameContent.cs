@@ -711,8 +711,8 @@ public sealed class JsonGameContent : IGameContent
                 var valid = effect switch
                 {
                     StatChangeEffect change when SkillPartRules.IsPercentagePoint(change.Stat) && change.Percent is not null => false,
-                    StatChangeEffect { Target: SkillTarget.Opponent } change => change.Stat is SkillStat.Attack or SkillStat.MagicAttack
-                        or SkillStat.Defense or SkillStat.MagicDefense or SkillStat.Agility or SkillStat.Spirit or SkillStat.HitRate,
+                    StatChangeEffect { Target: SkillTarget.Opponent } change => change.Stat is SkillStat.PhysicalDamage or SkillStat.MagicDamage
+                        or SkillStat.PhysicalArmor or SkillStat.MagicArmor or SkillStat.Agility or SkillStat.Spirit or SkillStat.HitRate,
                     MultiHitEffect multiHit => multiHit.Hits >= 2,
                     DamageReductionEffect reduction => reduction.Percent is > 0 and < 100,
                     StunEffect stun => stun.Chance is >= 1 and <= 100

@@ -1312,7 +1312,7 @@ public class AdventureSimulatorTests
     {
         var skill = new SkillDefinition("爆氣", "爆氣", SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
-                [new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 5, null, null, Rounds: 0)])]);
+                [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 5, null, null, Rounds: 0)])]);
         var monster = Dummy with { Skills = [new EquippedSkill(skill, 1, 1)] };
 
         var run = Run(Hero(), seconds: 30, random: null, monster);

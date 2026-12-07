@@ -17,7 +17,7 @@ public class SkillSummaryTests
         var burst = Level(
             [new SkillCondition(SkillConditionKind.Chance, 40)],
             [new SkillCost(SkillCostKind.SkillPoints, 2)],
-            [new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 1, null, null, Rounds: 3)]);
+            [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 3)]);
 
         Assert.Equal("機率 40%｜消耗 SP 2｜自己物攻 +1%，3 回合", SkillSummary.Of(burst));
     }
@@ -54,7 +54,7 @@ public class SkillSummaryTests
         var level = Level(
             [new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = SkillScalingBasis.Strength }, new SkillCondition(SkillConditionKind.Chance, 40)],
             [new SkillCost(SkillCostKind.HitPoints, 0) { Percent = 45 }, new SkillCost(SkillCostKind.SkillPoints, 0) { All = true }],
-            [new StatChangeEffect(SkillTarget.Caster, SkillStat.MagicAttack, null, null, [new SkillScaling(SkillScalingBasis.SkillPoints, 0.1)], Rounds: 1)]);
+            [new StatChangeEffect(SkillTarget.Caster, SkillStat.MagicDamage, null, null, [new SkillScaling(SkillScalingBasis.SkillPoints, 0.1)], Rounds: 1)]);
 
         Assert.Equal("力量比對手高｜機率 40%｜消耗 HP 最大值×45%｜消耗全部 SP｜自己魔攻 +SP×10%，1 回合", SkillSummary.Of(level));
     }
@@ -108,7 +108,7 @@ public class SkillSummaryTests
                 new SkillCost(SkillCostKind.HitPoints, 0) { Percent = 45 },
                 new SkillCost(SkillCostKind.Money, 100),
             ],
-            [new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 1, null, null, Rounds: 3)]);
+            [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 3)]);
 
         var rows = SkillSummary.RowsOf(level);
 

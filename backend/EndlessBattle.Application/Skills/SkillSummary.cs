@@ -136,18 +136,18 @@ public static class SkillSummary
 
     private static string StatName(SkillStat stat) => stat switch
     {
-        SkillStat.Attack => "物攻",
-        SkillStat.MagicAttack => "魔攻",
-        SkillStat.Defense => "物防",
-        SkillStat.MagicDefense => "魔防",
+        SkillStat.PhysicalDamage => "物攻",
+        SkillStat.MagicDamage => "魔攻",
+        SkillStat.PhysicalArmor => "物防",
+        SkillStat.MagicArmor => "魔防",
         SkillStat.Agility => "速度",
         SkillStat.Spirit => "精神",
         SkillStat.HitRate => "命中",
         SkillStat.Evasion => "迴避",
         SkillStat.PhysicalCriticalChance => "物攻必殺率",
         SkillStat.MagicCriticalChance => "魔攻必殺率",
-        SkillStat.PhysicalCriticalCap => "物攻必殺上限",
-        SkillStat.MagicCriticalCap => "魔攻必殺上限",
+        SkillStat.PhysicalCriticalDamage => "物攻必殺上限",
+        SkillStat.MagicCriticalDamage => "魔攻必殺上限",
         SkillStat.EscapeRate => "逃跑率",
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
@@ -159,9 +159,9 @@ public static class SkillSummary
         SkillScalingBasis.Agility => "敏捷",
         SkillScalingBasis.Spirit => "精神",
         SkillScalingBasis.Level => "等級",
-        SkillScalingBasis.Attack => "物攻",
-        SkillScalingBasis.MagicAttack => "魔攻",
-        SkillScalingBasis.Defense => "物防",
+        SkillScalingBasis.PhysicalDamage => "物攻",
+        SkillScalingBasis.MagicDamage => "魔攻",
+        SkillScalingBasis.PhysicalArmor => "物防",
         SkillScalingBasis.SkillPoints => "SP",
         _ => throw new ArgumentOutOfRangeException(nameof(basis), basis, "未知的能力基準"),
     };

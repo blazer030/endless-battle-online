@@ -88,7 +88,7 @@ public static class RoundResolver
             : CombatFormulas.CriticalChance(attacker.Spirit, defender.Spirit, attackerSkills.CriticalChanceFor(kind));
         var critical = CombatFormulas.Roll(criticalChance, random);
         var range = (physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0);
-        var rolled = CombatFormulas.RollPart(range, kind, critical, attackerSkills.CriticalCapFor(kind), random);
+        var rolled = CombatFormulas.RollPart(range, kind, critical, attackerSkills.CriticalDamageFor(kind), random);
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
         var damage = CombatFormulas.Mitigate(beforeArmor, physical ? defender.PhysicalArmor : defender.MagicArmor, attacker.ArmorPenetration);
 

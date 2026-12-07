@@ -26,7 +26,7 @@ public class WogBattleMonsterSkillTests
         new(new SkillDefinition(name, name, SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], costs, effects)]), 1, 1);
 
-    private static readonly SkillEffect RaiseAttack = new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 100, null, null, Rounds: 3);
+    private static readonly SkillEffect RaiseAttack = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 100, null, null, Rounds: 3);
 
     [Fact]
     public void Run_MonsterCastsAfterPlayer_RecordsMonsterSkillEvent()
@@ -127,7 +127,7 @@ public class WogBattleMonsterSkillTests
     [Fact]
     public void Run_MonsterDebuff_LowersPlayerDamage()
     {
-        var weaken = Skill("減益", [], new StatChangeEffect(SkillTarget.Opponent, SkillStat.Attack, -50, null, null, Rounds: 3));
+        var weaken = Skill("減益", [], new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, -50, null, null, Rounds: 3));
 
         var outcome = RunWithMonsterSkill(weaken, PlayerAttacksFirst);
 
@@ -139,7 +139,7 @@ public class WogBattleMonsterSkillTests
     public void Run_BothSidesAttackChanges_Combine()
     {
         var playerSkill = Skill("爆氣", [], RaiseAttack);
-        var weaken = Skill("減益", [], new StatChangeEffect(SkillTarget.Opponent, SkillStat.Attack, -50, null, null, Rounds: 3));
+        var weaken = Skill("減益", [], new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, -50, null, null, Rounds: 3));
 
         // 擲骰：玩家施放 → 怪物施放 → 先攻 → 命中 → 暴擊 → 傷害；100 × 2 × 0.5 = 100
         var outcome = WogBattle.Run(Player(), Monster(), null, [playerSkill], null,
@@ -350,7 +350,7 @@ public class WogBattleMonsterSkillTests
     }
 
     // 只在發動回合生效，下一回合可以再發動；用施放時間判斷第幾回合
-    private static readonly SkillEffect OneRoundBuff = new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 1, null, null, Rounds: 0);
+    private static readonly SkillEffect OneRoundBuff = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 0);
 
     [Fact]
     public void Run_StunnedPlayer_DoesNotAttack()
@@ -404,7 +404,7 @@ public class WogBattleMonsterSkillTests
     public void Run_SilenceRoll_ComesAfterEffectChances()
     {
         var weakenThenSilence = Skill("葬心", [new SkillCost(SkillCostKind.SkillPoints, 5)],
-            new StatChangeEffect(SkillTarget.Opponent, SkillStat.Attack, -1, null, null, Rounds: 2) { Chance = 50 }, new SilenceEffect(10, Rounds: 2));
+            new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, -1, null, null, Rounds: 2) { Chance = 50 }, new SilenceEffect(10, Rounds: 2));
 
         // 擲骰：玩家發動 → 效果機率擲 100 落空 → 封鎖擲 1 成功；順序相反的話封鎖會落空
         var outcome = WogBattle.Run(Player(sp: 5), Monster(), null, [weakenThenSilence], null, new ScriptedRandom(LastRoll, FirstRoll, LastRoll, FirstRoll), null,

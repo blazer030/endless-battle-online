@@ -1759,14 +1759,14 @@ export interface components {
         /** @enum {unknown} */
         SkillResource: "HitPoints" | "SkillPoints";
         /** @enum {unknown} */
-        SkillScalingBasis: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Level" | "Attack" | "MagicAttack" | "Defense" | "SkillPoints";
+        SkillScalingBasis: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Level" | "PhysicalDamage" | "MagicDamage" | "PhysicalArmor" | "SkillPoints";
         SkillScalingRecord: {
             basis: components["schemas"]["SkillScalingBasis"];
             /** Format: double */
             ratio: number;
         };
         /** @enum {unknown} */
-        SkillStat: "Attack" | "MagicAttack" | "Defense" | "MagicDefense" | "Agility" | "Spirit" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalCap" | "MagicCriticalCap" | "EscapeRate";
+        SkillStat: "PhysicalDamage" | "MagicDamage" | "PhysicalArmor" | "MagicArmor" | "Agility" | "Spirit" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "EscapeRate";
         /** @enum {unknown} */
         SkillTarget: "Caster" | "Opponent";
         /** @enum {unknown} */

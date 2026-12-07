@@ -23,26 +23,26 @@ public sealed record SkillCost(SkillCostKind Kind, int Amount)
 
 public enum SkillTarget { Caster, Opponent }
 
-// HitRate、Evasion、CriticalChance、CriticalCap、EscapeRate 是點數（百分點），只能用 amount
+// HitRate、Evasion、CriticalChance、CriticalDamage、EscapeRate 是點數（百分點），只能用 amount
 public enum SkillStat
 {
-    Attack,
-    MagicAttack,
-    Defense,
-    MagicDefense,
+    PhysicalDamage,
+    MagicDamage,
+    PhysicalArmor,
+    MagicArmor,
     Agility,
     Spirit,
     HitRate,
     Evasion,
     PhysicalCriticalChance,
     MagicCriticalChance,
-    PhysicalCriticalCap,
-    MagicCriticalCap,
+    PhysicalCriticalDamage,
+    MagicCriticalDamage,
     EscapeRate,
 }
 
 // SkillPoints 用發動前（扣消耗前）的 SP
-public enum SkillScalingBasis { Strength, Intelligence, Agility, Spirit, Level, Attack, MagicAttack, Defense, SkillPoints }
+public enum SkillScalingBasis { Strength, Intelligence, Agility, Spirit, Level, PhysicalDamage, MagicDamage, PhysicalArmor, SkillPoints }
 
 public sealed record SkillScaling(SkillScalingBasis Basis, double Ratio);
 
@@ -119,5 +119,5 @@ public static class SkillPartRules
 
     // 命中、迴避、暴擊率、暴擊上限、逃跑率是百分點：固定值就是百分點，不能用 percent
     public static bool IsPercentagePoint(SkillStat stat) => stat is SkillStat.HitRate or SkillStat.Evasion or SkillStat.PhysicalCriticalChance
-        or SkillStat.MagicCriticalChance or SkillStat.PhysicalCriticalCap or SkillStat.MagicCriticalCap or SkillStat.EscapeRate;
+        or SkillStat.MagicCriticalChance or SkillStat.PhysicalCriticalDamage or SkillStat.MagicCriticalDamage or SkillStat.EscapeRate;
 }

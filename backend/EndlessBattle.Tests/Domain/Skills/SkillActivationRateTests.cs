@@ -8,7 +8,7 @@ namespace EndlessBattle.Tests.Domain.Skills;
 // 怪物與武器的發動率取代技能的 Chance 條件（spec monster-skills）；rand(1,100) = ⌊v×100⌋ + 1
 public class SkillActivationRateTests
 {
-    private static readonly SkillEffect Effect = new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 5, null, null, Rounds: 0);
+    private static readonly SkillEffect Effect = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 5, null, null, Rounds: 0);
 
     private static CombatantState Combatant(int hp = 1000) =>
         new(hp, MaxHealthPoints: 1000, ManaPoints: 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: Damage.Fixed(0), PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 20);

@@ -71,6 +71,18 @@ public class JsonGameContentTests
         Assert.Contains(value, exception.Message);
     }
 
+    // 規格「Skill effects apply to the new battle values」：舊的戰鬥數值名稱載入失敗並指出技能
+    [Theory]
+    [InlineData("\"stat\": \"PhysicalDamage\"", "\"stat\": \"Attack\"", "skill-1", "Attack")]
+    [InlineData("\"stat\": \"PhysicalCriticalDamage\"", "\"stat\": \"PhysicalCriticalCap\"", "skill-464", "PhysicalCriticalCap")]
+    [InlineData("\"stat\": \"MagicArmor\"", "\"stat\": \"MagicDefense\"", "skill-51", "MagicDefense")]
+    public void Load_RejectsOldBattleValueNames(string newValue, string oldValue, string skillId, string value)
+    {
+        var exception = LoadShippedContentWith("skills.json", newValue, oldValue);
+        Assert.Contains(skillId, exception.Message);
+        Assert.Contains(value, exception.Message);
+    }
+
     // 複製正式內容、把檔案裡第一個 find 換成 replacement 後載入，回傳載入失敗的例外
     private static GameContentException LoadShippedContentWith(string fileName, string find, string replacement)
     {
@@ -473,7 +485,7 @@ public class JsonGameContentTests
 
     private const string ChanceForty = """[{ "kind": "Chance", "percent": 40 }]""";
 
-    private const string AttackUp = """[{ "kind": "StatChange", "target": "Caster", "stat": "Attack", "percent": 1, "rounds": 3 }]""";
+    private const string AttackUp = """[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 1, "rounds": 3 }]""";
 
     private static string ComposedSkillJson(string id, int maxLevel, params string[] levels) =>
         $$"""{ "id": "{{id}}", "name": "技", "slotType": "Active", "timing": "BeforeAttack", "description": "說明", "maxLevel": {{maxLevel}}, "levels": [{{string.Join(", ", levels)}}] }""";
@@ -487,13 +499,13 @@ public class JsonGameContentTests
         Assert.Equal(2, skill.MaxLevel);
         Assert.Equal([new SkillCondition(SkillConditionKind.Chance, 40)], skill.LevelAt(2).Conditions!);
         Assert.Equal([new SkillCost(SkillCostKind.SkillPoints, 2)], skill.LevelAt(2).Costs!);
-        Assert.Equal(new StatChangeEffect(SkillTarget.Caster, SkillStat.Attack, 1, null, null, 3), Assert.Single(skill.LevelAt(1).Effects!));
+        Assert.Equal(new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, 3), Assert.Single(skill.LevelAt(1).Effects!));
     }
 
     [Fact]
     public void Skill_MissingEffectValueIsRejected() =>
         AssertSkillsRejected(
-            ComposedSkillJson("burst", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "StatChange", "target": "Caster", "stat": "Attack", "rounds": 3 }]""")),
+            ComposedSkillJson("burst", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "rounds": 3 }]""")),
             "burst 第 1 級");
 
     [Fact]
@@ -535,7 +547,7 @@ public class JsonGameContentTests
     [Fact]
     public void Skill_AlwaysOnLevelWithCostIsRejected() =>
         AssertSkillsRejected(
-            ComposedSkillJson("burst", 1, ComposedLevel(1, "[]", """[{ "kind": "StatChange", "target": "Caster", "stat": "Defense", "percent": 1, "rounds": 0 }]""",
+            ComposedSkillJson("burst", 1, ComposedLevel(1, "[]", """[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalArmor", "percent": 1, "rounds": 0 }]""",
                 costs: """[{ "kind": "SkillPoints", "amount": 3 }]""")),
             "burst 第 1 級");
 
@@ -830,7 +842,7 @@ public class JsonGameContentTests
     public void Skills_RejectUnknownEnumValue()
     {
         AssertSkillsRejected(ComposedSkillJson("bogus-type", 1, ComposedLevel(1, ChanceForty, AttackUp)).Replace("\"Active\"", "\"bogus\""), "bogus-type");
-        AssertSkillsRejected(ComposedSkillJson("bogus-stat", 1, ComposedLevel(1, ChanceForty, AttackUp.Replace("Attack", "Moonlight"))), "bogus-stat 第 1 級");
+        AssertSkillsRejected(ComposedSkillJson("bogus-stat", 1, ComposedLevel(1, ChanceForty, AttackUp.Replace("PhysicalDamage", "Moonlight"))), "bogus-stat 第 1 級");
     }
 
     [Fact]

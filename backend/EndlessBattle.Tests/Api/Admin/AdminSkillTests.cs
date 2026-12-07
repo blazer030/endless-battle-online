@@ -32,7 +32,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(40, condition.GetProperty("percent").GetInt32());
         var effect = level.GetProperty("effects")[0];
         Assert.Equal("StatChange", effect.GetProperty("kind").GetString());
-        Assert.Equal("Attack", effect.GetProperty("stat").GetString());
+        Assert.Equal("PhysicalDamage", effect.GetProperty("stat").GetString());
         Assert.False(effect.TryGetProperty("amount", out _));
     }
 
@@ -68,7 +68,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         var kindError = await unknownKind.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.StartsWith("levels[0].effects[0]", kindError.GetProperty("field").GetString(), StringComparison.Ordinal);
 
-        skill["levels"]![0]!["effects"] = new JsonArray(new JsonObject { ["kind"] = "Silence", ["chance"] = 10, ["rounds"] = 1, ["stat"] = "Attack" });
+        skill["levels"]![0]!["effects"] = new JsonArray(new JsonObject { ["kind"] = "Silence", ["chance"] = 10, ["rounds"] = 1, ["stat"] = "PhysicalDamage" });
 
         var extraField = await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken);
 
@@ -162,7 +162,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
-        var effect = new JsonObject { ["kind"] = "StatChange", ["target"] = "Caster", ["stat"] = "Attack", ["percent"] = 1, ["amount"] = 2, ["rounds"] = 1 };
+        var effect = new JsonObject { ["kind"] = "StatChange", ["target"] = "Caster", ["stat"] = "PhysicalDamage", ["percent"] = 1, ["amount"] = 2, ["rounds"] = 1 };
         skill!["levels"]![0]!["effects"] = new JsonArray(effect);
 
         var response = await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken);

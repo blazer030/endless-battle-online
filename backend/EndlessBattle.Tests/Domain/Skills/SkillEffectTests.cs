@@ -22,7 +22,7 @@ public class SkillEffectTests
     private static SkillCondition Chance(int percent) => new(SkillConditionKind.Chance, percent);
 
     private static StatChangeEffect AttackPercent(double percent, int rounds = 3) =>
-        new(SkillTarget.Caster, SkillStat.Attack, percent, Amount: null, Scaling: null, rounds);
+        new(SkillTarget.Caster, SkillStat.PhysicalDamage, percent, Amount: null, Scaling: null, rounds);
 
     private static int AttackAfter(SkillCaster caster, CombatantState player) => caster.Current.ApplyToCaster(player).PhysicalMaximum;
 
@@ -87,7 +87,7 @@ public class SkillEffectTests
     [Fact]
     public void NoConditions_IsAlwaysOn()
     {
-        var skill = Skill(SkillType.Passive, Level(1, [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.Defense, 10, null, null, Rounds: 0)]));
+        var skill = Skill(SkillType.Passive, Level(1, [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalArmor, 10, null, null, Rounds: 0)]));
         var random = new ScriptedRandom(0.99);
         var caster = new SkillCaster(Player(), [new EquippedSkill(skill, Level: 1, Slot: 4)]);
 
@@ -246,24 +246,24 @@ public class SkillEffectTests
     }
 
     [Fact]
-    public void PhysicalCriticalCap_RaisesCriticalMultiplierLimit()
+    public void PhysicalCriticalDamage_RaisesCriticalDamage()
     {
         // 物理暴擊傷害 150% 加 25 個百分點 → 175%：上限 210 暴擊時 210×1.75＝368（不擲傷害）
-        var modifiers = AlwaysOn(Player(), Change(SkillStat.PhysicalCriticalCap, amount: 25)).Current;
+        var modifiers = AlwaysOn(Player(), Change(SkillStat.PhysicalCriticalDamage, amount: 25)).Current;
         var attacker = Player() with { PhysicalDamage = new DamageRange(158, 210) };
         var defender = Monster() with { PhysicalArmor = 0 };
 
         var result = RoundResolver.Strike(attacker, defender, [AttackKind.Physical], new ScriptedRandom(0.99, 0.0, 0.0), modifiers);
 
-        Assert.Equal(25, modifiers.CriticalCapFor(AttackKind.Physical));
+        Assert.Equal(25, modifiers.CriticalDamageFor(AttackKind.Physical));
         Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: true, Resisted: false, Damage: 368), result.Parts[0]);
     }
 
     [Fact]
-    public void MagicCriticalCap_AcceptsFractionalAmount()
+    public void MagicCriticalDamage_AcceptsFractionalAmount()
     {
-        // 熱情律動第 1 級：魔攻必殺上限 +2.5%
-        Assert.Equal(2.5, AlwaysOn(Player(), Change(SkillStat.MagicCriticalCap, amount: 2.5)).Current.CriticalCapFor(AttackKind.Magic), 10);
+        // 熱情律動第 1 級：魔法暴擊傷害 +2.5 個百分點
+        Assert.Equal(2.5, AlwaysOn(Player(), Change(SkillStat.MagicCriticalDamage, amount: 2.5)).Current.CriticalDamageFor(AttackKind.Magic), 10);
     }
 
     [Fact]
@@ -291,7 +291,7 @@ public class SkillEffectTests
     {
         // 力量之舞：物攻 + 精神×5%；精神 100 → +5
         var player = Player(at: 200) with { Spirit = 100 };
-        var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling: [new SkillScaling(SkillScalingBasis.Spirit, 0.05)]));
+        var caster = AlwaysOn(player, Change(SkillStat.PhysicalDamage, scaling: [new SkillScaling(SkillScalingBasis.Spirit, 0.05)]));
 
         Assert.Equal(205, caster.Current.ApplyToCaster(player).PhysicalMaximum);
     }
@@ -300,7 +300,7 @@ public class SkillEffectTests
     public void Scaling_UsesLevel()
     {
         var player = Player(at: 200) with { Level = 10 };
-        var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling: [new SkillScaling(SkillScalingBasis.Level, 2)]));
+        var caster = AlwaysOn(player, Change(SkillStat.PhysicalDamage, scaling: [new SkillScaling(SkillScalingBasis.Level, 2)]));
 
         Assert.Equal(220, caster.Current.ApplyToCaster(player).PhysicalMaximum);
     }
@@ -393,7 +393,7 @@ public class SkillEffectTests
         // 施毒：機率 25% 擲 20，對手物攻降低與持續傷害兩個效果都生效
         var skill = Skill(SkillType.Active, Level(1, [Chance(25)],
         [
-            Change(SkillStat.Attack, percent: -8, target: SkillTarget.Opponent) with { Rounds = 3 },
+            Change(SkillStat.PhysicalDamage, percent: -8, target: SkillTarget.Opponent) with { Rounds = 3 },
             new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Intelligence, 0.1)], Rounds: 3),
         ]));
         var caster = new SkillCaster(Player(), [new EquippedSkill(skill, 1, 1)]);
@@ -550,7 +550,7 @@ public class SkillEffectTests
     {
         // 劍雨：魔攻比對手高才發動；50 對 60 不發動、不扣 SP、不擲骰
         var skill = Skill(SkillType.Active, Level(1,
-            [new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = SkillScalingBasis.MagicAttack }, Chance(40)],
+            [new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = SkillScalingBasis.MagicDamage }, Chance(40)],
             [AttackPercent(5)], costs: [new SkillCost(SkillCostKind.SkillPoints, 5)]));
         var random = new ScriptedRandom(0.0);
         var caster = new SkillCaster(Player() with { MagicDamage = Damage.Fixed(50) }, [new EquippedSkill(skill, 1, 1)], opponent: Monster() with { MagicDamage = Damage.Fixed(60) });
@@ -588,7 +588,7 @@ public class SkillEffectTests
         // 魔力爆發：消耗全部 SP，魔攻 + SP×0.1；SP 300、魔攻 100 → 130，SP 變 0
         var player = Player() with { MagicDamage = Damage.Fixed(100), ManaPoints = 300, MaxManaPoints = 300 };
         var skill = Skill(SkillType.Active, Level(1, [Chance(100)],
-            [Change(SkillStat.MagicAttack, scaling: [new SkillScaling(SkillScalingBasis.SkillPoints, 0.1)]) with { Rounds = 1 }],
+            [Change(SkillStat.MagicDamage, scaling: [new SkillScaling(SkillScalingBasis.SkillPoints, 0.1)]) with { Rounds = 1 }],
             costs: [new SkillCost(SkillCostKind.SkillPoints, 0) { All = true }]));
         var caster = new SkillCaster(player, [new EquippedSkill(skill, 1, 1)]);
 
