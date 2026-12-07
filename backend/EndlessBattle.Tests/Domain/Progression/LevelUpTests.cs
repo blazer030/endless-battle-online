@@ -13,7 +13,7 @@ public class LevelUpTests
     private static readonly Character Novice = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch);
 
     private static JobDefinition JobWith(JobGrowth growth) =>
-        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength, growth, Starting: null);
+        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength, growth, Starting: null, TestJobs.WarriorDamage);
 
     // 1001 > 1000 升一級：Lv2、Exp 1、NextExp 2184
     // 依力量、智力、敏捷、精神擲骰，0.99 取上限、0.0 取下限：

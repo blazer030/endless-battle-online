@@ -103,8 +103,11 @@ public class JsonGameContentTests
     private const string ValidGrowth =
         """{ "strength": [2, 3], "intelligence": [0, 1], "agility": [1, 2], "spirit": [0, 1], "healthPoints": [40, 60], "manaPoints": [2, 4] }""";
 
+    private const string ValidDamage =
+        """{ "weights": { "strength": 1.2, "agility": 0.4 }, "physicalMultiplier": 1, "magicMultiplier": 0, "stability": 75 }""";
+
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -146,14 +149,59 @@ public class JsonGameContentTests
 
     public static TheoryData<string, string> InvalidJobs => new()
     {
-        { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth}} }] }""", "orphan" },
-        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "rooted" },
-        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth.Replace("\"strength\": [2, 3]", "\"strength\": [3, 2]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "shrunk" },
-        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "Strength", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "gambler" },
+        { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }] }""", "orphan" },
+        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "rooted" },
+        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth.Replace("\"strength\": [2, 3]", "\"strength\": [3, 2]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "shrunk" },
+        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "gambler" },
         { $$"""{ "jobs": [{{ValidWarrior}}, {{ValidWarrior}}] }""", "warrior" },
-        { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth}} }] }""", "rootless" },
-        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "drained" },
+        { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }] }""", "rootless" },
+        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "drained" },
     };
+
+    // 規格「Jobs define how damage is built」：正式內容的 12 個職業照表
+    [Fact]
+    public void OfficialJobs_HaveTheDamageSettingsOfTheTable()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+
+        JobDamage Damage(double strength, double intelligence, double agility, double spirit, double physical, double magic, int stability) =>
+            new(new DamageWeights(strength, intelligence, agility, spirit), physical, magic, stability);
+
+        var expected = new Dictionary<string, JobDamage>
+        {
+            ["job-6"] = Damage(1.2, 0, 0.4, 0, 1, 0, 75),
+            ["job-7"] = Damage(0, 1.3, 0, 0.3, 0, 1, 70),
+            ["job-8"] = Damage(0.6, 0, 1.0, 0, 1, 0, 65),
+            ["job-9"] = Damage(0, 0.6, 0, 1.0, 0, 1, 70),
+            ["job-10"] = Damage(1.5, 0, 0.3, 0, 1, 0, 55),
+            ["job-11"] = Damage(1.2, 0, 0, 0.3, 0.9, 0, 85),
+            ["job-12"] = Damage(0, 1.6, 0, 0.2, 0, 1, 65),
+            ["job-13"] = Damage(0, 1.1, 0, 0.6, 0, 0.9, 80),
+            ["job-14"] = Damage(0.5, 0, 1.2, 0, 1, 0, 60),
+            ["job-15"] = Damage(0.8, 0, 0.9, 0, 1, 0.1, 75),
+            ["job-16"] = Damage(0, 0, 0.6, 1.1, 0.3, 0.7, 70),
+            ["job-17"] = Damage(0.8, 0, 0, 0.9, 0.6, 0.4, 70),
+        };
+
+        Assert.Equal(expected, content.AllJobs.ToDictionary(job => job.Id, job => job.Damage));
+    }
+
+    // 缺少傷害設定、權重全 0、兩個加乘都 0、加乘或權重是負數、穩定度不在 1～100 都載入失敗並指出職業
+    [Theory]
+    [InlineData("\"damage\": {{DAMAGE}}, ", "")]
+    [InlineData("\"strength\": 1.2, \"agility\": 0.4", "\"strength\": 0")]
+    [InlineData("\"physicalMultiplier\": 1", "\"physicalMultiplier\": 0")]
+    [InlineData("\"physicalMultiplier\": 1", "\"physicalMultiplier\": -0.1")]
+    [InlineData("\"agility\": 0.4", "\"agility\": -0.4")]
+    [InlineData("\"stability\": 75", "\"stability\": 0")]
+    [InlineData("\"stability\": 75", "\"stability\": 101")]
+    public void Load_RejectsAJobWithoutDamageSettings(string valid, string invalid)
+    {
+        var warrior = ValidWarrior.Replace(valid.Replace("{{DAMAGE}}", ValidDamage), invalid, StringComparison.Ordinal);
+        Assert.NotEqual(ValidWarrior, warrior);
+
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", "warrior");
+    }
 
     [Fact]
     public void Load_ShippedContent_IsValid()

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using EndlessBattle.Application.Admin.Content;
 
@@ -13,8 +14,17 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     public IReadOnlyList<JobRecord> Read(IReadOnlyDictionary<string, string> files) =>
         ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs").Select(ToRecord).ToList();
 
-    public IReadOnlyDictionary<string, string> Write(IReadOnlyList<JobRecord> records, IReadOnlyDictionary<string, string> files) =>
-        new Dictionary<string, string> { [JobsFile] = ContentFileJson.WriteArray("jobs", records.Select(ToEntry)) };
+    // 傷害設定還不在後台紀錄裡，存檔時沿用檔案裡同一個職業的設定
+    public IReadOnlyDictionary<string, string> Write(IReadOnlyList<JobRecord> records, IReadOnlyDictionary<string, string> files)
+    {
+        var damages = ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs")
+            .ToDictionary(entry => entry.Id, entry => entry.Damage);
+        return new Dictionary<string, string>
+        {
+            [JobsFile] = ContentFileJson.WriteArray(
+                "jobs", records.Select(record => ToEntry(record) with { Damage = damages.GetValueOrDefault(record.Id)?.DeepClone() })),
+        };
+    }
 
     private static JobRecord ToRecord(JobEntry entry) => new()
     {
@@ -95,6 +105,9 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         // 初階職業才有
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public StartEntry? Start { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonNode? Damage { get; init; }
     }
 
     private sealed record StartEntry
