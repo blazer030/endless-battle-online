@@ -17,6 +17,10 @@ public static class CombatFormulas
     public const int MagicCriticalDamage = 130;
     public const double ArmorCoefficient = 1;
     public const double MaximumArmorReduction = 0.9;
+    public const double HitScale = 125;
+    public const double EvasionWeight = 0.3;
+    public const double MinimumHitChance = 20;
+    public const double MaximumHitChance = 100;
 
     public static DamageProfile Damage(BaseStats effectiveStats, JobDamage job, int physicalAttack, int magicAttack)
     {
@@ -53,6 +57,18 @@ public static class CombatFormulas
         return Math.Max(1, Round(damage * (1 - reduction)));
     }
 
+    // 命中率（%）＝命中值×125÷（命中值＋迴避值×0.3）＋技能百分點，夾在 20～100；只用在物理那一份
+    public static double HitChance(int hitValue, int evasionValue, double skillPoints)
+    {
+        double hit = AtLeastOne(hitValue);
+        double evasion = AtLeastOne(evasionValue);
+        var chance = hit * HitScale / (hit + evasion * EvasionWeight) + skillPoints;
+        return Math.Clamp(chance, MinimumHitChance, MaximumHitChance);
+    }
+
+    // 機率是百分比的小數，不先取整
+    public static bool Roll(double chance, IRandomSource random) => random.NextDouble() * 100 < chance;
+
     private static DamageRange? Part(double baseDamage, double multiplier, int equipmentAttack, int stability)
     {
         if (multiplier <= 0)
@@ -63,6 +79,9 @@ public static class CombatFormulas
         var maximum = Round(baseDamage * multiplier * (1 + equipmentAttack / 100.0));
         return new DamageRange(Round(maximum * stability / 100.0), maximum);
     }
+
+    // 比例裡的能力小於 1 時當 1（怪物的敏捷、精神可能是 0）
+    private static int AtLeastOne(int value) => Math.Max(1, value);
 
     // 先收掉浮點誤差（例如 0.1×170＝17.000000000000004）再四捨五入
     private static int Round(double value) => DerivedStats.RoundLikePhp(Math.Round(value, 6));

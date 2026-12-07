@@ -103,4 +103,38 @@ public class CombatFormulasTests
     {
         Assert.Equal(expected, CombatFormulas.Mitigate(damage, armor, penetration));
     }
+
+    [Theory]
+    [InlineData(100, 2000, 0, 20)]
+    [InlineData(100, 400, 0, 56.8)]
+    [InlineData(100, 200, 0, 78.1)]
+    [InlineData(100, 100, 0, 96.2)]
+    [InlineData(100, 80, 0, 100)]
+    [InlineData(100, 100, -70, 26.2)]
+    [InlineData(100, 100, -90, 20)]
+    public void HitChance_FollowsTheTable(int hit, int evasion, int skillPoints, double expected)
+    {
+        Assert.Equal(expected, Math.Round(CombatFormulas.HitChance(hit, evasion, skillPoints), 1));
+    }
+
+    [Fact]
+    public void HitValue_BelowOneCountsAsOne()
+    {
+        Assert.Equal(CombatFormulas.HitChance(1, 1, 0), CombatFormulas.HitChance(0, 0, 0));
+        Assert.Equal(CombatFormulas.HitChance(1, 100, 0), CombatFormulas.HitChance(-5, 100, 0));
+    }
+
+    [Theory]
+    [InlineData(50, 0.4999, true)]
+    [InlineData(50, 0.5, false)]
+    [InlineData(56.8, 0.567, true)]
+    [InlineData(56.8, 0.568, false)]
+    [InlineData(100, 0.9999, true)]
+    public void Roll_SucceedsWhenTheRollIsBelowTheChance(double chance, double roll, bool expected)
+    {
+        var random = new ScriptedRandom(0, roll);
+
+        Assert.Equal(expected, CombatFormulas.Roll(chance, random));
+        Assert.Equal(1, random.Consumed);
+    }
 }
