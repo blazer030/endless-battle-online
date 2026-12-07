@@ -16,6 +16,8 @@ export type JobDto = components["schemas"]["JobRecord"]
 export const JobConverter = {
   toVo(dto: JobDto, path = "job"): JobVo {
     const growth = parseObject(dto.growth, `${path}.growth`)
+    const damage = parseObject(dto.damage, `${path}.damage`)
+    const weights = parseObject(damage.weights, `${path}.damage.weights`)
     const rangeAt = (value: unknown, rangePath: string) => {
       const range = parseObject(value, rangePath)
       return {
@@ -52,6 +54,20 @@ export const JobConverter = {
         parseOptionalNumber(dto.startingHealthPoints, `${path}.startingHealthPoints`) ?? null,
       startingManaPoints:
         parseOptionalNumber(dto.startingManaPoints, `${path}.startingManaPoints`) ?? null,
+      damage: {
+        weights: {
+          strength: parseNumber(weights.strength, `${path}.damage.weights.strength`),
+          intelligence: parseNumber(weights.intelligence, `${path}.damage.weights.intelligence`),
+          agility: parseNumber(weights.agility, `${path}.damage.weights.agility`),
+          spirit: parseNumber(weights.spirit, `${path}.damage.weights.spirit`),
+        },
+        physicalMultiplier: parseNumber(
+          damage.physicalMultiplier,
+          `${path}.damage.physicalMultiplier`,
+        ),
+        magicMultiplier: parseNumber(damage.magicMultiplier, `${path}.damage.magicMultiplier`),
+        stability: parseNumber(damage.stability, `${path}.damage.stability`),
+      },
     })
   },
 
@@ -79,6 +95,7 @@ export const JobConverter = {
       },
       startingHealthPoints: vo.startingHealthPoints,
       startingManaPoints: vo.startingManaPoints,
+      damage: { ...vo.damage, weights: { ...vo.damage.weights } },
     }
   },
 }

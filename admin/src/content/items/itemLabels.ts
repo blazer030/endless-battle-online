@@ -52,9 +52,10 @@ export const itemStatLabels: Record<ItemStatKey, string> = {
   intelligence: "智力",
   agility: "敏捷",
   spirit: "精神",
-  attack: "攻擊",
+  physicalAttack: "攻擊",
   magicAttack: "魔攻",
-  defense: "防禦",
-  magicDefense: "魔防",
+  physicalArmor: "防禦",
+  magicArmor: "魔防",
   maxHitPoints: "HP 上限",
+  armorPenetration: "穿甲",
 }

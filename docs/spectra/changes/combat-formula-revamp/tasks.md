@@ -34,7 +34,7 @@
 
 - [x] 5.1 角色戰鬥數值與道具加成的新欄位（需求「Battle values and item bonuses use the new names in the APIs」「Complete field names in the game API」、design「Claude 的決定：名稱與 API 欄位」）：角色 `stats` 改成六項戰鬥數值加上限，道具加成、精鍊範圍、魔石值用 `physicalAttack`、`physicalArmor`、`magicArmor`、`armorPenetration`。先寫 API 測試 `GetCharacter_NewWarriorHasTheNewBattleValues`（22／0／0／0／10／10）與 `GetInventory_BonusesUseTheNewNames`。同一項裡重新產生 `backend/openapi/EndlessBattle.Api.json` 與 `frontend/src/api/schema.ts`，前端轉換層把新欄位對應到現有的顯示物件，畫面不變（design「畫面改動等設計稿」），`cd frontend && pnpm check` 綠。 [after: 4.2, 4.8]
 - [x] 5.2 攻擊事件帶各份的結果到 API（需求「Attack events carry one entry per part」）：冒險的事件回應帶 `parts` 與合計 `damage`，技能事件帶 `trueDamage`。先寫 API 測試 `Advance_AttackEventsCarryParts`；前端 `src/game/battleEvents.ts` 的轉換先把各份加總，沿用現有的傷害數字顯示（暴擊＝任一份暴擊、未命中＝全部沒中），畫面不變，`pnpm check` 綠。 [after: 4.6, 5.1]
-- [ ] 5.3 後台紀錄帶戰鬥設定（需求「Records carry the combat settings」）：職業、怪物、道具、技能的紀錄與驗證照規格；先寫 `AdminJob_ReadsAndSavesDamageSettings`、`AdminJob_RefusesStabilityZero`、`AdminMonster_WithoutOptionalFieldsRoundTrips`，重新產生 `backend/openapi/EndlessBattle.Api_admin.json` 與 `admin/src/api/schema.ts`。 [after: 4.5, 2.2, 2.3]
+- [x] 5.3 後台紀錄帶戰鬥設定（需求「Records carry the combat settings」）：職業、怪物、道具、技能的紀錄與驗證照規格；先寫 `AdminJob_ReadsAndSavesDamageSettings`、`AdminJob_RefusesStabilityZero`、`AdminMonster_WithoutOptionalFieldsRoundTrips`，重新產生 `backend/openapi/EndlessBattle.Api_admin.json` 與 `admin/src/api/schema.ts`。 [after: 4.5, 2.2, 2.3]
 - [ ] 5.4 後台表單（需求「Job form edits the damage settings」）：職業表單的「傷害」區、怪物表單的可選欄位、道具表單的新名稱與穿甲、技能表單的數值名稱。先寫 `JobForm_EditsDamageSettings`、`JobForm_SavesIndependentMultipliers`、`MonsterForm_LeavesOptionalFieldsUnset`；`cd admin && pnpm check` 綠。 [after: 5.3]
 
 ## 6. 平衡報告與內容檢查

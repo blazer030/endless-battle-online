@@ -1549,7 +1549,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "attack": {
+          "physicalAttack": {
             "oneOf": [
               {
                 "type": "null"
@@ -1569,7 +1569,7 @@
               }
             ]
           },
-          "defense": {
+          "physicalArmor": {
             "oneOf": [
               {
                 "type": "null"
@@ -1579,7 +1579,7 @@
               }
             ]
           },
-          "magicDefense": {
+          "magicArmor": {
             "oneOf": [
               {
                 "type": "null"
@@ -1590,6 +1590,16 @@
             ]
           },
           "maxHitPoints": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
+          "armorPenetration": {
             "oneOf": [
               {
                 "type": "null"
@@ -1674,11 +1684,12 @@
           "intelligence",
           "agility",
           "spirit",
-          "attack",
+          "physicalAttack",
           "magicAttack",
-          "defense",
-          "magicDefense",
-          "maxHitPoints"
+          "physicalArmor",
+          "magicArmor",
+          "maxHitPoints",
+          "armorPenetration"
         ],
         "type": "object",
         "properties": {
@@ -1698,7 +1709,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "attack": {
+          "physicalAttack": {
             "type": "integer",
             "format": "int32"
           },
@@ -1706,15 +1717,19 @@
             "type": "integer",
             "format": "int32"
           },
-          "defense": {
+          "physicalArmor": {
             "type": "integer",
             "format": "int32"
           },
-          "magicDefense": {
+          "magicArmor": {
             "type": "integer",
             "format": "int32"
           },
           "maxHitPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "armorPenetration": {
             "type": "integer",
             "format": "int32"
           }
@@ -1789,6 +1804,59 @@
           }
         }
       },
+      "JobDamageRecord": {
+        "required": [
+          "weights",
+          "physicalMultiplier",
+          "magicMultiplier",
+          "stability"
+        ],
+        "type": "object",
+        "properties": {
+          "weights": {
+            "$ref": "#/components/schemas/JobDamageWeightsRecord"
+          },
+          "physicalMultiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "magicMultiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "stability": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "JobDamageWeightsRecord": {
+        "required": [
+          "strength",
+          "intelligence",
+          "agility",
+          "spirit"
+        ],
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "number",
+            "format": "double"
+          },
+          "intelligence": {
+            "type": "number",
+            "format": "double"
+          },
+          "agility": {
+            "type": "number",
+            "format": "double"
+          },
+          "spirit": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "JobGrowthRecord": {
         "required": [
           "strength",
@@ -1830,7 +1898,8 @@
           "proficiencyRequired",
           "statRequirements",
           "mainStat",
-          "growth"
+          "growth",
+          "damage"
         ],
         "type": "object",
         "properties": {
@@ -1883,6 +1952,9 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "damage": {
+            "$ref": "#/components/schemas/JobDamageRecord"
           }
         }
       },
@@ -2000,10 +2072,10 @@
           "level",
           "hitPoints",
           "skillPoints",
-          "attack",
-          "magicAttack",
-          "defense",
-          "magicDefense",
+          "physicalDamage",
+          "magicDamage",
+          "physicalArmor",
+          "magicArmor",
           "strength",
           "intelligence",
           "agility",
@@ -2039,20 +2111,48 @@
             "type": "integer",
             "format": "int32"
           },
-          "attack": {
+          "physicalDamage": {
             "type": "integer",
             "format": "int32"
           },
-          "magicAttack": {
+          "magicDamage": {
             "type": "integer",
             "format": "int32"
           },
-          "defense": {
+          "physicalArmor": {
             "type": "integer",
             "format": "int32"
           },
-          "magicDefense": {
+          "magicArmor": {
             "type": "integer",
+            "format": "int32"
+          },
+          "hit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "evasion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "stability": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "armorPenetration": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "strength": {

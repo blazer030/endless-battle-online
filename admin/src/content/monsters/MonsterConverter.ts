@@ -7,11 +7,16 @@ import {
   parseNumber,
   parseObject,
   parseOneOf,
+  parseOptionalNumber,
   parseString,
 } from "../shared/parse"
 import { MonsterVo } from "./MonsterVo"
 
 export type MonsterDto = components["schemas"]["MonsterRecord"]
+
+// 可選欄位沒寫時不送，內容檔也就不會出現這個鍵
+const optional = <K extends string>(key: K, value: number | null) =>
+  value === null ? {} : ({ [key]: value } as Record<K, number>)
 
 export const MonsterConverter = {
   // 回應只有執行時才知道真正的形狀，所以逐欄檢查；不認識的欄位不會進到 VO
@@ -23,10 +28,15 @@ export const MonsterConverter = {
       level: parseNumber(dto.level, field("level")),
       hitPoints: parseNumber(dto.hitPoints, field("hitPoints")),
       skillPoints: parseNumber(dto.skillPoints, field("skillPoints")),
-      attack: parseNumber(dto.attack, field("attack")),
-      magicAttack: parseNumber(dto.magicAttack, field("magicAttack")),
-      defense: parseNumber(dto.defense, field("defense")),
-      magicDefense: parseNumber(dto.magicDefense, field("magicDefense")),
+      physicalDamage: parseNumber(dto.physicalDamage, field("physicalDamage")),
+      magicDamage: parseNumber(dto.magicDamage, field("magicDamage")),
+      physicalArmor: parseNumber(dto.physicalArmor, field("physicalArmor")),
+      magicArmor: parseNumber(dto.magicArmor, field("magicArmor")),
+      hit: parseOptionalNumber(dto.hit, field("hit")) ?? null,
+      evasion: parseOptionalNumber(dto.evasion, field("evasion")) ?? null,
+      stability: parseOptionalNumber(dto.stability, field("stability")) ?? null,
+      armorPenetration:
+        parseOptionalNumber(dto.armorPenetration, field("armorPenetration")) ?? null,
       strength: parseNumber(dto.strength, field("strength")),
       intelligence: parseNumber(dto.intelligence, field("intelligence")),
       agility: parseNumber(dto.agility, field("agility")),
@@ -64,10 +74,14 @@ export const MonsterConverter = {
       level: vo.level,
       hitPoints: vo.hitPoints,
       skillPoints: vo.skillPoints,
-      attack: vo.attack,
-      magicAttack: vo.magicAttack,
-      defense: vo.defense,
-      magicDefense: vo.magicDefense,
+      physicalDamage: vo.physicalDamage,
+      magicDamage: vo.magicDamage,
+      physicalArmor: vo.physicalArmor,
+      magicArmor: vo.magicArmor,
+      ...optional("hit", vo.hit),
+      ...optional("evasion", vo.evasion),
+      ...optional("stability", vo.stability),
+      ...optional("armorPenetration", vo.armorPenetration),
       strength: vo.strength,
       intelligence: vo.intelligence,
       agility: vo.agility,

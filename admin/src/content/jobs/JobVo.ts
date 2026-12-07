@@ -10,6 +10,14 @@ export type JobRangeVo = { readonly minimum: number; readonly maximum: number }
 
 export type JobStatRequirementVo = { readonly stat: ContentStatValue; readonly minimum: number }
 
+// 傷害設定：四項能力的權重、物理與魔法加乘（互相獨立）、穩定度（下限佔上限的百分比）
+export type JobDamageVo = {
+  readonly weights: Readonly<Record<ContentStatKey, number>>
+  readonly physicalMultiplier: number
+  readonly magicMultiplier: number
+  readonly stability: number
+}
+
 type JobVoParams = {
   id: string
   name: string
@@ -24,6 +32,7 @@ type JobVoParams = {
   manaGrowth: JobRangeVo
   startingHealthPoints: number | null
   startingManaPoints: number | null
+  damage: JobDamageVo
 }
 
 export class JobVo {
@@ -42,6 +51,7 @@ export class JobVo {
   // 只有初階職業有
   readonly startingHealthPoints: number | null
   readonly startingManaPoints: number | null
+  readonly damage: JobDamageVo
 
   private constructor(params: JobVoParams) {
     this.id = params.id
@@ -57,6 +67,7 @@ export class JobVo {
     this.manaGrowth = params.manaGrowth
     this.startingHealthPoints = params.startingHealthPoints
     this.startingManaPoints = params.startingManaPoints
+    this.damage = params.damage
   }
 
   static create(params: JobVoParams): JobVo {

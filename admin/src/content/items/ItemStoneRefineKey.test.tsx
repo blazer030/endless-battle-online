@@ -68,7 +68,7 @@ describe("ItemFormModal stones", () => {
     id: "item-568",
     name: "傷害魔石",
     category: "Stone",
-    stone: { random: false, fixed: stats({ attack: 5 }), boxClass: 1 },
+    stone: { random: false, fixed: stats({ physicalAttack: 5 }), boxClass: 1 },
   })
 
   it("sends the fixed stats of a stone that is not random", async () => {
@@ -81,7 +81,7 @@ describe("ItemFormModal stones", () => {
 
     expect(lastItemBody(calls, "PUT").stone).toEqual({
       random: false,
-      fixed: stats({ attack: 6 }),
+      fixed: stats({ physicalAttack: 6 }),
       boxClass: 2,
     })
   })
@@ -149,7 +149,7 @@ describe("ItemFormModal refine stones", () => {
     expect(lastItemBody(calls, "PUT").refine).toEqual({
       level: 2,
       kind: 8,
-      attack: { minimum: 2, maximum: 3 },
+      physicalAttack: { minimum: 2, maximum: 3 },
     })
   })
 
@@ -197,10 +197,10 @@ const fileStatNames: Record<string, string> = {
   intelligence: "intelligence",
   agility: "agility",
   spirit: "spirit",
-  physicalAttack: "attack",
+  physicalAttack: "physicalAttack",
   magicAttack: "magicAttack",
-  physicalArmor: "defense",
-  magicArmor: "magicDefense",
+  physicalArmor: "physicalArmor",
+  magicArmor: "magicArmor",
   maxHealthPoints: "maxHitPoints",
 }
 

@@ -21,7 +21,9 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         var item = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/items/item-1823", CancellationToken);
 
         Assert.Equal("Weapon", item.GetProperty("category").GetString());
-        Assert.Equal(650, item.GetProperty("bonus").GetProperty("attack").GetInt32());
+        Assert.Equal(650, item.GetProperty("bonus").GetProperty("physicalAttack").GetInt32());
+        Assert.Equal(0, item.GetProperty("bonus").GetProperty("armorPenetration").GetInt32());
+        Assert.DoesNotContain(new[] { "attack", "defense", "magicDefense" }, name => item.GetProperty("bonus").TryGetProperty(name, out _));
         Assert.Equal(25, item.GetProperty("bonus").GetProperty("strength").GetInt32());
         Assert.Equal(590, item.GetProperty("requires").GetProperty("strength").GetInt32());
         Assert.Equal("Fire", item.GetProperty("element").GetString());
@@ -69,7 +71,7 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         var client = directories.CreateClient(factory);
         var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "items.json"), CancellationToken);
         var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/item-1823", CancellationToken);
-        item!["bonus"]!["attack"] = 700;
+        item!["bonus"]!["physicalAttack"] = 700;
 
         var response = await client.PutAsJsonAsync("/admin/content/items/item-1823", item, CancellationToken);
 

@@ -14,10 +14,15 @@ type MonsterVoParams = {
   level: number
   hitPoints: number
   skillPoints: number
-  attack: number
-  magicAttack: number
-  defense: number
-  magicDefense: number
+  physicalDamage: number
+  magicDamage: number
+  physicalArmor: number
+  magicArmor: number
+  // 可選：null 是內容沒寫，戰鬥用預設值
+  hit: number | null
+  evasion: number | null
+  stability: number | null
+  armorPenetration: number | null
   strength: number
   intelligence: number
   agility: number
@@ -40,10 +45,14 @@ export class MonsterVo {
   readonly level: number
   readonly hitPoints: number
   readonly skillPoints: number
-  readonly attack: number
-  readonly magicAttack: number
-  readonly defense: number
-  readonly magicDefense: number
+  readonly physicalDamage: number
+  readonly magicDamage: number
+  readonly physicalArmor: number
+  readonly magicArmor: number
+  readonly hit: number | null
+  readonly evasion: number | null
+  readonly stability: number | null
+  readonly armorPenetration: number | null
   readonly strength: number
   readonly intelligence: number
   readonly agility: number
@@ -65,10 +74,14 @@ export class MonsterVo {
     this.level = params.level
     this.hitPoints = params.hitPoints
     this.skillPoints = params.skillPoints
-    this.attack = params.attack
-    this.magicAttack = params.magicAttack
-    this.defense = params.defense
-    this.magicDefense = params.magicDefense
+    this.physicalDamage = params.physicalDamage
+    this.magicDamage = params.magicDamage
+    this.physicalArmor = params.physicalArmor
+    this.magicArmor = params.magicArmor
+    this.hit = params.hit
+    this.evasion = params.evasion
+    this.stability = params.stability
+    this.armorPenetration = params.armorPenetration
     this.strength = params.strength
     this.intelligence = params.intelligence
     this.agility = params.agility

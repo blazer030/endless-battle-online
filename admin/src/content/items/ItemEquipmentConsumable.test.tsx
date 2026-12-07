@@ -25,7 +25,7 @@ const setNumber = async (dialog: HTMLElement, label: string, value: string) => {
 
 describe("ItemConverter", () => {
   it("reports the path of a missing field", () => {
-    const dto = itemDto({ bonus: { attack: 1 } as never })
+    const dto = itemDto({ bonus: { physicalAttack: 1 } as never })
 
     expect(() => ItemConverter.toVo(dto, "items[0]")).toThrow(ContentParseError)
     expect(() => ItemConverter.toVo(dto, "items[0]")).toThrow("items[0].bonus.strength")
@@ -35,7 +35,7 @@ describe("ItemConverter", () => {
     const vo = ItemConverter.toVo(
       itemDto({
         category: "Body",
-        bonus: stats({ defense: 5 }),
+        bonus: stats({ physicalArmor: 5 }),
         element: "Fire",
         weaponSkill: { skillId: "skill-1", level: 1, activationRate: 5 },
         key: { placeId: 1, seconds: 60 },
@@ -44,7 +44,7 @@ describe("ItemConverter", () => {
     )
 
     expect(ItemConverter.toDto(vo)).toEqual(
-      itemDto({ category: "Body", bonus: stats({ defense: 5 }), holes: 1 }),
+      itemDto({ category: "Body", bonus: stats({ physicalArmor: 5 }), holes: 1 }),
     )
   })
 })
@@ -98,7 +98,7 @@ describe("ItemFormModal equipment", () => {
 
     expect(lastItemBody(calls, "PUT")).toEqual({
       ...items[0],
-      bonus: stats({ attack: 20 }),
+      bonus: stats({ physicalAttack: 20 }),
       requires: { strength: 12, intelligence: 0, agility: 0, spirit: 0 },
     })
   })
@@ -199,7 +199,12 @@ describe("ItemFormModal choices", () => {
 })
 
 describe("ItemFormModal copying", () => {
-  const shield = itemDto({ id: "item-4", name: "木盾", bonus: stats({ defense: 2 }), holes: 1 })
+  const shield = itemDto({
+    id: "item-4",
+    name: "木盾",
+    bonus: stats({ physicalArmor: 2 }),
+    holes: 1,
+  })
 
   it("does not keep values of the first record after copying a second one", async () => {
     const calls = renderItemPage([...items, shield])
@@ -237,7 +242,9 @@ describe("ItemFormModal bonus", () => {
     await setNumber(dialog, "加成 HP 上限", "100")
     await saveItem(dialog, calls, "PUT")
 
-    expect(lastItemBody(calls, "PUT").bonus).toEqual(stats({ attack: 15, maxHitPoints: 100 }))
+    expect(lastItemBody(calls, "PUT").bonus).toEqual(
+      stats({ physicalAttack: 15, maxHitPoints: 100 }),
+    )
   })
 })
 
@@ -255,7 +262,12 @@ describe("ItemFormModal consumables", () => {
   })
 
   it.each([
-    ["能力藥水", "加成 攻擊", { consumableKind: "StatPotion", bonus: stats({ attack: 7 }) }, "7"],
+    [
+      "能力藥水",
+      "加成 攻擊",
+      { consumableKind: "StatPotion", bonus: stats({ physicalAttack: 7 }) },
+      "7",
+    ],
     ["捕捉道具", "數值", { consumableKind: "Capture", amount: 7 }, "7"],
   ])(
     "shows the fields of %s and sends only those",

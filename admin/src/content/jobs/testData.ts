@@ -21,6 +21,12 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
   },
   startingHealthPoints: 350,
   startingManaPoints: 60,
+  damage: {
+    weights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
+    physicalMultiplier: 1,
+    magicMultiplier: 0,
+    stability: 75,
+  },
   ...overrides,
 })
 

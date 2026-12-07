@@ -27,8 +27,34 @@ public sealed record JobRecord : IContentRecord
 
     public int? StartingManaPoints { get; init; }
 
+    public required JobDamageRecord Damage { get; init; }
+
     [JsonIgnore]
     public string RecordId => Id;
+}
+
+// 傷害設定：四項能力的權重、物理與魔法加乘（互相獨立）、穩定度（下限佔上限的百分比，1～100）
+public sealed record JobDamageRecord
+{
+    public required JobDamageWeightsRecord Weights { get; init; }
+
+    public required double PhysicalMultiplier { get; init; }
+
+    public required double MagicMultiplier { get; init; }
+
+    public required int Stability { get; init; }
+}
+
+// 沒有權重的能力是 0
+public sealed record JobDamageWeightsRecord
+{
+    public required double Strength { get; init; }
+
+    public required double Intelligence { get; init; }
+
+    public required double Agility { get; init; }
+
+    public required double Spirit { get; init; }
 }
 
 public sealed record JobStatRequirementRecord

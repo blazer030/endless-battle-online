@@ -93,4 +93,47 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal("statRequirements[0].stat", error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格「Read a job's damage settings」：舞者的權重精神 1.1、敏捷 0.6，物理加乘 0.3、魔法加乘 0.7、穩定度 70；改了穩定度只寫那一個職業
+    [Fact]
+    public async Task AdminJob_ReadsAndSavesDamageSettings()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
+
+        var dancer = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
+
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"weights":{"strength":0,"intelligence":0,"agility":0.6,"spirit":1.1},"physicalMultiplier":0.3,"magicMultiplier":0.7,"stability":70}"""),
+            dancer!["damage"]));
+
+        dancer["damage"]!["stability"] = 80;
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-16", dancer, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken);
+        var changed = Assert.Single(draft.Where((line, index) => line != official[index]));
+        Assert.Contains("\"id\": \"job-16\"", changed);
+        Assert.Contains("\"stability\": 80", changed);
+    }
+
+    // 規格「An invalid damage setting is refused」：穩定度 0 不寫草稿，回報 damage.stability
+    [Fact]
+    public async Task AdminJob_RefusesStabilityZero()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var job = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        job!["damage"]!["stability"] = 0;
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", job, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("damage.stability", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }

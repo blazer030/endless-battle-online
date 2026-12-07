@@ -14,13 +14,27 @@ public sealed record MonsterRecord : IContentRecord
 
     public required int SkillPoints { get; init; }
 
-    public required int Attack { get; init; }
+    // 兩份傷害是上限
+    public required int PhysicalDamage { get; init; }
 
-    public required int MagicAttack { get; init; }
+    public required int MagicDamage { get; init; }
 
-    public required int Defense { get; init; }
+    public required int PhysicalArmor { get; init; }
 
-    public required int MagicDefense { get; init; }
+    public required int MagicArmor { get; init; }
+
+    // 命中、迴避、穩定度、穿甲是可選的：內容沒寫時是 null，戰鬥用預設值
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Hit { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Evasion { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Stability { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ArmorPenetration { get; init; }
 
     public required int Strength { get; init; }
 

@@ -14,15 +14,64 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     public IReadOnlyList<JobRecord> Read(IReadOnlyDictionary<string, string> files) =>
         ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs").Select(ToRecord).ToList();
 
-    // 傷害設定還不在後台紀錄裡，存檔時沿用檔案裡同一個職業的設定
+    // 傷害設定沒改時沿用檔案原本的寫法（權重的順序、1.0 等），改了才照固定順序重寫，免得存一個職業就動到其他行
     public IReadOnlyDictionary<string, string> Write(IReadOnlyList<JobRecord> records, IReadOnlyDictionary<string, string> files)
     {
         var damages = ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs")
-            .ToDictionary(entry => entry.Id, entry => entry.Damage);
+            .Where(entry => entry.Damage is not null)
+            .ToDictionary(entry => entry.Id, entry => entry.Damage!);
         return new Dictionary<string, string>
         {
             [JobsFile] = ContentFileJson.WriteArray(
-                "jobs", records.Select(record => ToEntry(record) with { Damage = damages.GetValueOrDefault(record.Id)?.DeepClone() })),
+                "jobs", records.Select(record => ToEntry(record) with { Damage = DamageNode(record, damages.GetValueOrDefault(record.Id)) })),
+        };
+    }
+
+    private static JsonNode DamageNode(JobRecord record, JsonNode? existing) =>
+        existing is not null && ToDamageRecord(existing) == record.Damage ? existing.DeepClone() : FromDamageRecord(record.Damage);
+
+    // 沒有權重的能力不寫
+    private static JsonObject FromDamageRecord(JobDamageRecord damage)
+    {
+        var weights = new JsonObject();
+        foreach (var (name, weight) in new[]
+                 {
+                     ("strength", damage.Weights.Strength), ("intelligence", damage.Weights.Intelligence), ("agility", damage.Weights.Agility),
+                     ("spirit", damage.Weights.Spirit),
+                 })
+        {
+            if (weight != 0)
+            {
+                weights[name] = weight;
+            }
+        }
+
+        return new JsonObject
+        {
+            ["weights"] = weights,
+            ["physicalMultiplier"] = damage.PhysicalMultiplier,
+            ["magicMultiplier"] = damage.MagicMultiplier,
+            ["stability"] = damage.Stability,
+        };
+    }
+
+    // 檔案沒寫傷害設定時全是 0，存檔會被 JobDamageCheck 擋下
+    private static JobDamageRecord ToDamageRecord(JsonNode? damage)
+    {
+        double Number(JsonNode? node) => node?.GetValue<double>() ?? 0;
+        var weights = damage?["weights"];
+        return new JobDamageRecord
+        {
+            Weights = new JobDamageWeightsRecord
+            {
+                Strength = Number(weights?["strength"]),
+                Intelligence = Number(weights?["intelligence"]),
+                Agility = Number(weights?["agility"]),
+                Spirit = Number(weights?["spirit"]),
+            },
+            PhysicalMultiplier = Number(damage?["physicalMultiplier"]),
+            MagicMultiplier = Number(damage?["magicMultiplier"]),
+            Stability = (int)Number(damage?["stability"]),
         };
     }
 
@@ -49,6 +98,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         },
         StartingHealthPoints = entry.Start?.HealthPoints,
         StartingManaPoints = entry.Start?.ManaPoints,
+        Damage = ToDamageRecord(entry.Damage),
     };
 
     private static JobEntry ToEntry(JobRecord record) => new()

@@ -7,10 +7,14 @@ export type MonsterFormValues = {
   level: number
   hitPoints: number
   skillPoints: number
-  attack: number
-  magicAttack: number
-  defense: number
-  magicDefense: number
+  physicalDamage: number
+  magicDamage: number
+  physicalArmor: number
+  magicArmor: number
+  hit: number | null
+  evasion: number | null
+  stability: number | null
+  armorPenetration: number | null
   strength: number
   intelligence: number
   agility: number
@@ -34,10 +38,14 @@ export const blankMonsterValues: MonsterFormValues = {
   level: 0,
   hitPoints: 0,
   skillPoints: 0,
-  attack: 0,
-  magicAttack: 0,
-  defense: 0,
-  magicDefense: 0,
+  physicalDamage: 0,
+  magicDamage: 0,
+  physicalArmor: 0,
+  magicArmor: 0,
+  hit: null,
+  evasion: null,
+  stability: null,
+  armorPenetration: null,
   strength: 0,
   intelligence: 0,
   agility: 0,
@@ -61,10 +69,14 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
     level: monster.level,
     hitPoints: monster.hitPoints,
     skillPoints: monster.skillPoints,
-    attack: monster.attack,
-    magicAttack: monster.magicAttack,
-    defense: monster.defense,
-    magicDefense: monster.magicDefense,
+    physicalDamage: monster.physicalDamage,
+    magicDamage: monster.magicDamage,
+    physicalArmor: monster.physicalArmor,
+    magicArmor: monster.magicArmor,
+    hit: monster.hit,
+    evasion: monster.evasion,
+    stability: monster.stability,
+    armorPenetration: monster.armorPenetration,
     strength: monster.strength,
     intelligence: monster.intelligence,
     agility: monster.agility,
@@ -87,10 +99,14 @@ const npcCombatValues = {
   level: 0,
   hitPoints: 0,
   skillPoints: 0,
-  attack: 0,
-  magicAttack: 0,
-  defense: 0,
-  magicDefense: 0,
+  physicalDamage: 0,
+  magicDamage: 0,
+  physicalArmor: 0,
+  magicArmor: 0,
+  hit: null,
+  evasion: null,
+  stability: null,
+  armorPenetration: null,
   strength: 0,
   intelligence: 0,
   agility: 0,

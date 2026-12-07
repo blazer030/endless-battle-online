@@ -47,10 +47,14 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Level = entry.Level,
         HitPoints = entry.HealthPoints,
         SkillPoints = entry.ManaPoints,
-        Attack = entry.PhysicalDamage,
-        MagicAttack = entry.MagicDamage,
-        Defense = entry.PhysicalArmor,
-        MagicDefense = entry.MagicArmor,
+        PhysicalDamage = entry.PhysicalDamage,
+        MagicDamage = entry.MagicDamage,
+        PhysicalArmor = entry.PhysicalArmor,
+        MagicArmor = entry.MagicArmor,
+        Hit = entry.Hit,
+        Evasion = entry.Evasion,
+        Stability = entry.Stability,
+        ArmorPenetration = entry.ArmorPenetration,
         Strength = entry.Strength,
         Intelligence = entry.Intelligence,
         Agility = entry.Agility,
@@ -74,10 +78,14 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Level = record.Level,
         HealthPoints = record.HitPoints,
         ManaPoints = record.SkillPoints,
-        PhysicalDamage = record.Attack,
-        MagicDamage = record.MagicAttack,
-        PhysicalArmor = record.Defense,
-        MagicArmor = record.MagicDefense,
+        PhysicalDamage = record.PhysicalDamage,
+        MagicDamage = record.MagicDamage,
+        PhysicalArmor = record.PhysicalArmor,
+        MagicArmor = record.MagicArmor,
+        Hit = record.Hit,
+        Evasion = record.Evasion,
+        Stability = record.Stability,
+        ArmorPenetration = record.ArmorPenetration,
         Agility = record.Agility,
         Spirit = record.Spirit,
         Element = (int)record.Element,
@@ -133,6 +141,18 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         public required int Strength { get; init; }
 
         public required int Intelligence { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Hit { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Evasion { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Stability { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? ArmorPenetration { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? MissionId { get; init; }

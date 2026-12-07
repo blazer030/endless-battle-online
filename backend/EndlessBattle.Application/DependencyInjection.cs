@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<ContentRecordService<PlaceRecord>>();
         services.AddScoped<ContentRecordService<SkillRecord>>();
         services.AddScoped<IContentRecordCheck<SkillRecord>, SkillJobCheck>();
+        services.AddScoped<IContentRecordCheck<JobRecord>, JobDamageCheck>();
         services.AddScoped<ContentRecordService<MissionSummaryRecord>>();
         services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterSkillCheck>();
         services.AddSingleton<BalanceReportService>();

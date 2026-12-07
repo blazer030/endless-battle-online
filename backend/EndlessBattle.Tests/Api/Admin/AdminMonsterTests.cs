@@ -26,8 +26,9 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
 
         var monster = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/monsters/monster-1", CancellationToken);
 
-        Assert.Equal(19, monster.GetProperty("attack").GetInt32());
-        Assert.Equal(5, monster.GetProperty("magicDefense").GetInt32());
+        Assert.Equal(19, monster.GetProperty("physicalDamage").GetInt32());
+        Assert.Equal(5, monster.GetProperty("magicArmor").GetInt32());
+        Assert.False(monster.TryGetProperty("attack", out _));
         Assert.Equal(0, monster.GetProperty("encounterRate").GetInt32());
         Assert.Equal(32, monster.GetProperty("hitPoints").GetInt32());
         Assert.Equal("Wind", monster.GetProperty("element").GetString());
@@ -42,7 +43,7 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.False(monster.TryGetProperty("at", out _));
     }
 
-    // 內容檔改用完整鍵名後，後台紀錄的欄位名不變；原樣存回時草稿寫出新鍵、數值相同
+    // 原樣存回時草稿寫出內容檔的完整鍵名、數值相同
     [Fact]
     public async Task AdminMonster_RecordKeepsItsFieldNamesAfterTheContentRename()
     {
@@ -50,8 +51,8 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var monster = await GetMonsterAsync(client, "monster-1");
-        Assert.Equal((19, 15, 8, 5, 32, 100), ((int)monster["attack"]!, (int)monster["magicAttack"]!, (int)monster["defense"]!,
-            (int)monster["magicDefense"]!, (int)monster["hitPoints"]!, (int)monster["skillPoints"]!));
+        Assert.Equal((19, 15, 8, 5, 32, 100), ((int)monster["physicalDamage"]!, (int)monster["magicDamage"]!, (int)monster["physicalArmor"]!,
+            (int)monster["magicArmor"]!, (int)monster["hitPoints"]!, (int)monster["skillPoints"]!));
 
         var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken);
 
@@ -321,5 +322,42 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 規格「A monster without the optional fields round-trips」：沒寫命中、迴避、穩定度、穿甲的怪物，紀錄裡沒有這四個欄位，原樣存回草稿不變
+    [Fact]
+    public async Task AdminMonster_WithoutOptionalFieldsRoundTrips()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
+        var monster = await GetMonsterAsync(client, "monster-1");
+        Assert.DoesNotContain(new[] { "hit", "evasion", "stability", "armorPenetration" }, monster.ContainsKey);
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken));
+    }
+
+    // 有填的可選欄位寫進內容檔
+    [Fact]
+    public async Task AdminMonster_SavesTheOptionalFields()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "monster-1");
+        monster["hit"] = 30;
+        monster["stability"] = 85;
+        monster["armorPenetration"] = 10;
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var saved = await GetMonsterAsync(client, "monster-1");
+        Assert.Equal((30, 85, 10), ((int)saved["hit"]!, (int)saved["stability"]!, (int)saved["armorPenetration"]!));
+        Assert.False(saved.ContainsKey("evasion"));
     }
 }

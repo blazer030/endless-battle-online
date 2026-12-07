@@ -87,15 +87,17 @@ public sealed record ItemStatsRecord
 
     public required int Spirit { get; init; }
 
-    public required int Attack { get; init; }
+    public required int PhysicalAttack { get; init; }
 
     public required int MagicAttack { get; init; }
 
-    public required int Defense { get; init; }
+    public required int PhysicalArmor { get; init; }
 
-    public required int MagicDefense { get; init; }
+    public required int MagicArmor { get; init; }
 
     public required int MaxHitPoints { get; init; }
+
+    public required int ArmorPenetration { get; init; }
 }
 
 // 裝備需求只比對這四項；沒有的能力是 0
@@ -118,19 +120,22 @@ public sealed record ItemRefineRecord
     public required int Kind { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ContentRange? Attack { get; init; }
+    public ContentRange? PhysicalAttack { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentRange? MagicAttack { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ContentRange? Defense { get; init; }
+    public ContentRange? PhysicalArmor { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ContentRange? MagicDefense { get; init; }
+    public ContentRange? MagicArmor { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentRange? MaxHitPoints { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? ArmorPenetration { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentRange? Strength { get; init; }

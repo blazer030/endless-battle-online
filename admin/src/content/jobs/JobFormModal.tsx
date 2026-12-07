@@ -12,7 +12,7 @@ import {
   type ContentStatValue,
 } from "../shared/stats"
 import { jobRepository } from "./jobRepository"
-import { JobVo } from "./JobVo"
+import { JobVo, type JobDamageVo } from "./JobVo"
 
 type JobFormValues = {
   id: string
@@ -29,6 +29,7 @@ type JobFormValues = {
   manaGrowth: { minimum: number; maximum: number }
   startingHealthPoints: number | null
   startingManaPoints: number | null
+  damage: JobDamageVo
 }
 
 const blankJobValues: JobFormValues = {
@@ -45,6 +46,12 @@ const blankJobValues: JobFormValues = {
   manaGrowth: { minimum: 0, maximum: 0 },
   startingHealthPoints: null,
   startingManaPoints: null,
+  damage: {
+    weights: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
+    physicalMultiplier: 1,
+    magicMultiplier: 0,
+    stability: 70,
+  },
 }
 
 const jobToValues = (job: JobVo): JobFormValues => ({
@@ -61,6 +68,7 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   manaGrowth: { ...job.manaGrowth },
   startingHealthPoints: job.startingHealthPoints,
   startingManaPoints: job.startingManaPoints,
+  damage: { ...job.damage, weights: { ...job.damage.weights } },
 })
 
 // 起始 HP／SP 只有初階職業有，高階職業一律存 null

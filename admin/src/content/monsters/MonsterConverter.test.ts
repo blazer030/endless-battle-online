@@ -34,6 +34,17 @@ describe("MonsterConverter", () => {
     expect("rarity" in vo).toBe(false)
   })
 
+  // 可選的戰鬥欄位：有寫就原樣帶回，沒寫就不送
+  it("keeps the optional combat fields only when they are set", () => {
+    const dto = monsterDto({ hit: 30, stability: 85 })
+
+    const back = MonsterConverter.toDto(MonsterConverter.toVo(dto))
+
+    expect(back).toEqual(dto)
+    expect("evasion" in back).toBe(false)
+    expect("armorPenetration" in back).toBe(false)
+  })
+
   it("keeps every field through toVo and toDto", () => {
     const dto = monsterDto({
       exclusiveMissionId: "mission-2",

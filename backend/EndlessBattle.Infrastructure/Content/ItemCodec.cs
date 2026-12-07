@@ -48,10 +48,11 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             {
                 Level = refine.Level,
                 Kind = refine.Kind,
-                Attack = ToRange(refine.PhysicalAttack, entry.Id),
+                PhysicalAttack = ToRange(refine.PhysicalAttack, entry.Id),
                 MagicAttack = ToRange(refine.MagicAttack, entry.Id),
-                Defense = ToRange(refine.PhysicalArmor, entry.Id),
-                MagicDefense = ToRange(refine.MagicArmor, entry.Id),
+                PhysicalArmor = ToRange(refine.PhysicalArmor, entry.Id),
+                MagicArmor = ToRange(refine.MagicArmor, entry.Id),
+                ArmorPenetration = ToRange(refine.ArmorPenetration, entry.Id),
                 Strength = ToRange(refine.Strength, entry.Id),
                 Intelligence = ToRange(refine.Intelligence, entry.Id),
                 Agility = ToRange(refine.Agility, entry.Id),
@@ -109,10 +110,11 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             {
                 Level = refine.Level,
                 Kind = refine.Kind,
-                PhysicalAttack = FromRange(refine.Attack),
+                PhysicalAttack = FromRange(refine.PhysicalAttack),
                 MagicAttack = FromRange(refine.MagicAttack),
-                PhysicalArmor = FromRange(refine.Defense),
-                MagicArmor = FromRange(refine.MagicDefense),
+                PhysicalArmor = FromRange(refine.PhysicalArmor),
+                MagicArmor = FromRange(refine.MagicArmor),
+                ArmorPenetration = FromRange(refine.ArmorPenetration),
                 Strength = FromRange(refine.Strength),
                 Intelligence = FromRange(refine.Intelligence),
                 Agility = FromRange(refine.Agility),
@@ -154,11 +156,12 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             Intelligence = stats.Intelligence ?? 0,
             Agility = stats.Agility ?? 0,
             Spirit = stats.Spirit ?? 0,
-            Attack = stats.PhysicalAttack ?? 0,
+            PhysicalAttack = stats.PhysicalAttack ?? 0,
             MagicAttack = stats.MagicAttack ?? 0,
-            Defense = stats.PhysicalArmor ?? 0,
-            MagicDefense = stats.MagicArmor ?? 0,
+            PhysicalArmor = stats.PhysicalArmor ?? 0,
+            MagicArmor = stats.MagicArmor ?? 0,
             MaxHitPoints = stats.MaxHealthPoints ?? 0,
+            ArmorPenetration = stats.ArmorPenetration ?? 0,
         };
 
     private static StatsEntry? ToStatsEntry(ItemStatsRecord? stats) => stats is null
@@ -169,11 +172,12 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             Intelligence = OmitZero(stats.Intelligence),
             Agility = OmitZero(stats.Agility),
             Spirit = OmitZero(stats.Spirit),
-            PhysicalAttack = OmitZero(stats.Attack),
+            PhysicalAttack = OmitZero(stats.PhysicalAttack),
             MagicAttack = OmitZero(stats.MagicAttack),
-            PhysicalArmor = OmitZero(stats.Defense),
-            MagicArmor = OmitZero(stats.MagicDefense),
+            PhysicalArmor = OmitZero(stats.PhysicalArmor),
+            MagicArmor = OmitZero(stats.MagicArmor),
             MaxHealthPoints = OmitZero(stats.MaxHitPoints),
+            ArmorPenetration = OmitZero(stats.ArmorPenetration),
         };
 
     // 屬性的宣告順序就是檔案的欄位順序
@@ -290,6 +294,9 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? MaxHealthPoints { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? ArmorPenetration { get; init; }
     }
 
     private sealed record RequirementEntry
@@ -340,6 +347,9 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? MaxHealthPoints { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? ArmorPenetration { get; init; }
     }
 
     private sealed record StoneEntry

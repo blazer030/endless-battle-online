@@ -1351,11 +1351,12 @@ export interface components {
             level: number;
             /** Format: int32 */
             kind: number;
-            attack?: null | components["schemas"]["ContentRange"];
+            physicalAttack?: null | components["schemas"]["ContentRange"];
             magicAttack?: null | components["schemas"]["ContentRange"];
-            defense?: null | components["schemas"]["ContentRange"];
-            magicDefense?: null | components["schemas"]["ContentRange"];
+            physicalArmor?: null | components["schemas"]["ContentRange"];
+            magicArmor?: null | components["schemas"]["ContentRange"];
             maxHitPoints?: null | components["schemas"]["ContentRange"];
+            armorPenetration?: null | components["schemas"]["ContentRange"];
             strength?: null | components["schemas"]["ContentRange"];
             intelligence?: null | components["schemas"]["ContentRange"];
             agility?: null | components["schemas"]["ContentRange"];
@@ -1381,15 +1382,17 @@ export interface components {
             /** Format: int32 */
             spirit: number;
             /** Format: int32 */
-            attack: number;
+            physicalAttack: number;
             /** Format: int32 */
             magicAttack: number;
             /** Format: int32 */
-            defense: number;
+            physicalArmor: number;
             /** Format: int32 */
-            magicDefense: number;
+            magicArmor: number;
             /** Format: int32 */
             maxHitPoints: number;
+            /** Format: int32 */
+            armorPenetration: number;
         };
         ItemStoneRecord: {
             random: boolean;
@@ -1405,6 +1408,25 @@ export interface components {
             level: number;
             /** Format: int32 */
             activationRate: number;
+        };
+        JobDamageRecord: {
+            weights: components["schemas"]["JobDamageWeightsRecord"];
+            /** Format: double */
+            physicalMultiplier: number;
+            /** Format: double */
+            magicMultiplier: number;
+            /** Format: int32 */
+            stability: number;
+        };
+        JobDamageWeightsRecord: {
+            /** Format: double */
+            strength: number;
+            /** Format: double */
+            intelligence: number;
+            /** Format: double */
+            agility: number;
+            /** Format: double */
+            spirit: number;
         };
         JobGrowthRecord: {
             strength: components["schemas"]["ContentRange"];
@@ -1431,6 +1453,7 @@ export interface components {
             startingHealthPoints?: null | number;
             /** Format: int32 */
             startingManaPoints?: null | number;
+            damage: components["schemas"]["JobDamageRecord"];
         };
         JobStatRequirementRecord: {
             stat: components["schemas"]["ContentStat"];
@@ -1475,13 +1498,21 @@ export interface components {
             /** Format: int32 */
             skillPoints: number;
             /** Format: int32 */
-            attack: number;
+            physicalDamage: number;
             /** Format: int32 */
-            magicAttack: number;
+            magicDamage: number;
             /** Format: int32 */
-            defense: number;
+            physicalArmor: number;
             /** Format: int32 */
-            magicDefense: number;
+            magicArmor: number;
+            /** Format: int32 */
+            hit?: null | number;
+            /** Format: int32 */
+            evasion?: null | number;
+            /** Format: int32 */
+            stability?: null | number;
+            /** Format: int32 */
+            armorPenetration?: null | number;
             /** Format: int32 */
             strength: number;
             /** Format: int32 */
