@@ -24,21 +24,25 @@ public sealed record ReportBaseline(DateTimeOffset SavedAt, BalanceReport Report
 // 對正式內容或草稿產生平衡報告；正式內容讀檔案（不是執行中的遊戲已載入的那份），發布後重啟前也能看到新內容
 public sealed class ContentReportService(IContentDraftStore store, BalanceReportService reports, IBalanceBaselineStore baselines, IClock clock)
 {
-    // 只能存正式內容：兩種技能等級各算一份，蓋掉原本的基準
+    // 只能存正式內容：兩種技能等級 × 每一種分配方式各一份，蓋掉原本的基準
     public async Task<DateTimeOffset> SaveBaselineAsync(CancellationToken cancellationToken)
     {
         var official = await store.LoadOfficialAsync(cancellationToken);
         var baseline = new BalanceBaseline(
             clock.UtcNow,
-            Max: reports.Build(official, new BalanceReportOptions(BalanceSkillLevel.Max)),
-            First: reports.Build(official, new BalanceReportOptions(BalanceSkillLevel.First)));
+            [
+                .. reports.Build(official, new BalanceReportOptions(BalanceSkillLevel.Max), BalanceStatProfile.All),
+                .. reports.Build(official, new BalanceReportOptions(BalanceSkillLevel.First), BalanceStatProfile.All),
+            ]);
         await baselines.SaveAsync(baseline, cancellationToken);
         return baseline.SavedAt;
     }
 
-    // 沒存過基準時為 null
-    public async Task<ReportBaseline?> LoadBaselineAsync(BalanceSkillLevel skillLevel, CancellationToken cancellationToken) =>
-        await baselines.LoadAsync(cancellationToken) is { } baseline ? new ReportBaseline(baseline.SavedAt, baseline.For(skillLevel)) : null;
+    // 沒存過基準、或基準裡沒有這一種分配方式時為 null
+    public async Task<ReportBaseline?> LoadBaselineAsync(BalanceSkillLevel skillLevel, string statProfile, CancellationToken cancellationToken) =>
+        await baselines.LoadAsync(cancellationToken) is { } baseline && baseline.For(skillLevel, statProfile) is { } report
+            ? new ReportBaseline(baseline.SavedAt, report)
+            : null;
 
     public async Task<ReportResult> BuildAsync(ReportSource source, BalanceReportOptions options, CancellationToken cancellationToken)
     {

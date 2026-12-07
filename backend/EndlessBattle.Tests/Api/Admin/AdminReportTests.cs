@@ -99,6 +99,79 @@ public class AdminReportTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
+    public async Task Report_UnknownStatProfileReturnsBadRequest()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var response = await directories.CreateClient(factory)
+            .PostAsJsonAsync("/admin/reports", new { source = "official", statProfile = "luck" }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Report_StatProfileChangesTheMatchups()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var balanced = await client.PostAsJsonAsync("/admin/reports", new { source = "official" }, CancellationToken);
+        var strength = await client.PostAsJsonAsync("/admin/reports", new { source = "official", statProfile = "strength" }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, strength.StatusCode);
+        var balancedReport = await balanced.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var strengthReport = await strength.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("balanced", balancedReport.GetProperty("assumptions").GetProperty("statProfile").GetString());
+        Assert.Equal("strength", strengthReport.GetProperty("assumptions").GetProperty("statProfile").GetString());
+        Assert.Equal(StatTotalAt(balancedReport, 2), StatTotalAt(strengthReport, 2));
+        Assert.NotEqual(balancedReport.GetProperty("matchups").GetRawText(), strengthReport.GetProperty("matchups").GetRawText());
+    }
+
+    [Fact]
+    public async Task Baseline_GetReturnsTheReportOfTheRequestedStatProfile()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        (await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken)).EnsureSuccessStatusCode();
+
+        var baseline = await client.GetAsync("/admin/reports/baseline?skillLevel=First&statProfile=strength", CancellationToken);
+        var official = await client.PostAsJsonAsync(
+            "/admin/reports", new { source = "official", skillLevel = "first", statProfile = "strength" }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, baseline.StatusCode);
+        Assert.Equal(
+            (await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetRawText(),
+            (await baseline.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("report").GetRawText());
+    }
+
+    // 規格的情境：能力項目改了以後，舊基準裡沒有新清單的某一種分配方式；這裡直接從基準檔拿掉偏力量的報告
+    [Fact]
+    public async Task Baseline_GetForAProfileTheBaselineDoesNotHoldReturnsNotFound()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        (await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken)).EnsureSuccessStatusCode();
+        var root = JsonNode.Parse(File.ReadAllText(directories.BaselineFile))!.AsObject();
+        var reports = root["reports"]!.AsArray();
+        foreach (var report in reports.Where(report => report!["assumptions"]!["statProfile"]!.GetValue<string>() == "strength").ToList())
+        {
+            reports.Remove(report);
+        }
+
+        File.WriteAllText(directories.BaselineFile, root.ToJsonString());
+
+        var strength = await client.GetAsync("/admin/reports/baseline?skillLevel=Max&statProfile=strength", CancellationToken);
+        var balanced = await client.GetAsync("/admin/reports/baseline?skillLevel=Max", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, strength.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, balanced.StatusCode);
+    }
+
+    [Fact]
     public async Task Report_DraftWithoutADraftReturnsNotFound()
     {
         using var directories = new AdminContentDirectories();

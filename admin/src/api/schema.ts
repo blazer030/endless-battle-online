@@ -1146,6 +1146,13 @@ export interface paths {
                         "application/json": components["schemas"]["BalanceReport"];
                     };
                 };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -1181,6 +1188,7 @@ export interface paths {
             parameters: {
                 query?: {
                     skillLevel?: components["schemas"]["BalanceSkillLevel"];
+                    statProfile?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1543,6 +1551,7 @@ export interface components {
         ReportRequest: {
             source: components["schemas"]["ReportSource"];
             skillLevel: null | components["schemas"]["BalanceSkillLevel"];
+            statProfile: null | string;
         };
         /** @enum {unknown} */
         ReportSource: "Official" | "Draft";

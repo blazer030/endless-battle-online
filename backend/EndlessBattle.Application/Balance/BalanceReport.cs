@@ -29,6 +29,10 @@ public readonly record struct BalanceStatProfile(BaseStat? Favored)
 
     public string Code => Favored is { } stat ? BaseStatCode.Of(stat) : BalancedCode;
 
+    // 不在清單裡的代碼為 null
+    public static BalanceStatProfile? FromCode(string code) =>
+        All.Where(profile => profile.Code == code).Cast<BalanceStatProfile?>().FirstOrDefault();
+
     public BaseStats Spread(int total)
     {
         var spread = new BaseStats(0, 0, 0, 0, 0, 0, 0);

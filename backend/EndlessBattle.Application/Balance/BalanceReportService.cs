@@ -35,15 +35,21 @@ public sealed class BalanceReportService
         (BaseStat.Charisma, stats => stats.Charisma, requires => requires.Charisma),
     ];
 
-    public BalanceReport Build(IGameContent content, BalanceReportOptions options)
+    public BalanceReport Build(IGameContent content, BalanceReportOptions options) => Build(content, options, [options.StatProfile])[0];
+
+    // 同一份內容、同一組選項下每一種分配方式各一份報告（忽略 options.StatProfile）；穿戴等級與能力敏感度不看分配方式，只算一次、各份共用
+    public IReadOnlyList<BalanceReport> Build(IGameContent content, BalanceReportOptions options, IReadOnlyList<BalanceStatProfile> profiles)
     {
         var jobs = content.AllJobs.Where(job => job.Tier == CharacterFactory.StartingJobTier).ToList();
         var equipment = content.AllItems.Where(item => item.IsEquipment && item.ShopSellable).ToList();
         var shopLevels = equipment.Select(item => item.ShopLevel).Distinct().Order().ToList();
+        var wearLevels = WearLevels(content, jobs, equipment, shopLevels);
+        var profileCodes = BalanceStatProfile.All.Select(profile => profile.Code).ToList();
 
-        var cells = MatchupCells(content, content.AllJobs, options);
+        var cells = profiles.Distinct().ToDictionary(profile => profile, profile => MatchupCells(content, content.AllJobs, options with { StatProfile = profile }));
+        var sensitivities = Sensitivities(content, cells.GetValueOrDefault(BalanceStatProfile.Balanced), options);
 
-        return new BalanceReport(
+        return profiles.Select(profile => new BalanceReport(
             new BalanceAssumptions(
                 Allocation,
                 Seed,
@@ -53,12 +59,12 @@ public sealed class BalanceReportService
                 options.DuelsPerMonster,
                 options.SensitivityDuelsPerMonster,
                 StatSensitivity.Increase,
-                options.StatProfile.Code,
-                BalanceStatProfile.All.Select(profile => profile.Code).ToList()),
+                profile.Code,
+                profileCodes),
             shopLevels,
-            WearLevels(content, jobs, equipment, shopLevels),
-            cells.Select(cell => Matchup(content, cell)).ToList(),
-            Sensitivities(content, cells, options));
+            wearLevels,
+            cells[profile].Select(cell => Matchup(content, cell)).ToList(),
+            sensitivities)).ToList();
     }
 
     private static List<WearLevelRow> WearLevels(
@@ -146,12 +152,12 @@ public sealed class BalanceReportService
         ExpPerHour(content, cell));
 
     // 能力清單取自 Domain 的 BaseStat；參考角色固定用平均分配（不跟請求的分配方式），每項只加裸點，只重跑單挑。
-    // 加之前也用敏感度的場數打（職業對照剛好是平均分配、場數相同時直接沿用），前後才比得起來
-    private static List<SensitivityRow> Sensitivities(IGameContent content, IReadOnlyList<MatchupCell> cells, BalanceReportOptions options)
+    // 加之前也用敏感度的場數打（有平均分配的職業對照、場數又相同時直接沿用），前後才比得起來
+    private static List<SensitivityRow> Sensitivities(IGameContent content, IReadOnlyList<MatchupCell>? balancedCells, BalanceReportOptions options)
     {
         var count = options.SensitivityDuelsPerMonster;
-        var references = options.StatProfile == BalanceStatProfile.Balanced && count == options.DuelsPerMonster
-            ? cells
+        var references = balancedCells is not null && count == options.DuelsPerMonster
+            ? balancedCells
             : MatchupCells(content, content.AllJobs, options with { StatProfile = BalanceStatProfile.Balanced, DuelsPerMonster = count });
         var rows = new List<SensitivityRow>();
         foreach (var job in content.AllJobs)

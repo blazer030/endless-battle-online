@@ -58,14 +58,17 @@ public sealed class FileBalanceBaselineStoreTests : IDisposable
         var service = new BalanceReportService();
         var baseline = new BalanceBaseline(
             new DateTimeOffset(2026, 12, 7, 3, 4, 5, TimeSpan.Zero),
-            Max: service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.Max, DuelsPerMonster: 2)),
-            First: service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.First, DuelsPerMonster: 2)));
+            [
+                .. service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.Max, DuelsPerMonster: 2, SensitivityDuelsPerMonster: 1), BalanceStatProfile.All),
+                .. service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.First, DuelsPerMonster: 2, SensitivityDuelsPerMonster: 1), BalanceStatProfile.All),
+            ]);
         var store = new FileBalanceBaselineStore(File);
 
         await store.SaveAsync(baseline, CancellationToken);
         var loaded = await new FileBalanceBaselineStore(File).LoadAsync(CancellationToken);
 
         Assert.NotNull(loaded);
+        Assert.Equal(2 * BalanceStatProfile.All.Count, loaded.Reports.Count);
         Assert.Equal(JsonSerializer.Serialize(baseline), JsonSerializer.Serialize(loaded));
     }
 }

@@ -1023,6 +1023,9 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request"
+          },
           "404": {
             "description": "Not Found"
           },
@@ -1067,6 +1070,13 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/BalanceSkillLevel"
+            }
+          },
+          {
+            "name": "statProfile",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2288,7 +2298,8 @@
       "ReportRequest": {
         "required": [
           "source",
-          "skillLevel"
+          "skillLevel",
+          "statProfile"
         ],
         "type": "object",
         "properties": {
@@ -2303,6 +2314,12 @@
               {
                 "$ref": "#/components/schemas/BalanceSkillLevel"
               }
+            ]
+          },
+          "statProfile": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
