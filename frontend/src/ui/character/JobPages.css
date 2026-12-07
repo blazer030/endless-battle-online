@@ -663,7 +663,7 @@
   white-space: nowrap;
 }
 
-.job-detail__growth b.job-detail__growth--highest {
+.job-detail__growth b.job-detail__growth--main {
   font-weight: 700;
   color: var(--job-growth-highest);
 }

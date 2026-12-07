@@ -1,7 +1,7 @@
 // 角色頁的職業列表、職業詳細、轉職彈窗的純資料；條件有沒有達成只看 API 給的旗標，不在前端重算
 import type { CharacterVo } from "./character"
 import { formatNumber } from "./format"
-import { growthStatKeys } from "./jobBook"
+import { growthCells, growthStatKeys, type GrowthCell } from "./jobBook"
 import { jobTexts } from "./jobTexts"
 import { portraitKey } from "./portrait"
 import { portraitOffset } from "./characterScreen"
@@ -102,12 +102,6 @@ const conditionsOf = (
 
 const isLocked = (job: JobChoiceVo) => !job.current && !job.eligible
 
-// 成長最高的兩項；同分照力量、智力、敏捷、精神
-const topGrowth = (job: JobChoiceVo) =>
-  [...growthStatKeys]
-    .sort((left, right) => job.growth[right].maximum - job.growth[left].maximum)
-    .slice(0, 2)
-
 // 列表大頭的頭中心（以圖寬為 1）；[男, 女]，沒有的職業位移 0
 const headCenters: Record<string, readonly [number, number]> = {
   "job-6": [0.315, 0.207],
@@ -167,7 +161,7 @@ export const jobRow = (
           .filter((condition) => !condition.met)
           .slice(0, 2)
           .map((condition) => ({ text: condition.short, unmet: true }))
-      : topGrowth(job).map((key) => ({ text: statLabel(key), unmet: false })),
+      : [{ text: statLabel(job.mainStat), unmet: false }],
     current: job.current,
     locked,
   }
@@ -184,11 +178,6 @@ export const jobSealKey = (job: JobChoiceVo, jobs: readonly JobChoiceVo[]) => {
   return ancestor.id
 }
 
-export type JobGrowthCell = {
-  readonly label: string
-  readonly text: string
-  readonly highest: boolean
-}
 export type JobSkillLine = {
   readonly level: number
   readonly text: string
@@ -236,7 +225,7 @@ export type JobDetail = {
   readonly proficiencyPercent: string
   readonly proficiencyText: string
   readonly proficiencyRatio: number
-  readonly growth: readonly JobGrowthCell[]
+  readonly growth: readonly GrowthCell[]
   readonly button: JobButton
   readonly skills: readonly JobSkillCard[]
   readonly path: JobPath
@@ -282,7 +271,6 @@ export const jobDetail = (
   character: CharacterVo,
 ): JobDetail => {
   const conditions = conditionsOf(job, jobs, character)
-  const highest = Math.max(...growthStatKeys.map((key) => job.growth[key].maximum))
   const parent = jobs.find((candidate) => candidate.id === job.parentId)
   return {
     id: job.id,
@@ -298,11 +286,7 @@ export const jobDetail = (
     proficiencyPercent: `${proficiencyPercent(job.proficiency)}%`,
     proficiencyText: proficiencyTextOf(job.proficiency),
     proficiencyRatio: ratioOf(job.proficiency),
-    growth: growthStatKeys.map((key) => ({
-      label: statLabel(key),
-      text: `+${job.growth[key].minimum}–${job.growth[key].maximum}`,
-      highest: job.growth[key].maximum === highest,
-    })),
+    growth: growthCells(job, "–"),
     button: buttonOf(job, conditions.filter((condition) => !condition.met).length),
     skills: job.skills.map(skillCardOf),
     path:

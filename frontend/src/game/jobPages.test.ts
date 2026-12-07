@@ -50,7 +50,7 @@ const defence = {
   levels: [{ level: 1, rows: [{ kind: "Effect" as const, text: "物防 +5%" }] }],
 }
 
-// 戰士力量、敏捷最高；狂戰士力量、敏捷最高；騎士精神、力量最高
+// 戰士、狂戰士、騎士的主能力都是力量；狂戰士的成長照 design 的數字
 type Situation = { level: number; current: string; warriorProficiency: number }
 
 const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo[] => {
@@ -68,6 +68,8 @@ const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo
       proficiencyRequired: 3500,
       parentProficiencyMet: warriorMet,
       growth: growth(values),
+      maxHealthPointsGrowth: { minimum: 45, maximum: 70 },
+      maxManaPointsGrowth: { minimum: 2, maximum: 4 },
       current: current === id,
       eligible: current !== id && levelMet && warriorMet,
     })
@@ -89,10 +91,10 @@ const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo
     }),
     makeJobChoice({ id: "job-7", name: "術士", current: current === "job-7" }),
     advanced("job-10", "狂戰士", [
-      [3, 4],
+      [3, 5],
       [0, 1],
-      [2, 3],
-      [0, 1],
+      [1, 3],
+      [1, 2],
     ]),
     advanced("job-11", "騎士", [
       [2, 3],
@@ -161,8 +163,8 @@ describe("jobTiers", () => {
 describe("jobRow", () => {
   // 規格 character-jobs：row tags and chips
   it.each([
-    [veteranWarrior, "job-6", "現職", ["力量", "敏捷"]],
-    [veteranWarrior, "job-10", null, ["力量", "敏捷"]],
+    [veteranWarrior, "job-6", "現職", ["力量"]],
+    [veteranWarrior, "job-10", null, ["力量"]],
     [sorcerer, "job-11", "條件未達", ["戰士熟練 0/3,500"]],
     [youngWarrior, "job-10", "Lv 150 解鎖", ["Lv 150", "戰士熟練 1,000/3,500"]],
   ] as const)("%o 的 %s：標籤 %s、小籤 %o", (situation, id, tag, chips) => {
@@ -295,11 +297,18 @@ describe("jobDetail", () => {
     expect(detail.button.reason).toBe("還有 1 項條件未達成")
   })
 
-  it("成長寫成 +min–max，最高的項目標出來", () => {
+  // 規格「Growth of 狂戰士」：六格依 HP、SP、力量、智力、敏捷、精神，主能力力量強調
+  it("成長六格寫成 +min–max，主能力標出來", () => {
     const detail = detailIn(veteranWarrior, "job-10")
 
-    expect(detail.growth[0]).toEqual({ label: "力量", text: "+3–4", highest: true })
-    expect(detail.growth[2]).toEqual({ label: "敏捷", text: "+2–3", highest: false })
+    expect(detail.growth).toEqual([
+      { label: "HP", text: "+45–70", main: false },
+      { label: "SP", text: "+2–4", main: false },
+      { label: "力量", text: "+3–5", main: true },
+      { label: "智力", text: "+0–1", main: false },
+      { label: "敏捷", text: "+1–3", main: false },
+      { label: "精神", text: "+1–2", main: false },
+    ])
   })
 
   it("Class 寫成 Class <roman> <rank>，熟練度百分比與數值", () => {

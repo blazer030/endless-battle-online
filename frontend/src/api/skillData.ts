@@ -1,3 +1,4 @@
+import { growthStatKeys } from "../game/jobBook"
 import {
   JobChoiceVo,
   type JobChoiceSkill,
@@ -25,7 +26,7 @@ import {
   parseOneOf,
   parseString,
 } from "./parse"
-import { toGrowth, toPrerequisite, toStatRequirement } from "./publicData"
+import { toGrowth, toGrowthRange, toPrerequisite, toStatRequirement } from "./publicData"
 import type { components } from "./schema"
 
 type SetSkillSlotsDto = components["schemas"]["SetSkillSlotsRequest"]
@@ -169,6 +170,7 @@ export const SkillOverviewConverter = {
 export const JobChoiceConverter = {
   toVo(value: unknown, path = "job"): JobChoiceVo {
     const dto = parseObject(value, path)
+    const growth = parseObject(dto.growth, `${path}.growth`)
     return JobChoiceVo.create({
       id: parseString(dto.id, `${path}.id`),
       name: parseString(dto.name, `${path}.name`),
@@ -180,7 +182,13 @@ export const JobChoiceConverter = {
       proficiencyRequired: parseNumber(dto.proficiencyRequired, `${path}.proficiencyRequired`),
       parentProficiencyMet: parseBoolean(dto.parentProficiencyMet, `${path}.parentProficiencyMet`),
       statRequirements: parseArray(dto.statRequirements, `${path}.statRequirements`, toStatCheck),
-      growth: toGrowth(dto.growth, `${path}.growth`),
+      mainStat: parseOneOf(dto.mainStat, growthStatKeys, `${path}.mainStat`),
+      growth: toGrowth(growth, `${path}.growth`),
+      maxHealthPointsGrowth: toGrowthRange(
+        growth.maxHealthPoints,
+        `${path}.growth.maxHealthPoints`,
+      ),
+      maxManaPointsGrowth: toGrowthRange(growth.maxManaPoints, `${path}.growth.maxManaPoints`),
       current: parseBoolean(dto.current, `${path}.current`),
       proficiencyPercent: parseNumber(dto.proficiencyPercent, `${path}.proficiencyPercent`),
       eligible: parseBoolean(dto.eligible, `${path}.eligible`),

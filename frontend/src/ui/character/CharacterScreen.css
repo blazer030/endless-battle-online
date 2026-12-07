@@ -473,12 +473,6 @@
   font-size: 16px;
 }
 
-.character-stat__bonus {
-  font-style: normal;
-  font-size: 11px;
-  color: var(--character-teal);
-}
-
 .character-combats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -141,7 +141,10 @@ type JobChoiceVoParams = {
   proficiencyRequired: number
   parentProficiencyMet: boolean
   statRequirements: JobStatCheck[]
+  mainStat: GrowthStatKey
   growth: Record<GrowthStatKey, GrowthRange>
+  maxHealthPointsGrowth: GrowthRange
+  maxManaPointsGrowth: GrowthRange
   current: boolean
   proficiencyPercent: number
   eligible: boolean
@@ -161,7 +164,10 @@ export class JobChoiceVo {
   readonly proficiencyRequired: number
   readonly parentProficiencyMet: boolean
   readonly statRequirements: readonly JobStatCheck[]
+  readonly mainStat: GrowthStatKey
   readonly growth: Readonly<Record<GrowthStatKey, GrowthRange>>
+  readonly maxHealthPointsGrowth: GrowthRange
+  readonly maxManaPointsGrowth: GrowthRange
   readonly current: boolean
   readonly proficiencyPercent: number
   readonly eligible: boolean
@@ -179,7 +185,10 @@ export class JobChoiceVo {
     this.proficiencyRequired = params.proficiencyRequired
     this.parentProficiencyMet = params.parentProficiencyMet
     this.statRequirements = params.statRequirements
+    this.mainStat = params.mainStat
     this.growth = params.growth
+    this.maxHealthPointsGrowth = params.maxHealthPointsGrowth
+    this.maxManaPointsGrowth = params.maxManaPointsGrowth
     this.current = params.current
     this.proficiencyPercent = params.proficiencyPercent
     this.eligible = params.eligible

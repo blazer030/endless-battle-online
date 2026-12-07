@@ -23,7 +23,7 @@
 
 - [x] 4.1 [after: 3.5] 建角畫面照 Design Source：能力列不能點、不算進出發條件，選好職業後顯示四項（主能力 15 紅字）與起始 HP、SP，莉瑟說出職業與主能力（需求 Fill the registry card at the guild counter；design「畫面」）。先寫失敗測試「Ready to depart」（五列填完就能出發）、「Choosing a job fills the stats」「The stats row cannot be opened」，再改實作；配點的問答元件與相關測試刪除。完成後在瀏覽器以 390×624 與 390×780 各截一張對照稿。
 - [x] 4.2 [after: 3.3] 職業介紹冊的成長改六格、主能力強調（需求 Job introduction book）。先寫失敗測試「Growth of 戰士」（HP `+40～60`、SP `+2～4`、力量 `+2～3` 強調、敏捷 `+1`），再改 `jobBook` 與 `JobBook`；技能清單的位置、戰士與樂手的職業說明照 Design Source。
-- [ ] 4.3 [after: 3.3] 角色頁：能力區四項兩欄（需求 Abilities page）、職業列表卡未鎖定時只標主能力（需求 Job list）、職業詳情六格成長並強調主能力（需求 Job detail）。先寫失敗測試：能力區只有力量、智力、敏捷、精神四格，顯示含裝備的總數、沒有 `+N`（規格「Stat with an equipment bonus」：基礎 412、有效 430 顯示 430）；列表「row tags and chips」的例子；詳情「Growth of 狂戰士」；再改實作；職業詳情裡戰士、樂手的職業說明照 Design Source。「戰鬥數值」區維持現行六格（design 的 Non-Goals）。
+- [x] 4.3 [after: 3.3] 角色頁：能力區四項兩欄（需求 Abilities page）、職業列表卡未鎖定時只標主能力（需求 Job list）、職業詳情六格成長並強調主能力（需求 Job detail）。先寫失敗測試：能力區只有力量、智力、敏捷、精神四格，顯示含裝備的總數、沒有 `+N`（規格「Stat with an equipment bonus」：基礎 412、有效 430 顯示 430）；列表「row tags and chips」的例子；詳情「Growth of 狂戰士」；再改實作；職業詳情裡戰士、樂手的職業說明照 Design Source。「戰鬥數值」區維持現行六格（design 的 Non-Goals）。
 - [ ] 4.4 [after: 4.1, 4.2, 4.3] 其餘顯示能力的畫面（背包能力面板左欄改成四項、右欄照現行；背包道具詳情、鐵舖、商店比較、勳章所兌換詳情、同伴頁）不再出現生命、體質、魅力、信仰四個字：以 `grep -rnE "生命|體質|魅力|信仰" frontend/src --include='*.ts' --include='*.tsx'` 檢查，剩下的只能是道具或技能的名稱與台詞，逐筆列在回報裡。
 
 ## 5. 後台、工具與平衡報告

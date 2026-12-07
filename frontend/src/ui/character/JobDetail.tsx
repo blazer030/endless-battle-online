@@ -131,7 +131,7 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
                 {detail.growth.map((cell) => (
                   <span key={cell.label}>
                     {cell.label}
-                    <b className={cell.highest ? "job-detail__growth--highest" : undefined}>
+                    <b className={cell.main ? "job-detail__growth--main" : undefined}>
                       {cell.text}
                     </b>
                   </span>

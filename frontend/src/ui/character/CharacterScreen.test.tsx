@@ -439,19 +439,11 @@ const statRow = (label: string) =>
   within(abilities()).getByText(label).closest<HTMLElement>(".character-stat")!
 const bonusList = () => within(abilities()).getByRole("list", { name: "密藥與住宿" })
 
-// 規格「Stat with an equipment bonus」
-test("StatShowsEquipmentBonus", async () => {
+// 規格「Stat with an equipment bonus」：裸點 412、有效 430，只寫 430
+test("StatShowsEffectiveValueWithoutBonus", async () => {
   await renderCharacter()
 
-  expect(statRow("力量")).toHaveTextContent("412")
-  expect(statRow("力量")).toHaveTextContent("+18")
-})
-
-// 規格「Stat without a bonus」
-test("StatWithoutBonus", async () => {
-  await renderCharacter()
-
-  expect(statRow("智力").querySelector(".character-stat__bonus")).toBeNull()
+  expect(statRow("力量")).toHaveTextContent(/^力量430$/)
   expect(within(abilities()).getByText("HP 上限").closest(".character-combat")).toHaveTextContent(
     "9,640",
   )

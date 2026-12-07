@@ -60,19 +60,11 @@ export const characterCard = (
 export type AbilityRow = {
   readonly label: string
   readonly value: string
-  readonly bonus: string | null
 }
 
-// 裸點＋裝備加成（有效值－裸點），加成為 0 時不寫
+// 四項能力的有效值（含裝備），不另外寫加成
 export const abilityRows = (character: CharacterVo): AbilityRow[] =>
-  baseStatLabels.map(({ key, label }) => {
-    const bonus = character.stats[key] - character.baseStats[key]
-    return {
-      label,
-      value: formatNumber(character.baseStats[key]),
-      bonus: bonus === 0 ? null : `${bonus > 0 ? "+" : "-"}${formatNumber(Math.abs(bonus))}`,
-    }
-  })
+  baseStatLabels.map(({ key, label }) => ({ label, value: formatNumber(character.stats[key]) }))
 
 const combatLabels: { key: keyof DerivedStats; label: string }[] = [
   { key: "attack", label: "物攻" },

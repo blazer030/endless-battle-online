@@ -95,12 +95,17 @@ const jobDto = {
   proficiencyRequired: 3500,
   parentProficiencyMet: true,
   statRequirements: [{ stat: "strength", minimum: 60, met: false }],
+  mainStat: "strength",
   growth: {
     strength: range(3, 4),
     intelligence: range(0, 1),
     agility: range(1, 2),
     spirit: range(0, 1),
+    maxHealthPoints: range(45, 70),
+    maxManaPoints: range(2, 4),
   },
+  startingHealthPoints: null,
+  startingManaPoints: null,
   current: false,
   proficiencyPercent: 40,
   eligible: false,
@@ -198,6 +203,15 @@ test("JobChoiceConverter_ConvertsGrowthAndConditions", () => {
   expect(job.levelMet).toBe(false)
   expect(job.parentProficiencyMet).toBe(true)
   expect(job.parentName).toBe("戰士")
+})
+
+// 規格「Job list reports every job with its proficiency」：主能力與 HP、SP 每級成長
+test("JobChoiceConverter_ReadsMainStatAndHealthManaGrowth", () => {
+  const job = JobChoiceConverter.toVo(jobDto)
+
+  expect(job.mainStat).toBe("strength")
+  expect(job.maxHealthPointsGrowth).toEqual({ minimum: 45, maximum: 70 })
+  expect(job.maxManaPointsGrowth).toEqual({ minimum: 2, maximum: 4 })
 })
 
 // 規格 character-jobs：Job list reports every job with its proficiency

@@ -118,19 +118,20 @@ describe("characterScreen", () => {
   })
 
   // 規格「Stat with an equipment bonus」「Stat without a bonus」；負的加成寫 -N
-  it("abilityRows_ShowBaseAndSignedBonus", () => {
+  // 規格「Stat with an equipment bonus」：基礎 412、有效 430 只顯示 430，不另外標 +18
+  it("abilityRows_ShowEffectiveValuesOfTheFourStats", () => {
     const base = makeCharacter().baseStats
     const character = makeCharacter({
       baseStats: { ...base, strength: 412, intelligence: 96, agility: 120 },
       stats: { ...makeCharacter().stats, strength: 430, intelligence: 96, agility: 115 },
     })
 
-    const rows = abilityRows(character)
-
-    expect(rows.map((row) => row.label)).toEqual(["力量", "智力", "敏捷", "精神"])
-    expect(rows[0]).toEqual({ label: "力量", value: "412", bonus: "+18" })
-    expect(rows[1]).toEqual({ label: "智力", value: "96", bonus: null })
-    expect(rows[2]).toEqual({ label: "敏捷", value: "120", bonus: "-5" })
+    expect(abilityRows(character)).toEqual([
+      { label: "力量", value: "430" },
+      { label: "智力", value: "96" },
+      { label: "敏捷", value: "115" },
+      { label: "精神", value: String(character.stats.spirit) },
+    ])
   })
 
   it("combatRows_ListSixValues", () => {

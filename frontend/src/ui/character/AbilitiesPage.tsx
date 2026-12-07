@@ -12,7 +12,7 @@ type Props = {
   onAskSignOut: () => void
 }
 
-// 能力頁：七項能力（裸點＋裝備加成）、戰鬥數值、密藥與住宿（同城鎮格式、每秒倒數）、帳號與登出
+// 能力頁：四項能力（含裝備的有效值）、戰鬥數值、密藥與住宿（同城鎮格式、每秒倒數）、帳號與登出
 export const AbilitiesPage = ({ data, onAskSignOut }: Props) => {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -29,7 +29,6 @@ export const AbilitiesPage = ({ data, onAskSignOut }: Props) => {
           {abilityRows(data.character).map((row) => (
             <div key={row.label} className="character-stat">
               <span>{row.label}</span>
-              {row.bonus !== null && <em className="character-stat__bonus">{row.bonus}</em>}
               <b>{row.value}</b>
             </div>
           ))}
