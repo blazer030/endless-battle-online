@@ -26,7 +26,7 @@
 
 ## 6. 拿掉舊欄位、量測、存第一份基準
 
-- [ ] 6.1 [after: 5.3] 量 `BalanceReportService.Build` 在正式內容、Release、本機跑一次的時間（設計「場數與執行時間」）：不超過 15 秒就維持場數；超過就新增 `SensitivityDuelsPerMonster` 調低敏感度場數直到通過。把量到的秒數、總場數與最後的場數補記進 design.md 的「場數與執行時間」；同時量 `AdminReportTests` 整個類別的時間，超過 60 秒就照 design.md 的風險一節讓測試主機調小場數。驗證：design.md 有實測數字；`dotnet test --filter-class "*AdminReportTests"` 通過。
+- [x] 6.1 [after: 5.3] 量 `BalanceReportService.Build` 在正式內容、Release、本機跑一次的時間（設計「場數與執行時間」）：不超過 15 秒就維持場數；超過就新增 `SensitivityDuelsPerMonster` 調低敏感度場數直到通過。把量到的秒數、總場數與最後的場數補記進 design.md 的「場數與執行時間」；同時量 `AdminReportTests` 整個類別的時間，超過 60 秒就照 design.md 的風險一節讓測試主機調小場數。驗證：design.md 有實測數字；`dotnet test --filter-class "*AdminReportTests"` 通過。
 - [ ] 6.2 [after: 6.1] 報告不再有 `adventures`、不帶技能的結果與金錢、場數等欄位（設計「拿掉不帶技能的結果與金錢欄位」）：刪掉 `AdventureRow`、`AdventureResult` 與只為它們存在的程式，把只測舊欄位的測試刪掉或改寫成對 `matchups` 的等價斷言（`Matchups_ExpPerHourMatchesTheAdventureSimulationWithSkills` 改成直接跟 `AdventureSimulator` 的結果比），`dotnet build` 與 `pnpm generate:api` 重新產生文件與 `schema.ts`，後台刪掉 `adventureTable`、`adventureMetrics` 與對應測試。這是行為性變更（API 形狀改變），單獨 commit。驗證：`grep -rn "adventures\|withoutSkills\|nextTierHours" backend/openapi/EndlessBattle.Api_admin.json admin/src` 沒有結果；後端測試與 `cd admin && pnpm check` 通過。
 - [ ] 6.3 [after: 6.2] 用現行公式、正式內容存第一份基準：以 Development 啟動 API，對 `PUT /admin/reports/baseline` 送一次請求，產生 `backend/balance-baseline/report.json` 並 commit。驗證：檔案存在、JSON 內有存檔時間與兩份報告，每份的 `matchups` 筆數＝有怪物的地區數 × 職業數（預期 21 × 12＝252，實際數字以內容為準並寫在 commit 訊息外的回報裡）；報告頁選「基準」時沒有任何格子被標記。
 - [ ] 6.4 [after: 6.3] `./scripts/check.sh` exit code 0。
