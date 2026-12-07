@@ -45,7 +45,7 @@ Grouped values SHALL be edited as individual labelled inputs rather than as text
 #### Scenario: Edit a job's HP growth and main stat
 
 - **WHEN** the developer sets 戰士's HP growth to minimum 45 and maximum 65, chooses 敏捷 as its main stat and saves
-- **THEN** the saved job's growth has maxHealthPoints `{ "minimum": 45, "maximum": 65 }` and its main stat is `agility`
+- **THEN** the saved job's growth has maxHealthPoints `{ "minimum": 45, "maximum": 65 }` and its main stat is `Agility`
 
 #### Scenario: Stat inputs list four stats
 

@@ -30,4 +30,4 @@ The admin SHALL support reading, updating, and creating records of exactly six c
 #### Scenario: Job record carries the new fields
 
 - **WHEN** the admin requests `GET /admin/content/jobs/job-6` with the official content
-- **THEN** the record has `"mainStat": "strength"`, growth `maxHealthPoints` `{ "minimum": 40, "maximum": 60 }`, `"startingHealthPoints": 350` and `"startingManaPoints": 60`
+- **THEN** the record has `"mainStat": "Strength"`, growth `maxHealthPoints` `{ "minimum": 40, "maximum": 60 }`, `"startingHealthPoints": 350` and `"startingManaPoints": 60`
