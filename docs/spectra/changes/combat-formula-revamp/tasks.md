@@ -42,7 +42,7 @@
 - [x] 6.1 平衡報告用新公式（需求「The report fights with the combat formulas」、design「Claude 的決定：平衡報告的基準」）：參考角色的數值由職業傷害設定產生，報告不再有攻擊方式；舊基準檔照常讀得進、不重存。先寫 `Matchups_JobsDifferOnTheSameStatTable`（四項各 25：戰士物理 40、術士魔法 40）與 `Baseline_SavedBeforeTheNewFormulasStillReads`。驗收：`git diff --stat backend/balance-baseline/` 為空。 [after: 4.7, 4.8]
 - [x] 6.2 `BalanceTests` 照新公式更新：「起始地區太強的怪」清單用新算式重新產生，並在測試註解寫明是過渡狀態（怪物未重調）。驗收：後端全部測試綠；把清單的隻數與最大單擊寫進回報。 [after: 6.1]
 - [x] 6.3 內容試算表來回：`cd tools/content-sheet && pnpm cli export` 後直接 `pnpm cli import`，輸出「內容檔沒有變更」且 `git diff backend/content` 為空；`pnpm check` 綠。有差異就修工具並補測試。 [after: 4.5, 2.1]
-- [ ] 6.4 對照舊基準並回報：啟動 API 與後台，平衡報告頁選「基準」，記下技能最高級、平均分配下每個職業在中央平原的每秒傷害與能撐幾回合（舊 → 新），以及 PUT 以外的報告請求時間；寫進完成回報，不重存基準。 [after: 6.2, 5.4]
+- [x] 6.4 對照舊基準並回報：啟動 API 與後台，平衡報告頁選「基準」，記下技能最高級、平均分配下每個職業在中央平原的每秒傷害與能撐幾回合（舊 → 新），以及 PUT 以外的報告請求時間；寫進完成回報，不重存基準。 [after: 6.2, 5.4]
 
 ## 7. 畫面（照 design 的「Design Source」與「畫面照設計稿，文字用全名」；視覺數值只看快取的稿與筆記，樣式不寫測試、用畫面確認）
 
