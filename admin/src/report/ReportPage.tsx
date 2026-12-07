@@ -1,8 +1,25 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Alert, App, Button, Popconfirm, Segmented, Space, Table, Tabs, Typography } from "antd"
+import {
+  Alert,
+  App,
+  Button,
+  Popconfirm,
+  Segmented,
+  Space,
+  Spin,
+  Table,
+  Tabs,
+  Typography,
+} from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { useState } from "react"
-import { fetchBaseline, fetchReport, saveBaseline, type BalanceSkillLevel } from "../api/report"
+import {
+  fetchBaseline,
+  fetchReport,
+  saveBaseline,
+  type BalanceReport,
+  type BalanceSkillLevel,
+} from "../api/report"
 import {
   matchupMetrics,
   matchupTable,
@@ -83,6 +100,23 @@ function PivotView({ table, labels }: { table: PivotTable; labels: string[] }) {
 const statProfileLabel = (code: string) =>
   code === "balanced" ? "平均" : `偏${statLabels[code] ?? code}`
 
+type Assumptions = BalanceReport["assumptions"]
+
+// 指標的一句說明；場數、時數從報告的假設取
+const matchupExplanations = (assumptions: Assumptions): Record<MatchupMetric, string> => ({
+  winRate: `對該地區的每隻怪各打 ${assumptions.duelsPerMonster} 場，每場都從滿 HP、滿 MP 開始，贏的比例。`,
+  damagePerSecond: "對怪物造成的傷害合計 ÷ 戰鬥秒數合計。",
+  roundsSurvived: "最大 HP ÷ 平均每回合損失的 HP。∞ 表示完全沒損血。",
+  expPerHour: `連續冒險 ${assumptions.simulatedHours} 小時（包含倒下後住宿的時間）平均每小時拿到的經驗。`,
+})
+
+const sensitivityExplanation = (assumptions: Assumptions) =>
+  `把平均分配的參考角色某一項能力加 ${Math.round(assumptions.statIncrease * 100)}%，看結果變多少，取各地區平均。接近 0 表示那項能力對這個職業幾乎沒有用；數字很小時可能只是抽樣誤差。`
+
+const Hint = ({ children }: { children: string }) => (
+  <Typography.Text type="secondary">{children}</Typography.Text>
+)
+
 // 基準的存檔時間一律以 UTC 顯示到分鐘
 const savedAtText = (savedAt: string) =>
   `${new Date(savedAt).toISOString().slice(0, 16).replace("T", " ")} UTC`
@@ -147,6 +181,9 @@ export function ReportPage() {
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
       <Typography.Title level={4}>平衡報告</Typography.Title>
+      <Hint>
+        用一個固定的參考角色去打每個地區的怪，比較各職業的強弱。參考角色不穿裝備，同一個地區所有職業的能力值相同，差別只來自職業本身與它的技能。
+      </Hint>
       <Segmented<BalanceSkillLevel>
         value={skillLevel}
         onChange={setSkillLevel}
@@ -155,11 +192,14 @@ export function ReportPage() {
           { value: "First", label: "技能 Lv1" },
         ]}
       />
-      <Segmented<string>
-        value={statProfile}
-        onChange={setStatProfile}
-        options={statProfiles.map((code) => ({ value: code, label: statProfileLabel(code) }))}
-      />
+      <Space wrap>
+        <Segmented<string>
+          value={statProfile}
+          onChange={setStatProfile}
+          options={statProfiles.map((code) => ({ value: code, label: statProfileLabel(code) }))}
+        />
+        <Hint>參考角色的能力怎麼分配：平均，或把一半的點數放在某一項。</Hint>
+      </Space>
       <Space wrap>
         <Segmented<"official" | "baseline">
           value={compareWith}
@@ -177,6 +217,10 @@ export function ReportPage() {
         >
           <Button loading={saving}>存成基準</Button>
         </Popconfirm>
+        <Hint>
+          正式內容：有草稿時，標出草稿跟正式內容不同的格子。基準：跟之前存下來的報告比，格子顯示「基準
+          → 現在」。
+        </Hint>
         {savedBaseline && (
           <Typography.Text type="secondary">{`基準存於 ${savedAtText(savedBaseline.savedAt)}`}</Typography.Text>
         )}
@@ -187,6 +231,12 @@ export function ReportPage() {
       {draft.data && "error" in draft.data && <Alert type="error" message={draft.data.error} />}
       {/* 沒有基準（404）不算錯誤；讀取失敗時「基準」選項維持停用 */}
       {baseline.isError && <Alert type="error" message="基準讀取失敗" />}
+      {(official.isFetching || draft.isFetching) && (
+        <Space>
+          <Spin size="small" />
+          <Hint>計算中，約需十幾秒</Hint>
+        </Space>
+      )}
       {shown && (
         <Tabs
           items={[
@@ -195,14 +245,20 @@ export function ReportPage() {
               label: "職業對照",
               children: (
                 <Space direction="vertical" style={{ width: "100%" }}>
-                  <Segmented<MatchupMetric>
-                    value={matchupMetric}
-                    onChange={setMatchupMetric}
-                    options={matchupMetrics.map((metric) => ({
-                      value: metric,
-                      label: matchupLabels[metric],
-                    }))}
-                  />
+                  <Hint>
+                    一列是一個地區，一欄是一個職業，每列最高的加粗。能力總點數是參考角色各項能力的總和，由該地區的推薦等級換算。
+                  </Hint>
+                  <Space wrap>
+                    <Segmented<MatchupMetric>
+                      value={matchupMetric}
+                      onChange={setMatchupMetric}
+                      options={matchupMetrics.map((metric) => ({
+                        value: metric,
+                        label: matchupLabels[metric],
+                      }))}
+                    />
+                    <Hint>{matchupExplanations(shown.assumptions)[matchupMetric]}</Hint>
+                  </Space>
                   <PivotView
                     table={matchupTable(shown, matchupMetric, against)}
                     labels={["地區", "能力總點數"]}
@@ -215,6 +271,7 @@ export function ReportPage() {
               label: "能力敏感度",
               children: (
                 <Space direction="vertical" style={{ width: "100%" }}>
+                  <Hint>{sensitivityExplanation(shown.assumptions)}</Hint>
                   <Segmented<SensitivityMetric>
                     value={sensitivityMetric}
                     onChange={setSensitivityMetric}

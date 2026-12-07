@@ -89,6 +89,38 @@ describe("ReportPage", () => {
     expect(within(plainRow()).getByText("31.5")).toBeInTheDocument()
   })
 
+  it("shows the explanation of the selected metric", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
+    })
+
+    renderReportPage()
+    expect(
+      await screen.findByText("對該地區的每隻怪各打 100 場，每場都從滿 HP、滿 MP 開始，贏的比例。"),
+    ).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText("每秒傷害"))
+
+    expect(screen.getByText("對怪物造成的傷害合計 ÷ 戰鬥秒數合計。")).toBeInTheDocument()
+    expect(screen.queryByText(/贏的比例/)).not.toBeInTheDocument()
+  })
+
+  it("shows a loading state while the report is being computed", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
+    })
+
+    renderReportPage()
+
+    expect(await screen.findByText("計算中，約需十幾秒")).toBeInTheDocument()
+    expect(await screen.findByText("60%")).toBeInTheDocument()
+    expect(screen.queryByText("計算中，約需十幾秒")).not.toBeInTheDocument()
+  })
+
   it("compares with the baseline when chosen", async () => {
     mockFetch({
       "GET /admin/draft": { exists: false, valid: true, error: null },
