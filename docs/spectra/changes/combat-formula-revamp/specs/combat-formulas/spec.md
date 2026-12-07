@@ -131,27 +131,27 @@ A physical part SHALL roll its hit; a magic part SHALL always hit. The hit chanc
 - **WHEN** the strike is resolved
 - **THEN** the target loses only the magic part's damage and the strike reports one missed part and one hit part
 
-### Requirement: Spirit blocks magic parts
+### Requirement: Spirit gives magic resistance
 
-A magic part that hits SHALL be checked for a block by the defender. The block chance SHALL be the defender's spirit ÷ (the defender's spirit + the attacker's spirit) × 40%. A blocked part's damage after armor SHALL be multiplied by 50%, rounded half away from zero and at least 1. A critical magic part SHALL be blockable. Physical parts and true damage SHALL NOT be blocked. Blocking SHALL apply to players and monsters alike.
+A magic part that hits SHALL be checked for magic resistance by the defender. The chance SHALL be the defender's spirit ÷ (the defender's spirit + the attacker's spirit) × 40%. A resisted part's damage after armor SHALL be multiplied by 50%, rounded half away from zero and at least 1. A critical magic part SHALL be resistible. Physical parts and true damage SHALL NOT be resisted. Magic resistance SHALL apply to players and monsters alike, and SHALL be computed separately from the status resistance that reduces stun, silence and damage over time.
 
-#### Scenario: Block chance by ratio
+#### Scenario: Magic resistance chance by ratio
 
-##### Example: block table
+##### Example: magic resistance table
 
-| Defender's spirit | Attacker's spirit | Block chance | A magic part of 200 after armor, when blocked |
+| Defender's spirit | Attacker's spirit | Chance | A magic part of 200 after armor, when resisted |
 | --- | --- | --- | --- |
 | 100 | 400 | 8% | 100 |
 | 100 | 100 | 20% | 100 |
 | 300 | 100 | 30% | 100 |
 
 - **WHEN** a magic part hits a defender with the values of a row
-- **THEN** the block chance and the blocked damage are as in the row
+- **THEN** the chance and the resisted damage are as in the row
 
-#### Scenario: A physical part is never blocked
+#### Scenario: A physical part is never resisted
 
 - **WHEN** a 戰士 strikes a monster whose spirit is 100000
-- **THEN** no block roll is made
+- **THEN** no magic resistance roll is made
 
 ### Requirement: Critical chance follows the ratio of agility or spirit
 
@@ -212,7 +212,7 @@ When the player tries to escape, the chance SHALL be 10% + player's agility ÷ (
 
 ### Requirement: Spirit resists stun, silence and damage over time
 
-A combatant's resistance against an opponent SHALL be its spirit ÷ (its spirit + the opponent's spirit) × 60%. The chance of a stun or a silence aimed at it SHALL be the effect's chance × (1 − resistance). Damage over time SHALL always apply and SHALL be multiplied by (1 − resistance), rounded half away from zero and at least 1. Resistance SHALL apply to players and monsters alike.
+A combatant's status resistance against an opponent SHALL be its spirit ÷ (its spirit + the opponent's spirit) × 60%. The chance of a stun or a silence aimed at it SHALL be the effect's chance × (1 − resistance). Damage over time SHALL always apply and SHALL be multiplied by (1 − resistance), rounded half away from zero and at least 1. Resistance SHALL apply to players and monsters alike.
 
 #### Scenario: Resistance by ratio
 
@@ -302,7 +302,7 @@ Element multipliers SHALL multiply each part's damage before armor. Elixir and l
 
 ### Requirement: A pet's strike uses the new critical and armor rules
 
-A pet's activation chance, its 2-in-3 hit chance and its even choice between physical and magic SHALL stay as before. Its critical chance SHALL follow the critical formula comparing the player's agility plus spirit with the monster's agility plus spirit, and its critical damage SHALL be 150%. Its damage before armor SHALL be the pet's attack or magic value (× 1.5 on a critical) without a roll, reduced by the monster's physical or magic armor; a pet's strike SHALL NOT be blocked. A pet guarding the player SHALL absorb the damage the monster's strike would have dealt to the player.
+A pet's activation chance, its 2-in-3 hit chance and its even choice between physical and magic SHALL stay as before. Its critical chance SHALL follow the critical formula comparing the player's agility plus spirit with the monster's agility plus spirit, and its critical damage SHALL be 150%. Its damage before armor SHALL be the pet's attack or magic value (× 1.5 on a critical) without a roll, reduced by the monster's physical or magic armor; a pet's strike SHALL NOT be resisted. A pet guarding the player SHALL absorb the damage the monster's strike would have dealt to the player.
 
 #### Scenario: A pet's physical strike
 
@@ -345,13 +345,13 @@ A character's `stats` in the game API SHALL contain `strength`, `intelligence`, 
 
 ### Requirement: Attack events carry one entry per part
 
-An attack event in the game API SHALL carry `parts`, a list of one or two entries, each with `kind` (`Physical` or `Magic`), `hit`, `critical`, `blocked` and `damage` (after armor, block and reductions, 0 when missed), together with the total `damage` and `targetHealthPointsAfter`. The event SHALL NOT carry `kind`, `hit` or `critical` of its own. A stunned attacker's event SHALL have an empty `parts` list. Each hit of a multi-hit SHALL be its own event.
+An attack event in the game API SHALL carry `parts`, a list of one or two entries, each with `kind` (`Physical` or `Magic`), `hit`, `critical`, `resisted` and `damage` (after armor, magic resistance and reductions, 0 when missed), together with the total `damage` and `targetHealthPointsAfter`. The event SHALL NOT carry `kind`, `hit` or `critical` of its own. A stunned attacker's event SHALL have an empty `parts` list. Each hit of a multi-hit SHALL be its own event.
 
 #### Scenario: A mixed strike
 
 - **GIVEN** a 舞者 whose physical part hits for 20 and whose magic part is a critical for 90
 - **WHEN** the strike is reported
-- **THEN** the event has `parts` `[{"kind":"Physical","hit":true,"critical":false,"blocked":false,"damage":20},{"kind":"Magic","hit":true,"critical":true,"blocked":false,"damage":90}]` and `damage` 110
+- **THEN** the event has `parts` `[{"kind":"Physical","hit":true,"critical":false,"resisted":false,"damage":20},{"kind":"Magic","hit":true,"critical":true,"resisted":false,"damage":90}]` and `damage` 110
 
 #### Scenario: A physical job's strike
 
