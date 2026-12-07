@@ -394,6 +394,25 @@ public class WogBattleSkillTests
             AttacksBy(outcome, CombatSide.Player).Take(2));
     }
 
+    // 規格技能效果表「bonus damage Any」：玩家一律照 物理加乘 ÷ (物理加乘＋魔法加乘) 分，沒出手的那一份不給。
+    // 獸師（0.6／0.4）：附加傷 lv5 = round(精神 250 × 0.4) = 100 → 物理 60、魔法 40；連擊 lv1 → 物理 2 下、物理傷害 −1% → 99。
+    // 擲骰：連擊 0.0、附加傷 0.0；先攻 0.0；第 1 下物理 命中 0.0、暴擊 0.99、傷害 0.0，魔法 暴擊 0.99、傷害 0.0、抵抗 0.99；
+    // 第 2 下只有物理：命中 0.0、暴擊 0.99、傷害 0.0
+    [Fact]
+    public void Battle_AnyBonusDamageKeepsThePhysicalShareOnLaterPhysicalHits()
+    {
+        var multiHit = TestSkills.Battle("multi-hit", "連擊", SkillPreset.MultiHit);
+        var bonusStrike = TestSkills.Battle("bonus-strike", "附加傷", SkillPreset.BonusDamage, rounds: 1);
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99, 0.0);
+        var player = Player() with { MagicDamage = Damage.Fixed(100), Spirit = 250, PhysicalMultiplier = 0.6, MagicMultiplier = 0.4 };
+
+        var outcome = WogBattle.Run(player, Monster(), [Equip(multiHit, level: 1), Equip(bonusStrike, level: 5, slot: 2)], random);
+
+        var hits = AttacksBy(outcome, CombatSide.Player).Take(2).Select(attack => attack.Parts.Select(part => (part.Kind, part.Damage)).ToList()).ToList();
+        Assert.Equal([(AttackKind.Physical, 159), (AttackKind.Magic, 140)], hits[0]);
+        Assert.Equal([(AttackKind.Physical, 159)], hits[1]);
+    }
+
     // 嗜血是常駐被動：只在命中後觸發，而且不擲骰。怪物 100 血。
     // 第 1 回合：先攻 0.0；命中 0.99 未命中 → 不回復；怪物命中 0.99 未命中。
     // 第 2 回合：先攻 0.0；命中 0.0、暴擊 0.99、傷害 0.0 → 100 擊倒；嗜血不擲骰直接回復 10。共 3 + 4 = 7 顆

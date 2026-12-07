@@ -155,7 +155,8 @@ public static class WogBattle
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 var result = RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
-                    kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers);
+                    kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers,
+                    anyBonusKinds: kinds);
                 var damage = result.Damage;
                 monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);
                 damageDealt += damage;

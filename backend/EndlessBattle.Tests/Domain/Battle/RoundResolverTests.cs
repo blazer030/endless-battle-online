@@ -114,6 +114,18 @@ public class RoundResolverTests
         Assert.Equal(1.2, result.ElementMultiplier);
     }
 
+    // 獸師（0.6／0.4）連打的後幾下只有物理出手：不分種類的追加傷害 100 只給物理那一份的 60，魔法的 40 不給
+    [Fact]
+    public void Strike_GivesOnlyThePhysicalShareOfAnyBonusWhenOnlyPhysicalStrikes()
+    {
+        var beastTamer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100)) with { PhysicalMultiplier = 0.6, MagicMultiplier = 0.4 };
+
+        var result = RoundResolver.Strike(beastTamer, Fighter(), [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.99, 0.0),
+            new BattleModifiers(BonusDamage: 100), anyBonusKinds: [AttackKind.Physical, AttackKind.Magic]);
+
+        Assert.Equal(160, result.Damage);
+    }
+
     // 規格 Example「initiative table」：敏捷 200 對 100 → 80%；100 對 400 → 5.9%（擲 v×100 < 機率 → 玩家先）
     [Theory]
     [InlineData(200, 100, 0.795, true)]

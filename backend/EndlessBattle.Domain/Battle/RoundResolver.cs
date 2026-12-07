@@ -35,6 +35,7 @@ public static class RoundResolver
         CombatFormulas.Roll(CombatFormulas.InitiativeChance(playerAgility, monsterAgility), random);
 
     // attacker／defender 已套用技能修正與屬性轉換；modifiers 是雙方這一回合的技能修正（命中、暴擊、追加傷害、減傷）。
+    // anyBonusKinds：不分種類的追加傷害要分給哪幾份；玩家傳職業的全部份數（連打時沒出手的那一份不給），省略時用這一下出手的份數。
     // 每一份依序：物理擲命中（魔法必中）→ 中了擲暴擊 → 擲傷害（暴擊不擲）→ 乘屬性 → 加追加傷害 → 護甲減傷 → 魔法判魔法抵抗 → 減傷技能
     public static StrikeResult Strike(
         CombatantState attacker,
@@ -42,7 +43,8 @@ public static class RoundResolver
         IReadOnlyList<AttackKind> kinds,
         IRandomSource random,
         BattleModifiers? attackerModifiers = null,
-        BattleModifiers? defenderModifiers = null)
+        BattleModifiers? defenderModifiers = null,
+        IReadOnlyList<AttackKind>? anyBonusKinds = null)
     {
         var attackerSkills = attackerModifiers ?? new BattleModifiers();
         var defenderSkills = defenderModifiers ?? new BattleModifiers();
@@ -55,17 +57,17 @@ public static class RoundResolver
         var parts = new List<StrikePart>(kinds.Count);
         foreach (var kind in kinds)
         {
-            var bonusDamage = attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage);
+            var bonusDamage = attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, anyBonusKinds ?? kinds, kind, attackerSkills.BonusDamage);
             parts.Add(Part(attacker, defender, kind, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage));
         }
 
         return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
     }
 
-    // 不分種類的追加傷害：只打一份時全給那一份；兩份都打時照物理、魔法加乘的比例分，魔法拿剩下的
-    private static int AnyKindShare(CombatantState attacker, IReadOnlyList<AttackKind> kinds, AttackKind kind, int bonusDamage)
+    // 不分種類的追加傷害：只分給一份時全給那一份；分給兩份時照物理、魔法加乘的比例分，魔法拿剩下的
+    private static int AnyKindShare(CombatantState attacker, IReadOnlyList<AttackKind> splitKinds, AttackKind kind, int bonusDamage)
     {
-        if (kinds.Count < 2 || bonusDamage == 0)
+        if (splitKinds.Count < 2 || bonusDamage == 0)
         {
             return bonusDamage;
         }
