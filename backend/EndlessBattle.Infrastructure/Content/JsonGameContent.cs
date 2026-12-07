@@ -629,7 +629,7 @@ public sealed class JsonGameContent : IGameContent
         }
 
         var growth = job.Growth;
-        StatRange[] ranges = [growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Charisma, growth.Faith];
+        StatRange[] ranges = [growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Charisma, growth.Faith, growth.MaxHealthPoints, growth.MaxManaPoints];
         if (ranges.Any(range => range.Minimum < 0 || range.Minimum > range.Maximum))
         {
             throw new GameContentException($"職業 {job.Id} 的成長範圍必須 0 ≤ min ≤ max");
@@ -1496,6 +1496,14 @@ public sealed class JsonGameContent : IGameContent
             : throw new GameContentException($"職業 {entry.Id} 的成長範圍必須是 [min, max]");
 
         var growth = entry.Growth;
+        var mainStat = entry.MainStat is { } mainCode && BaseStatsByCode.TryGetValue(mainCode, out var main)
+            ? main
+            : throw new GameContentException($"職業 {entry.Id} 的主能力必須是能力值代碼：{entry.MainStat}");
+        if (entry.Tier == 1 && entry.Start is not { Hp: not null, Sp: not null })
+        {
+            throw new GameContentException($"初階職業 {entry.Id} 必須有起始 HP、SP（start）");
+        }
+
         return new JobDefinition(
             entry.Id,
             entry.Name,
@@ -1504,6 +1512,7 @@ public sealed class JsonGameContent : IGameContent
             entry.UnlockLevel,
             entry.ProficiencyRequired,
             entry.StatRequirements.Select(requirement => new StatRequirement(ToBaseStat(requirement.Stat), requirement.Minimum)).ToList(),
+            mainStat,
             new JobGrowth(
                 ToRange(growth.Str),
                 ToRange(growth.Smart),
@@ -1511,7 +1520,10 @@ public sealed class JsonGameContent : IGameContent
                 ToRange(growth.Vit),
                 ToRange(growth.Agi),
                 ToRange(growth.Au),
-                ToRange(growth.Be)));
+                ToRange(growth.Be),
+                ToRange(growth.Hp),
+                ToRange(growth.Sp)),
+            entry.Start is { Hp: { } hp, Sp: { } sp } ? new JobStartingValues(hp, sp) : null);
     }
 
     private static ItemDefinition ToItemDefinition(ItemEntry entry)
@@ -1661,12 +1673,16 @@ public sealed class JsonGameContent : IGameContent
         int UnlockLevel,
         int ProficiencyRequired,
         IReadOnlyList<StatRequirementCodeEntry> StatRequirements,
-        GrowthEntry Growth);
+        string? MainStat,
+        GrowthEntry Growth,
+        StartEntry? Start);
+
+    private sealed record StartEntry(int? Hp, int? Sp);
 
     // 職業需求的能力在內容檔裡寫成代碼（str、smart…）
     private sealed record StatRequirementCodeEntry(string Stat, int Minimum);
 
-    private sealed record GrowthEntry(int[]? Str, int[]? Smart, int[]? Life, int[]? Vit, int[]? Agi, int[]? Au, int[]? Be);
+    private sealed record GrowthEntry(int[]? Str, int[]? Smart, int[]? Life, int[]? Vit, int[]? Agi, int[]? Au, int[]? Be, int[]? Hp, int[]? Sp);
 
     private sealed record ItemFile(IReadOnlyList<ItemEntry> Items);
 

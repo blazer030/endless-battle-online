@@ -12,7 +12,7 @@ public class LevelUpTests
     private static readonly Character Novice = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch);
 
     private static JobDefinition JobWith(JobGrowth growth) =>
-        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], growth);
+        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength, growth, Starting: null);
 
     // 1001 > 1000 升一級：Lv2、Exp 1、NextExp 2184
     // 依 Str、Smart、Life、Vit、Agi、Au、Be 擲骰，0.99 取上限、0.0 取下限：
@@ -29,7 +29,9 @@ public class LevelUpTests
             Vitality: new StatRange(1, 1),
             Agility: new StatRange(2, 6),
             Charisma: new StatRange(0, 2),
-            Faith: new StatRange(1, 2)));
+            Faith: new StatRange(1, 2),
+            MaxHealthPoints: new StatRange(0, 0),
+            MaxManaPoints: new StatRange(0, 0)));
         var random = new ScriptedRandom(0.5, 0.99, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99);
 
         var result = LevelUp.Apply(Novice with { Experience = 1001 }, job, random, atSeconds: 12.0);
@@ -50,7 +52,7 @@ public class LevelUpTests
     public void LevelUp_AppliesMultipleLevelsInOrder()
     {
         var range = new StatRange(1, 3);
-        var job = JobWith(new JobGrowth(range, range, range, range, range, range, range));
+        var job = JobWith(new JobGrowth(range, range, range, range, range, range, range, range, range));
         var random = new ScriptedRandom(0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99);
 
         var result = LevelUp.Apply(Novice with { Experience = 3684 }, job, random, atSeconds: 5.0);
@@ -72,7 +74,7 @@ public class LevelUpTests
     public void LevelUp_RequiresExpStrictlyAboveNextExp()
     {
         var range = new StatRange(1, 3);
-        var job = JobWith(new JobGrowth(range, range, range, range, range, range, range));
+        var job = JobWith(new JobGrowth(range, range, range, range, range, range, range, range, range));
         var random = new ScriptedRandom(0.5);
         var character = Novice with { Experience = 1000 };
 

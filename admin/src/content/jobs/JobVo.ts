@@ -6,6 +6,8 @@ export type JobGrowthRowVo = {
   readonly maximum: number
 }
 
+export type JobRangeVo = { readonly minimum: number; readonly maximum: number }
+
 export type JobStatRequirementVo = { readonly stat: ContentStatValue; readonly minimum: number }
 
 type JobVoParams = {
@@ -16,7 +18,12 @@ type JobVoParams = {
   unlockLevel: number
   proficiencyRequired: number
   statRequirements: readonly JobStatRequirementVo[]
+  mainStat: ContentStatValue
   growth: readonly JobGrowthRowVo[]
+  healthGrowth: JobRangeVo
+  manaGrowth: JobRangeVo
+  startingHealthPoints: number | null
+  startingManaPoints: number | null
 }
 
 export class JobVo {
@@ -29,6 +36,12 @@ export class JobVo {
   readonly statRequirements: readonly JobStatRequirementVo[]
   // 七項能力各一列，順序固定
   readonly growth: readonly JobGrowthRowVo[]
+  readonly mainStat: ContentStatValue
+  readonly healthGrowth: JobRangeVo
+  readonly manaGrowth: JobRangeVo
+  // 只有初階職業有
+  readonly startingHealthPoints: number | null
+  readonly startingManaPoints: number | null
 
   private constructor(params: JobVoParams) {
     this.id = params.id
@@ -39,6 +52,11 @@ export class JobVo {
     this.proficiencyRequired = params.proficiencyRequired
     this.statRequirements = params.statRequirements
     this.growth = params.growth
+    this.mainStat = params.mainStat
+    this.healthGrowth = params.healthGrowth
+    this.manaGrowth = params.manaGrowth
+    this.startingHealthPoints = params.startingHealthPoints
+    this.startingManaPoints = params.startingManaPoints
   }
 
   static create(params: JobVoParams): JobVo {

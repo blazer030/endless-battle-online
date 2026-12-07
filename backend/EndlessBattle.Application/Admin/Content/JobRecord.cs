@@ -18,7 +18,14 @@ public sealed record JobRecord : IContentRecord
 
     public required IReadOnlyList<JobStatRequirementRecord> StatRequirements { get; init; }
 
+    public required ContentStat MainStat { get; init; }
+
     public required JobGrowthRecord Growth { get; init; }
+
+    // 只有初階職業有，其他為 null
+    public int? StartingHealthPoints { get; init; }
+
+    public int? StartingManaPoints { get; init; }
 
     [JsonIgnore]
     public string RecordId => Id;
@@ -46,4 +53,8 @@ public sealed record JobGrowthRecord
     public required ContentRange Charisma { get; init; }
 
     public required ContentRange Faith { get; init; }
+
+    public required ContentRange MaxHealthPoints { get; init; }
+
+    public required ContentRange MaxManaPoints { get; init; }
 }

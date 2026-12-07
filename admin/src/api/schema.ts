@@ -1423,6 +1423,8 @@ export interface components {
             agility: components["schemas"]["ContentRange"];
             charisma: components["schemas"]["ContentRange"];
             faith: components["schemas"]["ContentRange"];
+            maxHealthPoints: components["schemas"]["ContentRange"];
+            maxManaPoints: components["schemas"]["ContentRange"];
         };
         JobRecord: {
             id: string;
@@ -1435,7 +1437,12 @@ export interface components {
             /** Format: int32 */
             proficiencyRequired: number;
             statRequirements: components["schemas"]["JobStatRequirementRecord"][];
+            mainStat: components["schemas"]["ContentStat"];
             growth: components["schemas"]["JobGrowthRecord"];
+            /** Format: int32 */
+            startingHealthPoints?: null | number;
+            /** Format: int32 */
+            startingManaPoints?: null | number;
         };
         JobStatRequirementRecord: {
             stat: components["schemas"]["ContentStat"];

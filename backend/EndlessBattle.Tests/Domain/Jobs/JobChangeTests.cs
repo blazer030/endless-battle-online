@@ -9,10 +9,10 @@ namespace EndlessBattle.Tests.Domain.Jobs;
 public class JobChangeTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-    private static readonly JobGrowth Growth = new(new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1));
+    private static readonly JobGrowth Growth = new(new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1));
 
-    private static readonly JobDefinition Thief = new("thief", "盜賊", 1, null, 1, 0, [], Growth);
-    private static readonly JobDefinition Berserker = new("berserker", "狂戰士", 2, "warrior", 30, 3500, [new StatRequirement(BaseStat.Strength, 60)], Growth);
+    private static readonly JobDefinition Thief = new("thief", "盜賊", 1, null, 1, 0, [], BaseStat.Strength, Growth, null);
+    private static readonly JobDefinition Berserker = new("berserker", "狂戰士", 2, "warrior", 30, 3500, [new StatRequirement(BaseStat.Strength, 60)], BaseStat.Strength, Growth, null);
 
     private static Character Warrior(int level = 30, int str = 60) =>
         TestCharacters.Default(1, "測試者", 1, 1, Now) with { Level = level, Base = new BaseStats(str, 12, 12, 10, 12, 10, 10) };
@@ -86,7 +86,7 @@ public class JobChangeTests
     [Fact]
     public void Evaluate_SameJob_Rejected()
     {
-        var check = JobChange.Evaluate(Warrior(), new JobDefinition("warrior", "戰士", 1, null, 1, 0, [], Growth), []);
+        var check = JobChange.Evaluate(Warrior(), new JobDefinition("warrior", "戰士", 1, null, 1, 0, [], BaseStat.Strength, Growth, null), []);
 
         Assert.False(check.Eligible);
         Assert.Equal(["SAME_JOB"], check.Reasons);

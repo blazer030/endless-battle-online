@@ -10,6 +10,7 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
   unlockLevel: 1,
   proficiencyRequired: 0,
   statRequirements: [],
+  mainStat: "Strength",
   growth: {
     strength: range(1, 3),
     intelligence: range(0, 1),
@@ -18,12 +19,23 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
     agility: range(0, 1),
     charisma: range(1, 1),
     faith: range(0, 1),
+    maxHealthPoints: range(40, 60),
+    maxManaPoints: range(2, 4),
   },
+  startingHealthPoints: 350,
+  startingManaPoints: 60,
   ...overrides,
 })
 
 export const jobs = [
   jobDto(),
   jobDto({ id: "job-7", name: "術士" }),
-  jobDto({ id: "job-10", name: "狂戰士", tier: 2, parentJobId: "job-6" }),
+  jobDto({
+    id: "job-10",
+    name: "狂戰士",
+    tier: 2,
+    parentJobId: "job-6",
+    startingHealthPoints: null,
+    startingManaPoints: null,
+  }),
 ]

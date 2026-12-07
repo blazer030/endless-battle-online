@@ -5,6 +5,7 @@ import {
   parseNumber,
   parseObject,
   parseOneOf,
+  parseOptionalNumber,
   parseString,
 } from "../shared/parse"
 import { contentStats, contentStatValues, type ContentStatKey } from "../shared/stats"
@@ -15,6 +16,13 @@ export type JobDto = components["schemas"]["JobRecord"]
 export const JobConverter = {
   toVo(dto: JobDto, path = "job"): JobVo {
     const growth = parseObject(dto.growth, `${path}.growth`)
+    const rangeAt = (value: unknown, rangePath: string) => {
+      const range = parseObject(value, rangePath)
+      return {
+        minimum: parseNumber(range.minimum, `${rangePath}.minimum`),
+        maximum: parseNumber(range.maximum, `${rangePath}.maximum`),
+      }
+    }
     return JobVo.create({
       id: parseString(dto.id, `${path}.id`),
       name: parseString(dto.name, `${path}.name`),
@@ -33,15 +41,17 @@ export const JobConverter = {
           }
         },
       ),
-      growth: contentStats.map(({ key }) => {
-        const statPath = `${path}.growth.${key}`
-        const range = parseObject(growth[key], statPath)
-        return {
-          stat: key,
-          minimum: parseNumber(range.minimum, `${statPath}.minimum`),
-          maximum: parseNumber(range.maximum, `${statPath}.maximum`),
-        }
-      }),
+      mainStat: parseOneOf(dto.mainStat, `${path}.mainStat`, contentStatValues),
+      growth: contentStats.map(({ key }) => ({
+        stat: key,
+        ...rangeAt(growth[key], `${path}.growth.${key}`),
+      })),
+      healthGrowth: rangeAt(growth.maxHealthPoints, `${path}.growth.maxHealthPoints`),
+      manaGrowth: rangeAt(growth.maxManaPoints, `${path}.growth.maxManaPoints`),
+      startingHealthPoints:
+        parseOptionalNumber(dto.startingHealthPoints, `${path}.startingHealthPoints`) ?? null,
+      startingManaPoints:
+        parseOptionalNumber(dto.startingManaPoints, `${path}.startingManaPoints`) ?? null,
     })
   },
 
@@ -58,6 +68,7 @@ export const JobConverter = {
       unlockLevel: vo.unlockLevel,
       proficiencyRequired: vo.proficiencyRequired,
       statRequirements: vo.statRequirements.map((requirement) => ({ ...requirement })),
+      mainStat: vo.mainStat,
       growth: {
         strength: rangeOf("strength"),
         intelligence: rangeOf("intelligence"),
@@ -66,7 +77,11 @@ export const JobConverter = {
         agility: rangeOf("agility"),
         charisma: rangeOf("charisma"),
         faith: rangeOf("faith"),
+        maxHealthPoints: { ...vo.healthGrowth },
+        maxManaPoints: { ...vo.manaGrowth },
       },
+      startingHealthPoints: vo.startingHealthPoints,
+      startingManaPoints: vo.startingManaPoints,
     }
   },
 }

@@ -1839,7 +1839,9 @@
           "vitality",
           "agility",
           "charisma",
-          "faith"
+          "faith",
+          "maxHealthPoints",
+          "maxManaPoints"
         ],
         "type": "object",
         "properties": {
@@ -1863,6 +1865,12 @@
           },
           "faith": {
             "$ref": "#/components/schemas/ContentRange"
+          },
+          "maxHealthPoints": {
+            "$ref": "#/components/schemas/ContentRange"
+          },
+          "maxManaPoints": {
+            "$ref": "#/components/schemas/ContentRange"
           }
         }
       },
@@ -1875,6 +1883,7 @@
           "unlockLevel",
           "proficiencyRequired",
           "statRequirements",
+          "mainStat",
           "growth"
         ],
         "type": "object",
@@ -1909,8 +1918,25 @@
               "$ref": "#/components/schemas/JobStatRequirementRecord"
             }
           },
+          "mainStat": {
+            "$ref": "#/components/schemas/ContentStat"
+          },
           "growth": {
             "$ref": "#/components/schemas/JobGrowthRecord"
+          },
+          "startingHealthPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startingManaPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

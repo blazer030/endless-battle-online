@@ -24,6 +24,11 @@ type JobFormValues = {
   proficiencyRequired: number
   statRequirements: { stat: ContentStatValue; minimum: number }[]
   growth: { stat: ContentStatKey; minimum: number; maximum: number }[]
+  mainStat: ContentStatValue
+  healthGrowth: { minimum: number; maximum: number }
+  manaGrowth: { minimum: number; maximum: number }
+  startingHealthPoints: number | null
+  startingManaPoints: number | null
 }
 
 const blankJobValues: JobFormValues = {
@@ -35,6 +40,11 @@ const blankJobValues: JobFormValues = {
   proficiencyRequired: 0,
   statRequirements: [],
   growth: contentStats.map(({ key }) => ({ stat: key, minimum: 0, maximum: 0 })),
+  mainStat: "Strength",
+  healthGrowth: { minimum: 0, maximum: 0 },
+  manaGrowth: { minimum: 0, maximum: 0 },
+  startingHealthPoints: null,
+  startingManaPoints: null,
 }
 
 const jobToValues = (job: JobVo): JobFormValues => ({
@@ -46,6 +56,11 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   proficiencyRequired: job.proficiencyRequired,
   statRequirements: job.statRequirements.map((requirement) => ({ ...requirement })),
   growth: job.growth.map((row) => ({ ...row })),
+  mainStat: job.mainStat,
+  healthGrowth: { ...job.healthGrowth },
+  manaGrowth: { ...job.manaGrowth },
+  startingHealthPoints: job.startingHealthPoints,
+  startingManaPoints: job.startingManaPoints,
 })
 
 const jobFromValues = (values: JobFormValues): JobVo =>

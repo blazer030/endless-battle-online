@@ -11,7 +11,12 @@ public sealed record JobGrowth(
     StatRange Vitality,
     StatRange Agility,
     StatRange Charisma,
-    StatRange Faith);
+    StatRange Faith,
+    StatRange MaxHealthPoints,
+    StatRange MaxManaPoints);
+
+// 初階職業建角時的 HP、SP 上限
+public sealed record JobStartingValues(int MaxHealthPoints, int MaxManaPoints);
 
 public sealed record StatRequirement(BaseStat Stat, int Minimum);
 
@@ -23,4 +28,6 @@ public sealed record JobDefinition(
     int UnlockLevel,
     int ProficiencyRequired,
     IReadOnlyList<StatRequirement> StatRequirements,
-    JobGrowth Growth);
+    BaseStat MainStat,
+    JobGrowth Growth,
+    JobStartingValues? Starting);

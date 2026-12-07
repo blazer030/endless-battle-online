@@ -48,10 +48,10 @@ public class JsonGameContentTests
     private const string ValidMonsters = $$"""{ "monsters": [{{ValidMonster}}] }""";
 
     private const string ValidGrowth =
-        """{ "str": [2, 3], "smart": [0, 1], "life": [1, 2], "vit": [1, 2], "agi": [1, 2], "au": [0, 1], "be": [0, 1] }""";
+        """{ "str": [2, 3], "smart": [0, 1], "life": [1, 2], "vit": [1, 2], "agi": [1, 2], "au": [0, 1], "be": [0, 1], "hp": [40, 60], "sp": [2, 4] }""";
 
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "growth": {{ValidGrowth}} }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -93,13 +93,13 @@ public class JsonGameContentTests
 
     public static TheoryData<string, string> InvalidJobs => new()
     {
-        { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "growth": {{ValidGrowth}} }] }""", "orphan" },
-        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "growth": {{ValidGrowth}} }] }""", "rooted" },
-        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "growth": {{ValidGrowth.Replace("\"str\": [2, 3]", "\"str\": [3, 2]")}} }] }""", "shrunk" },
-        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "growth": {{ValidGrowth}} }] }""", "gambler" },
+        { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}} }] }""", "orphan" },
+        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }] }""", "rooted" },
+        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"str\": [2, 3]", "\"str\": [3, 2]")}}, "start": { "hp": 350, "sp": 60 } }] }""", "shrunk" },
+        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }] }""", "gambler" },
         { $$"""{ "jobs": [{{ValidWarrior}}, {{ValidWarrior}}] }""", "warrior" },
-        { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "growth": {{ValidGrowth}} }] }""", "rootless" },
-        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "growth": {{ValidGrowth.Replace("\"be\": [0, 1]", "\"be\": [-1, 1]")}} }] }""", "drained" },
+        { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}} }] }""", "rootless" },
+        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"be\": [0, 1]", "\"be\": [-1, 1]")}}, "start": { "hp": 350, "sp": 60 } }] }""", "drained" },
     };
 
     [Fact]
@@ -243,6 +243,26 @@ public class JsonGameContentTests
     {
         AssertLoadRejects(ValidMonsters, jobsJson, offendingId);
     }
+
+    [Fact]
+    public void Job_WithoutStartingValues_FailsToLoad() =>
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"start\": { \"hp\": 350, \"sp\": 60 }", "")}}] }""", "warrior");
+
+    [Fact]
+    public void Job_WithoutMainStat_FailsToLoad() =>
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace("\"mainStat\": \"str\", ", "")}}] }""", "warrior");
+
+    [Fact]
+    public void Job_WithAnUnknownMainStat_FailsToLoad() =>
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace("\"mainStat\": \"str\"", "\"mainStat\": \"luck\"")}}] }""", "warrior");
+
+    [Fact]
+    public void Job_WithoutHealthGrowth_FailsToLoad() =>
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"hp\": [40, 60]", "")}}] }""", "warrior");
+
+    [Fact]
+    public void Job_WithoutManaGrowth_FailsToLoad() =>
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"sp\": [2, 4]", "")}}] }""", "warrior");
 
     private static void AssertSkillsRejected(string skills, string offendingText) =>
         AssertLoadRejects(ValidMonsters, ValidJobs, offendingText, $$"""{ "skills": [{{skills}}] }""");
