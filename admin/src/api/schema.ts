@@ -1296,7 +1296,7 @@ export interface components {
         /** @enum {unknown} */
         ContentSkillSlotType: "Active" | "Passive";
         /** @enum {unknown} */
-        ContentStat: "Strength" | "Intelligence" | "Life" | "Vitality" | "Agility" | "Spirit" | "Faith";
+        ContentStat: "Strength" | "Intelligence" | "Agility" | "Spirit";
         DraftStatus: {
             exists: boolean;
             valid: boolean;
@@ -1359,11 +1359,8 @@ export interface components {
             maxHitPoints?: null | components["schemas"]["ContentRange"];
             strength?: null | components["schemas"]["ContentRange"];
             intelligence?: null | components["schemas"]["ContentRange"];
-            life?: null | components["schemas"]["ContentRange"];
-            vitality?: null | components["schemas"]["ContentRange"];
             agility?: null | components["schemas"]["ContentRange"];
             spirit?: null | components["schemas"]["ContentRange"];
-            faith?: null | components["schemas"]["ContentRange"];
         };
         ItemRequirementRecord: {
             /** Format: int32 */
@@ -1381,15 +1378,9 @@ export interface components {
             /** Format: int32 */
             intelligence: number;
             /** Format: int32 */
-            life: number;
-            /** Format: int32 */
-            vitality: number;
-            /** Format: int32 */
             agility: number;
             /** Format: int32 */
             spirit: number;
-            /** Format: int32 */
-            faith: number;
             /** Format: int32 */
             attack: number;
             /** Format: int32 */
@@ -1419,11 +1410,8 @@ export interface components {
         JobGrowthRecord: {
             strength: components["schemas"]["ContentRange"];
             intelligence: components["schemas"]["ContentRange"];
-            life: components["schemas"]["ContentRange"];
-            vitality: components["schemas"]["ContentRange"];
             agility: components["schemas"]["ContentRange"];
             spirit: components["schemas"]["ContentRange"];
-            faith: components["schemas"]["ContentRange"];
             maxHealthPoints: components["schemas"]["ContentRange"];
             maxManaPoints: components["schemas"]["ContentRange"];
         };
@@ -1500,13 +1488,9 @@ export interface components {
             /** Format: int32 */
             intelligence: number;
             /** Format: int32 */
-            vitality: number;
-            /** Format: int32 */
             agility: number;
             /** Format: int32 */
             spirit: number;
-            /** Format: int32 */
-            faith: number;
             element: components["schemas"]["ContentElement"];
             /** Format: int64 */
             jobExperience: number;
@@ -1776,7 +1760,7 @@ export interface components {
         /** @enum {unknown} */
         SkillResource: "HitPoints" | "SkillPoints";
         /** @enum {unknown} */
-        SkillScalingBasis: "Strength" | "Intelligence" | "Vitality" | "Agility" | "Spirit" | "Faith" | "Level" | "Attack" | "MagicAttack" | "Defense" | "SkillPoints";
+        SkillScalingBasis: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Level" | "Attack" | "MagicAttack" | "Defense" | "SkillPoints";
         SkillScalingRecord: {
             basis: components["schemas"]["SkillScalingBasis"];
             /** Format: double */

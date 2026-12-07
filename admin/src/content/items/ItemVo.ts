@@ -44,11 +44,8 @@ export type ElixirKind = (typeof elixirKinds)[number]
 export const itemStatKeys = [
   "strength",
   "intelligence",
-  "life",
-  "vitality",
   "agility",
   "spirit",
-  "faith",
   "attack",
   "magicAttack",
   "defense",
@@ -72,11 +69,8 @@ export const itemRefineKeys = [
   "maxHitPoints",
   "strength",
   "intelligence",
-  "life",
-  "vitality",
   "agility",
   "spirit",
-  "faith",
 ] as const
 export type ItemRefineKey = (typeof itemRefineKeys)[number]
 

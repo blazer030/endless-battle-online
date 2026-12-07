@@ -13,7 +13,7 @@ public class ConsumableUseTests
     private static readonly StatRange One = new(1, 1);
 
     private static readonly JobDefinition Warrior =
-        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength, new JobGrowth(One, One, One, One, One, One, One, One, One), Starting: null);
+        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength, new JobGrowth(One, One, One, One, One, One), Starting: null);
 
     private static UseContext Context(Character character) => new(character, Warrior, 0, [], []);
 
@@ -56,7 +56,7 @@ public class ConsumableUseTests
     private static ItemDefinition RefineStone(int kind, int level) =>
         TestItems.Item($"kind{kind}-refine-stone-{level}", ItemCategory.RefineStone) with
         {
-            Refine = new RefineStoneSpec(level, kind, null, null, null, null, null, null, null, null, null, null, null),
+            Refine = new RefineStoneSpec(level, kind, null, null, null, null, null, null, null, null),
         };
 
     private static MonsterDefinition Monster(string id, string? missionId = null) =>

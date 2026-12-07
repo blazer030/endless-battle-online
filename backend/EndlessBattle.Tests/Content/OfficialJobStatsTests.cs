@@ -43,4 +43,32 @@ public class OfficialJobStatsTests
     [Fact]
     public void OfficialJobs_EveryFirstTierJobHasStartingValues() =>
         Assert.All(Content.AllJobs, job => Assert.Equal(job.Tier == 1, job.Starting is not null));
+
+    // design「數字（使用者同意先用）」的四項成長：力量／智力／敏捷／精神，各是 [min, max]
+    public static TheoryData<string, int[]> Growth => new()
+    {
+        { "job-6", [2, 3, 0, 1, 1, 1, 1, 1] },
+        { "job-7", [0, 1, 2, 3, 1, 1, 1, 1] },
+        { "job-8", [1, 1, 0, 1, 2, 3, 1, 1] },
+        { "job-9", [1, 1, 1, 1, 0, 1, 2, 3] },
+        { "job-10", [3, 5, 0, 1, 1, 3, 1, 2] },
+        { "job-11", [3, 4, 1, 2, 1, 2, 1, 2] },
+        { "job-12", [0, 1, 3, 5, 1, 2, 2, 2] },
+        { "job-13", [1, 2, 3, 4, 1, 1, 2, 2] },
+        { "job-14", [1, 3, 0, 1, 3, 5, 1, 2] },
+        { "job-15", [2, 3, 0, 1, 3, 4, 1, 2] },
+        { "job-16", [0, 1, 1, 2, 2, 2, 3, 5] },
+        { "job-17", [2, 2, 1, 2, 1, 1, 3, 4] },
+    };
+
+    [Theory]
+    [MemberData(nameof(Growth))]
+    public void OfficialJobs_GrowthMatchesTheTable(string jobId, int[] ranges)
+    {
+        var growth = Content.GetJob(jobId).Growth;
+
+        Assert.Equal(
+            [new StatRange(ranges[0], ranges[1]), new StatRange(ranges[2], ranges[3]), new StatRange(ranges[4], ranges[5]), new StatRange(ranges[6], ranges[7])],
+            new[] { growth.Strength, growth.Intelligence, growth.Agility, growth.Spirit });
+    }
 }

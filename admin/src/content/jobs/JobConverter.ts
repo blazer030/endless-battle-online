@@ -72,11 +72,8 @@ export const JobConverter = {
       growth: {
         strength: rangeOf("strength"),
         intelligence: rangeOf("intelligence"),
-        life: rangeOf("life"),
-        vitality: rangeOf("vitality"),
         agility: rangeOf("agility"),
         spirit: rangeOf("spirit"),
-        faith: rangeOf("faith"),
         maxHealthPoints: { ...vo.healthGrowth },
         maxManaPoints: { ...vo.manaGrowth },
       },

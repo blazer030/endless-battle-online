@@ -13,11 +13,8 @@ export const buyer = makeCharacter({
   baseStats: {
     strength: 48,
     intelligence: 12,
-    life: 14,
-    vitality: 18,
     agility: 30,
     spirit: 10,
-    faith: 8,
   },
 })
 

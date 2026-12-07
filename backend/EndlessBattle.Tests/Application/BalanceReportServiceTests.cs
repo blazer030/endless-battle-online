@@ -104,7 +104,7 @@ public class BalanceReportServiceTests
         });
     }
 
-    // 測試洞窟推薦 6 級起：每個職業建角能力總和 80，加 5 級的成長期望值（每項 5 × (min + max) / 2 捨去），七個職業取平均、四捨五入
+    // 測試洞窟推薦 6 級起：建角能力總和 49（配點 4、4、1、1，分給生命的 1 點已不算），加 5 級的成長期望值（每項 5 × (min + max) / 2 捨去），七個職業取平均、四捨五入
     [Fact]
     public void Matchups_StatTotalIsTheAverageExpectedTotalAtTheRecommendedMinimum()
     {
@@ -112,7 +112,7 @@ public class BalanceReportServiceTests
         var expected = content.AllJobs.Average(job =>
         {
             var growth = job.Growth;
-            return 80 + new[] { growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Spirit, growth.Faith }
+            return 49 + new[] { growth.Strength, growth.Intelligence, growth.Agility, growth.Spirit }
                 .Sum(range => 5 * (range.Minimum + range.Maximum) / 2);
         });
 
@@ -121,21 +121,22 @@ public class BalanceReportServiceTests
         Assert.All(
             report.Matchups.Where(row => row.PlaceId == 2),
             row => Assert.Equal((int)Math.Round(expected, MidpointRounding.AwayFromZero), row.StatTotal));
-        Assert.All(report.Matchups.Where(row => row.PlaceId == 1), row => Assert.Equal(80, row.StatTotal));
+        Assert.All(report.Matchups.Where(row => row.PlaceId == 1), row => Assert.Equal(49, row.StatTotal));
     }
 
-    // 規格 Example「balanced profile」
+    // 規格 Example「balanced profile」的算法套在四項能力上：100 平均分成 25；102 的餘數 2 依序補給前兩項
     [Fact]
     public void Matchups_BalancedProfileSpreadsTheTotalEvenly()
     {
-        Assert.Equal(new BaseStats(15, 15, 14, 14, 14, 14, 14), BalanceStatProfile.Balanced.Spread(100));
+        Assert.Equal(new BaseStats(25, 25, 25, 25), BalanceStatProfile.Balanced.Spread(100));
+        Assert.Equal(new BaseStats(26, 26, 25, 25), BalanceStatProfile.Balanced.Spread(102));
     }
 
-    // 規格 Example「profile weighted to one base stat」
+    // 規格 Example「profile weighted to one base stat」的算法套在四項能力上：力量 50，其餘 50 分給三項、餘數給前面
     [Fact]
     public void Matchups_WeightedProfileGivesHalfToThatStat()
     {
-        Assert.Equal(new BaseStats(50, 9, 9, 8, 8, 8, 8), new BalanceStatProfile(BaseStat.Strength).Spread(100));
+        Assert.Equal(new BaseStats(50, 17, 17, 16), new BalanceStatProfile(BaseStat.Strength).Spread(100));
     }
 
     // 規格 Example「maximum health points of the reference character」：推薦 20 級起的地區
@@ -336,20 +337,6 @@ public class BalanceReportServiceTests
         var change = StatSensitivity.Change([(DealingPerSecond(100), DealingPerSecond(110)), (DealingPerSecond(50), DealingPerSecond(60))]);
 
         Assert.Equal(0.15, change.DamagePerSecond!.Value, precision: 10);
-    }
-
-    // 術士沒有技能、TestContent 的怪都用物理攻擊：信仰只影響魔防與 SP 上限，單挑結果完全不變
-    [Fact]
-    public void Sensitivities_StatTheRulesDoNotUseReportsZeroChange()
-    {
-        var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5));
-
-        var faith = report.Sensitivities.Single(row => row.JobId == "sorcerer" && row.Stat == BaseStatCode.Of(BaseStat.Faith));
-        Assert.Equal(0, faith.DamagePerSecondChange);
-        Assert.True(faith.RoundsSurvivedChange is null or 0);
-        Assert.Equal(0, faith.WinRateChange);
-        // 對照：戰士加力量，每秒傷害會變多
-        Assert.True(report.Sensitivities.Single(row => row.JobId == "warrior" && row.Stat == BaseStatCode.Of(BaseStat.Strength)).DamagePerSecondChange > 0);
     }
 
     // 規格 Scenario「Sensitivity does not follow the requested profile」

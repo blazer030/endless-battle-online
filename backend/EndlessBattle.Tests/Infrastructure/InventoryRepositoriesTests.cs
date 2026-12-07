@@ -62,7 +62,7 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
     {
         var characterId = await CreateCharacterAsync();
         var entry = new InventoryEntry(
-            0, "test-sword", 1, 1, new StatBonus(1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, MaxHealthPoints: 30),
+            0, "test-sword", 1, 1, new StatBonus(1, 0, 0, 0, 2, 0, 0, 0, MaxHealthPoints: 30),
             [new SocketedStone(1, "test-stone", StatBonus.Zero), new SocketedStone(2, "test-stone", StatBonus.Zero)], 2);
 
         var id = await AddInventoryAsync(characterId, entry);
@@ -107,11 +107,11 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
     public async Task Inventory_RoundTripsEnhancements()
     {
         var characterId = await CreateCharacterAsync();
-        var refineBonus = new StatBonus(1, 0, 2, 0, 0, 0, 0, 5, 0, 3, 0);
+        var refineBonus = new StatBonus(1, 0, 0, 0, 5, 0, 3, 0);
         var sockets = new[]
         {
-            new SocketedStone(1, "test-stone", new StatBonus(0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0)),
-            new SocketedStone(2, "test-stone", new StatBonus(2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 30)),
+            new SocketedStone(1, "test-stone", new StatBonus(0, 0, 0, 0, 4, 0, 0, 0)),
+            new SocketedStone(2, "test-stone", new StatBonus(2, 0, 0, 0, 0, 0, 1, 0, 30)),
         };
         var entry = new InventoryEntry(0, "test-sword", 1, 3, refineBonus, sockets, 2);
 
@@ -142,7 +142,7 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
     {
         var characterId = await CreateCharacterAsync();
         var id = await AddInventoryAsync(characterId, Plain("test-sword"));
-        var bonus = new StatBonus(0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0);
+        var bonus = new StatBonus(0, 0, 0, 0, 7, 0, 0, 0);
         var sockets = new[] { new SocketedStone(1, "test-stone", bonus) };
 
         await using (var context = database.CreateDbContext())
@@ -298,11 +298,11 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
 
         var entry = Assert.Single(await ListInventoryAsync(characterId));
 
-        Assert.Equal(new StatBonus(2, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0), entry.RefineBonus);
+        Assert.Equal(new StatBonus(2, 0, 0, 0, 3, 0, 0, 0), entry.RefineBonus);
         var socket = Assert.Single(entry.Sockets);
         Assert.Equal(1, socket.Hole);
         Assert.Equal("test-stone", socket.StoneId);
-        Assert.Equal(new StatBonus(0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, MaxHealthPoints: 30), socket.Rolled);
+        Assert.Equal(new StatBonus(0, 0, 0, 0, 5, 0, 0, 0, MaxHealthPoints: 30), socket.Rolled);
     }
 
     [Fact]
@@ -310,8 +310,8 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
     {
         var characterId = await CreateCharacterAsync();
         var entry = new InventoryEntry(
-            0, "test-sword", 1, 1, new StatBonus(2, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0),
-            [new SocketedStone(1, "test-stone", new StatBonus(0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, MaxHealthPoints: 30))], 1);
+            0, "test-sword", 1, 1, new StatBonus(2, 0, 0, 0, 3, 0, 0, 0),
+            [new SocketedStone(1, "test-stone", new StatBonus(0, 0, 0, 0, 5, 0, 0, 0, MaxHealthPoints: 30))], 1);
 
         var id = await AddInventoryAsync(characterId, entry);
 

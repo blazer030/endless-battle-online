@@ -98,6 +98,25 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("strength", berserker.GetProperty("statRequirements")[0].GetProperty("stat").GetString());
     }
 
+    // 規格 Scenario「Growth and main stat」：測試術士與正式術士一樣是主能力智力、每級 SP 8～12
+    [Fact]
+    public async Task Jobs_GrowthHasNoRemovedStats()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var jobs = (await client.GetFromJsonAsync<JsonElement>("/api/jobs", CancellationToken)).EnumerateArray().ToList();
+
+        var sorcerer = jobs.Single(job => job.GetProperty("id").GetString() == "sorcerer");
+        var mana = sorcerer.GetProperty("growth").GetProperty("maxManaPoints");
+        Assert.Equal("intelligence", sorcerer.GetProperty("mainStat").GetString());
+        Assert.Equal((8, 12), (mana.GetProperty("minimum").GetInt32(), mana.GetProperty("maximum").GetInt32()));
+        Assert.Equal((250, 120), (sorcerer.GetProperty("startingHealthPoints").GetInt32(), sorcerer.GetProperty("startingManaPoints").GetInt32()));
+        Assert.All(jobs, job => Assert.Equal(
+            ["strength", "intelligence", "agility", "spirit", "maxHealthPoints", "maxManaPoints"],
+            job.GetProperty("growth").EnumerateObject().Select(stat => stat.Name)));
+    }
+
     // 測試狂戰士要求力量 60：轉職失敗的錯誤照舊帶能力代碼
     [Fact]
     public async Task Change_StatReasonNamesTheStatInFull()

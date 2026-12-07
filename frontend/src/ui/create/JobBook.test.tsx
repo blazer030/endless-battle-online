@@ -35,7 +35,7 @@ test("JobBook_ShowsRoleDescriptionAndFastestGrowth", () => {
   const page = screen.getByRole("tabpanel", { name: "戰士" })
   expect(page).toHaveTextContent("近身前排，攻守兼備")
   expect(page).toHaveTextContent("持劍披甲站在最前線")
-  // 戰士成長：力量、生命、體質最高 +1～3
+  // 戰士成長：力量最高 +1～3
   const growth = within(screen.getByRole("list", { name: "成長" }))
   expect(growth.getByText("力量").closest("li")).toHaveClass("job-book-growth--top")
   expect(growth.getByText("力量").closest("li")).toHaveTextContent("+1～3")

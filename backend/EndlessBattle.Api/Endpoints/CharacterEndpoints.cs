@@ -95,9 +95,9 @@ public static class CharacterEndpoints
             character.JobId,
             content.GetJob(character.JobId).Name,
             new StatsResponse(
-                total.Strength, total.Intelligence, total.Life, total.Vitality, total.Agility, total.Spirit, total.Faith,
+                total.Strength, total.Intelligence, total.Agility, total.Spirit,
                 derived.Attack, derived.MagicAttack, derived.Defense, derived.MagicDefense, derived.MaxHealthPoints, derived.MaxManaPoints),
-            new BaseStatsResponse(bare.Strength, bare.Intelligence, bare.Life, bare.Vitality, bare.Agility, bare.Spirit, bare.Faith),
+            new BaseStatsResponse(bare.Strength, bare.Intelligence, bare.Agility, bare.Spirit),
             character.BaseMaxHealthPoints,
             character.BaseMaxManaPoints,
             place.Id,

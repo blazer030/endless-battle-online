@@ -6,11 +6,8 @@ export type AttackKind = (typeof attackKinds)[number]
 export type BaseStats = {
   readonly strength: number
   readonly intelligence: number
-  readonly life: number
-  readonly vitality: number
   readonly agility: number
   readonly spirit: number
-  readonly faith: number
 }
 
 export type DerivedStats = {

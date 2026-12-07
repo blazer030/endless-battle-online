@@ -1,28 +1,22 @@
 namespace EndlessBattle.Domain.Characters;
 
-// WOG 七項能力：力量、智力、生命、體質、敏捷、精神、信仰
+// 四項能力：力量、智力、敏捷、精神
 public enum BaseStat
 {
     Strength,
     Intelligence,
-    Life,
-    Vitality,
     Agility,
     Spirit,
-    Faith,
 }
 
-public sealed record BaseStats(int Strength, int Intelligence, int Life, int Vitality, int Agility, int Spirit, int Faith)
+public sealed record BaseStats(int Strength, int Intelligence, int Agility, int Spirit)
 {
     public int Of(BaseStat stat) => stat switch
     {
         BaseStat.Strength => Strength,
         BaseStat.Intelligence => Intelligence,
-        BaseStat.Life => Life,
-        BaseStat.Vitality => Vitality,
         BaseStat.Agility => Agility,
         BaseStat.Spirit => Spirit,
-        BaseStat.Faith => Faith,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
 
@@ -31,11 +25,8 @@ public sealed record BaseStats(int Strength, int Intelligence, int Life, int Vit
     {
         BaseStat.Strength => this with { Strength = value },
         BaseStat.Intelligence => this with { Intelligence = value },
-        BaseStat.Life => this with { Life = value },
-        BaseStat.Vitality => this with { Vitality = value },
         BaseStat.Agility => this with { Agility = value },
         BaseStat.Spirit => this with { Spirit = value },
-        BaseStat.Faith => this with { Faith = value },
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
 }
@@ -47,11 +38,8 @@ public static class BaseStatCode
     {
         BaseStat.Strength => "strength",
         BaseStat.Intelligence => "intelligence",
-        BaseStat.Life => "life",
-        BaseStat.Vitality => "vitality",
         BaseStat.Agility => "agility",
         BaseStat.Spirit => "spirit",
-        BaseStat.Faith => "faith",
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };
 

@@ -19,7 +19,7 @@ public static class TestCharacters
         Element: 1,
         Birth: 1,
         JobId: "warrior",
-        Base: new BaseStats(Strength: 12, Intelligence: 12, Life: 12, Vitality: 10, Agility: 12, Spirit: 10, Faith: 10),
+        Base: new BaseStats(Strength: 12, Intelligence: 12, Agility: 12, Spirit: 10),
         HealthPoints: 60,
         ManaPoints: 25,
         BaseMaxHealthPoints: 350,

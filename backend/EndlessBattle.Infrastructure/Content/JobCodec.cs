@@ -32,11 +32,8 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         {
             Strength = ToRange(entry.Growth.Str, entry.Id),
             Intelligence = ToRange(entry.Growth.Smart, entry.Id),
-            Life = ToRange(entry.Growth.Life, entry.Id),
-            Vitality = ToRange(entry.Growth.Vit, entry.Id),
             Agility = ToRange(entry.Growth.Agi, entry.Id),
             Spirit = ToRange(entry.Growth.Spirit, entry.Id),
-            Faith = ToRange(entry.Growth.Be, entry.Id),
             MaxHealthPoints = ToRange(entry.Growth.Hp, entry.Id),
             MaxManaPoints = ToRange(entry.Growth.Sp, entry.Id),
         },
@@ -60,11 +57,8 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         {
             Str = FromRange(record.Growth.Strength),
             Smart = FromRange(record.Growth.Intelligence),
-            Life = FromRange(record.Growth.Life),
-            Vit = FromRange(record.Growth.Vitality),
             Agi = FromRange(record.Growth.Agility),
             Spirit = FromRange(record.Growth.Spirit),
-            Be = FromRange(record.Growth.Faith),
             Hp = FromRange(record.Growth.MaxHealthPoints),
             Sp = FromRange(record.Growth.MaxManaPoints),
         },
@@ -123,15 +117,9 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         public required int[] Smart { get; init; }
 
-        public required int[] Life { get; init; }
-
-        public required int[] Vit { get; init; }
-
         public required int[] Agi { get; init; }
 
         public required int[] Spirit { get; init; }
-
-        public required int[] Be { get; init; }
 
         public required int[] Hp { get; init; }
 

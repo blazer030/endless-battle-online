@@ -54,11 +54,8 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 MagicDefense = ToRange(refine.Mdf, entry.Id),
                 Strength = ToRange(refine.Str, entry.Id),
                 Intelligence = ToRange(refine.Smart, entry.Id),
-                Life = ToRange(refine.Life, entry.Id),
-                Vitality = ToRange(refine.Vit, entry.Id),
                 Agility = ToRange(refine.Agi, entry.Id),
                 Spirit = ToRange(refine.Spirit, entry.Id),
-                Faith = ToRange(refine.Be, entry.Id),
                 MaxHitPoints = ToRange(refine.HpMax, entry.Id),
             }
             : null,
@@ -116,11 +113,8 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Mdf = FromRange(refine.MagicDefense),
                 Str = FromRange(refine.Strength),
                 Smart = FromRange(refine.Intelligence),
-                Life = FromRange(refine.Life),
-                Vit = FromRange(refine.Vitality),
                 Agi = FromRange(refine.Agility),
                 Spirit = FromRange(refine.Spirit),
-                Be = FromRange(refine.Faith),
                 HpMax = FromRange(refine.MaxHitPoints),
             }
             : null,
@@ -154,11 +148,8 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         {
             Strength = stats.Str ?? 0,
             Intelligence = stats.Smart ?? 0,
-            Life = stats.Life ?? 0,
-            Vitality = stats.Vit ?? 0,
             Agility = stats.Agi ?? 0,
             Spirit = stats.Spirit ?? 0,
-            Faith = stats.Be ?? 0,
             Attack = stats.At ?? 0,
             MagicAttack = stats.Mat ?? 0,
             Defense = stats.Df ?? 0,
@@ -172,11 +163,8 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         {
             Str = OmitZero(stats.Strength),
             Smart = OmitZero(stats.Intelligence),
-            Life = OmitZero(stats.Life),
-            Vit = OmitZero(stats.Vitality),
             Agi = OmitZero(stats.Agility),
             Spirit = OmitZero(stats.Spirit),
-            Be = OmitZero(stats.Faith),
             At = OmitZero(stats.Attack),
             Mat = OmitZero(stats.MagicAttack),
             Df = OmitZero(stats.Defense),
@@ -254,19 +242,10 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public int? Smart { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Life { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Vit { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Agi { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Spirit { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Be { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? At { get; init; }
@@ -313,19 +292,10 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public int[]? Smart { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Life { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Vit { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? Agi { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? Spirit { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Be { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? At { get; init; }

@@ -82,11 +82,8 @@ public abstract record BattleEventResponse(double AtSeconds)
             new BaseStatsResponse(
                 levelUp.Growth.Strength,
                 levelUp.Growth.Intelligence,
-                levelUp.Growth.Life,
-                levelUp.Growth.Vitality,
                 levelUp.Growth.Agility,
-                levelUp.Growth.Spirit,
-                levelUp.Growth.Faith),
+                levelUp.Growth.Spirit),
             levelUp.MaxHealthPointsGrowth,
             levelUp.MaxManaPointsGrowth),
         RestEvent rest => new RestEventResponse(rest.AtSeconds, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds, rest.Defeated),

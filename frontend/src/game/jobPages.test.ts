@@ -13,10 +13,11 @@ import {
 import type { JobChoiceVo } from "./skillOverview"
 
 const growth = (values: [number, number][]) => {
-  const [strength, intelligence, life, vitality, agility, spirit, faith] = values.map(
-    ([minimum, maximum]) => ({ minimum, maximum }),
-  )
-  return { strength, intelligence, life, vitality, agility, spirit, faith }
+  const [strength, intelligence, agility, spirit] = values.map(([minimum, maximum]) => ({
+    minimum,
+    maximum,
+  }))
+  return { strength, intelligence, agility, spirit }
 }
 
 const burst = {
@@ -49,7 +50,7 @@ const defence = {
   levels: [{ level: 1, rows: [{ kind: "Effect" as const, text: "物防 +5%" }] }],
 }
 
-// 戰士力量、生命最高；狂戰士力量、生命最高；騎士體質、力量最高
+// 戰士力量、敏捷最高；狂戰士力量、敏捷最高；騎士精神、力量最高
 type Situation = { level: number; current: string; warriorProficiency: number }
 
 const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo[] => {
@@ -78,9 +79,6 @@ const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo
         [2, 3],
         [0, 1],
         [1, 3],
-        [2, 3],
-        [0, 1],
-        [0, 1],
         [0, 1],
       ]),
       current: current === "job-6",
@@ -95,18 +93,12 @@ const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo
       [0, 1],
       [2, 3],
       [0, 1],
-      [1, 2],
-      [0, 1],
-      [0, 1],
     ]),
     advanced("job-11", "騎士", [
       [2, 3],
       [0, 1],
-      [2, 3],
+      [0, 1],
       [3, 4],
-      [0, 1],
-      [0, 1],
-      [0, 1],
     ]),
   ]
 }
@@ -169,8 +161,8 @@ describe("jobTiers", () => {
 describe("jobRow", () => {
   // 規格 character-jobs：row tags and chips
   it.each([
-    [veteranWarrior, "job-6", "現職", ["力量", "生命"]],
-    [veteranWarrior, "job-10", null, ["力量", "生命"]],
+    [veteranWarrior, "job-6", "現職", ["力量", "敏捷"]],
+    [veteranWarrior, "job-10", null, ["力量", "敏捷"]],
     [sorcerer, "job-11", "條件未達", ["戰士熟練 0/3,500"]],
     [youngWarrior, "job-10", "Lv 150 解鎖", ["Lv 150", "戰士熟練 1,000/3,500"]],
   ] as const)("%o 的 %s：標籤 %s、小籤 %o", (situation, id, tag, chips) => {
@@ -307,7 +299,7 @@ describe("jobDetail", () => {
     const detail = detailIn(veteranWarrior, "job-10")
 
     expect(detail.growth[0]).toEqual({ label: "力量", text: "+3–4", highest: true })
-    expect(detail.growth[2]).toEqual({ label: "生命", text: "+2–3", highest: false })
+    expect(detail.growth[2]).toEqual({ label: "敏捷", text: "+2–3", highest: false })
   })
 
   it("Class 寫成 Class <roman> <rank>，熟練度百分比與數值", () => {

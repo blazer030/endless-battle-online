@@ -192,12 +192,12 @@ describe("socketCard", () => {
     quantity: 2,
     stone: { random: false, fixed: { ...emptyBonus, attack: 5 }, minimum: null, maximum: null },
   })
-  const life = makeItem({
+  const spirit = makeItem({
     inventoryId: 31,
-    itemId: "life-stone",
-    name: "生命魔石",
+    itemId: "spirit-stone",
+    name: "精神魔石",
     category: "Stone",
-    stone: { random: false, fixed: { ...emptyBonus, life: 4 }, minimum: null, maximum: null },
+    stone: { random: false, fixed: { ...emptyBonus, spirit: 4 }, minimum: null, maximum: null },
   })
   const staff = makeItem({
     inventoryId: 1,
@@ -236,14 +236,14 @@ describe("socketCard", () => {
   })
 
   it("點空孔：列背包裡的魔石，這件已經鑲的那種停用", () => {
-    const card = socketCard(makeInventory([damage, life]), staff, 2)
+    const card = socketCard(makeInventory([damage, spirit]), staff, 2)
 
     expect(card.holes[1].open).toBe(true)
     expect(
       card.gems.map((gem) => [gem.itemId, gem.name, gem.effect, gem.owned, gem.disabled, gem.note]),
     ).toEqual([
       ["damage-stone", "傷害魔石", "物攻 +5", "持有 2", true, "這件已經鑲了一顆"],
-      ["life-stone", "生命魔石", "生命 +4", "持有 1", false, null],
+      ["spirit-stone", "精神魔石", "精神 +4", "持有 1", false, null],
     ])
     expect(card.noGemText).toBeNull()
   })

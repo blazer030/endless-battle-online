@@ -1,13 +1,5 @@
 // 職業介紹冊用的職業資料（來自 /api/public/jobs）
-export const growthStatKeys = [
-  "strength",
-  "intelligence",
-  "life",
-  "vitality",
-  "agility",
-  "spirit",
-  "faith",
-] as const
+export const growthStatKeys = ["strength", "intelligence", "agility", "spirit"] as const
 
 export type GrowthStatKey = (typeof growthStatKeys)[number]
 

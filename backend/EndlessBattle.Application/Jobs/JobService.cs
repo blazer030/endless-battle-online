@@ -22,7 +22,9 @@ public sealed record JobOption(
     int ProficiencyRequired,
     bool ParentProficiencyMet,
     IReadOnlyList<StatCheck> StatRequirements,
+    BaseStat MainStat,
     JobGrowth Growth,
+    JobStartingValues? Starting,
     bool Current,
     int ProficiencyPercent,
     bool Eligible)
@@ -80,7 +82,9 @@ public sealed class JobService(
                 job.ProficiencyRequired,
                 check.ParentProficiencyMet,
                 check.Stats,
+                job.MainStat,
                 job.Growth,
+                job.Starting,
                 check.Current,
                 JobProficiencyDisplay.Percent(own),
                 check.Eligible)

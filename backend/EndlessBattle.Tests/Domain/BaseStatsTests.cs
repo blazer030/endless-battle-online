@@ -4,7 +4,7 @@ namespace EndlessBattle.Tests.Domain;
 
 public class BaseStatsTests
 {
-    private static readonly BaseStats Original = new(Strength: 1, Intelligence: 2, Life: 3, Vitality: 4, Agility: 5, Spirit: 6, Faith: 7);
+    private static readonly BaseStats Original = new(Strength: 1, Intelligence: 2, Agility: 5, Spirit: 6);
 
     [Fact]
     public void With_ReplacesOnlyTheGivenStat()

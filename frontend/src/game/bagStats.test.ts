@@ -10,11 +10,8 @@ const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values
 const baseStats: BaseStats = {
   strength: 20,
   intelligence: 9,
-  life: 14,
-  vitality: 18,
   agility: 12,
-  spirit: 9,
-  faith: 8,
+  spirit: 8,
 }
 
 const base = { baseStats, baseMaxHealthPoints: 412, baseMaxManaPoints: 97 }
@@ -29,7 +26,7 @@ const wornSword = makeItem({
       hole: 1,
       stoneId: "s",
       stoneName: "s",
-      rolled: bonusOf({ maxHealthPoints: 100, vitality: 1 }),
+      rolled: bonusOf({ maxHealthPoints: 100, spirit: 1 }),
     },
   ],
 })
@@ -47,7 +44,7 @@ const supply = makeItem({
 })
 
 // 後端 bonus：裝備本體＋精鍊＋魔石合計，補給欄不計
-const wornBonus = bonusOf({ attack: 10, defense: 6, maxHealthPoints: 100, vitality: 1 })
+const wornBonus = bonusOf({ attack: 10, defense: 6, maxHealthPoints: 100, spirit: 1 })
 const inventory = makeInventory([], {
   bonus: wornBonus,
   equipment: [
@@ -57,15 +54,12 @@ const inventory = makeInventory([], {
   ],
 })
 
-// 同一組資料的角色回應：力量 20、智力 9、生命 14、體質 18+1、信仰 8；物防、魔防只看裝備，HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
+// 同一組資料的角色回應：力量 20、智力 9、敏捷 12、精神 8+1；物防、魔防只看裝備，HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
 const serverStats: CharacterStats = {
   strength: 20,
   intelligence: 9,
-  life: 14,
-  vitality: 19,
   agility: 12,
   spirit: 9,
-  faith: 8,
   attack: 30,
   magicAttack: 9,
   defense: 6,
@@ -107,7 +101,7 @@ describe("statsWith", () => {
     const after = statsWith(base, inventory, { unequip: wornSword })
 
     expect(after.attack).toBe(20)
-    expect(after.vitality).toBe(18)
+    expect(after.spirit).toBe(8)
     expect(after.maxHealthPoints).toBe(412)
   })
 

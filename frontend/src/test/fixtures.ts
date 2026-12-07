@@ -32,11 +32,8 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
   stats: {
     strength: 11,
     intelligence: 11,
-    life: 11,
-    vitality: 10,
     agility: 11,
     spirit: 10,
-    faith: 10,
     attack: 11,
     magicAttack: 11,
     defense: 10,
@@ -47,11 +44,8 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
   baseStats: {
     strength: 11,
     intelligence: 11,
-    life: 11,
-    vitality: 10,
     agility: 11,
     spirit: 10,
-    faith: 10,
   },
   baseMaxHealthPoints: 325,
   baseMaxManaPoints: 88,
@@ -108,11 +102,8 @@ export const makeJobChoice = (overrides: Partial<JobChoiceVo> = {}): JobChoiceVo
   growth: {
     strength: { minimum: 1, maximum: 2 },
     intelligence: { minimum: 0, maximum: 1 },
-    life: { minimum: 1, maximum: 1 },
-    vitality: { minimum: 1, maximum: 2 },
     agility: { minimum: 0, maximum: 1 },
     spirit: { minimum: 0, maximum: 1 },
-    faith: { minimum: 0, maximum: 1 },
   },
   current: false,
   proficiencyPercent: 0,
@@ -193,11 +184,8 @@ export const makeWorld = (): WorldAreaVo[] => [
 export const emptyBonus: StatBonus = {
   strength: 0,
   intelligence: 0,
-  life: 0,
-  vitality: 0,
   agility: 0,
   spirit: 0,
-  faith: 0,
   attack: 0,
   magicAttack: 0,
   defense: 0,
@@ -448,11 +436,8 @@ export const makePublicJob = (overrides: Partial<Parameters<typeof JobVo.create>
     growth: {
       strength: { minimum: 1, maximum: 3 },
       intelligence: { minimum: 0, maximum: 1 },
-      life: { minimum: 1, maximum: 3 },
-      vitality: { minimum: 1, maximum: 3 },
       agility: { minimum: 0, maximum: 1 },
       spirit: { minimum: 1, maximum: 1 },
-      faith: { minimum: 0, maximum: 1 },
     },
     skills: [
       {

@@ -20,7 +20,7 @@ import {
 } from "../../game/creationDraft"
 import { errorTextOf } from "../../game/errorText"
 import type { JobVo } from "../../game/jobBook"
-import { baseStatLabels, baseStatsFromAllocation } from "../../game/stats"
+import { allocatedStats, allocationStatLabels } from "../../game/stats"
 import type { CharacterVo } from "../../game/character"
 import { PassageMilliseconds } from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
@@ -48,12 +48,8 @@ type Step = "idle" | "name" | "sex" | "birth" | "element" | "job" | "stats" | "l
 
 const askingSteps: readonly Step[] = ["name", "sex", "birth", "element", "stats", "leave"]
 
-const allocationStats: readonly AllocationStat[] = ["strength", "intelligence", "life", "agility"]
-
-// 可分配的四項，名稱與顯示順序同角色頁
-const statRows = baseStatLabels.filter((row): row is { key: AllocationStat; label: string } =>
-  (allocationStats as readonly string[]).includes(row.key),
-)
+// 可分配的四項
+const statRows = allocationStatLabels
 
 const optionName = (options: readonly { id: number; name: string }[], id: number | null) =>
   options.find((option) => option.id === id)?.name ?? ""
@@ -77,7 +73,7 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
   const ready = isReady(draft)
   const left = pointsLeft(draft)
   const { maxHealthPoints, maxManaPoints } = previewStats(draft)
-  const baseStats = baseStatsFromAllocation(draft.allocation)
+  const baseStats = allocatedStats(draft.allocation)
   const asking = askingSteps.includes(step)
 
   const open = (next: Step) => {

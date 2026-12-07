@@ -46,7 +46,10 @@ public static class JobEndpoints
         option.ProficiencyRequired,
         option.ParentProficiencyMet,
         option.StatRequirements.Select(requirement => new JobStatCheckResponse(BaseStatCode.Of(requirement.Stat), requirement.Minimum, requirement.Met)).ToList(),
+        BaseStatCode.Of(option.MainStat),
         ToResponse(option.Growth),
+        option.Starting?.MaxHealthPoints,
+        option.Starting?.MaxManaPoints,
         option.Current,
         option.ProficiencyPercent,
         option.Eligible,
@@ -68,11 +71,10 @@ public static class JobEndpoints
     private static JobGrowthResponse ToResponse(JobGrowth growth) => new(
         ToResponse(growth.Strength),
         ToResponse(growth.Intelligence),
-        ToResponse(growth.Life),
-        ToResponse(growth.Vitality),
         ToResponse(growth.Agility),
         ToResponse(growth.Spirit),
-        ToResponse(growth.Faith));
+        ToResponse(growth.MaxHealthPoints),
+        ToResponse(growth.MaxManaPoints));
 
     private static GrowthRangeResponse ToResponse(StatRange range) => new(range.Minimum, range.Maximum);
 }

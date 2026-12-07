@@ -286,10 +286,8 @@ public sealed class SkillCaster
     {
         SkillScalingBasis.Strength => state.Strength,
         SkillScalingBasis.Intelligence => state.Intelligence,
-        SkillScalingBasis.Vitality => state.Vitality,
         SkillScalingBasis.Agility => state.Agility,
         SkillScalingBasis.Spirit => state.Spirit,
-        SkillScalingBasis.Faith => state.Faith,
         SkillScalingBasis.Level => state.Level,
         SkillScalingBasis.Attack => state.Attack,
         SkillScalingBasis.MagicAttack => state.MagicAttack,

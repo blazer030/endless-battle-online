@@ -27,8 +27,6 @@ public static class CombatBridge
             Element: character.Element,
             Strength: total.Strength,
             Intelligence: total.Intelligence,
-            Vitality: total.Vitality,
-            Faith: total.Faith,
             Level: character.Level);
     }
 }

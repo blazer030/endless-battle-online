@@ -11,11 +11,10 @@ public sealed record GrowthRangeView(int Minimum, int Maximum);
 public sealed record JobGrowthView(
     GrowthRangeView Strength,
     GrowthRangeView Intelligence,
-    GrowthRangeView Life,
-    GrowthRangeView Vitality,
     GrowthRangeView Agility,
     GrowthRangeView Spirit,
-    GrowthRangeView Faith);
+    GrowthRangeView MaxHealthPoints,
+    GrowthRangeView MaxManaPoints);
 
 // Stat 用完整名稱（strength、intelligence…）
 public sealed record JobStatRequirementView(string Stat, int Minimum);
@@ -39,7 +38,10 @@ public sealed record PublicJobView(
     int UnlockLevel,
     int ProficiencyRequired,
     IReadOnlyList<JobStatRequirementView> StatRequirements,
+    string MainStat,
     JobGrowthView Growth,
+    int? StartingHealthPoints,
+    int? StartingManaPoints,
     IReadOnlyList<JobSkillView> Skills);
 
 // 不用登入就能看的職業列表：職業定義加上各自教的技能，依內容檔中的順序
@@ -55,15 +57,19 @@ public sealed class PublicJobService(IGameContent content)
         job.UnlockLevel,
         job.ProficiencyRequired,
         job.StatRequirements.Select(requirement => new JobStatRequirementView(BaseStatCode.Of(requirement.Stat), requirement.Minimum)).ToList(),
-        new JobGrowthView(
-            Range(job.Growth.Strength),
-            Range(job.Growth.Intelligence),
-            Range(job.Growth.Life),
-            Range(job.Growth.Vitality),
-            Range(job.Growth.Agility),
-            Range(job.Growth.Spirit),
-            Range(job.Growth.Faith)),
+        BaseStatCode.Of(job.MainStat),
+        GrowthOf(job.Growth),
+        job.Starting?.MaxHealthPoints,
+        job.Starting?.MaxManaPoints,
         content.SkillsOf(job.Id).Select(ToView).ToList());
+
+    public static JobGrowthView GrowthOf(JobGrowth growth) => new(
+        Range(growth.Strength),
+        Range(growth.Intelligence),
+        Range(growth.Agility),
+        Range(growth.Spirit),
+        Range(growth.MaxHealthPoints),
+        Range(growth.MaxManaPoints));
 
     private JobSkillView ToView(SkillDefinition skill) => new(
         skill.Id,

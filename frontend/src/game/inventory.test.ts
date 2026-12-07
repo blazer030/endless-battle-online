@@ -109,11 +109,8 @@ describe("requirementRows", () => {
     baseStats: {
       strength: 20,
       intelligence: 5,
-      life: 10,
-      vitality: 10,
       agility: 12,
       spirit: 10,
-      faith: 10,
     },
     // 有效數值含裝備加成，需求只比對裸點
     stats: { ...makeCharacter().stats, intelligence: 50 },
@@ -186,9 +183,6 @@ describe("reasonText", () => {
     ["STAT_TOO_LOW:intelligence", "智力不足"],
     ["STAT_TOO_LOW:agility", "敏捷不足"],
     ["STAT_TOO_LOW:spirit", "精神不足"],
-    ["STAT_TOO_LOW:life", "生命不足"],
-    ["STAT_TOO_LOW:vitality", "體質不足"],
-    ["STAT_TOO_LOW:faith", "信仰不足"],
     ["WRONG_STONE_LEVEL", "精鍊石等級不符"],
     ["AT_REFINE_MAX", "已達精鍊上限"],
     ["NOT_REFINE_STONE", "這不是精鍊石"],

@@ -1,5 +1,5 @@
 import { CharacterNameMaxLength, nameLength } from "./names"
-import { AllocationTotalPoints, MinimumAllocation, baseStatsFromAllocation } from "./stats"
+import { AllocationTotalPoints, MinimumAllocation, allocatedStats } from "./stats"
 import type { CreateCharacterCommand, StatAllocation } from "./character"
 
 export const CharacterNameMinLength = 2
@@ -66,10 +66,10 @@ export const isReady = (draft: CreationDraft) =>
 
 // 登記證上的 HP、SP 仍照配點的舊算式；建角畫面改成顯示職業起始值時（stats-seven-to-four 4.1）一起換掉
 export const previewStats = ({ allocation }: CreationDraft) => {
-  const base = baseStatsFromAllocation(allocation)
+  const stats = allocatedStats(allocation)
   return {
-    maxHealthPoints: base.life * 25 + 50,
-    maxManaPoints: (base.intelligence + base.faith) * 3 + 25,
+    maxHealthPoints: stats.life * 25 + 50,
+    maxManaPoints: (stats.intelligence + 10) * 3 + 25,
   }
 }
 

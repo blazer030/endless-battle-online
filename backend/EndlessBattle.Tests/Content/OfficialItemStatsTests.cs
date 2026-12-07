@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Infrastructure.Content;
@@ -10,19 +11,43 @@ public class OfficialItemStatsTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
-    private static bool HasRemovedStat(StatBonus? bonus) => bonus is { } value && (value.Life != 0 || value.Vitality != 0 || value.Faith != 0);
-
-    [Fact]
-    public void OfficialItems_HaveNoLifeVitalityOrFaithBonus()
+    // 能力型別已經沒有生命、體質、信仰；這裡直接掃內容檔，確認被移除的鍵一個都不剩
+    [Theory]
+    [InlineData("items.json", new[] { "life", "vit", "be", "au" })]
+    [InlineData("jobs.json", new[] { "life", "vit", "be", "au" })]
+    [InlineData("monsters.json", new[] { "life", "vit", "be", "au" })]
+    public void OfficialContent_HasNoRemovedStatKeys(string file, string[] removedKeys)
     {
-        Assert.Empty(Content.AllItems.Where(item => HasRemovedStat(item.Bonus)).Select(item => item.Id));
-        Assert.Empty(Content.AllItems
-            .Where(item => item.Stone is { } stone && (HasRemovedStat(stone.Fixed) || HasRemovedStat(stone.Min) || HasRemovedStat(stone.Max)))
-            .Select(item => item.Id));
-        Assert.Empty(Content.AllItems
-            .Where(item => item.Refine is { } refine && (refine.Life is not null || refine.Vitality is not null || refine.Faith is not null))
-            .Select(item => item.Id));
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", file)));
+
+        Assert.Empty(KeysOf(document.RootElement).Where(removedKeys.Contains).Distinct());
     }
+
+    // 技能的能力欄位（stat、basis）不再出現 vitality、faith、charisma
+    [Fact]
+    public void OfficialSkills_HaveNoRemovedStat()
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "skills.json")));
+
+        Assert.Empty(StatValuesOf(document.RootElement).Where(value => value is "vitality" or "faith" or "charisma").Distinct());
+    }
+
+    private static IEnumerable<string> KeysOf(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(property => KeysOf(property.Value).Prepend(property.Name)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(KeysOf),
+        _ => [],
+    };
+
+    private static IEnumerable<string> StatValuesOf(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(property =>
+            property.Name is "stat" or "basis" && property.Value.ValueKind == JsonValueKind.String
+                ? [property.Value.GetString()!]
+                : StatValuesOf(property.Value)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(StatValuesOf),
+        _ => [],
+    };
 
     // item-1384 巨石槌原本是力量 5、智力 13、體質 14、魅力 15、信仰 16、物攻 225
     // item-589 生命魔石LV1 原本是生命 3、HP 上限 15；item-1893 綠精鍊石LV1 原本是生命 2～3

@@ -38,11 +38,8 @@ export const toStatBonus = (value: unknown, path: string): StatBonus => {
   return {
     strength: stat("strength"),
     intelligence: stat("intelligence"),
-    life: stat("life"),
-    vitality: stat("vitality"),
     agility: stat("agility"),
     spirit: stat("spirit"),
-    faith: stat("faith"),
     attack: stat("attack"),
     magicAttack: stat("magicAttack"),
     defense: stat("defense"),
@@ -190,11 +187,8 @@ export const InventoryConverter = {
 const zeroBonus: StatBonus = {
   strength: 0,
   intelligence: 0,
-  life: 0,
-  vitality: 0,
   agility: 0,
   spirit: 0,
-  faith: 0,
   attack: 0,
   magicAttack: 0,
   defense: 0,

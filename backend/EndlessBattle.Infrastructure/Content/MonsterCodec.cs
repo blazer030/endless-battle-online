@@ -53,10 +53,8 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         MagicDefense = entry.Mdf,
         Strength = entry.Str,
         Intelligence = entry.Smart,
-        Vitality = entry.Vit,
         Agility = entry.Agi,
         Spirit = entry.Spirit,
-        Faith = entry.Be,
         Element = ContentFileJson.ToElement(entry.Element, $"怪物 {entry.Id}"),
         JobExperience = entry.JobExp,
         EncounterRate = entry.Meet,
@@ -90,8 +88,6 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Drops = record.Drops.Select(drop => new MonsterDropEntry { ItemId = drop.ItemId, Topr = drop.DropRarity }).ToList(),
         Str = record.Strength,
         Smart = record.Intelligence,
-        Vit = record.Vitality,
-        Be = record.Faith,
         MissionId = record.ExclusiveMissionId,
         Npc = record.IsNpc ? true : null,
         NpcMessage = record.NpcMessage,
@@ -137,10 +133,6 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         public required int Str { get; init; }
 
         public required int Smart { get; init; }
-
-        public required int Vit { get; init; }
-
-        public required int Be { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? MissionId { get; init; }

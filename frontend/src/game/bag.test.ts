@@ -387,10 +387,10 @@ describe("socketGem", () => {
   test.each([
     ["物攻 5", rolled({ attack: 5 }), "red"],
     ["魔防 3", rolled({ magicDefense: 3 }), "white"],
-    ["生命 2、HP 上限 700", rolled({ life: 2, maxHealthPoints: 700 }), "yellow"],
+    ["HP 上限 700、精神 4", rolled({ maxHealthPoints: 700, spirit: 4 }), "yellow"],
     ["敏捷 4、物攻 4 同值照順序", rolled({ agility: 4, attack: 4 }), "red"],
     ["魔攻", rolled({ magicAttack: 1 }), "purple"],
-    ["體質", rolled({ vitality: 2 }), "blue"],
+    ["物防", rolled({ defense: 2 }), "blue"],
     ["精神", rolled({ spirit: 2 }), "green"],
     ["全 0 取第一項", rolled({}), "red"],
   ])("%s", (_, bonus, gem) => {

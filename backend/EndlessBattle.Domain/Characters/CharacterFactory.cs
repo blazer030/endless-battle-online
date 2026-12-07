@@ -47,14 +47,12 @@ public static class CharacterFactory
             Element: command.Element,
             Birth: command.Birth,
             JobId: job.Id,
+            // 生命已移除：分給生命的點數照樣要分完，但不再加到任何能力（過渡，建角改成不配點後整段拿掉）
             Base: new BaseStats(
                 Strength: allocation.Strength + StartingBonus,
                 Intelligence: allocation.Intelligence + StartingBonus,
-                Life: allocation.Life + StartingBonus,
-                Vitality: UnallocatedStatValue,
                 Agility: allocation.Agility + StartingBonus,
-                Spirit: UnallocatedStatValue,
-                Faith: UnallocatedStatValue),
+                Spirit: UnallocatedStatValue),
             HealthPoints: starting.MaxHealthPoints,
             ManaPoints: starting.MaxManaPoints,
             BaseMaxHealthPoints: starting.MaxHealthPoints,

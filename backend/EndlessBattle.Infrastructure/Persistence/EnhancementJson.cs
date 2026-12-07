@@ -36,10 +36,11 @@ internal static class EnhancementJson
         [property: JsonPropertyName("mdf")] int Mdf,
         [property: JsonPropertyName("hpMax")] int HpMax)
     {
+        // 生命、體質、信仰已移除：暫時寫 0、讀取時略過，之後改成照換算表併入新鍵
         public static StoredStatBonus From(StatBonus bonus) => new(
-            bonus.Strength, bonus.Intelligence, bonus.Life, bonus.Vitality, bonus.Agility, bonus.Spirit, bonus.Faith, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints);
+            bonus.Strength, bonus.Intelligence, 0, 0, bonus.Agility, bonus.Spirit, 0, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints);
 
-        public StatBonus ToDomain() => new(Str, Smart, Life, Vit, Agi, Au, Be, At, Mat, Df, Mdf, HpMax);
+        public StatBonus ToDomain() => new(Str, Smart, Agi, Au, At, Mat, Df, Mdf, HpMax);
     }
 
     private sealed record StoredSocket(

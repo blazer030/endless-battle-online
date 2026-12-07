@@ -252,18 +252,15 @@ test("EmptySlot_DoesNothing", async () => {
   expect(screen.getByRole("tab", { name: "武器" })).toHaveAttribute("aria-selected", "true")
 })
 
-// 規格 bag-screen「Stats panel and previews」：13 個數值等於角色回應的 stats
+// 規格 bag-screen「Stats panel and previews」：10 個數值等於角色回應的 stats
 test("StatsPanel_ShowsTheCharacterStats", async () => {
   await renderBag()
 
   const expected: [string, string][] = [
     ["力量", "20"],
     ["智力", "9"],
-    ["生命", "14"],
-    ["體質", "18"],
     ["敏捷", "12"],
     ["精神", "9"],
-    ["信仰", "8"],
     ["物攻", "28"],
     ["魔攻", "9"],
     ["物防", "0"],

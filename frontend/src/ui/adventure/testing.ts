@@ -117,11 +117,8 @@ export const levelUp = (overrides: Partial<LevelUpEvent> = {}): LevelUpEvent => 
   growth: {
     strength: 2,
     intelligence: 1,
-    life: 1,
-    vitality: 1,
     agility: 1,
     spirit: 0,
-    faith: 0,
   },
   maxHealthPointsGrowth: 0,
   maxManaPointsGrowth: 0,

@@ -27,11 +27,8 @@ export const toBaseStats = (value: unknown, path: string): BaseStats => {
   return {
     strength: parseNumber(dto.strength, `${path}.strength`),
     intelligence: parseNumber(dto.intelligence, `${path}.intelligence`),
-    life: parseNumber(dto.life, `${path}.life`),
-    vitality: parseNumber(dto.vitality, `${path}.vitality`),
     agility: parseNumber(dto.agility, `${path}.agility`),
     spirit: parseNumber(dto.spirit, `${path}.spirit`),
-    faith: parseNumber(dto.faith, `${path}.faith`),
   }
 }
 

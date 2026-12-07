@@ -40,8 +40,8 @@ public class SocketTests
         Assert.Equal(["HOLE_OCCUPIED"], Socket.CheckInsert(equipment, Sword, 1, Attack));
     }
 
-    // 隨機魔石在鑲嵌當下依 Str、Smart、Life、Vit、Agi、Au、Be、At、Mat、Df、Mdf、HpMax 的順序各擲一次 rand(min, max)，
-    // 結果寫進孔位後固定；前 7 項與 Df、Mdf 範圍是 [0, 0]
+    // 隨機魔石在鑲嵌當下依力量、智力、敏捷、精神、物攻、魔攻、物防、魔防、HP 上限的順序各擲一次 rand(min, max)，
+    // 結果寫進孔位後固定；前 4 項與物防、魔防範圍是 [0, 0]
     [Fact]
     public void Socket_RandomStoneRollsOnce()
     {
@@ -54,7 +54,7 @@ public class SocketTests
                 StatBonus.Zero with { Attack = 10, MagicAttack = 10, MaxHealthPoints = 50 }),
         };
         var equipment = Equipment();
-        double[] zeros = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        double[] zeros = [0.0, 0.0, 0.0, 0.0];
         var random = new ScriptedRandom(0.0, [.. zeros, 0.65, 0.25, 0.0, 0.0, 20.5 / 41]);
 
         var outcome = Socket.Insert(equipment, 2, chaos, random);
@@ -62,7 +62,7 @@ public class SocketTests
         var rolled = StatBonus.Zero with { Attack = 7, MagicAttack = 3, MaxHealthPoints = 30 };
         Assert.Equal(new SocketedStone(2, "chaos-stone", rolled), outcome.Socket);
         Assert.Equal([outcome.Socket], outcome.Entry.Sockets);
-        Assert.Equal(12, random.Consumed);
+        Assert.Equal(9, random.Consumed);
         Assert.Empty(equipment.Sockets);
     }
 

@@ -16,7 +16,7 @@ public class CharacterFactoryTests
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private static readonly StatRange Flat = new(1, 1);
-    private static readonly JobGrowth Growth = new(Flat, Flat, Flat, Flat, Flat, Flat, Flat, Flat, Flat);
+    private static readonly JobGrowth Growth = new(Flat, Flat, Flat, Flat, Flat, Flat);
     private static readonly JobDefinition Warrior = new("warrior", "戰士", 1, null, 1, 0, [], BaseStat.Strength, Growth, new JobStartingValues(350, 60));
     private static readonly JobDefinition Berserker = new("berserker", "狂戰士", 2, "warrior", 30, 3500, [new StatRequirement(BaseStat.Strength, 60)], BaseStat.Strength, Growth, null);
 
@@ -35,7 +35,7 @@ public class CharacterFactoryTests
     {
         var character = Create(Command());
 
-        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 12, Life: 13, Vitality: 10, Agility: 11, Spirit: 10, Faith: 10), character.Base);
+        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 12, Agility: 11, Spirit: 10), character.Base);
         Assert.Equal(2000, character.Money);
         Assert.Equal(1, character.Level);
         Assert.Equal(1000, character.NextLevelExperience);
@@ -146,7 +146,7 @@ public class CharacterFactoryTests
         var combatant = CombatBridge.ToCombatant(character);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 12, MagicAttack: 12, Defense: 0, MagicDefense: 0, Agility: 12, Spirit: 10, Element: 1, Strength: 12, Intelligence: 12, Vitality: 10, Faith: 10, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 12, MagicAttack: 12, Defense: 0, MagicDefense: 0, Agility: 12, Spirit: 10, Element: 1, Strength: 12, Intelligence: 12, Level: 1),
             combatant);
     }
 
@@ -156,12 +156,12 @@ public class CharacterFactoryTests
     {
         var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now);
         var bonus = new EquipmentBonus(new StatBonus(
-            Strength: 2, Intelligence: 1, Life: 4, Vitality: 3, Agility: 5, Spirit: 6, Faith: 2, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
+            Strength: 2, Intelligence: 1, Agility: 5, Spirit: 6, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
 
         var combatant = CombatBridge.ToCombatant(character, bonus);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, Attack: 42, MagicAttack: 20, Defense: 9, MagicDefense: 11, Agility: 17, Spirit: 16, Element: 1, Strength: 14, Intelligence: 13, Vitality: 13, Faith: 12, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, Attack: 42, MagicAttack: 20, Defense: 9, MagicDefense: 11, Agility: 17, Spirit: 16, Element: 1, Strength: 14, Intelligence: 13, Level: 1),
             combatant);
     }
 

@@ -26,10 +26,8 @@ export type SkillStat = (typeof skillStatChoices)[number]
 export const skillBases = [
   "Strength",
   "Intelligence",
-  "Vitality",
   "Agility",
   "Spirit",
-  "Faith",
   "Level",
   "Attack",
   "MagicAttack",

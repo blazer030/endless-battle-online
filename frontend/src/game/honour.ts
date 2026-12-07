@@ -262,11 +262,8 @@ export const slotLine = (item: HonourItemDetail) =>
 const bonusOrder: (keyof StatBonus)[] = [
   "strength",
   "intelligence",
-  "life",
-  "vitality",
   "agility",
   "spirit",
-  "faith",
   "attack",
   "magicAttack",
   "defense",

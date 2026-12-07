@@ -123,7 +123,7 @@ describe("skills", () => {
     expect(jobReasonText("SAME_JOB")).toBe("已是目前職業")
     expect(jobReasonText("LEVEL_TOO_LOW")).toBe("等級不足")
     expect(jobReasonText("PARENT_PROFICIENCY_TOO_LOW")).toBe("前置職業熟練度不足")
-    expect(jobReasonText("STAT_TOO_LOW:vitality")).toBe("體質不足")
+    expect(jobReasonText("STAT_TOO_LOW:spirit")).toBe("精神不足")
     expect(slotFailureText(["DUPLICATE_SKILL"])).toBe("同一技能不能裝在兩個欄位")
     expect(slotFailureText(["ACTIVE_IN_PASSIVE_SLOT"])).toBe("被動欄只能放被動技能")
   })

@@ -26,12 +26,12 @@ public class JsonGameContentTests
 
         var slime = content.GetMonster("monster-1");
         Assert.Equal(
-            (32, 100, 19, 15, 8, 5, 2, 10, 12, 10, 6, 10),
-            (slime.HealthPoints, slime.ManaPoints, slime.Attack, slime.MagicAttack, slime.Defense, slime.MagicDefense, slime.Agility, slime.Spirit, slime.Strength, slime.Intelligence, slime.Vitality, slime.Faith));
+            (32, 100, 19, 15, 8, 5, 2, 10, 12, 10),
+            (slime.HealthPoints, slime.ManaPoints, slime.Attack, slime.MagicAttack, slime.Defense, slime.MagicDefense, slime.Agility, slime.Spirit, slime.Strength, slime.Intelligence));
         Assert.Equal(1L, slime.JobExperience);
 
         var staff = content.GetItem("item-6");
-        Assert.Equal(new StatBonus(0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0), staff.Bonus);
+        Assert.Equal(new StatBonus(0, 0, 0, 0, 0, 18, 0, 0), staff.Bonus);
         Assert.Equal(new EquipmentRequirement(8, 8, 8, 0), staff.Requires);
 
         var lifeStone = content.GetItem("item-589").Stone!;
@@ -50,7 +50,7 @@ public class JsonGameContentTests
     private const string ValidMonsters = $$"""{ "monsters": [{{ValidMonster}}] }""";
 
     private const string ValidGrowth =
-        """{ "str": [2, 3], "smart": [0, 1], "life": [1, 2], "vit": [1, 2], "agi": [1, 2], "spirit": [0, 1], "be": [0, 1], "hp": [40, 60], "sp": [2, 4] }""";
+        """{ "str": [2, 3], "smart": [0, 1], "agi": [1, 2], "spirit": [0, 1], "hp": [40, 60], "sp": [2, 4] }""";
 
     private const string ValidWarrior =
         $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }""";
@@ -101,7 +101,7 @@ public class JsonGameContentTests
         { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }] }""", "gambler" },
         { $$"""{ "jobs": [{{ValidWarrior}}, {{ValidWarrior}}] }""", "warrior" },
         { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}} }] }""", "rootless" },
-        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"be\": [0, 1]", "\"be\": [-1, 1]")}}, "start": { "hp": 350, "sp": 60 } }] }""", "drained" },
+        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "hp": 350, "sp": 60 } }] }""", "drained" },
     };
 
     [Fact]
@@ -262,6 +262,41 @@ public class JsonGameContentTests
     [MemberData(nameof(ContentWithTheKeyAu))]
     public void Content_WithTheKeyAu_FailsToLoad(string monster, string job, string item, string offendingId) =>
         AssertLoadRejects($$"""{ "monsters": [{{monster}}] }""", $$"""{ "jobs": [{{job}}] }""", offendingId, itemsJson: $$"""{ "items": [{{item}}] }""");
+
+    // 規格「A removed key is refused」：生命、體質、信仰（道具、職業、怪物）與技能的 vitality、faith、charisma 都載入失敗並指出是哪一筆
+    public static TheoryData<string, string, string, string> ContentWithARemovedStatKey => new()
+    {
+        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"at\": 8 }", "\"bonus\": { \"at\": 8, \"vit\": 3 }"), "blade" },
+        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"at\": 8 }", "\"bonus\": { \"life\": 2 }"), "blade" },
+        { ValidMonster, ValidWarrior, ValidRefineStone.Replace("\"at\": [1, 2]", "\"be\": [1, 2]"), "whetstone" },
+        { ValidMonster, ValidWarrior, ValidStone.Replace("\"fixed\": { \"at\": 5 }", "\"fixed\": { \"life\": 5 }"), "gem" },
+        { ValidMonster, ValidWarrior.Replace("\"agi\": [1, 2],", "\"agi\": [1, 2], \"life\": [1, 2],"), ValidItem, "warrior" },
+        { ValidMonster, ValidWarrior.Replace("\"agi\": [1, 2],", "\"agi\": [1, 2], \"be\": [0, 1],"), ValidItem, "warrior" },
+        { ValidMonster, ValidWarrior.Replace("\"mainStat\": \"str\"", "\"mainStat\": \"vit\""), ValidItem, "warrior" },
+        { ValidMonster.Replace("\"agi\": 9,", "\"agi\": 9, \"vit\": 7,"), ValidWarrior, ValidItem, "sprite" },
+        { ValidMonster.Replace("\"agi\": 9,", "\"agi\": 9, \"be\": 5,"), ValidWarrior, ValidItem, "sprite" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ContentWithARemovedStatKey))]
+    public void Content_WithARemovedStatKey_FailsToLoad(string monster, string job, string item, string offendingId) =>
+        AssertLoadRejects($$"""{ "monsters": [{{monster}}] }""", $$"""{ "jobs": [{{job}}] }""", offendingId, itemsJson: $$"""{ "items": [{{item}}] }""");
+
+    [Theory]
+    [InlineData("stat", "vitality")]
+    [InlineData("stat", "faith")]
+    [InlineData("stat", "charisma")]
+    [InlineData("basis", "vitality")]
+    [InlineData("basis", "faith")]
+    [InlineData("basis", "charisma")]
+    public void Skill_WithARemovedStat_FailsToLoad(string field, string stat)
+    {
+        var effects = field == "stat"
+            ? $$"""[{ "kind": "StatChange", "target": "Caster", "stat": "{{stat}}", "percent": 1, "rounds": 3 }]"""
+            : $$"""[{ "kind": "BonusDamage", "attackKind": "Any", "scaling": [{ "basis": "{{stat}}", "ratio": 0.1 }], "rounds": 1 }]""";
+
+        AssertSkillsRejected(ComposedSkillJson("removed-stat-skill", 1, ComposedLevel(1, ChanceForty, effects)), "removed-stat-skill");
+    }
 
     [Fact]
     public void Job_WithoutStartingValues_FailsToLoad() =>

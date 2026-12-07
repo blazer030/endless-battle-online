@@ -23,7 +23,7 @@ public class InnTests
             HealthPoints = 30,
             ManaPoints = 3,
             Money = money,
-            Base = new BaseStats(Strength: 12, Intelligence: 12, Life: 38, Vitality: 10, Agility: 12, Spirit: 10, Faith: 10),
+            Base = new BaseStats(Strength: 12, Intelligence: 12, Agility: 12, Spirit: 10),
         };
 
     private static CharacterBuff Elixir(BuffKind kind, double multiplier) =>

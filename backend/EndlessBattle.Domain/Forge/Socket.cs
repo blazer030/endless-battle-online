@@ -73,15 +73,12 @@ public static class Socket
 
     private static bool InRange(InventoryEntry equipment, int hole) => hole >= 1 && hole <= Math.Min(equipment.Holes, MaxHoles);
 
-    // 固定魔石不擲骰；隨機魔石依 StatBonus 的欄位順序（Strength…Faith、Attack、MagicAttack、Defense、MagicDefense、MaxHealthPoints）各擲一次，範圍 [0, 0] 也照擲
+    // 固定魔石不擲骰；隨機魔石依 StatBonus 的欄位順序（Strength、Intelligence、Agility、Spirit、Attack、MagicAttack、Defense、MagicDefense、MaxHealthPoints）各擲一次，範圍 [0, 0] 也照擲
     private static StatBonus Roll(StatBonus min, StatBonus max, IRandomSource random) => new(
         PhpRandom.Between(random, min.Strength, max.Strength),
         PhpRandom.Between(random, min.Intelligence, max.Intelligence),
-        PhpRandom.Between(random, min.Life, max.Life),
-        PhpRandom.Between(random, min.Vitality, max.Vitality),
         PhpRandom.Between(random, min.Agility, max.Agility),
         PhpRandom.Between(random, min.Spirit, max.Spirit),
-        PhpRandom.Between(random, min.Faith, max.Faith),
         PhpRandom.Between(random, min.Attack, max.Attack),
         PhpRandom.Between(random, min.MagicAttack, max.MagicAttack),
         PhpRandom.Between(random, min.Defense, max.Defense),

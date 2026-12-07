@@ -83,15 +83,9 @@ public sealed record ItemStatsRecord
 
     public required int Intelligence { get; init; }
 
-    public required int Life { get; init; }
-
-    public required int Vitality { get; init; }
-
     public required int Agility { get; init; }
 
     public required int Spirit { get; init; }
-
-    public required int Faith { get; init; }
 
     public required int Attack { get; init; }
 
@@ -145,19 +139,11 @@ public sealed record ItemRefineRecord
     public ContentRange? Intelligence { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ContentRange? Life { get; init; }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ContentRange? Vitality { get; init; }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentRange? Agility { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentRange? Spirit { get; init; }
 
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ContentRange? Faith { get; init; }
 }
 
 // 隨機的魔石有 minimum 與 maximum，其他有 fixed

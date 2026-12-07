@@ -4,11 +4,8 @@ import type { CharacterStats } from "../../game/character"
 const abilityRows: [keyof CharacterStats, string][] = [
   ["strength", "力量"],
   ["intelligence", "智力"],
-  ["life", "生命"],
-  ["vitality", "體質"],
   ["agility", "敏捷"],
   ["spirit", "精神"],
-  ["faith", "信仰"],
 ]
 
 const combatRows: [keyof CharacterStats, string][] = [

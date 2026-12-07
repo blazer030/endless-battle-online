@@ -42,10 +42,10 @@ const lastPut = (calls: FetchCall[]) =>
 
 describe("JobConverter", () => {
   it("reports the path of a missing growth value", () => {
-    const dto = jobDto({ growth: { ...jobDto().growth, life: { minimum: 1 } as never } })
+    const dto = jobDto({ growth: { ...jobDto().growth, agility: { minimum: 1 } as never } })
 
     expect(() => JobConverter.toVo(dto, "jobs[0]")).toThrow(ContentParseError)
-    expect(() => JobConverter.toVo(dto, "jobs[0]")).toThrow("jobs[0].growth.life.maximum")
+    expect(() => JobConverter.toVo(dto, "jobs[0]")).toThrow("jobs[0].growth.agility.maximum")
   })
 
   it("keeps every field through toVo and toDto", () => {

@@ -98,7 +98,7 @@ const magicStone = (inventoryId: number, itemId: string, name: string, fixed: St
     contentOrder: 800 + inventoryId,
   })
 export const damageStone = magicStone(40, "item-801", "傷害魔石", bonusOf({ attack: 12 }))
-export const lifeStone = magicStone(41, "item-802", "生命魔石", bonusOf({ life: 30 }))
+export const spiritStone = magicStone(41, "item-802", "精神魔石", bonusOf({ spirit: 30 }))
 const tool = (inventoryId: number, itemId: string, name: string, quantity: number) =>
   makeItem({ inventoryId, itemId, name, category: "Material", quantity, refineMax: 0 })
 export const remover = (quantity: number) =>

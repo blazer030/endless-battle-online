@@ -268,11 +268,8 @@ public sealed class BalanceReportService
         return new BaseStats(
             Strength: start.Strength + Expected(growth.Strength, levelsGained),
             Intelligence: start.Intelligence + Expected(growth.Intelligence, levelsGained),
-            Life: start.Life + Expected(growth.Life, levelsGained),
-            Vitality: start.Vitality + Expected(growth.Vitality, levelsGained),
             Agility: start.Agility + Expected(growth.Agility, levelsGained),
-            Spirit: start.Spirit + Expected(growth.Spirit, levelsGained),
-            Faith: start.Faith + Expected(growth.Faith, levelsGained));
+            Spirit: start.Spirit + Expected(growth.Spirit, levelsGained));
     }
 
     private static int Expected(StatRange range, int levelsGained) => levelsGained * (range.Minimum + range.Maximum) / 2;

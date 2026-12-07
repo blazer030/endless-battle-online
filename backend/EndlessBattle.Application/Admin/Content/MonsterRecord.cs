@@ -26,13 +26,9 @@ public sealed record MonsterRecord : IContentRecord
 
     public required int Intelligence { get; init; }
 
-    public required int Vitality { get; init; }
-
     public required int Agility { get; init; }
 
     public required int Spirit { get; init; }
-
-    public required int Faith { get; init; }
 
     public required ContentElement Element { get; init; }
 

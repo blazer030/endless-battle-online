@@ -38,20 +38,14 @@ public static class LevelUp
     private static BaseStats RollGrowth(JobGrowth growth, IRandomSource random) => new(
         Strength: Roll(growth.Strength, random),
         Intelligence: Roll(growth.Intelligence, random),
-        Life: Roll(growth.Life, random),
-        Vitality: Roll(growth.Vitality, random),
         Agility: Roll(growth.Agility, random),
-        Spirit: Roll(growth.Spirit, random),
-        Faith: Roll(growth.Faith, random));
+        Spirit: Roll(growth.Spirit, random));
 
     private static int Roll(StatRange range, IRandomSource random) => PhpRandom.Between(random, range.Minimum, range.Maximum);
 
     private static BaseStats Add(BaseStats stats, BaseStats growth) => new(
         stats.Strength + growth.Strength,
         stats.Intelligence + growth.Intelligence,
-        stats.Life + growth.Life,
-        stats.Vitality + growth.Vitality,
         stats.Agility + growth.Agility,
-        stats.Spirit + growth.Spirit,
-        stats.Faith + growth.Faith);
+        stats.Spirit + growth.Spirit);
 }

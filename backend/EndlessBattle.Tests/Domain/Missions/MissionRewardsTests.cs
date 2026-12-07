@@ -17,7 +17,7 @@ public class MissionRewardsTests
     private static readonly StatRange One = new(1, 1);
 
     private static readonly JobDefinition Warrior =
-        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength, new JobGrowth(One, One, One, One, One, One, One, One, One), Starting: null);
+        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength, new JobGrowth(One, One, One, One, One, One), Starting: null);
 
     private static readonly Dictionary<string, ItemDefinition> Items = new[]
     {
@@ -135,19 +135,19 @@ public class MissionRewardsTests
         Assert.Equal(4, random.Consumed);
     }
 
-    // 900 + 190 > 1000 升一級：先擲 7 個能力與 HP、SP 上限共 9 個成長（0.95，範圍都是 1～1），再擲寵物 at／mt／def 與個性（fallback 0.0 → 1 × 等級 2 = 2）。
+    // 900 + 190 > 1000 升一級：先擲 4 個能力與 HP、SP 上限共 6 個成長（0.95，範圍都是 1～1），再擲寵物 at／mt／def 與個性（fallback 0.0 → 1 × 等級 2 = 2）。
     // 順序反過來的話寵物會拿到 0.95 → rand(1,10) = 10
     [Fact]
     public void Reward_RollsLevelUpBeforePetStats()
     {
-        var random = new ScriptedRandom(0.0, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95);
+        var random = new ScriptedRandom(0.0, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95);
 
         var outcome = Apply(Hero with { Experience = 900 }, Objective(level: 1, money: 0, pet: new PetReward("test-wolf", 2)), random: random);
 
         Assert.Equal(1, outcome.LevelsGained);
         var pet = outcome.NewPet!;
         Assert.Equal((2, 2, 2, PetPersonality.Aggressive), (pet.Attack, pet.Magic, pet.Defense, pet.Personality));
-        Assert.Equal(13, random.Consumed);
+        Assert.Equal(10, random.Consumed);
     }
 
     [Fact]

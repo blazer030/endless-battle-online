@@ -6,11 +6,8 @@ import { ParseError } from "./parse"
 const growth = {
   strength: 2,
   intelligence: 0,
-  life: 1,
-  vitality: 1,
   agility: 1,
   spirit: 0,
-  faith: 0,
 }
 
 // 每種事件各一個，欄位照 API 回應

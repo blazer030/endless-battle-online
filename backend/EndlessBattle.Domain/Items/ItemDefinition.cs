@@ -6,37 +6,28 @@ namespace EndlessBattle.Domain.Items;
 public sealed record StatBonus(
     int Strength,
     int Intelligence,
-    int Life,
-    int Vitality,
     int Agility,
     int Spirit,
-    int Faith,
     int Attack,
     int MagicAttack,
     int Defense,
     int MagicDefense,
     int MaxHealthPoints = 0)
 {
-    public static StatBonus Zero { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    public static StatBonus Zero { get; } = new(0, 0, 0, 0, 0, 0, 0, 0);
 
-    // 只加七項能力
+    // 只加四項能力
     public BaseStats AddTo(BaseStats stats) => new(
         Strength: stats.Strength + Strength,
         Intelligence: stats.Intelligence + Intelligence,
-        Life: stats.Life + Life,
-        Vitality: stats.Vitality + Vitality,
         Agility: stats.Agility + Agility,
-        Spirit: stats.Spirit + Spirit,
-        Faith: stats.Faith + Faith);
+        Spirit: stats.Spirit + Spirit);
 
     public static StatBonus operator +(StatBonus left, StatBonus right) => new(
         left.Strength + right.Strength,
         left.Intelligence + right.Intelligence,
-        left.Life + right.Life,
-        left.Vitality + right.Vitality,
         left.Agility + right.Agility,
         left.Spirit + right.Spirit,
-        left.Faith + right.Faith,
         left.Attack + right.Attack,
         left.MagicAttack + right.MagicAttack,
         left.Defense + right.Defense,
@@ -60,11 +51,8 @@ public sealed record RefineStoneSpec(
     StatRange? MagicDefense,
     StatRange? Strength,
     StatRange? Intelligence,
-    StatRange? Life,
-    StatRange? Vitality,
     StatRange? Agility,
     StatRange? Spirit,
-    StatRange? Faith,
     StatRange? MaxHealthPoints = null);
 
 // 固定魔石取 Fixed；隨機魔石鑲嵌當下各能力在 [Min, Max] 擲骰。BoxClass 1～3 是魔石寶箱的等級，0 不會從寶箱出現

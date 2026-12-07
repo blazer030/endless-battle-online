@@ -16,7 +16,7 @@ public class StoneMergeTests
     private static ItemDefinition Stone(int kind, int level) =>
         TestItems.Item($"kind{kind}-refine-stone-{level}", ItemCategory.RefineStone) with
         {
-            Refine = new RefineStoneSpec(level, kind, null, null, null, null, null, null, null, null, null, null, null),
+            Refine = new RefineStoneSpec(level, kind, null, null, null, null, null, null, null, null),
         };
 
     private static ItemDefinition? Find(int kind, int level) =>

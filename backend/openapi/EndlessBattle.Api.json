@@ -1791,11 +1791,8 @@
         "required": [
           "strength",
           "intelligence",
-          "life",
-          "vitality",
           "agility",
-          "spirit",
-          "faith"
+          "spirit"
         ],
         "type": "object",
         "properties": {
@@ -1807,23 +1804,11 @@
             "type": "integer",
             "format": "int32"
           },
-          "life": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "vitality": {
-            "type": "integer",
-            "format": "int32"
-          },
           "agility": {
             "type": "integer",
             "format": "int32"
           },
           "spirit": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "faith": {
             "type": "integer",
             "format": "int32"
           }
@@ -3839,11 +3824,10 @@
         "required": [
           "strength",
           "intelligence",
-          "life",
-          "vitality",
           "agility",
           "spirit",
-          "faith"
+          "maxHealthPoints",
+          "maxManaPoints"
         ],
         "type": "object",
         "properties": {
@@ -3853,19 +3837,16 @@
           "intelligence": {
             "$ref": "#/components/schemas/GrowthRangeResponse"
           },
-          "life": {
-            "$ref": "#/components/schemas/GrowthRangeResponse"
-          },
-          "vitality": {
-            "$ref": "#/components/schemas/GrowthRangeResponse"
-          },
           "agility": {
             "$ref": "#/components/schemas/GrowthRangeResponse"
           },
           "spirit": {
             "$ref": "#/components/schemas/GrowthRangeResponse"
           },
-          "faith": {
+          "maxHealthPoints": {
+            "$ref": "#/components/schemas/GrowthRangeResponse"
+          },
+          "maxManaPoints": {
             "$ref": "#/components/schemas/GrowthRangeResponse"
           }
         }
@@ -3882,7 +3863,10 @@
           "proficiencyRequired",
           "parentProficiencyMet",
           "statRequirements",
+          "mainStat",
           "growth",
+          "startingHealthPoints",
+          "startingManaPoints",
           "current",
           "proficiencyPercent",
           "eligible",
@@ -3933,8 +3917,25 @@
               "$ref": "#/components/schemas/JobStatCheckResponse"
             }
           },
+          "mainStat": {
+            "type": "string"
+          },
           "growth": {
             "$ref": "#/components/schemas/JobGrowthResponse"
+          },
+          "startingHealthPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startingManaPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "current": {
             "type": "boolean"
@@ -5606,7 +5607,10 @@
           "unlockLevel",
           "proficiencyRequired",
           "statRequirements",
+          "mainStat",
           "growth",
+          "startingHealthPoints",
+          "startingManaPoints",
           "skills"
         ],
         "type": "object",
@@ -5641,8 +5645,25 @@
               "$ref": "#/components/schemas/JobStatRequirementResponse"
             }
           },
+          "mainStat": {
+            "type": "string"
+          },
           "growth": {
             "$ref": "#/components/schemas/JobGrowthResponse"
+          },
+          "startingHealthPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startingManaPoints": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "skills": {
             "type": "array",
@@ -6372,11 +6393,8 @@
         "required": [
           "strength",
           "intelligence",
-          "life",
-          "vitality",
           "agility",
           "spirit",
-          "faith",
           "attack",
           "magicAttack",
           "defense",
@@ -6393,23 +6411,11 @@
             "type": "integer",
             "format": "int32"
           },
-          "life": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "vitality": {
-            "type": "integer",
-            "format": "int32"
-          },
           "agility": {
             "type": "integer",
             "format": "int32"
           },
           "spirit": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "faith": {
             "type": "integer",
             "format": "int32"
           },
@@ -6439,11 +6445,8 @@
         "required": [
           "strength",
           "intelligence",
-          "life",
-          "vitality",
           "agility",
           "spirit",
-          "faith",
           "attack",
           "magicAttack",
           "defense",
@@ -6461,23 +6464,11 @@
             "type": "integer",
             "format": "int32"
           },
-          "life": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "vitality": {
-            "type": "integer",
-            "format": "int32"
-          },
           "agility": {
             "type": "integer",
             "format": "int32"
           },
           "spirit": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "faith": {
             "type": "integer",
             "format": "int32"
           },

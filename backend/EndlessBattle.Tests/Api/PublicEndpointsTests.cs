@@ -93,7 +93,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, jobs[0].GetProperty("parentId").ValueKind);
     }
 
-    // TestContent 測試戰士：str [2,3]、smart [0,1]、life [1,2]、vit [1,2]、agi [1,2]、au [0,1]、be [0,1]
+    // TestContent 測試戰士：str [2,3]、smart [0,1]、agi [1,2]、spirit [0,1]、hp [40,60]、sp [2,4]
     [Fact]
     public async Task PublicJobs_GrowthUsesFullStatNames()
     {
@@ -103,8 +103,29 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
 
         var growth = jobs.EnumerateArray().First().GetProperty("growth");
         Assert.Equal(
-            ["strength 2-3", "intelligence 0-1", "life 1-2", "vitality 1-2", "agility 1-2", "spirit 0-1", "faith 0-1"],
+            ["strength 2-3", "intelligence 0-1", "agility 1-2", "spirit 0-1", "maxHealthPoints 40-60", "maxManaPoints 2-4"],
             growth.EnumerateObject().Select(stat => $"{stat.Name} {stat.Value.GetProperty("minimum").GetInt32()}-{stat.Value.GetProperty("maximum").GetInt32()}"));
+    }
+
+    // 規格 Scenario「Job carries its main stat, growth and starting values」（正式內容）
+    [Fact]
+    public async Task PublicJobs_CarryMainStatGrowthAndStartingValues()
+    {
+        await using var official = new EndlessBattleApiFactory(database);
+        var factory = official.WithWebHostBuilder(builder =>
+            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+
+        var jobs = (await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken)).EnumerateArray().ToList();
+
+        var warrior = jobs.Single(job => job.GetProperty("id").GetString() == "job-6");
+        string Range(JsonElement range) => $"{range.GetProperty("minimum").GetInt32()}-{range.GetProperty("maximum").GetInt32()}";
+        var growth = warrior.GetProperty("growth");
+        Assert.Equal("strength", warrior.GetProperty("mainStat").GetString());
+        Assert.Equal(("2-3", "40-60", "2-4"), (Range(growth.GetProperty("strength")), Range(growth.GetProperty("maxHealthPoints")), Range(growth.GetProperty("maxManaPoints"))));
+        Assert.Equal((350, 60), (warrior.GetProperty("startingHealthPoints").GetInt32(), warrior.GetProperty("startingManaPoints").GetInt32()));
+        var berserker = jobs.Single(job => job.GetProperty("id").GetString() == "job-10");
+        Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingHealthPoints").ValueKind);
+        Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingManaPoints").ValueKind);
     }
 
     [Fact]

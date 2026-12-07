@@ -43,11 +43,8 @@ function levelUp(atSeconds: number, newLevel: number): BattleEvent {
     growth: {
       strength: 1,
       intelligence: 0,
-      life: 0,
-      vitality: 0,
       agility: 0,
       spirit: 0,
-      faith: 0,
     },
     maxHealthPointsGrowth: 0,
     maxManaPointsGrowth: 0,

@@ -13,11 +13,8 @@ export type StatsBase = Pick<CharacterVo, "baseStats" | "baseMaxHealthPoints" | 
 const bonusKeys = [
   "strength",
   "intelligence",
-  "life",
-  "vitality",
   "agility",
   "spirit",
-  "faith",
   "attack",
   "magicAttack",
   "defense",
@@ -43,11 +40,8 @@ const statsFrom = (
   const effective: BaseStats = {
     strength: base.strength + bonus.strength,
     intelligence: base.intelligence + bonus.intelligence,
-    life: base.life + bonus.life,
-    vitality: base.vitality + bonus.vitality,
     agility: base.agility + bonus.agility,
     spirit: base.spirit + bonus.spirit,
-    faith: base.faith + bonus.faith,
   }
   return {
     ...effective,

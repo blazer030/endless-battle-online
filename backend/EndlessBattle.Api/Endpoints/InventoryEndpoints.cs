@@ -116,11 +116,8 @@ public static class InventoryEndpoints
             ("maxHealthPoints", refine.MaxHealthPoints),
             ("strength", refine.Strength),
             ("intelligence", refine.Intelligence),
-            ("life", refine.Life),
-            ("vitality", refine.Vitality),
             ("agility", refine.Agility),
             ("spirit", refine.Spirit),
-            ("faith", refine.Faith),
         }
         .SelectMany(pair => pair.Range is { } range ? [new RefineRangeResponse(pair.Stat, range.Minimum, range.Maximum)] : Array.Empty<RefineRangeResponse>())
         .ToList();

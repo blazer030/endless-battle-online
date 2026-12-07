@@ -54,11 +54,8 @@ public static class Refine
     private static StatBonus Roll(RefineStoneSpec spec, IRandomSource random) => new(
         Roll(spec.Strength, random),
         Roll(spec.Intelligence, random),
-        Roll(spec.Life, random),
-        Roll(spec.Vitality, random),
         Roll(spec.Agility, random),
         Roll(spec.Spirit, random),
-        Roll(spec.Faith, random),
         Roll(spec.Attack, random),
         Roll(spec.MagicAttack, random),
         Roll(spec.Defense, random),

@@ -11,10 +11,8 @@ export const skillTimingLabels: Record<SkillTiming, string> = {
 export const skillBasisLabels: Record<SkillBasis, string> = {
   Strength: "力量",
   Intelligence: "智力",
-  Vitality: "體質",
   Agility: "敏捷",
   Spirit: "精神",
-  Faith: "信仰",
   Level: "等級",
   Attack: "攻擊",
   MagicAttack: "魔攻",

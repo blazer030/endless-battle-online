@@ -21,7 +21,7 @@ public class MercenarySimulatorTests
 
     private static readonly JobDefinition Warrior = new(
         "warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength,
-        new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(1, 2), new(1, 2), new(0, 1), new(0, 1), new(40, 60), new(2, 4)), Starting: null);
+        new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null);
 
     private static readonly MercenaryDefinition Full = new("test", "測試傭兵", Price: 100, Fights: 10, MoneyPercent: 100, DropPercent: 100, ExperiencePercent: 100, DeathCost: 2);
 
@@ -102,7 +102,7 @@ public class MercenarySimulatorTests
     [Fact]
     public void Mercenary_LossesCostDeathCost()
     {
-        var weak = Hero() with { Base = new BaseStats(1, 1, 1, 1, 1, 1, 1) };
+        var weak = Hero() with { Base = new BaseStats(1, 1, 1, 1) };
         var brute = Monster("brute", hp: 60, at: 40, df: 1000);
 
         var run = Run(weak, Contract(10, Now.AddSeconds(-200)), monsters: [brute]);
@@ -265,7 +265,7 @@ public class MercenarySimulatorTests
 
         Assert.Equal(1, run.LevelsGained);
         Assert.Equal((2, 145L), (run.Character.Level, run.Character.Experience));
-        Assert.Equal(new BaseStats(14, 12, 13, 11, 13, 10, 10), run.Character.Base);
+        Assert.Equal(new BaseStats(14, 12, 13, 10), run.Character.Base);
     }
 
     // rock 對 Vit 1000 的角色：雙方每下 1 點，沒有寵物時 40 回合超限。
@@ -273,7 +273,7 @@ public class MercenarySimulatorTests
     [Fact]
     public void Mercenary_CarriedPetJoins()
     {
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 } };
+        var tough = Hero();
         var rock = Monster("rock", hp: 60, at: 40, df: 1000);
         var pet = TestPets.Create(attack: 5000, defense: 5000, spirit: 255, intimacy: 255);
 

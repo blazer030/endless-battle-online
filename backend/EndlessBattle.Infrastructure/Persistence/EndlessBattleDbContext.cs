@@ -87,12 +87,6 @@ public partial class EndlessBattleDbContext : DbContext
             entity.Property(e => e.BaseAgi)
                 .HasDefaultValueSql("'10'")
                 .HasColumnName("base_agi");
-            entity.Property(e => e.BaseBe)
-                .HasDefaultValueSql("'10'")
-                .HasColumnName("base_be");
-            entity.Property(e => e.BaseLife)
-                .HasDefaultValueSql("'10'")
-                .HasColumnName("base_life");
             entity.Property(e => e.BaseSmart)
                 .HasDefaultValueSql("'10'")
                 .HasColumnName("base_smart");
@@ -102,9 +96,6 @@ public partial class EndlessBattleDbContext : DbContext
             entity.Property(e => e.BaseStr)
                 .HasDefaultValueSql("'10'")
                 .HasColumnName("base_str");
-            entity.Property(e => e.BaseVit)
-                .HasDefaultValueSql("'10'")
-                .HasColumnName("base_vit");
             entity.Property(e => e.Birth)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("birth");

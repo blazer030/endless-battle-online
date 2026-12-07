@@ -35,7 +35,7 @@ public readonly record struct BalanceStatProfile(BaseStat? Favored)
 
     public BaseStats Spread(int total)
     {
-        var spread = new BaseStats(0, 0, 0, 0, 0, 0, 0);
+        var spread = new BaseStats(0, 0, 0, 0);
         var rest = total;
         var favoredStat = Favored;
         if (favoredStat is { } favored)

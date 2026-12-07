@@ -195,11 +195,8 @@ type FileRecord = Record<string, unknown>
 const fileStatNames: Record<string, string> = {
   str: "strength",
   smart: "intelligence",
-  life: "life",
-  vit: "vitality",
   agi: "agility",
   spirit: "spirit",
-  be: "faith",
   at: "attack",
   mat: "magicAttack",
   df: "defense",

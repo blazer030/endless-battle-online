@@ -127,18 +127,10 @@ describe("characterScreen", () => {
 
     const rows = abilityRows(character)
 
-    expect(rows.map((row) => row.label)).toEqual([
-      "力量",
-      "智力",
-      "生命",
-      "體質",
-      "敏捷",
-      "精神",
-      "信仰",
-    ])
+    expect(rows.map((row) => row.label)).toEqual(["力量", "智力", "敏捷", "精神"])
     expect(rows[0]).toEqual({ label: "力量", value: "412", bonus: "+18" })
     expect(rows[1]).toEqual({ label: "智力", value: "96", bonus: null })
-    expect(rows[4]).toEqual({ label: "敏捷", value: "120", bonus: "-5" })
+    expect(rows[2]).toEqual({ label: "敏捷", value: "120", bonus: "-5" })
   })
 
   it("combatRows_ListSixValues", () => {

@@ -164,13 +164,14 @@ public class WogImportTests
         Assert.All(swords, sword => Assert.Equal(("木刀", ItemCategory.Weapon), (sword.Name, sword.Category)));
     }
 
+    // 能力成長改用 design 的表（OfficialJobStatsTests 逐職業比對），這裡只抽查戰士
     [Fact]
     public void Jobs_KeepOriginalGrowth()
     {
         var warrior = Content.GetJob("job-6");
 
         Assert.Equal(("戰士", 1, (string?)null), (warrior.Name, warrior.Tier, warrior.ParentId));
-        Assert.Equal(new StatRange(1, 3), warrior.Growth.Strength);
+        Assert.Equal(new StatRange(2, 3), warrior.Growth.Strength);
         Assert.Equal(("job-6", 150, 3500), (Content.GetJob("job-10").ParentId!, Content.GetJob("job-10").UnlockLevel, Content.GetJob("job-10").ProficiencyRequired));
     }
 

@@ -16,11 +16,8 @@ export const stats = (
 ): NonNullable<ItemDto["bonus"]> => ({
   strength: 0,
   intelligence: 0,
-  life: 0,
-  vitality: 0,
   agility: 0,
   spirit: 0,
-  faith: 0,
   attack: 0,
   magicAttack: 0,
   defense: 0,

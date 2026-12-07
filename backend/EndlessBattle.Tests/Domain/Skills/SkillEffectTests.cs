@@ -290,15 +290,12 @@ public class SkillEffectTests
     }
 
     [Fact]
-    public void Scaling_UsesVitalityFaithAndLevel()
+    public void Scaling_UsesLevel()
     {
-        var player = Player(at: 200) with { Vitality = 40, Faith = 20, Level = 10 };
-        var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling:
-        [
-            new SkillScaling(SkillScalingBasis.Vitality, 0.5), new SkillScaling(SkillScalingBasis.Faith, 1), new SkillScaling(SkillScalingBasis.Level, 2),
-        ]));
+        var player = Player(at: 200) with { Level = 10 };
+        var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling: [new SkillScaling(SkillScalingBasis.Level, 2)]));
 
-        Assert.Equal(260, caster.Current.ApplyToCaster(player).Attack);
+        Assert.Equal(220, caster.Current.ApplyToCaster(player).Attack);
     }
 
     [Fact]

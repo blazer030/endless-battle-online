@@ -11,7 +11,7 @@ import {
   damageStone,
   driller,
   forgeInventoryWith,
-  lifeStone,
+  spiritStone,
   oakStaff,
   remover,
   silverRing,
@@ -71,7 +71,7 @@ const ringLabel = "銀戒指，裝備中，0 孔"
 const openStaff = () => fireEvent.click(screen.getByRole("button", { name: staffLabel }))
 
 const staffWith = (overrides: Partial<InventoryItem>) => ({ ...oakStaff, ...overrides })
-const baseInventory = (bag: InventoryItem[] = [damageStone, lifeStone, remover(1)]) =>
+const baseInventory = (bag: InventoryItem[] = [damageStone, spiritStone, remover(1)]) =>
   forgeInventoryWith({ worn: [oakStaff, silverRing], bag })
 
 // 規格「Equipment pages」：鑲嵌頁有飾品，格子標「鑲了幾顆／孔數」，沒孔的標「無孔」
@@ -101,7 +101,7 @@ test("SocketCard_DuplicateStoneIsDisabled", async () => {
 
   expect(inCard("鑲嵌 傷害魔石")).toBeDisabled()
   expect(card()).toHaveTextContent("這件已經鑲了一顆")
-  expect(inCard("鑲嵌 生命魔石")).toBeEnabled()
+  expect(inCard("鑲嵌 精神魔石")).toBeEnabled()
 })
 
 // 規格「Forge scroll hints」：展開孔讓卡內變長時，不用捲動就出現往下的箭頭；收起後消失
@@ -137,7 +137,12 @@ test("Socket_SendsTheStoneAndCollapsesTheHole", async () => {
   const socketed = staffWith({
     sockets: [
       ...oakStaff.sockets,
-      { hole: 2, stoneId: lifeStone.itemId, stoneName: "生命魔石", rolled: bonusOf({ life: 30 }) },
+      {
+        hole: 2,
+        stoneId: spiritStone.itemId,
+        stoneName: "精神魔石",
+        rolled: bonusOf({ spirit: 30 }),
+      },
     ],
   })
   const socket = vi.fn().mockResolvedValue(
@@ -153,19 +158,19 @@ test("Socket_SendsTheStoneAndCollapsesTheHole", async () => {
   openStaff()
   fireEvent.click(inCard("孔 2 空孔"))
 
-  fireEvent.click(inCard("鑲嵌 生命魔石"))
+  fireEvent.click(inCard("鑲嵌 精神魔石"))
   await settle()
 
-  expect(socket).toHaveBeenCalledWith(oakStaff.inventoryId, 2, lifeStone.inventoryId)
+  expect(socket).toHaveBeenCalledWith(oakStaff.inventoryId, 2, spiritStone.inventoryId)
   expect(result()).toHaveAccessibleName("鑲嵌完成")
-  expect(rowValue("鑲上")).toBe("生命魔石")
+  expect(rowValue("鑲上")).toBe("精神魔石")
   expect(within(result()).getAllByTestId("result-hole")).toHaveLength(3)
   expect(within(result()).queryByRole("button", { name: /^再/ })).not.toBeInTheDocument()
 
   fireEvent.click(within(result()).getByRole("button", { name: "確定" }))
   await settle()
 
-  expect(inCard("孔 2 生命魔石")).toHaveAttribute("aria-pressed", "false")
+  expect(inCard("孔 2 精神魔石")).toHaveAttribute("aria-pressed", "false")
   expect(within(card()).queryByRole("button", { name: /^鑲嵌 / })).not.toBeInTheDocument()
 })
 
@@ -175,7 +180,7 @@ const removed = (recovered: boolean) =>
     recovered,
     inventory: forgeInventoryWith({
       worn: [staffWith({ sockets: [] }), silverRing],
-      bag: recovered ? [{ ...damageStone, quantity: 3 }, lifeStone] : [damageStone, lifeStone],
+      bag: recovered ? [{ ...damageStone, quantity: 3 }, spiritStone] : [damageStone, spiritStone],
     }),
   })
 
@@ -215,7 +220,7 @@ test("Unsocket_LostStoneSaysItBroke", async () => {
 
 // 沒有分離魔石時「拆下」停用
 test("Unsocket_DisabledWithoutARemover", async () => {
-  await renderSocket(withInventory(baseInventory([damageStone, lifeStone])))
+  await renderSocket(withInventory(baseInventory([damageStone, spiritStone])))
   openStaff()
 
   fireEvent.click(inCard("孔 1 傷害魔石"))

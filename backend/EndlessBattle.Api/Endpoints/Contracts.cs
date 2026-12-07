@@ -32,11 +32,8 @@ public sealed record StatAllocationRequest(int? Strength, int? Intelligence, int
 public sealed record StatsResponse(
     int Strength,
     int Intelligence,
-    int Life,
-    int Vitality,
     int Agility,
     int Spirit,
-    int Faith,
     int Attack,
     int MagicAttack,
     int Defense,
@@ -44,8 +41,8 @@ public sealed record StatsResponse(
     int MaxHealthPoints,
     int MaxManaPoints);
 
-// 七項裸點；前端顯示「裸點（+裝備）」
-public sealed record BaseStatsResponse(int Strength, int Intelligence, int Life, int Vitality, int Agility, int Spirit, int Faith);
+// 四項裸點
+public sealed record BaseStatsResponse(int Strength, int Intelligence, int Agility, int Spirit);
 
 // Stats 為有效值（裸點 + 裝備）
 public sealed record CharacterResponse(
@@ -95,11 +92,8 @@ public sealed record AdventureSettingsRequest(
 public sealed record StatBonusResponse(
     int Strength,
     int Intelligence,
-    int Life,
-    int Vitality,
     int Agility,
     int Spirit,
-    int Faith,
     int Attack,
     int MagicAttack,
     int Defense,
@@ -107,7 +101,7 @@ public sealed record StatBonusResponse(
     int MaxHealthPoints)
 {
     internal static StatBonusResponse From(StatBonus bonus) =>
-        new(bonus.Strength, bonus.Intelligence, bonus.Life, bonus.Vitality, bonus.Agility, bonus.Spirit, bonus.Faith, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints);
+        new(bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints);
 }
 
 // 裝備需求只比對這四項裸點
@@ -298,7 +292,10 @@ public sealed record JobOptionResponse(
     int ProficiencyRequired,
     bool ParentProficiencyMet,
     IReadOnlyList<JobStatCheckResponse> StatRequirements,
+    string MainStat,
     JobGrowthResponse Growth,
+    int? StartingHealthPoints,
+    int? StartingManaPoints,
     bool Current,
     int ProficiencyPercent,
     bool Eligible,
@@ -690,13 +687,12 @@ public sealed record GrowthRangeResponse(int Minimum, int Maximum);
 public sealed record JobGrowthResponse(
     GrowthRangeResponse Strength,
     GrowthRangeResponse Intelligence,
-    GrowthRangeResponse Life,
-    GrowthRangeResponse Vitality,
     GrowthRangeResponse Agility,
     GrowthRangeResponse Spirit,
-    GrowthRangeResponse Faith);
+    GrowthRangeResponse MaxHealthPoints,
+    GrowthRangeResponse MaxManaPoints);
 
-// Stat 是 strength、intelligence、life、vitality、agility、spirit、faith 之一
+// Stat 是 strength、intelligence、agility、spirit 之一
 public sealed record JobStatRequirementResponse(string Stat, int Minimum);
 
 public sealed record SkillLevelSummaryResponse(int Level, string Summary);
@@ -719,5 +715,8 @@ public sealed record PublicJobResponse(
     int UnlockLevel,
     int ProficiencyRequired,
     IReadOnlyList<JobStatRequirementResponse> StatRequirements,
+    string MainStat,
     JobGrowthResponse Growth,
+    int? StartingHealthPoints,
+    int? StartingManaPoints,
     IReadOnlyList<JobSkillResponse> Skills);

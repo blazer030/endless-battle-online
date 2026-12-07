@@ -39,15 +39,9 @@ public partial class Character
 
     public int BaseSmart { get; set; }
 
-    public int BaseLife { get; set; }
-
-    public int BaseVit { get; set; }
-
     public int BaseAgi { get; set; }
 
     public int BaseSpirit { get; set; }
-
-    public int BaseBe { get; set; }
 
     public int Hp { get; set; }
 

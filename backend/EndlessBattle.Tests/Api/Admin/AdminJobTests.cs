@@ -24,8 +24,27 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.False(berserker.TryGetProperty("parentId", out _));
         Assert.Equal(JsonValueKind.Null, warrior.GetProperty("parentJobId").ValueKind);
         var strength = warrior.GetProperty("growth").GetProperty("strength");
-        Assert.Equal(1, strength.GetProperty("minimum").GetInt32());
+        Assert.Equal(2, strength.GetProperty("minimum").GetInt32());
         Assert.Equal(3, strength.GetProperty("maximum").GetInt32());
+    }
+
+    // 規格 Scenario「Job record carries the new fields」；後台的列舉值照既有慣例是 PascalCase
+    [Fact]
+    public async Task Jobs_RecordCarriesMainStatHealthManaAndStartingValues()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var warrior = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/jobs/job-6", CancellationToken);
+
+        var growth = warrior.GetProperty("growth");
+        var health = growth.GetProperty("maxHealthPoints");
+        Assert.Equal("Strength", warrior.GetProperty("mainStat").GetString());
+        Assert.Equal((40, 60), (health.GetProperty("minimum").GetInt32(), health.GetProperty("maximum").GetInt32()));
+        Assert.Equal((350, 60), (warrior.GetProperty("startingHealthPoints").GetInt32(), warrior.GetProperty("startingManaPoints").GetInt32()));
+        Assert.Equal(
+            ["strength", "intelligence", "agility", "spirit", "maxHealthPoints", "maxManaPoints"],
+            growth.EnumerateObject().Select(stat => stat.Name));
     }
 
     [Fact]
@@ -37,7 +56,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
 
         var requirement = jobs.EnumerateArray().SelectMany(job => job.GetProperty("statRequirements").EnumerateArray()).First();
 
-        Assert.Contains(requirement.GetProperty("stat").GetString(), new[] { "Strength", "Intelligence", "Life", "Vitality", "Agility", "Spirit", "Faith" });
+        Assert.Contains(requirement.GetProperty("stat").GetString(), new[] { "Strength", "Intelligence", "Agility", "Spirit" });
     }
 
     [Fact]

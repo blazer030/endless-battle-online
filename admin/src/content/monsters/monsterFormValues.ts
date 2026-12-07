@@ -13,10 +13,8 @@ export type MonsterFormValues = {
   magicDefense: number
   strength: number
   intelligence: number
-  vitality: number
   agility: number
   spirit: number
-  faith: number
   element: ContentElement
   jobExperience: number
   encounterRate: number
@@ -42,10 +40,8 @@ export const blankMonsterValues: MonsterFormValues = {
   magicDefense: 0,
   strength: 0,
   intelligence: 0,
-  vitality: 0,
   agility: 0,
   spirit: 0,
-  faith: 0,
   element: "None",
   jobExperience: 0,
   encounterRate: 0,
@@ -71,10 +67,8 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
     magicDefense: monster.magicDefense,
     strength: monster.strength,
     intelligence: monster.intelligence,
-    vitality: monster.vitality,
     agility: monster.agility,
     spirit: monster.spirit,
-    faith: monster.faith,
     element: monster.element,
     jobExperience: monster.jobExperience,
     encounterRate: monster.encounterRate,
@@ -99,10 +93,8 @@ const npcCombatValues = {
   magicDefense: 0,
   strength: 0,
   intelligence: 0,
-  vitality: 0,
   agility: 0,
   spirit: 0,
-  faith: 0,
   element: "None",
   jobExperience: 0,
   drops: [],

@@ -13,7 +13,7 @@ public class RefineTests
     private static ItemDefinition Stone(int level, StatRange? at = null, StatRange? df = null) =>
         TestItems.Item($"refine-stone-{level}", ItemCategory.RefineStone) with
         {
-            Refine = new RefineStoneSpec(level, 1, at ?? new StatRange(1, 2), null, df, null, null, null, null, null, null, null, null),
+            Refine = new RefineStoneSpec(level, 1, at ?? new StatRange(1, 2), null, df, null, null, null, null, null),
         };
 
     private static InventoryEntry Equipment(int refineLevel) => TestItems.Entry(1, "sword") with { RefineLevel = refineLevel };
@@ -64,7 +64,7 @@ public class RefineTests
     {
         var stone = TestItems.Item("health-refine-stone-1", ItemCategory.RefineStone) with
         {
-            Refine = new RefineStoneSpec(1, 1, null, null, null, null, null, null, null, null, null, null, null, MaxHealthPoints: new StatRange(25, 50)),
+            Refine = new RefineStoneSpec(1, 1, null, null, null, null, null, null, null, null, MaxHealthPoints: new StatRange(25, 50)),
         };
         var random = new ScriptedRandom(0.0, RollOf(100), RollOf(40, 25, 50));
 

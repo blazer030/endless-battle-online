@@ -51,11 +51,8 @@ export type EquipmentSlot = (typeof equipmentSlotIds)[number]
 export type StatBonus = {
   readonly strength: number
   readonly intelligence: number
-  readonly life: number
-  readonly vitality: number
   readonly agility: number
   readonly spirit: number
-  readonly faith: number
   readonly attack: number
   readonly magicAttack: number
   readonly defense: number
@@ -108,11 +105,8 @@ export const refineStats = [
   "maxHealthPoints",
   "strength",
   "intelligence",
-  "life",
-  "vitality",
   "agility",
   "spirit",
-  "faith",
 ] as const
 export type RefineStat = (typeof refineStats)[number]
 
@@ -335,11 +329,8 @@ export const bonusLabels: { key: keyof StatBonus; label: string }[] = [
   { key: "maxHealthPoints", label: "HP 上限" },
   { key: "strength", label: "力量" },
   { key: "intelligence", label: "智力" },
-  { key: "life", label: "生命" },
-  { key: "vitality", label: "體質" },
   { key: "agility", label: "敏捷" },
   { key: "spirit", label: "精神" },
-  { key: "faith", label: "信仰" },
 ]
 
 export const bonusText = (bonus: StatBonus) =>

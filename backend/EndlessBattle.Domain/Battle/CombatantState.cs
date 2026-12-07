@@ -17,8 +17,6 @@ public sealed record CombatantState(
     int Element,
     int Strength,
     int Intelligence,
-    int Vitality = 0,
-    int Faith = 0,
     int Level = 0)
 {
     // 怪物每場都從滿 HP／SP 開始
@@ -36,7 +34,5 @@ public sealed record CombatantState(
         Element: monster.Element,
         Strength: monster.Strength,
         Intelligence: monster.Intelligence,
-        Vitality: monster.Vitality,
-        Faith: monster.Faith,
         Level: monster.Level);
 }

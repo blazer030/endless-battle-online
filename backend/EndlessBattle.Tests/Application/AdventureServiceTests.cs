@@ -513,7 +513,7 @@ public class AdventureServiceTests
         Assert.Equal(2, stored.Level);
         Assert.Equal(115, stored.Experience);
         Assert.Equal(2184, stored.NextLevelExperience);
-        Assert.Equal(new BaseStats(14, 12, 13, 11, 13, 10, 10), stored.Base);
+        Assert.Equal(new BaseStats(14, 12, 13, 10), stored.Base);
         Assert.Equal(1, stored.Version);
     }
 

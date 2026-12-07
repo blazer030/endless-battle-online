@@ -2177,15 +2177,9 @@ export interface components {
             /** Format: int32 */
             intelligence: number;
             /** Format: int32 */
-            life: number;
-            /** Format: int32 */
-            vitality: number;
-            /** Format: int32 */
             agility: number;
             /** Format: int32 */
             spirit: number;
-            /** Format: int32 */
-            faith: number;
         };
         BattleEventResponse: components["schemas"]["BattleEventResponseEncounterEventResponse"] | components["schemas"]["BattleEventResponseRoundEventResponse"] | components["schemas"]["BattleEventResponseAttackEventResponse"] | components["schemas"]["BattleEventResponseSkillEventResponse"] | components["schemas"]["BattleEventResponsePotionEventResponse"] | components["schemas"]["BattleEventResponseDefeatEventResponse"] | components["schemas"]["BattleEventResponseTimeoutEventResponse"] | components["schemas"]["BattleEventResponseRewardEventResponse"] | components["schemas"]["BattleEventResponseLevelUpEventResponse"] | components["schemas"]["BattleEventResponseRestEventResponse"] | components["schemas"]["BattleEventResponseIntervalEventResponse"] | components["schemas"]["BattleEventResponseMissionProgressEventResponse"] | components["schemas"]["BattleEventResponseNpcEncounterEventResponse"] | components["schemas"]["BattleEventResponsePetGuardEventResponse"] | components["schemas"]["BattleEventResponsePetAttackEventResponse"] | components["schemas"]["BattleEventResponseCaptureEventResponse"] | components["schemas"]["BattleEventResponseEscapeEventResponse"];
         BattleEventResponseAttackEventResponse: {
@@ -2740,11 +2734,10 @@ export interface components {
         JobGrowthResponse: {
             strength: components["schemas"]["GrowthRangeResponse"];
             intelligence: components["schemas"]["GrowthRangeResponse"];
-            life: components["schemas"]["GrowthRangeResponse"];
-            vitality: components["schemas"]["GrowthRangeResponse"];
             agility: components["schemas"]["GrowthRangeResponse"];
             spirit: components["schemas"]["GrowthRangeResponse"];
-            faith: components["schemas"]["GrowthRangeResponse"];
+            maxHealthPoints: components["schemas"]["GrowthRangeResponse"];
+            maxManaPoints: components["schemas"]["GrowthRangeResponse"];
         };
         JobOptionResponse: {
             id: string;
@@ -2760,7 +2753,12 @@ export interface components {
             proficiencyRequired: number;
             parentProficiencyMet: boolean;
             statRequirements: components["schemas"]["JobStatCheckResponse"][];
+            mainStat: string;
             growth: components["schemas"]["JobGrowthResponse"];
+            /** Format: int32 */
+            startingHealthPoints: null | number;
+            /** Format: int32 */
+            startingManaPoints: null | number;
             current: boolean;
             /** Format: int32 */
             proficiencyPercent: number;
@@ -3207,7 +3205,12 @@ export interface components {
             /** Format: int32 */
             proficiencyRequired: number;
             statRequirements: components["schemas"]["JobStatRequirementResponse"][];
+            mainStat: string;
             growth: components["schemas"]["JobGrowthResponse"];
+            /** Format: int32 */
+            startingHealthPoints: null | number;
+            /** Format: int32 */
+            startingManaPoints: null | number;
             skills: components["schemas"]["JobSkillResponse"][];
         };
         PublicSettingsResponse: {
@@ -3406,15 +3409,9 @@ export interface components {
             /** Format: int32 */
             intelligence: number;
             /** Format: int32 */
-            life: number;
-            /** Format: int32 */
-            vitality: number;
-            /** Format: int32 */
             agility: number;
             /** Format: int32 */
             spirit: number;
-            /** Format: int32 */
-            faith: number;
             /** Format: int32 */
             attack: number;
             /** Format: int32 */
@@ -3432,15 +3429,9 @@ export interface components {
             /** Format: int32 */
             intelligence: number;
             /** Format: int32 */
-            life: number;
-            /** Format: int32 */
-            vitality: number;
-            /** Format: int32 */
             agility: number;
             /** Format: int32 */
             spirit: number;
-            /** Format: int32 */
-            faith: number;
             /** Format: int32 */
             attack: number;
             /** Format: int32 */

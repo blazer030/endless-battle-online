@@ -50,11 +50,8 @@ export const elixirKindLabels: Record<ElixirKind, string> = {
 export const itemStatLabels: Record<ItemStatKey, string> = {
   strength: "力量",
   intelligence: "智力",
-  life: "生命",
-  vitality: "體質",
   agility: "敏捷",
   spirit: "精神",
-  faith: "信仰",
   attack: "攻擊",
   magicAttack: "魔攻",
   defense: "防禦",

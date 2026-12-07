@@ -538,6 +538,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
+        // 防禦只看裝備：沒穿裝備會被測試寒狼一擊打倒，固定種子下每次推進都重複同一段；把 HP 拉高讓冒險往下走
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 5000, BaseMaxHealthPoints = 5000 });
         (await client.PostAsJsonAsync("/api/missions/accept", new { missionId = "test-npc-visit" }, CancellationToken)).EnsureSuccessStatusCode();
         factory.Clock.Advance(TimeSpan.FromMinutes(10));
 
@@ -589,6 +591,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
+        // 防禦只看裝備：沒穿裝備會被測試寒狼一擊打倒，固定種子下每次推進都重複同一段；把 HP 拉高讓冒險往下走
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 5000, BaseMaxHealthPoints = 5000 });
         (await client.PostAsJsonAsync("/api/missions/accept", new { missionId = "test-npc-visit" }, CancellationToken)).EnsureSuccessStatusCode();
         JsonElement? npc = null;
         for (var attempt = 0; attempt < 60 && npc is null; attempt++)

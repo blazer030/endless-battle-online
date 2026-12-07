@@ -18,11 +18,8 @@ const characterDto: CharacterDto = {
   stats: {
     strength: 15,
     intelligence: 12,
-    life: 13,
-    vitality: 10,
     agility: 11,
     spirit: 10,
-    faith: 10,
     attack: 23,
     magicAttack: 12,
     defense: 10,
@@ -33,11 +30,8 @@ const characterDto: CharacterDto = {
   baseStats: {
     strength: 14,
     intelligence: 12,
-    life: 13,
-    vitality: 10,
     agility: 11,
     spirit: 10,
-    faith: 10,
   },
   baseMaxHealthPoints: 412,
   baseMaxManaPoints: 97,

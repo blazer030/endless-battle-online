@@ -82,11 +82,8 @@ public static class ContentFileJson
     {
         ["str"] = ContentStat.Strength,
         ["smart"] = ContentStat.Intelligence,
-        ["life"] = ContentStat.Life,
-        ["vit"] = ContentStat.Vitality,
         ["agi"] = ContentStat.Agility,
         ["spirit"] = ContentStat.Spirit,
-        ["be"] = ContentStat.Faith,
     };
 
     public static ContentStat ToStat(string fileName, string owner) =>

@@ -156,10 +156,8 @@ public static class SkillSummary
     {
         SkillScalingBasis.Strength => "力量",
         SkillScalingBasis.Intelligence => "智力",
-        SkillScalingBasis.Vitality => "體質",
         SkillScalingBasis.Agility => "敏捷",
         SkillScalingBasis.Spirit => "精神",
-        SkillScalingBasis.Faith => "信仰",
         SkillScalingBasis.Level => "等級",
         SkillScalingBasis.Attack => "物攻",
         SkillScalingBasis.MagicAttack => "魔攻",

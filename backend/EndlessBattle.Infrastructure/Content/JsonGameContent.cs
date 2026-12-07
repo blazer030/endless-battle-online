@@ -53,11 +53,8 @@ public sealed class JsonGameContent : IGameContent
     {
         ["str"] = BaseStat.Strength,
         ["smart"] = BaseStat.Intelligence,
-        ["life"] = BaseStat.Life,
-        ["vit"] = BaseStat.Vitality,
         ["agi"] = BaseStat.Agility,
         ["spirit"] = BaseStat.Spirit,
-        ["be"] = BaseStat.Faith,
     };
 
     private readonly Dictionary<string, MonsterDefinition> monsters;
@@ -630,7 +627,7 @@ public sealed class JsonGameContent : IGameContent
         }
 
         var growth = job.Growth;
-        StatRange[] ranges = [growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Spirit, growth.Faith, growth.MaxHealthPoints, growth.MaxManaPoints];
+        StatRange[] ranges = [growth.Strength, growth.Intelligence, growth.Agility, growth.Spirit, growth.MaxHealthPoints, growth.MaxManaPoints];
         if (ranges.Any(range => range.Minimum < 0 || range.Minimum > range.Maximum))
         {
             throw new GameContentException($"職業 {job.Id} 的成長範圍必須 0 ≤ min ≤ max");
@@ -924,8 +921,8 @@ public sealed class JsonGameContent : IGameContent
 
         StatRange?[] ranges =
         [
-            refine.Attack, refine.MagicAttack, refine.Defense, refine.MagicDefense, refine.Strength, refine.Intelligence, refine.Life, refine.Vitality,
-            refine.Agility, refine.Spirit, refine.Faith, refine.MaxHealthPoints,
+            refine.Attack, refine.MagicAttack, refine.Defense, refine.MagicDefense, refine.Strength, refine.Intelligence,
+            refine.Agility, refine.Spirit, refine.MaxHealthPoints,
         ];
         if (ranges.All(range => range is null))
         {
@@ -978,7 +975,7 @@ public sealed class JsonGameContent : IGameContent
 
     private static int[] Values(StatBonus bonus) =>
     [
-        bonus.Strength, bonus.Intelligence, bonus.Life, bonus.Vitality, bonus.Agility, bonus.Spirit, bonus.Faith,
+        bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit,
         bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints,
     ];
 
@@ -1339,7 +1336,7 @@ public sealed class JsonGameContent : IGameContent
         new(entry.Id ?? "", entry.ItemId, entry.MercenaryId, entry.Quantity, entry.Cost ?? []);
 
     // 已移除的能力鍵：內容檔還寫著就讀取失敗，免得那項數值默默消失
-    private static readonly HashSet<string> RemovedStatKeys = new(StringComparer.OrdinalIgnoreCase) { "au" };
+    private static readonly HashSet<string> RemovedStatKeys = new(StringComparer.OrdinalIgnoreCase) { "life", "vit", "be", "au" };
 
     private static void RejectRemovedStatKeys(string owner, params StatKeysEntry?[] entries)
     {
@@ -1385,9 +1382,7 @@ public sealed class JsonGameContent : IGameContent
             entry.Drops,
             entry.MissionId,
             entry.Str,
-            entry.Smart,
-            entry.Vit,
-            entry.Be)
+            entry.Smart)
         {
             Npc = entry.Npc,
             NpcMessage = entry.NpcMessage,
@@ -1536,11 +1531,8 @@ public sealed class JsonGameContent : IGameContent
             new JobGrowth(
                 ToRange(growth.Str),
                 ToRange(growth.Smart),
-                ToRange(growth.Life),
-                ToRange(growth.Vit),
                 ToRange(growth.Agi),
                 ToRange(growth.Spirit),
-                ToRange(growth.Be),
                 ToRange(growth.Hp),
                 ToRange(growth.Sp)),
             entry.Start is { Hp: { } hp, Sp: { } sp } ? new JobStartingValues(hp, sp) : null);
@@ -1565,8 +1557,7 @@ public sealed class JsonGameContent : IGameContent
             ? new RefineStoneSpec(
                 spec.Level, spec.Kind,
                 ToRange(spec.At), ToRange(spec.Mat), ToRange(spec.Df), ToRange(spec.Mdf),
-                ToRange(spec.Str), ToRange(spec.Smart), ToRange(spec.Life), ToRange(spec.Vit),
-                ToRange(spec.Agi), ToRange(spec.Spirit), ToRange(spec.Be), ToRange(spec.HpMax))
+                ToRange(spec.Str), ToRange(spec.Smart), ToRange(spec.Agi), ToRange(spec.Spirit), ToRange(spec.HpMax))
             : null;
         var stone = entry.Stone is { } stoneEntry
             ? new StoneSpec(
@@ -1617,7 +1608,7 @@ public sealed class JsonGameContent : IGameContent
     // 逐筆讀成 JsonElement，才能分辨 placeId 是漏寫還是寫 0
     private sealed record MonsterFile(IReadOnlyList<JsonElement> Monsters);
 
-    // 省略的能力為 0；Str、Smart、Vit、Be 只給技能條件比較用
+    // 省略的能力為 0；Str、Smart 只給技能條件比較用
     private sealed record MonsterEntry(
         string Id,
         string Name,
@@ -1639,8 +1630,6 @@ public sealed class JsonGameContent : IGameContent
         string? MissionId,
         int Str,
         int Smart,
-        int Vit,
-        int Be,
         bool Npc,
         string? NpcMessage) : StatKeysEntry;
 
@@ -1710,7 +1699,7 @@ public sealed class JsonGameContent : IGameContent
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }
     }
 
-    private sealed record GrowthEntry(int[]? Str, int[]? Smart, int[]? Life, int[]? Vit, int[]? Agi, int[]? Spirit, int[]? Be, int[]? Hp, int[]? Sp) : StatKeysEntry;
+    private sealed record GrowthEntry(int[]? Str, int[]? Smart, int[]? Agi, int[]? Spirit, int[]? Hp, int[]? Sp) : StatKeysEntry;
 
     private sealed record ItemFile(IReadOnlyList<ItemEntry> Items);
 
@@ -1750,19 +1739,16 @@ public sealed class JsonGameContent : IGameContent
         int[]? Mdf,
         int[]? Str,
         int[]? Smart,
-        int[]? Life,
-        int[]? Vit,
         int[]? Agi,
         int[]? Spirit,
-        int[]? Be,
         int[]? HpMax) : StatKeysEntry;
 
     private sealed record StoneEntry(bool Random, StatBonusEntry? Fixed, StatBonusEntry? Min, StatBonusEntry? Max, int BoxClass = 0);
 
     // 內容檔的能力鍵是儲存格式，與 Domain 的命名脫鉤；省略的能力為 0
-    private sealed record StatBonusEntry(int Str, int Smart, int Life, int Vit, int Agi, int Spirit, int Be, int At, int Mat, int Df, int Mdf, int HpMax) : StatKeysEntry
+    private sealed record StatBonusEntry(int Str, int Smart, int Agi, int Spirit, int At, int Mat, int Df, int Mdf, int HpMax) : StatKeysEntry
     {
-        public StatBonus ToDomain() => new(Str, Smart, Life, Vit, Agi, Spirit, Be, At, Mat, Df, Mdf, HpMax);
+        public StatBonus ToDomain() => new(Str, Smart, Agi, Spirit, At, Mat, Df, Mdf, HpMax);
     }
 
     private sealed record StatRequirementEntry(int Str, int Smart, int Agi, int Spirit) : StatKeysEntry

@@ -89,11 +89,8 @@ const skill = (overrides: Partial<SkillEvent>) =>
 const growth = (overrides: Partial<BaseStats> = {}): BaseStats => ({
   strength: 0,
   intelligence: 0,
-  life: 0,
-  vitality: 0,
   agility: 0,
   spirit: 0,
-  faith: 0,
   ...overrides,
 })
 
@@ -310,16 +307,13 @@ const cases: [string, PlaybackItem, Line[]][] = [
       growth: {
         strength: 1,
         intelligence: 2,
-        life: 3,
-        vitality: 4,
         agility: 5,
         spirit: 6,
-        faith: 7,
       },
       maxHealthPointsGrowth: 0,
       maxManaPointsGrowth: 0,
     }),
-    [["升級！Lv 12（力量+1 智力+2 生命+3 體質+4 敏捷+5 精神+6 信仰+7）", "trigger"]],
+    [["升級！Lv 12（力量+1 智力+2 敏捷+5 精神+6）", "trigger"]],
   ],
   [
     "level up with HP and SP growth",

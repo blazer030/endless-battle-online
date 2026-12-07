@@ -16,15 +16,17 @@ const warriorDto: JobDto = {
   unlockLevel: 1,
   proficiencyRequired: 0,
   statRequirements: [],
+  mainStat: "strength",
   growth: {
     strength: { minimum: 1, maximum: 3 },
     intelligence: { minimum: 0, maximum: 1 },
-    life: { minimum: 1, maximum: 3 },
-    vitality: { minimum: 1, maximum: 3 },
     agility: { minimum: 0, maximum: 1 },
     spirit: { minimum: 1, maximum: 1 },
-    faith: { minimum: 0, maximum: 1 },
+    maxHealthPoints: { minimum: 40, maximum: 60 },
+    maxManaPoints: { minimum: 2, maximum: 4 },
   },
+  startingHealthPoints: 350,
+  startingManaPoints: 60,
   skills: [
     {
       id: "skill-1",
@@ -65,7 +67,7 @@ test("JobConverter_KeepsEveryFieldOfACompleteJob", () => {
   expect(job.tier).toBe(1)
   expect(job.parentId).toBeNull()
   expect(job.growth.strength).toEqual({ minimum: 1, maximum: 3 })
-  expect(job.growth.faith).toEqual({ minimum: 0, maximum: 1 })
+  expect(job.growth.spirit).toEqual({ minimum: 1, maximum: 1 })
   expect(job.skills.map((skill) => skill.name)).toEqual(["爆氣", "防禦心得"])
   expect(job.skills[0].prerequisite).toBeNull()
   expect(job.skills[1].prerequisite).toEqual({ skillId: "skill-1", name: "爆氣", level: 3 })
@@ -85,9 +87,9 @@ test("JobConverter_ThrowsWhenSkillsAreMissing", () => {
 
 test("JobConverter_ThrowsWhenAGrowthStatIsMissing", () => {
   const growth: Partial<JobDto["growth"]> = { ...warriorDto.growth }
-  delete growth.faith
+  delete growth.spirit
 
-  expect(() => JobConverter.toVo({ ...warriorDto, growth })).toThrow("job.growth.faith")
+  expect(() => JobConverter.toVo({ ...warriorDto, growth })).toThrow("job.growth.spirit")
 })
 
 test("JobConverter_IgnoresUnknownFields", () => {

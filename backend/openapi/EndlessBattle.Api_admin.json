@@ -1296,11 +1296,8 @@
         "enum": [
           "Strength",
           "Intelligence",
-          "Life",
-          "Vitality",
           "Agility",
-          "Spirit",
-          "Faith"
+          "Spirit"
         ]
       },
       "DraftStatus": {
@@ -1626,26 +1623,6 @@
               }
             ]
           },
-          "life": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ContentRange"
-              }
-            ]
-          },
-          "vitality": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ContentRange"
-              }
-            ]
-          },
           "agility": {
             "oneOf": [
               {
@@ -1657,16 +1634,6 @@
             ]
           },
           "spirit": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ContentRange"
-              }
-            ]
-          },
-          "faith": {
             "oneOf": [
               {
                 "type": "null"
@@ -1709,11 +1676,8 @@
         "required": [
           "strength",
           "intelligence",
-          "life",
-          "vitality",
           "agility",
           "spirit",
-          "faith",
           "attack",
           "magicAttack",
           "defense",
@@ -1730,23 +1694,11 @@
             "type": "integer",
             "format": "int32"
           },
-          "life": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "vitality": {
-            "type": "integer",
-            "format": "int32"
-          },
           "agility": {
             "type": "integer",
             "format": "int32"
           },
           "spirit": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "faith": {
             "type": "integer",
             "format": "int32"
           },
@@ -1845,11 +1797,8 @@
         "required": [
           "strength",
           "intelligence",
-          "life",
-          "vitality",
           "agility",
           "spirit",
-          "faith",
           "maxHealthPoints",
           "maxManaPoints"
         ],
@@ -1861,19 +1810,10 @@
           "intelligence": {
             "$ref": "#/components/schemas/ContentRange"
           },
-          "life": {
-            "$ref": "#/components/schemas/ContentRange"
-          },
-          "vitality": {
-            "$ref": "#/components/schemas/ContentRange"
-          },
           "agility": {
             "$ref": "#/components/schemas/ContentRange"
           },
           "spirit": {
-            "$ref": "#/components/schemas/ContentRange"
-          },
-          "faith": {
             "$ref": "#/components/schemas/ContentRange"
           },
           "maxHealthPoints": {
@@ -2070,10 +2010,8 @@
           "magicDefense",
           "strength",
           "intelligence",
-          "vitality",
           "agility",
           "spirit",
-          "faith",
           "element",
           "jobExperience",
           "encounterRate",
@@ -2129,19 +2067,11 @@
             "type": "integer",
             "format": "int32"
           },
-          "vitality": {
-            "type": "integer",
-            "format": "int32"
-          },
           "agility": {
             "type": "integer",
             "format": "int32"
           },
           "spirit": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "faith": {
             "type": "integer",
             "format": "int32"
           },
@@ -3174,10 +3104,8 @@
         "enum": [
           "Strength",
           "Intelligence",
-          "Vitality",
           "Agility",
           "Spirit",
-          "Faith",
           "Level",
           "Attack",
           "MagicAttack",

@@ -44,15 +44,9 @@ public sealed record JobGrowthRecord
 
     public required ContentRange Intelligence { get; init; }
 
-    public required ContentRange Life { get; init; }
-
-    public required ContentRange Vitality { get; init; }
-
     public required ContentRange Agility { get; init; }
 
     public required ContentRange Spirit { get; init; }
-
-    public required ContentRange Faith { get; init; }
 
     public required ContentRange MaxHealthPoints { get; init; }
 

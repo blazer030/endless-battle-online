@@ -98,11 +98,8 @@ const jobDto = {
   growth: {
     strength: range(3, 4),
     intelligence: range(0, 1),
-    life: range(2, 3),
-    vitality: range(0, 1),
     agility: range(1, 2),
     spirit: range(0, 1),
-    faith: range(0, 1),
   },
   current: false,
   proficiencyPercent: 40,
@@ -238,9 +235,9 @@ test("SkillSlotsConverter_SendsTheSlotsAsTheRequestBody", () => {
 
 test("JobChoiceConverter_MissingGrowthNamesThePath", () => {
   const growth: Record<string, unknown> = { ...jobDto.growth }
-  delete growth.faith
+  delete growth.spirit
 
   expect(parseFailure(() => JobChoiceConverter.toVo({ ...jobDto, growth })).path).toBe(
-    "job.growth.faith",
+    "job.growth.spirit",
   )
 })

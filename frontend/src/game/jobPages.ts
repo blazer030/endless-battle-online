@@ -102,7 +102,7 @@ const conditionsOf = (
 
 const isLocked = (job: JobChoiceVo) => !job.current && !job.eligible
 
-// 成長最高的兩項；同分照力量、智力、生命、體質、敏捷、精神、信仰
+// 成長最高的兩項；同分照力量、智力、敏捷、精神
 const topGrowth = (job: JobChoiceVo) =>
   [...growthStatKeys]
     .sort((left, right) => job.growth[right].maximum - job.growth[left].maximum)
