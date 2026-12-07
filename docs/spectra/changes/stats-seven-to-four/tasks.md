@@ -35,4 +35,4 @@
 ## 6. 收尾
 
 - [x] 6.1 [after: 4.4, 5.1, 5.2, 5.3, 3.4] 全專案不再有被移除的能力：`grep -rnEi "vitality|charisma|faith|base_life|base_vit|base_be|\bStatAllocation\b" backend --include='*.cs' --include='*.json' --include='*.sql'` 的結果只剩既有的舊 migration、`backend/balance-baseline/report.json` 與 `EnhancementJson` 的舊鍵相容處，逐類列在回報裡；CLAUDE.md 與 `docs/art` 若提到七項能力就更新。
-- [ ] 6.2 [after: 6.1] `./scripts/check.sh` exit code 0（背景執行、輸出導到暫存檔，後面不接其他指令）。
+- [x] 6.2 [after: 6.1] `./scripts/check.sh` exit code 0（背景執行、輸出導到暫存檔，後面不接其他指令）。
