@@ -3,6 +3,7 @@ using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain;
@@ -35,8 +36,6 @@ public class CharacterFactoryTests
         var character = Create(Command());
 
         Assert.Equal(new BaseStats(Strength: 14, Intelligence: 12, Life: 13, Vitality: 10, Agility: 11, Charisma: 10, Faith: 10), character.Base);
-        Assert.Equal(50, character.HealthPoints);
-        Assert.Equal(25, character.ManaPoints);
         Assert.Equal(2000, character.Money);
         Assert.Equal(1, character.Level);
         Assert.Equal(1000, character.NextLevelExperience);
@@ -49,6 +48,21 @@ public class CharacterFactoryTests
         Assert.Equal("墨客", character.Name);
         Assert.Equal(Now, character.LastSettledAt);
         Assert.Equal(0, character.Version);
+    }
+
+    private static readonly JsonGameContent OfficialContent = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+
+    // 規格 character-stats 的職業表：起始 HP、SP 與上限都是職業的起始值
+    [Theory]
+    [InlineData("job-6", 350, 60)]
+    [InlineData("job-7", 250, 120)]
+    [InlineData("job-8", 300, 70)]
+    [InlineData("job-9", 300, 100)]
+    public void Create_StartsWithTheJobsStartingHealthAndMana(string jobId, int health, int mana)
+    {
+        var character = Create(Command(), OfficialContent.GetJob(jobId));
+
+        Assert.Equal((health, mana, health, mana), (character.HealthPoints, character.ManaPoints, character.BaseMaxHealthPoints, character.BaseMaxManaPoints));
     }
 
     // 起始地由呼叫端從內容檔傳入：1 中央平原、子地區 1 香茅綠地

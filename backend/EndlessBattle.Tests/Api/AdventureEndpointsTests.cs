@@ -37,11 +37,12 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 50 });
         factory.Clock.Advance(TimeSpan.FromSeconds(15));
 
         var body = await AdvanceAsync(client);
 
-        // 新角色 Hp 50／350 低於自動住宿門檻，先住宿 10 秒再開打
+        // Hp 50 低於自動住宿門檻，先住宿 10 秒再開打
         var events = body.GetProperty("events").EnumerateArray().ToList();
         Assert.Equal("rest", events[0].GetProperty("type").GetString());
         Assert.False(events[0].GetProperty("defeated").GetBoolean());
@@ -309,6 +310,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
+        // Hp 50 低於自動住宿門檻，才會有住宿事件
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 50 });
         factory.Clock.Advance(TimeSpan.FromSeconds(30));
 
         var body = await AdvanceAsync(client);

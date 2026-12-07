@@ -55,8 +55,9 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
 
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
 
-        Assert.Equal(50, me.GetProperty("healthPoints").GetInt32());
-        Assert.Equal(25, me.GetProperty("manaPoints").GetInt32());
+        // 測試戰士的起始 HP、SP
+        Assert.Equal(350, me.GetProperty("healthPoints").GetInt32());
+        Assert.Equal(60, me.GetProperty("manaPoints").GetInt32());
         Assert.Equal(0, me.GetProperty("experience").GetInt64());
         Assert.Equal(1000, me.GetProperty("nextLevelExperience").GetInt64());
         Assert.True(JsonNode.DeepEquals(

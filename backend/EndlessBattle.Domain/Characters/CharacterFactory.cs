@@ -8,8 +8,6 @@ public static class CharacterFactory
     public const int TotalPoints = 10;
     public const int StartingBonus = 10;
     public const int UnallocatedStatValue = 10;
-    public const int StartingHealthPoints = 50;
-    public const int StartingManaPoints = 25;
     public const long StartingMoney = 2000;
     public const int StartingLevel = 1;
     public const long StartingNextLevelExperience = 1000;
@@ -34,6 +32,9 @@ public static class CharacterFactory
             throw new CharacterCreationException("只能選擇初階職業", ErrorCodes.JobNotFirstTier);
         }
 
+        // 內容載入保證初階職業有起始值
+        var starting = job.Starting ?? throw new InvalidOperationException($"初階職業 {job.Id} 沒有起始 HP、SP");
+
         return new Character(
             Id: 0,
             AccountId: accountId,
@@ -54,10 +55,10 @@ public static class CharacterFactory
                 Agility: allocation.Agility + StartingBonus,
                 Charisma: UnallocatedStatValue,
                 Faith: UnallocatedStatValue),
-            HealthPoints: StartingHealthPoints,
-            ManaPoints: StartingManaPoints,
-            BaseMaxHealthPoints: StartingHealthPoints,
-            BaseMaxManaPoints: StartingManaPoints,
+            HealthPoints: starting.MaxHealthPoints,
+            ManaPoints: starting.MaxManaPoints,
+            BaseMaxHealthPoints: starting.MaxHealthPoints,
+            BaseMaxManaPoints: starting.MaxManaPoints,
             PlaceId: startingPlaceId,
             SubPlace: startingSubPlace,
             LastSettledAt: now,
