@@ -342,7 +342,6 @@ describe("ReportPage", () => {
     await waitFor(() => expect(baselineChoice()).toBeDisabled())
   })
 
-  // 規格 Changed cell is marked：戰士勝率正式 40%、草稿 55%，其他格子都一樣
   // 正式內容存基準要兩分多鐘，等待中不能再按
   it("disables the save button while the baseline is being saved", async () => {
     mockFetch({
@@ -372,6 +371,7 @@ describe("ReportPage", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /存成基準/ })).toBeEnabled())
   })
 
+  // 規格 Changed cell is marked：戰士勝率正式 40%、草稿 55%，其他格子都一樣
   it("shows the draft report and marks only the cell that differs from the official one", async () => {
     mockFetch({
       "GET /admin/draft": { exists: true, valid: true, error: null },
