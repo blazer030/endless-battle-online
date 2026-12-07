@@ -1,0 +1,174 @@
+## Context
+
+戰鬥現在照 WOG 原版：`RoundResolver.ChooseKind` 以物攻≥魔攻決定整場打物理或魔法、`WogDamage.Fight` 算「攻²÷防−防」、魔法必中、`RoundResolver.CriticalOdds` 的暴擊在能力比兩倍時到頂、`RoundResolver.PlayerStrikesFirst` 只看誰敏捷高、`EscapeRules.Chance` 固定 10%。第二段（stats-seven-to-four）已經把能力減成四項、護甲只來自裝備、HP 與 SP 上限存在角色上，但算式沒動。
+
+使用者 2026-12-07 定案的新規則全文整理在 `.design-work/work/mechanics/site/plan-combat.html`（git 忽略；同一份內容在成品「EBO 遊戲機制」的「戰鬥公式」頁）。這份 design 把它落成可以實作的規則，並標明哪些是使用者定案、哪些是 Claude 的決定。
+
+限制：遊戲規則只寫在 Domain；Api 不做計算；後台的計算在 Application 與 Domain；模擬用固定種子、結果可重現；`schema.ts` 用 `pnpm generate:api` 產生。
+
+## Design Source
+
+畫面稿還沒到齊，這一節等 EBO-design 回報後用 `/spectra-ingest` 補上版本號、快取路徑與數值表。
+
+- 來源：新比例成品 `Y1nSuzweihhZm9NQEbZSts`。角色頁戰鬥數值八格已有 v99（截圖 `.design-work/shots/character-combat-780.png`）；背包能力面板、道具屬性全名排版、冒險頁三色傷害數字、冒險設定拿掉攻擊方式四處出稿中（2026-12-07 已發需求）。
+- 快取：`.spectra/design-cache/combat-formula-revamp/`（稿到了才建立）。
+- 規則：第 6 組任務（畫面）在這一節補齊之前不得開始，實作時不得自行決定任何視覺數值。
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- 戰鬥的每一個判定都照新公式，玩家、怪物、寵物、傭兵用同一套。
+- 職業的傷害權重、物理比例、穩定度是內容資料，後台可以改，平衡報告能看出改了之後的差別。
+- 76 招技能不重寫資料就能在新公式下運作。
+- 每一項任務做完，後端 build、全部測試、前端與後台的檢查都是綠的。
+
+**Non-Goals:**
+
+- 不重調怪物與裝備的數值；做完後仍不能部署到 NAS。
+- 職業補正、熟練度 Lv 1～5、奧義、轉職保留、戰力、經驗公式、技能書。
+- 裝備加命中、迴避、暴擊率、暴擊傷害的欄位。
+- 不刪資料表欄位、不新增 migration。
+
+## Decisions
+
+### 使用者定案的公式
+
+以下都是使用者定案，實作不得改數字；常數集中在 Domain 的一個類別（`CombatFormulas`）。
+
+- 基礎傷害＝四項有效能力（含裝備）各乘職業權重後加總。
+- 物理上限＝基礎傷害×物理比例×（1＋裝備的物理攻擊÷100）；魔法上限＝基礎傷害×魔法比例×（1＋裝備的魔法攻擊÷100）。下限＝上限×穩定度。
+- 每一下在下限與上限之間擲；暴擊時不擲，取上限×暴擊傷害（150%）。
+- 減傷＝護甲÷（護甲＋係數×這一擊的傷害），上限 90%，係數 1。穿甲先把護甲乘上（1−穿甲%）。
+- 命中率＝命中值×125%÷（命中值＋迴避值×0.3），夾在 20%～100%。
+- 暴擊率＝5%＋自己÷（自己＋對手）×30%，物理比敏捷、魔法比精神；加上技能後總上限 75%。
+- 先攻率＝自己敏捷²÷（自己敏捷²＋對手敏捷²），夾在 5%～95%。
+- 逃跑率＝10%＋自己敏捷÷（自己＋怪物敏捷）×80%＋技能加成，上限 90%。
+- 抵抗率＝自己精神÷（自己＋對手精神）×60%；暈眩、封技的機率乘（1−抵抗率），持續傷害乘（1−抵抗率）。
+- 持續傷害與直接扣血是真實傷害，不看護甲。
+- 怪物穩定度預設 70%，裝備倍率固定 1。
+
+### Claude 的決定：數值怎麼取整與擲骰
+
+- 上限、下限、暴擊後的值、減傷後的值都四捨五入（.5 遠離零），用現有的 `DerivedStats.RoundLikePhp`。
+- 一份傷害只要命中，減傷後至少 1。
+- 擲傷害：用現有的 `PhpRandom.Between(random, 下限, 上限)`（整數、含兩端）。
+- 擲機率：`random.NextDouble() × 100 < 機率` 算成功（機率是小數，不先取整）。若 `IRandomSource` 沒有小數的方法，用 `PhpRandom.Between(random, 1, 10000) <= round(機率×100)`；實作時讀 `IRandomSource` 決定並寫進測試。
+- 比例裡的能力小於 1 時當 1（怪物的精神、敏捷可能是 0）。
+
+### Claude 的決定：12 個職業的示意數字
+
+權重、物理比例、穩定度寫在 `jobs.json` 每個職業的 `damage` 物件：`{"weights": {"str": 1.2, "agi": 0.4}, "physical": 100, "stability": 75}`（沒寫的權重是 0；`physical` 是 0～100 的整數，魔法比例＝100−`physical`；`stability` 是 1～100）。數字是示意，之後用平衡報告調。
+
+| 職業 | 權重 | 物理比例 | 穩定度 |
+| --- | --- | --- | --- |
+| 戰士 | 力量 1.2、敏捷 0.4 | 100 | 75 |
+| 術士 | 智力 1.3、精神 0.3 | 0 | 70 |
+| 盜賊 | 敏捷 1.0、力量 0.6 | 100 | 65 |
+| 樂手 | 精神 1.0、智力 0.6 | 0 | 70 |
+| 狂戰士 | 力量 1.5、敏捷 0.3 | 100 | 55 |
+| 騎士 | 力量 1.2、精神 0.3 | 100 | 85 |
+| 魔導師 | 智力 1.6、精神 0.2 | 0 | 65 |
+| 風水師 | 智力 1.1、精神 0.6 | 0 | 80 |
+| 刺客 | 敏捷 1.2、力量 0.5 | 100 | 60 |
+| 武術家 | 敏捷 0.9、力量 0.8 | 100 | 75 |
+| 舞者 | 精神 1.1、敏捷 0.6 | 30 | 70 |
+| 獸師 | 精神 0.9、力量 0.8 | 60 | 70 |
+
+舞者與獸師刻意做成混合，讓「物理、魔法各擲一次」的路徑有正式內容在用。
+
+### Claude 的決定：命中值與迴避值的來源
+
+物理命中值＝物理迴避值＝有效敏捷×1；魔法命中值＝魔法迴避值＝有效精神×1。怪物可以在資料上直接填這四個值，沒填就用同樣的換算。技能的「命中」「迴避」仍是百分點：加減在算出來的命中率上，再夾回 20%～100%，物理與魔法兩份都套用。裝備這一段不加命中、迴避。
+
+### Claude 的決定：怪物機械式對應
+
+`monsters.json` 的數值不動：`at`、`mat` 當物理、魔法傷害的上限，`df`、`mdf` 當物理、魔法護甲。怪物每次出手只打一份：物理上限≥魔法上限打物理，否則 80% 魔法、20% 物理（照現在的 `RoundResolver.ChooseKind`，改成比上限）。新增可選欄位 `physicalHit`、`physicalEvasion`、`magicHit`、`magicEvasion`、`stability`、`armorPenetration`，都沒寫時用預設。`MonsterFormula.Baseline` 的係數不動。強度重調另開變更。
+
+### Claude 的決定：技能效果對應到新數值
+
+資料不重寫，只改種類名稱與套用的位置。`skills.json` 的 `stat` 與 `basis` 值跟著改名（內容檔用小駝峰）。
+
+| 現在 | 改成 | 套用方式 |
+| --- | --- | --- |
+| `attack`（百分比） | `physicalDamage` | 物理那一份的上限與下限一起乘 |
+| `attack`（固定值、依能力） | `physicalDamage` | 加在物理上限（乘完裝備倍率之後），下限照穩定度重算 |
+| `magicAttack` | `magicDamage` | 同上，套在魔法那一份 |
+| `defense`、`magicDefense` | `physicalArmor`、`magicArmor` | 改護甲 |
+| `agility`、`spirit` | 不變 | 改能力；命中值、迴避值、先攻、暴擊、抵抗都跟著變 |
+| `hitRate`、`evasion` | 不變 | 百分點，加減在命中率上，兩份都套用 |
+| `physicalCriticalChance`、`magicCriticalChance` | 不變 | 百分點，加在暴擊率上，總上限 75% |
+| `physicalCriticalCap`、`magicCriticalCap` | `physicalCriticalDamage`、`magicCriticalDamage` | 百分點，加在暴擊傷害 150% 上（豪鬼、熱情律動） |
+| `escapeRate` | 不變 | 加在逃跑率上，上限 90% |
+| 追加傷害 `Physical`／`Magic` | 不變 | 加在那一份擲出來的傷害上、減傷之前；那一份沒命中就沒有 |
+| 追加傷害 `Any` | 不變 | 照這次出手的物理、魔法比例分給兩份（怪物全給打的那一份） |
+| 連打 `Physical`／`Magic` | 不變 | 那一份打 N 下；混合職業兩份的下數各算各的 |
+| 減傷 | 不變 | 護甲減傷之後再乘 |
+| 屬性倍率 | 不變 | 減傷之前乘在兩份上 |
+| 依據 `attack`、`magicAttack`、`defense` | `physicalDamage`、`magicDamage`、`physicalArmor` | 取施放者那一份的上限、護甲 |
+| 暈眩的 `chanceByStat` | 移除 | 假死改成只有固定機率，由精神抵抗 |
+
+密藥與住宿的加成種類名稱不變：`Attack` 乘物理上限、`Magic` 乘魔法上限、`Defense`、`MagicDefense` 乘護甲（現在 `Buffs.ApplyTo` 乘的是物攻、魔攻、物防、魔防）。
+
+### Claude 的決定：寵物的一擊
+
+出擊率、命中 2/3、物理魔法各一半都不變。暴擊率用新算式，比（主角敏捷＋精神）對（怪物敏捷＋精神），暴擊傷害 150%。傷害＝寵物的攻或魔（暴擊時×1.5），不擲浮動，再用怪物的護甲算減傷；原本附加的 1 點拿掉。代擋不變：怪物那一下照對主角的算法算完，整下由代擋量承受。
+
+### Claude 的決定：名稱與 API 欄位
+
+- 角色 `stats`：`strength`、`intelligence`、`agility`、`spirit`、`physicalDamage`、`magicDamage`、`physicalArmor`、`magicArmor`、`physicalHit`、`physicalEvasion`、`magicHit`、`magicEvasion`、`maxHealthPoints`、`maxManaPoints`。`physicalDamage`、`magicDamage` 是上限。
+- 道具加成（遊戲 API 與後台 API）：`attack`→`physicalAttack`、`defense`→`physicalArmor`、`magicDefense`→`magicArmor`，`magicAttack` 不變，多 `armorPenetration`。內容檔的鍵 `at`、`mat`、`df`、`mdf` 不改（內容檔本來就用縮寫），穿甲用 `armorPenetration`。
+- 存在資料庫的精鍊、魔石 JSON（`EnhancementJson`）鍵不改，多 `armorPenetration`。
+- 攻擊事件：`parts` 陣列，每份有 `kind`（`Physical`／`Magic`）、`hit`、`critical`、`damage`；事件保留合計的 `damage` 與 `targetHealthPointsAfter`，原本事件上的 `kind`、`hit`、`critical` 移除。技能事件多 `trueDamage`（布林）標示持續傷害與直接扣血。
+- 冒險設定：`attack` 從請求與回應移除。資料表欄位留著不讀不寫（刪欄位要另外問使用者）。
+
+### Claude 的決定：平衡報告的基準
+
+`backend/balance-baseline/report.json` 是舊公式（第一段存的）的結果，這個變更不重存。新公式做完後報告頁選「基準」就是「舊公式 → 新公式」的對照。最後一項任務把對照的重點數字寫進回報，由使用者決定什麼時候重存基準。`BalanceTests` 裡「起始地區太強的怪」清單照新公式重新產生。
+
+### 畫面改動等設計稿
+
+角色頁八格、背包能力面板、道具屬性全名、冒險頁三色傷害數字、冒險設定的排法，都以 EBO-design 的稿為準。稿到之前，前端只做「讓現有畫面在新 API 下照常運作」：轉換層把新欄位對應到現有的顯示物件，畫面不變。
+
+## Implementation Contract
+
+**行為**
+
+- 同一個種子、同一組角色與怪物，戰鬥結果可重現。
+- 玩家的出手由職業決定：物理比例 100 的職業只擲物理那一份，0 的只擲魔法，介於中間的兩份各擲命中與暴擊，可以只中一份。
+- 沒有裝備時護甲是 0、減傷是 0；護甲再高，一份命中的傷害至少 1。
+- 冒險設定不再有攻擊方式；送了 `attack` 會被忽略（不回錯誤）。
+
+**介面與資料**
+
+- `jobs.json` 每個職業必須有 `damage`（見上表的形狀）；缺少、權重全為 0、`physical` 不在 0～100、`stability` 不在 1～100 時載入失敗並指出職業。
+- `monsters.json` 的新欄位都是可選；`stability` 不在 1～100、`armorPenetration` 不在 0～100 時載入失敗。
+- `skills.json` 出現舊的種類名稱（`attack`、`magicAttack`、`defense`、`magicDefense`、`physicalCriticalCap`、`magicCriticalCap`）或 `chanceByStat` 時載入失敗。
+- API 欄位照「名稱與 API 欄位」一節；兩份 OpenAPI 文件與兩個 `schema.ts` 重新產生。
+
+**硬規則**
+
+- 規則 1、2：算式全部在 Domain；Api 只把結果轉成回應。
+- 規則 3、4：不新增 migration、不動 scaffold 產生檔。
+- 規則 6：內容只改 `backend/content/jobs.json`、`skills.json` 與 `EndlessBattle.Tests/TestContent/`。
+- 前端規則 3、9、admin 規則 6：顏色只加在 `theme.css` 的變數；`schema.ts` 只用 `pnpm generate:api` 產生。
+
+**驗收**
+
+- 規格 `combat-formulas` 的每個例子都有對應的測試，數字一致。
+- `./scripts/check.sh` exit code 0。
+- 平衡報告能跑完，並能與舊基準對照。
+
+**範圍**
+
+- 範圍內：Domain 的戰鬥、內容定義與載入、冒險設定、API 欄位、後台表單、平衡報告、前端的轉換層與（稿到之後的）畫面。
+- 範圍外：Non-Goals 列的各項；`scripts/import-wog45.py`。
+
+## Risks / Trade-offs
+
+- **做完仍不能部署**：怪物是照舊公式填的，新公式下玩家的傷害量級完全不同（裝備的物理攻擊變成倍率），強弱會嚴重失衡。接受，這一段只求規則正確，下一個變更重調怪物。
+- **裝備倍率可能過大**：高階武器的物理攻擊是幾百到幾千，÷100 之後倍率是十幾倍到幾十倍。這是使用者定案的算式，照做；量級交給裝備平衡。
+- **戰鬥測試大量改寫**：`WogBattleTests`、`RoundResolverTests`、`WogDamageTests`、`SkillEffectTests` 等都綁舊算式。用「先加新算式與它的測試、再把戰鬥切過去、最後刪舊算式」三步走，每一步測試全綠。
+- **API 欄位改名動到很多畫面**：後端改名與前端轉換層放在同一項任務，避免中間有一步前端編不過。
+- **擲骰方式改變**：機率改用小數比較後，舊的固定種子測試期望值全部會變；屬預期。
+- **畫面任務被設計稿卡住**：後端與後台可以先做完；畫面任務等 ingest。
