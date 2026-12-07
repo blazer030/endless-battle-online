@@ -2,6 +2,7 @@ using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Progression;
+using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Progression;
@@ -68,6 +69,25 @@ public class LevelUpTests
             ],
             result.Events);
         Assert.Equal(12, random.Consumed);
+    }
+
+    private static readonly JobDefinition OfficialWarrior =
+        JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")).GetJob("job-6");
+
+    // 規格 character-stats「One level as a 戰士」：正式內容的戰士力量 2～3、HP 40～60、SP 2～4；
+    // 骰子全取下限或全取上限，力量都只長 2 或 3，上限 350／60 → 390～410／62～64
+    [Theory]
+    [InlineData(0.0, 2, 390, 62)]
+    [InlineData(0.99, 3, 410, 64)]
+    public void LevelUp_OneLevelAsAWarrior(double roll, int strengthGrowth, int maxHealth, int maxMana)
+    {
+        var character = Novice with { Experience = 1001, BaseMaxHealthPoints = 350, BaseMaxManaPoints = 60 };
+
+        var result = LevelUp.Apply(character, OfficialWarrior, new ScriptedRandom(roll), atSeconds: 0.0);
+
+        Assert.Equal(character.Base.Strength + strengthGrowth, result.Character.Base.Strength);
+        Assert.Equal((maxHealth, maxMana), (result.Character.BaseMaxHealthPoints, result.Character.BaseMaxManaPoints));
+        Assert.Equal((character.HealthPoints, character.ManaPoints), (result.Character.HealthPoints, result.Character.ManaPoints));
     }
 
     private static readonly StatRange None = new(0, 0);
