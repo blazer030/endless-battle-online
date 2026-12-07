@@ -7,7 +7,7 @@ namespace EndlessBattle.Tests.Domain;
 
 public class DerivedStatsTests
 {
-    // 生命、體質、信仰都給不為 0 的值，證明它們不再影響衍生數值
+    // 四項能力與基礎上限都用跟預設角色不同的值，取錯來源時結果會跟著不同
     private static readonly Character Sample = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
     {
         Base = new BaseStats(Strength: 40, Intelligence: 12, Agility: 15, Spirit: 10),
@@ -51,7 +51,7 @@ public class DerivedStatsTests
     }
 
     [Fact]
-    public void Effective_AddsSevenStatsOfTheBonus()
+    public void Effective_AddsFourStatsOfTheBonus()
     {
         var bonus = new EquipmentBonus(new StatBonus(
             Strength: 2, Intelligence: 1, Agility: 5, Spirit: 6, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));

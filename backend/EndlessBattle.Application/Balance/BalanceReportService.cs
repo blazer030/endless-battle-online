@@ -242,7 +242,7 @@ public sealed class BalanceReportService
             starting.MaxManaPoints + Expected(job.Growth.MaxManaPoints, levelsGained));
     }
 
-    // 建角只收初階職業；進階職業借第一個初階職業建角再換成自己（建角的能力值與職業無關），當作一開始就是這個職業
+    // 建角只收初階職業；進階職業借第一個初階職業建角再換成自己（只取建角的能力總和：主能力換了總和也一樣是 45；參考角色的能力值另外指定），當作一開始就是這個職業
     private static Character Create(IGameContent content, JobDefinition job)
     {
         var creatable = job.Tier == CharacterFactory.StartingJobTier
