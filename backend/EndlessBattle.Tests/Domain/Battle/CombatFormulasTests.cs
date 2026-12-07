@@ -137,4 +137,79 @@ public class CombatFormulasTests
         Assert.Equal(expected, CombatFormulas.Roll(chance, random));
         Assert.Equal(1, random.Consumed);
     }
+
+    [Theory]
+    [InlineData(100, 100, 0, 20)]
+    [InlineData(300, 100, 0, 27.5)]
+    [InlineData(100, 300, 0, 12.5)]
+    [InlineData(100, 100, 30, 50)]
+    [InlineData(100, 100, 80, 75)]
+    public void CriticalChance_FollowsTheTable(int attacker, int defender, int skillPoints, double expected)
+    {
+        Assert.Equal(expected, Math.Round(CombatFormulas.CriticalChance(attacker, defender, skillPoints), 1));
+    }
+
+    [Theory]
+    [InlineData(100, 400, 5.9)]
+    [InlineData(100, 200, 20)]
+    [InlineData(100, 100, 50)]
+    [InlineData(200, 100, 80)]
+    [InlineData(500, 100, 95)]
+    [InlineData(100, 500, 5)]
+    public void Initiative_FollowsTheTable(int player, int monster, double expected)
+    {
+        Assert.Equal(expected, Math.Round(CombatFormulas.InitiativeChance(player, monster), 1));
+    }
+
+    [Theory]
+    [InlineData(100, 400, 0, 26)]
+    [InlineData(100, 100, 0, 50)]
+    [InlineData(200, 100, 0, 63.3)]
+    [InlineData(100, 100, 50, 90)]
+    public void EscapeChance_FollowsTheTable(int player, int monster, int skillPoints, double expected)
+    {
+        Assert.Equal(expected, Math.Round(CombatFormulas.EscapeChance(player, monster, skillPoints), 1));
+    }
+
+    [Theory]
+    [InlineData(100, 400, 12, 44, 88)]
+    [InlineData(100, 100, 30, 35, 70)]
+    [InlineData(200, 100, 40, 30, 60)]
+    [InlineData(400, 100, 48, 26, 52)]
+    public void Resistance_FollowsTheTable(int target, int caster, double resistance, double stun, int damageOverTime)
+    {
+        var actual = CombatFormulas.StatusResistance(target, caster);
+
+        Assert.Equal(resistance, Math.Round(actual, 1));
+        Assert.Equal(stun, Math.Round(CombatFormulas.Resist(50, actual), 1));
+        Assert.Equal(damageOverTime, CombatFormulas.ResistDamage(100, actual));
+    }
+
+    [Theory]
+    [InlineData(100, 400, 8)]
+    [InlineData(100, 100, 20)]
+    [InlineData(300, 100, 30)]
+    public void MagicResistanceChance_FollowsTheTable(int defender, int attacker, double expected)
+    {
+        Assert.Equal(expected, Math.Round(CombatFormulas.MagicResistanceChance(defender, attacker), 1));
+        Assert.Equal(100, CombatFormulas.ResistMagic(200));
+    }
+
+    // 怪物的敏捷、精神可能是 0：比例裡當 1，不會除以 0
+    [Fact]
+    public void RatioStats_BelowOneCountAsOne()
+    {
+        Assert.Equal(CombatFormulas.CriticalChance(1, 1, 0), CombatFormulas.CriticalChance(0, 0, 0));
+        Assert.Equal(CombatFormulas.InitiativeChance(100, 1), CombatFormulas.InitiativeChance(100, 0));
+        Assert.Equal(CombatFormulas.EscapeChance(1, 1, 0), CombatFormulas.EscapeChance(0, 0, 0));
+        Assert.Equal(CombatFormulas.StatusResistance(1, 1), CombatFormulas.StatusResistance(0, 0));
+        Assert.Equal(CombatFormulas.MagicResistanceChance(1, 1), CombatFormulas.MagicResistanceChance(0, 0));
+    }
+
+    [Fact]
+    public void ResistedDamage_IsAtLeastOne()
+    {
+        Assert.Equal(1, CombatFormulas.ResistMagic(1));
+        Assert.Equal(1, CombatFormulas.ResistDamage(1, 48));
+    }
 }

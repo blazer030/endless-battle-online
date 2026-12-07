@@ -21,6 +21,17 @@ public static class CombatFormulas
     public const double EvasionWeight = 0.3;
     public const double MinimumHitChance = 20;
     public const double MaximumHitChance = 100;
+    public const double BaseCriticalChance = 5;
+    public const double CriticalRatioScale = 30;
+    public const double MaximumCriticalChance = 75;
+    public const double MinimumInitiativeChance = 5;
+    public const double MaximumInitiativeChance = 95;
+    public const double BaseEscapeChance = 10;
+    public const double EscapeRatioScale = 80;
+    public const double MaximumEscapeChance = 90;
+    public const double StatusResistanceScale = 60;
+    public const double MagicResistanceScale = 40;
+    public const double ResistedMagicDamage = 0.5;
 
     public static DamageProfile Damage(BaseStats effectiveStats, JobDamage job, int physicalAttack, int magicAttack)
     {
@@ -69,6 +80,40 @@ public static class CombatFormulas
     // 機率是百分比的小數，不先取整
     public static bool Roll(double chance, IRandomSource random) => random.NextDouble() * 100 < chance;
 
+    // 暴擊率（%）＝5＋自己÷（自己＋對手）×30＋技能百分點，上限 75；物理比敏捷、魔法比精神
+    public static double CriticalChance(int attackerStat, int defenderStat, double skillPoints) =>
+        Math.Min(MaximumCriticalChance, BaseCriticalChance + Ratio(attackerStat, defenderStat) * CriticalRatioScale + skillPoints);
+
+    // 玩家先攻率（%）＝玩家敏捷²÷（玩家敏捷²＋怪物敏捷²），夾在 5～95
+    public static double InitiativeChance(int playerAgility, int monsterAgility)
+    {
+        var player = Math.Pow(AtLeastOne(playerAgility), 2);
+        var monster = Math.Pow(AtLeastOne(monsterAgility), 2);
+        return Math.Clamp(player / (player + monster) * 100, MinimumInitiativeChance, MaximumInitiativeChance);
+    }
+
+    // 逃跑率（%）＝10＋玩家敏捷÷（玩家＋怪物敏捷）×80＋技能百分點，上限 90
+    public static double EscapeChance(int playerAgility, int monsterAgility, double skillPoints) =>
+        Math.Min(MaximumEscapeChance, BaseEscapeChance + Ratio(playerAgility, monsterAgility) * EscapeRatioScale + skillPoints);
+
+    // 異常狀態抵抗率（%）＝自己精神÷（自己＋對手精神）×60
+    public static double StatusResistance(int ownSpirit, int opponentSpirit) =>
+        Ratio(ownSpirit, opponentSpirit) * StatusResistanceScale;
+
+    // 暈眩、封技的機率乘（1−抵抗率）
+    public static double Resist(double chance, double resistance) => chance * (1 - resistance / 100);
+
+    // 持續傷害乘（1−抵抗率），至少 1
+    public static int ResistDamage(int damage, double resistance) =>
+        Math.Max(1, Round(damage * (1 - resistance / 100)));
+
+    // 魔法抵抗觸發率（%）＝防守方精神÷（防守方＋攻方精神）×40；跟異常狀態抵抗分開算
+    public static double MagicResistanceChance(int defenderSpirit, int attackerSpirit) =>
+        Ratio(defenderSpirit, attackerSpirit) * MagicResistanceScale;
+
+    // 觸發時，那一份魔法傷害在減傷之後再乘 50%，至少 1
+    public static int ResistMagic(int damage) => Math.Max(1, Round(damage * ResistedMagicDamage));
+
     private static DamageRange? Part(double baseDamage, double multiplier, int equipmentAttack, int stability)
     {
         if (multiplier <= 0)
@@ -82,6 +127,12 @@ public static class CombatFormulas
 
     // 比例裡的能力小於 1 時當 1（怪物的敏捷、精神可能是 0）
     private static int AtLeastOne(int value) => Math.Max(1, value);
+
+    private static double Ratio(int own, int opponent)
+    {
+        double ownValue = AtLeastOne(own);
+        return ownValue / (ownValue + AtLeastOne(opponent));
+    }
 
     // 先收掉浮點誤差（例如 0.1×170＝17.000000000000004）再四捨五入
     private static int Round(double value) => DerivedStats.RoundLikePhp(Math.Round(value, 6));
