@@ -4,6 +4,8 @@
 
 For every place that has monsters and every job of every tier, the report SHALL contain one matchup entry for a reference character of that job. The entry SHALL report four numbers: win rate, damage per second, rounds survived, and experience per hour.
 
+The reference character SHALL wear no equipment, and within one place every job's reference character SHALL have identical base stats, so that the entries of one place differ only by what the job itself contributes. The base stats SHALL be built from a stat total and a stat profile. The stat total of a place SHALL be the average, over all jobs, of the sum of the base stats a character of that job is expected to have at the first level of the place's recommended level range, rounded to the nearest integer; each entry SHALL report this stat total. The stat profile SHALL be chosen per request and default to balanced. The balanced profile SHALL divide the stat total evenly over every base stat defined by the domain, giving the remainder one point at a time to the earliest base stats. For each base stat there SHALL be one profile that gives half of the stat total, rounded down, to that base stat and divides the rest evenly over the other base stats. A request naming a profile that does not exist SHALL be rejected with 400 Bad Request.
+
 Win rate, damage per second, and rounds survived SHALL be measured with duels: the reference character fights each monster that can be encountered in the place's first sub-place (every monster of the place when it has no sub-places) a fixed number of times, each duel starting from full health points and full mana points, with the job's skills equipped, with no supply, no pet, and no escape, using a fixed random seed. Win rate SHALL be duels won divided by duels fought. Damage per second SHALL be total damage dealt to monsters divided by total battle seconds. Rounds survived SHALL be the reference character's maximum health points divided by the average health points lost per round, and SHALL be reported as absent when no health points were lost.
 
 Experience per hour SHALL be measured by simulating an adventure with the domain adventure simulator, with the job's skills equipped, using a fixed random seed and fixed duration.
@@ -12,8 +14,30 @@ The report SHALL NOT contain results without skills, fight counts, loss counts, 
 
 #### Scenario: Reference character for a place
 
-- **WHEN** the report simulates place P whose recommended level range starts at level L
-- **THEN** the reference character is level L, has expected base stats for that level, and wears the highest shop-level equipment it meets the requirements for in every slot
+- **WHEN** the report simulates place P for two different jobs with the same stat profile
+- **THEN** both reference characters have the same base stats, both wear no equipment, and both entries report the same stat total
+
+##### Example: balanced profile
+
+- **GIVEN** a place whose stat total is 100 and a domain with 7 base stats
+- **WHEN** the report is requested with the balanced profile
+- **THEN** the reference character's first two base stats are 15 and the other five are 14
+
+##### Example: profile weighted to one base stat
+
+- **GIVEN** a place whose stat total is 100 and a domain with 7 base stats
+- **WHEN** the report is requested with the strength profile
+- **THEN** the reference character's strength is 50, the next two base stats are 9, and the remaining four are 8
+
+#### Scenario: Equipment content does not change the entries
+
+- **WHEN** the admin changes the bonus of a shop equipment item in the draft and reports the draft
+- **THEN** every matchup entry equals the official report's entry
+
+#### Scenario: Unknown stat profile
+
+- **WHEN** the admin requests a report with a stat profile that is neither balanced nor a base stat code
+- **THEN** the response is 400 Bad Request
 
 #### Scenario: Every job has an entry for every place
 
@@ -55,7 +79,7 @@ Every matchup entry and every stat sensitivity entry SHALL be computed with the 
 
 ### Requirement: Stat sensitivity
 
-For every job and every base stat defined by the domain, the report SHALL contain one sensitivity entry. The entry SHALL be computed by raising that one base stat of the job's reference character by 10 percent, rounded up and at least 1, keeping the equipment chosen before the raise, re-running the duels of every place, and comparing with the results before the raise. The entry SHALL report the average relative change of damage per second, the average relative change of rounds survived, and the average difference of win rate, each averaged over the places where the value can be computed. A value SHALL be reported as absent when it cannot be computed for any place.
+For every job and every base stat defined by the domain, the report SHALL contain one sensitivity entry. The entry SHALL be computed from the reference character of the balanced stat profile, whatever profile the request names, by raising that one base stat by 10 percent, rounded up and at least 1, re-running the duels of every place, and comparing with the results before the raise. The entry SHALL report the average relative change of damage per second, the average relative change of rounds survived, and the average difference of win rate, each averaged over the places where the value can be computed. A value SHALL be reported as absent when it cannot be computed for any place.
 
 The set of base stats SHALL be taken from the domain's base stat definition, so that adding or removing a base stat changes the report without changing the report code.
 
@@ -75,9 +99,14 @@ The set of base stats SHALL be taken from the domain's base stat definition, so 
 - **WHEN** the report is built
 - **THEN** the job's strength entry reports a damage per second change of 0.15
 
+#### Scenario: Sensitivity does not follow the requested profile
+
+- **WHEN** the admin requests the same content once with the balanced profile and once with the strength profile
+- **THEN** the sensitivity entries of the two reports are equal
+
 ### Requirement: Report baseline
 
-The system SHALL keep at most one report baseline in a file inside the repository. `PUT /admin/reports/baseline` SHALL compute the official content's report for both skill-level options, replace the baseline with them, record the save time in UTC, and return the save time. `GET /admin/reports/baseline` SHALL return the save time and the baseline report for the requested skill-level option, and SHALL return 404 Not Found when no baseline has been saved. The draft SHALL NOT be saved as a baseline.
+The system SHALL keep at most one report baseline in a file inside the repository. `PUT /admin/reports/baseline` SHALL compute the official content's report for every combination of skill-level option and stat profile, replace the baseline with them, record the save time in UTC, and return the save time. `GET /admin/reports/baseline` SHALL return the save time and the baseline report for the requested skill-level option and stat profile, the profile defaulting to balanced, and SHALL return 404 Not Found when no baseline has been saved or the baseline holds no report for that profile. The draft SHALL NOT be saved as a baseline.
 
 #### Scenario: Save then read the baseline
 
@@ -88,6 +117,11 @@ The system SHALL keep at most one report baseline in a file inside the repositor
 
 - **WHEN** no baseline file exists and the admin requests `GET /admin/reports/baseline`
 - **THEN** the response is 404 Not Found
+
+#### Scenario: Baseline per stat profile
+
+- **WHEN** a baseline has been saved and the admin requests `GET /admin/reports/baseline` with the strength profile
+- **THEN** the response contains the official report that was computed with the strength profile
 
 #### Scenario: Baseline stays when content changes
 
