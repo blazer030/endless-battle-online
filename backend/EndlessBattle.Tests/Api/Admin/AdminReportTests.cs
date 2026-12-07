@@ -11,7 +11,7 @@ public class AdminReportTests(MySqlDatabaseFixture database)
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     private static int LevelAt(JsonElement report, int placeId) =>
-        report.GetProperty("adventures").EnumerateArray()
+        report.GetProperty("matchups").EnumerateArray()
             .First(row => row.GetProperty("placeId").GetInt32() == placeId)
             .GetProperty("level").GetInt32();
 

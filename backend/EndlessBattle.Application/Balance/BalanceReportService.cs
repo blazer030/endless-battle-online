@@ -12,9 +12,9 @@ using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.Balance;
 
-// 平衡報告：用內容與 Domain 的冒險模擬算出數字，只列數字、不判好壞。
-// 參考角色：職業對照含所有階級的職業（穿戴等級與舊的冒險結果只有初階職業）、固定配點、每級成長取期望值 (min + max) / 2 累計後捨去、地區推薦等級下限、
-// 每欄穿得上的最高商店等級裝備、固定亂數種子、從 0 元開始冒險固定時數；每格分不帶技能與帶職業技能各算一次
+// 平衡報告：用內容與 Domain 的戰鬥、冒險模擬算出數字，只列數字、不判好壞。
+// 參考角色：職業對照含所有階級的職業（穿戴等級只有初階職業）、固定配點、每級成長取期望值 (min + max) / 2 累計後捨去、地區推薦等級下限、
+// 每欄穿得上的最高商店等級裝備、帶職業技能、固定亂數種子；每小時經驗從 0 元開始冒險固定時數
 public sealed class BalanceReportService
 {
     public const int Seed = 20261104;
@@ -46,8 +46,7 @@ public sealed class BalanceReportService
             new BalanceAssumptions(Allocation, Seed, SimulatedHours, MaxReportedLevel, options.SkillLevel, options.DuelsPerMonster, options.SensitivityDuelsPerMonster, StatSensitivity.Increase),
             shopLevels,
             WearLevels(content, jobs, equipment, shopLevels),
-            Adventures(content, jobs, equipment, options.SkillLevel),
-            cells.Select(cell => Matchup(content, equipment, cell)).ToList(),
+            cells.Select(cell => Matchup(content, cell)).ToList(),
             Sensitivities(content.AllJobs, cells, options));
     }
 
@@ -79,40 +78,6 @@ public sealed class BalanceReportService
                     return new WearLevelCell(shopLevel, required, level);
                 }).ToList();
                 rows.Add(new WearLevelRow(job.Id, job.Name, BaseStatCode.Of(stat), cells));
-            }
-        }
-
-        return rows;
-    }
-
-    private static List<AdventureRow> Adventures(
-        IGameContent content, IReadOnlyList<JobDefinition> jobs, IReadOnlyList<ItemDefinition> equipment, BalanceSkillLevel skillLevel)
-    {
-        var rows = new List<AdventureRow>();
-        foreach (var place in content.AllPlaces)
-        {
-            var monsters = content.MonstersOf(place.Id);
-            if (monsters.Count == 0)
-            {
-                continue;
-            }
-
-            var level = Math.Max(1, place.Recommended.Minimum);
-            foreach (var job in jobs)
-            {
-                var character = ReferenceAt(content, job, place, level);
-                var gear = BestWearable(character, equipment);
-                var skills = Loadout(content.SkillsOf(job.Id), skillLevel);
-                rows.Add(new AdventureRow(
-                    place.Id,
-                    place.Name,
-                    place.Restricted,
-                    level,
-                    job.Id,
-                    job.Name,
-                    gear.Select(item => item.ShopLevel).ToList(),
-                    Simulate(content, job, place, monsters, character, gear, equipment, skills: []),
-                    Simulate(content, job, place, monsters, character, gear, equipment, skills)));
             }
         }
 
@@ -158,7 +123,7 @@ public sealed class BalanceReportService
         return cells;
     }
 
-    private static MatchupRow Matchup(IGameContent content, IReadOnlyList<ItemDefinition> equipment, MatchupCell cell) => new(
+    private static MatchupRow Matchup(IGameContent content, MatchupCell cell) => new(
         cell.Place.Id,
         cell.Place.Name,
         cell.Place.Restricted,
@@ -169,7 +134,7 @@ public sealed class BalanceReportService
         cell.Duels.WinRate,
         cell.Duels.DamagePerSecond,
         cell.Duels.RoundsSurvived,
-        Simulate(content, cell.Job, cell.Place, cell.PlaceMonsters, cell.Character, cell.Gear, equipment, cell.Skills).ExpPerHour);
+        ExpPerHour(content, cell));
 
     // 能力清單取自 Domain 的 BaseStat；每項只加裸點、裝備沿用沒加之前選的那一套，只重跑單挑。
     // 加之前也用敏感度的場數重打一次（場數跟職業對照一樣時直接沿用），前後才比得起來
@@ -238,52 +203,25 @@ public sealed class BalanceReportService
         return new DuelTotals(duels, wins, damage, seconds, healthPointsLost, rounds, player.MaxHealthPoints);
     }
 
-    private static AdventureResult Simulate(
-        IGameContent content,
-        JobDefinition job,
-        PlaceDefinition place,
-        IReadOnlyList<MonsterDefinition> monsters,
-        Character character,
-        IReadOnlyList<ItemDefinition> gear,
-        IReadOnlyList<ItemDefinition> equipment,
-        IReadOnlyList<EquippedSkill> skills)
+    // 帶技能冒險固定時數，只取每小時經驗
+    private static double ExpPerHour(IGameContent content, MatchupCell cell)
     {
-        var bonus = new EquipmentBonus(gear.Aggregate(StatBonus.Zero, (total, item) => total + item.Bonus));
-        var derived = DerivedStats.From(character.Base, bonus);
-        character = character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
+        var bonus = new EquipmentBonus(cell.Gear.Aggregate(StatBonus.Zero, (total, item) => total + item.Bonus));
+        var derived = DerivedStats.From(cell.Character.Base, bonus);
+        var character = cell.Character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
 
         var run = AdventureSimulator.Run(
             character,
-            job,
-            place,
-            monsters,
+            cell.Job,
+            cell.Place,
+            cell.PlaceMonsters,
             content.GetItem,
-            skills,
+            cell.Skills,
             Start,
             Start.AddHours(SimulatedHours),
             new SeededRandom(Seed),
             bonus);
-
-        var summary = run.Summary;
-        var netMoney = run.Character.Money - character.Money;
-        var weaponTier = gear.FirstOrDefault(item => item.Category == ItemCategory.Weapon)?.ShopLevel ?? 0;
-        var nextSet = equipment
-            .Where(item => item.ShopLevel == weaponTier + 1)
-            .GroupBy(item => item.Category)
-            .Sum(group => group.Min(item => item.Price));
-        var netPerHour = netMoney / SimulatedHours;
-        return new AdventureResult(
-            summary.Fights,
-            summary.Wins,
-            summary.Fights == 0 ? 0 : (double)summary.Wins / summary.Fights,
-            summary.Losses,
-            summary.Timeouts,
-            summary.Experience / SimulatedHours,
-            summary.Money / SimulatedHours,
-            netPerHour,
-            summary.LevelsGained,
-            nextSet > 0 && netPerHour > 0 ? nextSet / netPerHour : null,
-            NextTierUnaffordable: nextSet > 0 && netPerHour <= 0);
+        return run.Summary.Experience / SimulatedHours;
     }
 
     // 主動技能依內容順序放主動欄、被動放被動欄，超過欄位上限的不帶

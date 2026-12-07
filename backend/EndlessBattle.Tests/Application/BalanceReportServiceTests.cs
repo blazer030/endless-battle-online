@@ -1,7 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EndlessBattle.Application.Balance;
+using EndlessBattle.Domain.Adventure;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Equipment;
+using EndlessBattle.Domain.Randomness;
+using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -56,65 +61,12 @@ public class BalanceReportServiceTests
     }
 
     [Fact]
-    public void Adventures_ReferenceCharacterStartsAtThePlacesRecommendedMinimum()
-    {
-        var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions());
-
-        Assert.Equal(16, report.Adventures.Count);
-        var cave = report.Adventures.Single(row => row.PlaceId == 2 && row.JobId == "warrior");
-        Assert.Equal(6, cave.Level);
-        Assert.Equal([1, 1], cave.EquipmentShopLevels);
-        Assert.True(cave.WithoutSkills.Fights > 0);
-    }
-
-    [Fact]
     public void Build_SameInputGivesTheSameReport()
     {
         var first = JsonSerializer.Serialize(Service.Build(TestGameContent.Instance, new BalanceReportOptions()));
         var second = JsonSerializer.Serialize(Service.Build(TestGameContent.Instance, new BalanceReportOptions()));
 
         Assert.Equal(first, second);
-    }
-
-    [Fact]
-    public void Adventures_OnlyTheWithSkillsResultsFollowASkillChange()
-    {
-        using var directories = new AdminContentDirectories();
-        var path = Path.Combine(directories.Official, "skills.json");
-        var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-        var burst = root["skills"]!.AsArray().Single(skill => skill!["id"]!.GetValue<string>() == "burst")!;
-        foreach (var level in burst["levels"]!.AsArray())
-        {
-            level!["conditions"]![0]!["percent"] = 100;
-        }
-
-        File.WriteAllText(path, ContentFileFormatter.Format(root));
-
-        var official = Warrior(Service.Build(TestGameContent.Instance, new BalanceReportOptions()));
-        var changed = Warrior(Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions()));
-
-        Assert.Equal(official.Select(row => JsonSerializer.Serialize(row.WithoutSkills)), changed.Select(row => JsonSerializer.Serialize(row.WithoutSkills)));
-        Assert.NotEqual(official.Select(row => JsonSerializer.Serialize(row.WithSkills)), changed.Select(row => JsonSerializer.Serialize(row.WithSkills)));
-    }
-
-    [Fact]
-    public void Adventures_SkillLevelOptionChangesTheWithSkillsResults()
-    {
-        var first = Warrior(Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.First)));
-        var max = Warrior(Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.Max)));
-
-        Assert.NotEqual(first.Select(row => JsonSerializer.Serialize(row.WithSkills)), max.Select(row => JsonSerializer.Serialize(row.WithSkills)));
-        Assert.Equal(first.Select(row => JsonSerializer.Serialize(row.WithoutSkills)), max.Select(row => JsonSerializer.Serialize(row.WithoutSkills)));
-    }
-
-    [Fact]
-    public void Adventures_JobWithoutSkillsHasTheSameResultsWithAndWithoutSkills()
-    {
-        var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions());
-
-        Assert.All(
-            report.Adventures.Where(row => row.JobId == "sorcerer"),
-            row => Assert.Equal(JsonSerializer.Serialize(row.WithoutSkills), JsonSerializer.Serialize(row.WithSkills)));
     }
 
     // 戰士的被動技能「硬甲」改成每次都讓怪物暈眩，測試平原的怪 HP 降到 5：怪物一下都打不到戰士，而且一定被打倒
@@ -176,16 +128,51 @@ public class BalanceReportServiceTests
         Assert.Equal([1, 1], cave.EquipmentShopLevels);
     }
 
+    // 測試平原推薦 1 級起：戰士 1 級、穿得上的商店裝備只有測試劍與測試頭盔、帶最高級的技能，從 0 元冒險 8 小時
     [Fact]
     public void Matchups_ExpPerHourMatchesTheAdventureSimulationWithSkills()
     {
-        var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5));
+        var content = TestGameContent.Instance;
+        var job = content.AllJobs.Single(candidate => candidate.Id == "warrior");
+        var place = content.AllPlaces.Single(candidate => candidate.Id == 1);
+        var start = new DateTimeOffset(2026, 11, 4, 0, 0, 0, TimeSpan.Zero);
+        var bonus = new EquipmentBonus(content.GetItem("test-sword").Bonus + content.GetItem("test-helm").Bonus);
+        var created = CharacterFactory.Create(
+            accountId: 1,
+            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, job.Id, BalanceReportService.Allocation),
+            job,
+            content.StartingPlaceId,
+            content.StartingSubPlace,
+            start);
+        var derived = DerivedStats.From(created.Base, bonus);
+        var character = created with
+        {
+            Money = 0,
+            PlaceId = place.Id,
+            SubPlace = place.SubPlaces[0].Index,
+            HealthPoints = derived.MaxHealthPoints,
+            ManaPoints = derived.MaxManaPoints,
+        };
+        var skills = content.SkillsOf(job.Id);
+        var burst = skills.Single(skill => skill.Id == "burst");
+        var ironSkin = skills.Single(skill => skill.Id == "iron-skin");
+        var run = AdventureSimulator.Run(
+            character,
+            job,
+            place,
+            content.MonstersOf(place.Id),
+            content.GetItem,
+            [new EquippedSkill(burst, burst.MaxLevel, Slot: 1), new EquippedSkill(ironSkin, ironSkin.MaxLevel, Slot: SkillLoadout.ActiveSlots + 1)],
+            start,
+            start.AddHours(BalanceReportService.SimulatedHours),
+            new SeededRandom(BalanceReportService.Seed),
+            bonus);
 
-        // 舊的冒險結果只有初階職業
-        var adventureJobs = report.Adventures.Select(row => row.JobId).ToHashSet();
-        Assert.Equal(
-            report.Adventures.Select(row => (row.PlaceId, row.JobId, row.WithSkills.ExpPerHour)),
-            report.Matchups.Where(row => adventureJobs.Contains(row.JobId)).Select(row => (row.PlaceId, row.JobId, row.ExpPerHour)));
+        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
+
+        var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
+        Assert.True(run.Summary.Experience > 0);
+        Assert.Equal(run.Summary.Experience / BalanceReportService.SimulatedHours, plain.ExpPerHour);
     }
 
     [Fact]
@@ -307,8 +294,6 @@ public class BalanceReportServiceTests
         change(root);
         File.WriteAllText(path, ContentFileFormatter.Format(root));
     }
-
-    private static IReadOnlyList<AdventureRow> Warrior(BalanceReport report) => report.Adventures.Where(row => row.JobId == "warrior").ToList();
 
     private static IReadOnlyList<int?> StrengthLevels(BalanceReport report, string jobId) =>
         report.WearLevels.Single(row => row.JobId == jobId && row.Stat == "strength").Cells.Select(cell => cell.Level).ToList();

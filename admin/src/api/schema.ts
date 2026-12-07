@@ -1237,42 +1237,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AdventureResult: {
-            /** Format: int32 */
-            fights: number;
-            /** Format: int32 */
-            wins: number;
-            /** Format: double */
-            winRate: number;
-            /** Format: int32 */
-            losses: number;
-            /** Format: int32 */
-            timeouts: number;
-            /** Format: double */
-            expPerHour: number;
-            /** Format: double */
-            grossMoneyPerHour: number;
-            /** Format: double */
-            netMoneyPerHour: number;
-            /** Format: int32 */
-            levelsGained: number;
-            /** Format: double */
-            nextTierHours: null | number;
-            nextTierUnaffordable: boolean;
-        };
-        AdventureRow: {
-            /** Format: int32 */
-            placeId: number;
-            placeName: string;
-            restricted: boolean;
-            /** Format: int32 */
-            level: number;
-            jobId: string;
-            jobName: string;
-            equipmentShopLevels: number[];
-            withoutSkills: components["schemas"]["AdventureResult"];
-            withSkills: components["schemas"]["AdventureResult"];
-        };
         AreaRecord: {
             id: string;
             name: string;
@@ -1298,7 +1262,6 @@ export interface components {
             assumptions: components["schemas"]["BalanceAssumptions"];
             shopLevels: number[];
             wearLevels: components["schemas"]["WearLevelRow"][];
-            adventures: components["schemas"]["AdventureRow"][];
             matchups: components["schemas"]["MatchupRow"][];
             sensitivities: components["schemas"]["SensitivityRow"][];
         };

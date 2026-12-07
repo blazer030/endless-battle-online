@@ -1090,119 +1090,6 @@
   },
   "components": {
     "schemas": {
-      "AdventureResult": {
-        "required": [
-          "fights",
-          "wins",
-          "winRate",
-          "losses",
-          "timeouts",
-          "expPerHour",
-          "grossMoneyPerHour",
-          "netMoneyPerHour",
-          "levelsGained",
-          "nextTierHours",
-          "nextTierUnaffordable"
-        ],
-        "type": "object",
-        "properties": {
-          "fights": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "wins": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "winRate": {
-            "type": "number",
-            "format": "double"
-          },
-          "losses": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "timeouts": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "expPerHour": {
-            "type": "number",
-            "format": "double"
-          },
-          "grossMoneyPerHour": {
-            "type": "number",
-            "format": "double"
-          },
-          "netMoneyPerHour": {
-            "type": "number",
-            "format": "double"
-          },
-          "levelsGained": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "nextTierHours": {
-            "type": [
-              "null",
-              "number"
-            ],
-            "format": "double"
-          },
-          "nextTierUnaffordable": {
-            "type": "boolean"
-          }
-        }
-      },
-      "AdventureRow": {
-        "required": [
-          "placeId",
-          "placeName",
-          "restricted",
-          "level",
-          "jobId",
-          "jobName",
-          "equipmentShopLevels",
-          "withoutSkills",
-          "withSkills"
-        ],
-        "type": "object",
-        "properties": {
-          "placeId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "placeName": {
-            "type": "string"
-          },
-          "restricted": {
-            "type": "boolean"
-          },
-          "level": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "jobId": {
-            "type": "string"
-          },
-          "jobName": {
-            "type": "string"
-          },
-          "equipmentShopLevels": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          "withoutSkills": {
-            "$ref": "#/components/schemas/AdventureResult"
-          },
-          "withSkills": {
-            "$ref": "#/components/schemas/AdventureResult"
-          }
-        }
-      },
       "AreaRecord": {
         "required": [
           "id",
@@ -1276,7 +1163,6 @@
           "assumptions",
           "shopLevels",
           "wearLevels",
-          "adventures",
           "matchups",
           "sensitivities"
         ],
@@ -1296,12 +1182,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WearLevelRow"
-            }
-          },
-          "adventures": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdventureRow"
             }
           },
           "matchups": {

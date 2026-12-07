@@ -22,31 +22,6 @@ public sealed record WearLevelCell(int ShopLevel, int? Required, int? Level);
 // Stat 是 str、smart、agi、au 之一
 public sealed record WearLevelRow(string JobId, string JobName, string Stat, IReadOnlyList<WearLevelCell> Cells);
 
-// NextTierHours：比身上武器高一階的整套商店裝備要賺幾小時；沒有下一階或淨收入不是正數時為 null，後者 NextTierUnaffordable 為 true
-public sealed record AdventureResult(
-    int Fights,
-    int Wins,
-    double WinRate,
-    int Losses,
-    int Timeouts,
-    double ExpPerHour,
-    double GrossMoneyPerHour,
-    double NetMoneyPerHour,
-    int LevelsGained,
-    double? NextTierHours,
-    bool NextTierUnaffordable);
-
-public sealed record AdventureRow(
-    int PlaceId,
-    string PlaceName,
-    bool Restricted,
-    int Level,
-    string JobId,
-    string JobName,
-    IReadOnlyList<int> EquipmentShopLevels,
-    AdventureResult WithoutSkills,
-    AdventureResult WithSkills);
-
 // 一格單挑的合計；RoundsSurvived 在完全沒損血時為 null
 public sealed record DuelTotals(int Duels, int Wins, long DamageDealt, double Seconds, long HealthPointsLost, int Rounds, int MaxHealthPoints)
 {
@@ -112,6 +87,5 @@ public sealed record BalanceReport(
     BalanceAssumptions Assumptions,
     IReadOnlyList<int> ShopLevels,
     IReadOnlyList<WearLevelRow> WearLevels,
-    IReadOnlyList<AdventureRow> Adventures,
     IReadOnlyList<MatchupRow> Matchups,
     IReadOnlyList<SensitivityRow> Sensitivities);

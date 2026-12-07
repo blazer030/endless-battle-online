@@ -1,20 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { BalanceReport } from "../api/report"
-import { adventureTable, matchupTable, sensitivityTable, wearLevelTable } from "./compare"
-
-const result = {
-  fights: 100,
-  wins: 90,
-  winRate: 0.9,
-  losses: 10,
-  timeouts: 0,
-  expPerHour: 1200,
-  grossMoneyPerHour: 300,
-  netMoneyPerHour: 250.4,
-  levelsGained: 2,
-  nextTierHours: 6.4,
-  nextTierUnaffordable: false,
-}
+import { matchupTable, sensitivityTable, wearLevelTable } from "./compare"
 
 type Matchup = BalanceReport["matchups"][number]
 
@@ -71,19 +57,6 @@ const official: BalanceReport = {
         { shopLevel: 1, required: 10, level: 1 },
         { shopLevel: 2, required: 30, level: 8 },
       ],
-    },
-  ],
-  adventures: [
-    {
-      placeId: 2,
-      placeName: "洞窟",
-      restricted: false,
-      level: 6,
-      jobId: "warrior",
-      jobName: "戰士",
-      equipmentShopLevels: [1, 1],
-      withoutSkills: result,
-      withSkills: result,
     },
   ],
   matchups: [
@@ -234,21 +207,6 @@ describe("sensitivityTable", () => {
     expect(values("winRateChange")).toEqual([
       [["戰士"], ["+1.5pt", "0.0pt"]],
       [["術士"], ["", ""]],
-    ])
-  })
-})
-
-describe("adventureTable", () => {
-  it("marks only the metric that changed", () => {
-    const draft: BalanceReport = {
-      ...official,
-      adventures: [{ ...official.adventures[0], withSkills: { ...result, netMoneyPerHour: 410 } }],
-    }
-
-    const [row] = adventureTable(draft, official)
-
-    expect(row.cells.filter((cell) => cell.before !== undefined)).toEqual([
-      { key: "withSkills.netMoneyPerHour", value: "410", before: "250" },
     ])
   })
 })

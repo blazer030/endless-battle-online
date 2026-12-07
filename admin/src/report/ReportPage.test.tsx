@@ -33,7 +33,6 @@ const reportWithWarriorLevel = (level: number): BalanceReport => ({
       ],
     },
   ],
-  adventures: [],
   matchups: [],
   sensitivities: [],
 })
