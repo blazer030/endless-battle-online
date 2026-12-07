@@ -581,6 +581,16 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"怪物 {monster.Id} 的 element 必須在 {MinimumElement}～{MaximumElement}");
         }
 
+        if (monster.Stability is < MinimumStability or > MaximumStability)
+        {
+            throw new GameContentException($"怪物 {monster.Id} 的 stability 必須在 {MinimumStability}～{MaximumStability}");
+        }
+
+        if (monster.ArmorPenetration is < 0 or > MaximumPercent)
+        {
+            throw new GameContentException($"怪物 {monster.Id} 的 armorPenetration 必須在 0～{MaximumPercent}");
+        }
+
         if (monster.Meet is < 0 or > MaximumMeet)
         {
             throw new GameContentException($"怪物 {monster.Id} 的 encounterRate 必須在 0～{MaximumMeet}");
@@ -1390,6 +1400,10 @@ public sealed class JsonGameContent : IGameContent
         {
             Npc = entry.Npc,
             NpcMessage = entry.NpcMessage,
+            Hit = entry.Hit,
+            Evasion = entry.Evasion,
+            Stability = entry.Stability,
+            ArmorPenetration = entry.ArmorPenetration,
         };
     }
 
@@ -1669,7 +1683,11 @@ public sealed class JsonGameContent : IGameContent
         int Strength,
         int Intelligence,
         bool Npc,
-        string? NpcMessage) : StatKeysEntry;
+        string? NpcMessage,
+        int? Hit,
+        int? Evasion,
+        int? Stability,
+        int? ArmorPenetration) : StatKeysEntry;
 
     private sealed record DropContentEntry(string ItemId, int DropRarity);
 

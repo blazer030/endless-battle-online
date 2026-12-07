@@ -37,6 +37,15 @@ public sealed record MonsterDefinition(
 
     public string? NpcMessage { get; init; }
 
+    // 戰鬥用的可選欄位：沒寫時命中、迴避看敏捷，穩定度 70，穿甲 0
+    public int? Hit { get; init; }
+
+    public int? Evasion { get; init; }
+
+    public int? Stability { get; init; }
+
+    public int? ArmorPenetration { get; init; }
+
     // 技能與發動率來自 monster-skills.json，載入時解析好；沒有技能時為空
     public IReadOnlyList<EquippedSkill> Skills { get; init; } = [];
 }

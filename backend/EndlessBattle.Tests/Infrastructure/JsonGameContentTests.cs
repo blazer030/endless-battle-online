@@ -263,6 +263,53 @@ public class JsonGameContentTests
         AssertLoadRejects(monstersJson, ValidJobs, "sprite");
     }
 
+    // 規格「Monsters use the same formulas with their content values」：命中、迴避、穩定度、穿甲都是可選的
+    [Fact]
+    public void Load_ReadsOptionalMonsterCombatFields()
+    {
+        var withFields = ValidMonster.Replace("\"placeId\": 0", "\"placeId\": 0, \"hit\": 30, \"evasion\": 40, \"stability\": 90, \"armorPenetration\": 25");
+        var plain = ValidMonster.Replace("\"sprite\"", "\"plain\"");
+
+        var content = LoadMonsters($$"""{ "monsters": [{{withFields}}, {{plain}}] }""");
+
+        var sprite = content.GetMonster("sprite");
+        Assert.Equal((30, 40, 90, 25), (sprite.Hit, sprite.Evasion, sprite.Stability, sprite.ArmorPenetration));
+        var other = content.GetMonster("plain");
+        Assert.Equal(((int?)null, (int?)null, (int?)null, (int?)null), (other.Hit, other.Evasion, other.Stability, other.ArmorPenetration));
+    }
+
+    [Theory]
+    [InlineData("\"stability\": 0")]
+    [InlineData("\"stability\": 101")]
+    [InlineData("\"armorPenetration\": -1")]
+    [InlineData("\"armorPenetration\": 101")]
+    public void Load_RejectsOutOfRangeMonsterCombatFields(string field)
+    {
+        var monster = ValidMonster.Replace("\"placeId\": 0", $"\"placeId\": 0, {field}");
+        AssertLoadRejects($$"""{ "monsters": [{{monster}}] }""", ValidJobs, "sprite");
+    }
+
+    private static JsonGameContent LoadMonsters(string monsters)
+    {
+        var directory = Directory.CreateTempSubdirectory("ebo-content-");
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "monsters.json"), monsters);
+            File.WriteAllText(Path.Combine(directory.FullName, "jobs.json"), ValidJobs);
+            File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), ValidSkills);
+            File.WriteAllText(Path.Combine(directory.FullName, "world.json"), ValidWorld);
+            File.WriteAllText(Path.Combine(directory.FullName, "items.json"), ValidItems);
+            File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), ValidRecipes);
+            File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), ValidMissions);
+            WriteCompanionContent(directory.FullName);
+            return JsonGameContent.Load(directory.FullName);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static string MonsterAt(string placeId, string subPlaces) =>
         $$"""{ "monsters": [{{ValidMonster.Replace("\"placeId\": 0", $"\"placeId\": {placeId}, \"subPlaces\": {subPlaces}")}}] }""";
 
