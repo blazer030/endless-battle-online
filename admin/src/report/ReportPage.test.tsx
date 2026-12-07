@@ -141,6 +141,36 @@ describe("ReportPage", () => {
     expect(document.querySelectorAll("[data-changed]")).toHaveLength(1)
   })
 
+  // 舊基準是七項時存的：多出來的能力（生命）不顯示、也不報錯，還在的能力照常比對
+  it("ignores baseline sensitivities of stats that no longer exist", async () => {
+    const sevenStatBaseline = reportWithWarriorWinRate(0.75)
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.75),
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": {
+        savedAt: "2026-12-07T03:04:05+00:00",
+        report: {
+          ...sevenStatBaseline,
+          sensitivities: [
+            { ...sevenStatBaseline.sensitivities[0], damagePerSecondChange: 0.2 },
+            { ...sevenStatBaseline.sensitivities[0], stat: "life", damagePerSecondChange: 0.4 },
+          ],
+        },
+      },
+    })
+
+    renderReportPage()
+    await userEvent.click(await screen.findByText("基準"))
+    await userEvent.click(screen.getByRole("tab", { name: "能力敏感度" }))
+
+    const table = await screen.findByRole("table")
+    expect(within(table).getByRole("columnheader", { name: "力量" })).toBeInTheDocument()
+    expect(within(table).queryByRole("columnheader", { name: /生命|life/ })).toBeNull()
+    expect(within(table).getByText(/→/).closest("[data-changed]")).not.toBeNull()
+    expect(screen.queryByText("基準讀取失敗")).toBeNull()
+  })
+
   it("disables the baseline choice when none is saved", async () => {
     mockFetch({
       "GET /admin/draft": { exists: false, valid: true, error: null },

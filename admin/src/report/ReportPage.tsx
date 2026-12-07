@@ -47,11 +47,8 @@ const sensitivityLabels: Record<SensitivityMetric, string> = {
 const statLabels: Record<string, string> = {
   strength: "力量",
   intelligence: "智力",
-  life: "生命",
-  vitality: "體質",
   agility: "敏捷",
   spirit: "精神",
-  faith: "信仰",
 }
 
 function Cell({ row, cellKey }: { row: ComparedRow; cellKey: string }) {

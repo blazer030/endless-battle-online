@@ -46,6 +46,22 @@ public sealed class FileBalanceBaselineStoreTests : IDisposable
         await Assert.ThrowsAsync<InvalidDataException>(() => new FileBalanceBaselineStore(File).LoadAsync(CancellationToken));
     }
 
+    // 規格「A baseline saved under the seven stats still reads」：repo 裡的基準檔是七項時存的（有 allocation、
+    // 有生命等能力的敏感度），只讀不寫
+    [Fact]
+    public async Task Baseline_SavedUnderSevenStats_StillReads()
+    {
+        var repositoryBaseline = Path.Combine(BackendPaths.BackendDirectory, "balance-baseline", "report.json");
+
+        var loaded = await new FileBalanceBaselineStore(repositoryBaseline).LoadAsync(CancellationToken);
+
+        Assert.NotNull(loaded);
+        var balanced = loaded.For(BalanceSkillLevel.Max, BalanceStatProfile.BalancedCode);
+        Assert.NotNull(balanced);
+        Assert.NotEmpty(balanced.Matchups);
+        Assert.Contains(balanced.Sensitivities, row => row.Stat == "life");
+    }
+
     private void WriteBaselineFile(string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(File)!);
