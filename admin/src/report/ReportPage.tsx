@@ -124,6 +124,7 @@ export function ReportPage() {
   const baseline = useQuery({
     queryKey: ["admin", "report", "baseline", skillLevel],
     queryFn: () => fetchBaseline(skillLevel),
+    retry: false,
   })
 
   const savedBaseline =
@@ -190,6 +191,8 @@ export function ReportPage() {
         <Alert type="info" message="沒有草稿，顯示正式內容的報告" />
       )}
       {draft.data && "error" in draft.data && <Alert type="error" message={draft.data.error} />}
+      {/* 沒有基準（404）不算錯誤；讀取失敗時「基準」選項維持停用 */}
+      {baseline.isError && <Alert type="error" message="基準讀取失敗" />}
       {shown && (
         <Tabs
           items={[

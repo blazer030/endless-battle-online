@@ -141,6 +141,20 @@ describe("ReportPage", () => {
     ])
   })
 
+  it("shows an error when the baseline fails to load", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
+      "GET /admin/reports/baseline?skillLevel=Max": { status: 500 },
+    })
+
+    renderReportPage()
+
+    expect(await screen.findByText("基準讀取失敗")).toBeInTheDocument()
+    expect(screen.getByText("基準").closest("label")!.querySelector("input")).toBeDisabled()
+  })
+
   it("saves the baseline after confirmation", async () => {
     let saved = false
     const calls = mockFetch({
