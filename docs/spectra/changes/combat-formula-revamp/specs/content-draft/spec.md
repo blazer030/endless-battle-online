@@ -2,7 +2,7 @@
 
 ### Requirement: Records carry the combat settings
 
-A job record SHALL carry its damage weights for the four base stats, its physical share and its stability. A monster record SHALL carry the optional `physicalHit`, `physicalEvasion`, `magicHit`, `magicEvasion`, `stability` and `armorPenetration`, absent when the content does not set them. A monster record SHALL name its damage maximums and armors `physicalDamage`, `magicDamage`, `physicalArmor` and `magicArmor`. An item record SHALL name its attack and armor bonuses `physicalAttack`, `magicAttack`, `physicalArmor` and `magicArmor` and SHALL carry `armorPenetration`. Skill records SHALL use the value names of the combat formulas. Saving a record SHALL apply the same checks as content loading.
+A job record SHALL carry its damage weights for the four base stats, its physical share and its stability. A monster record SHALL carry the optional `hit`, `evasion`, `stability` and `armorPenetration`, absent when the content does not set them. A monster record SHALL name its damage maximums and armors `physicalDamage`, `magicDamage`, `physicalArmor` and `magicArmor`. An item record SHALL name its attack and armor bonuses `physicalAttack`, `magicAttack`, `physicalArmor` and `magicArmor` and SHALL carry `armorPenetration`. Skill records SHALL use the value names of the combat formulas. Saving a record SHALL apply the same checks as content loading.
 
 #### Scenario: Read a job's damage settings
 

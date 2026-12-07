@@ -10,7 +10,7 @@
 
 畫面稿還沒到齊，這一節等 EBO-design 回報後用 `/spectra-ingest` 補上版本號、快取路徑與數值表。
 
-- 來源：新比例成品 `Y1nSuzweihhZm9NQEbZSts`。角色頁戰鬥數值八格已有 v99（截圖 `.design-work/shots/character-combat-780.png`）；背包能力面板、道具屬性全名排版、冒險頁三色傷害數字、冒險設定拿掉攻擊方式四處出稿中（2026-12-07 已發需求）。
+- 來源：新比例成品 `Y1nSuzweihhZm9NQEbZSts`。角色頁戰鬥數值六格已有 v99（截圖 `.design-work/shots/character-combat-780.png`）；背包能力面板、道具屬性全名排版、冒險頁三色傷害數字、冒險設定拿掉攻擊方式四處出稿中（2026-12-07 已發需求）。
 - 快取：`.spectra/design-cache/combat-formula-revamp/`（稿到了才建立）。
 - 規則：第 6 組任務（畫面）在這一節補齊之前不得開始，實作時不得自行決定任何視覺數值。
 
@@ -38,9 +38,10 @@
 
 - 基礎傷害＝四項有效能力（含裝備）各乘職業權重後加總。
 - 物理上限＝基礎傷害×物理比例×（1＋裝備的物理攻擊÷100）；魔法上限＝基礎傷害×魔法比例×（1＋裝備的魔法攻擊÷100）。下限＝上限×穩定度。
-- 每一下在下限與上限之間擲；暴擊時不擲，取上限×暴擊傷害（150%）。
+- 每一下在下限與上限之間擲；暴擊時不擲，取上限×暴擊傷害（物理 150%、魔法 130%）。先判命中，中了才判暴擊。
 - 減傷＝護甲÷（護甲＋係數×這一擊的傷害），上限 90%，係數 1。穿甲先把護甲乘上（1−穿甲%）。
-- 命中率＝命中值×125%÷（命中值＋迴避值×0.3），夾在 20%～100%。
+- 物理的命中率＝命中值×125%÷（命中值＋迴避值×0.3），夾在 20%～100%；沒中就是 0 傷害。魔法一定命中（使用者 2026-12-07：物理會打空但暴擊傷害高，魔法不會打空、被格擋也還有一定比例的傷害）。
+- 魔法格擋：防守方的格擋率＝自己精神÷（自己＋對手精神）×40%，格擋成功時那一份魔法傷害在護甲減傷之後再乘 50%。機制是使用者定的，40% 與 50% 是 Claude 給的示意數字。暴擊的魔法也能被格擋；物理與真實傷害不能格擋。
 - 暴擊率＝5%＋自己÷（自己＋對手）×30%，物理比敏捷、魔法比精神；加上技能後總上限 75%。
 - 先攻率＝自己敏捷²÷（自己敏捷²＋對手敏捷²），夾在 5%～95%。
 - 逃跑率＝10%＋自己敏捷÷（自己＋怪物敏捷）×80%＋技能加成，上限 90%。
@@ -75,15 +76,15 @@
 | 舞者 | 精神 1.1、敏捷 0.6 | 30 | 70 |
 | 獸師 | 精神 0.9、力量 0.8 | 60 | 70 |
 
-舞者與獸師刻意做成混合，讓「物理、魔法各擲一次」的路徑有正式內容在用。
+舞者與獸師刻意做成混合，讓「物理那一份擲命中、魔法那一份必中但可能被格擋」的路徑有正式內容在用。
 
 ### Claude 的決定：命中值與迴避值的來源
 
-物理命中值＝物理迴避值＝有效敏捷×1；魔法命中值＝魔法迴避值＝有效精神×1。怪物可以在資料上直接填這四個值，沒填就用同樣的換算。技能的「命中」「迴避」仍是百分點：加減在算出來的命中率上，再夾回 20%～100%，物理與魔法兩份都套用。裝備這一段不加命中、迴避。
+命中值＝迴避值＝有效敏捷×1（只有物理用得到，名稱就叫命中、迴避）。怪物可以在資料上直接填這兩個值，沒填就用敏捷。技能的「命中」「迴避」仍是百分點：加減在算出來的命中率上，再夾回 20%～100%，只影響物理那一份。裝備這一段不加命中、迴避。
 
 ### Claude 的決定：怪物機械式對應
 
-`monsters.json` 的數值不動，鍵改名（見「內容檔的鍵與值用完整名稱」）：原本的 `at`、`mat` 改叫 `physicalDamage`、`magicDamage`，當物理、魔法傷害的上限；`df`、`mdf` 改叫 `physicalArmor`、`magicArmor`。怪物每次出手只打一份：物理上限≥魔法上限打物理，否則 80% 魔法、20% 物理（照現在的 `RoundResolver.ChooseKind`，改成比上限）。新增可選欄位 `physicalHit`、`physicalEvasion`、`magicHit`、`magicEvasion`、`stability`、`armorPenetration`，都沒寫時用預設。`MonsterFormula.Baseline` 的係數不動。強度重調另開變更。
+`monsters.json` 的數值不動，鍵改名（見「內容檔的鍵與值用完整名稱」）：原本的 `at`、`mat` 改叫 `physicalDamage`、`magicDamage`，當物理、魔法傷害的上限；`df`、`mdf` 改叫 `physicalArmor`、`magicArmor`。怪物每次出手只打一份：物理上限≥魔法上限打物理，否則 80% 魔法、20% 物理（照現在的 `RoundResolver.ChooseKind`，改成比上限）。新增可選欄位 `hit`、`evasion`、`stability`、`armorPenetration`，都沒寫時用預設。`MonsterFormula.Baseline` 的係數不動。強度重調另開變更。
 
 ### Claude 的決定：技能效果對應到新數值
 
@@ -98,7 +99,7 @@
 | `agility`、`spirit` | 不變 | 改能力；命中值、迴避值、先攻、暴擊、抵抗都跟著變 |
 | `hitRate`、`evasion` | 不變 | 百分點，加減在命中率上，兩份都套用 |
 | `physicalCriticalChance`、`magicCriticalChance` | 不變 | 百分點，加在暴擊率上，總上限 75% |
-| `physicalCriticalCap`、`magicCriticalCap` | `physicalCriticalDamage`、`magicCriticalDamage` | 百分點，加在暴擊傷害 150% 上（豪鬼、熱情律動） |
+| `physicalCriticalCap`、`magicCriticalCap` | `physicalCriticalDamage`、`magicCriticalDamage` | 百分點，加在暴擊傷害（物理 150%、魔法 130%）上（豪鬼、熱情律動） |
 | `escapeRate` | 不變 | 加在逃跑率上，上限 90% |
 | 追加傷害 `Physical`／`Magic` | 不變 | 加在那一份擲出來的傷害上、減傷之前；那一份沒命中就沒有 |
 | 追加傷害 `Any` | 不變 | 照這次出手的物理、魔法比例分給兩份（怪物全給打的那一份） |
@@ -116,7 +117,7 @@
 
 ### Claude 的決定：名稱與 API 欄位
 
-- 角色 `stats`：`strength`、`intelligence`、`agility`、`spirit`、`physicalDamage`、`magicDamage`、`physicalArmor`、`magicArmor`、`physicalHit`、`physicalEvasion`、`magicHit`、`magicEvasion`、`maxHealthPoints`、`maxManaPoints`。`physicalDamage`、`magicDamage` 是上限。
+- 角色 `stats`：`strength`、`intelligence`、`agility`、`spirit`、`physicalDamage`、`magicDamage`、`physicalArmor`、`magicArmor`、`hit`、`evasion`、`maxHealthPoints`、`maxManaPoints`。`physicalDamage`、`magicDamage` 是上限。
 - 道具加成（遊戲 API 與後台 API）：`attack`→`physicalAttack`、`defense`→`physicalArmor`、`magicDefense`→`magicArmor`，`magicAttack` 不變，多 `armorPenetration`。內容檔的鍵跟著改成同樣的名稱（見下一節）。
 - 存在資料庫的精鍊、魔石 JSON（`EnhancementJson`）鍵不改，多 `armorPenetration`。
 - 攻擊事件：`parts` 陣列，每份有 `kind`（`Physical`／`Magic`）、`hit`、`critical`、`damage`；事件保留合計的 `damage` 與 `targetHealthPointsAfter`，原本事件上的 `kind`、`hit`、`critical` 移除。技能事件多 `trueDamage`（布林）標示持續傷害與直接扣血。
@@ -159,14 +160,14 @@ SP 在程式與 API 一直叫 `manaPoints`，內容檔跟著用，畫面上的�
 
 ### 畫面改動等設計稿
 
-角色頁八格、背包能力面板、道具屬性全名、冒險頁三色傷害數字、冒險設定的排法，都以 EBO-design 的稿為準。稿到之前，前端只做「讓現有畫面在新 API 下照常運作」：轉換層把新欄位對應到現有的顯示物件，畫面不變。
+角色頁六格、背包能力面板、道具屬性全名、冒險頁三色傷害數字、冒險設定的排法，都以 EBO-design 的稿為準。稿到之前，前端只做「讓現有畫面在新 API 下照常運作」：轉換層把新欄位對應到現有的顯示物件，畫面不變。
 
 ## Implementation Contract
 
 **行為**
 
 - 同一個種子、同一組角色與怪物，戰鬥結果可重現。
-- 玩家的出手由職業決定：物理比例 100 的職業只擲物理那一份，0 的只擲魔法，介於中間的兩份各擲命中與暴擊，可以只中一份。
+- 玩家的出手由職業決定：物理比例 100 的職業只擲物理那一份，0 的只擲魔法，介於中間的物理那一份擲命中、魔法那一份必中，各自判暴擊，魔法那一份還會判格擋。
 - 沒有裝備時護甲是 0、減傷是 0；護甲再高，一份命中的傷害至少 1。
 - 冒險設定不再有攻擊方式；送了 `attack` 會被忽略（不回錯誤）。
 

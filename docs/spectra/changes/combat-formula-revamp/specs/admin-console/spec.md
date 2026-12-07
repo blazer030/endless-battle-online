@@ -2,7 +2,7 @@
 
 ### Requirement: Job form edits the damage settings
 
-The job form SHALL show a section "傷害" with four weight inputs labelled 力量, 智力, 敏捷 and 精神 (decimals allowed, 0 or more), a physical share input from 0 to 100 that shows the magic share as 100 minus it, and a stability input from 1 to 100. Saving SHALL send them with the job record. The monster form SHALL offer the optional 物理命中, 物理迴避, 魔法命中, 魔法迴避, 穩定度 and 穿甲 inputs, left empty when unset. The item form SHALL label its bonuses 物理攻擊, 魔法攻擊, 物理護甲 and 魔法護甲 and offer 穿甲.
+The job form SHALL show a section "傷害" with four weight inputs labelled 力量, 智力, 敏捷 and 精神 (decimals allowed, 0 or more), a physical share input from 0 to 100 that shows the magic share as 100 minus it, and a stability input from 1 to 100. Saving SHALL send them with the job record. The monster form SHALL offer the optional 命中, 迴避, 穩定度 and 穿甲 inputs, left empty when unset. The item form SHALL label its bonuses 物理攻擊, 魔法攻擊, 物理護甲 and 魔法護甲 and offer 穿甲.
 
 #### Scenario: Edit a job's damage settings
 

@@ -55,7 +55,7 @@ A character's base damage SHALL be the sum of each effective base stat (base sta
 
 ### Requirement: Each part of a strike is rolled between its minimum and maximum
 
-One strike SHALL consist of a physical part, a magic part, or both, according to the attacker. For each part that hits, the damage before armor SHALL be an integer rolled uniformly from its minimum to its maximum, inclusive. On a critical hit the part SHALL NOT be rolled: its damage SHALL be its maximum × critical damage, rounded half away from zero. Critical damage SHALL be 150% plus the percentage points added by skills.
+One strike SHALL consist of a physical part, a magic part, or both, according to the attacker. For each part that hits, the damage before armor SHALL be an integer rolled uniformly from its minimum to its maximum, inclusive. On a critical hit the part SHALL NOT be rolled: its damage SHALL be its maximum × critical damage, rounded half away from zero. Critical damage SHALL be 150% for a physical part and 130% for a magic part, plus the percentage points added by skills for that part. A part SHALL be checked for a critical only after it has hit.
 
 #### Scenario: A normal part
 
@@ -66,10 +66,12 @@ One strike SHALL consist of a physical part, a magic part, or both, according to
 
 ##### Example: critical damage
 
-| Maximum | Critical damage bonus from skills | Damage before armor |
-| --- | --- | --- |
-| 210 | 0 | 315 |
-| 210 | 50 | 420 |
+| Part | Maximum | Critical damage bonus from skills | Damage before armor |
+| --- | --- | --- | --- |
+| physical | 210 | 0 | 315 |
+| physical | 210 | 50 | 420 |
+| magic | 210 | 0 | 273 |
+| magic | 210 | 50 | 378 |
 
 - **WHEN** the part is a critical hit
 - **THEN** its damage before armor is as in the table and no damage roll is made
@@ -98,7 +100,7 @@ Physical parts SHALL be reduced by the defender's physical armor and magic parts
 
 ### Requirement: Hit compares a hit value with an evasion value
 
-Each part SHALL roll its own hit. The hit chance SHALL be hit value × 125 ÷ (hit value + evasion value × 0.3) percent, plus the percentage points that skills add to the attacker's hit rate, minus those that skills add to the defender's evasion, then limited to 20% through 100%. A physical part SHALL use the attacker's physical hit value and the defender's physical evasion value; a magic part SHALL use the magic ones. A character's physical hit and physical evasion values SHALL equal its effective agility, and its magic hit and magic evasion values SHALL equal its effective spirit. A monster SHALL use the values in its content when present and the same conversion from its agility and spirit otherwise. A value below 1 SHALL count as 1. Magic SHALL NOT hit automatically.
+A physical part SHALL roll its hit; a magic part SHALL always hit. The hit chance of a physical part SHALL be hit value × 125 ÷ (hit value + evasion value × 0.3) percent, plus the percentage points that skills add to the attacker's hit rate, minus those that skills add to the defender's evasion, then limited to 20% through 100%. It SHALL use the attacker's hit value and the defender's evasion value. A character's hit value and evasion value SHALL both equal its effective agility. A monster SHALL use the values in its content when present and its agility otherwise. A value below 1 SHALL count as 1. Hit-rate and evasion changes from skills SHALL NOT affect magic parts.
 
 #### Scenario: Hit chance by ratio
 
@@ -114,14 +116,42 @@ Each part SHALL roll its own hit. The hit chance SHALL be hit value × 125 ÷ (h
 | 100 | 100 | −70 | 26.2% |
 | 100 | 100 | −90 | 20% |
 
-- **WHEN** a part is rolled with the values of a row
+- **WHEN** a physical part is rolled with the values of a row
 - **THEN** its hit chance is as in the row, to one decimal place
+
+#### Scenario: A magic part always hits
+
+- **GIVEN** a 術士 with spirit 1 striking a monster whose evasion value is 100000
+- **WHEN** the magic part is resolved
+- **THEN** it hits and no hit roll is made
 
 #### Scenario: A mixed strike can hit with one part only
 
-- **GIVEN** a 舞者 whose physical part misses and whose magic part hits
+- **GIVEN** a 舞者 whose physical part misses
 - **WHEN** the strike is resolved
 - **THEN** the target loses only the magic part's damage and the strike reports one missed part and one hit part
+
+### Requirement: Spirit blocks magic parts
+
+A magic part that hits SHALL be checked for a block by the defender. The block chance SHALL be the defender's spirit ÷ (the defender's spirit + the attacker's spirit) × 40%. A blocked part's damage after armor SHALL be multiplied by 50%, rounded half away from zero and at least 1. A critical magic part SHALL be blockable. Physical parts and true damage SHALL NOT be blocked. Blocking SHALL apply to players and monsters alike.
+
+#### Scenario: Block chance by ratio
+
+##### Example: block table
+
+| Defender's spirit | Attacker's spirit | Block chance | A magic part of 200 after armor, when blocked |
+| --- | --- | --- | --- |
+| 100 | 400 | 8% | 100 |
+| 100 | 100 | 20% | 100 |
+| 300 | 100 | 30% | 100 |
+
+- **WHEN** a magic part hits a defender with the values of a row
+- **THEN** the block chance and the blocked damage are as in the row
+
+#### Scenario: A physical part is never blocked
+
+- **WHEN** a 戰士 strikes a monster whose spirit is 100000
+- **THEN** no block roll is made
 
 ### Requirement: Critical chance follows the ratio of agility or spirit
 
@@ -210,7 +240,7 @@ Damage over time and damage that removes a percent of the opponent's current HP 
 
 ### Requirement: Monsters use the same formulas with their content values
 
-A monster's physical and magic damage maximums SHALL be its content `physicalDamage` and `magicDamage`, its minimums SHALL be the maximums × its stability (70 when its content gives none), and its physical and magic armor SHALL be its content `physicalArmor` and `magicArmor`. Each monster strike SHALL have one part: physical when its physical maximum is at least its magic maximum, otherwise magic with 80% chance and physical with 20%. Monster content MAY give `physicalHit`, `physicalEvasion`, `magicHit`, `magicEvasion`, `stability` (1 to 100) and `armorPenetration` (0 to 100); loading SHALL fail, naming the monster, when stability or armor penetration is out of range.
+A monster's physical and magic damage maximums SHALL be its content `physicalDamage` and `magicDamage`, its minimums SHALL be the maximums × its stability (70 when its content gives none), and its physical and magic armor SHALL be its content `physicalArmor` and `magicArmor`. Each monster strike SHALL have one part: physical when its physical maximum is at least its magic maximum, otherwise magic with 80% chance and physical with 20%. Monster content MAY give `hit`, `evasion`, `stability` (1 to 100) and `armorPenetration` (0 to 100); loading SHALL fail, naming the monster, when stability or armor penetration is out of range.
 
 #### Scenario: A monster without the new fields
 
@@ -218,7 +248,7 @@ A monster's physical and magic damage maximums SHALL be its content `physicalDam
 
 - **GIVEN** monster-6 水妖 with attack 20, magic attack 25, defense 5, magic defense 12, agility 6 and spirit 12, and none of the new fields
 - **WHEN** it fights
-- **THEN** its physical part is 14 to 20, its magic part is 18 to 25, its physical armor is 5 and magic armor 12, its physical hit and evasion values are 6, its magic hit and evasion values are 12, and each strike is magic with 80% chance
+- **THEN** its physical part is 14 to 20, its magic part is 18 to 25, its physical armor is 5 and magic armor 12, its hit and evasion values are 6, and each strike is magic with 80% chance
 
 #### Scenario: Out-of-range monster fields are rejected
 
@@ -272,7 +302,7 @@ Element multipliers SHALL multiply each part's damage before armor. Elixir and l
 
 ### Requirement: A pet's strike uses the new critical and armor rules
 
-A pet's activation chance, its 2-in-3 hit chance and its even choice between physical and magic SHALL stay as before. Its critical chance SHALL follow the critical formula comparing the player's agility plus spirit with the monster's agility plus spirit, and its critical damage SHALL be 150%. Its damage before armor SHALL be the pet's attack or magic value (× 1.5 on a critical) without a roll, reduced by the monster's physical or magic armor. A pet guarding the player SHALL absorb the damage the monster's strike would have dealt to the player.
+A pet's activation chance, its 2-in-3 hit chance and its even choice between physical and magic SHALL stay as before. Its critical chance SHALL follow the critical formula comparing the player's agility plus spirit with the monster's agility plus spirit, and its critical damage SHALL be 150%. Its damage before armor SHALL be the pet's attack or magic value (× 1.5 on a critical) without a roll, reduced by the monster's physical or magic armor; a pet's strike SHALL NOT be blocked. A pet guarding the player SHALL absorb the damage the monster's strike would have dealt to the player.
 
 #### Scenario: A pet's physical strike
 
@@ -298,7 +328,7 @@ The adventure settings SHALL NOT include an attack method. A character SHALL str
 
 ### Requirement: Battle values and item bonuses use the new names in the APIs
 
-A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `physicalHit`, `physicalEvasion`, `magicHit`, `magicEvasion`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Stored refine and stone data written before this change SHALL still be read.
+A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Stored refine and stone data written before this change SHALL still be read.
 
 #### Scenario: A new character's stats
 
@@ -306,7 +336,7 @@ A character's `stats` in the game API SHALL contain `strength`, `intelligence`, 
 
 - **GIVEN** a character created as 戰士 with no equipment (strength 15, the other stats 10)
 - **WHEN** the client requests `GET /api/characters/me`
-- **THEN** `stats.physicalDamage` is 22, `stats.magicDamage` is 0, `stats.physicalArmor` and `stats.magicArmor` are 0, `stats.physicalHit` and `stats.physicalEvasion` are 10, and `stats.magicHit` and `stats.magicEvasion` are 10
+- **THEN** `stats.physicalDamage` is 22, `stats.magicDamage` is 0, `stats.physicalArmor` and `stats.magicArmor` are 0, and `stats.hit` and `stats.evasion` are 10
 
 #### Scenario: Item bonuses use the new names
 
@@ -315,13 +345,13 @@ A character's `stats` in the game API SHALL contain `strength`, `intelligence`, 
 
 ### Requirement: Attack events carry one entry per part
 
-An attack event in the game API SHALL carry `parts`, a list of one or two entries, each with `kind` (`Physical` or `Magic`), `hit`, `critical` and `damage` (after armor and reductions, 0 when missed), together with the total `damage` and `targetHealthPointsAfter`. The event SHALL NOT carry `kind`, `hit` or `critical` of its own. A stunned attacker's event SHALL have an empty `parts` list. Each hit of a multi-hit SHALL be its own event.
+An attack event in the game API SHALL carry `parts`, a list of one or two entries, each with `kind` (`Physical` or `Magic`), `hit`, `critical`, `blocked` and `damage` (after armor, block and reductions, 0 when missed), together with the total `damage` and `targetHealthPointsAfter`. The event SHALL NOT carry `kind`, `hit` or `critical` of its own. A stunned attacker's event SHALL have an empty `parts` list. Each hit of a multi-hit SHALL be its own event.
 
 #### Scenario: A mixed strike
 
 - **GIVEN** a 舞者 whose physical part hits for 20 and whose magic part is a critical for 90
 - **WHEN** the strike is reported
-- **THEN** the event has `parts` `[{"kind":"Physical","hit":true,"critical":false,"damage":20},{"kind":"Magic","hit":true,"critical":true,"damage":90}]` and `damage` 110
+- **THEN** the event has `parts` `[{"kind":"Physical","hit":true,"critical":false,"blocked":false,"damage":20},{"kind":"Magic","hit":true,"critical":true,"blocked":false,"damage":90}]` and `damage` 110
 
 #### Scenario: A physical job's strike
 
