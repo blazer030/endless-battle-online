@@ -1388,7 +1388,7 @@ public class AdventureSimulatorTests
     {
         var hero = Hero() with { BaseMaxHealthPoints = 100, HealthPoints = 20 };
 
-        var run = Run(hero, seconds: 4, skills: [], equipment: Armor, monsters: Monster("biter", hp: 300, at: 11, df: 1));
+        var run = Run(hero, seconds: 4, skills: [], equipment: Armor, monsters: Monster("biter", hp: 750, at: 11, df: 1));
 
         var fightEnd = run.Events.OfType<DefeatEvent>().First().AtSeconds + 0.5;
         Assert.Equal(CombatSide.Monster, run.Events.OfType<DefeatEvent>().First().Loser);
@@ -1403,7 +1403,7 @@ public class AdventureSimulatorTests
     {
         var lost = Run(Hero(), seconds: 3, skills: [], equipment: Armor, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
         var hurt = Hero() with { BaseMaxHealthPoints = 100, HealthPoints = 20 };
-        var won = Run(hurt, seconds: 4, skills: [], equipment: Armor, monsters: Monster("biter", hp: 300, at: 11, df: 1));
+        var won = Run(hurt, seconds: 4, skills: [], equipment: Armor, monsters: Monster("biter", hp: 750, at: 11, df: 1));
 
         Assert.True(lost.Events.OfType<RestEvent>().Single().Defeated);
         Assert.False(won.Events.OfType<RestEvent>().Single().Defeated);

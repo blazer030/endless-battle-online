@@ -461,7 +461,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.True(inventory.GetProperty("bonus").TryGetProperty("magicDefense", out _));
     }
 
-    // 測試戰士力量 15：鐵劍 at 8 → at 23；怪力戒指 str +50 → 有效 str 65、at 8 + 65 = 73；裸點仍是 15
+    // 測試戰士力量 15、敏捷 10（物理上限 22）：鐵劍物理攻擊 8 → 22×1.08＝24；怪力戒指 str +50 → 有效 str 65、（65×1.2＋10×0.4）×1.08＝89；裸點仍是 15
     [Fact]
     public async Task Equip_ChangesEffectiveStatsInMe()
     {
@@ -475,13 +475,13 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("Weapon", slot.GetProperty("slot").GetString());
         Assert.Empty(Category(equipped, "Weapon").GetProperty("items").EnumerateArray());
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal(23, me.GetProperty("stats").GetProperty("attack").GetInt32());
+        Assert.Equal(24, me.GetProperty("stats").GetProperty("attack").GetInt32());
 
         await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = ring }, CancellationToken));
 
         me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(65, me.GetProperty("stats").GetProperty("strength").GetInt32());
-        Assert.Equal(73, me.GetProperty("stats").GetProperty("attack").GetInt32());
+        Assert.Equal(89, me.GetProperty("stats").GetProperty("attack").GetInt32());
         Assert.Equal(15, me.GetProperty("baseStats").GetProperty("strength").GetInt32());
     }
 

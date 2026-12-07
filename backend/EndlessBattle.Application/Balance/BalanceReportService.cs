@@ -76,7 +76,7 @@ public sealed class BalanceReportService
                 var skills = Loadout(content.SkillsOf(job.Id), options.SkillLevel);
                 var duelMonsters = DuelMonsters(monsters, character);
                 cells.Add(new MatchupCell(
-                    place, monsters, statTotal, job, character, skills, duelMonsters, Duel(character, skills, duelMonsters, options.DuelsPerMonster)));
+                    place, monsters, statTotal, job, character, skills, duelMonsters, Duel(character, job, skills, duelMonsters, options.DuelsPerMonster)));
             }
         }
 
@@ -113,7 +113,7 @@ public sealed class BalanceReportService
                 {
                     var value = cell.Character.Base.Of(stat);
                     var raised = cell.Character with { Base = cell.Character.Base.With(stat, value + StatSensitivity.RaiseBy(value)) };
-                    return (cell.Duels, Duel(raised, cell.Skills, cell.DuelMonsters, count));
+                    return (cell.Duels, Duel(raised, job, cell.Skills, cell.DuelMonsters, count));
                 }).ToList();
                 var change = StatSensitivity.Change(places);
                 rows.Add(new SensitivityRow(job.Id, job.Name, BaseStatCode.Of(stat), change.DamagePerSecond, change.RoundsSurvived, change.WinRate));
@@ -134,10 +134,10 @@ public sealed class BalanceReportService
 
     // 每隻怪各打固定場數，每場都滿 HP、滿 SP 開打；不帶補給、寵物，不逃跑，技能的金錢消耗不限；一格用一個固定種子
     private static DuelTotals Duel(
-        Character character, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
+        Character character, JobDefinition job, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
     {
-        var derived = DerivedStats.From(character);
-        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, EquipmentBonus.Zero);
+        var derived = DerivedStats.From(character, job.Damage);
+        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job.Damage);
         var random = new SeededRandom(Seed);
         int duels = 0, wins = 0, rounds = 0;
         long damage = 0, healthPointsLost = 0;
@@ -163,7 +163,7 @@ public sealed class BalanceReportService
     // 帶技能冒險固定時數，只取每小時經驗
     private static double ExpPerHour(IGameContent content, MatchupCell cell)
     {
-        var derived = DerivedStats.From(cell.Character);
+        var derived = DerivedStats.From(cell.Character, cell.Job.Damage);
         var character = cell.Character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
 
         var run = AdventureSimulator.Run(

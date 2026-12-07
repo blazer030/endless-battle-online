@@ -423,7 +423,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, body.GetProperty("summary").GetProperty("skillsCast").GetInt32());
     }
 
-    // 測試戰士力量 15、樂手力量 10：同樣的種子，戰士的最大一擊比較重
+    // 兩個測試戰士，一個力量改成 40（另一個是建角的 15）：同樣的種子，力量高的最大一擊比較重
     [Fact]
     public async Task Advance_UsesCharacterStats()
     {
@@ -431,7 +431,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var strong = await factory.CreateAuthenticatedClientAsync();
         var weak = await factory.CreateAuthenticatedClientAsync();
         (await strong.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"力士{Random.Shared.Next(100000, 999999)}", jobId: "warrior"))).EnsureSuccessStatusCode();
-        (await weak.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"樂士{Random.Shared.Next(100000, 999999)}", jobId: "bard"))).EnsureSuccessStatusCode();
+        (await weak.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"弱士{Random.Shared.Next(100000, 999999)}", jobId: "warrior"))).EnsureSuccessStatusCode();
+        await UpdateCharacterAsync(factory, strong, character => character with { Base = character.Base with { Strength = 40 } });
         // 新角色先住宿 10 秒，15 秒才打得到第一場
         factory.Clock.Advance(TimeSpan.FromSeconds(15));
 

@@ -178,8 +178,8 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("測試戰士", body.GetProperty("jobName").GetString());
         Assert.Equal(3, body.GetProperty("element").GetInt32());
         var stats = body.GetProperty("stats");
-        Assert.Equal(15, stats.GetProperty("attack").GetInt32());
-        Assert.Equal(10, stats.GetProperty("magicAttack").GetInt32());
+        Assert.Equal(22, stats.GetProperty("attack").GetInt32());
+        Assert.Equal(0, stats.GetProperty("magicAttack").GetInt32());
         Assert.Equal(0, stats.GetProperty("defense").GetInt32());
         Assert.Equal(0, stats.GetProperty("magicDefense").GetInt32());
         Assert.Equal(350, stats.GetProperty("maxHealthPoints").GetInt32());

@@ -19,10 +19,10 @@ public static class Hotel
     // 回滿到含裝備的上限
     public static HotelResult Rest(Character c, EquipmentBonus equipment)
     {
-        var stats = DerivedStats.From(c, equipment);
+        var maxHealthPoints = DerivedStats.MaxHealthPointsOf(c, equipment);
         var defeated = c.HealthPoints <= 0;
         var wait = defeated ? BattleTiming.RestWaitWhenDeadSeconds : BattleTiming.RestWaitSeconds;
-        var healed = c with { HealthPoints = stats.MaxHealthPoints, ManaPoints = stats.MaxManaPoints };
+        var healed = c with { HealthPoints = maxHealthPoints, ManaPoints = c.BaseMaxManaPoints };
 
         if (c.Level <= FreeLevelMax)
         {
@@ -31,7 +31,7 @@ public static class Hotel
 
         // healthPoints 夾回上限，缺血比例才不會變負（不變量：係數 ≥ 0）
         var cost = Math.Max(
-            (long)Math.Round(10.0 * c.Level * Coefficient(Math.Min(c.HealthPoints, stats.MaxHealthPoints), stats.MaxHealthPoints), MidpointRounding.AwayFromZero),
+            (long)Math.Round(10.0 * c.Level * Coefficient(Math.Min(c.HealthPoints, maxHealthPoints), maxHealthPoints), MidpointRounding.AwayFromZero),
             MinimumCost(c.Level));
 
         return c.Money >= cost

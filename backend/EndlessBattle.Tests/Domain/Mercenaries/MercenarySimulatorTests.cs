@@ -86,11 +86,11 @@ public class MercenarySimulatorTests
     [Fact]
     public void Mercenary_FightsAtFullHealthWithoutTouchingCharacterHp()
     {
-        var hornet = Monster("hornet", hp: 300);
+        var hornet = Monster("hornet", hp: 750);
         var wounded = Hero() with { HealthPoints = 1, ManaPoints = 3 };
         Assert.Equal(
             CombatSide.Monster,
-            WogBattle.Run(CombatBridge.ToCombatant(wounded), CombatantState.From(hornet), playerPreferred: null, new ScriptedRandom(0.0)).Winner);
+            WogBattle.Run(CombatBridge.ToCombatant(wounded, TestJobs.WarriorDamage), CombatantState.From(hornet), playerPreferred: null, new ScriptedRandom(0.0)).Winner);
 
         var run = Run(wounded, Contract(10, Now), monsters: [hornet]);
 

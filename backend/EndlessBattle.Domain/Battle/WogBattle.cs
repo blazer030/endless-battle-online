@@ -46,7 +46,7 @@ public static class WogBattle
         var guard = pet?.Guard ?? 0;
 
         // 玩家的攻擊方式整場只決定一次（WOG 在開戰時擲 m_type）；怪物每次出手前重擲
-        var playerKind = playerPreferred ?? RoundResolver.ChooseKind(player.PhysicalDamage, player.MagicDamage, random);
+        var playerKind = playerPreferred ?? RoundResolver.ChooseKind(player.PhysicalMaximum, player.MagicMaximum, random);
 
         // 本回合雙方的技能修正與套用後的能力值；每回合開頭都會重新指定，這裡的初值只是讓區域函式能捕捉
         var playerModifiers = playerCaster.Current;
@@ -169,7 +169,7 @@ public static class WogBattle
                 return false;
             }
 
-            var monsterKind = RoundResolver.ChooseKind(opponent.PhysicalDamage, opponent.MagicDamage, random);
+            var monsterKind = RoundResolver.ChooseKind(opponent.PhysicalMaximum, opponent.MagicMaximum, random);
             var hits = monsterKind == AttackKind.Physical ? monsterModifiers.PhysicalHits : monsterModifiers.MagicHits;
             var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)

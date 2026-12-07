@@ -36,8 +36,8 @@ public class EquipmentBonusTests
         var bonus = EquipmentBonusCalculator.Sum(loadout, id => Items[id]);
 
         Assert.Equal(StatBonus.Zero with { Attack = 28, Strength = 2, Defense = 2, MaxHealthPoints = 50 }, bonus.Total);
-        var derived = DerivedStats.From(TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch), bonus);
-        Assert.Equal((42, 2, 400), (derived.Attack, derived.Defense, derived.MaxHealthPoints));
+        var derived = DerivedStats.From(TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch), TestJobs.WarriorDamage, bonus);
+        Assert.Equal((2, 400), (derived.PhysicalArmor, derived.MaxHealthPoints));
     }
 
     // 穿甲：本體 10＋精鍊 5＋魔石 3

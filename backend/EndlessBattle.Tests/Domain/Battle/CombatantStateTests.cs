@@ -12,7 +12,47 @@ public class CombatantStateTests
         var monster = new MonsterDefinition("frost-wolf", "寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, JobExperience: 18, Meet: 30);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 95, MaxHealthPoints: 95, ManaPoints: 10, MaxManaPoints: 10, PhysicalDamage: 20, MagicDamage: 6, PhysicalArmor: 9, MagicArmor: 5, Agility: 13, Spirit: 7, Element: 2, Strength: 0, Intelligence: 0, Level: 5),
+            new CombatantState(HealthPoints: 95, MaxHealthPoints: 95, ManaPoints: 10, MaxManaPoints: 10, PhysicalDamage: new DamageRange(14, 20), MagicDamage: new DamageRange(4, 6), PhysicalArmor: 9, MagicArmor: 5, Agility: 13, Spirit: 7, Element: 2, Strength: 0, Intelligence: 0, Level: 5),
             CombatantState.From(monster));
+    }
+
+    // 規格 Example「水妖」：沒有新欄位時穩定度 70、命中與迴避用敏捷
+    [Fact]
+    public void Monster_WaterSpiritUsesItsContentValues()
+    {
+        var waterSpirit = new MonsterDefinition("monster-6", "水妖", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 20, MagicAttack: 25, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, JobExperience: 1, Meet: 0);
+
+        var state = CombatantState.From(waterSpirit);
+
+        Assert.Equal(new DamageRange(14, 20), state.PhysicalDamage);
+        Assert.Equal(new DamageRange(18, 25), state.MagicDamage);
+        Assert.Equal((5, 12), (state.PhysicalArmor, state.MagicArmor));
+        Assert.Equal((6, 6), (state.Hit, state.Evasion));
+        Assert.Equal(0, state.ArmorPenetration);
+    }
+
+    [Fact]
+    public void Monster_UsesItsOptionalCombatFields()
+    {
+        var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 100, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, JobExperience: 1, Meet: 0)
+        {
+            Hit = 40, Evasion = 30, Stability = 50, ArmorPenetration = 25,
+        };
+
+        var state = CombatantState.From(monster);
+
+        Assert.Equal(new DamageRange(50, 100), state.PhysicalDamage);
+        Assert.Equal(new DamageRange(0, 0), state.MagicDamage);
+        Assert.Equal((40, 30, 25), (state.Hit, state.Evasion, state.ArmorPenetration));
+    }
+
+    // 玩家的命中、迴避就是敏捷，技能改了敏捷也跟著變
+    [Fact]
+    public void Player_HitAndEvasionFollowAgility()
+    {
+        var state = new CombatantState(100, 100, 10, 10, new DamageRange(1, 2), null, 0, 0, Agility: 30, Spirit: 5, Element: 0, Strength: 0, Intelligence: 0);
+
+        Assert.Equal((30, 30), (state.Hit, state.Evasion));
+        Assert.Equal((45, 45), ((state with { Agility = 45 }).Hit, (state with { Agility = 45 }).Evasion));
     }
 }

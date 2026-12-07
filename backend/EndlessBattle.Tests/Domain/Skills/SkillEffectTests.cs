@@ -10,7 +10,7 @@ namespace EndlessBattle.Tests.Domain.Skills;
 public class SkillEffectTests
 {
     private static CombatantState Player(int at = 200, int hp = 1000, int sp = 100, int str = 100) =>
-        new(HealthPoints: hp, MaxHealthPoints: 1000, ManaPoints: sp, MaxManaPoints: 100, PhysicalDamage: at, MagicDamage: 100, PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 25, Element: 0, Strength: str, Intelligence: 50);
+        new(HealthPoints: hp, MaxHealthPoints: 1000, ManaPoints: sp, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(at), MagicDamage: Damage.Fixed(100), PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 25, Element: 0, Strength: str, Intelligence: 50);
 
     private static SkillDefinition Skill(SkillType type, params SkillLevel[] levels) =>
         new("skill", "技能", type, SkillTiming.BeforeAttack, "說明", levels);
@@ -24,7 +24,7 @@ public class SkillEffectTests
     private static StatChangeEffect AttackPercent(double percent, int rounds = 3) =>
         new(SkillTarget.Caster, SkillStat.Attack, percent, Amount: null, Scaling: null, rounds);
 
-    private static int AttackAfter(SkillCaster caster, CombatantState player) => caster.Current.ApplyToCaster(player).PhysicalDamage;
+    private static int AttackAfter(SkillCaster caster, CombatantState player) => caster.Current.ApplyToCaster(player).PhysicalMaximum;
 
     [Fact]
     public void StatChange_RaisesAttackByLevelPercent()
@@ -166,7 +166,7 @@ public class SkillEffectTests
     }
 
     private static CombatantState Monster() =>
-        new(HealthPoints: 3000, MaxHealthPoints: 3000, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: 120, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 0, Intelligence: 0);
+        new(HealthPoints: 3000, MaxHealthPoints: 3000, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(120), MagicDamage: Damage.Fixed(0), PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 0, Intelligence: 0);
 
     private static string BattleWith(SkillDefinition skill, int level, int slot = 1) =>
         // 以執行期型別序列化，才會寫出各事件自己的欄位
@@ -233,7 +233,7 @@ public class SkillEffectTests
     [Fact]
     public void MagicCriticalChance_RaisesMagicCriticalOdds()
     {
-        var mage = Player() with { MagicDamage = 300, Spirit = 10 };
+        var mage = Player() with { MagicDamage = Damage.Fixed(300), Spirit = 10 };
         var target = Monster() with { Spirit = 10 };
         // 魔法必中；暴擊擲 30：基本 10% 不暴擊，加 50% 後暴擊
         var withoutBonus = RoundResolver.Strike(mage, target, AttackKind.Magic, new ScriptedRandom(0.0, Roll(30)));
@@ -286,7 +286,7 @@ public class SkillEffectTests
         var player = Player(at: 200) with { Spirit = 100 };
         var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling: [new SkillScaling(SkillScalingBasis.Spirit, 0.05)]));
 
-        Assert.Equal(205, caster.Current.ApplyToCaster(player).PhysicalDamage);
+        Assert.Equal(205, caster.Current.ApplyToCaster(player).PhysicalMaximum);
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public class SkillEffectTests
         var player = Player(at: 200) with { Level = 10 };
         var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling: [new SkillScaling(SkillScalingBasis.Level, 2)]));
 
-        Assert.Equal(220, caster.Current.ApplyToCaster(player).PhysicalDamage);
+        Assert.Equal(220, caster.Current.ApplyToCaster(player).PhysicalMaximum);
     }
 
     [Fact]
@@ -546,11 +546,11 @@ public class SkillEffectTests
             [new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = SkillScalingBasis.MagicAttack }, Chance(40)],
             [AttackPercent(5)], costs: [new SkillCost(SkillCostKind.SkillPoints, 5)]));
         var random = new ScriptedRandom(0.0);
-        var caster = new SkillCaster(Player() with { MagicDamage = 50 }, [new EquippedSkill(skill, 1, 1)], opponent: Monster() with { MagicDamage = 60 });
+        var caster = new SkillCaster(Player() with { MagicDamage = Damage.Fixed(50) }, [new EquippedSkill(skill, 1, 1)], opponent: Monster() with { MagicDamage = Damage.Fixed(60) });
 
         Assert.Empty(caster.CastBeforeAttack(1000, 100, random));
         Assert.Equal(0, random.Consumed);
-        Assert.Single(new SkillCaster(Player() with { MagicDamage = 70 }, [new EquippedSkill(skill, 1, 1)], opponent: Monster() with { MagicDamage = 60 })
+        Assert.Single(new SkillCaster(Player() with { MagicDamage = Damage.Fixed(70) }, [new EquippedSkill(skill, 1, 1)], opponent: Monster() with { MagicDamage = Damage.Fixed(60) })
             .CastBeforeAttack(1000, 100, new ScriptedRandom(0.0)));
     }
 
@@ -579,7 +579,7 @@ public class SkillEffectTests
     public void EffectValues_UseResourcesBeforeCost()
     {
         // 魔力爆發：消耗全部 SP，魔攻 + SP×0.1；SP 300、魔攻 100 → 130，SP 變 0
-        var player = Player() with { MagicDamage = 100, ManaPoints = 300, MaxManaPoints = 300 };
+        var player = Player() with { MagicDamage = Damage.Fixed(100), ManaPoints = 300, MaxManaPoints = 300 };
         var skill = Skill(SkillType.Active, Level(1, [Chance(100)],
             [Change(SkillStat.MagicAttack, scaling: [new SkillScaling(SkillScalingBasis.SkillPoints, 0.1)]) with { Rounds = 1 }],
             costs: [new SkillCost(SkillCostKind.SkillPoints, 0) { All = true }]));
@@ -587,7 +587,7 @@ public class SkillEffectTests
 
         var cast = Assert.Single(caster.CastBeforeAttack(1000, 300, new ScriptedRandom(0.0)));
 
-        Assert.Equal((130, 0, 300), (caster.Current.ApplyToCaster(player).MagicDamage, cast.ManaPointsAfter, cast.ManaPointsCost));
+        Assert.Equal((130, 0, 300), (caster.Current.ApplyToCaster(player).MagicMaximum, cast.ManaPointsAfter, cast.ManaPointsCost));
     }
 
     [Fact]

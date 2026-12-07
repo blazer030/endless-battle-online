@@ -40,14 +40,14 @@ public static class Buffs
         return lodging is not null && lodging.Kind == kind ? elixir * lodging.Multiplier : elixir;
     }
 
-    // 物攻、魔攻、物防、魔防各乘倍率後以 PHP round 取整
+    // 兩份傷害的上下限、物理與魔法護甲各乘倍率後以 PHP round 取整
     public static CombatantState ApplyTo(CombatantState player, IReadOnlyList<CharacterBuff> buffs, DateTimeOffset at) =>
         ApplyTo(player, buffs, at, lodgings: []);
 
     public static CombatantState ApplyTo(CombatantState player, IReadOnlyList<CharacterBuff> buffs, DateTimeOffset at, IReadOnlyList<CharacterBuff> lodgings) => player with
     {
-        PhysicalDamage = Scale(player.PhysicalDamage, Multiplier(buffs, BuffKind.Attack, at, lodgings)),
-        MagicDamage = Scale(player.MagicDamage, Multiplier(buffs, BuffKind.Magic, at, lodgings)),
+        PhysicalDamage = player.PhysicalDamage?.Scale(Multiplier(buffs, BuffKind.Attack, at, lodgings)),
+        MagicDamage = player.MagicDamage?.Scale(Multiplier(buffs, BuffKind.Magic, at, lodgings)),
         PhysicalArmor = Scale(player.PhysicalArmor, Multiplier(buffs, BuffKind.Defense, at, lodgings)),
         MagicArmor = Scale(player.MagicArmor, Multiplier(buffs, BuffKind.MagicDefense, at, lodgings)),
     };

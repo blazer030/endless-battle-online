@@ -288,14 +288,14 @@ public class AdventureServiceTests
         Assert.All(result.Events.OfType<RewardEvent>(), reward => Assert.Equal(174, reward.Experience));
     }
 
-    // 力量 10 時一場要打好幾回合：第 1 場 0 秒開打、1 秒才第一次出手。經驗密藥在 Start + 0.5 到期，倍率以開打時刻判斷，
+    // 力量 4（戰士物理上限 4×1.2＋12×0.4＝10）時一場要打好幾回合：第 1 場 0 秒開打、1 秒才第一次出手。經驗密藥在 Start + 0.5 到期，倍率以開打時刻判斷，
     // 第 1 場仍是 round(116 × 1.5) = 174；之後開打的那場 116（若改用打完時刻判斷，第 1 場會是 116）
     [Fact]
     public async Task Advance_ElixirExpiringMidFightStillCountsThatFight()
     {
         var character = await AddCharacterAsync(character => character with
         {
-            NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 10, Intelligence = 1 },
+            NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 4, Intelligence = 1 },
         });
         await WearDefenseTenAsync(character);
         await buffs.SaveAsync(character.Id, new CharacterBuff(BuffKind.Experience, 1.5, Start, Start.AddSeconds(0.5)), CancellationToken);
@@ -738,7 +738,7 @@ public class AdventureServiceTests
         Assert.Equal(3, result.Summary.SkillsCast);
     }
 
-    // 裝上測試鐵劍（at 8）→ At 20：暴擊 A = 20×1.6 = 32；(32·32/6 − 6)·1.2 = 197.6，比值 6.175 → rand(2,3) = 2 → 200（沒裝備時 68）
+    // 裝上測試鐵劍（物理攻擊 8）→ 物理上限 19.2×1.08＝21：暴擊 A = 21×1.6 = 33.6；(33.6·33.6/6 − 6)·1.2 = 218.6，比值 6.5 → rand(2,3) = 2 → 221
     [Fact]
     public async Task Advance_UsesEquipmentStats()
     {
@@ -751,7 +751,7 @@ public class AdventureServiceTests
 
         var first = result.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
         Assert.True(first.Critical);
-        Assert.Equal(200, first.Damage);
+        Assert.Equal(221, first.Damage);
         Assert.Equal(8, result.Equipment.Total.Attack);
     }
 
@@ -842,11 +842,12 @@ public class AdventureServiceTests
     // 力量、智力都 1 → At 1、Mat 1：每下只打雪精 1 點；穿頭盔、鎧甲、手套、鞋子共物防 10，雪精每下 15 點。HP 60／350、SP 25／58。
     // 1 秒只開打一場：第 1 回合被打到 45 < 52.5 → 第 2 回合開頭喝（+50／+25 → 95／50）；第 4 回合後 50 → 第 5 回合再喝（+50／+8，SP 滿）。
     // 之後 SP 已滿，HP 再低也不喝，第 11 回合倒下。共喝 2 瓶
-    private async Task<Character> AddWeakCharacterAsync()
+    // 戰士的傷害也看敏捷：要像改版前一樣每下只打 1 點、打不贏時，敏捷也要壓低
+    private async Task<Character> AddWeakCharacterAsync(int? agility = null)
     {
         var character = await AddCharacterAsync(character => character with
         {
-            Base = character.Base with { Strength = 1, Intelligence = 1 },
+            Base = character.Base with { Strength = 1, Intelligence = 1, Agility = agility ?? character.Base.Agility },
             BaseMaxManaPoints = 58,
         });
         await WearDefenseTenAsync(character);
@@ -893,7 +894,7 @@ public class AdventureServiceTests
     [Fact]
     public async Task Advance_ClearsSupplySlotWhenEmpty()
     {
-        var character = await AddWeakCharacterAsync();
+        var character = await AddWeakCharacterAsync(agility: 1);
         await EquipSupplyAsync(character, quantity: 1);
         clock.Advance(TimeSpan.FromSeconds(1));
 
@@ -913,8 +914,8 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync(character => character with
         {
-            HealthPoints = DerivedStats.From(character).MaxHealthPoints,
-            ManaPoints = DerivedStats.From(character).MaxManaPoints,
+            HealthPoints = DerivedStats.MaxHealthPointsOf(character, EquipmentBonus.Zero),
+            ManaPoints = character.BaseMaxManaPoints,
             Settings = AdventureSettings.Default with { PotionHealthPointsPercent = AdventureSettings.Skip, PotionManaPointsPercent = AdventureSettings.Skip },
         });
         await EquipSupplyAsync(character, quantity: 5);

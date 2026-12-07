@@ -5,7 +5,18 @@ using EndlessBattle.Domain.Randomness;
 namespace EndlessBattle.Domain.Battle;
 
 // 一份傷害的上下限（擲骰時含兩端）
-public sealed record DamageRange(int Minimum, int Maximum);
+public sealed record DamageRange(int Minimum, int Maximum)
+{
+    // 百分比的增減：上下限一起乘；倍率 1 時不變
+    public DamageRange Scale(double multiplier) => multiplier == 1
+        ? this
+        : new DamageRange(DerivedStats.RoundLikePhp(Minimum * multiplier), DerivedStats.RoundLikePhp(Maximum * multiplier));
+
+    // 固定值的增減：加在兩端，不低於 0
+    public DamageRange Add(int amount) => amount == 0
+        ? this
+        : new DamageRange(Math.Max(0, Minimum + amount), Math.Max(0, Maximum + amount));
+}
 
 // 基礎傷害與兩份的上下限；加乘是 0 的那一份是 null，代表不打那一種
 public sealed record DamageProfile(double Base, DamageRange? Physical, DamageRange? Magic);
@@ -15,6 +26,7 @@ public static class CombatFormulas
 {
     public const int PhysicalCriticalDamage = 150;
     public const int MagicCriticalDamage = 130;
+    public const int DefaultMonsterStability = 70;
     public const double ArmorCoefficient = 1;
     public const double MaximumArmorReduction = 0.9;
     public const double HitScale = 125;
@@ -121,9 +133,11 @@ public static class CombatFormulas
             return null;
         }
 
-        var maximum = Round(baseDamage * multiplier * (1 + equipmentAttack / 100.0));
-        return new DamageRange(Round(maximum * stability / 100.0), maximum);
+        return Range(Round(baseDamage * multiplier * (1 + equipmentAttack / 100.0)), stability);
     }
+
+    // 下限＝上限×穩定度
+    public static DamageRange Range(int maximum, int stability) => new(Round(maximum * stability / 100.0), maximum);
 
     // 比例裡的能力小於 1 時當 1（怪物的敏捷、精神可能是 0）
     private static int AtLeastOne(int value) => Math.Max(1, value);

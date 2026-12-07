@@ -7,7 +7,7 @@ namespace EndlessBattle.Tests.Domain.Pets;
 public class PetBattleTests
 {
     private static CombatantState Side(int au) =>
-        new(HealthPoints: 100, MaxHealthPoints: 100, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: 10, MagicDamage: 10, PhysicalArmor: 10, MagicArmor: 10, Agility: 10, au, Element: 0, Strength: 0, Intelligence: 0);
+        new(HealthPoints: 100, MaxHealthPoints: 100, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(10), MagicDamage: Damage.Fixed(10), PhysicalArmor: 10, MagicArmor: 10, Agility: 10, au, Element: 0, Strength: 0, Intelligence: 0);
 
     // 出擊率 = 親密度/255×10 + 出擊值'/255×10 + round(玩家 au / 怪 au)，上限 35。
     // 255／255 積極、30 對 10 → 10 + 10 + 3 = 23；危急的出擊值 ×1.5 → 15 + 10 + 3 = 28；300 對 10 → 50 封頂 35；

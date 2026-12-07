@@ -112,32 +112,36 @@ public class CharacterFactoryTests
         Assert.Equal("JOB_NOT_FIRST_TIER", Assert.Throws<CharacterCreationException>(() => Create(Command() with { JobId = "berserker" }, Berserker)).Reason);
     }
 
-    // TestCharacters.Default：Base (12,12,12,10)、基礎上限 350／91 → At 12、Mat 12、沒穿裝備 Df 0、Mdf 0、
-    // HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始
+    // TestCharacters.Default（戰士）：Base (12,12,12,10)、基礎上限 350／91 → 基礎傷害 12×1.2＋12×0.4＝19.2，物理 14～19、
+    // 沒有魔法；沒穿裝備護甲 0；HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始
     [Fact]
     public void CombatBridge_MapsCharacterToCombatant()
     {
         var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now);
 
-        var combatant = CombatBridge.ToCombatant(character);
+        var combatant = CombatBridge.ToCombatant(character, TestJobs.WarriorDamage);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: 12, MagicDamage: 12, PhysicalArmor: 0, MagicArmor: 0, Agility: 12, Spirit: 10, Element: 1, Strength: 12, Intelligence: 12, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(14, 19), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 12, Spirit: 10, Element: 1, Strength: 12, Intelligence: 12, Level: 1),
             combatant);
     }
 
-    // 有效 (14,13,17,16)；敏捷、精神、力量、智力都用有效值；物防、魔防只看裝備；HpMax 350 + 50、SpMax 不受裝備影響
+    // 有效 (14,13,17,16)；敏捷、精神、力量、智力都用有效值；基礎傷害 14×1.2＋17×0.4＝23.6，×1.28＝30、下限 23；
+    // 護甲與穿甲只看裝備；HpMax 350 + 50、SpMax 不受裝備影響
     [Fact]
     public void CombatBridge_UsesEquipmentBonus()
     {
         var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now);
         var bonus = new EquipmentBonus(new StatBonus(
-            Strength: 2, Intelligence: 1, Agility: 5, Spirit: 6, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
+            Strength: 2, Intelligence: 1, Agility: 5, Spirit: 6, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50, ArmorPenetration: 15));
 
-        var combatant = CombatBridge.ToCombatant(character, bonus);
+        var combatant = CombatBridge.ToCombatant(character, TestJobs.WarriorDamage, bonus);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: 42, MagicDamage: 20, PhysicalArmor: 9, MagicArmor: 11, Agility: 17, Spirit: 16, Element: 1, Strength: 14, Intelligence: 13, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(23, 30), MagicDamage: null, PhysicalArmor: 9, MagicArmor: 11, Agility: 17, Spirit: 16, Element: 1, Strength: 14, Intelligence: 13, Level: 1)
+            {
+                ArmorPenetration = 15,
+            },
             combatant);
     }
 
@@ -150,9 +154,9 @@ public class CharacterFactoryTests
         var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now);
         var bonus = new EquipmentBonus(StatBonus.Zero with { Agility = 5, Spirit = 5 });
         var monster = new CombatantState(
-            HealthPoints: 1, MaxHealthPoints: 1, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: 0, MagicDamage: 0, PhysicalArmor: 1, MagicArmor: 1, Agility: 15, Spirit: 12, Element: 0, Strength: 0, Intelligence: 0);
+            HealthPoints: 1, MaxHealthPoints: 1, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(0), MagicDamage: Damage.Fixed(0), PhysicalArmor: 1, MagicArmor: 1, Agility: 15, Spirit: 12, Element: 0, Strength: 0, Intelligence: 0);
 
-        var outcome = WogBattle.Run(CombatBridge.ToCombatant(character, bonus), monster, AttackKind.Magic, new ScriptedRandom(0.99, 0.5, 0.11));
+        var outcome = WogBattle.Run(CombatBridge.ToCombatant(character, TestJobs.WarriorDamage, bonus), monster, AttackKind.Magic, new ScriptedRandom(0.99, 0.5, 0.11));
 
         var first = outcome.Events.OfType<AttackEvent>().First();
         Assert.Equal((CombatSide.Player, AttackKind.Magic, true), (first.Attacker, first.Kind, first.Critical));
@@ -164,7 +168,7 @@ public class CharacterFactoryTests
     {
         var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now) with { HealthPoints = 850, ManaPoints = 200 };
 
-        var combatant = CombatBridge.ToCombatant(character, EquipmentBonus.Zero);
+        var combatant = CombatBridge.ToCombatant(character, TestJobs.WarriorDamage, EquipmentBonus.Zero);
 
         Assert.Equal((350, 350, 91, 91), (combatant.HealthPoints, combatant.MaxHealthPoints, combatant.ManaPoints, combatant.MaxManaPoints));
     }

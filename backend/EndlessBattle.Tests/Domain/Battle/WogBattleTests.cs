@@ -10,10 +10,10 @@ namespace EndlessBattle.Tests.Domain.Battle;
 public class WogBattleTests
 {
     private static CombatantState Player(int hp = 100, int at = 100, int mat = 0, int df = 50, int mdf = 50, int agi = 20, int au = 10, int element = 0) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, mat, df, mdf, agi, au, element, Strength: at, Intelligence: mat);
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(at), Damage.Fixed(mat), df, mdf, agi, au, element, Strength: at, Intelligence: mat);
 
     private static CombatantState Monster(int hp = 100, int at = 0, int mat = 0, int df = 50, int mdf = 50, int agi = 10, int au = 10, int element = 0) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, mat, df, mdf, agi, au, element, Strength: at, Intelligence: mat);
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Fixed(at), Damage.Fixed(mat), df, mdf, agi, au, element, Strength: at, Intelligence: mat);
 
     // 玩家 agi 20 > 怪物 10，先攻門檻 70。
     // 擲骰：先攻 0.695 → 70 ≤ 70 玩家先；命中 0.0 → 1，20/30×100+20 = 86.7 > 1 命中；
@@ -426,8 +426,8 @@ public class WogBattleTests
     [Fact]
     public void Same_seed_gives_the_same_events_apart_from_their_times()
     {
-        var player = new CombatantState(700, 1000, 100, MaxManaPoints: 100, PhysicalDamage: 100, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 20);
-        var monster = new CombatantState(1500, 1500, 100, MaxManaPoints: 100, PhysicalDamage: 120, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 120, Intelligence: 0);
+        var player = new CombatantState(700, 1000, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: Damage.Fixed(0), PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 20);
+        var monster = new CombatantState(1500, 1500, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(120), MagicDamage: Damage.Fixed(0), PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 120, Intelligence: 0);
         var skills = new[]
         {
             new EquippedSkill(TestSkills.Battle("combo", "連擊", SkillPreset.MultiHit), 1, 1),
