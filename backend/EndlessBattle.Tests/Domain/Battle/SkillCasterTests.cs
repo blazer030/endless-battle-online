@@ -13,7 +13,7 @@ public class SkillCasterTests
     private static readonly SkillDefinition ManaSurge = TestSkills.Battle("mana-surge", "魔力增幅", SkillPreset.MatMultiplier);
 
     private static CombatantState Player(int sp) =>
-        new(HealthPoints: 100, MaxHealthPoints: 100, ManaPoints: sp, MaxManaPoints: sp, Attack: 100, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 20, Spirit: 25, Element: 0, Strength: 100, Intelligence: 0);
+        new(HealthPoints: 100, MaxHealthPoints: 100, ManaPoints: sp, MaxManaPoints: sp, PhysicalDamage: 100, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 25, Element: 0, Strength: 100, Intelligence: 0);
 
     // 欄位 3、1、2 亂序傳入，擲骰都是 0.0 → 1，不超過任何等級的發動率（30 + 10·lv）。依欄位 1→5：
     // 爆氣 lv1 sp 5（20 → 15）、魔力增幅 lv2 sp 8（15 → 7）、靡靡之音 lv3 sp 11 > 7 → 不擲骰也不扣。
@@ -34,9 +34,9 @@ public class SkillCasterTests
         Assert.Equal(["burst", "mana-surge"], casts.Select(cast => cast.Equipped.Skill.Id));
         Assert.Equal([15, 7], casts.Select(cast => cast.ManaPointsAfter));
         Assert.Equal(2, random.Consumed);
-        Assert.Equal(1.01, caster.Current.Attack, 10);
-        Assert.Equal(1.02, caster.Current.MagicAttack, 10);
-        Assert.Equal(new BattleModifiers(), caster.Current with { Attack = 1, MagicAttack = 1 });
+        Assert.Equal(1.01, caster.Current.PhysicalDamage, 10);
+        Assert.Equal(1.02, caster.Current.MagicDamage, 10);
+        Assert.Equal(new BattleModifiers(), caster.Current with { PhysicalDamage = 1, MagicDamage = 1 });
     }
 
     // 被動常駐：裝上就生效、不擲骰、不扣 SP，回合開頭也不會失效
@@ -46,13 +46,13 @@ public class SkillCasterTests
         var random = new ScriptedRandom(0.99);
         var caster = new SkillCaster(Player(sp: 0), [new EquippedSkill(IronSkin, Level: 2, Slot: 4)]);
 
-        Assert.Equal(1.02, caster.Current.Defense, 10);
+        Assert.Equal(1.02, caster.Current.PhysicalArmor, 10);
         Assert.Empty(caster.CastBeforeAttack(healthPoints: 100, manaPoints: 0, random));
         caster.ExpireAtRoundStart();
         caster.ExpireAtRoundStart();
 
         Assert.Equal(0, random.Consumed);
-        Assert.Equal(1.02, caster.Current.Defense, 10);
+        Assert.Equal(1.02, caster.Current.PhysicalArmor, 10);
     }
 
     // 攻擊後的被動（嗜血 lv5：傷害 ×0.1）每次物理命中都回復，不擲骰、不扣 SP
@@ -180,12 +180,12 @@ public class SkillCasterTests
         var random = new ScriptedRandom(0.99);
         var caster = new SkillCaster(Player(sp: 0), [new EquippedSkill(lastStand, Level: 2, Slot: 4)]);
 
-        Assert.Equal(1.0, caster.Current.Defense);
+        Assert.Equal(1.0, caster.Current.PhysicalArmor);
         Assert.Empty(caster.CastBeforeAttack(healthPoints: 30, manaPoints: 0, random));
         var cast = Assert.Single(caster.CastBeforeAttack(healthPoints: 29, manaPoints: 0, random));
 
         Assert.Equal(0, cast.ManaPointsAfter);
-        Assert.Equal(1.02, caster.Current.Defense, 10);
+        Assert.Equal(1.02, caster.Current.PhysicalArmor, 10);
         Assert.Equal(0, random.Consumed);
     }
 
@@ -203,7 +203,7 @@ public class SkillCasterTests
         {
             caster.ExpireAtRoundStart();
             Assert.All(caster.CastBeforeAttack(healthPoints: 100, manaPoints: 0, random), cast => Assert.Equal(0, cast.ManaPointsAfter));
-            dfByRound.Add(Math.Round(caster.Current.Defense, 10));
+            dfByRound.Add(Math.Round(caster.Current.PhysicalArmor, 10));
         }
 
         Assert.Equal([1.0, 1.05, 1.05, 1.05, 1.05], dfByRound);
@@ -244,18 +244,18 @@ public class SkillCasterTests
     // 技能表的公式（value = lv）；玩家力量 100、精神 25
     public static TheoryData<SkillPreset, int, BattleModifiers> EffectFormulas => new()
     {
-        { SkillPreset.AtMultiplier, 5, new BattleModifiers(Attack: 1.05) },
-        { SkillPreset.MatMultiplier, 5, new BattleModifiers(MagicAttack: 1.05) },
-        { SkillPreset.DfMultiplier, 5, new BattleModifiers(Defense: 1.05) },
-        { SkillPreset.MdfMultiplier, 5, new BattleModifiers(MagicDefense: 1.05) },
+        { SkillPreset.AtMultiplier, 5, new BattleModifiers(PhysicalDamage: 1.05) },
+        { SkillPreset.MatMultiplier, 5, new BattleModifiers(MagicDamage: 1.05) },
+        { SkillPreset.DfMultiplier, 5, new BattleModifiers(PhysicalArmor: 1.05) },
+        { SkillPreset.MdfMultiplier, 5, new BattleModifiers(MagicArmor: 1.05) },
         { SkillPreset.AgiMultiplier, 5, new BattleModifiers(Agility: 1.05) },
-        { SkillPreset.MultiHit, 3, new BattleModifiers(Attack: 0.97, PhysicalHits: 4) },
+        { SkillPreset.MultiHit, 3, new BattleModifiers(PhysicalDamage: 0.97, PhysicalHits: 4) },
         { SkillPreset.MagicMultiHit, 3, new BattleModifiers(MagicHits: 4) },
         { SkillPreset.EnemyAgiDown, 5, new BattleModifiers(EnemyAgility: 0.95) },
-        { SkillPreset.EnemyAttackDown, 5, new BattleModifiers(EnemyAttack: 0.9, EnemyMagicAttack: 0.9) },
+        { SkillPreset.EnemyAttackDown, 5, new BattleModifiers(EnemyPhysicalDamage: 0.9, EnemyMagicDamage: 0.9) },
         { SkillPreset.Heal, 5, new BattleModifiers() },
-        { SkillPreset.WarGodWrath, 1, new BattleModifiers(FlatAttack: 45, HitRate: -70) },
-        { SkillPreset.Counter, 5, new BattleModifiers(Attack: 1.05, PhysicalTaken: 0.82) },
+        { SkillPreset.WarGodWrath, 1, new BattleModifiers(FlatPhysicalDamage: 45, HitRate: -70) },
+        { SkillPreset.Counter, 5, new BattleModifiers(PhysicalDamage: 1.05, PhysicalTaken: 0.82) },
         { SkillPreset.CritChanceUp, 5, new BattleModifiers(CritChanceBonus: 10) },
         { SkillPreset.Bloodthirst, 5, new BattleModifiers() },
         { SkillPreset.BonusDamage, 5, new BattleModifiers(BonusDamage: 10) },
@@ -275,14 +275,14 @@ public class SkillCasterTests
 
     private static BattleModifiers Normalize(BattleModifiers modifiers) => modifiers with
     {
-        Attack = Math.Round(modifiers.Attack, 10),
-        MagicAttack = Math.Round(modifiers.MagicAttack, 10),
-        Defense = Math.Round(modifiers.Defense, 10),
-        MagicDefense = Math.Round(modifiers.MagicDefense, 10),
+        PhysicalDamage = Math.Round(modifiers.PhysicalDamage, 10),
+        MagicDamage = Math.Round(modifiers.MagicDamage, 10),
+        PhysicalArmor = Math.Round(modifiers.PhysicalArmor, 10),
+        MagicArmor = Math.Round(modifiers.MagicArmor, 10),
         Agility = Math.Round(modifiers.Agility, 10),
         PhysicalTaken = Math.Round(modifiers.PhysicalTaken, 10),
         EnemyAgility = Math.Round(modifiers.EnemyAgility, 10),
-        EnemyAttack = Math.Round(modifiers.EnemyAttack, 10),
-        EnemyMagicAttack = Math.Round(modifiers.EnemyMagicAttack, 10),
+        EnemyPhysicalDamage = Math.Round(modifiers.EnemyPhysicalDamage, 10),
+        EnemyMagicDamage = Math.Round(modifiers.EnemyMagicDamage, 10),
     };
 }

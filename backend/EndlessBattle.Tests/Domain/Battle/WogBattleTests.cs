@@ -426,8 +426,8 @@ public class WogBattleTests
     [Fact]
     public void Same_seed_gives_the_same_events_apart_from_their_times()
     {
-        var player = new CombatantState(700, 1000, 100, MaxManaPoints: 100, Attack: 100, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 20);
-        var monster = new CombatantState(1500, 1500, 100, MaxManaPoints: 100, Attack: 120, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 120, Intelligence: 0);
+        var player = new CombatantState(700, 1000, 100, MaxManaPoints: 100, PhysicalDamage: 100, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 20);
+        var monster = new CombatantState(1500, 1500, 100, MaxManaPoints: 100, PhysicalDamage: 120, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 120, Intelligence: 0);
         var skills = new[]
         {
             new EquippedSkill(TestSkills.Battle("combo", "連擊", SkillPreset.MultiHit), 1, 1),

@@ -17,10 +17,10 @@ public class WogBattleMonsterSkillTests
     private const double NoCritical = 0.5;
 
     private static CombatantState Player(int hp = 1000, int sp = 100, int element = 0) =>
-        new(hp, MaxHealthPoints: 1000, sp, MaxManaPoints: 100, Attack: 100, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 20, Spirit: 10, element, Strength: 100, Intelligence: 20);
+        new(hp, MaxHealthPoints: 1000, sp, MaxManaPoints: 100, PhysicalDamage: 100, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, element, Strength: 100, Intelligence: 20);
 
     private static CombatantState Monster(int hp = 1000, int hpMax = 1000, int sp = 100, int at = 100) =>
-        new(hp, hpMax, sp, MaxManaPoints: 100, at, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: 0);
+        new(hp, hpMax, sp, MaxManaPoints: 100, at, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: 0);
 
     private static EquippedSkill Skill(string name, IReadOnlyList<SkillCost> costs, params SkillEffect[] effects) =>
         new(new SkillDefinition(name, name, SkillType.Active, SkillTiming.BeforeAttack, "",

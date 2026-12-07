@@ -61,7 +61,7 @@ public static class PetBattle
         var ratio = (double)(player.Spirit + player.Agility) / Math.Max(1, monster.Spirit + monster.Agility);
         var critical = PhpRandom.Between(random, 1, 100) < Math.Min(MaximumCriticalChance, ratio * BaseCriticalChance);
         var multiplier = critical ? Math.Min(MaximumCriticalMultiplier, ratio * BaseCriticalMultiplier) : 1;
-        var (attack, defense) = kind == AttackKind.Physical ? (pet.Attack, monster.Defense) : (pet.Magic, monster.MagicDefense);
+        var (attack, defense) = kind == AttackKind.Physical ? (pet.Attack, monster.PhysicalArmor) : (pet.Magic, monster.MagicArmor);
         var damage = WogDamage.Fight(attack * multiplier, defense, elementMultiplier: 1.0, random, bonusDamage: PetBonusDamage);
         return new PetStrikeResult(kind, Hit: true, critical, damage);
     }

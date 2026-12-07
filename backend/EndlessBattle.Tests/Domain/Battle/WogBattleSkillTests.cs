@@ -23,10 +23,10 @@ public class WogBattleSkillTests
     private static readonly SkillDefinition Weaken = TestSkills.Battle("weaken", "減益", SkillPreset.EnemyAttackDown);
 
     private static CombatantState Player(int hp = 1000, int hpMax = 1000, int sp = 100, int str = 100, int smart = 20) =>
-        new(hp, hpMax, sp, MaxManaPoints: 100, Attack: 100, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 20, Spirit: 10, Element: 0, str, smart);
+        new(hp, hpMax, sp, MaxManaPoints: 100, PhysicalDamage: 100, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, str, smart);
 
     private static CombatantState Monster(int hp = 1000, int at = 0, int mat = 0) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, mat, Defense: 50, MagicDefense: 50, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: mat);
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, mat, PhysicalArmor: 50, MagicArmor: 50, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: mat);
 
     private static EquippedSkill Equip(SkillDefinition skill, int level, int slot = 1) => new(skill, level, slot);
 
@@ -332,7 +332,7 @@ public class WogBattleSkillTests
     {
         var keenEdge = TestSkills.Battle("keen-edge", "物暴擊率", SkillPreset.CritChanceUp, SkillType.Passive);
         double[] rolls = kind == AttackKind.Physical ? [0.0, 0.0, 0.145, 0.0] : [0.0, 0.145, 0.0];
-        var player = Player() with { MagicAttack = 100, Agility = 10 };
+        var player = Player() with { MagicDamage = 100, Agility = 10 };
 
         var outcome = WogBattle.Run(player, Monster(), kind, [Equip(keenEdge, level: 5, slot: 4)], new ScriptedRandom(0.99, rolls));
 
@@ -351,7 +351,7 @@ public class WogBattleSkillTests
         var magicCombo = TestSkills.Battle("magic-combo", "魔連擊", SkillPreset.MagicMultiHit);
         var bonusStrike = TestSkills.Battle("bonus-strike", "附加傷", SkillPreset.BonusDamage, rounds: 1);
         var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99);
-        var player = Player() with { Attack = 0, MagicAttack = 100 };
+        var player = Player() with { PhysicalDamage = 0, MagicDamage = 100 };
 
         var outcome = WogBattle.Run(player, Monster(), AttackKind.Magic, [Equip(magicCombo, level: 1), Equip(bonusStrike, level: 5, slot: 2)], random);
 

@@ -170,11 +170,11 @@ public class InnTests
     public void ApplyTo_WithLodgingRoundsOnce()
     {
         var player = new CombatantState(
-            HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 100, MagicAttack: 40, Defense: 11, MagicDefense: 15, Agility: 12, Spirit: 10, Element: 1,
+            HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: 100, MagicDamage: 40, PhysicalArmor: 11, MagicArmor: 15, Agility: 12, Spirit: 10, Element: 1,
             Strength: 12, Intelligence: 12);
 
         var buffed = Buffs.ApplyTo(player, [Elixir(BuffKind.Attack, 1.2)], Now, [Stay(BuffKind.Attack, 1.05)]);
 
-        Assert.Equal(DerivedStats.RoundLikePhp(126.0), buffed.Attack);
+        Assert.Equal(DerivedStats.RoundLikePhp(126.0), buffed.PhysicalDamage);
     }
 }

@@ -38,8 +38,8 @@ public class BalanceTests
         {
             HealthPoints = weakestHealth,
             MaxHealthPoints = weakestHealth,
-            Defense = starts.Min(start => start.Defense),
-            MagicDefense = starts.Min(start => start.MagicDefense),
+            PhysicalArmor = starts.Min(start => start.PhysicalArmor),
+            MagicArmor = starts.Min(start => start.MagicArmor),
             Agility = starts.Min(start => start.Agility),
             Spirit = starts.Min(start => start.Spirit),
         };
@@ -51,7 +51,7 @@ public class BalanceTests
     {
         var reference = Reference();
 
-        Assert.Equal((250, 0, 0, 10, 10), (reference.MaxHealthPoints, reference.Defense, reference.MagicDefense, reference.Agility, reference.Spirit));
+        Assert.Equal((250, 0, 0, 10, 10), (reference.MaxHealthPoints, reference.PhysicalArmor, reference.MagicArmor, reference.Agility, reference.Spirit));
     }
 
     [Fact]
@@ -89,9 +89,9 @@ public class BalanceTests
     {
         var random = new HighestRandom();
         var physical = WogDamage.Fight(
-            monster.Attack * RoundResolver.CriticalOdds(monster.Agility, player.Agility).Multiplier, player.Defense, StrongestElement(monster), random);
+            monster.Attack * RoundResolver.CriticalOdds(monster.Agility, player.Agility).Multiplier, player.PhysicalArmor, StrongestElement(monster), random);
         var magic = WogDamage.Fight(
-            monster.MagicAttack * RoundResolver.CriticalOdds(monster.Spirit, player.Spirit).Multiplier, player.MagicDefense, StrongestElement(monster), random);
+            monster.MagicAttack * RoundResolver.CriticalOdds(monster.Spirit, player.Spirit).Multiplier, player.MagicArmor, StrongestElement(monster), random);
         return Math.Max(physical, magic);
     }
 

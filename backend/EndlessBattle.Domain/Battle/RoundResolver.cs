@@ -58,7 +58,7 @@ public static class RoundResolver
         {
             elementMultiplier *= 1 + elementAdvantagePercent / 100;
         }
-        var (attack, defense) = physical ? (attacker.Attack, defender.Defense) : (attacker.MagicAttack, defender.MagicDefense);
+        var (attack, defense) = physical ? (attacker.PhysicalDamage, defender.PhysicalArmor) : (attacker.MagicDamage, defender.MagicArmor);
         var damage = WogDamage.Fight(critical ? attack * criticalMultiplier : attack, defense, elementMultiplier, random, bonusDamage: bonusDamage);
         return new AttackResult(Hit: true, critical, damage, elementMultiplier);
     }

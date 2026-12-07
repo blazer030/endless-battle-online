@@ -46,10 +46,10 @@ public static class Buffs
 
     public static CombatantState ApplyTo(CombatantState player, IReadOnlyList<CharacterBuff> buffs, DateTimeOffset at, IReadOnlyList<CharacterBuff> lodgings) => player with
     {
-        Attack = Scale(player.Attack, Multiplier(buffs, BuffKind.Attack, at, lodgings)),
-        MagicAttack = Scale(player.MagicAttack, Multiplier(buffs, BuffKind.Magic, at, lodgings)),
-        Defense = Scale(player.Defense, Multiplier(buffs, BuffKind.Defense, at, lodgings)),
-        MagicDefense = Scale(player.MagicDefense, Multiplier(buffs, BuffKind.MagicDefense, at, lodgings)),
+        PhysicalDamage = Scale(player.PhysicalDamage, Multiplier(buffs, BuffKind.Attack, at, lodgings)),
+        MagicDamage = Scale(player.MagicDamage, Multiplier(buffs, BuffKind.Magic, at, lodgings)),
+        PhysicalArmor = Scale(player.PhysicalArmor, Multiplier(buffs, BuffKind.Defense, at, lodgings)),
+        MagicArmor = Scale(player.MagicArmor, Multiplier(buffs, BuffKind.MagicDefense, at, lodgings)),
     };
 
     public static CharacterBuff Start(string itemId, ElixirSpec elixir, DateTimeOffset now) =>

@@ -14,10 +14,10 @@ public class WogBattlePetTests
     private const double PetAttackInFirstRound = 2.0;
 
     private static CombatantState Player(int hp = 100, int at = 10, int df = 50, int agi = 10, int au = 10) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, MagicAttack: 0, df, MagicDefense: 50, agi, au, Element: 0, Strength: at, Intelligence: 0);
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, MagicDamage: 0, df, MagicArmor: 50, agi, au, Element: 0, Strength: at, Intelligence: 0);
 
     private static CombatantState Monster(int hp = 1000, int at = 0, int df = 50, int mdf = 50, int agi = 10, int au = 10) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, MagicAttack: 0, df, mdf, agi, au, Element: 0, Strength: at, Intelligence: 0);
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, at, MagicDamage: 0, df, mdf, agi, au, Element: 0, Strength: at, Intelligence: 0);
 
     // 對上測試雪精的數值：df 6、mdf 4、agi 9、au 6；怪物 at 0 也打不中（擲 100）
     private static CombatantState Sprite(int hp = 1000) => Monster(hp, at: 0, df: 6, mdf: 4, agi: 9, au: 6);
@@ -137,7 +137,7 @@ public class WogBattlePetTests
         var quicken = TestSkills.Battle("quicken", "加敏", SkillPreset.AgiMultiplier);
         var slow = TestSkills.Battle("slow", "降敵敏", SkillPreset.EnemyAgiDown);
         EquippedSkill[] skills = [new(quicken, Level: 5, Slot: 1), new(slow, Level: 5, Slot: 2)];
-        var player = new CombatantState(1000, 1000, ManaPoints: 100, MaxManaPoints: 100, Attack: 10, MagicAttack: 0, Defense: 50, MagicDefense: 50, Agility: 100, Spirit: 10, Element: 0, Strength: 10, Intelligence: 0);
+        var player = new CombatantState(1000, 1000, ManaPoints: 100, MaxManaPoints: 100, PhysicalDamage: 10, MagicDamage: 0, PhysicalArmor: 50, MagicArmor: 50, Agility: 100, Spirit: 10, Element: 0, Strength: 10, Intelligence: 0);
         var monster = Monster(at: 0, df: 6, mdf: 4, agi: 100, au: 10);
 
         var outcome = WogBattle.Run(player, monster, playerPreferred: null, skills, supply: null,
