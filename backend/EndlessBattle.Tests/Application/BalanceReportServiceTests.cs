@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EndlessBattle.Application.Balance;
+using EndlessBattle.Domain.Characters;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -237,6 +238,47 @@ public class BalanceReportServiceTests
         var max = Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.Max, DuelsPerMonster: 5)).Matchups;
 
         Assert.NotEqual(DuelMetrics(first, "warrior"), DuelMetrics(max, "warrior"));
+    }
+
+    [Fact]
+    public void Sensitivities_OneEntryPerJobAndBaseStat()
+    {
+        var content = TestGameContent.Instance;
+
+        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 2));
+
+        var stats = Enum.GetValues<BaseStat>().Select(BaseStatCode.Of).ToList();
+        Assert.Equal(content.AllJobs.Count * Enum.GetValues<BaseStat>().Length, report.Sensitivities.Count);
+        Assert.Equal(
+            content.AllJobs.SelectMany(job => stats.Select(stat => (job.Id, stat))),
+            report.Sensitivities.Select(row => (row.JobId, row.Stat)));
+        Assert.Equal(0.1, report.Assumptions.StatIncrease);
+    }
+
+    // 規格 Example「relative change averaged over places」：A 地 100 → 110、B 地 50 → 60
+    [Fact]
+    public void Sensitivities_DamageChangeIsTheAverageRelativeChangeOverPlaces()
+    {
+        static DuelTotals DealingPerSecond(int damage) =>
+            new(Duels: 1, Wins: 1, DamageDealt: damage, Seconds: 1, HealthPointsLost: 0, Rounds: 1, MaxHealthPoints: 100);
+
+        var change = StatSensitivity.Change([(DealingPerSecond(100), DealingPerSecond(110)), (DealingPerSecond(50), DealingPerSecond(60))]);
+
+        Assert.Equal(0.15, change.DamagePerSecond!.Value, precision: 10);
+    }
+
+    // 術士沒有技能、TestContent 的怪都用物理攻擊：信仰只影響魔防與 SP 上限，單挑結果完全不變
+    [Fact]
+    public void Sensitivities_StatTheRulesDoNotUseReportsZeroChange()
+    {
+        var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5));
+
+        var faith = report.Sensitivities.Single(row => row.JobId == "sorcerer" && row.Stat == BaseStatCode.Of(BaseStat.Faith));
+        Assert.Equal(0, faith.DamagePerSecondChange);
+        Assert.True(faith.RoundsSurvivedChange is null or 0);
+        Assert.Equal(0, faith.WinRateChange);
+        // 對照：戰士加力量，每秒傷害會變多
+        Assert.True(report.Sensitivities.Single(row => row.JobId == "warrior" && row.Stat == BaseStatCode.Of(BaseStat.Strength)).DamagePerSecondChange > 0);
     }
 
     // 只看單挑的三個數字，每小時經驗另有測試

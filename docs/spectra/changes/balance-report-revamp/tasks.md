@@ -11,7 +11,7 @@
 
 ## 3. 能力敏感度（後端）
 
-- [ ] 3.1 [after: 2.4] 報告多一個 `sensitivities`：每個職業 × `BaseStat` 每一項各一筆，算法照設計「能力敏感度取自 Domain 的能力定義」與規格 Stat sensitivity（加 `max(1, 進位(裸點 × 10%))`、裝備沿用、只重跑單挑、各地區平均、算不出來為 null）；`assumptions` 多 `statIncrease`。依序各寫一條失敗測試再實作：`Sensitivities_OneEntryPerJobAndBaseStat`（筆數＝職業數 × `Enum.GetValues<BaseStat>().Length`）、`Sensitivities_DamageChangeIsTheAverageRelativeChangeOverPlaces`、`Sensitivities_StatTheRulesDoNotUseReportsZeroChange`、`Build_SameInputGivesTheSameReport`（既有，確認仍綠且涵蓋新欄位）。驗證：`dotnet test --filter-class "*BalanceReportServiceTests"` 全部通過。
+- [x] 3.1 [after: 2.4] 報告多一個 `sensitivities`：每個職業 × `BaseStat` 每一項各一筆，算法照設計「能力敏感度取自 Domain 的能力定義」與規格 Stat sensitivity（加 `max(1, 進位(裸點 × 10%))`、裝備沿用、只重跑單挑、各地區平均、算不出來為 null）；`assumptions` 多 `statIncrease`。依序各寫一條失敗測試再實作：`Sensitivities_OneEntryPerJobAndBaseStat`（筆數＝職業數 × `Enum.GetValues<BaseStat>().Length`）、`Sensitivities_DamageChangeIsTheAverageRelativeChangeOverPlaces`、`Sensitivities_StatTheRulesDoNotUseReportsZeroChange`、`Build_SameInputGivesTheSameReport`（既有，確認仍綠且涵蓋新欄位）。驗證：`dotnet test --filter-class "*BalanceReportServiceTests"` 全部通過。
 
 ## 4. 基準（後端）
 

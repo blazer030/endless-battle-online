@@ -1185,7 +1185,8 @@
           "simulatedHours",
           "maxReportedLevel",
           "skillLevel",
-          "duelsPerMonster"
+          "duelsPerMonster",
+          "statIncrease"
         ],
         "type": "object",
         "properties": {
@@ -1210,6 +1211,10 @@
           "duelsPerMonster": {
             "type": "integer",
             "format": "int32"
+          },
+          "statIncrease": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -1219,7 +1224,8 @@
           "shopLevels",
           "wearLevels",
           "adventures",
-          "matchups"
+          "matchups",
+          "sensitivities"
         ],
         "type": "object",
         "properties": {
@@ -1249,6 +1255,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MatchupRow"
+            }
+          },
+          "sensitivities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensitivityRow"
             }
           }
         }
@@ -2336,6 +2348,49 @@
           "Official",
           "Draft"
         ]
+      },
+      "SensitivityRow": {
+        "required": [
+          "jobId",
+          "jobName",
+          "stat",
+          "damagePerSecondChange",
+          "roundsSurvivedChange",
+          "winRateChange"
+        ],
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "jobName": {
+            "type": "string"
+          },
+          "stat": {
+            "type": "string"
+          },
+          "damagePerSecondChange": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "roundsSurvivedChange": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "winRateChange": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
       },
       "SkillAttackKind": {
         "enum": [

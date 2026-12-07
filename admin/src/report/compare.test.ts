@@ -24,6 +24,7 @@ const official: BalanceReport = {
     maxReportedLevel: 100,
     skillLevel: "Max",
     duelsPerMonster: 100,
+    statIncrease: 0.1,
   },
   shopLevels: [1, 2],
   wearLevels: [
@@ -51,6 +52,7 @@ const official: BalanceReport = {
     },
   ],
   matchups: [],
+  sensitivities: [],
 }
 
 describe("wearLevelTable", () => {

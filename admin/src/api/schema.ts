@@ -1226,6 +1226,8 @@ export interface components {
             skillLevel: components["schemas"]["BalanceSkillLevel"];
             /** Format: int32 */
             duelsPerMonster: number;
+            /** Format: double */
+            statIncrease: number;
         };
         BalanceReport: {
             assumptions: components["schemas"]["BalanceAssumptions"];
@@ -1233,6 +1235,7 @@ export interface components {
             wearLevels: components["schemas"]["WearLevelRow"][];
             adventures: components["schemas"]["AdventureRow"][];
             matchups: components["schemas"]["MatchupRow"][];
+            sensitivities: components["schemas"]["SensitivityRow"][];
         };
         /** @enum {unknown} */
         BalanceSkillLevel: "First" | "Max";
@@ -1505,6 +1508,17 @@ export interface components {
         };
         /** @enum {unknown} */
         ReportSource: "Official" | "Draft";
+        SensitivityRow: {
+            jobId: string;
+            jobName: string;
+            stat: string;
+            /** Format: double */
+            damagePerSecondChange: null | number;
+            /** Format: double */
+            roundsSurvivedChange: null | number;
+            /** Format: double */
+            winRateChange: null | number;
+        };
         /** @enum {unknown} */
         SkillAttackKind: "Physical" | "Magic" | "Any";
         SkillChanceByStatRecord: {

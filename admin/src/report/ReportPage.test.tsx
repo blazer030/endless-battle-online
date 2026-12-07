@@ -17,6 +17,7 @@ const reportWithWarriorLevel = (level: number): BalanceReport => ({
     maxReportedLevel: 100,
     skillLevel: "Max",
     duelsPerMonster: 100,
+    statIncrease: 0.1,
   },
   shopLevels: [1, 2],
   wearLevels: [
@@ -32,6 +33,7 @@ const reportWithWarriorLevel = (level: number): BalanceReport => ({
   ],
   adventures: [],
   matchups: [],
+  sensitivities: [],
 })
 
 describe("ReportPage", () => {

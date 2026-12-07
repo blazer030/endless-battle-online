@@ -40,12 +40,15 @@ public sealed class BalanceReportService
         var equipment = content.AllItems.Where(item => item.IsEquipment && item.ShopSellable).ToList();
         var shopLevels = equipment.Select(item => item.ShopLevel).Distinct().Order().ToList();
 
+        var cells = MatchupCells(content, content.AllJobs, equipment, options);
+
         return new BalanceReport(
-            new BalanceAssumptions(Allocation, Seed, SimulatedHours, MaxReportedLevel, options.SkillLevel, options.DuelsPerMonster),
+            new BalanceAssumptions(Allocation, Seed, SimulatedHours, MaxReportedLevel, options.SkillLevel, options.DuelsPerMonster, StatSensitivity.Increase),
             shopLevels,
             WearLevels(content, jobs, equipment, shopLevels),
             Adventures(content, jobs, equipment, options.SkillLevel),
-            Matchups(content, content.AllJobs, equipment, options));
+            cells.Select(cell => Matchup(content, equipment, cell)).ToList(),
+            Sensitivities(content.AllJobs, cells, options));
     }
 
     private static List<WearLevelRow> WearLevels(
@@ -116,10 +119,22 @@ public sealed class BalanceReportService
         return rows;
     }
 
-    private static List<MatchupRow> Matchups(
+    // 職業對照的一格：參考角色、裝備、技能、要單挑的怪與單挑結果；能力敏感度沿用同一套裝備重跑單挑
+    private sealed record MatchupCell(
+        PlaceDefinition Place,
+        IReadOnlyList<MonsterDefinition> PlaceMonsters,
+        int Level,
+        JobDefinition Job,
+        Character Character,
+        IReadOnlyList<ItemDefinition> Gear,
+        IReadOnlyList<EquippedSkill> Skills,
+        IReadOnlyList<MonsterDefinition> DuelMonsters,
+        DuelTotals Duels);
+
+    private static List<MatchupCell> MatchupCells(
         IGameContent content, IReadOnlyList<JobDefinition> jobs, IReadOnlyList<ItemDefinition> equipment, BalanceReportOptions options)
     {
-        var rows = new List<MatchupRow>();
+        var cells = new List<MatchupCell>();
         foreach (var place in content.AllPlaces)
         {
             var monsters = content.MonstersOf(place.Id);
@@ -134,19 +149,45 @@ public sealed class BalanceReportService
                 var character = ReferenceAt(content, job, place, level);
                 var gear = BestWearable(character, equipment);
                 var skills = Loadout(content.SkillsOf(job.Id), options.SkillLevel);
-                var duels = Duel(character, gear, skills, DuelMonsters(monsters, character), options.DuelsPerMonster);
-                rows.Add(new MatchupRow(
-                    place.Id,
-                    place.Name,
-                    place.Restricted,
-                    level,
-                    job.Id,
-                    job.Name,
-                    gear.Select(item => item.ShopLevel).ToList(),
-                    duels.WinRate,
-                    duels.DamagePerSecond,
-                    duels.RoundsSurvived,
-                    Simulate(content, job, place, monsters, character, gear, equipment, skills).ExpPerHour));
+                var duelMonsters = DuelMonsters(monsters, character);
+                cells.Add(new MatchupCell(
+                    place, monsters, level, job, character, gear, skills, duelMonsters, Duel(character, gear, skills, duelMonsters, options.DuelsPerMonster)));
+            }
+        }
+
+        return cells;
+    }
+
+    private static MatchupRow Matchup(IGameContent content, IReadOnlyList<ItemDefinition> equipment, MatchupCell cell) => new(
+        cell.Place.Id,
+        cell.Place.Name,
+        cell.Place.Restricted,
+        cell.Level,
+        cell.Job.Id,
+        cell.Job.Name,
+        cell.Gear.Select(item => item.ShopLevel).ToList(),
+        cell.Duels.WinRate,
+        cell.Duels.DamagePerSecond,
+        cell.Duels.RoundsSurvived,
+        Simulate(content, cell.Job, cell.Place, cell.PlaceMonsters, cell.Character, cell.Gear, equipment, cell.Skills).ExpPerHour);
+
+    // 能力清單取自 Domain 的 BaseStat；每項只加裸點、裝備沿用沒加之前選的那一套，只重跑單挑
+    private static List<SensitivityRow> Sensitivities(IReadOnlyList<JobDefinition> jobs, IReadOnlyList<MatchupCell> cells, BalanceReportOptions options)
+    {
+        var rows = new List<SensitivityRow>();
+        foreach (var job in jobs)
+        {
+            var jobCells = cells.Where(cell => cell.Job.Id == job.Id).ToList();
+            foreach (var stat in Enum.GetValues<BaseStat>())
+            {
+                var places = jobCells.Select(cell =>
+                {
+                    var value = cell.Character.Base.Of(stat);
+                    var raised = cell.Character with { Base = cell.Character.Base.With(stat, value + StatSensitivity.RaiseBy(value)) };
+                    return (cell.Duels, Duel(raised, cell.Gear, cell.Skills, cell.DuelMonsters, options.DuelsPerMonster));
+                }).ToList();
+                var change = StatSensitivity.Change(places);
+                rows.Add(new SensitivityRow(job.Id, job.Name, BaseStatCode.Of(stat), change.DamagePerSecond, change.RoundsSurvived, change.WinRate));
             }
         }
 

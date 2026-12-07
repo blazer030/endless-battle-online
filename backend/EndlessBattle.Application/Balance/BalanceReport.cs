@@ -13,7 +13,7 @@ public sealed record BalanceReportOptions(BalanceSkillLevel SkillLevel = Balance
 
 // 報告採用的參考角色假設；和遊戲規則無關
 public sealed record BalanceAssumptions(
-    StatAllocation Allocation, int Seed, double SimulatedHours, int MaxReportedLevel, BalanceSkillLevel SkillLevel, int DuelsPerMonster);
+    StatAllocation Allocation, int Seed, double SimulatedHours, int MaxReportedLevel, BalanceSkillLevel SkillLevel, int DuelsPerMonster, double StatIncrease);
 
 // Required：該商店等級這項能力的最低需求，沒有需求時為 null；Level：達到需求的最低等級，超過上限時為 null
 public sealed record WearLevelCell(int ShopLevel, int? Required, int? Level);
@@ -70,9 +70,47 @@ public sealed record MatchupRow(
     double? RoundsSurvived,
     double ExpPerHour);
 
+// 能力敏感度的一格：Stat 是 BaseStatCode 的代碼；每秒傷害、能撐幾回合是相對變化，勝率是差值；都是各地區的平均，沒有地區可算時為 null
+public sealed record SensitivityRow(
+    string JobId,
+    string JobName,
+    string Stat,
+    double? DamagePerSecondChange,
+    double? RoundsSurvivedChange,
+    double? WinRateChange);
+
+// 某項能力加了之後，各地區單挑結果的平均變化
+public static class StatSensitivity
+{
+    public const double Increase = 0.1;
+
+    // 加 10%，無條件進位，至少 1
+    public static int RaiseBy(int value) => Math.Max(1, (int)Math.Ceiling(value * Increase));
+
+    // 每秒傷害：之前是 0 的地區不算；能撐幾回合：之前或之後算不出來的地區不算；勝率：每個地區都算
+    public static (double? DamagePerSecond, double? RoundsSurvived, double? WinRate) Change(IReadOnlyList<(DuelTotals Before, DuelTotals After)> places)
+    {
+        var damage = places
+            .Where(place => place.Before.DamagePerSecond != 0)
+            .Select(place => (place.After.DamagePerSecond - place.Before.DamagePerSecond) / place.Before.DamagePerSecond);
+        var rounds = places
+            .Where(place => place.Before.RoundsSurvived is not null && place.After.RoundsSurvived is not null)
+            .Select(place => (place.After.RoundsSurvived!.Value - place.Before.RoundsSurvived!.Value) / place.Before.RoundsSurvived.Value);
+        var winRate = places.Select(place => place.After.WinRate - place.Before.WinRate);
+        return (AverageOrNull(damage), AverageOrNull(rounds), AverageOrNull(winRate));
+    }
+
+    private static double? AverageOrNull(IEnumerable<double> values)
+    {
+        var list = values.ToList();
+        return list.Count == 0 ? null : list.Average();
+    }
+}
+
 public sealed record BalanceReport(
     BalanceAssumptions Assumptions,
     IReadOnlyList<int> ShopLevels,
     IReadOnlyList<WearLevelRow> WearLevels,
     IReadOnlyList<AdventureRow> Adventures,
-    IReadOnlyList<MatchupRow> Matchups);
+    IReadOnlyList<MatchupRow> Matchups,
+    IReadOnlyList<SensitivityRow> Sensitivities);
