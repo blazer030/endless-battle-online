@@ -6,42 +6,42 @@ Combat formulas define how one fight is calculated: how a job turns stats into p
 
 ### Requirement: Jobs define how damage is built
 
-Every job in the content SHALL define damage weights for the four base stats (a stat not listed has weight 0), a physical share from 0 to 100 (the magic share is 100 minus it) and a stability from 1 to 100. Content loading SHALL fail, naming the job, when the damage settings are missing, when every weight is 0, when a weight is negative, when the physical share is outside 0 to 100, or when the stability is outside 1 to 100. The official content SHALL use these values:
+Every job in the content SHALL define damage weights for the four base stats (a stat not listed has weight 0), a physical multiplier and a magic multiplier (each 0 or more, decimals allowed, independent of each other) and a stability from 1 to 100. The two multipliers need not add up to 1: a job MAY add a small part of the other kind (for example physical 1 and magic 0.1) or deal less than the full base damage (for example physical 0.9). Content loading SHALL fail, naming the job, when the damage settings are missing, when every weight is 0, when a weight or a multiplier is negative, when both multipliers are 0, or when the stability is outside 1 to 100. The official content SHALL use these values:
 
-| Job | Weights | Physical share | Stability |
-| --- | --- | --- | --- |
-| job-6 戰士 | strength 1.2, agility 0.4 | 100 | 75 |
-| job-7 術士 | intelligence 1.3, spirit 0.3 | 0 | 70 |
-| job-8 盜賊 | agility 1.0, strength 0.6 | 100 | 65 |
-| job-9 樂手 | spirit 1.0, intelligence 0.6 | 0 | 70 |
-| job-10 狂戰士 | strength 1.5, agility 0.3 | 100 | 55 |
-| job-11 騎士 | strength 1.2, spirit 0.3 | 100 | 85 |
-| job-12 魔導師 | intelligence 1.6, spirit 0.2 | 0 | 65 |
-| job-13 風水師 | intelligence 1.1, spirit 0.6 | 0 | 80 |
-| job-14 刺客 | agility 1.2, strength 0.5 | 100 | 60 |
-| job-15 武術家 | agility 0.9, strength 0.8 | 100 | 75 |
-| job-16 舞者 | spirit 1.1, agility 0.6 | 30 | 70 |
-| job-17 獸師 | spirit 0.9, strength 0.8 | 60 | 70 |
+| Job | Weights | Physical multiplier | Magic multiplier | Stability |
+| --- | --- | --- | --- | --- |
+| job-6 戰士 | strength 1.2, agility 0.4 | 1 | 0 | 75 |
+| job-7 術士 | intelligence 1.3, spirit 0.3 | 0 | 1 | 70 |
+| job-8 盜賊 | agility 1.0, strength 0.6 | 1 | 0 | 65 |
+| job-9 樂手 | spirit 1.0, intelligence 0.6 | 0 | 1 | 70 |
+| job-10 狂戰士 | strength 1.5, agility 0.3 | 1 | 0 | 55 |
+| job-11 騎士 | strength 1.2, spirit 0.3 | 0.9 | 0 | 85 |
+| job-12 魔導師 | intelligence 1.6, spirit 0.2 | 0 | 1 | 65 |
+| job-13 風水師 | intelligence 1.1, spirit 0.6 | 0 | 0.9 | 80 |
+| job-14 刺客 | agility 1.2, strength 0.5 | 1 | 0 | 60 |
+| job-15 武術家 | agility 0.9, strength 0.8 | 1 | 0.1 | 75 |
+| job-16 舞者 | spirit 1.1, agility 0.6 | 0.3 | 0.7 | 70 |
+| job-17 獸師 | spirit 0.9, strength 0.8 | 0.6 | 0.4 | 70 |
 
 #### Scenario: Official jobs load with the table's values
 
 - **WHEN** the official content is loaded
-- **THEN** each of the twelve jobs has the weights, physical share and stability of the table
+- **THEN** each of the twelve jobs has the weights, multipliers and stability of the table
 
 #### Scenario: A job without damage settings is rejected
 
-- **WHEN** the content has a job with no damage settings, or with every weight 0, or with physical share 101, or with stability 0
+- **WHEN** the content has a job with no damage settings, or with every weight 0, or with both multipliers 0, or with a multiplier of −0.1, or with stability 0
 - **THEN** loading throws a `GameContentException` that names the job
 
 ### Requirement: A character's damage comes from its job, stats and equipment
 
-A character's base damage SHALL be the sum of each effective base stat (base stat plus equipment bonus) multiplied by its job's weight for that stat. Its physical damage maximum SHALL be base damage × physical share × (1 + equipment physical attack ÷ 100), and its magic damage maximum SHALL be base damage × magic share × (1 + equipment magic attack ÷ 100), each rounded half away from zero. The minimum of each SHALL be its maximum × stability, rounded half away from zero. A share of 0 SHALL mean the character makes no strike of that kind.
+A character's base damage SHALL be the sum of each effective base stat (base stat plus equipment bonus) multiplied by its job's weight for that stat. Its physical damage maximum SHALL be base damage × physical multiplier × (1 + equipment physical attack ÷ 100), and its magic damage maximum SHALL be base damage × magic multiplier × (1 + equipment magic attack ÷ 100), each rounded half away from zero. The minimum of each SHALL be its maximum × stability, rounded half away from zero. A multiplier of 0 SHALL mean the character makes no strike of that kind.
 
 #### Scenario: A physical job
 
 ##### Example: 戰士 with a sword
 
-- **GIVEN** a 戰士 (strength 1.2, agility 0.4, physical share 100, stability 75) with effective strength 100, effective agility 50 and equipment physical attack 50
+- **GIVEN** a 戰士 (strength 1.2, agility 0.4, physical multiplier 1, magic multiplier 0, stability 75) with effective strength 100, effective agility 50 and equipment physical attack 50
 - **WHEN** its damage is computed
 - **THEN** base damage is 140, the physical maximum is 210, the physical minimum is 158, and it has no magic strike
 
@@ -49,9 +49,25 @@ A character's base damage SHALL be the sum of each effective base stat (base sta
 
 ##### Example: 舞者 without equipment
 
-- **GIVEN** a 舞者 (spirit 1.1, agility 0.6, physical share 30, stability 70) with effective spirit 100 and effective agility 50 and no equipment
+- **GIVEN** a 舞者 (spirit 1.1, agility 0.6, physical multiplier 0.3, magic multiplier 0.7, stability 70) with effective spirit 100 and effective agility 50 and no equipment
 - **WHEN** its damage is computed
 - **THEN** base damage is 140, the physical maximum is 42 and minimum 29, and the magic maximum is 98 and minimum 69
+
+#### Scenario: A job that adds a small magic part
+
+##### Example: 武術家 without equipment
+
+- **GIVEN** a 武術家 (agility 0.9, strength 0.8, physical multiplier 1, magic multiplier 0.1, stability 75) with effective agility 100 and effective strength 100 and no equipment
+- **WHEN** its damage is computed
+- **THEN** base damage is 170, the physical maximum is 170 and minimum 128, and the magic maximum is 17 and minimum 13
+
+#### Scenario: A defensive job deals less than its base damage
+
+##### Example: 騎士 without equipment
+
+- **GIVEN** a 騎士 (strength 1.2, spirit 0.3, physical multiplier 0.9, magic multiplier 0, stability 85) with effective strength 100 and effective spirit 50 and no equipment
+- **WHEN** its damage is computed
+- **THEN** base damage is 135, the physical maximum is 122 and minimum 104, and it has no magic strike
 
 ### Requirement: Each part of a strike is rolled between its minimum and maximum
 
@@ -269,7 +285,7 @@ Skill content SHALL name battle values as `PhysicalDamage`, `MagicDamage`, `Phys
 | `PhysicalCriticalChance` / `MagicCriticalChance` | percentage points on that part's critical chance |
 | `PhysicalCriticalDamage` / `MagicCriticalDamage` | percentage points on that part's critical damage |
 | bonus damage `Physical` / `Magic` | added to that part's damage before armor, only when the part hits |
-| bonus damage `Any` | split between the parts by the attacker's physical share; a monster gives all of it to the part it strikes with |
+| bonus damage `Any` | split between the parts in proportion to the attacker's physical and magic multipliers; a monster gives all of it to the part it strikes with |
 | multi-hit `Physical` / `Magic` | that part strikes the given number of times |
 | damage reduction | multiplies the part's damage after armor |
 | scaling basis `PhysicalDamage` / `MagicDamage` / `PhysicalArmor` | the caster's maximum of that part, or that armor |
@@ -286,7 +302,7 @@ Element multipliers SHALL multiply each part's damage before armor. Elixir and l
 
 #### Scenario: Bonus damage of any kind on a mixed job
 
-- **GIVEN** a 舞者 (physical share 30) with a bonus damage of 100 of kind `Any`, both parts hitting
+- **GIVEN** a 舞者 (physical multiplier 0.3, magic multiplier 0.7) with a bonus damage of 100 of kind `Any`, both parts hitting
 - **WHEN** it strikes
 - **THEN** 30 is added to the physical part and 70 to the magic part before armor
 
@@ -328,12 +344,12 @@ The adventure settings SHALL NOT include an attack method. A character SHALL str
 
 ### Requirement: Battle values and item bonuses use the new names in the APIs
 
-A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Stored refine and stone data written before this change SHALL still be read. `GET /api/inventory` SHALL carry `jobDamage` with the current job's `weights` (`strength`, `intelligence`, `agility`, `spirit`) and `physicalShare`, so that the bag screen can preview battle values.
+A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Stored refine and stone data written before this change SHALL still be read. `GET /api/inventory` SHALL carry `jobDamage` with the current job's `weights` (`strength`, `intelligence`, `agility`, `spirit`), `physicalMultiplier` and `magicMultiplier`, so that the bag screen can preview battle values.
 
 #### Scenario: Inventory carries the job's damage settings
 
 - **WHEN** a 戰士 requests `GET /api/inventory`
-- **THEN** `jobDamage` is `{"weights":{"strength":1.2,"intelligence":0,"agility":0.4,"spirit":0},"physicalShare":100}`
+- **THEN** `jobDamage` is `{"weights":{"strength":1.2,"intelligence":0,"agility":0.4,"spirit":0},"physicalMultiplier":1,"magicMultiplier":0}`
 
 #### Scenario: A new character's stats
 

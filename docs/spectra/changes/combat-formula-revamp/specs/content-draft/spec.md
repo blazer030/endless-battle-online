@@ -2,12 +2,12 @@
 
 ### Requirement: Records carry the combat settings
 
-A job record SHALL carry its damage weights for the four base stats, its physical share and its stability. A monster record SHALL carry the optional `hit`, `evasion`, `stability` and `armorPenetration`, absent when the content does not set them. A monster record SHALL name its damage maximums and armors `physicalDamage`, `magicDamage`, `physicalArmor` and `magicArmor`. An item record SHALL name its attack and armor bonuses `physicalAttack`, `magicAttack`, `physicalArmor` and `magicArmor` and SHALL carry `armorPenetration`. Skill records SHALL use the value names of the combat formulas. Saving a record SHALL apply the same checks as content loading.
+A job record SHALL carry its damage weights for the four base stats, its physical multiplier, its magic multiplier and its stability. A monster record SHALL carry the optional `hit`, `evasion`, `stability` and `armorPenetration`, absent when the content does not set them. A monster record SHALL name its damage maximums and armors `physicalDamage`, `magicDamage`, `physicalArmor` and `magicArmor`. An item record SHALL name its attack and armor bonuses `physicalAttack`, `magicAttack`, `physicalArmor` and `magicArmor` and SHALL carry `armorPenetration`. Skill records SHALL use the value names of the combat formulas. Saving a record SHALL apply the same checks as content loading.
 
 #### Scenario: Read a job's damage settings
 
 - **WHEN** the admin reads the record of job-16 舞者
-- **THEN** the record has damage weights spirit 1.1 and agility 0.6 with strength and intelligence 0, physical share 30 and stability 70
+- **THEN** the record has damage weights spirit 1.1 and agility 0.6 with strength and intelligence 0, physical multiplier 0.3, magic multiplier 0.7 and stability 70
 
 #### Scenario: An invalid damage setting is refused
 

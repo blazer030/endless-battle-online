@@ -11,6 +11,6 @@ A character's battle values SHALL be: physical damage and magic damage as define
 
 ##### Example: derived values
 
-- **GIVEN** a 戰士 (strength 1.2, agility 0.4, physical share 100) with strength 40, intelligence 12, agility 20, spirit 15, base maximum HP 900 and base maximum SP 80, wearing a sword (physical attack 30, strength 2) and an armor (physical armor 25, magic armor 6, maximum HP 100)
+- **GIVEN** a 戰士 (strength 1.2, agility 0.4, physical multiplier 1) with strength 40, intelligence 12, agility 20, spirit 15, base maximum HP 900 and base maximum SP 80, wearing a sword (physical attack 30, strength 2) and an armor (physical armor 25, magic armor 6, maximum HP 100)
 - **WHEN** its battle values are computed
 - **THEN** physical damage is 76, magic damage is 0, physical armor is 25, magic armor is 6, hit and evasion are 20, maximum HP is 1000 and maximum SP is 80
