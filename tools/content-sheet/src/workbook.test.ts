@@ -6,7 +6,7 @@ import { readWorkbook, WorkbookError, writeWorkbook } from "./workbook.ts"
 const tables: Table[] = [
   {
     name: "monsters",
-    headers: ["id", "name", "hp", "boss", "subPlaces"],
+    headers: ["id", "name", "healthPoints", "boss", "subPlaces"],
     rows: [
       ["monster-1", "史萊姆", 32, false, "[1]"],
       ["monster-2", "多行\n說明", 1.05, null, null],
@@ -24,7 +24,7 @@ test("ReadWorkbook_ReadsBackWhatWasWritten", async () => {
 test("ReadWorkbook_TakesFormulaResultsAndRichText", async () => {
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet("monsters")
-  sheet.addRow(["id", "hp", "name"])
+  sheet.addRow(["id", "healthPoints", "name"])
   sheet.addRow([
     "monster-1",
     { formula: "=10*3", result: 30 },

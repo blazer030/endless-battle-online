@@ -59,14 +59,14 @@ describe("real content", () => {
   test("FromTables_ChangedCellRewritesOnlyThatRecord", () => {
     const tables = toTables(realFiles)
     const monsters = tableOf(tables, "monsters")
-    rowWhere(monsters, "id", "monster-1")[column(monsters, "hp")] = 999
+    rowWhere(monsters, "id", "monster-1")[column(monsters, "healthPoints")] = 999
 
     const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
 
     const changed = changedLines(realFiles.get("monsters.json") ?? "", after)
     expect(changed).toHaveLength(1)
     expect(changed[0]).toContain('"id": "monster-1"')
-    expect(changed[0]).toContain('"hp": 999,')
+    expect(changed[0]).toContain('"healthPoints": 999,')
   })
 
   test("ToTables_NameColumnsShowWhatTheIdsPointTo", () => {
@@ -91,7 +91,7 @@ describe("real content", () => {
     const row: (string | number | boolean | null)[] = drops.headers.map(() => null)
     row[column(drops, "$parent")] = "monster-1"
     row[column(drops, "itemId")] = "item-1"
-    row[column(drops, "topr")] = 5
+    row[column(drops, "dropRarity")] = 5
     drops.rows.push(row)
 
     const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
@@ -99,7 +99,7 @@ describe("real content", () => {
     const monster = JSON.parse(after).monsters.find(
       (entry: { id: string }) => entry.id === "monster-1",
     )
-    expect(monster.drops.at(-1)).toEqual({ itemId: "item-1", topr: 5 })
+    expect(monster.drops.at(-1)).toEqual({ itemId: "item-1", dropRarity: 5 })
   })
 })
 

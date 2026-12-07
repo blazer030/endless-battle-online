@@ -5,7 +5,8 @@ import { beforeEach, expect, test } from "vitest"
 import { runCli } from "./cli.ts"
 import { readWorkbook, writeWorkbook } from "./workbook.ts"
 
-const monsters = '{\n  "monsters": [\n    {"id": "monster-1", "name": "史萊姆", "hp": 32}\n  ]\n}\n'
+const monsters =
+  '{\n  "monsters": [\n    {"id": "monster-1", "name": "史萊姆", "healthPoints": 32}\n  ]\n}\n'
 const inn = '{\n  "seconds": 28800,\n  "rooms": [\n    {"id": "loft", "multiplier": 1.10}\n  ]\n}\n'
 
 let root: string
@@ -58,12 +59,12 @@ test("Import_WritesChangedFilesAndListsThem", async () => {
   await run("export", "out.xlsx")
   const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
   const sheet = tables.find((table) => table.name === "monsters")!
-  sheet.rows[0]![sheet.headers.indexOf("hp")] = 40
+  sheet.rows[0]![sheet.headers.indexOf("healthPoints")] = 40
   await writeFile(join(root, "edited.xlsx"), await writeWorkbook(tables))
 
   expect(await run("import", "edited.xlsx")).toBe(0)
 
-  expect(await content("monsters.json")).toContain('"hp": 40}')
+  expect(await content("monsters.json")).toContain('"healthPoints": 40}')
   expect(await content("inn.json")).toBe(inn)
   expect(lines).toContain("已更新 monsters.json")
 })
@@ -72,12 +73,12 @@ test("Import_ReportsProblemsWithoutWriting", async () => {
   await run("export", "out.xlsx")
   const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
   const sheet = tables.find((table) => table.name === "monsters")!
-  sheet.rows[0]![sheet.headers.indexOf("hp")] = "很多"
+  sheet.rows[0]![sheet.headers.indexOf("healthPoints")] = "很多"
   await writeFile(join(root, "edited.xlsx"), await writeWorkbook(tables))
 
   expect(await run("import", "edited.xlsx")).toBe(1)
 
-  expect(errors.join("\n")).toContain("hp 應該是數字")
+  expect(errors.join("\n")).toContain("healthPoints 應該是數字")
   expect(await content("monsters.json")).toBe(monsters)
 })
 
@@ -86,9 +87,9 @@ test("Import_RefusesFilesChangedSinceExport", async () => {
   await run("export", "out.xlsx")
   const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
   const sheet = tables.find((table) => table.name === "monsters")!
-  sheet.rows[0]![sheet.headers.indexOf("hp")] = 40
+  sheet.rows[0]![sheet.headers.indexOf("healthPoints")] = 40
   await writeFile(join(root, "edited.xlsx"), await writeWorkbook(tables))
-  const newer = monsters.replace('"hp": 32', '"hp": 35')
+  const newer = monsters.replace('"healthPoints": 32', '"healthPoints": 35')
   await writeFile(join(root, "backend/content/monsters.json"), newer)
 
   expect(await run("import", "edited.xlsx")).toBe(1)
@@ -101,7 +102,7 @@ test("Import_ForceOverwritesFilesChangedSinceExport", async () => {
   await run("export", "out.xlsx")
   await writeFile(
     join(root, "backend/content/monsters.json"),
-    monsters.replace('"hp": 32', '"hp": 35'),
+    monsters.replace('"healthPoints": 32', '"healthPoints": 35'),
   )
 
   expect(await run("import", "out.xlsx", "--force")).toBe(0)

@@ -2,7 +2,7 @@
 
 - [x] 1.1 內容檔的鍵改完整名稱（需求「Content files use complete names」的鍵）：用一次性的轉換腳本把 `backend/content/*.json` 與 `EndlessBattle.Tests/TestContent/` 照 design 的對照表改名（數值、順序、排版不變），`JsonGameContent` 與各 Codec、`ContentFileFormatter` 改讀寫新鍵，出現舊鍵時載入失敗並指出檔案與鍵。先寫失敗測試 `Load_RejectsAbbreviatedKeys`（`at`、`str`、`hp`、`topr`、`meet` 各一例）；改名前先把 `OfficialContent_DefinitionsSnapshot`（各類筆數＋戰士、史萊姆、一把有精鍊與魔石範圍的武器逐欄的值）寫成綠的，改名後同一條測試不改斷言仍綠。動工前確認 `backend/content-draft/` 沒有未發布的草稿，有就停下回報。單獨以結構性變更 commit，後端全部測試綠。
 - [x] 1.2 內容檔的列舉值首字大寫、不縮寫（需求「Content files use complete names」的值）：`jobs.json` 的 `mainStat`、`skills.json` 的 `stat` 與 `basis`、密藥與房型的 `kind`（`Exp`→`Experience`、`JobExp`→`JobExperience`）照對照表改，舊值載入失敗。先寫 `Load_RejectsOldEnumerationValues`；`OfficialContent_DefinitionsSnapshot` 不改斷言仍綠。單獨 commit。 [after: 1.1]
-- [ ] 1.3 內容試算表跟著新鍵：`tools/content-sheet` 的欄位由內容檔推導，把 `tables.test.ts` 等測試與說明裡寫死的舊鍵換成新鍵；`pnpm cli export` 後直接 `pnpm cli import` 輸出「內容檔沒有變更」，`cd tools/content-sheet && pnpm check` 綠。 [after: 1.2]
+- [x] 1.3 內容試算表跟著新鍵：`tools/content-sheet` 的欄位由內容檔推導，把 `tables.test.ts` 等測試與說明裡寫死的舊鍵換成新鍵；`pnpm cli export` 後直接 `pnpm cli import` 輸出「內容檔沒有變更」，`cd tools/content-sheet && pnpm check` 綠。 [after: 1.2]
 - [ ] 1.4 後台紀錄與草稿照常運作（需求「Editable content kinds」）：後台紀錄的欄位名不變，草稿檔用新鍵寫出。先把 API 測試 `AdminMonster_RecordKeepsItsFieldNamesAfterTheContentRename`（讀 `monster-1`、原樣存回，草稿檔該筆用新鍵且數值相同）寫成失敗，再修到綠；`backend/openapi/` 兩份文件 `git diff` 為空。 [after: 1.2]
 
 ## 2. 內容定義
