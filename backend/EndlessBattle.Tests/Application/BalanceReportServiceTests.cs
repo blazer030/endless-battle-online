@@ -204,6 +204,48 @@ public class BalanceReportServiceTests
         Assert.Equal(16, report.WearLevels.Count);
     }
 
+    // 規格 Skills in the report「Skill change shows in the report」
+    [Fact]
+    public void Matchups_FollowASkillChangeOnlyForJobsWithThatSkill()
+    {
+        using var directories = new AdminContentDirectories();
+        Edit(directories, "skills.json", root =>
+        {
+            var burst = root["skills"]!.AsArray().Single(skill => skill!["id"]!.GetValue<string>() == "burst")!;
+            foreach (var level in burst["levels"]!.AsArray())
+            {
+                level!["conditions"]![0]!["percent"] = 100;
+            }
+        });
+        var options = new BalanceReportOptions(DuelsPerMonster: 5);
+
+        var official = Service.Build(TestGameContent.Instance, options).Matchups;
+        var changed = Service.Build(JsonGameContent.Load(directories.Official), options).Matchups;
+
+        Assert.NotEqual(DuelMetrics(official, "warrior"), DuelMetrics(changed, "warrior"));
+        foreach (var jobId in official.Select(row => row.JobId).Distinct().Where(jobId => jobId != "warrior"))
+        {
+            Assert.Equal(Serialized(official, jobId), Serialized(changed, jobId));
+        }
+    }
+
+    // 規格 Skills in the report「Skill level option changes the results」
+    [Fact]
+    public void Matchups_SkillLevelOptionChangesTheResults()
+    {
+        var first = Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.First, DuelsPerMonster: 5)).Matchups;
+        var max = Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.Max, DuelsPerMonster: 5)).Matchups;
+
+        Assert.NotEqual(DuelMetrics(first, "warrior"), DuelMetrics(max, "warrior"));
+    }
+
+    // 只看單挑的三個數字，每小時經驗另有測試
+    private static IReadOnlyList<(double, double, double?)> DuelMetrics(IReadOnlyList<MatchupRow> rows, string jobId) =>
+        rows.Where(row => row.JobId == jobId).Select(row => (row.WinRate, row.DamagePerSecond, row.RoundsSurvived)).ToList();
+
+    private static IReadOnlyList<string> Serialized(IReadOnlyList<MatchupRow> rows, string jobId) =>
+        rows.Where(row => row.JobId == jobId).Select(row => JsonSerializer.Serialize(row)).ToList();
+
     private static void Edit(AdminContentDirectories directories, string file, Action<JsonObject> change)
     {
         var path = Path.Combine(directories.Official, file);
