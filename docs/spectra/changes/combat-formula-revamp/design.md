@@ -111,7 +111,7 @@
 | `magicAttack` | `magicDamage` | 同上，套在魔法那一份 |
 | `defense`、`magicDefense` | `physicalArmor`、`magicArmor` | 改護甲 |
 | `agility`、`spirit` | 不變 | 改能力；命中值、迴避值、先攻、暴擊、抵抗都跟著變 |
-| `hitRate`、`evasion` | 不變 | 百分點，加減在命中率上，兩份都套用 |
+| `hitRate`、`evasion` | 不變 | 百分點，加減在命中率上，只影響物理那一份（魔法必中） |
 | `physicalCriticalChance`、`magicCriticalChance` | 不變 | 百分點，加在暴擊率上，總上限 75% |
 | `physicalCriticalCap`、`magicCriticalCap` | `physicalCriticalDamage`、`magicCriticalDamage` | 百分點，加在暴擊傷害（物理 150%、魔法 130%）上（豪鬼、熱情律動） |
 | `escapeRate` | 不變 | 加在逃跑率上，上限 90% |

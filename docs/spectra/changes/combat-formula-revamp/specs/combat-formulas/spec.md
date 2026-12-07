@@ -281,7 +281,7 @@ Skill content SHALL name battle values as `PhysicalDamage`, `MagicDamage`, `Phys
 | `PhysicalDamage` / `MagicDamage` amount or scaling | adds to that part's maximum; the minimum is the new maximum × stability |
 | `PhysicalArmor` / `MagicArmor` | changes that armor |
 | `Agility` / `Spirit` | changes the stat, and with it the hit and evasion values, initiative, critical chance and resistance |
-| `HitRate` / `Evasion` | percentage points on the hit chance of both parts |
+| `HitRate` / `Evasion` | percentage points on the hit chance of the physical part only |
 | `PhysicalCriticalChance` / `MagicCriticalChance` | percentage points on that part's critical chance |
 | `PhysicalCriticalDamage` / `MagicCriticalDamage` | percentage points on that part's critical damage |
 | bonus damage `Physical` / `Magic` | added to that part's damage before armor, only when the part hits |
