@@ -336,6 +336,8 @@ describe("stageModel", () => {
         charisma: 0,
         faith: 0,
       },
+      maxHealthPointsGrowth: 0,
+      maxManaPointsGrowth: 0,
       atSeconds: 2,
     }
 
@@ -471,6 +473,8 @@ describe("stageCuesFor", () => {
         charisma: 0,
         faith: 0,
       },
+      maxHealthPointsGrowth: 0,
+      maxManaPointsGrowth: 0,
       atSeconds: 2,
     }
 

@@ -5,6 +5,7 @@ import type {
   AttackEvent,
   CaptureEvent,
   Drop,
+  LevelUpEvent,
   MercenaryReport,
   MissionProgressEvent,
   PetAttackEvent,
@@ -12,7 +13,6 @@ import type {
   RewardEvent,
   SkillEvent,
 } from "./battleEvents"
-import type { BaseStats } from "./character"
 
 export type LogLineKind = "normal" | "muted" | "drop" | "trigger"
 export type LogLine = { id: number; text: string; kind: LogLineKind }
@@ -196,10 +196,15 @@ export const describeMercenaryReport = (report: MercenaryReport): LogEntry[] => 
   return lines
 }
 
-const describeGrowth = (growth: BaseStats) =>
-  baseStatLabels
-    .filter(({ key }) => growth[key] !== 0)
-    .map(({ key, label }) => `${label}+${formatNumber(growth[key])}`)
+// HP、SP 上限的成長排在能力前面；成長 0 的不列
+const describeGrowth = (event: LevelUpEvent) =>
+  [
+    { label: "HP", value: event.maxHealthPointsGrowth },
+    { label: "SP", value: event.maxManaPointsGrowth },
+    ...baseStatLabels.map(({ key, label }) => ({ label, value: event.growth[key] })),
+  ]
+    .filter(({ value }) => value !== 0)
+    .map(({ label, value }) => `${label}+${formatNumber(value)}`)
     .join(" ")
 
 // currentMonsterName 是目前對戰的怪物（沒有對戰時為 null）；playerName 只用於 WOG 原文帶角色名的句子（逃跑）
@@ -268,7 +273,7 @@ export const describePlaybackItem = (
         },
       ]
     case "levelUp": {
-      const growth = describeGrowth(event.growth)
+      const growth = describeGrowth(event)
       const level = `升級！Lv ${event.newLevel}`
       return [{ text: growth === "" ? level : `${level}（${growth}）`, kind: "trigger" }]
     }

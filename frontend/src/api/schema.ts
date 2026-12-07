@@ -2270,6 +2270,10 @@ export interface components {
             /** Format: int32 */
             newLevel: number;
             growth: components["schemas"]["BaseStatsResponse"];
+            /** Format: int32 */
+            maxHealthPointsGrowth: number;
+            /** Format: int32 */
+            maxManaPointsGrowth: number;
             /** Format: double */
             atSeconds: number;
         };

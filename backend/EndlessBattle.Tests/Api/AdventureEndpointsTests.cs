@@ -32,6 +32,21 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
+    // 經驗差 1 就升級：第一場的獎勵讓角色升一級，事件帶這一級的 HP、SP 上限成長（測試戰士 40～60、2～4）
+    [Fact]
+    public async Task Advance_LevelUpEventCarriesHealthAndManaGrowth()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with { Experience = character.NextLevelExperience });
+        factory.Clock.Advance(TimeSpan.FromSeconds(30));
+
+        var levelUp = EventsOfType(await AdvanceAsync(client), "levelUp")[0];
+
+        Assert.InRange(levelUp.GetProperty("maxHealthPointsGrowth").GetInt32(), 40, 60);
+        Assert.InRange(levelUp.GetProperty("maxManaPointsGrowth").GetInt32(), 2, 4);
+    }
+
     [Fact]
     public async Task Advance_AfterFifteenSeconds_ReturnsEventsAndPersistsGains()
     {

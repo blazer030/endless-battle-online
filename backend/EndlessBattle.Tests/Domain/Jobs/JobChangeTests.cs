@@ -117,4 +117,20 @@ public class JobChangeTests
     [InlineData(7000, 100)]
     public void Percent_CapsAtHundred(long proficiency, int expected) =>
         Assert.Equal(expected, JobProficiencyDisplay.Percent(proficiency));
+
+    // 規格 Maximums stay after a job change：戰士基礎 HP 上限 2000 轉騎士後仍是 2000，下一級照騎士的 60～90 成長
+    [Fact]
+    public void JobChange_KeepsBaseMaximums()
+    {
+        var none = new StatRange(0, 0);
+        var knight = new JobDefinition(
+            "knight", "騎士", 2, "warrior", 30, 3500, [], BaseStat.Strength,
+            new JobGrowth(none, none, none, none, none, none, none, MaxHealthPoints: new(60, 90), MaxManaPoints: new(4, 6)), null);
+
+        var changed = JobChange.Apply(Warrior() with { BaseMaxHealthPoints = 2000 }, knight);
+        var levelled = LevelUp.Apply(changed with { Experience = changed.NextLevelExperience + 1 }, knight, new ScriptedRandom(0.0), atSeconds: 0.0);
+
+        Assert.Equal(2000, changed.BaseMaxHealthPoints);
+        Assert.Equal(2060, levelled.Character.BaseMaxHealthPoints);
+    }
 }

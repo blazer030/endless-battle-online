@@ -81,7 +81,14 @@ const eventDtos = [
     jobExperience: 1,
     drops: [{ itemId: "item-204", name: "黏液", quantity: 1, discarded: false }],
   },
-  { type: "levelUp", atSeconds: 2, newLevel: 2, growth },
+  {
+    type: "levelUp",
+    atSeconds: 2,
+    newLevel: 2,
+    growth,
+    maxHealthPointsGrowth: 45,
+    maxManaPointsGrowth: 3,
+  },
   {
     type: "rest",
     atSeconds: 3,

@@ -2152,6 +2152,8 @@
         "required": [
           "newLevel",
           "growth",
+          "maxHealthPointsGrowth",
+          "maxManaPointsGrowth",
           "atSeconds"
         ],
         "properties": {
@@ -2167,6 +2169,14 @@
           },
           "growth": {
             "$ref": "#/components/schemas/BaseStatsResponse"
+          },
+          "maxHealthPointsGrowth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxManaPointsGrowth": {
+            "type": "integer",
+            "format": "int32"
           },
           "atSeconds": {
             "type": "number",

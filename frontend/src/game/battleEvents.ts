@@ -87,9 +87,12 @@ export type RewardEvent = EventBase<"reward"> & {
   readonly drops: readonly Drop[]
 }
 
+// maxHealthPointsGrowth、maxManaPointsGrowth：這一級加到基礎 HP、SP 上限的量
 export type LevelUpEvent = EventBase<"levelUp"> & {
   readonly newLevel: number
   readonly growth: BaseStats
+  readonly maxHealthPointsGrowth: number
+  readonly maxManaPointsGrowth: number
 }
 
 // defeated：住宿開始時已倒下，舞台的主角躺著、休息牌寫「倒下了」

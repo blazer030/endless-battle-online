@@ -71,7 +71,8 @@ public sealed record RewardEvent(double AtSeconds, long Experience, long Money, 
 
 public sealed record DropResult(string ItemId, string Name, int Quantity, bool Discarded);
 
-public sealed record LevelUpEvent(double AtSeconds, int NewLevel, BaseStats Growth) : BattleEvent(AtSeconds);
+// MaxHealthPointsGrowth、MaxManaPointsGrowth：這一級加到基礎 HP、SP 上限的量
+public sealed record LevelUpEvent(double AtSeconds, int NewLevel, BaseStats Growth, int MaxHealthPointsGrowth, int MaxManaPointsGrowth) : BattleEvent(AtSeconds);
 
 public sealed record RestEvent(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds, bool Defeated) : BattleEvent(AtSeconds);
 

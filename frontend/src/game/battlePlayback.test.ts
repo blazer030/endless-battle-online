@@ -49,6 +49,8 @@ function levelUp(atSeconds: number, newLevel: number): BattleEvent {
       charisma: 0,
       faith: 0,
     },
+    maxHealthPointsGrowth: 0,
+    maxManaPointsGrowth: 0,
   }
 }
 

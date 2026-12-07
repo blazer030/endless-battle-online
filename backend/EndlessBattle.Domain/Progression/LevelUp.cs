@@ -8,6 +8,7 @@ namespace EndlessBattle.Domain.Progression;
 public sealed record LevelUpResult(Character Character, IReadOnlyList<LevelUpEvent> Events);
 
 // WOG lv_up：experience 嚴格大於 nextLevelExperience 才升級；成長取當時職業的範圍；不回滿 HP／SP；沒有等級上限
+// 能力各擲一次之後，基礎 HP、SP 上限再各擲一次
 public static class LevelUp
 {
     public static LevelUpResult Apply(Character character, JobDefinition job, IRandomSource random, double atSeconds)
@@ -17,14 +18,18 @@ public static class LevelUp
         {
             var level = character.Level + 1;
             var growth = RollGrowth(job.Growth, random);
+            var healthGrowth = Roll(job.Growth.MaxHealthPoints, random);
+            var manaGrowth = Roll(job.Growth.MaxManaPoints, random);
             character = character with
             {
                 Level = level,
                 Experience = character.Experience - character.NextLevelExperience,
                 NextLevelExperience = ExperienceCurve.NextLevelExperienceFor(level),
                 Base = Add(character.Base, growth),
+                BaseMaxHealthPoints = character.BaseMaxHealthPoints + healthGrowth,
+                BaseMaxManaPoints = character.BaseMaxManaPoints + manaGrowth,
             };
-            events.Add(new LevelUpEvent(atSeconds, level, growth));
+            events.Add(new LevelUpEvent(atSeconds, level, growth, healthGrowth, manaGrowth));
         }
 
         return new LevelUpResult(character, events);

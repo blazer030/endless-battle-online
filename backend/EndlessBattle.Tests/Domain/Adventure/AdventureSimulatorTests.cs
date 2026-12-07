@@ -68,10 +68,10 @@ public class AdventureSimulatorTests
     {
         var run = Run(Hero() with { Experience = 999 }, seconds: 1);
 
-        // 999 + 146 = 1145 > 1000 → Lv2，剩 145，下一級 6·4 + 1080·2 = 2184；成長各取下限 (2,0,1,1,1,0,0)
+        // 999 + 146 = 1145 > 1000 → Lv2，剩 145，下一級 6·4 + 1080·2 = 2184；成長各取下限 (2,0,1,1,1,0,0)、HP +40、SP +2
         var growth = new BaseStats(2, 0, 1, 1, 1, 0, 0);
         Assert.Equal(new RewardEvent(1.0, Experience: 146, Money: 2, JobExperience: 12), run.Events.OfType<RewardEvent>().Single());
-        Assert.Equal(new LevelUpEvent(1.0, NewLevel: 2, growth), run.Events.OfType<LevelUpEvent>().Single());
+        Assert.Equal(new LevelUpEvent(1.0, NewLevel: 2, growth, MaxHealthPointsGrowth: 40, MaxManaPointsGrowth: 2), run.Events.OfType<LevelUpEvent>().Single());
         Assert.Equal(2, run.Character.Level);
         Assert.Equal(145, run.Character.Experience);
         Assert.Equal(2184, run.Character.NextLevelExperience);
@@ -843,7 +843,7 @@ public class AdventureSimulatorTests
         Monster("test-sprite-chief", meet: 60, placeId: 1, subPlaces: 1) with { MissionId = "test-chief-hunt" },
     ];
 
-    // SeededRandom(7)、100 秒（13 場）：帶著 test-chief-hunt 0/1 時，首領在 82.5 秒那場出現並被擊倒（進度事件 84 秒），
+    // SeededRandom(54)、100 秒：帶著 test-chief-hunt 0/1 時，首領在 82.5 秒那場出現並被擊倒（進度事件 85 秒），
     // 之後任務已達成，遭遇都不是牠。用 100 秒而非更長，讓擊倒首領的那場落在 30 秒事件窗口內（此後的窗口內碰巧沒有擲到首領的機會，
     // 所以另以「已達成／已過期的任務 → 序列與沒帶任務相同」確認過濾）
     [Fact]
@@ -851,8 +851,8 @@ public class AdventureSimulatorTests
     {
         var chiefHunt = TrackedMissions.Single("test-chief-hunt", "測試首領", "test-sprite-chief", Required: 1, Progress: 0, AcceptedAt: From, ExpiresAt: null);
 
-        var without = RunWithMissions(Hero(), seconds: 100, [], random: new SeededRandom(7), monsters: ChiefPlace);
-        var with = RunWithMissions(Hero(), seconds: 100, [chiefHunt], random: new SeededRandom(7), monsters: ChiefPlace);
+        var without = RunWithMissions(Hero(), seconds: 100, [], random: new SeededRandom(54), monsters: ChiefPlace);
+        var with = RunWithMissions(Hero(), seconds: 100, [chiefHunt], random: new SeededRandom(54), monsters: ChiefPlace);
 
         Assert.DoesNotContain(without.Events.OfType<EncounterEvent>(), encounter => encounter.MonsterId == "test-sprite-chief");
         var events = with.Events.ToList();
@@ -866,10 +866,10 @@ public class AdventureSimulatorTests
         Assert.Equal(1, with.Summary.MissionKills);
 
         // 已達成、已過期或尚未接取的任務不讓首領出現：遭遇序列與沒帶任務時完全相同
-        var reached = RunWithMissions(Hero(), seconds: 100, [chiefHunt.WithProgress(1)], random: new SeededRandom(7), monsters: ChiefPlace);
-        var expired = RunWithMissions(Hero(), seconds: 100, [chiefHunt with { ExpiresAt = From }], random: new SeededRandom(7), monsters: ChiefPlace);
+        var reached = RunWithMissions(Hero(), seconds: 100, [chiefHunt.WithProgress(1)], random: new SeededRandom(54), monsters: ChiefPlace);
+        var expired = RunWithMissions(Hero(), seconds: 100, [chiefHunt with { ExpiresAt = From }], random: new SeededRandom(54), monsters: ChiefPlace);
         var notYetAccepted = RunWithMissions(
-            Hero(), seconds: 100, [chiefHunt with { AcceptedAt = From.AddSeconds(100) }], random: new SeededRandom(7), monsters: ChiefPlace);
+            Hero(), seconds: 100, [chiefHunt with { AcceptedAt = From.AddSeconds(100) }], random: new SeededRandom(54), monsters: ChiefPlace);
         Assert.Equal(Monsters(without), Monsters(reached));
         Assert.Equal(Monsters(without), Monsters(expired));
         Assert.Equal(Monsters(without), Monsters(notYetAccepted));

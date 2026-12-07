@@ -18,6 +18,7 @@ public class LevelUpTests
     // 依 Str、Smart、Life、Vit、Agi、Au、Be 擲骰，0.99 取上限、0.0 取下限：
     // Str rand(2,5) 0.99 → 5；Smart rand(0,1) 0.0 → 0；Life rand(3,4) 0.99 → 4；Vit rand(1,1) 0.0 → 1
     // Agi rand(2,6) 0.99 → 6；Au rand(0,2) 0.0 → 0；Be rand(1,2) 0.99 → 2
+    // HP、SP 上限的範圍都是 rand(0,0) → 0
     // Base (12,12,12,10,12,10,10) + (5,0,4,1,6,0,2) = (17,12,16,11,18,10,12)；HP／SP 不變
     [Fact]
     public void LevelUp_UsesJobGrowthRanges()
@@ -40,33 +41,67 @@ public class LevelUpTests
         Assert.Equal(
             Novice with { Level = 2, Experience = 1, NextLevelExperience = 2184, Base = new BaseStats(17, 12, 16, 11, 18, 10, 12) },
             result.Character);
-        Assert.Equal([new LevelUpEvent(12.0, 2, growth)], result.Events);
-        Assert.Equal(7, random.Consumed);
+        Assert.Equal([new LevelUpEvent(12.0, 2, growth, 0, 0)], result.Events);
+        Assert.Equal(9, random.Consumed);
     }
 
     // 3684 > 1000 → Lv2、Exp 2684、NextExp 6·4 + 1080·2 = 2184
     // 2684 > 2184 → Lv3、Exp 500、NextExp 6·9 + 1080·3 = 3294；500 ≤ 3294 停止
-    // 成長範圍皆 rand(1,3)：Lv2 七骰 0.0 → 全 1；Lv3 七骰 0.99 → 全 3
-    // Base (12,12,12,10,12,10,10) + 1 + 3 = (16,16,16,14,16,14,14)
+    // 成長範圍皆 rand(1,3)：Lv2 九骰 0.0 → 全 1；Lv3 九骰 0.99 → 全 3
+    // Base (12,12,12,10,12,10,10) + 1 + 3 = (16,16,16,14,16,14,14)；基礎上限 350／91 + 1 + 3 = 354／95
     [Fact]
     public void LevelUp_AppliesMultipleLevelsInOrder()
     {
         var range = new StatRange(1, 3);
         var job = JobWith(new JobGrowth(range, range, range, range, range, range, range, range, range));
-        var random = new ScriptedRandom(0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99);
+        var random = new ScriptedRandom(0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99);
 
         var result = LevelUp.Apply(Novice with { Experience = 3684 }, job, random, atSeconds: 5.0);
 
         Assert.Equal(
-            Novice with { Level = 3, Experience = 500, NextLevelExperience = 3294, Base = new BaseStats(16, 16, 16, 14, 16, 14, 14) },
+            Novice with
+            {
+                Level = 3, Experience = 500, NextLevelExperience = 3294, Base = new BaseStats(16, 16, 16, 14, 16, 14, 14),
+                BaseMaxHealthPoints = 354, BaseMaxManaPoints = 95,
+            },
             result.Character);
         Assert.Equal(
             [
-                new LevelUpEvent(5.0, 2, new BaseStats(1, 1, 1, 1, 1, 1, 1)),
-                new LevelUpEvent(5.0, 3, new BaseStats(3, 3, 3, 3, 3, 3, 3)),
+                new LevelUpEvent(5.0, 2, new BaseStats(1, 1, 1, 1, 1, 1, 1), 1, 1),
+                new LevelUpEvent(5.0, 3, new BaseStats(3, 3, 3, 3, 3, 3, 3), 3, 3),
             ],
             result.Events);
-        Assert.Equal(14, random.Consumed);
+        Assert.Equal(18, random.Consumed);
+    }
+
+    private static readonly StatRange None = new(0, 0);
+
+    private static readonly JobGrowth WarriorMaximumsOnly = new(None, None, None, None, None, None, None, MaxHealthPoints: new(40, 60), MaxManaPoints: new(2, 4));
+
+    // 戰士每級 HP 40～60、SP 2～4；七項能力都不長
+    // 七骰之後 HP 擲 0.99 → 60、SP 擲 0.0 → 2：基礎上限 350／60 → 410／62，事件帶這一級的成長
+    [Fact]
+    public void LevelUp_AddsHealthAndManaGrowthWithinTheJobsRange()
+    {
+        var character = Novice with { Experience = 1001, BaseMaxHealthPoints = 350, BaseMaxManaPoints = 60 };
+        var random = new ScriptedRandom(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.99, 0.0);
+
+        var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), random, atSeconds: 3.0);
+
+        Assert.Equal((410, 62), (result.Character.BaseMaxHealthPoints, result.Character.BaseMaxManaPoints));
+        Assert.Equal([new LevelUpEvent(3.0, 2, new BaseStats(0, 0, 0, 0, 0, 0, 0), 60, 2)], result.Events);
+    }
+
+    // 升級不回滿：目前 HP 60、SP 25 不變
+    [Fact]
+    public void LevelUp_KeepsCurrentHealthAndMana()
+    {
+        var character = Novice with { Experience = 1001, HealthPoints = 60, ManaPoints = 25 };
+
+        var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), new ScriptedRandom(0.99), atSeconds: 0.0);
+
+        Assert.Equal((60, 25), (result.Character.HealthPoints, result.Character.ManaPoints));
+        Assert.True(result.Character.BaseMaxHealthPoints > character.BaseMaxHealthPoints);
     }
 
     // 嚴格大於：Exp 1000 等於 NextExp 1000，不升級、不擲骰

@@ -149,6 +149,8 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         atSeconds,
         newLevel: number("newLevel"),
         growth: toBaseStats(dto.growth, `${path}.growth`),
+        maxHealthPointsGrowth: number("maxHealthPointsGrowth"),
+        maxManaPointsGrowth: number("maxManaPointsGrowth"),
       }
     case "rest":
       return {
