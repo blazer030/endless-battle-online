@@ -35,7 +35,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
             Life = ToRange(entry.Growth.Life, entry.Id),
             Vitality = ToRange(entry.Growth.Vit, entry.Id),
             Agility = ToRange(entry.Growth.Agi, entry.Id),
-            Charisma = ToRange(entry.Growth.Au, entry.Id),
+            Spirit = ToRange(entry.Growth.Spirit, entry.Id),
             Faith = ToRange(entry.Growth.Be, entry.Id),
             MaxHealthPoints = ToRange(entry.Growth.Hp, entry.Id),
             MaxManaPoints = ToRange(entry.Growth.Sp, entry.Id),
@@ -63,7 +63,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
             Life = FromRange(record.Growth.Life),
             Vit = FromRange(record.Growth.Vitality),
             Agi = FromRange(record.Growth.Agility),
-            Au = FromRange(record.Growth.Charisma),
+            Spirit = FromRange(record.Growth.Spirit),
             Be = FromRange(record.Growth.Faith),
             Hp = FromRange(record.Growth.MaxHealthPoints),
             Sp = FromRange(record.Growth.MaxManaPoints),
@@ -129,7 +129,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         public required int[] Agi { get; init; }
 
-        public required int[] Au { get; init; }
+        public required int[] Spirit { get; init; }
 
         public required int[] Be { get; init; }
 

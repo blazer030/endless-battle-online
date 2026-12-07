@@ -21,4 +21,20 @@ public class RoundResolverTests
 
         Assert.Equal(expectedCritical, result.Critical);
     }
+
+    // 規格 Scenario「Magic critical chance reads spirit」：精神 60 對 20 → 比值 3，機率 min(20, 30) = 20，與原本魅力 60 對 20 相同；
+    // 反過來 20 對 60 只有基礎 10。擲 0.145 → 15：前者暴擊、後者不暴擊
+    [Theory]
+    [InlineData(60, 20, true)]
+    [InlineData(20, 60, false)]
+    public void MagicCritical_ReadsSpirit(int attackerSpirit, int defenderSpirit, bool expectedCritical)
+    {
+        CombatantState Fighter(int spirit) =>
+            new(100, 100, 0, 0, Attack: 100, MagicAttack: 100, Defense: 50, MagicDefense: 50, Agility: 10, Spirit: spirit, Element: 0, Strength: 100, Intelligence: 100);
+
+        var result = RoundResolver.Strike(Fighter(attackerSpirit), Fighter(defenderSpirit), AttackKind.Magic, new ScriptedRandom(0.99, 0.145, 0.0));
+
+        Assert.Equal(expectedCritical, result.Critical);
+        Assert.Equal((20, 2.0), RoundResolver.CriticalOdds(60, 20));
+    }
 }

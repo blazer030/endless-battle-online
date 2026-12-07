@@ -277,7 +277,7 @@ const gemOf: Record<keyof StatBonus, Gem> = {
   magicDefense: "white",
   faith: "white",
   agility: "green",
-  charisma: "green",
+  spirit: "green",
   life: "yellow",
   maxHealthPoints: "yellow",
 }

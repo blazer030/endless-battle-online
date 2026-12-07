@@ -32,7 +32,7 @@ const combatFields: readonly (readonly [keyof MonsterFormValues, string])[] = [
   ["intelligence", "智力"],
   ["vitality", "體質"],
   ["agility", "敏捷"],
-  ["charisma", "魅力"],
+  ["spirit", "精神"],
   ["faith", "信仰"],
   ["jobExperience", "職業經驗"],
 ]

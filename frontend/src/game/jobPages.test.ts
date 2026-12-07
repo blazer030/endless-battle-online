@@ -13,10 +13,10 @@ import {
 import type { JobChoiceVo } from "./skillOverview"
 
 const growth = (values: [number, number][]) => {
-  const [strength, intelligence, life, vitality, agility, charisma, faith] = values.map(
+  const [strength, intelligence, life, vitality, agility, spirit, faith] = values.map(
     ([minimum, maximum]) => ({ minimum, maximum }),
   )
-  return { strength, intelligence, life, vitality, agility, charisma, faith }
+  return { strength, intelligence, life, vitality, agility, spirit, faith }
 }
 
 const burst = {

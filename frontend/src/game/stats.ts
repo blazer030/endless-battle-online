@@ -14,7 +14,7 @@ export const baseStatsFromAllocation = (allocation: StatAllocation): BaseStats =
   life: allocation.life + StartingBonus,
   vitality: UnallocatedStatValue,
   agility: allocation.agility + StartingBonus,
-  charisma: UnallocatedStatValue,
+  spirit: UnallocatedStatValue,
   faith: UnallocatedStatValue,
 })
 
@@ -25,7 +25,7 @@ export const baseStatLabels: { key: keyof BaseStats; label: string }[] = [
   { key: "life", label: "生命" },
   { key: "vitality", label: "體質" },
   { key: "agility", label: "敏捷" },
-  { key: "charisma", label: "魅力" },
+  { key: "spirit", label: "精神" },
   { key: "faith", label: "信仰" },
 ]
 

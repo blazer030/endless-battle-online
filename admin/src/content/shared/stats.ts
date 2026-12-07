@@ -5,7 +5,7 @@ export const contentStats = [
   { key: "life", enumValue: "Life", label: "生命" },
   { key: "vitality", enumValue: "Vitality", label: "體質" },
   { key: "agility", enumValue: "Agility", label: "敏捷" },
-  { key: "charisma", enumValue: "Charisma", label: "魅力" },
+  { key: "spirit", enumValue: "Spirit", label: "精神" },
   { key: "faith", enumValue: "Faith", label: "信仰" },
 ] as const
 

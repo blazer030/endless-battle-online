@@ -499,9 +499,9 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["STAT_TOO_LOW:strength"], problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
     }
 
-    // 測試魅力護符要求魅力 99，新角色的魅力是 10
+    // 測試護符要求精神 99，新角色的精神是 10
     [Fact]
-    public async Task Equip_StatReasonNamesTheStatInFull()
+    public async Task Equip_BlockedBySpirit_ReportsStatTooLowSpirit()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateCharacterAsync(factory);
@@ -511,7 +511,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Contains("STAT_TOO_LOW:charisma", problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Contains("STAT_TOO_LOW:spirit", problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
     }
 
     // 補給欄裝 3、卸下後疊回背包；用掉一瓶力量藥水 → 裸點 str 13

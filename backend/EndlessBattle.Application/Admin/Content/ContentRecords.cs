@@ -33,7 +33,7 @@ public enum ContentStat
     Life,
     Vitality,
     Agility,
-    Charisma,
+    Spirit,
     Faith,
 }
 

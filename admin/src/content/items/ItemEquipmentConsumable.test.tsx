@@ -99,7 +99,7 @@ describe("ItemFormModal equipment", () => {
     expect(lastItemBody(calls, "PUT")).toEqual({
       ...items[0],
       bonus: stats({ attack: 20 }),
-      requires: { strength: 12, intelligence: 0, agility: 0, charisma: 0 },
+      requires: { strength: 12, intelligence: 0, agility: 0, spirit: 0 },
     })
   })
 

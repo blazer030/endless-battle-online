@@ -64,7 +64,7 @@ public static class TestSkills
         SkillPreset.Counter => [new DamageReductionEffect(SkillAttackKind.Physical, 8 + 2 * n, rounds), Stat(SkillStat.Attack, n, rounds)],
         SkillPreset.CritChanceUp => [Stat(SkillStat.PhysicalCriticalChance, null, rounds, amount: 2 * n)],
         SkillPreset.Bloodthirst => [new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 2 * n, rounds)],
-        SkillPreset.BonusDamage => [new BonusDamageEffect(SkillAttackKind.Any, [new SkillScaling(SkillScalingBasis.Charisma, 0.08 * n)], rounds)],
+        SkillPreset.BonusDamage => [new BonusDamageEffect(SkillAttackKind.Any, [new SkillScaling(SkillScalingBasis.Spirit, 0.08 * n)], rounds)],
         SkillPreset.Stun => [new StunEffect(3 * n, rounds)],
         _ => throw new ArgumentOutOfRangeException(nameof(preset), preset, "未知的技能樣板"),
     };

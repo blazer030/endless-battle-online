@@ -89,7 +89,7 @@ public sealed record ItemStatsRecord
 
     public required int Agility { get; init; }
 
-    public required int Charisma { get; init; }
+    public required int Spirit { get; init; }
 
     public required int Faith { get; init; }
 
@@ -113,7 +113,7 @@ public sealed record ItemRequirementRecord
 
     public required int Agility { get; init; }
 
-    public required int Charisma { get; init; }
+    public required int Spirit { get; init; }
 }
 
 public sealed record ItemRefineRecord
@@ -154,7 +154,7 @@ public sealed record ItemRefineRecord
     public ContentRange? Agility { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ContentRange? Charisma { get; init; }
+    public ContentRange? Spirit { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentRange? Faith { get; init; }

@@ -60,7 +60,7 @@ const refineStone = (
     refineStoneLevel: level,
     quantity,
     refineMax: 0,
-    refineRanges: [{ stat: "charisma", minimum: 1, maximum: 8 }],
+    refineRanges: [{ stat: "spirit", minimum: 1, maximum: 8 }],
     contentOrder: 700 + level,
   })
 export const redStone = refineStone(20, "item-701", "紅精鍊石LV2", 2, 4)

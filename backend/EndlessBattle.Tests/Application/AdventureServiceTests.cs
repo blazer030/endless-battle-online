@@ -553,7 +553,7 @@ public class AdventureServiceTests
         {
             var sprite = NodeOf(monsters, "test-sprite");
             (sprite["level"], sprite["hp"], sprite["sp"], sprite["at"], sprite["mat"], sprite["df"]) = (5, 60, 5, 40, 0, 1000);
-            (sprite["mdf"], sprite["agi"], sprite["au"], sprite["element"]) = (1, 12, 10, 0);
+            (sprite["mdf"], sprite["agi"], sprite["spirit"], sprite["element"]) = (1, 12, 10, 0);
         }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["df"] = 1000 }));
         var character = await AddCharacterAsync();
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, await AddToBagAsync(character, "test-armor"), null, CancellationToken);

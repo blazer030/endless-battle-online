@@ -112,7 +112,7 @@ describe("requirementRows", () => {
       life: 10,
       vitality: 10,
       agility: 12,
-      charisma: 10,
+      spirit: 10,
       faith: 10,
     },
     // 有效數值含裝備加成，需求只比對裸點
@@ -120,7 +120,7 @@ describe("requirementRows", () => {
   })
 
   it("compares bare stats with each nonzero requirement", () => {
-    const item = makeItem({ requires: { strength: 20, intelligence: 18, agility: 0, charisma: 0 } })
+    const item = makeItem({ requires: { strength: 20, intelligence: 18, agility: 0, spirit: 0 } })
 
     expect(requirementRows(item, character)).toEqual([
       { text: "力量 ≥ 20", met: true },
@@ -141,7 +141,7 @@ describe("requirementRows", () => {
     expect(meetsRequirements(makeItem(), character)).toBe(true)
     expect(
       meetsRequirements(
-        makeItem({ requires: { strength: 21, intelligence: 0, agility: 0, charisma: 0 } }),
+        makeItem({ requires: { strength: 21, intelligence: 0, agility: 0, spirit: 0 } }),
         character,
       ),
     ).toBe(false)
@@ -185,7 +185,7 @@ describe("reasonText", () => {
     ["STAT_TOO_LOW:strength", "力量不足"],
     ["STAT_TOO_LOW:intelligence", "智力不足"],
     ["STAT_TOO_LOW:agility", "敏捷不足"],
-    ["STAT_TOO_LOW:charisma", "魅力不足"],
+    ["STAT_TOO_LOW:spirit", "精神不足"],
     ["STAT_TOO_LOW:life", "生命不足"],
     ["STAT_TOO_LOW:vitality", "體質不足"],
     ["STAT_TOO_LOW:faith", "信仰不足"],

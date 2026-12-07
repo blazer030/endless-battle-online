@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
@@ -55,7 +56,7 @@ public sealed class JsonGameContent : IGameContent
         ["life"] = BaseStat.Life,
         ["vit"] = BaseStat.Vitality,
         ["agi"] = BaseStat.Agility,
-        ["au"] = BaseStat.Spirit,
+        ["spirit"] = BaseStat.Spirit,
         ["be"] = BaseStat.Faith,
     };
 
@@ -700,7 +701,7 @@ public sealed class JsonGameContent : IGameContent
                 {
                     StatChangeEffect change when SkillPartRules.IsPercentagePoint(change.Stat) && change.Percent is not null => false,
                     StatChangeEffect { Target: SkillTarget.Opponent } change => change.Stat is SkillStat.Attack or SkillStat.MagicAttack
-                        or SkillStat.Defense or SkillStat.MagicDefense or SkillStat.Agility or SkillStat.Charisma or SkillStat.HitRate,
+                        or SkillStat.Defense or SkillStat.MagicDefense or SkillStat.Agility or SkillStat.Spirit or SkillStat.HitRate,
                     MultiHitEffect multiHit => multiHit.Hits >= 2,
                     DamageReductionEffect reduction => reduction.Percent is > 0 and < 100,
                     StunEffect stun => stun.Chance is >= 1 and <= 100
@@ -1337,6 +1338,22 @@ public sealed class JsonGameContent : IGameContent
     private static HonourExchange ToHonourExchange(ExchangeEntry entry) =>
         new(entry.Id ?? "", entry.ItemId, entry.MercenaryId, entry.Quantity, entry.Cost ?? []);
 
+    // 已移除的能力鍵：內容檔還寫著就讀取失敗，免得那項數值默默消失
+    private static readonly HashSet<string> RemovedStatKeys = new(StringComparer.OrdinalIgnoreCase) { "au" };
+
+    private static void RejectRemovedStatKeys(string owner, params StatKeysEntry?[] entries)
+    {
+        var removed = entries
+            .SelectMany(entry => entry?.UnknownKeys?.Keys ?? Enumerable.Empty<string>())
+            .Where(RemovedStatKeys.Contains)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (removed.Count > 0)
+        {
+            throw new GameContentException($"{owner} 用了已移除的能力鍵：{string.Join("、", removed)}");
+        }
+    }
+
     // 漏寫 placeId 不能默默變成全域怪：全域怪必須明寫 0
     private static MonsterDefinition ToMonsterDefinition(JsonElement element)
     {
@@ -1345,6 +1362,8 @@ public sealed class JsonGameContent : IGameContent
         {
             throw new GameContentException($"怪物 {entry.Id} 必須寫明 placeId（全域怪寫 0）");
         }
+
+        RejectRemovedStatKeys($"怪物 {entry.Id}", entry);
 
         return new MonsterDefinition(
             entry.Id,
@@ -1357,7 +1376,7 @@ public sealed class JsonGameContent : IGameContent
             entry.Df,
             entry.Mdf,
             entry.Agi,
-            entry.Au,
+            entry.Spirit,
             entry.Element,
             entry.JobExp,
             entry.Meet,
@@ -1496,6 +1515,7 @@ public sealed class JsonGameContent : IGameContent
             : throw new GameContentException($"職業 {entry.Id} 的成長範圍必須是 [min, max]");
 
         var growth = entry.Growth;
+        RejectRemovedStatKeys($"職業 {entry.Id}", growth);
         var mainStat = entry.MainStat is { } mainCode && BaseStatsByCode.TryGetValue(mainCode, out var main)
             ? main
             : throw new GameContentException($"職業 {entry.Id} 的主能力必須是能力值代碼：{entry.MainStat}");
@@ -1519,7 +1539,7 @@ public sealed class JsonGameContent : IGameContent
                 ToRange(growth.Life),
                 ToRange(growth.Vit),
                 ToRange(growth.Agi),
-                ToRange(growth.Au),
+                ToRange(growth.Spirit),
                 ToRange(growth.Be),
                 ToRange(growth.Hp),
                 ToRange(growth.Sp)),
@@ -1540,12 +1560,13 @@ public sealed class JsonGameContent : IGameContent
             _ => throw new GameContentException($"精鍊石 {entry.Id} 的能力範圍必須是 [min, max]"),
         };
 
+        RejectRemovedStatKeys($"道具 {entry.Id}", entry.Bonus, entry.Requires, entry.Refine, entry.Stone?.Fixed, entry.Stone?.Min, entry.Stone?.Max);
         var refine = entry.Refine is { } spec
             ? new RefineStoneSpec(
                 spec.Level, spec.Kind,
                 ToRange(spec.At), ToRange(spec.Mat), ToRange(spec.Df), ToRange(spec.Mdf),
                 ToRange(spec.Str), ToRange(spec.Smart), ToRange(spec.Life), ToRange(spec.Vit),
-                ToRange(spec.Agi), ToRange(spec.Au), ToRange(spec.Be), ToRange(spec.HpMax))
+                ToRange(spec.Agi), ToRange(spec.Spirit), ToRange(spec.Be), ToRange(spec.HpMax))
             : null;
         var stone = entry.Stone is { } stoneEntry
             ? new StoneSpec(
@@ -1608,7 +1629,7 @@ public sealed class JsonGameContent : IGameContent
         int Df,
         int Mdf,
         int Agi,
-        int Au,
+        int Spirit,
         int Element,
         long JobExp,
         int Meet,
@@ -1621,7 +1642,7 @@ public sealed class JsonGameContent : IGameContent
         int Vit,
         int Be,
         bool Npc,
-        string? NpcMessage);
+        string? NpcMessage) : StatKeysEntry;
 
     private sealed record WorldFile(
         int StartingPlaceId, int? StartingSubPlace, IReadOnlyList<AreaEntry> Areas, IReadOnlyList<PlaceEntry> Places);
@@ -1682,7 +1703,14 @@ public sealed class JsonGameContent : IGameContent
     // 職業需求的能力在內容檔裡寫成代碼（str、smart…）
     private sealed record StatRequirementCodeEntry(string Stat, int Minimum);
 
-    private sealed record GrowthEntry(int[]? Str, int[]? Smart, int[]? Life, int[]? Vit, int[]? Agi, int[]? Au, int[]? Be, int[]? Hp, int[]? Sp);
+    // 內容檔裡不認得的鍵收在 UnknownKeys，用來擋下已移除的能力鍵
+    private abstract record StatKeysEntry
+    {
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? UnknownKeys { get; init; }
+    }
+
+    private sealed record GrowthEntry(int[]? Str, int[]? Smart, int[]? Life, int[]? Vit, int[]? Agi, int[]? Spirit, int[]? Be, int[]? Hp, int[]? Sp) : StatKeysEntry;
 
     private sealed record ItemFile(IReadOnlyList<ItemEntry> Items);
 
@@ -1725,21 +1753,21 @@ public sealed class JsonGameContent : IGameContent
         int[]? Life,
         int[]? Vit,
         int[]? Agi,
-        int[]? Au,
+        int[]? Spirit,
         int[]? Be,
-        int[]? HpMax);
+        int[]? HpMax) : StatKeysEntry;
 
     private sealed record StoneEntry(bool Random, StatBonusEntry? Fixed, StatBonusEntry? Min, StatBonusEntry? Max, int BoxClass = 0);
 
     // 內容檔的能力鍵是儲存格式，與 Domain 的命名脫鉤；省略的能力為 0
-    private sealed record StatBonusEntry(int Str, int Smart, int Life, int Vit, int Agi, int Au, int Be, int At, int Mat, int Df, int Mdf, int HpMax)
+    private sealed record StatBonusEntry(int Str, int Smart, int Life, int Vit, int Agi, int Spirit, int Be, int At, int Mat, int Df, int Mdf, int HpMax) : StatKeysEntry
     {
-        public StatBonus ToDomain() => new(Str, Smart, Life, Vit, Agi, Au, Be, At, Mat, Df, Mdf, HpMax);
+        public StatBonus ToDomain() => new(Str, Smart, Life, Vit, Agi, Spirit, Be, At, Mat, Df, Mdf, HpMax);
     }
 
-    private sealed record StatRequirementEntry(int Str, int Smart, int Agi, int Au)
+    private sealed record StatRequirementEntry(int Str, int Smart, int Agi, int Spirit) : StatKeysEntry
     {
-        public EquipmentRequirement ToDomain() => new(Str, Smart, Agi, Au);
+        public EquipmentRequirement ToDomain() => new(Str, Smart, Agi, Spirit);
     }
 
     private sealed record RecipeFile(IReadOnlyList<RecipeEntry> Recipes);

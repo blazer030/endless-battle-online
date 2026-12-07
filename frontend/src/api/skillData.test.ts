@@ -101,7 +101,7 @@ const jobDto = {
     life: range(2, 3),
     vitality: range(0, 1),
     agility: range(1, 2),
-    charisma: range(0, 1),
+    spirit: range(0, 1),
     faith: range(0, 1),
   },
   current: false,

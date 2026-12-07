@@ -391,7 +391,7 @@ describe("socketGem", () => {
     ["敏捷 4、物攻 4 同值照順序", rolled({ agility: 4, attack: 4 }), "red"],
     ["魔攻", rolled({ magicAttack: 1 }), "purple"],
     ["體質", rolled({ vitality: 2 }), "blue"],
-    ["魅力", rolled({ charisma: 2 }), "green"],
+    ["精神", rolled({ spirit: 2 }), "green"],
     ["全 0 取第一項", rolled({}), "red"],
   ])("%s", (_, bonus, gem) => {
     expect(socketGem(bonus)).toBe(gem)

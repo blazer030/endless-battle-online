@@ -5,7 +5,7 @@ export const growthStatKeys = [
   "life",
   "vitality",
   "agility",
-  "charisma",
+  "spirit",
   "faith",
 ] as const
 

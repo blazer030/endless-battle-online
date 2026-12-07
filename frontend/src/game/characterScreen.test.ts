@@ -133,7 +133,7 @@ describe("characterScreen", () => {
       "生命",
       "體質",
       "敏捷",
-      "魅力",
+      "精神",
       "信仰",
     ])
     expect(rows[0]).toEqual({ label: "力量", value: "412", bonus: "+18" })

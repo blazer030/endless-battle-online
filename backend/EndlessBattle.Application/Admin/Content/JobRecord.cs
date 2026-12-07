@@ -50,7 +50,7 @@ public sealed record JobGrowthRecord
 
     public required ContentRange Agility { get; init; }
 
-    public required ContentRange Charisma { get; init; }
+    public required ContentRange Spirit { get; init; }
 
     public required ContentRange Faith { get; init; }
 

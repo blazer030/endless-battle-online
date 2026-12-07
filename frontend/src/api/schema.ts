@@ -2183,7 +2183,7 @@ export interface components {
             /** Format: int32 */
             agility: number;
             /** Format: int32 */
-            charisma: number;
+            spirit: number;
             /** Format: int32 */
             faith: number;
         };
@@ -2522,7 +2522,7 @@ export interface components {
             /** Format: int32 */
             agility: number;
             /** Format: int32 */
-            charisma: number;
+            spirit: number;
         };
         /** @enum {unknown} */
         EquipmentSlot: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory" | "Supply";
@@ -2743,7 +2743,7 @@ export interface components {
             life: components["schemas"]["GrowthRangeResponse"];
             vitality: components["schemas"]["GrowthRangeResponse"];
             agility: components["schemas"]["GrowthRangeResponse"];
-            charisma: components["schemas"]["GrowthRangeResponse"];
+            spirit: components["schemas"]["GrowthRangeResponse"];
             faith: components["schemas"]["GrowthRangeResponse"];
         };
         JobOptionResponse: {
@@ -3412,7 +3412,7 @@ export interface components {
             /** Format: int32 */
             agility: number;
             /** Format: int32 */
-            charisma: number;
+            spirit: number;
             /** Format: int32 */
             faith: number;
             /** Format: int32 */
@@ -3438,7 +3438,7 @@ export interface components {
             /** Format: int32 */
             agility: number;
             /** Format: int32 */
-            charisma: number;
+            spirit: number;
             /** Format: int32 */
             faith: number;
             /** Format: int32 */

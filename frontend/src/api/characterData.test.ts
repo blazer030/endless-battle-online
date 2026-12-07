@@ -21,7 +21,7 @@ const characterDto: CharacterDto = {
     life: 13,
     vitality: 10,
     agility: 11,
-    charisma: 10,
+    spirit: 10,
     faith: 10,
     attack: 23,
     magicAttack: 12,
@@ -36,7 +36,7 @@ const characterDto: CharacterDto = {
     life: 13,
     vitality: 10,
     agility: 11,
-    charisma: 10,
+    spirit: 10,
     faith: 10,
   },
   baseMaxHealthPoints: 412,
@@ -77,7 +77,7 @@ test("CharacterConverter_ConvertsTheWholeResponse", () => {
   expect(character.subPlace).toBeNull()
   expect(character.stats.attack).toBe(23)
   expect(character.stats.maxManaPoints).toBe(91)
-  expect(character.baseStats.charisma).toBe(10)
+  expect(character.baseStats.spirit).toBe(10)
   expect([character.baseMaxHealthPoints, character.baseMaxManaPoints]).toEqual([412, 97])
   expect(character.jobProficiency).toEqual([{ jobId: "job-6", proficiency: 40, skillPoints: 2 }])
   expect(character.settings).toEqual(characterDto.settings)

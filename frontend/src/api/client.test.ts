@@ -615,7 +615,7 @@ test("getShopGoods_ConvertsToInventoryItems", async () => {
     consumable: "Supply",
     price: 14,
     bonus: emptyBonus,
-    requires: { strength: 0, intelligence: 0, agility: 0, charisma: 0 },
+    requires: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
     holes: 0,
     refineMax: 0,
     supplyHealthPoints: 300,

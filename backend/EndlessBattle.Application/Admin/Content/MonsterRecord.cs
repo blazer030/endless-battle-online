@@ -30,7 +30,7 @@ public sealed record MonsterRecord : IContentRecord
 
     public required int Agility { get; init; }
 
-    public required int Charisma { get; init; }
+    public required int Spirit { get; init; }
 
     public required int Faith { get; init; }
 

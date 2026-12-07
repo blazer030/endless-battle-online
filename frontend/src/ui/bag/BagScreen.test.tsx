@@ -262,7 +262,7 @@ test("StatsPanel_ShowsTheCharacterStats", async () => {
     ["生命", "14"],
     ["體質", "18"],
     ["敏捷", "12"],
-    ["魅力", "9"],
+    ["精神", "9"],
     ["信仰", "8"],
     ["物攻", "28"],
     ["魔攻", "9"],
@@ -566,7 +566,7 @@ test("Details_UnmetRequirementsAreMarked", async () => {
   const heavy = makeBagItem({
     inventoryId: 40,
     name: "巨劍",
-    requires: { strength: 30, intelligence: 0, agility: 12, charisma: 0 },
+    requires: { strength: 30, intelligence: 0, agility: 12, spirit: 0 },
   })
   await renderBag({
     api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([heavy])) }),
@@ -711,7 +711,7 @@ test.each<[string, InventoryItem, string, string[]]>([
     makeBagItem({
       inventoryId: 50,
       name: "巨劍",
-      requires: { strength: 99, intelligence: 0, agility: 0, charisma: 0 },
+      requires: { strength: 99, intelligence: 0, agility: 0, spirit: 0 },
     }),
     "武器",
     ["賣出", "裝備（停用）"],

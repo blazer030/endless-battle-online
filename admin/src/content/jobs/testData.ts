@@ -17,7 +17,7 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
     life: range(1, 3),
     vitality: range(1, 3),
     agility: range(0, 1),
-    charisma: range(1, 1),
+    spirit: range(1, 1),
     faith: range(0, 1),
     maxHealthPoints: range(40, 60),
     maxManaPoints: range(2, 4),

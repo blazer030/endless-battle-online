@@ -33,7 +33,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Strength = requires.Str ?? 0,
                 Intelligence = requires.Smart ?? 0,
                 Agility = requires.Agi ?? 0,
-                Charisma = requires.Au ?? 0,
+                Spirit = requires.Spirit ?? 0,
             }
             : null,
         Element = entry.Element is { } element ? ContentFileJson.ToElement(element, $"道具 {entry.Id}") : null,
@@ -57,7 +57,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Life = ToRange(refine.Life, entry.Id),
                 Vitality = ToRange(refine.Vit, entry.Id),
                 Agility = ToRange(refine.Agi, entry.Id),
-                Charisma = ToRange(refine.Au, entry.Id),
+                Spirit = ToRange(refine.Spirit, entry.Id),
                 Faith = ToRange(refine.Be, entry.Id),
                 MaxHitPoints = ToRange(refine.HpMax, entry.Id),
             }
@@ -95,7 +95,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Str = OmitZero(requires.Strength),
                 Smart = OmitZero(requires.Intelligence),
                 Agi = OmitZero(requires.Agility),
-                Au = OmitZero(requires.Charisma),
+                Spirit = OmitZero(requires.Spirit),
             }
             : null,
         Element = record.Element is { } element ? (int)element : null,
@@ -119,7 +119,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Life = FromRange(refine.Life),
                 Vit = FromRange(refine.Vitality),
                 Agi = FromRange(refine.Agility),
-                Au = FromRange(refine.Charisma),
+                Spirit = FromRange(refine.Spirit),
                 Be = FromRange(refine.Faith),
                 HpMax = FromRange(refine.MaxHitPoints),
             }
@@ -157,7 +157,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             Life = stats.Life ?? 0,
             Vitality = stats.Vit ?? 0,
             Agility = stats.Agi ?? 0,
-            Charisma = stats.Au ?? 0,
+            Spirit = stats.Spirit ?? 0,
             Faith = stats.Be ?? 0,
             Attack = stats.At ?? 0,
             MagicAttack = stats.Mat ?? 0,
@@ -175,7 +175,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             Life = OmitZero(stats.Life),
             Vit = OmitZero(stats.Vitality),
             Agi = OmitZero(stats.Agility),
-            Au = OmitZero(stats.Charisma),
+            Spirit = OmitZero(stats.Spirit),
             Be = OmitZero(stats.Faith),
             At = OmitZero(stats.Attack),
             Mat = OmitZero(stats.MagicAttack),
@@ -263,7 +263,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public int? Agi { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Au { get; init; }
+        public int? Spirit { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Be { get; init; }
@@ -296,7 +296,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public int? Agi { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Au { get; init; }
+        public int? Spirit { get; init; }
     }
 
     // 欄位順序與內容檔相同：先七項能力，再攻防
@@ -322,7 +322,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public int[]? Agi { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Au { get; init; }
+        public int[]? Spirit { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? Be { get; init; }

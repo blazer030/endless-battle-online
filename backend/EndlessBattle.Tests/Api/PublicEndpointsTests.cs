@@ -103,7 +103,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
 
         var growth = jobs.EnumerateArray().First().GetProperty("growth");
         Assert.Equal(
-            ["strength 2-3", "intelligence 0-1", "life 1-2", "vitality 1-2", "agility 1-2", "charisma 0-1", "faith 0-1"],
+            ["strength 2-3", "intelligence 0-1", "life 1-2", "vitality 1-2", "agility 1-2", "spirit 0-1", "faith 0-1"],
             growth.EnumerateObject().Select(stat => $"{stat.Name} {stat.Value.GetProperty("minimum").GetInt32()}-{stat.Value.GetProperty("maximum").GetInt32()}"));
     }
 

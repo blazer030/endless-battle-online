@@ -8,7 +8,7 @@ export type PetPersonality = (typeof petPersonalities)[number]
 export const petFoodStats = ["Attack", "Magic", "Defense", "Spirit"] as const
 export type PetFoodStat = (typeof petFoodStats)[number]
 
-// nextFeedAt 之後才能再餵；activationPercent 是對魅力與玩家相同的怪物的出擊率
+// nextFeedAt 之後才能再餵；activationPercent 是對精神與玩家相同的怪物的出擊率
 export type Pet = {
   readonly id: number
   readonly monsterId: string

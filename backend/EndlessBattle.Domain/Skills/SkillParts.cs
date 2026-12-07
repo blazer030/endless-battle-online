@@ -31,7 +31,7 @@ public enum SkillStat
     Defense,
     MagicDefense,
     Agility,
-    Charisma,
+    Spirit,
     HitRate,
     Evasion,
     PhysicalCriticalChance,
@@ -42,7 +42,7 @@ public enum SkillStat
 }
 
 // SkillPoints 用發動前（扣消耗前）的 SP
-public enum SkillScalingBasis { Strength, Intelligence, Vitality, Agility, Charisma, Faith, Level, Attack, MagicAttack, Defense, SkillPoints }
+public enum SkillScalingBasis { Strength, Intelligence, Vitality, Agility, Spirit, Faith, Level, Attack, MagicAttack, Defense, SkillPoints }
 
 public sealed record SkillScaling(SkillScalingBasis Basis, double Ratio);
 

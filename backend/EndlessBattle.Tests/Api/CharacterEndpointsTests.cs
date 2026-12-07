@@ -61,12 +61,12 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, me.GetProperty("experience").GetInt64());
         Assert.Equal(1000, me.GetProperty("nextLevelExperience").GetInt64());
         Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""{"strength":14,"intelligence":12,"life":13,"vitality":10,"agility":11,"charisma":10,"faith":10}"""),
+            JsonNode.Parse("""{"strength":14,"intelligence":12,"life":13,"vitality":10,"agility":11,"spirit":10,"faith":10}"""),
             JsonNode.Parse(me.GetProperty("baseStats").GetRawText())));
         var stats = me.GetProperty("stats");
         foreach (var name in new[]
                  {
-                     "strength", "intelligence", "life", "vitality", "agility", "charisma", "faith",
+                     "strength", "intelligence", "life", "vitality", "agility", "spirit", "faith",
                      "attack", "magicAttack", "defense", "magicDefense", "maxHealthPoints", "maxManaPoints",
                  })
         {

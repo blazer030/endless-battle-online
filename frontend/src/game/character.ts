@@ -9,7 +9,7 @@ export type BaseStats = {
   readonly life: number
   readonly vitality: number
   readonly agility: number
-  readonly charisma: number
+  readonly spirit: number
   readonly faith: number
 }
 

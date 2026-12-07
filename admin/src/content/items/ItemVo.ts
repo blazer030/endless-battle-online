@@ -47,7 +47,7 @@ export const itemStatKeys = [
   "life",
   "vitality",
   "agility",
-  "charisma",
+  "spirit",
   "faith",
   "attack",
   "magicAttack",
@@ -59,7 +59,7 @@ export type ItemStatKey = (typeof itemStatKeys)[number]
 
 export type ItemStatsVo = Readonly<Record<ItemStatKey, number>>
 
-export const itemRequirementKeys = ["strength", "intelligence", "agility", "charisma"] as const
+export const itemRequirementKeys = ["strength", "intelligence", "agility", "spirit"] as const
 export type ItemRequirementKey = (typeof itemRequirementKeys)[number]
 
 export type ItemRequirementVo = Readonly<Record<ItemRequirementKey, number>>
@@ -75,7 +75,7 @@ export const itemRefineKeys = [
   "life",
   "vitality",
   "agility",
-  "charisma",
+  "spirit",
   "faith",
 ] as const
 export type ItemRefineKey = (typeof itemRefineKeys)[number]

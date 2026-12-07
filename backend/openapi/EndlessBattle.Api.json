@@ -1794,7 +1794,7 @@
           "life",
           "vitality",
           "agility",
-          "charisma",
+          "spirit",
           "faith"
         ],
         "type": "object",
@@ -1819,7 +1819,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "charisma": {
+          "spirit": {
             "type": "integer",
             "format": "int32"
           },
@@ -2973,7 +2973,7 @@
           "strength",
           "intelligence",
           "agility",
-          "charisma"
+          "spirit"
         ],
         "type": "object",
         "properties": {
@@ -2989,7 +2989,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "charisma": {
+          "spirit": {
             "type": "integer",
             "format": "int32"
           }
@@ -3842,7 +3842,7 @@
           "life",
           "vitality",
           "agility",
-          "charisma",
+          "spirit",
           "faith"
         ],
         "type": "object",
@@ -3862,7 +3862,7 @@
           "agility": {
             "$ref": "#/components/schemas/GrowthRangeResponse"
           },
-          "charisma": {
+          "spirit": {
             "$ref": "#/components/schemas/GrowthRangeResponse"
           },
           "faith": {
@@ -6375,7 +6375,7 @@
           "life",
           "vitality",
           "agility",
-          "charisma",
+          "spirit",
           "faith",
           "attack",
           "magicAttack",
@@ -6405,7 +6405,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "charisma": {
+          "spirit": {
             "type": "integer",
             "format": "int32"
           },
@@ -6442,7 +6442,7 @@
           "life",
           "vitality",
           "agility",
-          "charisma",
+          "spirit",
           "faith",
           "attack",
           "magicAttack",
@@ -6473,7 +6473,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "charisma": {
+          "spirit": {
             "type": "integer",
             "format": "int32"
           },

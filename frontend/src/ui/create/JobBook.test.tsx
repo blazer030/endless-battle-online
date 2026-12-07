@@ -39,8 +39,8 @@ test("JobBook_ShowsRoleDescriptionAndFastestGrowth", () => {
   const growth = within(screen.getByRole("list", { name: "成長" }))
   expect(growth.getByText("力量").closest("li")).toHaveClass("job-book-growth--top")
   expect(growth.getByText("力量").closest("li")).toHaveTextContent("+1～3")
-  expect(growth.getByText("魅力").closest("li")).toHaveTextContent("+1")
-  expect(growth.getByText("魅力").closest("li")).not.toHaveClass("job-book-growth--top")
+  expect(growth.getByText("精神").closest("li")).toHaveTextContent("+1")
+  expect(growth.getByText("精神").closest("li")).not.toHaveClass("job-book-growth--top")
 })
 
 // 介紹冊讓人大概了解職業特性：只寫入門或前置與描述，不寫最高等級與各級效果

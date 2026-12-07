@@ -146,7 +146,7 @@ describe("rowEffect", () => {
 
 describe("rowRequirement", () => {
   const weapon = goods("Weapon", "w", {
-    requires: { strength: 211, intelligence: 85, agility: 0, charisma: 0 },
+    requires: { strength: 211, intelligence: 85, agility: 0, spirit: 0 },
   })
 
   test("列出需要的能力", () => {
@@ -176,7 +176,7 @@ describe("rowRequirement", () => {
     })
     const blade = goods("Weapon", "blade", {
       price: 54760,
-      requires: { strength: 470, intelligence: 0, agility: 0, charisma: 0 },
+      requires: { strength: 470, intelligence: 0, agility: 0, spirit: 0 },
     })
     expect(priceTooHigh(blade.price, character.money)).toBe(true)
     expect(rowRequirement(blade, character)?.met).toBe(false)

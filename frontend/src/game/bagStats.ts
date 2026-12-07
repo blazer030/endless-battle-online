@@ -16,7 +16,7 @@ const bonusKeys = [
   "life",
   "vitality",
   "agility",
-  "charisma",
+  "spirit",
   "faith",
   "attack",
   "magicAttack",
@@ -46,7 +46,7 @@ const statsFrom = (
     life: base.life + bonus.life,
     vitality: base.vitality + bonus.vitality,
     agility: base.agility + bonus.agility,
-    charisma: base.charisma + bonus.charisma,
+    spirit: base.spirit + bonus.spirit,
     faith: base.faith + bonus.faith,
   }
   return {

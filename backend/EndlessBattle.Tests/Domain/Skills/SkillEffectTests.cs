@@ -274,7 +274,7 @@ public class SkillEffectTests
         var monster = Monster() with { Agility = 250, Spirit = 100 };
 
         var lowered = AlwaysOn(Player(), Change(SkillStat.Agility, amount: -200, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
-        var floored = AlwaysOn(Player(), Change(SkillStat.Charisma, amount: -4900, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
+        var floored = AlwaysOn(Player(), Change(SkillStat.Spirit, amount: -4900, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
 
         Assert.Equal((50, 1), (lowered.Agility, floored.Spirit));
     }
@@ -282,9 +282,9 @@ public class SkillEffectTests
     [Fact]
     public void Scaling_UsesSpirit()
     {
-        // 力量之舞：物攻 + 魅力×5%；魅力 100 → +5
+        // 力量之舞：物攻 + 精神×5%；精神 100 → +5
         var player = Player(at: 200) with { Spirit = 100 };
-        var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling: [new SkillScaling(SkillScalingBasis.Charisma, 0.05)]));
+        var caster = AlwaysOn(player, Change(SkillStat.Attack, scaling: [new SkillScaling(SkillScalingBasis.Spirit, 0.05)]));
 
         Assert.Equal(205, caster.Current.ApplyToCaster(player).Attack);
     }

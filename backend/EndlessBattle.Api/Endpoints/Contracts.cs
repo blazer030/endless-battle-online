@@ -35,7 +35,7 @@ public sealed record StatsResponse(
     int Life,
     int Vitality,
     int Agility,
-    int Charisma,
+    int Spirit,
     int Faith,
     int Attack,
     int MagicAttack,
@@ -45,7 +45,7 @@ public sealed record StatsResponse(
     int MaxManaPoints);
 
 // 七項裸點；前端顯示「裸點（+裝備）」
-public sealed record BaseStatsResponse(int Strength, int Intelligence, int Life, int Vitality, int Agility, int Charisma, int Faith);
+public sealed record BaseStatsResponse(int Strength, int Intelligence, int Life, int Vitality, int Agility, int Spirit, int Faith);
 
 // Stats 為有效值（裸點 + 裝備）
 public sealed record CharacterResponse(
@@ -98,7 +98,7 @@ public sealed record StatBonusResponse(
     int Life,
     int Vitality,
     int Agility,
-    int Charisma,
+    int Spirit,
     int Faith,
     int Attack,
     int MagicAttack,
@@ -111,7 +111,7 @@ public sealed record StatBonusResponse(
 }
 
 // 裝備需求只比對這四項裸點
-public sealed record EquipmentRequirementResponse(int Strength, int Intelligence, int Agility, int Charisma)
+public sealed record EquipmentRequirementResponse(int Strength, int Intelligence, int Agility, int Spirit)
 {
     internal static EquipmentRequirementResponse From(EquipmentRequirement requirement) =>
         new(requirement.Strength, requirement.Intelligence, requirement.Agility, requirement.Spirit);
@@ -574,7 +574,7 @@ public sealed record PetRequest(long? PetId, string? Name, string? FoodId);
 public sealed record PetsResponse(IReadOnlyList<PetResponse> Pets, int MaxPets, IReadOnlyList<PetFoodResponse> Foods);
 
 // Species 是怪物名；Age 只顯示；NextFeedAt 之前餵食會被拒絕（TOO_SOON）；
-// ActivationPercent 是對魅力與玩家相同的怪物的出擊率估計（%，一位小數）
+// ActivationPercent 是對精神與玩家相同的怪物的出擊率估計（%，一位小數）
 public sealed record PetResponse(
     long Id,
     string MonsterId,
@@ -650,7 +650,7 @@ public sealed record HonourItemResponse(
     HonourElixirResponse? Elixir,
     HonourKeyResponse? Key);
 
-// Stat 是 strength、intelligence、agility、charisma 之一；Met：角色裸點是否達到
+// Stat 是 strength、intelligence、agility、spirit 之一；Met：角色裸點是否達到
 public sealed record HonourRequirementResponse(string Stat, int Minimum, bool Met);
 
 public sealed record HonourElixirResponse(BuffKind Kind, double Multiplier, int Seconds);
@@ -693,10 +693,10 @@ public sealed record JobGrowthResponse(
     GrowthRangeResponse Life,
     GrowthRangeResponse Vitality,
     GrowthRangeResponse Agility,
-    GrowthRangeResponse Charisma,
+    GrowthRangeResponse Spirit,
     GrowthRangeResponse Faith);
 
-// Stat 是 strength、intelligence、life、vitality、agility、charisma、faith 之一
+// Stat 是 strength、intelligence、life、vitality、agility、spirit、faith 之一
 public sealed record JobStatRequirementResponse(string Stat, int Minimum);
 
 public sealed record SkillLevelSummaryResponse(int Level, string Summary);

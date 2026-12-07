@@ -31,7 +31,7 @@ const sword = makeItem({
 const refined = makeItem({
   ...sword,
   refineLevel: 2,
-  refineBonus: { ...emptyBonus, attack: 3, charisma: 7 },
+  refineBonus: { ...emptyBonus, attack: 3, spirit: 7 },
 })
 
 describe("findForgeItem", () => {
@@ -60,8 +60,8 @@ describe("refineResult", () => {
     expect(popup.hero).toEqual({ itemId: "sword", name: "彎刀", category: "Weapon" })
     expect(popup.step).toEqual({ from: "+1", to: "+2", note: null })
     expect(popup.rows).toEqual([
-      { label: "擲出", value: "魅力 +7", tone: "gain" },
-      { label: "加成合計", value: "物攻 +3、魅力 +7", tone: null },
+      { label: "擲出", value: "精神 +7", tone: "gain" },
+      { label: "加成合計", value: "物攻 +3、精神 +7", tone: null },
       { label: "用掉", value: "紅精鍊石LV2", tone: null },
     ])
   })
@@ -79,7 +79,7 @@ describe("refineResult", () => {
       usedSafeStone: false,
     })
 
-    expect(popup.rows[0].value).toBe("魅力 +7")
+    expect(popup.rows[0].value).toBe("精神 +7")
   })
 
   it("失敗：+N 維持、碎了精鍊石，蓋「碎」", () => {

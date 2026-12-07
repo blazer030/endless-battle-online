@@ -83,7 +83,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.BaseLife = character.Base.Life;
         row.BaseVit = character.Base.Vitality;
         row.BaseAgi = character.Base.Agility;
-        row.BaseAu = character.Base.Spirit;
+        row.BaseSpirit = character.Base.Spirit;
         row.BaseBe = character.Base.Faith;
         row.Hp = character.HealthPoints;
         row.Sp = character.ManaPoints;
@@ -120,7 +120,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         Element: row.Element,
         Birth: row.Birth,
         JobId: row.JobId,
-        Base: new BaseStats(row.BaseStr, row.BaseSmart, row.BaseLife, row.BaseVit, row.BaseAgi, row.BaseAu, row.BaseBe),
+        Base: new BaseStats(row.BaseStr, row.BaseSmart, row.BaseLife, row.BaseVit, row.BaseAgi, row.BaseSpirit, row.BaseBe),
         HealthPoints: row.Hp,
         ManaPoints: row.Sp,
         BaseMaxHealthPoints: row.MaxHp,

@@ -22,7 +22,7 @@ const warriorDto: JobDto = {
     life: { minimum: 1, maximum: 3 },
     vitality: { minimum: 1, maximum: 3 },
     agility: { minimum: 0, maximum: 1 },
-    charisma: { minimum: 1, maximum: 1 },
+    spirit: { minimum: 1, maximum: 1 },
     faith: { minimum: 0, maximum: 1 },
   },
   skills: [

@@ -1299,7 +1299,7 @@
           "Life",
           "Vitality",
           "Agility",
-          "Charisma",
+          "Spirit",
           "Faith"
         ]
       },
@@ -1656,7 +1656,7 @@
               }
             ]
           },
-          "charisma": {
+          "spirit": {
             "oneOf": [
               {
                 "type": "null"
@@ -1683,7 +1683,7 @@
           "strength",
           "intelligence",
           "agility",
-          "charisma"
+          "spirit"
         ],
         "type": "object",
         "properties": {
@@ -1699,7 +1699,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "charisma": {
+          "spirit": {
             "type": "integer",
             "format": "int32"
           }
@@ -1712,7 +1712,7 @@
           "life",
           "vitality",
           "agility",
-          "charisma",
+          "spirit",
           "faith",
           "attack",
           "magicAttack",
@@ -1742,7 +1742,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "charisma": {
+          "spirit": {
             "type": "integer",
             "format": "int32"
           },
@@ -1848,7 +1848,7 @@
           "life",
           "vitality",
           "agility",
-          "charisma",
+          "spirit",
           "faith",
           "maxHealthPoints",
           "maxManaPoints"
@@ -1870,7 +1870,7 @@
           "agility": {
             "$ref": "#/components/schemas/ContentRange"
           },
-          "charisma": {
+          "spirit": {
             "$ref": "#/components/schemas/ContentRange"
           },
           "faith": {
@@ -2072,7 +2072,7 @@
           "intelligence",
           "vitality",
           "agility",
-          "charisma",
+          "spirit",
           "faith",
           "element",
           "jobExperience",
@@ -2137,7 +2137,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "charisma": {
+          "spirit": {
             "type": "integer",
             "format": "int32"
           },
@@ -3176,7 +3176,7 @@
           "Intelligence",
           "Vitality",
           "Agility",
-          "Charisma",
+          "Spirit",
           "Faith",
           "Level",
           "Attack",
@@ -3208,7 +3208,7 @@
           "Defense",
           "MagicDefense",
           "Agility",
-          "Charisma",
+          "Spirit",
           "HitRate",
           "Evasion",
           "PhysicalCriticalChance",

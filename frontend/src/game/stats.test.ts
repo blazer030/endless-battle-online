@@ -11,7 +11,7 @@ describe("baseStatsFromAllocation", () => {
       life: 13,
       vitality: 10,
       agility: 12,
-      charisma: 10,
+      spirit: 10,
       faith: 10,
     })
   })

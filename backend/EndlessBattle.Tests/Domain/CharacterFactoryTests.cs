@@ -150,7 +150,7 @@ public class CharacterFactoryTests
             combatant);
     }
 
-    // 有效 (14,13,16,13,17,16,12)；敏捷、魅力、力量、智力都用有效值；物防、魔防只看裝備；HpMax 350 + 50、SpMax 不受裝備影響
+    // 有效 (14,13,16,13,17,16,12)；敏捷、精神、力量、智力都用有效值；物防、魔防只看裝備；HpMax 350 + 50、SpMax 不受裝備影響
     [Fact]
     public void CombatBridge_UsesEquipmentBonus()
     {

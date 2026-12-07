@@ -198,7 +198,7 @@ const fileStatNames: Record<string, string> = {
   life: "life",
   vit: "vitality",
   agi: "agility",
-  au: "charisma",
+  spirit: "spirit",
   be: "faith",
   at: "attack",
   mat: "magicAttack",
@@ -227,7 +227,7 @@ function requiresFromFile(values: unknown) {
     strength: file.str ?? 0,
     intelligence: file.smart ?? 0,
     agility: file.agi ?? 0,
-    charisma: file.au ?? 0,
+    spirit: file.spirit ?? 0,
   }
 }
 

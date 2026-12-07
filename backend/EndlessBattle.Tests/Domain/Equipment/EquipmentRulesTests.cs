@@ -10,7 +10,7 @@ public class EquipmentRulesTests
     private static readonly EndlessBattle.Domain.Characters.Character Warrior =
         TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch);
 
-    // 需求只看裸點：力量 12 < 60、敏捷 12 < 13；魅力 10 = 10 合格。CanEquip 不看裝備，穿了 +50 力量也一樣不合格
+    // 需求只看裸點：力量 12 < 60、敏捷 12 < 13；精神 10 = 10 合格。CanEquip 不看裝備，穿了 +50 力量也一樣不合格
     [Fact]
     public void Equip_RequirementsUseBaseStats()
     {

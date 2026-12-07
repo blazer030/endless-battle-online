@@ -16,7 +16,7 @@ export const jobTexts: Record<string, JobText> = {
   },
   "job-9": {
     english: "Bard",
-    description: "以樂聲鼓舞自己、擾亂敵人的旅人。魅力長得最快，曲子越練越多。",
+    description: "以樂聲鼓舞自己、擾亂敵人的旅人。精神長得最快，曲子越練越多。",
   },
   "job-10": { english: "Berserker", description: "捨棄防守換取破壞力的狂戰士。" },
   "job-11": { english: "Knight", description: "以堅甲守住陣線的騎士。" },

@@ -13,7 +13,7 @@ export const skillBasisLabels: Record<SkillBasis, string> = {
   Intelligence: "智力",
   Vitality: "體質",
   Agility: "敏捷",
-  Charisma: "魅力",
+  Spirit: "精神",
   Faith: "信仰",
   Level: "等級",
   Attack: "攻擊",

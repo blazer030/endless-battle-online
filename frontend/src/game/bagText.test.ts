@@ -298,7 +298,7 @@ describe("detailRequirements", () => {
   test("JobFirstThenStats", () => {
     const item = makeItem({
       jobId: "job-7",
-      requires: { strength: 30, intelligence: 0, agility: 12, charisma: 0 },
+      requires: { strength: 30, intelligence: 0, agility: 12, spirit: 0 },
     })
 
     expect(detailRequirements(item, character)).toEqual([

@@ -7,7 +7,7 @@ const abilityRows: [keyof CharacterStats, string][] = [
   ["life", "生命"],
   ["vitality", "體質"],
   ["agility", "敏捷"],
-  ["charisma", "魅力"],
+  ["spirit", "精神"],
   ["faith", "信仰"],
 ]
 

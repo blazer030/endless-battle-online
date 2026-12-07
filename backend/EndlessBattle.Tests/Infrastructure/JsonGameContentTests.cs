@@ -45,12 +45,12 @@ public class JsonGameContentTests
     }
 
     private const string ValidMonster =
-        """{ "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "au": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 0 }""";
+        """{ "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 0 }""";
 
     private const string ValidMonsters = $$"""{ "monsters": [{{ValidMonster}}] }""";
 
     private const string ValidGrowth =
-        """{ "str": [2, 3], "smart": [0, 1], "life": [1, 2], "vit": [1, 2], "agi": [1, 2], "au": [0, 1], "be": [0, 1], "hp": [40, 60], "sp": [2, 4] }""";
+        """{ "str": [2, 3], "smart": [0, 1], "life": [1, 2], "vit": [1, 2], "agi": [1, 2], "spirit": [0, 1], "be": [0, 1], "hp": [40, 60], "sp": [2, 4] }""";
 
     private const string ValidWarrior =
         $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }""";
@@ -245,6 +245,23 @@ public class JsonGameContentTests
     {
         AssertLoadRejects(ValidMonsters, jobsJson, offendingId);
     }
+
+    // 規格「A removed key is refused」的魅力部分：au 改名 spirit 後，道具、職業、怪物裡再出現 au 就載入失敗並指出是哪一筆
+    public static TheoryData<string, string, string, string> ContentWithTheKeyAu => new()
+    {
+        { ValidMonster.Replace("\"agi\": 9,", "\"agi\": 9, \"au\": 6,"), ValidWarrior, ValidItem, "sprite" },
+        { ValidMonster, ValidWarrior.Replace("\"agi\": [1, 2],", "\"agi\": [1, 2], \"au\": [0, 1],"), ValidItem, "warrior" },
+        { ValidMonster, ValidWarrior.Replace("\"mainStat\": \"str\"", "\"mainStat\": \"au\""), ValidItem, "warrior" },
+        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"at\": 8 }", "\"bonus\": { \"at\": 8, \"au\": 3 }"), "blade" },
+        { ValidMonster, ValidWarrior, ValidItem.Replace("\"requires\": { \"str\": 10 }", "\"requires\": { \"au\": 10 }"), "blade" },
+        { ValidMonster, ValidWarrior, ValidRefineStone.Replace("\"at\": [1, 2]", "\"au\": [1, 2]"), "whetstone" },
+        { ValidMonster, ValidWarrior, ValidStone.Replace("\"fixed\": { \"at\": 5 }", "\"fixed\": { \"au\": 5 }"), "gem" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ContentWithTheKeyAu))]
+    public void Content_WithTheKeyAu_FailsToLoad(string monster, string job, string item, string offendingId) =>
+        AssertLoadRejects($$"""{ "monsters": [{{monster}}] }""", $$"""{ "jobs": [{{job}}] }""", offendingId, itemsJson: $$"""{ "items": [{{item}}] }""");
 
     [Fact]
     public void Job_WithoutStartingValues_FailsToLoad() =>
@@ -1148,9 +1165,9 @@ public class JsonGameContentTests
 
     private const string MissionMonsters = """
         { "monsters": [
-          { "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "au": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 1, "subPlaces": [1] },
-          { "id": "chief", "name": "首領", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "au": 6, "element": 2, "jobExp": 12, "meet": 60, "placeId": 1, "subPlaces": [1], "missionId": "chief-hunt" },
-          { "id": "puff", "name": "絨球", "level": 1, "hp": 59, "sp": 12, "at": 16, "mat": 6, "df": 6, "mdf": 3, "agi": 7, "au": 5, "element": 0, "jobExp": 10, "meet": 95, "placeId": 0 }] }
+          { "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 1, "subPlaces": [1] },
+          { "id": "chief", "name": "首領", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 60, "placeId": 1, "subPlaces": [1], "missionId": "chief-hunt" },
+          { "id": "puff", "name": "絨球", "level": 1, "hp": 59, "sp": 12, "at": 16, "mat": 6, "df": 6, "mdf": 3, "agi": 7, "spirit": 5, "element": 0, "jobExp": 10, "meet": 95, "placeId": 0 }] }
         """;
 
     private const string NoJobSkills = """{ "jobSkills": [] }""";
@@ -1317,7 +1334,7 @@ public class JsonGameContentTests
 
     // chief-hunt 以 chief 為擊殺目標；把 chief 改成數值全 0 的 NPC
     private static string ChiefAsNpc(string extra = "") =>
-        Regex.Replace(MissionMonsters, "\"id\": \"chief\",.*?\"meet\"", $"\"id\": \"chief\", \"name\": \"首領\", \"level\": 0, \"hp\": 0, \"sp\": 0, \"at\": 0, \"mat\": 0, \"df\": 0, \"mdf\": 0, \"agi\": 0, \"au\": 0, \"element\": 0, \"jobExp\": 0, \"npc\": true, {extra}\"meet\"");
+        Regex.Replace(MissionMonsters, "\"id\": \"chief\",.*?\"meet\"", $"\"id\": \"chief\", \"name\": \"首領\", \"level\": 0, \"hp\": 0, \"sp\": 0, \"at\": 0, \"mat\": 0, \"df\": 0, \"mdf\": 0, \"agi\": 0, \"spirit\": 0, \"element\": 0, \"jobExp\": 0, \"npc\": true, {extra}\"meet\"");
 
     [Fact]
     public void Npc_LoadsWithZeroStats()
@@ -1648,9 +1665,9 @@ public class JsonGameContentTests
     {
         const string monsters = """
             { "monsters": [
-              { "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "au": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 1, "subPlaces": [1] },
-              { "id": "wraith", "name": "亡靈", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "au": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 3, "subPlaces": [1] },
-              { "id": "chief", "name": "首領", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "au": 6, "element": 2, "jobExp": 12, "meet": 60, "placeId": 2, "missionId": "cave-hunt" }] }
+              { "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 1, "subPlaces": [1] },
+              { "id": "wraith", "name": "亡靈", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 3, "subPlaces": [1] },
+              { "id": "chief", "name": "首領", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 60, "placeId": 2, "missionId": "cave-hunt" }] }
             """;
         const string missions =
             """{ "id": "cave-hunt", "giver": "隊長", "title": "洞", "level": 1, "placeId": 2, "kills": [{ "monsterId": "chief", "count": 1 }] }""";

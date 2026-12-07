@@ -22,7 +22,7 @@ type MonsterVoParams = {
   intelligence: number
   vitality: number
   agility: number
-  charisma: number
+  spirit: number
   faith: number
   element: ContentElement
   jobExperience: number
@@ -50,7 +50,7 @@ export class MonsterVo {
   readonly intelligence: number
   readonly vitality: number
   readonly agility: number
-  readonly charisma: number
+  readonly spirit: number
   readonly faith: number
   readonly element: ContentElement
   readonly jobExperience: number
@@ -77,7 +77,7 @@ export class MonsterVo {
     this.intelligence = params.intelligence
     this.vitality = params.vitality
     this.agility = params.agility
-    this.charisma = params.charisma
+    this.spirit = params.spirit
     this.faith = params.faith
     this.element = params.element
     this.jobExperience = params.jobExperience

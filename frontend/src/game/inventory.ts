@@ -54,7 +54,7 @@ export type StatBonus = {
   readonly life: number
   readonly vitality: number
   readonly agility: number
-  readonly charisma: number
+  readonly spirit: number
   readonly faith: number
   readonly attack: number
   readonly magicAttack: number
@@ -68,7 +68,7 @@ export type EquipmentRequirement = {
   readonly strength: number
   readonly intelligence: number
   readonly agility: number
-  readonly charisma: number
+  readonly spirit: number
 }
 
 export type Socket = {
@@ -111,7 +111,7 @@ export const refineStats = [
   "life",
   "vitality",
   "agility",
-  "charisma",
+  "spirit",
   "faith",
 ] as const
 export type RefineStat = (typeof refineStats)[number]
@@ -338,7 +338,7 @@ export const bonusLabels: { key: keyof StatBonus; label: string }[] = [
   { key: "life", label: "生命" },
   { key: "vitality", label: "體質" },
   { key: "agility", label: "敏捷" },
-  { key: "charisma", label: "魅力" },
+  { key: "spirit", label: "精神" },
   { key: "faith", label: "信仰" },
 ]
 
@@ -357,7 +357,7 @@ const requirementStats: (keyof EquipmentRequirement)[] = [
   "strength",
   "intelligence",
   "agility",
-  "charisma",
+  "spirit",
 ]
 
 // 能力需求比對裸點（baseStats），不含裝備加成；jobId 為 null 表示不限職業

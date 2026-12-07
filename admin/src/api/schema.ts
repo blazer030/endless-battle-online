@@ -1296,7 +1296,7 @@ export interface components {
         /** @enum {unknown} */
         ContentSkillSlotType: "Active" | "Passive";
         /** @enum {unknown} */
-        ContentStat: "Strength" | "Intelligence" | "Life" | "Vitality" | "Agility" | "Charisma" | "Faith";
+        ContentStat: "Strength" | "Intelligence" | "Life" | "Vitality" | "Agility" | "Spirit" | "Faith";
         DraftStatus: {
             exists: boolean;
             valid: boolean;
@@ -1362,7 +1362,7 @@ export interface components {
             life?: null | components["schemas"]["ContentRange"];
             vitality?: null | components["schemas"]["ContentRange"];
             agility?: null | components["schemas"]["ContentRange"];
-            charisma?: null | components["schemas"]["ContentRange"];
+            spirit?: null | components["schemas"]["ContentRange"];
             faith?: null | components["schemas"]["ContentRange"];
         };
         ItemRequirementRecord: {
@@ -1373,7 +1373,7 @@ export interface components {
             /** Format: int32 */
             agility: number;
             /** Format: int32 */
-            charisma: number;
+            spirit: number;
         };
         ItemStatsRecord: {
             /** Format: int32 */
@@ -1387,7 +1387,7 @@ export interface components {
             /** Format: int32 */
             agility: number;
             /** Format: int32 */
-            charisma: number;
+            spirit: number;
             /** Format: int32 */
             faith: number;
             /** Format: int32 */
@@ -1422,7 +1422,7 @@ export interface components {
             life: components["schemas"]["ContentRange"];
             vitality: components["schemas"]["ContentRange"];
             agility: components["schemas"]["ContentRange"];
-            charisma: components["schemas"]["ContentRange"];
+            spirit: components["schemas"]["ContentRange"];
             faith: components["schemas"]["ContentRange"];
             maxHealthPoints: components["schemas"]["ContentRange"];
             maxManaPoints: components["schemas"]["ContentRange"];
@@ -1504,7 +1504,7 @@ export interface components {
             /** Format: int32 */
             agility: number;
             /** Format: int32 */
-            charisma: number;
+            spirit: number;
             /** Format: int32 */
             faith: number;
             element: components["schemas"]["ContentElement"];
@@ -1776,14 +1776,14 @@ export interface components {
         /** @enum {unknown} */
         SkillResource: "HitPoints" | "SkillPoints";
         /** @enum {unknown} */
-        SkillScalingBasis: "Strength" | "Intelligence" | "Vitality" | "Agility" | "Charisma" | "Faith" | "Level" | "Attack" | "MagicAttack" | "Defense" | "SkillPoints";
+        SkillScalingBasis: "Strength" | "Intelligence" | "Vitality" | "Agility" | "Spirit" | "Faith" | "Level" | "Attack" | "MagicAttack" | "Defense" | "SkillPoints";
         SkillScalingRecord: {
             basis: components["schemas"]["SkillScalingBasis"];
             /** Format: double */
             ratio: number;
         };
         /** @enum {unknown} */
-        SkillStat: "Attack" | "MagicAttack" | "Defense" | "MagicDefense" | "Agility" | "Charisma" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalCap" | "MagicCriticalCap" | "EscapeRate";
+        SkillStat: "Attack" | "MagicAttack" | "Defense" | "MagicDefense" | "Agility" | "Spirit" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalCap" | "MagicCriticalCap" | "EscapeRate";
         /** @enum {unknown} */
         SkillTarget: "Caster" | "Opponent";
         /** @enum {unknown} */

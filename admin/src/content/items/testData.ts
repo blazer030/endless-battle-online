@@ -19,7 +19,7 @@ export const stats = (
   life: 0,
   vitality: 0,
   agility: 0,
-  charisma: 0,
+  spirit: 0,
   faith: 0,
   attack: 0,
   magicAttack: 0,

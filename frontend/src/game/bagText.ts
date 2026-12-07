@@ -132,7 +132,7 @@ const requirementOrder: (keyof EquipmentRequirement)[] = [
   "strength",
   "intelligence",
   "agility",
-  "charisma",
+  "spirit",
 ]
 
 // 詳情卡的裝備條件：職業在前，能力比對裸點（同後端）；內容沒有道具限職業，職業先顯示編號

@@ -35,7 +35,7 @@ public static class PetBattle
         return new PetCombatant(pet.Name, attack, magic, guard, activation);
     }
 
-    // 給畫面看的估計值：對魅力與玩家相同的怪物（魅力比 1）
+    // 給畫面看的估計值：對精神與玩家相同的怪物（精神比 1）
     public static double EstimatedActivation(Pet pet) => Activation(pet, auRatio: 1);
 
     private static double Activation(Pet pet, double auRatio)

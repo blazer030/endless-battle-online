@@ -13,7 +13,7 @@ const baseStats: BaseStats = {
   life: 14,
   vitality: 18,
   agility: 12,
-  charisma: 9,
+  spirit: 9,
   faith: 8,
 }
 
@@ -64,7 +64,7 @@ const serverStats: CharacterStats = {
   life: 14,
   vitality: 19,
   agility: 12,
-  charisma: 9,
+  spirit: 9,
   faith: 8,
   attack: 30,
   magicAttack: 9,

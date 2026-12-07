@@ -38,7 +38,7 @@ const statLabels: Record<SkillStat, string> = {
   Defense: "防禦",
   MagicDefense: "魔防",
   Agility: "敏捷",
-  Charisma: "魅力",
+  Spirit: "精神",
   HitRate: "命中",
   Evasion: "迴避",
   PhysicalCriticalChance: "物理暴擊率",

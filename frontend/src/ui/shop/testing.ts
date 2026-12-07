@@ -16,7 +16,7 @@ export const buyer = makeCharacter({
     life: 14,
     vitality: 18,
     agility: 30,
-    charisma: 10,
+    spirit: 10,
     faith: 8,
   },
 })
@@ -28,7 +28,7 @@ export const ironSword = goods({
   itemId: "item-10",
   name: "鐵劍",
   bonus: bonusOf({ attack: 50 }),
-  requires: { strength: 30, intelligence: 0, agility: 0, charisma: 0 },
+  requires: { strength: 30, intelligence: 0, agility: 0, spirit: 0 },
   holes: 1,
   price: 1200,
   contentOrder: 10,
@@ -37,7 +37,7 @@ export const heavyBlade = goods({
   itemId: "item-250",
   name: "末日之劍",
   bonus: bonusOf({ attack: 2800 }),
-  requires: { strength: 470, intelligence: 0, agility: 0, charisma: 0 },
+  requires: { strength: 470, intelligence: 0, agility: 0, spirit: 0 },
   price: 54_760,
   contentOrder: 250,
 })

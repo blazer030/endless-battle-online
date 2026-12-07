@@ -41,7 +41,7 @@ export const toStatBonus = (value: unknown, path: string): StatBonus => {
     life: stat("life"),
     vitality: stat("vitality"),
     agility: stat("agility"),
-    charisma: stat("charisma"),
+    spirit: stat("spirit"),
     faith: stat("faith"),
     attack: stat("attack"),
     magicAttack: stat("magicAttack"),
@@ -57,7 +57,7 @@ const toRequirement = (value: unknown, path: string): EquipmentRequirement => {
     strength: parseNumber(dto.strength, `${path}.strength`),
     intelligence: parseNumber(dto.intelligence, `${path}.intelligence`),
     agility: parseNumber(dto.agility, `${path}.agility`),
-    charisma: parseNumber(dto.charisma, `${path}.charisma`),
+    spirit: parseNumber(dto.spirit, `${path}.spirit`),
   }
 }
 
@@ -193,7 +193,7 @@ const zeroBonus: StatBonus = {
   life: 0,
   vitality: 0,
   agility: 0,
-  charisma: 0,
+  spirit: 0,
   faith: 0,
   attack: 0,
   magicAttack: 0,

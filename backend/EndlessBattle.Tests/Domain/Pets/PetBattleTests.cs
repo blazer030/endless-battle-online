@@ -27,7 +27,7 @@ public class PetBattleTests
         Assert.Equal(expected, combatant.Activation, precision: 9);
     }
 
-    // 估計值把魅力比當 1：親密 0、出擊 1 → 0 + 1/255×10 + 1 ≈ 1.039
+    // 估計值把精神比當 1：親密 0、出擊 1 → 0 + 1/255×10 + 1 ≈ 1.039
     [Fact]
     public void EstimatedActivation_FreshPetIsAboutOnePercent()
     {

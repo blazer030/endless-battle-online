@@ -1,6 +1,6 @@
 namespace EndlessBattle.Domain.Characters;
 
-// WOG 七項能力：力量、智力、生命、體質、敏捷、魅力、信仰
+// WOG 七項能力：力量、智力、生命、體質、敏捷、精神、信仰
 public enum BaseStat
 {
     Strength,
@@ -50,7 +50,7 @@ public static class BaseStatCode
         BaseStat.Life => "life",
         BaseStat.Vitality => "vitality",
         BaseStat.Agility => "agility",
-        BaseStat.Spirit => "charisma",
+        BaseStat.Spirit => "spirit",
         BaseStat.Faith => "faith",
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "未知的能力"),
     };

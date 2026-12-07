@@ -184,6 +184,22 @@ public class WogImportTests
         Assert.Contains(new DropEntry("item-204", 90), slime.Drops);
     }
 
+    // 規格 Scenario「Official monsters carry spirit」：內容檔沒有 au 鍵，精神等於原版的 au
+    [Fact]
+    public void OfficialMonsters_CarrySpirit()
+    {
+        using var source = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")));
+        var originalAu = source.RootElement.EnumerateArray()
+            .ToDictionary(monster => $"monster-{monster.GetProperty("id").GetInt32()}", monster => monster.GetProperty("au").GetInt32());
+        using var content = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "monsters.json")));
+
+        Assert.All(content.RootElement.GetProperty("monsters").EnumerateArray(), monster => Assert.False(monster.TryGetProperty("au", out _)));
+        Assert.All(Content.AllMonsters, monster => Assert.Equal(originalAu[monster.Id], monster.Spirit));
+        Assert.Equal(10, Content.GetMonster("monster-1").Spirit);
+    }
+
     [Fact]
     public void Monsters_ZeroStatRecordsAreNpcs()
     {

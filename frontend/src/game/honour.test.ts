@@ -242,13 +242,13 @@ describe("sheet rows", () => {
         makeHonourItem({
           requirements: [
             { stat: "strength", minimum: 435, met: false },
-            { stat: "charisma", minimum: 20, met: true },
+            { stat: "spirit", minimum: 20, met: true },
           ],
         }),
       ),
     ).toEqual([
       { stat: "strength", label: "力量", value: "435", met: false },
-      { stat: "charisma", label: "魅力", value: "20", met: true },
+      { stat: "spirit", label: "精神", value: "20", met: true },
     ])
   })
 
@@ -268,14 +268,14 @@ describe("sheet rows", () => {
         ...emptyBonus,
         strength: 31,
         agility: 14,
-        charisma: 16,
+        spirit: 16,
         attack: 440,
         magicDefense: 30,
       }),
     ).toEqual([
       { label: "力量", value: "+31" },
       { label: "敏捷", value: "+14" },
-      { label: "魅力", value: "+16" },
+      { label: "精神", value: "+16" },
       { label: "物攻", value: "+440" },
       { label: "魔防", value: "+30" },
     ])

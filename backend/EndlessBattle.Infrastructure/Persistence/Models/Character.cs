@@ -45,7 +45,7 @@ public partial class Character
 
     public int BaseAgi { get; set; }
 
-    public int BaseAu { get; set; }
+    public int BaseSpirit { get; set; }
 
     public int BaseBe { get; set; }
 

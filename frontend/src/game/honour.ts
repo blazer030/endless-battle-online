@@ -22,7 +22,7 @@ export type HonourCost = {
 export const honourExchangeKinds = ["mercenary", "item"] as const
 export type HonourExchangeKind = (typeof honourExchangeKinds)[number]
 
-export const honourRequirementStats = ["strength", "intelligence", "agility", "charisma"] as const
+export const honourRequirementStats = ["strength", "intelligence", "agility", "spirit"] as const
 export type HonourRequirementStat = (typeof honourRequirementStats)[number]
 
 // met：角色裸點是否達到（伺服器判斷）
@@ -265,7 +265,7 @@ const bonusOrder: (keyof StatBonus)[] = [
   "life",
   "vitality",
   "agility",
-  "charisma",
+  "spirit",
   "faith",
   "attack",
   "magicAttack",

@@ -67,10 +67,10 @@ const swordLabel = "鐵劍 +1，裝備中，精鍊上限 +3"
 const baseInventory = () =>
   forgeInventoryWith({ worn: [ironSword], bag: [redStone, greenStone, redStoneLevel3] })
 
-// 精鍊成功後：+2、加成多了魅力 +7，用掉一顆紅精鍊石
+// 精鍊成功後：+2、加成多了精神 +7，用掉一顆紅精鍊石
 const refinedInventory = () =>
   forgeInventoryWith({
-    worn: [{ ...ironSword, refineLevel: 2, refineBonus: bonusOf({ attack: 3, charisma: 7 }) }],
+    worn: [{ ...ironSword, refineLevel: 2, refineBonus: bonusOf({ attack: 3, spirit: 7 }) }],
     bag: [{ ...redStone, quantity: 3 }, greenStone, redStoneLevel3],
   })
 
@@ -89,8 +89,8 @@ test("RefineCard_ListsOnlyOwnedStonesOfTheNextLevel", async () => {
     .getAllByRole("button", { pressed: true })
     .concat(within(card()).getAllByRole("button", { pressed: false }))
   expect(stones.map((stone) => stone.textContent)).toEqual([
-    "紅精鍊石LV2魅力 +1～8持有 4",
-    "綠精鍊石LV2魅力 +1～8持有 2",
+    "紅精鍊石LV2精神 +1～8持有 4",
+    "綠精鍊石LV2精神 +1～8持有 2",
   ])
 })
 
@@ -160,8 +160,8 @@ test("Refine_SuccessShowsTheResultAndTheCardMovesOn", async () => {
 
   expect(result()).toHaveAccessibleName("精鍊成功")
   expect(within(result()).getByText("成")).toBeInTheDocument()
-  expect(rowValue("擲出")).toBe("魅力 +7")
-  expect(rowValue("加成合計")).toBe("物攻 +3、魅力 +7")
+  expect(rowValue("擲出")).toBe("精神 +7")
+  expect(rowValue("加成合計")).toBe("物攻 +3、精神 +7")
   expect(rowValue("用掉")).toBe("紅精鍊石LV2")
   // 全形空白在比對時會被當成一般空白
   expect(result()).toHaveTextContent("下一次 +2 → +3・成功率 71%")
@@ -203,7 +203,7 @@ test("Refine_FailureShowsTheBrokenStone", async () => {
 // 規格「Refine again until the maximum」：「再精鍊」照同樣的選擇再送；到上限時停用
 test("Refine_AgainRepeatsUntilTheMaximum", async () => {
   const maxed = forgeInventoryWith({
-    worn: [{ ...ironSword, refineLevel: 3, refineBonus: bonusOf({ attack: 3, charisma: 9 }) }],
+    worn: [{ ...ironSword, refineLevel: 3, refineBonus: bonusOf({ attack: 3, spirit: 9 }) }],
     bag: [redStoneLevel3],
   })
   const refine = vi

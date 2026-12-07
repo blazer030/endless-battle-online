@@ -85,7 +85,7 @@ public static class ContentFileJson
         ["life"] = ContentStat.Life,
         ["vit"] = ContentStat.Vitality,
         ["agi"] = ContentStat.Agility,
-        ["au"] = ContentStat.Charisma,
+        ["spirit"] = ContentStat.Spirit,
         ["be"] = ContentStat.Faith,
     };
 
