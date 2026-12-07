@@ -39,6 +39,8 @@ const toStats = (value: unknown, path: string): CharacterStats => {
     magicDamage: parseNumber(dto.magicDamage, `${path}.magicDamage`),
     physicalArmor: parseNumber(dto.physicalArmor, `${path}.physicalArmor`),
     magicArmor: parseNumber(dto.magicArmor, `${path}.magicArmor`),
+    hit: parseNumber(dto.hit, `${path}.hit`),
+    evasion: parseNumber(dto.evasion, `${path}.evasion`),
     maxHealthPoints: parseNumber(dto.maxHealthPoints, `${path}.maxHealthPoints`),
     maxManaPoints: parseNumber(dto.maxManaPoints, `${path}.maxManaPoints`),
   }

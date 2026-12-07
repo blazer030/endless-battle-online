@@ -142,18 +142,20 @@ describe("characterScreen", () => {
         magicDamage: 210,
         physicalArmor: 864,
         magicArmor: 302,
+        hit: 342,
+        evasion: 256,
         maxHealthPoints: 9640,
         maxManaPoints: 1205,
       },
     })
 
     expect(combatRows(character)).toEqual([
-      { label: "物攻", value: "1,128" },
-      { label: "魔攻", value: "210" },
-      { label: "物防", value: "864" },
-      { label: "魔防", value: "302" },
-      { label: "HP 上限", value: "9,640" },
-      { label: "SP 上限", value: "1,205" },
+      { label: "物理傷害", value: "1,128" },
+      { label: "魔法傷害", value: "210" },
+      { label: "命中", value: "342" },
+      { label: "物理護甲", value: "864" },
+      { label: "魔法護甲", value: "302" },
+      { label: "迴避", value: "256" },
     ])
   })
 

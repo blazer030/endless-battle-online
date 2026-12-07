@@ -15,6 +15,8 @@ export type DerivedStats = {
   readonly magicDamage: number
   readonly physicalArmor: number
   readonly magicArmor: number
+  readonly hit: number
+  readonly evasion: number
   readonly maxHealthPoints: number
   readonly maxManaPoints: number
 }

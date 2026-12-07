@@ -38,6 +38,8 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
     magicDamage: 11,
     physicalArmor: 10,
     magicArmor: 10,
+    hit: 11,
+    evasion: 11,
     maxHealthPoints: 325,
     maxManaPoints: 88,
   },

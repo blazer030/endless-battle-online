@@ -224,6 +224,38 @@ test("OpensOnTheAbilitiesPage", async () => {
   expect(screen.getByRole("tab", { name: "技能" })).toHaveAttribute("aria-selected", "true")
 })
 
+// 規格 Scenario「Battle values of a physical job」：三欄兩列，上攻下守，不列 HP、SP 上限
+test("AbilitiesPage_ShowsSixBattleValues", async () => {
+  const latest = makeCharacter({
+    ...warrior,
+    stats: {
+      ...warrior.stats,
+      physicalDamage: 1128,
+      magicDamage: 0,
+      physicalArmor: 864,
+      magicArmor: 302,
+      hit: 342,
+      evasion: 256,
+    },
+  })
+  await renderCharacter({
+    api: createCharacterApi({ getMyCharacter: vi.fn().mockResolvedValue(latest) }),
+  })
+
+  const section = screen.getByRole("heading", { name: "戰鬥數值" }).parentElement!
+  const cells = within(section)
+    .getAllByText(/./, { selector: ".character-combat" })
+    .map((cell) => cell.textContent)
+  expect(cells).toEqual([
+    "物理傷害1,128",
+    "魔法傷害0",
+    "命中342",
+    "物理護甲864",
+    "魔法護甲302",
+    "迴避256",
+  ])
+})
+
 // 「城鎮」返回；讀到的角色交回外層
 test("BackReturnsToTown", async () => {
   const latest = makeCharacter({ ...warrior, money: 99 })
@@ -444,9 +476,6 @@ test("StatShowsEffectiveValueWithoutBonus", async () => {
   await renderCharacter()
 
   expect(statRow("力量")).toHaveTextContent(/^力量430$/)
-  expect(within(abilities()).getByText("HP 上限").closest(".character-combat")).toHaveTextContent(
-    "9,640",
-  )
 })
 
 // 規格「Bonus list」：住宿第一、再來密藥，時間格式同城鎮

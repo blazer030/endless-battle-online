@@ -64,6 +64,8 @@ const serverStats: CharacterStats = {
   magicDamage: 9,
   physicalArmor: 6,
   magicArmor: 0,
+  hit: 12,
+  evasion: 12,
   maxHealthPoints: 412 + 100,
   maxManaPoints: 97,
 }

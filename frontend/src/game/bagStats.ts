@@ -49,6 +49,8 @@ const statsFrom = (
     magicDamage: bonus.magicAttack + effective.intelligence,
     physicalArmor: bonus.defense,
     magicArmor: bonus.magicDefense,
+    hit: effective.agility,
+    evasion: effective.agility,
     maxHealthPoints: baseMaxHealthPoints + bonus.maxHealthPoints,
     maxManaPoints: baseMaxManaPoints,
   }

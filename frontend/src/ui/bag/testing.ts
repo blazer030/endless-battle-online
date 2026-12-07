@@ -28,6 +28,8 @@ export const fighter = makeCharacter({
     magicDamage: 9,
     physicalArmor: 0,
     magicArmor: 0,
+    hit: 12,
+    evasion: 12,
     maxHealthPoints: 400,
     maxManaPoints: 76,
   },
