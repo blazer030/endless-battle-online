@@ -44,16 +44,48 @@ public class JsonGameContentTests
         Assert.Equal(StatBonus.Zero with { Strength = 40, Defense = 21, MaxHealthPoints = 1900 }, randomStone.Max);
     }
 
+    // 規格「Content files use complete names」：縮寫的舊鍵不相容，載入失敗並指出檔案與鍵
+    [Theory]
+    [InlineData("monsters.json", "\"physicalDamage\": 19", "\"at\": 19", "at")]
+    [InlineData("items.json", "\"strength\":", "\"str\":", "str")]
+    [InlineData("jobs.json", "\"healthPoints\":", "\"hp\":", "hp")]
+    [InlineData("monsters.json", "\"dropRarity\":", "\"topr\":", "topr")]
+    [InlineData("monsters.json", "\"encounterRate\":", "\"meet\":", "meet")]
+    public void Load_RejectsAbbreviatedKeys(string fileName, string completeKey, string abbreviatedKey, string key)
+    {
+        var directory = Directory.CreateTempSubdirectory("ebo-content-");
+        try
+        {
+            foreach (var file in Directory.GetFiles(ShippedContentDirectory, "*.json"))
+            {
+                File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
+            }
+
+            var path = Path.Combine(directory.FullName, fileName);
+            var text = File.ReadAllText(path);
+            var at = text.IndexOf(completeKey, StringComparison.Ordinal);
+            File.WriteAllText(path, at < 0 ? text : string.Concat(text.AsSpan(0, at), abbreviatedKey, text.AsSpan(at + completeKey.Length)));
+
+            var exception = Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName));
+            Assert.Contains(fileName, exception.Message);
+            Assert.Contains($"「{key}」", exception.Message);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private const string ValidMonster =
-        """{ "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 0 }""";
+        """{ "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 0, "placeId": 0 }""";
 
     private const string ValidMonsters = $$"""{ "monsters": [{{ValidMonster}}] }""";
 
     private const string ValidGrowth =
-        """{ "str": [2, 3], "smart": [0, 1], "agi": [1, 2], "spirit": [0, 1], "hp": [40, 60], "sp": [2, 4] }""";
+        """{ "strength": [2, 3], "intelligence": [0, 1], "agility": [1, 2], "spirit": [0, 1], "healthPoints": [40, 60], "manaPoints": [2, 4] }""";
 
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -84,24 +116,24 @@ public class JsonGameContentTests
     // 怪物數值範圍：hp、agi（命中公式的分母）必須大於 0，屬性 0～6，遇敵率 0～100，等級至少 1
     public static TheoryData<string, string> InvalidMonsterStats => new()
     {
-        { "\"hp\": 60", "\"hp\": 0" },
-        { "\"agi\": 9", "\"agi\": 0" },
+        { "\"healthPoints\": 60", "\"healthPoints\": 0" },
+        { "\"agility\": 9", "\"agility\": 0" },
         { "\"element\": 2", "\"element\": 7" },
         { "\"element\": 2", "\"element\": -1" },
-        { "\"meet\": 0", "\"meet\": 101" },
-        { "\"meet\": 0", "\"meet\": -1" },
+        { "\"encounterRate\": 0", "\"encounterRate\": 101" },
+        { "\"encounterRate\": 0", "\"encounterRate\": -1" },
         { "\"level\": 3", "\"level\": 0" },
     };
 
     public static TheoryData<string, string> InvalidJobs => new()
     {
         { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}} }] }""", "orphan" },
-        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }] }""", "rooted" },
-        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"str\": [2, 3]", "\"str\": [3, 2]")}}, "start": { "hp": 350, "sp": 60 } }] }""", "shrunk" },
-        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "hp": 350, "sp": 60 } }] }""", "gambler" },
+        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "rooted" },
+        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"strength\": [2, 3]", "\"strength\": [3, 2]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "shrunk" },
+        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "str", "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "gambler" },
         { $$"""{ "jobs": [{{ValidWarrior}}, {{ValidWarrior}}] }""", "warrior" },
         { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth}} }] }""", "rootless" },
-        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "hp": 350, "sp": 60 } }] }""", "drained" },
+        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "str", "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "drained" },
     };
 
     [Fact]
@@ -188,7 +220,7 @@ public class JsonGameContentTests
         """{ "items": [{ "id": "herb", "name": "藥草", "category": "Material", "price": 1, "shopLevel": 1, "shopSellable": false }] }""";
 
     private static string MonsterDropping(string itemId, int topr) =>
-        $$"""{ "monsters": [{{ValidMonster.Replace("\"meet\": 0", $"\"meet\": 0, \"drops\": [{{ \"itemId\": \"{itemId}\", \"topr\": {topr} }}]")}}] }""";
+        $$"""{ "monsters": [{{ValidMonster.Replace("\"encounterRate\": 0", $"\"encounterRate\": 0, \"drops\": [{{ \"itemId\": \"{itemId}\", \"dropRarity\": {topr} }}]")}}] }""";
 
     [Fact]
     public void Monster_RejectsUnknownDropItem() =>
@@ -196,7 +228,7 @@ public class JsonGameContentTests
 
     [Fact]
     public void Monster_RejectsDropWithToprBelowOne() =>
-        AssertLoadRejects(MonsterDropping("herb", 0), ValidJobs, "topr", itemsJson: HerbItems);
+        AssertLoadRejects(MonsterDropping("herb", 0), ValidJobs, "dropRarity", itemsJson: HerbItems);
 
     [Fact]
     public void Monster_RejectsUnknownPlace() =>
@@ -249,13 +281,13 @@ public class JsonGameContentTests
     // 規格「A removed key is refused」的魅力部分：au 改名 spirit 後，道具、職業、怪物裡再出現 au 就載入失敗並指出是哪一筆
     public static TheoryData<string, string, string, string> ContentWithTheKeyAu => new()
     {
-        { ValidMonster.Replace("\"agi\": 9,", "\"agi\": 9, \"au\": 6,"), ValidWarrior, ValidItem, "sprite" },
-        { ValidMonster, ValidWarrior.Replace("\"agi\": [1, 2],", "\"agi\": [1, 2], \"au\": [0, 1],"), ValidItem, "warrior" },
+        { ValidMonster.Replace("\"agility\": 9,", "\"agility\": 9, \"au\": 6,"), ValidWarrior, ValidItem, "sprite" },
+        { ValidMonster, ValidWarrior.Replace("\"agility\": [1, 2],", "\"agility\": [1, 2], \"au\": [0, 1],"), ValidItem, "warrior" },
         { ValidMonster, ValidWarrior.Replace("\"mainStat\": \"str\"", "\"mainStat\": \"au\""), ValidItem, "warrior" },
-        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"at\": 8 }", "\"bonus\": { \"at\": 8, \"au\": 3 }"), "blade" },
-        { ValidMonster, ValidWarrior, ValidItem.Replace("\"requires\": { \"str\": 10 }", "\"requires\": { \"au\": 10 }"), "blade" },
-        { ValidMonster, ValidWarrior, ValidRefineStone.Replace("\"at\": [1, 2]", "\"au\": [1, 2]"), "whetstone" },
-        { ValidMonster, ValidWarrior, ValidStone.Replace("\"fixed\": { \"at\": 5 }", "\"fixed\": { \"au\": 5 }"), "gem" },
+        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"physicalAttack\": 8 }", "\"bonus\": { \"physicalAttack\": 8, \"au\": 3 }"), "blade" },
+        { ValidMonster, ValidWarrior, ValidItem.Replace("\"requires\": { \"strength\": 10 }", "\"requires\": { \"au\": 10 }"), "blade" },
+        { ValidMonster, ValidWarrior, ValidRefineStone.Replace("\"physicalAttack\": [1, 2]", "\"au\": [1, 2]"), "whetstone" },
+        { ValidMonster, ValidWarrior, ValidStone.Replace("\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": { \"au\": 5 }"), "gem" },
     };
 
     [Theory]
@@ -266,15 +298,15 @@ public class JsonGameContentTests
     // 規格「A removed key is refused」：生命、體質、信仰（道具、職業、怪物）與技能的 vitality、faith、charisma 都載入失敗並指出是哪一筆
     public static TheoryData<string, string, string, string> ContentWithARemovedStatKey => new()
     {
-        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"at\": 8 }", "\"bonus\": { \"at\": 8, \"vit\": 3 }"), "blade" },
-        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"at\": 8 }", "\"bonus\": { \"life\": 2 }"), "blade" },
-        { ValidMonster, ValidWarrior, ValidRefineStone.Replace("\"at\": [1, 2]", "\"be\": [1, 2]"), "whetstone" },
-        { ValidMonster, ValidWarrior, ValidStone.Replace("\"fixed\": { \"at\": 5 }", "\"fixed\": { \"life\": 5 }"), "gem" },
-        { ValidMonster, ValidWarrior.Replace("\"agi\": [1, 2],", "\"agi\": [1, 2], \"life\": [1, 2],"), ValidItem, "warrior" },
-        { ValidMonster, ValidWarrior.Replace("\"agi\": [1, 2],", "\"agi\": [1, 2], \"be\": [0, 1],"), ValidItem, "warrior" },
+        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"physicalAttack\": 8 }", "\"bonus\": { \"physicalAttack\": 8, \"vit\": 3 }"), "blade" },
+        { ValidMonster, ValidWarrior, ValidItem.Replace("\"bonus\": { \"physicalAttack\": 8 }", "\"bonus\": { \"life\": 2 }"), "blade" },
+        { ValidMonster, ValidWarrior, ValidRefineStone.Replace("\"physicalAttack\": [1, 2]", "\"be\": [1, 2]"), "whetstone" },
+        { ValidMonster, ValidWarrior, ValidStone.Replace("\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": { \"life\": 5 }"), "gem" },
+        { ValidMonster, ValidWarrior.Replace("\"agility\": [1, 2],", "\"agility\": [1, 2], \"life\": [1, 2],"), ValidItem, "warrior" },
+        { ValidMonster, ValidWarrior.Replace("\"agility\": [1, 2],", "\"agility\": [1, 2], \"be\": [0, 1],"), ValidItem, "warrior" },
         { ValidMonster, ValidWarrior.Replace("\"mainStat\": \"str\"", "\"mainStat\": \"vit\""), ValidItem, "warrior" },
-        { ValidMonster.Replace("\"agi\": 9,", "\"agi\": 9, \"vit\": 7,"), ValidWarrior, ValidItem, "sprite" },
-        { ValidMonster.Replace("\"agi\": 9,", "\"agi\": 9, \"be\": 5,"), ValidWarrior, ValidItem, "sprite" },
+        { ValidMonster.Replace("\"agility\": 9,", "\"agility\": 9, \"vit\": 7,"), ValidWarrior, ValidItem, "sprite" },
+        { ValidMonster.Replace("\"agility\": 9,", "\"agility\": 9, \"be\": 5,"), ValidWarrior, ValidItem, "sprite" },
     };
 
     [Theory]
@@ -300,7 +332,7 @@ public class JsonGameContentTests
 
     [Fact]
     public void Job_WithoutStartingValues_FailsToLoad() =>
-        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"start\": { \"hp\": 350, \"sp\": 60 }", "")}}] }""", "warrior");
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"start\": { \"healthPoints\": 350, \"manaPoints\": 60 }", "")}}] }""", "warrior");
 
     [Fact]
     public void Job_WithoutMainStat_FailsToLoad() =>
@@ -312,11 +344,11 @@ public class JsonGameContentTests
 
     [Fact]
     public void Job_WithoutHealthGrowth_FailsToLoad() =>
-        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"hp\": [40, 60]", "")}}] }""", "warrior");
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"healthPoints\": [40, 60]", "")}}] }""", "warrior");
 
     [Fact]
     public void Job_WithoutManaGrowth_FailsToLoad() =>
-        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"sp\": [2, 4]", "")}}] }""", "warrior");
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior.Replace(", \"manaPoints\": [2, 4]", "")}}] }""", "warrior");
 
     private static void AssertSkillsRejected(string skills, string offendingText) =>
         AssertLoadRejects(ValidMonsters, ValidJobs, offendingText, $$"""{ "skills": [{{skills}}] }""");
@@ -947,19 +979,19 @@ public class JsonGameContentTests
     }
 
     private const string ValidItem =
-        """{ "id": "blade", "name": "刃", "category": "Weapon", "bonus": { "at": 8 }, "requires": { "str": 10 }, "holes": 1, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": true }""";
+        """{ "id": "blade", "name": "刃", "category": "Weapon", "bonus": { "physicalAttack": 8 }, "requires": { "strength": 10 }, "holes": 1, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": true }""";
 
     private const string ValidOre =
         """{ "id": "ore", "name": "礦", "category": "Material", "price": 10, "shopLevel": 1, "shopSellable": false }""";
 
     private const string ValidSupply =
-        """{ "id": "tonic", "name": "藥", "category": "Consumable", "consumable": "Supply", "supplyHp": 50, "supplySp": 25, "price": 20, "shopLevel": 1, "shopSellable": true }""";
+        """{ "id": "tonic", "name": "藥", "category": "Consumable", "consumable": "Supply", "supplyHealthPoints": 50, "supplyManaPoints": 25, "price": 20, "shopLevel": 1, "shopSellable": true }""";
 
     private const string ValidRefineStone =
-        """{ "id": "whetstone", "name": "石", "category": "RefineStone", "price": 100, "shopLevel": 1, "shopSellable": false, "refine": { "level": 1, "kind": 1, "at": [1, 2] } }""";
+        """{ "id": "whetstone", "name": "石", "category": "RefineStone", "price": 100, "shopLevel": 1, "shopSellable": false, "refine": { "level": 1, "kind": 1, "physicalAttack": [1, 2] } }""";
 
     private const string ValidStone =
-        """{ "id": "gem", "name": "晶", "category": "Stone", "price": 2000, "shopLevel": 1, "shopSellable": false, "stone": { "random": false, "fixed": { "at": 5 } } }""";
+        """{ "id": "gem", "name": "晶", "category": "Stone", "price": 2000, "shopLevel": 1, "shopSellable": false, "stone": { "random": false, "fixed": { "physicalAttack": 5 } } }""";
 
     private const string ValidRecipe =
         """{ "id": "forge", "resultItemId": "blade", "resultQuantity": 1, "materials": [{ "itemId": "ore", "quantity": 3 }], "successRate": 70 }""";
@@ -1024,8 +1056,8 @@ public class JsonGameContentTests
     }
 
     [Theory]
-    [InlineData("\"supplyHp\": 50")]
-    [InlineData("\"supplySp\": 25")]
+    [InlineData("\"supplyHealthPoints\": 50")]
+    [InlineData("\"supplyManaPoints\": 25")]
     [InlineData("\"amount\": 5")]
     [InlineData("\"consumable\": \"Supply\"")]
     public void Items_RejectEquipmentWithSupply(string field)
@@ -1084,34 +1116,34 @@ public class JsonGameContentTests
         { ValidItem, "\"price\": 200", "\"price\": -1", "price" },
         { ValidItem, "\"holes\": 1", "\"element\": 7, \"holes\": 1", "element" },
         { ValidItem, "\"holes\": 1", "\"jobId\": \"nobody\", \"holes\": 1", "nobody" },
-        { ValidItem, "\"holes\": 1", "\"refine\": { \"level\": 1, \"kind\": 1, \"at\": [1, 2] }, \"holes\": 1", "裝備" },
-        { ValidItem, "\"holes\": 1", "\"stone\": { \"random\": false, \"fixed\": { \"at\": 5 } }, \"holes\": 1", "裝備" },
-        { ValidSupply, "\"price\": 20", "\"requires\": { \"str\": 10 }, \"price\": 20", "需求" },
-        { ValidSupply, "\"price\": 20", "\"bonus\": { \"at\": 5 }, \"price\": 20", "bonus" },
+        { ValidItem, "\"holes\": 1", "\"refine\": { \"level\": 1, \"kind\": 1, \"physicalAttack\": [1, 2] }, \"holes\": 1", "裝備" },
+        { ValidItem, "\"holes\": 1", "\"stone\": { \"random\": false, \"fixed\": { \"physicalAttack\": 5 } }, \"holes\": 1", "裝備" },
+        { ValidSupply, "\"price\": 20", "\"requires\": { \"strength\": 10 }, \"price\": 20", "需求" },
+        { ValidSupply, "\"price\": 20", "\"bonus\": { \"physicalAttack\": 5 }, \"price\": 20", "bonus" },
         { ValidSupply, "\"price\": 20", "\"holes\": 1, \"price\": 20", "holes" },
         { ValidSupply, "\"price\": 20", "\"refineMax\": 3, \"price\": 20", "refineMax" },
         { ValidSupply, "\"consumable\": \"Supply\"", "\"consumable\": \"None\"", "consumable" },
-        { ValidSupply, "\"supplyHp\": 50, \"supplySp\": 25", "\"supplyHp\": 0, \"supplySp\": 0", "supply" },
+        { ValidSupply, "\"supplyHealthPoints\": 50, \"supplyManaPoints\": 25", "\"supplyHealthPoints\": 0, \"supplyManaPoints\": 0", "supply" },
         { ValidSupply, "\"consumable\": \"Supply\"", "\"consumable\": \"StatPotion\"", "bonus" },
         { ValidSupply, "\"consumable\": \"Supply\"", "\"consumable\": \"BagExpansion\"", "amount" },
-        { ValidOre, "\"price\": 10", "\"consumable\": \"Supply\", \"supplyHp\": 50, \"price\": 10", "consumable" },
-        { ValidOre, "\"price\": 10", "\"refine\": { \"level\": 1, \"kind\": 1, \"at\": [1, 2] }, \"price\": 10", "refine" },
-        { ValidOre, "\"price\": 10", "\"stone\": { \"random\": false, \"fixed\": { \"at\": 5 } }, \"price\": 10", "stone" },
+        { ValidOre, "\"price\": 10", "\"consumable\": \"Supply\", \"supplyHealthPoints\": 50, \"price\": 10", "consumable" },
+        { ValidOre, "\"price\": 10", "\"refine\": { \"level\": 1, \"kind\": 1, \"physicalAttack\": [1, 2] }, \"price\": 10", "refine" },
+        { ValidOre, "\"price\": 10", "\"stone\": { \"random\": false, \"fixed\": { \"physicalAttack\": 5 } }, \"price\": 10", "stone" },
         { ValidRefineStone, "\"level\": 1", "\"level\": 0", "level" },
         { ValidRefineStone, "\"level\": 1", "\"level\": 11", "level" },
         { ValidRefineStone, "\"kind\": 1", "\"kind\": 0", "kind" },
         { ValidRefineStone, "\"kind\": 1", "\"kind\": 19", "kind" },
-        { ValidRefineStone, "\"at\": [1, 2]", "\"at\": [3, 2]", "範圍" },
-        { ValidRefineStone, "\"at\": [1, 2]", "\"at\": [-1, 2]", "範圍" },
-        { ValidRefineStone, ", \"refine\": { \"level\": 1, \"kind\": 1, \"at\": [1, 2] }", "", "refine" },
-        { ValidStone, ", \"stone\": { \"random\": false, \"fixed\": { \"at\": 5 } }", "", "stone" },
-        { ValidStone, "\"fixed\": { \"at\": 5 }", "\"fixed\": {}", "fixed" },
-        { ValidStone, "\"random\": false, \"fixed\": { \"at\": 5 }", "\"random\": true, \"min\": { \"at\": 1 }", "min" },
-        { ValidStone, "\"random\": false, \"fixed\": { \"at\": 5 }", "\"random\": true, \"min\": { \"at\": 6 }, \"max\": { \"at\": 5 }", "min" },
-        { ValidStone, "\"fixed\": { \"at\": 5 }", "\"fixed\": { \"at\": 5 }, \"min\": { \"at\": 1 }", "min" },
-        { ValidStone, "\"random\": false", "\"random\": true, \"min\": { \"at\": 1 }, \"max\": { \"at\": 5 }", "fixed" },
-        { ValidRefineStone, ", \"at\": [1, 2]", "", "至少" },
-        { ValidOre, "\"price\": 10", "\"supplyHp\": 50, \"price\": 10", "supplyHp" },
+        { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"physicalAttack\": [3, 2]", "範圍" },
+        { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"physicalAttack\": [-1, 2]", "範圍" },
+        { ValidRefineStone, ", \"refine\": { \"level\": 1, \"kind\": 1, \"physicalAttack\": [1, 2] }", "", "refine" },
+        { ValidStone, ", \"stone\": { \"random\": false, \"fixed\": { \"physicalAttack\": 5 } }", "", "stone" },
+        { ValidStone, "\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": {}", "fixed" },
+        { ValidStone, "\"random\": false, \"fixed\": { \"physicalAttack\": 5 }", "\"random\": true, \"min\": { \"physicalAttack\": 1 }", "min" },
+        { ValidStone, "\"random\": false, \"fixed\": { \"physicalAttack\": 5 }", "\"random\": true, \"min\": { \"physicalAttack\": 6 }, \"max\": { \"physicalAttack\": 5 }", "min" },
+        { ValidStone, "\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": { \"physicalAttack\": 5 }, \"min\": { \"physicalAttack\": 1 }", "min" },
+        { ValidStone, "\"random\": false", "\"random\": true, \"min\": { \"physicalAttack\": 1 }, \"max\": { \"physicalAttack\": 5 }", "fixed" },
+        { ValidRefineStone, ", \"physicalAttack\": [1, 2]", "", "至少" },
+        { ValidOre, "\"price\": 10", "\"supplyHealthPoints\": 50, \"price\": 10", "supplyHealthPoints" },
         { ValidSupply, "\"price\": 20", "\"amount\": 5, \"price\": 20", "amount" },
         { ValidOre, "\"price\": 10", "\"jobId\": \"warrior\", \"price\": 10", "jobId" },
     };
@@ -1200,9 +1232,9 @@ public class JsonGameContentTests
 
     private const string MissionMonsters = """
         { "monsters": [
-          { "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 1, "subPlaces": [1] },
-          { "id": "chief", "name": "首領", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 60, "placeId": 1, "subPlaces": [1], "missionId": "chief-hunt" },
-          { "id": "puff", "name": "絨球", "level": 1, "hp": 59, "sp": 12, "at": 16, "mat": 6, "df": 6, "mdf": 3, "agi": 7, "spirit": 5, "element": 0, "jobExp": 10, "meet": 95, "placeId": 0 }] }
+          { "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 0, "placeId": 1, "subPlaces": [1] },
+          { "id": "chief", "name": "首領", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 60, "placeId": 1, "subPlaces": [1], "missionId": "chief-hunt" },
+          { "id": "puff", "name": "絨球", "level": 1, "healthPoints": 59, "manaPoints": 12, "physicalDamage": 16, "magicDamage": 6, "physicalArmor": 6, "magicArmor": 3, "agility": 7, "spirit": 5, "element": 0, "jobExperience": 10, "encounterRate": 95, "placeId": 0 }] }
         """;
 
     private const string NoJobSkills = """{ "jobSkills": [] }""";
@@ -1369,7 +1401,7 @@ public class JsonGameContentTests
 
     // chief-hunt 以 chief 為擊殺目標；把 chief 改成數值全 0 的 NPC
     private static string ChiefAsNpc(string extra = "") =>
-        Regex.Replace(MissionMonsters, "\"id\": \"chief\",.*?\"meet\"", $"\"id\": \"chief\", \"name\": \"首領\", \"level\": 0, \"hp\": 0, \"sp\": 0, \"at\": 0, \"mat\": 0, \"df\": 0, \"mdf\": 0, \"agi\": 0, \"spirit\": 0, \"element\": 0, \"jobExp\": 0, \"npc\": true, {extra}\"meet\"");
+        Regex.Replace(MissionMonsters, "\"id\": \"chief\",.*?\"encounterRate\"", $"\"id\": \"chief\", \"name\": \"首領\", \"level\": 0, \"healthPoints\": 0, \"manaPoints\": 0, \"physicalDamage\": 0, \"magicDamage\": 0, \"physicalArmor\": 0, \"magicArmor\": 0, \"agility\": 0, \"spirit\": 0, \"element\": 0, \"jobExperience\": 0, \"npc\": true, {extra}\"encounterRate\"");
 
     [Fact]
     public void Npc_LoadsWithZeroStats()
@@ -1408,7 +1440,7 @@ public class JsonGameContentTests
     [Fact]
     public void Npc_RejectsDrops()
     {
-        var monsters = ChiefAsNpc("\"drops\": [{ \"itemId\": \"herb\", \"topr\": 5 }], ");
+        var monsters = ChiefAsNpc("\"drops\": [{ \"itemId\": \"herb\", \"dropRarity\": 5 }], ");
 
         Assert.Contains("chief", MissionRejection(ValidMissionList, monsters));
     }
@@ -1700,9 +1732,9 @@ public class JsonGameContentTests
     {
         const string monsters = """
             { "monsters": [
-              { "id": "sprite", "name": "雪精", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 1, "subPlaces": [1] },
-              { "id": "wraith", "name": "亡靈", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 0, "placeId": 3, "subPlaces": [1] },
-              { "id": "chief", "name": "首領", "level": 3, "hp": 60, "sp": 10, "at": 14, "mat": 8, "df": 6, "mdf": 4, "agi": 9, "spirit": 6, "element": 2, "jobExp": 12, "meet": 60, "placeId": 2, "missionId": "cave-hunt" }] }
+              { "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 0, "placeId": 1, "subPlaces": [1] },
+              { "id": "wraith", "name": "亡靈", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 0, "placeId": 3, "subPlaces": [1] },
+              { "id": "chief", "name": "首領", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 60, "placeId": 2, "missionId": "cave-hunt" }] }
             """;
         const string missions =
             """{ "id": "cave-hunt", "giver": "隊長", "title": "洞", "level": 1, "placeId": 2, "kills": [{ "monsterId": "chief", "count": 1 }] }""";
@@ -1818,7 +1850,7 @@ public class JsonGameContentTests
     private const string ValidRefineBox =
         """{ "id": "casket", "name": "盒", "category": "Consumable", "consumable": "RefineBox", "amount": 1, "price": 1500, "shopLevel": 1, "shopSellable": false }""";
 
-    private static string ClassOneStone => Replace(ValidStone, "\"fixed\": { \"at\": 5 }", "\"fixed\": { \"at\": 5 }, \"boxClass\": 1");
+    private static string ClassOneStone => Replace(ValidStone, "\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": { \"physicalAttack\": 5 }, \"boxClass\": 1");
 
     // 魔石寶箱至少要有一顆 boxClass 1 的魔石；amount 1～3；boxClass 0～3
     [Fact]
@@ -1846,12 +1878,12 @@ public class JsonGameContentTests
     // 捕捉道具只用 amount（倍率）；勳章不是消耗品，其餘規則同材料
     public static TheoryData<string, string, string, string> InvalidCompanionItems => new()
     {
-        { ValidCapture, "\"amount\": 2", "\"amount\": 2, \"supplyHp\": 10", "supplyHp" },
-        { ValidCapture, "\"amount\": 2", "\"amount\": 2, \"bonus\": { \"at\": 1 }", "bonus" },
+        { ValidCapture, "\"amount\": 2", "\"amount\": 2, \"supplyHealthPoints\": 10", "supplyHealthPoints" },
+        { ValidCapture, "\"amount\": 2", "\"amount\": 2, \"bonus\": { \"physicalAttack\": 1 }", "bonus" },
         { ValidCapture, "\"category\": \"Consumable\"", "\"category\": \"Material\"", "consumable" },
         { ValidMedal, "\"price\": 0", "\"consumable\": \"Capture\", \"amount\": 1, \"price\": 0", "consumable" },
         { ValidMedal, "\"price\": 0", "\"holes\": 1, \"price\": 0", "holes" },
-        { ValidMedal, "\"price\": 0", "\"requires\": { \"str\": 1 }, \"price\": 0", "需求" },
+        { ValidMedal, "\"price\": 0", "\"requires\": { \"strength\": 1 }, \"price\": 0", "需求" },
     };
 
     [Theory]
@@ -1865,10 +1897,10 @@ public class JsonGameContentTests
     }
 
     private const string ValidMercenary =
-        """{ "id": "hireling", "name": "僱傭兵", "price": 100, "fights": 3, "moneyPercent": 50, "dropPercent": 100, "expPercent": 50, "deathCost": 2 }""";
+        """{ "id": "hireling", "name": "僱傭兵", "price": 100, "fights": 3, "moneyPercent": 50, "dropPercent": 100, "experiencePercent": 50, "deathCost": 2 }""";
 
     private const string ValidHonourMercenary =
-        """{ "id": "veteran", "name": "老兵", "price": null, "fights": 5, "moneyPercent": 100, "dropPercent": 100, "expPercent": 100, "deathCost": 1 }""";
+        """{ "id": "veteran", "name": "老兵", "price": null, "fights": 5, "moneyPercent": 100, "dropPercent": 100, "experiencePercent": 100, "deathCost": 1 }""";
 
     private const string ValidItemExchange =
         """{ "id": "swap-ore", "itemId": "ore", "quantity": 1, "cost": [{ "itemId": "badge", "quantity": 2 }] }""";
@@ -1976,7 +2008,7 @@ public class JsonGameContentTests
         { "mercenaries", "\"price\": 100", "\"price\": 0", "hireling", "price" },
         { "mercenaries", "\"fights\": 3", "\"fights\": 0", "hireling", "fights" },
         { "mercenaries", "\"moneyPercent\": 50, \"dropPercent\": 100", "\"moneyPercent\": 50, \"dropPercent\": 0", "hireling", "dropPercent" },
-        { "mercenaries", "\"expPercent\": 50", "\"expPercent\": 101", "hireling", "expPercent" },
+        { "mercenaries", "\"experiencePercent\": 50", "\"experiencePercent\": 101", "hireling", "experiencePercent" },
         { "mercenaries", "\"deathCost\": 2", "\"deathCost\": 0", "hireling", "deathCost" },
         { "exchanges", "\"id\": \"swap-ore\"", "\"id\": \"\"", "兌換 id", "空" },
         { "exchanges", "\"id\": \"swap-ore\"", $"\"id\": \"{new string('x', 33)}\"", new string('x', 33), "32" },
@@ -2192,7 +2224,7 @@ public class JsonGameContentTests
     [InlineData("\"kind\": \"Exp\"", "\"kind\": \"Luck\"", "kind")]
     [InlineData("\"kind\": \"Exp\"", "\"kind\": \"Experience\"", "kind")]
     [InlineData(", \"elixir\": { \"kind\": \"Exp\", \"multiplier\": 1.5, \"seconds\": 3600 }", "", "elixir")]
-    [InlineData("\"consumable\": \"Elixir\"", "\"consumable\": \"StatPotion\", \"bonus\": { \"str\": 1 }", "elixir")]
+    [InlineData("\"consumable\": \"Elixir\"", "\"consumable\": \"StatPotion\", \"bonus\": { \"strength\": 1 }", "elixir")]
     public void Items_RejectElixirMultiplierOutOfRange(string validField, string invalidField, string expected)
     {
         var message = ItemRejection($"{ValidItemList}, {Replace(ValidElixir, validField, invalidField)}");

@@ -57,8 +57,11 @@ public static class ContentFileJson
         return ReadEntries<TEntry>(entries, fileName);
     }
 
-    public static JsonObject ParseRoot(string fileText, string fileName) =>
-        JsonNode.Parse(fileText) as JsonObject ?? throw new GameContentException($"內容檔的最外層必須是物件：{fileName}");
+    public static JsonObject ParseRoot(string fileText, string fileName)
+    {
+        AbbreviatedContentKeys.Reject(fileText, fileName);
+        return JsonNode.Parse(fileText) as JsonObject ?? throw new GameContentException($"內容檔的最外層必須是物件：{fileName}");
+    }
 
     public static IReadOnlyList<TEntry> ReadEntries<TEntry>(JsonArray entries, string fileName)
     {

@@ -198,8 +198,8 @@ public class AdventureServiceTests
             }),
             ("monsters.json", monsters => NodeOf(monsters, "test-sprite")["drops"] = JsonNode.Parse(
                 """
-                [{"itemId": "test-iron-ore", "topr": 1}, {"itemId": "test-mushroom", "topr": 1}, {"itemId": "test-iron-ore", "topr": 1},
-                 {"itemId": "test-mushroom", "topr": 1}, {"itemId": "test-sting", "topr": 1}]
+                [{"itemId": "test-iron-ore", "dropRarity": 1}, {"itemId": "test-mushroom", "dropRarity": 1}, {"itemId": "test-iron-ore", "dropRarity": 1},
+                 {"itemId": "test-mushroom", "dropRarity": 1}, {"itemId": "test-sting", "dropRarity": 1}]
                 """)));
         var character = await AddCharacterAsync();
         await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-iron-ore", 97), CancellationToken);
@@ -257,7 +257,7 @@ public class AdventureServiceTests
             NodeOf(monsters, "test-sprite")["name"] = "飛兔";
             var chief = NodeOf(monsters, "test-sprite-chief");
             chief["name"] = "史萊姆";
-            chief["meet"] = 0;
+            chief["encounterRate"] = 0;
             monsters.Remove(chief);
             monsters.Insert(0, chief);
         }));
@@ -552,9 +552,9 @@ public class AdventureServiceTests
         var content = ContentWith(("monsters.json", monsters =>
         {
             var sprite = NodeOf(monsters, "test-sprite");
-            (sprite["level"], sprite["hp"], sprite["sp"], sprite["at"], sprite["mat"], sprite["df"]) = (5, 60, 5, 40, 0, 1000);
-            (sprite["mdf"], sprite["agi"], sprite["spirit"], sprite["element"]) = (1, 12, 10, 0);
-        }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["df"] = 1000 }));
+            (sprite["level"], sprite["healthPoints"], sprite["manaPoints"], sprite["physicalDamage"], sprite["magicDamage"], sprite["physicalArmor"]) = (5, 60, 5, 40, 0, 1000);
+            (sprite["magicArmor"], sprite["agility"], sprite["spirit"], sprite["element"]) = (1, 12, 10, 0);
+        }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["physicalArmor"] = 1000 }));
         var character = await AddCharacterAsync();
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, await AddToBagAsync(character, "test-armor"), null, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(31));

@@ -554,17 +554,17 @@ public sealed class JsonGameContent : IGameContent
 
             if (drop.Topr < 1)
             {
-                throw new GameContentException($"怪物 {monster.Id} 的掉落 {drop.ItemId} 的 topr 必須至少 1");
+                throw new GameContentException($"怪物 {monster.Id} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
             }
         }
     }
 
     private static void ValidateMonster(MonsterDefinition monster, Dictionary<int, PlaceDefinition> places)
     {
-        // agi 是命中公式的分母；NPC 不會進入戰鬥
+        // 敏捷是命中公式的分母；NPC 不會進入戰鬥
         if (!monster.Npc && (monster.HealthPoints <= 0 || monster.Agility <= 0))
         {
-            throw new GameContentException($"怪物 {monster.Id} 的 hp 與 agi 必須大於 0");
+            throw new GameContentException($"怪物 {monster.Id} 的 healthPoints 與 agility 必須大於 0");
         }
 
         if (!monster.Npc && monster.Level < 1)
@@ -579,7 +579,7 @@ public sealed class JsonGameContent : IGameContent
 
         if (monster.Meet is < 0 or > MaximumMeet)
         {
-            throw new GameContentException($"怪物 {monster.Id} 的 meet 必須在 0～{MaximumMeet}");
+            throw new GameContentException($"怪物 {monster.Id} 的 encounterRate 必須在 0～{MaximumMeet}");
         }
 
         if (monster.SubPlaces.Any(subPlace => subPlace is < 1 or > SubPlacesPerPlace)
@@ -766,7 +766,7 @@ public sealed class JsonGameContent : IGameContent
         {
             Require(item.Consumable == ConsumableKind.None && item.SupplyHealthPoints == 0 && item.SupplyManaPoints == 0 && item.Amount == 0
                     && item.Refine is null && item.Stone is null && item.Key is null && item.Elixir is null,
-                $"裝備 {id} 不能有 consumable、supplyHp、supplySp、amount、refine、stone、key、elixir");
+                $"裝備 {id} 不能有 consumable、supplyHealthPoints、supplyManaPoints、amount、refine、stone、key、elixir");
             return;
         }
 
@@ -790,7 +790,7 @@ public sealed class JsonGameContent : IGameContent
         if (item.Consumable == ConsumableKind.Supply)
         {
             Require(item.SupplyHealthPoints >= 0 && item.SupplyManaPoints >= 0 && item.SupplyHealthPoints + item.SupplyManaPoints > 0,
-                $"補給品 {id} 的 supplyHp、supplySp 不可為負，且至少一項大於 0");
+                $"補給品 {id} 的 supplyHealthPoints、supplyManaPoints 不可為負，且至少一項大於 0");
         }
         else if (item.Consumable == ConsumableKind.StatPotion)
         {
@@ -805,7 +805,7 @@ public sealed class JsonGameContent : IGameContent
         }
 
         Require(item.Consumable == ConsumableKind.Supply || (item.SupplyHealthPoints == 0 && item.SupplyManaPoints == 0),
-            $"道具 {id} 不是補給品，supplyHp 與 supplySp 必須為 0");
+            $"道具 {id} 不是補給品，supplyHealthPoints 與 supplyManaPoints 必須為 0");
         Require(usesAmount || item.Amount == 0, $"道具 {id} 的 amount 只用於擴充、捕捉道具、寶箱、寵物蛋、心得書與經驗膠囊");
         Require(item.Consumable == ConsumableKind.StatPotion || item.Bonus == StatBonus.Zero,
             $"道具 {id} 不能有 bonus（只有能力藥水可以）");
@@ -1246,7 +1246,7 @@ public sealed class JsonGameContent : IGameContent
         Require(mercenary.Fights >= 1, "的 fights 必須至少 1");
         (string Field, int Value)[] percents =
         [
-            ("moneyPercent", mercenary.MoneyPercent), ("dropPercent", mercenary.DropPercent), ("expPercent", mercenary.ExperiencePercent),
+            ("moneyPercent", mercenary.MoneyPercent), ("dropPercent", mercenary.DropPercent), ("experiencePercent", mercenary.ExperiencePercent),
         ];
         foreach (var (field, value) in percents)
         {
@@ -1292,7 +1292,7 @@ public sealed class JsonGameContent : IGameContent
     }
 
     private static MercenaryDefinition ToMercenaryDefinition(MercenaryEntry entry) =>
-        new(entry.Id ?? "", entry.Name ?? "", entry.Price, entry.Fights, entry.MoneyPercent, entry.DropPercent, entry.ExpPercent,
+        new(entry.Id ?? "", entry.Name ?? "", entry.Price, entry.Fights, entry.MoneyPercent, entry.DropPercent, entry.ExperiencePercent,
             entry.DeathCost);
 
     private static InnDefinition ToInn(InnFile file)
@@ -1366,23 +1366,23 @@ public sealed class JsonGameContent : IGameContent
             entry.Id,
             entry.Name,
             entry.Level,
-            entry.Hp,
-            entry.Sp,
-            entry.At,
-            entry.Mat,
-            entry.Df,
-            entry.Mdf,
-            entry.Agi,
+            entry.HealthPoints,
+            entry.ManaPoints,
+            entry.PhysicalDamage,
+            entry.MagicDamage,
+            entry.PhysicalArmor,
+            entry.MagicArmor,
+            entry.Agility,
             entry.Spirit,
             entry.Element,
-            entry.JobExp,
-            entry.Meet,
+            entry.JobExperience,
+            entry.EncounterRate,
             entry.PlaceId,
             entry.SubPlaces,
-            entry.Drops,
+            entry.Drops?.Select(drop => new DropEntry(drop.ItemId, drop.DropRarity)).ToList(),
             entry.MissionId,
-            entry.Str,
-            entry.Smart)
+            entry.Strength,
+            entry.Intelligence)
         {
             Npc = entry.Npc,
             NpcMessage = entry.NpcMessage,
@@ -1514,7 +1514,7 @@ public sealed class JsonGameContent : IGameContent
         var mainStat = entry.MainStat is { } mainCode && BaseStatsByCode.TryGetValue(mainCode, out var main)
             ? main
             : throw new GameContentException($"職業 {entry.Id} 的主能力必須是能力值代碼：{entry.MainStat}");
-        if (entry.Tier == 1 && entry.Start is not { Hp: not null, Sp: not null })
+        if (entry.Tier == 1 && entry.Start is not { HealthPoints: not null, ManaPoints: not null })
         {
             throw new GameContentException($"初階職業 {entry.Id} 必須有起始 HP、SP（start）");
         }
@@ -1529,13 +1529,13 @@ public sealed class JsonGameContent : IGameContent
             entry.StatRequirements.Select(requirement => new StatRequirement(ToBaseStat(requirement.Stat), requirement.Minimum)).ToList(),
             mainStat,
             new JobGrowth(
-                ToRange(growth.Str),
-                ToRange(growth.Smart),
-                ToRange(growth.Agi),
+                ToRange(growth.Strength),
+                ToRange(growth.Intelligence),
+                ToRange(growth.Agility),
                 ToRange(growth.Spirit),
-                ToRange(growth.Hp),
-                ToRange(growth.Sp)),
-            entry.Start is { Hp: { } hp, Sp: { } sp } ? new JobStartingValues(hp, sp) : null);
+                ToRange(growth.HealthPoints),
+                ToRange(growth.ManaPoints)),
+            entry.Start is { HealthPoints: { } health, ManaPoints: { } mana } ? new JobStartingValues(health, mana) : null);
     }
 
     private static ItemDefinition ToItemDefinition(ItemEntry entry)
@@ -1556,8 +1556,8 @@ public sealed class JsonGameContent : IGameContent
         var refine = entry.Refine is { } spec
             ? new RefineStoneSpec(
                 spec.Level, spec.Kind,
-                ToRange(spec.At), ToRange(spec.Mat), ToRange(spec.Df), ToRange(spec.Mdf),
-                ToRange(spec.Str), ToRange(spec.Smart), ToRange(spec.Agi), ToRange(spec.Spirit), ToRange(spec.HpMax))
+                ToRange(spec.PhysicalAttack), ToRange(spec.MagicAttack), ToRange(spec.PhysicalArmor), ToRange(spec.MagicArmor),
+                ToRange(spec.Strength), ToRange(spec.Intelligence), ToRange(spec.Agility), ToRange(spec.Spirit), ToRange(spec.MaxHealthPoints))
             : null;
         var stone = entry.Stone is { } stoneEntry
             ? new StoneSpec(
@@ -1570,8 +1570,8 @@ public sealed class JsonGameContent : IGameContent
             ParseEnum<ItemCategory>(entry.Category, "category"),
             ParseEnum<ConsumableKind>(entry.Consumable ?? nameof(ConsumableKind.None), "consumable"),
             entry.Bonus?.ToDomain() ?? StatBonus.Zero,
-            entry.SupplyHp,
-            entry.SupplySp,
+            entry.SupplyHealthPoints,
+            entry.SupplyManaPoints,
             entry.Amount,
             entry.Requires?.ToDomain() ?? EquipmentRequirement.None,
             entry.JobId,
@@ -1601,37 +1601,42 @@ public sealed class JsonGameContent : IGameContent
             entry.Materials.Select(material => (material.ItemId, material.Quantity)).ToList(),
             entry.SuccessRate) { RequiredMissionId = entry.RequiredMissionId };
 
-    private static T Read<T>(string path) =>
-        JsonSerializer.Deserialize<T>(File.ReadAllText(path), SerializerOptions)
-        ?? throw new GameContentException($"內容檔是空的：{path}");
+    private static T Read<T>(string path)
+    {
+        var text = File.ReadAllText(path);
+        AbbreviatedContentKeys.Reject(text, Path.GetFileName(path));
+        return JsonSerializer.Deserialize<T>(text, SerializerOptions) ?? throw new GameContentException($"內容檔是空的：{path}");
+    }
 
     // 逐筆讀成 JsonElement，才能分辨 placeId 是漏寫還是寫 0
     private sealed record MonsterFile(IReadOnlyList<JsonElement> Monsters);
 
-    // 省略的能力為 0；Str、Smart 只給技能條件比較用
+    // 省略的能力為 0；Strength、Intelligence 只給技能條件比較用
     private sealed record MonsterEntry(
         string Id,
         string Name,
         int Level,
-        int Hp,
-        int Sp,
-        int At,
-        int Mat,
-        int Df,
-        int Mdf,
-        int Agi,
+        int HealthPoints,
+        int ManaPoints,
+        int PhysicalDamage,
+        int MagicDamage,
+        int PhysicalArmor,
+        int MagicArmor,
+        int Agility,
         int Spirit,
         int Element,
-        long JobExp,
-        int Meet,
+        long JobExperience,
+        int EncounterRate,
         int PlaceId,
         IReadOnlyList<int>? SubPlaces,
-        IReadOnlyList<DropEntry>? Drops,
+        IReadOnlyList<DropContentEntry>? Drops,
         string? MissionId,
-        int Str,
-        int Smart,
+        int Strength,
+        int Intelligence,
         bool Npc,
         string? NpcMessage) : StatKeysEntry;
+
+    private sealed record DropContentEntry(string ItemId, int DropRarity);
 
     private sealed record WorldFile(
         int StartingPlaceId, int? StartingSubPlace, IReadOnlyList<AreaEntry> Areas, IReadOnlyList<PlaceEntry> Places);
@@ -1687,7 +1692,7 @@ public sealed class JsonGameContent : IGameContent
         GrowthEntry Growth,
         StartEntry? Start);
 
-    private sealed record StartEntry(int? Hp, int? Sp);
+    private sealed record StartEntry(int? HealthPoints, int? ManaPoints);
 
     // 職業需求的能力在內容檔裡寫成代碼（str、smart…）
     private sealed record StatRequirementCodeEntry(string Stat, int Minimum);
@@ -1699,7 +1704,7 @@ public sealed class JsonGameContent : IGameContent
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }
     }
 
-    private sealed record GrowthEntry(int[]? Str, int[]? Smart, int[]? Agi, int[]? Spirit, int[]? Hp, int[]? Sp) : StatKeysEntry;
+    private sealed record GrowthEntry(int[]? Strength, int[]? Intelligence, int[]? Agility, int[]? Spirit, int[]? HealthPoints, int[]? ManaPoints) : StatKeysEntry;
 
     private sealed record ItemFile(IReadOnlyList<ItemEntry> Items);
 
@@ -1709,8 +1714,8 @@ public sealed class JsonGameContent : IGameContent
         string Category,
         string? Consumable,
         StatBonusEntry? Bonus,
-        int SupplyHp,
-        int SupplySp,
+        int SupplyHealthPoints,
+        int SupplyManaPoints,
         int Amount,
         StatRequirementEntry? Requires,
         string? JobId,
@@ -1733,27 +1738,29 @@ public sealed class JsonGameContent : IGameContent
     private sealed record RefineEntry(
         int Level,
         int Kind,
-        int[]? At,
-        int[]? Mat,
-        int[]? Df,
-        int[]? Mdf,
-        int[]? Str,
-        int[]? Smart,
-        int[]? Agi,
+        int[]? PhysicalAttack,
+        int[]? MagicAttack,
+        int[]? PhysicalArmor,
+        int[]? MagicArmor,
+        int[]? Strength,
+        int[]? Intelligence,
+        int[]? Agility,
         int[]? Spirit,
-        int[]? HpMax) : StatKeysEntry;
+        int[]? MaxHealthPoints) : StatKeysEntry;
 
     private sealed record StoneEntry(bool Random, StatBonusEntry? Fixed, StatBonusEntry? Min, StatBonusEntry? Max, int BoxClass = 0);
 
     // 內容檔的能力鍵是儲存格式，與 Domain 的命名脫鉤；省略的能力為 0
-    private sealed record StatBonusEntry(int Str, int Smart, int Agi, int Spirit, int At, int Mat, int Df, int Mdf, int HpMax) : StatKeysEntry
+    private sealed record StatBonusEntry(
+        int Strength, int Intelligence, int Agility, int Spirit, int PhysicalAttack, int MagicAttack, int PhysicalArmor, int MagicArmor, int MaxHealthPoints)
+        : StatKeysEntry
     {
-        public StatBonus ToDomain() => new(Str, Smart, Agi, Spirit, At, Mat, Df, Mdf, HpMax);
+        public StatBonus ToDomain() => new(Strength, Intelligence, Agility, Spirit, PhysicalAttack, MagicAttack, PhysicalArmor, MagicArmor, MaxHealthPoints);
     }
 
-    private sealed record StatRequirementEntry(int Str, int Smart, int Agi, int Spirit) : StatKeysEntry
+    private sealed record StatRequirementEntry(int Strength, int Intelligence, int Agility, int Spirit) : StatKeysEntry
     {
-        public EquipmentRequirement ToDomain() => new(Str, Smart, Agi, Spirit);
+        public EquipmentRequirement ToDomain() => new(Strength, Intelligence, Agility, Spirit);
     }
 
     private sealed record RecipeFile(IReadOnlyList<RecipeEntry> Recipes);
@@ -1790,7 +1797,7 @@ public sealed class JsonGameContent : IGameContent
     private sealed record MercenaryFile(IReadOnlyList<MercenaryEntry> Mercenaries);
 
     private sealed record MercenaryEntry(
-        string? Id, string? Name, long? Price, int Fights, int MoneyPercent, int DropPercent, int ExpPercent, int DeathCost);
+        string? Id, string? Name, long? Price, int Fights, int MoneyPercent, int DropPercent, int ExperiencePercent, int DeathCost);
 
     private sealed record HonourShopFile(IReadOnlyList<ExchangeEntry> Exchanges);
 

@@ -45,22 +45,22 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Id = entry.Id,
         Name = entry.Name,
         Level = entry.Level,
-        HitPoints = entry.Hp,
-        SkillPoints = entry.Sp,
-        Attack = entry.At,
-        MagicAttack = entry.Mat,
-        Defense = entry.Df,
-        MagicDefense = entry.Mdf,
-        Strength = entry.Str,
-        Intelligence = entry.Smart,
-        Agility = entry.Agi,
+        HitPoints = entry.HealthPoints,
+        SkillPoints = entry.ManaPoints,
+        Attack = entry.PhysicalDamage,
+        MagicAttack = entry.MagicDamage,
+        Defense = entry.PhysicalArmor,
+        MagicDefense = entry.MagicArmor,
+        Strength = entry.Strength,
+        Intelligence = entry.Intelligence,
+        Agility = entry.Agility,
         Spirit = entry.Spirit,
         Element = ContentFileJson.ToElement(entry.Element, $"怪物 {entry.Id}"),
-        JobExperience = entry.JobExp,
-        EncounterRate = entry.Meet,
+        JobExperience = entry.JobExperience,
+        EncounterRate = entry.EncounterRate,
         PlaceId = entry.PlaceId,
         SubPlaceIndexes = entry.SubPlaces,
-        Drops = entry.Drops.Select(drop => new MonsterDropRecord { ItemId = drop.ItemId, DropRarity = drop.Topr }).ToList(),
+        Drops = entry.Drops.Select(drop => new MonsterDropRecord { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
         Skills = skills.Select(skill => new MonsterSkillRecord { SkillId = skill.SkillId, Level = skill.Level, ActivationRate = skill.Rate }).ToList(),
         ExclusiveMissionId = entry.MissionId,
         IsNpc = entry.Npc == true,
@@ -72,22 +72,22 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Id = record.Id,
         Name = record.Name,
         Level = record.Level,
-        Hp = record.HitPoints,
-        Sp = record.SkillPoints,
-        At = record.Attack,
-        Mat = record.MagicAttack,
-        Df = record.Defense,
-        Mdf = record.MagicDefense,
-        Agi = record.Agility,
+        HealthPoints = record.HitPoints,
+        ManaPoints = record.SkillPoints,
+        PhysicalDamage = record.Attack,
+        MagicDamage = record.MagicAttack,
+        PhysicalArmor = record.Defense,
+        MagicArmor = record.MagicDefense,
+        Agility = record.Agility,
         Spirit = record.Spirit,
         Element = (int)record.Element,
-        JobExp = record.JobExperience,
-        Meet = record.EncounterRate,
+        JobExperience = record.JobExperience,
+        EncounterRate = record.EncounterRate,
         PlaceId = record.PlaceId,
         SubPlaces = record.SubPlaceIndexes,
-        Drops = record.Drops.Select(drop => new MonsterDropEntry { ItemId = drop.ItemId, Topr = drop.DropRarity }).ToList(),
-        Str = record.Strength,
-        Smart = record.Intelligence,
+        Drops = record.Drops.Select(drop => new MonsterDropEntry { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
+        Strength = record.Strength,
+        Intelligence = record.Intelligence,
         MissionId = record.ExclusiveMissionId,
         Npc = record.IsNpc ? true : null,
         NpcMessage = record.NpcMessage,
@@ -102,27 +102,27 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         public required int Level { get; init; }
 
-        public required int Hp { get; init; }
+        public required int HealthPoints { get; init; }
 
-        public required int Sp { get; init; }
+        public required int ManaPoints { get; init; }
 
-        public required int At { get; init; }
+        public required int PhysicalDamage { get; init; }
 
-        public required int Mat { get; init; }
+        public required int MagicDamage { get; init; }
 
-        public required int Df { get; init; }
+        public required int PhysicalArmor { get; init; }
 
-        public required int Mdf { get; init; }
+        public required int MagicArmor { get; init; }
 
-        public required int Agi { get; init; }
+        public required int Agility { get; init; }
 
         public required int Spirit { get; init; }
 
         public required int Element { get; init; }
 
-        public required long JobExp { get; init; }
+        public required long JobExperience { get; init; }
 
-        public required int Meet { get; init; }
+        public required int EncounterRate { get; init; }
 
         public required int PlaceId { get; init; }
 
@@ -130,9 +130,9 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         public required IReadOnlyList<MonsterDropEntry> Drops { get; init; }
 
-        public required int Str { get; init; }
+        public required int Strength { get; init; }
 
-        public required int Smart { get; init; }
+        public required int Intelligence { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? MissionId { get; init; }
@@ -148,7 +148,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
     {
         public required string ItemId { get; init; }
 
-        public required int Topr { get; init; }
+        public required int DropRarity { get; init; }
     }
 
     private sealed record MonsterSkillEntry

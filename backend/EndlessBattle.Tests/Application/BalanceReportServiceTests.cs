@@ -42,7 +42,7 @@ public class BalanceReportServiceTests
         {
             foreach (var monster in root["monsters"]!.AsArray().Where(monster => monster!["placeId"]!.GetValue<int>() == 1))
             {
-                monster!["hp"] = 5;
+                monster!["healthPoints"] = 5;
             }
         });
 
@@ -82,12 +82,12 @@ public class BalanceReportServiceTests
         {
             foreach (var job in root["jobs"]!.AsArray())
             {
-                job!["growth"]!["hp"] = new JsonArray(40, 60);
-                job["growth"]!["sp"] = new JsonArray(2, 4);
+                job!["growth"]!["healthPoints"] = new JsonArray(40, 60);
+                job["growth"]!["manaPoints"] = new JsonArray(2, 4);
                 if (job["start"] is JsonObject start)
                 {
-                    start["hp"] = 350;
-                    start["sp"] = 60;
+                    start["healthPoints"] = 350;
+                    start["manaPoints"] = 60;
                 }
             }
         });
@@ -163,7 +163,7 @@ public class BalanceReportServiceTests
         Edit(directories, "items.json", root =>
         {
             var sword = root["items"]!.AsArray().Single(item => item!["id"]!.GetValue<string>() == "test-sword")!;
-            sword["bonus"] = new JsonObject { ["at"] = 999 };
+            sword["bonus"] = new JsonObject { ["physicalAttack"] = 999 };
             sword.AsObject().Remove("requires");
         });
         var options = new BalanceReportOptions(DuelsPerMonster: 2, SensitivityDuelsPerMonster: 1);

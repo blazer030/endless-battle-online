@@ -30,15 +30,15 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         MainStat = ContentFileJson.ToStat(entry.MainStat, $"職業 {entry.Id} 的主能力"),
         Growth = new JobGrowthRecord
         {
-            Strength = ToRange(entry.Growth.Str, entry.Id),
-            Intelligence = ToRange(entry.Growth.Smart, entry.Id),
-            Agility = ToRange(entry.Growth.Agi, entry.Id),
+            Strength = ToRange(entry.Growth.Strength, entry.Id),
+            Intelligence = ToRange(entry.Growth.Intelligence, entry.Id),
+            Agility = ToRange(entry.Growth.Agility, entry.Id),
             Spirit = ToRange(entry.Growth.Spirit, entry.Id),
-            MaxHealthPoints = ToRange(entry.Growth.Hp, entry.Id),
-            MaxManaPoints = ToRange(entry.Growth.Sp, entry.Id),
+            MaxHealthPoints = ToRange(entry.Growth.HealthPoints, entry.Id),
+            MaxManaPoints = ToRange(entry.Growth.ManaPoints, entry.Id),
         },
-        StartingHealthPoints = entry.Start?.Hp,
-        StartingManaPoints = entry.Start?.Sp,
+        StartingHealthPoints = entry.Start?.HealthPoints,
+        StartingManaPoints = entry.Start?.ManaPoints,
     };
 
     private static JobEntry ToEntry(JobRecord record) => new()
@@ -55,15 +55,15 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         MainStat = ContentFileJson.FromStat(record.MainStat),
         Growth = new GrowthEntry
         {
-            Str = FromRange(record.Growth.Strength),
-            Smart = FromRange(record.Growth.Intelligence),
-            Agi = FromRange(record.Growth.Agility),
+            Strength = FromRange(record.Growth.Strength),
+            Intelligence = FromRange(record.Growth.Intelligence),
+            Agility = FromRange(record.Growth.Agility),
             Spirit = FromRange(record.Growth.Spirit),
-            Hp = FromRange(record.Growth.MaxHealthPoints),
-            Sp = FromRange(record.Growth.MaxManaPoints),
+            HealthPoints = FromRange(record.Growth.MaxHealthPoints),
+            ManaPoints = FromRange(record.Growth.MaxManaPoints),
         },
         Start = record.StartingHealthPoints is { } health && record.StartingManaPoints is { } mana
-            ? new StartEntry { Hp = health, Sp = mana }
+            ? new StartEntry { HealthPoints = health, ManaPoints = mana }
             : null,
     };
 
@@ -99,9 +99,9 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
     private sealed record StartEntry
     {
-        public required int Hp { get; init; }
+        public required int HealthPoints { get; init; }
 
-        public required int Sp { get; init; }
+        public required int ManaPoints { get; init; }
     }
 
     private sealed record StatRequirementEntry
@@ -113,16 +113,16 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
     private sealed record GrowthEntry
     {
-        public required int[] Str { get; init; }
+        public required int[] Strength { get; init; }
 
-        public required int[] Smart { get; init; }
+        public required int[] Intelligence { get; init; }
 
-        public required int[] Agi { get; init; }
+        public required int[] Agility { get; init; }
 
         public required int[] Spirit { get; init; }
 
-        public required int[] Hp { get; init; }
+        public required int[] HealthPoints { get; init; }
 
-        public required int[] Sp { get; init; }
+        public required int[] ManaPoints { get; init; }
     }
 }

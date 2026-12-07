@@ -24,15 +24,15 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         Category = entry.Category,
         ConsumableKind = entry.Consumable,
         Bonus = ToStats(entry.Bonus),
-        SupplyHitPoints = entry.SupplyHp,
-        SupplySkillPoints = entry.SupplySp,
+        SupplyHitPoints = entry.SupplyHealthPoints,
+        SupplySkillPoints = entry.SupplyManaPoints,
         Amount = entry.Amount,
         Requires = entry.Requires is { } requires
             ? new ItemRequirementRecord
             {
-                Strength = requires.Str ?? 0,
-                Intelligence = requires.Smart ?? 0,
-                Agility = requires.Agi ?? 0,
+                Strength = requires.Strength ?? 0,
+                Intelligence = requires.Intelligence ?? 0,
+                Agility = requires.Agility ?? 0,
                 Spirit = requires.Spirit ?? 0,
             }
             : null,
@@ -48,15 +48,15 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             {
                 Level = refine.Level,
                 Kind = refine.Kind,
-                Attack = ToRange(refine.At, entry.Id),
-                MagicAttack = ToRange(refine.Mat, entry.Id),
-                Defense = ToRange(refine.Df, entry.Id),
-                MagicDefense = ToRange(refine.Mdf, entry.Id),
-                Strength = ToRange(refine.Str, entry.Id),
-                Intelligence = ToRange(refine.Smart, entry.Id),
-                Agility = ToRange(refine.Agi, entry.Id),
+                Attack = ToRange(refine.PhysicalAttack, entry.Id),
+                MagicAttack = ToRange(refine.MagicAttack, entry.Id),
+                Defense = ToRange(refine.PhysicalArmor, entry.Id),
+                MagicDefense = ToRange(refine.MagicArmor, entry.Id),
+                Strength = ToRange(refine.Strength, entry.Id),
+                Intelligence = ToRange(refine.Intelligence, entry.Id),
+                Agility = ToRange(refine.Agility, entry.Id),
                 Spirit = ToRange(refine.Spirit, entry.Id),
-                MaxHitPoints = ToRange(refine.HpMax, entry.Id),
+                MaxHitPoints = ToRange(refine.MaxHealthPoints, entry.Id),
             }
             : null,
         Stone = entry.Stone is { } stone
@@ -83,15 +83,15 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         Category = record.Category,
         Consumable = record.ConsumableKind,
         Bonus = ToStatsEntry(record.Bonus),
-        SupplyHp = record.SupplyHitPoints,
-        SupplySp = record.SupplySkillPoints,
+        SupplyHealthPoints = record.SupplyHitPoints,
+        SupplyManaPoints = record.SupplySkillPoints,
         Amount = record.Amount,
         Requires = record.Requires is { } requires
             ? new RequirementEntry
             {
-                Str = OmitZero(requires.Strength),
-                Smart = OmitZero(requires.Intelligence),
-                Agi = OmitZero(requires.Agility),
+                Strength = OmitZero(requires.Strength),
+                Intelligence = OmitZero(requires.Intelligence),
+                Agility = OmitZero(requires.Agility),
                 Spirit = OmitZero(requires.Spirit),
             }
             : null,
@@ -107,15 +107,15 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             {
                 Level = refine.Level,
                 Kind = refine.Kind,
-                At = FromRange(refine.Attack),
-                Mat = FromRange(refine.MagicAttack),
-                Df = FromRange(refine.Defense),
-                Mdf = FromRange(refine.MagicDefense),
-                Str = FromRange(refine.Strength),
-                Smart = FromRange(refine.Intelligence),
-                Agi = FromRange(refine.Agility),
+                PhysicalAttack = FromRange(refine.Attack),
+                MagicAttack = FromRange(refine.MagicAttack),
+                PhysicalArmor = FromRange(refine.Defense),
+                MagicArmor = FromRange(refine.MagicDefense),
+                Strength = FromRange(refine.Strength),
+                Intelligence = FromRange(refine.Intelligence),
+                Agility = FromRange(refine.Agility),
                 Spirit = FromRange(refine.Spirit),
-                HpMax = FromRange(refine.MaxHitPoints),
+                MaxHealthPoints = FromRange(refine.MaxHitPoints),
             }
             : null,
         Stone = record.Stone is { } stone
@@ -146,30 +146,30 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         ? null
         : new ItemStatsRecord
         {
-            Strength = stats.Str ?? 0,
-            Intelligence = stats.Smart ?? 0,
-            Agility = stats.Agi ?? 0,
+            Strength = stats.Strength ?? 0,
+            Intelligence = stats.Intelligence ?? 0,
+            Agility = stats.Agility ?? 0,
             Spirit = stats.Spirit ?? 0,
-            Attack = stats.At ?? 0,
-            MagicAttack = stats.Mat ?? 0,
-            Defense = stats.Df ?? 0,
-            MagicDefense = stats.Mdf ?? 0,
-            MaxHitPoints = stats.HpMax ?? 0,
+            Attack = stats.PhysicalAttack ?? 0,
+            MagicAttack = stats.MagicAttack ?? 0,
+            Defense = stats.PhysicalArmor ?? 0,
+            MagicDefense = stats.MagicArmor ?? 0,
+            MaxHitPoints = stats.MaxHealthPoints ?? 0,
         };
 
     private static StatsEntry? ToStatsEntry(ItemStatsRecord? stats) => stats is null
         ? null
         : new StatsEntry
         {
-            Str = OmitZero(stats.Strength),
-            Smart = OmitZero(stats.Intelligence),
-            Agi = OmitZero(stats.Agility),
+            Strength = OmitZero(stats.Strength),
+            Intelligence = OmitZero(stats.Intelligence),
+            Agility = OmitZero(stats.Agility),
             Spirit = OmitZero(stats.Spirit),
-            At = OmitZero(stats.Attack),
-            Mat = OmitZero(stats.MagicAttack),
-            Df = OmitZero(stats.Defense),
-            Mdf = OmitZero(stats.MagicDefense),
-            HpMax = OmitZero(stats.MaxHitPoints),
+            PhysicalAttack = OmitZero(stats.Attack),
+            MagicAttack = OmitZero(stats.MagicAttack),
+            PhysicalArmor = OmitZero(stats.Defense),
+            MagicArmor = OmitZero(stats.MagicDefense),
+            MaxHealthPoints = OmitZero(stats.MaxHitPoints),
         };
 
     // 屬性的宣告順序就是檔案的欄位順序
@@ -188,10 +188,10 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public StatsEntry? Bonus { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? SupplyHp { get; init; }
+        public int? SupplyHealthPoints { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? SupplySp { get; init; }
+        public int? SupplyManaPoints { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Amount { get; init; }
@@ -236,43 +236,43 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
     private sealed record StatsEntry
     {
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Str { get; init; }
+        public int? Strength { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Smart { get; init; }
+        public int? Intelligence { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Agi { get; init; }
+        public int? Agility { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Spirit { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? At { get; init; }
+        public int? PhysicalAttack { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Mat { get; init; }
+        public int? MagicAttack { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Df { get; init; }
+        public int? PhysicalArmor { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Mdf { get; init; }
+        public int? MagicArmor { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? HpMax { get; init; }
+        public int? MaxHealthPoints { get; init; }
     }
 
     private sealed record RequirementEntry
     {
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Str { get; init; }
+        public int? Strength { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Smart { get; init; }
+        public int? Intelligence { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Agi { get; init; }
+        public int? Agility { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Spirit { get; init; }
@@ -286,31 +286,31 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public required int Kind { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Str { get; init; }
+        public int[]? Strength { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Smart { get; init; }
+        public int[]? Intelligence { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Agi { get; init; }
+        public int[]? Agility { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? Spirit { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? At { get; init; }
+        public int[]? PhysicalAttack { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Mat { get; init; }
+        public int[]? MagicAttack { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Df { get; init; }
+        public int[]? PhysicalArmor { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? Mdf { get; init; }
+        public int[]? MagicArmor { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int[]? HpMax { get; init; }
+        public int[]? MaxHealthPoints { get; init; }
     }
 
     private sealed record StoneEntry

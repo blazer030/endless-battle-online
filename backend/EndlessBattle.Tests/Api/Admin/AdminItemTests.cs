@@ -76,7 +76,7 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken);
         var changed = Assert.Single(draft.Where((line, index) => line != official[index]));
-        Assert.Contains("\"at\": 700", changed);
+        Assert.Contains("\"physicalAttack\": 700", changed);
     }
 
     [Fact]

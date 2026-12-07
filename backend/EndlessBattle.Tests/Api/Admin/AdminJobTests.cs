@@ -74,7 +74,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken);
         var changed = Assert.Single(draft.Where((line, index) => line != official[index]));
-        Assert.Contains("\"str\": [2, 4]", changed);
+        Assert.Contains("\"strength\": [2, 4]", changed);
     }
 
     [Fact]
