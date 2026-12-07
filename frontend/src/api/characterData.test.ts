@@ -70,7 +70,7 @@ test("CharacterConverter_ConvertsTheWholeResponse", () => {
   expect(character.healthPoints).toBe(300)
   expect(character.manaPoints).toBe(80)
   expect(character.subPlace).toBeNull()
-  expect(character.stats.attack).toBe(23)
+  expect(character.stats.physicalDamage).toBe(23)
   expect(character.stats.maxManaPoints).toBe(91)
   expect(character.baseStats.spirit).toBe(10)
   expect([character.baseMaxHealthPoints, character.baseMaxManaPoints]).toEqual([412, 97])

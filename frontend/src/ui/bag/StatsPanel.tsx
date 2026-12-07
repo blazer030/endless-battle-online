@@ -9,10 +9,10 @@ const abilityRows: [keyof CharacterStats, string][] = [
 ]
 
 const combatRows: [keyof CharacterStats, string][] = [
-  ["attack", "物攻"],
-  ["magicAttack", "魔攻"],
-  ["defense", "物防"],
-  ["magicDefense", "魔防"],
+  ["physicalDamage", "物攻"],
+  ["magicDamage", "魔攻"],
+  ["physicalArmor", "物防"],
+  ["magicArmor", "魔防"],
   ["maxHealthPoints", "HP"],
   ["maxManaPoints", "SP"],
 ]

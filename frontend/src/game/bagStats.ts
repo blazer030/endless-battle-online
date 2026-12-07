@@ -45,10 +45,10 @@ const statsFrom = (
   }
   return {
     ...effective,
-    attack: bonus.attack + effective.strength,
-    magicAttack: bonus.magicAttack + effective.intelligence,
-    defense: bonus.defense,
-    magicDefense: bonus.magicDefense,
+    physicalDamage: bonus.attack + effective.strength,
+    magicDamage: bonus.magicAttack + effective.intelligence,
+    physicalArmor: bonus.defense,
+    magicArmor: bonus.magicDefense,
     maxHealthPoints: baseMaxHealthPoints + bonus.maxHealthPoints,
     maxManaPoints: baseMaxManaPoints,
   }

@@ -11,10 +11,10 @@ export type BaseStats = {
 }
 
 export type DerivedStats = {
-  readonly attack: number
-  readonly magicAttack: number
-  readonly defense: number
-  readonly magicDefense: number
+  readonly physicalDamage: number
+  readonly magicDamage: number
+  readonly physicalArmor: number
+  readonly magicArmor: number
   readonly maxHealthPoints: number
   readonly maxManaPoints: number
 }

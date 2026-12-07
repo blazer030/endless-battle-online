@@ -60,10 +60,10 @@ const serverStats: CharacterStats = {
   intelligence: 9,
   agility: 12,
   spirit: 9,
-  attack: 30,
-  magicAttack: 9,
-  defense: 6,
-  magicDefense: 0,
+  physicalDamage: 30,
+  magicDamage: 9,
+  physicalArmor: 6,
+  magicArmor: 0,
   maxHealthPoints: 412 + 100,
   maxManaPoints: 97,
 }
@@ -85,22 +85,24 @@ describe("statsWith", () => {
     const current = statsWith(plainBase, plainInventory, null)
     const preview = statsWith(plainBase, plainInventory, { equip: newSword })
 
-    expect(current.attack).toBe(28)
+    expect(current.physicalDamage).toBe(28)
     expect(preview.strength).toBe(22)
-    expect(preview.attack).toBe(34)
-    expect(preview.defense).toBe(current.defense)
+    expect(preview.physicalDamage).toBe(34)
+    expect(preview.physicalArmor).toBe(current.physicalArmor)
   })
 
   test("換上空欄位的裝備只加不減", () => {
     const boots = makeItem({ inventoryId: 6, category: "Foot", bonus: bonusOf({ defense: 4 }) })
 
-    expect(statsWith(base, inventory, { equip: boots }).defense).toBe(serverStats.defense + 4)
+    expect(statsWith(base, inventory, { equip: boots }).physicalArmor).toBe(
+      serverStats.physicalArmor + 4,
+    )
   })
 
   test("卸下後減掉那件的本體、精鍊與魔石", () => {
     const after = statsWith(base, inventory, { unequip: wornSword })
 
-    expect(after.attack).toBe(20)
+    expect(after.physicalDamage).toBe(20)
     expect(after.spirit).toBe(8)
     expect(after.maxHealthPoints).toBe(412)
   })
@@ -118,9 +120,12 @@ describe("statsWith", () => {
     const current = statsWith(character, bare, null)
     const preview = statsWith(character, bare, { equip: armor })
 
-    expect(preview.defense).toBe(25)
+    expect(preview.physicalArmor).toBe(25)
     expect(preview.maxHealthPoints).toBe(1000)
-    expect(statChanges(current, preview)).toMatchObject({ defense: "up", maxHealthPoints: "up" })
+    expect(statChanges(current, preview)).toMatchObject({
+      physicalArmor: "up",
+      maxHealthPoints: "up",
+    })
   })
 
   test("補給與非裝備不預覽", () => {
@@ -131,12 +136,12 @@ describe("statsWith", () => {
 
 describe("statChanges", () => {
   test("變多 up、變少 down、不變 same", () => {
-    const after = { ...serverStats, strength: 22, defense: 2 }
+    const after = { ...serverStats, strength: 22, physicalArmor: 2 }
 
     const changes = statChanges(serverStats, after)
 
     expect(changes.strength).toBe("up")
-    expect(changes.defense).toBe("down")
-    expect(changes.attack).toBe("same")
+    expect(changes.physicalArmor).toBe("down")
+    expect(changes.physicalDamage).toBe("same")
   })
 })

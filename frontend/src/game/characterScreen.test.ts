@@ -138,10 +138,10 @@ describe("characterScreen", () => {
     const character = makeCharacter({
       stats: {
         ...makeCharacter().stats,
-        attack: 1128,
-        magicAttack: 210,
-        defense: 864,
-        magicDefense: 302,
+        physicalDamage: 1128,
+        magicDamage: 210,
+        physicalArmor: 864,
+        magicArmor: 302,
         maxHealthPoints: 9640,
         maxManaPoints: 1205,
       },

@@ -67,10 +67,10 @@ export const abilityRows = (character: CharacterVo): AbilityRow[] =>
   baseStatLabels.map(({ key, label }) => ({ label, value: formatNumber(character.stats[key]) }))
 
 const combatLabels: { key: keyof DerivedStats; label: string }[] = [
-  { key: "attack", label: "物攻" },
-  { key: "magicAttack", label: "魔攻" },
-  { key: "defense", label: "物防" },
-  { key: "magicDefense", label: "魔防" },
+  { key: "physicalDamage", label: "物攻" },
+  { key: "magicDamage", label: "魔攻" },
+  { key: "physicalArmor", label: "物防" },
+  { key: "magicArmor", label: "魔防" },
   { key: "maxHealthPoints", label: "HP 上限" },
   { key: "maxManaPoints", label: "SP 上限" },
 ]
