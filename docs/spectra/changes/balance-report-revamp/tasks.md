@@ -6,7 +6,7 @@
 
 - [x] 2.1 [after: 1.1] 報告多一個 `matchups`：有怪物的每個地區 × 每個初階職業各一筆，帶 `winRate`、`damagePerSecond`、`roundsSurvived`，量法照設計「職業對照用滿血單挑量勝率、每秒傷害、能撐幾回合」（規格 Adventure results per place）；`BalanceReportOptions` 多 `DuelsPerMonster`（預設 100）、`assumptions` 多 `duelsPerMonster`。舊的 `adventures` 先留著。依序各寫一條失敗測試再實作（`BalanceReportServiceTests`，用 TestContent、小的場數）：`Matchups_WinRateIsOneAndRoundsSurvivedIsAbsentAgainstAHarmlessMonster`、`Matchups_DamagePerSecondIsTotalDamageOverTotalBattleSeconds`、`Matchups_RoundsSurvivedIsMaxHealthOverAverageLossPerRound`、`Matchups_ReferenceCharacterStartsAtThePlacesRecommendedMinimum`。驗證：這四條與既有 `BalanceReportServiceTests` 全部通過。
 - [x] 2.2 [after: 2.1] 每筆 `matchups` 多 `expPerHour`，值等於同一格帶技能冒險模擬的每小時經驗（設計「每小時經驗沿用冒險模擬」）。先寫失敗測試 `Matchups_ExpPerHourMatchesTheAdventureSimulationWithSkills`（跟舊 `adventures` 同一格的 `WithSkills.ExpPerHour` 相等），再實作。驗證：該測試通過。
-- [ ] 2.3 [after: 2.2] `matchups` 改成涵蓋所有階級的職業（設計「職業對照包含進階職業」）：先確認 `CharacterFactory.Create` 能否建立進階職業的參考角色，不行就在報告服務裡組，不改 Domain 的建角規則。先寫失敗測試 `Matchups_EveryJobOfEveryTierHasOneEntryPerPlace`（TestContent 需要時補一個進階職業），再實作。驗證：該測試通過；`wearLevels` 的列數不變。
+- [x] 2.3 [after: 2.2] `matchups` 改成涵蓋所有階級的職業（設計「職業對照包含進階職業」）：先確認 `CharacterFactory.Create` 能否建立進階職業的參考角色，不行就在報告服務裡組，不改 Domain 的建角規則。先寫失敗測試 `Matchups_EveryJobOfEveryTierHasOneEntryPerPlace`（TestContent 需要時補一個進階職業），再實作。驗證：該測試通過；`wearLevels` 的列數不變。
 - [ ] 2.4 [after: 2.3] 技能照規格 Skills in the report 套用在 `matchups`：先寫失敗測試 `Matchups_FollowASkillChangeOnlyForJobsWithThatSkill` 與 `Matchups_SkillLevelOptionChangesTheResults`，再補實作（若 2.1 已滿足則兩條測試直接綠，照實記錄）。驗證：兩條測試通過。
 
 ## 3. 能力敏感度（後端）

@@ -13,7 +13,7 @@ using EndlessBattle.Domain.World;
 namespace EndlessBattle.Application.Balance;
 
 // 平衡報告：用內容與 Domain 的冒險模擬算出數字，只列數字、不判好壞。
-// 參考角色：初階職業、固定配點、每級成長取期望值 (min + max) / 2 累計後捨去、地區推薦等級下限、
+// 參考角色：職業對照含所有階級的職業（穿戴等級與舊的冒險結果只有初階職業）、固定配點、每級成長取期望值 (min + max) / 2 累計後捨去、地區推薦等級下限、
 // 每欄穿得上的最高商店等級裝備、固定亂數種子、從 0 元開始冒險固定時數；每格分不帶技能與帶職業技能各算一次
 public sealed class BalanceReportService
 {
@@ -45,7 +45,7 @@ public sealed class BalanceReportService
             shopLevels,
             WearLevels(content, jobs, equipment, shopLevels),
             Adventures(content, jobs, equipment, options.SkillLevel),
-            Matchups(content, jobs, equipment, options));
+            Matchups(content, content.AllJobs, equipment, options));
     }
 
     private static List<WearLevelRow> WearLevels(
@@ -276,13 +276,21 @@ public sealed class BalanceReportService
                 .First())
             .ToList();
 
-    private static Character Create(IGameContent content, JobDefinition job) => CharacterFactory.Create(
-        accountId: 1,
-        new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, job.Id, Allocation),
-        job,
-        content.StartingPlaceId,
-        content.StartingSubPlace,
-        Start);
+    // 建角只收初階職業；進階職業借第一個初階職業建角再換成自己（建角的能力值與職業無關），當作一開始就是這個職業
+    private static Character Create(IGameContent content, JobDefinition job)
+    {
+        var creatable = job.Tier == CharacterFactory.StartingJobTier
+            ? job
+            : content.AllJobs.First(candidate => candidate.Tier == CharacterFactory.StartingJobTier);
+        var character = CharacterFactory.Create(
+            accountId: 1,
+            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, creatable.Id, Allocation),
+            creatable,
+            content.StartingPlaceId,
+            content.StartingSubPlace,
+            Start);
+        return character with { JobId = job.Id };
+    }
 
     private static BaseStats StatsAt(BaseStats start, JobGrowth growth, int level)
     {

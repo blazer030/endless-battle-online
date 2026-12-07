@@ -168,8 +168,8 @@ public class BalanceReportServiceTests
     {
         var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5));
 
-        // 4 個有怪物的地區 × 4 個初階職業
-        Assert.Equal(16, report.Matchups.Count);
+        // 4 個有怪物的地區 × 7 個職業
+        Assert.Equal(28, report.Matchups.Count);
         var cave = report.Matchups.Single(row => row.PlaceId == 2 && row.JobId == "warrior");
         Assert.Equal(6, cave.Level);
         Assert.Equal([1, 1], cave.EquipmentShopLevels);
@@ -180,9 +180,28 @@ public class BalanceReportServiceTests
     {
         var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5));
 
+        // 舊的冒險結果只有初階職業
+        var adventureJobs = report.Adventures.Select(row => row.JobId).ToHashSet();
         Assert.Equal(
             report.Adventures.Select(row => (row.PlaceId, row.JobId, row.WithSkills.ExpPerHour)),
-            report.Matchups.Select(row => (row.PlaceId, row.JobId, row.ExpPerHour)));
+            report.Matchups.Where(row => adventureJobs.Contains(row.JobId)).Select(row => (row.PlaceId, row.JobId, row.ExpPerHour)));
+    }
+
+    [Fact]
+    public void Matchups_EveryJobOfEveryTierHasOneEntryPerPlace()
+    {
+        var content = TestGameContent.Instance;
+
+        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 5));
+
+        // TestContent：4 個有怪物的地區；初階 4 個、進階 3 個職業；順序是地區再職業（內容順序）
+        var places = content.AllPlaces.Where(place => content.MonstersOf(place.Id).Count > 0).Select(place => place.Id);
+        var jobs = content.AllJobs.Select(job => job.Id).ToList();
+        Assert.Contains(content.AllJobs, job => job.Tier > 1);
+        Assert.Equal(
+            places.SelectMany(placeId => jobs.Select(jobId => (placeId, jobId))),
+            report.Matchups.Select(row => (row.PlaceId, row.JobId)));
+        Assert.Equal(16, report.WearLevels.Count);
     }
 
     private static void Edit(AdminContentDirectories directories, string file, Action<JsonObject> change)
