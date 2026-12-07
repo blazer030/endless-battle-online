@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert, App, Button, Popconfirm, Segmented, Space, Table, Tabs, Typography } from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { useState } from "react"
@@ -98,6 +98,10 @@ function PivotView({ table, labels }: { table: PivotTable; labels: string[] }) {
   )
 }
 
+// balanced 顯示「平均」，其餘是「偏＋能力名稱」
+const statProfileLabel = (code: string) =>
+  code === "balanced" ? "平均" : `偏${statLabels[code] ?? code}`
+
 // 基準的存檔時間一律以 UTC 顯示到分鐘
 const savedAtText = (savedAt: string) =>
   `${new Date(savedAt).toISOString().slice(0, 16).replace("T", " ")} UTC`
@@ -105,6 +109,7 @@ const savedAtText = (savedAt: string) =>
 // 草稿與正式內容的報告：有草稿時顯示草稿的數字，和正式內容不同的格子標成「正式 → 草稿」
 export function ReportPage() {
   const [skillLevel, setSkillLevel] = useState<BalanceSkillLevel>("Max")
+  const [statProfile, setStatProfile] = useState("balanced")
   const [matchupMetric, setMatchupMetric] = useState<MatchupMetric>("winRate")
   const [sensitivityMetric, setSensitivityMetric] =
     useState<SensitivityMetric>("damagePerSecondChange")
@@ -112,18 +117,20 @@ export function ReportPage() {
   const [saving, setSaving] = useState(false)
   const queryClient = useQueryClient()
   const { message } = App.useApp()
+  // 換選項時先留著上一份正式報告，分配方式的選項才不會在讀取中消失
   const official = useQuery({
-    queryKey: ["admin", "report", "Official", skillLevel],
-    queryFn: () => fetchReport("Official", skillLevel),
+    queryKey: ["admin", "report", "Official", skillLevel, statProfile],
+    queryFn: () => fetchReport("Official", skillLevel, statProfile),
+    placeholderData: keepPreviousData,
   })
   const draft = useQuery({
-    queryKey: ["admin", "report", "Draft", skillLevel],
-    queryFn: () => fetchReport("Draft", skillLevel),
+    queryKey: ["admin", "report", "Draft", skillLevel, statProfile],
+    queryFn: () => fetchReport("Draft", skillLevel, statProfile),
   })
 
   const baseline = useQuery({
-    queryKey: ["admin", "report", "baseline", skillLevel],
-    queryFn: () => fetchBaseline(skillLevel),
+    queryKey: ["admin", "report", "baseline", skillLevel, statProfile],
+    queryFn: () => fetchBaseline(skillLevel, statProfile),
     retry: false,
   })
 
@@ -131,7 +138,7 @@ export function ReportPage() {
     baseline.data && "baseline" in baseline.data ? baseline.data.baseline : undefined
   const baselineReport = savedBaseline?.report
 
-  // 只存正式內容；兩種技能等級的基準都重新讀
+  // 只存正式內容；每一種技能等級與分配方式的基準都重新讀
   const save = async () => {
     setSaving(true)
     try {
@@ -147,6 +154,7 @@ export function ReportPage() {
     official.data && "report" in official.data ? official.data.report : undefined
   const draftReport = draft.data && "report" in draft.data ? draft.data.report : undefined
   const shown = draftReport ?? officialReport
+  const statProfiles = officialReport?.assumptions.statProfiles ?? [statProfile]
   // 跟基準比時，畫面上的報告（有草稿是草稿）對基準；否則草稿對正式內容
   const against =
     compareWith === "baseline" && baselineReport
@@ -165,6 +173,11 @@ export function ReportPage() {
           { value: "Max", label: "技能最高級" },
           { value: "First", label: "技能 Lv1" },
         ]}
+      />
+      <Segmented<string>
+        value={statProfile}
+        onChange={setStatProfile}
+        options={statProfiles.map((code) => ({ value: code, label: statProfileLabel(code) }))}
       />
       <Space wrap>
         <Segmented<"official" | "baseline">
@@ -211,7 +224,7 @@ export function ReportPage() {
                   />
                   <PivotView
                     table={matchupTable(shown, matchupMetric, against)}
-                    labels={["地區", "等級"]}
+                    labels={["地區", "能力總點數"]}
                   />
                 </Space>
               ),

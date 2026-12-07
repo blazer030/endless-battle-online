@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -107,7 +107,7 @@ describe("ReportPage", () => {
       "GET /admin/draft": { exists: false, valid: true, error: null },
       "POST /admin/reports": (body: { source: string }) =>
         body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.75),
-      "GET /admin/reports/baseline?skillLevel=Max": {
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": {
         savedAt: "2026-12-07T03:04:05+00:00",
         report: reportWithWarriorWinRate(0.6),
       },
@@ -128,7 +128,7 @@ describe("ReportPage", () => {
       "GET /admin/draft": { exists: false, valid: true, error: null },
       "POST /admin/reports": (body: { source: string }) =>
         body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
-      "GET /admin/reports/baseline?skillLevel=Max": { status: 404 },
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": { status: 404 },
     })
 
     renderReportPage()
@@ -147,7 +147,7 @@ describe("ReportPage", () => {
       "GET /admin/draft": { exists: false, valid: true, error: null },
       "POST /admin/reports": (body: { source: string }) =>
         body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
-      "GET /admin/reports/baseline?skillLevel=Max": { status: 500 },
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": { status: 500 },
     })
 
     renderReportPage()
@@ -162,7 +162,7 @@ describe("ReportPage", () => {
       "GET /admin/draft": { exists: false, valid: true, error: null },
       "POST /admin/reports": (body: { source: string }) =>
         body.source === "Draft" ? { status: 404 } : reportWithWarriorWinRate(0.6),
-      "GET /admin/reports/baseline?skillLevel=Max": () =>
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": () =>
         saved
           ? { savedAt: "2026-12-07T03:04:05+00:00", report: reportWithWarriorWinRate(0.6) }
           : { status: 404 },
@@ -184,6 +184,60 @@ describe("ReportPage", () => {
       "/admin/reports/baseline",
     ])
     expect(screen.getByText("基準").closest("label")!.querySelector("input")).toBeEnabled()
+  })
+
+  it("requests the report and the baseline again when the stat profile changes", async () => {
+    const calls = mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string; statProfile: string }) =>
+        body.source === "Draft"
+          ? { status: 404 }
+          : reportWithWarriorWinRate(body.statProfile === "strength" ? 0.9 : 0.6),
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": { status: 404 },
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=strength": { status: 404 },
+    })
+
+    renderReportPage()
+    expect(await screen.findByText("60%")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByText("偏力量"))
+
+    expect(await screen.findByText("90%")).toBeInTheDocument()
+    expect(
+      calls
+        .filter((call) => call.method === "POST")
+        .map((call) => call.body as { source: string; statProfile: string })
+        .filter((body) => body.statProfile === "strength")
+        .map((body) => body.source)
+        .sort(),
+    ).toEqual(["Draft", "Official"])
+    expect(calls.map((call) => call.url)).toContain(
+      "/admin/reports/baseline?skillLevel=Max&statProfile=strength",
+    )
+  })
+
+  it("disables the baseline choice when the baseline has no report for the profile", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: false, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string; statProfile: string }) =>
+        body.source === "Draft"
+          ? { status: 404 }
+          : reportWithWarriorWinRate(body.statProfile === "strength" ? 0.9 : 0.6),
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=balanced": {
+        savedAt: "2026-12-07T03:04:05+00:00",
+        report: reportWithWarriorWinRate(0.6),
+      },
+      "GET /admin/reports/baseline?skillLevel=Max&statProfile=strength": { status: 404 },
+    })
+
+    renderReportPage()
+    const baselineChoice = () => screen.getByText("基準").closest("label")!.querySelector("input")
+    await waitFor(() => expect(baselineChoice()).toBeEnabled())
+
+    await userEvent.click(screen.getByText("偏力量"))
+
+    expect(await screen.findByText("90%")).toBeInTheDocument()
+    await waitFor(() => expect(baselineChoice()).toBeDisabled())
   })
 
   it("shows the draft report and marks only the cell that differs from the official one", async () => {

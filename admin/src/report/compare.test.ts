@@ -123,6 +123,18 @@ describe("wearLevelTable", () => {
 })
 
 describe("matchupTable", () => {
+  it("shows the stat total of each place", () => {
+    const report: BalanceReport = {
+      ...official,
+      matchups: [
+        matchup(1, "平原", "warrior", "戰士", { statTotal: 123 }),
+        matchup(1, "平原", "sorcerer", "術士", { statTotal: 123 }),
+      ],
+    }
+
+    expect(matchupTable(report, "winRate").rows.map((row) => row.label)).toEqual([["平原", "123"]])
+  })
+
   it("pivots places by jobs for one metric", () => {
     const table = matchupTable(official, "winRate")
 
@@ -132,11 +144,11 @@ describe("matchupTable", () => {
     ])
     expect(table.rows.map((row) => [row.label, row.cells.map((cell) => cell.value)])).toEqual([
       [
-        ["平原", "Lv5"],
+        ["平原", "5"],
         ["100%", "75%"],
       ],
       [
-        ["禁地（禁區）", "Lv85"],
+        ["禁地（禁區）", "85"],
         ["0%", "5%"],
       ],
     ])

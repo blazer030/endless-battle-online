@@ -8,15 +8,17 @@ export type ReportSource = components["schemas"]["ReportSource"]
 // 草稿不存在或沒有通過檢查時，回傳原因而不是報告
 export type ReportOutcome = { report: BalanceReport } | { missing: true } | { error: string }
 
+// statProfile 是報告 assumptions.statProfiles 裡的代碼
 export async function fetchReport(
   source: ReportSource,
   skillLevel: BalanceSkillLevel,
+  statProfile: string,
 ): Promise<ReportOutcome> {
   try {
     return {
       report: await request<BalanceReport>("/admin/reports", {
         method: "POST",
-        body: JSON.stringify({ source, skillLevel }),
+        body: JSON.stringify({ source, skillLevel, statProfile }),
       }),
     }
   } catch (error) {
@@ -33,13 +35,17 @@ export async function fetchReport(
 export type ReportBaseline = components["schemas"]["ReportBaseline"]
 type BaselineSaved = components["schemas"]["BaselineSaved"]
 
-// 沒存過基準時回傳 missing，不當成錯誤
+// 沒存過基準、或基準裡沒有這一種分配方式時回傳 missing，不當成錯誤
 export type BaselineOutcome = { baseline: ReportBaseline } | { missing: true }
 
-export async function fetchBaseline(skillLevel: BalanceSkillLevel): Promise<BaselineOutcome> {
+export async function fetchBaseline(
+  skillLevel: BalanceSkillLevel,
+  statProfile: string,
+): Promise<BaselineOutcome> {
+  const query = new URLSearchParams({ skillLevel, statProfile })
   try {
     return {
-      baseline: await request<ReportBaseline>(`/admin/reports/baseline?skillLevel=${skillLevel}`),
+      baseline: await request<ReportBaseline>(`/admin/reports/baseline?${query.toString()}`),
     }
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 404) {
