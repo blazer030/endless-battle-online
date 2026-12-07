@@ -1122,7 +1122,9 @@
           "skillLevel",
           "duelsPerMonster",
           "sensitivityDuelsPerMonster",
-          "statIncrease"
+          "statIncrease",
+          "statProfile",
+          "statProfiles"
         ],
         "type": "object",
         "properties": {
@@ -1155,6 +1157,15 @@
           "statIncrease": {
             "type": "number",
             "format": "double"
+          },
+          "statProfile": {
+            "type": "string"
+          },
+          "statProfiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -1934,10 +1945,9 @@
           "placeId",
           "placeName",
           "restricted",
-          "level",
+          "statTotal",
           "jobId",
           "jobName",
-          "equipmentShopLevels",
           "winRate",
           "damagePerSecond",
           "roundsSurvived",
@@ -1955,7 +1965,7 @@
           "restricted": {
             "type": "boolean"
           },
-          "level": {
+          "statTotal": {
             "type": "integer",
             "format": "int32"
           },
@@ -1964,13 +1974,6 @@
           },
           "jobName": {
             "type": "string"
-          },
-          "equipmentShopLevels": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
           },
           "winRate": {
             "type": "number",

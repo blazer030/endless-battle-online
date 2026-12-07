@@ -97,7 +97,7 @@ export function matchupTable(
       key: String(place.placeId),
       label: [
         place.restricted ? `${place.placeName}（禁區）` : place.placeName,
-        `Lv${place.level}`,
+        `Lv${place.statTotal}`,
       ],
       cells: bestMarked(
         report.matchups.filter((row) => row.placeId === place.placeId),

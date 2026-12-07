@@ -1257,6 +1257,8 @@ export interface components {
             sensitivityDuelsPerMonster: number;
             /** Format: double */
             statIncrease: number;
+            statProfile: string;
+            statProfiles: string[];
         };
         BalanceReport: {
             assumptions: components["schemas"]["BalanceAssumptions"];
@@ -1442,10 +1444,9 @@ export interface components {
             placeName: string;
             restricted: boolean;
             /** Format: int32 */
-            level: number;
+            statTotal: number;
             jobId: string;
             jobName: string;
-            equipmentShopLevels: number[];
             /** Format: double */
             winRate: number;
             /** Format: double */

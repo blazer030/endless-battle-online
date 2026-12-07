@@ -116,19 +116,105 @@ public class BalanceReportServiceTests
         Assert.Equal(20, duels.RoundsSurvived);
     }
 
+    // 拿掉所有職業的技能後，同一個地區各職業只剩能力值會影響單挑：能力值相同，單挑結果就相同
     [Fact]
-    public void Matchups_ReferenceCharacterStartsAtThePlacesRecommendedMinimum()
+    public void Matchups_EveryJobInAPlaceGetsTheSameBaseStatsAndStatTotal()
     {
-        var report = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5));
+        using var directories = new AdminContentDirectories();
+        Edit(directories, "job-skills.json", root => root["jobSkills"] = new JsonArray());
+        // 技能獎勵要是該職業能學的技能，跟著拿掉這個獎勵
+        Edit(directories, "missions.json", root =>
+            root["missions"]!.AsArray().Single(mission => mission!["id"]!.GetValue<string>() == "test-skill-reward")!["rewards"]!.AsObject().Remove("skill"));
 
-        // 4 個有怪物的地區 × 7 個職業
-        Assert.Equal(28, report.Matchups.Count);
-        var cave = report.Matchups.Single(row => row.PlaceId == 2 && row.JobId == "warrior");
-        Assert.Equal(6, cave.Level);
-        Assert.Equal([1, 1], cave.EquipmentShopLevels);
+        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1));
+
+        Assert.All(report.Matchups.GroupBy(row => row.PlaceId), place =>
+        {
+            Assert.Single(place.Select(row => row.StatTotal).Distinct());
+            Assert.Single(place.Select(row => (row.WinRate, row.DamagePerSecond, row.RoundsSurvived)).Distinct());
+        });
     }
 
-    // 測試平原推薦 1 級起：戰士 1 級、穿得上的商店裝備只有測試劍與測試頭盔、帶最高級的技能，從 0 元冒險 8 小時
+    // 測試洞窟推薦 6 級起：每個職業建角能力總和 80，加 5 級的成長期望值（每項 5 × (min + max) / 2 捨去），七個職業取平均、四捨五入
+    [Fact]
+    public void Matchups_StatTotalIsTheAverageExpectedTotalAtTheRecommendedMinimum()
+    {
+        var content = TestGameContent.Instance;
+        var expected = content.AllJobs.Average(job =>
+        {
+            var growth = job.Growth;
+            return 80 + new[] { growth.Strength, growth.Intelligence, growth.Life, growth.Vitality, growth.Agility, growth.Charisma, growth.Faith }
+                .Sum(range => 5 * (range.Minimum + range.Maximum) / 2);
+        });
+
+        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
+
+        Assert.All(
+            report.Matchups.Where(row => row.PlaceId == 2),
+            row => Assert.Equal((int)Math.Round(expected, MidpointRounding.AwayFromZero), row.StatTotal));
+        Assert.All(report.Matchups.Where(row => row.PlaceId == 1), row => Assert.Equal(80, row.StatTotal));
+    }
+
+    // 規格 Example「balanced profile」
+    [Fact]
+    public void Matchups_BalancedProfileSpreadsTheTotalEvenly()
+    {
+        Assert.Equal(new BaseStats(15, 15, 14, 14, 14, 14, 14), BalanceStatProfile.Balanced.Spread(100));
+    }
+
+    // 規格 Example「profile weighted to one base stat」
+    [Fact]
+    public void Matchups_WeightedProfileGivesHalfToThatStat()
+    {
+        Assert.Equal(new BaseStats(50, 9, 9, 8, 8, 8, 8), new BalanceStatProfile(BaseStat.Strength).Spread(100));
+    }
+
+    // 規格 Scenario「Equipment content does not change the entries」：測試劍不設需求、攻擊加到 999
+    [Fact]
+    public void Matchups_IgnoreEquipmentContent()
+    {
+        using var directories = new AdminContentDirectories();
+        Edit(directories, "items.json", root =>
+        {
+            var sword = root["items"]!.AsArray().Single(item => item!["id"]!.GetValue<string>() == "test-sword")!;
+            sword["bonus"] = new JsonObject { ["at"] = 999 };
+            sword.AsObject().Remove("requires");
+        });
+        var options = new BalanceReportOptions(DuelsPerMonster: 2, SensitivityDuelsPerMonster: 1);
+
+        var official = Service.Build(TestGameContent.Instance, options);
+        var changed = Service.Build(JsonGameContent.Load(directories.Official), options);
+
+        Assert.Equal(JsonSerializer.Serialize(official.Matchups), JsonSerializer.Serialize(changed.Matchups));
+    }
+
+    [Fact]
+    public void Assumptions_ListBalancedFirstThenEveryBaseStat()
+    {
+        var balanced = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
+        var strength = Service.Build(
+            TestGameContent.Instance,
+            new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1, StatProfile: new BalanceStatProfile(BaseStat.Strength)));
+
+        Assert.Equal(["balanced", .. Enum.GetValues<BaseStat>().Select(BaseStatCode.Of)], balanced.Assumptions.StatProfiles);
+        Assert.Equal("balanced", balanced.Assumptions.StatProfile);
+        Assert.Equal("strength", strength.Assumptions.StatProfile);
+    }
+
+    // 偏力量時參考角色的能力值不同，單挑結果跟著變
+    [Fact]
+    public void Matchups_FollowTheRequestedStatProfile()
+    {
+        var balanced = Service.Build(TestGameContent.Instance, new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1));
+        var strength = Service.Build(
+            TestGameContent.Instance,
+            new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1, StatProfile: new BalanceStatProfile(BaseStat.Strength)));
+
+        Assert.NotEqual(DuelMetrics(balanced.Matchups, "warrior"), DuelMetrics(strength.Matchups, "warrior"));
+        Assert.Equal(balanced.Matchups.Select(row => row.StatTotal), strength.Matchups.Select(row => row.StatTotal));
+    }
+
+    // 測試平原推薦 1 級起：總點數就是建角的能力總和、平均分配，不穿裝備、帶最高級的技能，從 0 元冒險 8 小時
     [Fact]
     public void Matchups_ExpPerHourMatchesTheAdventureSimulationWithSkills()
     {
@@ -136,7 +222,7 @@ public class BalanceReportServiceTests
         var job = content.AllJobs.Single(candidate => candidate.Id == "warrior");
         var place = content.AllPlaces.Single(candidate => candidate.Id == 1);
         var start = new DateTimeOffset(2026, 11, 4, 0, 0, 0, TimeSpan.Zero);
-        var bonus = new EquipmentBonus(content.GetItem("test-sword").Bonus + content.GetItem("test-helm").Bonus);
+        var bonus = EquipmentBonus.Zero;
         var created = CharacterFactory.Create(
             accountId: 1,
             new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, job.Id, BalanceReportService.Allocation),
@@ -144,9 +230,11 @@ public class BalanceReportServiceTests
             content.StartingPlaceId,
             content.StartingSubPlace,
             start);
-        var derived = DerivedStats.From(created.Base, bonus);
+        var stats = BalanceStatProfile.Balanced.Spread(Enum.GetValues<BaseStat>().Sum(created.Base.Of));
+        var derived = DerivedStats.From(stats, bonus);
         var character = created with
         {
+            Base = stats,
             Money = 0,
             PlaceId = place.Id,
             SubPlace = place.SubPlaces[0].Index,

@@ -13,8 +13,9 @@ using EndlessBattle.Domain.World;
 namespace EndlessBattle.Application.Balance;
 
 // 平衡報告：用內容與 Domain 的戰鬥、冒險模擬算出數字，只列數字、不判好壞。
-// 參考角色：職業對照含所有階級的職業（穿戴等級只有初階職業）、固定配點、每級成長取期望值 (min + max) / 2 累計後捨去、地區推薦等級下限、
-// 每欄穿得上的最高商店等級裝備、帶職業技能、固定亂數種子；每小時經驗從 0 元開始冒險固定時數
+// 穿戴等級（只有初階職業）：固定配點、每級成長取期望值 (min + max) / 2 累計後捨去。
+// 職業對照（所有階級的職業）：不穿裝備，同一個地區各職業用同一份能力值——各職業到推薦等級下限的期望能力總和取平均，再照請求的分配方式分配；
+// 帶職業技能、固定亂數種子；每小時經驗從 0 元開始冒險固定時數
 public sealed class BalanceReportService
 {
     public const int Seed = 20261104;
@@ -40,10 +41,20 @@ public sealed class BalanceReportService
         var equipment = content.AllItems.Where(item => item.IsEquipment && item.ShopSellable).ToList();
         var shopLevels = equipment.Select(item => item.ShopLevel).Distinct().Order().ToList();
 
-        var cells = MatchupCells(content, content.AllJobs, equipment, options);
+        var cells = MatchupCells(content, content.AllJobs, options);
 
         return new BalanceReport(
-            new BalanceAssumptions(Allocation, Seed, SimulatedHours, MaxReportedLevel, options.SkillLevel, options.DuelsPerMonster, options.SensitivityDuelsPerMonster, StatSensitivity.Increase),
+            new BalanceAssumptions(
+                Allocation,
+                Seed,
+                SimulatedHours,
+                MaxReportedLevel,
+                options.SkillLevel,
+                options.DuelsPerMonster,
+                options.SensitivityDuelsPerMonster,
+                StatSensitivity.Increase,
+                options.StatProfile.Code,
+                BalanceStatProfile.All.Select(profile => profile.Code).ToList()),
             shopLevels,
             WearLevels(content, jobs, equipment, shopLevels),
             cells.Select(cell => Matchup(content, cell)).ToList(),
@@ -84,20 +95,18 @@ public sealed class BalanceReportService
         return rows;
     }
 
-    // 職業對照的一格：參考角色、裝備、技能、要單挑的怪與單挑結果；能力敏感度沿用同一套裝備重跑單挑
+    // 職業對照的一格：參考角色、技能、要單挑的怪與單挑結果；參考角色不穿裝備
     private sealed record MatchupCell(
         PlaceDefinition Place,
         IReadOnlyList<MonsterDefinition> PlaceMonsters,
-        int Level,
+        int StatTotal,
         JobDefinition Job,
         Character Character,
-        IReadOnlyList<ItemDefinition> Gear,
         IReadOnlyList<EquippedSkill> Skills,
         IReadOnlyList<MonsterDefinition> DuelMonsters,
         DuelTotals Duels);
 
-    private static List<MatchupCell> MatchupCells(
-        IGameContent content, IReadOnlyList<JobDefinition> jobs, IReadOnlyList<ItemDefinition> equipment, BalanceReportOptions options)
+    private static List<MatchupCell> MatchupCells(IGameContent content, IReadOnlyList<JobDefinition> jobs, BalanceReportOptions options)
     {
         var cells = new List<MatchupCell>();
         foreach (var place in content.AllPlaces)
@@ -109,14 +118,15 @@ public sealed class BalanceReportService
             }
 
             var level = Math.Max(1, place.Recommended.Minimum);
+            var statTotal = StatTotal(content, level);
+            var stats = options.StatProfile.Spread(statTotal);
             foreach (var job in jobs)
             {
-                var character = ReferenceAt(content, job, place, level);
-                var gear = BestWearable(character, equipment);
+                var character = ReferenceAt(content, job, place, level, stats);
                 var skills = Loadout(content.SkillsOf(job.Id), options.SkillLevel);
                 var duelMonsters = DuelMonsters(monsters, character);
                 cells.Add(new MatchupCell(
-                    place, monsters, level, job, character, gear, skills, duelMonsters, Duel(character, gear, skills, duelMonsters, options.DuelsPerMonster)));
+                    place, monsters, statTotal, job, character, skills, duelMonsters, Duel(character, skills, duelMonsters, options.DuelsPerMonster)));
             }
         }
 
@@ -127,16 +137,15 @@ public sealed class BalanceReportService
         cell.Place.Id,
         cell.Place.Name,
         cell.Place.Restricted,
-        cell.Level,
+        cell.StatTotal,
         cell.Job.Id,
         cell.Job.Name,
-        cell.Gear.Select(item => item.ShopLevel).ToList(),
         cell.Duels.WinRate,
         cell.Duels.DamagePerSecond,
         cell.Duels.RoundsSurvived,
         ExpPerHour(content, cell));
 
-    // 能力清單取自 Domain 的 BaseStat；每項只加裸點、裝備沿用沒加之前選的那一套，只重跑單挑。
+    // 能力清單取自 Domain 的 BaseStat；每項只加裸點，只重跑單挑。
     // 加之前也用敏感度的場數重打一次（場數跟職業對照一樣時直接沿用），前後才比得起來
     private static List<SensitivityRow> Sensitivities(IReadOnlyList<JobDefinition> jobs, IReadOnlyList<MatchupCell> cells, BalanceReportOptions options)
     {
@@ -146,7 +155,7 @@ public sealed class BalanceReportService
         {
             var jobCells = cells
                 .Where(cell => cell.Job.Id == job.Id)
-                .Select(cell => (Cell: cell, Before: count == options.DuelsPerMonster ? cell.Duels : Duel(cell.Character, cell.Gear, cell.Skills, cell.DuelMonsters, count)))
+                .Select(cell => (Cell: cell, Before: count == options.DuelsPerMonster ? cell.Duels : Duel(cell.Character, cell.Skills, cell.DuelMonsters, count)))
                 .ToList();
             foreach (var stat in Enum.GetValues<BaseStat>())
             {
@@ -155,7 +164,7 @@ public sealed class BalanceReportService
                     var (cell, before) = entry;
                     var value = cell.Character.Base.Of(stat);
                     var raised = cell.Character with { Base = cell.Character.Base.With(stat, value + StatSensitivity.RaiseBy(value)) };
-                    return (before, Duel(raised, cell.Gear, cell.Skills, cell.DuelMonsters, count));
+                    return (before, Duel(raised, cell.Skills, cell.DuelMonsters, count));
                 }).ToList();
                 var change = StatSensitivity.Change(places);
                 rows.Add(new SensitivityRow(job.Id, job.Name, BaseStatCode.Of(stat), change.DamagePerSecond, change.RoundsSurvived, change.WinRate));
@@ -176,11 +185,10 @@ public sealed class BalanceReportService
 
     // 每隻怪各打固定場數，每場都滿 HP、滿 SP 開打；不帶補給、寵物，不逃跑，技能的金錢消耗不限；一格用一個固定種子
     private static DuelTotals Duel(
-        Character character, IReadOnlyList<ItemDefinition> gear, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
+        Character character, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
     {
-        var bonus = new EquipmentBonus(gear.Aggregate(StatBonus.Zero, (total, item) => total + item.Bonus));
-        var derived = DerivedStats.From(character.Base, bonus);
-        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, bonus);
+        var derived = DerivedStats.From(character.Base, EquipmentBonus.Zero);
+        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, EquipmentBonus.Zero);
         var random = new SeededRandom(Seed);
         int duels = 0, wins = 0, rounds = 0;
         long damage = 0, healthPointsLost = 0;
@@ -206,8 +214,7 @@ public sealed class BalanceReportService
     // 帶技能冒險固定時數，只取每小時經驗
     private static double ExpPerHour(IGameContent content, MatchupCell cell)
     {
-        var bonus = new EquipmentBonus(cell.Gear.Aggregate(StatBonus.Zero, (total, item) => total + item.Bonus));
-        var derived = DerivedStats.From(cell.Character.Base, bonus);
+        var derived = DerivedStats.From(cell.Character.Base, EquipmentBonus.Zero);
         var character = cell.Character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
 
         var run = AdventureSimulator.Run(
@@ -220,7 +227,7 @@ public sealed class BalanceReportService
             Start,
             Start.AddHours(SimulatedHours),
             new SeededRandom(Seed),
-            bonus);
+            EquipmentBonus.Zero);
         return run.Summary.Experience / SimulatedHours;
     }
 
@@ -235,31 +242,28 @@ public sealed class BalanceReportService
         return active.Concat(passive).ToList();
     }
 
-    private static Character ReferenceAt(IGameContent content, JobDefinition job, PlaceDefinition place, int level)
+    // 各職業照原本算法（建角起始值＋成長期望值累計到該等級）的七項能力總和，取所有職業的平均、四捨五入
+    private static int StatTotal(IGameContent content, int level) =>
+        (int)Math.Round(
+            content.AllJobs.Average(job => Sum(StatsAt(Create(content, job).Base, job.Growth, level))),
+            MidpointRounding.AwayFromZero);
+
+    private static int Sum(BaseStats stats) => Enum.GetValues<BaseStat>().Sum(stats.Of);
+
+    // 等級只影響規則裡看等級的地方（例如經驗），能力值一律用這個地區的那一份
+    private static Character ReferenceAt(IGameContent content, JobDefinition job, PlaceDefinition place, int level, BaseStats stats)
     {
         var character = Create(content, job);
         return character with
         {
             Level = level,
             NextLevelExperience = level == 1 ? character.NextLevelExperience : ExperienceCurve.NextLevelExperienceFor(level),
-            Base = StatsAt(character.Base, job.Growth, level),
+            Base = stats,
             Money = 0,
             PlaceId = place.Id,
             SubPlace = place.HasSubPlaces ? place.SubPlaces[0].Index : null,
         };
     }
-
-    // 每個分類取裸點穿得上的最高商店等級；同等級時取需求能力較高的那件（劍或杖、物防或魔防）
-    private static List<ItemDefinition> BestWearable(Character character, IReadOnlyList<ItemDefinition> equipment) =>
-        equipment
-            .Where(item => EquipmentRules.CanEquip(character, item).Count == 0)
-            .GroupBy(item => item.Category)
-            .OrderBy(group => group.Key)
-            .Select(group => group
-                .OrderByDescending(item => item.ShopLevel)
-                .ThenByDescending(item => RequirementStats.Where(stat => stat.Need(item.Requires) > 0).Sum(stat => stat.Have(character.Base)))
-                .First())
-            .ToList();
 
     // 建角只收初階職業；進階職業借第一個初階職業建角再換成自己（建角的能力值與職業無關），當作一開始就是這個職業
     private static Character Create(IGameContent content, JobDefinition job)

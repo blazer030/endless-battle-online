@@ -10,10 +10,10 @@ public class AdminReportTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private static int LevelAt(JsonElement report, int placeId) =>
+    private static int StatTotalAt(JsonElement report, int placeId) =>
         report.GetProperty("matchups").EnumerateArray()
             .First(row => row.GetProperty("placeId").GetInt32() == placeId)
-            .GetProperty("level").GetInt32();
+            .GetProperty("statTotal").GetInt32();
 
     [Fact]
     public async Task Report_DraftIsComputedFromTheDraftContent()
@@ -32,8 +32,8 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.OK, draft.StatusCode);
         var officialReport = await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         var draftReport = await draft.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(6, LevelAt(officialReport, 2));
-        Assert.Equal(7, LevelAt(draftReport, 2));
+        // 推薦等級下限 6 → 7，多一級成長，總點數變多
+        Assert.True(StatTotalAt(draftReport, 2) > StatTotalAt(officialReport, 2));
         Assert.Equal("First", draftReport.GetProperty("assumptions").GetProperty("skillLevel").GetString());
         Assert.Equal("Max", officialReport.GetProperty("assumptions").GetProperty("skillLevel").GetString());
     }
@@ -82,6 +82,8 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         (await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken)).EnsureSuccessStatusCode();
+        var before = await (await client.PostAsJsonAsync("/admin/reports", new { source = "official" }, CancellationToken))
+            .Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
 
         // 存了基準之後，正式內容的測試洞窟推薦等級改成 7 起
         var world = Path.Combine(directories.Official, "world.json");
@@ -92,8 +94,8 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         var baseline = await client.GetFromJsonAsync<JsonElement>("/admin/reports/baseline?skillLevel=Max", CancellationToken);
         var official = await client.PostAsJsonAsync("/admin/reports", new { source = "official" }, CancellationToken);
 
-        Assert.Equal(6, LevelAt(baseline.GetProperty("report"), 2));
-        Assert.Equal(7, LevelAt(await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken), 2));
+        Assert.Equal(StatTotalAt(before, 2), StatTotalAt(baseline.GetProperty("report"), 2));
+        Assert.True(StatTotalAt(await official.Content.ReadFromJsonAsync<JsonElement>(CancellationToken), 2) > StatTotalAt(before, 2));
     }
 
     [Fact]
