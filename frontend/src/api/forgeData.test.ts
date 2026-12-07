@@ -8,8 +8,9 @@ import {
   UnsocketConverter,
 } from "./forgeData"
 import { ParseError } from "./parse"
+import { asApiDto } from "../test/apiDto"
 
-const asDto = (value: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(value))
+const asDto = asApiDto
 
 const inventory = makeInventory([makeItem({ inventoryId: 7, refineLevel: 3 })])
 const inventoryDto = asDto(inventory)

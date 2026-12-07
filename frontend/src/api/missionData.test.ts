@@ -3,8 +3,9 @@ import { MissionBoardVo, MissionCompletionVo } from "../game/missions"
 import { makeCharacter, makeMission, makeMissionBoard } from "../test/fixtures"
 import { MissionBoardConverter, MissionCompletionConverter } from "./missionData"
 import { ParseError } from "./parse"
+import { asApiDto } from "../test/apiDto"
 
-const asDto = (value: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(value))
+const asDto = asApiDto
 
 const daily = makeMission({
   id: "test-daily",

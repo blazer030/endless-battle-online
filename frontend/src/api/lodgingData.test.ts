@@ -4,6 +4,7 @@ import { InnBookVo, InnVo } from "../game/inn"
 import { makeCharacter } from "../test/fixtures"
 import { BuffConverter, InnBookConverter, InnConverter } from "./lodgingData"
 import { ParseError } from "./parse"
+import { asApiDto } from "../test/apiDto"
 
 const parseFailure = (convert: () => unknown) => {
   try {
@@ -132,9 +133,11 @@ test("InnConverter_IgnoresUnknownFields", () => {
   expect(InnConverter.toVo({ ...innDto, keeper: "瑪莎" })).not.toHaveProperty("keeper")
 })
 
-const bookDto = JSON.parse(
-  JSON.stringify({ character: makeCharacter({ money: 700 }), lodging: innDto.lodging, cost: 600 }),
-)
+const bookDto = asApiDto({
+  character: makeCharacter({ money: 700 }),
+  lodging: innDto.lodging,
+  cost: 600,
+})
 
 test("InnBookConverter_ConvertsTheWholeResponse", () => {
   const booked = InnBookConverter.toVo(bookDto)

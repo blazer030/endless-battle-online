@@ -72,7 +72,7 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         var sword = Assert.Single(level1.EnumerateArray(), item => item.GetProperty("category").GetString() == "Weapon");
         Assert.Equal("test-sword", sword.GetProperty("itemId").GetString());
         Assert.Equal(200, sword.GetProperty("price").GetInt64());
-        Assert.Equal(8, sword.GetProperty("bonus").GetProperty("attack").GetInt32());
+        Assert.Equal(8, sword.GetProperty("bonus").GetProperty("physicalAttack").GetInt32());
         var level2 = await client.GetFromJsonAsync<JsonElement>("/api/shop/2", CancellationToken);
         Assert.DoesNotContain(level2.EnumerateArray(), item => item.GetProperty("category").GetString() == "Weapon");
 
@@ -147,7 +147,7 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(
             ("測試鐵劍", 200L, 8, 10, 1, 4),
-            (sword.GetProperty("name").GetString(), sword.GetProperty("price").GetInt64(), sword.GetProperty("bonus").GetProperty("attack").GetInt32(),
+            (sword.GetProperty("name").GetString(), sword.GetProperty("price").GetInt64(), sword.GetProperty("bonus").GetProperty("physicalAttack").GetInt32(),
                 sword.GetProperty("requires").GetProperty("strength").GetInt32(), sword.GetProperty("holes").GetInt32(), sword.GetProperty("refineMax").GetInt32()));
         Assert.Equal(
             ("Supply", 50, 25),

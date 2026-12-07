@@ -94,7 +94,8 @@ public static class CharacterEndpoints
             job.Name,
             new StatsResponse(
                 total.Strength, total.Intelligence, total.Agility, total.Spirit,
-                derived.PhysicalDamage?.Maximum ?? 0, derived.MagicDamage?.Maximum ?? 0, derived.PhysicalArmor, derived.MagicArmor, derived.MaxHealthPoints, derived.MaxManaPoints),
+                derived.PhysicalDamage?.Maximum ?? 0, derived.MagicDamage?.Maximum ?? 0, derived.PhysicalArmor, derived.MagicArmor,
+                derived.Hit, derived.Evasion, derived.MaxHealthPoints, derived.MaxManaPoints),
             new BaseStatsResponse(bare.Strength, bare.Intelligence, bare.Agility, bare.Spirit),
             character.BaseMaxHealthPoints,
             character.BaseMaxManaPoints,

@@ -17,8 +17,9 @@ import {
   PetsConverter,
 } from "./companionData"
 import { ParseError } from "./parse"
+import { asApiDto } from "../test/apiDto"
 
-const asDto = (value: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(value))
+const asDto = asApiDto
 
 const parseFailure = (convert: () => unknown) => {
   try {

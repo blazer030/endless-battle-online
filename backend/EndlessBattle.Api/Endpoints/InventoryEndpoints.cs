@@ -109,10 +109,11 @@ public static class InventoryEndpoints
     private static IReadOnlyList<RefineRangeResponse> RefineRanges(RefineStoneSpec refine) =>
         new (string Stat, StatRange? Range)[]
         {
-            ("attack", refine.Attack),
+            ("physicalAttack", refine.Attack),
             ("magicAttack", refine.MagicAttack),
-            ("defense", refine.Defense),
-            ("magicDefense", refine.MagicDefense),
+            ("physicalArmor", refine.Defense),
+            ("magicArmor", refine.MagicDefense),
+            ("armorPenetration", refine.ArmorPenetration),
             ("maxHealthPoints", refine.MaxHealthPoints),
             ("strength", refine.Strength),
             ("intelligence", refine.Intelligence),

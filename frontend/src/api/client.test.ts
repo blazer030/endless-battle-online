@@ -16,9 +16,10 @@ import {
 } from "../test/fixtures"
 import { ApiError, createApiClient } from "./client"
 import { InventoryConverter } from "./inventoryData"
+import { asApiDto, toApiJson } from "../test/apiDto"
 
 const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
+  new Response(toApiJson(body), { status, headers: { "content-type": "application/json" } })
 
 const advanceBody = {
   events: [],
@@ -416,7 +417,7 @@ test("mergeCrossStones_ReturnsObtained", async () => {
   const result = await client.mergeCrossStones(30, 32, 2)
 
   expect(result.obtained).toEqual(obtained)
-  expect(result.inventory).toEqual(InventoryConverter.toVo(makeInventory()))
+  expect(result.inventory).toEqual(InventoryConverter.toVo(asApiDto(makeInventory())))
 })
 
 test("missionCalls_UseTheirEndpoints", async () => {

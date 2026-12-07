@@ -2,6 +2,7 @@ import { expect, test } from "vitest"
 import { makeCharacter } from "../test/fixtures"
 import { AdvanceConverter, AdventureOfflineConverter, MoveConverter } from "./adventureData"
 import { ParseError } from "./parse"
+import { asApiDto } from "../test/apiDto"
 
 const growth = {
   strength: 2,
@@ -155,7 +156,7 @@ const advanceDto = {
   events: eventDtos,
   summary,
   eventsCoverAll: true,
-  character: makeCharacter(),
+  character: asApiDto(makeCharacter()),
   mercenary: {
     name: "阿福",
     fights: 1,
@@ -216,7 +217,7 @@ test("converts an interval event", () => {
 
 // 規格 A move keeps the wait in view：移動回應的等待只會是間隔或住宿
 test("converts the wait of a move", () => {
-  const character = makeCharacter({ placeId: 2 })
+  const character = asApiDto(makeCharacter({ placeId: 2 }))
   const waitEvent = {
     type: "rest",
     atSeconds: 2,
@@ -226,7 +227,11 @@ test("converts the wait of a move", () => {
     defeated: true,
   }
 
-  const moved = MoveConverter.toVo({ character, waitSecondsLeft: 12.5, waitEvent })
+  const moved = MoveConverter.toVo({
+    character,
+    waitSecondsLeft: 12.5,
+    waitEvent,
+  })
 
   expect(moved).toMatchObject({ waitSecondsLeft: 12.5, waitEvent })
   expect(moved.character.placeId).toBe(2)

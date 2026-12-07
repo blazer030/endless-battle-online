@@ -3,9 +3,10 @@ import { InventoryVo } from "../game/inventory"
 import { makeCharacter, makeInventory, makeItem, makeSummary } from "../test/fixtures"
 import { InventoryConverter, ItemUseConverter } from "./inventoryData"
 import { ParseError } from "./parse"
+import { asApiDto } from "../test/apiDto"
 
-// 回應本體就是 JSON：Vo 的欄位名稱與 API 相同，序列化後當成 DTO
-const asDto = (value: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(value))
+// 回應本體就是 JSON：Vo 序列化後換成 API 的欄位名稱，當成 DTO
+const asDto = asApiDto
 
 const sword = makeItem({
   inventoryId: 7,
@@ -148,6 +149,21 @@ test("InventoryConverter_RejectsAnUnknownRefineStat", () => {
   )
 })
 
+// 穿甲畫面還沒有地方顯示：精鍊範圍裡的穿甲先略過
+test("InventoryConverter_SkipsAnArmorPenetrationRefineRange", () => {
+  const dto = asDto(inventoryDto)
+  const refineStones = (
+    dto.bag as { category: string; items: { refineRanges: { stat: string }[] }[] }[]
+  ).find((entry) => entry.category === "RefineStone")!
+  refineStones.items[0].refineRanges[0].stat = "armorPenetration"
+
+  const refineStone = InventoryConverter.toVo(dto).bag.find(
+    (entry) => entry.category === "RefineStone",
+  )!.items[0]
+
+  expect(refineStone.refineRanges.map((range) => range.stat)).toEqual(["defense"])
+})
+
 test("InventoryConverter_AcceptsAMaximumHealthRefineRange", () => {
   const dto = asDto(inventoryDto)
   const refineStones = (
@@ -217,7 +233,7 @@ test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
     events: [],
     summary: makeSummary({ fights: 300, wins: 300 }),
     eventsCoverAll: false,
-    character: makeCharacter(),
+    character: asApiDto(makeCharacter()),
     mercenary: null,
     areaPassExpiresAt: null,
     waitSecondsLeft: 0,

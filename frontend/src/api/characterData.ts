@@ -34,10 +34,11 @@ const toStats = (value: unknown, path: string): CharacterStats => {
   const dto = parseObject(value, path)
   return {
     ...toBaseStats(dto, path),
-    attack: parseNumber(dto.attack, `${path}.attack`),
-    magicAttack: parseNumber(dto.magicAttack, `${path}.magicAttack`),
-    defense: parseNumber(dto.defense, `${path}.defense`),
-    magicDefense: parseNumber(dto.magicDefense, `${path}.magicDefense`),
+    // 畫面還用舊的顯示欄位；兩份傷害是上限
+    attack: parseNumber(dto.physicalDamage, `${path}.physicalDamage`),
+    magicAttack: parseNumber(dto.magicDamage, `${path}.magicDamage`),
+    defense: parseNumber(dto.physicalArmor, `${path}.physicalArmor`),
+    magicDefense: parseNumber(dto.magicArmor, `${path}.magicArmor`),
     maxHealthPoints: parseNumber(dto.maxHealthPoints, `${path}.maxHealthPoints`),
     maxManaPoints: parseNumber(dto.maxManaPoints, `${path}.maxManaPoints`),
   }

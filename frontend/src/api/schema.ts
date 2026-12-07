@@ -3400,13 +3400,15 @@ export interface components {
             /** Format: int32 */
             spirit: number;
             /** Format: int32 */
-            attack: number;
+            physicalAttack: number;
             /** Format: int32 */
             magicAttack: number;
             /** Format: int32 */
-            defense: number;
+            physicalArmor: number;
             /** Format: int32 */
-            magicDefense: number;
+            magicArmor: number;
+            /** Format: int32 */
+            armorPenetration: number;
             /** Format: int32 */
             maxHealthPoints: number;
         };
@@ -3420,13 +3422,17 @@ export interface components {
             /** Format: int32 */
             spirit: number;
             /** Format: int32 */
-            attack: number;
+            physicalDamage: number;
             /** Format: int32 */
-            magicAttack: number;
+            magicDamage: number;
             /** Format: int32 */
-            defense: number;
+            physicalArmor: number;
             /** Format: int32 */
-            magicDefense: number;
+            magicArmor: number;
+            /** Format: int32 */
+            hit: number;
+            /** Format: int32 */
+            evasion: number;
             /** Format: int32 */
             maxHealthPoints: number;
             /** Format: int32 */

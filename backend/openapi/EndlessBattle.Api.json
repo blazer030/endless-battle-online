@@ -6322,10 +6322,11 @@
           "intelligence",
           "agility",
           "spirit",
-          "attack",
+          "physicalAttack",
           "magicAttack",
-          "defense",
-          "magicDefense",
+          "physicalArmor",
+          "magicArmor",
+          "armorPenetration",
           "maxHealthPoints"
         ],
         "type": "object",
@@ -6346,7 +6347,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "attack": {
+          "physicalAttack": {
             "type": "integer",
             "format": "int32"
           },
@@ -6354,11 +6355,15 @@
             "type": "integer",
             "format": "int32"
           },
-          "defense": {
+          "physicalArmor": {
             "type": "integer",
             "format": "int32"
           },
-          "magicDefense": {
+          "magicArmor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "armorPenetration": {
             "type": "integer",
             "format": "int32"
           },
@@ -6374,10 +6379,12 @@
           "intelligence",
           "agility",
           "spirit",
-          "attack",
-          "magicAttack",
-          "defense",
-          "magicDefense",
+          "physicalDamage",
+          "magicDamage",
+          "physicalArmor",
+          "magicArmor",
+          "hit",
+          "evasion",
           "maxHealthPoints",
           "maxManaPoints"
         ],
@@ -6399,19 +6406,27 @@
             "type": "integer",
             "format": "int32"
           },
-          "attack": {
+          "physicalDamage": {
             "type": "integer",
             "format": "int32"
           },
-          "magicAttack": {
+          "magicDamage": {
             "type": "integer",
             "format": "int32"
           },
-          "defense": {
+          "physicalArmor": {
             "type": "integer",
             "format": "int32"
           },
-          "magicDefense": {
+          "magicArmor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "evasion": {
             "type": "integer",
             "format": "int32"
           },

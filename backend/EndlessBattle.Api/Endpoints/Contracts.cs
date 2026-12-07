@@ -26,15 +26,18 @@ public sealed record CreateCharacterRequest(
     int? Birth,
     string? JobId);
 
+// 兩份傷害是上限，職業不打的那一種是 0
 public sealed record StatsResponse(
     int Strength,
     int Intelligence,
     int Agility,
     int Spirit,
-    int Attack,
-    int MagicAttack,
-    int Defense,
-    int MagicDefense,
+    int PhysicalDamage,
+    int MagicDamage,
+    int PhysicalArmor,
+    int MagicArmor,
+    int Hit,
+    int Evasion,
     int MaxHealthPoints,
     int MaxManaPoints);
 
@@ -89,14 +92,16 @@ public sealed record StatBonusResponse(
     int Intelligence,
     int Agility,
     int Spirit,
-    int Attack,
+    int PhysicalAttack,
     int MagicAttack,
-    int Defense,
-    int MagicDefense,
+    int PhysicalArmor,
+    int MagicArmor,
+    int ArmorPenetration,
     int MaxHealthPoints)
 {
     internal static StatBonusResponse From(StatBonus bonus) =>
-        new(bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints);
+        new(bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense,
+            bonus.ArmorPenetration, bonus.MaxHealthPoints);
 }
 
 // 裝備需求只比對這四項裸點
@@ -394,7 +399,7 @@ public sealed record ItemElixirResponse(BuffKind Kind, double Multiplier, int Se
 // Minimum、Maximum 只有隨機魔石有值
 public sealed record ItemStoneResponse(bool Random, StatBonusResponse Fixed, StatBonusResponse? Minimum, StatBonusResponse? Maximum);
 
-// Stat 用 StatBonusResponse 的欄位名（attack、magicAttack…）
+// Stat 用 StatBonusResponse 的欄位名（physicalAttack、magicAttack…）
 public sealed record RefineRangeResponse(string Stat, int Minimum, int Maximum);
 
 public sealed record ItemKeyResponse(string PlaceName, int Seconds);

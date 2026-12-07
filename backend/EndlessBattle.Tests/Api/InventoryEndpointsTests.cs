@@ -210,19 +210,19 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         var fixedStone = BagItem(inventory, "test-stone").GetProperty("stone");
         Assert.False(fixedStone.GetProperty("random").GetBoolean());
-        Assert.Equal(5, fixedStone.GetProperty("fixed").GetProperty("attack").GetInt32());
+        Assert.Equal(5, fixedStone.GetProperty("fixed").GetProperty("physicalAttack").GetInt32());
         Assert.Equal(JsonValueKind.Null, fixedStone.GetProperty("minimum").ValueKind);
         Assert.Equal(JsonValueKind.Null, fixedStone.GetProperty("maximum").ValueKind);
 
         var randomStone = BagItem(inventory, "test-random-stone").GetProperty("stone");
         Assert.True(randomStone.GetProperty("random").GetBoolean());
-        Assert.Equal(1, randomStone.GetProperty("minimum").GetProperty("attack").GetInt32());
-        Assert.Equal(5, randomStone.GetProperty("maximum").GetProperty("attack").GetInt32());
+        Assert.Equal(1, randomStone.GetProperty("minimum").GetProperty("physicalAttack").GetInt32());
+        Assert.Equal(5, randomStone.GetProperty("maximum").GetProperty("physicalAttack").GetInt32());
 
         var ranges = BagItem(inventory, "test-refine-stone").GetProperty("refineRanges").EnumerateArray()
             .Select(range => (range.GetProperty("stat").GetString(), range.GetProperty("minimum").GetInt32(), range.GetProperty("maximum").GetInt32()))
             .ToList();
-        Assert.Equal([("attack", 1, 2), ("defense", 1, 2)], ranges);
+        Assert.Equal([("physicalAttack", 1, 2), ("physicalArmor", 1, 2)], ranges);
 
         var key = BagItem(inventory, "test-key").GetProperty("key");
         Assert.Equal(("測試禁地", 3600), (key.GetProperty("placeName").GetString(), key.GetProperty("seconds").GetInt32()));
@@ -258,11 +258,11 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var item = Assert.Single(weapons.GetProperty("items").EnumerateArray());
         Assert.Equal(sword, item.GetProperty("inventoryId").GetInt64());
         Assert.Equal("測試鐵劍", item.GetProperty("name").GetString());
-        Assert.Equal(8, item.GetProperty("bonus").GetProperty("attack").GetInt32());
+        Assert.Equal(8, item.GetProperty("bonus").GetProperty("physicalAttack").GetInt32());
         Assert.Equal(10, item.GetProperty("requires").GetProperty("strength").GetInt32());
         Assert.Equal(5, Category(inventory, "Consumable").GetProperty("items")[0].GetProperty("quantity").GetInt32());
         Assert.Empty(inventory.GetProperty("equipment").EnumerateArray());
-        Assert.Equal(0, inventory.GetProperty("bonus").GetProperty("attack").GetInt32());
+        Assert.Equal(0, inventory.GetProperty("bonus").GetProperty("physicalAttack").GetInt32());
     }
 
     // 規格 bag-actions「Bag and loadout」：穿著的護甲不在身體類、在 equipment 的 Body，加成算進 bonus
@@ -282,7 +282,28 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var worn = Assert.Single(inventory.GetProperty("equipment").EnumerateArray());
         Assert.Equal("Body", worn.GetProperty("slot").GetString());
         Assert.Equal(armor, worn.GetProperty("item").GetProperty("inventoryId").GetInt64());
-        Assert.Equal(4, inventory.GetProperty("bonus").GetProperty("defense").GetInt32());
+        Assert.Equal(4, inventory.GetProperty("bonus").GetProperty("physicalArmor").GetInt32());
+    }
+
+    // 規格「Battle values and item bonuses use the new names in the APIs」：加成用 physicalAttack、physicalArmor、magicArmor、armorPenetration
+    [Fact]
+    public async Task GetInventory_BonusesUseTheNewNames()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveAsync(characterId, "test-sword");
+        await GiveAsync(characterId, "test-armor");
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        var sword = BagItem(inventory, "test-sword").GetProperty("bonus");
+        var armor = BagItem(inventory, "test-armor").GetProperty("bonus");
+        Assert.Equal(8, sword.GetProperty("physicalAttack").GetInt32());
+        Assert.Equal(4, armor.GetProperty("physicalArmor").GetInt32());
+        Assert.Equal(0, armor.GetProperty("magicArmor").GetInt32());
+        Assert.Equal(0, armor.GetProperty("armorPenetration").GetInt32());
+        Assert.All(new[] { sword, armor, inventory.GetProperty("bonus") }, bonus =>
+            Assert.DoesNotContain(new[] { "attack", "defense", "magicDefense" }, name => bonus.TryGetProperty(name, out _)));
     }
 
     // 每類容量＝15＋該類擴充：勳章 10 → 25、武器 5 → 20、其他 15
@@ -451,14 +472,14 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
 
         var item = Assert.Single(Category(inventory, "Weapon").GetProperty("items").EnumerateArray());
-        Assert.Equal(8, item.GetProperty("bonus").GetProperty("attack").GetInt32());
+        Assert.Equal(8, item.GetProperty("bonus").GetProperty("physicalAttack").GetInt32());
         Assert.False(item.GetProperty("bonus").TryGetProperty("at", out _));
         Assert.Equal(10, item.GetProperty("requires").GetProperty("strength").GetInt32());
         Assert.False(item.GetProperty("requires").TryGetProperty("str", out _));
         Assert.True(item.GetProperty("refineBonus").TryGetProperty("maxHealthPoints", out _));
         var socket = Assert.Single(item.GetProperty("sockets").EnumerateArray());
-        Assert.Equal(5, socket.GetProperty("rolled").GetProperty("attack").GetInt32());
-        Assert.True(inventory.GetProperty("bonus").TryGetProperty("magicDefense", out _));
+        Assert.Equal(5, socket.GetProperty("rolled").GetProperty("physicalAttack").GetInt32());
+        Assert.True(inventory.GetProperty("bonus").TryGetProperty("magicArmor", out _));
     }
 
     // 測試戰士力量 15、敏捷 10（物理上限 22）：鐵劍物理攻擊 8 → 22×1.08＝24；怪力戒指 str +50 → 有效 str 65、（65×1.2＋10×0.4）×1.08＝89；裸點仍是 15
@@ -475,13 +496,13 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("Weapon", slot.GetProperty("slot").GetString());
         Assert.Empty(Category(equipped, "Weapon").GetProperty("items").EnumerateArray());
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal(24, me.GetProperty("stats").GetProperty("attack").GetInt32());
+        Assert.Equal(24, me.GetProperty("stats").GetProperty("physicalDamage").GetInt32());
 
         await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = ring }, CancellationToken));
 
         me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(65, me.GetProperty("stats").GetProperty("strength").GetInt32());
-        Assert.Equal(89, me.GetProperty("stats").GetProperty("attack").GetInt32());
+        Assert.Equal(89, me.GetProperty("stats").GetProperty("physicalDamage").GetInt32());
         Assert.Equal(15, me.GetProperty("baseStats").GetProperty("strength").GetInt32());
     }
 

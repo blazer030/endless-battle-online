@@ -66,7 +66,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         foreach (var name in new[]
                  {
                      "strength", "intelligence", "agility", "spirit",
-                     "attack", "magicAttack", "defense", "magicDefense", "maxHealthPoints", "maxManaPoints",
+                     "physicalDamage", "magicDamage", "physicalArmor", "magicArmor", "hit", "evasion", "maxHealthPoints", "maxManaPoints",
                  })
         {
             Assert.True(stats.TryGetProperty(name, out _), name);
@@ -86,7 +86,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.DoesNotContain(abbreviated, name => me.TryGetProperty(name, out _) || stats.TryGetProperty(name, out _));
     }
 
-    // 規格「Four base stats」：角色的 baseStats 只有四項，stats 是四項加六個衍生數值，沒有生命、體質、魅力、信仰
+    // 規格「Four base stats」：角色的 baseStats 只有四項，stats 是四項加八個衍生數值，沒有生命、體質、魅力、信仰
     [Fact]
     public async Task GetCharacter_StatsHaveFourBaseStats()
     {
@@ -98,8 +98,25 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(["strength", "intelligence", "agility", "spirit"], me.GetProperty("baseStats").EnumerateObject().Select(stat => stat.Name));
         Assert.Equal(
-            ["strength", "intelligence", "agility", "spirit", "attack", "magicAttack", "defense", "magicDefense", "maxHealthPoints", "maxManaPoints"],
+            ["strength", "intelligence", "agility", "spirit", "physicalDamage", "magicDamage", "physicalArmor", "magicArmor", "hit", "evasion", "maxHealthPoints", "maxManaPoints"],
             me.GetProperty("stats").EnumerateObject().Select(stat => stat.Name));
+    }
+
+    // 規格「Battle values and item bonuses use the new names in the APIs」：新的戰士 22／0／0／0／10／10
+    [Fact]
+    public async Task GetCharacter_NewWarriorHasTheNewBattleValues()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("戰士")))).EnsureSuccessStatusCode();
+
+        var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
+
+        Assert.Equal(
+            (22, 0, 0, 0, 10, 10),
+            (stats.GetProperty("physicalDamage").GetInt32(), stats.GetProperty("magicDamage").GetInt32(), stats.GetProperty("physicalArmor").GetInt32(),
+                stats.GetProperty("magicArmor").GetInt32(), stats.GetProperty("hit").GetInt32(), stats.GetProperty("evasion").GetInt32()));
+        Assert.DoesNotContain(new[] { "attack", "magicAttack", "defense", "magicDefense" }, name => stats.TryGetProperty(name, out _));
     }
 
     // 規格「Created without an allocation」
@@ -178,10 +195,10 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("測試戰士", body.GetProperty("jobName").GetString());
         Assert.Equal(3, body.GetProperty("element").GetInt32());
         var stats = body.GetProperty("stats");
-        Assert.Equal(22, stats.GetProperty("attack").GetInt32());
-        Assert.Equal(0, stats.GetProperty("magicAttack").GetInt32());
-        Assert.Equal(0, stats.GetProperty("defense").GetInt32());
-        Assert.Equal(0, stats.GetProperty("magicDefense").GetInt32());
+        Assert.Equal(22, stats.GetProperty("physicalDamage").GetInt32());
+        Assert.Equal(0, stats.GetProperty("magicDamage").GetInt32());
+        Assert.Equal(0, stats.GetProperty("physicalArmor").GetInt32());
+        Assert.Equal(0, stats.GetProperty("magicArmor").GetInt32());
         Assert.Equal(350, stats.GetProperty("maxHealthPoints").GetInt32());
         Assert.Equal(60, stats.GetProperty("maxManaPoints").GetInt32());
         Assert.Equal(350, body.GetProperty("baseMaxHealthPoints").GetInt32());

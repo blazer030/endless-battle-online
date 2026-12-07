@@ -4,7 +4,6 @@ import {
   InventoryVo,
   itemCategoryIds,
   ItemUseVo,
-  refineStats,
   type BagCategory,
   type EquipmentRequirement,
   type EquippedItem,
@@ -14,6 +13,7 @@ import {
   type ItemStone,
   type ObtainedItem,
   type RefineRange,
+  type RefineStat,
   type Socket,
   type StatBonus,
   type WeaponSkill,
@@ -40,10 +40,11 @@ export const toStatBonus = (value: unknown, path: string): StatBonus => {
     intelligence: stat("intelligence"),
     agility: stat("agility"),
     spirit: stat("spirit"),
-    attack: stat("attack"),
+    // 畫面還用舊的顯示欄位
+    attack: stat("physicalAttack"),
     magicAttack: stat("magicAttack"),
-    defense: stat("defense"),
-    magicDefense: stat("magicDefense"),
+    defense: stat("physicalArmor"),
+    magicDefense: stat("magicArmor"),
     maxHealthPoints: stat("maxHealthPoints"),
   }
 }
@@ -103,13 +104,33 @@ const toStone = (value: unknown, path: string): ItemStone | null => {
   }
 }
 
-const toRefineRange = (value: unknown, path: string): RefineRange => {
+// API 的能力名對應到畫面的顯示欄位；穿甲畫面還沒有地方顯示，先略過
+const refineStatNames = {
+  physicalAttack: "attack",
+  magicAttack: "magicAttack",
+  physicalArmor: "defense",
+  magicArmor: "magicDefense",
+  armorPenetration: null,
+  maxHealthPoints: "maxHealthPoints",
+  strength: "strength",
+  intelligence: "intelligence",
+  agility: "agility",
+  spirit: "spirit",
+} as const satisfies Record<string, RefineStat | null>
+
+const apiRefineStats = Object.keys(refineStatNames) as (keyof typeof refineStatNames)[]
+
+const toRefineRange = (value: unknown, path: string): RefineRange[] => {
   const dto = parseObject(value, path)
-  return {
-    stat: parseOneOf(dto.stat, refineStats, `${path}.stat`),
-    minimum: parseNumber(dto.minimum, `${path}.minimum`),
-    maximum: parseNumber(dto.maximum, `${path}.maximum`),
-  }
+  const stat = refineStatNames[parseOneOf(dto.stat, apiRefineStats, `${path}.stat`)]
+  if (stat === null) return []
+  return [
+    {
+      stat,
+      minimum: parseNumber(dto.minimum, `${path}.minimum`),
+      maximum: parseNumber(dto.maximum, `${path}.maximum`),
+    },
+  ]
 }
 
 const toKey = (value: unknown, path: string): ItemKey | null => {
@@ -149,7 +170,7 @@ export const toInventoryItem = (value: unknown, path: string): InventoryItem => 
     contentOrder: parseNumber(dto.contentOrder, `${path}.contentOrder`),
     elixir: toElixir(dto.elixir, `${path}.elixir`),
     stone: toStone(dto.stone, `${path}.stone`),
-    refineRanges: parseArray(dto.refineRanges, `${path}.refineRanges`, toRefineRange),
+    refineRanges: parseArray(dto.refineRanges, `${path}.refineRanges`, toRefineRange).flat(),
     key: toKey(dto.key, `${path}.key`),
   }
 }
