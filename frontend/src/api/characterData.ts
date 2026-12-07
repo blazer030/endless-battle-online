@@ -79,6 +79,8 @@ export const CharacterConverter = {
       jobName: parseString(dto.jobName, `${path}.jobName`),
       stats: toStats(dto.stats, `${path}.stats`),
       baseStats: toBaseStats(dto.baseStats, `${path}.baseStats`),
+      baseMaxHealthPoints: parseNumber(dto.baseMaxHealthPoints, `${path}.baseMaxHealthPoints`),
+      baseMaxManaPoints: parseNumber(dto.baseMaxManaPoints, `${path}.baseMaxManaPoints`),
       placeId: parseNumber(dto.placeId, `${path}.placeId`),
       placeName: parseString(dto.placeName, `${path}.placeName`),
       subPlace: parseNullableNumber(dto.subPlace, `${path}.subPlace`),

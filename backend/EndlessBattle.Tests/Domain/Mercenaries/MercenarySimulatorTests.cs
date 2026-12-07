@@ -43,9 +43,10 @@ public class MercenarySimulatorTests
         Pet? pet = null,
         IReadOnlyList<ActiveMission>? missions = null,
         IRandomSource? random = null,
-        IReadOnlyList<EquippedSkill>? skills = null) =>
+        IReadOnlyList<EquippedSkill>? skills = null,
+        EquipmentBonus? equipment = null) =>
         MercenarySimulator.Run(
-            character, Warrior, contract, definition ?? Full, monsters ?? [Dummy], skills ?? [], EquipmentBonus.Zero, pet, missions ?? [], Now,
+            character, Warrior, contract, definition ?? Full, monsters ?? [Dummy], skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
             random ?? new ScriptedRandom(0.0));
 
     [Fact]
@@ -117,11 +118,11 @@ public class MercenarySimulatorTests
     [Fact]
     public void Mercenary_TimeoutGivesDiscountedPartialExp()
     {
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 } };
         var rock = Monster("rock", hp: 60, at: 40, df: 1000);
         var half = Full with { ExperiencePercent = 50 };
 
-        var run = Run(tough, Contract(10, Now), half, monsters: [rock]);
+        // 防禦只來自裝備：穿物防 1000 的裝備，雙方每下 1 點，打到超限
+        var run = Run(Hero(), Contract(10, Now), half, monsters: [rock], equipment: new EquipmentBonus(StatBonus.Zero with { Defense = 1000 }));
 
         var fight = Assert.Single(run.Fights);
         Assert.Equal((MercenaryFightResult.Timeout, 22L, 0L), (fight.Result, fight.Experience, fight.Money));

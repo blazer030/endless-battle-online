@@ -40,13 +40,20 @@ public class AdventureSimulatorTests
 
     private static Character Hero() => TestCharacters.Default(accountId: 1, "勇者", 1, 1, From);
 
+    // 防禦只來自裝備：耐打的角色穿物防 1000 的裝備，怪物每下只打 1 點
+    private static readonly EquipmentBonus Fortress = new(StatBonus.Zero with { Defense = 1000 });
+
+    // 物防 10、魔防 10 的護甲：沿用改版前預設角色（體質、信仰各 10）挨打的算式
+    private static readonly EquipmentBonus Armor = new(StatBonus.Zero with { Defense = 10, MagicDefense = 10 });
+
     private static readonly EquippedSkill Burst = new(TestSkills.Create("burst", SkillType.Active), Level: 1, Slot: 1);
 
     private static AdventureRun Run(Character character, double seconds, IRandomSource? random = null, params MonsterDefinition[] monsters) =>
-        Run(character, seconds, skills: [], random, monsters);
+        Run(character, seconds, skills: [], random, equipment: null, monsters);
 
     private static AdventureRun Run(
-        Character character, double seconds, IReadOnlyList<EquippedSkill> skills, IRandomSource? random = null, params MonsterDefinition[] monsters)
+        Character character, double seconds, IReadOnlyList<EquippedSkill> skills, IRandomSource? random = null, EquipmentBonus? equipment = null,
+        params MonsterDefinition[] monsters)
     {
         return AdventureSimulator.Run(
             character,
@@ -57,7 +64,8 @@ public class AdventureSimulatorTests
             skills,
             From,
             From.AddSeconds(seconds),
-            random ?? new ScriptedRandom(0.0));
+            random ?? new ScriptedRandom(0.0),
+            equipment);
     }
 
     // 擊殺 dummy（Lv5、at 10、mat 0、hp 100、jobExp 12）、玩家 Lv1：
@@ -126,13 +134,13 @@ public class AdventureSimulatorTests
         Assert.Equal(1, run.Summary.Fights);
     }
 
-    // 生命 2 → HpMax 100、門檻 15：14 先住宿（未死亡等 10 秒）再以滿血開打；剛好 15 不住宿
+    // 基礎 HP 上限 100、門檻 15：14 先住宿（未死亡等 10 秒）再以滿血開打；剛好 15 不住宿
     [Theory]
     [InlineData(14, true)]
     [InlineData(15, false)]
     public void Adventure_RestsBeforeFight_WhenHpBelowThreshold(int hp, bool rests)
     {
-        var hero = Hero() with { Base = Hero().Base with { Life = 2 }, HealthPoints = hp };
+        var hero = Hero() with { BaseMaxHealthPoints = 100, HealthPoints = hp };
 
         var run = Run(hero, seconds: 11);
 
@@ -184,12 +192,12 @@ public class AdventureSimulatorTests
         Assert.Equal((Rests: 1, RestCost: 0L, RestPenalties: 1), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
     }
 
-    // Lv 50 免費住宿：生命 2（HpMax 100）、開場死亡 → 0 秒住宿 20 秒；20 秒對 brute 被一擊打倒（同 Adventure_CountsLossWithoutReward，打完於 2 秒），
+    // Lv 50 免費住宿：基礎 HP 上限 100、開場死亡 → 0 秒住宿 20 秒；20 秒對 brute 被一擊打倒（同 Adventure_CountsLossWithoutReward，打完於 2 秒），
     // 打完立刻在 22 秒再住宿；28 秒內共兩次、都在窗口內
     [Fact]
     public void Run_FreeRests_CountWithoutCost()
     {
-        var hero = Hero() with { Level = 50, Base = Hero().Base with { Life = 2 }, HealthPoints = 0 };
+        var hero = Hero() with { Level = 50, BaseMaxHealthPoints = 100, HealthPoints = 0 };
 
         var run = Run(hero, seconds: 28, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
 
@@ -236,7 +244,7 @@ public class AdventureSimulatorTests
     {
         var coward = Hero() with { Settings = AdventureSettings.Default with { EscapeHealthPointsPercent = 50 } };
 
-        var run = Run(coward, seconds: 1, monsters: Monster("wall", hp: 60, at: 10, df: 1000));
+        var run = Run(coward, seconds: 1, skills: [], equipment: Armor, monsters: Monster("wall", hp: 60, at: 10, df: 1000));
 
         Assert.Equal(new EscapeEvent(2.0), run.Events.OfType<EscapeEvent>().Single());
         Assert.Empty(run.Events.OfType<RewardEvent>());
@@ -287,10 +295,9 @@ public class AdventureSimulatorTests
     [Fact]
     public void Adventure_TimeoutGivesPartialExpOnly()
     {
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 } };
         var rock = Monster("rock", hp: 60, at: 40, df: 1000);
 
-        var run = Run(tough, seconds: 1, monsters: rock);
+        var run = Run(Hero(), seconds: 1, skills: [], equipment: Fortress, monsters: rock);
 
         Assert.Equal(new TimeoutEvent(41, 40, 40), run.Events.OfType<TimeoutEvent>().Single());
         Assert.Equal(new RewardEvent(41, Experience: 43, Money: 0, JobExperience: 0), run.Events.OfType<RewardEvent>().Single());
@@ -307,9 +314,7 @@ public class AdventureSimulatorTests
     [Fact]
     public void Run_ClosingWait_IsTheLastWaitEvenOutsideTheEventWindow()
     {
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 } };
-
-        var run = Run(tough, seconds: 31, monsters: Monster("rock", hp: 60, at: 40, df: 1000));
+        var run = Run(Hero(), seconds: 31, skills: [], equipment: Fortress, monsters: Monster("rock", hp: 60, at: 40, df: 1000));
 
         Assert.Empty(run.Events.OfType<RestEvent>());
         Assert.Equal(new RestEvent(41, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10, Defeated: false), run.ClosingWait);
@@ -433,12 +438,13 @@ public class AdventureSimulatorTests
     [Fact]
     public void Adventure_CountsSkillsCastAcrossDroppedFights()
     {
-        var run = Run(Hero(), seconds: 290, skills: [Burst]);
+        var run = Run(Hero(), seconds: 290, skills: [Burst], equipment: Armor);
 
         Assert.Equal(40, run.Summary.Fights);
         Assert.Equal(5, run.Events.OfType<SkillEvent>().Count());
         Assert.Equal(40, run.Summary.SkillsCast);
-        Assert.Equal(91 - 5 * 5, run.Character.ManaPoints);
+        // 升級時 SP 上限成長（每級 SP 2～4 擲 0.0 → +2）：最後一次住宿時已 Lv2、回滿到 93，之後 5 場耗 25；結束時 Lv3、上限 95
+        Assert.Equal((3, 95, 93 - 5 * 5), (run.Character.Level, run.Character.BaseMaxManaPoints, run.Character.ManaPoints));
     }
 
     // 施毒每回合結束的持續傷害不算施放：施放次數只數發動（怪物 1000 血，第 1 回合打不倒，才有持續傷害）
@@ -451,7 +457,7 @@ public class AdventureSimulatorTests
                 [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Intelligence, 0.1)], Rounds: 3)]),
         ]);
 
-        var run = Run(Hero(), seconds: 1, skills: [new EquippedSkill(poison, Level: 1, Slot: 1)], monsters: Monster("tough", hp: 1000));
+        var run = Run(Hero(), seconds: 1, skills: [new EquippedSkill(poison, Level: 1, Slot: 1)], equipment: Armor, monsters: Monster("tough", hp: 1000));
 
         var events = run.Events.OfType<SkillEvent>().ToList();
         Assert.Contains(events, skill => skill.Lasting);
@@ -484,11 +490,11 @@ public class AdventureSimulatorTests
         Assert.True(run.EventsCoverAll);
     }
 
-    // 裝備 life +20 → HpMax 32×25+50 = 850，門檻 127.5：Hp 60 低於門檻 → 先住宿並回滿到 850（沒裝備時 60 ≥ 52.5 直接開打）
+    // 裝備 hpMax +500 → HpMax 350 + 500 = 850，門檻 127.5：Hp 60 低於門檻 → 先住宿並回滿到 850（沒裝備時 60 ≥ 52.5 直接開打）
     [Fact]
     public void Adventure_RestsAgainstEffectiveMaximum()
     {
-        var bonus = new EquipmentBonus(StatBonus.Zero with { Life = 20 });
+        var bonus = new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 500 });
 
         var run = AdventureSimulator.Run(
             Hero(), Warrior, Place, [Dummy], ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), bonus);
@@ -503,12 +509,12 @@ public class AdventureSimulatorTests
     [Fact]
     public void Adventure_CarriesSupplyAcrossFights()
     {
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 }, HealthPoints = 53 };
+        var tough = Hero() with { HealthPoints = 53 };
         var pebble = Monster("pebble", hp: 2, at: 40, df: 1000);
         var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 1);
 
         var run = AdventureSimulator.Run(
-            tough, Warrior, Place, [pebble], ItemOf, [], From, From.AddSeconds(9), new ScriptedRandom(0.0), supply: supply);
+            tough, Warrior, Place, [pebble], ItemOf, [], From, From.AddSeconds(9), new ScriptedRandom(0.0), Fortress, supply: supply);
 
         Assert.Equal(2, run.Summary.Fights);
         Assert.Equal(new PotionEvent(2.0, "tonic", "補給", HealthPoints: 1, ManaPoints: 0, Remaining: 0), run.Events.OfType<PotionEvent>().Single());
@@ -523,12 +529,12 @@ public class AdventureSimulatorTests
     [Fact]
     public void Adventure_PotionCounterResetsEachFight()
     {
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 }, HealthPoints = 53 };
+        var tough = Hero() with { HealthPoints = 53 };
         var pebble = Monster("pebble", hp: 10, at: 40, df: 1000);
         var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 20);
 
         var run = AdventureSimulator.Run(
-            tough, Warrior, Place, [pebble], ItemOf, [], From, From.AddSeconds(21), new ScriptedRandom(0.0), supply: supply);
+            tough, Warrior, Place, [pebble], ItemOf, [], From, From.AddSeconds(21), new ScriptedRandom(0.0), Fortress, supply: supply);
 
         Assert.Equal(2, run.Summary.Fights);
         var secondFight = run.Events.OfType<EncounterEvent>().Last().AtSeconds;
@@ -576,7 +582,7 @@ public class AdventureSimulatorTests
         Assert.Equal(1, lost.Summary.Losses);
         Assert.Empty(lost.DroppedItemIds);
 
-        var timedOut = Run(Hero() with { Base = Hero().Base with { Vitality = 1000 } }, seconds: 1, monsters: rock);
+        var timedOut = Run(Hero(), seconds: 1, skills: [], equipment: Fortress, monsters: rock);
         Assert.Equal(1, timedOut.Summary.Timeouts);
         Assert.Empty(timedOut.DroppedItemIds);
         Assert.All(timedOut.Events.OfType<RewardEvent>(), reward => Assert.Empty(reward.Drops));
@@ -614,12 +620,12 @@ public class AdventureSimulatorTests
 
     private static AdventureRun RunWithMissions(
         Character character, double seconds, IReadOnlyList<ActiveMission> missions, DateTimeOffset? from = null, IRandomSource? random = null,
-        params MonsterDefinition[] monsters)
+        EquipmentBonus? equipment = null, params MonsterDefinition[] monsters)
     {
         var start = from ?? From;
         return AdventureSimulator.Run(
             character, Warrior, Place, monsters.Length == 0 ? [Sprite] : monsters, ItemOf, [], start, start.AddSeconds(seconds), random ?? new ScriptedRandom(0.0),
-            missions: missions);
+            equipment, missions: missions);
     }
 
     // 30 秒 5 場全勝（同 dummy，每場 1 秒擊倒、間隔 6.5 秒）：前 3 場各 +1，之後已達成不再計；
@@ -777,14 +783,14 @@ public class AdventureSimulatorTests
         Assert.Empty(lost.Events.OfType<MissionProgressEvent>());
         Assert.Equal(0, lost.Summary.MissionKills);
 
-        var timedOut = RunWithMissions(Hero() with { Base = Hero().Base with { Vitality = 1000 } }, seconds: 1, [rockHunt], monsters: rock);
+        var timedOut = RunWithMissions(Hero(), seconds: 1, [rockHunt], equipment: Fortress, monsters: rock);
         Assert.Equal(1, timedOut.Summary.Timeouts);
         TrackedMissions.AssertSame([rockHunt], timedOut.Missions);
         Assert.Empty(timedOut.Events.OfType<MissionProgressEvent>());
         Assert.Equal(0, timedOut.Summary.MissionKills);
     }
 
-    // 離線結算跨過 09:00（01:00 UTC）。耐打的角色（Vit 1000，NextExp 很大避免升級後 HP 門檻上升而住宿）對 hp 2、at 40、df 1000 的雪精：雙方每下 1 點，
+    // 離線結算跨過 09:00（01:00 UTC）。耐打的角色（物防 1000 的裝備，NextExp 很大避免升級後 HP 門檻上升而住宿）對 hp 2、at 40、df 1000 的雪精：雙方每下 1 點，
     // 玩家先攻、第 2 回合（2.0 秒）擊倒，打完於 2.5，每場 2.5 + 場間 5 秒 = 7.5 秒。從 00:59:37 起 23 秒 4 場，開打於 0、7.5、15、22.5 秒、
     // 擊倒於開打 + 2 秒：前 3 場擊倒於 00:59:39、46.5、54 計入；第 4 場在 00:59:59.5（重置前）開打、
     // 01:00:01.5（重置後）擊倒，以擊倒的時刻判斷 → 不計
@@ -794,10 +800,10 @@ public class AdventureSimulatorTests
         var from = new DateTimeOffset(2026, 10, 22, 0, 59, 37, TimeSpan.Zero);
         var reset = new DateTimeOffset(2026, 10, 22, 1, 0, 0, TimeSpan.Zero);
         var daily = TrackedMissions.Single("test-daily", "測試每日", "test-sprite", Required: 10, Progress: 0, AcceptedAt: from, ExpiresAt: reset);
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 }, NextLevelExperience = 1_000_000 };
+        var tough = Hero() with { NextLevelExperience = 1_000_000 };
         var pebble = Monster("test-sprite", hp: 2, at: 40, df: 1000);
 
-        var run = RunWithMissions(tough, seconds: 23, [daily], from, monsters: pebble);
+        var run = RunWithMissions(tough, seconds: 23, [daily], from, equipment: Fortress, monsters: pebble);
 
         Assert.Equal(4, run.Summary.Wins);
         var straddling = (Start: run.Events.OfType<EncounterEvent>().ElementAt(3).AtSeconds, End: run.Events.OfType<RewardEvent>().ElementAt(3).AtSeconds);
@@ -851,8 +857,8 @@ public class AdventureSimulatorTests
     {
         var chiefHunt = TrackedMissions.Single("test-chief-hunt", "測試首領", "test-sprite-chief", Required: 1, Progress: 0, AcceptedAt: From, ExpiresAt: null);
 
-        var without = RunWithMissions(Hero(), seconds: 100, [], random: new SeededRandom(54), monsters: ChiefPlace);
-        var with = RunWithMissions(Hero(), seconds: 100, [chiefHunt], random: new SeededRandom(54), monsters: ChiefPlace);
+        var without = RunWithMissions(Hero(), seconds: 100, [], random: new SeededRandom(54), equipment: Armor, monsters: ChiefPlace);
+        var with = RunWithMissions(Hero(), seconds: 100, [chiefHunt], random: new SeededRandom(54), equipment: Armor, monsters: ChiefPlace);
 
         Assert.DoesNotContain(without.Events.OfType<EncounterEvent>(), encounter => encounter.MonsterId == "test-sprite-chief");
         var events = with.Events.ToList();
@@ -866,10 +872,10 @@ public class AdventureSimulatorTests
         Assert.Equal(1, with.Summary.MissionKills);
 
         // 已達成、已過期或尚未接取的任務不讓首領出現：遭遇序列與沒帶任務時完全相同
-        var reached = RunWithMissions(Hero(), seconds: 100, [chiefHunt.WithProgress(1)], random: new SeededRandom(54), monsters: ChiefPlace);
-        var expired = RunWithMissions(Hero(), seconds: 100, [chiefHunt with { ExpiresAt = From }], random: new SeededRandom(54), monsters: ChiefPlace);
+        var reached = RunWithMissions(Hero(), seconds: 100, [chiefHunt.WithProgress(1)], random: new SeededRandom(54), equipment: Armor, monsters: ChiefPlace);
+        var expired = RunWithMissions(Hero(), seconds: 100, [chiefHunt with { ExpiresAt = From }], random: new SeededRandom(54), equipment: Armor, monsters: ChiefPlace);
         var notYetAccepted = RunWithMissions(
-            Hero(), seconds: 100, [chiefHunt with { AcceptedAt = From.AddSeconds(100) }], random: new SeededRandom(54), monsters: ChiefPlace);
+            Hero(), seconds: 100, [chiefHunt with { AcceptedAt = From.AddSeconds(100) }], random: new SeededRandom(54), equipment: Armor, monsters: ChiefPlace);
         Assert.Equal(Monsters(without), Monsters(reached));
         Assert.Equal(Monsters(without), Monsters(expired));
         Assert.Equal(Monsters(without), Monsters(notYetAccepted));
@@ -907,7 +913,7 @@ public class AdventureSimulatorTests
     private static AdventureRun RunWithPet(Character character, double seconds, Pet? pet, IRandomSource random, params MonsterDefinition[] monsters) =>
         AdventureSimulator.Run(
             character, Warrior, Place, monsters.Length == 0 ? [Brute] : monsters, ItemOf, [], From, From.AddSeconds(seconds), random,
-            companions: new AdventureCompanions(pet));
+            Armor, companions: new AdventureCompanions(pet));
 
     // 親密度 255、出擊值 255（積極、玩家 au 10 對 10）→ 出擊率 21；代擋量 5000 整段都用不完
     [Fact]
@@ -993,7 +999,7 @@ public class AdventureSimulatorTests
     [Fact]
     public void Adventure_WithoutCarriedPetKeepsSequence()
     {
-        var baseline = Run(Hero(), seconds: 60, new SeededRandom(7), Brute);
+        var baseline = Run(Hero(), seconds: 60, skills: [], new SeededRandom(7), Armor, Brute);
         var withoutPet = RunWithPet(Hero(), seconds: 60, pet: null, new SeededRandom(7));
 
         Assert.Equivalent(baseline.Events, withoutPet.Events, strict: true);
@@ -1006,10 +1012,10 @@ public class AdventureSimulatorTests
 
     private static AdventureRun RunWithCapture(
         Character character, double seconds, CaptureState? capture, IRandomSource random, int petCount = 0, Pet? carried = null,
-        IReadOnlyList<ActiveMission>? missions = null, params MonsterDefinition[] monsters) =>
+        IReadOnlyList<ActiveMission>? missions = null, EquipmentBonus? equipment = null, params MonsterDefinition[] monsters) =>
         AdventureSimulator.Run(
             character, Warrior, Place, monsters.Length == 0 ? [Dummy] : monsters, ItemOf, [], From, From.AddSeconds(seconds), random,
-            missions: missions, companions: new AdventureCompanions(carried, petCount, capture));
+            equipment, missions: missions, companions: new AdventureCompanions(carried, petCount, capture));
 
     // 同 Adventure_DropsNothingOnLossesAndTimeouts 的敗場與超限：擲骰 0.0 若有擲捕捉一定損壞，但兩者都不擲
     [Fact]
@@ -1019,7 +1025,7 @@ public class AdventureSimulatorTests
         var rock = Monster("rock", hp: 60, at: 40, df: 1000);
 
         var lost = RunWithCapture(Hero(), seconds: 1, Net(5), new ScriptedRandom(0.0), monsters: brute);
-        var timedOut = RunWithCapture(Hero() with { Base = Hero().Base with { Vitality = 1000 } }, seconds: 1, Net(5), new ScriptedRandom(0.0), monsters: rock);
+        var timedOut = RunWithCapture(Hero(), seconds: 1, Net(5), new ScriptedRandom(0.0), equipment: Fortress, monsters: rock);
 
         Assert.Equal((1, 1), (lost.Summary.Losses, timedOut.Summary.Timeouts));
         foreach (var run in new[] { lost, timedOut })
@@ -1124,10 +1130,11 @@ public class AdventureSimulatorTests
 
     private static AdventureRun RunWithBuffs(
         Character character, double seconds, IReadOnlyList<CharacterBuff>? buffs, IRandomSource random, params MonsterDefinition[] monsters) =>
-        RunWithLodging(character, seconds, buffs, lodging: null, random, monsters);
+        RunWithLodging(character, seconds, buffs, lodging: null, random, equipment: null, monsters);
 
     private static AdventureRun RunWithLodging(
-        Character character, double seconds, IReadOnlyList<CharacterBuff>? buffs, CharacterBuff? lodging, IRandomSource random, params MonsterDefinition[] monsters) =>
+        Character character, double seconds, IReadOnlyList<CharacterBuff>? buffs, CharacterBuff? lodging, IRandomSource random, EquipmentBonus? equipment = null,
+        params MonsterDefinition[] monsters) =>
         AdventureSimulator.Run(
             character,
             Warrior,
@@ -1138,6 +1145,7 @@ public class AdventureSimulatorTests
             From,
             From.AddSeconds(seconds),
             random,
+            equipment,
             buffs: buffs,
             lodgings: lodging is null ? null : [lodging]);
 
@@ -1195,8 +1203,7 @@ public class AdventureSimulatorTests
         ];
 
         var win = RunWithBuffs(Hero(), seconds: 1, buffs, new ScriptedRandom(0.0));
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 } };
-        var timeout = RunWithBuffs(tough, seconds: 1, buffs, new ScriptedRandom(0.0), Monster("rock", hp: 60, at: 40, df: 1000));
+        var timeout = RunWithLodging(Hero(), seconds: 1, buffs, lodging: null, new ScriptedRandom(0.0), Fortress, Monster("rock", hp: 60, at: 40, df: 1000));
 
         Assert.Equal(new RewardEvent(1.0, Experience: 219, Money: 2, JobExperience: 18), win.Events.OfType<RewardEvent>().Single());
         Assert.Equal([new JobGain("warrior", 18, 18)], win.JobGains);
@@ -1299,11 +1306,9 @@ public class AdventureSimulatorTests
         IReadOnlyList<CharacterBuff> buffs = [new(BuffKind.Attack, 1.2, From, From.AddHours(1))];
         IReadOnlyList<CharacterBuff> expired = [new(BuffKind.Attack, 1.2, From.AddHours(-1), From)];
 
-        var tough = Hero() with { Base = Hero().Base with { Vitality = 1000 } };
-
-        var plain = RunWithBuffs(tough, 1, null, new ScriptedRandom(0.5), sturdy);
-        var buffed = RunWithBuffs(tough, 1, buffs, new ScriptedRandom(0.5), sturdy);
-        var after = RunWithBuffs(tough, 1, expired, new ScriptedRandom(0.5), sturdy);
+        var plain = RunWithLodging(Hero(), 1, null, lodging: null, new ScriptedRandom(0.5), Fortress, sturdy);
+        var buffed = RunWithLodging(Hero(), 1, buffs, lodging: null, new ScriptedRandom(0.5), Fortress, sturdy);
+        var after = RunWithLodging(Hero(), 1, expired, lodging: null, new ScriptedRandom(0.5), Fortress, sturdy);
 
         Assert.True(buffed.Summary.Timeouts == 1 && plain.Summary.Timeouts == 1);
         Assert.True(
@@ -1350,7 +1355,7 @@ public class AdventureSimulatorTests
     public void Fight_starts_right_after_the_rest_wait()
     {
         var dead = Run(Hero() with { HealthPoints = 0 }, seconds: 21);
-        var wounded = Run(Hero() with { Base = Hero().Base with { Life = 2 }, HealthPoints = 14 }, seconds: 11);
+        var wounded = Run(Hero() with { BaseMaxHealthPoints = 100, HealthPoints = 14 }, seconds: 11);
 
         Assert.Equal([(typeof(RestEvent), 0.0), (typeof(EncounterEvent), 20.0)], dead.Events.Take(2).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
         Assert.Equal([(typeof(RestEvent), 0.0), (typeof(EncounterEvent), 10.0)], wounded.Events.Take(2).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
@@ -1376,14 +1381,14 @@ public class AdventureSimulatorTests
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
-    // 生命 2（HpMax 100、門檻 15）、HP 20 開打不住宿；biter（hp 300）挨一下沒死，暴擊 A 13.2 回敬讓 HP 掉到門檻下，第 2 回合被打倒。
+    // 穿護甲、基礎 HP 上限 100（門檻 15）、HP 20 開打不住宿；biter（hp 300）挨一下沒死，暴擊 A 13.2 回敬讓 HP 掉到門檻下，第 2 回合被打倒。
     // 打贏後要住宿：住宿從戰鬥結束那一刻開始、等 10 秒，下一個遭遇在結束後 10 秒
     [Fact]
     public void Rest_after_a_won_fight_replaces_the_interval()
     {
-        var hero = Hero() with { Base = Hero().Base with { Life = 2 }, HealthPoints = 20 };
+        var hero = Hero() with { BaseMaxHealthPoints = 100, HealthPoints = 20 };
 
-        var run = Run(hero, seconds: 4, monsters: Monster("biter", hp: 300, at: 11, df: 1));
+        var run = Run(hero, seconds: 4, skills: [], equipment: Armor, monsters: Monster("biter", hp: 300, at: 11, df: 1));
 
         var fightEnd = run.Events.OfType<DefeatEvent>().First().AtSeconds + 0.5;
         Assert.Equal(CombatSide.Monster, run.Events.OfType<DefeatEvent>().First().Loser);
@@ -1396,9 +1401,9 @@ public class AdventureSimulatorTests
     [Fact]
     public void Rest_event_says_whether_it_follows_a_defeat()
     {
-        var lost = Run(Hero(), seconds: 3, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
-        var hurt = Hero() with { Base = Hero().Base with { Life = 2 }, HealthPoints = 20 };
-        var won = Run(hurt, seconds: 4, monsters: Monster("biter", hp: 300, at: 11, df: 1));
+        var lost = Run(Hero(), seconds: 3, skills: [], equipment: Armor, monsters: Monster("brute", hp: 60, at: 40, df: 1000));
+        var hurt = Hero() with { BaseMaxHealthPoints = 100, HealthPoints = 20 };
+        var won = Run(hurt, seconds: 4, skills: [], equipment: Armor, monsters: Monster("biter", hp: 300, at: 11, df: 1));
 
         Assert.True(lost.Events.OfType<RestEvent>().Single().Defeated);
         Assert.False(won.Events.OfType<RestEvent>().Single().Defeated);

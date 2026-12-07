@@ -68,11 +68,12 @@ public class PetServiceTests
         Assert.Equal(PetCare.Foods, overview.Foods);
     }
 
+    // 主人的物防、魔防只來自裝備：沒穿裝備時防禦 0，要餵食成功的寵物防禦也設 0
     [Fact]
     public async Task Feed_ChargesMoneyAndWritesCharacterFirst()
     {
         var character = await AddCharacterAsync();
-        var id = await AddPetAsync(character, TestPets.Create());
+        var id = await AddPetAsync(character, TestPets.Create(defense: 0));
 
         var overview = await service.FeedAsync(AccountId, id, "fruit-vigor-small", CancellationToken);
 
@@ -90,7 +91,7 @@ public class PetServiceTests
     {
         var character = await characters.AddAsync(
             TestCharacters.Default(AccountId, $"測試者{AccountId}", 1, 1, Now) with { Money = 100 }, CancellationToken);
-        var id = await AddPetAsync(character, TestPets.Create());
+        var id = await AddPetAsync(character, TestPets.Create(defense: 0));
 
         await service.FeedAsync(AccountId, id, "fruit-vigor-small", CancellationToken);
 
@@ -120,7 +121,7 @@ public class PetServiceTests
         var character = await AddCharacterAsync();
         var sword = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-sword", 1), CancellationToken);
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, null, CancellationToken);
-        var id = await AddPetAsync(character, TestPets.Create(attack: 11));
+        var id = await AddPetAsync(character, TestPets.Create(attack: 11, defense: 0));
 
         await service.FeedAsync(AccountId, id, "fruit-vigor-small", CancellationToken);
 
@@ -131,7 +132,7 @@ public class PetServiceTests
     public async Task Feed_ConflictWritesNoPet()
     {
         var character = await AddCharacterAsync();
-        var id = await AddPetAsync(character, TestPets.Create());
+        var id = await AddPetAsync(character, TestPets.Create(defense: 0));
         var before = await FindPetAsync(character, id);
         characters.FailNextUpdate = true;
 

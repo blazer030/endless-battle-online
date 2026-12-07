@@ -1,34 +1,46 @@
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain;
 
 public class DerivedStatsTests
 {
-    [Fact]
-    public void Derived_MatchesWogFormulas()
+    // 生命、體質、信仰都給不為 0 的值，證明它們不再影響衍生數值
+    private static readonly Character Sample = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
     {
-        var derived = DerivedStats.From(new BaseStats(Strength: 17, Intelligence: 12, Life: 15, Vitality: 10, Agility: 14, Charisma: 10, Faith: 10));
+        Base = new BaseStats(Strength: 40, Intelligence: 12, Life: 30, Vitality: 20, Agility: 15, Charisma: 10, Faith: 25),
+        BaseMaxHealthPoints = 900,
+        BaseMaxManaPoints = 80,
+    };
 
-        Assert.Equal(17, derived.Attack);
-        Assert.Equal(12, derived.MagicAttack);
-        Assert.Equal(10, derived.Defense);
-        Assert.Equal(10, derived.MagicDefense);
-        Assert.Equal(425, derived.MaxHealthPoints);
-        Assert.Equal(91, derived.MaxManaPoints);
+    // 規格 Example「derived values」：劍（物攻 30、力量 2）＋鎧甲（物防 25、魔防 6、HP 上限 100）
+    private static readonly EquipmentBonus SwordAndArmor = new(StatBonus.Zero with
+    {
+        Strength = 2, Attack = 30, Defense = 25, MagicDefense = 6, MaxHealthPoints = 100,
+    });
+
+    [Fact]
+    public void Derived_MaximumsComeFromTheStoredBaseAndEquipment()
+    {
+        var derived = DerivedStats.From(Sample, SwordAndArmor);
+
+        Assert.Equal(
+            new DerivedStats(Attack: 72, MagicAttack: 12, Defense: 25, MagicDefense: 6, MaxHealthPoints: 1000, MaxManaPoints: 80),
+            derived);
     }
 
-    // 七項各不相同，換錯欄位就會被抓到
+    // 規格 Scenario「Defense without equipment」
     [Fact]
-    public void Derived_UsesEachStatDistinctly()
+    public void Derived_DefenseComesOnlyFromEquipment()
     {
-        var derived = DerivedStats.From(new BaseStats(Strength: 1, Intelligence: 2, Life: 3, Vitality: 4, Agility: 5, Charisma: 6, Faith: 7));
+        var derived = DerivedStats.From(Sample, EquipmentBonus.Zero);
 
-        Assert.Equal(new DerivedStats(Attack: 1, MagicAttack: 2, Defense: 4, MagicDefense: 7, MaxHealthPoints: 125, MaxManaPoints: 52), derived);
+        Assert.Equal((0, 0), (derived.Defense, derived.MagicDefense));
+        Assert.Equal((900, 80), (derived.MaxHealthPoints, derived.MaxManaPoints));
     }
 
-    // life×25 與 (smart+be)×3 在整數輸入下不會產生 .5，所以直接驗證四捨五入輔助函式與 PHP round 一致
     [Theory]
     [InlineData(2.5, 3)]
     [InlineData(-2.5, -3)]
@@ -37,30 +49,14 @@ public class DerivedStatsTests
     {
         Assert.Equal(expected, DerivedStats.RoundLikePhp(value));
     }
-    // 裸點 (12,12,12,10,12,10,10) + 加成 str 2、smart 1、life 4、vit 3、agi 5、au 6、be 2 → 有效 (14,13,16,13,17,16,12)；
-    // at 28+14、mat 7+13、df 9+13、mdf 11+12、hpMax 16×25+50+50、spMax (13+12)×3+25
-    private static readonly EquipmentBonus SampleBonus = new(new StatBonus(
-        Strength: 2, Intelligence: 1, Life: 4, Vitality: 3, Agility: 5, Charisma: 6, Faith: 2, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
-
-    private static readonly BaseStats SampleBase = new(Strength: 12, Intelligence: 12, Life: 12, Vitality: 10, Agility: 12, Charisma: 10, Faith: 10);
-
-    [Fact]
-    public void Derived_AddsEquipmentBonus()
-    {
-        var derived = DerivedStats.From(SampleBase, SampleBonus);
-
-        Assert.Equal(new DerivedStats(Attack: 42, MagicAttack: 20, Defense: 22, MagicDefense: 23, MaxHealthPoints: 500, MaxManaPoints: 100), derived);
-    }
 
     [Fact]
     public void Effective_AddsSevenStatsOfTheBonus()
     {
-        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 13, Life: 16, Vitality: 13, Agility: 17, Charisma: 16, Faith: 12), SampleBonus.Effective(SampleBase));
-    }
+        var bonus = new EquipmentBonus(new StatBonus(
+            Strength: 2, Intelligence: 1, Life: 4, Vitality: 3, Agility: 5, Charisma: 6, Faith: 2, Attack: 28, MagicAttack: 7, Defense: 9, MagicDefense: 11, MaxHealthPoints: 50));
+        var bare = new BaseStats(Strength: 12, Intelligence: 12, Life: 12, Vitality: 10, Agility: 12, Charisma: 10, Faith: 10);
 
-    [Fact]
-    public void Derived_ZeroBonusMatchesBareFormula()
-    {
-        Assert.Equal(DerivedStats.From(SampleBase), DerivedStats.From(SampleBase, EquipmentBonus.Zero));
+        Assert.Equal(new BaseStats(Strength: 14, Intelligence: 13, Life: 16, Vitality: 13, Agility: 17, Charisma: 16, Faith: 12), bonus.Effective(bare));
     }
 }

@@ -8,7 +8,7 @@ namespace EndlessBattle.Tests.Domain.Rest;
 
 public class HotelTests
 {
-    // Life 38 → HpMax = round(38×25) + 50 = 1000；Smart 12、Be 10 → SpMax = round(22×3) + 25 = 91
+    // 基礎 HP 上限 1000、SP 上限 91（不穿裝備就是實際上限）
     private static Character Hero(int level, int hp, long money = 100_000, long exp = 500) =>
         TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
         {
@@ -17,7 +17,7 @@ public class HotelTests
             ManaPoints = 3,
             Money = money,
             Experience = exp,
-            Base = new BaseStats(Strength: 12, Intelligence: 12, Life: 38, Vitality: 10, Agility: 12, Charisma: 10, Faith: 10),
+            BaseMaxHealthPoints = 1000,
         };
 
     // Lv 100 以下免費：不扣錢、無懲罰、回滿 HP 1000／SP 91、等待 5 秒
@@ -152,18 +152,18 @@ public class HotelTests
         Assert.Equal(100_000 - 1818, result.Character.Money);
     }
 
-    // 裝備 life +2、smart +1、魔石 hpMax +30：HpMax round(40×25)+50+30 = 1080；SpMax (13+10)×3+25 = 94
+    // 裝備 smart +1、魔石 hpMax +30：HpMax 1000 + 30 = 1030；SP 上限沒有裝備加成，仍是 91
     [Fact]
     public void Hotel_HealsToEffectiveMaximum()
     {
-        var bonus = new EquipmentBonus(StatBonus.Zero with { Life = 2, Intelligence = 1, MaxHealthPoints = 30 });
+        var bonus = new EquipmentBonus(StatBonus.Zero with { Intelligence = 1, MaxHealthPoints = 30 });
 
         var result = Hotel.Rest(Hero(1, hp: 30), bonus);
 
-        Assert.Equal((1080, 94), (result.Character.HealthPoints, result.Character.ManaPoints));
+        Assert.Equal((1030, 91), (result.Character.HealthPoints, result.Character.ManaPoints));
     }
 
-    // 規格 inn：Rest cost 表（HpMax 100：Life 2 → round(2×25) + 50 = 100；經驗 1000）
+    // 規格 inn：Rest cost 表（HpMax 100；經驗 1000）
     [Theory]
     [InlineData(100, 0, 0L, 0L, 1000L)]
     [InlineData(101, 0, 5000L, 2121L, 1000L)]
@@ -172,7 +172,7 @@ public class HotelTests
     [InlineData(120, 50, 100L, 0L, 800L)]
     public void Hotel_CostTable(int level, int hp, long money, long cost, long experience)
     {
-        var hero = Hero(level, hp, money, exp: 1000) with { Base = new BaseStats(Strength: 12, Intelligence: 12, Life: 2, Vitality: 10, Agility: 12, Charisma: 10, Faith: 10) };
+        var hero = Hero(level, hp, money, exp: 1000) with { BaseMaxHealthPoints = 100 };
 
         var result = Hotel.Rest(hero);
 

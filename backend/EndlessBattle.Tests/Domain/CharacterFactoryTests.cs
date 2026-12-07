@@ -136,8 +136,8 @@ public class CharacterFactoryTests
         Assert.Equal("JOB_NOT_FIRST_TIER", Assert.Throws<CharacterCreationException>(() => Create(Command() with { JobId = "berserker" }, Berserker)).Reason);
     }
 
-    // TestCharacters.Default：Base (12,12,12,10,12,10,10) → At 12、Mat 12、Df 10、Mdf 10、
-    // HpMax 12×25+50 = 350、SpMax (12+10)×3+25 = 91；戰鬥從目前的 Hp 60／Sp 25 開始
+    // TestCharacters.Default：Base (12,12,12,10,12,10,10)、基礎上限 350／91 → At 12、Mat 12、沒穿裝備 Df 0、Mdf 0、
+    // HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始
     [Fact]
     public void CombatBridge_MapsCharacterToCombatant()
     {
@@ -146,11 +146,11 @@ public class CharacterFactoryTests
         var combatant = CombatBridge.ToCombatant(character);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 12, MagicAttack: 12, Defense: 10, MagicDefense: 10, Agility: 12, Charisma: 10, Element: 1, Strength: 12, Intelligence: 12, Vitality: 10, Faith: 10, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, Attack: 12, MagicAttack: 12, Defense: 0, MagicDefense: 0, Agility: 12, Charisma: 10, Element: 1, Strength: 12, Intelligence: 12, Vitality: 10, Faith: 10, Level: 1),
             combatant);
     }
 
-    // 加成同 DerivedStatsTests：有效 (14,13,16,13,17,16,12)；敏捷、魅力、力量、智力都用有效值
+    // 有效 (14,13,16,13,17,16,12)；敏捷、魅力、力量、智力都用有效值；物防、魔防只看裝備；HpMax 350 + 50、SpMax 不受裝備影響
     [Fact]
     public void CombatBridge_UsesEquipmentBonus()
     {
@@ -161,7 +161,7 @@ public class CharacterFactoryTests
         var combatant = CombatBridge.ToCombatant(character, bonus);
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 60, MaxHealthPoints: 500, ManaPoints: 25, MaxManaPoints: 100, Attack: 42, MagicAttack: 20, Defense: 22, MagicDefense: 23, Agility: 17, Charisma: 16, Element: 1, Strength: 14, Intelligence: 13, Vitality: 13, Faith: 12, Level: 1),
+            new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, Attack: 42, MagicAttack: 20, Defense: 9, MagicDefense: 11, Agility: 17, Charisma: 16, Element: 1, Strength: 14, Intelligence: 13, Vitality: 13, Faith: 12, Level: 1),
             combatant);
     }
 

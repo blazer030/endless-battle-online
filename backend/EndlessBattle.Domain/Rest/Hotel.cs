@@ -19,7 +19,7 @@ public static class Hotel
     // 回滿到含裝備的上限
     public static HotelResult Rest(Character c, EquipmentBonus equipment)
     {
-        var stats = DerivedStats.From(c.Base, equipment);
+        var stats = DerivedStats.From(c, equipment);
         var defeated = c.HealthPoints <= 0;
         var wait = defeated ? BattleTiming.RestWaitWhenDeadSeconds : BattleTiming.RestWaitSeconds;
         var healed = c with { HealthPoints = stats.MaxHealthPoints, ManaPoints = stats.MaxManaPoints };

@@ -2462,6 +2462,10 @@ export interface components {
             stats: components["schemas"]["StatsResponse"];
             baseStats: components["schemas"]["BaseStatsResponse"];
             /** Format: int32 */
+            baseMaxHealthPoints: number;
+            /** Format: int32 */
+            baseMaxManaPoints: number;
+            /** Format: int32 */
             placeId: number;
             placeName: string;
             /** Format: int32 */

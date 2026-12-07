@@ -297,6 +297,7 @@ public class AdventureServiceTests
         {
             NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 10, Intelligence = 1 },
         });
+        await WearDefenseTenAsync(character);
         await buffs.SaveAsync(character.Id, new CharacterBuff(BuffKind.Experience, 1.5, Start, Start.AddSeconds(0.5)), CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(20));
 
@@ -543,7 +544,7 @@ public class AdventureServiceTests
         Assert.Equal(new SavedWait("interval", 5, null, null, null), stored!.SavedWait);
     }
 
-    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色 vit 1000：一場 41 秒超限、HP 剩 20 → 住宿 10 秒。
+    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色穿物防 1000 的鎧甲：一場 41 秒超限、HP 剩 20 → 住宿 10 秒。
     // 離線 31 秒、窗口從 1 秒起：0 秒開打的那場與之後的住宿都不在回報的事件裡，存下的仍是那段住宿
     [Fact]
     public async Task Advance_StoresTheClosingWaitThatIsNotAmongTheReportedEvents()
@@ -553,8 +554,9 @@ public class AdventureServiceTests
             var sprite = NodeOf(monsters, "test-sprite");
             (sprite["level"], sprite["hp"], sprite["sp"], sprite["at"], sprite["mat"], sprite["df"]) = (5, 60, 5, 40, 0, 1000);
             (sprite["mdf"], sprite["agi"], sprite["au"], sprite["element"]) = (1, 12, 10, 0);
-        }));
-        await AddCharacterAsync(character => character with { Base = character.Base with { Vitality = 1000 } });
+        }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["df"] = 1000 }));
+        var character = await AddCharacterAsync();
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, await AddToBagAsync(character, "test-armor"), null, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(31));
 
         var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
@@ -837,11 +839,31 @@ public class AdventureServiceTests
         Assert.Empty(await BagAsync(character.Id));
     }
 
-    // 力量、智力都 1 → At 1、Mat 1：每下只打雪精 1 點；雪精每下 15 點。HP 60／350、SP 25／58（智力 1 → (1+10)×3+25）。
+    // 力量、智力都 1 → At 1、Mat 1：每下只打雪精 1 點；穿頭盔、鎧甲、手套、鞋子共物防 10，雪精每下 15 點。HP 60／350、SP 25／58。
     // 1 秒只開打一場：第 1 回合被打到 45 < 52.5 → 第 2 回合開頭喝（+50／+25 → 95／50）；第 4 回合後 50 → 第 5 回合再喝（+50／+8，SP 滿）。
     // 之後 SP 已滿，HP 再低也不喝，第 11 回合倒下。共喝 2 瓶
-    private Task<Character> AddWeakCharacterAsync() =>
-        AddCharacterAsync(character => character with { Base = character.Base with { Strength = 1, Intelligence = 1 } });
+    private async Task<Character> AddWeakCharacterAsync()
+    {
+        var character = await AddCharacterAsync(character => character with
+        {
+            Base = character.Base with { Strength = 1, Intelligence = 1 },
+            BaseMaxManaPoints = 58,
+        });
+        await WearDefenseTenAsync(character);
+        return character;
+    }
+
+    // 防禦只來自裝備：頭盔 2、鎧甲 4、手套 2、鞋子 2，共物防 10（沿用改版前體質 10 的物防）；直接寫入裝備欄，不檢查需求
+    private async Task WearDefenseTenAsync(Character character)
+    {
+        foreach (var (slot, itemId) in new[]
+        {
+            (EquipmentSlot.Head, "test-helm"), (EquipmentSlot.Body, "test-armor"), (EquipmentSlot.Hand, "test-gloves"), (EquipmentSlot.Foot, "test-boots"),
+        })
+        {
+            await equipment.SetSlotAsync(character.Id, slot, await AddToBagAsync(character, itemId), null, CancellationToken);
+        }
+    }
 
     private async Task<long> EquipSupplyAsync(Character character, int quantity)
     {
@@ -881,7 +903,7 @@ public class AdventureServiceTests
         var loadout = await equipment.GetAsync(character.Id, CancellationToken);
         Assert.False(loadout.Equipped.ContainsKey(EquipmentSlot.Supply));
         Assert.Equal(0, loadout.SupplyQuantity);
-        Assert.Empty(await BagAsync(character.Id));
+        Assert.DoesNotContain(await BagAsync(character.Id), entry => entry.ItemId == "test-supply");
     }
 
     // 補給 HP、SP 門檻都 -1（兩個條件都略過）：血魔全滿的預設角色每場第 1 回合就擊倒雪精、不掉血也不耗魔，
@@ -891,8 +913,8 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync(character => character with
         {
-            HealthPoints = DerivedStats.From(character.Base).MaxHealthPoints,
-            ManaPoints = DerivedStats.From(character.Base).MaxManaPoints,
+            HealthPoints = DerivedStats.From(character).MaxHealthPoints,
+            ManaPoints = DerivedStats.From(character).MaxManaPoints,
             Settings = AdventureSettings.Default with { PotionHealthPointsPercent = AdventureSettings.Skip, PotionManaPointsPercent = AdventureSettings.Skip },
         });
         await EquipSupplyAsync(character, quantity: 5);
@@ -921,7 +943,7 @@ public class AdventureServiceTests
         var loadout = await equipment.GetAsync(character.Id, CancellationToken);
         Assert.Equal(supplyId, loadout.Equipped[EquipmentSlot.Supply].Id);
         Assert.Equal(1, loadout.SupplyQuantity);
-        Assert.Equal([("test-supply", 1)], await BagAsync(character.Id));
+        Assert.Equal([("test-supply", 1)], (await BagAsync(character.Id)).Where(entry => entry.ItemId == "test-supply"));
     }
 
     private static MissionRecord ActiveRecord(string missionId, int progress = 0) =>

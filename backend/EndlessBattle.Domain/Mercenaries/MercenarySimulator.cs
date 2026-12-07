@@ -83,7 +83,7 @@ public static class MercenarySimulator
                 continue;
             }
 
-            var derived = DerivedStats.From(character.Base, equipment);
+            var derived = DerivedStats.From(character, equipment);
             var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, equipment);
             var opponent = CombatantState.From(monster);
             var pet = carriedPet is null ? null : PetBattle.ToCombatant(carriedPet, player, opponent);

@@ -132,7 +132,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(character.TryGetProperty("specialAttackName", out _));
     }
 
-    // 戰士、配點 4/2/3/1 → Base (14,12,13,10,11,10,10)
+    // 戰士、配點 4/2/3/1 → Base (14,12,13,10,11,10,10)；HP、SP 上限是測試戰士的起始值 350／60，沒穿裝備物防、魔防 0
     [Fact]
     public async Task Create_ReturnsFullCharacter()
     {
@@ -151,11 +151,13 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var stats = body.GetProperty("stats");
         Assert.Equal(14, stats.GetProperty("attack").GetInt32());
         Assert.Equal(12, stats.GetProperty("magicAttack").GetInt32());
-        Assert.Equal(10, stats.GetProperty("defense").GetInt32());
-        Assert.Equal(10, stats.GetProperty("magicDefense").GetInt32());
+        Assert.Equal(0, stats.GetProperty("defense").GetInt32());
+        Assert.Equal(0, stats.GetProperty("magicDefense").GetInt32());
         Assert.Equal(13, stats.GetProperty("life").GetInt32());
-        Assert.Equal(375, stats.GetProperty("maxHealthPoints").GetInt32());
-        Assert.Equal(91, stats.GetProperty("maxManaPoints").GetInt32());
+        Assert.Equal(350, stats.GetProperty("maxHealthPoints").GetInt32());
+        Assert.Equal(60, stats.GetProperty("maxManaPoints").GetInt32());
+        Assert.Equal(350, body.GetProperty("baseMaxHealthPoints").GetInt32());
+        Assert.Equal(60, body.GetProperty("baseMaxManaPoints").GetInt32());
     }
 
     // 銀行已拿掉：角色回應沒有存款

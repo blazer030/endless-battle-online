@@ -1,4 +1,4 @@
-import type { BaseStats, DerivedStats, StatAllocation } from "./character"
+import type { BaseStats, StatAllocation } from "./character"
 
 export type { BaseStats, DerivedStats } from "./character"
 
@@ -7,18 +7,6 @@ export const AllocationTotalPoints = 10
 export const MinimumAllocation = 1
 const StartingBonus = 10
 const UnallocatedStatValue = 10
-
-// 與 PHP round 相同：.5 遠離零進位
-const roundLikePhp = (value: number) => Math.sign(value) * Math.round(Math.abs(value))
-
-export const deriveStats = (base: BaseStats): DerivedStats => ({
-  attack: base.strength,
-  magicAttack: base.intelligence,
-  defense: base.vitality,
-  magicDefense: base.faith,
-  maxHealthPoints: roundLikePhp(base.life * 25) + 50,
-  maxManaPoints: roundLikePhp((base.intelligence + base.faith) * 3) + 25,
-})
 
 export const baseStatsFromAllocation = (allocation: StatAllocation): BaseStats => ({
   strength: allocation.strength + StartingBonus,

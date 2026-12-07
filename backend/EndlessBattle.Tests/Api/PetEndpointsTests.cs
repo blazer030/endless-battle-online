@@ -89,7 +89,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        var id = await GivePetAsync(factory, client, TestPets.Create() with { HungerSince = factory.Clock.UtcNow.AddMinutes(-1) });
+        var id = await GivePetAsync(factory, client, TestPets.Create(defense: 0) with { HungerSince = factory.Clock.UtcNow.AddMinutes(-1) });
 
         var body = await ReadOkAsync(await client.PostAsJsonAsync(
             "/api/pets/feed", new { petId = id, foodId = "fruit-wild-small" }, CancellationToken));

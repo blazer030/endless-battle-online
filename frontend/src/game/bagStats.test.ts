@@ -7,7 +7,7 @@ import type { StatBonus } from "./inventory"
 const zero = makeItem().refineBonus
 const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
 
-const base: BaseStats = {
+const baseStats: BaseStats = {
   strength: 20,
   intelligence: 9,
   life: 14,
@@ -16,6 +16,8 @@ const base: BaseStats = {
   charisma: 9,
   faith: 8,
 }
+
+const base = { baseStats, baseMaxHealthPoints: 412, baseMaxManaPoints: 97 }
 
 const wornSword = makeItem({
   inventoryId: 1,
@@ -55,7 +57,7 @@ const inventory = makeInventory([], {
   ],
 })
 
-// 同一組資料的角色回應：力量 20、智力 9、生命 14、體質 18+1、信仰 8
+// 同一組資料的角色回應：力量 20、智力 9、生命 14、體質 18+1、信仰 8；物防、魔防只看裝備，HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
 const serverStats: CharacterStats = {
   strength: 20,
   intelligence: 9,
@@ -66,10 +68,10 @@ const serverStats: CharacterStats = {
   faith: 8,
   attack: 30,
   magicAttack: 9,
-  defense: 25,
-  magicDefense: 8,
-  maxHealthPoints: 14 * 25 + 50 + 100,
-  maxManaPoints: (9 + 8) * 3 + 25,
+  defense: 6,
+  magicDefense: 0,
+  maxHealthPoints: 412 + 100,
+  maxManaPoints: 97,
 }
 
 describe("statsWith", () => {
@@ -78,7 +80,7 @@ describe("statsWith", () => {
   })
 
   test("swap preview：力量 20、舊劍物攻 8、新劍物攻 12 力量 2", () => {
-    const plainBase = { ...base }
+    const plainBase = { ...base, baseStats: { ...baseStats } }
     const plainWorn = makeItem({ inventoryId: 1, bonus: bonusOf({ attack: 8 }) })
     const plainInventory = makeInventory([], {
       bonus: bonusOf({ attack: 8 }),
@@ -106,7 +108,25 @@ describe("statsWith", () => {
 
     expect(after.attack).toBe(20)
     expect(after.vitality).toBe(18)
-    expect(after.maxHealthPoints).toBe(14 * 25 + 50)
+    expect(after.maxHealthPoints).toBe(412)
+  })
+
+  // 規格 Example「armor preview」
+  test("armor preview：基礎 HP 上限 900、沒穿身體裝備，鎧甲物防 25、HP 上限 100", () => {
+    const character = { baseStats, baseMaxHealthPoints: 900, baseMaxManaPoints: 80 }
+    const bare = makeInventory([], { bonus: zero, equipment: [] })
+    const armor = makeItem({
+      inventoryId: 7,
+      category: "Body",
+      bonus: bonusOf({ defense: 25, maxHealthPoints: 100 }),
+    })
+
+    const current = statsWith(character, bare, null)
+    const preview = statsWith(character, bare, { equip: armor })
+
+    expect(preview.defense).toBe(25)
+    expect(preview.maxHealthPoints).toBe(1000)
+    expect(statChanges(current, preview)).toMatchObject({ defense: "up", maxHealthPoints: "up" })
   })
 
   test("補給與非裝備不預覽", () => {
@@ -117,7 +137,7 @@ describe("statsWith", () => {
 
 describe("statChanges", () => {
   test("變多 up、變少 down、不變 same", () => {
-    const after = { ...serverStats, strength: 22, defense: 20 }
+    const after = { ...serverStats, strength: 22, defense: 2 }
 
     const changes = statChanges(serverStats, after)
 

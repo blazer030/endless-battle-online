@@ -78,7 +78,7 @@ public static class CharacterEndpoints
     {
         var bare = character.Base;
         var total = equipment.Effective(bare);
-        var derived = DerivedStats.From(bare, equipment);
+        var derived = DerivedStats.From(character, equipment);
         var vitals = CombatBridge.ToCombatant(character, equipment);
         var place = content.GetPlace(character.PlaceId);
         return new CharacterResponse(
@@ -98,6 +98,8 @@ public static class CharacterEndpoints
                 total.Strength, total.Intelligence, total.Life, total.Vitality, total.Agility, total.Charisma, total.Faith,
                 derived.Attack, derived.MagicAttack, derived.Defense, derived.MagicDefense, derived.MaxHealthPoints, derived.MaxManaPoints),
             new BaseStatsResponse(bare.Strength, bare.Intelligence, bare.Life, bare.Vitality, bare.Agility, bare.Charisma, bare.Faith),
+            character.BaseMaxHealthPoints,
+            character.BaseMaxManaPoints,
             place.Id,
             place.Name,
             character.SubPlace,

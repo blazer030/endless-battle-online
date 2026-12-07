@@ -72,6 +72,8 @@ type CharacterVoParams = {
   jobName: string
   stats: CharacterStats
   baseStats: BaseStats
+  baseMaxHealthPoints: number
+  baseMaxManaPoints: number
   placeId: number
   placeName: string
   subPlace: number | null
@@ -97,6 +99,9 @@ export class CharacterVo {
   readonly stats: CharacterStats
   // 裸點；畫面顯示「裸點（+裝備）」
   readonly baseStats: BaseStats
+  // 不含裝備的 HP、SP 上限；背包預覽用
+  readonly baseMaxHealthPoints: number
+  readonly baseMaxManaPoints: number
   readonly placeId: number
   readonly placeName: string
   // 沒有子地區的地區為 null
@@ -121,6 +126,8 @@ export class CharacterVo {
     this.jobName = params.jobName
     this.stats = params.stats
     this.baseStats = params.baseStats
+    this.baseMaxHealthPoints = params.baseMaxHealthPoints
+    this.baseMaxManaPoints = params.baseMaxManaPoints
     this.placeId = params.placeId
     this.placeName = params.placeName
     this.subPlace = params.subPlace

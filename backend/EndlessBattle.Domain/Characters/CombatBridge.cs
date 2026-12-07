@@ -12,7 +12,7 @@ public static class CombatBridge
     public static CombatantState ToCombatant(Character character, EquipmentBonus equipment)
     {
         var total = equipment.Effective(character.Base);
-        var derived = DerivedStats.From(character.Base, equipment);
+        var derived = DerivedStats.From(character, equipment);
         return new CombatantState(
             HealthPoints: Math.Min(character.HealthPoints, derived.MaxHealthPoints),
             MaxHealthPoints: derived.MaxHealthPoints,

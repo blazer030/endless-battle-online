@@ -222,11 +222,9 @@ export const BagScreen = ({
   const layout = bagLayout(stage.height)
   const view = data === null ? null : detailOf(data.inventory, selection)
   const preview = detailOpen ? previewOf(view) : null
-  const stats = data === null ? null : statsWith(data.character.baseStats, data.inventory, null)
+  const stats = data === null ? null : statsWith(data.character, data.inventory, null)
   const previewStats =
-    data === null || preview === null
-      ? null
-      : statsWith(data.character.baseStats, data.inventory, preview)
+    data === null || preview === null ? null : statsWith(data.character, data.inventory, preview)
   const supply = data === null ? null : equippedIn(data.inventory, "Supply")
   const sort = sortFor(preferences, category)
   const cells = gridCells(

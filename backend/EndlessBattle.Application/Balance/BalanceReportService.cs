@@ -71,7 +71,7 @@ public sealed class BalanceReportService
                 continue;
             }
 
-            var level = Math.Max(1, place.Recommended.Minimum);
+            var level = ReferenceLevel(place);
             var statTotal = StatTotal(content, level);
             var stats = options.StatProfile.Spread(statTotal);
             foreach (var job in jobs)
@@ -140,7 +140,7 @@ public sealed class BalanceReportService
     private static DuelTotals Duel(
         Character character, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
     {
-        var derived = DerivedStats.From(character.Base, EquipmentBonus.Zero);
+        var derived = DerivedStats.From(character);
         var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, EquipmentBonus.Zero);
         var random = new SeededRandom(Seed);
         int duels = 0, wins = 0, rounds = 0;
@@ -167,7 +167,7 @@ public sealed class BalanceReportService
     // 帶技能冒險固定時數，只取每小時經驗
     private static double ExpPerHour(IGameContent content, MatchupCell cell)
     {
-        var derived = DerivedStats.From(cell.Character.Base, EquipmentBonus.Zero);
+        var derived = DerivedStats.From(cell.Character);
         var character = cell.Character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
 
         var run = AdventureSimulator.Run(
@@ -203,19 +203,47 @@ public sealed class BalanceReportService
 
     private static int Sum(BaseStats stats) => Enum.GetValues<BaseStat>().Sum(stats.Of);
 
+    private static int ReferenceLevel(PlaceDefinition place) => Math.Max(1, place.Recommended.Minimum);
+
+    // 某地區、某職業的參考角色（不穿裝備）
+    public static Character ReferenceCharacter(IGameContent content, JobDefinition job, PlaceDefinition place, BalanceStatProfile profile)
+    {
+        var level = ReferenceLevel(place);
+        return ReferenceAt(content, job, place, level, profile.Spread(StatTotal(content, level)));
+    }
+
     // 等級只影響規則裡看等級的地方（例如經驗），能力值一律用這個地區的那一份
     private static Character ReferenceAt(IGameContent content, JobDefinition job, PlaceDefinition place, int level, BaseStats stats)
     {
         var character = Create(content, job);
+        var (maxHealthPoints, maxManaPoints) = ReferenceMaximums(content, job, level);
         return character with
         {
             Level = level,
             NextLevelExperience = level == 1 ? character.NextLevelExperience : ExperienceCurve.NextLevelExperienceFor(level),
             Base = stats,
+            BaseMaxHealthPoints = maxHealthPoints,
+            BaseMaxManaPoints = maxManaPoints,
             Money = 0,
             PlaceId = place.Id,
             SubPlace = place.HasSubPlaces ? place.SubPlaces[0].Index : null,
         };
+    }
+
+    // 參考角色的基礎 HP、SP 上限：初階祖先的起始值＋本職業每級成長的中間值 ×（等級 − 1），捨去；與能力分配無關
+    private static (int MaxHealthPoints, int MaxManaPoints) ReferenceMaximums(IGameContent content, JobDefinition job, int level)
+    {
+        var ancestor = job;
+        while (ancestor.ParentId is { } parentId)
+        {
+            ancestor = content.GetJob(parentId);
+        }
+
+        var starting = ancestor.Starting ?? throw new InvalidOperationException($"初階職業 {ancestor.Id} 沒有起始 HP、SP");
+        var levelsGained = level - 1;
+        return (
+            starting.MaxHealthPoints + Expected(job.Growth.MaxHealthPoints, levelsGained),
+            starting.MaxManaPoints + Expected(job.Growth.MaxManaPoints, levelsGained));
     }
 
     // 建角只收初階職業；進階職業借第一個初階職業建角再換成自己（建角的能力值與職業無關），當作一開始就是這個職業

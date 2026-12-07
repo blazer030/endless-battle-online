@@ -77,7 +77,7 @@ public sealed class PetService(
             var pet = FindPet(await pets.ListAsync(character.Id, cancellationToken), petId);
             var food = PetCare.Foods.FirstOrDefault(food => food.Id == foodId)
                 ?? throw new InputValidationException("沒有這種食物", [ErrorCodes.FoodUnknown]);
-            var owner = DerivedStats.From(character.Base, await equipment.LoadBonusAsync(character.Id, content, cancellationToken));
+            var owner = DerivedStats.From(character, await equipment.LoadBonusAsync(character.Id, content, cancellationToken));
             var now = clock.UtcNow;
             Check(PetCare.CanFeed(pet, food, owner, character.Money, now), "無法餵食");
 

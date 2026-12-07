@@ -72,12 +72,25 @@ public class BalanceReportServiceTests
         Assert.Equal(20, duels.RoundsSurvived);
     }
 
-    // 拿掉所有職業的技能後，同一個地區各職業只剩能力值會影響單挑：能力值相同，單挑結果就相同
+    // 拿掉所有職業的技能、HP 與 SP 的起始值和成長都設成一樣後，同一個地區各職業只剩能力值會影響單挑：能力值相同，單挑結果就相同
     [Fact]
     public void Matchups_EveryJobInAPlaceGetsTheSameBaseStatsAndStatTotal()
     {
         using var directories = new AdminContentDirectories();
         Edit(directories, "job-skills.json", root => root["jobSkills"] = new JsonArray());
+        Edit(directories, "jobs.json", root =>
+        {
+            foreach (var job in root["jobs"]!.AsArray())
+            {
+                job!["growth"]!["hp"] = new JsonArray(40, 60);
+                job["growth"]!["sp"] = new JsonArray(2, 4);
+                if (job["start"] is JsonObject start)
+                {
+                    start["hp"] = 350;
+                    start["sp"] = 60;
+                }
+            }
+        });
         // 技能獎勵要是該職業能學的技能，跟著拿掉這個獎勵
         Edit(directories, "missions.json", root =>
             root["missions"]!.AsArray().Single(mission => mission!["id"]!.GetValue<string>() == "test-skill-reward")!["rewards"]!.AsObject().Remove("skill"));
@@ -123,6 +136,22 @@ public class BalanceReportServiceTests
     public void Matchups_WeightedProfileGivesHalfToThatStat()
     {
         Assert.Equal(new BaseStats(50, 9, 9, 8, 8, 8, 8), new BalanceStatProfile(BaseStat.Strength).Spread(100));
+    }
+
+    // 規格 Example「maximum health points of the reference character」：推薦 20 級起的地區
+    // 戰士 350 + 50 × 19 = 1300；狂戰士用初階祖先戰士的 350，+ 57.5 × 19 = 1442.5 捨去；SP 兩者都是 60 + 3 × 19 = 117
+    [Fact]
+    public void Matchups_ReferenceCharacterMaximumsFollowTheJob()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var place = content.AllPlaces.First(candidate => candidate.Recommended.Minimum == 20);
+
+        var warrior = BalanceReportService.ReferenceCharacter(content, content.GetJob("job-6"), place, BalanceStatProfile.Balanced);
+        var berserker = BalanceReportService.ReferenceCharacter(content, content.GetJob("job-10"), place, BalanceStatProfile.Balanced);
+
+        Assert.Equal((1300, 117), (warrior.BaseMaxHealthPoints, warrior.BaseMaxManaPoints));
+        Assert.Equal((1442, 117), (berserker.BaseMaxHealthPoints, berserker.BaseMaxManaPoints));
+        Assert.Equal(warrior.Base, berserker.Base);
     }
 
     // 規格 Scenario「Equipment content does not change the entries」：測試劍不設需求、攻擊加到 999
@@ -187,7 +216,7 @@ public class BalanceReportServiceTests
             content.StartingSubPlace,
             start);
         var stats = BalanceStatProfile.Balanced.Spread(Enum.GetValues<BaseStat>().Sum(created.Base.Of));
-        var derived = DerivedStats.From(stats, bonus);
+        var derived = DerivedStats.From(created with { Base = stats }, bonus);
         var character = created with
         {
             Base = stats,

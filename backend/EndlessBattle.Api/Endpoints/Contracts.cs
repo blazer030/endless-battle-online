@@ -63,6 +63,8 @@ public sealed record CharacterResponse(
     string JobName,
     StatsResponse Stats,
     BaseStatsResponse BaseStats,
+    int BaseMaxHealthPoints,
+    int BaseMaxManaPoints,
     int PlaceId,
     string PlaceName,
     int? SubPlace,

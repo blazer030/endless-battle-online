@@ -376,7 +376,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         .Where(battleEvent => battleEvent.GetProperty("type").GetString() == type)
         .ToList();
 
-    // 直接寫入 300 技能點（burst lv1 的門檻）再走 API 學習與裝備；新角色先住宿回滿 SP，之後每場開頭必施放 burst（耗 5）
+    // 直接寫入 300 技能點（burst lv1 的門檻）再走 API 學習與裝備；新角色 HP、SP 是滿的，第一場開頭就施放 burst（耗 5）。
+    // 只推進 2 秒：沒穿裝備防禦 0，打久了會住宿回滿 SP，看不出消耗
     [Fact]
     public async Task Advance_UsesEquippedSkills()
     {
@@ -394,7 +395,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         (await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken)).EnsureSuccessStatusCode();
         (await client.PutAsJsonAsync("/api/skills/slots", new { slots = new[] { new { slot = 1, skillId = "burst" } } }, CancellationToken))
             .EnsureSuccessStatusCode();
-        factory.Clock.Advance(TimeSpan.FromSeconds(20));
+        factory.Clock.Advance(TimeSpan.FromSeconds(2));
 
         var body = await AdvanceAsync(client);
 

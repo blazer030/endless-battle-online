@@ -56,7 +56,7 @@ public static class AdventureSimulator
         BattleEvent? closingWait = null;
         // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
         var usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
-        bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state.Base, bonus), usesSkillPoints);
+        bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state, bonus), usesSkillPoints);
 
         void SettleRest(bool keepEvent)
         {

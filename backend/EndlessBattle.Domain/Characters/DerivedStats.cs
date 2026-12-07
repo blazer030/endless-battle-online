@@ -4,20 +4,20 @@ namespace EndlessBattle.Domain.Characters;
 
 public sealed record DerivedStats(int Attack, int MagicAttack, int Defense, int MagicDefense, int MaxHealthPoints, int MaxManaPoints)
 {
-    public static DerivedStats From(BaseStats baseStats) => From(baseStats, EquipmentBonus.Zero);
+    public static DerivedStats From(Character character) => From(character, EquipmentBonus.Zero);
 
-    // 研究 §2.3：七項取有效值；攻擊、魔攻、防禦、魔防再加裝備本身的數值，HP 上限再加魔石的 HP 上限
-    public static DerivedStats From(BaseStats baseStats, EquipmentBonus equipment)
+    // 物攻、魔攻＝有效力量、智力＋裝備；物防、魔防只看裝備；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
+    public static DerivedStats From(Character character, EquipmentBonus equipment)
     {
-        var total = equipment.Effective(baseStats);
+        var total = equipment.Effective(character.Base);
         var bonus = equipment.Total;
         return new DerivedStats(
             Attack: bonus.Attack + total.Strength,
             MagicAttack: bonus.MagicAttack + total.Intelligence,
-            Defense: bonus.Defense + total.Vitality,
-            MagicDefense: bonus.MagicDefense + total.Faith,
-            MaxHealthPoints: RoundLikePhp(total.Life * 25.0) + 50 + bonus.MaxHealthPoints,
-            MaxManaPoints: RoundLikePhp((total.Intelligence + total.Faith) * 3.0) + 25);
+            Defense: bonus.Defense,
+            MagicDefense: bonus.MagicDefense,
+            MaxHealthPoints: character.BaseMaxHealthPoints + bonus.MaxHealthPoints,
+            MaxManaPoints: character.BaseMaxManaPoints);
     }
 
     // 與 PHP round 相同：.5 遠離零進位

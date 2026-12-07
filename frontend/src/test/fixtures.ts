@@ -53,6 +53,8 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
     charisma: 10,
     faith: 10,
   },
+  baseMaxHealthPoints: 325,
+  baseMaxManaPoints: 88,
   placeId: 1,
   placeName: "中央平原",
   subPlace: 1,

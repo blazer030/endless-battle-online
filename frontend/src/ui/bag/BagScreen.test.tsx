@@ -266,8 +266,8 @@ test("StatsPanel_ShowsTheCharacterStats", async () => {
     ["信仰", "8"],
     ["物攻", "28"],
     ["魔攻", "9"],
-    ["物防", "18"],
-    ["魔防", "8"],
+    ["物防", "0"],
+    ["魔防", "0"],
     ["HP", "400"],
     ["SP", "76"],
   ]
@@ -640,7 +640,7 @@ test("StatsPreview_SwapIntoTheSlot", async () => {
 
   expect(statValue("力量")).toHaveTextContent("22▲")
   expect(statValue("物攻")).toHaveTextContent("34▲")
-  expect(statValue("物防")).toHaveTextContent(/^18$/)
+  expect(statValue("物防")).toHaveTextContent(/^0$/)
 })
 
 test("StatsPreview_UnequipTheWornItem", async () => {

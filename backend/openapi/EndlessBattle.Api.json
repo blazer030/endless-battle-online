@@ -2700,6 +2700,8 @@
           "jobName",
           "stats",
           "baseStats",
+          "baseMaxHealthPoints",
+          "baseMaxManaPoints",
           "placeId",
           "placeName",
           "subPlace",
@@ -2760,6 +2762,14 @@
           },
           "baseStats": {
             "$ref": "#/components/schemas/BaseStatsResponse"
+          },
+          "baseMaxHealthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "baseMaxManaPoints": {
+            "type": "integer",
+            "format": "int32"
           },
           "placeId": {
             "type": "integer",

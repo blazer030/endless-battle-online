@@ -10,7 +10,7 @@ namespace EndlessBattle.Tests.Content;
 // 新手安全規則：起始子地區的每隻非任務怪，最大單擊都不能超過最弱新角色 HP 的一半
 public class BalanceTests
 {
-    private const int HalfOfReferenceHp = 162;
+    private const int HalfOfReferenceHp = 175;
     private const int FarthestRoll = 100;
 
     private static readonly JsonGameContent Content =
@@ -38,9 +38,9 @@ public class BalanceTests
     {
         var reference = Reference();
 
-        Assert.Equal(325, reference.MaxHealthPoints);
-        Assert.Equal(10, reference.Defense);
-        Assert.Equal(10, reference.MagicDefense);
+        Assert.Equal(350, reference.MaxHealthPoints);
+        Assert.Equal(0, reference.Defense);
+        Assert.Equal(0, reference.MagicDefense);
         Assert.Equal(11, reference.Agility);
         Assert.Equal(10, reference.Charisma);
 
@@ -82,8 +82,15 @@ public class BalanceTests
             .Select(entry => $"{entry.Id} 最大單擊 {entry.Hit}")
             .ToList();
 
-        // 原版飛兔（Lv6、物攻 33）照原版保留，整體平衡之後另外處理
-        Assert.Equal(["monster-9 最大單擊 495"], tooStrong);
+        // 原版飛兔（Lv6、物攻 33）照原版保留，整體平衡之後另外處理。
+        // 能力七改四後防禦只來自裝備、怪物還沒重調（stats-seven-to-four design 的 Risks）：沒穿裝備的新角色防禦 0，
+        // 下列怪物都超過一半 HP；第三段換戰鬥公式時一起調，到時這份清單要跟著收回
+        Assert.Equal(
+            [
+                "monster-1 最大單擊 636", "monster-3 最大單擊 850", "monster-9 最大單擊 5076", "monster-49 最大單擊 256",
+                "monster-51 最大單擊 571", "monster-192 最大單擊 179", "monster-226 最大單擊 776",
+            ],
+            tooStrong);
     }
 
     // 以暴擊倍率（RoundResolver.CriticalOdds）計算；取物理與魔法較大者

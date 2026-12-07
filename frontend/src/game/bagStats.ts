@@ -1,4 +1,4 @@
-import type { BaseStats, CharacterStats } from "./character"
+import type { BaseStats, CharacterStats, CharacterVo } from "./character"
 import {
   isEquipment,
   type ItemCategory,
@@ -6,9 +6,9 @@ import {
   type InventoryVo,
   type StatBonus,
 } from "./inventory"
-import { deriveStats } from "./stats"
 
-// 背包頁能力面板的目前值與換裝、卸下預覽；公式同後端 DerivedStats.From(base, equipment)
+// 背包頁能力面板的目前值與換裝、卸下預覽；公式同後端 DerivedStats.From(character, equipment)
+export type StatsBase = Pick<CharacterVo, "baseStats" | "baseMaxHealthPoints" | "baseMaxManaPoints">
 
 const bonusKeys = [
   "strength",
@@ -35,7 +35,11 @@ export const equipmentContribution = (item: InventoryItem): StatBonus =>
     combine(item.bonus, item.refineBonus, 1),
   )
 
-const statsFrom = (base: BaseStats, bonus: StatBonus): CharacterStats => {
+// 物攻、魔攻＝有效力量、智力＋裝備；物防、魔防只看裝備；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
+const statsFrom = (
+  { baseStats: base, baseMaxHealthPoints, baseMaxManaPoints }: StatsBase,
+  bonus: StatBonus,
+): CharacterStats => {
   const effective: BaseStats = {
     strength: base.strength + bonus.strength,
     intelligence: base.intelligence + bonus.intelligence,
@@ -45,15 +49,14 @@ const statsFrom = (base: BaseStats, bonus: StatBonus): CharacterStats => {
     charisma: base.charisma + bonus.charisma,
     faith: base.faith + bonus.faith,
   }
-  const derived = deriveStats(effective)
   return {
     ...effective,
-    attack: bonus.attack + derived.attack,
-    magicAttack: bonus.magicAttack + derived.magicAttack,
-    defense: bonus.defense + derived.defense,
-    magicDefense: bonus.magicDefense + derived.magicDefense,
-    maxHealthPoints: derived.maxHealthPoints + bonus.maxHealthPoints,
-    maxManaPoints: derived.maxManaPoints,
+    attack: bonus.attack + effective.strength,
+    magicAttack: bonus.magicAttack + effective.intelligence,
+    defense: bonus.defense,
+    magicDefense: bonus.magicDefense,
+    maxHealthPoints: baseMaxHealthPoints + bonus.maxHealthPoints,
+    maxManaPoints: baseMaxManaPoints,
   }
 }
 
@@ -87,7 +90,7 @@ const previewBonus = (
 
 // preview 為 null 時是目前值；補給欄與非裝備不預覽
 export const statsWith = (
-  base: BaseStats,
+  base: StatsBase,
   inventory: Pick<InventoryVo, "bonus" | "equipment">,
   preview: StatsPreview,
 ): CharacterStats => statsFrom(base, previewBonus(inventory, preview))

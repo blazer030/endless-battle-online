@@ -7,7 +7,7 @@ export const makeBagItem = makeItem
 const zero = makeItem().refineBonus
 export const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
 
-// 裸點力量 20 的戰士；stats 是背包回應 bonus（物攻 8）算出來的同一組值
+// 裸點力量 20、基礎上限 400／76 的戰士；stats 是背包回應 bonus（物攻 8）算出來的同一組值（沒穿防具，物防、魔防 0）
 export const fighter = makeCharacter({
   name: "收尾者",
   money: 128_400,
@@ -20,6 +20,8 @@ export const fighter = makeCharacter({
     charisma: 9,
     faith: 8,
   },
+  baseMaxHealthPoints: 400,
+  baseMaxManaPoints: 76,
   stats: {
     strength: 20,
     intelligence: 9,
@@ -30,8 +32,8 @@ export const fighter = makeCharacter({
     faith: 8,
     attack: 28,
     magicAttack: 9,
-    defense: 18,
-    magicDefense: 8,
+    defense: 0,
+    magicDefense: 0,
     maxHealthPoints: 400,
     maxManaPoints: 76,
   },
