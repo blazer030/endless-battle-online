@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { BalanceReport } from "../api/report"
-import { adventureTable, wearLevelTable } from "./compare"
+import { adventureTable, matchupTable, sensitivityTable, wearLevelTable } from "./compare"
 
 const result = {
   fights: 100,
@@ -14,6 +14,40 @@ const result = {
   levelsGained: 2,
   nextTierHours: 6.4,
   nextTierUnaffordable: false,
+}
+
+type Matchup = BalanceReport["matchups"][number]
+
+const matchup = (
+  placeId: number,
+  placeName: string,
+  jobId: string,
+  jobName: string,
+  values: Partial<Matchup> = {},
+): Matchup => ({
+  placeId,
+  placeName,
+  restricted: false,
+  level: placeId * 5,
+  jobId,
+  jobName,
+  equipmentShopLevels: [1, 1],
+  winRate: 0.5,
+  damagePerSecond: 10,
+  roundsSurvived: 8,
+  expPerHour: 1200,
+  ...values,
+})
+
+function sensitivity(
+  jobId: string,
+  jobName: string,
+  stat: string,
+  damagePerSecondChange: number | null,
+  roundsSurvivedChange: number | null,
+  winRateChange: number | null,
+): BalanceReport["sensitivities"][number] {
+  return { jobId, jobName, stat, damagePerSecondChange, roundsSurvivedChange, winRateChange }
 }
 
 const official: BalanceReport = {
@@ -51,8 +85,26 @@ const official: BalanceReport = {
       withSkills: result,
     },
   ],
-  matchups: [],
-  sensitivities: [],
+  matchups: [
+    matchup(1, "平原", "warrior", "戰士", {
+      winRate: 1,
+      damagePerSecond: 25.04,
+      roundsSurvived: null,
+    }),
+    matchup(1, "平原", "sorcerer", "術士", {
+      winRate: 0.75,
+      damagePerSecond: 30,
+      roundsSurvived: 12.25,
+    }),
+    matchup(17, "禁地", "warrior", "戰士", { restricted: true, winRate: 0, expPerHour: 0.4 }),
+    matchup(17, "禁地", "sorcerer", "術士", { restricted: true, winRate: 0.05, expPerHour: 99.6 }),
+  ],
+  sensitivities: [
+    sensitivity("warrior", "戰士", "strength", 0.1234, null, 0.015),
+    sensitivity("warrior", "戰士", "faith", 0, 0, 0),
+    sensitivity("sorcerer", "術士", "strength", -0.05, -0.0004, null),
+    sensitivity("sorcerer", "術士", "faith", null, null, null),
+  ],
 }
 
 describe("wearLevelTable", () => {
@@ -91,6 +143,96 @@ describe("wearLevelTable", () => {
 
     expect(wearLevelTable(draft).map((row) => row.cells.map((cell) => cell.value))).toEqual([
       ["", "—"],
+    ])
+  })
+})
+
+describe("matchupTable", () => {
+  it("pivots places by jobs for one metric", () => {
+    const table = matchupTable(official, "winRate")
+
+    expect(table.columns).toEqual([
+      { key: "warrior", label: "戰士" },
+      { key: "sorcerer", label: "術士" },
+    ])
+    expect(table.rows.map((row) => [row.label, row.cells.map((cell) => cell.value)])).toEqual([
+      [
+        ["平原", "Lv5"],
+        ["100%", "75%"],
+      ],
+      [
+        ["禁地（禁區）", "Lv85"],
+        ["0%", "5%"],
+      ],
+    ])
+    expect(
+      matchupTable(official, "damagePerSecond").rows[0].cells.map((cell) => cell.value),
+    ).toEqual(["25.0", "30.0"])
+    expect(
+      matchupTable(official, "roundsSurvived").rows[0].cells.map((cell) => cell.value),
+    ).toEqual(["∞", "12.3"])
+    expect(matchupTable(official, "expPerHour").rows[1].cells.map((cell) => cell.value)).toEqual([
+      "0",
+      "100",
+    ])
+  })
+
+  it("marks the best cell of each row", () => {
+    const best = (metric: Parameters<typeof matchupTable>[1]) =>
+      matchupTable(official, metric).rows.map((row) =>
+        row.cells.filter((cell) => cell.best).map((cell) => cell.key),
+      )
+
+    expect(best("winRate")).toEqual([["warrior"], ["sorcerer"]])
+    // 沒損血（∞）算最高；整列一樣時不標
+    expect(best("roundsSurvived")).toEqual([["warrior"], []])
+    expect(best("damagePerSecond")).toEqual([["sorcerer"], []])
+  })
+
+  it("marks cells that differ from the compared report", () => {
+    const baseline: BalanceReport = {
+      ...official,
+      matchups: official.matchups.map((row) =>
+        row.placeId === 1 && row.jobId === "sorcerer" ? { ...row, winRate: 0.6 } : row,
+      ),
+    }
+
+    const table = matchupTable(official, "winRate", baseline)
+
+    expect(
+      table.rows.flatMap((row) =>
+        row.cells
+          .filter((cell) => cell.before !== undefined)
+          .map((cell) => [row.key, cell.key, cell.before, cell.value]),
+      ),
+    ).toEqual([["1", "sorcerer", "60%", "75%"]])
+  })
+})
+
+describe("sensitivityTable", () => {
+  it("formats signed percentages and absent values", () => {
+    const values = (metric: Parameters<typeof sensitivityTable>[1]) =>
+      sensitivityTable(official, metric).rows.map((row) => [
+        row.label,
+        row.cells.map((cell) => cell.value),
+      ])
+
+    expect(sensitivityTable(official, "damagePerSecondChange").columns).toEqual([
+      { key: "strength", label: "strength" },
+      { key: "faith", label: "faith" },
+    ])
+    expect(values("damagePerSecondChange")).toEqual([
+      [["戰士"], ["+12.3%", "0.0%"]],
+      [["術士"], ["-5.0%", ""]],
+    ])
+    expect(values("roundsSurvivedChange")).toEqual([
+      [["戰士"], ["", "0.0%"]],
+      [["術士"], ["0.0%", ""]],
+    ])
+    // 勝率是百分點
+    expect(values("winRateChange")).toEqual([
+      [["戰士"], ["+1.5pt", "0.0pt"]],
+      [["術士"], ["", ""]],
     ])
   })
 })
