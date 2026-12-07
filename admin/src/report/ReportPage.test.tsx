@@ -198,6 +198,22 @@ describe("ReportPage", () => {
     expect(document.querySelectorAll("[data-changed]")).toHaveLength(1)
   })
 
+  // 規格 Changed cell is marked：穿戴等級正式 8、草稿 10，其他格子都一樣
+  it("marks the changed wear level cell", async () => {
+    mockFetch({
+      "GET /admin/draft": { exists: true, valid: true, error: null },
+      "POST /admin/reports": (body: { source: string }) =>
+        reportWithWarriorLevel(body.source === "Draft" ? 10 : 8),
+    })
+
+    renderReportPage()
+    await userEvent.click(await screen.findByRole("tab", { name: "穿戴等級" }))
+
+    const changed = await screen.findByText("8 → 10")
+    expect(changed.closest("[data-changed]")).not.toBeNull()
+    expect(document.querySelectorAll("[data-changed]")).toHaveLength(1)
+  })
+
   it("falls back to the official report when there is no draft", async () => {
     mockFetch({
       "GET /admin/draft": { exists: false, valid: true, error: null },
