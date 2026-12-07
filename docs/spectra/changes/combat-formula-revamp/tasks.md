@@ -51,7 +51,7 @@
 - [x] 7.3 屬性與加成用全名（需求「Item details」「Sorting」「Item actions」「Result popup」「Room detail and booking」「Exchange sheet」「Bonus row and list」「Effect text is generated from the parts」「Skill level detail rows」「Job introduction book」）：道具加成、排序、效果文字、鐵舖結果用物理攻擊、魔法攻擊、物理護甲、魔法護甲；密藥、住宿、技能效果用物理傷害、魔法傷害、物理護甲、魔法護甲；`skills.json` 的說明與 `flavor.ts` 的短評換全名；背包詳情的鑲嵌列改兩行、名稱與數值不拆行。先把各處既有的文字測試改成規格的新字樣（例如 `鑲嵌效果 物理攻擊 +5、魔法護甲 -2`、`效果 物理傷害 ×1.05・120 分鐘`、`自己物理傷害 +1%，3 回合`）讓它們失敗，再改程式。驗收：`grep -rnE "物攻|魔攻|物防|魔防" frontend/src admin/src backend/content` 沒有結果；`selLong`、`refineMulti` 兩個狀態截圖對照。 [after: 5.1, 4.5]
 - [x] 7.4 商店的孔畫在道具圖上（需求「Menu page」「Purchase card」）：菜單列與購買卡的效果、分類不寫孔數，圖下緣畫空孔；效果最多兩行、列高至少 64。先寫 `MenuRow_ShowsHolesOnThePictureNotInTheText` 與 `PurchaseCard_ShowsHolesOnThePicture`。驗收：測試綠，截圖對照 `ShopFit` 的 `menu7`、`buyRed`、`holes4`。 [after: 7.3]
 - [ ] 7.5 冒險頁傷害數字（需求「Battle presentation」）：`src/game/` 的播放模型把攻擊事件的每一份變成一行（物理在上、魔法在下），帶種類、暴擊、魔法抵抗、未命中；真實傷害自己一行；寵物的數字照種類上色；戰報多一句 muted 的魔法抵抗。先寫 `AttackParts_BecomeDamageLines`（物理 20＋魔法暴擊 90）、`MissedPhysicalPart_BecomesAMissLine`、`ResistedMagicPart_IsMarkedAndLogged`（兩種主詞的句子）、`TrueDamage_IsItsOwnLine`。舞台照稿做三色、暴擊的猛縮與放射光芒、魔法抵抗的灰藍小字與光點、MISS；顏色加在 `theme.css`，時長加在 `src/motion/timings.ts`。驗收：測試綠；逐格截圖確認一般、暴擊、魔法抵抗、暴擊＋魔法抵抗、MISS＋魔法暴擊、主角受擊六種情況，沒有任何「暴擊」「抵抗」字樣。 [after: 5.2]
-- [ ] 7.6 冒險設定面板拿掉攻擊方式後的排法照稿（需求「Adventure settings sheet」的版面）：三張卡往上補，624 高時不用捲。驗收：624 與 780 高截圖對照 `AdventureFit` 的 `settings`。 [after: 4.8]
+- [x] 7.6 冒險設定面板拿掉攻擊方式後的排法照稿（需求「Adventure settings sheet」的版面）：三張卡往上補，624 高時不用捲。驗收：624 與 780 高截圖對照 `AdventureFit` 的 `settings`。 [after: 4.8]
 
 ## 8. 收尾
 
