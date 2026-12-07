@@ -278,7 +278,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
         public int? Spirit { get; init; }
     }
 
-    // 欄位順序與內容檔相同：先七項能力，再攻防
+    // 欄位順序與內容檔相同：先四項能力，再攻防
     private sealed record RefineEntry
     {
         public required int Level { get; init; }

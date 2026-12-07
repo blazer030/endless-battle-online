@@ -483,7 +483,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.True(summary.GetProperty("fights").GetInt32() > 1000);
         Assert.True(summary.GetProperty("levelsGained").GetInt32() > 0);
         Assert.True(body.GetProperty("character").GetProperty("level").GetInt32() > 1);
-        string[] baseStats = ["strength", "intelligence", "life", "vitality", "agility", "spirit", "faith"];
+        string[] baseStats = ["strength", "intelligence", "agility", "spirit"];
         var statsBefore = created.GetProperty("stats");
         var statsAfter = body.GetProperty("character").GetProperty("stats");
         Assert.Contains(baseStats, stat => statsAfter.GetProperty(stat).GetInt32() > statsBefore.GetProperty(stat).GetInt32());

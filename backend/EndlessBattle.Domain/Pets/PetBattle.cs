@@ -23,7 +23,7 @@ public static class PetBattle
     private const double MaximumCriticalMultiplier = 2;
     private const int PetBonusDamage = 1;
 
-    // player／monster 是含裝備的有效能力；怪物 au 為 0 時當 1
+    // player／monster 是含裝備的有效能力；怪物精神為 0 時當 1
     public static PetCombatant ToCombatant(Pet pet, CombatantState player, CombatantState monster)
     {
         var attack = pet.Personality == PetPersonality.Aggressive ? pet.Attack * PersonalityBonus : pet.Attack;

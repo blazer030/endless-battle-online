@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 
 namespace EndlessBattle.Tests.Api;
 
-// 新戰士（配點 2/4/2/2）：Base str 12、vit 10 → at 12、df 10。商店在 Task 4，測試直接把道具寫進背包表
+// 新戰士：Base str 15 → at 15、沒穿裝備 df 0。商店在 Task 4，測試直接把道具寫進背包表
 public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -535,7 +535,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(16, me.GetProperty("baseStats").GetProperty("strength").GetInt32());
     }
 
-    // 生命護符 life +20 → hpMax 32×25+50 = 850；在身上時 hp 850，卸下後上限回到 350，hp 不能超過
+    // 測試生命護符 HP 上限 +500 → hpMax 350 + 500 = 850；在身上時 hp 850，卸下後上限回到 350，hp 不能超過
     [Fact]
     public async Task Me_ClampsHpAfterUnequip()
     {

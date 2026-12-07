@@ -5,7 +5,7 @@ namespace EndlessBattle.Tests.Domain.Battle;
 
 public class RoundResolverTests
 {
-    // 雙方 agi、au 都是 10 → 物理與魔法的基礎暴擊率都是 10；物暴擊率 +10 只加在物理 → 20。
+    // 雙方敏捷、精神都是 10 → 物理與魔法的基礎暴擊率都是 10；物暴擊率 +10 只加在物理 → 20。
     // 擲骰：物理先擲命中 0.0；暴擊 0.145 → 15（物理 15 < 20 暴擊、魔法 15 < 10 不暴擊）；傷害 0.0
     [Theory]
     [InlineData(AttackKind.Physical, true)]

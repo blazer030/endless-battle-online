@@ -63,7 +63,7 @@ public static class RoundResolver
         return new AttackResult(Hit: true, critical, damage, elementMultiplier);
     }
 
-    // 物理比 agi、魔法比 au；攻方較高時依比值提高，怪物與玩家用同一套；criticalCapPercent 把倍率上限提高該百分比
+    // 物理比敏捷、魔法比精神；攻方較高時依比值提高，怪物與玩家用同一套；criticalCapPercent 把倍率上限提高該百分比
     public static (double Chance, double Multiplier) CriticalOdds(int attackerStat, int defenderStat, double criticalCapPercent = 0)
     {
         if (attackerStat <= defenderStat)

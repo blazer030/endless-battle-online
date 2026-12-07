@@ -191,7 +191,7 @@ public sealed class BalanceReportService
         return active.Concat(passive).ToList();
     }
 
-    // 各職業照原本算法（建角起始值＋成長期望值累計到該等級）的七項能力總和，取所有職業的平均、四捨五入
+    // 各職業照原本算法（建角起始值＋成長期望值累計到該等級）的四項能力總和，取所有職業的平均、四捨五入
     private static int StatTotal(IGameContent content, int level) =>
         (int)Math.Round(
             content.AllJobs.Average(job => Sum(StatsAt(Create(content, job).Base, job.Growth, level))),

@@ -8,7 +8,7 @@ public sealed record EquipmentBonus(StatBonus Total)
 {
     public static EquipmentBonus Zero { get; } = new(StatBonus.Zero);
 
-    // 七項有效值 = 裸點 + 加成
+    // 四項有效值 = 裸點 + 加成
     public BaseStats Effective(BaseStats baseStats) => Total.AddTo(baseStats);
 }
 

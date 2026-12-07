@@ -36,7 +36,7 @@ public class ConsumableUseTests
     private static readonly ItemDefinition[] Stones =
     [
         Stone("attack-stone", 1), Stone("sorcery-stone", 1), Stone("plain-stone", 0), Stone("guard-stone", 1), Stone("ward-stone", 1),
-        Stone("vitality-stone", 2), Stone("gale-stone", 2), Stone("chaos-stone", 3), Stone("prism-stone", 3),
+        Stone("health-stone", 2), Stone("gale-stone", 2), Stone("chaos-stone", 3), Stone("prism-stone", 3),
     ];
 
     private static readonly ItemDefinition[] RefineStones =
@@ -77,7 +77,7 @@ public class ConsumableUseTests
 
         var outcome = ConsumableUse.Apply(Full(Hero), Usable(ConsumableKind.StoneBox, 2), Now, random);
 
-        Assert.Equal(["gale-stone", "vitality-stone"], outcome.GrantedItemIds);
+        Assert.Equal(["gale-stone", "health-stone"], outcome.GrantedItemIds);
         Assert.Equal(3, random.Consumed);
         Assert.Equal(Hero, outcome.Character);
         Assert.Null(outcome.Pet);

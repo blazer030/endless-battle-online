@@ -5,7 +5,7 @@ namespace EndlessBattle.Tests.Support;
 
 public static class TestCharacters
 {
-    // 戰士、配點 2/2/2/2：Base (12,12,12,10,12,10,10) → At 12、Df 10、HpMax 350。
+    // 戰士：Base (12,12,12,10) → At 12、沒穿裝備 Df 0、HpMax 350。
     // Hp 60 而非新角色的 50：高於自動住宿門檻 350 × 0.15 = 52.5，開打前不住宿
     public static Character Default(long accountId, string name, int placeId, int? subPlace, DateTimeOffset lastSettledAt) => new(
         Id: 0,

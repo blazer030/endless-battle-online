@@ -663,7 +663,7 @@ public class InventoryServiceTests
         Assert.Equal((11, twin.Experience + 500 - 300, twin.LastSettledAt), (saved.Level, saved.Experience, saved.LastSettledAt));
     }
 
-    // 上次結算後 60 秒才喝力量藥水（力量 +1、體質 +2）：那 60 秒以喝之前的能力結算，經驗、HP 與不喝藥的對照組相同，藥水加在結算後。
+    // 上次結算後 60 秒才喝力量藥水（力量 +1、HP 上限 +50）：那 60 秒以喝之前的能力結算，經驗、HP 與不喝藥的對照組相同，藥水加在結算後。
     // 兩邊各用同一個種子的新亂數；這個種子下，以喝藥後的能力結算那 60 秒，經驗與 HP 都和喝之前不同
     [Fact]
     public async Task Use_StatPotionSettlesFirst()

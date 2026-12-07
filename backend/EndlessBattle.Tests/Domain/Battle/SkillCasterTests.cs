@@ -241,7 +241,7 @@ public class SkillCasterTests
         Assert.Equal(0, cast.ManaPointsAfter);
     }
 
-    // 技能表的公式（value = lv）；玩家 str 100、au 25
+    // 技能表的公式（value = lv）；玩家力量 100、精神 25
     public static TheoryData<SkillPreset, int, BattleModifiers> EffectFormulas => new()
     {
         { SkillPreset.AtMultiplier, 5, new BattleModifiers(Attack: 1.05) },

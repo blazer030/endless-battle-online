@@ -112,7 +112,7 @@ public class CharacterFactoryTests
         Assert.Equal("JOB_NOT_FIRST_TIER", Assert.Throws<CharacterCreationException>(() => Create(Command() with { JobId = "berserker" }, Berserker)).Reason);
     }
 
-    // TestCharacters.Default：Base (12,12,12,10,12,10,10)、基礎上限 350／91 → At 12、Mat 12、沒穿裝備 Df 0、Mdf 0、
+    // TestCharacters.Default：Base (12,12,12,10)、基礎上限 350／91 → At 12、Mat 12、沒穿裝備 Df 0、Mdf 0、
     // HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始
     [Fact]
     public void CombatBridge_MapsCharacterToCombatant()
@@ -126,7 +126,7 @@ public class CharacterFactoryTests
             combatant);
     }
 
-    // 有效 (14,13,16,13,17,16,12)；敏捷、精神、力量、智力都用有效值；物防、魔防只看裝備；HpMax 350 + 50、SpMax 不受裝備影響
+    // 有效 (14,13,17,16)；敏捷、精神、力量、智力都用有效值；物防、魔防只看裝備；HpMax 350 + 50、SpMax 不受裝備影響
     [Fact]
     public void CombatBridge_UsesEquipmentBonus()
     {
@@ -141,9 +141,9 @@ public class CharacterFactoryTests
             combatant);
     }
 
-    // 裝備的 agi +5、au +5 要帶進戰鬥：怪物 agi 15、au 12。
+    // 裝備的敏捷 +5、精神 +5 要帶進戰鬥：怪物敏捷 15、精神 12。
     // 先攻：有效 agi 17 > 15 → 門檻 70，擲 0.5 → 51 ≤ 70 玩家先（裸點 12 時門檻 30，怪物先）；
-    // 魔法暴擊比 au：15/12 → 機率 12.5，擲 0.11 → 12 < 12.5 暴擊（裸點 10 ≤ 12 時機率 10，不暴擊）
+    // 魔法暴擊比精神：15/12 → 機率 12.5，擲 0.11 → 12 < 12.5 暴擊（裸點 10 ≤ 12 時機率 10，不暴擊）
     [Fact]
     public void CombatBridge_CarriesEquipmentAgiAndAuIntoBattle()
     {
@@ -158,7 +158,7 @@ public class CharacterFactoryTests
         Assert.Equal((CombatSide.Player, AttackKind.Magic, true), (first.Attacker, first.Kind, first.Critical));
     }
 
-    // 卸下加 life／smart／be 的裝備後 Hp／Sp 可能高於新上限：進戰鬥時夾回 350／91
+    // 卸下加 HP 上限的裝備後 Hp 可能高於新上限（Sp 同理）：進戰鬥時夾回 350／91
     [Fact]
     public void CombatBridge_ClampsHpToEffectiveMax()
     {
