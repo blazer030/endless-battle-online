@@ -51,10 +51,6 @@ const fillCard = async (user: ReturnType<typeof setupUser>, name = "艾倫") => 
   await user.click(within(answer()).getByRole("button", { name: "風" }))
   await user.click(row("職業"))
   await user.click(screen.getByRole("button", { name: "就職" }))
-  await user.click(row("能力"))
-  for (let point = 0; point < 6; point++)
-    await user.click(within(answer()).getByRole("button", { name: "增加力量" }))
-  await user.click(within(answer()).getByRole("button", { name: "就這樣" }))
 }
 
 test("CreateScreen_DepartSendsTheCardAndShowsThePassage", async () => {
@@ -177,7 +173,6 @@ test("CreateScreen_NetworkFailureKeepsCard", async () => {
   expect(row("出身")).toHaveAccessibleName("出身 熱帶雨林")
   expect(row("屬性")).toHaveAccessibleName("屬性 風")
   expect(row("職業")).toHaveAccessibleName("職業 戰士")
-  expect(row("能力")).not.toHaveTextContent("剩")
   expect(depart()).toBeEnabled()
 
   // 點一欄就換掉這句

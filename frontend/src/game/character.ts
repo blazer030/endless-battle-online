@@ -38,13 +38,6 @@ export type AdventureSettings = {
   readonly escapeHealthPointsPercent: number
 }
 
-export type StatAllocation = {
-  readonly strength: number
-  readonly intelligence: number
-  readonly life: number
-  readonly agility: number
-}
-
 export type CreateCharacterCommand = {
   readonly name: string
   readonly sex: number

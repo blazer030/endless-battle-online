@@ -35,13 +35,6 @@ const fillAllRows = async () => {
   await user.click(screen.getByRole("button", { name: "就職" }))
 }
 
-const fillStats = async () => {
-  await user.click(row("能力"))
-  for (let point = 0; point < 6; point++)
-    await user.click(within(answer()).getByRole("button", { name: "增加智力" }))
-  await user.click(within(answer()).getByRole("button", { name: "就這樣" }))
-}
-
 test("CreateScreen_GreetsWithAnEmptyCard", () => {
   renderCreate()
 
@@ -94,37 +87,51 @@ test("CreateScreen_ElementLineNamesStrongAndWeak", async () => {
   expect(row("屬性")).toHaveAccessibleName("屬性 火")
 })
 
-test("CreateScreen_DisablesStatsConfirmWhilePointsLeft", async () => {
-  renderCreate()
-  await user.click(row("能力"))
+const statsRow = () => screen.getByRole("group", { name: "能力" })
+const statCell = (label: string) => within(statsRow()).getByText(label).parentElement!
 
-  expect(within(answer()).getByRole("button", { name: "就這樣" })).toBeDisabled()
-  expect(row("能力")).toHaveTextContent("剩 6 點")
-  for (let point = 0; point < 2; point++)
-    await user.click(within(answer()).getByRole("button", { name: "增加力量" }))
-  expect(row("能力")).toHaveTextContent("剩 4 點")
-  expect(within(answer()).getByRole("button", { name: "就這樣" })).toBeDisabled()
-
-  for (let point = 0; point < 4; point++)
-    await user.click(within(answer()).getByRole("button", { name: "增加生命" }))
-
-  expect(within(answer()).getByRole("button", { name: "增加力量" })).toBeDisabled()
-  expect(within(answer()).getByRole("button", { name: "就這樣" })).toBeEnabled()
-  expect(row("能力")).not.toHaveTextContent("剩")
-})
-
-test("CreateScreen_EnablesDepartOnlyWhenAllRowsFilled", async () => {
+// 規格「Ready to depart」：五列填完就能出發，能力列不用填
+test("CreateScreen_ReadyToDepartWhenTheFiveRowsAreFilled", async () => {
   renderCreate()
 
   await fillAllRows()
 
-  expect(screen.getByRole("button", { name: "出發" })).toBeDisabled()
-
-  await fillStats()
-
   expect(screen.getByRole("button", { name: "出發" })).toBeEnabled()
   expect(lise()).toHaveTextContent("都寫好了，艾倫！準備好就出發吧。")
-  // HP／SP 照配點 1/7/1/1 算：生命 11 → 325、智力 17 → 106
-  expect(screen.getByLabelText("生命與精神上限")).toHaveTextContent("HP325")
-  expect(screen.getByLabelText("生命與精神上限")).toHaveTextContent("SP106")
+})
+
+// 規格「Choosing a job fills the stats」：術士四項 10、智力 15 標紅，HP、SP 是術士的起始值
+test("CreateScreen_ChoosingAJobFillsTheStats", async () => {
+  renderCreate()
+  expect(statsRow()).toHaveTextContent(/^能力力量智力敏捷精神$/)
+  expect(screen.getByLabelText("HP 與 SP 上限")).toHaveTextContent(/^HPSP$/)
+
+  await user.click(row("職業"))
+  await user.click(screen.getByRole("tab", { name: "術士" }))
+  await user.click(screen.getByRole("button", { name: "就職" }))
+
+  expect(["力量", "智力", "敏捷", "精神"].map((label) => statCell(label).textContent)).toEqual([
+    "力量10",
+    "智力15",
+    "敏捷10",
+    "精神10",
+  ])
+  expect(statCell("智力")).toHaveClass("create-stat--main")
+  expect(statCell("力量")).not.toHaveClass("create-stat--main")
+  expect(screen.getByLabelText("HP 與 SP 上限")).toHaveTextContent("HP250SP120")
+  expect(lise()).toHaveTextContent("那就寫上「術士」囉。智力先幫您多記一些！")
+})
+
+// 規格「The stats row cannot be opened」
+test("CreateScreen_StatsRowCannotBeOpened", async () => {
+  renderCreate()
+  await user.click(row("性別"))
+  await user.click(within(answer()).getByRole("button", { name: "先生" }))
+  const before = lise().textContent
+
+  await user.click(within(statsRow()).getByText("力量"))
+
+  expect(screen.queryByRole("button", { name: /^能力/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole("dialog", { name: "回答" })).not.toBeInTheDocument()
+  expect(lise().textContent).toBe(before)
 })

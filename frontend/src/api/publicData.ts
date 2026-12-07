@@ -8,7 +8,15 @@ import {
   type SkillPrerequisite,
   type StatRequirement,
 } from "../game/jobBook"
-import { parseArray, parseNullableString, parseNumber, parseObject, parseString } from "./parse"
+import {
+  parseArray,
+  parseNullableNumber,
+  parseNullableString,
+  parseNumber,
+  parseObject,
+  parseOneOf,
+  parseString,
+} from "./parse"
 import type { components } from "./schema"
 
 export type JobDto = components["schemas"]["PublicJobResponse"]
@@ -19,7 +27,7 @@ const toOption = (value: unknown, path: string): CreationOption => {
   return { id: parseNumber(dto.id, `${path}.id`), name: parseString(dto.name, `${path}.name`) }
 }
 
-const toGrowthRange = (value: unknown, path: string): GrowthRange => {
+export const toGrowthRange = (value: unknown, path: string): GrowthRange => {
   const dto = parseObject(value, path)
   return {
     minimum: parseNumber(dto.minimum, `${path}.minimum`),
@@ -77,6 +85,7 @@ const toSkill = (value: unknown, path: string): JobSkill => {
 export const JobConverter = {
   toVo(value: unknown, path = "job"): JobVo {
     const dto = parseObject(value, path)
+    const growth = parseObject(dto.growth, `${path}.growth`)
     return JobVo.create({
       id: parseString(dto.id, `${path}.id`),
       name: parseString(dto.name, `${path}.name`),
@@ -85,7 +94,18 @@ export const JobConverter = {
       unlockLevel: parseNumber(dto.unlockLevel, `${path}.unlockLevel`),
       proficiencyRequired: parseNumber(dto.proficiencyRequired, `${path}.proficiencyRequired`),
       statRequirements: toStatRequirements(dto.statRequirements, `${path}.statRequirements`),
-      growth: toGrowth(dto.growth, `${path}.growth`),
+      mainStat: parseOneOf(dto.mainStat, growthStatKeys, `${path}.mainStat`),
+      growth: toGrowth(growth, `${path}.growth`),
+      maxHealthPointsGrowth: toGrowthRange(
+        growth.maxHealthPoints,
+        `${path}.growth.maxHealthPoints`,
+      ),
+      maxManaPointsGrowth: toGrowthRange(growth.maxManaPoints, `${path}.growth.maxManaPoints`),
+      startingHealthPoints: parseNullableNumber(
+        dto.startingHealthPoints,
+        `${path}.startingHealthPoints`,
+      ),
+      startingManaPoints: parseNullableNumber(dto.startingManaPoints, `${path}.startingManaPoints`),
       skills: parseArray(dto.skills, `${path}.skills`, toSkill),
     })
   },

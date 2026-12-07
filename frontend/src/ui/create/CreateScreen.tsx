@@ -7,20 +7,15 @@ import clerk from "../../assets/title/clerk.webp"
 import type { CreationOptionsVo } from "../../game/creationOptions"
 import {
   acceptName,
-  adjustStat,
-  canConfirmStats,
-  confirmStats,
   emptyDraft,
   isReady,
-  pointsLeft,
-  previewStats,
+  registryStats,
   toCommand,
-  type AllocationStat,
   type CreationDraft,
 } from "../../game/creationDraft"
 import { errorTextOf } from "../../game/errorText"
 import type { JobVo } from "../../game/jobBook"
-import { allocatedStats, allocationStatLabels } from "../../game/stats"
+import { baseStatLabels, statLabel } from "../../game/stats"
 import type { CharacterVo } from "../../game/character"
 import { PassageMilliseconds } from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
@@ -44,12 +39,9 @@ type Props = {
 }
 
 // idle：都沒打開；其餘是正在回答的那一欄（job 是職業介紹冊、leave 是離開確認）
-type Step = "idle" | "name" | "sex" | "birth" | "element" | "job" | "stats" | "leave"
+type Step = "idle" | "name" | "sex" | "birth" | "element" | "job" | "leave"
 
-const askingSteps: readonly Step[] = ["name", "sex", "birth", "element", "stats", "leave"]
-
-// 可分配的四項
-const statRows = allocationStatLabels
+const askingSteps: readonly Step[] = ["name", "sex", "birth", "element", "leave"]
 
 const optionName = (options: readonly { id: number; name: string }[], id: number | null) =>
   options.find((option) => option.id === id)?.name ?? ""
@@ -71,9 +63,6 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
   useEffect(() => () => clearTimeout(passageTimer.current), [])
 
   const ready = isReady(draft)
-  const left = pointsLeft(draft)
-  const { maxHealthPoints, maxManaPoints } = previewStats(draft)
-  const baseStats = allocatedStats(draft.allocation)
   const asking = askingSteps.includes(step)
 
   const open = (next: Step) => {
@@ -104,11 +93,6 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
     const next = acceptName(draft, nameInput)
     if (next === null) setSay(Lines.badName)
     else answer(next, Lines.goodName(next.name ?? ""))
-  }
-
-  const adjust = (stat: AllocationStat, delta: 1 | -1) => {
-    setDraft(adjustStat(draft, stat, delta))
-    setSay(null)
   }
 
   // 成功：印章退場、蓋上蠟封，「踏上旅途＋名字」停一下再進遊戲
@@ -156,14 +140,7 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
     onLeave()
   }
 
-  const filled = [
-    draft.name,
-    draft.sex,
-    draft.birth,
-    draft.element,
-    draft.jobId,
-    draft.statsConfirmed || null,
-  ]
+  const filled = [draft.name, draft.sex, draft.birth, draft.element, draft.jobId]
   const idleLine = ready
     ? Lines.allDone(draft.name ?? "")
     : (say ?? (filled.some((value) => value !== null) ? Lines.keepGoing : Lines.greeting))
@@ -173,6 +150,7 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
       : (say ?? (step === "job" ? Questions.job : Questions[step]))
 
   const job = firstTierJobs.find((candidate) => candidate.id === draft.jobId)
+  const card = registryStats(job)
   const rows: { key: Step; label: string; value: string; icon?: ReactNode }[] = [
     { key: "name", label: "名字", value: draft.name ?? "" },
     { key: "sex", label: "性別", value: optionName(options.sexes, draft.sex) },
@@ -312,41 +290,6 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
                 </button>
               </>
             )}
-            {step === "stats" && (
-              <>
-                {statRows.map(({ key, label }) => (
-                  <div key={key} className="create-stat">
-                    <span>{label}</span>
-                    <button
-                      type="button"
-                      aria-label={`減少${label}`}
-                      disabled={draft.allocation[key] <= 1}
-                      onClick={() => adjust(key, -1)}
-                    >
-                      −
-                    </button>
-                    <b>{baseStats[key]}</b>
-                    <button
-                      type="button"
-                      aria-label={`增加${label}`}
-                      disabled={left <= 0}
-                      onClick={() => adjust(key, 1)}
-                    >
-                      ＋
-                    </button>
-                  </div>
-                ))}
-                <span className="create-left">剩 {left} 點</span>
-                <button
-                  type="button"
-                  className="create-chip create-chip--go create-chip--wide"
-                  disabled={!canConfirmStats(draft)}
-                  onClick={() => answer(confirmStats(draft))}
-                >
-                  就這樣
-                </button>
-              </>
-            )}
           </div>
         </div>
       )}
@@ -373,34 +316,28 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
               </b>
             </button>
           ))}
-          <button
-            type="button"
-            className={`create-row create-row--stats${step === "stats" ? " create-row--now" : ""}`}
-            aria-label="能力"
-            disabled={busy}
-            onClick={() => open("stats")}
-          >
-            <span>
-              能力
-              {left > 0 && <em className="create-owe">剩 {left} 點</em>}
-            </span>
+          <div className="create-row create-row--stats" role="group" aria-label="能力">
+            <span>能力</span>
             <b>
-              {statRows.map(({ key, label }) => (
-                <span key={key}>
+              {baseStatLabels.map(({ key, label }) => (
+                <span
+                  key={key}
+                  className={card?.mainStat === key ? "create-stat--main" : undefined}
+                >
                   <i>{label}</i>
-                  {baseStats[key]}
+                  {card?.base[key]}
                 </span>
               ))}
             </b>
-          </button>
-          <div className="create-hpsp" aria-label="生命與精神上限">
+          </div>
+          <div className="create-hpsp" aria-label="HP 與 SP 上限">
             <span>
               <i>HP</i>
-              {maxHealthPoints}
+              {card?.maxHealthPoints}
             </span>
             <span>
               <i>SP</i>
-              {maxManaPoints}
+              {card?.maxManaPoints}
             </span>
           </div>
           <Seal
@@ -421,7 +358,12 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
           setPage(jobId)
           setSay(jobFlavors[jobId]?.line ?? null)
         }}
-        onPick={(picked) => answer({ ...draft, jobId: picked.id }, Lines.jobPicked(picked.name))}
+        onPick={(picked) =>
+          answer(
+            { ...draft, jobId: picked.id },
+            Lines.jobPicked(picked.name, statLabel(picked.mainStat)),
+          )
+        }
       />
       {created !== null && <Passage title="踏上旅途" subtitle={created.name} />}
     </section>

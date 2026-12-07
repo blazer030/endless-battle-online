@@ -34,7 +34,12 @@ type JobVoParams = {
   unlockLevel: number
   proficiencyRequired: number
   statRequirements: StatRequirement[]
+  mainStat: GrowthStatKey
   growth: Record<GrowthStatKey, GrowthRange>
+  maxHealthPointsGrowth: GrowthRange
+  maxManaPointsGrowth: GrowthRange
+  startingHealthPoints: number | null
+  startingManaPoints: number | null
   skills: JobSkill[]
 }
 
@@ -47,7 +52,14 @@ export class JobVo {
   readonly unlockLevel: number
   readonly proficiencyRequired: number
   readonly statRequirements: readonly StatRequirement[]
+  readonly mainStat: GrowthStatKey
   readonly growth: Readonly<Record<GrowthStatKey, GrowthRange>>
+  // 每升一級基礎 HP、SP 上限的成長範圍
+  readonly maxHealthPointsGrowth: GrowthRange
+  readonly maxManaPointsGrowth: GrowthRange
+  // 初階職業的起始 HP、SP；高階職業為 null
+  readonly startingHealthPoints: number | null
+  readonly startingManaPoints: number | null
   readonly skills: readonly JobSkill[]
 
   private constructor(params: JobVoParams) {
@@ -58,7 +70,12 @@ export class JobVo {
     this.unlockLevel = params.unlockLevel
     this.proficiencyRequired = params.proficiencyRequired
     this.statRequirements = params.statRequirements
+    this.mainStat = params.mainStat
     this.growth = params.growth
+    this.maxHealthPointsGrowth = params.maxHealthPointsGrowth
+    this.maxManaPointsGrowth = params.maxManaPointsGrowth
+    this.startingHealthPoints = params.startingHealthPoints
+    this.startingManaPoints = params.startingManaPoints
     this.skills = params.skills
   }
 

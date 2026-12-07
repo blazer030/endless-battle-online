@@ -1,20 +1,20 @@
 import { CharacterNameMaxLength, nameLength } from "./names"
-import { AllocationTotalPoints, MinimumAllocation, allocatedStats } from "./stats"
-import type { CreateCharacterCommand, StatAllocation } from "./character"
+import type { BaseStats, CreateCharacterCommand } from "./character"
+import type { GrowthStatKey, JobVo } from "./jobBook"
 
 export const CharacterNameMinLength = 2
 
-export type AllocationStat = keyof StatAllocation
+// 與後端 CharacterFactory 相同：四項各 10，職業的主能力 +5
+const StartingStatValue = 10
+const MainStatBonus = 5
 
-// 建角登記證的六欄；null 表示還沒填。能力要按「就這樣」確定才算填好
+// 建角登記證要填的五欄；null 表示還沒填
 export type CreationDraft = {
   readonly name: string | null
   readonly sex: number | null
   readonly birth: number | null
   readonly element: number | null
   readonly jobId: string | null
-  readonly allocation: StatAllocation
-  readonly statsConfirmed: boolean
 }
 
 export const emptyDraft: CreationDraft = {
@@ -23,8 +23,6 @@ export const emptyDraft: CreationDraft = {
   birth: null,
   element: null,
   jobId: null,
-  allocation: { strength: 1, intelligence: 1, life: 1, agility: 1 },
-  statsConfirmed: false,
 }
 
 // 名字去掉前後空白後要 2～12 個字；不合時回 null，草稿不變
@@ -35,54 +33,40 @@ export const acceptName = (draft: CreationDraft, input: string): CreationDraft |
   return { ...draft, name }
 }
 
-export const pointsLeft = ({ allocation }: CreationDraft) =>
-  AllocationTotalPoints -
-  allocation.strength -
-  allocation.intelligence -
-  allocation.life -
-  allocation.agility
-
-// 每項至少 1 點、總和不超過 10；改了配點就要重新確定
-export const adjustStat = (draft: CreationDraft, stat: AllocationStat, delta: 1 | -1) => {
-  const value = draft.allocation[stat] + delta
-  if (value < MinimumAllocation || (delta > 0 && pointsLeft(draft) <= 0)) return draft
-  return { ...draft, allocation: { ...draft.allocation, [stat]: value }, statsConfirmed: false }
-}
-
-// 點數要剛好分完才能確定
-export const canConfirmStats = (draft: CreationDraft) => pointsLeft(draft) === 0
-
-export const confirmStats = (draft: CreationDraft) =>
-  canConfirmStats(draft) ? { ...draft, statsConfirmed: true } : draft
-
 export const isReady = (draft: CreationDraft) =>
   draft.name !== null &&
   draft.sex !== null &&
   draft.birth !== null &&
   draft.element !== null &&
-  draft.jobId !== null &&
-  draft.statsConfirmed &&
-  canConfirmStats(draft)
+  draft.jobId !== null
 
-// 登記證上的 HP、SP 仍照配點的舊算式；建角畫面改成顯示職業起始值時（stats-seven-to-four 4.1）一起換掉
-export const previewStats = ({ allocation }: CreationDraft) => {
-  const stats = allocatedStats(allocation)
+export type RegistryStats = {
+  readonly base: BaseStats
+  readonly mainStat: GrowthStatKey
+  readonly maxHealthPoints: number | null
+  readonly maxManaPoints: number | null
+}
+
+// 登記證的能力區照選的職業寫；還沒選職業時是 null
+export const registryStats = (job: JobVo | undefined): RegistryStats | null => {
+  if (job === undefined) return null
+  const even: BaseStats = {
+    strength: StartingStatValue,
+    intelligence: StartingStatValue,
+    agility: StartingStatValue,
+    spirit: StartingStatValue,
+  }
   return {
-    maxHealthPoints: stats.life * 25 + 50,
-    maxManaPoints: (stats.intelligence + 10) * 3 + 25,
+    base: { ...even, [job.mainStat]: StartingStatValue + MainStatBonus },
+    mainStat: job.mainStat,
+    maxHealthPoints: job.startingHealthPoints,
+    maxManaPoints: job.startingManaPoints,
   }
 }
 
 export const toCommand = (draft: CreationDraft): CreateCharacterCommand => {
   const { name, sex, birth, element, jobId } = draft
-  if (
-    name === null ||
-    sex === null ||
-    birth === null ||
-    element === null ||
-    jobId === null ||
-    !isReady(draft)
-  )
+  if (name === null || sex === null || birth === null || element === null || jobId === null)
     throw new Error("登記證還沒填完")
   return { name, sex, birth, element, jobId }
 }

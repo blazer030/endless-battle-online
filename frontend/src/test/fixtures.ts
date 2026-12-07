@@ -433,12 +433,17 @@ export const makePublicJob = (overrides: Partial<Parameters<typeof JobVo.create>
     unlockLevel: 1,
     proficiencyRequired: 0,
     statRequirements: [],
+    mainStat: "strength",
     growth: {
       strength: { minimum: 1, maximum: 3 },
       intelligence: { minimum: 0, maximum: 1 },
       agility: { minimum: 0, maximum: 1 },
       spirit: { minimum: 1, maximum: 1 },
     },
+    maxHealthPointsGrowth: { minimum: 40, maximum: 60 },
+    maxManaPointsGrowth: { minimum: 2, maximum: 4 },
+    startingHealthPoints: 350,
+    startingManaPoints: 60,
     skills: [
       {
         id: "skill-1",
@@ -468,10 +473,39 @@ export const makePublicJob = (overrides: Partial<Parameters<typeof JobVo.create>
 
 export const makePublicJobs = () => [
   makePublicJob(),
-  makePublicJob({ id: "job-7", name: "術士", skills: [] }),
-  makePublicJob({ id: "job-8", name: "盜賊", skills: [] }),
-  makePublicJob({ id: "job-9", name: "樂手", skills: [] }),
-  makePublicJob({ id: "job-10", name: "狂戰士", tier: 2, parentId: "job-6", skills: [] }),
+  makePublicJob({
+    id: "job-7",
+    name: "術士",
+    mainStat: "intelligence",
+    startingHealthPoints: 250,
+    startingManaPoints: 120,
+    skills: [],
+  }),
+  makePublicJob({
+    id: "job-8",
+    name: "盜賊",
+    mainStat: "agility",
+    startingHealthPoints: 300,
+    startingManaPoints: 70,
+    skills: [],
+  }),
+  makePublicJob({
+    id: "job-9",
+    name: "樂手",
+    mainStat: "spirit",
+    startingHealthPoints: 300,
+    startingManaPoints: 100,
+    skills: [],
+  }),
+  makePublicJob({
+    id: "job-10",
+    name: "狂戰士",
+    tier: 2,
+    parentId: "job-6",
+    startingHealthPoints: null,
+    startingManaPoints: null,
+    skills: [],
+  }),
 ]
 
 export const makeCreationOptions = () =>

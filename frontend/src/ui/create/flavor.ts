@@ -6,7 +6,6 @@ export const Questions = {
   birth: "您是從哪裡來的呢？",
   element: "守護您的是哪一種屬性呢？",
   job: "想成為哪一種冒險者呢？",
-  stats: "您擅長些什麼呢？",
   leave: "登記證還沒填完呢，確定現在就要離開嗎？",
 } as const
 
@@ -20,7 +19,7 @@ export const Lines = {
   nameTaken: (name: string) => `哎呀，「${name}」已經有人登記了……換一個名字好嗎？`,
   element: (name: string, strong: string, weak: string) =>
     `「${name}」屬性——剋${strong}，怕${weak}。`,
-  jobPicked: (job: string) => `那就寫上「${job}」囉。`,
+  jobPicked: (job: string, mainStat: string) => `那就寫上「${job}」囉。${mainStat}先幫您多記一些！`,
 }
 
 // 性別選項的稱呼；登記證上寫 API 的名稱（男、女）

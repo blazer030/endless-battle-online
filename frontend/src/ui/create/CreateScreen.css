@@ -232,68 +232,6 @@
     0 3px 6px rgb(var(--shade-rgb) / 0.45);
 }
 
-.create-stat {
-  grid-column: span 2;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 6px;
-  border-radius: 3px;
-  background: var(--paper);
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--umber-rgb) / 0.4),
-    0 3px 6px rgb(var(--shade-rgb) / 0.45);
-}
-
-.create-stat > span {
-  flex: 1;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.2em;
-  color: var(--umber-deep);
-}
-
-.create-stat b {
-  width: 24px;
-  text-align: center;
-  font-family: var(--font-number);
-  font-size: 17px;
-  color: var(--ink);
-}
-
-.create-stat button {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  font-size: 17px;
-  line-height: 1;
-  color: var(--paper);
-  background: var(--wood-deep);
-  cursor: pointer;
-}
-
-.create-stat button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.create-left {
-  grid-column: span 2;
-  justify-self: center;
-  align-self: center;
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--paper);
-  background: rgb(var(--ink-rgb) / 0.82);
-  box-shadow: 0 0 0 1px var(--brass);
-}
-
 /* 櫃檯上的登記證：照 250×368 排版，以下緣為準放大；最矮的舞台放大 1.13 倍，證上最小的字（10px）放大後也有 11px */
 .create-card {
   position: absolute;
@@ -405,32 +343,12 @@
   box-shadow: inset 3px 0 0 var(--amber);
 }
 
-/* 能力：四項兩欄；還有點數沒分時，底下掛紅色「剩 N 點」 */
+/* 能力：四項兩欄，照職業寫，不能點；主能力用印章紅 */
 .create-row--stats {
   align-items: flex-start;
   padding-top: 4px;
   padding-bottom: 3px;
-}
-
-.create-row--stats > span {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-
-.create-owe {
-  font-style: normal;
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 10px;
-  letter-spacing: 0;
-  line-height: 1;
-  white-space: nowrap;
-  padding: 2px 3px;
-  border-radius: 5px;
-  color: var(--paper);
-  background: var(--seal-red);
+  cursor: default;
 }
 
 .create-row--stats b {
@@ -440,12 +358,26 @@
   font-size: 13px;
 }
 
+.create-row--stats b > span {
+  min-height: 17px;
+}
+
 .create-row--stats i {
   font-style: normal;
+  font-weight: 400;
   color: var(--umber-faded);
   font-family: var(--font-serif);
   font-size: 10px;
   margin-right: 3px;
+}
+
+.create-stat--main,
+.create-stat--main i {
+  color: var(--seal-red);
+}
+
+.create-stat--main {
+  font-weight: 700;
 }
 
 .create-hpsp {

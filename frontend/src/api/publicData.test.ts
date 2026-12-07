@@ -77,6 +77,21 @@ test("JobConverter_KeepsEveryFieldOfACompleteJob", () => {
   ])
 })
 
+// 規格「Public job list with skills」：主能力、HP／SP 每級成長與初階職業的起始值
+test("JobConverter_KeepsMainStatHealthManaGrowthAndStartingValues", () => {
+  const job = JobConverter.toVo(warriorDto)
+
+  expect(job.mainStat).toBe("strength")
+  expect(job.maxHealthPointsGrowth).toEqual({ minimum: 40, maximum: 60 })
+  expect(job.maxManaPointsGrowth).toEqual({ minimum: 2, maximum: 4 })
+  expect([job.startingHealthPoints, job.startingManaPoints]).toEqual([350, 60])
+  expect(
+    JobConverter.toVo({ ...warriorDto, startingHealthPoints: null, startingManaPoints: null })
+      .startingHealthPoints,
+  ).toBeNull()
+  expect(() => JobConverter.toVo({ ...warriorDto, mainStat: "vitality" })).toThrow("job.mainStat")
+})
+
 test("JobConverter_ThrowsWhenSkillsAreMissing", () => {
   const withoutSkills: Partial<JobDto> = { ...warriorDto }
   delete withoutSkills.skills

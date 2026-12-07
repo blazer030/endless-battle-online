@@ -1,13 +1,10 @@
 import { describe, expect, test } from "vitest"
+import { makePublicJobs } from "../test/fixtures"
 import {
   acceptName,
-  adjustStat,
-  canConfirmStats,
-  confirmStats,
   emptyDraft,
   isReady,
-  pointsLeft,
-  previewStats,
+  registryStats,
   toCommand,
   type CreationDraft,
 } from "./creationDraft"
@@ -27,75 +24,27 @@ describe("acceptName", () => {
   })
 })
 
-const allocate = (
-  draft: CreationDraft,
-  stat: "strength" | "intelligence" | "life" | "agility",
-  times: number,
-) => Array.from({ length: times }).reduce<CreationDraft>((next) => adjustStat(next, stat, 1), draft)
-
-test("CreationDraft_StartsWithOnePointEachAndSixLeft", () => {
-  expect(emptyDraft.allocation).toEqual({ strength: 1, intelligence: 1, life: 1, agility: 1 })
-  expect(pointsLeft(emptyDraft)).toBe(6)
-})
-
-test("CreationDraft_StatsConfirmableOnlyWhenAllPointsAllocated", () => {
-  const partial = allocate(emptyDraft, "strength", 2)
-  expect(pointsLeft(partial)).toBe(4)
-  expect(canConfirmStats(partial)).toBe(false)
-  expect(confirmStats(partial).statsConfirmed).toBe(false)
-
-  const full = allocate(partial, "life", 4)
-  expect(pointsLeft(full)).toBe(0)
-  expect(canConfirmStats(full)).toBe(true)
-  expect(confirmStats(full).statsConfirmed).toBe(true)
-})
-
-test("CreationDraft_StatsStayWithinOneAndThePointsLeft", () => {
-  expect(adjustStat(emptyDraft, "strength", -1).allocation.strength).toBe(1)
-  const full = allocate(emptyDraft, "agility", 6)
-  expect(adjustStat(full, "strength", 1).allocation).toEqual(full.allocation)
-})
-
-test("CreationDraft_ChangingStatsAfterConfirmingNeedsConfirmingAgain", () => {
-  const confirmed = confirmStats(allocate(emptyDraft, "strength", 6))
-
-  const changed = adjustStat(confirmed, "strength", -1)
-
-  expect(changed.statsConfirmed).toBe(false)
-})
-
-test("CreationDraft_ReadyOnlyWhenAllSixRowsFilled", () => {
-  const filled: CreationDraft = {
-    ...confirmStats(allocate(emptyDraft, "intelligence", 6)),
-    name: "艾倫",
-    sex: 1,
-    birth: 2,
-    element: 3,
-    jobId: "job-7",
-  }
+// 規格「Ready to depart」：名字、性別、出身、屬性、職業五欄都填才能出發
+test("CreationDraft_ReadyOnlyWhenTheFiveRowsAreFilled", () => {
+  const filled: CreationDraft = { name: "艾倫", sex: 1, birth: 2, element: 3, jobId: "job-7" }
   expect(isReady(filled)).toBe(true)
 
   for (const missing of ["name", "sex", "birth", "element", "jobId"] as const)
     expect(isReady({ ...filled, [missing]: null }), missing).toBe(false)
-  expect(isReady({ ...filled, statsConfirmed: false })).toBe(false)
 
-  expect(toCommand(filled)).toEqual({
-    name: "艾倫",
-    sex: 1,
-    birth: 2,
-    element: 3,
-    jobId: "job-7",
-  })
+  expect(toCommand(filled)).toEqual({ name: "艾倫", sex: 1, birth: 2, element: 3, jobId: "job-7" })
+  expect(() => toCommand(emptyDraft)).toThrow()
 })
 
-// 4/2/3/1：生命 13、智力 12 → HP 375、SP 91（同後端 CharacterEndpointsTests 的全貌角色）
-test("CreationDraft_PreviewsHpAndSpWithDeriveStats", () => {
-  const draft = allocate(
-    allocate(allocate(emptyDraft, "strength", 3), "intelligence", 1),
-    "life",
-    2,
-  )
-  expect(draft.allocation).toEqual({ strength: 4, intelligence: 2, life: 3, agility: 1 })
+// 規格「starting values per job」：四項各 10、主能力 15，HP、SP 是職業的起始值；沒選職業時留白
+test("CreationDraft_RegistryStatsFollowTheChosenJob", () => {
+  const sorcerer = makePublicJobs().find((job) => job.id === "job-7")
 
-  expect(previewStats(draft)).toEqual({ maxHealthPoints: 375, maxManaPoints: 91 })
+  expect(registryStats(undefined)).toBeNull()
+  expect(registryStats(sorcerer)).toEqual({
+    base: { strength: 10, intelligence: 15, agility: 10, spirit: 10 },
+    mainStat: "intelligence",
+    maxHealthPoints: 250,
+    maxManaPoints: 120,
+  })
 })
