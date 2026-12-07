@@ -5,7 +5,7 @@ using EndlessBattle.Domain.Items;
 namespace EndlessBattle.Infrastructure.Persistence;
 
 // 精鍊加成與鑲嵌魔石存成 JSON 欄位；空值或全 0 存 NULL
-// 儲存格式的鍵固定，與 Domain 的命名脫鉤
+// 儲存格式的鍵與 Domain 的命名脫鉤
 internal static class EnhancementJson
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
@@ -22,25 +22,46 @@ internal static class EnhancementJson
     public static IReadOnlyList<SocketedStone> DeserializeSockets(string? json) =>
         json is null ? [] : JsonSerializer.Deserialize<List<StoredSocket>>(json, Options)!.Select(socket => socket.ToDomain()).ToList();
 
+    // 寫入只用新鍵；讀取也認得能力值七改四之前的鍵，照內容的換算規則併入：
+    // 生命 ×25 併入 HP 上限、體質併入物防、信仰併入魔防、魅力（au）改叫精神
     private sealed record StoredStatBonus(
         [property: JsonPropertyName("str")] int Str,
         [property: JsonPropertyName("smart")] int Smart,
-        [property: JsonPropertyName("life")] int Life,
-        [property: JsonPropertyName("vit")] int Vit,
         [property: JsonPropertyName("agi")] int Agi,
-        [property: JsonPropertyName("au")] int Au,
-        [property: JsonPropertyName("be")] int Be,
+        [property: JsonPropertyName("spirit")] int Spirit,
         [property: JsonPropertyName("at")] int At,
         [property: JsonPropertyName("mat")] int Mat,
         [property: JsonPropertyName("df")] int Df,
         [property: JsonPropertyName("mdf")] int Mdf,
         [property: JsonPropertyName("hpMax")] int HpMax)
     {
-        // 生命、體質、信仰已移除：暫時寫 0、讀取時略過，之後改成照換算表併入新鍵
-        public static StoredStatBonus From(StatBonus bonus) => new(
-            bonus.Strength, bonus.Intelligence, 0, 0, bonus.Agility, bonus.Spirit, 0, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints);
+        private const int HealthPointsPerLife = 25;
 
-        public StatBonus ToDomain() => new(Str, Smart, Agi, Au, At, Mat, Df, Mdf, HpMax);
+        [JsonPropertyName("life"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? EarlierLife { get; init; }
+
+        [JsonPropertyName("vit"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? EarlierVitality { get; init; }
+
+        [JsonPropertyName("au"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? EarlierCharisma { get; init; }
+
+        [JsonPropertyName("be"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? EarlierFaith { get; init; }
+
+        public static StoredStatBonus From(StatBonus bonus) => new(
+            bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints);
+
+        public StatBonus ToDomain() => new(
+            Str,
+            Smart,
+            Agi,
+            Spirit + (EarlierCharisma ?? 0),
+            At,
+            Mat,
+            Df + (EarlierVitality ?? 0),
+            Mdf + (EarlierFaith ?? 0),
+            HpMax + (EarlierLife ?? 0) * HealthPointsPerLife);
     }
 
     private sealed record StoredSocket(

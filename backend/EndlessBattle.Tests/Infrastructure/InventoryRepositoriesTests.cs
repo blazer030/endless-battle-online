@@ -305,18 +305,65 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
         Assert.Equal(new StatBonus(0, 0, 0, 0, 5, 0, 0, 0, MaxHealthPoints: 30), socket.Rolled);
     }
 
+    // 規格「Stored refine bonus with earlier keys」：生命 ×25 併入 HP 上限、體質併入物防、信仰併入魔防、魅力改叫精神
+    private const string EarlierRefineBonus =
+        "{\"str\":2,\"smart\":0,\"life\":2,\"vit\":3,\"agi\":0,\"au\":4,\"be\":5,\"at\":3,\"mat\":0,\"df\":1,\"mdf\":0,\"hpMax\":10}";
+
+    private const string EarlierSockets =
+        "[{\"hole\":1,\"stoneId\":\"test-stone\",\"rolled\":{\"str\":0,\"smart\":0,\"life\":1,\"vit\":0,\"agi\":0,\"au\":0,\"be\":2,\"at\":0,\"mat\":0,\"df\":0,\"mdf\":0,\"hpMax\":0}}]";
+
+    private static readonly StatBonus ConvertedRefineBonus =
+        StatBonus.Zero with { Strength = 2, Spirit = 4, Attack = 3, Defense = 4, MagicDefense = 5, MaxHealthPoints = 60 };
+
+    private static readonly StatBonus ConvertedSocket = StatBonus.Zero with { MagicDefense = 2, MaxHealthPoints = 25 };
+
+    private async Task<long> InsertEarlierEnhancementsAsync(long characterId)
+    {
+        var id = await AddInventoryAsync(characterId, Plain("test-sword"));
+        await using var context = database.CreateDbContext();
+        await context.Database.ExecuteSqlRawAsync(
+            "UPDATE character_inventory SET refine_bonus = {0}, sockets = {1}, holes = 1 WHERE id = {2}",
+            [EarlierRefineBonus, EarlierSockets, id],
+            CancellationToken);
+        return id;
+    }
+
     [Fact]
-    public async Task EnhancementJson_WritesTheSameKeys()
+    public async Task StoredBonus_WithEarlierKeys_ReadsBackConverted()
     {
         var characterId = await CreateCharacterAsync();
-        var entry = new InventoryEntry(
-            0, "test-sword", 1, 1, new StatBonus(2, 0, 0, 0, 3, 0, 0, 0),
-            [new SocketedStone(1, "test-stone", new StatBonus(0, 0, 0, 0, 5, 0, 0, 0, MaxHealthPoints: 30))], 1);
+        await InsertEarlierEnhancementsAsync(characterId);
 
-        var id = await AddInventoryAsync(characterId, entry);
+        var entry = Assert.Single(await ListInventoryAsync(characterId));
+
+        Assert.Equal(ConvertedRefineBonus, entry.RefineBonus);
+        Assert.Equal(ConvertedSocket, Assert.Single(entry.Sockets).Rolled);
+    }
+
+    private static readonly string[] NewKeys = ["str", "smart", "agi", "spirit", "at", "mat", "df", "mdf", "hpMax"];
+
+    private static string[] KeysOf(JsonNode? node) => [.. node!.AsObject().Select(pair => pair.Key).Order()];
+
+    [Fact]
+    public async Task StoredBonus_IsWrittenWithNewKeysOnly()
+    {
+        var characterId = await CreateCharacterAsync();
+        var id = await InsertEarlierEnhancementsAsync(characterId);
+        var entry = Assert.Single(await ListInventoryAsync(characterId));
+
+        await using (var context = database.CreateDbContext())
+        {
+            await new InventoryRepository(context, TestGameContent.Instance).UpdateEnhancementAsync(
+                characterId, entry.Id, entry.RefineLevel, entry.RefineBonus, entry.Sockets, entry.Holes, CancellationToken);
+        }
 
         // MySQL 的 JSON 欄位會重排鍵與空白，比對解析後的內容
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(LegacyRefineBonus), JsonNode.Parse(await ReadRawColumnAsync("refine_bonus", id) ?? "null")));
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(LegacySockets), JsonNode.Parse(await ReadRawColumnAsync("sockets", id) ?? "null")));
+        var refineBonus = JsonNode.Parse(await ReadRawColumnAsync("refine_bonus", id) ?? "null");
+        var rolled = JsonNode.Parse(await ReadRawColumnAsync("sockets", id) ?? "null")![0]!["rolled"];
+        Assert.Equal(NewKeys.Order(), KeysOf(refineBonus));
+        Assert.Equal(NewKeys.Order(), KeysOf(rolled));
+        Assert.Equal(4, (int)refineBonus!["spirit"]!);
+        Assert.Equal(60, (int)refineBonus["hpMax"]!);
+        Assert.Equal(ConvertedRefineBonus, Assert.Single(await ListInventoryAsync(characterId)).RefineBonus);
     }
 }
