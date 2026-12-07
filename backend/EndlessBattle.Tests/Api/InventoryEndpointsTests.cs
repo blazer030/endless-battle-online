@@ -176,6 +176,22 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(10, BagItem(inventory, "test-power-ring").GetProperty("contentOrder").GetInt32());
     }
 
+    // 規格 bag-actions：Refine stone that rolls maximum health points
+    [Fact]
+    public async Task Inventory_RefineStoneRangesIncludeMaximumHealthPoints()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveAsync(characterId, "test-health-refine-stone");
+
+        var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
+
+        var ranges = BagItem(inventory, "test-health-refine-stone").GetProperty("refineRanges").EnumerateArray()
+            .Select(range => (range.GetProperty("stat").GetString(), range.GetProperty("minimum").GetInt32(), range.GetProperty("maximum").GetInt32()))
+            .ToList();
+        Assert.Equal([("maxHealthPoints", 25, 50)], ranges);
+    }
+
     // 規格 bag-actions：密藥、魔石、精鍊石、鑰匙各自帶效果數值，其他效果欄位是 null 或空
     [Fact]
     public async Task Inventory_EffectFieldsFollowItemKind()

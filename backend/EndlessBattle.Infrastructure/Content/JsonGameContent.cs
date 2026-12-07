@@ -924,7 +924,7 @@ public sealed class JsonGameContent : IGameContent
         StatRange?[] ranges =
         [
             refine.Attack, refine.MagicAttack, refine.Defense, refine.MagicDefense, refine.Strength, refine.Intelligence, refine.Life, refine.Vitality,
-            refine.Agility, refine.Charisma, refine.Faith,
+            refine.Agility, refine.Charisma, refine.Faith, refine.MaxHealthPoints,
         ];
         if (ranges.All(range => range is null))
         {
@@ -1545,7 +1545,7 @@ public sealed class JsonGameContent : IGameContent
                 spec.Level, spec.Kind,
                 ToRange(spec.At), ToRange(spec.Mat), ToRange(spec.Df), ToRange(spec.Mdf),
                 ToRange(spec.Str), ToRange(spec.Smart), ToRange(spec.Life), ToRange(spec.Vit),
-                ToRange(spec.Agi), ToRange(spec.Au), ToRange(spec.Be))
+                ToRange(spec.Agi), ToRange(spec.Au), ToRange(spec.Be), ToRange(spec.HpMax))
             : null;
         var stone = entry.Stone is { } stoneEntry
             ? new StoneSpec(
@@ -1726,7 +1726,8 @@ public sealed class JsonGameContent : IGameContent
         int[]? Vit,
         int[]? Agi,
         int[]? Au,
-        int[]? Be);
+        int[]? Be,
+        int[]? HpMax);
 
     private sealed record StoneEntry(bool Random, StatBonusEntry? Fixed, StatBonusEntry? Min, StatBonusEntry? Max, int BoxClass = 0);
 

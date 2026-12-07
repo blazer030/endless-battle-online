@@ -64,7 +64,8 @@ public sealed record RefineStoneSpec(
     StatRange? Vitality,
     StatRange? Agility,
     StatRange? Charisma,
-    StatRange? Faith);
+    StatRange? Faith,
+    StatRange? MaxHealthPoints = null);
 
 // 固定魔石取 Fixed；隨機魔石鑲嵌當下各能力在 [Min, Max] 擲骰。BoxClass 1～3 是魔石寶箱的等級，0 不會從寶箱出現
 public sealed record StoneSpec(bool Random, StatBonus Fixed, StatBonus? Min, StatBonus? Max, int BoxClass = 0);

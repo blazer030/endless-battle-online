@@ -69,6 +69,7 @@ export const itemRefineKeys = [
   "magicAttack",
   "defense",
   "magicDefense",
+  "maxHitPoints",
   "strength",
   "intelligence",
   "life",

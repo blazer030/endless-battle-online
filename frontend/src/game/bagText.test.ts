@@ -117,6 +117,16 @@ describe("effectRow", () => {
       "Lv 1：物攻 +1～2、物防 +1～2",
     ],
     [
+      "HP 上限的精鍊石",
+      makeItem({
+        category: "RefineStone",
+        refineStoneLevel: 9,
+        refineRanges: [{ stat: "maxHealthPoints", minimum: 25, maximum: 50 }],
+      }),
+      "精鍊",
+      "Lv 9：HP 上限 +25～50",
+    ],
+    [
       "鑰匙",
       makeItem({ category: "Key", key: { placeName: "洞窟", seconds: 86400 } }),
       "效果",

@@ -113,6 +113,7 @@ public static class InventoryEndpoints
             ("magicAttack", refine.MagicAttack),
             ("defense", refine.Defense),
             ("magicDefense", refine.MagicDefense),
+            ("maxHealthPoints", refine.MaxHealthPoints),
             ("strength", refine.Strength),
             ("intelligence", refine.Intelligence),
             ("life", refine.Life),

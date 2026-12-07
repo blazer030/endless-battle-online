@@ -148,6 +148,19 @@ test("InventoryConverter_RejectsAnUnknownRefineStat", () => {
   )
 })
 
+test("InventoryConverter_AcceptsAMaximumHealthRefineRange", () => {
+  const dto = asDto(inventoryDto)
+  const refineStones = (
+    dto.bag as { category: string; items: { refineRanges: { stat: string }[] }[] }[]
+  ).find((entry) => entry.category === "RefineStone")!
+  refineStones.items[0].refineRanges[0].stat = "maxHealthPoints"
+
+  const refineStone = InventoryConverter.toVo(dto).bag.find(
+    (entry) => entry.category === "RefineStone",
+  )!.items[0]
+  expect(refineStone.refineRanges[0].stat).toBe("maxHealthPoints")
+})
+
 test("InventoryConverter_RejectsAnUnknownCategory", () => {
   const dto = asDto(inventoryDto)
   ;(dto.bag as Record<string, unknown>[])[0].category = "Ring"

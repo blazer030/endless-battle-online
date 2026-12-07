@@ -1596,6 +1596,16 @@
               }
             ]
           },
+          "maxHitPoints": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
           "strength": {
             "oneOf": [
               {

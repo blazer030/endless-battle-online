@@ -1356,6 +1356,7 @@ export interface components {
             magicAttack?: null | components["schemas"]["ContentRange"];
             defense?: null | components["schemas"]["ContentRange"];
             magicDefense?: null | components["schemas"]["ContentRange"];
+            maxHitPoints?: null | components["schemas"]["ContentRange"];
             strength?: null | components["schemas"]["ContentRange"];
             intelligence?: null | components["schemas"]["ContentRange"];
             life?: null | components["schemas"]["ContentRange"];

@@ -105,6 +105,7 @@ export const refineStats = [
   "magicAttack",
   "defense",
   "magicDefense",
+  "maxHealthPoints",
   "strength",
   "intelligence",
   "life",

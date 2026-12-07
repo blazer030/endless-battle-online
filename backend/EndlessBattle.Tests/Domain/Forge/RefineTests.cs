@@ -58,6 +58,22 @@ public class RefineTests
         Assert.Equal(StatBonus.Zero with { Attack = 1 }, equipment.RefineBonus);
     }
 
+    // 只有 HP 上限範圍 25～50 的精鍊石：成功（擲 100）後擲 HP 上限 40
+    [Fact]
+    public void Refine_RollsMaximumHealthPoints()
+    {
+        var stone = TestItems.Item("health-refine-stone-1", ItemCategory.RefineStone) with
+        {
+            Refine = new RefineStoneSpec(1, 1, null, null, null, null, null, null, null, null, null, null, null, MaxHealthPoints: new StatRange(25, 50)),
+        };
+        var random = new ScriptedRandom(0.0, RollOf(100), RollOf(40, 25, 50));
+
+        var outcome = Refine.Attempt(Equipment(0), Sword, stone, useSafeStone: false, random);
+
+        Assert.Equal(StatBonus.Zero with { MaxHealthPoints = 40 }, outcome.Entry.RefineBonus);
+        Assert.Equal(2, random.Consumed);
+    }
+
     // +4 失敗（擲 39 < 40）：裝備原封不動、只扣精鍊石，失敗不再擲能力
     [Fact]
     public void Refine_FailureKeepsEquipment()

@@ -152,6 +152,22 @@ describe("ItemFormModal refine stones", () => {
       attack: { minimum: 2, maximum: 3 },
     })
   })
+
+  it("sends a maximum HP range", async () => {
+    const calls = renderItemPage([...items, refineStone])
+    const dialog = await openItemEdit("item-1863")
+
+    await setNumber(dialog, "精鍊 HP 上限最小", "25")
+    await setNumber(dialog, "精鍊 HP 上限最大", "50")
+    await saveItem(dialog, calls, "PUT")
+
+    expect(lastItemBody(calls, "PUT").refine).toEqual({
+      level: 1,
+      kind: 1,
+      maxHitPoints: { minimum: 25, maximum: 50 },
+      strength: { minimum: 3, maximum: 4 },
+    })
+  })
 })
 
 describe("ItemFormModal materials and medals", () => {

@@ -238,6 +238,19 @@ public class ConsumableUseTests
         Assert.False(ConsumableUse.StoneBoxFits(PoolContext(expanded), Usable(ConsumableKind.StoneBox, 1), StoneBag(20, InventoryRules.StackLimit)));
     }
 
+    // 規格 Drinking 生命之水：基礎 HP 上限 350 → 425，四項能力不變
+    [Fact]
+    public void StatPotion_AddsMaximumHealthToTheBaseMaximum()
+    {
+        var waterOfLife = TestItems.Consumable("water-of-life", ConsumableKind.StatPotion) with { Bonus = StatBonus.Zero with { MaxHealthPoints = 75 } };
+        var character = Hero with { BaseMaxHealthPoints = 350 };
+
+        var outcome = ConsumableUse.Apply(Context(character), waterOfLife, Now, new ScriptedRandom(0.0));
+
+        Assert.Equal(425, outcome.Character.BaseMaxHealthPoints);
+        Assert.Equal(character.Base, outcome.Character.Base);
+    }
+
     // 會改變角色或戰鬥倍率的道具（膠囊、能力藥水、密藥）先結算再套用；其他不影響未結算的戰鬥
     [Theory]
     [InlineData(ConsumableKind.ExperienceCapsule, true)]

@@ -59,6 +59,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Agility = ToRange(refine.Agi, entry.Id),
                 Charisma = ToRange(refine.Au, entry.Id),
                 Faith = ToRange(refine.Be, entry.Id),
+                MaxHitPoints = ToRange(refine.HpMax, entry.Id),
             }
             : null,
         Stone = entry.Stone is { } stone
@@ -120,6 +121,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Agi = FromRange(refine.Agility),
                 Au = FromRange(refine.Charisma),
                 Be = FromRange(refine.Faith),
+                HpMax = FromRange(refine.MaxHitPoints),
             }
             : null,
         Stone = record.Stone is { } stone
@@ -336,6 +338,9 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? Mdf { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? HpMax { get; init; }
     }
 
     private sealed record StoneEntry

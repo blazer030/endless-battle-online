@@ -40,7 +40,12 @@ public static class ConsumableUse
         var character = context.Character;
         return item.Consumable switch
         {
-            ConsumableKind.StatPotion => Changed(character with { Base = item.Bonus.AddTo(character.Base) }),
+            // 能力加到基礎能力，HP 上限加到基礎 HP 上限
+            ConsumableKind.StatPotion => Changed(character with
+            {
+                Base = item.Bonus.AddTo(character.Base),
+                BaseMaxHealthPoints = character.BaseMaxHealthPoints + item.Bonus.MaxHealthPoints,
+            }),
             ConsumableKind.StoneBox => Granted(character, OpenStoneBox(context.AllItems, item.Amount, random)),
             ConsumableKind.RefineBox => Granted(character, [OpenRefineBox(context.AllItems, item.Amount, random)]),
             ConsumableKind.PetEgg => new UseOutcome(character, [], Hatch(context.EggMonsters, item.Amount, now, random), 0, 0),
