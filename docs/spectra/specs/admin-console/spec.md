@@ -117,91 +117,73 @@ tests:
 ---
 ### Requirement: Report comparison
 
-The admin console SHALL show one report table for the selected skill-level option. When a valid draft exists the table SHALL show the draft values, and every cell whose draft value differs from the official value SHALL be marked and show the official value followed by the draft value. When no draft exists the table SHALL show the official report.
+The admin console SHALL show one report for the selected skill-level option and the selected stat profile, offering the stat profiles the report lists, with the job matchups as one row per place and one column per job for a single selected metric, and the stat sensitivity as one row per job and one column per base stat for a single selected metric. When a valid draft exists the report SHALL show the draft values; when no draft exists it SHALL show the official report.
 
-#### Scenario: Compare after an edit
+The developer SHALL be able to choose what the shown report is compared with: the official content or the baseline. Compared with the official content, every cell whose draft value differs from the official value SHALL be marked and show the official value followed by the draft value. Compared with the baseline, every cell whose shown value differs from the value in the baseline for the same skill-level option and stat profile SHALL be marked and show the baseline value followed by the shown value. When no baseline exists for that skill-level option and stat profile, the baseline choice SHALL be unavailable.
+
+The admin console SHALL offer an action that saves the official content's report as the baseline after the developer confirms, and SHALL show the baseline's save time when a baseline exists.
+
+#### Scenario: Draft report is shown
 
 - **WHEN** a valid draft exists and the developer opens the report page
-- **THEN** every cell whose draft value differs from the official value is marked and shows both values, and unchanged cells show only their value
+- **THEN** the page shows the draft report's values
 
-##### Example: one changed cell
+#### Scenario: Changed cell is marked
 
-- **GIVEN** the official report gives warrior a wear level of 8 for one shop level and the draft report gives 10, and all other cells are equal
+- **GIVEN** the official report gives warrior a win rate of 40% in one place and the draft report gives 55%, and all other cells are equal
 - **WHEN** the developer opens the report page
-- **THEN** only that cell is marked and it reads `8 → 10`
+- **THEN** that cell shows "40% → 55%" and is marked, and no other cell is marked
+
+#### Scenario: Choose a stat profile
+
+- **WHEN** the developer chooses the strength stat profile
+- **THEN** the console requests the report and the baseline with the strength profile and shows that report
+
+#### Scenario: Compare with the baseline
+
+- **GIVEN** the baseline gives warrior a win rate of 60% in one place and the shown report gives 75%
+- **WHEN** the developer chooses to compare with the baseline and views the win rate metric
+- **THEN** that cell shows "60% → 75%" and is marked
+
+#### Scenario: No baseline saved
+
+- **WHEN** no baseline has been saved and the developer opens the report page
+- **THEN** the baseline choice is unavailable and the page shows no error
+
+#### Scenario: Save the baseline
+
+- **WHEN** the developer confirms the save-baseline action
+- **THEN** the console requests `PUT /admin/reports/baseline`, and afterwards the baseline choice is available and the save time is shown
 
 
 <!-- @trace
-source: content-admin
-updated: 2026-11-05
+source: balance-report-revamp
+updated: 2026-12-07
 code:
-  - admin/src/api/draft.ts
-  - admin/src/draft/DraftBar.tsx
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminEndpoints.cs
-  - admin/src/api/report.ts
-  - backend/EndlessBattle.Api/appsettings.json
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminOpenApiTests.cs
-  - admin/src/App.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
-  - admin/.prettierrc
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - admin/src/main.tsx
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminDraftEndpoints.cs
-  - admin/tsconfig.node.json
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
-  - admin/src/report/compare.ts
-  - backend/EndlessBattle.Infrastructure/Content/FileContentDraftStore.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentCreateTests.cs
-  - admin/eslint.config.js
-  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
-  - admin/.prettierignore
-  - admin/index.html
-  - admin/src/content/resources.ts
-  - admin/src/layout/AdminHeader.tsx
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminReportEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminAccessTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftCheckTests.cs
-  - backend/EndlessBattle.Tests/Api/ApiHostStartupTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
-  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
-  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
   - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/ContentFileFormatterTests.cs
-  - docs/research/wog45/README.md
-  - docs/research/wog45/export.py
-  - backend/EndlessBattle.Application/Admin/IContentDraftStore.cs
-  - admin/tsconfig.json
-  - backend/EndlessBattle.Api/appsettings.Development.json
-  - backend/EndlessBattle.Api/Program.cs
-  - admin/vite.config.ts
-  - CLAUDE.md
-  - backend/content/monsters.json
-  - admin/tsconfig.app.json
-  - backend/EndlessBattle.Application/Admin/DraftStatus.cs
-  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
-  - backend/EndlessBattle.Tests/Support/HostConfigurationSetup.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Application/Admin/PublishResult.cs
-  - backend/content/world.json
-  - scripts/check.sh
-  - backend/EndlessBattle.Infrastructure/Content/ContentFileFormatter.cs
-  - backend/content/jobs.json
-  - .spectra.yaml
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/report/compare.ts
+  - backend/EndlessBattle.Domain/Characters/BaseStats.cs
+  - admin/src/api/report.ts
+  - backend/EndlessBattle.Tests/Domain/BaseStatsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Support/AdminContentDirectories.cs
+  - backend/EndlessBattle.Api/appsettings.json
+  - backend/EndlessBattle.Infrastructure/Balance/FileBalanceBaselineStore.cs
   - admin/src/report/ReportPage.tsx
-  - backend/EndlessBattle.Application/Admin/ContentAdminService.cs
+  - backend/balance-baseline/report.json
   - admin/src/api/schema.ts
-  - admin/package.json
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminReportEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Application/Balance/IBalanceBaselineStore.cs
 tests:
-  - admin/src/report/compare.test.ts
-  - admin/src/App.test.tsx
-  - admin/src/draft/DraftBar.test.tsx
-  - admin/src/test/fetchMock.ts
-  - admin/src/layout/AdminHeader.test.tsx
-  - admin/src/test/setup.ts
+  - admin/src/api/report.test.ts
   - admin/src/report/ReportPage.test.tsx
+  - admin/src/report/compare.test.ts
 -->
 
 ---
