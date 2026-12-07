@@ -13,7 +13,7 @@
 
 ## 3. 新算式（先加在旁邊，戰鬥還沒用）
 
-- [ ] 3.1 傷害上下限（需求「A character's damage comes from its job, stats and equipment」、design「使用者定案的公式」「Claude 的決定：數值怎麼取整與擲骰」）：在 Domain 新增 `CombatFormulas`，由能力、職業傷害設定、裝備的物理與魔法攻擊算出兩份的上限與下限。先寫 `Damage_OfAWarriorWithASword`（140／210／158、沒有魔法份）與 `Damage_OfADancerWithoutEquipment`（42／29、98／69）、`Damage_OfAMartialArtistAddsASmallMagicPart`（170／128、17／13）、`Damage_OfAKnightIsBelowItsBaseDamage`（122／104）。
+- [x] 3.1 傷害上下限（需求「A character's damage comes from its job, stats and equipment」、design「使用者定案的公式」「Claude 的決定：數值怎麼取整與擲骰」）：在 Domain 新增 `CombatFormulas`，由能力、職業傷害設定、裝備的物理與魔法攻擊算出兩份的上限與下限。先寫 `Damage_OfAWarriorWithASword`（140／210／158、沒有魔法份）與 `Damage_OfADancerWithoutEquipment`（42／29、98／69）、`Damage_OfAMartialArtistAddsASmallMagicPart`（170／128、17／13）、`Damage_OfAKnightIsBelowItsBaseDamage`（122／104）。
 - [ ] 3.2 一份傷害的擲骰與暴擊（需求「Each part of a strike is rolled between its minimum and maximum」）：下限到上限之間取整數；暴擊取上限×暴擊傷害、不擲骰。先寫 `Part_RollsBetweenMinimumAndMaximum` 與 `CriticalPart_TakesTheMaximumTimesCriticalDamage`（物理 210→315、加 50 百分點→420；魔法 210→273、加 50→378；且沒有消耗傷害的骰）。 [after: 3.1]
 - [ ] 3.3 護甲減傷與穿甲（需求「Armor reduces each part by its own damage」）：先寫 `Mitigation_FollowsTheTable`，逐列照規格的減傷表（含護甲 0、上限 90%、穿甲 50、至少 1）。 [after: 3.1]
 - [ ] 3.4 命中率（需求「Hit compares a hit value with an evasion value」、design「Claude 的決定：命中值與迴避值的來源」）：先寫 `HitChance_FollowsTheTable`（規格表七列，含技能百分點與 20%～100% 的界線）與 `HitValue_BelowOneCountsAsOne`。機率用 `IRandomSource.NextDouble() × 100 < 機率` 判定，寫 `Roll_SucceedsWhenTheRollIsBelowTheChance`。 [after: 3.1]
