@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { BalanceReport } from "../api/report"
-import { matchupTable, sensitivityTable, wearLevelTable } from "./compare"
+import { matchupTable, sensitivityTable } from "./compare"
 
 type Matchup = BalanceReport["matchups"][number]
 
@@ -40,7 +40,6 @@ const official: BalanceReport = {
     allocation: { strength: 4, intelligence: 4, life: 1, agility: 1 },
     seed: 1,
     simulatedHours: 8,
-    maxReportedLevel: 100,
     skillLevel: "Max",
     duelsPerMonster: 100,
     sensitivityDuelsPerMonster: 50,
@@ -48,18 +47,6 @@ const official: BalanceReport = {
     statProfile: "balanced",
     statProfiles: ["balanced", "strength"],
   },
-  shopLevels: [1, 2],
-  wearLevels: [
-    {
-      jobId: "warrior",
-      jobName: "戰士",
-      stat: "strength",
-      cells: [
-        { shopLevel: 1, required: 10, level: 1 },
-        { shopLevel: 2, required: 30, level: 8 },
-      ],
-    },
-  ],
   matchups: [
     matchup(1, "平原", "warrior", "戰士", {
       winRate: 1,
@@ -81,46 +68,6 @@ const official: BalanceReport = {
     sensitivity("sorcerer", "術士", "faith", null, null, null),
   ],
 }
-
-describe("wearLevelTable", () => {
-  it("marks only the cell whose level differs from the official report", () => {
-    const draft: BalanceReport = {
-      ...official,
-      wearLevels: [
-        {
-          ...official.wearLevels[0],
-          cells: [official.wearLevels[0].cells[0], { shopLevel: 2, required: 34, level: 10 }],
-        },
-      ],
-    }
-
-    const [row] = wearLevelTable(draft, official)
-
-    expect(row.cells.map((cell) => [cell.value, cell.before])).toEqual([
-      ["1", undefined],
-      ["10", "8"],
-    ])
-  })
-
-  it("shows unreachable levels as a dash and stats without requirements as blank", () => {
-    const draft: BalanceReport = {
-      ...official,
-      wearLevels: [
-        {
-          ...official.wearLevels[0],
-          cells: [
-            { shopLevel: 1, required: null, level: null },
-            { shopLevel: 2, required: 400, level: null },
-          ],
-        },
-      ],
-    }
-
-    expect(wearLevelTable(draft).map((row) => row.cells.map((cell) => cell.value))).toEqual([
-      ["", "—"],
-    ])
-  })
-})
 
 describe("matchupTable", () => {
   it("shows the stat total of each place", () => {
@@ -194,6 +141,29 @@ describe("matchupTable", () => {
     // 都顯示 100%、30.0
     expect(best("winRate")).toEqual(["warrior", "sorcerer"])
     expect(best("damagePerSecond")).toEqual(["warrior", "sorcerer"])
+  })
+
+  // 規格 Changed cell is marked：平原的術士勝率正式 40%、草稿 55%，其他格子都一樣
+  it("marks only the cell whose value differs from the official report", () => {
+    const withSorcererWinRate = (winRate: number): BalanceReport => ({
+      ...official,
+      matchups: official.matchups.map((row) =>
+        row.placeId === 1 && row.jobId === "sorcerer" ? { ...row, winRate } : row,
+      ),
+    })
+
+    const table = matchupTable(withSorcererWinRate(0.55), "winRate", withSorcererWinRate(0.4))
+
+    expect(table.rows.map((row) => row.cells.map((cell) => [cell.value, cell.before]))).toEqual([
+      [
+        ["100%", undefined],
+        ["55%", "40%"],
+      ],
+      [
+        ["0%", undefined],
+        ["5%", undefined],
+      ],
+    ])
   })
 
   it("marks cells that differ from the compared report", () => {

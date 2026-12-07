@@ -59,19 +59,12 @@ public sealed record BalanceAssumptions(
     StatAllocation Allocation,
     int Seed,
     double SimulatedHours,
-    int MaxReportedLevel,
     BalanceSkillLevel SkillLevel,
     int DuelsPerMonster,
     int SensitivityDuelsPerMonster,
     double StatIncrease,
     string StatProfile,
     IReadOnlyList<string> StatProfiles);
-
-// Required：該商店等級這項能力的最低需求，沒有需求時為 null；Level：達到需求的最低等級，超過上限時為 null
-public sealed record WearLevelCell(int ShopLevel, int? Required, int? Level);
-
-// Stat 是 str、smart、agi、au 之一
-public sealed record WearLevelRow(string JobId, string JobName, string Stat, IReadOnlyList<WearLevelCell> Cells);
 
 // 一格單挑的合計；RoundsSurvived 在完全沒損血時為 null
 public sealed record DuelTotals(int Duels, int Wins, long DamageDealt, double Seconds, long HealthPointsLost, int Rounds, int MaxHealthPoints)
@@ -135,7 +128,5 @@ public static class StatSensitivity
 
 public sealed record BalanceReport(
     BalanceAssumptions Assumptions,
-    IReadOnlyList<int> ShopLevels,
-    IReadOnlyList<WearLevelRow> WearLevels,
     IReadOnlyList<MatchupRow> Matchups,
     IReadOnlyList<SensitivityRow> Sensitivities);

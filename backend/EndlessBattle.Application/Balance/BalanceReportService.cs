@@ -4,7 +4,6 @@ using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
-using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
@@ -13,37 +12,23 @@ using EndlessBattle.Domain.World;
 namespace EndlessBattle.Application.Balance;
 
 // 平衡報告：用內容與 Domain 的戰鬥、冒險模擬算出數字，只列數字、不判好壞。
-// 穿戴等級（只有初階職業）：固定配點、每級成長取期望值 (min + max) / 2 累計後捨去。
-// 職業對照（所有階級的職業）：不穿裝備，同一個地區各職業用同一份能力值——各職業到推薦等級下限的期望能力總和取平均，再照請求的分配方式分配；
-// 帶職業技能、固定亂數種子；每小時經驗從 0 元開始冒險固定時數
+// 參考角色（所有階級的職業）：不穿裝備，同一個地區各職業用同一份能力值——各職業以固定配點建角、每級成長取期望值 (min + max) / 2 累計後捨去，
+// 到推薦等級下限的能力總和取平均，再照請求的分配方式分配；帶職業技能、固定亂數種子；每小時經驗從 0 元開始冒險固定時數
 public sealed class BalanceReportService
 {
     public const int Seed = 20261104;
     public const double SimulatedHours = 8;
-    public const int MaxReportedLevel = 100;
 
     // 同 BalanceTests 的最弱新角色配點
     public static readonly StatAllocation Allocation = new(Strength: 4, Intelligence: 4, Life: 1, Agility: 1);
 
     private static readonly DateTimeOffset Start = new(2026, 11, 4, 0, 0, 0, TimeSpan.Zero);
 
-    private static readonly (BaseStat Stat, Func<BaseStats, int> Have, Func<EquipmentRequirement, int> Need)[] RequirementStats =
-    [
-        (BaseStat.Strength, stats => stats.Strength, requires => requires.Strength),
-        (BaseStat.Intelligence, stats => stats.Intelligence, requires => requires.Intelligence),
-        (BaseStat.Agility, stats => stats.Agility, requires => requires.Agility),
-        (BaseStat.Charisma, stats => stats.Charisma, requires => requires.Charisma),
-    ];
-
     public BalanceReport Build(IGameContent content, BalanceReportOptions options) => Build(content, options, [options.StatProfile])[0];
 
-    // 同一份內容、同一組選項下每一種分配方式各一份報告（忽略 options.StatProfile）；穿戴等級與能力敏感度不看分配方式，只算一次、各份共用
+    // 同一份內容、同一組選項下每一種分配方式各一份報告（忽略 options.StatProfile）；能力敏感度不看分配方式，只算一次、各份共用
     public IReadOnlyList<BalanceReport> Build(IGameContent content, BalanceReportOptions options, IReadOnlyList<BalanceStatProfile> profiles)
     {
-        var jobs = content.AllJobs.Where(job => job.Tier == CharacterFactory.StartingJobTier).ToList();
-        var equipment = content.AllItems.Where(item => item.IsEquipment && item.ShopSellable).ToList();
-        var shopLevels = equipment.Select(item => item.ShopLevel).Distinct().Order().ToList();
-        var wearLevels = WearLevels(content, jobs, equipment, shopLevels);
         var profileCodes = BalanceStatProfile.All.Select(profile => profile.Code).ToList();
 
         var cells = profiles.Distinct().ToDictionary(profile => profile, profile => MatchupCells(content, content.AllJobs, options with { StatProfile = profile }));
@@ -54,51 +39,14 @@ public sealed class BalanceReportService
                 Allocation,
                 Seed,
                 SimulatedHours,
-                MaxReportedLevel,
                 options.SkillLevel,
                 options.DuelsPerMonster,
                 options.SensitivityDuelsPerMonster,
                 StatSensitivity.Increase,
                 profile.Code,
                 profileCodes),
-            shopLevels,
-            wearLevels,
             cells[profile].Select(cell => Matchup(content, cell)).ToList(),
             sensitivities)).ToList();
-    }
-
-    private static List<WearLevelRow> WearLevels(
-        IGameContent content, IReadOnlyList<JobDefinition> jobs, IReadOnlyList<ItemDefinition> equipment, IReadOnlyList<int> shopLevels)
-    {
-        var rows = new List<WearLevelRow>();
-        foreach (var job in jobs)
-        {
-            var start = Create(content, job).Base;
-            foreach (var (stat, have, need) in RequirementStats)
-            {
-                var cells = shopLevels.Select(shopLevel =>
-                {
-                    var requirements = equipment
-                        .Where(item => item.ShopLevel == shopLevel)
-                        .Select(item => need(item.Requires))
-                        .Where(value => value > 0)
-                        .ToList();
-                    if (requirements.Count == 0)
-                    {
-                        return new WearLevelCell(shopLevel, Required: null, Level: null);
-                    }
-
-                    var required = requirements.Min();
-                    var level = Enumerable.Range(1, MaxReportedLevel)
-                        .Cast<int?>()
-                        .FirstOrDefault(candidate => have(StatsAt(start, job.Growth, candidate!.Value)) >= required);
-                    return new WearLevelCell(shopLevel, required, level);
-                }).ToList();
-                rows.Add(new WearLevelRow(job.Id, job.Name, BaseStatCode.Of(stat), cells));
-            }
-        }
-
-        return rows;
     }
 
     // 職業對照的一格：參考角色、技能、要單挑的怪與單挑結果；參考角色不穿裝備

@@ -9,30 +9,6 @@ export type ComparedRow = { key: string; label: string[]; cells: ComparedCell[] 
 const compare = (key: string, value: string, before: string | undefined): ComparedCell =>
   before === undefined || before === value ? { key, value } : { key, value, before }
 
-function wearCells(row: BalanceReport["wearLevels"][number]) {
-  return new Map(
-    row.cells.map((cell) => [
-      String(cell.shopLevel),
-      cell.required === null ? "" : cell.level === null ? "—" : String(cell.level),
-    ]),
-  )
-}
-
-export function wearLevelTable(report: BalanceReport, against?: BalanceReport): ComparedRow[] {
-  const rowKey = (row: BalanceReport["wearLevels"][number]) => `${row.jobId}/${row.stat}`
-  const others = new Map(against?.wearLevels.map((row) => [rowKey(row), wearCells(row)]))
-  return report.wearLevels.map((row) => {
-    const other = others.get(rowKey(row))
-    return {
-      key: rowKey(row),
-      label: [row.jobName, row.stat],
-      cells: [...wearCells(row)].map(([shopLevel, value]) =>
-        compare(shopLevel, value, against ? (other?.get(shopLevel) ?? "") : undefined),
-      ),
-    }
-  })
-}
-
 type MatchupRow = BalanceReport["matchups"][number]
 
 export const matchupMetrics = [

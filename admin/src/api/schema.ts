@@ -1256,8 +1256,6 @@ export interface components {
             seed: number;
             /** Format: double */
             simulatedHours: number;
-            /** Format: int32 */
-            maxReportedLevel: number;
             skillLevel: components["schemas"]["BalanceSkillLevel"];
             /** Format: int32 */
             duelsPerMonster: number;
@@ -1270,8 +1268,6 @@ export interface components {
         };
         BalanceReport: {
             assumptions: components["schemas"]["BalanceAssumptions"];
-            shopLevels: number[];
-            wearLevels: components["schemas"]["WearLevelRow"][];
             matchups: components["schemas"]["MatchupRow"][];
             sensitivities: components["schemas"]["SensitivityRow"][];
         };
@@ -1793,20 +1789,6 @@ export interface components {
             life: number;
             /** Format: int32 */
             agility: number;
-        };
-        WearLevelCell: {
-            /** Format: int32 */
-            shopLevel: number;
-            /** Format: int32 */
-            required: null | number;
-            /** Format: int32 */
-            level: null | number;
-        };
-        WearLevelRow: {
-            jobId: string;
-            jobName: string;
-            stat: string;
-            cells: components["schemas"]["WearLevelCell"][];
         };
     };
     responses: never;

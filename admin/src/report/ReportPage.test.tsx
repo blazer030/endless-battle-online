@@ -10,12 +10,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const reportWithWarriorLevel = (level: number): BalanceReport => ({
+const emptyReport: BalanceReport = {
   assumptions: {
     allocation: { strength: 4, intelligence: 4, life: 1, agility: 1 },
     seed: 1,
     simulatedHours: 8,
-    maxReportedLevel: 100,
     skillLevel: "Max",
     duelsPerMonster: 100,
     sensitivityDuelsPerMonster: 50,
@@ -23,21 +22,9 @@ const reportWithWarriorLevel = (level: number): BalanceReport => ({
     statProfile: "balanced",
     statProfiles: ["balanced", "strength"],
   },
-  shopLevels: [1, 2],
-  wearLevels: [
-    {
-      jobId: "warrior",
-      jobName: "戰士",
-      stat: "strength",
-      cells: [
-        { shopLevel: 1, required: 10, level: 1 },
-        { shopLevel: 2, required: 30, level },
-      ],
-    },
-  ],
   matchups: [],
   sensitivities: [],
-})
+}
 
 type Matchup = BalanceReport["matchups"][number]
 
@@ -57,7 +44,7 @@ const plainMatchup = (jobId: string, jobName: string, values: Partial<Matchup>):
 
 // 平原一列：戰士與術士；只有戰士的勝率由參數決定
 const reportWithWarriorWinRate = (winRate: number): BalanceReport => ({
-  ...reportWithWarriorLevel(8),
+  ...emptyReport,
   matchups: [
     plainMatchup("warrior", "戰士", { winRate, damagePerSecond: 25 }),
     plainMatchup("sorcerer", "術士", { winRate: 0.3, damagePerSecond: 31.5 }),
@@ -240,31 +227,17 @@ describe("ReportPage", () => {
     await waitFor(() => expect(baselineChoice()).toBeDisabled())
   })
 
+  // 規格 Changed cell is marked：戰士勝率正式 40%、草稿 55%，其他格子都一樣
   it("shows the draft report and marks only the cell that differs from the official one", async () => {
     mockFetch({
       "GET /admin/draft": { exists: true, valid: true, error: null },
       "POST /admin/reports": (body: { source: string }) =>
-        reportWithWarriorWinRate(body.source === "Draft" ? 0.75 : 0.6),
+        reportWithWarriorWinRate(body.source === "Draft" ? 0.55 : 0.4),
     })
 
     renderReportPage()
 
-    expect(await screen.findByText("60% → 75%")).toBeInTheDocument()
-    expect(document.querySelectorAll("[data-changed]")).toHaveLength(1)
-  })
-
-  // 規格 Changed cell is marked：穿戴等級正式 8、草稿 10，其他格子都一樣
-  it("marks the changed wear level cell", async () => {
-    mockFetch({
-      "GET /admin/draft": { exists: true, valid: true, error: null },
-      "POST /admin/reports": (body: { source: string }) =>
-        reportWithWarriorLevel(body.source === "Draft" ? 10 : 8),
-    })
-
-    renderReportPage()
-    await userEvent.click(await screen.findByRole("tab", { name: "穿戴等級" }))
-
-    const changed = await screen.findByText("8 → 10")
+    const changed = await screen.findByText("40% → 55%")
     expect(changed.closest("[data-changed]")).not.toBeNull()
     expect(document.querySelectorAll("[data-changed]")).toHaveLength(1)
   })

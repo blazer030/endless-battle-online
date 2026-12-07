@@ -2,19 +2,12 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { Alert, App, Button, Popconfirm, Segmented, Space, Table, Tabs, Typography } from "antd"
 import type { ColumnsType } from "antd/es/table"
 import { useState } from "react"
-import {
-  fetchBaseline,
-  fetchReport,
-  saveBaseline,
-  type BalanceReport,
-  type BalanceSkillLevel,
-} from "../api/report"
+import { fetchBaseline, fetchReport, saveBaseline, type BalanceSkillLevel } from "../api/report"
 import {
   matchupMetrics,
   matchupTable,
   sensitivityMetrics,
   sensitivityTable,
-  wearLevelTable,
   type ComparedRow,
   type MatchupMetric,
   type PivotTable,
@@ -55,18 +48,6 @@ function Cell({ row, cellKey }: { row: ComparedRow; cellKey: string }) {
     )
   }
   return cell.best ? <Typography.Text strong>{cell.value}</Typography.Text> : cell.value
-}
-
-function wearColumns(report: BalanceReport): ColumnsType<ComparedRow> {
-  return [
-    { key: "job", title: "職業", render: (_, row) => row.label[0] },
-    { key: "stat", title: "能力", render: (_, row) => statLabels[row.label[1]] ?? row.label[1] },
-    ...report.shopLevels.map((shopLevel) => ({
-      key: `L${shopLevel}`,
-      title: `L${shopLevel}`,
-      render: (_: unknown, row: ComparedRow) => <Cell row={row} cellKey={String(shopLevel)} />,
-    })),
-  ]
 }
 
 function pivotColumns(table: PivotTable, labels: string[]): ColumnsType<ComparedRow> {
@@ -247,19 +228,6 @@ export function ReportPage() {
                     labels={["職業"]}
                   />
                 </Space>
-              ),
-            },
-            {
-              key: "wear",
-              label: "穿戴等級",
-              children: (
-                <Table<ComparedRow>
-                  rowKey="key"
-                  size="small"
-                  pagination={false}
-                  dataSource={wearLevelTable(shown, against)}
-                  columns={wearColumns(shown)}
-                />
               ),
             },
           ]}

@@ -1128,7 +1128,6 @@
           "allocation",
           "seed",
           "simulatedHours",
-          "maxReportedLevel",
           "skillLevel",
           "duelsPerMonster",
           "sensitivityDuelsPerMonster",
@@ -1148,10 +1147,6 @@
           "simulatedHours": {
             "type": "number",
             "format": "double"
-          },
-          "maxReportedLevel": {
-            "type": "integer",
-            "format": "int32"
           },
           "skillLevel": {
             "$ref": "#/components/schemas/BalanceSkillLevel"
@@ -1182,8 +1177,6 @@
       "BalanceReport": {
         "required": [
           "assumptions",
-          "shopLevels",
-          "wearLevels",
           "matchups",
           "sensitivities"
         ],
@@ -1191,19 +1184,6 @@
         "properties": {
           "assumptions": {
             "$ref": "#/components/schemas/BalanceAssumptions"
-          },
-          "shopLevels": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          "wearLevels": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WearLevelRow"
-            }
           },
           "matchups": {
             "type": "array",
@@ -3239,60 +3219,6 @@
           "agility": {
             "type": "integer",
             "format": "int32"
-          }
-        }
-      },
-      "WearLevelCell": {
-        "required": [
-          "shopLevel",
-          "required",
-          "level"
-        ],
-        "type": "object",
-        "properties": {
-          "shopLevel": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "required": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "level": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "WearLevelRow": {
-        "required": [
-          "jobId",
-          "jobName",
-          "stat",
-          "cells"
-        ],
-        "type": "object",
-        "properties": {
-          "jobId": {
-            "type": "string"
-          },
-          "jobName": {
-            "type": "string"
-          },
-          "stat": {
-            "type": "string"
-          },
-          "cells": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WearLevelCell"
-            }
           }
         }
       }
