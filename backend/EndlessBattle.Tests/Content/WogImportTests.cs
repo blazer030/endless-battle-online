@@ -432,7 +432,7 @@ public class WogImportTests
         {
             "道具" => Content.AllItems.Count(item => !CustomContent.IsCustom(item.Id)),
             "怪物" => Content.AllMonsters.Count,
-            "技能" => Content.AllSkills.Count,
+            "技能" => CustomContent.ImportedSkills(Content).Count(),
             "任務" => Content.AllMissions.Count,
             "配方" => Content.AllRecipes.Count,
             _ => Content.HonourShop.Count(exchange => !CustomContent.IsCustom(exchange.Id)),

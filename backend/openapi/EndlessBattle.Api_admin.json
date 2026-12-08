@@ -2119,6 +2119,12 @@
               "$ref": "#/components/schemas/JobBonusRecord"
             }
           },
+          "masterySkillId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "statRequirements": {
             "type": "array",
             "items": {

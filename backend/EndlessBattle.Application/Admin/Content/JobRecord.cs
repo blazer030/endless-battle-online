@@ -22,6 +22,9 @@ public sealed record JobRecord : IContentRecord
     // 熟練度 Lv 1～5 各一筆等級獎勵，第 n 筆在 Lv n 生效
     public IReadOnlyList<JobBonusRecord> ProficiencyLevelBonuses { get; init; } = [];
 
+    // 奧義技能的 id；沒有是 null
+    public string? MasterySkillId { get; init; }
+
     public required IReadOnlyList<JobStatRequirementRecord> StatRequirements { get; init; }
 
     public required ContentStat MainStat { get; init; }

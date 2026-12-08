@@ -10,14 +10,14 @@ public class OfficialSkillValueNamesTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
-    private static IEnumerable<SkillLevel> Levels => Content.AllSkills.SelectMany(skill => skill.Levels);
+    private static IEnumerable<SkillLevel> Levels => CustomContent.ImportedSkills(Content).SelectMany(skill => skill.Levels);
 
     private static IEnumerable<SkillEffect> Effects => Levels.SelectMany(level => level.Effects);
 
     [Fact]
     public void OfficialSkills_KeepTheirNumbersAfterTheRename()
     {
-        Assert.Equal((76, 509, 720), (Content.AllSkills.Count, Levels.Count(), Effects.Count()));
+        Assert.Equal((76, 509, 720), (CustomContent.ImportedSkills(Content).Count(), Levels.Count(), Effects.Count()));
 
         // 改名前：Attack 94、MagicAttack 43、Defense 54、MagicDefense 17、PhysicalCriticalCap 10、MagicCriticalCap 10
         var statChanges = Effects.OfType<StatChangeEffect>().GroupBy(effect => effect.Stat).ToDictionary(group => group.Key, group => group.Count());

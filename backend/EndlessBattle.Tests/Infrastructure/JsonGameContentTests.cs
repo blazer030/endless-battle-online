@@ -280,6 +280,49 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{berserker}}] }""", "berserker");
     }
 
+    private static string MasteryLevel(int level = 1, int money = 0, int proficiency = 0) =>
+        $$"""{ "level": {{level}}, "money": {{money}}, "proficiency": {{proficiency}}, "cooldown": 0, "conditions": {{ChanceForty}}, "costs": [{ "kind": "SkillPoints", "amount": 2 }], "effects": {{AttackUp}} }""";
+
+    private static string MasterySkills(string masteryLevels) =>
+        $$"""{ "skills": [{{ComposedSkillJson("mastery", 1, masteryLevels)}}] }""";
+
+    private static string WithMastery(string job, string skillId) =>
+        job.Replace("\"statRequirements\": []", $"\"masterySkillId\": \"{skillId}\", \"statRequirements\": []", StringComparison.Ordinal);
+
+    // 規格 job-mastery-rewards「Jobs define five level bonuses and an optional mastery skill」：職業用 masterySkillId 指到奧義
+    [Fact]
+    public void Load_ReadsMasterySkillId()
+    {
+        var content = LoadJobs($$"""{ "jobs": [{{WithMastery(ValidWarrior, "mastery")}}, {{ValidBerserker}}] }""", MasterySkills(MasteryLevel()));
+
+        Assert.Equal("mastery", content.GetJob("warrior").MasterySkillId);
+        Assert.Null(content.GetJob("berserker").MasterySkillId);
+    }
+
+    // 同一條需求的例子表「rejected job content」後五列，加上技能點花費不是 0；訊息要指出是哪個職業
+    public static TheoryData<string, string, string> InvalidMasterySkills => new()
+    {
+        { "ghost", MasterySkills(MasteryLevel()), NoJobSkills },
+        { "mastery", MasterySkills($"{MasteryLevel(1)}, {MasteryLevel(2)}").Replace("\"maxLevel\": 1", "\"maxLevel\": 2", StringComparison.Ordinal), NoJobSkills },
+        { "mastery", MasterySkills(MasteryLevel(money: 100)), NoJobSkills },
+        { "mastery", MasterySkills(MasteryLevel(proficiency: 100)), NoJobSkills },
+        { "mastery", MasterySkills(MasteryLevel()), """{ "jobSkills": [{ "jobId": "warrior", "skillId": "mastery" }] }""" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidMasterySkills))]
+    public void Load_RejectsInvalidMasterySkill(string masterySkillId, string skills, string jobSkills) =>
+        AssertLoadRejects(
+            ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{WithMastery(ValidBerserker, masterySkillId)}}] }""", "berserker",
+            skillsJson: skills, jobSkillsJson: jobSkills);
+
+    // 兩個職業指到同一個奧義：指出第二個職業
+    [Fact]
+    public void Load_RejectsAMasterySkillSharedByTwoJobs() =>
+        AssertLoadRejects(
+            ValidMonsters, $$"""{ "jobs": [{{WithMastery(ValidWarrior, "mastery")}}, {{WithMastery(ValidBerserker, "mastery")}}] }""", "berserker",
+            skillsJson: MasterySkills(MasteryLevel()));
+
     // 遊戲的內容載入對未知欄位一向略過：舊內容還寫著 unlockLevel、proficiencyRequired 也照常載入，條件只看 proficiencyRequirements
     [Fact]
     public void Load_IgnoresRemovedJobFields()
@@ -582,14 +625,14 @@ public class JsonGameContentTests
     private static string WarriorWithBonuses(string bonuses) =>
         ValidWarrior.Replace("\"mainStat\": \"Strength\"", $"\"mainStat\": \"Strength\", \"bonuses\": {bonuses}");
 
-    private static JsonGameContent LoadJobs(string jobs)
+    private static JsonGameContent LoadJobs(string jobs, string skills = ValidSkills)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
         {
             File.WriteAllText(Path.Combine(directory.FullName, "monsters.json"), ValidMonsters);
             File.WriteAllText(Path.Combine(directory.FullName, "jobs.json"), jobs);
-            File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), ValidSkills);
+            File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), skills);
             File.WriteAllText(Path.Combine(directory.FullName, "world.json"), ValidWorld);
             File.WriteAllText(Path.Combine(directory.FullName, "items.json"), ValidItems);
             File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), ValidRecipes);
@@ -2522,7 +2565,8 @@ public class JsonGameContentTests
         string worldJson = ValidWorld,
         string itemsJson = ValidItems,
         string recipesJson = ValidRecipes,
-        string missionsJson = ValidMissions)
+        string missionsJson = ValidMissions,
+        string jobSkillsJson = NoJobSkills)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
@@ -2534,7 +2578,7 @@ public class JsonGameContentTests
             File.WriteAllText(Path.Combine(directory.FullName, "items.json"), itemsJson);
             File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), recipesJson);
             File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), missionsJson);
-            WriteCompanionContent(directory.FullName);
+            WriteCompanionContent(directory.FullName, jobSkills: jobSkillsJson);
             var exception = Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName));
             Assert.Contains(offendingId, exception.Message);
         }

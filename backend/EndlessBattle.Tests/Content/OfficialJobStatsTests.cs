@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -107,6 +108,17 @@ public class OfficialJobStatsTests
     {
         Assert.Equal(Enumerable.Repeat(new JobBonus(JobBonusTarget.Strength, JobBonusKind.Flat, 10), 5), Content.GetJob("job-6").ProficiencyLevelBonuses);
         Assert.All(Content.AllJobs, job => Assert.Equal(5, job.ProficiencyLevelBonuses.Count));
+    }
+
+    // 規格同一條：12 個職業都有奧義、都只有一級；戰士的是被動
+    [Fact]
+    public void Load_OfficialJobsCarryMasterySkills()
+    {
+        var masteries = Content.AllJobs.Select(job => Content.GetSkill(job.MasterySkillId ?? throw new InvalidOperationException($"{job.Id} 沒有奧義"))).ToList();
+
+        Assert.Equal(12, masteries.Count);
+        Assert.All(masteries, skill => Assert.Equal(1, skill.MaxLevel));
+        Assert.Equal(SkillType.Passive, Content.GetSkill(Content.GetJob("job-6").MasterySkillId!).Type);
     }
 
     // 規格同一條：職業內容不再有 unlockLevel、proficiencyRequired（正式與測試內容都是）

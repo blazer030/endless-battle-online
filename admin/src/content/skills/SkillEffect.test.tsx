@@ -195,16 +195,16 @@ function officialSkills(): SkillDto[] {
 }
 
 describe("official skill content", () => {
-  it("goes through the converter unchanged for all 76 skills", () => {
+  it("goes through the converter unchanged for all 88 skills", () => {
     const dtos = officialSkills()
 
-    expect(dtos).toHaveLength(76)
+    expect(dtos).toHaveLength(88)
     for (const dto of dtos) {
       expect(SkillConverter.toDto(SkillConverter.toVo(dto))).toEqual(dto)
     }
   })
 
-  it("goes through the form values unchanged for all 76 skills", () => {
+  it("goes through the form values unchanged for all 88 skills", () => {
     for (const dto of officialSkills()) {
       const vo = SkillConverter.toVo(dto)
 

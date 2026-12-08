@@ -125,4 +125,7 @@ public sealed record JobDefinition(
 
     // 熟練度 Lv 1～5 各一筆等級獎勵，第 n 筆在 Lv n 生效（規格 job-mastery-rewards）
     public IReadOnlyList<JobBonus> ProficiencyLevelBonuses { get; init; } = [];
+
+    // 奧義技能：熟練度 Lv 5 自動會、只有一級；沒有是 null（規格 job-mastery-rewards）
+    public string? MasterySkillId { get; init; }
 }

@@ -7,6 +7,7 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Honour;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Mercenaries;
 using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Rest;
@@ -206,6 +207,11 @@ public sealed class JsonGameContent : IGameContent
 
         ValidatePrerequisites(allSkills, skills);
         var jobSkills = ReadJobSkills(directory, jobs, skills);
+        if (MasterySkill.FindProblem(allJobs, skills.GetValueOrDefault, skillId => jobSkills.Any(pair => pair.SkillId == skillId)) is { } masteryProblem)
+        {
+            throw new GameContentException($"職業 {masteryProblem.JobId} {masteryProblem.Message}");
+        }
+
         AttachMonsterSkills(directory, allMonsters, monsters, skills);
 
         var allItems = itemFile.Items.Select(ToItemDefinition).ToList();
@@ -1600,6 +1606,7 @@ public sealed class JsonGameContent : IGameContent
                 "等級獎勵",
                 entry.ProficiencyLevelBonuses ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelBonuses"),
                 JobBonus.FindLevelBonusProblem),
+            MasterySkillId = entry.MasterySkillId,
             ProficiencyLevelCosts = entry.ProficiencyLevelCosts ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelCosts"),
             ProficiencyRequirements = entry.ProficiencyRequirements?.Select(requirement => new ProficiencyRequirement(requirement.JobId, requirement.Level)).ToList()
                 ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyRequirements"),
@@ -1835,7 +1842,8 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<JobBonusEntry>? Bonuses,
         IReadOnlyList<int>? ProficiencyLevelCosts,
         IReadOnlyList<ProficiencyRequirementEntry>? ProficiencyRequirements,
-        IReadOnlyList<JobBonusEntry>? ProficiencyLevelBonuses);
+        IReadOnlyList<JobBonusEntry>? ProficiencyLevelBonuses,
+        string? MasterySkillId);
 
     private sealed record ProficiencyRequirementEntry(string JobId, int Level);
 

@@ -1484,6 +1484,7 @@ export interface components {
             proficiencyLevelCosts: number[];
             proficiencyRequirements: components["schemas"]["JobProficiencyRequirementRecord"][];
             proficiencyLevelBonuses?: components["schemas"]["JobBonusRecord"][];
+            masterySkillId?: null | string;
             statRequirements: components["schemas"]["JobStatRequirementRecord"][];
             mainStat: components["schemas"]["ContentStat"];
             growth: components["schemas"]["JobGrowthRecord"];
