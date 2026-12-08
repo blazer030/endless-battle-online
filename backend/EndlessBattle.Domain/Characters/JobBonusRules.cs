@@ -3,15 +3,17 @@ using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Domain.Characters;
 
-// 職業補正：百分比是原值＋|原值|×值÷100、.5 遠離零進位，固定值直接加。
+// 職業補正：固定值直接加，百分比是原值＋|原值|×值÷100、.5 遠離零進位。
 // 入口收現職補正與所有職業已達到的等級獎勵（規格 job-mastery-rewards）
 public static class JobBonusRules
 {
+    // 同一目標的固定值相加後先加，百分比相加後再套一次（規格 job-bonuses「flat values are added before the summed percent」）
     public static int Apply(int value, JobBonusTarget target, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses)
     {
-        var bonus = jobBonuses.Concat(levelBonuses).FirstOrDefault(candidate => candidate.Target == target);
-        var adjusted = bonus is null ? value
-            : bonus.Kind == JobBonusKind.Percent ? ApplyPercent(value, bonus.Value) : value + bonus.Value;
+        var matching = jobBonuses.Concat(levelBonuses).Where(bonus => bonus.Target == target).ToList();
+        var flat = matching.Where(bonus => bonus.Kind == JobBonusKind.Flat).Sum(bonus => bonus.Value);
+        var percent = matching.Where(bonus => bonus.Kind == JobBonusKind.Percent).Sum(bonus => bonus.Value);
+        var adjusted = ApplyPercent(value + flat, percent);
         // 護甲可以是負的（負護甲讓這一擊增傷）；能力與戰鬥值低於 0 當 0，有沒有那一項補正都一樣
         return IsArmor(target) ? adjusted : Math.Max(0, adjusted);
     }

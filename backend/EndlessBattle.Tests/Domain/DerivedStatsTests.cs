@@ -125,6 +125,31 @@ public class DerivedStatsTests
     public void JobBonus_WithoutThatBonusStillFloorsAllButArmor(JobBonusTarget target, int value, int expected) =>
         Assert.Equal(expected, JobBonusRules.Apply(value, target, [new(JobBonusTarget.Intelligence, JobBonusKind.Flat, 3)], []));
 
+    private static JobBonus Bonus(JobBonusTarget target, JobBonusKind kind, int value) => new(target, kind, value);
+
+    // 規格 job-bonuses 例子表「flat values are added before the summed percent」七列：同一目標的固定值相加後先加，百分比相加後套一次
+    public static TheoryData<int, JobBonusTarget, JobBonus[], JobBonus[], int> FlatBeforeSummedPercent => new()
+    {
+        { 42, JobBonusTarget.Strength, [Bonus(JobBonusTarget.Strength, JobBonusKind.Percent, 10)], [Bonus(JobBonusTarget.Strength, JobBonusKind.Flat, 30)], 79 },
+        {
+            42, JobBonusTarget.Strength, [Bonus(JobBonusTarget.Strength, JobBonusKind.Percent, 10)],
+            [Bonus(JobBonusTarget.Strength, JobBonusKind.Flat, 30), Bonus(JobBonusTarget.Strength, JobBonusKind.Percent, 5)], 83
+        },
+        { 42, JobBonusTarget.Strength, [], [Bonus(JobBonusTarget.Strength, JobBonusKind.Flat, 30)], 72 },
+        { 42, JobBonusTarget.Strength, [Bonus(JobBonusTarget.Strength, JobBonusKind.Percent, 10)], [], 46 },
+        {
+            25, JobBonusTarget.PhysicalArmor, [Bonus(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10)],
+            [.. Enumerable.Repeat(Bonus(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 2), 5)], 30
+        },
+        { 200, JobBonusTarget.Evasion, [Bonus(JobBonusTarget.Evasion, JobBonusKind.Flat, 30)], [Bonus(JobBonusTarget.Evasion, JobBonusKind.Flat, 100)], 330 },
+        { 12, JobBonusTarget.Spirit, [Bonus(JobBonusTarget.Spirit, JobBonusKind.Percent, -10)], [Bonus(JobBonusTarget.Spirit, JobBonusKind.Flat, -20)], 0 },
+    };
+
+    [Theory]
+    [MemberData(nameof(FlatBeforeSummedPercent))]
+    public void JobBonus_AddsFlatValuesBeforeTheSummedPercent(int value, JobBonusTarget target, JobBonus[] jobBonuses, JobBonus[] levelBonuses, int expected) =>
+        Assert.Equal(expected, JobBonusRules.Apply(value, target, jobBonuses, levelBonuses));
+
     // 規格 Scenario「Another job's bonuses do not apply」：原本是力量 +10% 的職業，轉到沒有補正的職業後力量＝裸點＋裝備
     [Fact]
     public void DerivedStats_UseOnlyTheCurrentJobsBonuses()
