@@ -71,7 +71,7 @@ public sealed class JobService(
 
         return content.AllJobs.Select(job =>
         {
-            var check = JobChange.Evaluate(character, job, rows);
+            var check = JobChange.Evaluate(character, job, rows, content.GetJob);
             var own = rows.FirstOrDefault(row => row.JobId == job.Id)?.Proficiency ?? 0;
             return new JobOption(
                 job.Id,
@@ -120,7 +120,7 @@ public sealed class JobService(
                 ?? throw new InputValidationException("找不到職業", [ErrorCodes.JobUnknown]);
             var rows = await proficiencies.ListAsync(character.Id, cancellationToken);
 
-            var check = JobChange.Evaluate(character, target, rows);
+            var check = JobChange.Evaluate(character, target, rows, content.GetJob);
             if (!check.Eligible)
             {
                 throw new InputValidationException("轉職條件不符", check.Reasons);

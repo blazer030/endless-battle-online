@@ -13,34 +13,90 @@ public class JobChangeTests
 
     private static readonly JobDamage Damage = new(new DamageWeights(1.5, 0, 0.3, 0), 1, 0, 55);
 
-    private static readonly JobDefinition Thief = new("thief", "盜賊", 1, null, 1, 0, [], BaseStat.Strength, Growth, null, Damage);
-    private static readonly JobDefinition Berserker = new("berserker", "狂戰士", 2, "warrior", 30, 3500, [new StatRequirement(BaseStat.Strength, 60)], BaseStat.Strength, Growth, null, Damage);
+    private static readonly int[] LevelCosts = [4000, 6000, 9000, 13000, 18000];
 
-    private static Character Warrior(int level = 30, int str = 60) =>
-        TestCharacters.Default(1, "測試者", 1, 1, Now) with { Level = level, Base = new BaseStats(str, 12, 12, 10) };
+    private static readonly JobDefinition Warrior = Job("job-6", "戰士", null, []);
+    private static readonly JobDefinition Sorcerer = Job("job-7", "術士", null, []);
+    private static readonly JobDefinition Thief = Job("thief", "盜賊", null, []);
+    private static readonly JobDefinition Berserker = Job("job-10", "狂戰士", "job-6", [new ProficiencyRequirement("job-6", 3)]);
+    private static readonly JobDefinition Knight = Job("job-11", "騎士", "job-6", [new ProficiencyRequirement("job-6", 3)]);
 
-    private static IReadOnlyList<JobProficiency> Ch(long proficiency) => [new JobProficiency("warrior", proficiency, 0)];
+    // 兩個條件（戰士 Lv 3、術士 Lv 2）加力量需求
+    private static readonly JobDefinition Compound = Job("compound", "複合職業", "job-6", [new ProficiencyRequirement("job-6", 3), new ProficiencyRequirement("job-7", 2)])
+        with { StatRequirements = [new StatRequirement(BaseStat.Strength, 60)] };
+
+    private static readonly IReadOnlyList<JobDefinition> Jobs = [Warrior, Sorcerer, Thief, Berserker, Knight, Compound];
+
+    private static JobDefinition Job(string id, string name, string? parentId, IReadOnlyList<ProficiencyRequirement> requirements) =>
+        new(id, name, parentId is null ? 1 : 2, parentId, parentId is null ? 1 : 150, parentId is null ? 0 : 3500, [], BaseStat.Strength, Growth, null, Damage)
+        {
+            ProficiencyLevelCosts = LevelCosts,
+            ProficiencyRequirements = requirements,
+        };
+
+    private static JobDefinition JobOf(string id) => Jobs.Single(job => job.Id == id);
+
+    private static Character Character(string jobId = "job-6", int level = 1, int str = 12) =>
+        TestCharacters.Default(1, "測試者", 1, 1, Now) with { JobId = jobId, Level = level, Base = new BaseStats(str, 12, 12, 10) };
+
+    private static JobChangeCheck Evaluate(Character character, JobDefinition target, params JobProficiency[] proficiency) =>
+        JobChange.Evaluate(character, target, proficiency, JobOf);
 
     [Fact]
     public void Evaluate_TierOne_AlwaysEligible()
     {
-        var check = JobChange.Evaluate(Warrior(level: 1), Thief, []);
+        var check = Evaluate(Character(level: 1), Thief);
 
         Assert.True(check.Eligible);
         Assert.Empty(check.Reasons);
     }
 
-    [Theory]
-    [InlineData(29, 3500, 60, new[] { "LEVEL_TOO_LOW" })]
-    [InlineData(30, 3499, 60, new[] { "PARENT_PROFICIENCY_TOO_LOW" })]
-    [InlineData(30, 3500, 59, new[] { "STAT_TOO_LOW:strength" })]
-    [InlineData(1, 0, 1, new[] { "LEVEL_TOO_LOW", "PARENT_PROFICIENCY_TOO_LOW", "STAT_TOO_LOW:strength" })]
-    public void Evaluate_RequiresLevelParentProficiencyAndStats(int level, long proficiency, int str, string[] expected)
+    // 規格 job-change 例子表「rejection reasons」（JOB_UNKNOWN 由服務層判斷，見 JobServiceTests）
+    [Fact]
+    public void Evaluate_SameJob_Rejected()
     {
-        var check = JobChange.Evaluate(Warrior(level, str), Berserker, Ch(proficiency));
+        var check = Evaluate(Character("job-6"), Warrior, new JobProficiency("job-6", 50_000, 0));
 
         Assert.False(check.Eligible);
-        Assert.Equal(expected, check.Reasons);
+        Assert.Equal(["SAME_JOB"], check.Reasons);
+    }
+
+    [Fact]
+    public void Evaluate_RequiredJobBelowLevel_Rejected()
+    {
+        var check = Evaluate(Character("job-7", level: 1), Knight);
+
+        Assert.False(check.Eligible);
+        Assert.Equal(["PROFICIENCY_LEVEL_TOO_LOW:job-6"], check.Reasons);
+    }
+
+    [Fact]
+    public void Evaluate_ReportsEachUnmetRequirementThenStats()
+    {
+        var check = Evaluate(Character("job-6", str: 59), Compound, new JobProficiency("job-6", 19_000, 0), new JobProficiency("job-7", 4_000, 0));
+
+        Assert.False(check.Eligible);
+        Assert.Equal(["PROFICIENCY_LEVEL_TOO_LOW:job-7", "STAT_TOO_LOW:strength"], check.Reasons);
+    }
+
+    // 角色等級不是條件：1 等戰士、戰士 19,000 點（Lv 3）就能轉狂戰士；18,999 點（Lv 2）不行
+    [Theory]
+    [InlineData(19_000, true)]
+    [InlineData(18_999, false)]
+    public void Evaluate_OnlyTheProficiencyLevelCounts(long points, bool eligible) =>
+        Assert.Equal(eligible, Evaluate(Character(level: 1), Berserker, new JobProficiency("job-6", points, 0)).Eligible);
+
+    // 職業清單用：每個條件報告需要的等級、角色目前的等級與有沒有達成
+    [Fact]
+    public void Evaluate_ReportsEachRequirementWithTheCharactersLevel()
+    {
+        var check = Evaluate(Character(str: 60), Compound, new JobProficiency("job-6", 12_450, 0));
+
+        Assert.False(check.Current);
+        Assert.Equal(
+            [new ProficiencyRequirementCheck("job-6", 3, 2, false), new ProficiencyRequirementCheck("job-7", 2, 0, false)],
+            check.Requirements);
+        Assert.Equal([new StatCheck(BaseStat.Strength, 60, true)], check.Stats);
     }
 
     // 四個能力名稱各自對應 Base 的欄位：minimum 比該能力高 1 點就不足
@@ -52,58 +108,27 @@ public class JobChangeTests
     public void Evaluate_ComparesEachBaseStatByName(BaseStat stat, string code, int minimum)
     {
         var target = Thief with { Id = "other", StatRequirements = [new StatRequirement(stat, minimum)] };
-        var character = Warrior(level: 1, str: 12);
+        var character = Character(level: 1, str: 12);
 
-        Assert.Equal([$"STAT_TOO_LOW:{code}"], JobChange.Evaluate(character, target, []).Reasons);
-        Assert.True(JobChange.Evaluate(character, target with { StatRequirements = [new StatRequirement(stat, minimum - 1)] }, []).Eligible);
+        Assert.Equal([$"STAT_TOO_LOW:{code}"], Evaluate(character, target).Reasons);
+        Assert.True(Evaluate(character, target with { StatRequirements = [new StatRequirement(stat, minimum - 1)] }).Eligible);
     }
 
-    // 職業清單用：每個條件各自報告有沒有達成
+    // 舊欄位（第 8 組移除）：levelMet、parentProficiencyMet 仍照 unlockLevel、proficiencyRequired 算，不影響能不能轉
     [Fact]
-    public void Evaluate_ReportsEachCondition()
+    public void Evaluate_LegacyConditionsStillReported()
     {
-        var check = JobChange.Evaluate(Warrior(level: 29, str: 59), Berserker, Ch(3500));
+        var check = Evaluate(Character(level: 149), Berserker, new JobProficiency("job-6", 3_499, 0));
 
-        Assert.False(check.Current);
         Assert.False(check.LevelMet);
-        Assert.True(check.ParentProficiencyMet);
-        Assert.Equal([new StatCheck(BaseStat.Strength, 60, false)], check.Stats);
-    }
-
-    [Fact]
-    public void Evaluate_NoParent_ParentProficiencyMet() =>
-        Assert.True(JobChange.Evaluate(Warrior(level: 1), Thief, []).ParentProficiencyMet);
-
-    [Fact]
-    public void Evaluate_MissingProficiencyRow_CountsAsZero()
-    {
-        var check = JobChange.Evaluate(Warrior(), Berserker, []);
-
-        Assert.Equal(["PARENT_PROFICIENCY_TOO_LOW"], check.Reasons);
-    }
-
-    [Fact]
-    public void Evaluate_SameJob_Rejected()
-    {
-        var check = JobChange.Evaluate(Warrior(), new JobDefinition("warrior", "戰士", 1, null, 1, 0, [], BaseStat.Strength, Growth, null, Damage), []);
-
-        Assert.False(check.Eligible);
-        Assert.Equal(["SAME_JOB"], check.Reasons);
-    }
-
-    [Fact]
-    public void Evaluate_EligibleWhenAllMet()
-    {
-        var check = JobChange.Evaluate(Warrior(), Berserker, Ch(3500));
-
-        Assert.True(check.Eligible);
-        Assert.Empty(check.Reasons);
+        Assert.False(check.ParentProficiencyMet);
+        Assert.True(Evaluate(Character(level: 1), Thief).ParentProficiencyMet);
     }
 
     [Fact]
     public void Apply_ChangesOnlyJobId()
     {
-        var character = Warrior();
+        var character = Character();
 
         Assert.Equal(character with { JobId = "thief" }, JobChange.Apply(character, Thief));
     }
@@ -126,7 +151,7 @@ public class JobChangeTests
             "knight", "騎士", 2, "warrior", 30, 3500, [], BaseStat.Strength,
             new JobGrowth(none, none, none, none, MaxHealthPoints: new(60, 90), MaxManaPoints: new(4, 6)), null, Damage);
 
-        var changed = JobChange.Apply(Warrior() with { BaseMaxHealthPoints = 2000 }, knight);
+        var changed = JobChange.Apply(Character() with { BaseMaxHealthPoints = 2000 }, knight);
         var levelled = LevelUp.Apply(changed with { Experience = changed.NextLevelExperience + 1 }, knight, new ScriptedRandom(0.0), atSeconds: 0.0);
 
         Assert.Equal(2000, changed.BaseMaxHealthPoints);

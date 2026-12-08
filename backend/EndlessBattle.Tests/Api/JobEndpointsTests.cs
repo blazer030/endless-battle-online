@@ -140,7 +140,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Contains("LEVEL_TOO_LOW", problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Contains("PROFICIENCY_LEVEL_TOO_LOW:warrior", problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
     }
 
     [Fact]

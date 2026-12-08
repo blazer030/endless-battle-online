@@ -68,7 +68,7 @@ public static partial class ErrorCodes
 
     // 技能與轉職
     public const string SameJob = "SAME_JOB";
-    public const string ParentProficiencyTooLow = "PARENT_PROFICIENCY_TOO_LOW";
+    public static string ProficiencyLevelTooLow(string jobId) => $"PROFICIENCY_LEVEL_TOO_LOW:{jobId}";
     public const string SkillUnknown = "SKILL_UNKNOWN";
     public const string WrongJob = "WRONG_JOB";
     public const string MaxLevel = "MAX_LEVEL";
