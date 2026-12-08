@@ -68,12 +68,12 @@
 - [ ] 9.5 後台紀錄與表單（需求「Records carry the combat settings」「Job form edits the damage settings」）：怪物紀錄多六個可選欄位、道具紀錄的加成／魔石值／精鍊範圍多八個欄位，內容沒設的不寫進草稿；怪物表單與道具表單加對應的輸入（標籤照規格的中文名稱）。先寫 `AdminItemTests` 的「rating bonus round-trips」與「negative rating is refused」，再寫表單測試「Give an item a rating bonus」。重新產生 `EndlessBattle.Api_admin.json` 與 `admin/src/api/schema.ts`。驗收：後端測試與 `cd admin && pnpm check` 綠。 [after: 9.3]
 - [x] 9.6 平衡報告的數字不因戰鬥值改變（需求「The report fights with the combat formulas」的「Reference characters carry the battle ratings」）：先寫 `ReferenceCharacter_HasRatingsOfStatTimesTen`（敏捷、精神 25 → 八個值 250）。驗收：`BalanceReportServiceTests` 既有固定種子的期望值除了 9.7 回報過的變動以外一條都不用改；若有其他要改的，停下並回報是哪一條、差多少。 [after: 9.2, 9.7]
 
-## 10. 戰鬥值的畫面（10.2～10.4 要等 EBO-design 的新稿 ingest 進 design 的「Design Source」才能開工；樣式不寫測試、用畫面確認）
+## 10. 戰鬥值的畫面（照 design「Design Source」的 v113；視覺數值只看快取的稿與筆記文末「v113」段，筆記沒寫到的停下回報；樣式不寫測試、用畫面確認）
 
 - [ ] 10.1 背包預覽的算式算戰鬥值（需求「Stats panel and previews」的「rating preview」）：`frontend/src/game/bagStats.ts` 用 `ratingPerStat` 與裝備加成算八個值，換裝預覽跟著變。先寫規格的例子（敏捷 10、精神 10、戒指敏捷 +2、異常狀態抵抗 +25 → 120／125／100）與「目前的值等於角色回應的 stats」。這一項只動 `src/game/` 與它的測試，面板版面不動。驗收：`pnpm check` 綠。 [after: 9.4]
-- [ ] 10.2 角色頁戰鬥數值 12 個數字（需求「Abilities page」；取代 7.1 的六格）：照新稿排版與命名，數字千分位、不出現百分比。先改 `AbilitiesPage` 的測試成規格的例子（3,460／2,560／3,420／2,585…）。驗收：測試綠，624 與 780 高各截一張圖對照新稿。 [after: 9.4]
-- [ ] 10.3 背包能力面板顯示戰鬥值與預覽箭頭（需求「Stats panel and previews」；取代 7.2 的面板版面）：照新稿加暴擊、暴擊抵抗、魔法抵抗、異常狀態抵抗，升降用 ▲▼。驗收：元件測試涵蓋規格的 rating preview 例子，624 與 780 高截圖對照新稿，並實機點一件會改變數值的裝備確認箭頭。 [after: 10.1]
-- [ ] 10.4 道具上的戰鬥值加成用名稱列出（需求「Rating bonuses on items are listed by name」）：背包詳情與鑲嵌列、商店菜單與購買卡、鐵舖清單與結果彈窗共用的加成文字加上八個名稱，排在其他加成後面，0 不列。先寫 `敏捷 +2`、`異常狀態抵抗 +25` 的例子與「全為 0 時不多一行」。名稱以新稿為準。驗收：測試綠；用後台草稿給一件測試道具加值，截圖確認最長的名稱排得下（確認後還原草稿）。 [after: 9.4]
+- [ ] 10.2 角色頁戰鬥數值 12 個數字（需求「Abilities page」；取代 7.1 的六格）：照 v113 §1：物理｜魔法對照表四列＋兩欄的四個單一值，全名，數字千分位、不出現百分比。先改 `AbilitiesPage` 的測試成規格的例子（3,460／2,560／3,420／2,585…）。驗收：測試綠，624 與 780 高各截一張圖對照 `CharacterFit` 的 `stats`、`statsMax`。 [after: 9.4]
+- [ ] 10.3 背包能力面板改成分頁「能力｜戰鬥」（需求「Stats panel and previews」；取代 7.2 的面板版面；v113 §2 方案二）：能力頁四項能力＋HP｜SP，戰鬥頁對照表四列＋四個單一值；進背包時是能力頁、開關詳情不重設；預覽時沒選的分頁有變動，名稱後面出 ▲／▼／▲▼。先寫 `StatsPanel_MarksAChangeOnTheOtherTab`（規格情境「A change on the other tab is marked」）與 rating preview 的例子。驗收：測試綠，624 與 780 高截圖對照 `BagFit` 的 `tabAbil`、`tabCmb`、`tabCmbMax`、`tabIdle`，並實機點一件會改變數值的裝備確認箭頭與分頁記號。 [after: 10.1]
+- [ ] 10.4 道具上的戰鬥值加成用名稱列出（需求「Rating bonuses on items are listed by name」）：背包詳情與鑲嵌列、商店菜單與購買卡、鐵舖清單與結果彈窗共用的加成文字加上八個名稱，排在其他加成後面，0 不列；背包詳情與商店購買卡的差值加千分位，背包詳情能力格的差值欄照 v113 §3。先寫 `敏捷 +2`、`異常狀態抵抗 +25` 的例子、「全為 0 時不多一行」與 `▲ 1,200`。驗收：測試綠；用後台草稿給一件測試道具加值，截圖對照 `BagFit` 的 `selGuardX` 與 `ShopFit` 的 `menuLong`、`buyLong`，確認最長的名稱排得下（確認後還原草稿）。 [after: 9.4]
 
 ## 11. 戰鬥值收尾
 
