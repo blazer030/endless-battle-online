@@ -1,12 +1,16 @@
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Domain.Equipment;
 
 public static class EquipmentRules
 {
-    // 原因代碼：NOT_EQUIPMENT、JOB_MISMATCH、STAT_TOO_LOW:<stat>；能力需求比對裸點，不含裝備加成。欄位由分類決定，不會放錯欄
-    public static IReadOnlyList<string> CanEquip(Character character, ItemDefinition item)
+    public static IReadOnlyList<string> CanEquip(Character character, ItemDefinition item) => CanEquip(character, [], StatBonus.Zero, item);
+
+    // 原因代碼：NOT_EQUIPMENT、JOB_MISMATCH、STAT_TOO_LOW:<stat>。能力需求比「裸點＋其他有效裝備的加成，再套職業補正」，
+    // 這件自己的加成（本體、精鍊、魔石）不算，所以 otherEquipment 不能含這件。欄位由分類決定，不會放錯欄
+    public static IReadOnlyList<string> CanEquip(Character character, IReadOnlyList<JobBonus> jobBonuses, StatBonus otherEquipment, ItemDefinition item)
     {
         if (!item.IsEquipment)
         {
@@ -19,7 +23,7 @@ public static class EquipmentRules
             reasons.Add(ErrorCodes.JobMismatch);
         }
 
-        var bare = character.Base;
+        var bare = JobBonusRules.Stats(otherEquipment.AddTo(character.Base), jobBonuses);
         var required = item.Requires;
         foreach (var (stat, have, need) in new[]
                  {
