@@ -5,6 +5,7 @@ using EndlessBattle.Application.Inventory;
 using EndlessBattle.Application.Missions;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Forge;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
@@ -103,10 +104,11 @@ public sealed class ForgeService(
                 throw new InputValidationException("背包已滿", [ErrorCodes.BagFull]);
             }
 
-            await LockAsync(character, cancellationToken);
+            var locked = await LockAsync(character, cancellationToken);
             var outcome = Socket.Remove(target, hole, randomFactory.Create());
             await ConsumeAsync(character.Id, remover, 1, cancellationToken);
             await SaveEnhancementAsync(character.Id, outcome.Entry, cancellationToken);
+            await CapHealthPointsAsync(locked, state.Loadout, outcome.Entry, cancellationToken);
             if (outcome.Recovered)
             {
                 await ApplyAsync(character.Id, added, cancellationToken);
@@ -114,6 +116,25 @@ public sealed class ForgeService(
 
             return new UnsocketResult(outcome.Recovered, await inventoryService.GetAsync(accountId, cancellationToken));
         }, cancellationToken);
+
+    // 身上的裝備少了加成（含因此失效的其他裝備）後 HP 上限可能變低：目前 HP 高於新上限就存成上限，上限回升時不跟著補
+    private async Task CapHealthPointsAsync(Character character, Loadout before, InventoryEntry changed, CancellationToken cancellationToken)
+    {
+        var slot = before.Equipped.Where(pair => pair.Value.Id == changed.Id).Select(pair => (EquipmentSlot?)pair.Key).FirstOrDefault();
+        if (slot is null)
+        {
+            return;
+        }
+
+        var after = before.With(slot.Value, changed);
+        var maximum = DerivedStats.MaxHealthPointsOf(
+            character, EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), after, content.GetItem));
+        var capped = Vitals.CapHealthPoints(character, maximum);
+        if (capped != character)
+        {
+            await characters.UpdateAsync(capped, cancellationToken);
+        }
+    }
 
     // 不論成敗都用掉 1 個鑽孔器
     public Task<ForgeResult> DrillAsync(long accountId, long inventoryId, CancellationToken cancellationToken) =>

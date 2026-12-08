@@ -221,6 +221,24 @@ public class ForgeServiceTests
         Assert.Equal(["update"], log);
     }
 
+    // 規格「the current HP SHALL NOT rise when the maximum rises」：拆掉身上裝備的生命魔石，上限 850 → 350，存的目前 HP 跟著壓到 350
+    [Fact]
+    public async Task Unsocket_StoresHealthPointsCappedAtTheLoweredMaximum()
+    {
+        var character = await characters.AddAsync(
+            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { HealthPoints = 850 }, CancellationToken);
+        var sword = await GiveAsync(character, "test-sword");
+        await inventory.UpdateEnhancementAsync(
+            character.Id, sword, 0, StatBonus.Zero, [new SocketedStone(1, "test-stone", StatBonus.Zero with { MaxHealthPoints = 500 })], 1, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, null, CancellationToken);
+        await GiveAsync(character, "item-1378");
+        random.Next = new ScriptedRandom(0.99);
+
+        await service.UnsocketAsync(AccountId, sword, 1, CancellationToken);
+
+        Assert.Equal(350, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.HealthPoints);
+    }
+
     // 魔石分類已滿：擲回收前就拒絕，什麼都不寫（拆石器不扣、魔石留在孔裡）
     [Fact]
     public async Task Unsocket_RejectsWhenStoneBagFull()

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
@@ -314,6 +315,38 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(Assert.Single(Items(inventory, "Weapon").EnumerateArray()).GetProperty("sockets").EnumerateArray());
         Assert.Empty(Items(inventory, "Material").EnumerateArray());
         Assert.Equal(recovered ? ["test-stone"] : [], Items(inventory, "Stone").EnumerateArray().Select(item => item.GetProperty("itemId").GetString()));
+    }
+
+    // 拆掉劍上的生命魔石後目前 HP 存成 350；再戴生命護符上限回到 850，目前 HP 不跟著補
+    [Fact]
+    public async Task Unsocket_StoresTheLoweredHealthPoints()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var sword = await GiveAsync(characterId, "test-sword", holes: 1);
+        await using (var context = database.CreateDbContext())
+        {
+            await new InventoryRepository(context, TestGameContent.Instance).UpdateEnhancementAsync(
+                characterId, sword, 0, StatBonus.Zero, [new SocketedStone(1, "test-stone", StatBonus.Zero with { MaxHealthPoints = 500 })], 1, CancellationToken);
+        }
+
+        var amulet = await GiveAsync(characterId, "test-life-amulet");
+        await GiveAsync(characterId, "item-1378");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = sword }, CancellationToken));
+        await SetHealthPointsAsync(characterId, 850);
+
+        await ReadAsync(await client.PostAsJsonAsync("/api/forge/unsocket", new { inventoryId = sword, hole = 1 }, CancellationToken));
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = amulet }, CancellationToken));
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal((850, 350), (me.GetProperty("stats").GetProperty("maxHealthPoints").GetInt32(), me.GetProperty("healthPoints").GetInt32()));
+    }
+
+    private async Task SetHealthPointsAsync(long characterId, int healthPoints)
+    {
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Hp, healthPoints), CancellationToken);
     }
 
     // 鑽孔器 8% 成功，成敗不寫死：鑽孔器一律用掉，成功時孔數 +1
