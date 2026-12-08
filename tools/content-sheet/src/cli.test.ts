@@ -55,6 +55,23 @@ test("Import_UnchangedWorkbookLeavesFilesAsTheyWere", async () => {
   expect(lines.at(-1)).toBe("內容檔沒有變更")
 })
 
+// 職業補正（job-bonuses）：有補正的職業拆成子表，沒有 bonuses 的職業維持沒有；匯出再匯入逐字不變
+test("ExportImport_JobBonusesRoundTrip", async () => {
+  const jobs =
+    '{\n  "jobs": [\n' +
+    '    {"id": "job-6", "name": "戰士", "bonuses": [{"target": "Strength", "kind": "Percent", "value": 10}, {"target": "Evasion", "kind": "Flat", "value": -30}]},\n' +
+    '    {"id": "job-7", "name": "術士"}\n' +
+    "  ]\n}\n"
+  await writeFile(join(root, "backend/content/jobs.json"), jobs)
+
+  await run("export", "out.xlsx")
+  const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  expect(tables.find((table) => table.name === "jobs.bonuses")?.rows).toHaveLength(2)
+  expect(await content("jobs.json")).toBe(jobs)
+})
+
 test("Import_WritesChangedFilesAndListsThem", async () => {
   await run("export", "out.xlsx")
   const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))

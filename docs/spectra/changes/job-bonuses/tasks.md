@@ -29,7 +29,7 @@
 
 - [x] 6.1 [after: 4.1] 後台職業表單編輯補正（規格 Job form edits job bonuses）：`JobListPage.test.tsx` 先寫——新增「力量、百分比、10」存檔後草稿有對應的 `bonuses`、重複的 target 被拒並標出那一列、不改就存檔補正不變、清單顯示補正筆數——再改 `admin/src/content/jobs/` 與後端的職業草稿紀錄。完成時 `cd admin && pnpm check` 通過。
 - [x] 6.2 [after: 2.2] 平衡報告套用補正（規格 Reference characters apply job bonuses）：`BalanceReportServiceTests` 兩條——草稿把戰士加力量 +10% 後只有戰士的職業對照改變、參考能力 25 的職業加 +10% 後力量是 28——再確認報告走的是同一組數值計算。
-- [ ] 6.3 [after: 1.2] 內容試算表能來回：`tools/content-sheet` 用帶 `bonuses` 的職業跑匯出再匯入，內容檔逐字不變；補一條測試。完成時 `cd tools/content-sheet && pnpm check` 通過。
+- [x] 6.3 [after: 1.2] 內容試算表能來回：`tools/content-sheet` 用帶 `bonuses` 的職業跑匯出再匯入，內容檔逐字不變；補一條測試。完成時 `cd tools/content-sheet && pnpm check` 通過。
 
 ## 7. 內容數字
 
