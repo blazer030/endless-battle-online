@@ -69,6 +69,25 @@ describe("real content", () => {
     expect(changed[0]).toContain('"healthPoints": 999,')
   })
 
+  // 職業的戰鬥能力權重與暴擊傷害各佔一欄，改一格只動那個職業
+  test("FromTables_ChangedCombatWeightRewritesOnlyThatJob", () => {
+    const tables = toTables(realFiles)
+    const jobs = tableOf(tables, "jobs")
+    const warrior = rowWhere(jobs, "id", "job-6")
+    expect(warrior[column(jobs, "combatWeights.hit.strength")]).toBe(0.3)
+    expect(warrior[column(jobs, "criticalDamage.physical")]).toBe(150)
+    warrior[column(jobs, "combatWeights.hit.strength")] = 0.4
+    warrior[column(jobs, "criticalDamage.magic")] = 140
+
+    const after = fromTables(tables, realFiles).get("jobs.json") ?? ""
+
+    const changed = changedLines(realFiles.get("jobs.json") ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toContain('"id": "job-6"')
+    expect(changed[0]).toContain('"hit": {"strength": 0.4, "agility": 0.7}')
+    expect(changed[0]).toContain('"criticalDamage": {"physical": 150, "magic": 140}')
+  })
+
   test("ToTables_NameColumnsShowWhatTheIdsPointTo", () => {
     const drops = tableOf(toTables(realFiles), "monsters.drops")
     const first = rowWhere(drops, "$parent", "monster-1")
