@@ -2717,6 +2717,8 @@ export interface components {
             equipment: components["schemas"]["EquippedItemResponse"][];
             bonus: components["schemas"]["StatBonusResponse"];
             jobDamage: components["schemas"]["JobDamageResponse"];
+            /** Format: int32 */
+            ratingPerStat: number;
         };
         /** @enum {unknown} */
         ItemCategory: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory" | "Consumable" | "Stone" | "RefineStone" | "Material" | "Medal" | "Key";
@@ -3428,6 +3430,22 @@ export interface components {
             armorPenetration: number;
             /** Format: int32 */
             maxHealthPoints: number;
+            /** Format: int32 */
+            hit: number;
+            /** Format: int32 */
+            evasion: number;
+            /** Format: int32 */
+            physicalCritical: number;
+            /** Format: int32 */
+            magicCritical: number;
+            /** Format: int32 */
+            physicalCriticalResistance: number;
+            /** Format: int32 */
+            magicCriticalResistance: number;
+            /** Format: int32 */
+            magicResistance: number;
+            /** Format: int32 */
+            statusResistance: number;
         };
         StatsResponse: {
             /** Format: int32 */
@@ -3450,6 +3468,18 @@ export interface components {
             hit: number;
             /** Format: int32 */
             evasion: number;
+            /** Format: int32 */
+            physicalCritical: number;
+            /** Format: int32 */
+            magicCritical: number;
+            /** Format: int32 */
+            physicalCriticalResistance: number;
+            /** Format: int32 */
+            magicCriticalResistance: number;
+            /** Format: int32 */
+            magicResistance: number;
+            /** Format: int32 */
+            statusResistance: number;
             /** Format: int32 */
             maxHealthPoints: number;
             /** Format: int32 */

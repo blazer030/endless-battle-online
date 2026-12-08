@@ -307,6 +307,31 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
             Assert.DoesNotContain(new[] { "attack", "defense", "magicDefense" }, name => bonus.TryGetProperty(name, out _)));
     }
 
+    // 規格 Scenario「An equipped rating bonus reaches the stats」：敏捷 10 的戰士穿上物理暴擊 +40 的鐵甲 → 140；
+    // 正式內容與 TestContent 不填戰鬥值，這裡在暫存的內容資料夾裡改測試鐵甲
+    [Fact]
+    public async Task EquippedRatingBonus_ReachesTheStats()
+    {
+        using var directories = new AdminContentDirectories();
+        var itemsFile = Path.Combine(directories.Official, "items.json");
+        var items = File.ReadAllText(itemsFile);
+        const string armorBonus = """{"id": "test-armor", "name": "測試鐵甲", "category": "Body", "bonus": {"physicalArmor": 4}""";
+        Assert.Contains(armorBonus, items);
+        File.WriteAllText(itemsFile, items.Replace(armorBonus, armorBonus.Replace("\"physicalArmor\": 4", "\"physicalArmor\": 4, \"physicalCritical\": 40")));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(directories.Configure(factory));
+        var armor = await GiveAsync(characterId, "test-armor");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = armor }, CancellationToken));
+
+        var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        Assert.Equal(140, stats.GetProperty("physicalCritical").GetInt32());
+        var worn = Assert.Single(inventory.GetProperty("equipment").EnumerateArray()).GetProperty("item");
+        Assert.Equal(40, worn.GetProperty("bonus").GetProperty("physicalCritical").GetInt32());
+        Assert.Equal(10, inventory.GetProperty("ratingPerStat").GetInt32());
+    }
+
     // 規格 Scenario「Inventory carries the job's damage settings」：測試戰士權重 力量 1.2＋敏捷 0.4，沒寫的權重是 0；不帶穩定度
     [Fact]
     public async Task GetInventory_CarriesTheJobDamageSettings()

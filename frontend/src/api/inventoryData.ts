@@ -48,6 +48,14 @@ export const toStatBonus = (value: unknown, path: string): StatBonus => {
     defense: stat("physicalArmor"),
     magicDefense: stat("magicArmor"),
     maxHealthPoints: stat("maxHealthPoints"),
+    hit: stat("hit"),
+    evasion: stat("evasion"),
+    physicalCritical: stat("physicalCritical"),
+    magicCritical: stat("magicCritical"),
+    physicalCriticalResistance: stat("physicalCriticalResistance"),
+    magicCriticalResistance: stat("magicCriticalResistance"),
+    magicResistance: stat("magicResistance"),
+    statusResistance: stat("statusResistance"),
   }
 }
 
@@ -118,6 +126,14 @@ const refineStatNames = {
   intelligence: "intelligence",
   agility: "agility",
   spirit: "spirit",
+  hit: "hit",
+  evasion: "evasion",
+  physicalCritical: "physicalCritical",
+  magicCritical: "magicCritical",
+  physicalCriticalResistance: "physicalCriticalResistance",
+  magicCriticalResistance: "magicCriticalResistance",
+  magicResistance: "magicResistance",
+  statusResistance: "statusResistance",
 } as const satisfies Record<string, RefineStat | null>
 
 const apiRefineStats = Object.keys(refineStatNames) as (keyof typeof refineStatNames)[]
@@ -204,6 +220,7 @@ export const InventoryConverter = {
       equipment: parseArray(dto.equipment, `${path}.equipment`, toEquippedItem),
       bonus: toStatBonus(dto.bonus, `${path}.bonus`),
       jobDamage: toJobDamage(dto.jobDamage, `${path}.jobDamage`),
+      ratingPerStat: parseNumber(dto.ratingPerStat, `${path}.ratingPerStat`),
     })
   },
 }
@@ -227,6 +244,14 @@ const zeroBonus: StatBonus = {
   defense: 0,
   magicDefense: 0,
   maxHealthPoints: 0,
+  hit: 0,
+  evasion: 0,
+  physicalCritical: 0,
+  magicCritical: 0,
+  physicalCriticalResistance: 0,
+  magicCriticalResistance: 0,
+  magicResistance: 0,
+  statusResistance: 0,
 }
 
 // 商店商品不在背包裡：背包編號 0、數量 1，沒有精鍊、魔石與附加資訊

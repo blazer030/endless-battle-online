@@ -4,6 +4,7 @@ using EndlessBattle.Api.Errors;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Inventory;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Items;
 
@@ -70,7 +71,8 @@ public static class InventoryEndpoints
         view.Bag.Select(category => new BagCategoryResponse(category.Category, category.Capacity, category.Items.Select(ToItem).ToList())).ToList(),
         view.Equipped.Select(equipped => new EquippedItemResponse(equipped.Slot, equipped.Quantity, ToItem(equipped.Item))).ToList(),
         StatBonusResponse.From(view.Bonus.Total),
-        JobDamageResponse.From(view.JobDamage));
+        JobDamageResponse.From(view.JobDamage),
+        CombatFormulas.RatingPerStat);
 
     internal static InventoryItemResponse ToItem(InventoryItem item) => new(
         item.Entry.Id,
@@ -120,6 +122,14 @@ public static class InventoryEndpoints
             ("intelligence", refine.Intelligence),
             ("agility", refine.Agility),
             ("spirit", refine.Spirit),
+            ("hit", refine.Hit),
+            ("evasion", refine.Evasion),
+            ("physicalCritical", refine.PhysicalCritical),
+            ("magicCritical", refine.MagicCritical),
+            ("physicalCriticalResistance", refine.PhysicalCriticalResistance),
+            ("magicCriticalResistance", refine.MagicCriticalResistance),
+            ("magicResistance", refine.MagicResistance),
+            ("statusResistance", refine.StatusResistance),
         }
         .SelectMany(pair => pair.Range is { } range ? [new RefineRangeResponse(pair.Stat, range.Minimum, range.Maximum)] : Array.Empty<RefineRangeResponse>())
         .ToList();

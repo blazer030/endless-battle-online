@@ -3702,7 +3702,8 @@
           "bag",
           "equipment",
           "bonus",
-          "jobDamage"
+          "jobDamage",
+          "ratingPerStat"
         ],
         "type": "object",
         "properties": {
@@ -3723,6 +3724,10 @@
           },
           "jobDamage": {
             "$ref": "#/components/schemas/JobDamageResponse"
+          },
+          "ratingPerStat": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6378,7 +6383,15 @@
           "physicalArmor",
           "magicArmor",
           "armorPenetration",
-          "maxHealthPoints"
+          "maxHealthPoints",
+          "hit",
+          "evasion",
+          "physicalCritical",
+          "magicCritical",
+          "physicalCriticalResistance",
+          "magicCriticalResistance",
+          "magicResistance",
+          "statusResistance"
         ],
         "type": "object",
         "properties": {
@@ -6421,6 +6434,38 @@
           "maxHealthPoints": {
             "type": "integer",
             "format": "int32"
+          },
+          "hit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "evasion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "statusResistance": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6436,6 +6481,12 @@
           "magicArmor",
           "hit",
           "evasion",
+          "physicalCritical",
+          "magicCritical",
+          "physicalCriticalResistance",
+          "magicCriticalResistance",
+          "magicResistance",
+          "statusResistance",
           "maxHealthPoints",
           "maxManaPoints"
         ],
@@ -6478,6 +6529,30 @@
             "format": "int32"
           },
           "evasion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "statusResistance": {
             "type": "integer",
             "format": "int32"
           },

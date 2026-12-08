@@ -58,7 +58,28 @@ export type StatBonus = {
   readonly defense: number
   readonly magicDefense: number
   readonly maxHealthPoints: number
+  readonly hit: number
+  readonly evasion: number
+  readonly physicalCritical: number
+  readonly magicCritical: number
+  readonly physicalCriticalResistance: number
+  readonly magicCriticalResistance: number
+  readonly magicResistance: number
+  readonly statusResistance: number
 }
+
+// 八個戰鬥值，依後端送來的順序
+export const ratingStats = [
+  "hit",
+  "evasion",
+  "physicalCritical",
+  "magicCritical",
+  "physicalCriticalResistance",
+  "magicCriticalResistance",
+  "magicResistance",
+  "statusResistance",
+] as const
+export type RatingStat = (typeof ratingStats)[number]
 
 // 裝備需求只比對這四項裸點
 export type EquipmentRequirement = {
@@ -107,6 +128,7 @@ export const refineStats = [
   "intelligence",
   "agility",
   "spirit",
+  ...ratingStats,
 ] as const
 export type RefineStat = (typeof refineStats)[number]
 
@@ -173,6 +195,8 @@ type InventoryVoParams = {
   equipment: readonly EquippedItem[]
   bonus: StatBonus
   jobDamage: JobDamage
+  // 戰鬥值的係數（能力×係數＋裝備），背包預覽換裝後的值用
+  ratingPerStat: number
 }
 
 export class InventoryVo {
@@ -180,12 +204,14 @@ export class InventoryVo {
   readonly equipment: readonly EquippedItem[]
   readonly bonus: StatBonus
   readonly jobDamage: JobDamage
+  readonly ratingPerStat: number
 
   private constructor(params: InventoryVoParams) {
     this.bag = params.bag
     this.equipment = params.equipment
     this.bonus = params.bonus
     this.jobDamage = params.jobDamage
+    this.ratingPerStat = params.ratingPerStat
   }
 
   static create(params: InventoryVoParams): InventoryVo {

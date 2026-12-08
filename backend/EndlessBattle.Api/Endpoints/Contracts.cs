@@ -27,7 +27,7 @@ public sealed record CreateCharacterRequest(
     int? Birth,
     string? JobId);
 
-// 兩份傷害是上限，職業不打的那一種是 0
+// 兩份傷害是上限，職業不打的那一種是 0；八個戰鬥值都含裝備
 public sealed record StatsResponse(
     int Strength,
     int Intelligence,
@@ -39,6 +39,12 @@ public sealed record StatsResponse(
     int MagicArmor,
     int Hit,
     int Evasion,
+    int PhysicalCritical,
+    int MagicCritical,
+    int PhysicalCriticalResistance,
+    int MagicCriticalResistance,
+    int MagicResistance,
+    int StatusResistance,
     int MaxHealthPoints,
     int MaxManaPoints);
 
@@ -87,7 +93,7 @@ public sealed record AdventureSettingsRequest(
     int? RestManaPointsPercent,
     int? EscapeHealthPointsPercent);
 
-// 道具與魔石的加成
+// 道具與魔石的加成；八個戰鬥值排在最後
 public sealed record StatBonusResponse(
     int Strength,
     int Intelligence,
@@ -98,11 +104,20 @@ public sealed record StatBonusResponse(
     int PhysicalArmor,
     int MagicArmor,
     int ArmorPenetration,
-    int MaxHealthPoints)
+    int MaxHealthPoints,
+    int Hit,
+    int Evasion,
+    int PhysicalCritical,
+    int MagicCritical,
+    int PhysicalCriticalResistance,
+    int MagicCriticalResistance,
+    int MagicResistance,
+    int StatusResistance)
 {
     internal static StatBonusResponse From(StatBonus bonus) =>
         new(bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense,
-            bonus.ArmorPenetration, bonus.MaxHealthPoints);
+            bonus.ArmorPenetration, bonus.MaxHealthPoints,
+            bonus.Hit, bonus.Evasion, bonus.PhysicalCritical, bonus.MagicCritical, bonus.PhysicalCriticalResistance, bonus.MagicCriticalResistance, bonus.MagicResistance, bonus.StatusResistance);
 }
 
 // 裝備需求只比對這四項裸點
@@ -354,12 +369,14 @@ public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 // 沒有新事件時是存在角色上的等待；沒有剩餘秒數時 null
 public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
 
-// 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量
+// 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量。
+// RatingPerStat 是戰鬥值的係數，給背包預覽換裝後的值
 public sealed record InventoryResponse(
     IReadOnlyList<BagCategoryResponse> Bag,
     IReadOnlyList<EquippedItemResponse> Equipment,
     StatBonusResponse Bonus,
-    JobDamageResponse JobDamage);
+    JobDamageResponse JobDamage,
+    int RatingPerStat);
 
 // 目前職業的傷害設定（不含穩定度：背包只預覽上限）
 public sealed record JobDamageResponse(DamageWeightsResponse Weights, double PhysicalMultiplier, double MagicMultiplier)

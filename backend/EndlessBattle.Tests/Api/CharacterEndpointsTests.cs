@@ -98,11 +98,15 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(["strength", "intelligence", "agility", "spirit"], me.GetProperty("baseStats").EnumerateObject().Select(stat => stat.Name));
         Assert.Equal(
-            ["strength", "intelligence", "agility", "spirit", "physicalDamage", "magicDamage", "physicalArmor", "magicArmor", "hit", "evasion", "maxHealthPoints", "maxManaPoints"],
+            [
+                "strength", "intelligence", "agility", "spirit", "physicalDamage", "magicDamage", "physicalArmor", "magicArmor", "hit", "evasion",
+                "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance",
+                "maxHealthPoints", "maxManaPoints",
+            ],
             me.GetProperty("stats").EnumerateObject().Select(stat => stat.Name));
     }
 
-    // 規格「Battle values and item bonuses use the new names in the APIs」：新的戰士 22／0／0／0，命中、迴避 100
+    // 規格 Example「new 戰士」：22／0／0／0，八個戰鬥值都是 100
     [Fact]
     public async Task GetCharacter_NewWarriorHasTheNewBattleValues()
     {
@@ -113,9 +117,12 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
 
         Assert.Equal(
-            (22, 0, 0, 0, 100, 100),
+            (22, 0, 0, 0),
             (stats.GetProperty("physicalDamage").GetInt32(), stats.GetProperty("magicDamage").GetInt32(), stats.GetProperty("physicalArmor").GetInt32(),
-                stats.GetProperty("magicArmor").GetInt32(), stats.GetProperty("hit").GetInt32(), stats.GetProperty("evasion").GetInt32()));
+                stats.GetProperty("magicArmor").GetInt32()));
+        Assert.All(
+            new[] { "hit", "evasion", "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance" },
+            name => Assert.Equal(100, stats.GetProperty(name).GetInt32()));
         Assert.DoesNotContain(new[] { "attack", "magicAttack", "defense", "magicDefense" }, name => stats.TryGetProperty(name, out _));
     }
 

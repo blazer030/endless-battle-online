@@ -267,7 +267,8 @@ export const bagLayout = (stageHeight: number) => ({
 
 export type Gem = "red" | "purple" | "blue" | "white" | "green" | "yellow"
 
-const gemOf: Record<keyof StatBonus, Gem> = {
+// 寶石顏色只看九項基本加成，戰鬥值不影響
+const gemOf = {
   attack: "red",
   strength: "red",
   magicAttack: "purple",
@@ -277,11 +278,15 @@ const gemOf: Record<keyof StatBonus, Gem> = {
   agility: "green",
   spirit: "green",
   maxHealthPoints: "yellow",
-}
+} as const satisfies Partial<Record<keyof StatBonus, Gem>>
+
+type GemStat = keyof typeof gemOf
 
 // 孔裡寶石的顏色：擲出的加成取數值最大的那項，同值照 bonusLabels 順序
 export const socketGem = (rolled: StatBonus): Gem => {
-  const [first, ...rest] = bonusLabels.map(({ key }) => key)
+  const [first, ...rest] = bonusLabels
+    .map(({ key }) => key)
+    .filter((key): key is GemStat => key in gemOf)
   const top = rest.reduce((best, key) => (rolled[key] > rolled[best] ? key : best), first)
   return gemOf[top]
 }

@@ -95,7 +95,9 @@ public static class CharacterEndpoints
             new StatsResponse(
                 total.Strength, total.Intelligence, total.Agility, total.Spirit,
                 derived.PhysicalDamage?.Maximum ?? 0, derived.MagicDamage?.Maximum ?? 0, derived.PhysicalArmor, derived.MagicArmor,
-                derived.Ratings.Hit, derived.Ratings.Evasion, derived.MaxHealthPoints, derived.MaxManaPoints),
+                derived.Ratings.Hit, derived.Ratings.Evasion, derived.Ratings.PhysicalCritical, derived.Ratings.MagicCritical,
+                derived.Ratings.PhysicalCriticalResistance, derived.Ratings.MagicCriticalResistance, derived.Ratings.MagicResistance,
+                derived.Ratings.StatusResistance, derived.MaxHealthPoints, derived.MaxManaPoints),
             new BaseStatsResponse(bare.Strength, bare.Intelligence, bare.Agility, bare.Spirit),
             character.BaseMaxHealthPoints,
             character.BaseMaxManaPoints,

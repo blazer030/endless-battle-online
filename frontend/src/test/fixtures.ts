@@ -40,6 +40,12 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
     magicArmor: 10,
     hit: 11,
     evasion: 11,
+    physicalCritical: 0,
+    magicCritical: 0,
+    physicalCriticalResistance: 0,
+    magicCriticalResistance: 0,
+    magicResistance: 0,
+    statusResistance: 0,
     maxHealthPoints: 325,
     maxManaPoints: 88,
   },
@@ -195,6 +201,14 @@ export const emptyBonus: StatBonus = {
   defense: 0,
   magicDefense: 0,
   maxHealthPoints: 0,
+  hit: 0,
+  evasion: 0,
+  physicalCritical: 0,
+  magicCritical: 0,
+  physicalCriticalResistance: 0,
+  magicCriticalResistance: 0,
+  magicResistance: 0,
+  statusResistance: 0,
 }
 
 export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem => ({
@@ -247,6 +261,7 @@ export const makeInventory = (
       physicalMultiplier: 1,
       magicMultiplier: 0,
     },
+    ratingPerStat: 10,
     ...overrides,
   })
 
