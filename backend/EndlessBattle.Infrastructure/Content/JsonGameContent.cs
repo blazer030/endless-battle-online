@@ -586,9 +586,9 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"怪物 {monster.Id} 的 stability 必須在 {MinimumStability}～{MaximumStability}");
         }
 
-        if (monster.ArmorPenetration is < 0 or > MaximumPercent)
+        if (monster.ArmorPenetration is < 0)
         {
-            throw new GameContentException($"怪物 {monster.Id} 的 armorPenetration 必須在 0～{MaximumPercent}");
+            throw new GameContentException($"怪物 {monster.Id} 的 armorPenetration 不可為負");
         }
 
         int?[] ratings =

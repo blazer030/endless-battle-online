@@ -314,11 +314,21 @@ public class JsonGameContentTests
         Assert.Equal(((int?)null, (int?)null, (int?)null, (int?)null), (other.Hit, other.Evasion, other.Stability, other.ArmorPenetration));
     }
 
+    // 規格「Monsters use the same formulas with their content values」：穿甲是扣掉的護甲值，不設上限
+    [Fact]
+    public void Load_AcceptsArmorPenetrationAboveOneHundred()
+    {
+        var monster = ValidMonster.Replace("\"placeId\": 0", "\"placeId\": 0, \"armorPenetration\": 300");
+
+        var content = LoadMonsters($$"""{ "monsters": [{{monster}}] }""");
+
+        Assert.Equal(300, content.GetMonster("sprite").ArmorPenetration);
+    }
+
     [Theory]
     [InlineData("\"stability\": 0")]
     [InlineData("\"stability\": 101")]
     [InlineData("\"armorPenetration\": -1")]
-    [InlineData("\"armorPenetration\": 101")]
     [InlineData("\"magicResistance\": -1")]
     [InlineData("\"hit\": -1")]
     public void Load_RejectsOutOfRangeMonsterCombatFields(string field)

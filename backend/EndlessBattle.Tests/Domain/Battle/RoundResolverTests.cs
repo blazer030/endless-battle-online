@@ -100,17 +100,17 @@ public class RoundResolverTests
         Assert.Equal(0, random.Consumed);
     }
 
-    // 減傷前乘屬性、加追加傷害，再用護甲減傷（穿甲先打折護甲）
+    // 減傷前乘屬性、加追加傷害，再用護甲減傷（穿甲先從護甲扣掉）
     [Fact]
     public void Part_AppliesElementAndBonusBeforeArmor()
     {
-        var attacker = Fighter(physical: new DamageRange(100, 100)) with { Element = 1, ArmorPenetration = 50 };
+        var attacker = Fighter(physical: new DamageRange(100, 100)) with { Element = 1, ArmorPenetration = 150 };
         var defender = Fighter(physicalArmor: 300) with { Element = 2 };
 
         var result = RoundResolver.Strike(attacker, defender, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.99, 0.0),
             new BattleModifiers(PhysicalBonusDamage: 30));
 
-        // 100×1.2＋30＝150；護甲 300×50%＝150 → 減傷 50% → 75
+        // 100×1.2＋30＝150；護甲 300−150＝150 → 減傷 50% → 75
         Assert.Equal(75, result.Damage);
         Assert.Equal(1.2, result.ElementMultiplier);
     }

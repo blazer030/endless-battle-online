@@ -45,7 +45,7 @@ const optionalCombatFields: readonly (readonly [
   ["hit", "命中", 0],
   ["evasion", "迴避", 0],
   ["stability", "穩定度", 1, 100],
-  ["armorPenetration", "穿甲", 0, 100],
+  ["armorPenetration", "穿甲", 0],
   ["physicalCritical", "物理暴擊", 0],
   ["magicCritical", "魔法暴擊", 0],
   ["physicalCriticalResistance", "物理暴擊抵抗", 0],

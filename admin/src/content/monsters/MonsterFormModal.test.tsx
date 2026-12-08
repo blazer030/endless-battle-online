@@ -107,6 +107,18 @@ describe("MonsterFormModal", () => {
     expect("evasion" in lastBody(calls, "PUT")).toBe(false)
   })
 
+  // 規格「Monsters use the same formulas with their content values」：穿甲不設上限
+  it("MonsterForm_SavesArmorPenetrationAboveOneHundred", async () => {
+    const calls = renderMonsters()
+    const dialog = await openEdit()
+
+    await setNumber(dialog, "穿甲", "300")
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect(lastBody(calls, "PUT").armorPenetration).toBe(300)
+  })
+
   it("saves the new level, closes the dialog and shows it in the list", async () => {
     let saved = monsterDto()
     const calls = renderMonsters({
