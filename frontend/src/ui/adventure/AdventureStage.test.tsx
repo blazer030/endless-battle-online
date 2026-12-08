@@ -587,6 +587,41 @@ describe("AdventureStage", () => {
     expect(screen.getByText("30")).toBeInTheDocument()
   })
 
+  // 規格「Damage colours」：頭上的跳字直接寫數字、不加千分位，寵物的一樣
+  it("DamageNumbers_WriteDamageWithoutSeparators", () => {
+    renderStage()
+    act(() =>
+      play([
+        encounter({
+          monsterHealthPoints: 9000,
+          monsterMaxHealthPoints: 9000,
+          petName: "飛兔",
+          petMonsterId: "monster-9",
+          petGuard: 42,
+        }),
+      ]),
+    )
+
+    act(() =>
+      play([
+        attack({ damage: 1234, targetHealthPointsAfter: 7766 }),
+        {
+          type: "petAttack",
+          atSeconds: 1,
+          petName: "飛兔",
+          kind: "Physical",
+          hit: true,
+          critical: false,
+          damage: 5678,
+          targetHealthPointsAfter: 2088,
+        },
+      ]),
+    )
+
+    expect(screen.getByText("1234")).toBeInTheDocument()
+    expect(screen.getByText("5678")).toBeInTheDocument()
+  })
+
   // 規格 NPC without a message
   it("AdventureStage_ShowsTheNpcPlateWithoutABubble_WhenItHasNoMessage", () => {
     renderStage()

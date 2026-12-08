@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react"
-import { formatNumber } from "../../game/format"
 import type { DamageLine } from "../../game/stageModel"
 import {
   DamageCycleMilliseconds,
@@ -75,7 +74,7 @@ const Motes = ({ target, dense, delay }: { target: Target; dense: boolean; delay
   </div>
 )
 
-// 受擊方頭上的傷害數字：由上到下物理、魔法，每行晚一點；沒中的物理寫 MISS，數字旁不加任何字
+// 受擊方頭上的傷害數字：由上到下物理、魔法，每行晚一點；沒中的物理寫 MISS，數字不加千分位、旁邊不加任何字
 export const DamageNumbers = ({
   target,
   lines,
@@ -96,7 +95,7 @@ export const DamageNumbers = ({
             className={lineClass(line)}
             style={{ "--adventure-damage-line-delay": `${lineDelay(index)}ms` } as CSSProperties}
           >
-            {line.missed ? "MISS" : formatNumber(line.damage)}
+            {line.missed ? "MISS" : line.damage}
           </span>
         ))}
       </div>
