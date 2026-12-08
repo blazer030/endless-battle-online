@@ -5,7 +5,6 @@ using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Items;
-using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Jobs;
@@ -32,7 +31,7 @@ public static class CharacterEndpoints
         });
 
         characters.MapGet("/me/stat-breakdown", async (ClaimsPrincipal user, CharacterService service, CancellationToken cancellationToken) =>
-            TypedResults.Ok(ToResponse(await service.GetStatBreakdownAsync(user.GetAccountId(), cancellationToken))));
+            TypedResults.Ok(StatBreakdownResponse.From(await service.GetStatBreakdownAsync(user.GetAccountId(), cancellationToken))));
 
         characters.MapGet("/me/buffs", async (ClaimsPrincipal user, CharacterService service, CancellationToken cancellationToken) =>
         {
@@ -121,21 +120,6 @@ public static class CharacterEndpoints
                 character.Settings.RestManaPointsPercent,
                 character.Settings.EscapeHealthPointsPercent));
     }
-
-    private static StatBreakdownResponse ToResponse(StatBreakdown breakdown) => new(
-        breakdown.Values.Select(value => new StatBreakdownValueResponse(
-            value.Target, value.Terms.Select(ToResponse).ToList(), value.Base, value.Equipment,
-            value.JobFlat, value.ProficiencyFlat, value.Subtotal, value.JobPercent, value.ProficiencyPercent, value.Value, value.Floored)).ToList(),
-        ToResponse(breakdown.PhysicalDamage),
-        ToResponse(breakdown.MagicDamage));
-
-    private static DamageBreakdownResponse? ToResponse(DamageBreakdown? damage) => damage is null
-        ? null
-        : new DamageBreakdownResponse(
-            damage.Terms.Select(ToResponse).ToList(),
-            damage.BaseDamage, damage.Multiplier, damage.EquipmentAttack, damage.Maximum, damage.Stability, damage.Minimum);
-
-    private static DamageTermResponse ToResponse(DamageTerm term) => new(BaseStatCode.Of(term.Stat), term.Value, term.Weight, term.Product);
 
     public static BuffResponse ToResponse(BuffView buff) =>
         new(buff.Kind, buff.Multiplier, buff.StartsAt, buff.EndsAt, buff.ItemId, buff.ItemName);

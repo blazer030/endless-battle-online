@@ -2,6 +2,7 @@ using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
@@ -325,7 +326,15 @@ public sealed record JobOptionResponse(
 
 // 能力明細：Values 照力量、智力、敏捷、精神、八個戰鬥值、物理護甲、魔法護甲；職業不打的那種傷害為 null
 public sealed record StatBreakdownResponse(
-    IReadOnlyList<StatBreakdownValueResponse> Values, DamageBreakdownResponse? PhysicalDamage, DamageBreakdownResponse? MagicDamage);
+    IReadOnlyList<StatBreakdownValueResponse> Values, DamageBreakdownResponse? PhysicalDamage, DamageBreakdownResponse? MagicDamage)
+{
+    public static StatBreakdownResponse From(StatBreakdown breakdown) => new(
+        breakdown.Values.Select(value => new StatBreakdownValueResponse(
+            value.Target, value.Terms.Select(DamageTermResponse.From).ToList(), value.Base, value.Equipment,
+            value.JobFlat, value.ProficiencyFlat, value.Subtotal, value.JobPercent, value.ProficiencyPercent, value.Value, value.Floored)).ToList(),
+        DamageBreakdownResponse.From(breakdown.PhysicalDamage),
+        DamageBreakdownResponse.From(breakdown.MagicDamage));
+}
 
 // Terms 是戰鬥值與護甲的能力×權重（只列權重大於 0 的，照力量、智力、敏捷、精神；能力是空的）；
 // Base 是自己的能力，戰鬥值與護甲是 Terms 乘積的和四捨五入；
@@ -345,10 +354,20 @@ public sealed record StatBreakdownValueResponse(
 
 // BaseDamage 是各項調整後能力×權重的和（不捨入）；Maximum、Minimum 是戰鬥用的傷害範圍
 public sealed record DamageBreakdownResponse(
-    IReadOnlyList<DamageTermResponse> Terms, double BaseDamage, double Multiplier, int EquipmentAttack, int Maximum, int Stability, int Minimum);
+    IReadOnlyList<DamageTermResponse> Terms, double BaseDamage, double Multiplier, int EquipmentAttack, int Maximum, int Stability, int Minimum)
+{
+    public static DamageBreakdownResponse? From(DamageBreakdown? damage) => damage is null
+        ? null
+        : new DamageBreakdownResponse(
+            damage.Terms.Select(DamageTermResponse.From).ToList(),
+            damage.BaseDamage, damage.Multiplier, damage.EquipmentAttack, damage.Maximum, damage.Stability, damage.Minimum);
+}
 
 // Product 是 Value×Weight（不捨入）；傷害各項的和是 BaseDamage，戰鬥值與護甲各項的和四捨五入是 Base
-public sealed record DamageTermResponse(string Stat, int Value, double Weight, double Product);
+public sealed record DamageTermResponse(string Stat, int Value, double Weight, double Product)
+{
+    public static DamageTermResponse From(DamageTerm term) => new(BaseStatCode.Of(term.Stat), term.Value, term.Weight, term.Product);
+}
 
 // 熟練度等級獎勵：Reached 是角色在這個職業的熟練度等級已達到 Level
 public sealed record JobLevelBonusResponse(int Level, JobBonusTarget Target, JobBonusKind Kind, int Value, bool Reached);
