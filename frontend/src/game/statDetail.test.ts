@@ -32,6 +32,7 @@ const zero = (target: JobBonusTarget): StatBreakdownValue => ({
   jobPercent: 0,
   proficiencyPercent: 0,
   value: 0,
+  floored: false,
 })
 
 const physical: DamageBreakdown = {
@@ -199,6 +200,52 @@ describe("statDetailSections", () => {
     expect(linesOf(breakdown, "精神")).toContain("小計　161")
     expect(linesOf(breakdown, "精神").at(-1)).toBe("161 × 90%　145")
     expect(linesOf(breakdown, "物理傷害")[0]).toBe("力量 430 × 1.2　516.4")
+  })
+
+  // 能力與戰鬥值算出來低於 0 時是 0（回應的 floored）：帳目寫到實際的小計，最後一行「最低 0」
+  it.each<[string, string, Partial<Record<JobBonusTarget, Partial<StatBreakdownValue>>>, string[]]>(
+    [
+      [
+        "沒有百分比",
+        "敏捷",
+        { Agility: { base: 171, equipment: -400, subtotal: -229, value: 0, floored: true } },
+        ["基礎　171", "裝備　−400", "小計　−229", "最低　0"],
+      ],
+      [
+        "有百分比",
+        "精神",
+        {
+          Spirit: {
+            base: 15,
+            equipment: -100,
+            subtotal: -85,
+            jobPercent: -10,
+            value: 0,
+            floored: true,
+          },
+        },
+        ["基礎　15", "裝備　−100", "小計　−85", "職業補正　−10%", "最低　0"],
+      ],
+      [
+        "戰鬥值只有一項",
+        "迴避",
+        {
+          Evasion: {
+            fromStat: "agility",
+            proficiencyFlat: -30,
+            subtotal: -30,
+            value: 0,
+            floored: true,
+          },
+        },
+        ["熟練度獎勵　−30", "小計　−30", "最低　0"],
+      ],
+    ],
+  )("壓到 0：%s", (_, name, overrides, expected) => {
+    const breakdown = breakdownWith(overrides)
+
+    expect(linesOf(breakdown, name)).toEqual(expected)
+    expect(rowNamed(allRows(breakdown), name).lines.at(-1)?.kind).toBe("result")
   })
 
   it("負的結果寫在列上也用減號", () => {

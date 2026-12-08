@@ -251,6 +251,7 @@ export const statBreakdown = StatBreakdownVo.create({
     jobPercent: 0,
     proficiencyPercent: 0,
     value: 0,
+    floored: false,
     ...(target === "Strength"
       ? { base: 340, equipment: 21, proficiencyFlat: 30, subtotal: 391, jobPercent: 10, value: 430 }
       : {}),

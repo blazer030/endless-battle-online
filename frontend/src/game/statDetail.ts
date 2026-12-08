@@ -87,11 +87,26 @@ const valueLines = (
     ...(entry.proficiencyFlat === 0 ? [] : [line("熟練度獎勵", signed(entry.proficiencyFlat))]),
   ]
   const percent = entry.jobPercent + entry.proficiencyPercent
-  if (entry.jobPercent === 0 && entry.proficiencyPercent === 0) {
+  const subtotal = entry.subtotal
+  const percentLines = [
+    ...(entry.jobPercent === 0 ? [] : [line("職業補正", signed(entry.jobPercent, "%"))]),
+    ...(entry.proficiencyPercent === 0
+      ? []
+      : [line("熟練度獎勵", signed(entry.proficiencyPercent, "%"))]),
+  ]
+  // 算出來低於 0 被當成 0：寫到實際的小計，最後一行「最低 0」
+  if (entry.floored) {
+    return [
+      ...items,
+      line("小計", plain(subtotal), "subtotal"),
+      ...percentLines,
+      line("最低", plain(entry.value), "result"),
+    ]
+  }
+  if (percentLines.length === 0) {
     if (items.length === 0) return [line("基礎", "0")]
     return items.length === 1 ? items : [...items, line("合計", plain(entry.value), "total")]
   }
-  const subtotal = entry.subtotal
   const formula =
     subtotal < 0
       ? `${plain(subtotal)} ＋ ${formatNumber(-subtotal)} × ${plain(percent)}%`
@@ -99,10 +114,7 @@ const valueLines = (
   return [
     ...items,
     line("小計", plain(subtotal), "subtotal"),
-    ...(entry.jobPercent === 0 ? [] : [line("職業補正", signed(entry.jobPercent, "%"))]),
-    ...(entry.proficiencyPercent === 0
-      ? []
-      : [line("熟練度獎勵", signed(entry.proficiencyPercent, "%"))]),
+    ...percentLines,
     line("", plain(entry.value), "result", formula),
   ]
 }

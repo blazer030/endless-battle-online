@@ -133,6 +133,7 @@ test("StatBreakdownConverter_ConvertsTheWholeResponse", () => {
     jobPercent: 10,
     proficiencyPercent: 0,
     value: 430,
+    floored: false,
   }
   const hit = {
     ...strength,

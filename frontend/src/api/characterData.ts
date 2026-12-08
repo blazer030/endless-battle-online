@@ -14,6 +14,7 @@ import {
 } from "../game/statBreakdown"
 import {
   parseArray,
+  parseBoolean,
   parseNullableNumber,
   parseNullableString,
   parseNumber,
@@ -148,6 +149,7 @@ const toStatBreakdownValue = (value: unknown, path: string): StatBreakdownValue 
     jobPercent: parseNumber(dto.jobPercent, `${path}.jobPercent`),
     proficiencyPercent: parseNumber(dto.proficiencyPercent, `${path}.proficiencyPercent`),
     value: parseNumber(dto.value, `${path}.value`),
+    floored: parseBoolean(dto.floored, `${path}.floored`),
   }
 }
 
