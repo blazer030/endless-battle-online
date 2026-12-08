@@ -2,13 +2,19 @@
 
 ### Requirement: Skills and buffs can push armor below zero
 
-A flat change to physical or magic armor from a skill SHALL be added without a floor, so armor MAY end below 0. A percent change to armor from a skill, an elixir or a lodging buff SHALL add the armor's magnitude × the percent change to the armor, so that an increase always raises it and a decrease always lowers it, also when the armor is negative. Agility and spirit changed by skills SHALL still be at least 0.
+A flat change to physical or magic armor from a skill SHALL be added without a floor, so armor MAY end below 0. A percent change to armor from a skill, an elixir or a lodging buff SHALL add the armor's magnitude × the percent change to the armor, so that an increase always raises it and a decrease always lowers it, also when the armor is negative. Agility and spirit changed by skills SHALL still be at least 0. Bonus damage that scales with the caster's physical armor SHALL use the armor as it is, so a caster with negative armor adds a negative amount to that part's damage before armor; the damage after armor SHALL still be at least 1 for a part that hit.
 
 #### Scenario: A flat reduction goes below zero
 
 - **GIVEN** a defender with physical armor 100 under a skill effect of physical armor −300
 - **WHEN** a physical part of 200 hits it with no armor penetration
 - **THEN** its physical armor is −200 and the damage after armor is 300
+
+#### Scenario: Bonus damage scaled by negative armor lowers the hit
+
+- **GIVEN** a caster with physical armor −500 whose skill adds bonus physical damage of 12% of its physical armor
+- **WHEN** its physical part of 200 hits
+- **THEN** the bonus is −60 and the part's damage before armor is 140
 
 ##### Example: percent changes on negative armor
 
