@@ -120,8 +120,8 @@ public static class WogBattle
             var playerState = monsterCaster.Current.ApplyToOpponent(playerCaster.Current.ApplyToCaster(player));
             var monsterState = playerCaster.Current.ApplyToOpponent(monsterCaster.Current.ApplyToCaster(monster));
             return target == CombatSide.Player
-                ? CombatFormulas.StatusResistance(playerState.Spirit, monsterState.Spirit)
-                : CombatFormulas.StatusResistance(monsterState.Spirit, playerState.Spirit);
+                ? CombatFormulas.StatusResistance(playerState.StatusResistance, monsterState.SpiritRating)
+                : CombatFormulas.StatusResistance(monsterState.StatusResistance, playerState.SpiritRating);
         }
 
         bool Escapes()
@@ -142,7 +142,7 @@ public static class WogBattle
         bool PlayerStrike()
         {
             if (monsterModifiers.StunChance > 0
-                && CombatFormulas.Roll(CombatFormulas.Resist(monsterModifiers.StunChance, CombatFormulas.StatusResistance(fighter.Spirit, opponent.Spirit)), random))
+                && CombatFormulas.Roll(CombatFormulas.Resist(monsterModifiers.StunChance, CombatFormulas.StatusResistance(fighter.StatusResistance, opponent.SpiritRating)), random))
             {
                 events.Add(new AttackEvent(Act(), CombatSide.Player, [], Damage: 0, ElementMultiplier: 1.0, monsterHealthPoints, Stunned: true));
                 return false;
@@ -179,7 +179,7 @@ public static class WogBattle
         bool MonsterStrike()
         {
             if (playerModifiers.StunChance > 0
-                && CombatFormulas.Roll(CombatFormulas.Resist(playerModifiers.StunChance, CombatFormulas.StatusResistance(opponent.Spirit, fighter.Spirit)), random))
+                && CombatFormulas.Roll(CombatFormulas.Resist(playerModifiers.StunChance, CombatFormulas.StatusResistance(opponent.StatusResistance, fighter.SpiritRating)), random))
             {
                 events.Add(new AttackEvent(Act(), CombatSide.Monster, [], Damage: 0, ElementMultiplier: 1.0, playerHealthPoints, Stunned: true));
                 return false;

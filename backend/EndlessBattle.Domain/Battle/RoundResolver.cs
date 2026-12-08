@@ -97,15 +97,15 @@ public static class RoundResolver
         }
 
         var criticalChance = physical
-            ? CombatFormulas.CriticalChance(attacker.Agility, defender.Agility, attackerSkills.CriticalChanceFor(kind))
-            : CombatFormulas.CriticalChance(attacker.Spirit, defender.Spirit, attackerSkills.CriticalChanceFor(kind));
+            ? CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, attackerSkills.CriticalChanceFor(kind))
+            : CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(kind));
         var critical = CombatFormulas.Roll(criticalChance, random);
         var range = (physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0);
         var rolled = CombatFormulas.RollPart(range, kind, critical, attackerSkills.CriticalDamageFor(kind), random);
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
         var damage = CombatFormulas.Mitigate(beforeArmor, physical ? defender.PhysicalArmor : defender.MagicArmor, attacker.ArmorPenetration);
 
-        var resisted = !physical && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.Spirit, attacker.Spirit), random);
+        var resisted = !physical && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.SpiritRating), random);
         if (resisted)
         {
             damage = CombatFormulas.ResistMagic(damage);

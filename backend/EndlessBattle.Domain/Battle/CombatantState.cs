@@ -20,14 +20,29 @@ public sealed record CombatantState(
     int Intelligence,
     int Level = 0)
 {
-    // 怪物資料可以直接填命中、迴避；沒填時（以及玩家）就是敏捷，技能改了敏捷也跟著變
+    // 八個戰鬥值：怪物資料可以直接填命中、迴避；沒填時（以及玩家）是能力×係數，技能改了敏捷、精神也跟著變
     public int? FixedHit { get; init; }
 
     public int? FixedEvasion { get; init; }
 
-    public int Hit => FixedHit ?? Agility;
+    public int Hit => FixedHit ?? CombatFormulas.RatingOf(Agility);
 
-    public int Evasion => FixedEvasion ?? Agility;
+    public int Evasion => FixedEvasion ?? CombatFormulas.RatingOf(Agility);
+
+    public int PhysicalCritical => CombatFormulas.RatingOf(Agility);
+
+    public int PhysicalCriticalResistance => CombatFormulas.RatingOf(Agility);
+
+    public int MagicCritical => CombatFormulas.RatingOf(Spirit);
+
+    public int MagicCriticalResistance => CombatFormulas.RatingOf(Spirit);
+
+    public int MagicResistance => CombatFormulas.RatingOf(Spirit);
+
+    public int StatusResistance => CombatFormulas.RatingOf(Spirit);
+
+    // 攻方那一邊的精神值：只用在魔法抵抗與異常狀態抵抗的分母，裝備與怪物資料都不能加
+    public int SpiritRating => CombatFormulas.RatingOf(Spirit);
 
     public int ArmorPenetration { get; init; }
 

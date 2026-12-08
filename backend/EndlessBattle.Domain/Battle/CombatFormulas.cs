@@ -45,6 +45,9 @@ public static class CombatFormulas
     public const double MagicResistanceScale = 40;
     public const double ResistedMagicDamage = 0.5;
 
+    // 戰鬥值的係數：能力×10＋裝備；八個值與攻方的精神值共用
+    public const int RatingPerStat = 10;
+
     public static DamageProfile Damage(BaseStats effectiveStats, JobDamage job, int physicalAttack, int magicAttack)
     {
         var weights = job.Weights;
@@ -80,11 +83,14 @@ public static class CombatFormulas
         return Math.Max(1, Round(damage * (1 - reduction)));
     }
 
+    // 由能力算出來的值＝能力×係數；能力小於 1 先當 1，讓比例跟只比能力時一樣
+    public static int RatingOf(int stat) => AtLeastOne(stat) * RatingPerStat;
+
     // 命中率（%）＝命中值×125÷（命中值＋迴避值×0.3）＋技能百分點，夾在 20～100；只用在物理那一份
-    public static double HitChance(int hitValue, int evasionValue, double skillPoints)
+    public static double HitChance(int hitRating, int evasionRating, double skillPoints)
     {
-        double hit = AtLeastOne(hitValue);
-        double evasion = AtLeastOne(evasionValue);
+        double hit = AtLeastOne(hitRating);
+        double evasion = AtLeastOne(evasionRating);
         var chance = hit * HitScale / (hit + evasion * EvasionWeight) + skillPoints;
         return Math.Clamp(chance, MinimumHitChance, MaximumHitChance);
     }
@@ -92,9 +98,9 @@ public static class CombatFormulas
     // 機率是百分比的小數，不先取整
     public static bool Roll(double chance, IRandomSource random) => random.NextDouble() * 100 < chance;
 
-    // 暴擊率（%）＝5＋自己÷（自己＋對手）×30＋技能百分點，上限 75；物理比敏捷、魔法比精神
-    public static double CriticalChance(int attackerStat, int defenderStat, double skillPoints) =>
-        Math.Min(MaximumCriticalChance, BaseCriticalChance + Ratio(attackerStat, defenderStat) * CriticalRatioScale + skillPoints);
+    // 暴擊率（%）＝5＋自己÷（自己＋對手）×30＋技能百分點，上限 75；比攻方的暴擊值與守方同一種的暴擊抵抗（寵物比雙方的敏捷＋精神）
+    public static double CriticalChance(int criticalRating, int criticalResistanceRating, double skillPoints) =>
+        Math.Min(MaximumCriticalChance, BaseCriticalChance + Ratio(criticalRating, criticalResistanceRating) * CriticalRatioScale + skillPoints);
 
     // 玩家先攻率（%）＝玩家敏捷²÷（玩家敏捷²＋怪物敏捷²），夾在 5～95
     public static double InitiativeChance(int playerAgility, int monsterAgility)
@@ -108,9 +114,9 @@ public static class CombatFormulas
     public static double EscapeChance(int playerAgility, int monsterAgility, double skillPoints) =>
         Math.Min(MaximumEscapeChance, BaseEscapeChance + Ratio(playerAgility, monsterAgility) * EscapeRatioScale + skillPoints);
 
-    // 異常狀態抵抗率（%）＝自己精神÷（自己＋對手精神）×60
-    public static double StatusResistance(int ownSpirit, int opponentSpirit) =>
-        Ratio(ownSpirit, opponentSpirit) * StatusResistanceScale;
+    // 異常狀態抵抗率（%）＝自己的異常狀態抵抗÷（自己的異常狀態抵抗＋對手的精神值）×60
+    public static double StatusResistance(int statusResistanceRating, int opponentSpiritRating) =>
+        Ratio(statusResistanceRating, opponentSpiritRating) * StatusResistanceScale;
 
     // 暈眩、封技的機率乘（1−抵抗率）
     public static double Resist(double chance, double resistance) => chance * (1 - resistance / 100);
@@ -119,9 +125,9 @@ public static class CombatFormulas
     public static int ResistDamage(int damage, double resistance) =>
         Math.Max(1, Round(damage * (1 - resistance / 100)));
 
-    // 魔法抵抗觸發率（%）＝防守方精神÷（防守方＋攻方精神）×40；跟異常狀態抵抗分開算
-    public static double MagicResistanceChance(int defenderSpirit, int attackerSpirit) =>
-        Ratio(defenderSpirit, attackerSpirit) * MagicResistanceScale;
+    // 魔法抵抗觸發率（%）＝守方的魔法抵抗÷（守方的魔法抵抗＋攻方的精神值）×40；跟異常狀態抵抗分開算
+    public static double MagicResistanceChance(int magicResistanceRating, int attackerSpiritRating) =>
+        Ratio(magicResistanceRating, attackerSpiritRating) * MagicResistanceScale;
 
     // 觸發時，那一份魔法傷害在減傷之後再乘 50%，至少 1
     public static int ResistMagic(int damage) => Math.Max(1, Round(damage * ResistedMagicDamage));
@@ -139,7 +145,7 @@ public static class CombatFormulas
     // 下限＝上限×穩定度
     public static DamageRange Range(int maximum, int stability) => new(Round(maximum * stability / 100.0), maximum);
 
-    // 比例裡的能力小於 1 時當 1（怪物的敏捷、精神可能是 0）
+    // 比例裡的值小於 1 時當 1（怪物的敏捷、精神可能是 0）
     private static int AtLeastOne(int value) => Math.Max(1, value);
 
     private static double Ratio(int own, int opponent)

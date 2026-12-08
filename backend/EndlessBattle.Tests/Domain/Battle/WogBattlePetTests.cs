@@ -20,9 +20,9 @@ public class WogBattlePetTests
     private static CombatantState Monster(int hp = 1000, int at = 0, int df = 0, int mdf = 0, int agi = 10, int au = 10) =>
         new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), MagicDamage: null, df, mdf, agi, au, Element: 0, Strength: at, Intelligence: 0);
 
-    // 對上測試雪精的數值：df 6、mdf 4、agi 9、au 6，另給迴避 100：敏捷 12 的玩家命中 12×125÷(12＋30) = 35.7，擲 0.99 落空；
-    // 怪物命中 9×125÷(9＋3.6) = 89.3，擲 0.99 也落空
-    private static CombatantState Sprite(int hp = 1000) => Monster(hp, at: 0, df: 6, mdf: 4, agi: 9, au: 6) with { FixedEvasion = 100 };
+    // 對上測試雪精的數值：df 6、mdf 4、agi 9、au 6，另給迴避 1000：敏捷 12 的玩家命中 120×125÷(120＋300) = 35.7，擲 0.99 落空；
+    // 怪物命中 90×125÷(90＋36) = 89.3，擲 0.99 也落空
+    private static CombatantState Sprite(int hp = 1000) => Monster(hp, at: 0, df: 6, mdf: 4, agi: 9, au: 6) with { FixedEvasion = 1000 };
 
     private static PetCombatant Pet(int guard = 500) => new(PetName, Attack: 30, Magic: 20, guard, Activation: 35);
 

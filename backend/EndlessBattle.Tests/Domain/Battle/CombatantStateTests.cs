@@ -19,7 +19,7 @@ public class CombatantStateTests
             CombatantState.From(monster));
     }
 
-    // 規格 Example「水妖」：沒有新欄位時穩定度 70、命中與迴避用敏捷
+    // 規格 Example「水妖」：沒有新欄位時穩定度 70、命中與迴避用敏捷×10
     [Fact]
     public void Monster_WaterSpiritUsesItsContentValues()
     {
@@ -30,7 +30,7 @@ public class CombatantStateTests
         Assert.Equal(new DamageRange(14, 20), state.PhysicalDamage);
         Assert.Equal(new DamageRange(18, 25), state.MagicDamage);
         Assert.Equal((5, 12), (state.PhysicalArmor, state.MagicArmor));
-        Assert.Equal((6, 6), (state.Hit, state.Evasion));
+        Assert.Equal((60, 60), (state.Hit, state.Evasion));
         Assert.Equal(0, state.ArmorPenetration);
     }
 
@@ -49,13 +49,13 @@ public class CombatantStateTests
         Assert.Equal((40, 30, 25), (state.Hit, state.Evasion, state.ArmorPenetration));
     }
 
-    // 玩家的命中、迴避就是敏捷，技能改了敏捷也跟著變
+    // 玩家的命中、迴避是敏捷×10，技能改了敏捷也跟著變
     [Fact]
     public void Player_HitAndEvasionFollowAgility()
     {
         var state = new CombatantState(100, 100, 10, 10, new DamageRange(1, 2), null, 0, 0, Agility: 30, Spirit: 5, Element: 0, Strength: 0, Intelligence: 0);
 
-        Assert.Equal((30, 30), (state.Hit, state.Evasion));
-        Assert.Equal((45, 45), ((state with { Agility = 45 }).Hit, (state with { Agility = 45 }).Evasion));
+        Assert.Equal((300, 300), (state.Hit, state.Evasion));
+        Assert.Equal((450, 450), ((state with { Agility = 45 }).Hit, (state with { Agility = 45 }).Evasion));
     }
 }
