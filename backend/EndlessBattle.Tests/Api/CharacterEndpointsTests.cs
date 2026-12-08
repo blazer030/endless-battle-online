@@ -488,6 +488,17 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, strength.GetProperty("fromStat").ValueKind);
         Assert.Equal(8, breakdown.GetProperty("physicalDamage").GetProperty("equipmentAttack").GetInt32());
         Assert.Equal("strength", breakdown.GetProperty("physicalDamage").GetProperty("terms")[0].GetProperty("stat").GetString());
+
+        // 小計＝自己＋裝備＋兩種固定值；每項傷害帶乘積，各項的和是 baseDamage；沒有被壓到 0 的值 floored 是 false
+        Assert.Equal(
+            strength.GetProperty("base").GetInt32() + 50 + 20,
+            strength.GetProperty("subtotal").GetInt32());
+        Assert.All(values, value => Assert.False(value.GetProperty("floored").GetBoolean()));
+        var physical = breakdown.GetProperty("physicalDamage");
+        Assert.Equal(
+            physical.GetProperty("baseDamage").GetDouble(),
+            physical.GetProperty("terms").EnumerateArray().Sum(term => term.GetProperty("product").GetDouble()),
+            9);
     }
 
     [Fact]

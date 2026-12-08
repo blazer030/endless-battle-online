@@ -247,15 +247,16 @@ export const statBreakdown = StatBreakdownVo.create({
     equipment: 0,
     jobFlat: 0,
     proficiencyFlat: 0,
+    subtotal: 0,
     jobPercent: 0,
     proficiencyPercent: 0,
     value: 0,
     ...(target === "Strength"
-      ? { base: 340, equipment: 21, proficiencyFlat: 30, jobPercent: 10, value: 430 }
+      ? { base: 340, equipment: 21, proficiencyFlat: 30, subtotal: 391, jobPercent: 10, value: 430 }
       : {}),
   })),
   physicalDamage: {
-    terms: [{ stat: "strength", value: 430, weight: 1.2 }],
+    terms: [{ stat: "strength", value: 430, weight: 1.2, product: 516 }],
     baseDamage: 516,
     multiplier: 1,
     equipmentAttack: 30,

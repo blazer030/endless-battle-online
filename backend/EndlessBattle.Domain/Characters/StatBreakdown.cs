@@ -50,15 +50,16 @@ public sealed record StatBreakdown(IReadOnlyList<StatBreakdownValue> Values, Dam
     {
         var adjustment = JobBonusRules.Adjust(baseValue + equipment, target, job.Bonuses, levelBonuses);
         return new StatBreakdownValue(
-            target, fromStat, baseValue, equipment,
-            adjustment.JobFlat, adjustment.ProficiencyFlat, adjustment.JobPercent, adjustment.ProficiencyPercent, adjustment.Result);
+            target, fromStat, baseValue, equipment, adjustment.JobFlat, adjustment.ProficiencyFlat, adjustment.Subtotal,
+            adjustment.JobPercent, adjustment.ProficiencyPercent, adjustment.Result, adjustment.Floored);
     }
 
     private static DamageBreakdown? ToDamage(DamageProfile damage, DamageRange? range, double multiplier, int equipmentAttack, int stability) =>
         range is null ? null : new DamageBreakdown(damage.Terms, damage.Base, multiplier, equipmentAttack, range.Maximum, stability, range.Minimum);
 }
 
-// Base：能力是自己的點數、戰鬥值是調整後的敏捷或精神×係數、護甲是 0；FromStat 只有戰鬥值有；Value 是最後的值
+// Base：能力是自己的點數、戰鬥值是調整後的敏捷或精神×係數、護甲是 0；FromStat 只有戰鬥值有；
+// Subtotal 是 Base＋Equipment＋兩種固定值；Value 是最後的值；Floored 是算出來低於 0、Value 當成 0（護甲不會）
 public sealed record StatBreakdownValue(
     JobBonusTarget Target,
     BaseStat? FromStat,
@@ -66,9 +67,11 @@ public sealed record StatBreakdownValue(
     int Equipment,
     int JobFlat,
     int ProficiencyFlat,
+    int Subtotal,
     int JobPercent,
     int ProficiencyPercent,
-    int Value);
+    int Value,
+    bool Floored);
 
 // BaseDamage 是各項能力×權重的和（不捨入）；Maximum、Minimum 是戰鬥用的傷害範圍
 public sealed record DamageBreakdown(

@@ -28,14 +28,30 @@ public class StatBreakdownTests
     [Fact]
     public void Breakdown_BaseStatWithEveryKindOfContribution() =>
         Assert.Equal(
-            new StatBreakdownValue(JobBonusTarget.Strength, null, Base: 340, Equipment: 21, JobFlat: 0, ProficiencyFlat: 30, JobPercent: 10, ProficiencyPercent: 0, Value: 430),
+            new StatBreakdownValue(JobBonusTarget.Strength, null, Base: 340, Equipment: 21, JobFlat: 0, ProficiencyFlat: 30, Subtotal: 391, JobPercent: 10, ProficiencyPercent: 0, Value: 430, Floored: false),
             FighterBreakdown().Values[0]);
 
     [Fact]
     public void Breakdown_BattleRatingNamesTheStatItComesFrom() =>
         Assert.Equal(
-            new StatBreakdownValue(JobBonusTarget.Hit, BaseStat.Agility, Base: 1710, Equipment: 0, JobFlat: 0, ProficiencyFlat: 0, JobPercent: 0, ProficiencyPercent: 0, Value: 1710),
+            new StatBreakdownValue(JobBonusTarget.Hit, BaseStat.Agility, Base: 1710, Equipment: 0, JobFlat: 0, ProficiencyFlat: 0, Subtotal: 1710, JobPercent: 0, ProficiencyPercent: 0, Value: 1710, Floored: false),
             FighterBreakdown().Values.Single(value => value.Target == JobBonusTarget.Hit));
+
+    // 能力或戰鬥值算出來低於 0 時結果是 0、Floored 為 true，小計照實際的和；護甲可以是負的，不算 Floored：
+    // 敏捷 171＋裝備 −400＝−229 → 0；迴避 0（敏捷 0×10）＋等級獎勵 −30 → 0；物理護甲 −20 照舊
+    [Fact]
+    public void Breakdown_FlagsValuesFlooredAtZero()
+    {
+        var equipment = new EquipmentBonus(StatBonus.Zero with { Agility = -400, Defense = -20 });
+
+        var values = StatBreakdown.From(Fighter, Warrior, [new(JobBonusTarget.Evasion, JobBonusKind.Flat, -30)], equipment).Values
+            .ToDictionary(value => value.Target);
+
+        Assert.Equal((-229, 0, true), (values[JobBonusTarget.Agility].Subtotal, values[JobBonusTarget.Agility].Value, values[JobBonusTarget.Agility].Floored));
+        Assert.Equal((-30, 0, true), (values[JobBonusTarget.Evasion].Subtotal, values[JobBonusTarget.Evasion].Value, values[JobBonusTarget.Evasion].Floored));
+        Assert.Equal((-20, -20, false), (values[JobBonusTarget.PhysicalArmor].Subtotal, values[JobBonusTarget.PhysicalArmor].Value, values[JobBonusTarget.PhysicalArmor].Floored));
+        Assert.False(values[JobBonusTarget.Hit].Floored);
+    }
 
     // 14 筆照能力、戰鬥值、護甲的順序；精神類的戰鬥值看精神，護甲沒有來源能力
     [Fact]
@@ -65,6 +81,7 @@ public class StatBreakdownTests
         var physical = breakdown.PhysicalDamage!;
         Assert.Equal([new DamageTerm(BaseStat.Strength, 430, 1.2), new DamageTerm(BaseStat.Agility, 171, 0.4)], physical.Terms);
         Assert.Equal(584.4, physical.BaseDamage, 9);
+        Assert.Equal([516.0, 68.4], physical.Terms.Select(term => Math.Round(term.Product, 9)));
         Assert.Equal((1.0, 30, 760, 75, 570), (physical.Multiplier, physical.EquipmentAttack, physical.Maximum, physical.Stability, physical.Minimum));
         Assert.Null(breakdown.MagicDamage);
     }

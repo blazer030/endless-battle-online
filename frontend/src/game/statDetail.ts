@@ -3,8 +3,8 @@ import { jobBonusLabels, type JobBonusTarget } from "./jobBonus"
 import type { DamageBreakdown, StatBreakdownValue, StatBreakdownVo } from "./statBreakdown"
 import { statLabel } from "./stats"
 
-// 能力明細頁（規格 character-screen「Stat detail page」）：數字都照 stat-breakdown 回應，前端只組字串；
-// 小計是固定值各項的和，只用來寫帳目
+// 能力明細頁（規格 character-screen「Stat detail page」）：數字都照 stat-breakdown 回應（含小計與傷害各項的乘積），
+// 前端只組字串、不重算
 export type StatDetailLine = {
   readonly label: string
   // 算式（「391 × 110%」「584.4 × 130%」），沒有時為 null
@@ -91,7 +91,7 @@ const valueLines = (
     if (items.length === 0) return [line("基礎", "0")]
     return items.length === 1 ? items : [...items, line("合計", plain(entry.value), "total")]
   }
-  const subtotal = entry.base + entry.equipment + entry.jobFlat + entry.proficiencyFlat
+  const subtotal = entry.subtotal
   const formula =
     subtotal < 0
       ? `${plain(subtotal)} ＋ ${formatNumber(-subtotal)} × ${plain(percent)}%`
@@ -126,7 +126,7 @@ const damageRow = (
       ...damage.terms.map((term) =>
         line(
           statLabel(term.stat),
-          oneDecimal(term.value * term.weight),
+          oneDecimal(term.product),
           "item",
           `${formatNumber(term.value)} × ${term.weight}`,
         ),

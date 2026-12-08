@@ -2540,6 +2540,8 @@ export interface components {
             value: number;
             /** Format: double */
             weight: number;
+            /** Format: double */
+            product: number;
         };
         DamageWeightsResponse: {
             /** Format: double */
@@ -3569,11 +3571,14 @@ export interface components {
             /** Format: int32 */
             proficiencyFlat: number;
             /** Format: int32 */
+            subtotal: number;
+            /** Format: int32 */
             jobPercent: number;
             /** Format: int32 */
             proficiencyPercent: number;
             /** Format: int32 */
             value: number;
+            floored: boolean;
         };
         StatsResponse: {
             /** Format: int32 */

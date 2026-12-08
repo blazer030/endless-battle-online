@@ -2920,7 +2920,8 @@
         "required": [
           "stat",
           "value",
-          "weight"
+          "weight",
+          "product"
         ],
         "type": "object",
         "properties": {
@@ -2932,6 +2933,10 @@
             "format": "int32"
           },
           "weight": {
+            "type": "number",
+            "format": "double"
+          },
+          "product": {
             "type": "number",
             "format": "double"
           }
@@ -6817,9 +6822,11 @@
           "equipment",
           "jobFlat",
           "proficiencyFlat",
+          "subtotal",
           "jobPercent",
           "proficiencyPercent",
-          "value"
+          "value",
+          "floored"
         ],
         "type": "object",
         "properties": {
@@ -6848,6 +6855,10 @@
             "type": "integer",
             "format": "int32"
           },
+          "subtotal": {
+            "type": "integer",
+            "format": "int32"
+          },
           "jobPercent": {
             "type": "integer",
             "format": "int32"
@@ -6859,6 +6870,9 @@
           "value": {
             "type": "integer",
             "format": "int32"
+          },
+          "floored": {
+            "type": "boolean"
           }
         }
       },

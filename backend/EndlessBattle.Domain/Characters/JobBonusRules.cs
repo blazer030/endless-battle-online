@@ -18,7 +18,8 @@ public static class JobBonusRules
         var (proficiencyFlat, proficiencyPercent) = Sum(levelBonuses, target);
         var adjusted = ApplyPercent(value + jobFlat + proficiencyFlat, jobPercent + proficiencyPercent);
         // 護甲可以是負的（負護甲讓這一擊增傷）；能力與戰鬥值低於 0 當 0，有沒有那一項補正都一樣
-        return new(value, jobFlat, proficiencyFlat, jobPercent, proficiencyPercent, IsArmor(target) ? adjusted : Math.Max(0, adjusted));
+        var floored = !IsArmor(target) && adjusted < 0;
+        return new(value, jobFlat, proficiencyFlat, jobPercent, proficiencyPercent, floored ? 0 : adjusted, floored);
     }
 
     private static (int Flat, int Percent) Sum(IReadOnlyList<JobBonus> bonuses, JobBonusTarget target)
@@ -53,5 +54,9 @@ public static class JobBonusRules
         Apply(ratings.StatusResistance, JobBonusTarget.StatusResistance, jobBonuses, levelBonuses));
 }
 
-// Value 是套補正前的值；Result 是套完的值（同 JobBonusRules.Apply）
-public sealed record JobBonusAdjustment(int Value, int JobFlat, int ProficiencyFlat, int JobPercent, int ProficiencyPercent, int Result);
+// Value 是套補正前的值；Subtotal 是固定值都加上後、套百分比前的值；Result 是套完的值（同 JobBonusRules.Apply）；
+// Floored 是能力或戰鬥值算出來低於 0、Result 被當成 0
+public sealed record JobBonusAdjustment(int Value, int JobFlat, int ProficiencyFlat, int JobPercent, int ProficiencyPercent, int Result, bool Floored)
+{
+    public int Subtotal => Value + JobFlat + ProficiencyFlat;
+}

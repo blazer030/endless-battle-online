@@ -28,6 +28,7 @@ const zero = (target: JobBonusTarget): StatBreakdownValue => ({
   equipment: 0,
   jobFlat: 0,
   proficiencyFlat: 0,
+  subtotal: 0,
   jobPercent: 0,
   proficiencyPercent: 0,
   value: 0,
@@ -35,8 +36,8 @@ const zero = (target: JobBonusTarget): StatBreakdownValue => ({
 
 const physical: DamageBreakdown = {
   terms: [
-    { stat: "strength", value: 430, weight: 1.2 },
-    { stat: "agility", value: 171, weight: 0.4 },
+    { stat: "strength", value: 430, weight: 1.2, product: 516 },
+    { stat: "agility", value: 171, weight: 0.4, product: 68.4 },
   ],
   baseDamage: 584.4000000000001,
   multiplier: 1,
@@ -104,7 +105,14 @@ describe("statDetailSections", () => {
   // 情境「A stat with flat and percent parts」
   it("力量：基礎、裝備、熟練度獎勵，小計後乘百分比", () => {
     const breakdown = breakdownWith({
-      Strength: { base: 340, equipment: 21, proficiencyFlat: 30, jobPercent: 10, value: 430 },
+      Strength: {
+        base: 340,
+        equipment: 21,
+        proficiencyFlat: 30,
+        subtotal: 391,
+        jobPercent: 10,
+        value: 430,
+      },
     })
 
     expect(linesOf(breakdown, "力量")).toEqual([
@@ -140,31 +148,57 @@ describe("statDetailSections", () => {
       [
         "智力沒有百分比，加合計",
         "智力",
-        { Intelligence: { base: 90, equipment: 6, value: 96 } },
+        { Intelligence: { base: 90, equipment: 6, subtotal: 96, value: 96 } },
         ["基礎　90", "裝備　+6", "合計　96"],
       ],
       [
         "精神的職業補正是負的",
         "精神",
-        { Spirit: { base: 150, equipment: 10, jobPercent: -10, value: 144 } },
+        { Spirit: { base: 150, equipment: 10, subtotal: 160, jobPercent: -10, value: 144 } },
         ["基礎　150", "裝備　+10", "小計　160", "職業補正　−10%", "160 × 90%　144"],
       ],
       [
         "物理護甲兩種百分比",
         "物理護甲",
-        { PhysicalArmor: { equipment: 785, jobPercent: 10, proficiencyPercent: 2, value: 879 } },
+        {
+          PhysicalArmor: {
+            equipment: 785,
+            subtotal: 785,
+            jobPercent: 10,
+            proficiencyPercent: 2,
+            value: 879,
+          },
+        },
         ["裝備　+785", "小計　785", "職業補正　+10%", "熟練度獎勵　+2%", "785 × 112%　879"],
       ],
       [
         "魔法護甲小計是負的",
         "魔法護甲",
-        { MagicArmor: { equipment: -20, jobPercent: -10, value: -22 } },
+        { MagicArmor: { equipment: -20, subtotal: -20, jobPercent: -10, value: -22 } },
         ["裝備　−20", "小計　−20", "職業補正　−10%", "−20 ＋ 20 × −10%　−22"],
       ],
       ["魔法護甲全是 0", "魔法護甲", {}, ["基礎　0"]],
     ],
   )("%s", (_, name, overrides, expected) => {
     expect(linesOf(breakdownWith(overrides), name)).toEqual(expected)
+  })
+
+  // 規格「the page does not recompute」：小計與每項傷害的乘積都照回應寫，不用其他欄位自己加或乘
+  // （這裡故意給和其他欄位對不上的數字，證明前端沒有重算）
+  it("小計與傷害各項照回應，不自己算", () => {
+    const breakdown = breakdownWith(
+      { Spirit: { base: 150, equipment: 10, subtotal: 161, jobPercent: -10, value: 145 } },
+      {
+        physicalDamage: {
+          ...physical,
+          terms: [{ stat: "strength", value: 430, weight: 1.2, product: 516.4 }],
+        },
+      },
+    )
+
+    expect(linesOf(breakdown, "精神")).toContain("小計　161")
+    expect(linesOf(breakdown, "精神").at(-1)).toBe("161 × 90%　145")
+    expect(linesOf(breakdown, "物理傷害")[0]).toBe("力量 430 × 1.2　516.4")
   })
 
   it("負的結果寫在列上也用減號", () => {
@@ -201,8 +235,8 @@ describe("statDetailSections", () => {
       {
         physicalDamage: {
           terms: [
-            { stat: "strength", value: 411, weight: 1.2 },
-            { stat: "spirit", value: 168, weight: 0.3 },
+            { stat: "strength", value: 411, weight: 1.2, product: 493.2 },
+            { stat: "spirit", value: 168, weight: 0.3, product: 50.4 },
           ],
           baseDamage: 543.6,
           multiplier: 0.9,
@@ -228,7 +262,7 @@ describe("statDetailSections", () => {
       {},
       {
         physicalDamage: {
-          terms: [{ stat: "strength", value: 83, weight: 1.2 }],
+          terms: [{ stat: "strength", value: 83, weight: 1.2, product: 99.6 }],
           baseDamage: 107.6,
           multiplier: 1,
           equipmentAttack: 0,

@@ -144,6 +144,7 @@ const toStatBreakdownValue = (value: unknown, path: string): StatBreakdownValue 
     equipment: parseNumber(dto.equipment, `${path}.equipment`),
     jobFlat: parseNumber(dto.jobFlat, `${path}.jobFlat`),
     proficiencyFlat: parseNumber(dto.proficiencyFlat, `${path}.proficiencyFlat`),
+    subtotal: parseNumber(dto.subtotal, `${path}.subtotal`),
     jobPercent: parseNumber(dto.jobPercent, `${path}.jobPercent`),
     proficiencyPercent: parseNumber(dto.proficiencyPercent, `${path}.proficiencyPercent`),
     value: parseNumber(dto.value, `${path}.value`),
@@ -160,6 +161,7 @@ const toDamageBreakdown = (value: unknown, path: string): DamageBreakdown | null
         stat: parseOneOf(term.stat, growthStatKeys, `${itemPath}.stat`),
         value: parseNumber(term.value, `${itemPath}.value`),
         weight: parseNumber(term.weight, `${itemPath}.weight`),
+        product: parseNumber(term.product, `${itemPath}.product`),
       }
     }),
     baseDamage: parseNumber(dto.baseDamage, `${path}.baseDamage`),

@@ -2,7 +2,8 @@ import type { GrowthStatKey } from "./jobBook"
 import type { JobBonusTarget } from "./jobBonus"
 
 // 能力明細的一個值：base 是自己的能力、調整後的敏捷或精神×係數（戰鬥值）、護甲為 0；
-// fromStat 只有戰鬥值有；value 等於角色資料的數字。中間值都由後端算好，前端只排版
+// fromStat 只有戰鬥值有；subtotal 是 base＋equipment＋兩種固定值；value 等於角色資料的數字。
+// 中間值都由後端算好，前端只排版
 export type StatBreakdownValue = {
   readonly target: JobBonusTarget
   readonly fromStat: GrowthStatKey | null
@@ -10,15 +11,18 @@ export type StatBreakdownValue = {
   readonly equipment: number
   readonly jobFlat: number
   readonly proficiencyFlat: number
+  readonly subtotal: number
   readonly jobPercent: number
   readonly proficiencyPercent: number
   readonly value: number
 }
 
+// product 是 value×weight（不捨入），各項的和是 baseDamage
 export type DamageTerm = {
   readonly stat: GrowthStatKey
   readonly value: number
   readonly weight: number
+  readonly product: number
 }
 
 // baseDamage 是各項能力×權重的和（不捨入）；maximum、minimum 是戰鬥用的傷害範圍

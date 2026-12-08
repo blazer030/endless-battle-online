@@ -25,7 +25,11 @@ public sealed record DamageProfile(double Base, DamageRange? Physical, DamageRan
     public IReadOnlyList<DamageTerm> Terms { get; init; } = [];
 }
 
-public sealed record DamageTerm(BaseStat Stat, int Value, double Weight);
+// Product 是能力×權重（不捨入），各項的和就是 DamageProfile.Base
+public sealed record DamageTerm(BaseStat Stat, int Value, double Weight)
+{
+    public double Product => Value * Weight;
+}
 
 // 戰鬥公式：常數都集中在這裡
 public static class CombatFormulas

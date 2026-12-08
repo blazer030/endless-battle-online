@@ -129,6 +129,7 @@ test("StatBreakdownConverter_ConvertsTheWholeResponse", () => {
     equipment: 21,
     jobFlat: 0,
     proficiencyFlat: 30,
+    subtotal: 391,
     jobPercent: 10,
     proficiencyPercent: 0,
     value: 430,
@@ -140,13 +141,14 @@ test("StatBreakdownConverter_ConvertsTheWholeResponse", () => {
     base: 1710,
     equipment: 0,
     proficiencyFlat: 0,
+    subtotal: 1710,
     jobPercent: 0,
     value: 1710,
   }
   const physicalDamage = {
     terms: [
-      { stat: "strength", value: 430, weight: 1.2 },
-      { stat: "agility", value: 171, weight: 0.4 },
+      { stat: "strength", value: 430, weight: 1.2, product: 516 },
+      { stat: "agility", value: 171, weight: 0.4, product: 68.4 },
     ],
     baseDamage: 584.4,
     multiplier: 1,
