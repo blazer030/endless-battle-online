@@ -50,13 +50,13 @@ public sealed record BattleModifiers(
     int? DefenseElement = null,
     double ElementAdvantagePercent = 0)
 {
-    // 倍率為 1 時數值完全不變；能力被減到負數時當 0
+    // 倍率為 1 時數值完全不變；護甲可以被減到負的，敏捷、精神減到負數時當 0
     public CombatantState ApplyToCaster(CombatantState caster) => caster with
     {
         PhysicalDamage = caster.PhysicalDamage?.Scale(this.PhysicalDamage).AddToMaximum(FlatPhysicalDamage, caster.Stability),
         MagicDamage = caster.MagicDamage?.Scale(this.MagicDamage).AddToMaximum(FlatMagicDamage, caster.Stability),
-        PhysicalArmor = Math.Max(0, Scale(caster.PhysicalArmor, this.PhysicalArmor) + FlatPhysicalArmor),
-        MagicArmor = Math.Max(0, Scale(caster.MagicArmor, this.MagicArmor) + FlatMagicArmor),
+        PhysicalArmor = ScaleArmor(caster.PhysicalArmor, this.PhysicalArmor) + FlatPhysicalArmor,
+        MagicArmor = ScaleArmor(caster.MagicArmor, this.MagicArmor) + FlatMagicArmor,
         Agility = Math.Max(0, Scale(caster.Agility, this.Agility) + FlatAgility),
         Spirit = Math.Max(0, Scale(caster.Spirit, this.Spirit) + FlatSpirit),
     };
@@ -65,8 +65,8 @@ public sealed record BattleModifiers(
     {
         PhysicalDamage = opponent.PhysicalDamage?.Scale(EnemyPhysicalDamage).AddToMaximum(EnemyFlatPhysicalDamage, opponent.Stability),
         MagicDamage = opponent.MagicDamage?.Scale(EnemyMagicDamage).AddToMaximum(EnemyFlatMagicDamage, opponent.Stability),
-        PhysicalArmor = Math.Max(0, Scale(opponent.PhysicalArmor, EnemyPhysicalArmor) + EnemyFlatPhysicalArmor),
-        MagicArmor = Math.Max(0, Scale(opponent.MagicArmor, EnemyMagicArmor) + EnemyFlatMagicArmor),
+        PhysicalArmor = ScaleArmor(opponent.PhysicalArmor, EnemyPhysicalArmor) + EnemyFlatPhysicalArmor,
+        MagicArmor = ScaleArmor(opponent.MagicArmor, EnemyMagicArmor) + EnemyFlatMagicArmor,
         Agility = Math.Max(0, Scale(opponent.Agility, EnemyAgility) + EnemyFlatAgility),
         Spirit = Math.Max(0, Scale(opponent.Spirit, EnemySpirit) + EnemyFlatSpirit),
     };
@@ -97,4 +97,6 @@ public sealed record BattleModifiers(
     internal static int Round(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 
     private static int Scale(int value, double multiplier) => Round(value * multiplier);
+
+    private static int ScaleArmor(int armor, double multiplier) => Round(CombatFormulas.ScaleArmor(armor, multiplier));
 }

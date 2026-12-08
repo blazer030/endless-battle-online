@@ -73,6 +73,10 @@ public static class CombatFormulas
         return Round(range.Maximum * criticalDamage / 100.0);
     }
 
+    // 護甲乘倍率：原值＋|原值|×(倍率−1)，負護甲也是加成變高、減成變低；未取整
+    public static double ScaleArmor(int armor, double multiplier) =>
+        armor >= 0 ? armor * multiplier : armor * (2 - multiplier);
+
     // 護甲為正：減傷＝護甲÷（護甲＋係數×傷害）；護甲為負：增傷＝|護甲|÷（|護甲|＋係數×傷害）；兩者上限 90%。
     // 穿甲直接減掉護甲值，可以減到負的；命中的一份至少 1
     public static int Mitigate(int damage, int armor, int armorPenetration)

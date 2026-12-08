@@ -310,6 +310,38 @@ public class SkillEffectTests
         Assert.Equal(20, AlwaysOn(Player(), Change(SkillStat.EscapeRate, amount: 20)).Current.EscapeBonus);
     }
 
+    // 規格 combat-formulas「A flat reduction goes below zero」：護甲 100、技能 −300 → −200，被 200 打 → 300
+    [Theory]
+    [InlineData(SkillTarget.Caster)]
+    [InlineData(SkillTarget.Opponent)]
+    public void FlatArmorReduction_GoesBelowZero(SkillTarget target)
+    {
+        var defender = Monster() with { PhysicalArmor = 100 };
+        var modifiers = AlwaysOn(Player(), Change(SkillStat.PhysicalArmor, amount: -300, target: target)).Current;
+
+        var lowered = target == SkillTarget.Caster ? modifiers.ApplyToCaster(defender) : modifiers.ApplyToOpponent(defender);
+
+        Assert.Equal((-200, 300), (lowered.PhysicalArmor, CombatFormulas.Mitigate(200, lowered.PhysicalArmor, 0)));
+    }
+
+    // 規格 combat-formulas Example「percent changes on negative armor」：原值＋|原值|×變動
+    [Theory]
+    [InlineData(-250, -20, -300)]
+    [InlineData(-250, 20, -200)]
+    [InlineData(250, -20, 200)]
+    public void PercentArmorChange_MovesByTheMagnitude(int armor, double percent, int expected)
+    {
+        var defender = Player() with { PhysicalArmor = armor, MagicArmor = armor };
+        var modifiers = AlwaysOn(Player(),
+            Change(SkillStat.PhysicalArmor, percent: percent), Change(SkillStat.MagicArmor, percent: percent),
+            Change(SkillStat.PhysicalArmor, percent: percent, target: SkillTarget.Opponent), Change(SkillStat.MagicArmor, percent: percent, target: SkillTarget.Opponent)).Current;
+
+        var caster = modifiers.ApplyToCaster(defender);
+        var opponent = modifiers.ApplyToOpponent(defender);
+
+        Assert.Equal((expected, expected, expected, expected), (caster.PhysicalArmor, caster.MagicArmor, opponent.PhysicalArmor, opponent.MagicArmor));
+    }
+
     [Fact]
     public void OpponentStat_LowersMonsterAgility()
     {

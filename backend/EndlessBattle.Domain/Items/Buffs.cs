@@ -40,7 +40,7 @@ public static class Buffs
         return lodging is not null && lodging.Kind == kind ? elixir * lodging.Multiplier : elixir;
     }
 
-    // 兩份傷害的上下限、物理與魔法護甲各乘倍率後以 PHP round 取整
+    // 兩份傷害的上下限、物理與魔法護甲各乘倍率後以 PHP round 取整；負護甲照 CombatFormulas.ScaleArmor
     public static CombatantState ApplyTo(CombatantState player, IReadOnlyList<CharacterBuff> buffs, DateTimeOffset at) =>
         ApplyTo(player, buffs, at, lodgings: []);
 
@@ -48,8 +48,8 @@ public static class Buffs
     {
         PhysicalDamage = player.PhysicalDamage?.Scale(Multiplier(buffs, BuffKind.Attack, at, lodgings)),
         MagicDamage = player.MagicDamage?.Scale(Multiplier(buffs, BuffKind.Magic, at, lodgings)),
-        PhysicalArmor = Scale(player.PhysicalArmor, Multiplier(buffs, BuffKind.Defense, at, lodgings)),
-        MagicArmor = Scale(player.MagicArmor, Multiplier(buffs, BuffKind.MagicDefense, at, lodgings)),
+        PhysicalArmor = ScaleArmor(player.PhysicalArmor, Multiplier(buffs, BuffKind.Defense, at, lodgings)),
+        MagicArmor = ScaleArmor(player.MagicArmor, Multiplier(buffs, BuffKind.MagicDefense, at, lodgings)),
     };
 
     public static CharacterBuff Start(string itemId, ElixirSpec elixir, DateTimeOffset now) =>
@@ -59,6 +59,6 @@ public static class Buffs
     public static long Scale(long value, double multiplier) =>
         multiplier == 1 ? value : (long)Math.Round(value * multiplier, MidpointRounding.AwayFromZero);
 
-    private static int Scale(int value, double multiplier) =>
-        multiplier == 1 ? value : DerivedStats.RoundLikePhp(value * multiplier);
+    private static int ScaleArmor(int armor, double multiplier) =>
+        multiplier == 1 ? armor : DerivedStats.RoundLikePhp(CombatFormulas.ScaleArmor(armor, multiplier));
 }

@@ -54,6 +54,21 @@ public class BuffsTests
         HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: Damage.Fixed(25), MagicDamage: Damage.Fixed(40), PhysicalArmor: 11, MagicArmor: 15, Agility: 12, Spirit: 10, Element: 1,
         Strength: 12, Intelligence: 12);
 
+    // 規格 combat-formulas「Skills and buffs can push armor below zero」：密藥與住宿的護甲倍率對負護甲也是原值＋|原值|×變動
+    [Theory]
+    [InlineData(-250, 1.2, -200)]
+    [InlineData(-250, 0.8, -300)]
+    [InlineData(250, 0.8, 200)]
+    public void ApplyTo_ArmorMultiplierMovesByTheMagnitude(int armor, double multiplier, int expected)
+    {
+        var player = Player with { PhysicalArmor = armor, MagicArmor = armor };
+        var lodging = new CharacterBuff(BuffKind.MagicDefense, multiplier, StartsAt, StartsAt.AddHours(1));
+
+        var buffed = Buffs.ApplyTo(player, [Buff(BuffKind.Defense, multiplier)], StartsAt, [lodging]);
+
+        Assert.Equal((expected, expected), (buffed.PhysicalArmor, buffed.MagicArmor));
+    }
+
     // mat 40 × 1.2 = 48，其他不變
     [Fact]
     public void ApplyTo_MultipliesMagicOnly() =>
