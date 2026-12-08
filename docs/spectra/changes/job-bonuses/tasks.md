@@ -1,0 +1,44 @@
+## 1. 職業補正的內容與載入
+
+- [ ] 1.1 職業內容可以帶補正（規格 Jobs define bonuses；設計「補正的範圍與形式」）：先寫失敗測試——內容載入測試 `Jobs_LoadBonuses`（測試內容新增一個帶 `bonuses` 的專用測試職業，讀出來的 `JobDefinition` 有對應的補正；沒有 `bonuses` 的職業補正為空），再加 `JobBonus`（target、kind、value）到 `JobDefinition` 與內容讀取。既有測試職業不加補正。完成時後端測試全綠。
+- [ ] 1.2 [after: 1.1] 不合法的補正載入失敗（規格 Jobs define bonuses 的表格）：一次一條測試——未知的 target、未知的 kind、value 為 0、百分比低於 −100、同一個 target 兩筆——每條都確認錯誤訊息指出職業與那一筆，再寫檢查。
+
+## 2. 補正套到數值
+
+- [ ] 2.1 [after: 1.1] 結構性：讓 `DerivedStats.From`、`CombatBridge.ToCombatant` 以及所有組出角色戰鬥數值的呼叫點拿得到整個職業定義（現在只傳 `JobDamage`），行為不變；先開檔列出呼叫點再改。單獨以結構性變更 commit，前後測試都要綠。
+- [ ] 2.2 [after: 2.1] 補正套到能力、傷害、戰鬥值、護甲（規格 Job bonuses adjust stats, ratings and armor、Battle values come from stats, equipment and the stored maximums；設計「套用順序與進位」）：照規格例子一次一條測試——`DerivedStats_StatPercentFlowsIntoDamageAndRatings`（力量 +10%、迴避 +10% 的例子：力量 46、傷害上限 82、命中 200、迴避 220）、進位與固定值與下限的表格五列各一條、「別的職業的補正不套用」一條——再寫實作。補正不改存檔的能力、升級成長、HP 與 SP 上限，各有斷言。
+
+## 3. 裝備需求與失效
+
+- [ ] 3.1 [after: 2.2] 需求比補正後的能力、算進其他有效裝備、不算自己（規格 Equipment requirements compare adjusted stats；設計「裝備需求算進其他有效裝備的加成，不算自己的」）：三個例子各一條測試（其他裝備幫忙達標、自己的加成不算、職業補正讓 46 變 51 達標），再改 `EquipmentRules`。原本斷言「只比自己的點數」的測試（`EquipmentRulesTests`）照新規則改寫，commit 訊息說明。
+- [ ] 3.2 [after: 3.1] 需求不足的裝備留在身上但失效並連鎖（規格 Equipment that fails its requirements stays equipped but inactive；設計「失效的判定從頭重算到穩定」）：照例子寫測試——轉職前三件都有效（力量 31、敏捷 53、物理護甲 20）、轉到力量 −10% 的職業後戒指與靴子失效而手套有效且物理護甲 0、轉回來自動恢復、結果與穿上順序無關（同一組裝備兩種順序）、失效的裝備不給 HP 上限（character-stats 的例子）——再讓裝備加成的加總只算有效的裝備。轉職不脫裝備的既有測試維持綠燈。
+- [ ] 3.3 [after: 3.2] 目前 HP 不超過上限（設計「失效時目前 HP 的處理」；規格 Equipment that fails its requirements stays equipped but inactive 的例子 current HP follows a lower maximum）：先寫 API 層級測試（Testcontainers）`JobChange_LowersCurrentHealthPointsToTheNewMaximum`（上限 1,000、目前 1,000，轉職讓加 HP 100 的護甲失效後上限與目前都是 900，轉回來上限 1,000、目前仍 900），再寫最小測試，然後實作。同時開檔確認卸下、換裝的現有流程是否已把目前 HP 壓到上限，沒有的話各補一條測試一起改，查到的現況寫進 commit 訊息。
+- [ ] 3.4 [after: 3.2] 穿上後會失效的裝備不能穿（規格 Equipping requires the item to be active afterwards；設計「穿上後會失效的裝備不能穿」）：API 層級測試（Testcontainers，`InventoryEndpoints` 的穿裝備）兩條——換掉帶來敏捷的戒指後交換成功且靴子變失效、被取代的劍不算進新劍的需求而回 `STAT_TOO_LOW:strength`——加上 Domain 的最小測試，再改穿裝備流程。`HonourService` 的需求顯示改用同一個檢查，補一條測試。
+
+## 4. API
+
+- [ ] 4.1 [after: 3.2] 回應帶補正與有效狀態（規格 APIs report job bonuses and inactive equipment；設計「失效狀態與補正怎麼給前端」）：API 測試——背包回應的失效靴子 `active` 為 false 且加成總和不含它、背包回應有 `jobBonuses`、職業清單與公開職業資料每個職業有 `bonuses`（例子：PhysicalArmor Percent 20）、角色回應的 `stats` 是補正後的數值——再加欄位。`dotnet build` 後 `backend/openapi/*.json` 更新；`cd frontend && pnpm generate:api`、`cd admin && pnpm generate:api`。
+
+## 5. 遊戲前端的計算
+
+- [ ] 5.1 [after: 4.1] 能力面板的數值與預覽照新規則（規格 Previews follow job bonuses and inactive equipment）：在 `frontend/src/game/bagStats.test.ts` 用規格例子寫測試——力量 +10% 時換上力量 +2 的劍顯示 46（原本 44）、卸下戒指的預覽讓靴子失效（敏捷 48、物理護甲 0）、沒開詳情時等於角色回應的數值——再改 `bagStats.ts`（補正的套用、有效裝備的重算放在 `src/game`，不 import React）。另寫一條與後端相同輸入的對照（job-bonuses 的連鎖例子）確認數字一致。
+- [ ] 5.2 [after: 5.1] 「需求是否足夠」用同一個檢查：背包的「裝備」鈕（例子：力量 46、+10%、需求 50 → 可按）、商店與勳章兌換顯示需求的地方改用補正後、取代該欄後的判斷；先開檔列出 `frontend/src/game` 裡用 `requires` 判斷的函式（`inventory.ts`、`shop.ts`、`honour.ts`、`bagText.ts`），每處一條測試。完成時 `cd frontend && pnpm check` 通過。
+
+## 6. 後台與平衡報告
+
+- [ ] 6.1 [after: 4.1] 後台職業表單編輯補正（規格 Job form edits job bonuses）：`JobListPage.test.tsx` 先寫——新增「力量、百分比、10」存檔後草稿有對應的 `bonuses`、重複的 target 被拒並標出那一列、不改就存檔補正不變、清單顯示補正筆數——再改 `admin/src/content/jobs/` 與後端的職業草稿紀錄。完成時 `cd admin && pnpm check` 通過。
+- [ ] 6.2 [after: 2.2] 平衡報告套用補正（規格 Reference characters apply job bonuses）：`BalanceReportServiceTests` 兩條——草稿把戰士加力量 +10% 後只有戰士的職業對照改變、參考能力 25 的職業加 +10% 後力量是 28——再確認報告走的是同一組數值計算。
+- [ ] 6.3 [after: 1.2] 內容試算表能來回：`tools/content-sheet` 用帶 `bonuses` 的職業跑匯出再匯入，內容檔逐字不變；補一條測試。完成時 `cd tools/content-sheet && pnpm check` 通過。
+
+## 7. 內容數字
+
+- [ ] 7.1 [after: 3.4, 6.2] 12 個職業填入補正（設計「12 個職業的示意數字」的表）：寫進 `backend/content/jobs.json`，加一條正式內容測試斷言 12 個職業各自的補正與表一致。跑全部後端測試；因為正式內容的職業有了補正而失敗的既有測試，列出清單與原因回報主 session 後再處理，不直接改期望值。
+- [ ] 7.2 [after: 7.1] 刪掉 `docs/superpowers/specs/2026-10-23-deferred-backlog.md` 裡「職業能力補正與需求不足的裝備」那一條。
+
+## 8. 畫面（設計「畫面等設計稿」）
+
+- [ ] 8.1 [after: 5.2] 等 EBO-design 的稿與使用者確認，再由主 session 用 ingest 補上畫面規格、Design Source 與細項任務（職業詳情與介紹冊列出補正、背包失效裝備變紅與詳情、換裝預覽與轉職的提示）。在 ingest 之前這一項不動工；EBO-dev 做到這裡先回報。
+
+## 9. 收尾
+
+- [ ] 9.1 [after: 6.1, 6.3, 7.2, 8.1] `./scripts/check.sh` exit code 0。
