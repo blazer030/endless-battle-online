@@ -1422,6 +1422,31 @@ public class AdventureServiceTests
         Assert.Equal(("爆氣", 2, 0), (cast.SkillName, cast.Level, cast.ManaPointsCost));
     }
 
+    // 規格 Scenario「An inactive weapon's skill does not activate」：爆氣刃改成需求力量 30，裸點力量 12 時失效、不發動；
+    // 力量練到 30 之後的戰鬥照常發動
+    [Fact]
+    public async Task Advance_InactiveWeaponSkill_DoesNotCastUntilTheWeaponIsActive()
+    {
+        var content = ContentWith(("items.json", items =>
+        {
+            var blade = items.Single(item => (string?)item!["id"] == "test-burst-blade")!;
+            blade["requires"] = new JsonObject { ["strength"] = 30 };
+        }));
+        var advance = ServiceWith(content);
+        var character = await AddCharacterAsync(hero => hero with { ManaPoints = 0 });
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(3));
+
+        var inactive = await advance.AdvanceAsync(AccountId, CancellationToken);
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        await repository.UpdateAsync(stored with { Base = stored.Base with { Strength = 30 } }, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var active = await advance.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Empty(inactive.Events.OfType<SkillEvent>());
+        Assert.Contains(active.Events.OfType<SkillEvent>(), cast => cast.SkillName == "爆氣");
+    }
+
     [Fact]
     public async Task Advance_WeaponSkillInBag_DoesNotCast()
     {

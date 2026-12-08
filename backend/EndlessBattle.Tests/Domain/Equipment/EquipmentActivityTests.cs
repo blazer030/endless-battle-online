@@ -148,4 +148,21 @@ public class EquipmentActivityTests
 
         Assert.Equal(0, bonus.Total.Attack);
     }
+
+    // 規格 Scenario「An inactive weapon's skill does not activate」：附帶技能（發動率 100）的劍需求力量 30；
+    // 裸點力量 28 時劍失效、沒有武器技能，力量 30 時恢復
+    [Fact]
+    public void Activity_AnInactiveWeaponCarriesNoWeaponSkill()
+    {
+        var blade = TestItems.Equipment("burst-blade", requires: new EquipmentRequirement(Strength: 30, 0, 0, 0)) with
+        {
+            WeaponSkill = new WeaponSkillSpec("burst", 2, 100),
+        };
+        var items = new Dictionary<string, ItemDefinition>(Items) { [blade.Id] = blade };
+        var loadout = Wearing((EquipmentSlot.Weapon, "burst-blade"));
+        var strong = Wearer with { Base = Wearer.Base with { Strength = 30 } };
+
+        Assert.Null(EquipmentBonusCalculator.ActiveWeaponSkill(Wearer, TestJobs.Warrior, loadout, id => items[id]));
+        Assert.Equal(blade.WeaponSkill, EquipmentBonusCalculator.ActiveWeaponSkill(strong, TestJobs.Warrior, loadout, id => items[id]));
+    }
 }

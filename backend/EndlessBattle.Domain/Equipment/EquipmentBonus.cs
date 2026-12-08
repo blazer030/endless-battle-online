@@ -24,6 +24,12 @@ public static class EquipmentBonusCalculator
             .Aggregate(StatBonus.Zero, (total, worn) => total + worn.Bonus));
     }
 
+    // 戰鬥用的武器附帶技能：武器失效時沒有，恢復有效後的戰鬥照常
+    public static WeaponSkillSpec? ActiveWeaponSkill(Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items) =>
+        loadout.Equipped.TryGetValue(EquipmentSlot.Weapon, out var weapon) && !InactiveSlots(character, job, loadout, items).Contains(EquipmentSlot.Weapon)
+            ? items(weapon.ItemId).WeaponSkill
+            : null;
+
     public static IReadOnlySet<EquipmentSlot> InactiveSlots(Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items) =>
         InactiveReasons(character, job, loadout, items).Keys.ToHashSet();
 
