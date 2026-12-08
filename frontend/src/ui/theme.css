@@ -73,6 +73,12 @@
   --bonus-warn-text: #ffe2d6;
   --bonus-warn-rim: #f0a090;
   --bonus-warn-glow-rgb: 220 70 50;
+  /* 失效的裝備：淺底上蓋紅＋內框（人偶、鐵舖格子、確認彈窗的小格） */
+  --inactive-red-rgb: 170 30 20;
+  --inactive-rim-rgb: 235 95 75;
+  /* 裝備會失效的確認彈窗：清單底框與分隔線 */
+  --confirm-list-rgb: 255 250 238;
+  --confirm-line-rgb: 150 110 60;
   --bonus-panel-light: #3a2716;
   --bonus-panel-dark: #24170c;
   --bonus-panel-text: #f1e6cf;

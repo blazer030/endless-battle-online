@@ -21,7 +21,13 @@ import { statChanges, statsWith, type StatsPreview } from "../../game/bagStats"
 import { noticeText, type Notice } from "../../game/bagText"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
+import {
+  newlyInactiveEquipment,
+  type EquipmentAction,
+  type WornEquipment,
+} from "../../game/equipmentActivity"
 import { formatNumber } from "../../game/format"
+import type { InactiveConfirmAction } from "../../game/inactiveConfirm"
 import {
   bagSlotsOf,
   categoryLabel,
@@ -44,6 +50,7 @@ import { ActionWait } from "../feedback/ActionWait"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
+import { InactiveConfirmPopup } from "../feedback/InactiveConfirmPopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BagNoticeMilliseconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
@@ -163,6 +170,12 @@ export const BagScreen = ({
   const feedback = useActionFeedback()
   const [failure, setFailure] = useState<string | null>(null)
   const closeFailure = useCallback(() => setFailure(null), [])
+  const [asking, setAsking] = useState<{
+    action: InactiveConfirmAction
+    items: readonly WornEquipment[]
+    proceed: () => Promise<unknown>
+  } | null>(null)
+  const closeAsking = useCallback(() => setAsking(null), [])
   // 開寶箱的結果彈窗：開的是哪個寶箱、開到什麼
   const [boxResult, setBoxResult] = useState<{
     box: InventoryItem
@@ -316,21 +329,39 @@ export const BagScreen = ({
     }))
   }
 
+  // 會讓其他裝備新變成失效時先跳共用確認彈窗，按右鈕才送；不會就直接送
+  const askFirst = (
+    equipmentAction: EquipmentAction,
+    confirmAction: InactiveConfirmAction,
+    send: () => Promise<unknown>,
+  ) => {
+    const items =
+      data === null ? [] : newlyInactiveEquipment(data.character, data.inventory, equipmentAction)
+    if (items.length === 0) return send()
+    setAsking({ action: confirmAction, items, proceed: send })
+  }
+
   const runMain = (action: MainAction) => {
     if (view === null || selection === null) return
     const { item } = view
     switch (action.kind) {
       case "equip":
-        return perform(async () => ({
-          inventory: await api.equip(item.inventoryId),
-          notice: { kind: "equip", item },
-        }))
-      case "unequip":
+        return askFirst({ equip: item }, { kind: "equip" }, () =>
+          perform(async () => ({
+            inventory: await api.equip(item.inventoryId),
+            notice: { kind: "equip", item },
+          })),
+        )
+      case "unequip": {
         if (selection.from !== "slot") return
-        return perform(async () => ({
-          inventory: await api.unequip(selection.slot),
-          notice: { kind: "unequip", item },
-        }))
+        const slot = selection.slot
+        return askFirst({ unequip: item }, { kind: "unequip" }, () =>
+          perform(async () => ({
+            inventory: await api.unequip(slot),
+            notice: { kind: "unequip", item },
+          })),
+        )
+      }
       case "supply": {
         const quantity = supplyEquipQuantity(item)
         return perform(async () => ({
@@ -620,6 +651,17 @@ export const BagScreen = ({
       )}
       <ActionWait feedback={feedback} />
       {failure !== null && <FailurePopup text={failure} onClose={closeFailure} />}
+      {asking !== null && (
+        <InactiveConfirmPopup
+          action={asking.action}
+          items={asking.items}
+          onCancel={closeAsking}
+          onConfirm={() => {
+            setAsking(null)
+            void asking.proceed()
+          }}
+        />
+      )}
     </div>
   )
 }
