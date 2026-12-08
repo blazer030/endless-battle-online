@@ -273,6 +273,36 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(before.GetProperty("bag").GetRawText(), after.GetProperty("bag").GetRawText());
     }
 
+    // 規格 Example「current HP follows a lower maximum」：基礎 HP 上限 900、目前 1,000，穿著需求力量 30、HP 上限 +100 的鎖甲，力量 30；
+    // 轉到力量 −10% 的測試哨兵（30×0.9＝27）後鎖甲失效，上限與目前都是 900；轉回戰士上限回到 1,000，目前仍是 900
+    [Fact]
+    public async Task JobChange_LowersCurrentHealthPointsToTheNewMaximum()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.BaseStr, 30).SetProperty(character => character.MaxHp, 900), CancellationToken);
+        }
+
+        var mail = await GiveAsync(characterId, "test-life-mail");
+        (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = mail }, CancellationToken)).EnsureSuccessStatusCode();
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Hp, 1000), CancellationToken);
+        }
+
+        (await ChangeAsync(client, "sentinel")).EnsureSuccessStatusCode();
+        var weakened = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        (await ChangeAsync(client, "warrior")).EnsureSuccessStatusCode();
+        var restored = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        Assert.Equal((900, 900), (weakened.GetProperty("stats").GetProperty("maxHealthPoints").GetInt32(), weakened.GetProperty("healthPoints").GetInt32()));
+        Assert.Equal((1000, 900), (restored.GetProperty("stats").GetProperty("maxHealthPoints").GetInt32(), restored.GetProperty("healthPoints").GetInt32()));
+    }
+
     // 兩個角色同時轉職（各自過角色的版本鎖）：彼此的鎖不能互相卡住，10 輪全部 200
     [Fact]
     public async Task JobChange_TwoCharactersAtOnce_BothSucceed()

@@ -10,7 +10,7 @@ public class AdminContentReadTests(MySqlDatabaseFixture database)
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("items", 36, "test-sword")]
+    [InlineData("items", 37, "test-sword")]
     [InlineData("monsters", 7, "test-sprite")]
     [InlineData("jobs", 8, "warrior")]
     [InlineData("skills", 8, "burst")]

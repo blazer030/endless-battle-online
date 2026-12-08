@@ -35,6 +35,7 @@
     {"id": "test-exp-capsule", "name": "測試經驗膠囊", "category": "Consumable", "consumable": "ExperienceCapsule", "amount": 500, "price": 20000, "shopLevel": 6, "shopSellable": false},
     {"id": "test-charm", "name": "測試魅力護符", "category": "Accessory", "bonus": {"magicArmor": 1}, "requires": {"spirit": 99}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
     {"id": "test-dragon-tonic", "name": "測試龍血藥", "category": "Consumable", "consumable": "Supply", "supplyHealthPoints": 500, "price": 1000, "shopLevel": 7, "shopSellable": true},
-    {"id": "test-health-refine-stone", "name": "測試生命精鍊石 Lv9", "category": "RefineStone", "price": 100, "shopLevel": 1, "shopSellable": false, "refine": {"level": 9, "kind": 4, "maxHealthPoints": [25, 50]}}
+    {"id": "test-health-refine-stone", "name": "測試生命精鍊石 Lv9", "category": "RefineStone", "price": 100, "shopLevel": 1, "shopSellable": false, "refine": {"level": 9, "kind": 4, "maxHealthPoints": [25, 50]}},
+    {"id": "test-life-mail", "name": "測試生命鎖甲", "category": "Body", "bonus": {"maxHealthPoints": 100}, "requires": {"strength": 30}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false}
   ]
 }

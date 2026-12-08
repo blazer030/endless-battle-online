@@ -123,9 +123,11 @@ public sealed class JobService(
                 throw new InputValidationException("轉職條件不符", check.Reasons);
             }
 
-            var updated = await characters.UpdateAsync(JobChange.Apply(character, target), cancellationToken);
-            return new CharacterProfile(
-                updated, rows, await equipment.LoadBonusAsync(updated, content, cancellationToken));
+            // 新職業可能讓裝備失效、HP 上限變低：目前 HP 跟著壓到上限
+            var changed = JobChange.Apply(character, target);
+            var bonus = await equipment.LoadBonusAsync(changed, content, cancellationToken);
+            var updated = await characters.UpdateAsync(Vitals.CapHealthPoints(changed, DerivedStats.MaxHealthPointsOf(changed, bonus)), cancellationToken);
+            return new CharacterProfile(updated, rows, bonus);
         }, cancellationToken);
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>

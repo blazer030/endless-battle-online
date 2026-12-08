@@ -617,6 +617,48 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(350, me.GetProperty("healthPoints").GetInt32());
     }
 
+    // 卸下護符後目前 HP 存成 350；再穿回去上限回到 850，目前 HP 不跟著補
+    [Fact]
+    public async Task Unequip_StoresTheLoweredHealthPoints()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var amulet = await GiveAsync(characterId, "test-life-amulet");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = amulet }, CancellationToken));
+        await SetHealthPointsAsync(characterId, 850);
+
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/unequip", new { slot = "Accessory" }, CancellationToken));
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = amulet }, CancellationToken));
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal((850, 350), (me.GetProperty("stats").GetProperty("maxHealthPoints").GetInt32(), me.GetProperty("healthPoints").GetInt32()));
+    }
+
+    // 換裝：力量戒指換掉護符後上限 350、目前 HP 存成 350；再換回護符，目前 HP 仍是 350
+    [Fact]
+    public async Task Equip_StoresTheLoweredHealthPointsOfASwap()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var amulet = await GiveAsync(characterId, "test-life-amulet");
+        var ring = await GiveAsync(characterId, "test-power-ring");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = amulet }, CancellationToken));
+        await SetHealthPointsAsync(characterId, 850);
+
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = ring }, CancellationToken));
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = amulet }, CancellationToken));
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal((850, 350), (me.GetProperty("stats").GetProperty("maxHealthPoints").GetInt32(), me.GetProperty("healthPoints").GetInt32()));
+    }
+
+    private async Task SetHealthPointsAsync(long characterId, int healthPoints)
+    {
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Hp, healthPoints), CancellationToken);
+    }
+
     [Fact]
     public async Task Inventory_RequiresAuthentication()
     {

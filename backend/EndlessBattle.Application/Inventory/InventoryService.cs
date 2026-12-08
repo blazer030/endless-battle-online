@@ -56,8 +56,9 @@ public sealed class InventoryService(
             }
 
             // 原本的裝備隨欄位改指向新裝備而回到背包；新裝備同時離開背包，該分類格數不變
-            await LockAsync(character, cancellationToken);
-            await equipment.SetSlotAsync(character.Id, EquipmentRules.SlotOf(item.Category), entry.Id, null, cancellationToken);
+            var slot = EquipmentRules.SlotOf(item.Category);
+            await LockAsync(CapHealthPoints(character, state.Loadout.With(slot, entry)), cancellationToken);
+            await equipment.SetSlotAsync(character.Id, slot, entry.Id, null, cancellationToken);
             return await ViewAsync(character, cancellationToken);
         }, cancellationToken);
 
@@ -80,7 +81,7 @@ public sealed class InventoryService(
             {
                 // 裝備的列本來就在背包表裡，只要確認放得下，清空欄位即可
                 TryReturn(state.Bag, equipped, 1, character.BagExpansions);
-                await LockAsync(character, cancellationToken);
+                await LockAsync(CapHealthPoints(character, state.Loadout.Without(slot)), cancellationToken);
                 await equipment.SetSlotAsync(character.Id, slot, null, null, cancellationToken);
             }
 
@@ -266,6 +267,12 @@ public sealed class InventoryService(
 
         await inventory.RemoveAsync(characterId, equipped.Id, cancellationToken);
     }
+
+    // 穿脫之後的裝備算出新的 HP 上限，目前 HP 高於上限就降下來
+    private Character CapHealthPoints(Character character, Loadout after) =>
+        Vitals.CapHealthPoints(
+            character,
+            DerivedStats.MaxHealthPointsOf(character, EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), after, content.GetItem)));
 
     // 交易中第一個寫入：以版本鎖寫入角色（欄位不變、只遞增版本）鎖住角色列，
     // 同一角色的並行或重複請求排在後面，因版本不符收到 409
