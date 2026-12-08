@@ -19,7 +19,13 @@ public sealed record DamageRange(int Minimum, int Maximum)
 }
 
 // 基礎傷害與兩份的上下限；加乘是 0 的那一份是 null，代表不打那一種
-public sealed record DamageProfile(double Base, DamageRange? Physical, DamageRange? Magic);
+// Terms 是權重不是 0 的能力，照力量、智力、敏捷、精神；Base 是各項能力×權重的和（不捨入）
+public sealed record DamageProfile(double Base, DamageRange? Physical, DamageRange? Magic)
+{
+    public IReadOnlyList<DamageTerm> Terms { get; init; } = [];
+}
+
+public sealed record DamageTerm(BaseStat Stat, int Value, double Weight);
 
 // 戰鬥公式：常數都集中在這裡
 public static class CombatFormulas
@@ -55,10 +61,20 @@ public static class CombatFormulas
             + effectiveStats.Intelligence * weights.Intelligence
             + effectiveStats.Agility * weights.Agility
             + effectiveStats.Spirit * weights.Spirit;
+        DamageTerm[] terms =
+        [
+            new(BaseStat.Strength, effectiveStats.Strength, weights.Strength),
+            new(BaseStat.Intelligence, effectiveStats.Intelligence, weights.Intelligence),
+            new(BaseStat.Agility, effectiveStats.Agility, weights.Agility),
+            new(BaseStat.Spirit, effectiveStats.Spirit, weights.Spirit),
+        ];
         return new DamageProfile(
             baseDamage,
             Part(baseDamage, job.PhysicalMultiplier, physicalAttack, job.Stability),
-            Part(baseDamage, job.MagicMultiplier, magicAttack, job.Stability));
+            Part(baseDamage, job.MagicMultiplier, magicAttack, job.Stability))
+        {
+            Terms = terms.Where(term => term.Weight != 0).ToList(),
+        };
     }
 
     // 暴擊不擲骰，取上限×暴擊傷害（百分比，含技能加的百分點）

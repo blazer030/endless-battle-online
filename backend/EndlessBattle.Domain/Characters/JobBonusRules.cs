@@ -8,14 +8,24 @@ namespace EndlessBattle.Domain.Characters;
 public static class JobBonusRules
 {
     // 同一目標的固定值相加後先加，百分比相加後再套一次（規格 job-bonuses「flat values are added before the summed percent」）
-    public static int Apply(int value, JobBonusTarget target, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses)
+    public static int Apply(int value, JobBonusTarget target, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses) =>
+        Adjust(value, target, jobBonuses, levelBonuses).Result;
+
+    // 同 Apply，另外交出現職補正與等級獎勵各自的固定值、百分比合計（能力明細用）
+    public static JobBonusAdjustment Adjust(int value, JobBonusTarget target, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses)
     {
-        var matching = jobBonuses.Concat(levelBonuses).Where(bonus => bonus.Target == target).ToList();
-        var flat = matching.Where(bonus => bonus.Kind == JobBonusKind.Flat).Sum(bonus => bonus.Value);
-        var percent = matching.Where(bonus => bonus.Kind == JobBonusKind.Percent).Sum(bonus => bonus.Value);
-        var adjusted = ApplyPercent(value + flat, percent);
+        var (jobFlat, jobPercent) = Sum(jobBonuses, target);
+        var (proficiencyFlat, proficiencyPercent) = Sum(levelBonuses, target);
+        var adjusted = ApplyPercent(value + jobFlat + proficiencyFlat, jobPercent + proficiencyPercent);
         // 護甲可以是負的（負護甲讓這一擊增傷）；能力與戰鬥值低於 0 當 0，有沒有那一項補正都一樣
-        return IsArmor(target) ? adjusted : Math.Max(0, adjusted);
+        return new(value, jobFlat, proficiencyFlat, jobPercent, proficiencyPercent, IsArmor(target) ? adjusted : Math.Max(0, adjusted));
+    }
+
+    private static (int Flat, int Percent) Sum(IReadOnlyList<JobBonus> bonuses, JobBonusTarget target)
+    {
+        var matching = bonuses.Where(bonus => bonus.Target == target).ToList();
+        return (matching.Where(bonus => bonus.Kind == JobBonusKind.Flat).Sum(bonus => bonus.Value),
+            matching.Where(bonus => bonus.Kind == JobBonusKind.Percent).Sum(bonus => bonus.Value));
     }
 
     // 原值＋|原值|×百分比：正的百分比一定往上、負的一定往下，負值也一樣（−250、+10% → −225）。
@@ -42,3 +52,6 @@ public static class JobBonusRules
         Apply(ratings.MagicResistance, JobBonusTarget.MagicResistance, jobBonuses, levelBonuses),
         Apply(ratings.StatusResistance, JobBonusTarget.StatusResistance, jobBonuses, levelBonuses));
 }
+
+// Value 是套補正前的值；Result 是套完的值（同 JobBonusRules.Apply）
+public sealed record JobBonusAdjustment(int Value, int JobFlat, int ProficiencyFlat, int JobPercent, int ProficiencyPercent, int Result);
