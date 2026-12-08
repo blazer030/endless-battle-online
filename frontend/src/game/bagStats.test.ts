@@ -245,6 +245,29 @@ describe("statsWith", () => {
     expect(statChanges(current, preview)).toMatchObject({ agility: "down", physicalArmor: "down" })
   })
 
+  // 規格 Example「力量 +10% 帶動傷害和戰鬥值」，與後端 DerivedStats_StatPercentFlowsIntoDamageAndRatings 同一組輸入：
+  // 力量 40、敏捷 20，劍物理攻擊 30、力量 +2；補正力量 +10%、迴避 +10%
+  test("BagStats_StatPercentFlowsIntoDamageAndRatings", () => {
+    const character = {
+      ...base,
+      baseStats: { strength: 40, intelligence: 12, agility: 20, spirit: 15 },
+    }
+    const adjusted = makeInventory([], {
+      bonus: bonusOf({ strength: 2, attack: 30 }),
+      jobDamage: warriorDamage,
+      jobBonuses: [
+        { target: "Strength", kind: "Percent", value: 10 },
+        { target: "Evasion", kind: "Percent", value: 10 },
+      ],
+    })
+
+    const stats = statsWith(character, adjusted, null)
+
+    expect([stats.strength, stats.physicalDamage, stats.hit, stats.evasion]).toEqual([
+      46, 82, 200, 220,
+    ])
+  })
+
   // 規格 Example「rounding, flat values and the floor」，與後端 DerivedStatsTests 同一組輸入：
   // 敏捷 20（迴避 200）、精神 15；護甲來自裝備
   test.each([
