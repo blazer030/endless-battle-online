@@ -2,7 +2,7 @@
 
 ### Requirement: Stats panel and previews
 
-The stats panel SHALL show, on the left, strength, intelligence, agility and spirit; on the right, a table headed 戰鬥, 物理 and 魔法 with the rows 傷害 (physical damage and magic damage maximums) and 護甲 (physical armor and magic armor), and below the table one row each for 命中 and 迴避; and at the bottom a row with maximum health points (HP) and maximum mana points (SP). Every value SHALL be computed from the character's job, base stats, base maximum health points and mana points, and the inventory's equipment bonus with the same formulas as the server (the `character-stats` and `combat-formulas` capabilities), and SHALL be shown with thousands separators. While the details of an equipment item in the bag are open, the panel SHALL show the values after swapping it into its slot; while the details of an equipped item are open, the values after unequipping it. A value that rises SHALL be green with "▲" to the left of the number, a value that falls red with "▼" to the left of the number; unchanged values keep their colour.
+The stats panel SHALL show, on the left, strength, intelligence, agility and spirit; on the right, a table headed 戰鬥, 物理 and 魔法 with the rows 傷害 (physical damage and magic damage maximums), 護甲 (physical armor and magic armor), 暴擊 (physical and magic critical ratings) and 暴擊抵抗 (physical and magic critical resistance ratings), and the single values 命中, 迴避, 魔法抵抗 and 異常狀態抵抗, arranged as the design source of this change gives; and at the bottom a row with maximum health points (HP) and maximum mana points (SP). Every value SHALL be computed from the character's job, base stats, base maximum health points and mana points, and the inventory's equipment bonus and `ratingPerStat` with the same formulas as the server (the `character-stats` and `combat-formulas` capabilities), and SHALL be shown with thousands separators. While the details of an equipment item in the bag are open, the panel SHALL show the values after swapping it into its slot; while the details of an equipped item are open, the values after unequipping it. A value that rises SHALL be green with "▲" to the left of the number, a value that falls red with "▼" to the left of the number; unchanged values keep their colour.
 
 #### Scenario: Current values match the server
 
@@ -14,6 +14,12 @@ The stats panel SHALL show, on the left, strength, intelligence, agility and spi
 - **GIVEN** a 戰士 with strength 20 and agility 10, an equipped sword with physical attack 8 and an unequipped sword with physical attack 12 and strength 2
 - **WHEN** the player opens the unequipped sword's details
 - **THEN** strength shows ▲ 22 and 物理 傷害 shows ▲ 34 (30 before), and 護甲, 命中 and 迴避 are unchanged
+
+##### Example: rating preview
+
+- **GIVEN** a character with agility 10 and spirit 10, `ratingPerStat` 10, nothing equipped, and an unequipped ring with agility 2 and status resistance 25
+- **WHEN** the player opens the ring's details
+- **THEN** 命中, 迴避 and 物理 暴擊 and 暴擊抵抗 show ▲ 120, 異常狀態抵抗 shows ▲ 125, and 魔法 暴擊, 暴擊抵抗 and 魔法抵抗 stay 100
 
 ##### Example: armor preview
 
@@ -114,3 +120,19 @@ While a request is pending the shared waiting dots SHALL block input; on failure
 
 - **WHEN** the player presses "使用" and the server refuses with `BAG_FULL`
 - **THEN** the failure popup shows "背包已滿" and after "確定" the details card is still open
+
+## ADDED Requirements
+
+### Requirement: Rating bonuses on items are listed by name
+
+Wherever an item's bonuses are listed (the bag's details and socket lines, the shop's menu and purchase card, the forge's lists and result popups), a battle rating bonus SHALL be listed like the other bonuses, after them, with these names: 命中, 迴避, 物理暴擊, 魔法暴擊, 物理暴擊抵抗, 魔法暴擊抵抗, 魔法抵抗 and 異常狀態抵抗. A rating bonus of 0 SHALL NOT be listed.
+
+#### Scenario: A ring with a rating bonus
+
+- **WHEN** the bag shows the details of an item whose bonus is agility 2 and status resistance 25
+- **THEN** its bonus lines are `敏捷 +2` and `異常狀態抵抗 +25`
+
+#### Scenario: Items without rating bonuses are unchanged
+
+- **WHEN** the bag shows the details of an item whose rating bonuses are all 0
+- **THEN** no rating line is shown

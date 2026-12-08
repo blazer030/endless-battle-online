@@ -114,9 +114,37 @@ Physical parts SHALL be reduced by the defender's physical armor and magic parts
 - **WHEN** a part with the damage and penetration of a row hits a defender with that armor
 - **THEN** the damage after armor is as in the row
 
+### Requirement: Battle ratings come from stats with one coefficient
+
+Every combatant SHALL have eight battle ratings: hit, evasion, physical critical, magic critical, physical critical resistance, magic critical resistance, magic resistance and status resistance. A character's rating SHALL be its effective stat × 10 plus the sum of that rating from its equipment (item bonuses, socketed stones and refinement): hit, evasion, physical critical and physical critical resistance use effective agility; magic critical, magic critical resistance, magic resistance and status resistance use effective spirit. A monster SHALL use the rating in its content when present and its stat × 10 otherwise. A combatant's spirit rating, used as the attacker's side of the magic resistance and status resistance checks, SHALL be its effective spirit × 10; no equipment and no content field adds to it. The coefficient 10 SHALL be defined in one place and used for every rating. A rating below 1 SHALL count as 1. A skill that changes agility or spirit SHALL change the ratings computed from that stat, and SHALL NOT change a rating a monster's content gives directly. Initiative and escape SHALL compare agility itself, not a rating.
+
+#### Scenario: Ratings of a character
+
+##### Example: ratings with and without equipment
+
+| Effective agility | Effective spirit | Equipment bonus | hit | evasion | physical critical | physical critical resistance | magic critical | magic critical resistance | magic resistance | status resistance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 15 | 12 | none | 150 | 150 | 150 | 150 | 120 | 120 | 120 | 120 |
+| 15 | 12 | physical critical 40, status resistance 25 | 150 | 150 | 190 | 150 | 120 | 120 | 120 | 145 |
+
+- **WHEN** the ratings of a character with the values of a row are computed
+- **THEN** they are as in the row
+
+#### Scenario: The coefficient alone changes no chance
+
+- **GIVEN** an attacker with agility 15 and a defender with agility 6, neither with equipment or content ratings
+- **WHEN** the physical critical chance and the hit chance are computed
+- **THEN** the critical chance is 26.4% (5% + 150 ÷ (150 + 60) × 30%) and the hit chance is 100%, the same as comparing agility 15 with agility 6
+
+#### Scenario: An equipment rating shifts the chance
+
+- **GIVEN** the same attacker wearing equipment that adds physical critical 40
+- **WHEN** the physical critical chance against the same defender is computed
+- **THEN** it is 27.8% (5% + 190 ÷ (190 + 60) × 30%)
+
 ### Requirement: Hit compares a hit value with an evasion value
 
-A physical part SHALL roll its hit; a magic part SHALL always hit. The hit chance of a physical part SHALL be hit value × 125 ÷ (hit value + evasion value × 0.3) percent, plus the percentage points that skills add to the attacker's hit rate, minus those that skills add to the defender's evasion, then limited to 20% through 100%. It SHALL use the attacker's hit value and the defender's evasion value. A character's hit value and evasion value SHALL both equal its effective agility. A monster SHALL use the values in its content when present and its agility otherwise. A value below 1 SHALL count as 1. Hit-rate and evasion changes from skills SHALL NOT affect magic parts.
+A physical part SHALL roll its hit; a magic part SHALL always hit. The hit chance of a physical part SHALL be hit value × 125 ÷ (hit value + evasion value × 0.3) percent, plus the percentage points that skills add to the attacker's hit rate, minus those that skills add to the defender's evasion, then limited to 20% through 100%. It SHALL use the attacker's hit rating as the hit value and the defender's evasion rating as the evasion value. Hit-rate and evasion changes from skills SHALL NOT affect magic parts.
 
 #### Scenario: Hit chance by ratio
 
@@ -149,17 +177,18 @@ A physical part SHALL roll its hit; a magic part SHALL always hit. The hit chanc
 
 ### Requirement: Spirit gives magic resistance
 
-A magic part that hits SHALL be checked for magic resistance by the defender. The chance SHALL be the defender's spirit ÷ (the defender's spirit + the attacker's spirit) × 40%. A resisted part's damage after armor SHALL be multiplied by 50%, rounded half away from zero and at least 1. A critical magic part SHALL be resistible. Physical parts and true damage SHALL NOT be resisted. Magic resistance SHALL apply to players and monsters alike, and SHALL be computed separately from the status resistance that reduces stun, silence and damage over time.
+A magic part that hits SHALL be checked for magic resistance by the defender. The chance SHALL be the defender's magic resistance rating ÷ (the defender's magic resistance rating + the attacker's spirit rating) × 40%. A resisted part's damage after armor SHALL be multiplied by 50%, rounded half away from zero and at least 1. A critical magic part SHALL be resistible. Physical parts and true damage SHALL NOT be resisted. Magic resistance SHALL apply to players and monsters alike, and SHALL be computed separately from the status resistance that reduces stun, silence and damage over time.
 
 #### Scenario: Magic resistance chance by ratio
 
 ##### Example: magic resistance table
 
-| Defender's spirit | Attacker's spirit | Chance | A magic part of 200 after armor, when resisted |
+| Defender's magic resistance rating | Attacker's spirit rating | Chance | A magic part of 200 after armor, when resisted |
 | --- | --- | --- | --- |
-| 100 | 400 | 8% | 100 |
-| 100 | 100 | 20% | 100 |
-| 300 | 100 | 30% | 100 |
+| 1000 | 4000 | 8% | 100 |
+| 1000 | 1000 | 20% | 100 |
+| 3000 | 1000 | 30% | 100 |
+| 1500 | 1000 | 24% | 100 |
 
 - **WHEN** a magic part hits a defender with the values of a row
 - **THEN** the chance and the resisted damage are as in the row
@@ -171,19 +200,19 @@ A magic part that hits SHALL be checked for magic resistance by the defender. Th
 
 ### Requirement: Critical chance follows the ratio of agility or spirit
 
-The critical chance of a physical part SHALL be 5% + attacker's agility ÷ (attacker's agility + defender's agility) × 30%, and of a magic part the same with spirit. Skills MAY add percentage points; the total SHALL be limited to 75%. Each part SHALL roll its own critical.
+The critical chance of a physical part SHALL be 5% + attacker's physical critical rating ÷ (attacker's physical critical rating + defender's physical critical resistance rating) × 30%, and of a magic part the same with the magic critical rating and the magic critical resistance rating. Skills MAY add percentage points; the total SHALL be limited to 75%. Each part SHALL roll its own critical.
 
 #### Scenario: Critical chance by ratio
 
 ##### Example: critical chance table
 
-| Attacker's stat | Defender's stat | Skill points | Critical chance |
+| Attacker's critical rating | Defender's critical resistance rating | Skill points | Critical chance |
 | --- | --- | --- | --- |
-| 100 | 100 | 0 | 20% |
-| 300 | 100 | 0 | 27.5% |
-| 100 | 300 | 0 | 12.5% |
-| 100 | 100 | 30 | 50% |
-| 100 | 100 | 80 | 75% |
+| 1000 | 1000 | 0 | 20% |
+| 3000 | 1000 | 0 | 27.5% |
+| 1000 | 3000 | 0 | 12.5% |
+| 1000 | 1000 | 30 | 50% |
+| 1000 | 1000 | 80 | 75% |
 
 - **WHEN** a part is rolled with the values of a row
 - **THEN** its critical chance is as in the row
@@ -228,18 +257,18 @@ When the player tries to escape, the chance SHALL be 10% + player's agility ÷ (
 
 ### Requirement: Spirit resists stun, silence and damage over time
 
-A combatant's status resistance against an opponent SHALL be its spirit ÷ (its spirit + the opponent's spirit) × 60%. The chance of a stun or a silence aimed at it SHALL be the effect's chance × (1 − resistance). Damage over time SHALL always apply and SHALL be multiplied by (1 − resistance), rounded half away from zero and at least 1. Resistance SHALL apply to players and monsters alike.
+A combatant's status resistance against an opponent SHALL be its status resistance rating ÷ (its status resistance rating + the opponent's spirit rating) × 60%. The chance of a stun or a silence aimed at it SHALL be the effect's chance × (1 − resistance). Damage over time SHALL always apply and SHALL be multiplied by (1 − resistance), rounded half away from zero and at least 1. Resistance SHALL apply to players and monsters alike.
 
 #### Scenario: Resistance by ratio
 
 ##### Example: resistance table
 
-| Target's spirit | Caster's spirit | Resistance | A 50% stun becomes | 100 damage over time becomes |
+| Target's status resistance rating | Caster's spirit rating | Resistance | A 50% stun becomes | 100 damage over time becomes |
 | --- | --- | --- | --- | --- |
-| 100 | 400 | 12% | 44% | 88 |
-| 100 | 100 | 30% | 35% | 70 |
-| 200 | 100 | 40% | 30% | 60 |
-| 400 | 100 | 48% | 26% | 52 |
+| 1000 | 4000 | 12% | 44% | 88 |
+| 1000 | 1000 | 30% | 35% | 70 |
+| 2000 | 1000 | 40% | 30% | 60 |
+| 4000 | 1000 | 48% | 26% | 52 |
 
 - **WHEN** an effect is aimed at a target with the values of a row
 - **THEN** the resistance and the results are as in the row
@@ -256,7 +285,7 @@ Damage over time and damage that removes a percent of the opponent's current HP 
 
 ### Requirement: Monsters use the same formulas with their content values
 
-A monster's physical and magic damage maximums SHALL be its content `physicalDamage` and `magicDamage`, its minimums SHALL be the maximums × its stability (70 when its content gives none), and its physical and magic armor SHALL be its content `physicalArmor` and `magicArmor`. Each monster strike SHALL have one part: physical when its physical maximum is at least its magic maximum, otherwise magic with 80% chance and physical with 20%. Monster content MAY give `hit`, `evasion`, `stability` (1 to 100) and `armorPenetration` (0 to 100); loading SHALL fail, naming the monster, when stability or armor penetration is out of range.
+A monster's physical and magic damage maximums SHALL be its content `physicalDamage` and `magicDamage`, its minimums SHALL be the maximums × its stability (70 when its content gives none), and its physical and magic armor SHALL be its content `physicalArmor` and `magicArmor`. Each monster strike SHALL have one part: physical when its physical maximum is at least its magic maximum, otherwise magic with 80% chance and physical with 20%. Monster content MAY give `stability` (1 to 100), `armorPenetration` (0 to 100) and any of the eight battle ratings `hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance` and `statusResistance` (each 0 or more); loading SHALL fail, naming the monster, when stability or armor penetration is out of range or a rating is negative.
 
 #### Scenario: A monster without the new fields
 
@@ -264,11 +293,11 @@ A monster's physical and magic damage maximums SHALL be its content `physicalDam
 
 - **GIVEN** monster-6 水妖 with attack 20, magic attack 25, defense 5, magic defense 12, agility 6 and spirit 12, and none of the new fields
 - **WHEN** it fights
-- **THEN** its physical part is 14 to 20, its magic part is 18 to 25, its physical armor is 5 and magic armor 12, its hit and evasion values are 6, and each strike is magic with 80% chance
+- **THEN** its physical part is 14 to 20, its magic part is 18 to 25, its physical armor is 5 and magic armor 12, its hit, evasion, physical critical and physical critical resistance ratings are 60, its magic critical, magic critical resistance, magic resistance and status resistance ratings are 120, and each strike is magic with 80% chance
 
 #### Scenario: Out-of-range monster fields are rejected
 
-- **WHEN** a monster has stability 0 or armor penetration 101
+- **WHEN** a monster has stability 0, armor penetration 101 or `magicResistance` −1
 - **THEN** loading throws a `GameContentException` that names the monster
 
 ### Requirement: Skill effects apply to the new battle values
@@ -280,7 +309,7 @@ Skill content SHALL name battle values as `PhysicalDamage`, `MagicDamage`, `Phys
 | `PhysicalDamage` / `MagicDamage` percent | multiplies that part's maximum and minimum |
 | `PhysicalDamage` / `MagicDamage` amount or scaling | adds to that part's maximum; the minimum is the new maximum × stability |
 | `PhysicalArmor` / `MagicArmor` | changes that armor |
-| `Agility` / `Spirit` | changes the stat, and with it the hit and evasion values, initiative, critical chance and resistance |
+| `Agility` / `Spirit` | changes the stat, and with it the battle ratings computed from it, initiative and escape |
 | `HitRate` / `Evasion` | percentage points on the hit chance of the physical part only |
 | `PhysicalCriticalChance` / `MagicCriticalChance` | percentage points on that part's critical chance |
 | `PhysicalCriticalDamage` / `MagicCriticalDamage` | percentage points on that part's critical damage |
@@ -344,7 +373,7 @@ The adventure settings SHALL NOT include an attack method. A character SHALL str
 
 ### Requirement: Battle values and item bonuses use the new names in the APIs
 
-A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Stored refine and stone data written before this change SHALL still be read. `GET /api/inventory` SHALL carry `jobDamage` with the current job's `weights` (`strength`, `intelligence`, `agility`, `spirit`), `physicalMultiplier` and `magicMultiplier`, so that the bag screen can preview battle values.
+A character's `stats` in the game API SHALL contain `strength`, `intelligence`, `agility`, `spirit`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance`, `statusResistance`, `maxHealthPoints` and `maxManaPoints`, where the two damage values are the maximums and the eight ratings include equipment, and SHALL NOT contain `attack`, `magicAttack`, `defense` or `magicDefense`. Item bonuses, refine ranges and stone values in the game API and item records in the admin API SHALL use `physicalAttack`, `magicAttack`, `physicalArmor`, `magicArmor` and `armorPenetration`, SHALL carry the eight battle ratings under the names `hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance` and `statusResistance`, and SHALL NOT use `attack`, `defense` or `magicDefense`. Item content MAY give the eight ratings in `bonus`, in a random stone's values and in a refine stone's ranges, checked like the other bonus values (not negative, minimum not above maximum; a refine stone that gives only rating ranges is valid); the official content SHALL NOT set any of them in this change. Stored refine and stone data written before this change SHALL still be read. `GET /api/inventory` SHALL carry `jobDamage` with the current job's `weights` (`strength`, `intelligence`, `agility`, `spirit`), `physicalMultiplier` and `magicMultiplier`, and `ratingPerStat` with the rating coefficient, so that the bag screen can preview battle values.
 
 #### Scenario: Inventory carries the job's damage settings
 
@@ -357,7 +386,13 @@ A character's `stats` in the game API SHALL contain `strength`, `intelligence`, 
 
 - **GIVEN** a character created as 戰士 with no equipment (strength 15, the other stats 10)
 - **WHEN** the client requests `GET /api/characters/me`
-- **THEN** `stats.physicalDamage` is 22, `stats.magicDamage` is 0, `stats.physicalArmor` and `stats.magicArmor` are 0, and `stats.hit` and `stats.evasion` are 10
+- **THEN** `stats.physicalDamage` is 22, `stats.magicDamage` is 0, `stats.physicalArmor` and `stats.magicArmor` are 0, and each of the eight ratings in `stats` is 100
+
+#### Scenario: An equipped rating bonus reaches the stats
+
+- **GIVEN** a character with agility 10 wearing an item whose bonus has `physicalCritical` 40
+- **WHEN** the client requests `GET /api/characters/me` and `GET /api/inventory`
+- **THEN** `stats.physicalCritical` is 140, the item's `bonus.physicalCritical` is 40 and the inventory's `ratingPerStat` is 10
 
 #### Scenario: Item bonuses use the new names
 

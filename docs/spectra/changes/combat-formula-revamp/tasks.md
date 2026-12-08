@@ -57,3 +57,24 @@
 
 - [x] 8.1 清理：`grep -rnE "playerPreferred|InvalidAttack|ChanceByStat|CriticalCap|物攻|魔攻|物防|魔防" backend frontend/src admin/src --include='*.cs' --include='*.ts' --include='*.tsx'` 的結果逐筆分類寫進回報，只留舊 migration、基準檔與刻意保留的測試；`CLAUDE.md` 與 `docs/` 提到舊算式的地方更新。 [after: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 6.4]
 - [x] 8.2 `./scripts/check.sh` exit code 0。 [after: 8.1]
+
+## 9. 戰鬥值（2026-12-08 追加；design「使用者定案：戰鬥值」。取代 3.4、3.5、4.2、5.1 裡「命中、迴避＝敏捷，暴擊與抵抗直接比敏捷、精神」的做法，那幾項保持完成，由這一組補上）
+
+- [ ] 9.1 （結構性，行為不變）引入八個戰鬥值與係數（需求「Battle ratings come from stats with one coefficient」的「The coefficient alone changes no chance」）：Domain 一個常數 10；`CombatantState` 提供八個值與攻方用的精神值（角色＝有效敏捷或精神×10，怪物有填 `hit`、`evasion` 用內容值、否則能力×10）；命中、暴擊、魔法抵抗、異常狀態抵抗的判定改讀這些值，`CombatFormulas` 的參數改名成值。先攻、逃跑、寵物暴擊不動。驗收：這一項不改任何「固定種子戰鬥結果」的期望值，後端全部測試綠；只有直接斷言命中值、迴避值數字的測試改成新刻度（例如水妖 6 → 60），並在回報列出改了哪幾條。單獨一個 refactor commit。 [after: 8.2]
+- [ ] 9.2 裝備加戰鬥值（需求「Battle ratings come from stats with one coefficient」的「Ratings of a character」「An equipment rating shifts the chance」、「Battle values come from stats, equipment and the stored maximums」）：`StatBonus` 多八個欄位，道具加成、鑲嵌的魔石、精鍊的加成都會加進角色的值（`DerivedStats`、`CombatBridge`）。先寫 `Ratings_AddEquipmentToStatTimesTen`（敏捷 15、精神 12、物理暴擊 +40、異常狀態抵抗 +25 → 190 與 145，其餘 150／120）與 `CriticalChance_UsesTheEquipmentRating`（27.8%），再寫 `character-stats` 的例子（200 與 150）。驗收：三條測試綠。 [after: 9.1]
+- [ ] 9.3 內容與儲存認得戰鬥值（需求「Battle values and item bonuses use the new names in the APIs」裡內容檢查的句子、「Monsters use the same formulas with their content values」）：`items.json` 的 `bonus`、隨機魔石的值、精鍊石的範圍可以有八個鍵（名稱照 design 的表），負數或 min > max 載入失敗並指出道具，只有戰鬥值範圍的精鍊石可以載入；`monsters.json` 多六個可選鍵，負數載入失敗並指出怪物，有填就蓋過能力×10；資料庫裡的精鍊／魔石 JSON（`EnhancementJson`）寫得進、讀得回這八個值，舊資料照常讀。先寫各一條失敗測試（道具負值、怪物 `magicResistance` −1、精鍊石只有戰鬥值範圍、`EnhancementJson` 來回、怪物填 `physicalCriticalResistance` 後暴擊率用它）。正式內容與 `TestContent` 不加這些鍵。驗收：測試綠；`cd tools/content-sheet && pnpm cli export` 後直接 `import`，`git diff backend/content` 沒有差異。 [after: 9.2]
+- [ ] 9.4 遊戲 API 帶戰鬥值（需求「Battle values and item bonuses use the new names in the APIs」「Complete field names in the game API」）：角色 `stats` 多六個欄位（八個值都含裝備）；道具的 `bonus`、魔石值、精鍊範圍帶八個值；`GET /api/inventory` 多 `ratingPerStat`。先寫 API 測試：新戰士八個值都是 100、裝備 `physicalCritical` 40 後 `stats.physicalCritical` 是 140 且 `ratingPerStat` 是 10。重新產生 `backend/openapi/EndlessBattle.Api.json` 與 `frontend/src/api/schema.ts`，前端轉換層（`src/api/`）把新欄位轉進 `src/game/` 的型別，現有畫面照常運作。驗收：後端測試與 `cd frontend && pnpm check` 都綠。 [after: 9.3]
+- [ ] 9.5 後台紀錄與表單（需求「Records carry the combat settings」「Job form edits the damage settings」）：怪物紀錄多六個可選欄位、道具紀錄的加成／魔石值／精鍊範圍多八個欄位，內容沒設的不寫進草稿；怪物表單與道具表單加對應的輸入（標籤照規格的中文名稱）。先寫 `AdminItemTests` 的「rating bonus round-trips」與「negative rating is refused」，再寫表單測試「Give an item a rating bonus」。重新產生 `EndlessBattle.Api_admin.json` 與 `admin/src/api/schema.ts`。驗收：後端測試與 `cd admin && pnpm check` 綠。 [after: 9.3]
+- [ ] 9.6 平衡報告的數字不變（需求「The report fights with the combat formulas」的「Reference characters carry the battle ratings」）：先寫 `ReferenceCharacter_HasRatingsOfStatTimesTen`（敏捷、精神 25 → 八個值 250）。驗收：`BalanceReportServiceTests` 既有固定種子的期望值一條都不用改；若有任何一條要改，停下並回報是哪一條、差多少。 [after: 9.2]
+
+## 10. 戰鬥值的畫面（10.2～10.4 要等 EBO-design 的新稿 ingest 進 design 的「Design Source」才能開工；樣式不寫測試、用畫面確認）
+
+- [ ] 10.1 背包預覽的算式算戰鬥值（需求「Stats panel and previews」的「rating preview」）：`frontend/src/game/bagStats.ts` 用 `ratingPerStat` 與裝備加成算八個值，換裝預覽跟著變。先寫規格的例子（敏捷 10、精神 10、戒指敏捷 +2、異常狀態抵抗 +25 → 120／125／100）與「目前的值等於角色回應的 stats」。這一項只動 `src/game/` 與它的測試，面板版面不動。驗收：`pnpm check` 綠。 [after: 9.4]
+- [ ] 10.2 角色頁戰鬥數值 12 個數字（需求「Abilities page」；取代 7.1 的六格）：照新稿排版與命名，數字千分位、不出現百分比。先改 `AbilitiesPage` 的測試成規格的例子（3,460／2,560／3,420／2,585…）。驗收：測試綠，624 與 780 高各截一張圖對照新稿。 [after: 9.4]
+- [ ] 10.3 背包能力面板顯示戰鬥值與預覽箭頭（需求「Stats panel and previews」；取代 7.2 的面板版面）：照新稿加暴擊、暴擊抵抗、魔法抵抗、異常狀態抵抗，升降用 ▲▼。驗收：元件測試涵蓋規格的 rating preview 例子，624 與 780 高截圖對照新稿，並實機點一件會改變數值的裝備確認箭頭。 [after: 10.1]
+- [ ] 10.4 道具上的戰鬥值加成用名稱列出（需求「Rating bonuses on items are listed by name」）：背包詳情與鑲嵌列、商店菜單與購買卡、鐵舖清單與結果彈窗共用的加成文字加上八個名稱，排在其他加成後面，0 不列。先寫 `敏捷 +2`、`異常狀態抵抗 +25` 的例子與「全為 0 時不多一行」。名稱以新稿為準。驗收：測試綠；用後台草稿給一件測試道具加值，截圖確認最長的名稱排得下（確認後還原草稿）。 [after: 9.4]
+
+## 11. 戰鬥值收尾
+
+- [ ] 11.1 `./scripts/check.sh` exit code 0；回報列出 9.1 改了刻度的測試、9.6 的結果，以及正式內容確實沒有任何戰鬥值的鍵（`grep -cE '"(physicalCritical|magicCritical|physicalCriticalResistance|magicCriticalResistance|magicResistance|statusResistance)"' backend/content/*.json` 都是 0）。 [after: 9.5, 9.6, 10.2, 10.3, 10.4]
+

@@ -14,3 +14,9 @@ The balance report SHALL build each reference character's battle values from its
 
 - **WHEN** the baseline file was saved before this change and the admin requests `GET /admin/reports/baseline`
 - **THEN** the response contains the saved report and its save time
+
+#### Scenario: Reference characters carry the battle ratings
+
+- **GIVEN** a place whose reference stat table gives every job agility 25 and spirit 25
+- **WHEN** the report builds a reference character
+- **THEN** each of its eight battle ratings is 250

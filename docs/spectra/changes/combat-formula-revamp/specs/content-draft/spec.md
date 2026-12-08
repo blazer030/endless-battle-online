@@ -2,7 +2,7 @@
 
 ### Requirement: Records carry the combat settings
 
-A job record SHALL carry its damage weights for the four base stats, its physical multiplier, its magic multiplier and its stability. A monster record SHALL carry the optional `hit`, `evasion`, `stability` and `armorPenetration`, absent when the content does not set them. A monster record SHALL name its damage maximums and armors `physicalDamage`, `magicDamage`, `physicalArmor` and `magicArmor`. An item record SHALL name its attack and armor bonuses `physicalAttack`, `magicAttack`, `physicalArmor` and `magicArmor` and SHALL carry `armorPenetration`. Skill records SHALL use the value names of the combat formulas. Saving a record SHALL apply the same checks as content loading.
+A job record SHALL carry its damage weights for the four base stats, its physical multiplier, its magic multiplier and its stability. A monster record SHALL carry the optional `stability`, `armorPenetration` and the eight battle ratings (`hit`, `evasion`, `physicalCritical`, `magicCritical`, `physicalCriticalResistance`, `magicCriticalResistance`, `magicResistance`, `statusResistance`), absent when the content does not set them. A monster record SHALL name its damage maximums and armors `physicalDamage`, `magicDamage`, `physicalArmor` and `magicArmor`. An item record SHALL name its attack and armor bonuses `physicalAttack`, `magicAttack`, `physicalArmor` and `magicArmor` and SHALL carry `armorPenetration` and the eight battle ratings under the same names, in its bonus, its random stone values and its refine ranges; a rating the content does not set SHALL NOT be written to the draft. Skill records SHALL use the value names of the combat formulas. Saving a record SHALL apply the same checks as content loading.
 
 #### Scenario: Read a job's damage settings
 
@@ -18,6 +18,16 @@ A job record SHALL carry its damage weights for the four base stats, its physica
 
 - **WHEN** the admin reads a monster record that sets none of the optional fields and saves it unchanged
 - **THEN** the draft file's entry for that monster is unchanged
+
+#### Scenario: An item rating bonus round-trips
+
+- **WHEN** the admin saves an item record whose bonus has `statusResistance` 25 and reads it again
+- **THEN** the record's bonus has `statusResistance` 25, the draft entry's `bonus` has the key `statusResistance`, and no other rating key was added
+
+#### Scenario: A negative rating is refused
+
+- **WHEN** the admin saves a monster record with `magicResistance` −1 or an item record whose bonus has `hit` −5
+- **THEN** the draft is not changed and the response reports the failed check
 
 ### Requirement: Content files use complete names
 
