@@ -50,4 +50,4 @@
 
 ## 9. 收尾
 
-- [ ] 9.1 [after: 3.5, 6.1, 6.3, 7.2, 8.3, 8.4, 8.7, 8.8, 8.9] `./scripts/check.sh` exit code 0。
+- [x] 9.1 [after: 3.5, 6.1, 6.3, 7.2, 8.3, 8.4, 8.7, 8.8, 8.9] `./scripts/check.sh` exit code 0。
