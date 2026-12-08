@@ -91,6 +91,15 @@ test("SocketLedger_ListsAccessoriesAndTagsHoles", async () => {
   ).toBeInTheDocument()
 })
 
+// 規格「Equipment pages」：兩段都空時鑲嵌頁寫一行字、不出小標
+test("SocketLedger_NothingToSocket", async () => {
+  await renderSocket(withInventory(forgeInventoryWith({ bag: [damageStone] })))
+
+  expect(screen.getByRole("group", { name: "裝備" })).toHaveTextContent(/^沒有可鑲嵌的裝備。$/)
+  expect(screen.queryByRole("heading", { name: "裝備中" })).toBeNull()
+  expect(screen.queryByRole("heading", { name: "背包" })).toBeNull()
+})
+
 // 規格「Duplicate stone is disabled」
 test("SocketCard_DuplicateStoneIsDisabled", async () => {
   await renderSocket(withInventory(baseInventory()))

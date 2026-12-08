@@ -60,13 +60,35 @@ test("InactiveWornItem_BagItemComparesAgainstNothing", async () => {
   expect(bonusRow("物理護甲")).toHaveTextContent(/▲15$/)
 })
 
-// Scenario「Details of an inactive weapon」的文字部分：章寫「失效」、主按鈕仍是「卸下」
-test("InactiveWornItem_DetailsCarryTheStampAndKeepUnequip", async () => {
-  await renderBag(inactiveBoots())
+// Scenario「Details of an inactive weapon」：物理攻擊 30、一顆魔石、附帶技能；章寫「失效」，三個區塊都標失效，主按鈕仍是「卸下」
+test("InactiveWeapon_DetailsMarkBonusesStonesAndWeaponSkill", async () => {
+  const blade = makeBagItem({
+    inventoryId: 23,
+    name: "失效之劍",
+    bonus: bonusOf({ attack: 30 }),
+    holes: 1,
+    sockets: [
+      {
+        hole: 1,
+        stoneId: "attack-stone",
+        stoneName: "攻擊魔石",
+        rolled: bonusOf({ attack: 5 }),
+      },
+    ],
+    weaponSkill: { skillId: "burst", name: "爆氣", level: 2, rate: 15 },
+    requires: { strength: 99, intelligence: 0, agility: 0, spirit: 0 },
+  })
+  await renderBag(
+    bagWith([], { equipment: [{ slot: "Weapon", quantity: 1, item: blade, active: false }] }),
+  )
 
-  fireEvent.click(screen.getByRole("button", { name: "腳部：鐵靴" }))
+  fireEvent.click(screen.getByRole("button", { name: "武器：失效之劍" }))
 
   expect(within(details()).getByText("失效")).toBeInTheDocument()
+  for (const name of ["能力", "鑲嵌", "附帶技能"])
+    expect(within(details()).getByRole("group", { name })).toHaveClass("bag-detail__box--inactive")
+  expect(within(details()).getByRole("group", { name: "鑲嵌" })).toHaveTextContent("攻擊魔石")
+  expect(within(details()).getByRole("group", { name: "附帶技能" })).toHaveTextContent("爆氣 Lv 2")
   expect(within(details()).getByRole("button", { name: "卸下" })).toBeInTheDocument()
 })
 
