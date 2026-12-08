@@ -979,6 +979,11 @@ public sealed class JsonGameContent : IGameContent
                 throw new GameContentException($"固定魔石 {id} 不能有 min、max");
             }
 
+            if (RatingValues(stone.Fixed).Any(value => value < 0))
+            {
+                throw new GameContentException($"固定魔石 {id} 的戰鬥值不可為負");
+            }
+
             return;
         }
 

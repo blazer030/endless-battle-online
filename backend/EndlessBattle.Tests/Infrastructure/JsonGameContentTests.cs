@@ -1258,6 +1258,7 @@ public class JsonGameContentTests
         { ValidRefineStone, ", \"refine\": { \"level\": 1, \"kind\": 1, \"physicalAttack\": [1, 2] }", "", "refine" },
         { ValidStone, ", \"stone\": { \"random\": false, \"fixed\": { \"physicalAttack\": 5 } }", "", "stone" },
         { ValidStone, "\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": {}", "fixed" },
+        { ValidStone, "\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": { \"physicalAttack\": 5, \"hit\": -30 }", "戰鬥值" },
         { ValidStone, "\"random\": false, \"fixed\": { \"physicalAttack\": 5 }", "\"random\": true, \"min\": { \"physicalAttack\": 1 }", "min" },
         { ValidStone, "\"random\": false, \"fixed\": { \"physicalAttack\": 5 }", "\"random\": true, \"min\": { \"physicalAttack\": 6 }, \"max\": { \"physicalAttack\": 5 }", "min" },
         { ValidStone, "\"random\": false, \"fixed\": { \"physicalAttack\": 5 }", "\"random\": true, \"min\": { \"armorPenetration\": 6 }, \"max\": { \"armorPenetration\": 5 }", "0 ≤ min ≤ max" },
