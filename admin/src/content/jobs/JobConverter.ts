@@ -10,12 +10,21 @@ import {
 } from "../shared/parse"
 import { contentStats, contentStatValues, type ContentStatKey } from "../shared/stats"
 import { jobBonusKinds, jobBonusTargets } from "./jobBonuses"
-import { JobVo } from "./JobVo"
+import { JobVo, type JobBonusVo } from "./JobVo"
 
 const bonusTargetValues = jobBonusTargets.map(({ value }) => value)
 const bonusKindValues = jobBonusKinds.map(({ value }) => value)
 
 export type JobDto = components["schemas"]["JobRecord"]
+
+const parseBonus = (item: unknown, itemPath: string): JobBonusVo => {
+  const bonus = parseObject(item, itemPath)
+  return {
+    target: parseOneOf(bonus.target, `${itemPath}.target`, bonusTargetValues),
+    kind: parseOneOf(bonus.kind, `${itemPath}.kind`, bonusKindValues),
+    value: parseNumber(bonus.value, `${itemPath}.value`),
+  }
+}
 
 export const JobConverter = {
   toVo(dto: JobDto, path = "job"): JobVo {
@@ -50,6 +59,12 @@ export const JobConverter = {
           }
         },
       ),
+      proficiencyLevelBonuses: parseArray(
+        dto.proficiencyLevelBonuses,
+        `${path}.proficiencyLevelBonuses`,
+        parseBonus,
+      ),
+      masterySkillId: parseNullableString(dto.masterySkillId ?? null, `${path}.masterySkillId`),
       statRequirements: parseArray(
         dto.statRequirements,
         `${path}.statRequirements`,
@@ -86,14 +101,7 @@ export const JobConverter = {
         magicMultiplier: parseNumber(damage.magicMultiplier, `${path}.damage.magicMultiplier`),
         stability: parseNumber(damage.stability, `${path}.damage.stability`),
       },
-      bonuses: parseArray(dto.bonuses, `${path}.bonuses`, (item, itemPath) => {
-        const bonus = parseObject(item, itemPath)
-        return {
-          target: parseOneOf(bonus.target, `${itemPath}.target`, bonusTargetValues),
-          kind: parseOneOf(bonus.kind, `${itemPath}.kind`, bonusKindValues),
-          value: parseNumber(bonus.value, `${itemPath}.value`),
-        }
-      }),
+      bonuses: parseArray(dto.bonuses, `${path}.bonuses`, parseBonus),
     })
   },
 
@@ -111,6 +119,8 @@ export const JobConverter = {
       proficiencyRequirements: vo.proficiencyRequirements.map((requirement) => ({
         ...requirement,
       })),
+      proficiencyLevelBonuses: vo.proficiencyLevelBonuses.map((bonus) => ({ ...bonus })),
+      masterySkillId: vo.masterySkillId,
       statRequirements: vo.statRequirements.map((requirement) => ({ ...requirement })),
       mainStat: vo.mainStat,
       growth: {

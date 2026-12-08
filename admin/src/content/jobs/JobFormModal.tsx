@@ -30,6 +30,10 @@ type JobFormValues = {
   parentJobId: string
   proficiencyLevelCosts: number[]
   proficiencyRequirements: { jobId: string; level: number }[]
+  // 剛好五列，第 n 列是 Lv n 的等級獎勵
+  proficiencyLevelBonuses: { target: JobBonusTarget; kind: JobBonusKind; value: number }[]
+  // 空字串代表「無」
+  masterySkillId: string
   statRequirements: { stat: ContentStatValue; minimum: number }[]
   growth: { stat: ContentStatKey; minimum: number; maximum: number }[]
   mainStat: ContentStatValue
@@ -48,6 +52,12 @@ const blankJobValues: JobFormValues = {
   parentJobId: "",
   proficiencyLevelCosts: [4000, 6000, 9000, 13000, 18000],
   proficiencyRequirements: [],
+  proficiencyLevelBonuses: Array.from({ length: 5 }, () => ({
+    target: "Strength" as const,
+    kind: "Flat" as const,
+    value: 0,
+  })),
+  masterySkillId: "",
   statRequirements: [],
   growth: contentStats.map(({ key }) => ({ stat: key, minimum: 0, maximum: 0 })),
   mainStat: "Strength",
@@ -71,6 +81,8 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   parentJobId: job.parentJobId ?? "",
   proficiencyLevelCosts: [...job.proficiencyLevelCosts],
   proficiencyRequirements: job.proficiencyRequirements.map((requirement) => ({ ...requirement })),
+  proficiencyLevelBonuses: job.proficiencyLevelBonuses.map((bonus) => ({ ...bonus })),
+  masterySkillId: job.masterySkillId ?? "",
   statRequirements: job.statRequirements.map((requirement) => ({ ...requirement })),
   growth: job.growth.map((row) => ({ ...row })),
   mainStat: job.mainStat,
@@ -89,6 +101,7 @@ const jobFromValues = (values: JobFormValues): JobVo => {
     ...values,
     id: values.id.trim(),
     parentJobId: values.parentJobId === "" ? null : values.parentJobId,
+    masterySkillId: values.masterySkillId === "" ? null : values.masterySkillId,
     startingHealthPoints: firstTier ? values.startingHealthPoints : null,
     startingManaPoints: firstTier ? values.startingManaPoints : null,
   })

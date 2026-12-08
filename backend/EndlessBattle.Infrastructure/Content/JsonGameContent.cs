@@ -207,9 +207,16 @@ public sealed class JsonGameContent : IGameContent
 
         ValidatePrerequisites(allSkills, skills);
         var jobSkills = ReadJobSkills(directory, jobs, skills);
-        if (MasterySkill.FindProblem(allJobs, skills.GetValueOrDefault, skillId => jobSkills.Any(pair => pair.SkillId == skillId)) is { } masteryProblem)
+        MasterySkillFacts? MasteryFactsOf(string skillId) => skills.TryGetValue(skillId, out var skill)
+            ? new MasterySkillFacts(
+                skill.MaxLevel,
+                skill.Levels.Any(level => level.Money != 0 || level.Proficiency != 0),
+                jobSkills.Any(pair => pair.SkillId == skillId))
+            : null;
+
+        if (MasterySkill.FindProblem(allJobs, MasteryFactsOf) is { } masteryProblem)
         {
-            throw new GameContentException($"職業 {masteryProblem.JobId} {masteryProblem.Message}");
+            throw new GameContentException($"職業 {masteryProblem.JobId} 的{masteryProblem.Message}");
         }
 
         AttachMonsterSkills(directory, allMonsters, monsters, skills);

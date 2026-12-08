@@ -37,6 +37,8 @@ type JobVoParams = {
   parentJobId: string | null
   proficiencyLevelCosts: readonly number[]
   proficiencyRequirements: readonly JobProficiencyRequirementVo[]
+  proficiencyLevelBonuses: readonly JobBonusVo[]
+  masterySkillId: string | null
   statRequirements: readonly JobStatRequirementVo[]
   mainStat: ContentStatValue
   growth: readonly JobGrowthRowVo[]
@@ -57,6 +59,10 @@ export class JobVo {
   readonly proficiencyLevelCosts: readonly number[]
   // 轉職條件：每筆一個職業與熟練度等級
   readonly proficiencyRequirements: readonly JobProficiencyRequirementVo[]
+  // 熟練度 Lv 1～5 各一筆等級獎勵，第 n 筆在 Lv n 生效
+  readonly proficiencyLevelBonuses: readonly JobBonusVo[]
+  // 奧義技能；沒有是 null
+  readonly masterySkillId: string | null
   readonly statRequirements: readonly JobStatRequirementVo[]
   // 四項能力各一列，順序固定
   readonly growth: readonly JobGrowthRowVo[]
@@ -76,6 +82,8 @@ export class JobVo {
     this.parentJobId = params.parentJobId
     this.proficiencyLevelCosts = params.proficiencyLevelCosts
     this.proficiencyRequirements = params.proficiencyRequirements
+    this.proficiencyLevelBonuses = params.proficiencyLevelBonuses
+    this.masterySkillId = params.masterySkillId
     this.statRequirements = params.statRequirements
     this.growth = params.growth
     this.mainStat = params.mainStat

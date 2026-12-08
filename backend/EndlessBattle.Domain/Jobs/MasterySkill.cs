@@ -1,14 +1,23 @@
 using EndlessBattle.Domain.Content;
-using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Domain.Jobs;
 
 // 奧義（規格 job-mastery-rewards）：職業練滿 Lv 5 自動會的技能，內容載入與後台存檔共用這裡的檢查
 public static class MasterySkill
 {
-    // 回傳第一個有問題的職業；skillOf 找不到技能時回 null，isTaught 是 job-skills 有沒有任何職業教這個技能
-    public static MasterySkillProblem? FindProblem(
-        IReadOnlyList<JobDefinition> jobs, Func<string, SkillDefinition?> skillOf, Func<string, bool> isTaught)
+    // 一個職業的奧義有沒有問題：skill 是 null 表示技能不存在；otherOwner 是已經指到同一個技能的另一個職業
+    public static string? FindProblem(string skillId, MasterySkillFacts? skill, string? otherOwner) => skill switch
+    {
+        null => $"奧義 {skillId} 不存在",
+        { LevelCount: not 1 } => $"奧義 {skillId} 必須剛好一級",
+        { Priced: true } => $"奧義 {skillId} 的金幣與技能點花費必須是 0",
+        { Taught: true } => $"奧義 {skillId} 不能列在 job-skills",
+        _ when otherOwner is not null => $"奧義 {skillId} 已經是職業 {otherOwner} 的奧義",
+        _ => null,
+    };
+
+    // 照內容順序檢查每個職業，回傳第一個有問題的職業；共用同一個奧義時指出後面那個
+    public static MasterySkillProblem? FindProblem(IReadOnlyList<JobDefinition> jobs, Func<string, MasterySkillFacts?> skillOf)
     {
         var owners = new Dictionary<string, string>();
         foreach (var job in jobs)
@@ -18,16 +27,7 @@ public static class MasterySkill
                 continue;
             }
 
-            var message = skillOf(skillId) switch
-            {
-                null => $"的奧義 {skillId} 不存在",
-                { MaxLevel: not 1 } => $"的奧義 {skillId} 必須剛好一級",
-                { Levels: [{ Money: not 0 } or { Proficiency: not 0 }] } => $"的奧義 {skillId} 的金幣與技能點花費必須是 0",
-                _ when isTaught(skillId) => $"的奧義 {skillId} 不能列在 job-skills",
-                _ when owners.TryGetValue(skillId, out var owner) => $"的奧義 {skillId} 已經是職業 {owner} 的奧義",
-                _ => null,
-            };
-            if (message is not null)
+            if (FindProblem(skillId, skillOf(skillId), owners.GetValueOrDefault(skillId)) is { } message)
             {
                 return new(job.Id, message);
             }
@@ -38,5 +38,8 @@ public static class MasterySkill
         return null;
     }
 }
+
+// 檢查奧義需要的技能資訊：等級數、有沒有任何一級要花金幣或技能點、job-skills 有沒有職業教它
+public sealed record MasterySkillFacts(int LevelCount, bool Priced, bool Taught);
 
 public sealed record MasterySkillProblem(string JobId, string Message);

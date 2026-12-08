@@ -2076,6 +2076,7 @@
           "parentJobId",
           "proficiencyLevelCosts",
           "proficiencyRequirements",
+          "proficiencyLevelBonuses",
           "statRequirements",
           "mainStat",
           "growth",

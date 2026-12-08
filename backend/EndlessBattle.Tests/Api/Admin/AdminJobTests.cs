@@ -236,4 +236,54 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal("bonuses[1]", error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格 content-draft「Job records carry level bonuses and the mastery skill」：戰士的五筆等級獎勵與奧義
+    [Fact]
+    public async Task GetJob_CarriesLevelBonusesAndMasterySkill()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var warrior = await directories.CreateClient(factory).GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-6", CancellationToken);
+
+        var bonus = """{"target":"Strength","kind":"Flat","value":10}""";
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse($"[{bonus},{bonus},{bonus},{bonus},{bonus}]"), warrior!["proficiencyLevelBonuses"]));
+        Assert.Equal("skill-601", warrior["masterySkillId"]!.GetValue<string>());
+    }
+
+    // 同一條需求「Four level bonuses」：不寫草稿，回報 proficiencyLevelBonuses
+    [Fact]
+    public async Task PutJob_FourLevelBonusesAreRefused()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-6", CancellationToken);
+        warrior!["proficiencyLevelBonuses"]!.AsArray().RemoveAt(4);
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-6", warrior, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("proficiencyLevelBonuses", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 同一條需求「Mastery skill that a job teaches」：爆氣（skill-1）是戰士學得到的技能，不能當奧義
+    [Fact]
+    public async Task PutJob_MasterySkillTaughtByAJobIsRefused()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-6", CancellationToken);
+        warrior!["masterySkillId"] = "skill-1";
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-6", warrior, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("masterySkillId", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }
