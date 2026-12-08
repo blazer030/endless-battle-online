@@ -72,6 +72,30 @@ test("ExportImport_JobBonusesRoundTrip", async () => {
   expect(await content("jobs.json")).toBe(jobs)
 })
 
+// 熟練度門檻與轉職條件（job-mastery-levels）：門檻是一格數字清單，條件拆成子表；匯出再匯入逐字不變，改了子表的等級只改那個職業
+test("ExportImport_ProficiencyLevelCostsAndRequirementsRoundTrip", async () => {
+  const jobs =
+    '{\n  "jobs": [\n' +
+    '    {"id": "job-6", "name": "戰士", "proficiencyLevelCosts": [4000, 6000, 9000, 13000, 18000], "proficiencyRequirements": []},\n' +
+    '    {"id": "job-10", "name": "狂戰士", "proficiencyLevelCosts": [4000, 6000, 9000, 13000, 18000], "proficiencyRequirements": [{"jobId": "job-6", "level": 3}, {"jobId": "job-7", "level": 2}]}\n' +
+    "  ]\n}\n"
+  await writeFile(join(root, "backend/content/jobs.json"), jobs)
+
+  await run("export", "out.xlsx")
+  const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
+  expect(await run("import", "out.xlsx")).toBe(0)
+  expect(await content("jobs.json")).toBe(jobs)
+
+  const requirements = tables.find((table) => table.name === "jobs.proficiencyRequirements")!
+  expect(requirements.rows).toHaveLength(2)
+  const level = requirements.headers.indexOf("level")
+  requirements.rows[1]![level] = 4
+  await writeFile(join(root, "out.xlsx"), await writeWorkbook(tables))
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  expect(await content("jobs.json")).toBe(jobs.replace('"level": 2}', '"level": 4}'))
+})
+
 test("Import_WritesChangedFilesAndListsThem", async () => {
   await run("export", "out.xlsx")
   const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))

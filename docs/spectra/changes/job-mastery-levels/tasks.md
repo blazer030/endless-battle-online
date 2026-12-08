@@ -25,7 +25,7 @@
 ## 6. 後台與試算表改用新欄位（migrate）
 
 - [x] 6.1 [after: 2.2] 後台職業表單（規格 admin-console「Structured fields are edited item by item」的兩個新情境）：五個等級門檻輸入（標 Lv 1～Lv 5）、轉職條件清單（每列選職業與 1～5 的等級，可增刪）；拿掉解鎖等級與需要的熟練度輸入；職業清單頁若有這兩欄一併換成新條件的摘要。先寫 vitest `JobForm_SavesProficiencyRequirements`、`JobForm_SavesLevelCosts`；`pnpm generate:api` 更新 `admin/src/api/schema.ts`。
-- [ ] 6.2 [after: 2.1] `tools/content-sheet` 的職業工作表：`proficiencyLevelCosts` 與 `proficiencyRequirements` 匯出後再匯入，`jobs.json` 逐字不變（先確認工具對陣列與巢狀清單的現有處理方式，新欄位沿用；需要子表就比照 `statRequirements`）。驗證：`pnpm cli export` 再 `pnpm cli import` 後 `git diff backend/content/jobs.json` 沒有差異，並有一條 vitest 涵蓋這兩個欄位的來回。
+- [x] 6.2 [after: 2.1] `tools/content-sheet` 的職業工作表：`proficiencyLevelCosts` 與 `proficiencyRequirements` 匯出後再匯入，`jobs.json` 逐字不變（先確認工具對陣列與巢狀清單的現有處理方式，新欄位沿用；需要子表就比照 `statRequirements`）。驗證：`pnpm cli export` 再 `pnpm cli import` 後 `git diff backend/content/jobs.json` 沒有差異，並有一條 vitest 涵蓋這兩個欄位的來回。
 
 ## 7. 遊戲畫面改用新欄位（migrate；design「熟練度用一條進度條，練滿寫 Lv Max」與 Design Source）
 
