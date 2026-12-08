@@ -98,4 +98,18 @@ public class OfficialJobStatsTests
         Assert.All(job.Bonuses, bonus => Assert.Equal(JobBonusKind.Percent, bonus.Kind));
         Assert.Equal(bonuses, string.Join(", ", job.Bonuses.Select(bonus => $"{bonus.Target} {bonus.Value:+0;-0}")));
     }
+
+    // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」的「The official content」：
+    // 每個職業的門檻都是 4,000／6,000／9,000／13,000／18,000；一階沒有條件，二階要 parentId 那個職業 Lv 3
+    [Fact]
+    public void Load_OfficialJobsCarryProficiencyRequirements()
+    {
+        Assert.Empty(Content.GetJob("job-6").ProficiencyRequirements);
+        Assert.Equal([new ProficiencyRequirement("job-6", 3)], Content.GetJob("job-10").ProficiencyRequirements);
+        Assert.All(Content.AllJobs, job =>
+        {
+            Assert.Equal([4000, 6000, 9000, 13000, 18000], job.ProficiencyLevelCosts);
+            Assert.Equal(job.ParentId is null ? [] : [new ProficiencyRequirement(job.ParentId, 3)], job.ProficiencyRequirements);
+        });
+    }
 }

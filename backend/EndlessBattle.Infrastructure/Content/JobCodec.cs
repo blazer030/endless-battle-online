@@ -85,6 +85,10 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         ParentJobId = entry.ParentId,
         UnlockLevel = entry.UnlockLevel,
         ProficiencyRequired = entry.ProficiencyRequired,
+        ProficiencyLevelCosts = entry.ProficiencyLevelCosts,
+        ProficiencyRequirements = entry.ProficiencyRequirements
+            .Select(requirement => new JobProficiencyRequirementRecord { JobId = requirement.JobId, Level = requirement.Level })
+            .ToList(),
         StatRequirements = entry.StatRequirements
             .Select(requirement => new JobStatRequirementRecord { Stat = ContentFileJson.ToStat(requirement.Stat, $"職業 {entry.Id}"), Minimum = requirement.Minimum })
             .ToList(),
@@ -119,6 +123,10 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         ParentId = record.ParentJobId,
         UnlockLevel = record.UnlockLevel,
         ProficiencyRequired = record.ProficiencyRequired,
+        ProficiencyLevelCosts = record.ProficiencyLevelCosts,
+        ProficiencyRequirements = record.ProficiencyRequirements
+            .Select(requirement => new ProficiencyRequirementEntry { JobId = requirement.JobId, Level = requirement.Level })
+            .ToList(),
         StatRequirements = record.StatRequirements
             .Select(requirement => new StatRequirementEntry { Stat = ContentFileJson.FromStat(requirement.Stat), Minimum = requirement.Minimum })
             .ToList(),
@@ -160,6 +168,10 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         public required int ProficiencyRequired { get; init; }
 
+        public required IReadOnlyList<int> ProficiencyLevelCosts { get; init; }
+
+        public required IReadOnlyList<ProficiencyRequirementEntry> ProficiencyRequirements { get; init; }
+
         public required IReadOnlyList<StatRequirementEntry> StatRequirements { get; init; }
 
         public required string MainStat { get; init; }
@@ -175,6 +187,13 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<BonusEntry>? Bonuses { get; init; }
+    }
+
+    private sealed record ProficiencyRequirementEntry
+    {
+        public required string JobId { get; init; }
+
+        public required int Level { get; init; }
     }
 
     private sealed record BonusEntry

@@ -30,6 +30,9 @@ type JobFormValues = {
   parentJobId: string
   unlockLevel: number
   proficiencyRequired: number
+  // 還沒有輸入欄位（任務 6.1 才加），先原樣帶過，存檔時不會遺失
+  proficiencyLevelCosts: number[]
+  proficiencyRequirements: { jobId: string; level: number }[]
   statRequirements: { stat: ContentStatValue; minimum: number }[]
   growth: { stat: ContentStatKey; minimum: number; maximum: number }[]
   mainStat: ContentStatValue
@@ -48,6 +51,8 @@ const blankJobValues: JobFormValues = {
   parentJobId: "",
   unlockLevel: 1,
   proficiencyRequired: 0,
+  proficiencyLevelCosts: [4000, 6000, 9000, 13000, 18000],
+  proficiencyRequirements: [],
   statRequirements: [],
   growth: contentStats.map(({ key }) => ({ stat: key, minimum: 0, maximum: 0 })),
   mainStat: "Strength",
@@ -71,6 +76,8 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   parentJobId: job.parentJobId ?? "",
   unlockLevel: job.unlockLevel,
   proficiencyRequired: job.proficiencyRequired,
+  proficiencyLevelCosts: [...job.proficiencyLevelCosts],
+  proficiencyRequirements: job.proficiencyRequirements.map((requirement) => ({ ...requirement })),
   statRequirements: job.statRequirements.map((requirement) => ({ ...requirement })),
   growth: job.growth.map((row) => ({ ...row })),
   mainStat: job.mainStat,

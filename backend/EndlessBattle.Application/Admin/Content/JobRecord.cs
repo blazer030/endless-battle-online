@@ -17,6 +17,12 @@ public sealed record JobRecord : IContentRecord
 
     public required int ProficiencyRequired { get; init; }
 
+    // 升到 Lv 1～5 各要的熟練度點數（五個正整數）
+    public required IReadOnlyList<int> ProficiencyLevelCosts { get; init; }
+
+    // 轉職條件：每筆一個職業與熟練度等級；沒有條件是空清單
+    public required IReadOnlyList<JobProficiencyRequirementRecord> ProficiencyRequirements { get; init; }
+
     public required IReadOnlyList<JobStatRequirementRecord> StatRequirements { get; init; }
 
     public required ContentStat MainStat { get; init; }
@@ -69,6 +75,13 @@ public sealed record JobBonusRecord
     public required JobBonusKind Kind { get; init; }
 
     public required int Value { get; init; }
+}
+
+public sealed record JobProficiencyRequirementRecord
+{
+    public required string JobId { get; init; }
+
+    public required int Level { get; init; }
 }
 
 public sealed record JobStatRequirementRecord

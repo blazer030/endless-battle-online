@@ -127,8 +127,15 @@ public class JsonGameContentTests
     private const string ValidDamage =
         """{ "weights": { "strength": 1.2, "agility": 0.4 }, "physicalMultiplier": 1, "magicMultiplier": 0, "stability": 75 }""";
 
+    private const string ValidLevelCosts = "[4000, 6000, 9000, 13000, 18000]";
+
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
+
+    private const string ValidBerserkerRequirements = """[{ "jobId": "warrior", "level": 3 }]""";
+
+    private const string ValidBerserker =
+        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "unlockLevel": 150, "proficiencyRequired": 3500, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -222,6 +229,39 @@ public class JsonGameContentTests
         Assert.NotEqual(ValidWarrior, warrior);
 
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", "warrior");
+    }
+
+    // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」
+    [Fact]
+    public void Load_ReadsProficiencyLevelCostsAndRequirements()
+    {
+        var berserker = LoadJobs($$"""{ "jobs": [{{ValidWarrior}}, {{ValidBerserker}}] }""").GetJob("berserker");
+
+        Assert.Equal([4000, 6000, 9000, 13000, 18000], berserker.ProficiencyLevelCosts);
+        Assert.Equal([new ProficiencyRequirement("warrior", 3)], berserker.ProficiencyRequirements);
+    }
+
+    // Example「rejected job content」六列，加上兩個欄位沒寫；訊息要指出是哪個職業
+    [Theory]
+    [InlineData(ValidLevelCosts, "[4000, 6000, 9000, 13000]")]
+    [InlineData(ValidLevelCosts, "[4000, 0, 9000, 13000, 18000]")]
+    [InlineData(ValidBerserkerRequirements, """[{ "jobId": "job-9999", "level": 3 }]""")]
+    [InlineData(ValidBerserkerRequirements, """[{ "jobId": "berserker", "level": 3 }]""")]
+    [InlineData(ValidBerserkerRequirements, """[{ "jobId": "warrior", "level": 3 }, { "jobId": "warrior", "level": 2 }]""")]
+    [InlineData(ValidBerserkerRequirements, """[{ "jobId": "warrior", "level": 6 }]""")]
+    [InlineData(ValidBerserkerRequirements, """[{ "jobId": "warrior", "level": 0 }]""")]
+    [InlineData($$"""
+"proficiencyLevelCosts": {{ValidLevelCosts}},
+""", "")]
+    [InlineData($$"""
+"proficiencyRequirements": {{ValidBerserkerRequirements}},
+""", "")]
+    public void Load_RejectsInvalidProficiencyContent(string valid, string invalid)
+    {
+        var berserker = ValidBerserker.Replace(valid.Trim(), invalid, StringComparison.Ordinal);
+        Assert.NotEqual(ValidBerserker, berserker);
+
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{berserker}}] }""", "berserker");
     }
 
     [Fact]

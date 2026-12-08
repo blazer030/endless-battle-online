@@ -650,6 +650,11 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"職業 {job.Id} 的 parentId 不存在：{job.ParentId}");
         }
 
+        if (ProficiencyRequirement.FindProblem(job.Id, job.ProficiencyLevelCosts, job.ProficiencyRequirements, jobs.ContainsKey) is { } problem)
+        {
+            throw new GameContentException($"職業 {job.Id} 的 {problem.Field}{problem.Message}");
+        }
+
         var growth = job.Growth;
         StatRange[] ranges = [growth.Strength, growth.Intelligence, growth.Agility, growth.Spirit, growth.MaxHealthPoints, growth.MaxManaPoints];
         if (ranges.Any(range => range.Minimum < 0 || range.Minimum > range.Maximum))
@@ -1592,6 +1597,9 @@ public sealed class JsonGameContent : IGameContent
             ToJobDamage(entry.Id, entry.Damage))
         {
             Bonuses = ToJobBonuses(entry.Id, entry.Bonuses ?? []),
+            ProficiencyLevelCosts = entry.ProficiencyLevelCosts ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelCosts"),
+            ProficiencyRequirements = entry.ProficiencyRequirements?.Select(requirement => new ProficiencyRequirement(requirement.JobId, requirement.Level)).ToList()
+                ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyRequirements"),
         };
     }
 
@@ -1821,7 +1829,11 @@ public sealed class JsonGameContent : IGameContent
         GrowthEntry Growth,
         StartEntry? Start,
         DamageEntry? Damage,
-        IReadOnlyList<JobBonusEntry>? Bonuses);
+        IReadOnlyList<JobBonusEntry>? Bonuses,
+        IReadOnlyList<int>? ProficiencyLevelCosts,
+        IReadOnlyList<ProficiencyRequirementEntry>? ProficiencyRequirements);
+
+    private sealed record ProficiencyRequirementEntry(string JobId, int Level);
 
     // 值先讀成 double，才能擋下非整數
     private sealed record JobBonusEntry(string Target, string Kind, double Value);

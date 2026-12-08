@@ -17,6 +17,52 @@ public sealed record JobStartingValues(int MaxHealthPoints, int MaxManaPoints);
 
 public sealed record StatRequirement(BaseStat Stat, int Minimum);
 
+// 轉職條件：該職業的熟練度等級至少 Level（1～5）
+public sealed record ProficiencyRequirement(string JobId, int Level)
+{
+    public const int LevelCount = 5;
+
+    // 內容載入與後台存檔共用（規格 job-proficiency-levels）：門檻剛好五個正整數；條件的職業要存在、不能是自己、不能重複，等級 1～5。
+    // Field 是 proficiencyLevelCosts 或 proficiencyRequirements[第幾筆，從 0 數]
+    public static ProficiencyProblem? FindProblem(
+        string jobId, IReadOnlyList<int> costs, IReadOnlyList<ProficiencyRequirement> requirements, Func<string, bool> jobExists)
+    {
+        if (costs.Count != LevelCount || costs.Any(cost => cost <= 0))
+        {
+            return new("proficiencyLevelCosts", "必須是五個正整數");
+        }
+
+        for (var index = 0; index < requirements.Count; index++)
+        {
+            var requirement = requirements[index];
+            var field = $"proficiencyRequirements[{index}]";
+            if (requirement.JobId == jobId)
+            {
+                return new(field, "不能是這個職業自己");
+            }
+
+            if (!jobExists(requirement.JobId))
+            {
+                return new(field, $"的職業不存在：{requirement.JobId}");
+            }
+
+            if (requirements.Take(index).Any(earlier => earlier.JobId == requirement.JobId))
+            {
+                return new(field, $"的職業重複：{requirement.JobId}");
+            }
+
+            if (requirement.Level is < 1 or > LevelCount)
+            {
+                return new(field, $"的等級必須在 1～{LevelCount}");
+            }
+        }
+
+        return null;
+    }
+}
+
+public sealed record ProficiencyProblem(string Field, string Message);
+
 // 職業的傷害設定：四項能力各乘權重後加總是基礎傷害；物理加乘與魔法加乘互相獨立（一般相加是 1，可以附帶一點另一種，或偏防守而小於 1）；
 // 穩定度是傷害下限佔上限的百分比（1～100）
 public sealed record DamageWeights(double Strength, double Intelligence, double Agility, double Spirit);
@@ -71,4 +117,10 @@ public sealed record JobDefinition(
 {
     // 每個 target 最多一筆；沒有補正是空清單
     public IReadOnlyList<JobBonus> Bonuses { get; init; } = [];
+
+    // 升到 Lv 1～5 各要的熟練度點數（規格 job-proficiency-levels）
+    public IReadOnlyList<int> ProficiencyLevelCosts { get; init; } = [];
+
+    // 轉職到這個職業的條件；沒有條件是空清單
+    public IReadOnlyList<ProficiencyRequirement> ProficiencyRequirements { get; init; } = [];
 }

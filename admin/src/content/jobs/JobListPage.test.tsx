@@ -52,6 +52,11 @@ describe("JobConverter", () => {
   it("keeps every field through toVo and toDto", () => {
     const dto = jobDto({
       parentJobId: "job-6",
+      proficiencyLevelCosts: [3000, 6000, 9000, 13000, 18000],
+      proficiencyRequirements: [
+        { jobId: "job-6", level: 3 },
+        { jobId: "job-7", level: 2 },
+      ],
       statRequirements: [{ stat: "Agility", minimum: 5 }],
       bonuses: [{ target: "PhysicalArmor", kind: "Flat", value: 20 }],
     })

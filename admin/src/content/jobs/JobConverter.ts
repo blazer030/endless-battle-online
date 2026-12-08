@@ -36,6 +36,22 @@ export const JobConverter = {
       parentJobId: parseNullableString(dto.parentJobId, `${path}.parentJobId`),
       unlockLevel: parseNumber(dto.unlockLevel, `${path}.unlockLevel`),
       proficiencyRequired: parseNumber(dto.proficiencyRequired, `${path}.proficiencyRequired`),
+      proficiencyLevelCosts: parseArray(
+        dto.proficiencyLevelCosts,
+        `${path}.proficiencyLevelCosts`,
+        (item, itemPath) => parseNumber(item, itemPath),
+      ),
+      proficiencyRequirements: parseArray(
+        dto.proficiencyRequirements,
+        `${path}.proficiencyRequirements`,
+        (item, itemPath) => {
+          const requirement = parseObject(item, itemPath)
+          return {
+            jobId: parseString(requirement.jobId, `${itemPath}.jobId`),
+            level: parseNumber(requirement.level, `${itemPath}.level`),
+          }
+        },
+      ),
       statRequirements: parseArray(
         dto.statRequirements,
         `${path}.statRequirements`,
@@ -95,6 +111,10 @@ export const JobConverter = {
       parentJobId: vo.parentJobId,
       unlockLevel: vo.unlockLevel,
       proficiencyRequired: vo.proficiencyRequired,
+      proficiencyLevelCosts: [...vo.proficiencyLevelCosts],
+      proficiencyRequirements: vo.proficiencyRequirements.map((requirement) => ({
+        ...requirement,
+      })),
       statRequirements: vo.statRequirements.map((requirement) => ({ ...requirement })),
       mainStat: vo.mainStat,
       growth: {

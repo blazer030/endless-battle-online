@@ -1470,6 +1470,11 @@ export interface components {
             maxHealthPoints: components["schemas"]["ContentRange"];
             maxManaPoints: components["schemas"]["ContentRange"];
         };
+        JobProficiencyRequirementRecord: {
+            jobId: string;
+            /** Format: int32 */
+            level: number;
+        };
         JobRecord: {
             id: string;
             name: string;
@@ -1480,6 +1485,8 @@ export interface components {
             unlockLevel: number;
             /** Format: int32 */
             proficiencyRequired: number;
+            proficiencyLevelCosts: number[];
+            proficiencyRequirements: components["schemas"]["JobProficiencyRequirementRecord"][];
             statRequirements: components["schemas"]["JobStatRequirementRecord"][];
             mainStat: components["schemas"]["ContentStat"];
             growth: components["schemas"]["JobGrowthRecord"];

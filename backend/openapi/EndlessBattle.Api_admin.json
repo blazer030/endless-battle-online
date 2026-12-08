@@ -2052,6 +2052,22 @@
           }
         }
       },
+      "JobProficiencyRequirementRecord": {
+        "required": [
+          "jobId",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "JobRecord": {
         "required": [
           "id",
@@ -2060,6 +2076,8 @@
           "parentJobId",
           "unlockLevel",
           "proficiencyRequired",
+          "proficiencyLevelCosts",
+          "proficiencyRequirements",
           "statRequirements",
           "mainStat",
           "growth",
@@ -2091,6 +2109,19 @@
           "proficiencyRequired": {
             "type": "integer",
             "format": "int32"
+          },
+          "proficiencyLevelCosts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "proficiencyRequirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobProficiencyRequirementRecord"
+            }
           },
           "statRequirements": {
             "type": "array",

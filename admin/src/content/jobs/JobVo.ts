@@ -25,6 +25,11 @@ export type JobBonusVo = {
   readonly value: number
 }
 
+export type JobProficiencyRequirementVo = {
+  readonly jobId: string
+  readonly level: number
+}
+
 type JobVoParams = {
   id: string
   name: string
@@ -32,6 +37,8 @@ type JobVoParams = {
   parentJobId: string | null
   unlockLevel: number
   proficiencyRequired: number
+  proficiencyLevelCosts: readonly number[]
+  proficiencyRequirements: readonly JobProficiencyRequirementVo[]
   statRequirements: readonly JobStatRequirementVo[]
   mainStat: ContentStatValue
   growth: readonly JobGrowthRowVo[]
@@ -50,6 +57,10 @@ export class JobVo {
   readonly parentJobId: string | null
   readonly unlockLevel: number
   readonly proficiencyRequired: number
+  // 升到 Lv 1～5 各要的熟練度點數
+  readonly proficiencyLevelCosts: readonly number[]
+  // 轉職條件：每筆一個職業與熟練度等級
+  readonly proficiencyRequirements: readonly JobProficiencyRequirementVo[]
   readonly statRequirements: readonly JobStatRequirementVo[]
   // 四項能力各一列，順序固定
   readonly growth: readonly JobGrowthRowVo[]
@@ -69,6 +80,8 @@ export class JobVo {
     this.parentJobId = params.parentJobId
     this.unlockLevel = params.unlockLevel
     this.proficiencyRequired = params.proficiencyRequired
+    this.proficiencyLevelCosts = params.proficiencyLevelCosts
+    this.proficiencyRequirements = params.proficiencyRequirements
     this.statRequirements = params.statRequirements
     this.growth = params.growth
     this.mainStat = params.mainStat
