@@ -33,6 +33,7 @@ import {
   categoryLabel,
   equippedIn,
   failureText,
+  comparisonBaseline,
   isEquipment,
   itemCategories,
   meetsRequirements,
@@ -108,11 +109,9 @@ const detailOf = (inventory: InventoryVo, selection: Selection | null): DetailVi
     .flatMap((category) => category.items)
     .find((entry) => entry.inventoryId === selection.inventoryId)
   if (item === undefined) return null
-  // 身上那件失效時本來就沒有加成，差值跟 0 比
-  const sameSlot = isEquipment(item.category)
-    ? inventory.equipment.find((entry) => entry.slot === item.category)
-    : undefined
-  const compareWith = sameSlot?.active === true ? sameSlot.item : null
+  const compareWith = isEquipment(item.category)
+    ? comparisonBaseline(inventory, item.category)
+    : null
   return { item, worn: false, inactive: false, compareWith }
 }
 

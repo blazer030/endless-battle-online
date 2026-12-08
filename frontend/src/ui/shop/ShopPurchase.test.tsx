@@ -4,7 +4,8 @@ import { ApiError } from "../../api/client"
 import { ShopNoticeMilliseconds, ShopZoomMilliseconds } from "../../motion/timings"
 import { StageContext } from "../stage/stageContext"
 import { ShopScreen, type MenuBookFactory, type ShopScreenApi } from "./ShopScreen"
-import { buyer, createShopApi, heavyBlade, ironSword } from "./testing"
+import { makeInventory } from "../../test/fixtures"
+import { buyer, createShopApi, heavyBlade, ironSword, wornBlade } from "./testing"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -104,6 +105,24 @@ test("PurchaseCard_ComparesWithTheWornWeapon", async () => {
   )
   expect(within(card()).queryByLabelText("數量")).not.toBeInTheDocument()
   expect(seal()).toBeEnabled()
+})
+
+// 規格 shop-screen：同背包詳情，身上那件失效時本來就沒有加成，差值跟 0 比
+test("PurchaseCard_ComparesAgainstNothingWhenTheWornItemIsInactive", async () => {
+  const api = createShopApi({
+    getShopGoods: vi.fn().mockResolvedValue([ironSword]),
+    getInventory: vi.fn().mockResolvedValue(
+      makeInventory([], {
+        equipment: [{ slot: "Weapon", quantity: 1, item: wornBlade, active: false }],
+      }),
+    ),
+  })
+  await renderShop(api)
+  await openPage()
+
+  click("鐵劍 1,200 金錢")
+
+  expect(within(card()).getByText("物理攻擊").closest("div")).toHaveTextContent("▲50")
 })
 
 // 負的加成照背包詳情卡寫成「-100」，不是「+-100」

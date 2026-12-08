@@ -400,6 +400,15 @@ export const bonusText = (bonus: StatBonus) =>
 export const equippedIn = (inventory: Pick<InventoryVo, "equipment">, slot: EquipmentSlot) =>
   inventory.equipment.find((entry) => entry.slot === slot) ?? null
 
+// 背包詳情與商店購買卡的差值基準：同部位身上那件；失效的本來就沒有加成，當成沒穿（null）
+export const comparisonBaseline = (
+  inventory: Pick<InventoryVo, "equipment">,
+  category: ItemCategory,
+): InventoryItem | null => {
+  const worn = inventory.equipment.find((entry) => entry.slot === category)
+  return worn?.active === true ? worn.item : null
+}
+
 export type Requirement = { text: string; met: boolean }
 
 const requirementStats: (keyof EquipmentRequirement)[] = [

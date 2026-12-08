@@ -6,6 +6,7 @@ import {
   bonusLabels,
   bonusText,
   categoryLabel,
+  comparisonBaseline,
   failureText,
   holeMarks,
   itemCategories,
@@ -369,5 +370,26 @@ describe("itemUseResultLines", () => {
 
   it("牧場已滿的錯誤文案", () => {
     expect(reasonText("PETS_FULL")).toBe("牧場已滿，最多只能擁有3隻寵物")
+  })
+})
+
+// 背包詳情與商店購買卡的差值基準：同部位身上那件；失效的本來就沒有加成，當成沒穿
+describe("comparisonBaseline", () => {
+  const boots = makeItem({ inventoryId: 41, name: "鐵靴", category: "Foot" })
+
+  it("uses the active worn item in that slot", () => {
+    const inventory = makeInventory([], {
+      equipment: [{ slot: "Foot", quantity: 1, item: boots, active: true }],
+    })
+
+    expect(comparisonBaseline(inventory, "Foot")).toBe(boots)
+  })
+
+  it("treats an inactive worn item as nothing", () => {
+    const inventory = makeInventory([], {
+      equipment: [{ slot: "Foot", quantity: 1, item: boots, active: false }],
+    })
+
+    expect(comparisonBaseline(inventory, "Foot")).toBeNull()
   })
 })

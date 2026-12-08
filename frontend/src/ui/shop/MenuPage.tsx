@@ -3,6 +3,7 @@ import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import {
   categoryLabel,
+  comparisonBaseline,
   isEquipment,
   type InventoryItem,
   type InventoryVo,
@@ -128,7 +129,7 @@ export const MenuPage = ({
   const worn =
     selected === null || inventory === null || !isEquipment(selected.category)
       ? null
-      : (inventory.equipment.find((entry) => entry.slot === selected.category)?.item ?? null)
+      : comparisonBaseline(inventory, selected.category)
   const { ref, hints, onScroll } = useScrollHints<HTMLUListElement>(
     `${category ?? ""}|${items.length}`,
   )
