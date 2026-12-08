@@ -29,7 +29,12 @@ export type JobBonus = {
   readonly value: number
 }
 
-// 同後端 JobBonusRules.Apply：百分比乘 (1＋值÷100) 後 .5 遠離零進位，固定值直接加；有補正時低於 0 當 0
+// 同後端 JobBonusRules.ApplyPercent：原值＋|原值|×百分比，正的一定往上、負的一定往下（−250、+10% → −225）
+export const applyPercent = (value: number, percent: number): number =>
+  roundLikeServer((value * 100 + Math.abs(value) * percent) / 100)
+
+// 同後端 JobBonusRules.Apply：百分比見 applyPercent、.5 遠離零進位，固定值直接加；
+// 有補正時能力與戰鬥值低於 0 當 0，護甲可以是負的
 export const applyJobBonus = (
   value: number,
   target: JobBonusTarget,
@@ -37,11 +42,8 @@ export const applyJobBonus = (
 ): number => {
   const bonus = bonuses.find((candidate) => candidate.target === target)
   if (bonus === undefined) return value
-  const adjusted =
-    bonus.kind === "Percent"
-      ? roundLikeServer((value * (100 + bonus.value)) / 100)
-      : value + bonus.value
-  return Math.max(0, adjusted)
+  const adjusted = bonus.kind === "Percent" ? applyPercent(value, bonus.value) : value + bonus.value
+  return target === "PhysicalArmor" || target === "MagicArmor" ? adjusted : Math.max(0, adjusted)
 }
 
 export const adjustedStats = (stats: BaseStats, bonuses: readonly JobBonus[]): BaseStats => ({

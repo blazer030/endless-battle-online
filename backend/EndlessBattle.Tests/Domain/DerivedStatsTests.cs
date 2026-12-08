@@ -59,13 +59,15 @@ public class DerivedStatsTests
         Assert.Equal(new BaseStats(40, 12, 20, 15), Sample.Base);
     }
 
-    // 規格 Example「rounding, flat values and the floor」：Sample 敏捷 20（迴避 200）、精神 15；護甲來自裝備
+    // 規格 Example「rounding, flat values, the floor and negative armor」：Sample 敏捷 20（迴避 200）、精神 15；護甲來自裝備
     [Theory]
     [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10, 25, 0, 28)]
     [InlineData(JobBonusTarget.Spirit, JobBonusKind.Percent, -10, 0, 0, 14)]
     [InlineData(JobBonusTarget.Evasion, JobBonusKind.Flat, 30, 0, 0, 230)]
-    [InlineData(JobBonusTarget.MagicArmor, JobBonusKind.Flat, -20, 0, 12, 0)]
+    [InlineData(JobBonusTarget.MagicArmor, JobBonusKind.Flat, -20, 0, 12, -8)]
     [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 20, 0, 0, 0)]
+    [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10, -250, 0, -225)]
+    [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, -10, -250, 0, -275)]
     public void DerivedStats_JobBonusRoundsAddsAndFloors(
         JobBonusTarget target, JobBonusKind kind, int value, int physicalArmor, int magicArmor, int expected)
     {
@@ -82,6 +84,24 @@ public class DerivedStatsTests
             _ => derived.Ratings.Evasion,
         };
         Assert.Equal(expected, actual);
+    }
+
+    // 同一張表：沒有補正時負護甲照舊；精神 12（裝備精神 −3）、Flat −20 → 0
+    [Fact]
+    public void DerivedStats_NegativeArmorWithoutBonusStays()
+    {
+        var curse = new EquipmentBonus(StatBonus.Zero with { Defense = -250 });
+
+        Assert.Equal(-250, DerivedStats.From(Sample, TestJobs.Warrior, curse).PhysicalArmor);
+    }
+
+    [Fact]
+    public void DerivedStats_StatBelowZeroIsZero()
+    {
+        var job = TestJobs.Warrior with { Bonuses = [new(JobBonusTarget.Spirit, JobBonusKind.Flat, -20)] };
+        var heavy = new EquipmentBonus(StatBonus.Zero with { Spirit = -3 });
+
+        Assert.Equal(0, DerivedStats.From(Sample, job, heavy).Stats.Spirit);
     }
 
     // 規格 Scenario「Another job's bonuses do not apply」：原本是力量 +10% 的職業，轉到沒有補正的職業後力量＝裸點＋裝備

@@ -274,8 +274,10 @@ describe("statsWith", () => {
     ["PhysicalArmor", "Percent", 10, { defense: 25 }, "physicalArmor", 28],
     ["Spirit", "Percent", -10, {}, "spirit", 14],
     ["Evasion", "Flat", 30, {}, "evasion", 230],
-    ["MagicArmor", "Flat", -20, { magicDefense: 12 }, "magicArmor", 0],
+    ["MagicArmor", "Flat", -20, { magicDefense: 12 }, "magicArmor", -8],
     ["PhysicalArmor", "Percent", 20, {}, "physicalArmor", 0],
+    ["PhysicalArmor", "Percent", 10, { defense: -250 }, "physicalArmor", -225],
+    ["PhysicalArmor", "Percent", -10, { defense: -250 }, "physicalArmor", -275],
   ] as const)("BagStats_JobBonus %s %s %d", (target, kind, value, equipment, stat, expected) => {
     const character = {
       ...base,
@@ -288,6 +290,34 @@ describe("statsWith", () => {
     })
 
     expect(statsWith(character, adjusted, null)[stat]).toBe(expected)
+  })
+
+  // 同一張表：沒有補正時負護甲照舊；精神 12（裝備精神 −3）、Flat −20 → 0
+  test("BagStats_NegativeArmorWithoutBonusStays", () => {
+    const character = {
+      ...base,
+      baseStats: { strength: 40, intelligence: 12, agility: 20, spirit: 15 },
+    }
+    const cursed = makeInventory([], {
+      bonus: bonusOf({ defense: -250 }),
+      jobDamage: warriorDamage,
+    })
+
+    expect(statsWith(character, cursed, null).physicalArmor).toBe(-250)
+  })
+
+  test("BagStats_StatBelowZeroIsZero", () => {
+    const character = {
+      ...base,
+      baseStats: { strength: 40, intelligence: 12, agility: 20, spirit: 15 },
+    }
+    const heavy = makeInventory([], {
+      bonus: bonusOf({ spirit: -3 }),
+      jobDamage: warriorDamage,
+      jobBonuses: [{ target: "Spirit", kind: "Flat", value: -20 }],
+    })
+
+    expect(statsWith(character, heavy, null).spirit).toBe(0)
   })
 
   test("補給與非裝備不預覽", () => {

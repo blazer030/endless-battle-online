@@ -14,12 +14,18 @@ public static class JobBonusRules
             return value;
         }
 
-        // 先乘成整數再除，13.5 這類 .5 才不會因浮點誤差少進一位
-        var adjusted = bonus.Kind == JobBonusKind.Percent
-            ? DerivedStats.RoundLikePhp((long)value * (100 + bonus.Value) / 100.0)
-            : value + bonus.Value;
-        return Math.Max(0, adjusted);
+        var adjusted = bonus.Kind == JobBonusKind.Percent ? ApplyPercent(value, bonus.Value) : value + bonus.Value;
+        // 護甲可以是負的（負護甲讓這一擊增傷）；能力與戰鬥值低於 0 當 0
+        return IsArmor(target) ? adjusted : Math.Max(0, adjusted);
     }
+
+    // 原值＋|原值|×百分比：正的百分比一定往上、負的一定往下，負值也一樣（−250、+10% → −225）。
+    // 先乘成整數再除，13.5 這類 .5 才不會因浮點誤差少進一位
+    public static int ApplyPercent(int value, int percent) =>
+        DerivedStats.RoundLikePhp(((long)value * 100 + (long)Math.Abs(value) * percent) / 100.0);
+
+    private static bool IsArmor(JobBonusTarget target) =>
+        target is JobBonusTarget.PhysicalArmor or JobBonusTarget.MagicArmor;
 
     public static BaseStats Stats(BaseStats stats, IReadOnlyList<JobBonus> bonuses) => new(
         Apply(stats.Strength, JobBonusTarget.Strength, bonuses),
