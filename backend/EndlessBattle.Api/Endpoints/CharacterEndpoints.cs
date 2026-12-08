@@ -76,8 +76,8 @@ public static class CharacterEndpoints
         var bare = character.Base;
         var total = equipment.Effective(bare);
         var job = content.GetJob(character.JobId);
-        var derived = DerivedStats.From(character, job.Damage, equipment);
-        var vitals = CombatBridge.ToCombatant(character, job.Damage, equipment);
+        var derived = DerivedStats.From(character, job, equipment);
+        var vitals = CombatBridge.ToCombatant(character, job, equipment);
         var place = content.GetPlace(character.PlaceId);
         return new CharacterResponse(
             character.Name,

@@ -26,7 +26,7 @@ public class DerivedStatsTests
     [Fact]
     public void Derived_OfAnEquippedWarrior()
     {
-        var derived = DerivedStats.From(Sample, TestJobs.WarriorDamage, SwordAndArmor);
+        var derived = DerivedStats.From(Sample, TestJobs.Warrior, SwordAndArmor);
 
         Assert.Equal(
             new DerivedStats(
@@ -41,7 +41,7 @@ public class DerivedStatsTests
     [Fact]
     public void Derived_ArmorIsZeroWithoutEquipment()
     {
-        var derived = DerivedStats.From(Sample, TestJobs.WarriorDamage, EquipmentBonus.Zero);
+        var derived = DerivedStats.From(Sample, TestJobs.Warrior, EquipmentBonus.Zero);
 
         Assert.Equal((0, 0), (derived.PhysicalArmor, derived.MagicArmor));
         Assert.Equal((900, 80), (derived.MaxHealthPoints, derived.MaxManaPoints));
@@ -50,7 +50,7 @@ public class DerivedStatsTests
     [Fact]
     public void Derived_ArmorPenetrationIsTheEquipmentSum()
     {
-        var derived = DerivedStats.From(Sample, TestJobs.WarriorDamage, new EquipmentBonus(StatBonus.Zero with { ArmorPenetration = 12 }));
+        var derived = DerivedStats.From(Sample, TestJobs.Warrior, new EquipmentBonus(StatBonus.Zero with { ArmorPenetration = 12 }));
 
         Assert.Equal(12, derived.ArmorPenetration);
     }

@@ -83,8 +83,8 @@ public static class MercenarySimulator
                 continue;
             }
 
-            var derived = DerivedStats.From(character, job.Damage, equipment);
-            var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job.Damage, equipment);
+            var derived = DerivedStats.From(character, job, equipment);
+            var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, equipment);
             var opponent = CombatantState.From(monster);
             var pet = carriedPet is null ? null : PetBattle.ToCombatant(carriedPet, player, opponent);
             var outcome = WogBattle.Run(player, opponent, skills, supply: null, random, pet, monsterSkills: monster.Skills);

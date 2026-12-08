@@ -15,14 +15,14 @@ public sealed record DerivedStats(
     int MaxHealthPoints,
     int MaxManaPoints)
 {
-    public static DerivedStats From(Character character, JobDamage job) => From(character, job, EquipmentBonus.Zero);
+    public static DerivedStats From(Character character, JobDefinition job) => From(character, job, EquipmentBonus.Zero);
 
     // 傷害照職業的傷害設定算；護甲、穿甲只看裝備；八個戰鬥值＝有效敏捷或精神×係數＋裝備加成；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
-    public static DerivedStats From(Character character, JobDamage job, EquipmentBonus equipment)
+    public static DerivedStats From(Character character, JobDefinition job, EquipmentBonus equipment)
     {
         var total = equipment.Effective(character.Base);
         var bonus = equipment.Total;
-        var damage = CombatFormulas.Damage(total, job, bonus.Attack, bonus.MagicAttack);
+        var damage = CombatFormulas.Damage(total, job.Damage, bonus.Attack, bonus.MagicAttack);
         return new DerivedStats(
             PhysicalDamage: damage.Physical,
             MagicDamage: damage.Magic,

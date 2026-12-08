@@ -126,8 +126,8 @@ public class BalanceReportServiceTests
 
         var warrior = content.GetJob("warrior");
         var sorcerer = content.GetJob("sorcerer");
-        var warriorStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, warrior, cave, BalanceStatProfile.Balanced), warrior.Damage);
-        var sorcererStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, sorcerer, cave, BalanceStatProfile.Balanced), sorcerer.Damage);
+        var warriorStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, warrior, cave, BalanceStatProfile.Balanced), warrior);
+        var sorcererStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, sorcerer, cave, BalanceStatProfile.Balanced), sorcerer);
 
         Assert.Equal(40, warriorStats.PhysicalDamage?.Maximum);
         Assert.Null(warriorStats.MagicDamage);
@@ -199,7 +199,7 @@ public class BalanceReportServiceTests
         var reference = BalanceReportService.ReferenceCharacter(content, warrior, place, BalanceStatProfile.Balanced);
 
         Assert.Equal((25, 25), (reference.Base.Agility, reference.Base.Spirit));
-        Assert.Equal(new BattleRatings(250, 250, 250, 250, 250, 250, 250, 250), DerivedStats.From(reference, warrior.Damage).Ratings);
+        Assert.Equal(new BattleRatings(250, 250, 250, 250, 250, 250, 250, 250), DerivedStats.From(reference, warrior).Ratings);
     }
 
     // 規格 Scenario「Equipment content does not change the entries」：測試劍不設需求、攻擊加到 999
@@ -264,7 +264,7 @@ public class BalanceReportServiceTests
             content.StartingSubPlace,
             start);
         var stats = BalanceStatProfile.Balanced.Spread(Enum.GetValues<BaseStat>().Sum(created.Base.Of));
-        var derived = DerivedStats.From(created with { Base = stats }, job.Damage, bonus);
+        var derived = DerivedStats.From(created with { Base = stats }, job, bonus);
         var character = created with
         {
             Base = stats,

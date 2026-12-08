@@ -36,7 +36,7 @@ public class EquipmentBonusTests
         var bonus = EquipmentBonusCalculator.Sum(loadout, id => Items[id]);
 
         Assert.Equal(StatBonus.Zero with { Attack = 28, Strength = 2, Defense = 2, MaxHealthPoints = 50 }, bonus.Total);
-        var derived = DerivedStats.From(TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch), TestJobs.WarriorDamage, bonus);
+        var derived = DerivedStats.From(TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch), TestJobs.Warrior, bonus);
         Assert.Equal((2, 400), (derived.PhysicalArmor, derived.MaxHealthPoints));
     }
 

@@ -5,7 +5,7 @@
 
 ## 2. 補正套到數值
 
-- [ ] 2.1 [after: 1.1] 結構性：讓 `DerivedStats.From`、`CombatBridge.ToCombatant` 以及所有組出角色戰鬥數值的呼叫點拿得到整個職業定義（現在只傳 `JobDamage`），行為不變；先開檔列出呼叫點再改。單獨以結構性變更 commit，前後測試都要綠。
+- [x] 2.1 [after: 1.1] 結構性：讓 `DerivedStats.From`、`CombatBridge.ToCombatant` 以及所有組出角色戰鬥數值的呼叫點拿得到整個職業定義（現在只傳 `JobDamage`），行為不變；先開檔列出呼叫點再改。單獨以結構性變更 commit，前後測試都要綠。
 - [ ] 2.2 [after: 2.1] 補正套到能力、傷害、戰鬥值、護甲（規格 Job bonuses adjust stats, ratings and armor、Battle values come from stats, equipment and the stored maximums；設計「套用順序與進位」）：照規格例子一次一條測試——`DerivedStats_StatPercentFlowsIntoDamageAndRatings`（力量 +10%、迴避 +10% 的例子：力量 46、傷害上限 82、命中 200、迴避 220）、進位與固定值與下限的表格五列各一條、「別的職業的補正不套用」一條——再寫實作。補正不改存檔的能力、升級成長、HP 與 SP 上限，各有斷言。
 
 ## 3. 裝備需求與失效
