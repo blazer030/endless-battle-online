@@ -100,16 +100,20 @@ const detailOf = (inventory: InventoryVo, selection: Selection | null): DetailVi
   if (selection === null) return null
   if (selection.from === "slot") {
     const worn = equippedIn(inventory, selection.slot)
-    return worn === null ? null : { item: worn.item, worn: true, compareWith: null }
+    return worn === null
+      ? null
+      : { item: worn.item, worn: true, inactive: !worn.active, compareWith: null }
   }
   const item = inventory.bag
     .flatMap((category) => category.items)
     .find((entry) => entry.inventoryId === selection.inventoryId)
   if (item === undefined) return null
-  const compareWith = isEquipment(item.category)
-    ? (inventory.equipment.find((entry) => entry.slot === item.category)?.item ?? null)
-    : null
-  return { item, worn: false, compareWith }
+  // 身上那件失效時本來就沒有加成，差值跟 0 比
+  const sameSlot = isEquipment(item.category)
+    ? inventory.equipment.find((entry) => entry.slot === item.category)
+    : undefined
+  const compareWith = sameSlot?.active === true ? sameSlot.item : null
+  return { item, worn: false, inactive: false, compareWith }
 }
 
 const previewOf = (view: DetailView | null): StatsPreview => {
@@ -451,6 +455,7 @@ export const BagScreen = ({
             <span
               className={`bag-cell${worn === null ? " bag-cell--empty" : ""}${isPicked({ from: "slot", slot }) ? " bag-cell--picked" : ""}`}
               style={iconStyle(slot)}
+              data-inactive={worn !== null && !worn.active}
             >
               {worn !== null && <CellContent item={worn.item} />}
             </span>

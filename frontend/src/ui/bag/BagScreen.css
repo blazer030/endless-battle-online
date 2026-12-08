@@ -971,6 +971,16 @@
   box-shadow: inset 0 0 0 1px rgb(var(--bag-lock-rim-rgb) / 0.6);
 }
 
+/* 人偶上失效的裝備：底色淺，紅蓋得比條件不符深 */
+.bag-cell[data-inactive="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: rgb(var(--inactive-red-rgb) / 0.45);
+  box-shadow: inset 0 0 0 2px rgb(var(--inactive-rim-rgb) / 0.85);
+}
+
 /* 能力面板的預覽：變多綠▲、變少紅▼ */
 .bag__stat b[data-change="up"] {
   color: var(--bag-up);
@@ -1150,6 +1160,38 @@
   background: rgb(var(--bag-worn-rgb) / 0.22);
   color: var(--bag-worn-text);
   box-shadow: inset 0 0 0 1px rgb(var(--bag-worn-rim-rgb) / 0.4);
+}
+
+.bag-detail__chip--inactive {
+  background: rgb(var(--bag-inactive-chip-rgb) / 0.25);
+  color: var(--bag-inactive-chip-text);
+  box-shadow: inset 0 0 0 1px rgb(var(--bag-inactive-chip-rim-rgb) / 0.5);
+}
+
+/* 失效的裝備：能力、附帶技能、鑲嵌都劃掉 */
+.bag-detail__box--inactive .bag-detail__row span {
+  opacity: 0.55;
+}
+
+.bag-detail__box--inactive .bag-detail__row b {
+  color: rgb(var(--bag-heading-rgb) / 0.45);
+  text-decoration: line-through;
+  text-decoration-color: var(--bag-worse);
+}
+
+.bag-detail__box--inactive .bag-detail__skill > span:last-child,
+.bag-detail__box--inactive .bag-detail__disc,
+.bag-detail__box--inactive .bag-detail__socket span,
+.bag-detail__box--inactive .bag-detail__socket img {
+  opacity: 0.5;
+}
+
+.bag-detail__box--inactive .bag-detail__skill b,
+.bag-detail__box--inactive .bag-detail__skill em,
+.bag-detail__box--inactive .bag-detail__socket b,
+.bag-detail__box--inactive .bag-detail__socket em {
+  text-decoration: line-through;
+  text-decoration-color: var(--bag-worse);
 }
 
 .bag-detail__body {

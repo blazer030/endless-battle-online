@@ -20,6 +20,8 @@ export type DetailView = {
   readonly item: InventoryItem
   // 身上（含補給欄）的那件
   readonly worn: boolean
+  // 身上那件 active 為 false：加成、鑲嵌、附帶技能都不算
+  readonly inactive: boolean
   // 背包裡的裝備：同部位身上那件（空著為 null），用來算差值
   readonly compareWith: InventoryItem | null
 }
@@ -48,11 +50,12 @@ const EquipmentBody = ({
   const rows = bonusDifferences(item, view.worn ? "worn" : view.compareWith)
   const requirements = detailRequirements(item, character, inventory)
   const empty = Math.max(0, item.holes - item.sockets.length)
+  const inactive = view.inactive ? " bag-detail__box--inactive" : ""
   return (
     <>
       <div className="bag-detail__columns">
         <div
-          className={`bag-detail__box${view.worn ? " bag-detail__box--worn" : ""}`}
+          className={`bag-detail__box${view.worn ? " bag-detail__box--worn" : ""}${inactive}`}
           role="group"
           aria-label="能力"
         >
@@ -87,7 +90,11 @@ const EquipmentBody = ({
         </div>
       </div>
       {item.weaponSkill !== null && (
-        <div className="bag-detail__box bag-detail__wide" role="group" aria-label="附帶技能">
+        <div
+          className={`bag-detail__box bag-detail__wide${inactive}`}
+          role="group"
+          aria-label="附帶技能"
+        >
           <h4>附帶技能</h4>
           <div className="bag-detail__skill">
             <span className="bag-detail__disc">
@@ -101,7 +108,11 @@ const EquipmentBody = ({
         </div>
       )}
       {item.holes > 0 && (
-        <div className="bag-detail__box bag-detail__wide" role="group" aria-label="鑲嵌">
+        <div
+          className={`bag-detail__box bag-detail__wide${inactive}`}
+          role="group"
+          aria-label="鑲嵌"
+        >
           <h4>
             鑲嵌<small>{`${item.sockets.length} / ${item.holes}`}</small>
           </h4>
@@ -167,6 +178,9 @@ export const ItemDetails = ({ view, open, character, inventory, onClose, footer 
                   <span className="bag-detail__chip">{categoryLabel(item.category)}</span>
                   {view.worn && (
                     <span className="bag-detail__chip bag-detail__chip--worn">裝備中</span>
+                  )}
+                  {view.inactive && (
+                    <span className="bag-detail__chip bag-detail__chip--inactive">失效</span>
                   )}
                   {!isEquipment(item.category) && <span>{`持有 ${item.quantity}`}</span>}
                 </div>

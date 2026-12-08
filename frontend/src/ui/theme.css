@@ -344,6 +344,9 @@
   --bag-selected-glow-rgb: 240 200 120;
   --bag-lock-rgb: 150 30 20;
   --bag-lock-rim-rgb: 220 90 70;
+  --bag-inactive-chip-rgb: 200 60 40;
+  --bag-inactive-chip-text: #ffb4a4;
+  --bag-inactive-chip-rim-rgb: 240 120 100;
   --bag-panel-light: #3a2716;
   --bag-panel-rgb: 24 14 6;
   --bag-text: #f1e6cf;
