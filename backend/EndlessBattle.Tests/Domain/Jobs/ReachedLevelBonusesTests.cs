@@ -1,0 +1,55 @@
+using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Jobs;
+using EndlessBattle.Domain.Progression;
+
+namespace EndlessBattle.Tests.Domain.Jobs;
+
+// 規格 job-mastery-rewards「Reached level bonuses of every job apply permanently」例子表「levels reached per job」
+public class ReachedLevelBonusesTests
+{
+    private static readonly JobGrowth Growth = new(new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1), new(0, 1));
+
+    private static readonly JobDamage Damage = new(new DamageWeights(1, 0, 0, 0), 1, 0, 70);
+
+    private static readonly JobBonus StrengthTen = new(JobBonusTarget.Strength, JobBonusKind.Flat, 10);
+
+    private static readonly JobBonus ArmorTwoPercent = new(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 2);
+
+    private static readonly JobBonus[] Mixed =
+    [
+        new(JobBonusTarget.Agility, JobBonusKind.Flat, 5),
+        new(JobBonusTarget.Evasion, JobBonusKind.Flat, 50),
+        new(JobBonusTarget.Agility, JobBonusKind.Percent, 3),
+        new(JobBonusTarget.Evasion, JobBonusKind.Flat, 50),
+        new(JobBonusTarget.Agility, JobBonusKind.Percent, 3),
+    ];
+
+    private static readonly IReadOnlyList<JobDefinition> Jobs =
+    [
+        Job("job-6", [StrengthTen, StrengthTen, StrengthTen, StrengthTen, StrengthTen]),
+        Job("job-11", [ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent]),
+        Job("mixed", Mixed),
+    ];
+
+    private static JobDefinition Job(string id, IReadOnlyList<JobBonus> levelBonuses) =>
+        new(id, id, 1, null, [], BaseStat.Strength, Growth, null, Damage)
+        {
+            ProficiencyLevelCosts = [4000, 6000, 9000, 13000, 18000],
+            ProficiencyLevelBonuses = levelBonuses,
+        };
+
+    // 4,000＋6,000＝10,000 點是 Lv 2；4,000＋6,000＋9,000＝19,000 點是 Lv 3；50,000 點是 Lv 5
+    public static TheoryData<JobProficiency[], JobBonus[]> Table => new()
+    {
+        { [new("job-6", 3_999, 0)], [] },
+        { [new("job-6", 10_000, 0)], [StrengthTen, StrengthTen] },
+        { [new("job-6", 50_000, 0), new("job-11", 4_000, 0)], [StrengthTen, StrengthTen, StrengthTen, StrengthTen, StrengthTen, ArmorTwoPercent] },
+        { [new("mixed", 19_000, 0)], [.. Mixed.Take(3)] },
+    };
+
+    [Theory]
+    [MemberData(nameof(Table))]
+    public void ReachedLevelBonuses_FollowTheTable(JobProficiency[] proficiency, JobBonus[] expected) =>
+        Assert.Equal(expected, ReachedLevelBonuses.Of(proficiency, id => Jobs.Single(job => job.Id == id)));
+}
