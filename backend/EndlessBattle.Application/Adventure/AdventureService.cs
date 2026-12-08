@@ -16,6 +16,7 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Mercenaries;
 using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Pets;
@@ -134,10 +135,15 @@ public sealed class AdventureService(
                 },
                 cancellationToken);
 
-            // 角色以版本檢查寫入成功後才記熟練度，衝突的推進不會重複累加
-            foreach (var gain in MergeJobGains(job.Id, mercenaryRun?.JobExperience ?? 0, run.JobGains))
+            // 角色以版本檢查寫入成功後才記熟練度，衝突的推進不會重複累加。
+            // 熟練度加到五級門檻的合計為止（已在角色列鎖內讀現值），技能點照加
+            var gains = MergeJobGains(job.Id, mercenaryRun?.JobExperience ?? 0, run.JobGains);
+            var current = gains.Count == 0 ? [] : await proficiencies.ListAsync(updated.Id, cancellationToken);
+            foreach (var gain in gains)
             {
-                await proficiencies.AddAsync(updated.Id, gain.JobId, gain.Proficiency, gain.SkillPoints, cancellationToken);
+                var points = current.FirstOrDefault(entry => entry.JobId == gain.JobId)?.Proficiency ?? 0;
+                var proficiencyGain = ProficiencyLevel.Gain(points, gain.Proficiency, content.GetJob(gain.JobId).ProficiencyLevelCosts);
+                await proficiencies.AddAsync(updated.Id, gain.JobId, proficiencyGain, gain.SkillPoints, cancellationToken);
             }
 
             // 任務進度同樣在角色寫入成功後；推進期間被放棄（刪除）的任務因角色版本已變而 409，不會寫回

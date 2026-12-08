@@ -541,6 +541,59 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(jobExperience, proficiency.GetProperty("skillPoints").GetInt64());
     }
 
+    // 規格 job-proficiency-levels「Proficiency points stop at the total of the five costs」：
+    // 熟練度 49,990、技能點 100，拿到超過 10 的職業經驗 → 熟練度停在 50,000，技能點全部加上
+    [Fact]
+    public async Task Advance_ProficiencyStopsAtTheTotal()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddWarriorProficiencyAsync(factory, client, 49_990, 100);
+        factory.Clock.Advance(TimeSpan.FromSeconds(60));
+
+        var body = await AdvanceAsync(client);
+
+        var jobExperience = body.GetProperty("summary").GetProperty("jobExperience").GetInt64();
+        Assert.True(jobExperience > 10, $"{jobExperience}");
+        var proficiency = await WarriorProficiencyAsync(client);
+        Assert.Equal(50_000, proficiency.GetProperty("proficiency").GetInt64());
+        Assert.Equal(100 + jobExperience, proficiency.GetProperty("skillPoints").GetInt64());
+    }
+
+    // 已經在 50,000：熟練度不再增加，技能點照加
+    [Fact]
+    public async Task Advance_NoProficiencyAtTheTotal()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddWarriorProficiencyAsync(factory, client, 50_000, 100);
+        factory.Clock.Advance(TimeSpan.FromSeconds(60));
+
+        var body = await AdvanceAsync(client);
+
+        var jobExperience = body.GetProperty("summary").GetProperty("jobExperience").GetInt64();
+        Assert.True(jobExperience > 0);
+        var proficiency = await WarriorProficiencyAsync(client);
+        Assert.Equal(50_000, proficiency.GetProperty("proficiency").GetInt64());
+        Assert.Equal(100 + jobExperience, proficiency.GetProperty("skillPoints").GetInt64());
+    }
+
+    private static async Task AddWarriorProficiencyAsync(EndlessBattleApiFactory factory, HttpClient client, long proficiency, long skillPoints)
+    {
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using var scope = factory.Services.CreateScope();
+        var character = await scope.ServiceProvider.GetRequiredService<ICharacterRepository>()
+            .FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+        await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>()
+            .AddAsync(character!.Id, "warrior", proficiency, skillPoints, CancellationToken);
+    }
+
+    private static async Task<JsonElement> WarriorProficiencyAsync(HttpClient client)
+    {
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        return me.GetProperty("jobProficiency").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "warrior");
+    }
+
     // 接取 test-hunt（擊敗測試雪精 ×3）後推進 20 秒：進度事件以 "mission" 為 discriminator 序列化，摘要帶 missionKills
     [Fact]
     public async Task Advance_SerializesMissionProgress()
