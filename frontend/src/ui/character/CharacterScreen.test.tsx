@@ -34,6 +34,8 @@ type Options = {
   onCharacterChange?: () => void
   onSignOut?: () => void
   height?: number
+  // 網址帶 ?debug（能力頁才有「明細」入口）
+  debug?: boolean
 }
 
 const renderCharacter = async ({
@@ -42,7 +44,9 @@ const renderCharacter = async ({
   onCharacterChange = vi.fn(),
   onSignOut = vi.fn(),
   height = 624,
+  debug = false,
 }: Options = {}) => {
+  window.history.replaceState(null, "", debug ? "/?debug" : "/")
   render(
     <StageContext value={{ height, scale: 1 }}>
       <CharacterScreen
@@ -67,6 +71,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  window.history.replaceState(null, "", "/")
 })
 
 // 規格 character-screen「Loading and load failure」：打開時讀七個 API
@@ -296,10 +301,29 @@ test("AbilitiesPage_ShowsTwelveBattleValues", async () => {
 // ── 能力明細（規格 job-mastery-rewards「Stat detail page」）──
 const statDetailRegion = () => screen.getByRole("region", { name: "能力明細" })
 
+// 規格 character-screen「Abilities page」：明細只留作除錯，網址沒帶 debug 時沒有入口
+test("StatDetail_HasNoEntryWithoutDebug", async () => {
+  await renderCharacter()
+
+  expect(screen.queryByRole("button", { name: "能力明細" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "戰鬥數值明細" })).toBeNull()
+  expect(screen.getByRole("tabpanel", { name: "能力" })).not.toHaveTextContent("明細")
+})
+
+test("StatDetail_DebugShowsBothEntriesThatOpenTheDetail", async () => {
+  await renderCharacter({ debug: true })
+
+  expect(screen.getByRole("button", { name: "戰鬥數值明細" })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "能力明細" }))
+  await flush()
+
+  expect(within(statDetailRegion()).getByRole("button", { name: /^力量/ })).toBeInTheDocument()
+})
+
 // 情境「Opening the detail from 戰鬥數值」
 test("StatDetail_OpensFromCombatWithEveryRowCollapsed", async () => {
   const api = createCharacterApi()
-  await renderCharacter({ api })
+  await renderCharacter({ api, debug: true })
 
   fireEvent.click(screen.getByRole("button", { name: "戰鬥數值明細" }))
   await flush()
@@ -329,7 +353,7 @@ test("StatDetail_OpensFromCombatWithEveryRowCollapsed", async () => {
 
 // 情境「A stat with flat and percent parts」
 test("StatDetail_ExpandingStrengthListsItsLines", async () => {
-  await renderCharacter()
+  await renderCharacter({ debug: true })
   fireEvent.click(screen.getByRole("button", { name: "能力明細" }))
   await flush()
 
@@ -353,7 +377,7 @@ test("StatDetail_LoadFailureOffersRetryAndClose", async () => {
     .fn()
     .mockRejectedValueOnce(new Error("斷線"))
     .mockResolvedValue(statBreakdown)
-  await renderCharacter({ api: createCharacterApi({ getStatBreakdown }) })
+  await renderCharacter({ api: createCharacterApi({ getStatBreakdown }), debug: true })
   fireEvent.click(screen.getByRole("button", { name: "能力明細" }))
   await flush()
 
@@ -368,6 +392,7 @@ test("StatDetail_LoadFailureOffersRetryAndClose", async () => {
 test("StatDetail_CloseAfterFailureReturnsToTheAbilitiesPage", async () => {
   await renderCharacter({
     api: createCharacterApi({ getStatBreakdown: vi.fn().mockRejectedValue(new Error("斷線")) }),
+    debug: true,
   })
   fireEvent.click(screen.getByRole("button", { name: "能力明細" }))
   await flush()

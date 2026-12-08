@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { abilityRows, combatSingleRows, combatTableRows } from "../../game/characterScreen"
 import { bonusRows } from "../../game/town"
 import { CountdownTickMilliseconds } from "../../motion/timings"
+import { isDebugMode } from "../debugMode"
 import { BonusBadgeImage } from "../town/BonusBadgeImage"
 import { bonusBadgeClass } from "../town/bonusBadge"
 import type { CharacterData } from "./CharacterScreen"
@@ -34,12 +35,14 @@ export const AbilitiesPage = ({ data, onOpenStatDetail, onAskSignOut }: Props) =
     return () => clearInterval(timer)
   }, [])
   const bonuses = bonusRows(data.buffs, data.inn.lodging, data.inn.rooms, now)
+  // 明細頁只留作除錯，網址沒帶 debug 時不給入口
+  const [debug] = useState(isDebugMode)
 
   return (
     <div role="tabpanel" aria-label="能力" className="character-abilities">
       <section className="character-section">
         <h3 className="character-section__title">能力</h3>
-        <DetailButton label="能力明細" onClick={() => onOpenStatDetail("stats")} />
+        {debug && <DetailButton label="能力明細" onClick={() => onOpenStatDetail("stats")} />}
         <div className="character-stats">
           {abilityRows(data.character).map((row) => (
             <div key={row.label} className="character-stat">
@@ -51,7 +54,7 @@ export const AbilitiesPage = ({ data, onOpenStatDetail, onAskSignOut }: Props) =
       </section>
       <section className="character-section">
         <h3 className="character-section__title">戰鬥數值</h3>
-        <DetailButton label="戰鬥數值明細" onClick={() => onOpenStatDetail("combat")} />
+        {debug && <DetailButton label="戰鬥數值明細" onClick={() => onOpenStatDetail("combat")} />}
         <div className="character-combat-table">
           <div className="character-combat-row character-combat-row--head">
             <span />
