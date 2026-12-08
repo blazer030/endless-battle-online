@@ -168,6 +168,19 @@ describe("characterScreen", () => {
     ])
   })
 
+  // 規格 job-bonuses：護甲可以是負的，角色頁照原值顯示、不壓到 0
+  it("combatTableRows_ShowsNegativeArmor", () => {
+    const character = makeCharacter({
+      stats: { ...makeCharacter().stats, physicalArmor: -1250, magicArmor: -8 },
+    })
+
+    expect(combatTableRows(character)[1]).toEqual({
+      label: "護甲",
+      physical: "-1,250",
+      magic: "-8",
+    })
+  })
+
   // 規格「Switcher of the current job」；以前的職業寫已學幾招、技能點；依 Class 分組
   it("jobSwitcher_HeaderAndGroups", () => {
     const jobs = [
