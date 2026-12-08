@@ -4,6 +4,7 @@ using EndlessBattle.Application.Balance;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
@@ -201,6 +202,39 @@ public class BalanceReportServiceTests
 
         Assert.Equal((25, 25), (reference.Base.Agility, reference.Base.Spirit));
         Assert.Equal(new BattleRatings(250, 250, 250, 250, 250, 250, 250, 250), DerivedStats.From(reference, warrior).Ratings);
+    }
+
+    // 規格 Scenario「A job bonus changes that job's entries only」：草稿裡戰士加力量 +10%，只有戰士的職業對照改變
+    [Fact]
+    public void Matchups_AJobBonusChangesThatJobsEntriesOnly()
+    {
+        using var directories = new AdminContentDirectories();
+        var options = new BalanceReportOptions(DuelsPerMonster: 3, SensitivityDuelsPerMonster: 1);
+        var before = Service.Build(JsonGameContent.Load(directories.Official), options);
+        Edit(directories, "jobs.json", root =>
+            root["jobs"]!.AsArray().Single(job => job!["id"]!.GetValue<string>() == "warrior")!["bonuses"] =
+                JsonNode.Parse("""[{"target": "Strength", "kind": "Percent", "value": 10}]"""));
+
+        var after = Service.Build(JsonGameContent.Load(directories.Official), options);
+
+        var changed = before.Matchups.Zip(after.Matchups).Where(pair => pair.First != pair.Second).Select(pair => pair.First.JobId).Distinct();
+        Assert.Equal(["warrior"], changed);
+    }
+
+    // 規格 Example「reference character with a stat bonus」：參考能力力量 25、力量 +10% → 27.5 → 28；
+    // 均衡分配不會剛好 25，改用建議等級 2 的地區＋偏力量的分配（力量 25）
+    [Fact]
+    public void ReferenceCharacter_AppliesTheJobBonus()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var job = content.GetJob("job-6") with { Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10)] };
+        var first = content.AllPlaces[0];
+        var place = first with { Recommended = first.Recommended with { Minimum = 2 } };
+
+        var reference = BalanceReportService.ReferenceCharacter(content, job, place, new BalanceStatProfile(BaseStat.Strength));
+
+        Assert.Equal(25, reference.Base.Strength);
+        Assert.Equal(28, DerivedStats.From(reference, job).Stats.Strength);
     }
 
     // 規格 Scenario「Equipment content does not change the entries」：測試劍不設需求、攻擊加到 999
