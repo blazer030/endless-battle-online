@@ -451,6 +451,7 @@ export const BagScreen = ({
       <StatsPanel
         stats={previewStats ?? stats}
         changes={stats !== null && previewStats !== null ? statChanges(stats, previewStats) : null}
+        overDetails={detailOpen && view !== null}
       />
 
       <div className="bag__tray" aria-hidden="true" />

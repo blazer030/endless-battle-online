@@ -363,6 +363,17 @@ test("StatsPanel_PreviewsTheRatings", async () => {
   expect(statValue("魔法抵抗")).toHaveTextContent(/^100$/)
 })
 
+// 詳情開著也能切分頁，切了不關詳情
+test("StatsPanel_SwitchesTabsWhileDetailsStayOpen", async () => {
+  await renderBag()
+
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  showCombat()
+
+  expect(statsTab("戰鬥")).toHaveAttribute("aria-selected", "true")
+  expect(details()).toHaveAttribute("aria-hidden", "false")
+})
+
 // 開關詳情不重設分頁
 test("StatsPanel_KeepsTheTabWhenDetailsOpenAndClose", async () => {
   await renderBag()

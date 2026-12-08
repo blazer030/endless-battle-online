@@ -42,6 +42,8 @@ type Props = {
   stats: CharacterStats | null
   // 打開裝備詳情時：換上（或卸下）後跟目前比，變多綠▲、變少紅▼
   changes?: Record<StatKey, StatChange> | null
+  // 詳情開著時面板疊在遮罩之上，才能切分頁看預覽
+  overDetails?: boolean
 }
 
 // 數字；▲▼ 放在數字左邊，不佔欄寬
@@ -66,11 +68,15 @@ const Rows = ({ rows, ...props }: Props & { rows: [StatKey, string][] }) =>
 
 // 能力面板分「能力」「戰鬥」兩頁，進背包時是能力頁、開關詳情不重設；
 // 預覽時沒選的那一頁有變動，名稱後面接 ▲／▼；讀取中只留淡色塊
-export const StatsPanel = (props: Props) => {
+export const StatsPanel = ({ overDetails = false, ...props }: Props) => {
   const [tab, setTab] = useState<StatsTab>("abilities")
   const marks = tabMarks(props.changes ?? null)
   return (
-    <div className="bag__stats" role="group" aria-label="能力與戰鬥數值">
+    <div
+      className={`bag__stats${overDetails ? " bag__stats--over-details" : ""}`}
+      role="group"
+      aria-label="能力與戰鬥數值"
+    >
       <div className="bag__stats-tabs" role="tablist" aria-label="能力面板">
         {tabs.map(([id, label]) => (
           <button

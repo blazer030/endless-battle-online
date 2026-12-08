@@ -342,6 +342,11 @@
   line-height: 17px;
 }
 
+/* 詳情開著時疊在遮罩（19）之上、不被壓暗，才能切分頁看預覽 */
+.bag__stats--over-details {
+  z-index: 20;
+}
+
 /* 分頁列：選中的那頁亮色＋2px 底線；沒選的那頁有變動時名稱後面接 ▲▼ */
 .bag__stats-tabs {
   display: flex;
