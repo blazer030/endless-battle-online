@@ -1,7 +1,12 @@
 import { describe, expect, test } from "vitest"
 import { makeInventory, makeItem } from "../test/fixtures"
 import { statsWith } from "./bagStats"
-import { activeEquipmentBonus, inactiveReasons, type WornEquipment } from "./equipmentActivity"
+import {
+  activeEquipmentBonus,
+  inactiveReasons,
+  newlyInactiveEquipment,
+  type WornEquipment,
+} from "./equipmentActivity"
 import type { StatBonus } from "./inventory"
 import type { JobBonus } from "./jobBonus"
 
@@ -92,5 +97,65 @@ test("BagStats_CurrentValuesEqualTheCharacterResponse", () => {
     agility: 48,
     physicalArmor: 0,
     hit: 480,
+  })
+})
+
+// 規格 action-feedback「Confirmation before equipment becomes inactive」：動作前有效、動作後失效、而且還在身上的裝備
+describe("newlyInactiveEquipment", () => {
+  const strongWearer = { ...wearer, baseStats: { ...wearer.baseStats, strength: 30 } }
+  const wearing = (equipment: WornEquipment[], jobBonuses: JobBonus[] = []) => ({
+    equipment,
+    jobBonuses,
+  })
+
+  // Scenario「Unequipping asks first」：敏捷 48＋戒指 5、靴子需求 50 → 卸下戒指後靴子失效
+  test("NewlyInactive_UnequippingTheRingListsTheBoots", () => {
+    const listed = newlyInactiveEquipment(
+      strongWearer,
+      wearing([
+        { slot: "Accessory", item: ring },
+        { slot: "Foot", item: boots },
+      ]),
+      { unequip: ring },
+    )
+
+    expect(listed.map((worn) => worn.item.inventoryId)).toEqual([boots.inventoryId])
+  })
+
+  // 換上沒有敏捷的戒指：靴子失效；被換下的戒指不列
+  test("NewlyInactive_SwappingAwayTheRingListsTheBootsButNotTheRing", () => {
+    const plainRing = makeItem({ inventoryId: 9, category: "Accessory" })
+
+    const listed = newlyInactiveEquipment(
+      strongWearer,
+      wearing([
+        { slot: "Accessory", item: ring },
+        { slot: "Foot", item: boots },
+      ]),
+      { equip: plainRing },
+    )
+
+    expect(listed.map((worn) => worn.item.inventoryId)).toEqual([boots.inventoryId])
+  })
+
+  // Example「a chain is listed in doll order」：轉成力量 −10% 的職業 → 靴子（腳部）再戒指（飾品）
+  test("NewlyInactive_AJobChangeListsTheChainInDollOrder", () => {
+    const listed = newlyInactiveEquipment(wearer, wearing(glovesRingBoots), {
+      changeJob: { jobId: "sorcerer", bonuses: weakened },
+    })
+
+    expect(listed.map((worn) => worn.slot)).toEqual(["Foot", "Accessory"])
+  })
+
+  // Scenario「Already inactive equipment is not listed」：力量 28 時戒指與靴子原本就失效，卸下手套不列它們
+  test("NewlyInactive_AlreadyInactiveEquipmentIsNotListed", () => {
+    const weak = { ...wearer, baseStats: { ...wearer.baseStats, strength: 26 } }
+
+    expect(newlyInactiveEquipment(weak, wearing(glovesRingBoots), { unequip: gloves })).toEqual([])
+  })
+
+  // Scenario「No newly inactive equipment, no question」：卸下靴子不影響其他裝備
+  test("NewlyInactive_NothingChangesGivesAnEmptyList", () => {
+    expect(newlyInactiveEquipment(wearer, wearing(glovesRingBoots), { unequip: boots })).toEqual([])
   })
 })

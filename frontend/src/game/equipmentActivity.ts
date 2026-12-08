@@ -126,3 +126,54 @@ export const placedFailures = (
   const placed = equipmentWith(inventory.equipment, item)
   return inactiveReasons(wearer, placed, inventory.jobBonuses).get(slot) ?? []
 }
+
+// 轉職用目標職業的編號（職業限制）與補正
+export type EquipmentAction =
+  | { readonly unequip: InventoryItem }
+  | { readonly equip: InventoryItem }
+  | { readonly changeJob: { readonly jobId: string; readonly bonuses: readonly JobBonus[] } }
+
+// 人偶順序，確認彈窗的清單照這個排
+const dollOrder: readonly EquipmentSlot[] = ["Weapon", "Head", "Body", "Hand", "Foot", "Accessory"]
+
+// 身上的裝備與目前職業的補正（背包回應的 equipment、jobBonuses）
+export type EquipmentState<T extends WornEquipment = WornEquipment> = {
+  readonly equipment: readonly T[]
+  readonly jobBonuses: readonly JobBonus[]
+}
+
+const afterAction = (wearer: Wearer, inventory: EquipmentState, action: EquipmentAction) => {
+  if ("changeJob" in action) {
+    return {
+      wearer: { ...wearer, jobId: action.changeJob.jobId },
+      equipment: inventory.equipment,
+      jobBonuses: action.changeJob.bonuses,
+    }
+  }
+  const equipment =
+    "unequip" in action
+      ? equipmentWithout(inventory.equipment, action.unequip)
+      : equipmentWith(inventory.equipment, action.equip)
+  return { wearer, equipment, jobBonuses: inventory.jobBonuses }
+}
+
+// 動作前有效、動作後失效、而且動作後還在同一欄的裝備，照人偶順序；被卸下或換下的那件不列
+export const newlyInactiveEquipment = <T extends WornEquipment>(
+  wearer: Wearer,
+  inventory: EquipmentState<T>,
+  action: EquipmentAction,
+): readonly T[] => {
+  const after = afterAction(wearer, inventory, action)
+  const inactiveBefore = inactiveReasons(wearer, inventory.equipment, inventory.jobBonuses)
+  const inactiveAfter = inactiveReasons(after.wearer, after.equipment, after.jobBonuses)
+  return dollOrder.flatMap((slot) => {
+    const worn = inventory.equipment.find((candidate) => candidate.slot === slot)
+    const kept = after.equipment.some(
+      (candidate) =>
+        candidate.slot === slot && candidate.item.inventoryId === worn?.item.inventoryId,
+    )
+    return worn !== undefined && kept && !inactiveBefore.has(slot) && inactiveAfter.has(slot)
+      ? [worn]
+      : []
+  })
+}
