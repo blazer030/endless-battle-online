@@ -186,6 +186,20 @@ public class BalanceReportServiceTests
         Assert.Equal(warrior.Base, berserker.Base);
     }
 
+    // 規格 Scenario「Reference characters carry the battle ratings」：參考角色不穿裝備，八個值＝敏捷或精神×10。
+    // 規格的例子是敏捷、精神 25；正式內容沒有剛好 25 的地區，改用第一個地區（均衡分配：敏捷 11、精神 11 → 110）
+    [Fact]
+    public void ReferenceCharacter_HasRatingsOfStatTimesTen()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var warrior = content.GetJob("job-6");
+
+        var reference = BalanceReportService.ReferenceCharacter(content, warrior, content.AllPlaces[0], BalanceStatProfile.Balanced);
+
+        Assert.Equal((11, 11), (reference.Base.Agility, reference.Base.Spirit));
+        Assert.Equal(new BattleRatings(110, 110, 110, 110, 110, 110, 110, 110), DerivedStats.From(reference, warrior.Damage).Ratings);
+    }
+
     // 規格 Scenario「Equipment content does not change the entries」：測試劍不設需求、攻擊加到 999
     [Fact]
     public void Matchups_IgnoreEquipmentContent()
