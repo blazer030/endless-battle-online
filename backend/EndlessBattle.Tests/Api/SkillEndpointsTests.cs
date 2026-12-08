@@ -357,6 +357,25 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(body.GetProperty("slots").EnumerateArray());
     }
 
+    // 奧義不能用學技能的方式取得：沒有職業教它，回 WRONG_JOB，錢、技能點、技能書都不變
+    [Fact]
+    public async Task Learn_MasterySkillIsRefused()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddProficiencyAsync(factory, client, "warrior", 50_000, skillPoints: 500);
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        var rejected = await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "warrior-mastery" }, CancellationToken);
+
+        Assert.Equal(["WRONG_JOB"], await ReadReasonsAsync(rejected));
+        var after = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal(before.GetProperty("money").GetInt64(), after.GetProperty("money").GetInt64());
+        Assert.Equal(500, (await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken)).GetProperty("skillPoints").GetInt64());
+        using var scope = factory.Services.CreateScope();
+        Assert.Empty(await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().ListAsync(await CharacterIdAsync(factory, client), CancellationToken));
+    }
+
     // 發動率由技能決定：請求帶的舊欄位 chance 直接忽略、回應沒有 chance；省略的欄位＝清空
     [Fact]
     public async Task Slots_IgnoreChanceAndClearOmitted()
