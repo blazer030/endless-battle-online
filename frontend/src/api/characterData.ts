@@ -139,8 +139,11 @@ const toStatBreakdownValue = (value: unknown, path: string): StatBreakdownValue 
   const dto = parseObject(value, path)
   return {
     target: parseOneOf(dto.target, jobBonusTargets, `${path}.target`),
+    // 過渡：後端改成 terms、不再有 fromStat，沒有時當 null；明細頁改讀 terms 時整段移除
     fromStat:
-      dto.fromStat === null ? null : parseOneOf(dto.fromStat, growthStatKeys, `${path}.fromStat`),
+      dto.fromStat === null || dto.fromStat === undefined
+        ? null
+        : parseOneOf(dto.fromStat, growthStatKeys, `${path}.fromStat`),
     base: parseNumber(dto.base, `${path}.base`),
     equipment: parseNumber(dto.equipment, `${path}.equipment`),
     jobFlat: parseNumber(dto.jobFlat, `${path}.jobFlat`),

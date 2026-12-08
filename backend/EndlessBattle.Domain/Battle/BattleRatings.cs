@@ -23,14 +23,6 @@ public sealed record BattleRatings(
         JobBonusTarget.PhysicalCriticalResistance, JobBonusTarget.MagicCriticalResistance, JobBonusTarget.MagicResistance, JobBonusTarget.StatusResistance,
     ];
 
-    // 命中、迴避、物理暴擊、物理暴擊抵抗看敏捷，其餘四個看精神
-    public static BaseStat SourceOf(JobBonusTarget target) => target switch
-    {
-        JobBonusTarget.Hit or JobBonusTarget.Evasion or JobBonusTarget.PhysicalCritical or JobBonusTarget.PhysicalCriticalResistance => BaseStat.Agility,
-        JobBonusTarget.MagicCritical or JobBonusTarget.MagicCriticalResistance or JobBonusTarget.MagicResistance or JobBonusTarget.StatusResistance => BaseStat.Spirit,
-        _ => throw new ArgumentOutOfRangeException(nameof(target), target, "不是戰鬥值"),
-    };
-
     // 每個戰鬥值＝四項能力各乘權重的和，整個和四捨五入一次；不乘係數
     public static BattleRatings FromStats(BaseStats stats, CombatWeights weights)
     {

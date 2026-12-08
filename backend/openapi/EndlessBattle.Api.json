@@ -6865,7 +6865,7 @@
       "StatBreakdownValueResponse": {
         "required": [
           "target",
-          "fromStat",
+          "terms",
           "base",
           "equipment",
           "jobFlat",
@@ -6881,11 +6881,11 @@
           "target": {
             "$ref": "#/components/schemas/JobBonusTarget"
           },
-          "fromStat": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageTermResponse"
+            }
           },
           "base": {
             "type": "integer",

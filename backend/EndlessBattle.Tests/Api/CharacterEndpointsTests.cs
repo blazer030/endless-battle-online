@@ -508,8 +508,9 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var physicalArmor = values[12];
         Assert.Equal((31, 4, 20, 2), (physicalArmor.GetProperty("base").GetInt32(), physicalArmor.GetProperty("equipment").GetInt32(),
             physicalArmor.GetProperty("jobPercent").GetInt32(), physicalArmor.GetProperty("proficiencyPercent").GetInt32()));
-        Assert.Equal(("agility", -3), (values[5].GetProperty("fromStat").GetString(), values[5].GetProperty("jobFlat").GetInt32()));
-        Assert.Equal(JsonValueKind.Null, strength.GetProperty("fromStat").ValueKind);
+        Assert.Equal(("agility", -3), (values[5].GetProperty("terms")[0].GetProperty("stat").GetString(), values[5].GetProperty("jobFlat").GetInt32()));
+        Assert.Equal(0, strength.GetProperty("terms").GetArrayLength());
+        Assert.All(values, value => Assert.False(value.TryGetProperty("fromStat", out _)));
         Assert.Equal(8, breakdown.GetProperty("physicalDamage").GetProperty("equipmentAttack").GetInt32());
         Assert.Equal("strength", breakdown.GetProperty("physicalDamage").GetProperty("terms")[0].GetProperty("stat").GetString());
 
@@ -523,6 +524,29 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             physical.GetProperty("baseDamage").GetDouble(),
             physical.GetProperty("terms").EnumerateArray().Sum(term => term.GetProperty("product").GetDouble()),
             9);
+    }
+
+    // 規格 job-mastery-rewards「Stat breakdown reports how every value is built」：戰鬥值與護甲的 terms 是能力 × 權重；
+    // 新戰士力量 15、敏捷 10：命中 15 × 0.3＝4.5、10 × 0.7＝7 → base 12；物理護甲 15 × 0.2＝3
+    [Fact]
+    public async Task StatBreakdown_RatingsCarryTerms()
+    {
+        using var directories = new AdminContentDirectories();
+        WarriorHitWeights.Apply(directories);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await directories.Configure(factory).CreateAuthenticatedClientAsync();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("權重")))).EnsureSuccessStatusCode();
+
+        var values = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me/stat-breakdown", CancellationToken)).GetProperty("values");
+
+        var hit = values[4];
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""[{"stat":"strength","value":15,"weight":0.3,"product":4.5},{"stat":"agility","value":10,"weight":0.7,"product":7}]"""),
+            JsonNode.Parse(hit.GetProperty("terms").GetRawText())));
+        Assert.Equal((12, 12), (hit.GetProperty("base").GetInt32(), hit.GetProperty("value").GetInt32()));
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""[{"stat":"strength","value":15,"weight":0.2,"product":3}]"""),
+            JsonNode.Parse(values[12].GetProperty("terms").GetRawText())));
     }
 
     [Fact]

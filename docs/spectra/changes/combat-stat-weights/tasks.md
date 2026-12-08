@@ -13,7 +13,7 @@
 ## 2. API
 
 - [x] 2.1 [after: 1.7] `GET /api/inventory` 回現職的 `combatWeights` 且不再有 `ratingPerStat`，`GET /api/jobs` 不回權重與暴擊傷害（需求「The inventory reports the current job's combat weights」與 combat-formulas「Battle values and item bonuses use the new names in the APIs」）：先寫 `JobEndpointsTests.Jobs_DoNotCarryCombatWeights`、`InventoryEndpointsTests.Inventory_CarriesCombatWeights_NotRatingPerStat`（Testcontainers）與「A new character's stats」例子的 API 測試，再改 `Contracts.cs` 與服務層；`dotnet build` 重新產生 OpenAPI，`pnpm generate:api` 重新產生 `frontend/src/api/schema.ts`（這一步前端先讓型別過、畫面邏輯在第 3 組改）。
-- [ ] 2.2 [after: 1.7] 能力明細 API 的戰鬥值與護甲改成 `terms`、移除 `fromStat`（需求「Stat breakdown reports how every value is built」）：先寫 `StatBreakdownTests.Rating_ListsItsTerms`（力量 430 × 0.3＝129、敏捷 171 × 0.7＝119.7、base 249）與 `Armor_ListsItsTermsAndEquipment`（base 86、equipment 785、subtotal 871、value 958），再寫 API 測試 `CharacterEndpointsTests.StatBreakdown_RatingsCarryTerms`；重新產生 OpenAPI 與 `schema.ts`。
+- [x] 2.2 [after: 1.7] 能力明細 API 的戰鬥值與護甲改成 `terms`、移除 `fromStat`（需求「Stat breakdown reports how every value is built」）：先寫 `StatBreakdownTests.Rating_ListsItsTerms`（力量 430 × 0.3＝129、敏捷 171 × 0.7＝119.7、base 249）與 `Armor_ListsItsTermsAndEquipment`（base 86、equipment 785、subtotal 871、value 958），再寫 API 測試 `CharacterEndpointsTests.StatBreakdown_RatingsCarryTerms`；重新產生 OpenAPI 與 `schema.ts`。
 
 ## 3. 遊戲前端
 

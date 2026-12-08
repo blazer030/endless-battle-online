@@ -3572,7 +3572,7 @@ export interface components {
         };
         StatBreakdownValueResponse: {
             target: components["schemas"]["JobBonusTarget"];
-            fromStat: null | string;
+            terms: components["schemas"]["DamageTermResponse"][];
             /** Format: int32 */
             base: number;
             /** Format: int32 */

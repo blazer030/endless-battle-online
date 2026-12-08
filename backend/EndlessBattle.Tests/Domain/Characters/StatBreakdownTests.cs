@@ -24,18 +24,55 @@ public class StatBreakdownTests
 
     private static StatBreakdown FighterBreakdown() => StatBreakdown.From(Fighter, Warrior, StrengthThirty, Sword);
 
-    // 391 × 110% = 430.1 → 430
+    // Terms 是清單，紀錄的相等比的是參考：先逐項比 Terms，再換成同一份比其他欄位
+    private static void AssertValue(StatBreakdownValue expected, StatBreakdownValue actual)
+    {
+        Assert.Equal(expected.Terms, actual.Terms);
+        Assert.Equal(expected, actual with { Terms = expected.Terms });
+    }
+
+    // Scenario「A base stat with every kind of contribution」：391 × 110% = 430.1 → 430；能力沒有 terms
     [Fact]
     public void Breakdown_BaseStatWithEveryKindOfContribution() =>
-        Assert.Equal(
-            new StatBreakdownValue(JobBonusTarget.Strength, null, Base: 340, Equipment: 21, JobFlat: 0, ProficiencyFlat: 30, Subtotal: 391, JobPercent: 10, ProficiencyPercent: 0, Value: 430, Floored: false),
+        AssertValue(
+            new StatBreakdownValue(JobBonusTarget.Strength, [], Base: 340, Equipment: 21, JobFlat: 0, ProficiencyFlat: 30, Subtotal: 391, JobPercent: 10, ProficiencyPercent: 0, Value: 430, Floored: false),
             FighterBreakdown().Values[0]);
 
+    // Scenario「A battle rating lists its terms」：力量 430 × 0.3＝129、敏捷 171 × 0.7＝119.7，base 248.7 → 249
     [Fact]
-    public void Breakdown_BattleRatingNamesTheStatItComesFrom() =>
-        Assert.Equal(
-            new StatBreakdownValue(JobBonusTarget.Hit, BaseStat.Agility, Base: 171, Equipment: 0, JobFlat: 0, ProficiencyFlat: 0, Subtotal: 171, JobPercent: 0, ProficiencyPercent: 0, Value: 171, Floored: false),
-            FighterBreakdown().Values.Single(value => value.Target == JobBonusTarget.Hit));
+    public void Rating_ListsItsTerms()
+    {
+        var job = Warrior with { CombatWeights = CombatWeights.Default with { Hit = new StatWeights(0.3, 0, 0.7, 0) } };
+
+        var hit = StatBreakdown.From(Fighter, job, StrengthThirty, Sword).Values.Single(value => value.Target == JobBonusTarget.Hit);
+
+        AssertValue(
+            new StatBreakdownValue(
+                JobBonusTarget.Hit, [new DamageTerm(BaseStat.Strength, 430, 0.3), new DamageTerm(BaseStat.Agility, 171, 0.7)],
+                Base: 249, Equipment: 0, JobFlat: 0, ProficiencyFlat: 0, Subtotal: 249, JobPercent: 0, ProficiencyPercent: 0, Value: 249, Floored: false),
+            hit);
+        Assert.Equal([129.0, 119.7], hit.Terms.Select(term => Math.Round(term.Product, 9)));
+    }
+
+    // Scenario「An armor lists its terms and its equipment」：力量 430 × 0.2＝86，＋裝備 785＝871，× 110%＝958.1 → 958
+    [Fact]
+    public void Armor_ListsItsTermsAndEquipment()
+    {
+        var job = Warrior with
+        {
+            CombatWeights = CombatWeights.Default with { PhysicalArmor = new StatWeights(0.2, 0, 0, 0) },
+            Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10), new(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10)],
+        };
+        var equipment = new EquipmentBonus(StatBonus.Zero with { Strength = 21, Attack = 30, Defense = 785 });
+
+        var armor = StatBreakdown.From(Fighter, job, StrengthThirty, equipment).Values.Single(value => value.Target == JobBonusTarget.PhysicalArmor);
+
+        AssertValue(
+            new StatBreakdownValue(
+                JobBonusTarget.PhysicalArmor, [new DamageTerm(BaseStat.Strength, 430, 0.2)],
+                Base: 86, Equipment: 785, JobFlat: 0, ProficiencyFlat: 0, Subtotal: 871, JobPercent: 10, ProficiencyPercent: 0, Value: 958, Floored: false),
+            armor);
+    }
 
     // 能力或戰鬥值算出來低於 0 時結果是 0、Floored 為 true，小計照實際的和；護甲可以是負的，不算 Floored：
     // 敏捷 171＋裝備 −400＝−229 → 0；迴避 0（敏捷 0）＋等級獎勵 −30 → 0；物理護甲 −20 照舊
@@ -53,7 +90,7 @@ public class StatBreakdownTests
         Assert.False(values[JobBonusTarget.Hit].Floored);
     }
 
-    // 14 筆照能力、戰鬥值、護甲的順序；精神類的戰鬥值看精神，護甲沒有來源能力
+    // 14 筆照能力、戰鬥值、護甲的順序；預設權重下戰鬥值各列一項（敏捷或精神），能力與沒有護甲權重的護甲沒有 terms
     [Fact]
     public void Breakdown_ListsFourteenValuesInOrder()
     {
@@ -67,9 +104,13 @@ public class StatBreakdownTests
                 JobBonusTarget.PhysicalArmor, JobBonusTarget.MagicArmor,
             ],
             values.Select(value => value.Target));
+        BaseStat[] none = [];
         Assert.Equal(
-            [null, null, null, null, BaseStat.Agility, BaseStat.Agility, BaseStat.Agility, BaseStat.Spirit, BaseStat.Agility, BaseStat.Spirit, BaseStat.Spirit, BaseStat.Spirit, null, null],
-            values.Select(value => value.FromStat));
+            [
+                none, none, none, none, [BaseStat.Agility], [BaseStat.Agility], [BaseStat.Agility], [BaseStat.Spirit], [BaseStat.Agility], [BaseStat.Spirit],
+                [BaseStat.Spirit], [BaseStat.Spirit], none, none,
+            ],
+            values.Select(value => value.Terms.Select(term => term.Stat).ToArray()));
     }
 
     // Example「damage of a physical job」：430 × 1.2 ＋ 171 × 0.4 ＝ 584.4；584.4 × 1.3 ＝ 759.72 → 760；760 × 75% ＝ 570

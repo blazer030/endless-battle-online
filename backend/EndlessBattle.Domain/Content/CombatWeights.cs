@@ -9,6 +9,15 @@ public sealed record StatWeights(double Strength, double Intelligence, double Ag
 
     // 四項能力各乘權重的和（還沒四捨五入）
     public double Of(BaseStats stats) => stats.Strength * Strength + stats.Intelligence * Intelligence + stats.Agility * Agility + stats.Spirit * Spirit;
+
+    public double Of(BaseStat stat) => stat switch
+    {
+        BaseStat.Strength => Strength,
+        BaseStat.Intelligence => Intelligence,
+        BaseStat.Agility => Agility,
+        BaseStat.Spirit => Spirit,
+        _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "不是能力值"),
+    };
 }
 
 // 職業的戰鬥能力權重（規格 combat-stat-weights）：八個戰鬥值與兩種護甲各一組
@@ -85,6 +94,22 @@ public sealed record CombatWeights(
 
         return null;
     }
+
+    // 八個戰鬥值與兩種護甲各自的權重
+    public StatWeights Of(JobBonusTarget target) => target switch
+    {
+        JobBonusTarget.Hit => Hit,
+        JobBonusTarget.Evasion => Evasion,
+        JobBonusTarget.PhysicalCritical => PhysicalCritical,
+        JobBonusTarget.MagicCritical => MagicCritical,
+        JobBonusTarget.PhysicalCriticalResistance => PhysicalCriticalResistance,
+        JobBonusTarget.MagicCriticalResistance => MagicCriticalResistance,
+        JobBonusTarget.MagicResistance => MagicResistance,
+        JobBonusTarget.StatusResistance => StatusResistance,
+        JobBonusTarget.PhysicalArmor => PhysicalArmor,
+        JobBonusTarget.MagicArmor => MagicArmor,
+        _ => throw new ArgumentOutOfRangeException(nameof(target), target, "沒有戰鬥能力權重"),
+    };
 
     // 先用 FindProblem 檢查過
     public static CombatWeights From(IReadOnlyDictionary<string, StatWeights> weights) => new(

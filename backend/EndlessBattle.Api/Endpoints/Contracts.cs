@@ -327,11 +327,12 @@ public sealed record JobOptionResponse(
 public sealed record StatBreakdownResponse(
     IReadOnlyList<StatBreakdownValueResponse> Values, DamageBreakdownResponse? PhysicalDamage, DamageBreakdownResponse? MagicDamage);
 
-// FromStat 只有戰鬥值有（agility 或 spirit）；Base 是自己的能力、調整後的敏捷或精神、護甲為 0；
+// Terms 是戰鬥值與護甲的能力×權重（只列權重大於 0 的，照力量、智力、敏捷、精神；能力是空的）；
+// Base 是自己的能力，戰鬥值與護甲是 Terms 乘積的和四捨五入；
 // Subtotal 是 Base＋Equipment＋兩種固定值；Value 等於角色資料的數字；Floored 是算出來低於 0、Value 當成 0（護甲不會）
 public sealed record StatBreakdownValueResponse(
     JobBonusTarget Target,
-    string? FromStat,
+    IReadOnlyList<DamageTermResponse> Terms,
     int Base,
     int Equipment,
     int JobFlat,
@@ -346,7 +347,7 @@ public sealed record StatBreakdownValueResponse(
 public sealed record DamageBreakdownResponse(
     IReadOnlyList<DamageTermResponse> Terms, double BaseDamage, double Multiplier, int EquipmentAttack, int Maximum, int Stability, int Minimum);
 
-// Product 是 Value×Weight（不捨入），各項的和是 BaseDamage
+// Product 是 Value×Weight（不捨入）；傷害各項的和是 BaseDamage，戰鬥值與護甲各項的和四捨五入是 Base
 public sealed record DamageTermResponse(string Stat, int Value, double Weight, double Product);
 
 // 熟練度等級獎勵：Reached 是角色在這個職業的熟練度等級已達到 Level
