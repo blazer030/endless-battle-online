@@ -3935,17 +3935,12 @@
           "tier",
           "parentId",
           "parentName",
-          "unlockLevel",
-          "levelMet",
-          "proficiencyRequired",
-          "parentProficiencyMet",
           "statRequirements",
           "mainStat",
           "growth",
           "startingHealthPoints",
           "startingManaPoints",
           "current",
-          "proficiencyPercent",
           "eligible",
           "proficiency",
           "skills",
@@ -3979,20 +3974,6 @@
               "string"
             ]
           },
-          "unlockLevel": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "levelMet": {
-            "type": "boolean"
-          },
-          "proficiencyRequired": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "parentProficiencyMet": {
-            "type": "boolean"
-          },
           "statRequirements": {
             "type": "array",
             "items": {
@@ -4021,10 +4002,6 @@
           },
           "current": {
             "type": "boolean"
-          },
-          "proficiencyPercent": {
-            "type": "integer",
-            "format": "int32"
           },
           "eligible": {
             "type": "boolean"
@@ -5762,8 +5739,6 @@
           "name",
           "tier",
           "parentId",
-          "unlockLevel",
-          "proficiencyRequired",
           "statRequirements",
           "mainStat",
           "growth",
@@ -5790,14 +5765,6 @@
               "null",
               "string"
             ]
-          },
-          "unlockLevel": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "proficiencyRequired": {
-            "type": "integer",
-            "format": "int32"
           },
           "statRequirements": {
             "type": "array",

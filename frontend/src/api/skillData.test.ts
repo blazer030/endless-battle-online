@@ -90,10 +90,6 @@ const jobDto = {
   tier: 2,
   parentId: "job-6",
   parentName: "戰士",
-  unlockLevel: 30,
-  levelMet: false,
-  proficiencyRequired: 3500,
-  parentProficiencyMet: true,
   statRequirements: [{ stat: "strength", minimum: 60, met: false }],
   mainStat: "strength",
   growth: {
@@ -107,7 +103,6 @@ const jobDto = {
   startingHealthPoints: null,
   startingManaPoints: null,
   current: false,
-  proficiencyPercent: 40,
   eligible: false,
   proficiency: 1400,
   proficiencyLevel: 0,
@@ -210,8 +205,6 @@ test("JobChoiceConverter_ConvertsGrowthAndConditions", () => {
 
   expect(job.growth.strength).toEqual({ minimum: 3, maximum: 4 })
   expect(job.statRequirements).toEqual([{ stat: "strength", minimum: 60, met: false }])
-  expect(job.levelMet).toBe(false)
-  expect(job.parentProficiencyMet).toBe(true)
   expect(job.parentName).toBe("戰士")
 })
 

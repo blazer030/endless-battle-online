@@ -13,11 +13,6 @@ public sealed record ProficiencyRequirementCheck(string JobId, int Level, int Cu
 
 public sealed record JobChangeCheck(bool Current, IReadOnlyList<ProficiencyRequirementCheck> Requirements, IReadOnlyList<StatCheck> Stats)
 {
-    // 舊欄位（job-mastery-levels 第 8 組移除）：照 unlockLevel、proficiencyRequired 算，只給職業清單回舊欄位，不影響能不能轉
-    public bool LevelMet { get; init; } = true;
-
-    public bool ParentProficiencyMet { get; init; } = true;
-
     public bool Eligible => !Current && Requirements.All(requirement => requirement.Met) && Stats.All(stat => stat.Met);
 
     public IReadOnlyList<string> Reasons =>
@@ -49,11 +44,7 @@ public static class JobChange
             .Select(requirement => new StatCheck(requirement.Stat, requirement.Minimum, character.Base.Of(requirement.Stat) >= requirement.Minimum))
             .ToList();
 
-        return new JobChangeCheck(character.JobId == target.Id, requirements, stats)
-        {
-            LevelMet = character.Level >= target.UnlockLevel,
-            ParentProficiencyMet = target.ParentId is null || PointsOf(target.ParentId) >= target.ProficiencyRequired,
-        };
+        return new JobChangeCheck(character.JobId == target.Id, requirements, stats);
     }
 
     public static Character Apply(Character character, JobDefinition target) => character with { JobId = target.Id };

@@ -17,16 +17,11 @@ public sealed record JobOption(
     int Tier,
     string? ParentId,
     string? ParentName,
-    int UnlockLevel,
-    bool LevelMet,
-    int ProficiencyRequired,
-    bool ParentProficiencyMet,
     IReadOnlyList<StatCheck> StatRequirements,
     BaseStat MainStat,
     JobGrowth Growth,
     JobStartingValues? Starting,
     bool Current,
-    int ProficiencyPercent,
     bool Eligible)
 {
     // 這個職業的熟練度：封頂後的點數、等級、這一級的進度與下一級要的點數（沒當過為 0 點、Lv 0）
@@ -84,16 +79,11 @@ public sealed class JobService(
                 job.Tier,
                 job.ParentId,
                 job.ParentId is null ? null : content.GetJob(job.ParentId).Name,
-                job.UnlockLevel,
-                check.LevelMet,
-                job.ProficiencyRequired,
-                check.ParentProficiencyMet,
                 check.Stats,
                 job.MainStat,
                 job.Growth,
                 job.Starting,
                 check.Current,
-                JobProficiencyDisplay.Percent(own),
                 check.Eligible)
             {
                 Proficiency = ProficiencyLevel.Of(own, job.ProficiencyLevelCosts),

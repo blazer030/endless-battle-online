@@ -42,14 +42,23 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("測試戰士", berserker.GetProperty("parentName").GetString());
         Assert.Equal(60, berserker.GetProperty("statRequirements")[0].GetProperty("minimum").GetInt32());
         Assert.Equal(3, berserker.GetProperty("growth").GetProperty("strength").GetProperty("minimum").GetInt32());
-        Assert.False(berserker.GetProperty("levelMet").GetBoolean());
-        Assert.False(berserker.GetProperty("parentProficiencyMet").GetBoolean());
         Assert.False(berserker.GetProperty("statRequirements")[0].GetProperty("met").GetBoolean());
         Assert.False(berserker.TryGetProperty("reasons", out _));
-        var thief = Find("thief");
-        Assert.True(thief.GetProperty("levelMet").GetBoolean());
-        Assert.True(thief.GetProperty("parentProficiencyMet").GetBoolean());
         Assert.False(Find("warrior").GetProperty("eligible").GetBoolean());
+    }
+
+    // 規格「A job reports which conditions are met」：舊欄位（解鎖等級、需要的熟練度、兩個達成旗標、百分比）都拿掉了
+    [Fact]
+    public async Task Jobs_HaveNoRemovedFields()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var jobs = (await client.GetFromJsonAsync<JsonElement>("/api/jobs", CancellationToken)).EnumerateArray().ToList();
+
+        Assert.All(jobs, job => Assert.All(
+            ["unlockLevel", "proficiencyRequired", "levelMet", "parentProficiencyMet", "proficiencyPercent"],
+            removed => Assert.False(job.TryGetProperty(removed, out _), removed)));
     }
 
     // 新戰士：熟練度 0；戰士教爆氣、硬甲（未學），狂戰士的狂暴爆氣前置爆氣 3；每級數值列帶 kind／text、職業清單沒有原因代碼

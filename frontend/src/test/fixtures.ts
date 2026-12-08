@@ -122,10 +122,6 @@ export const makeJobChoice = (overrides: Partial<JobChoiceVo> = {}): JobChoiceVo
   tier: 1,
   parentId: null,
   parentName: null,
-  unlockLevel: 1,
-  levelMet: true,
-  proficiencyRequired: 0,
-  parentProficiencyMet: true,
   statRequirements: [],
   mainStat: "strength",
   growth: {
@@ -137,7 +133,6 @@ export const makeJobChoice = (overrides: Partial<JobChoiceVo> = {}): JobChoiceVo
   maxHealthPointsGrowth: { minimum: 40, maximum: 60 },
   maxManaPointsGrowth: { minimum: 2, maximum: 4 },
   current: false,
-  proficiencyPercent: 0,
   eligible: true,
   proficiency: 0,
   proficiencyLevel: 0,

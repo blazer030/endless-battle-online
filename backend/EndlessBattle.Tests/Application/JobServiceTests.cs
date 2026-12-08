@@ -92,7 +92,7 @@ public class JobServiceTests
     }
 
     [Fact]
-    public async Task List_MarksCurrentAndPercent()
+    public async Task List_MarksCurrentAndEligibility()
     {
         var character = await ArrangeAsync();
         await proficiencies.AddAsync(character.Id, "warrior", 1750, 0, CancellationToken);
@@ -102,7 +102,6 @@ public class JobServiceTests
         Assert.Equal(Content.AllJobs.Select(job => job.Id), options.Select(option => option.Id));
         var warrior = options.Single(option => option.Id == "warrior");
         Assert.True(warrior.Current);
-        Assert.Equal(50, warrior.ProficiencyPercent);
         Assert.False(warrior.Eligible);
         var thief = options.Single(option => option.Id == "thief");
         Assert.True(thief.Eligible);
@@ -110,7 +109,6 @@ public class JobServiceTests
         var berserker = options.Single(option => option.Id == "berserker");
         Assert.Equal("測試戰士", berserker.ParentName);
         Assert.False(berserker.Eligible);
-        Assert.Equal(0, berserker.ProficiencyPercent);
     }
 
     private Task<long> GiveAsync(Character character, string itemId, int quantity = 1) =>
@@ -260,9 +258,9 @@ public class JobServiceTests
         var options = await service.ListAsync(AccountId, CancellationToken);
 
         var warrior = options.Single(option => option.Id == "warrior");
-        Assert.Equal((2450L, 70), (warrior.Proficiency.Points, warrior.ProficiencyPercent));
+        Assert.Equal(2450L, warrior.Proficiency.Points);
         var sorcerer = options.Single(option => option.Id == "sorcerer");
-        Assert.Equal((0L, 0), (sorcerer.Proficiency.Points, sorcerer.ProficiencyPercent));
+        Assert.Equal(0L, sorcerer.Proficiency.Points);
     }
 
     // 正式內容：爆氣（skill-1）學到 6、防禦心得（skill-61，前置爆氣 3）沒學

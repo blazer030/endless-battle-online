@@ -162,7 +162,6 @@ const secondClass: [string, string, string, string][] = [
 
 type JobSituation = {
   current?: string
-  level?: number
   proficiency?: Record<string, number>
   skills?: Record<string, JobChoiceSkill[]>
 }
@@ -170,12 +169,10 @@ type JobSituation = {
 // GET /api/jobs：正式內容的一階 4 職、二階 8 職（前一階熟練度 Lv 3）；條件旗標照角色狀況算好
 export const jobChoices = ({
   current = "job-6",
-  level = 162,
   proficiency = { "job-6": 2450, "job-7": 3500 },
   skills = { "job-6": [burstChoiceSkill()] },
 }: JobSituation = {}): JobChoiceVo[] => {
   const proficiencyOf = (id: string) => proficiency[id] ?? 0
-  const percentOf = (id: string) => Math.min(100, Math.floor((proficiencyOf(id) / 3500) * 100))
   return [
     ...firstClass.map(([id, name]) =>
       makeJobChoice({
@@ -185,7 +182,6 @@ export const jobChoices = ({
         eligible: id !== current,
         proficiency: proficiencyOf(id),
         ...proficiencyProgressOf(proficiencyOf(id)),
-        proficiencyPercent: percentOf(id),
         skills: skills[id] ?? [],
       }),
     ),
@@ -204,16 +200,11 @@ export const jobChoices = ({
         tier: 2,
         parentId,
         parentName,
-        unlockLevel: 150,
-        levelMet: level >= 150,
-        proficiencyRequired: 3500,
-        parentProficiencyMet: requirement.met,
         proficiencyRequirements: [requirement],
         current: id === current,
         eligible: id !== current && requirement.met,
         proficiency: proficiencyOf(id),
         ...proficiencyProgressOf(proficiencyOf(id)),
-        proficiencyPercent: percentOf(id),
         skills: skills[id] ?? [],
       })
     }),

@@ -74,7 +74,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
                 $"{element.GetProperty("id").GetInt32()}>{element.GetProperty("strongAgainst").GetInt32()}<{element.GetProperty("weakAgainst").GetInt32()}"));
     }
 
-    // 規格 public-game-data：狂戰士一項（戰士、Lv 3），戰士沒有條件；不用登入
+    // 規格 public-game-data：狂戰士一項（戰士、Lv 3），戰士沒有條件，沒有解鎖等級與需要的熟練度；不用登入
     [Fact]
     public async Task PublicJobs_CarryProficiencyRequirements()
     {
@@ -87,6 +87,9 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             JsonNode.Parse("""[{"jobId":"warrior","name":"測試戰士","level":3}]"""),
             JsonNode.Parse(jobs["berserker"].GetProperty("proficiencyRequirements").GetRawText())));
         Assert.Empty(jobs["warrior"].GetProperty("proficiencyRequirements").EnumerateArray());
+        Assert.All(jobs.Values, job => Assert.All(
+            ["unlockLevel", "proficiencyRequired"],
+            removed => Assert.False(job.TryGetProperty(removed, out _), removed)));
     }
 
     [Fact]
@@ -106,7 +109,6 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         var berserker = jobs[2];
         Assert.Equal(2, berserker.GetProperty("tier").GetInt32());
         Assert.Equal("warrior", berserker.GetProperty("parentId").GetString());
-        Assert.Equal(30, berserker.GetProperty("unlockLevel").GetInt32());
         var requirement = Assert.Single(berserker.GetProperty("statRequirements").EnumerateArray());
         Assert.Equal("strength", requirement.GetProperty("stat").GetString());
         Assert.Equal(60, requirement.GetProperty("minimum").GetInt32());

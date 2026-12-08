@@ -51,7 +51,7 @@ const defence = {
 }
 
 // 戰士、狂戰士、騎士的主能力都是力量；狂戰士的成長照 design 的數字。
-// 二階的條件是戰士熟練度 Lv 3（正式門檻：19,000 點）；舊欄位 levelMet／parentProficiencyMet 在移除前照同一個判定填
+// 二階的條件是戰士熟練度 Lv 3（正式門檻：19,000 點）
 type Situation = { level: number; current: string; warriorPoints: number }
 
 const warriorRequirement = (warriorPoints: number) => {
@@ -59,9 +59,8 @@ const warriorRequirement = (warriorPoints: number) => {
   return { jobId: "job-6", name: "戰士", level: 3, currentLevel, met: currentLevel >= 3 }
 }
 
-const jobsFor = ({ level, current, warriorPoints }: Situation): JobChoiceVo[] => {
+const jobsFor = ({ current, warriorPoints }: Situation): JobChoiceVo[] => {
   const requirement = warriorRequirement(warriorPoints)
-  const levelMet = level >= 150
   const advanced = (id: string, name: string, values: [number, number][]) =>
     makeJobChoice({
       id,
@@ -69,10 +68,6 @@ const jobsFor = ({ level, current, warriorPoints }: Situation): JobChoiceVo[] =>
       tier: 2,
       parentId: "job-6",
       parentName: "戰士",
-      unlockLevel: 150,
-      levelMet,
-      proficiencyRequired: 3500,
-      parentProficiencyMet: requirement.met,
       proficiencyRequirements: [requirement],
       growth: growth(values),
       maxHealthPointsGrowth: { minimum: 45, maximum: 70 },
@@ -94,7 +89,6 @@ const jobsFor = ({ level, current, warriorPoints }: Situation): JobChoiceVo[] =>
       eligible: current !== "job-6",
       proficiency: warriorPoints,
       ...proficiencyProgressOf(warriorPoints),
-      proficiencyPercent: Math.min(100, Math.floor((warriorPoints / 3500) * 100)),
       skills: [burst, defence],
     }),
     makeJobChoice({ id: "job-7", name: "術士", current: current === "job-7" }),

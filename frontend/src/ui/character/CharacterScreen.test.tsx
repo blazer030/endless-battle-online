@@ -373,9 +373,7 @@ test("LockedRowShowsConditionsNotMetAndChips", async () => {
   await renderCharacter({
     api: createCharacterApi({
       getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, level: 120 }),
-      getJobs: vi
-        .fn()
-        .mockResolvedValue(jobChoices({ level: 120, proficiency: { "job-6": 10_000 } })),
+      getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 10_000 } })),
     }),
   })
   openJobs()
@@ -456,9 +454,7 @@ const conditionTextsIn = (detail: HTMLElement) =>
 const youngWarriorApi = () =>
   createCharacterApi({
     getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, level: 120 }),
-    getJobs: vi
-      .fn()
-      .mockResolvedValue(jobChoices({ level: 120, proficiency: { "job-6": 10_000 } })),
+    getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 10_000 } })),
   })
 
 // 規格「Current job」

@@ -2774,12 +2774,6 @@ export interface components {
             tier: number;
             parentId: null | string;
             parentName: null | string;
-            /** Format: int32 */
-            unlockLevel: number;
-            levelMet: boolean;
-            /** Format: int32 */
-            proficiencyRequired: number;
-            parentProficiencyMet: boolean;
             statRequirements: components["schemas"]["JobStatCheckResponse"][];
             mainStat: string;
             growth: components["schemas"]["JobGrowthResponse"];
@@ -2788,8 +2782,6 @@ export interface components {
             /** Format: int32 */
             startingManaPoints: null | number;
             current: boolean;
-            /** Format: int32 */
-            proficiencyPercent: number;
             eligible: boolean;
             /** Format: int64 */
             proficiency: number;
@@ -3251,10 +3243,6 @@ export interface components {
             /** Format: int32 */
             tier: number;
             parentId: null | string;
-            /** Format: int32 */
-            unlockLevel: number;
-            /** Format: int32 */
-            proficiencyRequired: number;
             statRequirements: components["schemas"]["JobStatRequirementResponse"][];
             mainStat: string;
             growth: components["schemas"]["JobGrowthResponse"];

@@ -32,8 +32,6 @@ public static class PublicEndpoints
         job.Name,
         job.Tier,
         job.ParentId,
-        job.UnlockLevel,
-        job.ProficiencyRequired,
         job.StatRequirements.Select(requirement => new JobStatRequirementResponse(requirement.Stat, requirement.Minimum)).ToList(),
         job.MainStat,
         new JobGrowthResponse(

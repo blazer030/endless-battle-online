@@ -149,17 +149,12 @@ type JobChoiceVoParams = {
   tier: number
   parentId: string | null
   parentName: string | null
-  unlockLevel: number
-  levelMet: boolean
-  proficiencyRequired: number
-  parentProficiencyMet: boolean
   statRequirements: JobStatCheck[]
   mainStat: GrowthStatKey
   growth: Record<GrowthStatKey, GrowthRange>
   maxHealthPointsGrowth: GrowthRange
   maxManaPointsGrowth: GrowthRange
   current: boolean
-  proficiencyPercent: number
   eligible: boolean
   proficiency: number
   proficiencyLevel: number
@@ -177,17 +172,12 @@ export class JobChoiceVo {
   readonly tier: number
   readonly parentId: string | null
   readonly parentName: string | null
-  readonly unlockLevel: number
-  readonly levelMet: boolean
-  readonly proficiencyRequired: number
-  readonly parentProficiencyMet: boolean
   readonly statRequirements: readonly JobStatCheck[]
   readonly mainStat: GrowthStatKey
   readonly growth: Readonly<Record<GrowthStatKey, GrowthRange>>
   readonly maxHealthPointsGrowth: GrowthRange
   readonly maxManaPointsGrowth: GrowthRange
   readonly current: boolean
-  readonly proficiencyPercent: number
   readonly eligible: boolean
   // 封頂後的累積點數；等級 0～5、這一級已累積的點數、升下一級要的點數（Lv 5 時 null）
   readonly proficiency: number
@@ -206,17 +196,12 @@ export class JobChoiceVo {
     this.tier = params.tier
     this.parentId = params.parentId
     this.parentName = params.parentName
-    this.unlockLevel = params.unlockLevel
-    this.levelMet = params.levelMet
-    this.proficiencyRequired = params.proficiencyRequired
-    this.parentProficiencyMet = params.parentProficiencyMet
     this.statRequirements = params.statRequirements
     this.mainStat = params.mainStat
     this.growth = params.growth
     this.maxHealthPointsGrowth = params.maxHealthPointsGrowth
     this.maxManaPointsGrowth = params.maxManaPointsGrowth
     this.current = params.current
-    this.proficiencyPercent = params.proficiencyPercent
     this.eligible = params.eligible
     this.proficiency = params.proficiency
     this.proficiencyLevel = params.proficiencyLevel

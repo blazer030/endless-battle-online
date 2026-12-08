@@ -114,17 +114,6 @@ public class JobChangeTests
         Assert.True(Evaluate(character, target with { StatRequirements = [new StatRequirement(stat, minimum - 1)] }).Eligible);
     }
 
-    // 舊欄位（第 8 組移除）：levelMet、parentProficiencyMet 仍照 unlockLevel、proficiencyRequired 算，不影響能不能轉
-    [Fact]
-    public void Evaluate_LegacyConditionsStillReported()
-    {
-        var check = Evaluate(Character(level: 149), Berserker, new JobProficiency("job-6", 3_499, 0));
-
-        Assert.False(check.LevelMet);
-        Assert.False(check.ParentProficiencyMet);
-        Assert.True(Evaluate(Character(level: 1), Thief).ParentProficiencyMet);
-    }
-
     [Fact]
     public void Apply_ChangesOnlyJobId()
     {
@@ -132,15 +121,6 @@ public class JobChangeTests
 
         Assert.Equal(character with { JobId = "thief" }, JobChange.Apply(character, Thief));
     }
-
-    [Theory]
-    [InlineData(0, 0)]
-    [InlineData(-5, 0)]
-    [InlineData(3499, 99)]
-    [InlineData(3500, 100)]
-    [InlineData(7000, 100)]
-    public void Percent_CapsAtHundred(long proficiency, int expected) =>
-        Assert.Equal(expected, JobProficiencyDisplay.Percent(proficiency));
 
     // 規格 Maximums stay after a job change：戰士基礎 HP 上限 2000 轉騎士後仍是 2000，下一級照騎士的 60～90 成長
     [Fact]
