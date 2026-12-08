@@ -26,7 +26,7 @@ Job content SHALL be able to give each job a list `bonuses`; a job without the l
 
 ### Requirement: Job bonuses adjust stats, ratings and armor
 
-A character's values SHALL be computed with the bonuses of its current job only, in this order. An adjusted base stat SHALL be the character's own stat plus the stat bonus of its active equipment, with the job's bonus for that stat applied. Damage and the eight battle ratings SHALL be computed from the adjusted base stats wherever they were computed from the effective base stats. A battle rating SHALL then be its adjusted agility or spirit × the rating coefficient plus the active equipment's bonus to that rating, with the job's bonus for that rating applied. Physical armor and magic armor SHALL be the active equipment's armor with the job's bonus for that armor applied. Applying a `Percent` bonus SHALL multiply the value by (1 + value ÷ 100) and round half away from zero; applying a `Flat` bonus SHALL add the value. A result below 0 SHALL be 0. Job bonuses SHALL NOT change the character's stored base stats, level-up growth, maximum HP or maximum SP.
+A character's values SHALL be computed with the bonuses of its current job only, in this order. An adjusted base stat SHALL be the character's own stat plus the stat bonus of its active equipment, with the job's bonus for that stat applied. Damage and the eight battle ratings SHALL be computed from the adjusted base stats wherever they were computed from the effective base stats. A battle rating SHALL then be its adjusted agility or spirit × the rating coefficient plus the active equipment's bonus to that rating, with the job's bonus for that rating applied. Physical armor and magic armor SHALL be the active equipment's armor with the job's bonus for that armor applied. Applying a `Percent` bonus SHALL add the value's magnitude × (bonus ÷ 100) to the value and round half away from zero, so that a positive percent always raises the value and a negative percent always lowers it, also when the value is negative; applying a `Flat` bonus SHALL add the bonus. An adjusted base stat or battle rating below 0 SHALL be 0. Physical armor and magic armor SHALL NOT be floored: armor below 0 stays below 0 (see "Armor reduces each part by its own damage" in the `combat-formulas` capability). Job bonuses SHALL NOT change the character's stored base stats, level-up growth, maximum HP or maximum SP.
 
 #### Scenario: Another job's bonuses do not apply
 
@@ -40,14 +40,18 @@ A character's values SHALL be computed with the bonuses of its current job only,
 - **WHEN** its values are computed
 - **THEN** adjusted strength is 46 (42 × 1.1 = 46.2), physical damage maximum is 82 ((46 × 1.2 + 20 × 0.4) × 1.3 = 82.16), hit is 200 and evasion is 220
 
-##### Example: rounding, flat values and the floor
+##### Example: rounding, flat values, the floor and negative armor
 
 | Value before the job bonus | Job bonus | Result |
 | --- | --- | --- |
 | physical armor 25 | `PhysicalArmor` Percent 10 | 28 (27.5 rounds away from zero) |
 | spirit 15 | `Spirit` Percent −10 | 14 (13.5 rounds away from zero) |
 | evasion 200 | `Evasion` Flat 30 | 230 |
-| magic armor 12 | `MagicArmor` Flat −20 | 0 |
+| magic armor 12 | `MagicArmor` Flat −20 | −8 |
+| spirit 12 | `Spirit` Flat −20 | 0 |
+| physical armor −250 | `PhysicalArmor` Percent 10 | −225 |
+| physical armor −250 | `PhysicalArmor` Percent −10 | −275 |
+| physical armor −250 | none | −250 |
 | physical armor 0 (no equipment) | `PhysicalArmor` Percent 20 | 0 |
 
 ### Requirement: Equipment requirements compare adjusted stats
