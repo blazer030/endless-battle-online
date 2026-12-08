@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { makeCharacter } from "../test/fixtures"
+import { makeCharacter, makeJobChoice } from "../test/fixtures"
 import {
   abilityRows,
   characterCard,
@@ -71,7 +71,7 @@ const job = (overrides: Partial<SkillJob> = {}): SkillJob => ({
 })
 
 describe("characterScreen", () => {
-  // 規格 character-screen「Card values」
+  // 規格 character-screen「Card values」：熟練度取職業清單裡現職那一筆
   it("characterCard_ShowsTheRegistration", () => {
     const character = makeCharacter({
       name: "收尾者",
@@ -85,17 +85,28 @@ describe("characterScreen", () => {
       manaPoints: 980,
       experience: 42000,
       nextLevelExperience: 100000,
-      jobProficiency: [{ jobId: "job-6", proficiency: 2450, skillPoints: 0 }],
       stats: { ...makeCharacter().stats, maxHealthPoints: 9640, maxManaPoints: 1205 },
     })
+    const jobs = [
+      makeJobChoice({
+        id: "job-7",
+        proficiencyLevel: 5,
+        proficiencyInLevel: 0,
+        proficiencyForNextLevel: null,
+      }),
+      makeJobChoice({
+        id: "job-6",
+        proficiencyLevel: 2,
+        proficiencyInLevel: 2450,
+        proficiencyForNextLevel: 9000,
+      }),
+    ]
 
-    expect(characterCard(character, options)).toEqual({
+    expect(characterCard(character, options, jobs)).toEqual({
       name: "收尾者",
       jobName: "戰士",
       level: "Lv 162",
-      proficiencyPercent: "70%",
-      proficiencyText: "2,450 / 3,500",
-      proficiencyRatio: 0.7,
+      proficiency: { level: "Lv 2", progress: "2,450 / 9,000", ratio: 0.27, max: false },
       sexName: "男",
       elementName: "火",
       birthName: "中央大陸",
@@ -105,17 +116,29 @@ describe("characterScreen", () => {
     })
   })
 
-  // 規格「Proficiency at the cap」；沒有熟練度紀錄時是 0
-  it("characterCard_ProficiencyCapsAtFull", () => {
-    const capped = makeCharacter({
-      jobId: "job-6",
-      jobProficiency: [{ jobId: "job-6", proficiency: 3500, skillPoints: 0 }],
-    })
-    const none = makeCharacter({ jobId: "job-6", jobProficiency: [] })
+  // 規格「Proficiency at level 5」「Proficiency at level 0」；清單裡沒有現職時不寫
+  it("characterCard_ProficiencyAtLevelZeroAndFive", () => {
+    const character = makeCharacter({ jobId: "job-6" })
+    const at = (overrides: Parameters<typeof makeJobChoice>[0]) =>
+      characterCard(character, options, [makeJobChoice({ id: "job-6", ...overrides })]).proficiency
 
-    expect(characterCard(capped, options).proficiencyPercent).toBe("100%")
-    expect(characterCard(capped, options).proficiencyRatio).toBe(1)
-    expect(characterCard(none, options).proficiencyText).toBe("0 / 3,500")
+    expect(
+      at({ proficiencyLevel: 0, proficiencyInLevel: 1260, proficiencyForNextLevel: 4000 }),
+    ).toEqual({
+      level: "Lv 0",
+      progress: "1,260 / 4,000",
+      ratio: 0.31,
+      max: false,
+    })
+    expect(
+      at({ proficiencyLevel: 5, proficiencyInLevel: 0, proficiencyForNextLevel: null }),
+    ).toEqual({
+      level: "Lv Max",
+      progress: "",
+      ratio: 1,
+      max: true,
+    })
+    expect(characterCard(character, options, []).proficiency).toBeNull()
   })
 
   // 規格「Stat with an equipment bonus」「Stat without a bonus」；負的加成寫 -N

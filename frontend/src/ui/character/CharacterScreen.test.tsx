@@ -155,17 +155,21 @@ test("回城鎮 leaves the character screen", async () => {
   expect(onBack).toHaveBeenCalledTimes(1)
 })
 
-// 規格「Card values」：用讀回來的角色
+// 規格「Card values」：用讀回來的角色；熟練度取職業清單裡現職那一筆（12,450 點 → Lv 2、2,450 / 9,000）
 test("CardShowsTheCharacter", async () => {
-  await renderCharacter()
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 12_450 } })),
+    }),
+  })
 
   const registration = card()
   for (const text of [
     "收尾者",
     "戰士",
     "Lv 162",
-    "70%",
-    "2,450 / 3,500",
+    "Lv 2",
+    "2,450 / 9,000",
     "男",
     "火",
     "中央大陸",
@@ -175,7 +179,32 @@ test("CardShowsTheCharacter", async () => {
   ]) {
     expect(within(registration).getByText(text)).toBeInTheDocument()
   }
+  expect(registration).toHaveTextContent("熟練度 Lv 2")
   expect(within(registration).getByRole("button", { name: "轉職" })).toBeInTheDocument()
+})
+
+// 規格「Proficiency at level 5」：Lv Max、旁邊沒有數字
+test("CardProficiencyAtLevelFive", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 50_000 } })),
+    }),
+  })
+
+  const proficiency = card().querySelector(".registration__proficiency")!
+  expect(proficiency).toHaveTextContent(/^熟練度 Lv Max$/)
+})
+
+// 規格「Proficiency at level 0」
+test("CardProficiencyAtLevelZero", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 1_260 } })),
+    }),
+  })
+
+  expect(card()).toHaveTextContent("熟練度 Lv 0")
+  expect(within(card()).getByText("1,260 / 4,000")).toBeInTheDocument()
 })
 
 // 規格「Portrait by sex」

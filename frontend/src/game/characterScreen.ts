@@ -2,8 +2,15 @@
 import type { CharacterVo, DerivedStats } from "./character"
 import type { CreationOptionsVo } from "./creationOptions"
 import { formatNumber } from "./format"
-import type { LearnableSkill, SkillDetailKind, SkillDetailRow, SkillJob } from "./skillOverview"
-import { FullProficiency, LearnConditionText, prerequisiteText, proficiencyPercent } from "./skills"
+import type {
+  JobChoiceVo,
+  LearnableSkill,
+  SkillDetailKind,
+  SkillDetailRow,
+  SkillJob,
+} from "./skillOverview"
+import { proficiencyGauge, type ProficiencyGauge } from "./proficiency"
+import { LearnConditionText, prerequisiteText } from "./skills"
 import { baseStatLabels } from "./stats"
 
 export type CardBar = { readonly text: string; readonly ratio: number }
@@ -12,9 +19,8 @@ export type CharacterCard = {
   readonly name: string
   readonly jobName: string
   readonly level: string
-  readonly proficiencyPercent: string
-  readonly proficiencyText: string
-  readonly proficiencyRatio: number
+  // 現職的熟練度；職業清單裡沒有現職時為 null（不寫字、條是空的）
+  readonly proficiency: ProficiencyGauge | null
   readonly sexName: string
   readonly elementName: string
   readonly birthName: string
@@ -37,17 +43,15 @@ const bar = (value: number, maximum: number): CardBar => ({
 export const characterCard = (
   character: CharacterVo,
   options: CreationOptionsVo,
+  jobs: readonly JobChoiceVo[],
 ): CharacterCard => {
-  const proficiency =
-    character.jobProficiency.find((entry) => entry.jobId === character.jobId)?.proficiency ?? 0
+  const currentJob = jobs.find((job) => job.id === character.jobId)
   const experienceRatio = ratioOf(character.experience, character.nextLevelExperience)
   return {
     name: character.name,
     jobName: character.jobName,
     level: `Lv ${formatNumber(character.level)}`,
-    proficiencyPercent: `${proficiencyPercent(proficiency)}%`,
-    proficiencyText: `${formatNumber(proficiency)} / ${formatNumber(FullProficiency)}`,
-    proficiencyRatio: ratioOf(proficiency, FullProficiency),
+    proficiency: currentJob === undefined ? null : proficiencyGauge(currentJob),
     sexName: nameOf(options.sexes, character.sex),
     elementName: nameOf(options.elements, character.element),
     birthName: nameOf(options.births, character.birth),

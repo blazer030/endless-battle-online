@@ -17,7 +17,7 @@ const Bar = ({ ratio, tone }: { ratio: number; tone: string }) => (
 
 // 冒險者登記證：名字、職業與 Lv、轉職、熟練度、性別／屬性／出生地、HP／SP／EXP
 export const RegistrationCard = ({ data, onOpenJobs }: Props) => {
-  const card = data === null ? null : characterCard(data.character, data.options)
+  const card = data === null ? null : characterCard(data.character, data.options, data.jobs)
   const value = (text: string | undefined) => (
     <span className="registration__value">{text ?? ""}</span>
   )
@@ -38,11 +38,14 @@ export const RegistrationCard = ({ data, onOpenJobs }: Props) => {
       </div>
       <div className="registration__proficiency">
         <span>
-          熟練度 <b>{value(card?.proficiencyPercent)}</b>
+          熟練度 <b>{value(card?.proficiency?.level)}</b>
         </span>
-        {value(card?.proficiencyText)}
+        {value(card?.proficiency?.progress)}
       </div>
-      <Bar ratio={card?.proficiencyRatio ?? 0} tone="proficiency" />
+      <Bar
+        ratio={card?.proficiency?.ratio ?? 0}
+        tone={card?.proficiency?.max === true ? "proficiency-max" : "proficiency"}
+      />
       <dl className="registration__info">
         <div>
           <dt>性別</dt>

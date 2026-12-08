@@ -166,6 +166,27 @@ type JobSituation = {
   skills?: Record<string, JobChoiceSkill[]>
 }
 
+const levelCosts = [4000, 6000, 9000, 13000, 18000]
+
+// 照正式內容的門檻把累積點數換成熟練度等級與這一級的進度（同後端的算法，只給測試資料用）
+export const proficiencyProgressOf = (points: number) => {
+  let remaining = Math.min(
+    points,
+    levelCosts.reduce((total, cost) => total + cost, 0),
+  )
+  for (const [level, cost] of levelCosts.entries()) {
+    if (remaining < cost) {
+      return {
+        proficiencyLevel: level,
+        proficiencyInLevel: remaining,
+        proficiencyForNextLevel: cost,
+      }
+    }
+    remaining -= cost
+  }
+  return { proficiencyLevel: 5, proficiencyInLevel: 0, proficiencyForNextLevel: null }
+}
+
 // GET /api/jobs：正式內容的一階 4 職、二階 8 職（Lv 150、前一階熟練度 3,500）；條件旗標照角色狀況算好
 export const jobChoices = ({
   current = "job-6",
@@ -183,6 +204,7 @@ export const jobChoices = ({
         current: id === current,
         eligible: id !== current,
         proficiency: proficiencyOf(id),
+        ...proficiencyProgressOf(proficiencyOf(id)),
         proficiencyPercent: percentOf(id),
         skills: skills[id] ?? [],
       }),
@@ -203,6 +225,7 @@ export const jobChoices = ({
         current: id === current,
         eligible: id !== current && levelMet && parentProficiencyMet,
         proficiency: proficiencyOf(id),
+        ...proficiencyProgressOf(proficiencyOf(id)),
         proficiencyPercent: percentOf(id),
         skills: skills[id] ?? [],
       })

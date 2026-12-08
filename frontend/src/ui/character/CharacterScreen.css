@@ -164,6 +164,8 @@
 }
 
 .registration__proficiency b {
+  font-family: var(--font-number);
+  font-weight: 700;
   color: var(--umber-deep);
 }
 
@@ -184,6 +186,10 @@
 
 .registration__bar--proficiency i {
   background: linear-gradient(90deg, var(--character-proficiency-light), var(--character-teal));
+}
+
+.registration__bar--proficiency-max i {
+  background: linear-gradient(90deg, var(--job-gold), var(--amber));
 }
 
 .registration__bar--hp i {
