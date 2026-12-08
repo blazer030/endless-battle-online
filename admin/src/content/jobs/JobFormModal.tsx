@@ -1,5 +1,6 @@
 import { DeleteOutlined } from "@ant-design/icons"
 import { Button, Col, Form, Input, InputNumber, Row, Select, Space, Typography } from "antd"
+import { useEffect } from "react"
 import type { NamePath } from "antd/es/form/interface"
 import { skillRepository } from "../skills/skillRepository"
 import { filterChoice, namedChoices } from "../shared/choices"
@@ -15,6 +16,7 @@ import {
   type ContentStatValue,
 } from "../shared/stats"
 import {
+  flatOnlyBonusTargets,
   jobBonusKinds,
   jobBonusTargets,
   minimumBonusPercent,
@@ -23,8 +25,14 @@ import {
 } from "./jobBonuses"
 import { jobRepository } from "./jobRepository"
 import {
+  combatWeightRows,
+  isAllowedWeight,
+  maximumCombatWeight,
+  maximumCriticalDamage,
+  minimumCriticalDamage,
   newJobCombatWeights,
   newJobCriticalDamage,
+  type CombatWeightKey,
   type JobCombatWeightsVo,
   type JobCriticalDamageVo,
 } from "./jobCombatWeights"
@@ -235,6 +243,40 @@ function StatRequirementList() {
   )
 }
 
+type BonusListName = "bonuses" | "proficiencyLevelBonuses"
+
+// 補正方式：只接受固定值的對象（暴擊傷害）選了就固定成固定值、不能改
+function BonusKindSelect({
+  name,
+  list,
+  index,
+  label,
+}: {
+  name: NamePath
+  list: BonusListName
+  index: number
+  label: string
+}) {
+  const form = Form.useFormInstance<JobFormValues>()
+  const target: JobBonusTarget | undefined = Form.useWatch([list, index, "target"], form)
+  const flatOnly = target !== undefined && flatOnlyBonusTargets.includes(target)
+  useEffect(() => {
+    if (flatOnly && form.getFieldValue([list, index, "kind"]) !== "Flat") {
+      form.setFieldValue([list, index, "kind"], "Flat")
+    }
+  }, [flatOnly, form, list, index])
+  return (
+    <Form.Item name={name} style={{ marginBottom: 0 }}>
+      <Select
+        aria-label={label}
+        options={[...jobBonusKinds]}
+        disabled={flatOnly}
+        style={{ width: 100 }}
+      />
+    </Form.Item>
+  )
+}
+
 // 規則同後端 JobBonus.FindProblem：值不能是 0、百分比不低於 -100、同一個對象只能一列；錯誤寫出第幾列
 function BonusList() {
   return (
@@ -259,17 +301,17 @@ function BonusList() {
               >
                 <Select
                   aria-label={`補正對象 ${index + 1}`}
+                  virtual={false}
                   options={[...jobBonusTargets]}
                   style={{ width: 140 }}
                 />
               </Form.Item>
-              <Form.Item name={[row.name, "kind"]} style={{ marginBottom: 0 }}>
-                <Select
-                  aria-label={`補正方式 ${index + 1}`}
-                  options={[...jobBonusKinds]}
-                  style={{ width: 100 }}
-                />
-              </Form.Item>
+              <BonusKindSelect
+                name={[row.name, "kind"]}
+                list="bonuses"
+                index={row.name}
+                label={`補正方式 ${index + 1}`}
+              />
               <Form.Item
                 name={[row.name, "value"]}
                 style={{ marginBottom: 0 }}
@@ -328,20 +370,17 @@ function LevelBonusInputs() {
             >
               <Select
                 aria-label={`等級獎勵對象 ${label}`}
+                virtual={false}
                 options={[...jobBonusTargets]}
                 style={{ width: 140 }}
               />
             </Form.Item>
-            <Form.Item
+            <BonusKindSelect
               name={["proficiencyLevelBonuses", index, "kind"]}
-              style={{ marginBottom: 0 }}
-            >
-              <Select
-                aria-label={`等級獎勵方式 ${label}`}
-                options={[...jobBonusKinds]}
-                style={{ width: 100 }}
-              />
-            </Form.Item>
+              list="proficiencyLevelBonuses"
+              index={index}
+              label={`等級獎勵方式 ${label}`}
+            />
             <Form.Item
               name={["proficiencyLevelBonuses", index, "value"]}
               style={{ marginBottom: 0 }}
@@ -447,6 +486,94 @@ function DamageSection() {
   )
 }
 
+const weightStatColumns = contentStats
+
+// 十個戰鬥值與護甲各一列、四項能力各一欄（0～5，間隔 0.05）；護甲不能用的能力停用；兩個暴擊傷害（100～300%）
+function CombatWeightsSection() {
+  return (
+    <section aria-label="戰鬥能力">
+      <Form.Item label="戰鬥能力權重">
+        <Row gutter={[8, 4]} wrap={false}>
+          <Col flex="120px" />
+          {weightStatColumns.map(({ key, label }) => (
+            <Col key={key} flex="1">
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {label}
+              </Typography.Text>
+            </Col>
+          ))}
+        </Row>
+        {combatWeightRows.map((row) => (
+          <Form.Item key={row.key} noStyle>
+            <Row gutter={[8, 4]} wrap={false} style={{ marginBottom: 4 }}>
+              <Col flex="120px" style={{ lineHeight: "32px" }}>
+                {row.label}
+              </Col>
+              {weightStatColumns.map((stat) => (
+                <Col key={stat.key} flex="1">
+                  <WeightInput
+                    weightKey={row.key}
+                    stat={stat.key}
+                    label={`${row.label} ${stat.label}`}
+                  />
+                </Col>
+              ))}
+            </Row>
+          </Form.Item>
+        ))}
+      </Form.Item>
+      <Row gutter={12}>
+        {(
+          [
+            ["physical", "物理暴擊傷害"],
+            ["magic", "魔法暴擊傷害"],
+          ] as const
+        ).map(([key, label]) => (
+          <Col key={key} span={8}>
+            <Form.Item name={["criticalDamage", key]} label={label} rules={[requiredNumber(label)]}>
+              <InputNumber
+                aria-label={label}
+                min={minimumCriticalDamage}
+                max={maximumCriticalDamage}
+                precision={0}
+                suffix="%"
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Col>
+        ))}
+      </Row>
+    </section>
+  )
+}
+
+function WeightInput({
+  weightKey,
+  stat,
+  label,
+}: {
+  weightKey: CombatWeightKey
+  stat: ContentStatKey
+  label: string
+}) {
+  return (
+    <Form.Item
+      name={["combatWeights", weightKey, stat]}
+      style={{ marginBottom: 0 }}
+      rules={[requiredNumber(label)]}
+    >
+      <InputNumber
+        aria-label={label}
+        min={0}
+        max={maximumCombatWeight}
+        step={0.05}
+        disabled={!isAllowedWeight(weightKey, stat)}
+        style={{ width: "100%" }}
+      />
+    </Form.Item>
+  )
+}
+
 function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "create" }) {
   const form = Form.useFormInstance<JobFormValues>()
   const id = Form.useWatch("id", form)
@@ -498,6 +625,7 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
       <StatRequirementList />
       <GrowthTable />
       <DamageSection />
+      <CombatWeightsSection />
       <BonusList />
       <LevelBonusInputs />
       <MasterySkillSelect />
@@ -505,9 +633,25 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
   )
 }
 
-// API 的欄位路徑 → 表單欄位：等級獎勵的錯誤標在那一列的值上
+// 整個鍵的問題（例如護甲沒有權重）標在那一列第一個能用的能力上
+const firstAllowedStat = (key: CombatWeightKey): ContentStatKey =>
+  contentStats.find(({ key: stat }) => isAllowedWeight(key, stat))?.key ?? "strength"
+
+const combatWeightFieldOf = (apiField: string): NamePath | null => {
+  const match = /^combatWeights\.(\w+)(?:\.(\w+))?$/.exec(apiField)
+  const row = combatWeightRows.find(({ key }) => key === match?.[1])
+  if (match === null || row === undefined) return null
+  const stat = contentStats.find(({ key }) => key === match[2])?.key ?? firstAllowedStat(row.key)
+  return ["combatWeights", row.key, stat]
+}
+
+// API 的欄位路徑 → 表單欄位：等級獎勵的錯誤標在那一列的值上，權重標在那一格
 const jobFieldNameOf = (apiField: string): NamePath | null => {
   if (apiField === "masterySkillId") return ["masterySkillId"]
+  if (apiField === "criticalDamage.physical" || apiField === "criticalDamage.magic") {
+    return apiField.split(".")
+  }
+  if (apiField.startsWith("combatWeights.")) return combatWeightFieldOf(apiField)
   const levelBonus = /^proficiencyLevelBonuses\[(\d)\]$/.exec(apiField)
   return levelBonus === null ? null : ["proficiencyLevelBonuses", Number(levelBonus[1]), "value"]
 }

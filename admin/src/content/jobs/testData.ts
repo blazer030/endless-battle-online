@@ -34,7 +34,7 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
     stability: 75,
   },
   combatWeights: {
-    hit: { strength: 0.3, intelligence: 0, agility: 0.7, spirit: 0 },
+    hit: { strength: 0, intelligence: 0, agility: 1, spirit: 0 },
     evasion: { strength: 0, intelligence: 0, agility: 1, spirit: 0 },
     physicalCritical: { strength: 0.3, intelligence: 0, agility: 0.7, spirit: 0 },
     magicCritical: { strength: 0, intelligence: 0, agility: 0, spirit: 1 },

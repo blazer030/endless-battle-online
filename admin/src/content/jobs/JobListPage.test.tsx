@@ -373,6 +373,103 @@ describe("JobListPage", () => {
     await waitFor(() => expect(input.closest(".ant-form-item")).toHaveTextContent(message))
   })
 
+  // ── 戰鬥能力權重與暴擊傷害（規格 admin-console「The job form edits combat weights」）──
+  const weightSection = (dialog: HTMLElement) =>
+    within(dialog).getByRole("region", { name: "戰鬥能力" })
+
+  const setWeight = async (dialog: HTMLElement, label: string, value: string) => {
+    const input = within(weightSection(dialog)).getByLabelText(label)
+    await userEvent.clear(input)
+    await userEvent.type(input, value)
+  }
+
+  // Scenario「Editing a weight」：命中改成力量 0.3＋敏捷 0.7，其他權重不變；護甲不能用的能力停用
+  it("JobForm_EditsCombatWeights", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+    expect(within(weightSection(dialog)).getByLabelText("物理護甲 智力")).toBeDisabled()
+    expect(within(weightSection(dialog)).getByLabelText("魔法護甲 敏捷")).toBeDisabled()
+
+    await setWeight(dialog, "命中 力量", "0.3")
+    await setWeight(dialog, "命中 敏捷", "0.7")
+    await setWeight(dialog, "物理暴擊傷害", "170")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).combatWeights).toEqual({
+      ...jobDto().combatWeights,
+      hit: { strength: 0.3, intelligence: 0, agility: 0.7, spirit: 0 },
+    })
+    expect(lastPut(calls).criticalDamage).toEqual({ physical: 170, magic: 130 })
+  })
+
+  // Scenario「A new job cannot be saved without base armor」：新職業的預設權重沒有護甲，API 拒絕後標在物理護甲
+  it("JobForm_NewJobWithoutBaseArmorShowsTheRefusal", async () => {
+    const calls = renderJobs({
+      "POST /admin/content/jobs": respond(400, {
+        field: "combatWeights.physicalArmor",
+        message: "physicalArmor 至少要有一個權重大於 0",
+      }),
+    })
+    await screen.findByRole("row", { name: /job-6\b/ })
+    await userEvent.click(screen.getByRole("button", { name: "新增" }))
+    const dialog = await screen.findByRole("dialog")
+    await userEvent.type(within(dialog).getByLabelText("id"), "job-99")
+    await userEvent.type(within(dialog).getByLabelText("名稱"), "新職業")
+    await userEvent.type(within(dialog).getByLabelText("起始 HP"), "300")
+    await userEvent.type(within(dialog).getByLabelText("起始 SP"), "50")
+    for (const label of ["Lv 1", "Lv 2", "Lv 3", "Lv 4", "Lv 5"]) {
+      const value = within(dialog).getByLabelText(`等級獎勵值 ${label}`)
+      await userEvent.clear(value)
+      await userEvent.type(value, "5")
+    }
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true))
+    const posted = calls.find((call) => call.method === "POST")?.body as JobDto
+    expect(posted.combatWeights.physicalArmor).toEqual({
+      strength: 0,
+      intelligence: 0,
+      agility: 0,
+      spirit: 0,
+    })
+    expect(posted.combatWeights.hit).toEqual({
+      strength: 0,
+      intelligence: 0,
+      agility: 1,
+      spirit: 0,
+    })
+    expect(posted.combatWeights.magicResistance).toEqual({
+      strength: 0,
+      intelligence: 0,
+      agility: 0,
+      spirit: 1,
+    })
+    expect(posted.criticalDamage).toEqual({ physical: 150, magic: 130 })
+    const input = within(weightSection(dialog)).getByLabelText("物理護甲 力量")
+    await waitFor(() =>
+      expect(input.closest(".ant-form-item")).toHaveTextContent("至少要有一個權重大於 0"),
+    )
+  })
+
+  // 暴擊傷害只接受固定值：選了就把方式固定成固定值
+  it("JobForm_CriticalDamageTargetFixesTheKindToFlat", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增補正" }))
+    await chooseOption(within(dialog).getByRole("combobox", { name: "補正對象 1" }), "物理暴擊傷害")
+    expect(within(dialog).getByRole("combobox", { name: "補正方式 1" })).toBeDisabled()
+    const value = within(dialog).getByLabelText("補正值 1")
+    await userEvent.type(value, "10")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).bonuses).toEqual([
+      { target: "PhysicalCriticalDamage", kind: "Flat", value: 10 },
+    ])
+  })
+
   it("JobForm_HasNoUnlockLevelOrRequiredProficiencyInput", async () => {
     renderJobs()
     const dialog = await openEdit("job-10")

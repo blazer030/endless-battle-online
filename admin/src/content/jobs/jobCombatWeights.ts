@@ -47,3 +47,16 @@ export const newJobCombatWeights: JobCombatWeightsVo = {
 }
 
 export const newJobCriticalDamage: JobCriticalDamageVo = { physical: 150, magic: 130 }
+
+// 兩種護甲只能用的能力（同後端 CombatWeights.FindProblem）；其他欄位停用、維持 0
+export const allowedArmorStats: Partial<Record<CombatWeightKey, readonly ContentStatKey[]>> = {
+  physicalArmor: ["strength", "agility"],
+  magicArmor: ["intelligence", "spirit"],
+}
+
+export const isAllowedWeight = (key: CombatWeightKey, stat: ContentStatKey) =>
+  allowedArmorStats[key]?.includes(stat) ?? true
+
+export const maximumCombatWeight = 5
+export const minimumCriticalDamage = 100
+export const maximumCriticalDamage = 300

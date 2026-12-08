@@ -19,6 +19,14 @@ export const jobBonusTargets: readonly { value: JobBonusTarget; label: string }[
   { value: "StatusResistance", label: "異常狀態抵抗" },
   { value: "PhysicalArmor", label: "物理護甲" },
   { value: "MagicArmor", label: "魔法護甲" },
+  { value: "PhysicalCriticalDamage", label: "物理暴擊傷害" },
+  { value: "MagicCriticalDamage", label: "魔法暴擊傷害" },
+]
+
+// 只接受固定值的對象（同後端 JobBonus 的檢查）：選了就把方式固定成固定值
+export const flatOnlyBonusTargets: readonly JobBonusTarget[] = [
+  "PhysicalCriticalDamage",
+  "MagicCriticalDamage",
 ]
 
 export const jobBonusKinds: readonly { value: JobBonusKind; label: string }[] = [
