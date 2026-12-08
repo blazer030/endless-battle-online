@@ -5,7 +5,8 @@ import {
   characterCard,
   characterLayout,
   characterRevealOrigin,
-  combatRows,
+  combatSingleRows,
+  combatTableRows,
   jobSwitcher,
   learnFailureText,
   learnedPopup,
@@ -134,28 +135,36 @@ describe("characterScreen", () => {
     ])
   })
 
-  it("combatRows_ListSixValues", () => {
+  it("combatRows_ListTheTableAndFourSingleValues", () => {
     const character = makeCharacter({
       stats: {
         ...makeCharacter().stats,
-        physicalDamage: 1128,
+        physicalDamage: 12345,
         magicDamage: 210,
         physicalArmor: 864,
         magicArmor: 302,
-        hit: 342,
-        evasion: 256,
-        maxHealthPoints: 9640,
-        maxManaPoints: 1205,
+        hit: 3420,
+        evasion: 3420,
+        physicalCritical: 3460,
+        magicCritical: 2560,
+        physicalCriticalResistance: 3420,
+        magicCriticalResistance: 2560,
+        magicResistance: 2560,
+        statusResistance: 2585,
       },
     })
 
-    expect(combatRows(character)).toEqual([
-      { label: "物理傷害", value: "1,128" },
-      { label: "魔法傷害", value: "210" },
-      { label: "命中", value: "342" },
-      { label: "物理護甲", value: "864" },
-      { label: "魔法護甲", value: "302" },
-      { label: "迴避", value: "256" },
+    expect(combatTableRows(character)).toEqual([
+      { label: "傷害", physical: "12,345", magic: "210" },
+      { label: "護甲", physical: "864", magic: "302" },
+      { label: "暴擊", physical: "3,460", magic: "2,560" },
+      { label: "暴擊抵抗", physical: "3,420", magic: "2,560" },
+    ])
+    expect(combatSingleRows(character)).toEqual([
+      { label: "命中", value: "3,420" },
+      { label: "魔法抵抗", value: "2,560" },
+      { label: "迴避", value: "3,420" },
+      { label: "異常狀態抵抗", value: "2,585" },
     ])
   })
 

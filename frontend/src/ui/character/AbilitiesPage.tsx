@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { abilityRows, combatRows } from "../../game/characterScreen"
+import { abilityRows, combatSingleRows, combatTableRows } from "../../game/characterScreen"
 import { bonusRows } from "../../game/town"
 import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BonusBadgeImage } from "../town/BonusBadgeImage"
@@ -36,10 +36,24 @@ export const AbilitiesPage = ({ data, onAskSignOut }: Props) => {
       </section>
       <section className="character-section">
         <h3 className="character-section__title">戰鬥數值</h3>
-        <div className="character-combats">
-          {combatRows(data.character).map((row) => (
-            <div key={row.label} className="character-combat">
-              {row.label}
+        <div className="character-combat-table">
+          <div className="character-combat-row character-combat-row--head">
+            <span />
+            <span>物理</span>
+            <span>魔法</span>
+          </div>
+          {combatTableRows(data.character).map((row) => (
+            <div key={row.label} className="character-combat-row">
+              <span>{row.label}</span>
+              <b>{row.physical}</b>
+              <b>{row.magic}</b>
+            </div>
+          ))}
+        </div>
+        <div className="character-stats character-stats--combat">
+          {combatSingleRows(data.character).map((row) => (
+            <div key={row.label} className="character-stat">
+              <span>{row.label}</span>
               <b>{row.value}</b>
             </div>
           ))}

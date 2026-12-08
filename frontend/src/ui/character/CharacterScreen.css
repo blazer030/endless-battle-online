@@ -473,26 +473,49 @@
   font-size: 16px;
 }
 
-.character-combats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+/* 戰鬥數值：物理｜魔法對照表，表頭只有「物理」「魔法」；下面四個單一值用能力的兩欄格 */
+.character-combat-table {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
 }
 
-.character-combat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 4px 0;
-  font-size: 12px;
-  color: var(--town-muted);
+.character-combat-row {
+  display: grid;
+  grid-template-columns: 1fr 84px 84px;
+  column-gap: 14px;
+  align-items: baseline;
+  padding: 5px 4px;
+  border-bottom: 1px dashed rgb(var(--umber-rgb) / 0.3);
+  font-size: 13px;
   white-space: nowrap;
 }
 
-.character-combat b {
+.character-combat-row b {
   font-size: 16px;
-  color: var(--town-text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.character-combat-row--head {
+  margin-bottom: -5px;
+  padding: 0 4px;
+  border-bottom: none;
+}
+
+.character-combat-row--head > span {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--town-muted);
+  text-align: right;
+}
+
+.character-stats--combat {
+  margin-top: 6px;
+}
+
+.character-stats--combat .character-stat {
+  white-space: nowrap;
 }
 
 .character-bonuses {

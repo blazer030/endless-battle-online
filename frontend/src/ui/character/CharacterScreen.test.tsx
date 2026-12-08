@@ -224,8 +224,8 @@ test("OpensOnTheAbilitiesPage", async () => {
   expect(screen.getByRole("tab", { name: "技能" })).toHaveAttribute("aria-selected", "true")
 })
 
-// 規格 Scenario「Battle values of a physical job」：三欄兩列，上攻下守，不列 HP、SP 上限
-test("AbilitiesPage_ShowsSixBattleValues", async () => {
+// 規格 Scenario「Battle values of a physical job」：物理｜魔法對照表四列＋四個單一值，千分位、沒有百分比，不列 HP、SP 上限
+test("AbilitiesPage_ShowsTwelveBattleValues", async () => {
   const latest = makeCharacter({
     ...warrior,
     stats: {
@@ -234,8 +234,14 @@ test("AbilitiesPage_ShowsSixBattleValues", async () => {
       magicDamage: 0,
       physicalArmor: 864,
       magicArmor: 302,
-      hit: 342,
-      evasion: 256,
+      hit: 3420,
+      evasion: 3420,
+      physicalCritical: 3460,
+      magicCritical: 2560,
+      physicalCriticalResistance: 3420,
+      magicCriticalResistance: 2560,
+      magicResistance: 2560,
+      statusResistance: 2585,
     },
   })
   await renderCharacter({
@@ -243,17 +249,18 @@ test("AbilitiesPage_ShowsSixBattleValues", async () => {
   })
 
   const section = screen.getByRole("heading", { name: "戰鬥數值" }).parentElement!
-  const cells = within(section)
-    .getAllByText(/./, { selector: ".character-combat" })
-    .map((cell) => cell.textContent)
-  expect(cells).toEqual([
-    "物理傷害1,128",
-    "魔法傷害0",
-    "命中342",
-    "物理護甲864",
-    "魔法護甲302",
-    "迴避256",
+  const rows = [...section.querySelectorAll(".character-combat-row")].map((row) => row.textContent)
+  expect(rows).toEqual([
+    "物理魔法",
+    "傷害1,1280",
+    "護甲864302",
+    "暴擊3,4602,560",
+    "暴擊抵抗3,4202,560",
   ])
+  const singles = [...section.querySelectorAll(".character-stat")].map((cell) => cell.textContent)
+  expect(singles).toEqual(["命中3,420", "魔法抵抗2,560", "迴避3,420", "異常狀態抵抗2,585"])
+  expect(section).not.toHaveTextContent("%")
+  expect(section).not.toHaveTextContent(/HP|SP/)
 })
 
 // 「城鎮」返回；讀到的角色交回外層

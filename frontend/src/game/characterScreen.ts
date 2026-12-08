@@ -66,17 +66,37 @@ export type AbilityRow = {
 export const abilityRows = (character: CharacterVo): AbilityRow[] =>
   baseStatLabels.map(({ key, label }) => ({ label, value: formatNumber(character.stats[key]) }))
 
-const combatLabels: { key: keyof DerivedStats; label: string }[] = [
-  { key: "physicalDamage", label: "物理傷害" },
-  { key: "magicDamage", label: "魔法傷害" },
-  { key: "hit", label: "命中" },
-  { key: "physicalArmor", label: "物理護甲" },
-  { key: "magicArmor", label: "魔法護甲" },
-  { key: "evasion", label: "迴避" },
+export type CombatTableRow = {
+  readonly label: string
+  readonly physical: string
+  readonly magic: string
+}
+
+const combatTable: { label: string; physical: keyof DerivedStats; magic: keyof DerivedStats }[] = [
+  { label: "傷害", physical: "physicalDamage", magic: "magicDamage" },
+  { label: "護甲", physical: "physicalArmor", magic: "magicArmor" },
+  { label: "暴擊", physical: "physicalCritical", magic: "magicCritical" },
+  { label: "暴擊抵抗", physical: "physicalCriticalResistance", magic: "magicCriticalResistance" },
 ]
 
-export const combatRows = (character: CharacterVo) =>
-  combatLabels.map(({ key, label }) => ({ label, value: formatNumber(character.stats[key]) }))
+// 物理｜魔法對照表：傷害是上限，其他是值，不換成百分比
+export const combatTableRows = (character: CharacterVo): CombatTableRow[] =>
+  combatTable.map(({ label, physical, magic }) => ({
+    label,
+    physical: formatNumber(character.stats[physical]),
+    magic: formatNumber(character.stats[magic]),
+  }))
+
+// 兩欄格逐列排：左欄命中、迴避，右欄魔法抵抗、異常狀態抵抗
+const combatSingles: { key: keyof DerivedStats; label: string }[] = [
+  { key: "hit", label: "命中" },
+  { key: "magicResistance", label: "魔法抵抗" },
+  { key: "evasion", label: "迴避" },
+  { key: "statusResistance", label: "異常狀態抵抗" },
+]
+
+export const combatSingleRows = (character: CharacterVo): AbilityRow[] =>
+  combatSingles.map(({ key, label }) => ({ label, value: formatNumber(character.stats[key]) }))
 
 const romanNumerals = ["I", "II", "III", "IV", "V"]
 const classRanks = ["見習", "正式", "精英", "大師", "傳奇"]
