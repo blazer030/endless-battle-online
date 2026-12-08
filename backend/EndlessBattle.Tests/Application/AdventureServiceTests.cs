@@ -1239,6 +1239,22 @@ public class AdventureServiceTests
         Assert.Equal(["update", "proficiency:warrior", "mission:progress:test-hunt", "mercenary:update"], log);
     }
 
+    // 規格 job-proficiency-levels：傭兵合併進來的熟練度一樣封頂在 50,000，技能點照加。
+    // 過 1 秒：冒險 1 場、傭兵 3 場，各 12 點共 48 → 熟練度只加到 50,000，技能點照加 48
+    [Fact]
+    public async Task Advance_MercenaryProficiencyStopsAtTheCap()
+    {
+        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
+        await proficiencies.AddAsync(character.Id, "warrior", 49_990, 100, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await DeployMercenaryAsync(character, remaining: 10, clock.UtcNow.AddSeconds(-200));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, 3), (result.Summary.Fights, result.Mercenary!.Fights.Count));
+        Assert.Equal([new JobProficiency("warrior", 50_000, 148)], await proficiencies.ListAsync(character.Id, CancellationToken));
+    }
+
     // 背包與其他 repository 共用 log：傭兵與冒險的掉落寫進背包之後，最後才寫合約
     [Fact]
     public async Task Advance_WritesContractAfterDrops()

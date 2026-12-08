@@ -199,6 +199,24 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 規格 content-draft：門檻不是五個正整數就拒絕，不寫草稿，回報 proficiencyLevelCosts
+    [Fact]
+    public async Task PutJob_FourLevelCostsAreRefused()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var berserker = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-10", CancellationToken);
+        berserker!["proficiencyLevelCosts"] = new JsonArray(4000, 6000, 9000, 13000);
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-10", berserker, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("proficiencyLevelCosts", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 規格「Duplicate target is refused」：第二列又是力量，不寫草稿，回報那一列
     [Fact]
     public async Task AdminJob_RefusesADuplicateBonusTarget()
