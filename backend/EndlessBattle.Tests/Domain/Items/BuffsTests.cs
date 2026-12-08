@@ -59,6 +59,8 @@ public class BuffsTests
     [InlineData(-250, 1.2, -200)]
     [InlineData(-250, 0.8, -300)]
     [InlineData(250, 0.8, 200)]
+    // −25×0.9＝−22.49999…，修到 6 位後是 −22.5 → −23，與職業補正 −25、+10% 一致
+    [InlineData(-25, 1.1, -23)]
     public void ApplyTo_ArmorMultiplierMovesByTheMagnitude(int armor, double multiplier, int expected)
     {
         var player = Player with { PhysicalArmor = armor, MagicArmor = armor };

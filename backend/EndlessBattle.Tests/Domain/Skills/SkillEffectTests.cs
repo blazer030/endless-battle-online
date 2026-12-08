@@ -329,6 +329,9 @@ public class SkillEffectTests
     [InlineData(-250, -20, -300)]
     [InlineData(-250, 20, -200)]
     [InlineData(250, -20, 200)]
+    // 浮點誤差：−250×1.09＝−272.49999…、−170×1.15＝−195.49999…，先修到小數 6 位再遠離零進位
+    [InlineData(-250, -9, -273)]
+    [InlineData(-170, -15, -196)]
     public void PercentArmorChange_MovesByTheMagnitude(int armor, double percent, int expected)
     {
         var defender = Player() with { PhysicalArmor = armor, MagicArmor = armor };

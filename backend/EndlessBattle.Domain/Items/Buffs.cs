@@ -48,8 +48,8 @@ public static class Buffs
     {
         PhysicalDamage = player.PhysicalDamage?.Scale(Multiplier(buffs, BuffKind.Attack, at, lodgings)),
         MagicDamage = player.MagicDamage?.Scale(Multiplier(buffs, BuffKind.Magic, at, lodgings)),
-        PhysicalArmor = ScaleArmor(player.PhysicalArmor, Multiplier(buffs, BuffKind.Defense, at, lodgings)),
-        MagicArmor = ScaleArmor(player.MagicArmor, Multiplier(buffs, BuffKind.MagicDefense, at, lodgings)),
+        PhysicalArmor = CombatFormulas.ScaleArmor(player.PhysicalArmor, Multiplier(buffs, BuffKind.Defense, at, lodgings)),
+        MagicArmor = CombatFormulas.ScaleArmor(player.MagicArmor, Multiplier(buffs, BuffKind.MagicDefense, at, lodgings)),
     };
 
     public static CharacterBuff Start(string itemId, ElixirSpec elixir, DateTimeOffset now) =>
@@ -58,7 +58,4 @@ public static class Buffs
     // 經驗與熟練度用：倍率 1 時原值不動
     public static long Scale(long value, double multiplier) =>
         multiplier == 1 ? value : (long)Math.Round(value * multiplier, MidpointRounding.AwayFromZero);
-
-    private static int ScaleArmor(int armor, double multiplier) =>
-        multiplier == 1 ? armor : DerivedStats.RoundLikePhp(CombatFormulas.ScaleArmor(armor, multiplier));
 }

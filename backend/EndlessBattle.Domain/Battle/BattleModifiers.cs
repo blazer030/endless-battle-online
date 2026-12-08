@@ -55,8 +55,8 @@ public sealed record BattleModifiers(
     {
         PhysicalDamage = caster.PhysicalDamage?.Scale(this.PhysicalDamage).AddToMaximum(FlatPhysicalDamage, caster.Stability),
         MagicDamage = caster.MagicDamage?.Scale(this.MagicDamage).AddToMaximum(FlatMagicDamage, caster.Stability),
-        PhysicalArmor = ScaleArmor(caster.PhysicalArmor, this.PhysicalArmor) + FlatPhysicalArmor,
-        MagicArmor = ScaleArmor(caster.MagicArmor, this.MagicArmor) + FlatMagicArmor,
+        PhysicalArmor = CombatFormulas.ScaleArmor(caster.PhysicalArmor, this.PhysicalArmor) + FlatPhysicalArmor,
+        MagicArmor = CombatFormulas.ScaleArmor(caster.MagicArmor, this.MagicArmor) + FlatMagicArmor,
         Agility = Math.Max(0, Scale(caster.Agility, this.Agility) + FlatAgility),
         Spirit = Math.Max(0, Scale(caster.Spirit, this.Spirit) + FlatSpirit),
     };
@@ -65,8 +65,8 @@ public sealed record BattleModifiers(
     {
         PhysicalDamage = opponent.PhysicalDamage?.Scale(EnemyPhysicalDamage).AddToMaximum(EnemyFlatPhysicalDamage, opponent.Stability),
         MagicDamage = opponent.MagicDamage?.Scale(EnemyMagicDamage).AddToMaximum(EnemyFlatMagicDamage, opponent.Stability),
-        PhysicalArmor = ScaleArmor(opponent.PhysicalArmor, EnemyPhysicalArmor) + EnemyFlatPhysicalArmor,
-        MagicArmor = ScaleArmor(opponent.MagicArmor, EnemyMagicArmor) + EnemyFlatMagicArmor,
+        PhysicalArmor = CombatFormulas.ScaleArmor(opponent.PhysicalArmor, EnemyPhysicalArmor) + EnemyFlatPhysicalArmor,
+        MagicArmor = CombatFormulas.ScaleArmor(opponent.MagicArmor, EnemyMagicArmor) + EnemyFlatMagicArmor,
         Agility = Math.Max(0, Scale(opponent.Agility, EnemyAgility) + EnemyFlatAgility),
         Spirit = Math.Max(0, Scale(opponent.Spirit, EnemySpirit) + EnemyFlatSpirit),
     };
@@ -97,6 +97,4 @@ public sealed record BattleModifiers(
     internal static int Round(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 
     private static int Scale(int value, double multiplier) => Round(value * multiplier);
-
-    private static int ScaleArmor(int armor, double multiplier) => Round(CombatFormulas.ScaleArmor(armor, multiplier));
 }
