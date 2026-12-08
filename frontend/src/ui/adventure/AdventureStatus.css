@@ -227,6 +227,13 @@
   font-weight: 400;
 }
 
+/* 裝著奧義的那格：金圈 */
+.adventure-seal--mastery .adventure-seal__disc {
+  box-shadow:
+    0 0 0 2px var(--mastery-ring),
+    0 0 8px rgb(var(--mastery-glow-rgb) / 0.55);
+}
+
 .adventure-seal--glowing .adventure-seal__disc {
   animation: adventure-seal-glow var(--adventure-seal-glow-duration) ease-out;
 }

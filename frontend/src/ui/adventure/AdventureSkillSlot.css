@@ -80,6 +80,16 @@ button.adventure-skill-card:not(:disabled):active {
   color: var(--adventure-skill-card-name);
 }
 
+.adventure-skill-card__seal.adventure-skill-card__seal--mastery {
+  box-shadow:
+    0 0 0 2px var(--mastery-ring),
+    0 0 8px rgb(var(--mastery-glow-rgb) / 0.55);
+}
+
+.adventure-skill-card__mastery {
+  align-self: center;
+}
+
 .adventure-skill-card__head small {
   font-family: var(--font-number);
   font-size: 11px;

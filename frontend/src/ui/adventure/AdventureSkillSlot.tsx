@@ -17,6 +17,7 @@ import { ActionWait } from "../feedback/ActionWait"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { AdventureSheet } from "./AdventureSheet"
+import "../Mastery.css"
 import "./AdventureSkillSlot.css"
 
 type Props = {
@@ -40,14 +41,18 @@ const withSlots = (overview: SkillOverviewVo, drafts: SlotDraft[]) =>
 const CardBody = ({ card, passive }: { card: SlotCard; passive: boolean }) => (
   <>
     <span
-      className={`adventure-skill-card__seal${passive ? " adventure-skill-card__seal--passive" : ""}`}
+      className={`adventure-skill-card__seal${passive ? " adventure-skill-card__seal--passive" : ""}${card.mastery ? " adventure-skill-card__seal--mastery" : ""}`}
     >
       {card.seal}
     </span>
     <span className="adventure-skill-card__body">
       <span className="adventure-skill-card__head">
         <b>{card.name}</b>
-        <small>{card.level}</small>
+        {card.mastery ? (
+          <span className="mastery-tag adventure-skill-card__mastery">{card.level}</span>
+        ) : (
+          <small>{card.level}</small>
+        )}
         {card.where !== null && <span className="adventure-skill-card__where">{card.where}</span>}
       </span>
       <span className="adventure-skill-card__description">{card.description}</span>

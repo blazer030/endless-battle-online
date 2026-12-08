@@ -195,6 +195,7 @@ describe("skillRail", () => {
     const [first, second] = skillRail(railOverview([{ slot: 1, skillId: "burst" }]))
 
     expect(first.tooltip).toEqual({ name: "爆氣", level: "Lv 3", condition: "發動率 30%" })
+    expect(first.mastery).toBe(false)
     expect(second.tooltip).toBeNull()
   })
 
@@ -229,6 +230,7 @@ describe("slotSheet", () => {
             trigger: "機率 40%",
             cost: "SP 5",
             where: "欄位 2",
+            mastery: false,
           },
         ],
       },
@@ -272,9 +274,12 @@ describe("slotSheet", () => {
 
     const sheet = slotSheet(withMastery, 5)
 
-    expect(sheet.groups.find((group) => group.jobName === "戰士")?.cards).toEqual([
-      expect.objectContaining({ skillId: "unbowed", name: "不屈", level: "Lv 1/1" }),
-    ])
+    // 規格 adventure-screen「Mastery skills in the skill slot sheet and the skill rail」：在所屬職業那組最後、「奧義」章取代等級
+    const warriorCards = sheet.groups.find((group) => group.jobName === "戰士")?.cards ?? []
+    expect(warriorCards.at(-1)).toEqual(
+      expect.objectContaining({ skillId: "unbowed", name: "不屈", level: "奧義", mastery: true }),
+    )
+    expect(warriorCards.slice(0, -1).every((card) => !card.mastery)).toBe(true)
   })
 
   // 奧義只在 jobs 裡：存檔前的檢查與技能列都要認得它
@@ -311,7 +316,8 @@ describe("slotSheet", () => {
       slot: 5,
       skillId: "unbowed",
       text: "不屈",
-      tooltip: { name: "不屈", level: "Lv 1", condition: "機率 40%｜SP 5｜物理傷害 +1%" },
+      mastery: true,
+      tooltip: { name: "不屈", level: "奧義", condition: "機率 40%｜SP 5｜物理傷害 +1%" },
     })
   })
 

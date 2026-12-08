@@ -48,6 +48,7 @@ type SlottableSkill = {
   readonly slotType: SkillType
   readonly level: number
   readonly condition: string
+  readonly mastery: boolean
 }
 
 const slottableSkill = (
@@ -61,6 +62,7 @@ const slottableSkill = (
       slotType: skill.slotType,
       level: skill.level,
       condition: skill.summary ?? "",
+      mastery: false,
     }
   const mastery = overview.jobs
     .flatMap((job) => job.skills)
@@ -71,6 +73,7 @@ const slottableSkill = (
     slotType: mastery.slotType,
     level: mastery.level,
     condition: (mastery.rows ?? []).map((row) => row.text).join("｜"),
+    mastery: true,
   }
 }
 
@@ -148,27 +151,35 @@ export const slotFailureText = (reasons: readonly string[] | null) =>
     .find((text) => text !== undefined) ?? "連線失敗"
 
 // 技能列的一格：印章是技能名前兩字、空欄「空」；技能總覽讀不到時全部空白；
-// 提示泡泡寫名稱、等級與技能總覽給的條件句（空欄沒有提示）
+// 提示泡泡寫名稱、等級（奧義寫「奧義」）與技能總覽給的條件句（空欄沒有提示）；mastery 的印章加金圈
 export type RailSeal = {
   slot: SlotNumber
   skillId: string | null
   text: string
+  mastery: boolean
   tooltip: { name: string; level: string; condition: string } | null
 }
 
 const sealText = (name: string) => name.slice(0, 2)
 
+const MasteryMark = "奧義"
+
 export const skillRail = (overview: SkillOverviewVo | null): RailSeal[] =>
   allSlots.map((slot) => {
-    if (overview === null) return { slot, skillId: null, text: "", tooltip: null }
+    if (overview === null) return { slot, skillId: null, text: "", mastery: false, tooltip: null }
     const skillId = overview.slots.find((entry) => entry.slot === slot)?.skillId ?? null
     const skill = slottableSkill(overview, skillId)
-    if (skill === undefined) return { slot, skillId, text: "空", tooltip: null }
+    if (skill === undefined) return { slot, skillId, text: "空", mastery: false, tooltip: null }
     return {
       slot,
       skillId,
       text: sealText(skill.name),
-      tooltip: { name: skill.name, level: `Lv ${skill.level}`, condition: skill.condition },
+      mastery: skill.mastery,
+      tooltip: {
+        name: skill.name,
+        level: skill.mastery ? MasteryMark : `Lv ${skill.level}`,
+        condition: skill.condition,
+      },
     }
   })
 
@@ -181,6 +192,8 @@ export type SlotCard = {
   trigger: string | null
   cost: string | null
   where: string | null
+  // 奧義：level 寫「奧義」、圓章加金圈
+  mastery: boolean
 }
 
 export type SlotSheet = {
@@ -199,11 +212,12 @@ const slotCard = (skill: LearnableSkill, overview: SkillOverviewVo): SlotCard =>
     skillId: skill.id,
     seal: sealText(skill.name),
     name: skill.name,
-    level: `Lv ${skill.level}/${skill.maxLevel}`,
+    level: skill.mastery ? MasteryMark : `Lv ${skill.level}/${skill.maxLevel}`,
     description: skill.description,
     trigger: rowText(skill, "Trigger"),
     cost: rowText(skill, "Cost"),
     where: placed === undefined ? null : `欄位 ${placed.slot}`,
+    mastery: skill.mastery,
   }
 }
 

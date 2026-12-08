@@ -44,6 +44,7 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
             "adventure-seal",
             isActiveSlot(seal.slot) ? "" : "adventure-seal--passive",
             seal.tooltip === null ? "adventure-seal--empty" : "",
+            seal.mastery ? "adventure-seal--mastery" : "",
             seal.skillId !== null && seal.skillId === castSkillId ? "adventure-seal--glowing" : "",
           ]
             .filter((name) => name !== "")
