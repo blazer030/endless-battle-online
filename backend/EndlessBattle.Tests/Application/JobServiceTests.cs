@@ -250,7 +250,7 @@ public class JobServiceTests
         Assert.Equal([new SkillSlot(1, "burst")], await loadout.ListAsync(character.Id, CancellationToken));
     }
 
-    // 戰士熟練度 2,450（70%）、沒當過術士：術士 0、0%
+    // 戰士熟練度 2,450（舊欄位 70%）、沒當過術士：術士 0、0%
     [Fact]
     public async Task List_CarriesProficiencyValue()
     {
@@ -260,9 +260,9 @@ public class JobServiceTests
         var options = await service.ListAsync(AccountId, CancellationToken);
 
         var warrior = options.Single(option => option.Id == "warrior");
-        Assert.Equal((2450, 70), (warrior.Proficiency, warrior.ProficiencyPercent));
+        Assert.Equal((2450L, 70), (warrior.Proficiency.Points, warrior.ProficiencyPercent));
         var sorcerer = options.Single(option => option.Id == "sorcerer");
-        Assert.Equal((0, 0), (sorcerer.Proficiency, sorcerer.ProficiencyPercent));
+        Assert.Equal((0L, 0), (sorcerer.Proficiency.Points, sorcerer.ProficiencyPercent));
     }
 
     // 正式內容：爆氣（skill-1）學到 6、防禦心得（skill-61，前置爆氣 3）沒學

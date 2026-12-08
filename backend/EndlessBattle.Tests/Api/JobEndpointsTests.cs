@@ -265,6 +265,65 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
     }
 
+    // 規格 job-change「Proficiency level and progress」：戰士 12,450 點 → Lv 2、這一級 2,450、下一級要 9,000；沒當過的術士 0／0／0／4,000
+    [Fact]
+    public async Task Jobs_ReportProficiencyLevelAndProgress()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 12_450);
+
+        var jobs = await JobsByIdAsync(client);
+
+        Assert.Equal((12_450L, 2, 2_450L, 9_000L), Progress(jobs["warrior"]));
+        Assert.Equal((0L, 0, 0L, 4_000L), Progress(jobs["sorcerer"]));
+    }
+
+    // 規格「A job at level 5」：50,000 點 → Lv 5、這一級 0、下一級 null；超過合計的舊存檔讀成 50,000
+    [Theory]
+    [InlineData(50_000)]
+    [InlineData(62_000)]
+    public async Task Jobs_LevelFiveHasNoNextLevel(long points)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", points);
+
+        var warrior = (await JobsByIdAsync(client))["warrior"];
+
+        Assert.Equal(50_000, warrior.GetProperty("proficiency").GetInt64());
+        Assert.Equal(5, warrior.GetProperty("proficiencyLevel").GetInt32());
+        Assert.Equal(0, warrior.GetProperty("proficiencyInLevel").GetInt64());
+        Assert.Equal(JsonValueKind.Null, warrior.GetProperty("proficiencyForNextLevel").ValueKind);
+    }
+
+    // 規格「Requirements with the character's levels」：戰士 Lv 2 時，狂戰士的條件是戰士 Lv 3、目前 2、沒達成；戰士沒有條件
+    [Fact]
+    public async Task Jobs_RequirementsCarryTheCharactersLevels()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 10_000);
+
+        var jobs = await JobsByIdAsync(client);
+
+        var requirement = Assert.Single(jobs["berserker"].GetProperty("proficiencyRequirements").EnumerateArray());
+        Assert.Equal("warrior", requirement.GetProperty("jobId").GetString());
+        Assert.Equal("測試戰士", requirement.GetProperty("name").GetString());
+        Assert.Equal((3, 2), (requirement.GetProperty("level").GetInt32(), requirement.GetProperty("currentLevel").GetInt32()));
+        Assert.False(requirement.GetProperty("met").GetBoolean());
+        Assert.Empty(jobs["warrior"].GetProperty("proficiencyRequirements").EnumerateArray());
+    }
+
+    private static async Task<Dictionary<string, JsonElement>> JobsByIdAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<JsonElement>("/api/jobs", CancellationToken)).EnumerateArray().ToDictionary(job => job.GetProperty("id").GetString()!);
+
+    private static (long Proficiency, int Level, long InLevel, long? ForNextLevel) Progress(JsonElement job) => (
+        job.GetProperty("proficiency").GetInt64(),
+        job.GetProperty("proficiencyLevel").GetInt32(),
+        job.GetProperty("proficiencyInLevel").GetInt64(),
+        job.GetProperty("proficiencyForNextLevel").ValueKind == JsonValueKind.Null ? null : job.GetProperty("proficiencyForNextLevel").GetInt64());
+
     private async Task SetLevelAndStrengthAsync(long characterId, int level, int strength)
     {
         await using var context = database.CreateDbContext();

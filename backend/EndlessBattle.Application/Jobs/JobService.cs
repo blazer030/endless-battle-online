@@ -29,8 +29,11 @@ public sealed record JobOption(
     int ProficiencyPercent,
     bool Eligible)
 {
-    // 這個職業的熟練度數值（沒當過為 0）
-    public long Proficiency { get; init; }
+    // 這個職業的熟練度：封頂後的點數、等級、這一級的進度與下一級要的點數（沒當過為 0 點、Lv 0）
+    public required ProficiencyLevel Proficiency { get; init; }
+
+    // 轉職條件，照內容順序；Name 是條件職業的名稱
+    public IReadOnlyList<JobOptionRequirement> ProficiencyRequirements { get; init; } = [];
 
     // 職業教的技能，照技能內容順序
     public IReadOnlyList<JobOptionSkill> Skills { get; init; } = [];
@@ -49,6 +52,8 @@ public sealed record JobOptionSkill(
     int Level,
     JobOptionSkillPrerequisite? Prerequisite,
     IReadOnlyList<JobOptionSkillLevel> Levels);
+
+public sealed record JobOptionRequirement(string JobId, string Name, int Level, int CurrentLevel, bool Met);
 
 public sealed record JobOptionSkillPrerequisite(string SkillId, string Name, int Level);
 
@@ -91,7 +96,11 @@ public sealed class JobService(
                 JobProficiencyDisplay.Percent(own),
                 check.Eligible)
             {
-                Proficiency = own,
+                Proficiency = ProficiencyLevel.Of(own, job.ProficiencyLevelCosts),
+                ProficiencyRequirements = check.Requirements
+                    .Select(requirement => new JobOptionRequirement(
+                        requirement.JobId, content.GetJob(requirement.JobId).Name, requirement.Level, requirement.CurrentLevel, requirement.Met))
+                    .ToList(),
                 Skills = content.SkillsOf(job.Id).Select(skill => ToSkill(skill, levels.GetValueOrDefault(skill.Id))).ToList(),
                 Bonuses = job.Bonuses,
             };

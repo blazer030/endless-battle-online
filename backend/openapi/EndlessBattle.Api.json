@@ -3949,7 +3949,11 @@
           "eligible",
           "proficiency",
           "skills",
-          "bonuses"
+          "bonuses",
+          "proficiencyLevel",
+          "proficiencyInLevel",
+          "proficiencyForNextLevel",
+          "proficiencyRequirements"
         ],
         "type": "object",
         "properties": {
@@ -4040,6 +4044,27 @@
             "items": {
               "$ref": "#/components/schemas/JobBonusResponse"
             }
+          },
+          "proficiencyLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proficiencyInLevel": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "proficiencyForNextLevel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "proficiencyRequirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobProficiencyRequirementCheckResponse"
+            }
           }
         }
       },
@@ -4117,6 +4142,35 @@
             "items": {
               "$ref": "#/components/schemas/JobOptionSkillLevelResponse"
             }
+          }
+        }
+      },
+      "JobProficiencyRequirementCheckResponse": {
+        "required": [
+          "jobId",
+          "name",
+          "level",
+          "currentLevel",
+          "met"
+        ],
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "met": {
+            "type": "boolean"
           }
         }
       },

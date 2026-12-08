@@ -2795,6 +2795,13 @@ export interface components {
             proficiency: number;
             skills: components["schemas"]["JobOptionSkillResponse"][];
             bonuses: components["schemas"]["JobBonusResponse"][];
+            /** Format: int32 */
+            proficiencyLevel: number;
+            /** Format: int64 */
+            proficiencyInLevel: number;
+            /** Format: int64 */
+            proficiencyForNextLevel: null | number;
+            proficiencyRequirements: components["schemas"]["JobProficiencyRequirementCheckResponse"][];
         };
         JobOptionSkillLevelResponse: {
             /** Format: int32 */
@@ -2813,6 +2820,15 @@ export interface components {
             level: number;
             prerequisite: null | components["schemas"]["SkillPrerequisiteResponse"];
             levels: components["schemas"]["JobOptionSkillLevelResponse"][];
+        };
+        JobProficiencyRequirementCheckResponse: {
+            jobId: string;
+            name: string;
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            currentLevel: number;
+            met: boolean;
         };
         JobProficiencyResponse: {
             jobId: string;

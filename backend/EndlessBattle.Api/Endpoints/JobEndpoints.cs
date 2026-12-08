@@ -53,9 +53,16 @@ public static class JobEndpoints
         option.Current,
         option.ProficiencyPercent,
         option.Eligible,
-        option.Proficiency,
+        option.Proficiency.Points,
         option.Skills.Select(ToResponse).ToList(),
-        JobBonusResponse.From(option.Bonuses));
+        JobBonusResponse.From(option.Bonuses),
+        option.Proficiency.Level,
+        option.Proficiency.InLevel,
+        option.Proficiency.ForNextLevel,
+        option.ProficiencyRequirements
+            .Select(requirement => new JobProficiencyRequirementCheckResponse(
+                requirement.JobId, requirement.Name, requirement.Level, requirement.CurrentLevel, requirement.Met))
+            .ToList());
 
     private static JobOptionSkillResponse ToResponse(JobOptionSkill skill) => new(
         skill.Id,

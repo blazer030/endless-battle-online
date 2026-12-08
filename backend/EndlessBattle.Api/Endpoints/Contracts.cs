@@ -317,7 +317,14 @@ public sealed record JobOptionResponse(
     bool Eligible,
     long Proficiency,
     IReadOnlyList<JobOptionSkillResponse> Skills,
-    IReadOnlyList<JobBonusResponse> Bonuses);
+    IReadOnlyList<JobBonusResponse> Bonuses,
+    int ProficiencyLevel,
+    long ProficiencyInLevel,
+    long? ProficiencyForNextLevel,
+    IReadOnlyList<JobProficiencyRequirementCheckResponse> ProficiencyRequirements);
+
+// 轉職條件：需要的職業與等級、角色在那個職業目前的熟練度等級、有沒有達成
+public sealed record JobProficiencyRequirementCheckResponse(string JobId, string Name, int Level, int CurrentLevel, bool Met);
 
 // 職業補正：target、kind 與內容檔同名
 public sealed record JobBonusResponse(JobBonusTarget Target, JobBonusKind Kind, int Value)
