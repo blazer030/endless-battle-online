@@ -1201,3 +1201,31 @@ test("JobDetail_NoBonusShowsNone", async () => {
   expect(within(growthCard()).queryAllByTestId("job-bonus")).toEqual([])
   expect(within(growthCard()).getByText("無")).toBeInTheDocument()
 })
+
+// ── 捲動停在封蠟（規格「Job detail」捲動段落）──
+const detailScroll = () => jobDetailRegion().querySelector<HTMLElement>(".job-detail__scroll")!
+
+// 手帳上緣停在 48 之後才捲內容：外層捲超過 482 的部分就是內容捲上去的量
+test("JobDetail_ScrollPastTheStopLiftsTheContent", async () => {
+  await renderCharacter()
+  openDetailOf("戰士")
+
+  detailScroll().scrollTop = 900
+  fireEvent.scroll(detailScroll())
+
+  expect(detailScroll().style.getPropertyValue("--lift")).toBe("418px")
+})
+
+// 規格「Opening another job's detail SHALL start with the parchment lowered and its content at the top」
+test("JobDetail_OpeningAnotherJobStartsAtTheTop", async () => {
+  await renderCharacter()
+  openDetailOf("戰士")
+  detailScroll().scrollTop = 900
+  fireEvent.scroll(detailScroll())
+
+  fireEvent.click(within(jobDetailRegion()).getByRole("button", { name: /狂戰士/ }))
+
+  expect(within(jobDetailRegion()).getByText("Class II", { exact: false })).toBeInTheDocument()
+  expect(detailScroll().scrollTop).toBe(0)
+  expect(detailScroll().style.getPropertyValue("--lift")).toBe("0px")
+})

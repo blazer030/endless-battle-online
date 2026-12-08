@@ -13,6 +13,12 @@ const portraitKeys = new Set(contentArtKeys("portraits"))
 // 詳細頁的立繪高（人物頭頂到腳底）
 const PortraitHeight = 470
 
+// 手帳上緣原本在 530（立繪區 560、手帳往上疊 30），往上捲到 48（返回鈕正下方）就停住；
+// 再往上捲的量是內容捲上去的量，CSS 用它裁掉封蠟下緣以上的內容
+const SheetTop = 530
+const SheetStop = 48
+const liftOf = (scrollTop: number) => `${Math.max(0, scrollTop - (SheetTop - SheetStop))}px`
+
 type Props = {
   job: JobChoiceVo
   jobs: readonly JobChoiceVo[]
@@ -89,7 +95,13 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
       <div className="job-detail__background" aria-hidden="true">
         <ContentImage category="job-backgrounds" assetKey={detail.backgroundKey} alt="" />
       </div>
-      <div className="job-detail__scroll">
+      <div
+        className="job-detail__scroll"
+        style={{ "--lift": liftOf(0) } as CSSProperties}
+        onScroll={(event) =>
+          event.currentTarget.style.setProperty("--lift", liftOf(event.currentTarget.scrollTop))
+        }
+      >
         <div
           className="job-detail__top"
           style={{ "--portrait-left": `${detail.portraitLeft}px` } as CSSProperties}
@@ -144,97 +156,102 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
           </div>
         </div>
         <div className="job-detail__sheet">
-          <span className="job-detail__seal" aria-hidden="true">
-            <ContentImage category="job-seals" assetKey={detail.sealKey} alt="" />
-          </span>
-          <div className="job-detail__section">
-            <h3 className="job-detail__title">
-              <i />
-              成長與補正
-              <i />
-            </h3>
-            <div className="job-table" role="group" aria-label="成長與補正">
-              <div className="job-table__part">
-                <h4>每升一級</h4>
-                <div className="job-table__growth">
-                  {detail.growth.map((cell) => (
-                    <span key={cell.label}>
-                      <i>{cell.label}</i>
-                      <b className={cell.main ? "job-table__main" : undefined}>{cell.text}</b>
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="job-table__part job-table__part--bonuses">
-                <h4>職業補正</h4>
-                <div className="job-table__bonuses">
-                  {detail.bonuses.length === 0 ? (
-                    <span className="job-table__none">無</span>
-                  ) : (
-                    detail.bonuses.map((cell) => (
-                      <span
-                        key={cell.label}
-                        data-testid="job-bonus"
-                        data-sign={cell.positive ? "positive" : "negative"}
-                      >
+          <span className="job-detail__edge" aria-hidden="true" />
+          <div className="job-detail__head">
+            <span className="job-detail__seal" aria-hidden="true">
+              <ContentImage category="job-seals" assetKey={detail.sealKey} alt="" />
+            </span>
+          </div>
+          <div className="job-detail__content">
+            <div className="job-detail__section">
+              <h3 className="job-detail__title">
+                <i />
+                成長與補正
+                <i />
+              </h3>
+              <div className="job-table" role="group" aria-label="成長與補正">
+                <div className="job-table__part">
+                  <h4>每升一級</h4>
+                  <div className="job-table__growth">
+                    {detail.growth.map((cell) => (
+                      <span key={cell.label}>
                         <i>{cell.label}</i>
-                        <b>{cell.text}</b>
+                        <b className={cell.main ? "job-table__main" : undefined}>{cell.text}</b>
                       </span>
-                    ))
-                  )}
+                    ))}
+                  </div>
+                </div>
+                <div className="job-table__part job-table__part--bonuses">
+                  <h4>職業補正</h4>
+                  <div className="job-table__bonuses">
+                    {detail.bonuses.length === 0 ? (
+                      <span className="job-table__none">無</span>
+                    ) : (
+                      detail.bonuses.map((cell) => (
+                        <span
+                          key={cell.label}
+                          data-testid="job-bonus"
+                          data-sign={cell.positive ? "positive" : "negative"}
+                        >
+                          <i>{cell.label}</i>
+                          <b>{cell.text}</b>
+                        </span>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-          <div className="job-detail__section">
-            <h3 className="job-detail__title">
-              <i />
-              職業技能
-              <i />
-            </h3>
-            {detail.skills.map((card) => (
-              <JobSkill
-                key={card.id}
-                card={card}
-                open={openSkill === card.id}
-                onToggle={() => setOpenSkill(openSkill === card.id ? null : card.id)}
-              />
-            ))}
-          </div>
-          <div className="job-detail__section">
-            <h3 className="job-detail__title">
-              <i />
-              {path.title}
-              <i />
-            </h3>
-            {path.kind === "advance" ? (
-              <div className="job-detail__path">
-                {path.rows.map((row) => (
-                  <JobRowButton key={row.id} row={row} onOpen={onOpenJob} />
-                ))}
-              </div>
-            ) : (
-              <div className="job-detail__path">
-                <ul className="job-detail__conditions" aria-label="轉職條件">
-                  {path.conditions.map((condition) => (
-                    <li
-                      key={condition.label}
-                      className={`job-detail__condition job-detail__condition--${condition.met ? "met" : "unmet"}`}
-                    >
-                      <span className="job-detail__mark">{condition.met ? "✓" : "✕"}</span>
-                      {condition.label}
-                      <span className="job-detail__condition-value">{condition.value}</span>
-                    </li>
+            <div className="job-detail__section">
+              <h3 className="job-detail__title">
+                <i />
+                職業技能
+                <i />
+              </h3>
+              {detail.skills.map((card) => (
+                <JobSkill
+                  key={card.id}
+                  card={card}
+                  open={openSkill === card.id}
+                  onToggle={() => setOpenSkill(openSkill === card.id ? null : card.id)}
+                />
+              ))}
+            </div>
+            <div className="job-detail__section">
+              <h3 className="job-detail__title">
+                <i />
+                {path.title}
+                <i />
+              </h3>
+              {path.kind === "advance" ? (
+                <div className="job-detail__path">
+                  {path.rows.map((row) => (
+                    <JobRowButton key={row.id} row={row} onOpen={onOpenJob} />
                   ))}
-                </ul>
-                {path.parent !== null && (
-                  <>
-                    <div className="job-detail__previous">前一階職業</div>
-                    <JobRowButton row={path.parent} onOpen={onOpenJob} />
-                  </>
-                )}
-              </div>
-            )}
+                </div>
+              ) : (
+                <div className="job-detail__path">
+                  <ul className="job-detail__conditions" aria-label="轉職條件">
+                    {path.conditions.map((condition) => (
+                      <li
+                        key={condition.label}
+                        className={`job-detail__condition job-detail__condition--${condition.met ? "met" : "unmet"}`}
+                      >
+                        <span className="job-detail__mark">{condition.met ? "✓" : "✕"}</span>
+                        {condition.label}
+                        <span className="job-detail__condition-value">{condition.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {path.parent !== null && (
+                    <>
+                      <div className="job-detail__previous">前一階職業</div>
+                      <JobRowButton row={path.parent} onOpen={onOpenJob} />
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -710,14 +710,25 @@
 }
 
 /* 羊皮紙：撕邊頂條＋紙身，上移 30 蓋住立繪下緣 */
+/* 手帳：撕邊＋封蠟（head）往上捲到 48 就停住，之後只捲內容；--lift 是內容捲上去的量（JobDetail 設定） */
 .job-detail__sheet {
   position: relative;
   z-index: 1;
-  min-height: 620px;
+  min-height: calc(var(--h) - 48px);
   margin-top: -30px;
-  padding: 76px 0 34px;
-  background: url("../../assets/character/sheet-top.webp") center top / 100% auto no-repeat;
+  padding-bottom: 34px;
   filter: drop-shadow(0 -5px 8px rgb(var(--job-sheet-shadow-rgb) / 0.45));
+}
+
+/* 撕邊圖在 head 以下的部分跟著手帳捲，捲到封蠟下緣以上就裁掉 */
+.job-detail__edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  aspect-ratio: 520 / 217;
+  background: url("../../assets/character/sheet-top.webp") center top / 100% auto no-repeat;
+  clip-path: inset(calc(64px + var(--lift)) 0 0 0);
 }
 
 /* 紙身：撕邊頂條下半與紙身重疊 60px，紙身在重疊區淡入 */
@@ -731,6 +742,23 @@
   z-index: -1;
   background: url("../../assets/character/sheet.webp") center top / 100% 100% no-repeat;
   mask: linear-gradient(180deg, transparent, black 60px);
+  clip-path: inset(max(0px, calc(var(--lift) - 36px)) 0 0 0);
+}
+
+/* 撕邊最上面 64（到封蠟下緣）：停在返回鈕正下方 */
+.job-detail__head {
+  position: sticky;
+  top: 48px;
+  z-index: 1;
+  height: 64px;
+  background: url("../../assets/character/sheet-top.webp") center top / 100% auto no-repeat;
+}
+
+/* 內容在封蠟下緣裁掉，上緣 12px 淡出 */
+.job-detail__content {
+  position: relative;
+  padding-top: 14px;
+  mask: linear-gradient(180deg, transparent var(--lift), black calc(var(--lift) + 12px));
 }
 
 .job-detail__seal {
