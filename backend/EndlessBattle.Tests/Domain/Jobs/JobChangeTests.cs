@@ -25,7 +25,14 @@ public class JobChangeTests
     private static readonly JobDefinition Compound = Job("compound", "複合職業", "job-6", [new ProficiencyRequirement("job-6", 3), new ProficiencyRequirement("job-7", 2)])
         with { StatRequirements = [new StatRequirement(BaseStat.Strength, 60)] };
 
-    private static readonly IReadOnlyList<JobDefinition> Jobs = [Warrior, Sorcerer, Thief, Berserker, Knight, Compound];
+    // 條件職業有自己的門檻（每級 1,000 點）；要它 Lv 3 的職業照常是 4,000／6,000…
+    private static readonly JobDefinition Apprentice = Job("apprentice", "學徒", null, []) with { ProficiencyLevelCosts = [1000, 1000, 1000, 1000, 1000] };
+    private static readonly JobDefinition Journeyman = Job("journeyman", "工匠", "apprentice", [new ProficiencyRequirement("apprentice", 3)]);
+
+    // 條件的內容順序（術士在前）與 jobId 的字母順序（job-6 在前）相反
+    private static readonly JobDefinition SorcererFirst = Job("sorcerer-first", "術士優先", "job-7", [new ProficiencyRequirement("job-7", 3), new ProficiencyRequirement("job-6", 3)]);
+
+    private static readonly IReadOnlyList<JobDefinition> Jobs = [Warrior, Sorcerer, Thief, Berserker, Knight, Compound, Apprentice, Journeyman, SorcererFirst];
 
     private static JobDefinition Job(string id, string name, string? parentId, IReadOnlyList<ProficiencyRequirement> requirements) =>
         new(id, name, parentId is null ? 1 : 2, parentId, [], BaseStat.Strength, Growth, null, Damage)
@@ -77,6 +84,34 @@ public class JobChangeTests
 
         Assert.False(check.Eligible);
         Assert.Equal(["PROFICIENCY_LEVEL_TOO_LOW:job-7", "STAT_TOO_LOW:strength"], check.Reasons);
+    }
+
+    // 規格 job-change「rejection reasons」的順序：SAME_JOB 在前，再來是沒達到的熟練度條件
+    [Fact]
+    public void Evaluate_SameJobComesBeforeProficiency()
+    {
+        var check = Evaluate(Character("job-10"), Berserker, new JobProficiency("job-6", 3_500, 0));
+
+        Assert.Equal(["SAME_JOB", "PROFICIENCY_LEVEL_TOO_LOW:job-6"], check.Reasons);
+    }
+
+    // 沒達到的熟練度條件照內容順序，不照 jobId
+    [Fact]
+    public void Evaluate_UnmetRequirementsFollowContentOrder()
+    {
+        var check = Evaluate(Character("job-7"), SorcererFirst);
+
+        Assert.Equal(["PROFICIENCY_LEVEL_TOO_LOW:job-7", "PROFICIENCY_LEVEL_TOO_LOW:job-6"], check.Reasons);
+    }
+
+    // 條件職業的等級用它自己的門檻算：學徒每級 1,000 點，3,000 點是 Lv 3（用工匠的門檻會是 Lv 0）
+    [Fact]
+    public void Evaluate_RequiredJobUsesItsOwnLevelCosts()
+    {
+        var check = Evaluate(Character("apprentice"), Journeyman, new JobProficiency("apprentice", 3_000, 0));
+
+        Assert.Equal([new ProficiencyRequirementCheck("apprentice", 3, 3, true)], check.Requirements);
+        Assert.True(check.Eligible);
     }
 
     // 角色等級不是條件：1 等戰士、戰士 19,000 點（Lv 3）就能轉狂戰士；18,999 點（Lv 2）不行

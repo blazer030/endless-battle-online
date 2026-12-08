@@ -324,6 +324,22 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(jobs["warrior"].GetProperty("proficiencyRequirements").EnumerateArray());
     }
 
+    // 規格「A job reports which conditions are met」：測試魔劍士要戰士 Lv 3 與術士 Lv 3；戰士 19,000 點（Lv 3）、術士 0 → 第一項達成、第二項沒有，不能轉
+    [Fact]
+    public async Task Jobs_RequirementMetIsReportedPerEntry()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 19_000);
+
+        var spellblade = (await JobsByIdAsync(client))["spellblade"];
+
+        var requirements = spellblade.GetProperty("proficiencyRequirements").EnumerateArray().ToList();
+        Assert.Equal(["warrior", "sorcerer"], requirements.Select(requirement => requirement.GetProperty("jobId").GetString()));
+        Assert.Equal([true, false], requirements.Select(requirement => requirement.GetProperty("met").GetBoolean()));
+        Assert.False(spellblade.GetProperty("eligible").GetBoolean());
+    }
+
     private static async Task<Dictionary<string, JsonElement>> JobsByIdAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<JsonElement>("/api/jobs", CancellationToken)).EnumerateArray().ToDictionary(job => job.GetProperty("id").GetString()!);
 
