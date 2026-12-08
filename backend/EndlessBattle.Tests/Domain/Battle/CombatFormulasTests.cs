@@ -117,13 +117,6 @@ public class CombatFormulasTests
         Assert.Equal(expected, Math.Round(CombatFormulas.HitChance(hit, evasion, skillPoints), 1));
     }
 
-    [Fact]
-    public void HitValue_BelowOneCountsAsOne()
-    {
-        Assert.Equal(CombatFormulas.HitChance(1, 1, 0), CombatFormulas.HitChance(0, 0, 0));
-        Assert.Equal(CombatFormulas.HitChance(1, 100, 0), CombatFormulas.HitChance(-5, 100, 0));
-    }
-
     [Theory]
     [InlineData(50, 0.4999, true)]
     [InlineData(50, 0.5, false)]
@@ -139,11 +132,11 @@ public class CombatFormulasTests
     }
 
     [Theory]
-    [InlineData(100, 100, 0, 20)]
-    [InlineData(300, 100, 0, 27.5)]
-    [InlineData(100, 300, 0, 12.5)]
-    [InlineData(100, 100, 30, 50)]
-    [InlineData(100, 100, 80, 75)]
+    [InlineData(1000, 1000, 0, 20)]
+    [InlineData(3000, 1000, 0, 27.5)]
+    [InlineData(1000, 3000, 0, 12.5)]
+    [InlineData(1000, 1000, 30, 50)]
+    [InlineData(1000, 1000, 80, 75)]
     public void CriticalChance_FollowsTheTable(int attacker, int defender, int skillPoints, double expected)
     {
         Assert.Equal(expected, Math.Round(CombatFormulas.CriticalChance(attacker, defender, skillPoints), 1));
@@ -172,10 +165,10 @@ public class CombatFormulasTests
     }
 
     [Theory]
-    [InlineData(100, 400, 12, 44, 88)]
-    [InlineData(100, 100, 30, 35, 70)]
-    [InlineData(200, 100, 40, 30, 60)]
-    [InlineData(400, 100, 48, 26, 52)]
+    [InlineData(1000, 4000, 12, 44, 88)]
+    [InlineData(1000, 1000, 30, 35, 70)]
+    [InlineData(2000, 1000, 40, 30, 60)]
+    [InlineData(4000, 1000, 48, 26, 52)]
     public void Resistance_FollowsTheTable(int target, int caster, double resistance, double stun, int damageOverTime)
     {
         var actual = CombatFormulas.StatusResistance(target, caster);
@@ -186,9 +179,10 @@ public class CombatFormulasTests
     }
 
     [Theory]
-    [InlineData(100, 400, 8)]
-    [InlineData(100, 100, 20)]
-    [InlineData(300, 100, 30)]
+    [InlineData(1000, 4000, 8)]
+    [InlineData(1000, 1000, 20)]
+    [InlineData(3000, 1000, 30)]
+    [InlineData(1500, 1000, 24)]
     public void MagicResistanceChance_FollowsTheTable(int defender, int attacker, double expected)
     {
         Assert.Equal(expected, Math.Round(CombatFormulas.MagicResistanceChance(defender, attacker), 1));

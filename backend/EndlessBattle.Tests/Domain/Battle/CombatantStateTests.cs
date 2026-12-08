@@ -19,7 +19,7 @@ public class CombatantStateTests
             CombatantState.From(monster));
     }
 
-    // 規格 Example「水妖」：沒有新欄位時穩定度 70、命中與迴避用敏捷×10
+    // 規格 Example「水妖」：沒有新欄位時穩定度 70、命中、迴避、物理暴擊與抵抗用敏捷×10，其餘四個用精神×10
     [Fact]
     public void Monster_WaterSpiritUsesItsContentValues()
     {
@@ -30,7 +30,8 @@ public class CombatantStateTests
         Assert.Equal(new DamageRange(14, 20), state.PhysicalDamage);
         Assert.Equal(new DamageRange(18, 25), state.MagicDamage);
         Assert.Equal((5, 12), (state.PhysicalArmor, state.MagicArmor));
-        Assert.Equal((60, 60), (state.Hit, state.Evasion));
+        Assert.Equal((60, 60, 60, 60), (state.Hit, state.Evasion, state.PhysicalCritical, state.PhysicalCriticalResistance));
+        Assert.Equal((120, 120, 120, 120), (state.MagicCritical, state.MagicCriticalResistance, state.MagicResistance, state.StatusResistance));
         Assert.Equal(0, state.ArmorPenetration);
     }
 
