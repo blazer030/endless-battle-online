@@ -1,5 +1,10 @@
 import { expect, test } from "vitest"
-import { CharacterConverter, CreateCharacterConverter, type CharacterDto } from "./characterData"
+import {
+  CharacterConverter,
+  CreateCharacterConverter,
+  StatBreakdownConverter,
+  type CharacterDto,
+} from "./characterData"
 import { ParseError } from "./parse"
 
 const characterDto: CharacterDto = {
@@ -113,4 +118,73 @@ test("CreateCharacterConverter_SendsNoAllocation", () => {
   expect(
     CreateCharacterConverter.toDto({ name: "墨客", sex: 1, element: 3, birth: 1, jobId: "job-6" }),
   ).toEqual({ name: "墨客", sex: 1, element: 3, birth: 1, jobId: "job-6" })
+})
+
+// 規格 job-mastery-rewards「Stat breakdown reports how every value is built」：前端只排版，不重算
+test("StatBreakdownConverter_ConvertsTheWholeResponse", () => {
+  const strength = {
+    target: "Strength",
+    fromStat: null,
+    base: 340,
+    equipment: 21,
+    jobFlat: 0,
+    proficiencyFlat: 30,
+    jobPercent: 10,
+    proficiencyPercent: 0,
+    value: 430,
+  }
+  const hit = {
+    ...strength,
+    target: "Hit",
+    fromStat: "agility",
+    base: 1710,
+    equipment: 0,
+    proficiencyFlat: 0,
+    jobPercent: 0,
+    value: 1710,
+  }
+  const physicalDamage = {
+    terms: [
+      { stat: "strength", value: 430, weight: 1.2 },
+      { stat: "agility", value: 171, weight: 0.4 },
+    ],
+    baseDamage: 584.4,
+    multiplier: 1,
+    equipmentAttack: 30,
+    maximum: 760,
+    stability: 75,
+    minimum: 570,
+  }
+
+  const breakdown = StatBreakdownConverter.toVo({
+    values: [strength, hit],
+    physicalDamage,
+    magicDamage: null,
+  })
+
+  expect(breakdown.values).toEqual([strength, hit])
+  expect(breakdown.physicalDamage).toEqual(physicalDamage)
+  expect(breakdown.magicDamage).toBeNull()
+})
+
+test("StatBreakdownConverter_RejectsAnUnknownFromStat", () => {
+  expect(() =>
+    StatBreakdownConverter.toVo({
+      values: [
+        {
+          target: "Hit",
+          fromStat: "luck",
+          base: 0,
+          equipment: 0,
+          jobFlat: 0,
+          proficiencyFlat: 0,
+          jobPercent: 0,
+          proficiencyPercent: 0,
+          value: 0,
+        },
+      ],
+      physicalDamage: null,
+      magicDamage: null,
+    }),
+  ).toThrow("statBreakdown.values[0].fromStat")
 })

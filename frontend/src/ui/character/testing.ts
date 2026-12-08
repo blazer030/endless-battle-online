@@ -70,6 +70,7 @@ export const learnableSkill = (overrides: Partial<LearnableSkill> = {}): Learnab
     enoughMoney: true,
     enoughSkillPoints: true,
   },
+  mastery: false,
   ...overrides,
 })
 

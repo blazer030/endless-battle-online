@@ -42,6 +42,38 @@ export const toSlotCommands = (drafts: SlotDraft[]): SkillSlotCommand[] =>
   drafts.flatMap(({ slot, skillId }) => (skillId === null ? [] : [{ slot, skillId }]))
 
 // 鏡射後端 SkillLoadout.Validate：代碼與順序相同，送出前就能顯示原因
+// 能放進欄位的技能：總覽的技能清單，加上 jobs 裡已會的奧義（奧義只列在所屬職業底下）
+type SlottableSkill = {
+  readonly name: string
+  readonly slotType: SkillType
+  readonly level: number
+  readonly condition: string
+}
+
+const slottableSkill = (
+  overview: SkillOverviewVo,
+  skillId: string | null,
+): SlottableSkill | undefined => {
+  const skill = overview.skills.find((candidate) => candidate.id === skillId)
+  if (skill !== undefined)
+    return {
+      name: skill.name,
+      slotType: skill.slotType,
+      level: skill.level,
+      condition: skill.summary ?? "",
+    }
+  const mastery = overview.jobs
+    .flatMap((job) => job.skills)
+    .find((candidate) => candidate.mastery && candidate.id === skillId)
+  if (mastery === undefined) return undefined
+  return {
+    name: mastery.name,
+    slotType: mastery.slotType,
+    level: mastery.level,
+    condition: (mastery.rows ?? []).map((row) => row.text).join("｜"),
+  }
+}
+
 export const validateLoadout = (drafts: SlotDraft[], overview: SkillOverviewVo): string[] => {
   const reasons: string[] = []
   const seenSlots = new Set<number>()
@@ -54,7 +86,7 @@ export const validateLoadout = (drafts: SlotDraft[], overview: SkillOverviewVo):
     if (seenSlots.has(slot)) reasons.push("DUPLICATE_SLOT")
     seenSlots.add(slot)
 
-    const skill = overview.skills.find((candidate) => candidate.id === skillId)
+    const skill = slottableSkill(overview, skillId)
     if (skill === undefined || skill.level === 0) {
       reasons.push("NOT_LEARNED")
       continue
@@ -130,13 +162,13 @@ export const skillRail = (overview: SkillOverviewVo | null): RailSeal[] =>
   allSlots.map((slot) => {
     if (overview === null) return { slot, skillId: null, text: "", tooltip: null }
     const skillId = overview.slots.find((entry) => entry.slot === slot)?.skillId ?? null
-    const skill = overview.skills.find((candidate) => candidate.id === skillId)
+    const skill = slottableSkill(overview, skillId)
     if (skill === undefined) return { slot, skillId, text: "空", tooltip: null }
     return {
       slot,
       skillId,
       text: sealText(skill.name),
-      tooltip: { name: skill.name, level: `Lv ${skill.level}`, condition: skill.summary ?? "" },
+      tooltip: { name: skill.name, level: `Lv ${skill.level}`, condition: skill.condition },
     }
   })
 

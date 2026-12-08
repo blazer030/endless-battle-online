@@ -19,6 +19,7 @@ import type {
 import type { AdventureSettings, CharacterVo, CreateCharacterCommand } from "../game/character"
 import type { CreationOptionsVo } from "../game/creationOptions"
 import type { JobVo } from "../game/jobBook"
+import type { StatBreakdownVo } from "../game/statBreakdown"
 import { RequestTimeoutMilliseconds } from "../motion/timings"
 import { clearAccessToken, readAccessToken, saveAccessToken } from "./authStorage"
 import { parseArray } from "./parse"
@@ -28,6 +29,7 @@ import {
   AdventureSettingsConverter,
   CharacterConverter,
   CreateCharacterConverter,
+  StatBreakdownConverter,
 } from "./characterData"
 import {
   ForgeResultConverter,
@@ -130,6 +132,8 @@ export type ApiClient = {
   getHonourShop: () => Promise<HonourShopVo>
   exchangeHonour: (exchangeId: string) => Promise<HonourShopVo>
   updateSettings: (settings: AdventureSettings) => Promise<CharacterVo>
+  // 能力明細：每個值與兩份傷害怎麼加總出來
+  getStatBreakdown: () => Promise<StatBreakdownVo>
   // 只含還沒到期的密藥
   getBuffs: () => Promise<BuffVo[]>
   getInn: () => Promise<InnVo>
@@ -354,6 +358,10 @@ export const createApiClient = (options: {
     exchangeHonour: async (exchangeId) =>
       HonourShopConverter.toVo(
         await requestJson<unknown>("/api/honour/exchange", "POST", { exchangeId }),
+      ),
+    getStatBreakdown: async () =>
+      StatBreakdownConverter.toVo(
+        await requestJson<unknown>("/api/characters/me/stat-breakdown", "GET"),
       ),
     getBuffs: async () =>
       parseArray(

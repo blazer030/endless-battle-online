@@ -46,6 +46,7 @@ const learnable = (overrides: Partial<LearnableSkill>): LearnableSkill => ({
   ],
   prerequisite: null,
   next: null,
+  mastery: false,
   ...overrides,
 })
 

@@ -81,6 +81,8 @@ export type LearnableSkill = {
   readonly rows: readonly SkillDetailRow[] | null
   readonly prerequisite: SkillPrerequisiteCheck | null
   readonly next: LearnableSkillNextLevel | null
+  // 已練滿職業的奧義（Lv 1／1，排在該職業最後一筆）
+  readonly mastery: boolean
 }
 
 // 目前職業（列全部技能）或以前當過的職業（只列已學的）；skillPoints 是這個職業的技能點
@@ -143,6 +145,21 @@ export type JobChoiceSkill = {
   readonly levels: readonly JobChoiceSkillLevel[]
 }
 
+// 熟練度 Lv 1～5 的等級獎勵；reached 是角色在這個職業已達到這一級
+export type JobLevelBonus = JobBonus & { readonly level: number; readonly reached: boolean }
+
+// 職業的奧義：rows 是唯一一級的數值列，mastered 是這個職業已練滿
+export type JobMasterySkill = {
+  readonly id: string
+  readonly name: string
+  readonly slotType: SkillType
+  readonly timing: SkillTiming
+  readonly description: string
+  readonly icon: string | null
+  readonly rows: readonly SkillDetailRow[]
+  readonly mastered: boolean
+}
+
 type JobChoiceVoParams = {
   id: string
   name: string
@@ -163,6 +180,8 @@ type JobChoiceVoParams = {
   proficiencyRequirements: readonly JobProficiencyRequirementCheck[]
   skills: readonly JobChoiceSkill[]
   bonuses: readonly JobBonus[]
+  proficiencyLevelBonuses: readonly JobLevelBonus[]
+  masterySkill: JobMasterySkill | null
 }
 
 // 轉職頁的一個職業：目前職業、熟練度、每個轉職條件有沒有達成
@@ -189,6 +208,10 @@ export class JobChoiceVo {
   readonly skills: readonly JobChoiceSkill[]
   // 職業補正，依內容檔的順序
   readonly bonuses: readonly JobBonus[]
+  // 熟練度獎勵，照等級
+  readonly proficiencyLevelBonuses: readonly JobLevelBonus[]
+  // 沒有奧義時為 null
+  readonly masterySkill: JobMasterySkill | null
 
   private constructor(params: JobChoiceVoParams) {
     this.id = params.id
@@ -210,6 +233,8 @@ export class JobChoiceVo {
     this.proficiencyRequirements = params.proficiencyRequirements
     this.skills = params.skills
     this.bonuses = params.bonuses
+    this.proficiencyLevelBonuses = params.proficiencyLevelBonuses
+    this.masterySkill = params.masterySkill
   }
 
   static create(params: JobChoiceVoParams): JobChoiceVo {

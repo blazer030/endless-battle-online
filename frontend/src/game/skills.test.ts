@@ -139,6 +139,7 @@ const learnable = (overrides: Partial<LearnableSkill>): LearnableSkill => ({
   ],
   prerequisite: null,
   next: null,
+  mastery: false,
   ...overrides,
 })
 
@@ -244,6 +245,74 @@ describe("slotSheet", () => {
     const sheet = slotSheet(railOverview(slots), slot as SlotNumber)
 
     expect([sheet.title, sheet.emptyText]).toEqual([title, emptyText])
+  })
+
+  // 規格 skill-learning「Skill overview includes mastered mastery skills」：總覽裡已會的奧義（Lv 1／1）可以裝
+  it("SlotSheet_OffersAMasteredMasterySkill", () => {
+    const base = railOverview([])
+    const withMastery: SkillOverviewVo = {
+      ...base,
+      jobs: [
+        {
+          ...base.jobs[0],
+          skills: [
+            ...base.jobs[0].skills,
+            learnable({
+              id: "unbowed",
+              name: "不屈",
+              slotType: "Passive",
+              maxLevel: 1,
+              mastery: true,
+            }),
+          ],
+        },
+        base.jobs[1],
+      ],
+    }
+
+    const sheet = slotSheet(withMastery, 5)
+
+    expect(sheet.groups.find((group) => group.jobName === "戰士")?.cards).toEqual([
+      expect.objectContaining({ skillId: "unbowed", name: "不屈", level: "Lv 1/1" }),
+    ])
+  })
+
+  // 奧義只在 jobs 裡：存檔前的檢查與技能列都要認得它
+  it("SlotSave_AcceptsAMasteredMasterySkill", () => {
+    const base = railOverview([])
+    const withMastery: SkillOverviewVo = {
+      ...base,
+      jobs: [
+        {
+          ...base.jobs[0],
+          skills: [
+            learnable({
+              id: "unbowed",
+              name: "不屈",
+              slotType: "Passive",
+              maxLevel: 1,
+              mastery: true,
+            }),
+          ],
+        },
+      ],
+    }
+
+    expect(slotSave(equipSkill(draftsFrom(withMastery), 5, "unbowed"), withMastery)).toEqual({
+      ok: true,
+      commands: [{ slot: 5, skillId: "unbowed" }],
+    })
+    expect(slotSave(equipSkill(draftsFrom(withMastery), 1, "unbowed"), withMastery)).toEqual({
+      ok: false,
+      reasons: ["PASSIVE_IN_ACTIVE_SLOT"],
+    })
+    const slotted = { ...withMastery, slots: [{ slot: 5, skillId: "unbowed" }] }
+    expect(skillRail(slotted)[4]).toEqual({
+      slot: 5,
+      skillId: "unbowed",
+      text: "不屈",
+      tooltip: { name: "不屈", level: "Lv 1", condition: "機率 40%｜SP 5｜物理傷害 +1%" },
+    })
   })
 
   it("says nothing was learned when the slot is also empty", () => {

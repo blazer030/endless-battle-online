@@ -78,6 +78,21 @@ const overviewDto = {
             enoughMoney: true,
             enoughSkillPoints: true,
           },
+          mastery: false,
+        },
+        {
+          id: "skill-602",
+          name: "魔力奔流",
+          slotType: "Active",
+          timing: "BeforeAttack",
+          description: "術士的奧義",
+          icon: null,
+          level: 1,
+          maxLevel: 1,
+          rows: [{ kind: "Trigger", text: "機率 90%" }],
+          prerequisite: null,
+          next: null,
+          mastery: true,
         },
       ],
     },
@@ -115,6 +130,20 @@ const jobDto = {
     { target: "Strength", kind: "Percent", value: 15 },
     { target: "Spirit", kind: "Flat", value: -10 },
   ],
+  proficiencyLevelBonuses: [
+    { level: 1, target: "Strength", kind: "Flat", value: 10, reached: false },
+    { level: 2, target: "PhysicalArmor", kind: "Percent", value: 2, reached: false },
+  ],
+  masterySkill: {
+    id: "skill-610",
+    name: "血怒",
+    slotType: "Active",
+    timing: "BeforeAttack",
+    description: "狂戰士的奧義",
+    icon: null,
+    rows: [{ kind: "Cost", text: "SP 207" }],
+    mastered: false,
+  },
   skills: [
     {
       id: "skill-1",
@@ -222,6 +251,25 @@ test("JobChoiceConverter_ReadsBonuses", () => {
   expect(JobChoiceConverter.toVo(jobDto).bonuses).toEqual([
     { target: "Strength", kind: "Percent", value: 15 },
     { target: "Spirit", kind: "Flat", value: -10 },
+  ])
+})
+
+// 規格 job-mastery-rewards「APIs report level bonuses and mastery skills」：等級獎勵（含 reached）與奧義（含 mastered），沒有奧義時 null
+test("JobChoiceConverter_ReadsLevelBonusesAndMasterySkill", () => {
+  const job = JobChoiceConverter.toVo(jobDto)
+
+  expect(job.proficiencyLevelBonuses).toEqual(jobDto.proficiencyLevelBonuses)
+  expect(job.masterySkill).toEqual(jobDto.masterySkill)
+  expect(JobChoiceConverter.toVo({ ...jobDto, masterySkill: null }).masterySkill).toBeNull()
+})
+
+// 規格 skill-learning「Skill overview includes mastered mastery skills」：職業技能清單的 mastery
+test("SkillOverviewConverter_ReadsMastery", () => {
+  const overview = SkillOverviewConverter.toVo(overviewDto)
+
+  expect(overview.jobs[0].skills.map((skill) => [skill.id, skill.mastery])).toEqual([
+    ["skill-11", false],
+    ["skill-602", true],
   ])
 })
 

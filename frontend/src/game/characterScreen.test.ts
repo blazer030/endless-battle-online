@@ -52,6 +52,7 @@ const skill = (overrides: Partial<LearnableSkill> = {}): LearnableSkill => ({
     enoughMoney: true,
     enoughSkillPoints: true,
   },
+  mastery: false,
   ...overrides,
 })
 

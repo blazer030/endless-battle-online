@@ -5,12 +5,20 @@ import {
   type CharacterStats,
   type CreateCharacterCommand,
 } from "../game/character"
+import { growthStatKeys } from "../game/jobBook"
+import { jobBonusTargets } from "../game/jobBonus"
+import {
+  type DamageBreakdown,
+  type StatBreakdownValue,
+  StatBreakdownVo,
+} from "../game/statBreakdown"
 import {
   parseArray,
   parseNullableNumber,
   parseNullableString,
   parseNumber,
   parseObject,
+  parseOneOf,
   parseString,
 } from "./parse"
 import type { components } from "./schema"
@@ -123,5 +131,53 @@ export const CreateCharacterConverter = {
 export const AdventureSettingsConverter = {
   toDto(settings: AdventureSettings): AdventureSettingsDto {
     return { ...settings }
+  },
+}
+
+const toStatBreakdownValue = (value: unknown, path: string): StatBreakdownValue => {
+  const dto = parseObject(value, path)
+  return {
+    target: parseOneOf(dto.target, jobBonusTargets, `${path}.target`),
+    fromStat:
+      dto.fromStat === null ? null : parseOneOf(dto.fromStat, growthStatKeys, `${path}.fromStat`),
+    base: parseNumber(dto.base, `${path}.base`),
+    equipment: parseNumber(dto.equipment, `${path}.equipment`),
+    jobFlat: parseNumber(dto.jobFlat, `${path}.jobFlat`),
+    proficiencyFlat: parseNumber(dto.proficiencyFlat, `${path}.proficiencyFlat`),
+    jobPercent: parseNumber(dto.jobPercent, `${path}.jobPercent`),
+    proficiencyPercent: parseNumber(dto.proficiencyPercent, `${path}.proficiencyPercent`),
+    value: parseNumber(dto.value, `${path}.value`),
+  }
+}
+
+const toDamageBreakdown = (value: unknown, path: string): DamageBreakdown | null => {
+  if (value === null) return null
+  const dto = parseObject(value, path)
+  return {
+    terms: parseArray(dto.terms, `${path}.terms`, (item, itemPath) => {
+      const term = parseObject(item, itemPath)
+      return {
+        stat: parseOneOf(term.stat, growthStatKeys, `${itemPath}.stat`),
+        value: parseNumber(term.value, `${itemPath}.value`),
+        weight: parseNumber(term.weight, `${itemPath}.weight`),
+      }
+    }),
+    baseDamage: parseNumber(dto.baseDamage, `${path}.baseDamage`),
+    multiplier: parseNumber(dto.multiplier, `${path}.multiplier`),
+    equipmentAttack: parseNumber(dto.equipmentAttack, `${path}.equipmentAttack`),
+    maximum: parseNumber(dto.maximum, `${path}.maximum`),
+    stability: parseNumber(dto.stability, `${path}.stability`),
+    minimum: parseNumber(dto.minimum, `${path}.minimum`),
+  }
+}
+
+export const StatBreakdownConverter = {
+  toVo(value: unknown, path = "statBreakdown"): StatBreakdownVo {
+    const dto = parseObject(value, path)
+    return StatBreakdownVo.create({
+      values: parseArray(dto.values, `${path}.values`, toStatBreakdownValue),
+      physicalDamage: toDamageBreakdown(dto.physicalDamage, `${path}.physicalDamage`),
+      magicDamage: toDamageBreakdown(dto.magicDamage, `${path}.magicDamage`),
+    })
   },
 }

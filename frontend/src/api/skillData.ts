@@ -3,6 +3,8 @@ import { growthStatKeys } from "../game/jobBook"
 import {
   JobChoiceVo,
   type JobChoiceSkill,
+  type JobLevelBonus,
+  type JobMasterySkill,
   type JobChoiceSkillLevel,
   type JobProficiencyRequirementCheck,
   type JobStatCheck,
@@ -131,6 +133,7 @@ const toLearnableSkill = (value: unknown, path: string): LearnableSkill => {
     rows: dto.rows === null ? null : parseArray(dto.rows, `${path}.rows`, toDetailRow),
     prerequisite: toPrerequisiteCheck(dto.prerequisite, `${path}.prerequisite`),
     next: toLearnableNextLevel(dto.next, `${path}.next`),
+    mastery: parseBoolean(dto.mastery, `${path}.mastery`),
   }
 }
 
@@ -166,6 +169,30 @@ const toJobChoiceSkill = (value: unknown, path: string): JobChoiceSkill => {
     level: parseNumber(dto.level, `${path}.level`),
     prerequisite: toPrerequisite(dto.prerequisite, `${path}.prerequisite`),
     levels: parseArray(dto.levels, `${path}.levels`, toJobChoiceSkillLevel),
+  }
+}
+
+const toJobLevelBonus = (value: unknown, path: string): JobLevelBonus => {
+  const dto = parseObject(value, path)
+  return {
+    ...toJobBonus(value, path),
+    level: parseNumber(dto.level, `${path}.level`),
+    reached: parseBoolean(dto.reached, `${path}.reached`),
+  }
+}
+
+const toJobMasterySkill = (value: unknown, path: string): JobMasterySkill | null => {
+  if (value === null) return null
+  const dto = parseObject(value, path)
+  return {
+    id: parseString(dto.id, `${path}.id`),
+    name: parseString(dto.name, `${path}.name`),
+    slotType: parseOneOf(dto.slotType, skillTypes, `${path}.slotType`),
+    timing: parseOneOf(dto.timing, skillTimings, `${path}.timing`),
+    description: parseString(dto.description, `${path}.description`),
+    icon: parseNullableString(dto.icon, `${path}.icon`),
+    rows: parseArray(dto.rows, `${path}.rows`, toDetailRow),
+    mastered: parseBoolean(dto.mastered, `${path}.mastered`),
   }
 }
 
@@ -222,6 +249,12 @@ export const JobChoiceConverter = {
       ),
       skills: parseArray(dto.skills, `${path}.skills`, toJobChoiceSkill),
       bonuses: parseArray(dto.bonuses, `${path}.bonuses`, toJobBonus),
+      proficiencyLevelBonuses: parseArray(
+        dto.proficiencyLevelBonuses,
+        `${path}.proficiencyLevelBonuses`,
+        toJobLevelBonus,
+      ),
+      masterySkill: toJobMasterySkill(dto.masterySkill, `${path}.masterySkill`),
     })
   },
 }

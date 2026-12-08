@@ -108,6 +108,7 @@ const createFakeApi = (
   getHonourShop: vi.fn(),
   exchangeHonour: vi.fn(),
   updateSettings: vi.fn(),
+  getStatBreakdown: vi.fn(),
   getBuffs: vi.fn(),
   getInn: vi.fn(),
   bookInn: vi.fn(),
