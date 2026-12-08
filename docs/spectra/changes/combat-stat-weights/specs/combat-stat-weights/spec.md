@@ -102,7 +102,7 @@ A character's base physical armor SHALL be the sum of its adjusted strength and 
 
 ### Requirement: Skills change battle ratings, not base stats
 
-A skill's `StatChange` effect SHALL NOT name a base stat: loading SHALL fail, naming the skill, when its `stat` is `Agility`, `Spirit`, `Strength` or `Intelligence`. `StatChange` SHALL accept the eight rating stats `HitRating`, `EvasionRating`, `PhysicalCriticalRating`, `MagicCriticalRating`, `PhysicalCriticalResistanceRating`, `MagicCriticalResistanceRating`, `MagicResistanceRating` and `StatusResistanceRating`, each with `percent`, `amount` or `scaling`, on the caster or the opponent. The changes to one rating of one combatant SHALL combine like the changes to damage and armor: the percents are summed and applied to the rating the combatant entered the fight with, the amounts and scaled amounts are added, and the result is at least 0. The rating changes SHALL apply to players and monsters alike, including a rating a monster's content gives directly. Initiative and escape SHALL NOT be changed by a rating change. The existing `HitRate`, `Evasion` and critical chance stats, which add percentage points to a chance, SHALL stay as they are. The generated effect text of a rating change SHALL use the rating's name and the percent or amount (for example `迴避 +10%`), distinct from the text of the percentage-point stats. The official skills SHALL contain no `StatChange` on a base stat.
+A skill's `StatChange` effect SHALL NOT name a base stat: loading SHALL fail, naming the skill, when its `stat` is `Agility`, `Spirit`, `Strength` or `Intelligence`. `StatChange` SHALL accept the eight rating stats `HitRating`, `EvasionRating`, `PhysicalCriticalRating`, `MagicCriticalRating`, `PhysicalCriticalResistanceRating`, `MagicCriticalResistanceRating`, `MagicResistanceRating` and `StatusResistanceRating`, each with `percent`, `amount` or `scaling`, on the caster or the opponent. The changes to one rating of one combatant SHALL combine like the changes to damage and armor: the percents are summed and applied to the rating the combatant entered the fight with, the amounts and scaled amounts are added, and the result is at least 0: a rating SHALL never be negative, however large the reductions are, and the chance formulas SHALL treat a rating of 0 as they treat any other value (two zeros give the middle of the range, as in "Two zeros do not divide by zero" of the `combat-formulas` capability). The rating changes SHALL apply to players and monsters alike, including a rating a monster's content gives directly. Initiative and escape SHALL NOT be changed by a rating change. The existing `HitRate`, `Evasion` and critical chance stats, which add percentage points to a chance, SHALL stay as they are. The generated effect text of a rating change SHALL use the rating's name and the percent or amount (for example `迴避 +10%`), distinct from the text of the percentage-point stats. The official skills SHALL contain no `StatChange` on a base stat.
 
 #### Scenario: A rating percent raises the caster's rating
 
@@ -118,9 +118,25 @@ A skill's `StatChange` effect SHALL NOT name a base stat: loading SHALL fail, na
 | 200 | percent −30 from the opponent | 140 |
 | 200 | percent 10 and amount 40 | 260 |
 | 20 | percent −150 | 0 |
+| 200 | amount −490 | 0 |
+| 200 | amount −490 and percent 50 | 0 |
+| 0 | percent 50 | 0 |
+| 0 | amount 30 | 30 |
 
 - **WHEN** the changes of a row are in effect on a combatant
 - **THEN** its rating is as in the row
+
+#### Scenario: A rating reduced to 0 leaves only the base chance
+
+- **GIVEN** an attacker whose physical critical rating is 300 under an opponent's effect of `PhysicalCriticalRating` amount −490, and a defender whose physical critical resistance is 300
+- **WHEN** the attacker's physical critical chance is computed
+- **THEN** the rating used is 0 and the chance is 5%
+
+#### Scenario: Critical damage does not go below 100
+
+- **GIVEN** an attacker whose physical critical damage is 140 under an effect of `PhysicalCriticalDamage` −60
+- **WHEN** it lands a critical physical part whose maximum is 200
+- **THEN** the part's damage before armor is 200
 
 #### Scenario: A base stat is rejected
 
@@ -135,7 +151,7 @@ A skill's `StatChange` effect SHALL NOT name a base stat: loading SHALL fail, na
 
 ### Requirement: Jobs define their critical damage
 
-Every job in the content SHALL define `criticalDamage` with `physical` and `magic`, each an integer from 100 to 300; loading and the admin save SHALL reject a job without it or with a value out of range, naming the job. A character's physical and magic critical damage SHALL be its current job's value plus the sum of the `Flat` values of the job bonuses and reached level bonuses whose target is `PhysicalCriticalDamage` or `MagicCriticalDamage`, and at least 100. Job bonuses and level bonuses SHALL accept these two targets only with kind `Flat`; a `Percent` bonus on either SHALL be rejected by the same content check. A critical part's damage SHALL use the attacker's critical damage for that kind of part in place of the fixed 150% and 130%, and a skill's critical damage change SHALL still be added to it. A combatant without a job and a pet SHALL use 150 for physical and 130 for magic. The character response's `stats` SHALL carry `physicalCriticalDamage` and `magicCriticalDamage`.
+Every job in the content SHALL define `criticalDamage` with `physical` and `magic`, each an integer from 100 to 300; loading and the admin save SHALL reject a job without it or with a value out of range, naming the job. A character's physical and magic critical damage SHALL be its current job's value plus the sum of the `Flat` values of the job bonuses and reached level bonuses whose target is `PhysicalCriticalDamage` or `MagicCriticalDamage`, and at least 100. Job bonuses and level bonuses SHALL accept these two targets only with kind `Flat`; a `Percent` bonus on either SHALL be rejected by the same content check. A critical part's damage SHALL use the attacker's critical damage for that kind of part in place of the fixed 150% and 130%, and a skill's critical damage change SHALL still be added to it; the critical damage used for a part SHALL be at least 100 after every change, so a critical part never does less than the part's maximum. A combatant without a job and a pet SHALL use 150 for physical and 130 for magic. The character response's `stats` SHALL carry `physicalCriticalDamage` and `magicCriticalDamage`.
 
 #### Scenario: A job's critical damage is used
 
