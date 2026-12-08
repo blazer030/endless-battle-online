@@ -281,6 +281,56 @@ describe("JobListPage", () => {
     ])
   })
 
+  // 規格「Edit a job's proficiency requirements」：狂戰士加一列術士 Lv 2
+  it("JobForm_SavesProficiencyRequirements", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-10")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增轉職條件" }))
+    await chooseOption(within(dialog).getByRole("combobox", { name: "條件職業 2" }), "術士")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "條件等級 2" }), "Lv 2")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).proficiencyRequirements).toEqual([
+      { jobId: "job-6", level: 3 },
+      { jobId: "job-7", level: 2 },
+    ])
+  })
+
+  // 規格「Edit a job's level costs」：戰士 Lv 1 改 3,000，其他四級不變
+  it("JobForm_SavesLevelCosts", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+    const firstLevel = within(dialog).getByLabelText("Lv 1")
+
+    await userEvent.clear(firstLevel)
+    await userEvent.type(firstLevel, "3000")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).proficiencyLevelCosts).toEqual([3000, 6000, 9000, 13000, 18000])
+  })
+
+  it("JobForm_HasNoUnlockLevelOrRequiredProficiencyInput", async () => {
+    renderJobs()
+    const dialog = await openEdit("job-10")
+
+    expect(within(dialog).queryByLabelText("解鎖等級")).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("所需熟練度")).not.toBeInTheDocument()
+    expect(within(dialog).getAllByRole("combobox", { name: /^條件職業/ })).toHaveLength(1)
+  })
+
+  it("JobList_SummarisesTheProficiencyRequirements", async () => {
+    renderJobs()
+    const berserker = await screen.findByRole("row", { name: /job-10/ })
+    const header = screen.getByRole("columnheader", { name: "轉職條件" })
+    const column = [...header.parentElement!.children].indexOf(header)
+
+    expect(within(berserker).getAllByRole("cell")[column]).toHaveTextContent("戰士 Lv 3")
+    expect(screen.queryByRole("columnheader", { name: "解鎖等級" })).not.toBeInTheDocument()
+  })
+
   it("JobList_ShowsHowManyBonusesEachJobHas", async () => {
     renderJobs()
     const sorcerer = await screen.findByRole("row", { name: /job-7/ })

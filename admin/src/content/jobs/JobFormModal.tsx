@@ -28,9 +28,9 @@ type JobFormValues = {
   tier: number
   // 空字串代表「無」
   parentJobId: string
+  // 舊欄位沒有輸入欄位，原樣帶過（之後從內容檔移除）
   unlockLevel: number
   proficiencyRequired: number
-  // 還沒有輸入欄位（任務 6.1 才加），先原樣帶過，存檔時不會遺失
   proficiencyLevelCosts: number[]
   proficiencyRequirements: { jobId: string; level: number }[]
   statRequirements: { stat: ContentStatValue; minimum: number }[]
@@ -99,6 +99,80 @@ const jobFromValues = (values: JobFormValues): JobVo => {
     startingHealthPoints: firstTier ? values.startingHealthPoints : null,
     startingManaPoints: firstTier ? values.startingManaPoints : null,
   })
+}
+
+const levelCostLabels = ["Lv 1", "Lv 2", "Lv 3", "Lv 4", "Lv 5"] as const
+const requirementLevelChoices = levelCostLabels.map((label, index) => ({ value: index + 1, label }))
+
+// 升到 Lv 1～5 各要的熟練度點數（不是累計值）
+function LevelCostInputs() {
+  return (
+    <section aria-label="熟練度門檻">
+      <Form.Item label="熟練度門檻（升到該級要的點數）">
+        <Row gutter={[12, 8]}>
+          {levelCostLabels.map((label, index) => (
+            <Col key={label} flex="1">
+              <Typography.Text
+                type="secondary"
+                style={{ display: "block", fontSize: 12, marginBottom: 2 }}
+              >
+                {label}
+              </Typography.Text>
+              <Form.Item
+                name={["proficiencyLevelCosts", index]}
+                noStyle
+                rules={[requiredNumber(label)]}
+              >
+                <InputNumber aria-label={label} min={1} precision={0} style={{ width: "100%" }} />
+              </Form.Item>
+            </Col>
+          ))}
+        </Row>
+      </Form.Item>
+    </section>
+  )
+}
+
+// 每列一個職業與需要的熟練度等級；職業不能是自己
+function ProficiencyRequirementList({ choices }: { choices: ReturnType<typeof namedChoices> }) {
+  return (
+    <Form.List name="proficiencyRequirements">
+      {(rows, { add, remove }) => (
+        <Form.Item label="轉職條件">
+          {rows.map((row, index) => (
+            <Space key={row.key} align="start" style={{ display: "flex", marginBottom: 8 }}>
+              <Form.Item
+                name={[row.name, "jobId"]}
+                noStyle
+                rules={[{ required: true, message: "請選擇職業" }]}
+              >
+                <Select
+                  aria-label={`條件職業 ${index + 1}`}
+                  showSearch
+                  filterOption={filterChoice}
+                  options={choices}
+                  style={{ width: 160 }}
+                />
+              </Form.Item>
+              <Form.Item name={[row.name, "level"]} noStyle>
+                <Select
+                  aria-label={`條件等級 ${index + 1}`}
+                  options={requirementLevelChoices}
+                  style={{ width: 90 }}
+                />
+              </Form.Item>
+              <Button
+                aria-label={`刪除轉職條件 ${index + 1}`}
+                icon={<DeleteOutlined />}
+                onClick={() => remove(row.name)}
+              />
+            </Space>
+          ))}
+          <Button onClick={() => add({ level: 3 })}>新增轉職條件</Button>
+        </Form.Item>
+      )}
+    </Form.List>
+  )
 }
 
 function StatRequirementList() {
@@ -296,6 +370,7 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
   const form = Form.useFormInstance<JobFormValues>()
   const id = Form.useWatch("id", form)
   const tier = Form.useWatch("tier", form)
+  const otherJobs = namedChoices(jobs.filter((job) => job.id !== id))
   return (
     <>
       <Row gutter={16}>
@@ -317,18 +392,9 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
             <Select
               showSearch
               filterOption={filterChoice}
-              options={[
-                { value: "", label: "無", searchText: "無" },
-                ...namedChoices(jobs.filter((job) => job.id !== id)),
-              ]}
+              options={[{ value: "", label: "無", searchText: "無" }, ...otherJobs]}
             />
           </Form.Item>
-        </Col>
-        <Col span={8}>
-          <NumberField name="unlockLevel" label="解鎖等級" min={0} />
-        </Col>
-        <Col span={8}>
-          <NumberField name="proficiencyRequired" label="所需熟練度" min={0} />
         </Col>
         <Col span={8}>
           <Form.Item name="mainStat" label="主能力">
@@ -346,6 +412,8 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
           </>
         )}
       </Row>
+      <LevelCostInputs />
+      <ProficiencyRequirementList choices={otherJobs} />
       <StatRequirementList />
       <GrowthTable />
       <DamageSection />

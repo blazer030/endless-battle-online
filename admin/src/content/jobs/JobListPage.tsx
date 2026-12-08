@@ -66,7 +66,17 @@ export function JobListPage() {
               job.parentJobId ??
               "",
           },
-          { key: "unlockLevel", title: "解鎖等級", dataIndex: "unlockLevel" },
+          {
+            key: "proficiencyRequirements",
+            title: "轉職條件",
+            render: (_, job) =>
+              job.proficiencyRequirements
+                .map(
+                  (requirement) =>
+                    `${all.find((candidate) => candidate.id === requirement.jobId)?.name ?? requirement.jobId} Lv ${requirement.level}`,
+                )
+                .join("、"),
+          },
           { key: "bonuses", title: "補正", render: (_, job) => job.bonuses.length },
           {
             key: "actions",
