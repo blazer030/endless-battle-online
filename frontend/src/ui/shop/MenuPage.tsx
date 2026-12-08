@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react"
+import { useMemo, useState, type CSSProperties } from "react"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import {
@@ -66,8 +66,12 @@ type RowProps = {
 const GoodsRow = ({ item, character, inventory, selected, onPick }: RowProps) => {
   const price = formatNumber(item.price)
   const effect = rowEffect(item)
-  const requirement =
-    character === null || inventory === null ? null : rowRequirement(item, character, inventory)
+  // 需求要重算其他有效裝備：只在商品、角色或背包換了才重算
+  const requirement = useMemo(
+    () =>
+      character === null || inventory === null ? null : rowRequirement(item, character, inventory),
+    [item, character, inventory],
+  )
   const short = character !== null && priceTooHigh(item.price, character.money)
   return (
     <li>

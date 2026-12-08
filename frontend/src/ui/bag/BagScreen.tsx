@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import {
   bagLayout,
@@ -242,6 +242,23 @@ export const BagScreen = ({
   const previewStats =
     data === null || preview === null ? null : statsWith(data.character, data.inventory, preview)
   const supply = data === null ? null : equippedIn(data.inventory, "Supply")
+  // 現在穿不上的裝備：每格都要重算其他有效裝備，只在背包或角色換了才重算
+  const lockedIds = useMemo(
+    () =>
+      new Set(
+        data === null
+          ? []
+          : data.inventory.bag
+              .flatMap((entry) => entry.items)
+              .filter(
+                (item) =>
+                  isEquipment(item.category) &&
+                  !meetsRequirements(item, data.character, data.inventory),
+              )
+              .map((item) => item.inventoryId),
+      ),
+    [data],
+  )
   const sort = sortFor(preferences, category)
   const cells = gridCells(
     shown === null ? null : { capacity: shown.capacity, items: sortItems(shown.items, sort) },
@@ -562,11 +579,7 @@ export const BagScreen = ({
               type="button"
               className={`bag-cell bag-cell--item${isPicked({ from: "bag", inventoryId: cell.item.inventoryId }) ? " bag-cell--picked" : ""}`}
               aria-label={cell.item.name}
-              data-locked={
-                data !== null &&
-                isEquipment(cell.item.category) &&
-                !meetsRequirements(cell.item, data.character, data.inventory)
-              }
+              data-locked={lockedIds.has(cell.item.inventoryId)}
               onClick={() => pick({ from: "bag", inventoryId: cell.item.inventoryId })}
             >
               <CellContent item={cell.item} />
