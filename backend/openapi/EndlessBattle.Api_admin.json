@@ -2113,6 +2113,12 @@
               "$ref": "#/components/schemas/JobProficiencyRequirementRecord"
             }
           },
+          "proficiencyLevelBonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBonusRecord"
+            }
+          },
           "statRequirements": {
             "type": "array",
             "items": {

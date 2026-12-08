@@ -1483,6 +1483,7 @@ export interface components {
             parentJobId: null | string;
             proficiencyLevelCosts: number[];
             proficiencyRequirements: components["schemas"]["JobProficiencyRequirementRecord"][];
+            proficiencyLevelBonuses?: components["schemas"]["JobBonusRecord"][];
             statRequirements: components["schemas"]["JobStatRequirementRecord"][];
             mainStat: components["schemas"]["ContentStat"];
             growth: components["schemas"]["JobGrowthRecord"];

@@ -129,13 +129,17 @@ public class JsonGameContentTests
 
     private const string ValidLevelCosts = "[4000, 6000, 9000, 13000, 18000]";
 
+    private const string ValidLevelBonus = """{ "target": "Strength", "kind": "Flat", "value": 10 }""";
+
+    private const string ValidLevelBonuses = $"[{ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}]";
+
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
 
     private const string ValidBerserkerRequirements = """[{ "jobId": "warrior", "level": 3 }]""";
 
     private const string ValidBerserker =
-        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }""";
+        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -239,6 +243,41 @@ public class JsonGameContentTests
 
         Assert.Equal([4000, 6000, 9000, 13000, 18000], berserker.ProficiencyLevelCosts);
         Assert.Equal([new ProficiencyRequirement("warrior", 3)], berserker.ProficiencyRequirements);
+    }
+
+    // 規格 job-mastery-rewards「Jobs define five level bonuses and an optional mastery skill」：五筆照順序讀進來，同一個目標可以重複
+    [Fact]
+    public void Load_ReadsLevelBonusesInOrder()
+    {
+        var bonuses = """[{ "target": "Agility", "kind": "Flat", "value": 5 }, { "target": "Evasion", "kind": "Flat", "value": 50 }, { "target": "Agility", "kind": "Percent", "value": 3 }, { "target": "Evasion", "kind": "Flat", "value": 50 }, { "target": "Agility", "kind": "Percent", "value": 3 }]""";
+        var warrior = ValidWarrior.Replace(ValidLevelBonuses, bonuses, StringComparison.Ordinal);
+
+        var loaded = LoadJobs($$"""{ "jobs": [{{warrior}}] }""").GetJob("warrior");
+
+        Assert.Equal(
+            [
+                new JobBonus(JobBonusTarget.Agility, JobBonusKind.Flat, 5),
+                new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, 50),
+                new JobBonus(JobBonusTarget.Agility, JobBonusKind.Percent, 3),
+                new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, 50),
+                new JobBonus(JobBonusTarget.Agility, JobBonusKind.Percent, 3),
+            ],
+            loaded.ProficiencyLevelBonuses);
+    }
+
+    // 同一條需求的例子表「rejected job content」前五列：訊息要指出是哪個職業
+    [Theory]
+    [InlineData($"\"proficiencyLevelBonuses\": {ValidLevelBonuses}, ", $"\"proficiencyLevelBonuses\": [{ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}], ")]
+    [InlineData($"\"proficiencyLevelBonuses\": {ValidLevelBonuses}, ", "")]
+    [InlineData($"{ValidLevelBonus}]", """{ "target": "Strength", "kind": "Flat", "value": 0 }]""")]
+    [InlineData($"{ValidLevelBonus}]", """{ "target": "Strength", "kind": "Percent", "value": -101 }]""")]
+    [InlineData($"{ValidLevelBonus}]", """{ "target": "Luck", "kind": "Flat", "value": 10 }]""")]
+    public void Load_RejectsInvalidLevelBonuses(string valid, string invalid)
+    {
+        var berserker = ValidBerserker.Replace(valid, invalid, StringComparison.Ordinal);
+        Assert.NotEqual(ValidBerserker, berserker);
+
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{berserker}}] }""", "berserker");
     }
 
     // 遊戲的內容載入對未知欄位一向略過：舊內容還寫著 unlockLevel、proficiencyRequired 也照常載入，條件只看 proficiencyRequirements

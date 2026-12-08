@@ -101,6 +101,14 @@ public class OfficialJobStatsTests
 
     // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」的「The official content」：
     // 每個職業的門檻都是 4,000／6,000／9,000／13,000／18,000；一階沒有條件，二階要 parentId 那個職業 Lv 3
+    // 規格 job-mastery-rewards「Official content」：戰士五級都是力量 +10（固定值）
+    [Fact]
+    public void Load_OfficialJobsCarryLevelBonuses()
+    {
+        Assert.Equal(Enumerable.Repeat(new JobBonus(JobBonusTarget.Strength, JobBonusKind.Flat, 10), 5), Content.GetJob("job-6").ProficiencyLevelBonuses);
+        Assert.All(Content.AllJobs, job => Assert.Equal(5, job.ProficiencyLevelBonuses.Count));
+    }
+
     // 規格同一條：職業內容不再有 unlockLevel、proficiencyRequired（正式與測試內容都是）
     [Theory]
     [InlineData("content")]

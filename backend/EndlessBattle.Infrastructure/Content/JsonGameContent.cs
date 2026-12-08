@@ -1594,17 +1594,24 @@ public sealed class JsonGameContent : IGameContent
             entry.Start is { HealthPoints: { } health, ManaPoints: { } mana } ? new JobStartingValues(health, mana) : null,
             ToJobDamage(entry.Id, entry.Damage))
         {
-            Bonuses = ToJobBonuses(entry.Id, entry.Bonuses ?? []),
+            Bonuses = ToJobBonuses(entry.Id, "補正", entry.Bonuses ?? [], JobBonus.FindProblem),
+            ProficiencyLevelBonuses = ToJobBonuses(
+                entry.Id,
+                "等級獎勵",
+                entry.ProficiencyLevelBonuses ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelBonuses"),
+                JobBonus.FindLevelBonusProblem),
             ProficiencyLevelCosts = entry.ProficiencyLevelCosts ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelCosts"),
             ProficiencyRequirements = entry.ProficiencyRequirements?.Select(requirement => new ProficiencyRequirement(requirement.JobId, requirement.Level)).ToList()
                 ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyRequirements"),
         };
     }
 
-    // 錯誤訊息指出職業與第幾筆（從 1 數）；值的規則在 JobBonus.FindProblem
-    private static IReadOnlyList<JobBonus> ToJobBonuses(string jobId, IReadOnlyList<JobBonusEntry> entries)
+    // 補正與等級獎勵共用：錯誤訊息指出職業與第幾筆（從 1 數）；值的規則在 JobBonus 的 FindProblem／FindLevelBonusProblem
+    private static IReadOnlyList<JobBonus> ToJobBonuses(
+        string jobId, string label, IReadOnlyList<JobBonusEntry> entries, Func<IReadOnlyList<JobBonus>, JobBonusProblem?> findProblem)
     {
-        GameContentException Problem(int index, string message) => new($"職業 {jobId} 的補正第 {index + 1} 筆{message}");
+        GameContentException Problem(int? index, string message) =>
+            new(index is { } at ? $"職業 {jobId} 的{label}第 {at + 1} 筆{message}" : $"職業 {jobId} 的{label}{message}");
 
         var bonuses = entries.Select((entry, index) =>
         {
@@ -1626,7 +1633,7 @@ public sealed class JsonGameContent : IGameContent
 
             return new JobBonus(Enum.Parse<JobBonusTarget>(entry.Target), Enum.Parse<JobBonusKind>(entry.Kind), (int)entry.Value);
         }).ToList();
-        if (JobBonus.FindProblem(bonuses) is { } problem)
+        if (findProblem(bonuses) is { } problem)
         {
             throw Problem(problem.Index, problem.Message);
         }
@@ -1827,7 +1834,8 @@ public sealed class JsonGameContent : IGameContent
         DamageEntry? Damage,
         IReadOnlyList<JobBonusEntry>? Bonuses,
         IReadOnlyList<int>? ProficiencyLevelCosts,
-        IReadOnlyList<ProficiencyRequirementEntry>? ProficiencyRequirements);
+        IReadOnlyList<ProficiencyRequirementEntry>? ProficiencyRequirements,
+        IReadOnlyList<JobBonusEntry>? ProficiencyLevelBonuses);
 
     private sealed record ProficiencyRequirementEntry(string JobId, int Level);
 

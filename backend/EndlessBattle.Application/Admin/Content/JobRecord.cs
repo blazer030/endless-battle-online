@@ -19,6 +19,9 @@ public sealed record JobRecord : IContentRecord
     // 轉職條件：每筆一個職業與熟練度等級；沒有條件是空清單
     public required IReadOnlyList<JobProficiencyRequirementRecord> ProficiencyRequirements { get; init; }
 
+    // 熟練度 Lv 1～5 各一筆等級獎勵，第 n 筆在 Lv n 生效
+    public IReadOnlyList<JobBonusRecord> ProficiencyLevelBonuses { get; init; } = [];
+
     public required IReadOnlyList<JobStatRequirementRecord> StatRequirements { get; init; }
 
     public required ContentStat MainStat { get; init; }

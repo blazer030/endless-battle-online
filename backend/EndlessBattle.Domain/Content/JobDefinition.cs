@@ -122,4 +122,7 @@ public sealed record JobDefinition(
 
     // 轉職到這個職業的條件；沒有條件是空清單
     public IReadOnlyList<ProficiencyRequirement> ProficiencyRequirements { get; init; } = [];
+
+    // 熟練度 Lv 1～5 各一筆等級獎勵，第 n 筆在 Lv n 生效（規格 job-mastery-rewards）
+    public IReadOnlyList<JobBonus> ProficiencyLevelBonuses { get; init; } = [];
 }
