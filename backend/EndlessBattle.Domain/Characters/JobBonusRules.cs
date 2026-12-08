@@ -9,13 +9,9 @@ public static class JobBonusRules
     public static int Apply(int value, JobBonusTarget target, IReadOnlyList<JobBonus> bonuses)
     {
         var bonus = bonuses.FirstOrDefault(candidate => candidate.Target == target);
-        if (bonus is null)
-        {
-            return value;
-        }
-
-        var adjusted = bonus.Kind == JobBonusKind.Percent ? ApplyPercent(value, bonus.Value) : value + bonus.Value;
-        // 護甲可以是負的（負護甲讓這一擊增傷）；能力與戰鬥值低於 0 當 0
+        var adjusted = bonus is null ? value
+            : bonus.Kind == JobBonusKind.Percent ? ApplyPercent(value, bonus.Value) : value + bonus.Value;
+        // 護甲可以是負的（負護甲讓這一擊增傷）；能力與戰鬥值低於 0 當 0，有沒有那一項補正都一樣
         return IsArmor(target) ? adjusted : Math.Max(0, adjusted);
     }
 

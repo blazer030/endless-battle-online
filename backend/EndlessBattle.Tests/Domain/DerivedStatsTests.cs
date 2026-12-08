@@ -104,6 +104,27 @@ public class DerivedStatsTests
         Assert.Equal(0, DerivedStats.From(Sample, job, heavy).Stats.Spirit);
     }
 
+    // 規格「An adjusted base stat or battle rating below 0 SHALL be 0」：沒有那一項補正也一樣壓到 0，護甲照舊不壓
+    [Fact]
+    public void DerivedStats_StatBelowZeroWithoutBonusIsZero()
+    {
+        var heavy = new EquipmentBonus(StatBonus.Zero with { Agility = -10000, Spirit = -10000 });
+
+        var derived = DerivedStats.From(Sample, TestJobs.Warrior, heavy);
+
+        Assert.Empty(TestJobs.Warrior.Bonuses);
+        Assert.Equal((0, 0), (derived.Stats.Agility, derived.Stats.Spirit));
+    }
+
+    [Theory]
+    [InlineData(JobBonusTarget.Strength, -5, 0)]
+    [InlineData(JobBonusTarget.Hit, -5, 0)]
+    [InlineData(JobBonusTarget.StatusResistance, -1, 0)]
+    [InlineData(JobBonusTarget.PhysicalArmor, -5, -5)]
+    [InlineData(JobBonusTarget.MagicArmor, -5, -5)]
+    public void JobBonus_WithoutThatBonusStillFloorsAllButArmor(JobBonusTarget target, int value, int expected) =>
+        Assert.Equal(expected, JobBonusRules.Apply(value, target, [new(JobBonusTarget.Intelligence, JobBonusKind.Flat, 3)]));
+
     // 規格 Scenario「Another job's bonuses do not apply」：原本是力量 +10% 的職業，轉到沒有補正的職業後力量＝裸點＋裝備
     [Fact]
     public void DerivedStats_UseOnlyTheCurrentJobsBonuses()

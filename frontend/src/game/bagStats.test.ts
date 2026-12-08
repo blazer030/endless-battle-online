@@ -320,6 +320,22 @@ describe("statsWith", () => {
     expect(statsWith(character, heavy, null).spirit).toBe(0)
   })
 
+  // 規格「An adjusted base stat or battle rating below 0 SHALL be 0」：沒有那一項補正也一樣，同後端
+  test("BagStats_StatBelowZeroWithoutBonusIsZero", () => {
+    const character = {
+      ...base,
+      baseStats: { strength: 40, intelligence: 12, agility: 20, spirit: 15 },
+    }
+    const heavy = makeInventory([], {
+      bonus: bonusOf({ agility: -10000, spirit: -10000, defense: -7 }),
+      jobDamage: warriorDamage,
+      jobBonuses: [{ target: "Intelligence", kind: "Flat", value: 3 }],
+    })
+
+    const stats = statsWith(character, heavy, null)
+    expect([stats.agility, stats.spirit, stats.hit, stats.physicalArmor]).toEqual([0, 0, 0, -7])
+  })
+
   test("補給與非裝備不預覽", () => {
     expect(statsWith(base, inventory, { unequip: supply })).toEqual(serverStats)
     expect(statsWith(base, inventory, { equip: supply })).toEqual(serverStats)
