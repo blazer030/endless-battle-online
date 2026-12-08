@@ -34,3 +34,11 @@
 
 - [x] 5.1 [after: 3.1, 3.2, 4.2, 4.5] 實機確認（遊戲 624 與 780 高、後台）：角色頁、背包能力面板、除錯用明細頁（`?debug`）三處數字一致；不帶 `debug` 時能力頁沒有「明細」鈕；沒穿裝備的角色有護甲；戰士的命中明細列出力量與敏捷兩行；改過的技能（至少急影、壓制、獸騎各一個）在技能頁的說明文字與戰鬥紀錄正確；後台職業表單改權重後存檔再開仍在；職業能力對照改輸入會更新。逐格看畫面並截圖放共享筆記資料夾，列出沒看到的狀態。
 - [x] 5.2 [after: 5.1] `./scripts/check.sh` exit code 0；回報：改了刻度的既有測試清單、基準主要變化、11 個技能改後的說明文字、任何與設計文件不同的地方。
+
+## 6. 審查後的修正
+
+- [ ] 6.1 加權和先修掉浮點誤差再進位（需求「Battle ratings come from weighted stats」「Base armor comes from weighted stats」；設計「戰鬥值＝調整後能力乘權重的和，四捨五入一次，再加裝備與補正」）：缺陷修正寫兩條——API 層 `InventoryEndpointsTests` 或 `CharacterEndpointsTests` 一條（戰士調整後力量 41、敏捷 46 的命中是 45）與 `BattleRatingsTests` 的最小重現（12.3＋32.2 → 45；獸師精神 50 的異常狀態抵抗 58；術士力量 10、敏捷 240 的物理護甲 8），兩條一起轉綠；`BattleRatings` 與 `DerivedStats.BaseArmorOf` 共用同一個函式。前端 `bagStats.test.ts` 加同一組（45）。另補規格例子表第三列（力量 15、敏捷 15、權重 0.3／0.7 → 15，不是每項各自進位的 16），後端與前端各一條。
+- [ ] 6.2 [after: 6.1] 補釘住行為的測試（需求「Spirit resists stun, silence and damage over time」「Skill effects apply to the new battle values」「Each part of a strike is rolled between its minimum and maximum」「Skills change battle ratings, not base stats」）：異常狀態抵抗在攻方精神與它的異常狀態抵抗值不同時仍比精神；怪物內容直接填的戰鬥值也被技能改；寵物暴擊傷害維持 150%（物理、魔法都是）；`Battle_PetCriticalIgnoresRatingChanges` 改用 `PhysicalCriticalRating`／對手 `PhysicalCriticalResistanceRating` 並把傷害斷言加回來；兩條先攻測試加上「技能確實生效」的正向斷言。這些預期一開始就通過（守護測試），若有失敗先回報。
+- [ ] 6.3 [after: 6.1] 職業能力對照讀草稿（需求「Job abilities comparison」；設計「平衡報告加職業能力對照」）：先寫 `AdminBalanceEndpointsTests` 兩條（有草稿時用草稿的權重、參數不是整數時回 `{field, message}`），再改；取草稿的方式比照現有平衡報告，計算仍在 Application／Domain。順手修：`JobCodec.ToCriticalDamageRecord` 遇到 `150.0` 不丟例外（與內容載入一致，先寫測試）。
+- [ ] 6.4 [after: 6.2, 6.3] `./scripts/check.sh` exit code 0，並在後台實機確認「改職業草稿的權重 → 職業能力對照的數字跟著變」，截圖。
+
