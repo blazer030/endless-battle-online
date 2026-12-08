@@ -210,8 +210,9 @@ public class BalanceReportServiceTests
         Assert.Equal(warrior.Base, berserker.Base);
     }
 
-    // 規格 Scenario「Reference characters carry the battle ratings」：參考角色不穿裝備，八個值＝敏捷或精神（預設權重）。
-    // 正式內容沒有剛好 25 的地區，造一個建議等級 9 的地區：均衡分配時敏捷、精神都是 25 → 25
+    // 規格 Scenario「Reference characters carry the battle ratings」：參考角色不穿裝備，八個值照職業權重。
+    // 正式內容沒有剛好 25 的地區，造一個建議等級 9 的地區：均衡分配時敏捷、精神都是 25；
+    // 戰士的命中與物理暴擊抵抗＝力量 0.3＋敏捷 0.7（力量 26 加職業補正 10% 是 28.6 → 8.58＋17.5 → 26），其餘六項是敏捷或精神 1
     [Fact]
     public void ReferenceCharacter_HasRatingsOfTheStats()
     {
@@ -222,8 +223,8 @@ public class BalanceReportServiceTests
 
         var reference = BalanceReportService.ReferenceCharacter(content, warrior, place, BalanceStatProfile.Balanced);
 
-        Assert.Equal((25, 25), (reference.Base.Agility, reference.Base.Spirit));
-        Assert.Equal(new BattleRatings(25, 25, 25, 25, 25, 25, 25, 25), DerivedStats.From(reference, warrior, []).Ratings);
+        Assert.Equal((26, 25, 25), (reference.Base.Strength, reference.Base.Agility, reference.Base.Spirit));
+        Assert.Equal(new BattleRatings(26, 25, 25, 25, 26, 25, 25, 25), DerivedStats.From(reference, warrior, []).Ratings);
     }
 
     // 規格 Scenario「A job bonus changes that job's entries only」：草稿裡戰士加力量 +10%，只有戰士的職業對照改變

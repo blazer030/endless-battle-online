@@ -73,21 +73,21 @@ public class OfficialJobStatsTests
             new[] { growth.Strength, growth.Intelligence, growth.Agility, growth.Spirit });
     }
 
-    // job-bonuses 設計「12 個職業的示意數字」：全部是百分比，依表上的順序
+    // job-bonuses 設計「12 個職業的示意數字」去掉 combat-stat-weights 折進權重的戰鬥值補正：全部是百分比，依表上的順序
     public static TheoryData<string, string> Bonuses => new()
     {
         { "job-6", "Strength +10, PhysicalArmor +10" },
-        { "job-7", "Intelligence +10, MagicCritical +10" },
-        { "job-8", "Agility +10, Evasion +10" },
-        { "job-9", "Spirit +10, StatusResistance +10" },
-        { "job-10", "Strength +15, PhysicalCritical +15, Spirit -10" },
-        { "job-11", "Strength +5, PhysicalArmor +20, MagicArmor +10, Evasion -10" },
-        { "job-12", "Intelligence +15, MagicCritical +15, PhysicalArmor -10" },
-        { "job-13", "Intelligence +10, MagicResistance +20, MagicArmor +10" },
-        { "job-14", "Agility +15, PhysicalCritical +20, PhysicalArmor -10" },
-        { "job-15", "Agility +10, Strength +5, Hit +10" },
-        { "job-16", "Spirit +10, Evasion +15, MagicCriticalResistance +10" },
-        { "job-17", "Spirit +10, Strength +5, StatusResistance +15" },
+        { "job-7", "Intelligence +10" },
+        { "job-8", "Agility +10" },
+        { "job-9", "Spirit +10" },
+        { "job-10", "Strength +15, Spirit -10" },
+        { "job-11", "Strength +5, PhysicalArmor +20, MagicArmor +10" },
+        { "job-12", "Intelligence +15, PhysicalArmor -10" },
+        { "job-13", "Intelligence +10, MagicArmor +10" },
+        { "job-14", "Agility +15, PhysicalArmor -10" },
+        { "job-15", "Agility +10, Strength +5" },
+        { "job-16", "Spirit +10" },
+        { "job-17", "Spirit +10, Strength +5" },
     };
 
     [Theory]
@@ -99,6 +99,68 @@ public class OfficialJobStatsTests
         Assert.All(job.Bonuses, bonus => Assert.Equal(JobBonusKind.Percent, bonus.Kind));
         Assert.Equal(bonuses, string.Join(", ", job.Bonuses.Select(bonus => $"{bonus.Target} {bonus.Value:+0;-0}")));
     }
+
+    // combat-stat-weights 設計「暫定的權重表」：只列跟預設不同的戰鬥值，兩種護甲一律列出；S／I／A／P＝力量／智力／敏捷／精神
+    public static TheoryData<string, string> Weights => new()
+    {
+        { "job-6", "hit S0.3 A0.7; physicalCriticalResistance S0.3 A0.7; physicalArmor S0.2; magicArmor P0.1" },
+        { "job-7", "magicCritical I0.4 P0.7; physicalArmor S0.03 A0.03; magicArmor I0.1 P0.1" },
+        { "job-8", "evasion A1.1; physicalArmor A0.12; magicArmor P0.1" },
+        { "job-9", "statusResistance P1.1; physicalArmor S0.03 A0.03; magicArmor P0.2" },
+        { "job-10", "hit S0.3 A0.7; physicalCritical S0.3 A0.85; physicalArmor S0.22; magicArmor P0.1" },
+        { "job-11", "hit S0.3 A0.7; evasion A0.9; physicalCriticalResistance S0.4 A0.6; physicalArmor S0.4; magicArmor P0.3" },
+        { "job-12", "magicCritical I0.5 P0.65; physicalArmor S0.04 A0.04; magicArmor I0.2 P0.1" },
+        { "job-13", "magicResistance I0.3 P0.9; physicalArmor S0.05 A0.05; magicArmor P0.4" },
+        { "job-14", "physicalCritical A1.2; physicalArmor A0.15; magicArmor P0.1" },
+        { "job-15", "hit S0.2 A0.9; physicalArmor S0.15 A0.15; magicArmor P0.15" },
+        { "job-16", "evasion A0.8 P0.35; magicCriticalResistance P1.1; physicalArmor A0.15; magicArmor P0.25" },
+        { "job-17", "hit A0.7 P0.3; statusResistance P1.15; physicalArmor S0.2; magicArmor P0.25" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Weights))]
+    public void CombatWeights_MatchTheDesignTable(string jobId, string weights)
+    {
+        var job = Content.GetJob(jobId).CombatWeights;
+        var fallback = CombatWeights.Default;
+        (string Key, StatWeights Job, StatWeights Default)[] rows =
+        [
+            ("hit", job.Hit, fallback.Hit),
+            ("evasion", job.Evasion, fallback.Evasion),
+            ("physicalCritical", job.PhysicalCritical, fallback.PhysicalCritical),
+            ("magicCritical", job.MagicCritical, fallback.MagicCritical),
+            ("physicalCriticalResistance", job.PhysicalCriticalResistance, fallback.PhysicalCriticalResistance),
+            ("magicCriticalResistance", job.MagicCriticalResistance, fallback.MagicCriticalResistance),
+            ("magicResistance", job.MagicResistance, fallback.MagicResistance),
+            ("statusResistance", job.StatusResistance, fallback.StatusResistance),
+            ("physicalArmor", job.PhysicalArmor, fallback.PhysicalArmor),
+            ("magicArmor", job.MagicArmor, fallback.MagicArmor),
+        ];
+
+        Assert.Equal(weights, string.Join("; ", rows.Where(row => row.Job != row.Default).Select(row => $"{row.Key} {Describe(row.Job)}")));
+    }
+
+    private static string Describe(StatWeights weights) =>
+        string.Join(" ", new[] { ("S", weights.Strength), ("I", weights.Intelligence), ("A", weights.Agility), ("P", weights.Spirit) }
+            .Where(part => part.Item2 > 0)
+            .Select(part => $"{part.Item1}{part.Item2.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+
+    private static readonly JobBonusTarget[] Ratings =
+    [
+        JobBonusTarget.Hit, JobBonusTarget.Evasion, JobBonusTarget.PhysicalCritical, JobBonusTarget.MagicCritical,
+        JobBonusTarget.PhysicalCriticalResistance, JobBonusTarget.MagicCriticalResistance, JobBonusTarget.MagicResistance, JobBonusTarget.StatusResistance,
+    ];
+
+    // 規格 combat-stat-weights「Jobs define combat weights」最後一句：職業補正不以戰鬥值為目標，熟練度獎勵加在戰鬥值的固定值都是 10
+    [Fact]
+    public void NoJobBonusTargetsARating() =>
+        Assert.All(Content.AllJobs, job => Assert.DoesNotContain(job.Bonuses, bonus => Ratings.Contains(bonus.Target)));
+
+    [Fact]
+    public void RatingLevelBonusesAreTen() =>
+        Assert.All(
+            Content.AllJobs.SelectMany(job => job.ProficiencyLevelBonuses).Where(bonus => bonus.Kind == JobBonusKind.Flat && Ratings.Contains(bonus.Target)),
+            bonus => Assert.Equal(10, bonus.Value));
 
     // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」的「The official content」：
     // 每個職業的門檻都是 4,000／6,000／9,000／13,000／18,000；一階沒有條件，二階要 parentId 那個職業 Lv 3
