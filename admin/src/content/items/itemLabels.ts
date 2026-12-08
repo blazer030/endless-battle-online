@@ -59,4 +59,12 @@ export const itemStatLabels: Record<ItemStatKey, string> = {
   magicArmor: "魔法護甲",
   maxHealthPoints: "HP 上限",
   armorPenetration: "穿甲",
+  hit: "命中",
+  evasion: "迴避",
+  physicalCritical: "物理暴擊",
+  magicCritical: "魔法暴擊",
+  physicalCriticalResistance: "物理暴擊抵抗",
+  magicCriticalResistance: "魔法暴擊抵抗",
+  magicResistance: "魔法抵抗",
+  statusResistance: "異常狀態抵抗",
 }

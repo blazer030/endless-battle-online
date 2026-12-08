@@ -55,6 +55,12 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Evasion = entry.Evasion,
         Stability = entry.Stability,
         ArmorPenetration = entry.ArmorPenetration,
+        PhysicalCritical = entry.PhysicalCritical,
+        MagicCritical = entry.MagicCritical,
+        PhysicalCriticalResistance = entry.PhysicalCriticalResistance,
+        MagicCriticalResistance = entry.MagicCriticalResistance,
+        MagicResistance = entry.MagicResistance,
+        StatusResistance = entry.StatusResistance,
         Strength = entry.Strength,
         Intelligence = entry.Intelligence,
         Agility = entry.Agility,
@@ -86,6 +92,12 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Evasion = record.Evasion,
         Stability = record.Stability,
         ArmorPenetration = record.ArmorPenetration,
+        PhysicalCritical = record.PhysicalCritical,
+        MagicCritical = record.MagicCritical,
+        PhysicalCriticalResistance = record.PhysicalCriticalResistance,
+        MagicCriticalResistance = record.MagicCriticalResistance,
+        MagicResistance = record.MagicResistance,
+        StatusResistance = record.StatusResistance,
         Agility = record.Agility,
         Spirit = record.Spirit,
         Element = (int)record.Element,
@@ -153,6 +165,24 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? ArmorPenetration { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? PhysicalCritical { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? MagicCritical { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? PhysicalCriticalResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? MagicCriticalResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? MagicResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? StatusResistance { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? MissionId { get; init; }

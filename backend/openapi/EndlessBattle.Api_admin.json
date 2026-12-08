@@ -1648,6 +1648,86 @@
                 "$ref": "#/components/schemas/ContentRange"
               }
             ]
+          },
+          "hit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
+          "evasion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
+          "physicalCritical": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
+          "magicCritical": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
+          "physicalCriticalResistance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
+          "magicCriticalResistance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
+          "magicResistance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
+          },
+          "statusResistance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContentRange"
+              }
+            ]
           }
         }
       },
@@ -1689,7 +1769,15 @@
           "physicalArmor",
           "magicArmor",
           "maxHealthPoints",
-          "armorPenetration"
+          "armorPenetration",
+          "hit",
+          "evasion",
+          "physicalCritical",
+          "magicCritical",
+          "physicalCriticalResistance",
+          "magicCriticalResistance",
+          "magicResistance",
+          "statusResistance"
         ],
         "type": "object",
         "properties": {
@@ -1730,6 +1818,38 @@
             "format": "int32"
           },
           "armorPenetration": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "evasion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "statusResistance": {
             "type": "integer",
             "format": "int32"
           }
@@ -2149,6 +2269,48 @@
             "format": "int32"
           },
           "armorPenetration": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "physicalCritical": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicCritical": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "physicalCriticalResistance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicCriticalResistance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicResistance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "statusResistance": {
             "type": [
               "null",
               "integer"

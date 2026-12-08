@@ -60,14 +60,36 @@ describe("MonsterFormModal", () => {
     const calls = renderMonsters()
     const dialog = await openEdit()
 
-    for (const label of ["命中", "迴避", "穩定度", "穿甲"]) {
+    for (const label of [
+      "命中",
+      "迴避",
+      "穩定度",
+      "穿甲",
+      "物理暴擊",
+      "魔法暴擊",
+      "物理暴擊抵抗",
+      "魔法暴擊抵抗",
+      "魔法抵抗",
+      "異常狀態抵抗",
+    ]) {
       expect(within(dialog).getByLabelText(label)).toHaveValue("")
     }
     await save(dialog)
 
     await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
     const body = lastBody(calls, "PUT")
-    for (const field of ["hit", "evasion", "stability", "armorPenetration"]) {
+    for (const field of [
+      "hit",
+      "evasion",
+      "stability",
+      "armorPenetration",
+      "physicalCritical",
+      "magicCritical",
+      "physicalCriticalResistance",
+      "magicCriticalResistance",
+      "magicResistance",
+      "statusResistance",
+    ]) {
       expect(field in body).toBe(false)
     }
   })

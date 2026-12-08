@@ -23,6 +23,12 @@ type MonsterVoParams = {
   evasion: number | null
   stability: number | null
   armorPenetration: number | null
+  physicalCritical: number | null
+  magicCritical: number | null
+  physicalCriticalResistance: number | null
+  magicCriticalResistance: number | null
+  magicResistance: number | null
+  statusResistance: number | null
   strength: number
   intelligence: number
   agility: number
@@ -53,6 +59,12 @@ export class MonsterVo {
   readonly evasion: number | null
   readonly stability: number | null
   readonly armorPenetration: number | null
+  readonly physicalCritical: number | null
+  readonly magicCritical: number | null
+  readonly physicalCriticalResistance: number | null
+  readonly magicCriticalResistance: number | null
+  readonly magicResistance: number | null
+  readonly statusResistance: number | null
   readonly strength: number
   readonly intelligence: number
   readonly agility: number
@@ -82,6 +94,12 @@ export class MonsterVo {
     this.evasion = params.evasion
     this.stability = params.stability
     this.armorPenetration = params.armorPenetration
+    this.physicalCritical = params.physicalCritical
+    this.magicCritical = params.magicCritical
+    this.physicalCriticalResistance = params.physicalCriticalResistance
+    this.magicCriticalResistance = params.magicCriticalResistance
+    this.magicResistance = params.magicResistance
+    this.statusResistance = params.statusResistance
     this.strength = params.strength
     this.intelligence = params.intelligence
     this.agility = params.agility

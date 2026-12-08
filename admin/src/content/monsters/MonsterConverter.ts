@@ -37,6 +37,17 @@ export const MonsterConverter = {
       stability: parseOptionalNumber(dto.stability, field("stability")) ?? null,
       armorPenetration:
         parseOptionalNumber(dto.armorPenetration, field("armorPenetration")) ?? null,
+      physicalCritical:
+        parseOptionalNumber(dto.physicalCritical, field("physicalCritical")) ?? null,
+      magicCritical: parseOptionalNumber(dto.magicCritical, field("magicCritical")) ?? null,
+      physicalCriticalResistance:
+        parseOptionalNumber(dto.physicalCriticalResistance, field("physicalCriticalResistance")) ??
+        null,
+      magicCriticalResistance:
+        parseOptionalNumber(dto.magicCriticalResistance, field("magicCriticalResistance")) ?? null,
+      magicResistance: parseOptionalNumber(dto.magicResistance, field("magicResistance")) ?? null,
+      statusResistance:
+        parseOptionalNumber(dto.statusResistance, field("statusResistance")) ?? null,
       strength: parseNumber(dto.strength, field("strength")),
       intelligence: parseNumber(dto.intelligence, field("intelligence")),
       agility: parseNumber(dto.agility, field("agility")),
@@ -82,6 +93,12 @@ export const MonsterConverter = {
       ...optional("evasion", vo.evasion),
       ...optional("stability", vo.stability),
       ...optional("armorPenetration", vo.armorPenetration),
+      ...optional("physicalCritical", vo.physicalCritical),
+      ...optional("magicCritical", vo.magicCritical),
+      ...optional("physicalCriticalResistance", vo.physicalCriticalResistance),
+      ...optional("magicCriticalResistance", vo.magicCriticalResistance),
+      ...optional("magicResistance", vo.magicResistance),
+      ...optional("statusResistance", vo.statusResistance),
       strength: vo.strength,
       intelligence: vo.intelligence,
       agility: vo.agility,

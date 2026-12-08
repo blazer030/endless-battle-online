@@ -46,6 +46,12 @@ const optionalCombatFields: readonly (readonly [
   ["evasion", "迴避", 0],
   ["stability", "穩定度", 1, 100],
   ["armorPenetration", "穿甲", 0, 100],
+  ["physicalCritical", "物理暴擊", 0],
+  ["magicCritical", "魔法暴擊", 0],
+  ["physicalCriticalResistance", "物理暴擊抵抗", 0],
+  ["magicCriticalResistance", "魔法暴擊抵抗", 0],
+  ["magicResistance", "魔法抵抗", 0],
+  ["statusResistance", "異常狀態抵抗", 0],
 ]
 
 function DropList() {

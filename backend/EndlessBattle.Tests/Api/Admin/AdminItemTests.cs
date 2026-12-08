@@ -96,4 +96,46 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.False(status.GetProperty("valid").GetBoolean());
     }
+
+    private static readonly string[] RatingNames =
+        ["hit", "evasion", "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance"];
+
+    // 規格「An item rating bonus round-trips」：加成的異常狀態抵抗 25 存回讀出一樣，草稿只多這一個戰鬥值的鍵
+    [Fact]
+    public async Task AdminItem_RatingBonusRoundTrips()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-sword", CancellationToken);
+        item!["bonus"]!["statusResistance"] = 25;
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/test-sword", item, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-sword", CancellationToken);
+        Assert.Equal(25, (int)saved!["bonus"]!["statusResistance"]!);
+        var draft = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken))!;
+        var bonus = draft["items"]!.AsArray().Single(entry => (string?)entry!["id"] == "test-sword")!["bonus"]!.AsObject();
+        Assert.Equal(["statusResistance"], RatingNames.Where(bonus.ContainsKey));
+        Assert.Equal(25, (int)bonus["statusResistance"]!);
+    }
+
+    // 規格「A negative rating is refused」：加成的命中 −5 不寫草稿，回報 bonus.hit
+    [Fact]
+    public async Task AdminItem_RefusesANegativeRating()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-sword", CancellationToken);
+        item!["bonus"]!["hit"] = -5;
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/test-sword", item, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("bonus.hit", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }

@@ -24,6 +24,14 @@ export const stats = (
   magicArmor: 0,
   maxHealthPoints: 0,
   armorPenetration: 0,
+  hit: 0,
+  evasion: 0,
+  physicalCritical: 0,
+  magicCritical: 0,
+  physicalCriticalResistance: 0,
+  magicCriticalResistance: 0,
+  magicResistance: 0,
+  statusResistance: 0,
   ...overrides,
 })
 
@@ -53,4 +61,5 @@ export const items: ItemDto[] = [
     supplyHitPoints: 50,
   }),
   itemDto({ id: "item-600", name: "鐵礦", category: "Material" }),
+  itemDto({ id: "item-1500", name: "護身符", category: "Accessory", bonus: stats({ agility: 2 }) }),
 ]

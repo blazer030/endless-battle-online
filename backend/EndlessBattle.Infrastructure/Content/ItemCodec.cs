@@ -58,6 +58,14 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Agility = ToRange(refine.Agility, entry.Id),
                 Spirit = ToRange(refine.Spirit, entry.Id),
                 MaxHealthPoints = ToRange(refine.MaxHealthPoints, entry.Id),
+                Hit = ToRange(refine.Hit, entry.Id),
+                Evasion = ToRange(refine.Evasion, entry.Id),
+                PhysicalCritical = ToRange(refine.PhysicalCritical, entry.Id),
+                MagicCritical = ToRange(refine.MagicCritical, entry.Id),
+                PhysicalCriticalResistance = ToRange(refine.PhysicalCriticalResistance, entry.Id),
+                MagicCriticalResistance = ToRange(refine.MagicCriticalResistance, entry.Id),
+                MagicResistance = ToRange(refine.MagicResistance, entry.Id),
+                StatusResistance = ToRange(refine.StatusResistance, entry.Id),
             }
             : null,
         Stone = entry.Stone is { } stone
@@ -120,6 +128,14 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Agility = FromRange(refine.Agility),
                 Spirit = FromRange(refine.Spirit),
                 MaxHealthPoints = FromRange(refine.MaxHealthPoints),
+                Hit = FromRange(refine.Hit),
+                Evasion = FromRange(refine.Evasion),
+                PhysicalCritical = FromRange(refine.PhysicalCritical),
+                MagicCritical = FromRange(refine.MagicCritical),
+                PhysicalCriticalResistance = FromRange(refine.PhysicalCriticalResistance),
+                MagicCriticalResistance = FromRange(refine.MagicCriticalResistance),
+                MagicResistance = FromRange(refine.MagicResistance),
+                StatusResistance = FromRange(refine.StatusResistance),
             }
             : null,
         Stone = record.Stone is { } stone
@@ -162,6 +178,14 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             MagicArmor = stats.MagicArmor ?? 0,
             MaxHealthPoints = stats.MaxHealthPoints ?? 0,
             ArmorPenetration = stats.ArmorPenetration ?? 0,
+            Hit = stats.Hit ?? 0,
+            Evasion = stats.Evasion ?? 0,
+            PhysicalCritical = stats.PhysicalCritical ?? 0,
+            MagicCritical = stats.MagicCritical ?? 0,
+            PhysicalCriticalResistance = stats.PhysicalCriticalResistance ?? 0,
+            MagicCriticalResistance = stats.MagicCriticalResistance ?? 0,
+            MagicResistance = stats.MagicResistance ?? 0,
+            StatusResistance = stats.StatusResistance ?? 0,
         };
 
     private static StatsEntry? ToStatsEntry(ItemStatsRecord? stats) => stats is null
@@ -178,6 +202,14 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
             MagicArmor = OmitZero(stats.MagicArmor),
             MaxHealthPoints = OmitZero(stats.MaxHealthPoints),
             ArmorPenetration = OmitZero(stats.ArmorPenetration),
+            Hit = OmitZero(stats.Hit),
+            Evasion = OmitZero(stats.Evasion),
+            PhysicalCritical = OmitZero(stats.PhysicalCritical),
+            MagicCritical = OmitZero(stats.MagicCritical),
+            PhysicalCriticalResistance = OmitZero(stats.PhysicalCriticalResistance),
+            MagicCriticalResistance = OmitZero(stats.MagicCriticalResistance),
+            MagicResistance = OmitZero(stats.MagicResistance),
+            StatusResistance = OmitZero(stats.StatusResistance),
         };
 
     // 屬性的宣告順序就是檔案的欄位順序
@@ -297,6 +329,29 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? ArmorPenetration { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Hit { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Evasion { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? PhysicalCritical { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? MagicCritical { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? PhysicalCriticalResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? MagicCriticalResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? MagicResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? StatusResistance { get; init; }
     }
 
     private sealed record RequirementEntry
@@ -350,6 +405,29 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? ArmorPenetration { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? Hit { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? Evasion { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? PhysicalCritical { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? MagicCritical { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? PhysicalCriticalResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? MagicCriticalResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? MagicResistance { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int[]? StatusResistance { get; init; }
     }
 
     private sealed record StoneEntry

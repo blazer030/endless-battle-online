@@ -76,7 +76,7 @@ public sealed record ItemRecord : IContentRecord
     public string RecordId => Id;
 }
 
-// 加成與魔石的數值；沒有的能力是 0
+// 加成與魔石的數值；沒有的能力與戰鬥值是 0
 public sealed record ItemStatsRecord
 {
     public required int Strength { get; init; }
@@ -98,6 +98,22 @@ public sealed record ItemStatsRecord
     public required int MaxHealthPoints { get; init; }
 
     public required int ArmorPenetration { get; init; }
+
+    public required int Hit { get; init; }
+
+    public required int Evasion { get; init; }
+
+    public required int PhysicalCritical { get; init; }
+
+    public required int MagicCritical { get; init; }
+
+    public required int PhysicalCriticalResistance { get; init; }
+
+    public required int MagicCriticalResistance { get; init; }
+
+    public required int MagicResistance { get; init; }
+
+    public required int StatusResistance { get; init; }
 }
 
 // 裝備需求只比對這四項；沒有的能力是 0
@@ -149,6 +165,29 @@ public sealed record ItemRefineRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentRange? Spirit { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? Hit { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? Evasion { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? PhysicalCritical { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? MagicCritical { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? PhysicalCriticalResistance { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? MagicCriticalResistance { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? MagicResistance { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ContentRange? StatusResistance { get; init; }
 }
 
 // 隨機的魔石有 minimum 與 maximum，其他有 fixed

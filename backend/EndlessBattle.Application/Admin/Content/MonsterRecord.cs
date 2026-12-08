@@ -23,7 +23,7 @@ public sealed record MonsterRecord : IContentRecord
 
     public required int MagicArmor { get; init; }
 
-    // 命中、迴避、穩定度、穿甲是可選的：內容沒寫時是 null，戰鬥用預設值
+    // 穩定度、穿甲與八個戰鬥值是可選的：內容沒寫時是 null，戰鬥用預設值
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Hit { get; init; }
 
@@ -35,6 +35,24 @@ public sealed record MonsterRecord : IContentRecord
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? ArmorPenetration { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PhysicalCritical { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MagicCritical { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PhysicalCriticalResistance { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MagicCriticalResistance { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MagicResistance { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? StatusResistance { get; init; }
 
     public required int Strength { get; init; }
 

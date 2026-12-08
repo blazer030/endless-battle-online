@@ -15,6 +15,12 @@ export type MonsterFormValues = {
   evasion: number | null
   stability: number | null
   armorPenetration: number | null
+  physicalCritical: number | null
+  magicCritical: number | null
+  physicalCriticalResistance: number | null
+  magicCriticalResistance: number | null
+  magicResistance: number | null
+  statusResistance: number | null
   strength: number
   intelligence: number
   agility: number
@@ -46,6 +52,12 @@ export const blankMonsterValues: MonsterFormValues = {
   evasion: null,
   stability: null,
   armorPenetration: null,
+  physicalCritical: null,
+  magicCritical: null,
+  physicalCriticalResistance: null,
+  magicCriticalResistance: null,
+  magicResistance: null,
+  statusResistance: null,
   strength: 0,
   intelligence: 0,
   agility: 0,
@@ -77,6 +89,12 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
     evasion: monster.evasion,
     stability: monster.stability,
     armorPenetration: monster.armorPenetration,
+    physicalCritical: monster.physicalCritical,
+    magicCritical: monster.magicCritical,
+    physicalCriticalResistance: monster.physicalCriticalResistance,
+    magicCriticalResistance: monster.magicCriticalResistance,
+    magicResistance: monster.magicResistance,
+    statusResistance: monster.statusResistance,
     strength: monster.strength,
     intelligence: monster.intelligence,
     agility: monster.agility,
@@ -107,6 +125,12 @@ const npcCombatValues = {
   evasion: null,
   stability: null,
   armorPenetration: null,
+  physicalCritical: null,
+  magicCritical: null,
+  physicalCriticalResistance: null,
+  magicCriticalResistance: null,
+  magicResistance: null,
+  statusResistance: null,
   strength: 0,
   intelligence: 0,
   agility: 0,

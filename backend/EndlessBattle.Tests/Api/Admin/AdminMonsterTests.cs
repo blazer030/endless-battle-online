@@ -360,4 +360,22 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.Equal((30, 85, 10), ((int)saved["hit"]!, (int)saved["stability"]!, (int)saved["armorPenetration"]!));
         Assert.False(saved.ContainsKey("evasion"));
     }
+
+    // 規格「A negative rating is refused」：怪物的魔法抵抗 −1 不寫草稿，回報 magicResistance
+    [Fact]
+    public async Task AdminMonster_RefusesANegativeRating()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "test-sprite");
+        monster["magicResistance"] = -1;
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("magicResistance", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }

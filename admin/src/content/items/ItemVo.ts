@@ -59,6 +59,14 @@ export const itemStatKeys = [
   "magicArmor",
   "maxHealthPoints",
   "armorPenetration",
+  "hit",
+  "evasion",
+  "physicalCritical",
+  "magicCritical",
+  "physicalCriticalResistance",
+  "magicCriticalResistance",
+  "magicResistance",
+  "statusResistance",
 ] as const
 export type ItemStatKey = (typeof itemStatKeys)[number]
 
@@ -80,6 +88,14 @@ export const itemRefineKeys = [
   "intelligence",
   "agility",
   "spirit",
+  "hit",
+  "evasion",
+  "physicalCritical",
+  "magicCritical",
+  "physicalCriticalResistance",
+  "magicCriticalResistance",
+  "magicResistance",
+  "statusResistance",
 ] as const
 export type ItemRefineKey = (typeof itemRefineKeys)[number]
 

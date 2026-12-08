@@ -1361,6 +1361,14 @@ export interface components {
             intelligence?: null | components["schemas"]["ContentRange"];
             agility?: null | components["schemas"]["ContentRange"];
             spirit?: null | components["schemas"]["ContentRange"];
+            hit?: null | components["schemas"]["ContentRange"];
+            evasion?: null | components["schemas"]["ContentRange"];
+            physicalCritical?: null | components["schemas"]["ContentRange"];
+            magicCritical?: null | components["schemas"]["ContentRange"];
+            physicalCriticalResistance?: null | components["schemas"]["ContentRange"];
+            magicCriticalResistance?: null | components["schemas"]["ContentRange"];
+            magicResistance?: null | components["schemas"]["ContentRange"];
+            statusResistance?: null | components["schemas"]["ContentRange"];
         };
         ItemRequirementRecord: {
             /** Format: int32 */
@@ -1393,6 +1401,22 @@ export interface components {
             maxHealthPoints: number;
             /** Format: int32 */
             armorPenetration: number;
+            /** Format: int32 */
+            hit: number;
+            /** Format: int32 */
+            evasion: number;
+            /** Format: int32 */
+            physicalCritical: number;
+            /** Format: int32 */
+            magicCritical: number;
+            /** Format: int32 */
+            physicalCriticalResistance: number;
+            /** Format: int32 */
+            magicCriticalResistance: number;
+            /** Format: int32 */
+            magicResistance: number;
+            /** Format: int32 */
+            statusResistance: number;
         };
         ItemStoneRecord: {
             random: boolean;
@@ -1513,6 +1537,18 @@ export interface components {
             stability?: null | number;
             /** Format: int32 */
             armorPenetration?: null | number;
+            /** Format: int32 */
+            physicalCritical?: null | number;
+            /** Format: int32 */
+            magicCritical?: null | number;
+            /** Format: int32 */
+            physicalCriticalResistance?: null | number;
+            /** Format: int32 */
+            magicCriticalResistance?: null | number;
+            /** Format: int32 */
+            magicResistance?: null | number;
+            /** Format: int32 */
+            statusResistance?: null | number;
             /** Format: int32 */
             strength: number;
             /** Format: int32 */

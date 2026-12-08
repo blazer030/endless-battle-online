@@ -104,6 +104,17 @@ describe("ItemFormModal equipment", () => {
     )
   })
 
+  // 規格「Give an item a rating bonus」
+  it("gives an accessory a rating bonus and keeps the other bonuses", async () => {
+    const calls = renderItemPage()
+    const dialog = await openItemEdit("item-1500")
+
+    await setNumber(dialog, "加成 異常狀態抵抗", "25")
+    await saveItem(dialog, calls, "PUT")
+
+    expect(lastItemBody(calls, "PUT").bonus).toEqual(stats({ agility: 2, statusResistance: 25 }))
+  })
+
   it("edits a stat bonus and leaves the other stats unchanged", async () => {
     const calls = renderItemPage()
     const dialog = await openItemEdit()
