@@ -9,6 +9,26 @@
 - 能力條件（裝備需求、轉職的能力條件）一律看最後的能力值；轉職只在轉的當下檢查。
 - 奧義：Lv 5 自動學會、不花技能點、沒有等級，要裝進現有技能欄才生效，轉職後也能裝；先用現有技能效果做。
 
+## Design Source
+
+- Source：EBO 新比例畫面（claude.ai 成品 Y1nSuzweihhZm9NQEbZSts）v135（id 1796745788-2736），板子 CharacterFit 與 AdventureFit；EBO-design 2026-12-08～09 出稿。使用者確認了 v133（職業詳情、技能頁、冒險頁）與 v134（能力明細），並要求把傷害放進明細（v135 的傷害帳目沿用 v134 的樣式，使用者尚未單獨回覆這一塊）。
+- Cache：`.spectra/design-cache/job-mastery-rewards/CharacterFit.dc.html`、`AdventureFit.dc.html`，數值表全文在同一資料夾的 `design-job-mastery-rewards-v135.md`（§1 職業詳情、§2 能力明細、§2b 傷害明細、§3 技能頁、§4 冒險頁）。實作以這份數值表與板子為準；下表只列最常用的。
+- 板子上的色碼是設計稿的值；程式裡一律用 `frontend/src/ui/theme.css` 的變數（既有的職業頁變數優先，缺的才新增），不寫死色碼。
+
+| 位置 | 值 |
+| --- | --- |
+| 熟練度獎勵五格卡 | 同「成長與補正」的深色金框卡；寬 362、內距 8 8 9；五欄等寬 67.6、欄距 2；卡高 80（有名稱折兩行時 94） |
+| 每格 | 「Lv N」Cinzel 11／700；名稱 11px 行高 14（超過四個字折成四＋二）；值 Cinzel 14，貼底；格子 padding 5 0 6、圓角 4 |
+| 已達到的格子 | 底 rgba(240,207,138,.13)、內框 1px rgba(240,207,138,.4)；Lv #FFE3A0、名稱 #D9C29A、值 700 #A8E6B0（負值 #FFA898） |
+| 沒達到的格子 | 無底框；Lv 與名稱 #9A8768、值 400 #B0A080 |
+| 奧義卡 | 上距 8；同職業技能卡但不能展開；圓章 48 加金圈 box-shadow 0 0 0 2px #E8B860, 0 0 8px rgba(240,190,90,.55)；卡高被動 161、主動 197 |
+| 「奧義」章 | Noto Serif TC 11px／900、字距 .12em、#4A2C0C；底 linear-gradient(180deg,#FFEDB8,#E2B462)、外框 0 0 0 1px rgba(110,64,16,.55)、圓角 3、高 17、左右 6 |
+| 奧義未習得 | 第二行「未習得・熟練度 Lv Max」；圓章 filter grayscale(.9) brightness(.75)、金圈 rgba(232,184,96,.4)、無光暈 |
+| 「明細」鈕 | 52×24、圓角 12、padding 0 4 0 9；Noto Sans TC 12px／500、字距 .08em、#5A3E20；底 rgba(255,248,230,.6)、內框 1px rgba(90,60,30,.45) |
+| 明細頁 | 同職業列表從右滑入 0.35 秒、同一張和紙底；padding 60 16 32；整頁捲 |
+| 明細列 | 高 40、下框 1px dashed rgba(90,60,30,.3)；名稱 Noto Sans TC 14／500 #3A2410；結果 Cinzel 17／700 tabular-nums；⌄ 圓鈕 22、間距 8；展開 .25 秒 |
+| 帳目框 | margin 0 20 10 10、padding 4 10 5、圓角 4、底 rgba(255,248,230,.55)、內框 1px rgba(90,60,30,.3)；每行 padding 3 0，項目 13px #6A5030，值 Cinzel 14 #3A2410；小計與結果行上框 1px rgba(90,60,30,.4)；結果 Cinzel 15／700 |
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -22,7 +42,8 @@
 
 - 第三段（轉職回 1 等、保留能力、經驗公式）。
 - 新的技能效果種類、技能欄數量、平衡報告、怪物、建角介紹冊。
-- 畫面的視覺數值：等 EBO-design 的稿，之後用 ingest 補 Design Source、`character-screen` 規格差異與畫面任務的細節。
+- 練滿那一刻的提示（離線摘要或戰報加一行）：這次不做。
+- 職業不打的那種傷害在能力頁維持顯示 0。
 
 ## Decisions
 
@@ -67,6 +88,14 @@
 
 主動奧義的發動機率、SP 消耗、冷卻與追加傷害的倍率，實作時比照該職業最高階主動技能滿級那一列填（寫進內容後列在回報裡），屬暫定數值。奧義的技能 id 用 `skills.json` 還沒用到的編號（實作時先確認，建議 `skill-601`～`skill-612`）。
 
+### 能力頁只顯示總數，明細另開一頁並由專屬 API 提供
+
+使用者 2026-12-08：「能力值那邊就直接看到總數就好／可以在能力值那邊多個頁面看目前能力是怎麼加總出來的，也比較好確認公式有沒有問題」，2026-12-09 要傷害也放進去。因此不在 `GET /api/characters/me` 加等級獎勵合計（原本的 `proficiencyBonuses` 取消），改成新的 `GET /api/characters/me/stat-breakdown`，打開明細頁時才取。明細的每個中間值都由 Domain 的同一套計算產生（跟 `DerivedStats` 共用，不另寫一份算式），前端只排版、不重算——這樣畫面才能拿來對公式。戰鬥值「看敏捷還是精神」由 API 給（`fromStat`），前端不放對照表。
+
+### 畫面叫「熟練度獎勵」
+
+EBO-design 提出、主 session 採用：畫面文字用「熟練度獎勵」，避免跟角色等級搞混。程式與內容欄位維持 `proficiencyLevelBonuses`。
+
 ### 平衡報告不套等級獎勵
 
 參考角色沒有熟練度紀錄，等級獎勵是空的、技能欄不帶奧義，報告與基準數字不變。使用者 2026-12-08：之後要能自己選擇套用哪些等級獎勵，連同報告畫面的重新設計另開變更。
@@ -77,13 +106,13 @@
 - **Interface / data shape**：
   - `jobs.json` 每個職業：`proficiencyLevelBonuses`（五筆 `{target, kind, value}`，必填）、`masterySkillId`（字串或不填）。
   - `GET /api/jobs` 每個職業加 `proficiencyLevelBonuses`：`[{level, target, kind, value, reached}]`；`masterySkill`：`{id, name, slotType, timing, description, icon, rows, mastered}` 或 null。
-  - `GET /api/characters/me` 加 `proficiencyBonuses`：`[{target, kind, value}]`，同一個目標與種類合計成一筆，沒有就空清單。
+  - `GET /api/characters/me/stat-breakdown`：`values`（14 筆，各有 `target`、`fromStat`、`base`、`equipment`、`jobFlat`、`proficiencyFlat`、`jobPercent`、`proficiencyPercent`、`value`）、`physicalDamage` 與 `magicDamage`（各為 null 或 `terms`［`stat`、`value`、`weight`］、`baseDamage`、`multiplier`、`equipmentAttack`、`maximum`、`stability`、`minimum`）。
   - 技能總覽（`GET /api/skills`、`POST /api/skills/learn` 的回應）：`jobs` 裡已練滿的職業，其 `skills` 最後多一筆奧義（`level` 1、`maxLevel` 1、`next` null、`mastery` true）；一般技能的 `mastery` 是 false。
   - `POST /api/skills/learn` 對奧義技能回 400 `WRONG_JOB`（沒有職業教它）。
   - 後台職業紀錄：`proficiencyLevelBonuses`、`masterySkillId`。
 - **Failure modes**：內容載入時，等級獎勵不是五筆、目標或種類不認得、值是 0、百分比低於 −100；`masterySkillId` 指到不存在的技能、該技能不只一級、有金幣或技能點花費、出現在 `job-skills.json`、被兩個職業指到——都拒絕載入並指出職業 id；後台存檔同樣檢查，回 400 與欄位名。
 - **Acceptance criteria**：規格的例子都有對應的測試；`./scripts/check.sh` exit 0；沒有任何等級獎勵的角色，數值與變更前相同（既有測試不改斷言就通過）。
-- **Out of scope**：見 Non-Goals。畫面任務在設計稿確認前不動工。
+- **Out of scope**：見 Non-Goals。
 
 ## Risks / Trade-offs
 

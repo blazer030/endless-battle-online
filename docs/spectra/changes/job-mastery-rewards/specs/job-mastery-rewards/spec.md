@@ -82,7 +82,7 @@ A character SHALL have mastered a job's mastery skill exactly when its proficien
 
 ### Requirement: APIs report level bonuses and mastery skills
 
-`GET /api/jobs` SHALL carry for every job `proficiencyLevelBonuses`, five entries in level order each with `level` (1 to 5), `target`, `kind`, `value` and `reached` (whether the character's proficiency level in that job is at least `level`), and `masterySkill`: null when the job has none, otherwise `id`, `name`, `slotType`, `timing`, `description`, `icon`, `rows` (the detail rows of its single level, in the same form as a skill's level rows) and `mastered`. `GET /api/characters/me` SHALL carry `proficiencyBonuses`: the character's reached level bonuses over all jobs, summed into one entry per `target` and `kind` with `value`, in the order of the 14 targets and `Flat` before `Percent`; an empty list when there are none. The stats, battle ratings, damage and armor that `GET /api/characters/me` and every other character response report SHALL include the reached level bonuses.
+`GET /api/jobs` SHALL carry for every job `proficiencyLevelBonuses`, five entries in level order each with `level` (1 to 5), `target`, `kind`, `value` and `reached` (whether the character's proficiency level in that job is at least `level`), and `masterySkill`: null when the job has none, otherwise `id`, `name`, `slotType`, `timing`, `description`, `icon`, `rows` (the detail rows of its single level, in the same form as a skill's level rows) and `mastered`. The stats, battle ratings, damage and armor that `GET /api/characters/me` and every other character response report SHALL include the reached level bonuses.
 
 #### Scenario: Job list for a character at level 2
 
@@ -90,13 +90,41 @@ A character SHALL have mastered a job's mastery skill exactly when its proficien
 - **WHEN** the client requests `GET /api/jobs`
 - **THEN** the 戰士 entry's `proficiencyLevelBonuses` has `reached` true for levels 1 and 2 and false for levels 3 to 5, and its `masterySkill.mastered` is false
 
-#### Scenario: Character totals
+#### Scenario: Character values include reached level bonuses
 
-- **GIVEN** a character with 戰士 level 5 (five × `Strength` `Flat` 10) and 騎士 level 1 (`PhysicalArmor` `Percent` 2)
+- **GIVEN** a 術士 with 戰士 proficiency level 3, where each 戰士 level bonus is `Strength` `Flat` 10
 - **WHEN** the client requests `GET /api/characters/me`
-- **THEN** `proficiencyBonuses` is `Strength` `Flat` 50 followed by `PhysicalArmor` `Percent` 2
+- **THEN** its strength is 30 higher than that of the same character with no 戰士 proficiency
 
-#### Scenario: No level reached
+### Requirement: Stat breakdown reports how every value is built
 
-- **WHEN** a new character requests `GET /api/characters/me`
-- **THEN** `proficiencyBonuses` is an empty list
+`GET /api/characters/me/stat-breakdown` SHALL require a signed-in account with a character and SHALL return how the character's current values are built, produced by the same computation that produces the character's values. `values` SHALL have 14 entries in the order strength, intelligence, agility, spirit, hit, evasion, physical critical, magic critical, physical critical resistance, magic critical resistance, magic resistance, status resistance, physical armor, magic armor. Each entry SHALL carry `target`; `fromStat` (null for a base stat and for armor, `agility` or `spirit` for a battle rating); `base` (the character's own stat for a base stat, the adjusted agility or spirit × the rating coefficient for a battle rating, 0 for armor); `equipment` (the active equipment's bonus to that value, or its armor); `jobFlat` and `jobPercent` (the current job's bonus for that target, 0 when it has none of that kind); `proficiencyFlat` and `proficiencyPercent` (the sums of the reached level bonuses for that target); and `value`, which SHALL equal the value the character response reports. `physicalDamage` and `magicDamage` SHALL each be null when the job makes no strike of that kind, and otherwise carry `terms` (one entry per base stat whose job weight is not 0, in the order strength, intelligence, agility, spirit, each with `stat`, the adjusted `value` and `weight`), `baseDamage` (the unrounded sum of value × weight), `multiplier`, `equipmentAttack` (the active equipment's physical or magic attack), `maximum`, `stability` and `minimum`, where `maximum` and `minimum` SHALL equal the damage range the character's battles use.
+
+#### Scenario: A base stat with every kind of contribution
+
+- **GIVEN** a character with own strength 340, active equipment giving strength 21, reached level bonuses `Strength` `Flat` 30, and a current job with `Strength` `Percent` 10
+- **WHEN** the client requests the stat breakdown
+- **THEN** the strength entry has `base` 340, `equipment` 21, `jobFlat` 0, `proficiencyFlat` 30, `jobPercent` 10, `proficiencyPercent` 0 and `value` 430 (391 × 1.1 = 430.1)
+
+#### Scenario: A battle rating names the stat it comes from
+
+- **GIVEN** the same character with adjusted agility 171, no equipment bonus to hit and no bonus on hit
+- **WHEN** the client requests the stat breakdown
+- **THEN** the hit entry has `fromStat` `agility`, `base` 1710 and `value` 1710
+
+##### Example: damage of a physical job
+
+- **GIVEN** a job with damage weights strength 1.2 and agility 0.4, physical multiplier 1, magic multiplier 0 and stability 75; a character with adjusted strength 430 and agility 171 whose active equipment has physical attack 30
+- **WHEN** the client requests the stat breakdown
+- **THEN** `physicalDamage` has `terms` strength 430 × 1.2 and agility 171 × 0.4, `baseDamage` 584.4, `multiplier` 1, `equipmentAttack` 30, `maximum` 760 (584.4 × 1.3 = 759.72), `stability` 75 and `minimum` 570, and `magicDamage` is null
+
+##### Example: damage of a job that strikes both ways
+
+- **GIVEN** a job with damage weights spirit 1.1 and agility 0.6, physical multiplier 0.3, magic multiplier 0.7 and stability 70; a character with adjusted spirit 385 and agility 270 whose active equipment has physical attack 20 and magic attack 35
+- **WHEN** the client requests the stat breakdown
+- **THEN** `baseDamage` is 585.5 in both; `physicalDamage` has `maximum` 211 (585.5 × 0.3 × 1.2 = 210.78) and `minimum` 148; `magicDamage` has `maximum` 553 (585.5 × 0.7 × 1.35 = 553.30) and `minimum` 387
+
+#### Scenario: No character
+
+- **WHEN** an account without a character requests the stat breakdown
+- **THEN** the API responds the same way `GET /api/characters/me` does for an account without a character
