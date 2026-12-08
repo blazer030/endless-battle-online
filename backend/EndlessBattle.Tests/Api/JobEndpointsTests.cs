@@ -341,6 +341,79 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
             after.GetProperty("stats").GetProperty("strength").GetInt32());
     }
 
+    // 規格 job-change「Equipment and level bonuses count toward a stat requirement」：測試狂戰士要戰士 Lv 3、力量 60。
+    // 自己力量 26＋戰士 Lv 3 的等級獎勵 30＝56，再戴上力量 +50 的戒指＝106；不戴戒指就只有 56
+    private async Task<(HttpClient Client, long CharacterId, long Ring)> CreateStrongWarriorAsync(EndlessBattleApiFactory factory, bool wearRing)
+    {
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 19_000);
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.BaseStr, 26), CancellationToken);
+        var ring = await new InventoryRepository(context, TestGameContent.Instance).AddAsync(characterId, TestItems.Entry(0, "test-power-ring", 1), CancellationToken);
+        if (wearRing)
+        {
+            (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = ring }, CancellationToken)).EnsureSuccessStatusCode();
+        }
+
+        return (client, characterId, ring);
+    }
+
+    [Fact]
+    public async Task ChangeJob_EquipmentAndLevelBonusesCountTowardStats()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _, _) = await CreateStrongWarriorAsync(factory, wearRing: true);
+
+        var response = await ChangeAsync(client, "berserker");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    // 同一需求「Below the requirement without the ring」
+    [Fact]
+    public async Task ChangeJob_BelowWithoutTheRing()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _, _) = await CreateStrongWarriorAsync(factory, wearRing: false);
+
+        var response = await ChangeAsync(client, "berserker");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["STAT_TOO_LOW:strength"], await response.ReadReasonsAsync());
+    }
+
+    // 同一需求「Stats fall after the change」：轉成狂戰士後卸下戒指，力量掉回 56，仍是狂戰士
+    [Fact]
+    public async Task ChangeJob_StaysAfterStatsFall()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _, _) = await CreateStrongWarriorAsync(factory, wearRing: true);
+        (await ChangeAsync(client, "berserker")).EnsureSuccessStatusCode();
+
+        (await client.PostAsJsonAsync("/api/inventory/unequip", new { slot = "Accessory" }, CancellationToken)).EnsureSuccessStatusCode();
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal("berserker", me.GetProperty("jobId").GetString());
+        Assert.Equal(56, me.GetProperty("stats").GetProperty("strength").GetInt32());
+    }
+
+    // 職業清單的 statRequirements[].met 與 eligible 跟轉職用同一個數字：戴戒指時力量條件達成、能轉
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Jobs_StatRequirementsUseTheAdjustedStats(bool wearRing)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _, _) = await CreateStrongWarriorAsync(factory, wearRing);
+
+        var berserker = (await JobsByIdAsync(client))["berserker"];
+
+        var strength = Assert.Single(berserker.GetProperty("statRequirements").EnumerateArray());
+        Assert.Equal(wearRing, strength.GetProperty("met").GetBoolean());
+        Assert.Equal(wearRing, berserker.GetProperty("eligible").GetBoolean());
+    }
+
     // 規格「Requirements with the character's levels」：戰士 Lv 2 時，狂戰士的條件是戰士 Lv 3、目前 2、沒達成；戰士沒有條件
     [Fact]
     public async Task Jobs_RequirementsCarryTheCharactersLevels()

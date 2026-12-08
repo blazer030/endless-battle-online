@@ -7,6 +7,7 @@ using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Jobs;
+using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Application.Jobs;
@@ -66,12 +67,13 @@ public sealed class JobService(
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var rows = await proficiencies.ListAsync(character.Id, cancellationToken);
+        var adjusted = await AdjustedStatsAsync(character, rows, cancellationToken);
         var levels = (await skillBook.ListAsync(character.Id, cancellationToken))
             .ToDictionary(learned => learned.SkillId, learned => learned.Level, StringComparer.Ordinal);
 
         return content.AllJobs.Select(job =>
         {
-            var check = JobChange.Evaluate(character, job, rows, content.GetJob);
+            var check = JobChange.Evaluate(character, adjusted, job, rows, content.GetJob);
             var own = rows.FirstOrDefault(row => row.JobId == job.Id)?.Proficiency ?? 0;
             return new JobOption(
                 job.Id,
@@ -119,7 +121,7 @@ public sealed class JobService(
                 ?? throw new InputValidationException("找不到職業", [ErrorCodes.JobUnknown]);
             var rows = await proficiencies.ListAsync(character.Id, cancellationToken);
 
-            var check = JobChange.Evaluate(character, target, rows, content.GetJob);
+            var check = JobChange.Evaluate(character, await AdjustedStatsAsync(character, rows, cancellationToken), target, rows, content.GetJob);
             if (!check.Eligible)
             {
                 throw new InputValidationException("轉職條件不符", check.Reasons);
@@ -131,6 +133,14 @@ public sealed class JobService(
             var updated = await characters.UpdateAsync(Vitals.CapHealthPoints(changed, DerivedStats.MaxHealthPointsOf(changed, bonus)), cancellationToken);
             return new CharacterProfile(updated, rows, bonus);
         }, cancellationToken);
+
+    // 轉職的能力條件看調整後的能力：裸點＋有效裝備＋已達到的等級獎勵，再套現職補正（規格 job-change）
+    private async Task<BaseStats> AdjustedStatsAsync(Character character, IReadOnlyList<JobProficiency> rows, CancellationToken cancellationToken)
+    {
+        var levelBonuses = ReachedLevelBonuses.Of(rows, content.GetJob);
+        var bonus = await equipment.LoadBonusAsync(character, levelBonuses, content, cancellationToken);
+        return DerivedStats.From(character, content.GetJob(character.JobId), levelBonuses, bonus).Stats;
+    }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>
         await characters.FindByAccountAsync(accountId, cancellationToken) ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);

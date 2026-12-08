@@ -25,9 +25,10 @@ public sealed record JobChangeCheck(bool Current, IReadOnlyList<ProficiencyRequi
 
 public static class JobChange
 {
+    // adjustedStats 是角色調整後的四項能力（DerivedStats.Stats：裸點＋有效裝備＋已達到的等級獎勵，再套現職補正）。
     // jobOf 查條件裡的職業（取它的等級門檻）；內容載入時已確認條件的職業都存在
     public static JobChangeCheck Evaluate(
-        Character character, JobDefinition target, IReadOnlyList<JobProficiency> proficiency, Func<string, JobDefinition> jobOf)
+        Character character, BaseStats adjustedStats, JobDefinition target, IReadOnlyList<JobProficiency> proficiency, Func<string, JobDefinition> jobOf)
     {
         long PointsOf(string jobId) => proficiency.FirstOrDefault(row => row.JobId == jobId)?.Proficiency ?? 0;
 
@@ -39,9 +40,9 @@ public static class JobChange
             })
             .ToList();
 
-        // 與 WOG 一致：比的是未含加成的 Base 能力值
+        // 比調整後的能力值（規格 job-change）；只在要求轉職的當下檢查，之後能力掉下來也不會被轉回
         var stats = target.StatRequirements
-            .Select(requirement => new StatCheck(requirement.Stat, requirement.Minimum, character.Base.Of(requirement.Stat) >= requirement.Minimum))
+            .Select(requirement => new StatCheck(requirement.Stat, requirement.Minimum, adjustedStats.Of(requirement.Stat) >= requirement.Minimum))
             .ToList();
 
         return new JobChangeCheck(character.JobId == target.Id, requirements, stats);

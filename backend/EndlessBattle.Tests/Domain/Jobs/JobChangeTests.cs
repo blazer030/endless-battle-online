@@ -46,8 +46,9 @@ public class JobChangeTests
     private static Character Character(string jobId = "job-6", int level = 1, int str = 12) =>
         TestCharacters.Default(1, "測試者", 1, 1, Now) with { JobId = jobId, Level = level, Base = new BaseStats(str, 12, 12, 10) };
 
+    // 沒有裝備、沒有補正與等級獎勵時，調整後的能力就是 Base
     private static JobChangeCheck Evaluate(Character character, JobDefinition target, params JobProficiency[] proficiency) =>
-        JobChange.Evaluate(character, target, proficiency, JobOf);
+        JobChange.Evaluate(character, character.Base, target, proficiency, JobOf);
 
     [Fact]
     public void Evaluate_TierOne_AlwaysEligible()
@@ -147,6 +148,21 @@ public class JobChangeTests
 
         Assert.Equal([$"STAT_TOO_LOW:{code}"], Evaluate(character, target).Reasons);
         Assert.True(Evaluate(character, target with { StatRequirements = [new StatRequirement(stat, minimum - 1)] }).Eligible);
+    }
+
+    // 規格 job-change「Job change conditions」：能力條件比調整後的能力（裝備、等級獎勵與補正都算），不是 Base；自己 46、調整後 61 過 60
+    [Theory]
+    [InlineData(61, true)]
+    [InlineData(56, false)]
+    public void Evaluate_ComparesTheAdjustedStats(int adjustedStrength, bool eligible)
+    {
+        var target = Thief with { Id = "strong", StatRequirements = [new StatRequirement(BaseStat.Strength, 60)] };
+        var character = Character(str: 46);
+
+        var check = JobChange.Evaluate(character, character.Base with { Strength = adjustedStrength }, target, [], JobOf);
+
+        Assert.Equal(eligible, check.Eligible);
+        Assert.Equal([new StatCheck(BaseStat.Strength, 60, eligible)], check.Stats);
     }
 
     [Fact]
