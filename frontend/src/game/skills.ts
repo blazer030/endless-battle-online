@@ -41,7 +41,6 @@ export const clearSlot = (drafts: SlotDraft[], slot: SlotNumber) =>
 export const toSlotCommands = (drafts: SlotDraft[]): SkillSlotCommand[] =>
   drafts.flatMap(({ slot, skillId }) => (skillId === null ? [] : [{ slot, skillId }]))
 
-// 鏡射後端 SkillLoadout.Validate：代碼與順序相同，送出前就能顯示原因
 // 能放進欄位的技能：總覽的技能清單，加上 jobs 裡已會的奧義（奧義只列在所屬職業底下）
 type SlottableSkill = {
   readonly name: string
@@ -77,6 +76,7 @@ const slottableSkill = (
   }
 }
 
+// 鏡射後端 SkillLoadout.Validate：代碼與順序相同，送出前就能顯示原因
 export const validateLoadout = (drafts: SlotDraft[], overview: SkillOverviewVo): string[] => {
   const reasons: string[] = []
   const seenSlots = new Set<number>()
