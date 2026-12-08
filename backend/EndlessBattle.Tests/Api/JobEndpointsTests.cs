@@ -306,6 +306,20 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, warrior.GetProperty("proficiencyForNextLevel").ValueKind);
     }
 
+    // 規格 job-proficiency-levels：超過合計的舊存檔在角色資料裡也讀成合計
+    [Fact]
+    public async Task Me_ProficiencyAboveTheSumReadsAsTheSum()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 62_000);
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        var warrior = Assert.Single(me.GetProperty("jobProficiency").EnumerateArray());
+        Assert.Equal(50_000, warrior.GetProperty("proficiency").GetInt64());
+    }
+
     // 規格「Requirements with the character's levels」：戰士 Lv 2 時，狂戰士的條件是戰士 Lv 3、目前 2、沒達成；戰士沒有條件
     [Fact]
     public async Task Jobs_RequirementsCarryTheCharactersLevels()

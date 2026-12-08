@@ -7,6 +7,7 @@ using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Items;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
+using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Progression;
 
 namespace EndlessBattle.Api.Endpoints;
@@ -105,7 +106,9 @@ public static class CharacterEndpoints
             character.SubPlace,
             place.SubPlaces.FirstOrDefault(subPlace => subPlace.Index == character.SubPlace)?.Name,
             content.GetArea(place.AreaId).Name,
-            jobProficiency.Select(row => new JobProficiencyResponse(row.JobId, row.Proficiency, row.SkillPoints)).ToList(),
+            // 超過合計的舊存檔讀成合計（規格 job-proficiency-levels）
+            jobProficiency.Select(row => new JobProficiencyResponse(
+                row.JobId, ProficiencyLevel.Of(row.Proficiency, content.GetJob(row.JobId).ProficiencyLevelCosts).Points, row.SkillPoints)).ToList(),
             new AdventureSettingsResponse(
                 character.Settings.PotionHealthPointsPercent,
                 character.Settings.PotionManaPointsPercent,
