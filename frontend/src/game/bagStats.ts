@@ -133,3 +133,33 @@ export const statChanges = (
       next[key] > current[key] ? "up" : next[key] < current[key] ? "down" : "same",
     ]),
   ) as Record<keyof CharacterStats, StatChange>
+
+// 背包能力面板的兩頁：能力頁是四項能力與 HP、SP 上限，其他都在戰鬥頁
+export type StatsTab = "abilities" | "combat"
+
+const abilityTabStats: readonly (keyof CharacterStats)[] = [
+  "strength",
+  "intelligence",
+  "agility",
+  "spirit",
+  "maxHealthPoints",
+  "maxManaPoints",
+]
+
+export const statsTabOf = (key: keyof CharacterStats): StatsTab =>
+  abilityTabStats.includes(key) ? "abilities" : "combat"
+
+export type TabMark = { readonly up: boolean; readonly down: boolean }
+
+// 預覽時每一頁有沒有變多、變少的值；沒有預覽時都沒有
+export const tabMarks = (
+  changes: Record<keyof CharacterStats, StatChange> | null,
+): Record<StatsTab, TabMark> => {
+  const entries =
+    changes === null ? [] : (Object.entries(changes) as [keyof CharacterStats, StatChange][])
+  const markOf = (tab: StatsTab): TabMark => {
+    const inTab = entries.filter(([key]) => statsTabOf(key) === tab).map(([, change]) => change)
+    return { up: inTab.includes("up"), down: inTab.includes("down") }
+  }
+  return { abilities: markOf("abilities"), combat: markOf("combat") }
+}

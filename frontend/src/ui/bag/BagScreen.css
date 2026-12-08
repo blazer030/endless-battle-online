@@ -322,8 +322,7 @@
   text-overflow: ellipsis;
 }
 
-/* 能力面板：半透明黑底，兩欄 */
-/* 左欄能力四項、右欄物理／魔法對照表＋命中迴避、底列 HP｜SP；高 139，底到 213 */
+/* 能力面板：半透明黑底，分「能力」「戰鬥」兩頁，高度照內容（能力頁 98、戰鬥頁 163） */
 .bag__stats {
   position: absolute;
   left: 84px;
@@ -333,8 +332,7 @@
   box-sizing: border-box;
   padding: 7px 10px;
   display: grid;
-  grid-template-columns: 62px 126px;
-  gap: 0 14px;
+  grid-template-columns: 1fr;
   border-radius: 5px;
   background: rgb(var(--bag-panel-rgb) / 0.5);
   backdrop-filter: blur(1.5px);
@@ -344,14 +342,47 @@
   line-height: 17px;
 }
 
-.bag__stats h4 {
+/* 分頁列：選中的那頁亮色＋2px 底線；沒選的那頁有變動時名稱後面接 ▲▼ */
+.bag__stats-tabs {
+  display: flex;
+  gap: 16px;
   margin: 0 0 4px;
-  padding-bottom: 3px;
   border-bottom: 1px solid rgb(var(--bag-heading-rgb) / 0.3);
+}
+
+.bag__stats-tabs button {
+  all: unset;
+  cursor: pointer;
+  position: relative;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 0 0 3px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
   font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.24em;
+  line-height: 15px;
+  letter-spacing: 0.3em;
+  color: rgb(var(--bag-heading-rgb) / 0.45);
+}
+
+.bag__stats-tabs button[aria-selected="true"] {
   color: var(--bag-heading);
+  border-bottom-color: var(--bag-heading);
+}
+
+.bag__stats-tabs i {
+  margin-left: -2px;
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.bag__stats-tabs i[data-change="up"] {
+  color: var(--bag-up);
+}
+
+.bag__stats-tabs i[data-change="down"] {
+  color: var(--bag-down);
 }
 
 .bag__stat {
@@ -371,40 +402,16 @@
   text-shadow: 0 1px 2px rgb(var(--bag-mark-shadow-rgb) / 0.6);
 }
 
-/* 對照表：名稱欄 24、物理、魔法兩欄數字靠右；表頭同 h4 但字距 .04em、不換行 */
-.bag__stats-table {
+/* 能力頁：四項兩欄兩列，實線後 HP｜SP */
+.bag__stats-abilities {
   display: grid;
-  grid-template-columns: 24px 1fr 1fr;
-  column-gap: 12px;
-  align-items: baseline;
-}
-
-.bag__stats h4.bag__stats-table {
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.bag__stats h4.bag__stats-table > span + span {
-  margin-right: -0.04em;
-  text-align: right;
-}
-
-.bag__stats-table > b {
-  justify-self: end;
-  text-align: right;
-}
-
-/* 命中、迴避不進對照表：表下虛線後各一行 */
-.bag__stats-accuracy {
-  margin-top: 3px;
-  padding-top: 3px;
-  border-top: 1px dashed rgb(var(--bag-heading-rgb) / 0.25);
+  grid-template-columns: 1fr 1fr;
+  column-gap: 14px;
 }
 
 .bag__stats-pools {
-  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 62px 126px;
+  grid-template-columns: 1fr 1fr;
   column-gap: 14px;
   margin-top: 4px;
   padding-top: 3px;
@@ -416,6 +423,42 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
+}
+
+/* 戰鬥頁：物理｜魔法對照表，名稱欄 48、兩欄數字靠右；表頭只有「物理」「魔法」 */
+.bag__stats-table {
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr;
+  column-gap: 12px;
+  align-items: baseline;
+}
+
+.bag__stats-head {
+  font-size: 11px;
+  line-height: 15px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--bag-heading);
+}
+
+.bag__stats-head > span + span {
+  margin-right: -0.04em;
+  text-align: right;
+}
+
+.bag__stats-table > b {
+  justify-self: end;
+  text-align: right;
+}
+
+/* 虛線後的四個單一值：左命中、迴避，右魔法抵抗、異常狀態抵抗 */
+.bag__stats-singles {
+  display: grid;
+  grid-template-columns: 76px 116px;
+  column-gap: 10px;
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed rgb(var(--bag-heading-rgb) / 0.25);
 }
 
 /* 木台：316 到底；格子區再壓一階深咖啡凹槽 */

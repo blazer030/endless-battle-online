@@ -60,8 +60,12 @@ const never = () => new Promise<never>(() => {})
 const tabs = () => within(screen.getByRole("tablist", { name: "道具分類" })).getAllByRole("tab")
 const statsPanel = () => screen.getByRole("group", { name: "能力與戰鬥數值" })
 const statValue = (label: string) => within(statsPanel()).getByText(label).nextSibling
-// 物理／魔法對照表的一格：列是傷害或護甲，欄是物理或魔法
-const tableValue = (row: "傷害" | "護甲", column: "物理" | "魔法") =>
+// 能力面板的分頁「能力」「戰鬥」；名稱後面可能接著 ▲▼
+const statsTab = (name: "能力" | "戰鬥") =>
+  within(statsPanel()).getByRole("tab", { name: new RegExp(`^${name}`) })
+const showCombat = () => fireEvent.click(statsTab("戰鬥"))
+// 物理／魔法對照表的一格（在「戰鬥」頁）
+const tableValue = (row: "傷害" | "護甲" | "暴擊" | "暴擊抵抗", column: "物理" | "魔法") =>
   within(statsPanel()).getByText(row).parentElement!.querySelectorAll("b")[
     column === "物理" ? 0 : 1
   ]
@@ -261,23 +265,114 @@ test("EmptySlot_DoesNothing", async () => {
 test("StatsPanel_ShowsTheCharacterStats", async () => {
   await renderBag()
 
-  const expected: [string, string][] = [
+  const expectValues = (expected: [string, string][]) => {
+    for (const [label, value] of expected)
+      expect(statValue(label)).toHaveTextContent(new RegExp(`^${value}$`))
+  }
+  // 進背包時是「能力」頁：四項能力＋HP｜SP
+  expect(statsTab("能力")).toHaveAttribute("aria-selected", "true")
+  expectValues([
     ["力量", "20"],
     ["智力", "9"],
     ["敏捷", "12"],
     ["精神", "9"],
-    ["命中", "120"],
-    ["迴避", "120"],
     ["HP", "400"],
     ["SP", "76"],
-  ]
-  for (const [label, value] of expected)
-    expect(statValue(label)).toHaveTextContent(new RegExp(`^${value}$`))
-  expect(within(statsPanel()).getByRole("heading", { name: "戰鬥物理魔法" })).toBeInTheDocument()
+  ])
+  expect(within(statsPanel()).queryByText("命中")).not.toBeInTheDocument()
+
+  showCombat()
+  expect(within(statsPanel()).queryByText("力量")).not.toBeInTheDocument()
   expect(tableValue("傷害", "物理")).toHaveTextContent(/^31$/)
   expect(tableValue("傷害", "魔法")).toHaveTextContent(/^0$/)
   expect(tableValue("護甲", "物理")).toHaveTextContent(/^0$/)
   expect(tableValue("護甲", "魔法")).toHaveTextContent(/^0$/)
+  expect(tableValue("暴擊", "物理")).toHaveTextContent(/^120$/)
+  expect(tableValue("暴擊", "魔法")).toHaveTextContent(/^90$/)
+  expect(tableValue("暴擊抵抗", "物理")).toHaveTextContent(/^120$/)
+  expect(tableValue("暴擊抵抗", "魔法")).toHaveTextContent(/^90$/)
+  expectValues([
+    ["命中", "120"],
+    ["迴避", "120"],
+    ["魔法抵抗", "90"],
+    ["異常狀態抵抗", "90"],
+  ])
+})
+
+// 規格 Scenario「A change on the other tab is marked」：只加物理護甲 25 的鎧甲
+test("StatsPanel_MarksAChangeOnTheOtherTab", async () => {
+  const armor = makeBagItem({
+    inventoryId: 9,
+    itemId: "leather-armor",
+    name: "皮甲",
+    category: "Body",
+    bonus: bonusOf({ defense: 25 }),
+  })
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([armor])) }),
+  })
+
+  fireEvent.click(screen.getByRole("tab", { name: "身體" }))
+  fireEvent.click(screen.getByRole("button", { name: "皮甲" }))
+
+  expect(statsTab("能力")).toHaveTextContent(/^能力$/)
+  expect(statsTab("戰鬥")).toHaveTextContent(/^戰鬥▲$/)
+  showCombat()
+  expect(tableValue("護甲", "物理")).toHaveTextContent(/^▲25$/)
+  expect(statsTab("能力")).toHaveTextContent(/^能力$/)
+  expect(statsTab("戰鬥")).toHaveTextContent(/^戰鬥$/)
+})
+
+// 規格 Example「rating preview」：敏捷、精神 10，沒穿裝備，戒指敏捷 +2、異常狀態抵抗 +25
+test("StatsPanel_PreviewsTheRatings", async () => {
+  const ring = makeBagItem({
+    inventoryId: 10,
+    itemId: "guard-ring",
+    name: "守護戒指",
+    category: "Accessory",
+    bonus: bonusOf({ agility: 2, statusResistance: 25 }),
+  })
+  const character = makeCharacter({
+    ...fighter,
+    baseStats: { strength: 20, intelligence: 9, agility: 10, spirit: 10 },
+  })
+  await renderBag({
+    api: createBagApi({
+      getMyCharacter: vi.fn().mockResolvedValue(character),
+      getInventory: vi
+        .fn()
+        .mockResolvedValue(bagWith([ring], { bonus: bonusOf({}), equipment: [] })),
+    }),
+  })
+
+  fireEvent.click(screen.getByRole("tab", { name: "飾品" }))
+  fireEvent.click(screen.getByRole("button", { name: "守護戒指" }))
+  expect(statValue("敏捷")).toHaveTextContent(/^▲12$/)
+  // 兩頁都有變多的值：「能力」頁選著，只有「戰鬥」接 ▲
+  expect(statsTab("戰鬥")).toHaveTextContent(/^戰鬥▲$/)
+
+  showCombat()
+  expect(statsTab("能力")).toHaveTextContent(/^能力▲$/)
+  expect(statValue("命中")).toHaveTextContent(/^▲120$/)
+  expect(statValue("迴避")).toHaveTextContent(/^▲120$/)
+  expect(tableValue("暴擊", "物理")).toHaveTextContent(/^▲120$/)
+  expect(tableValue("暴擊抵抗", "物理")).toHaveTextContent(/^▲120$/)
+  expect(statValue("異常狀態抵抗")).toHaveTextContent(/^▲125$/)
+  expect(tableValue("暴擊", "魔法")).toHaveTextContent(/^100$/)
+  expect(tableValue("暴擊抵抗", "魔法")).toHaveTextContent(/^100$/)
+  expect(statValue("魔法抵抗")).toHaveTextContent(/^100$/)
+})
+
+// 開關詳情不重設分頁
+test("StatsPanel_KeepsTheTabWhenDetailsOpenAndClose", async () => {
+  await renderBag()
+
+  showCombat()
+  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  expect(statsTab("戰鬥")).toHaveAttribute("aria-selected", "true")
+  fireEvent.click(within(details()).getByRole("button", { name: "關閉" }))
+
+  expect(statsTab("戰鬥")).toHaveAttribute("aria-selected", "true")
 })
 
 // 規格「Stats panel and previews」：數字千分位
@@ -659,6 +754,7 @@ test("StatsPreview_SwapIntoTheSlot", async () => {
 
   // ▲▼ 在數字左邊；(22×1.2＋12×0.4)×1.12＝34.944 → 35
   expect(statValue("力量")).toHaveTextContent(/^▲22$/)
+  showCombat()
   expect(tableValue("傷害", "物理")).toHaveTextContent(/^▲35$/)
   expect(tableValue("傷害", "物理")).toHaveAttribute("data-change", "up")
   expect(tableValue("護甲", "物理")).toHaveTextContent(/^0$/)
@@ -668,6 +764,7 @@ test("StatsPreview_SwapIntoTheSlot", async () => {
 test("StatsPreview_UnequipTheWornItem", async () => {
   await renderBag()
 
+  showCombat()
   fireEvent.click(screen.getByRole("button", { name: "武器：鐵劍" }))
   // 卸下後 (20×1.2＋12×0.4)×1＝28.8 → 29
   expect(tableValue("傷害", "物理")).toHaveTextContent(/^▼29$/)
@@ -680,6 +777,7 @@ test("StatsPreview_UnequipTheWornItem", async () => {
 test("StatsPreview_NonEquipmentChangesNothing", async () => {
   await renderBag()
 
+  showCombat()
   fireEvent.click(screen.getByRole("tab", { name: "材料" }))
   fireEvent.click(screen.getByRole("button", { name: "鐵礦石" }))
 

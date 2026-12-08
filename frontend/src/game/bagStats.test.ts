@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { makeInventory, makeItem } from "../test/fixtures"
-import { statChanges, statsWith } from "./bagStats"
+import { statChanges, statsWith, tabMarks } from "./bagStats"
 import type { BaseStats, CharacterStats } from "./character"
 import type { JobDamage, StatBonus } from "./inventory"
 
@@ -207,5 +207,24 @@ describe("statChanges", () => {
     expect(changes.strength).toBe("up")
     expect(changes.physicalArmor).toBe("down")
     expect(changes.physicalDamage).toBe("same")
+  })
+})
+
+// 能力面板的分頁記號：能力頁＝四項能力＋HP、SP 上限，戰鬥頁＝其他
+describe("tabMarks", () => {
+  test("各頁有變多、變少的值時分別記下", () => {
+    const after = { ...serverStats, agility: 14, physicalArmor: 2, magicResistance: 100 }
+
+    expect(tabMarks(statChanges(serverStats, after))).toEqual({
+      abilities: { up: true, down: false },
+      combat: { up: true, down: true },
+    })
+  })
+
+  test("沒有預覽時兩頁都沒有記號", () => {
+    expect(tabMarks(null)).toEqual({
+      abilities: { up: false, down: false },
+      combat: { up: false, down: false },
+    })
   })
 })
