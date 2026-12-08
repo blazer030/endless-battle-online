@@ -136,8 +136,8 @@ public sealed class BalanceReportService
     private static DuelTotals Duel(
         Character character, JobDefinition job, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
     {
-        var derived = DerivedStats.From(character, job);
-        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job);
+        var derived = DerivedStats.From(character, job, []);
+        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, []);
         var random = new SeededRandom(Seed);
         int duels = 0, wins = 0, rounds = 0;
         long damage = 0, healthPointsLost = 0;
@@ -163,12 +163,13 @@ public sealed class BalanceReportService
     // 帶技能冒險固定時數，只取每小時經驗
     private static double ExpPerHour(IGameContent content, MatchupCell cell)
     {
-        var derived = DerivedStats.From(cell.Character, cell.Job);
+        var derived = DerivedStats.From(cell.Character, cell.Job, []);
         var character = cell.Character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
 
         var run = AdventureSimulator.Run(
             character,
             cell.Job,
+            [],
             cell.Place,
             cell.PlaceMonsters,
             content.GetItem,

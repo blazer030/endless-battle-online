@@ -21,7 +21,7 @@ public class BattleRatingsTests
     [Fact]
     public void Ratings_WithoutEquipmentAreStatTimesTen()
     {
-        var state = CombatBridge.ToCombatant(Sample, TestJobs.Warrior);
+        var state = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, []);
 
         Assert.Equal((150, 150, 150, 150, 120, 120, 120, 120), RatingsOf(state));
         Assert.Equal(120, state.SpiritRating);
@@ -31,7 +31,7 @@ public class BattleRatingsTests
     [Fact]
     public void Ratings_AddEquipmentToStatTimesTen()
     {
-        var state = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, CriticalRing);
+        var state = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, [], CriticalRing);
 
         Assert.Equal((150, 150, 190, 150, 120, 120, 120, 145), RatingsOf(state));
         Assert.Equal(120, state.SpiritRating);
@@ -41,8 +41,8 @@ public class BattleRatingsTests
     [Fact]
     public void Chances_DoNotChangeWithTheCoefficientAlone()
     {
-        var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior);
-        var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(10, 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior);
+        var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, []);
+        var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(10, 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior, []);
 
         var critical = CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, skillPoints: 0);
         var hit = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, skillPoints: 0);
@@ -57,8 +57,8 @@ public class BattleRatingsTests
     [Fact]
     public void CriticalChance_UsesTheEquipmentRating()
     {
-        var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, CriticalRing);
-        var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(10, 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior);
+        var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, [], CriticalRing);
+        var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(10, 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior, []);
 
         var chance = CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, skillPoints: 0);
 

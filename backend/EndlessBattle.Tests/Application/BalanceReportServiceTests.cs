@@ -128,8 +128,8 @@ public class BalanceReportServiceTests
 
         var warrior = content.GetJob("warrior");
         var sorcerer = content.GetJob("sorcerer");
-        var warriorStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, warrior, cave, BalanceStatProfile.Balanced), warrior);
-        var sorcererStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, sorcerer, cave, BalanceStatProfile.Balanced), sorcerer);
+        var warriorStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, warrior, cave, BalanceStatProfile.Balanced), warrior, []);
+        var sorcererStats = DerivedStats.From(BalanceReportService.ReferenceCharacter(content, sorcerer, cave, BalanceStatProfile.Balanced), sorcerer, []);
 
         Assert.Equal(40, warriorStats.PhysicalDamage?.Maximum);
         Assert.Null(warriorStats.MagicDamage);
@@ -201,7 +201,7 @@ public class BalanceReportServiceTests
         var reference = BalanceReportService.ReferenceCharacter(content, warrior, place, BalanceStatProfile.Balanced);
 
         Assert.Equal((25, 25), (reference.Base.Agility, reference.Base.Spirit));
-        Assert.Equal(new BattleRatings(250, 250, 250, 250, 250, 250, 250, 250), DerivedStats.From(reference, warrior).Ratings);
+        Assert.Equal(new BattleRatings(250, 250, 250, 250, 250, 250, 250, 250), DerivedStats.From(reference, warrior, []).Ratings);
     }
 
     // 規格 Scenario「A job bonus changes that job's entries only」：草稿裡戰士加力量 +10%，只有戰士的職業對照改變
@@ -234,7 +234,7 @@ public class BalanceReportServiceTests
         var reference = BalanceReportService.ReferenceCharacter(content, job, place, new BalanceStatProfile(BaseStat.Strength));
 
         Assert.Equal(25, reference.Base.Strength);
-        Assert.Equal(28, DerivedStats.From(reference, job).Stats.Strength);
+        Assert.Equal(28, DerivedStats.From(reference, job, []).Stats.Strength);
     }
 
     // 規格 Scenario「Equipment content does not change the entries」：測試劍不設需求、攻擊加到 999
@@ -299,7 +299,7 @@ public class BalanceReportServiceTests
             content.StartingSubPlace,
             start);
         var stats = BalanceStatProfile.Balanced.Spread(Enum.GetValues<BaseStat>().Sum(created.Base.Of));
-        var derived = DerivedStats.From(created with { Base = stats }, job, bonus);
+        var derived = DerivedStats.From(created with { Base = stats }, job, [], bonus);
         var character = created with
         {
             Base = stats,
@@ -315,6 +315,7 @@ public class BalanceReportServiceTests
         var run = AdventureSimulator.Run(
             character,
             job,
+            [],
             place,
             content.MonstersOf(place.Id),
             content.GetItem,

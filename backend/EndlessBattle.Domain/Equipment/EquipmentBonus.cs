@@ -16,28 +16,31 @@ public sealed record EquipmentBonus(StatBonus Total)
 public static class EquipmentBonusCalculator
 {
     // 只算有效的裝備；失效的不給任何加成（本體、精鍊、魔石）
-    public static EquipmentBonus Sum(Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items)
+    public static EquipmentBonus Sum(
+        Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, Func<string, ItemDefinition> items)
     {
-        var inactive = InactiveSlots(character, job, loadout, items);
+        var inactive = InactiveSlots(character, job, levelBonuses, loadout, items);
         return new EquipmentBonus(Worn(loadout, items)
             .Where(worn => !inactive.Contains(worn.Slot))
             .Aggregate(StatBonus.Zero, (total, worn) => total + worn.Bonus));
     }
 
     // 戰鬥用的武器附帶技能：武器失效時沒有，恢復有效後的戰鬥照常
-    public static WeaponSkillSpec? ActiveWeaponSkill(Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items) =>
-        loadout.Equipped.TryGetValue(EquipmentSlot.Weapon, out var weapon) && !InactiveSlots(character, job, loadout, items).Contains(EquipmentSlot.Weapon)
+    public static WeaponSkillSpec? ActiveWeaponSkill(
+        Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, Func<string, ItemDefinition> items) =>
+        loadout.Equipped.TryGetValue(EquipmentSlot.Weapon, out var weapon) && !InactiveSlots(character, job, levelBonuses, loadout, items).Contains(EquipmentSlot.Weapon)
             ? items(weapon.ItemId).WeaponSkill
             : null;
 
-    public static IReadOnlySet<EquipmentSlot> InactiveSlots(Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items) =>
-        InactiveReasons(character, job, loadout, items).Keys.ToHashSet();
+    public static IReadOnlySet<EquipmentSlot> InactiveSlots(
+        Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, Func<string, ItemDefinition> items) =>
+        InactiveReasons(character, job, levelBonuses, loadout, items).Keys.ToHashSet();
 
     // 先當全部有效，把職業限制或能力需求不合的全部標成失效，再用剩下有效的重新檢查，直到沒有變化；
     // 每輪至少少一件，最多六輪。結果跟穿上的先後無關，失效狀態不存，每次用到時算。
     // 回傳每件失效裝備在被標成失效那一輪不合的原因
     public static IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<string>> InactiveReasons(
-        Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items)
+        Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, Func<string, ItemDefinition> items)
     {
         var active = Worn(loadout, items);
         var inactive = new Dictionary<EquipmentSlot, IReadOnlyList<string>>();
@@ -47,6 +50,7 @@ public static class EquipmentBonusCalculator
                 .Select(candidate => (candidate, reasons: EquipmentRules.CanEquip(
                     character,
                     job.Bonuses,
+                    levelBonuses,
                     active.Where(other => other.Slot != candidate.Slot).Aggregate(StatBonus.Zero, (total, other) => total + other.Bonus),
                     candidate.Item)))
                 .Where(check => check.reasons.Count > 0)

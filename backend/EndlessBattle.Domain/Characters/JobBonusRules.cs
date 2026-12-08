@@ -3,12 +3,13 @@ using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Domain.Characters;
 
-// 職業補正：百分比是原值＋|原值|×值÷100、.5 遠離零進位，固定值直接加
+// 職業補正：百分比是原值＋|原值|×值÷100、.5 遠離零進位，固定值直接加。
+// 入口收現職補正與所有職業已達到的等級獎勵（規格 job-mastery-rewards）
 public static class JobBonusRules
 {
-    public static int Apply(int value, JobBonusTarget target, IReadOnlyList<JobBonus> bonuses)
+    public static int Apply(int value, JobBonusTarget target, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses)
     {
-        var bonus = bonuses.FirstOrDefault(candidate => candidate.Target == target);
+        var bonus = jobBonuses.Concat(levelBonuses).FirstOrDefault(candidate => candidate.Target == target);
         var adjusted = bonus is null ? value
             : bonus.Kind == JobBonusKind.Percent ? ApplyPercent(value, bonus.Value) : value + bonus.Value;
         // 護甲可以是負的（負護甲讓這一擊增傷）；能力與戰鬥值低於 0 當 0，有沒有那一項補正都一樣
@@ -23,19 +24,19 @@ public static class JobBonusRules
     private static bool IsArmor(JobBonusTarget target) =>
         target is JobBonusTarget.PhysicalArmor or JobBonusTarget.MagicArmor;
 
-    public static BaseStats Stats(BaseStats stats, IReadOnlyList<JobBonus> bonuses) => new(
-        Apply(stats.Strength, JobBonusTarget.Strength, bonuses),
-        Apply(stats.Intelligence, JobBonusTarget.Intelligence, bonuses),
-        Apply(stats.Agility, JobBonusTarget.Agility, bonuses),
-        Apply(stats.Spirit, JobBonusTarget.Spirit, bonuses));
+    public static BaseStats Stats(BaseStats stats, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses) => new(
+        Apply(stats.Strength, JobBonusTarget.Strength, jobBonuses, levelBonuses),
+        Apply(stats.Intelligence, JobBonusTarget.Intelligence, jobBonuses, levelBonuses),
+        Apply(stats.Agility, JobBonusTarget.Agility, jobBonuses, levelBonuses),
+        Apply(stats.Spirit, JobBonusTarget.Spirit, jobBonuses, levelBonuses));
 
-    public static BattleRatings Ratings(BattleRatings ratings, IReadOnlyList<JobBonus> bonuses) => new(
-        Apply(ratings.Hit, JobBonusTarget.Hit, bonuses),
-        Apply(ratings.Evasion, JobBonusTarget.Evasion, bonuses),
-        Apply(ratings.PhysicalCritical, JobBonusTarget.PhysicalCritical, bonuses),
-        Apply(ratings.MagicCritical, JobBonusTarget.MagicCritical, bonuses),
-        Apply(ratings.PhysicalCriticalResistance, JobBonusTarget.PhysicalCriticalResistance, bonuses),
-        Apply(ratings.MagicCriticalResistance, JobBonusTarget.MagicCriticalResistance, bonuses),
-        Apply(ratings.MagicResistance, JobBonusTarget.MagicResistance, bonuses),
-        Apply(ratings.StatusResistance, JobBonusTarget.StatusResistance, bonuses));
+    public static BattleRatings Ratings(BattleRatings ratings, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses) => new(
+        Apply(ratings.Hit, JobBonusTarget.Hit, jobBonuses, levelBonuses),
+        Apply(ratings.Evasion, JobBonusTarget.Evasion, jobBonuses, levelBonuses),
+        Apply(ratings.PhysicalCritical, JobBonusTarget.PhysicalCritical, jobBonuses, levelBonuses),
+        Apply(ratings.MagicCritical, JobBonusTarget.MagicCritical, jobBonuses, levelBonuses),
+        Apply(ratings.PhysicalCriticalResistance, JobBonusTarget.PhysicalCriticalResistance, jobBonuses, levelBonuses),
+        Apply(ratings.MagicCriticalResistance, JobBonusTarget.MagicCriticalResistance, jobBonuses, levelBonuses),
+        Apply(ratings.MagicResistance, JobBonusTarget.MagicResistance, jobBonuses, levelBonuses),
+        Apply(ratings.StatusResistance, JobBonusTarget.StatusResistance, jobBonuses, levelBonuses));
 }

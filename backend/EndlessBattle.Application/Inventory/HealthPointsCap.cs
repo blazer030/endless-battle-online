@@ -10,5 +10,5 @@ public static class HealthPointsCap
     public static Character After(Character character, Loadout after, IGameContent content) =>
         Vitals.CapHealthPoints(
             character,
-            DerivedStats.MaxHealthPointsOf(character, EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), after, content.GetItem)));
+            DerivedStats.MaxHealthPointsOf(character, EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), [], after, content.GetItem)));
 }

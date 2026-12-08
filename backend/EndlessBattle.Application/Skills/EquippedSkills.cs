@@ -19,7 +19,7 @@ public static class EquippedSkills
             await loadout.ListAsync(character.Id, cancellationToken),
             await skillBook.ListAsync(character.Id, cancellationToken),
             FindSkill);
-        var weaponSkill = EquipmentBonusCalculator.ActiveWeaponSkill(character, content.GetJob(character.JobId), equipment, content.GetItem);
+        var weaponSkill = EquipmentBonusCalculator.ActiveWeaponSkill(character, content.GetJob(character.JobId), [], equipment, content.GetItem);
         return SkillLoadout.WithWeaponSkill(slots, weaponSkill, FindSkill);
     }
 }

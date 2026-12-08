@@ -27,7 +27,7 @@ public class DerivedStatsTests
     [Fact]
     public void Derived_OfAnEquippedWarrior()
     {
-        var derived = DerivedStats.From(Sample, TestJobs.Warrior, SwordAndArmor);
+        var derived = DerivedStats.From(Sample, TestJobs.Warrior, [], SwordAndArmor);
 
         Assert.Equal(
             new DerivedStats(
@@ -50,7 +50,7 @@ public class DerivedStatsTests
         };
         var sword = new EquipmentBonus(StatBonus.Zero with { Strength = 2, Attack = 30 });
 
-        var derived = DerivedStats.From(Sample, job, sword);
+        var derived = DerivedStats.From(Sample, job, [], sword);
 
         Assert.Equal(46, derived.Stats.Strength);
         Assert.Equal(82, derived.PhysicalDamage!.Maximum);
@@ -74,7 +74,7 @@ public class DerivedStatsTests
         var job = TestJobs.Warrior with { Bonuses = [new(target, kind, value)] };
         var armor = new EquipmentBonus(StatBonus.Zero with { Defense = physicalArmor, MagicDefense = magicArmor });
 
-        var derived = DerivedStats.From(Sample, job, armor);
+        var derived = DerivedStats.From(Sample, job, [], armor);
 
         var actual = target switch
         {
@@ -92,7 +92,7 @@ public class DerivedStatsTests
     {
         var curse = new EquipmentBonus(StatBonus.Zero with { Defense = -250 });
 
-        Assert.Equal(-250, DerivedStats.From(Sample, TestJobs.Warrior, curse).PhysicalArmor);
+        Assert.Equal(-250, DerivedStats.From(Sample, TestJobs.Warrior, [], curse).PhysicalArmor);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class DerivedStatsTests
         var job = TestJobs.Warrior with { Bonuses = [new(JobBonusTarget.Spirit, JobBonusKind.Flat, -20)] };
         var heavy = new EquipmentBonus(StatBonus.Zero with { Spirit = -3 });
 
-        Assert.Equal(0, DerivedStats.From(Sample, job, heavy).Stats.Spirit);
+        Assert.Equal(0, DerivedStats.From(Sample, job, [], heavy).Stats.Spirit);
     }
 
     // 規格「An adjusted base stat or battle rating below 0 SHALL be 0」：沒有那一項補正也一樣壓到 0，護甲照舊不壓
@@ -110,7 +110,7 @@ public class DerivedStatsTests
     {
         var heavy = new EquipmentBonus(StatBonus.Zero with { Agility = -10000, Spirit = -10000 });
 
-        var derived = DerivedStats.From(Sample, TestJobs.Warrior, heavy);
+        var derived = DerivedStats.From(Sample, TestJobs.Warrior, [], heavy);
 
         Assert.Empty(TestJobs.Warrior.Bonuses);
         Assert.Equal((0, 0), (derived.Stats.Agility, derived.Stats.Spirit));
@@ -123,16 +123,16 @@ public class DerivedStatsTests
     [InlineData(JobBonusTarget.PhysicalArmor, -5, -5)]
     [InlineData(JobBonusTarget.MagicArmor, -5, -5)]
     public void JobBonus_WithoutThatBonusStillFloorsAllButArmor(JobBonusTarget target, int value, int expected) =>
-        Assert.Equal(expected, JobBonusRules.Apply(value, target, [new(JobBonusTarget.Intelligence, JobBonusKind.Flat, 3)]));
+        Assert.Equal(expected, JobBonusRules.Apply(value, target, [new(JobBonusTarget.Intelligence, JobBonusKind.Flat, 3)], []));
 
     // 規格 Scenario「Another job's bonuses do not apply」：原本是力量 +10% 的職業，轉到沒有補正的職業後力量＝裸點＋裝備
     [Fact]
     public void DerivedStats_UseOnlyTheCurrentJobsBonuses()
     {
         var sword = new EquipmentBonus(StatBonus.Zero with { Strength = 2, Attack = 30 });
-        var before = DerivedStats.From(Sample, TestJobs.Warrior with { Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10)] }, sword);
+        var before = DerivedStats.From(Sample, TestJobs.Warrior with { Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10)] }, [], sword);
 
-        var after = DerivedStats.From(Sample, TestJobs.Warrior, sword);
+        var after = DerivedStats.From(Sample, TestJobs.Warrior, [], sword);
 
         Assert.Equal((46, 42), (before.Stats.Strength, after.Stats.Strength));
     }
@@ -145,9 +145,9 @@ public class DerivedStatsTests
         {
             Bonuses = [new(JobBonusTarget.Agility, JobBonusKind.Percent, 10), new(JobBonusTarget.Evasion, JobBonusKind.Flat, 30)],
         };
-        var derived = DerivedStats.From(Sample, job, EquipmentBonus.Zero);
+        var derived = DerivedStats.From(Sample, job, [], EquipmentBonus.Zero);
 
-        var combatant = CombatBridge.ToCombatant(Sample, job, EquipmentBonus.Zero);
+        var combatant = CombatBridge.ToCombatant(Sample, job, [], EquipmentBonus.Zero);
 
         Assert.Equal(22, combatant.Agility);
         Assert.Equal(derived.Ratings, new BattleRatings(
@@ -160,7 +160,7 @@ public class DerivedStatsTests
     [Fact]
     public void Derived_ArmorIsZeroWithoutEquipment()
     {
-        var derived = DerivedStats.From(Sample, TestJobs.Warrior, EquipmentBonus.Zero);
+        var derived = DerivedStats.From(Sample, TestJobs.Warrior, [], EquipmentBonus.Zero);
 
         Assert.Equal((0, 0), (derived.PhysicalArmor, derived.MagicArmor));
         Assert.Equal((900, 80), (derived.MaxHealthPoints, derived.MaxManaPoints));
@@ -169,7 +169,7 @@ public class DerivedStatsTests
     [Fact]
     public void Derived_ArmorPenetrationIsTheEquipmentSum()
     {
-        var derived = DerivedStats.From(Sample, TestJobs.Warrior, new EquipmentBonus(StatBonus.Zero with { ArmorPenetration = 12 }));
+        var derived = DerivedStats.From(Sample, TestJobs.Warrior, [], new EquipmentBonus(StatBonus.Zero with { ArmorPenetration = 12 }));
 
         Assert.Equal(12, derived.ArmorPenetration);
     }

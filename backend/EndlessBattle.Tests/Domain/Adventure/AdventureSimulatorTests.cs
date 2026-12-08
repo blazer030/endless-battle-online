@@ -65,6 +65,7 @@ public class AdventureSimulatorTests
         return AdventureSimulator.Run(
             character,
             Warrior,
+            [],
             Place,
             monsters.Length == 0 ? [Dummy] : monsters,
             ItemOf,
@@ -488,7 +489,7 @@ public class AdventureSimulatorTests
         var bonus = new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 500 });
 
         var run = AdventureSimulator.Run(
-            Hero(), Warrior, Place, [Dummy], ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), bonus);
+            Hero(), Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), bonus);
 
         Assert.IsType<RestEvent>(run.Events[0]);
         Assert.Equal(850, run.Character.HealthPoints);
@@ -505,7 +506,7 @@ public class AdventureSimulatorTests
         var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 1);
 
         var run = AdventureSimulator.Run(
-            tough, Warrior, Place, [pebble], ItemOf, [], From, From.AddSeconds(9), new ScriptedRandom(0.0), Fortress, supply: supply);
+            tough, Warrior, [], Place, [pebble], ItemOf, [], From, From.AddSeconds(9), new ScriptedRandom(0.0), Fortress, supply: supply);
 
         Assert.Equal(2, run.Summary.Fights);
         Assert.Equal(new PotionEvent(2.0, "tonic", "補給", HealthPoints: 1, ManaPoints: 0, Remaining: 0), run.Events.OfType<PotionEvent>().Single());
@@ -525,7 +526,7 @@ public class AdventureSimulatorTests
         var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 20);
 
         var run = AdventureSimulator.Run(
-            tough, Warrior, Place, [pebble], ItemOf, [], From, From.AddSeconds(21), new ScriptedRandom(0.0), Fortress, supply: supply);
+            tough, Warrior, [], Place, [pebble], ItemOf, [], From, From.AddSeconds(21), new ScriptedRandom(0.0), Fortress, supply: supply);
 
         Assert.Equal(2, run.Summary.Fights);
         var secondFight = run.Events.OfType<EncounterEvent>().Last().AtSeconds;
@@ -615,7 +616,7 @@ public class AdventureSimulatorTests
     {
         var start = from ?? From;
         return AdventureSimulator.Run(
-            character, Warrior, Place, monsters.Length == 0 ? [Sprite] : monsters, ItemOf, [], start, start.AddSeconds(seconds), random ?? new ScriptedRandom(0.0),
+            character, Warrior, [], Place, monsters.Length == 0 ? [Sprite] : monsters, ItemOf, [], start, start.AddSeconds(seconds), random ?? new ScriptedRandom(0.0),
             equipment, missions: missions);
     }
 
@@ -903,7 +904,7 @@ public class AdventureSimulatorTests
 
     private static AdventureRun RunWithPet(Character character, double seconds, Pet? pet, IRandomSource random, params MonsterDefinition[] monsters) =>
         AdventureSimulator.Run(
-            character, Warrior, Place, monsters.Length == 0 ? [Brute] : monsters, ItemOf, [], From, From.AddSeconds(seconds), random,
+            character, Warrior, [], Place, monsters.Length == 0 ? [Brute] : monsters, ItemOf, [], From, From.AddSeconds(seconds), random,
             Armor, companions: new AdventureCompanions(pet));
 
     // 親密度 255、出擊值 255（積極、玩家 au 10 對 10）→ 出擊率 21；代擋量 5000 整段都用不完
@@ -1005,7 +1006,7 @@ public class AdventureSimulatorTests
         Character character, double seconds, CaptureState? capture, IRandomSource random, int petCount = 0, Pet? carried = null,
         IReadOnlyList<ActiveMission>? missions = null, EquipmentBonus? equipment = null, params MonsterDefinition[] monsters) =>
         AdventureSimulator.Run(
-            character, Warrior, Place, monsters.Length == 0 ? [Dummy] : monsters, ItemOf, [], From, From.AddSeconds(seconds), random,
+            character, Warrior, [], Place, monsters.Length == 0 ? [Dummy] : monsters, ItemOf, [], From, From.AddSeconds(seconds), random,
             equipment, missions: missions, companions: new AdventureCompanions(carried, petCount, capture));
 
     // 同 Adventure_DropsNothingOnLossesAndTimeouts 的敗場與超限：擲骰 0.0 若有擲捕捉一定損壞，但兩者都不擲
@@ -1129,6 +1130,7 @@ public class AdventureSimulatorTests
         AdventureSimulator.Run(
             character,
             Warrior,
+            [],
             Place,
             monsters.Length == 0 ? [Dummy] : monsters,
             ItemOf,
@@ -1261,7 +1263,7 @@ public class AdventureSimulatorTests
     }
 
     private static AdventureRun RunWithStays(Character character, double seconds, IReadOnlyList<CharacterBuff> stays, IRandomSource random) =>
-        AdventureSimulator.Run(character, Warrior, Place, [Dummy], ItemOf, [], From, From.AddSeconds(seconds), random, lodgings: stays);
+        AdventureSimulator.Run(character, Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(seconds), random, lodgings: stays);
 
     // 經驗密藥 1.5 與學徒閣樓 1.1 相乘：146 → Scale(146, 1.65) = 241
     [Fact]
@@ -1280,7 +1282,7 @@ public class AdventureSimulatorTests
     public void Adventure_NoLodgingKeepsRollSequence()
     {
         var omitted = AdventureSimulator.Run(
-            Hero(), Warrior, Place, [Dummy], ItemOf, [], From, From.AddSeconds(600), new SeededRandom(11));
+            Hero(), Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(600), new SeededRandom(11));
         var withNull = RunWithLodging(Hero(), 600, null, null, new SeededRandom(11));
 
         Assert.Equal(omitted.Events, withNull.Events);

@@ -38,7 +38,7 @@ public class EquipmentActivityTests
         Wearing((EquipmentSlot.Hand, "gloves"), (EquipmentSlot.Accessory, "ring"), (EquipmentSlot.Foot, "boots"));
 
     private static DerivedStats Derive(Character character, JobDefinition job, Loadout loadout) =>
-        DerivedStats.From(character, job, EquipmentBonusCalculator.Sum(character, job, loadout, id => Items[id]));
+        DerivedStats.From(character, job, [], EquipmentBonusCalculator.Sum(character, job, [], loadout, id => Items[id]));
 
     // Example「before the job change all three are active」：力量 28＋3＝31、敏捷 48＋5＝53、物理護甲 20
     [Fact]
@@ -46,7 +46,7 @@ public class EquipmentActivityTests
     {
         var derived = Derive(Wearer, TestJobs.Warrior, GlovesRingBoots);
 
-        Assert.Empty(EquipmentBonusCalculator.InactiveSlots(Wearer, TestJobs.Warrior, GlovesRingBoots, id => Items[id]));
+        Assert.Empty(EquipmentBonusCalculator.InactiveSlots(Wearer, TestJobs.Warrior, [], GlovesRingBoots, id => Items[id]));
         Assert.Equal((31, 53, 20), (derived.Stats.Strength, derived.Stats.Agility, derived.PhysicalArmor));
     }
 
@@ -57,7 +57,7 @@ public class EquipmentActivityTests
     {
         var character = Wearer with { JobId = Weakened.Id };
 
-        var inactive = EquipmentBonusCalculator.InactiveSlots(character, Weakened, GlovesRingBoots, id => Items[id]);
+        var inactive = EquipmentBonusCalculator.InactiveSlots(character, Weakened, [], GlovesRingBoots, id => Items[id]);
         var derived = Derive(character, Weakened, GlovesRingBoots);
 
         Assert.Equal([EquipmentSlot.Foot, EquipmentSlot.Accessory], inactive.Order());
@@ -70,11 +70,11 @@ public class EquipmentActivityTests
     public void Activity_RecoversWithoutReequipping()
     {
         var weakened = Wearer with { JobId = Weakened.Id };
-        Assert.NotEmpty(EquipmentBonusCalculator.InactiveSlots(weakened, Weakened, GlovesRingBoots, id => Items[id]));
+        Assert.NotEmpty(EquipmentBonusCalculator.InactiveSlots(weakened, Weakened, [], GlovesRingBoots, id => Items[id]));
 
         var back = weakened with { JobId = TestJobs.Warrior.Id };
 
-        Assert.Empty(EquipmentBonusCalculator.InactiveSlots(back, TestJobs.Warrior, GlovesRingBoots, id => Items[id]));
+        Assert.Empty(EquipmentBonusCalculator.InactiveSlots(back, TestJobs.Warrior, [], GlovesRingBoots, id => Items[id]));
         Assert.Equal(20, Derive(back, TestJobs.Warrior, GlovesRingBoots).PhysicalArmor);
     }
 
@@ -86,8 +86,8 @@ public class EquipmentActivityTests
         var reversed = Wearing((EquipmentSlot.Foot, "boots"), (EquipmentSlot.Accessory, "ring"), (EquipmentSlot.Hand, "gloves"));
 
         Assert.Equal(
-            EquipmentBonusCalculator.InactiveSlots(character, Weakened, GlovesRingBoots, id => Items[id]).Order(),
-            EquipmentBonusCalculator.InactiveSlots(character, Weakened, reversed, id => Items[id]).Order());
+            EquipmentBonusCalculator.InactiveSlots(character, Weakened, [], GlovesRingBoots, id => Items[id]).Order(),
+            EquipmentBonusCalculator.InactiveSlots(character, Weakened, [], reversed, id => Items[id]).Order());
     }
 
     // 規格 character-stats 的 Example「an inactive item gives no maximum HP」：基礎 HP 上限 900、需求力量 30 的鎧甲（HP 上限 100）不合格
@@ -111,8 +111,8 @@ public class EquipmentActivityTests
         var loadout = Wearing((EquipmentSlot.Accessory, "ring"), (EquipmentSlot.Foot, "boots"));
         var plainRing = TestItems.Entry(9, "plain-ring");
 
-        var reasons = EquipmentRules.CanEquip(character, TestJobs.Warrior, loadout, plainRing, id => items[id]);
-        var after = EquipmentBonusCalculator.InactiveSlots(character, TestJobs.Warrior, loadout.With(EquipmentSlot.Accessory, plainRing), id => items[id]);
+        var reasons = EquipmentRules.CanEquip(character, TestJobs.Warrior, [], loadout, plainRing, id => items[id]);
+        var after = EquipmentBonusCalculator.InactiveSlots(character, TestJobs.Warrior, [], loadout.With(EquipmentSlot.Accessory, plainRing), id => items[id]);
 
         Assert.Empty(reasons);
         Assert.Equal([EquipmentSlot.Foot], after);
@@ -130,7 +130,7 @@ public class EquipmentActivityTests
         var character = Wearer with { Base = Wearer.Base with { Strength = 46 } };
 
         var reasons = EquipmentRules.CanEquip(
-            character, TestJobs.Warrior, Wearing((EquipmentSlot.Weapon, "strong-sword")), TestItems.Entry(9, "great-sword"), id => items[id]);
+            character, TestJobs.Warrior, [], Wearing((EquipmentSlot.Weapon, "strong-sword")), TestItems.Entry(9, "great-sword"), id => items[id]);
 
         Assert.Equal(["STAT_TOO_LOW:strength"], reasons);
     }
@@ -144,7 +144,7 @@ public class EquipmentActivityTests
             ["staff"] = TestItems.Equipment("staff", bonus: StatBonus.Zero with { Attack = 30 }, jobId: "mage"),
         };
 
-        var bonus = EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, Wearing((EquipmentSlot.Weapon, "staff")), id => items[id]);
+        var bonus = EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, [], Wearing((EquipmentSlot.Weapon, "staff")), id => items[id]);
 
         Assert.Equal(0, bonus.Total.Attack);
     }
@@ -162,7 +162,7 @@ public class EquipmentActivityTests
         var loadout = Wearing((EquipmentSlot.Weapon, "burst-blade"));
         var strong = Wearer with { Base = Wearer.Base with { Strength = 30 } };
 
-        Assert.Null(EquipmentBonusCalculator.ActiveWeaponSkill(Wearer, TestJobs.Warrior, loadout, id => items[id]));
-        Assert.Equal(blade.WeaponSkill, EquipmentBonusCalculator.ActiveWeaponSkill(strong, TestJobs.Warrior, loadout, id => items[id]));
+        Assert.Null(EquipmentBonusCalculator.ActiveWeaponSkill(Wearer, TestJobs.Warrior, [], loadout, id => items[id]));
+        Assert.Equal(blade.WeaponSkill, EquipmentBonusCalculator.ActiveWeaponSkill(strong, TestJobs.Warrior, [], loadout, id => items[id]));
     }
 }

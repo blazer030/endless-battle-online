@@ -113,7 +113,7 @@ public sealed class HonourService(
 
         var item = content.GetItem(itemId);
         var reasons = item.IsEquipment
-            ? EquipmentRules.CanEquip(character, content.GetJob(character.JobId), loadout, new InventoryEntry(0, itemId, 1, 0, StatBonus.Zero, [], item.Holes), content.GetItem)
+            ? EquipmentRules.CanEquip(character, content.GetJob(character.JobId), [], loadout, new InventoryEntry(0, itemId, 1, 0, StatBonus.Zero, [], item.Holes), content.GetItem)
             : [];
         return RequirementStats
             .Select(stat => (stat, minimum: Minimum(item.Requires, stat)))

@@ -6,13 +6,14 @@ namespace EndlessBattle.Domain.Characters;
 
 public static class CombatBridge
 {
-    public static CombatantState ToCombatant(Character character, JobDefinition job) => ToCombatant(character, job, EquipmentBonus.Zero);
+    public static CombatantState ToCombatant(Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses) =>
+        ToCombatant(character, job, levelBonuses, EquipmentBonus.Zero);
 
     // 能力一律用補正後的值（裸點＋裝備，再套職業補正）；攻擊屬性就是角色屬性。
     // 卸下加 HP 上限的裝備後存檔的 HealthPoints 可能超過新上限，這裡夾回，戰鬥與顯示都從這裡取
-    public static CombatantState ToCombatant(Character character, JobDefinition job, EquipmentBonus equipment)
+    public static CombatantState ToCombatant(Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, EquipmentBonus equipment)
     {
-        var derived = DerivedStats.From(character, job, equipment);
+        var derived = DerivedStats.From(character, job, levelBonuses, equipment);
         var total = derived.Stats;
         return new CombatantState(
             HealthPoints: Math.Min(character.HealthPoints, derived.MaxHealthPoints),

@@ -37,9 +37,11 @@ public static class MercenarySimulator
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(MercenaryRules.FightIntervalSeconds);
 
     // contract 必須是出擊中；placeMonsters 為該地區與全域怪，這裡排除全域怪、不分子地區
+    // levelBonuses：角色在所有職業已達到的等級獎勵
     public static MercenaryRun Run(
         Character character,
         JobDefinition job,
+        IReadOnlyList<JobBonus> levelBonuses,
         MercenaryContract contract,
         MercenaryDefinition definition,
         IReadOnlyList<MonsterDefinition> placeMonsters,
@@ -83,8 +85,8 @@ public static class MercenarySimulator
                 continue;
             }
 
-            var derived = DerivedStats.From(character, job, equipment);
-            var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, equipment);
+            var derived = DerivedStats.From(character, job, levelBonuses, equipment);
+            var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, levelBonuses, equipment);
             var opponent = CombatantState.From(monster);
             var pet = carriedPet is null ? null : PetBattle.ToCombatant(carriedPet, player, opponent);
             var outcome = WogBattle.Run(player, opponent, skills, supply: null, random, pet, monsterSkills: monster.Skills);

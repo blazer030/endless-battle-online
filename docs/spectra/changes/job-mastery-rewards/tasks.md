@@ -6,7 +6,7 @@
 
 ## 2. 等級獎勵疊加進數值（design「固定值先加、百分比相加後一起乘」「等級獎勵與奧義都由熟練度點數算出來，不另存」）
 
-- [ ] 2.1 [after: 1.1] 結構性（行為不變）：`DerivedStats.From`、`EquipmentRules.CanEquip`、`EquipmentBonusCalculator.InactiveReasons` 與 `JobBonusRules` 的入口改成接受「現職補正＋一份已達到的等級獎勵清單」，所有呼叫點先傳空清單；全部既有測試不改斷言通過。單獨一個 ♻️ refactor commit。
+- [x] 2.1 [after: 1.1] 結構性（行為不變）：`DerivedStats.From`、`EquipmentRules.CanEquip`、`EquipmentBonusCalculator.InactiveReasons` 與 `JobBonusRules` 的入口改成接受「現職補正＋一份已達到的等級獎勵清單」，所有呼叫點先傳空清單；全部既有測試不改斷言通過。單獨一個 ♻️ refactor commit。
 - [ ] 2.2 [after: 2.1] 已達到的等級獎勵怎麼取（規格 job-mastery-rewards「Reached level bonuses of every job apply permanently」例子表「levels reached per job」四列）：Domain 新增由「角色各職業的熟練度點數＋職業內容」算出已達到獎勵清單的計算（每個職業取前 n 筆，n 用 `ProficiencyLevel.Of`）。先寫失敗測試 `ReachedLevelBonuses_FollowTheTable`。
 - [ ] 2.3 [after: 2.1] 合併規則（規格 job-bonuses「Job bonuses adjust stats, ratings and armor」新例子表「flat values are added before the summed percent」七列）：同一目標的固定值相加後先加、百分比相加後套一次。先寫失敗測試（每列一個 `[Theory]` 資料），再改 `JobBonusRules`；該需求原有的例子與「Another job's bonuses do not apply」測試維持通過。
 - [ ] 2.4 [after: 2.2, 2.3] 接上實際的熟練度（規格 job-mastery-rewards 情境「A bonus stays after changing job」「A character with no proficiency level」、API 需求的「stats … SHALL include the reached level bonuses」）：所有呼叫點改傳角色真正的已達到獎勵——角色回應（`CharacterEndpoints.ToResponse` 與其他回角色的 endpoint）、冒險結算與戰鬥（`AdventureService`、`CombatBridge`）、背包與裝備（穿脫、失效判定、鑲嵌、商店預覽等用到 `DerivedStats` 或 `CanEquip` 的服務）。先寫 API 測試（Testcontainers）`Me_StatsIncludeReachedLevelBonuses`（戰士 Lv 3 的術士，力量比沒有熟練度時多 30）與 `Equip_LevelBonusLetsACharacterMeetARequirement`（自己力量 46、戰士 Lv 1，能穿需要力量 50 的武器）。平衡報告的參考角色維持傳空清單（design「平衡報告不套等級獎勵」），加一條測試釘住報告數字不受等級獎勵內容影響。

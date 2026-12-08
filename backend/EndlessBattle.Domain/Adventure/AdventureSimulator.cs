@@ -18,9 +18,11 @@ public static class AdventureSimulator
     public const double CatchUpWindowSeconds = 30;
     public const double MaxSimulatedSeconds = 86_400;
 
+    // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變
     public static AdventureRun Run(
         Character character,
         JobDefinition job,
+        IReadOnlyList<JobBonus> levelBonuses,
         PlaceDefinition place,
         IReadOnlyList<MonsterDefinition> placeMonsters,
         Func<string, ItemDefinition> items,
@@ -56,7 +58,7 @@ public static class AdventureSimulator
         BattleEvent? closingWait = null;
         // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
         var usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
-        bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state, job, bonus), usesSkillPoints);
+        bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state, job, levelBonuses, bonus), usesSkillPoints);
 
         void SettleRest(bool keepEvent)
         {
@@ -112,7 +114,7 @@ public static class AdventureSimulator
                 continue;
             }
 
-            var player = Buffs.ApplyTo(CombatBridge.ToCombatant(character, job, bonus), buffs, fightStartsAt, lodgings);
+            var player = Buffs.ApplyTo(CombatBridge.ToCombatant(character, job, levelBonuses, bonus), buffs, fightStartsAt, lodgings);
             var monster = CombatantState.From(definition);
             // 寵物每場重新建立，代擋量不帶到下一場
             var pet = carriedPet is null ? null : PetBattle.ToCombatant(carriedPet, player, monster);

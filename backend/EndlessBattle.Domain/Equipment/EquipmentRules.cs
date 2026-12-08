@@ -8,7 +8,8 @@ public static class EquipmentRules
 {
     // 原因代碼：NOT_EQUIPMENT、JOB_MISMATCH、STAT_TOO_LOW:<stat>。能力需求比「裸點＋其他有效裝備的加成，再套職業補正」，
     // 這件自己的加成（本體、精鍊、魔石）不算，所以 otherEquipment 不能含這件。欄位由分類決定，不會放錯欄
-    public static IReadOnlyList<string> CanEquip(Character character, IReadOnlyList<JobBonus> jobBonuses, StatBonus otherEquipment, ItemDefinition item)
+    public static IReadOnlyList<string> CanEquip(
+        Character character, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses, StatBonus otherEquipment, ItemDefinition item)
     {
         if (!item.IsEquipment)
         {
@@ -21,7 +22,7 @@ public static class EquipmentRules
             reasons.Add(ErrorCodes.JobMismatch);
         }
 
-        var bare = JobBonusRules.Stats(otherEquipment.AddTo(character.Base), jobBonuses);
+        var bare = JobBonusRules.Stats(otherEquipment.AddTo(character.Base), jobBonuses, levelBonuses);
         var required = item.Requires;
         foreach (var (stat, have, need) in new[]
                  {
@@ -41,7 +42,8 @@ public static class EquipmentRules
     }
 
     // 放進它的欄位、取代原本那件之後，這件會失效就不能穿；回傳它不合的原因。穿脫讓別件失效不擋
-    public static IReadOnlyList<string> CanEquip(Character character, JobDefinition job, Loadout loadout, InventoryEntry entry, Func<string, ItemDefinition> items)
+    public static IReadOnlyList<string> CanEquip(
+        Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, InventoryEntry entry, Func<string, ItemDefinition> items)
     {
         var item = items(entry.ItemId);
         if (!item.IsEquipment)
@@ -50,7 +52,7 @@ public static class EquipmentRules
         }
 
         var slot = SlotOf(item.Category);
-        return EquipmentBonusCalculator.InactiveReasons(character, job, loadout.With(slot, entry), items).GetValueOrDefault(slot) ?? [];
+        return EquipmentBonusCalculator.InactiveReasons(character, job, levelBonuses, loadout.With(slot, entry), items).GetValueOrDefault(slot) ?? [];
     }
 
     public static EquipmentSlot SlotOf(ItemCategory category) => category switch

@@ -53,7 +53,7 @@ public sealed class AdventureService(
 
         // 裝備在一次推進中不變，只讀一次；有效與否照推進開始時的角色判定
         var equipped = await equipment.GetAsync(character.Id, cancellationToken);
-        var bonus = EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), equipped, content.GetItem);
+        var bonus = EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), [], equipped, content.GetItem);
         var now = clock.UtcNow;
         // 離開秒數取整秒、不小於 0，不受模擬上限影響
         var awaySeconds = (long)Math.Max(0, Math.Floor((now - character.LastSettledAt).TotalSeconds));
@@ -100,11 +100,12 @@ public sealed class AdventureService(
         var mercenaryRun = contract is { Fighting: true, PlaceId: { } placeId }
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
-                ? MercenarySimulator.Run(character, job, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random)
+                ? MercenarySimulator.Run(character, job, [], contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random)
                 : null;
         var run = AdventureSimulator.Run(
             mercenaryRun?.Character ?? character,
             job,
+            [],
             place,
             content.MonstersOf(character.PlaceId),
             content.GetItem,

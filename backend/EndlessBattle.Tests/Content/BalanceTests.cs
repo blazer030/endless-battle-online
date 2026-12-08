@@ -26,7 +26,7 @@ public class BalanceTests
             Content.StartingPlaceId,
             Content.StartingSubPlace,
             Now);
-        return CombatBridge.ToCombatant(character, job);
+        return CombatBridge.ToCombatant(character, job, []);
     }
 
     // 最弱的新角色：四個初階職業各自建角，HP 上限、物理護甲、魔法護甲、敏捷、精神各取最小

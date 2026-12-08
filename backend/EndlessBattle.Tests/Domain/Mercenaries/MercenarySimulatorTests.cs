@@ -46,7 +46,7 @@ public class MercenarySimulatorTests
         IReadOnlyList<EquippedSkill>? skills = null,
         EquipmentBonus? equipment = null) =>
         MercenarySimulator.Run(
-            character, Warrior, contract, definition ?? Full, monsters ?? [Dummy], skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
+            character, Warrior, [], contract, definition ?? Full, monsters ?? [Dummy], skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
             random ?? new ScriptedRandom(0.0));
 
     [Fact]
@@ -90,7 +90,7 @@ public class MercenarySimulatorTests
         var wounded = Hero() with { HealthPoints = 1, ManaPoints = 3 };
         Assert.Equal(
             CombatSide.Monster,
-            WogBattle.Run(CombatBridge.ToCombatant(wounded, Warrior), CombatantState.From(hornet), new ScriptedRandom(0.0)).Winner);
+            WogBattle.Run(CombatBridge.ToCombatant(wounded, Warrior, []), CombatantState.From(hornet), new ScriptedRandom(0.0)).Winner);
 
         var run = Run(wounded, Contract(10, Now), monsters: [hornet]);
 
