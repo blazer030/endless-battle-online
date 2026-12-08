@@ -1443,13 +1443,13 @@ Every error response of the game API (`/api/...`) with status 400, 401, 404 or 4
 ---
 ### Requirement: Job list and skill overview report conditions as status
 
-Successful game API responses SHALL NOT carry reason codes. `GET /api/jobs` SHALL report, for each job, `current`, `levelMet` (the character's level is at least `unlockLevel`), `parentProficiencyMet` (the parent job's proficiency is at least `proficiencyRequired`, and `true` for a job without a parent), `met` on each entry of `statRequirements` (the base stat is at least `minimum`), and `eligible`, which SHALL be `true` only when the job is not current and every condition is met; it SHALL NOT have `reasons`. `GET /api/skills` SHALL report, for each skill, `taughtByCurrentJob`, `met` on `prerequisite` when the skill has one, and on `next` (absent at the maximum level) `enoughMoney`, `enoughProficiency` and `canLearn`, which SHALL be `true` only when the skill is taught by the current job, its prerequisite is met, and money and skill points are enough; `next` SHALL NOT have `reasons`. Changing job or learning a skill that does not meet these conditions SHALL still fail with the reason codes in the error response.
+Successful game API responses SHALL NOT carry reason codes. `GET /api/jobs` SHALL report, for each job, `current`, `met` on each entry of `proficiencyRequirements` (the character's proficiency level in that job is at least the entry's `level`), `met` on each entry of `statRequirements` (the base stat is at least `minimum`), and `eligible`, which SHALL be `true` only when the job is not current and every condition is met; it SHALL NOT have `reasons`. `GET /api/skills` SHALL report, for each skill, `taughtByCurrentJob`, `met` on `prerequisite` when the skill has one, and on `next` (absent at the maximum level) `enoughMoney`, `enoughProficiency` and `canLearn`, which SHALL be `true` only when the skill is taught by the current job, its prerequisite is met, and money and skill points are enough; `next` SHALL NOT have `reasons`. Changing job or learning a skill that does not meet these conditions SHALL still fail with the reason codes in the error response.
 
 #### Scenario: A job reports which conditions are met
 
-- **GIVEN** a level 20 character whose base strength is 20, and an advanced job with `unlockLevel` 30, a parent job whose proficiency the character has reached, and a strength requirement of 50
+- **GIVEN** a character whose base strength is 20, and an advanced job that requires a job at a proficiency level the character has reached and another job at a level it has not, and a strength requirement of 50
 - **WHEN** the client requests `GET /api/jobs`
-- **THEN** that job has `levelMet` false, `parentProficiencyMet` true, its strength requirement has `met` false, `eligible` false, and no `reasons`
+- **THEN** that job's first proficiency requirement has `met` true and its second `met` false, its strength requirement has `met` false, `eligible` is false, and it has no `reasons`, `levelMet` or `parentProficiencyMet`
 
 #### Scenario: The current job is not eligible
 
@@ -1467,3 +1467,85 @@ Successful game API responses SHALL NOT carry reason codes. `GET /api/jobs` SHAL
 - **GIVEN** a skill whose prerequisite is 爆氣 level 3, and a character with 爆氣 level 2
 - **WHEN** the client requests `GET /api/skills`
 - **THEN** that skill's `prerequisite` has `met` false and `next.canLearn` is false
+
+<!-- @trace
+source: job-mastery-levels
+updated: 2026-12-08
+code:
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ProficiencyLevelTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - backend/EndlessBattle.Domain/Jobs/JobProficiencyDisplay.cs
+  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
+  - frontend/src/ui/character/JobPages.css
+  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Domain/Jobs/JobChange.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/character/JobList.tsx
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/jobs/testData.ts
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/game/proficiency.ts
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - frontend/src/api/publicData.ts
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - admin/src/content/jobs/JobListPage.tsx
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - admin/src/api/schema.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyLevel.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - frontend/src/api/skillData.ts
+  - frontend/src/game/jobBook.ts
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - backend/EndlessBattle.Application/Admin/Content/JobProficiencyCheck.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - admin/src/content/jobs/JobVo.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/skills.ts
+tests:
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/skills.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/api/publicData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/jobPages.test.ts
+-->
