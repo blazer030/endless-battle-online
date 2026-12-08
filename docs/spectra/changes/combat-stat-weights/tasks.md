@@ -28,7 +28,7 @@
 - [x] 4.3 [after: 1.7] `tools/content-sheet` 匯出與匯入 `combatWeights` 與 `criticalDamage`：先寫 `tables.test.ts` 的往返測試（匯出後匯入，`jobs.json` 逐字相同），再補欄位定義。驗證：`cd tools/content-sheet && pnpm check`。
 - [x] 4.4 [after: 1.7] 職業能力對照 API（規格 balance-report「Job abilities comparison」）：先寫 Application 測試 `JobAbilitiesServiceTests.SameStats_UnderTwoJobs`（規格例子：A 480／75／300／60、B 510／65／330／40；回應帶暴擊傷害與 `breakdown`，A 的命中帳目是力量 300 × 0.3 與敏捷 300 × 0.7）與 admin API 測試 `AdminBalanceEndpointsTests.JobAbilities_*`（正常、缺參數、超出範圍），計算放 Application 並呼叫 `DerivedStats`，endpoint 放 `Endpoints/Admin/`。
 - [x] 4.5 [after: 4.4] 平衡報告頁的「職業能力對照」區塊：先寫頁面測試（四個輸入預設 100、改力量後以新參數重新請求、表格每個職業一列、展開一列看到該職業的帳目行），再做區塊；現有報告區塊不動。
-- [ ] 4.6 [after: 1.7] 平衡報告的參考角色有基本護甲與加權的戰鬥值（規格 balance-report「Reference characters apply job bonuses」新例子：命中 22、物理護甲 7）：先寫 `BalanceReportServiceTests.ReferenceCharacter_HasBaseArmorAndWeightedHit`，確認報告走 `DerivedStats`；重錄基準（`PUT /admin/reports/baseline`），回報裡列出各職業勝率或效率變動最大的幾項。
+- [x] 4.6 [after: 1.7] 平衡報告的參考角色有基本護甲與加權的戰鬥值（規格 balance-report「Reference characters apply job bonuses」新例子：命中 22、物理護甲 7）：先寫 `BalanceReportServiceTests.ReferenceCharacter_HasBaseArmorAndWeightedHit`，確認報告走 `DerivedStats`；重錄基準（`PUT /admin/reports/baseline`），回報裡列出各職業勝率或效率變動最大的幾項。
 
 ## 5. 收尾
 

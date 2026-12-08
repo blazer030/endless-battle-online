@@ -228,6 +228,32 @@ public class BalanceReportServiceTests
         Assert.Equal(new BattleRatings(26, 25, 25, 25, 26, 25, 25, 25), DerivedStats.From(reference, warrior, []).Ratings);
     }
 
+    // 規格 Example「reference character's armor and hit」：力量 25、敏捷 20，職業力量 +10%、物理護甲 +10%，
+    // 命中權重力量 0.3＋敏捷 0.7、物理護甲權重力量 0.2 → 命中 22（28 × 0.3 + 20 × 0.7）、物理護甲 7（28 × 0.2 = 5.6 → 6，× 1.1）；
+    // 單挑用的戰鬥者（CombatBridge → DerivedStats）也是這兩個數字
+    [Fact]
+    public void ReferenceCharacter_HasBaseArmorAndWeightedHit()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var job = content.GetJob("job-6") with
+        {
+            CombatWeights = CombatWeights.Default with { Hit = new StatWeights(0.3, 0, 0.7, 0), PhysicalArmor = new StatWeights(0.2, 0, 0, 0) },
+            Bonuses =
+            [
+                new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 10),
+                new JobBonus(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10),
+            ],
+        };
+        var reference = BalanceReportService.ReferenceCharacter(content, job, content.AllPlaces[0], BalanceStatProfile.Balanced)
+            with { Base = new BaseStats(25, 0, 20, 0) };
+
+        var derived = DerivedStats.From(reference, job, []);
+        var combatant = CombatBridge.ToCombatant(reference, job, []);
+
+        Assert.Equal((28, 22, 7), (derived.Stats.Strength, derived.Ratings.Hit, derived.PhysicalArmor));
+        Assert.Equal((22, 7), (combatant.Hit, combatant.PhysicalArmor));
+    }
+
     // 規格 Scenario「A job bonus changes that job's entries only」：草稿裡戰士加力量 +10%，只有戰士的職業對照改變
     [Fact]
     public void Matchups_AJobBonusChangesThatJobsEntriesOnly()

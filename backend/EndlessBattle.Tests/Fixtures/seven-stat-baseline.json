@@ -1,0 +1,1973 @@
+{
+  "savedAt": "2026-12-07T10:18:45.198913+00:00",
+  "reports": [
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "Max",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "balanced",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.8571428571428571,
+          "damagePerSecond": 10.472265888165282,
+          "roundsSurvived": 20.075297796613658,
+          "expPerHour": 9499.25
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.8571428571428571,
+          "damagePerSecond": 5.328203412512546,
+          "roundsSurvived": 25.409462350506786,
+          "expPerHour": 9050.625
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.8557142857142858,
+          "damagePerSecond": 8.14422676115048,
+          "roundsSurvived": 19.0283316282857,
+          "expPerHour": 6723.625
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.261413462894929,
+          "roundsSurvivedChange": -0.013683559593249068,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": -0.22453254269274664,
+          "roundsSurvivedChange": -0.01474321237307054,
+          "winRateChange": 0.005714285714285714
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": 0.006201580123094948,
+          "roundsSurvivedChange": 0.01732443554086167,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.0033522138925585463,
+          "roundsSurvivedChange": 0.02463858869296099,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": 0.019856026209418,
+          "roundsSurvivedChange": 0.008775633559400883,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0,
+          "roundsSurvivedChange": 0,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.001827355158761703,
+          "roundsSurvivedChange": 0.0051900730669179,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "Max",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "strength",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.9242857142857143,
+          "damagePerSecond": 106.08253827379632,
+          "roundsSurvived": 8.21570521154489,
+          "expPerHour": 10511.375
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.9242857142857143,
+          "damagePerSecond": 87.4581761704016,
+          "roundsSurvived": 7.957366432811657,
+          "expPerHour": 11594.875
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.9257142857142857,
+          "damagePerSecond": 108.96176066024759,
+          "roundsSurvived": 7.815465796067118,
+          "expPerHour": 12905.75
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.261413462894929,
+          "roundsSurvivedChange": -0.013683559593249068,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": -0.22453254269274664,
+          "roundsSurvivedChange": -0.01474321237307054,
+          "winRateChange": 0.005714285714285714
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": 0.006201580123094948,
+          "roundsSurvivedChange": 0.01732443554086167,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.0033522138925585463,
+          "roundsSurvivedChange": 0.02463858869296099,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": 0.019856026209418,
+          "roundsSurvivedChange": 0.008775633559400883,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0,
+          "roundsSurvivedChange": 0,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.001827355158761703,
+          "roundsSurvivedChange": 0.0051900730669179,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "Max",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "intelligence",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.87,
+          "damagePerSecond": 50.26200254921399,
+          "roundsSurvived": 11.162451361867705,
+          "expPerHour": 10823.25
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.8742857142857143,
+          "damagePerSecond": 58.403268245395374,
+          "roundsSurvived": 13.035510669490145,
+          "expPerHour": 9984.625
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.8757142857142857,
+          "damagePerSecond": 59.58306300153662,
+          "roundsSurvived": 10.363896599583622,
+          "expPerHour": 9046
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.261413462894929,
+          "roundsSurvivedChange": -0.013683559593249068,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": -0.22453254269274664,
+          "roundsSurvivedChange": -0.01474321237307054,
+          "winRateChange": 0.005714285714285714
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": 0.006201580123094948,
+          "roundsSurvivedChange": 0.01732443554086167,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.0033522138925585463,
+          "roundsSurvivedChange": 0.02463858869296099,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": 0.019856026209418,
+          "roundsSurvivedChange": 0.008775633559400883,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0,
+          "roundsSurvivedChange": 0,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.001827355158761703,
+          "roundsSurvivedChange": 0.0051900730669179,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "Max",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "life",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.46285714285714286,
+          "damagePerSecond": 1.1943246895309183,
+          "roundsSurvived": 37.38911066755378,
+          "expPerHour": 1943
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.4514285714285714,
+          "damagePerSecond": 1.1418682943712046,
+          "roundsSurvived": 37.49078321341809,
+          "expPerHour": 6473.125
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.45285714285714285,
+          "damagePerSecond": 1.2073915195512293,
+          "roundsSurvived": 37.409030410112315,
+          "expPerHour": 1945.875
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.261413462894929,
+          "roundsSurvivedChange": -0.013683559593249068,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": -0.22453254269274664,
+          "roundsSurvivedChange": -0.01474321237307054,
+          "winRateChange": 0.005714285714285714
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": 0.006201580123094948,
+          "roundsSurvivedChange": 0.01732443554086167,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.0033522138925585463,
+          "roundsSurvivedChange": 0.02463858869296099,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": 0.019856026209418,
+          "roundsSurvivedChange": 0.008775633559400883,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0,
+          "roundsSurvivedChange": 0,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.001827355158761703,
+          "roundsSurvivedChange": 0.0051900730669179,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "Max",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "vitality",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.5442857142857143,
+          "damagePerSecond": 1.0826237692414367,
+          "roundsSurvived": 86.53677811550152,
+          "expPerHour": 2214.5
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.5414285714285715,
+          "damagePerSecond": 1.0353979918705754,
+          "roundsSurvived": 83.65109140518418,
+          "expPerHour": 5389.75
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.5314285714285715,
+          "damagePerSecond": 1.0710358109805453,
+          "roundsSurvived": 82.44667728261601,
+          "expPerHour": 1716.625
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.261413462894929,
+          "roundsSurvivedChange": -0.013683559593249068,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": -0.22453254269274664,
+          "roundsSurvivedChange": -0.01474321237307054,
+          "winRateChange": 0.005714285714285714
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": 0.006201580123094948,
+          "roundsSurvivedChange": 0.01732443554086167,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.0033522138925585463,
+          "roundsSurvivedChange": 0.02463858869296099,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": 0.019856026209418,
+          "roundsSurvivedChange": 0.008775633559400883,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0,
+          "roundsSurvivedChange": 0,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.001827355158761703,
+          "roundsSurvivedChange": 0.0051900730669179,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "Max",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "agility",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.7842857142857143,
+          "damagePerSecond": 3.2720069831464444,
+          "roundsSurvived": 17.911434930500146,
+          "expPerHour": 8783.625
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.7557142857142857,
+          "damagePerSecond": 2.9076608657955036,
+          "roundsSurvived": 17.66794409377818,
+          "expPerHour": 7186.75
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.7628571428571429,
+          "damagePerSecond": 3.16588527302813,
+          "roundsSurvived": 17.43874643874644,
+          "expPerHour": 7596.125
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.261413462894929,
+          "roundsSurvivedChange": -0.013683559593249068,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": -0.22453254269274664,
+          "roundsSurvivedChange": -0.01474321237307054,
+          "winRateChange": 0.005714285714285714
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": 0.006201580123094948,
+          "roundsSurvivedChange": 0.01732443554086167,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.0033522138925585463,
+          "roundsSurvivedChange": 0.02463858869296099,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": 0.019856026209418,
+          "roundsSurvivedChange": 0.008775633559400883,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0,
+          "roundsSurvivedChange": 0,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.001827355158761703,
+          "roundsSurvivedChange": 0.0051900730669179,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "Max",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "charisma",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.3914285714285714,
+          "damagePerSecond": 1.6551009207878529,
+          "roundsSurvived": 11.732470325689706,
+          "expPerHour": 1926
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.32857142857142857,
+          "damagePerSecond": 1.3425842696629213,
+          "roundsSurvived": 11.893330162175017,
+          "expPerHour": 2964
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.34,
+          "damagePerSecond": 1.531316414551819,
+          "roundsSurvived": 11.638924022043545,
+          "expPerHour": 1950.25
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.261413462894929,
+          "roundsSurvivedChange": -0.013683559593249068,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": -0.22453254269274664,
+          "roundsSurvivedChange": -0.01474321237307054,
+          "winRateChange": 0.005714285714285714
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": 0.006201580123094948,
+          "roundsSurvivedChange": 0.01732443554086167,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.0033522138925585463,
+          "roundsSurvivedChange": 0.02463858869296099,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": 0.019856026209418,
+          "roundsSurvivedChange": 0.008775633559400883,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0,
+          "roundsSurvivedChange": 0,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.001827355158761703,
+          "roundsSurvivedChange": 0.0051900730669179,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "Max",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "faith",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.4057142857142857,
+          "damagePerSecond": 2.1167684114820107,
+          "roundsSurvived": 11.426424855683731,
+          "expPerHour": 1973
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.36714285714285716,
+          "damagePerSecond": 1.308027569430367,
+          "roundsSurvived": 13.55718379520941,
+          "expPerHour": 3435.875
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.4185714285714286,
+          "damagePerSecond": 2.050880068410176,
+          "roundsSurvived": 11.698977233329481,
+          "expPerHour": 2136.75
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.261413462894929,
+          "roundsSurvivedChange": -0.013683559593249068,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": -0.22453254269274664,
+          "roundsSurvivedChange": -0.01474321237307054,
+          "winRateChange": 0.005714285714285714
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": 0.006201580123094948,
+          "roundsSurvivedChange": 0.01732443554086167,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.0033522138925585463,
+          "roundsSurvivedChange": 0.02463858869296099,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": 0.019856026209418,
+          "roundsSurvivedChange": 0.008775633559400883,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0,
+          "roundsSurvivedChange": 0,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.001827355158761703,
+          "roundsSurvivedChange": 0.0051900730669179,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "First",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "balanced",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.8571428571428571,
+          "damagePerSecond": 5.401929809580736,
+          "roundsSurvived": 22.225966488814002,
+          "expPerHour": 8256.625
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.8571428571428571,
+          "damagePerSecond": 4.846033519553073,
+          "roundsSurvived": 29.006926546391753,
+          "expPerHour": 11071.25
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.8571428571428571,
+          "damagePerSecond": 6.00589861751152,
+          "roundsSurvived": 21.559704699035194,
+          "expPerHour": 9309.375
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.2549370636698014,
+          "roundsSurvivedChange": -0.012853335841948744,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": 0.22290431275990596,
+          "roundsSurvivedChange": -0.019365665614115356,
+          "winRateChange": 0.00598639455782313
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": -0.029829126063474938,
+          "roundsSurvivedChange": 0.027335646316655082,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.022392380181245557,
+          "roundsSurvivedChange": 0.031238227536026127,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": -0.007486695212159474,
+          "roundsSurvivedChange": 0.011876839855516682,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0.0019033166871551216,
+          "roundsSurvivedChange": 0.00018367694009567177,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.00483349133127248,
+          "roundsSurvivedChange": 0.004505778744480579,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "First",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "strength",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.9228571428571428,
+          "damagePerSecond": 93.4819306330342,
+          "roundsSurvived": 7.478021030856748,
+          "expPerHour": 12446.625
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.9071428571428571,
+          "damagePerSecond": 101.7554447651535,
+          "roundsSurvived": 7.423506057909508,
+          "expPerHour": 13149.875
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.93,
+          "damagePerSecond": 95.72025477707007,
+          "roundsSurvived": 7.342371773930089,
+          "expPerHour": 13302.875
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.2549370636698014,
+          "roundsSurvivedChange": -0.012853335841948744,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": 0.22290431275990596,
+          "roundsSurvivedChange": -0.019365665614115356,
+          "winRateChange": 0.00598639455782313
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": -0.029829126063474938,
+          "roundsSurvivedChange": 0.027335646316655082,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.022392380181245557,
+          "roundsSurvivedChange": 0.031238227536026127,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": -0.007486695212159474,
+          "roundsSurvivedChange": 0.011876839855516682,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0.0019033166871551216,
+          "roundsSurvivedChange": 0.00018367694009567177,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.00483349133127248,
+          "roundsSurvivedChange": 0.004505778744480579,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "First",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "intelligence",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.8571428571428571,
+          "damagePerSecond": 49.05965012905076,
+          "roundsSurvived": 10.330735021014563,
+          "expPerHour": 13122.125
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.87,
+          "damagePerSecond": 44.092913776015855,
+          "roundsSurvived": 15.59160802710451,
+          "expPerHour": 9811.125
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.87,
+          "damagePerSecond": 49.78419364246136,
+          "roundsSurvived": 11.394059405940594,
+          "expPerHour": 12450.125
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.2549370636698014,
+          "roundsSurvivedChange": -0.012853335841948744,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": 0.22290431275990596,
+          "roundsSurvivedChange": -0.019365665614115356,
+          "winRateChange": 0.00598639455782313
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": -0.029829126063474938,
+          "roundsSurvivedChange": 0.027335646316655082,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.022392380181245557,
+          "roundsSurvivedChange": 0.031238227536026127,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": -0.007486695212159474,
+          "roundsSurvivedChange": 0.011876839855516682,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0.0019033166871551216,
+          "roundsSurvivedChange": 0.00018367694009567177,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.00483349133127248,
+          "roundsSurvivedChange": 0.004505778744480579,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "First",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "life",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.45,
+          "damagePerSecond": 0.9798544284818581,
+          "roundsSurvived": 37.182533731195086,
+          "expPerHour": 1955.375
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.4471428571428571,
+          "damagePerSecond": 1.0119811606577245,
+          "roundsSurvived": 38.35738532098049,
+          "expPerHour": 4182.125
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.48428571428571426,
+          "damagePerSecond": 1.1319097010372179,
+          "roundsSurvived": 36.792876384316074,
+          "expPerHour": 1852.75
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.2549370636698014,
+          "roundsSurvivedChange": -0.012853335841948744,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": 0.22290431275990596,
+          "roundsSurvivedChange": -0.019365665614115356,
+          "winRateChange": 0.00598639455782313
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": -0.029829126063474938,
+          "roundsSurvivedChange": 0.027335646316655082,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.022392380181245557,
+          "roundsSurvivedChange": 0.031238227536026127,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": -0.007486695212159474,
+          "roundsSurvivedChange": 0.011876839855516682,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0.0019033166871551216,
+          "roundsSurvivedChange": 0.00018367694009567177,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.00483349133127248,
+          "roundsSurvivedChange": 0.004505778744480579,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "First",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "vitality",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.5142857142857142,
+          "damagePerSecond": 0.8809440681516654,
+          "roundsSurvived": 81.81407640329162,
+          "expPerHour": 3284.5
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.5185714285714286,
+          "damagePerSecond": 0.9044417710471069,
+          "roundsSurvived": 89.98143699497707,
+          "expPerHour": 5867.5
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.5485714285714286,
+          "damagePerSecond": 1.0379879212528431,
+          "roundsSurvived": 86.77838119327481,
+          "expPerHour": 1727.75
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.2549370636698014,
+          "roundsSurvivedChange": -0.012853335841948744,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": 0.22290431275990596,
+          "roundsSurvivedChange": -0.019365665614115356,
+          "winRateChange": 0.00598639455782313
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": -0.029829126063474938,
+          "roundsSurvivedChange": 0.027335646316655082,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.022392380181245557,
+          "roundsSurvivedChange": 0.031238227536026127,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": -0.007486695212159474,
+          "roundsSurvivedChange": 0.011876839855516682,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0.0019033166871551216,
+          "roundsSurvivedChange": 0.00018367694009567177,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.00483349133127248,
+          "roundsSurvivedChange": 0.004505778744480579,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "First",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "agility",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.7642857142857142,
+          "damagePerSecond": 2.35308528556117,
+          "roundsSurvived": 17.847685931383836,
+          "expPerHour": 11068.25
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.8085714285714286,
+          "damagePerSecond": 2.461867055636591,
+          "roundsSurvived": 20.03563012007631,
+          "expPerHour": 3719.625
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.7914285714285715,
+          "damagePerSecond": 2.99903790648451,
+          "roundsSurvived": 16.680201867857765,
+          "expPerHour": 4483.5
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.2549370636698014,
+          "roundsSurvivedChange": -0.012853335841948744,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": 0.22290431275990596,
+          "roundsSurvivedChange": -0.019365665614115356,
+          "winRateChange": 0.00598639455782313
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": -0.029829126063474938,
+          "roundsSurvivedChange": 0.027335646316655082,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.022392380181245557,
+          "roundsSurvivedChange": 0.031238227536026127,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": -0.007486695212159474,
+          "roundsSurvivedChange": 0.011876839855516682,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0.0019033166871551216,
+          "roundsSurvivedChange": 0.00018367694009567177,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.00483349133127248,
+          "roundsSurvivedChange": 0.004505778744480579,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "First",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "charisma",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.3171428571428571,
+          "damagePerSecond": 1.1234390009606148,
+          "roundsSurvived": 11.39724913110996,
+          "expPerHour": 2116.25
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.36142857142857143,
+          "damagePerSecond": 1.2295346628679962,
+          "roundsSurvived": 12.66697804764129,
+          "expPerHour": 6018.625
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.3657142857142857,
+          "damagePerSecond": 1.420474825590828,
+          "roundsSurvived": 11.32684830929847,
+          "expPerHour": 1823.75
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.2549370636698014,
+          "roundsSurvivedChange": -0.012853335841948744,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": 0.22290431275990596,
+          "roundsSurvivedChange": -0.019365665614115356,
+          "winRateChange": 0.00598639455782313
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": -0.029829126063474938,
+          "roundsSurvivedChange": 0.027335646316655082,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.022392380181245557,
+          "roundsSurvivedChange": 0.031238227536026127,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": -0.007486695212159474,
+          "roundsSurvivedChange": 0.011876839855516682,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0.0019033166871551216,
+          "roundsSurvivedChange": 0.00018367694009567177,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.00483349133127248,
+          "roundsSurvivedChange": 0.004505778744480579,
+          "winRateChange": 0
+        }
+      ]
+    },
+    {
+      "assumptions": {
+        "allocation": {
+          "strength": 4,
+          "intelligence": 4,
+          "life": 1,
+          "agility": 1
+        },
+        "seed": 20261104,
+        "simulatedHours": 8,
+        "skillLevel": "First",
+        "duelsPerMonster": 100,
+        "sensitivityDuelsPerMonster": 50,
+        "statIncrease": 0.1,
+        "statProfile": "faith",
+        "statProfiles": [
+          "balanced",
+          "strength",
+          "intelligence",
+          "life",
+          "vitality",
+          "agility",
+          "charisma",
+          "faith"
+        ]
+      },
+      "matchups": [
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "winRate": 0.35714285714285715,
+          "damagePerSecond": 1.0682005643585848,
+          "roundsSurvived": 13.037157099107318,
+          "expPerHour": 1487.375
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-7",
+          "jobName": "術士",
+          "winRate": 0.3742857142857143,
+          "damagePerSecond": 1.0931380615435247,
+          "roundsSurvived": 15.001423714773845,
+          "expPerHour": 2099.375
+        },
+        {
+          "placeId": 1,
+          "placeName": "中央平原",
+          "restricted": false,
+          "statTotal": 80,
+          "jobId": "job-8",
+          "jobName": "盜賊",
+          "winRate": 0.39571428571428574,
+          "damagePerSecond": 1.379600842443085,
+          "roundsSurvived": 12.178311232244877,
+          "expPerHour": 2250.25
+        }
+      ],
+      "sensitivities": [
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "strength",
+          "damagePerSecondChange": 0.2549370636698014,
+          "roundsSurvivedChange": -0.012853335841948744,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "intelligence",
+          "damagePerSecondChange": 0.22290431275990596,
+          "roundsSurvivedChange": -0.019365665614115356,
+          "winRateChange": 0.00598639455782313
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "life",
+          "damagePerSecondChange": -0.029829126063474938,
+          "roundsSurvivedChange": 0.027335646316655082,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "vitality",
+          "damagePerSecondChange": -0.022392380181245557,
+          "roundsSurvivedChange": 0.031238227536026127,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "agility",
+          "damagePerSecondChange": -0.007486695212159474,
+          "roundsSurvivedChange": 0.011876839855516682,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "charisma",
+          "damagePerSecondChange": 0.0019033166871551216,
+          "roundsSurvivedChange": 0.00018367694009567177,
+          "winRateChange": 0
+        },
+        {
+          "jobId": "job-6",
+          "jobName": "戰士",
+          "stat": "faith",
+          "damagePerSecondChange": -0.00483349133127248,
+          "roundsSurvivedChange": 0.004505778744480579,
+          "winRateChange": 0
+        }
+      ]
+    }
+  ]
+}

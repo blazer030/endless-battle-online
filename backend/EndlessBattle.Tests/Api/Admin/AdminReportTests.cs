@@ -49,13 +49,13 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // 規格 Scenario「The earlier baseline still reads」：repo 裡的基準檔是舊公式時存的，複製一份來讀，原檔不動
+    // 規格 Scenario「The earlier baseline still reads」：舊公式時存的基準（Fixtures 裡凍結的副本），複製一份來讀，原檔不動
     [Fact]
     public async Task Baseline_SavedBeforeTheNewFormulasStillReads()
     {
         using var directories = new AdminContentDirectories();
         Directory.CreateDirectory(Path.GetDirectoryName(directories.BaselineFile)!);
-        File.Copy(Path.Combine(BackendPaths.BackendDirectory, "balance-baseline", "report.json"), directories.BaselineFile);
+        File.Copy(Path.Combine(BackendPaths.BackendDirectory, "EndlessBattle.Tests", "Fixtures", "seven-stat-baseline.json"), directories.BaselineFile);
         await using var factory = new EndlessBattleApiFactory(database);
 
         var response = await directories.CreateClient(factory).GetAsync("/admin/reports/baseline", CancellationToken);
