@@ -69,12 +69,11 @@ public static class CharacterEndpoints
         return new CreateCharacterCommand(request.Name, sex, element, birth, request.JobId);
     }
 
-    // Stats 是有效值（裸點 + 裝備），BaseStats 是裸點
+    // Stats 是補正後的值（裸點＋有效裝備，再套職業補正），BaseStats 是裸點；equipment 只含有效的裝備
     public static CharacterResponse ToResponse(
         Character character, IReadOnlyList<JobProficiency> jobProficiency, EquipmentBonus equipment, IGameContent content)
     {
         var bare = character.Base;
-        var total = equipment.Effective(bare);
         var job = content.GetJob(character.JobId);
         var derived = DerivedStats.From(character, job, equipment);
         var vitals = CombatBridge.ToCombatant(character, job, equipment);
@@ -93,7 +92,7 @@ public static class CharacterEndpoints
             character.JobId,
             job.Name,
             new StatsResponse(
-                total.Strength, total.Intelligence, total.Agility, total.Spirit,
+                derived.Stats.Strength, derived.Stats.Intelligence, derived.Stats.Agility, derived.Stats.Spirit,
                 derived.PhysicalDamage?.Maximum ?? 0, derived.MagicDamage?.Maximum ?? 0, derived.PhysicalArmor, derived.MagicArmor,
                 derived.Ratings.Hit, derived.Ratings.Evasion, derived.Ratings.PhysicalCritical, derived.Ratings.MagicCritical,
                 derived.Ratings.PhysicalCriticalResistance, derived.Ratings.MagicCriticalResistance, derived.Ratings.MagicResistance,

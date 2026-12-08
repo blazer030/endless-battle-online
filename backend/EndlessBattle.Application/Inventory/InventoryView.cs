@@ -26,7 +26,9 @@ public sealed record SocketView(SocketedStone Socket, string StoneName);
 public sealed record BagCategory(ItemCategory Category, int Capacity, IReadOnlyList<InventoryItem> Items);
 
 // Quantity：補給欄為補給數量，其他欄為 1
-public sealed record EquippedItem(EquipmentSlot Slot, InventoryItem Item, int Quantity);
+// Active：需求不足的裝備留在身上但失效；補給欄一律 true
+public sealed record EquippedItem(EquipmentSlot Slot, InventoryItem Item, int Quantity, bool Active);
 
-// JobDamage：目前職業的傷害設定，讓背包畫面預覽換裝後的戰鬥數值
-public sealed record InventoryView(IReadOnlyList<BagCategory> Bag, IReadOnlyList<EquippedItem> Equipped, EquipmentBonus Bonus, JobDamage JobDamage);
+// JobDamage、JobBonuses：目前職業的傷害設定與補正，讓背包畫面預覽換裝後的戰鬥數值；Bonus 只算有效的裝備
+public sealed record InventoryView(
+    IReadOnlyList<BagCategory> Bag, IReadOnlyList<EquippedItem> Equipped, EquipmentBonus Bonus, JobDamage JobDamage, IReadOnlyList<JobBonus> JobBonuses);

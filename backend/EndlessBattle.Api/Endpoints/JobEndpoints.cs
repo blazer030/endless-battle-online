@@ -54,7 +54,8 @@ public static class JobEndpoints
         option.ProficiencyPercent,
         option.Eligible,
         option.Proficiency,
-        option.Skills.Select(ToResponse).ToList());
+        option.Skills.Select(ToResponse).ToList(),
+        JobBonusResponse.From(option.Bonuses));
 
     private static JobOptionSkillResponse ToResponse(JobOptionSkill skill) => new(
         skill.Id,

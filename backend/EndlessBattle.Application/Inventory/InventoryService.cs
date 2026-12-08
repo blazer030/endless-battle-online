@@ -306,14 +306,17 @@ public sealed class InventoryService(
                 InventoryRules.Capacity(category, character.BagExpansions),
                 items.Where(item => item.Item.Category == category).ToList()))
             .ToList();
+        var job = content.GetJob(character.JobId);
+        var inactive = EquipmentBonusCalculator.InactiveSlots(character, job, state.Loadout, content.GetItem);
         var equipped = state.Loadout.Equipped
             .OrderBy(pair => pair.Key)
             .Select(pair => new EquippedItem(
                 pair.Key,
                 InventoryItem.From(pair.Value, content, contentOrder),
-                pair.Key == EquipmentSlot.Supply ? state.Loadout.SupplyQuantity : 1))
+                pair.Key == EquipmentSlot.Supply ? state.Loadout.SupplyQuantity : 1,
+                !inactive.Contains(pair.Key)))
             .ToList();
-        return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), state.Loadout, content.GetItem), content.GetJob(character.JobId).Damage);
+        return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, job, state.Loadout, content.GetItem), job.Damage, job.Bonuses);
     }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>

@@ -2987,7 +2987,8 @@
         "required": [
           "slot",
           "quantity",
-          "item"
+          "item",
+          "active"
         ],
         "type": "object",
         "properties": {
@@ -3000,6 +3001,9 @@
           },
           "item": {
             "$ref": "#/components/schemas/InventoryItemResponse"
+          },
+          "active": {
+            "type": "boolean"
           }
         }
       },
@@ -3703,7 +3707,8 @@
           "equipment",
           "bonus",
           "jobDamage",
-          "ratingPerStat"
+          "ratingPerStat",
+          "jobBonuses"
         ],
         "type": "object",
         "properties": {
@@ -3728,6 +3733,12 @@
           "ratingPerStat": {
             "type": "integer",
             "format": "int32"
+          },
+          "jobBonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBonusResponse"
+            }
           }
         }
       },
@@ -3821,6 +3832,50 @@
           }
         }
       },
+      "JobBonusKind": {
+        "enum": [
+          "Percent",
+          "Flat"
+        ]
+      },
+      "JobBonusResponse": {
+        "required": [
+          "target",
+          "kind",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/JobBonusTarget"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobBonusKind"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "JobBonusTarget": {
+        "enum": [
+          "Strength",
+          "Intelligence",
+          "Agility",
+          "Spirit",
+          "Hit",
+          "Evasion",
+          "PhysicalCritical",
+          "MagicCritical",
+          "PhysicalCriticalResistance",
+          "MagicCriticalResistance",
+          "MagicResistance",
+          "StatusResistance",
+          "PhysicalArmor",
+          "MagicArmor"
+        ]
+      },
       "JobDamageResponse": {
         "required": [
           "weights",
@@ -3893,7 +3948,8 @@
           "proficiencyPercent",
           "eligible",
           "proficiency",
-          "skills"
+          "skills",
+          "bonuses"
         ],
         "type": "object",
         "properties": {
@@ -3977,6 +4033,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/JobOptionSkillResponse"
+            }
+          },
+          "bonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBonusResponse"
             }
           }
         }
@@ -5633,7 +5695,8 @@
           "growth",
           "startingHealthPoints",
           "startingManaPoints",
-          "skills"
+          "skills",
+          "bonuses"
         ],
         "type": "object",
         "properties": {
@@ -5691,6 +5754,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/JobSkillResponse"
+            }
+          },
+          "bonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBonusResponse"
             }
           }
         }

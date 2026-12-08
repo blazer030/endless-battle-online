@@ -69,10 +69,11 @@ public static class InventoryEndpoints
 
     internal static InventoryResponse ToResponse(InventoryView view) => new(
         view.Bag.Select(category => new BagCategoryResponse(category.Category, category.Capacity, category.Items.Select(ToItem).ToList())).ToList(),
-        view.Equipped.Select(equipped => new EquippedItemResponse(equipped.Slot, equipped.Quantity, ToItem(equipped.Item))).ToList(),
+        view.Equipped.Select(equipped => new EquippedItemResponse(equipped.Slot, equipped.Quantity, ToItem(equipped.Item), equipped.Active)).ToList(),
         StatBonusResponse.From(view.Bonus.Total),
         JobDamageResponse.From(view.JobDamage),
-        CombatFormulas.RatingPerStat);
+        CombatFormulas.RatingPerStat,
+        JobBonusResponse.From(view.JobBonuses));
 
     internal static InventoryItemResponse ToItem(InventoryItem item) => new(
         item.Entry.Id,

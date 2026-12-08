@@ -17,7 +17,7 @@
 
 ## 4. API
 
-- [ ] 4.1 [after: 3.2] 回應帶補正與有效狀態（規格 APIs report job bonuses and inactive equipment；設計「失效狀態與補正怎麼給前端」）：API 測試——背包回應的失效靴子 `active` 為 false 且加成總和不含它、背包回應有 `jobBonuses`、職業清單與公開職業資料每個職業有 `bonuses`（例子：PhysicalArmor Percent 20）、角色回應的 `stats` 是補正後的數值——再加欄位。`dotnet build` 後 `backend/openapi/*.json` 更新；`cd frontend && pnpm generate:api`、`cd admin && pnpm generate:api`。
+- [x] 4.1 [after: 3.2] 回應帶補正與有效狀態（規格 APIs report job bonuses and inactive equipment；設計「失效狀態與補正怎麼給前端」）：API 測試——背包回應的失效靴子 `active` 為 false 且加成總和不含它、背包回應有 `jobBonuses`、職業清單與公開職業資料每個職業有 `bonuses`（例子：PhysicalArmor Percent 20）、角色回應的 `stats` 是補正後的數值——再加欄位。`dotnet build` 後 `backend/openapi/*.json` 更新；`cd frontend && pnpm generate:api`、`cd admin && pnpm generate:api`。
 
 ## 5. 遊戲前端的計算
 

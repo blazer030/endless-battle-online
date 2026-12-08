@@ -316,7 +316,15 @@ public sealed record JobOptionResponse(
     int ProficiencyPercent,
     bool Eligible,
     long Proficiency,
-    IReadOnlyList<JobOptionSkillResponse> Skills);
+    IReadOnlyList<JobOptionSkillResponse> Skills,
+    IReadOnlyList<JobBonusResponse> Bonuses);
+
+// 職業補正：target、kind 與內容檔同名
+public sealed record JobBonusResponse(JobBonusTarget Target, JobBonusKind Kind, int Value)
+{
+    public static IReadOnlyList<JobBonusResponse> From(IReadOnlyList<JobBonus> bonuses) =>
+        bonuses.Select(bonus => new JobBonusResponse(bonus.Target, bonus.Kind, bonus.Value)).ToList();
+}
 
 // Level 是角色目前的技能等級（沒學為 0）；Levels 是 1～MaxLevel 每級的數值列，和技能頁同一份；Prerequisite 沒有前置技能時為 null
 public sealed record JobOptionSkillResponse(
@@ -370,13 +378,14 @@ public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
 
 // 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量。
-// RatingPerStat 是戰鬥值的係數，給背包預覽換裝後的值
+// RatingPerStat 是戰鬥值的係數、JobBonuses 是目前職業的補正，給背包預覽換裝後的值；Bonus 只算有效的裝備
 public sealed record InventoryResponse(
     IReadOnlyList<BagCategoryResponse> Bag,
     IReadOnlyList<EquippedItemResponse> Equipment,
     StatBonusResponse Bonus,
     JobDamageResponse JobDamage,
-    int RatingPerStat);
+    int RatingPerStat,
+    IReadOnlyList<JobBonusResponse> JobBonuses);
 
 // 目前職業的傷害設定（不含穩定度：背包只預覽上限）
 public sealed record JobDamageResponse(DamageWeightsResponse Weights, double PhysicalMultiplier, double MagicMultiplier)
@@ -391,7 +400,8 @@ public sealed record DamageWeightsResponse(double Strength, double Intelligence,
 
 public sealed record BagCategoryResponse(ItemCategory Category, int Capacity, IReadOnlyList<InventoryItemResponse> Items);
 
-public sealed record EquippedItemResponse(EquipmentSlot Slot, int Quantity, InventoryItemResponse Item);
+// Active 為 false：需求不足，留在身上但不算任何加成
+public sealed record EquippedItemResponse(EquipmentSlot Slot, int Quantity, InventoryItemResponse Item, bool Active);
 
 public sealed record InventoryItemResponse(
     long InventoryId,
@@ -749,4 +759,5 @@ public sealed record PublicJobResponse(
     JobGrowthResponse Growth,
     int? StartingHealthPoints,
     int? StartingManaPoints,
-    IReadOnlyList<JobSkillResponse> Skills);
+    IReadOnlyList<JobSkillResponse> Skills,
+    IReadOnlyList<JobBonusResponse> Bonuses);

@@ -691,6 +691,43 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["STAT_TOO_LOW:strength"], await response.ReadReasonsAsync());
     }
 
+    // 規格 Scenario「Inactive item in the inventory response」：卸下疾風戒指後疾行靴需求不足，仍在身上但 active 為 false，加成總和不含它
+    [Fact]
+    public async Task Inventory_ListsInactiveEquipment()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await SetBaseStatsAsync(characterId, strength: 12, agility: 48);
+        var ring = await GiveAsync(characterId, "test-agile-ring");
+        var boots = await GiveAsync(characterId, "test-swift-boots");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = ring }, CancellationToken));
+        var wearing = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = boots }, CancellationToken));
+
+        var inventory = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/unequip", new { slot = "Accessory" }, CancellationToken));
+
+        var wornBoots = Assert.Single(wearing.GetProperty("equipment").EnumerateArray(), item => item.GetProperty("slot").GetString() == "Foot");
+        Assert.True(wornBoots.GetProperty("active").GetBoolean());
+        var inactiveBoots = Assert.Single(inventory.GetProperty("equipment").EnumerateArray());
+        Assert.Equal(("Foot", false), (inactiveBoots.GetProperty("slot").GetString(), inactiveBoots.GetProperty("active").GetBoolean()));
+        Assert.Equal(0, inventory.GetProperty("bonus").GetProperty("physicalArmor").GetInt32());
+    }
+
+    // 背包回應帶目前職業的補正：測試哨兵是力量 −10%、物理護甲 +20%、迴避 −30
+    [Fact]
+    public async Task Inventory_CarriesTheCurrentJobBonuses()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+        (await client.PostAsJsonAsync("/api/jobs/change", new { jobId = "sentinel" }, CancellationToken)).EnsureSuccessStatusCode();
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        Assert.Equal(
+            [("Strength", "Percent", -10), ("PhysicalArmor", "Percent", 20), ("Evasion", "Flat", -30)],
+            inventory.GetProperty("jobBonuses").EnumerateArray()
+                .Select(bonus => (bonus.GetProperty("target").GetString(), bonus.GetProperty("kind").GetString(), bonus.GetProperty("value").GetInt32())));
+    }
+
     private async Task SetBaseStatsAsync(long characterId, int strength, int agility)
     {
         await using var context = database.CreateDbContext();

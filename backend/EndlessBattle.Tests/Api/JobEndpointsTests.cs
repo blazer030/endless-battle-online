@@ -303,6 +303,39 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((1000, 900), (restored.GetProperty("stats").GetProperty("maxHealthPoints").GetInt32(), restored.GetProperty("healthPoints").GetInt32()));
     }
 
+    // 規格 Example「bonus entry」：職業清單每個職業帶補正；沒有補正的是空清單
+    [Fact]
+    public async Task Jobs_ListCarriesEachJobsBonuses()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var jobs = (await client.GetFromJsonAsync<JsonElement>("/api/jobs", CancellationToken)).EnumerateArray().ToDictionary(job => job.GetProperty("id").GetString()!);
+
+        Assert.Contains(
+            jobs["sentinel"].GetProperty("bonuses").EnumerateArray(),
+            bonus => bonus.GetProperty("target").GetString() == "PhysicalArmor" && bonus.GetProperty("kind").GetString() == "Percent" && bonus.GetProperty("value").GetInt32() == 20);
+        Assert.Empty(jobs["warrior"].GetProperty("bonuses").EnumerateArray());
+    }
+
+    // 角色回應的 stats 是補正後的值：力量 12 的角色轉成測試哨兵（力量 −10%）後 10.8 → 11，baseStats 仍是 12
+    [Fact]
+    public async Task Character_StatsAreAdjustedByTheJob()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.BaseStr, 12), CancellationToken);
+        }
+
+        (await ChangeAsync(client, "sentinel")).EnsureSuccessStatusCode();
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        Assert.Equal((11, 12), (me.GetProperty("stats").GetProperty("strength").GetInt32(), me.GetProperty("baseStats").GetProperty("strength").GetInt32()));
+    }
+
     // 兩個角色同時轉職（各自過角色的版本鎖）：彼此的鎖不能互相卡住，10 輪全部 200
     [Fact]
     public async Task JobChange_TwoCharactersAtOnce_BothSucceed()

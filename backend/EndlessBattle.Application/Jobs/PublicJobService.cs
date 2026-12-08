@@ -42,7 +42,8 @@ public sealed record PublicJobView(
     JobGrowthView Growth,
     int? StartingHealthPoints,
     int? StartingManaPoints,
-    IReadOnlyList<JobSkillView> Skills);
+    IReadOnlyList<JobSkillView> Skills,
+    IReadOnlyList<JobBonus> Bonuses);
 
 // 不用登入就能看的職業列表：職業定義加上各自教的技能，依內容檔中的順序
 public sealed class PublicJobService(IGameContent content)
@@ -61,7 +62,8 @@ public sealed class PublicJobService(IGameContent content)
         GrowthOf(job.Growth),
         job.Starting?.MaxHealthPoints,
         job.Starting?.MaxManaPoints,
-        content.SkillsOf(job.Id).Select(ToView).ToList());
+        content.SkillsOf(job.Id).Select(ToView).ToList(),
+        job.Bonuses);
 
     public static JobGrowthView GrowthOf(JobGrowth growth) => new(
         Range(growth.Strength),

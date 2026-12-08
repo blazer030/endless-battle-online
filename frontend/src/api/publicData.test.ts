@@ -27,6 +27,7 @@ const warriorDto: JobDto = {
   },
   startingHealthPoints: 350,
   startingManaPoints: 60,
+  bonuses: [],
   skills: [
     {
       id: "skill-1",

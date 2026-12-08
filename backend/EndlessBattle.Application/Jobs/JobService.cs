@@ -34,6 +34,8 @@ public sealed record JobOption(
 
     // 職業教的技能，照技能內容順序
     public IReadOnlyList<JobOptionSkill> Skills { get; init; } = [];
+
+    public IReadOnlyList<JobBonus> Bonuses { get; init; } = [];
 }
 
 // Level 是角色目前的技能等級（沒學為 0）；Levels 是 1～MaxLevel 每級的數值列（同技能頁）
@@ -91,6 +93,7 @@ public sealed class JobService(
             {
                 Proficiency = own,
                 Skills = content.SkillsOf(job.Id).Select(skill => ToSkill(skill, levels.GetValueOrDefault(skill.Id))).ToList(),
+                Bonuses = job.Bonuses,
             };
         }).ToList();
     }

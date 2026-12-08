@@ -2531,6 +2531,7 @@ export interface components {
             /** Format: int32 */
             quantity: number;
             item: components["schemas"]["InventoryItemResponse"];
+            active: boolean;
         };
         EquipRequest: {
             /** Format: int64 */
@@ -2719,6 +2720,7 @@ export interface components {
             jobDamage: components["schemas"]["JobDamageResponse"];
             /** Format: int32 */
             ratingPerStat: number;
+            jobBonuses: components["schemas"]["JobBonusResponse"][];
         };
         /** @enum {unknown} */
         ItemCategory: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory" | "Consumable" | "Stone" | "RefineStone" | "Material" | "Medal" | "Key";
@@ -2740,6 +2742,16 @@ export interface components {
             minimum: null | components["schemas"]["StatBonusResponse"];
             maximum: null | components["schemas"]["StatBonusResponse"];
         };
+        /** @enum {unknown} */
+        JobBonusKind: "Percent" | "Flat";
+        JobBonusResponse: {
+            target: components["schemas"]["JobBonusTarget"];
+            kind: components["schemas"]["JobBonusKind"];
+            /** Format: int32 */
+            value: number;
+        };
+        /** @enum {unknown} */
+        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor";
         JobDamageResponse: {
             weights: components["schemas"]["DamageWeightsResponse"];
             /** Format: double */
@@ -2782,6 +2794,7 @@ export interface components {
             /** Format: int64 */
             proficiency: number;
             skills: components["schemas"]["JobOptionSkillResponse"][];
+            bonuses: components["schemas"]["JobBonusResponse"][];
         };
         JobOptionSkillLevelResponse: {
             /** Format: int32 */
@@ -3228,6 +3241,7 @@ export interface components {
             /** Format: int32 */
             startingManaPoints: null | number;
             skills: components["schemas"]["JobSkillResponse"][];
+            bonuses: components["schemas"]["JobBonusResponse"][];
         };
         PublicSettingsResponse: {
             sexes: components["schemas"]["OptionResponse"][];
