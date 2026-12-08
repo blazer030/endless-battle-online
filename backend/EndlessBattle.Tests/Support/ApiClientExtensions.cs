@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace EndlessBattle.Tests.Support;
 
@@ -17,8 +18,8 @@ public static class ApiClientExtensions
             : [];
     }
 
-    // 用隨機帳號註冊並登入，回傳已帶 Bearer token 的 client
-    public static async Task<HttpClient> CreateAuthenticatedClientAsync(this EndlessBattleApiFactory factory)
+    // 用隨機帳號註冊並登入，回傳已帶 Bearer token 的 client；主機可以是改過設定（例如內容資料夾）的 factory
+    public static async Task<HttpClient> CreateAuthenticatedClientAsync(this WebApplicationFactory<Program> factory)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var client = factory.CreateClient();

@@ -7,6 +7,7 @@ using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +20,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private async Task<(HttpClient Client, long CharacterId)> CreateCharacterAsync(EndlessBattleApiFactory factory)
+    private async Task<(HttpClient Client, long CharacterId)> CreateCharacterAsync(WebApplicationFactory<Program> factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
         var name = $"背包{Random.Shared.Next(100000, 999999)}";
