@@ -471,6 +471,7 @@ export const makePublicJob = (overrides: Partial<Parameters<typeof JobVo.create>
     maxManaPointsGrowth: { minimum: 2, maximum: 4 },
     startingHealthPoints: 350,
     startingManaPoints: 60,
+    bonuses: [],
     skills: [
       {
         id: "skill-1",

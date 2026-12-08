@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react"
 import { growthCells, type JobVo } from "../../game/jobBook"
+import { jobBonusCells } from "../../game/jobBonus"
 import { jobTexts } from "../../game/jobTexts"
 import { ContentImage } from "../ContentImage"
 import { useContentArtUrl } from "../useContentArtUrl"
@@ -50,6 +51,7 @@ export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
   if (job === undefined) return null
   const flavor = jobFlavors[job.id]
   const text = jobTexts[job.id]
+  const bonuses = jobBonusCells(job.bonuses)
 
   return (
     <div
@@ -95,8 +97,21 @@ export const JobBook = ({ open, jobs, page, sex, onPage, onPick }: Props) => {
           </ul>
         </div>
         <div className="job-book-skills">
+          <h3>補正</h3>
+          <ul className="job-book-bonuses" aria-label="補正">
+            {bonuses.length === 0 ? (
+              <li className="job-book-bonus-none">無</li>
+            ) : (
+              bonuses.map((cell) => (
+                <li key={cell.label} data-sign={cell.positive ? "positive" : "negative"}>
+                  <i>{cell.label}</i>
+                  <b>{cell.text}</b>
+                </li>
+              ))
+            )}
+          </ul>
           <h3>技能</h3>
-          <ul aria-label="技能">
+          <ul className="job-book-skill-list" aria-label="技能">
             {job.skills.map((skill) => (
               <li
                 key={skill.id}

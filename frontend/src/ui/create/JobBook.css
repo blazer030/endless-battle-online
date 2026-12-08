@@ -229,7 +229,7 @@
   flex-direction: column;
 }
 
-.job-book-skills ul {
+.job-book-skill-list {
   flex: 1;
   min-height: 0;
   margin: 6px 0 0;
@@ -250,18 +250,18 @@
   mask-composite: intersect;
 }
 
-.job-book-skills ul::-webkit-scrollbar {
+.job-book-skill-list::-webkit-scrollbar {
   display: none;
 }
 
-.job-book-skills li {
+.job-book-skill-list li {
   display: grid;
   grid-template-columns: auto 1fr;
   column-gap: 8px;
   align-items: baseline;
 }
 
-.job-book-skills b {
+.job-book-skill-list b {
   font-family: var(--font-serif);
   font-weight: 900;
   font-size: 15px;
@@ -269,7 +269,7 @@
   color: var(--umber-deep);
 }
 
-.job-book-skills small {
+.job-book-skill-list small {
   justify-self: start;
   font-size: 11px;
   color: var(--umber-faded);
@@ -283,10 +283,62 @@
   border-radius: 7px;
 }
 
-.job-book-skills p {
+.job-book-skill-list p {
   grid-column: 1 / -1;
   margin: 2px 0 0;
   font-size: 13px;
   line-height: 1.45;
   color: var(--umber);
+}
+
+/* 補正：四欄，上名稱、下數值；紙上不加底，正綠負紅 */
+.job-book-bonuses {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 4px;
+  margin: 4px 0 2px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.job-book-bonuses > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+}
+
+.job-book-bonuses i {
+  font-style: normal;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  color: var(--umber-faded);
+  white-space: nowrap;
+}
+
+.job-book-bonuses b {
+  font-family: var(--font-number);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.job-book-bonuses > [data-sign="positive"] b {
+  color: var(--book-bonus-positive);
+}
+
+.job-book-bonuses > [data-sign="negative"] b {
+  color: var(--book-bonus-negative);
+}
+
+.job-book-bonuses > .job-book-bonus-none {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--umber-faded);
 }

@@ -1,4 +1,5 @@
 // 職業介紹冊用的職業資料（來自 /api/public/jobs）
+import type { JobBonus } from "./jobBonus"
 import { baseStatLabels } from "./stats"
 
 export const growthStatKeys = ["strength", "intelligence", "agility", "spirit"] as const
@@ -42,6 +43,7 @@ type JobVoParams = {
   maxManaPointsGrowth: GrowthRange
   startingHealthPoints: number | null
   startingManaPoints: number | null
+  bonuses: JobBonus[]
   skills: JobSkill[]
 }
 
@@ -62,6 +64,7 @@ export class JobVo {
   // 初階職業的起始 HP、SP；高階職業為 null
   readonly startingHealthPoints: number | null
   readonly startingManaPoints: number | null
+  readonly bonuses: readonly JobBonus[]
   readonly skills: readonly JobSkill[]
 
   private constructor(params: JobVoParams) {
@@ -78,6 +81,7 @@ export class JobVo {
     this.maxManaPointsGrowth = params.maxManaPointsGrowth
     this.startingHealthPoints = params.startingHealthPoints
     this.startingManaPoints = params.startingManaPoints
+    this.bonuses = params.bonuses
     this.skills = params.skills
   }
 

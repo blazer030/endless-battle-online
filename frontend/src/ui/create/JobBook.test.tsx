@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 import { contentArtCandidates } from "../../render/contentAssets"
-import { makeCreationOptions, makePublicJobs } from "../../test/fixtures"
+import { makeCreationOptions, makePublicJob, makePublicJobs } from "../../test/fixtures"
 import { user } from "../../test/user"
 import { CreateScreen } from "./CreateScreen"
 import { JobBook } from "./JobBook"
@@ -134,4 +134,31 @@ test("JobBook_BookmarkIconFallsBackToPlaceholder", async () => {
   await vi.waitFor(() =>
     expect(mark.style.getPropertyValue("--mark-icon")).toBe(`url(${placeholder})`),
   )
+})
+
+// 規格「Bonuses of 戰士」：補正在技能之前，照固定順序
+test("JobBook_ListsBonusesBeforeTheSkills", () => {
+  const warrior = makePublicJob({
+    bonuses: [
+      { target: "PhysicalArmor", kind: "Percent", value: 10 },
+      { target: "Strength", kind: "Percent", value: 10 },
+    ],
+  })
+  render(<JobBook open jobs={[warrior]} page="job-6" sex={1} onPage={vi.fn()} onPick={vi.fn()} />)
+
+  const bonuses = screen.getByRole("list", { name: "補正" })
+  expect(
+    within(bonuses)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual(["力量+10%", "物理護甲+10%"])
+  const skills = screen.getByRole("list", { name: "技能" })
+  expect(bonuses.compareDocumentPosition(skills) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+// 規格「A job without bonuses」
+test("JobBook_NoBonusShowsNone", () => {
+  renderBook("job-6", 1)
+
+  expect(screen.getByRole("list", { name: "補正" })).toHaveTextContent(/^無$/)
 })

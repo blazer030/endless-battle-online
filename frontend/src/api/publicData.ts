@@ -1,3 +1,4 @@
+import { toJobBonus } from "./inventoryData"
 import { CreationOptionsVo, type CreationOption } from "../game/creationOptions"
 import {
   JobVo,
@@ -106,6 +107,7 @@ export const JobConverter = {
         `${path}.startingHealthPoints`,
       ),
       startingManaPoints: parseNullableNumber(dto.startingManaPoints, `${path}.startingManaPoints`),
+      bonuses: parseArray(dto.bonuses, `${path}.bonuses`, toJobBonus),
       skills: parseArray(dto.skills, `${path}.skills`, toSkill),
     })
   },

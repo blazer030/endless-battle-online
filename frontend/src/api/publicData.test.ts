@@ -153,3 +153,19 @@ test("client_ReadsPublicJobsAndSettingsThroughConverters", async () => {
     "/api/public/settings",
   ])
 })
+
+// 規格「Job introduction book lists job bonuses」：公開職業資料帶補正
+test("JobConverter_ReadsBonuses", () => {
+  const job = JobConverter.toVo({
+    ...warriorDto,
+    bonuses: [
+      { target: "Strength", kind: "Percent", value: 10 },
+      { target: "PhysicalArmor", kind: "Flat", value: -5 },
+    ],
+  })
+
+  expect(job.bonuses).toEqual([
+    { target: "Strength", kind: "Percent", value: 10 },
+    { target: "PhysicalArmor", kind: "Flat", value: -5 },
+  ])
+})
