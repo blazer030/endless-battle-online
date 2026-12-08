@@ -391,6 +391,24 @@
   color: var(--job-proficiency-text);
 }
 
+/* Lv 的寬度固定，每列的條從同一個位置開始 */
+.job-row__level {
+  flex: none;
+  width: 42px;
+  white-space: nowrap;
+}
+
+.job-row__level b {
+  font-family: var(--font-number);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--job-frame-text);
+}
+
+.job-row__proficiency--max .job-row__level b {
+  color: var(--job-growth-highest);
+}
+
 .job-row__proficiency .job-bar {
   flex: 1;
 }
@@ -408,6 +426,10 @@
   height: 100%;
   border-radius: 3px;
   background: linear-gradient(90deg, var(--job-bar-light), var(--job-bar-dark));
+}
+
+.job-bar--max > i {
+  background: linear-gradient(90deg, var(--job-growth-highest), var(--job-gold));
 }
 
 .job-row__chips {

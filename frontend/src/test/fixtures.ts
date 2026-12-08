@@ -95,6 +95,27 @@ export const makeSummary = (overrides: Partial<AdvanceSummary> = {}): AdvanceSum
 })
 
 // 轉職頁的職業（/api/jobs）
+const levelCosts = [4000, 6000, 9000, 13000, 18000]
+
+// 照正式內容的門檻把累積點數換成熟練度等級與這一級的進度（同後端的算法，只給測試資料用）
+export const proficiencyProgressOf = (points: number) => {
+  let remaining = Math.min(
+    points,
+    levelCosts.reduce((total, cost) => total + cost, 0),
+  )
+  for (const [level, cost] of levelCosts.entries()) {
+    if (remaining < cost) {
+      return {
+        proficiencyLevel: level,
+        proficiencyInLevel: remaining,
+        proficiencyForNextLevel: cost,
+      }
+    }
+    remaining -= cost
+  }
+  return { proficiencyLevel: 5, proficiencyInLevel: 0, proficiencyForNextLevel: null }
+}
+
 export const makeJobChoice = (overrides: Partial<JobChoiceVo> = {}): JobChoiceVo => ({
   id: "warrior",
   name: "戰士",

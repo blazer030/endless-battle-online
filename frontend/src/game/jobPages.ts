@@ -6,6 +6,7 @@ import { jobBonusCells, type JobBonusCell } from "./jobBonus"
 import { jobTexts } from "./jobTexts"
 import { portraitKey } from "./portrait"
 import { portraitOffset } from "./characterScreen"
+import { proficiencyGauge, type ProficiencyGauge } from "./proficiency"
 import type { JobChoiceSkill, JobChoiceVo } from "./skillOverview"
 import { FullProficiency, jobReasonText, prerequisiteText, proficiencyPercent } from "./skills"
 import { statLabel } from "./stats"
@@ -125,8 +126,8 @@ export type JobRow = {
   readonly english: string
   readonly portraitKey: string
   readonly bustOffset: number
-  readonly proficiencyText: string
-  readonly proficiencyRatio: number
+  // 每列只有 Lv 與這一級的進度條，不寫數字
+  readonly proficiency: ProficiencyGauge
   readonly tag: JobTag | null
   readonly chips: readonly JobChip[]
   readonly current: boolean
@@ -136,17 +137,23 @@ export type JobRow = {
 const tagOf = (job: JobChoiceVo): JobTag | null => {
   if (job.current) return { text: "現職", kind: "current" }
   if (!isLocked(job)) return null
-  return {
-    text: job.levelMet ? "條件未達" : `Lv ${formatNumber(job.unlockLevel)} 解鎖`,
-    kind: "locked",
-  }
+  return { text: "條件未達", kind: "locked" }
 }
 
-export const jobRow = (
-  job: JobChoiceVo,
-  jobs: readonly JobChoiceVo[],
-  character: CharacterVo,
-): JobRow => {
+// 鎖住的列的小籤：先是沒達成的熟練度條件（寫需要的等級，不寫目前的），再來是能力需求的能力名稱；最多兩張
+const unmetChipsOf = (job: JobChoiceVo): JobChip[] =>
+  [
+    ...job.proficiencyRequirements
+      .filter((requirement) => !requirement.met)
+      .map((requirement) => `${requirement.name} Lv ${requirement.level}`),
+    ...job.statRequirements
+      .filter((requirement) => !requirement.met)
+      .map((requirement) => statLabel(requirement.stat)),
+  ]
+    .slice(0, 2)
+    .map((text) => ({ text, unmet: true }))
+
+export const jobRow = (job: JobChoiceVo, character: CharacterVo): JobRow => {
   const locked = isLocked(job)
   return {
     id: job.id,
@@ -154,15 +161,9 @@ export const jobRow = (
     english: jobTexts[job.id]?.english ?? "",
     portraitKey: portraitKey(job.id, character.sex),
     bustOffset: bustOffset(job.id, character.sex),
-    proficiencyText: proficiencyTextOf(job.proficiency),
-    proficiencyRatio: ratioOf(job.proficiency),
+    proficiency: proficiencyGauge(job),
     tag: tagOf(job),
-    chips: locked
-      ? conditionsOf(job, jobs, character)
-          .filter((condition) => !condition.met)
-          .slice(0, 2)
-          .map((condition) => ({ text: condition.short, unmet: true }))
-      : [{ text: statLabel(job.mainStat), unmet: false }],
+    chips: locked ? unmetChipsOf(job) : [{ text: statLabel(job.mainStat), unmet: false }],
     current: job.current,
     locked,
   }
@@ -299,13 +300,13 @@ export const jobDetail = (
             title: "進階路線",
             rows: jobs
               .filter((candidate) => candidate.parentId === job.id)
-              .map((candidate) => jobRow(candidate, jobs, character)),
+              .map((candidate) => jobRow(candidate, character)),
           }
         : {
             kind: "conditions",
             title: "轉職條件",
             conditions,
-            parent: parent === undefined ? null : jobRow(parent, jobs, character),
+            parent: parent === undefined ? null : jobRow(parent, character),
           },
   }
 }

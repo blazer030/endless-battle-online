@@ -6,6 +6,13 @@ import { PortraitFigure } from "../PortraitFigure"
 
 const portraitKeys = new Set(contentArtKeys("portraits"))
 
+// 熟練度這一級的進度條；練滿時整條金色（清單列與職業詳情共用）
+export const JobBar = ({ ratio, max }: { ratio: number; max: boolean }) => (
+  <span className={`job-bar${max ? " job-bar--max" : ""}`}>
+    <i style={{ width: `${Math.round(ratio * 1000) / 10}%` }} />
+  </span>
+)
+
 // 列表大頭的立繪高（人物頭頂到腳底）
 const BustHeight = 330
 
@@ -55,12 +62,13 @@ export const JobRowButton = ({ row, onOpen }: Props) => {
             <span className={`job-row__tag job-row__tag--${row.tag.kind}`}>{row.tag.text}</span>
           )}
         </span>
-        <span className="job-row__proficiency">
-          熟練
-          <span className="job-bar">
-            <i style={{ width: `${Math.round(row.proficiencyRatio * 1000) / 10}%` }} />
+        <span
+          className={`job-row__proficiency${row.proficiency.max ? " job-row__proficiency--max" : ""}`}
+        >
+          <span className="job-row__level">
+            熟練 <b>{row.proficiency.level}</b>
           </span>
-          {row.proficiencyText}
+          <JobBar ratio={row.proficiency.ratio} max={row.proficiency.max} />
         </span>
         <span className="job-row__chips">
           {row.chips.map((chip) => (

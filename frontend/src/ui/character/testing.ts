@@ -14,6 +14,7 @@ import {
   makeCreationOptions,
   makeInventory,
   makeJobChoice,
+  proficiencyProgressOf,
 } from "../../test/fixtures"
 import type { CharacterScreenApi } from "./CharacterScreen"
 
@@ -166,28 +167,7 @@ type JobSituation = {
   skills?: Record<string, JobChoiceSkill[]>
 }
 
-const levelCosts = [4000, 6000, 9000, 13000, 18000]
-
-// 照正式內容的門檻把累積點數換成熟練度等級與這一級的進度（同後端的算法，只給測試資料用）
-export const proficiencyProgressOf = (points: number) => {
-  let remaining = Math.min(
-    points,
-    levelCosts.reduce((total, cost) => total + cost, 0),
-  )
-  for (const [level, cost] of levelCosts.entries()) {
-    if (remaining < cost) {
-      return {
-        proficiencyLevel: level,
-        proficiencyInLevel: remaining,
-        proficiencyForNextLevel: cost,
-      }
-    }
-    remaining -= cost
-  }
-  return { proficiencyLevel: 5, proficiencyInLevel: 0, proficiencyForNextLevel: null }
-}
-
-// GET /api/jobs：正式內容的一階 4 職、二階 8 職（Lv 150、前一階熟練度 3,500）；條件旗標照角色狀況算好
+// GET /api/jobs：正式內容的一階 4 職、二階 8 職（前一階熟練度 Lv 3）；條件旗標照角色狀況算好
 export const jobChoices = ({
   current = "job-6",
   level = 162,
@@ -210,8 +190,14 @@ export const jobChoices = ({
       }),
     ),
     ...secondClass.map(([id, name, parentId, parentName]) => {
-      const levelMet = level >= 150
-      const parentProficiencyMet = proficiencyOf(parentId) >= 3500
+      const parentLevel = proficiencyProgressOf(proficiencyOf(parentId)).proficiencyLevel
+      const requirement = {
+        jobId: parentId,
+        name: parentName,
+        level: 3,
+        currentLevel: parentLevel,
+        met: parentLevel >= 3,
+      }
       return makeJobChoice({
         id,
         name,
@@ -219,11 +205,12 @@ export const jobChoices = ({
         parentId,
         parentName,
         unlockLevel: 150,
-        levelMet,
+        levelMet: level >= 150,
         proficiencyRequired: 3500,
-        parentProficiencyMet,
+        parentProficiencyMet: requirement.met,
+        proficiencyRequirements: [requirement],
         current: id === current,
-        eligible: id !== current && levelMet && parentProficiencyMet,
+        eligible: id !== current && requirement.met,
         proficiency: proficiencyOf(id),
         ...proficiencyProgressOf(proficiencyOf(id)),
         proficiencyPercent: percentOf(id),

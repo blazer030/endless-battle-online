@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { makeCharacter, makeJobChoice } from "../test/fixtures"
+import { makeCharacter, makeJobChoice, proficiencyProgressOf } from "../test/fixtures"
 import {
   bustOffset,
   jobChangedPopup,
@@ -50,11 +50,17 @@ const defence = {
   levels: [{ level: 1, rows: [{ kind: "Effect" as const, text: "物理護甲 +5%" }] }],
 }
 
-// 戰士、狂戰士、騎士的主能力都是力量；狂戰士的成長照 design 的數字
-type Situation = { level: number; current: string; warriorProficiency: number }
+// 戰士、狂戰士、騎士的主能力都是力量；狂戰士的成長照 design 的數字。
+// 二階的條件是戰士熟練度 Lv 3（正式門檻：19,000 點）；舊欄位 levelMet／parentProficiencyMet 在移除前照同一個判定填
+type Situation = { level: number; current: string; warriorPoints: number }
 
-const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo[] => {
-  const warriorMet = warriorProficiency >= 3500
+const warriorRequirement = (warriorPoints: number) => {
+  const currentLevel = proficiencyProgressOf(warriorPoints).proficiencyLevel
+  return { jobId: "job-6", name: "戰士", level: 3, currentLevel, met: currentLevel >= 3 }
+}
+
+const jobsFor = ({ level, current, warriorPoints }: Situation): JobChoiceVo[] => {
+  const requirement = warriorRequirement(warriorPoints)
   const levelMet = level >= 150
   const advanced = (id: string, name: string, values: [number, number][]) =>
     makeJobChoice({
@@ -66,12 +72,13 @@ const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo
       unlockLevel: 150,
       levelMet,
       proficiencyRequired: 3500,
-      parentProficiencyMet: warriorMet,
+      parentProficiencyMet: requirement.met,
+      proficiencyRequirements: [requirement],
       growth: growth(values),
       maxHealthPointsGrowth: { minimum: 45, maximum: 70 },
       maxManaPointsGrowth: { minimum: 2, maximum: 4 },
       current: current === id,
-      eligible: current !== id && levelMet && warriorMet,
+      eligible: current !== id && requirement.met,
     })
   return [
     makeJobChoice({
@@ -85,8 +92,9 @@ const jobsFor = ({ level, current, warriorProficiency }: Situation): JobChoiceVo
       ]),
       current: current === "job-6",
       eligible: current !== "job-6",
-      proficiency: warriorProficiency,
-      proficiencyPercent: Math.floor((warriorProficiency / 3500) * 100),
+      proficiency: warriorPoints,
+      ...proficiencyProgressOf(warriorPoints),
+      proficiencyPercent: Math.min(100, Math.floor((warriorPoints / 3500) * 100)),
       skills: [burst, defence],
     }),
     makeJobChoice({ id: "job-7", name: "術士", current: current === "job-7" }),
@@ -112,7 +120,7 @@ const rowIn = (situation: Situation, id: string) => {
   const jobs = jobsFor(situation)
   const job = jobs.find((candidate) => candidate.id === id)
   if (job === undefined) throw new Error(id)
-  return jobRow(job, jobs, characterFor(situation))
+  return jobRow(job, characterFor(situation))
 }
 
 const detailIn = (situation: Situation, id: string) => {
@@ -122,9 +130,10 @@ const detailIn = (situation: Situation, id: string) => {
   return jobDetail(job, jobs, characterFor(situation))
 }
 
-const veteranWarrior = { level: 162, current: "job-6", warriorProficiency: 3500 }
-const youngWarrior = { level: 120, current: "job-6", warriorProficiency: 1000 }
-const sorcerer = { level: 162, current: "job-7", warriorProficiency: 0 }
+// 戰士熟練度 Lv 3、Lv 2、Lv 0（術士）
+const veteranWarrior = { level: 162, current: "job-6", warriorPoints: 19_000 }
+const youngWarrior = { level: 120, current: "job-6", warriorPoints: 10_000 }
+const sorcerer = { level: 162, current: "job-7", warriorPoints: 0 }
 
 describe("jobTiers", () => {
   // 規格 character-jobs：Opens on the current tier
@@ -161,12 +170,12 @@ describe("jobTiers", () => {
 })
 
 describe("jobRow", () => {
-  // 規格 character-jobs：row tags and chips
+  // 規格 character-screen「Job list」例子表 row tags and chips
   it.each([
     [veteranWarrior, "job-6", "現職", ["力量"]],
     [veteranWarrior, "job-10", null, ["力量"]],
-    [sorcerer, "job-11", "條件未達", ["戰士熟練 0/3,500"]],
-    [youngWarrior, "job-10", "Lv 150 解鎖", ["Lv 150", "戰士熟練 1,000/3,500"]],
+    [sorcerer, "job-11", "條件未達", ["戰士 Lv 3"]],
+    [youngWarrior, "job-10", "條件未達", ["戰士 Lv 3"]],
   ] as const)("%o 的 %s：標籤 %s、小籤 %o", (situation, id, tag, chips) => {
     const row = rowIn(situation, id)
 
@@ -174,13 +183,39 @@ describe("jobRow", () => {
     expect(row.chips.map((chip) => chip.text)).toEqual(chips)
   })
 
-  // 規格 character-jobs：Locked Class II job
+  // 規格「Locked Class II job」
   it("條件未達的職業鎖定，小籤標成未達", () => {
     const row = rowIn(youngWarrior, "job-10")
 
     expect(row.locked).toBe(true)
-    expect(row.tag?.kind).toBe("locked")
+    expect(row.tag).toEqual({ text: "條件未達", kind: "locked" })
     expect(row.chips.every((chip) => chip.unmet)).toBe(true)
+  })
+
+  // 規格「Two unmet proficiency requirements」：照條件順序，熟練度條件在能力需求前面，最多兩張
+  it("兩個熟練度條件都沒達成時兩張小籤", () => {
+    const jobs = [
+      makeJobChoice({ id: "job-6", current: true }),
+      makeJobChoice({
+        id: "dual",
+        tier: 2,
+        parentId: "job-7",
+        parentName: "術士",
+        proficiencyRequirements: [
+          { jobId: "job-7", name: "術士", level: 3, currentLevel: 0, met: false },
+          { jobId: "job-6", name: "戰士", level: 3, currentLevel: 1, met: false },
+        ],
+        statRequirements: [{ stat: "strength", minimum: 60, met: false }],
+        eligible: false,
+      }),
+    ]
+    const [, dual] = jobs
+    if (dual === undefined) throw new Error("dual")
+
+    expect(jobRow(dual, makeCharacter()).chips.map((chip) => chip.text)).toEqual([
+      "術士 Lv 3",
+      "戰士 Lv 3",
+    ])
   })
 
   it("現職不鎖定、標籤是 current", () => {
@@ -191,18 +226,25 @@ describe("jobRow", () => {
     expect(row.tag?.kind).toBe("current")
   })
 
-  it("熟練度寫成數值 / 3,500，條長照比例", () => {
+  // 每列只有 Lv 與這一級的進度條，沒有數字
+  it("熟練度寫等級，條是這一級的進度", () => {
     const row = rowIn(youngWarrior, "job-6")
 
-    expect(row.proficiencyText).toBe("1,000 / 3,500")
-    expect(row.proficiencyRatio).toBeCloseTo(1000 / 3500)
+    expect(row.proficiency).toEqual({ level: "Lv 2", progress: "0 / 9,000", ratio: 0, max: false })
+  })
+
+  // 規格「A row at level 5」
+  it("練滿的職業寫 Lv Max、整條滿", () => {
+    const row = rowIn({ ...veteranWarrior, warriorPoints: 50_000 }, "job-6")
+
+    expect(row.proficiency).toEqual({ level: "Lv Max", progress: "", ratio: 1, max: true })
   })
 
   it("英文名、立繪鍵、大頭位移照性別", () => {
     const jobs = jobsFor(veteranWarrior)
     const [warrior] = jobs
     if (warrior === undefined) throw new Error("warrior")
-    const row = jobRow(warrior, jobs, makeCharacter({ level: 162, jobId: "job-6", sex: 2 }))
+    const row = jobRow(warrior, makeCharacter({ level: 162, jobId: "job-6", sex: 2 }))
 
     expect(row.english).toBe("Warrior")
     expect(row.portraitKey).toBe("job-6-female")
@@ -224,9 +266,7 @@ describe("jobRow", () => {
     const [, berserker] = jobs
     if (berserker === undefined) throw new Error("berserker")
 
-    expect(jobRow(berserker, jobs, makeCharacter()).chips.map((chip) => chip.text)).toEqual([
-      "力量",
-    ])
+    expect(jobRow(berserker, makeCharacter()).chips.map((chip) => chip.text)).toEqual(["力量"])
   })
 })
 
@@ -253,7 +293,7 @@ describe("jobDetail", () => {
     if (detail.path.kind !== "conditions") throw new Error("conditions")
     expect(detail.path.conditions).toEqual([
       { label: "角色等級", value: "120 / 150", short: "Lv 150", met: false },
-      { label: "戰士熟練度", value: "1,000 / 3,500", short: "戰士熟練 1,000/3,500", met: false },
+      { label: "戰士熟練度", value: "10,000 / 3,500", short: "戰士熟練 10,000/3,500", met: false },
     ])
     expect(detail.path.parent?.name).toBe("戰士")
   })
@@ -315,8 +355,8 @@ describe("jobDetail", () => {
     const detail = detailIn(youngWarrior, "job-6")
 
     expect(detail.tierText).toBe("Class I 見習")
-    expect(detail.proficiencyPercent).toBe("28%")
-    expect(detail.proficiencyText).toBe("1,000 / 3,500")
+    expect(detail.proficiencyPercent).toBe("100%")
+    expect(detail.proficiencyText).toBe("10,000 / 3,500")
     expect(detail.english).toBe("Warrior")
     expect(detail.description).not.toBe("")
   })

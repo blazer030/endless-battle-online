@@ -50,7 +50,7 @@ export const JobList = ({ jobs, character, tier, onTier, onOpenJob, onClose }: P
             <ul className="job-list__rows" aria-label="職業">
               {tiers.jobs.map((job) => (
                 <li key={job.id}>
-                  <JobRowButton row={jobRow(job, jobs, character)} onOpen={onOpenJob} />
+                  <JobRowButton row={jobRow(job, character)} onOpen={onOpenJob} />
                 </li>
               ))}
             </ul>

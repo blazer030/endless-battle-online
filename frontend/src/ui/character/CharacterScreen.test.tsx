@@ -334,7 +334,7 @@ test("OpensOnTheCurrentTier", async () => {
       getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-10", jobName: "狂戰士" }),
       getJobs: vi
         .fn()
-        .mockResolvedValue(jobChoices({ current: "job-10", proficiency: { "job-6": 3500 } })),
+        .mockResolvedValue(jobChoices({ current: "job-10", proficiency: { "job-6": 19_000 } })),
     }),
   })
 
@@ -368,14 +368,14 @@ test("HigherTierShowsComingSoon", async () => {
   expect(within(jobsList()).queryByRole("list", { name: "職業" })).toBeNull()
 })
 
-// 規格「Locked Class II job」
-test("LockedRowShowsUnlockTagAndChips", async () => {
+// 規格「Locked Class II job」：戰士熟練度 Lv 2
+test("LockedRowShowsConditionsNotMetAndChips", async () => {
   await renderCharacter({
     api: createCharacterApi({
       getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, level: 120 }),
       getJobs: vi
         .fn()
-        .mockResolvedValue(jobChoices({ level: 120, proficiency: { "job-6": 1000 } })),
+        .mockResolvedValue(jobChoices({ level: 120, proficiency: { "job-6": 10_000 } })),
     }),
   })
   openJobs()
@@ -383,9 +383,51 @@ test("LockedRowShowsUnlockTagAndChips", async () => {
   fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
 
   const berserker = within(jobsList()).getByRole("button", { name: "狂戰士" })
-  expect(berserker).toHaveTextContent("Lv 150 解鎖")
-  expect(berserker).toHaveTextContent("戰士熟練 1,000/3,500")
+  expect(berserker).toHaveTextContent("條件未達")
+  expect(berserker).toHaveTextContent("戰士 Lv 3")
+  expect(berserker).toHaveTextContent("熟練 Lv 0")
   expect(berserker).toHaveClass("job-row--locked")
+})
+
+// 規格「Two unmet proficiency requirements」：要術士 Lv 3 與戰士 Lv 3 的職業（測試資料，正式內容沒有）
+test("RowWithTwoUnmetRequirementsShowsTwoChips", async () => {
+  const dual = makeJobChoice({
+    id: "job-dual",
+    name: "魔劍士",
+    tier: 2,
+    parentId: "job-7",
+    parentName: "術士",
+    proficiencyRequirements: [
+      { jobId: "job-7", name: "術士", level: 3, currentLevel: 0, met: false },
+      { jobId: "job-6", name: "戰士", level: 3, currentLevel: 0, met: false },
+    ],
+    eligible: false,
+  })
+  await renderCharacter({
+    api: createCharacterApi({ getJobs: vi.fn().mockResolvedValue([...jobChoices(), dual]) }),
+  })
+  openJobs()
+
+  fireEvent.click(within(jobsList()).getByRole("button", { name: "Class II" }))
+
+  const chips = within(jobsList())
+    .getByRole("button", { name: "魔劍士" })
+    .querySelectorAll(".job-row__chip")
+  expect([...chips].map((chip) => chip.textContent)).toEqual(["術士 Lv 3", "戰士 Lv 3"])
+})
+
+// 規格「A row at level 5」：沒有數字
+test("RowAtLevelFiveShowsLvMax", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 50_000 } })),
+    }),
+  })
+  openJobs()
+
+  const row = within(jobsList()).getByRole("button", { name: "戰士" })
+  expect(row.querySelector(".job-row__proficiency")).toHaveTextContent(/^熟練 Lv Max$/)
+  expect(row.querySelector(".job-bar--max")).not.toBeNull()
 })
 
 // 關掉再打開時重新停在目前職業的 Class
@@ -410,7 +452,9 @@ const openDetailOf = (name: string, tab?: string) => {
 const youngWarriorApi = () =>
   createCharacterApi({
     getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, level: 120 }),
-    getJobs: vi.fn().mockResolvedValue(jobChoices({ level: 120, proficiency: { "job-6": 1000 } })),
+    getJobs: vi
+      .fn()
+      .mockResolvedValue(jobChoices({ level: 120, proficiency: { "job-6": 10_000 } })),
   })
 
 // 規格「Current job」
@@ -443,7 +487,7 @@ test("LockedAdvancedDetailListsUnmetConditions", async () => {
   )
   expect(conditions.map((item) => item.textContent)).toEqual([
     "✕角色等級120 / 150",
-    "✕戰士熟練度1,000 / 3,500",
+    "✕戰士熟練度10,000 / 3,500",
   ])
   expect(detail).toHaveTextContent("前一階職業")
   expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
@@ -985,8 +1029,8 @@ const readyWarriorApi = (overrides: Partial<CharacterScreenApi> = {}) =>
   createCharacterApi({
     getJobs: vi
       .fn()
-      .mockResolvedValueOnce(jobChoices({ proficiency: { "job-6": 3500 } }))
-      .mockResolvedValue(jobChoices({ current: "job-10", proficiency: { "job-6": 3500 } })),
+      .mockResolvedValueOnce(jobChoices({ proficiency: { "job-6": 19_000 } }))
+      .mockResolvedValue(jobChoices({ current: "job-10", proficiency: { "job-6": 19_000 } })),
     changeJob: vi.fn().mockResolvedValue(berserkerCharacter),
     ...overrides,
   })
@@ -1031,7 +1075,7 @@ test("JobChangeReloadFailureKeepsOldData", async () => {
     .mockRejectedValue(new Error("斷線"))
   const getJobs = vi
     .fn()
-    .mockResolvedValueOnce(jobChoices({ proficiency: { "job-6": 3500 } }))
+    .mockResolvedValueOnce(jobChoices({ proficiency: { "job-6": 19_000 } }))
     .mockRejectedValue(new Error("斷線"))
   await renderCharacter({ api: { ...api, getSkills, getJobs } })
   openDetailOf("狂戰士", "Class II")
