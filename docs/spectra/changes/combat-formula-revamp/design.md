@@ -229,7 +229,7 @@ SP 在程式與 API 一直叫 `manaPoints`，內容檔跟著用，畫面上的�
 
 - `jobs.json` 每個職業必須有 `damage`（見上表的形狀）；缺少、權重全為 0、加乘是負數或兩個都是 0、`stability` 不在 1～100 時載入失敗並指出職業。
 - `monsters.json` 的新欄位都是可選；`stability` 不在 1～100、`armorPenetration` 不在 0～100、八個戰鬥值有負數時載入失敗。
-- `items.json` 的道具加成、隨機魔石、精鍊石範圍可以有八個戰鬥值；負數、範圍 min > max 時載入失敗；正式內容這次不填。
+- `items.json` 的道具加成、固定魔石、隨機魔石、精鍊石範圍可以有八個戰鬥值；負數、範圍 min > max 時載入失敗（後台存檔用同一套檢查）；正式內容這次不填。參戰時八個戰鬥值最低是 0。
 - 角色 `stats` 有八個戰鬥值；`GET /api/inventory` 有 `ratingPerStat`。
 - `skills.json` 出現舊的種類名稱（`Attack`、`MagicAttack`、`Defense`、`MagicDefense`、`PhysicalCriticalCap`、`MagicCriticalCap`）或 `chanceByStat` 時載入失敗。
 - API 欄位照「名稱與 API 欄位」一節；兩份 OpenAPI 文件與兩個 `schema.ts` 重新產生。
