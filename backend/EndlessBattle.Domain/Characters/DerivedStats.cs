@@ -33,7 +33,7 @@ public sealed record DerivedStats(
             MagicDamage: damage.Magic,
             PhysicalArmor: JobBonusRules.Apply(bonus.Defense, JobBonusTarget.PhysicalArmor, job.Bonuses, levelBonuses),
             MagicArmor: JobBonusRules.Apply(bonus.MagicDefense, JobBonusTarget.MagicArmor, job.Bonuses, levelBonuses),
-            Ratings: JobBonusRules.Ratings(BattleRatings.FromStats(total.Agility, total.Spirit) + bonus.Ratings, job.Bonuses, levelBonuses),
+            Ratings: JobBonusRules.Ratings(BattleRatings.FromStats(total, CombatWeights.Default) + bonus.Ratings, job.Bonuses, levelBonuses),
             ArmorPenetration: bonus.ArmorPenetration,
             MaxHealthPoints: MaxHealthPointsOf(character, equipment),
             MaxManaPoints: character.BaseMaxManaPoints);

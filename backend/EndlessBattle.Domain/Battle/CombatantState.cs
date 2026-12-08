@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Domain.Battle;
@@ -39,7 +40,7 @@ public sealed record CombatantState(
 
     public BattleRatings RatingBonus { get; init; } = BattleRatings.Zero;
 
-    private BattleRatings Ratings => BattleRatings.FromStats(Agility, Spirit) + RatingBonus;
+    private BattleRatings Ratings => BattleRatings.FromStats(new BaseStats(Strength, Intelligence, Agility, Spirit), CombatWeights.Default) + RatingBonus;
 
     // 參戰時戰鬥值最低 0
     private static int Floor(int rating) => Math.Max(0, rating);

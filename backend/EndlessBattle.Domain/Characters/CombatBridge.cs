@@ -33,7 +33,7 @@ public static class CombatBridge
         {
             ArmorPenetration = derived.ArmorPenetration,
             // 戰鬥裡戰鬥值＝能力×係數＋RatingBonus，所以裝備加成與職業對戰鬥值的補正都折進這裡
-            RatingBonus = derived.Ratings - BattleRatings.FromStats(total.Agility, total.Spirit),
+            RatingBonus = derived.Ratings - BattleRatings.FromStats(total, CombatWeights.Default),
             Stability = job.Damage.Stability,
             PhysicalMultiplier = job.Damage.PhysicalMultiplier,
             MagicMultiplier = job.Damage.MagicMultiplier,
