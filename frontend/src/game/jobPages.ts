@@ -63,9 +63,10 @@ export type JobCondition = {
   readonly met: boolean
 }
 
-const baseStatOf = (character: CharacterVo, stat: string) => {
+// 調整後的能力（角色回應的 stats），和伺服器判斷轉職條件用的值相同
+const adjustedStatOf = (character: CharacterVo, stat: string) => {
   const key = growthStatKeys.find((candidate) => candidate === stat)
-  return key === undefined ? 0 : character.baseStats[key]
+  return key === undefined ? 0 : character.stats[key]
 }
 
 // 轉職條件，照內容順序：先是各職業的熟練度等級（右邊寫角色目前的等級），再來是各項能力；沒有角色等級
@@ -77,7 +78,7 @@ const conditionsOf = (job: JobChoiceVo, character: CharacterVo): JobCondition[] 
   })),
   ...job.statRequirements.map((requirement) => ({
     label: statLabel(requirement.stat),
-    value: `${formatNumber(baseStatOf(character, requirement.stat))} / ${formatNumber(requirement.minimum)}`,
+    value: `${formatNumber(adjustedStatOf(character, requirement.stat))} / ${formatNumber(requirement.minimum)}`,
     met: requirement.met,
   })),
 ]

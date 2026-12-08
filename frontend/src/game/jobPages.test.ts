@@ -346,7 +346,8 @@ describe("jobDetail", () => {
     expect(detail.locked).toBe(false)
   })
 
-  it("能力需求的條件寫裸點 / 需求", () => {
+  // 和伺服器打勾用的同一個值：調整後的能力（角色回應的 stats：裸點＋有效裝備＋熟練度獎勵，再套現職補正），不是裸點
+  it("能力需求的條件寫調整後的能力 / 需求", () => {
     const jobs = [
       makeJobChoice({ id: "job-6", current: true }),
       makeJobChoice({
@@ -361,7 +362,8 @@ describe("jobDetail", () => {
     const [, berserker] = jobs
     if (berserker === undefined) throw new Error("berserker")
     const character = makeCharacter({
-      baseStats: { ...makeCharacter().baseStats, strength: 45 },
+      baseStats: { ...makeCharacter().baseStats, strength: 36 },
+      stats: { ...makeCharacter().stats, strength: 45 },
     })
 
     const detail = jobDetail(berserker, jobs, character)
