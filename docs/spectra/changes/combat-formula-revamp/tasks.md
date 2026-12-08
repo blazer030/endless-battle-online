@@ -78,5 +78,5 @@
 
 ## 11. 戰鬥值收尾
 
-- [ ] 11.1 `./scripts/check.sh` exit code 0；回報列出 9.1 改了刻度的測試、9.6 的結果，以及正式內容確實沒有任何戰鬥值的鍵（`grep -cE '"(physicalCritical|magicCritical|physicalCriticalResistance|magicCriticalResistance|magicResistance|statusResistance)"' backend/content/*.json` 都是 0）。 [after: 9.5, 9.6, 9.7, 10.2, 10.3, 10.4, 10.5]
+- [x] 11.1 `./scripts/check.sh` exit code 0；回報列出 9.1 改了刻度的測試、9.6 的結果，以及正式內容確實沒有任何戰鬥值的鍵（`grep -cE '"(physicalCritical|magicCritical|physicalCriticalResistance|magicCriticalResistance|magicResistance|statusResistance)"' backend/content/*.json` 都是 0）。 [after: 9.5, 9.6, 9.7, 10.2, 10.3, 10.4, 10.5]
 
