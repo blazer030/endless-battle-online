@@ -12,7 +12,8 @@
 - API：角色與背包回應標出每件裝備是否有效、帶目前職業的補正；職業清單與建角用的職業資料帶每個職業的補正。
 - 遊戲前端背包能力面板的預覽、各處「需求是否足夠」的判斷改用同一套算法。
 - 後台職業表單可以編輯補正；平衡報告的參考角色套用職業補正。
-- 畫面（職業詳情與介紹冊列出補正、背包失效裝備變紅、轉職時的提示）等 EBO-design 的稿，之後用 ingest 補進這個變更。
+- 身上的武器失效時，它的附帶技能在戰鬥中不可用。
+- 畫面（稿 v126，使用者 2026-12-08 確認）：職業詳情的成長與補正搬到手帳的表格卡，手帳往上捲到封蠟就停、之後只捲內容；建角介紹冊列出補正；背包人偶上失效的裝備蓋紅、詳情蓋「失效」章並劃掉數值；卸下、換裝、轉職會讓裝備失效時，先跳共用的確認彈窗；鐵舖精鍊與鑲嵌帳簿改成「裝備中」「背包」兩段、拿掉「裝」章，失效的那件整格蓋紅。
 - 沒有推翻裁定彙整裡的條目；延後清單 docs/superpowers/specs/2026-10-23-deferred-backlog.md 裡「職業能力補正與需求不足的裝備」這一條由這個變更完成，做完刪掉。
 
 ## Non-Goals (optional)
@@ -28,7 +29,11 @@
 ### Modified Capabilities
 
 - `character-stats`: 戰鬥數值的算法加入職業補正，只算有效的裝備
-- `bag-screen`: 能力面板的預覽與「裝備」鈕的可用判斷跟著新算法
+- `bag-screen`: 能力面板的預覽與「裝備」鈕的可用判斷跟著新算法；失效裝備的標示；卸下與裝備前的確認
+- `action-feedback`: 新增共用的「裝備會失效」確認彈窗
+- `character-screen`: 職業詳情的成長與補正表格、捲動停在封蠟、轉職前的確認
+- `title-and-character-creation`: 職業介紹冊列出補正
+- `forge-screen`: 裝備頁分「裝備中」「背包」兩段、失效的裝備蓋紅
 - `balance-report`: 參考角色套用職業補正
 - `admin-console`: 職業表單可以編輯補正
 
@@ -40,7 +45,7 @@
 - Api：`Endpoints/Contracts.cs` 與角色、背包、職業、公開設定的回應；`backend/openapi/*.json`（建置產生）
 - Tests：以上各層的測試、`backend/EndlessBattle.Tests/TestContent/jobs.json`
 - content：`backend/content/jobs.json`
-- frontend：`src/game/`（bagStats、inventory、shop、honour、character 等）、`src/api/`（schema.ts 為產生檔）、之後的畫面
+- frontend：`src/game/`（bagStats、inventory、shop、honour、character 等）、`src/api/`（schema.ts 為產生檔）；`src/ui/`（character、bag、forge、title 的畫面與共用彈窗）
 - admin：`admin/src/content/jobs/`、`admin/src/api/schema.ts`（產生檔）
 - tools/content-sheet：職業工作表多一張補正子表（巢狀清單照現有規則拆表），要確認匯出再匯入後內容不變
 - db 不動
