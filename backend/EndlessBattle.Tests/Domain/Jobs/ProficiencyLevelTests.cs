@@ -22,4 +22,22 @@ public class ProficiencyLevelTests
 
         Assert.Equal((level, (long)inLevel, (long?)forNextLevel), (result.Level, result.InLevel, result.ForNextLevel));
     }
+
+    // 規格「Proficiency points stop at the total of the five costs」：獎勵只加到合計值；已經超過合計的舊存檔不會加成負的
+    [Theory]
+    [InlineData(49990, 30, 10)]
+    [InlineData(50000, 30, 0)]
+    [InlineData(62000, 30, 0)]
+    [InlineData(0, 30, 30)]
+    public void ProficiencyGain_StopsAtTheTotal(int current, int reward, int added) =>
+        Assert.Equal(added, ProficiencyLevel.Gain(current, reward, Costs));
+
+    // Scenario「Older saves above the total」：62,000 讀成 50,000、Lv 5
+    [Fact]
+    public void ProficiencyLevel_ReadsPointsAboveTheTotalAsTheTotal()
+    {
+        var result = ProficiencyLevel.Of(62000, Costs);
+
+        Assert.Equal((50000L, 5, 0L, (long?)null), (result.Points, result.Level, result.InLevel, result.ForNextLevel));
+    }
 }
