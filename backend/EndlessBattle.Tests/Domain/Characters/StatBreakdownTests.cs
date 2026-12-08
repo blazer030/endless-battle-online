@@ -1,0 +1,114 @@
+using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Equipment;
+using EndlessBattle.Domain.Items;
+using EndlessBattle.Tests.Support;
+
+namespace EndlessBattle.Tests.Domain.Characters;
+
+// 規格 job-mastery-rewards「Stat breakdown reports how every value is built」
+public class StatBreakdownTests
+{
+    // 自己的力量 340、敏捷 171；裝備力量 +21、物理攻擊 30；等級獎勵力量固定 +30；現職力量 +10%（戰士的傷害設定：力 1.2、敏 0.4、穩定度 75）
+    private static readonly Character Fighter = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
+    {
+        Base = new BaseStats(Strength: 340, Intelligence: 12, Agility: 171, Spirit: 15),
+    };
+
+    private static readonly JobDefinition Warrior = TestJobs.Warrior with { Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10)] };
+
+    private static readonly IReadOnlyList<JobBonus> StrengthThirty = [new(JobBonusTarget.Strength, JobBonusKind.Flat, 30)];
+
+    private static readonly EquipmentBonus Sword = new(StatBonus.Zero with { Strength = 21, Attack = 30 });
+
+    private static StatBreakdown FighterBreakdown() => StatBreakdown.From(Fighter, Warrior, StrengthThirty, Sword);
+
+    // 391 × 110% = 430.1 → 430
+    [Fact]
+    public void Breakdown_BaseStatWithEveryKindOfContribution() =>
+        Assert.Equal(
+            new StatBreakdownValue(JobBonusTarget.Strength, null, Base: 340, Equipment: 21, JobFlat: 0, ProficiencyFlat: 30, JobPercent: 10, ProficiencyPercent: 0, Value: 430),
+            FighterBreakdown().Values[0]);
+
+    [Fact]
+    public void Breakdown_BattleRatingNamesTheStatItComesFrom() =>
+        Assert.Equal(
+            new StatBreakdownValue(JobBonusTarget.Hit, BaseStat.Agility, Base: 1710, Equipment: 0, JobFlat: 0, ProficiencyFlat: 0, JobPercent: 0, ProficiencyPercent: 0, Value: 1710),
+            FighterBreakdown().Values.Single(value => value.Target == JobBonusTarget.Hit));
+
+    // 14 筆照能力、戰鬥值、護甲的順序；精神類的戰鬥值看精神，護甲沒有來源能力
+    [Fact]
+    public void Breakdown_ListsFourteenValuesInOrder()
+    {
+        var values = FighterBreakdown().Values;
+
+        Assert.Equal(
+            [
+                JobBonusTarget.Strength, JobBonusTarget.Intelligence, JobBonusTarget.Agility, JobBonusTarget.Spirit,
+                JobBonusTarget.Hit, JobBonusTarget.Evasion, JobBonusTarget.PhysicalCritical, JobBonusTarget.MagicCritical,
+                JobBonusTarget.PhysicalCriticalResistance, JobBonusTarget.MagicCriticalResistance, JobBonusTarget.MagicResistance, JobBonusTarget.StatusResistance,
+                JobBonusTarget.PhysicalArmor, JobBonusTarget.MagicArmor,
+            ],
+            values.Select(value => value.Target));
+        Assert.Equal(
+            [null, null, null, null, BaseStat.Agility, BaseStat.Agility, BaseStat.Agility, BaseStat.Spirit, BaseStat.Agility, BaseStat.Spirit, BaseStat.Spirit, BaseStat.Spirit, null, null],
+            values.Select(value => value.FromStat));
+    }
+
+    // Example「damage of a physical job」：430 × 1.2 ＋ 171 × 0.4 ＝ 584.4；584.4 × 1.3 ＝ 759.72 → 760；760 × 75% ＝ 570
+    [Fact]
+    public void Breakdown_DamageOfAPhysicalJob()
+    {
+        var breakdown = FighterBreakdown();
+
+        var physical = breakdown.PhysicalDamage!;
+        Assert.Equal([new DamageTerm(BaseStat.Strength, 430, 1.2), new DamageTerm(BaseStat.Agility, 171, 0.4)], physical.Terms);
+        Assert.Equal(584.4, physical.BaseDamage, 9);
+        Assert.Equal((1.0, 30, 760, 75, 570), (physical.Multiplier, physical.EquipmentAttack, physical.Maximum, physical.Stability, physical.Minimum));
+        Assert.Null(breakdown.MagicDamage);
+    }
+
+    // Example「damage of a job that strikes both ways」：385 × 1.1 ＋ 270 × 0.6 ＝ 585.5；
+    // 物理 585.5 × 0.3 × 1.2 ＝ 210.78 → 211、下限 148；魔法 585.5 × 0.7 × 1.35 ＝ 553.30 → 553、下限 387
+    [Fact]
+    public void Breakdown_DamageOfAJobThatStrikesBothWays()
+    {
+        var dancer = TestJobs.WithDamage(new JobDamage(new DamageWeights(0, 0, 0.6, 1.1), 0.3, 0.7, 70));
+        var character = Fighter with { Base = new BaseStats(Strength: 10, Intelligence: 10, Agility: 270, Spirit: 385) };
+        var equipment = new EquipmentBonus(StatBonus.Zero with { Attack = 20, MagicAttack = 35 });
+
+        var breakdown = StatBreakdown.From(character, dancer, [], equipment);
+
+        Assert.Equal([new DamageTerm(BaseStat.Agility, 270, 0.6), new DamageTerm(BaseStat.Spirit, 385, 1.1)], breakdown.PhysicalDamage!.Terms);
+        Assert.Equal(585.5, breakdown.PhysicalDamage.BaseDamage, 9);
+        Assert.Equal(585.5, breakdown.MagicDamage!.BaseDamage, 9);
+        Assert.Equal((0.3, 20, 211, 148), (breakdown.PhysicalDamage.Multiplier, breakdown.PhysicalDamage.EquipmentAttack, breakdown.PhysicalDamage.Maximum, breakdown.PhysicalDamage.Minimum));
+        Assert.Equal((0.7, 35, 553, 387), (breakdown.MagicDamage.Multiplier, breakdown.MagicDamage.EquipmentAttack, breakdown.MagicDamage.Maximum, breakdown.MagicDamage.Minimum));
+    }
+
+    // 明細的每個結果都等於角色資料用的同一份計算（裝備、職業補正、等級獎勵都有，含負護甲）
+    [Fact]
+    public void Breakdown_ValuesMatchDerivedStats()
+    {
+        var job = Warrior with
+        {
+            Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10), new(JobBonusTarget.PhysicalArmor, JobBonusKind.Flat, -40), new(JobBonusTarget.Evasion, JobBonusKind.Percent, -5)],
+        };
+        IReadOnlyList<JobBonus> levelBonuses = [new(JobBonusTarget.Agility, JobBonusKind.Percent, 3), new(JobBonusTarget.MagicArmor, JobBonusKind.Flat, 7), new(JobBonusTarget.Hit, JobBonusKind.Flat, 50)];
+        var equipment = new EquipmentBonus(StatBonus.Zero with { Strength = 21, Attack = 30, Defense = 25, MagicDefense = 6, Hit = 40, StatusResistance = 15 });
+
+        var breakdown = StatBreakdown.From(Fighter, job, levelBonuses, equipment);
+        var derived = DerivedStats.From(Fighter, job, levelBonuses, equipment);
+
+        Assert.Equal(
+            [
+                derived.Stats.Strength, derived.Stats.Intelligence, derived.Stats.Agility, derived.Stats.Spirit,
+                derived.Ratings.Hit, derived.Ratings.Evasion, derived.Ratings.PhysicalCritical, derived.Ratings.MagicCritical,
+                derived.Ratings.PhysicalCriticalResistance, derived.Ratings.MagicCriticalResistance, derived.Ratings.MagicResistance, derived.Ratings.StatusResistance,
+                derived.PhysicalArmor, derived.MagicArmor,
+            ],
+            breakdown.Values.Select(value => value.Value));
+        Assert.Equal((derived.PhysicalDamage!.Minimum, derived.PhysicalDamage.Maximum), (breakdown.PhysicalDamage!.Minimum, breakdown.PhysicalDamage.Maximum));
+    }
+}

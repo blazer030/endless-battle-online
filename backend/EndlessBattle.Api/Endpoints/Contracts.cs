@@ -321,6 +321,28 @@ public sealed record JobOptionResponse(
     IReadOnlyList<JobLevelBonusResponse> ProficiencyLevelBonuses,
     JobMasterySkillResponse? MasterySkill);
 
+// 能力明細：Values 照力量、智力、敏捷、精神、八個戰鬥值、物理護甲、魔法護甲；職業不打的那種傷害為 null
+public sealed record StatBreakdownResponse(
+    IReadOnlyList<StatBreakdownValueResponse> Values, DamageBreakdownResponse? PhysicalDamage, DamageBreakdownResponse? MagicDamage);
+
+// FromStat 只有戰鬥值有（agility 或 spirit）；Base 是自己的能力、調整後的敏捷或精神×係數、護甲為 0；Value 等於角色資料的數字
+public sealed record StatBreakdownValueResponse(
+    JobBonusTarget Target,
+    string? FromStat,
+    int Base,
+    int Equipment,
+    int JobFlat,
+    int ProficiencyFlat,
+    int JobPercent,
+    int ProficiencyPercent,
+    int Value);
+
+// BaseDamage 是各項調整後能力×權重的和（不捨入）；Maximum、Minimum 是戰鬥用的傷害範圍
+public sealed record DamageBreakdownResponse(
+    IReadOnlyList<DamageTermResponse> Terms, double BaseDamage, double Multiplier, int EquipmentAttack, int Maximum, int Stability, int Minimum);
+
+public sealed record DamageTermResponse(string Stat, int Value, double Weight);
+
 // 熟練度等級獎勵：Reached 是角色在這個職業的熟練度等級已達到 Level
 public sealed record JobLevelBonusResponse(int Level, JobBonusTarget Target, JobBonusKind Kind, int Value, bool Reached);
 

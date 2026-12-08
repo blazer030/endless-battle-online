@@ -30,6 +30,9 @@ public static class CharacterEndpoints
             return TypedResults.Ok(ToResponse(profile.Character, profile.JobProficiency, profile.Equipment, content));
         });
 
+        characters.MapGet("/me/stat-breakdown", async (ClaimsPrincipal user, CharacterService service, CancellationToken cancellationToken) =>
+            TypedResults.Ok(ToResponse(await service.GetStatBreakdownAsync(user.GetAccountId(), cancellationToken))));
+
         characters.MapGet("/me/buffs", async (ClaimsPrincipal user, CharacterService service, CancellationToken cancellationToken) =>
         {
             var buffs = await service.ListBuffsAsync(user.GetAccountId(), cancellationToken);
@@ -117,6 +120,19 @@ public static class CharacterEndpoints
                 character.Settings.RestManaPointsPercent,
                 character.Settings.EscapeHealthPointsPercent));
     }
+
+    private static StatBreakdownResponse ToResponse(StatBreakdown breakdown) => new(
+        breakdown.Values.Select(value => new StatBreakdownValueResponse(
+            value.Target, value.FromStat is { } fromStat ? BaseStatCode.Of(fromStat) : null, value.Base, value.Equipment,
+            value.JobFlat, value.ProficiencyFlat, value.JobPercent, value.ProficiencyPercent, value.Value)).ToList(),
+        ToResponse(breakdown.PhysicalDamage),
+        ToResponse(breakdown.MagicDamage));
+
+    private static DamageBreakdownResponse? ToResponse(DamageBreakdown? damage) => damage is null
+        ? null
+        : new DamageBreakdownResponse(
+            damage.Terms.Select(term => new DamageTermResponse(BaseStatCode.Of(term.Stat), term.Value, term.Weight)).ToList(),
+            damage.BaseDamage, damage.Multiplier, damage.EquipmentAttack, damage.Maximum, damage.Stability, damage.Minimum);
 
     public static BuffResponse ToResponse(BuffView buff) =>
         new(buff.Kind, buff.Multiplier, buff.StartsAt, buff.EndsAt, buff.ItemId, buff.ItemName);

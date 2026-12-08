@@ -190,6 +190,25 @@
         }
       }
     },
+    "/api/characters/me/stat-breakdown": {
+      "get": {
+        "tags": [
+          "Characters"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatBreakdownResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/characters/me/buffs": {
       "get": {
         "tags": [
@@ -2850,6 +2869,71 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DamageBreakdownResponse": {
+        "required": [
+          "terms",
+          "baseDamage",
+          "multiplier",
+          "equipmentAttack",
+          "maximum",
+          "stability",
+          "minimum"
+        ],
+        "type": "object",
+        "properties": {
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageTermResponse"
+            }
+          },
+          "baseDamage": {
+            "type": "number",
+            "format": "double"
+          },
+          "multiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "equipmentAttack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximum": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stability": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimum": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DamageTermResponse": {
+        "required": [
+          "stat",
+          "value",
+          "weight"
+        ],
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weight": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -6677,6 +6761,95 @@
             "format": "int32"
           },
           "statusResistance": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StatBreakdownResponse": {
+        "required": [
+          "values",
+          "physicalDamage",
+          "magicDamage"
+        ],
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatBreakdownValueResponse"
+            }
+          },
+          "physicalDamage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DamageBreakdownResponse"
+              }
+            ]
+          },
+          "magicDamage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DamageBreakdownResponse"
+              }
+            ]
+          }
+        }
+      },
+      "StatBreakdownValueResponse": {
+        "required": [
+          "target",
+          "fromStat",
+          "base",
+          "equipment",
+          "jobFlat",
+          "proficiencyFlat",
+          "jobPercent",
+          "proficiencyPercent",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/JobBonusTarget"
+          },
+          "fromStat": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "base": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "equipment": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "jobFlat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proficiencyFlat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "jobPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proficiencyPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
             "type": "integer",
             "format": "int32"
           }

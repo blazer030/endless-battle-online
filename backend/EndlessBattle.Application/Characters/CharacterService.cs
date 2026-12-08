@@ -79,6 +79,14 @@ public sealed class CharacterService(
             await equipment.LoadBonusAsync(character, ReachedLevelBonuses.Of(rows, content.GetJob), content, cancellationToken));
     }
 
+    // 能力明細：跟角色資料同一份裝備與等級獎勵，交給 Domain 的同一套計算
+    public async Task<StatBreakdown> GetStatBreakdownAsync(long accountId, CancellationToken cancellationToken)
+    {
+        var profile = await GetAsync(accountId, cancellationToken);
+        return StatBreakdown.From(
+            profile.Character, content.GetJob(profile.Character.JobId), ReachedLevelBonuses.Of(profile.JobProficiency, content.GetJob), profile.Equipment);
+    }
+
     // 只列還沒到期的密藥（now < EndsAt），依種類
     public async Task<IReadOnlyList<BuffView>> ListBuffsAsync(long accountId, CancellationToken cancellationToken)
     {

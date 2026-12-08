@@ -438,6 +438,70 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(name, body.GetProperty("name").GetString());
     }
 
+    // 規格 job-mastery-rewards「Stat breakdown reports how every value is built」：測試哨兵（力量 −10%、物理護甲 +20%、迴避 −30），
+    // 戰士 Lv 2（力量 +10 ×2）、哨兵 Lv 1（物理護甲 +2%），戴怪力戒指（力量 +50）、穿鐵甲（物理護甲 4）、拿鐵劍（物理攻擊 8）；
+    // 明細的 14 個值與兩份傷害上限都等於角色資料的數字
+    [Fact]
+    public async Task StatBreakdown_MatchesTheCharacterResponse()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var name = UniqueName("明細");
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/jobs/change", new { jobId = "sentinel" }, CancellationToken)).EnsureSuccessStatusCode();
+        await using (var context = database.CreateDbContext())
+        {
+            var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
+            var proficiencies = new JobProficiencyRepository(context);
+            await proficiencies.AddAsync(characterId, "warrior", 10_000, 0, CancellationToken);
+            await proficiencies.AddAsync(characterId, "sentinel", 4_000, 0, CancellationToken);
+            var inventory = new InventoryRepository(context, TestGameContent.Instance);
+            foreach (var itemId in new[] { "test-power-ring", "test-armor", "test-sword" })
+            {
+                var entry = await inventory.AddAsync(characterId, TestItems.Entry(0, itemId, 1), CancellationToken);
+                (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = entry }, CancellationToken)).EnsureSuccessStatusCode();
+            }
+        }
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        var breakdown = await client.GetFromJsonAsync<JsonElement>("/api/characters/me/stat-breakdown", CancellationToken);
+
+        var stats = me.GetProperty("stats");
+        var values = breakdown.GetProperty("values").EnumerateArray().ToList();
+        string[] names =
+        [
+            "strength", "intelligence", "agility", "spirit", "hit", "evasion", "physicalCritical", "magicCritical",
+            "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance", "physicalArmor", "magicArmor",
+        ];
+        Assert.Equal(names.Select(statName => stats.GetProperty(statName).GetInt32()), values.Select(value => value.GetProperty("value").GetInt32()));
+        Assert.Equal(stats.GetProperty("physicalDamage").GetInt32(), breakdown.GetProperty("physicalDamage").GetProperty("maximum").GetInt32());
+        Assert.Equal(JsonValueKind.Null, breakdown.GetProperty("magicDamage").ValueKind);
+        Assert.Equal(0, stats.GetProperty("magicDamage").GetInt32());
+
+        var strength = values[0];
+        Assert.Equal(("Strength", 50, 20, -10), (strength.GetProperty("target").GetString(), strength.GetProperty("equipment").GetInt32(),
+            strength.GetProperty("proficiencyFlat").GetInt32(), strength.GetProperty("jobPercent").GetInt32()));
+        var physicalArmor = values[12];
+        Assert.Equal((0, 4, 20, 2), (physicalArmor.GetProperty("base").GetInt32(), physicalArmor.GetProperty("equipment").GetInt32(),
+            physicalArmor.GetProperty("jobPercent").GetInt32(), physicalArmor.GetProperty("proficiencyPercent").GetInt32()));
+        Assert.Equal(("agility", -30), (values[5].GetProperty("fromStat").GetString(), values[5].GetProperty("jobFlat").GetInt32()));
+        Assert.Equal(JsonValueKind.Null, strength.GetProperty("fromStat").ValueKind);
+        Assert.Equal(8, breakdown.GetProperty("physicalDamage").GetProperty("equipmentAttack").GetInt32());
+        Assert.Equal("strength", breakdown.GetProperty("physicalDamage").GetProperty("terms")[0].GetProperty("stat").GetString());
+    }
+
+    [Fact]
+    public async Task StatBreakdown_WithoutACharacter()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.GetAsync("/api/characters/me/stat-breakdown", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(["CHARACTER_NOT_FOUND"], await response.ReadReasonsAsync());
+    }
+
     private static object SettingsBody(int potionHp = 30, int potionSp = -1, int restHp = 20, int restSp = -1, int escapeHp = 10) =>
         new
         {

@@ -296,6 +296,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/characters/me/stat-breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatBreakdownResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/characters/me/buffs": {
         parameters: {
             query?: never;
@@ -2484,6 +2519,28 @@ export interface components {
             username: null | string;
             password: null | string;
         };
+        DamageBreakdownResponse: {
+            terms: components["schemas"]["DamageTermResponse"][];
+            /** Format: double */
+            baseDamage: number;
+            /** Format: double */
+            multiplier: number;
+            /** Format: int32 */
+            equipmentAttack: number;
+            /** Format: int32 */
+            maximum: number;
+            /** Format: int32 */
+            stability: number;
+            /** Format: int32 */
+            minimum: number;
+        };
+        DamageTermResponse: {
+            stat: string;
+            /** Format: int32 */
+            value: number;
+            /** Format: double */
+            weight: number;
+        };
         DamageWeightsResponse: {
             /** Format: double */
             strength: number;
@@ -3493,6 +3550,29 @@ export interface components {
             magicResistance: number;
             /** Format: int32 */
             statusResistance: number;
+        };
+        StatBreakdownResponse: {
+            values: components["schemas"]["StatBreakdownValueResponse"][];
+            physicalDamage: null | components["schemas"]["DamageBreakdownResponse"];
+            magicDamage: null | components["schemas"]["DamageBreakdownResponse"];
+        };
+        StatBreakdownValueResponse: {
+            target: components["schemas"]["JobBonusTarget"];
+            fromStat: null | string;
+            /** Format: int32 */
+            base: number;
+            /** Format: int32 */
+            equipment: number;
+            /** Format: int32 */
+            jobFlat: number;
+            /** Format: int32 */
+            proficiencyFlat: number;
+            /** Format: int32 */
+            jobPercent: number;
+            /** Format: int32 */
+            proficiencyPercent: number;
+            /** Format: int32 */
+            value: number;
         };
         StatsResponse: {
             /** Format: int32 */
