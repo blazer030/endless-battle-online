@@ -788,6 +788,7 @@ public sealed class JsonGameContent : IGameContent
         if (item.IsEquipment)
         {
             Require(RatingValues(item.Bonus).All(value => value >= 0), $"裝備 {id} 的戰鬥值加成不可為負");
+            Require(item.Bonus.ArmorPenetration >= 0, $"裝備 {id} 的 armorPenetration 不可為負");
             Require(item.Consumable == ConsumableKind.None && item.SupplyHealthPoints == 0 && item.SupplyManaPoints == 0 && item.Amount == 0
                     && item.Refine is null && item.Stone is null && item.Key is null && item.Elixir is null,
                 $"裝備 {id} 不能有 consumable、supplyHealthPoints、supplyManaPoints、amount、refine、stone、key、elixir");
@@ -982,6 +983,11 @@ public sealed class JsonGameContent : IGameContent
             if (RatingValues(stone.Fixed).Any(value => value < 0))
             {
                 throw new GameContentException($"固定魔石 {id} 的戰鬥值不可為負");
+            }
+
+            if (stone.Fixed.ArmorPenetration < 0)
+            {
+                throw new GameContentException($"固定魔石 {id} 的 armorPenetration 不可為負");
             }
 
             return;

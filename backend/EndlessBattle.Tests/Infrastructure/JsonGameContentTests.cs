@@ -1352,6 +1352,9 @@ public class JsonGameContentTests
         { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"physicalAttack\": [-1, 2]", "範圍" },
         { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"armorPenetration\": [3, 2]", "0 ≤ min ≤ max" },
         { ValidItem, "\"physicalAttack\": 8", "\"physicalAttack\": 8, \"statusResistance\": -1", "戰鬥值" },
+        // 設計「負護甲與穿甲」：道具的穿甲不可為負（裝備本體、固定魔石；隨機魔石與精鍊石原本就擋）
+        { ValidItem, "\"physicalAttack\": 8", "\"physicalAttack\": 8, \"armorPenetration\": -1", "armorPenetration" },
+        { ValidStone, "\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": { \"physicalAttack\": 5, \"armorPenetration\": -1 }", "armorPenetration" },
         { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"magicResistance\": [3, 2]", "0 ≤ min ≤ max" },
         { ValidStone, "\"random\": false, \"fixed\": { \"physicalAttack\": 5 }", "\"random\": true, \"min\": { \"magicCritical\": 6 }, \"max\": { \"magicCritical\": 5 }", "0 ≤ min ≤ max" },
         { ValidRefineStone, ", \"refine\": { \"level\": 1, \"kind\": 1, \"physicalAttack\": [1, 2] }", "", "refine" },
