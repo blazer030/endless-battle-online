@@ -17,13 +17,16 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     // 傷害設定沒改時沿用檔案原本的寫法（權重的順序、1.0 等），改了才照固定順序重寫，免得存一個職業就動到其他行
     public IReadOnlyDictionary<string, string> Write(IReadOnlyList<JobRecord> records, IReadOnlyDictionary<string, string> files)
     {
-        var damages = ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs")
-            .Where(entry => entry.Damage is not null)
-            .ToDictionary(entry => entry.Id, entry => entry.Damage!);
+        var existing = ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs").ToDictionary(entry => entry.Id);
         return new Dictionary<string, string>
         {
             [JobsFile] = ContentFileJson.WriteArray(
-                "jobs", records.Select(record => ToEntry(record) with { Damage = DamageNode(record, damages.GetValueOrDefault(record.Id)) })),
+                "jobs", records.Select(record => ToEntry(record) with
+                {
+                    Damage = DamageNode(record, existing.GetValueOrDefault(record.Id)?.Damage),
+                    // 補正還不能在後台編輯，沿用檔案原本的內容
+                    Bonuses = existing.GetValueOrDefault(record.Id)?.Bonuses?.DeepClone(),
+                })),
         };
     }
 
@@ -158,6 +161,9 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public JsonNode? Damage { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonNode? Bonuses { get; init; }
     }
 
     private sealed record StartEntry

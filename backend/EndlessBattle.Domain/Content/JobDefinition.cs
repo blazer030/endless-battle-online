@@ -67,4 +67,8 @@ public sealed record JobDefinition(
     BaseStat MainStat,
     JobGrowth Growth,
     JobStartingValues? Starting,
-    JobDamage Damage);
+    JobDamage Damage)
+{
+    // 每個 target 最多一筆；沒有補正是空清單
+    public IReadOnlyList<JobBonus> Bonuses { get; init; } = [];
+}

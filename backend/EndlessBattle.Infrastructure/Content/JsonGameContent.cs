@@ -1583,8 +1583,14 @@ public sealed class JsonGameContent : IGameContent
                 ToRange(growth.HealthPoints),
                 ToRange(growth.ManaPoints)),
             entry.Start is { HealthPoints: { } health, ManaPoints: { } mana } ? new JobStartingValues(health, mana) : null,
-            ToJobDamage(entry.Id, entry.Damage));
+            ToJobDamage(entry.Id, entry.Damage))
+        {
+            Bonuses = ToJobBonuses(entry.Id, entry.Bonuses ?? []),
+        };
     }
+
+    private static IReadOnlyList<JobBonus> ToJobBonuses(string jobId, IReadOnlyList<JobBonusEntry> entries) =>
+        entries.Select(entry => new JobBonus(Enum.Parse<JobBonusTarget>(entry.Target), Enum.Parse<JobBonusKind>(entry.Kind), (int)entry.Value)).ToList();
 
     private const int MinimumStability = JobDamage.MinimumStability;
     private const int MaximumStability = JobDamage.MaximumStability;
@@ -1778,7 +1784,11 @@ public sealed class JsonGameContent : IGameContent
         string? MainStat,
         GrowthEntry Growth,
         StartEntry? Start,
-        DamageEntry? Damage);
+        DamageEntry? Damage,
+        IReadOnlyList<JobBonusEntry>? Bonuses);
+
+    // 值先讀成 double，才能擋下非整數
+    private sealed record JobBonusEntry(string Target, string Kind, double Value);
 
     private sealed record DamageEntry(DamageWeightsEntry? Weights, double? PhysicalMultiplier, double? MagicMultiplier, int? Stability);
 

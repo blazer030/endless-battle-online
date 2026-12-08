@@ -1,6 +1,6 @@
 ## 1. 職業補正的內容與載入
 
-- [ ] 1.1 職業內容可以帶補正（規格 Jobs define bonuses；設計「補正的範圍與形式」）：先寫失敗測試——內容載入測試 `Jobs_LoadBonuses`（測試內容新增一個帶 `bonuses` 的專用測試職業，讀出來的 `JobDefinition` 有對應的補正；沒有 `bonuses` 的職業補正為空），再加 `JobBonus`（target、kind、value）到 `JobDefinition` 與內容讀取。既有測試職業不加補正。完成時後端測試全綠。
+- [x] 1.1 職業內容可以帶補正（規格 Jobs define bonuses；設計「補正的範圍與形式」）：先寫失敗測試——內容載入測試 `Jobs_LoadBonuses`（測試內容新增一個帶 `bonuses` 的專用測試職業，讀出來的 `JobDefinition` 有對應的補正；沒有 `bonuses` 的職業補正為空），再加 `JobBonus`（target、kind、value）到 `JobDefinition` 與內容讀取。既有測試職業不加補正。完成時後端測試全綠。
 - [ ] 1.2 [after: 1.1] 不合法的補正載入失敗（規格 Jobs define bonuses 的表格）：一次一條測試——未知的 target、未知的 kind、value 為 0、百分比低於 −100、同一個 target 兩筆——每條都確認錯誤訊息指出職業與那一筆，再寫檢查。
 
 ## 2. 補正套到數值

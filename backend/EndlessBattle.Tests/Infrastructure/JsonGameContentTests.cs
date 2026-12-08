@@ -240,11 +240,27 @@ public class JsonGameContentTests
     public void Load_TestContent_ExposesJobs()
     {
         var content = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent"));
-        Assert.Equal(7, content.AllJobs.Count);
+        Assert.Equal(8, content.AllJobs.Count);
         var berserker = content.GetJob("berserker");
         Assert.Equal("warrior", berserker.ParentId);
         Assert.Equal(new StatRequirement(BaseStat.Strength, 60), berserker.StatRequirements[0]);
         Assert.Equal(new StatRange(3, 4), berserker.Growth.Strength);
+    }
+
+    // 規格「Jobs define bonuses」：測試哨兵帶補正，其他測試職業沒有
+    [Fact]
+    public void Jobs_LoadBonuses()
+    {
+        var content = JsonGameContent.Load(TestContentDirectory);
+
+        Assert.Equal(
+            [
+                new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, -10),
+                new JobBonus(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 20),
+                new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, -30),
+            ],
+            content.GetJob("sentinel").Bonuses);
+        Assert.Empty(content.GetJob("warrior").Bonuses);
     }
 
     [Fact]

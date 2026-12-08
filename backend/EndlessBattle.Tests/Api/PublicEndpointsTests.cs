@@ -82,7 +82,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var jobs = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).EnumerateArray().ToList();
-        Assert.Equal(["warrior", "sorcerer", "berserker", "thief", "bard", "martialist", "beastmaster"], jobs.Select(job => job.GetProperty("id").GetString()));
+        Assert.Equal(["warrior", "sorcerer", "berserker", "thief", "bard", "martialist", "beastmaster", "sentinel"], jobs.Select(job => job.GetProperty("id").GetString()));
         var berserker = jobs[2];
         Assert.Equal(2, berserker.GetProperty("tier").GetInt32());
         Assert.Equal("warrior", berserker.GetProperty("parentId").GetString());

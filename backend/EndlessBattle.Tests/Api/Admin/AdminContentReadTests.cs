@@ -12,7 +12,7 @@ public class AdminContentReadTests(MySqlDatabaseFixture database)
     [Theory]
     [InlineData("items", 36, "test-sword")]
     [InlineData("monsters", 7, "test-sprite")]
-    [InlineData("jobs", 7, "warrior")]
+    [InlineData("jobs", 8, "warrior")]
     [InlineData("skills", 8, "burst")]
     [InlineData("areas", 2, "central")]
     [InlineData("places", 4, "1")]
