@@ -1,4 +1,5 @@
 // 技能頁的技能與轉職資料（來自 /api/skills、/api/jobs），由 api/skillData.ts 轉換
+import type { JobBonus } from "./jobBonus"
 import type { GrowthRange, GrowthStatKey, SkillPrerequisite, StatRequirement } from "./jobBook"
 
 // 轉職頁的能力需求：裸點有沒有達到 minimum
@@ -150,6 +151,7 @@ type JobChoiceVoParams = {
   eligible: boolean
   proficiency: number
   skills: readonly JobChoiceSkill[]
+  bonuses: readonly JobBonus[]
 }
 
 // 轉職頁的一個職業：目前職業、熟練度、每個轉職條件有沒有達成
@@ -173,6 +175,8 @@ export class JobChoiceVo {
   readonly eligible: boolean
   readonly proficiency: number
   readonly skills: readonly JobChoiceSkill[]
+  // 職業補正，依內容檔的順序
+  readonly bonuses: readonly JobBonus[]
 
   private constructor(params: JobChoiceVoParams) {
     this.id = params.id
@@ -194,6 +198,7 @@ export class JobChoiceVo {
     this.eligible = params.eligible
     this.proficiency = params.proficiency
     this.skills = params.skills
+    this.bonuses = params.bonuses
   }
 
   static create(params: JobChoiceVoParams): JobChoiceVo {

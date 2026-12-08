@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import { makeCharacter } from "../../test/fixtures"
+import { makeCharacter, makeInventory, makeItem, makeJobChoice } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { CharacterScreen, type CharacterScreenApi } from "./CharacterScreen"
 import { BuffVo } from "../../game/buffs"
@@ -1059,4 +1059,98 @@ test("JobChangeWaitingBlocksSecondPress", async () => {
   await settle()
 
   expect(api.changeJob).toHaveBeenCalledTimes(1)
+})
+
+// ── 轉職會讓裝備失效時先問（規格「Job change from the job detail」）──
+// 戰士裸點力量 412；術士力量 −10% → 371，靴子需求力量 400 就會失效
+const heavyBoots = makeItem({
+  inventoryId: 21,
+  name: "鐵靴",
+  category: "Foot",
+  requires: { strength: 400, intelligence: 0, agility: 0, spirit: 0 },
+})
+const wearingBoots = makeInventory([], {
+  equipment: [{ slot: "Foot", quantity: 1, item: heavyBoots, active: true }],
+})
+const sorcererChange = { ...warrior, jobId: "job-7", jobName: "術士" }
+const weakeningSorcererApi = (overrides: Partial<CharacterScreenApi> = {}) =>
+  createCharacterApi({
+    getJobs: vi
+      .fn()
+      .mockResolvedValue(
+        jobChoices().map((job) =>
+          job.id === "job-7"
+            ? makeJobChoice({
+                ...job,
+                bonuses: [{ target: "Strength", kind: "Percent", value: -10 }],
+              })
+            : job,
+        ),
+      ),
+    getInventory: vi.fn().mockResolvedValue(wearingBoots),
+    changeJob: vi.fn().mockResolvedValue(sorcererChange),
+    ...overrides,
+  })
+const inactiveConfirm = () => screen.getByRole("dialog", { name: "裝備會失效" })
+
+// 規格「A change that makes equipment inactive asks first」
+test("JobChange_AsksFirstWhenEquipmentWouldBecomeInactive", async () => {
+  const { api } = await renderCharacter({ api: weakeningSorcererApi() })
+  openDetailOf("術士")
+
+  pressJobChange()
+  await settle()
+
+  expect(api.getInventory).toHaveBeenCalledTimes(1)
+  expect(api.changeJob).not.toHaveBeenCalled()
+  expect(inactiveConfirm()).toHaveTextContent("還要轉職成術士嗎？")
+  expect(within(inactiveConfirm()).getByRole("list")).toHaveTextContent("鐵靴")
+})
+
+// 規格「Confirming goes on to the certificate」
+test("JobChange_ConfirmingGoesOnToTheCertificate", async () => {
+  const { api } = await renderCharacter({ api: weakeningSorcererApi() })
+  openDetailOf("術士")
+  pressJobChange()
+  await settle()
+
+  fireEvent.click(within(inactiveConfirm()).getByRole("button", { name: "轉職" }))
+  await settle()
+
+  expect(api.changeJob).toHaveBeenCalledWith("job-7")
+  const popup = screen.getByRole("dialog", { name: "轉職成功" })
+  expect(popup).toHaveTextContent("術士")
+  expect(popup).not.toHaveTextContent("鐵靴")
+  fireEvent.click(within(popup).getByRole("button", { name: "確定" }))
+  await settle()
+  expect(screen.queryByRole("dialog")).toBeNull()
+})
+
+// 規格「Cancelling keeps the job」
+test("JobChange_CancellingSendsNothing", async () => {
+  const { api } = await renderCharacter({ api: weakeningSorcererApi() })
+  openDetailOf("術士")
+  pressJobChange()
+  await settle()
+
+  fireEvent.click(within(inactiveConfirm()).getByRole("button", { name: "取消" }))
+  await settle()
+
+  expect(api.changeJob).not.toHaveBeenCalled()
+  expect(screen.queryByRole("dialog", { name: "裝備會失效" })).toBeNull()
+  expect(within(jobDetailRegion()).getByRole("button", { name: "轉職" })).toBeEnabled()
+})
+
+// 規格「The inventory cannot be loaded」
+test("JobChange_InventoryFailureShowsConnectionFailed", async () => {
+  const { api } = await renderCharacter({
+    api: weakeningSorcererApi({ getInventory: vi.fn().mockRejectedValue(new Error("斷線")) }),
+  })
+  openDetailOf("術士")
+
+  pressJobChange()
+  await settle()
+
+  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("連線失敗")
+  expect(api.changeJob).not.toHaveBeenCalled()
 })

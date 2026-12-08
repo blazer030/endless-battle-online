@@ -213,7 +213,8 @@ const toEquippedItem = (value: unknown, path: string): EquippedItem => {
   }
 }
 
-const toJobBonus = (value: unknown, path: string): JobBonus => {
+// 職業補正；背包回應的 jobBonuses 與職業清單的 bonuses 共用
+export const toJobBonus = (value: unknown, path: string): JobBonus => {
   const dto = parseObject(value, path)
   return {
     target: parseOneOf(dto.target, jobBonusTargets, `${path}.target`),

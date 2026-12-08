@@ -110,6 +110,10 @@ const jobDto = {
   proficiencyPercent: 40,
   eligible: false,
   proficiency: 1400,
+  bonuses: [
+    { target: "Strength", kind: "Percent", value: 15 },
+    { target: "Spirit", kind: "Flat", value: -10 },
+  ],
   skills: [
     {
       id: "skill-1",
@@ -215,6 +219,13 @@ test("JobChoiceConverter_ReadsMainStatAndHealthManaGrowth", () => {
 })
 
 // 規格 character-jobs：Job list reports every job with its proficiency
+test("JobChoiceConverter_ReadsBonuses", () => {
+  expect(JobChoiceConverter.toVo(jobDto).bonuses).toEqual([
+    { target: "Strength", kind: "Percent", value: 15 },
+    { target: "Spirit", kind: "Flat", value: -10 },
+  ])
+})
+
 test("JobChoiceConverter_ReadsProficiency", () => {
   expect(JobChoiceConverter.toVo(jobDto).proficiency).toBe(1400)
 })

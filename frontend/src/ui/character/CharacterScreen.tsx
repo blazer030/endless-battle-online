@@ -26,6 +26,7 @@ import type {
   SkillOverviewVo,
 } from "../../game/skillOverview"
 import { formatNumber } from "../../game/format"
+import { newlyInactiveEquipment, type WornEquipment } from "../../game/equipmentActivity"
 import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
@@ -36,6 +37,7 @@ import { ActionWait } from "../feedback/ActionWait"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
+import { InactiveConfirmPopup } from "../feedback/InactiveConfirmPopup"
 import { Popup } from "../feedback/Popup"
 import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
@@ -59,6 +61,7 @@ export type CharacterScreenApi = Pick<
   | "getSkills"
   | "getCreationOptions"
   | "getJobs"
+  | "getInventory"
   | "learnSkill"
   | "changeJob"
 >
@@ -118,6 +121,10 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
   const [page, setPage] = useState<Page>("abilities")
   const [askingSignOut, setAskingSignOut] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
+  const [askingChange, setAskingChange] = useState<{
+    job: JobChoiceVo
+    items: readonly WornEquipment[]
+  } | null>(null)
   const [jobView, setJobView] = useState<JobView>({ page: "list", tier: 1 })
   const [jobsOpen, setJobsOpen] = useState(false)
   const feedback = useActionFeedback()
@@ -212,6 +219,20 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
     )
     onCharacterChange(character)
     setResult({ kind: "jobChanged", popup: jobChangedPopup(job, character.sex) })
+  }
+  // 按「轉職」先讀背包：會讓裝備新變成失效就先問，讀不到就跳連線失敗、不送
+  const askBeforeChange = async (job: JobChoiceVo) => {
+    if (data === null) return
+    const loaded = await feedback.run(() => api.getInventory())
+    if (!loaded.ok) {
+      setResult({ kind: "failure", text: jobChangeFailureText(null) })
+      return
+    }
+    const items = newlyInactiveEquipment(data.character, loaded.value, {
+      changeJob: { jobId: job.id, bonuses: job.bonuses },
+    })
+    if (items.length === 0) await changeJob(job)
+    else setAskingChange({ job, items })
   }
   const closeResult = useCallback(() => setResult(null), [])
   const layout = characterLayout(stage.height)
@@ -331,12 +352,23 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
             jobs={data.jobs}
             character={data.character}
             onOpenJob={openJobDetail}
-            onChange={(job) => void changeJob(job)}
+            onChange={(job) => void askBeforeChange(job)}
             onBack={() => setJobView({ page: "list", tier: shownJob.tier })}
           />
         )}
       </div>
 
+      {askingChange !== null && (
+        <InactiveConfirmPopup
+          action={{ kind: "changeJob", jobName: askingChange.job.name }}
+          items={askingChange.items}
+          onCancel={() => setAskingChange(null)}
+          onConfirm={() => {
+            setAskingChange(null)
+            void changeJob(askingChange.job)
+          }}
+        />
+      )}
       {result?.kind === "learned" && (
         <LearnedPopup popup={result.popup} skill={result.skill} onClose={closeResult} />
       )}

@@ -1,3 +1,4 @@
+import { toJobBonus } from "./inventoryData"
 import { growthStatKeys } from "../game/jobBook"
 import {
   JobChoiceVo,
@@ -194,6 +195,7 @@ export const JobChoiceConverter = {
       eligible: parseBoolean(dto.eligible, `${path}.eligible`),
       proficiency: parseNumber(dto.proficiency, `${path}.proficiency`),
       skills: parseArray(dto.skills, `${path}.skills`, toJobChoiceSkill),
+      bonuses: parseArray(dto.bonuses, `${path}.bonuses`, toJobBonus),
     })
   },
 }

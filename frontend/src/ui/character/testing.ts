@@ -9,7 +9,12 @@ import {
   type SkillDetailRow,
   type SkillJob,
 } from "../../game/skillOverview"
-import { makeCharacter, makeCreationOptions, makeJobChoice } from "../../test/fixtures"
+import {
+  makeCharacter,
+  makeCreationOptions,
+  makeInventory,
+  makeJobChoice,
+} from "../../test/fixtures"
 import type { CharacterScreenApi } from "./CharacterScreen"
 
 // 角色頁測試共用的「現在」：倒數與住宿都從這裡算
@@ -239,6 +244,7 @@ export const createCharacterApi = (
   getSkills: vi.fn().mockResolvedValue(overviewWith()),
   getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
   getJobs: vi.fn().mockResolvedValue(jobChoices()),
+  getInventory: vi.fn().mockResolvedValue(makeInventory()),
   learnSkill: vi.fn(),
   changeJob: vi.fn(),
   ...overrides,

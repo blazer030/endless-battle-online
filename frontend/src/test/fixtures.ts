@@ -120,6 +120,7 @@ export const makeJobChoice = (overrides: Partial<JobChoiceVo> = {}): JobChoiceVo
   eligible: true,
   proficiency: 0,
   skills: [],
+  bonuses: [],
   ...overrides,
 })
 
