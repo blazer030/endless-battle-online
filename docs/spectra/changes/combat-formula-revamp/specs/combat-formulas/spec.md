@@ -116,7 +116,7 @@ Physical parts SHALL be reduced by the defender's physical armor and magic parts
 
 ### Requirement: Battle ratings come from stats with one coefficient
 
-Every combatant SHALL have eight battle ratings: hit, evasion, physical critical, magic critical, physical critical resistance, magic critical resistance, magic resistance and status resistance. A character's rating SHALL be its effective stat × 10 plus the sum of that rating from its equipment (item bonuses, socketed stones and refinement): hit, evasion, physical critical and physical critical resistance use effective agility; magic critical, magic critical resistance, magic resistance and status resistance use effective spirit. A monster SHALL use the rating in its content when present and its stat × 10 otherwise. A combatant's spirit rating, used as the attacker's side of the magic resistance and status resistance checks, SHALL be its effective spirit × 10; no equipment and no content field adds to it. The coefficient 10 SHALL be defined in one place and used for every rating. A rating below 1 SHALL count as 1. A skill that changes agility or spirit SHALL change the ratings computed from that stat, and SHALL NOT change a rating a monster's content gives directly. Initiative and escape SHALL compare agility itself, not a rating.
+Every combatant SHALL have eight battle ratings: hit, evasion, physical critical, magic critical, physical critical resistance, magic critical resistance, magic resistance and status resistance. A character's rating SHALL be its effective stat × 10 plus the sum of that rating from its equipment (item bonuses, socketed stones and refinement): hit, evasion, physical critical and physical critical resistance use effective agility; magic critical, magic critical resistance, magic resistance and status resistance use effective spirit. A monster SHALL use the rating in its content when present and its stat × 10 otherwise. A combatant's spirit rating, used as the attacker's side of the magic resistance and status resistance checks, SHALL be its effective spirit × 10; no equipment and no content field adds to it. The coefficient 10 SHALL be defined in one place and used for every rating. A stat below 1 SHALL count as 1 when a rating or the spirit rating is computed from it, so a stat of 0 gives 10. A rating below 1 after that (a content value or a total with equipment) SHALL count as 1. A skill that changes agility or spirit SHALL change the ratings computed from that stat, and SHALL NOT change a rating a monster's content gives directly. Initiative and escape SHALL compare agility itself, not a rating.
 
 #### Scenario: Ratings of a character
 
@@ -135,6 +135,12 @@ Every combatant SHALL have eight battle ratings: hit, evasion, physical critical
 - **GIVEN** an attacker with agility 15 and a defender with agility 6, neither with equipment or content ratings
 - **WHEN** the physical critical chance and the hit chance are computed
 - **THEN** the critical chance is 26.4% (5% + 150 ÷ (150 + 60) × 30%) and the hit chance is 100%, the same as comparing agility 15 with agility 6
+
+#### Scenario: A stat of 0 counts as 1
+
+- **GIVEN** a monster with agility 0 and spirit 0 and no ratings in its content
+- **WHEN** its ratings are computed
+- **THEN** each of its eight ratings and its spirit rating is 10
 
 #### Scenario: An equipment rating shifts the chance
 
