@@ -365,13 +365,28 @@ test("StatsPanel_PreviewsTheRatings", async () => {
 
 // 詳情開著也能切分頁，切了不關詳情
 test("StatsPanel_SwitchesTabsWhileDetailsStayOpen", async () => {
-  await renderBag()
+  const armor = makeBagItem({
+    inventoryId: 9,
+    itemId: "leather-armor",
+    name: "皮甲",
+    category: "Body",
+    bonus: bonusOf({ defense: 25 }),
+  })
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([armor])) }),
+  })
 
-  fireEvent.click(screen.getByRole("button", { name: "鋼劍" }))
+  fireEvent.click(screen.getByRole("tab", { name: "身體" }))
+  fireEvent.click(screen.getByRole("button", { name: "皮甲" }))
   showCombat()
 
   expect(statsTab("戰鬥")).toHaveAttribute("aria-selected", "true")
   expect(details()).toHaveAttribute("aria-hidden", "false")
+  expect(tableValue("護甲", "物理")).toHaveTextContent(/^▲25$/)
+
+  // 分頁以外的地方（遮罩）照舊關詳情
+  fireEvent.click(screen.getByTestId("detail-backdrop"))
+  expect(queryDetails()).not.toBeInTheDocument()
 })
 
 // 開關詳情不重設分頁
