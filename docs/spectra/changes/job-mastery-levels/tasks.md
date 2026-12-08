@@ -40,7 +40,7 @@
 
 - [x] 8.1 [after: 6.1, 6.2, 7.5] 內容與後端拿掉 `unlockLevel`、`proficiencyRequired`：`jobs.json`（正式與測試）、`JobDefinition`、`JobCodec`、`JobRecord`、`JsonGameContent`；載入含這兩個欄位的內容時的行為照專案對未知欄位的現有做法（先確認是拒絕還是忽略，並在測試裡釘住）。規格 job-proficiency-levels 的官方內容情境、content-draft 的「no `unlockLevel` or `proficiencyRequired`」成立。
 - [x] 8.2 [after: 8.1] API 拿掉舊欄位：`GET /api/jobs` 不再有 `unlockLevel`、`proficiencyRequired`、`levelMet`、`parentProficiencyMet`、`proficiencyPercent`，`GET /api/public/jobs` 不再有解鎖等級與需要的熟練度；刪除 `JobProficiencyDisplay`。API 測試斷言這些欄位不存在；重新產生 OpenAPI 與兩份 `schema.ts`，前端與後台 `pnpm check` 通過。
-- [ ] 8.3 [after: 8.2] 結構性整理（單獨以結構性變更 commit，前後測試都綠）：清掉只為舊欄位存在的型別、測試資料與註解（例如 `JobChangeCheck` 的舊屬性、前端 fixtures 的舊欄位）。
+- [x] 8.3 [after: 8.2] 結構性整理（單獨以結構性變更 commit，前後測試都綠）：清掉只為舊欄位存在的型別、測試資料與註解（例如 `JobChangeCheck` 的舊屬性、前端 fixtures 的舊欄位）。
 
 ## 9. 收尾
 

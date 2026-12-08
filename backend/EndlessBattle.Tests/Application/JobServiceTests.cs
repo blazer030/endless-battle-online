@@ -248,7 +248,7 @@ public class JobServiceTests
         Assert.Equal([new SkillSlot(1, "burst")], await loadout.ListAsync(character.Id, CancellationToken));
     }
 
-    // 戰士熟練度 2,450（舊欄位 70%）、沒當過術士：術士 0、0%
+    // 戰士熟練度 2,450、沒當過術士：術士 0
     [Fact]
     public async Task List_CarriesProficiencyValue()
     {
