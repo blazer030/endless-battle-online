@@ -2,7 +2,7 @@
 
 ### Requirement: Job records carry combat weights
 
-A job record in the admin API SHALL carry `combatWeights` with the ten keys of the `combat-stat-weights` capability, each with `strength`, `intelligence`, `agility` and `spirit`, and `criticalDamage` with `physical` and `magic`. Saving a job SHALL apply the checks of the requirements "Jobs define combat weights" and "Jobs define their critical damage" (including that a bonus on a critical damage target is `Flat`) and SHALL reject a record that breaks it with the draft API's validation error, whose code names the broken rule; the draft SHALL stay unchanged. Reading a job SHALL return every weight as a number, 0 for a stat the content leaves out, and writing SHALL leave out the stats whose weight is 0.
+A job record in the admin API SHALL carry `combatWeights` with the ten keys of the `combat-stat-weights` capability, each with `strength`, `intelligence`, `agility` and `spirit`, and `criticalDamage` with `physical` and `magic`. Saving a job SHALL apply the checks of the requirements "Jobs define combat weights" and "Jobs define their critical damage" (including that a bonus on a critical damage target is `Flat`) and SHALL reject a record that breaks it with the draft API's validation error, whose `field` names the broken value (for example `combatWeights.physicalArmor.spirit` or `criticalDamage.physical`) and whose `message` describes the problem; the draft SHALL stay unchanged. Reading a job SHALL return every weight as a number, 0 for a stat the content leaves out, and writing SHALL leave out the stats whose weight is 0.
 
 #### Scenario: Saving valid weights
 

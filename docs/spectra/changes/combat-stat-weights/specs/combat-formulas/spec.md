@@ -79,6 +79,98 @@ A magic part that hits SHALL be checked for magic resistance by the defender. Th
 - **WHEN** each lands a magic part
 - **THEN** the chance to resist is 20% against both
 
+### Requirement: Each part of a strike is rolled between its minimum and maximum
+
+One strike SHALL consist of a physical part, a magic part, or both, according to the attacker. For each part that hits, the damage before armor SHALL be an integer rolled uniformly from its minimum to its maximum, inclusive. On a critical hit the part SHALL NOT be rolled: its damage SHALL be its maximum × critical damage, rounded half away from zero. Critical damage SHALL be the attacker's physical or magic critical damage (see "Jobs define their critical damage" in the `combat-stat-weights` capability; 150% and 130% for a combatant without a job), plus the percentage points added or removed by skills for that part, and at least 100%. A part SHALL be checked for a critical only after it has hit.
+
+#### Scenario: A normal part
+
+- **WHEN** a part with minimum 158 and maximum 210 hits without a critical
+- **THEN** its damage before armor is between 158 and 210 inclusive
+
+#### Scenario: A critical part takes the maximum
+
+##### Example: critical damage
+
+| Part | Maximum | Critical damage bonus from skills | Damage before armor |
+| --- | --- | --- | --- |
+| physical | 210 | 0 | 315 |
+| physical | 210 | 50 | 420 |
+| magic | 210 | 0 | 273 |
+| magic | 210 | 50 | 378 |
+
+- **WHEN** the part is a critical hit
+- **THEN** its damage before armor is as in the table and no damage roll is made
+
+---
+
+### Requirement: Spirit resists stun, silence and damage over time
+
+A combatant's status resistance against an opponent SHALL be its status resistance rating ÷ (its status resistance rating + the opponent's spirit) × 60%; the opponent's value SHALL be its spirit itself, not one of its battle ratings. The chance of a stun or a silence aimed at it SHALL be the effect's chance × (1 − resistance). Damage over time SHALL always apply and SHALL be multiplied by (1 − resistance), rounded half away from zero and at least 1. Resistance SHALL apply to players and monsters alike.
+
+#### Scenario: Resistance by ratio
+
+##### Example: resistance table
+
+| Target's status resistance rating | Caster's spirit | Resistance | A 50% stun becomes | 100 damage over time becomes |
+| --- | --- | --- | --- | --- |
+| 1000 | 4000 | 12% | 44% | 88 |
+| 1000 | 1000 | 30% | 35% | 70 |
+| 2000 | 1000 | 40% | 30% | 60 |
+| 4000 | 1000 | 48% | 26% | 52 |
+
+- **WHEN** an effect is aimed at a target with the values of a row
+- **THEN** the resistance and the results are as in the row
+
+---
+
+### Requirement: Skill effects apply to the new battle values
+
+Skill content SHALL name battle values as `PhysicalDamage`, `MagicDamage`, `PhysicalArmor`, `MagicArmor`, `PhysicalCriticalDamage` and `MagicCriticalDamage`; loading SHALL fail when a skill uses `Attack`, `MagicAttack`, `Defense`, `MagicDefense`, `PhysicalCriticalCap` or `MagicCriticalCap`. Effects SHALL apply as follows:
+
+| Effect | Applies to |
+| --- | --- |
+| `PhysicalDamage` / `MagicDamage` percent | multiplies that part's maximum and minimum |
+| `PhysicalDamage` / `MagicDamage` amount or scaling | adds to that part's maximum; the minimum is the new maximum × stability |
+| `PhysicalArmor` / `MagicArmor` | changes that armor |
+| `HitRating`, `EvasionRating`, `PhysicalCriticalRating`, `MagicCriticalRating`, `PhysicalCriticalResistanceRating`, `MagicCriticalResistanceRating`, `MagicResistanceRating`, `StatusResistanceRating` | changes that battle rating only (see "Skills change battle ratings, not base stats" in the `combat-stat-weights` capability); a base stat cannot be named |
+| `HitRate` / `Evasion` | percentage points on the hit chance of the physical part only |
+| `PhysicalCriticalChance` / `MagicCriticalChance` | percentage points on that part's critical chance |
+| `PhysicalCriticalDamage` / `MagicCriticalDamage` | percentage points on that part's critical damage |
+| bonus damage `Physical` / `Magic` | added to that part's damage before armor, only when the part hits |
+| bonus damage `Any` | split between the parts in proportion to the attacker's physical and magic multipliers; a monster gives all of it to the part it strikes with |
+| multi-hit `Physical` / `Magic` | that part strikes the given number of times |
+| damage reduction | multiplies the part's damage after armor |
+| scaling basis `PhysicalDamage` / `MagicDamage` / `PhysicalArmor` | the caster's maximum of that part, or that armor |
+
+Element multipliers SHALL multiply each part's damage before armor. Elixir and lodging buffs SHALL keep their kinds: `Attack` multiplies the physical maximum, `Magic` the magic maximum, `Defense` the physical armor and `MagicDefense` the magic armor.
+
+#### Scenario: A percent increase
+
+##### Example: 爆氣 level 10
+
+- **GIVEN** a 戰士 whose physical part is 158 to 210 and an active `PhysicalDamage` +10%
+- **WHEN** it strikes
+- **THEN** the part is rolled from 174 to 231
+
+#### Scenario: Bonus damage of any kind on a mixed job
+
+- **GIVEN** a 舞者 (physical multiplier 0.3, magic multiplier 0.7) with a bonus damage of 100 of kind `Any`, both parts hitting
+- **WHEN** it strikes
+- **THEN** 30 is added to the physical part and 70 to the magic part before armor
+
+#### Scenario: Old value names are rejected
+
+- **WHEN** a skill effect uses stat `attack` or `PhysicalCriticalCap`
+- **THEN** loading throws a `GameContentException` that names the skill
+
+#### Scenario: Official skills keep their numbers
+
+- **WHEN** the official skills are loaded after the rename
+- **THEN** every effect has the same target, numbers and rounds as before, with only the value names changed, except that 假死 has no stat adjustment on its stun chance
+
+---
+
 ## REMOVED Requirements
 
 ### Requirement: Battle ratings come from stats with one coefficient
