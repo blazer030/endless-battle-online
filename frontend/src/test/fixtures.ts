@@ -5,6 +5,7 @@ import { MissionBoardVo, type Mission } from "../game/missions"
 import {
   InventoryVo,
   itemCategoryIds,
+  type CombatWeights,
   type InventoryItem,
   type ObtainedItem,
   type StatBonus,
@@ -265,6 +266,23 @@ export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem 
   ...overrides,
 })
 
+// 同後端 CombatWeights.Default：命中、迴避、物理暴擊、物理暴擊抵抗＝敏捷 1，其餘四個戰鬥值＝精神 1，沒有基本護甲
+const agilityOnly = { strength: 0, intelligence: 0, agility: 1, spirit: 0 }
+const spiritOnly = { strength: 0, intelligence: 0, agility: 0, spirit: 1 }
+const noWeights = { strength: 0, intelligence: 0, agility: 0, spirit: 0 }
+export const defaultCombatWeights: CombatWeights = {
+  hit: agilityOnly,
+  evasion: agilityOnly,
+  physicalCritical: agilityOnly,
+  magicCritical: spiritOnly,
+  physicalCriticalResistance: agilityOnly,
+  magicCriticalResistance: spiritOnly,
+  magicResistance: spiritOnly,
+  statusResistance: spiritOnly,
+  physicalArmor: noWeights,
+  magicArmor: noWeights,
+}
+
 // 十二個分類都列出，道具依分類放進對應的格子；容量同後端預設 15
 export const makeInventory = (
   items: InventoryItem[] = [],
@@ -284,7 +302,7 @@ export const makeInventory = (
       physicalMultiplier: 1,
       magicMultiplier: 0,
     },
-    ratingPerStat: 10,
+    combatWeights: defaultCombatWeights,
     jobBonuses: [],
     proficiencyLevelBonuses: [],
     ...overrides,

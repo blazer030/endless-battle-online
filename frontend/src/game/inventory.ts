@@ -194,13 +194,29 @@ export type JobDamage = {
   readonly magicMultiplier: number
 }
 
+// 職業的戰鬥能力權重（/api/inventory 的 combatWeights）：八個戰鬥值與兩種護甲，各是四項能力的權重，沒用的能力是 0
+export const combatWeightKeys = [
+  "hit",
+  "evasion",
+  "physicalCritical",
+  "magicCritical",
+  "physicalCriticalResistance",
+  "magicCriticalResistance",
+  "magicResistance",
+  "statusResistance",
+  "physicalArmor",
+  "magicArmor",
+] as const
+export type CombatWeightKey = (typeof combatWeightKeys)[number]
+export type CombatWeights = Readonly<Record<CombatWeightKey, BaseStats>>
+
 type InventoryVoParams = {
   bag: readonly BagCategory[]
   equipment: readonly EquippedItem[]
   bonus: StatBonus
   jobDamage: JobDamage
-  // 戰鬥值的係數（能力×係數＋裝備），背包預覽換裝後的值用
-  ratingPerStat: number
+  // 目前職業的戰鬥能力權重，背包預覽換裝後的戰鬥值與護甲用
+  combatWeights: CombatWeights
   // 目前職業的補正與所有職業已達到的熟練度獎勵，背包預覽與需求判斷用
   jobBonuses: readonly JobBonus[]
   proficiencyLevelBonuses: readonly JobBonus[]
@@ -211,7 +227,7 @@ export class InventoryVo {
   readonly equipment: readonly EquippedItem[]
   readonly bonus: StatBonus
   readonly jobDamage: JobDamage
-  readonly ratingPerStat: number
+  readonly combatWeights: CombatWeights
   readonly jobBonuses: readonly JobBonus[]
   readonly proficiencyLevelBonuses: readonly JobBonus[]
 
@@ -220,7 +236,7 @@ export class InventoryVo {
     this.equipment = params.equipment
     this.bonus = params.bonus
     this.jobDamage = params.jobDamage
-    this.ratingPerStat = params.ratingPerStat
+    this.combatWeights = params.combatWeights
     this.jobBonuses = params.jobBonuses
     this.proficiencyLevelBonuses = params.proficiencyLevelBonuses
   }

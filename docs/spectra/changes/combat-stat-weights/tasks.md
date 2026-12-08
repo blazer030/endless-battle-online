@@ -17,7 +17,7 @@
 
 ## 3. 遊戲前端
 
-- [ ] 3.1 [after: 2.1, 1.8] 背包能力面板照 `combatWeights` 算（規格 bag-screen「Stats panel and previews」四個例子；設計「API 直接回權重，背包預覽照權重算」）：先改寫 `bagStats.test.ts` 對應的四條（換劍後命中 13→14、護甲預覽 4→29、戒指預覽 12 與 35、護甲＋HP），`inventoryData` 轉換層把 `combatWeights` 轉成 VO，`bagStats.statsFrom` 改用權重並加上基本護甲；移除 `ratingPerStat`。驗證：`BagStats_ProficiencyLevelBonus*` 等既有測試仍綠（必要時只調整刻度）。
+- [x] 3.1 [after: 2.1, 1.8] 背包能力面板照 `combatWeights` 算（規格 bag-screen「Stats panel and previews」四個例子；設計「API 直接回權重，背包預覽照權重算」）：先改寫 `bagStats.test.ts` 對應的四條（換劍後命中 13→14、護甲預覽 4→29、戒指預覽 12 與 35、護甲＋HP），`inventoryData` 轉換層把 `combatWeights` 轉成 VO，`bagStats.statsFrom` 改用權重並加上基本護甲；移除 `ratingPerStat`。驗證：`BagStats_ProficiencyLevelBonus*` 等既有測試仍綠（必要時只調整刻度）。
 - [ ] 3.2 [after: 2.2] 能力明細頁的戰鬥值與護甲列逐項列出能力 × 權重（規格 character-screen「Stat detail page」的例子表）：先改寫 `statDetail.test.ts` 的「which lines a row shows」各列（`精神 168 × 1　168`、命中兩行加合計 249、物理護甲 `力量 430 × 0.2　86`…`871 × 112%　976`、負魔法護甲），`statBreakdown` 轉換層讀 `terms`，`statDetail.ts` 用跟傷害列相同的 term 行；寫死的 ×10 移除。樣式沿用現有 term 行，不寫樣式測試。
 - [ ] 3.3 [after: 3.2] 能力頁拿掉「明細」入口，只在網址帶 `debug` 參數時出現（規格 character-screen「Abilities page」與設計「遊戲內不顯示權重與算法，明細頁只留作除錯」）：先寫 `CharacterScreen` 測試兩條（沒有參數時兩個標題都沒有「明細」鈕；`?debug` 時有、按下後照舊開啟明細頁），再改；明細頁本身與它的測試留著。職業詳情不加任何權重或暴擊傷害的顯示。
 

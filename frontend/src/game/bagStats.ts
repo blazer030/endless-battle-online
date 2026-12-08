@@ -1,8 +1,14 @@
-import type { CharacterStats, CharacterVo } from "./character"
+import type { BaseStats, CharacterStats, CharacterVo } from "./character"
 import { roundLikeServer } from "./equipmentStats"
 import { activeEquipmentBonus, equipmentWith, equipmentWithout } from "./equipmentActivity"
 import { adjustedStats, applyJobBonus, type BonusSources, type JobBonusTarget } from "./jobBonus"
-import { isEquipment, type InventoryItem, type InventoryVo, type StatBonus } from "./inventory"
+import {
+  isEquipment,
+  type CombatWeightKey,
+  type InventoryItem,
+  type InventoryVo,
+  type StatBonus,
+} from "./inventory"
 
 // 背包頁能力面板的目前值與換裝、卸下預覽；公式同後端 DerivedStats.From(character, job, equipment)
 export type StatsBase = Pick<
@@ -14,11 +20,20 @@ export type StatsBase = Pick<
 const damageMaximum = (baseDamage: number, multiplier: number, equipmentAttack: number) =>
   multiplier <= 0 ? 0 : roundLikeServer(baseDamage * multiplier * (1 + equipmentAttack / 100))
 
-type StatsRules = Pick<InventoryVo, "jobDamage" | "ratingPerStat"> & BonusSources
+type StatsRules = Pick<InventoryVo, "jobDamage" | "combatWeights"> & BonusSources
 
-// 同後端：能力＝裸點＋有效裝備，再套職業補正；傷害與戰鬥值用補正後的能力。
-// 戰鬥值＝能力×ratingPerStat＋裝備（敏捷管命中、迴避、物理暴擊與暴擊抵抗，精神管其他四個）再套該項補正；
-// 護甲＝裝備再套補正；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限，兩者不受補正影響
+// 四項能力各乘權重的和，整個和四捨五入一次（同後端 BattleRatings.FromStats、DerivedStats.BaseArmorOf）
+const weighted = (stats: BaseStats, weights: BaseStats) =>
+  roundLikeServer(
+    stats.strength * weights.strength +
+      stats.intelligence * weights.intelligence +
+      stats.agility * weights.agility +
+      stats.spirit * weights.spirit,
+  )
+
+// 同後端：能力＝裸點＋有效裝備，再套職業補正；傷害、戰鬥值與基本護甲用補正後的能力。
+// 戰鬥值＝能力×現職權重＋裝備，再套該項補正；護甲＝基本護甲（能力×護甲權重）＋裝備，再套補正；
+// HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限，兩者不受補正影響
 const statsFrom = (
   { baseStats: base, baseMaxHealthPoints, baseMaxManaPoints }: StatsBase,
   rules: StatsRules,
@@ -26,7 +41,7 @@ const statsFrom = (
 ): CharacterStats => {
   const {
     jobDamage: { weights, physicalMultiplier, magicMultiplier },
-    ratingPerStat,
+    combatWeights,
   } = rules
   const effective = adjustedStats(
     {
@@ -42,29 +57,37 @@ const statsFrom = (
     effective.intelligence * weights.intelligence +
     effective.agility * weights.agility +
     effective.spirit * weights.spirit
-  const agilityRating = effective.agility * ratingPerStat
-  const spiritRating = effective.spirit * ratingPerStat
+  const fromStats = (key: CombatWeightKey) => weighted(effective, combatWeights[key])
   const adjust = (value: number, target: JobBonusTarget) => applyJobBonus(value, target, rules)
   return {
     ...effective,
     physicalDamage: damageMaximum(baseDamage, physicalMultiplier, bonus.attack),
     magicDamage: damageMaximum(baseDamage, magicMultiplier, bonus.magicAttack),
-    physicalArmor: adjust(bonus.defense, "PhysicalArmor"),
-    magicArmor: adjust(bonus.magicDefense, "MagicArmor"),
-    hit: adjust(agilityRating + bonus.hit, "Hit"),
-    evasion: adjust(agilityRating + bonus.evasion, "Evasion"),
-    physicalCritical: adjust(agilityRating + bonus.physicalCritical, "PhysicalCritical"),
-    magicCritical: adjust(spiritRating + bonus.magicCritical, "MagicCritical"),
+    physicalArmor: adjust(fromStats("physicalArmor") + bonus.defense, "PhysicalArmor"),
+    magicArmor: adjust(fromStats("magicArmor") + bonus.magicDefense, "MagicArmor"),
+    hit: adjust(fromStats("hit") + bonus.hit, "Hit"),
+    evasion: adjust(fromStats("evasion") + bonus.evasion, "Evasion"),
+    physicalCritical: adjust(
+      fromStats("physicalCritical") + bonus.physicalCritical,
+      "PhysicalCritical",
+    ),
+    magicCritical: adjust(fromStats("magicCritical") + bonus.magicCritical, "MagicCritical"),
     physicalCriticalResistance: adjust(
-      agilityRating + bonus.physicalCriticalResistance,
+      fromStats("physicalCriticalResistance") + bonus.physicalCriticalResistance,
       "PhysicalCriticalResistance",
     ),
     magicCriticalResistance: adjust(
-      spiritRating + bonus.magicCriticalResistance,
+      fromStats("magicCriticalResistance") + bonus.magicCriticalResistance,
       "MagicCriticalResistance",
     ),
-    magicResistance: adjust(spiritRating + bonus.magicResistance, "MagicResistance"),
-    statusResistance: adjust(spiritRating + bonus.statusResistance, "StatusResistance"),
+    magicResistance: adjust(
+      fromStats("magicResistance") + bonus.magicResistance,
+      "MagicResistance",
+    ),
+    statusResistance: adjust(
+      fromStats("statusResistance") + bonus.statusResistance,
+      "StatusResistance",
+    ),
     maxHealthPoints: baseMaxHealthPoints + bonus.maxHealthPoints,
     maxManaPoints: baseMaxManaPoints,
   }

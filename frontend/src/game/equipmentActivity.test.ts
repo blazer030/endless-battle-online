@@ -122,7 +122,7 @@ test("BagStats_CurrentValuesEqualTheCharacterResponse", () => {
     strength: 28,
     agility: 48,
     physicalArmor: 0,
-    hit: 480,
+    hit: 48,
   })
 })
 

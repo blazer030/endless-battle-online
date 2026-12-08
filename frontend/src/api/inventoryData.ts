@@ -1,10 +1,12 @@
 import {
+  combatWeightKeys,
   consumableKinds,
   equipmentSlotIds,
   InventoryVo,
   itemCategoryIds,
   ItemUseVo,
   type BagCategory,
+  type CombatWeights,
   type EquipmentRequirement,
   type EquippedItem,
   type InventoryItem,
@@ -232,11 +234,7 @@ export const InventoryConverter = {
       equipment: parseArray(dto.equipment, `${path}.equipment`, toEquippedItem),
       bonus: toStatBonus(dto.bonus, `${path}.bonus`),
       jobDamage: toJobDamage(dto.jobDamage, `${path}.jobDamage`),
-      // 過渡：後端改回 combatWeights、不再有 ratingPerStat，沒有時當 1（戰鬥值已經沒有係數）；背包改照權重算時整段移除
-      ratingPerStat:
-        dto.ratingPerStat === undefined
-          ? 1
-          : parseNumber(dto.ratingPerStat, `${path}.ratingPerStat`),
+      combatWeights: toCombatWeights(dto.combatWeights, `${path}.combatWeights`),
       jobBonuses: parseArray(dto.jobBonuses, `${path}.jobBonuses`, toJobBonus),
       proficiencyLevelBonuses: parseArray(
         dto.proficiencyLevelBonuses,
@@ -245,6 +243,13 @@ export const InventoryConverter = {
       ),
     })
   },
+}
+
+const toCombatWeights = (value: unknown, path: string): CombatWeights => {
+  const dto = parseObject(value, path)
+  return Object.fromEntries(
+    combatWeightKeys.map((key) => [key, toBaseStats(dto[key], `${path}.${key}`)]),
+  ) as CombatWeights
 }
 
 const toJobDamage = (value: unknown, path: string): JobDamage => {

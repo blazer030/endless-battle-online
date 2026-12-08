@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest"
-import { makeInventory, makeItem } from "../test/fixtures"
+import { defaultCombatWeights, makeInventory, makeItem } from "../test/fixtures"
 import { statChanges, statsWith, tabMarks } from "./bagStats"
 import type { BaseStats, CharacterStats } from "./character"
-import type { JobDamage, StatBonus } from "./inventory"
+import type { CombatWeights, JobDamage, StatBonus } from "./inventory"
 import type { JobBonus, JobBonusTarget } from "./jobBonus"
 
 const zero = makeItem().refineBonus
@@ -29,6 +29,14 @@ const warriorDamage: JobDamage = {
   weights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
   physicalMultiplier: 1,
   magicMultiplier: 0,
+}
+
+// 規格例子的戰士權重：命中＝力量 0.3＋敏捷 0.7、物理護甲＝力量 0.2、魔法護甲＝精神 0.1，其他同預設
+const warriorWeights: CombatWeights = {
+  ...defaultCombatWeights,
+  hit: { strength: 0.3, intelligence: 0, agility: 0.7, spirit: 0 },
+  physicalArmor: { strength: 0.2, intelligence: 0, agility: 0, spirit: 0 },
+  magicArmor: { strength: 0, intelligence: 0, agility: 0, spirit: 0.1 },
 }
 
 const wornSword = makeItem({
@@ -77,7 +85,7 @@ const inventory = makeInventory([], {
 })
 
 // 同一組資料的角色回應：力量 20、智力 9、敏捷 12、精神 8+1；物理傷害＝(20×1.2＋12×0.4)×(1＋10÷100)＝31.68 → 32，魔法加乘 0 是 0；
-// 護甲只看裝備；戰鬥值＝有效能力×10＋裝備：敏捷 12 → 120、精神 9 → 90、異常狀態抵抗再加頭盔 15；
+// 預設權重沒有基本護甲，護甲只看裝備；戰鬥值＝有效能力×權重＋裝備：敏捷 12 → 12、精神 9 → 9、異常狀態抵抗再加頭盔 15；
 // HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
 const serverStats: CharacterStats = {
   strength: 20,
@@ -88,14 +96,14 @@ const serverStats: CharacterStats = {
   magicDamage: 0,
   physicalArmor: 6,
   magicArmor: 0,
-  hit: 120,
-  evasion: 120,
-  physicalCritical: 120,
-  magicCritical: 90,
-  physicalCriticalResistance: 120,
-  magicCriticalResistance: 90,
-  magicResistance: 90,
-  statusResistance: 105,
+  hit: 12,
+  evasion: 12,
+  physicalCritical: 12,
+  magicCritical: 9,
+  physicalCriticalResistance: 12,
+  magicCriticalResistance: 9,
+  magicResistance: 9,
+  statusResistance: 24,
   maxHealthPoints: 412 + 100,
   maxManaPoints: 97,
 }
@@ -105,7 +113,8 @@ describe("statsWith", () => {
     expect(statsWith(base, inventory, null)).toEqual(serverStats)
   })
 
-  // 規格 Example「swap preview」：(20×1.2＋10×0.4)×1.08＝30.24 → 30；換上後 (22×1.2＋10×0.4)×1.12＝34.048 → 34
+  // 規格 Example「swap preview」：(20×1.2＋10×0.4)×1.08＝30.24 → 30；換上後 (22×1.2＋10×0.4)×1.12＝34.048 → 34；
+  // 命中 20×0.3＋10×0.7＝13 → 22×0.3＋7＝13.6 → 14；物理護甲 20×0.2＝4、22×0.2＝4.4 → 4 不變
   test("BagStats_SwapPreviewOfAWarrior", () => {
     const warrior = { ...base, baseStats: { ...baseStats, agility: 10 } }
     const plainWorn = makeItem({ inventoryId: 1, bonus: bonusOf({ attack: 8 }) })
@@ -113,21 +122,21 @@ describe("statsWith", () => {
       bonus: bonusOf({ attack: 8 }),
       equipment: [{ slot: "Weapon", quantity: 1, item: plainWorn, active: true }],
       jobDamage: warriorDamage,
+      combatWeights: warriorWeights,
     })
     const newSword = makeItem({ inventoryId: 5, bonus: bonusOf({ attack: 12, strength: 2 }) })
 
     const current = statsWith(warrior, plainInventory, null)
     const preview = statsWith(warrior, plainInventory, { equip: newSword })
 
-    expect(current.physicalDamage).toBe(30)
-    expect(preview.strength).toBe(22)
-    expect(preview.physicalDamage).toBe(34)
+    expect([current.physicalDamage, current.hit, current.physicalArmor]).toEqual([30, 13, 4])
+    expect([preview.strength, preview.physicalDamage, preview.hit]).toEqual([22, 34, 14])
     expect(statChanges(current, preview)).toMatchObject({
       strength: "up",
       physicalDamage: "up",
       physicalArmor: "same",
       magicArmor: "same",
-      hit: "same",
+      hit: "up",
       evasion: "same",
     })
   })
@@ -149,7 +158,7 @@ describe("statsWith", () => {
     expect(after.maxHealthPoints).toBe(412)
   })
 
-  // 規格 Example「armor preview」：基礎 HP 上限 900、沒穿身體裝備，鎧甲物理護甲 25、HP 上限 100
+  // 規格 Example「armor preview」：基礎 HP 上限 900、基本物理護甲 4（力量 20×0.2）、沒穿身體裝備，鎧甲物理護甲 25、HP 上限 100
   test("BagStats_ArmorPreview", () => {
     const character = {
       baseStats,
@@ -157,7 +166,12 @@ describe("statsWith", () => {
       baseMaxManaPoints: 80,
       jobId: "warrior",
     }
-    const bare = makeInventory([], { bonus: zero, equipment: [], jobDamage: warriorDamage })
+    const bare = makeInventory([], {
+      bonus: zero,
+      equipment: [],
+      jobDamage: warriorDamage,
+      combatWeights: warriorWeights,
+    })
     const armor = makeItem({
       inventoryId: 7,
       category: "Body",
@@ -167,7 +181,8 @@ describe("statsWith", () => {
     const current = statsWith(character, bare, null)
     const preview = statsWith(character, bare, { equip: armor })
 
-    expect(preview.physicalArmor).toBe(25)
+    expect(current.physicalArmor).toBe(4)
+    expect(preview.physicalArmor).toBe(29)
     expect(preview.maxHealthPoints).toBe(1000)
     expect(statChanges(current, preview)).toMatchObject({
       physicalArmor: "up",
@@ -193,16 +208,16 @@ describe("statsWith", () => {
     const current = statsWith(character, bare, null)
     const preview = statsWith(character, bare, { equip: ring })
 
-    expect(current).toMatchObject({ hit: 100, statusResistance: 100, magicResistance: 100 })
+    expect(current).toMatchObject({ hit: 10, statusResistance: 10, magicResistance: 10 })
     expect(preview).toMatchObject({
-      hit: 120,
-      evasion: 120,
-      physicalCritical: 120,
-      physicalCriticalResistance: 120,
-      statusResistance: 125,
-      magicCritical: 100,
-      magicCriticalResistance: 100,
-      magicResistance: 100,
+      hit: 12,
+      evasion: 12,
+      physicalCritical: 12,
+      physicalCriticalResistance: 12,
+      statusResistance: 35,
+      magicCritical: 10,
+      magicCriticalResistance: 10,
+      magicResistance: 10,
     })
   })
 
@@ -272,16 +287,16 @@ describe("statsWith", () => {
     const stats = statsWith(character, adjusted, null)
 
     expect([stats.strength, stats.physicalDamage, stats.hit, stats.evasion]).toEqual([
-      46, 82, 200, 220,
+      46, 82, 20, 22,
     ])
   })
 
   // 規格 Example「rounding, flat values and the floor」，與後端 DerivedStatsTests 同一組輸入：
-  // 敏捷 20（迴避 200）、精神 15；護甲來自裝備
+  // 敏捷 20（迴避 20）、精神 15；預設權重沒有基本護甲，護甲來自裝備
   test.each([
     ["PhysicalArmor", "Percent", 10, { defense: 25 }, "physicalArmor", 28],
     ["Spirit", "Percent", -10, {}, "spirit", 14],
-    ["Evasion", "Flat", 30, {}, "evasion", 230],
+    ["Evasion", "Flat", 30, {}, "evasion", 50],
     ["MagicArmor", "Flat", -20, { magicDefense: 12 }, "magicArmor", -8],
     ["PhysicalArmor", "Percent", 20, {}, "physicalArmor", 0],
     ["PhysicalArmor", "Percent", 10, { defense: -250 }, "physicalArmor", -225],
@@ -301,7 +316,7 @@ describe("statsWith", () => {
   })
 
   // 規格 job-bonuses Example「flat values are added before the summed percent」，同後端 JobBonusRules：
-  // 力量 42＝裸點 40＋劍 2、物理護甲 25 來自裝備、迴避 200＝敏捷 20×10、精神 12＝15＋裝備 −3
+  // 力量 42＝裸點 40＋劍 2、物理護甲 25 來自裝備、迴避 20＝敏捷 20×1、精神 12＝15＋裝備 −3
   const sword: Partial<StatBonus> = { strength: 2 }
   test.each<[string, Partial<StatBonus>, JobBonus[], JobBonus[], keyof CharacterStats, number]>([
     ["strength", sword, [percent("Strength", 10)], [flat("Strength", 30)], "strength", 79],
@@ -323,7 +338,7 @@ describe("statsWith", () => {
       "physicalArmor",
       30,
     ],
-    ["evasion", {}, [flat("Evasion", 30)], [flat("Evasion", 100)], "evasion", 330],
+    ["evasion", {}, [flat("Evasion", 30)], [flat("Evasion", 10)], "evasion", 60],
     ["spirit", { spirit: -3 }, [percent("Spirit", -10)], [flat("Spirit", -20)], "spirit", 0],
   ])(
     "BagStats_ProficiencyLevelBonus %s",

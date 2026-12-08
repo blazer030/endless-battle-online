@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { InventoryVo, ItemUseVo, type InventoryItem } from "../../game/inventory"
 import { BagNoticeMilliseconds } from "../../motion/timings"
-import { makeCharacter, makeObtainedItem } from "../../test/fixtures"
+import { defaultCombatWeights, makeCharacter, makeObtainedItem } from "../../test/fixtures"
 import { offlineResponse } from "../adventure/testing"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
@@ -287,19 +287,19 @@ test("StatsPanel_ShowsTheCharacterStats", async () => {
   expect(tableValue("傷害", "魔法")).toHaveTextContent(/^0$/)
   expect(tableValue("護甲", "物理")).toHaveTextContent(/^0$/)
   expect(tableValue("護甲", "魔法")).toHaveTextContent(/^0$/)
-  expect(tableValue("暴擊", "物理")).toHaveTextContent(/^120$/)
-  expect(tableValue("暴擊", "魔法")).toHaveTextContent(/^90$/)
-  expect(tableValue("暴擊抵抗", "物理")).toHaveTextContent(/^120$/)
-  expect(tableValue("暴擊抵抗", "魔法")).toHaveTextContent(/^90$/)
+  expect(tableValue("暴擊", "物理")).toHaveTextContent(/^12$/)
+  expect(tableValue("暴擊", "魔法")).toHaveTextContent(/^9$/)
+  expect(tableValue("暴擊抵抗", "物理")).toHaveTextContent(/^12$/)
+  expect(tableValue("暴擊抵抗", "魔法")).toHaveTextContent(/^9$/)
   expectValues([
-    ["命中", "120"],
-    ["迴避", "120"],
-    ["魔法抵抗", "90"],
-    ["異常狀態抵抗", "90"],
+    ["命中", "12"],
+    ["迴避", "12"],
+    ["魔法抵抗", "9"],
+    ["異常狀態抵抗", "9"],
   ])
 })
 
-// 規格 Scenario「A change on the other tab is marked」：只加物理護甲 25 的鎧甲
+// 規格 Scenario「A change on the other tab is marked」：基本物理護甲 4（力量 20 × 0.2）、沒穿身體裝備，只加物理護甲 25 的鎧甲
 test("StatsPanel_MarksAChangeOnTheOtherTab", async () => {
   const armor = makeBagItem({
     inventoryId: 9,
@@ -309,7 +309,16 @@ test("StatsPanel_MarksAChangeOnTheOtherTab", async () => {
     bonus: bonusOf({ defense: 25 }),
   })
   await renderBag({
-    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([armor])) }),
+    api: createBagApi({
+      getInventory: vi.fn().mockResolvedValue(
+        bagWith([armor], {
+          combatWeights: {
+            ...defaultCombatWeights,
+            physicalArmor: { strength: 0.2, intelligence: 0, agility: 0, spirit: 0 },
+          },
+        }),
+      ),
+    }),
   })
 
   fireEvent.click(screen.getByRole("tab", { name: "身體" }))
@@ -318,7 +327,7 @@ test("StatsPanel_MarksAChangeOnTheOtherTab", async () => {
   expect(statsTab("能力")).toHaveTextContent(/^能力$/)
   expect(statsTab("戰鬥")).toHaveTextContent(/^戰鬥▲$/)
   showCombat()
-  expect(tableValue("護甲", "物理")).toHaveTextContent(/^▲25$/)
+  expect(tableValue("護甲", "物理")).toHaveTextContent(/^▲29$/)
   expect(statsTab("能力")).toHaveTextContent(/^能力$/)
   expect(statsTab("戰鬥")).toHaveTextContent(/^戰鬥$/)
 })
@@ -353,14 +362,14 @@ test("StatsPanel_PreviewsTheRatings", async () => {
 
   showCombat()
   expect(statsTab("能力")).toHaveTextContent(/^能力▲$/)
-  expect(statValue("命中")).toHaveTextContent(/^▲120$/)
-  expect(statValue("迴避")).toHaveTextContent(/^▲120$/)
-  expect(tableValue("暴擊", "物理")).toHaveTextContent(/^▲120$/)
-  expect(tableValue("暴擊抵抗", "物理")).toHaveTextContent(/^▲120$/)
-  expect(statValue("異常狀態抵抗")).toHaveTextContent(/^▲125$/)
-  expect(tableValue("暴擊", "魔法")).toHaveTextContent(/^100$/)
-  expect(tableValue("暴擊抵抗", "魔法")).toHaveTextContent(/^100$/)
-  expect(statValue("魔法抵抗")).toHaveTextContent(/^100$/)
+  expect(statValue("命中")).toHaveTextContent(/^▲12$/)
+  expect(statValue("迴避")).toHaveTextContent(/^▲12$/)
+  expect(tableValue("暴擊", "物理")).toHaveTextContent(/^▲12$/)
+  expect(tableValue("暴擊抵抗", "物理")).toHaveTextContent(/^▲12$/)
+  expect(statValue("異常狀態抵抗")).toHaveTextContent(/^▲35$/)
+  expect(tableValue("暴擊", "魔法")).toHaveTextContent(/^10$/)
+  expect(tableValue("暴擊抵抗", "魔法")).toHaveTextContent(/^10$/)
+  expect(statValue("魔法抵抗")).toHaveTextContent(/^10$/)
 })
 
 // 詳情開著也能切分頁，切了不關詳情
@@ -802,7 +811,7 @@ test("StatsPreview_SwapIntoTheSlot", async () => {
   expect(tableValue("傷害", "物理")).toHaveTextContent(/^▲35$/)
   expect(tableValue("傷害", "物理")).toHaveAttribute("data-change", "up")
   expect(tableValue("護甲", "物理")).toHaveTextContent(/^0$/)
-  expect(statValue("命中")).toHaveTextContent(/^120$/)
+  expect(statValue("命中")).toHaveTextContent(/^12$/)
 })
 
 test("StatsPreview_UnequipTheWornItem", async () => {
