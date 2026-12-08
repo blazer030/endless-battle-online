@@ -121,6 +121,48 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         Assert.Equal(25, (int)bonus["statusResistance"]!);
     }
 
+    // 隨機魔石的值帶戰鬥值：存回去再讀出來一樣，草稿寫在 stone.min／max
+    [Fact]
+    public async Task AdminItem_RandomStoneRatingRoundTrips()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-random-stone", CancellationToken);
+        item!["stone"]!["minimum"]!["magicResistance"] = 1;
+        item["stone"]!["maximum"]!["magicResistance"] = 3;
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/test-random-stone", item, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-random-stone", CancellationToken);
+        Assert.Equal((1, 3), ((int)saved!["stone"]!["minimum"]!["magicResistance"]!, (int)saved["stone"]!["maximum"]!["magicResistance"]!));
+        var draft = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken))!;
+        var stone = draft["items"]!.AsArray().Single(entry => (string?)entry!["id"] == "test-random-stone")!["stone"]!;
+        Assert.Equal((1, 3), ((int)stone["min"]!["magicResistance"]!, (int)stone["max"]!["magicResistance"]!));
+    }
+
+    // 精鍊石的範圍帶戰鬥值：存回去再讀出來一樣，草稿寫成 [下限, 上限]
+    [Fact]
+    public async Task AdminItem_RefineRatingRangeRoundTrips()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-refine-stone", CancellationToken);
+        item!["refine"]!["statusResistance"] = new JsonObject { ["minimum"] = 1, ["maximum"] = 2 };
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/test-refine-stone", item, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-refine-stone", CancellationToken);
+        var range = saved!["refine"]!["statusResistance"]!;
+        Assert.Equal((1, 2), ((int)range["minimum"]!, (int)range["maximum"]!));
+        var draft = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken))!;
+        var refine = draft["items"]!.AsArray().Single(entry => (string?)entry!["id"] == "test-refine-stone")!["refine"]!;
+        Assert.Equal([1, 2], refine["statusResistance"]!.AsArray().Select(value => (int)value!));
+    }
+
     // 規格「A negative rating is refused」：加成的命中 −5 不寫草稿，回報 bonus.hit
     [Fact]
     public async Task AdminItem_RefusesANegativeRating()

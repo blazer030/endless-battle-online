@@ -362,6 +362,28 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     }
 
     // 規格「A negative rating is refused」：怪物的魔法抵抗 −1 不寫草稿，回報 magicResistance
+    // 怪物的戰鬥值：填物理暴擊抵抗與異常狀態抵抗，存回去再讀出來一樣
+    [Fact]
+    public async Task AdminMonster_RatingsRoundTrip()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "test-sprite");
+        monster["physicalCriticalResistance"] = 80;
+        monster["statusResistance"] = 150;
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var saved = await GetMonsterAsync(client, "test-sprite");
+        Assert.Equal((80, 150), ((int)saved["physicalCriticalResistance"]!, (int)saved["statusResistance"]!));
+        Assert.False(saved.ContainsKey("magicResistance"));
+        var draft = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken))!;
+        var entry = draft["monsters"]!.AsArray().Single(node => (string?)node!["id"] == "test-sprite")!;
+        Assert.Equal((80, 150), ((int)entry["physicalCriticalResistance"]!, (int)entry["statusResistance"]!));
+    }
+
     [Fact]
     public async Task AdminMonster_RefusesANegativeRating()
     {

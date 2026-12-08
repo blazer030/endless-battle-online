@@ -1148,6 +1148,17 @@ public class JsonGameContentTests
         Assert.Equal(5, LoadItems(ValidItemList).AllItems.Count);
     }
 
+    // 規格：只給戰鬥值範圍的精鍊石也合法
+    [Fact]
+    public void Items_AcceptARefineStoneWithOnlyARatingRange()
+    {
+        var ratingOnly = ValidRefineStone.Replace("\"physicalAttack\": [1, 2]", "\"magicResistance\": [1, 2]");
+
+        var content = LoadItems($"{ValidItem}, {ValidOre}, {ValidSupply}, {ratingOnly}, {ValidStone}");
+
+        Assert.Equal(new StatRange(1, 2), content.AllItems.Single(item => item.Id == "whetstone").Refine!.MagicResistance);
+    }
+
     // 載入指定的道具清單；其他內容檔都用合法值
     private static JsonGameContent LoadItems(string items)
     {
