@@ -792,6 +792,23 @@ public class AdventureServiceTests
         Assert.Equal(8, result.Equipment.Total.Attack);
     }
 
+    // 規格 job-mastery-rewards：裝備是否有效也算熟練度獎勵；力量 46 穿不動測試巨劍（需求 50、物理攻擊 20），
+    // 戰士 Lv 1（力量 +10）後 56 才有效、冒險用的加成算進它
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(4_000, 20)]
+    public async Task Advance_LevelBonusKeepsAWeaponActive(long warriorPoints, int attack)
+    {
+        var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 46 } });
+        await proficiencies.AddAsync(character.Id, "warrior", warriorPoints, 0, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-great-sword"), null, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(attack, result.Equipment.Total.Attack);
+    }
+
     [Fact]
     public async Task Advance_Throws_WhenNoCharacter()
     {

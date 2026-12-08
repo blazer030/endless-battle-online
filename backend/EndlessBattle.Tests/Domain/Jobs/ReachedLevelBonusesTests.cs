@@ -32,6 +32,7 @@ public class ReachedLevelBonusesTests
         Job("job-11", [ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent]),
         Job("mixed", Mixed),
         Job("mastered", Mixed) with { MasterySkillId = "mastery" },
+        Job("cheap", [StrengthTen, StrengthTen, StrengthTen, StrengthTen, StrengthTen]) with { ProficiencyLevelCosts = [1000, 1000, 1000, 1000, 1000] },
     ];
 
     private static JobDefinition Job(string id, IReadOnlyList<JobBonus> levelBonuses) =>
@@ -48,6 +49,8 @@ public class ReachedLevelBonusesTests
         { [new("job-6", 10_000, 0)], [StrengthTen, StrengthTen] },
         { [new("job-6", 50_000, 0), new("job-11", 4_000, 0)], [StrengthTen, StrengthTen, StrengthTen, StrengthTen, StrengthTen, ArmorTwoPercent] },
         { [new("mixed", 19_000, 0)], [.. Mixed.Take(3)] },
+        // 每個職業用自己的門檻：同樣 4,000 點，便宜的職業（每級 1,000）是 Lv 4，job-11 是 Lv 1
+        { [new("cheap", 4_000, 0), new("job-11", 4_000, 0)], [StrengthTen, StrengthTen, StrengthTen, StrengthTen, ArmorTwoPercent] },
     };
 
     [Theory]

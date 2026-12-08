@@ -61,11 +61,11 @@ public class HonourServiceTests
         Assert.Equal([2, 0], overview.Medals.Values);
     }
 
-    private HonourService RealService(InMemoryEquipmentRepository? equipment = null) => new(
+    private HonourService RealService(InMemoryEquipmentRepository? equipment = null, InMemoryJobProficiencyRepository? proficiencies = null) => new(
         characters,
         inventory,
         equipment ?? new InMemoryEquipmentRepository(inventory),
-        new InMemoryJobProficiencyRepository(),
+        proficiencies ?? new InMemoryJobProficiencyRepository(),
         mercenaries,
         JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")),
         new FakeClock(Now),
@@ -152,6 +152,28 @@ public class HonourServiceTests
         var overview = await RealService(equipment).GetAsync(AccountId, CancellationToken);
 
         Assert.Equal([new HonourRequirement(BaseStat.Strength, 435, true)], overview.Offers.Single(offer => offer.Exchange.Id == "honour-11").Requirements);
+    }
+
+    // 規格 job-mastery-rewards：兌換清單的需求也算熟練度獎勵；正式戰士力量 +10%，Lv Max 的力量 +50：
+    // 裸點 350 → 385 不夠 honour-11（435），(350＋50)×1.1＝440 夠
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(50_000, true)]
+    public async Task Get_RequirementCountsLevelBonuses(long warriorPoints, bool met)
+    {
+        var character = await characters.AddAsync(
+            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with
+            {
+                JobId = OfficialWarrior,
+                Base = new BaseStats(Strength: 350, Intelligence: 12, Agility: 12, Spirit: 10),
+            },
+            CancellationToken);
+        var proficiencies = new InMemoryJobProficiencyRepository();
+        await proficiencies.AddAsync(character.Id, OfficialWarrior, warriorPoints, 0, CancellationToken);
+
+        var overview = await RealService(proficiencies: proficiencies).GetAsync(AccountId, CancellationToken);
+
+        Assert.Equal([new HonourRequirement(BaseStat.Strength, 435, met)], overview.Offers.Single(offer => offer.Exchange.Id == "honour-11").Requirements);
     }
 
     // 規格 honour「Hired mercenary name」

@@ -87,19 +87,49 @@ public class StatBreakdownTests
         Assert.Equal((0.7, 35, 553, 387), (breakdown.MagicDamage.Multiplier, breakdown.MagicDamage.EquipmentAttack, breakdown.MagicDamage.Maximum, breakdown.MagicDamage.Minimum));
     }
 
-    // 明細的每個結果都等於角色資料用的同一份計算（裝備、職業補正、等級獎勵都有，含負護甲）
-    [Fact]
-    public void Breakdown_ValuesMatchDerivedStats()
+    // 明細的每個結果都等於角色資料用的同一份計算：
+    // mixed＝裝備、職業補正、等級獎勵都有（含負護甲固定值）；magic＝只打魔法的職業；
+    // floored＝能力被裝備壓到 0（戰鬥值跟著 0）；negativeArmor＝負護甲再套職業與等級獎勵的百分比
+    private static readonly Dictionary<string, (Character Character, JobDefinition Job, IReadOnlyList<JobBonus> LevelBonuses, EquipmentBonus Equipment)> DerivedCases = new()
     {
-        var job = Warrior with
-        {
-            Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10), new(JobBonusTarget.PhysicalArmor, JobBonusKind.Flat, -40), new(JobBonusTarget.Evasion, JobBonusKind.Percent, -5)],
-        };
-        IReadOnlyList<JobBonus> levelBonuses = [new(JobBonusTarget.Agility, JobBonusKind.Percent, 3), new(JobBonusTarget.MagicArmor, JobBonusKind.Flat, 7), new(JobBonusTarget.Hit, JobBonusKind.Flat, 50)];
-        var equipment = new EquipmentBonus(StatBonus.Zero with { Strength = 21, Attack = 30, Defense = 25, MagicDefense = 6, Hit = 40, StatusResistance = 15 });
+        ["mixed"] = (
+            Fighter,
+            Warrior with
+            {
+                Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10), new(JobBonusTarget.PhysicalArmor, JobBonusKind.Flat, -40), new(JobBonusTarget.Evasion, JobBonusKind.Percent, -5)],
+            },
+            [new(JobBonusTarget.Agility, JobBonusKind.Percent, 3), new(JobBonusTarget.MagicArmor, JobBonusKind.Flat, 7), new(JobBonusTarget.Hit, JobBonusKind.Flat, 50)],
+            new EquipmentBonus(StatBonus.Zero with { Strength = 21, Attack = 30, Defense = 25, MagicDefense = 6, Hit = 40, StatusResistance = 15 })),
+        ["magic"] = (
+            Fighter with { Base = new BaseStats(Strength: 10, Intelligence: 280, Agility: 40, Spirit: 120) },
+            TestJobs.WithDamage(new JobDamage(new DamageWeights(0, 1.3, 0, 0.3), 0, 1, 70)) with
+            {
+                Bonuses = [new(JobBonusTarget.Intelligence, JobBonusKind.Percent, 10), new(JobBonusTarget.MagicArmor, JobBonusKind.Percent, 5)],
+            },
+            [new(JobBonusTarget.Intelligence, JobBonusKind.Flat, 20), new(JobBonusTarget.MagicResistance, JobBonusKind.Flat, 100)],
+            new EquipmentBonus(StatBonus.Zero with { Intelligence = 9, MagicAttack = 25, MagicDefense = 14 })),
+        ["floored"] = (
+            Fighter,
+            Warrior with { Bonuses = [new(JobBonusTarget.Agility, JobBonusKind.Percent, -10)] },
+            [new(JobBonusTarget.Agility, JobBonusKind.Flat, 10), new(JobBonusTarget.Evasion, JobBonusKind.Flat, -30)],
+            new EquipmentBonus(StatBonus.Zero with { Agility = -400, Spirit = -100 })),
+        ["negativeArmor"] = (
+            Fighter,
+            Warrior with { Bonuses = [new(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10), new(JobBonusTarget.MagicArmor, JobBonusKind.Percent, -10)] },
+            [new(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 2), new(JobBonusTarget.MagicArmor, JobBonusKind.Flat, -5)],
+            new EquipmentBonus(StatBonus.Zero with { Defense = -250, MagicDefense = -20 })),
+    };
 
-        var breakdown = StatBreakdown.From(Fighter, job, levelBonuses, equipment);
-        var derived = DerivedStats.From(Fighter, job, levelBonuses, equipment);
+    public static TheoryData<string> DerivedCaseNames => [.. DerivedCases.Keys];
+
+    [Theory]
+    [MemberData(nameof(DerivedCaseNames))]
+    public void Breakdown_ValuesMatchDerivedStats(string name)
+    {
+        var (character, job, levelBonuses, equipment) = DerivedCases[name];
+
+        var breakdown = StatBreakdown.From(character, job, levelBonuses, equipment);
+        var derived = DerivedStats.From(character, job, levelBonuses, equipment);
 
         Assert.Equal(
             [
@@ -109,6 +139,8 @@ public class StatBreakdownTests
                 derived.PhysicalArmor, derived.MagicArmor,
             ],
             breakdown.Values.Select(value => value.Value));
-        Assert.Equal((derived.PhysicalDamage!.Minimum, derived.PhysicalDamage.Maximum), (breakdown.PhysicalDamage!.Minimum, breakdown.PhysicalDamage.Maximum));
+        Assert.Equal(
+            (derived.PhysicalDamage?.Minimum, derived.PhysicalDamage?.Maximum, derived.MagicDamage?.Minimum, derived.MagicDamage?.Maximum),
+            (breakdown.PhysicalDamage?.Minimum, breakdown.PhysicalDamage?.Maximum, breakdown.MagicDamage?.Minimum, breakdown.MagicDamage?.Maximum));
     }
 }

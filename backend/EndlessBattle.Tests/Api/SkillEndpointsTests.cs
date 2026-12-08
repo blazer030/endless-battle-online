@@ -405,6 +405,30 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, mastery.GetProperty("next").ValueKind);
     }
 
+    // 兩個職業都練滿：每個奧義只出現在自己職業那一筆
+    [Fact]
+    public async Task Skills_ListEachMasterySkillUnderItsOwnJob()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddProficiencyAsync(factory, client, "warrior", 50_000);
+        await AddProficiencyAsync(factory, client, "sorcerer", 50_000);
+        await ReadOkAsync(await client.PostAsJsonAsync("/api/jobs/change", new { jobId = "sorcerer" }, CancellationToken));
+
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken);
+
+        var masteries = body.GetProperty("jobs").EnumerateArray()
+            .Select(job => (
+                job.GetProperty("jobId").GetString(),
+                job.GetProperty("skills").EnumerateArray()
+                    .Where(skill => skill.GetProperty("mastery").GetBoolean())
+                    .Select(skill => skill.GetProperty("id").GetString())
+                    .ToList()))
+            .ToDictionary(pair => pair.Item1!, pair => pair.Item2);
+        Assert.Equal(["sorcerer-mastery"], masteries["sorcerer"]);
+        Assert.Equal(["warrior-mastery"], masteries["warrior"]);
+    }
+
     // 規格 skill-learning「Not mastered」：49,999 點的戰士，總覽沒有奧義，每個技能 mastery 都是 false
     [Fact]
     public async Task Skills_OmitAnUnmasteredMasterySkill()
