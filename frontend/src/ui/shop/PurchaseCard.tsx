@@ -2,7 +2,12 @@ import { useState } from "react"
 import { bonusDifferences, detailRequirements } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
 import { formatNumber, formatSigned } from "../../game/format"
-import { categoryLabel, isEquipment, type InventoryItem } from "../../game/inventory"
+import {
+  categoryLabel,
+  isEquipment,
+  type InventoryItem,
+  type InventoryVo,
+} from "../../game/inventory"
 import {
   canPurchase,
   purchaseTotal,
@@ -21,14 +26,22 @@ type Props = {
   // 身上同部位的裝備（比較用）；不是裝備或沒穿時為 null
   worn: InventoryItem | null
   character: CharacterVo | null
+  // 需求判斷要算其他有效裝備與職業補正
+  inventory: InventoryVo | null
   onClose: () => void
   // 成功時呼叫端關卡，失敗時卡片留著
   onBuy: (quantity: number) => void
 }
 
-const EquipmentRows = ({ item, worn, character }: Pick<Props, "item" | "worn" | "character">) => {
+const EquipmentRows = ({
+  item,
+  worn,
+  character,
+  inventory,
+}: Pick<Props, "item" | "worn" | "character" | "inventory">) => {
   const stats = bonusDifferences(item, worn)
-  const requirements = character === null ? [] : detailRequirements(item, character)
+  const requirements =
+    character === null || inventory === null ? [] : detailRequirements(item, character, inventory)
   return (
     <>
       <div className="shop-purchase__box">
@@ -64,7 +77,7 @@ const EquipmentRows = ({ item, worn, character }: Pick<Props, "item" | "worn" | 
 }
 
 // 購買卡：蓋在書頁清單上；裝備跟身上同部位比較，可疊的有數量列，合計與「購買」印章
-export const PurchaseCard = ({ item, worn, character, onClose, onBuy }: Props) => {
+export const PurchaseCard = ({ item, worn, character, inventory, onClose, onBuy }: Props) => {
   const [quantity, setQuantity] = useState(1)
   const controls = quantityControls(item, quantity)
   const total = purchaseTotal(item, quantity)
@@ -99,7 +112,7 @@ export const PurchaseCard = ({ item, worn, character, onClose, onBuy }: Props) =
       </div>
       <div className="shop-purchase__rows">
         {isEquipment(item.category) ? (
-          <EquipmentRows item={item} worn={worn} character={character} />
+          <EquipmentRows item={item} worn={worn} character={character} inventory={inventory} />
         ) : (
           effect !== null && (
             <div className="shop-purchase__box">

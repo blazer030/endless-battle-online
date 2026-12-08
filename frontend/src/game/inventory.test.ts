@@ -128,14 +128,14 @@ describe("requirementRows", () => {
       agility: 12,
       spirit: 10,
     },
-    // 有效數值含裝備加成，需求只比對裸點
+    // 有效數值含裝備加成；需求比對裸點＋其他有效裝備（這裡沒穿）
     stats: { ...makeCharacter().stats, intelligence: 50 },
   })
 
   it("compares bare stats with each nonzero requirement", () => {
     const item = makeItem({ requires: { strength: 20, intelligence: 18, agility: 0, spirit: 0 } })
 
-    expect(requirementRows(item, character)).toEqual([
+    expect(requirementRows(item, character, makeInventory())).toEqual([
       { text: "力量 ≥ 20", met: true },
       { text: "智力 ≥ 18", met: false },
     ])
@@ -144,21 +144,36 @@ describe("requirementRows", () => {
   it("adds the job requirement", () => {
     const item = makeItem({ jobId: "mage" })
 
-    expect(requirementRows(item, character)).toEqual([{ text: "職業：mage", met: false }])
-    expect(requirementRows(item, { ...character, jobId: "mage" })).toEqual([
+    expect(requirementRows(item, character, makeInventory())).toEqual([
+      { text: "職業：mage", met: false },
+    ])
+    expect(requirementRows(item, { ...character, jobId: "mage" }, makeInventory())).toEqual([
       { text: "職業：mage", met: true },
     ])
   })
 
+  // 規格 Example「the equip action follows the adjusted stat」：裸點力量 46、力量 +10%、斧頭需求力量 50
+  it("meetsRequirements compares the stat adjusted by the job", () => {
+    const strong = makeCharacter({ baseStats: { ...character.baseStats, strength: 46 } })
+    const axe = makeItem({ requires: { strength: 50, intelligence: 0, agility: 0, spirit: 0 } })
+    const strengthened = makeInventory([], {
+      jobBonuses: [{ target: "Strength", kind: "Percent", value: 10 }],
+    })
+
+    expect(meetsRequirements(axe, strong, strengthened)).toBe(true)
+    expect(meetsRequirements(axe, strong, makeInventory())).toBe(false)
+  })
+
   it("meetsRequirements only when every row is met", () => {
-    expect(meetsRequirements(makeItem(), character)).toBe(true)
+    expect(meetsRequirements(makeItem(), character, makeInventory())).toBe(true)
     expect(
       meetsRequirements(
         makeItem({ requires: { strength: 21, intelligence: 0, agility: 0, spirit: 0 } }),
         character,
+        makeInventory(),
       ),
     ).toBe(false)
-    expect(meetsRequirements(makeItem({ jobId: "mage" }), character)).toBe(false)
+    expect(meetsRequirements(makeItem({ jobId: "mage" }), character, makeInventory())).toBe(false)
   })
 })
 

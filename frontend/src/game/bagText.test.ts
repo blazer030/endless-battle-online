@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
+import { emptyBonus, makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import { bonusDifferences, detailRequirements, effectRow, noticeText } from "./bagText"
 import { BuffVo } from "./buffs"
 import { ItemUseVo, type InventoryItem, type StatBonus } from "./inventory"
@@ -314,7 +314,7 @@ describe("detailRequirements", () => {
   })
 
   test("NoRequirements", () => {
-    expect(detailRequirements(makeItem(), character)).toEqual([])
+    expect(detailRequirements(makeItem(), character, makeInventory())).toEqual([])
   })
 
   test("JobFirstThenStats", () => {
@@ -323,15 +323,47 @@ describe("detailRequirements", () => {
       requires: { strength: 30, intelligence: 0, agility: 12, spirit: 0 },
     })
 
-    expect(detailRequirements(item, character)).toEqual([
+    expect(detailRequirements(item, character, makeInventory())).toEqual([
       { label: "職業", value: "job-7", met: false },
       { label: "力量", value: "30", met: false },
       { label: "敏捷", value: "12", met: true },
     ])
   })
 
+  // 規格「the check ignores the replaced item」：其他欄有效裝備的力量算進去，同一欄被換下的那件不算
+  test("CountsOtherEquipmentButNotTheReplacedItem", () => {
+    const ring = makeItem({
+      inventoryId: 31,
+      category: "Accessory",
+      bonus: { ...emptyBonus, strength: 10 },
+    })
+    const oldSword = makeItem({ inventoryId: 32, bonus: { ...emptyBonus, strength: 10 } })
+    const greatSword = makeItem({
+      inventoryId: 33,
+      requires: { strength: 30, intelligence: 0, agility: 0, spirit: 0 },
+    })
+    const wearing = (worn: InventoryItem) =>
+      makeInventory([], {
+        equipment: [
+          {
+            slot: worn.category === "Weapon" ? "Weapon" : "Accessory",
+            quantity: 1,
+            item: worn,
+            active: true,
+          },
+        ],
+      })
+
+    expect(detailRequirements(greatSword, character, wearing(ring))).toEqual([
+      { label: "力量", value: "30", met: true },
+    ])
+    expect(detailRequirements(greatSword, character, wearing(oldSword))).toEqual([
+      { label: "力量", value: "30", met: false },
+    ])
+  })
+
   test("MatchingJob", () => {
-    expect(detailRequirements(makeItem({ jobId: "job-6" }), character)).toEqual([
+    expect(detailRequirements(makeItem({ jobId: "job-6" }), character, makeInventory())).toEqual([
       { label: "職業", value: "job-6", met: true },
     ])
   })

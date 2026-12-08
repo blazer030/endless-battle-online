@@ -1,5 +1,5 @@
 import { detailRequirements, effectRow } from "./bagText"
-import type { CharacterVo } from "./character"
+import type { Wearer } from "./equipmentActivity"
 import {
   bonusText,
   canAfford,
@@ -9,6 +9,7 @@ import {
   MaxStackQuantity,
   shopCategories,
   type InventoryItem,
+  type InventoryVo,
   type ItemCategory,
 } from "./inventory"
 
@@ -114,12 +115,13 @@ export const rowEffect = (item: InventoryItem): string | null => {
   return effectRow(item)?.text ?? null
 }
 
-// 條件列比對基礎能力，任一項不夠就是紅字
+// 條件列用換上後的判斷（同詳情卡），任一項不夠就是紅字
 export const rowRequirement = (
-  item: Pick<InventoryItem, "requires" | "jobId">,
-  character: Pick<CharacterVo, "baseStats" | "jobId">,
+  item: InventoryItem,
+  character: Wearer,
+  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
 ): { readonly text: string; readonly met: boolean } | null => {
-  const rows = detailRequirements(item, character)
+  const rows = detailRequirements(item, character, inventory)
   if (rows.length === 0) return null
   return {
     text: `需要 ${rows.map((row) => `${row.label} ${row.value}`).join("、")}`,

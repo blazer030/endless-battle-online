@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { makeCharacter, makeItem } from "../test/fixtures"
+import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import type { InventoryItem, ItemCategory, StatBonus } from "./inventory"
 import {
   bookmarkCategories,
@@ -150,22 +150,47 @@ describe("rowRequirement", () => {
   })
 
   test("列出需要的能力", () => {
-    expect(rowRequirement(weapon, makeCharacter())?.text).toBe("需要 力量 211、智力 85")
+    expect(rowRequirement(weapon, makeCharacter(), makeInventory())?.text).toBe(
+      "需要 力量 211、智力 85",
+    )
   })
 
   test("任一項基礎能力不夠就是紅字", () => {
     const strong = makeCharacter({
       baseStats: { ...makeCharacter().baseStats, strength: 211, intelligence: 84 },
     })
-    expect(rowRequirement(weapon, strong)?.met).toBe(false)
+    expect(rowRequirement(weapon, strong, makeInventory())?.met).toBe(false)
     const enough = makeCharacter({
       baseStats: { ...makeCharacter().baseStats, strength: 211, intelligence: 85 },
     })
-    expect(rowRequirement(weapon, enough)?.met).toBe(true)
+    expect(rowRequirement(weapon, enough, makeInventory())?.met).toBe(true)
+  })
+
+  // 規格 Example「the check ignores the replaced item」：裸點力量 46、穿著力量 +5 的劍，換上需求力量 50 的劍；
+  // 力量 +5 的戒指在別欄就算得進去
+  test("身上同一欄的裝備不算、其他欄的有效裝備算", () => {
+    const character = makeCharacter({ baseStats: { ...makeCharacter().baseStats, strength: 46 } })
+    const greatSword = goods("Weapon", "great", {
+      requires: { strength: 50, intelligence: 0, agility: 0, spirit: 0 },
+    })
+    const plusFive = (category: "Weapon" | "Accessory") =>
+      makeInventory([], {
+        equipment: [
+          {
+            slot: category,
+            quantity: 1,
+            item: goods(category, "worn", { bonus: { ...zero, strength: 5 } }),
+            active: true,
+          },
+        ],
+      })
+
+    expect(rowRequirement(greatSword, character, plusFive("Weapon"))?.met).toBe(false)
+    expect(rowRequirement(greatSword, character, plusFive("Accessory"))?.met).toBe(true)
   })
 
   test("沒有需求就沒有條件列", () => {
-    expect(rowRequirement(supply, makeCharacter())).toBeNull()
+    expect(rowRequirement(supply, makeCharacter(), makeInventory())).toBeNull()
   })
 
   // 規格範例：錢 52,300、力量 48，價錢 54,760、需要力量 470
@@ -179,7 +204,7 @@ describe("rowRequirement", () => {
       requires: { strength: 470, intelligence: 0, agility: 0, spirit: 0 },
     })
     expect(priceTooHigh(blade.price, character.money)).toBe(true)
-    expect(rowRequirement(blade, character)?.met).toBe(false)
+    expect(rowRequirement(blade, character, makeInventory())?.met).toBe(false)
   })
 })
 

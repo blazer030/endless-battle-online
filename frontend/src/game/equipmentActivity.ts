@@ -4,6 +4,7 @@ import type {
   EquipmentRequirement,
   EquipmentSlot,
   InventoryItem,
+  InventoryVo,
   ItemCategory,
   StatBonus,
 } from "./inventory"
@@ -112,3 +113,16 @@ export const equipmentWithout = (
   item: Pick<InventoryItem, "inventoryId">,
 ): readonly WornEquipment[] =>
   equipment.filter((worn) => worn.slot === "Supply" || worn.item.inventoryId !== item.inventoryId)
+
+// 換上這件後它自己不合的項目（同後端 EquipmentRules.CanEquip：放進它的欄位、取代原本那件，再判斷它有沒有效）；
+// 背包、商店顯示需求夠不夠都用這個；非裝備沒有
+export const placedFailures = (
+  item: InventoryItem,
+  wearer: Wearer,
+  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
+): readonly RequirementFailure[] => {
+  const slot = equipmentSlotOf(item.category)
+  if (slot === null) return []
+  const placed = equipmentWith(inventory.equipment, item)
+  return inactiveReasons(wearer, placed, inventory.jobBonuses).get(slot) ?? []
+}

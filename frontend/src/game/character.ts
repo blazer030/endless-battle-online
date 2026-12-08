@@ -27,7 +27,7 @@ export type DerivedStats = {
   readonly maxManaPoints: number
 }
 
-// 有效值（裸點 + 裝備）
+// 有效值（裸點＋有效裝備，再套職業補正）
 export type CharacterStats = BaseStats & DerivedStats
 
 export type JobProficiency = {

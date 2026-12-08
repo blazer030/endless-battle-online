@@ -1,5 +1,5 @@
+import { placedFailures, type Wearer } from "./equipmentActivity"
 import { equipmentContribution } from "./equipmentStats"
-import type { CharacterVo } from "./character"
 import { buffLabel, durationMinutes } from "./buffs"
 import { formatNumber } from "./format"
 import { statLabel } from "./stats"
@@ -12,6 +12,7 @@ import {
   itemUseResultLines,
   type EquipmentRequirement,
   type InventoryItem,
+  type InventoryVo,
   type ItemCategory,
   type ItemUseVo,
   type StatBonus,
@@ -142,22 +143,27 @@ const requirementOrder: (keyof EquipmentRequirement)[] = [
   "spirit",
 ]
 
-// 詳情卡的裝備條件：職業在前，能力比對裸點（同後端）；內容沒有道具限職業，職業先顯示編號
+// 詳情卡的裝備條件：職業在前；夠不夠用換上後的判斷（裸點＋其他有效裝備再套職業補正，同後端）；
+// 內容沒有道具限職業，職業先顯示編號
 export const detailRequirements = (
-  item: Pick<InventoryItem, "requires" | "jobId">,
-  character: Pick<CharacterVo, "baseStats" | "jobId">,
-): DetailRequirement[] => [
-  ...(item.jobId === null
-    ? []
-    : [{ label: "職業", value: item.jobId, met: character.jobId === item.jobId }]),
-  ...requirementOrder
-    .filter((stat) => item.requires[stat] > 0)
-    .map((stat) => ({
-      label: statLabel(stat),
-      value: String(item.requires[stat]),
-      met: character.baseStats[stat] >= item.requires[stat],
-    })),
-]
+  item: InventoryItem,
+  character: Wearer,
+  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
+): DetailRequirement[] => {
+  const failures = placedFailures(item, character, inventory)
+  return [
+    ...(item.jobId === null
+      ? []
+      : [{ label: "職業", value: item.jobId, met: !failures.includes("job") }]),
+    ...requirementOrder
+      .filter((stat) => item.requires[stat] > 0)
+      .map((stat) => ({
+        label: statLabel(stat),
+        value: String(item.requires[stat]),
+        met: !failures.includes(stat),
+      })),
+  ]
+}
 
 export type BonusDifference = {
   readonly key: keyof StatBonus

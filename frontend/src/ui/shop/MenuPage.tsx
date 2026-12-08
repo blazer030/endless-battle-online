@@ -57,14 +57,16 @@ const ScrollArrow = ({ direction }: { direction: "up" | "down" }) => (
 type RowProps = {
   item: InventoryItem
   character: CharacterVo | null
+  inventory: InventoryVo | null
   selected: boolean
   onPick: () => void
 }
 
-const GoodsRow = ({ item, character, selected, onPick }: RowProps) => {
+const GoodsRow = ({ item, character, inventory, selected, onPick }: RowProps) => {
   const price = formatNumber(item.price)
   const effect = rowEffect(item)
-  const requirement = character === null ? null : rowRequirement(item, character)
+  const requirement =
+    character === null || inventory === null ? null : rowRequirement(item, character, inventory)
   const short = character !== null && priceTooHigh(item.price, character.money)
   return (
     <li>
@@ -196,6 +198,7 @@ export const MenuPage = ({
                 key={item.itemId}
                 item={item}
                 character={character}
+                inventory={inventory}
                 selected={selected?.itemId === item.itemId}
                 onPick={() =>
                   setPicked(
@@ -218,6 +221,7 @@ export const MenuPage = ({
           item={selected}
           worn={worn}
           character={character}
+          inventory={inventory}
           onClose={() => setPicked(null)}
           onBuy={(quantity) => {
             onBuy(selected, quantity).then((bought) => {

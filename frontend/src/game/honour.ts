@@ -25,7 +25,7 @@ export type HonourExchangeKind = (typeof honourExchangeKinds)[number]
 export const honourRequirementStats = ["strength", "intelligence", "agility", "spirit"] as const
 export type HonourRequirementStat = (typeof honourRequirementStats)[number]
 
-// met：角色裸點是否達到（伺服器判斷）
+// met：換上後是否達到（伺服器判斷，同背包與商店）
 export type HonourRequirement = {
   readonly stat: HonourRequirementStat
   readonly minimum: number
@@ -243,7 +243,7 @@ export const effectText = (item: HonourItemDetail): string | null => {
   }
 }
 
-// 裝備需求：夠不夠由伺服器以裸點判斷，畫面只把數字標紅綠
+// 裝備需求：夠不夠由伺服器判斷（換上後的判斷：裸點＋其他有效裝備再套職業補正），畫面只把數字標紅綠
 export const requirementRows = (item: HonourItemDetail) =>
   item.requirements.map((requirement) => ({
     stat: requirement.stat,

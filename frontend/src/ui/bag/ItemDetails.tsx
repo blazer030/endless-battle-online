@@ -3,7 +3,13 @@ import { socketGem } from "../../game/bag"
 import { bonusDifferences, detailRequirements, effectRow } from "../../game/bagText"
 import type { CharacterVo } from "../../game/character"
 import { formatSigned } from "../../game/format"
-import { bonusText, categoryLabel, isEquipment, type InventoryItem } from "../../game/inventory"
+import {
+  bonusText,
+  categoryLabel,
+  isEquipment,
+  type InventoryItem,
+  type InventoryVo,
+} from "../../game/inventory"
 import { ContentImage } from "../ContentImage"
 import { ItemPicture } from "./BagCell"
 import { Difference } from "./Difference"
@@ -22,15 +28,25 @@ type Props = {
   view: DetailView | null
   open: boolean
   character: CharacterVo
+  // 需求判斷要算其他有效裝備與職業補正
+  inventory: InventoryVo
   onClose: () => void
   // 按鈕列（裝備、賣出等）
   footer?: ReactNode
 }
 
-const EquipmentBody = ({ view, character }: { view: DetailView; character: CharacterVo }) => {
+const EquipmentBody = ({
+  view,
+  character,
+  inventory,
+}: {
+  view: DetailView
+  character: CharacterVo
+  inventory: InventoryVo
+}) => {
   const { item } = view
   const rows = bonusDifferences(item, view.worn ? "worn" : view.compareWith)
-  const requirements = detailRequirements(item, character)
+  const requirements = detailRequirements(item, character, inventory)
   const empty = Math.max(0, item.holes - item.sockets.length)
   return (
     <>
@@ -114,7 +130,7 @@ const EquipmentBody = ({ view, character }: { view: DetailView; character: Chara
 }
 
 // 詳情卡：從下面滑上來；關掉時留著最後那件滑出去。中段內容多時在卡內捲動
-export const ItemDetails = ({ view, open, character, onClose, footer }: Props) => {
+export const ItemDetails = ({ view, open, character, inventory, onClose, footer }: Props) => {
   const {
     ref: bodyRef,
     hints,
@@ -164,7 +180,7 @@ export const ItemDetails = ({ view, open, character, onClose, footer }: Props) =
               {...hintAttributes(hints)}
             >
               {isEquipment(item.category) ? (
-                <EquipmentBody view={view} character={character} />
+                <EquipmentBody view={view} character={character} inventory={inventory} />
               ) : (
                 effect !== null && (
                   <div className="bag-detail__effect" data-testid="effect-row">

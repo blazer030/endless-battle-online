@@ -372,7 +372,7 @@ export const BagScreen = ({
       ? null
       : itemActions(view.item, selection.from === "slot" ? selection.slot : "bag", {
           inventory: data.inventory,
-          meetsRequirements: meetsRequirements(view.item, data.character),
+          meetsRequirements: meetsRequirements(view.item, data.character, data.inventory),
         })
   const chooseSort = (key: SortKey) => {
     const next = { ...preferences, [category]: toggleSort(sort, key) }
@@ -530,7 +530,7 @@ export const BagScreen = ({
               data-locked={
                 data !== null &&
                 isEquipment(cell.item.category) &&
-                !meetsRequirements(cell.item, data.character)
+                !meetsRequirements(cell.item, data.character, data.inventory)
               }
               onClick={() => pick({ from: "bag", inventoryId: cell.item.inventoryId })}
             >
@@ -562,6 +562,7 @@ export const BagScreen = ({
           view={view}
           open={detailOpen && view !== null}
           character={data.character}
+          inventory={data.inventory}
           onClose={closeDetail}
           footer={
             actions !== null && (

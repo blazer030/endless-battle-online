@@ -3,7 +3,8 @@ import { formatNumber, formatSigned } from "./format"
 import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
 import type { AdventureOfflineVo } from "./battleEvents"
-import type { BaseStats, CharacterVo } from "./character"
+import type { BaseStats } from "./character"
+import { placedFailures, type Wearer } from "./equipmentActivity"
 import type { JobBonus } from "./jobBonus"
 
 // 背包、商店與道具使用的資料（來自 /api/inventory、/api/shop），由 api/inventoryData.ts 轉換
@@ -82,7 +83,7 @@ export const ratingStats = [
 ] as const
 export type RatingStat = (typeof ratingStats)[number]
 
-// 裝備需求只比對這四項裸點
+// 裝備需求只有這四項能力
 export type EquipmentRequirement = {
   readonly strength: number
   readonly intelligence: number
@@ -408,28 +409,31 @@ const requirementStats: (keyof EquipmentRequirement)[] = [
   "spirit",
 ]
 
-// 能力需求比對裸點（baseStats），不含裝備加成；jobId 為 null 表示不限職業
+// 需求夠不夠用換上後的判斷（equipmentActivity 的 placedFailures）：裸點＋其他有效裝備再套職業補正；
+// jobId 為 null 表示不限職業
 export const requirementRows = (
-  item: Pick<InventoryItem, "requires" | "jobId">,
-  character: Pick<CharacterVo, "baseStats" | "jobId">,
+  item: InventoryItem,
+  character: Wearer,
+  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
 ): Requirement[] => {
+  const failures = placedFailures(item, character, inventory)
   const rows: Requirement[] = requirementStats
     .filter((stat) => item.requires[stat] > 0)
     .map((stat) => ({
       text: `${statLabel(stat)} ≥ ${item.requires[stat]}`,
-      met: character.baseStats[stat] >= item.requires[stat],
+      met: !failures.includes(stat),
     }))
   if (item.jobId !== null) {
-    const jobId = item.jobId
-    rows.push({ text: `職業：${jobId}`, met: character.jobId === jobId })
+    rows.push({ text: `職業：${item.jobId}`, met: !failures.includes("job") })
   }
   return rows
 }
 
 export const meetsRequirements = (
-  item: Pick<InventoryItem, "requires" | "jobId">,
-  character: Pick<CharacterVo, "baseStats" | "jobId">,
-) => requirementRows(item, character).every((row) => row.met)
+  item: InventoryItem,
+  character: Wearer,
+  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
+) => placedFailures(item, character, inventory).length === 0
 
 export const sellPrice = (price: number, quantity: number) =>
   Math.floor(price * SellRate * quantity)
