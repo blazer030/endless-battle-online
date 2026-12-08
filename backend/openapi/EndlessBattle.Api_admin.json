@@ -1965,7 +1965,9 @@
           "MagicResistance",
           "StatusResistance",
           "PhysicalArmor",
-          "MagicArmor"
+          "MagicArmor",
+          "PhysicalCriticalDamage",
+          "MagicCriticalDamage"
         ]
       },
       "JobDamageRecord": {

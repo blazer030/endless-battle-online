@@ -16,6 +16,11 @@ public sealed record DerivedStats(
     int MaxHealthPoints,
     int MaxManaPoints)
 {
+    // 暴擊傷害（百分比，不含技能）：現職的值加補正與等級獎勵的固定值，最低 100
+    public int PhysicalCriticalDamage { get; init; } = CombatFormulas.PhysicalCriticalDamage;
+
+    public int MagicCriticalDamage { get; init; } = CombatFormulas.MagicCriticalDamage;
+
     public static DerivedStats From(Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses) =>
         From(character, job, levelBonuses, EquipmentBonus.Zero);
 
@@ -36,8 +41,16 @@ public sealed record DerivedStats(
             Ratings: JobBonusRules.Ratings(BattleRatings.FromStats(total, job.CombatWeights) + bonus.Ratings, job.Bonuses, levelBonuses),
             ArmorPenetration: bonus.ArmorPenetration,
             MaxHealthPoints: MaxHealthPointsOf(character, equipment),
-            MaxManaPoints: character.BaseMaxManaPoints);
+            MaxManaPoints: character.BaseMaxManaPoints)
+        {
+            PhysicalCriticalDamage = CriticalDamageOf(job.CriticalDamage.Physical, JobBonusTarget.PhysicalCriticalDamage, job.Bonuses, levelBonuses),
+            MagicCriticalDamage = CriticalDamageOf(job.CriticalDamage.Magic, JobBonusTarget.MagicCriticalDamage, job.Bonuses, levelBonuses),
+        };
     }
+
+    // 暴擊傷害的補正只有固定值（內容檢查擋下百分比），下限 100
+    private static int CriticalDamageOf(int jobValue, JobBonusTarget target, IReadOnlyList<JobBonus> jobBonuses, IReadOnlyList<JobBonus> levelBonuses) =>
+        Math.Max(CombatFormulas.MinimumCriticalDamage, JobBonusRules.Apply(jobValue, target, jobBonuses, levelBonuses));
 
     // 基本護甲＝補正後的能力乘現職的護甲權重，整個和四捨五入一次
     public static int BaseArmorOf(BaseStats stats, StatWeights armorWeights) => RoundLikePhp(armorWeights.Of(stats));

@@ -69,7 +69,7 @@ public class CombatFormulasTests
     {
         var random = new ScriptedRandom(0, roll);
 
-        var damage = CombatFormulas.RollPart(new DamageRange(158, 210), AttackKind.Physical, critical: false, criticalDamageBonus: 0, random);
+        var damage = CombatFormulas.RollPart(new DamageRange(158, 210), critical: false, CombatFormulas.PhysicalCriticalDamage, random);
 
         Assert.Equal(expected, damage);
         Assert.Equal(1, random.Consumed);
@@ -84,7 +84,7 @@ public class CombatFormulasTests
     {
         var random = new ScriptedRandom(0);
 
-        var damage = CombatFormulas.RollPart(new DamageRange(158, 210), kind, critical: true, criticalDamageBonus: bonus, random);
+        var damage = CombatFormulas.RollPart(new DamageRange(158, 210), critical: true, (kind == AttackKind.Physical ? CombatFormulas.PhysicalCriticalDamage : CombatFormulas.MagicCriticalDamage) + bonus, random);
 
         Assert.Equal(expected, damage);
         Assert.Equal(0, random.Consumed);
@@ -198,7 +198,7 @@ public class CombatFormulasTests
     // 規格 combat-stat-weights Scenario「Critical damage does not go below 100」：暴擊傷害被扣到 100 以下時取 100，上限 200 的暴擊就是 200
     [Fact]
     public void RollPart_CriticalDamageDoesNotGoBelowOneHundred() =>
-        Assert.Equal(200, CombatFormulas.RollPart(new DamageRange(150, 200), AttackKind.Physical, critical: true, criticalDamageBonus: -60, new ScriptedRandom(0.5)));
+        Assert.Equal(200, CombatFormulas.RollPart(new DamageRange(150, 200), critical: true, CombatFormulas.PhysicalCriticalDamage - 60, new ScriptedRandom(0.5)));
 
     // 規格 Scenario「Two zeros do not divide by zero」：雙方都是 0 時當成雙方都是 1
     [Fact]

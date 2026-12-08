@@ -34,6 +34,8 @@ public static class CombatBridge
             ArmorPenetration = derived.ArmorPenetration,
             // 進戰鬥時的戰鬥值已含現職權重、裝備加成與補正
             EntryRatings = derived.Ratings,
+            PhysicalCriticalDamage = derived.PhysicalCriticalDamage,
+            MagicCriticalDamage = derived.MagicCriticalDamage,
             Stability = job.Damage.Stability,
             PhysicalMultiplier = job.Damage.PhysicalMultiplier,
             MagicMultiplier = job.Damage.MagicMultiplier,

@@ -27,7 +27,7 @@ public sealed record CreateCharacterRequest(
     int? Birth,
     string? JobId);
 
-// 兩份傷害是上限，職業不打的那一種是 0；八個戰鬥值都含裝備
+// 兩份傷害是上限，職業不打的那一種是 0；八個戰鬥值都含裝備；暴擊傷害是百分比（現職的值加固定值補正，不含技能）
 public sealed record StatsResponse(
     int Strength,
     int Intelligence,
@@ -46,7 +46,9 @@ public sealed record StatsResponse(
     int MagicResistance,
     int StatusResistance,
     int MaxHealthPoints,
-    int MaxManaPoints);
+    int MaxManaPoints,
+    int PhysicalCriticalDamage,
+    int MagicCriticalDamage);
 
 // 四項裸點
 public sealed record BaseStatsResponse(int Strength, int Intelligence, int Agility, int Spirit);

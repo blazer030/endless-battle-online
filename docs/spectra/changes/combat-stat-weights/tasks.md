@@ -8,7 +8,7 @@
 - [x] 1.6 [after: 1.4] 基本護甲（需求「Base armor comes from weighted stats」）：先寫 `DerivedStatsTests.Armor_AddsBaseArmorFromStats`（規格例子表四列）與 `Armor_WithoutEquipment`（力量 79、精神 13 → 16 與 1），`DerivedStats` 與 `StatBreakdown` 的護甲改成基本護甲＋裝備再套補正；再寫一條戰鬥測試確認怪物護甲仍是內容值、沒有基本護甲。更新既有測試裡「沒裝備護甲為 0」的期望，並補 character-stats「Battle values come from stats, equipment and the stored maximums」的 derived values 例子（物理護甲 33、魔法護甲 8、戰鬥值 20 與 15）。
 - [x] 1.7 [after: 1.6] 填入正式權重並移除折進去的補正（設計「暫定的權重表」與「戰鬥值的百分比職業補正折進權重，補正只留基本能力與護甲」）：先寫 `OfficialJobStatsTests.CombatWeights_MatchTheDesignTable`（12 個職業跟預設不同的格子與護甲權重）與 `NoJobBonusTargetsARating`、`RatingLevelBonusesAreTen`（需求「Jobs define combat weights」最後一句），再改 `backend/content/jobs.json`。驗證：內容載入測試綠、全部測試綠。
 
-- [ ] 1.8 [after: 1.7] 各職業的暴擊傷害（需求「Jobs define their critical damage」；設計「暴擊傷害是每個職業自己的數值，可以被補正與獎勵加減」）：先寫 `CriticalDamageTests`（職業 170 的暴擊把 200 變 340；規格的補正表四列；怪物與寵物維持 150／130）與內容檢查測試（缺欄位、超出 100～300、`Percent` 補正被拒），`JobDefinition` 加 `CriticalDamage`、`JobBonusTarget` 加兩個目標（只收 `Flat`；job-bonuses「Jobs define bonuses」）、`DerivedStats` 與 `CombatFormulas.RollPart` 改用角色的值；`jobs.json` 與 `TestContent` 填設計的暫定值；角色 API 的 `stats` 多兩個欄位（`CharacterEndpointsTests` 一條）。
+- [x] 1.8 [after: 1.7] 各職業的暴擊傷害（需求「Jobs define their critical damage」；設計「暴擊傷害是每個職業自己的數值，可以被補正與獎勵加減」）：先寫 `CriticalDamageTests`（職業 170 的暴擊把 200 變 340；規格的補正表四列；怪物與寵物維持 150／130）與內容檢查測試（缺欄位、超出 100～300、`Percent` 補正被拒），`JobDefinition` 加 `CriticalDamage`、`JobBonusTarget` 加兩個目標（只收 `Flat`；job-bonuses「Jobs define bonuses」）、`DerivedStats` 與 `CombatFormulas.RollPart` 改用角色的值；`jobs.json` 與 `TestContent` 填設計的暫定值；角色 API 的 `stats` 多兩個欄位（`CharacterEndpointsTests` 一條）。
 
 ## 2. API
 

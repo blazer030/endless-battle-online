@@ -101,9 +101,28 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             [
                 "strength", "intelligence", "agility", "spirit", "physicalDamage", "magicDamage", "physicalArmor", "magicArmor", "hit", "evasion",
                 "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance",
-                "maxHealthPoints", "maxManaPoints",
+                "maxHealthPoints", "maxManaPoints", "physicalCriticalDamage", "magicCriticalDamage",
             ],
             me.GetProperty("stats").EnumerateObject().Select(stat => stat.Name));
+    }
+
+    // 規格 combat-stat-weights「Jobs define their critical damage」：stats 帶現職的暴擊傷害（測試狂戰士 170／130）
+    [Fact]
+    public async Task GetCharacter_StatsCarryCriticalDamage()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var name = UniqueName("暴傷");
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Name == name)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.JobId, "berserker"), CancellationToken);
+        }
+
+        var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
+
+        Assert.Equal((170, 130), (stats.GetProperty("physicalCriticalDamage").GetInt32(), stats.GetProperty("magicCriticalDamage").GetInt32()));
     }
 
     // 規格 Example「new 戰士」：22／0，基本護甲 3／1（力量 15 × 0.2、精神 10 × 0.1），八個戰鬥值都是 10

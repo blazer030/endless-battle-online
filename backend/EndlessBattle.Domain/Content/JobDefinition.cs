@@ -103,6 +103,29 @@ public sealed record JobDamage(DamageWeights Weights, double PhysicalMultiplier,
 
 public sealed record JobDamageProblem(string Field, string Message);
 
+// 職業的暴擊傷害（整數百分比，規格 combat-stat-weights「Jobs define their critical damage」）；沒有職業的戰鬥者與寵物用 Default
+public sealed record JobCriticalDamage(int Physical, int Magic)
+{
+    public const int Minimum = 100;
+    public const int Maximum = 300;
+
+    public static readonly JobCriticalDamage Default = new(Battle.CombatFormulas.PhysicalCriticalDamage, Battle.CombatFormulas.MagicCriticalDamage);
+
+    // 內容載入與後台存檔共用：兩項都在 100～300。Field 是 physical 或 magic
+    public static JobDamageProblem? FindProblem(JobCriticalDamage value)
+    {
+        foreach (var (field, amount) in new[] { ("physical", value.Physical), ("magic", value.Magic) })
+        {
+            if (amount is < Minimum or > Maximum)
+            {
+                return new(field, $"必須在 {Minimum}～{Maximum}");
+            }
+        }
+
+        return null;
+    }
+}
+
 public sealed record JobDefinition(
     string Id,
     string Name,
@@ -131,4 +154,7 @@ public sealed record JobDefinition(
 
     // 戰鬥能力權重（規格 combat-stat-weights）；內容檔必填，程式裡直接建的職業用預設權重
     public CombatWeights CombatWeights { get; init; } = CombatWeights.Default;
+
+    // 內容檔必填，程式裡直接建的職業用 150／130
+    public JobCriticalDamage CriticalDamage { get; init; } = JobCriticalDamage.Default;
 }

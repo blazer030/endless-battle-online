@@ -1442,7 +1442,7 @@ export interface components {
             value: number;
         };
         /** @enum {unknown} */
-        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor";
+        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage";
         JobDamageRecord: {
             weights: components["schemas"]["JobDamageWeightsRecord"];
             /** Format: double */

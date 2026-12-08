@@ -17,6 +17,10 @@ public enum JobBonusTarget
     StatusResistance,
     PhysicalArmor,
     MagicArmor,
+
+    // 暴擊傷害只收固定值（百分點）
+    PhysicalCriticalDamage,
+    MagicCriticalDamage,
 }
 
 public enum JobBonusKind
@@ -32,7 +36,7 @@ public sealed record JobBonus(JobBonusTarget Target, JobBonusKind Kind, int Valu
     // 熟練度 Lv 1～5 各一筆等級獎勵
     public const int LevelBonusCount = 5;
 
-    // 內容載入與後台存檔共用：值不能是 0、百分比最低 −100、同一個 target 只能一筆。Index 從 0 數
+    // 內容載入與後台存檔共用：值不能是 0、百分比最低 −100、暴擊傷害只能用固定值、同一個 target 只能一筆。Index 從 0 數
     public static JobBonusProblem? FindProblem(IReadOnlyList<JobBonus> bonuses)
     {
         for (var index = 0; index < bonuses.Count; index++)
@@ -76,6 +80,11 @@ public sealed record JobBonus(JobBonusTarget Target, JobBonusKind Kind, int Valu
         if (bonus.Value == 0)
         {
             return "的值不能是 0";
+        }
+
+        if (bonus.Kind == JobBonusKind.Percent && bonus.Target is JobBonusTarget.PhysicalCriticalDamage or JobBonusTarget.MagicCriticalDamage)
+        {
+            return $"的 target {bonus.Target} 只能用 Flat";
         }
 
         return bonus.Kind == JobBonusKind.Percent && bonus.Value < MinimumPercent ? $"的百分比不能低於 {MinimumPercent}" : null;

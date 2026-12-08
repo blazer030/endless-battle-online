@@ -133,17 +133,19 @@ public class JsonGameContentTests
     private const string ValidCombatWeights =
         """{ "hit": { "strength": 0.3, "agility": 0.7 }, "evasion": { "agility": 1 }, "physicalCritical": { "agility": 1 }, "magicCritical": { "spirit": 1 }, "physicalCriticalResistance": { "agility": 1 }, "magicCriticalResistance": { "spirit": 1 }, "magicResistance": { "spirit": 1 }, "statusResistance": { "spirit": 1 }, "physicalArmor": { "strength": 0.2 }, "magicArmor": { "spirit": 0.1 } }""";
 
+    private const string ValidCriticalDamage = """{ "physical": 150, "magic": 130 }""";
+
     private const string ValidLevelBonus = """{ "target": "Strength", "kind": "Flat", "value": 10 }""";
 
     private const string ValidLevelBonuses = $"[{ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}]";
 
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "criticalDamage": {{ValidCriticalDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
 
     private const string ValidBerserkerRequirements = """[{ "jobId": "warrior", "level": 3 }]""";
 
     private const string ValidBerserker =
-        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "growth": {{ValidGrowth}} }""";
+        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "criticalDamage": {{ValidCriticalDamage}}, "growth": {{ValidGrowth}} }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -265,6 +267,30 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", offendingText);
     }
 
+    // 規格 combat-stat-weights「Jobs define their critical damage」
+    [Fact]
+    public void Jobs_CriticalDamage_IsLoaded()
+    {
+        var warrior = ValidWarrior.Replace(ValidCriticalDamage, """{ "physical": 170, "magic": 140 }""", StringComparison.Ordinal);
+
+        Assert.Equal(new JobCriticalDamage(170, 140), LoadJobs($$"""{ "jobs": [{{warrior}}] }""").GetJob("warrior").CriticalDamage);
+    }
+
+    // 缺欄位、少一項、超出 100～300、不是整數都載入失敗並指出職業
+    [Theory]
+    [InlineData("\"criticalDamage\": {{DAMAGE}}, ", "", "warrior 缺少 criticalDamage")]
+    [InlineData("{{DAMAGE}}", "{ \"physical\": 150 }", "warrior 的 criticalDamage.magic")]
+    [InlineData("{{DAMAGE}}", "{ \"physical\": 99, \"magic\": 130 }", "warrior 的 criticalDamage.physical")]
+    [InlineData("{{DAMAGE}}", "{ \"physical\": 150, \"magic\": 301 }", "warrior 的 criticalDamage.magic")]
+    [InlineData("{{DAMAGE}}", "{ \"physical\": 150.5, \"magic\": 130 }", "warrior 的 criticalDamage.physical")]
+    public void Jobs_CriticalDamage_InvalidIsRejected(string valid, string invalid, string offendingText)
+    {
+        var warrior = ValidWarrior.Replace(valid.Replace("{{DAMAGE}}", ValidCriticalDamage), invalid, StringComparison.Ordinal);
+        Assert.NotEqual(ValidWarrior, warrior);
+
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", offendingText);
+    }
+
     // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」
     [Fact]
     public void Load_ReadsProficiencyLevelCostsAndRequirements()
@@ -302,6 +328,7 @@ public class JsonGameContentTests
     [InlineData($"{ValidLevelBonus}]", """{ "target": "Strength", "kind": "Flat", "value": 0 }]""")]
     [InlineData($"{ValidLevelBonus}]", """{ "target": "Strength", "kind": "Percent", "value": -101 }]""")]
     [InlineData($"{ValidLevelBonus}]", """{ "target": "Luck", "kind": "Flat", "value": 10 }]""")]
+    [InlineData($"{ValidLevelBonus}]", """{ "target": "MagicCriticalDamage", "kind": "Percent", "value": 10 }]""")]
     public void Load_RejectsInvalidLevelBonuses(string valid, string invalid)
     {
         var berserker = ValidBerserker.Replace(valid, invalid, StringComparison.Ordinal);
@@ -630,6 +657,7 @@ public class JsonGameContentTests
     [InlineData("""{ "target": "Strength", "kind": "Flat", "value": 2.5 }""", "warrior 的補正第 2 筆")]
     [InlineData("""{ "target": "Spirit", "kind": "Percent", "value": -101 }""", "warrior 的補正第 2 筆")]
     [InlineData("""{ "target": "Evasion", "kind": "Percent", "value": 10 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "PhysicalCriticalDamage", "kind": "Percent", "value": 10 }""", "warrior 的補正第 2 筆")]
     public void Load_Rejects_InvalidJobBonuses(string bonus, string offendingText)
     {
         var warrior = WarriorWithBonuses($$"""[{ "target": "Evasion", "kind": "Flat", "value": -30 }, {{bonus}}]""");
@@ -641,13 +669,14 @@ public class JsonGameContentTests
     public void Load_AcceptsValidJobBonuses()
     {
         var warrior = WarriorWithBonuses(
-            """[{ "target": "Strength", "kind": "Percent", "value": 10 }, { "target": "Evasion", "kind": "Flat", "value": -30 }, { "target": "Spirit", "kind": "Percent", "value": -100 }]""");
+            """[{ "target": "Strength", "kind": "Percent", "value": 10 }, { "target": "Evasion", "kind": "Flat", "value": -30 }, { "target": "Spirit", "kind": "Percent", "value": -100 }, { "target": "PhysicalCriticalDamage", "kind": "Flat", "value": -40 }]""");
 
         Assert.Equal(
             [
                 new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 10),
                 new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, -30),
                 new JobBonus(JobBonusTarget.Spirit, JobBonusKind.Percent, -100),
+                new JobBonus(JobBonusTarget.PhysicalCriticalDamage, JobBonusKind.Flat, -40),
             ],
             LoadJobs($$"""{ "jobs": [{{warrior}}] }""").GetJob("warrior").Bonuses);
     }

@@ -39,6 +39,8 @@ const characterDto: CharacterDto = {
     statusResistance: 0,
     maxHealthPoints: 375,
     maxManaPoints: 91,
+    physicalCriticalDamage: 150,
+    magicCriticalDamage: 130,
   },
   baseStats: {
     strength: 14,

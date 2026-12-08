@@ -3969,7 +3969,9 @@
           "MagicResistance",
           "StatusResistance",
           "PhysicalArmor",
-          "MagicArmor"
+          "MagicArmor",
+          "PhysicalCriticalDamage",
+          "MagicCriticalDamage"
         ]
       },
       "JobDamageResponse": {
@@ -6895,7 +6897,9 @@
           "magicResistance",
           "statusResistance",
           "maxHealthPoints",
-          "maxManaPoints"
+          "maxManaPoints",
+          "physicalCriticalDamage",
+          "magicCriticalDamage"
         ],
         "type": "object",
         "properties": {
@@ -6968,6 +6972,14 @@
             "format": "int32"
           },
           "maxManaPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCriticalDamage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCriticalDamage": {
             "type": "integer",
             "format": "int32"
           }

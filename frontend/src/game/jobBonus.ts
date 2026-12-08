@@ -17,6 +17,8 @@ export const jobBonusTargets = [
   "StatusResistance",
   "PhysicalArmor",
   "MagicArmor",
+  "PhysicalCriticalDamage",
+  "MagicCriticalDamage",
 ] as const
 export type JobBonusTarget = (typeof jobBonusTargets)[number]
 
@@ -83,6 +85,8 @@ export const jobBonusLabels: Record<JobBonusTarget, string> = {
   StatusResistance: "異常狀態抵抗",
   PhysicalArmor: "物理護甲",
   MagicArmor: "魔法護甲",
+  PhysicalCriticalDamage: "物理暴擊傷害",
+  MagicCriticalDamage: "魔法暴擊傷害",
 }
 
 export type JobBonusCell = {

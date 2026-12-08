@@ -145,6 +145,19 @@ public class OfficialJobStatsTests
             .Where(part => part.Item2 > 0)
             .Select(part => $"{part.Item1}{part.Item2.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
 
+    // combat-stat-weights 設計「暴擊傷害是每個職業自己的數值」的暫定值：物理／魔法
+    public static TheoryData<string, int, int> CriticalDamages => new()
+    {
+        { "job-6", 150, 130 }, { "job-7", 150, 130 }, { "job-8", 150, 130 }, { "job-9", 150, 130 },
+        { "job-10", 170, 130 }, { "job-11", 140, 130 }, { "job-12", 150, 150 }, { "job-13", 150, 130 },
+        { "job-14", 175, 130 }, { "job-15", 160, 130 }, { "job-16", 150, 140 }, { "job-17", 150, 130 },
+    };
+
+    [Theory]
+    [MemberData(nameof(CriticalDamages))]
+    public void CriticalDamage_MatchesTheDesign(string jobId, int physical, int magic) =>
+        Assert.Equal(new JobCriticalDamage(physical, magic), Content.GetJob(jobId).CriticalDamage);
+
     private static readonly JobBonusTarget[] Ratings =
     [
         JobBonusTarget.Hit, JobBonusTarget.Evasion, JobBonusTarget.PhysicalCritical, JobBonusTarget.MagicCritical,

@@ -16,7 +16,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs").Select(ToRecord).ToList();
 
     // 傷害設定沒改時沿用檔案原本的寫法（權重的順序、1.0 等），改了才照固定順序重寫，免得存一個職業就動到其他行；
-    // 戰鬥能力權重後台還不能改，照檔案原本的寫
+    // 戰鬥能力權重與暴擊傷害後台還不能改，照檔案原本的寫
     public IReadOnlyDictionary<string, string> Write(IReadOnlyList<JobRecord> records, IReadOnlyDictionary<string, string> files)
     {
         var existing = ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs").ToDictionary(entry => entry.Id);
@@ -27,6 +27,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
                 {
                     Damage = DamageNode(record, existing.GetValueOrDefault(record.Id)?.Damage),
                     CombatWeights = existing.GetValueOrDefault(record.Id)?.CombatWeights?.DeepClone(),
+                    CriticalDamage = existing.GetValueOrDefault(record.Id)?.CriticalDamage?.DeepClone(),
                 })),
         };
     }
@@ -197,6 +198,9 @@ public sealed class JobCodec : IContentCodec<JobRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public JsonNode? CombatWeights { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonNode? CriticalDamage { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<BonusEntry>? Bonuses { get; init; }

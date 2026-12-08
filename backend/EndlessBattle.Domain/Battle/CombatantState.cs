@@ -54,6 +54,13 @@ public sealed record CombatantState(
 
     public int ArmorPenetration { get; init; }
 
+    // 暴擊傷害（百分比，不含技能）：角色是職業的值加固定值補正，怪物與直接建立的狀態是 150／130
+    public int PhysicalCriticalDamage { get; init; } = CombatFormulas.PhysicalCriticalDamage;
+
+    public int MagicCriticalDamage { get; init; } = CombatFormulas.MagicCriticalDamage;
+
+    public int CriticalDamageOf(AttackKind kind) => kind == AttackKind.Physical ? PhysicalCriticalDamage : MagicCriticalDamage;
+
     // 技能的固定值加在上限後，下限＝上限×穩定度；直接建立的狀態沒有浮動
     public int Stability { get; init; } = 100;
 

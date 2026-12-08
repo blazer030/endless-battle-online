@@ -79,16 +79,15 @@ public static class CombatFormulas
         };
     }
 
-    // 暴擊不擲骰，取上限×暴擊傷害（百分比，含技能加的百分點，最低 100）
-    public static int RollPart(DamageRange range, AttackKind kind, bool critical, double criticalDamageBonus, IRandomSource random)
+    // 暴擊不擲骰，取上限×暴擊傷害（百分比：攻方的暴擊傷害加上技能加的百分點，最低 100）
+    public static int RollPart(DamageRange range, bool critical, double criticalDamage, IRandomSource random)
     {
         if (!critical)
         {
             return PhpRandom.Between(random, range.Minimum, range.Maximum);
         }
 
-        var criticalDamage = Math.Max(MinimumCriticalDamage, (kind == AttackKind.Physical ? PhysicalCriticalDamage : MagicCriticalDamage) + criticalDamageBonus);
-        return Round(range.Maximum * criticalDamage / 100.0);
+        return Round(range.Maximum * Math.Max(MinimumCriticalDamage, criticalDamage) / 100.0);
     }
 
     // 戰鬥值乘技能的百分比（同一個戰鬥值的百分比已相加），四捨五入

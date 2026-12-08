@@ -1615,6 +1615,7 @@ public sealed class JsonGameContent : IGameContent
                 JobBonus.FindLevelBonusProblem),
             MasterySkillId = entry.MasterySkillId,
             CombatWeights = ToCombatWeights(entry.Id, entry.CombatWeights),
+            CriticalDamage = ToCriticalDamage(entry.Id, entry.CriticalDamage),
             ProficiencyLevelCosts = entry.ProficiencyLevelCosts ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelCosts"),
             ProficiencyRequirements = entry.ProficiencyRequirements?.Select(requirement => new ProficiencyRequirement(requirement.JobId, requirement.Level)).ToList()
                 ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyRequirements"),
@@ -1706,6 +1707,27 @@ public sealed class JsonGameContent : IGameContent
         }
 
         return CombatWeights.From(weights);
+    }
+
+    // 兩項都要寫、是整數；範圍規則在 JobCriticalDamage.FindProblem
+    private static JobCriticalDamage ToCriticalDamage(string jobId, CriticalDamageEntry? entry)
+    {
+        if (entry is null)
+        {
+            throw new GameContentException($"職業 {jobId} 缺少 criticalDamage");
+        }
+
+        int Read(double? value, string field) => value is { } amount && amount == Math.Truncate(amount) && Math.Abs(amount) <= int.MaxValue
+            ? (int)amount
+            : throw new GameContentException($"職業 {jobId} 的 criticalDamage.{field} 必須是整數");
+
+        var damage = new JobCriticalDamage(Read(entry.Physical, "physical"), Read(entry.Magic, "magic"));
+        if (JobCriticalDamage.FindProblem(damage) is { } problem)
+        {
+            throw new GameContentException($"職業 {jobId} 的 criticalDamage.{problem.Field} {problem.Message}");
+        }
+
+        return damage;
     }
 
     private static ItemDefinition ToItemDefinition(ItemEntry entry)
@@ -1877,7 +1899,11 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<ProficiencyRequirementEntry>? ProficiencyRequirements,
         IReadOnlyList<JobBonusEntry>? ProficiencyLevelBonuses,
         string? MasterySkillId,
-        Dictionary<string, DamageWeightsEntry>? CombatWeights);
+        Dictionary<string, DamageWeightsEntry>? CombatWeights,
+        CriticalDamageEntry? CriticalDamage);
+
+    // 值先讀成 double，才能擋下非整數
+    private sealed record CriticalDamageEntry(double? Physical, double? Magic);
 
     private sealed record ProficiencyRequirementEntry(string JobId, int Level);
 

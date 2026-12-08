@@ -83,7 +83,7 @@ public class BalanceTests
     {
         var state = CombatantState.From(monster);
         int Part(DamageRange range, AttackKind kind, int armor) => CombatFormulas.Mitigate(
-            DerivedStats.RoundLikePhp(CombatFormulas.RollPart(range, kind, critical: true, criticalDamageBonus: 0, new HighestRandom()) * StrongestElement(monster)),
+            DerivedStats.RoundLikePhp(CombatFormulas.RollPart(range, critical: true, state.CriticalDamageOf(kind), new HighestRandom()) * StrongestElement(monster)),
             armor,
             state.ArmorPenetration);
         return Math.Max(

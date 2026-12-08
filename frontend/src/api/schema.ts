@@ -2811,7 +2811,7 @@ export interface components {
             value: number;
         };
         /** @enum {unknown} */
-        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor";
+        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage";
         JobDamageResponse: {
             weights: components["schemas"]["DamageWeightsResponse"];
             /** Format: double */
@@ -3617,6 +3617,10 @@ export interface components {
             maxHealthPoints: number;
             /** Format: int32 */
             maxManaPoints: number;
+            /** Format: int32 */
+            physicalCriticalDamage: number;
+            /** Format: int32 */
+            magicCriticalDamage: number;
         };
         StrikePartResponse: {
             kind: components["schemas"]["AttackKind"];
