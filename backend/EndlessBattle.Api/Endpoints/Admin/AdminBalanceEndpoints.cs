@@ -1,7 +1,6 @@
+using EndlessBattle.Application.Admin;
 using EndlessBattle.Application.Admin.Content;
 using EndlessBattle.Application.Balance;
-using EndlessBattle.Application.Content;
-using EndlessBattle.Domain.Characters;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace EndlessBattle.Api.Endpoints.Admin;
@@ -54,19 +53,21 @@ public static class AdminBalanceEndpoints
 {
     public static RouteGroupBuilder MapAdminBalanceEndpoints(this RouteGroupBuilder admin)
     {
-        // 規格 balance-report「Job abilities comparison」：四項能力都要給、各 0～99,999；用正式內容的職業，照內容順序
-        admin.MapGet("/balance/job-abilities", Results<Ok<IReadOnlyList<JobAbilitiesResponse>>, BadRequest<ContentFieldError>> (
-                int? strength, int? intelligence, int? agility, int? spirit, JobAbilitiesService service, IGameContent content) =>
+        // 規格 balance-report「Job abilities comparison」：四項能力都要給、是 0～99,999 的整數；有草稿時用草稿的職業（比照平衡報告），照內容順序
+        admin.MapGet("/balance/job-abilities", async Task<Results<Ok<IReadOnlyList<JobAbilitiesResponse>>, BadRequest<ContentFieldError>, Conflict<ReportRefusal>>> (
+                string? strength, string? intelligence, string? agility, string? spirit, ContentJobAbilitiesService service, CancellationToken cancellationToken) =>
             {
-                if (JobAbilitiesService.FindInvalidStat(strength, intelligence, agility, spirit) is { } field)
+                var input = JobAbilitiesService.Parse(strength, intelligence, agility, spirit);
+                if (input.Stats is not { } stats)
                 {
                     return TypedResults.BadRequest(new ContentFieldError(
-                        field, $"要給 {JobAbilitiesService.MinimumStat}～{JobAbilitiesService.MaximumStat} 的整數"));
+                        input.InvalidStat!, $"要給 {JobAbilitiesService.MinimumStat}～{JobAbilitiesService.MaximumStat} 的整數"));
                 }
 
-                var stats = new BaseStats(strength!.Value, intelligence!.Value, agility!.Value, spirit!.Value);
-                return TypedResults.Ok<IReadOnlyList<JobAbilitiesResponse>>(
-                    service.Compare(content.AllJobs, stats).Select(JobAbilitiesResponse.From).ToList());
+                var result = await service.CompareAsync(stats, cancellationToken);
+                return result.Entries is { } entries
+                    ? TypedResults.Ok<IReadOnlyList<JobAbilitiesResponse>>(entries.Select(JobAbilitiesResponse.From).ToList())
+                    : TypedResults.Conflict(new ReportRefusal(result.DraftError ?? ""));
             })
             .WithTags("Admin Balance");
 

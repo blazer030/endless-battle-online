@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddSingleton<BalanceReportService>();
         services.AddSingleton<JobAbilitiesService>();
         services.AddScoped<ContentReportService>();
+        services.AddScoped<ContentJobAbilitiesService>();
         services.AddScoped<CharacterService>();
         services.AddScoped<AdventureService>();
         services.AddScoped<SkillService>();

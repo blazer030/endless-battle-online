@@ -1251,10 +1251,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    strength?: number;
-                    intelligence?: number;
-                    agility?: number;
-                    spirit?: number;
+                    strength?: string;
+                    intelligence?: string;
+                    agility?: string;
+                    spirit?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1278,6 +1278,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ContentFieldError"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportRefusal"];
                     };
                 };
             };

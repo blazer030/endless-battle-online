@@ -1,3 +1,4 @@
+using System.Globalization;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
@@ -16,12 +17,22 @@ public sealed class JobAbilitiesService
 
     private static readonly IReadOnlyList<JobBonus> NoLevelBonuses = [];
 
-    // 照力量、智力、敏捷、精神找第一個沒給或超出範圍的能力，回它的代碼；都沒問題是 null
-    public static string? FindInvalidStat(int? strength, int? intelligence, int? agility, int? spirit) =>
-        new[] { (BaseStat.Strength, strength), (BaseStat.Intelligence, intelligence), (BaseStat.Agility, agility), (BaseStat.Spirit, spirit) }
-            .Where(pair => pair.Item2 is not (>= MinimumStat and <= MaximumStat))
-            .Select(pair => BaseStatCode.Of(pair.Item1))
-            .FirstOrDefault();
+    // 照力量、智力、敏捷、精神找第一個沒給、不是整數或超出範圍的能力，回它的代碼；都沒問題時回四項能力
+    public static JobAbilitiesInput Parse(string? strength, string? intelligence, string? agility, string? spirit)
+    {
+        var values = new List<int>();
+        foreach (var (stat, text) in new[] { (BaseStat.Strength, strength), (BaseStat.Intelligence, intelligence), (BaseStat.Agility, agility), (BaseStat.Spirit, spirit) })
+        {
+            if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) || value is < MinimumStat or > MaximumStat)
+            {
+                return new(null, BaseStatCode.Of(stat));
+            }
+
+            values.Add(value);
+        }
+
+        return new(new BaseStats(values[0], values[1], values[2], values[3]), null);
+    }
 
     public IReadOnlyList<JobAbilities> Compare(IReadOnlyList<JobDefinition> jobs, BaseStats stats) =>
         jobs.Select(job => Of(job, Character(job, stats))).ToList();
@@ -82,3 +93,6 @@ public sealed record JobAbilities(
     int PhysicalCriticalDamage,
     int MagicCriticalDamage,
     StatBreakdown Breakdown);
+
+// 職業能力對照的輸入：四項能力都合規時有 Stats，否則 InvalidStat 是第一個不合規的能力代碼
+public sealed record JobAbilitiesInput(BaseStats? Stats, string? InvalidStat);
