@@ -253,6 +253,36 @@ public class SkillEffectTests
         Assert.Equal([130, 170], result.Parts.Select(part => part.Damage));
     }
 
+    // 規格 combat-formulas「Bonus damage scaled by negative armor lowers the hit」：重擊 lv6 物理護甲×12%，
+    // 施放者護甲 −500 → 加成 −60，物理那份 200 → 進護甲前 140（對手護甲 0，所以命中 140）
+    [Fact]
+    public void BonusDamageScaledByNegativeArmor_LowersThePart()
+    {
+        var caster = Player() with { PhysicalDamage = Damage.Fixed(200), PhysicalArmor = -500 };
+        var skills = AlwaysOn(caster, new BonusDamageEffect(SkillAttackKind.Physical, [new SkillScaling(SkillScalingBasis.PhysicalArmor, 0.12)], Rounds: 0)).Current;
+        var target = Monster() with { PhysicalArmor = 0 };
+
+        var result = RoundResolver.Strike(caster, target, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.99, 0.0), skills);
+
+        Assert.Equal((-60, 140), (skills.PhysicalBonusDamage, result.Damage));
+    }
+
+    // 加成扣到進護甲前 0 以下時，打中的那份仍至少 1（對手護甲 0 與 50 都一樣）
+    [Theory]
+    [InlineData(0)]
+    [InlineData(50)]
+    [InlineData(400)]
+    public void BonusDamageBelowZero_StillDealsAtLeastOne(int targetArmor)
+    {
+        var caster = Player() with { PhysicalDamage = Damage.Fixed(200), PhysicalArmor = -5000 };
+        var skills = AlwaysOn(caster, new BonusDamageEffect(SkillAttackKind.Physical, [new SkillScaling(SkillScalingBasis.PhysicalArmor, 0.12)], Rounds: 0)).Current;
+        var target = Monster() with { PhysicalArmor = targetArmor };
+
+        var result = RoundResolver.Strike(caster, target, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.99, 0.0), skills);
+
+        Assert.Equal((-600, true, 1), (skills.PhysicalBonusDamage, Assert.Single(result.Parts).Hit, result.Damage));
+    }
+
     [Fact]
     public void Evasion_LowersOpponentHitChance()
     {
