@@ -84,8 +84,19 @@ public static class Socket
         PhpRandom.Between(random, min.Defense, max.Defense),
         PhpRandom.Between(random, min.MagicDefense, max.MagicDefense),
         PhpRandom.Between(random, min.MaxHealthPoints, max.MaxHealthPoints),
-        // 穿甲是後來加的：上下限相同（多半都是 0）時不擲，不改變其他魔石的擲骰順序
-        min.ArmorPenetration == max.ArmorPenetration ? min.ArmorPenetration : PhpRandom.Between(random, min.ArmorPenetration, max.ArmorPenetration));
+        // 穿甲與八個戰鬥值是後來加的：上下限相同（多半都是 0）時不擲，不改變其他魔石的擲骰順序
+        RollAdded(min.ArmorPenetration, max.ArmorPenetration, random),
+        RollAdded(min.Hit, max.Hit, random),
+        RollAdded(min.Evasion, max.Evasion, random),
+        RollAdded(min.PhysicalCritical, max.PhysicalCritical, random),
+        RollAdded(min.MagicCritical, max.MagicCritical, random),
+        RollAdded(min.PhysicalCriticalResistance, max.PhysicalCriticalResistance, random),
+        RollAdded(min.MagicCriticalResistance, max.MagicCriticalResistance, random),
+        RollAdded(min.MagicResistance, max.MagicResistance, random),
+        RollAdded(min.StatusResistance, max.StatusResistance, random));
+
+    private static int RollAdded(int minimum, int maximum, IRandomSource random) =>
+        minimum == maximum ? minimum : PhpRandom.Between(random, minimum, maximum);
 
     private static IReadOnlyList<string> InsertReasons(InventoryEntry equipment, int hole, ItemDefinition stone)
     {

@@ -61,7 +61,15 @@ public static class Refine
         Roll(spec.Defense, random),
         Roll(spec.MagicDefense, random),
         Roll(spec.MaxHealthPoints, random),
-        Roll(spec.ArmorPenetration, random));
+        Roll(spec.ArmorPenetration, random),
+        Roll(spec.Hit, random),
+        Roll(spec.Evasion, random),
+        Roll(spec.PhysicalCritical, random),
+        Roll(spec.MagicCritical, random),
+        Roll(spec.PhysicalCriticalResistance, random),
+        Roll(spec.MagicCriticalResistance, random),
+        Roll(spec.MagicResistance, random),
+        Roll(spec.StatusResistance, random));
 
     private static int Roll(StatRange? range, IRandomSource random) =>
         range is null ? 0 : PhpRandom.Between(random, range.Minimum, range.Maximum);

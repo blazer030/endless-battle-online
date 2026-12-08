@@ -591,6 +591,16 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"怪物 {monster.Id} 的 armorPenetration 必須在 0～{MaximumPercent}");
         }
 
+        int?[] ratings =
+        [
+            monster.Hit, monster.Evasion, monster.PhysicalCritical, monster.MagicCritical,
+            monster.PhysicalCriticalResistance, monster.MagicCriticalResistance, monster.MagicResistance, monster.StatusResistance,
+        ];
+        if (ratings.Any(rating => rating < 0))
+        {
+            throw new GameContentException($"怪物 {monster.Id} 的戰鬥值不可為負");
+        }
+
         if (monster.Meet is < 0 or > MaximumMeet)
         {
             throw new GameContentException($"怪物 {monster.Id} 的 encounterRate 必須在 0～{MaximumMeet}");
@@ -777,6 +787,7 @@ public sealed class JsonGameContent : IGameContent
 
         if (item.IsEquipment)
         {
+            Require(RatingValues(item.Bonus).All(value => value >= 0), $"裝備 {id} 的戰鬥值加成不可為負");
             Require(item.Consumable == ConsumableKind.None && item.SupplyHealthPoints == 0 && item.SupplyManaPoints == 0 && item.Amount == 0
                     && item.Refine is null && item.Stone is null && item.Key is null && item.Elixir is null,
                 $"裝備 {id} 不能有 consumable、supplyHealthPoints、supplyManaPoints、amount、refine、stone、key、elixir");
@@ -936,6 +947,7 @@ public sealed class JsonGameContent : IGameContent
         [
             refine.Attack, refine.MagicAttack, refine.Defense, refine.MagicDefense, refine.Strength, refine.Intelligence,
             refine.Agility, refine.Spirit, refine.MaxHealthPoints, refine.ArmorPenetration,
+            refine.Hit, refine.Evasion, refine.PhysicalCritical, refine.MagicCritical, refine.PhysicalCriticalResistance, refine.MagicCriticalResistance, refine.MagicResistance, refine.StatusResistance,
         ];
         if (ranges.All(range => range is null))
         {
@@ -990,6 +1002,13 @@ public sealed class JsonGameContent : IGameContent
     [
         bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit,
         bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints, bonus.ArmorPenetration,
+        .. RatingValues(bonus),
+    ];
+
+    private static int[] RatingValues(StatBonus bonus) =>
+    [
+        bonus.Hit, bonus.Evasion, bonus.PhysicalCritical, bonus.MagicCritical,
+        bonus.PhysicalCriticalResistance, bonus.MagicCriticalResistance, bonus.MagicResistance, bonus.StatusResistance,
     ];
 
     private static void ValidateRecipe(Recipe recipe, Dictionary<string, ItemDefinition> items)
@@ -1403,6 +1422,12 @@ public sealed class JsonGameContent : IGameContent
             Evasion = entry.Evasion,
             Stability = entry.Stability,
             ArmorPenetration = entry.ArmorPenetration,
+            PhysicalCritical = entry.PhysicalCritical,
+            MagicCritical = entry.MagicCritical,
+            PhysicalCriticalResistance = entry.PhysicalCriticalResistance,
+            MagicCriticalResistance = entry.MagicCriticalResistance,
+            MagicResistance = entry.MagicResistance,
+            StatusResistance = entry.StatusResistance,
         };
     }
 
@@ -1603,7 +1628,8 @@ public sealed class JsonGameContent : IGameContent
                 spec.Level, spec.Kind,
                 ToRange(spec.PhysicalAttack), ToRange(spec.MagicAttack), ToRange(spec.PhysicalArmor), ToRange(spec.MagicArmor),
                 ToRange(spec.Strength), ToRange(spec.Intelligence), ToRange(spec.Agility), ToRange(spec.Spirit), ToRange(spec.MaxHealthPoints),
-                ToRange(spec.ArmorPenetration))
+                ToRange(spec.ArmorPenetration),
+                ToRange(spec.Hit), ToRange(spec.Evasion), ToRange(spec.PhysicalCritical), ToRange(spec.MagicCritical), ToRange(spec.PhysicalCriticalResistance), ToRange(spec.MagicCriticalResistance), ToRange(spec.MagicResistance), ToRange(spec.StatusResistance))
             : null;
         var stone = entry.Stone is { } stoneEntry
             ? new StoneSpec(
@@ -1684,7 +1710,13 @@ public sealed class JsonGameContent : IGameContent
         int? Hit,
         int? Evasion,
         int? Stability,
-        int? ArmorPenetration) : StatKeysEntry;
+        int? ArmorPenetration,
+        int? PhysicalCritical,
+        int? MagicCritical,
+        int? PhysicalCriticalResistance,
+        int? MagicCriticalResistance,
+        int? MagicResistance,
+        int? StatusResistance) : StatKeysEntry;
 
     private sealed record DropContentEntry(string ItemId, int DropRarity);
 
@@ -1803,7 +1835,15 @@ public sealed class JsonGameContent : IGameContent
         int[]? Agility,
         int[]? Spirit,
         int[]? MaxHealthPoints,
-        int[]? ArmorPenetration) : StatKeysEntry;
+        int[]? ArmorPenetration,
+        int[]? Hit,
+        int[]? Evasion,
+        int[]? PhysicalCritical,
+        int[]? MagicCritical,
+        int[]? PhysicalCriticalResistance,
+        int[]? MagicCriticalResistance,
+        int[]? MagicResistance,
+        int[]? StatusResistance) : StatKeysEntry;
 
     private sealed record StoneEntry(bool Random, StatBonusEntry? Fixed, StatBonusEntry? Min, StatBonusEntry? Max, int BoxClass = 0);
 
@@ -1818,11 +1858,20 @@ public sealed class JsonGameContent : IGameContent
         int PhysicalArmor,
         int MagicArmor,
         int MaxHealthPoints,
-        int ArmorPenetration)
+        int ArmorPenetration,
+        int Hit,
+        int Evasion,
+        int PhysicalCritical,
+        int MagicCritical,
+        int PhysicalCriticalResistance,
+        int MagicCriticalResistance,
+        int MagicResistance,
+        int StatusResistance)
         : StatKeysEntry
     {
         public StatBonus ToDomain() =>
-            new(Strength, Intelligence, Agility, Spirit, PhysicalAttack, MagicAttack, PhysicalArmor, MagicArmor, MaxHealthPoints, ArmorPenetration);
+            new(Strength, Intelligence, Agility, Spirit, PhysicalAttack, MagicAttack, PhysicalArmor, MagicArmor, MaxHealthPoints, ArmorPenetration,
+                Hit, Evasion, PhysicalCritical, MagicCritical, PhysicalCriticalResistance, MagicCriticalResistance, MagicResistance, StatusResistance);
     }
 
     private sealed record StatRequirementEntry(int Strength, int Intelligence, int Agility, int Spirit) : StatKeysEntry

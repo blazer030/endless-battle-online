@@ -20,10 +20,22 @@ public sealed record CombatantState(
     int Intelligence,
     int Level = 0)
 {
-    // 八個戰鬥值＝能力×係數＋裝備加成（RatingBonus）；技能改了敏捷、精神也跟著變。怪物資料可以直接填命中、迴避
+    // 八個戰鬥值＝能力×係數＋裝備加成（RatingBonus）；技能改了敏捷、精神也跟著變。怪物資料直接填的值（Fixed…）蓋過算出來的值、不受技能影響
     public int? FixedHit { get; init; }
 
     public int? FixedEvasion { get; init; }
+
+    public int? FixedPhysicalCritical { get; init; }
+
+    public int? FixedMagicCritical { get; init; }
+
+    public int? FixedPhysicalCriticalResistance { get; init; }
+
+    public int? FixedMagicCriticalResistance { get; init; }
+
+    public int? FixedMagicResistance { get; init; }
+
+    public int? FixedStatusResistance { get; init; }
 
     public BattleRatings RatingBonus { get; init; } = BattleRatings.Zero;
 
@@ -33,17 +45,17 @@ public sealed record CombatantState(
 
     public int Evasion => FixedEvasion ?? Ratings.Evasion;
 
-    public int PhysicalCritical => Ratings.PhysicalCritical;
+    public int PhysicalCritical => FixedPhysicalCritical ?? Ratings.PhysicalCritical;
 
-    public int PhysicalCriticalResistance => Ratings.PhysicalCriticalResistance;
+    public int PhysicalCriticalResistance => FixedPhysicalCriticalResistance ?? Ratings.PhysicalCriticalResistance;
 
-    public int MagicCritical => Ratings.MagicCritical;
+    public int MagicCritical => FixedMagicCritical ?? Ratings.MagicCritical;
 
-    public int MagicCriticalResistance => Ratings.MagicCriticalResistance;
+    public int MagicCriticalResistance => FixedMagicCriticalResistance ?? Ratings.MagicCriticalResistance;
 
-    public int MagicResistance => Ratings.MagicResistance;
+    public int MagicResistance => FixedMagicResistance ?? Ratings.MagicResistance;
 
-    public int StatusResistance => Ratings.StatusResistance;
+    public int StatusResistance => FixedStatusResistance ?? Ratings.StatusResistance;
 
     // 攻方那一邊的精神值：只用在魔法抵抗與異常狀態抵抗的分母，裝備與怪物資料都不能加
     public int SpiritRating => CombatFormulas.RatingOf(Spirit);
@@ -80,6 +92,12 @@ public sealed record CombatantState(
         {
             FixedHit = monster.Hit,
             FixedEvasion = monster.Evasion,
+            FixedPhysicalCritical = monster.PhysicalCritical,
+            FixedMagicCritical = monster.MagicCritical,
+            FixedPhysicalCriticalResistance = monster.PhysicalCriticalResistance,
+            FixedMagicCriticalResistance = monster.MagicCriticalResistance,
+            FixedMagicResistance = monster.MagicResistance,
+            FixedStatusResistance = monster.StatusResistance,
             ArmorPenetration = monster.ArmorPenetration ?? 0,
             Stability = stability,
         };

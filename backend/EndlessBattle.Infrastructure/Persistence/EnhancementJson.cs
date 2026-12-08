@@ -37,9 +37,33 @@ internal static class EnhancementJson
     {
         private const int HealthPointsPerLife = 25;
 
-        // 後來加的：沒有的舊資料讀成 0；是 0 時不寫，既有資料的形狀不變
+        // 後來加的（穿甲與八個戰鬥值）：沒有的舊資料讀成 0；是 0 時不寫，既有資料的形狀不變
         [JsonPropertyName("armorPenetration"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int ArmorPenetration { get; init; }
+
+        [JsonPropertyName("hit"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int Hit { get; init; }
+
+        [JsonPropertyName("evasion"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int Evasion { get; init; }
+
+        [JsonPropertyName("physicalCritical"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int PhysicalCritical { get; init; }
+
+        [JsonPropertyName("magicCritical"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int MagicCritical { get; init; }
+
+        [JsonPropertyName("physicalCriticalResistance"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int PhysicalCriticalResistance { get; init; }
+
+        [JsonPropertyName("magicCriticalResistance"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int MagicCriticalResistance { get; init; }
+
+        [JsonPropertyName("magicResistance"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int MagicResistance { get; init; }
+
+        [JsonPropertyName("statusResistance"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int StatusResistance { get; init; }
 
         [JsonPropertyName("life"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? EarlierLife { get; init; }
@@ -57,6 +81,14 @@ internal static class EnhancementJson
             bonus.Strength, bonus.Intelligence, bonus.Agility, bonus.Spirit, bonus.Attack, bonus.MagicAttack, bonus.Defense, bonus.MagicDefense, bonus.MaxHealthPoints)
         {
             ArmorPenetration = bonus.ArmorPenetration,
+            Hit = bonus.Hit,
+            Evasion = bonus.Evasion,
+            PhysicalCritical = bonus.PhysicalCritical,
+            MagicCritical = bonus.MagicCritical,
+            PhysicalCriticalResistance = bonus.PhysicalCriticalResistance,
+            MagicCriticalResistance = bonus.MagicCriticalResistance,
+            MagicResistance = bonus.MagicResistance,
+            StatusResistance = bonus.StatusResistance,
         };
 
         public StatBonus ToDomain() => new(
@@ -69,7 +101,8 @@ internal static class EnhancementJson
             Df + (EarlierVitality ?? 0),
             Mdf + (EarlierFaith ?? 0),
             HpMax + (EarlierLife ?? 0) * HealthPointsPerLife,
-            ArmorPenetration);
+            ArmorPenetration,
+            Hit, Evasion, PhysicalCritical, MagicCritical, PhysicalCriticalResistance, MagicCriticalResistance, MagicResistance, StatusResistance);
     }
 
     private sealed record StoredSocket(

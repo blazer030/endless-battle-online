@@ -49,6 +49,22 @@ public class CombatantStateTests
         Assert.Equal((40, 30, 25), (state.Hit, state.Evasion, state.ArmorPenetration));
     }
 
+    // 怪物資料直接填的戰鬥值蓋過能力×10：物理暴擊抵抗 190，敏捷 15 的角色暴擊率 5＋150÷(150＋190)×30＝18.2
+    [Fact]
+    public void Monster_ContentRatingReplacesStatTimesTen()
+    {
+        var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 100, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, JobExperience: 1, Meet: 0)
+        {
+            PhysicalCriticalResistance = 190,
+        };
+        var character = new CombatantState(100, 100, 10, 10, new DamageRange(1, 2), null, 0, 0, Agility: 15, Spirit: 5, Element: 0, Strength: 0, Intelligence: 0);
+
+        var state = CombatantState.From(monster);
+
+        Assert.Equal((190, 60), (state.PhysicalCriticalResistance, state.PhysicalCritical));
+        Assert.Equal(18.2, Math.Round(CombatFormulas.CriticalChance(character.PhysicalCritical, state.PhysicalCriticalResistance, skillPoints: 0), 1));
+    }
+
     // 玩家的命中、迴避是敏捷×10，技能改了敏捷也跟著變
     [Fact]
     public void Player_HitAndEvasionFollowAgility()

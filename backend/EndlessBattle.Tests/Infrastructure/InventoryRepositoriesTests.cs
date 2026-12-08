@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Infrastructure.Persistence;
@@ -361,6 +362,33 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
         var stored = Assert.Single(await ListInventoryAsync(characterId));
         Assert.Equal(7, stored.RefineBonus.ArmorPenetration);
         Assert.Equal(3, Assert.Single(stored.Sockets).Rolled.ArmorPenetration);
+    }
+
+    // 八個戰鬥值是後來加的：舊資料讀成 0，有值時寫入再讀回不變
+    [Fact]
+    public async Task StoredBonus_CarriesTheBattleRatings()
+    {
+        var characterId = await CreateCharacterAsync();
+        await InsertEarlierEnhancementsAsync(characterId);
+        var entry = Assert.Single(await ListInventoryAsync(characterId));
+        Assert.Equal(BattleRatings.Zero, entry.RefineBonus.Ratings);
+        Assert.Equal(BattleRatings.Zero, Assert.Single(entry.Sockets).Rolled.Ratings);
+
+        var refined = entry.RefineBonus with
+        {
+            Hit = 1, Evasion = 2, PhysicalCritical = 3, MagicCritical = 4,
+            PhysicalCriticalResistance = 5, MagicCriticalResistance = 6, MagicResistance = 7, StatusResistance = 8,
+        };
+        SocketedStone[] sockets = [entry.Sockets[0] with { Rolled = entry.Sockets[0].Rolled with { StatusResistance = 25 } }];
+        await using (var context = database.CreateDbContext())
+        {
+            await new InventoryRepository(context, TestGameContent.Instance).UpdateEnhancementAsync(
+                characterId, entry.Id, entry.RefineLevel, refined, sockets, entry.Holes, CancellationToken);
+        }
+
+        var stored = Assert.Single(await ListInventoryAsync(characterId));
+        Assert.Equal(new BattleRatings(1, 2, 3, 4, 5, 6, 7, 8), stored.RefineBonus.Ratings);
+        Assert.Equal(25, Assert.Single(stored.Sockets).Rolled.StatusResistance);
     }
 
     private static readonly string[] NewKeys = ["str", "smart", "agi", "spirit", "at", "mat", "df", "mdf", "hpMax"];

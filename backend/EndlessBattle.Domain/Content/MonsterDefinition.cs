@@ -37,10 +37,22 @@ public sealed record MonsterDefinition(
 
     public string? NpcMessage { get; init; }
 
-    // 戰鬥用的可選欄位：沒寫時命中、迴避看敏捷，穩定度 70，穿甲 0
+    // 戰鬥用的可選欄位：沒寫的戰鬥值是能力×係數，穩定度 70，穿甲 0
     public int? Hit { get; init; }
 
     public int? Evasion { get; init; }
+
+    public int? PhysicalCritical { get; init; }
+
+    public int? MagicCritical { get; init; }
+
+    public int? PhysicalCriticalResistance { get; init; }
+
+    public int? MagicCriticalResistance { get; init; }
+
+    public int? MagicResistance { get; init; }
+
+    public int? StatusResistance { get; init; }
 
     public int? Stability { get; init; }
 

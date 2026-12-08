@@ -303,6 +303,8 @@ public class JsonGameContentTests
     [InlineData("\"stability\": 101")]
     [InlineData("\"armorPenetration\": -1")]
     [InlineData("\"armorPenetration\": 101")]
+    [InlineData("\"magicResistance\": -1")]
+    [InlineData("\"hit\": -1")]
     public void Load_RejectsOutOfRangeMonsterCombatFields(string field)
     {
         var monster = ValidMonster.Replace("\"placeId\": 0", $"\"placeId\": 0, {field}");
@@ -1250,6 +1252,9 @@ public class JsonGameContentTests
         { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"physicalAttack\": [3, 2]", "範圍" },
         { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"physicalAttack\": [-1, 2]", "範圍" },
         { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"armorPenetration\": [3, 2]", "0 ≤ min ≤ max" },
+        { ValidItem, "\"physicalAttack\": 8", "\"physicalAttack\": 8, \"statusResistance\": -1", "戰鬥值" },
+        { ValidRefineStone, "\"physicalAttack\": [1, 2]", "\"magicResistance\": [3, 2]", "0 ≤ min ≤ max" },
+        { ValidStone, "\"random\": false, \"fixed\": { \"physicalAttack\": 5 }", "\"random\": true, \"min\": { \"magicCritical\": 6 }, \"max\": { \"magicCritical\": 5 }", "0 ≤ min ≤ max" },
         { ValidRefineStone, ", \"refine\": { \"level\": 1, \"kind\": 1, \"physicalAttack\": [1, 2] }", "", "refine" },
         { ValidStone, ", \"stone\": { \"random\": false, \"fixed\": { \"physicalAttack\": 5 } }", "", "stone" },
         { ValidStone, "\"fixed\": { \"physicalAttack\": 5 }", "\"fixed\": {}", "fixed" },
