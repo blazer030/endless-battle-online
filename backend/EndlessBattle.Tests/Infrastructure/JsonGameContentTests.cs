@@ -430,6 +430,61 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, jobsJson, offendingId);
     }
 
+    // 規格「Jobs define bonuses」的表格：錯誤訊息指出職業與第幾筆補正
+    [Theory]
+    [InlineData("""{ "target": "Luck", "kind": "Percent", "value": 10 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "3", "kind": "Percent", "value": 10 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "Strength", "kind": "Ratio", "value": 10 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "Strength", "kind": "Percent", "value": 0 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "Strength", "kind": "Flat", "value": 2.5 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "Spirit", "kind": "Percent", "value": -101 }""", "warrior 的補正第 2 筆")]
+    [InlineData("""{ "target": "Evasion", "kind": "Percent", "value": 10 }""", "warrior 的補正第 2 筆")]
+    public void Load_Rejects_InvalidJobBonuses(string bonus, string offendingText)
+    {
+        var warrior = WarriorWithBonuses($$"""[{ "target": "Evasion", "kind": "Flat", "value": -30 }, {{bonus}}]""");
+
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", offendingText);
+    }
+
+    [Fact]
+    public void Load_AcceptsValidJobBonuses()
+    {
+        var warrior = WarriorWithBonuses(
+            """[{ "target": "Strength", "kind": "Percent", "value": 10 }, { "target": "Evasion", "kind": "Flat", "value": -30 }, { "target": "Spirit", "kind": "Percent", "value": -100 }]""");
+
+        Assert.Equal(
+            [
+                new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 10),
+                new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, -30),
+                new JobBonus(JobBonusTarget.Spirit, JobBonusKind.Percent, -100),
+            ],
+            LoadJobs($$"""{ "jobs": [{{warrior}}] }""").GetJob("warrior").Bonuses);
+    }
+
+    private static string WarriorWithBonuses(string bonuses) =>
+        ValidWarrior.Replace("\"mainStat\": \"Strength\"", $"\"mainStat\": \"Strength\", \"bonuses\": {bonuses}");
+
+    private static JsonGameContent LoadJobs(string jobs)
+    {
+        var directory = Directory.CreateTempSubdirectory("ebo-content-");
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "monsters.json"), ValidMonsters);
+            File.WriteAllText(Path.Combine(directory.FullName, "jobs.json"), jobs);
+            File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), ValidSkills);
+            File.WriteAllText(Path.Combine(directory.FullName, "world.json"), ValidWorld);
+            File.WriteAllText(Path.Combine(directory.FullName, "items.json"), ValidItems);
+            File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), ValidRecipes);
+            File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), ValidMissions);
+            WriteCompanionContent(directory.FullName);
+            return JsonGameContent.Load(directory.FullName);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     // 規格「A removed key is refused」的魅力部分：au 改名 spirit 後，道具、職業、怪物裡再出現 au 就載入失敗並指出是哪一筆
     public static TheoryData<string, string, string, string> ContentWithTheKeyAu => new()
     {

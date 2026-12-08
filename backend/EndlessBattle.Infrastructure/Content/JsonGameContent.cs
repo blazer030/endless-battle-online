@@ -1589,8 +1589,38 @@ public sealed class JsonGameContent : IGameContent
         };
     }
 
-    private static IReadOnlyList<JobBonus> ToJobBonuses(string jobId, IReadOnlyList<JobBonusEntry> entries) =>
-        entries.Select(entry => new JobBonus(Enum.Parse<JobBonusTarget>(entry.Target), Enum.Parse<JobBonusKind>(entry.Kind), (int)entry.Value)).ToList();
+    // 錯誤訊息指出職業與第幾筆（從 1 數）；值的規則在 JobBonus.FindProblem
+    private static IReadOnlyList<JobBonus> ToJobBonuses(string jobId, IReadOnlyList<JobBonusEntry> entries)
+    {
+        GameContentException Problem(int index, string message) => new($"職業 {jobId} 的補正第 {index + 1} 筆{message}");
+
+        var bonuses = entries.Select((entry, index) =>
+        {
+            // 只認名稱，不認數字字串
+            if (!Enum.GetNames<JobBonusTarget>().Contains(entry.Target))
+            {
+                throw Problem(index, $"的 target 無法辨識：{entry.Target}");
+            }
+
+            if (!Enum.GetNames<JobBonusKind>().Contains(entry.Kind))
+            {
+                throw Problem(index, $"的 kind 無法辨識：{entry.Kind}");
+            }
+
+            if (entry.Value != Math.Truncate(entry.Value) || Math.Abs(entry.Value) > int.MaxValue)
+            {
+                throw Problem(index, $"的值必須是整數：{entry.Value}");
+            }
+
+            return new JobBonus(Enum.Parse<JobBonusTarget>(entry.Target), Enum.Parse<JobBonusKind>(entry.Kind), (int)entry.Value);
+        }).ToList();
+        if (JobBonus.FindProblem(bonuses) is { } problem)
+        {
+            throw Problem(problem.Index, problem.Message);
+        }
+
+        return bonuses;
+    }
 
     private const int MinimumStability = JobDamage.MinimumStability;
     private const int MaximumStability = JobDamage.MaximumStability;
