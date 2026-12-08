@@ -1433,6 +1433,16 @@ export interface components {
             /** Format: int32 */
             activationRate: number;
         };
+        /** @enum {unknown} */
+        JobBonusKind: "Percent" | "Flat";
+        JobBonusRecord: {
+            target: components["schemas"]["JobBonusTarget"];
+            kind: components["schemas"]["JobBonusKind"];
+            /** Format: int32 */
+            value: number;
+        };
+        /** @enum {unknown} */
+        JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor";
         JobDamageRecord: {
             weights: components["schemas"]["JobDamageWeightsRecord"];
             /** Format: double */
@@ -1478,6 +1488,7 @@ export interface components {
             /** Format: int32 */
             startingManaPoints?: null | number;
             damage: components["schemas"]["JobDamageRecord"];
+            bonuses: components["schemas"]["JobBonusRecord"][];
         };
         JobStatRequirementRecord: {
             stat: components["schemas"]["ContentStat"];

@@ -136,4 +136,53 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal("damage.stability", error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格「Add a bonus and save」與「bonuses survive a round trip」：哨兵的補正讀得到、不改就存檔那一行不變；
+    // 戰士加「力量、百分比、10」只寫進草稿
+    [Fact]
+    public async Task AdminJob_ReadsAndSavesBonuses()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
+
+        var sentinel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/sentinel", CancellationToken);
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""[{"target":"Strength","kind":"Percent","value":-10},{"target":"PhysicalArmor","kind":"Percent","value":20},{"target":"Evasion","kind":"Flat","value":-30}]"""),
+            sentinel!["bonuses"]));
+        var unchanged = await client.PutAsJsonAsync("/admin/content/jobs/sentinel", sentinel, CancellationToken);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        Assert.Empty(warrior!["bonuses"]!.AsArray());
+        warrior["bonuses"] = new JsonArray(new JsonObject { ["target"] = "Strength", ["kind"] = "Percent", ["value"] = 10 });
+        var added = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
+
+        Assert.True(unchanged.IsSuccessStatusCode, $"{unchanged.StatusCode}");
+        Assert.True(added.IsSuccessStatusCode, $"{added.StatusCode}");
+        var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken);
+        var changed = Assert.Single(draft.Where((line, index) => line != official[index]));
+        Assert.Contains("\"id\": \"warrior\"", changed);
+        Assert.Contains("\"bonuses\": [{\"target\": \"Strength\", \"kind\": \"Percent\", \"value\": 10}]", changed);
+        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken));
+    }
+
+    // 規格「Duplicate target is refused」：第二列又是力量，不寫草稿，回報那一列
+    [Fact]
+    public async Task AdminJob_RefusesADuplicateBonusTarget()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var job = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        job!["bonuses"] = new JsonArray(
+            new JsonObject { ["target"] = "Strength", ["kind"] = "Percent", ["value"] = 10 },
+            new JsonObject { ["target"] = "Strength", ["kind"] = "Flat", ["value"] = 5 });
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", job, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("bonuses[1]", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }

@@ -1,4 +1,5 @@
 import type { ContentStatKey, ContentStatValue } from "../shared/stats"
+import type { JobBonusKind, JobBonusTarget } from "./jobBonuses"
 
 export type JobGrowthRowVo = {
   readonly stat: ContentStatKey
@@ -18,6 +19,12 @@ export type JobDamageVo = {
   readonly stability: number
 }
 
+export type JobBonusVo = {
+  readonly target: JobBonusTarget
+  readonly kind: JobBonusKind
+  readonly value: number
+}
+
 type JobVoParams = {
   id: string
   name: string
@@ -33,6 +40,7 @@ type JobVoParams = {
   startingHealthPoints: number | null
   startingManaPoints: number | null
   damage: JobDamageVo
+  bonuses: readonly JobBonusVo[]
 }
 
 export class JobVo {
@@ -52,6 +60,7 @@ export class JobVo {
   readonly startingHealthPoints: number | null
   readonly startingManaPoints: number | null
   readonly damage: JobDamageVo
+  readonly bonuses: readonly JobBonusVo[]
 
   private constructor(params: JobVoParams) {
     this.id = params.id
@@ -68,6 +77,7 @@ export class JobVo {
     this.startingHealthPoints = params.startingHealthPoints
     this.startingManaPoints = params.startingManaPoints
     this.damage = params.damage
+    this.bonuses = params.bonuses
   }
 
   static create(params: JobVoParams): JobVo {

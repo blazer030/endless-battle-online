@@ -20,6 +20,7 @@ function renderJobs(routes: Record<string, unknown> = {}): FetchCall[] {
     "GET /admin/content/jobs": jobs,
     "GET /admin/draft": { exists: false, valid: true, error: null },
     "PUT /admin/content/jobs/job-6": savedStatus,
+    "PUT /admin/content/jobs/job-7": savedStatus,
     "PUT /admin/content/jobs/job-10": savedStatus,
     ...routes,
   })
@@ -52,6 +53,7 @@ describe("JobConverter", () => {
     const dto = jobDto({
       parentJobId: "job-6",
       statRequirements: [{ stat: "Agility", minimum: 5 }],
+      bonuses: [{ target: "PhysicalArmor", kind: "Flat", value: 20 }],
     })
 
     expect(JobConverter.toDto(JobConverter.toVo(dto))).toEqual(dto)
@@ -205,5 +207,81 @@ describe("JobListPage", () => {
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).parentJobId).toBeNull()
+  })
+
+  const addBonus = async (
+    dialog: HTMLElement,
+    row: number,
+    target: string,
+    kind: string,
+    value: string,
+  ) => {
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增補正" }))
+    await chooseOption(within(dialog).getByRole("combobox", { name: `補正對象 ${row}` }), target)
+    await chooseOption(within(dialog).getByRole("combobox", { name: `補正方式 ${row}` }), kind)
+    const input = within(dialog).getByLabelText(`補正值 ${row}`)
+    await userEvent.clear(input)
+    await userEvent.type(input, value)
+  }
+
+  // 規格「Add a bonus and save」
+  it("JobForm_AddsABonus", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await addBonus(dialog, 1, "力量", "百分比", "10")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).bonuses).toEqual([{ target: "Strength", kind: "Percent", value: 10 }])
+  })
+
+  // 規格「Duplicate target is refused」：不送出，標出第二列
+  it("JobForm_RefusesADuplicateTarget", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await addBonus(dialog, 1, "力量", "百分比", "10")
+    await addBonus(dialog, 2, "力量", "固定值", "5")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    expect(await within(dialog).findByText("第 2 列的對象重複")).toBeInTheDocument()
+    expect(calls.some((call) => call.method === "PUT")).toBe(false)
+  })
+
+  it("JobForm_RefusesAZeroValueAndAPercentBelowMinusHundred", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await addBonus(dialog, 1, "力量", "固定值", "0")
+    await addBonus(dialog, 2, "迴避", "百分比", "-101")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    expect(await within(dialog).findByText("第 1 列的值不能是 0")).toBeInTheDocument()
+    expect(within(dialog).getByText("第 2 列的百分比不能低於 -100")).toBeInTheDocument()
+    expect(calls.some((call) => call.method === "PUT")).toBe(false)
+  })
+
+  // 規格 Example「bonuses survive a round trip」
+  it("JobForm_KeepsTheBonusesWhenSavedUnchanged", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-7")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).bonuses).toEqual([
+      { target: "Intelligence", kind: "Percent", value: 15 },
+      { target: "Spirit", kind: "Percent", value: -10 },
+    ])
+  })
+
+  it("JobList_ShowsHowManyBonusesEachJobHas", async () => {
+    renderJobs()
+    const sorcerer = await screen.findByRole("row", { name: /job-7/ })
+    const header = screen.getByRole("columnheader", { name: "補正" })
+    const column = [...header.parentElement!.children].indexOf(header)
+
+    expect(within(sorcerer).getAllByRole("cell")[column]).toHaveTextContent("2")
   })
 })

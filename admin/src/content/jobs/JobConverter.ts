@@ -9,7 +9,11 @@ import {
   parseString,
 } from "../shared/parse"
 import { contentStats, contentStatValues, type ContentStatKey } from "../shared/stats"
+import { jobBonusKinds, jobBonusTargets } from "./jobBonuses"
 import { JobVo } from "./JobVo"
+
+const bonusTargetValues = jobBonusTargets.map(({ value }) => value)
+const bonusKindValues = jobBonusKinds.map(({ value }) => value)
 
 export type JobDto = components["schemas"]["JobRecord"]
 
@@ -68,6 +72,14 @@ export const JobConverter = {
         magicMultiplier: parseNumber(damage.magicMultiplier, `${path}.damage.magicMultiplier`),
         stability: parseNumber(damage.stability, `${path}.damage.stability`),
       },
+      bonuses: parseArray(dto.bonuses, `${path}.bonuses`, (item, itemPath) => {
+        const bonus = parseObject(item, itemPath)
+        return {
+          target: parseOneOf(bonus.target, `${itemPath}.target`, bonusTargetValues),
+          kind: parseOneOf(bonus.kind, `${itemPath}.kind`, bonusKindValues),
+          value: parseNumber(bonus.value, `${itemPath}.value`),
+        }
+      }),
     })
   },
 
@@ -96,6 +108,7 @@ export const JobConverter = {
       startingHealthPoints: vo.startingHealthPoints,
       startingManaPoints: vo.startingManaPoints,
       damage: { ...vo.damage, weights: { ...vo.damage.weights } },
+      bonuses: vo.bonuses.map((bonus) => ({ ...bonus })),
     }
   },
 }

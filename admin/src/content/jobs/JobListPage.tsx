@@ -67,6 +67,7 @@ export function JobListPage() {
               "",
           },
           { key: "unlockLevel", title: "解鎖等級", dataIndex: "unlockLevel" },
+          { key: "bonuses", title: "補正", render: (_, job) => job.bonuses.length },
           {
             key: "actions",
             title: "",

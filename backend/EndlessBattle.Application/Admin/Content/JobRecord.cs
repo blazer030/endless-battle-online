@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Application.Admin.Content;
 
@@ -29,6 +30,9 @@ public sealed record JobRecord : IContentRecord
 
     public required JobDamageRecord Damage { get; init; }
 
+    // 職業補正；沒有補正是空清單
+    public required IReadOnlyList<JobBonusRecord> Bonuses { get; init; }
+
     [JsonIgnore]
     public string RecordId => Id;
 }
@@ -55,6 +59,16 @@ public sealed record JobDamageWeightsRecord
     public required double Agility { get; init; }
 
     public required double Spirit { get; init; }
+}
+
+// 名稱同內容檔：target、kind 是 JobBonusTarget、JobBonusKind 的名稱，value 是整數
+public sealed record JobBonusRecord
+{
+    public required JobBonusTarget Target { get; init; }
+
+    public required JobBonusKind Kind { get; init; }
+
+    public required int Value { get; init; }
 }
 
 public sealed record JobStatRequirementRecord

@@ -12,6 +12,13 @@ import {
   type ContentStatKey,
   type ContentStatValue,
 } from "../shared/stats"
+import {
+  jobBonusKinds,
+  jobBonusTargets,
+  minimumBonusPercent,
+  type JobBonusKind,
+  type JobBonusTarget,
+} from "./jobBonuses"
 import { jobRepository } from "./jobRepository"
 import { JobVo, type JobDamageVo } from "./JobVo"
 
@@ -31,6 +38,7 @@ type JobFormValues = {
   startingHealthPoints: number | null
   startingManaPoints: number | null
   damage: JobDamageVo
+  bonuses: { target: JobBonusTarget; kind: JobBonusKind; value: number }[]
 }
 
 const blankJobValues: JobFormValues = {
@@ -53,6 +61,7 @@ const blankJobValues: JobFormValues = {
     magicMultiplier: 0,
     stability: 70,
   },
+  bonuses: [],
 }
 
 const jobToValues = (job: JobVo): JobFormValues => ({
@@ -70,6 +79,7 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   startingHealthPoints: job.startingHealthPoints,
   startingManaPoints: job.startingManaPoints,
   damage: { ...job.damage, weights: { ...job.damage.weights } },
+  bonuses: job.bonuses.map((bonus) => ({ ...bonus })),
 })
 
 // 起始 HP／SP 只有初階職業有，高階職業一律存 null
@@ -118,6 +128,80 @@ function StatRequirementList() {
             </Space>
           ))}
           <Button onClick={() => add({ stat: "Strength" })}>新增能力需求</Button>
+        </Form.Item>
+      )}
+    </Form.List>
+  )
+}
+
+// 規則同後端 JobBonus.FindProblem：值不能是 0、百分比不低於 -100、同一個對象只能一列；錯誤寫出第幾列
+function BonusList() {
+  return (
+    <Form.List name="bonuses">
+      {(rows, { add, remove }) => (
+        <Form.Item label="職業補正">
+          {rows.map((row, index) => (
+            <Space key={row.key} align="start" style={{ display: "flex", marginBottom: 8 }}>
+              <Form.Item
+                name={[row.name, "target"]}
+                style={{ marginBottom: 0 }}
+                rules={[
+                  ({ getFieldValue }) => ({
+                    validator: (_, target: JobBonusTarget) => {
+                      const earlier: JobFormValues["bonuses"] = getFieldValue("bonuses") ?? []
+                      return earlier.slice(0, index).some((bonus) => bonus?.target === target)
+                        ? Promise.reject(new Error(`第 ${index + 1} 列的對象重複`))
+                        : Promise.resolve()
+                    },
+                  }),
+                ]}
+              >
+                <Select
+                  aria-label={`補正對象 ${index + 1}`}
+                  options={[...jobBonusTargets]}
+                  style={{ width: 140 }}
+                />
+              </Form.Item>
+              <Form.Item name={[row.name, "kind"]} style={{ marginBottom: 0 }}>
+                <Select
+                  aria-label={`補正方式 ${index + 1}`}
+                  options={[...jobBonusKinds]}
+                  style={{ width: 100 }}
+                />
+              </Form.Item>
+              <Form.Item
+                name={[row.name, "value"]}
+                style={{ marginBottom: 0 }}
+                dependencies={[["bonuses", row.name, "kind"]]}
+                rules={[
+                  requiredNumber("補正值"),
+                  ({ getFieldValue }) => ({
+                    validator: (_, value: number | null) => {
+                      if (value === 0) {
+                        return Promise.reject(new Error(`第 ${index + 1} 列的值不能是 0`))
+                      }
+                      const kind: JobBonusKind = getFieldValue(["bonuses", row.name, "kind"])
+                      return kind === "Percent" && value !== null && value < minimumBonusPercent
+                        ? Promise.reject(
+                            new Error(`第 ${index + 1} 列的百分比不能低於 ${minimumBonusPercent}`),
+                          )
+                        : Promise.resolve()
+                    },
+                  }),
+                ]}
+              >
+                <InputNumber aria-label={`補正值 ${index + 1}`} precision={0} />
+              </Form.Item>
+              <Button
+                aria-label={`刪除補正 ${index + 1}`}
+                icon={<DeleteOutlined />}
+                onClick={() => remove(row.name)}
+              />
+            </Space>
+          ))}
+          <Button onClick={() => add({ target: "Strength", kind: "Percent", value: null })}>
+            新增補正
+          </Button>
         </Form.Item>
       )}
     </Form.List>
@@ -258,6 +342,7 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
       <StatRequirementList />
       <GrowthTable />
       <DamageSection />
+      <BonusList />
     </>
   )
 }

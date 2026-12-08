@@ -98,6 +98,13 @@ public static class ContentFileJson
 
     public static int[] FromRange(ContentRange range) => [range.Minimum, range.Maximum];
 
+    // 只認列舉的名稱（大小寫要一致），數字或別的寫法都拒絕
+    public static TEnum ToEnum<TEnum>(string name, string owner)
+        where TEnum : struct, Enum =>
+        Enum.GetNames<TEnum>().Contains(name)
+            ? Enum.Parse<TEnum>(name)
+            : throw new GameContentException($"{owner} 不是有效的值：{name}");
+
     public static ContentElement ToElement(int value, string owner) =>
         Enum.IsDefined((ContentElement)value)
             ? (ContentElement)value

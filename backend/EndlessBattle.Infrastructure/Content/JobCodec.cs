@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using EndlessBattle.Application.Admin.Content;
+using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Infrastructure.Content;
 
@@ -24,8 +25,6 @@ public sealed class JobCodec : IContentCodec<JobRecord>
                 "jobs", records.Select(record => ToEntry(record) with
                 {
                     Damage = DamageNode(record, existing.GetValueOrDefault(record.Id)?.Damage),
-                    // 補正還不能在後台編輯，沿用檔案原本的內容
-                    Bonuses = existing.GetValueOrDefault(record.Id)?.Bonuses?.DeepClone(),
                 })),
         };
     }
@@ -102,6 +101,14 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         StartingHealthPoints = entry.Start?.HealthPoints,
         StartingManaPoints = entry.Start?.ManaPoints,
         Damage = ToDamageRecord(entry.Damage),
+        Bonuses = (entry.Bonuses ?? [])
+            .Select((bonus, index) => new JobBonusRecord
+            {
+                Target = ContentFileJson.ToEnum<JobBonusTarget>(bonus.Target, $"職業 {entry.Id} 的補正第 {index + 1} 筆的 target"),
+                Kind = ContentFileJson.ToEnum<JobBonusKind>(bonus.Kind, $"職業 {entry.Id} 的補正第 {index + 1} 筆的 kind"),
+                Value = bonus.Value,
+            })
+            .ToList(),
     };
 
     private static JobEntry ToEntry(JobRecord record) => new()
@@ -128,6 +135,10 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         Start = record.StartingHealthPoints is { } health && record.StartingManaPoints is { } mana
             ? new StartEntry { HealthPoints = health, ManaPoints = mana }
             : null,
+        // 沒有補正就不寫，其他職業的行不變
+        Bonuses = record.Bonuses.Count == 0
+            ? null
+            : record.Bonuses.Select(bonus => new BonusEntry { Target = bonus.Target.ToString(), Kind = bonus.Kind.ToString(), Value = bonus.Value }).ToList(),
     };
 
     private static ContentRange ToRange(int[] range, string jobId) =>
@@ -163,7 +174,16 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         public JsonNode? Damage { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public JsonNode? Bonuses { get; init; }
+        public IReadOnlyList<BonusEntry>? Bonuses { get; init; }
+    }
+
+    private sealed record BonusEntry
+    {
+        public required string Target { get; init; }
+
+        public required string Kind { get; init; }
+
+        public required int Value { get; init; }
     }
 
     private sealed record StartEntry

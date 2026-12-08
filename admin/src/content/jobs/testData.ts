@@ -27,12 +27,20 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
     magicMultiplier: 0,
     stability: 75,
   },
+  bonuses: [],
   ...overrides,
 })
 
 export const jobs = [
   jobDto(),
-  jobDto({ id: "job-7", name: "術士" }),
+  jobDto({
+    id: "job-7",
+    name: "術士",
+    bonuses: [
+      { target: "Intelligence", kind: "Percent", value: 15 },
+      { target: "Spirit", kind: "Percent", value: -10 },
+    ],
+  }),
   jobDto({
     id: "job-10",
     name: "狂戰士",

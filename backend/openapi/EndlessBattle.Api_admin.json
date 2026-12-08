@@ -1924,6 +1924,50 @@
           }
         }
       },
+      "JobBonusKind": {
+        "enum": [
+          "Percent",
+          "Flat"
+        ]
+      },
+      "JobBonusRecord": {
+        "required": [
+          "target",
+          "kind",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/JobBonusTarget"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobBonusKind"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "JobBonusTarget": {
+        "enum": [
+          "Strength",
+          "Intelligence",
+          "Agility",
+          "Spirit",
+          "Hit",
+          "Evasion",
+          "PhysicalCritical",
+          "MagicCritical",
+          "PhysicalCriticalResistance",
+          "MagicCriticalResistance",
+          "MagicResistance",
+          "StatusResistance",
+          "PhysicalArmor",
+          "MagicArmor"
+        ]
+      },
       "JobDamageRecord": {
         "required": [
           "weights",
@@ -2019,7 +2063,8 @@
           "statRequirements",
           "mainStat",
           "growth",
-          "damage"
+          "damage",
+          "bonuses"
         ],
         "type": "object",
         "properties": {
@@ -2075,6 +2120,12 @@
           },
           "damage": {
             "$ref": "#/components/schemas/JobDamageRecord"
+          },
+          "bonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBonusRecord"
+            }
           }
         }
       },
