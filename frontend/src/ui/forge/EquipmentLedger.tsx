@@ -44,19 +44,24 @@ const Cell = ({
       type="button"
       className={`forge-cell${cell.dimmed ? " forge-cell--dimmed" : ""}${selected ? " forge-cell--selected" : ""}`}
       aria-label={cell.ariaLabel}
+      data-inactive={cell.inactive}
       aria-pressed={selected}
       onClick={onPick}
     >
       <ItemPicture item={cell.item} />
       {cell.refineLabel !== null && <span className="forge-cell__refine">{cell.refineLabel}</span>}
-      {cell.worn && <span className="forge-cell__worn">裝</span>}
       {cell.tag !== null && <span className="forge-cell__tag">{cell.tag}</span>}
       {holes}
     </button>
   </li>
 )
 
-// 精鍊、鑲嵌帳簿：書籤＝全部與各部位，格子一列 5 格（身上的在前）；點格子打開卡片
+const emptyText: Record<EquipmentLedgerId, string> = {
+  refine: "沒有可精鍊的裝備。",
+  socket: "沒有可鑲嵌的裝備。",
+}
+
+// 精鍊、鑲嵌帳簿：書籤＝全部與各部位，「裝備中」「背包」兩段、空的段不出，格子一列 5 格；點格子打開卡片
 export const EquipmentLedger = ({
   ledger,
   character,
@@ -74,7 +79,11 @@ export const EquipmentLedger = ({
   const cells = inventory === null ? [] : equipmentCells(inventory, ledger.id, bookmark.id)
   const picked =
     selected === null ? null : (cells.find((cell) => cell.item.inventoryId === selected) ?? null)
-  const { ref, hints, onScroll } = useScrollHints<HTMLUListElement>(
+  const sections = [
+    { name: "裝備中", cells: cells.filter((cell) => cell.worn) },
+    { name: "背包", cells: cells.filter((cell) => !cell.worn) },
+  ].filter((entry) => entry.cells.length > 0)
+  const { ref, hints, onScroll } = useScrollHints<HTMLDivElement>(
     `${bookmark.id}|${cells.length}|${picked === null}`,
   )
   const bookmarks: LedgerBookmark[] | null =
@@ -97,24 +106,35 @@ export const EquipmentLedger = ({
       onTurn={onTurn}
       onClose={onClose}
       list={
-        <ul
+        <div
           key={bookmark.id}
           ref={ref}
-          className="shop-menu__body forge-page__grid"
+          role="group"
+          className="shop-menu__body forge-page__sections"
           aria-label="裝備"
           onScroll={onScroll}
           {...hintAttributes(hints)}
         >
-          {cells.map((cell) => (
-            <Cell
-              key={cell.item.inventoryId}
-              cell={cell}
-              selected={picked?.item.inventoryId === cell.item.inventoryId}
-              holes={renderHoles?.(cell.item)}
-              onPick={() => onSelect(cell.item.inventoryId)}
-            />
+          {inventory !== null && sections.length === 0 && (
+            <p className="forge-page__empty">{emptyText[ledger.id]}</p>
+          )}
+          {sections.map((entry) => (
+            <section key={entry.name} className="forge-page__section">
+              <h4 className="forge-page__heading">{entry.name}</h4>
+              <ul className="forge-page__grid" aria-label={entry.name}>
+                {entry.cells.map((cell) => (
+                  <Cell
+                    key={cell.item.inventoryId}
+                    cell={cell}
+                    selected={picked?.item.inventoryId === cell.item.inventoryId}
+                    holes={renderHoles?.(cell.item)}
+                    onPick={() => onSelect(cell.item.inventoryId)}
+                  />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       }
       card={picked === null ? null : renderCard(picked.item)}
     />

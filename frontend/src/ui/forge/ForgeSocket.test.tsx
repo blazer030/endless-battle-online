@@ -62,7 +62,7 @@ const result = () => screen.getByRole("dialog")
 const rowValue = (label: string) =>
   within(result()).getByText(label).nextElementSibling?.textContent ?? null
 const cellLabels = () =>
-  within(screen.getByRole("list", { name: "裝備" }))
+  within(screen.getByRole("group", { name: "裝備" }))
     .getAllByRole("button")
     .map((cell) => cell.getAttribute("aria-label"))
 

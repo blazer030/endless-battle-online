@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { makeInventory } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { ForgeScreen, type ForgeScreenApi, type LedgerBookFactory } from "./ForgeScreen"
 import {
@@ -51,7 +52,8 @@ const smithSays = () => screen.queryByTestId("smith-line")?.textContent ?? null
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
 const page = (name = "精鍊") => screen.getByRole("region", { name })
 const tabs = () => within(screen.getByRole("tablist", { name: "分類" })).getAllByRole("tab")
-const cells = () => within(screen.getByRole("list", { name: "裝備" })).getAllByRole("button")
+const cells = () => within(screen.getByRole("group", { name: "裝備" })).getAllByRole("button")
+const section = (name: string) => screen.queryByRole("list", { name })
 
 // 規格 forge-screen「Ledger book」＋「Smith and ledger shelf」的台詞：開書「嗯，我瞧瞧。」，翻開後對話框收起
 test("ForgeLedger_OpeningSaysTheLineThenHidesTheBubble", async () => {
@@ -167,8 +169,8 @@ test("ForgeLedger_RefinePageLeavesOutAccessories", async () => {
   ])
 })
 
-// 身上的標「裝」、精鍊過的標「+N」；到上限的標「上限」
-test("ForgeLedger_CellsCarryTheWornBadgeAndTags", async () => {
+// 身上的放「裝備中」段、格子不加標記；精鍊過的標「+N」；到上限的標「上限」
+test("ForgeLedger_WornItemsSitInTheirOwnSection", async () => {
   await renderForge({
     api: createForgeApi({
       getInventory: vi
@@ -181,10 +183,75 @@ test("ForgeLedger_CellsCarryTheWornBadgeAndTags", async () => {
 
   click("精鍊")
 
-  const [sword, cap] = cells()
-  expect(within(sword).getByText("裝")).toBeInTheDocument()
+  const sword = within(section("裝備中")!).getByRole("button")
+  const cap = within(section("背包")!).getByRole("button")
+  expect(sword).toHaveTextContent(/^\+1$/)
   expect(within(sword).getByText("+1")).toBeInTheDocument()
   expect(within(cap).getByText("上限")).toBeInTheDocument()
+  expect(screen.getByRole("heading", { name: "裝備中" })).toBeInTheDocument()
+  expect(screen.getByRole("heading", { name: "背包" })).toBeInTheDocument()
+})
+
+// 規格「Only the worn section」：書籤篩掉背包的之後，空的段連小標都不出
+test("ForgeLedger_OnlyTheWornSection", async () => {
+  await renderForge({
+    api: createForgeApi({
+      getInventory: vi
+        .fn()
+        .mockResolvedValue(forgeInventoryWith({ worn: [leatherCap], bag: [ironSword] })),
+    }),
+  })
+  click("精鍊")
+
+  fireEvent.click(screen.getByRole("tab", { name: "頭部" }))
+
+  expect(within(section("裝備中")!).getByRole("button")).toHaveAccessibleName(/^皮帽/)
+  expect(section("背包")).toBeNull()
+  expect(screen.queryByRole("heading", { name: "背包" })).toBeNull()
+})
+
+// 規格「Only the bag section」
+test("ForgeLedger_OnlyTheBagSection", async () => {
+  await renderForge({
+    api: createForgeApi({
+      getInventory: vi.fn().mockResolvedValue(forgeInventoryWith({ bag: [ironSword] })),
+    }),
+  })
+
+  click("精鍊")
+
+  expect(within(section("背包")!).getByRole("button")).toHaveAccessibleName(/^鐵劍/)
+  expect(screen.queryByRole("heading", { name: "裝備中" })).toBeNull()
+})
+
+// 規格「Nothing to refine」：兩段都空寫一行字、不出小標
+test("ForgeLedger_NothingToRefine", async () => {
+  await renderForge({
+    api: createForgeApi({ getInventory: vi.fn().mockResolvedValue(forgeInventoryWith({})) }),
+  })
+
+  click("精鍊")
+
+  expect(page()).toHaveTextContent("沒有可精鍊的裝備。")
+  expect(screen.queryByRole("heading", { name: "裝備中" })).toBeNull()
+  expect(screen.queryByRole("heading", { name: "背包" })).toBeNull()
+})
+
+// 規格「Inactive worn item」：失效的那格標出來，照樣能打開精鍊卡
+test("ForgeLedger_InactiveWornItemIsMarkedAndStillOpens", async () => {
+  const inventory = makeInventory([], {
+    equipment: [{ slot: "Weapon", quantity: 1, item: ironSword, active: false }],
+  })
+  await renderForge({
+    api: createForgeApi({ getInventory: vi.fn().mockResolvedValue(inventory) }),
+  })
+  click("精鍊")
+
+  const sword = within(section("裝備中")!).getByRole("button")
+  expect(sword.dataset.inactive).toBe("true")
+  fireEvent.click(sword)
+
+  expect(screen.getByRole("group", { name: "精鍊卡" })).toHaveTextContent("鐵劍")
 })
 
 // 換書籤翻一頁，只列那一類
@@ -223,7 +290,7 @@ test("ForgeLedger_LeavingDisposesTheBook", async () => {
 test("ForgeLedger_GridShowsScrollHintsAtTheEdgesWithMore", async () => {
   await renderForge()
   click("精鍊")
-  const grid = screen.getByRole("list", { name: "裝備" })
+  const grid = screen.getByRole("group", { name: "裝備" })
 
   const scrollTo = (scrollTop: number) => {
     for (const [key, value] of Object.entries({ scrollTop, clientHeight: 300, scrollHeight: 600 }))

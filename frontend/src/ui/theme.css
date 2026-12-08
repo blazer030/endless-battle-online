@@ -462,8 +462,10 @@
   --forge-cell-selected-rgb: 176 106 16;
   --forge-refine-level: #9a3a10;
   --forge-refine-halo: #fff6e0;
-  --forge-worn-text: #fff0d8;
-  --forge-worn-light: #c23a30;
+  --forge-paper-glow: #fbf3e2;
+  --forge-paper-glow-rgb: 251 243 226;
+  --forge-inactive-tag: #ffe6d8;
+  --forge-inactive-tag-shadow-rgb: 60 10 4;
   --forge-big-rim: #a88a5a;
   --forge-big-dark-rgb: 220 190 140;
   --forge-next-level: #b06a10;

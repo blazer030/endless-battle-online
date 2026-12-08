@@ -92,6 +92,8 @@ export const equipmentBookmarks = (ledger: EquipmentLedger): EquipmentBookmark[]
 export type EquipmentCell = {
   readonly item: InventoryItem
   readonly worn: boolean
+  // 身上那件 active 為 false
+  readonly inactive: boolean
   readonly refineLabel: string | null
   readonly tag: string | null
   readonly dimmed: boolean
@@ -106,6 +108,9 @@ export const equipmentCells = (
 ): EquipmentCell[] => {
   const categories = new Set(ledgerCategories(ledger))
   const worn = new Set(inventory.equipment.map(({ item }) => item.inventoryId))
+  const inactive = new Set(
+    inventory.equipment.filter((entry) => !entry.active).map(({ item }) => item.inventoryId),
+  )
   return forgeTargets(inventory)
     .filter((item) => categories.has(item.category))
     .filter((item) => bookmark === "all" || item.category === bookmark)
@@ -118,6 +123,7 @@ export const equipmentCells = (
       return {
         item,
         worn: isWorn,
+        inactive: inactive.has(item.inventoryId),
         refineLabel,
         tag:
           ledger === "refine"
@@ -128,7 +134,12 @@ export const equipmentCells = (
               ? `${item.sockets.length}/${item.holes}`
               : "無孔",
         dimmed: ledger === "refine" ? atMax : item.holes === 0,
-        ariaLabel: [name, ...(isWorn ? ["裝備中"] : []), detail].join("，"),
+        ariaLabel: [
+          name,
+          ...(isWorn ? ["裝備中"] : []),
+          ...(inactive.has(item.inventoryId) ? ["失效"] : []),
+          detail,
+        ].join("，"),
       }
     })
 }
