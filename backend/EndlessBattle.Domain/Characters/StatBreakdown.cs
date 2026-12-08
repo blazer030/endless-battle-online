@@ -28,7 +28,7 @@ public sealed record StatBreakdown(IReadOnlyList<StatBreakdownValue> Values, Dam
             .ToList();
         var adjusted = new BaseStats(stats[0].Value, stats[1].Value, stats[2].Value, stats[3].Value);
 
-        var fromStats = BattleRatings.FromStats(adjusted, CombatWeights.Default);
+        var fromStats = BattleRatings.FromStats(adjusted, job.CombatWeights);
         var ratings = BattleRatings.Targets
             .Select(target => ToValue(target, BattleRatings.SourceOf(target), fromStats.Of(target), bonus.Ratings.Of(target), job, levelBonuses));
 

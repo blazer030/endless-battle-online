@@ -125,6 +125,18 @@ public class StatBreakdownTests
             },
             [new(JobBonusTarget.Intelligence, JobBonusKind.Flat, 20), new(JobBonusTarget.MagicResistance, JobBonusKind.Flat, 100)],
             new EquipmentBonus(StatBonus.Zero with { Intelligence = 9, MagicAttack = 25, MagicDefense = 14 })),
+        ["weighted"] = (
+            Fighter,
+            Warrior with
+            {
+                CombatWeights = CombatWeights.Default with
+                {
+                    Hit = new StatWeights(0.3, 0, 0.7, 0), MagicCritical = new StatWeights(0, 0.4, 0, 0.7), StatusResistance = new StatWeights(0, 0, 0, 1.15),
+                },
+                Bonuses = [new(JobBonusTarget.Hit, JobBonusKind.Percent, 10)],
+            },
+            [new(JobBonusTarget.Hit, JobBonusKind.Flat, 10)],
+            new EquipmentBonus(StatBonus.Zero with { Strength = 21, Hit = 40 })),
         ["floored"] = (
             Fighter,
             Warrior with { Bonuses = [new(JobBonusTarget.Agility, JobBonusKind.Percent, -10)] },

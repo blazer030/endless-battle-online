@@ -181,6 +181,26 @@ public class DerivedStatsTests
         Assert.Equal(25, combatant.Evasion);
     }
 
+    // 規格 combat-stat-weights Example「ratings with and without equipment」前兩列：命中權重 力量 0.3＋敏捷 0.7，
+    // 力量 79、敏捷 13、精神 13 → 命中 23.7＋9.1＝32.8 → 33；裝備物理暴擊 40、異常狀態抵抗 25 → 53 與 38
+    [Theory]
+    [InlineData(0, 0, 33, 13, 13, 13, 13, 13, 13, 13)]
+    [InlineData(40, 25, 33, 13, 53, 13, 13, 13, 13, 38)]
+    public void Ratings_UseTheJobsCombatWeights(
+        int equipmentCritical, int equipmentStatusResistance, int hit, int evasion, int physicalCritical, int physicalCriticalResistance,
+        int magicCritical, int magicCriticalResistance, int magicResistance, int statusResistance)
+    {
+        var job = TestJobs.Warrior with { CombatWeights = CombatWeights.Default with { Hit = new StatWeights(0.3, 0, 0.7, 0) } };
+        var character = Sample with { Base = new BaseStats(Strength: 79, Intelligence: 10, Agility: 13, Spirit: 13) };
+        var equipment = new EquipmentBonus(StatBonus.Zero with { PhysicalCritical = equipmentCritical, StatusResistance = equipmentStatusResistance });
+
+        var derived = DerivedStats.From(character, job, [], equipment);
+
+        Assert.Equal(
+            new BattleRatings(hit, evasion, physicalCritical, magicCritical, physicalCriticalResistance, magicCriticalResistance, magicResistance, statusResistance),
+            derived.Ratings);
+    }
+
     // 規格 Scenario「Armor without equipment」
     [Fact]
     public void Derived_ArmorIsZeroWithoutEquipment()
