@@ -74,8 +74,9 @@
 - [ ] 10.2 角色頁戰鬥數值 12 個數字（需求「Abilities page」；取代 7.1 的六格）：照 v113 §1：物理｜魔法對照表四列＋兩欄的四個單一值，全名，數字千分位、不出現百分比。先改 `AbilitiesPage` 的測試成規格的例子（3,460／2,560／3,420／2,585…）。驗收：測試綠，624 與 780 高各截一張圖對照 `CharacterFit` 的 `stats`、`statsMax`。 [after: 9.4]
 - [ ] 10.3 背包能力面板改成分頁「能力｜戰鬥」（需求「Stats panel and previews」；取代 7.2 的面板版面；v113 §2 方案二）：能力頁四項能力＋HP｜SP，戰鬥頁對照表四列＋四個單一值；進背包時是能力頁、開關詳情不重設；預覽時沒選的分頁有變動，名稱後面出 ▲／▼／▲▼。先寫 `StatsPanel_MarksAChangeOnTheOtherTab`（規格情境「A change on the other tab is marked」）與 rating preview 的例子。驗收：測試綠，624 與 780 高截圖對照 `BagFit` 的 `tabAbil`、`tabCmb`、`tabCmbMax`、`tabIdle`，並實機點一件會改變數值的裝備確認箭頭與分頁記號。 [after: 10.1]
 - [ ] 10.4 道具上的戰鬥值加成用名稱列出（需求「Rating bonuses on items are listed by name」）：背包詳情與鑲嵌列、商店菜單與購買卡、鐵舖清單與結果彈窗共用的加成文字加上八個名稱，排在其他加成後面，0 不列；背包詳情與商店購買卡的差值加千分位，背包詳情能力格的差值欄照 v113 §3。先寫 `敏捷 +2`、`異常狀態抵抗 +25` 的例子、「全為 0 時不多一行」與 `▲ 1,200`。驗收：測試綠；用後台草稿給一件測試道具加值，截圖對照 `BagFit` 的 `selGuardX` 與 `ShopFit` 的 `menuLong`、`buyLong`，確認最長的名稱排得下（確認後還原草稿）。 [after: 9.4]
+- [ ] 10.5 冒險頁跳字不加千分位（需求「Battle presentation」的「Damage colours」；取代 7.5 裡跳字用千分位的做法）：`DamageNumbers` 的傷害數字直接寫數字（1234），寵物的跳字一樣；HP／SP 條、戰報、護衛的「擋 N」不動。先改既有測試或補一條 `DamageNumbers_WriteDamageWithoutSeparators`（1234 → `1234`）。驗收：測試綠。 [after: 9.4]
 
 ## 11. 戰鬥值收尾
 
-- [ ] 11.1 `./scripts/check.sh` exit code 0；回報列出 9.1 改了刻度的測試、9.6 的結果，以及正式內容確實沒有任何戰鬥值的鍵（`grep -cE '"(physicalCritical|magicCritical|physicalCriticalResistance|magicCriticalResistance|magicResistance|statusResistance)"' backend/content/*.json` 都是 0）。 [after: 9.5, 9.6, 9.7, 10.2, 10.3, 10.4]
+- [ ] 11.1 `./scripts/check.sh` exit code 0；回報列出 9.1 改了刻度的測試、9.6 的結果，以及正式內容確實沒有任何戰鬥值的鍵（`grep -cE '"(physicalCritical|magicCritical|physicalCriticalResistance|magicCriticalResistance|magicResistance|statusResistance)"' backend/content/*.json` 都是 0）。 [after: 9.5, 9.6, 9.7, 10.2, 10.3, 10.4, 10.5]
 
