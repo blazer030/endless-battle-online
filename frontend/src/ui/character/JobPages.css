@@ -1085,7 +1085,7 @@
 
 .job-skill__level-line {
   display: grid;
-  grid-template-columns: 42px 1fr;
+  grid-template-columns: 36px 1fr;
   gap: 8px;
   padding: 6px 0;
   border-top: 1px dashed rgb(var(--job-rim-rgb) / 0.28);
