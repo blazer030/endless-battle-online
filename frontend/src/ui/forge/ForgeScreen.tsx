@@ -142,6 +142,13 @@ export const ForgeScreen = ({
     return { result, character }
   }
 
+  // 拆的是身上的裝備時，後端可能把目前 HP 壓到新上限：成功後重讀角色（讀不到留舊的）
+  const unsocketWorn = async (inventoryId: number, hole: number) => {
+    const result = await api.unsocket(inventoryId, hole)
+    void reloadCharacter(api, changeCharacter)
+    return result
+  }
+
   const changeCharacter = (character: CharacterVo) => {
     setLoad((current) =>
       current === null || current === "failed" ? current : { ...current, character },
@@ -398,7 +405,7 @@ export const ForgeScreen = ({
                   inventory={data.inventory}
                   worn={worn}
                   socket={api.socket}
-                  unsocket={api.unsocket}
+                  unsocket={worn ? unsocketWorn : api.unsocket}
                   drill={api.drill}
                   perform={perform}
                   onClose={() => setSelected(null)}

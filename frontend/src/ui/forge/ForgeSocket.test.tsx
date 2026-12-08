@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import { ForgeResultVo, UnsocketVo } from "../../game/forge"
 import type { InventoryItem, InventoryVo } from "../../game/inventory"
+import { makeCharacter } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { ForgeScreen, type ForgeScreenApi, type LedgerBookFactory } from "./ForgeScreen"
 import {
@@ -210,6 +211,38 @@ test("Unsocket_RecoveredStoneGoesBackToTheBag", async () => {
   expect(rowValue("回收")).toBe("回到背包")
   expect(rowValue("用掉")).toBe("分離魔石LV1")
   expect(within(result()).queryByRole("button", { name: /^再/ })).not.toBeInTheDocument()
+})
+
+// 規格 forge-screen：拆的是身上的裝備時，後端可能把目前 HP 壓到新上限，成功後重讀角色、城鎮 HP 條跟著換
+test("Unsocket_WornEquipmentReloadsTheCharacter", async () => {
+  const lowered = makeCharacter({ name: "收尾者", money: 52_300, healthPoints: 40 })
+  const getMyCharacter = vi.fn().mockResolvedValueOnce(smithy).mockResolvedValue(lowered)
+  const onCharacterChange = vi.fn()
+  render(
+    <StageContext value={{ height: 624, scale: 1 }}>
+      <ForgeScreen
+        api={withInventory(baseInventory(), {
+          getMyCharacter,
+          unsocket: vi.fn().mockResolvedValue(removed(true)),
+        })}
+        character={smithy}
+        onCharacterChange={onCharacterChange}
+        onBack={vi.fn()}
+        createLedgerBook={noAnimation}
+      />
+    </StageContext>,
+  )
+  await flush()
+  fireEvent.click(screen.getByRole("button", { name: "鑲嵌" }))
+  fireEvent.click(screen.getByRole("button", { name: "鑲嵌" }))
+  openStaff()
+
+  fireEvent.click(inCard("孔 1 傷害魔石"))
+  fireEvent.click(inCard("拆下魔石"))
+  await settle()
+
+  expect(getMyCharacter).toHaveBeenCalledTimes(2)
+  expect(onCharacterChange).toHaveBeenLastCalledWith(lowered)
 })
 
 test("Unsocket_LostStoneSaysItBroke", async () => {
