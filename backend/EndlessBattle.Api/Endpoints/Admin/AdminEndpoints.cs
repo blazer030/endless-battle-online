@@ -18,6 +18,7 @@ public static class AdminEndpoints
         admin.MapAdminContentEndpoints();
         admin.MapAdminDraftEndpoints();
         admin.MapAdminReportEndpoints();
+        admin.MapAdminBalanceEndpoints();
 
         return app;
     }

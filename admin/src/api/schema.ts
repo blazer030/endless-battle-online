@@ -1241,6 +1241,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/balance/job-abilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    strength?: number;
+                    intelligence?: number;
+                    agility?: number;
+                    spirit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobAbilitiesResponse"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentFieldError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1296,6 +1345,30 @@ export interface components {
         ContentSkillSlotType: "Active" | "Passive";
         /** @enum {unknown} */
         ContentStat: "Strength" | "Intelligence" | "Agility" | "Spirit";
+        DamageBreakdownResponse: {
+            terms: components["schemas"]["DamageTermResponse"][];
+            /** Format: double */
+            baseDamage: number;
+            /** Format: double */
+            multiplier: number;
+            /** Format: int32 */
+            equipmentAttack: number;
+            /** Format: int32 */
+            maximum: number;
+            /** Format: int32 */
+            stability: number;
+            /** Format: int32 */
+            minimum: number;
+        };
+        DamageTermResponse: {
+            stat: string;
+            /** Format: int32 */
+            value: number;
+            /** Format: double */
+            weight: number;
+            /** Format: double */
+            product: number;
+        };
         DraftStatus: {
             exists: boolean;
             valid: boolean;
@@ -1432,6 +1505,43 @@ export interface components {
             level: number;
             /** Format: int32 */
             activationRate: number;
+        };
+        JobAbilitiesResponse: {
+            jobId: string;
+            name: string;
+            /** Format: int32 */
+            tier: number;
+            /** Format: int32 */
+            physicalDamage: number;
+            /** Format: int32 */
+            magicDamage: number;
+            /** Format: int32 */
+            stability: number;
+            /** Format: int32 */
+            hit: number;
+            /** Format: int32 */
+            evasion: number;
+            /** Format: int32 */
+            physicalCritical: number;
+            /** Format: int32 */
+            magicCritical: number;
+            /** Format: int32 */
+            physicalCriticalResistance: number;
+            /** Format: int32 */
+            magicCriticalResistance: number;
+            /** Format: int32 */
+            magicResistance: number;
+            /** Format: int32 */
+            statusResistance: number;
+            /** Format: int32 */
+            physicalArmor: number;
+            /** Format: int32 */
+            magicArmor: number;
+            /** Format: int32 */
+            physicalCriticalDamage: number;
+            /** Format: int32 */
+            magicCriticalDamage: number;
+            breakdown: components["schemas"]["StatBreakdownResponse"];
         };
         /** @enum {unknown} */
         JobBonusKind: "Percent" | "Flat";
@@ -1848,6 +1958,32 @@ export interface components {
         SkillTarget: "Caster" | "Opponent";
         /** @enum {unknown} */
         SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd";
+        StatBreakdownResponse: {
+            values: components["schemas"]["StatBreakdownValueResponse"][];
+            physicalDamage: null | components["schemas"]["DamageBreakdownResponse"];
+            magicDamage: null | components["schemas"]["DamageBreakdownResponse"];
+        };
+        StatBreakdownValueResponse: {
+            target: components["schemas"]["JobBonusTarget"];
+            terms: components["schemas"]["DamageTermResponse"][];
+            /** Format: int32 */
+            base: number;
+            /** Format: int32 */
+            equipment: number;
+            /** Format: int32 */
+            jobFlat: number;
+            /** Format: int32 */
+            proficiencyFlat: number;
+            /** Format: int32 */
+            subtotal: number;
+            /** Format: int32 */
+            jobPercent: number;
+            /** Format: int32 */
+            proficiencyPercent: number;
+            /** Format: int32 */
+            value: number;
+            floored: boolean;
+        };
     };
     responses: never;
     parameters: never;

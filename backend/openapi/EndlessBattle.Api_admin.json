@@ -1096,6 +1096,72 @@
           }
         }
       }
+    },
+    "/admin/balance/job-abilities": {
+      "get": {
+        "tags": [
+          "Admin Balance"
+        ],
+        "parameters": [
+          {
+            "name": "strength",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "intelligence",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "agility",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "spirit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobAbilitiesResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentFieldError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1295,6 +1361,76 @@
           "Agility",
           "Spirit"
         ]
+      },
+      "DamageBreakdownResponse": {
+        "required": [
+          "terms",
+          "baseDamage",
+          "multiplier",
+          "equipmentAttack",
+          "maximum",
+          "stability",
+          "minimum"
+        ],
+        "type": "object",
+        "properties": {
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageTermResponse"
+            }
+          },
+          "baseDamage": {
+            "type": "number",
+            "format": "double"
+          },
+          "multiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "equipmentAttack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximum": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stability": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimum": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DamageTermResponse": {
+        "required": [
+          "stat",
+          "value",
+          "weight",
+          "product"
+        ],
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weight": {
+            "type": "number",
+            "format": "double"
+          },
+          "product": {
+            "type": "number",
+            "format": "double"
+          }
+        }
       },
       "DraftStatus": {
         "required": [
@@ -1921,6 +2057,105 @@
           "activationRate": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "JobAbilitiesResponse": {
+        "required": [
+          "jobId",
+          "name",
+          "tier",
+          "physicalDamage",
+          "magicDamage",
+          "stability",
+          "hit",
+          "evasion",
+          "physicalCritical",
+          "magicCritical",
+          "physicalCriticalResistance",
+          "magicCriticalResistance",
+          "magicResistance",
+          "statusResistance",
+          "physicalArmor",
+          "magicArmor",
+          "physicalCriticalDamage",
+          "magicCriticalDamage",
+          "breakdown"
+        ],
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalDamage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicDamage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stability": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "evasion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "statusResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalArmor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicArmor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCriticalDamage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCriticalDamage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/StatBreakdownResponse"
           }
         }
       },
@@ -3483,6 +3718,104 @@
           "AfterHit",
           "RoundEnd"
         ]
+      },
+      "StatBreakdownResponse": {
+        "required": [
+          "values",
+          "physicalDamage",
+          "magicDamage"
+        ],
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatBreakdownValueResponse"
+            }
+          },
+          "physicalDamage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DamageBreakdownResponse"
+              }
+            ]
+          },
+          "magicDamage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DamageBreakdownResponse"
+              }
+            ]
+          }
+        }
+      },
+      "StatBreakdownValueResponse": {
+        "required": [
+          "target",
+          "terms",
+          "base",
+          "equipment",
+          "jobFlat",
+          "proficiencyFlat",
+          "subtotal",
+          "jobPercent",
+          "proficiencyPercent",
+          "value",
+          "floored"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/JobBonusTarget"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageTermResponse"
+            }
+          },
+          "base": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "equipment": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "jobFlat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proficiencyFlat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subtotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "jobPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proficiencyPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "floored": {
+            "type": "boolean"
+          }
+        }
       }
     }
   },
@@ -3495,6 +3828,9 @@
     },
     {
       "name": "Admin Reports"
+    },
+    {
+      "name": "Admin Balance"
     }
   ]
 }
