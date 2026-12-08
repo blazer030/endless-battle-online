@@ -317,7 +317,7 @@ public sealed class InventoryService(
                 pair.Key == EquipmentSlot.Supply ? state.Loadout.SupplyQuantity : 1,
                 !inactive.Contains(pair.Key)))
             .ToList();
-        return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, job, levelBonuses, state.Loadout, content.GetItem), job.Damage, job.Bonuses, levelBonuses);
+        return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, job, levelBonuses, state.Loadout, content.GetItem), job.Damage, job.CombatWeights, job.Bonuses, levelBonuses);
     }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>

@@ -232,7 +232,11 @@ export const InventoryConverter = {
       equipment: parseArray(dto.equipment, `${path}.equipment`, toEquippedItem),
       bonus: toStatBonus(dto.bonus, `${path}.bonus`),
       jobDamage: toJobDamage(dto.jobDamage, `${path}.jobDamage`),
-      ratingPerStat: parseNumber(dto.ratingPerStat, `${path}.ratingPerStat`),
+      // 過渡：後端改回 combatWeights、不再有 ratingPerStat，沒有時當 1（戰鬥值已經沒有係數）；背包改照權重算時整段移除
+      ratingPerStat:
+        dto.ratingPerStat === undefined
+          ? 1
+          : parseNumber(dto.ratingPerStat, `${path}.ratingPerStat`),
       jobBonuses: parseArray(dto.jobBonuses, `${path}.jobBonuses`, toJobBonus),
       proficiencyLevelBonuses: parseArray(
         dto.proficiencyLevelBonuses,

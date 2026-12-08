@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Domain.Items;
@@ -330,7 +331,33 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(50, stats.GetProperty("physicalCritical").GetInt32());
         var worn = Assert.Single(inventory.GetProperty("equipment").EnumerateArray()).GetProperty("item");
         Assert.Equal(40, worn.GetProperty("bonus").GetProperty("physicalCritical").GetInt32());
-        Assert.Equal(1, inventory.GetProperty("ratingPerStat").GetInt32());
+    }
+
+    // 規格 combat-stat-weights Scenario「The inventory carries the current job's weights」：十個鍵、每個都有四個能力，沒用的是 0；沒有 ratingPerStat
+    [Fact]
+    public async Task Inventory_CarriesCombatWeights_NotRatingPerStat()
+    {
+        using var directories = new AdminContentDirectories();
+        WarriorHitWeights.Apply(directories);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(directories.Configure(factory));
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        var weights = inventory.GetProperty("combatWeights");
+        Assert.Equal(
+            [
+                "hit", "evasion", "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance", "magicResistance",
+                "statusResistance", "physicalArmor", "magicArmor",
+            ],
+            weights.EnumerateObject().Select(weight => weight.Name));
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"strength":0.3,"intelligence":0,"agility":0.7,"spirit":0}"""),
+            JsonNode.Parse(weights.GetProperty("hit").GetRawText())));
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"strength":0.2,"intelligence":0,"agility":0,"spirit":0}"""),
+            JsonNode.Parse(weights.GetProperty("physicalArmor").GetRawText())));
+        Assert.False(inventory.TryGetProperty("ratingPerStat", out _));
     }
 
     // 規格 Scenario「Inventory carries the job's damage settings」：測試戰士權重 力量 1.2＋敏捷 0.4，沒寫的權重是 0；不帶穩定度

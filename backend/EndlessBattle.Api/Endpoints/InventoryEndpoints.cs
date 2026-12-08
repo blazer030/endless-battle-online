@@ -72,8 +72,7 @@ public static class InventoryEndpoints
         view.Equipped.Select(equipped => new EquippedItemResponse(equipped.Slot, equipped.Quantity, ToItem(equipped.Item), equipped.Active)).ToList(),
         StatBonusResponse.From(view.Bonus.Total),
         JobDamageResponse.From(view.JobDamage),
-        // 戰鬥值已經沒有係數；欄位留到 combatWeights 上線時移除
-        1,
+        CombatWeightsResponse.From(view.CombatWeights),
         JobBonusResponse.From(view.JobBonuses),
         JobBonusResponse.From(view.LevelBonuses));
 

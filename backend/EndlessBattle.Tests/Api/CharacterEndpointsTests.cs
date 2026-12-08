@@ -125,12 +125,15 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((170, 130), (stats.GetProperty("physicalCriticalDamage").GetInt32(), stats.GetProperty("magicCriticalDamage").GetInt32()));
     }
 
-    // 規格 Example「new 戰士」：22／0，基本護甲 3／1（力量 15 × 0.2、精神 10 × 0.1），八個戰鬥值都是 10
+    // 規格 combat-formulas Example「a new character」：22／0，基本護甲 3／1（力量 15 × 0.2、精神 10 × 0.1），
+    // 命中 15 × 0.3＋10 × 0.7＝11.5 → 12，其他七個戰鬥值都是 10
     [Fact]
     public async Task GetCharacter_NewWarriorHasTheNewBattleValues()
     {
+        using var directories = new AdminContentDirectories();
+        WarriorHitWeights.Apply(directories);
         await using var factory = new EndlessBattleApiFactory(database);
-        var client = await factory.CreateAuthenticatedClientAsync();
+        var client = await directories.Configure(factory).CreateAuthenticatedClientAsync();
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("戰士")))).EnsureSuccessStatusCode();
 
         var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
@@ -139,8 +142,9 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             (22, 0, 3, 1),
             (stats.GetProperty("physicalDamage").GetInt32(), stats.GetProperty("magicDamage").GetInt32(), stats.GetProperty("physicalArmor").GetInt32(),
                 stats.GetProperty("magicArmor").GetInt32()));
+        Assert.Equal(12, stats.GetProperty("hit").GetInt32());
         Assert.All(
-            new[] { "hit", "evasion", "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance" },
+            new[] { "evasion", "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance" },
             name => Assert.Equal(10, stats.GetProperty(name).GetInt32()));
         Assert.DoesNotContain(new[] { "attack", "magicAttack", "defense", "magicDefense" }, name => stats.TryGetProperty(name, out _));
     }

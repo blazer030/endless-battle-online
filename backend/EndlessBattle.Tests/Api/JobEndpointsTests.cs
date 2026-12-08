@@ -47,6 +47,19 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(Find("warrior").GetProperty("eligible").GetBoolean());
     }
 
+    // 規格 combat-stat-weights「The inventory reports the current job's combat weights」：職業清單不帶權重與暴擊傷害，遊戲不顯示
+    [Fact]
+    public async Task Jobs_DoNotCarryCombatWeights()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var jobs = (await client.GetFromJsonAsync<JsonElement>("/api/jobs", CancellationToken)).EnumerateArray().ToList();
+
+        Assert.NotEmpty(jobs);
+        Assert.All(jobs, job => Assert.All(["combatWeights", "criticalDamage"], name => Assert.False(job.TryGetProperty(name, out _), name)));
+    }
+
     // 規格「A job reports which conditions are met」：舊欄位（解鎖等級、需要的熟練度、兩個達成旗標、百分比）都拿掉了
     [Fact]
     public async Task Jobs_HaveNoRemovedFields()

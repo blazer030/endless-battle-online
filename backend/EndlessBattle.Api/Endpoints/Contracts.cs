@@ -425,14 +425,14 @@ public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
 
 // 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量。
-// RatingPerStat 固定是 1（戰鬥值已經沒有係數）、JobBonuses 是目前職業的補正、ProficiencyLevelBonuses 是所有職業已達到的熟練度獎勵，
+// CombatWeights 是目前職業的戰鬥能力權重（背包照同一套算法預覽）、JobBonuses 是目前職業的補正、ProficiencyLevelBonuses 是所有職業已達到的熟練度獎勵，
 // 給背包預覽換裝後的值與需求；Bonus 只算有效的裝備
 public sealed record InventoryResponse(
     IReadOnlyList<BagCategoryResponse> Bag,
     IReadOnlyList<EquippedItemResponse> Equipment,
     StatBonusResponse Bonus,
     JobDamageResponse JobDamage,
-    int RatingPerStat,
+    CombatWeightsResponse CombatWeights,
     IReadOnlyList<JobBonusResponse> JobBonuses,
     IReadOnlyList<JobBonusResponse> ProficiencyLevelBonuses);
 
@@ -446,6 +446,38 @@ public sealed record JobDamageResponse(DamageWeightsResponse Weights, double Phy
 }
 
 public sealed record DamageWeightsResponse(double Strength, double Intelligence, double Agility, double Spirit);
+
+// 四項能力各自的權重，職業沒用的能力是 0
+public sealed record StatWeightsResponse(double Strength, double Intelligence, double Agility, double Spirit)
+{
+    public static StatWeightsResponse From(StatWeights weights) => new(weights.Strength, weights.Intelligence, weights.Agility, weights.Spirit);
+}
+
+// 職業的戰鬥能力權重：八個戰鬥值與兩種護甲，順序同內容檔
+public sealed record CombatWeightsResponse(
+    StatWeightsResponse Hit,
+    StatWeightsResponse Evasion,
+    StatWeightsResponse PhysicalCritical,
+    StatWeightsResponse MagicCritical,
+    StatWeightsResponse PhysicalCriticalResistance,
+    StatWeightsResponse MagicCriticalResistance,
+    StatWeightsResponse MagicResistance,
+    StatWeightsResponse StatusResistance,
+    StatWeightsResponse PhysicalArmor,
+    StatWeightsResponse MagicArmor)
+{
+    public static CombatWeightsResponse From(CombatWeights weights) => new(
+        StatWeightsResponse.From(weights.Hit),
+        StatWeightsResponse.From(weights.Evasion),
+        StatWeightsResponse.From(weights.PhysicalCritical),
+        StatWeightsResponse.From(weights.MagicCritical),
+        StatWeightsResponse.From(weights.PhysicalCriticalResistance),
+        StatWeightsResponse.From(weights.MagicCriticalResistance),
+        StatWeightsResponse.From(weights.MagicResistance),
+        StatWeightsResponse.From(weights.StatusResistance),
+        StatWeightsResponse.From(weights.PhysicalArmor),
+        StatWeightsResponse.From(weights.MagicArmor));
+}
 
 public sealed record BagCategoryResponse(ItemCategory Category, int Capacity, IReadOnlyList<InventoryItemResponse> Items);
 

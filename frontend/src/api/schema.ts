@@ -2503,6 +2503,18 @@ export interface components {
         };
         /** @enum {unknown} */
         CombatSide: "Player" | "Monster";
+        CombatWeightsResponse: {
+            hit: components["schemas"]["StatWeightsResponse"];
+            evasion: components["schemas"]["StatWeightsResponse"];
+            physicalCritical: components["schemas"]["StatWeightsResponse"];
+            magicCritical: components["schemas"]["StatWeightsResponse"];
+            physicalCriticalResistance: components["schemas"]["StatWeightsResponse"];
+            magicCriticalResistance: components["schemas"]["StatWeightsResponse"];
+            magicResistance: components["schemas"]["StatWeightsResponse"];
+            statusResistance: components["schemas"]["StatWeightsResponse"];
+            physicalArmor: components["schemas"]["StatWeightsResponse"];
+            magicArmor: components["schemas"]["StatWeightsResponse"];
+        };
         /** @enum {unknown} */
         ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ProficiencyBook" | "ExperienceCapsule" | "Elixir";
         CreateCharacterRequest: {
@@ -2777,8 +2789,7 @@ export interface components {
             equipment: components["schemas"]["EquippedItemResponse"][];
             bonus: components["schemas"]["StatBonusResponse"];
             jobDamage: components["schemas"]["JobDamageResponse"];
-            /** Format: int32 */
-            ratingPerStat: number;
+            combatWeights: components["schemas"]["CombatWeightsResponse"];
             jobBonuses: components["schemas"]["JobBonusResponse"][];
             proficiencyLevelBonuses: components["schemas"]["JobBonusResponse"][];
         };
@@ -3621,6 +3632,16 @@ export interface components {
             physicalCriticalDamage: number;
             /** Format: int32 */
             magicCriticalDamage: number;
+        };
+        StatWeightsResponse: {
+            /** Format: double */
+            strength: number;
+            /** Format: double */
+            intelligence: number;
+            /** Format: double */
+            agility: number;
+            /** Format: double */
+            spirit: number;
         };
         StrikePartResponse: {
             kind: components["schemas"]["AttackKind"];

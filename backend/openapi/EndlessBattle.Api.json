@@ -2791,6 +2791,53 @@
           "Monster"
         ]
       },
+      "CombatWeightsResponse": {
+        "required": [
+          "hit",
+          "evasion",
+          "physicalCritical",
+          "magicCritical",
+          "physicalCriticalResistance",
+          "magicCriticalResistance",
+          "magicResistance",
+          "statusResistance",
+          "physicalArmor",
+          "magicArmor"
+        ],
+        "type": "object",
+        "properties": {
+          "hit": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "evasion": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "physicalCritical": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "magicCritical": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "physicalCriticalResistance": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "magicCriticalResistance": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "magicResistance": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "statusResistance": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "physicalArmor": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          },
+          "magicArmor": {
+            "$ref": "#/components/schemas/StatWeightsResponse"
+          }
+        }
+      },
       "ConsumableKind": {
         "enum": [
           "None",
@@ -3796,7 +3843,7 @@
           "equipment",
           "bonus",
           "jobDamage",
-          "ratingPerStat",
+          "combatWeights",
           "jobBonuses",
           "proficiencyLevelBonuses"
         ],
@@ -3820,9 +3867,8 @@
           "jobDamage": {
             "$ref": "#/components/schemas/JobDamageResponse"
           },
-          "ratingPerStat": {
-            "type": "integer",
-            "format": "int32"
+          "combatWeights": {
+            "$ref": "#/components/schemas/CombatWeightsResponse"
           },
           "jobBonuses": {
             "type": "array",
@@ -6982,6 +7028,33 @@
           "magicCriticalDamage": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "StatWeightsResponse": {
+        "required": [
+          "strength",
+          "intelligence",
+          "agility",
+          "spirit"
+        ],
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "number",
+            "format": "double"
+          },
+          "intelligence": {
+            "type": "number",
+            "format": "double"
+          },
+          "agility": {
+            "type": "number",
+            "format": "double"
+          },
+          "spirit": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
