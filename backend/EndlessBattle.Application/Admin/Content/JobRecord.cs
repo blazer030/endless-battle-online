@@ -38,6 +38,12 @@ public sealed record JobRecord : IContentRecord
 
     public required JobDamageRecord Damage { get; init; }
 
+    // 戰鬥能力權重（規格 combat-stat-weights）：十個鍵各四項能力的權重，沒有權重的能力是 0
+    public required JobCombatWeightsRecord CombatWeights { get; init; }
+
+    // 暴擊傷害（整數百分比，100～300）
+    public required JobCriticalDamageRecord CriticalDamage { get; init; }
+
     // 職業補正；沒有補正是空清單
     public required IReadOnlyList<JobBonusRecord> Bonuses { get; init; }
 
@@ -106,4 +112,57 @@ public sealed record JobGrowthRecord
     public required ContentRange MaxHealthPoints { get; init; }
 
     public required ContentRange MaxManaPoints { get; init; }
+}
+
+// 欄位順序同內容檔的鍵（CombatWeights.Keys）
+public sealed record JobCombatWeightsRecord
+{
+    public required JobStatWeightsRecord Hit { get; init; }
+
+    public required JobStatWeightsRecord Evasion { get; init; }
+
+    public required JobStatWeightsRecord PhysicalCritical { get; init; }
+
+    public required JobStatWeightsRecord MagicCritical { get; init; }
+
+    public required JobStatWeightsRecord PhysicalCriticalResistance { get; init; }
+
+    public required JobStatWeightsRecord MagicCriticalResistance { get; init; }
+
+    public required JobStatWeightsRecord MagicResistance { get; init; }
+
+    public required JobStatWeightsRecord StatusResistance { get; init; }
+
+    public required JobStatWeightsRecord PhysicalArmor { get; init; }
+
+    public required JobStatWeightsRecord MagicArmor { get; init; }
+
+    // 內容檔的鍵 → 權重，照 CombatWeights.Keys 的順序
+    public IReadOnlyList<(string Key, JobStatWeightsRecord Weights)> ByKey() =>
+    [
+        ("hit", Hit), ("evasion", Evasion), ("physicalCritical", PhysicalCritical), ("magicCritical", MagicCritical),
+        ("physicalCriticalResistance", PhysicalCriticalResistance), ("magicCriticalResistance", MagicCriticalResistance),
+        ("magicResistance", MagicResistance), ("statusResistance", StatusResistance), ("physicalArmor", PhysicalArmor), ("magicArmor", MagicArmor),
+    ];
+}
+
+// 沒有權重的能力是 0
+public sealed record JobStatWeightsRecord
+{
+    public required double Strength { get; init; }
+
+    public required double Intelligence { get; init; }
+
+    public required double Agility { get; init; }
+
+    public required double Spirit { get; init; }
+
+    public StatWeights ToStatWeights() => new(Strength, Intelligence, Agility, Spirit);
+}
+
+public sealed record JobCriticalDamageRecord
+{
+    public required int Physical { get; init; }
+
+    public required int Magic { get; init; }
 }

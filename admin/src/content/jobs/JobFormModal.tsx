@@ -22,6 +22,12 @@ import {
   type JobBonusTarget,
 } from "./jobBonuses"
 import { jobRepository } from "./jobRepository"
+import {
+  newJobCombatWeights,
+  newJobCriticalDamage,
+  type JobCombatWeightsVo,
+  type JobCriticalDamageVo,
+} from "./jobCombatWeights"
 import { JobVo, type JobDamageVo } from "./JobVo"
 
 type JobFormValues = {
@@ -44,6 +50,8 @@ type JobFormValues = {
   startingHealthPoints: number | null
   startingManaPoints: number | null
   damage: JobDamageVo
+  combatWeights: JobCombatWeightsVo
+  criticalDamage: JobCriticalDamageVo
   bonuses: { target: JobBonusTarget; kind: JobBonusKind; value: number }[]
 }
 
@@ -73,6 +81,8 @@ const blankJobValues: JobFormValues = {
     magicMultiplier: 0,
     stability: 70,
   },
+  combatWeights: newJobCombatWeights,
+  criticalDamage: newJobCriticalDamage,
   bonuses: [],
 }
 
@@ -93,6 +103,8 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   startingHealthPoints: job.startingHealthPoints,
   startingManaPoints: job.startingManaPoints,
   damage: { ...job.damage, weights: { ...job.damage.weights } },
+  combatWeights: job.combatWeights,
+  criticalDamage: job.criticalDamage,
   bonuses: job.bonuses.map((bonus) => ({ ...bonus })),
 })
 

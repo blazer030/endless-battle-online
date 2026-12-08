@@ -23,8 +23,8 @@
 
 ## 4. 後台與工具
 
-- [ ] 4.1 [after: 1.7] 職業草稿讀寫 `combatWeights`（規格 content-draft「Job records carry combat weights」）：先寫 admin API 測試 `AdminJobEndpointsTests.Save_ValidCombatWeights_WritesOnlyNonZero` 與 `Save_InvalidCombatWeights_IsRejected`、`Save_CriticalDamageOutOfRange_IsRejected`（錯誤只回代碼，新代碼加在 `ErrorCodes`），再改草稿服務；重新產生 admin 的 OpenAPI 與 `admin/src/api/schema.ts`。
-- [ ] 4.2 [after: 4.1] 職業表單編輯權重（規格 admin-console「The job form edits combat weights」）：先寫 `JobListPage.test.tsx` 的兩條（改命中權重後送出的 payload、新職業沒填物理護甲被拒並顯示錯誤），再做表單區塊（十列 × 四個數字輸入，護甲不能用的欄位停用；兩個暴擊傷害輸入；補正與獎勵的目標多兩個暴擊傷害、選了就固定為固定值）；`JobConverter`、`saveError` 補新代碼的文字。
+- [x] 4.1 [after: 1.7] 職業草稿讀寫 `combatWeights`（規格 content-draft「Job records carry combat weights」）：先寫 admin API 測試 `AdminJobEndpointsTests.Save_ValidCombatWeights_WritesOnlyNonZero` 與 `Save_InvalidCombatWeights_IsRejected`、`Save_CriticalDamageOutOfRange_IsRejected`（錯誤沿用後台現有的 `{field, message}`：`field` 指到出錯的欄位，例如 `combatWeights.physicalArmor.spirit`、`criticalDamage.physical`，不加代碼），再改草稿服務；重新產生 admin 的 OpenAPI 與 `admin/src/api/schema.ts`。
+- [ ] 4.2 [after: 4.1] 職業表單編輯權重（規格 admin-console「The job form edits combat weights」）：先寫 `JobListPage.test.tsx` 的兩條（改命中權重後送出的 payload、新職業沒填物理護甲被拒並顯示錯誤），再做表單區塊（十列 × 四個數字輸入，護甲不能用的欄位停用；兩個暴擊傷害輸入；補正與獎勵的目標多兩個暴擊傷害、選了就固定為固定值）；`JobConverter`、`saveError` 照現有做法顯示後端回的 `field` 與 `message`，不用補代碼文字。
 - [x] 4.3 [after: 1.7] `tools/content-sheet` 匯出與匯入 `combatWeights` 與 `criticalDamage`：先寫 `tables.test.ts` 的往返測試（匯出後匯入，`jobs.json` 逐字相同），再補欄位定義。驗證：`cd tools/content-sheet && pnpm check`。
 - [x] 4.4 [after: 1.7] 職業能力對照 API（規格 balance-report「Job abilities comparison」）：先寫 Application 測試 `JobAbilitiesServiceTests.SameStats_UnderTwoJobs`（規格例子：A 480／75／300／60、B 510／65／330／40；回應帶暴擊傷害與 `breakdown`，A 的命中帳目是力量 300 × 0.3 與敏捷 300 × 0.7）與 admin API 測試 `AdminBalanceEndpointsTests.JobAbilities_*`（正常、缺參數、超出範圍），計算放 Application 並呼叫 `DerivedStats`，endpoint 放 `Endpoints/Admin/`。
 - [x] 4.5 [after: 4.4] 平衡報告頁的「職業能力對照」區塊：先寫頁面測試（四個輸入預設 100、改力量後以新參數重新請求、表格每個職業一列、展開一列看到該職業的帳目行），再做區塊；現有報告區塊不動。

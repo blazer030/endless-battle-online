@@ -130,7 +130,7 @@ Claude 擬的，使用者看過方向、數字可以改。沒列的戰鬥值都�
   - 技能 `StatChange.stat`：移除 `Agility`、`Spirit`，新增八個 `…Rating`。
   - `GET /api/characters/me/stat-breakdown`：`values[].terms`（`stat` 小寫能力名、`value`、`weight`、`product`），`fromStat` 移除。
   - `GET /admin/balance/job-abilities?strength=&intelligence=&agility=&spirit=`：每個職業一筆 `{jobId, name, tier, physicalDamage, magicDamage, stability, hit, evasion, physicalCritical, magicCritical, physicalCriticalResistance, magicCriticalResistance, magicResistance, statusResistance, physicalArmor, magicArmor, physicalCriticalDamage, magicCriticalDamage, breakdown}`；不打的傷害回 0。
-- **失敗**：內容不合檢查時載入失敗、後台存檔回既有的內容錯誤格式（只回代碼，新代碼集中在 `ErrorCodes`）；對照表參數超出範圍回輸入驗證錯誤。
+- **失敗**：內容不合檢查時載入失敗、後台存檔回既有的內容錯誤格式（`{field, message}`，`field` 指到出錯的欄位；後台錯誤改用代碼不在這次範圍）；對照表參數超出範圍回輸入驗證錯誤。
 - **驗收**：規格每個 Scenario 有對應測試；`Breakdown_ValuesMatchDerivedStats` 仍通過（明細與角色數值同源）；一條測試證明「雙方都用預設權重時，機率與改版前用 ×10 算的相同」；`./scripts/check.sh` exit 0；實機看角色頁、明細頁、背包預覽數字一致。
 - **範圍**：戰鬥值與護甲的來源、魔法抵抗的攻方值、各職業暴擊傷害、技能可改的數值與 11 個技能的內容、相關 API 與畫面、後台職業表單與對照表、內容與試算表工具。不動其他機率公式、傷害、怪物內容、存檔資料。
 

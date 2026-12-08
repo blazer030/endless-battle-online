@@ -15,8 +15,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     public IReadOnlyList<JobRecord> Read(IReadOnlyDictionary<string, string> files) =>
         ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs").Select(ToRecord).ToList();
 
-    // 傷害設定沒改時沿用檔案原本的寫法（權重的順序、1.0 等），改了才照固定順序重寫，免得存一個職業就動到其他行；
-    // 戰鬥能力權重與暴擊傷害後台還不能改，照檔案原本的寫
+    // 傷害設定、戰鬥能力權重、暴擊傷害沒改時沿用檔案原本的寫法（權重的順序、1.0 等），改了才照固定順序重寫，免得存一個職業就動到其他行
     public IReadOnlyDictionary<string, string> Write(IReadOnlyList<JobRecord> records, IReadOnlyDictionary<string, string> files)
     {
         var existing = ContentFileJson.ReadArray<JobEntry>(files[JobsFile], JobsFile, "jobs").ToDictionary(entry => entry.Id);
@@ -26,8 +25,8 @@ public sealed class JobCodec : IContentCodec<JobRecord>
                 "jobs", records.Select(record => ToEntry(record) with
                 {
                     Damage = DamageNode(record, existing.GetValueOrDefault(record.Id)?.Damage),
-                    CombatWeights = existing.GetValueOrDefault(record.Id)?.CombatWeights?.DeepClone(),
-                    CriticalDamage = existing.GetValueOrDefault(record.Id)?.CriticalDamage?.DeepClone(),
+                    CombatWeights = CombatWeightsNode(record, existing.GetValueOrDefault(record.Id)?.CombatWeights),
+                    CriticalDamage = CriticalDamageNode(record, existing.GetValueOrDefault(record.Id)?.CriticalDamage),
                 })),
         };
     }
@@ -59,6 +58,69 @@ public sealed class JobCodec : IContentCodec<JobRecord>
             ["stability"] = damage.Stability,
         };
     }
+
+    private static JsonNode CombatWeightsNode(JobRecord record, JsonNode? existing) =>
+        existing is not null && ToCombatWeightsRecord(existing) == record.CombatWeights ? existing.DeepClone() : FromCombatWeightsRecord(record.CombatWeights);
+
+    private static JsonNode CriticalDamageNode(JobRecord record, JsonNode? existing) =>
+        existing is not null && ToCriticalDamageRecord(existing) == record.CriticalDamage
+            ? existing.DeepClone()
+            : new JsonObject { ["physical"] = record.CriticalDamage.Physical, ["magic"] = record.CriticalDamage.Magic };
+
+    // 照內容檔的鍵順序；每個鍵只寫權重大於 0 的能力
+    private static JsonObject FromCombatWeightsRecord(JobCombatWeightsRecord weights)
+    {
+        var node = new JsonObject();
+        foreach (var (key, stat) in weights.ByKey())
+        {
+            var stats = new JsonObject();
+            foreach (var (name, weight) in new[] { ("strength", stat.Strength), ("intelligence", stat.Intelligence), ("agility", stat.Agility), ("spirit", stat.Spirit) })
+            {
+                if (weight != 0)
+                {
+                    stats[name] = weight;
+                }
+            }
+
+            node[key] = stats;
+        }
+
+        return node;
+    }
+
+    // 沒寫的鍵與能力都是 0，存檔會被 JobCombatWeightsCheck 擋下
+    private static JobCombatWeightsRecord ToCombatWeightsRecord(JsonNode? weights)
+    {
+        JobStatWeightsRecord Of(string key)
+        {
+            double Number(string stat) => weights?[key]?[stat]?.GetValue<double>() ?? 0;
+            return new JobStatWeightsRecord
+            {
+                Strength = Number("strength"), Intelligence = Number("intelligence"), Agility = Number("agility"), Spirit = Number("spirit"),
+            };
+        }
+
+        return new JobCombatWeightsRecord
+        {
+            Hit = Of("hit"),
+            Evasion = Of("evasion"),
+            PhysicalCritical = Of("physicalCritical"),
+            MagicCritical = Of("magicCritical"),
+            PhysicalCriticalResistance = Of("physicalCriticalResistance"),
+            MagicCriticalResistance = Of("magicCriticalResistance"),
+            MagicResistance = Of("magicResistance"),
+            StatusResistance = Of("statusResistance"),
+            PhysicalArmor = Of("physicalArmor"),
+            MagicArmor = Of("magicArmor"),
+        };
+    }
+
+    // 沒寫是 0，存檔會被 JobCombatWeightsCheck 擋下
+    private static JobCriticalDamageRecord ToCriticalDamageRecord(JsonNode? criticalDamage) => new()
+    {
+        Physical = criticalDamage?["physical"]?.GetValue<int>() ?? 0,
+        Magic = criticalDamage?["magic"]?.GetValue<int>() ?? 0,
+    };
 
     // 檔案沒寫傷害設定時全是 0，存檔會被 JobDamageCheck 擋下
     private static JobDamageRecord ToDamageRecord(JsonNode? damage)
@@ -110,6 +172,8 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         StartingHealthPoints = entry.Start?.HealthPoints,
         StartingManaPoints = entry.Start?.ManaPoints,
         Damage = ToDamageRecord(entry.Damage),
+        CombatWeights = ToCombatWeightsRecord(entry.CombatWeights),
+        CriticalDamage = ToCriticalDamageRecord(entry.CriticalDamage),
         Bonuses = (entry.Bonuses ?? [])
             .Select((bonus, index) => ToBonusRecord(bonus, $"職業 {entry.Id} 的補正第 {index + 1} 筆"))
             .ToList(),

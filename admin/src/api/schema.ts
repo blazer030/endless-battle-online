@@ -1553,6 +1553,24 @@ export interface components {
         };
         /** @enum {unknown} */
         JobBonusTarget: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Hit" | "Evasion" | "PhysicalCritical" | "MagicCritical" | "PhysicalCriticalResistance" | "MagicCriticalResistance" | "MagicResistance" | "StatusResistance" | "PhysicalArmor" | "MagicArmor" | "PhysicalCriticalDamage" | "MagicCriticalDamage";
+        JobCombatWeightsRecord: {
+            hit: components["schemas"]["JobStatWeightsRecord"];
+            evasion: components["schemas"]["JobStatWeightsRecord"];
+            physicalCritical: components["schemas"]["JobStatWeightsRecord"];
+            magicCritical: components["schemas"]["JobStatWeightsRecord"];
+            physicalCriticalResistance: components["schemas"]["JobStatWeightsRecord"];
+            magicCriticalResistance: components["schemas"]["JobStatWeightsRecord"];
+            magicResistance: components["schemas"]["JobStatWeightsRecord"];
+            statusResistance: components["schemas"]["JobStatWeightsRecord"];
+            physicalArmor: components["schemas"]["JobStatWeightsRecord"];
+            magicArmor: components["schemas"]["JobStatWeightsRecord"];
+        };
+        JobCriticalDamageRecord: {
+            /** Format: int32 */
+            physical: number;
+            /** Format: int32 */
+            magic: number;
+        };
         JobDamageRecord: {
             weights: components["schemas"]["JobDamageWeightsRecord"];
             /** Format: double */
@@ -1603,12 +1621,24 @@ export interface components {
             /** Format: int32 */
             startingManaPoints?: null | number;
             damage: components["schemas"]["JobDamageRecord"];
+            combatWeights: components["schemas"]["JobCombatWeightsRecord"];
+            criticalDamage: components["schemas"]["JobCriticalDamageRecord"];
             bonuses: components["schemas"]["JobBonusRecord"][];
         };
         JobStatRequirementRecord: {
             stat: components["schemas"]["ContentStat"];
             /** Format: int32 */
             minimum: number;
+        };
+        JobStatWeightsRecord: {
+            /** Format: double */
+            strength: number;
+            /** Format: double */
+            intelligence: number;
+            /** Format: double */
+            agility: number;
+            /** Format: double */
+            spirit: number;
         };
         MatchupRow: {
             /** Format: int32 */

@@ -2205,6 +2205,70 @@
           "MagicCriticalDamage"
         ]
       },
+      "JobCombatWeightsRecord": {
+        "required": [
+          "hit",
+          "evasion",
+          "physicalCritical",
+          "magicCritical",
+          "physicalCriticalResistance",
+          "magicCriticalResistance",
+          "magicResistance",
+          "statusResistance",
+          "physicalArmor",
+          "magicArmor"
+        ],
+        "type": "object",
+        "properties": {
+          "hit": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "evasion": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "physicalCritical": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "magicCritical": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "physicalCriticalResistance": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "magicCriticalResistance": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "magicResistance": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "statusResistance": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "physicalArmor": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          },
+          "magicArmor": {
+            "$ref": "#/components/schemas/JobStatWeightsRecord"
+          }
+        }
+      },
+      "JobCriticalDamageRecord": {
+        "required": [
+          "physical",
+          "magic"
+        ],
+        "type": "object",
+        "properties": {
+          "physical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magic": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "JobDamageRecord": {
         "required": [
           "weights",
@@ -2318,6 +2382,8 @@
           "mainStat",
           "growth",
           "damage",
+          "combatWeights",
+          "criticalDamage",
           "bonuses"
         ],
         "type": "object",
@@ -2392,6 +2458,12 @@
           "damage": {
             "$ref": "#/components/schemas/JobDamageRecord"
           },
+          "combatWeights": {
+            "$ref": "#/components/schemas/JobCombatWeightsRecord"
+          },
+          "criticalDamage": {
+            "$ref": "#/components/schemas/JobCriticalDamageRecord"
+          },
           "bonuses": {
             "type": "array",
             "items": {
@@ -2413,6 +2485,33 @@
           "minimum": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "JobStatWeightsRecord": {
+        "required": [
+          "strength",
+          "intelligence",
+          "agility",
+          "spirit"
+        ],
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "number",
+            "format": "double"
+          },
+          "intelligence": {
+            "type": "number",
+            "format": "double"
+          },
+          "agility": {
+            "type": "number",
+            "format": "double"
+          },
+          "spirit": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

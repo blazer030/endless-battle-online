@@ -69,4 +69,28 @@ public class CombatWeightsTests
         Assert.True(problem is not null, row);
         Assert.Equal(expectedKey, problem.Key);
     }
+
+    // 後台存檔要指到欄位：權重本身不合時指出是哪個能力（能力代碼）；整個鍵的問題（缺、多、全是 0）沒有能力
+    public static TheoryData<string, StatWeights, string?> RejectedStat => new()
+    {
+        { "hit", new StatWeights(0, 0, 5.5, 0), "agility" },
+        { "hit", new StatWeights(-0.1, 0, 1, 0), "strength" },
+        { "hit", new StatWeights(0, 0.123, 1, 0), "intelligence" },
+        { "physicalArmor", new StatWeights(0.2, 0, 0, 0.2), "spirit" },
+        { "magicArmor", new StatWeights(0, 0, 0.3, 0.1), "agility" },
+        { "magicArmor", new StatWeights(0, 0, 0, 0), null },
+    };
+
+    [Theory]
+    [MemberData(nameof(RejectedStat))]
+    public void FindProblem_NamesTheStat(string key, StatWeights value, string? expectedStat)
+    {
+        var weights = Complete();
+        weights[key] = value;
+
+        var problem = CombatWeights.FindProblem(weights);
+
+        Assert.NotNull(problem);
+        Assert.Equal((key, expectedStat), (problem.Key, problem.Stat));
+    }
 }

@@ -1,5 +1,6 @@
 import type { ContentStatKey, ContentStatValue } from "../shared/stats"
 import type { JobBonusKind, JobBonusTarget } from "./jobBonuses"
+import type { JobCombatWeightsVo, JobCriticalDamageVo } from "./jobCombatWeights"
 
 export type JobGrowthRowVo = {
   readonly stat: ContentStatKey
@@ -47,6 +48,8 @@ type JobVoParams = {
   startingHealthPoints: number | null
   startingManaPoints: number | null
   damage: JobDamageVo
+  combatWeights: JobCombatWeightsVo
+  criticalDamage: JobCriticalDamageVo
   bonuses: readonly JobBonusVo[]
 }
 
@@ -73,6 +76,10 @@ export class JobVo {
   readonly startingHealthPoints: number | null
   readonly startingManaPoints: number | null
   readonly damage: JobDamageVo
+  // 十個戰鬥值與護甲各自的四項能力權重，沒有權重的能力是 0
+  readonly combatWeights: JobCombatWeightsVo
+  // 物理與魔法暴擊傷害（整數百分比）
+  readonly criticalDamage: JobCriticalDamageVo
   readonly bonuses: readonly JobBonusVo[]
 
   private constructor(params: JobVoParams) {
@@ -92,6 +99,8 @@ export class JobVo {
     this.startingHealthPoints = params.startingHealthPoints
     this.startingManaPoints = params.startingManaPoints
     this.damage = params.damage
+    this.combatWeights = params.combatWeights
+    this.criticalDamage = params.criticalDamage
     this.bonuses = params.bonuses
   }
 

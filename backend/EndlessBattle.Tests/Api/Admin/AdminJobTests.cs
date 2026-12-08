@@ -286,4 +286,67 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal("masterySkillId", error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格 content-draft「Job records carry combat weights」Scenario「Saving valid weights」：讀到的每個權重都是數字（沒寫的是 0），
+    // 命中改成力量 0.3＋敏捷 0.7 後，草稿只寫大於 0 的權重，其他職業的行不變
+    [Fact]
+    public async Task Save_ValidCombatWeights_WritesOnlyNonZero()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"strength":0,"intelligence":0,"agility":1,"spirit":0}"""), warrior!["combatWeights"]!["hit"]));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"physical":150,"magic":130}"""), warrior["criticalDamage"]));
+
+        warrior["combatWeights"]!["hit"] = new JsonObject { ["strength"] = 0.3, ["intelligence"] = 0, ["agility"] = 0.7, ["spirit"] = 0 };
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken);
+        var changed = Assert.Single(draft.Where((line, index) => line != official[index]));
+        Assert.Contains("\"id\": \"warrior\"", changed);
+        Assert.Contains("\"hit\": {\"strength\": 0.3, \"agility\": 0.7}, \"evasion\": {\"agility\": 1}", changed);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""{"strength":0.3,"intelligence":0,"agility":0.7,"spirit":0}"""), saved!["combatWeights"]!["hit"]));
+    }
+
+    // Scenario「Saving invalid weights is rejected」：物理護甲用了精神
+    [Fact]
+    public async Task Save_InvalidCombatWeights_IsRejected()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        warrior!["combatWeights"]!["physicalArmor"]!["spirit"] = 0.2;
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("combatWeights.physicalArmor.spirit", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // Scenario「Saving critical damage out of range is rejected」：物理暴擊傷害 90
+    [Fact]
+    public async Task Save_CriticalDamageOutOfRange_IsRejected()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        warrior!["criticalDamage"]!["physical"] = 90;
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("criticalDamage.physical", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }

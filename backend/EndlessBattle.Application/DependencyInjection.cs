@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IContentRecordCheck<SkillRecord>, SkillJobCheck>();
         services.AddScoped<IContentRecordCheck<JobRecord>, JobDamageCheck>();
         services.AddScoped<IContentRecordCheck<JobRecord>, JobBonusCheck>();
+        services.AddScoped<IContentRecordCheck<JobRecord>, JobCombatWeightsCheck>();
         services.AddScoped<IContentRecordCheck<JobRecord>, JobProficiencyCheck>();
         services.AddScoped<IContentRecordCheck<JobRecord>, JobMasterySkillCheck>();
         services.AddScoped<ContentRecordService<MissionSummaryRecord>>();

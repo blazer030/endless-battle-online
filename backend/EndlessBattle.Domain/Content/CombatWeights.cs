@@ -65,28 +65,28 @@ public sealed record CombatWeights(
                 return new(key, "缺少");
             }
 
-            double[] all = [stat.Strength, stat.Intelligence, stat.Agility, stat.Spirit];
-            if (all.Any(weight => weight is < 0 or > MaximumWeight))
+            (string Stat, double Weight)[] all = [("strength", stat.Strength), ("intelligence", stat.Intelligence), ("agility", stat.Agility), ("spirit", stat.Spirit)];
+            if (all.FirstOrDefault(pair => pair.Weight is < 0 or > MaximumWeight).Stat is { } outOfRange)
             {
-                return new(key, $"的權重必須在 0～{MaximumWeight}");
+                return new(key, $"的權重必須在 0～{MaximumWeight}", outOfRange);
             }
 
-            if (all.Any(weight => Math.Abs(weight * 100 - Math.Round(weight * 100)) > 1e-9))
+            if (all.FirstOrDefault(pair => Math.Abs(pair.Weight * 100 - Math.Round(pair.Weight * 100)) > 1e-9).Stat is { } tooPrecise)
             {
-                return new(key, "的權重最多兩位小數");
+                return new(key, "的權重最多兩位小數", tooPrecise);
             }
 
-            if (key == "physicalArmor" && (stat.Intelligence != 0 || stat.Spirit != 0))
+            if (key == "physicalArmor" && all.FirstOrDefault(pair => pair.Stat is "intelligence" or "spirit" && pair.Weight != 0).Stat is { } notPhysical)
             {
-                return new(key, "只能用 strength、agility");
+                return new(key, "只能用 strength、agility", notPhysical);
             }
 
-            if (key == "magicArmor" && (stat.Strength != 0 || stat.Agility != 0))
+            if (key == "magicArmor" && all.FirstOrDefault(pair => pair.Stat is "strength" or "agility" && pair.Weight != 0).Stat is { } notMagic)
             {
-                return new(key, "只能用 intelligence、spirit");
+                return new(key, "只能用 intelligence、spirit", notMagic);
             }
 
-            if (!all.Any(weight => weight > 0))
+            if (!all.Any(pair => pair.Weight > 0))
             {
                 return new(key, "至少要有一個權重大於 0");
             }
@@ -125,5 +125,5 @@ public sealed record CombatWeights(
         weights["magicArmor"]);
 }
 
-// Key 是內容檔裡的鍵名
-public sealed record CombatWeightsProblem(string Key, string Message);
+// Key 是內容檔裡的鍵名；Stat 是不合規則的那個能力的代碼（strength 等），整個鍵的問題為 null
+public sealed record CombatWeightsProblem(string Key, string Message, string? Stat = null);

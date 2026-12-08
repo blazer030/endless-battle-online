@@ -10,6 +10,7 @@ import {
 } from "../shared/parse"
 import { contentStats, contentStatValues, type ContentStatKey } from "../shared/stats"
 import { jobBonusKinds, jobBonusTargets } from "./jobBonuses"
+import { combatWeightRows, type JobCombatWeightsVo, type StatWeightsVo } from "./jobCombatWeights"
 import { JobVo, type JobBonusVo } from "./JobVo"
 
 const bonusTargetValues = jobBonusTargets.map(({ value }) => value)
@@ -24,6 +25,23 @@ const parseBonus = (item: unknown, itemPath: string): JobBonusVo => {
     kind: parseOneOf(bonus.kind, `${itemPath}.kind`, bonusKindValues),
     value: parseNumber(bonus.value, `${itemPath}.value`),
   }
+}
+
+const parseStatWeights = (value: unknown, path: string): StatWeightsVo => {
+  const weights = parseObject(value, path)
+  return {
+    strength: parseNumber(weights.strength, `${path}.strength`),
+    intelligence: parseNumber(weights.intelligence, `${path}.intelligence`),
+    agility: parseNumber(weights.agility, `${path}.agility`),
+    spirit: parseNumber(weights.spirit, `${path}.spirit`),
+  }
+}
+
+const parseCombatWeights = (value: unknown, path: string): JobCombatWeightsVo => {
+  const weights = parseObject(value, path)
+  return Object.fromEntries(
+    combatWeightRows.map(({ key }) => [key, parseStatWeights(weights[key], `${path}.${key}`)]),
+  ) as Record<keyof JobCombatWeightsVo, StatWeightsVo>
 }
 
 export const JobConverter = {
@@ -101,6 +119,17 @@ export const JobConverter = {
         magicMultiplier: parseNumber(damage.magicMultiplier, `${path}.damage.magicMultiplier`),
         stability: parseNumber(damage.stability, `${path}.damage.stability`),
       },
+      combatWeights: parseCombatWeights(dto.combatWeights, `${path}.combatWeights`),
+      criticalDamage: {
+        physical: parseNumber(
+          parseObject(dto.criticalDamage, `${path}.criticalDamage`).physical,
+          `${path}.criticalDamage.physical`,
+        ),
+        magic: parseNumber(
+          parseObject(dto.criticalDamage, `${path}.criticalDamage`).magic,
+          `${path}.criticalDamage.magic`,
+        ),
+      },
       bonuses: parseArray(dto.bonuses, `${path}.bonuses`, parseBonus),
     })
   },
@@ -134,6 +163,19 @@ export const JobConverter = {
       startingHealthPoints: vo.startingHealthPoints,
       startingManaPoints: vo.startingManaPoints,
       damage: { ...vo.damage, weights: { ...vo.damage.weights } },
+      combatWeights: {
+        hit: { ...vo.combatWeights.hit },
+        evasion: { ...vo.combatWeights.evasion },
+        physicalCritical: { ...vo.combatWeights.physicalCritical },
+        magicCritical: { ...vo.combatWeights.magicCritical },
+        physicalCriticalResistance: { ...vo.combatWeights.physicalCriticalResistance },
+        magicCriticalResistance: { ...vo.combatWeights.magicCriticalResistance },
+        magicResistance: { ...vo.combatWeights.magicResistance },
+        statusResistance: { ...vo.combatWeights.statusResistance },
+        physicalArmor: { ...vo.combatWeights.physicalArmor },
+        magicArmor: { ...vo.combatWeights.magicArmor },
+      },
+      criticalDamage: { ...vo.criticalDamage },
       bonuses: vo.bonuses.map((bonus) => ({ ...bonus })),
     }
   },
