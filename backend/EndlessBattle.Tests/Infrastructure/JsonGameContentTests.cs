@@ -1145,6 +1145,12 @@ public class JsonGameContentTests
     [Fact]
     public void Items_AcceptValidSample()
     {
+        Assert.Equal(5, LoadItems(ValidItemList).AllItems.Count);
+    }
+
+    // 載入指定的道具清單；其他內容檔都用合法值
+    private static JsonGameContent LoadItems(string items)
+    {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
         {
@@ -1152,11 +1158,11 @@ public class JsonGameContentTests
             File.WriteAllText(Path.Combine(directory.FullName, "jobs.json"), ValidJobs);
             File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), ValidSkills);
             File.WriteAllText(Path.Combine(directory.FullName, "world.json"), ValidWorld);
-            File.WriteAllText(Path.Combine(directory.FullName, "items.json"), $$"""{ "items": [{{ValidItemList}}] }""");
+            File.WriteAllText(Path.Combine(directory.FullName, "items.json"), $$"""{ "items": [{{items}}] }""");
             File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), $$"""{ "recipes": [{{ValidRecipe}}] }""");
             File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), ValidMissions);
             WriteCompanionContent(directory.FullName);
-            Assert.Equal(5, JsonGameContent.Load(directory.FullName).AllItems.Count);
+            return JsonGameContent.Load(directory.FullName);
         }
         finally
         {

@@ -329,6 +329,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? ArmorPenetration { get; init; }
+
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Hit { get; init; }
 
@@ -405,6 +406,7 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? ArmorPenetration { get; init; }
+
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int[]? Hit { get; init; }
 
