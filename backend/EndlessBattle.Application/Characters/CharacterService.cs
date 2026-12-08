@@ -74,7 +74,7 @@ public sealed class CharacterService(
         return new CharacterProfile(
             character,
             await proficiencies.ListAsync(character.Id, cancellationToken),
-            await equipment.LoadBonusAsync(character.Id, content, cancellationToken));
+            await equipment.LoadBonusAsync(character, content, cancellationToken));
     }
 
     // 只列還沒到期的密藥（now < EndsAt），依種類

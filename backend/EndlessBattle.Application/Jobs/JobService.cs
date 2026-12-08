@@ -125,7 +125,7 @@ public sealed class JobService(
 
             var updated = await characters.UpdateAsync(JobChange.Apply(character, target), cancellationToken);
             return new CharacterProfile(
-                updated, rows, await equipment.LoadBonusAsync(updated.Id, content, cancellationToken));
+                updated, rows, await equipment.LoadBonusAsync(updated, content, cancellationToken));
         }, cancellationToken);
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>

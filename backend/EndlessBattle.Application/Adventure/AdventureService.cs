@@ -50,9 +50,9 @@ public sealed class AdventureService(
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
 
-        // 裝備在一次推進中不變，只讀一次
+        // 裝備在一次推進中不變，只讀一次；有效與否照推進開始時的角色判定
         var equipped = await equipment.GetAsync(character.Id, cancellationToken);
-        var bonus = EquipmentBonusCalculator.Sum(equipped, content.GetItem);
+        var bonus = EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), equipped, content.GetItem);
         var now = clock.UtcNow;
         // 離開秒數取整秒、不小於 0，不受模擬上限影響
         var awaySeconds = (long)Math.Max(0, Math.Floor((now - character.LastSettledAt).TotalSeconds));

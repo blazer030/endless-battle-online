@@ -7,6 +7,9 @@ namespace EndlessBattle.Tests.Domain.Equipment;
 
 public class EquipmentBonusTests
 {
+    // 這裡的裝備都沒有需求，全部有效
+    private static readonly Character Wearer = TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = TestJobs.Warrior.Id };
+
     private static readonly Dictionary<string, ItemDefinition> Items = new[]
     {
         TestItems.Equipment("sword", bonus: StatBonus.Zero with { Attack = 20 }),
@@ -33,7 +36,7 @@ public class EquipmentBonusTests
             [EquipmentSlot.Supply] = TestItems.Entry(4, "supply", 10),
         }, SupplyQuantity: 10);
 
-        var bonus = EquipmentBonusCalculator.Sum(loadout, id => Items[id]);
+        var bonus = EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, loadout, id => Items[id]);
 
         Assert.Equal(StatBonus.Zero with { Attack = 28, Strength = 2, Defense = 2, MaxHealthPoints = 50 }, bonus.Total);
         var derived = DerivedStats.From(TestCharacters.Default(1, "測試者", 1, 1, DateTimeOffset.UnixEpoch), TestJobs.Warrior, bonus);
@@ -56,12 +59,12 @@ public class EquipmentBonusTests
             },
         }, SupplyQuantity: 0);
 
-        Assert.Equal(18, EquipmentBonusCalculator.Sum(loadout, id => items[id]).Total.ArmorPenetration);
+        Assert.Equal(18, EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, loadout, id => items[id]).Total.ArmorPenetration);
     }
 
     [Fact]
     public void Sum_EmptyLoadoutIsZero()
     {
-        Assert.Equal(EquipmentBonus.Zero, EquipmentBonusCalculator.Sum(new Loadout(new Dictionary<EquipmentSlot, InventoryEntry>(), 0), id => Items[id]));
+        Assert.Equal(EquipmentBonus.Zero, EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, new Loadout(new Dictionary<EquipmentSlot, InventoryEntry>(), 0), id => Items[id]));
     }
 }
