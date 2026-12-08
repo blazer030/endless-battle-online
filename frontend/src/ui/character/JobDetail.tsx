@@ -1,12 +1,18 @@
 import { useState, type CSSProperties } from "react"
 import type { CharacterVo } from "../../game/character"
-import { jobDetail, type JobSkillCard } from "../../game/jobPages"
+import {
+  jobDetail,
+  type JobSkillCard,
+  type MasteryCard,
+  type ProficiencyRewardCell,
+} from "../../game/jobPages"
 import type { JobChoiceVo } from "../../game/skillOverview"
 import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
 import { JobBar, JobRowButton } from "./JobRowButton"
+import "../Mastery.css"
 
 const portraitKeys = new Set(contentArtKeys("portraits"))
 
@@ -82,6 +88,69 @@ const JobSkill = ({ card, open, onToggle }: SkillProps) => (
         </ol>
       </div>
     </div>
+  </div>
+)
+
+// 熟練度獎勵五格：Lv、名稱（長的折兩行）、值；達到的格子亮
+const ProficiencyRewards = ({ cells }: { cells: readonly ProficiencyRewardCell[] }) => (
+  <div className="job-rewards" role="group" aria-label="熟練度獎勵各級">
+    {cells.map((cell) => (
+      <span
+        key={cell.level}
+        data-testid="proficiency-reward"
+        data-reached={cell.reached || undefined}
+        data-sign={cell.positive ? "positive" : "negative"}
+        className="job-rewards__cell"
+      >
+        <em>{cell.level}</em>
+        <i>
+          {cell.nameLines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </i>
+        <b>{cell.value}</b>
+      </span>
+    ))}
+  </div>
+)
+
+// 奧義卡：同職業技能卡，但不能展開；沒習得時圓章去色
+const MasterySkillCard = ({ card }: { card: MasteryCard }) => (
+  <div
+    className={`job-skill job-mastery${card.mastered ? "" : " job-mastery--locked"}`}
+    role="group"
+    aria-label={`奧義 ${card.name}`}
+  >
+    <div className="job-skill__toggle job-mastery__head">
+      <span
+        className={`job-skill__disc job-skill__disc--${card.slotType === "Active" ? "active" : "passive"} mastery-ring`}
+      >
+        <ContentImage category="skills" assetKey={card.icon ?? card.id} alt="" />
+      </span>
+      <span className="job-skill__body">
+        <span className="job-skill__head">
+          <b>{card.name}</b>
+          <span className="mastery-tag">奧義</span>
+          <span
+            className={`job-skill__badge job-skill__badge--${card.slotType === "Active" ? "active" : "passive"}`}
+          >
+            {card.typeLabel}
+          </span>
+        </span>
+        <span className={`job-skill__level${card.mastered ? " job-mastery__got" : ""}`}>
+          {card.statusText}
+        </span>
+        <span className="job-skill__description">{card.description}</span>
+      </span>
+    </div>
+    <ul className="job-skill__levels job-mastery__rows" aria-label={`${card.name}數值`}>
+      {card.rows.map((row) => (
+        <li key={row.label} className="job-skill__level-line">
+          <b>{row.label}</b>
+          <span>{row.text}</span>
+        </li>
+      ))}
+    </ul>
   </div>
 )
 
@@ -201,6 +270,15 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
                   </div>
                 </div>
               </div>
+            </div>
+            <div className="job-detail__section">
+              <h3 className="job-detail__title">
+                <i />
+                熟練度獎勵
+                <i />
+              </h3>
+              <ProficiencyRewards cells={detail.proficiencyRewards} />
+              {detail.mastery !== null && <MasterySkillCard card={detail.mastery} />}
             </div>
             <div className="job-detail__section">
               <h3 className="job-detail__title">

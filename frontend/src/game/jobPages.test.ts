@@ -450,6 +450,105 @@ describe("jobDetail", () => {
   })
 })
 
+// 規格 character-screen「Job detail shows proficiency rewards and the mastery skill」
+describe("jobDetail 熟練度獎勵", () => {
+  const strengthTen = (reachedLevels: number) =>
+    [1, 2, 3, 4, 5].map((level) => ({
+      target: "Strength" as const,
+      kind: "Flat" as const,
+      value: 10,
+      level,
+      reached: level <= reachedLevels,
+    }))
+
+  const unyielding = (mastered: boolean) => ({
+    id: "skill-601",
+    name: "不屈",
+    slotType: "Passive" as const,
+    timing: "BeforeAttack" as const,
+    description: "練到極致的戰士",
+    icon: "skill-601",
+    rows: [
+      { kind: "Trigger" as const, text: "常駐" },
+      { kind: "Effect" as const, text: "物理傷害 +15%" },
+    ],
+    mastered,
+  })
+
+  const detailOf = (job: JobChoiceVo) => jobDetail(job, [job], makeCharacter())
+
+  it("Lv 3／5：五格 Lv 1～5、前三格達到，奧義未習得", () => {
+    const detail = detailOf(
+      makeJobChoice({ proficiencyLevelBonuses: strengthTen(3), masterySkill: unyielding(false) }),
+    )
+
+    expect(detail.proficiencyRewards).toEqual(
+      [1, 2, 3, 4, 5].map((level) => ({
+        level: `Lv ${level}`,
+        nameLines: ["力量"],
+        value: "+10",
+        positive: true,
+        reached: level <= 3,
+      })),
+    )
+    expect(detail.mastery).toEqual({
+      id: "skill-601",
+      name: "不屈",
+      icon: "skill-601",
+      slotType: "Passive",
+      typeLabel: "被動",
+      statusText: "未習得・熟練度 Lv Max",
+      mastered: false,
+      description: "練到極致的戰士",
+      rows: [
+        { label: "發動", text: "常駐" },
+        { label: "效果", text: "物理傷害 +15%" },
+      ],
+    })
+  })
+
+  it("練滿：五格都達到，奧義已習得", () => {
+    const detail = detailOf(
+      makeJobChoice({ proficiencyLevelBonuses: strengthTen(5), masterySkill: unyielding(true) }),
+    )
+
+    expect(detail.proficiencyRewards.every((cell) => cell.reached)).toBe(true)
+    expect(detail.mastery?.statusText).toBe("已習得")
+    expect(detail.mastery?.mastered).toBe(true)
+  })
+
+  it("沒有奧義的職業只有五格", () => {
+    const detail = detailOf(
+      makeJobChoice({ proficiencyLevelBonuses: strengthTen(0), masterySkill: null }),
+    )
+
+    expect(detail.proficiencyRewards).toHaveLength(5)
+    expect(detail.mastery).toBeNull()
+  })
+
+  // Example「cell text」：超過四個字的名稱四字後折行
+  it.each([
+    ["Strength", "Flat", 10, ["力量"], "+10", true],
+    ["Agility", "Percent", 3, ["敏捷"], "+3%", true],
+    ["MagicArmor", "Percent", -5, ["魔法護甲"], "−5%", false],
+    ["StatusResistance", "Flat", 100, ["異常狀態", "抵抗"], "+100", true],
+  ] as const)("%s %s %d → %j %s", (target, kind, value, nameLines, text, positive) => {
+    const detail = detailOf(
+      makeJobChoice({
+        proficiencyLevelBonuses: [{ target, kind, value, level: 1, reached: false }],
+      }),
+    )
+
+    expect(detail.proficiencyRewards[0]).toEqual({
+      level: "Lv 1",
+      nameLines,
+      value: text,
+      positive,
+      reached: false,
+    })
+  })
+})
+
 describe("jobSealKey", () => {
   it("一階用自己，二階沿 parentId 找到一階", () => {
     const jobs = jobsFor(veteranWarrior)

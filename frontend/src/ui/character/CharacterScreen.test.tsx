@@ -1334,6 +1334,64 @@ test("JobDetail_NoBonusShowsNone", async () => {
   expect(within(growthCard()).getByText("無")).toBeInTheDocument()
 })
 
+// 規格 job-mastery-rewards「Job detail shows proficiency rewards and the mastery skill」情境「Level 3 of 5」
+test("JobDetail_ShowsProficiencyRewardsAndAnUnmasteredMasteryCard", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(
+        jobChoices().map((job) =>
+          job.id === "job-10"
+            ? makeJobChoice({
+                ...job,
+                proficiencyLevelBonuses: [1, 2, 3, 4, 5].map((level) => ({
+                  target: "Strength" as const,
+                  kind: "Flat" as const,
+                  value: 10,
+                  level,
+                  reached: level <= 3,
+                })),
+                masterySkill: {
+                  id: "skill-605",
+                  name: "血怒",
+                  slotType: "Active",
+                  timing: "BeforeAttack",
+                  description: "怒氣化為力量",
+                  icon: null,
+                  rows: [{ kind: "Trigger", text: "機率 100%" }],
+                  mastered: false,
+                },
+              })
+            : job,
+        ),
+      ),
+    }),
+  })
+  openDetailOf("狂戰士", "Class II")
+
+  const cells = within(jobDetailRegion()).getAllByTestId("proficiency-reward")
+  expect(cells.map((cell) => cell.textContent)).toEqual(
+    [1, 2, 3, 4, 5].map((level) => `Lv ${level}力量+10`),
+  )
+  expect(cells.map((cell) => cell.dataset.reached === "true")).toEqual([
+    true,
+    true,
+    true,
+    false,
+    false,
+  ])
+  const card = within(jobDetailRegion()).getByRole("group", { name: "奧義 血怒" })
+  expect(card).toHaveTextContent("未習得・熟練度 Lv Max")
+  expect(within(card).queryByRole("button")).toBeNull()
+})
+
+// 規格情境「A job without a mastery skill」
+test("JobDetail_NoMasteryCardWithoutAMasterySkill", async () => {
+  await renderCharacter()
+  openDetailOf("狂戰士", "Class II")
+
+  expect(within(jobDetailRegion()).queryByRole("group", { name: /^奧義/ })).toBeNull()
+})
+
 // ── 捲動停在封蠟（規格「Job detail」捲動段落）──
 const detailScroll = () => jobDetailRegion().querySelector<HTMLElement>(".job-detail__scroll")!
 

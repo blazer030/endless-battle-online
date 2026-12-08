@@ -317,6 +317,17 @@
   --job-met-mark: #e8fff8;
   --job-unmet-mark-bg: #9a2a22;
   --job-unmet-mark: #ffe4de;
+  /* 熟練度獎勵五格：沒達到的 Lv 與名稱、值 */
+  --job-reward-dim: #9a8768;
+  --job-reward-value-dim: #b0a080;
+  /* 奧義（職業詳情、技能頁、冒險頁共用）：「奧義」章與圓章金圈 */
+  --mastery-tag-text: #4a2c0c;
+  --mastery-tag-light: #ffedb8;
+  --mastery-tag-dark: #e2b462;
+  --mastery-tag-edge-rgb: 110 64 16;
+  --mastery-ring: #e8b860;
+  --mastery-ring-rgb: 232 184 96;
+  --mastery-glow-rgb: 240 190 90;
   /* 共用動作回饋（ui/feedback）：等待墨點底板、失敗彈窗的紅字與蠟封陰影 */
   --feedback-plate-rgb: 30 18 8;
   --feedback-failure-text: #9a2416;

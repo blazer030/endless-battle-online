@@ -7,12 +7,12 @@ import {
   type GrowthCell,
   type JobProficiencyRequirement,
 } from "./jobBook"
-import { jobBonusCells, type JobBonusCell } from "./jobBonus"
+import { jobBonusCells, jobBonusLabels, jobBonusText, type JobBonusCell } from "./jobBonus"
 import { jobTexts } from "./jobTexts"
 import { portraitKey } from "./portrait"
-import { portraitOffset } from "./characterScreen"
+import { detailLabels, portraitOffset } from "./characterScreen"
 import { proficiencyGauge, proficiencyLevelText, type ProficiencyGauge } from "./proficiency"
-import type { JobChoiceSkill, JobChoiceVo } from "./skillOverview"
+import type { JobChoiceSkill, JobChoiceVo, JobLevelBonus, JobMasterySkill } from "./skillOverview"
 import { jobReasonText, prerequisiteText } from "./skills"
 import { statLabel } from "./stats"
 
@@ -193,6 +193,26 @@ export type JobPath =
       readonly parent: JobRow | null
     }
 
+export type ProficiencyRewardCell = {
+  readonly level: string
+  readonly nameLines: readonly string[]
+  readonly value: string
+  readonly positive: boolean
+  readonly reached: boolean
+}
+
+export type MasteryCard = {
+  readonly id: string
+  readonly name: string
+  readonly icon: string | null
+  readonly slotType: JobMasterySkill["slotType"]
+  readonly typeLabel: string
+  readonly statusText: string
+  readonly mastered: boolean
+  readonly description: string
+  readonly rows: readonly { readonly label: string; readonly text: string }[]
+}
+
 export type JobDetail = {
   readonly id: string
   readonly name: string
@@ -208,6 +228,8 @@ export type JobDetail = {
   readonly growth: readonly GrowthCell[]
   readonly bonuses: readonly JobBonusCell[]
   readonly button: JobButton
+  readonly proficiencyRewards: readonly ProficiencyRewardCell[]
+  readonly mastery: MasteryCard | null
   readonly skills: readonly JobSkillCard[]
   readonly path: JobPath
 }
@@ -240,6 +262,29 @@ const skillCardOf = (skill: JobChoiceSkill): JobSkillCard => ({
   })),
 })
 
+// 名稱超過四個字時四字後折行（異常狀態／抵抗）
+const nameLinesOf = (name: string) => (name.length > 4 ? [name.slice(0, 4), name.slice(4)] : [name])
+
+const proficiencyRewardOf = (bonus: JobLevelBonus): ProficiencyRewardCell => ({
+  level: `Lv ${bonus.level}`,
+  nameLines: nameLinesOf(jobBonusLabels[bonus.target]),
+  value: jobBonusText(bonus),
+  positive: bonus.value > 0,
+  reached: bonus.reached,
+})
+
+const masteryCardOf = (skill: JobMasterySkill): MasteryCard => ({
+  id: skill.id,
+  name: skill.name,
+  icon: skill.icon,
+  slotType: skill.slotType,
+  typeLabel: skill.slotType === "Active" ? "主動" : "被動",
+  statusText: skill.mastered ? "已習得" : "未習得・熟練度 Lv Max",
+  mastered: skill.mastered,
+  description: skill.description,
+  rows: skill.rows.map((row) => ({ label: detailLabels[row.kind], text: row.text })),
+})
+
 const buttonOf = (job: JobChoiceVo, unmet: number): JobButton => {
   if (job.current) return { text: "目前職業", disabled: true, reason: null }
   if (isLocked(job)) return { text: "轉職", disabled: true, reason: `還有 ${unmet} 項條件未達成` }
@@ -268,6 +313,8 @@ export const jobDetail = (
     growth: growthCells(job, "–"),
     bonuses: jobBonusCells(job.bonuses),
     button: buttonOf(job, conditions.filter((condition) => !condition.met).length),
+    proficiencyRewards: job.proficiencyLevelBonuses.map(proficiencyRewardOf),
+    mastery: job.masterySkill === null ? null : masteryCardOf(job.masterySkill),
     skills: job.skills.map(skillCardOf),
     path:
       job.parentId === null
