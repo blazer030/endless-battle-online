@@ -41,21 +41,24 @@ public sealed record CombatantState(
 
     private BattleRatings Ratings => BattleRatings.FromStats(Agility, Spirit) + RatingBonus;
 
-    public int Hit => FixedHit ?? Ratings.Hit;
+    // 參戰時戰鬥值最低 0
+    private static int Floor(int rating) => Math.Max(0, rating);
 
-    public int Evasion => FixedEvasion ?? Ratings.Evasion;
+    public int Hit => Floor(FixedHit ?? Ratings.Hit);
 
-    public int PhysicalCritical => FixedPhysicalCritical ?? Ratings.PhysicalCritical;
+    public int Evasion => Floor(FixedEvasion ?? Ratings.Evasion);
 
-    public int PhysicalCriticalResistance => FixedPhysicalCriticalResistance ?? Ratings.PhysicalCriticalResistance;
+    public int PhysicalCritical => Floor(FixedPhysicalCritical ?? Ratings.PhysicalCritical);
 
-    public int MagicCritical => FixedMagicCritical ?? Ratings.MagicCritical;
+    public int PhysicalCriticalResistance => Floor(FixedPhysicalCriticalResistance ?? Ratings.PhysicalCriticalResistance);
 
-    public int MagicCriticalResistance => FixedMagicCriticalResistance ?? Ratings.MagicCriticalResistance;
+    public int MagicCritical => Floor(FixedMagicCritical ?? Ratings.MagicCritical);
 
-    public int MagicResistance => FixedMagicResistance ?? Ratings.MagicResistance;
+    public int MagicCriticalResistance => Floor(FixedMagicCriticalResistance ?? Ratings.MagicCriticalResistance);
 
-    public int StatusResistance => FixedStatusResistance ?? Ratings.StatusResistance;
+    public int MagicResistance => Floor(FixedMagicResistance ?? Ratings.MagicResistance);
+
+    public int StatusResistance => Floor(FixedStatusResistance ?? Ratings.StatusResistance);
 
     // 攻方那一邊的精神值：只用在魔法抵抗與異常狀態抵抗的分母，裝備與怪物資料都不能加
     public int SpiritRating => CombatFormulas.RatingOf(Spirit);

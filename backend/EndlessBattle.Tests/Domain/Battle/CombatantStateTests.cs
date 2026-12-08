@@ -74,4 +74,20 @@ public class CombatantStateTests
         Assert.Equal((300, 300), (state.Hit, state.Evasion));
         Assert.Equal((450, 450), ((state with { Agility = 45 }).Hit, (state with { Agility = 45 }).Evasion));
     }
+
+    // 規格：參戰時戰鬥值最低 0；能力×10＋加成算出負數、或資料直接填負數都當 0
+    [Fact]
+    public void Ratings_NeverGoBelowZeroInAFight()
+    {
+        var state = new CombatantState(100, 100, 10, 10, new DamageRange(1, 2), null, 0, 0, Agility: 2, Spirit: 1, Element: 0, Strength: 0, Intelligence: 0)
+        {
+            RatingBonus = new BattleRatings(-50, -20, -21, -11, -30, -15, -10, -100),
+            FixedMagicResistance = -5,
+        };
+
+        Assert.Equal(
+            (0, 0, 0, 0, 0, 0, 0, 0),
+            (state.Hit, state.Evasion, state.PhysicalCritical, state.MagicCritical,
+                state.PhysicalCriticalResistance, state.MagicCriticalResistance, state.MagicResistance, state.StatusResistance));
+    }
 }
