@@ -4,6 +4,7 @@ import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
 import type { AdventureOfflineVo } from "./battleEvents"
 import type { BaseStats, CharacterVo } from "./character"
+import type { JobBonus } from "./jobBonus"
 
 // 背包、商店與道具使用的資料（來自 /api/inventory、/api/shop），由 api/inventoryData.ts 轉換
 export const itemCategoryIds = [
@@ -177,10 +178,12 @@ export type BagCategory = {
   readonly items: readonly InventoryItem[]
 }
 
+// active：需求不足的裝備留在身上但失效（伺服器判斷）；補給欄一律 true
 export type EquippedItem = {
   readonly slot: EquipmentSlot
   readonly quantity: number
   readonly item: InventoryItem
+  readonly active: boolean
 }
 
 // 目前職業的傷害設定（權重、物理加乘、魔法加乘），背包預覽換裝後的傷害用
@@ -197,6 +200,8 @@ type InventoryVoParams = {
   jobDamage: JobDamage
   // 戰鬥值的係數（能力×係數＋裝備），背包預覽換裝後的值用
   ratingPerStat: number
+  // 目前職業的補正，背包預覽與需求判斷用
+  jobBonuses: readonly JobBonus[]
 }
 
 export class InventoryVo {
@@ -205,6 +210,7 @@ export class InventoryVo {
   readonly bonus: StatBonus
   readonly jobDamage: JobDamage
   readonly ratingPerStat: number
+  readonly jobBonuses: readonly JobBonus[]
 
   private constructor(params: InventoryVoParams) {
     this.bag = params.bag
@@ -212,6 +218,7 @@ export class InventoryVo {
     this.bonus = params.bonus
     this.jobDamage = params.jobDamage
     this.ratingPerStat = params.ratingPerStat
+    this.jobBonuses = params.jobBonuses
   }
 
   static create(params: InventoryVoParams): InventoryVo {

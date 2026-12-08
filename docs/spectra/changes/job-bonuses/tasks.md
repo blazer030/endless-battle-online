@@ -21,7 +21,7 @@
 
 ## 5. 遊戲前端的計算
 
-- [ ] 5.1 [after: 4.1] 能力面板的數值與預覽照新規則（規格 Previews follow job bonuses and inactive equipment）：在 `frontend/src/game/bagStats.test.ts` 用規格例子寫測試——力量 +10% 時換上力量 +2 的劍顯示 46（原本 44）、卸下戒指的預覽讓靴子失效（敏捷 48、物理護甲 0）、沒開詳情時等於角色回應的數值——再改 `bagStats.ts`（補正的套用、有效裝備的重算放在 `src/game`，不 import React）。另寫一條與後端相同輸入的對照（job-bonuses 的連鎖例子）確認數字一致。
+- [x] 5.1 [after: 4.1] 能力面板的數值與預覽照新規則（規格 Previews follow job bonuses and inactive equipment）：在 `frontend/src/game/bagStats.test.ts` 用規格例子寫測試——力量 +10% 時換上力量 +2 的劍顯示 46（原本 44）、卸下戒指的預覽讓靴子失效（敏捷 48、物理護甲 0）、沒開詳情時等於角色回應的數值——再改 `bagStats.ts`（補正的套用、有效裝備的重算放在 `src/game`，不 import React）。另寫一條與後端相同輸入的對照（job-bonuses 的連鎖例子）確認數字一致。
 - [ ] 5.2 [after: 5.1] 「需求是否足夠」用同一個檢查：背包的「裝備」鈕（例子：力量 46、+10%、需求 50 → 可按）、商店與勳章兌換顯示需求的地方改用補正後、取代該欄後的判斷；先開檔列出 `frontend/src/game` 裡用 `requires` 判斷的函式（`inventory.ts`、`shop.ts`、`honour.ts`、`bagText.ts`），每處一條測試。完成時 `cd frontend && pnpm check` 通過。
 
 ## 6. 後台與平衡報告

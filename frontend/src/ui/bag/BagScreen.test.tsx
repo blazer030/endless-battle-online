@@ -241,8 +241,8 @@ test("ShowsTheEquipmentSlotsTheSupplySlotAndTheMoney", async () => {
 test("SupplySlot_ShowsTheNameAndQuantity", async () => {
   const inventory = bagWith([], {
     equipment: [
-      { slot: "Weapon", quantity: 1, item: wornSword },
-      { slot: "Supply", quantity: 30, item: smallSupply },
+      { slot: "Weapon", quantity: 1, item: wornSword, active: true },
+      { slot: "Supply", quantity: 30, item: smallSupply, active: true },
     ],
   })
   await renderBag({ api: createBagApi({ getInventory: vi.fn().mockResolvedValue(inventory) }) })
@@ -832,8 +832,8 @@ test("StatsPreview_NonEquipmentChangesNothing", async () => {
 test("SupplySlot_OpensItsDetails", async () => {
   const inventory = bagWith([], {
     equipment: [
-      { slot: "Weapon", quantity: 1, item: wornSword },
-      { slot: "Supply", quantity: 30, item: smallSupply },
+      { slot: "Weapon", quantity: 1, item: wornSword, active: true },
+      { slot: "Supply", quantity: 30, item: smallSupply, active: true },
     ],
   })
   await renderBag({ api: createBagApi({ getInventory: vi.fn().mockResolvedValue(inventory) }) })
@@ -947,7 +947,7 @@ test("Actions_UnequipBlockedWhenTheCategoryIsFull", async () => {
 // 規格 Scenario「Equip from the grid」：換新畫面、關卡、提示、重讀角色
 test("Equip_ShowsTheNewBagAndReloadsTheCharacter", async () => {
   const swapped = bagWith([wornSword], {
-    equipment: [{ slot: "Weapon", quantity: 1, item: steelSword }],
+    equipment: [{ slot: "Weapon", quantity: 1, item: steelSword, active: true }],
   })
   const richer = { ...fighter, money: 130_000 }
   const api = createBagApi({

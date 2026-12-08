@@ -1,0 +1,114 @@
+import type { CharacterVo } from "./character"
+import { combineBonus, equipmentContribution, zeroBonus } from "./equipmentStats"
+import type {
+  EquipmentRequirement,
+  EquipmentSlot,
+  InventoryItem,
+  ItemCategory,
+  StatBonus,
+} from "./inventory"
+import { adjustedStats, type JobBonus } from "./jobBonus"
+
+// 有效裝備的判定，同後端 EquipmentBonusCalculator.InactiveReasons 與 EquipmentRules.CanEquip
+export type Wearer = Pick<CharacterVo, "baseStats" | "jobId">
+export type WornEquipment = { readonly slot: EquipmentSlot; readonly item: InventoryItem }
+
+// 不合的項目："job" 是職業限制，其他是能力需求
+export type RequirementFailure = "job" | keyof EquipmentRequirement
+
+const requirementStats = ["strength", "intelligence", "agility", "spirit"] as const
+
+// 能力需求比對「裸點＋其他有效裝備」再套職業補正，不算這件自己
+const requirementFailures = (
+  item: Pick<InventoryItem, "requires" | "jobId">,
+  wearer: Wearer,
+  jobBonuses: readonly JobBonus[],
+  otherEquipment: StatBonus,
+): RequirementFailure[] => {
+  const stats = adjustedStats(
+    {
+      strength: wearer.baseStats.strength + otherEquipment.strength,
+      intelligence: wearer.baseStats.intelligence + otherEquipment.intelligence,
+      agility: wearer.baseStats.agility + otherEquipment.agility,
+      spirit: wearer.baseStats.spirit + otherEquipment.spirit,
+    },
+    jobBonuses,
+  )
+  return [
+    ...(item.jobId !== null && item.jobId !== wearer.jobId ? (["job"] as const) : []),
+    ...requirementStats.filter((stat) => stats[stat] < item.requires[stat]),
+  ]
+}
+
+const sumOf = (equipment: readonly WornEquipment[]) =>
+  equipment.reduce(
+    (total, worn) => combineBonus(total, equipmentContribution(worn.item), 1),
+    zeroBonus,
+  )
+
+// 先當全部有效，把不合的全部標成失效，再用剩下有效的重新檢查，直到沒有變化；結果跟穿上的先後無關。
+// 回傳每件失效裝備在被標成失效那一輪不合的項目；補給欄不算
+export const inactiveReasons = (
+  wearer: Wearer,
+  equipment: readonly WornEquipment[],
+  jobBonuses: readonly JobBonus[],
+): ReadonlyMap<EquipmentSlot, readonly RequirementFailure[]> => {
+  const inactive = new Map<EquipmentSlot, readonly RequirementFailure[]>()
+  let active = equipment.filter((worn) => worn.slot !== "Supply")
+  for (;;) {
+    const failing = active
+      .map((candidate) => ({
+        candidate,
+        failures: requirementFailures(
+          candidate.item,
+          wearer,
+          jobBonuses,
+          sumOf(active.filter((other) => other.slot !== candidate.slot)),
+        ),
+      }))
+      .filter(({ failures }) => failures.length > 0)
+    if (failing.length === 0) return inactive
+    for (const { candidate, failures } of failing) inactive.set(candidate.slot, failures)
+    active = active.filter((worn) => !inactive.has(worn.slot))
+  }
+}
+
+// 只算有效裝備的加成合計（同後端回應的 bonus）
+export const activeEquipmentBonus = (
+  wearer: Wearer,
+  equipment: readonly WornEquipment[],
+  jobBonuses: readonly JobBonus[],
+): StatBonus => {
+  const inactive = inactiveReasons(wearer, equipment, jobBonuses)
+  return sumOf(equipment.filter((worn) => worn.slot !== "Supply" && !inactive.has(worn.slot)))
+}
+
+const equipmentSlotOf = (category: ItemCategory): EquipmentSlot | null => {
+  switch (category) {
+    case "Weapon":
+    case "Head":
+    case "Body":
+    case "Hand":
+    case "Foot":
+    case "Accessory":
+      return category
+    default:
+      return null
+  }
+}
+
+// 換上後的裝備：把道具放進它的欄位，取代原本那件；非裝備不變
+export const equipmentWith = (
+  equipment: readonly WornEquipment[],
+  item: InventoryItem,
+): readonly WornEquipment[] => {
+  const slot = equipmentSlotOf(item.category)
+  if (slot === null) return equipment
+  return [...equipment.filter((worn) => worn.slot !== slot), { slot, item }]
+}
+
+export const equipmentWithout = (
+  equipment: readonly WornEquipment[],
+  item: Pick<InventoryItem, "inventoryId">,
+): readonly WornEquipment[] =>
+  equipment.filter((worn) => worn.slot === "Supply" || worn.item.inventoryId !== item.inventoryId)

@@ -68,7 +68,14 @@ const key = makeItem({
   key: { placeName: "測試禁地", seconds: 3600 },
 })
 const inventory = makeInventory([sword, supply, elixir, randomStone, refineStone, key], {
-  equipment: [{ slot: "Supply", quantity: 5, item: supply }],
+  equipment: [
+    { slot: "Weapon", quantity: 1, item: sword, active: false },
+    { slot: "Supply", quantity: 5, item: supply, active: true },
+  ],
+  jobBonuses: [
+    { target: "Strength", kind: "Percent", value: 10 },
+    { target: "Evasion", kind: "Flat", value: -30 },
+  ],
 })
 const inventoryDto = asDto(inventory)
 

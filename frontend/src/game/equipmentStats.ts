@@ -24,6 +24,8 @@ const bonusKeys = [
 export const combineBonus = (left: StatBonus, right: StatBonus, sign: 1 | -1): StatBonus =>
   Object.fromEntries(bonusKeys.map((key) => [key, left[key] + sign * right[key]])) as StatBonus
 
+export const zeroBonus = Object.fromEntries(bonusKeys.map((key) => [key, 0])) as StatBonus
+
 // 一件裝備的貢獻＝本體＋精鍊＋各孔擲出的加成
 export const equipmentContribution = (item: InventoryItem): StatBonus =>
   item.sockets.reduce(

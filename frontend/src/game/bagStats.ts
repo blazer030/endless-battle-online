@@ -1,35 +1,42 @@
-import type { BaseStats, CharacterStats, CharacterVo } from "./character"
-import { combineBonus, equipmentContribution, roundLikeServer } from "./equipmentStats"
-import {
-  isEquipment,
-  type ItemCategory,
-  type InventoryItem,
-  type InventoryVo,
-  type JobDamage,
-  type StatBonus,
-} from "./inventory"
+import type { CharacterStats, CharacterVo } from "./character"
+import { roundLikeServer } from "./equipmentStats"
+import { activeEquipmentBonus, equipmentWith, equipmentWithout } from "./equipmentActivity"
+import { adjustedStats, applyJobBonus, type JobBonusTarget } from "./jobBonus"
+import { isEquipment, type InventoryItem, type InventoryVo, type StatBonus } from "./inventory"
 
 // 背包頁能力面板的目前值與換裝、卸下預覽；公式同後端 DerivedStats.From(character, job, equipment)
-export type StatsBase = Pick<CharacterVo, "baseStats" | "baseMaxHealthPoints" | "baseMaxManaPoints">
+export type StatsBase = Pick<
+  CharacterVo,
+  "baseStats" | "baseMaxHealthPoints" | "baseMaxManaPoints" | "jobId"
+>
 
 // 傷害上限＝(各能力×權重的和)×加乘×(1＋裝備攻擊÷100)，加乘是 0 的那一份是 0
 const damageMaximum = (baseDamage: number, multiplier: number, equipmentAttack: number) =>
   multiplier <= 0 ? 0 : roundLikeServer(baseDamage * multiplier * (1 + equipmentAttack / 100))
 
-// 護甲只看裝備；戰鬥值＝有效能力×ratingPerStat＋裝備（敏捷管命中、迴避、物理暴擊與暴擊抵抗，精神管其他四個）；
-// HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
+type StatsRules = Pick<InventoryVo, "jobDamage" | "ratingPerStat" | "jobBonuses">
+
+// 同後端：能力＝裸點＋有效裝備，再套職業補正；傷害與戰鬥值用補正後的能力。
+// 戰鬥值＝能力×ratingPerStat＋裝備（敏捷管命中、迴避、物理暴擊與暴擊抵抗，精神管其他四個）再套該項補正；
+// 護甲＝裝備再套補正；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限，兩者不受補正影響
 const statsFrom = (
   { baseStats: base, baseMaxHealthPoints, baseMaxManaPoints }: StatsBase,
-  { weights, physicalMultiplier, magicMultiplier }: JobDamage,
-  ratingPerStat: number,
+  {
+    jobDamage: { weights, physicalMultiplier, magicMultiplier },
+    ratingPerStat,
+    jobBonuses,
+  }: StatsRules,
   bonus: StatBonus,
 ): CharacterStats => {
-  const effective: BaseStats = {
-    strength: base.strength + bonus.strength,
-    intelligence: base.intelligence + bonus.intelligence,
-    agility: base.agility + bonus.agility,
-    spirit: base.spirit + bonus.spirit,
-  }
+  const effective = adjustedStats(
+    {
+      strength: base.strength + bonus.strength,
+      intelligence: base.intelligence + bonus.intelligence,
+      agility: base.agility + bonus.agility,
+      spirit: base.spirit + bonus.spirit,
+    },
+    jobBonuses,
+  )
   const baseDamage =
     effective.strength * weights.strength +
     effective.intelligence * weights.intelligence +
@@ -37,20 +44,27 @@ const statsFrom = (
     effective.spirit * weights.spirit
   const agilityRating = effective.agility * ratingPerStat
   const spiritRating = effective.spirit * ratingPerStat
+  const adjust = (value: number, target: JobBonusTarget) => applyJobBonus(value, target, jobBonuses)
   return {
     ...effective,
     physicalDamage: damageMaximum(baseDamage, physicalMultiplier, bonus.attack),
     magicDamage: damageMaximum(baseDamage, magicMultiplier, bonus.magicAttack),
-    physicalArmor: bonus.defense,
-    magicArmor: bonus.magicDefense,
-    hit: agilityRating + bonus.hit,
-    evasion: agilityRating + bonus.evasion,
-    physicalCritical: agilityRating + bonus.physicalCritical,
-    magicCritical: spiritRating + bonus.magicCritical,
-    physicalCriticalResistance: agilityRating + bonus.physicalCriticalResistance,
-    magicCriticalResistance: spiritRating + bonus.magicCriticalResistance,
-    magicResistance: spiritRating + bonus.magicResistance,
-    statusResistance: spiritRating + bonus.statusResistance,
+    physicalArmor: adjust(bonus.defense, "PhysicalArmor"),
+    magicArmor: adjust(bonus.magicDefense, "MagicArmor"),
+    hit: adjust(agilityRating + bonus.hit, "Hit"),
+    evasion: adjust(agilityRating + bonus.evasion, "Evasion"),
+    physicalCritical: adjust(agilityRating + bonus.physicalCritical, "PhysicalCritical"),
+    magicCritical: adjust(spiritRating + bonus.magicCritical, "MagicCritical"),
+    physicalCriticalResistance: adjust(
+      agilityRating + bonus.physicalCriticalResistance,
+      "PhysicalCriticalResistance",
+    ),
+    magicCriticalResistance: adjust(
+      spiritRating + bonus.magicCriticalResistance,
+      "MagicCriticalResistance",
+    ),
+    magicResistance: adjust(spiritRating + bonus.magicResistance, "MagicResistance"),
+    statusResistance: adjust(spiritRating + bonus.statusResistance, "StatusResistance"),
     maxHealthPoints: baseMaxHealthPoints + bonus.maxHealthPoints,
     maxManaPoints: baseMaxManaPoints,
   }
@@ -59,38 +73,35 @@ const statsFrom = (
 export type StatsPreview =
   { readonly equip: InventoryItem } | { readonly unequip: InventoryItem } | null
 
-const wornIn = (inventory: Pick<InventoryVo, "equipment">, category: ItemCategory) =>
-  inventory.equipment.find((entry) => entry.slot === category)?.item ?? null
-
+// 預覽重算換上或卸下後哪些裝備有效；目前值用伺服器的合計（只含有效裝備）
 const previewBonus = (
-  inventory: Pick<InventoryVo, "bonus" | "equipment">,
+  base: StatsBase,
+  inventory: Pick<InventoryVo, "bonus" | "equipment" | "jobBonuses">,
   preview: StatsPreview,
 ) => {
   if (preview === null) return inventory.bonus
-  if ("equip" in preview) {
-    const item = preview.equip
-    if (!isEquipment(item.category)) return inventory.bonus
-    const replaced = wornIn(inventory, item.category)
-    const without =
-      replaced === null
-        ? inventory.bonus
-        : combineBonus(inventory.bonus, equipmentContribution(replaced), -1)
-    return combineBonus(without, equipmentContribution(item), 1)
-  }
-  const item = preview.unequip
-  const worn = inventory.equipment.some(
-    (entry) => entry.slot !== "Supply" && entry.item.inventoryId === item.inventoryId,
-  )
-  return worn ? combineBonus(inventory.bonus, equipmentContribution(item), -1) : inventory.bonus
+  const changed =
+    "equip" in preview
+      ? isEquipment(preview.equip.category)
+        ? equipmentWith(inventory.equipment, preview.equip)
+        : null
+      : inventory.equipment.some(
+            (entry) =>
+              entry.slot !== "Supply" && entry.item.inventoryId === preview.unequip.inventoryId,
+          )
+        ? equipmentWithout(inventory.equipment, preview.unequip)
+        : null
+  return changed === null
+    ? inventory.bonus
+    : activeEquipmentBonus(base, changed, inventory.jobBonuses)
 }
 
 // preview 為 null 時是目前值；補給欄與非裝備不預覽
 export const statsWith = (
   base: StatsBase,
-  inventory: Pick<InventoryVo, "bonus" | "equipment" | "jobDamage" | "ratingPerStat">,
+  inventory: Pick<InventoryVo, "bonus" | "equipment"> & StatsRules,
   preview: StatsPreview,
-): CharacterStats =>
-  statsFrom(base, inventory.jobDamage, inventory.ratingPerStat, previewBonus(inventory, preview))
+): CharacterStats => statsFrom(base, inventory, previewBonus(base, inventory, preview))
 
 export type StatChange = "up" | "down" | "same"
 

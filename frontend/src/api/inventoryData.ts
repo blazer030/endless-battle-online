@@ -20,6 +20,7 @@ import {
   type WeaponSkill,
 } from "../game/inventory"
 import { buffKinds } from "../game/buffs"
+import { jobBonusKinds, jobBonusTargets, type JobBonus } from "../game/jobBonus"
 import { AdventureOfflineConverter } from "./adventureData"
 import { toBaseStats } from "./characterData"
 import { BuffConverter } from "./lodgingData"
@@ -208,6 +209,16 @@ const toEquippedItem = (value: unknown, path: string): EquippedItem => {
     slot: parseOneOf(dto.slot, equipmentSlotIds, `${path}.slot`),
     quantity: parseNumber(dto.quantity, `${path}.quantity`),
     item: toInventoryItem(dto.item, `${path}.item`),
+    active: parseBoolean(dto.active, `${path}.active`),
+  }
+}
+
+const toJobBonus = (value: unknown, path: string): JobBonus => {
+  const dto = parseObject(value, path)
+  return {
+    target: parseOneOf(dto.target, jobBonusTargets, `${path}.target`),
+    kind: parseOneOf(dto.kind, jobBonusKinds, `${path}.kind`),
+    value: parseNumber(dto.value, `${path}.value`),
   }
 }
 
@@ -221,6 +232,7 @@ export const InventoryConverter = {
       bonus: toStatBonus(dto.bonus, `${path}.bonus`),
       jobDamage: toJobDamage(dto.jobDamage, `${path}.jobDamage`),
       ratingPerStat: parseNumber(dto.ratingPerStat, `${path}.ratingPerStat`),
+      jobBonuses: parseArray(dto.jobBonuses, `${path}.jobBonuses`, toJobBonus),
     })
   },
 }

@@ -262,6 +262,7 @@ export const makeInventory = (
       magicMultiplier: 0,
     },
     ratingPerStat: 10,
+    jobBonuses: [],
     ...overrides,
   })
 

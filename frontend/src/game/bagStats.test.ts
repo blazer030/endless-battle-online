@@ -14,7 +14,7 @@ const baseStats: BaseStats = {
   spirit: 8,
 }
 
-const base = { baseStats, baseMaxHealthPoints: 412, baseMaxManaPoints: 97 }
+const base = { baseStats, baseMaxHealthPoints: 412, baseMaxManaPoints: 97, jobId: "warrior" }
 
 // 測試戰士：力量 1.2＋敏捷 0.4，只打物理
 const warriorDamage: JobDamage = {
@@ -62,9 +62,9 @@ const inventory = makeInventory([], {
   bonus: wornBonus,
   jobDamage: warriorDamage,
   equipment: [
-    { slot: "Weapon", quantity: 1, item: wornSword },
-    { slot: "Head", quantity: 1, item: wornHelm },
-    { slot: "Supply", quantity: 20, item: supply },
+    { slot: "Weapon", quantity: 1, item: wornSword, active: true },
+    { slot: "Head", quantity: 1, item: wornHelm, active: true },
+    { slot: "Supply", quantity: 20, item: supply, active: true },
   ],
 })
 
@@ -103,7 +103,7 @@ describe("statsWith", () => {
     const plainWorn = makeItem({ inventoryId: 1, bonus: bonusOf({ attack: 8 }) })
     const plainInventory = makeInventory([], {
       bonus: bonusOf({ attack: 8 }),
-      equipment: [{ slot: "Weapon", quantity: 1, item: plainWorn }],
+      equipment: [{ slot: "Weapon", quantity: 1, item: plainWorn, active: true }],
       jobDamage: warriorDamage,
     })
     const newSword = makeItem({ inventoryId: 5, bonus: bonusOf({ attack: 12, strength: 2 }) })
@@ -143,7 +143,12 @@ describe("statsWith", () => {
 
   // 規格 Example「armor preview」：基礎 HP 上限 900、沒穿身體裝備，鎧甲物理護甲 25、HP 上限 100
   test("BagStats_ArmorPreview", () => {
-    const character = { baseStats, baseMaxHealthPoints: 900, baseMaxManaPoints: 80 }
+    const character = {
+      baseStats,
+      baseMaxHealthPoints: 900,
+      baseMaxManaPoints: 80,
+      jobId: "warrior",
+    }
     const bare = makeInventory([], { bonus: zero, equipment: [], jobDamage: warriorDamage })
     const armor = makeItem({
       inventoryId: 7,
@@ -168,6 +173,7 @@ describe("statsWith", () => {
       baseStats: { strength: 10, intelligence: 10, agility: 10, spirit: 10 },
       baseMaxHealthPoints: 300,
       baseMaxManaPoints: 80,
+      jobId: "warrior",
     }
     const bare = makeInventory([], { bonus: zero, equipment: [], jobDamage: warriorDamage })
     const ring = makeItem({
@@ -190,6 +196,75 @@ describe("statsWith", () => {
       magicCriticalResistance: 100,
       magicResistance: 100,
     })
+  })
+
+  // 規格 Example「job bonus in the preview」：力量 +10%、裸點力量 40、沒穿裝備；換上力量 +2 的劍
+  test("BagStats_JobBonusInThePreview", () => {
+    const character = { ...base, baseStats: { ...baseStats, strength: 40 } }
+    const strengthened = makeInventory([], {
+      bonus: zero,
+      jobDamage: warriorDamage,
+      jobBonuses: [{ target: "Strength", kind: "Percent", value: 10 }],
+    })
+    const sword = makeItem({ inventoryId: 9, bonus: bonusOf({ strength: 2 }) })
+
+    const current = statsWith(character, strengthened, null)
+    const preview = statsWith(character, strengthened, { equip: sword })
+
+    expect([current.strength, preview.strength]).toEqual([44, 46])
+  })
+
+  // 規格 Scenario「Preview shows the loss from an item that would become inactive」：
+  // 裸點敏捷 48，戒指敏捷 +5，靴子物理護甲 20、需求敏捷 50；卸下戒指後靴子也失效
+  test("BagStats_UnequipPreviewMakesTheBootsInactive", () => {
+    const character = { ...base, baseStats: { ...baseStats, agility: 48 } }
+    const ring = makeItem({
+      inventoryId: 21,
+      category: "Accessory",
+      bonus: bonusOf({ agility: 5 }),
+    })
+    const boots = makeItem({
+      inventoryId: 22,
+      category: "Foot",
+      bonus: bonusOf({ defense: 20 }),
+      requires: { strength: 0, intelligence: 0, agility: 50, spirit: 0 },
+    })
+    const wearing = makeInventory([], {
+      bonus: bonusOf({ agility: 5, defense: 20 }),
+      jobDamage: warriorDamage,
+      equipment: [
+        { slot: "Accessory", quantity: 1, item: ring, active: true },
+        { slot: "Foot", quantity: 1, item: boots, active: true },
+      ],
+    })
+
+    const current = statsWith(character, wearing, null)
+    const preview = statsWith(character, wearing, { unequip: ring })
+
+    expect([preview.agility, preview.physicalArmor]).toEqual([48, 0])
+    expect(statChanges(current, preview)).toMatchObject({ agility: "down", physicalArmor: "down" })
+  })
+
+  // 規格 Example「rounding, flat values and the floor」，與後端 DerivedStatsTests 同一組輸入：
+  // 敏捷 20（迴避 200）、精神 15；護甲來自裝備
+  test.each([
+    ["PhysicalArmor", "Percent", 10, { defense: 25 }, "physicalArmor", 28],
+    ["Spirit", "Percent", -10, {}, "spirit", 14],
+    ["Evasion", "Flat", 30, {}, "evasion", 230],
+    ["MagicArmor", "Flat", -20, { magicDefense: 12 }, "magicArmor", 0],
+    ["PhysicalArmor", "Percent", 20, {}, "physicalArmor", 0],
+  ] as const)("BagStats_JobBonus %s %s %d", (target, kind, value, equipment, stat, expected) => {
+    const character = {
+      ...base,
+      baseStats: { strength: 40, intelligence: 12, agility: 20, spirit: 15 },
+    }
+    const adjusted = makeInventory([], {
+      bonus: bonusOf(equipment),
+      jobDamage: warriorDamage,
+      jobBonuses: [{ target, kind, value }],
+    })
+
+    expect(statsWith(character, adjusted, null)[stat]).toBe(expected)
   })
 
   test("補給與非裝備不預覽", () => {

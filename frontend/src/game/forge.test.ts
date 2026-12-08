@@ -19,11 +19,12 @@ describe("forgeTargets", () => {
     const worn = makeItem({ inventoryId: 9, name: "精鋼劍" })
     const inventory = makeInventory([sword, helmet, refineStone], {
       equipment: [
-        { slot: "Weapon", quantity: 1, item: worn },
+        { slot: "Weapon", quantity: 1, item: worn, active: true },
         {
           slot: "Supply",
           quantity: 5,
           item: makeItem({ inventoryId: 10, category: "Consumable" }),
+          active: true,
         },
       ],
     })

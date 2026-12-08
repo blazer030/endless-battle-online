@@ -37,7 +37,7 @@ const refined = makeItem({
 describe("findForgeItem", () => {
   it("身上與背包都找得到", () => {
     const inventory = makeInventory([makeItem({ inventoryId: 2 })], {
-      equipment: [{ slot: "Weapon", quantity: 1, item: sword }],
+      equipment: [{ slot: "Weapon", quantity: 1, item: sword, active: true }],
     })
 
     expect(findForgeItem(inventory, 1)?.name).toBe("彎刀")
@@ -68,7 +68,7 @@ describe("refineResult", () => {
 
   it("身上的那件也一樣算差值", () => {
     const inventory = makeInventory([], {
-      equipment: [{ slot: "Weapon", quantity: 1, item: refined }],
+      equipment: [{ slot: "Weapon", quantity: 1, item: refined, active: true }],
     })
 
     const popup = refineResult({

@@ -117,7 +117,7 @@ export const forgeInventoryWith = ({
   makeInventory(bag, {
     equipment: worn.flatMap((item) => {
       const slot = equipmentSlotIds.find((id) => id === item.category)
-      return slot === undefined ? [] : [{ slot, quantity: 1, item }]
+      return slot === undefined ? [] : [{ slot, quantity: 1, item, active: true }]
     }),
   })
 

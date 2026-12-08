@@ -133,8 +133,8 @@ describe("equipmentCells", () => {
   const potion = makeItem({ inventoryId: 5, name: "藥水", category: "Consumable" })
   const inventory = makeInventory([helmet, blade, potion], {
     equipment: [
-      { slot: "Weapon", quantity: 1, item: staff },
-      { slot: "Accessory", quantity: 1, item: ring },
+      { slot: "Weapon", quantity: 1, item: staff, active: true },
+      { slot: "Accessory", quantity: 1, item: ring, active: true },
     ],
   })
 

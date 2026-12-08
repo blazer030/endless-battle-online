@@ -76,7 +76,7 @@ export const wornBlade = makeItem({
 })
 
 export const wearing = () =>
-  makeInventory([], { equipment: [{ slot: "Weapon", quantity: 1, item: wornBlade }] })
+  makeInventory([], { equipment: [{ slot: "Weapon", quantity: 1, item: wornBlade, active: true }] })
 
 export const createShopApi = (overrides: Partial<ShopScreenApi> = {}): ShopScreenApi => ({
   getMyCharacter: vi.fn().mockResolvedValue(buyer),

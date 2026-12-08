@@ -81,7 +81,7 @@ export const ironOre = makeItem({
 export const bagWith = (items: InventoryItem[], overrides: Partial<InventoryVo> = {}) =>
   makeInventory(items, {
     bonus: bonusOf({ attack: 8 }),
-    equipment: [{ slot: "Weapon", quantity: 1, item: wornSword }],
+    equipment: [{ slot: "Weapon", quantity: 1, item: wornSword, active: true }],
     ...overrides,
   })
 
