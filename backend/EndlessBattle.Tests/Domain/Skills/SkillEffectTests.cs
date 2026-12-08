@@ -388,6 +388,21 @@ public class SkillEffectTests
         Assert.Equal((250, 100), (lowered.Agility, floored.Spirit));
     }
 
+    // 規格「Skill effects apply to the new battle values」：怪物內容直接填的戰鬥值（迴避 40、物理暴擊抵抗 30，跟敏捷 20 不同）也被技能改
+    [Fact]
+    public void OpponentRating_ChangesTheMonsterContentRatings()
+    {
+        var monster = CombatantState.From(
+            new EndlessBattle.Domain.Content.MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0,
+                Defense: 0, MagicDefense: 0, Agility: 20, Spirit: 10, Element: 0, JobExperience: 1, Meet: 0) { Evasion = 40, PhysicalCriticalResistance = 30 });
+
+        var lowered = AlwaysOn(Player(), Change(SkillStat.EvasionRating, percent: -50, target: SkillTarget.Opponent),
+            Change(SkillStat.PhysicalCriticalResistanceRating, amount: -10, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
+
+        Assert.Equal((40, 30), (monster.Evasion, monster.PhysicalCriticalResistance));
+        Assert.Equal((20, 20), (lowered.Evasion, lowered.PhysicalCriticalResistance));
+    }
+
     [Fact]
     public void Scaling_UsesSpirit()
     {

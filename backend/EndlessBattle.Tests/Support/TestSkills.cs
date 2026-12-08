@@ -55,6 +55,8 @@ public static class TestSkills
         SkillPreset.MultiHit => [new MultiHitEffect(SkillAttackKind.Physical, n + 1, rounds), Stat(SkillStat.PhysicalDamage, -n, rounds)],
         SkillPreset.MagicMultiHit => [new MultiHitEffect(SkillAttackKind.Magic, n + 1, rounds)],
         SkillPreset.EnemyMagicCriticalResistanceDown => [Stat(SkillStat.MagicCriticalResistanceRating, -n, rounds, SkillTarget.Opponent)],
+        SkillPreset.PhysicalCriticalRatingUp => [Stat(SkillStat.PhysicalCriticalRating, n, rounds)],
+        SkillPreset.EnemyPhysicalCriticalResistanceDown => [Stat(SkillStat.PhysicalCriticalResistanceRating, -n, rounds, SkillTarget.Opponent)],
         SkillPreset.EnemyAttackDown =>
             [Stat(SkillStat.PhysicalDamage, -2 * n, rounds, SkillTarget.Opponent), Stat(SkillStat.MagicDamage, -2 * n, rounds, SkillTarget.Opponent)],
         SkillPreset.Heal =>

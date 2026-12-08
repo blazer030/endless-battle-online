@@ -129,23 +129,39 @@ public class WogBattlePetTests
     }
 
     // 寵物的暴擊比雙方的敏捷＋精神；技能只改戰鬥值、不改能力（規格 combat-stat-weights「Skills change battle ratings, not base stats」）：
-    // 欄位 1 迴避 +5%、欄位 2 對手魔法暴擊抵抗 −5%，（敏捷＋精神）仍是 110 對 110 → 機率 20。
+    // 欄位 1 物理暴擊 +5%、欄位 2 對手物理暴擊抵抗 −5%，（敏捷＋精神）仍是 110 對 110 → 機率 20。
     // 擲骰：兩個技能各擲發動 0.0；先攻 0.0 玩家先；玩家命中 100×125÷(100＋30) = 96.2，擲 0.99 落空；怪物命中 95.1，擲 0.99 落空；
-    // 寵物出擊 0.0、物理 0.0、命中 0.0、暴擊 0.205 → 20.5 ≥ 20 不暴擊。時間：兩個技能 1.0、1.5，雙方出手 2.0、2.5，寵物 3.0
+    // 寵物出擊 0.0、物理 0.0、命中 0.0、暴擊 0.205 → 20.5 ≥ 20 不暴擊 → 30 對 df 6 → 25。時間：兩個技能 1.0、1.5，雙方出手 2.0、2.5，寵物 3.0
     [Fact]
     public void Battle_PetCriticalIgnoresRatingChanges()
     {
-        var guard = TestSkills.Battle("guard", "迴避提升", SkillPreset.EvasionRatingUp);
-        var lull = TestSkills.Battle("lull", "降敵魔暴抗", SkillPreset.EnemyMagicCriticalResistanceDown);
-        EquippedSkill[] skills = [new(guard, Level: 5, Slot: 1), new(lull, Level: 5, Slot: 2)];
+        var focus = TestSkills.Battle("focus", "物暴提升", SkillPreset.PhysicalCriticalRatingUp);
+        var expose = TestSkills.Battle("expose", "降敵物暴抗", SkillPreset.EnemyPhysicalCriticalResistanceDown);
+        EquippedSkill[] skills = [new(focus, Level: 5, Slot: 1), new(expose, Level: 5, Slot: 2)];
         var player = new CombatantState(1000, 1000, ManaPoints: 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(10), MagicDamage: null, PhysicalArmor: 50, MagicArmor: 50, Agility: 100, Spirit: 10, Element: 0, Strength: 10, Intelligence: 0);
         var monster = Monster(at: 0, df: 6, mdf: 4, agi: 100, au: 10);
 
         var outcome = WogBattle.Run(player, monster, skills, supply: null,
             new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.205), Pet());
 
+        Assert.Equal(2, outcome.Events.OfType<SkillEvent>().Count(cast => cast.Caster == CombatSide.Player));
         var pet = outcome.Events.OfType<PetAttackEvent>().First();
-        Assert.Equal((3.0, AttackKind.Physical, true, false), (pet.AtSeconds, pet.Kind, pet.Hit, pet.Critical));
+        Assert.Equal((3.0, AttackKind.Physical, true, false, 25), (pet.AtSeconds, pet.Kind, pet.Hit, pet.Critical, pet.Damage));
+    }
+
+    // 規格 combat-formulas：寵物暴擊傷害固定 150%（物理、魔法都是），不看主人職業的暴擊傷害（這裡 200／180）。
+    // 擲骰同 Battle_PetAttackIsReducedByArmor，暴擊擲 0.0 → 暴擊：物理 30×150% = 45 對 df 6 → 39.7 → 40；魔法 20×150% = 30 對 mdf 4 → 26.47 → 26
+    [Theory]
+    [InlineData(0.0, AttackKind.Physical, 40)]
+    [InlineData(0.5, AttackKind.Magic, 26)]
+    public void Battle_PetCriticalDamageStaysAt150(double kindRoll, AttackKind kind, int damage)
+    {
+        var player = Player(agi: 12) with { PhysicalCriticalDamage = 200, MagicCriticalDamage = 180 };
+
+        var outcome = Run(player, Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, kindRoll, 0.0, 0.0));
+
+        var attack = outcome.Events.OfType<PetAttackEvent>().Single();
+        Assert.Equal((kind, true, true, damage), (attack.Kind, attack.Hit, attack.Critical, attack.Damage));
     }
 
     // 擲骰：先攻 0.0 玩家先；玩家命中 0.99 落空；怪物只有物理（不擲方式）命中 0.99 落空；

@@ -241,6 +241,23 @@ public class WogBattleSkillTests
         Assert.Equal(stunned, AttacksBy(outcome, CombatSide.Monster).First().Stunned);
     }
 
+    // 規格「Spirit resists stun, silence and damage over time」：攻方那邊比的是精神本身（10），不是它的異常狀態抵抗（90）；
+    // 結果跟上面相同（抵抗率仍是 30%），擲骰同上
+    [Theory]
+    [InlineData(0.345, true)]
+    [InlineData(0.355, false)]
+    public void Stun_ComparesTheCastersSpiritNotItsStatusResistance(double roll, bool stunned)
+    {
+        var halfStun = new SkillDefinition("half-stun", "暈擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(50, 1)])]);
+        var player = Player() with { EntryRatings = new BattleRatings(20, 20, 20, 10, 20, 10, 10, StatusResistance: 90) };
+
+        var outcome = WogBattle.Run(player, Monster(at: 100), [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, 0.99, roll));
+
+        Assert.Equal((10, 90), (player.Spirit, player.StatusResistance));
+        Assert.Equal(stunned, AttacksBy(outcome, CombatSide.Monster).First().Stunned);
+    }
+
     // 被暈眩的那一次沒有任何一份、傷害 0。擲骰同 Battle_StunSkipsMonsterTurn
     [Fact]
     public void StunnedAttacker_HasNoParts()
@@ -459,15 +476,19 @@ public class WogBattleSkillTests
     }
 
     // 規格 combat-stat-weights Scenario「Initiative ignores rating changes」：急影 lv5（被動、迴避 +5%）不改敏捷，
-    // 敏捷 20 對 20 → 先攻率 50；擲 0.5 → 50 不小於 50，怪物先
+    // 敏捷 20 對 20 → 先攻率 50；擲 0.5 → 50 不小於 50，怪物先。
+    // 技能確實生效：玩家迴避 20 → 21，怪物命中 20×125÷(20＋6.3) = 95.06；擲 0.955 → 96 落空（沒有技能時 96.15 會打中）
     [Fact]
     public void Battle_FirstStrikeIgnoresRatingChanges()
     {
         var swiftShadow = TestSkills.Battle("swift-shadow", "急影", SkillPreset.EvasionRatingUp, SkillType.Passive);
 
-        var outcome = WogBattle.Run(Player(), Monster(), [Equip(swiftShadow, level: 5, slot: 4)], new ScriptedRandom(0.99, 0.5));
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(swiftShadow, level: 5, slot: 4)], new ScriptedRandom(0.99, 0.5, 0.955));
+        var withoutSkill = WogBattle.Run(Player(), Monster(), [], new ScriptedRandom(0.99, 0.5, 0.955));
 
-        Assert.Equal(CombatSide.Monster, outcome.Events.OfType<AttackEvent>().First().Attacker);
+        var first = outcome.Events.OfType<AttackEvent>().First();
+        Assert.Equal((CombatSide.Monster, false), (first.Attacker, first.Hit));
+        Assert.True(withoutSkill.Events.OfType<AttackEvent>().First().Hit);
     }
 
     // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 combat-stat-weights 魔法抵抗改看攻方智力後跑出來的

@@ -171,9 +171,13 @@ public class WogBattleMonsterSkillTests
         // 規格 combat-stat-weights「Initiative ignores rating changes」：怪物迴避 +300% 不改敏捷，玩家敏捷 20 對怪物 10 的先攻率仍是 80，擲 0.5 玩家先
         var haste = Skill("急影", [], new StatChangeEffect(SkillTarget.Caster, SkillStat.EvasionRating, 300, null, null, Rounds: 3));
 
-        var outcome = RunWithMonsterSkill(haste, [FirstRoll, NoCritical], monster: Monster() with { Agility = 10 });
+        // 技能確實生效：怪物迴避 10 → 40，玩家命中 20×125÷(20＋12) = 78.1；擲 0.85 → 86 落空（沒有技能時 100 會打中）
+        var outcome = RunWithMonsterSkill(haste, [FirstRoll, NoCritical, 0.85], monster: Monster() with { Agility = 10 });
+        var withoutSkill = WogBattle.Run(Player(), Monster() with { Agility = 10 }, [], null, new ScriptedRandom(NoCritical, NoCritical, 0.85), null);
 
-        Assert.Equal(CombatSide.Player, outcome.Events.OfType<AttackEvent>().First().Attacker);
+        var first = outcome.Events.OfType<AttackEvent>().First();
+        Assert.Equal((CombatSide.Player, false), (first.Attacker, first.Hit));
+        Assert.True(withoutSkill.Events.OfType<AttackEvent>().First().Hit);
     }
 
     [Fact]

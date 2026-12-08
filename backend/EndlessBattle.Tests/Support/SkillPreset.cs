@@ -11,6 +11,8 @@ public enum SkillPreset
     MultiHit,
     MagicMultiHit,
     EnemyMagicCriticalResistanceDown,
+    PhysicalCriticalRatingUp,
+    EnemyPhysicalCriticalResistanceDown,
     EnemyAttackDown,
     Heal,
     WarGodWrath,
