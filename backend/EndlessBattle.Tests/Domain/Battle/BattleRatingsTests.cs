@@ -71,6 +71,43 @@ public class BattleRatingsTests
         Assert.Equal(27.8, Math.Round(chance, 1));
     }
 
+    // 缺陷：加權和在 double 會差一點點，要先修掉浮點誤差再四捨五入：戰士命中 12.3＋32.2＝44.49999999999999 → 45；
+    // 獸師異常狀態抵抗 精神 50 × 1.15＝57.49999999999999 → 58
+    [Theory]
+    [InlineData(41, 0, 46, 0, 0.3, 0, 0.7, 0, 45)]
+    [InlineData(0, 0, 0, 50, 0, 0, 0, 1.15, 58)]
+    public void FromStats_RoundsTheExactWeightedSum(
+        int strength, int intelligence, int agility, int spirit, double strengthWeight, double intelligenceWeight, double agilityWeight, double spiritWeight,
+        int expected)
+    {
+        var weight = new StatWeights(strengthWeight, intelligenceWeight, agilityWeight, spiritWeight);
+        var weights = CombatWeights.Default with { Hit = weight, StatusResistance = weight };
+
+        var ratings = BattleRatings.FromStats(new BaseStats(strength, intelligence, agility, spirit), weights);
+
+        Assert.Equal((expected, expected), (ratings.Hit, ratings.StatusResistance));
+    }
+
+    // 術士物理護甲：力量 10 × 0.03＋敏捷 240 × 0.03＝7.699999999999999 → 8
+    [Fact]
+    public void BaseArmor_RoundsTheExactWeightedSum()
+    {
+        var armor = DerivedStats.BaseArmorOf(new BaseStats(10, 0, 240, 0), new StatWeights(0.03, 0, 0.03, 0));
+
+        Assert.Equal(8, armor);
+    }
+
+    // 規格 Example「ratings with and without equipment」第三列：整個和進位一次是 15，不是每項各自進位的 16（5＋11）
+    [Fact]
+    public void FromStats_RoundsTheSumOnceNotEachTerm()
+    {
+        var weights = CombatWeights.Default with { Hit = new StatWeights(0.3, 0, 0.7, 0) };
+
+        var ratings = BattleRatings.FromStats(new BaseStats(15, 0, 15, 0), weights);
+
+        Assert.Equal(15, ratings.Hit);
+    }
+
     private static (int, int, int, int, int, int, int, int) RatingsOf(CombatantState state) =>
         (state.Hit, state.Evasion, state.PhysicalCritical, state.PhysicalCriticalResistance, state.MagicCritical, state.MagicCriticalResistance,
             state.MagicResistance, state.StatusResistance);

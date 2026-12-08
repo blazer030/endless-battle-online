@@ -221,6 +221,31 @@ describe("statsWith", () => {
     })
   })
 
+  // 同後端 BattleRatingsTests：加權和先修掉浮點誤差（12.3＋32.2＝44.49999999999999 → 45）；
+  // 規格 Example「ratings with and without equipment」第三列：整個和進位一次是 15，不是每項各自進位的 16
+  test.each([
+    { strength: 41, agility: 46, hit: 45 },
+    { strength: 15, agility: 15, hit: 15 },
+  ])(
+    "BagStats_WeightedHitRoundsTheExactSum 力量 $strength 敏捷 $agility",
+    ({ strength, agility, hit }) => {
+      const character = {
+        baseStats: { strength, intelligence: 0, agility, spirit: 0 },
+        baseMaxHealthPoints: 300,
+        baseMaxManaPoints: 80,
+        jobId: "warrior",
+      }
+      const bare = makeInventory([], {
+        bonus: zero,
+        equipment: [],
+        jobDamage: warriorDamage,
+        combatWeights: warriorWeights,
+      })
+
+      expect(statsWith(character, bare, null).hit).toBe(hit)
+    },
+  )
+
   // 規格 Example「job bonus in the preview」：力量 +10%、裸點力量 40、沒穿裝備；換上力量 +2 的劍
   test("BagStats_JobBonusInThePreview", () => {
     const character = { ...base, baseStats: { ...baseStats, strength: 40 } }

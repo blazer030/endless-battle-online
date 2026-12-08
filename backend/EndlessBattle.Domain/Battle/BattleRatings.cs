@@ -26,7 +26,7 @@ public sealed record BattleRatings(
     // 每個戰鬥值＝四項能力各乘權重的和，整個和四捨五入一次；不乘係數
     public static BattleRatings FromStats(BaseStats stats, CombatWeights weights)
     {
-        int Rating(StatWeights weight) => DerivedStats.RoundLikePhp(weight.Of(stats));
+        int Rating(StatWeights weight) => DerivedStats.WeightedSumOf(stats, weight);
         return new BattleRatings(
             Rating(weights.Hit),
             Rating(weights.Evasion),

@@ -149,6 +149,28 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.DoesNotContain(new[] { "attack", "magicAttack", "defense", "magicDefense" }, name => stats.TryGetProperty(name, out _));
     }
 
+    // 缺陷：力量 41 × 0.3＋敏捷 46 × 0.7 在 double 是 44.49999999999999，要先修掉浮點誤差，命中是 45（背包預覽也是 45）
+    [Fact]
+    public async Task GetCharacter_WeightedHitRoundsTheExactSum()
+    {
+        using var directories = new AdminContentDirectories();
+        WarriorHitWeights.Apply(directories);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await directories.Configure(factory).CreateAuthenticatedClientAsync();
+        var name = UniqueName("進位");
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Name == name)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.BaseStr, 41).SetProperty(character => character.BaseAgi, 46), CancellationToken);
+        }
+
+        var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
+
+        Assert.Equal((41, 46), (stats.GetProperty("strength").GetInt32(), stats.GetProperty("agility").GetInt32()));
+        Assert.Equal(45, stats.GetProperty("hit").GetInt32());
+    }
+
     // 規格「Created without an allocation」
     [Fact]
     public async Task Create_WithoutAllocation_Returns201()
