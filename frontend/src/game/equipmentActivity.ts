@@ -8,7 +8,7 @@ import type {
   ItemCategory,
   StatBonus,
 } from "./inventory"
-import { adjustedStats, type JobBonus } from "./jobBonus"
+import { adjustedStats, type BonusSources, type JobBonus } from "./jobBonus"
 
 // 有效裝備的判定，同後端 EquipmentBonusCalculator.InactiveReasons 與 EquipmentRules.CanEquip
 export type Wearer = Pick<CharacterVo, "baseStats" | "jobId">
@@ -23,7 +23,7 @@ const requirementStats = ["strength", "intelligence", "agility", "spirit"] as co
 const requirementFailures = (
   item: Pick<InventoryItem, "requires" | "jobId">,
   wearer: Wearer,
-  jobBonuses: readonly JobBonus[],
+  bonuses: BonusSources,
   otherEquipment: StatBonus,
 ): RequirementFailure[] => {
   const stats = adjustedStats(
@@ -33,7 +33,7 @@ const requirementFailures = (
       agility: wearer.baseStats.agility + otherEquipment.agility,
       spirit: wearer.baseStats.spirit + otherEquipment.spirit,
     },
-    jobBonuses,
+    bonuses,
   )
   return [
     ...(item.jobId !== null && item.jobId !== wearer.jobId ? (["job"] as const) : []),
@@ -52,7 +52,7 @@ const sumOf = (equipment: readonly WornEquipment[]) =>
 export const inactiveReasons = (
   wearer: Wearer,
   equipment: readonly WornEquipment[],
-  jobBonuses: readonly JobBonus[],
+  bonuses: BonusSources,
 ): ReadonlyMap<EquipmentSlot, readonly RequirementFailure[]> => {
   const inactive = new Map<EquipmentSlot, readonly RequirementFailure[]>()
   let active = equipment.filter((worn) => worn.slot !== "Supply")
@@ -63,7 +63,7 @@ export const inactiveReasons = (
         failures: requirementFailures(
           candidate.item,
           wearer,
-          jobBonuses,
+          bonuses,
           sumOf(active.filter((other) => other.slot !== candidate.slot)),
         ),
       }))
@@ -78,9 +78,9 @@ export const inactiveReasons = (
 export const activeEquipmentBonus = (
   wearer: Wearer,
   equipment: readonly WornEquipment[],
-  jobBonuses: readonly JobBonus[],
+  bonuses: BonusSources,
 ): StatBonus => {
-  const inactive = inactiveReasons(wearer, equipment, jobBonuses)
+  const inactive = inactiveReasons(wearer, equipment, bonuses)
   return sumOf(equipment.filter((worn) => worn.slot !== "Supply" && !inactive.has(worn.slot)))
 }
 
@@ -119,12 +119,12 @@ export const equipmentWithout = (
 export const placedFailures = (
   item: InventoryItem,
   wearer: Wearer,
-  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
+  inventory: Pick<InventoryVo, "equipment"> & BonusSources,
 ): readonly RequirementFailure[] => {
   const slot = equipmentSlotOf(item.category)
   if (slot === null) return []
   const placed = equipmentWith(inventory.equipment, item)
-  return inactiveReasons(wearer, placed, inventory.jobBonuses).get(slot) ?? []
+  return inactiveReasons(wearer, placed, inventory).get(slot) ?? []
 }
 
 // 轉職用目標職業的編號（職業限制）與補正
@@ -136,11 +136,10 @@ export type EquipmentAction =
 // 人偶順序，確認彈窗的清單照這個排
 const dollOrder: readonly EquipmentSlot[] = ["Weapon", "Head", "Body", "Hand", "Foot", "Accessory"]
 
-// 身上的裝備與目前職業的補正（背包回應的 equipment、jobBonuses）
+// 身上的裝備與補正來源（背包回應的 equipment、jobBonuses）
 export type EquipmentState<T extends WornEquipment = WornEquipment> = {
   readonly equipment: readonly T[]
-  readonly jobBonuses: readonly JobBonus[]
-}
+} & BonusSources
 
 const afterAction = (wearer: Wearer, inventory: EquipmentState, action: EquipmentAction) => {
   if ("changeJob" in action) {
@@ -164,8 +163,8 @@ export const newlyInactiveEquipment = <T extends WornEquipment>(
   action: EquipmentAction,
 ): readonly T[] => {
   const after = afterAction(wearer, inventory, action)
-  const inactiveBefore = inactiveReasons(wearer, inventory.equipment, inventory.jobBonuses)
-  const inactiveAfter = inactiveReasons(after.wearer, after.equipment, after.jobBonuses)
+  const inactiveBefore = inactiveReasons(wearer, inventory.equipment, inventory)
+  const inactiveAfter = inactiveReasons(after.wearer, after.equipment, after)
   return dollOrder.flatMap((slot) => {
     const worn = inventory.equipment.find((candidate) => candidate.slot === slot)
     const kept = after.equipment.some(

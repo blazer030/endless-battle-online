@@ -5,7 +5,7 @@ import { statLabel } from "./stats"
 import type { AdventureOfflineVo } from "./battleEvents"
 import type { BaseStats } from "./character"
 import { placedFailures, type Wearer } from "./equipmentActivity"
-import type { JobBonus } from "./jobBonus"
+import type { BonusSources, JobBonus } from "./jobBonus"
 
 // 背包、商店與道具使用的資料（來自 /api/inventory、/api/shop），由 api/inventoryData.ts 轉換
 export const itemCategoryIds = [
@@ -423,7 +423,7 @@ const requirementStats: (keyof EquipmentRequirement)[] = [
 export const requirementRows = (
   item: InventoryItem,
   character: Wearer,
-  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
+  inventory: Pick<InventoryVo, "equipment"> & BonusSources,
 ): Requirement[] => {
   const failures = placedFailures(item, character, inventory)
   const rows: Requirement[] = requirementStats
@@ -441,7 +441,7 @@ export const requirementRows = (
 export const meetsRequirements = (
   item: InventoryItem,
   character: Wearer,
-  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
+  inventory: Pick<InventoryVo, "equipment"> & BonusSources,
 ) => placedFailures(item, character, inventory).length === 0
 
 export const sellPrice = (price: number, quantity: number) =>

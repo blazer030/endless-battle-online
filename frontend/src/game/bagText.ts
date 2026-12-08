@@ -1,4 +1,5 @@
 import { placedFailures, type Wearer } from "./equipmentActivity"
+import type { BonusSources } from "./jobBonus"
 import { equipmentContribution } from "./equipmentStats"
 import { buffLabel, durationMinutes } from "./buffs"
 import { formatNumber } from "./format"
@@ -148,7 +149,7 @@ const requirementOrder: (keyof EquipmentRequirement)[] = [
 export const detailRequirements = (
   item: InventoryItem,
   character: Wearer,
-  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
+  inventory: Pick<InventoryVo, "equipment"> & BonusSources,
 ): DetailRequirement[] => {
   const failures = placedFailures(item, character, inventory)
   return [

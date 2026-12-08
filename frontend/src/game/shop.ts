@@ -1,5 +1,6 @@
 import { detailRequirements, effectRow } from "./bagText"
 import type { Wearer } from "./equipmentActivity"
+import type { BonusSources } from "./jobBonus"
 import {
   bonusText,
   canAfford,
@@ -119,7 +120,7 @@ export const rowEffect = (item: InventoryItem): string | null => {
 export const rowRequirement = (
   item: InventoryItem,
   character: Wearer,
-  inventory: Pick<InventoryVo, "equipment" | "jobBonuses">,
+  inventory: Pick<InventoryVo, "equipment"> & BonusSources,
 ): { readonly text: string; readonly met: boolean } | null => {
   const rows = detailRequirements(item, character, inventory)
   if (rows.length === 0) return null

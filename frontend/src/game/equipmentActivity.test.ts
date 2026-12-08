@@ -50,8 +50,8 @@ const weakened: JobBonus[] = [{ target: "Strength", kind: "Percent", value: -10 
 describe("inactiveReasons", () => {
   // Example「before the job change all three are active」
   test("EquipmentActivity_AllActiveBeforeTheJobChange", () => {
-    expect(inactiveReasons(wearer, glovesRingBoots, []).size).toBe(0)
-    expect(activeEquipmentBonus(wearer, glovesRingBoots, [])).toEqual(
+    expect(inactiveReasons(wearer, glovesRingBoots, { jobBonuses: [] }).size).toBe(0)
+    expect(activeEquipmentBonus(wearer, glovesRingBoots, { jobBonuses: [] })).toEqual(
       bonusOf({ strength: 3, agility: 5, defense: 20 }),
     )
   })
@@ -59,13 +59,13 @@ describe("inactiveReasons", () => {
   // Example「a job change makes one item inactive, which makes another inactive」：
   // 不算戒指自己時力量 31×0.9＝27.9 → 28 < 30，戒指失效；少了戒指敏捷 48 < 50，靴子失效
   test("EquipmentActivity_AJobChangeMakesItemsInactiveInAChain", () => {
-    const inactive = inactiveReasons(wearer, glovesRingBoots, weakened)
+    const inactive = inactiveReasons(wearer, glovesRingBoots, { jobBonuses: weakened })
 
     expect([...inactive.entries()]).toEqual([
       ["Accessory", ["strength"]],
       ["Foot", ["agility"]],
     ])
-    expect(activeEquipmentBonus(wearer, glovesRingBoots, weakened)).toEqual(
+    expect(activeEquipmentBonus(wearer, glovesRingBoots, { jobBonuses: weakened })).toEqual(
       bonusOf({ strength: 3 }),
     )
   })
@@ -73,9 +73,9 @@ describe("inactiveReasons", () => {
   test("EquipmentActivity_AnItemOfAnotherJobIsInactive", () => {
     const staff = makeItem({ inventoryId: 4, jobId: "mage", bonus: bonusOf({ attack: 30 }) })
 
-    expect([...inactiveReasons(wearer, [{ slot: "Weapon", item: staff }], []).entries()]).toEqual([
-      ["Weapon", ["job"]],
-    ])
+    expect([
+      ...inactiveReasons(wearer, [{ slot: "Weapon", item: staff }], { jobBonuses: [] }).entries(),
+    ]).toEqual([["Weapon", ["job"]]])
   })
 })
 

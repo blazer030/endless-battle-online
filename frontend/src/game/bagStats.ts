@@ -1,7 +1,7 @@
 import type { CharacterStats, CharacterVo } from "./character"
 import { roundLikeServer } from "./equipmentStats"
 import { activeEquipmentBonus, equipmentWith, equipmentWithout } from "./equipmentActivity"
-import { adjustedStats, applyJobBonus, type JobBonusTarget } from "./jobBonus"
+import { adjustedStats, applyJobBonus, type BonusSources, type JobBonusTarget } from "./jobBonus"
 import { isEquipment, type InventoryItem, type InventoryVo, type StatBonus } from "./inventory"
 
 // 背包頁能力面板的目前值與換裝、卸下預覽；公式同後端 DerivedStats.From(character, job, equipment)
@@ -14,20 +14,20 @@ export type StatsBase = Pick<
 const damageMaximum = (baseDamage: number, multiplier: number, equipmentAttack: number) =>
   multiplier <= 0 ? 0 : roundLikeServer(baseDamage * multiplier * (1 + equipmentAttack / 100))
 
-type StatsRules = Pick<InventoryVo, "jobDamage" | "ratingPerStat" | "jobBonuses">
+type StatsRules = Pick<InventoryVo, "jobDamage" | "ratingPerStat"> & BonusSources
 
 // 同後端：能力＝裸點＋有效裝備，再套職業補正；傷害與戰鬥值用補正後的能力。
 // 戰鬥值＝能力×ratingPerStat＋裝備（敏捷管命中、迴避、物理暴擊與暴擊抵抗，精神管其他四個）再套該項補正；
 // 護甲＝裝備再套補正；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限，兩者不受補正影響
 const statsFrom = (
   { baseStats: base, baseMaxHealthPoints, baseMaxManaPoints }: StatsBase,
-  {
-    jobDamage: { weights, physicalMultiplier, magicMultiplier },
-    ratingPerStat,
-    jobBonuses,
-  }: StatsRules,
+  rules: StatsRules,
   bonus: StatBonus,
 ): CharacterStats => {
+  const {
+    jobDamage: { weights, physicalMultiplier, magicMultiplier },
+    ratingPerStat,
+  } = rules
   const effective = adjustedStats(
     {
       strength: base.strength + bonus.strength,
@@ -35,7 +35,7 @@ const statsFrom = (
       agility: base.agility + bonus.agility,
       spirit: base.spirit + bonus.spirit,
     },
-    jobBonuses,
+    rules,
   )
   const baseDamage =
     effective.strength * weights.strength +
@@ -44,7 +44,7 @@ const statsFrom = (
     effective.spirit * weights.spirit
   const agilityRating = effective.agility * ratingPerStat
   const spiritRating = effective.spirit * ratingPerStat
-  const adjust = (value: number, target: JobBonusTarget) => applyJobBonus(value, target, jobBonuses)
+  const adjust = (value: number, target: JobBonusTarget) => applyJobBonus(value, target, rules)
   return {
     ...effective,
     physicalDamage: damageMaximum(baseDamage, physicalMultiplier, bonus.attack),
@@ -76,7 +76,7 @@ export type StatsPreview =
 // 預覽重算換上或卸下後哪些裝備有效；目前值用伺服器的合計（只含有效裝備）
 const previewBonus = (
   base: StatsBase,
-  inventory: Pick<InventoryVo, "bonus" | "equipment" | "jobBonuses">,
+  inventory: Pick<InventoryVo, "bonus" | "equipment"> & BonusSources,
   preview: StatsPreview,
 ) => {
   if (preview === null) return inventory.bonus
@@ -91,9 +91,7 @@ const previewBonus = (
           )
         ? equipmentWithout(inventory.equipment, preview.unequip)
         : null
-  return changed === null
-    ? inventory.bonus
-    : activeEquipmentBonus(base, changed, inventory.jobBonuses)
+  return changed === null ? inventory.bonus : activeEquipmentBonus(base, changed, inventory)
 }
 
 // preview 為 null 時是目前值；補給欄與非裝備不預覽

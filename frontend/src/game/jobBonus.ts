@@ -33,14 +33,17 @@ export type JobBonus = {
 export const applyPercent = (value: number, percent: number): number =>
   roundLikeServer((value * 100 + Math.abs(value) * percent) / 100)
 
+// 調整能力與戰鬥值用的補正來源：目前職業的補正（背包回應的 jobBonuses）
+export type BonusSources = { readonly jobBonuses: readonly JobBonus[] }
+
 // 同後端 JobBonusRules.Apply：百分比見 applyPercent、.5 遠離零進位，固定值直接加；
 // 能力與戰鬥值低於 0 當 0（有沒有那一項補正都一樣），護甲可以是負的
 export const applyJobBonus = (
   value: number,
   target: JobBonusTarget,
-  bonuses: readonly JobBonus[],
+  { jobBonuses }: BonusSources,
 ): number => {
-  const bonus = bonuses.find((candidate) => candidate.target === target)
+  const bonus = jobBonuses.find((candidate) => candidate.target === target)
   const adjusted =
     bonus === undefined
       ? value
@@ -50,7 +53,7 @@ export const applyJobBonus = (
   return target === "PhysicalArmor" || target === "MagicArmor" ? adjusted : Math.max(0, adjusted)
 }
 
-export const adjustedStats = (stats: BaseStats, bonuses: readonly JobBonus[]): BaseStats => ({
+export const adjustedStats = (stats: BaseStats, bonuses: BonusSources): BaseStats => ({
   strength: applyJobBonus(stats.strength, "Strength", bonuses),
   intelligence: applyJobBonus(stats.intelligence, "Intelligence", bonuses),
   agility: applyJobBonus(stats.agility, "Agility", bonuses),
