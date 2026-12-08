@@ -2837,6 +2837,12 @@ export interface components {
             /** Format: int64 */
             skillPoints: number;
         };
+        JobRequirementResponse: {
+            jobId: string;
+            name: string;
+            /** Format: int32 */
+            level: number;
+        };
         JobSkillResponse: {
             id: string;
             name: string;
@@ -3258,6 +3264,7 @@ export interface components {
             startingManaPoints: null | number;
             skills: components["schemas"]["JobSkillResponse"][];
             bonuses: components["schemas"]["JobBonusResponse"][];
+            proficiencyRequirements: components["schemas"]["JobRequirementResponse"][];
         };
         PublicSettingsResponse: {
             sexes: components["schemas"]["OptionResponse"][];

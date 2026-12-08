@@ -767,4 +767,8 @@ public sealed record PublicJobResponse(
     int? StartingHealthPoints,
     int? StartingManaPoints,
     IReadOnlyList<JobSkillResponse> Skills,
-    IReadOnlyList<JobBonusResponse> Bonuses);
+    IReadOnlyList<JobBonusResponse> Bonuses,
+    IReadOnlyList<JobRequirementResponse> ProficiencyRequirements);
+
+// 轉職條件：職業、它的名稱與需要的熟練度等級
+public sealed record JobRequirementResponse(string JobId, string Name, int Level);

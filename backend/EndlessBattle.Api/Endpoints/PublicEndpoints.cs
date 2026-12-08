@@ -52,7 +52,8 @@ public static class PublicEndpoints
             skill.MaxLevel,
             skill.Prerequisite is { } prerequisite ? new SkillPrerequisiteResponse(prerequisite.SkillId, prerequisite.Name, prerequisite.Level) : null,
             skill.Levels.Select(level => new SkillLevelSummaryResponse(level.Level, level.Summary)).ToList())).ToList(),
-        JobBonusResponse.From(job.Bonuses));
+        JobBonusResponse.From(job.Bonuses),
+        job.ProficiencyRequirements.Select(requirement => new JobRequirementResponse(requirement.JobId, requirement.Name, requirement.Level)).ToList());
 
     private static GrowthRangeResponse ToResponse(GrowthRangeView range) => new(range.Minimum, range.Maximum);
 }

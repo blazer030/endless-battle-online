@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EndlessBattle.Api.Auth;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Infrastructure.Content;
@@ -71,6 +72,21 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             ["1>2<6", "2>3<1", "3>4<2", "4>5<3", "5>6<4", "6>1<5"],
             settings.GetProperty("elements").EnumerateArray().Select(element =>
                 $"{element.GetProperty("id").GetInt32()}>{element.GetProperty("strongAgainst").GetInt32()}<{element.GetProperty("weakAgainst").GetInt32()}"));
+    }
+
+    // 規格 public-game-data：狂戰士一項（戰士、Lv 3），戰士沒有條件；不用登入
+    [Fact]
+    public async Task PublicJobs_CarryProficiencyRequirements()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var jobs = (await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken))
+            .EnumerateArray().ToDictionary(job => job.GetProperty("id").GetString()!);
+
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""[{"jobId":"warrior","name":"測試戰士","level":3}]"""),
+            JsonNode.Parse(jobs["berserker"].GetProperty("proficiencyRequirements").GetRawText())));
+        Assert.Empty(jobs["warrior"].GetProperty("proficiencyRequirements").EnumerateArray());
     }
 
     [Fact]

@@ -43,7 +43,11 @@ public sealed record PublicJobView(
     int? StartingHealthPoints,
     int? StartingManaPoints,
     IReadOnlyList<JobSkillView> Skills,
-    IReadOnlyList<JobBonus> Bonuses);
+    IReadOnlyList<JobBonus> Bonuses,
+    IReadOnlyList<JobRequirementView> ProficiencyRequirements);
+
+// 轉職條件：職業、它的名稱與需要的熟練度等級
+public sealed record JobRequirementView(string JobId, string Name, int Level);
 
 // 不用登入就能看的職業列表：職業定義加上各自教的技能，依內容檔中的順序
 public sealed class PublicJobService(IGameContent content)
@@ -63,7 +67,10 @@ public sealed class PublicJobService(IGameContent content)
         job.Starting?.MaxHealthPoints,
         job.Starting?.MaxManaPoints,
         content.SkillsOf(job.Id).Select(ToView).ToList(),
-        job.Bonuses);
+        job.Bonuses,
+        job.ProficiencyRequirements
+            .Select(requirement => new JobRequirementView(requirement.JobId, content.GetJob(requirement.JobId).Name, requirement.Level))
+            .ToList());
 
     public static JobGrowthView GrowthOf(JobGrowth growth) => new(
         Range(growth.Strength),
