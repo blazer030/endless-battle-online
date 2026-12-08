@@ -20,26 +20,30 @@ public sealed record CombatantState(
     int Intelligence,
     int Level = 0)
 {
-    // 八個戰鬥值：怪物資料可以直接填命中、迴避；沒填時（以及玩家）是能力×係數，技能改了敏捷、精神也跟著變
+    // 八個戰鬥值＝能力×係數＋裝備加成（RatingBonus）；技能改了敏捷、精神也跟著變。怪物資料可以直接填命中、迴避
     public int? FixedHit { get; init; }
 
     public int? FixedEvasion { get; init; }
 
-    public int Hit => FixedHit ?? CombatFormulas.RatingOf(Agility);
+    public BattleRatings RatingBonus { get; init; } = BattleRatings.Zero;
 
-    public int Evasion => FixedEvasion ?? CombatFormulas.RatingOf(Agility);
+    private BattleRatings Ratings => BattleRatings.FromStats(Agility, Spirit) + RatingBonus;
 
-    public int PhysicalCritical => CombatFormulas.RatingOf(Agility);
+    public int Hit => FixedHit ?? Ratings.Hit;
 
-    public int PhysicalCriticalResistance => CombatFormulas.RatingOf(Agility);
+    public int Evasion => FixedEvasion ?? Ratings.Evasion;
 
-    public int MagicCritical => CombatFormulas.RatingOf(Spirit);
+    public int PhysicalCritical => Ratings.PhysicalCritical;
 
-    public int MagicCriticalResistance => CombatFormulas.RatingOf(Spirit);
+    public int PhysicalCriticalResistance => Ratings.PhysicalCriticalResistance;
 
-    public int MagicResistance => CombatFormulas.RatingOf(Spirit);
+    public int MagicCritical => Ratings.MagicCritical;
 
-    public int StatusResistance => CombatFormulas.RatingOf(Spirit);
+    public int MagicCriticalResistance => Ratings.MagicCriticalResistance;
+
+    public int MagicResistance => Ratings.MagicResistance;
+
+    public int StatusResistance => Ratings.StatusResistance;
 
     // 攻方那一邊的精神值：只用在魔法抵抗與異常狀態抵抗的分母，裝備與怪物資料都不能加
     public int SpiritRating => CombatFormulas.RatingOf(Spirit);

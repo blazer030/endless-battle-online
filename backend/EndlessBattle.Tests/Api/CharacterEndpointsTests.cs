@@ -102,7 +102,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             me.GetProperty("stats").EnumerateObject().Select(stat => stat.Name));
     }
 
-    // 規格「Battle values and item bonuses use the new names in the APIs」：新的戰士 22／0／0／0／10／10
+    // 規格「Battle values and item bonuses use the new names in the APIs」：新的戰士 22／0／0／0，命中、迴避 100
     [Fact]
     public async Task GetCharacter_NewWarriorHasTheNewBattleValues()
     {
@@ -113,7 +113,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
 
         Assert.Equal(
-            (22, 0, 0, 0, 10, 10),
+            (22, 0, 0, 0, 100, 100),
             (stats.GetProperty("physicalDamage").GetInt32(), stats.GetProperty("magicDamage").GetInt32(), stats.GetProperty("physicalArmor").GetInt32(),
                 stats.GetProperty("magicArmor").GetInt32(), stats.GetProperty("hit").GetInt32(), stats.GetProperty("evasion").GetInt32()));
         Assert.DoesNotContain(new[] { "attack", "magicAttack", "defense", "magicDefense" }, name => stats.TryGetProperty(name, out _));

@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 
@@ -13,9 +14,21 @@ public sealed record StatBonus(
     int Defense,
     int MagicDefense,
     int MaxHealthPoints = 0,
-    int ArmorPenetration = 0)
+    int ArmorPenetration = 0,
+    int Hit = 0,
+    int Evasion = 0,
+    int PhysicalCritical = 0,
+    int MagicCritical = 0,
+    int PhysicalCriticalResistance = 0,
+    int MagicCriticalResistance = 0,
+    int MagicResistance = 0,
+    int StatusResistance = 0)
 {
     public static StatBonus Zero { get; } = new(0, 0, 0, 0, 0, 0, 0, 0);
+
+    // 加在八個戰鬥值上的部分
+    public BattleRatings Ratings => new(
+        Hit, Evasion, PhysicalCritical, MagicCritical, PhysicalCriticalResistance, MagicCriticalResistance, MagicResistance, StatusResistance);
 
     // 只加四項能力
     public BaseStats AddTo(BaseStats stats) => new(
@@ -34,7 +47,15 @@ public sealed record StatBonus(
         left.Defense + right.Defense,
         left.MagicDefense + right.MagicDefense,
         left.MaxHealthPoints + right.MaxHealthPoints,
-        left.ArmorPenetration + right.ArmorPenetration);
+        left.ArmorPenetration + right.ArmorPenetration,
+        left.Hit + right.Hit,
+        left.Evasion + right.Evasion,
+        left.PhysicalCritical + right.PhysicalCritical,
+        left.MagicCritical + right.MagicCritical,
+        left.PhysicalCriticalResistance + right.PhysicalCriticalResistance,
+        left.MagicCriticalResistance + right.MagicCriticalResistance,
+        left.MagicResistance + right.MagicResistance,
+        left.StatusResistance + right.StatusResistance);
 }
 
 // 裝備需求只比對這四項裸點

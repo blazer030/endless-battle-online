@@ -31,6 +31,7 @@ public static class CombatBridge
             Level: character.Level)
         {
             ArmorPenetration = derived.ArmorPenetration,
+            RatingBonus = equipment.Total.Ratings,
             Stability = job.Stability,
             PhysicalMultiplier = job.PhysicalMultiplier,
             MagicMultiplier = job.MagicMultiplier,

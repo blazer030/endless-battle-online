@@ -22,7 +22,7 @@ public class DerivedStatsTests
         Strength = 2, Attack = 30, Defense = 25, MagicDefense = 6, MaxHealthPoints = 100,
     });
 
-    // 戰士：基礎傷害 42×1.2＋20×0.4＝58.4，上限 58.4×1.3＝76，下限 76×75%＝57
+    // 戰士：基礎傷害 42×1.2＋20×0.4＝58.4，上限 58.4×1.3＝76，下限 76×75%＝57；敏捷 20、精神 15 → 戰鬥值 200 與 150
     [Fact]
     public void Derived_OfAnEquippedWarrior()
     {
@@ -31,7 +31,9 @@ public class DerivedStatsTests
         Assert.Equal(
             new DerivedStats(
                 PhysicalDamage: new DamageRange(57, 76), MagicDamage: null, PhysicalArmor: 25, MagicArmor: 6,
-                Hit: 20, Evasion: 20, ArmorPenetration: 0, MaxHealthPoints: 1000, MaxManaPoints: 80),
+                Ratings: new BattleRatings(Hit: 200, Evasion: 200, PhysicalCritical: 200, MagicCritical: 150, PhysicalCriticalResistance: 200,
+                    MagicCriticalResistance: 150, MagicResistance: 150, StatusResistance: 150),
+                ArmorPenetration: 0, MaxHealthPoints: 1000, MaxManaPoints: 80),
             derived);
     }
 

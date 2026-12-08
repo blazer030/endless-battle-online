@@ -10,15 +10,14 @@ public sealed record DerivedStats(
     DamageRange? MagicDamage,
     int PhysicalArmor,
     int MagicArmor,
-    int Hit,
-    int Evasion,
+    BattleRatings Ratings,
     int ArmorPenetration,
     int MaxHealthPoints,
     int MaxManaPoints)
 {
     public static DerivedStats From(Character character, JobDamage job) => From(character, job, EquipmentBonus.Zero);
 
-    // 傷害照職業的傷害設定算；護甲、穿甲只看裝備；命中、迴避＝有效敏捷；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
+    // 傷害照職業的傷害設定算；護甲、穿甲只看裝備；八個戰鬥值＝有效敏捷或精神×係數＋裝備加成；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
     public static DerivedStats From(Character character, JobDamage job, EquipmentBonus equipment)
     {
         var total = equipment.Effective(character.Base);
@@ -29,8 +28,7 @@ public sealed record DerivedStats(
             MagicDamage: damage.Magic,
             PhysicalArmor: bonus.Defense,
             MagicArmor: bonus.MagicDefense,
-            Hit: total.Agility,
-            Evasion: total.Agility,
+            Ratings: BattleRatings.FromStats(total.Agility, total.Spirit) + bonus.Ratings,
             ArmorPenetration: bonus.ArmorPenetration,
             MaxHealthPoints: MaxHealthPointsOf(character, equipment),
             MaxManaPoints: character.BaseMaxManaPoints);
