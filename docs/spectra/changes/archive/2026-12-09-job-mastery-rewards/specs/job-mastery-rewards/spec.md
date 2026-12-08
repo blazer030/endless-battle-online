@@ -98,7 +98,7 @@ A character SHALL have mastered a job's mastery skill exactly when its proficien
 
 ### Requirement: Stat breakdown reports how every value is built
 
-`GET /api/characters/me/stat-breakdown` SHALL require a signed-in account with a character and SHALL return how the character's current values are built, produced by the same computation that produces the character's values. `values` SHALL have 14 entries in the order strength, intelligence, agility, spirit, hit, evasion, physical critical, magic critical, physical critical resistance, magic critical resistance, magic resistance, status resistance, physical armor, magic armor. Each entry SHALL carry `target`; `fromStat` (null for a base stat and for armor, `agility` or `spirit` for a battle rating); `base` (the character's own stat for a base stat, the adjusted agility or spirit × the rating coefficient for a battle rating, 0 for armor); `equipment` (the active equipment's bonus to that value, or its armor); `jobFlat` and `jobPercent` (the current job's bonus for that target, 0 when it has none of that kind); `proficiencyFlat` and `proficiencyPercent` (the sums of the reached level bonuses for that target); and `value`, which SHALL equal the value the character response reports. `physicalDamage` and `magicDamage` SHALL each be null when the job makes no strike of that kind, and otherwise carry `terms` (one entry per base stat whose job weight is not 0, in the order strength, intelligence, agility, spirit, each with `stat`, the adjusted `value` and `weight`), `baseDamage` (the unrounded sum of value × weight), `multiplier`, `equipmentAttack` (the active equipment's physical or magic attack), `maximum`, `stability` and `minimum`, where `maximum` and `minimum` SHALL equal the damage range the character's battles use.
+`GET /api/characters/me/stat-breakdown` SHALL require a signed-in account with a character and SHALL return how the character's current values are built, produced by the same computation that produces the character's values. `values` SHALL have 14 entries in the order strength, intelligence, agility, spirit, hit, evasion, physical critical, magic critical, physical critical resistance, magic critical resistance, magic resistance, status resistance, physical armor, magic armor. Each entry SHALL carry `target`; `fromStat` (null for a base stat and for armor, `agility` or `spirit` for a battle rating); `base` (the character's own stat for a base stat, the adjusted agility or spirit × the rating coefficient for a battle rating, 0 for armor); `equipment` (the active equipment's bonus to that value, or its armor); `jobFlat` and `jobPercent` (the current job's bonus for that target, 0 when it has none of that kind); `proficiencyFlat` and `proficiencyPercent` (the sums of the reached level bonuses for that target); and `value`, which SHALL equal the value the character response reports. Each entry SHALL also carry `subtotal` (`base` + `equipment` + `jobFlat` + `proficiencyFlat`, the value before the percents are applied) and `floored` (true when the computed stat or rating was below 0 and `value` is reported as 0; always false for armor). Every entry of a damage breakdown's `terms` SHALL carry `product` (the stat value × the weight, unrounded), and the products SHALL sum to `baseDamage`. `physicalDamage` and `magicDamage` SHALL each be null when the job makes no strike of that kind, and otherwise carry `terms` (one entry per base stat whose job weight is not 0, in the order strength, intelligence, agility, spirit, each with `stat`, the adjusted `value` and `weight`), `baseDamage` (the unrounded sum of value × weight), `multiplier`, `equipmentAttack` (the active equipment's physical or magic attack), `maximum`, `stability` and `minimum`, where `maximum` and `minimum` SHALL equal the damage range the character's battles use.
 
 #### Scenario: A base stat with every kind of contribution
 
@@ -128,3 +128,20 @@ A character SHALL have mastered a job's mastery skill exactly when its proficien
 
 - **WHEN** an account without a character requests the stat breakdown
 - **THEN** the API responds the same way `GET /api/characters/me` does for an account without a character
+
+### Requirement: Inventory reports the reached level bonuses
+
+`GET /api/inventory` SHALL return `proficiencyLevelBonuses`: the level bonuses the character has reached in every job (each with `target`, `kind` and `value`), next to the current job's `jobBonuses`. Every value, requirement check and inactive-equipment warning the game client computes from the inventory response (the bag's stats panel and its previews, the requirement rows of an item, the shop's requirement checks, and the warnings before equipping, unequipping or changing job) SHALL count these bonuses with the same rule as the server: flat amounts of the current job and of the reached level bonuses are added first, then their percents are summed and applied once. A job change preview SHALL replace only the job's bonuses and keep the reached level bonuses.
+
+#### Scenario: The bag shows the same strength as the character page
+
+- **GIVEN** a warrior (strength +10%) with base strength 22 who has reached five level bonuses of strength +10 each
+- **WHEN** the bag's stats panel is shown with no equipment bonus to strength
+- **THEN** the panel shows strength 79, the same value the character response reports
+
+#### Scenario: A requirement met only through a level bonus
+
+- **GIVEN** an item that requires strength 60 and a character whose strength is 40 without level bonuses and 70 with them
+- **WHEN** the inventory is loaded with that item equipped
+- **THEN** the response marks the item as active
+- **AND** the client shows the requirement as met

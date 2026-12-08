@@ -40,3 +40,8 @@
 ## 7. 收尾
 
 - [x] 7.1 [after: 5.1, 5.2, 6.5] `./scripts/check.sh` exit 0；確認沒有任何等級獎勵的角色數值與變更前相同（2.1 的既有測試）；回報主動奧義填的暫定數字、沒有實機看過的畫面，以及 `develop` 沒有 push。
+
+## 8. 審查後的修正
+
+- [x] 8.1 背包回應帶出已達到的熟練度獎勵，前端的能力、需求與失效提醒照後端同一套規則計入（需求「Inventory reports the reached level bonuses」；b4a05ce）；轉職條件顯示調整後的能力（7c20de5）
+- [x] 8.2 明細 API 補上 `subtotal`、`floored` 與傷害各項的 `product`，明細頁不再自己計算，被壓到 0 時多一行「最低 0」（需求「Stat breakdown reports how every value is built」「Stat detail page」；570d270、8a04b8d）
