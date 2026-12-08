@@ -14,9 +14,6 @@ export type SlotDraft = { slot: SlotNumber; skillId: string | null }
 
 const ActiveSlots: readonly SlotNumber[] = [1, 2, 3]
 const PassiveSlots: readonly SlotNumber[] = [4, 5]
-// 熟練度累積到此值顯示 100%
-export const FullProficiency = 3500
-
 const allSlots: readonly SlotNumber[] = [...ActiveSlots, ...PassiveSlots]
 
 export const isActiveSlot = (slot: number) => ActiveSlots.some((active) => active === slot)
@@ -72,16 +69,11 @@ export const validateLoadout = (drafts: SlotDraft[], overview: SkillOverviewVo):
   return [...new Set(reasons)]
 }
 
-export const proficiencyPercent = (value: number) =>
-  Math.max(0, Math.min(100, Math.floor((value / FullProficiency) * 100)))
-
 const translate = (texts: Record<string, string>) => (code: string) => texts[code] ?? code
 
 // 條件未達成的文字：錯誤代碼對照與卡片提示共用
 const JobConditionText = {
   sameJob: "已是目前職業",
-  levelTooLow: "等級不足",
-  parentProficiencyTooLow: "前置職業熟練度不足",
 } as const
 
 const statTooLowText = (stat: string) => `${statLabel(stat)}不足`
@@ -99,8 +91,6 @@ export const prerequisiteText = (name: string, level: number) => `前置技能�
 
 const fixedJobReasonText = translate({
   SAME_JOB: JobConditionText.sameJob,
-  LEVEL_TOO_LOW: JobConditionText.levelTooLow,
-  PARENT_PROFICIENCY_TOO_LOW: JobConditionText.parentProficiencyTooLow,
 })
 
 const StatTooLowPrefix = "STAT_TOO_LOW:"

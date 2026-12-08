@@ -41,8 +41,6 @@ type JobVoParams = {
   name: string
   tier: number
   parentId: string | null
-  unlockLevel: number
-  proficiencyRequired: number
   proficiencyRequirements: JobProficiencyRequirement[]
   statRequirements: StatRequirement[]
   mainStat: GrowthStatKey
@@ -61,8 +59,6 @@ export class JobVo {
   readonly tier: number
   // 初階職業為 null
   readonly parentId: string | null
-  readonly unlockLevel: number
-  readonly proficiencyRequired: number
   // 轉職條件，照內容順序；初階職業是空清單
   readonly proficiencyRequirements: readonly JobProficiencyRequirement[]
   readonly statRequirements: readonly StatRequirement[]
@@ -82,8 +78,6 @@ export class JobVo {
     this.name = params.name
     this.tier = params.tier
     this.parentId = params.parentId
-    this.unlockLevel = params.unlockLevel
-    this.proficiencyRequired = params.proficiencyRequired
     this.proficiencyRequirements = params.proficiencyRequirements
     this.statRequirements = params.statRequirements
     this.mainStat = params.mainStat

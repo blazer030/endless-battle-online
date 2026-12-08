@@ -6,7 +6,6 @@ import {
   slotSave,
   slotFailureText,
   jobReasonText,
-  proficiencyPercent,
   setSlot,
   skillRail,
   slotSheet,
@@ -116,18 +115,8 @@ describe("skills", () => {
       expect(validateLoadout(loadout, overview)).toEqual(reasons)
   })
 
-  it("proficiencyPercent_FloorsAndCapsAtHundred", () => {
-    expect(proficiencyPercent(-5)).toBe(0)
-    expect(proficiencyPercent(0)).toBe(0)
-    expect(proficiencyPercent(3499)).toBe(99)
-    expect(proficiencyPercent(3500)).toBe(100)
-    expect(proficiencyPercent(99999)).toBe(100)
-  })
-
   it("reasonTexts_TranslateCodesToChinese", () => {
     expect(jobReasonText("SAME_JOB")).toBe("已是目前職業")
-    expect(jobReasonText("LEVEL_TOO_LOW")).toBe("等級不足")
-    expect(jobReasonText("PARENT_PROFICIENCY_TOO_LOW")).toBe("前置職業熟練度不足")
     expect(jobReasonText("STAT_TOO_LOW:spirit")).toBe("精神不足")
     expect(slotFailureText(["DUPLICATE_SKILL"])).toBe("同一技能不能裝在兩個欄位")
     expect(slotFailureText(["ACTIVE_IN_PASSIVE_SLOT"])).toBe("被動欄只能放被動技能")

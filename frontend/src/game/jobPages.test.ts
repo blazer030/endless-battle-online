@@ -497,18 +497,23 @@ describe("jobChangedPopup", () => {
 })
 
 describe("jobChangeFailureText", () => {
-  // 規格 character-jobs：Server rejection、No response
+  const berserkerRequirements = [
+    { jobId: "job-6", name: "戰士", level: 3, currentLevel: 2, met: false },
+  ]
+  // 規格 character-screen：Server rejection、No response
   it.each([
-    [["LEVEL_TOO_LOW"], "等級不足"],
+    [["PROFICIENCY_LEVEL_TOO_LOW:job-6"], "戰士熟練度未達 Lv 3"],
     [["SAME_JOB"], "已是目前職業"],
-    [["PARENT_PROFICIENCY_TOO_LOW"], "前置職業熟練度不足"],
     [["STAT_TOO_LOW:strength"], "力量不足"],
-    [["SOMETHING_NEW", "LEVEL_TOO_LOW"], "等級不足"],
+    [["SOMETHING_NEW", "PROFICIENCY_LEVEL_TOO_LOW:job-6"], "戰士熟練度未達 Lv 3"],
+    [["PROFICIENCY_LEVEL_TOO_LOW:job-7"], "連線失敗"],
+    [["LEVEL_TOO_LOW"], "連線失敗"],
+    [["PARENT_PROFICIENCY_TOO_LOW"], "連線失敗"],
     [["SOMETHING_NEW"], "連線失敗"],
     [[], "連線失敗"],
     [null, "連線失敗"],
   ] as const)("%o → %s", (reasons, text) => {
-    expect(jobChangeFailureText(reasons)).toBe(text)
+    expect(jobChangeFailureText(reasons, berserkerRequirements)).toBe(text)
   })
 })
 
@@ -518,7 +523,15 @@ describe("markCurrentJob", () => {
     const jobs = [
       makeJobChoice({ id: "job-6", current: true, eligible: false }),
       makeJobChoice({ id: "job-10", tier: 2, parentId: "job-6" }),
-      makeJobChoice({ id: "job-11", tier: 2, parentId: "job-6", levelMet: false, eligible: false }),
+      makeJobChoice({
+        id: "job-11",
+        tier: 2,
+        parentId: "job-6",
+        proficiencyRequirements: [
+          { jobId: "job-6", name: "戰士", level: 3, currentLevel: 2, met: false },
+        ],
+        eligible: false,
+      }),
     ]
 
     expect(

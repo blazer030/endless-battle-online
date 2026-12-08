@@ -1,7 +1,12 @@
 // 角色頁的職業列表、職業詳細、轉職彈窗的純資料；條件有沒有達成只看 API 給的旗標，不在前端重算
 import type { CharacterVo } from "./character"
 import { formatNumber } from "./format"
-import { growthCells, growthStatKeys, type GrowthCell } from "./jobBook"
+import {
+  growthCells,
+  growthStatKeys,
+  type GrowthCell,
+  type JobProficiencyRequirement,
+} from "./jobBook"
 import { jobBonusCells, type JobBonusCell } from "./jobBonus"
 import { jobTexts } from "./jobTexts"
 import { portraitKey } from "./portrait"
@@ -303,7 +308,8 @@ export const jobChangedPopup = (job: JobChoiceVo, sex: number): JobChangedPopup 
 })
 
 const conditionsMet = (job: JobChoiceVo) =>
-  job.levelMet && job.parentProficiencyMet && job.statRequirements.every(({ met }) => met)
+  job.proficiencyRequirements.every(({ met }) => met) &&
+  job.statRequirements.every(({ met }) => met)
 
 // 轉職成功但職業清單沒能重讀時，在本地改標目前職業；其他條件沿用上次的判定
 export const markCurrentJob = (jobs: readonly JobChoiceVo[], currentJobId: string): JobChoiceVo[] =>
@@ -314,8 +320,23 @@ export const markCurrentJob = (jobs: readonly JobChoiceVo[], currentJobId: strin
 
 const ConnectionFailedText = "連線失敗"
 
-// reasons 為 null 表示沒連到伺服器；取第一個認得的原因，都不認得也算連線失敗
-export const jobChangeFailureText = (reasons: readonly string[] | null) => {
-  const known = (reasons ?? []).find((reason) => jobReasonText(reason) !== reason)
-  return known === undefined ? ConnectionFailedText : jobReasonText(known)
+const ProficiencyLevelTooLowPrefix = "PROFICIENCY_LEVEL_TOO_LOW:"
+
+// 熟練度不足的原因帶職業編號，名稱與等級從目標職業的轉職條件找；找不到就當作不認得
+const reasonText = (reason: string, requirements: readonly JobProficiencyRequirement[]) => {
+  if (!reason.startsWith(ProficiencyLevelTooLowPrefix)) {
+    const text = jobReasonText(reason)
+    return text === reason ? null : text
+  }
+  const jobId = reason.slice(ProficiencyLevelTooLowPrefix.length)
+  const requirement = requirements.find((entry) => entry.jobId === jobId)
+  return requirement === undefined ? null : `${requirement.name}熟練度未達 Lv ${requirement.level}`
 }
+
+// reasons 為 null 表示沒連到伺服器；取第一個認得的原因，都不認得也算連線失敗
+export const jobChangeFailureText = (
+  reasons: readonly string[] | null,
+  requirements: readonly JobProficiencyRequirement[],
+) =>
+  (reasons ?? []).map((reason) => reasonText(reason, requirements)).find((text) => text !== null) ??
+  ConnectionFailedText

@@ -203,7 +203,10 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
     })
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
-      setResult({ kind: "failure", text: jobChangeFailureText(reasons) })
+      setResult({
+        kind: "failure",
+        text: jobChangeFailureText(reasons, job.proficiencyRequirements),
+      })
       return
     }
     const { character, skills, jobs } = outcome.value
@@ -225,7 +228,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
     if (data === null) return
     const loaded = await feedback.run(() => api.getInventory())
     if (!loaded.ok) {
-      setResult({ kind: "failure", text: jobChangeFailureText(null) })
+      setResult({ kind: "failure", text: jobChangeFailureText(null, []) })
       return
     }
     const items = newlyInactiveEquipment(data.character, loaded.value, {

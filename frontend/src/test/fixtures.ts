@@ -482,8 +482,6 @@ export const makePublicJob = (overrides: Partial<Parameters<typeof JobVo.create>
     name: "戰士",
     tier: 1,
     parentId: null,
-    unlockLevel: 1,
-    proficiencyRequired: 0,
     proficiencyRequirements: [],
     statRequirements: [],
     mainStat: "strength",

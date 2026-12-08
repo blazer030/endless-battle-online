@@ -1157,7 +1157,7 @@ test("JobChangeReloadFailureKeepsOldData", async () => {
 test("JobChangeRejectionShowsReason", async () => {
   const { onCharacterChange } = await renderCharacter({
     api: readyWarriorApi({
-      changeJob: vi.fn().mockRejectedValue(new ApiError(400, ["LEVEL_TOO_LOW"])),
+      changeJob: vi.fn().mockRejectedValue(new ApiError(400, ["PROFICIENCY_LEVEL_TOO_LOW:job-6"])),
     }),
   })
   openDetailOf("狂戰士", "Class II")
@@ -1165,7 +1165,7 @@ test("JobChangeRejectionShowsReason", async () => {
   pressJobChange()
   await settle()
 
-  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("等級不足")
+  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("戰士熟練度未達 Lv 3")
   expect(within(card()).getByText("戰士")).toBeInTheDocument()
   expect(onCharacterChange).toHaveBeenCalledTimes(1)
   expect(screen.queryByRole("dialog", { name: "轉職成功" })).toBeNull()

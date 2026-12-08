@@ -105,8 +105,6 @@ export const JobConverter = {
       name: parseString(dto.name, `${path}.name`),
       tier: parseNumber(dto.tier, `${path}.tier`),
       parentId: parseNullableString(dto.parentId, `${path}.parentId`),
-      unlockLevel: parseNumber(dto.unlockLevel, `${path}.unlockLevel`),
-      proficiencyRequired: parseNumber(dto.proficiencyRequired, `${path}.proficiencyRequired`),
       proficiencyRequirements: parseArray(
         dto.proficiencyRequirements,
         `${path}.proficiencyRequirements`,
