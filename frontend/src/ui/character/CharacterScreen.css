@@ -445,7 +445,48 @@
 
 /* ── 能力頁 ── */
 .character-section {
+  position: relative;
   margin: 0 0 16px;
+}
+
+/* 小標右端的「明細 ›」：疊在小標那一行的右邊 */
+.character-detail-go {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 24px;
+  padding: 0 4px 0 9px;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--umber-mid);
+  background: rgb(var(--character-column-rgb) / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(var(--umber-rgb) / 0.45);
+}
+
+.character-detail-go span {
+  display: grid;
+  place-items: center;
+  transform: rotate(-90deg);
+}
+
+.character-detail-go svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.character-detail-go:not(:disabled):active {
+  transform: scale(0.96);
 }
 
 .character-section__title {

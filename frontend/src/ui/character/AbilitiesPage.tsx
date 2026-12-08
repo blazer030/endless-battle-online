@@ -5,15 +5,29 @@ import { CountdownTickMilliseconds } from "../../motion/timings"
 import { BonusBadgeImage } from "../town/BonusBadgeImage"
 import { bonusBadgeClass } from "../town/bonusBadge"
 import type { CharacterData } from "./CharacterScreen"
+import type { StatDetailFocus } from "./StatDetailPage"
 import "../town/TownBonuses.css"
 
 type Props = {
   data: CharacterData
+  onOpenStatDetail: (focus: StatDetailFocus) => void
   onAskSignOut: () => void
 }
 
+// 小標右邊的「明細 ›」
+const DetailButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button type="button" className="character-detail-go" aria-label={label} onClick={onClick}>
+    明細
+    <span aria-hidden="true">
+      <svg width="12" height="12" viewBox="0 0 24 24">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </span>
+  </button>
+)
+
 // 能力頁：四項能力（含裝備的有效值）、戰鬥數值、密藥與住宿（同城鎮格式、每秒倒數）、帳號與登出
-export const AbilitiesPage = ({ data, onAskSignOut }: Props) => {
+export const AbilitiesPage = ({ data, onOpenStatDetail, onAskSignOut }: Props) => {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), CountdownTickMilliseconds)
@@ -25,6 +39,7 @@ export const AbilitiesPage = ({ data, onAskSignOut }: Props) => {
     <div role="tabpanel" aria-label="能力" className="character-abilities">
       <section className="character-section">
         <h3 className="character-section__title">能力</h3>
+        <DetailButton label="能力明細" onClick={() => onOpenStatDetail("stats")} />
         <div className="character-stats">
           {abilityRows(data.character).map((row) => (
             <div key={row.label} className="character-stat">
@@ -36,6 +51,7 @@ export const AbilitiesPage = ({ data, onAskSignOut }: Props) => {
       </section>
       <section className="character-section">
         <h3 className="character-section__title">戰鬥數值</h3>
+        <DetailButton label="戰鬥數值明細" onClick={() => onOpenStatDetail("combat")} />
         <div className="character-combat-table">
           <div className="character-combat-row character-combat-row--head">
             <span />

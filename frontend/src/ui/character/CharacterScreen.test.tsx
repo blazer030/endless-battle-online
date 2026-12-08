@@ -18,6 +18,7 @@ import {
   overviewWith,
   rows,
   sorcererJob,
+  statBreakdown,
   warrior,
   warriorJob,
 } from "./testing"
@@ -290,6 +291,92 @@ test("AbilitiesPage_ShowsTwelveBattleValues", async () => {
   expect(singles).toEqual(["命中3,420", "魔法抵抗2,560", "迴避3,420", "異常狀態抵抗2,585"])
   expect(section).not.toHaveTextContent("%")
   expect(section).not.toHaveTextContent(/HP|SP/)
+})
+
+// ── 能力明細（規格 job-mastery-rewards「Stat detail page」）──
+const statDetailRegion = () => screen.getByRole("region", { name: "能力明細" })
+
+// 情境「Opening the detail from 戰鬥數值」
+test("StatDetail_OpensFromCombatWithEveryRowCollapsed", async () => {
+  const api = createCharacterApi()
+  await renderCharacter({ api })
+
+  fireEvent.click(screen.getByRole("button", { name: "戰鬥數值明細" }))
+  await flush()
+
+  expect(api.getStatBreakdown).toHaveBeenCalledTimes(1)
+  const rowButtons = within(statDetailRegion()).getAllByRole("button", { expanded: false })
+  expect(rowButtons.map((button) => button.textContent)).toEqual([
+    "力量430",
+    "智力0",
+    "敏捷0",
+    "精神0",
+    "物理傷害671",
+    "物理護甲0",
+    "魔法護甲0",
+    "物理暴擊0",
+    "魔法暴擊0",
+    "物理暴擊抵抗0",
+    "魔法暴擊抵抗0",
+    "命中0",
+    "迴避0",
+    "魔法抵抗0",
+    "異常狀態抵抗0",
+  ])
+  expect(within(statDetailRegion()).queryAllByRole("button", { expanded: true })).toEqual([])
+  expect(document.activeElement).toHaveTextContent("物理傷害")
+})
+
+// 情境「A stat with flat and percent parts」
+test("StatDetail_ExpandingStrengthListsItsLines", async () => {
+  await renderCharacter()
+  fireEvent.click(screen.getByRole("button", { name: "能力明細" }))
+  await flush()
+
+  fireEvent.click(within(statDetailRegion()).getByRole("button", { name: /^力量/ }))
+
+  const lines = within(statDetailRegion()).getByRole("list", { name: "力量帳目" })
+  expect(
+    within(lines)
+      .getAllByRole("listitem")
+      .map((line) => line.textContent),
+  ).toEqual(["基礎340", "裝備+21", "熟練度獎勵+30", "小計391", "職業補正+10%", "391 × 110%430"])
+  expect(within(statDetailRegion()).getByRole("button", { name: /^力量/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  )
+})
+
+// 讀取失敗沿用共用的讀取失敗彈窗；「關閉」回能力頁
+test("StatDetail_LoadFailureOffersRetryAndClose", async () => {
+  const getStatBreakdown = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("斷線"))
+    .mockResolvedValue(statBreakdown)
+  await renderCharacter({ api: createCharacterApi({ getStatBreakdown }) })
+  fireEvent.click(screen.getByRole("button", { name: "能力明細" }))
+  await flush()
+
+  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
+  await closePopup()
+  await flush()
+
+  expect(getStatBreakdown).toHaveBeenCalledTimes(2)
+  expect(within(statDetailRegion()).getByRole("button", { name: /^力量/ })).toBeInTheDocument()
+})
+
+test("StatDetail_CloseAfterFailureReturnsToTheAbilitiesPage", async () => {
+  await renderCharacter({
+    api: createCharacterApi({ getStatBreakdown: vi.fn().mockRejectedValue(new Error("斷線")) }),
+  })
+  fireEvent.click(screen.getByRole("button", { name: "能力明細" }))
+  await flush()
+
+  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+  await closePopup()
+
+  expect(screen.queryByRole("region", { name: "能力明細" })).toBeNull()
+  expect(screen.getByRole("tabpanel", { name: "能力" })).toBeInTheDocument()
 })
 
 // 「城鎮」返回；讀到的角色交回外層

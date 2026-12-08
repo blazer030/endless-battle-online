@@ -320,6 +320,8 @@
   /* 熟練度獎勵五格：沒達到的 Lv 與名稱、值 */
   --job-reward-dim: #9a8768;
   --job-reward-value-dim: #b0a080;
+  /* 能力明細頁的和紙底左上角的亮光 */
+  --stat-detail-shine-rgb: 255 255 255;
   /* 奧義（職業詳情、技能頁、冒險頁共用）：「奧義」章與圓章金圈 */
   --mastery-tag-text: #4a2c0c;
   --mastery-tag-light: #ffedb8;

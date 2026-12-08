@@ -48,6 +48,7 @@ import { JobList } from "./JobList"
 import { LearnedPopup } from "./LearnedPopup"
 import { RegistrationCard } from "./RegistrationCard"
 import { SkillsPage } from "./SkillsPage"
+import { StatDetailPage, type StatDetailFocus } from "./StatDetailPage"
 import "../inn/InnScreen.css"
 import "./CharacterScreen.css"
 import "./JobPages.css"
@@ -62,6 +63,7 @@ export type CharacterScreenApi = Pick<
   | "getCreationOptions"
   | "getJobs"
   | "getInventory"
+  | "getStatBreakdown"
   | "learnSkill"
   | "changeJob"
 >
@@ -127,6 +129,11 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
   } | null>(null)
   const [jobView, setJobView] = useState<JobView>({ page: "list", tier: 1 })
   const [jobsOpen, setJobsOpen] = useState(false)
+  // 能力明細：每次打開重新掛載（重讀、全部收著）；關掉時留著最後的畫面滑出去
+  const [statDetail, setStatDetail] = useState<{ focus: StatDetailFocus; opening: number } | null>(
+    null,
+  )
+  const [statDetailOpen, setStatDetailOpen] = useState(false)
   const feedback = useActionFeedback()
 
   useEffect(() => {
@@ -251,6 +258,10 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
   }
   const openJobDetail = (jobId: string) =>
     setJobView((current) => ({ page: "detail", jobId, tier: current.tier }))
+  const openStatDetail = (focus: StatDetailFocus) => {
+    setStatDetail((current) => ({ focus, opening: (current?.opening ?? 0) + 1 }))
+    setStatDetailOpen(true)
+  }
   const shownJob =
     jobView.page === "detail" ? data?.jobs.find((job) => job.id === jobView.jobId) : undefined
 
@@ -323,7 +334,11 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
             </div>
           )}
           {data !== null && page === "abilities" && (
-            <AbilitiesPage data={data} onAskSignOut={() => setAskingSignOut(true)} />
+            <AbilitiesPage
+              data={data}
+              onOpenStatDetail={openStatDetail}
+              onAskSignOut={() => setAskingSignOut(true)}
+            />
           )}
           {data !== null && page === "skills" && (
             <SkillsPage jobs={data.skills.jobs} onLearn={(skill, job) => void learn(skill, job)} />
@@ -357,6 +372,21 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
             onOpenJob={openJobDetail}
             onChange={(job) => void askBeforeChange(job)}
             onBack={() => setJobView({ page: "list", tier: shownJob.tier })}
+          />
+        )}
+      </div>
+
+      <div
+        className={`jobs${statDetailOpen ? " jobs--open" : ""}`}
+        aria-hidden={!statDetailOpen || undefined}
+        inert={!statDetailOpen}
+      >
+        {statDetail !== null && (
+          <StatDetailPage
+            key={statDetail.opening}
+            api={api}
+            focus={statDetail.focus}
+            onBack={() => setStatDetailOpen(false)}
           />
         )}
       </div>

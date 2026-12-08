@@ -1,6 +1,8 @@
 import { vi } from "vitest"
 import { BuffVo } from "../../game/buffs"
 import { InnVo } from "../../game/inn"
+import { jobBonusTargets } from "../../game/jobBonus"
+import { StatBreakdownVo } from "../../game/statBreakdown"
 import {
   SkillOverviewVo,
   type JobChoiceSkill,
@@ -236,6 +238,34 @@ export const innWithLodging = InnVo.create({
   restFee: 0,
 })
 
+// 能力明細：規格「A stat with flat and percent parts」的力量（340＋21＋30，×110%＝430），其他都是 0；戰士的物理傷害
+export const statBreakdown = StatBreakdownVo.create({
+  values: jobBonusTargets.map((target) => ({
+    target,
+    fromStat: null,
+    base: 0,
+    equipment: 0,
+    jobFlat: 0,
+    proficiencyFlat: 0,
+    jobPercent: 0,
+    proficiencyPercent: 0,
+    value: 0,
+    ...(target === "Strength"
+      ? { base: 340, equipment: 21, proficiencyFlat: 30, jobPercent: 10, value: 430 }
+      : {}),
+  })),
+  physicalDamage: {
+    terms: [{ stat: "strength", value: 430, weight: 1.2 }],
+    baseDamage: 516,
+    multiplier: 1,
+    equipmentAttack: 30,
+    maximum: 671,
+    stability: 75,
+    minimum: 503,
+  },
+  magicDamage: null,
+})
+
 export const createCharacterApi = (
   overrides: Partial<CharacterScreenApi> = {},
 ): CharacterScreenApi => ({
@@ -247,6 +277,7 @@ export const createCharacterApi = (
   getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
   getJobs: vi.fn().mockResolvedValue(jobChoices()),
   getInventory: vi.fn().mockResolvedValue(makeInventory()),
+  getStatBreakdown: vi.fn().mockResolvedValue(statBreakdown),
   learnSkill: vi.fn(),
   changeJob: vi.fn(),
   ...overrides,

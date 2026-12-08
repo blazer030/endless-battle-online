@@ -109,3 +109,6 @@ export const ToastInMilliseconds = 250
 // 羊皮紙面板（冒險設定、技能欄位）從下方升起；門檻量條跟著數值伸縮
 export const SheetRiseMilliseconds = 280
 export const ThresholdGaugeMilliseconds = 200
+
+// 能力明細：一列展開／收起（帳目框長高、⌄ 轉向）
+export const StatDetailRowSeconds = 0.25
