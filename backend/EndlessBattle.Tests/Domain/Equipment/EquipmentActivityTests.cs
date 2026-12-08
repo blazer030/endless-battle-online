@@ -101,6 +101,40 @@ public class EquipmentActivityTests
         Assert.Equal(900, derived.MaxHealthPoints);
     }
 
+    // 規格 Scenario「Swapping away the item that carried a requirement」：靴子靠戒指的敏捷 +5 才達標；
+    // 換上沒有敏捷的另一個戒指可以穿，換完靴子失效
+    [Fact]
+    public void Equip_SwappingAwayTheItemThatCarriedARequirement()
+    {
+        var items = new Dictionary<string, ItemDefinition>(Items) { ["plain-ring"] = TestItems.Equipment("plain-ring", ItemCategory.Accessory) };
+        var character = Wearer with { Base = Wearer.Base with { Strength = 30 } };
+        var loadout = Wearing((EquipmentSlot.Accessory, "ring"), (EquipmentSlot.Foot, "boots"));
+        var plainRing = TestItems.Entry(9, "plain-ring");
+
+        var reasons = EquipmentRules.CanEquip(character, TestJobs.Warrior, loadout, plainRing, id => items[id]);
+        var after = EquipmentBonusCalculator.InactiveSlots(character, TestJobs.Warrior, loadout.With(EquipmentSlot.Accessory, plainRing), id => items[id]);
+
+        Assert.Empty(reasons);
+        Assert.Equal([EquipmentSlot.Foot], after);
+    }
+
+    // 規格 Example「the check ignores the replaced item」：裸點力量 46、穿著力量 +5 的劍；換上需求力量 50 的劍時舊劍離開欄位，不算進需求
+    [Fact]
+    public void Equip_TheCheckIgnoresTheReplacedItem()
+    {
+        var items = new Dictionary<string, ItemDefinition>(Items)
+        {
+            ["strong-sword"] = TestItems.Equipment("strong-sword", bonus: StatBonus.Zero with { Strength = 5 }),
+            ["great-sword"] = TestItems.Equipment("great-sword", requires: new EquipmentRequirement(Strength: 50, 0, 0, 0)),
+        };
+        var character = Wearer with { Base = Wearer.Base with { Strength = 46 } };
+
+        var reasons = EquipmentRules.CanEquip(
+            character, TestJobs.Warrior, Wearing((EquipmentSlot.Weapon, "strong-sword")), TestItems.Entry(9, "great-sword"), id => items[id]);
+
+        Assert.Equal(["STAT_TOO_LOW:strength"], reasons);
+    }
+
     // 職業限制不符的裝備也失效
     [Fact]
     public void Activity_AnItemOfAnotherJobIsInactive()

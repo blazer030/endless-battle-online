@@ -13,7 +13,7 @@
 - [x] 3.1 [after: 2.2] 需求比補正後的能力、算進其他有效裝備、不算自己（規格 Equipment requirements compare adjusted stats；設計「裝備需求算進其他有效裝備的加成，不算自己的」）：三個例子各一條測試（其他裝備幫忙達標、自己的加成不算、職業補正讓 46 變 51 達標），再改 `EquipmentRules`。原本斷言「只比自己的點數」的測試（`EquipmentRulesTests`）照新規則改寫，commit 訊息說明。
 - [x] 3.2 [after: 3.1] 需求不足的裝備留在身上但失效並連鎖（規格 Equipment that fails its requirements stays equipped but inactive；設計「失效的判定從頭重算到穩定」）：照例子寫測試——轉職前三件都有效（力量 31、敏捷 53、物理護甲 20）、轉到力量 −10% 的職業後戒指與靴子失效而手套有效且物理護甲 0、轉回來自動恢復、結果與穿上順序無關（同一組裝備兩種順序）、失效的裝備不給 HP 上限（character-stats 的例子）——再讓裝備加成的加總只算有效的裝備。轉職不脫裝備的既有測試維持綠燈。
 - [x] 3.3 [after: 3.2] 目前 HP 不超過上限（設計「失效時目前 HP 的處理」；規格 Equipment that fails its requirements stays equipped but inactive 的例子 current HP follows a lower maximum）：先寫 API 層級測試（Testcontainers）`JobChange_LowersCurrentHealthPointsToTheNewMaximum`（上限 1,000、目前 1,000，轉職讓加 HP 100 的護甲失效後上限與目前都是 900，轉回來上限 1,000、目前仍 900），再寫最小測試，然後實作。同時開檔確認卸下、換裝的現有流程是否已把目前 HP 壓到上限，沒有的話各補一條測試一起改，查到的現況寫進 commit 訊息。
-- [ ] 3.4 [after: 3.2] 穿上後會失效的裝備不能穿（規格 Equipping requires the item to be active afterwards；設計「穿上後會失效的裝備不能穿」）：API 層級測試（Testcontainers，`InventoryEndpoints` 的穿裝備）兩條——換掉帶來敏捷的戒指後交換成功且靴子變失效、被取代的劍不算進新劍的需求而回 `STAT_TOO_LOW:strength`——加上 Domain 的最小測試，再改穿裝備流程。`HonourService` 的需求顯示改用同一個檢查，補一條測試。
+- [x] 3.4 [after: 3.2] 穿上後會失效的裝備不能穿（規格 Equipping requires the item to be active afterwards；設計「穿上後會失效的裝備不能穿」）：API 層級測試（Testcontainers，`InventoryEndpoints` 的穿裝備）兩條——換掉帶來敏捷的戒指後交換成功且靴子變失效、被取代的劍不算進新劍的需求而回 `STAT_TOO_LOW:strength`——加上 Domain 的最小測試，再改穿裝備流程。`HonourService` 的需求顯示改用同一個檢查，補一條測試。
 
 ## 4. API
 

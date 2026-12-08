@@ -49,7 +49,7 @@ public sealed class InventoryService(
                 return await ViewAsync(character, cancellationToken);
             }
 
-            var reasons = EquipmentRules.CanEquip(character, item);
+            var reasons = EquipmentRules.CanEquip(character, content.GetJob(character.JobId), state.Loadout, entry, content.GetItem);
             if (reasons.Count > 0)
             {
                 throw new InputValidationException("無法裝備", reasons);

@@ -24,27 +24,38 @@ public static class EquipmentBonusCalculator
             .Aggregate(StatBonus.Zero, (total, worn) => total + worn.Bonus));
     }
 
+    public static IReadOnlySet<EquipmentSlot> InactiveSlots(Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items) =>
+        InactiveReasons(character, job, loadout, items).Keys.ToHashSet();
+
     // 先當全部有效，把職業限制或能力需求不合的全部標成失效，再用剩下有效的重新檢查，直到沒有變化；
-    // 每輪至少少一件，最多六輪。結果跟穿上的先後無關，失效狀態不存，每次用到時算
-    public static IReadOnlySet<EquipmentSlot> InactiveSlots(Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items)
+    // 每輪至少少一件，最多六輪。結果跟穿上的先後無關，失效狀態不存，每次用到時算。
+    // 回傳每件失效裝備在被標成失效那一輪不合的原因
+    public static IReadOnlyDictionary<EquipmentSlot, IReadOnlyList<string>> InactiveReasons(
+        Character character, JobDefinition job, Loadout loadout, Func<string, ItemDefinition> items)
     {
-        var worn = Worn(loadout, items);
-        var active = worn.ToList();
+        var active = Worn(loadout, items);
+        var inactive = new Dictionary<EquipmentSlot, IReadOnlyList<string>>();
         while (true)
         {
             var failing = active
-                .Where(candidate => EquipmentRules.CanEquip(
+                .Select(candidate => (candidate, reasons: EquipmentRules.CanEquip(
                     character,
                     job.Bonuses,
                     active.Where(other => other.Slot != candidate.Slot).Aggregate(StatBonus.Zero, (total, other) => total + other.Bonus),
-                    candidate.Item).Count > 0)
+                    candidate.Item)))
+                .Where(check => check.reasons.Count > 0)
                 .ToList();
             if (failing.Count == 0)
             {
-                return worn.Select(item => item.Slot).Except(active.Select(item => item.Slot)).ToHashSet();
+                return inactive;
             }
 
-            active = active.Except(failing).ToList();
+            foreach (var (candidate, reasons) in failing)
+            {
+                inactive[candidate.Slot] = reasons;
+            }
+
+            active = active.Where(item => !inactive.ContainsKey(item.Slot)).ToList();
         }
     }
 

@@ -111,15 +111,18 @@ public class InventoryServiceTests
         Assert.Equal(["ITEM_NOT_FOUND"], await ReasonsAsync(() => service.EquipAsync(AccountId, 999, null, CancellationToken)));
     }
 
-    // 戒指 +50 力量後有效力量 62，但巨劍需求比對裸點 12 → 仍然不能裝
+    // 需求算進其他有效裝備：裸點力量 12 不夠巨劍的 60，戴上力量 +50 的戒指後 62 就能裝
     [Fact]
-    public async Task Equip_RequirementsIgnoreEquippedBonus()
+    public async Task Equip_RequirementsCountOtherEquipment()
     {
         var character = await AddCharacterAsync();
-        await service.EquipAsync(AccountId, await GiveAsync(character, "test-power-ring"), null, CancellationToken);
         var heavy = await GiveAsync(character, "test-heavy-sword");
-
         Assert.Equal(["STAT_TOO_LOW:strength"], await ReasonsAsync(() => service.EquipAsync(AccountId, heavy, null, CancellationToken)));
+
+        await service.EquipAsync(AccountId, await GiveAsync(character, "test-power-ring"), null, CancellationToken);
+        var equipped = await service.EquipAsync(AccountId, heavy, null, CancellationToken);
+
+        Assert.Contains(equipped.Equipped, slot => slot.Item.Entry.Id == heavy);
     }
 
     [Fact]

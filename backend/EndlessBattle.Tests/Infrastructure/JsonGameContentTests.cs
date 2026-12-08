@@ -1120,6 +1120,7 @@ public class JsonGameContentTests
                 "test-armor", "test-gloves", "test-boots", "test-medal-a", "test-medal-b", "test-capture-net", "test-key",
                 "test-arcane-refine-stone-2", "test-vigor-refine-stone", "test-stone-box", "test-pet-egg", "test-job-notes",
                 "test-exp-elixir", "test-exp-capsule", "test-charm", "test-dragon-tonic", "test-health-refine-stone", "test-life-mail",
+                "test-agile-ring", "test-swift-boots", "test-strong-sword", "test-great-sword",
             ],
             content.AllItems.Select(item => item.Id));
         Assert.Equal((ItemCategory.Key, new AreaKeySpec(17, 3600)), (content.GetItem("test-key").Category, content.GetItem("test-key").Key));

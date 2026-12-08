@@ -652,6 +652,52 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((850, 350), (me.GetProperty("stats").GetProperty("maxHealthPoints").GetInt32(), me.GetProperty("healthPoints").GetInt32()));
     }
 
+    // 規格 Scenario「Swapping away the item that carried a requirement」：敏捷 48＋疾風戒指 5 讓疾行靴（敏捷 50、物理護甲 20）有效；
+    // 換上沒有敏捷的生命護符成功，靴子變失效，物理護甲從 20 變 0
+    [Fact]
+    public async Task Equip_SwapAwayTheRingThatCarriedTheBoots()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await SetBaseStatsAsync(characterId, strength: 12, agility: 48);
+        var ring = await GiveAsync(characterId, "test-agile-ring");
+        var boots = await GiveAsync(characterId, "test-swift-boots");
+        var amulet = await GiveAsync(characterId, "test-life-amulet");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = ring }, CancellationToken));
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = boots }, CancellationToken));
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        var response = await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = amulet }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var after = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal((20, 0), (before.GetProperty("stats").GetProperty("physicalArmor").GetInt32(), after.GetProperty("stats").GetProperty("physicalArmor").GetInt32()));
+    }
+
+    // 規格 Example「the check ignores the replaced item」：力量 46 穿著力量 +5 的劍，換需求力量 50 的巨劍被拒，因為舊劍會離開欄位
+    [Fact]
+    public async Task Equip_TheReplacedSwordDoesNotCountForTheNewOne()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await SetBaseStatsAsync(characterId, strength: 46, agility: 12);
+        var strong = await GiveAsync(characterId, "test-strong-sword");
+        var great = await GiveAsync(characterId, "test-great-sword");
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = strong }, CancellationToken));
+
+        var response = await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = great }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["STAT_TOO_LOW:strength"], await response.ReadReasonsAsync());
+    }
+
+    private async Task SetBaseStatsAsync(long characterId, int strength, int agility)
+    {
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.BaseStr, strength).SetProperty(character => character.BaseAgi, agility), CancellationToken);
+    }
+
     private async Task SetHealthPointsAsync(long characterId, int healthPoints)
     {
         await using var context = database.CreateDbContext();

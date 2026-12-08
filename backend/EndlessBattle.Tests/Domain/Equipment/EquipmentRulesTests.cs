@@ -56,20 +56,20 @@ public class EquipmentRulesTests
     [Fact]
     public void Equip_JobMismatch()
     {
-        Assert.Equal(["JOB_MISMATCH"], EquipmentRules.CanEquip(Warrior, TestItems.Equipment("staff", jobId: "mage")));
+        Assert.Equal(["JOB_MISMATCH"], EquipmentRules.CanEquip(Warrior, [], StatBonus.Zero, TestItems.Equipment("staff", jobId: "mage")));
     }
 
     [Fact]
     public void Equip_AllowsAnyJobWhenNull()
     {
-        Assert.Empty(EquipmentRules.CanEquip(Warrior, TestItems.Equipment("sword", requires: new EquipmentRequirement(12, 12, 12, 10))));
-        Assert.Empty(EquipmentRules.CanEquip(Warrior, TestItems.Equipment("axe", jobId: "warrior")));
+        Assert.Empty(EquipmentRules.CanEquip(Warrior, [], StatBonus.Zero, TestItems.Equipment("sword", requires: new EquipmentRequirement(12, 12, 12, 10))));
+        Assert.Empty(EquipmentRules.CanEquip(Warrior, [], StatBonus.Zero, TestItems.Equipment("axe", jobId: "warrior")));
     }
 
     [Fact]
     public void Equip_RejectsNonEquipment()
     {
-        Assert.Equal(["NOT_EQUIPMENT"], EquipmentRules.CanEquip(Warrior, TestItems.Consumable("supply")));
+        Assert.Equal(["NOT_EQUIPMENT"], EquipmentRules.CanEquip(Warrior, [], StatBonus.Zero, TestItems.Consumable("supply")));
     }
 
     [Theory]

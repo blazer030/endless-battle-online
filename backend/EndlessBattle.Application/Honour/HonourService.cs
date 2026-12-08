@@ -92,7 +92,7 @@ public sealed class HonourService(
         var state = await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken);
         var owned = Delivery.Owned(state.Bag);
         var offers = content.HonourShop
-            .Select(exchange => new HonourOffer(exchange, HonourShop.Affordable(exchange, owned), Requirements(character, exchange)))
+            .Select(exchange => new HonourOffer(exchange, HonourShop.Affordable(exchange, owned), Requirements(character, state.Loadout, exchange)))
             .ToList();
         var medals = content.AllItems
             .Where(item => item.Category == ItemCategory.Medal)
@@ -103,7 +103,8 @@ public sealed class HonourService(
 
     private static readonly BaseStat[] RequirementStats = [BaseStat.Strength, BaseStat.Intelligence, BaseStat.Agility, BaseStat.Spirit];
 
-    private IReadOnlyList<HonourRequirement> Requirements(Character character, HonourExchange exchange)
+    // 跟穿裝備同一個檢查：換進它的欄位、取代原本那件之後是否有效；兌換到的是沒精鍊、沒鑲魔石的新品
+    private IReadOnlyList<HonourRequirement> Requirements(Character character, Loadout loadout, HonourExchange exchange)
     {
         if (exchange.ItemId is not { } itemId)
         {
@@ -111,7 +112,9 @@ public sealed class HonourService(
         }
 
         var item = content.GetItem(itemId);
-        var reasons = EquipmentRules.CanEquip(character, item);
+        var reasons = item.IsEquipment
+            ? EquipmentRules.CanEquip(character, content.GetJob(character.JobId), loadout, new InventoryEntry(0, itemId, 1, 0, StatBonus.Zero, [], item.Holes), content.GetItem)
+            : [];
         return RequirementStats
             .Select(stat => (stat, minimum: Minimum(item.Requires, stat)))
             .Where(requirement => requirement.minimum > 0)
