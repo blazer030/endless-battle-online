@@ -1614,6 +1614,7 @@ public sealed class JsonGameContent : IGameContent
                 entry.ProficiencyLevelBonuses ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelBonuses"),
                 JobBonus.FindLevelBonusProblem),
             MasterySkillId = entry.MasterySkillId,
+            CombatWeights = ToCombatWeights(entry.Id, entry.CombatWeights),
             ProficiencyLevelCosts = entry.ProficiencyLevelCosts ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyLevelCosts"),
             ProficiencyRequirements = entry.ProficiencyRequirements?.Select(requirement => new ProficiencyRequirement(requirement.JobId, requirement.Level)).ToList()
                 ?? throw new GameContentException($"職業 {entry.Id} 必須有 proficiencyRequirements"),
@@ -1680,6 +1681,31 @@ public sealed class JsonGameContent : IGameContent
         Require(problem is null, $"的 damage.{problem?.Field} {problem?.Message}");
 
         return new JobDamage(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value);
+    }
+
+    // 規則在 CombatWeights.FindProblem；這裡只多檢查有沒有寫、權重裡有沒有不是能力的鍵
+    private static CombatWeights ToCombatWeights(string jobId, Dictionary<string, DamageWeightsEntry>? entries)
+    {
+        if (entries is null)
+        {
+            throw new GameContentException($"職業 {jobId} 缺少 combatWeights");
+        }
+
+        if (entries.FirstOrDefault(pair => pair.Value?.UnknownKeys is { Count: > 0 }) is { Key: { } key, Value: { } stray })
+        {
+            throw new GameContentException(
+                $"職業 {jobId} 的 combatWeights.{key} 只能有 strength、intelligence、agility、spirit：{string.Join("、", stray.UnknownKeys!.Keys)}");
+        }
+
+        var weights = entries.ToDictionary(
+            pair => pair.Key,
+            pair => pair.Value is { } value ? new StatWeights(value.Strength, value.Intelligence, value.Agility, value.Spirit) : StatWeights.None);
+        if (CombatWeights.FindProblem(weights) is { } problem)
+        {
+            throw new GameContentException($"職業 {jobId} 的 combatWeights.{problem.Key} {problem.Message}");
+        }
+
+        return CombatWeights.From(weights);
     }
 
     private static ItemDefinition ToItemDefinition(ItemEntry entry)
@@ -1850,7 +1876,8 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<int>? ProficiencyLevelCosts,
         IReadOnlyList<ProficiencyRequirementEntry>? ProficiencyRequirements,
         IReadOnlyList<JobBonusEntry>? ProficiencyLevelBonuses,
-        string? MasterySkillId);
+        string? MasterySkillId,
+        Dictionary<string, DamageWeightsEntry>? CombatWeights);
 
     private sealed record ProficiencyRequirementEntry(string JobId, int Level);
 

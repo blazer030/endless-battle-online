@@ -129,17 +129,21 @@ public class JsonGameContentTests
 
     private const string ValidLevelCosts = "[4000, 6000, 9000, 13000, 18000]";
 
+    // 規格 combat-stat-weights「A complete set of weights loads」
+    private const string ValidCombatWeights =
+        """{ "hit": { "strength": 0.3, "agility": 0.7 }, "evasion": { "agility": 1 }, "physicalCritical": { "agility": 1 }, "magicCritical": { "spirit": 1 }, "physicalCriticalResistance": { "agility": 1 }, "magicCriticalResistance": { "spirit": 1 }, "magicResistance": { "spirit": 1 }, "statusResistance": { "spirit": 1 }, "physicalArmor": { "strength": 0.2 }, "magicArmor": { "spirit": 0.1 } }""";
+
     private const string ValidLevelBonus = """{ "target": "Strength", "kind": "Flat", "value": 10 }""";
 
     private const string ValidLevelBonuses = $"[{ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}, {ValidLevelBonus}]";
 
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
 
     private const string ValidBerserkerRequirements = """[{ "jobId": "warrior", "level": 3 }]""";
 
     private const string ValidBerserker =
-        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }""";
+        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "proficiencyLevelBonuses": {{ValidLevelBonuses}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "combatWeights": {{ValidCombatWeights}}, "growth": {{ValidGrowth}} }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -233,6 +237,32 @@ public class JsonGameContentTests
         Assert.NotEqual(ValidWarrior, warrior);
 
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", "warrior");
+    }
+
+    // 規格 combat-stat-weights「A complete set of weights loads」：沒寫的能力是 0
+    [Fact]
+    public void Jobs_CombatWeights_AreLoaded()
+    {
+        var weights = LoadJobs($$"""{ "jobs": [{{ValidWarrior}}] }""").GetJob("warrior").CombatWeights;
+
+        Assert.Equal(new StatWeights(0.3, 0, 0.7, 0), weights.Hit);
+        Assert.Equal(new StatWeights(0.2, 0, 0, 0), weights.PhysicalArmor);
+        Assert.Equal(new StatWeights(0, 0, 0, 0.1), weights.MagicArmor);
+    }
+
+    // 缺 combatWeights、少一個鍵、多一個鍵、權重寫了不是能力的鍵、規則不合（Domain 的 CombatWeights.FindProblem）都載入失敗並指出職業與鍵
+    [Theory]
+    [InlineData("\"combatWeights\": {{WEIGHTS}}, ", "", "warrior 缺少 combatWeights")]
+    [InlineData("\"evasion\": { \"agility\": 1 }, ", "", "warrior 的 combatWeights.evasion")]
+    [InlineData("\"magicArmor\": { \"spirit\": 0.1 }", "\"magicArmor\": { \"spirit\": 0.1 }, \"armor\": { \"strength\": 1 }", "warrior 的 combatWeights.armor")]
+    [InlineData("\"evasion\": { \"agility\": 1 }", "\"evasion\": { \"luck\": 1 }", "warrior 的 combatWeights.evasion")]
+    [InlineData("\"physicalArmor\": { \"strength\": 0.2 }", "\"physicalArmor\": { \"spirit\": 0.2 }", "warrior 的 combatWeights.physicalArmor")]
+    public void Jobs_CombatWeights_InvalidAreRejected(string valid, string invalid, string offendingText)
+    {
+        var warrior = ValidWarrior.Replace(valid.Replace("{{WEIGHTS}}", ValidCombatWeights), invalid, StringComparison.Ordinal);
+        Assert.NotEqual(ValidWarrior, warrior);
+
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", offendingText);
     }
 
     // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」

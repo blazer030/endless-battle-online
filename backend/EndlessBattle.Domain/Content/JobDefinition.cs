@@ -128,4 +128,7 @@ public sealed record JobDefinition(
 
     // 奧義技能：熟練度 Lv 5 自動會、只有一級；沒有是 null（規格 job-mastery-rewards）
     public string? MasterySkillId { get; init; }
+
+    // 戰鬥能力權重（規格 combat-stat-weights）；內容檔必填，程式裡直接建的職業用預設權重
+    public CombatWeights CombatWeights { get; init; } = CombatWeights.Default;
 }
