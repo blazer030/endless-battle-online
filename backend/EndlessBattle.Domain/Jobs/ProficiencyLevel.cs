@@ -22,9 +22,9 @@ public sealed record ProficiencyLevel(long Points, int Level, long InLevel, long
         return new ProficiencyLevel(capped, costs.Count, 0, null);
     }
 
-    // 這次獎勵實際能加多少：加到合計為止，已經到頂（或舊存檔超過）時是 0
+    // 這次獎勵實際能加多少：加到合計為止，已經到頂（或舊存檔超過）時是 0；負的獎勵也當 0
     public static long Gain(long current, long reward, IReadOnlyList<int> costs) =>
-        Math.Clamp(Total(costs) - current, 0, reward);
+        Math.Clamp(Total(costs) - current, 0, Math.Max(reward, 0));
 
     public static long Total(IReadOnlyList<int> costs) => costs.Sum(cost => (long)cost);
 }

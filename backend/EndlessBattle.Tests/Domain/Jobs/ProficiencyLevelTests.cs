@@ -32,6 +32,11 @@ public class ProficiencyLevelTests
     public void ProficiencyGain_StopsAtTheTotal(int current, int reward, int added) =>
         Assert.Equal(added, ProficiencyLevel.Gain(current, reward, Costs));
 
+    // 負的獎勵不扣點數，當作 0
+    [Fact]
+    public void ProficiencyGain_NegativeRewardAddsNothing() =>
+        Assert.Equal(0, ProficiencyLevel.Gain(1000, -5, Costs));
+
     // Scenario「Older saves above the total」：62,000 讀成 50,000、Lv 5
     [Fact]
     public void ProficiencyLevel_ReadsPointsAboveTheTotalAsTheTotal()
