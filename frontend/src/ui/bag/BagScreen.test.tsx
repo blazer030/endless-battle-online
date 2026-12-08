@@ -674,6 +674,24 @@ test("Details_EquipmentInTheBagShowsDifferences", async () => {
   expect(within(requirementsBox()).getByText("無")).toBeInTheDocument()
 })
 
+// 規格「A four-digit difference」：差值加千分位
+test("Details_DifferenceUsesThousandsSeparators", async () => {
+  const charm = makeBagItem({
+    inventoryId: 41,
+    name: "守護護符",
+    category: "Accessory",
+    bonus: bonusOf({ statusResistance: 1200 }),
+  })
+  await renderBag({
+    api: createBagApi({ getInventory: vi.fn().mockResolvedValue(bagWith([charm])) }),
+  })
+
+  fireEvent.click(screen.getByRole("tab", { name: "飾品" }))
+  fireEvent.click(screen.getByRole("button", { name: "守護護符" }))
+
+  expect(bonusRow("異常狀態抵抗")).toHaveTextContent(/^異常狀態抵抗\+1,200▲1,200$/)
+})
+
 // 身上的裝備：「裝備中」、沒有差值欄
 test("Details_WornEquipmentHasNoDifference", async () => {
   await renderBag()

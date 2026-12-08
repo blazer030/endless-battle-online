@@ -1227,9 +1227,10 @@
   color: var(--bag-empty-name);
 }
 
+/* 差值欄至少 38、長的四位數加千分位時跟著變寬 */
 .bag-detail__row {
   display: grid;
-  grid-template-columns: 1fr auto 38px;
+  grid-template-columns: 1fr auto minmax(38px, auto);
   gap: 4px;
   align-items: baseline;
   font-size: 12px;
@@ -1270,9 +1271,9 @@
 }
 
 .bag-detail__row i em {
-  margin-right: 3px;
+  margin-right: 1px;
   font-style: normal;
-  font-size: 11px;
+  font-size: 9px;
 }
 
 .bag-detail__requirement {

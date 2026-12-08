@@ -361,7 +361,7 @@ export const RangeSeparator = "\u2060～\u2060"
 export const holeMarks = (item: InventoryItem) =>
   "◆".repeat(item.sockets.length) + "◇".repeat(Math.max(0, item.holes - item.sockets.length))
 
-// 道具上的屬性用裝備的名稱；「HP 上限」中間是不斷行空白
+// 道具上的屬性用裝備的名稱，戰鬥值排在最後；「HP 上限」中間是不斷行空白
 export const bonusLabels: { key: keyof StatBonus; label: string }[] = [
   { key: "attack", label: "物理攻擊" },
   { key: "magicAttack", label: "魔法攻擊" },
@@ -372,6 +372,14 @@ export const bonusLabels: { key: keyof StatBonus; label: string }[] = [
   { key: "intelligence", label: "智力" },
   { key: "agility", label: "敏捷" },
   { key: "spirit", label: "精神" },
+  { key: "hit", label: "命中" },
+  { key: "evasion", label: "迴避" },
+  { key: "physicalCritical", label: "物理暴擊" },
+  { key: "magicCritical", label: "魔法暴擊" },
+  { key: "physicalCriticalResistance", label: "物理暴擊抵抗" },
+  { key: "magicCriticalResistance", label: "魔法暴擊抵抗" },
+  { key: "magicResistance", label: "魔法抵抗" },
+  { key: "statusResistance", label: "異常狀態抵抗" },
 ]
 
 // 名稱與數值之間用不斷行空白，只在「、」後換行（容器要 word-break: keep-all）

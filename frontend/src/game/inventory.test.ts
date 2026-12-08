@@ -3,6 +3,7 @@ import { makeCharacter, makeInventory, makeItem } from "../test/fixtures"
 import type { InventoryItem } from "./inventory"
 import {
   bagSlotsOf,
+  bonusLabels,
   bonusText,
   categoryLabel,
   failureText,
@@ -92,6 +93,21 @@ describe("holeMarks", () => {
 
   it("is empty without holes", () => {
     expect(holeMarks(makeItem())).toBe("")
+  })
+})
+
+describe("bonusLabels", () => {
+  it("lists the eight ratings by full name after the other bonuses", () => {
+    expect(bonusLabels.slice(-8).map(({ label }) => label)).toEqual([
+      "命中",
+      "迴避",
+      "物理暴擊",
+      "魔法暴擊",
+      "物理暴擊抵抗",
+      "魔法暴擊抵抗",
+      "魔法抵抗",
+      "異常狀態抵抗",
+    ])
   })
 })
 

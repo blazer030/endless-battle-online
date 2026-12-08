@@ -175,6 +175,28 @@ describe("bonusDifferences", () => {
     ])
   })
 
+  // 規格「A ring with a rating bonus」：戰鬥值排在其他加成後面
+  test("BonusDifferences_ListRatingsByNameAfterTheOtherBonuses", () => {
+    const ring = makeItem({
+      inventoryId: 3,
+      category: "Accessory",
+      bonus: bonusOf({ agility: 2, statusResistance: 25 }),
+    })
+
+    expect(bonusDifferences(ring, "worn").map(({ label, value }) => [label, value])).toEqual([
+      ["敏捷", 2],
+      ["異常狀態抵抗", 25],
+    ])
+  })
+
+  // 規格「Items without rating bonuses are unchanged」
+  test("BonusDifferences_LeaveOutZeroRatings", () => {
+    expect(bonusDifferences(candidate, "worn").map(({ label }) => label)).toEqual([
+      "物理攻擊",
+      "力量",
+    ])
+  })
+
   test("身上那件沒有差值", () => {
     expect(bonusDifferences(worn, "worn")).toEqual([
       { key: "attack", label: "物理攻擊", value: 8, difference: null },
