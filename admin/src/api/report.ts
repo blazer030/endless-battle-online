@@ -69,3 +69,23 @@ function refusalMessage(body: unknown): string {
     ? body.error
     : "草稿沒有通過檢查"
 }
+
+export type JobAbilities = components["schemas"]["JobAbilitiesResponse"]
+
+export type BaseStatInputs = {
+  strength: number
+  intelligence: number
+  agility: number
+  spirit: number
+}
+
+// 同一份自己的能力在每個職業下的數值與帳目，照內容順序
+export async function fetchJobAbilities(stats: BaseStatInputs): Promise<JobAbilities[]> {
+  const query = new URLSearchParams({
+    strength: String(stats.strength),
+    intelligence: String(stats.intelligence),
+    agility: String(stats.agility),
+    spirit: String(stats.spirit),
+  })
+  return request<JobAbilities[]>(`/admin/balance/job-abilities?${query.toString()}`)
+}

@@ -30,6 +30,7 @@ import {
   type PivotTable,
   type SensitivityMetric,
 } from "./compare"
+import { JobAbilitiesSection } from "./JobAbilitiesSection"
 
 const matchupLabels: Record<MatchupMetric, string> = {
   winRate: "勝率",
@@ -291,6 +292,7 @@ export function ReportPage() {
           ]}
         />
       )}
+      <JobAbilitiesSection />
     </Space>
   )
 }

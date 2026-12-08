@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { App } from "../App"
 import type { BalanceReport } from "../api/report"
+import type { components } from "../api/schema"
 import { mockFetch } from "../test/fetchMock"
 
 afterEach(() => {
@@ -164,7 +165,9 @@ describe("ReportPage", () => {
     await userEvent.click(await screen.findByText("基準"))
     await userEvent.click(screen.getByRole("tab", { name: "能力敏感度" }))
 
-    const table = await screen.findByRole("table")
+    const table = await within(screen.getByRole("tabpanel", { name: "能力敏感度" })).findByRole(
+      "table",
+    )
     expect(within(table).getByRole("columnheader", { name: "力量" })).toBeInTheDocument()
     expect(within(table).queryByRole("columnheader", { name: /生命|life/ })).toBeNull()
     expect(within(table).getByText(/→/).closest("[data-changed]")).not.toBeNull()
@@ -427,5 +430,123 @@ describe("ReportPage", () => {
     expect(await screen.findByText("沒有草稿，顯示正式內容的報告")).toBeInTheDocument()
     expect(await screen.findByText("60%")).toBeInTheDocument()
     expect(document.querySelectorAll("[data-changed]")).toHaveLength(0)
+  })
+})
+
+type JobAbilities = components["schemas"]["JobAbilitiesResponse"]
+
+const abilitiesUrl = (strength: number) =>
+  `GET /admin/balance/job-abilities?strength=${strength}&intelligence=100&agility=100&spirit=100`
+
+// 戰士：命中由力量 0.3＋敏捷 0.7 組成、物理傷害由力量 1.2＋敏捷 0.4；術士只填數字
+const jobAbilities = (jobId: string, name: string, hit: number): JobAbilities => ({
+  jobId,
+  name,
+  tier: 1,
+  physicalDamage: 160,
+  magicDamage: 0,
+  stability: 75,
+  hit,
+  evasion: 100,
+  physicalCritical: 100,
+  magicCritical: 100,
+  physicalCriticalResistance: 100,
+  magicCriticalResistance: 100,
+  magicResistance: 100,
+  statusResistance: 100,
+  physicalArmor: 20,
+  magicArmor: 10,
+  physicalCriticalDamage: 150,
+  magicCriticalDamage: 130,
+  breakdown: {
+    values: [
+      {
+        target: "Hit",
+        terms: [
+          { stat: "strength", value: 100, weight: 0.3, product: 30 },
+          { stat: "agility", value: 100, weight: 0.7, product: 70 },
+        ],
+        base: hit,
+        equipment: 0,
+        jobFlat: 0,
+        proficiencyFlat: 0,
+        subtotal: hit,
+        jobPercent: 0,
+        proficiencyPercent: 0,
+        value: hit,
+        floored: false,
+      },
+    ],
+    physicalDamage: {
+      terms: [
+        { stat: "strength", value: 100, weight: 1.2, product: 120 },
+        { stat: "agility", value: 100, weight: 0.4, product: 40 },
+      ],
+      baseDamage: 160,
+      multiplier: 1,
+      equipmentAttack: 0,
+      maximum: 160,
+      stability: 75,
+      minimum: 120,
+    },
+    magicDamage: null,
+  },
+})
+
+const abilitiesRoutes = (extra: Record<string, unknown> = {}) => ({
+  "GET /admin/draft": { exists: false, valid: true, error: null },
+  "POST /admin/reports": { status: 404 },
+  [abilitiesUrl(100)]: [jobAbilities("job-6", "戰士", 100), jobAbilities("job-7", "術士", 100)],
+  ...extra,
+})
+
+const abilitiesSection = () => screen.getByRole("region", { name: "職業能力對照" })
+
+// 規格 balance-report「Job abilities comparison」
+describe("ReportPage job abilities", () => {
+  it("starts every stat at 100 and lists one row per job", async () => {
+    mockFetch(abilitiesRoutes())
+
+    renderReportPage()
+
+    const section = abilitiesSection()
+    for (const label of ["力量", "智力", "敏捷", "精神"]) {
+      expect(within(section).getByRole("spinbutton", { name: label })).toHaveValue("100")
+    }
+    expect(await within(section).findByText("戰士")).toBeInTheDocument()
+    expect(within(section).getByText("術士")).toBeInTheDocument()
+    expect(within(section).getByRole("columnheader", { name: "物理暴擊傷害" })).toBeInTheDocument()
+  })
+
+  it("reloads with the new strength", async () => {
+    const calls = mockFetch(
+      abilitiesRoutes({ [abilitiesUrl(120)]: [jobAbilities("job-6", "戰士", 106)] }),
+    )
+    renderReportPage()
+    await within(abilitiesSection()).findByText("術士")
+
+    const strength = within(abilitiesSection()).getByRole("spinbutton", { name: "力量" })
+    await userEvent.clear(strength)
+    await userEvent.type(strength, "120")
+
+    expect(await within(abilitiesSection()).findByText("106")).toBeInTheDocument()
+    expect(calls.map((call) => `${call.method} ${call.url}`)).toContain(abilitiesUrl(120))
+  })
+
+  it("expands a row to list that job's breakdown lines", async () => {
+    mockFetch(abilitiesRoutes())
+    renderReportPage()
+    const warrior = (await within(abilitiesSection()).findByText("戰士")).closest("tr")!
+
+    await userEvent.click(within(warrior).getByRole("button", { name: "展開行" }))
+
+    const lines = within(abilitiesSection()).getByRole("list", { name: "戰士的帳目" })
+    const texts = within(lines)
+      .getAllByRole("listitem")
+      .map((line) => line.textContent)
+    expect(texts).toContain("命中：力量 100 × 0.3 ＋ 敏捷 100 × 0.7 = 100")
+    expect(texts).toContain(
+      "物理傷害：力量 100 × 1.2 ＋ 敏捷 100 × 0.4 = 160，× 加乘 1 ＋ 裝備 0 → 上限 160；穩定度 75% → 下限 120",
+    )
   })
 })
