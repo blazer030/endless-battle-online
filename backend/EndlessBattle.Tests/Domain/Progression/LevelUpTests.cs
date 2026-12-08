@@ -42,6 +42,24 @@ public class LevelUpTests
         Assert.Equal(6, random.Consumed);
     }
 
+    // 規格「Job bonuses adjust stats, ratings and armor」：補正不改升級成長，存的仍是裸點
+    [Fact]
+    public void LevelUp_IgnoresJobBonuses()
+    {
+        var range = new StatRange(1, 3);
+        var plain = JobWith(new JobGrowth(range, range, range, range, range, range));
+        var boosted = plain with
+        {
+            Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 50), new(JobBonusTarget.Spirit, JobBonusKind.Flat, 20)],
+        };
+
+        var withoutBonuses = LevelUp.Apply(Novice with { Experience = 1001 }, plain, new ScriptedRandom(0.5, 0.99, 0.0, 0.99, 0.0, 0.5, 0.5), atSeconds: 1.0);
+        var withBonuses = LevelUp.Apply(Novice with { Experience = 1001 }, boosted, new ScriptedRandom(0.5, 0.99, 0.0, 0.99, 0.0, 0.5, 0.5), atSeconds: 1.0);
+
+        Assert.Equal(withoutBonuses.Character, withBonuses.Character);
+        Assert.Equal(withoutBonuses.Events, withBonuses.Events);
+    }
+
     // 3684 > 1000 → Lv2、Exp 2684、NextExp 6·4 + 1080·2 = 2184
     // 2684 > 2184 → Lv3、Exp 500、NextExp 6·9 + 1080·3 = 3294；500 ≤ 3294 停止
     // 成長範圍皆 rand(1,3)：Lv2 六骰 0.0 → 全 1；Lv3 六骰 0.99 → 全 3

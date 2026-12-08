@@ -8,12 +8,12 @@ public static class CombatBridge
 {
     public static CombatantState ToCombatant(Character character, JobDefinition job) => ToCombatant(character, job, EquipmentBonus.Zero);
 
-    // 能力一律用有效值（裸點 + 裝備）；攻擊屬性就是角色屬性。
+    // 能力一律用補正後的值（裸點＋裝備，再套職業補正）；攻擊屬性就是角色屬性。
     // 卸下加 HP 上限的裝備後存檔的 HealthPoints 可能超過新上限，這裡夾回，戰鬥與顯示都從這裡取
     public static CombatantState ToCombatant(Character character, JobDefinition job, EquipmentBonus equipment)
     {
-        var total = equipment.Effective(character.Base);
         var derived = DerivedStats.From(character, job, equipment);
+        var total = derived.Stats;
         return new CombatantState(
             HealthPoints: Math.Min(character.HealthPoints, derived.MaxHealthPoints),
             MaxHealthPoints: derived.MaxHealthPoints,
@@ -31,7 +31,8 @@ public static class CombatBridge
             Level: character.Level)
         {
             ArmorPenetration = derived.ArmorPenetration,
-            RatingBonus = equipment.Total.Ratings,
+            // 戰鬥裡戰鬥值＝能力×係數＋RatingBonus，所以裝備加成與職業對戰鬥值的補正都折進這裡
+            RatingBonus = derived.Ratings - BattleRatings.FromStats(total.Agility, total.Spirit),
             Stability = job.Damage.Stability,
             PhysicalMultiplier = job.Damage.PhysicalMultiplier,
             MagicMultiplier = job.Damage.MagicMultiplier,

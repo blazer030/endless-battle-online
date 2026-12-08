@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Tests.Support;
@@ -30,11 +31,88 @@ public class DerivedStatsTests
 
         Assert.Equal(
             new DerivedStats(
+                Stats: new BaseStats(42, 12, 20, 15),
                 PhysicalDamage: new DamageRange(57, 76), MagicDamage: null, PhysicalArmor: 25, MagicArmor: 6,
                 Ratings: new BattleRatings(Hit: 200, Evasion: 200, PhysicalCritical: 200, MagicCritical: 150, PhysicalCriticalResistance: 200,
                     MagicCriticalResistance: 150, MagicResistance: 150, StatusResistance: 150),
                 ArmorPenetration: 0, MaxHealthPoints: 1000, MaxManaPoints: 80),
             derived);
+    }
+
+    // 規格 Example「percent on a stat flows into damage and ratings」：力量 +10%、迴避 +10%；
+    // 力量 42×1.1＝46.2 → 46，物理傷害上限 (46×1.2＋20×0.4)×1.3＝82.16 → 82，命中 20×10＝200，迴避 200×1.1＝220；HP、SP 上限不受補正影響
+    [Fact]
+    public void DerivedStats_StatPercentFlowsIntoDamageAndRatings()
+    {
+        var job = TestJobs.Warrior with
+        {
+            Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10), new(JobBonusTarget.Evasion, JobBonusKind.Percent, 10)],
+        };
+        var sword = new EquipmentBonus(StatBonus.Zero with { Strength = 2, Attack = 30 });
+
+        var derived = DerivedStats.From(Sample, job, sword);
+
+        Assert.Equal(46, derived.Stats.Strength);
+        Assert.Equal(82, derived.PhysicalDamage!.Maximum);
+        Assert.Equal((200, 220), (derived.Ratings.Hit, derived.Ratings.Evasion));
+        Assert.Equal((900, 80), (derived.MaxHealthPoints, derived.MaxManaPoints));
+        Assert.Equal(new BaseStats(40, 12, 20, 15), Sample.Base);
+    }
+
+    // 規格 Example「rounding, flat values and the floor」：Sample 敏捷 20（迴避 200）、精神 15；護甲來自裝備
+    [Theory]
+    [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10, 25, 0, 28)]
+    [InlineData(JobBonusTarget.Spirit, JobBonusKind.Percent, -10, 0, 0, 14)]
+    [InlineData(JobBonusTarget.Evasion, JobBonusKind.Flat, 30, 0, 0, 230)]
+    [InlineData(JobBonusTarget.MagicArmor, JobBonusKind.Flat, -20, 0, 12, 0)]
+    [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 20, 0, 0, 0)]
+    public void DerivedStats_JobBonusRoundsAddsAndFloors(
+        JobBonusTarget target, JobBonusKind kind, int value, int physicalArmor, int magicArmor, int expected)
+    {
+        var job = TestJobs.Warrior with { Bonuses = [new(target, kind, value)] };
+        var armor = new EquipmentBonus(StatBonus.Zero with { Defense = physicalArmor, MagicDefense = magicArmor });
+
+        var derived = DerivedStats.From(Sample, job, armor);
+
+        var actual = target switch
+        {
+            JobBonusTarget.PhysicalArmor => derived.PhysicalArmor,
+            JobBonusTarget.MagicArmor => derived.MagicArmor,
+            JobBonusTarget.Spirit => derived.Stats.Spirit,
+            _ => derived.Ratings.Evasion,
+        };
+        Assert.Equal(expected, actual);
+    }
+
+    // 規格 Scenario「Another job's bonuses do not apply」：原本是力量 +10% 的職業，轉到沒有補正的職業後力量＝裸點＋裝備
+    [Fact]
+    public void DerivedStats_UseOnlyTheCurrentJobsBonuses()
+    {
+        var sword = new EquipmentBonus(StatBonus.Zero with { Strength = 2, Attack = 30 });
+        var before = DerivedStats.From(Sample, TestJobs.Warrior with { Bonuses = [new(JobBonusTarget.Strength, JobBonusKind.Percent, 10)] }, sword);
+
+        var after = DerivedStats.From(Sample, TestJobs.Warrior, sword);
+
+        Assert.Equal((46, 42), (before.Stats.Strength, after.Stats.Strength));
+    }
+
+    // 戰鬥用的能力與戰鬥值和 DerivedStats 一致：補正後的力量、敏捷，戰鬥值含對戰鬥值的補正
+    [Fact]
+    public void CombatBridge_CarriesTheAdjustedValuesIntoBattle()
+    {
+        var job = TestJobs.Warrior with
+        {
+            Bonuses = [new(JobBonusTarget.Agility, JobBonusKind.Percent, 10), new(JobBonusTarget.Evasion, JobBonusKind.Flat, 30)],
+        };
+        var derived = DerivedStats.From(Sample, job, EquipmentBonus.Zero);
+
+        var combatant = CombatBridge.ToCombatant(Sample, job, EquipmentBonus.Zero);
+
+        Assert.Equal(22, combatant.Agility);
+        Assert.Equal(derived.Ratings, new BattleRatings(
+            combatant.Hit, combatant.Evasion, combatant.PhysicalCritical, combatant.MagicCritical,
+            combatant.PhysicalCriticalResistance, combatant.MagicCriticalResistance, combatant.MagicResistance, combatant.StatusResistance));
+        Assert.Equal(250, combatant.Evasion);
     }
 
     // 規格 Scenario「Armor without equipment」

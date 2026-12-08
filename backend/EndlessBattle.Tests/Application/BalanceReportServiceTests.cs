@@ -72,7 +72,7 @@ public class BalanceReportServiceTests
         Assert.Equal(20, duels.RoundsSurvived);
     }
 
-    // 拿掉所有職業的技能、HP 與 SP 的起始值和成長、傷害設定都設成一樣後，同一個地區各職業只剩能力值會影響單挑：能力值相同，單挑結果就相同
+    // 拿掉所有職業的技能與補正、HP 與 SP 的起始值和成長、傷害設定都設成一樣後，同一個地區各職業只剩能力值會影響單挑：能力值相同，單挑結果就相同
     [Fact]
     public void Matchups_EveryJobInAPlaceGetsTheSameBaseStatsAndStatTotal()
     {
@@ -85,6 +85,7 @@ public class BalanceReportServiceTests
                 job!["growth"]!["healthPoints"] = new JsonArray(40, 60);
                 job["damage"] = JsonNode.Parse("""{"weights": {"strength": 1.2, "agility": 0.4}, "physicalMultiplier": 1, "magicMultiplier": 0, "stability": 75}""");
                 job["growth"]!["manaPoints"] = new JsonArray(2, 4);
+                job.AsObject().Remove("bonuses");
                 if (job["start"] is JsonObject start)
                 {
                     start["healthPoints"] = 350;

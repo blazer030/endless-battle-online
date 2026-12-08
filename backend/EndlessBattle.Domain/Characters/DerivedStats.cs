@@ -4,8 +4,9 @@ using EndlessBattle.Domain.Equipment;
 
 namespace EndlessBattle.Domain.Characters;
 
-// 兩份傷害是上下限，null 代表職業不打那一種
+// Stats 是套用職業補正後的四項能力；兩份傷害是上下限，null 代表職業不打那一種
 public sealed record DerivedStats(
+    BaseStats Stats,
     DamageRange? PhysicalDamage,
     DamageRange? MagicDamage,
     int PhysicalArmor,
@@ -17,18 +18,20 @@ public sealed record DerivedStats(
 {
     public static DerivedStats From(Character character, JobDefinition job) => From(character, job, EquipmentBonus.Zero);
 
-    // 傷害照職業的傷害設定算；護甲、穿甲只看裝備；八個戰鬥值＝有效敏捷或精神×係數＋裝備加成；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
+    // 順序：能力（裸點＋裝備，再套職業補正）→ 傷害與戰鬥值用補正後的能力算 → 戰鬥值加上裝備加成後再套補正 → 護甲＝裝備護甲再套補正；
+    // 穿甲只看裝備；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限，都不受職業補正影響
     public static DerivedStats From(Character character, JobDefinition job, EquipmentBonus equipment)
     {
-        var total = equipment.Effective(character.Base);
+        var total = JobBonusRules.Stats(equipment.Effective(character.Base), job.Bonuses);
         var bonus = equipment.Total;
         var damage = CombatFormulas.Damage(total, job.Damage, bonus.Attack, bonus.MagicAttack);
         return new DerivedStats(
+            Stats: total,
             PhysicalDamage: damage.Physical,
             MagicDamage: damage.Magic,
-            PhysicalArmor: bonus.Defense,
-            MagicArmor: bonus.MagicDefense,
-            Ratings: BattleRatings.FromStats(total.Agility, total.Spirit) + bonus.Ratings,
+            PhysicalArmor: JobBonusRules.Apply(bonus.Defense, JobBonusTarget.PhysicalArmor, job.Bonuses),
+            MagicArmor: JobBonusRules.Apply(bonus.MagicDefense, JobBonusTarget.MagicArmor, job.Bonuses),
+            Ratings: JobBonusRules.Ratings(BattleRatings.FromStats(total.Agility, total.Spirit) + bonus.Ratings, job.Bonuses),
             ArmorPenetration: bonus.ArmorPenetration,
             MaxHealthPoints: MaxHealthPointsOf(character, equipment),
             MaxManaPoints: character.BaseMaxManaPoints);

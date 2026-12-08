@@ -21,6 +21,16 @@ public sealed record BattleRatings(
         return new BattleRatings(agilityRating, agilityRating, agilityRating, spiritRating, agilityRating, spiritRating, spiritRating, spiritRating);
     }
 
+    public static BattleRatings operator -(BattleRatings left, BattleRatings right) => new(
+        left.Hit - right.Hit,
+        left.Evasion - right.Evasion,
+        left.PhysicalCritical - right.PhysicalCritical,
+        left.MagicCritical - right.MagicCritical,
+        left.PhysicalCriticalResistance - right.PhysicalCriticalResistance,
+        left.MagicCriticalResistance - right.MagicCriticalResistance,
+        left.MagicResistance - right.MagicResistance,
+        left.StatusResistance - right.StatusResistance);
+
     public static BattleRatings operator +(BattleRatings left, BattleRatings right) => new(
         left.Hit + right.Hit,
         left.Evasion + right.Evasion,
