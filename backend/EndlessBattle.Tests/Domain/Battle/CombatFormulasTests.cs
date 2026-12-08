@@ -99,6 +99,10 @@ public class CombatFormulasTests
     [InlineData(20000, 1000, 0, 100)]
     [InlineData(1000, 1000, 50, 667)]
     [InlineData(100000, 3, 0, 1)]
+    [InlineData(-250, 500, 0, 667)]
+    [InlineData(-250, 100, 0, 171)]
+    [InlineData(-1000, 500, 0, 833)]
+    [InlineData(-5000, 500, 0, 950)]
     public void Mitigation_FollowsTheTable(int armor, int damage, int penetration, int expected)
     {
         Assert.Equal(expected, CombatFormulas.Mitigate(damage, armor, penetration));

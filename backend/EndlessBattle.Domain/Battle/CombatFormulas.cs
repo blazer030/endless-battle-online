@@ -73,14 +73,15 @@ public static class CombatFormulas
         return Round(range.Maximum * criticalDamage / 100.0);
     }
 
-    // 減傷＝護甲÷（護甲＋係數×傷害），上限 90%；穿甲先打折護甲；命中的一份至少 1
+    // 護甲為正：減傷＝護甲÷（護甲＋係數×傷害）；護甲為負：增傷＝|護甲|÷（|護甲|＋係數×傷害）；兩者上限 90%。
+    // 穿甲先打折護甲；命中的一份至少 1
     public static int Mitigate(int damage, int armor, int armorPenetration)
     {
         var effectiveArmor = armor * (1 - armorPenetration / 100.0);
-        var reduction = effectiveArmor <= 0
-            ? 0
-            : Math.Min(MaximumArmorReduction, effectiveArmor / (effectiveArmor + ArmorCoefficient * damage));
-        return Math.Max(1, Round(damage * (1 - reduction)));
+        var magnitude = Math.Abs(effectiveArmor);
+        var share = magnitude == 0 ? 0 : Math.Min(MaximumArmorReduction, magnitude / (magnitude + ArmorCoefficient * damage));
+        var factor = effectiveArmor < 0 ? 1 + share : 1 - share;
+        return Math.Max(1, Round(damage * factor));
     }
 
     // 由能力算出來的值＝能力×係數；能力 0 就是值 0
