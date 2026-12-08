@@ -31,11 +31,11 @@ public sealed record BattleRatings(
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "不是戰鬥值"),
     };
 
-    // 每個戰鬥值＝四項能力各乘權重的和（整個和四捨五入一次）×係數
+    // 每個戰鬥值＝四項能力各乘權重的和，整個和四捨五入一次；不乘係數
     public static BattleRatings FromStats(BaseStats stats, CombatWeights weights)
     {
-        int Rating(StatWeights weight) => CombatFormulas.RatingOf(DerivedStats.RoundLikePhp(
-            stats.Strength * weight.Strength + stats.Intelligence * weight.Intelligence + stats.Agility * weight.Agility + stats.Spirit * weight.Spirit));
+        int Rating(StatWeights weight) => DerivedStats.RoundLikePhp(
+            stats.Strength * weight.Strength + stats.Intelligence * weight.Intelligence + stats.Agility * weight.Agility + stats.Spirit * weight.Spirit);
         return new BattleRatings(
             Rating(weights.Hit),
             Rating(weights.Evasion),

@@ -149,7 +149,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
 
         var sentinel = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/sentinel", CancellationToken);
         Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""[{"target":"Strength","kind":"Percent","value":-10},{"target":"PhysicalArmor","kind":"Percent","value":20},{"target":"Evasion","kind":"Flat","value":-30}]"""),
+            JsonNode.Parse("""[{"target":"Strength","kind":"Percent","value":-10},{"target":"PhysicalArmor","kind":"Percent","value":20},{"target":"Evasion","kind":"Flat","value":-3}]"""),
             sentinel!["bonuses"]));
         var unchanged = await client.PutAsJsonAsync("/admin/content/jobs/sentinel", sentinel, CancellationToken);
         var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);

@@ -21,7 +21,7 @@ public sealed record CombatantState(
     int Intelligence,
     int Level = 0)
 {
-    // 八個戰鬥值＝能力×係數＋裝備加成（RatingBonus）；技能改了敏捷、精神也跟著變。怪物資料直接填的值（Fixed…）蓋過算出來的值、不受技能影響
+    // 八個戰鬥值＝能力乘預設權重＋裝備加成（RatingBonus）；技能改了敏捷、精神也跟著變。怪物資料直接填的值（Fixed…）蓋過算出來的值、不受技能影響
     public int? FixedHit { get; init; }
 
     public int? FixedEvasion { get; init; }
@@ -60,9 +60,6 @@ public sealed record CombatantState(
     public int MagicResistance => Floor(FixedMagicResistance ?? Ratings.MagicResistance);
 
     public int StatusResistance => Floor(FixedStatusResistance ?? Ratings.StatusResistance);
-
-    // 攻方那一邊的精神值：只用在魔法抵抗與異常狀態抵抗的分母，裝備與怪物資料都不能加
-    public int SpiritRating => CombatFormulas.RatingOf(Spirit);
 
     public int ArmorPenetration { get; init; }
 

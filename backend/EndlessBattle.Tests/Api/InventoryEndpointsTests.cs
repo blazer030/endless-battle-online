@@ -308,7 +308,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
             Assert.DoesNotContain(new[] { "attack", "defense", "magicDefense" }, name => bonus.TryGetProperty(name, out _)));
     }
 
-    // 規格 Scenario「An equipped rating bonus reaches the stats」：敏捷 10 的戰士穿上物理暴擊 +40 的鐵甲 → 140；
+    // 規格 Scenario「An equipped rating bonus reaches the stats」：敏捷 10 的戰士穿上物理暴擊 +40 的鐵甲 → 50；
     // 正式內容與 TestContent 不填戰鬥值，這裡在暫存的內容資料夾裡改測試鐵甲
     [Fact]
     public async Task EquippedRatingBonus_ReachesTheStats()
@@ -327,10 +327,10 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
         var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
 
-        Assert.Equal(140, stats.GetProperty("physicalCritical").GetInt32());
+        Assert.Equal(50, stats.GetProperty("physicalCritical").GetInt32());
         var worn = Assert.Single(inventory.GetProperty("equipment").EnumerateArray()).GetProperty("item");
         Assert.Equal(40, worn.GetProperty("bonus").GetProperty("physicalCritical").GetInt32());
-        Assert.Equal(10, inventory.GetProperty("ratingPerStat").GetInt32());
+        Assert.Equal(1, inventory.GetProperty("ratingPerStat").GetInt32());
     }
 
     // 規格 Scenario「Inventory carries the job's damage settings」：測試戰士權重 力量 1.2＋敏捷 0.4，沒寫的權重是 0；不帶穩定度
@@ -756,7 +756,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, inventory.GetProperty("bonus").GetProperty("physicalArmor").GetInt32());
     }
 
-    // 背包回應帶目前職業的補正：測試哨兵是力量 −10%、物理護甲 +20%、迴避 −30
+    // 背包回應帶目前職業的補正：測試哨兵是力量 −10%、物理護甲 +20%、迴避 −3
     [Fact]
     public async Task Inventory_CarriesTheCurrentJobBonuses()
     {
@@ -767,7 +767,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
 
         Assert.Equal(
-            [("Strength", "Percent", -10), ("PhysicalArmor", "Percent", 20), ("Evasion", "Flat", -30)],
+            [("Strength", "Percent", -10), ("PhysicalArmor", "Percent", 20), ("Evasion", "Flat", -3)],
             inventory.GetProperty("jobBonuses").EnumerateArray()
                 .Select(bonus => (bonus.GetProperty("target").GetString(), bonus.GetProperty("kind").GetString(), bonus.GetProperty("value").GetInt32())));
     }

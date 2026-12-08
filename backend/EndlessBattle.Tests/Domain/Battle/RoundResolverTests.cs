@@ -45,14 +45,14 @@ public class RoundResolverTests
         Assert.Equal(3, random.Consumed);
     }
 
-    // 規格 Example「magic resistance table」：雙方精神 100 → 觸發率 20%；減傷後 200 的魔法那一份被抵抗時是 100。
+    // 規格 Example「magic resistance table」：守方魔法抵抗 100、攻方智力 100 → 觸發率 20%；減傷後 200 的魔法那一份被抵抗時是 100。
     // 擲 0.1 → 10 < 20 觸發；擲 0.2 → 20 不小於 20，沒觸發
     [Theory]
     [InlineData(0.1, true, 100)]
     [InlineData(0.2, false, 200)]
     public void MagicPart_IsHalvedWhenResisted(double resistanceRoll, bool resisted, int damage)
     {
-        var caster = Fighter(magic: new DamageRange(200, 200), spirit: 100);
+        var caster = Fighter(magic: new DamageRange(200, 200), spirit: 100) with { Intelligence = 100 };
 
         var result = RoundResolver.Strike(caster, Fighter(spirit: 100), [AttackKind.Magic], new ScriptedRandom(0, 0.99, 0.0, resistanceRoll));
 
@@ -127,8 +127,8 @@ public class RoundResolverTests
         Assert.Equal(160, result.Damage);
     }
 
-    // 規格 Scenario「A stat of 0 stays 0」：敏捷、精神 0 的怪物八個值與精神值都是 0；
-    // 敏捷 10 的角色打它暴擊率 35%（擲 0.34 暴擊），它打角色 5%（擲 0.06 不暴擊）
+    // 規格 Scenario「A stat of 0 stays 0」：敏捷、精神 0 的怪物八個值都是 0；
+    // 物理暴擊值 10 的角色打它暴擊率 35%（擲 0.34 暴擊），它打角色 5%（擲 0.06 不暴擊）
     [Fact]
     public void Strike_AgainstAMonsterWithZeroStats_KeepsItsRatingsAtZero()
     {
@@ -139,11 +139,29 @@ public class RoundResolverTests
         var monsterStrike = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.06, 0.0));
 
         Assert.Equal(
-            (0, 0, 0, 0, 0, 0, 0, 0, 0),
+            (0, 0, 0, 0, 0, 0, 0, 0, 10),
             (herald.Hit, herald.Evasion, herald.PhysicalCritical, herald.MagicCritical, herald.PhysicalCriticalResistance, herald.MagicCriticalResistance,
-                herald.MagicResistance, herald.StatusResistance, herald.SpiritRating));
+                herald.MagicResistance, herald.StatusResistance, character.PhysicalCritical));
         Assert.True(Assert.Single(characterStrike.Parts).Critical);
         Assert.False(Assert.Single(monsterStrike.Parts).Critical);
+    }
+
+    // 規格 Scenario「The attacker's spirit does not matter」：守方魔法抵抗 100、攻方智力 100 → 抵抗率 20%，
+    // 攻方精神 10 或 1000 都一樣（擲 0.19 觸發、0.21 不觸發）；魔法那一份依序擲暴擊、傷害、魔法抵抗
+    [Theory]
+    [InlineData(10, 0.19, true)]
+    [InlineData(10, 0.21, false)]
+    [InlineData(1000, 0.19, true)]
+    [InlineData(1000, 0.21, false)]
+    public void Strike_MagicResistanceComparesTheAttackersIntelligence(int attackerSpirit, double roll, bool resisted)
+    {
+        var attacker = Fighter(magic: new DamageRange(100, 100), spirit: attackerSpirit) with { Intelligence = 100 };
+        var defender = Fighter(spirit: 100);
+
+        var result = RoundResolver.Strike(attacker, defender, [AttackKind.Magic], new ScriptedRandom(0, 0.99, 0.0, roll));
+
+        Assert.Equal(100, defender.MagicResistance);
+        Assert.Equal(resisted, Assert.Single(result.Parts).Resisted);
     }
 
     // 規格 Example「initiative table」：敏捷 200 對 100 → 80%；100 對 400 → 5.9%（擲 v×100 < 機率 → 玩家先）

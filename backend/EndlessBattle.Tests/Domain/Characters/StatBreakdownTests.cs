@@ -34,11 +34,11 @@ public class StatBreakdownTests
     [Fact]
     public void Breakdown_BattleRatingNamesTheStatItComesFrom() =>
         Assert.Equal(
-            new StatBreakdownValue(JobBonusTarget.Hit, BaseStat.Agility, Base: 1710, Equipment: 0, JobFlat: 0, ProficiencyFlat: 0, Subtotal: 1710, JobPercent: 0, ProficiencyPercent: 0, Value: 1710, Floored: false),
+            new StatBreakdownValue(JobBonusTarget.Hit, BaseStat.Agility, Base: 171, Equipment: 0, JobFlat: 0, ProficiencyFlat: 0, Subtotal: 171, JobPercent: 0, ProficiencyPercent: 0, Value: 171, Floored: false),
             FighterBreakdown().Values.Single(value => value.Target == JobBonusTarget.Hit));
 
     // 能力或戰鬥值算出來低於 0 時結果是 0、Floored 為 true，小計照實際的和；護甲可以是負的，不算 Floored：
-    // 敏捷 171＋裝備 −400＝−229 → 0；迴避 0（敏捷 0×10）＋等級獎勵 −30 → 0；物理護甲 −20 照舊
+    // 敏捷 171＋裝備 −400＝−229 → 0；迴避 0（敏捷 0）＋等級獎勵 −30 → 0；物理護甲 −20 照舊
     [Fact]
     public void Breakdown_FlagsValuesFlooredAtZero()
     {

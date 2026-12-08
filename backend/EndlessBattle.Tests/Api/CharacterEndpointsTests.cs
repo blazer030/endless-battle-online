@@ -106,7 +106,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             me.GetProperty("stats").EnumerateObject().Select(stat => stat.Name));
     }
 
-    // 規格 Example「new 戰士」：22／0／0／0，八個戰鬥值都是 100
+    // 規格 Example「new 戰士」：22／0／0／0，八個戰鬥值都是 10
     [Fact]
     public async Task GetCharacter_NewWarriorHasTheNewBattleValues()
     {
@@ -122,7 +122,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
                 stats.GetProperty("magicArmor").GetInt32()));
         Assert.All(
             new[] { "hit", "evasion", "physicalCritical", "magicCritical", "physicalCriticalResistance", "magicCriticalResistance", "magicResistance", "statusResistance" },
-            name => Assert.Equal(100, stats.GetProperty(name).GetInt32()));
+            name => Assert.Equal(10, stats.GetProperty(name).GetInt32()));
         Assert.DoesNotContain(new[] { "attack", "magicAttack", "defense", "magicDefense" }, name => stats.TryGetProperty(name, out _));
     }
 
@@ -438,7 +438,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(name, body.GetProperty("name").GetString());
     }
 
-    // 規格 job-mastery-rewards「Stat breakdown reports how every value is built」：測試哨兵（力量 −10%、物理護甲 +20%、迴避 −30），
+    // 規格 job-mastery-rewards「Stat breakdown reports how every value is built」：測試哨兵（力量 −10%、物理護甲 +20%、迴避 −3），
     // 戰士 Lv 2（力量 +10 ×2）、哨兵 Lv 1（物理護甲 +2%），戴怪力戒指（力量 +50）、穿鐵甲（物理護甲 4）、拿鐵劍（物理攻擊 8）；
     // 明細的 14 個值與兩份傷害上限都等於角色資料的數字
     [Fact]
@@ -484,7 +484,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var physicalArmor = values[12];
         Assert.Equal((0, 4, 20, 2), (physicalArmor.GetProperty("base").GetInt32(), physicalArmor.GetProperty("equipment").GetInt32(),
             physicalArmor.GetProperty("jobPercent").GetInt32(), physicalArmor.GetProperty("proficiencyPercent").GetInt32()));
-        Assert.Equal(("agility", -30), (values[5].GetProperty("fromStat").GetString(), values[5].GetProperty("jobFlat").GetInt32()));
+        Assert.Equal(("agility", -3), (values[5].GetProperty("fromStat").GetString(), values[5].GetProperty("jobFlat").GetInt32()));
         Assert.Equal(JsonValueKind.Null, strength.GetProperty("fromStat").ValueKind);
         Assert.Equal(8, breakdown.GetProperty("physicalDamage").GetProperty("equipmentAttack").GetInt32());
         Assert.Equal("strength", breakdown.GetProperty("physicalDamage").GetProperty("terms")[0].GetProperty("stat").GetString());

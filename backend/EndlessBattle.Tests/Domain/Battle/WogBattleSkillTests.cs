@@ -472,7 +472,7 @@ public class WogBattleSkillTests
         Assert.Equal(1.0, first.AtSeconds);
     }
 
-    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 combat-formula-revamp 換戰鬥公式時跑出來的
+    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 combat-stat-weights 魔法抵抗改看攻方智力後跑出來的
     [Fact]
     public void Battle_WithoutSkills_IsUnchanged()
     {
@@ -485,9 +485,9 @@ public class WogBattleSkillTests
         Assert.Equal(legacy.Events, withEmptySkills.Events);
         var attacks = legacy.Events.OfType<AttackEvent>().ToList();
         Assert.Equal(
-            (111, (CombatSide?)CombatSide.Monster, 37, 1264, 0, 236, 50),
+            (109, (CombatSide?)CombatSide.Monster, 36, 1264, 0, 236, 50),
             (legacy.Events.Count, legacy.Winner, legacy.Rounds, legacy.DamageDealtToMonster, legacy.Player.HealthPoints, legacy.Monster.HealthPoints, legacy.Player.ManaPoints));
-        Assert.Equal((73, 21, 0, 65), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
+        Assert.Equal((72, 21, 0, 65), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
         Assert.Equal(new DefeatEvent(attacks[^1].AtSeconds, CombatSide.Player), legacy.Events[^1]);
     }
 

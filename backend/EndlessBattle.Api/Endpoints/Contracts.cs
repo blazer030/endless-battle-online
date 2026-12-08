@@ -325,7 +325,7 @@ public sealed record JobOptionResponse(
 public sealed record StatBreakdownResponse(
     IReadOnlyList<StatBreakdownValueResponse> Values, DamageBreakdownResponse? PhysicalDamage, DamageBreakdownResponse? MagicDamage);
 
-// FromStat 只有戰鬥值有（agility 或 spirit）；Base 是自己的能力、調整後的敏捷或精神×係數、護甲為 0；
+// FromStat 只有戰鬥值有（agility 或 spirit）；Base 是自己的能力、調整後的敏捷或精神、護甲為 0；
 // Subtotal 是 Base＋Equipment＋兩種固定值；Value 等於角色資料的數字；Floored 是算出來低於 0、Value 當成 0（護甲不會）
 public sealed record StatBreakdownValueResponse(
     JobBonusTarget Target,
@@ -423,7 +423,7 @@ public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
 
 // 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量。
-// RatingPerStat 是戰鬥值的係數、JobBonuses 是目前職業的補正、ProficiencyLevelBonuses 是所有職業已達到的熟練度獎勵，
+// RatingPerStat 固定是 1（戰鬥值已經沒有係數）、JobBonuses 是目前職業的補正、ProficiencyLevelBonuses 是所有職業已達到的熟練度獎勵，
 // 給背包預覽換裝後的值與需求；Bonus 只算有效的裝備
 public sealed record InventoryResponse(
     IReadOnlyList<BagCategoryResponse> Bag,

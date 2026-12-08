@@ -105,7 +105,7 @@ public static class RoundResolver
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
         var damage = CombatFormulas.Mitigate(beforeArmor, physical ? defender.PhysicalArmor : defender.MagicArmor, attacker.ArmorPenetration);
 
-        var resisted = !physical && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.SpiritRating), random);
+        var resisted = !physical && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.Intelligence), random);
         if (resisted)
         {
             damage = CombatFormulas.ResistMagic(damage);

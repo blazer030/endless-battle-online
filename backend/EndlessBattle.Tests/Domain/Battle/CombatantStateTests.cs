@@ -19,7 +19,7 @@ public class CombatantStateTests
             CombatantState.From(monster));
     }
 
-    // 規格 Example「水妖」：沒有新欄位時穩定度 70、命中、迴避、物理暴擊與抵抗用敏捷×10，其餘四個用精神×10
+    // 規格 Example「水妖」：沒有新欄位時穩定度 70、命中、迴避、物理暴擊與抵抗用敏捷，其餘四個用精神（預設權重）
     [Fact]
     public void Monster_WaterSpiritUsesItsContentValues()
     {
@@ -30,8 +30,8 @@ public class CombatantStateTests
         Assert.Equal(new DamageRange(14, 20), state.PhysicalDamage);
         Assert.Equal(new DamageRange(18, 25), state.MagicDamage);
         Assert.Equal((5, 12), (state.PhysicalArmor, state.MagicArmor));
-        Assert.Equal((60, 60, 60, 60), (state.Hit, state.Evasion, state.PhysicalCritical, state.PhysicalCriticalResistance));
-        Assert.Equal((120, 120, 120, 120), (state.MagicCritical, state.MagicCriticalResistance, state.MagicResistance, state.StatusResistance));
+        Assert.Equal((6, 6, 6, 6), (state.Hit, state.Evasion, state.PhysicalCritical, state.PhysicalCriticalResistance));
+        Assert.Equal((12, 12, 12, 12), (state.MagicCritical, state.MagicCriticalResistance, state.MagicResistance, state.StatusResistance));
         Assert.Equal(0, state.ArmorPenetration);
     }
 
@@ -50,33 +50,33 @@ public class CombatantStateTests
         Assert.Equal((40, 30, 25), (state.Hit, state.Evasion, state.ArmorPenetration));
     }
 
-    // 怪物資料直接填的戰鬥值蓋過能力×10：物理暴擊抵抗 190，敏捷 15 的角色暴擊率 5＋150÷(150＋190)×30＝18.2
+    // 怪物資料直接填的戰鬥值蓋過能力算出的值：物理暴擊抵抗 19，敏捷 15 的角色暴擊率 5＋15÷(15＋19)×30＝18.2
     [Fact]
-    public void Monster_ContentRatingReplacesStatTimesTen()
+    public void Monster_ContentRatingReplacesTheWeightedStats()
     {
         var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 100, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, JobExperience: 1, Meet: 0)
         {
-            PhysicalCriticalResistance = 190,
+            PhysicalCriticalResistance = 19,
         };
         var character = new CombatantState(100, 100, 10, 10, new DamageRange(1, 2), null, 0, 0, Agility: 15, Spirit: 5, Element: 0, Strength: 0, Intelligence: 0);
 
         var state = CombatantState.From(monster);
 
-        Assert.Equal((190, 60), (state.PhysicalCriticalResistance, state.PhysicalCritical));
+        Assert.Equal((19, 6), (state.PhysicalCriticalResistance, state.PhysicalCritical));
         Assert.Equal(18.2, Math.Round(CombatFormulas.CriticalChance(character.PhysicalCritical, state.PhysicalCriticalResistance, skillPoints: 0), 1));
     }
 
-    // 玩家的命中、迴避是敏捷×10，技能改了敏捷也跟著變
+    // 玩家的命中、迴避是敏捷（預設權重），技能改了敏捷也跟著變
     [Fact]
     public void Player_HitAndEvasionFollowAgility()
     {
         var state = new CombatantState(100, 100, 10, 10, new DamageRange(1, 2), null, 0, 0, Agility: 30, Spirit: 5, Element: 0, Strength: 0, Intelligence: 0);
 
-        Assert.Equal((300, 300), (state.Hit, state.Evasion));
-        Assert.Equal((450, 450), ((state with { Agility = 45 }).Hit, (state with { Agility = 45 }).Evasion));
+        Assert.Equal((30, 30), (state.Hit, state.Evasion));
+        Assert.Equal((45, 45), ((state with { Agility = 45 }).Hit, (state with { Agility = 45 }).Evasion));
     }
 
-    // 規格：參戰時戰鬥值最低 0；能力×10＋加成算出負數、或資料直接填負數都當 0
+    // 規格：參戰時戰鬥值最低 0；能力乘權重＋加成算出負數、或資料直接填負數都當 0
     [Fact]
     public void Ratings_NeverGoBelowZeroInAFight()
     {

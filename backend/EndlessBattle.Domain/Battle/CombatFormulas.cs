@@ -55,9 +55,6 @@ public static class CombatFormulas
     public const double MagicResistanceScale = 40;
     public const double ResistedMagicDamage = 0.5;
 
-    // 戰鬥值的係數：能力×10＋裝備；八個值與攻方的精神值共用
-    public const int RatingPerStat = 10;
-
     public static DamageProfile Damage(BaseStats effectiveStats, JobDamage job, int physicalAttack, int magicAttack)
     {
         var weights = job.Weights;
@@ -109,9 +106,6 @@ public static class CombatFormulas
         return Math.Max(1, Round(damage * factor));
     }
 
-    // 由能力算出來的值＝能力×係數；能力 0 就是值 0
-    public static int RatingOf(int stat) => stat * RatingPerStat;
-
     // 命中率（%）＝命中值×125÷（命中值＋迴避值×0.3）＋技能百分點，夾在 20～100；只用在物理那一份
     public static double HitChance(int hitRating, int evasionRating, double skillPoints)
     {
@@ -140,9 +134,9 @@ public static class CombatFormulas
     public static double EscapeChance(int playerAgility, int monsterAgility, double skillPoints) =>
         Math.Min(MaximumEscapeChance, BaseEscapeChance + Ratio(playerAgility, monsterAgility) * EscapeRatioScale + skillPoints);
 
-    // 異常狀態抵抗率（%）＝自己的異常狀態抵抗÷（自己的異常狀態抵抗＋對手的精神值）×60
-    public static double StatusResistance(int statusResistanceRating, int opponentSpiritRating) =>
-        Ratio(statusResistanceRating, opponentSpiritRating) * StatusResistanceScale;
+    // 異常狀態抵抗率（%）＝自己的異常狀態抵抗÷（自己的異常狀態抵抗＋對手的精神）×60
+    public static double StatusResistance(int statusResistanceRating, int opponentSpirit) =>
+        Ratio(statusResistanceRating, opponentSpirit) * StatusResistanceScale;
 
     // 暈眩、封技的機率乘（1−抵抗率）
     public static double Resist(double chance, double resistance) => chance * (1 - resistance / 100);
@@ -151,9 +145,9 @@ public static class CombatFormulas
     public static int ResistDamage(int damage, double resistance) =>
         Math.Max(1, Round(damage * (1 - resistance / 100)));
 
-    // 魔法抵抗觸發率（%）＝守方的魔法抵抗÷（守方的魔法抵抗＋攻方的精神值）×40；跟異常狀態抵抗分開算
-    public static double MagicResistanceChance(int magicResistanceRating, int attackerSpiritRating) =>
-        Ratio(magicResistanceRating, attackerSpiritRating) * MagicResistanceScale;
+    // 魔法抵抗觸發率（%）＝守方的魔法抵抗÷（守方的魔法抵抗＋攻方的智力）×40；跟異常狀態抵抗分開算
+    public static double MagicResistanceChance(int magicResistanceRating, int attackerIntelligence) =>
+        Ratio(magicResistanceRating, attackerIntelligence) * MagicResistanceScale;
 
     // 觸發時，那一份魔法傷害在減傷之後再乘 50%，至少 1
     public static int ResistMagic(int damage) => Math.Max(1, Round(damage * ResistedMagicDamage));

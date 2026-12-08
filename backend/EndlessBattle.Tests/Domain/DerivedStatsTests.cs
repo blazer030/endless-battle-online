@@ -23,7 +23,7 @@ public class DerivedStatsTests
         Strength = 2, Attack = 30, Defense = 25, MagicDefense = 6, MaxHealthPoints = 100,
     });
 
-    // 戰士：基礎傷害 42×1.2＋20×0.4＝58.4，上限 58.4×1.3＝76，下限 76×75%＝57；敏捷 20、精神 15 → 戰鬥值 200 與 150
+    // 戰士：基礎傷害 42×1.2＋20×0.4＝58.4，上限 58.4×1.3＝76，下限 76×75%＝57；敏捷 20、精神 15 → 戰鬥值 20 與 15
     [Fact]
     public void Derived_OfAnEquippedWarrior()
     {
@@ -33,14 +33,14 @@ public class DerivedStatsTests
             new DerivedStats(
                 Stats: new BaseStats(42, 12, 20, 15),
                 PhysicalDamage: new DamageRange(57, 76), MagicDamage: null, PhysicalArmor: 25, MagicArmor: 6,
-                Ratings: new BattleRatings(Hit: 200, Evasion: 200, PhysicalCritical: 200, MagicCritical: 150, PhysicalCriticalResistance: 200,
-                    MagicCriticalResistance: 150, MagicResistance: 150, StatusResistance: 150),
+                Ratings: new BattleRatings(Hit: 20, Evasion: 20, PhysicalCritical: 20, MagicCritical: 15, PhysicalCriticalResistance: 20,
+                    MagicCriticalResistance: 15, MagicResistance: 15, StatusResistance: 15),
                 ArmorPenetration: 0, MaxHealthPoints: 1000, MaxManaPoints: 80),
             derived);
     }
 
     // 規格 Example「percent on a stat flows into damage and ratings」：力量 +10%、迴避 +10%；
-    // 力量 42×1.1＝46.2 → 46，物理傷害上限 (46×1.2＋20×0.4)×1.3＝82.16 → 82，命中 20×10＝200，迴避 200×1.1＝220；HP、SP 上限不受補正影響
+    // 力量 42×1.1＝46.2 → 46，物理傷害上限 (46×1.2＋20×0.4)×1.3＝82.16 → 82，命中 20，迴避 20×1.1＝22；HP、SP 上限不受補正影響
     [Fact]
     public void DerivedStats_StatPercentFlowsIntoDamageAndRatings()
     {
@@ -54,16 +54,16 @@ public class DerivedStatsTests
 
         Assert.Equal(46, derived.Stats.Strength);
         Assert.Equal(82, derived.PhysicalDamage!.Maximum);
-        Assert.Equal((200, 220), (derived.Ratings.Hit, derived.Ratings.Evasion));
+        Assert.Equal((20, 22), (derived.Ratings.Hit, derived.Ratings.Evasion));
         Assert.Equal((900, 80), (derived.MaxHealthPoints, derived.MaxManaPoints));
         Assert.Equal(new BaseStats(40, 12, 20, 15), Sample.Base);
     }
 
-    // 規格 Example「rounding, flat values, the floor and negative armor」：Sample 敏捷 20（迴避 200）、精神 15；護甲來自裝備
+    // 規格 Example「rounding, flat values, the floor and negative armor」：Sample 敏捷 20（迴避 20）、精神 15；護甲來自裝備
     [Theory]
     [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10, 25, 0, 28)]
     [InlineData(JobBonusTarget.Spirit, JobBonusKind.Percent, -10, 0, 0, 14)]
-    [InlineData(JobBonusTarget.Evasion, JobBonusKind.Flat, 30, 0, 0, 230)]
+    [InlineData(JobBonusTarget.Evasion, JobBonusKind.Flat, 3, 0, 0, 23)]
     [InlineData(JobBonusTarget.MagicArmor, JobBonusKind.Flat, -20, 0, 12, -8)]
     [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 20, 0, 0, 0)]
     [InlineData(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 10, -250, 0, -225)]
@@ -168,7 +168,7 @@ public class DerivedStatsTests
     {
         var job = TestJobs.Warrior with
         {
-            Bonuses = [new(JobBonusTarget.Agility, JobBonusKind.Percent, 10), new(JobBonusTarget.Evasion, JobBonusKind.Flat, 30)],
+            Bonuses = [new(JobBonusTarget.Agility, JobBonusKind.Percent, 10), new(JobBonusTarget.Evasion, JobBonusKind.Flat, 3)],
         };
         var derived = DerivedStats.From(Sample, job, [], EquipmentBonus.Zero);
 
@@ -178,7 +178,7 @@ public class DerivedStatsTests
         Assert.Equal(derived.Ratings, new BattleRatings(
             combatant.Hit, combatant.Evasion, combatant.PhysicalCritical, combatant.MagicCritical,
             combatant.PhysicalCriticalResistance, combatant.MagicCriticalResistance, combatant.MagicResistance, combatant.StatusResistance));
-        Assert.Equal(250, combatant.Evasion);
+        Assert.Equal(25, combatant.Evasion);
     }
 
     // 規格 Scenario「Armor without equipment」

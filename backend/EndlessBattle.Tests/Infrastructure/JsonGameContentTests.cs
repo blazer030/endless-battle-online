@@ -422,7 +422,7 @@ public class JsonGameContentTests
             [
                 new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, -10),
                 new JobBonus(JobBonusTarget.PhysicalArmor, JobBonusKind.Percent, 20),
-                new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, -30),
+                new JobBonus(JobBonusTarget.Evasion, JobBonusKind.Flat, -3),
             ],
             content.GetJob("sentinel").Bonuses);
         Assert.Empty(content.GetJob("warrior").Bonuses);

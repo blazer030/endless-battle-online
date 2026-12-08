@@ -1,12 +1,13 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Battle;
 
-// 規格「Battle ratings come from stats with one coefficient」：角色的值＝有效能力×10＋裝備加成
+// 規格 combat-stat-weights「Battle ratings come from weighted stats」：沒有係數，預設權重下戰鬥值就是敏捷或精神本身
 public class BattleRatingsTests
 {
     // 有效敏捷 15、精神 12
@@ -17,29 +18,26 @@ public class BattleRatingsTests
 
     private static readonly EquipmentBonus CriticalRing = new(StatBonus.Zero with { PhysicalCritical = 40, StatusResistance = 25 });
 
-    // 規格 Example「ratings with and without equipment」第一列：不穿裝備
+    // 規格 Example「ratings with and without equipment」第三列（預設權重下命中＝敏捷）
     [Fact]
-    public void Ratings_WithoutEquipmentAreStatTimesTen()
+    public void Ratings_WithoutEquipmentAreTheStats()
     {
         var state = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, []);
 
-        Assert.Equal((150, 150, 150, 150, 120, 120, 120, 120), RatingsOf(state));
-        Assert.Equal(120, state.SpiritRating);
+        Assert.Equal((15, 15, 15, 15, 12, 12, 12, 12), RatingsOf(state));
     }
 
-    // 規格 Example「ratings with and without equipment」第二列
     [Fact]
-    public void Ratings_AddEquipmentToStatTimesTen()
+    public void Ratings_AddEquipmentToTheStats()
     {
         var state = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, [], CriticalRing);
 
-        Assert.Equal((150, 150, 190, 150, 120, 120, 120, 145), RatingsOf(state));
-        Assert.Equal(120, state.SpiritRating);
+        Assert.Equal((15, 15, 55, 15, 12, 12, 12, 37), RatingsOf(state));
     }
 
-    // 規格 Scenario「The coefficient alone changes no chance」：5＋150÷(150＋60)×30＝26.4；命中跟敏捷 15 比 6 一樣是 100
+    // 規格 Scenario「Default weights give the same chances as before」：5＋15÷(15＋6)×30＝26.4；命中 100
     [Fact]
-    public void Chances_DoNotChangeWithTheCoefficientAlone()
+    public void DefaultWeights_GiveTheSameChancesAsBefore()
     {
         var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, []);
         var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(10, 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior, []);
@@ -47,17 +45,25 @@ public class BattleRatingsTests
         var critical = CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, skillPoints: 0);
         var hit = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, skillPoints: 0);
 
+        Assert.Equal((15, 6), (attacker.PhysicalCritical, defender.PhysicalCriticalResistance));
         Assert.Equal(26.4, Math.Round(critical, 1));
-        Assert.Equal(CombatFormulas.CriticalChance(15, 6, skillPoints: 0), critical, 10);
         Assert.Equal(100, hit);
-        Assert.Equal(CombatFormulas.HitChance(15, 6, skillPoints: 0), hit);
     }
 
-    // 規格 Scenario「An equipment rating shifts the chance」：5＋190÷(190＋60)×30＝27.8
+    // 規格 Scenario「A monster uses the default weights」
+    [Fact]
+    public void Monster_UsesDefaultWeights()
+    {
+        var monster = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 6, Spirit: 12, Element: 0, JobExperience: 1, Meet: 0));
+
+        Assert.Equal((6, 6, 6, 6, 12, 12, 12, 12), RatingsOf(monster));
+    }
+
+    // 規格 Scenario「An equipment rating shifts the chance」：5＋19÷(19＋6)×30＝27.8
     [Fact]
     public void CriticalChance_UsesTheEquipmentRating()
     {
-        var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, [], CriticalRing);
+        var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, [], new EquipmentBonus(StatBonus.Zero with { PhysicalCritical = 4 }));
         var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(10, 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior, []);
 
         var chance = CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, skillPoints: 0);
