@@ -76,6 +76,7 @@ const inventory = makeInventory([sword, supply, elixir, randomStone, refineStone
     { target: "Strength", kind: "Percent", value: 10 },
     { target: "Evasion", kind: "Flat", value: -30 },
   ],
+  proficiencyLevelBonuses: [{ target: "Strength", kind: "Flat", value: 10 }],
 })
 const inventoryDto = asDto(inventory)
 

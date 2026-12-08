@@ -213,7 +213,7 @@ const toEquippedItem = (value: unknown, path: string): EquippedItem => {
   }
 }
 
-// 職業補正；背包回應的 jobBonuses 與職業清單的 bonuses 共用
+// 職業補正；背包回應的 jobBonuses、proficiencyLevelBonuses 與職業清單的 bonuses 共用
 export const toJobBonus = (value: unknown, path: string): JobBonus => {
   const dto = parseObject(value, path)
   return {
@@ -234,6 +234,11 @@ export const InventoryConverter = {
       jobDamage: toJobDamage(dto.jobDamage, `${path}.jobDamage`),
       ratingPerStat: parseNumber(dto.ratingPerStat, `${path}.ratingPerStat`),
       jobBonuses: parseArray(dto.jobBonuses, `${path}.jobBonuses`, toJobBonus),
+      proficiencyLevelBonuses: parseArray(
+        dto.proficiencyLevelBonuses,
+        `${path}.proficiencyLevelBonuses`,
+        toJobBonus,
+      ),
     })
   },
 }

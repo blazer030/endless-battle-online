@@ -73,7 +73,8 @@ public static class InventoryEndpoints
         StatBonusResponse.From(view.Bonus.Total),
         JobDamageResponse.From(view.JobDamage),
         CombatFormulas.RatingPerStat,
-        JobBonusResponse.From(view.JobBonuses));
+        JobBonusResponse.From(view.JobBonuses),
+        JobBonusResponse.From(view.LevelBonuses));
 
     internal static InventoryItemResponse ToItem(InventoryItem item) => new(
         item.Entry.Id,

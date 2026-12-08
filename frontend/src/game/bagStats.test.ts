@@ -3,6 +3,7 @@ import { makeInventory, makeItem } from "../test/fixtures"
 import { statChanges, statsWith, tabMarks } from "./bagStats"
 import type { BaseStats, CharacterStats } from "./character"
 import type { JobDamage, StatBonus } from "./inventory"
+import type { JobBonus, JobBonusTarget } from "./jobBonus"
 
 const zero = makeItem().refineBonus
 const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
@@ -13,6 +14,13 @@ const baseStats: BaseStats = {
   agility: 12,
   spirit: 8,
 }
+
+const flat = (target: JobBonusTarget, value: number): JobBonus => ({ target, kind: "Flat", value })
+const percent = (target: JobBonusTarget, value: number): JobBonus => ({
+  target,
+  kind: "Percent",
+  value,
+})
 
 const base = { baseStats, baseMaxHealthPoints: 412, baseMaxManaPoints: 97, jobId: "warrior" }
 
@@ -291,6 +299,49 @@ describe("statsWith", () => {
 
     expect(statsWith(character, adjusted, null)[stat]).toBe(expected)
   })
+
+  // 規格 job-bonuses Example「flat values are added before the summed percent」，同後端 JobBonusRules：
+  // 力量 42＝裸點 40＋劍 2、物理護甲 25 來自裝備、迴避 200＝敏捷 20×10、精神 12＝15＋裝備 −3
+  const sword: Partial<StatBonus> = { strength: 2 }
+  test.each<[string, Partial<StatBonus>, JobBonus[], JobBonus[], keyof CharacterStats, number]>([
+    ["strength", sword, [percent("Strength", 10)], [flat("Strength", 30)], "strength", 79],
+    [
+      "strength",
+      sword,
+      [percent("Strength", 10)],
+      [flat("Strength", 30), percent("Strength", 5)],
+      "strength",
+      83,
+    ],
+    ["strength", sword, [], [flat("Strength", 30)], "strength", 72],
+    ["strength", sword, [percent("Strength", 10)], [], "strength", 46],
+    [
+      "physical armor",
+      { defense: 25 },
+      [percent("PhysicalArmor", 10)],
+      Array.from({ length: 5 }, () => percent("PhysicalArmor", 2)),
+      "physicalArmor",
+      30,
+    ],
+    ["evasion", {}, [flat("Evasion", 30)], [flat("Evasion", 100)], "evasion", 330],
+    ["spirit", { spirit: -3 }, [percent("Spirit", -10)], [flat("Spirit", -20)], "spirit", 0],
+  ])(
+    "BagStats_ProficiencyLevelBonus %s",
+    (_, equipment, jobBonuses, proficiencyLevelBonuses, stat, expected) => {
+      const character = {
+        ...base,
+        baseStats: { strength: 40, intelligence: 12, agility: 20, spirit: 15 },
+      }
+      const adjusted = makeInventory([], {
+        bonus: bonusOf(equipment),
+        jobDamage: warriorDamage,
+        jobBonuses,
+        proficiencyLevelBonuses,
+      })
+
+      expect(statsWith(character, adjusted, null)[stat]).toBe(expected)
+    },
+  )
 
   // 同一張表：沒有補正時負護甲照舊；精神 12（裝備精神 −3）、Flat −20 → 0
   test("BagStats_NegativeArmorWithoutBonusStays", () => {

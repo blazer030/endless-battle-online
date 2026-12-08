@@ -286,6 +286,7 @@ export const makeInventory = (
     },
     ratingPerStat: 10,
     jobBonuses: [],
+    proficiencyLevelBonuses: [],
     ...overrides,
   })
 

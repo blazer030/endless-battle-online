@@ -2778,6 +2778,7 @@ export interface components {
             /** Format: int32 */
             ratingPerStat: number;
             jobBonuses: components["schemas"]["JobBonusResponse"][];
+            proficiencyLevelBonuses: components["schemas"]["JobBonusResponse"][];
         };
         /** @enum {unknown} */
         ItemCategory: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory" | "Consumable" | "Stone" | "RefineStone" | "Material" | "Medal" | "Key";

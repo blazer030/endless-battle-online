@@ -3792,7 +3792,8 @@
           "bonus",
           "jobDamage",
           "ratingPerStat",
-          "jobBonuses"
+          "jobBonuses",
+          "proficiencyLevelBonuses"
         ],
         "type": "object",
         "properties": {
@@ -3819,6 +3820,12 @@
             "format": "int32"
           },
           "jobBonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobBonusResponse"
+            }
+          },
+          "proficiencyLevelBonuses": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/JobBonusResponse"

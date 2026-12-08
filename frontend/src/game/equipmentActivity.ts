@@ -136,7 +136,7 @@ export type EquipmentAction =
 // 人偶順序，確認彈窗的清單照這個排
 const dollOrder: readonly EquipmentSlot[] = ["Weapon", "Head", "Body", "Hand", "Foot", "Accessory"]
 
-// 身上的裝備與補正來源（背包回應的 equipment、jobBonuses）
+// 身上的裝備與補正來源（背包回應的 equipment、jobBonuses、proficiencyLevelBonuses）
 export type EquipmentState<T extends WornEquipment = WornEquipment> = {
   readonly equipment: readonly T[]
 } & BonusSources
@@ -146,14 +146,21 @@ const afterAction = (wearer: Wearer, inventory: EquipmentState, action: Equipmen
     return {
       wearer: { ...wearer, jobId: action.changeJob.jobId },
       equipment: inventory.equipment,
+      // 轉職只換職業補正，熟練度獎勵不變
       jobBonuses: action.changeJob.bonuses,
+      proficiencyLevelBonuses: inventory.proficiencyLevelBonuses,
     }
   }
   const equipment =
     "unequip" in action
       ? equipmentWithout(inventory.equipment, action.unequip)
       : equipmentWith(inventory.equipment, action.equip)
-  return { wearer, equipment, jobBonuses: inventory.jobBonuses }
+  return {
+    wearer,
+    equipment,
+    jobBonuses: inventory.jobBonuses,
+    proficiencyLevelBonuses: inventory.proficiencyLevelBonuses,
+  }
 }
 
 // 動作前有效、動作後失效、而且動作後還在同一欄的裝備，照人偶順序；被卸下或換下的那件不列

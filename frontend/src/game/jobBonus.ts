@@ -33,23 +33,31 @@ export type JobBonus = {
 export const applyPercent = (value: number, percent: number): number =>
   roundLikeServer((value * 100 + Math.abs(value) * percent) / 100)
 
-// 調整能力與戰鬥值用的補正來源：目前職業的補正（背包回應的 jobBonuses）
-export type BonusSources = { readonly jobBonuses: readonly JobBonus[] }
+// 調整能力與戰鬥值用的補正來源：目前職業的補正與所有職業已達到的熟練度獎勵
+// （背包回應的 jobBonuses、proficiencyLevelBonuses）
+export type BonusSources = {
+  readonly jobBonuses: readonly JobBonus[]
+  readonly proficiencyLevelBonuses: readonly JobBonus[]
+}
 
-// 同後端 JobBonusRules.Apply：百分比見 applyPercent、.5 遠離零進位，固定值直接加；
+const sumOf = (bonuses: readonly JobBonus[], target: JobBonusTarget, kind: JobBonusKind) =>
+  bonuses
+    .filter((bonus) => bonus.target === target && bonus.kind === kind)
+    .reduce((total, bonus) => total + bonus.value, 0)
+
+// 同後端 JobBonusRules.Apply：同一目標的固定值（現職補正＋熟練度獎勵）相加後先加，
+// 百分比相加後再套一次（見 applyPercent、.5 遠離零進位）；
 // 能力與戰鬥值低於 0 當 0（有沒有那一項補正都一樣），護甲可以是負的
 export const applyJobBonus = (
   value: number,
   target: JobBonusTarget,
-  { jobBonuses }: BonusSources,
+  { jobBonuses, proficiencyLevelBonuses }: BonusSources,
 ): number => {
-  const bonus = jobBonuses.find((candidate) => candidate.target === target)
-  const adjusted =
-    bonus === undefined
-      ? value
-      : bonus.kind === "Percent"
-        ? applyPercent(value, bonus.value)
-        : value + bonus.value
+  const bonuses = [...jobBonuses, ...proficiencyLevelBonuses]
+  const adjusted = applyPercent(
+    value + sumOf(bonuses, target, "Flat"),
+    sumOf(bonuses, target, "Percent"),
+  )
   return target === "PhysicalArmor" || target === "MagicArmor" ? adjusted : Math.max(0, adjusted)
 }
 

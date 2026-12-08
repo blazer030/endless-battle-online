@@ -419,14 +419,16 @@ public sealed record MoveRequest(int? PlaceId, int? SubPlace);
 public sealed record MoveResponse(CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent);
 
 // 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量。
-// RatingPerStat 是戰鬥值的係數、JobBonuses 是目前職業的補正，給背包預覽換裝後的值；Bonus 只算有效的裝備
+// RatingPerStat 是戰鬥值的係數、JobBonuses 是目前職業的補正、ProficiencyLevelBonuses 是所有職業已達到的熟練度獎勵，
+// 給背包預覽換裝後的值與需求；Bonus 只算有效的裝備
 public sealed record InventoryResponse(
     IReadOnlyList<BagCategoryResponse> Bag,
     IReadOnlyList<EquippedItemResponse> Equipment,
     StatBonusResponse Bonus,
     JobDamageResponse JobDamage,
     int RatingPerStat,
-    IReadOnlyList<JobBonusResponse> JobBonuses);
+    IReadOnlyList<JobBonusResponse> JobBonuses,
+    IReadOnlyList<JobBonusResponse> ProficiencyLevelBonuses);
 
 // 目前職業的傷害設定（不含穩定度：背包只預覽上限）
 public sealed record JobDamageResponse(DamageWeightsResponse Weights, double PhysicalMultiplier, double MagicMultiplier)

@@ -201,8 +201,9 @@ type InventoryVoParams = {
   jobDamage: JobDamage
   // 戰鬥值的係數（能力×係數＋裝備），背包預覽換裝後的值用
   ratingPerStat: number
-  // 目前職業的補正，背包預覽與需求判斷用
+  // 目前職業的補正與所有職業已達到的熟練度獎勵，背包預覽與需求判斷用
   jobBonuses: readonly JobBonus[]
+  proficiencyLevelBonuses: readonly JobBonus[]
 }
 
 export class InventoryVo {
@@ -212,6 +213,7 @@ export class InventoryVo {
   readonly jobDamage: JobDamage
   readonly ratingPerStat: number
   readonly jobBonuses: readonly JobBonus[]
+  readonly proficiencyLevelBonuses: readonly JobBonus[]
 
   private constructor(params: InventoryVoParams) {
     this.bag = params.bag
@@ -220,6 +222,7 @@ export class InventoryVo {
     this.jobDamage = params.jobDamage
     this.ratingPerStat = params.ratingPerStat
     this.jobBonuses = params.jobBonuses
+    this.proficiencyLevelBonuses = params.proficiencyLevelBonuses
   }
 
   static create(params: InventoryVoParams): InventoryVo {

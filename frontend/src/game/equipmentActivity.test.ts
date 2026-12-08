@@ -48,33 +48,59 @@ const glovesRingBoots: WornEquipment[] = [
 const weakened: JobBonus[] = [{ target: "Strength", kind: "Percent", value: -10 }]
 
 describe("inactiveReasons", () => {
+  // 熟練度獎勵的固定值先加、再和職業補正一起乘（同後端 JobBonusRules）：
+  // (28＋手套 3＋獎勵 3)×0.9＝30.6 → 31 ≥ 30，戒指有效、靴子跟著有效
+  test("EquipmentActivity_ProficiencyLevelBonusMeetsARequirement", () => {
+    const inactive = inactiveReasons(wearer, glovesRingBoots, {
+      jobBonuses: weakened,
+      proficiencyLevelBonuses: [{ target: "Strength", kind: "Flat", value: 3 }],
+    })
+
+    expect(inactive.size).toBe(0)
+  })
+
   // Example「before the job change all three are active」
   test("EquipmentActivity_AllActiveBeforeTheJobChange", () => {
-    expect(inactiveReasons(wearer, glovesRingBoots, { jobBonuses: [] }).size).toBe(0)
-    expect(activeEquipmentBonus(wearer, glovesRingBoots, { jobBonuses: [] })).toEqual(
-      bonusOf({ strength: 3, agility: 5, defense: 20 }),
-    )
+    expect(
+      inactiveReasons(wearer, glovesRingBoots, { jobBonuses: [], proficiencyLevelBonuses: [] })
+        .size,
+    ).toBe(0)
+    expect(
+      activeEquipmentBonus(wearer, glovesRingBoots, {
+        jobBonuses: [],
+        proficiencyLevelBonuses: [],
+      }),
+    ).toEqual(bonusOf({ strength: 3, agility: 5, defense: 20 }))
   })
 
   // Example「a job change makes one item inactive, which makes another inactive」：
   // 不算戒指自己時力量 31×0.9＝27.9 → 28 < 30，戒指失效；少了戒指敏捷 48 < 50，靴子失效
   test("EquipmentActivity_AJobChangeMakesItemsInactiveInAChain", () => {
-    const inactive = inactiveReasons(wearer, glovesRingBoots, { jobBonuses: weakened })
+    const inactive = inactiveReasons(wearer, glovesRingBoots, {
+      jobBonuses: weakened,
+      proficiencyLevelBonuses: [],
+    })
 
     expect([...inactive.entries()]).toEqual([
       ["Accessory", ["strength"]],
       ["Foot", ["agility"]],
     ])
-    expect(activeEquipmentBonus(wearer, glovesRingBoots, { jobBonuses: weakened })).toEqual(
-      bonusOf({ strength: 3 }),
-    )
+    expect(
+      activeEquipmentBonus(wearer, glovesRingBoots, {
+        jobBonuses: weakened,
+        proficiencyLevelBonuses: [],
+      }),
+    ).toEqual(bonusOf({ strength: 3 }))
   })
 
   test("EquipmentActivity_AnItemOfAnotherJobIsInactive", () => {
     const staff = makeItem({ inventoryId: 4, jobId: "mage", bonus: bonusOf({ attack: 30 }) })
 
     expect([
-      ...inactiveReasons(wearer, [{ slot: "Weapon", item: staff }], { jobBonuses: [] }).entries(),
+      ...inactiveReasons(wearer, [{ slot: "Weapon", item: staff }], {
+        jobBonuses: [],
+        proficiencyLevelBonuses: [],
+      }).entries(),
     ]).toEqual([["Weapon", ["job"]]])
   })
 })
@@ -103,10 +129,11 @@ test("BagStats_CurrentValuesEqualTheCharacterResponse", () => {
 // 規格 action-feedback「Confirmation before equipment becomes inactive」：動作前有效、動作後失效、而且還在身上的裝備
 describe("newlyInactiveEquipment", () => {
   const strongWearer = { ...wearer, baseStats: { ...wearer.baseStats, strength: 30 } }
-  const wearing = (equipment: WornEquipment[], jobBonuses: JobBonus[] = []) => ({
-    equipment,
-    jobBonuses,
-  })
+  const wearing = (
+    equipment: WornEquipment[],
+    jobBonuses: JobBonus[] = [],
+    proficiencyLevelBonuses: JobBonus[] = [],
+  ) => ({ equipment, jobBonuses, proficiencyLevelBonuses })
 
   // Scenario「Unequipping asks first」：敏捷 48＋戒指 5、靴子需求 50 → 卸下戒指後靴子失效
   test("NewlyInactive_UnequippingTheRingListsTheBoots", () => {
@@ -145,6 +172,17 @@ describe("newlyInactiveEquipment", () => {
     })
 
     expect(listed.map((worn) => worn.slot)).toEqual(["Foot", "Accessory"])
+  })
+
+  // 轉職只換職業補正，熟練度獎勵不變：(28＋3＋3)×0.9＝30.6 → 31，戒指與靴子都還有效
+  test("NewlyInactive_AJobChangeKeepsProficiencyLevelBonuses", () => {
+    const listed = newlyInactiveEquipment(
+      wearer,
+      wearing(glovesRingBoots, [], [{ target: "Strength", kind: "Flat", value: 3 }]),
+      { changeJob: { jobId: "sorcerer", bonuses: weakened } },
+    )
+
+    expect(listed).toEqual([])
   })
 
   // Scenario「Already inactive equipment is not listed」：力量 28 時戒指與靴子原本就失效，卸下手套不列它們

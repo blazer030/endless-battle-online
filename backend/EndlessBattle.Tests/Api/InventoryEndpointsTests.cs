@@ -710,6 +710,31 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    // 背包回應帶出所有職業已達到的熟練度獎勵，讓前端預覽與伺服器同值：巨劍只靠戰士 Lv 1 的力量 +10 才有效
+    [Fact]
+    public async Task Inventory_CarriesReachedLevelBonuses()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await SetBaseStatsAsync(characterId, strength: 46, agility: 12);
+        var great = await GiveAsync(characterId, "test-great-sword");
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 4_000, 0, CancellationToken);
+        }
+        (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = great }, CancellationToken)).EnsureSuccessStatusCode();
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        var sword = Assert.Single(inventory.GetProperty("equipment").EnumerateArray());
+        Assert.True(sword.GetProperty("active").GetBoolean());
+        Assert.Equal(20, inventory.GetProperty("bonus").GetProperty("physicalAttack").GetInt32());
+        Assert.Equal(
+            [("Strength", "Flat", 10)],
+            inventory.GetProperty("proficiencyLevelBonuses").EnumerateArray()
+                .Select(bonus => (bonus.GetProperty("target").GetString(), bonus.GetProperty("kind").GetString(), bonus.GetProperty("value").GetInt32())));
+    }
+
     // 規格 Scenario「Inactive item in the inventory response」：卸下疾風戒指後疾行靴需求不足，仍在身上但 active 為 false，加成總和不含它
     [Fact]
     public async Task Inventory_ListsInactiveEquipment()
