@@ -31,7 +31,7 @@ public class PetServiceTests
         pets = new InMemoryPetRepository(log);
         equipment = new InMemoryEquipmentRepository(inventory);
         unitOfWork = new InMemoryUnitOfWork(characters, pets, inventory);
-        service = new PetService(characters, pets, equipment, Content, new FakeClock(Now), new HalfRandomFactory(), unitOfWork);
+        service = new PetService(characters, pets, equipment, new InMemoryJobProficiencyRepository(), Content, new FakeClock(Now), new HalfRandomFactory(), unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;

@@ -6,6 +6,7 @@ using EndlessBattle.Application.Items;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 
@@ -49,7 +50,8 @@ public sealed class InventoryService(
                 return await ViewAsync(character, cancellationToken);
             }
 
-            var reasons = EquipmentRules.CanEquip(character, content.GetJob(character.JobId), [], state.Loadout, entry, content.GetItem);
+            var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+            var reasons = EquipmentRules.CanEquip(character, content.GetJob(character.JobId), levelBonuses, state.Loadout, entry, content.GetItem);
             if (reasons.Count > 0)
             {
                 throw new InputValidationException("無法裝備", reasons);
@@ -57,7 +59,7 @@ public sealed class InventoryService(
 
             // 原本的裝備隨欄位改指向新裝備而回到背包；新裝備同時離開背包，該分類格數不變
             var slot = EquipmentRules.SlotOf(item.Category);
-            await LockAsync(CapHealthPoints(character, state.Loadout.With(slot, entry)), cancellationToken);
+            await LockAsync(CapHealthPoints(character, levelBonuses, state.Loadout.With(slot, entry)), cancellationToken);
             await equipment.SetSlotAsync(character.Id, slot, entry.Id, null, cancellationToken);
             return await ViewAsync(character, cancellationToken);
         }, cancellationToken);
@@ -81,7 +83,8 @@ public sealed class InventoryService(
             {
                 // 裝備的列本來就在背包表裡，只要確認放得下，清空欄位即可
                 TryReturn(state.Bag, equipped, 1, character.BagExpansions);
-                await LockAsync(CapHealthPoints(character, state.Loadout.Without(slot)), cancellationToken);
+                var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+                await LockAsync(CapHealthPoints(character, levelBonuses, state.Loadout.Without(slot)), cancellationToken);
                 await equipment.SetSlotAsync(character.Id, slot, null, null, cancellationToken);
             }
 
@@ -268,7 +271,8 @@ public sealed class InventoryService(
         await inventory.RemoveAsync(characterId, equipped.Id, cancellationToken);
     }
 
-    private Character CapHealthPoints(Character character, Loadout after) => HealthPointsCap.After(character, after, content);
+    private Character CapHealthPoints(Character character, IReadOnlyList<JobBonus> levelBonuses, Loadout after) =>
+        HealthPointsCap.After(character, levelBonuses, after, content);
 
     // 交易中第一個寫入：以版本鎖寫入角色（欄位不變、只遞增版本）鎖住角色列，
     // 同一角色的並行或重複請求排在後面，因版本不符收到 409
@@ -303,7 +307,8 @@ public sealed class InventoryService(
                 items.Where(item => item.Item.Category == category).ToList()))
             .ToList();
         var job = content.GetJob(character.JobId);
-        var inactive = EquipmentBonusCalculator.InactiveSlots(character, job, [], state.Loadout, content.GetItem);
+        var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+        var inactive = EquipmentBonusCalculator.InactiveSlots(character, job, levelBonuses, state.Loadout, content.GetItem);
         var equipped = state.Loadout.Equipped
             .OrderBy(pair => pair.Key)
             .Select(pair => new EquippedItem(
@@ -312,7 +317,7 @@ public sealed class InventoryService(
                 pair.Key == EquipmentSlot.Supply ? state.Loadout.SupplyQuantity : 1,
                 !inactive.Contains(pair.Key)))
             .ToList();
-        return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, job, [], state.Loadout, content.GetItem), job.Damage, job.Bonuses);
+        return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, job, levelBonuses, state.Loadout, content.GetItem), job.Damage, job.Bonuses);
     }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>

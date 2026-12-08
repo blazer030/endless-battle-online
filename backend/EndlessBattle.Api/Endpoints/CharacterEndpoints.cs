@@ -70,14 +70,15 @@ public static class CharacterEndpoints
         return new CreateCharacterCommand(request.Name, sex, element, birth, request.JobId);
     }
 
-    // Stats 是補正後的值（裸點＋有效裝備，再套職業補正），BaseStats 是裸點；equipment 只含有效的裝備
+    // Stats 是補正後的值（裸點＋有效裝備，再套職業補正與已達到的等級獎勵），BaseStats 是裸點；equipment 只含有效的裝備
     public static CharacterResponse ToResponse(
         Character character, IReadOnlyList<JobProficiency> jobProficiency, EquipmentBonus equipment, IGameContent content)
     {
         var bare = character.Base;
         var job = content.GetJob(character.JobId);
-        var derived = DerivedStats.From(character, job, [], equipment);
-        var vitals = CombatBridge.ToCombatant(character, job, [], equipment);
+        var levelBonuses = ReachedLevelBonuses.Of(jobProficiency, content.GetJob);
+        var derived = DerivedStats.From(character, job, levelBonuses, equipment);
+        var vitals = CombatBridge.ToCombatant(character, job, levelBonuses, equipment);
         var place = content.GetPlace(character.PlaceId);
         return new CharacterResponse(
             character.Name,

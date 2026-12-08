@@ -5,6 +5,7 @@ using EndlessBattle.Application.Inventory;
 using EndlessBattle.Application.Mercenaries;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Honour;
 using EndlessBattle.Domain.Items;
@@ -26,6 +27,7 @@ public sealed class HonourService(
     ICharacterRepository characters,
     IInventoryRepository inventory,
     IEquipmentRepository equipment,
+    IJobProficiencyRepository proficiencies,
     IMercenaryRepository mercenaries,
     IGameContent content,
     IClock clock,
@@ -91,8 +93,9 @@ public sealed class HonourService(
     {
         var state = await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken);
         var owned = Delivery.Owned(state.Bag);
+        var levelBonuses = await proficiencies.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
         var offers = content.HonourShop
-            .Select(exchange => new HonourOffer(exchange, HonourShop.Affordable(exchange, owned), Requirements(character, state.Loadout, exchange)))
+            .Select(exchange => new HonourOffer(exchange, HonourShop.Affordable(exchange, owned), Requirements(character, levelBonuses, state.Loadout, exchange)))
             .ToList();
         var medals = content.AllItems
             .Where(item => item.Category == ItemCategory.Medal)
@@ -104,7 +107,7 @@ public sealed class HonourService(
     private static readonly BaseStat[] RequirementStats = [BaseStat.Strength, BaseStat.Intelligence, BaseStat.Agility, BaseStat.Spirit];
 
     // 跟穿裝備同一個檢查：換進它的欄位、取代原本那件之後是否有效；兌換到的是沒精鍊、沒鑲魔石的新品
-    private IReadOnlyList<HonourRequirement> Requirements(Character character, Loadout loadout, HonourExchange exchange)
+    private IReadOnlyList<HonourRequirement> Requirements(Character character, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, HonourExchange exchange)
     {
         if (exchange.ItemId is not { } itemId)
         {
@@ -113,7 +116,7 @@ public sealed class HonourService(
 
         var item = content.GetItem(itemId);
         var reasons = item.IsEquipment
-            ? EquipmentRules.CanEquip(character, content.GetJob(character.JobId), [], loadout, new InventoryEntry(0, itemId, 1, 0, StatBonus.Zero, [], item.Holes), content.GetItem)
+            ? EquipmentRules.CanEquip(character, content.GetJob(character.JobId), levelBonuses, loadout, new InventoryEntry(0, itemId, 1, 0, StatBonus.Zero, [], item.Holes), content.GetItem)
             : [];
         return RequirementStats
             .Select(stat => (stat, minimum: Minimum(item.Requires, stat)))

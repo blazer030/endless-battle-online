@@ -7,6 +7,7 @@ using EndlessBattle.Application.Items;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.Characters;
@@ -71,10 +72,11 @@ public sealed class CharacterService(
             character = await unitOfWork.RunAsync(cancellationToken => characters.UpdateAsync(relocated, cancellationToken), cancellationToken);
         }
 
+        var rows = await proficiencies.ListAsync(character.Id, cancellationToken);
         return new CharacterProfile(
             character,
-            await proficiencies.ListAsync(character.Id, cancellationToken),
-            await equipment.LoadBonusAsync(character, content, cancellationToken));
+            rows,
+            await equipment.LoadBonusAsync(character, ReachedLevelBonuses.Of(rows, content.GetJob), content, cancellationToken));
     }
 
     // 只列還沒到期的密藥（now < EndsAt），依種類

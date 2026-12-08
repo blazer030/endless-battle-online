@@ -26,6 +26,26 @@ public class BalanceReportServiceTests
         Assert.Equal(first, second);
     }
 
+    // 規格 job-mastery-rewards 的 design「平衡報告不套等級獎勵」：等級獎勵改成力量 +5,000，報告數字不變
+    [Fact]
+    public void Build_IgnoresLevelBonuses()
+    {
+        using var directories = new AdminContentDirectories();
+        var before = JsonSerializer.Serialize(Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5)));
+        Edit(directories, "jobs.json", root =>
+        {
+            foreach (var job in root["jobs"]!.AsArray())
+            {
+                job!["proficiencyLevelBonuses"] = new JsonArray(
+                    [.. Enumerable.Range(0, 5).Select(_ => new JsonObject { ["target"] = "Strength", ["kind"] = "Flat", ["value"] = 5000 })]);
+            }
+        });
+
+        var after = JsonSerializer.Serialize(Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5)));
+
+        Assert.Equal(before, after);
+    }
+
     // 戰士的被動技能「硬甲」改成每次都讓怪物暈眩，測試平原的怪 HP 降到 5：怪物一下都打不到戰士，而且一定被打倒
     [Fact]
     public void Matchups_WinRateIsOneAndRoundsSurvivedIsAbsentAgainstAHarmlessMonster()

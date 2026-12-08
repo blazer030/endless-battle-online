@@ -5,6 +5,7 @@ using EndlessBattle.Application.Inventory;
 using EndlessBattle.Application.Missions;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Forge;
 using EndlessBattle.Domain.Items;
@@ -31,6 +32,7 @@ public sealed class ForgeService(
     ICharacterRepository characters,
     IInventoryRepository inventory,
     IEquipmentRepository equipment,
+    IJobProficiencyRepository proficiencies,
     IMissionRepository missions,
     IGameContent content,
     IRandomSourceFactory randomFactory,
@@ -104,7 +106,8 @@ public sealed class ForgeService(
                 throw new InputValidationException("背包已滿", [ErrorCodes.BagFull]);
             }
 
-            await LockAsync(CappedAfter(character, state.Loadout, Socket.Emptied(target, hole)), cancellationToken);
+            var levelBonuses = await proficiencies.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+            await LockAsync(CappedAfter(character, levelBonuses, state.Loadout, Socket.Emptied(target, hole)), cancellationToken);
             var outcome = Socket.Remove(target, hole, randomFactory.Create());
             await ConsumeAsync(character.Id, remover, 1, cancellationToken);
             await SaveEnhancementAsync(character.Id, outcome.Entry, cancellationToken);
@@ -117,10 +120,10 @@ public sealed class ForgeService(
         }, cancellationToken);
 
     // 身上的裝備少了加成（含因此失效的其他裝備）後 HP 上限可能變低：目前 HP 高於新上限就存成上限，上限回升時不跟著補
-    private Character CappedAfter(Character character, Loadout before, InventoryEntry changed)
+    private Character CappedAfter(Character character, IReadOnlyList<JobBonus> levelBonuses, Loadout before, InventoryEntry changed)
     {
         var slot = before.Equipped.Where(pair => pair.Value.Id == changed.Id).Select(pair => (EquipmentSlot?)pair.Key).FirstOrDefault();
-        return slot is null ? character : HealthPointsCap.After(character, before.With(slot.Value, changed), content);
+        return slot is null ? character : HealthPointsCap.After(character, levelBonuses, before.With(slot.Value, changed), content);
     }
 
     // 不論成敗都用掉 1 個鑽孔器

@@ -320,6 +320,27 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(50_000, warrior.GetProperty("proficiency").GetInt64());
     }
 
+    // 規格 job-mastery-rewards 情境「A bonus stays after changing job」：術士練過戰士到 Lv 3，力量比沒有熟練度時多 30
+    [Fact]
+    public async Task Me_StatsIncludeReachedLevelBonuses()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var name = $"獎勵{Random.Shared.Next(100000, 999999)}";
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name, "sorcerer"))).EnsureSuccessStatusCode();
+        await using var context = database.CreateDbContext();
+        var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        await AddProficiencyAsync(factory, characterId, "warrior", 19_000);
+
+        var after = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        Assert.Equal("sorcerer", after.GetProperty("jobId").GetString());
+        Assert.Equal(
+            before.GetProperty("stats").GetProperty("strength").GetInt32() + 30,
+            after.GetProperty("stats").GetProperty("strength").GetInt32());
+    }
+
     // 規格「Requirements with the character's levels」：戰士 Lv 2 時，狂戰士的條件是戰士 Lv 3、目前 2、沒達成；戰士沒有條件
     [Fact]
     public async Task Jobs_RequirementsCarryTheCharactersLevels()

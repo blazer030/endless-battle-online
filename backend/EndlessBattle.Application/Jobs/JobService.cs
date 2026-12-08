@@ -127,7 +127,7 @@ public sealed class JobService(
 
             // 新職業可能讓裝備失效、HP 上限變低：目前 HP 跟著壓到上限
             var changed = JobChange.Apply(character, target);
-            var bonus = await equipment.LoadBonusAsync(changed, content, cancellationToken);
+            var bonus = await equipment.LoadBonusAsync(changed, ReachedLevelBonuses.Of(rows, content.GetJob), content, cancellationToken);
             var updated = await characters.UpdateAsync(Vitals.CapHealthPoints(changed, DerivedStats.MaxHealthPointsOf(changed, bonus)), cancellationToken);
             return new CharacterProfile(updated, rows, bonus);
         }, cancellationToken);

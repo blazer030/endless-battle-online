@@ -132,12 +132,15 @@ public sealed class BalanceReportService
         return monsters.Where(monster => !monster.Npc && encountered.Contains(monster)).ToList();
     }
 
+    // 參考角色不套等級獎勵（規格 job-mastery-rewards：平衡報告這次不套）
+    private static readonly IReadOnlyList<JobBonus> NoLevelBonuses = [];
+
     // 每隻怪各打固定場數，每場都滿 HP、滿 SP 開打；不帶補給、寵物，不逃跑，技能的金錢消耗不限；一格用一個固定種子
     private static DuelTotals Duel(
         Character character, JobDefinition job, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
     {
-        var derived = DerivedStats.From(character, job, []);
-        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, []);
+        var derived = DerivedStats.From(character, job, NoLevelBonuses);
+        var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, NoLevelBonuses);
         var random = new SeededRandom(Seed);
         int duels = 0, wins = 0, rounds = 0;
         long damage = 0, healthPointsLost = 0;
@@ -163,13 +166,13 @@ public sealed class BalanceReportService
     // 帶技能冒險固定時數，只取每小時經驗
     private static double ExpPerHour(IGameContent content, MatchupCell cell)
     {
-        var derived = DerivedStats.From(cell.Character, cell.Job, []);
+        var derived = DerivedStats.From(cell.Character, cell.Job, NoLevelBonuses);
         var character = cell.Character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
 
         var run = AdventureSimulator.Run(
             character,
             cell.Job,
-            [],
+            NoLevelBonuses,
             cell.Place,
             cell.PlaceMonsters,
             content.GetItem,

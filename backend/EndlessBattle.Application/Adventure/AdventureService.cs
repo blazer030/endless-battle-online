@@ -51,9 +51,10 @@ public sealed class AdventureService(
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
 
-        // 裝備在一次推進中不變，只讀一次；有效與否照推進開始時的角色判定
+        // 裝備與已達到的等級獎勵在一次推進中不變，只讀一次；有效與否照推進開始時的角色判定
         var equipped = await equipment.GetAsync(character.Id, cancellationToken);
-        var bonus = EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), [], equipped, content.GetItem);
+        var levelBonuses = await proficiencies.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+        var bonus = EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), levelBonuses, equipped, content.GetItem);
         var now = clock.UtcNow;
         // 離開秒數取整秒、不小於 0，不受模擬上限影響
         var awaySeconds = (long)Math.Max(0, Math.Floor((now - character.LastSettledAt).TotalSeconds));
@@ -90,7 +91,7 @@ public sealed class AdventureService(
         var carriedPet = ownedPets.FirstOrDefault(pet => pet.Carried);
         var contract = await mercenaries.FindAsync(character.Id, cancellationToken);
         var job = content.GetJob(character.JobId);
-        var skills = await EquippedSkills.LoadAsync(loadout, skillBook, content, character, equipped, cancellationToken);
+        var skills = await EquippedSkills.LoadAsync(loadout, skillBook, content, character, levelBonuses, equipped, cancellationToken);
         var characterBuffs = await buffs.ListAsync(character.Id, cancellationToken);
         var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, from, cancellationToken), content.Inn);
         var random = randomFactory.Create();
@@ -100,12 +101,12 @@ public sealed class AdventureService(
         var mercenaryRun = contract is { Fighting: true, PlaceId: { } placeId }
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
-                ? MercenarySimulator.Run(character, job, [], contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random)
+                ? MercenarySimulator.Run(character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random)
                 : null;
         var run = AdventureSimulator.Run(
             mercenaryRun?.Character ?? character,
             job,
-            [],
+            levelBonuses,
             place,
             content.MonstersOf(character.PlaceId),
             content.GetItem,

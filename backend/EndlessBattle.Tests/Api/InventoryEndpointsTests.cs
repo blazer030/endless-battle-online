@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EndlessBattle.Api.Endpoints;
+using EndlessBattle.Application.Characters;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Infrastructure.Persistence;
@@ -689,6 +690,24 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(["STAT_TOO_LOW:strength"], await response.ReadReasonsAsync());
+    }
+
+    // 規格 job-mastery-rewards「APIs report level bonuses and mastery skills」：能力需求看調整後的力量；自己 46＋戰士 Lv 1 的 10＝56，穿得上需要 50 的巨劍
+    [Fact]
+    public async Task Equip_LevelBonusLetsACharacterMeetARequirement()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await SetBaseStatsAsync(characterId, strength: 46, agility: 12);
+        var great = await GiveAsync(characterId, "test-great-sword");
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 4_000, 0, CancellationToken);
+        }
+
+        var response = await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = great }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     // 規格 Scenario「Inactive item in the inventory response」：卸下疾風戒指後疾行靴需求不足，仍在身上但 active 為 false，加成總和不含它

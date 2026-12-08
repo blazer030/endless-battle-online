@@ -29,7 +29,7 @@ public class HonourServiceTests
         mercenaries = new InMemoryMercenaryRepository(log);
         var equipment = new InMemoryEquipmentRepository(inventory);
         var unitOfWork = new InMemoryUnitOfWork(characters, inventory, mercenaries);
-        service = new HonourService(characters, inventory, equipment, mercenaries, Content, new FakeClock(Now), unitOfWork);
+        service = new HonourService(characters, inventory, equipment, new InMemoryJobProficiencyRepository(), mercenaries, Content, new FakeClock(Now), unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -65,6 +65,7 @@ public class HonourServiceTests
         characters,
         inventory,
         equipment ?? new InMemoryEquipmentRepository(inventory),
+        new InMemoryJobProficiencyRepository(),
         mercenaries,
         JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")),
         new FakeClock(Now),
