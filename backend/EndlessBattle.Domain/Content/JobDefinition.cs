@@ -38,22 +38,22 @@ public sealed record ProficiencyRequirement(string JobId, int Level)
             var field = $"proficiencyRequirements[{index}]";
             if (requirement.JobId == jobId)
             {
-                return new(field, "不能是這個職業自己");
+                return new(field, "不能是這個職業自己", index);
             }
 
             if (!jobExists(requirement.JobId))
             {
-                return new(field, $"的職業不存在：{requirement.JobId}");
+                return new(field, $"的職業不存在：{requirement.JobId}", index);
             }
 
             if (requirements.Take(index).Any(earlier => earlier.JobId == requirement.JobId))
             {
-                return new(field, $"的職業重複：{requirement.JobId}");
+                return new(field, $"的職業重複：{requirement.JobId}", index);
             }
 
             if (requirement.Level is < 1 or > LevelCount)
             {
-                return new(field, $"的等級必須在 1～{LevelCount}");
+                return new(field, $"的等級必須在 1～{LevelCount}", index);
             }
         }
 
@@ -61,7 +61,8 @@ public sealed record ProficiencyRequirement(string JobId, int Level)
     }
 }
 
-public sealed record ProficiencyProblem(string Field, string Message);
+// Index 是第幾筆條件（從 0 數），門檻的問題沒有
+public sealed record ProficiencyProblem(string Field, string Message, int? Index = null);
 
 // 職業的傷害設定：四項能力各乘權重後加總是基礎傷害；物理加乘與魔法加乘互相獨立（一般相加是 1，可以附帶一點另一種，或偏防守而小於 1）；
 // 穩定度是傷害下限佔上限的百分比（1～100）

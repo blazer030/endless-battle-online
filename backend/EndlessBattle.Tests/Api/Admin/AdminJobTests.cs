@@ -166,6 +166,37 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken));
     }
 
+    // 規格「Job record carries level costs and requirements」：狂戰士的門檻與「戰士 Lv 3」條件（舊欄位第 8 組才拿掉）
+    [Fact]
+    public async Task GetJob_CarriesLevelCostsAndRequirements()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        var berserker = await directories.CreateClient(factory).GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-10", CancellationToken);
+
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("[4000, 6000, 9000, 13000, 18000]"), berserker!["proficiencyLevelCosts"]));
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""[{"jobId":"job-6","level":3}]"""), berserker["proficiencyRequirements"]));
+    }
+
+    // 規格「Saving a requirement for an unknown job is refused」：不寫草稿，回報那一筆條件
+    [Fact]
+    public async Task PutJob_UnknownRequirementJobIsRefused()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var berserker = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-10", CancellationToken);
+        berserker!["proficiencyRequirements"] = new JsonArray(new JsonObject { ["jobId"] = "job-9999", ["level"] = 3 });
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-10", berserker, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("proficiencyRequirements[0]", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 規格「Duplicate target is refused」：第二列又是力量，不寫草稿，回報那一列
     [Fact]
     public async Task AdminJob_RefusesADuplicateBonusTarget()
