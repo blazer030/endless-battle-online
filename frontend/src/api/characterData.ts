@@ -9,6 +9,7 @@ import { growthStatKeys } from "../game/jobBook"
 import { jobBonusTargets } from "../game/jobBonus"
 import {
   type DamageBreakdown,
+  type DamageTerm,
   type StatBreakdownValue,
   StatBreakdownVo,
 } from "../game/statBreakdown"
@@ -135,15 +136,21 @@ export const AdventureSettingsConverter = {
   },
 }
 
+const toDamageTerm = (value: unknown, path: string): DamageTerm => {
+  const term = parseObject(value, path)
+  return {
+    stat: parseOneOf(term.stat, growthStatKeys, `${path}.stat`),
+    value: parseNumber(term.value, `${path}.value`),
+    weight: parseNumber(term.weight, `${path}.weight`),
+    product: parseNumber(term.product, `${path}.product`),
+  }
+}
+
 const toStatBreakdownValue = (value: unknown, path: string): StatBreakdownValue => {
   const dto = parseObject(value, path)
   return {
     target: parseOneOf(dto.target, jobBonusTargets, `${path}.target`),
-    // 過渡：後端改成 terms、不再有 fromStat，沒有時當 null；明細頁改讀 terms 時整段移除
-    fromStat:
-      dto.fromStat === null || dto.fromStat === undefined
-        ? null
-        : parseOneOf(dto.fromStat, growthStatKeys, `${path}.fromStat`),
+    terms: parseArray(dto.terms, `${path}.terms`, toDamageTerm),
     base: parseNumber(dto.base, `${path}.base`),
     equipment: parseNumber(dto.equipment, `${path}.equipment`),
     jobFlat: parseNumber(dto.jobFlat, `${path}.jobFlat`),
@@ -160,15 +167,7 @@ const toDamageBreakdown = (value: unknown, path: string): DamageBreakdown | null
   if (value === null) return null
   const dto = parseObject(value, path)
   return {
-    terms: parseArray(dto.terms, `${path}.terms`, (item, itemPath) => {
-      const term = parseObject(item, itemPath)
-      return {
-        stat: parseOneOf(term.stat, growthStatKeys, `${itemPath}.stat`),
-        value: parseNumber(term.value, `${itemPath}.value`),
-        weight: parseNumber(term.weight, `${itemPath}.weight`),
-        product: parseNumber(term.product, `${itemPath}.product`),
-      }
-    }),
+    terms: parseArray(dto.terms, `${path}.terms`, toDamageTerm),
     baseDamage: parseNumber(dto.baseDamage, `${path}.baseDamage`),
     multiplier: parseNumber(dto.multiplier, `${path}.multiplier`),
     equipmentAttack: parseNumber(dto.equipmentAttack, `${path}.equipmentAttack`),

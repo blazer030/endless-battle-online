@@ -242,7 +242,7 @@ export const innWithLodging = InnVo.create({
 export const statBreakdown = StatBreakdownVo.create({
   values: jobBonusTargets.map((target) => ({
     target,
-    fromStat: null,
+    terms: [],
     base: 0,
     equipment: 0,
     jobFlat: 0,

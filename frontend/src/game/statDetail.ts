@@ -1,6 +1,11 @@
 import { formatNumber } from "./format"
 import { jobBonusLabels, type JobBonusTarget } from "./jobBonus"
-import type { DamageBreakdown, StatBreakdownValue, StatBreakdownVo } from "./statBreakdown"
+import type {
+  DamageBreakdown,
+  DamageTerm,
+  StatBreakdownValue,
+  StatBreakdownVo,
+} from "./statBreakdown"
 import { statLabel } from "./stats"
 
 // 能力明細頁（規格 character-screen「Stat detail page」）：數字都照 stat-breakdown 回應（含小計與傷害各項的乘積），
@@ -64,24 +69,25 @@ const line = (
   formula: string | null = null,
 ): StatDetailLine => ({ label, formula, value, kind })
 
-const baseLine = (entry: StatBreakdownValue, statValue: (target: JobBonusTarget) => number) => {
-  if (entry.base === 0) return []
-  if (entry.fromStat !== null) {
-    const source = entry.fromStat === "agility" ? "Agility" : "Spirit"
-    return [
-      line(statLabel(entry.fromStat), plain(entry.base), "item", `${plain(statValue(source))} ×10`),
-    ]
-  }
-  if (entry.target === "PhysicalArmor" || entry.target === "MagicArmor") return []
-  return [line("基礎", plain(entry.base))]
+// 「能力名 值 × 權重」與乘積（最多一位小數），傷害、戰鬥值、護甲共用
+const termLine = (term: DamageTerm) =>
+  line(
+    statLabel(term.stat),
+    oneDecimal(term.product),
+    "item",
+    `${formatNumber(term.value)} × ${term.weight}`,
+  )
+
+// 能力是「基礎」一行；戰鬥值與護甲是各項能力×權重，乘積是 0 的項不列
+const baseLines = (entry: StatBreakdownValue) => {
+  if (statTargets.includes(entry.target))
+    return entry.base === 0 ? [] : [line("基礎", plain(entry.base))]
+  return entry.terms.filter((term) => term.product !== 0).map(termLine)
 }
 
-const valueLines = (
-  entry: StatBreakdownValue,
-  statValue: (target: JobBonusTarget) => number,
-): StatDetailLine[] => {
+const valueLines = (entry: StatBreakdownValue): StatDetailLine[] => {
   const items = [
-    ...baseLine(entry, statValue),
+    ...baseLines(entry),
     ...(entry.equipment === 0 ? [] : [line("裝備", signed(entry.equipment))]),
     ...(entry.jobFlat === 0 ? [] : [line("職業補正", signed(entry.jobFlat))]),
     ...(entry.proficiencyFlat === 0 ? [] : [line("熟練度獎勵", signed(entry.proficiencyFlat))]),
@@ -135,14 +141,7 @@ const damageRow = (
     name,
     result: formatNumber(damage.maximum),
     lines: [
-      ...damage.terms.map((term) =>
-        line(
-          statLabel(term.stat),
-          oneDecimal(term.product),
-          "item",
-          `${formatNumber(term.value)} × ${term.weight}`,
-        ),
-      ),
+      ...damage.terms.map(termLine),
       line("基礎傷害", oneDecimal(damage.baseDamage), "subtotal"),
       ...(damage.multiplier === 1 ? [] : [line("職業倍率", `×${damage.multiplier}`)]),
       ...(damage.equipmentAttack === 0
@@ -165,14 +164,13 @@ export const statDetailSections = (breakdown: StatBreakdownVo): StatDetailSectio
     if (entry === undefined) throw new Error(`能力明細少了 ${target}`)
     return entry
   }
-  const statValue = (target: JobBonusTarget) => entryOf(target).value
   const rowOf = (target: JobBonusTarget): StatDetailRow => {
     const entry = entryOf(target)
     return {
       key: target,
       name: jobBonusLabels[target],
       result: plain(entry.value),
-      lines: valueLines(entry, statValue),
+      lines: valueLines(entry),
     }
   }
   const { physicalDamage, magicDamage } = breakdown

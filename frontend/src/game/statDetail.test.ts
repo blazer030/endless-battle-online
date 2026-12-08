@@ -23,7 +23,7 @@ const targets: readonly JobBonusTarget[] = [
 
 const zero = (target: JobBonusTarget): StatBreakdownValue => ({
   target,
-  fromStat: null,
+  terms: [],
   base: 0,
   equipment: 0,
   jobFlat: 0,
@@ -82,7 +82,13 @@ const linesOf = (breakdown: StatBreakdownVo, name: string) =>
 describe("statDetailSections", () => {
   it("兩段的列與順序，結果用千分位", () => {
     const sections = statDetailSections(
-      breakdownWith({ Hit: { fromStat: "agility", base: 3420, value: 3420 } }),
+      breakdownWith({
+        Hit: {
+          terms: [{ stat: "agility", value: 3420, weight: 1, product: 3420 }],
+          base: 3420,
+          value: 3420,
+        },
+      }),
     )
 
     expect(sections.stats.map((row) => row.name)).toEqual(["力量", "智力", "敏捷", "精神"])
@@ -141,10 +147,30 @@ describe("statDetailSections", () => {
         "魔法暴擊只有一行",
         "魔法暴擊",
         {
-          Spirit: { base: 168, value: 168 },
-          MagicCritical: { fromStat: "spirit", base: 1680, value: 1680 },
+          MagicCritical: {
+            terms: [{ stat: "spirit", value: 168, weight: 1, product: 168 }],
+            base: 168,
+            subtotal: 168,
+            value: 168,
+          },
         },
-        ["精神 168 ×10　1,680"],
+        ["精神 168 × 1　168"],
+      ],
+      [
+        "命中兩項加合計",
+        "命中",
+        {
+          Hit: {
+            terms: [
+              { stat: "strength", value: 430, weight: 0.3, product: 129 },
+              { stat: "agility", value: 171, weight: 0.7, product: 119.69999999999999 },
+            ],
+            base: 249,
+            subtotal: 249,
+            value: 249,
+          },
+        },
+        ["力量 430 × 0.3　129", "敏捷 171 × 0.7　119.7", "合計　249"],
       ],
       [
         "智力沒有百分比，加合計",
@@ -163,20 +189,38 @@ describe("statDetailSections", () => {
         "物理護甲",
         {
           PhysicalArmor: {
+            terms: [{ stat: "strength", value: 430, weight: 0.2, product: 86 }],
+            base: 86,
             equipment: 785,
-            subtotal: 785,
+            subtotal: 871,
             jobPercent: 10,
             proficiencyPercent: 2,
-            value: 879,
+            value: 976,
           },
         },
-        ["裝備　+785", "小計　785", "職業補正　+10%", "熟練度獎勵　+2%", "785 × 112%　879"],
+        [
+          "力量 430 × 0.2　86",
+          "裝備　+785",
+          "小計　871",
+          "職業補正　+10%",
+          "熟練度獎勵　+2%",
+          "871 × 112%　976",
+        ],
       ],
       [
         "魔法護甲小計是負的",
         "魔法護甲",
-        { MagicArmor: { equipment: -20, subtotal: -20, jobPercent: -10, value: -22 } },
-        ["裝備　−20", "小計　−20", "職業補正　−10%", "−20 ＋ 20 × −10%　−22"],
+        {
+          MagicArmor: {
+            terms: [{ stat: "spirit", value: 10, weight: 0.1, product: 1 }],
+            base: 1,
+            equipment: -21,
+            subtotal: -20,
+            jobPercent: -10,
+            value: -22,
+          },
+        },
+        ["精神 10 × 0.1　1", "裝備　−21", "小計　−20", "職業補正　−10%", "−20 ＋ 20 × −10%　−22"],
       ],
       ["魔法護甲全是 0", "魔法護甲", {}, ["基礎　0"]],
     ],
@@ -231,7 +275,7 @@ describe("statDetailSections", () => {
         "迴避",
         {
           Evasion: {
-            fromStat: "agility",
+            terms: [{ stat: "agility", value: 0, weight: 1, product: 0 }],
             proficiencyFlat: -30,
             subtotal: -30,
             value: 0,

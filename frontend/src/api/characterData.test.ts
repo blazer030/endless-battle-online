@@ -126,7 +126,7 @@ test("CreateCharacterConverter_SendsNoAllocation", () => {
 test("StatBreakdownConverter_ConvertsTheWholeResponse", () => {
   const strength = {
     target: "Strength",
-    fromStat: null,
+    terms: [],
     base: 340,
     equipment: 21,
     jobFlat: 0,
@@ -140,13 +140,16 @@ test("StatBreakdownConverter_ConvertsTheWholeResponse", () => {
   const hit = {
     ...strength,
     target: "Hit",
-    fromStat: "agility",
-    base: 1710,
+    terms: [
+      { stat: "strength", value: 430, weight: 0.3, product: 129 },
+      { stat: "agility", value: 171, weight: 0.7, product: 119.7 },
+    ],
+    base: 249,
     equipment: 0,
     proficiencyFlat: 0,
-    subtotal: 1710,
+    subtotal: 249,
     jobPercent: 0,
-    value: 1710,
+    value: 249,
   }
   const physicalDamage = {
     terms: [
@@ -172,13 +175,13 @@ test("StatBreakdownConverter_ConvertsTheWholeResponse", () => {
   expect(breakdown.magicDamage).toBeNull()
 })
 
-test("StatBreakdownConverter_RejectsAnUnknownFromStat", () => {
+test("StatBreakdownConverter_RejectsAnUnknownTermStat", () => {
   expect(() =>
     StatBreakdownConverter.toVo({
       values: [
         {
           target: "Hit",
-          fromStat: "luck",
+          terms: [{ stat: "luck", value: 10, weight: 1, product: 10 }],
           base: 0,
           equipment: 0,
           jobFlat: 0,
@@ -191,5 +194,5 @@ test("StatBreakdownConverter_RejectsAnUnknownFromStat", () => {
       physicalDamage: null,
       magicDamage: null,
     }),
-  ).toThrow("statBreakdown.values[0].fromStat")
+  ).toThrow("statBreakdown.values[0].terms[0].stat")
 })
