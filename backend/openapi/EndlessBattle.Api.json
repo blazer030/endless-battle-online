@@ -3928,6 +3928,80 @@
           }
         }
       },
+      "JobLevelBonusResponse": {
+        "required": [
+          "level",
+          "target",
+          "kind",
+          "value",
+          "reached"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "target": {
+            "$ref": "#/components/schemas/JobBonusTarget"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobBonusKind"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reached": {
+            "type": "boolean"
+          }
+        }
+      },
+      "JobMasterySkillResponse": {
+        "required": [
+          "id",
+          "name",
+          "slotType",
+          "timing",
+          "description",
+          "icon",
+          "rows",
+          "mastered"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slotType": {
+            "$ref": "#/components/schemas/SkillType"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/SkillTiming"
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillDetailRowResponse"
+            }
+          },
+          "mastered": {
+            "type": "boolean"
+          }
+        }
+      },
       "JobOptionResponse": {
         "required": [
           "id",
@@ -3948,7 +4022,9 @@
           "proficiencyLevel",
           "proficiencyInLevel",
           "proficiencyForNextLevel",
-          "proficiencyRequirements"
+          "proficiencyRequirements",
+          "proficiencyLevelBonuses",
+          "masterySkill"
         ],
         "type": "object",
         "properties": {
@@ -4042,6 +4118,22 @@
             "items": {
               "$ref": "#/components/schemas/JobProficiencyRequirementCheckResponse"
             }
+          },
+          "proficiencyLevelBonuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobLevelBonusResponse"
+            }
+          },
+          "masterySkill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JobMasterySkillResponse"
+              }
+            ]
           }
         }
       },
@@ -4323,7 +4415,8 @@
           "maxLevel",
           "rows",
           "prerequisite",
-          "next"
+          "next",
+          "mastery"
         ],
         "type": "object",
         "properties": {
@@ -4384,6 +4477,9 @@
                 "$ref": "#/components/schemas/LearnableSkillNextLevelResponse"
               }
             ]
+          },
+          "mastery": {
+            "type": "boolean"
           }
         }
       },

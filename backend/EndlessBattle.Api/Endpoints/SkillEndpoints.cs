@@ -76,7 +76,8 @@ public static class SkillEndpoints
         skill.Next is { } next
             ? new LearnableSkillNextLevelResponse(
                 next.Level, next.Money, next.SkillPoints, ToResponse(next.Rows), next.CanLearn, next.EnoughMoney, next.EnoughSkillPoints)
-            : null);
+            : null,
+        skill.Mastery);
 
     private static List<SkillDetailRowResponse> ToResponse(IReadOnlyList<SkillDetailRow> rows) =>
         rows.Select(row => new SkillDetailRowResponse(row.Kind, row.Text)).ToList();

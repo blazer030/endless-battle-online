@@ -57,7 +57,15 @@ public static class JobEndpoints
         option.ProficiencyRequirements
             .Select(requirement => new JobProficiencyRequirementCheckResponse(
                 requirement.JobId, requirement.Name, requirement.Level, requirement.CurrentLevel, requirement.Met))
-            .ToList());
+            .ToList(),
+        option.LevelBonuses
+            .Select(levelBonus => new JobLevelBonusResponse(levelBonus.Level, levelBonus.Bonus.Target, levelBonus.Bonus.Kind, levelBonus.Bonus.Value, levelBonus.Reached))
+            .ToList(),
+        option.MasterySkill is { } mastery
+            ? new JobMasterySkillResponse(
+                mastery.Id, mastery.Name, mastery.SlotType, mastery.Timing, mastery.Description, mastery.Icon,
+                mastery.Rows.Select(row => new SkillDetailRowResponse(row.Kind, row.Text)).ToList(), mastery.Mastered)
+            : null);
 
     private static JobOptionSkillResponse ToResponse(JobOptionSkill skill) => new(
         skill.Id,

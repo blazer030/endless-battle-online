@@ -563,6 +563,43 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((1000, 900), (restored.GetProperty("stats").GetProperty("maxHealthPoints").GetInt32(), restored.GetProperty("healthPoints").GetInt32()));
     }
 
+    // 規格 job-mastery-rewards「Job list for a character at level 2」：戰士 10,000 點 → Lv 2，五個等級獎勵照等級排、前兩筆 reached
+    [Fact]
+    public async Task Jobs_ReportLevelBonusesWithReached()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 10_000);
+
+        var bonuses = (await JobsByIdAsync(client))["warrior"].GetProperty("proficiencyLevelBonuses").EnumerateArray().ToList();
+
+        Assert.Equal([1, 2, 3, 4, 5], bonuses.Select(bonus => bonus.GetProperty("level").GetInt32()));
+        Assert.Equal([true, true, false, false, false], bonuses.Select(bonus => bonus.GetProperty("reached").GetBoolean()));
+        Assert.All(bonuses, bonus => Assert.Equal(("Strength", "Flat", 10), (bonus.GetProperty("target").GetString(), bonus.GetProperty("kind").GetString(), bonus.GetProperty("value").GetInt32())));
+    }
+
+    // 奧義：49,999 點還沒會、50,000 點會了；欄位與技能資料同一套，數值列是唯一一級的；沒有奧義的職業是 null
+    [Theory]
+    [InlineData(49_999, false)]
+    [InlineData(50_000, true)]
+    public async Task Jobs_ReportTheMasterySkill(long points, bool mastered)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", points);
+
+        var jobs = await JobsByIdAsync(client);
+
+        var mastery = jobs["warrior"].GetProperty("masterySkill");
+        Assert.Equal(
+            ("warrior-mastery", "不屈", "Passive", "BeforeAttack", "戰士的奧義：物理傷害提升", mastered),
+            (mastery.GetProperty("id").GetString(), mastery.GetProperty("name").GetString(), mastery.GetProperty("slotType").GetString(),
+                mastery.GetProperty("timing").GetString(), mastery.GetProperty("description").GetString(), mastery.GetProperty("mastered").GetBoolean()));
+        Assert.Equal(JsonValueKind.Null, mastery.GetProperty("icon").ValueKind);
+        Assert.NotEmpty(mastery.GetProperty("rows").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, jobs["thief"].GetProperty("masterySkill").ValueKind);
+    }
+
     // 規格 Example「bonus entry」：職業清單每個職業帶補正；沒有補正的是空清單
     [Fact]
     public async Task Jobs_ListCarriesEachJobsBonuses()

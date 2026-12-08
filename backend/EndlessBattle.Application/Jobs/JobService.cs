@@ -35,7 +35,26 @@ public sealed record JobOption(
     public IReadOnlyList<JobOptionSkill> Skills { get; init; } = [];
 
     public IReadOnlyList<JobBonus> Bonuses { get; init; } = [];
+
+    // 熟練度 Lv 1～5 的等級獎勵，照等級排；Reached 是角色在這個職業的熟練度等級已達到
+    public IReadOnlyList<JobOptionLevelBonus> LevelBonuses { get; init; } = [];
+
+    // 奧義，沒有時為 null
+    public JobOptionMasterySkill? MasterySkill { get; init; }
 }
+
+public sealed record JobOptionLevelBonus(int Level, JobBonus Bonus, bool Reached);
+
+// Rows 是奧義唯一一級的數值列；Mastered 是這個職業已練滿
+public sealed record JobOptionMasterySkill(
+    string Id,
+    string Name,
+    SkillType SlotType,
+    SkillTiming Timing,
+    string Description,
+    string? Icon,
+    IReadOnlyList<SkillDetailRow> Rows,
+    bool Mastered);
 
 // Level 是角色目前的技能等級（沒學為 0）；Levels 是 1～MaxLevel 每級的數值列（同技能頁）
 public sealed record JobOptionSkill(
@@ -75,6 +94,7 @@ public sealed class JobService(
         {
             var check = JobChange.Evaluate(character, adjusted, job, rows, content.GetJob);
             var own = rows.FirstOrDefault(row => row.JobId == job.Id)?.Proficiency ?? 0;
+            var proficiency = ProficiencyLevel.Of(own, job.ProficiencyLevelCosts);
             return new JobOption(
                 job.Id,
                 job.Name,
@@ -88,16 +108,25 @@ public sealed class JobService(
                 check.Current,
                 check.Eligible)
             {
-                Proficiency = ProficiencyLevel.Of(own, job.ProficiencyLevelCosts),
+                Proficiency = proficiency,
                 ProficiencyRequirements = check.Requirements
                     .Select(requirement => new JobOptionRequirement(
                         requirement.JobId, content.GetJob(requirement.JobId).Name, requirement.Level, requirement.CurrentLevel, requirement.Met))
                     .ToList(),
                 Skills = content.SkillsOf(job.Id).Select(skill => ToSkill(skill, levels.GetValueOrDefault(skill.Id))).ToList(),
                 Bonuses = job.Bonuses,
+                LevelBonuses = job.ProficiencyLevelBonuses
+                    .Select((bonus, index) => new JobOptionLevelBonus(index + 1, bonus, proficiency.Level >= index + 1))
+                    .ToList(),
+                MasterySkill = job.MasterySkillId is { } masteryId
+                    ? ToMasterySkill(content.GetSkill(masteryId), proficiency.Level >= Domain.Jobs.MasterySkill.MasteryLevel)
+                    : null,
             };
         }).ToList();
     }
+
+    private static JobOptionMasterySkill ToMasterySkill(SkillDefinition skill, bool mastered) => new(
+        skill.Id, skill.Name, skill.Type, skill.Timing, skill.Description, skill.Icon, SkillSummary.RowsOf(skill.LevelAt(1)), mastered);
 
     private JobOptionSkill ToSkill(SkillDefinition skill, int level) => new(
         skill.Id,

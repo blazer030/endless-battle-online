@@ -254,7 +254,7 @@ public sealed record SkillOverviewResponse(
 // SkillPoints 是這個職業的技能點；各技能的 next 都用它判斷
 public sealed record SkillJobResponse(string JobId, string JobName, int Tier, bool Current, long SkillPoints, IReadOnlyList<LearnableSkillResponse> Skills);
 
-// Rows 是目前等級的數值列（未學為 null）；Next 在滿級時為 null
+// Rows 是目前等級的數值列（未學為 null）；Next 在滿級時為 null；Mastery 是已練滿職業的奧義
 public sealed record LearnableSkillResponse(
     string Id,
     string Name,
@@ -266,7 +266,8 @@ public sealed record LearnableSkillResponse(
     int MaxLevel,
     IReadOnlyList<SkillDetailRowResponse>? Rows,
     SkillPrerequisiteCheckResponse? Prerequisite,
-    LearnableSkillNextLevelResponse? Next);
+    LearnableSkillNextLevelResponse? Next,
+    bool Mastery);
 
 public sealed record LearnableSkillNextLevelResponse(
     int Level, long Money, long SkillPoints, IReadOnlyList<SkillDetailRowResponse> Rows, bool CanLearn, bool EnoughMoney, bool EnoughSkillPoints);
@@ -316,7 +317,23 @@ public sealed record JobOptionResponse(
     int ProficiencyLevel,
     long ProficiencyInLevel,
     long? ProficiencyForNextLevel,
-    IReadOnlyList<JobProficiencyRequirementCheckResponse> ProficiencyRequirements);
+    IReadOnlyList<JobProficiencyRequirementCheckResponse> ProficiencyRequirements,
+    IReadOnlyList<JobLevelBonusResponse> ProficiencyLevelBonuses,
+    JobMasterySkillResponse? MasterySkill);
+
+// 熟練度等級獎勵：Reached 是角色在這個職業的熟練度等級已達到 Level
+public sealed record JobLevelBonusResponse(int Level, JobBonusTarget Target, JobBonusKind Kind, int Value, bool Reached);
+
+// 奧義：Rows 是唯一一級的數值列；Mastered 是這個職業已練滿（熟練度 Lv 5）
+public sealed record JobMasterySkillResponse(
+    string Id,
+    string Name,
+    SkillType SlotType,
+    SkillTiming Timing,
+    string Description,
+    string? Icon,
+    IReadOnlyList<SkillDetailRowResponse> Rows,
+    bool Mastered);
 
 // 轉職條件：需要的職業與等級、角色在那個職業目前的熟練度等級、有沒有達成
 public sealed record JobProficiencyRequirementCheckResponse(string JobId, string Name, int Level, int CurrentLevel, bool Met);

@@ -9,7 +9,7 @@ public sealed record SkillOverview(
 // 一個職業的技能：目前職業列全部、以前的職業只列已學的；SkillPoints 是這個職業的技能點，各技能都用它判斷
 public sealed record JobSkills(string JobId, string JobName, int Tier, bool Current, long SkillPoints, IReadOnlyList<JobSkillView> Skills);
 
-// Rows 是目前等級的數值列（未學為 null）；Next 在滿級時為 null
+// Rows 是目前等級的數值列（未學為 null）；Next 在滿級時為 null；Mastery 是已練滿職業的奧義（排在該職業最後一筆）
 public sealed record JobSkillView(
     string Id,
     string Name,
@@ -21,7 +21,8 @@ public sealed record JobSkillView(
     int MaxLevel,
     IReadOnlyList<SkillDetailRow>? Rows,
     SkillPrerequisiteCheckView? Prerequisite,
-    JobSkillNextLevelView? Next);
+    JobSkillNextLevelView? Next,
+    bool Mastery = false);
 
 public sealed record JobSkillNextLevelView(
     int Level, long Money, long SkillPoints, IReadOnlyList<SkillDetailRow> Rows, bool CanLearn, bool EnoughMoney, bool EnoughSkillPoints);

@@ -376,6 +376,52 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().ListAsync(await CharacterIdAsync(factory, client), CancellationToken));
     }
 
+    // 規格 skill-learning「Mastered job that is not the current job」：術士的戰士那一筆，學過的技能之後是奧義（Lv 1／1、沒有下一級）；
+    // 沒學過戰士任何技能也有戰士那一筆，只列奧義
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Skills_ListAMasteredMasterySkillLast(bool learnBurst)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddProficiencyAsync(factory, client, "warrior", 50_000, skillPoints: 300);
+        if (learnBurst)
+        {
+            await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
+        }
+
+        await ReadOkAsync(await client.PostAsJsonAsync("/api/jobs/change", new { jobId = "sorcerer" }, CancellationToken));
+
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken);
+        var warrior = body.GetProperty("jobs").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "warrior");
+        var skills = warrior.GetProperty("skills").EnumerateArray().ToList();
+        Assert.Equal(learnBurst ? ["burst", "warrior-mastery"] : ["warrior-mastery"], skills.Select(skill => skill.GetProperty("id").GetString()));
+        Assert.Equal(learnBurst ? [false, true] : [true], skills.Select(skill => skill.GetProperty("mastery").GetBoolean()));
+        var mastery = skills[^1];
+        Assert.Equal((1, 1), (mastery.GetProperty("level").GetInt32(), mastery.GetProperty("maxLevel").GetInt32()));
+        Assert.NotEmpty(mastery.GetProperty("rows").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, mastery.GetProperty("prerequisite").ValueKind);
+        Assert.Equal(JsonValueKind.Null, mastery.GetProperty("next").ValueKind);
+    }
+
+    // 規格 skill-learning「Not mastered」：49,999 點的戰士，總覽沒有奧義，每個技能 mastery 都是 false
+    [Fact]
+    public async Task Skills_OmitAnUnmasteredMasterySkill()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddProficiencyAsync(factory, client, "warrior", 49_999);
+
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken);
+
+        var skills = body.GetProperty("jobs").EnumerateArray().SelectMany(job => job.GetProperty("skills").EnumerateArray()).ToList();
+        Assert.NotEmpty(skills);
+        Assert.DoesNotContain(skills, skill => skill.GetProperty("id").GetString() == "warrior-mastery");
+        Assert.All(skills, skill => Assert.False(skill.GetProperty("mastery").GetBoolean()));
+        Assert.DoesNotContain(body.GetProperty("skills").EnumerateArray(), skill => skill.GetProperty("id").GetString() == "warrior-mastery");
+    }
+
     // 發動率由技能決定：請求帶的舊欄位 chance 直接忽略、回應沒有 chance；省略的欄位＝清空
     [Fact]
     public async Task Slots_IgnoreChanceAndClearOmitted()

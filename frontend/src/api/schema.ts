@@ -2767,6 +2767,25 @@ export interface components {
             maxHealthPoints: components["schemas"]["GrowthRangeResponse"];
             maxManaPoints: components["schemas"]["GrowthRangeResponse"];
         };
+        JobLevelBonusResponse: {
+            /** Format: int32 */
+            level: number;
+            target: components["schemas"]["JobBonusTarget"];
+            kind: components["schemas"]["JobBonusKind"];
+            /** Format: int32 */
+            value: number;
+            reached: boolean;
+        };
+        JobMasterySkillResponse: {
+            id: string;
+            name: string;
+            slotType: components["schemas"]["SkillType"];
+            timing: components["schemas"]["SkillTiming"];
+            description: string;
+            icon: null | string;
+            rows: components["schemas"]["SkillDetailRowResponse"][];
+            mastered: boolean;
+        };
         JobOptionResponse: {
             id: string;
             name: string;
@@ -2794,6 +2813,8 @@ export interface components {
             /** Format: int64 */
             proficiencyForNextLevel: null | number;
             proficiencyRequirements: components["schemas"]["JobProficiencyRequirementCheckResponse"][];
+            proficiencyLevelBonuses: components["schemas"]["JobLevelBonusResponse"][];
+            masterySkill: null | components["schemas"]["JobMasterySkillResponse"];
         };
         JobOptionSkillLevelResponse: {
             /** Format: int32 */
@@ -2881,6 +2902,7 @@ export interface components {
             rows: null | components["schemas"]["SkillDetailRowResponse"][];
             prerequisite: null | components["schemas"]["SkillPrerequisiteCheckResponse"];
             next: null | components["schemas"]["LearnableSkillNextLevelResponse"];
+            mastery: boolean;
         };
         LearnSkillRequest: {
             skillId: null | string;

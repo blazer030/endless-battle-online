@@ -3,6 +3,7 @@ using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Skills;
@@ -48,11 +49,20 @@ public sealed class SkillService(
                     .Select(skill => ToJobSkillView(
                         character, skill, levels.GetValueOrDefault(skill.Id), skillPoints,
                         TeachingOf(job.Id, skill, levels) with { ThroughPreviousJob = !current }))
+                    .Concat(MasteryViewsOf(job, points))
                     .ToList();
                 return new JobSkills(job.Id, job.Name, job.Tier, current, skillPoints, skills);
             })
             .ToList();
     }
+
+    // 已練滿的奧義當作已學 Lv 1、只有一級，沒有前置技能也沒有下一級（規格 skill-learning「Skill overview includes mastered mastery skills」）
+    private IEnumerable<JobSkillView> MasteryViewsOf(JobDefinition job, IReadOnlyList<JobProficiency> points) =>
+        MasterySkill.Mastered(points.Where(row => row.JobId == job.Id), content.GetJob)
+            .Select(mastered => content.GetSkill(mastered.SkillId))
+            .Select(skill => new JobSkillView(
+                skill.Id, skill.Name, skill.Type, skill.Timing, skill.Description, skill.Icon, 1, skill.MaxLevel,
+                SkillSummary.RowsOf(skill.LevelAt(1)), null, null, Mastery: true));
 
     private JobSkillView ToJobSkillView(Character character, SkillDefinition skill, int level, long skillPoints, SkillTeaching teaching)
     {
