@@ -1,6 +1,7 @@
 import type { BaseStats, CharacterStats, CharacterVo } from "./character"
 import {
   isEquipment,
+  ratingStats,
   type ItemCategory,
   type InventoryItem,
   type InventoryVo,
@@ -21,6 +22,7 @@ const bonusKeys = [
   "defense",
   "magicDefense",
   "maxHealthPoints",
+  ...ratingStats,
 ] as const satisfies readonly (keyof StatBonus)[]
 
 const combine = (left: StatBonus, right: StatBonus, sign: 1 | -1): StatBonus =>
@@ -43,10 +45,12 @@ const roundLikeServer = (value: number) => {
 const damageMaximum = (baseDamage: number, multiplier: number, equipmentAttack: number) =>
   multiplier <= 0 ? 0 : roundLikeServer(baseDamage * multiplier * (1 + equipmentAttack / 100))
 
-// 護甲只看裝備；命中、迴避＝有效敏捷；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
+// 護甲只看裝備；戰鬥值＝有效能力×ratingPerStat＋裝備（敏捷管命中、迴避、物理暴擊與暴擊抵抗，精神管其他四個）；
+// HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限
 const statsFrom = (
   { baseStats: base, baseMaxHealthPoints, baseMaxManaPoints }: StatsBase,
   { weights, physicalMultiplier, magicMultiplier }: JobDamage,
+  ratingPerStat: number,
   bonus: StatBonus,
 ): CharacterStats => {
   const effective: BaseStats = {
@@ -60,20 +64,22 @@ const statsFrom = (
     effective.intelligence * weights.intelligence +
     effective.agility * weights.agility +
     effective.spirit * weights.spirit
+  const agilityRating = effective.agility * ratingPerStat
+  const spiritRating = effective.spirit * ratingPerStat
   return {
     ...effective,
     physicalDamage: damageMaximum(baseDamage, physicalMultiplier, bonus.attack),
     magicDamage: damageMaximum(baseDamage, magicMultiplier, bonus.magicAttack),
     physicalArmor: bonus.defense,
     magicArmor: bonus.magicDefense,
-    hit: effective.agility,
-    evasion: effective.agility,
-    physicalCritical: 0,
-    magicCritical: 0,
-    physicalCriticalResistance: 0,
-    magicCriticalResistance: 0,
-    magicResistance: 0,
-    statusResistance: 0,
+    hit: agilityRating + bonus.hit,
+    evasion: agilityRating + bonus.evasion,
+    physicalCritical: agilityRating + bonus.physicalCritical,
+    magicCritical: spiritRating + bonus.magicCritical,
+    physicalCriticalResistance: agilityRating + bonus.physicalCriticalResistance,
+    magicCriticalResistance: spiritRating + bonus.magicCriticalResistance,
+    magicResistance: spiritRating + bonus.magicResistance,
+    statusResistance: spiritRating + bonus.statusResistance,
     maxHealthPoints: baseMaxHealthPoints + bonus.maxHealthPoints,
     maxManaPoints: baseMaxManaPoints,
   }
@@ -110,9 +116,10 @@ const previewBonus = (
 // preview 為 null 時是目前值；補給欄與非裝備不預覽
 export const statsWith = (
   base: StatsBase,
-  inventory: Pick<InventoryVo, "bonus" | "equipment" | "jobDamage">,
+  inventory: Pick<InventoryVo, "bonus" | "equipment" | "jobDamage" | "ratingPerStat">,
   preview: StatsPreview,
-): CharacterStats => statsFrom(base, inventory.jobDamage, previewBonus(inventory, preview))
+): CharacterStats =>
+  statsFrom(base, inventory.jobDamage, inventory.ratingPerStat, previewBonus(inventory, preview))
 
 export type StatChange = "up" | "down" | "same"
 

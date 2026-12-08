@@ -8,7 +8,7 @@ const zero = makeItem().refineBonus
 export const bonusOf = (values: Partial<StatBonus>): StatBonus => ({ ...zero, ...values })
 
 // 裸點力量 20、基礎上限 400／76 的戰士；stats 是背包回應 bonus（物理攻擊 8）照測試戰士的傷害設定算出來的同一組值：
-// 物理傷害 (20×1.2＋12×0.4)×1.08＝31.104 → 31，不打魔法；沒穿防具，護甲 0；命中、迴避＝敏捷
+// 物理傷害 (20×1.2＋12×0.4)×1.08＝31.104 → 31，不打魔法；沒穿防具，護甲 0；戰鬥值＝敏捷或精神×10
 export const fighter = makeCharacter({
   name: "收尾者",
   money: 128_400,
@@ -29,14 +29,14 @@ export const fighter = makeCharacter({
     magicDamage: 0,
     physicalArmor: 0,
     magicArmor: 0,
-    hit: 12,
-    evasion: 12,
-    physicalCritical: 0,
-    magicCritical: 0,
-    physicalCriticalResistance: 0,
-    magicCriticalResistance: 0,
-    magicResistance: 0,
-    statusResistance: 0,
+    hit: 120,
+    evasion: 120,
+    physicalCritical: 120,
+    magicCritical: 90,
+    physicalCriticalResistance: 120,
+    magicCriticalResistance: 90,
+    magicResistance: 90,
+    statusResistance: 90,
     maxHealthPoints: 400,
     maxManaPoints: 76,
   },

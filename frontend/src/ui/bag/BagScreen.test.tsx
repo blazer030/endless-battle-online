@@ -266,8 +266,8 @@ test("StatsPanel_ShowsTheCharacterStats", async () => {
     ["智力", "9"],
     ["敏捷", "12"],
     ["精神", "9"],
-    ["命中", "12"],
-    ["迴避", "12"],
+    ["命中", "120"],
+    ["迴避", "120"],
     ["HP", "400"],
     ["SP", "76"],
   ]
@@ -662,7 +662,7 @@ test("StatsPreview_SwapIntoTheSlot", async () => {
   expect(tableValue("傷害", "物理")).toHaveTextContent(/^▲35$/)
   expect(tableValue("傷害", "物理")).toHaveAttribute("data-change", "up")
   expect(tableValue("護甲", "物理")).toHaveTextContent(/^0$/)
-  expect(statValue("命中")).toHaveTextContent(/^12$/)
+  expect(statValue("命中")).toHaveTextContent(/^120$/)
 })
 
 test("StatsPreview_UnequipTheWornItem", async () => {

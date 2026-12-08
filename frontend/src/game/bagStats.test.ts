@@ -41,7 +41,7 @@ const wornHelm = makeItem({
   inventoryId: 2,
   name: "頭盔",
   category: "Head",
-  bonus: bonusOf({ defense: 6 }),
+  bonus: bonusOf({ defense: 6, statusResistance: 15 }),
 })
 const supply = makeItem({
   inventoryId: 3,
@@ -51,7 +51,13 @@ const supply = makeItem({
 })
 
 // 後端 bonus：裝備本體＋精鍊＋魔石合計，補給欄不計
-const wornBonus = bonusOf({ attack: 10, defense: 6, maxHealthPoints: 100, spirit: 1 })
+const wornBonus = bonusOf({
+  attack: 10,
+  defense: 6,
+  maxHealthPoints: 100,
+  spirit: 1,
+  statusResistance: 15,
+})
 const inventory = makeInventory([], {
   bonus: wornBonus,
   jobDamage: warriorDamage,
@@ -63,7 +69,8 @@ const inventory = makeInventory([], {
 })
 
 // 同一組資料的角色回應：力量 20、智力 9、敏捷 12、精神 8+1；物理傷害＝(20×1.2＋12×0.4)×(1＋10÷100)＝31.68 → 32，魔法加乘 0 是 0；
-// 護甲只看裝備，命中、迴避＝有效敏捷，HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
+// 護甲只看裝備；戰鬥值＝有效能力×10＋裝備：敏捷 12 → 120、精神 9 → 90、異常狀態抵抗再加頭盔 15；
+// HP 上限＝基礎 412＋魔石 100，SP 上限＝基礎 97
 const serverStats: CharacterStats = {
   strength: 20,
   intelligence: 9,
@@ -73,14 +80,14 @@ const serverStats: CharacterStats = {
   magicDamage: 0,
   physicalArmor: 6,
   magicArmor: 0,
-  hit: 12,
-  evasion: 12,
-  physicalCritical: 0,
-  magicCritical: 0,
-  physicalCriticalResistance: 0,
-  magicCriticalResistance: 0,
-  magicResistance: 0,
-  statusResistance: 0,
+  hit: 120,
+  evasion: 120,
+  physicalCritical: 120,
+  magicCritical: 90,
+  physicalCriticalResistance: 120,
+  magicCriticalResistance: 90,
+  magicResistance: 90,
+  statusResistance: 105,
   maxHealthPoints: 412 + 100,
   maxManaPoints: 97,
 }
@@ -152,6 +159,36 @@ describe("statsWith", () => {
     expect(statChanges(current, preview)).toMatchObject({
       physicalArmor: "up",
       maxHealthPoints: "up",
+    })
+  })
+
+  // 規格 Example「rating preview」：敏捷、精神 10，沒穿裝備，戒指敏捷 +2、異常狀態抵抗 +25
+  test("BagStats_RatingPreview", () => {
+    const character = {
+      baseStats: { strength: 10, intelligence: 10, agility: 10, spirit: 10 },
+      baseMaxHealthPoints: 300,
+      baseMaxManaPoints: 80,
+    }
+    const bare = makeInventory([], { bonus: zero, equipment: [], jobDamage: warriorDamage })
+    const ring = makeItem({
+      inventoryId: 8,
+      category: "Accessory",
+      bonus: bonusOf({ agility: 2, statusResistance: 25 }),
+    })
+
+    const current = statsWith(character, bare, null)
+    const preview = statsWith(character, bare, { equip: ring })
+
+    expect(current).toMatchObject({ hit: 100, statusResistance: 100, magicResistance: 100 })
+    expect(preview).toMatchObject({
+      hit: 120,
+      evasion: 120,
+      physicalCritical: 120,
+      physicalCriticalResistance: 120,
+      statusResistance: 125,
+      magicCritical: 100,
+      magicCriticalResistance: 100,
+      magicResistance: 100,
     })
   })
 
