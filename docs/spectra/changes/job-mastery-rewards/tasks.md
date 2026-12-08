@@ -27,7 +27,7 @@
 ## 5. 後台與試算表
 
 - [x] 5.1 [after: 1.3] 後台職業表單（規格 admin-console「The job form edits level bonuses and the mastery skill」兩個情境）：五列等級獎勵（Lv 1～Lv 5，目標、種類、數值，標籤沿用職業補正輸入的）、奧義技能下拉（含空選項）；API 拒絕時錯誤顯示在對應欄位。vitest `JobForm_SavesLevelBonuses`、`JobForm_ClearsTheMasterySkill`。
-- [ ] 5.2 [after: 1.2] `tools/content-sheet`：`proficiencyLevelBonuses`、`masterySkillId` 匯出再匯入後 `jobs.json` 逐字不變，新增的奧義技能在技能工作表來回也不變；vitest 一條涵蓋這兩個欄位，並實際執行 `pnpm cli export` 再 `pnpm cli import` 後 `git diff backend/content` 沒有差異。
+- [x] 5.2 [after: 1.2] `tools/content-sheet`：`proficiencyLevelBonuses`、`masterySkillId` 匯出再匯入後 `jobs.json` 逐字不變，新增的奧義技能在技能工作表來回也不變；vitest 一條涵蓋這兩個欄位，並實際執行 `pnpm cli export` 再 `pnpm cli import` 後 `git diff backend/content` 沒有差異。
 
 ## 6. 遊戲畫面（Design Source：EBO 新比例畫面 v135，數值表 `.spectra/design-cache/job-mastery-rewards/design-job-mastery-rewards-v135.md`；色碼一律換成 `theme.css` 變數；樣式不寫測試，文字與資料對應寫測試）
 
