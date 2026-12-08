@@ -34,7 +34,7 @@
 - [x] 7.3 [after: 7.2] 職業清單每列（規格 character-screen「Job list」）：`熟練 Lv N`（固定寬 42）接一條進度條、沒有數字；鎖住的列標籤一律 `條件未達`，小籤是前兩個沒達成的條件（熟練度條件寫 `<職業名> Lv <需要的等級>`，再來才是能力名稱）。測試對應情境「Locked Class II job」「Two unmet proficiency requirements」「A row at level 5」與例子表四列；兩個條件的職業用測試資料（正式內容沒有）。
 - [x] 7.4 [after: 7.3] 職業詳情（規格 character-screen「Job detail」）：資訊框的熟練度同登記卡的呈現；`轉職條件` 每項一列 `<職業名>熟練度 Lv N`＋右邊 `目前 Lv N`（5 級寫 `目前 Lv Max`），沒有角色等級那列；`還有 N 項條件未達成` 的 N 照新條件算。測試對應情境「Locked advanced job」「A met requirement at level 5」「Two requirements, one met」「Detail proficiency at level 5」。
 - [x] 7.5 [after: 7.4] 轉職被拒的文字（規格 character-screen「Job change from the job detail」情境「Server rejection」）：`PROFICIENCY_LEVEL_TOO_LOW:<jobId>` 顯示 `<職業名>熟練度未達 Lv <等級>`（從目標職業的 `proficiencyRequirements` 找），找不到對應職業時照沒有已知原因處理（`連線失敗`）；`LEVEL_TOO_LOW`、`PARENT_PROFICIENCY_TOO_LOW` 的文字拿掉。完成時角色頁不再讀 `unlockLevel`、`proficiencyRequired`、`levelMet`、`parentProficiencyMet`、`proficiencyPercent`，`frontend/src/game/skills.ts` 的 `FullProficiency` 與 `proficiencyPercent` 沒有使用者（有就一併移除）；建角介紹冊的職業資料（`jobBook.ts`）改帶 `proficiencyRequirements`、不再帶舊欄位。
-- [ ] 7.6 [after: 7.5] 實機確認（用瀏覽器預覽，舞台高 624 與 780）：登記卡的字與條都有出來（設計稿曾遇到立繪陰影讓 Chrome 漏畫登記卡上半的字）、清單各列條的起點對齊、Lv Max 的條與字是金色、兩種高度沒有整頁捲動。回報截圖位置；需要練滿的資料時用本機測試帳號調整熟練度點數。
+- [x] 7.6 [after: 7.5] 實機確認（用瀏覽器預覽，舞台高 624 與 780）：登記卡的字與條都有出來（設計稿曾遇到立繪陰影讓 Chrome 漏畫登記卡上半的字）、清單各列條的起點對齊、Lv Max 的條與字是金色、兩種高度沒有整頁捲動。回報截圖位置；需要練滿的資料時用本機測試帳號調整熟練度點數。
 
 ## 8. 移除舊欄位（contract）
 

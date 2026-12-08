@@ -391,14 +391,15 @@
   color: var(--job-proficiency-text);
 }
 
-/* Lv 的寬度固定，每列的條從同一個位置開始 */
 .job-row__level {
   flex: none;
-  width: 42px;
   white-space: nowrap;
 }
 
+/* Lv 字的寬度固定（Lv Max 也放得下），每列的條從同一個位置開始 */
 .job-row__level b {
+  display: inline-block;
+  width: 42px;
   font-family: var(--font-number);
   font-weight: 700;
   font-size: 12px;
