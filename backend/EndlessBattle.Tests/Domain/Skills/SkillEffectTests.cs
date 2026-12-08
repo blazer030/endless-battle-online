@@ -318,7 +318,8 @@ public class SkillEffectTests
         var lowered = AlwaysOn(Player(), Change(SkillStat.Agility, amount: -200, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
         var floored = AlwaysOn(Player(), Change(SkillStat.Spirit, amount: -4900, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
 
-        Assert.Equal((50, 1), (lowered.Agility, floored.Spirit));
+        // 減到負數時當 0，不再當 1
+        Assert.Equal((50, 0), (lowered.Agility, floored.Spirit));
     }
 
     [Fact]

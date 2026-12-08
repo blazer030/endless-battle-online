@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Battle;
@@ -124,6 +125,25 @@ public class RoundResolverTests
             new BattleModifiers(BonusDamage: 100), anyBonusKinds: [AttackKind.Physical, AttackKind.Magic]);
 
         Assert.Equal(160, result.Damage);
+    }
+
+    // 規格 Scenario「A stat of 0 stays 0」：敏捷、精神 0 的怪物八個值與精神值都是 0；
+    // 敏捷 10 的角色打它暴擊率 35%（擲 0.34 暴擊），它打角色 5%（擲 0.06 不暴擊）
+    [Fact]
+    public void Strike_AgainstAMonsterWithZeroStats_KeepsItsRatingsAtZero()
+    {
+        var herald = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 50, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, JobExperience: 1, Meet: 0));
+        var character = Fighter(physical: new DamageRange(100, 100));
+
+        var characterStrike = RoundResolver.Strike(character, herald, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.34));
+        var monsterStrike = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.06, 0.0));
+
+        Assert.Equal(
+            (0, 0, 0, 0, 0, 0, 0, 0, 0),
+            (herald.Hit, herald.Evasion, herald.PhysicalCritical, herald.MagicCritical, herald.PhysicalCriticalResistance, herald.MagicCriticalResistance,
+                herald.MagicResistance, herald.StatusResistance, herald.SpiritRating));
+        Assert.True(Assert.Single(characterStrike.Parts).Critical);
+        Assert.False(Assert.Single(monsterStrike.Parts).Critical);
     }
 
     // 規格 Example「initiative table」：敏捷 200 對 100 → 80%；100 對 400 → 5.9%（擲 v×100 < 機率 → 玩家先）

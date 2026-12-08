@@ -195,15 +195,25 @@ public class CombatFormulasTests
         Assert.Equal(100, CombatFormulas.ResistMagic(200));
     }
 
-    // 怪物的敏捷、精神可能是 0：比例裡當 1，不會除以 0
+    // 規格 Scenario「Two zeros do not divide by zero」：雙方都是 0 時當成雙方都是 1
     [Fact]
-    public void RatioStats_BelowOneCountAsOne()
+    public void Ratios_OfTwoZeros_CountBothAsOne()
     {
-        Assert.Equal(CombatFormulas.CriticalChance(1, 1, 0), CombatFormulas.CriticalChance(0, 0, 0));
-        Assert.Equal(CombatFormulas.InitiativeChance(100, 1), CombatFormulas.InitiativeChance(100, 0));
-        Assert.Equal(CombatFormulas.EscapeChance(1, 1, 0), CombatFormulas.EscapeChance(0, 0, 0));
-        Assert.Equal(CombatFormulas.StatusResistance(1, 1), CombatFormulas.StatusResistance(0, 0));
-        Assert.Equal(CombatFormulas.MagicResistanceChance(1, 1), CombatFormulas.MagicResistanceChance(0, 0));
+        Assert.Equal(20, CombatFormulas.CriticalChance(0, 0, 0));
+        Assert.Equal(30, CombatFormulas.StatusResistance(0, 0));
+        Assert.Equal(50, CombatFormulas.InitiativeChance(0, 0));
+        Assert.Equal(50, CombatFormulas.EscapeChance(0, 0, 0));
+        Assert.Equal(20, CombatFormulas.MagicResistanceChance(0, 0));
+        Assert.Equal(CombatFormulas.HitChance(1, 1, 0), CombatFormulas.HitChance(0, 0, 0));
+    }
+
+    // 只有一方是 0 時照算，不再把 0 當 1
+    [Fact]
+    public void Ratios_WithOneZero_KeepTheZero()
+    {
+        Assert.Equal(35, CombatFormulas.CriticalChance(100, 0, 0));
+        Assert.Equal(5, CombatFormulas.CriticalChance(0, 100, 0));
+        Assert.Equal(CombatFormulas.MinimumHitChance, CombatFormulas.HitChance(0, 100, 0));
     }
 
     [Fact]

@@ -83,14 +83,13 @@ public static class CombatFormulas
         return Math.Max(1, Round(damage * (1 - reduction)));
     }
 
-    // 由能力算出來的值＝能力×係數；能力小於 1 先當 1，讓比例跟只比能力時一樣
-    public static int RatingOf(int stat) => AtLeastOne(stat) * RatingPerStat;
+    // 由能力算出來的值＝能力×係數；能力 0 就是值 0
+    public static int RatingOf(int stat) => stat * RatingPerStat;
 
     // 命中率（%）＝命中值×125÷（命中值＋迴避值×0.3）＋技能百分點，夾在 20～100；只用在物理那一份
     public static double HitChance(int hitRating, int evasionRating, double skillPoints)
     {
-        double hit = AtLeastOne(hitRating);
-        double evasion = AtLeastOne(evasionRating);
+        var (hit, evasion) = BothZeroAsOne(hitRating, evasionRating);
         var chance = hit * HitScale / (hit + evasion * EvasionWeight) + skillPoints;
         return Math.Clamp(chance, MinimumHitChance, MaximumHitChance);
     }
@@ -105,8 +104,9 @@ public static class CombatFormulas
     // 玩家先攻率（%）＝玩家敏捷²÷（玩家敏捷²＋怪物敏捷²），夾在 5～95
     public static double InitiativeChance(int playerAgility, int monsterAgility)
     {
-        var player = Math.Pow(AtLeastOne(playerAgility), 2);
-        var monster = Math.Pow(AtLeastOne(monsterAgility), 2);
+        var (playerValue, monsterValue) = BothZeroAsOne(playerAgility, monsterAgility);
+        var player = Math.Pow(playerValue, 2);
+        var monster = Math.Pow(monsterValue, 2);
         return Math.Clamp(player / (player + monster) * 100, MinimumInitiativeChance, MaximumInitiativeChance);
     }
 
@@ -145,13 +145,14 @@ public static class CombatFormulas
     // 下限＝上限×穩定度
     public static DamageRange Range(int maximum, int stability) => new(Round(maximum * stability / 100.0), maximum);
 
-    // 比例裡的值小於 1 時當 1（怪物的敏捷、精神可能是 0）
-    private static int AtLeastOne(int value) => Math.Max(1, value);
+    // 只防除以零：雙方都是 0 時當成雙方都是 1，其餘照原值比
+    private static (double Own, double Opponent) BothZeroAsOne(int own, int opponent) =>
+        own == 0 && opponent == 0 ? (1, 1) : (own, opponent);
 
     private static double Ratio(int own, int opponent)
     {
-        double ownValue = AtLeastOne(own);
-        return ownValue / (ownValue + AtLeastOne(opponent));
+        var (ownValue, opponentValue) = BothZeroAsOne(own, opponent);
+        return ownValue / (ownValue + opponentValue);
     }
 
     // 先收掉浮點誤差（例如 0.1×170＝17.000000000000004）再四捨五入
