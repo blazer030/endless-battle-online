@@ -336,7 +336,7 @@ tests:
 ---
 ### Requirement: Equipment pages
 
-The refine and socket pages SHALL list the equipment worn first and then the equipment in the bag, in bag order, as cells. The bookmarks SHALL be "全部" followed by the equipment categories in the order 武器, 頭部, 身體, 手部, 腳部, 飾品; the refine page SHALL NOT have "飾品" and SHALL NOT list accessories, because their refine maximum is 0. A worn item SHALL carry the "裝" badge and a refined item its "+N". On the refine page an item at its refine maximum SHALL be dimmed and tagged "上限". On the socket page each item SHALL be tagged "stones/holes", or "無孔" and dimmed when it has no hole; a dimmed item SHALL still open its card.
+The refine and socket pages SHALL list equipment as cells in two sections, each under a small heading: `裝備中` with the equipment worn, then `背包` with the equipment in the bag, in bag order. A section with nothing to list, also after a bookmark filters it, SHALL be left out together with its heading; when both are empty the page SHALL show one line, `沒有可精鍊的裝備。` on the refine page and `沒有可鑲嵌的裝備。` on the socket page. The bookmarks SHALL be "全部" followed by the equipment categories in the order 武器, 頭部, 身體, 手部, 腳部, 飾品; the refine page SHALL NOT have "飾品" and SHALL NOT list accessories, because their refine maximum is 0. A cell SHALL NOT carry any mark for being worn; a refined item SHALL carry its "+N". A worn item that is inactive (`active` false in the inventory) SHALL have its whole cell covered by the inactive red, with its tags drawn above the red, and SHALL still open its card and be refined or socketed like any other item. On the refine page an item at its refine maximum SHALL be dimmed and tagged "上限". On the socket page each item SHALL be tagged "stones/holes", or "無孔" and dimmed when it has no hole; a dimmed item SHALL still open its card.
 
 #### Scenario: Refine page leaves out accessories
 
@@ -346,88 +346,185 @@ The refine and socket pages SHALL list the equipment worn first and then the equ
 #### Scenario: Socket page tags holes
 
 - **WHEN** the player opens the socket ledger with a worn staff that has 1 stone in 3 holes and a ring with no hole
-- **THEN** the staff carries "裝" and "1/3", and the ring is dimmed with "無孔"
+- **THEN** the staff is under `裝備中` with "1/3" and no other mark, and the ring is dimmed with "無孔"
+
+#### Scenario: Only the worn section
+
+- **GIVEN** a player wearing a helmet with no other head item in the bag
+- **WHEN** the player selects the 頭部 bookmark on the refine page
+- **THEN** only `裝備中` and the helmet are shown, with no `背包` heading
+
+#### Scenario: Only the bag section
+
+- **GIVEN** a player wearing nothing with one sword in the bag
+- **WHEN** the player opens the refine ledger
+- **THEN** only `背包` and the sword are shown, with no `裝備中` heading
+
+#### Scenario: Nothing to refine
+
+- **GIVEN** a player with no equipment worn or in the bag
+- **WHEN** the player opens the refine ledger
+- **THEN** the page shows `沒有可精鍊的裝備。` and no heading
+
+#### Scenario: Inactive worn item
+
+- **GIVEN** worn boots that are inactive
+- **WHEN** the player opens the refine ledger
+- **THEN** the boots' cell under `裝備中` is covered in red and pressing it opens the refine card
 
 
 <!-- @trace
-source: forge-screen
-updated: 2026-12-04
+source: job-bonuses
+updated: 2026-12-08
 code:
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - docs/art/README.md
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/game/forgeRecipes.ts
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/game/forgeCards.ts
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/ui/ForgeScreen.css
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Application/Inventory/HealthPointsCap.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Domain/Items/Buffs.cs
+  - frontend/src/game/jobPages.ts
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
   - frontend/src/ui/theme.css
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/api/forgeData.ts
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/api/client.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/refreshSignals.ts
-  - frontend/src/assets/forge/workshop.webp
   - frontend/src/game/forgeScreen.ts
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Application/Honour/HonourService.cs
+  - frontend/src/ui/character/JobDetail.tsx
+  - backend/EndlessBattle.Domain/Equipment/EquipmentRules.cs
+  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
   - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/ForgeScreen.tsx
-  - frontend/src/ui/ForgePage.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/forgeLedgerBook.ts
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - frontend/src/game/honour.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/bag/BagScreen.css
+  - admin/src/content/jobs/JobVo.ts
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/content/jobs/jobBonuses.ts
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - backend/EndlessBattle.Domain/Characters/JobBonusRules.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/ui/create/JobBook.tsx
   - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/game/forge.ts
-  - frontend/src/ui/bag/categoryIcons.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Domain/VitalsTests.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/character/JobPages.css
+  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - frontend/src/api/publicData.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - backend/EndlessBattle.Domain/Characters/Vitals.cs
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Domain/Content/JobBonus.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
   - frontend/src/api/schema.ts
-  - frontend/src/assets/forge/smith.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
+  - backend/EndlessBattle.Domain/Forge/Socket.cs
+  - frontend/src/game/jobBonus.ts
   - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/game/forgeResults.ts
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/game/character.ts
+  - admin/src/content/jobs/testData.ts
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/bagStats.ts
+  - frontend/src/game/shop.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobBonusCheck.cs
+  - frontend/src/ui/bag/testing.ts
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
+  - frontend/src/game/skillOverview.ts
+  - admin/src/content/jobs/JobListPage.tsx
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Domain/Equipment/Loadout.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - frontend/src/game/equipmentActivity.ts
+  - frontend/src/game/equipmentStats.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/game/inactiveConfirm.ts
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/game/jobBook.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - admin/src/api/schema.ts
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/BuffsTests.cs
+  - frontend/src/ui/forge/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentActivityTests.cs
 tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/forge.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/refreshSignals.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/bagStats.test.ts
   - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/ForgeScreen.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/game/characterScreen.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/game/jobBonus.test.ts
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/equipmentActivity.test.ts
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
 -->
 
 ---

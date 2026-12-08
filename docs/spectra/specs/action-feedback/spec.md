@@ -535,3 +535,208 @@ code:
 tests:
   - frontend/src/game/missions.test.ts
 -->
+
+---
+### Requirement: Confirmation before equipment becomes inactive
+
+Unequipping an item, equipping an item and changing job SHALL first ask the player when the action would make equipment newly inactive, with one shared confirmation popup. An equipped item is newly inactive when it is active before the action, would be inactive after it, and would still be equipped after it; the item being unequipped or replaced is never in the list. The list SHALL be computed in `src/game` with the rules of the `job-bonuses` capability, from the inventory's equipment and the job bonuses that apply after the action (the target job's `bonuses` for a job change). When the list is empty the action SHALL be carried out directly, without the popup.
+
+The popup SHALL use formal paper A with the red seal "！", a question of two centred lines, the list, and two buttons. The list SHALL have one row per newly inactive item in the order 武器, 頭部, 身體, 手部, 腳部, 飾品, each with the item's picture covered by the inactive red, its name with ` +N` when refined, and its slot name. The left button SHALL be "取消" in the light colour and the right button SHALL carry the action's name in red.
+
+| Action | First line | Second line | Right button |
+| --- | --- | --- | --- |
+| unequip | 卸下後以下裝備會失效 | 還要卸下嗎？ | 卸下 |
+| equip | 換上後以下裝備會失效 | 還要裝備嗎？ | 裝備 |
+| job change | 轉職後以下裝備會失效 | 還要轉職成<job name>嗎？ | 轉職 |
+
+Pressing "取消" or outside the popup SHALL close it and do nothing else, leaving the screen as it was. Pressing the right button SHALL close the popup and carry out the action exactly as when no confirmation is needed; no further popup or notice about inactive equipment SHALL follow the action. Equipment that becomes active again SHALL NOT be announced.
+
+#### Scenario: Unequipping asks first
+
+- **GIVEN** a character with own agility 48 wearing an active ring with agility 5 and active boots that require agility 50
+- **WHEN** the player presses "卸下" on the ring
+- **THEN** no request is sent, and the popup reads "卸下後以下裝備會失效", "還要卸下嗎？", lists the boots with 腳部, and offers "取消" and "卸下"
+
+#### Scenario: Cancel does nothing
+
+- **GIVEN** the popup opened by pressing "卸下" on the ring
+- **WHEN** the player presses "取消"
+- **THEN** the popup closes, no request is sent, and the ring's details card is still open
+
+#### Scenario: Confirm carries out the action once
+
+- **GIVEN** the popup opened by pressing "卸下" on the ring
+- **WHEN** the player presses the popup's "卸下" and the request succeeds
+- **THEN** the ring is unequipped, the notice reads "已卸下 {name}", and no other popup appears
+
+#### Scenario: No newly inactive equipment, no question
+
+- **GIVEN** a character whose equipment all stays active without the helmet
+- **WHEN** the player presses "卸下" on the helmet
+- **THEN** the request is sent without a popup
+
+#### Scenario: Already inactive equipment is not listed
+
+- **GIVEN** boots that are already inactive and a helmet whose removal changes no other item
+- **WHEN** the player presses "卸下" on the helmet
+- **THEN** the request is sent without a popup
+
+##### Example: a chain is listed in doll order
+
+- **GIVEN** a character with own strength 28 and agility 48 as a job with no bonuses, wearing gloves (strength 3, no requirement), a ring (agility 5, requires strength 30) and boots (requires agility 50)
+- **WHEN** the player presses "轉職" for a job named 術士 whose bonuses are strength −10%
+- **THEN** the popup's second line is "還要轉職成術士嗎？" and the list is the boots (腳部) and then the ring (飾品)
+
+<!-- @trace
+source: job-bonuses
+updated: 2026-12-08
+code:
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Application/Inventory/HealthPointsCap.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Domain/Items/Buffs.cs
+  - frontend/src/game/jobPages.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/api/inventoryData.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/forgeScreen.ts
+  - frontend/src/game/bagText.ts
+  - backend/EndlessBattle.Application/Honour/HonourService.cs
+  - frontend/src/ui/character/JobDetail.tsx
+  - backend/EndlessBattle.Domain/Equipment/EquipmentRules.cs
+  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - frontend/src/game/honour.ts
+  - frontend/src/ui/shop/testing.ts
+  - frontend/src/ui/bag/BagScreen.css
+  - admin/src/content/jobs/JobVo.ts
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/content/jobs/jobBonuses.ts
+  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
+  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/ui/forge/EquipmentLedger.tsx
+  - backend/EndlessBattle.Domain/Characters/JobBonusRules.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/ui/forge/ForgePage.css
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Domain/VitalsTests.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/character/JobPages.css
+  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - frontend/src/api/publicData.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Forge/ForgeService.cs
+  - backend/EndlessBattle.Domain/Characters/Vitals.cs
+  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/RestRulesTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Domain/Content/JobBonus.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Forge/Socket.cs
+  - frontend/src/game/jobBonus.ts
+  - frontend/src/game/inventory.ts
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/game/character.ts
+  - admin/src/content/jobs/testData.ts
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/bagStats.ts
+  - frontend/src/game/shop.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobBonusCheck.cs
+  - frontend/src/ui/bag/testing.ts
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
+  - frontend/src/game/skillOverview.ts
+  - admin/src/content/jobs/JobListPage.tsx
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Domain/Equipment/Loadout.cs
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - frontend/src/game/equipmentActivity.ts
+  - frontend/src/game/equipmentStats.ts
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - frontend/src/game/inactiveConfirm.ts
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/game/jobBook.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - admin/src/api/schema.ts
+  - frontend/src/ui/bag/ItemDetails.tsx
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/BuffsTests.cs
+  - frontend/src/ui/forge/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/shop/PurchaseCard.tsx
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentActivityTests.cs
+tests:
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/game/shop.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/forgeRecipes.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/game/characterScreen.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/game/jobBonus.test.ts
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
+  - frontend/src/ui/shop/ShopPurchase.test.tsx
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/forge/ForgeLedger.test.tsx
+  - frontend/src/game/equipmentActivity.test.ts
+  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+-->
