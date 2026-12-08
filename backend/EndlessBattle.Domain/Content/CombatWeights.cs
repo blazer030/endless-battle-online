@@ -1,9 +1,14 @@
+using EndlessBattle.Domain.Characters;
+
 namespace EndlessBattle.Domain.Content;
 
 // 四項能力各自的權重；沒寫的能力是 0
 public sealed record StatWeights(double Strength, double Intelligence, double Agility, double Spirit)
 {
     public static readonly StatWeights None = new(0, 0, 0, 0);
+
+    // 四項能力各乘權重的和（還沒四捨五入）
+    public double Of(BaseStats stats) => stats.Strength * Strength + stats.Intelligence * Intelligence + stats.Agility * Agility + stats.Spirit * Spirit;
 }
 
 // 職業的戰鬥能力權重（規格 combat-stat-weights）：八個戰鬥值與兩種護甲各一組

@@ -36,6 +36,17 @@ public class CombatantStateTests
         Assert.Equal(0, state.ArmorPenetration);
     }
 
+    // 規格 combat-stat-weights「Base armor comes from weighted stats」：怪物沒有基本護甲，護甲就是內容值
+    [Fact]
+    public void Monster_HasNoBaseArmor()
+    {
+        var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 0, Attack: 10, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 60, Spirit: 80, Element: 0, JobExperience: 1, Meet: 0, Strength: 300, Intelligence: 300);
+
+        var state = CombatantState.From(monster);
+
+        Assert.Equal((5, 12), (state.PhysicalArmor, state.MagicArmor));
+    }
+
     [Fact]
     public void Monster_UsesItsOptionalCombatFields()
     {

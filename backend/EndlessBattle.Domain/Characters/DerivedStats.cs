@@ -19,7 +19,7 @@ public sealed record DerivedStats(
     public static DerivedStats From(Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses) =>
         From(character, job, levelBonuses, EquipmentBonus.Zero);
 
-    // 順序：能力（裸點＋裝備，再套職業補正）→ 傷害與戰鬥值用補正後的能力算（戰鬥值乘現職的權重）→ 戰鬥值加上裝備加成後再套補正 → 護甲＝裝備護甲再套補正；
+    // 順序：能力（裸點＋裝備，再套職業補正）→ 傷害與戰鬥值用補正後的能力算（戰鬥值乘現職的權重）→ 戰鬥值加上裝備加成後再套補正 → 護甲＝基本護甲（能力乘現職護甲權重）＋裝備護甲，再套補正；
     // 穿甲只看裝備；HP 上限＝基礎上限＋裝備，SP 上限＝基礎上限，都不受職業補正影響
     // levelBonuses：角色在所有職業已達到的等級獎勵，跟現職補正一起套
     public static DerivedStats From(Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, EquipmentBonus equipment)
@@ -31,13 +31,16 @@ public sealed record DerivedStats(
             Stats: total,
             PhysicalDamage: damage.Physical,
             MagicDamage: damage.Magic,
-            PhysicalArmor: JobBonusRules.Apply(bonus.Defense, JobBonusTarget.PhysicalArmor, job.Bonuses, levelBonuses),
-            MagicArmor: JobBonusRules.Apply(bonus.MagicDefense, JobBonusTarget.MagicArmor, job.Bonuses, levelBonuses),
+            PhysicalArmor: JobBonusRules.Apply(BaseArmorOf(total, job.CombatWeights.PhysicalArmor) + bonus.Defense, JobBonusTarget.PhysicalArmor, job.Bonuses, levelBonuses),
+            MagicArmor: JobBonusRules.Apply(BaseArmorOf(total, job.CombatWeights.MagicArmor) + bonus.MagicDefense, JobBonusTarget.MagicArmor, job.Bonuses, levelBonuses),
             Ratings: JobBonusRules.Ratings(BattleRatings.FromStats(total, job.CombatWeights) + bonus.Ratings, job.Bonuses, levelBonuses),
             ArmorPenetration: bonus.ArmorPenetration,
             MaxHealthPoints: MaxHealthPointsOf(character, equipment),
             MaxManaPoints: character.BaseMaxManaPoints);
     }
+
+    // 基本護甲＝補正後的能力乘現職的護甲權重，整個和四捨五入一次
+    public static int BaseArmorOf(BaseStats stats, StatWeights armorWeights) => RoundLikePhp(armorWeights.Of(stats));
 
     public static int MaxHealthPointsOf(Character character, EquipmentBonus equipment) =>
         character.BaseMaxHealthPoints + equipment.Total.MaxHealthPoints;

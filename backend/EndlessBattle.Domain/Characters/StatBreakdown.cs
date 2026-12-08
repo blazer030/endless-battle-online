@@ -34,8 +34,8 @@ public sealed record StatBreakdown(IReadOnlyList<StatBreakdownValue> Values, Dam
 
         StatBreakdownValue[] armor =
         [
-            ToValue(JobBonusTarget.PhysicalArmor, null, 0, bonus.Defense, job, levelBonuses),
-            ToValue(JobBonusTarget.MagicArmor, null, 0, bonus.MagicDefense, job, levelBonuses),
+            ToValue(JobBonusTarget.PhysicalArmor, null, DerivedStats.BaseArmorOf(adjusted, job.CombatWeights.PhysicalArmor), bonus.Defense, job, levelBonuses),
+            ToValue(JobBonusTarget.MagicArmor, null, DerivedStats.BaseArmorOf(adjusted, job.CombatWeights.MagicArmor), bonus.MagicDefense, job, levelBonuses),
         ];
 
         var damage = CombatFormulas.Damage(adjusted, job.Damage, bonus.Attack, bonus.MagicAttack);
@@ -58,7 +58,7 @@ public sealed record StatBreakdown(IReadOnlyList<StatBreakdownValue> Values, Dam
         range is null ? null : new DamageBreakdown(damage.Terms, damage.Base, multiplier, equipmentAttack, range.Maximum, stability, range.Minimum);
 }
 
-// Base：能力是自己的點數、戰鬥值是調整後的敏捷或精神（預設權重）、護甲是 0；FromStat 只有戰鬥值有；
+// Base：能力是自己的點數、戰鬥值是調整後的能力乘現職權重、護甲是基本護甲；FromStat 只有戰鬥值有；
 // Subtotal 是 Base＋Equipment＋兩種固定值；Value 是最後的值；Floored 是算出來低於 0、Value 當成 0（護甲不會）
 public sealed record StatBreakdownValue(
     JobBonusTarget Target,

@@ -654,7 +654,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
     }
 
     // 規格 Scenario「Swapping away the item that carried a requirement」：敏捷 48＋疾風戒指 5 讓疾行靴（敏捷 50、物理護甲 20）有效；
-    // 換上沒有敏捷的生命護符成功，靴子變失效，物理護甲從 20 變 0
+    // 換上沒有敏捷的生命護符成功，靴子變失效，物理護甲從 22（基本護甲 2＋靴子 20）變 2
     [Fact]
     public async Task Equip_SwapAwayTheRingThatCarriedTheBoots()
     {
@@ -672,7 +672,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var after = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal((20, 0), (before.GetProperty("stats").GetProperty("physicalArmor").GetInt32(), after.GetProperty("stats").GetProperty("physicalArmor").GetInt32()));
+        Assert.Equal((22, 2), (before.GetProperty("stats").GetProperty("physicalArmor").GetInt32(), after.GetProperty("stats").GetProperty("physicalArmor").GetInt32()));
     }
 
     // 規格 Example「the check ignores the replaced item」：力量 46 穿著力量 +5 的劍，換需求力量 50 的巨劍被拒，因為舊劍會離開欄位

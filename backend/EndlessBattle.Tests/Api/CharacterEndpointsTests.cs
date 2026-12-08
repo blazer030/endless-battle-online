@@ -106,7 +106,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
             me.GetProperty("stats").EnumerateObject().Select(stat => stat.Name));
     }
 
-    // 規格 Example「new 戰士」：22／0／0／0，八個戰鬥值都是 10
+    // 規格 Example「new 戰士」：22／0，基本護甲 3／1（力量 15 × 0.2、精神 10 × 0.1），八個戰鬥值都是 10
     [Fact]
     public async Task GetCharacter_NewWarriorHasTheNewBattleValues()
     {
@@ -117,7 +117,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
 
         Assert.Equal(
-            (22, 0, 0, 0),
+            (22, 0, 3, 1),
             (stats.GetProperty("physicalDamage").GetInt32(), stats.GetProperty("magicDamage").GetInt32(), stats.GetProperty("physicalArmor").GetInt32(),
                 stats.GetProperty("magicArmor").GetInt32()));
         Assert.All(
@@ -204,8 +204,9 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var stats = body.GetProperty("stats");
         Assert.Equal(22, stats.GetProperty("physicalDamage").GetInt32());
         Assert.Equal(0, stats.GetProperty("magicDamage").GetInt32());
-        Assert.Equal(0, stats.GetProperty("physicalArmor").GetInt32());
-        Assert.Equal(0, stats.GetProperty("magicArmor").GetInt32());
+        // 沒穿裝備只有基本護甲：力量 15 × 0.2、精神 10 × 0.1
+        Assert.Equal(3, stats.GetProperty("physicalArmor").GetInt32());
+        Assert.Equal(1, stats.GetProperty("magicArmor").GetInt32());
         Assert.Equal(350, stats.GetProperty("maxHealthPoints").GetInt32());
         Assert.Equal(60, stats.GetProperty("maxManaPoints").GetInt32());
         Assert.Equal(350, body.GetProperty("baseMaxHealthPoints").GetInt32());
@@ -482,7 +483,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(("Strength", 50, 20, -10), (strength.GetProperty("target").GetString(), strength.GetProperty("equipment").GetInt32(),
             strength.GetProperty("proficiencyFlat").GetInt32(), strength.GetProperty("jobPercent").GetInt32()));
         var physicalArmor = values[12];
-        Assert.Equal((0, 4, 20, 2), (physicalArmor.GetProperty("base").GetInt32(), physicalArmor.GetProperty("equipment").GetInt32(),
+        Assert.Equal((31, 4, 20, 2), (physicalArmor.GetProperty("base").GetInt32(), physicalArmor.GetProperty("equipment").GetInt32(),
             physicalArmor.GetProperty("jobPercent").GetInt32(), physicalArmor.GetProperty("proficiencyPercent").GetInt32()));
         Assert.Equal(("agility", -3), (values[5].GetProperty("fromStat").GetString(), values[5].GetProperty("jobFlat").GetInt32()));
         Assert.Equal(JsonValueKind.Null, strength.GetProperty("fromStat").ValueKind);

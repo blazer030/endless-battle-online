@@ -45,13 +45,13 @@ public class BalanceTests
         };
     }
 
-    // 術士 HP 250 最低；沒穿裝備物理護甲、魔法護甲 0；敏捷、精神最低是不以它們為主能力的 10
+    // 術士 HP 250 最低；沒穿裝備只有能力換算的基本護甲，物理、魔法最低都是 1；敏捷、精神最低是不以它們為主能力的 10
     [Fact]
     public void Balance_ReferenceIsTheWeakestOfTheFirstTierStarts()
     {
         var reference = Reference();
 
-        Assert.Equal((250, 0, 0, 10, 10), (reference.MaxHealthPoints, reference.PhysicalArmor, reference.MagicArmor, reference.Agility, reference.Spirit));
+        Assert.Equal((250, 1, 1, 10, 10), (reference.MaxHealthPoints, reference.PhysicalArmor, reference.MagicArmor, reference.Agility, reference.Spirit));
     }
 
     [Fact]

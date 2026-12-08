@@ -23,16 +23,17 @@ public class DerivedStatsTests
         Strength = 2, Attack = 30, Defense = 25, MagicDefense = 6, MaxHealthPoints = 100,
     });
 
-    // 戰士：基礎傷害 42×1.2＋20×0.4＝58.4，上限 58.4×1.3＝76，下限 76×75%＝57；敏捷 20、精神 15 → 戰鬥值 20 與 15
+    // 戰士：基礎傷害 42×1.2＋20×0.4＝58.4，上限 58.4×1.3＝76，下限 76×75%＝57；敏捷 20、精神 15 → 戰鬥值 20 與 15；
+    // 物理護甲 42×0.2＝8.4＋25＝33，魔法護甲 15×0.1＝1.5 → 2＋6＝8
     [Fact]
     public void Derived_OfAnEquippedWarrior()
     {
-        var derived = DerivedStats.From(Sample, TestJobs.Warrior, [], SwordAndArmor);
+        var derived = DerivedStats.From(Sample, ArmoredWarrior, [], SwordAndArmor);
 
         Assert.Equal(
             new DerivedStats(
                 Stats: new BaseStats(42, 12, 20, 15),
-                PhysicalDamage: new DamageRange(57, 76), MagicDamage: null, PhysicalArmor: 25, MagicArmor: 6,
+                PhysicalDamage: new DamageRange(57, 76), MagicDamage: null, PhysicalArmor: 33, MagicArmor: 8,
                 Ratings: new BattleRatings(Hit: 20, Evasion: 20, PhysicalCritical: 20, MagicCritical: 15, PhysicalCriticalResistance: 20,
                     MagicCriticalResistance: 15, MagicResistance: 15, StatusResistance: 15),
                 ArmorPenetration: 0, MaxHealthPoints: 1000, MaxManaPoints: 80),
@@ -201,14 +202,50 @@ public class DerivedStatsTests
             derived.Ratings);
     }
 
-    // 規格 Scenario「Armor without equipment」
+    // 物理護甲權重 力量 0.2、魔法護甲權重 精神 0.1 的職業（規格 combat-stat-weights「Base armor comes from weighted stats」）
+    private static readonly JobDefinition ArmoredWarrior = TestJobs.Warrior with
+    {
+        CombatWeights = CombatWeights.Default with { PhysicalArmor = new StatWeights(0.2, 0, 0, 0), MagicArmor = new StatWeights(0, 0, 0, 0.1) },
+    };
+
+    // 規格 Scenario「A character without equipment has armor」：力量 79、精神 13 → 15.8 與 1.3 → 16 與 1
     [Fact]
-    public void Derived_ArmorIsZeroWithoutEquipment()
+    public void Armor_WithoutEquipment()
+    {
+        var character = Sample with { Base = new BaseStats(Strength: 79, Intelligence: 10, Agility: 13, Spirit: 13) };
+
+        var derived = DerivedStats.From(character, ArmoredWarrior, [], EquipmentBonus.Zero);
+
+        Assert.Equal((16, 1), (derived.PhysicalArmor, derived.MagicArmor));
+        Assert.Equal((900, 80), (derived.MaxHealthPoints, derived.MaxManaPoints));
+    }
+
+    // 規格 Example「base armor, equipment and bonuses」：基本護甲 16（力量 79）或 1（精神 13）＋裝備護甲，再套補正
+    [Theory]
+    [InlineData(JobBonusTarget.PhysicalArmor, 27, null, 43)]
+    [InlineData(JobBonusTarget.PhysicalArmor, 27, 10, 47)]
+    [InlineData(JobBonusTarget.PhysicalArmor, 0, 10, 18)]
+    [InlineData(JobBonusTarget.MagicArmor, -21, -10, -22)]
+    public void Armor_AddsBaseArmorFromStats(JobBonusTarget armor, int equipmentArmor, int? percent, int expected)
+    {
+        var character = Sample with { Base = new BaseStats(Strength: 79, Intelligence: 10, Agility: 13, Spirit: 13) };
+        var job = ArmoredWarrior with { Bonuses = percent is { } value ? [new(armor, JobBonusKind.Percent, value)] : [] };
+        var equipment = new EquipmentBonus(armor == JobBonusTarget.PhysicalArmor
+            ? StatBonus.Zero with { Defense = equipmentArmor }
+            : StatBonus.Zero with { MagicDefense = equipmentArmor });
+
+        var derived = DerivedStats.From(character, job, [], equipment);
+
+        Assert.Equal(expected, armor == JobBonusTarget.PhysicalArmor ? derived.PhysicalArmor : derived.MagicArmor);
+    }
+
+    // 沒有護甲權重（預設權重）時沒有基本護甲
+    [Fact]
+    public void Armor_IsZeroWithoutArmorWeights()
     {
         var derived = DerivedStats.From(Sample, TestJobs.Warrior, [], EquipmentBonus.Zero);
 
         Assert.Equal((0, 0), (derived.PhysicalArmor, derived.MagicArmor));
-        Assert.Equal((900, 80), (derived.MaxHealthPoints, derived.MaxManaPoints));
     }
 
     [Fact]
