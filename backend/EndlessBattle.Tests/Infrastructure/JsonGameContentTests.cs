@@ -281,7 +281,7 @@ public class JsonGameContentTests
     public void Load_TestContent_ExposesJobs()
     {
         var content = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent"));
-        Assert.Equal(8, content.AllJobs.Count);
+        Assert.Equal(9, content.AllJobs.Count);
         var berserker = content.GetJob("berserker");
         Assert.Equal("warrior", berserker.ParentId);
         Assert.Equal(new StatRequirement(BaseStat.Strength, 60), berserker.StatRequirements[0]);

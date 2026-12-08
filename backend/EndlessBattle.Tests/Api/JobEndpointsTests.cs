@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EndlessBattle.Application.Characters;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EndlessBattle.Tests.Api;
 
@@ -208,6 +210,72 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/jobs", CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await ChangeAsync(client, "thief")).StatusCode);
+    }
+
+    // 規格 job-change「Parent job below the required level」：戰士 18,999 點（Lv 2）轉狂戰士 → 400，仍是戰士（測試內容的狂戰士另要力量 60，先補足）
+    [Fact]
+    public async Task ChangeJob_ParentBelowRequiredLevelIsRefused()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevelAndStrengthAsync(characterId, level: 5, strength: 60);
+        await AddProficiencyAsync(factory, characterId, "warrior", 18_999);
+
+        var response = await ChangeAsync(client, "berserker");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(["PROFICIENCY_LEVEL_TOO_LOW:warrior"], problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal("warrior", me.GetProperty("jobId").GetString());
+    }
+
+    // 規格「Eligible change at a low character level」：5 等戰士、戰士 19,000 點（Lv 3）→ 200，成為狂戰士
+    [Fact]
+    public async Task ChangeJob_EligibleAtLowCharacterLevel()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevelAndStrengthAsync(characterId, level: 5, strength: 60);
+        await AddProficiencyAsync(factory, characterId, "warrior", 19_000);
+
+        var response = await ChangeAsync(client, "berserker");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("berserker", body.GetProperty("jobId").GetString());
+        Assert.Equal(5, body.GetProperty("level").GetInt32());
+    }
+
+    // 規格「A job that requires two jobs」：測試魔劍士要戰士 Lv 3 與術士 Lv 3；只有戰士 Lv 3 時 400，兩個都 Lv 3 時 200
+    [Fact]
+    public async Task ChangeJob_RequiresEveryListedJob()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 19_000);
+
+        var refused = await ChangeAsync(client, "spellblade");
+        await AddProficiencyAsync(factory, characterId, "sorcerer", 19_000);
+        var accepted = await ChangeAsync(client, "spellblade");
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var problem = await refused.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(["PROFICIENCY_LEVEL_TOO_LOW:sorcerer"], problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+    }
+
+    private async Task SetLevelAndStrengthAsync(long characterId, int level, int strength)
+    {
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Level, level).SetProperty(character => character.BaseStr, strength), CancellationToken);
+    }
+
+    private static async Task AddProficiencyAsync(EndlessBattleApiFactory factory, long characterId, string jobId, long proficiency)
+    {
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, jobId, proficiency, 0, CancellationToken);
     }
 
     private async Task<(HttpClient Client, long CharacterId)> CreateClientWithCharacterIdAsync(EndlessBattleApiFactory factory)
