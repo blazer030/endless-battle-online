@@ -3,10 +3,11 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { App } from "../../App"
-import { chooseOption, visibleOptions } from "../../test/antd"
-import { mockFetch, type FetchCall } from "../../test/fetchMock"
+import { chooseOption, findOption, visibleOptions } from "../../test/antd"
+import { mockFetch, respond, type FetchCall } from "../../test/fetchMock"
 import { ContentParseError } from "../shared/parse"
 import { JobConverter, type JobDto } from "./JobConverter"
+import { skills } from "../skills/testData"
 import { jobDto, jobs } from "./testData"
 
 afterEach(() => {
@@ -18,6 +19,7 @@ const savedStatus = { exists: true, valid: true, error: null }
 function renderJobs(routes: Record<string, unknown> = {}): FetchCall[] {
   const calls = mockFetch({
     "GET /admin/content/jobs": jobs,
+    "GET /admin/content/skills": skills,
     "GET /admin/draft": { exists: false, valid: true, error: null },
     "PUT /admin/content/jobs/job-6": savedStatus,
     "PUT /admin/content/jobs/job-7": savedStatus,
@@ -310,6 +312,65 @@ describe("JobListPage", () => {
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).proficiencyLevelCosts).toEqual([3000, 6000, 9000, 13000, 18000])
+  })
+
+  // 規格 admin-console「Saving level bonuses」：Lv 3 改成敏捷、百分比、3，其他四列不變
+  it("JobForm_SavesLevelBonuses", async () => {
+    const calls = renderJobs()
+    const dialog = await openEdit("job-6")
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵對象 Lv 3" }), "敏捷")
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "等級獎勵方式 Lv 3" }),
+      "百分比",
+    )
+    const value = within(dialog).getByRole("spinbutton", { name: "等級獎勵值 Lv 3" })
+    await userEvent.clear(value)
+    await userEvent.type(value, "3")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    const strengthTen = { target: "Strength", kind: "Flat", value: 10 }
+    expect(lastPut(calls).proficiencyLevelBonuses).toEqual([
+      strengthTen,
+      strengthTen,
+      { target: "Agility", kind: "Percent", value: 3 },
+      strengthTen,
+      strengthTen,
+    ])
+  })
+
+  // 規格 admin-console「Clearing the mastery skill」：選「無」存成 null；選單列出內容裡的技能名稱
+  it("JobForm_ClearsTheMasterySkill", async () => {
+    const calls = renderJobs({
+      "GET /admin/content/jobs": [jobDto({ masterySkillId: "skill-2" })],
+    })
+    const dialog = await openEdit("job-6")
+    const mastery = within(dialog).getByRole("combobox", { name: "奧義" })
+
+    await userEvent.click(mastery)
+    await waitFor(() => expect(visibleOptions()).toEqual(["無", "爆氣", "鐵壁", "連擊"]))
+    await userEvent.click(await findOption("無"))
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).masterySkillId).toBeNull()
+  })
+
+  // API 拒絕時，錯誤顯示在對應的欄位底下
+  it.each([
+    ["masterySkillId", "奧義 skill-2 不能列在 job-skills", "奧義"],
+    ["proficiencyLevelBonuses[1]", "Lv 2 的值不能是 0", "等級獎勵值 Lv 2"],
+  ])("JobForm_ShowsTheRefusalOf %s At The Field", async (field, message, label) => {
+    renderJobs({
+      "PUT /admin/content/jobs/job-6": respond(400, { field, message }),
+    })
+    const dialog = await openEdit("job-6")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    const input = within(dialog).getByLabelText(label)
+    await waitFor(() => expect(input.closest(".ant-form-item")).toHaveTextContent(message))
   })
 
   it("JobForm_HasNoUnlockLevelOrRequiredProficiencyInput", async () => {

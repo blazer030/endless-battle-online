@@ -1,9 +1,11 @@
 import { DeleteOutlined } from "@ant-design/icons"
 import { Button, Col, Form, Input, InputNumber, Row, Select, Space, Typography } from "antd"
 import type { NamePath } from "antd/es/form/interface"
+import { skillRepository } from "../skills/skillRepository"
 import { filterChoice, namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { NumberField } from "../shared/fields"
+import { useContentList } from "../shared/repository"
 import { requiredNumber, requiredText } from "../shared/rules"
 import { StatRangeGrid } from "../shared/StatFields"
 import {
@@ -295,6 +297,67 @@ function BonusList() {
   )
 }
 
+// 熟練度 Lv 1～5 各一列的等級獎勵；對象與方式的選項同職業補正
+function LevelBonusInputs() {
+  return (
+    <section aria-label="熟練度獎勵">
+      <Form.Item label="熟練度獎勵">
+        {levelCostLabels.map((label, index) => (
+          <Space key={label} align="start" style={{ display: "flex", marginBottom: 8 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ display: "inline-block", width: 40, lineHeight: "32px" }}
+            >
+              {label}
+            </Typography.Text>
+            <Form.Item
+              name={["proficiencyLevelBonuses", index, "target"]}
+              style={{ marginBottom: 0 }}
+            >
+              <Select
+                aria-label={`等級獎勵對象 ${label}`}
+                options={[...jobBonusTargets]}
+                style={{ width: 140 }}
+              />
+            </Form.Item>
+            <Form.Item
+              name={["proficiencyLevelBonuses", index, "kind"]}
+              style={{ marginBottom: 0 }}
+            >
+              <Select
+                aria-label={`等級獎勵方式 ${label}`}
+                options={[...jobBonusKinds]}
+                style={{ width: 100 }}
+              />
+            </Form.Item>
+            <Form.Item
+              name={["proficiencyLevelBonuses", index, "value"]}
+              style={{ marginBottom: 0 }}
+              rules={[requiredNumber(`${label} 的值`)]}
+            >
+              <InputNumber aria-label={`等級獎勵值 ${label}`} precision={0} />
+            </Form.Item>
+          </Space>
+        ))}
+      </Form.Item>
+    </section>
+  )
+}
+
+// 奧義：內容裡的技能，空選項代表沒有
+function MasterySkillSelect() {
+  const skills = useContentList(skillRepository).data ?? []
+  return (
+    <Form.Item name="masterySkillId" label="奧義">
+      <Select
+        showSearch
+        filterOption={filterChoice}
+        options={[{ value: "", label: "無", searchText: "無" }, ...namedChoices(skills)]}
+      />
+    </Form.Item>
+  )
+}
+
 function GrowthTable() {
   return (
     <StatRangeGrid
@@ -424,9 +487,21 @@ function JobFields({ jobs, mode }: { jobs: readonly JobVo[]; mode: "edit" | "cre
       <GrowthTable />
       <DamageSection />
       <BonusList />
+      <LevelBonusInputs />
+      <MasterySkillSelect />
     </>
   )
 }
+
+// API 的欄位路徑 → 表單欄位：等級獎勵的錯誤標在那一列的值上
+const jobFieldNameOf = (apiField: string): NamePath | null => {
+  if (apiField === "masterySkillId") return ["masterySkillId"]
+  const levelBonus = /^proficiencyLevelBonuses\[(\d)\]$/.exec(apiField)
+  return levelBonus === null ? null : ["proficiencyLevelBonuses", Number(levelBonus[1]), "value"]
+}
+
+// 技能清單讀不到時不能存檔，否則奧義選單少了依據
+const useJobOptionError = () => useContentList(skillRepository).error
 
 type Props = {
   state: ContentEditorState<JobVo>
@@ -445,6 +520,8 @@ export function JobFormModal({ state, jobs, onClose }: Props) {
       blankValues={blankJobValues}
       toValues={jobToValues}
       toVo={jobFromValues}
+      fieldNameOf={jobFieldNameOf}
+      useOptionError={useJobOptionError}
     >
       {(_form, mode) => <JobFields jobs={jobs} mode={mode} />}
     </ContentFormModal>

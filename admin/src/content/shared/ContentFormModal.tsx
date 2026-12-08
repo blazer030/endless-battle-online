@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Alert, Form, Modal, Select, type FormInstance } from "antd"
+import type { NamePath } from "antd/es/form/interface"
 import { useMemo, type ReactNode } from "react"
 import { filterChoice } from "./choices"
 import type { ContentRepository } from "./repository"
-import { saveErrorMessage } from "./saveError"
+import { saveErrorField, saveErrorMessage } from "./saveError"
 
 export type ContentEditorState<TVo> = { mode: "edit"; record: TVo } | { mode: "create" } | null
 
@@ -23,6 +24,8 @@ type Props<TVo extends ContentVo, TValues extends object> = {
   useOptionError?: () => Error | null
   // 驗證沒過時收到有問題的欄位路徑，例如要切到那個欄位所在的分頁
   onValidationFailed?: (fieldNames: readonly (readonly (string | number)[])[]) => void
+  // API 拒絕時指出的欄位路徑對到表單的哪個欄位；對得到的就把錯誤也顯示在那個欄位底下
+  fieldNameOf?: (apiField: string) => NamePath | null
 }
 
 const noOptionError = () => null
@@ -46,6 +49,7 @@ function OpenFormModal<TVo extends ContentVo, TValues extends object>({
   children,
   useOptionError = noOptionError,
   onValidationFailed,
+  fieldNameOf,
 }: Props<TVo, TValues> & { state: NonNullable<ContentEditorState<TVo>> }) {
   const [form] = Form.useForm<TValues>()
   const optionError = useOptionError()
@@ -67,6 +71,13 @@ function OpenFormModal<TVo extends ContentVo, TValues extends object>({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin"] })
       onClose()
+    },
+    onError: (error) => {
+      const refusal = saveErrorField(error)
+      const name = refusal === null ? null : (fieldNameOf?.(refusal.field) ?? null)
+      if (refusal !== null && name !== null) {
+        form.setFields([{ name: name as never, errors: [refusal.message] }])
+      }
     },
   })
 
