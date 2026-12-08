@@ -64,7 +64,7 @@ public class JsonGameContentTests
     [InlineData("jobs.json", "\"mainStat\": \"Strength\"", "\"mainStat\": \"str\"", "str")]
     [InlineData("items.json", "\"kind\": \"Experience\"", "\"kind\": \"Exp\"", "Exp")]
     [InlineData("inn.json", "\"kind\": \"JobExperience\"", "\"kind\": \"JobExp\"", "JobExp")]
-    [InlineData("skills.json", "\"stat\": \"Agility\"", "\"stat\": \"agility\"", "agility")]
+    [InlineData("skills.json", "\"stat\": \"EvasionRating\"", "\"stat\": \"evasionRating\"", "evasionRating")]
     [InlineData("skills.json", "\"basis\": \"Intelligence\"", "\"basis\": \"intelligence\"", "intelligence")]
     public void Load_RejectsOldEnumerationValues(string fileName, string completeValue, string oldValue, string value)
     {
@@ -727,6 +727,26 @@ public class JsonGameContentTests
 
         AssertSkillsRejected(ComposedSkillJson("removed-stat-skill", 1, ComposedLevel(1, ChanceForty, effects)), "removed-stat-skill");
     }
+
+    // 規格 combat-stat-weights Scenario「A base stat is rejected」：技能不能改四項能力，只能改戰鬥值
+    [Theory]
+    [InlineData("Agility")]
+    [InlineData("Spirit")]
+    [InlineData("Strength")]
+    [InlineData("Intelligence")]
+    public void Skills_StatChangeOnBaseStat_IsRejected(string stat) =>
+        AssertSkillsRejected(
+            ComposedSkillJson("base-stat-skill", 1, ComposedLevel(1, ChanceForty, $$"""[{ "kind": "StatChange", "target": "Caster", "stat": "{{stat}}", "percent": 10, "rounds": 3 }]""")),
+            "base-stat-skill");
+
+    // 八個戰鬥值可以用百分比、固定值或依能力，自己或對手都可以
+    [Theory]
+    [InlineData("""[{ "kind": "StatChange", "target": "Caster", "stat": "EvasionRating", "percent": 10, "rounds": 3 }]""")]
+    [InlineData("""[{ "kind": "StatChange", "target": "Opponent", "stat": "MagicResistanceRating", "amount": -20, "rounds": 0 }]""")]
+    [InlineData("""[{ "kind": "StatChange", "target": "Caster", "stat": "HitRating", "scaling": [{ "basis": "Spirit", "ratio": 0.05 }], "rounds": 3 }]""")]
+    [InlineData("""[{ "kind": "StatChange", "target": "Opponent", "stat": "StatusResistanceRating", "percent": -5, "rounds": 2, "chance": 50 }]""")]
+    public void Skills_StatChangeOnRatingLoads(string effects) =>
+        Assert.NotNull(LoadSkills(ComposedSkillJson("rating-skill", 1, ComposedLevel(1, ChanceForty, effects))).GetSkill("rating-skill"));
 
     [Fact]
     public void Job_WithoutStartingValues_FailsToLoad() =>

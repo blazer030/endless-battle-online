@@ -458,18 +458,16 @@ public class WogBattleSkillTests
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
-    // 急影 lv5（被動、常駐不擲骰）：agi 20 ×1.05 = 21 對怪物 20 → 先攻率由 50 變 21²÷(21²＋20²) = 52.4。
-    // 擲骰：先攻 0.5 → 50（< 52.4 玩家先；沒有急影時 ≥ 50 怪物先）
+    // 規格 combat-stat-weights Scenario「Initiative ignores rating changes」：急影 lv5（被動、迴避 +5%）不改敏捷，
+    // 敏捷 20 對 20 → 先攻率 50；擲 0.5 → 50 不小於 50，怪物先
     [Fact]
-    public void Battle_FirstStrikeUsesModifiedAgi()
+    public void Battle_FirstStrikeIgnoresRatingChanges()
     {
-        var swiftShadow = TestSkills.Battle("swift-shadow", "急影", SkillPreset.AgiMultiplier, SkillType.Passive);
+        var swiftShadow = TestSkills.Battle("swift-shadow", "急影", SkillPreset.EvasionRatingUp, SkillType.Passive);
 
         var outcome = WogBattle.Run(Player(), Monster(), [Equip(swiftShadow, level: 5, slot: 4)], new ScriptedRandom(0.99, 0.5));
 
-        var first = outcome.Events.OfType<AttackEvent>().First();
-        Assert.Equal(CombatSide.Player, first.Attacker);
-        Assert.Equal(1.0, first.AtSeconds);
+        Assert.Equal(CombatSide.Monster, outcome.Events.OfType<AttackEvent>().First().Attacker);
     }
 
     // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 combat-stat-weights 魔法抵抗改看攻方智力後跑出來的

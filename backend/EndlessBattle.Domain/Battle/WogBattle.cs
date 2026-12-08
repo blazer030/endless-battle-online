@@ -59,7 +59,7 @@ public static class WogBattle
             events.Add(new RoundEvent(clock, round));
             DrinkPotion();
 
-            // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑；敏捷與逃跑率加成都看回合開頭失效後的修正
+            // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑；逃跑率加成看回合開頭失效後的修正（敏捷不受技能影響）
             if (round > 1 && EscapeRules.ShouldTry(playerHealthPoints, player.MaxHealthPoints, escapeHealthPointsPercent) && Escapes())
             {
                 events.Add(new EscapeEvent(Act()));
@@ -73,7 +73,7 @@ public static class WogBattle
                 return Outcome(CombatSide.Player, round);
             }
 
-            // 怪物接在玩家之後施放，雙方的敏捷增減都影響這一回合的先攻
+            // 怪物接在玩家之後施放
             RecordMonster(monsterCaster.CastBeforeAttack(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)));
             if (playerHealthPoints == 0)
             {
@@ -114,7 +114,7 @@ public static class WogBattle
             return atSeconds;
         }
 
-        // target 對異常狀態的抵抗率（%）：雙方精神都看目前的技能修正
+        // target 對異常狀態的抵抗率（%）：守方的異常狀態抵抗含目前的技能修正，攻方看精神本身
         double ResistanceOf(CombatSide target)
         {
             var playerState = monsterCaster.Current.ApplyToOpponent(playerCaster.Current.ApplyToCaster(player));

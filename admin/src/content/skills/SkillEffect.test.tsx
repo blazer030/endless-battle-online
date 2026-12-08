@@ -1,7 +1,7 @@
 import { waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { chooseOption } from "../../test/antd"
+import { chooseOption, findOption, visibleOptions } from "../../test/antd"
 import { readOfficialContent } from "../../test/officialContent"
 import { SkillConverter, type SkillDto } from "./SkillConverter"
 import { skillFromValues, skillToValues } from "./skillFormValues"
@@ -73,6 +73,23 @@ describe("skill level effects", () => {
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels[0].effects).toEqual([
       { kind: "Silence", chance: 25, rounds: 3 },
+    ])
+  })
+
+  // 規格 combat-stat-weights「Skills change battle ratings, not base stats」：能力增減只能選戰鬥值，不能選四項能力
+  it("changes a battle rating and offers no base stat", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    const stat = within(dialog).getByRole("combobox", { name: "效果 1 能力" })
+    await userEvent.click(stat)
+    expect(visibleOptions()).not.toContain("敏捷")
+    expect(visibleOptions()).not.toContain("精神")
+    await userEvent.click(await findOption("魔法暴擊抵抗"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { ...statChange, stat: "MagicCriticalResistanceRating" },
     ])
   })
 

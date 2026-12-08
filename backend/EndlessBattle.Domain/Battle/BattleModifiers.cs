@@ -11,7 +11,6 @@ public sealed record BattleModifiers(
     double MagicDamage = 1,
     double PhysicalArmor = 1,
     double MagicArmor = 1,
-    double Agility = 1,
     int FlatPhysicalDamage = 0,
     int HitRate = 0,
     double CritChanceBonus = 0,
@@ -19,27 +18,20 @@ public sealed record BattleModifiers(
     double PhysicalTaken = 1,
     int PhysicalHits = 1,
     int MagicHits = 1,
-    double EnemyAgility = 1,
     int StunChance = 0,
     int FlatMagicDamage = 0,
     int FlatPhysicalArmor = 0,
     int FlatMagicArmor = 0,
-    int FlatAgility = 0,
     double EnemyPhysicalDamage = 1,
     double EnemyMagicDamage = 1,
     int PhysicalBonusDamage = 0,
     int MagicBonusDamage = 0,
-    double Spirit = 1,
-    int FlatSpirit = 0,
     double EnemyPhysicalArmor = 1,
     double EnemyMagicArmor = 1,
-    double EnemySpirit = 1,
     int EnemyFlatPhysicalDamage = 0,
     int EnemyFlatMagicDamage = 0,
     int EnemyFlatPhysicalArmor = 0,
     int EnemyFlatMagicArmor = 0,
-    int EnemyFlatAgility = 0,
-    int EnemyFlatSpirit = 0,
     int EnemyHitRate = 0,
     double MagicCritChanceBonus = 0,
     double PhysicalCriticalDamageBonus = 0,
@@ -50,15 +42,24 @@ public sealed record BattleModifiers(
     int? DefenseElement = null,
     double ElementAdvantagePercent = 0)
 {
-    // 倍率為 1 時數值完全不變；護甲可以被減到負的，敏捷、精神減到負數時當 0
+    // 技能對自己與對手八個戰鬥值的百分比與固定值
+    public RatingPercents RatingPercent { get; init; } = RatingPercents.Zero;
+
+    public BattleRatings RatingAmount { get; init; } = BattleRatings.Zero;
+
+    public RatingPercents EnemyRatingPercent { get; init; } = RatingPercents.Zero;
+
+    public BattleRatings EnemyRatingAmount { get; init; } = BattleRatings.Zero;
+
+    // 倍率為 1 時數值完全不變；護甲可以被減到負的。技能不改能力值，戰鬥值的增減累加到狀態上，由狀態算出（最低 0）
     public CombatantState ApplyToCaster(CombatantState caster) => caster with
     {
         PhysicalDamage = caster.PhysicalDamage?.Scale(this.PhysicalDamage).AddToMaximum(FlatPhysicalDamage, caster.Stability),
         MagicDamage = caster.MagicDamage?.Scale(this.MagicDamage).AddToMaximum(FlatMagicDamage, caster.Stability),
         PhysicalArmor = CombatFormulas.ScaleArmor(caster.PhysicalArmor, this.PhysicalArmor) + FlatPhysicalArmor,
         MagicArmor = CombatFormulas.ScaleArmor(caster.MagicArmor, this.MagicArmor) + FlatMagicArmor,
-        Agility = Math.Max(0, Scale(caster.Agility, this.Agility) + FlatAgility),
-        Spirit = Math.Max(0, Scale(caster.Spirit, this.Spirit) + FlatSpirit),
+        RatingPercent = caster.RatingPercent + RatingPercent,
+        RatingAmount = caster.RatingAmount + RatingAmount,
     };
 
     public CombatantState ApplyToOpponent(CombatantState opponent) => opponent with
@@ -67,8 +68,8 @@ public sealed record BattleModifiers(
         MagicDamage = opponent.MagicDamage?.Scale(EnemyMagicDamage).AddToMaximum(EnemyFlatMagicDamage, opponent.Stability),
         PhysicalArmor = CombatFormulas.ScaleArmor(opponent.PhysicalArmor, EnemyPhysicalArmor) + EnemyFlatPhysicalArmor,
         MagicArmor = CombatFormulas.ScaleArmor(opponent.MagicArmor, EnemyMagicArmor) + EnemyFlatMagicArmor,
-        Agility = Math.Max(0, Scale(opponent.Agility, EnemyAgility) + EnemyFlatAgility),
-        Spirit = Math.Max(0, Scale(opponent.Spirit, EnemySpirit) + EnemyFlatSpirit),
+        RatingPercent = opponent.RatingPercent + EnemyRatingPercent,
+        RatingAmount = opponent.RatingAmount + EnemyRatingAmount,
     };
 
     // 施放者受到的物理傷害；原本有傷害時減免後至少 1

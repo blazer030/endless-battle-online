@@ -51,10 +51,10 @@ public static class TestSkills
         SkillPreset.MatMultiplier => [Stat(SkillStat.MagicDamage, n, rounds)],
         SkillPreset.DfMultiplier => [Stat(SkillStat.PhysicalArmor, n, rounds)],
         SkillPreset.MdfMultiplier => [Stat(SkillStat.MagicArmor, n, rounds)],
-        SkillPreset.AgiMultiplier => [Stat(SkillStat.Agility, n, rounds)],
+        SkillPreset.EvasionRatingUp => [Stat(SkillStat.EvasionRating, n, rounds)],
         SkillPreset.MultiHit => [new MultiHitEffect(SkillAttackKind.Physical, n + 1, rounds), Stat(SkillStat.PhysicalDamage, -n, rounds)],
         SkillPreset.MagicMultiHit => [new MultiHitEffect(SkillAttackKind.Magic, n + 1, rounds)],
-        SkillPreset.EnemyAgiDown => [Stat(SkillStat.Agility, -n, rounds, SkillTarget.Opponent)],
+        SkillPreset.EnemyMagicCriticalResistanceDown => [Stat(SkillStat.MagicCriticalResistanceRating, -n, rounds, SkillTarget.Opponent)],
         SkillPreset.EnemyAttackDown =>
             [Stat(SkillStat.PhysicalDamage, -2 * n, rounds, SkillTarget.Opponent), Stat(SkillStat.MagicDamage, -2 * n, rounds, SkillTarget.Opponent)],
         SkillPreset.Heal =>

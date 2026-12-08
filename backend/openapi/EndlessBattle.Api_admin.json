@@ -3452,15 +3452,21 @@
           "MagicDamage",
           "PhysicalArmor",
           "MagicArmor",
-          "Agility",
-          "Spirit",
           "HitRate",
           "Evasion",
           "PhysicalCriticalChance",
           "MagicCriticalChance",
           "PhysicalCriticalDamage",
           "MagicCriticalDamage",
-          "EscapeRate"
+          "EscapeRate",
+          "HitRating",
+          "EvasionRating",
+          "PhysicalCriticalRating",
+          "MagicCriticalRating",
+          "PhysicalCriticalResistanceRating",
+          "MagicCriticalResistanceRating",
+          "MagicResistanceRating",
+          "StatusResistanceRating"
         ]
       },
       "SkillTarget": {

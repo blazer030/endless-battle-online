@@ -59,6 +59,11 @@ internal sealed class SkillPartsReader(string skillId, int level)
                     throw Rejected($"的效果 StatChange 必須恰好有 percent、amount、scaling 其中一項");
                 }
 
+                if (String(element, "stat", "能力") is "Strength" or "Intelligence" or "Agility" or "Spirit")
+                {
+                    throw Rejected($"的效果 StatChange 不能改能力值 {element.GetProperty("stat").GetString()}，只能改戰鬥值（…Rating）");
+                }
+
                 return new StatChangeEffect(
                     Enum<SkillTarget>(element, "target", "對象"), Enum<SkillStat>(element, "stat", "能力"), percent, amount, scaling, rounds)
                 {

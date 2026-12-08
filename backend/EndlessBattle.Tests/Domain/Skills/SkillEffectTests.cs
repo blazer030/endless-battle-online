@@ -376,15 +376,16 @@ public class SkillEffectTests
     }
 
     [Fact]
-    public void OpponentStat_LowersMonsterAgility()
+    public void OpponentRating_LowersMonsterRatings()
     {
         var monster = Monster() with { Agility = 250, Spirit = 100 };
 
-        var lowered = AlwaysOn(Player(), Change(SkillStat.Agility, amount: -200, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
-        var floored = AlwaysOn(Player(), Change(SkillStat.Spirit, amount: -4900, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
+        var lowered = AlwaysOn(Player(), Change(SkillStat.PhysicalCriticalRating, amount: -200, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
+        var floored = AlwaysOn(Player(), Change(SkillStat.MagicResistanceRating, amount: -490, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);
 
-        // 減到負數時當 0，不再當 1
-        Assert.Equal((50, 0), (lowered.Agility, floored.Spirit));
+        // 減到負數時當 0；能力本身不變
+        Assert.Equal((50, 0), (lowered.PhysicalCritical, floored.MagicResistance));
+        Assert.Equal((250, 100), (lowered.Agility, floored.Spirit));
     }
 
     [Fact]

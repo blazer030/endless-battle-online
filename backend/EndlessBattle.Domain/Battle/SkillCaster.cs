@@ -376,6 +376,14 @@ public sealed class SkillCaster
 
         foreach (var ((target, stat), percent) in percents)
         {
+            if (SkillPartRules.RatingTargetOf(stat) is { } ratingTarget)
+            {
+                modifiers = target == SkillTarget.Caster
+                    ? modifiers with { RatingPercent = modifiers.RatingPercent.Add(ratingTarget, percent) }
+                    : modifiers with { EnemyRatingPercent = modifiers.EnemyRatingPercent.Add(ratingTarget, percent) };
+                continue;
+            }
+
             var multiplier = 1 + percent / 100;
             modifiers = (target, stat) switch
             {
@@ -383,14 +391,10 @@ public sealed class SkillCaster
                 (SkillTarget.Caster, SkillStat.MagicDamage) => modifiers with { MagicDamage = modifiers.MagicDamage * multiplier },
                 (SkillTarget.Caster, SkillStat.PhysicalArmor) => modifiers with { PhysicalArmor = modifiers.PhysicalArmor * multiplier },
                 (SkillTarget.Caster, SkillStat.MagicArmor) => modifiers with { MagicArmor = modifiers.MagicArmor * multiplier },
-                (SkillTarget.Caster, SkillStat.Agility) => modifiers with { Agility = modifiers.Agility * multiplier },
-                (SkillTarget.Caster, SkillStat.Spirit) => modifiers with { Spirit = modifiers.Spirit * multiplier },
                 (SkillTarget.Opponent, SkillStat.PhysicalDamage) => modifiers with { EnemyPhysicalDamage = modifiers.EnemyPhysicalDamage * multiplier },
                 (SkillTarget.Opponent, SkillStat.MagicDamage) => modifiers with { EnemyMagicDamage = modifiers.EnemyMagicDamage * multiplier },
                 (SkillTarget.Opponent, SkillStat.PhysicalArmor) => modifiers with { EnemyPhysicalArmor = modifiers.EnemyPhysicalArmor * multiplier },
                 (SkillTarget.Opponent, SkillStat.MagicArmor) => modifiers with { EnemyMagicArmor = modifiers.EnemyMagicArmor * multiplier },
-                (SkillTarget.Opponent, SkillStat.Agility) => modifiers with { EnemyAgility = modifiers.EnemyAgility * multiplier },
-                (SkillTarget.Opponent, SkillStat.Spirit) => modifiers with { EnemySpirit = modifiers.EnemySpirit * multiplier },
                 _ => throw new ArgumentOutOfRangeException(nameof(equipped), (target, stat), "這項能力不能用百分比增減"),
             };
         }
@@ -399,14 +403,20 @@ public sealed class SkillCaster
         {
             // 暴擊率、暴擊傷害可以有小數；其餘能力是整數
             var whole = BattleModifiers.Round(flat);
+            if (SkillPartRules.RatingTargetOf(stat) is { } ratingTarget)
+            {
+                modifiers = target == SkillTarget.Caster
+                    ? modifiers with { RatingAmount = modifiers.RatingAmount.Add(ratingTarget, whole) }
+                    : modifiers with { EnemyRatingAmount = modifiers.EnemyRatingAmount.Add(ratingTarget, whole) };
+                continue;
+            }
+
             modifiers = (target, stat) switch
             {
                 (SkillTarget.Caster, SkillStat.PhysicalDamage) => modifiers with { FlatPhysicalDamage = modifiers.FlatPhysicalDamage + whole },
                 (SkillTarget.Caster, SkillStat.MagicDamage) => modifiers with { FlatMagicDamage = modifiers.FlatMagicDamage + whole },
                 (SkillTarget.Caster, SkillStat.PhysicalArmor) => modifiers with { FlatPhysicalArmor = modifiers.FlatPhysicalArmor + whole },
                 (SkillTarget.Caster, SkillStat.MagicArmor) => modifiers with { FlatMagicArmor = modifiers.FlatMagicArmor + whole },
-                (SkillTarget.Caster, SkillStat.Agility) => modifiers with { FlatAgility = modifiers.FlatAgility + whole },
-                (SkillTarget.Caster, SkillStat.Spirit) => modifiers with { FlatSpirit = modifiers.FlatSpirit + whole },
                 (SkillTarget.Caster, SkillStat.HitRate) => modifiers with { HitRate = modifiers.HitRate + whole },
                 (SkillTarget.Caster, SkillStat.Evasion) => modifiers with { EnemyHitRate = modifiers.EnemyHitRate - whole },
                 (SkillTarget.Caster, SkillStat.PhysicalCriticalChance) => modifiers with { CritChanceBonus = modifiers.CritChanceBonus + flat },
@@ -418,8 +428,6 @@ public sealed class SkillCaster
                 (SkillTarget.Opponent, SkillStat.MagicDamage) => modifiers with { EnemyFlatMagicDamage = modifiers.EnemyFlatMagicDamage + whole },
                 (SkillTarget.Opponent, SkillStat.PhysicalArmor) => modifiers with { EnemyFlatPhysicalArmor = modifiers.EnemyFlatPhysicalArmor + whole },
                 (SkillTarget.Opponent, SkillStat.MagicArmor) => modifiers with { EnemyFlatMagicArmor = modifiers.EnemyFlatMagicArmor + whole },
-                (SkillTarget.Opponent, SkillStat.Agility) => modifiers with { EnemyFlatAgility = modifiers.EnemyFlatAgility + whole },
-                (SkillTarget.Opponent, SkillStat.Spirit) => modifiers with { EnemyFlatSpirit = modifiers.EnemyFlatSpirit + whole },
                 (SkillTarget.Opponent, SkillStat.HitRate) => modifiers with { EnemyHitRate = modifiers.EnemyHitRate + whole },
                 _ => throw new ArgumentOutOfRangeException(nameof(equipped), (target, stat), "這項能力不能用固定值增減"),
             };

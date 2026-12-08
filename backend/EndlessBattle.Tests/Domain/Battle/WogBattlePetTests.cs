@@ -20,9 +20,10 @@ public class WogBattlePetTests
     private static CombatantState Monster(int hp = 1000, int at = 0, int df = 0, int mdf = 0, int agi = 10, int au = 10) =>
         new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), MagicDamage: null, df, mdf, agi, au, Element: 0, Strength: at, Intelligence: 0);
 
-    // 對上測試雪精的數值：df 6、mdf 4、agi 9、au 6，另給迴避 1000：敏捷 12 的玩家命中 120×125÷(120＋300) = 35.7，擲 0.99 落空；
-    // 怪物命中 90×125÷(90＋36) = 89.3，擲 0.99 也落空
-    private static CombatantState Sprite(int hp = 1000) => Monster(hp, at: 0, df: 6, mdf: 4, agi: 9, au: 6) with { FixedEvasion = 1000 };
+    // 對上測試雪精的數值：df 6、mdf 4、agi 9、au 6，另給迴避 1000：敏捷 12 的玩家命中 12×125÷(12＋300) = 4.8，擲 0.99 落空；
+    // 怪物命中 9×125÷(9＋3.6) = 89.3，擲 0.99 也落空
+    private static CombatantState Sprite(int hp = 1000) =>
+        Monster(hp, at: 0, df: 6, mdf: 4, agi: 9, au: 6) with { EntryRatings = new BattleRatings(9, Evasion: 1000, 9, 6, 9, 6, 6, 6) };
 
     private static PetCombatant Pet(int guard = 500) => new(PetName, Attack: 30, Magic: 20, guard, Activation: 35);
 
@@ -127,26 +128,24 @@ public class WogBattlePetTests
             outcome.Events.OfType<AttackEvent>().First());
     }
 
-    // 寵物的暴擊比用本回合套用技能後的能力：欄位 1 加敏 lv5（玩家 agi 100 → 105）、欄位 2 降敵敏 lv5（怪 agi 100 → 95）。
-    // 技能前（敏捷＋精神）110 對 110 → 機率 20；技能後 115 對 105 → 5＋115/220×30 = 20.68。
-    // 擲骰：兩個技能各擲發動 0.0；先攻 0.0 玩家先；玩家命中 105×125÷(105＋28.5) = 98.3，擲 0.99 落空；怪物命中 93.9，擲 0.99 落空；
-    // 寵物出擊 0.0、物理 0.0、命中 0.0、暴擊 0.205 → 20.5（技能後 < 20.68 暴擊；技能前 ≥ 20 不成立）。
-    // Attack 30 × 150% = 45 對 df 6：減 6/51 → 39.7 → 40。時間：兩個技能 1.0、1.5，雙方出手 2.0、2.5，寵物 3.0
+    // 寵物的暴擊比雙方的敏捷＋精神；技能只改戰鬥值、不改能力（規格 combat-stat-weights「Skills change battle ratings, not base stats」）：
+    // 欄位 1 迴避 +5%、欄位 2 對手魔法暴擊抵抗 −5%，（敏捷＋精神）仍是 110 對 110 → 機率 20。
+    // 擲骰：兩個技能各擲發動 0.0；先攻 0.0 玩家先；玩家命中 100×125÷(100＋30) = 96.2，擲 0.99 落空；怪物命中 95.1，擲 0.99 落空；
+    // 寵物出擊 0.0、物理 0.0、命中 0.0、暴擊 0.205 → 20.5 ≥ 20 不暴擊。時間：兩個技能 1.0、1.5，雙方出手 2.0、2.5，寵物 3.0
     [Fact]
-    public void Battle_PetAttackUsesPostSkillValues()
+    public void Battle_PetCriticalIgnoresRatingChanges()
     {
-        var quicken = TestSkills.Battle("quicken", "加敏", SkillPreset.AgiMultiplier);
-        var slow = TestSkills.Battle("slow", "降敵敏", SkillPreset.EnemyAgiDown);
-        EquippedSkill[] skills = [new(quicken, Level: 5, Slot: 1), new(slow, Level: 5, Slot: 2)];
+        var guard = TestSkills.Battle("guard", "迴避提升", SkillPreset.EvasionRatingUp);
+        var lull = TestSkills.Battle("lull", "降敵魔暴抗", SkillPreset.EnemyMagicCriticalResistanceDown);
+        EquippedSkill[] skills = [new(guard, Level: 5, Slot: 1), new(lull, Level: 5, Slot: 2)];
         var player = new CombatantState(1000, 1000, ManaPoints: 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(10), MagicDamage: null, PhysicalArmor: 50, MagicArmor: 50, Agility: 100, Spirit: 10, Element: 0, Strength: 10, Intelligence: 0);
         var monster = Monster(at: 0, df: 6, mdf: 4, agi: 100, au: 10);
 
         var outcome = WogBattle.Run(player, monster, skills, supply: null,
             new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, 0.205), Pet());
 
-        Assert.Equal(
-            new PetAttackEvent(3.0, PetName, AttackKind.Physical, Hit: true, Critical: true, Damage: 40, TargetHealthPointsAfter: 960),
-            outcome.Events.OfType<PetAttackEvent>().First());
+        var pet = outcome.Events.OfType<PetAttackEvent>().First();
+        Assert.Equal((3.0, AttackKind.Physical, true, false), (pet.AtSeconds, pet.Kind, pet.Hit, pet.Critical));
     }
 
     // 擲骰：先攻 0.0 玩家先；玩家命中 0.99 落空；怪物只有物理（不擲方式）命中 0.99 落空；

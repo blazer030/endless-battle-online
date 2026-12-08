@@ -21,45 +21,36 @@ public sealed record CombatantState(
     int Intelligence,
     int Level = 0)
 {
-    // 八個戰鬥值＝能力乘預設權重＋裝備加成（RatingBonus）；技能改了敏捷、精神也跟著變。怪物資料直接填的值（Fixed…）蓋過算出來的值、不受技能影響
-    public int? FixedHit { get; init; }
+    // 進戰鬥時的八個戰鬥值：角色是 DerivedStats 算好的值，怪物是資料填的值、沒填的用預設權重；
+    // 直接建立的狀態沒給時用四項能力乘預設權重。能力在一場戰鬥裡不變，所以這就是整場的起點
+    public BattleRatings? EntryRatings { get; init; }
 
-    public int? FixedEvasion { get; init; }
+    // 技能對戰鬥值的增減：同一個戰鬥值的百分比相加、乘在進戰鬥時的值上，再加固定值
+    public RatingPercents RatingPercent { get; init; } = RatingPercents.Zero;
 
-    public int? FixedPhysicalCritical { get; init; }
+    public BattleRatings RatingAmount { get; init; } = BattleRatings.Zero;
 
-    public int? FixedMagicCritical { get; init; }
+    private BattleRatings Entry => EntryRatings ?? BattleRatings.FromStats(new BaseStats(Strength, Intelligence, Agility, Spirit), CombatWeights.Default);
 
-    public int? FixedPhysicalCriticalResistance { get; init; }
+    // 戰鬥值最低 0：進場的值與技能增減後的結果都是
+    private int Rating(JobBonusTarget target) =>
+        Math.Max(0, CombatFormulas.ScaleRating(Math.Max(0, Entry.Of(target)), RatingPercent.Of(target)) + RatingAmount.Of(target));
 
-    public int? FixedMagicCriticalResistance { get; init; }
+    public int Hit => Rating(JobBonusTarget.Hit);
 
-    public int? FixedMagicResistance { get; init; }
+    public int Evasion => Rating(JobBonusTarget.Evasion);
 
-    public int? FixedStatusResistance { get; init; }
+    public int PhysicalCritical => Rating(JobBonusTarget.PhysicalCritical);
 
-    public BattleRatings RatingBonus { get; init; } = BattleRatings.Zero;
+    public int PhysicalCriticalResistance => Rating(JobBonusTarget.PhysicalCriticalResistance);
 
-    private BattleRatings Ratings => BattleRatings.FromStats(new BaseStats(Strength, Intelligence, Agility, Spirit), CombatWeights.Default) + RatingBonus;
+    public int MagicCritical => Rating(JobBonusTarget.MagicCritical);
 
-    // 參戰時戰鬥值最低 0
-    private static int Floor(int rating) => Math.Max(0, rating);
+    public int MagicCriticalResistance => Rating(JobBonusTarget.MagicCriticalResistance);
 
-    public int Hit => Floor(FixedHit ?? Ratings.Hit);
+    public int MagicResistance => Rating(JobBonusTarget.MagicResistance);
 
-    public int Evasion => Floor(FixedEvasion ?? Ratings.Evasion);
-
-    public int PhysicalCritical => Floor(FixedPhysicalCritical ?? Ratings.PhysicalCritical);
-
-    public int PhysicalCriticalResistance => Floor(FixedPhysicalCriticalResistance ?? Ratings.PhysicalCriticalResistance);
-
-    public int MagicCritical => Floor(FixedMagicCritical ?? Ratings.MagicCritical);
-
-    public int MagicCriticalResistance => Floor(FixedMagicCriticalResistance ?? Ratings.MagicCriticalResistance);
-
-    public int MagicResistance => Floor(FixedMagicResistance ?? Ratings.MagicResistance);
-
-    public int StatusResistance => Floor(FixedStatusResistance ?? Ratings.StatusResistance);
+    public int StatusResistance => Rating(JobBonusTarget.StatusResistance);
 
     public int ArmorPenetration { get; init; }
 
@@ -91,17 +82,25 @@ public sealed record CombatantState(
             Intelligence: monster.Intelligence,
             Level: monster.Level)
         {
-            FixedHit = monster.Hit,
-            FixedEvasion = monster.Evasion,
-            FixedPhysicalCritical = monster.PhysicalCritical,
-            FixedMagicCritical = monster.MagicCritical,
-            FixedPhysicalCriticalResistance = monster.PhysicalCriticalResistance,
-            FixedMagicCriticalResistance = monster.MagicCriticalResistance,
-            FixedMagicResistance = monster.MagicResistance,
-            FixedStatusResistance = monster.StatusResistance,
+            EntryRatings = MonsterRatings(monster),
             ArmorPenetration = monster.ArmorPenetration ?? 0,
             Stability = stability,
         };
+    }
+
+    // 怪物資料有填的戰鬥值直接用，沒填的用敏捷、精神乘預設權重
+    private static BattleRatings MonsterRatings(MonsterDefinition monster)
+    {
+        var fromStats = BattleRatings.FromStats(new BaseStats(monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit), CombatWeights.Default);
+        return new BattleRatings(
+            monster.Hit ?? fromStats.Hit,
+            monster.Evasion ?? fromStats.Evasion,
+            monster.PhysicalCritical ?? fromStats.PhysicalCritical,
+            monster.MagicCritical ?? fromStats.MagicCritical,
+            monster.PhysicalCriticalResistance ?? fromStats.PhysicalCriticalResistance,
+            monster.MagicCriticalResistance ?? fromStats.MagicCriticalResistance,
+            monster.MagicResistance ?? fromStats.MagicResistance,
+            monster.StatusResistance ?? fromStats.StatusResistance);
     }
 
     public int PhysicalMaximum => PhysicalDamage?.Maximum ?? 0;

@@ -1,3 +1,5 @@
+using EndlessBattle.Domain.Content;
+
 namespace EndlessBattle.Domain.Skills;
 
 // 技能每一級由發動條件、消耗、效果組成；數值都寫在內容檔，戰鬥只依種類與數值計算
@@ -30,8 +32,6 @@ public enum SkillStat
     MagicDamage,
     PhysicalArmor,
     MagicArmor,
-    Agility,
-    Spirit,
     HitRate,
     Evasion,
     PhysicalCriticalChance,
@@ -39,6 +39,14 @@ public enum SkillStat
     PhysicalCriticalDamage,
     MagicCriticalDamage,
     EscapeRate,
+    HitRating,
+    EvasionRating,
+    PhysicalCriticalRating,
+    MagicCriticalRating,
+    PhysicalCriticalResistanceRating,
+    MagicCriticalResistanceRating,
+    MagicResistanceRating,
+    StatusResistanceRating,
 }
 
 // SkillPoints 用發動前（扣消耗前）的 SP
@@ -114,4 +122,18 @@ public static class SkillPartRules
     // 命中、迴避、暴擊率、暴擊傷害、逃跑率是百分點：固定值就是百分點，不能用 percent
     public static bool IsPercentagePoint(SkillStat stat) => stat is SkillStat.HitRate or SkillStat.Evasion or SkillStat.PhysicalCriticalChance
         or SkillStat.MagicCriticalChance or SkillStat.PhysicalCriticalDamage or SkillStat.MagicCriticalDamage or SkillStat.EscapeRate;
+
+    // 八個戰鬥值對應的目標；不是戰鬥值時 null
+    public static JobBonusTarget? RatingTargetOf(SkillStat stat) => stat switch
+    {
+        SkillStat.HitRating => JobBonusTarget.Hit,
+        SkillStat.EvasionRating => JobBonusTarget.Evasion,
+        SkillStat.PhysicalCriticalRating => JobBonusTarget.PhysicalCritical,
+        SkillStat.MagicCriticalRating => JobBonusTarget.MagicCritical,
+        SkillStat.PhysicalCriticalResistanceRating => JobBonusTarget.PhysicalCriticalResistance,
+        SkillStat.MagicCriticalResistanceRating => JobBonusTarget.MagicCriticalResistance,
+        SkillStat.MagicResistanceRating => JobBonusTarget.MagicResistance,
+        SkillStat.StatusResistanceRating => JobBonusTarget.StatusResistance,
+        _ => null,
+    };
 }

@@ -195,6 +195,11 @@ public class CombatFormulasTests
         Assert.Equal(100, CombatFormulas.ResistMagic(200));
     }
 
+    // 規格 combat-stat-weights Scenario「Critical damage does not go below 100」：暴擊傷害被扣到 100 以下時取 100，上限 200 的暴擊就是 200
+    [Fact]
+    public void RollPart_CriticalDamageDoesNotGoBelowOneHundred() =>
+        Assert.Equal(200, CombatFormulas.RollPart(new DamageRange(150, 200), AttackKind.Physical, critical: true, criticalDamageBonus: -60, new ScriptedRandom(0.5)));
+
     // 規格 Scenario「Two zeros do not divide by zero」：雙方都是 0 時當成雙方都是 1
     [Fact]
     public void Ratios_OfTwoZeros_CountBothAsOne()

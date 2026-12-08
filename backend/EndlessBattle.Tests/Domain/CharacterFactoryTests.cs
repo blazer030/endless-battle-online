@@ -124,6 +124,7 @@ public class CharacterFactoryTests
         Assert.Equal(
             new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(14, 19), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 12, Spirit: 10, Element: 1, Strength: 12, Intelligence: 12, Level: 1)
             {
+                EntryRatings = new BattleRatings(12, 12, 12, 10, 12, 10, 10, 10),
                 Stability = 75,
                 PhysicalMultiplier = 1,
                 MagicMultiplier = 0,
@@ -145,6 +146,7 @@ public class CharacterFactoryTests
         Assert.Equal(
             new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(23, 30), MagicDamage: null, PhysicalArmor: 9, MagicArmor: 11, Agility: 17, Spirit: 16, Element: 1, Strength: 14, Intelligence: 13, Level: 1)
             {
+                EntryRatings = new BattleRatings(17, 17, 17, 16, 17, 16, 16, 16),
                 ArmorPenetration = 15,
                 Stability = 75,
                 PhysicalMultiplier = 1,

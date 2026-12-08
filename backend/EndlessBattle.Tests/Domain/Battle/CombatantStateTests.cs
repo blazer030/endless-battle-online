@@ -14,6 +14,7 @@ public class CombatantStateTests
         Assert.Equal(
             new CombatantState(HealthPoints: 95, MaxHealthPoints: 95, ManaPoints: 10, MaxManaPoints: 10, PhysicalDamage: new DamageRange(14, 20), MagicDamage: new DamageRange(4, 6), PhysicalArmor: 9, MagicArmor: 5, Agility: 13, Spirit: 7, Element: 2, Strength: 0, Intelligence: 0, Level: 5)
             {
+                EntryRatings = new BattleRatings(13, 13, 13, 7, 13, 7, 7, 7),
                 Stability = 70,
             },
             CombatantState.From(monster));
@@ -66,7 +67,7 @@ public class CombatantStateTests
         Assert.Equal(18.2, Math.Round(CombatFormulas.CriticalChance(character.PhysicalCritical, state.PhysicalCriticalResistance, skillPoints: 0), 1));
     }
 
-    // 玩家的命中、迴避是敏捷（預設權重），技能改了敏捷也跟著變
+    // 沒給進場戰鬥值的狀態：命中、迴避是敏捷乘預設權重
     [Fact]
     public void Player_HitAndEvasionFollowAgility()
     {
@@ -76,14 +77,14 @@ public class CombatantStateTests
         Assert.Equal((45, 45), ((state with { Agility = 45 }).Hit, (state with { Agility = 45 }).Evasion));
     }
 
-    // 規格：參戰時戰鬥值最低 0；能力乘權重＋加成算出負數、或資料直接填負數都當 0
+    // 規格：參戰時戰鬥值最低 0；進場的值是負的、或技能扣到負的都當 0
     [Fact]
     public void Ratings_NeverGoBelowZeroInAFight()
     {
         var state = new CombatantState(100, 100, 10, 10, new DamageRange(1, 2), null, 0, 0, Agility: 2, Spirit: 1, Element: 0, Strength: 0, Intelligence: 0)
         {
-            RatingBonus = new BattleRatings(-50, -20, -21, -11, -30, -15, -10, -100),
-            FixedMagicResistance = -5,
+            EntryRatings = new BattleRatings(-48, 18, -19, -10, 28, -14, -5, 99),
+            RatingAmount = new BattleRatings(0, -20, 0, 0, -30, 0, 0, -100),
         };
 
         Assert.Equal(

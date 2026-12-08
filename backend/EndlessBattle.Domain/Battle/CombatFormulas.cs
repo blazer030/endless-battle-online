@@ -36,6 +36,7 @@ public static class CombatFormulas
 {
     public const int PhysicalCriticalDamage = 150;
     public const int MagicCriticalDamage = 130;
+    public const int MinimumCriticalDamage = 100;
     public const int DefaultMonsterStability = 70;
     public const double ArmorCoefficient = 1;
     public const double MaximumArmorReduction = 0.9;
@@ -78,7 +79,7 @@ public static class CombatFormulas
         };
     }
 
-    // 暴擊不擲骰，取上限×暴擊傷害（百分比，含技能加的百分點）
+    // 暴擊不擲骰，取上限×暴擊傷害（百分比，含技能加的百分點，最低 100）
     public static int RollPart(DamageRange range, AttackKind kind, bool critical, double criticalDamageBonus, IRandomSource random)
     {
         if (!critical)
@@ -86,9 +87,12 @@ public static class CombatFormulas
             return PhpRandom.Between(random, range.Minimum, range.Maximum);
         }
 
-        var criticalDamage = (kind == AttackKind.Physical ? PhysicalCriticalDamage : MagicCriticalDamage) + criticalDamageBonus;
+        var criticalDamage = Math.Max(MinimumCriticalDamage, (kind == AttackKind.Physical ? PhysicalCriticalDamage : MagicCriticalDamage) + criticalDamageBonus);
         return Round(range.Maximum * criticalDamage / 100.0);
     }
+
+    // 戰鬥值乘技能的百分比（同一個戰鬥值的百分比已相加），四捨五入
+    public static int ScaleRating(int rating, double percent) => Round(rating * (1 + percent / 100));
 
     // 護甲乘倍率：原值＋|原值|×(倍率−1)，負護甲也是加成變高、減成變低。
     // 先修到小數 6 位去掉浮點誤差（−250×1.09＝−272.49999…），再 .5 遠離零進位

@@ -1843,7 +1843,7 @@ export interface components {
             ratio: number;
         };
         /** @enum {unknown} */
-        SkillStat: "PhysicalDamage" | "MagicDamage" | "PhysicalArmor" | "MagicArmor" | "Agility" | "Spirit" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "EscapeRate";
+        SkillStat: "PhysicalDamage" | "MagicDamage" | "PhysicalArmor" | "MagicArmor" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "EscapeRate" | "HitRating" | "EvasionRating" | "PhysicalCriticalRating" | "MagicCriticalRating" | "PhysicalCriticalResistanceRating" | "MagicCriticalResistanceRating" | "MagicResistanceRating" | "StatusResistanceRating";
         /** @enum {unknown} */
         SkillTarget: "Caster" | "Opponent";
         /** @enum {unknown} */

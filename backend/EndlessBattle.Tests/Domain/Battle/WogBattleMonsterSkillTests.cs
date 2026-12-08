@@ -166,14 +166,14 @@ public class WogBattleMonsterSkillTests
     }
 
     [Fact]
-    public void Run_MonsterSpeedChange_AffectsFirstAttackerThatRound()
+    public void Run_MonsterRatingChange_DoesNotChangeFirstAttacker()
     {
-        // 怪物敏捷 10 → 40，高過玩家的 20：玩家先攻率從 80 降到 20，擲 0.5 變成怪物先攻
-        var haste = Skill("急影", [], new StatChangeEffect(SkillTarget.Caster, SkillStat.Agility, 300, null, null, Rounds: 3));
+        // 規格 combat-stat-weights「Initiative ignores rating changes」：怪物迴避 +300% 不改敏捷，玩家敏捷 20 對怪物 10 的先攻率仍是 80，擲 0.5 玩家先
+        var haste = Skill("急影", [], new StatChangeEffect(SkillTarget.Caster, SkillStat.EvasionRating, 300, null, null, Rounds: 3));
 
         var outcome = RunWithMonsterSkill(haste, [FirstRoll, NoCritical], monster: Monster() with { Agility = 10 });
 
-        Assert.Equal(CombatSide.Monster, outcome.Events.OfType<AttackEvent>().First().Attacker);
+        Assert.Equal(CombatSide.Player, outcome.Events.OfType<AttackEvent>().First().Attacker);
     }
 
     [Fact]

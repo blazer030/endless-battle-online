@@ -60,6 +60,20 @@ public sealed record BattleRatings(
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "不是戰鬥值"),
     };
 
+    // 只改一個戰鬥值
+    public BattleRatings Add(JobBonusTarget target, int value) => target switch
+    {
+        JobBonusTarget.Hit => this with { Hit = Hit + value },
+        JobBonusTarget.Evasion => this with { Evasion = Evasion + value },
+        JobBonusTarget.PhysicalCritical => this with { PhysicalCritical = PhysicalCritical + value },
+        JobBonusTarget.MagicCritical => this with { MagicCritical = MagicCritical + value },
+        JobBonusTarget.PhysicalCriticalResistance => this with { PhysicalCriticalResistance = PhysicalCriticalResistance + value },
+        JobBonusTarget.MagicCriticalResistance => this with { MagicCriticalResistance = MagicCriticalResistance + value },
+        JobBonusTarget.MagicResistance => this with { MagicResistance = MagicResistance + value },
+        JobBonusTarget.StatusResistance => this with { StatusResistance = StatusResistance + value },
+        _ => throw new ArgumentOutOfRangeException(nameof(target), target, "不是戰鬥值"),
+    };
+
     public static BattleRatings operator -(BattleRatings left, BattleRatings right) => new(
         left.Hit - right.Hit,
         left.Evasion - right.Evasion,

@@ -22,6 +22,24 @@ public class SkillSummaryTests
         Assert.Equal("機率 40%｜消耗 SP 2｜自己物理傷害 +1%，3 回合", SkillSummary.Of(burst));
     }
 
+    // 規格 combat-stat-weights「Skills change battle ratings, not base stats」：戰鬥值寫戰鬥值的名稱與百分比或固定值；
+    // 加百分點的命中、迴避寫成「命中率」「迴避率」，跟戰鬥值分開
+    [Fact]
+    public void Summary_DescribesRatingChangesApartFromPercentagePoints()
+    {
+        var level = Level(
+            [],
+            [],
+            [
+                new StatChangeEffect(SkillTarget.Caster, SkillStat.EvasionRating, 10, null, null, Rounds: 3),
+                new StatChangeEffect(SkillTarget.Opponent, SkillStat.MagicResistanceRating, null, -20, null, Rounds: 0),
+                new StatChangeEffect(SkillTarget.Caster, SkillStat.Evasion, null, 10, null, Rounds: 3),
+                new StatChangeEffect(SkillTarget.Caster, SkillStat.HitRate, null, -70, null, Rounds: 1),
+            ]);
+
+        Assert.Equal("常駐｜自己迴避 +10%，3 回合、對手魔法抵抗 -20、自己迴避率 +10%，3 回合、自己命中率 -70%，1 回合", SkillSummary.Of(level));
+    }
+
     [Fact]
     public void Summary_DescribesChanceDamageAndElementEffects()
     {

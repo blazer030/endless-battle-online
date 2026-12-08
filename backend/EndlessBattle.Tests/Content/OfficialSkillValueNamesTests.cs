@@ -17,7 +17,8 @@ public class OfficialSkillValueNamesTests
     [Fact]
     public void OfficialSkills_KeepTheirNumbersAfterTheRename()
     {
-        Assert.Equal((76, 509, 720), (CustomContent.ImportedSkills(Content).Count(), Levels.Count(), Effects.Count()));
+        // combat-stat-weights 把急影、獸騎各拆成兩個戰鬥值，效果多 20 個
+        Assert.Equal((76, 509, 740), (CustomContent.ImportedSkills(Content).Count(), Levels.Count(), Effects.Count()));
 
         // 改名前：Attack 94、MagicAttack 43、Defense 54、MagicDefense 17、PhysicalCriticalCap 10、MagicCriticalCap 10
         var statChanges = Effects.OfType<StatChangeEffect>().GroupBy(effect => effect.Stat).ToDictionary(group => group.Key, group => group.Count());
@@ -28,8 +29,6 @@ public class OfficialSkillValueNamesTests
                 [SkillStat.MagicDamage] = 43,
                 [SkillStat.PhysicalArmor] = 54,
                 [SkillStat.MagicArmor] = 17,
-                [SkillStat.Agility] = 67,
-                [SkillStat.Spirit] = 10,
                 [SkillStat.HitRate] = 51,
                 [SkillStat.Evasion] = 15,
                 [SkillStat.PhysicalCriticalChance] = 54,
@@ -37,6 +36,12 @@ public class OfficialSkillValueNamesTests
                 [SkillStat.PhysicalCriticalDamage] = 10,
                 [SkillStat.MagicCriticalDamage] = 10,
                 [SkillStat.EscapeRate] = 5,
+                // combat-stat-weights：原本 Agility 67、Spirit 10 換成戰鬥值
+                [SkillStat.HitRating] = 26,
+                [SkillStat.EvasionRating] = 38,
+                [SkillStat.PhysicalCriticalRating] = 16,
+                [SkillStat.MagicCriticalResistanceRating] = 7,
+                [SkillStat.MagicResistanceRating] = 10,
             },
             statChanges);
 

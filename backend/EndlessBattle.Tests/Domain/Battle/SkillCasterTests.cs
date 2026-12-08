@@ -9,7 +9,7 @@ public class SkillCasterTests
 {
     private static readonly SkillDefinition Burst = TestSkills.Battle("burst", "爆氣", SkillPreset.AtMultiplier);
     private static readonly SkillDefinition IronSkin = TestSkills.Battle("iron-skin", "硬甲", SkillPreset.DfMultiplier, SkillType.Passive);
-    private static readonly SkillDefinition Lullaby = TestSkills.Battle("lullaby", "靡靡之音", SkillPreset.EnemyAgiDown);
+    private static readonly SkillDefinition Lullaby = TestSkills.Battle("lullaby", "靡靡之音", SkillPreset.EnemyMagicCriticalResistanceDown);
     private static readonly SkillDefinition ManaSurge = TestSkills.Battle("mana-surge", "魔力增幅", SkillPreset.MatMultiplier);
 
     private static CombatantState Player(int sp) =>
@@ -248,10 +248,10 @@ public class SkillCasterTests
         { SkillPreset.MatMultiplier, 5, new BattleModifiers(MagicDamage: 1.05) },
         { SkillPreset.DfMultiplier, 5, new BattleModifiers(PhysicalArmor: 1.05) },
         { SkillPreset.MdfMultiplier, 5, new BattleModifiers(MagicArmor: 1.05) },
-        { SkillPreset.AgiMultiplier, 5, new BattleModifiers(Agility: 1.05) },
+        { SkillPreset.EvasionRatingUp, 5, new BattleModifiers { RatingPercent = RatingPercents.Zero with { Evasion = 5 } } },
         { SkillPreset.MultiHit, 3, new BattleModifiers(PhysicalDamage: 0.97, PhysicalHits: 4) },
         { SkillPreset.MagicMultiHit, 3, new BattleModifiers(MagicHits: 4) },
-        { SkillPreset.EnemyAgiDown, 5, new BattleModifiers(EnemyAgility: 0.95) },
+        { SkillPreset.EnemyMagicCriticalResistanceDown, 5, new BattleModifiers { EnemyRatingPercent = RatingPercents.Zero with { MagicCriticalResistance = -5 } } },
         { SkillPreset.EnemyAttackDown, 5, new BattleModifiers(EnemyPhysicalDamage: 0.9, EnemyMagicDamage: 0.9) },
         { SkillPreset.Heal, 5, new BattleModifiers() },
         { SkillPreset.WarGodWrath, 1, new BattleModifiers(FlatPhysicalDamage: 45, HitRate: -70) },
@@ -273,15 +273,81 @@ public class SkillCasterTests
         Assert.Equal(Normalize(expected), Normalize(caster.Current));
     }
 
+    private static readonly BattleRatings EnteredWith = new(Hit: 150, Evasion: 200, PhysicalCritical: 300, MagicCritical: 40, PhysicalCriticalResistance: 50,
+        MagicCriticalResistance: 60, MagicResistance: 70, StatusResistance: 80);
+
+    private static SkillCaster Always(CombatantState owner, params StatChangeEffect[] effects) =>
+        new(owner, [new EquippedSkill(new SkillDefinition("rating", "戰鬥值", SkillType.Passive, SkillTiming.BeforeAttack, "說明",
+            [new SkillLevel(1, Money: 0, Proficiency: 0, Cooldown: 0, [], [], effects)]), 1, 4)]);
+
+    private static StatChangeEffect Rating(SkillStat stat, double? percent = null, double? amount = null, SkillTarget target = SkillTarget.Caster) =>
+        new(target, stat, percent, amount, null, Rounds: 3);
+
+    // 規格 combat-stat-weights Scenario「A rating percent raises the caster's rating」：迴避 200 +10% → 220，命中不變
+    [Fact]
+    public void RatingChange_PercentRaisesTheCasterRating()
+    {
+        var player = Player(sp: 100) with { EntryRatings = EnteredWith };
+
+        var changed = Always(player, Rating(SkillStat.EvasionRating, percent: 10)).Current.ApplyToCaster(player);
+
+        Assert.Equal((220, 150), (changed.Evasion, changed.Hit));
+    }
+
+    // 規格 Example「combining changes to one rating」：自己的效果與對手的效果疊在同一個值上
+    public static TheoryData<string, int, StatChangeEffect[], StatChangeEffect[], int> CombinedRatingChanges => new()
+    {
+        { "percent 10 and percent 5", 200, [Rating(SkillStat.EvasionRating, percent: 10), Rating(SkillStat.EvasionRating, percent: 5)], [], 230 },
+        { "percent -30 from the opponent", 200, [], [Rating(SkillStat.EvasionRating, percent: -30, target: SkillTarget.Opponent)], 140 },
+        { "percent 10 and amount 40", 200, [Rating(SkillStat.EvasionRating, percent: 10), Rating(SkillStat.EvasionRating, amount: 40)], [], 260 },
+        { "percent -150", 20, [Rating(SkillStat.EvasionRating, percent: -150)], [], 0 },
+        { "amount -490", 200, [], [Rating(SkillStat.EvasionRating, amount: -490, target: SkillTarget.Opponent)], 0 },
+        { "amount -490 and percent 50", 200, [Rating(SkillStat.EvasionRating, percent: 50)], [Rating(SkillStat.EvasionRating, amount: -490, target: SkillTarget.Opponent)], 0 },
+        { "0 with percent 50", 0, [Rating(SkillStat.EvasionRating, percent: 50)], [], 0 },
+        { "0 with amount 30", 0, [Rating(SkillStat.EvasionRating, amount: 30)], [], 30 },
+    };
+
+    [Theory]
+    [MemberData(nameof(CombinedRatingChanges))]
+    public void RatingChange_CombinesLikeDamageAndArmor(string row, int entered, StatChangeEffect[] own, StatChangeEffect[] opponents, int expected)
+    {
+        var player = Player(sp: 100) with { EntryRatings = EnteredWith with { Evasion = entered } };
+
+        var changed = Always(Player(sp: 100), opponents).Current.ApplyToOpponent(Always(player, own).Current.ApplyToCaster(player));
+
+        Assert.True(expected == changed.Evasion, $"{row}: {changed.Evasion}");
+    }
+
+    // 規格 Scenario「A rating reduced to 0 leaves only the base chance」：物理暴擊 300 被扣 490 → 0，對物理暴擊抵抗 300 的暴擊率 5%
+    [Fact]
+    public void RatingChange_ReducedToZeroLeavesTheBaseChance()
+    {
+        var attacker = Player(sp: 100) with { EntryRatings = EnteredWith };
+
+        var lowered = Always(Player(sp: 100), Rating(SkillStat.PhysicalCriticalRating, amount: -490, target: SkillTarget.Opponent)).Current.ApplyToOpponent(attacker);
+
+        Assert.Equal(0, lowered.PhysicalCritical);
+        Assert.Equal(5, CombatFormulas.CriticalChance(lowered.PhysicalCritical, 300, skillPoints: 0));
+    }
+
+    // 規格 Scenario「Initiative ignores rating changes」：敏捷都是 100，一方迴避 +30% → 先攻率仍是 50%
+    [Fact]
+    public void RatingChange_DoesNotChangeInitiative()
+    {
+        var player = Player(sp: 100) with { Agility = 100 };
+
+        var changed = Always(player, Rating(SkillStat.EvasionRating, percent: 30)).Current.ApplyToCaster(player);
+
+        Assert.Equal(50, CombatFormulas.InitiativeChance(changed.Agility, 100));
+    }
+
     private static BattleModifiers Normalize(BattleModifiers modifiers) => modifiers with
     {
         PhysicalDamage = Math.Round(modifiers.PhysicalDamage, 10),
         MagicDamage = Math.Round(modifiers.MagicDamage, 10),
         PhysicalArmor = Math.Round(modifiers.PhysicalArmor, 10),
         MagicArmor = Math.Round(modifiers.MagicArmor, 10),
-        Agility = Math.Round(modifiers.Agility, 10),
         PhysicalTaken = Math.Round(modifiers.PhysicalTaken, 10),
-        EnemyAgility = Math.Round(modifiers.EnemyAgility, 10),
         EnemyPhysicalDamage = Math.Round(modifiers.EnemyPhysicalDamage, 10),
         EnemyMagicDamage = Math.Round(modifiers.EnemyMagicDamage, 10),
     };
