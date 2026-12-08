@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Honour;
@@ -323,6 +324,22 @@ public class JsonGameContentTests
         var content = LoadMonsters($$"""{ "monsters": [{{monster}}] }""");
 
         Assert.Equal(300, content.GetMonster("sprite").ArmorPenetration);
+    }
+
+    // 規格 Scenario「Armor penetration above 100 is accepted」：從內容載入的怪物出手時扣掉 300 護甲，
+    // 對護甲 200 打 100 → 有效護甲 −100 → 增傷 100÷(100＋100)＝50% → 150（同減傷表 200／100／穿甲 300 那列）
+    [Fact]
+    public void LoadedMonster_PenetrationSubtractsFromTheDefendersArmor()
+    {
+        var monster = ValidMonster
+            .Replace("\"physicalDamage\": 14", "\"physicalDamage\": 100")
+            .Replace("\"placeId\": 0", "\"placeId\": 0, \"stability\": 100, \"armorPenetration\": 300");
+        var attacker = CombatantState.From(LoadMonsters($$"""{ "monsters": [{{monster}}] }""").GetMonster("sprite"));
+        var defender = new CombatantState(100, 100, 0, 0, null, null, PhysicalArmor: 200, MagicArmor: 0, Agility: 10, Spirit: 10, Element: 2, Strength: 0, Intelligence: 0);
+
+        var result = RoundResolver.Strike(attacker, defender, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.99, 0.0));
+
+        Assert.Equal((150, 1.0), (result.Damage, result.ElementMultiplier));
     }
 
     [Theory]
