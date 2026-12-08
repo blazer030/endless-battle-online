@@ -74,7 +74,7 @@ An equipment item's stat requirement SHALL be met when the character's adjusted 
 
 ### Requirement: Equipment that fails its requirements stays equipped but inactive
 
-Every equipped item (the supply slot excluded) SHALL be either active or inactive. An inactive item SHALL stay in its slot and SHALL contribute nothing: no base bonus, no refine bonus, no socket rolls, no weapon attack. The active set SHALL be recomputed whenever values are computed: start with every equipped item active; mark inactive every item whose job restriction or any stat requirement is not met given the items currently active; repeat until no item changes. The result SHALL NOT depend on the order in which the items were equipped. An item SHALL become active again as soon as its requirements are met, without being re-equipped. A job change SHALL NOT unequip anything.
+Every equipped item (the supply slot excluded) SHALL be either active or inactive. An inactive item SHALL stay in its slot and SHALL contribute nothing: no base bonus, no refine bonus, no socket rolls, no weapon attack, and an inactive weapon's weapon skill SHALL NOT be available in battle. The active set SHALL be recomputed whenever values are computed: start with every equipped item active; mark inactive every item whose job restriction or any stat requirement is not met given the items currently active; repeat until no item changes. The result SHALL NOT depend on the order in which the items were equipped. An item SHALL become active again as soon as its requirements are met, without being re-equipped. A job change SHALL NOT unequip anything.
 
 Equipment becoming inactive or active SHALL change only the maximum HP. Whenever a character's maximum HP is below its current HP — after a job change, after equipping or unequipping, or because equipment became inactive — the current HP SHALL become the maximum HP; the current HP SHALL NOT rise when the maximum rises.
 
@@ -83,6 +83,12 @@ Equipment becoming inactive or active SHALL change only the maximum HP. Whenever
 - **GIVEN** boots that became inactive after a job change
 - **WHEN** the character changes back to the earlier job
 - **THEN** the boots are active again and their bonuses count
+
+#### Scenario: An inactive weapon's skill does not activate
+
+- **GIVEN** an equipped weapon with a weapon skill at rate 100 that is inactive because a requirement is not met
+- **WHEN** the character fights
+- **THEN** the weapon skill never activates, and it activates again in battles fought after the weapon becomes active
 
 ##### Example: a job change makes one item inactive, which makes another inactive
 
