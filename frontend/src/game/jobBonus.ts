@@ -50,3 +50,42 @@ export const adjustedStats = (stats: BaseStats, bonuses: readonly JobBonus[]): B
   agility: applyJobBonus(stats.agility, "Agility", bonuses),
   spirit: applyJobBonus(stats.spirit, "Spirit", bonuses),
 })
+
+const jobBonusLabels: Record<JobBonusTarget, string> = {
+  Strength: "力量",
+  Intelligence: "智力",
+  Agility: "敏捷",
+  Spirit: "精神",
+  Hit: "命中",
+  Evasion: "迴避",
+  PhysicalCritical: "物理暴擊",
+  MagicCritical: "魔法暴擊",
+  PhysicalCriticalResistance: "物理暴擊抵抗",
+  MagicCriticalResistance: "魔法暴擊抵抗",
+  MagicResistance: "魔法抵抗",
+  StatusResistance: "異常狀態抵抗",
+  PhysicalArmor: "物理護甲",
+  MagicArmor: "魔法護甲",
+}
+
+export type JobBonusCell = {
+  readonly label: string
+  readonly text: string
+  readonly positive: boolean
+}
+
+// 職業詳細與建角介紹冊共用：照固定順序排，「+10%」「−10%」（U+2212）、固定值不帶 %
+export const jobBonusCells = (bonuses: readonly JobBonus[]): JobBonusCell[] =>
+  jobBonusTargets.flatMap((target) => {
+    const bonus = bonuses.find((candidate) => candidate.target === target)
+    if (bonus === undefined) return []
+    const sign = bonus.value < 0 ? "−" : "+"
+    const unit = bonus.kind === "Percent" ? "%" : ""
+    return [
+      {
+        label: jobBonusLabels[target],
+        text: `${sign}${Math.abs(bonus.value)}${unit}`,
+        positive: bonus.value > 0,
+      },
+    ]
+  })

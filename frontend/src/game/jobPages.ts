@@ -2,6 +2,7 @@
 import type { CharacterVo } from "./character"
 import { formatNumber } from "./format"
 import { growthCells, growthStatKeys, type GrowthCell } from "./jobBook"
+import { jobBonusCells, type JobBonusCell } from "./jobBonus"
 import { jobTexts } from "./jobTexts"
 import { portraitKey } from "./portrait"
 import { portraitOffset } from "./characterScreen"
@@ -226,6 +227,7 @@ export type JobDetail = {
   readonly proficiencyText: string
   readonly proficiencyRatio: number
   readonly growth: readonly GrowthCell[]
+  readonly bonuses: readonly JobBonusCell[]
   readonly button: JobButton
   readonly skills: readonly JobSkillCard[]
   readonly path: JobPath
@@ -287,6 +289,7 @@ export const jobDetail = (
     proficiencyText: proficiencyTextOf(job.proficiency),
     proficiencyRatio: ratioOf(job.proficiency),
     growth: growthCells(job, "–"),
+    bonuses: jobBonusCells(job.bonuses),
     button: buttonOf(job, conditions.filter((condition) => !condition.met).length),
     skills: job.skills.map(skillCardOf),
     path:

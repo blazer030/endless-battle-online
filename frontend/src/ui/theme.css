@@ -280,6 +280,10 @@
   --job-frame-soft: #e3d3b2;
   --job-growth: #b9a888;
   --job-growth-highest: #ffe3a0;
+  --job-table-heading: #d9c29a;
+  --job-table-label: #b89a6a;
+  --job-bonus-positive: #a8e6b0;
+  --job-bonus-negative: #ffa898;
   --job-button-text: #fff2d6;
   --job-button-text-shadow-rgb: 60 0 0;
   --job-button-glow-rgb: 255 180 150;

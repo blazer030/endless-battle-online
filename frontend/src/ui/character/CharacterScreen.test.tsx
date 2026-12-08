@@ -1075,18 +1075,16 @@ const wearingBoots = makeInventory([], {
 const sorcererChange = { ...warrior, jobId: "job-7", jobName: "術士" }
 const weakeningSorcererApi = (overrides: Partial<CharacterScreenApi> = {}) =>
   createCharacterApi({
-    getJobs: vi
-      .fn()
-      .mockResolvedValue(
-        jobChoices().map((job) =>
-          job.id === "job-7"
-            ? makeJobChoice({
-                ...job,
-                bonuses: [{ target: "Strength", kind: "Percent", value: -10 }],
-              })
-            : job,
-        ),
+    getJobs: vi.fn().mockResolvedValue(
+      jobChoices().map((job) =>
+        job.id === "job-7"
+          ? makeJobChoice({
+              ...job,
+              bonuses: [{ target: "Strength", kind: "Percent", value: -10 }],
+            })
+          : job,
       ),
+    ),
     getInventory: vi.fn().mockResolvedValue(wearingBoots),
     changeJob: vi.fn().mockResolvedValue(sorcererChange),
     ...overrides,
@@ -1153,4 +1151,53 @@ test("JobChange_InventoryFailureShowsConnectionFailed", async () => {
 
   expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("連線失敗")
   expect(api.changeJob).not.toHaveBeenCalled()
+})
+
+// ── 成長與補正卡（規格「Job detail」）──
+const growthCard = () => within(jobDetailRegion()).getByRole("group", { name: "成長與補正" })
+const bonusCells = () => within(growthCard()).getAllByTestId("job-bonus")
+
+// 規格「Bonuses of 狂戰士」：固定順序、正負各自的顏色類別；成長從資訊框搬進同一張卡
+test("JobDetail_GrowthAndBonusesShareOneCard", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(
+        jobChoices().map((job) =>
+          job.id === "job-10"
+            ? makeJobChoice({
+                ...job,
+                bonuses: [
+                  { target: "Strength", kind: "Percent", value: 15 },
+                  { target: "PhysicalCritical", kind: "Percent", value: 15 },
+                  { target: "Spirit", kind: "Percent", value: -10 },
+                ],
+              })
+            : job,
+        ),
+      ),
+    }),
+  })
+  openDetailOf("狂戰士", "Class II")
+
+  expect(within(growthCard()).getByText("每升一級")).toBeInTheDocument()
+  expect(document.querySelector(".job-detail__info")).not.toHaveTextContent("每升一級")
+  expect(bonusCells().map((cell) => cell.textContent)).toEqual([
+    "力量+15%",
+    "精神−10%",
+    "物理暴擊+15%",
+  ])
+  expect(bonusCells().map((cell) => cell.dataset.sign)).toEqual([
+    "positive",
+    "negative",
+    "positive",
+  ])
+})
+
+// 規格「A job without bonuses」
+test("JobDetail_NoBonusShowsNone", async () => {
+  await renderCharacter()
+  openDetailOf("狂戰士", "Class II")
+
+  expect(within(growthCard()).queryAllByTestId("job-bonus")).toEqual([])
+  expect(within(growthCard()).getByText("無")).toBeInTheDocument()
 })

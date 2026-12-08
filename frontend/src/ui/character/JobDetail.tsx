@@ -126,17 +126,6 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
               <span className="job-bar">
                 <i style={{ width: `${Math.round(detail.proficiencyRatio * 1000) / 10}%` }} />
               </span>
-              <div className="job-detail__growth-title">每升一級能力成長</div>
-              <div className="job-detail__growth">
-                {detail.growth.map((cell) => (
-                  <span key={cell.label}>
-                    {cell.label}
-                    <b className={cell.main ? "job-detail__growth--main" : undefined}>
-                      {cell.text}
-                    </b>
-                  </span>
-                ))}
-              </div>
               {detail.description !== "" && <p>{detail.description}</p>}
             </div>
             <div className="job-detail__actions">
@@ -158,6 +147,45 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
           <span className="job-detail__seal" aria-hidden="true">
             <ContentImage category="job-seals" assetKey={detail.sealKey} alt="" />
           </span>
+          <div className="job-detail__section">
+            <h3 className="job-detail__title">
+              <i />
+              成長與補正
+              <i />
+            </h3>
+            <div className="job-table" role="group" aria-label="成長與補正">
+              <div className="job-table__part">
+                <h4>每升一級</h4>
+                <div className="job-table__growth">
+                  {detail.growth.map((cell) => (
+                    <span key={cell.label}>
+                      <i>{cell.label}</i>
+                      <b className={cell.main ? "job-table__main" : undefined}>{cell.text}</b>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="job-table__part job-table__part--bonuses">
+                <h4>職業補正</h4>
+                <div className="job-table__bonuses">
+                  {detail.bonuses.length === 0 ? (
+                    <span className="job-table__none">無</span>
+                  ) : (
+                    detail.bonuses.map((cell) => (
+                      <span
+                        key={cell.label}
+                        data-testid="job-bonus"
+                        data-sign={cell.positive ? "positive" : "negative"}
+                      >
+                        <i>{cell.label}</i>
+                        <b>{cell.text}</b>
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
           <div className="job-detail__section">
             <h3 className="job-detail__title">
               <i />
