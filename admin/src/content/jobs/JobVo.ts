@@ -35,8 +35,6 @@ type JobVoParams = {
   name: string
   tier: number
   parentJobId: string | null
-  unlockLevel: number
-  proficiencyRequired: number
   proficiencyLevelCosts: readonly number[]
   proficiencyRequirements: readonly JobProficiencyRequirementVo[]
   statRequirements: readonly JobStatRequirementVo[]
@@ -55,8 +53,6 @@ export class JobVo {
   readonly name: string
   readonly tier: number
   readonly parentJobId: string | null
-  readonly unlockLevel: number
-  readonly proficiencyRequired: number
   // 升到 Lv 1～5 各要的熟練度點數
   readonly proficiencyLevelCosts: readonly number[]
   // 轉職條件：每筆一個職業與熟練度等級
@@ -78,8 +74,6 @@ export class JobVo {
     this.name = params.name
     this.tier = params.tier
     this.parentJobId = params.parentJobId
-    this.unlockLevel = params.unlockLevel
-    this.proficiencyRequired = params.proficiencyRequired
     this.proficiencyLevelCosts = params.proficiencyLevelCosts
     this.proficiencyRequirements = params.proficiencyRequirements
     this.statRequirements = params.statRequirements

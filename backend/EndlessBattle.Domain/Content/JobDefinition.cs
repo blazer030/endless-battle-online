@@ -108,8 +108,6 @@ public sealed record JobDefinition(
     string Name,
     int Tier,
     string? ParentId,
-    int UnlockLevel,
-    int ProficiencyRequired,
     IReadOnlyList<StatRequirement> StatRequirements,
     BaseStat MainStat,
     JobGrowth Growth,

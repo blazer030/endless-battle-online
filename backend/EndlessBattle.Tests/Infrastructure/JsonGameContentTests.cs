@@ -130,12 +130,12 @@ public class JsonGameContentTests
     private const string ValidLevelCosts = "[4000, 6000, 9000, 13000, 18000]";
 
     private const string ValidWarrior =
-        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
+        $$"""{ "id": "warrior", "name": "戰士", "tier": 1, "parentId": null, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": [], "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }""";
 
     private const string ValidBerserkerRequirements = """[{ "jobId": "warrior", "level": 3 }]""";
 
     private const string ValidBerserker =
-        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "unlockLevel": 150, "proficiencyRequired": 3500, "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }""";
+        $$"""{ "id": "berserker", "name": "狂戰士", "tier": 2, "parentId": "warrior", "proficiencyLevelCosts": {{ValidLevelCosts}}, "proficiencyRequirements": {{ValidBerserkerRequirements}}, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }""";
 
     private const string ValidWorld = """
         { "startingPlaceId": 1, "startingSubPlace": 1,
@@ -177,13 +177,13 @@ public class JsonGameContentTests
 
     public static TheoryData<string, string> InvalidJobs => new()
     {
-        { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }] }""", "orphan" },
-        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "rooted" },
-        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth.Replace("\"strength\": [2, 3]", "\"strength\": [3, 2]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "shrunk" },
-        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "gambler" },
+        { $$"""{ "jobs": [{ "id": "orphan", "name": "孤兒", "tier": 2, "parentId": "nobody", "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }] }""", "orphan" },
+        { $$"""{ "jobs": [{{ValidWarrior}}, { "id": "rooted", "name": "有根", "tier": 1, "parentId": "warrior", "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "rooted" },
+        { $$"""{ "jobs": [{ "id": "shrunk", "name": "縮水", "tier": 1, "parentId": null, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth.Replace("\"strength\": [2, 3]", "\"strength\": [3, 2]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "shrunk" },
+        { $$"""{ "jobs": [{ "id": "gambler", "name": "賭徒", "tier": 1, "parentId": null, "statRequirements": [{ "stat": "luck", "minimum": 10 }], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "gambler" },
         { $$"""{ "jobs": [{{ValidWarrior}}, {{ValidWarrior}}] }""", "warrior" },
-        { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "unlockLevel": 30, "proficiencyRequired": 3500, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }] }""", "rootless" },
-        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "unlockLevel": 1, "proficiencyRequired": 0, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "drained" },
+        { $$"""{ "jobs": [{ "id": "rootless", "name": "無根", "tier": 2, "parentId": null, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth}} }] }""", "rootless" },
+        { $$"""{ "jobs": [{ "id": "drained", "name": "枯竭", "tier": 1, "parentId": null, "statRequirements": [], "mainStat": "Strength", "damage": {{ValidDamage}}, "growth": {{ValidGrowth.Replace("\"spirit\": [0, 1]", "\"spirit\": [-1, 1]")}}, "start": { "healthPoints": 350, "manaPoints": 60 } }] }""", "drained" },
     };
 
     // 規格「Jobs define how damage is built」：正式內容的 12 個職業照表
@@ -239,6 +239,18 @@ public class JsonGameContentTests
 
         Assert.Equal([4000, 6000, 9000, 13000, 18000], berserker.ProficiencyLevelCosts);
         Assert.Equal([new ProficiencyRequirement("warrior", 3)], berserker.ProficiencyRequirements);
+    }
+
+    // 遊戲的內容載入對未知欄位一向略過：舊內容還寫著 unlockLevel、proficiencyRequired 也照常載入，條件只看 proficiencyRequirements
+    [Fact]
+    public void Load_IgnoresRemovedJobFields()
+    {
+        var berserker = ValidBerserker.Replace("\"tier\": 2,", "\"tier\": 2, \"unlockLevel\": 150, \"proficiencyRequired\": 3500,", StringComparison.Ordinal);
+        Assert.NotEqual(ValidBerserker, berserker);
+
+        var loaded = LoadJobs($$"""{ "jobs": [{{ValidWarrior}}, {{berserker}}] }""").GetJob("berserker");
+
+        Assert.Equal([new ProficiencyRequirement("warrior", 3)], loaded.ProficiencyRequirements);
     }
 
     // Example「rejected job content」六列，加上兩個欄位沒寫；訊息要指出是哪個職業

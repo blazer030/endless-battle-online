@@ -28,9 +28,6 @@ type JobFormValues = {
   tier: number
   // 空字串代表「無」
   parentJobId: string
-  // 舊欄位沒有輸入欄位，原樣帶過（之後從內容檔移除）
-  unlockLevel: number
-  proficiencyRequired: number
   proficiencyLevelCosts: number[]
   proficiencyRequirements: { jobId: string; level: number }[]
   statRequirements: { stat: ContentStatValue; minimum: number }[]
@@ -49,8 +46,6 @@ const blankJobValues: JobFormValues = {
   name: "",
   tier: 1,
   parentJobId: "",
-  unlockLevel: 1,
-  proficiencyRequired: 0,
   proficiencyLevelCosts: [4000, 6000, 9000, 13000, 18000],
   proficiencyRequirements: [],
   statRequirements: [],
@@ -74,8 +69,6 @@ const jobToValues = (job: JobVo): JobFormValues => ({
   name: job.name,
   tier: job.tier,
   parentJobId: job.parentJobId ?? "",
-  unlockLevel: job.unlockLevel,
-  proficiencyRequired: job.proficiencyRequired,
   proficiencyLevelCosts: [...job.proficiencyLevelCosts],
   proficiencyRequirements: job.proficiencyRequirements.map((requirement) => ({ ...requirement })),
   statRequirements: job.statRequirements.map((requirement) => ({ ...requirement })),

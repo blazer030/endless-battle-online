@@ -13,10 +13,6 @@ public sealed record JobRecord : IContentRecord
 
     public required string? ParentJobId { get; init; }
 
-    public required int UnlockLevel { get; init; }
-
-    public required int ProficiencyRequired { get; init; }
-
     // 升到 Lv 1～5 各要的熟練度點數（五個正整數）
     public required IReadOnlyList<int> ProficiencyLevelCosts { get; init; }
 

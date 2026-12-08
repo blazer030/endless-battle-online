@@ -83,8 +83,6 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         Name = entry.Name,
         Tier = entry.Tier,
         ParentJobId = entry.ParentId,
-        UnlockLevel = entry.UnlockLevel,
-        ProficiencyRequired = entry.ProficiencyRequired,
         ProficiencyLevelCosts = entry.ProficiencyLevelCosts,
         ProficiencyRequirements = entry.ProficiencyRequirements
             .Select(requirement => new JobProficiencyRequirementRecord { JobId = requirement.JobId, Level = requirement.Level })
@@ -121,8 +119,6 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         Name = record.Name,
         Tier = record.Tier,
         ParentId = record.ParentJobId,
-        UnlockLevel = record.UnlockLevel,
-        ProficiencyRequired = record.ProficiencyRequired,
         ProficiencyLevelCosts = record.ProficiencyLevelCosts,
         ProficiencyRequirements = record.ProficiencyRequirements
             .Select(requirement => new ProficiencyRequirementEntry { JobId = requirement.JobId, Level = requirement.Level })
@@ -163,10 +159,6 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         public required int Tier { get; init; }
 
         public required string? ParentId { get; init; }
-
-        public required int UnlockLevel { get; init; }
-
-        public required int ProficiencyRequired { get; init; }
 
         public required IReadOnlyList<int> ProficiencyLevelCosts { get; init; }
 

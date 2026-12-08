@@ -101,6 +101,18 @@ public class OfficialJobStatsTests
 
     // 規格 job-proficiency-levels「Job content carries level costs and proficiency requirements」的「The official content」：
     // 每個職業的門檻都是 4,000／6,000／9,000／13,000／18,000；一階沒有條件，二階要 parentId 那個職業 Lv 3
+    // 規格同一條：職業內容不再有 unlockLevel、proficiencyRequired（正式與測試內容都是）
+    [Theory]
+    [InlineData("content")]
+    [InlineData("EndlessBattle.Tests/TestContent")]
+    public void JobsFiles_HaveNoRemovedFields(string directory)
+    {
+        var text = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, directory, "jobs.json"));
+
+        Assert.DoesNotContain("\"unlockLevel\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"proficiencyRequired\"", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Load_OfficialJobsCarryProficiencyRequirements()
     {

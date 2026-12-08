@@ -28,7 +28,7 @@ public class JobChangeTests
     private static readonly IReadOnlyList<JobDefinition> Jobs = [Warrior, Sorcerer, Thief, Berserker, Knight, Compound];
 
     private static JobDefinition Job(string id, string name, string? parentId, IReadOnlyList<ProficiencyRequirement> requirements) =>
-        new(id, name, parentId is null ? 1 : 2, parentId, parentId is null ? 1 : 150, parentId is null ? 0 : 3500, [], BaseStat.Strength, Growth, null, Damage)
+        new(id, name, parentId is null ? 1 : 2, parentId, [], BaseStat.Strength, Growth, null, Damage)
         {
             ProficiencyLevelCosts = LevelCosts,
             ProficiencyRequirements = requirements,
@@ -128,7 +128,7 @@ public class JobChangeTests
     {
         var none = new StatRange(0, 0);
         var knight = new JobDefinition(
-            "knight", "騎士", 2, "warrior", 30, 3500, [], BaseStat.Strength,
+            "knight", "騎士", 2, "warrior", [], BaseStat.Strength,
             new JobGrowth(none, none, none, none, MaxHealthPoints: new(60, 90), MaxManaPoints: new(4, 6)), null, Damage);
 
         var changed = JobChange.Apply(Character() with { BaseMaxHealthPoints = 2000 }, knight);

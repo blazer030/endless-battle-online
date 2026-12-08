@@ -166,7 +166,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken));
     }
 
-    // 規格「Job record carries level costs and requirements」：狂戰士的門檻與「戰士 Lv 3」條件（舊欄位第 8 組才拿掉）
+    // 規格「Job record carries level costs and requirements」：狂戰士的門檻與「戰士 Lv 3」條件，沒有舊欄位
     [Fact]
     public async Task GetJob_CarriesLevelCostsAndRequirements()
     {
@@ -177,6 +177,8 @@ public class AdminJobTests(MySqlDatabaseFixture database)
 
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse("[4000, 6000, 9000, 13000, 18000]"), berserker!["proficiencyLevelCosts"]));
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""[{"jobId":"job-6","level":3}]"""), berserker["proficiencyRequirements"]));
+        Assert.False(berserker.ContainsKey("unlockLevel"));
+        Assert.False(berserker.ContainsKey("proficiencyRequired"));
     }
 
     // 規格「Saving a requirement for an unknown job is refused」：不寫草稿，回報那一筆條件

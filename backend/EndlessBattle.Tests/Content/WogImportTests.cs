@@ -172,7 +172,7 @@ public class WogImportTests
 
         Assert.Equal(("戰士", 1, (string?)null), (warrior.Name, warrior.Tier, warrior.ParentId));
         Assert.Equal(new StatRange(2, 3), warrior.Growth.Strength);
-        Assert.Equal(("job-6", 150, 3500), (Content.GetJob("job-10").ParentId!, Content.GetJob("job-10").UnlockLevel, Content.GetJob("job-10").ProficiencyRequired));
+        Assert.Equal("job-6", Content.GetJob("job-10").ParentId);
     }
 
     [Fact]

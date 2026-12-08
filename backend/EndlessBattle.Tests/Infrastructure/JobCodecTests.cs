@@ -25,4 +25,20 @@ public class JobCodecTests
 
         Assert.Contains("luck", exception.Message);
     }
+
+    // 規格 job-proficiency-levels：職業內容不再有 unlockLevel、proficiencyRequired；後台的格式嚴格，寫了就當未知欄位拒絕
+    [Theory]
+    [InlineData("\"unlockLevel\": 1")]
+    [InlineData("\"proficiencyRequired\": 0")]
+    public void JobCodec_RemovedFieldIsUnknown(string removed)
+    {
+        var codec = new JobCodec();
+        var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec);
+        files["jobs.json"] = files["jobs.json"].Replace("\"id\": \"warrior\"", $"{removed}, \"id\": \"warrior\"", StringComparison.Ordinal);
+
+        var exception = Assert.Throws<GameContentException>(() => codec.Read(files));
+
+        Assert.Contains("jobs.json", exception.Message);
+        Assert.Contains(removed.Split('"')[1], exception.Message);
+    }
 }

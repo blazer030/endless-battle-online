@@ -12,6 +12,6 @@ public static class TestJobs
     public static JobDefinition Warrior { get; } = WithDamage(WarriorDamage);
 
     public static JobDefinition WithDamage(JobDamage damage) =>
-        new("test-job", "測試職業", 1, null, 1, 0, [], BaseStat.Strength,
+        new("test-job", "測試職業", 1, null, [], BaseStat.Strength,
             new JobGrowth(new(0, 0), new(0, 0), new(0, 0), new(0, 0), new(0, 0), new(0, 0)), new JobStartingValues(1, 1), damage);
 }

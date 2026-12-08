@@ -17,7 +17,7 @@ public class MissionRewardsTests
     private static readonly StatRange One = new(1, 1);
 
     private static readonly JobDefinition Warrior =
-        new("warrior", "戰士", Tier: 1, ParentId: null, UnlockLevel: 1, ProficiencyRequired: 0, StatRequirements: [], BaseStat.Strength, new JobGrowth(One, One, One, One, One, One), Starting: null, TestJobs.WarriorDamage);
+        new("warrior", "戰士", Tier: 1, ParentId: null, StatRequirements: [], BaseStat.Strength, new JobGrowth(One, One, One, One, One, One), Starting: null, TestJobs.WarriorDamage);
 
     private static readonly Dictionary<string, ItemDefinition> Items = new[]
     {

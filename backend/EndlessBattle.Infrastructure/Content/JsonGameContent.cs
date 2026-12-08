@@ -1582,8 +1582,6 @@ public sealed class JsonGameContent : IGameContent
             entry.Name,
             entry.Tier,
             entry.ParentId,
-            entry.UnlockLevel,
-            entry.ProficiencyRequired,
             entry.StatRequirements.Select(requirement => new StatRequirement(ToBaseStat(requirement.Stat), requirement.Minimum)).ToList(),
             mainStat,
             new JobGrowth(
@@ -1822,8 +1820,6 @@ public sealed class JsonGameContent : IGameContent
         string Name,
         int Tier,
         string? ParentId,
-        int UnlockLevel,
-        int ProficiencyRequired,
         IReadOnlyList<StatRequirementCodeEntry> StatRequirements,
         string? MainStat,
         GrowthEntry Growth,

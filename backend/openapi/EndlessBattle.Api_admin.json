@@ -2074,8 +2074,6 @@
           "name",
           "tier",
           "parentJobId",
-          "unlockLevel",
-          "proficiencyRequired",
           "proficiencyLevelCosts",
           "proficiencyRequirements",
           "statRequirements",
@@ -2101,14 +2099,6 @@
               "null",
               "string"
             ]
-          },
-          "unlockLevel": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "proficiencyRequired": {
-            "type": "integer",
-            "format": "int32"
           },
           "proficiencyLevelCosts": {
             "type": "array",

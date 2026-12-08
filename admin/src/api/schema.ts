@@ -1481,10 +1481,6 @@ export interface components {
             /** Format: int32 */
             tier: number;
             parentJobId: null | string;
-            /** Format: int32 */
-            unlockLevel: number;
-            /** Format: int32 */
-            proficiencyRequired: number;
             proficiencyLevelCosts: number[];
             proficiencyRequirements: components["schemas"]["JobProficiencyRequirementRecord"][];
             statRequirements: components["schemas"]["JobStatRequirementRecord"][];

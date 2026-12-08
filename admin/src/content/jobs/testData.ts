@@ -7,8 +7,6 @@ export const jobDto = (overrides: Partial<JobDto> = {}): JobDto => ({
   name: "戰士",
   tier: 1,
   parentJobId: null,
-  unlockLevel: 1,
-  proficiencyRequired: 0,
   proficiencyLevelCosts: [4000, 6000, 9000, 13000, 18000],
   proficiencyRequirements: [],
   statRequirements: [],
