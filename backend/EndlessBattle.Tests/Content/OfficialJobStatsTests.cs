@@ -71,4 +71,31 @@ public class OfficialJobStatsTests
             [new StatRange(ranges[0], ranges[1]), new StatRange(ranges[2], ranges[3]), new StatRange(ranges[4], ranges[5]), new StatRange(ranges[6], ranges[7])],
             new[] { growth.Strength, growth.Intelligence, growth.Agility, growth.Spirit });
     }
+
+    // job-bonuses 設計「12 個職業的示意數字」：全部是百分比，依表上的順序
+    public static TheoryData<string, string> Bonuses => new()
+    {
+        { "job-6", "Strength +10, PhysicalArmor +10" },
+        { "job-7", "Intelligence +10, MagicCritical +10" },
+        { "job-8", "Agility +10, Evasion +10" },
+        { "job-9", "Spirit +10, StatusResistance +10" },
+        { "job-10", "Strength +15, PhysicalCritical +15, Spirit -10" },
+        { "job-11", "Strength +5, PhysicalArmor +20, MagicArmor +10, Evasion -10" },
+        { "job-12", "Intelligence +15, MagicCritical +15, PhysicalArmor -10" },
+        { "job-13", "Intelligence +10, MagicResistance +20, MagicArmor +10" },
+        { "job-14", "Agility +15, PhysicalCritical +20, PhysicalArmor -10" },
+        { "job-15", "Agility +10, Strength +5, Hit +10" },
+        { "job-16", "Spirit +10, Evasion +15, MagicCriticalResistance +10" },
+        { "job-17", "Spirit +10, Strength +5, StatusResistance +15" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Bonuses))]
+    public void OfficialJobs_HaveTheDesignedBonuses(string jobId, string bonuses)
+    {
+        var job = Content.GetJob(jobId);
+
+        Assert.All(job.Bonuses, bonus => Assert.Equal(JobBonusKind.Percent, bonus.Kind));
+        Assert.Equal(bonuses, string.Join(", ", job.Bonuses.Select(bonus => $"{bonus.Target} {bonus.Value:+0;-0}")));
+    }
 }
