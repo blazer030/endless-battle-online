@@ -11,6 +11,23 @@ public class JobCodecTests
     public void JobCodec_RoundTripsContentFiles(string directory) =>
         CodecRoundTrip.AssertByteIdentical(directory, new JobCodec());
 
+    // 跟內容載入一致：暴擊傷害寫成 150.0 也是整數 150，不丟例外
+    [Fact]
+    public void JobCodec_CriticalDamageWrittenWithADecimalPointIsAnInteger()
+    {
+        var codec = new JobCodec();
+        var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec);
+        var text = files["jobs.json"];
+        var warrior = text.IndexOf("{\"id\": \"warrior\"", StringComparison.Ordinal);
+        var critical = text.IndexOf("\"criticalDamage\": {\"physical\": 150, \"magic\": 130}", warrior, StringComparison.Ordinal);
+        files["jobs.json"] = string.Concat(text.AsSpan(0, critical), "\"criticalDamage\": {\"physical\": 150.0, \"magic\": 130.0}",
+            text.AsSpan(critical + "\"criticalDamage\": {\"physical\": 150, \"magic\": 130}".Length));
+
+        var record = codec.Read(files).Single(job => job.Id == "warrior");
+
+        Assert.Equal((150, 130), (record.CriticalDamage.Physical, record.CriticalDamage.Magic));
+    }
+
     [Fact]
     public void JobCodec_UnknownStatFailsAndNamesTheJob()
     {

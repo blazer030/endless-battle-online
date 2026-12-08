@@ -63,7 +63,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         existing is not null && ToCombatWeightsRecord(existing) == record.CombatWeights ? existing.DeepClone() : FromCombatWeightsRecord(record.CombatWeights);
 
     private static JsonNode CriticalDamageNode(JobRecord record, JsonNode? existing) =>
-        existing is not null && ToCriticalDamageRecord(existing) == record.CriticalDamage
+        existing is not null && ToCriticalDamageRecord(existing, record.Id) == record.CriticalDamage
             ? existing.DeepClone()
             : new JsonObject { ["physical"] = record.CriticalDamage.Physical, ["magic"] = record.CriticalDamage.Magic };
 
@@ -116,11 +116,17 @@ public sealed class JobCodec : IContentCodec<JobRecord>
     }
 
     // 沒寫是 0，存檔會被 JobCombatWeightsCheck 擋下
-    private static JobCriticalDamageRecord ToCriticalDamageRecord(JsonNode? criticalDamage) => new()
+    // 跟內容載入一致：150.0 也是整數 150，有小數才拒絕
+    private static JobCriticalDamageRecord ToCriticalDamageRecord(JsonNode? criticalDamage, string jobId)
     {
-        Physical = criticalDamage?["physical"]?.GetValue<int>() ?? 0,
-        Magic = criticalDamage?["magic"]?.GetValue<int>() ?? 0,
-    };
+        int Read(string field) => criticalDamage?[field]?.GetValue<double>() is not { } value
+            ? 0
+            : value == Math.Truncate(value) && Math.Abs(value) <= int.MaxValue
+                ? (int)value
+                : throw new GameContentException($"職業 {jobId} 的 criticalDamage.{field} 必須是整數");
+
+        return new() { Physical = Read("physical"), Magic = Read("magic") };
+    }
 
     // 檔案沒寫傷害設定時全是 0，存檔會被 JobDamageCheck 擋下
     private static JobDamageRecord ToDamageRecord(JsonNode? damage)
@@ -173,7 +179,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
         StartingManaPoints = entry.Start?.ManaPoints,
         Damage = ToDamageRecord(entry.Damage),
         CombatWeights = ToCombatWeightsRecord(entry.CombatWeights),
-        CriticalDamage = ToCriticalDamageRecord(entry.CriticalDamage),
+        CriticalDamage = ToCriticalDamageRecord(entry.CriticalDamage, entry.Id),
         Bonuses = (entry.Bonuses ?? [])
             .Select((bonus, index) => ToBonusRecord(bonus, $"職業 {entry.Id} 的補正第 {index + 1} 筆"))
             .ToList(),
