@@ -41,6 +41,14 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
             .AddAsync(characterId, jobId, 0, skillPoints, CancellationToken);
     }
 
+    private static async Task AddProficiencyAsync(EndlessBattleApiFactory factory, HttpClient client, string jobId, long proficiency, long skillPoints = 0)
+    {
+        var characterId = await CharacterIdAsync(factory, client);
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>()
+            .AddAsync(characterId, jobId, proficiency, skillPoints, CancellationToken);
+    }
+
     private static async Task<JsonElement> ReadOkAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -315,6 +323,38 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("thief", afterChange.GetProperty("jobId").GetString());
         Assert.Equal("iron-skin", Assert.Single(afterChange.GetProperty("slots").EnumerateArray()).GetProperty("skillId").GetString());
         Assert.Equal(5, Assert.Single(saved.GetProperty("slots").EnumerateArray()).GetProperty("slot").GetInt32());
+    }
+
+    // 規格 job-mastery-rewards：戰士練滿（50,000 點）後轉成術士，仍能把被動奧義 warrior-mastery 裝進欄 4
+    [Fact]
+    public async Task Slots_AcceptAMasteredMasterySkillInAnotherJob()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddProficiencyAsync(factory, client, "warrior", 50_000);
+        await ReadOkAsync(await client.PostAsJsonAsync("/api/jobs/change", new { jobId = "sorcerer" }, CancellationToken));
+
+        var saved = await ReadOkAsync(await PutSlotsAsync(client, new { slot = 4, skillId = "warrior-mastery" }));
+
+        var slot = Assert.Single(saved.GetProperty("slots").EnumerateArray());
+        Assert.Equal(4, slot.GetProperty("slot").GetInt32());
+        Assert.Equal("warrior-mastery", slot.GetProperty("skillId").GetString());
+    }
+
+    // 差一點沒練滿：奧義不算已學，欄位不變
+    [Fact]
+    public async Task Slots_RefuseAnUnmasteredMasterySkill()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddProficiencyAsync(factory, client, "warrior", 49_999);
+        await ReadOkAsync(await client.PostAsJsonAsync("/api/jobs/change", new { jobId = "sorcerer" }, CancellationToken));
+
+        var rejected = await PutSlotsAsync(client, new { slot = 4, skillId = "warrior-mastery" });
+
+        Assert.Equal(["NOT_LEARNED"], await ReadReasonsAsync(rejected));
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken);
+        Assert.Empty(body.GetProperty("slots").EnumerateArray());
     }
 
     // 發動率由技能決定：請求帶的舊欄位 chance 直接忽略、回應沒有 chance；省略的欄位＝清空

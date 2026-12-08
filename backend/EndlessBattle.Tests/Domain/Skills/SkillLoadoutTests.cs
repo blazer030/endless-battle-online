@@ -19,7 +19,7 @@ public class SkillLoadoutTests
     private static readonly IReadOnlyList<LearnedSkill> Learned = Skills.Keys.Select(id => new LearnedSkill(id, 1)).ToList();
 
     private static IReadOnlyList<string> Validate(params SkillSlot[] slots) =>
-        SkillLoadout.Validate(slots, Learned, id => Skills[id]);
+        SkillLoadout.Validate(slots, Learned, [], id => Skills[id]);
 
     // 主動欄可放其他職業的主動技能（轉職後保留）
     [Fact]
@@ -58,7 +58,7 @@ public class SkillLoadoutTests
     [Fact]
     public void Loadout_RejectsNotLearned()
     {
-        Assert.Equal(["NOT_LEARNED"], SkillLoadout.Validate([new SkillSlot(1, "burst")], [], id => Skills[id]));
+        Assert.Equal(["NOT_LEARNED"], SkillLoadout.Validate([new SkillSlot(1, "burst")], [], [], id => Skills[id]));
         Assert.Equal(["NOT_LEARNED"], Validate(new SkillSlot(1, "no-such-skill")));
     }
 
@@ -75,7 +75,7 @@ public class SkillLoadoutTests
             Validate(new SkillSlot(1, "iron-skin"), new SkillSlot(2, "guard"), new SkillSlot(4, "burst"), new SkillSlot(5, "combo")));
 
     private static IReadOnlyList<(string SkillId, int Level, int Slot)> ForBattle(IReadOnlyList<LearnedSkill> learned, params SkillSlot[] slots) =>
-        SkillLoadout.ForBattle(slots, learned, id => Skills.GetValueOrDefault(id))
+        SkillLoadout.ForBattle(slots, learned, [], id => Skills.GetValueOrDefault(id))
             .Select(equipped => (equipped.Skill.Id, equipped.Level, equipped.Slot))
             .ToList();
 
@@ -122,4 +122,27 @@ public class SkillLoadoutTests
             [("burst", 1, 2)],
             ForBattle([new LearnedSkill("retired", 1), new LearnedSkill("burst", 1)],
                 new SkillSlot(1, "retired"), new SkillSlot(2, "burst")));
+
+    // 規格 job-mastery-rewards「A job at proficiency level 5 grants its mastery skill」：練滿的奧義當作已學 Lv 1，技能書裡沒有也能裝
+    private static readonly IReadOnlyList<LearnedSkill> MasteredGuard = [new LearnedSkill("guard", 1)];
+
+    [Fact]
+    public void Loadout_AcceptsAMasteredMasterySkill() =>
+        Assert.Empty(SkillLoadout.Validate([new SkillSlot(4, "guard")], [], MasteredGuard, id => Skills[id]));
+
+    [Fact]
+    public void Loadout_RefusesAnUnmasteredMasterySkill() =>
+        Assert.Equal(["NOT_LEARNED"], SkillLoadout.Validate([new SkillSlot(4, "guard")], [], [], id => Skills[id]));
+
+    // 欄位種類照常檢查：被動奧義放主動欄被拒
+    [Fact]
+    public void Loadout_ChecksTheSlotTypeOfAMasterySkill() =>
+        Assert.Equal(["PASSIVE_IN_ACTIVE_SLOT"], SkillLoadout.Validate([new SkillSlot(1, "guard")], [], MasteredGuard, id => Skills[id]));
+
+    [Fact]
+    public void ForBattle_UsesAMasteredMasterySkillAtLevelOne() =>
+        Assert.Equal(
+            [("burst", 2, 1), ("guard", 1, 4)],
+            SkillLoadout.ForBattle([new SkillSlot(4, "guard"), new SkillSlot(1, "burst")], [new LearnedSkill("burst", 2)], MasteredGuard, id => Skills.GetValueOrDefault(id))
+                .Select(equipped => (equipped.Skill.Id, equipped.Level, equipped.Slot)));
 }

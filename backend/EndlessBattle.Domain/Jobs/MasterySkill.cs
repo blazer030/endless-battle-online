@@ -1,10 +1,23 @@
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Progression;
+using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Domain.Jobs;
 
 // 奧義（規格 job-mastery-rewards）：職業練滿 Lv 5 自動會的技能，內容載入與後台存檔共用這裡的檢查
 public static class MasterySkill
 {
+    public const int MasteryLevel = 5;
+
+    // 已練滿（熟練度 Lv 5）的職業教的奧義，當作已學 Lv 1；轉職後照樣算
+    public static IReadOnlyList<LearnedSkill> Mastered(IEnumerable<JobProficiency> proficiency, Func<string, JobDefinition> jobOf) =>
+        proficiency
+            .Select(row => (Row: row, Job: jobOf(row.JobId)))
+            .Where(pair => pair.Job.MasterySkillId is not null
+                && ProficiencyLevel.Of(pair.Row.Proficiency, pair.Job.ProficiencyLevelCosts).Level >= MasteryLevel)
+            .Select(pair => new LearnedSkill(pair.Job.MasterySkillId!, 1))
+            .ToList();
+
     // 一個職業的奧義有沒有問題：skill 是 null 表示技能不存在；otherOwner 是已經指到同一個技能的另一個職業
     public static string? FindProblem(string skillId, MasterySkillFacts? skill, string? otherOwner) => skill switch
     {

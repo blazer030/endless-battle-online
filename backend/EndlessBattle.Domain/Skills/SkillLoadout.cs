@@ -15,14 +15,15 @@ public static class SkillLoadout
 
     public static bool IsPassiveSlot(int slot) => slot > ActiveSlots && slot <= ActiveSlots + PassiveSlots;
 
-    // 回傳所有不合法原因（不重複、依出現順序），空清單表示合法。
+    // 回傳所有不合法原因（不重複、依出現順序），空清單表示合法；mastered 是已練滿職業的奧義，當作已學。
     // 代碼：SLOT_OUT_OF_RANGE、DUPLICATE_SLOT、NOT_LEARNED、DUPLICATE_SKILL、ACTIVE_IN_PASSIVE_SLOT、PASSIVE_IN_ACTIVE_SLOT
-    public static IReadOnlyList<string> Validate(IReadOnlyList<SkillSlot> slots, IReadOnlyList<LearnedSkill> learned, Func<string, SkillDefinition> skills)
+    public static IReadOnlyList<string> Validate(
+        IReadOnlyList<SkillSlot> slots, IReadOnlyList<LearnedSkill> learned, IReadOnlyList<LearnedSkill> mastered, Func<string, SkillDefinition> skills)
     {
         var reasons = new List<string>();
         var seenSlots = new HashSet<int>();
         var seenSkills = new HashSet<string>(StringComparer.Ordinal);
-        var learnedIds = learned.Select(skill => skill.SkillId).ToHashSet(StringComparer.Ordinal);
+        var learnedIds = learned.Concat(mastered).Select(skill => skill.SkillId).ToHashSet(StringComparer.Ordinal);
 
         foreach (var slot in slots)
         {
@@ -74,14 +75,15 @@ public static class SkillLoadout
         return [.. equipped, new EquippedSkill(definition.WithActivationRate(weaponSkill.Rate).WithoutSkillPointCosts(), weaponSkill.Level, WeaponSlot)];
     }
 
-    // 戰鬥實際生效的欄位，依欄位 1→5：略過技能書沒有、內容已移除（skills 回傳 null）的技能。
+    // 戰鬥實際生效的欄位，依欄位 1→5：略過技能書沒有（也不是已練滿的奧義）、內容已移除（skills 回傳 null）的技能。
     // 內容縮減等級上限時，已學等級以上限計
-    public static IReadOnlyList<EquippedSkill> ForBattle(IReadOnlyList<SkillSlot> slots, IReadOnlyList<LearnedSkill> learned, Func<string, SkillDefinition?> skills)
+    public static IReadOnlyList<EquippedSkill> ForBattle(
+        IReadOnlyList<SkillSlot> slots, IReadOnlyList<LearnedSkill> learned, IReadOnlyList<LearnedSkill> mastered, Func<string, SkillDefinition?> skills)
     {
         var equipped = new List<EquippedSkill>();
         foreach (var slot in slots.OrderBy(slot => slot.Slot))
         {
-            var learnedSkill = learned.FirstOrDefault(skill => skill.SkillId == slot.SkillId);
+            var learnedSkill = learned.Concat(mastered).FirstOrDefault(skill => skill.SkillId == slot.SkillId);
             if (learnedSkill is null || skills(slot.SkillId) is not { } skill)
             {
                 continue;

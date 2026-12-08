@@ -14,7 +14,7 @@
 
 ## 3. 奧義可以裝、可以用（design「奧義是技能內容裡的一般技能…」）
 
-- [ ] 3.1 [after: 1.2, 2.2] 裝進技能欄與戰鬥取用（規格 job-mastery-rewards「A job at proficiency level 5 grants its mastery skill」前三個情境）：`SkillLoadout.Validate` 與 `SkillLoadout.ForBattle` 把已練滿職業的奧義視為已學 Lv 1；沒練滿回 `NOT_LEARNED`；欄位種類檢查照舊。先寫 Domain 測試，再寫 API 測試 `Slots_AcceptAMasteredMasterySkillInAnotherJob`（50,000 點戰士、現職術士、放欄 4 → 200）、`Slots_RefuseAnUnmasteredMasterySkill`（49,999 點 → 400 `NOT_LEARNED`、欄位不變），以及一條 in-memory 的冒險測試證明裝著的奧義在戰鬥中生效（用測試內容的被動奧義，比較有裝與沒裝的結算差異）。
+- [x] 3.1 [after: 1.2, 2.2] 裝進技能欄與戰鬥取用（規格 job-mastery-rewards「A job at proficiency level 5 grants its mastery skill」前三個情境）：`SkillLoadout.Validate` 與 `SkillLoadout.ForBattle` 把已練滿職業的奧義視為已學 Lv 1；沒練滿回 `NOT_LEARNED`；欄位種類檢查照舊。先寫 Domain 測試，再寫 API 測試 `Slots_AcceptAMasteredMasterySkillInAnotherJob`（50,000 點戰士、現職術士、放欄 4 → 200）、`Slots_RefuseAnUnmasteredMasterySkill`（49,999 點 → 400 `NOT_LEARNED`、欄位不變），以及一條 in-memory 的冒險測試證明裝著的奧義在戰鬥中生效（用測試內容的被動奧義，比較有裝與沒裝的結算差異）。
 - [ ] 3.2 [after: 1.2] 奧義不能用學的（同一條需求情境「Learning a mastery skill」）：API 測試 `Learn_MasterySkillIsRefused`（400 `WRONG_JOB`，金幣、技能點、已學技能不變）；先確認 `SkillLearning.Evaluate` 對沒有 job-skills 列的技能現在回什麼，已經是 `WRONG_JOB` 就只補測試。
 
 ## 4. API 回報（規格 job-mastery-rewards「APIs report level bonuses and mastery skills」、skill-learning「Skill overview includes mastered mastery skills」）

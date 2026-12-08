@@ -2,6 +2,7 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Progression;
+using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Tests.Domain.Jobs;
 
@@ -30,6 +31,7 @@ public class ReachedLevelBonusesTests
         Job("job-6", [StrengthTen, StrengthTen, StrengthTen, StrengthTen, StrengthTen]),
         Job("job-11", [ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent, ArmorTwoPercent]),
         Job("mixed", Mixed),
+        Job("mastered", Mixed) with { MasterySkillId = "mastery" },
     ];
 
     private static JobDefinition Job(string id, IReadOnlyList<JobBonus> levelBonuses) =>
@@ -52,4 +54,13 @@ public class ReachedLevelBonusesTests
     [MemberData(nameof(Table))]
     public void ReachedLevelBonuses_FollowTheTable(JobProficiency[] proficiency, JobBonus[] expected) =>
         Assert.Equal(expected, ReachedLevelBonuses.Of(proficiency, id => Jobs.Single(job => job.Id == id)));
+
+    // 規格 job-mastery-rewards「A job at proficiency level 5 grants its mastery skill」：Lv 5（50,000 點）才會，當作已學 Lv 1；沒有奧義的職業不算
+    [Theory]
+    [InlineData(50_000, true)]
+    [InlineData(49_999, false)]
+    public void MasteredSkills_NeedProficiencyLevelFive(long points, bool mastered) =>
+        Assert.Equal(
+            mastered ? [new LearnedSkill("mastery", 1)] : [],
+            MasterySkill.Mastered([new("mastered", points, 0), new("job-6", 50_000, 0)], id => Jobs.Single(job => job.Id == id)));
 }

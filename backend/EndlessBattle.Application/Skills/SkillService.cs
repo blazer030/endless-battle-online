@@ -3,6 +3,7 @@ using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Skills;
 
@@ -124,8 +125,9 @@ public sealed class SkillService(
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var learned = await skillBook.ListAsync(character.Id, cancellationToken);
+        var mastered = MasterySkill.Mastered(await proficiencies.ListAsync(character.Id, cancellationToken), content.GetJob);
 
-        var reasons = SkillLoadout.Validate(requested, learned, content.GetSkill);
+        var reasons = SkillLoadout.Validate(requested, learned, mastered, content.GetSkill);
         if (reasons.Count > 0)
         {
             throw new InputValidationException("技能欄位不正確", reasons);

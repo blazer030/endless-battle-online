@@ -739,6 +739,42 @@ public class AdventureServiceTests
         Assert.Equal(3, result.Summary.SkillsCast);
     }
 
+    // 規格 job-mastery-rewards：術士練滿（50,000 點）後，戰士把技能書沒有的奧義 sorcerer-mastery（機率 100、SP 5）裝在欄 1，
+    // 戰鬥中當 Lv 1 施放（91 → 86）；差 1 點沒練滿就略過、不施放
+    [Theory]
+    [InlineData(50_000, true)]
+    [InlineData(49_999, false)]
+    public async Task Advance_CastsAnEquippedMasterySkill(long sorcererPoints, bool cast)
+    {
+        var character = await AddCharacterAsync(character => character with { ManaPoints = 91 });
+        await proficiencies.AddAsync(character.Id, "sorcerer", sorcererPoints, 0, CancellationToken);
+        await EquipAsync(character, [], [new SkillSlot(1, "sorcerer-mastery")]);
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(
+            cast ? [("sorcerer-mastery", 1, 86)] : [],
+            result.Events.OfType<SkillEvent>().Select(skill => (skill.SkillId, skill.Level, skill.ManaPointsAfter)));
+    }
+
+    // 被動奧義 warrior-mastery（物理傷害 +50%、常駐）：戰士練滿（等級獎勵力量 +50）後第一擊 137，裝在欄 4 變 209；不施放、沒有技能事件
+    [Theory]
+    [InlineData(false, 137)]
+    [InlineData(true, 209)]
+    public async Task Advance_AnEquippedPassiveMasterySkillRaisesDamage(bool slotted, int firstHit)
+    {
+        var character = await AddCharacterAsync();
+        await proficiencies.AddAsync(character.Id, "warrior", 50_000, 0, CancellationToken);
+        await EquipAsync(character, [], slotted ? [new SkillSlot(4, "warrior-mastery")] : []);
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(firstHit, result.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).Damage);
+        Assert.Empty(result.Events.OfType<SkillEvent>());
+    }
+
     // 裝上測試鐵劍（物理攻擊 8）→ 物理上限 19.2×1.08 = 20.736 → 21：暴擊 21×1.5 = 31.5 → 32；地剋水 ×1.2 = 38.4 → 38；雪精物理護甲 6 減傷 6/44 → 33
     [Fact]
     public async Task Advance_UsesEquipmentStats()
