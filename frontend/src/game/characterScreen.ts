@@ -128,7 +128,9 @@ export type JobSwitcher = {
 // 技能頁上方的職業切換：標頭是正在看的職業；清單只列當過的職業、依 Class 分組
 export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobSwitcher => {
   const shown = jobs.find((job) => job.jobId === shownJobId) ?? jobs[0]
-  const learned = shown.skills.filter((skill) => skill.level > 0).length
+  // 奧義不算招數
+  const regularSkills = shown.skills.filter((skill) => !skill.mastery)
+  const learned = regularSkills.filter((skill) => skill.level > 0).length
   const index = classIndex(shown.tier)
   const tiers = [...new Set(jobs.map((job) => classIndex(job.tier)))].toSorted((a, b) => a - b)
   return {
@@ -136,7 +138,7 @@ export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobS
       jobId: shown.jobId,
       name: shown.jobName,
       current: shown.current,
-      subtitle: `Class ${romanNumerals[index]}・${classRanks[index]}・已學 ${learned}${shown.current ? ` / ${shown.skills.length}` : ""} 招`,
+      subtitle: `Class ${romanNumerals[index]}・${classRanks[index]}・已學 ${learned}${shown.current ? ` / ${regularSkills.length}` : ""} 招`,
       skillPoints: formatNumber(shown.skillPoints),
     },
     groups: tiers.map((tier) => ({
@@ -181,7 +183,9 @@ const detailLines = (
 const pipsOf = (level: number, maxLevel: number) =>
   Array.from({ length: maxLevel }, (_, index) => index < level)
 
+// none：奧義沒有升級列
 export type SkillCardFooter =
+  | { readonly kind: "none" }
   | { readonly kind: "max" }
   | {
       readonly kind: "learn"
@@ -196,6 +200,7 @@ export type SkillCardFooter =
     }
 
 export type SkillCard = {
+  readonly mastery: boolean
   readonly levelText: string
   readonly pips: readonly boolean[]
   readonly typeLabel: string
@@ -218,10 +223,24 @@ const unmetReasons = (skill: LearnableSkill) => {
   return reasons.length === 0 ? null : reasons.join("・")
 }
 
+// 奧義：「奧義」章取代等級與菱形，只有唯一一級的數值列，沒有升級列
+const masteryCard = (skill: LearnableSkill): SkillCard => ({
+  mastery: true,
+  levelText: "奧義",
+  pips: [],
+  typeLabel: skill.slotType === "Active" ? "主動" : "被動",
+  description: skill.description === "" ? "（說明待補）" : skill.description,
+  currentRows: skill.rows === null ? null : detailLines(skill.rows, null),
+  nextRows: null,
+  footer: { kind: "none" },
+})
+
 export const skillCard = (skill: LearnableSkill): SkillCard => {
+  if (skill.mastery) return masteryCard(skill)
   const learned = skill.level > 0
   const { next } = skill
   return {
+    mastery: false,
     levelText: learned ? `Lv ${skill.level}/${skill.maxLevel}` : "未習得",
     pips: pipsOf(skill.level, skill.maxLevel),
     typeLabel: skill.slotType === "Active" ? "主動" : "被動",

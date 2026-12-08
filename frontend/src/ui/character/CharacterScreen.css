@@ -971,6 +971,12 @@
   letter-spacing: 0.08em;
 }
 
+/* 奧義：「奧義」章放在等級的位置、靠左 */
+.skill-card__mastery-tag {
+  grid-area: level;
+  justify-self: start;
+}
+
 .skill-card__level {
   grid-area: level;
   white-space: nowrap;

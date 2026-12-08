@@ -851,6 +851,42 @@ test("ChoosingPreviousJobListsLearnedOnly", async () => {
   expect(within(skillsPanel()).queryByRole("button", { name: /^爆氣/ })).toBeNull()
 })
 
+// 規格 job-mastery-rewards「Mastery skills on the skills page」情境「Mastery card」
+test("SkillsPage_MasteryCardIsLastWithoutUpgradeRow", async () => {
+  const warrior = warriorJob()
+  const unyielding = learnableSkill({
+    id: "skill-601",
+    name: "不屈",
+    slotType: "Passive",
+    level: 1,
+    maxLevel: 1,
+    rows: [{ kind: "Effect", text: "物理傷害 +15%" }],
+    next: null,
+    mastery: true,
+  })
+  await openSkills(
+    createCharacterApi({
+      getSkills: vi
+        .fn()
+        .mockResolvedValue(
+          overviewWith([warriorJob({ skills: [...warrior.skills, unyielding] }), sorcererJob()]),
+        ),
+    }),
+  )
+
+  const cards = within(skillsPanel()).getAllByRole("button", { expanded: false })
+  expect(cards.at(-1)).toHaveTextContent(/^不屈奧義/)
+  expect(switcher()).toHaveTextContent("已學 3 / 4 招")
+
+  fireEvent.click(cards.at(-1)!)
+
+  const card = cardOf("不屈")
+  expect(card).toHaveTextContent("物理傷害 +15%")
+  expect(card).not.toHaveTextContent("Lv")
+  expect(card).not.toHaveTextContent("精通")
+  expect(within(card).queryByRole("button", { name: /升級|學習/ })).toBeNull()
+})
+
 // 技能頁不出現「熟練度」
 test("SkillsPageNeverSaysProficiency", async () => {
   await openSkills()

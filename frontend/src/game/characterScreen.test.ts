@@ -403,3 +403,38 @@ describe("characterScreen", () => {
     expect(characterRevealOrigin()).toEqual({ x: 311, y: 193 })
   })
 })
+
+// 規格 job-mastery-rewards「Mastery skills on the skills page」
+describe("奧義卡", () => {
+  const unyielding = skill({
+    id: "skill-601",
+    name: "不屈",
+    slotType: "Passive",
+    level: 1,
+    maxLevel: 1,
+    rows: [{ kind: "Effect", text: "物理傷害 +15%" }],
+    next: null,
+    mastery: true,
+  })
+
+  it("jobSwitcher_LearnedCountLeavesOutTheMasterySkill", () => {
+    const warrior = job()
+    const switcher = jobSwitcher([job({ skills: [...warrior.skills, unyielding] })], "job-6")
+
+    expect(switcher.header.subtitle).toBe("Class I・見習・已學 3 / 4 招")
+  })
+
+  it("skillCard_MasteryHasRowsAndNoUpgrade", () => {
+    const card = skillCard(unyielding)
+
+    expect(card.mastery).toBe(true)
+    expect(card.pips).toEqual([])
+    expect(card.currentRows).toEqual([{ label: "效果", text: "物理傷害 +15%", changed: false }])
+    expect(card.nextRows).toBeNull()
+    expect(card.footer).toEqual({ kind: "none" })
+  })
+
+  it("skillCard_RegularSkillIsNotMastery", () => {
+    expect(skillCard(skill()).mastery).toBe(false)
+  })
+})
