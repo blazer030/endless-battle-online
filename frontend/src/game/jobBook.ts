@@ -29,6 +29,13 @@ export type JobSkill = {
   readonly levels: readonly SkillLevelSummary[]
 }
 
+// 轉職條件：要那個職業的熟練度達到 level；name 是那個職業的名稱
+export type JobProficiencyRequirement = {
+  readonly jobId: string
+  readonly name: string
+  readonly level: number
+}
+
 type JobVoParams = {
   id: string
   name: string
@@ -36,6 +43,7 @@ type JobVoParams = {
   parentId: string | null
   unlockLevel: number
   proficiencyRequired: number
+  proficiencyRequirements: JobProficiencyRequirement[]
   statRequirements: StatRequirement[]
   mainStat: GrowthStatKey
   growth: Record<GrowthStatKey, GrowthRange>
@@ -55,6 +63,8 @@ export class JobVo {
   readonly parentId: string | null
   readonly unlockLevel: number
   readonly proficiencyRequired: number
+  // 轉職條件，照內容順序；初階職業是空清單
+  readonly proficiencyRequirements: readonly JobProficiencyRequirement[]
   readonly statRequirements: readonly StatRequirement[]
   readonly mainStat: GrowthStatKey
   readonly growth: Readonly<Record<GrowthStatKey, GrowthRange>>
@@ -74,6 +84,7 @@ export class JobVo {
     this.parentId = params.parentId
     this.unlockLevel = params.unlockLevel
     this.proficiencyRequired = params.proficiencyRequired
+    this.proficiencyRequirements = params.proficiencyRequirements
     this.statRequirements = params.statRequirements
     this.mainStat = params.mainStat
     this.growth = params.growth

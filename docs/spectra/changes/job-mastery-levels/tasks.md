@@ -29,7 +29,7 @@
 
 ## 7. 遊戲畫面改用新欄位（migrate；design「熟練度用一條進度條，練滿寫 Lv Max」與 Design Source）
 
-- [ ] 7.1 [after: 5.1, 5.2] 前端資料轉換：`frontend/src/api/characterData.ts` 與 `publicData.ts` 把新欄位轉成 VO（`JobChoiceVo` 多熟練度等級、這一級的進度、條件清單；介紹冊的職業資料多條件清單），先寫轉換測試（缺欄位或型別不對時照現有做法報錯）。這一步畫面還用舊欄位，顯示不變。
+- [x] 7.1 [after: 5.1, 5.2] 前端資料轉換：`frontend/src/api/characterData.ts` 與 `publicData.ts` 把新欄位轉成 VO（`JobChoiceVo` 多熟練度等級、這一級的進度、條件清單；介紹冊的職業資料多條件清單），先寫轉換測試（缺欄位或型別不對時照現有做法報錯）。這一步畫面還用舊欄位，顯示不變。
 - [ ] 7.2 [after: 7.1] 登記卡（規格 character-screen「Registration card and portrait」）：`熟練度 Lv N`＋右邊 `inLevel / forNextLevel`＋一條這一級的進度條，資料取 `GET /api/jobs` 的現職那一筆；Lv 5 寫 `Lv Max`、右邊留空、整條金色。先寫 `src/game` 的失敗測試（12,450 點 → `Lv 2`、`2,450 / 9,000`、27%；1,260 點 → `Lv 0`、31%；Lv 5 → `Lv Max`、沒有數字、滿）再改畫面；畫面測試對應情境「Card values」「Proficiency at level 5」「Proficiency at level 0」。尺寸與顏色照 design.md 的 Design Source（樣式不寫測試）。
 - [ ] 7.3 [after: 7.2] 職業清單每列（規格 character-screen「Job list」）：`熟練 Lv N`（固定寬 42）接一條進度條、沒有數字；鎖住的列標籤一律 `條件未達`，小籤是前兩個沒達成的條件（熟練度條件寫 `<職業名> Lv <需要的等級>`，再來才是能力名稱）。測試對應情境「Locked Class II job」「Two unmet proficiency requirements」「A row at level 5」與例子表四列；兩個條件的職業用測試資料（正式內容沒有）。
 - [ ] 7.4 [after: 7.3] 職業詳情（規格 character-screen「Job detail」）：資訊框的熟練度同登記卡的呈現；`轉職條件` 每項一列 `<職業名>熟練度 Lv N`＋右邊 `目前 Lv N`（5 級寫 `目前 Lv Max`），沒有角色等級那列；`還有 N 項條件未達成` 的 N 照新條件算。測試對應情境「Locked advanced job」「A met requirement at level 5」「Two requirements, one met」「Detail proficiency at level 5」。

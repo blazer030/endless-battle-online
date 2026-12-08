@@ -110,6 +110,12 @@ const jobDto = {
   proficiencyPercent: 40,
   eligible: false,
   proficiency: 1400,
+  proficiencyLevel: 0,
+  proficiencyInLevel: 1400,
+  proficiencyForNextLevel: 4000,
+  proficiencyRequirements: [
+    { jobId: "job-6", name: "戰士", level: 3, currentLevel: 2, met: false },
+  ],
   bonuses: [
     { target: "Strength", kind: "Percent", value: 15 },
     { target: "Spirit", kind: "Flat", value: -10 },
@@ -231,6 +237,55 @@ test("JobChoiceConverter_ReadsProficiency", () => {
 })
 
 // 規格 character-jobs：Job list carries each job's skills
+// 規格 job-change「Job list reports every job with its proficiency」：等級、這一級的進度、下一級要的點數與條件清單
+test("JobChoiceConverter_ReadsProficiencyLevelAndRequirements", () => {
+  const job = JobChoiceConverter.toVo({
+    ...jobDto,
+    proficiency: 12450,
+    proficiencyLevel: 2,
+    proficiencyInLevel: 2450,
+    proficiencyForNextLevel: 9000,
+  })
+
+  expect([
+    job.proficiency,
+    job.proficiencyLevel,
+    job.proficiencyInLevel,
+    job.proficiencyForNextLevel,
+  ]).toEqual([12450, 2, 2450, 9000])
+  expect(job.proficiencyRequirements).toEqual([
+    { jobId: "job-6", name: "戰士", level: 3, currentLevel: 2, met: false },
+  ])
+})
+
+// Lv 5 時下一級是 null
+test("JobChoiceConverter_LevelFiveHasNoNextLevel", () => {
+  const job = JobChoiceConverter.toVo({
+    ...jobDto,
+    proficiency: 50000,
+    proficiencyLevel: 5,
+    proficiencyInLevel: 0,
+    proficiencyForNextLevel: null,
+  })
+
+  expect(job.proficiencyForNextLevel).toBeNull()
+})
+
+test("JobChoiceConverter_MissingProficiencyFieldsNameThePath", () => {
+  const withoutLevel: Record<string, unknown> = { ...jobDto }
+  delete withoutLevel.proficiencyLevel
+  const requirements = [{ jobId: "job-6", name: "戰士", level: "3", currentLevel: 2, met: false }]
+
+  expect(parseFailure(() => JobChoiceConverter.toVo(withoutLevel)).path).toBe(
+    "job.proficiencyLevel",
+  )
+  expect(
+    parseFailure(() =>
+      JobChoiceConverter.toVo({ ...jobDto, proficiencyRequirements: requirements }),
+    ).path,
+  ).toBe("job.proficiencyRequirements[0].level")
+})
+
 test("JobChoiceConverter_ReadsJobSkills", () => {
   const job = JobChoiceConverter.toVo(jobDto)
 

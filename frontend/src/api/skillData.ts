@@ -4,6 +4,7 @@ import {
   JobChoiceVo,
   type JobChoiceSkill,
   type JobChoiceSkillLevel,
+  type JobProficiencyRequirementCheck,
   type JobStatCheck,
   SkillOverviewVo,
   skillTimings,
@@ -21,13 +22,20 @@ import {
 import {
   parseArray,
   parseBoolean,
+  parseNullableNumber,
   parseNullableString,
   parseNumber,
   parseObject,
   parseOneOf,
   parseString,
 } from "./parse"
-import { toGrowth, toGrowthRange, toPrerequisite, toStatRequirement } from "./publicData"
+import {
+  toGrowth,
+  toGrowthRange,
+  toPrerequisite,
+  toProficiencyRequirement,
+  toStatRequirement,
+} from "./publicData"
 import type { components } from "./schema"
 
 type SetSkillSlotsDto = components["schemas"]["SetSkillSlotsRequest"]
@@ -36,6 +44,18 @@ const toPrerequisiteCheck = (value: unknown, path: string): SkillPrerequisiteChe
   const prerequisite = toPrerequisite(value, path)
   if (prerequisite === null) return null
   return { ...prerequisite, met: parseBoolean(parseObject(value, path).met, `${path}.met`) }
+}
+
+const toProficiencyRequirementCheck = (
+  value: unknown,
+  path: string,
+): JobProficiencyRequirementCheck => {
+  const dto = parseObject(value, path)
+  return {
+    ...toProficiencyRequirement(value, path),
+    currentLevel: parseNumber(dto.currentLevel, `${path}.currentLevel`),
+    met: parseBoolean(dto.met, `${path}.met`),
+  }
 }
 
 const toStatCheck = (value: unknown, path: string): JobStatCheck => ({
@@ -194,6 +214,17 @@ export const JobChoiceConverter = {
       proficiencyPercent: parseNumber(dto.proficiencyPercent, `${path}.proficiencyPercent`),
       eligible: parseBoolean(dto.eligible, `${path}.eligible`),
       proficiency: parseNumber(dto.proficiency, `${path}.proficiency`),
+      proficiencyLevel: parseNumber(dto.proficiencyLevel, `${path}.proficiencyLevel`),
+      proficiencyInLevel: parseNumber(dto.proficiencyInLevel, `${path}.proficiencyInLevel`),
+      proficiencyForNextLevel: parseNullableNumber(
+        dto.proficiencyForNextLevel,
+        `${path}.proficiencyForNextLevel`,
+      ),
+      proficiencyRequirements: parseArray(
+        dto.proficiencyRequirements,
+        `${path}.proficiencyRequirements`,
+        toProficiencyRequirementCheck,
+      ),
       skills: parseArray(dto.skills, `${path}.skills`, toJobChoiceSkill),
       bonuses: parseArray(dto.bonuses, `${path}.bonuses`, toJobBonus),
     })

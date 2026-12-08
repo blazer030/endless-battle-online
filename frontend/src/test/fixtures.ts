@@ -119,6 +119,10 @@ export const makeJobChoice = (overrides: Partial<JobChoiceVo> = {}): JobChoiceVo
   proficiencyPercent: 0,
   eligible: true,
   proficiency: 0,
+  proficiencyLevel: 0,
+  proficiencyInLevel: 0,
+  proficiencyForNextLevel: 4000,
+  proficiencyRequirements: [],
   skills: [],
   bonuses: [],
   ...overrides,
@@ -459,6 +463,7 @@ export const makePublicJob = (overrides: Partial<Parameters<typeof JobVo.create>
     parentId: null,
     unlockLevel: 1,
     proficiencyRequired: 0,
+    proficiencyRequirements: [],
     statRequirements: [],
     mainStat: "strength",
     growth: {

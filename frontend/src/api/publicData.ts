@@ -5,6 +5,7 @@ import {
   growthStatKeys,
   type GrowthRange,
   type GrowthStatKey,
+  type JobProficiencyRequirement,
   type JobSkill,
   type SkillPrerequisite,
   type StatRequirement,
@@ -55,6 +56,18 @@ export const toStatRequirement = (value: unknown, path: string): StatRequirement
   }
 }
 
+export const toProficiencyRequirement = (
+  value: unknown,
+  path: string,
+): JobProficiencyRequirement => {
+  const dto = parseObject(value, path)
+  return {
+    jobId: parseString(dto.jobId, `${path}.jobId`),
+    name: parseString(dto.name, `${path}.name`),
+    level: parseNumber(dto.level, `${path}.level`),
+  }
+}
+
 export const toStatRequirements = (value: unknown, path: string): StatRequirement[] =>
   parseArray(value, path, toStatRequirement)
 
@@ -94,6 +107,11 @@ export const JobConverter = {
       parentId: parseNullableString(dto.parentId, `${path}.parentId`),
       unlockLevel: parseNumber(dto.unlockLevel, `${path}.unlockLevel`),
       proficiencyRequired: parseNumber(dto.proficiencyRequired, `${path}.proficiencyRequired`),
+      proficiencyRequirements: parseArray(
+        dto.proficiencyRequirements,
+        `${path}.proficiencyRequirements`,
+        toProficiencyRequirement,
+      ),
       statRequirements: toStatRequirements(dto.statRequirements, `${path}.statRequirements`),
       mainStat: parseOneOf(dto.mainStat, growthStatKeys, `${path}.mainStat`),
       growth: toGrowth(growth, `${path}.growth`),

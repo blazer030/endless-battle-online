@@ -94,6 +94,23 @@ test("JobConverter_KeepsMainStatHealthManaGrowthAndStartingValues", () => {
   expect(() => JobConverter.toVo({ ...warriorDto, mainStat: "vitality" })).toThrow("job.mainStat")
 })
 
+// 規格 public-game-data：每個職業的轉職條件（職業、名稱、需要的等級）
+test("JobConverter_ReadsProficiencyRequirements", () => {
+  const requirements = [{ jobId: "job-6", name: "戰士", level: 3 }]
+
+  expect(
+    JobConverter.toVo({ ...warriorDto, proficiencyRequirements: requirements })
+      .proficiencyRequirements,
+  ).toEqual(requirements)
+  expect(JobConverter.toVo(warriorDto).proficiencyRequirements).toEqual([])
+  expect(() =>
+    JobConverter.toVo({
+      ...warriorDto,
+      proficiencyRequirements: [{ jobId: "job-6", name: "戰士" }],
+    } as never),
+  ).toThrow("job.proficiencyRequirements[0].level")
+})
+
 test("JobConverter_ThrowsWhenSkillsAreMissing", () => {
   const withoutSkills: Partial<JobDto> = { ...warriorDto }
   delete withoutSkills.skills

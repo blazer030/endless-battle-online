@@ -1,9 +1,21 @@
 // 技能頁的技能與轉職資料（來自 /api/skills、/api/jobs），由 api/skillData.ts 轉換
 import type { JobBonus } from "./jobBonus"
-import type { GrowthRange, GrowthStatKey, SkillPrerequisite, StatRequirement } from "./jobBook"
+import type {
+  GrowthRange,
+  GrowthStatKey,
+  JobProficiencyRequirement,
+  SkillPrerequisite,
+  StatRequirement,
+} from "./jobBook"
 
 // 轉職頁的能力需求：裸點有沒有達到 minimum
 export type JobStatCheck = StatRequirement & { readonly met: boolean }
+
+// 轉職條件與角色目前在那個職業的熟練度等級
+export type JobProficiencyRequirementCheck = JobProficiencyRequirement & {
+  readonly currentLevel: number
+  readonly met: boolean
+}
 
 // 技能卡的前置技能：已學等級有沒有達到 level
 export type SkillPrerequisiteCheck = SkillPrerequisite & { readonly met: boolean }
@@ -150,6 +162,10 @@ type JobChoiceVoParams = {
   proficiencyPercent: number
   eligible: boolean
   proficiency: number
+  proficiencyLevel: number
+  proficiencyInLevel: number
+  proficiencyForNextLevel: number | null
+  proficiencyRequirements: readonly JobProficiencyRequirementCheck[]
   skills: readonly JobChoiceSkill[]
   bonuses: readonly JobBonus[]
 }
@@ -173,7 +189,13 @@ export class JobChoiceVo {
   readonly current: boolean
   readonly proficiencyPercent: number
   readonly eligible: boolean
+  // 封頂後的累積點數；等級 0～5、這一級已累積的點數、升下一級要的點數（Lv 5 時 null）
   readonly proficiency: number
+  readonly proficiencyLevel: number
+  readonly proficiencyInLevel: number
+  readonly proficiencyForNextLevel: number | null
+  // 轉職條件，照內容順序
+  readonly proficiencyRequirements: readonly JobProficiencyRequirementCheck[]
   readonly skills: readonly JobChoiceSkill[]
   // 職業補正，依內容檔的順序
   readonly bonuses: readonly JobBonus[]
@@ -197,6 +219,10 @@ export class JobChoiceVo {
     this.proficiencyPercent = params.proficiencyPercent
     this.eligible = params.eligible
     this.proficiency = params.proficiency
+    this.proficiencyLevel = params.proficiencyLevel
+    this.proficiencyInLevel = params.proficiencyInLevel
+    this.proficiencyForNextLevel = params.proficiencyForNextLevel
+    this.proficiencyRequirements = params.proficiencyRequirements
     this.skills = params.skills
     this.bonuses = params.bonuses
   }
