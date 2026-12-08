@@ -656,7 +656,14 @@
 }
 
 .job-detail__proficiency b {
+  font-family: var(--font-number);
+  font-weight: 700;
+  font-size: 12px;
   color: var(--job-level-current);
+}
+
+.job-detail__proficiency--max b {
+  color: var(--job-growth-highest);
 }
 
 .job-detail__info p {

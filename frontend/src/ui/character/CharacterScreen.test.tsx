@@ -449,6 +449,10 @@ const openDetailOf = (name: string, tab?: string) => {
   if (tab !== undefined) fireEvent.click(within(jobsList()).getByRole("button", { name: tab }))
   fireEvent.click(within(jobsList()).getByRole("button", { name }))
 }
+const conditionTextsIn = (detail: HTMLElement) =>
+  within(within(detail).getByRole("list", { name: "轉職條件" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent)
 const youngWarriorApi = () =>
   createCharacterApi({
     getMyCharacter: vi.fn().mockResolvedValue({ ...warrior, level: 120 }),
@@ -470,7 +474,9 @@ test("CurrentJobDetailCannotChange", async () => {
   expect(within(detail).getByRole("button", { name: "狂戰士" })).toBeInTheDocument()
   expect(within(detail).getByRole("button", { name: "騎士" })).toBeInTheDocument()
   expect(detail).toHaveTextContent("Class I 見習")
-  expect(detail).toHaveTextContent("2,450 / 3,500")
+  expect(detail.querySelector(".job-detail__proficiency")).toHaveTextContent(
+    "熟練度 Lv 02,450 / 4,000",
+  )
 })
 
 // 規格「Locked advanced job」
@@ -481,16 +487,73 @@ test("LockedAdvancedDetailListsUnmetConditions", async () => {
 
   const detail = jobDetailRegion()
   expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
-  expect(detail).toHaveTextContent("還有 2 項條件未達成")
-  const conditions = within(within(detail).getByRole("list", { name: "轉職條件" })).getAllByRole(
-    "listitem",
-  )
-  expect(conditions.map((item) => item.textContent)).toEqual([
-    "✕角色等級120 / 150",
-    "✕戰士熟練度10,000 / 3,500",
-  ])
+  expect(detail).toHaveTextContent("還有 1 項條件未達成")
+  expect(conditionTextsIn(detail)).toEqual(["✕戰士熟練度 Lv 3目前 Lv 2"])
   expect(detail).toHaveTextContent("前一階職業")
   expect(within(detail).getByRole("button", { name: "戰士" })).toBeInTheDocument()
+})
+
+// 規格「A met requirement at level 5」：條件寫數字，角色自己的等級寫 Lv Max
+test("MetRequirementAtLevelFiveShowsLvMax", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 50_000 } })),
+    }),
+  })
+
+  openDetailOf("騎士", "Class II")
+
+  expect(conditionTextsIn(jobDetailRegion())).toEqual(["✓戰士熟練度 Lv 3目前 Lv Max"])
+})
+
+// 規格「Two requirements, one met」（測試資料，正式內容沒有）
+test("TwoRequirementsOneMet", async () => {
+  const dual = makeJobChoice({
+    id: "job-dual",
+    name: "魔劍士",
+    tier: 2,
+    parentId: "job-7",
+    parentName: "術士",
+    proficiencyRequirements: [
+      { jobId: "job-7", name: "術士", level: 3, currentLevel: 0, met: false },
+      { jobId: "job-6", name: "戰士", level: 3, currentLevel: 3, met: true },
+    ],
+    eligible: false,
+  })
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi
+        .fn()
+        .mockResolvedValue([...jobChoices({ proficiency: { "job-6": 19_000 } }), dual]),
+    }),
+  })
+
+  openDetailOf("魔劍士", "Class II")
+
+  const detail = jobDetailRegion()
+  expect(conditionTextsIn(detail)).toEqual([
+    "✕術士熟練度 Lv 3目前 Lv 0",
+    "✓戰士熟練度 Lv 3目前 Lv 3",
+  ])
+  expect(within(detail).getByRole("button", { name: "轉職" })).toBeDisabled()
+  expect(detail).toHaveTextContent("還有 1 項條件未達成")
+  expect(within(detail).getByRole("button", { name: "術士" })).toBeInTheDocument()
+  expect(within(detail).queryByRole("button", { name: "戰士" })).toBeNull()
+})
+
+// 規格「Detail proficiency at level 5」：沒有數字、整條金色
+test("DetailProficiencyAtLevelFive", async () => {
+  await renderCharacter({
+    api: createCharacterApi({
+      getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 50_000 } })),
+    }),
+  })
+
+  openDetailOf("戰士")
+
+  const detail = jobDetailRegion()
+  expect(detail.querySelector(".job-detail__proficiency")).toHaveTextContent(/^熟練度 Lv Max$/)
+  expect(detail.querySelector(".job-bar--max")).not.toBeNull()
 })
 
 // 規格「Skill levels」

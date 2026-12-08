@@ -6,7 +6,7 @@ import { contentArtKeys } from "../../render/contentAssets"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
-import { JobRowButton } from "./JobRowButton"
+import { JobBar, JobRowButton } from "./JobRowButton"
 
 const portraitKeys = new Set(contentArtKeys("portraits"))
 
@@ -129,15 +129,15 @@ export const JobDetail = ({ job, jobs, character, onOpenJob, onChange, onBack }:
                 <b>{detail.name}</b>
                 <small>{detail.tierText}</small>
               </div>
-              <div className="job-detail__proficiency">
+              <div
+                className={`job-detail__proficiency${detail.proficiency.max ? " job-detail__proficiency--max" : ""}`}
+              >
                 <span>
-                  熟練度 <b>{detail.proficiencyPercent}</b>
+                  熟練度 <b>{detail.proficiency.level}</b>
                 </span>
-                <span>{detail.proficiencyText}</span>
+                <span>{detail.proficiency.progress}</span>
               </div>
-              <span className="job-bar">
-                <i style={{ width: `${Math.round(detail.proficiencyRatio * 1000) / 10}%` }} />
-              </span>
+              <JobBar ratio={detail.proficiency.ratio} max={detail.proficiency.max} />
               {detail.description !== "" && <p>{detail.description}</p>}
             </div>
             <div className="job-detail__actions">

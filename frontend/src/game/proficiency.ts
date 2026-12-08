@@ -17,9 +17,12 @@ export type ProficiencyProgress = {
 
 export const MaxLevelText = "Lv Max"
 
+// 熟練度最高等級
+export const MaxProficiencyLevel = 5
+
 // 角色自己的熟練度等級：5 級寫 Lv Max；條件要求的等級一律寫數字，不經過這裡
-export const proficiencyLevelText = (level: number, max: boolean) =>
-  max ? MaxLevelText : `Lv ${level}`
+export const proficiencyLevelText = (level: number) =>
+  level >= MaxProficiencyLevel ? MaxLevelText : `Lv ${level}`
 
 export const proficiencyGauge = ({
   proficiencyLevel,

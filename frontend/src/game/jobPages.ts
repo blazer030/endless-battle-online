@@ -6,9 +6,9 @@ import { jobBonusCells, type JobBonusCell } from "./jobBonus"
 import { jobTexts } from "./jobTexts"
 import { portraitKey } from "./portrait"
 import { portraitOffset } from "./characterScreen"
-import { proficiencyGauge, type ProficiencyGauge } from "./proficiency"
+import { proficiencyGauge, proficiencyLevelText, type ProficiencyGauge } from "./proficiency"
 import type { JobChoiceSkill, JobChoiceVo } from "./skillOverview"
-import { FullProficiency, jobReasonText, prerequisiteText, proficiencyPercent } from "./skills"
+import { jobReasonText, prerequisiteText } from "./skills"
 import { statLabel } from "./stats"
 
 const Romans = ["I", "II", "III", "IV", "V"] as const
@@ -16,10 +16,6 @@ const Ranks = ["見習", "正式", "精英", "大師", "傳奇"] as const
 
 const romanOf = (tier: number) => Romans[tier - 1] ?? String(tier)
 const rankOf = (tier: number) => Ranks[tier - 1] ?? ""
-
-const ratioOf = (value: number) => Math.min(1, Math.max(0, value / FullProficiency))
-const proficiencyTextOf = (value: number) =>
-  `${formatNumber(value)} / ${formatNumber(FullProficiency)}`
 
 export type JobTierTab = {
   readonly tier: number
@@ -59,48 +55,27 @@ export const jobTiers = (jobs: readonly JobChoiceVo[], tier: number): JobTiers =
 export type JobCondition = {
   readonly label: string
   readonly value: string
-  readonly short: string
   readonly met: boolean
 }
-
-const proficiencyOf = (jobs: readonly JobChoiceVo[], jobId: string | null) =>
-  jobs.find((job) => job.id === jobId)?.proficiency ?? 0
 
 const baseStatOf = (character: CharacterVo, stat: string) => {
   const key = growthStatKeys.find((candidate) => candidate === stat)
   return key === undefined ? 0 : character.baseStats[key]
 }
 
-// 轉職條件：角色等級、前一階職業熟練度、各項能力；一階職業沒有條件
-const conditionsOf = (
-  job: JobChoiceVo,
-  jobs: readonly JobChoiceVo[],
-  character: CharacterVo,
-): JobCondition[] => {
-  if (job.parentId === null) return []
-  const parentName = job.parentName ?? ""
-  const parentProficiency = proficiencyOf(jobs, job.parentId)
-  return [
-    {
-      label: "角色等級",
-      value: `${formatNumber(character.level)} / ${formatNumber(job.unlockLevel)}`,
-      short: `Lv ${formatNumber(job.unlockLevel)}`,
-      met: job.levelMet,
-    },
-    {
-      label: `${parentName}熟練度`,
-      value: `${formatNumber(parentProficiency)} / ${formatNumber(job.proficiencyRequired)}`,
-      short: `${parentName}熟練 ${formatNumber(parentProficiency)}/${formatNumber(job.proficiencyRequired)}`,
-      met: job.parentProficiencyMet,
-    },
-    ...job.statRequirements.map((requirement) => ({
-      label: statLabel(requirement.stat),
-      value: `${formatNumber(baseStatOf(character, requirement.stat))} / ${formatNumber(requirement.minimum)}`,
-      short: statLabel(requirement.stat),
-      met: requirement.met,
-    })),
-  ]
-}
+// 轉職條件，照內容順序：先是各職業的熟練度等級（右邊寫角色目前的等級），再來是各項能力；沒有角色等級
+const conditionsOf = (job: JobChoiceVo, character: CharacterVo): JobCondition[] => [
+  ...job.proficiencyRequirements.map((requirement) => ({
+    label: `${requirement.name}熟練度 Lv ${requirement.level}`,
+    value: `目前 ${proficiencyLevelText(requirement.currentLevel)}`,
+    met: requirement.met,
+  })),
+  ...job.statRequirements.map((requirement) => ({
+    label: statLabel(requirement.stat),
+    value: `${formatNumber(baseStatOf(character, requirement.stat))} / ${formatNumber(requirement.minimum)}`,
+    met: requirement.met,
+  })),
+]
 
 const isLocked = (job: JobChoiceVo) => !job.current && !job.eligible
 
@@ -224,9 +199,7 @@ export type JobDetail = {
   readonly backgroundKey: string
   readonly sealKey: string
   readonly locked: boolean
-  readonly proficiencyPercent: string
-  readonly proficiencyText: string
-  readonly proficiencyRatio: number
+  readonly proficiency: ProficiencyGauge
   readonly growth: readonly GrowthCell[]
   readonly bonuses: readonly JobBonusCell[]
   readonly button: JobButton
@@ -273,7 +246,7 @@ export const jobDetail = (
   jobs: readonly JobChoiceVo[],
   character: CharacterVo,
 ): JobDetail => {
-  const conditions = conditionsOf(job, jobs, character)
+  const conditions = conditionsOf(job, character)
   const parent = jobs.find((candidate) => candidate.id === job.parentId)
   return {
     id: job.id,
@@ -286,9 +259,7 @@ export const jobDetail = (
     backgroundKey: job.id,
     sealKey: jobSealKey(job, jobs),
     locked: isLocked(job),
-    proficiencyPercent: `${proficiencyPercent(job.proficiency)}%`,
-    proficiencyText: proficiencyTextOf(job.proficiency),
-    proficiencyRatio: ratioOf(job.proficiency),
+    proficiency: proficiencyGauge(job),
     growth: growthCells(job, "–"),
     bonuses: jobBonusCells(job.bonuses),
     button: buttonOf(job, conditions.filter((condition) => !condition.met).length),

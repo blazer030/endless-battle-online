@@ -283,19 +283,66 @@ describe("jobDetail", () => {
     ])
   })
 
-  // 規格 character-jobs：Locked advanced job
-  it("鎖定的二階：還有 2 項條件未達成，轉職條件兩條 ✕", () => {
+  // 規格 character-screen「Locked advanced job」：戰士熟練度 Lv 2，沒有角色等級那列
+  it("鎖定的二階：還有 1 項條件未達成，條件寫需要的等級與目前的等級", () => {
     const detail = detailIn(youngWarrior, "job-10")
 
-    expect(detail.button).toEqual({ text: "轉職", disabled: true, reason: "還有 2 項條件未達成" })
+    expect(detail.button).toEqual({ text: "轉職", disabled: true, reason: "還有 1 項條件未達成" })
     expect(detail.locked).toBe(true)
     expect(detail.path.title).toBe("轉職條件")
     if (detail.path.kind !== "conditions") throw new Error("conditions")
     expect(detail.path.conditions).toEqual([
-      { label: "角色等級", value: "120 / 150", short: "Lv 150", met: false },
-      { label: "戰士熟練度", value: "10,000 / 3,500", short: "戰士熟練 10,000/3,500", met: false },
+      { label: "戰士熟練度 Lv 3", value: "目前 Lv 2", met: false },
     ])
     expect(detail.path.parent?.name).toBe("戰士")
+  })
+
+  // 規格「A met requirement at level 5」：要求的等級照寫數字，只有角色自己的 5 級寫 Lv Max
+  it("達成的條件在 5 級時寫目前 Lv Max", () => {
+    const detail = detailIn({ ...veteranWarrior, warriorPoints: 50_000 }, "job-11")
+
+    if (detail.path.kind !== "conditions") throw new Error("conditions")
+    expect(detail.path.conditions).toEqual([
+      { label: "戰士熟練度 Lv 3", value: "目前 Lv Max", met: true },
+    ])
+  })
+
+  // 規格「Two requirements, one met」：前一階職業只放 parentId 的職業
+  it("兩個條件一個達成：一條 ✕ 一條 ✓，還有 1 項", () => {
+    const jobs = [
+      ...jobsFor(veteranWarrior),
+      makeJobChoice({
+        id: "job-dual",
+        name: "魔劍士",
+        tier: 2,
+        parentId: "job-7",
+        parentName: "術士",
+        proficiencyRequirements: [
+          { jobId: "job-7", name: "術士", level: 3, currentLevel: 0, met: false },
+          { jobId: "job-6", name: "戰士", level: 3, currentLevel: 3, met: true },
+        ],
+        eligible: false,
+      }),
+    ]
+    const dual = jobs.at(-1)
+    if (dual === undefined) throw new Error("dual")
+
+    const detail = jobDetail(dual, jobs, characterFor(veteranWarrior))
+
+    if (detail.path.kind !== "conditions") throw new Error("conditions")
+    expect(detail.path.conditions).toEqual([
+      { label: "術士熟練度 Lv 3", value: "目前 Lv 0", met: false },
+      { label: "戰士熟練度 Lv 3", value: "目前 Lv 3", met: true },
+    ])
+    expect(detail.button.reason).toBe("還有 1 項條件未達成")
+    expect(detail.path.parent?.name).toBe("術士")
+  })
+
+  // 規格「Detail proficiency at level 5」
+  it("資訊框的熟練度練滿時寫 Lv Max、沒有數字、整條滿", () => {
+    const detail = detailIn({ ...veteranWarrior, warriorPoints: 50_000 }, "job-6")
+
+    expect(detail.proficiency).toEqual({ level: "Lv Max", progress: "", ratio: 1, max: true })
   })
 
   it("條件都達成的職業可以轉", () => {
@@ -313,8 +360,6 @@ describe("jobDetail", () => {
         tier: 2,
         parentId: "job-6",
         parentName: "戰士",
-        levelMet: true,
-        parentProficiencyMet: true,
         statRequirements: [{ stat: "strength", minimum: 60, met: false }],
         eligible: false,
       }),
@@ -328,12 +373,7 @@ describe("jobDetail", () => {
     const detail = jobDetail(berserker, jobs, character)
 
     if (detail.path.kind !== "conditions") throw new Error("conditions")
-    expect(detail.path.conditions.at(-1)).toEqual({
-      label: "力量",
-      value: "45 / 60",
-      short: "力量",
-      met: false,
-    })
+    expect(detail.path.conditions.at(-1)).toEqual({ label: "力量", value: "45 / 60", met: false })
     expect(detail.button.reason).toBe("還有 1 項條件未達成")
   })
 
@@ -351,12 +391,16 @@ describe("jobDetail", () => {
     ])
   })
 
-  it("Class 寫成 Class <roman> <rank>，熟練度百分比與數值", () => {
-    const detail = detailIn(youngWarrior, "job-6")
+  it("Class 寫成 Class <roman> <rank>，熟練度寫等級與這一級的進度", () => {
+    const detail = detailIn({ ...youngWarrior, warriorPoints: 12_450 }, "job-6")
 
     expect(detail.tierText).toBe("Class I 見習")
-    expect(detail.proficiencyPercent).toBe("100%")
-    expect(detail.proficiencyText).toBe("10,000 / 3,500")
+    expect(detail.proficiency).toEqual({
+      level: "Lv 2",
+      progress: "2,450 / 9,000",
+      ratio: 0.27,
+      max: false,
+    })
     expect(detail.english).toBe("Warrior")
     expect(detail.description).not.toBe("")
   })
