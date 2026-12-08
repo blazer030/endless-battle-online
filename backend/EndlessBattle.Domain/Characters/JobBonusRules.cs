@@ -3,7 +3,7 @@ using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Domain.Characters;
 
-// 職業補正：百分比乘 (1＋值÷100) 後 .5 遠離零進位，固定值直接加；套用後低於 0 當 0
+// 職業補正：百分比是原值＋|原值|×值÷100、.5 遠離零進位，固定值直接加
 public static class JobBonusRules
 {
     public static int Apply(int value, JobBonusTarget target, IReadOnlyList<JobBonus> bonuses)
@@ -22,7 +22,7 @@ public static class JobBonusRules
     // 原值＋|原值|×百分比：正的百分比一定往上、負的一定往下，負值也一樣（−250、+10% → −225）。
     // 先乘成整數再除，13.5 這類 .5 才不會因浮點誤差少進一位
     public static int ApplyPercent(int value, int percent) =>
-        DerivedStats.RoundLikePhp(((long)value * 100 + (long)Math.Abs(value) * percent) / 100.0);
+        DerivedStats.RoundLikePhp(((long)value * 100 + Math.Abs((long)value) * percent) / 100.0);
 
     private static bool IsArmor(JobBonusTarget target) =>
         target is JobBonusTarget.PhysicalArmor or JobBonusTarget.MagicArmor;

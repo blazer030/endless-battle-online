@@ -81,7 +81,7 @@ public static class CombatFormulas
     // 穿甲直接減掉護甲值，可以減到負的；命中的一份至少 1
     public static int Mitigate(int damage, int armor, int armorPenetration)
     {
-        double effectiveArmor = armor - armorPenetration;
+        var effectiveArmor = (double)armor - armorPenetration;
         var magnitude = Math.Abs(effectiveArmor);
         var share = magnitude == 0 ? 0 : Math.Min(MaximumArmorReduction, magnitude / (magnitude + ArmorCoefficient * damage));
         var factor = effectiveArmor < 0 ? 1 + share : 1 - share;

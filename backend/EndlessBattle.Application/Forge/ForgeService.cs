@@ -104,11 +104,10 @@ public sealed class ForgeService(
                 throw new InputValidationException("背包已滿", [ErrorCodes.BagFull]);
             }
 
-            var locked = await LockAsync(character, cancellationToken);
+            await LockAsync(CappedAfter(character, state.Loadout, Socket.Emptied(target, hole)), cancellationToken);
             var outcome = Socket.Remove(target, hole, randomFactory.Create());
             await ConsumeAsync(character.Id, remover, 1, cancellationToken);
             await SaveEnhancementAsync(character.Id, outcome.Entry, cancellationToken);
-            await CapHealthPointsAsync(locked, state.Loadout, outcome.Entry, cancellationToken);
             if (outcome.Recovered)
             {
                 await ApplyAsync(character.Id, added, cancellationToken);
@@ -118,22 +117,10 @@ public sealed class ForgeService(
         }, cancellationToken);
 
     // 身上的裝備少了加成（含因此失效的其他裝備）後 HP 上限可能變低：目前 HP 高於新上限就存成上限，上限回升時不跟著補
-    private async Task CapHealthPointsAsync(Character character, Loadout before, InventoryEntry changed, CancellationToken cancellationToken)
+    private Character CappedAfter(Character character, Loadout before, InventoryEntry changed)
     {
         var slot = before.Equipped.Where(pair => pair.Value.Id == changed.Id).Select(pair => (EquipmentSlot?)pair.Key).FirstOrDefault();
-        if (slot is null)
-        {
-            return;
-        }
-
-        var after = before.With(slot.Value, changed);
-        var maximum = DerivedStats.MaxHealthPointsOf(
-            character, EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), after, content.GetItem));
-        var capped = Vitals.CapHealthPoints(character, maximum);
-        if (capped != character)
-        {
-            await characters.UpdateAsync(capped, cancellationToken);
-        }
+        return slot is null ? character : HealthPointsCap.After(character, before.With(slot.Value, changed), content);
     }
 
     // 不論成敗都用掉 1 個鑽孔器

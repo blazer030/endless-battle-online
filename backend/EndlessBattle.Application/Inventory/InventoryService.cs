@@ -268,11 +268,7 @@ public sealed class InventoryService(
         await inventory.RemoveAsync(characterId, equipped.Id, cancellationToken);
     }
 
-    // 穿脫之後的裝備算出新的 HP 上限，目前 HP 高於上限就降下來
-    private Character CapHealthPoints(Character character, Loadout after) =>
-        Vitals.CapHealthPoints(
-            character,
-            DerivedStats.MaxHealthPointsOf(character, EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), after, content.GetItem)));
+    private Character CapHealthPoints(Character character, Loadout after) => HealthPointsCap.After(character, after, content);
 
     // 交易中第一個寫入：以版本鎖寫入角色（欄位不變、只遞增版本）鎖住角色列，
     // 同一角色的並行或重複請求排在後面，因版本不符收到 409

@@ -38,8 +38,12 @@ public static class Socket
         ForgeGuard.Ensure(RemoveReasons(equipment, hole));
         var removed = equipment.Sockets.Single(socket => socket.Hole == hole);
         var recovered = PhpRandom.Between(random, 1, 100) < 25;
-        return new RemoveOutcome(recovered, equipment with { Sockets = [.. equipment.Sockets.Where(socket => socket.Hole != hole)] }, removed.StoneId);
+        return new RemoveOutcome(recovered, Emptied(equipment, hole), removed.StoneId);
     }
+
+    // 拆掉之後的裝備：不論回收與否都一樣，擲骰前就能先算
+    public static InventoryEntry Emptied(InventoryEntry equipment, int hole) =>
+        equipment with { Sockets = [.. equipment.Sockets.Where(socket => socket.Hole != hole)] };
 
     // 原因代碼依序為 NOT_EQUIPMENT、MAX_HOLES，只回第一個
     public static IReadOnlyList<string> CheckDrill(InventoryEntry equipment, ItemDefinition equipmentDef)
