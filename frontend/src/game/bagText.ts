@@ -1,4 +1,4 @@
-import { equipmentContribution } from "./bagStats"
+import { equipmentContribution } from "./equipmentStats"
 import type { CharacterVo } from "./character"
 import { buffLabel, durationMinutes } from "./buffs"
 import { formatNumber } from "./format"

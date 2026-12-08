@@ -1,7 +1,7 @@
 import type { BaseStats, CharacterStats, CharacterVo } from "./character"
+import { combineBonus, equipmentContribution, roundLikeServer } from "./equipmentStats"
 import {
   isEquipment,
-  ratingStats,
   type ItemCategory,
   type InventoryItem,
   type InventoryVo,
@@ -11,35 +11,6 @@ import {
 
 // 背包頁能力面板的目前值與換裝、卸下預覽；公式同後端 DerivedStats.From(character, job, equipment)
 export type StatsBase = Pick<CharacterVo, "baseStats" | "baseMaxHealthPoints" | "baseMaxManaPoints">
-
-const bonusKeys = [
-  "strength",
-  "intelligence",
-  "agility",
-  "spirit",
-  "attack",
-  "magicAttack",
-  "defense",
-  "magicDefense",
-  "maxHealthPoints",
-  ...ratingStats,
-] as const satisfies readonly (keyof StatBonus)[]
-
-const combine = (left: StatBonus, right: StatBonus, sign: 1 | -1): StatBonus =>
-  Object.fromEntries(bonusKeys.map((key) => [key, left[key] + sign * right[key]])) as StatBonus
-
-// 一件裝備的貢獻＝本體＋精鍊＋各孔擲出的加成
-export const equipmentContribution = (item: InventoryItem): StatBonus =>
-  item.sockets.reduce(
-    (sum, socket) => combine(sum, socket.rolled, 1),
-    combine(item.bonus, item.refineBonus, 1),
-  )
-
-// 同後端：先取到小數 6 位，再 .5 遠離零進位
-const roundLikeServer = (value: number) => {
-  const trimmed = Number(value.toFixed(6))
-  return Math.sign(trimmed) * Math.round(Math.abs(trimmed))
-}
 
 // 傷害上限＝(各能力×權重的和)×加乘×(1＋裝備攻擊÷100)，加乘是 0 的那一份是 0
 const damageMaximum = (baseDamage: number, multiplier: number, equipmentAttack: number) =>
@@ -103,14 +74,14 @@ const previewBonus = (
     const without =
       replaced === null
         ? inventory.bonus
-        : combine(inventory.bonus, equipmentContribution(replaced), -1)
-    return combine(without, equipmentContribution(item), 1)
+        : combineBonus(inventory.bonus, equipmentContribution(replaced), -1)
+    return combineBonus(without, equipmentContribution(item), 1)
   }
   const item = preview.unequip
   const worn = inventory.equipment.some(
     (entry) => entry.slot !== "Supply" && entry.item.inventoryId === item.inventoryId,
   )
-  return worn ? combine(inventory.bonus, equipmentContribution(item), -1) : inventory.bonus
+  return worn ? combineBonus(inventory.bonus, equipmentContribution(item), -1) : inventory.bonus
 }
 
 // preview 為 null 時是目前值；補給欄與非裝備不預覽
