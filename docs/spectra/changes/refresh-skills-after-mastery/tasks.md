@@ -8,5 +8,5 @@
 
 ## 2. 驗證
 
-- [ ] 2.1 `./scripts/check.sh` exit code 0（機器負載低時跑）。 [after: 1.5]
-- [ ] 2.2 實機確認（需求「Mastery skills in the skill slot sheet and the skill rail」）：本機測試角色調到現職差一次升級練滿，進冒險頁等升級，戰報出現「習得奧義」後不離開畫面，點被動欄位印章，選單裡有該奧義，選它之後印章有金環；390×624 與 390×780 各截圖。 [after: 2.1]
+- [x] 2.1 `./scripts/check.sh` exit code 0（機器負載低時跑）。 [after: 1.5]
+- [x] 2.2 實機確認（需求「Mastery skills in the skill slot sheet and the skill rail」）：本機測試角色調到現職差一次升級練滿，進冒險頁等升級，戰報出現「習得奧義」後不離開畫面，點被動欄位印章，選單裡有該奧義，選它之後印章有金環；390×624 與 390×780 各截圖。 [after: 2.1]
