@@ -79,6 +79,8 @@ public partial class Character
 
     public int MaxSp { get; set; }
 
+    public bool AwaitingFirstEntry { get; set; }
+
     public virtual Account Account { get; set; } = null!;
 
     public virtual ICollection<CharacterAreaPass> CharacterAreaPasses { get; set; } = new List<CharacterAreaPass>();
