@@ -24,7 +24,7 @@ public class WogBattleMonsterSkillTests
 
     private static EquippedSkill Skill(string name, IReadOnlyList<SkillCost> costs, params SkillEffect[] effects) =>
         new(new SkillDefinition(name, name, SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], costs, effects)]), 1, 1);
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], costs, effects)]), 1, 1);
 
     private static readonly SkillEffect RaiseAttack = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 100, null, null, Rounds: 3);
 
@@ -248,7 +248,7 @@ public class WogBattleMonsterSkillTests
 
     private static EquippedSkill Timed(SkillTiming timing, string name, params SkillEffect[] effects) =>
         new(new SkillDefinition(name, name, SkillType.Active, timing, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects)]), 1, 1);
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects)]), 1, 1);
 
     [Fact]
     public void Run_MonsterMultiHit_StopsWhenPlayerFalls()

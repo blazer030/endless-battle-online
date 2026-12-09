@@ -145,7 +145,7 @@
 
 ### 對照方式
 
-- 原版技能以 `skill-<第 1 級的 id>` 匯入；每級的 `cost` 轉 `money`、`proficiency` 照搬；`description` 留空，`text` 只用來擷取數值。
+- 原版技能以 `skill-<第 1 級的 id>` 匯入；每級的 `cost` 轉 `money`、`proficiency` 不搬（學技能只花金幣）；`description` 留空，`text` 只用來擷取數值。
 - 主動技能：說明有涵蓋全部效果的機率就當 `Chance` 條件，否則每級加 `Chance min(100, 30 + 10·lv)`；`sp` 轉成 SP 消耗、`duration` 轉成各效果的 `rounds`。
 - 被動技能：說明沒寫條件的是常駐，原版的 `passiveRate`、`sp`、`duration` 不採用；說明有條件的照主動技能的方式轉。
 - 寫在「使敵人無法行動」、追加傷害、對手能力降低、封鎖技能上的機率，轉成那個效果自己的 `chance`。

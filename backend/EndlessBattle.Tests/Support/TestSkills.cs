@@ -3,7 +3,7 @@ using EndlessBattle.Domain.Skills;
 namespace EndlessBattle.Tests.Support;
 
 // Domain 測試用：數值與 TestContent/skills.json 相同（主動 SP 消耗 3·lv+2、發動率 30+10·lv；常駐被動沒有條件、消耗與持續回合；
-// 觸發型被動不耗 SP、持續 rounds、chance 型發動率 30+10·lv；hpBelow 型只看 HP；money 500·lv²、proficiency 300·lv）。
+// 觸發型被動不耗 SP、持續 rounds、chance 型發動率 30+10·lv；hpBelow 型只看 HP；money 500·lv²）。
 // preset 是舊格式的效果名，轉成數值等價的條件、消耗與效果
 public static class TestSkills
 {
@@ -28,7 +28,7 @@ public static class TestSkills
             timing,
             "說明",
             [.. Enumerable.Range(1, 5).Select(level => new SkillLevel(
-                level, 500L * level * level, 300L * level, cooldown,
+                level, 500L * level * level, cooldown,
                 Conditions(type, trigger, level),
                 type == SkillType.Active ? [new SkillCost(SkillCostKind.SkillPoints, 3 * level + 2)] : [],
                 Effects(preset, level, alwaysOn ? 0 : rounds)))]);

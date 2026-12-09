@@ -26,7 +26,6 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.Null, skill.GetProperty("prerequisite").ValueKind);
         var level = skill.GetProperty("levels")[0];
         Assert.Equal(500, level.GetProperty("learningCost").GetInt32());
-        Assert.Equal(35, level.GetProperty("proficiencyRequired").GetInt32());
         var condition = level.GetProperty("conditions")[0];
         Assert.Equal("Chance", condition.GetProperty("kind").GetString());
         Assert.Equal(40, condition.GetProperty("percent").GetInt32());

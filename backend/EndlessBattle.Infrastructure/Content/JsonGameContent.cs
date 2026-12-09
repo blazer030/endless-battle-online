@@ -706,7 +706,7 @@ public sealed class JsonGameContent : IGameContent
                 }
             }
 
-            Require(level.Money >= 0 && level.Proficiency >= 0 && level.Cooldown >= 0, "的 money、proficiency、cooldown 不可為負");
+            Require(level.Money >= 0 && level.Cooldown >= 0, "的 money、cooldown 不可為負");
             Require(level.Effects!.Count > 0, "至少要有一個效果");
             Require(Kinds(level) == signature, "的條件、消耗、效果種類與順序必須與第 1 級相同");
             Require(level.Effects.All(effect => SkillPartRules.EffectChance(effect) is null or >= 1 and <= 100), "的效果機率必須在 1～100");
@@ -1557,7 +1557,7 @@ public sealed class JsonGameContent : IGameContent
             }
 
             var reader = new SkillPartsReader(entry.Id, level.Level);
-            return new SkillLevel(level.Level, level.Money, level.Proficiency, level.Cooldown,
+            return new SkillLevel(level.Level, level.Money, level.Cooldown,
                 [.. level.Conditions.Select(reader.Condition)], [.. level.Costs.Select(reader.Cost)], [.. level.Effects.Select(reader.Effect)]);
         });
 
@@ -1799,6 +1799,7 @@ public sealed class JsonGameContent : IGameContent
     {
         var text = File.ReadAllText(path);
         AbbreviatedContentKeys.Reject(text, Path.GetFileName(path));
+        RemovedContentKeys.Reject(text, Path.GetFileName(path));
         return JsonSerializer.Deserialize<T>(text, SerializerOptions) ?? throw new GameContentException($"內容檔是空的：{path}");
     }
 
@@ -1866,7 +1867,6 @@ public sealed class JsonGameContent : IGameContent
     private sealed record SkillLevelEntry(
         int Level,
         long Money,
-        long Proficiency,
         int Cooldown,
         IReadOnlyList<JsonElement>? Conditions,
         IReadOnlyList<JsonElement>? Costs,

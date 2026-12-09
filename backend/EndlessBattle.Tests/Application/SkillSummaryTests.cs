@@ -9,7 +9,7 @@ namespace EndlessBattle.Tests.Application;
 public class SkillSummaryTests
 {
     private static SkillLevel Level(IReadOnlyList<SkillCondition> conditions, IReadOnlyList<SkillCost> costs, IReadOnlyList<SkillEffect> effects,
-        int cooldown = 0) => new(1, 500, 300, cooldown, conditions, costs, effects);
+        int cooldown = 0) => new(1, 500, cooldown, conditions, costs, effects);
 
     [Fact]
     public void Summary_ReflectsLevelValues()

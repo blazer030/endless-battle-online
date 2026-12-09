@@ -289,7 +289,7 @@ public class MercenarySimulatorTests
     {
         // 怪物回合開頭削掉傭兵全部 HP：傭兵還沒出手就輸了
         var finisher = new SkillDefinition("星芒", "星芒", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new PercentDamageEffect(100, 0)])]);
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new PercentDamageEffect(100, 0)])]);
         var monster = Dummy with { Skills = [new EquippedSkill(finisher, 1, 1)] };
 
         var run = Run(Hero(), Contract(10, Now), monsters: [monster]);
@@ -302,7 +302,7 @@ public class MercenarySimulatorTests
     {
         // 武器附帶的技能回合開頭削掉怪物全部 HP：傭兵本來打不贏血量這麼高的怪
         var finisher = new SkillDefinition("星芒", "星芒", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 40)], [new SkillCost(SkillCostKind.SkillPoints, 9)], [new PercentDamageEffect(100, 0)])]);
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 40)], [new SkillCost(SkillCostKind.SkillPoints, 9)], [new PercentDamageEffect(100, 0)])]);
         var skills = SkillLoadout.WithWeaponSkill([], new WeaponSkillSpec("星芒", 1, 100), _ => finisher);
         var tough = Monster("tough", hp: 10_000_000);
 

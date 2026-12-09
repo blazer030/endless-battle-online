@@ -278,7 +278,7 @@ public class SkillCasterTests
 
     private static SkillCaster Always(CombatantState owner, params StatChangeEffect[] effects) =>
         new(owner, [new EquippedSkill(new SkillDefinition("rating", "戰鬥值", SkillType.Passive, SkillTiming.BeforeAttack, "說明",
-            [new SkillLevel(1, Money: 0, Proficiency: 0, Cooldown: 0, [], [], effects)]), 1, 4)]);
+            [new SkillLevel(1, Money: 0, Cooldown: 0, [], [], effects)]), 1, 4)]);
 
     private static StatChangeEffect Rating(SkillStat stat, double? percent = null, double? amount = null, SkillTarget target = SkillTarget.Caster) =>
         new(target, stat, percent, amount, null, Rounds: 3);

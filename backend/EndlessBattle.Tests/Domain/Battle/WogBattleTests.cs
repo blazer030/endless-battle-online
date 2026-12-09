@@ -216,7 +216,7 @@ public class WogBattleTests
     {
         var smokeScreen = new SkillDefinition("smoke-screen", "煙遁", SkillType.Active, SkillTiming.BeforeAttack, "說明",
         [
-            new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+            new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new StatChangeEffect(SkillTarget.Caster, SkillStat.EscapeRate, null, 5, null, rounds)]),
         ]);
         var random = new ScriptedRandom(0.0, [.. Enumerable.Repeat(0.0, 6), 0.525]);
@@ -431,7 +431,7 @@ public class WogBattleTests
             new EquippedSkill(TestSkills.Battle("bloodthirst", "嗜血", SkillPreset.Bloodthirst, SkillType.Passive, SkillTiming.AfterHit, rounds: 1), 1, 4),
         };
         var poison = new EquippedSkill(new SkillDefinition("poison", "施毒", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 30)], [], [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 0.1)], Rounds: 3)])]), 1, 1);
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 30)], [], [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 0.1)], Rounds: 3)])]), 1, 1);
         var supply = new SupplyState("tonic", "補給", HealthPoints: 200, ManaPoints: 20, Quantity: 3);
         var pet = new PetCombatant("小雪", Attack: 30, Magic: 20, Guard: 300, Activation: 35);
 

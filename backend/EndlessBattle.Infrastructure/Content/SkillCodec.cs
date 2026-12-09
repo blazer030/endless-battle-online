@@ -49,7 +49,7 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
         {
             Level = level.Level,
             LearningCost = level.Money,
-            ProficiencyRequired = level.Proficiency,
+            ProficiencyRequired = 0,
             Cooldown = level.Cooldown,
             Conditions = level.Conditions,
             Costs = level.Costs,
@@ -70,7 +70,6 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
         {
             Level = level.Level,
             Money = level.LearningCost,
-            Proficiency = level.ProficiencyRequired,
             Cooldown = level.Cooldown,
             Conditions = level.Conditions,
             Costs = level.Costs,
@@ -103,8 +102,6 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
         public required int Level { get; init; }
 
         public required long Money { get; init; }
-
-        public required int Proficiency { get; init; }
 
         public required int Cooldown { get; init; }
 

@@ -10,7 +10,6 @@ public enum SkillTiming { BeforeAttack, AfterHit, RoundEnd }
 public sealed record SkillLevel(
     int Level,
     long Money,
-    long Proficiency,
     int Cooldown,
     IReadOnlyList<SkillCondition> Conditions,
     IReadOnlyList<SkillCost> Costs,

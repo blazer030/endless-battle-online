@@ -84,6 +84,14 @@ public class JsonGameContentTests
         Assert.Contains(value, exception.Message);
     }
 
+    // 需求「Every level is set separately up to the maximum level」：每一級只有金幣花費，帶舊的 proficiency 載入失敗並指出鍵
+    [Fact]
+    public void 技能等級帶proficiency載入失敗() =>
+        AssertSkillsRejected(
+            ComposedSkillJson("burst", 1,
+                $$"""{ "level": 1, "money": 500, "proficiency": 300, "cooldown": 0, "conditions": {{ChanceForty}}, "costs": [], "effects": {{AttackUp}} }"""),
+            "「proficiency」");
+
     // 規格「A stun chance can depend on comparing a stat」已移除：暈眩帶 chanceByStat 載入失敗並指出技能
     [Fact]
     public void Load_RejectsChanceByStat() =>
@@ -337,8 +345,8 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{berserker}}] }""", "berserker");
     }
 
-    private static string MasteryLevel(int level = 1, int money = 0, int proficiency = 0) =>
-        $$"""{ "level": {{level}}, "money": {{money}}, "proficiency": {{proficiency}}, "cooldown": 0, "conditions": {{ChanceForty}}, "costs": [{ "kind": "SkillPoints", "amount": 2 }], "effects": {{AttackUp}} }""";
+    private static string MasteryLevel(int level = 1, int money = 0) =>
+        $$"""{ "level": {{level}}, "money": {{money}}, "cooldown": 0, "conditions": {{ChanceForty}}, "costs": [{ "kind": "SkillPoints", "amount": 2 }], "effects": {{AttackUp}} }""";
 
     private static string MasterySkills(string masteryLevels) =>
         $$"""{ "skills": [{{ComposedSkillJson("mastery", 1, masteryLevels)}}] }""";
@@ -371,15 +379,6 @@ public class JsonGameContentTests
         AssertLoadRejects(
             ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{WithMastery(ValidBerserker, masterySkillId)}}] }""", "berserker",
             skillsJson: skills, jobSkillsJson: jobSkills);
-
-    // 規格 job-mastery-rewards：奧義只規定金幣是 0，不再看每級的 proficiency（技能點拿掉；這個鍵在 4.1 整個拿掉）
-    [Fact]
-    public void Load_MasterySkillIsCheckedOnlyForMoney()
-    {
-        var content = LoadJobs($$"""{ "jobs": [{{WithMastery(ValidWarrior, "mastery")}}, {{ValidBerserker}}] }""", MasterySkills(MasteryLevel(proficiency: 100)));
-
-        Assert.Equal("mastery", content.GetJob("warrior").MasterySkillId);
-    }
 
     // 兩個職業指到同一個奧義：指出第二個職業
     [Fact]
@@ -810,7 +809,7 @@ public class JsonGameContentTests
 
     // 新格式：每一級由發動條件、消耗、效果組成
     private static string ComposedLevel(int level, string conditions, string effects, string costs = """[{ "kind": "SkillPoints", "amount": 2 }]""") =>
-        $$"""{ "level": {{level}}, "money": 500, "proficiency": 300, "cooldown": 0, "conditions": {{conditions}}, "costs": {{costs}}, "effects": {{effects}} }""";
+        $$"""{ "level": {{level}}, "money": 500, "cooldown": 0, "conditions": {{conditions}}, "costs": {{costs}}, "effects": {{effects}} }""";
 
     private const string ChanceForty = """[{ "kind": "Chance", "percent": 40 }]""";
 

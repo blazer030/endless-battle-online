@@ -445,7 +445,7 @@ public class AdventureSimulatorTests
     {
         var poison = new SkillDefinition("poison", "施毒", SkillType.Active, SkillTiming.BeforeAttack, "說明",
         [
-            new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+            new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Intelligence, 0.1)], Rounds: 3)]),
         ]);
 
@@ -1311,7 +1311,7 @@ public class AdventureSimulatorTests
     public void Run_MonsterSkillsApply_InAdventure()
     {
         var skill = new SkillDefinition("爆氣", "爆氣", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 5, null, null, Rounds: 0)])]);
         var monster = Dummy with { Skills = [new EquippedSkill(skill, 1, 1)] };
 

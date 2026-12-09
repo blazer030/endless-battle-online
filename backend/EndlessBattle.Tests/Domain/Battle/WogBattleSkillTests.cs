@@ -234,7 +234,7 @@ public class WogBattleSkillTests
     public void Stun_IsReducedByTheTargetsResistance(double roll, bool stunned)
     {
         var halfStun = new SkillDefinition("half-stun", "暈擊", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(50, 1)])]);
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(50, 1)])]);
 
         var outcome = WogBattle.Run(Player(), Monster(at: 100), [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, 0.99, roll));
 
@@ -249,7 +249,7 @@ public class WogBattleSkillTests
     public void Stun_ComparesTheCastersSpiritNotItsStatusResistance(double roll, bool stunned)
     {
         var halfStun = new SkillDefinition("half-stun", "暈擊", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(50, 1)])]);
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(50, 1)])]);
         var player = Player() with { EntryRatings = new BattleRatings(20, 20, 20, 10, 20, 10, 10, StatusResistance: 90) };
 
         var outcome = WogBattle.Run(player, Monster(at: 100), [Equip(halfStun, level: 1)], new ScriptedRandom(0.99, 0.0, 0.99, roll));
@@ -279,7 +279,7 @@ public class WogBattleSkillTests
     {
         var sparta = new SkillDefinition("sparta", "斯巴達", SkillType.Active, SkillTiming.BeforeAttack, "",
         [
-            new SkillLevel(1, 0, 0, 0,
+            new SkillLevel(1, 0, 0,
                 [new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = SkillScalingBasis.Strength }, new SkillCondition(SkillConditionKind.Chance, 40)],
                 [],
                 [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalCriticalChance, null, 20, null, 1), new StunEffect(12, 1)]),
@@ -555,7 +555,7 @@ public class WogBattleSkillTests
     public void Skill_then_attacks_then_next_round_times()
     {
         var focus = new SkillDefinition("focus", "專注", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 0)])]);
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 0)])]);
         double[] round = [0.0, 0.0, 0.99, 0.99, 0.0, 0.0, 0.99];
         var pet = new PetCombatant("小雪", Attack: 30, Magic: 20, Guard: 500, Activation: 35);
 

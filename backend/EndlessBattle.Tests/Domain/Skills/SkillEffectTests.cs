@@ -17,7 +17,7 @@ public class SkillEffectTests
 
     private static SkillLevel Level(int level, IReadOnlyList<SkillCondition> conditions, IReadOnlyList<SkillEffect> effects,
         IReadOnlyList<SkillCost>? costs = null, int cooldown = 0) =>
-        new(level, Money: 500, Proficiency: 300, cooldown, conditions, costs ?? [], effects);
+        new(level, Money: 500, cooldown, conditions, costs ?? [], effects);
 
     private static SkillCondition Chance(int percent) => new(SkillConditionKind.Chance, percent);
 

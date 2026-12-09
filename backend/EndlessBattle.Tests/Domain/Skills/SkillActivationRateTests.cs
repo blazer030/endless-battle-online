@@ -14,7 +14,7 @@ public class SkillActivationRateTests
         new(hp, MaxHealthPoints: 1000, ManaPoints: 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: Damage.Fixed(0), PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 20);
 
     private static SkillDefinition Skill(IReadOnlyList<SkillCondition> conditions, params SkillEffect[] effects) =>
-        new("skill", "技能", SkillType.Active, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, 0, conditions, [], effects)]);
+        new("skill", "技能", SkillType.Active, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, conditions, [], effects)]);
 
     private static SkillCaster Caster(SkillDefinition skill, CombatantState combatant) => new(combatant, [new EquippedSkill(skill, 1, 1)]);
 
@@ -34,7 +34,7 @@ public class SkillActivationRateTests
     [Fact]
     public void WithActivationRate_ReplacesEveryChanceAtEveryLevel()
     {
-        SkillLevel Level(int level) => new(level, 0, 0, 0,
+        SkillLevel Level(int level) => new(level, 0, 0,
             [new SkillCondition(SkillConditionKind.Chance, 40), new SkillCondition(SkillConditionKind.Chance, 60)], [], [Effect]);
         var skill = new SkillDefinition("skill", "技能", SkillType.Active, SkillTiming.BeforeAttack, "", [Level(1), Level(2)]).WithActivationRate(10);
 
@@ -80,8 +80,8 @@ public class SkillActivationRateTests
 
     private static readonly SkillDefinition Burst = new("burst", "爆氣", SkillType.Active, SkillTiming.BeforeAttack, "",
     [
-        new SkillLevel(1, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 40)], [new SkillCost(SkillCostKind.SkillPoints, 2)], [Effect]),
-        new SkillLevel(2, 0, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 50)],
+        new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 40)], [new SkillCost(SkillCostKind.SkillPoints, 2)], [Effect]),
+        new SkillLevel(2, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 50)],
             [new SkillCost(SkillCostKind.SkillPoints, 4), new SkillCost(SkillCostKind.HitPoints, 10)], [Effect]),
     ]);
 
