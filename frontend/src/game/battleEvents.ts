@@ -263,7 +263,7 @@ type AdvanceVoParams = {
 }
 
 export class AdvanceVo {
-  // 只含最後 30 秒開始的場次與住宿，其餘只計入 summary
+  // 只含這次 advance 開的那一場（進場與回到前景時沒有事件）；沒在看時結算的場次只計入 summary
   readonly events: readonly BattleEvent[]
   readonly summary: AdvanceSummary
   // false 表示有戰鬥被略去

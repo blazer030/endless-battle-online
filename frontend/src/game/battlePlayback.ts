@@ -92,7 +92,7 @@ export class BattlePlayback {
       (event): event is WaitEvent => event.type === "interval" || event.type === "rest",
     )
     if (waits.length > 0) this.lastReceivedWait = waits[waits.length - 1]
-    // 伺服器只回最後一段的事件時，其餘場次由回應的摘要交代
+    // 沒在看時結算的場次沒有事件，由回應的摘要交代
     const showSummary = response.summary.fights > 0 && !response.eventsCoverAll
     const mercenary = response.mercenary
     if (events.length === 0 && !showSummary && mercenary === null) return
@@ -117,7 +117,7 @@ export class BattlePlayback {
       )
     }
 
-    // 摘要之後緊接著播最後一段，不必等到它原本的時間點
+    // 摘要之後緊接著播這次開的那一場（請求失敗拖太久時同一個回應兩者都有），不必等到它原本的時間點
     const offset = showSummary && events.length > 0 ? events[0].atSeconds : 0
     const shifted = <Event extends BattleEvent>(event: Event): Event =>
       offset === 0 ? event : { ...event, atSeconds: event.atSeconds - offset }

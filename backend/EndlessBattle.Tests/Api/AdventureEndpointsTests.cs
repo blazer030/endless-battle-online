@@ -119,7 +119,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal([(200L, "測試戰士", 4, 5, "不屈"), (0L, "測試戰士", 5, 5, null)], levelUps);
     }
 
-    // 規格 level-up-popup「Three levels in one offline settlement」：經驗剛好填滿三級，第一場勝場就連升三級（在事件窗口之前）；
+    // 規格 level-up-popup「Three levels in one offline settlement」：經驗剛好填滿三級，第一場勝場就連升三級（離線結算，沒有事件）；
     // 回報的等級、成長是結算前後角色的差，熟練度等於摘要的熟練度
     [Fact]
     public async Task 升三級的回報等於角色前後的差()

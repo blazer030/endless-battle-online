@@ -872,7 +872,7 @@ public class AdventureServiceTests
     // 44 秒後推進：沒在看的 0、9、18、27、36 秒 5 場，之後第 44 秒開一場。背包只剩 1 個空位的堆疊（98 → 99）→ 只有沒在看的第一個掉落被收下，
     // 開的那一場的掉落標丟棄：旗標從全部掉落的尾端對齊
     [Fact]
-    public async Task Advance_AlignsDiscardFlagsWithTheEventWindow()
+    public async Task Advance_AlignsDiscardFlagsWithTheOpenedFight()
     {
         var character = await AddCharacterAsync();
         await FillConsumablesAsync(character, supplyQuantity: 98);

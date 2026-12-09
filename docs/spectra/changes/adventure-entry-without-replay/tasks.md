@@ -39,7 +39,7 @@
 
 ## 5. 文件
 
-- [ ] 5.1 `grep -rn "30 秒\|CatchUpWindow\|最後一段\|FightInterval\|5 秒" backend frontend/src CLAUDE.md README.md docs/research docs/art`（排除 `bin`、`obj`、`node_modules`）找出還在講 30 秒窗口、或把 5／10／20 秒說成固定節奏的註解與文件並改掉；CLAUDE.md 與 README 提案時沒有提到，仍沒有就不動。「EBO 遊戲機制」成品要補「離線等待 1.5 倍、看著時一請求一場」，回報給主 session 更新，不在這裡改。 [after: 4.6]
+- [x] 5.1 `grep -rn "30 秒\|CatchUpWindow\|最後一段\|FightInterval\|5 秒" backend frontend/src CLAUDE.md README.md docs/research docs/art`（排除 `bin`、`obj`、`node_modules`）找出還在講 30 秒窗口、或把 5／10／20 秒說成固定節奏的註解與文件並改掉；CLAUDE.md 與 README 提案時沒有提到，仍沒有就不動。「EBO 遊戲機制」成品要補「離線等待 1.5 倍、看著時一請求一場」，回報給主 session 更新，不在這裡改。 [after: 4.6]
 
 ## 6. 驗證
 

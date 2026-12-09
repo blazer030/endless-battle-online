@@ -210,7 +210,7 @@ public class AdventureSimulatorTests
     }
 
     // Lv 50 免費住宿：基礎 HP 上限 100、開場死亡 → 0 秒住宿 20 秒；20 秒對 brute 被一擊打倒（同 Adventure_CountsLossWithoutReward，打完於 2 秒），
-    // 打完立刻在 22 秒再住宿；28 秒內共兩次、都在窗口內
+    // 打完立刻在 22 秒再住宿；28 秒內共兩次
     [Fact]
     public void Run_FreeRests_CountWithoutCost()
     {
@@ -851,7 +851,7 @@ public class AdventureSimulatorTests
     ];
 
     // SeededRandom(20)、100 秒：帶著 test-chief-hunt 0/1 時，首領出現並被擊倒（進度事件 76 秒），
-    // 之後任務已達成，遭遇都不是牠。用 100 秒而非更長，讓擊倒首領的那場落在 30 秒事件窗口內（此後的窗口內碰巧沒有擲到首領的機會，
+    // 之後任務已達成，遭遇都不是牠（這 100 秒裡之後的場次碰巧沒有擲到首領的機會，
     // 所以另以「已達成／已過期的任務 → 序列與沒帶任務相同」確認過濾）
     [Fact]
     public void Adventure_MissionMonsterOnlyWhileActive()
@@ -934,7 +934,7 @@ public class AdventureSimulatorTests
     }
 
     // 代擋量 1：每場第一次代擋就退場（之後不再代擋），但下一場重新建立、又能代擋一次 → 不只一次退場，且各在不同場次。
-    // 推進 30 秒，每一場都在事件窗口內
+    // 推進 30 秒
     [Fact]
     public void Adventure_PetGuardResetsEachFight()
     {
@@ -1177,7 +1177,7 @@ public class AdventureSimulatorTests
         return rewards;
     }
 
-    // 經驗密藥在 From + 40 秒到期；50 秒的事件窗口是 [20, 50)，兩邊都有勝場（35 秒與 42、49 秒）。經驗密藥不影響戰鬥，同種子下逐場對齊：
+    // 經驗密藥在 From + 40 秒到期；50 秒內到期前後都有勝場。經驗密藥不影響戰鬥，同種子下逐場對齊：
     // 40 秒前開打的勝場經驗 = round(無密藥 × 1.5)，之後的相同。NextExp 設得很大，避免升級讓兩條時間軸分岔
     [Fact]
     public void Adventure_ElixirAppliesOnlyWithinItsWindow()

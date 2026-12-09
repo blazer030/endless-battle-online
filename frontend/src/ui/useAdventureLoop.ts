@@ -155,7 +155,7 @@ export const useAdventureLoop = ({
       poll()
     }
 
-    // 背景時不輪詢：伺服器會結算離開期間，回到前景時一次拿回摘要與最後一段事件。
+    // 背景時不輪詢：伺服器會照沒在看的節奏結算離開期間，回到前景時只拿回摘要，不重播。
     // 先排好下一輪再送：請求還在路上時 send 不會重新計時，輪詢也不會就此停掉
     let pollTimer: ReturnType<typeof setTimeout> | null = null
     const schedulePoll = () => {
