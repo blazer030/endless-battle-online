@@ -1839,7 +1839,7 @@ public class AdventureServiceTests
         Assert.Equal((character.Version, Start, true), (stored.Version, stored.LastSettledAt, stored.AwaitingFirstEntry));
     }
 
-    // 規格 adventure-catch-up「A new character's first entry settles nothing」：建角 60 秒後第一次進場：不結算，結算點是現在、沒有存下的等待
+    // 規格 adventure-catch-up「A new character's first entry settles nothing」：建角 60 秒後第一次進場：不結算，結算點是現在，存下的等待是剛走完的活著住宿（10 秒）
     [Fact]
     public async Task Enter_FirstTime_StartsTheAdventureNow()
     {
@@ -1850,7 +1850,21 @@ public class AdventureServiceTests
 
         var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
         Assert.Equal((0, 0L), (entered.Summary.Fights, entered.Offline.AwaySeconds));
-        Assert.Equal((clock.UtcNow, SavedWait.None, false), (stored.LastSettledAt, stored.SavedWait, stored.AwaitingFirstEntry));
+        Assert.Equal((clock.UtcNow, SavedWait.FreeRest(BattleTiming.RestWaitSeconds), false), (stored.LastSettledAt, stored.SavedWait, stored.AwaitingFirstEntry));
+    }
+
+    // 第一次進場 0.05 秒後才 advance：開的是看著的那一場、帶事件，沒有沒在看的場次
+    [Fact]
+    public async Task Advance_JustAfterTheFirstEntry_OpensTheFirstFightWithEvents()
+    {
+        await AddCharacterAsync(character => character with { AwaitingFirstEntry = true, NextLevelExperience = 1_000_000_000 });
+        await service.EnterAsync(AccountId, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(0.05));
+
+        var advanced = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, true), (advanced.Summary.Fights, advanced.EventsCoverAll));
+        Assert.Single(advanced.Events.OfType<EncounterEvent>());
     }
 
     // 第一個冒險請求是 advance：之前的 60 秒不結算，只開請求當下的那一場

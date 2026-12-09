@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Adventure;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Domain.Characters;
@@ -36,7 +37,13 @@ public sealed record Character(
     // 還沒送過冒險請求（offline 或 advance）；建角時為 true，現有角色為 false
     public bool AwaitingFirstEntry { get; init; }
 
-    // 第一次送冒險請求：那一刻就是結算點、沒有存下的等待，之前的時間不結算
+    // 第一次送冒險請求：那一刻就是結算點，之前的時間不結算。當成剛住完一次店（活著的住宿，看著 10 秒、剛好走完）：
+    // 看著的請求現在就能開第一場；沒在看的要再過 0.5 × 10 = 5 秒才開打，接著的 advance 往返慢一點也還是看著的那一場
     public Character StartAdventure(DateTimeOffset now) =>
-        this with { LastSettledAt = now, SavedWait = SavedWait.None, AwaitingFirstEntry = false };
+        this with
+        {
+            LastSettledAt = now,
+            SavedWait = SavedWait.FreeRest(BattleTiming.RestWaitSeconds),
+            AwaitingFirstEntry = false,
+        };
 }

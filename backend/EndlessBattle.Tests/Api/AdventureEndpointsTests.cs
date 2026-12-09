@@ -278,6 +278,26 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.True(advanced.GetProperty("eventsCoverAll").GetBoolean());
     }
 
+    // 第一次進場後 advance 晚一點才到（往返慢）：那一場仍是看著開的、帶事件，摘要沒有沒在看的場次
+    [Theory]
+    [InlineData(0.05)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task Advance_ALittleAfterTheFirstEntry_OpensTheFirstFightWithEvents(double lateSeconds)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithNewCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(40));
+        await OfflineAsync(client);
+        factory.Clock.Advance(TimeSpan.FromSeconds(lateSeconds));
+
+        var advanced = await AdvanceAsync(client);
+
+        Assert.Single(EventsOfType(advanced, "encounter"));
+        Assert.Equal(1, advanced.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.True(advanced.GetProperty("eventsCoverAll").GetBoolean());
+    }
+
     // 規格 adventure-catch-up「Time before the first entry is never made up」：建角一小時後先改設定、再移動、再進場：三個請求都不結算
     [Fact]
     public async Task NewCharacter_SettingsAndMoveBeforeTheFirstEntry_SettleNothing()
@@ -605,7 +625,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     private static async Task<HttpClient> DefeatedAndSettledAsync(EndlessBattleApiFactory factory)
     {
         var client = await CreateClientWithCharacterAsync(factory);
-        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 0, LastSettledAt = factory.Clock.UtcNow });
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 0, LastSettledAt = factory.Clock.UtcNow, SavedWait = SavedWait.None });
         factory.Clock.Advance(TimeSpan.FromSeconds(1));
         await AdvanceAsync(client);
         return client;
@@ -911,12 +931,13 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var statsAfter = body.GetProperty("character").GetProperty("stats");
         Assert.Contains(baseStats, stat => statsAfter.GetProperty(stat).GetInt32() > statsBefore.GetProperty(stat).GetInt32());
 
-        // 回應不含 lastSettledAt：馬上再推進是空的 → 已結算到現在之後；再過 60 秒有新的一場 → 結算點不晚於現在 + 60 秒
+        // 回應不含 lastSettledAt：馬上再推進是空的 → 已結算到現在之後；再過 60 秒至少結算一場 → 結算點不晚於現在 + 60 秒
+        // （那一場可能是沒在看的、只進摘要，看最後一段等待走完了沒）
         var immediatelyAfter = await AdvanceAsync(client);
         Assert.Empty(immediatelyAfter.GetProperty("events").EnumerateArray());
         factory.Clock.Advance(TimeSpan.FromSeconds(60));
         var minuteLater = await AdvanceAsync(client);
-        Assert.Contains(minuteLater.GetProperty("events").EnumerateArray(), battleEvent => battleEvent.GetProperty("type").GetString() is "encounter" or "rest");
+        Assert.True(minuteLater.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
     }
 
     // 規格 job-proficiency-levels「One level in a battle」：經驗差 1 就升級，第一場勝場升一級；60 秒內的經驗不夠升第二級。

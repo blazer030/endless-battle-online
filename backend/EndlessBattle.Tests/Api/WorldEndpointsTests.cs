@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Inventory;
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -299,7 +300,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 0, LastSettledAt = factory.Clock.UtcNow });
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 0, LastSettledAt = factory.Clock.UtcNow, SavedWait = SavedWait.None });
         factory.Clock.Advance(TimeSpan.FromSeconds(1));
         (await client.PostAsync("/api/adventure/advance", null, CancellationToken)).EnsureSuccessStatusCode();
         factory.Clock.Advance(TimeSpan.FromSeconds(7));
@@ -330,6 +331,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
             HealthPoints = 1,
             Base = character.Base with { Strength = 1, Intelligence = 1 },
             LastSettledAt = start,
+            SavedWait = SavedWait.None,
             Settings = character.Settings with { RestHealthPointsPercent = AdventureSettings.Skip, EscapeHealthPointsPercent = 0 },
         });
         factory.Clock.Advance(TimeSpan.FromSeconds(1));
