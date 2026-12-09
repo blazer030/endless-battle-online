@@ -3,7 +3,7 @@ import { useEffect } from "react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 import { describePlaybackItem, type LogEntry, type LogLine } from "../../game/battleLog"
-import type { BattleEvent } from "../../game/battleEvents"
+import type { BattleEvent, LevelUpEvent } from "../../game/battleEvents"
 import { attack } from "./testing"
 import { AdventureLog } from "./AdventureLog"
 import { useBattleLog } from "./useBattleLog"
@@ -169,7 +169,7 @@ describe("AdventureLog", () => {
 
   it("AdventureLog_StartsLinesWithoutARoundNumber", () => {
     render(<Harness />)
-    const played: BattleEvent[] = [
+    const played: Exclude<BattleEvent, LevelUpEvent>[] = [
       { type: "round", atSeconds: 0, round: 1 },
       attack({ damage: 74 }),
       { type: "round", atSeconds: 0.8, round: 2 },

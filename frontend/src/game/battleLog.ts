@@ -337,8 +337,6 @@ export const describePlaybackItem = (
           kind: "normal",
         },
       ]
-    case "levelUp":
-      return [{ kind: "level", level: levelUpRows([event]) }]
     case "rest": {
       const lines: LogEntry[] = [{ text: "你在旅館休息，恢復了體力。", kind: "muted" }]
       if (event.experiencePenalty) lines.push({ text: "付不起住宿費，經驗減少了。", kind: "muted" })

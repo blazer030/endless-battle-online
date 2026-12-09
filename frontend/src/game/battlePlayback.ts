@@ -9,8 +9,9 @@ import type {
 } from "./battleEvents"
 import type { CharacterVo } from "./character"
 
+// 升級事件一律合成 levelUp 那一種，不會單獨成為 event
 export type PlaybackItem =
-  | { kind: "event"; event: BattleEvent }
+  | { kind: "event"; event: Exclude<BattleEvent, LevelUpEvent> }
   // 同一場戰鬥連升的級（回應裡連著的 levelUp 事件）合成一筆：戰報一格、舞台演出一次、等級直接到最後
   | { kind: "levelUp"; events: readonly LevelUpEvent[] }
   // 傭兵在角色的冒險之前結算，排在該批最前面
@@ -271,7 +272,8 @@ export class BattlePlayback {
 // 連著的 levelUp 事件合成一組，其他事件各自一組
 const groupLevelUps = (events: readonly BattleEvent[]) => {
   const groups: (
-    { kind: "event"; event: BattleEvent } | { kind: "levelUp"; events: LevelUpEvent[] }
+    | { kind: "event"; event: Exclude<BattleEvent, LevelUpEvent> }
+    | { kind: "levelUp"; events: LevelUpEvent[] }
   )[] = []
   for (const event of events) {
     const last = groups[groups.length - 1]
@@ -284,7 +286,7 @@ const groupLevelUps = (events: readonly BattleEvent[]) => {
 
 // 交給舞台的事件：連升多級只交最後一個 levelUp，演出只播一次
 export const stageEventsOf = (items: readonly PlaybackItem[]): BattleEvent[] =>
-  items.flatMap((item) => {
+  items.flatMap((item): BattleEvent[] => {
     switch (item.kind) {
       case "event":
         return [item.event]

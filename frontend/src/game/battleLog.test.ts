@@ -26,7 +26,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 const event = (e: DistributiveOmit<BattleEvent, "atSeconds">): PlaybackItem => ({
   kind: "event",
-  event: { ...e, atSeconds: 0 } as BattleEvent,
+  event: { ...e, atSeconds: 0 } as Exclude<BattleEvent, LevelUpEvent>,
 })
 
 const encounter = (overrides: Partial<EncounterEvent> = {}) =>
