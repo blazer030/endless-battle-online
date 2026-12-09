@@ -2,7 +2,7 @@
 
 ### Requirement: Elixir and lodging of the same kind multiply
 
-For a battle starting at time t, the multiplier of a kind SHALL be the active elixir multiplier of that kind (1 when none) multiplied by the active lodging multiplier when the lodging's room grants the same kind (1 otherwise). Attack, Magic, Defense and MagicDefense SHALL multiply attack, magic attack, defense and magic defense respectively, rounded like PHP `round`; Experience SHALL multiply gained experience. JobExperience SHALL multiply the proficiency points a level-up adds (see the `job-proficiency-levels` capability) and nothing else. The JobExperience multiplier of a level-up SHALL be judged at the start time of the adventure battle that caused it, at the fight time of the mercenary fight that caused it, and at the request time for a level-up caused by a mission reward or an experience capsule. A proficiency book SHALL NOT be multiplied.
+For a battle starting at time t, the multiplier of a kind SHALL be the active elixir multiplier of that kind (1 when none) multiplied by the active lodging multiplier when the lodging's room grants the same kind (1 otherwise). Attack, Magic, Defense and MagicDefense SHALL multiply attack, magic attack, defense and magic defense respectively, rounded like PHP `round`; Experience SHALL multiply gained experience. JobExperience SHALL multiply the proficiency points a level-up adds (see the `job-proficiency-levels` capability) and nothing else. The JobExperience multiplier of a level-up SHALL be judged at the start time of the adventure battle that caused it, at the fight time of the mercenary fight that caused it, and at the request time for a level-up caused by a mission reward or an experience capsule.
 
 #### Scenario: Elixir and lodging stack
 
