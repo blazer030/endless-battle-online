@@ -505,7 +505,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
     private static async Task AddProficiencyAsync(EndlessBattleApiFactory factory, long characterId, string jobId, long proficiency)
     {
         using var scope = factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, jobId, proficiency, 0, CancellationToken);
+        await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, jobId, proficiency, CancellationToken);
     }
 
     private async Task<(HttpClient Client, long CharacterId)> CreateClientWithCharacterIdAsync(EndlessBattleApiFactory factory)

@@ -119,7 +119,7 @@ public class AdventureServiceTests
         Assert.Equal(Start.AddSeconds(26), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
         Assert.Equal(64, stored.Experience);
         Assert.Equal(result.Character, stored);
-        Assert.Equal([new JobProficiency("warrior", 400, 0)], result.JobProficiency);
+        Assert.Equal([new JobProficiency("warrior", 400)], result.JobProficiency);
     }
 
     // 離開期間報告：上次結算 3600 秒前 → AwaySeconds 3600、沒有被上限截掉
@@ -748,7 +748,7 @@ public class AdventureServiceTests
     public async Task Advance_CastsAnEquippedMasterySkill(long sorcererPoints, bool cast)
     {
         var character = await AddCharacterAsync(character => character with { ManaPoints = 91 });
-        await proficiencies.AddAsync(character.Id, "sorcerer", sorcererPoints, 0, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "sorcerer", sorcererPoints, CancellationToken);
         await EquipAsync(character, [], [new SkillSlot(1, "sorcerer-mastery")]);
         clock.Advance(TimeSpan.FromSeconds(1));
 
@@ -766,7 +766,7 @@ public class AdventureServiceTests
     public async Task Advance_AnEquippedPassiveMasterySkillRaisesDamage(bool slotted, int firstHit)
     {
         var character = await AddCharacterAsync();
-        await proficiencies.AddAsync(character.Id, "warrior", 50_000, 0, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "warrior", 50_000, CancellationToken);
         await EquipAsync(character, [], slotted ? [new SkillSlot(4, "warrior-mastery")] : []);
         clock.Advance(TimeSpan.FromSeconds(1));
 
@@ -801,7 +801,7 @@ public class AdventureServiceTests
     public async Task Advance_LevelBonusKeepsAWeaponActive(long warriorPoints, int attack)
     {
         var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 46 } });
-        await proficiencies.AddAsync(character.Id, "warrior", warriorPoints, 0, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "warrior", warriorPoints, CancellationToken);
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-great-sword"), null, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(1));
 
@@ -1300,7 +1300,7 @@ public class AdventureServiceTests
     public async Task 傭兵與冒險同次結算合計封頂()
     {
         var character = await AddCharacterAsync(character => character with { Experience = 999 });
-        await proficiencies.AddAsync(character.Id, "warrior", 49_500, 0, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "warrior", 49_500, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(600));
         await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow.AddSeconds(-100));
 
@@ -1308,7 +1308,7 @@ public class AdventureServiceTests
 
         Assert.Equal((1, 1), (result.Mercenary!.LevelsGained, result.Summary.LevelsGained));
         Assert.Equal(500, result.Summary.Proficiency);
-        Assert.Equal([new JobProficiency("warrior", 50_000, 0)], await proficiencies.ListAsync(character.Id, CancellationToken));
+        Assert.Equal([new JobProficiency("warrior", 50_000)], await proficiencies.ListAsync(character.Id, CancellationToken));
     }
 
     // 背包與其他 repository 共用 log：傭兵與冒險的掉落寫進背包之後，最後才寫合約

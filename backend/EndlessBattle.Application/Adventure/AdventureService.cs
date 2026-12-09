@@ -151,7 +151,7 @@ public sealed class AdventureService(
             {
                 var points = current.FirstOrDefault(entry => entry.JobId == gain.JobId)?.Proficiency ?? 0;
                 var proficiencyGain = ProficiencyLevel.Gain(points, gain.Proficiency, content.GetJob(gain.JobId).ProficiencyLevelCosts);
-                await proficiencies.AddAsync(updated.Id, gain.JobId, proficiencyGain, 0, cancellationToken);
+                await proficiencies.AddAsync(updated.Id, gain.JobId, proficiencyGain, cancellationToken);
             }
 
             // 任務進度同樣在角色寫入成功後；推進期間被放棄（刪除）的任務因角色版本已變而 409，不會寫回

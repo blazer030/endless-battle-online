@@ -112,7 +112,7 @@ public static class CharacterEndpoints
             content.GetArea(place.AreaId).Name,
             // 超過合計的舊存檔讀成合計（規格 job-proficiency-levels）
             jobProficiency.Select(row => new JobProficiencyResponse(
-                row.JobId, ProficiencyLevel.Of(row.Proficiency, content.GetJob(row.JobId).ProficiencyLevelCosts).Points, row.SkillPoints)).ToList(),
+                row.JobId, ProficiencyLevel.Of(row.Proficiency, content.GetJob(row.JobId).ProficiencyLevelCosts).Points)).ToList(),
             new AdventureSettingsResponse(
                 character.Settings.PotionHealthPointsPercent,
                 character.Settings.PotionManaPointsPercent,

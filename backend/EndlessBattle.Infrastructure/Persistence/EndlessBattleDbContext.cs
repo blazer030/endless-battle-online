@@ -277,7 +277,6 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasMaxLength(32)
                 .HasColumnName("job_id");
             entity.Property(e => e.Proficiency).HasColumnName("proficiency");
-            entity.Property(e => e.SkillPoints).HasColumnName("skill_points");
 
             entity.HasOne(d => d.Character).WithMany(p => p.CharacterJobProficiencies)
                 .HasForeignKey(d => d.CharacterId)

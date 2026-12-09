@@ -45,12 +45,12 @@ public class ReachedLevelBonusesTests
     // 4,000＋6,000＝10,000 點是 Lv 2；4,000＋6,000＋9,000＝19,000 點是 Lv 3；50,000 點是 Lv 5
     public static TheoryData<JobProficiency[], JobBonus[]> Table => new()
     {
-        { [new("job-6", 3_999, 0)], [] },
-        { [new("job-6", 10_000, 0)], [StrengthTen, StrengthTen] },
-        { [new("job-6", 50_000, 0), new("job-11", 4_000, 0)], [StrengthTen, StrengthTen, StrengthTen, StrengthTen, StrengthTen, ArmorTwoPercent] },
-        { [new("mixed", 19_000, 0)], [.. Mixed.Take(3)] },
+        { [new("job-6", 3_999)], [] },
+        { [new("job-6", 10_000)], [StrengthTen, StrengthTen] },
+        { [new("job-6", 50_000), new("job-11", 4_000)], [StrengthTen, StrengthTen, StrengthTen, StrengthTen, StrengthTen, ArmorTwoPercent] },
+        { [new("mixed", 19_000)], [.. Mixed.Take(3)] },
         // 每個職業用自己的門檻：同樣 4,000 點，便宜的職業（每級 1,000）是 Lv 4，job-11 是 Lv 1
-        { [new("cheap", 4_000, 0), new("job-11", 4_000, 0)], [StrengthTen, StrengthTen, StrengthTen, StrengthTen, ArmorTwoPercent] },
+        { [new("cheap", 4_000), new("job-11", 4_000)], [StrengthTen, StrengthTen, StrengthTen, StrengthTen, ArmorTwoPercent] },
     };
 
     [Theory]
@@ -65,5 +65,5 @@ public class ReachedLevelBonusesTests
     public void MasteredSkills_NeedProficiencyLevelFive(long points, bool mastered) =>
         Assert.Equal(
             mastered ? [new LearnedSkill("mastery", 1)] : [],
-            MasterySkill.Mastered([new("mastered", points, 0), new("job-6", 50_000, 0)], id => Jobs.Single(job => job.Id == id)));
+            MasterySkill.Mastered([new("mastered", points), new("job-6", 50_000)], id => Jobs.Single(job => job.Id == id)));
 }

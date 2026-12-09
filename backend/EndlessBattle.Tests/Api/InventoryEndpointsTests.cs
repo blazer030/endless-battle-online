@@ -792,7 +792,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var great = await GiveAsync(characterId, "test-great-sword");
         using (var scope = factory.Services.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 4_000, 0, CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 4_000, CancellationToken);
         }
 
         var response = await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = great }, CancellationToken);
@@ -810,7 +810,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var great = await GiveAsync(characterId, "test-great-sword");
         using (var scope = factory.Services.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 4_000, 0, CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 4_000, CancellationToken);
         }
         (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = great }, CancellationToken)).EnsureSuccessStatusCode();
 

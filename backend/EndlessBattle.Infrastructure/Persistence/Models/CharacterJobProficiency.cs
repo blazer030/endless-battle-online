@@ -11,7 +11,5 @@ public partial class CharacterJobProficiency
 
     public long Proficiency { get; set; }
 
-    public long SkillPoints { get; set; }
-
     public virtual Character Character { get; set; } = null!;
 }

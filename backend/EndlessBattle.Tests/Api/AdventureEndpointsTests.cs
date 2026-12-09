@@ -403,21 +403,13 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         .Where(battleEvent => battleEvent.GetProperty("type").GetString() == type)
         .ToList();
 
-    // 直接寫入 300 技能點（burst lv1 的門檻）再走 API 學習與裝備；新角色 HP、SP 是滿的，第一場開頭就施放 burst（耗 5）。
+    // 走 API 學習（只花金幣）與裝備；新角色 HP、SP 是滿的，第一場開頭就施放 burst（耗 5）。
     // 只推進 2 秒：沒穿裝備防禦 0，打久了會住宿回滿 SP，看不出消耗
     [Fact]
     public async Task Advance_UsesEquippedSkills()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
-        using (var scope = factory.Services.CreateScope())
-        {
-            var character = await scope.ServiceProvider.GetRequiredService<ICharacterRepository>()
-                .FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
-            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>()
-                .AddAsync(character!.Id, "warrior", 0, 300, CancellationToken);
-        }
 
         // 沒穿裝備物理護甲 0，測試雪精兩下就打倒新角色、倒下回城會補滿 SP；把 HP 拉高，SP 才看得出技能的消耗
         await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 5000, BaseMaxHealthPoints = 5000 });
@@ -538,7 +530,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var client = await CreateClientWithCharacterAsync(factory);
         if (before > 0)
         {
-            await AddWarriorProficiencyAsync(factory, client, before, 0);
+            await AddWarriorProficiencyAsync(factory, client, before);
         }
 
         await UpdateCharacterAsync(factory, client, character => character with { Experience = character.NextLevelExperience });
@@ -557,7 +549,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await AddWarriorProficiencyAsync(factory, client, 1_000, 0);
+        await AddWarriorProficiencyAsync(factory, client, 1_000);
         await UpdateCharacterAsync(factory, client, character => character with { NextLevelExperience = 1_000_000_000 });
         factory.Clock.Advance(TimeSpan.FromSeconds(60));
 
@@ -569,14 +561,14 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(1_000, (await WarriorProficiencyAsync(client)).GetProperty("proficiency").GetInt64());
     }
 
-    private static async Task AddWarriorProficiencyAsync(EndlessBattleApiFactory factory, HttpClient client, long proficiency, long skillPoints)
+    private static async Task AddWarriorProficiencyAsync(EndlessBattleApiFactory factory, HttpClient client, long proficiency)
     {
         var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
         using var scope = factory.Services.CreateScope();
         var character = await scope.ServiceProvider.GetRequiredService<ICharacterRepository>()
             .FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
         await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>()
-            .AddAsync(character!.Id, "warrior", proficiency, skillPoints, CancellationToken);
+            .AddAsync(character!.Id, "warrior", proficiency, CancellationToken);
     }
 
     private static async Task<JsonElement> WarriorProficiencyAsync(HttpClient client)

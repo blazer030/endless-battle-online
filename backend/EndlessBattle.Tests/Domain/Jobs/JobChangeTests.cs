@@ -63,7 +63,7 @@ public class JobChangeTests
     [Fact]
     public void Evaluate_SameJob_Rejected()
     {
-        var check = Evaluate(Character("job-6"), Warrior, new JobProficiency("job-6", 50_000, 0));
+        var check = Evaluate(Character("job-6"), Warrior, new JobProficiency("job-6", 50_000));
 
         Assert.False(check.Eligible);
         Assert.Equal(["SAME_JOB"], check.Reasons);
@@ -81,7 +81,7 @@ public class JobChangeTests
     [Fact]
     public void Evaluate_ReportsEachUnmetRequirementThenStats()
     {
-        var check = Evaluate(Character("job-6", str: 59), Compound, new JobProficiency("job-6", 19_000, 0), new JobProficiency("job-7", 4_000, 0));
+        var check = Evaluate(Character("job-6", str: 59), Compound, new JobProficiency("job-6", 19_000), new JobProficiency("job-7", 4_000));
 
         Assert.False(check.Eligible);
         Assert.Equal(["PROFICIENCY_LEVEL_TOO_LOW:job-7", "STAT_TOO_LOW:strength"], check.Reasons);
@@ -91,7 +91,7 @@ public class JobChangeTests
     [Fact]
     public void Evaluate_SameJobComesBeforeProficiency()
     {
-        var check = Evaluate(Character("job-10"), Berserker, new JobProficiency("job-6", 3_500, 0));
+        var check = Evaluate(Character("job-10"), Berserker, new JobProficiency("job-6", 3_500));
 
         Assert.Equal(["SAME_JOB", "PROFICIENCY_LEVEL_TOO_LOW:job-6"], check.Reasons);
     }
@@ -109,7 +109,7 @@ public class JobChangeTests
     [Fact]
     public void Evaluate_RequiredJobUsesItsOwnLevelCosts()
     {
-        var check = Evaluate(Character("apprentice"), Journeyman, new JobProficiency("apprentice", 3_000, 0));
+        var check = Evaluate(Character("apprentice"), Journeyman, new JobProficiency("apprentice", 3_000));
 
         Assert.Equal([new ProficiencyRequirementCheck("apprentice", 3, 3, true)], check.Requirements);
         Assert.True(check.Eligible);
@@ -120,13 +120,13 @@ public class JobChangeTests
     [InlineData(19_000, true)]
     [InlineData(18_999, false)]
     public void Evaluate_OnlyTheProficiencyLevelCounts(long points, bool eligible) =>
-        Assert.Equal(eligible, Evaluate(Character(level: 1), Berserker, new JobProficiency("job-6", points, 0)).Eligible);
+        Assert.Equal(eligible, Evaluate(Character(level: 1), Berserker, new JobProficiency("job-6", points)).Eligible);
 
     // 職業清單用：每個條件報告需要的等級、角色目前的等級與有沒有達成
     [Fact]
     public void Evaluate_ReportsEachRequirementWithTheCharactersLevel()
     {
-        var check = Evaluate(Character(str: 60), Compound, new JobProficiency("job-6", 12_450, 0));
+        var check = Evaluate(Character(str: 60), Compound, new JobProficiency("job-6", 12_450));
 
         Assert.False(check.Current);
         Assert.Equal(

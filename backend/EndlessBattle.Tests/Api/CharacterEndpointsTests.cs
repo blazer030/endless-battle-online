@@ -487,6 +487,28 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     // 規格 job-mastery-rewards「Stat breakdown reports how every value is built」：測試哨兵（力量 −10%、物理護甲 +20%、迴避 −3），
     // 戰士 Lv 2（力量 +10 ×2）、哨兵 Lv 1（物理護甲 +2%），戴怪力戒指（力量 +50）、穿鐵甲（物理護甲 4）、拿鐵劍（物理攻擊 8）；
     // 明細的 14 個值與兩份傷害上限都等於角色資料的數字
+    // 設計「API 欄位」：技能點拿掉後，角色的 jobProficiency 每一列只有 jobId 與 proficiency
+    [Fact]
+    public async Task 熟練度清單沒有技能點()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var name = UniqueName("熟練");
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
+        await using (var context = database.CreateDbContext())
+        {
+            var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO character_job_proficiency (character_id, job_id, proficiency) VALUES ({characterId}, 'warrior', 1200)", CancellationToken);
+        }
+
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+
+        var warrior = Assert.Single(me.GetProperty("jobProficiency").EnumerateArray());
+        Assert.Equal(["jobId", "proficiency"], warrior.EnumerateObject().Select(property => property.Name));
+        Assert.Equal(("warrior", 1200L), (warrior.GetProperty("jobId").GetString(), warrior.GetProperty("proficiency").GetInt64()));
+    }
+
     [Fact]
     public async Task StatBreakdown_MatchesTheCharacterResponse()
     {
@@ -499,8 +521,8 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         {
             var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
             var proficiencies = new JobProficiencyRepository(context);
-            await proficiencies.AddAsync(characterId, "warrior", 10_000, 0, CancellationToken);
-            await proficiencies.AddAsync(characterId, "sentinel", 4_000, 0, CancellationToken);
+            await proficiencies.AddAsync(characterId, "warrior", 10_000, CancellationToken);
+            await proficiencies.AddAsync(characterId, "sentinel", 4_000, CancellationToken);
             var inventory = new InventoryRepository(context, TestGameContent.Instance);
             foreach (var itemId in new[] { "test-power-ring", "test-armor", "test-sword" })
             {

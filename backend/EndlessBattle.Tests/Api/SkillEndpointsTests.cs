@@ -32,21 +32,12 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         return character!.Id;
     }
 
-    // 直接寫入技能點：取得技能點要靠戰鬥，這裡跳過
-    private static async Task GrantSkillPointsAsync(EndlessBattleApiFactory factory, HttpClient client, string jobId, long skillPoints)
+    private static async Task AddProficiencyAsync(EndlessBattleApiFactory factory, HttpClient client, string jobId, long proficiency)
     {
         var characterId = await CharacterIdAsync(factory, client);
         using var scope = factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>()
-            .AddAsync(characterId, jobId, 0, skillPoints, CancellationToken);
-    }
-
-    private static async Task AddProficiencyAsync(EndlessBattleApiFactory factory, HttpClient client, string jobId, long proficiency, long skillPoints = 0)
-    {
-        var characterId = await CharacterIdAsync(factory, client);
-        using var scope = factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>()
-            .AddAsync(characterId, jobId, proficiency, skillPoints, CancellationToken);
+            .AddAsync(characterId, jobId, proficiency, CancellationToken);
     }
 
     private static async Task<JsonElement> ReadOkAsync(HttpResponseMessage response)
@@ -314,7 +305,6 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GrantSkillPointsAsync(factory, client, "warrior", 300);
 
         var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
 
@@ -324,8 +314,7 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(2, burst.GetProperty("next").GetProperty("level").GetInt32());
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(1500, me.GetProperty("money").GetInt64());
-        var proficiency = Assert.Single(me.GetProperty("jobProficiency").EnumerateArray());
-        Assert.Equal(0, proficiency.GetProperty("proficiency").GetInt64());
+        Assert.Empty(me.GetProperty("jobProficiency").EnumerateArray());
     }
 
     // advanced-burst 要先把 burst 學到 3 級；新戰士 burst 0 級，而且戰士不教這個技能（job-skills.json 只有狂戰士）
@@ -334,7 +323,6 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GrantSkillPointsAsync(factory, client, "warrior", 10_000);
 
         var response = await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "advanced-burst" }, CancellationToken);
 
@@ -365,7 +353,6 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GrantSkillPointsAsync(factory, client, "warrior", 600);
         await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
         await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "iron-skin" }, CancellationToken));
         var saved = await ReadOkAsync(await PutSlotsAsync(client, new { slot = 1, skillId = "burst" }));
@@ -387,7 +374,6 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GrantSkillPointsAsync(factory, client, "warrior", 300);
         await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "iron-skin" }, CancellationToken));
         await ReadOkAsync(await PutSlotsAsync(client, new { slot = 4, skillId = "iron-skin" }));
 
@@ -460,7 +446,7 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await AddProficiencyAsync(factory, client, "warrior", 50_000, skillPoints: 300);
+        await AddProficiencyAsync(factory, client, "warrior", 50_000);
         if (learnBurst)
         {
             await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
@@ -527,7 +513,6 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GrantSkillPointsAsync(factory, client, "warrior", 300);
         await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
 
         var body = await ReadOkAsync(await PutSlotsAsync(client, new { slot = 2, skillId = "burst", chance = 55 }));

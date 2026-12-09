@@ -169,7 +169,7 @@ public class HonourServiceTests
             },
             CancellationToken);
         var proficiencies = new InMemoryJobProficiencyRepository();
-        await proficiencies.AddAsync(character.Id, OfficialWarrior, warriorPoints, 0, CancellationToken);
+        await proficiencies.AddAsync(character.Id, OfficialWarrior, warriorPoints, CancellationToken);
 
         var overview = await RealService(proficiencies: proficiencies).GetAsync(AccountId, CancellationToken);
 

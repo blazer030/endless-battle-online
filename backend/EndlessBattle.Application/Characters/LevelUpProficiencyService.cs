@@ -28,7 +28,7 @@ public sealed class LevelUpProficiencyService(IJobProficiencyRepository proficie
         var gained = levelUps.Sum(levelUp => levelUp.Proficiency);
         if (gained > 0)
         {
-            await proficiencies.AddAsync(character.Id, character.JobId, gained, 0, cancellationToken);
+            await proficiencies.AddAsync(character.Id, character.JobId, gained, cancellationToken);
         }
     }
 }

@@ -95,7 +95,7 @@ public class JobServiceTests
     public async Task List_MarksCurrentAndEligibility()
     {
         var character = await ArrangeAsync();
-        await proficiencies.AddAsync(character.Id, "warrior", 1750, 0, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "warrior", 1750, CancellationToken);
 
         var options = await service.ListAsync(AccountId, CancellationToken);
 
@@ -205,7 +205,7 @@ public class JobServiceTests
             TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { Level = level, JobId = jobId }, CancellationToken);
         if (warriorProficiency > 0)
         {
-            await proficiencies.AddAsync(character.Id, "job-6", warriorProficiency, 0, CancellationToken);
+            await proficiencies.AddAsync(character.Id, "job-6", warriorProficiency, CancellationToken);
         }
 
         log.Clear();
@@ -224,7 +224,7 @@ public class JobServiceTests
     {
         var character = await characters.AddAsync(
             TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { Level = 5, JobId = "job-6" }, CancellationToken);
-        await proficiencies.AddAsync(character.Id, "job-6", 19_000, 0, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "job-6", 19_000, CancellationToken);
         var formal = new JobService(characters, proficiencies, skillBook, equipment, FormalContent, unitOfWork);
 
         var profile = await formal.ChangeAsync(AccountId, "job-10", CancellationToken);
@@ -253,7 +253,7 @@ public class JobServiceTests
     public async Task List_CarriesProficiencyValue()
     {
         var character = await ArrangeAsync();
-        await proficiencies.AddAsync(character.Id, "warrior", 2450, 0, CancellationToken);
+        await proficiencies.AddAsync(character.Id, "warrior", 2450, CancellationToken);
 
         var options = await service.ListAsync(AccountId, CancellationToken);
 
