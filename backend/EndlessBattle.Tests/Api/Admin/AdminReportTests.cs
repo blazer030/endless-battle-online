@@ -66,12 +66,14 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         Assert.NotEmpty(body.GetProperty("report").GetProperty("matchups").EnumerateArray());
     }
 
+    // 存基準要算 2 種技能等級 × 5 種分配方式共 10 份報告（單跑約 45 秒、機器忙時 70 秒以上），HttpClient 預設 100 秒太緊
     [Fact]
     public async Task Baseline_PutThenGetReturnsTheOfficialReportAndSaveTime()
     {
         using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
+        client.Timeout = TimeSpan.FromMinutes(5);
 
         var saved = await client.PutAsync("/admin/reports/baseline", content: null, CancellationToken);
         var max = await client.GetAsync("/admin/reports/baseline?skillLevel=Max", CancellationToken);
