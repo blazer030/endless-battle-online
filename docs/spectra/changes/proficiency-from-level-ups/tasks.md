@@ -74,8 +74,8 @@
 
 ## 10. 驗證
 
-- [ ] 10.1 全 repo 搜尋確認沒有殘留（不含 `docs/`、migration 歷史檔）：指技能點的 `skillPoints`／`SkillPoints`／`skill_points`／`enoughProficiency`／`NOT_ENOUGH_PROFICIENCY`、怪物的 `jobExperience`、`ProficiencyBook`、`PROFICIENCY_FULL` 都搜不到；戰鬥用 SP（`SkillCostKind.SkillPoints`、`ReduceSkillPointsEffect`、補給 SP）與 `BuffKind.JobExperience` 保留。把搜尋指令與結果寫進回報。
-- [ ] 10.2 平衡報告的基準沒有因為這次變更改變（報告不含熟練度）；若有變動，回報原因後才更新基準。驗證：`dotnet test --filter-class "*BalanceReport*"` 通過。
-- [ ] 10.3 `README.md` 功能列表拿掉心得書；`tools/content-sheet` 用新內容再跑一次 `export`／`import` 確認逐字不變。
+- [x] 10.1 全 repo 搜尋確認沒有殘留（不含 `docs/`、migration 歷史檔）：指技能點的 `skillPoints`／`SkillPoints`／`skill_points`／`enoughProficiency`／`NOT_ENOUGH_PROFICIENCY`、怪物的 `jobExperience`、`ProficiencyBook`、`PROFICIENCY_FULL` 都搜不到；戰鬥用 SP（`SkillCostKind.SkillPoints`、`ReduceSkillPointsEffect`、補給 SP）與 `BuffKind.JobExperience` 保留。把搜尋指令與結果寫進回報。
+- [x] 10.2 平衡報告的基準沒有因為這次變更改變（報告不含熟練度）；若有變動，回報原因後才更新基準。驗證：`dotnet test --filter-class "*BalanceReport*"` 通過。
+- [x] 10.3 `README.md` 功能列表拿掉心得書；`tools/content-sheet` 用新內容再跑一次 `export`／`import` 確認逐字不變。
 - [ ] 10.4 實機（逐項截圖，過場逐格看）：新角色打到升級，戰報多一格升級（`升級！Lv N`、成長、`熟練度 +400` 各一行，有 icon 與底帶，剛出現時動畫播一次、切分頁回來不重播）、出現在「升級」分頁、不在「觸發」分頁、沒有跳彈窗，角色頁熟練度增加；低等級角色到高等級地點一場連升多級時戰報只有一格 `升級！Lv a → b`、舞台只演一次；跨過熟練度等級那一場多一行 `{職業}熟練度 Lv x → Lv y`；離開超過 10 分鐘回來，「離開期間」沒有等級行與熟練度列、關掉後跳升級彈窗且數字等於角色前後的差；跨過熟練度等級時彈窗有「等級 Lv x → Lv y」；用經驗膠囊升級只跳升級彈窗、沒有提示條，沒升級時提示沒有「升級了」；完成有經驗獎勵的任務升級時彈窗開在任務單上；技能頁沒有技能點、學一招只扣金幣；喝技能熟練手冊後升級給 600；留下的三本心得書在材料分頁、沒有「使用」。
 - [ ] 10.5 `./scripts/check.sh` exit code 0。

@@ -14,7 +14,7 @@
 | 戰鬥 | WOG 回合制（先攻、命中、暴擊、屬性、40 回合上限）、怪物技能與武器附帶技能、自動補給、死亡與住宿；離線時間在回來時一次結算，舞台播放最後一段戰鬥 | [戰鬥](docs/superpowers/screenshots/plan-4-battle.png)、[離線摘要](docs/superpowers/screenshots/plan-4-summary.png) |
 | 職業與技能 | 職業樹與轉職、熟練度、16 個技能的學習、裝備與戰鬥施放 | [技能](docs/superpowers/screenshots/plan-5-skills.png) |
 | 世界與禁區 | 21 個地區（四大區加禁區）與子地區、推薦等級；4 個禁區要鑰匙，進入後有 360 分鐘的通行時間 | [地圖](docs/superpowers/screenshots/plan-6-world.png)、[禁區](docs/superpowers/screenshots/plan-10-restricted.png) |
-| 道具與經濟 | 背包、商店、販售、倉庫、銀行、補給品、精鍊／鑲嵌／合成（含異類精鍊石合成）；魔石寶箱、精鍊寶盒、寵物蛋、心得書、經驗膠囊、密藥 | [背包](docs/superpowers/screenshots/plan-7-bag.png)、[消耗品](docs/superpowers/screenshots/plan-10-consumables.png) |
+| 道具與經濟 | 背包、商店、販售、倉庫、銀行、補給品、精鍊／鑲嵌／合成（含異類精鍊石合成）；魔石寶箱、精鍊寶盒、寵物蛋、經驗膠囊、密藥 | [背包](docs/superpowers/screenshots/plan-7-bag.png)、[消耗品](docs/superpowers/screenshots/plan-10-consumables.png) |
 | 任務 | 一般任務、每日任務（台北時間 09:00 重置）、殺怪計數與交付 | [任務](docs/superpowers/screenshots/plan-8-missions.png) |
 | 同伴 | 捕捉、餵食寵物並帶著參戰；傭兵在背景打自己的時間軸；勳章所兌換道具與傭兵 | [寵物](docs/superpowers/screenshots/plan-9-pets.png)、[舞台上的寵物](docs/superpowers/screenshots/plan-9-stage-pet.png)、[傭兵](docs/superpowers/screenshots/plan-9-mercenary.png) |
 | 冒險設定 | WOG 戰鬥設定面板：攻擊方式、補給／住宿／逃跑門檻 | [設定](docs/superpowers/screenshots/plan-10-settings.png) |
