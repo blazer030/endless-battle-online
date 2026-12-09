@@ -1544,6 +1544,100 @@ public class AdventureServiceTests
         Assert.Empty(result.Events.OfType<SkillEvent>());
     }
 
+    // 設計「等待從它開始的時刻算起，兩種節奏共用同一段等待」的表：第 3 秒開始的一段等待，存成「結算到開始＋基本秒數」
+    private Task<Character> AddWaitingCharacterAsync(SavedWait wait) => AddCharacterAsync(character => character with
+    {
+        HealthPoints = 350, ManaPoints = 91, NextLevelExperience = 1_000_000_000,
+        LastSettledAt = Start.AddSeconds(3 + wait.WaitSeconds!.Value), SavedWait = wait,
+    });
+
+    private static readonly SavedWait RestAfterADefeat = new("rest", BattleTiming.RestWaitWhenDeadSeconds, 0, false, true);
+
+    // 表第 1 列＋規格 battle-pacing「Entering during an idle wait」第 11 秒：戰敗後住宿（20）第 3 秒開始，第 11 秒進場沒有事件、剩 12 秒；
+    // 倒數完（第 23 秒）推進就開打
+    [Fact]
+    public async Task Rest_EnteringDuringTheWatchedWait_CountsDownThenOpens()
+    {
+        await AddWaitingCharacterAsync(RestAfterADefeat);
+        clock.Advance(TimeSpan.FromSeconds(11));
+
+        var entered = await service.SettleAsync(AccountId, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(entered.WaitSecondsLeft));
+        var opened = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((0, 0, 12.0), (entered.Events.Count, entered.Summary.Fights, entered.WaitSecondsLeft));
+        Assert.Equal(Start.AddSeconds(23), clock.UtcNow);
+        Assert.IsType<EncounterEvent>(opened.Events[0]);
+        Assert.Equal(1, opened.Summary.Fights);
+    }
+
+    // 表第 2 列＋同情境第 27 秒：住宿已過看著的 20 秒、還沒到沒在看的 30 秒——進場沒有東西可結算、剩 0 秒，立刻推進在第 27 秒開打
+    [Fact]
+    public async Task Rest_EnteringBetweenTheTwoLengths_OpensAtOnce()
+    {
+        await AddWaitingCharacterAsync(RestAfterADefeat);
+        clock.Advance(TimeSpan.FromSeconds(27));
+
+        var entered = await service.SettleAsync(AccountId, CancellationToken);
+        var opened = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((0, 0, 0.0), (entered.Events.Count, entered.Summary.Fights, entered.WaitSecondsLeft));
+        Assert.Equal((1, 0.0), (opened.Summary.Fights, opened.Events[0].AtSeconds));
+        Assert.IsType<EncounterEvent>(opened.Events[0]);
+    }
+
+    // 表第 3 列＋同情境第 40 秒：沒在看的那場在第 33 秒開打（進摘要），1.5 秒打完接 5 秒間隔 → 結算到 39.5、之後照那一場的等待算
+    [Fact]
+    public async Task Rest_EnteringAfterTheIdleLength_SettlesTheIdleFight()
+    {
+        await AddWaitingCharacterAsync(RestAfterADefeat);
+        clock.Advance(TimeSpan.FromSeconds(40));
+
+        var entered = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal((0, 1), (entered.Events.Count, entered.Summary.Fights));
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal(Start.AddSeconds(39.5), stored.LastSettledAt, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null), stored.SavedWait);
+    }
+
+    // 表第 4 列＋規格 battle-pacing「Leaving during a watched wait」：住宿（10）第 3 秒開始，看到第 8 秒離開沒再回來：
+    // 沒在看的下一場在第 18 秒（3 + 15）開打，不是 13 → 第 20 秒結算時那場打完、結算到 24.5
+    [Fact]
+    public async Task Rest_LeavingDuringTheWatchedWait_BeginsAfterTheIdleLength()
+    {
+        await AddWaitingCharacterAsync(new SavedWait("rest", BattleTiming.RestWaitSeconds, 0, false, false));
+        clock.Advance(TimeSpan.FromSeconds(8));
+        await service.SettleAsync(AccountId, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(12));
+
+        var settled = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal(1, settled.Summary.Fights);
+        Assert.Equal(Start.AddSeconds(24.5), (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt, TimeSpan.FromMilliseconds(1));
+    }
+
+    // 表第 5 列（間隔 5 秒、第 1.5 秒開始、第 8 秒才送到 advance：沒超過 9.0，第 8 秒開打）見 Advance_SettlesIdleFightsThenOpensOneEncounter 第 8 秒那列
+
+    // 規格 battle-pacing「Automatic rest」情境 Rest waiting time：HP 50 低於住宿門檻。看著時推進開的住宿事件等 10 秒；
+    // 沒在看時同樣的住宿存下的等待也是 10 秒（不是 15），結算到住宿開始＋10
+    [Fact]
+    public async Task Rest_IsTenSecondsAtBothPaces()
+    {
+        var watched = new AdventureServiceTests();
+        await watched.AddCharacterAsync(character => character with { HealthPoints = 50 });
+        await AddCharacterAsync(character => character with { HealthPoints = 50 });
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        var opened = await watched.service.AdvanceAsync(AccountId, CancellationToken);
+        await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal(BattleTiming.RestWaitSeconds, Assert.IsType<RestEvent>(Assert.Single(opened.Events)).WaitSeconds);
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal(BattleTiming.RestWaitSeconds, stored.SavedWait.WaitSeconds);
+        Assert.Equal(Start.AddSeconds(BattleTiming.RestWaitSeconds), stored.LastSettledAt);
+    }
+
     // 規格 adventure-catch-up「A little late is not idle time」：同上的角色第 2 秒結算（沒在看要到 2.5 秒才開打）：什麼都不結算、不寫入
     [Fact]
     public async Task Settle_BeforeTheIdleWaitIsOver_WritesNothing()
