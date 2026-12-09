@@ -317,12 +317,12 @@ public static class AdventureSimulator
                     break;
                 case CombatSide.Player:
                     wins++;
-                    // 經驗密藥只乘勝場的經驗，在擲骰之後套用
+                    // 經驗密藥只乘勝場的經驗；經驗是內容的固定值，不擲骰
                     experience = Buffs.Scale(
-                        RewardFormulas.Experience(definition, definition.HealthPoints, character.Level, killed: true, random),
+                        RewardFormulas.Experience(definition),
                         Buffs.Multiplier(buffs, BuffKind.Experience, fightStartsAt, lodgings));
                     money = RewardFormulas.Money(definition, random);
-                    // 擲骰順序：經驗 → 金錢 → 掉落，升級的擲骰在掉落之後
+                    // 擲骰順序：金錢 → 掉落，升級的擲骰在掉落之後
                     dropped = DropRoller.Roll(definition.Drops, random);
                     break;
                 case CombatSide.Monster:

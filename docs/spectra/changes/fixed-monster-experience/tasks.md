@@ -5,7 +5,7 @@
 
 ## 2. 經驗改用固定值
 
-- [ ] 2.1 打倒怪物的基礎經驗＝怪物的 `experience`（需求「A defeated monster gives its fixed experience」；設計「打倒時的經驗不擲骰、不看玩家等級」「RewardFormulas 的介面」）。先寫失敗測試：`RewardFormulasTests.打倒的經驗就是內容的數字`（`Experience(monster)` 沒有玩家等級與亂數參數），以及 API 層級或 `AdventureSimulatorTests.不同等級打倒同一隻怪經驗相同`（Lv 1 與 Lv 300 的角色、沒有倍率，獎勵事件的 `experience` 都等於怪物的 `experience`）。再改 `RewardFormulas.Experience` 與 `AdventureSimulator`、`MercenarySimulator` 的呼叫端；刪掉 `RewardFormulasTests` 裡驗證舊加乘（等級比、×1.3、×2.5、×0.6、擲骰範圍）的測試。 [after: 1.2]
+- [x] 2.1 打倒怪物的基礎經驗＝怪物的 `experience`（需求「A defeated monster gives its fixed experience」；設計「打倒時的經驗不擲骰、不看玩家等級」「RewardFormulas 的介面」）。先寫失敗測試：`RewardFormulasTests.打倒的經驗就是內容的數字`（`Experience(monster)` 沒有玩家等級與亂數參數），以及 API 層級或 `AdventureSimulatorTests.不同等級打倒同一隻怪經驗相同`（Lv 1 與 Lv 300 的角色、沒有倍率，獎勵事件的 `experience` 都等於怪物的 `experience`）。再改 `RewardFormulas.Experience` 與 `AdventureSimulator`、`MercenarySimulator` 的呼叫端；刪掉 `RewardFormulasTests` 裡驗證舊加乘（等級比、×1.3、×2.5、×0.6、擲骰範圍）的測試。 [after: 1.2]
 - [ ] 2.2 沒打倒時的部分經驗（需求「Surviving the round limit gives partial experience」；設計「沒打倒時的部分經驗」）。先寫失敗測試 `RewardFormulasTests.超限的部分經驗`，用需求例子表的五列（1000／300／300→160、傷害 900→160、150→40、0→0、13／32／32→2），加一條怪物 HP 0 回 0。再改 `RewardFormulas.TimeoutExperience(monster, damageDealt)` 與兩個呼叫端。 [after: 2.1]
 - [ ] 2.3 倍率與折扣照舊（需求「Multipliers and discounts apply to the base experience」；設計「倍率與折扣的順序不變」）。寫或更新測試：`AdventureSimulatorTests.經驗密藥乘在固定經驗上`（倍率 1.5、經驗 1000 → 1500；超限不乘）、`MercenarySimulatorTests.傭兵經驗照折扣`（50%、1000 → 500；超限的部分經驗也折）。若現有測試已涵蓋，改成用固定數字斷言並在回報註明是哪幾條。 [after: 2.2]
 - [ ] 2.4 固定種子測試的預期值（設計「擲骰順序少一擲」）。經驗不再擲骰後，勝場的擲骰變成金錢 → 掉落。逐一修正因此改變預期值的測試（冒險、離線結算、傭兵、API 測試中比對金錢、掉落、升級成長的）；每一類在回報裡寫明「改了哪些斷言、為什麼是少一擲造成的」。經驗的斷言一律改成由怪物的 `experience` 推得的確定值，不留「大於 0」這種寬鬆斷言。完成時 `cd backend && dotnet test` 全綠。 [after: 2.3]

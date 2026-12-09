@@ -10,7 +10,10 @@ public static class RewardFormulas
     private const double TimeoutLevelFactor = 0.6;
     private const double TimeoutDamageDivisor = 1.5;
 
-    public static long Experience(
+    // 打倒的基礎經驗：內容的固定值，不看角色等級、不擲骰
+    public static long Experience(MonsterDefinition monster) => monster.Experience;
+
+    private static long LegacyExperience(
         MonsterDefinition m,
         // 擊殺時忽略；超限時傳 round(min(累計傷害, hpmax)/1.5)，愈高經驗愈多
         int monsterHealthPointsValue,
@@ -53,7 +56,7 @@ public static class RewardFormulas
     public static long TimeoutExperience(MonsterDefinition monster, int damageDealt, int playerLevel, IRandomSource random)
     {
         var damageValue = (int)Math.Round(Math.Min(damageDealt, monster.HealthPoints) / TimeoutDamageDivisor, MidpointRounding.AwayFromZero);
-        return Experience(monster, damageValue, playerLevel, killed: false, random, levelOverride: monster.Level * TimeoutLevelFactor);
+        return LegacyExperience(monster, damageValue, playerLevel, killed: false, random, levelOverride: monster.Level * TimeoutLevelFactor);
     }
 
     public static long Money(MonsterDefinition m, IRandomSource random)

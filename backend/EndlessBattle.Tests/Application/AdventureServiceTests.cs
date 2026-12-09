@@ -19,11 +19,10 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Application;
 
-// 擲骰一律 0.0：遇敵擲骰 0 → 只有 Meet 0 的測試雪精（Lv3、30 血、at 14、mat 8、df 6、agi 9、水、jobExp 12）。
+// 擲骰一律 0.0：遇敵擲骰 0 → 只有 Meet 0 的測試雪精（Lv3、30 血、at 14、mat 8、df 6、agi 9、水、經驗 14、jobExp 12）。
 // 預設角色力量 12、敏捷 12、地屬性 → 物理 14～19：擲 0 先攻、命中、暴擊 → 19×1.5 = 28.5 → 29；地剋水 ×1.2 = 34.8 → 35；
 // 物理護甲 6 減傷 6/41 → 30 ≥ 30，第 1 回合擊倒，雪精不出手。
-// 第 1 回合 1 秒出手擊倒、1.5 秒打完，再隔 5 秒 → 每場 6.5 秒。獎勵（玩家 Lv1）：經驗 base 11 → rand(11, 14) = 11；×1.3 = 14.3；3 × 14.3 × 3 × 0.18 = 23.166；
-// ×2.5 = 57.915；×2 = 115.83 → 116。金錢擲 0 → 0。熟練度 12
+// 第 1 回合 1 秒出手擊倒、1.5 秒打完，再隔 5 秒 → 每場 6.5 秒。獎勵：經驗是雪精的 14（不看角色等級）。金錢擲 0 → 0。熟練度 12
 public class AdventureServiceTests
 {
     private const long AccountId = 7;
@@ -139,22 +138,22 @@ public class AdventureServiceTests
         Assert.Equal(Start.AddSeconds(settledAt), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
     }
 
-    // 看著 20 秒：每段等待一過就推進，在 0、6.5、13、19.5 各開一場，結算到 26 秒。600 + 4 × 116 = 1064 > 1000 → 第 4 場升 Lv2，剩 64
+    // 看著 20 秒：每段等待一過就推進，在 0、6.5、13、19.5 各開一場，結算到 26 秒。測試雪精經驗 14：950 + 4 × 14 = 1006 > 1000 → 第 4 場升 Lv2，剩 6
     [Fact]
     public async Task Advance_SettlesThroughLastStartedFight()
     {
-        await AddCharacterAsync(character => character with { Experience = 600 });
+        await AddCharacterAsync(character => character with { Experience = 950 });
 
         var result = await WatchAsync(20);
 
         Assert.Equal(4, result.Results.Count);
         Assert.All(result.Results, response => Assert.Single(response.Events.OfType<EncounterEvent>()));
         Assert.All(result.Events.OfType<EncounterEvent>(), encounter => Assert.Equal("test-sprite", encounter.MonsterId));
-        Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 464, Money: 0, Proficiency: 400, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
+        Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 56, Money: 0, Proficiency: 400, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
         Assert.All(result.Results, response => Assert.True(response.EventsCoverAll));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(Start.AddSeconds(26), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
-        Assert.Equal(64, stored.Experience);
+        Assert.Equal(6, stored.Experience);
         Assert.Equal(result.Last.Character, stored);
         Assert.Equal([new JobProficiency("warrior", 400)], result.Last.JobProficiency);
     }
@@ -197,11 +196,11 @@ public class AdventureServiceTests
         Assert.Equal((0L, false, result.Character.Level), (result.Offline.AwaySeconds, result.Offline.Capped, result.Offline.LevelBefore));
     }
 
-    // 離開 30 秒：沒在看的節奏每 9 秒一場，0、9、18、27 共 4 場，600 + 4 × 116 = 1064 > 1000 → 從 Lv1 升到 Lv2
+    // 離開 30 秒：沒在看的節奏每 9 秒一場，0、9、18、27 共 4 場，950 + 4 × 14 = 1006 > 1000 → 從 Lv1 升到 Lv2
     [Fact]
     public async Task AdvanceAsync_LevelsGained_ReportsLevelBefore()
     {
-        await AddCharacterAsync(character => character with { Experience = 600 });
+        await AddCharacterAsync(character => character with { Experience = 950 });
         clock.Advance(TimeSpan.FromSeconds(30));
 
         var result = await service.SettleAsync(AccountId, CancellationToken);
@@ -308,7 +307,7 @@ public class AdventureServiceTests
         Assert.Equal([new OfflineCapture("test-sprite", "飛兔", 2), new OfflineCapture("test-sprite-chief", "史萊姆", 1)], result.Offline.Captured);
     }
 
-    // 看著 20 秒。經驗密藥從 Start 起 1 小時：4 場勝場各 round(116 × 1.5) = 174；熟練密藥已在 Start 到期，熟練度仍是 4 × 12。
+    // 看著 20 秒。經驗密藥從 Start 起 1 小時：4 場勝場各 round(14 × 1.5) = 21；熟練密藥已在 Start 到期，熟練度仍是 4 × 12。
     // NextExp 設得很大，避免升級改變每場經驗
     [Fact]
     public async Task Advance_LoadsBuffs()
@@ -319,12 +318,12 @@ public class AdventureServiceTests
 
         var result = await WatchAsync(20);
 
-        Assert.Equal((4, 4 * 174L, 0L), (result.Summary.Wins, result.Summary.Experience, result.Summary.Proficiency));
-        Assert.All(result.Events.OfType<RewardEvent>(), reward => Assert.Equal(174, reward.Experience));
+        Assert.Equal((4, 4 * 21L, 0L), (result.Summary.Wins, result.Summary.Experience, result.Summary.Proficiency));
+        Assert.All(result.Events.OfType<RewardEvent>(), reward => Assert.Equal(21, reward.Experience));
     }
 
     // 看著 20 秒。力量 4（戰士物理上限 4×1.2＋12×0.4＝10）時一場要打好幾回合：第 1 場 0 秒開打、1 秒才第一次出手。經驗密藥在 Start + 0.5 到期，倍率以開打時刻判斷，
-    // 第 1 場仍是 round(116 × 1.5) = 174；之後開打的那場 116（若改用打完時刻判斷，第 1 場會是 116）
+    // 第 1 場仍是 round(14 × 1.5) = 21；之後開打的那場 14（若改用打完時刻判斷，第 1 場會是 14）
     [Fact]
     public async Task Advance_ElixirExpiringMidFightStillCountsThatFight()
     {
@@ -339,10 +338,10 @@ public class AdventureServiceTests
 
         var rewards = result.Events.OfType<RewardEvent>().ToList();
         Assert.True(rewards[0].AtSeconds > 0.5);
-        Assert.Equal([174L, 116], rewards.Select(reward => reward.Experience));
+        Assert.Equal([21L, 14], rewards.Select(reward => reward.Experience));
     }
 
-    // 看著 20 秒、住學徒閣樓（經驗 ×1.10）：4 場勝場各 round(116 × 1.1) = 128，沒住時是 116
+    // 看著 20 秒、住學徒閣樓（經驗 ×1.10）：4 場勝場各 round(14 × 1.1) = 15，沒住時是 14
     [Fact]
     public async Task Advance_PassesLodgingToSimulation()
     {
@@ -351,10 +350,10 @@ public class AdventureServiceTests
 
         var result = await WatchAsync(20);
 
-        Assert.Equal((4, 4 * 128L), (result.Summary.Wins, result.Summary.Experience));
+        Assert.Equal((4, 4 * 15L), (result.Summary.Wins, result.Summary.Experience));
     }
 
-    // 學徒閣樓在 1 秒後到期、等待（間隔 5 秒）剛走完就送 advance：那一場在入住期間開打，經驗 round(116 × 1.1) = 128。
+    // 學徒閣樓在 1 秒後到期、等待（間隔 5 秒）剛走完就送 advance：那一場在入住期間開打，經驗 round(14 × 1.1) = 15。
     // 沒在看的起點（結算點＋0.5 × 等待）在現在之後，不能拿它當查入住的起點
     [Fact]
     public async Task Advance_RightAfterTheWait_UsesAStayEndingSoon()
@@ -368,11 +367,11 @@ public class AdventureServiceTests
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal((1, 128L), (result.Summary.Wins, result.Summary.Experience));
+        Assert.Equal((1, 15L), (result.Summary.Wins, result.Summary.Experience));
     }
 
     // 規格 inn：Settling after switching rooms——鬥士通鋪（物理傷害）到第 10 秒、之後學徒閣樓（經驗 ×1.10），看著 20 秒：
-    // 開打 0、6.5 的 2 場經驗 116，13、19.5 的 2 場 128
+    // 開打 0、6.5 的 2 場經驗 14，13、19.5 的 2 場 round(14 × 1.1) = 15
     [Fact]
     public async Task Advance_UsesEachStayByFightStart()
     {
@@ -382,7 +381,7 @@ public class AdventureServiceTests
 
         var result = await WatchAsync(20);
 
-        Assert.Equal((4, (2 * 116L) + (2 * 128L)), (result.Summary.Wins, result.Summary.Experience));
+        Assert.Equal((4, (2 * 14L) + (2 * 15L)), (result.Summary.Wins, result.Summary.Experience));
     }
 
     // 內容移除了角色所在的地區（999）：時間沒有前進時也送回起始地區 1・子地區 1，回傳空結果
@@ -546,7 +545,7 @@ public class AdventureServiceTests
         Assert.Equal(["simulate", "begin", "commit"], unitOfWork.Log);
     }
 
-    // 看著 21 秒：HP 0 → 第一次推進先住宿 20 秒回滿 350／91；第 20 秒再推進開的那場擊倒雪精：999 + 116 > 1000 → Lv2，成長取下限 (2,0,1,1,1,0,0)。
+    // 看著 21 秒：HP 0 → 第一次推進先住宿 20 秒回滿 350／91；第 20 秒再推進開的那場擊倒雪精：999 + 14 > 1000 → Lv2 剩 13，成長取下限 (2,0,1,1,1,0,0)。
     [Fact]
     public async Task Advance_PersistsHpAndLevel()
     {
@@ -559,7 +558,7 @@ public class AdventureServiceTests
         Assert.Equal(350, stored!.HealthPoints);
         Assert.Equal(91, stored.ManaPoints);
         Assert.Equal(2, stored.Level);
-        Assert.Equal(115, stored.Experience);
+        Assert.Equal(13, stored.Experience);
         Assert.Equal(2184, stored.NextLevelExperience);
         Assert.Equal(new BaseStats(14, 12, 13, 10), stored.Base);
         Assert.Equal(2, stored.Version);
@@ -1283,7 +1282,7 @@ public class AdventureServiceTests
     }
 
     // 傭兵在 now − 300 秒出擊 → now − 200、now − 100、now 三場都打雪精（滿血第 1 回合擊倒）：
-    // 經驗 round(116 × 50%) = 58、金錢 0、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
+    // 經驗 14 × 50% = 7、金錢 0、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
     // 接著角色自己在請求當下開的一場。NextExp 很大以免升級，所以沒有熟練度。合約最後寫
     [Fact]
     public async Task Advance_SettlesMercenaryBeforeAdventure()
@@ -1299,11 +1298,11 @@ public class AdventureServiceTests
         Assert.Equal("阿傭", report.Name);
         Assert.Equal([now.AddSeconds(-200), now.AddSeconds(-100), now], report.Fights.Select(fight => fight.At));
         Assert.All(report.Fights, fight => Assert.Equal(
-            ("test-sprite", MercenaryFightResult.Won, 58L, 0L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
-        Assert.Equal((174L, 0L, 0, 7, false), (report.Experience, report.Money, report.LevelsGained, report.Remaining, report.Dismissed));
-        Assert.Equal((1, 116L, 0, 1), (result.Summary.Wins, result.Summary.Experience, result.Summary.MissionKills, result.Summary.Drops));
+            ("test-sprite", MercenaryFightResult.Won, 7L, 0L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
+        Assert.Equal((21L, 0L, 0, 7, false), (report.Experience, report.Money, report.LevelsGained, report.Remaining, report.Dismissed));
+        Assert.Equal((1, 14L, 0, 1), (result.Summary.Wins, result.Summary.Experience, result.Summary.MissionKills, result.Summary.Drops));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal(174 + 116, stored!.Experience);
+        Assert.Equal(21 + 14, stored!.Experience);
         Assert.Empty(result.JobProficiency);
         Assert.Equal(3, (await missions.ListAsync(character.Id, CancellationToken)).Single().ProgressOf(0));
         Assert.Equal(4, (await inventory.ListAsync(character.Id, CancellationToken)).Where(entry => entry.ItemId == "test-supply").Sum(entry => entry.Quantity));
@@ -1312,14 +1311,14 @@ public class AdventureServiceTests
     }
 
     // 規格 job-proficiency-levels「Proficiency points stop at the total of the five costs」＋設計「同一次結算先跑傭兵」：
-    // 熟練度 49,500。傭兵只剩 1 場（經驗 58，999 → 升 Lv2）加 400 → 49,900；冒險 600 秒再升一級只能加 100 → 50,000。
+    // 熟練度 49,500。傭兵只剩 1 場（經驗 7，999 → 升 Lv2）加 400 → 49,900；冒險 1,800 秒（每 9 秒一場、約 200 場 × 14，夠 Lv2 的 2,184、不到 Lv3）再升一級只能加 100 → 50,000。
     // 冒險從 49,900 開始算，摘要的熟練度＝400 + 100
     [Fact]
     public async Task 傭兵與冒險同次結算合計封頂()
     {
         var character = await AddCharacterAsync(character => character with { Experience = 999 });
         await proficiencies.AddAsync(character.Id, "warrior", 49_500, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(600));
+        clock.Advance(TimeSpan.FromSeconds(1800));
         await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow.AddSeconds(-100));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
@@ -1336,7 +1335,7 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync(character => character with { Experience = 999 });
         await proficiencies.AddAsync(character.Id, "warrior", 49_500, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(600));
+        clock.Advance(TimeSpan.FromSeconds(1800));
         await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow.AddSeconds(-100));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);

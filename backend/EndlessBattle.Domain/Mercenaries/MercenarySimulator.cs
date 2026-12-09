@@ -113,7 +113,7 @@ public static class MercenarySimulator
                 case CombatSide.Player:
                     result = MercenaryFightResult.Won;
                     experience = MercenaryRules.Discount(
-                        RewardFormulas.Experience(monster, monster.HealthPoints, character.Level, killed: true, random), definition.ExperiencePercent);
+                        RewardFormulas.Experience(monster), definition.ExperiencePercent);
                     money = MercenaryRules.Discount(RewardFormulas.Money(monster, random), definition.MoneyPercent);
                     dropped = DropRoller.Roll(monster.Drops, random, dropFactor);
                     missions = KillCounter.Apply(missions, monster.Id, fightAt).Missions;
