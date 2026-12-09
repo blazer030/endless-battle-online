@@ -164,6 +164,32 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.False(result.TryGetProperty("skillPoints", out _));
     }
 
+    // 規格 level-up-popup「A capsule after unsettled battles」：未結算的戰鬥升一級（下一級門檻 1、經驗 1,685），
+    // 結算後經驗約 1,684＋獎勵、Lv 2 門檻 2,184，膠囊 +500 再升一級；兩段各自一份回報、接在一起
+    [Fact]
+    public async Task 膠囊的回報與結算的回報分開()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var capsule = await GiveAsync(characterId, "test-exp-capsule");
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Exp, 1_685).SetProperty(character => character.NextExp, 1), CancellationToken);
+        }
+
+        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+
+        var body = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = capsule }, CancellationToken));
+
+        var settled = body.GetProperty("offline").GetProperty("levelUp");
+        var used = body.GetProperty("levelUp");
+        Assert.Equal((1, 2), (settled.GetProperty("levelBefore").GetInt32(), settled.GetProperty("levelAfter").GetInt32()));
+        Assert.Equal((2, 3), (used.GetProperty("levelBefore").GetInt32(), used.GetProperty("levelAfter").GetInt32()));
+        Assert.Equal(body.GetProperty("levelsGained").GetInt32(), used.GetProperty("levelAfter").GetInt32() - used.GetProperty("levelBefore").GetInt32());
+        Assert.Equal((400L, 400L), (settled.GetProperty("proficiency").GetInt64(), used.GetProperty("proficiency").GetInt64()));
+    }
+
     // 規格 item-use「A kept book cannot be used」：舞者心得書LV1 是材料 → 400 NOT_USABLE，還在背包，熟練度沒有任何一筆
     [Fact]
     public async Task 材料心得書回NOT_USABLE且還在背包()

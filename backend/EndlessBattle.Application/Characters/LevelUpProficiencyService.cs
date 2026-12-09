@@ -4,6 +4,7 @@ using EndlessBattle.Application.Rest;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Rest;
 
 namespace EndlessBattle.Application.Characters;
@@ -21,6 +22,10 @@ public sealed class LevelUpProficiencyService(IJobProficiencyRepository proficie
         var multiplier = Buffs.Multiplier(await buffs.ListAsync(character.Id, cancellationToken), BuffKind.JobExperience, at, stays);
         return new LevelUpProficiency(points, multiplier);
     }
+
+    // 一次請求升的級合成一份回報；character 是升級前的角色，proficiencyBefore 是那時現職的熟練度。沒升級是 null
+    public LevelUpReport? Report(Character character, IReadOnlyList<LevelUpEvent> levelUps, long proficiencyBefore) =>
+        LevelUpReport.From(levelUps, character.Level, content.GetJob(character.JobId), proficiencyBefore, skillId => content.GetSkill(skillId).Name);
 
     // 升級事件帶的是已封頂的量；要在角色以版本鎖寫入之後呼叫
     public async Task RecordAsync(Character character, IReadOnlyList<LevelUpEvent> levelUps, CancellationToken cancellationToken)

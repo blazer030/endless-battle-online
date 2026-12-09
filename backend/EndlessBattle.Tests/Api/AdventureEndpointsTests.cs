@@ -6,6 +6,7 @@ using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Characters;
+using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,6 +62,64 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var levelUps = EventsOfType(body, "levelUp");
         Assert.All(levelUps, levelUp => Assert.Equal(400, levelUp.GetProperty("proficiency").GetInt64()));
         Assert.Equal(400L * levelUps.Count, body.GetProperty("summary").GetProperty("proficiency").GetInt64());
+    }
+
+    // 規格 level-up-popup「Three levels in one offline settlement」：經驗剛好填滿三級，第一場勝場就連升三級（在事件窗口之前）；
+    // 回報的等級、成長是結算前後角色的差，熟練度等於摘要的熟練度
+    [Fact]
+    public async Task 升三級的回報等於角色前後的差()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            Experience = character.NextLevelExperience + ExperienceCurve.NextLevelExperienceFor(2) + ExperienceCurve.NextLevelExperienceFor(3),
+        });
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        factory.Clock.Advance(TimeSpan.FromMinutes(2));
+
+        var body = await (await client.PostAsync("/api/adventure/offline", null, CancellationToken)).Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+
+        var after = body.GetProperty("character");
+        var levelUp = body.GetProperty("levelUp");
+        var summary = body.GetProperty("summary");
+        Assert.True(summary.GetProperty("levelsGained").GetInt32() >= 3);
+        Assert.Equal(
+            (before.GetProperty("level").GetInt32(), after.GetProperty("level").GetInt32()),
+            (levelUp.GetProperty("levelBefore").GetInt32(), levelUp.GetProperty("levelAfter").GetInt32()));
+        Assert.Equal(summary.GetProperty("levelsGained").GetInt32(), levelUp.GetProperty("levelAfter").GetInt32() - levelUp.GetProperty("levelBefore").GetInt32());
+        Assert.Equal(summary.GetProperty("proficiency").GetInt64(), levelUp.GetProperty("proficiency").GetInt64());
+        foreach (var stat in new[] { "strength", "intelligence", "agility", "spirit" })
+        {
+            Assert.Equal(
+                after.GetProperty("baseStats").GetProperty(stat).GetInt32() - before.GetProperty("baseStats").GetProperty(stat).GetInt32(),
+                levelUp.GetProperty("growth").GetProperty(stat).GetInt32());
+        }
+
+        Assert.Equal(
+            after.GetProperty("baseMaxHealthPoints").GetInt32() - before.GetProperty("baseMaxHealthPoints").GetInt32(),
+            levelUp.GetProperty("maxHealthPointsGrowth").GetInt32());
+        Assert.Equal(
+            after.GetProperty("baseMaxManaPoints").GetInt32() - before.GetProperty("baseMaxManaPoints").GetInt32(),
+            levelUp.GetProperty("maxManaPointsGrowth").GetInt32());
+        Assert.Equal(
+            ("warrior", after.GetProperty("jobName").GetString(), 0, JsonValueKind.Null),
+            (levelUp.GetProperty("jobId").GetString(), levelUp.GetProperty("jobName").GetString(),
+                levelUp.GetProperty("proficiencyLevelBefore").GetInt32(), levelUp.GetProperty("masterySkillName").ValueKind));
+    }
+
+    // 規格 level-up-popup「No level gained」：沒升級是 null
+    [Fact]
+    public async Task 沒升級的回報是null()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with { NextLevelExperience = 1_000_000_000 });
+        factory.Clock.Advance(TimeSpan.FromSeconds(30));
+
+        var body = await AdvanceAsync(client);
+
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("levelUp").ValueKind);
     }
 
     [Fact]

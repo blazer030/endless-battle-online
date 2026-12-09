@@ -47,7 +47,8 @@ public static class MissionEndpoints
                 completion.Skill is { } skill ? ToResponse(skill, content) : null,
                 completion.SkillGranted,
                 completion.LevelsGained,
-                completion.Pet is { } pet ? ToResponse(pet, content) : null));
+                completion.Pet is { } pet ? ToResponse(pet, content) : null,
+                LevelUpReportResponse.From(completion.LevelUp)));
         });
 
         return app;

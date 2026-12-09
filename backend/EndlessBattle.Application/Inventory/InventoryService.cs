@@ -9,13 +9,16 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Domain.Progression;
 
 namespace EndlessBattle.Application.Inventory;
 
 // GrantedItemIds 依抽出順序；PetName 是寵物蛋孵出的寵物名；Buff 是喝下的密藥
-// Settled 是使用前先結算的那次推進（含離開期間報告）；不先結算的道具為 null
+// Settled 是使用前先結算的那次推進（含離開期間報告與那段的升級回報）；不先結算的道具為 null
+// LevelUp 只算道具本身給的級數；沒升級是 null
 public sealed record ItemUseResult(
-    InventoryView Inventory, IReadOnlyList<string> GrantedItemIds, string? PetName, int LevelsGained, BuffView? Buff = null, AdvanceResult? Settled = null);
+    InventoryView Inventory, IReadOnlyList<string> GrantedItemIds, string? PetName, int LevelsGained, BuffView? Buff = null, AdvanceResult? Settled = null,
+    LevelUpReport? LevelUp = null);
 
 // 裝備欄引用背包表的列：裝上 = 欄位指向該列，卸下 = 清空欄位。已裝備的列不算在背包裡，也不佔背包格數
 public sealed class InventoryService(
@@ -192,7 +195,8 @@ public sealed class InventoryService(
 
             return new ItemUseResult(
                 await ViewAsync(updated, cancellationToken), outcome.GrantedItemIds, outcome.Pet?.Name, outcome.LevelsGained,
-                outcome.Buff is { } drunk ? BuffView.Of(drunk, content) : null, settled);
+                outcome.Buff is { } drunk ? BuffView.Of(drunk, content) : null, settled,
+                levelUpProficiency.Report(context.Character, outcome.LevelUps, context.Proficiency));
         }, cancellationToken);
 
     // 用背包裡的一張擴充券擴充指定分類：以版本鎖寫入角色的擴充 → 扣一張券。拒絕時什麼都不寫

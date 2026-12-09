@@ -168,7 +168,8 @@ public sealed class MissionService(
                 reward.Skill,
                 outcome.GrantedSkill is not null,
                 outcome.LevelsGained,
-                reward.Pet);
+                reward.Pet,
+                levelUpProficiency.Report(character, outcome.LevelUps, levelUps.Proficiency));
         }, cancellationToken);
 
     // 交易中第一個寫入是角色版本鎖，同一角色的並行請求因版本不符收到 409；回傳寫入後的角色

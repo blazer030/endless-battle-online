@@ -1311,6 +1311,25 @@ public class AdventureServiceTests
         Assert.Equal([new JobProficiency("warrior", 50_000)], await proficiencies.ListAsync(character.Id, CancellationToken));
     }
 
+    // 規格 level-up-popup「Responses that gain levels carry a level-up report」：同上，傭兵升的那一級排在冒險之前、併進同一份回報；
+    // Lv 1 → 3、熟練度 400 + 100 練滿 → 熟練度 Lv 4 → 5、帶戰士的奧義名稱
+    [Fact]
+    public async Task 傭兵升的級併進升級回報()
+    {
+        var character = await AddCharacterAsync(character => character with { Experience = 999 });
+        await proficiencies.AddAsync(character.Id, "warrior", 49_500, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(600));
+        await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow.AddSeconds(-100));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        var levelUp = result.LevelUp!;
+        Assert.Equal(
+            (1, 3, 500L, 4, 5, Content.GetSkill(Content.GetJob("warrior").MasterySkillId!).Name),
+            (levelUp.LevelBefore, levelUp.LevelAfter, levelUp.Proficiency, levelUp.ProficiencyLevelBefore, levelUp.ProficiencyLevelAfter, levelUp.MasterySkillName));
+        Assert.Equal(result.Character.BaseMaxHealthPoints - character.BaseMaxHealthPoints, levelUp.MaxHealthPointsGrowth);
+    }
+
     // 背包與其他 repository 共用 log：傭兵與冒險的掉落寫進背包之後，最後才寫合約
     [Fact]
     public async Task Advance_WritesContractAfterDrops()

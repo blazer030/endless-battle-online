@@ -7,6 +7,7 @@ using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Pets;
+using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Domain.World;
 
@@ -53,6 +54,37 @@ public sealed record StatsResponse(
 
 // 四項裸點
 public sealed record BaseStatsResponse(int Strength, int Intelligence, int Agility, int Spirit);
+
+// 升級回報（規格 level-up-popup）：一次請求升的級合計；熟練度都加在現職 JobId。
+// MasterySkillName 只在這次把職業練滿、而且職業有奧義時有值
+public sealed record LevelUpReportResponse(
+    int LevelBefore,
+    int LevelAfter,
+    BaseStatsResponse Growth,
+    int MaxHealthPointsGrowth,
+    int MaxManaPointsGrowth,
+    string JobId,
+    string JobName,
+    long Proficiency,
+    int ProficiencyLevelBefore,
+    int ProficiencyLevelAfter,
+    string? MasterySkillName)
+{
+    internal static LevelUpReportResponse? From(LevelUpReport? report) => report is null
+        ? null
+        : new(
+            report.LevelBefore,
+            report.LevelAfter,
+            new BaseStatsResponse(report.Growth.Strength, report.Growth.Intelligence, report.Growth.Agility, report.Growth.Spirit),
+            report.MaxHealthPointsGrowth,
+            report.MaxManaPointsGrowth,
+            report.JobId,
+            report.JobName,
+            report.Proficiency,
+            report.ProficiencyLevelBefore,
+            report.ProficiencyLevelAfter,
+            report.MasterySkillName);
+}
 
 // Stats 為有效值（裸點 + 裝備）
 public sealed record CharacterResponse(
@@ -174,6 +206,7 @@ public sealed record JobProficiencyResponse(string JobId, long Proficiency);
 // Events 只含最後 30 秒開始的場次與住宿，其餘只計入 Summary；EventsCoverAll 為 false 表示有戰鬥被略去（只略去住宿仍為 true）
 // Mercenary 只在這次推進有傭兵戰鬥時才有值；AreaPassExpiresAt 只在目前地區是禁區且有通行證時有值（可能已過期）
 // WaitSecondsLeft、WaitEvent 同 MoveResponse；這次沒有事件時 WaitEvent 是存在角色上的等待
+// LevelUp 涵蓋整段結算（含事件以外的場次與傭兵戰鬥），沒升級是 null
 public sealed record AdvanceResponse(
     IReadOnlyList<BattleEventResponse> Events,
     AdvanceSummaryResponse Summary,
@@ -182,7 +215,8 @@ public sealed record AdvanceResponse(
     MercenaryReportResponse? Mercenary,
     DateTimeOffset? AreaPassExpiresAt,
     double WaitSecondsLeft,
-    BattleEventResponse? WaitEvent);
+    BattleEventResponse? WaitEvent,
+    LevelUpReportResponse? LevelUp);
 
 // 進冒險頁的結算：欄位同 AdvanceResponse，另外帶離開期間報告；要不要顯示摘要由前端比對 Offline.AwaySeconds 決定
 public sealed record AdventureOfflineResponse(
@@ -194,7 +228,8 @@ public sealed record AdventureOfflineResponse(
     DateTimeOffset? AreaPassExpiresAt,
     double WaitSecondsLeft,
     BattleEventResponse? WaitEvent,
-    OfflineReportResponse Offline);
+    OfflineReportResponse Offline,
+    LevelUpReportResponse? LevelUp);
 
 // AwaySeconds 是上次結算到現在的整秒數（不受 24 小時上限影響）；Capped 表示超過上限、最舊的時間被捨棄；
 // Items 依道具彙總、照第一次掉落的順序；Missions 只列擊殺進度有增加的任務；Captured 依怪物彙總、照捕捉順序
@@ -556,12 +591,13 @@ public sealed record UseItemRequest(long? InventoryId);
 public sealed record ExpandBagRequest(long? InventoryId, ItemCategory? Category);
 
 // Obtained：開出的道具，依抽出順序、同一種合併；PetName：寵物蛋孵出的寵物；LevelsGained：經驗膠囊造成的升級數；
-// Buff：喝下的密藥
+// Buff：喝下的密藥；LevelUp：道具本身造成的升級回報（使用前結算那段的在 Offline.LevelUp），沒升級是 null
 // Offline：使用前先結算時，那次結算與離開期間報告（同 /api/adventure/offline 的回應）；不先結算的道具為 null。
 // 裡面的 Character 是結算後、使用道具前的角色，不含這次使用的效果，不能拿來更新角色狀態
 public sealed record UseItemResponse(
     InventoryResponse Inventory, IReadOnlyList<GrantedItemResponse> Obtained, string? PetName, int LevelsGained, BuffResponse? Buff,
-    AdventureOfflineResponse? Offline);
+    AdventureOfflineResponse? Offline,
+    LevelUpReportResponse? LevelUp);
 
 // 生效中的密藥：開打時刻早於 EndsAt 的場次乘上 Multiplier
 public sealed record BuffResponse(BuffKind Kind, double Multiplier, DateTimeOffset StartsAt, DateTimeOffset EndsAt, string? ItemId, string? ItemName);
@@ -691,7 +727,8 @@ public sealed record MissionRewardSkillResponse(string SkillId, string Name, int
 // Level 是能力倍率
 public sealed record MissionRewardPetResponse(string MonsterId, string Name, int Level);
 
-// Experience、Money、Items、Skill、Pet 是這次任務的報酬；SkillGranted 為 false 表示沒有技能獎勵或已會該技能；Character 已含獎勵
+// Experience、Money、Items、Skill、Pet 是這次任務的報酬；SkillGranted 為 false 表示沒有技能獎勵或已會該技能；Character 已含獎勵；
+// LevelUp 是獎勵經驗的升級回報，沒升級是 null
 public sealed record MissionCompleteResponse(
     MissionBoardResponse Board,
     CharacterResponse Character,
@@ -702,7 +739,8 @@ public sealed record MissionCompleteResponse(
     MissionRewardSkillResponse? Skill,
     bool SkillGranted,
     int LevelsGained,
-    MissionRewardPetResponse? Pet);
+    MissionRewardPetResponse? Pet,
+    LevelUpReportResponse? LevelUp);
 
 // carry、store、release 只看 PetId；rename 另看 Name；feed 另看 FoodId
 public sealed record PetRequest(long? PetId, string? Name, string? FoodId);

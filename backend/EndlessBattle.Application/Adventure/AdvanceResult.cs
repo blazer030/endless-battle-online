@@ -26,6 +26,9 @@ public sealed record AdvanceResult(
 
     // 正在等的間隔或住宿：這次事件收尾的那一個，沒有就用存在角色上的；沒有剩餘秒數或讀不出來時 null
     public BattleEvent? WaitEvent => AdventureWait.Reported(Events, Character.SavedWait, WaitSecondsLeft);
+
+    // 整段結算（含傭兵戰鬥）升的級；沒升級是 null
+    public LevelUpReport? LevelUp { get; init; }
 }
 
 // Remaining 在解除僱用時為 0；Experience、Money 是打折後的合計

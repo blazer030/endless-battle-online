@@ -293,6 +293,34 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(400, warrior.GetProperty("proficiency").GetInt64());
     }
 
+    // 規格 level-up-popup：任務獎勵升一級（經驗 900＋190）→ 回報 Lv 1 → 2、熟練度 400、熟練度 Lv 0 → 0
+    [Fact]
+    public async Task 獎勵升級帶回報()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateCharacterAsync(factory);
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+            var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+            await characters.UpdateAsync(character! with { Experience = 900 }, CancellationToken);
+        }
+
+        (await PostAsync(client, "accept", "test-hunt")).EnsureSuccessStatusCode();
+        await SetProgressAsync(factory, client, "test-hunt", 3);
+
+        var completion = await ReadAsync(await PostAsync(client, "complete", "test-hunt"));
+
+        var levelUp = completion.GetProperty("levelUp");
+        Assert.Equal(
+            (1, 2, "warrior", 400L, 0, 0),
+            (levelUp.GetProperty("levelBefore").GetInt32(), levelUp.GetProperty("levelAfter").GetInt32(), levelUp.GetProperty("jobId").GetString(),
+                levelUp.GetProperty("proficiency").GetInt64(), levelUp.GetProperty("proficiencyLevelBefore").GetInt32(),
+                levelUp.GetProperty("proficiencyLevelAfter").GetInt32()));
+        Assert.Equal(completion.GetProperty("levelsGained").GetInt32(), levelUp.GetProperty("levelAfter").GetInt32() - levelUp.GetProperty("levelBefore").GetInt32());
+    }
+
     [Fact]
     public async Task Missions_CompleteReturnsRewardsAndCharacter()
     {

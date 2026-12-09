@@ -43,7 +43,8 @@ public static class AdventureEndpoints
             advance.AreaPassExpiresAt,
             advance.WaitSecondsLeft,
             advance.WaitEvent,
-            OfflineReportResponse.From(result.Offline));
+            OfflineReportResponse.From(result.Offline),
+            advance.LevelUp);
     }
 
     private static AdvanceResponse ToResponse(AdvanceResult result, IGameContent content) => new(
@@ -54,7 +55,8 @@ public static class AdventureEndpoints
         result.Mercenary is null ? null : ToResponse(result.Mercenary, content),
         result.AreaPassExpiresAt,
         result.WaitSecondsLeft,
-        result.WaitEvent is null ? null : BattleEventResponse.From(result.WaitEvent));
+        result.WaitEvent is null ? null : BattleEventResponse.From(result.WaitEvent),
+        LevelUpReportResponse.From(result.LevelUp));
 
     // 內容檔移除的怪物以 id 代替名字
     private static MercenaryReportResponse ToResponse(MercenaryReport report, IGameContent content) => new(
