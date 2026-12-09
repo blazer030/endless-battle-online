@@ -7,8 +7,10 @@ import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import {
   createAdventureApi,
+  advanceResponse,
   encounter,
   fightOnEntry,
+  heroSkill,
   hunter,
   levelUp,
   offlineResponse,
@@ -180,6 +182,65 @@ test("AdventureSkillSlot_EquippingMovesASkill", async () => {
 
   expect(api.setSkillSlots).toHaveBeenCalledWith([{ slot: 1, skillId: "ruin" }])
   expect(sealTexts().slice(0, 3)).toEqual(["破滅", "空", "嗜血"])
+})
+
+// 規格 A setting changed during a fight applies to the next one：一場播到一半換欄位 1（爆氣 → 嗜血）：
+// 只送 PUT slots、不多送結算請求；正在播的那一場照收到的播完（第 3 秒還是爆氣）；之後那次 advance 的事件才出現嗜血
+test("AdventureSkillSlot_ChangingASlotMidFight_AppliesToTheNextFight", async () => {
+  const log = () => screen.getByRole("region", { name: "戰報" }).textContent ?? ""
+  const castsOf = (name: string) => log().split(name).length - 1
+  const { api } = await renderAdventure({
+    setSkillSlots: vi.fn().mockResolvedValue(
+      overview([
+        { slot: 1, skillId: "thirst" },
+        { slot: 2, skillId: "ruin" },
+      ]),
+    ),
+    advance: vi
+      .fn()
+      .mockResolvedValueOnce(
+        advanceResponse({
+          events: [
+            encounter(),
+            heroSkill({ atSeconds: 1 }),
+            heroSkill({ atSeconds: 3 }),
+            { type: "defeat", atSeconds: 3.5, loser: "Monster" },
+            { type: "interval", atSeconds: 3.5, waitSeconds: 1 },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        advanceResponse({
+          events: [encounter(), heroSkill({ skillId: "thirst", skillName: "嗜血" })],
+        }),
+      )
+      .mockImplementation(() => new Promise<never>(() => {})),
+  })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1_500)
+  })
+  expect(castsOf("爆氣")).toBe(1)
+
+  fireEvent.click(openSlot(1, "欄位 1・主動").getByRole("button", { name: /嗜血/ }))
+  await settle()
+  expect(api.setSkillSlots).toHaveBeenCalledWith([
+    { slot: 1, skillId: "thirst" },
+    { slot: 2, skillId: "ruin" },
+  ])
+  expect(api.enterAdventure).toHaveBeenCalledTimes(1)
+  expect(api.advance).toHaveBeenCalledTimes(1)
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2_000)
+  })
+  expect(castsOf("爆氣")).toBe(2)
+  expect(castsOf("嗜血")).toBe(0)
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2_500)
+  })
+  expect(api.advance).toHaveBeenCalledTimes(2)
+  expect(castsOf("嗜血")).toBe(1)
 })
 
 test("AdventureSkillSlot_Unequipping", async () => {
