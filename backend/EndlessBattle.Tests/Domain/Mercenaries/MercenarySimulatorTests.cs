@@ -115,7 +115,7 @@ public class MercenarySimulatorTests
         Assert.Empty(run.DroppedItemIds);
     }
 
-    // 超限：部分經驗照 RewardFormulas.TimeoutExp 再打折，沒有金錢，次數 −DeathCost
+    // 超限：部分經驗 round(100 × 0.36 × (27/60)²) = 7（同 AdventureSimulatorTests.Adventure_TimeoutGivesPartialExpOnly）再打五折 → 3.5 → 4，沒有金錢，次數 −DeathCost
     [Fact]
     public void Mercenary_TimeoutGivesDiscountedPartialExp()
     {
@@ -127,8 +127,7 @@ public class MercenarySimulatorTests
         var run = Run(feeble, Contract(10, Now), half, monsters: [rock], equipment: new EquipmentBonus(StatBonus.Zero with { Defense = 1000 }));
 
         var fight = Assert.Single(run.Fights);
-        Assert.Equal((MercenaryFightResult.Timeout, 22L, 0L), (fight.Result, fight.Experience, fight.Money));
-        Assert.Equal(MercenaryRules.Discount(RewardFormulas.TimeoutExperience(rock, 40, 1, new ScriptedRandom(0.0)), 50), fight.Experience);
+        Assert.Equal((MercenaryFightResult.Timeout, 4L, 0L), (fight.Result, fight.Experience, fight.Money));
         Assert.Equal(8, run.Contract!.Remaining);
     }
 

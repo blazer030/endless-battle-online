@@ -127,7 +127,7 @@ public static class MercenarySimulator
                     // PHP 超限 win=0 一律算敗，但仍給部分經驗
                     result = MercenaryFightResult.Timeout;
                     experience = MercenaryRules.Discount(
-                        RewardFormulas.TimeoutExperience(monster, outcome.DamageDealtToMonster, character.Level, random), definition.ExperiencePercent);
+                        RewardFormulas.TimeoutExperience(monster, outcome.DamageDealtToMonster), definition.ExperiencePercent);
                     remaining -= definition.DeathCost;
                     break;
             }

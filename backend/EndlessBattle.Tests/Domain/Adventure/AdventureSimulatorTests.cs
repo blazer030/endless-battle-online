@@ -288,8 +288,7 @@ public class AdventureSimulatorTests
     }
 
     // rock（hp 60、at 40、df 1000）對 Holdout（每下 1 點、HP 260、物理護甲 1000 → 每下挨 6）：40 回合後超限（1 + 80 × 0.5 = 41 秒），rock 剩 20、角色剩 20。
-    // 累計傷害 40 → round(40 / 1.5) = 27；等級以 5 × 0.6 = 3 計：base 20 → rand(20, 23) = 20；×1.3 = 26；
-    // 3 × 26 × 3 × (27/60) × 0.18 = 18.954；未擊殺再 ×0.45 = 8.5293；×2.5 = 21.32325；×2 = 42.6465 → 43。沒有金錢與熟練度、不算敗場
+    // 累計傷害 40 → 傷害值 round(40 / 1.5) = 27；部分經驗 round(100 × 0.36 × (27/60)²) = round(7.29) = 7。沒有金錢與熟練度、不算敗場
     [Fact]
     public void Adventure_TimeoutGivesPartialExpOnly()
     {
@@ -298,9 +297,8 @@ public class AdventureSimulatorTests
         var run = Run(Holdout(), seconds: 1, skills: [], equipment: Fortress, monsters: rock);
 
         Assert.Equal(new TimeoutEvent(41, 40, 40), run.Events.OfType<TimeoutEvent>().Single());
-        Assert.Equal(new RewardEvent(41, Experience: 43, Money: 0), run.Events.OfType<RewardEvent>().Single());
-        Assert.Equal(43, RewardFormulas.TimeoutExperience(rock, 40, playerLevel: 1, new ScriptedRandom(0.0)));
-        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 0, Timeouts: 1, Experience: 43, Money: 0, Proficiency: 0, LevelsGained: 0, SkillsCast: 0, Rests: 1), run.Summary);
+        Assert.Equal(new RewardEvent(41, Experience: 7, Money: 0), run.Events.OfType<RewardEvent>().Single());
+        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 0, Timeouts: 1, Experience: 7, Money: 0, Proficiency: 0, LevelsGained: 0, SkillsCast: 0, Rests: 1), run.Summary);
         Assert.Equal(20, run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter);
         Assert.Empty(run.JobGains);
         // HP 20 低於門檻 52.5：住宿從戰鬥結束那一刻開始、等 10 秒，不加場間的 5 秒
@@ -1215,7 +1213,7 @@ public class AdventureSimulatorTests
     }
 
     // 經驗與熟練密藥全程生效：勝場經驗 100 → 150，金錢 2 不變（熟練密藥只乘升級給的熟練度）；
-    // 超限的部分經驗 43 不受經驗密藥影響（手算見 Adventure_TimeoutGivesPartialExpOnly）
+    // 超限的部分經驗 7 不受經驗密藥影響（手算見 Adventure_TimeoutGivesPartialExpOnly）
     [Fact]
     public void Adventure_ElixirDoesNotChangeMoneyOrTimeoutExp()
     {
@@ -1229,7 +1227,7 @@ public class AdventureSimulatorTests
         var timeout = RunWithLodging(Holdout(), seconds: 1, buffs, lodging: null, new ScriptedRandom(0.0), Fortress, Monster("rock", hp: 60, at: 40, df: 1000));
 
         Assert.Equal(new RewardEvent(1.0, Experience: 150, Money: 2), win.Events.OfType<RewardEvent>().Single());
-        Assert.Equal(new RewardEvent(41, Experience: 43, Money: 0), timeout.Events.OfType<RewardEvent>().Single());
+        Assert.Equal(new RewardEvent(41, Experience: 7, Money: 0), timeout.Events.OfType<RewardEvent>().Single());
     }
 
     // 沒有密藥時（空清單或 null）擲骰序列與計畫 9 相同：事件、摘要、角色逐一相等

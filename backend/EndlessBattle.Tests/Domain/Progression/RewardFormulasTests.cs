@@ -14,6 +14,19 @@ public class RewardFormulasTests
     public void 打倒的經驗就是內容的數字() =>
         Assert.Equal(13, RewardFormulas.Experience(SnowSprite with { Experience = 13 }));
 
+    // 規格 monster-experience「Surviving the round limit gives partial experience」的例子表：
+    // round(經驗 × 0.36 × (傷害值 ÷ 怪物 HP)²)，傷害值＝round(min(造成的傷害, 怪物 HP) ÷ 1.5)；不看角色等級、不擲骰。
+    // 最後一列：怪物 HP 0 回 0，不除以零
+    [Theory]
+    [InlineData(1000, 300, 300, 160)]
+    [InlineData(1000, 300, 900, 160)]
+    [InlineData(1000, 300, 150, 40)]
+    [InlineData(1000, 300, 0, 0)]
+    [InlineData(13, 32, 32, 2)]
+    [InlineData(1000, 0, 50, 0)]
+    public void 超限的部分經驗(int experience, int healthPoints, int damageDealt, long expected) =>
+        Assert.Equal(expected, RewardFormulas.TimeoutExperience(SnowSprite with { Experience = experience, HealthPoints = healthPoints }, damageDealt));
+
     // round 而非 floor：rand(1, 3) 0.0 → 1；rand(7, 1) 對調成 rand(1, 7) = NextInt(7) + 1，0.5 → ⌊3.5⌋ = 3 → 4
     // 1 × 4 × 0.4 = 1.6 → round 2（floor 會是 1）
     [Fact]

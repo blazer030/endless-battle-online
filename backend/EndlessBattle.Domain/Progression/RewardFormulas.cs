@@ -4,59 +4,28 @@ using EndlessBattle.Domain.Randomness;
 
 namespace EndlessBattle.Domain.Progression;
 
-// WOG 的經驗、金錢公式（spec §4，對應 wog_fight_m.php 的 get_exp／get_money）
+// 打怪的經驗與金錢；金錢沿用 WOG 的公式（wog_fight_m.php 的 get_money）
 public static class RewardFormulas
 {
-    private const double TimeoutLevelFactor = 0.6;
-    private const double TimeoutDamageDivisor = 1.5;
+    private const decimal TimeoutDamageDivisor = 1.5m;
+    private const decimal TimeoutExperienceFactor = 0.36m;
 
     // 打倒的基礎經驗：內容的固定值，不看角色等級、不擲骰
     public static long Experience(MonsterDefinition monster) => monster.Experience;
 
-    private static long LegacyExperience(
-        MonsterDefinition m,
-        // 擊殺時忽略；超限時傳 round(min(累計傷害, hpmax)/1.5)，愈高經驗愈多
-        int monsterHealthPointsValue,
-        int playerLevel,
-        bool killed,
-        IRandomSource random,
-        double? levelOverride = null)
+    // 超限的部分經驗：round(經驗 × 0.36 × (傷害值 ÷ 怪物 HP)²)，傷害值＝round(min(造成的傷害, 怪物 HP) ÷ 1.5)
+    public static long TimeoutExperience(MonsterDefinition monster, int damageDealt)
     {
-        // 超過回合上限時呼叫端傳 m.Level × 0.6
-        var monsterLevel = levelOverride ?? m.Level;
-        var experienceBase = (m.Attack + m.MagicAttack) / 2.0;
-        double e = PhpRandom.Between(random, experienceBase, experienceBase + monsterLevel);
-        if (playerLevel <= 100)
+        if (monster.HealthPoints <= 0)
         {
-            e *= 1.3;
+            return 0;
         }
 
-        if (monsterLevel >= 450)
-        {
-            e *= 0.6;
-        }
-
-        // 擊殺時 WOG 傳入 m_hp = m_hpmax，比值為 1；未擊殺時比值乘兩次
-        var healthPointsRatio = killed ? 1.0 : monsterHealthPointsValue / (double)m.HealthPoints;
-        e = monsterLevel * e * (monsterLevel / playerLevel) * healthPointsRatio * 0.18;
-        if (!killed)
-        {
-            e *= healthPointsRatio;
-        }
-
-        if (playerLevel <= 15)
-        {
-            e *= 2.5;
-        }
-
-        return (long)Math.Round(e * 2, MidpointRounding.AwayFromZero);
-    }
-
-    // 超限時 WOG 以怪物等級 × 0.6、round(min(累計傷害, hpmax) / 1.5) 計算部分經驗
-    public static long TimeoutExperience(MonsterDefinition monster, int damageDealt, int playerLevel, IRandomSource random)
-    {
-        var damageValue = (int)Math.Round(Math.Min(damageDealt, monster.HealthPoints) / TimeoutDamageDivisor, MidpointRounding.AwayFromZero);
-        return LegacyExperience(monster, damageValue, playerLevel, killed: false, random, levelOverride: monster.Level * TimeoutLevelFactor);
+        var damageValue = Math.Round(Math.Min(damageDealt, monster.HealthPoints) / TimeoutDamageDivisor, MidpointRounding.AwayFromZero);
+        // 先乘後除，只除一次：.5 的邊界不被循環小數吃掉
+        var healthPoints = (decimal)monster.HealthPoints;
+        var experience = monster.Experience * TimeoutExperienceFactor * damageValue * damageValue / (healthPoints * healthPoints);
+        return (long)Math.Round(experience, MidpointRounding.AwayFromZero);
     }
 
     public static long Money(MonsterDefinition m, IRandomSource random)

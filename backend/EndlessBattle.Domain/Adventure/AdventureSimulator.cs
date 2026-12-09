@@ -332,7 +332,7 @@ public static class AdventureSimulator
                 default:
                     // 超限：部分經驗，沒有金錢，不計敗場
                     timeouts++;
-                    experience = RewardFormulas.TimeoutExperience(definition, outcome.DamageDealtToMonster, character.Level, random);
+                    experience = RewardFormulas.TimeoutExperience(definition, outcome.DamageDealtToMonster);
                     break;
             }
 
