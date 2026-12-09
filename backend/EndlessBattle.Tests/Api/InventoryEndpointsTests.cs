@@ -232,6 +232,35 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((400L, 400L), (settled.GetProperty("proficiency").GetInt64(), used.GetProperty("proficiency").GetInt64()));
     }
 
+    // 規格 level-up-popup「Responses that gain levels carry a level-up report」：熟練度 3,800 時未結算的戰鬥升一級（+400 → 4,200，跨過 Lv1 門檻 4,000），
+    // 膠囊在結算之後才讀熟練度 → 膠囊回報的熟練度等級從結算後的 Lv1 起算
+    [Fact]
+    public async Task 膠囊回報的熟練度等級從結算後起算()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var capsule = await GiveAsync(characterId, "test-exp-capsule");
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Exp, 1_685).SetProperty(character => character.NextExp, 1), CancellationToken);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 3_800, CancellationToken);
+        }
+
+        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+
+        var body = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = capsule }, CancellationToken));
+
+        var settled = body.GetProperty("offline").GetProperty("levelUp");
+        var used = body.GetProperty("levelUp");
+        Assert.Equal((0, 1), (settled.GetProperty("proficiencyLevelBefore").GetInt32(), settled.GetProperty("proficiencyLevelAfter").GetInt32()));
+        Assert.Equal((1, 1), (used.GetProperty("proficiencyLevelBefore").GetInt32(), used.GetProperty("proficiencyLevelAfter").GetInt32()));
+    }
+
     // 規格 item-use「A kept book cannot be used」：舞者心得書LV1 是材料 → 400 NOT_USABLE，還在背包，熟練度沒有任何一筆
     [Fact]
     public async Task 材料心得書回NOT_USABLE且還在背包()
