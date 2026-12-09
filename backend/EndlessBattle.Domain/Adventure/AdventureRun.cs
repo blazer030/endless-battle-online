@@ -42,7 +42,7 @@ public sealed record AdventureRun(
     public BattleEvent? ClosingWait { get; init; }
 
     // 秒數的起點：最後一段結算開始的時刻（開了遭遇時是開遭遇的時刻）
-    public DateTimeOffset Origin { get; init; }
+    public required DateTimeOffset Origin { get; init; }
 
     // 看著時最早能開下一場的時刻；沒有等待時 null
     public DateTimeOffset? ReadyAt => WatchedReadySeconds is { } seconds ? Origin.AddSeconds(seconds) : null;
