@@ -197,6 +197,29 @@ public class SkillServiceTests
         Assert.Equal((1, skillsCast), (opened.Summary.Fights, opened.Summary.SkillsCast));
     }
 
+    // 規格 skill-learning「Idle time before the change is fought with the old slots」：等待在 60 秒前結束、欄位 1 裝爆氣的角色清空欄位 1：
+    // 那 60 秒照裝著爆氣結算——跟同一時刻、欄位沒動、只做結算的對照角色結果相同
+    [Fact]
+    public async Task SetSlots_IdleTimeBeforeTheChangeIsFoughtWithTheOldSlots()
+    {
+        var character = await ArrangeAsync(0, new LearnedSkill("burst", 1));
+        await loadout.ReplaceAsync(character.Id, [new SkillSlot(1, "burst")], CancellationToken);
+        var control = await characters.AddAsync(TestCharacters.Default(AccountId + 1, "對照者", 1, 1, Now), CancellationToken);
+        await skillBook.UpsertAsync(control.Id, new LearnedSkill("burst", 1), CancellationToken);
+        await loadout.ReplaceAsync(control.Id, [new SkillSlot(1, "burst")], CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        await service.SetSlotsAsync(AccountId, [], CancellationToken);
+        var expected = (await adventure.SettleAsync(AccountId + 1, CancellationToken)).Character;
+
+        var stored = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.True(expected.Experience > 0);
+        Assert.Equal(
+            (expected.Experience, expected.Money, expected.HealthPoints, expected.ManaPoints, expected.LastSettledAt),
+            (stored.Experience, stored.Money, stored.HealthPoints, stored.ManaPoints, stored.LastSettledAt));
+        Assert.Empty(await loadout.ListAsync(character.Id, CancellationToken));
+    }
+
     // 規格 skill-learning「An invalid request settles nothing」：等待在 60 秒前結束的角色裝沒學過的技能：被拒絕，結算點不變、什麼都不寫
     [Fact]
     public async Task SetSlots_InvalidRequestSettlesNothing()
