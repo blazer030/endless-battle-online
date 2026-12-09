@@ -14,7 +14,7 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Domain.Mercenaries;
 
 // 除非另外指定，擲骰一律 0.0。地區 1 的 dummy（Lv5、hp 100、at 10、df 1、Meet 0）：
-// 滿血的預設角色（測試戰士物理倍率 4，同 AdventureSimulatorTests）第 1 回合以 115 點擊倒，怪物不出手；獎勵（Lv1）經驗 146、金錢 2、熟練度 12（手算見 AdventureSimulatorTests）
+// 滿血的預設角色（測試戰士物理倍率 4，同 AdventureSimulatorTests）第 1 回合以 115 點擊倒，怪物不出手；獎勵（Lv1）經驗 146、金錢 2（手算見 AdventureSimulatorTests）；打怪不給熟練度
 public class MercenarySimulatorTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
@@ -61,7 +61,7 @@ public class MercenarySimulatorTests
         Assert.All(run.Fights, fight => Assert.Equal(("dummy", MercenaryFightResult.Won, 146L, 2L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
         Assert.Equal(3 * 146, run.Character.Experience);
         Assert.Equal(2000 + 3 * 2, run.Character.Money);
-        Assert.Equal(3 * 12, run.JobExperience);
+        Assert.Equal(0, run.Proficiency);
     }
 
     [Fact]
@@ -77,7 +77,6 @@ public class MercenarySimulatorTests
         Assert.Equal(
             full.Fights.Select(fight => (fight.MonsterId, fight.Result, MercenaryRules.Discount(fight.Experience, 50), MercenaryRules.Discount(fight.Money, 50))),
             discounted.Fights.Select(fight => (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
-        Assert.Equal(full.JobExperience, discounted.JobExperience);
         Assert.Equal(full.Fights.Sum(fight => MercenaryRules.Discount(fight.Experience, 50)), discounted.Character.Experience);
     }
 
@@ -110,7 +109,7 @@ public class MercenarySimulatorTests
         Assert.Equal(3, run.Fights.Count);
         Assert.All(run.Fights, fight => Assert.NotEqual(MercenaryFightResult.Won, fight.Result));
         Assert.Equal(4, run.Contract!.Remaining);
-        Assert.Equal(0, run.JobExperience);
+        Assert.Equal(0, run.Proficiency);
         Assert.Empty(run.DroppedItemIds);
     }
 
@@ -312,5 +311,23 @@ public class MercenarySimulatorTests
 
         Assert.NotEqual(MercenaryFightResult.Won, without.Fights.Single().Result);
         Assert.Equal(MercenaryFightResult.Won, with.Fights.Single().Result);
+    }
+
+    // 規格 job-proficiency-levels「sources of a level-up」：傭兵戰鬥升一級（999 + 146 > 1000）給現職 400；
+    // 規格 elixir-buffs：倍率看那一場的戰鬥時刻，熟練密藥 ×1.5 生效時給 600
+    [Theory]
+    [InlineData(false, 400)]
+    [InlineData(true, 600)]
+    public void 傭兵戰鬥升級加四百熟練度(bool elixir, long added)
+    {
+        var costed = Warrior with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
+        IReadOnlyList<CharacterBuff> buffs = elixir ? [new(BuffKind.JobExperience, 1.5, Now.AddHours(-1), Now.AddHours(1))] : [];
+
+        var run = MercenarySimulator.Run(
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, [Dummy], [], EquipmentBonus.Zero, null, [], Now,
+            new ScriptedRandom(0.0), proficiency: 1000, buffs: buffs);
+
+        Assert.Equal(1, run.LevelsGained);
+        Assert.Equal(added, run.Proficiency);
     }
 }

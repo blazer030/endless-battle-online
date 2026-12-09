@@ -35,7 +35,8 @@ public static class AdventureSimulator
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null,
+        long proficiency = 0)
     {
         missions ??= [];
         // 密藥與房型加成依每場的開打時刻判斷是否生效，不擲骰；都沒有時擲骰序列不變
@@ -53,7 +54,8 @@ public static class AdventureSimulator
         var droppedItemIds = new List<string>();
         var eventsCoverAll = true;
         int fights = 0, wins = 0, losses = 0, timeouts = 0, escapes = 0, levelsGained = 0, skillsCast = 0, potionsUsed = 0, missionKills = 0, rests = 0, restPenalties = 0;
-        long experienceTotal = 0, moneyTotal = 0, jobExperienceTotal = 0, restCost = 0;
+        long experienceTotal = 0, moneyTotal = 0, restCost = 0;
+        var startingProficiency = proficiency;
         var cursor = 0.0;
         BattleEvent? closingWait = null;
         // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
@@ -153,7 +155,7 @@ public static class AdventureSimulator
 
             character = character with { HealthPoints = outcome.Player.HealthPoints, ManaPoints = outcome.Player.ManaPoints, Money = character.Money - outcome.MoneySpent };
 
-            long experience = 0, money = 0, jobExperience = 0;
+            long experience = 0, money = 0;
             IReadOnlyList<string> dropped = [];
             switch (outcome.Winner)
             {
@@ -164,12 +166,11 @@ public static class AdventureSimulator
                     break;
                 case CombatSide.Player:
                     wins++;
-                    // 密藥只乘勝場的經驗與熟練度，在擲骰之後套用
+                    // 經驗密藥只乘勝場的經驗，在擲骰之後套用
                     experience = Buffs.Scale(
                         RewardFormulas.Experience(definition, definition.HealthPoints, character.Level, killed: true, random),
                         Buffs.Multiplier(buffs, BuffKind.Experience, fightStartsAt, lodgings));
                     money = RewardFormulas.Money(definition, random);
-                    jobExperience = Buffs.Scale(RewardFormulas.JobExperience(definition), Buffs.Multiplier(buffs, BuffKind.JobExperience, fightStartsAt, lodgings));
                     // 擲骰順序：經驗 → 金錢 → 掉落，升級的擲骰在掉落之後
                     dropped = DropRoller.Roll(definition.Drops, random);
                     break;
@@ -178,7 +179,7 @@ public static class AdventureSimulator
                     losses++;
                     break;
                 default:
-                    // 超限：部分經驗，沒有金錢與熟練度，不計敗場
+                    // 超限：部分經驗，沒有金錢，不計敗場
                     timeouts++;
                     experience = RewardFormulas.TimeoutExperience(definition, outcome.DamageDealtToMonster, character.Level, random);
                     break;
@@ -191,7 +192,7 @@ public static class AdventureSimulator
                     IReadOnlyList<DropResult> results = dropped.Count == 0
                         ? Array.Empty<DropResult>()
                         : dropped.Select(itemId => new DropResult(itemId, items(itemId).Name, 1, Discarded: false)).ToList();
-                    events.Add(new RewardEvent(fightEnd, experience, money, jobExperience, results));
+                    events.Add(new RewardEvent(fightEnd, experience, money, results));
                 }
 
                 droppedItemIds.AddRange(dropped);
@@ -227,9 +228,10 @@ public static class AdventureSimulator
 
                 experienceTotal += experience;
                 moneyTotal += money;
-                jobExperienceTotal += jobExperience;
                 character = character with { Experience = character.Experience + experience, Money = character.Money + money };
-                var levelUp = LevelUp.Apply(character, job, random, fightEnd);
+                // 升級給的熟練度乘這一場開打時刻的 JobExperience 倍率，逐級封頂（規格 elixir-buffs）
+                var levelUp = LevelUp.Apply(character, job, random, fightEnd, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightStartsAt, lodgings));
+                proficiency += levelUp.Proficiency;
                 character = levelUp.Character;
                 levelsGained += levelUp.Events.Count;
                 if (keepEvents)
@@ -257,9 +259,9 @@ public static class AdventureSimulator
             }
         }
 
-        var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, jobExperienceTotal, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes,
+        var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, proficiency - startingProficiency, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes,
             Rests: rests, RestCost: restCost, RestPenalties: restPenalties);
-        IReadOnlyList<JobGain> jobGains = jobExperienceTotal > 0 ? [new JobGain(job.Id, jobExperienceTotal, jobExperienceTotal)] : [];
+        IReadOnlyList<JobGain> jobGains = proficiency > startingProficiency ? [new JobGain(job.Id, proficiency - startingProficiency)] : [];
         return new AdventureRun(
             events, summary, character, jobGains, cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured)
         {

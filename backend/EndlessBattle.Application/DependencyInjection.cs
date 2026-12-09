@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<JobService>();
         services.AddScoped<PublicJobService>();
         services.AddScoped<WorldService>();
+        services.AddScoped<LevelUpProficiencyService>();
         services.AddScoped<InventoryService>();
         services.AddScoped<ShopService>();
         services.AddScoped<ForgeService>();

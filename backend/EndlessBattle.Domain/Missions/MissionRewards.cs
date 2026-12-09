@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Adventure;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Items;
@@ -17,7 +18,11 @@ public sealed record MissionRewardOutcome(
     IReadOnlyList<InventoryEntry> UpdatedEntries,
     LearnedSkill? GrantedSkill,
     IReadOnlyList<string> Reasons,
-    CapturedPet? NewPet = null);
+    CapturedPet? NewPet = null)
+{
+    // 獎勵經驗造成的升級，依序；沒升級是空清單
+    public IReadOnlyList<LevelUpEvent> LevelUps { get; init; } = [];
+}
 
 public static class MissionRewards
 {
@@ -33,8 +38,11 @@ public static class MissionRewards
         IReadOnlyList<LearnedSkill> learned,
         int petCountAfterDelivery,
         DateTimeOffset now,
-        IRandomSource random)
+        IRandomSource random,
+        long proficiency = 0,
+        double jobExperienceMultiplier = 1)
     {
+        // proficiency：現職目前的熟練度；jobExperienceMultiplier：請求當下的 JobExperience 倍率
         var reward = objective.Reward;
         var placed = DropApplier.Apply(bagAfterDelivery, reward.Items, items, character.BagExpansions);
         var reasons = new List<string>();
@@ -55,7 +63,7 @@ public static class MissionRewards
 
         var rewarded = character with { Experience = character.Experience + objective.Experience, Money = character.Money + reward.Money };
         // 獎勵不是戰鬥中取得，升級事件的時間點沒有意義
-        var levelUp = LevelUp.Apply(rewarded, job, random, atSeconds: 0);
+        var levelUp = LevelUp.Apply(rewarded, job, random, atSeconds: 0, proficiency, jobExperienceMultiplier);
         var newPet = reward.Pet is { } pet ? PetCapture.NewPet(monsters(pet.MonsterId), pet.Level, now, random) : null;
         return new MissionRewardOutcome(
             levelUp.Character,
@@ -66,6 +74,6 @@ public static class MissionRewards
                 ? new LearnedSkill(skill.SkillId, skill.Level)
                 : null,
             [],
-            newPet);
+            newPet) { LevelUps = levelUp.Events };
     }
 }

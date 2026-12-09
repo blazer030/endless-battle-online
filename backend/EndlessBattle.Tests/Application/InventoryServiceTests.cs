@@ -1,3 +1,4 @@
+using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Inventory;
@@ -42,7 +43,8 @@ public class InventoryServiceTests
             new InMemoryMissionRepository(), pets, new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), buffs,
             new InMemoryLodgingRepository(), Content, clock, random, unitOfWork);
         service = new InventoryService(
-            characters, inventory, equipment, pets, proficiency, buffs, Content, clock, random, unitOfWork, adventure);
+            characters, inventory, equipment, pets, proficiency, buffs, Content, clock, random, unitOfWork, adventure,
+            new LevelUpProficiencyService(proficiency, buffs, new InMemoryLodgingRepository(), Content));
     }
 
     private static readonly DateTimeOffset Now = new(2026, 10, 22, 3, 0, 0, TimeSpan.Zero);

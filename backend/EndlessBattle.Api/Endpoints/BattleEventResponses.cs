@@ -73,7 +73,6 @@ public abstract record BattleEventResponse(double AtSeconds)
             reward.AtSeconds,
             reward.Experience,
             reward.Money,
-            reward.JobExperience,
             reward.Drops.Select(drop => new DropResponse(drop.ItemId, drop.Name, drop.Quantity, drop.Discarded)).ToList()),
         LevelUpEvent levelUp => new LevelUpEventResponse(
             levelUp.AtSeconds,
@@ -168,7 +167,7 @@ public sealed record DefeatEventResponse(double AtSeconds, CombatSide Loser) : B
 public sealed record TimeoutEventResponse(double AtSeconds, int Rounds, int DamageDealt) : BattleEventResponse(AtSeconds);
 
 // Drops 依擲骰順序；Discarded 表示背包該分類已滿而被丟棄
-public sealed record RewardEventResponse(double AtSeconds, long Experience, long Money, long JobExperience, IReadOnlyList<DropResponse> Drops)
+public sealed record RewardEventResponse(double AtSeconds, long Experience, long Money, IReadOnlyList<DropResponse> Drops)
     : BattleEventResponse(AtSeconds);
 
 public sealed record DropResponse(string ItemId, string Name, int Quantity, bool Discarded);

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Application.Characters;
+using EndlessBattle.Application.Items;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Infrastructure.Persistence;
@@ -116,6 +117,37 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(0, settled.GetProperty("summary").GetProperty("fights").GetInt32());
         Assert.Equal(0, settled.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+    }
+
+    // 規格 job-proficiency-levels「sources of a level-up」：經驗 600 的新戰士用 500 經驗膠囊升一級 → 戰士熟練度 400 寫進資料庫；
+    // 規格 elixir-buffs「A level-up from an experience capsule」：熟練密藥 ×1.5 生效時 → 600
+    [Theory]
+    [InlineData(false, 400)]
+    [InlineData(true, 600)]
+    public async Task Use_CapsuleLevelUpAddsProficiency(bool elixir, long expected)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var capsule = await GiveAsync(characterId, "test-exp-capsule");
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Exp, 600), CancellationToken);
+        }
+
+        if (elixir)
+        {
+            using var scope = factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<IBuffRepository>().SaveAsync(
+                characterId, new CharacterBuff(BuffKind.JobExperience, 1.5, factory.Clock.UtcNow.AddMinutes(-1), factory.Clock.UtcNow.AddHours(1)), CancellationToken);
+        }
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = capsule }, CancellationToken));
+
+        Assert.Equal(1, result.GetProperty("levelsGained").GetInt32());
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        var warrior = me.GetProperty("jobProficiency").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "warrior");
+        Assert.Equal(expected, warrior.GetProperty("proficiency").GetInt64());
     }
 
     // 規格 item-use「A use that grants nothing」

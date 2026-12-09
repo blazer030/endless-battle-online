@@ -167,4 +167,20 @@ public class MissionRewardsTests
         Assert.Null(Apply(Hero, Objective(level: 1, money: 0), petCount: PetRules.MaxPets).NewPet);
         Assert.Empty(Apply(Hero, Objective(level: 1, money: 0), petCount: PetRules.MaxPets).Reasons);
     }
+
+    // 規格 job-proficiency-levels「sources of a level-up」：任務經驗造成的升級給現職 400（900 + 190 > 1000 升一級）；
+    // 規格 elixir-buffs：倍率用請求當下，×1.5 → 600
+    [Theory]
+    [InlineData(1.0, 400)]
+    [InlineData(1.5, 600)]
+    public void 任務經驗升級加熟練度(double multiplier, long added)
+    {
+        var costed = Warrior with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
+
+        var outcome = MissionRewards.Apply(
+            Hero with { Experience = 900 }, costed, Objective(level: 1, money: 0), [], id => Items[id], _ => Wolf, [], 0, Now, new SeededRandom(1),
+            proficiency: 1000, jobExperienceMultiplier: multiplier);
+
+        Assert.Equal([added], outcome.LevelUps.Select(levelUp => levelUp.Proficiency));
+    }
 }

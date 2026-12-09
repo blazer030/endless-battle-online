@@ -370,11 +370,12 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.All(EventsOfType(body, "attack"), attack => Assert.True(attack.TryGetProperty("targetHealthPointsAfter", out _)));
         var reward = EventsOfType(body, "reward")[0];
         Assert.True(reward.TryGetProperty("experience", out _));
-        Assert.True(reward.TryGetProperty("jobExperience", out _));
+        Assert.False(reward.TryGetProperty("jobExperience", out _));
         Assert.True(EventsOfType(body, "rest")[0].TryGetProperty("experiencePenalty", out _));
         var summary = body.GetProperty("summary");
         Assert.True(summary.TryGetProperty("experience", out _));
-        Assert.True(summary.TryGetProperty("jobExperience", out _));
+        Assert.True(summary.TryGetProperty("proficiency", out _));
+        Assert.False(summary.TryGetProperty("jobExperience", out _));
         var abbreviated = new[] { "monsterHp", "playerHp", "playerSp", "targetHpAfter", "exp", "jobExp", "expPenalty" };
         Assert.All(
             body.GetProperty("events").EnumerateArray().Append(summary),
@@ -523,59 +524,49 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Contains(minuteLater.GetProperty("events").EnumerateArray(), battleEvent => battleEvent.GetProperty("type").GetString() is "encounter" or "rest");
     }
 
-    [Fact]
-    public async Task Advance_RecordsJobProficiency()
+    // 規格 job-proficiency-levels「One level in a battle」：經驗差 1 就升級，第一場勝場升一級；60 秒內的經驗不夠升第二級。
+    // 現職戰士加 400，摘要的熟練度也是 400
+    [Theory]
+    [InlineData(0, 400, 400)]
+    // 「Proficiency points stop at the total of the five costs」：49,990 只加到 50,000
+    [InlineData(49_990, 10, 50_000)]
+    // 「Nothing is added at the total」：已經 50,000 時升級加 0
+    [InlineData(50_000, 0, 50_000)]
+    public async Task Advance_LevelUpAddsProficiencyUpToTheTotal(long before, long added, long after)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
+        if (before > 0)
+        {
+            await AddWarriorProficiencyAsync(factory, client, before, 0);
+        }
+
+        await UpdateCharacterAsync(factory, client, character => character with { Experience = character.NextLevelExperience });
         factory.Clock.Advance(TimeSpan.FromSeconds(60));
 
         var body = await AdvanceAsync(client);
 
-        var jobExperience = body.GetProperty("summary").GetProperty("jobExperience").GetInt64();
-        Assert.True(jobExperience > 0);
-        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        var proficiency = me.GetProperty("jobProficiency").EnumerateArray().Single();
-        Assert.Equal("warrior", proficiency.GetProperty("jobId").GetString());
-        Assert.Equal(jobExperience, proficiency.GetProperty("proficiency").GetInt64());
-        Assert.Equal(jobExperience, proficiency.GetProperty("skillPoints").GetInt64());
+        Assert.Equal(1, body.GetProperty("summary").GetProperty("levelsGained").GetInt32());
+        Assert.Equal(added, body.GetProperty("summary").GetProperty("proficiency").GetInt64());
+        Assert.Equal(after, (await WarriorProficiencyAsync(client)).GetProperty("proficiency").GetInt64());
     }
 
-    // 規格 job-proficiency-levels「Proficiency points stop at the total of the five costs」：
-    // 熟練度 49,990、技能點 100，拿到超過 10 的職業經驗 → 熟練度停在 50,000，技能點全部加上
+    // 規格 job-proficiency-levels「A battle without a level-up」：60 秒的勝場都沒升級 → 熟練度不變
     [Fact]
-    public async Task Advance_ProficiencyStopsAtTheTotal()
+    public async Task Advance_BattlesWithoutALevelUpAddNoProficiency()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await AddWarriorProficiencyAsync(factory, client, 49_990, 100);
+        await AddWarriorProficiencyAsync(factory, client, 1_000, 0);
+        await UpdateCharacterAsync(factory, client, character => character with { NextLevelExperience = 1_000_000_000 });
         factory.Clock.Advance(TimeSpan.FromSeconds(60));
 
         var body = await AdvanceAsync(client);
 
-        var jobExperience = body.GetProperty("summary").GetProperty("jobExperience").GetInt64();
-        Assert.True(jobExperience > 10, $"{jobExperience}");
-        var proficiency = await WarriorProficiencyAsync(client);
-        Assert.Equal(50_000, proficiency.GetProperty("proficiency").GetInt64());
-        Assert.Equal(100 + jobExperience, proficiency.GetProperty("skillPoints").GetInt64());
-    }
-
-    // 已經在 50,000：熟練度不再增加，技能點照加
-    [Fact]
-    public async Task Advance_NoProficiencyAtTheTotal()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await CreateClientWithCharacterAsync(factory);
-        await AddWarriorProficiencyAsync(factory, client, 50_000, 100);
-        factory.Clock.Advance(TimeSpan.FromSeconds(60));
-
-        var body = await AdvanceAsync(client);
-
-        var jobExperience = body.GetProperty("summary").GetProperty("jobExperience").GetInt64();
-        Assert.True(jobExperience > 0);
-        var proficiency = await WarriorProficiencyAsync(client);
-        Assert.Equal(50_000, proficiency.GetProperty("proficiency").GetInt64());
-        Assert.Equal(100 + jobExperience, proficiency.GetProperty("skillPoints").GetInt64());
+        Assert.True(body.GetProperty("summary").GetProperty("wins").GetInt32() > 0);
+        Assert.Equal(0, body.GetProperty("summary").GetProperty("levelsGained").GetInt32());
+        Assert.Equal(0, body.GetProperty("summary").GetProperty("proficiency").GetInt64());
+        Assert.Equal(1_000, (await WarriorProficiencyAsync(client)).GetProperty("proficiency").GetInt64());
     }
 
     private static async Task AddWarriorProficiencyAsync(EndlessBattleApiFactory factory, HttpClient client, long proficiency, long skillPoints)

@@ -78,7 +78,7 @@ public sealed record EscapeEvent(double AtSeconds) : BattleEvent(AtSeconds);
 public sealed record TimeoutEvent(double AtSeconds, int Rounds, int DamageDealt) : BattleEvent(AtSeconds);
 
 // Drops 依擲骰順序；Discarded 表示背包該分類已滿而被丟棄
-public sealed record RewardEvent(double AtSeconds, long Experience, long Money, long JobExperience, IReadOnlyList<DropResult>? Drops = null) : BattleEvent(AtSeconds)
+public sealed record RewardEvent(double AtSeconds, long Experience, long Money, IReadOnlyList<DropResult>? Drops = null) : BattleEvent(AtSeconds)
 {
     public IReadOnlyList<DropResult> Drops { get; init; } = Drops ?? [];
 }
@@ -86,7 +86,8 @@ public sealed record RewardEvent(double AtSeconds, long Experience, long Money, 
 public sealed record DropResult(string ItemId, string Name, int Quantity, bool Discarded);
 
 // MaxHealthPointsGrowth、MaxManaPointsGrowth：這一級加到基礎 HP、SP 上限的量
-public sealed record LevelUpEvent(double AtSeconds, int NewLevel, BaseStats Growth, int MaxHealthPointsGrowth, int MaxManaPointsGrowth) : BattleEvent(AtSeconds);
+// Proficiency：這一級實際加到現職的熟練度（乘過 JobExperience 倍率、封頂後；練滿時是 0）
+public sealed record LevelUpEvent(double AtSeconds, int NewLevel, BaseStats Growth, int MaxHealthPointsGrowth, int MaxManaPointsGrowth, long Proficiency) : BattleEvent(AtSeconds);
 
 public sealed record RestEvent(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds, bool Defeated) : BattleEvent(AtSeconds);
 

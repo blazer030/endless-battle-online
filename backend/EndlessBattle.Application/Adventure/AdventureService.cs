@@ -97,13 +97,15 @@ public sealed class AdventureService(
         var characterBuffs = await buffs.ListAsync(character.Id, cancellationToken);
         var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, from, cancellationToken), content.Inn);
         var random = randomFactory.Create();
+        var jobProficiency = startingProficiency.FirstOrDefault(entry => entry.JobId == job.Id)?.Proficiency ?? 0;
 
         // 傭兵的時間軸先結算，角色從傭兵帶回的經驗、等級與任務進度接著冒險；沒有出擊中的傭兵時不擲任何骰。
         // 內容裡已經沒有這位傭兵或這個地區時不結算
         var mercenaryRun = contract is { Fighting: true, PlaceId: { } placeId }
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
-                ? MercenarySimulator.Run(character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random)
+                ? MercenarySimulator.Run(
+                    character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, characterBuffs, lodging)
                 : null;
         var run = AdventureSimulator.Run(
             mercenaryRun?.Character ?? character,
@@ -121,7 +123,9 @@ public sealed class AdventureService(
             mercenaryRun?.Missions ?? tracked,
             new AdventureCompanions(carriedPet, ownedPets.Count, supplySlot.Capture),
             characterBuffs,
-            lodging);
+            lodging,
+            // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
+            jobProficiency + (mercenaryRun?.Proficiency ?? 0));
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰
@@ -140,14 +144,14 @@ public sealed class AdventureService(
                 cancellationToken);
 
             // 角色以版本檢查寫入成功後才記熟練度，衝突的推進不會重複累加。
-            // 熟練度加到五級門檻的合計為止（已在角色列鎖內讀現值），技能點照加
-            var gains = MergeJobGains(job.Id, mercenaryRun?.JobExperience ?? 0, run.JobGains);
+            // 模擬時已逐級封頂；寫入時用列鎖內讀到的現值再封一次當保險
+            var gains = MergeJobGains(job.Id, mercenaryRun?.Proficiency ?? 0, run.JobGains);
             var current = gains.Count == 0 ? [] : await proficiencies.ListAsync(updated.Id, cancellationToken);
             foreach (var gain in gains)
             {
                 var points = current.FirstOrDefault(entry => entry.JobId == gain.JobId)?.Proficiency ?? 0;
                 var proficiencyGain = ProficiencyLevel.Gain(points, gain.Proficiency, content.GetJob(gain.JobId).ProficiencyLevelCosts);
-                await proficiencies.AddAsync(updated.Id, gain.JobId, proficiencyGain, gain.SkillPoints, cancellationToken);
+                await proficiencies.AddAsync(updated.Id, gain.JobId, proficiencyGain, 0, cancellationToken);
             }
 
             // 任務進度同樣在角色寫入成功後；推進期間被放棄（刪除）的任務因角色版本已變而 409，不會寫回
@@ -168,22 +172,22 @@ public sealed class AdventureService(
             }
 
             var report = await StoreMercenaryAsync(updated.Id, contract, mercenaryRun, cancellationToken);
-            return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted }, run.EventsCoverAll, updated,
+            // 摘要的熟練度含傭兵戰鬥造成的升級（規格 adventure-catch-up）
+            return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted, Proficiency = run.Summary.Proficiency + (mercenaryRun?.Proficiency ?? 0) }, run.EventsCoverAll, updated,
                 await proficiencies.ListAsync(updated.Id, cancellationToken), bonus, new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions), CapturedByMonster(run.Captured)), report, pass?.ExpiresAt);
         }, cancellationToken);
     }
 
     // 兩條時間軸都是同一個職業，熟練度合併成一筆寫入
-    private static IReadOnlyList<JobGain> MergeJobGains(string jobId, long mercenaryJobExperience, IReadOnlyList<JobGain> adventure)
+    private static IReadOnlyList<JobGain> MergeJobGains(string jobId, long mercenaryProficiency, IReadOnlyList<JobGain> adventure)
     {
-        if (mercenaryJobExperience == 0)
+        if (mercenaryProficiency == 0)
         {
             return adventure;
         }
 
-        var proficiency = mercenaryJobExperience + adventure.Sum(gain => gain.Proficiency);
-        var skillPoints = mercenaryJobExperience + adventure.Sum(gain => gain.SkillPoints);
-        return [new JobGain(jobId, proficiency, skillPoints)];
+        var proficiency = mercenaryProficiency + adventure.Sum(gain => gain.Proficiency);
+        return [new JobGain(jobId, proficiency)];
     }
 
     // 合約在所有寫入之後；次數用完就刪除。下一場還沒到（合約沒變）時不寫也不回報

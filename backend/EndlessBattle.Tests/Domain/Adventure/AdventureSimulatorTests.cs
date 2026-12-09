@@ -78,7 +78,7 @@ public class AdventureSimulatorTests
 
     // 擊殺 dummy（Lv5、at 10、mat 0、hp 100、jobExp 12）、玩家 Lv1：
     // 經驗 base 5 → rand(5, 10) = 5；×1.3 = 6.5；5 × 6.5 × 5 × 1 × 0.18 = 29.25；Lv ≤ 15 ×2.5 = 73.125；×2 = 146.25 → 146
-    // 金錢 rand(5/2.5, 5) = 2 × rand(10/5, 100/10×0.4) = 2 → 2 × 2 × 0.4 = 1.6 → 2；熟練度 ⌊12⌋ = 12
+    // 金錢 rand(5/2.5, 5) = 2 × rand(10/5, 100/10×0.4) = 2 → 2 × 2 × 0.4 = 1.6 → 2；戰士沒有熟練度門檻，升級不給熟練度
     [Fact]
     public void Adventure_AppliesLevelUpsAndJobGains()
     {
@@ -86,15 +86,15 @@ public class AdventureSimulatorTests
 
         // 999 + 146 = 1145 > 1000 → Lv2，剩 145，下一級 6·4 + 1080·2 = 2184；成長各取下限 (2,0,1,1,1,0,0)、HP +40、SP +2
         var growth = new BaseStats(2, 0, 1, 0);
-        Assert.Equal(new RewardEvent(1.0, Experience: 146, Money: 2, JobExperience: 12), run.Events.OfType<RewardEvent>().Single());
-        Assert.Equal(new LevelUpEvent(1.0, NewLevel: 2, growth, MaxHealthPointsGrowth: 40, MaxManaPointsGrowth: 2), run.Events.OfType<LevelUpEvent>().Single());
+        Assert.Equal(new RewardEvent(1.0, Experience: 146, Money: 2), run.Events.OfType<RewardEvent>().Single());
+        Assert.Equal(new LevelUpEvent(1.0, NewLevel: 2, growth, MaxHealthPointsGrowth: 40, MaxManaPointsGrowth: 2, Proficiency: 0), run.Events.OfType<LevelUpEvent>().Single());
         Assert.Equal(2, run.Character.Level);
         Assert.Equal(145, run.Character.Experience);
         Assert.Equal(2184, run.Character.NextLevelExperience);
         Assert.Equal(2002, run.Character.Money);
         Assert.Equal(new BaseStats(14, 12, 13, 10), run.Character.Base);
-        Assert.Equal(new AdvanceSummary(Fights: 1, Wins: 1, Losses: 0, Timeouts: 0, Experience: 146, Money: 2, JobExperience: 12, LevelsGained: 1, SkillsCast: 0), run.Summary);
-        Assert.Equal([new JobGain("warrior", 12, 12)], run.JobGains);
+        Assert.Equal(new AdvanceSummary(Fights: 1, Wins: 1, Losses: 0, Timeouts: 0, Experience: 146, Money: 2, Proficiency: 0, LevelsGained: 1, SkillsCast: 0), run.Summary);
+        Assert.Empty(run.JobGains);
         Assert.True(run.EventsCoverAll);
     }
 
@@ -223,7 +223,7 @@ public class AdventureSimulatorTests
         Assert.Equal(new DefeatEvent(1.5, CombatSide.Player), run.Events.OfType<DefeatEvent>().Single());
         Assert.Empty(run.Events.OfType<RewardEvent>());
         Assert.Equal(350, run.Character.HealthPoints);
-        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 1, Timeouts: 0, Experience: 0, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0, Rests: 1), run.Summary);
+        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 1, Timeouts: 0, Experience: 0, Money: 0, Proficiency: 0, LevelsGained: 0, SkillsCast: 0, Rests: 1), run.Summary);
         Assert.Empty(run.JobGains);
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
@@ -242,7 +242,7 @@ public class AdventureSimulatorTests
         Assert.Empty(run.Events.OfType<RewardEvent>());
         Assert.Empty(run.Events.OfType<DefeatEvent>());
         Assert.Equal(
-            new AdvanceSummary(1, Wins: 0, Losses: 1, Timeouts: 0, Experience: 0, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0, Escapes: 1),
+            new AdvanceSummary(1, Wins: 0, Losses: 1, Timeouts: 0, Experience: 0, Money: 0, Proficiency: 0, LevelsGained: 0, SkillsCast: 0, Escapes: 1),
             run.Summary);
         Assert.True(run.Character.HealthPoints > 0);
         Assert.Empty(run.JobGains);
@@ -268,14 +268,14 @@ public class AdventureSimulatorTests
     }
 
     // 468 秒內每場 1.5 + 5 = 6.5 秒，在 0、6.5、…、461.5 開打共 72 場，
-    // 每場都全額 146／2／12，相鄰兩場的開打一直差 6.5 秒。NextExp 設得很大，避免升級改變獎勵（手算見 Adventure_AppliesLevelUpsAndJobGains 上方）
+    // 每場都全額 146／2，相鄰兩場的開打一直差 6.5 秒。NextExp 設得很大，避免升級改變獎勵（手算見 Adventure_AppliesLevelUpsAndJobGains 上方）
     [Fact]
     public void Adventure_EveryFightPaysFullAtNormalInterval()
     {
         var run = Run(Hero() with { NextLevelExperience = 1_000_000 }, seconds: 468);
 
         Assert.Equal(72, run.Summary.Fights);
-        Assert.Equal((Experience: 72 * 146L, Money: 72 * 2L, JobExperience: 72 * 12L), (run.Summary.Experience, run.Summary.Money, run.Summary.JobExperience));
+        Assert.Equal((Experience: 72 * 146L, Money: 72 * 2L), (run.Summary.Experience, run.Summary.Money));
         var encounters = run.Events.OfType<EncounterEvent>().ToList();
         Assert.All(encounters.Zip(encounters.Skip(1)), pair => Assert.Equal(6.5, pair.Second.AtSeconds - pair.First.AtSeconds, 9));
         Assert.Equal(468, run.ConsumedSeconds, 6);
@@ -292,9 +292,9 @@ public class AdventureSimulatorTests
         var run = Run(Holdout(), seconds: 1, skills: [], equipment: Fortress, monsters: rock);
 
         Assert.Equal(new TimeoutEvent(41, 40, 40), run.Events.OfType<TimeoutEvent>().Single());
-        Assert.Equal(new RewardEvent(41, Experience: 43, Money: 0, JobExperience: 0), run.Events.OfType<RewardEvent>().Single());
+        Assert.Equal(new RewardEvent(41, Experience: 43, Money: 0), run.Events.OfType<RewardEvent>().Single());
         Assert.Equal(43, RewardFormulas.Experience(rock, 27, playerLevel: 1, killed: false, new ScriptedRandom(0.0), levelOverride: 3));
-        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 0, Timeouts: 1, Experience: 43, Money: 0, JobExperience: 0, LevelsGained: 0, SkillsCast: 0, Rests: 1), run.Summary);
+        Assert.Equal(new AdvanceSummary(1, Wins: 0, Losses: 0, Timeouts: 1, Experience: 43, Money: 0, Proficiency: 0, LevelsGained: 0, SkillsCast: 0, Rests: 1), run.Summary);
         Assert.Equal(20, run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter);
         Assert.Empty(run.JobGains);
         // HP 20 低於門檻 52.5：住宿從戰鬥結束那一刻開始、等 10 秒，不加場間的 5 秒
@@ -1143,9 +1143,9 @@ public class AdventureSimulatorTests
             lodgings: lodging is null ? null : [lodging]);
 
     // 每個勝場的（開打秒數, 經驗, 金錢, 熟練度）；事件裡 RewardEvent 接在它那一場的 EncounterEvent 之後
-    private static List<(double Start, long Exp, long Money, long JobExp)> RewardsByFightStart(AdventureRun run)
+    private static List<(double Start, long Exp, long Money)> RewardsByFightStart(AdventureRun run)
     {
-        var rewards = new List<(double, long, long, long)>();
+        var rewards = new List<(double, long, long)>();
         var start = 0.0;
         foreach (var battleEvent in run.Events)
         {
@@ -1155,7 +1155,7 @@ public class AdventureSimulatorTests
             }
             else if (battleEvent is RewardEvent reward)
             {
-                rewards.Add((start, reward.Experience, reward.Money, reward.JobExperience));
+                rewards.Add((start, reward.Experience, reward.Money));
             }
         }
 
@@ -1180,11 +1180,11 @@ public class AdventureSimulatorTests
         {
             Assert.Equal(pair.First.Start, pair.Second.Start);
             Assert.Equal(pair.First.Start < 40 ? DerivedStats.RoundLikePhp(pair.First.Exp * 1.5) : pair.First.Exp, pair.Second.Exp);
-            Assert.Equal((pair.First.Money, pair.First.JobExp), (pair.Second.Money, pair.Second.JobExp));
+            Assert.Equal(pair.First.Money, pair.Second.Money);
         });
     }
 
-    // 經驗與熟練密藥全程生效：勝場經驗 146 → 219、熟練度 12 → 18，金錢 2 不變；
+    // 經驗與熟練密藥全程生效：勝場經驗 146 → 219，金錢 2 不變（熟練密藥只乘升級給的熟練度）；
     // 超限的部分經驗 43 不受經驗密藥影響（手算見 Adventure_TimeoutGivesPartialExpOnly）
     [Fact]
     public void Adventure_ElixirDoesNotChangeMoneyOrTimeoutExp()
@@ -1198,9 +1198,8 @@ public class AdventureSimulatorTests
         var win = RunWithBuffs(Hero(), seconds: 1, buffs, new ScriptedRandom(0.0));
         var timeout = RunWithLodging(Holdout(), seconds: 1, buffs, lodging: null, new ScriptedRandom(0.0), Fortress, Monster("rock", hp: 60, at: 40, df: 1000));
 
-        Assert.Equal(new RewardEvent(1.0, Experience: 219, Money: 2, JobExperience: 18), win.Events.OfType<RewardEvent>().Single());
-        Assert.Equal([new JobGain("warrior", 18, 18)], win.JobGains);
-        Assert.Equal(new RewardEvent(41, Experience: 43, Money: 0, JobExperience: 0), timeout.Events.OfType<RewardEvent>().Single());
+        Assert.Equal(new RewardEvent(1.0, Experience: 219, Money: 2), win.Events.OfType<RewardEvent>().Single());
+        Assert.Equal(new RewardEvent(41, Experience: 43, Money: 0), timeout.Events.OfType<RewardEvent>().Single());
     }
 
     // 沒有密藥時（空清單或 null）擲骰序列與計畫 9 相同：事件、摘要、角色逐一相等
@@ -1233,11 +1232,11 @@ public class AdventureSimulatorTests
         {
             Assert.Equal(pair.First.Start, pair.Second.Start);
             Assert.Equal(pair.First.Start < 40 ? Buffs.Scale(pair.First.Exp, 1.1) : pair.First.Exp, pair.Second.Exp);
-            Assert.Equal((pair.First.Money, pair.First.JobExp), (pair.Second.Money, pair.Second.JobExp));
+            Assert.Equal(pair.First.Money, pair.Second.Money);
         });
     }
 
-    // 規格 inn：Stays apply by fight start time——換房後兩筆各管各的時段：40 秒前開打的吃經驗 1.1，之後的吃熟練度 1.1
+    // 規格 inn：Stays apply by fight start time——換房後兩筆各管各的時段：40 秒前開打的吃經驗 1.1，之後換成熟練度房、經驗不再加
     [Fact]
     public void Adventure_SwitchedStaysBoostByFightStart()
     {
@@ -1258,7 +1257,6 @@ public class AdventureSimulatorTests
         {
             var before = pair.First.Start < 40;
             Assert.Equal(before ? Buffs.Scale(pair.First.Exp, 1.1) : pair.First.Exp, pair.Second.Exp);
-            Assert.Equal(before ? pair.First.JobExp : Buffs.Scale(pair.First.JobExp, 1.1), pair.Second.JobExp);
         });
     }
 
@@ -1442,5 +1440,69 @@ public class AdventureSimulatorTests
         var run = Run(Hero(), seconds: 37);
 
         Assert.Equal([14.5, 21.0, 27.5, 34.0], run.Events.OfType<IntervalEvent>().Select(interval => interval.AtSeconds));
+    }
+
+    // 規格 job-proficiency-levels：戰士五級門檻合計 50,000
+    private static readonly JobDefinition CostedWarrior = Warrior with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
+
+    // 規格 elixir-buffs「An elixir that ended before the battle」：第一場在 From 開打、1 秒打完升級（Exp 999 + 146 > 1000）。
+    // 熟練密藥 ×1.5 在 From 到期（半開區間，開打時已失效）→ 400；全程生效 → 600
+    [Theory]
+    [InlineData(0, 400)]
+    [InlineData(3600, 600)]
+    public void 密藥在開打前到期的升級只給四百(int elixirSecondsAfterFrom, long added)
+    {
+        IReadOnlyList<CharacterBuff> buffs = [new(BuffKind.JobExperience, 1.5, From.AddHours(-1), From.AddSeconds(elixirSecondsAfterFrom))];
+
+        var run = AdventureSimulator.Run(
+            Hero() with { Experience = 999 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), buffs: buffs, proficiency: 1000);
+
+        Assert.Equal([added], run.Events.OfType<LevelUpEvent>().Select(levelUp => levelUp.Proficiency));
+    }
+
+    // 規格 job-proficiency-levels「A battle without a level-up」：20 場勝場（每場 6.5 秒、130 秒）都沒升級 → 沒有熟練度
+    [Fact]
+    public void 打二十場沒升級熟練度不變()
+    {
+        var run = AdventureSimulator.Run(
+            Hero() with { NextLevelExperience = 1_000_000_000 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(130), new ScriptedRandom(0.0), proficiency: 1000);
+
+        Assert.Equal(20, run.Summary.Wins);
+        Assert.Empty(run.JobGains);
+    }
+
+    // 規格 adventure-catch-up「Summary proficiency counts level-ups outside the events」：250 秒內升兩級（第 1 場升 Lv2，之後每場經驗變少），
+    // 都在最後 30 秒之前（事件裡沒有升級）；沒有加成、離合計很遠 → 摘要熟練度 800、JobGains 也是 800
+    [Fact]
+    public void 事件窗口外的升級也算進摘要的熟練度()
+    {
+        var run = AdventureSimulator.Run(
+            Hero() with { Experience = 999 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000);
+
+        Assert.Equal(2, run.Summary.LevelsGained);
+        Assert.Empty(run.Events.OfType<LevelUpEvent>());
+        Assert.Equal(800, run.Summary.Proficiency);
+        Assert.Equal([new JobGain("warrior", 800)], run.JobGains);
+    }
+
+    // 設計「一次結算裡的熟練度等級加成沿用結算開始時的值」：熟練度 0、第一場就升級（+400）跨過 Lv1 門檻 400。
+    // 職業帶不帶 Lv1 獎勵（力量 +500%），這次結算的戰鬥都一樣：加成要到下一次結算才算
+    [Fact]
+    public void 結算中途跨過熟練度等級不改這次的加成()
+    {
+        var plain = Warrior with { ProficiencyLevelCosts = [400, 400, 400, 400, 400] };
+        var rewarding = plain with
+        {
+            ProficiencyLevelBonuses = Enumerable.Repeat(new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 500), 5).ToList(),
+        };
+        AdventureRun RunAs(JobDefinition job) => AdventureSimulator.Run(
+            Hero() with { Experience = 999 }, job, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(25), new ScriptedRandom(0.0), proficiency: 0);
+
+        var withoutBonuses = RunAs(plain);
+        var withBonuses = RunAs(rewarding);
+
+        Assert.True(withoutBonuses.Summary.LevelsGained >= 1);
+        Assert.Equal(withoutBonuses.Events, withBonuses.Events);
+        Assert.Equal(withoutBonuses.Summary, withBonuses.Summary);
     }
 }

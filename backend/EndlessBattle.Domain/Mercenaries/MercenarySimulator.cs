@@ -3,6 +3,7 @@ using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
+using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Progression;
@@ -21,13 +22,14 @@ public enum MercenaryFightResult
 
 public sealed record MercenaryFight(DateTimeOffset At, string MonsterId, MercenaryFightResult Result, long Experience, long Money, IReadOnlyList<string> Drops);
 
+// Proficiency：這次傭兵戰鬥造成的升級實際加到現職的熟練度。
 // Contract 為 null：次數用完、已解除僱用。DroppedItemIds 依場次順序，尚未套用到背包；Missions 是結算後各擊殺任務的狀態
 public sealed record MercenaryRun(
     Character Character,
     int LevelsGained,
     MercenaryContract? Contract,
     IReadOnlyList<MercenaryFight> Fights,
-    long JobExperience,
+    long Proficiency,
     IReadOnlyList<string> DroppedItemIds,
     IReadOnlyList<ActiveMission> Missions);
 
@@ -50,8 +52,14 @@ public static class MercenarySimulator
         Pet? carriedPet,
         IReadOnlyList<ActiveMission> missions,
         DateTimeOffset now,
-        IRandomSource random)
+        IRandomSource random,
+        long proficiency = 0,
+        IReadOnlyList<CharacterBuff>? buffs = null,
+        IReadOnlyList<CharacterBuff>? lodgings = null)
     {
+        // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
+        buffs ??= [];
+        lodgings ??= [];
         if (contract is not { PlaceId: { } placeId, NextFightAt: { } fightAt })
         {
             throw new InvalidOperationException("傭兵不在出擊中");
@@ -63,7 +71,7 @@ public static class MercenarySimulator
         var droppedItemIds = new List<string>();
         var remaining = contract.Remaining;
         var levelsGained = 0;
-        long jobExperienceTotal = 0;
+        var startingProficiency = proficiency;
 
         // 補算最多回溯 MaxSimulatedSeconds，更早的場次跳過：推到第一個不早於該時刻的格點
         var earliest = now.AddSeconds(-AdventureSimulator.MaxSimulatedSeconds);
@@ -101,8 +109,6 @@ public static class MercenarySimulator
                     experience = MercenaryRules.Discount(
                         RewardFormulas.Experience(monster, monster.HealthPoints, character.Level, killed: true, random), definition.ExperiencePercent);
                     money = MercenaryRules.Discount(RewardFormulas.Money(monster, random), definition.MoneyPercent);
-                    // 熟練度不打折（PHP win_check）
-                    jobExperienceTotal += RewardFormulas.JobExperience(monster);
                     dropped = DropRoller.Roll(monster.Drops, random, dropFactor);
                     missions = KillCounter.Apply(missions, monster.Id, fightAt).Missions;
                     remaining--;
@@ -123,12 +129,13 @@ public static class MercenarySimulator
             fights.Add(new MercenaryFight(fightAt, monster.Id, result, experience, money, dropped));
             droppedItemIds.AddRange(dropped);
             character = character with { Experience = character.Experience + experience, Money = character.Money + money };
-            var levelUp = LevelUp.Apply(character, job, random, atSeconds: 0);
+            var levelUp = LevelUp.Apply(character, job, random, atSeconds: 0, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightAt, lodgings));
+            proficiency += levelUp.Proficiency;
             character = levelUp.Character;
             levelsGained += levelUp.Events.Count;
         }
 
         var next = remaining > 0 ? contract with { Remaining = remaining, NextFightAt = fightAt } : null;
-        return new MercenaryRun(character, levelsGained, next, fights, jobExperienceTotal, droppedItemIds, missions);
+        return new MercenaryRun(character, levelsGained, next, fights, proficiency - startingProficiency, droppedItemIds, missions);
     }
 }

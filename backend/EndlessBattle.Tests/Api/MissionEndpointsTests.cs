@@ -268,6 +268,31 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["test-double-hunt"], Ids(completion.GetProperty("board"), "completed"));
     }
 
+    // 規格 job-proficiency-levels「sources of a level-up」：經驗 900 完成 test-hunt（+190）升一級 → 戰士熟練度 400 寫進資料庫
+    [Fact]
+    public async Task Complete_LevelUpAddsProficiency()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateCharacterAsync(factory);
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+            var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+            await characters.UpdateAsync(character! with { Experience = 900 }, CancellationToken);
+        }
+
+        (await PostAsync(client, "accept", "test-hunt")).EnsureSuccessStatusCode();
+        await SetProgressAsync(factory, client, "test-hunt", 3);
+
+        var completion = await ReadAsync(await PostAsync(client, "complete", "test-hunt"));
+
+        Assert.Equal(1, completion.GetProperty("levelsGained").GetInt32());
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        var warrior = me.GetProperty("jobProficiency").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "warrior");
+        Assert.Equal(400, warrior.GetProperty("proficiency").GetInt64());
+    }
+
     [Fact]
     public async Task Missions_CompleteReturnsRewardsAndCharacter()
     {

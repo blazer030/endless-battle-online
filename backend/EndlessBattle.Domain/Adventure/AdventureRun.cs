@@ -5,7 +5,7 @@ using EndlessBattle.Domain.Pets;
 
 namespace EndlessBattle.Domain.Adventure;
 
-public sealed record AdvanceSummary(int Fights, int Wins, int Losses, int Timeouts, long Experience, long Money, long JobExperience, int LevelsGained, int SkillsCast, int Drops = 0, int PotionsUsed = 0, int MissionKills = 0, int PetsCaptured = 0, int Escapes = 0, int Rests = 0, long RestCost = 0, int RestPenalties = 0)
+public sealed record AdvanceSummary(int Fights, int Wins, int Losses, int Timeouts, long Experience, long Money, long Proficiency, int LevelsGained, int SkillsCast, int Drops = 0, int PotionsUsed = 0, int MissionKills = 0, int PetsCaptured = 0, int Escapes = 0, int Rests = 0, long RestCost = 0, int RestPenalties = 0)
 {
     public static AdvanceSummary Empty { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
@@ -13,8 +13,9 @@ public sealed record AdvanceSummary(int Fights, int Wins, int Losses, int Timeou
 // Drops 是進了背包的件數（被丟棄的不算）；模擬器不知道背包，固定為 0，由 AdventureService 依背包結果填入
 // MissionKills 是整段推進中任務進度增加的總次數（含窗口外的場次）；Escapes 是逃跑成功的場數（已計入 Losses）
 // Rests、RestCost、RestPenalties 是整段推進的自動住宿次數、收費合計、付不起而扣經驗的次數（含窗口外的住宿）
-// 熟練度與技能點的增量，由呼叫端寫入熟練度帳
-public sealed record JobGain(string JobId, long Proficiency, long SkillPoints);
+// Proficiency 是整段推進升級實際加到現職的熟練度（含窗口外的升級）
+// 熟練度的增量，由呼叫端寫入熟練度帳
+public sealed record JobGain(string JobId, long Proficiency);
 
 // Events 只含最後 CatchUpWindowSeconds 秒內開始的場次；EventsCoverAll 表示沒有任何戰鬥被略去（略去的住宿不算）。
 // DroppedItemIds 是所有勝場（含窗口外）擲到的道具，依順序，尚未套用到背包。

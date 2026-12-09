@@ -189,6 +189,31 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("thief", me.GetProperty("jobId").GetString());
     }
 
+    // 規格 job-change「A job change only changes the job」＋job-proficiency-levels「Only the current job gains」：
+    // 戰士 5,000 轉成盜賊，經驗差 1 就升級，推進 5 秒（第一場勝場升一級）→ 盜賊 400、戰士仍是 5,000
+    [Fact]
+    public async Task 轉職後升級熟練度給新職業()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await AddProficiencyAsync(factory, characterId, "warrior", 5_000);
+        (await ChangeAsync(client, "thief")).EnsureSuccessStatusCode();
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Exp, character => character.NextExp), CancellationToken);
+        }
+
+        factory.Clock.Advance(TimeSpan.FromSeconds(5));
+        var advance = await client.PostAsync("/api/adventure/advance", null, CancellationToken);
+
+        advance.EnsureSuccessStatusCode();
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal(2, me.GetProperty("level").GetInt32());
+        var points = me.GetProperty("jobProficiency").EnumerateArray().ToDictionary(job => job.GetProperty("jobId").GetString()!, job => job.GetProperty("proficiency").GetInt64());
+        Assert.Equal(new Dictionary<string, long> { ["warrior"] = 5_000, ["thief"] = 400 }, points);
+    }
+
     [Fact]
     public async Task Change_Returns400_ForSameJob()
     {

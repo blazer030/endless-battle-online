@@ -29,7 +29,8 @@ public sealed class InventoryService(
     IClock clock,
     IRandomSourceFactory randomFactory,
     IUnitOfWork unitOfWork,
-    AdventureService adventure)
+    AdventureService adventure,
+    LevelUpProficiencyService levelUpProficiency)
 {
     public async Task<InventoryView> GetAsync(long accountId, CancellationToken cancellationToken)
     {
@@ -127,6 +128,13 @@ public sealed class InventoryService(
                 usedAt = clock.UtcNow;
             }
 
+            // 經驗膠囊的升級給熟練度：用結算後的熟練度與使用時刻的倍率
+            if (item.Consumable == ConsumableKind.ExperienceCapsule)
+            {
+                var levelUps = await levelUpProficiency.ReadAsync(character, usedAt, cancellationToken);
+                context = context with { Proficiency = levelUps.Proficiency, JobExperienceMultiplier = levelUps.JobExperienceMultiplier };
+            }
+
             // 魔石寶箱在擲骰前檢查最壞情況：放不下就拒絕，不揭露結果、不扣寶箱
             if (item.Consumable == ConsumableKind.StoneBox
                 && !ConsumableUse.StoneBoxFits(context, item, InventoryRules.InCategory(state.Bag, ItemCategory.Stone, content.GetItem)))
@@ -179,6 +187,8 @@ public sealed class InventoryService(
             {
                 await proficiency.AddAsync(updated.Id, updated.JobId, 0, outcome.SkillPoints, cancellationToken);
             }
+
+            await levelUpProficiency.RecordAsync(updated, outcome.LevelUps, cancellationToken);
 
             if (outcome.Buff is { } buff)
             {

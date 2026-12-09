@@ -23,7 +23,8 @@ public sealed class MissionService(
     IGameContent content,
     IClock clock,
     IRandomSourceFactory randomFactory,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    LevelUpProficiencyService levelUpProficiency)
 {
     public async Task<MissionBoardView> GetBoardAsync(long accountId, CancellationToken cancellationToken)
     {
@@ -109,15 +110,18 @@ public sealed class MissionService(
                 throw new InputValidationException("無法完成任務", [ErrorCodes.SkillTooLow]);
             }
 
+            // 獎勵經驗造成的升級給熟練度，倍率用請求當下
+            var levelUps = await levelUpProficiency.ReadAsync(character, now, cancellationToken);
             var outcome = MissionRewards.Apply(
                 character, content.GetJob(character.JobId), objective, Delivery.After(state.Bag, delivery), content.GetItem, content.GetMonster, learned,
-                owned.Count - (deliveredPet is null ? 0 : 1), now, randomFactory.Create());
+                owned.Count - (deliveredPet is null ? 0 : 1), now, randomFactory.Create(), levelUps.Proficiency, levelUps.JobExperienceMultiplier);
             if (outcome.Reasons.Count > 0)
             {
                 throw new InputValidationException("無法完成任務", outcome.Reasons);
             }
 
             var updated = await LockAndRemoveStaleAsync(outcome.Character, records, now, cancellationToken);
+            await levelUpProficiency.RecordAsync(updated, outcome.LevelUps, cancellationToken);
             foreach (var entry in delivery.Updated)
             {
                 await inventory.UpdateQuantityAsync(character.Id, entry.Id, entry.Quantity, cancellationToken);

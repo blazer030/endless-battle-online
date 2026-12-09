@@ -113,13 +113,13 @@ public class AdventureServiceTests
 
         Assert.Equal(4, result.Events.OfType<EncounterEvent>().Count());
         Assert.All(result.Events.OfType<EncounterEvent>(), encounter => Assert.Equal("test-sprite", encounter.MonsterId));
-        Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 464, Money: 0, JobExperience: 48, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
+        Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 464, Money: 0, Proficiency: 400, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
         Assert.True(result.EventsCoverAll);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(Start.AddSeconds(26), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
         Assert.Equal(64, stored.Experience);
         Assert.Equal(result.Character, stored);
-        Assert.Equal([new JobProficiency("warrior", 48, 48)], result.JobProficiency);
+        Assert.Equal([new JobProficiency("warrior", 400, 0)], result.JobProficiency);
     }
 
     // 離開期間報告：上次結算 3600 秒前 → AwaySeconds 3600、沒有被上限截掉
@@ -284,7 +284,7 @@ public class AdventureServiceTests
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal((4, 4 * 174L, 4 * 12L), (result.Summary.Wins, result.Summary.Experience, result.Summary.JobExperience));
+        Assert.Equal((4, 4 * 174L, 0L), (result.Summary.Wins, result.Summary.Experience, result.Summary.Proficiency));
         Assert.All(result.Events.OfType<RewardEvent>(), reward => Assert.Equal(174, reward.Experience));
     }
 
@@ -636,10 +636,11 @@ public class AdventureServiceTests
         Assert.All(result.Events, battleEvent => Assert.True(battleEvent.AtSeconds >= AdventureSimulator.MaxSimulatedSeconds - AdventureSimulator.CatchUpWindowSeconds));
     }
 
+    // 經驗 999：第一場就升級、給熟練度
     [Fact]
     public async Task Advance_WritesProficiencyAfterCharacterUpdate()
     {
-        await AddCharacterAsync();
+        await AddCharacterAsync(character => character with { Experience = 999 });
         clock.Advance(TimeSpan.FromSeconds(5));
 
         await service.AdvanceAsync(AccountId, CancellationToken);
@@ -651,7 +652,7 @@ public class AdventureServiceTests
     [Fact]
     public async Task Advance_WritesNoProficiency_WhenCharacterUpdateConflicts()
     {
-        await AddCharacterAsync();
+        await AddCharacterAsync(character => character with { Experience = 999 });
         repository.FailNextUpdate = true;
         clock.Advance(TimeSpan.FromSeconds(5));
 
@@ -1008,7 +1009,7 @@ public class AdventureServiceTests
         log.Clear();
     }
 
-    // 20 秒 8 場全勝雪精：test-hunt 0/3 → 3/3；進度在角色更新與熟練度之後寫入
+    // 20 秒 8 場全勝雪精：test-hunt 0/3 → 3/3；沒升級、沒有熟練度；進度在角色更新之後寫入
     [Fact]
     public async Task Advance_PersistsMissionProgress()
     {
@@ -1019,7 +1020,7 @@ public class AdventureServiceTests
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
         Assert.Equal(3, (await missions.ListAsync(character.Id, CancellationToken)).Single().ProgressOf(0));
-        Assert.Equal(["update", "proficiency:warrior", "mission:progress:test-hunt"], log);
+        Assert.Equal(["update", "mission:progress:test-hunt"], log);
         Assert.Equal(3, result.Summary.MissionKills);
         Assert.Equal([1, 2, 3], result.Events.OfType<MissionProgressEvent>().Select(mission => mission.Progress));
     }
@@ -1147,7 +1148,7 @@ public class AdventureServiceTests
         var slots = await loggedEquipment.GetAsync(character.Id, CancellationToken);
         Assert.Equal(13, slots.SupplyQuantity);
         Assert.Equal(13, slots.Equipped[EquipmentSlot.Supply].Quantity);
-        Assert.Equal(["update", "proficiency:warrior", "add:test-supply", $"quantity:{netId}", "pet:add:1", "pet:add:2", "pet:add:3"], log);
+        Assert.Equal(["update", "add:test-supply", $"quantity:{netId}", "pet:add:1", "pet:add:2", "pet:add:3"], log);
     }
 
     // 已有 2 隻獸欄寵物：同上的 4 場只有第一場捕到（2 + 1 = 3 隻），之後照擲但不捕 → 補給欄 20 − 4 − 1 = 15
@@ -1263,8 +1264,8 @@ public class AdventureServiceTests
     }
 
     // 傭兵在 now − 300 秒出擊 → now − 200、now − 100、now 三場都打雪精（滿血第 1 回合擊倒）：
-    // 經驗 round(116 × 50%) = 58、金錢 0、熟練度 12 全額、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
-    // 接著角色自己的 20 秒 4 場。NextExp 很大以免升級。熟練度合併成一筆，合約最後寫
+    // 經驗 round(116 × 50%) = 58、金錢 0、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
+    // 接著角色自己的 20 秒 4 場。NextExp 很大以免升級，所以沒有熟練度。合約最後寫
     [Fact]
     public async Task Advance_SettlesMercenaryBeforeAdventure()
     {
@@ -1285,27 +1286,29 @@ public class AdventureServiceTests
         Assert.Equal((4, 464L, 0, 4), (result.Summary.Wins, result.Summary.Experience, result.Summary.MissionKills, result.Summary.Drops));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(174 + 464, stored!.Experience);
-        Assert.Equal([new JobProficiency("warrior", 36 + 48, 36 + 48)], result.JobProficiency);
+        Assert.Empty(result.JobProficiency);
         Assert.Equal(3, (await missions.ListAsync(character.Id, CancellationToken)).Single().ProgressOf(0));
         Assert.Equal(7, (await inventory.ListAsync(character.Id, CancellationToken)).Where(entry => entry.ItemId == "test-supply").Sum(entry => entry.Quantity));
         Assert.Equal(contract with { Remaining = 7, NextFightAt = now.AddSeconds(100) }, await mercenaries.FindAsync(character.Id, CancellationToken));
-        Assert.Equal(["update", "proficiency:warrior", "mission:progress:test-hunt", "mercenary:update"], log);
+        Assert.Equal(["update", "mission:progress:test-hunt", "mercenary:update"], log);
     }
 
-    // 規格 job-proficiency-levels：傭兵合併進來的熟練度一樣封頂在 50,000，技能點照加。
-    // 過 1 秒：冒險 1 場、傭兵 3 場，各 12 點共 48 → 熟練度只加到 50,000，技能點照加 48
+    // 規格 job-proficiency-levels「Proficiency points stop at the total of the five costs」＋設計「同一次結算先跑傭兵」：
+    // 熟練度 49,500。傭兵只剩 1 場（經驗 58，999 → 升 Lv2）加 400 → 49,900；冒險 600 秒再升一級只能加 100 → 50,000。
+    // 冒險從 49,900 開始算，摘要的熟練度＝400 + 100
     [Fact]
-    public async Task Advance_MercenaryProficiencyStopsAtTheCap()
+    public async Task 傭兵與冒險同次結算合計封頂()
     {
-        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
-        await proficiencies.AddAsync(character.Id, "warrior", 49_990, 100, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(1));
-        await DeployMercenaryAsync(character, remaining: 10, clock.UtcNow.AddSeconds(-200));
+        var character = await AddCharacterAsync(character => character with { Experience = 999 });
+        await proficiencies.AddAsync(character.Id, "warrior", 49_500, 0, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(600));
+        await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow.AddSeconds(-100));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal((1, 3), (result.Summary.Fights, result.Mercenary!.Fights.Count));
-        Assert.Equal([new JobProficiency("warrior", 50_000, 148)], await proficiencies.ListAsync(character.Id, CancellationToken));
+        Assert.Equal((1, 1), (result.Mercenary!.LevelsGained, result.Summary.LevelsGained));
+        Assert.Equal(500, result.Summary.Proficiency);
+        Assert.Equal([new JobProficiency("warrior", 50_000, 0)], await proficiencies.ListAsync(character.Id, CancellationToken));
     }
 
     // 背包與其他 repository 共用 log：傭兵與冒險的掉落寫進背包之後，最後才寫合約
@@ -1564,9 +1567,9 @@ public class AdventureServiceTests
 
         Assert.Equal(10, offline.Summary.Fights);
         Assert.Equal(
-            (offline.Summary.Fights, offline.Summary.Wins, offline.Summary.Experience, offline.Summary.JobExperience),
+            (offline.Summary.Fights, offline.Summary.Wins, offline.Summary.Experience, offline.Summary.Proficiency),
             (advances.Sum(advance => advance.Summary.Fights), advances.Sum(advance => advance.Summary.Wins),
-                advances.Sum(advance => advance.Summary.Experience), advances.Sum(advance => advance.Summary.JobExperience)));
+                advances.Sum(advance => advance.Summary.Experience), advances.Sum(advance => advance.Summary.Proficiency)));
         var settled = await repository.FindByAccountAsync(AccountId, CancellationToken);
         var polled = await polling.repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((settled!.LastSettledAt, settled.Experience), (polled!.LastSettledAt, polled.Experience));

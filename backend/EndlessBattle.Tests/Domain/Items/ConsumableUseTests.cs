@@ -264,4 +264,19 @@ public class ConsumableUseTests
     {
         Assert.Equal(expected, ConsumableUse.SettlesFirst(kind));
     }
+
+    // 規格 job-proficiency-levels「Several levels at once」：Lv1 加 3185 → Lv2 剩 2185 > 2184 → Lv3 剩 1，兩級各 400；
+    // 規格 elixir-buffs「A level-up from an experience capsule」：加 1001 升一級、熟練密藥 ×1.5 → 600
+    [Theory]
+    [InlineData(3185, 1.0, 800)]
+    [InlineData(1001, 1.5, 600)]
+    public void 膠囊升兩級加八百(int experience, double multiplier, long added)
+    {
+        var costed = Warrior with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
+        var context = new UseContext(Hero, costed, 0, [], [], Proficiency: 0, JobExperienceMultiplier: multiplier);
+
+        var outcome = ConsumableUse.Apply(context, Usable(ConsumableKind.ExperienceCapsule, experience), Now, new ScriptedRandom(0.0));
+
+        Assert.Equal(added, outcome.LevelUps.Sum(levelUp => levelUp.Proficiency));
+    }
 }

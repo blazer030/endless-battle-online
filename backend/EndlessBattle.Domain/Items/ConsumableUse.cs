@@ -7,13 +7,19 @@ using EndlessBattle.Domain.Randomness;
 
 namespace EndlessBattle.Domain.Items;
 
-// 使用道具時需要的狀態：目前職業（升級成長）、寵物數（只有寵物蛋會看）、全部道具（寶箱的候選）、寵物蛋的物種候選
+// 使用道具時需要的狀態：目前職業（升級成長）、寵物數（只有寵物蛋會看）、全部道具（寶箱的候選）、寵物蛋的物種候選；
+// Proficiency 是現職目前的熟練度、JobExperienceMultiplier 是請求當下的 JobExperience 倍率（膠囊升級給熟練度用）
 public sealed record UseContext(
-    Character Character, JobDefinition Job, int PetCount, IReadOnlyList<ItemDefinition> AllItems, IReadOnlyList<MonsterDefinition> EggMonsters);
+    Character Character, JobDefinition Job, int PetCount, IReadOnlyList<ItemDefinition> AllItems, IReadOnlyList<MonsterDefinition> EggMonsters,
+    long Proficiency = 0, double JobExperienceMultiplier = 1);
 
 // GrantedItemIds 依抽出順序、各 1 個；Pet 放獸欄；SkillPoints 加在目前職業；Buff 以同種覆蓋寫入
 public sealed record UseOutcome(
-    Character Character, IReadOnlyList<string> GrantedItemIds, CapturedPet? Pet, long SkillPoints, int LevelsGained, CharacterBuff? Buff = null);
+    Character Character, IReadOnlyList<string> GrantedItemIds, CapturedPet? Pet, long SkillPoints, int LevelsGained, CharacterBuff? Buff = null)
+{
+    // 經驗膠囊造成的升級，依序；沒升級是空清單
+    public IReadOnlyList<LevelUpEvent> LevelUps { get; init; } = [];
+}
 
 public static class ConsumableUse
 {
@@ -106,7 +112,7 @@ public static class ConsumableUse
     // 加經驗後立刻升級
     private static UseOutcome GainExperience(UseContext context, int experience, IRandomSource random)
     {
-        var levelUp = LevelUp.Apply(context.Character with { Experience = context.Character.Experience + experience }, context.Job, random, atSeconds: 0);
-        return new UseOutcome(levelUp.Character, [], null, 0, levelUp.Events.Count);
+        var levelUp = LevelUp.Apply(context.Character with { Experience = context.Character.Experience + experience }, context.Job, random, atSeconds: 0, context.Proficiency, context.JobExperienceMultiplier);
+        return new UseOutcome(levelUp.Character, [], null, 0, levelUp.Events.Count) { LevelUps = levelUp.Events };
     }
 }
