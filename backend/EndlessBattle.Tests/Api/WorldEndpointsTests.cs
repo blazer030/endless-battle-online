@@ -18,7 +18,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
     private static async Task<HttpClient> CreateClientWithCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"世界{Random.Shared.Next(100000, 999999)}"))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("世界")))).EnsureSuccessStatusCode();
         await client.EnterAdventureAsync();
         return client;
     }

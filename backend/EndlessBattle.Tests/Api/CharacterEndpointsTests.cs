@@ -13,15 +13,12 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    // 名稱在資料庫中唯一，加上隨機後綴避免測試之間互相影響
-    private static string UniqueName(string prefix) => $"{prefix}{Random.Shared.Next(100000, 999999)}";
-
     [Fact]
     public async Task Create_ReturnsCharacterAtStartingPlace()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("墨客");
+        var name = TestNames.Unique("墨客");
 
         var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
@@ -44,7 +41,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var body = new
         {
-            name = UniqueName("全名"),
+            name = TestNames.Unique("全名"),
             sex = 1,
             element = 3,
             birth = 1,
@@ -92,7 +89,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("四項")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("四項")))).EnsureSuccessStatusCode();
 
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
 
@@ -112,7 +109,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("暴傷");
+        var name = TestNames.Unique("暴傷");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         await using (var context = database.CreateDbContext())
         {
@@ -134,7 +131,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         WarriorHitWeights.Apply(directories);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await directories.Configure(factory).CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("戰士")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("戰士")))).EnsureSuccessStatusCode();
 
         var stats = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("stats");
 
@@ -157,7 +154,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         WarriorHitWeights.Apply(directories);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await directories.Configure(factory).CreateAuthenticatedClientAsync();
-        var name = UniqueName("進位");
+        var name = TestNames.Unique("進位");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         await using (var context = database.CreateDbContext())
         {
@@ -177,7 +174,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var body = new { name = UniqueName("免配"), sex = 1, element = 4, birth = 2, jobId = "warrior" };
+        var body = new { name = TestNames.Unique("免配"), sex = 1, element = 4, birth = 2, jobId = "warrior" };
 
         var created = await client.CreateCharacterAsync(body);
 
@@ -192,7 +189,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var body = new
         {
-            name = UniqueName("舊配"),
+            name = TestNames.Unique("舊配"),
             sex = 1,
             element = 3,
             birth = 1,
@@ -216,7 +213,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var body = new
         {
-            name = UniqueName("無名"),
+            name = TestNames.Unique("無名"),
             sex = 1,
             element = 3,
             birth = 1,
@@ -236,7 +233,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("全貌");
+        var name = TestNames.Unique("全貌");
 
         var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name));
 
@@ -264,7 +261,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("存款")));
+        await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("存款")));
 
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
 
@@ -277,7 +274,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("地名")));
+        await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("地名")));
 
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
 
@@ -294,7 +291,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
 
-        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("體力")));
+        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("體力")));
 
         var body = await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Empty(body.GetProperty("jobProficiency").EnumerateArray());
@@ -312,7 +309,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var body = new Dictionary<string, object?>
         {
-            ["name"] = UniqueName("缺欄"),
+            ["name"] = TestNames.Unique("缺欄"),
             ["sex"] = 1,
             ["element"] = 3,
             ["birth"] = 1,
@@ -349,7 +346,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var body = new
         {
-            name = UniqueName("選項"),
+            name = TestNames.Unique("選項"),
             sex,
             element,
             birth,
@@ -378,9 +375,9 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody(UniqueName("初")), CancellationToken);
+        await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody(TestNames.Unique("初")), CancellationToken);
 
-        var second = await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody(UniqueName("再")), CancellationToken);
+        var second = await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody(TestNames.Unique("再")), CancellationToken);
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         Assert.Equal(["ACCOUNT_HAS_CHARACTER"], await second.ReadReasonsAsync());
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
@@ -393,7 +390,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var firstClient = await factory.CreateAuthenticatedClientAsync();
         var secondClient = await factory.CreateAuthenticatedClientAsync();
-        var name = $"Allen{Random.Shared.Next(100000, 999999)}";
+        var name = TestNames.Unique("Allen");
 
         (await firstClient.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         var duplicate = await secondClient.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name.ToUpperInvariant()));
@@ -423,7 +420,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
 
-        var response = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("轉職"), jobId: "berserker"));
+        var response = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("轉職"), jobId: "berserker"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(["JOB_NOT_FIRST_TIER"], await response.ReadReasonsAsync());
@@ -435,7 +432,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var firstClient = await factory.CreateAuthenticatedClientAsync();
         var secondClient = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("同名");
+        var name = TestNames.Unique("同名");
 
         await firstClient.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody(name), CancellationToken);
         var duplicate = await secondClient.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody(name), CancellationToken);
@@ -476,7 +473,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("劍心");
+        var name = TestNames.Unique("劍心");
 
         var response = await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody($"  {name}  "), CancellationToken);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -493,7 +490,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("熟練");
+        var name = TestNames.Unique("熟練");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         await using (var context = database.CreateDbContext())
         {
@@ -514,7 +511,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("明細");
+        var name = TestNames.Unique("明細");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         (await client.PostAsJsonAsync("/api/jobs/change", new { jobId = "sentinel" }, CancellationToken)).EnsureSuccessStatusCode();
         await using (var context = database.CreateDbContext())
@@ -579,7 +576,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         WarriorHitWeights.Apply(directories);
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await directories.Configure(factory).CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("權重")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("權重")))).EnsureSuccessStatusCode();
 
         var values = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me/stat-breakdown", CancellationToken)).GetProperty("values");
 
@@ -621,7 +618,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("設定")))).EnsureSuccessStatusCode();
 
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
 
@@ -634,7 +631,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("設定")))).EnsureSuccessStatusCode();
         var body = new
         {
             attack = 7,
@@ -657,7 +654,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("設定")))).EnsureSuccessStatusCode();
         var created = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(
             """{"potionHealthPointsPercent":15,"potionManaPointsPercent":100,"restHealthPointsPercent":15,"restManaPointsPercent":15,"escapeHealthPointsPercent":0}""",
@@ -679,7 +676,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("設定")))).EnsureSuccessStatusCode();
 
         var saved = await client.PutAsJsonAsync("/api/characters/me/settings", SettingsBody(potionHp: 42), CancellationToken);
         var refused = await client.PutAsJsonAsync("/api/characters/me/settings", SettingsBody(potionHp: 101), CancellationToken);
@@ -698,7 +695,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("設定")))).EnsureSuccessStatusCode();
         var oldClientBody = new
         {
             attack = "Magic",
@@ -720,7 +717,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(UniqueName("設定")))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("設定")))).EnsureSuccessStatusCode();
 
         var response = await client.PutAsJsonAsync("/api/characters/me/settings", SettingsBody(potionHp: 101), CancellationToken);
 
@@ -757,7 +754,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("密藥");
+        var name = TestNames.Unique("密藥");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         await client.EnterAdventureAsync();
         factory.Clock.Advance(TimeSpan.FromSeconds(15));
@@ -794,7 +791,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("舊密藥");
+        var name = TestNames.Unique("舊密藥");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         var now = factory.Clock.UtcNow;
         long characterId;
@@ -828,7 +825,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("道具密藥");
+        var name = TestNames.Unique("道具密藥");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         var now = factory.Clock.UtcNow;
         long elixir;
@@ -854,7 +851,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("無名密藥");
+        var name = TestNames.Unique("無名密藥");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         var now = factory.Clock.UtcNow;
         await using (var context = database.CreateDbContext())
@@ -875,7 +872,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = UniqueName("下架密藥");
+        var name = TestNames.Unique("下架密藥");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         var now = factory.Clock.UtcNow;
         await using (var context = database.CreateDbContext())

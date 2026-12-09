@@ -16,7 +16,7 @@ public class HonourEndpointsTests(MySqlDatabaseFixture database)
     private static async Task<HttpClient> CreateClientWithCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"勳章{Random.Shared.Next(100000, 999999)}"));
+        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("勳章")));
         created.EnsureSuccessStatusCode();
         return client;
     }

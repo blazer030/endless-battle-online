@@ -14,7 +14,7 @@ public class InnEndpointsTests(MySqlDatabaseFixture database)
     private async Task<(HttpClient Client, long CharacterId)> CreateCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = $"旅館{Random.Shared.Next(100000, 999999)}";
+        var name = TestNames.Unique("旅館");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         await using var context = database.CreateDbContext();
         var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);

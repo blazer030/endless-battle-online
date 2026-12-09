@@ -28,7 +28,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
     private async Task<(HttpClient Client, long CharacterId)> CreateCharacterAsync(WebApplicationFactory<Program> factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = $"背包{Random.Shared.Next(100000, 999999)}";
+        var name = TestNames.Unique("背包");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         await client.EnterAdventureAsync();
         await using var context = database.CreateDbContext();

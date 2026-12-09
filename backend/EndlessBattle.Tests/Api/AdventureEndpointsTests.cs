@@ -32,7 +32,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     private static async Task<HttpClient> CreateClientWithNewCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        var created = await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody($"行者{Random.Shared.Next(100000, 999999)}"), CancellationToken);
+        var created = await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody(TestNames.Unique("行者")), CancellationToken);
         created.EnsureSuccessStatusCode();
         return client;
     }
@@ -880,8 +880,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var strong = await factory.CreateAuthenticatedClientAsync();
         var weak = await factory.CreateAuthenticatedClientAsync();
-        (await strong.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"力士{Random.Shared.Next(100000, 999999)}", jobId: "warrior"))).EnsureSuccessStatusCode();
-        (await weak.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"弱士{Random.Shared.Next(100000, 999999)}", jobId: "warrior"))).EnsureSuccessStatusCode();
+        (await strong.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("力士"), jobId: "warrior"))).EnsureSuccessStatusCode();
+        (await weak.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("弱士"), jobId: "warrior"))).EnsureSuccessStatusCode();
         await UpdateCharacterAsync(factory, strong, character => character with { Base = character.Base with { Strength = 40 } });
         var strongBody = await AdvanceAsync(strong);
         var weakBody = await AdvanceAsync(weak);

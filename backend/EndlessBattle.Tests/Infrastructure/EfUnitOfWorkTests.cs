@@ -18,7 +18,7 @@ public class EfUnitOfWorkTests(MySqlDatabaseFixture database)
         await using var context = database.CreateDbContext();
         var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, CancellationToken);
         return await new CharacterRepository(context).AddAsync(
-            TestCharacters.Default(accountId, $"交易{Random.Shared.Next(100000, 999999)}", 1, 1, now), CancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("交易"), 1, 1, now), CancellationToken);
     }
 
     private async Task<IReadOnlyList<InventoryEntry>> ListInventoryAsync(long characterId)

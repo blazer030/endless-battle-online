@@ -18,7 +18,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
     private static async Task<HttpClient> CreateClientWithCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"轉職{Random.Shared.Next(100000, 999999)}"))).EnsureSuccessStatusCode();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("轉職")))).EnsureSuccessStatusCode();
         return client;
     }
 
@@ -364,7 +364,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = $"獎勵{Random.Shared.Next(100000, 999999)}";
+        var name = TestNames.Unique("獎勵");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name, "sorcerer"))).EnsureSuccessStatusCode();
         await using var context = database.CreateDbContext();
         var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
@@ -511,7 +511,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
     private async Task<(HttpClient Client, long CharacterId)> CreateClientWithCharacterIdAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        var name = $"轉職{Random.Shared.Next(100000, 999999)}";
+        var name = TestNames.Unique("轉職");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
         await using var context = database.CreateDbContext();
         var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);

@@ -16,7 +16,7 @@ public class MercenaryEndpointsTests(MySqlDatabaseFixture database)
     private static async Task<HttpClient> CreateClientWithCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"僱主{Random.Shared.Next(100000, 999999)}"));
+        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("僱主")));
         created.EnsureSuccessStatusCode();
         return client;
     }

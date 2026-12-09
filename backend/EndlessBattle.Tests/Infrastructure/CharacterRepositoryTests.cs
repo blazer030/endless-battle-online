@@ -11,8 +11,6 @@ namespace EndlessBattle.Tests.Infrastructure;
 
 public class CharacterRepositoryTests(MySqlDatabaseFixture database)
 {
-    private static string UniqueName(string prefix) => $"{prefix}{Random.Shared.Next(100000, 999999)}";
-
     [Fact]
     public async Task UpdateAsync_RejectsStaleVersion()
     {
@@ -21,7 +19,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var setupContext = database.CreateDbContext();
         var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         await new CharacterRepository(setupContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("樂觀"), 1, 1, now), cancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("樂觀"), 1, 1, now), cancellationToken);
 
         await using var contextA = database.CreateDbContext();
         await using var contextB = database.CreateDbContext();
@@ -48,14 +46,14 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         var username = ApiClientExtensions.NewUsername();
         await using var context = database.CreateDbContext();
         var accountId = await new AccountRepository(context).AddAsync(username, "hash", now, cancellationToken);
-        await new CharacterRepository(context).AddAsync(TestCharacters.Default(accountId, UniqueName("重複"), 1, 1, now), cancellationToken);
+        await new CharacterRepository(context).AddAsync(TestCharacters.Default(accountId, TestNames.Unique("重複"), 1, 1, now), cancellationToken);
 
         await using var accountContext = database.CreateDbContext();
         var account = await Assert.ThrowsAsync<ConflictException>(
             () => new AccountRepository(accountContext).AddAsync(username, "hash", now, cancellationToken));
         await using var characterContext = database.CreateDbContext();
         var character = await Assert.ThrowsAsync<ConflictException>(() => new CharacterRepository(characterContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("重複"), 1, 1, now), cancellationToken));
+            TestCharacters.Default(accountId, TestNames.Unique("重複"), 1, 1, now), cancellationToken));
 
         Assert.IsType<DbUpdateException>(account.InnerException, exactMatch: false);
         Assert.IsType<DbUpdateException>(character.InnerException, exactMatch: false);
@@ -67,7 +65,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var now = DateTimeOffset.UtcNow;
-        var name = UniqueName("原因");
+        var name = TestNames.Unique("原因");
         await using var context = database.CreateDbContext();
         var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var otherAccountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
@@ -75,7 +73,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
 
         await using var secondContext = database.CreateDbContext();
         var secondCharacter = await Assert.ThrowsAsync<ConflictException>(() => new CharacterRepository(secondContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("原因"), 1, 1, now), cancellationToken));
+            TestCharacters.Default(accountId, TestNames.Unique("原因"), 1, 1, now), cancellationToken));
         await using var nameContext = database.CreateDbContext();
         var takenName = await Assert.ThrowsAsync<ConflictException>(() => new CharacterRepository(nameContext).AddAsync(
             TestCharacters.Default(otherAccountId, name, 1, 1, now), cancellationToken));
@@ -95,7 +93,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         var character = new Character(
             Id: 0,
             AccountId: accountId,
-            Name: UniqueName("往返"),
+            Name: TestNames.Unique("往返"),
             Level: 2,
             Experience: 345,
             NextLevelExperience: 2184,
@@ -131,7 +129,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var context = database.CreateDbContext();
         var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var repository = new CharacterRepository(context);
-        var added = await repository.AddAsync(TestCharacters.Default(accountId, UniqueName("上限"), 1, 1, now), cancellationToken);
+        var added = await repository.AddAsync(TestCharacters.Default(accountId, TestNames.Unique("上限"), 1, 1, now), cancellationToken);
 
         await repository.UpdateAsync(added with { BaseMaxHealthPoints = 2800, BaseMaxManaPoints = 207 }, cancellationToken);
 
@@ -149,7 +147,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var context = database.CreateDbContext();
         var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var repository = new CharacterRepository(context);
-        var added = await repository.AddAsync(TestCharacters.Default(accountId, UniqueName("擴充"), 1, 1, now), cancellationToken);
+        var added = await repository.AddAsync(TestCharacters.Default(accountId, TestNames.Unique("擴充"), 1, 1, now), cancellationToken);
         var expansions = BagExpansions.None.Add(ItemCategory.Medal, 10).Add(ItemCategory.Weapon, 5);
 
         await repository.UpdateAsync(added with { BagExpansions = expansions }, cancellationToken);
@@ -169,7 +167,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var setupContext = database.CreateDbContext();
         var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var added = await new CharacterRepository(setupContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("更新"), 1, 1, now), cancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("更新"), 1, 1, now), cancellationToken);
         var changed = added with
         {
             Level = 3,
@@ -207,7 +205,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         var zeros = new AdventureSettings(0, 0, 0, 0, 0);
 
         await new CharacterRepository(setupContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("零值"), 1, 1, now) with { Settings = zeros }, cancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("零值"), 1, 1, now) with { Settings = zeros }, cancellationToken);
 
         await using var readContext = database.CreateDbContext();
         Assert.Equal(zeros, (await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken))!.Settings);
@@ -223,7 +221,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var initial = new AdventureSettings(30, 50, -1, 20, 10);
         var added = await new CharacterRepository(setupContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("設定"), 1, 1, now) with { Settings = initial }, cancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("設定"), 1, 1, now) with { Settings = initial }, cancellationToken);
         Assert.Equal(initial, (await ReadAsync(accountId))!.Settings);
 
         var magic = new AdventureSettings(0, -1, 100, 0, 100);
@@ -250,7 +248,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var setupContext = database.CreateDbContext();
         var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var added = await new CharacterRepository(setupContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("首入"), 1, 1, now) with { AwaitingFirstEntry = true }, cancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("首入"), 1, 1, now) with { AwaitingFirstEntry = true }, cancellationToken);
         Assert.True((await ReadAsync())!.AwaitingFirstEntry);
 
         await using (var context = database.CreateDbContext())
@@ -277,7 +275,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var setupContext = database.CreateDbContext();
         var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var character = await new CharacterRepository(setupContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("等待"), 1, 1, now), cancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("等待"), 1, 1, now), cancellationToken);
         Assert.Equal(SavedWait.None, (await ReadAsync())!.SavedWait);
 
         // 扣經驗與倒下給不同值，兩欄對調也看得出來
@@ -318,7 +316,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await using var setupContext = database.CreateDbContext();
         var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
         var added = await new CharacterRepository(setupContext).AddAsync(
-            TestCharacters.Default(accountId, UniqueName("地區"), placeId: 20, subPlace: null, now), cancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("地區"), placeId: 20, subPlace: null, now), cancellationToken);
 
         await using var firstRead = database.CreateDbContext();
         var stored = (await new CharacterRepository(firstRead).FindByAccountAsync(accountId, cancellationToken))!;

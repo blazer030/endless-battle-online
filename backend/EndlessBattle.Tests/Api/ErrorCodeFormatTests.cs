@@ -20,7 +20,7 @@ public partial class ErrorCodeFormatTests(MySqlDatabaseFixture database)
         var anonymous = factory.CreateClient();
         var noCharacter = await factory.CreateAuthenticatedClientAsync();
         var player = await factory.CreateAuthenticatedClientAsync();
-        (await player.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"樣本{Random.Shared.Next(1000, 9999)}"))).EnsureSuccessStatusCode();
+        (await player.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("樣本")))).EnsureSuccessStatusCode();
 
         HttpResponseMessage[] responses =
         [

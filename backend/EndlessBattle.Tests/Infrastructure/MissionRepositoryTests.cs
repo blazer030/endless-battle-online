@@ -16,7 +16,7 @@ public class MissionRepositoryTests(MySqlDatabaseFixture database)
         await using var context = database.CreateDbContext();
         var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, CancellationToken);
         var character = await new CharacterRepository(context).AddAsync(
-            TestCharacters.Default(accountId, $"任務{Random.Shared.Next(100000, 999999)}", 1, 1, now), CancellationToken);
+            TestCharacters.Default(accountId, TestNames.Unique("任務"), 1, 1, now), CancellationToken);
         return character.Id;
     }
 

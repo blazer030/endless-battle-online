@@ -18,7 +18,7 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
     private static async Task<HttpClient> CreateClientWithCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
-        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"習技{Random.Shared.Next(100000, 999999)}"));
+        var created = await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("習技")));
         created.EnsureSuccessStatusCode();
         return client;
     }
