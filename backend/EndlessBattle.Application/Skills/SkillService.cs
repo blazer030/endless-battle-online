@@ -98,20 +98,7 @@ public sealed class SkillService(
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var skill = FindSkill(skillId)
             ?? throw new InputValidationException("不存在的技能", [ErrorCodes.SkillUnknown]);
-        var learningJobId = jobId ?? character.JobId;
-        if (content.AllJobs.All(job => job.Id != learningJobId))
-        {
-            throw new InputValidationException("不存在的職業", [ErrorCodes.JobUnknown]);
-        }
-
-        var rows = await proficiencies.ListAsync(character.Id, cancellationToken);
-        var throughPreviousJob = learningJobId != character.JobId;
-        if (throughPreviousJob && rows.All(row => row.JobId != learningJobId))
-        {
-            throw new InputValidationException("沒有當過這個職業", [ErrorCodes.WrongJob]);
-        }
-
-        var skillPoints = SkillPointsOf(rows, learningJobId);
+        var (learningJobId, skillPoints, throughPreviousJob) = await LearningJobAsync(character, jobId, cancellationToken);
         var levels = (await skillBook.ListAsync(character.Id, cancellationToken))
             .ToDictionary(learned => learned.SkillId, learned => learned.Level, StringComparer.Ordinal);
         var currentLevel = levels.GetValueOrDefault(skill.Id);
@@ -128,6 +115,26 @@ public sealed class SkillService(
         await proficiencies.SpendSkillPointsAsync(character.Id, learningJobId, proficiencyCost, cancellationToken);
         await skillBook.UpsertAsync(character.Id, learnedSkill, cancellationToken);
         return await GetAsync(accountId, cancellationToken);
+    }
+
+    // 用哪個職業的技能點學：不帶或等於目前職業時用目前職業；不存在的職業回 JOB_UNKNOWN，沒當過的職業回 WRONG_JOB
+    private async Task<(string JobId, long SkillPoints, bool ThroughPreviousJob)> LearningJobAsync(
+        Character character, string? jobId, CancellationToken cancellationToken)
+    {
+        var learningJobId = jobId ?? character.JobId;
+        if (content.AllJobs.All(job => job.Id != learningJobId))
+        {
+            throw new InputValidationException("不存在的職業", [ErrorCodes.JobUnknown]);
+        }
+
+        var rows = await proficiencies.ListAsync(character.Id, cancellationToken);
+        var throughPreviousJob = learningJobId != character.JobId;
+        if (throughPreviousJob && rows.All(row => row.JobId != learningJobId))
+        {
+            throw new InputValidationException("沒有當過這個職業", [ErrorCodes.WrongJob]);
+        }
+
+        return (learningJobId, SkillPointsOf(rows, learningJobId), throughPreviousJob);
     }
 
     // 未列出的欄位視為清空

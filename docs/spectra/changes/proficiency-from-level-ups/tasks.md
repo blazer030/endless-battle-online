@@ -11,7 +11,7 @@
 
 ## 2. 技能只花金幣
 
-- [ ] 2.1 結構性變更（單獨 commit，前後測試都綠）：把 `SkillService` 裡「用哪個職業的技能點」的判斷集中成一個方法，行為不變，為下一項鋪路。
+- [x] 2.1 結構性變更（單獨 commit，前後測試都綠）：把 `SkillService` 裡「用哪個職業的技能點」的判斷集中成一個方法，行為不變，為下一項鋪路。
 - [ ] 2.2 學習與升級只扣金幣，請求不收 `jobId`（設計「技能點拿掉，學習與升級只扣金幣」；需求「Learning raises a skill by one level」）。先寫 API 測試 `SkillLearnTests.學第一級只扣金幣`、`升下一級只扣金幣`。
 - [ ] 2.3 學過的技能不論現職都能升、沒學過要現職有教（設計「沒學過要現職有教，學過不看職業」；需求「A learned skill can be upgraded in any job」「Jobs choose their skills」）。先寫 `SkillLearnTests.轉職後升級以前學的技能`、`沒學過的別職技能回 WRONG_JOB`、`沒有職業教的已學技能可以升`。
 - [ ] 2.4 拒絕原因與順序（需求「Learning rejections and their order」）：先寫 `SkillLearnTests.拒絕原因表`（照 spec 的表逐列）與 `拒絕不改資料`；從 `ErrorCodes` 與學習流程移除 `NOT_ENOUGH_PROFICIENCY`，學習不再回 `NOT_LEARNED`、`JOB_UNKNOWN`（`NOT_LEARNED` 在技能欄位仍保留）。
