@@ -1,6 +1,6 @@
 ## 1. 怪物的 experience 欄位（先加欄位，戰鬥還不使用）
 
-- [ ] 1.1 匯入腳本產生 `experience`（需求「Existing monsters start from the same-level value of the old formula」；設計「現有怪物的初始值」）。在 `scripts/import-wog45.py` 的怪物輸出加上欄位，重跑匯入更新 `backend/content/monsters.json`。完成時：461 隻怪都有 `experience`，史萊姆（Lv 2、物理 19、魔法 15）是 13，NPC 是 0；`git diff backend/content` 除了多出 `experience` 之外沒有其他差異（有的話停下回報，不要一起 commit）。驗證：把重跑前後的 diff 摘要寫進回報。
+- [ ] 1.1 現有怪物補上 `experience`（需求「Existing monsters start from the same-level value of the old formula」；設計「現有怪物的初始值」）。`scripts/import-wog45.py` 的怪物輸出加上這個欄位（同一條式子）；`backend/content/monsters.json` 不重跑整個匯入（腳本已過時，重跑會改到其他內容），改用同一條式子只替每隻怪補欄位。完成時：461 隻怪都有 `experience`，史萊姆（Lv 2、物理 19、魔法 15）是 13，NPC 是 0；`git diff backend/content` 只有 `monsters.json`、每隻怪只多一個 `experience`，其他內容逐字不變。驗證：把 diff 摘要（變動檔案數、增刪行數）寫進回報；另把腳本的怪物輸出（指到暫存目錄重跑）與內容檔的 `experience` 逐隻比對一致。
 - [ ] 1.2 `MonsterDefinition` 有必填的 `Experience`，載入時檢查（需求「Monster experience in the content is validated」；設計「經驗是怪物內容的必填欄位 experience」）。先寫失敗測試 `GameContentTests.怪物缺 experience 載入失敗`、`怪物 experience 為負載入失敗`（訊息含怪物 id 與 `experience`）、`正式內容每隻怪的 experience 等於初始值式子`（用需求的例子表與全部正式怪物比對），再改 `MonsterDefinition`、`JsonGameContent` 的怪物載入，並補 `backend/EndlessBattle.Tests/TestContent/monsters.json` 與測試裡手建的怪物。`MonsterFormula.Baseline` 用同一條式子填 `Experience`。這一步結束時戰鬥仍用舊算式，全部測試綠。 [after: 1.1]
 
 ## 2. 經驗改用固定值
