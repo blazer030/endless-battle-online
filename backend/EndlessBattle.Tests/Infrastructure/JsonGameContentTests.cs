@@ -1366,9 +1366,9 @@ public class JsonGameContentTests
                 "test-bag-expansion", "test-life-amulet", "test-bound-sword",
                 "test-refine-stone-2", "item-1378", "item-3361", "safe-refine-stone",
                 "test-armor", "test-gloves", "test-boots", "test-medal-a", "test-medal-b", "test-capture-net", "test-key",
-                "test-arcane-refine-stone-2", "test-vigor-refine-stone", "test-stone-box", "test-pet-egg", "test-job-notes",
+                "test-arcane-refine-stone-2", "test-vigor-refine-stone", "test-stone-box", "test-pet-egg",
                 "test-exp-elixir", "test-exp-capsule", "test-charm", "test-dragon-tonic", "test-health-refine-stone", "test-life-mail",
-                "test-agile-ring", "test-swift-boots", "test-strong-sword", "test-great-sword",
+                "test-agile-ring", "test-swift-boots", "test-strong-sword", "test-great-sword", "item-1859",
             ],
             content.AllItems.Select(item => item.Id));
         Assert.Equal((ItemCategory.Key, new AreaKeySpec(17, 3600)), (content.GetItem("test-key").Category, content.GetItem("test-key").Key));
@@ -1454,6 +1454,42 @@ public class JsonGameContentTests
         {
             directory.Delete(recursive: true);
         }
+    }
+
+    // 規格 item-use「Content with the removed kind」：consumable 是 ProficiencyBook 的道具載入失敗，訊息指出 items.json 與道具 id
+    [Fact]
+    public void 道具帶ProficiencyBook載入失敗()
+    {
+        const string notes = """{ "id": "old-notes", "name": "心得書", "category": "Consumable", "consumable": "ProficiencyBook", "amount": 300, "price": 2000, "shopLevel": 1, "shopSellable": false }""";
+
+        var message = ItemRejection($"{ValidItemList}, {notes}");
+
+        Assert.Contains("items.json", message);
+        Assert.Contains("old-notes", message);
+    }
+
+    // 規格 item-use「No monster drops a removed book」與設計「任務要交的三本改成材料，其餘 21 本移除」：
+    // 正式內容沒有 ProficiencyBook、21 本不是道具也沒有怪物掉；任務 258～260 要交的三本是材料、還有怪物掉
+    [Fact]
+    public void 正式內容沒有心得書種類()
+    {
+        string[] removed =
+        [
+            "item-1853", "item-1854", "item-1856", "item-1857", "item-1858",
+            .. Enumerable.Range(2239, 16).Select(number => $"item-{number}"),
+        ];
+        Assert.Equal(21, removed.Length);
+        Assert.DoesNotContain("ProficiencyBook", File.ReadAllText(Path.Combine(ShippedContentDirectory, "items.json")));
+
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+
+        Assert.Empty(content.AllItems.Select(item => item.Id).Intersect(removed));
+        Assert.Empty(content.AllMonsters.SelectMany(monster => monster.Drops).Select(drop => drop.ItemId).Intersect(removed));
+        string[] kept = ["item-1855", "item-1859", "item-1860"];
+        Assert.All(kept, id => Assert.Equal(ItemCategory.Material, content.GetItem(id).Category));
+        Assert.Equal(kept.Order(), content.AllMonsters.SelectMany(monster => monster.Drops).Select(drop => drop.ItemId).Intersect(kept).Order());
+        var delivered = new[] { "mission-258", "mission-259", "mission-260" }.SelectMany(id => content.GetMission(id).Deliver).Select(item => item.ItemId);
+        Assert.Equal(["item-1855", "item-1859", "item-1860"], delivered.Order());
     }
 
     private static string Replace(string json, string validField, string invalidField)

@@ -40,7 +40,6 @@ public static class InventoryEndpoints
                 ToResponse(result.Inventory),
                 ToObtained(result.GrantedItemIds, content),
                 result.PetName,
-                result.SkillPoints,
                 result.LevelsGained,
                 result.Buff is { } buff ? CharacterEndpoints.ToResponse(buff) : null,
                 result.Settled is { } settled ? AdventureEndpoints.ToOfflineResponse(settled, content) : null));

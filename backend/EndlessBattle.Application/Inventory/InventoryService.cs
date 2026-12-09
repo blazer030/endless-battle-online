@@ -12,10 +12,10 @@ using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Application.Inventory;
 
-// GrantedItemIds 依抽出順序；PetName 是寵物蛋孵出的寵物名；SkillPoints 加在目前職業；Buff 是喝下的密藥
+// GrantedItemIds 依抽出順序；PetName 是寵物蛋孵出的寵物名；Buff 是喝下的密藥
 // Settled 是使用前先結算的那次推進（含離開期間報告）；不先結算的道具為 null
 public sealed record ItemUseResult(
-    InventoryView Inventory, IReadOnlyList<string> GrantedItemIds, string? PetName, long SkillPoints, int LevelsGained, BuffView? Buff = null, AdvanceResult? Settled = null);
+    InventoryView Inventory, IReadOnlyList<string> GrantedItemIds, string? PetName, int LevelsGained, BuffView? Buff = null, AdvanceResult? Settled = null);
 
 // 裝備欄引用背包表的列：裝上 = 欄位指向該列，卸下 = 清空欄位。已裝備的列不算在背包裡，也不佔背包格數
 public sealed class InventoryService(
@@ -183,11 +183,6 @@ public sealed class InventoryService(
                 await pets.AddAsync(updated.Id, pet.ToPet(), cancellationToken);
             }
 
-            if (outcome.SkillPoints > 0)
-            {
-                await proficiency.AddAsync(updated.Id, updated.JobId, 0, outcome.SkillPoints, cancellationToken);
-            }
-
             await levelUpProficiency.RecordAsync(updated, outcome.LevelUps, cancellationToken);
 
             if (outcome.Buff is { } buff)
@@ -196,7 +191,7 @@ public sealed class InventoryService(
             }
 
             return new ItemUseResult(
-                await ViewAsync(updated, cancellationToken), outcome.GrantedItemIds, outcome.Pet?.Name, outcome.SkillPoints, outcome.LevelsGained,
+                await ViewAsync(updated, cancellationToken), outcome.GrantedItemIds, outcome.Pet?.Name, outcome.LevelsGained,
                 outcome.Buff is { } drunk ? BuffView.Of(drunk, content) : null, settled);
         }, cancellationToken);
 

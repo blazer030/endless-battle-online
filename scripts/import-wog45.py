@@ -27,6 +27,9 @@ REQUIREMENT_FIELDS = ["str", "smart", "agi", "au"]
 STONE_FIELDS = {"agl": "agi", "hpmax": "hpMax"}
 # wog-research-world.md：捕捉道具 258／1837／2236 的倍率依序為 1／8／13
 CAPTURE_MULTIPLIERS = {258: 1, 1837: 8, 2236: 13}
+# 心得書（d_type 6）只留任務 258～260 要交的三本，當材料
+MISSION_BOOKS = {1855, 1859, 1860}
+BOOK_REASON = "心得書：熟練度只靠升級（2026-12-09 proficiency-from-level-ups），任務不收的心得書不匯入"
 # wog_df_used.d_lv 對到密藥的種類與數值欄位；7（HP）、8（SP）本作沒有
 ELIXIR_KINDS = {1: ("Exp", "exp"), 2: ("JobExp", "skill_exp"), 3: ("Attack", "at"), 4: ("Magic", "mat"),
                 5: ("Defense", "df"), 6: ("MagicDefense", "mdf")}
@@ -227,7 +230,7 @@ def import_items(gaps, resolve_skill):
     gaps.note(title, "商店等級 0 或禁售的道具 `shopSellable` 為 false；不在商店的道具 `shopLevel` 寫 1（欄位必填，沒有作用）。")
     gaps.note(title, "魔石的 class 1～3 是寶箱分級，轉成 `boxClass`；class 0、4 不從寶箱出（`boxClass` 0）；class 99 是隨機魔石。")
     gaps.note(title, "背包、倉庫擴充：原版是「容量設為 d_g_bag」，本作是每張加 `amount` 格，`amount` 取 d_g_bag。")
-    gaps.note(title, "心得書：原版綁定職業（ch_id），本作只加目前職業（裁定彙整第 98 行），`amount` 取 d_g_exp。")
+    gaps.note(title, "心得書：熟練度只靠升級，任務 258～260 要交的三本（1855、1859、1860）轉成材料，其餘不匯入。")
     gaps.note(title, "鑰匙：開放地點與有效秒數取自地區鑰匙表（wog_key_main），取代自訂鑰匙。")
 
     records = []
@@ -285,6 +288,11 @@ def import_items(gaps, resolve_skill):
             else:
                 gaps.exclude(title, item_id, name, "補給品沒有回復量")
                 continue
+        elif type_name == "即時使用物" and effects[item_id]["raw"].get("d_type") == "6":
+            if item_id not in MISSION_BOOKS:
+                gaps.exclude(title, item_id, name, BOOK_REASON)
+                continue
+            record["category"] = "Material"
         elif type_name == "即時使用物":
             consumable = consumable_spec(item, effects[item_id], gaps, title)
             if consumable is None:
@@ -456,8 +464,6 @@ def consumable_spec(item, effect, gaps, title):
         return {"consumable": "BagExpansion", "amount": int(raw["d_g_bag"])}
     if used_type == 3:
         return {"consumable": "DepotExpansion", "amount": int(raw["d_g_bag"])}
-    if used_type == 6:
-        return {"consumable": "ProficiencyBook", "amount": int(raw["d_g_exp"])}
     if used_type == 9:
         level = int(raw["d_lv"])
         if level not in ELIXIR_KINDS:

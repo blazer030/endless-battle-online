@@ -578,20 +578,6 @@ public class InventoryServiceTests
         Assert.Empty(BagOf(result.Inventory, ItemCategory.Consumable));
     }
 
-    // 心得書：目前職業（戰士）的技能點 +300，熟練度不變
-    [Fact]
-    public async Task Use_ProficiencyBookWritesSkillPoints()
-    {
-        var character = await AddCharacterAsync();
-        var notes = await GiveAsync(character, "test-job-notes", 2);
-
-        var result = await service.UseAsync(AccountId, notes, CancellationToken);
-
-        Assert.Equal(300, result.SkillPoints);
-        Assert.Equal([new("warrior", 0, 300)], await proficiency.ListAsync(character.Id, CancellationToken));
-        Assert.Equal([("test-job-notes", 1)], BagOf(result.Inventory, ItemCategory.Consumable));
-    }
-
     // 喝下時（上次結算就是現在，不必推進）：以版本鎖寫角色 → 扣密藥 → 存密藥，從現在起 1 小時
     [Fact]
     public async Task Use_ElixirSavesBuff()

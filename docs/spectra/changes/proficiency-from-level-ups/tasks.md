@@ -21,13 +21,13 @@
 
 ## 3. 心得書移除
 
-- [ ] 3.1 拿掉消耗品種類 `ProficiencyBook`（設計「心得書功能移除，種類 ProficiencyBook 整個拿掉」；需求「No item gives proficiency or skill points」）。先寫失敗測試 `JsonGameContentTests.道具帶 ProficiencyBook 載入失敗`（訊息含 `items.json` 與道具 id），再拿掉 `ConsumableKind.ProficiencyBook`、`ConsumableUse` 的分支、`UseOutcome.SkillPoints`、`JsonGameContent` 的 `usesAmount` 判斷；測試內容的 `test-job-notes` 與用到它的測試（`InventoryServiceTests`、`ConsumableUseTests`、`JsonGameContentTests` 的清單）一併移除。
-- [ ] 3.2 正式內容（設計「任務要交的三本改成材料，其餘 21 本移除」）：先寫 `JsonGameContentTests.正式內容沒有心得書種類`（沒有 `ProficiencyBook`、21 個被移除的 id 不是道具、沒有怪物掉落它們、`item-1855`／`item-1859`／`item-1860` 是材料、任務 258～260 的交付道具都存在），再改 `backend/content/items.json` 與 `monsters.json`（只刪瘟疫殭屍、墓地亡靈、幽靈史萊姆掉心得書的那一筆）。改完用 `git diff --stat` 確認只動到這兩個檔、`missions.json` 沒變。
-- [ ] 3.3 留下的三本不能用、任務照常收：先寫 API 測試 `InventoryUseTests.材料心得書回 NOT_USABLE 且還在背包`、`MissionCompleteTests.交兩本舞者心得書完成任務 258`（用正式內容或在測試內容加對應的材料與任務）。
-- [ ] 3.4 存檔裡被移除的道具不列出（設計「存檔裡被移除的道具沿用既有做法」）：先確認有沒有既有測試涵蓋 `InventoryRepository.ToEntry` 對未知道具回 null；沒有就補一條 `InventoryRepositoryTests.內容沒有的道具不列出`（Testcontainers）。不改實作。
-- [ ] 3.5 本機資料檢查（不改資料）：對本機資料庫查 `character_inventory` 裡 24 本心得書各有幾列，回報數字；有角色持有留下的三本時，開背包確認它們出現在材料分頁、材料分頁超過容量時畫面與 API 沒有出錯。發現問題先回報，不自行處理。
-- [ ] 3.6 `scripts/import-wog45.py`：`d_type` 6 的道具裡三本任務用的輸出成材料，其餘用 `gaps.exclude` 排除、不輸出它們的掉落；拿掉 `gaps.note` 裡心得書加目前職業的說明。驗證：腳本的既有測試或 `--dry-run` 輸出裡沒有 `ProficiencyBook`。
-- [ ] 3.7 `POST /api/inventory/use` 回應拿掉 `skillPoints`（設計「API 欄位」）。先寫 API 測試 `InventoryUseTests.回應沒有技能點欄位`。
+- [x] 3.1 拿掉消耗品種類 `ProficiencyBook`（設計「心得書功能移除，種類 ProficiencyBook 整個拿掉」；需求「No item gives proficiency or skill points」）。先寫失敗測試 `JsonGameContentTests.道具帶 ProficiencyBook 載入失敗`（訊息含 `items.json` 與道具 id），再拿掉 `ConsumableKind.ProficiencyBook`、`ConsumableUse` 的分支、`UseOutcome.SkillPoints`、`JsonGameContent` 的 `usesAmount` 判斷；測試內容的 `test-job-notes` 與用到它的測試（`InventoryServiceTests`、`ConsumableUseTests`、`JsonGameContentTests` 的清單）一併移除。
+- [x] 3.2 正式內容（設計「任務要交的三本改成材料，其餘 21 本移除」）：先寫 `JsonGameContentTests.正式內容沒有心得書種類`（沒有 `ProficiencyBook`、21 個被移除的 id 不是道具、沒有怪物掉落它們、`item-1855`／`item-1859`／`item-1860` 是材料、任務 258～260 的交付道具都存在），再改 `backend/content/items.json` 與 `monsters.json`（只刪瘟疫殭屍、墓地亡靈、幽靈史萊姆掉心得書的那一筆）。改完用 `git diff --stat` 確認只動到這兩個檔、`missions.json` 沒變。
+- [x] 3.3 留下的三本不能用、任務照常收：先寫 API 測試 `InventoryUseTests.材料心得書回 NOT_USABLE 且還在背包`、`MissionCompleteTests.交兩本舞者心得書完成任務 258`（用正式內容或在測試內容加對應的材料與任務）。
+- [x] 3.4 存檔裡被移除的道具不列出（設計「存檔裡被移除的道具沿用既有做法」）：先確認有沒有既有測試涵蓋 `InventoryRepository.ToEntry` 對未知道具回 null；沒有就補一條 `InventoryRepositoryTests.內容沒有的道具不列出`（Testcontainers）。不改實作。
+- [x] 3.5 本機資料檢查（不改資料）：對本機資料庫查 `character_inventory` 裡 24 本心得書各有幾列，回報數字；有角色持有留下的三本時，開背包確認它們出現在材料分頁、材料分頁超過容量時畫面與 API 沒有出錯。發現問題先回報，不自行處理。
+- [x] 3.6 `scripts/import-wog45.py`：`d_type` 6 的道具裡三本任務用的輸出成材料，其餘用 `gaps.exclude` 排除、不輸出它們的掉落；拿掉 `gaps.note` 裡心得書加目前職業的說明。驗證：腳本的既有測試或 `--dry-run` 輸出裡沒有 `ProficiencyBook`。
+- [x] 3.7 `POST /api/inventory/use` 回應拿掉 `skillPoints`（設計「API 欄位」）。先寫 API 測試 `InventoryUseTests.回應沒有技能點欄位`。
 
 ## 4. 內容與資料庫
 

@@ -130,17 +130,6 @@ public class ConsumableUseTests
         Assert.Empty(outcome.GrantedItemIds);
     }
 
-    // 技能點加在目前職業（Application 依角色的 JobId 寫入）；角色本身不變
-    [Fact]
-    public void ProficiencyBook_AddsSkillPointsToCurrentJob()
-    {
-        var outcome = ConsumableUse.Apply(Full(Hero), Usable(ConsumableKind.ProficiencyBook, 300), Now, new ScriptedRandom(0.0));
-
-        Assert.Equal(300, outcome.SkillPoints);
-        Assert.Equal(Hero, outcome.Character);
-        Assert.Equal(0, outcome.LevelsGained);
-    }
-
     // Lv1（exp 0／1000）加 20000 → 立刻升級，剩下的經驗小於下一級所需
     [Fact]
     public void ExperienceCapsule_LevelsUpImmediately()
@@ -150,7 +139,6 @@ public class ConsumableUseTests
         Assert.True(outcome.LevelsGained >= 1);
         Assert.Equal(1 + outcome.LevelsGained, outcome.Character.Level);
         Assert.True(outcome.Character.Experience < outcome.Character.NextLevelExperience);
-        Assert.Equal(0, outcome.SkillPoints);
     }
 
     // 經驗加在原有經驗上：500 + 300 = 800，未達 1000 不升級
@@ -169,7 +157,7 @@ public class ConsumableUseTests
     public void CanUse_NewConsumablesAreUsable()
     {
         Assert.All(
-            new[] { ConsumableKind.StoneBox, ConsumableKind.RefineBox, ConsumableKind.ProficiencyBook, ConsumableKind.ExperienceCapsule },
+            new[] { ConsumableKind.StoneBox, ConsumableKind.RefineBox, ConsumableKind.ExperienceCapsule },
             kind => Assert.Empty(ConsumableUse.CanUse(Full(Hero, petCount: PetRules.MaxPets), Usable(kind, 1))));
     }
 
@@ -257,7 +245,6 @@ public class ConsumableUseTests
     [InlineData(ConsumableKind.StatPotion, true)]
     [InlineData(ConsumableKind.Elixir, true)]
     [InlineData(ConsumableKind.StoneBox, false)]
-    [InlineData(ConsumableKind.ProficiencyBook, false)]
     [InlineData(ConsumableKind.BagExpansion, false)]
     [InlineData(ConsumableKind.PetEgg, false)]
     public void SettlesFirst_CharacterChangingItems(ConsumableKind kind, bool expected)

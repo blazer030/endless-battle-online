@@ -30,7 +30,6 @@
     {"id": "test-vigor-refine-stone", "name": "測試活力精鍊石 Lv1", "category": "RefineStone", "price": 100, "shopLevel": 1, "shopSellable": false, "refine": {"level": 1, "kind": 3, "strength": [1, 1], "agility": [1, 1]}},
     {"id": "test-stone-box", "name": "測試魔石寶箱", "category": "Consumable", "consumable": "StoneBox", "amount": 1, "price": 1000, "shopLevel": 1, "shopSellable": false},
     {"id": "test-pet-egg", "name": "測試寵物蛋", "category": "Consumable", "consumable": "PetEgg", "amount": 280, "price": 10000, "shopLevel": 1, "shopSellable": false},
-    {"id": "test-job-notes", "name": "測試心得書", "category": "Consumable", "consumable": "ProficiencyBook", "amount": 300, "price": 2000, "shopLevel": 1, "shopSellable": false},
     {"id": "test-exp-elixir", "name": "測試經驗密藥", "category": "Consumable", "consumable": "Elixir", "price": 20000, "shopLevel": 6, "shopSellable": false, "elixir": {"kind": "Experience", "multiplier": 1.5, "seconds": 3600}},
     {"id": "test-exp-capsule", "name": "測試經驗膠囊", "category": "Consumable", "consumable": "ExperienceCapsule", "amount": 500, "price": 20000, "shopLevel": 6, "shopSellable": false},
     {"id": "test-charm", "name": "測試魅力護符", "category": "Accessory", "bonus": {"magicArmor": 1}, "requires": {"spirit": 99}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
@@ -40,6 +39,7 @@
     {"id": "test-agile-ring", "name": "測試疾風戒指", "category": "Accessory", "bonus": {"agility": 5}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
     {"id": "test-swift-boots", "name": "測試疾行靴", "category": "Foot", "bonus": {"physicalArmor": 20}, "requires": {"agility": 50}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
     {"id": "test-strong-sword", "name": "測試力量之劍", "category": "Weapon", "bonus": {"strength": 5, "physicalAttack": 8}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
-    {"id": "test-great-sword", "name": "測試巨劍", "category": "Weapon", "bonus": {"physicalAttack": 20}, "requires": {"strength": 50}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false}
+    {"id": "test-great-sword", "name": "測試巨劍", "category": "Weapon", "bonus": {"physicalAttack": 20}, "requires": {"strength": 50}, "holes": 0, "refineMax": 4, "price": 200, "shopLevel": 1, "shopSellable": false},
+    {"id": "item-1859", "name": "舞者心得書LV1", "category": "Material", "price": 8, "shopLevel": 1, "shopSellable": false}
   ]
 }

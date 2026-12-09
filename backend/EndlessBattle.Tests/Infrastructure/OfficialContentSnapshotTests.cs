@@ -16,7 +16,7 @@ public class OfficialContentSnapshotTests
     public void OfficialContent_DefinitionsSnapshot()
     {
         Assert.Equal(
-            (461, 12, 76, 3116, 193, 344, 5, 144, 5, 21, 6),
+            (461, 12, 76, 3095, 193, 344, 5, 144, 5, 21, 6),
             (Content.AllMonsters.Count, Content.AllJobs.Count, CustomContent.ImportedSkills(Content).Count(), Content.AllItems.Count, Content.AllRecipes.Count,
                 Content.AllMissions.Count, Content.AllMercenaries.Count, Content.HonourShop.Count, Content.AllAreas.Count, Content.AllPlaces.Count,
                 Content.Inn.Rooms.Count));

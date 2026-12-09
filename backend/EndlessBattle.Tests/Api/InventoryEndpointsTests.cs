@@ -150,6 +150,37 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(expected, warrior.GetProperty("proficiency").GetInt64());
     }
 
+    // 設計「API 欄位」：心得書拿掉後使用道具的回應不再帶 skillPoints
+    [Fact]
+    public async Task 回應沒有技能點欄位()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var capsule = await GiveAsync(characterId, "test-exp-capsule");
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = capsule }, CancellationToken));
+
+        Assert.True(result.TryGetProperty("levelsGained", out _));
+        Assert.False(result.TryGetProperty("skillPoints", out _));
+    }
+
+    // 規格 item-use「A kept book cannot be used」：舞者心得書LV1 是材料 → 400 NOT_USABLE，還在背包，熟練度沒有任何一筆
+    [Fact]
+    public async Task 材料心得書回NOT_USABLE且還在背包()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var book = await GiveAsync(characterId, "item-1859");
+
+        var response = await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = book }, CancellationToken);
+
+        Assert.Equal(["NOT_USABLE"], await ReasonsOf400Async(response));
+        await using var context = database.CreateDbContext();
+        Assert.Equal(1, await context.CharacterInventories.Where(row => row.Id == book).Select(row => row.Quantity).SingleAsync(CancellationToken));
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Empty(me.GetProperty("jobProficiency").EnumerateArray());
+    }
+
     // 規格 item-use「A use that grants nothing」
     [Fact]
     public async Task Use_Capsule_ObtainsNothing()
@@ -894,7 +925,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
                 obtained.GetProperty("category").GetString(), obtained.GetProperty("quantity").GetInt32()));
         Assert.Equal(JsonValueKind.Null, result.GetProperty("petName").ValueKind);
         Assert.Equal(JsonValueKind.Null, result.GetProperty("buff").ValueKind);
-        Assert.Equal((0L, 0), (result.GetProperty("skillPoints").GetInt64(), result.GetProperty("levelsGained").GetInt32()));
+        Assert.Equal(0, result.GetProperty("levelsGained").GetInt32());
         var stone = Assert.Single(Category(result.GetProperty("inventory"), "Stone").GetProperty("items").EnumerateArray());
         Assert.Equal("test-stone", stone.GetProperty("itemId").GetString());
         Assert.Empty(Category(result.GetProperty("inventory"), "Consumable").GetProperty("items").EnumerateArray());

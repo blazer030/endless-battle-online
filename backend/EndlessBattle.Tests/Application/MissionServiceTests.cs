@@ -307,6 +307,24 @@ public class MissionServiceTests
         Assert.Empty(log);
     }
 
+    // 規格 item-use「The delivery missions still work」：正式內容的舞者（job-16）帶兩本舞者心得書LV1（item-1859，現在是材料）
+    // 完成 mission-258 → 兩本交出、學到 skill-384 Lv1
+    [Fact]
+    public async Task 交兩本舞者心得書完成任務258()
+    {
+        var official = Service(JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")));
+        var character = await characters.AddAsync(
+            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-16", Level = 900 }, CancellationToken);
+        await GiveAsync(character, "item-1859", 2);
+        await SeedAsync(character, Active("mission-258"));
+
+        var completion = await official.CompleteAsync(AccountId, "mission-258", CancellationToken);
+
+        Assert.DoesNotContain(await BagAsync(character), entry => entry.ItemId == "item-1859");
+        Assert.True(completion.SkillGranted);
+        Assert.Equal([new LearnedSkill("skill-384", 1)], await skillBook.ListAsync(character.Id, CancellationToken));
+    }
+
     // 交付清掉 test-ore 那一格，獎勵 safe-refine-stone 才放得進去
     [Fact]
     public async Task Complete_DeliveryFreesSlotForReward()

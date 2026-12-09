@@ -828,7 +828,7 @@ public sealed class JsonGameContent : IGameContent
 
         var usesAmount = item.Consumable is ConsumableKind.BagExpansion or ConsumableKind.Capture
             or ConsumableKind.StoneBox or ConsumableKind.RefineBox or ConsumableKind.PetEgg
-            or ConsumableKind.ProficiencyBook or ConsumableKind.ExperienceCapsule;
+            or ConsumableKind.ExperienceCapsule;
         // 先檢查該種消耗品自己需要的欄位，再檢查用不到的欄位為 0
         if (item.Consumable == ConsumableKind.Supply)
         {
@@ -1735,7 +1735,7 @@ public sealed class JsonGameContent : IGameContent
         T ParseEnum<T>(string value, string field) where T : struct, Enum =>
             Enum.TryParse<T>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed)
                 ? parsed
-                : throw new GameContentException($"道具 {entry.Id} 的 {field} 無法辨識：{value}");
+                : throw new GameContentException($"items.json：道具 {entry.Id} 的 {field} 無法辨識：{value}");
 
         StatRange? ToRange(int[]? range) => range switch
         {

@@ -13,9 +13,9 @@ public sealed record UseContext(
     Character Character, JobDefinition Job, int PetCount, IReadOnlyList<ItemDefinition> AllItems, IReadOnlyList<MonsterDefinition> EggMonsters,
     long Proficiency = 0, double JobExperienceMultiplier = 1);
 
-// GrantedItemIds 依抽出順序、各 1 個；Pet 放獸欄；SkillPoints 加在目前職業；Buff 以同種覆蓋寫入
+// GrantedItemIds 依抽出順序、各 1 個；Pet 放獸欄；Buff 以同種覆蓋寫入
 public sealed record UseOutcome(
-    Character Character, IReadOnlyList<string> GrantedItemIds, CapturedPet? Pet, long SkillPoints, int LevelsGained, CharacterBuff? Buff = null)
+    Character Character, IReadOnlyList<string> GrantedItemIds, CapturedPet? Pet, int LevelsGained, CharacterBuff? Buff = null)
 {
     // 經驗膠囊造成的升級，依序；沒升級是空清單
     public IReadOnlyList<LevelUpEvent> LevelUps { get; init; } = [];
@@ -30,7 +30,7 @@ public static class ConsumableUse
     public static IReadOnlyList<string> CanUse(UseContext context, ItemDefinition item) => item.Consumable switch
     {
         ConsumableKind.StatPotion => [],
-        ConsumableKind.StoneBox or ConsumableKind.RefineBox or ConsumableKind.ProficiencyBook or ConsumableKind.ExperienceCapsule
+        ConsumableKind.StoneBox or ConsumableKind.RefineBox or ConsumableKind.ExperienceCapsule
             or ConsumableKind.Elixir => [],
         ConsumableKind.PetEgg => context.PetCount >= PetRules.MaxPets ? [ErrorCodes.PetsFull] : [],
         _ => [ErrorCodes.NotUsable],
@@ -54,11 +54,9 @@ public static class ConsumableUse
             }),
             ConsumableKind.StoneBox => Granted(character, OpenStoneBox(context.AllItems, item.Amount, random)),
             ConsumableKind.RefineBox => Granted(character, [OpenRefineBox(context.AllItems, item.Amount, random)]),
-            ConsumableKind.PetEgg => new UseOutcome(character, [], Hatch(context.EggMonsters, item.Amount, now, random), 0, 0),
-            // 熟練度不變，只加技能點
-            ConsumableKind.ProficiencyBook => new UseOutcome(character, [], null, item.Amount, 0),
+            ConsumableKind.PetEgg => new UseOutcome(character, [], Hatch(context.EggMonsters, item.Amount, now, random), 0),
             ConsumableKind.ExperienceCapsule => GainExperience(context, item.Amount, random),
-            ConsumableKind.Elixir when item.Elixir is { } elixir => new UseOutcome(character, [], null, 0, 0, Buffs.Start(item.Id, elixir, now)),
+            ConsumableKind.Elixir when item.Elixir is { } elixir => new UseOutcome(character, [], null, 0, Buffs.Start(item.Id, elixir, now)),
             _ => throw new InvalidOperationException($"道具 {item.Id} 不能使用"),
         };
     }
@@ -75,9 +73,9 @@ public static class ConsumableUse
         return Math.Min(box.Amount, needsNewSlot) <= freeSlots;
     }
 
-    private static UseOutcome Changed(Character character) => new(character, [], null, 0, 0);
+    private static UseOutcome Changed(Character character) => new(character, [], null, 0);
 
-    private static UseOutcome Granted(Character character, IReadOnlyList<string> itemIds) => new(character, itemIds, null, 0, 0);
+    private static UseOutcome Granted(Character character, IReadOnlyList<string> itemIds) => new(character, itemIds, null, 0);
 
     // 先擲等級，候選是 BoxClass 在 1～等級的魔石（依內容順序），逐顆 NextInt(剩餘數) 抽出並移除，不重複
     private static List<string> OpenStoneBox(IReadOnlyList<ItemDefinition> items, int count, IRandomSource random)
@@ -113,6 +111,6 @@ public static class ConsumableUse
     private static UseOutcome GainExperience(UseContext context, int experience, IRandomSource random)
     {
         var levelUp = LevelUp.Apply(context.Character with { Experience = context.Character.Experience + experience }, context.Job, random, atSeconds: 0, context.Proficiency, context.JobExperienceMultiplier);
-        return new UseOutcome(levelUp.Character, [], null, 0, levelUp.Events.Count) { LevelUps = levelUp.Events };
+        return new UseOutcome(levelUp.Character, [], null, levelUp.Events.Count) { LevelUps = levelUp.Events };
     }
 }
