@@ -1662,6 +1662,43 @@ public class AdventureServiceTests
         Assert.InRange(fights, 1, watched.Summary.Fights);
     }
 
+    // 規格 adventure-catch-up「Two windows cannot fight more」（假時鐘）：兩個用戶端各自在自己的回應播完（等待走完）就送 advance，
+    // 另外每 0.1 秒有一半機率多送一個；60 秒的總場數不超過單一用戶端每次等待一過就推進的對照組
+    [Fact]
+    public async Task Two_clients_and_extra_advances_cannot_fight_more_than_one_client()
+    {
+        var single = new AdventureServiceTests();
+        await single.AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
+        var watched = await single.WatchAsync(60);
+        await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
+
+        var end = Start.AddSeconds(60);
+        var nextSend = new[] { Start, Start };
+        var extra = new Random(7);
+        var fights = 0;
+        while (clock.UtcNow < end)
+        {
+            for (var client = 0; client < nextSend.Length; client++)
+            {
+                if (clock.UtcNow >= nextSend[client])
+                {
+                    var result = await service.AdvanceAsync(AccountId, CancellationToken);
+                    fights += result.Summary.Fights;
+                    nextSend[client] = clock.UtcNow.AddSeconds(Math.Max(result.WaitSecondsLeft, 0.1));
+                }
+            }
+
+            if (extra.NextDouble() < 0.5)
+            {
+                fights += (await service.AdvanceAsync(AccountId, CancellationToken)).Summary.Fights;
+            }
+
+            clock.Advance(TimeSpan.FromSeconds(0.1));
+        }
+
+        Assert.InRange(fights, 1, watched.Summary.Fights);
+    }
+
     // 規格 adventure-catch-up「An expired area pass」：禁區通行證在現在之前到期，推進不開遭遇、沒有事件、剩 0 秒
     [Fact]
     public async Task Advance_WithAnExpiredPass_OpensNothing()

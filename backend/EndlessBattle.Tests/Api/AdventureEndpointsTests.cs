@@ -291,6 +291,74 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(advance.Append("offline").Order(StringComparer.Ordinal), offline);
     }
 
+    // 規格 adventure-catch-up 例子「Two advances for the same wait」：等待在第 6.5 秒結束、一擊必殺的角色，第 6.6 秒與第 6.7 秒各到一個 advance：
+    // 第一個帶一場的事件，第二個沒有事件、還要等約 6.4 秒，角色只拿到一場的獎勵
+    [Fact]
+    public async Task Advance_TwoAdvancesForTheSameWait_OpenOneEncounter()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            NextLevelExperience = 1_000_000_000,
+            LastSettledAt = factory.Clock.UtcNow.AddSeconds(-0.1),
+            SavedWait = new SavedWait("interval", 5, null, null, null),
+        });
+        var before = await StoredCharacterAsync(factory, client);
+
+        var first = await AdvanceAsync(client);
+        factory.Clock.Advance(TimeSpan.FromSeconds(0.1));
+        var second = await AdvanceAsync(client);
+
+        Assert.Single(EventsOfType(first, "encounter"));
+        Assert.Empty(second.GetProperty("events").EnumerateArray());
+        Assert.Equal(first.GetProperty("waitSecondsLeft").GetDouble() - 0.1, second.GetProperty("waitSecondsLeft").GetDouble(), 6);
+        var after = await StoredCharacterAsync(factory, client);
+        var summary = first.GetProperty("summary");
+        Assert.Equal(
+            (before.Experience + summary.GetProperty("experience").GetInt64(), before.Money + summary.GetProperty("money").GetInt64()),
+            (after.Experience, after.Money));
+    }
+
+    // 規格 adventure-catch-up「Two windows cannot fight more」：兩個視窗在等待剛過時同時送 advance（真資料庫、重複幾輪）：
+    // 只有一個回應帶事件，另一個是沒有事件的回應或 409；角色的經驗與金錢只多那一場的量
+    [Fact]
+    public async Task Advance_ConcurrentAdvances_OpenOneEncounter()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        for (var round = 0; round < 5; round++)
+        {
+            await UpdateCharacterAsync(factory, client, character => character with
+            {
+                NextLevelExperience = 1_000_000_000,
+                LastSettledAt = factory.Clock.UtcNow.AddSeconds(-0.1),
+                SavedWait = new SavedWait("interval", 5, null, null, null),
+            });
+            var before = await StoredCharacterAsync(factory, client);
+
+            var responses = await Task.WhenAll(
+                client.PostAsync("/api/adventure/advance", null, CancellationToken),
+                client.PostAsync("/api/adventure/advance", null, CancellationToken));
+
+            Assert.All(responses, response => Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+            var bodies = new List<JsonElement>();
+            foreach (var response in responses.Where(response => response.StatusCode == HttpStatusCode.OK))
+            {
+                bodies.Add(await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken));
+            }
+
+            var opened = Assert.Single(bodies, body => body.GetProperty("events").GetArrayLength() > 0);
+            Assert.Single(EventsOfType(opened, "encounter"));
+            var after = await StoredCharacterAsync(factory, client);
+            var summary = opened.GetProperty("summary");
+            Assert.Equal(
+                (before.Experience + summary.GetProperty("experience").GetInt64(), before.Money + summary.GetProperty("money").GetInt64()),
+                (after.Experience, after.Money));
+            factory.Clock.Advance(TimeSpan.FromSeconds(30));
+        }
+    }
+
     // 規格 adventure-catch-up「Entering opens no encounter」：等待（間隔 5 秒）在 1 秒前結束時進場：沒在看的下一場還沒到、也不開遭遇——
     // 沒有事件、剩 0 秒，資料庫的角色沒被改
     [Fact]
