@@ -110,7 +110,9 @@ public sealed class AdventureService(
         var job = content.GetJob(character.JobId);
         var skills = await EquippedSkills.LoadAsync(loadout, skillBook, content, character, levelBonuses, mastered, equipped, cancellationToken);
         var characterBuffs = await buffs.ListAsync(character.Id, cancellationToken);
-        var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, from, cancellationToken), content.Inn);
+        // 看著時沒在看的起點常在現在之後，現在開的那一場（與傭兵到現在的戰鬥）也要查到入住
+        var lodgingFrom = from < now ? from : now;
+        var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, lodgingFrom, cancellationToken), content.Inn);
         var random = randomFactory.Create();
         var jobProficiency = startingProficiency.FirstOrDefault(entry => entry.JobId == job.Id)?.Proficiency ?? 0;
         var masterySkillName = MasterySkillNames.Of(content, job);

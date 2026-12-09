@@ -354,6 +354,23 @@ public class AdventureServiceTests
         Assert.Equal((4, 4 * 128L), (result.Summary.Wins, result.Summary.Experience));
     }
 
+    // 學徒閣樓在 1 秒後到期、等待（間隔 5 秒）剛走完就送 advance：那一場在入住期間開打，經驗 round(116 × 1.1) = 128。
+    // 沒在看的起點（結算點＋0.5 × 等待）在現在之後，不能拿它當查入住的起點
+    [Fact]
+    public async Task Advance_RightAfterTheWait_UsesAStayEndingSoon()
+    {
+        var character = await AddCharacterAsync(character => character with
+        {
+            NextLevelExperience = 1_000_000_000,
+            SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null),
+        });
+        await lodgings.SaveBookingAsync(character.Id, new Lodging("apprentice-loft", Start.AddHours(-1), Start.AddSeconds(1)), ended: null, DateTimeOffset.MinValue, CancellationToken);
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, 128L), (result.Summary.Wins, result.Summary.Experience));
+    }
+
     // 規格 inn：Settling after switching rooms——鬥士通鋪（物理傷害）到第 10 秒、之後學徒閣樓（經驗 ×1.10），看著 20 秒：
     // 開打 0、6.5 的 2 場經驗 116，13、19.5 的 2 場 128
     [Fact]

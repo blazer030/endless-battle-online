@@ -412,6 +412,34 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["CHARACTER_NOT_FOUND"], await response.ReadReasonsAsync());
     }
 
+    // 旅館入住在 1 秒後結束、等待剛走完就送 advance：開的那一場在入住期間，經驗＝round(沒住時 × 1.1)。
+    // 兩個角色同一刻、同一個種子打同一場，只差一個住學徒閣樓
+    [Fact]
+    public async Task Advance_RightAfterTheWait_UsesAStayEndingSoon()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var lodged = await CreateClientWithCharacterAsync(factory);
+        var plain = await CreateClientWithCharacterAsync(factory);
+        var booked = await lodged.PostAsJsonAsync("/api/inn/book", new { roomId = "apprentice-loft" }, CancellationToken);
+        booked.EnsureSuccessStatusCode();
+        var endsAt = (await booked.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("lodging").GetProperty("endsAt").GetDateTimeOffset();
+        factory.Clock.Advance(endsAt.AddSeconds(-1) - factory.Clock.UtcNow);
+        foreach (var client in new[] { lodged, plain })
+        {
+            await UpdateCharacterAsync(factory, client, character => character with
+            {
+                LastSettledAt = factory.Clock.UtcNow,
+                SavedWait = new SavedWait("interval", 5, null, null, null),
+            });
+        }
+
+        var withStay = EventsOfType(await AdvanceAsync(lodged), "reward").Single().GetProperty("experience").GetInt64();
+        var withoutStay = EventsOfType(await AdvanceAsync(plain), "reward").Single().GetProperty("experience").GetInt64();
+
+        Assert.True(withoutStay > 0);
+        Assert.Equal((long)Math.Round(withoutStay * 1.1, MidpointRounding.AwayFromZero), withStay);
+    }
+
     private static async Task<Character> StoredCharacterAsync(EndlessBattleApiFactory factory, HttpClient client)
     {
         var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
