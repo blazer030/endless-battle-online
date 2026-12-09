@@ -1,44 +1,114 @@
 ## ADDED Requirements
 
-### Requirement: Only a battle that has just begun is reported as events
+### Requirement: Time without a watching request is settled at the idle pace
 
-The advance response SHALL contain battle events only for a battle that starts no more than 1 second before the request time, that is, a battle none of whose actions has happened yet (the first action of a battle comes 1 second after its encounter). Every earlier battle SHALL be settled without events, including a battle that is still under way at the request time and a battle fought before an area pass expired earlier than that. The rest or interval that follows a battle SHALL be reported or left out together with that battle. The summary SHALL cover every simulated battle (fights, wins, losses, timeouts, escapes, experience, money, proficiency, levels gained, skills cast, drops, potions used, mission kills, pets captured), The summary's `proficiency` SHALL be the proficiency points the simulated time added to the current job through level-ups after the limit, including level-ups caused by mercenary fights, and `eventsCoverAll` SHALL be true only when no battle was left out of the events (a skipped rest does not count).
+Every settlement of the adventure (the two adventure requests, and the settlements made before a move, a settings change, the use of an item that settles first and a skill slot change) SHALL first settle the idle time: the time from the character's settled time to the current time, or to the expiry of the area pass when the character is in a restricted place and that is earlier. Idle encounters SHALL be placed by the server's clock at the idle pace of `battle-pacing` "Idle waits are one and a half times as long": the first begins when the idle length of the wait the character is in has passed, and each following one begins when the idle length of the wait before it has passed. An idle encounter that begins before the end of the idle time SHALL be settled in full, with the rest or interval that follows it, even when it ends later; one that would begin at or after that end SHALL NOT be settled. Idle encounters SHALL be settled without events.
 
-#### Scenario: Long absence reports a summary
+After a settlement that settled at least one idle encounter, the character's settled time SHALL be the moment the last wait began plus that wait's watched length (5, 10 or 20 seconds), and the stored wait SHALL be that wait with its watched length. A settlement that finds no idle encounter to settle and opens none SHALL write nothing.
 
-- **WHEN** an advance simulates 3600 seconds containing many battles, the last of which started 4 seconds before the request
-- **THEN** the response has no events, the summary counts all battles, and `eventsCoverAll` is false
+#### Scenario: Idle encounters in a period away
 
-#### Scenario: Only an opening rest is skipped
+- **WHEN** a character who defeats every monster with the first hit and never rests, whose settled time is second 0 with a stored interval of 5 seconds, is settled at second 65 without having sent any request
+- **THEN** the idle encounters are at seconds 2.5, 11.5, 20.5, 29.5, 38.5, 47.5 and 56.5, the summary counts 7 fights, and the settled time becomes second 63
 
-- **WHEN** a defeated character advances after 20.5 seconds, resting first and then fighting from second 20
-- **THEN** that battle is in the events and `eventsCoverAll` is true
+#### Scenario: A little late is not idle time
 
-#### Scenario: A battle that has just begun is reported
+- **WHEN** that character is settled at second 2 instead
+- **THEN** no encounter is settled and nothing is written
 
-- **WHEN** an advance is requested 0.3 seconds after the settled time and a battle starts at that settled time
-- **THEN** the events hold that battle from its encounter to the interval or rest that follows it, and `eventsCoverAll` is true
+#### Scenario: An idle battle under way is settled in full
 
-#### Scenario: A battle already under way is not reported
+- **WHEN** an idle encounter begins 1 second before the settlement and its fight lasts 4 seconds
+- **THEN** the whole fight and the wait after it are settled, the summary counts it, and the settled time is in the future
 
-- **WHEN** an advance is requested 3 seconds after the settled time, and the battle that starts at that settled time lasts 4 seconds and is followed by the 5 seconds between fights
-- **THEN** the response has no events, the summary counts 1 fight, `eventsCoverAll` is false, `waitSecondsLeft` is 6 and `waitEvent` is that interval
+#### Scenario: Idle time ends with the area pass
 
-#### Scenario: Battles before an expired area pass are not reported
+- **WHEN** a character in a restricted place whose pass expired 2 hours ago is settled, and idle encounters began before the expiry
+- **THEN** only encounters that began before the expiry are settled, and no events are reported
 
-- **WHEN** a character in a restricted area whose pass expired 2 hours ago requests an advance, and battles were fought up to the expiry
-- **THEN** the response has no events and the summary counts those battles
+#### Scenario: A character without a stored wait
+
+- **WHEN** a character with no stored wait is settled 10 seconds after its settled time
+- **THEN** the first idle encounter begins at the settled time itself
+
+### Requirement: Only the encounter a request opens is reported as events
+
+The response of `POST /api/adventure/advance` SHALL contain events only for the encounter that request opened, from its first event to the interval or rest that closes it, with event times counted from the request time (the encounter is at second 0). Every idle encounter SHALL be settled without events. The summary SHALL cover every encounter of the settlement, idle ones and the opened one together (fights, wins, losses, timeouts, escapes, experience, money, proficiency, levels gained, skills cast, drops, potions used, mission kills, pets captured). The summary's `proficiency` SHALL be the proficiency points the settlement added to the current job through level-ups after the limit, including level-ups caused by mercenary fights, and `eventsCoverAll` SHALL be true only when no fight of the settlement was left out of the events.
+
+#### Scenario: Watching reports every battle
+
+- **WHEN** an advance settles no idle encounter and opens a fight
+- **THEN** the events are that whole fight with its closing interval or rest, the summary counts 1 fight, and `eventsCoverAll` is true
+
+#### Scenario: Idle battles are reported only in the summary
+
+- **WHEN** an advance settles three idle fights and then opens a fight
+- **THEN** the events are the opened fight only, starting at second 0, the summary counts 4 fights, and `eventsCoverAll` is false
 
 #### Scenario: Summary proficiency counts level-ups outside the events
 
-- **WHEN** an advance simulates 3600 seconds in which the character gains two levels before the last 30 seconds, with no active bonus and the current job far below its total
+- **WHEN** a settlement of 3600 seconds of idle time gives the character two levels, with no active bonus and the current job far below its total
 - **THEN** the summary's `proficiency` is 800 and its `levelsGained` is 2
 
 ## MODIFIED Requirements
 
+### Requirement: Advance simulates the elapsed time
+
+`POST /api/adventure/advance` is the request of a player who is watching the adventure. It SHALL first settle the idle time (see "Time without a watching request is settled at the idle pace"). Then, when the current time is at or after the character's settled time and the character is allowed to fight where it is (in a restricted place, only with an area pass that has not expired), it SHALL open exactly one encounter at the request time and settle it in full: a rest alone when the character meets the automatic rest conditions before fighting; otherwise an NPC encounter with the interval after it, or one fight with the rest or interval that follows it. It SHALL save the resulting character, and the settled time SHALL become the request time plus the length of that encounter plus the watched length of the wait that closes it. One request SHALL NOT open more than one encounter. When the settled time is still in the future it SHALL open nothing; when it then also settled no idle encounter, it SHALL change nothing and return no events.
+
+#### Scenario: One request, one battle
+
+- **WHEN** a character whose settled time has just been reached requests an advance, and the fight it opens lasts 1.5 seconds without a rest
+- **THEN** the response carries that one fight with its interval, the settled time is 6.5 seconds after the request, and `waitSecondsLeft` is 6.5
+
+#### Scenario: A request before the wait is over
+
+- **WHEN** an advance is requested 2.5 seconds before the settled time
+- **THEN** the response has no events and an empty summary, `waitSecondsLeft` is 2.5 and nothing is written
+
+#### Scenario: No time elapsed
+
+- **WHEN** two advance requests arrive at the same moment
+- **THEN** the second returns no events, an empty summary and writes nothing
+
+#### Scenario: A request that comes a little late
+
+- **WHEN** an advance is requested 1.5 seconds after a settled time whose stored wait is an interval of 5 seconds
+- **THEN** no idle encounter is settled and one fight is opened at the request time
+
+#### Scenario: A request that comes after the idle wait
+
+##### Example: one-hit fights, settled time at second 6.5 after an interval of 5 seconds
+
+| Advance requested at second | Idle fights settled | Encounter opened | `waitSecondsLeft` |
+| --- | --- | --- | --- |
+| 4 | 0 | none | 2.5 |
+| 6.6 | 0 | at 6.6 | 6.5 |
+| 8 | 0 | at 8 | 6.5 |
+| 12 | 1 (at 9.0) | none | 3.5 |
+| 16 | 1 (at 9.0) | at 16 | 6.5 |
+
+- **WHEN** an advance is requested at each of the listed moments, with no other request in between
+- **THEN** the idle fights, the opened encounter and `waitSecondsLeft` are as listed
+
+#### Scenario: A character who must rest first
+
+- **WHEN** a defeated character whose settled time has passed requests an advance
+- **THEN** the response carries a rest event at second 0 with a wait of 20 seconds and no fight, and the next advance that opens an encounter is one requested at least 20 seconds later
+
+#### Scenario: An expired area pass
+
+- **WHEN** a character in a restricted place whose pass has expired requests an advance
+- **THEN** no encounter is opened and the response has no events and `waitSecondsLeft` 0
+
+#### Scenario: Switching between requests cannot fight more
+
+- **WHEN** a character sends `POST /api/adventure/offline` and `POST /api/adventure/advance` alternately as fast as it can for 60 seconds
+- **THEN** it has fought no more fights than a character that sent an advance each time its wait ended
+
 ### Requirement: Entering the adventure settles and reports the time away
 
-`POST /api/adventure/offline` SHALL settle the character exactly as `POST /api/adventure/advance` does (the same simulation, the same 24-hour cap, the same rule for which battle is reported as events, the same handling of a removed place, and the same conflict response when the character changed meanwhile) and SHALL return every field of the advance response plus an `offline` object describing that settlement:
+`POST /api/adventure/offline` SHALL settle the time since the character's settled time at the idle pace (see "Time without a watching request is settled at the idle pace"), with the same 24-hour cap, the same handling of a removed place and the same conflict response when the character changed meanwhile as `POST /api/adventure/advance`. It SHALL NOT open an encounter at the request time, so its `events` SHALL always be empty and `eventsCoverAll` SHALL be false whenever its summary counts a fight. It SHALL return every field of the advance response plus an `offline` object describing that settlement:
 
 | Field | Meaning |
 | --- | --- |
@@ -55,7 +125,7 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 #### Scenario: Returning after an hour
 
 - **WHEN** a character last settled 3600 seconds ago requests `POST /api/adventure/offline`
-- **THEN** the response has the events, summary, `eventsCoverAll`, character, mercenary and `areaPassExpiresAt` that an advance at the same moment would return, and `offline.awaySeconds` is 3600 with `offline.capped` false
+- **THEN** the response has no events, a summary of the battles that began in that hour at the idle pace, `eventsCoverAll` false, the settled character, and `offline.awaySeconds` is 3600 with `offline.capped` false
 
 #### Scenario: Away longer than the cap
 
@@ -93,20 +163,46 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 - **WHEN** an offline request settles battles in which the character captures 飛兔, 史萊姆 and 飛兔 in that order
 - **THEN** `offline.captured` is 飛兔 with `quantity` 2 then 史萊姆 with `quantity` 1
 
+#### Scenario: Entering opens no encounter
+
+- **WHEN** a character whose wait ended 1 second ago requests `POST /api/adventure/offline`
+- **THEN** the response has no events, an empty summary and `waitSecondsLeft` 0, and nothing is written
+
 #### Scenario: Advance has no offline report
 
 - **WHEN** a character last settled 3600 seconds ago requests `POST /api/adventure/advance`
 - **THEN** the response has no `offline` field
 
+---
+
+### Requirement: The summary counts automatic rests
+
+The summary returned by `POST /api/adventure/advance` and `POST /api/adventure/offline` SHALL include `rests` (the number of automatic rests in the simulated time), `restCost` (the money those rests charged in total) and `restPenalties` (the number of those rests the character could not pay for and paid with experience instead). These numbers SHALL cover every simulated rest, including rests that are not among the reported events.
+
+#### Scenario: Rests outside the reported events are counted
+
+- **WHEN** a settlement of 3600 seconds contains four automatic rests that each charge 1200 money, all during idle time
+- **THEN** the summary has `rests` 4, `restCost` 4800 and `restPenalties` 0, and the events contain no rest event
+
+#### Scenario: A rest paid with experience
+
+- **WHEN** a settlement contains one automatic rest that the character cannot pay for
+- **THEN** the summary has `rests` 1, `restCost` 0 and `restPenalties` 1
+
+#### Scenario: Free rests below the charging level
+
+- **WHEN** a level 50 character rests twice during a settlement
+- **THEN** the summary has `rests` 2, `restCost` 0 and `restPenalties` 0
+
 ## REMOVED Requirements
 
 ### Requirement: Only the last 30 seconds are reported as events
 
-**Reason**: Reporting every battle of the last 30 seconds made the adventure screen replay the past and stay about 30 seconds behind the server. It is replaced by "Only a battle that has just begun is reported as events", which keeps the same summary and `eventsCoverAll` rules and narrows the events to a battle that started no more than 1 second before the request.
+**Reason**: Battles used to begin by the server's clock, and every battle of the last 30 seconds was reported, so the adventure screen replayed the past and stayed about 30 seconds behind. A watched battle now begins when a request asks for it, and only that battle is reported. Replaced by "Only the encounter a request opens is reported as events".
 
-**Migration**: No stored data changes and the response keeps its fields. Clients read the battles that are no longer in `events` from `summary` (and from `offline` on entry), and show the wait reported by `waitSecondsLeft` and `waitEvent`.
+**Migration**: No stored data changes and the response keeps its fields. Clients read idle battles from `summary` (and from `offline` on entry), show the wait reported by `waitSecondsLeft` and `waitEvent`, and request an advance for each battle they want to play.
 
 #### Scenario: The 30-second window is gone
 
-- **WHEN** an advance simulates 3600 seconds containing many battles, the last of which started 4 seconds before the request
+- **WHEN** a settlement covers 3600 seconds of idle time
 - **THEN** the response has no events for the battles of the last 30 seconds
