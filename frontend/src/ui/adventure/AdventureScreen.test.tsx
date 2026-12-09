@@ -13,6 +13,7 @@ import {
   encounter,
   heroSkill,
   hunter,
+  levelUp,
   moveResponse,
   offlineResponse,
   openPlace,
@@ -276,6 +277,36 @@ test("AdventureStatus_MoneyChangesWhenTheRewardIsPlayed", async () => {
   await advanceTime(2_500)
 
   expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,515")
+})
+
+// 規格 Battle log reports proficiency with the level-up：一場連升 12 級（Lv 3 → 15）交給舞台的是一組，
+// 「升級！」只演一次、狀態欄的 Lv 從 3 直接到 15、HP／SP 補滿
+test("AdventureScreen_ConsecutiveLevelUpsReachTheStageOnce", async () => {
+  const levelled = { ...hunter, level: 15 }
+  const levelUps = Array.from({ length: 12 }, (_, index) =>
+    levelUp({ atSeconds: 2, newLevel: 4 + index }),
+  )
+  await renderAdventure({
+    character: { ...hunter, level: 3 },
+    api: createAdventureApi({
+      enterAdventure: vi
+        .fn()
+        .mockResolvedValue(
+          offlineResponse({ character: levelled, events: [encounter(), ...levelUps] }),
+        ),
+      advance: vi.fn().mockResolvedValue(advanceResponse({ character: levelled })),
+    }),
+  })
+  await advanceTime(1_000)
+  expect(within(statusBox()).getByText("Lv 3")).toBeInTheDocument()
+  expect(within(statusBox()).getByRole("meter", { name: "HP" })).toHaveTextContent("317 / 600")
+
+  await advanceTime(1_500)
+
+  expect(screen.getAllByText("升級！")).toHaveLength(1)
+  expect(within(statusBox()).getByText("Lv 15")).toBeInTheDocument()
+  expect(within(statusBox()).getByRole("meter", { name: "HP" })).toHaveTextContent("600 / 600")
+  expect(within(statusBox()).getByRole("meter", { name: "SP" })).toHaveTextContent("106 / 106")
 })
 
 // 規格 SP follows a skill
