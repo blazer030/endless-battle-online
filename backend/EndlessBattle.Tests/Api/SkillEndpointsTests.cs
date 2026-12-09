@@ -343,6 +343,24 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // 規格 skill-learning「Idle time before the change is fought with the old slots」：等待在 60 秒前結束、欄位 1 裝著爆氣的角色清空欄位 1：
+    // 回應的欄位是空的，那 60 秒在換欄位前已經結算掉——同一刻進場沒有場次可結算
+    [Fact]
+    public async Task Slots_SettleTheAdventureBeforeSaving()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
+        await ReadOkAsync(await PutSlotsAsync(client, new { slot = 1, skillId = "burst" }));
+        factory.Clock.Advance(TimeSpan.FromSeconds(60));
+
+        var saved = await ReadOkAsync(await PutSlotsAsync(client));
+        var entered = await ReadOkAsync(await client.PostAsync("/api/adventure/offline", null, CancellationToken));
+
+        Assert.Empty(saved.GetProperty("slots").EnumerateArray());
+        Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
+    }
+
     // 已學 burst（主動）與 iron-skin（被動）；stun 未學
     [Theory]
     [InlineData("""[{"slot":4,"skillId":"burst"}]""", "ACTIVE_IN_PASSIVE_SLOT")]

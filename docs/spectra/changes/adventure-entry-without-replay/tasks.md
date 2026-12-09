@@ -23,10 +23,10 @@
 
 ## 3. 換技能欄位先結算（後端）
 
-- [ ] 3.1 〔API 層級〕在 `SkillEndpointsTests` 寫失敗測試（需求「Changing skill slots settles the adventure first」情境 Idle time before the change is fought with the old slots）：等待在 60 秒前結束、欄位 1 裝著必定施放的技能的角色，`PUT /api/skills/slots` 清空欄位 1 後，回應的欄位 1 是空的，緊接著 `POST /api/adventure/offline` 的 `summary.fights` 是 0（那 60 秒已經結算掉）。 [after: 2.6]
-- [ ] 3.2 〔最小重現〕在 `SkillServiceTests`（沒有就新增）寫失敗測試（情境 Battles after the change use the new slots）：假時鐘、固定種子，`SetSlotsAsync` 清空欄位 1 之後把時鐘撥到等待結束再 `AdvanceAsync`，那一場的 `Summary.SkillsCast` 是 0；對照組不換欄位則大於 0。 [after: 3.1]
-- [ ] 3.3 讓 3.1、3.2 一起轉綠（設計「換技能欄位：後端先結算，前端不改」）：`SkillService` 注入 `AdventureService`，`SetSlotsAsync` 驗證通過後先呼叫結算入口，用結算後的角色做版本鎖的寫入與 `loadout.ReplaceAsync`，寫法比照 `CharacterService.UpdateSettingsAsync`。 [after: 3.2]
-- [ ] 3.4 邊界（情境 An invalid request settles nothing、Nothing to settle）：裝沒學過的技能被拒絕時 `last_settled_at` 不變；結算點在 4 秒後的角色換欄位成功，`last_settled_at` 與存下來的等待不變；結算與寫入之間角色被別的請求改過時回 409、欄位不變。先看到該失敗的失敗。 [after: 3.3]
+- [x] 3.1 〔API 層級〕在 `SkillEndpointsTests` 寫失敗測試（需求「Changing skill slots settles the adventure first」情境 Idle time before the change is fought with the old slots）：等待在 60 秒前結束、欄位 1 裝著必定施放的技能的角色，`PUT /api/skills/slots` 清空欄位 1 後，回應的欄位 1 是空的，緊接著 `POST /api/adventure/offline` 的 `summary.fights` 是 0（那 60 秒已經結算掉）。 [after: 2.6]
+- [x] 3.2 〔最小重現〕在 `SkillServiceTests`（沒有就新增）寫失敗測試（情境 Battles after the change use the new slots）：假時鐘、固定種子，`SetSlotsAsync` 清空欄位 1 之後把時鐘撥到等待結束再 `AdvanceAsync`，那一場的 `Summary.SkillsCast` 是 0；對照組不換欄位則大於 0。 [after: 3.1]
+- [x] 3.3 讓 3.1、3.2 一起轉綠（設計「換技能欄位：後端先結算，前端不改」）：`SkillService` 注入 `AdventureService`，`SetSlotsAsync` 驗證通過後先呼叫結算入口，用結算後的角色做版本鎖的寫入與 `loadout.ReplaceAsync`，寫法比照 `CharacterService.UpdateSettingsAsync`。 [after: 3.2]
+- [x] 3.4 邊界（情境 An invalid request settles nothing、Nothing to settle）：裝沒學過的技能被拒絕時 `last_settled_at` 不變；結算點在 4 秒後的角色換欄位成功，`last_settled_at` 與存下來的等待不變；結算與寫入之間角色被別的請求改過時回 409、欄位不變。先看到該失敗的失敗。 [after: 3.3]
 
 ## 4. 前端
 

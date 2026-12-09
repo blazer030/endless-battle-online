@@ -1,3 +1,4 @@
+using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
@@ -15,7 +16,9 @@ public sealed class SkillService(
     IJobProficiencyRepository proficiencies,
     ISkillBookRepository skillBook,
     ISkillLoadoutRepository loadout,
-    IGameContent content)
+    IGameContent content,
+    AdventureService adventure,
+    IUnitOfWork unitOfWork)
 {
     public async Task<SkillOverview> GetAsync(long accountId, CancellationToken cancellationToken)
     {
@@ -128,9 +131,14 @@ public sealed class SkillService(
         }
 
         var slots = requested.OrderBy(slot => slot.Slot).ToList();
-        // 角色不變，只為了走版本鎖：與轉職同時進行時其中一方會 409
-        await characters.UpdateAsync(character, cancellationToken);
-        await loadout.ReplaceAsync(character.Id, slots, cancellationToken);
+        // 先用換之前的欄位結算沒在看的時間（不開遭遇），之後的戰鬥才用新欄位（同改設定）。
+        // 寫入用結算後的角色走版本鎖：期間角色被別的請求改過（轉職、推進）時 409、欄位不變
+        var settled = await adventure.SettleAsync(accountId, cancellationToken);
+        await unitOfWork.RunAsync(async cancellationToken =>
+        {
+            await characters.UpdateAsync(settled.Character, cancellationToken);
+            await loadout.ReplaceAsync(character.Id, slots, cancellationToken);
+        }, cancellationToken);
         return await GetAsync(accountId, cancellationToken);
     }
 

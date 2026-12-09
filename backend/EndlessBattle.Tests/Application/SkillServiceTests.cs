@@ -1,7 +1,10 @@
+using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Progression;
+using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
@@ -20,6 +23,9 @@ public class SkillServiceTests
     private readonly InMemoryJobProficiencyRepository proficiencies;
     private readonly InMemorySkillBookRepository skillBook;
     private readonly InMemorySkillLoadoutRepository loadout;
+    private readonly FakeClock clock = new(Now);
+    private readonly AdventureService adventure;
+    private readonly InMemoryUnitOfWork unitOfWork;
     private readonly SkillService service;
 
     public SkillServiceTests()
@@ -28,7 +34,21 @@ public class SkillServiceTests
         proficiencies = new InMemoryJobProficiencyRepository(log);
         skillBook = new InMemorySkillBookRepository(log);
         loadout = new InMemorySkillLoadoutRepository(log);
-        service = new SkillService(characters, proficiencies, skillBook, loadout, Content);
+        var inventory = new InMemoryInventoryRepository();
+        unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory);
+        adventure = new AdventureService(
+            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryLodgingRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork);
+        service = WithContent(Content);
+    }
+
+    private SkillService WithContent(JsonGameContent content) => new(characters, proficiencies, skillBook, loadout, content, adventure, unitOfWork);
+
+    // 擲骰全 0：技能必定施放
+    private sealed class ZeroRandomFactory : IRandomSourceFactory
+    {
+        public IRandomSource Create() => new ScriptedRandom(0.0);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -154,6 +174,79 @@ public class SkillServiceTests
         Assert.Equal([new SkillSlot(1, "burst")], await loadout.ListAsync(character.Id, CancellationToken));
     }
 
+    // 規格 skill-learning「Battles after the change use the new slots」：欄位 1 裝著爆氣、等待在 60 秒前結束的角色換欄位，
+    // 時鐘撥到等待結束再推進，只開那一場：清空欄位 1 時不施放爆氣，不換（照樣裝爆氣）的對照組會施放
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task SetSlots_BattlesAfterTheChangeUseTheNewSlots(bool clearSlot, int skillsCast)
+    {
+        var character = await ArrangeAsync(0, new LearnedSkill("burst", 1));
+        await loadout.ReplaceAsync(character.Id, [new SkillSlot(1, "burst")], CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        await service.SetSlotsAsync(AccountId, clearSlot ? [] : [new SkillSlot(1, "burst")], CancellationToken);
+        var settledAt = (await characters.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt;
+        if (settledAt > clock.UtcNow)
+        {
+            clock.Advance(settledAt - clock.UtcNow);
+        }
+
+        var opened = await adventure.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, skillsCast), (opened.Summary.Fights, opened.Summary.SkillsCast));
+    }
+
+    // 規格 skill-learning「An invalid request settles nothing」：等待在 60 秒前結束的角色裝沒學過的技能：被拒絕，結算點不變、什麼都不寫
+    [Fact]
+    public async Task SetSlots_InvalidRequestSettlesNothing()
+    {
+        await ArrangeAsync(0);
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        await Assert.ThrowsAsync<InputValidationException>(() => service.SetSlotsAsync(AccountId, [new SkillSlot(1, "burst")], CancellationToken));
+
+        Assert.Equal(Now, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
+        Assert.Empty(log);
+    }
+
+    // 規格 skill-learning「Nothing to settle」：結算點在 4 秒後（間隔還沒走完）的角色換欄位：欄位存下，結算點與存下的等待不變
+    [Fact]
+    public async Task SetSlots_WithNothingToSettleKeepsTheWait()
+    {
+        var wait = new SavedWait("interval", 5, null, null, null);
+        var character = await ArrangeAsync(0, new LearnedSkill("burst", 1));
+        await characters.UpdateAsync(character with { LastSettledAt = Now.AddSeconds(4), SavedWait = wait }, CancellationToken);
+        log.Clear();
+
+        await service.SetSlotsAsync(AccountId, [new SkillSlot(1, "burst")], CancellationToken);
+
+        var stored = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((Now.AddSeconds(4), wait), (stored.LastSettledAt, stored.SavedWait));
+        Assert.Equal([new SkillSlot(1, "burst")], await loadout.ListAsync(character.Id, CancellationToken));
+        Assert.Equal(["update", "loadout"], log);
+    }
+
+    // 結算（等待在 60 秒前結束，會寫入角色）與存欄位之間，別的請求改了角色：存欄位以結算後的版本寫入 → 409，欄位不變
+    [Fact]
+    public async Task SetSlots_ConflictsWhenTheCharacterChangesAfterSettling()
+    {
+        var character = await ArrangeAsync(0, new LearnedSkill("burst", 1));
+        await loadout.ReplaceAsync(character.Id, [new SkillSlot(1, "burst")], CancellationToken);
+        log.Clear();
+        clock.Advance(TimeSpan.FromSeconds(60));
+        characters.BeforeNextUpdate = () => characters.BeforeNextUpdate = () =>
+        {
+            var current = characters.FindByAccountAsync(AccountId, CancellationToken).GetAwaiter().GetResult()!;
+            characters.UpdateAsync(current with { Money = current.Money + 1 }, CancellationToken).GetAwaiter().GetResult();
+        };
+
+        await Assert.ThrowsAsync<ConflictException>(() => service.SetSlotsAsync(AccountId, [], CancellationToken));
+
+        Assert.Equal([new SkillSlot(1, "burst")], await loadout.ListAsync(character.Id, CancellationToken));
+        Assert.DoesNotContain("loadout", log);
+    }
+
     [Fact]
     public async Task SetSlots_BumpsCharacterVersion()
     {
@@ -225,7 +318,7 @@ public class SkillServiceTests
             gift["name"] = "贈禮";
             skills.Add(gift);
             File.WriteAllText(skillsPath, document.ToJsonString());
-            var withGift = new SkillService(characters, proficiencies, skillBook, loadout, JsonGameContent.Load(directory.FullName));
+            var withGift = WithContent(JsonGameContent.Load(directory.FullName));
             var character = await ArrangeAsync(0, new LearnedSkill("gift", 1));
 
             await withGift.LearnAsync(AccountId, "gift", CancellationToken);
@@ -241,7 +334,7 @@ public class SkillServiceTests
     // ── 規格 skill-learning：正式內容的戰士（job-6）技能 ──
     private static readonly JsonGameContent RealContent = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
-    private SkillService RealService() => new(characters, proficiencies, skillBook, loadout, RealContent);
+    private SkillService RealService() => WithContent(RealContent);
 
     // 準備正式內容的戰士：金錢與各職業的熟練度、已學技能
     private async Task<Character> ArrangeWarriorAsync(long money, IReadOnlyDictionary<string, long> proficiency, params LearnedSkill[] learned)
