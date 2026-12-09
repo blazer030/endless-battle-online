@@ -219,7 +219,7 @@
 
 - 結算：涵蓋整次結算（含事件窗口外、含傭兵戰鬥造成的升級）。
 - 使用道具：頂層 `levelUp` 只算道具本身給的級數；使用前先結算的那一段在 `offline.levelUp`。兩段分開、不合併：頂層的由背包馬上顯示，`offline.levelUp` 跟著那份離線結算走（見「升級彈窗的出現時機」）。
-- `summary.proficiency`、`levelsGained`、`offline.levelBefore` 留著不動（已有畫面在用），跟 `levelUp` 的數字要一致。
+- `summary.proficiency`、`levelsGained`、`offline.levelBefore` 留著不動（已有畫面在用），跟 `levelUp` 的關係：`summary.levelsGained` 只算冒險本身的升級，傭兵戰鬥造成的升級在 `mercenary.levelsGained`，所以 `levelUp.levelAfter − levelUp.levelBefore = summary.levelsGained + mercenary.levelsGained`；`summary.proficiency` 含傭兵那段，等於 `levelUp.proficiency`（2026-12-09 審查後由 Claude 定：摘要行的場數、經驗、金錢都只講冒險，升級數維持同一個口徑）。
 
 ### 升級彈窗的出現時機
 
