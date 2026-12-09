@@ -56,6 +56,31 @@ public static class AdventureSimulator
         return simulation.Result();
     }
 
+    // 看著的玩家要的一次遭遇：在 at 開始、只做一輪（開打前的住宿、NPC 遭遇，或一場戰鬥加收尾的住宿或間隔），事件從第 0 秒起算
+    public static AdventureRun Encounter(
+        Character character,
+        JobDefinition job,
+        IReadOnlyList<JobBonus> levelBonuses,
+        IReadOnlyList<MonsterDefinition> placeMonsters,
+        Func<string, ItemDefinition> items,
+        IReadOnlyList<EquippedSkill> skills,
+        DateTimeOffset at,
+        IRandomSource random,
+        long proficiency,
+        string? masterySkillName,
+        EquipmentBonus? equipment = null,
+        SupplyState? supply = null,
+        IReadOnlyList<ActiveMission>? missions = null,
+        AdventureCompanions? companions = null,
+        IReadOnlyList<CharacterBuff>? buffs = null,
+        IReadOnlyList<CharacterBuff>? lodgings = null)
+    {
+        var simulation = new Simulation(
+            character, job, levelBonuses, placeMonsters, items, skills, at, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+        simulation.Round(keepEvents: true, waitMultiplier: 1);
+        return simulation.Result();
+    }
+
     // 一次推進的狀態；一輪是開打前的住宿、NPC 遭遇，或一場戰鬥加收尾的住宿或間隔
     private sealed class Simulation
     {

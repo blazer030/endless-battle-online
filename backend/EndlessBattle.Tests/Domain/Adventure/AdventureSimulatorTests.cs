@@ -1381,6 +1381,61 @@ public class AdventureSimulatorTests
         Assert.Equal(2.0 + BattleTiming.RestWaitWhenDeadSeconds * BattleTiming.IdleWaitMultiplier, run.ConsumedSeconds, 9);
     }
 
+    // 一次遭遇：在 at 開始、只做一輪，事件從第 0 秒起算
+    private static AdventureRun EncounterAt(Character character, IReadOnlyList<ActiveMission>? missions = null, params MonsterDefinition[] monsters) =>
+        AdventureSimulator.Encounter(
+            character, Warrior, [], monsters.Length == 0 ? [Dummy] : monsters, ItemOf, [], From, new ScriptedRandom(0.0),
+            proficiency: 0, masterySkillName: null, missions: missions);
+
+    // 一擊打倒 dummy、打完於 1.5：一場戰鬥接 5 秒間隔，間隔是最後一個事件
+    [Fact]
+    public void Encounter_is_one_fight_closed_by_its_interval()
+    {
+        var run = EncounterAt(Hero());
+
+        Assert.Equal(0, Assert.IsType<EncounterEvent>(run.Events[0]).AtSeconds);
+        Assert.Single(run.Events.OfType<EncounterEvent>());
+        Assert.Equal(new IntervalEvent(1.5, BattleTiming.FightIntervalSeconds), run.Events[^1]);
+        Assert.Equal(1, run.Summary.Fights);
+        Assert.True(run.EventsCoverAll);
+        Assert.Equal(1.5 + BattleTiming.FightIntervalSeconds, run.WatchedReadySeconds!.Value, 9);
+    }
+
+    // 被 brute 打倒在 2.0：一場戰鬥接倒下後的住宿，沒有間隔
+    [Fact]
+    public void Encounter_lost_is_closed_by_the_rest()
+    {
+        var run = EncounterAt(Hero(), monsters: Monster("brute", hp: 60, at: 80, df: 1000));
+
+        Assert.Single(run.Events.OfType<EncounterEvent>());
+        Assert.Empty(run.Events.OfType<IntervalEvent>());
+        Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: BattleTiming.RestWaitWhenDeadSeconds, Defeated: true), run.Events[^1]);
+        Assert.Equal(2.0 + BattleTiming.RestWaitWhenDeadSeconds, run.WatchedReadySeconds!.Value, 9);
+    }
+
+    // 倒下的角色：這一輪只有住宿，不開打
+    [Fact]
+    public void Encounter_of_a_fallen_character_is_a_rest_alone()
+    {
+        var run = EncounterAt(Hero() with { HealthPoints = 0 });
+
+        Assert.Equal([new RestEvent(0, Cost: 0, ExperiencePenalty: false, WaitSeconds: BattleTiming.RestWaitWhenDeadSeconds, Defeated: true)], run.Events);
+        Assert.Equal(0, run.Summary.Fights);
+        Assert.Equal(1, run.Summary.Rests);
+    }
+
+    // NPC 遭遇：NPC 事件與第 0 秒的 5 秒間隔，不開打
+    [Fact]
+    public void Encounter_with_an_npc_is_closed_by_an_interval()
+    {
+        var run = EncounterAt(Hero(), [Visit(required: 9)], Npc());
+
+        Assert.Equal(0, Assert.IsType<NpcEncounterEvent>(run.Events[0]).AtSeconds);
+        Assert.Single(run.Events.OfType<NpcEncounterEvent>());
+        Assert.Equal(new IntervalEvent(0, BattleTiming.FightIntervalSeconds), run.Events[^1]);
+        Assert.Equal(0, run.Summary.Fights);
+    }
+
     // 每場第一下就打倒 dummy：1 秒開場延遲、出手 1.0、打完 1.5，再隔 5 秒 → 下一個遭遇在 6.5
     [Fact]
     public void Next_encounter_is_five_seconds_after_the_fight_ends()
