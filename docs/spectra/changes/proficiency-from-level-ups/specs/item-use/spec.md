@@ -1,68 +1,38 @@
 ## ADDED Requirements
 
-### Requirement: A proficiency book adds proficiency to the current job
+### Requirement: No item gives proficiency or skill points
 
-Using a proficiency book SHALL add its amount to the proficiency points of the character's current job, limited by the job's total (see the `job-proficiency-levels` capability) and without any `JobExperience` multiplier. When the current job's proficiency is already at its total the use SHALL be refused with `400` and `PROFICIENCY_FULL`, and the book SHALL NOT be consumed. A proficiency book SHALL NOT change any other job.
+The game SHALL NOT have the consumable kind `ProficiencyBook`: proficiency comes only from level-ups (see the `job-proficiency-levels` capability). Loading item content, in the game or in the admin draft, with an item whose `consumable` is `ProficiencyBook` SHALL fail and name the file and the item. The three items that missions ask for — 魔導心得書LV1 (`item-1855`), 舞者心得書LV1 (`item-1859`) and 獸師心得書LV1 (`item-1860`) — SHALL stay in the content as Material items with their ids, names and prices, SHALL keep their monster drops, and SHALL NOT be usable. The other 21 former proficiency books (`item-1853`, `item-1854`, `item-1856` to `item-1858`, `item-2239` to `item-2254`) SHALL NOT be in the content and SHALL NOT be dropped by any monster. The response of `POST /api/inventory/use` SHALL NOT carry `skillPoints`.
 
-#### Scenario: A book adds its amount
+#### Scenario: Content with the removed kind
 
-- **GIVEN** a 戰士 with 1,000 戰士 proficiency points and one proficiency book of amount 175
-- **WHEN** the player uses the book
-- **THEN** the 戰士 proficiency is 1,175 and the book is consumed
+- **WHEN** the content is loaded with an item whose `consumable` is `ProficiencyBook`
+- **THEN** loading fails with a message that names `items.json` and the item id
 
-#### Scenario: A book that passes the total
+#### Scenario: A kept book cannot be used
 
-- **GIVEN** a 戰士 with 49,900 戰士 proficiency points, where the costs add up to 50,000, and a book of amount 175
-- **WHEN** the player uses the book
-- **THEN** the 戰士 proficiency is 50,000 and the book is consumed
+- **GIVEN** a character with one 舞者心得書LV1 in the bag
+- **WHEN** the player sends `POST /api/inventory/use` for it
+- **THEN** the API responds 400 with `NOT_USABLE`, the item is still in the bag and no job's proficiency changes
 
-#### Scenario: A book at the total is refused
+#### Scenario: The delivery missions still work
 
-- **GIVEN** a 戰士 with 50,000 戰士 proficiency points and a book of amount 175
-- **WHEN** the player uses the book
-- **THEN** the API responds 400 with `PROFICIENCY_FULL` and the book is still in the bag
+- **GIVEN** a 舞者 with 2 舞者心得書LV1 and the mission `mission-258` active
+- **WHEN** the player completes the mission
+- **THEN** the 2 items are removed and the mission's rewards are given
 
-#### Scenario: A bonus does not multiply a book
+#### Scenario: No monster drops a removed book
 
-- **WHEN** a player uses a book of amount 175 while a JobExperience elixir ×1.5 is active
-- **THEN** the current job gains 175 proficiency
+- **WHEN** the released content is loaded
+- **THEN** no item has the consumable kind `ProficiencyBook`, the 21 removed ids are not items, and no monster's drops name one of them
 
-### Requirement: Using an item reports the proficiency it added
+#### Scenario: A save that holds a removed book
 
-The response of `POST /api/inventory/use` SHALL carry `proficiency`: the proficiency points this use added to the current job after the limit — the amount of a proficiency book, or the points of the levels an experience capsule gained — and 0 for any other use. The response SHALL NOT carry `skillPoints`.
+- **GIVEN** a character whose stored bag has a row for `item-1853`
+- **WHEN** the player loads the inventory
+- **THEN** the response does not list that row and every other item is listed as before
 
-#### Scenario: A proficiency book
+#### Scenario: The use response
 
-- **WHEN** a player whose current job is 100 points below its total uses a book of amount 175
-- **THEN** `proficiency` is 100
-
-#### Scenario: A capsule that gains two levels
-
-- **WHEN** a player with no active bonus uses an experience capsule that gains two levels, with the current job far below its total
-- **THEN** `proficiency` is 800 and `levelsGained` is 2
-
-#### Scenario: A stat potion
-
-- **WHEN** a player uses a stat potion
-- **THEN** `proficiency` is 0
-
-## MODIFIED Requirements
-
-### Requirement: Character-changing items settle the adventure first
-
-Using an experience capsule, a stat potion or a proficiency book SHALL first settle the elapsed adventure time with the character as it was before the use, and SHALL then apply the item to the settled character, the same as an elixir. Battles that started before the use SHALL NOT be settled with the experience, level, stats or proficiency the item gives.
-
-#### Scenario: Capsule after unsettled battles
-
-- **WHEN** a level 10 character with 60 seconds of unsettled battles uses an experience capsule that levels it up to 11
-- **THEN** those 60 seconds are settled as level 10, and the capsule's experience is added after them
-
-#### Scenario: Stat potion after unsettled battles
-
-- **WHEN** a character with unsettled battles uses a strength potion
-- **THEN** the unsettled battles are settled with the strength before the potion
-
-#### Scenario: Proficiency book after unsettled battles
-
-- **WHEN** a character with unsettled battles that contain a level-up uses a proficiency book
-- **THEN** the level-up's proficiency is added first and the book's amount is added after it, both limited by the job's total
+- **WHEN** a player uses any usable item
+- **THEN** the response has no `skillPoints`

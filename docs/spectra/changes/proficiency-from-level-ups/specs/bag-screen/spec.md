@@ -18,7 +18,6 @@ Clicking an item cell SHALL open its details card from the bottom; clicking the 
 | stat potion with strength 3 | 效果 力量 +3 |
 | elixir Attack ×1.05 for 7200 seconds | 效果 物理傷害 ×1.05・120 分鐘 |
 | experience capsule amount 9000 | 效果 經驗值 +9,000 |
-| proficiency book amount 50 | 效果 熟練度 +50 |
 | stone box amount 2 | 效果 打開獲得 2 顆魔石 |
 | refine box amount 3 | 效果 打開獲得 1 顆 Lv 3 精鍊石 |
 | pet egg amount 280 | 效果 孵出一隻寵物・能力 ×280 |
@@ -31,23 +30,7 @@ Clicking an item cell SHALL open its details card from the bottom; clicking the 
 | key to 洞窟 for 86400 seconds | 效果 進入 洞窟 停留 24 小時 |
 | material or medal | (no row) |
 
-## ADDED Requirements
+#### Scenario: A former proficiency book
 
-### Requirement: Using an item shows the proficiency it added
-
-After a successful use whose response has `proficiency` above 0, the result the bag shows SHALL include the line `熟練度 +N` with thousands separators, and SHALL NOT show the word 技能點. When using a proficiency book fails with `PROFICIENCY_FULL` the shared failure popup SHALL show `熟練度已滿`.
-
-#### Scenario: A proficiency book
-
-- **WHEN** the player uses a proficiency book and the response has `proficiency` 175
-- **THEN** the result shows `熟練度 +175`
-
-#### Scenario: A capsule that gains levels
-
-- **WHEN** the player uses an experience capsule and the response has `levelsGained` 2 and `proficiency` 800
-- **THEN** the result shows `熟練度 +800`
-
-#### Scenario: The current job is full
-
-- **WHEN** using a proficiency book fails with `PROFICIENCY_FULL`
-- **THEN** the failure popup shows `熟練度已滿` and the bag is unchanged
+- **WHEN** the player opens the details of 舞者心得書LV1, which is a material
+- **THEN** the card shows no effect row and no "使用" action

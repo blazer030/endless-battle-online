@@ -8,20 +8,19 @@ After an offline settlement response whose `offline.awaySeconds` is 600 or more 
 | --- | --- |
 | Heading | "離開期間" and the time away: under one hour "N 分"; otherwise "H 小時 M 分", or "H 小時" when M is 0. When `offline.capped` is true the time is "24 小時" followed by "（最多結算 24 小時）". |
 | Battles | "戰鬥 N 場", then 勝 (wins), 敗 (losses minus escapes), 膠著 (timeouts), 逃跑 (escapes). |
-| Level | "Lv a → b", only when the character's level is higher than `offline.levelBefore`. |
-| 獲得 | 經驗, 金錢, 熟練度 as "+N" with thousands separators; a row is omitted when its number is 0. |
+| 獲得 | 經驗 and 金錢 as "+N" with thousands separators; a row is omitted when its number is 0. |
 | 花費 | "住宿 N 次" with "−C" when rests were charged (no amount when C is 0), "付不起住宿" with "經驗減少 N 次" when rests were paid with experience, and "用掉恢復道具" with "N 個". |
 | 道具 | Every entry of `offline.items` as its name and "×N", in the order given, then "背包滿，丟掉" with "N 件" when `offline.discardedItems` is above 0. |
 | 任務 | Every entry of `offline.missions` as its title and "p/r", with " 達成" appended when `targetsMet` is true. |
 | 捕捉 | Every entry of `offline.captured` as its name and "N 隻". |
 | 傭兵・name | "戰鬥 N 場" with "勝 W", 金錢 and 經驗 as "+N", and "次數用完，已解僱" when the mercenary was dismissed. |
 
-The title, the time away, the battle count and the four 勝／敗／膠著／逃跑 cells SHALL stay fixed at the top of the popup and the "確定" button SHALL stay fixed at the bottom; they SHALL NOT scroll. When the sections below the four cells (level, 獲得, 花費, 道具, 任務, 捕捉, 傭兵) are taller than the space between the two, only those sections SHALL scroll inside the popup. "確定" SHALL close the popup. The battles of the offline settlement response SHALL be played behind the popup as usual.
+The title, the time away, the battle count and the four 勝／敗／膠著／逃跑 cells SHALL stay fixed at the top of the popup and the "確定" button SHALL stay fixed at the bottom; they SHALL NOT scroll. When the sections below the four cells (獲得, 花費, 道具, 任務, 捕捉, 傭兵) are taller than the space between the two, only those sections SHALL scroll inside the popup. The popup SHALL NOT show the character's level or 熟練度: levels gained while away are reported by the level-up popup, which opens after "確定" (see the `level-up-popup` capability). "確定" SHALL close the popup. The battles of the offline settlement response SHALL be played behind the popup as usual.
 
 #### Scenario: Twelve minutes away
 
 - **WHEN** the offline settlement response reports `awaySeconds` 720, 5 fights all won, experience 70, money 35, proficiency 0, and items 鐵礦石 ×1 and 毒蜂的針 ×1
-- **THEN** the popup shows "12 分", "戰鬥 5 場", 勝 5, 敗 0, 膠著 0, 逃跑 0, the 獲得 rows "+70" and "+35" and no 熟練度 row, the two items, and no 花費, 任務, 捕捉 or 傭兵 section and no level line
+- **THEN** the popup shows "12 分", "戰鬥 5 場", 勝 5, 敗 0, 膠著 0, 逃跑 0, the 獲得 rows "+70" and "+35", the two items, and no 花費, 任務, 捕捉 or 傭兵 section
 
 #### Scenario: Short absences show nothing
 
@@ -52,10 +51,10 @@ The title, the time away, the battle count and the four 勝／敗／膠著／逃
 - **WHEN** the player clicks "確定"
 - **THEN** the popup closes and the adventure screen is usable
 
-#### Scenario: Proficiency from level-ups while away
+#### Scenario: Levels gained while away are not in the summary
 
-- **WHEN** the offline settlement response's summary has `proficiency` 800
-- **THEN** the 獲得 section has a 熟練度 row "+800"
+- **WHEN** the offline settlement response reports `awaySeconds` 29520 and a `levelUp` from level 9 to 12 with `proficiency` 1,200
+- **THEN** the popup has no "Lv 9 → 12" line and no 熟練度 row
 
 ## ADDED Requirements
 

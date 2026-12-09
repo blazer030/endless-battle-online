@@ -14,9 +14,10 @@
 - **BREAKING** 打怪不再給熟練度與技能點：怪物內容的 `jobExperience` 欄位從內容檔、匯入腳本、後台、試算表拿掉；戰鬥的獎勵事件不再有 `jobExperience`；傭兵戰鬥不再另外給職業經驗。
 - **BREAKING** 技能點拿掉：技能每一級的 `proficiency`（技能點花費）欄位拿掉，學習與升級只扣現有的金幣價（價格不動）；`character_job_proficiency.skill_points` 欄位刪除，現有技能點作廢。
 - **BREAKING** 學技能的 API 簡化：`POST /api/skills/learn` 不再收 `jobId`。沒學過的技能要現職有教才能學；學過的技能不論現在是什麼職業都能繼續升。技能總覽拿掉 `skillPoints`、`enoughSkillPoints`、`enoughProficiency` 與每一級的技能點花費；拒絕原因拿掉 `NOT_ENOUGH_PROFICIENCY`、`NOT_LEARNED`、`JOB_UNKNOWN`。總覽裡「其他職業」從「有熟練度紀錄的職業」改成「教過已學技能的職業」。
-- 「心得書」（`ProficiencyBook`，24 本，現在給技能點）改成給現職熟練度，同樣的數字，受練滿上限限制、不吃加倍；現職已練滿時拒絕使用（`PROFICIENCY_FULL`），不消耗道具。
-- 升級事件帶這一級實際加上的熟練度；結算摘要的 `jobExperience` 改名 `proficiency`，是這段期間實際加上的熟練度合計；使用道具回應的 `skillPoints` 改名 `proficiency`；角色的 `proficiencies[]` 拿掉 `skillPoints`。
-- 畫面：技能頁拿掉技能點（切換列、技能卡的花費與不足原因），戰報的熟練度從每場獎勵移到升級那一行，離線結算的熟練度讀新欄位，背包心得書的說明改成「熟練度 +N」。版面等 EBO-design 出稿。
+- **BREAKING** 「心得書」的功能移掉：消耗品種類 `ProficiencyBook` 整個拿掉。24 本裡任務 258～260 要交的三本（舞者、獸師、魔導心得書LV1）改成不能使用的材料，任務與掉落不動；其餘 21 本連同三隻怪的掉落從內容移除。存檔裡持有被移除道具的列照既有做法不顯示。
+- 新增升級彈窗：會升級的四個回應（結算、離線結算、使用道具、完成任務）帶 `levelUp`（升級前後的等級、每項能力與 HP／SP 上限的成長合計、得到的熟練度）；離線結算彈窗只顯示拿到的經驗等，按確定後跳升級彈窗；看著戰鬥時升級、背包用膠囊升級、任務獎勵升級也用同一個彈窗。
+- 升級事件帶這一級實際加上的熟練度；結算摘要的 `jobExperience` 改名 `proficiency`，是這段期間實際加上的熟練度合計；使用道具回應的 `skillPoints` 拿掉；角色的 `proficiencies[]` 拿掉 `skillPoints`。
+- 畫面：技能頁拿掉技能點（切換列、技能卡的花費與不足原因；設計稿 v138，使用者已同意），戰報的熟練度從每場獎勵移到升級那一行，離線結算拿掉等級行與熟練度列，背包不再有心得書的效果與使用。升級彈窗與離線結算的版面等 EBO-design 下一版出稿。
 - 後台：怪物表單拿掉職業經驗輸入，技能表單拿掉每一級的技能點輸入。
 
 ## Non-Goals (optional)
@@ -26,13 +27,14 @@
 - 400 這個數字依職業階級區分、或隨怪物強度變化：先用同一個數字，怪物重調後再算。
 - 現有技能點換成金幣或其他補償：直接作廢（只有本機與測試站）。
 - 密藥與住宿的種類名稱 `JobExperience` 改名：內容、存檔與 API 都沿用這個名稱，只改它乘的對象。
+- 任務 258～260 的內容與獎勵：使用者決定之後重新檢視任務時再改。
 - 轉生、戰力與經驗、怪物與地圖重調。
 
 ## Capabilities
 
 ### New Capabilities
 
-（無）
+- `level-up-popup`: 會升級的回應帶升級回報；升級彈窗的內容與出現時機
 
 ### Modified Capabilities
 
@@ -40,28 +42,29 @@
 - `skill-learning`: 學習與升級只花金幣；不再選職業；總覽拿掉技能點
 - `skill-effects`: 技能每一級不再帶技能點花費；學習不再扣技能點
 - `elixir-buffs`: `JobExperience` 倍率改乘升級給的熟練度
-- `item-use`: 心得書改給現職熟練度
+- `item-use`: 心得書種類拿掉；使用回應不再帶技能點
 - `adventure-catch-up`: 摘要的職業經驗改成熟練度
-- `adventure-screen`: 離線結算與戰報的熟練度改跟著升級
+- `adventure-screen`: 離線結算拿掉等級行與熟練度列；戰報的熟練度改跟著升級
 - `job-change`: 轉職保留的項目不再提技能點
 - `game-api-contract`: 獎勵事件、摘要與技能總覽的欄位
 - `character-screen`: 技能頁拿掉技能點
-- `bag-screen`: 心得書的說明文字
+- `bag-screen`: 道具詳情拿掉心得書的效果列
 - `content-draft`: 怪物紀錄拿掉 `jobExperience`、技能每一級拿掉技能點
 - `admin-console`: 怪物與技能表單拿掉對應輸入
 - `job-mastery-rewards`: 精通技能的條件與拒絕情境不再提技能點
 
 ## Impact
 
-- Affected specs: 上列 14 個 capability。
+- Affected specs: 上列 14 個 capability，加上新的 `level-up-popup`。
 - Affected code:
-  - Domain：backend/EndlessBattle.Domain/Progression/LevelUp.cs、RewardFormulas.cs、JobProficiency.cs、ProficiencyLevel.cs，Adventure/AdventureSimulator.cs、AdventureRun.cs，Mercenaries/MercenarySimulator.cs，Missions/MissionRewards.cs，Items/ConsumableUse.cs、Buffs.cs，Battle/BattleEvents.cs，Content/MonsterDefinition.cs，World/MonsterFormula.cs，Skills/SkillDefinition.cs，ErrorCodes.cs
+  - Domain：backend/EndlessBattle.Domain/Items/ConsumableKind.cs、Progression/LevelUp.cs、RewardFormulas.cs、JobProficiency.cs、ProficiencyLevel.cs，Adventure/AdventureSimulator.cs、AdventureRun.cs，Mercenaries/MercenarySimulator.cs，Missions/MissionRewards.cs，Items/ConsumableUse.cs、Buffs.cs，Battle/BattleEvents.cs，Content/MonsterDefinition.cs，World/MonsterFormula.cs，Skills/SkillDefinition.cs，ErrorCodes.cs
   - Application：Adventure/AdventureService.cs、Skills/SkillService.cs、Inventory/InventoryService.cs、任務完成的服務、IJobProficiencyRepository、Admin/Content/MonsterRecord.cs、SkillRecord.cs
   - Infrastructure：熟練度 repository、Content/JsonGameContent.cs、MonsterCodec.cs、SkillCodec.cs，scaffold 產生檔（由腳本重產）
   - Api：Endpoints/BattleEventResponses.cs、Contracts.cs、技能 endpoint；backend/openapi 兩份文件與兩份 schema.ts（重新產生）
   - 資料庫：backend/db/ddl 新增一版 migration（刪 `skill_points` 欄位）
-  - 內容：backend/content/monsters.json、skills.json，scripts/import-wog45.py，backend/EndlessBattle.Tests/TestContent
-  - 遊戲前端：frontend/src/api（adventureData、skillData、characterData、inventoryData）、frontend/src/game（battleEvents、battleLog、offlineSummary、skillOverview、skills、bagText、inventory、character、characterScreen）、frontend/src/ui/character/SkillsPage.tsx、frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - 後台：admin/src/content/monsters、admin/src/content/skills
+  - 內容：backend/content/monsters.json、skills.json、items.json，scripts/import-wog45.py，backend/EndlessBattle.Tests/TestContent
+  - 遊戲前端：frontend/src/api（adventureData、skillData、characterData、inventoryData）、frontend/src/game（battleEvents、battleLog、offlineSummary、skillOverview、skills、bagText、inventory、character、characterScreen）、frontend/src/game 新增升級回報的合併、frontend/src/ui 新增升級彈窗（冒險、背包、任務三個畫面掛上）、frontend/src/ui/character/SkillsPage.tsx、frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - 後台：admin/src/content/monsters、admin/src/content/skills、admin/src/content/items（ItemVo.ts、itemLabels.ts）
+  - 文件：README.md 的功能列表
   - 工具：tools/content-sheet（欄位由資料推出，預期只要更新測試資料）
   - 平衡報告：不顯示職業經驗，預期不受影響；基準是否變動由任務確認

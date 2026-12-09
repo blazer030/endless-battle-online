@@ -6,19 +6,46 @@
 - 傭兵戰鬥（`MercenarySimulator`）也累加 `jobExperience`，不乘倍率，由 `AdventureService.MergeJobGains` 併進同一筆。
 - 升級只有一個函式 `LevelUp.Apply`，四個地方呼叫：冒險戰鬥、傭兵戰鬥、任務獎勵（`MissionRewards`）、經驗膠囊（`ConsumableUse`）。
 - 技能每一級有 `money` 與 `proficiency`（技能點花費）。`SkillService.LearnAsync(skillId, jobId)` 用 `jobId` 決定扣哪個職業的技能點；「以前當過的職業」＝有熟練度紀錄的職業。
-- 心得書（`ConsumableKind.ProficiencyBook`）只加技能點、不加熟練度。
+- 心得書（`ConsumableKind.ProficiencyBook`，24 本）只加技能點、不加熟練度。出現在：Domain 的 `ConsumableKind`、`ConsumableUse`；`JsonGameContent` 的內容檢查；`items.json`（24 本）、`monsters.json`（6 隻怪各掉一本 LV1）、`missions.json`（任務 258、259、260 各要交 2 本）；測試內容 `test-job-notes`；遊戲前端 `inventory.ts`、`bagText.ts`；後台 `ItemVo.ts`、`itemLabels.ts`；`scripts/import-wog45.py`；兩份 OpenAPI 與 `schema.ts`（產生檔）；`README.md`。商店、配方、勳章所、任務獎勵、寶箱都沒有引用。
+- 存檔裡道具 id 不在內容的列，`InventoryRepository.ToEntry` 讀取時略過（資料庫保留，內容加回來就恢復）。
 - 資料表 `character_job_proficiency(character_id, job_id, proficiency, skill_points)`；目前最新的 migration 是 `V000000030`。
 - 平衡報告沒有職業經驗或熟練度欄位。
 
 使用者 2026-12-09 的決定：每升一級給現職 400 熟練度（練滿不再給、不轉給別的職業、一次升多級每級都給）；技能點整個拿掉、升技能只花現有金幣價；第一次學要正在當那個職業、學過的轉職後可繼續升；技能書關卡這次不做；職業經驗加倍的密藥與住宿改乘升級給的 400；怪物的 `jobExperience` 欄位整個拿掉；現有技能點作廢。
 
+使用者 2026-12-09 第二輪的決定（`/spectra-ingest`）：
+
+- 任何來源的升級都給熟練度（跟原本的設計一樣）；膠囊的用途是拿經驗，升級給熟練度是另一回事，不用另外限制。
+- 職業經驗加倍的密藥與修練廂房保留、乘在 400；傭兵戰鬥造成的升級也乘。
+- 心得書的功能移掉；任務之後還會重新檢視，這次先不改任務內容。
+- 學過的技能可以任意升，限制只在取得。
+- 要有專屬的升級彈窗：結算只顯示拿到多少經驗等，按確定後再出現升級彈窗，顯示 Lv 升到多少、每項能力提升多少等。
+- 技能頁照設計稿 v138。
+
 下面的決定除了標「使用者定」的以外，都是 Claude 定的，使用者可以改。
 
 ## Design Source
 
-- Source: 還沒有。等 EBO-design 出稿後，用 `/spectra-ingest` 補上成品版本號與數值表。
-- 要出稿的畫面：技能頁（切換列、職業清單、技能卡的花費列與不足原因）、戰報的升級那一行、離線結算、背包心得書的說明與使用結果。
+- Source: claude.ai 成品「EBO 新比例畫面」v138（畫布版本 id `1796792256-0ac4`），板子 CharacterFit、AdventureFit、BagFit；EBO-design 的筆記 `design-proficiency-from-level-ups-v138.md`（共享筆記資料夾）、截圖在 `.design-work/shots/`。
+- 使用者已同意：技能頁（v138 第 1～3 節）。
+- 作廢：v138 第 6 節（背包心得書的說明、使用提示、`熟練度已滿` 彈窗、膠囊提示第二行）與第 5 節離線結算的熟練度列——心得書移除、熟練度改由升級彈窗顯示。
+- 還沒有稿：升級彈窗，以及拿掉等級行與熟練度列之後的離線結算彈窗。EBO-design 下一版出稿（版本號未定），到了再用 `/spectra-ingest` 補版本號與數值表；第 7、8 組的畫面任務先做資料、文字與行為，版面留給第 9 組。
 - 這份規格只寫行為與文字，不寫位置、尺寸、顏色。
+
+技能頁（v138）：
+
+| 項目 | 內容 |
+| --- | --- |
+| 切換列 | 拿掉右邊的「技能點 N」與虛線分隔；名稱與副標往右延伸，右邊只剩 ⌄ 圓鈕；空出來的位置不放東西（錢袋就在手帳正上方） |
+| 切換列副標 | 現職 `Class I・見習・已學 2 / 4 招`；其他職業 `已學 N 招`，不寫分母 |
+| 職業清單 | 只列現職與教過已學技能的職業（至少一招 Lv ≥ 1）；現職沒學過技能也列；依 Class 分組，組名旁的數字＝這組列出的職業數 |
+| 清單每格副標 | 現職是「現職」綠章；其他職業 `已學 N 招`，11px，位置與樣式同原本的「技能點 N」 |
+| 技能卡花費 | `升級需要 27,000 金錢`／`學習需要 N 金錢`，錢不夠時金額紅字（原本的 `.no`） |
+| 停用原因 | 只剩 `前置技能：X Lv N`、`金錢不足`，兩個都有時用「・」接 |
+| 失敗彈窗 | 伺服器拒絕只剩 `金錢不足` 等現有原因，技能點不足的狀態已刪 |
+| 示意狀態 | skills、skillsMoney、skillsPrereq、skillsPast、skillsPick、skillsPickNone；已刪 skillsPts、upNgPts |
+
+戰報（v138 第 4 節，還沒經使用者確認，先照稿寫行為）：獎勵行 `獲得經驗 14、金錢 7。`；升級行 `升級！Lv 9（力量+2、…），熟練度 +400`，練滿時不寫熟練度，一次升多級每級一行，390 寬一行放得下。
 
 ## Goals / Non-Goals
 
@@ -41,17 +68,16 @@
 
 ### 四種升級來源都給熟練度
 
-冒險戰鬥、傭兵戰鬥、任務獎勵、經驗膠囊都經過 `LevelUp.Apply`，全部都給，給升級當下的職業。理由：玩家看到的是「升級」，不會分辨經驗從哪裡來；只給其中幾種要另外解釋。
+冒險戰鬥、傭兵戰鬥、任務獎勵、經驗膠囊都經過 `LevelUp.Apply`，全部都給，給升級當下的職業（使用者 2026-12-09 同意，膠囊不另外限制）。理由：玩家看到的是「升級」，不會分辨經驗從哪裡來；只給其中幾種要另外解釋。
 
 ### 倍率看升級當下有沒有 JobExperience 加成
 
 使用者定：加倍改乘升級給的 400。Claude 定的細節：
 
 - 冒險戰鬥：沿用現有判定，用那一場開打時刻的密藥與住宿倍率。
-- 傭兵戰鬥：用那一場的戰鬥時刻（`MercenaryFight.At`）。傭兵戰鬥原本不吃任何倍率，這是新加的；不加的話同一次離線結算裡兩條時間軸的升級拿到不同的量，沒辦法跟玩家解釋。
+- 傭兵戰鬥：用那一場的戰鬥時刻（`MercenaryFight.At`）。使用者 2026-12-09 同意傭兵造成的升級也乘。傭兵戰鬥原本不吃任何倍率，這是新加的；不加的話同一次離線結算裡兩條時間軸的升級拿到不同的量，沒辦法跟玩家解釋。
 - 任務獎勵、經驗膠囊：用請求當下。
 - 每一級各算一次：`Buffs.Scale(400, 倍率)`，四捨五入照現有做法（×1.5＝600、×1.1＝440、兩者都有＝660）。
-- 心得書不吃倍率（它不是升級）。
 
 ### 封頂在升級當下算，升級事件帶實際加上的量
 
@@ -69,7 +95,7 @@
 
 ### 沒學過要現職有教，學過不看職業
 
-使用者定規則；Claude 定 API：`POST /api/skills/learn` 不再收 `jobId`——沒有技能點後，它唯一的用途（選扣哪個職業的點數）消失了。
+使用者定規則（2026-12-09 再確認：只要已取得就可以任意升，限制都在取得上）；Claude 定 API：`POST /api/skills/learn` 不再收 `jobId`——沒有技能點後，它唯一的用途（選扣哪個職業的點數）消失了。
 
 - 技能等級 0：現職要教這招，否則 `WRONG_JOB`。
 - 技能等級 ≥ 1：不看職業，只看前置、最高等級、金幣。
@@ -90,13 +116,57 @@
 | `GET /api/characters/me` 的 `proficiencies[]` | `jobId`、`proficiency`、`skillPoints` | 拿掉 `skillPoints` |
 | 技能總覽 | 頂層 `skillPoints`、`jobs[].skillPoints`、`next.proficiency`、`next.skillPoints`、`next.enoughProficiency`、`next.enoughSkillPoints` | 全部拿掉 |
 | `POST /api/skills/learn` 請求 | `skillId`、`jobId` | 只有 `skillId` |
-| `POST /api/inventory/use` 回應 | `skillPoints` | 改名 `proficiency`（這次使用實際加到現職的熟練度：心得書的量，或膠囊升級給的量） |
+| `POST /api/inventory/use` 回應 | `skillPoints` | 拿掉；升級給的熟練度在 `levelUp.proficiency` |
+| `POST /api/adventure/advance`、`/offline`、`/api/inventory/use`、`/api/missions/complete` 回應 | — | 新增 `levelUp`（見「升級回報放在會升級的回應上」） |
 
-### 心得書改給現職熟練度，練滿時拒絕使用
+### 心得書功能移除，種類 ProficiencyBook 整個拿掉
 
-同樣的數字（175～），加到現職、封頂、不吃倍率。現職已練滿時拒絕使用（`PROFICIENCY_FULL`），不消耗道具——不然玩家會白白吃掉一本。差一點練滿時照用，只加到滿。
+**Supersedes**: 心得書改給現職熟練度，練滿時拒絕使用
 
-心得書會改變熟練度等級（進而改變加成），所以跟經驗膠囊一樣，使用前先結算冒險。
+使用者定：心得書的功能移掉。Claude 定的做法：
+
+- `ConsumableKind.ProficiencyBook` 從 Domain 拿掉，連同 `ConsumableUse` 的分支、`JsonGameContent` 的 `usesAmount` 判斷、遊戲前端 `inventory.ts`／`bagText.ts`、後台 `ItemVo.ts`／`itemLabels.ts`、`scripts/import-wog45.py`、測試內容的 `test-job-notes`。內容檔（含後台草稿）出現這個種類時載入失敗。
+- `PROFICIENCY_FULL` 不新增；`UseOutcome.SkillPoints` 拿掉（不改名）——沒有道具直接給熟練度了，膠囊升級給的量走升級回報。
+- 心得書不再是「會改變角色的道具」，`ConsumableUse.SettlesFirst` 不用加它。
+
+### 任務要交的三本改成材料，其餘 21 本移除
+
+任務 258（舞者修煉）、259（獸師修煉）、260（魔導師修煉）各要交 2 本 LV1 心得書。使用者定：這次不改任務。所以：
+
+- 舞者心得書LV1（`item-1859`）、獸師心得書LV1（`item-1860`）、魔導心得書LV1（`item-1855`）留在 `items.json`，改成 `category: "Material"`、拿掉 `consumable` 與 `amount`，id、名稱、價格、`shopLevel`、`shopSellable` 不動。材料是現有分類裡唯一「不能用、可以賣、任務可以收」的；用鑰匙或勳章會帶進別的規則。
+- 掉這三本的怪（無聲鬥士、月光皇族、金屬破壞者）與三個任務不改。
+- 其餘 21 本（`item-1853`、`1854`、`1856`～`1858`、`2239`～`2254`）從 `items.json` 刪掉；瘟疫殭屍、墓地亡靈、幽靈史萊姆掉的狂戰士／風水／騎士心得書LV1 那一筆掉落一起刪，同一隻怪的其他掉落不動。
+- 2026-12-09 查過 `backend/content/*.json`：這 21 本只出現在 `items.json` 與上面三隻怪的掉落，商店、配方、勳章所、任務、寶箱都沒有引用；`frontend/src/assets/content-manifest.json` 沒有它們的圖。
+- `scripts/import-wog45.py`：原版 `d_type` 6 的道具，上面三本輸出成材料，其餘用 `gaps.exclude` 排除（連帶不輸出它們的掉落）。腳本不用重跑，改完用現有的腳本測試或 `--dry-run` 確認不再輸出 `ProficiencyBook`。
+
+### 存檔裡被移除的道具沿用既有做法
+
+`InventoryRepository.ToEntry` 對內容裡沒有的道具 id 回 null：背包不列、資料庫保留。21 本被移除的心得書照這個做法，不寫 migration、不補償（只有本機與測試站）。留下的三本因為分類從消耗品變材料，存檔裡的會出現在材料分頁；材料分頁因此超過容量時會怎樣沒有查過，由任務 3.5 在本機資料確認。
+
+### 升級回報放在會升級的回應上
+
+升級彈窗要顯示「Lv 從幾到幾、每項能力加多少、HP／SP 上限加多少、熟練度加多少」。現在的 API 給不出來：
+
+- 結算只回報最後 30 秒的事件，離線 8 小時升的級大多沒有 `levelUp` 事件；`summary.levelsGained` 只有級數，`offline.levelBefore` 只有起點等級。
+- `POST /api/inventory/use` 與 `POST /api/missions/complete` 只有 `levelsGained`。
+- 前端沒有「升級前的角色」可以相減（開 App 第一個請求就是結算）。
+
+所以四個回應都加 `levelUp`（沒升級是 null）：`levelBefore`、`levelAfter`、`growth`（`strength`、`intelligence`、`agility`、`spirit`）、`maxHealthPointsGrowth`、`maxManaPointsGrowth`、`proficiency`。數字在 Domain 從 `LevelUp.Apply` 的結果加總（例如 `LevelUpReport.From(events, levelBefore)`），Api 只轉欄位。
+
+- 結算：涵蓋整次結算（含事件窗口外、含傭兵戰鬥造成的升級）。
+- 使用道具：頂層 `levelUp` 只算道具本身給的級數；使用前先結算的那一段在 `offline.levelUp`。兩段分開，前端合併顯示。
+- `summary.proficiency`、`levelsGained`、`offline.levelBefore` 留著不動（已有畫面在用），跟 `levelUp` 的數字要一致。
+
+### 升級彈窗的出現時機
+
+使用者定：結算彈窗只顯示拿到的經驗等，按確定後再出現升級彈窗。Claude 定的細節：
+
+- 離線結算：「離開期間」彈窗拿掉等級行與熟練度列；按確定後開升級彈窗。沒有「離開期間」彈窗（離開不到 10 分鐘）但有升級時，直接開。
+- 看著戰鬥時升級：播放到那次回應最後一個 `levelUp` 事件時開；戰鬥在後面照常播。戰報的升級行照 v138 保留。
+- 背包用膠囊升級：使用成功後開；提示文字不動（`…，升級了！`）。
+- 任務獎勵升級：等待層拿掉後開在任務單上；任務單的「升到 LvN」不動。這一項使用者沒有提，是 Claude 為了「升級都用同一個彈窗」加的，不要的話拿掉 `level-up-popup` 規格的最後一條與任務 8.5。
+- 彈窗還開著又有新的升級：合併成同一個彈窗（`levelBefore` 取前面的、`levelAfter` 取後面的、其餘相加），不排隊。合併寫在 `src/game/` 的純函式。
+- 用證書紙（「Popup papers」：回報收穫的新彈窗用證書紙），一個「確定」。版面等設計稿。
 
 ### 怪物的 jobExperience 欄位整個拿掉
 
@@ -110,9 +180,10 @@
 
 - 每場獎勵那一行：`獲得經驗 X、金錢 Y。`（拿掉熟練度）。
 - 升級那一行：`proficiency` 大於 0 時在後面加 `熟練度 +N`；等於 0（練滿）不加。
-- 離線結算「獲得」的熟練度列讀 `summary.proficiency`，0 時照現有規則省略。
-- 背包：心得書說明 `效果 熟練度 +N`；使用結果 `熟練度 +N`（膠囊造成升級時也會出現）。
-- 技能頁：不再出現「技能點」三個字；花費列 `升級需要 X 金錢`／`學習需要 X 金錢`；不足原因剩前置技能與金錢不足。切換列與職業清單拿掉技能點後放什麼，等設計稿。
+- 離線結算：「獲得」只有經驗與金錢；等級與熟練度改由升級彈窗顯示。
+- 升級彈窗：`升級`、`Lv a → b`、`力量 +N`、`智力 +N`、`敏捷 +N`、`精神 +N`、`HP 上限 +N`、`SP 上限 +N`、`熟練度 +N`（0 時不列）。
+- 背包：三本留下的心得書是材料，沒有效果列、沒有「使用」；使用提示不動。
+- 技能頁：不再出現「技能點」三個字；花費列 `升級需要 X 金錢`／`學習需要 X 金錢`；不足原因剩前置技能與金錢不足。
 
 ## Implementation Contract
 
@@ -124,30 +195,30 @@
 
 **Interface / data shape**
 
-- Domain：`LevelUpEvent(AtSeconds, NewLevel, Growth, MaxHealthPointsGrowth, MaxManaPointsGrowth, Proficiency)`；`RewardEvent` 沒有 `JobExperience`；`AdvanceSummary.JobExperience` 改名 `Proficiency`；`JobGain(JobId, Proficiency)`；`JobProficiency(JobId, Proficiency)`；`UseOutcome.SkillPoints` 改名 `Proficiency`；`MonsterDefinition` 沒有 `JobExperience`；技能等級定義沒有 `Proficiency`；`MercenaryRun.JobExperience` 改成這次加上的熟練度。
+- Domain：`LevelUpEvent(AtSeconds, NewLevel, Growth, MaxHealthPointsGrowth, MaxManaPointsGrowth, Proficiency)`；`RewardEvent` 沒有 `JobExperience`；`AdvanceSummary.JobExperience` 改名 `Proficiency`；`JobGain(JobId, Proficiency)`；`JobProficiency(JobId, Proficiency)`；`UseOutcome` 沒有 `SkillPoints`；`ConsumableKind` 沒有 `ProficiencyBook`；新增升級回報（`levelBefore`、`levelAfter`、能力與 HP／SP 上限成長合計、熟練度）；`MonsterDefinition` 沒有 `JobExperience`；技能等級定義沒有 `Proficiency`；`MercenaryRun.JobExperience` 改成這次加上的熟練度。
 - Application：`IJobProficiencyRepository.AddAsync(characterId, jobId, proficiencyDelta)`，沒有 `SpendSkillPointsAsync`；`SkillService.LearnAsync(accountId, skillId)`。
 - API：見上面「API 欄位」表。OpenAPI 兩份文件與兩份 `schema.ts` 用 `dotnet build`、`pnpm generate:api` 重新產生，不手改。
-- 內容：`monsters.json` 每筆沒有 `jobExperience`；`skills.json` 每一級沒有 `proficiency`。
+- 內容：`monsters.json` 每筆沒有 `jobExperience`；`skills.json` 每一級沒有 `proficiency`；`items.json` 沒有 `ProficiencyBook`，三本任務用的心得書是材料，其餘 21 本與它們的掉落移除。
 - 資料庫：`V000000031__drop_job_skill_points.sql`。
 
 **Failure modes**
 
 - 學習：`400` 加原因代碼（順序 `WRONG_JOB`、`PREREQUISITE`、`MAX_LEVEL`、`NOT_ENOUGH_MONEY`），不改任何資料。
-- 心得書在現職練滿時：`400`、`PROFICIENCY_FULL`，不消耗道具。代碼加在 `ErrorCodes`。
-- 內容檔帶舊鍵：載入失敗，`GameContentException` 指出檔案與鍵。
+- 使用留下的三本心得書：`400`、`NOT_USABLE`（材料本來就不能用）。
+- 內容檔帶舊鍵或 `ProficiencyBook`：載入失敗，`GameContentException` 指出檔案與鍵（或道具）。
 - 後台存檔帶舊欄位：沿用後台現有的錯誤格式（`{field, message}`），不改成代碼。
 
 **Acceptance criteria**
 
 - `./scripts/check.sh` exit code 0。
-- 全 repo（不含 `docs/`、封存的變更、migration 歷史檔）搜尋不到指「技能點」的 `skillPoints`／`SkillPoints`／`skill_points`／`enoughProficiency`／`NOT_ENOUGH_PROFICIENCY`，也搜不到怪物的 `jobExperience`。**注意**：`SkillCostKind.SkillPoints`、`ReduceSkillPointsEffect`、補給的 SP 等指的是戰鬥用的 SP，不是技能點，不能動；`BuffKind.JobExperience` 保留。
+- 全 repo（不含 `docs/`、封存的變更、migration 歷史檔）搜尋不到指「技能點」的 `skillPoints`／`SkillPoints`／`skill_points`／`enoughProficiency`／`NOT_ENOUGH_PROFICIENCY`，也搜不到怪物的 `jobExperience` 與 `ProficiencyBook`。**注意**：`SkillCostKind.SkillPoints`、`ReduceSkillPointsEffect`、補給的 SP 等指的是戰鬥用的 SP，不是技能點，不能動；`BuffKind.JobExperience` 保留。
 - 各 delta spec 的 scenario 都有對應測試。
-- 實機：升級時戰報出現熟練度、技能頁沒有技能點、學技能只扣金幣、心得書加熟練度。
+- 實機：升級時戰報出現熟練度並跳升級彈窗、離線結算確定後跳升級彈窗、技能頁沒有技能點、學技能只扣金幣、留下的三本心得書在材料分頁且不能用。
 
 **Scope boundaries**
 
-- 範圍內：上面列的規則、API、內容、資料庫、畫面文字、後台表單。
-- 範圍外：技能書、金幣定價、400 的調整、平衡報告新增欄位、畫面版面（等設計稿，`ingest` 後才做版面任務）。
+- 範圍內：上面列的規則、API、內容、資料庫、畫面文字、升級彈窗、後台表單。
+- 範圍外：技能書、金幣定價、400 的調整、平衡報告新增欄位、任務 258～260 的內容、升級彈窗與離線結算的版面（等設計稿，`ingest` 後才做版面任務）。
 
 **硬規則**
 
@@ -166,3 +237,7 @@
 - **刪欄位不可逆**：`skill_points` 刪掉後技能點救不回來。使用者已決定作廢；只有本機與測試站資料。部署到 NAS 前照例先備份。
 - **傭兵升級新吃倍率**：傭兵那條時間軸要多帶密藥與住宿資料。→ 若實作時發現代價過大，回報後可改成傭兵升級不乘倍率（規格要跟著改）。
 - **載入時拒絕舊鍵**：舊的試算表或草稿匯入會直接失敗。→ 這是要的行為；草稿目錄有舊檔時實作者要一併處理。
+- **留下的三本心得書名不符實**：名字還叫心得書、卻是不能用的材料，任務 259 的獎勵是 0 金錢。使用者說任務之後會重新檢視，到時一起處理。
+- **存檔裡的心得書消失**：持有 21 本被移除心得書的角色，背包不再列出（資料庫的列還在）。部署前用 `SELECT item_id, COUNT(*) FROM character_inventory WHERE item_id IN (…) GROUP BY item_id` 看本機與測試站有幾筆，回報數字即可，不用處理。
+- **看著戰鬥時跳彈窗會不會太吵**：低等級升級很快，彈窗可能連著出現（已用合併減輕）。→ 設計稿出來時請使用者確認；不要的話只留離線、背包兩個時機。
+- **升級回報與既有欄位重複**：`levelUp.proficiency` 與 `summary.proficiency`、`levelAfter − levelBefore` 與 `levelsGained` 是同一件事的兩種寫法。→ 用同一份 Domain 結果算，並寫測試比對。
