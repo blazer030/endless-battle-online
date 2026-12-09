@@ -87,7 +87,7 @@ public class MercenaryEndpointsTests(MySqlDatabaseFixture database)
             report.GetProperty("recent").EnumerateArray().Select(fight => fight.GetProperty("at").GetDateTimeOffset()));
     }
 
-    // 規格 level-up-popup／設計決定「API 欄位」：summary.levelsGained 只算冒險本身的升級，傭兵戰鬥的升級在 mercenary.levelsGained；
+    // 規格 level-up-popup／設計決定「API 欄位」：summary.levelsGained 只算冒險本身的升級，傭兵戰鬥的升級在 mercenary.levelsGained；summary.proficiency 含傭兵；
     // 經驗 1,685、下一級門檻 1 → 傭兵第一場（+100 秒）就升級
     [Fact]
     public async Task Advance_LevelUpCoversAdventureAndMercenaryLevels()
@@ -113,6 +113,8 @@ public class MercenaryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(
             advanced.GetProperty("summary").GetProperty("levelsGained").GetInt32() + mercenaryLevels,
             levelUp.GetProperty("levelAfter").GetInt32() - levelUp.GetProperty("levelBefore").GetInt32());
+        // 熟練度則是兩段合計：摘要的熟練度含傭兵那段，等於 levelUp 的熟練度
+        Assert.Equal(levelUp.GetProperty("proficiency").GetInt64(), advanced.GetProperty("summary").GetProperty("proficiency").GetInt64());
     }
 
     // 規格 Mercenary catalogue uses complete names：TestContent 的 test-mercenary expPercent 50、test-honour-mercenary 100
