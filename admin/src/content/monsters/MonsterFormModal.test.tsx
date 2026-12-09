@@ -94,6 +94,15 @@ describe("MonsterFormModal", () => {
     }
   })
 
+  // 規格「Structured fields are edited item by item」：怪物不再給職業經驗
+  it("has no job experience input", async () => {
+    renderMonsters()
+    const dialog = await openEdit()
+
+    expect(within(dialog).getByLabelText("名稱")).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("職業經驗")).not.toBeInTheDocument()
+  })
+
   it("saves a filled optional input and clears it again", async () => {
     const calls = renderMonsters({}, [monsterDto({ evasion: 12 })])
     const dialog = await openEdit()

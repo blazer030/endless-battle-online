@@ -70,7 +70,16 @@ describe("SkillFormModal basics", () => {
     expect(lastPut(calls).levels).toEqual([skillLevel(1)])
   })
 
-  it("edits each level's learning cost, proficiency and cooldown", async () => {
+  // 規格「Structured fields are edited item by item」：技能等級不再要熟練度，每一級都沒有「所需熟練度」
+  it("has no required proficiency input on any level", async () => {
+    renderSkills()
+    const dialog = await openEdit()
+
+    expect(within(activeLevel(dialog)).getByLabelText("學習費用")).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText("所需熟練度")).not.toBeInTheDocument()
+  })
+
+  it("edits each level's learning cost and cooldown", async () => {
     const calls = renderSkills()
     const dialog = await openEdit()
 
