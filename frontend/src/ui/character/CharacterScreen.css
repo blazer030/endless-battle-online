@@ -751,29 +751,13 @@
   box-shadow: inset 0 0 0 1px rgb(var(--character-teal-rgb) / 0.45);
 }
 
-/* 技能點到六位數時欄寬不夠，副標截斷，不跟數字重疊 */
+/* 副標太長時截斷 */
 .job-switch__subtitle {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 11px;
   color: var(--character-muted);
   white-space: nowrap;
-}
-
-.job-switch__points {
-  flex: 0 0 auto;
-  padding-left: 10px;
-  border-left: 1px dashed rgb(var(--umber-rgb) / 0.35);
-  font-size: 11px;
-  line-height: 1.2;
-  text-align: right;
-  color: var(--character-muted);
-}
-
-.job-switch__points b {
-  display: block;
-  font-size: 17px;
-  color: var(--umber-deep);
 }
 
 .job-switch__caret {

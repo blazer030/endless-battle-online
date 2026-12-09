@@ -29,15 +29,13 @@ export type SkillTiming = (typeof skillTimings)[number]
 export type SkillNextLevel = {
   readonly level: number
   readonly money: number
-  readonly proficiency: number
   readonly summary: string
   readonly canLearn: boolean
   readonly enoughMoney: boolean
-  readonly enoughProficiency: boolean
 }
 
 // level 0 表示尚未學習；summary 是目前等級的效果文字（未學為 null）；next 在已滿級時為 null；
-// taughtByCurrentJob、prerequisite.met、next 的 enoughMoney／enoughProficiency 是各學習條件有沒有達成
+// taughtByCurrentJob、prerequisite.met、next 的 enoughMoney 是各學習條件有沒有達成
 export type Skill = {
   readonly id: string
   readonly name: string
@@ -61,14 +59,12 @@ export type SkillDetailRow = { readonly kind: SkillDetailKind; readonly text: st
 export type LearnableSkillNextLevel = {
   readonly level: number
   readonly money: number
-  readonly skillPoints: number
   readonly rows: readonly SkillDetailRow[]
   readonly canLearn: boolean
   readonly enoughMoney: boolean
-  readonly enoughSkillPoints: boolean
 }
 
-// 角色頁技能頁的一個技能：rows 是目前等級的數值列（未學為 null），next 在滿級時為 null，都用所屬職業的技能點判斷
+// 角色頁技能頁的一個技能：rows 是目前等級的數值列（未學為 null），next 在滿級時為 null；學技能只花金幣
 export type LearnableSkill = {
   readonly id: string
   readonly name: string
@@ -85,13 +81,12 @@ export type LearnableSkill = {
   readonly mastery: boolean
 }
 
-// 目前職業（列全部技能）或以前當過的職業（只列已學的）；skillPoints 是這個職業的技能點
+// 目前職業（列全部技能）或以前當過的職業（只列已學的）
 export type SkillJob = {
   readonly jobId: string
   readonly jobName: string
   readonly tier: number
   readonly current: boolean
-  readonly skillPoints: number
   readonly skills: readonly LearnableSkill[]
 }
 
@@ -102,7 +97,6 @@ export type SkillSlotCommand = { readonly slot: number; readonly skillId: string
 
 type SkillOverviewVoParams = {
   jobId: string
-  skillPoints: number
   skills: Skill[]
   slots: SkillSlot[]
   jobs: SkillJob[]
@@ -110,14 +104,12 @@ type SkillOverviewVoParams = {
 
 export class SkillOverviewVo {
   readonly jobId: string
-  readonly skillPoints: number
   readonly skills: readonly Skill[]
   readonly slots: readonly SkillSlot[]
   readonly jobs: readonly SkillJob[]
 
   private constructor(params: SkillOverviewVoParams) {
     this.jobId = params.jobId
-    this.skillPoints = params.skillPoints
     this.skills = params.skills
     this.slots = params.slots
     this.jobs = params.jobs

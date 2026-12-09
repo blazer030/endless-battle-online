@@ -33,7 +33,6 @@ const skill = (overrides: Partial<Skill>): Skill => ({
 
 const overview: SkillOverviewVo = {
   jobId: "warrior",
-  skillPoints: 0,
   jobs: [],
   skills: [
     skill({}),
@@ -158,7 +157,6 @@ const railOverview = (slots: { slot: number; skillId: string }[]): SkillOverview
       jobName: "戰士",
       tier: 1,
       current: false,
-      skillPoints: 0,
       skills: [
         learnable({ id: "burst", name: "爆氣", level: 3 }),
         learnable({ id: "ruin", name: "破滅一擊", level: 2, maxLevel: 10 }),
@@ -170,7 +168,6 @@ const railOverview = (slots: { slot: number; skillId: string }[]): SkillOverview
       jobName: "狂戰士",
       tier: 2,
       current: true,
-      skillPoints: 3,
       skills: [
         learnable({ id: "thirst", name: "嗜血" }),
         learnable({ id: "thunder", name: "正義火雷", slotType: "Passive", rows: [] }),

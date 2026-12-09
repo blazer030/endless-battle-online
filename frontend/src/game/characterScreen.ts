@@ -112,7 +112,6 @@ export type JobSwitcher = {
     readonly name: string
     readonly current: boolean
     readonly subtitle: string
-    readonly skillPoints: string
   }
   readonly groups: readonly {
     readonly title: string
@@ -124,6 +123,10 @@ export type JobSwitcher = {
     }[]
   }[]
 }
+
+// 學過幾招；奧義不算招數
+const learnedCount = (job: SkillJob) =>
+  job.skills.filter((skill) => !skill.mastery && skill.level > 0).length
 
 // 技能頁上方的職業切換：標頭是正在看的職業；清單只列當過的職業、依 Class 分組
 export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobSwitcher => {
@@ -139,7 +142,6 @@ export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobS
       name: shown.jobName,
       current: shown.current,
       subtitle: `Class ${romanNumerals[index]}・${classRanks[index]}・已學 ${learned}${shown.current ? ` / ${regularSkills.length}` : ""} 招`,
-      skillPoints: formatNumber(shown.skillPoints),
     },
     groups: tiers.map((tier) => ({
       title: `CLASS ${romanNumerals[tier]}・${classRanks[tier]}`,
@@ -148,7 +150,7 @@ export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobS
         .map((job) => ({
           jobId: job.jobId,
           name: job.jobName,
-          note: job.current ? "現職" : `技能點 ${formatNumber(job.skillPoints)}`,
+          note: job.current ? "現職" : `已學 ${learnedCount(job)} 招`,
           selected: job.jobId === shown.jobId,
         })),
     })),
@@ -192,8 +194,6 @@ export type SkillCardFooter =
       readonly costLabel: string
       readonly money: string
       readonly moneyShort: boolean
-      readonly skillPoints: string
-      readonly skillPointsShort: boolean
       readonly button: string
       readonly disabled: boolean
       readonly reasons: string | null
@@ -217,7 +217,6 @@ const unmetReasons = (skill: LearnableSkill) => {
     ...(prerequisite === null || prerequisite.met
       ? []
       : [prerequisiteText(prerequisite.name, prerequisite.level)]),
-    ...(next.enoughSkillPoints ? [] : [LearnConditionText.notEnoughProficiency]),
     ...(next.enoughMoney ? [] : [LearnConditionText.notEnoughMoney]),
   ]
   return reasons.length === 0 ? null : reasons.join("・")
@@ -255,8 +254,6 @@ export const skillCard = (skill: LearnableSkill): SkillCard => {
             costLabel: learned ? "升級需要" : "學習需要",
             money: formatNumber(next.money),
             moneyShort: !next.enoughMoney,
-            skillPoints: formatNumber(next.skillPoints),
-            skillPointsShort: !next.enoughSkillPoints,
             button: learned ? "升級" : "學習",
             disabled: !next.canLearn,
             reasons: unmetReasons(skill),
@@ -301,7 +298,6 @@ const ConnectionFailedText = "連線失敗"
 export const learnFailureText = (reasons: readonly string[] | null, skill: LearnableSkill) => {
   const texts: Record<string, string> = {
     NOT_ENOUGH_MONEY: LearnConditionText.notEnoughMoney,
-    NOT_ENOUGH_PROFICIENCY: LearnConditionText.notEnoughProficiency,
     MAX_LEVEL: LearnConditionText.maxLevel,
     WRONG_JOB: LearnConditionText.wrongShownJob,
     NOT_LEARNED: LearnConditionText.notLearned,

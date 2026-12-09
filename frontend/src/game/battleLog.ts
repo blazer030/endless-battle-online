@@ -128,7 +128,7 @@ const describeDrop = (drop: Drop): LogEntry =>
 
 const describeReward = (event: RewardEvent): LogEntry[] => [
   {
-    text: `獲得經驗 ${formatNumber(event.experience)}、金錢 ${formatNumber(event.money)}、熟練度 ${formatNumber(event.jobExperience)}。`,
+    text: `獲得經驗 ${formatNumber(event.experience)}、金錢 ${formatNumber(event.money)}。`,
     kind: "drop",
   },
   ...event.drops.map(describeDrop),

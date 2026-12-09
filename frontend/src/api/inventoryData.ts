@@ -23,7 +23,7 @@ import {
 } from "../game/inventory"
 import { buffKinds } from "../game/buffs"
 import { jobBonusKinds, jobBonusTargets, type JobBonus } from "../game/jobBonus"
-import { AdventureOfflineConverter } from "./adventureData"
+import { AdventureOfflineConverter, LevelUpReportConverter } from "./adventureData"
 import { toBaseStats } from "./characterData"
 import { BuffConverter } from "./lodgingData"
 import {
@@ -334,13 +334,13 @@ export const ItemUseConverter = {
       inventory: InventoryConverter.toVo(dto.inventory, `${path}.inventory`),
       obtained: parseArray(dto.obtained, `${path}.obtained`, toObtainedItem),
       petName: parseNullableString(dto.petName, `${path}.petName`),
-      skillPoints: parseNumber(dto.skillPoints, `${path}.skillPoints`),
       levelsGained: parseNumber(dto.levelsGained, `${path}.levelsGained`),
       buff: dto.buff === null ? null : BuffConverter.toVo(dto.buff, `${path}.buff`),
       offline:
         dto.offline === null
           ? null
           : AdventureOfflineConverter.toVo(dto.offline, `${path}.offline`),
+      levelUp: LevelUpReportConverter.toVo(dto.levelUp, `${path}.levelUp`),
     })
   },
 }

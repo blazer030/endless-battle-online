@@ -6,6 +6,7 @@ import {
   combatSides,
   type AdvanceSummary,
   type BattleEvent,
+  type LevelUpReport,
   type MercenaryReport,
   type OfflineReport,
   type WaitEvent,
@@ -142,7 +143,6 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         atSeconds,
         experience: number("experience"),
         money: number("money"),
-        jobExperience: number("jobExperience"),
         drops: parseArray(dto.drops, `${path}.drops`, (item, itemPath) => {
           const drop = parseObject(item, itemPath)
           return {
@@ -161,6 +161,11 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         growth: toBaseStats(dto.growth, `${path}.growth`),
         maxHealthPointsGrowth: number("maxHealthPointsGrowth"),
         maxManaPointsGrowth: number("maxManaPointsGrowth"),
+        proficiency: number("proficiency"),
+        jobName: text("jobName"),
+        proficiencyLevelBefore: number("proficiencyLevelBefore"),
+        proficiencyLevelAfter: number("proficiencyLevelAfter"),
+        masterySkillName: nullableText("masterySkillName"),
       }
     case "rest":
       return {
@@ -240,7 +245,7 @@ const toSummary = (value: unknown, path: string): AdvanceSummary => {
     timeouts: number("timeouts"),
     experience: number("experience"),
     money: number("money"),
-    jobExperience: number("jobExperience"),
+    proficiency: number("proficiency"),
     levelsGained: number("levelsGained"),
     skillsCast: number("skillsCast"),
     drops: number("drops"),
@@ -317,6 +322,28 @@ const toOfflineReport = (value: unknown, path: string): OfflineReport => {
   }
 }
 
+// 升級回報：完成任務、用道具的回應也用這一個
+export const LevelUpReportConverter = {
+  toVo(value: unknown, path: string): LevelUpReport | null {
+    if (value === null) return null
+    const dto = parseObject(value, path)
+    const number = (key: string) => parseNumber(dto[key], `${path}.${key}`)
+    return {
+      levelBefore: number("levelBefore"),
+      levelAfter: number("levelAfter"),
+      growth: toBaseStats(dto.growth, `${path}.growth`),
+      maxHealthPointsGrowth: number("maxHealthPointsGrowth"),
+      maxManaPointsGrowth: number("maxManaPointsGrowth"),
+      jobId: parseString(dto.jobId, `${path}.jobId`),
+      jobName: parseString(dto.jobName, `${path}.jobName`),
+      proficiency: number("proficiency"),
+      proficiencyLevelBefore: number("proficiencyLevelBefore"),
+      proficiencyLevelAfter: number("proficiencyLevelAfter"),
+      masterySkillName: parseNullableString(dto.masterySkillName, `${path}.masterySkillName`),
+    }
+  },
+}
+
 const toWaitEvent = (value: unknown, path: string): WaitEvent => {
   const event = toEvent(value, path)
   if (event.type === "interval" || event.type === "rest") return event
@@ -338,6 +365,7 @@ const toAdvanceParams = (value: unknown, path: string) => {
         : parseTimestamp(dto.areaPassExpiresAt, `${path}.areaPassExpiresAt`),
     waitSecondsLeft: parseNumber(dto.waitSecondsLeft, `${path}.waitSecondsLeft`),
     waitEvent: dto.waitEvent === null ? null : toWaitEvent(dto.waitEvent, `${path}.waitEvent`),
+    levelUp: LevelUpReportConverter.toVo(dto.levelUp, `${path}.levelUp`),
   }
 }
 

@@ -14,6 +14,7 @@ const settled = (awaySeconds: number, fights: number) =>
     areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
+    levelUp: null,
     offline: {
       awaySeconds,
       capped: false,

@@ -2,7 +2,7 @@ import { errorText, knownErrorText } from "./errorText"
 import { formatNumber, formatSigned } from "./format"
 import { buffLabel, durationMinutes, type BuffKind, type BuffVo } from "./buffs"
 import { statLabel } from "./stats"
-import type { AdventureOfflineVo } from "./battleEvents"
+import type { AdventureOfflineVo, LevelUpReport } from "./battleEvents"
 import type { BaseStats } from "./character"
 import { placedFailures, type Wearer } from "./equipmentActivity"
 import type { BonusSources, JobBonus } from "./jobBonus"
@@ -33,7 +33,6 @@ export const consumableKinds = [
   "StoneBox",
   "RefineBox",
   "PetEgg",
-  "ProficiencyBook",
   "ExperienceCapsule",
   "Elixir",
 ] as const
@@ -254,35 +253,36 @@ export type ObtainedItem = {
   readonly quantity: number
 }
 
-// obtained 是寶箱抽到的道具；petName 是孵出的寵物；buff 是喝下的密藥
+// obtained 是寶箱抽到的道具；petName 是孵出的寵物；buff 是喝下的密藥；levelUp 是道具本身造成的升級
 type ItemUseVoParams = {
   inventory: InventoryVo
   obtained: readonly ObtainedItem[]
   petName: string | null
-  skillPoints: number
   levelsGained: number
   buff: BuffVo | null
   offline: AdventureOfflineVo | null
+  levelUp: LevelUpReport | null
 }
 
 export class ItemUseVo {
   readonly inventory: InventoryVo
   readonly obtained: readonly ObtainedItem[]
   readonly petName: string | null
-  readonly skillPoints: number
   readonly levelsGained: number
   readonly buff: BuffVo | null
   // 使用前先結算的那次（含離開期間報告）；不先結算的道具為 null
   readonly offline: AdventureOfflineVo | null
+  // 道具本身造成的升級；使用前結算那段的升級在 offline.levelUp；沒升級是 null
+  readonly levelUp: LevelUpReport | null
 
   private constructor(params: ItemUseVoParams) {
     this.inventory = params.inventory
     this.obtained = params.obtained
     this.petName = params.petName
-    this.skillPoints = params.skillPoints
     this.levelsGained = params.levelsGained
     this.buff = params.buff
     this.offline = params.offline
+    this.levelUp = params.levelUp
   }
 
   static create(params: ItemUseVoParams): ItemUseVo {
@@ -335,7 +335,6 @@ const usableKinds: ReadonlySet<InventoryItem["consumable"]> = new Set([
   "StoneBox",
   "RefineBox",
   "PetEgg",
-  "ProficiencyBook",
   "ExperienceCapsule",
   "Elixir",
 ])
@@ -346,16 +345,14 @@ export const isUsable = (item: InventoryItem) => usableKinds.has(item.consumable
 // 使用後的結果行；寶箱沿用 WOG xmas_item 的「恭喜抽到」，名稱以空白分隔
 export const itemUseResultLines = (
   item: Pick<InventoryItem, "consumable" | "amount" | "name">,
-  result: Pick<ItemUseVo, "obtained" | "petName" | "skillPoints" | "levelsGained" | "buff">,
+  result: Pick<ItemUseVo, "obtained" | "petName" | "buff">,
   now: Date,
 ): string[] => {
   const lines: string[] = []
   if (result.obtained.length > 0)
     lines.push(`恭喜抽到 ${result.obtained.map((item) => item.name).join(" ")}`)
   if (result.petName !== null) lines.push(`獲得寵物 ${result.petName}`)
-  if (result.skillPoints > 0) lines.push(`技能點 +${formatNumber(result.skillPoints)}`)
-  if (item.consumable === "ExperienceCapsule")
-    lines.push(`經驗值 +${formatNumber(item.amount)}${result.levelsGained > 0 ? "，升級了！" : ""}`)
+  if (item.consumable === "ExperienceCapsule") lines.push(`經驗值 +${formatNumber(item.amount)}`)
   if (result.buff !== null)
     lines.push(
       `${item.name}生效：${buffLabel(result.buff.kind)} ×${result.buff.multiplier}，持續 ${durationMinutes(result.buff.endsAt, now)} 分鐘`,

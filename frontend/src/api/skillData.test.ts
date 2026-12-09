@@ -6,7 +6,6 @@ const range = (minimum: number, maximum: number) => ({ minimum, maximum })
 
 const overviewDto = {
   jobId: "job-6",
-  skillPoints: 120,
   skills: [
     {
       id: "skill-1",
@@ -23,11 +22,9 @@ const overviewDto = {
       next: {
         level: 2,
         money: 100,
-        proficiency: 50,
         summary: "機率 12%｜自己物理傷害 +7%",
         canLearn: false,
         enoughMoney: true,
-        enoughProficiency: false,
       },
     },
     {
@@ -52,7 +49,6 @@ const overviewDto = {
       jobName: "術士",
       tier: 1,
       current: false,
-      skillPoints: 1882,
       skills: [
         {
           id: "skill-11",
@@ -72,11 +68,9 @@ const overviewDto = {
           next: {
             level: 4,
             money: 9000,
-            skillPoints: 941,
             rows: [{ kind: "Trigger", text: "機率 70%" }],
             canLearn: true,
             enoughMoney: true,
-            enoughSkillPoints: true,
           },
           mastery: false,
         },
@@ -187,7 +181,7 @@ test("SkillOverviewConverter_ConvertsTheWholeResponse", () => {
   const overview = SkillOverviewConverter.toVo(overviewDto)
 
   expect(overview.jobId).toBe("job-6")
-  expect(overview.skillPoints).toBe(120)
+  expect(overview).not.toHaveProperty("skillPoints")
   expect(overview.skills).toEqual(overviewDto.skills)
   expect(overview.slots).toEqual([{ slot: 1, skillId: "skill-1" }])
 })
@@ -216,11 +210,14 @@ test("SkillOverviewConverter_RejectsAnUnknownTiming", () => {
   )
 })
 
-test("SkillOverviewConverter_MissingSkillPointsNamesThePath", () => {
-  const dto: Record<string, unknown> = { ...overviewDto }
-  delete dto.skillPoints
+test("SkillOverviewConverter_MissingMoneyNamesThePath", () => {
+  const { money: _removed, ...next } = overviewDto.skills[0].next!
+  void _removed
+  const skills = [{ ...overviewDto.skills[0], next }]
 
-  expect(parseFailure(() => SkillOverviewConverter.toVo(dto)).path).toBe("skills.skillPoints")
+  expect(parseFailure(() => SkillOverviewConverter.toVo({ ...overviewDto, skills })).path).toBe(
+    "skills.skills[0].next.money",
+  )
 })
 
 test("SkillOverviewConverter_IgnoresUnknownFields", () => {

@@ -64,8 +64,6 @@ const consumableEffect = (item: InventoryItem): EffectRow | null => {
           }
     case "ExperienceCapsule":
       return { label: "效果", text: `經驗值 +${formatNumber(item.amount)}` }
-    case "ProficiencyBook":
-      return { label: "效果", text: `技能點 +${formatNumber(item.amount)}` }
     case "StoneBox":
       return { label: "效果", text: `打開獲得 ${item.amount} 顆魔石` }
     case "RefineBox":
@@ -195,10 +193,7 @@ export type Notice =
   | {
       readonly kind: "use"
       readonly item: InventoryItem
-      readonly result: Pick<
-        ItemUseVo,
-        "obtained" | "petName" | "skillPoints" | "levelsGained" | "buff"
-      >
+      readonly result: Pick<ItemUseVo, "obtained" | "petName" | "buff">
       readonly now: Date
     }
   | { readonly kind: "supply"; readonly item: InventoryItem; readonly quantity: number }

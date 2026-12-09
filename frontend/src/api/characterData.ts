@@ -110,7 +110,6 @@ export const CharacterConverter = {
         return {
           jobId: parseString(row.jobId, `${itemPath}.jobId`),
           proficiency: parseNumber(row.proficiency, `${itemPath}.proficiency`),
-          skillPoints: parseNumber(row.skillPoints, `${itemPath}.skillPoints`),
         }
       }),
       settings: toSettings(dto.settings, `${path}.settings`),

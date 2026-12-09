@@ -1466,7 +1466,8 @@
           "mercenary",
           "areaPassExpiresAt",
           "waitSecondsLeft",
-          "waitEvent"
+          "waitEvent",
+          "levelUp"
         ],
         "type": "object",
         "properties": {
@@ -1515,6 +1516,16 @@
                 "$ref": "#/components/schemas/BattleEventResponse"
               }
             ]
+          },
+          "levelUp": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LevelUpReportResponse"
+              }
+            ]
           }
         }
       },
@@ -1526,7 +1537,7 @@
           "timeouts",
           "experience",
           "money",
-          "jobExperience",
+          "proficiency",
           "levelsGained",
           "skillsCast",
           "drops",
@@ -1564,7 +1575,7 @@
             "type": "integer",
             "format": "int64"
           },
-          "jobExperience": {
+          "proficiency": {
             "type": "integer",
             "format": "int64"
           },
@@ -1620,7 +1631,8 @@
           "areaPassExpiresAt",
           "waitSecondsLeft",
           "waitEvent",
-          "offline"
+          "offline",
+          "levelUp"
         ],
         "type": "object",
         "properties": {
@@ -1672,6 +1684,16 @@
           },
           "offline": {
             "$ref": "#/components/schemas/OfflineReportResponse"
+          },
+          "levelUp": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LevelUpReportResponse"
+              }
+            ]
           }
         }
       },
@@ -2130,6 +2152,11 @@
           "growth",
           "maxHealthPointsGrowth",
           "maxManaPointsGrowth",
+          "proficiency",
+          "jobName",
+          "proficiencyLevelBefore",
+          "proficiencyLevelAfter",
+          "masterySkillName",
           "atSeconds"
         ],
         "properties": {
@@ -2153,6 +2180,27 @@
           "maxManaPointsGrowth": {
             "type": "integer",
             "format": "int32"
+          },
+          "proficiency": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "jobName": {
+            "type": "string"
+          },
+          "proficiencyLevelBefore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proficiencyLevelAfter": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "masterySkillName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "atSeconds": {
             "type": "number",
@@ -2404,7 +2452,6 @@
         "required": [
           "experience",
           "money",
-          "jobExperience",
           "drops",
           "atSeconds"
         ],
@@ -2420,10 +2467,6 @@
             "format": "int64"
           },
           "money": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "jobExperience": {
             "type": "integer",
             "format": "int64"
           },
@@ -2848,7 +2891,6 @@
           "StoneBox",
           "RefineBox",
           "PetEgg",
-          "ProficiencyBook",
           "ExperienceCapsule",
           "Elixir"
         ]
@@ -4390,8 +4432,7 @@
       "JobProficiencyResponse": {
         "required": [
           "jobId",
-          "proficiency",
-          "skillPoints"
+          "proficiency"
         ],
         "type": "object",
         "properties": {
@@ -4399,10 +4440,6 @@
             "type": "string"
           },
           "proficiency": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "skillPoints": {
             "type": "integer",
             "format": "int64"
           }
@@ -4510,11 +4547,9 @@
         "required": [
           "level",
           "money",
-          "skillPoints",
           "rows",
           "canLearn",
-          "enoughMoney",
-          "enoughSkillPoints"
+          "enoughMoney"
         ],
         "type": "object",
         "properties": {
@@ -4523,10 +4558,6 @@
             "format": "int32"
           },
           "money": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "skillPoints": {
             "type": "integer",
             "format": "int64"
           },
@@ -4540,9 +4571,6 @@
             "type": "boolean"
           },
           "enoughMoney": {
-            "type": "boolean"
-          },
-          "enoughSkillPoints": {
             "type": "boolean"
           }
         }
@@ -4629,18 +4657,11 @@
       },
       "LearnSkillRequest": {
         "required": [
-          "skillId",
-          "jobId"
+          "skillId"
         ],
         "type": "object",
         "properties": {
           "skillId": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "jobId": {
             "type": [
               "null",
               "string"
@@ -4662,6 +4683,67 @@
           "maximum": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "LevelUpReportResponse": {
+        "required": [
+          "levelBefore",
+          "levelAfter",
+          "growth",
+          "maxHealthPointsGrowth",
+          "maxManaPointsGrowth",
+          "jobId",
+          "jobName",
+          "proficiency",
+          "proficiencyLevelBefore",
+          "proficiencyLevelAfter",
+          "masterySkillName"
+        ],
+        "type": "object",
+        "properties": {
+          "levelBefore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "levelAfter": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "growth": {
+            "$ref": "#/components/schemas/BaseStatsResponse"
+          },
+          "maxHealthPointsGrowth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxManaPointsGrowth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobName": {
+            "type": "string"
+          },
+          "proficiency": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "proficiencyLevelBefore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proficiencyLevelAfter": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "masterySkillName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5080,7 +5162,8 @@
           "skill",
           "skillGranted",
           "levelsGained",
-          "pet"
+          "pet",
+          "levelUp"
         ],
         "type": "object",
         "properties": {
@@ -5131,6 +5214,16 @@
               },
               {
                 "$ref": "#/components/schemas/MissionRewardPetResponse"
+              }
+            ]
+          },
+          "levelUp": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LevelUpReportResponse"
               }
             ]
           }
@@ -6381,7 +6474,6 @@
           "jobName",
           "tier",
           "current",
-          "skillPoints",
           "skills"
         ],
         "type": "object",
@@ -6398,10 +6490,6 @@
           },
           "current": {
             "type": "boolean"
-          },
-          "skillPoints": {
-            "type": "integer",
-            "format": "int64"
           },
           "skills": {
             "type": "array",
@@ -6431,11 +6519,9 @@
         "required": [
           "level",
           "money",
-          "proficiency",
           "summary",
           "canLearn",
-          "enoughMoney",
-          "enoughProficiency"
+          "enoughMoney"
         ],
         "type": "object",
         "properties": {
@@ -6447,10 +6533,6 @@
             "type": "integer",
             "format": "int64"
           },
-          "proficiency": {
-            "type": "integer",
-            "format": "int64"
-          },
           "summary": {
             "type": "string"
           },
@@ -6459,16 +6541,12 @@
           },
           "enoughMoney": {
             "type": "boolean"
-          },
-          "enoughProficiency": {
-            "type": "boolean"
           }
         }
       },
       "SkillOverviewResponse": {
         "required": [
           "jobId",
-          "skillPoints",
           "skills",
           "slots",
           "jobs"
@@ -6477,10 +6555,6 @@
         "properties": {
           "jobId": {
             "type": "string"
-          },
-          "skillPoints": {
-            "type": "integer",
-            "format": "int64"
           },
           "skills": {
             "type": "array",
@@ -7237,10 +7311,10 @@
           "inventory",
           "obtained",
           "petName",
-          "skillPoints",
           "levelsGained",
           "buff",
-          "offline"
+          "offline",
+          "levelUp"
         ],
         "type": "object",
         "properties": {
@@ -7258,10 +7332,6 @@
               "null",
               "string"
             ]
-          },
-          "skillPoints": {
-            "type": "integer",
-            "format": "int64"
           },
           "levelsGained": {
             "type": "integer",
@@ -7284,6 +7354,16 @@
               },
               {
                 "$ref": "#/components/schemas/AdventureOfflineResponse"
+              }
+            ]
+          },
+          "levelUp": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LevelUpReportResponse"
               }
             ]
           }

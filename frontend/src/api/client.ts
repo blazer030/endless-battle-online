@@ -82,7 +82,7 @@ export type ApiClient = {
   changeJob: (jobId: string) => Promise<CharacterVo>
   getSkills: () => Promise<SkillOverviewVo>
   // jobId：用以前當過的職業的技能點升級時才帶
-  learnSkill: (skillId: string, jobId?: string) => Promise<SkillOverviewVo>
+  learnSkill: (skillId: string) => Promise<SkillOverviewVo>
   setSkillSlots: (slots: SkillSlotCommand[]) => Promise<SkillOverviewVo>
   getWorld: () => Promise<WorldAreaVo[]>
   moveTo: (placeId: number, subPlace: number | null) => Promise<MoveVo>
@@ -250,13 +250,9 @@ export const createApiClient = (options: {
     changeJob: (jobId) => requestCharacter("/api/jobs/change", "POST", { jobId }),
     getSkills: async () =>
       SkillOverviewConverter.toVo(await requestJson<unknown>("/api/skills", "GET")),
-    learnSkill: async (skillId, jobId) =>
+    learnSkill: async (skillId) =>
       SkillOverviewConverter.toVo(
-        await requestJson<unknown>(
-          "/api/skills/learn",
-          "POST",
-          jobId === undefined ? { skillId } : { skillId, jobId },
-        ),
+        await requestJson<unknown>("/api/skills/learn", "POST", { skillId }),
       ),
     setSkillSlots: async (slots) =>
       SkillOverviewConverter.toVo(

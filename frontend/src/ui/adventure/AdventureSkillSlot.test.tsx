@@ -62,7 +62,6 @@ const overview = (
       jobName: "戰士",
       tier: 1,
       current: false,
-      skillPoints: 0,
       skills: [
         learnable({ id: "burst", name: "爆氣", level: 3 }),
         learnable({ id: "ruin", name: "破滅一擊", level: 2, maxLevel: 10 }),
@@ -73,7 +72,6 @@ const overview = (
       jobName: "狂戰士",
       tier: 2,
       current: true,
-      skillPoints: 3,
       skills: [
         learnable({ id: "thirst", name: "嗜血", description: "吸取生命" }),
         learnable({ id: "thunder", name: "正義火雷", slotType: "Passive" }),
@@ -83,7 +81,6 @@ const overview = (
 ) =>
   SkillOverviewVo.create({
     jobId: "job-6",
-    skillPoints: 3,
     skills: [
       skill("burst", "爆氣", { level: 3 }),
       skill("ruin", "破滅一擊", { level: 2 }),
@@ -190,7 +187,6 @@ test("AdventureSkillSlot_EmptyTexts", async () => {
             jobName: "戰士",
             tier: 1,
             current: true,
-            skillPoints: 0,
             skills: [learnable({ id: "burst", name: "爆氣" })],
           },
         ],

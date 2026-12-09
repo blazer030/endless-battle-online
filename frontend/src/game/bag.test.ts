@@ -436,7 +436,6 @@ describe("isBox", () => {
     ["BagExpansion", false],
     ["Capture", false],
     ["PetEgg", false],
-    ["ProficiencyBook", false],
     ["ExperienceCapsule", false],
     ["Elixir", false],
   ] as const)("%s → %s", (consumable, expected) => {

@@ -48,7 +48,7 @@ test("OfflineSummary_TwelveMinutesAway", async () => {
   await renderAdventure({
     enterAdventure: vi.fn().mockResolvedValue(
       offlineResponse(
-        { summary: { fights: 5, wins: 5, experience: 70, money: 35, jobExperience: 10 } },
+        { summary: { fights: 5, wins: 5, experience: 70, money: 35, proficiency: 10 } },
         {
           awaySeconds: 720,
           items: [

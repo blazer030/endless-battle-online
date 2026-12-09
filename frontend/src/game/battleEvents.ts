@@ -92,16 +92,36 @@ export type Drop = {
 export type RewardEvent = EventBase<"reward"> & {
   readonly experience: number
   readonly money: number
-  readonly jobExperience: number
   readonly drops: readonly Drop[]
 }
 
-// maxHealthPointsGrowth、maxManaPointsGrowth：這一級加到基礎 HP、SP 上限的量
+// maxHealthPointsGrowth、maxManaPointsGrowth：這一級加到基礎 HP、SP 上限的量；
+// proficiency：這一級加到現職的熟練度；masterySkillName 只在這一級把職業練滿、而且職業有奧義時有值
 export type LevelUpEvent = EventBase<"levelUp"> & {
   readonly newLevel: number
   readonly growth: BaseStats
   readonly maxHealthPointsGrowth: number
   readonly maxManaPointsGrowth: number
+  readonly proficiency: number
+  readonly jobName: string
+  readonly proficiencyLevelBefore: number
+  readonly proficiencyLevelAfter: number
+  readonly masterySkillName: string | null
+}
+
+// 一次請求升的級合成一份回報（冒險推進、進冒險頁、用道具、完成任務）；熟練度都加在現職
+export type LevelUpReport = {
+  readonly levelBefore: number
+  readonly levelAfter: number
+  readonly growth: BaseStats
+  readonly maxHealthPointsGrowth: number
+  readonly maxManaPointsGrowth: number
+  readonly jobId: string
+  readonly jobName: string
+  readonly proficiency: number
+  readonly proficiencyLevelBefore: number
+  readonly proficiencyLevelAfter: number
+  readonly masterySkillName: string | null
 }
 
 // defeated：住宿開始時已倒下，舞台的主角躺著、休息牌寫「倒下了」
@@ -193,7 +213,8 @@ export type AdvanceSummary = {
   readonly timeouts: number
   readonly experience: number
   readonly money: number
-  readonly jobExperience: number
+  // 這段期間實際加到現職的熟練度（含傭兵戰鬥造成的升級）
+  readonly proficiency: number
   readonly levelsGained: number
   readonly skillsCast: number
   readonly drops: number
@@ -238,6 +259,7 @@ type AdvanceVoParams = {
   areaPassExpiresAt: Date | null
   waitSecondsLeft: number
   waitEvent: WaitEvent | null
+  levelUp: LevelUpReport | null
 }
 
 export class AdvanceVo {
@@ -255,6 +277,8 @@ export class AdvanceVo {
   readonly waitSecondsLeft: number
   // 正在等的間隔或住宿：這次事件收尾的那一個，沒有事件時是先前存下來的；沒有剩餘秒數時 null
   readonly waitEvent: WaitEvent | null
+  // 整段結算升的級；沒升級是 null
+  readonly levelUp: LevelUpReport | null
 
   protected constructor(params: AdvanceVoParams) {
     this.events = params.events
@@ -265,6 +289,7 @@ export class AdvanceVo {
     this.areaPassExpiresAt = params.areaPassExpiresAt
     this.waitSecondsLeft = params.waitSecondsLeft
     this.waitEvent = params.waitEvent
+    this.levelUp = params.levelUp
   }
 
   static create(params: AdvanceVoParams): AdvanceVo {

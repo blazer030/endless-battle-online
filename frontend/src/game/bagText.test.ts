@@ -45,7 +45,6 @@ describe("effectRow", () => {
       "效果",
       "經驗值 +9,000",
     ],
-    ["心得書", consumable({ consumable: "ProficiencyBook", amount: 50 }), "效果", "技能點 +50"],
     ["魔石寶箱", consumable({ consumable: "StoneBox", amount: 2 }), "效果", "打開獲得 2 顆魔石"],
     [
       "精鍊寶盒",
@@ -212,10 +211,10 @@ describe("noticeText", () => {
       inventory: makeInventory(),
       obtained: [],
       petName: null,
-      skillPoints: 0,
       levelsGained: 0,
       buff: null,
       offline: null,
+      levelUp: null,
       ...values,
     })
 
@@ -236,14 +235,14 @@ describe("noticeText", () => {
       "使用了 魔石寶箱：獲得 A、B",
     ],
     [
-      "經驗膠囊升級",
+      "經驗膠囊升級也只寫經驗值（升級改開彈窗）",
       {
         kind: "use" as const,
         item: consumable({ name: "經驗膠囊", consumable: "ExperienceCapsule", amount: 9000 }),
         result: used({ levelsGained: 1 }),
         now,
       },
-      "使用了 經驗膠囊：經驗值 +9,000，升級了！",
+      "使用了 經驗膠囊：經驗值 +9,000",
     ],
     [
       "密藥",

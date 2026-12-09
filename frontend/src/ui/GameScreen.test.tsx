@@ -825,9 +825,9 @@ const settlingBagApi = () =>
           inventory: bagWith([]),
           obtained: [],
           petName: null,
-          skillPoints: 0,
           levelsGained: 0,
           buff: null,
+          levelUp: null,
           offline: offlineResponse(
             { character, summary: { fights: 300, wins: 300 } },
             { awaySeconds: 7_200 },

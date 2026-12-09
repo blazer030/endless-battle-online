@@ -33,7 +33,6 @@ export type CharacterStats = BaseStats & DerivedStats
 export type JobProficiency = {
   readonly jobId: string
   readonly proficiency: number
-  readonly skillPoints: number
 }
 
 // 補給與住宿 -1 表示略過該條件；逃跑 0 表示不逃

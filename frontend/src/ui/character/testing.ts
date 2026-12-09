@@ -39,8 +39,8 @@ export const warrior = makeCharacter({
   experience: 42_000,
   nextLevelExperience: 100_000,
   jobProficiency: [
-    { jobId: "job-6", proficiency: 2450, skillPoints: 2587 },
-    { jobId: "job-7", proficiency: 3500, skillPoints: 1882 },
+    { jobId: "job-6", proficiency: 2450 },
+    { jobId: "job-7", proficiency: 3500 },
   ],
   stats: { ...makeCharacter().stats, strength: 430, maxHealthPoints: 9640, maxManaPoints: 1205 },
   baseStats: { ...makeCharacter().baseStats, strength: 412 },
@@ -66,11 +66,9 @@ export const learnableSkill = (overrides: Partial<LearnableSkill> = {}): Learnab
   next: {
     level: 7,
     money: 27_000,
-    skillPoints: 2587,
     rows: rows("機率 100%", "SP 12", "自己物理傷害 +7%，3 回合"),
     canLearn: true,
     enoughMoney: true,
-    enoughSkillPoints: true,
   },
   mastery: false,
   ...overrides,
@@ -81,7 +79,6 @@ export const warriorJob = (overrides: Partial<SkillJob> = {}): SkillJob => ({
   jobName: "戰士",
   tier: 1,
   current: true,
-  skillPoints: 2587,
   skills: [
     learnableSkill(),
     learnableSkill({
@@ -105,11 +102,9 @@ export const warriorJob = (overrides: Partial<SkillJob> = {}): SkillJob => ({
       next: {
         level: 1,
         money: 12_000,
-        skillPoints: 2941,
         rows: rows("HP 低於 50%", "SP 10", "回復 HP 物理傷害×30%"),
         canLearn: false,
-        enoughMoney: true,
-        enoughSkillPoints: false,
+        enoughMoney: false,
       },
     }),
   ],
@@ -121,13 +116,12 @@ export const sorcererJob = (overrides: Partial<SkillJob> = {}): SkillJob => ({
   jobName: "術士",
   tier: 1,
   current: false,
-  skillPoints: 1882,
   skills: [learnableSkill({ id: "skill-11", name: "魔力增幅", level: 3, description: "" })],
   ...overrides,
 })
 
 export const overviewWith = (jobs: SkillJob[] = [warriorJob(), sorcererJob()]) =>
-  SkillOverviewVo.create({ jobId: "job-6", skillPoints: 2587, skills: [], slots: [], jobs })
+  SkillOverviewVo.create({ jobId: "job-6", skills: [], slots: [], jobs })
 
 // 職業詳細的爆氣：Lv 6／10，每一級一行
 export const burstChoiceSkill = (overrides: Partial<JobChoiceSkill> = {}): JobChoiceSkill => ({

@@ -850,13 +850,12 @@ test("SkillsPageStartsOnCurrentJob", async () => {
   ).toHaveLength(4)
 })
 
-// 規格「Switcher of the current job」
-test("SwitcherShowsSkillPoints", async () => {
+// 規格「Switcher of the current job」：技能點拿掉了
+test("SwitcherHasNoSkillPoints", async () => {
   await openSkills()
 
   expect(switcher()).toHaveTextContent("Class I・見習・已學 3 / 4 招")
-  expect(switcher()).toHaveTextContent("技能點")
-  expect(switcher()).toHaveTextContent("2,587")
+  expect(skillsPanel()).not.toHaveTextContent("技能點")
 })
 
 // 規格「Choosing a previous job」：清單依 Class 分組，選了只列那個職業學過的
@@ -866,7 +865,7 @@ test("ChoosingPreviousJobListsLearnedOnly", async () => {
   fireEvent.click(switcher())
   const picker = within(skillsPanel()).getByRole("group", { name: "當過的職業" })
   expect(picker).toHaveTextContent("CLASS I・見習")
-  expect(within(picker).getByRole("button", { name: /術士/ })).toHaveTextContent("技能點 1,882")
+  expect(within(picker).getByRole("button", { name: /術士/ })).toHaveTextContent("已學 1 招")
   fireEvent.click(within(picker).getByRole("button", { name: /術士/ }))
 
   expect(within(skillsPanel()).queryByRole("group", { name: "當過的職業" })).toBeNull()
@@ -945,7 +944,8 @@ test("CardShowsBothLevelColumns", async () => {
   expect(card).toHaveTextContent("下一級 Lv 7")
   expect(within(card).getByText("機率 100%")).toHaveClass("skill-card__value--changed")
   expect(within(card).getAllByText("SP 12")[1]).not.toHaveClass("skill-card__value--changed")
-  expect(card).toHaveTextContent("升級需要27,000 金錢2,587 技能點")
+  expect(card).toHaveTextContent("升級需要27,000 金錢")
+  expect(card).not.toHaveTextContent("技能點")
   expect(within(card).getByRole("button", { name: "升級" })).toBeEnabled()
 })
 
@@ -958,8 +958,8 @@ test("DisabledSealShowsReasons", async () => {
   expect(card).toHaveTextContent("未習得")
   expect(card).toHaveTextContent("尚未學習")
   expect(within(card).getByRole("button", { name: "學習" })).toBeDisabled()
-  expect(card).toHaveTextContent("前置技能：破滅一擊 Lv 3・技能點不足")
-  expect(within(card).getByText("2,941 技能點")).toHaveClass("skill-card__cost--short")
+  expect(card).toHaveTextContent("前置技能：破滅一擊 Lv 3・金錢不足")
+  expect(within(card).getByText("12,000 金錢")).toHaveClass("skill-card__cost--short")
 })
 
 // 規格「Maximum level」
@@ -995,7 +995,6 @@ test("EmptyDescriptionShowsPending", async () => {
 const upgraded = (level: number) =>
   overviewWith([
     warriorJob({
-      skillPoints: 0,
       skills: [
         learnableSkill({
           level,
@@ -1041,8 +1040,7 @@ test("UpgradeShowsUpgradedPopup", async () => {
   expect(within(popup).getByLabelText("Lv 6 → Lv 7 / 10")).toBeInTheDocument()
   expect(popup).not.toHaveTextContent("精通")
   expect(cardOf("爆氣")).toHaveTextContent("Lv 7/10")
-  expect(switcher()).toHaveTextContent("0")
-  expect(api.learnSkill).toHaveBeenCalledWith("skill-1", undefined)
+  expect(api.learnSkill).toHaveBeenCalledWith("skill-1")
 })
 
 // 規格「Learning a new skill」
@@ -1051,7 +1049,7 @@ test("LearnShowsLearnedPopup", async () => {
   const learnable = {
     ...unlearned,
     prerequisite: null,
-    next: { ...unlearned.next!, canLearn: true, enoughSkillPoints: true },
+    next: { ...unlearned.next!, canLearn: true, enoughMoney: true },
   }
   const learned = { ...unlearned, level: 1, rows: unlearned.next!.rows }
   const api = createCharacterApi({
@@ -1084,8 +1082,8 @@ test("UpgradeToMaxShowsMasterSeal", async () => {
   expect(screen.getByRole("dialog", { name: "升級成功" })).toHaveTextContent("精通")
 })
 
-// 規格「Upgrade with a previous job」：帶正在看的職業
-test("PreviousJobSendsJobId", async () => {
+// 規格「Learning from the skills page」：學過的技能在任何職業都能升級，請求只帶技能
+test("PreviousJobSendsOnlyTheSkill", async () => {
   const api = createCharacterApi({ learnSkill: vi.fn().mockResolvedValue(overviewWith()) })
   await openSkills(api)
   fireEvent.click(switcher())
@@ -1094,7 +1092,7 @@ test("PreviousJobSendsJobId", async () => {
   pressSeal("魔力增幅")
   await settle()
 
-  expect(api.learnSkill).toHaveBeenCalledWith("skill-11", "job-7")
+  expect(api.learnSkill).toHaveBeenCalledWith("skill-11")
 })
 
 // 成功後停在同一職業、同一張卡展開
@@ -1102,7 +1100,6 @@ test("SuccessKeepsJobAndCard", async () => {
   const after = overviewWith([
     warriorJob(),
     sorcererJob({
-      skillPoints: 0,
       skills: [learnableSkill({ id: "skill-11", name: "魔力增幅", level: 4 })],
     }),
   ])
@@ -1119,7 +1116,7 @@ test("SuccessKeepsJobAndCard", async () => {
   await settle()
 
   expect(switcher()).toHaveTextContent("術士")
-  expect(switcher()).toHaveTextContent("技能點0")
+  expect(switcher()).not.toHaveTextContent("技能點")
   expect(within(skillsPanel()).getByRole("button", { name: /^魔力增幅/ })).toHaveAttribute(
     "aria-expanded",
     "true",

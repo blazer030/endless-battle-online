@@ -81,7 +81,7 @@ export const makeSummary = (overrides: Partial<AdvanceSummary> = {}): AdvanceSum
   timeouts: 0,
   experience: 0,
   money: 0,
-  jobExperience: 0,
+  proficiency: 0,
   levelsGained: 0,
   missionKills: 0,
   petsCaptured: 0,

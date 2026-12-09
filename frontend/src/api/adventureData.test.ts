@@ -75,7 +75,6 @@ const eventDtos = [
     atSeconds: 2,
     experience: 8,
     money: 3,
-    jobExperience: 1,
     drops: [{ itemId: "item-204", name: "黏液", quantity: 1, discarded: false }],
   },
   {
@@ -85,6 +84,11 @@ const eventDtos = [
     growth,
     maxHealthPointsGrowth: 45,
     maxManaPointsGrowth: 3,
+    proficiency: 200,
+    jobName: "戰士",
+    proficiencyLevelBefore: 4,
+    proficiencyLevelAfter: 5,
+    masterySkillName: "不屈",
   },
   {
     type: "rest",
@@ -138,7 +142,7 @@ const summary = {
   timeouts: 0,
   experience: 8,
   money: 3,
-  jobExperience: 1,
+  proficiency: 200,
   levelsGained: 1,
   skillsCast: 1,
   drops: 1,
@@ -149,6 +153,21 @@ const summary = {
   rests: 2,
   restCost: 40,
   restPenalties: 1,
+}
+
+// 規格 level-up-popup：一次請求升的級合成一份回報
+const levelUpDto = {
+  levelBefore: 1,
+  levelAfter: 2,
+  growth,
+  maxHealthPointsGrowth: 45,
+  maxManaPointsGrowth: 3,
+  jobId: "warrior",
+  jobName: "戰士",
+  proficiency: 200,
+  proficiencyLevelBefore: 4,
+  proficiencyLevelAfter: 5,
+  masterySkillName: "不屈",
 }
 
 const advanceDto = {
@@ -179,6 +198,7 @@ const advanceDto = {
   areaPassExpiresAt: "2026-11-11T09:00:00Z",
   waitSecondsLeft: 0,
   waitEvent: null,
+  levelUp: levelUpDto,
 }
 
 const parseFailure = (value: unknown): ParseError => {
@@ -229,6 +249,23 @@ test("AdvanceConverter_ConvertsEveryEventType", () => {
   expect(advance.character.name).toBe(makeCharacter().name)
   expect(advance.mercenary?.recent[0].at.toISOString()).toBe("2026-11-11T08:00:00.000Z")
   expect(advance.areaPassExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
+})
+
+test("AdvanceConverter_KeepsTheLevelUpReport", () => {
+  expect(AdvanceConverter.toVo(advanceDto).levelUp).toEqual(levelUpDto)
+})
+
+test("AdvanceConverter_NoLevelGainedHasNoReport", () => {
+  expect(AdvanceConverter.toVo({ ...advanceDto, levelUp: null }).levelUp).toBeNull()
+})
+
+test("AdvanceConverter_ReportsTheLevelUpPath", () => {
+  const { masterySkillName: _removed, ...withoutName } = levelUpDto
+  void _removed
+
+  expect(parseFailure({ ...advanceDto, levelUp: withoutName }).path).toBe(
+    "advance.levelUp.masterySkillName",
+  )
 })
 
 test("AdvanceConverter_AllowsNoMercenaryAndNoPass", () => {
@@ -338,6 +375,7 @@ test("AdventureOfflineConverter_ConvertsTheAdvanceFieldsAndTheOfflineReport", ()
   expect(vo.summary).toEqual(summary)
   expect(vo.areaPassExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
   expect(vo.offline).toEqual(offline)
+  expect(vo.levelUp).toEqual(levelUpDto)
 })
 
 test("AdventureOfflineConverter_MissingOfflineFieldNamesThePath", () => {

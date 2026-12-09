@@ -1019,9 +1019,9 @@ const usedResult = (
     inventory,
     obtained: [],
     petName: null,
-    skillPoints: 0,
     levelsGained: 0,
     buff: null,
+    levelUp: null,
     offline: null,
     ...values,
   })
@@ -1265,14 +1265,15 @@ test("Use_OtherConsumablesKeepTheNotice", async () => {
   })
   const api = createBagApi({
     getInventory: vi.fn().mockResolvedValue(bagWith([capsule])),
-    useItem: vi.fn().mockResolvedValue(usedResult(bagWith([]), { levelsGained: 1 })),
+    useItem: vi.fn().mockResolvedValue(usedResult(bagWith([]), {})),
   })
   await renderBag({ api })
 
   await useFromConsumables("經驗膠囊")
 
   expect(queryBoxResult()).not.toBeInTheDocument()
-  expect(screen.getByRole("status")).toHaveTextContent("使用了 經驗膠囊：經驗值 +9,000，升級了！")
+  expect(screen.getByRole("status")).toHaveTextContent("使用了 經驗膠囊：經驗值 +9,000")
+  expect(screen.getByRole("status")).not.toHaveTextContent("升級")
 })
 
 // 規格 adventure-screen「An offline report from using an item is shown on entering the adventure」
@@ -1292,9 +1293,9 @@ test("Use_HandsOverTheSettledTimeAway", async () => {
         inventory: bagWith([]),
         obtained: [],
         petName: null,
-        skillPoints: 0,
         levelsGained: 0,
         buff: null,
+        levelUp: null,
         offline: report,
       }),
     ),
@@ -1325,9 +1326,9 @@ test("Use_WithoutTimeAwayOrOnFailure_HandsOverNothing", async () => {
         inventory: bagWith([box]),
         obtained: [makeObtainedItem("紅魔石")],
         petName: null,
-        skillPoints: 0,
         levelsGained: 0,
         buff: null,
+        levelUp: null,
         offline: null,
       }),
     )

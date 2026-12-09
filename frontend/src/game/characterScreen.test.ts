@@ -46,11 +46,9 @@ const skill = (overrides: Partial<LearnableSkill> = {}): LearnableSkill => ({
   next: {
     level: 7,
     money: 27000,
-    skillPoints: 2587,
     rows: rows("機率 100%", "SP 12", "自己物理傷害 +7%，3 回合"),
     canLearn: true,
     enoughMoney: true,
-    enoughSkillPoints: true,
   },
   mastery: false,
   ...overrides,
@@ -61,7 +59,6 @@ const job = (overrides: Partial<SkillJob> = {}): SkillJob => ({
   jobName: "戰士",
   tier: 1,
   current: true,
-  skillPoints: 2587,
   skills: [
     skill(),
     skill({ id: "skill-61", level: 3 }),
@@ -205,7 +202,7 @@ describe("characterScreen", () => {
     })
   })
 
-  // 規格「Switcher of the current job」；以前的職業寫已學幾招、技能點；依 Class 分組
+  // 規格「Switcher of the current job」；以前的職業寫已學幾招（奧義不算）；依 Class 分組
   it("jobSwitcher_HeaderAndGroups", () => {
     const jobs = [
       job(),
@@ -213,15 +210,13 @@ describe("characterScreen", () => {
         jobId: "job-7",
         jobName: "術士",
         current: false,
-        skillPoints: 1882,
-        skills: [skill({ id: "skill-11" })],
+        skills: [skill({ id: "skill-11" }), skill({ id: "skill-601", level: 1, mastery: true })],
       }),
       job({
         jobId: "job-10",
         jobName: "狂戰士",
         tier: 2,
         current: false,
-        skillPoints: 0,
         skills: [],
       }),
     ]
@@ -234,7 +229,6 @@ describe("characterScreen", () => {
       name: "戰士",
       current: true,
       subtitle: "Class I・見習・已學 3 / 4 招",
-      skillPoints: "2,587",
     })
     expect(previous.header.subtitle).toBe("Class II・正式・已學 0 招")
     expect(current.groups).toEqual([
@@ -242,12 +236,12 @@ describe("characterScreen", () => {
         title: "CLASS I・見習",
         jobs: [
           { jobId: "job-6", name: "戰士", note: "現職", selected: true },
-          { jobId: "job-7", name: "術士", note: "技能點 1,882", selected: false },
+          { jobId: "job-7", name: "術士", note: "已學 1 招", selected: false },
         ],
       },
       {
         title: "CLASS II・正式",
-        jobs: [{ jobId: "job-10", name: "狂戰士", note: "技能點 0", selected: false }],
+        jobs: [{ jobId: "job-10", name: "狂戰士", note: "已學 0 招", selected: false }],
       },
     ])
   })
@@ -266,8 +260,6 @@ describe("characterScreen", () => {
       costLabel: "升級需要",
       money: "27,000",
       moneyShort: true,
-      skillPoints: "2,587",
-      skillPointsShort: false,
       button: "升級",
       disabled: true,
       reasons: "金錢不足",
@@ -281,7 +273,7 @@ describe("characterScreen", () => {
         level: 0,
         rows: null,
         prerequisite: { skillId: "skill-61", name: "防禦心得", level: 3, met: false },
-        next: { ...skill().next!, level: 1, canLearn: false, enoughSkillPoints: false },
+        next: { ...skill().next!, level: 1, canLearn: false, enoughMoney: false },
       }),
     )
 
@@ -289,7 +281,7 @@ describe("characterScreen", () => {
     expect(card.footer).toMatchObject({
       costLabel: "學習需要",
       button: "學習",
-      reasons: "前置技能：防禦心得 Lv 3・技能點不足",
+      reasons: "前置技能：防禦心得 Lv 3・金錢不足",
     })
   })
 
@@ -360,8 +352,9 @@ describe("characterScreen", () => {
     expect(learnFailureText([], withPrerequisite)).toBe("連線失敗")
     expect(learnFailureText(["SOMETHING_NEW"], withPrerequisite)).toBe("連線失敗")
     expect(learnFailureText(["NOT_ENOUGH_MONEY"], withPrerequisite)).toBe("金錢不足")
+    // 技能點不足的狀態已刪：認不得，取下一個原因
     expect(learnFailureText(["NOT_ENOUGH_PROFICIENCY", "NOT_ENOUGH_MONEY"], withPrerequisite)).toBe(
-      "技能點不足",
+      "金錢不足",
     )
     expect(learnFailureText(["SOMETHING_NEW", "PREREQUISITE"], withPrerequisite)).toBe(
       "前置技能：防禦心得 Lv 3",

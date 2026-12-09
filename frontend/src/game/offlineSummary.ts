@@ -125,7 +125,7 @@ export const offlineSummary = (vo: AdventureOfflineVo): OfflineSummary | null =>
         rows: gainRows([
           ["經驗", summary.experience],
           ["金錢", summary.money],
-          ["熟練度", summary.jobExperience],
+          ["熟練度", summary.proficiency],
         ]),
       },
       { title: "花費", rows: costRows(summary) },

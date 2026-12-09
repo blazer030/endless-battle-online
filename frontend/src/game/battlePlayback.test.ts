@@ -32,7 +32,7 @@ function encounter(atSeconds: number): BattleEvent {
 }
 
 function reward(atSeconds: number, experience: number, money: number): BattleEvent {
-  return { type: "reward", atSeconds, experience, money, jobExperience: 1, drops: [] }
+  return { type: "reward", atSeconds, experience, money, drops: [] }
 }
 
 function levelUp(atSeconds: number, newLevel: number): BattleEvent {
@@ -48,6 +48,11 @@ function levelUp(atSeconds: number, newLevel: number): BattleEvent {
     },
     maxHealthPointsGrowth: 0,
     maxManaPointsGrowth: 0,
+    proficiency: 0,
+    jobName: "戰士",
+    proficiencyLevelBefore: 0,
+    proficiencyLevelAfter: 0,
+    masterySkillName: null,
   }
 }
 
@@ -78,6 +83,7 @@ function response(
     areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
+    levelUp: null,
   }
 }
 

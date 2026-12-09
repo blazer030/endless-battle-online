@@ -42,7 +42,7 @@
 - [x] 5.1 戰鬥事件與摘要的欄位（設計「API 欄位」；需求「Complete field names in the game API」）：`reward` 沒有 `jobExperience`、`levelUp` 事件有 `proficiency`、`summary` 有 `proficiency`、角色的 `proficiencies[]` 沒有 `skillPoints`。先寫 API 測試 `AdventureAdvanceTests.升級事件帶熟練度`、`CharacterTests.熟練度清單沒有技能點`。
 - [x] 5.2 升級回報在 Domain 加總（設計「升級回報放在會升級的回應上」；需求「Responses that gain levels carry a level-up report」）。先寫 `LevelUpReportTests.沒升級是 null`、`三級的成長與熟練度相加`、`練滿時熟練度為零`，再寫 `跨過熟練度等級帶前後等級`、`這次練滿帶奧義名稱`、`職業沒有奧義時名稱為 null`、`早已練滿前後都是五`；`AdventureSimulatorTests.事件窗口外的升級也在回報裡`、`MercenarySimulatorTests.傭兵造成的升級併進回報`。熟練度等級用 `ProficiencyLevel.Of`，奧義由職業的 `MasterySkillId` 查名稱。
 - [x] 5.3 四個回應帶 `levelUp`：`POST /api/adventure/advance`、`/offline`、`/api/inventory/use`（頂層只算道具給的、結算那段在 `offline.levelUp`）、`/api/missions/complete`，欄位照規格的表（含 `jobId`、`jobName`、`proficiencyLevelBefore`、`proficiencyLevelAfter`、`masterySkillName`）。先寫 API 測試 `AdventureOfflineTests.升三級的回報等於角色前後的差`、`InventoryUseTests.膠囊的回報與結算的回報分開`、`MissionCompleteTests.獎勵升級帶回報`，並比對 `levelUp.proficiency` 與 `summary.proficiency`、`levelAfter − levelBefore` 與 `levelsGained` 一致。Api 只轉欄位。
-- [ ] 5.4 `dotnet build` 重新產生 `backend/openapi` 兩份文件，`cd frontend && pnpm generate:api`、`cd admin && pnpm generate:api` 重新產生兩份 `schema.ts`（不手改）；驗證：`./scripts/check.sh` 的 API 文件與型別檢查通過，`ConsumableKind` 的列舉沒有 `ProficiencyBook`。 [after: 5.5]
+- [x] 5.4 `dotnet build` 重新產生 `backend/openapi` 兩份文件，`cd frontend && pnpm generate:api`、`cd admin && pnpm generate:api` 重新產生兩份 `schema.ts`（不手改）；驗證：`./scripts/check.sh` 的 API 文件與型別檢查通過，`ConsumableKind` 的列舉沒有 `ProficiencyBook`。 [after: 5.5]
 - [x] 5.5 戰鬥的 `levelUp` 事件多帶 `jobName`、`proficiencyLevelBefore`、`proficiencyLevelAfter`、`masterySkillName`（設計「同一場戰鬥的升級合成一格，固定分行」；需求「Complete field names in the game API」）。這是補已完成的 1.1：`LevelUpEvent` 當時只加了 `Proficiency`。先寫 `LevelUpTests.事件帶熟練度等級前後`（3,800 加 400 → 0、1）、`這一級練滿帶奧義名稱`（49,800 → 200、4、5、不屈）、`練滿後的事件前後都是五且沒有奧義`、`職業沒有奧義時名稱為 null`，再寫 API 測試 `AdventureAdvanceTests.升級事件帶職業與熟練度等級`（照規格 scenario「A level-up event that completes the job」）。等級用 `ProficiencyLevel.Of`、奧義由職業的 `MasterySkillId` 查名稱，跟 5.2 的升級回報共用同一段計算；Api 只轉欄位。[after: 5.2]
 
 ## 6. 後台
@@ -52,10 +52,10 @@
 
 ## 7. 遊戲前端：資料與文字
 
-- [ ] 7.1 `src/api` 的轉換層讀新欄位（`adventureData`、`skillData`、`characterData`、`inventoryData`、任務的轉換），`src/game` 的型別拿掉技能點、`jobExperience`、`ProficiencyBook`，加上升級回報（四個回應的 `levelUp`，null 轉成沒有）。先改各 `*Data.test.ts` 的測試資料讓它失敗，再改轉換。
+- [x] 7.1 `src/api` 的轉換層讀新欄位（`adventureData`、`skillData`、`characterData`、`inventoryData`、任務的轉換），`src/game` 的型別拿掉技能點、`jobExperience`、`ProficiencyBook`，加上升級回報（四個回應的 `levelUp`，null 轉成沒有）。先改各 `*Data.test.ts` 的測試資料讓它失敗，再改轉換。
 - [ ] 7.2 戰報文字（設計「戰報與結算的文字」「同一場戰鬥的升級合成一格，固定分行」；需求「Battle log reports proficiency with the level-up」）。先寫 `battleLog.test.ts`：勝場只有經驗與金錢、不提熟練度；再逐列寫規格例子「level-up entries」的六列——連續的 `levelUp` 事件合成一筆，回傳等級行（`升級！Lv 10`／`升級！Lv 3 → 15`）、成長的兩組項目（`HP`、`SP` 一組，四項能力一組，0 不列，千分位）、`熟練度 +N`（合計 0 時沒有）、熟練度等級行（跨級才有；練滿寫 `Max`、有奧義接 `，習得奧義「不屈」`、並標成練滿）；再寫 `兩場各自升級是兩筆`。合併與文字都放 `src/game/`，現有的 `describeGrowth` 改成回傳項目（它只有這一處用到）。[after: 5.5, 7.1]
 - [ ] 7.3 離線結算拿掉等級行與熟練度列（需求「Offline summary popup」）。先改 `offlineSummary.test.ts`：升三級的回應沒有 `Lv 9 → 12`、沒有熟練度列，「獲得」只有經驗與金錢。
-- [ ] 7.4 背包拿掉心得書（需求「Item details」）：`inventory.ts`、`bagText.ts` 移除 `ProficiencyBook` 與「技能點」文字，`itemUseResultLines` 不再有技能點那一行、膠囊那一行不再接「，升級了！」（需求「Item actions」「Opening a box shows a result popup」）；材料沒有效果列與「使用」。先改 `bagText.test.ts`、`inventory.test.ts`、`bag.test.ts` 對應的測試資料。
+- [x] 7.4 背包拿掉心得書（需求「Item details」）：`inventory.ts`、`bagText.ts` 移除 `ProficiencyBook` 與「技能點」文字，`itemUseResultLines` 不再有技能點那一行、膠囊那一行不再接「，升級了！」（需求「Item actions」「Opening a box shows a result popup」）；材料沒有效果列與「使用」。先改 `bagText.test.ts`、`inventory.test.ts`、`bag.test.ts` 對應的測試資料。
 - [ ] 7.5 技能頁的資料與文字，照設計稿 v138（design.md「Design Source」的表；需求「Skills page job switcher」「Skill cards」「Learning from the skills page」）：`characterScreen.ts` 拿掉技能點、職業清單顯示 `現職` 或 `已學 L 招`、花費列只有金錢、不足原因只有前置與金錢、學習請求不帶職業；切換列拿掉技能點與分隔線、空位不放東西。先寫 `characterScreen.test.ts` 與 `SkillsPage.test.tsx` 對應測試；樣式不寫測試，以 390×624 與 390×780 實機截圖對照 `.design-work/shots/cf2-skills*.png`。
 
 ## 8. 升級彈窗與戰報的升級分頁

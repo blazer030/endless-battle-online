@@ -71,11 +71,9 @@ const toNextLevel = (value: unknown, path: string): SkillNextLevel | null => {
   return {
     level: parseNumber(dto.level, `${path}.level`),
     money: parseNumber(dto.money, `${path}.money`),
-    proficiency: parseNumber(dto.proficiency, `${path}.proficiency`),
     summary: parseString(dto.summary, `${path}.summary`),
     canLearn: parseBoolean(dto.canLearn, `${path}.canLearn`),
     enoughMoney: parseBoolean(dto.enoughMoney, `${path}.enoughMoney`),
-    enoughProficiency: parseBoolean(dto.enoughProficiency, `${path}.enoughProficiency`),
   }
 }
 
@@ -111,11 +109,9 @@ const toLearnableNextLevel = (value: unknown, path: string): LearnableSkillNextL
   return {
     level: parseNumber(dto.level, `${path}.level`),
     money: parseNumber(dto.money, `${path}.money`),
-    skillPoints: parseNumber(dto.skillPoints, `${path}.skillPoints`),
     rows: parseArray(dto.rows, `${path}.rows`, toDetailRow),
     canLearn: parseBoolean(dto.canLearn, `${path}.canLearn`),
     enoughMoney: parseBoolean(dto.enoughMoney, `${path}.enoughMoney`),
-    enoughSkillPoints: parseBoolean(dto.enoughSkillPoints, `${path}.enoughSkillPoints`),
   }
 }
 
@@ -144,7 +140,6 @@ const toSkillJob = (value: unknown, path: string): SkillJob => {
     jobName: parseString(dto.jobName, `${path}.jobName`),
     tier: parseNumber(dto.tier, `${path}.tier`),
     current: parseBoolean(dto.current, `${path}.current`),
-    skillPoints: parseNumber(dto.skillPoints, `${path}.skillPoints`),
     skills: parseArray(dto.skills, `${path}.skills`, toLearnableSkill),
   }
 }
@@ -201,7 +196,6 @@ export const SkillOverviewConverter = {
     const dto = parseObject(value, path)
     return SkillOverviewVo.create({
       jobId: parseString(dto.jobId, `${path}.jobId`),
-      skillPoints: parseNumber(dto.skillPoints, `${path}.skillPoints`),
       skills: parseArray(dto.skills, `${path}.skills`, toSkill),
       slots: parseArray(dto.slots, `${path}.slots`, (item, itemPath) => {
         const slot = parseObject(item, itemPath)

@@ -131,9 +131,6 @@ const SkillCardView = ({
                     <b className={footer.moneyShort ? "skill-card__cost--short" : undefined}>
                       {footer.money} 金錢
                     </b>
-                    <b className={footer.skillPointsShort ? "skill-card__cost--short" : undefined}>
-                      {footer.skillPoints} 技能點
-                    </b>
                   </span>
                   <button
                     type="button"
@@ -186,9 +183,6 @@ export const SkillsPage = ({ jobs, onLearn }: Props) => {
               {header.current && <small className="job-switch__now">現職</small>}
             </span>
             <span className="job-switch__subtitle">{header.subtitle}</span>
-          </span>
-          <span className="job-switch__points">
-            技能點<b>{header.skillPoints}</b>
           </span>
           <span className="job-switch__caret" aria-hidden="true" />
         </button>

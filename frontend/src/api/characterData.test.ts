@@ -55,7 +55,7 @@ const characterDto: CharacterDto = {
   subPlace: null,
   subPlaceName: null,
   areaName: "中央大陸",
-  jobProficiency: [{ jobId: "job-6", proficiency: 40, skillPoints: 2 }],
+  jobProficiency: [{ jobId: "job-6", proficiency: 40 }],
   settings: {
     potionHealthPointsPercent: 30,
     potionManaPointsPercent: -1,
@@ -87,7 +87,7 @@ test("CharacterConverter_ConvertsTheWholeResponse", () => {
   expect(character.stats.maxManaPoints).toBe(91)
   expect(character.baseStats.spirit).toBe(10)
   expect([character.baseMaxHealthPoints, character.baseMaxManaPoints]).toEqual([412, 97])
-  expect(character.jobProficiency).toEqual([{ jobId: "job-6", proficiency: 40, skillPoints: 2 }])
+  expect(character.jobProficiency).toEqual([{ jobId: "job-6", proficiency: 40 }])
   expect(character.settings).toEqual(characterDto.settings)
 })
 

@@ -30,6 +30,7 @@ const advanceBody = {
   areaPassExpiresAt: null,
   waitSecondsLeft: 0,
   waitEvent: null,
+  levelUp: null,
 }
 
 // 只驗證路徑與方法的測試共用：同時可當成角色，也帶著夾帶的角色
@@ -42,10 +43,10 @@ const inventoryBodyFor = (path: string): unknown => {
       inventory: makeInventory(),
       obtained: [],
       petName: null,
-      skillPoints: 0,
       levelsGained: 0,
       buff: null,
       offline: null,
+      levelUp: null,
     }
   if (path.startsWith("/api/inventory") || path.startsWith("/api/shop/")) return makeInventory()
   return anyBody
@@ -195,7 +196,7 @@ test("request_TimesOut_WhenServerNeverResponds", async () => {
 })
 
 test("skillAndJobCalls_UseTheirEndpoints", async () => {
-  const emptyOverview = { jobId: "warrior", skillPoints: 0, skills: [], slots: [], jobs: [] }
+  const emptyOverview = { jobId: "warrior", skills: [], slots: [], jobs: [] }
   const fetchMock = vi
     .fn()
     .mockImplementation((path: string) =>
@@ -211,7 +212,7 @@ test("skillAndJobCalls_UseTheirEndpoints", async () => {
   await client.changeJob("knight")
   await client.getSkills()
   await client.learnSkill("burst")
-  await client.learnSkill("combo", "thief")
+  await client.learnSkill("combo")
   await client.setSkillSlots([{ slot: 1, skillId: "burst" }])
 
   const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
@@ -224,7 +225,7 @@ test("skillAndJobCalls_UseTheirEndpoints", async () => {
     ["POST", "/api/jobs/change", { jobId: "knight" }],
     ["GET", "/api/skills", undefined],
     ["POST", "/api/skills/learn", { skillId: "burst" }],
-    ["POST", "/api/skills/learn", { skillId: "combo", jobId: "thief" }],
+    ["POST", "/api/skills/learn", { skillId: "combo" }],
     ["PUT", "/api/skills/slots", { slots: [{ slot: 1, skillId: "burst" }] }],
   ])
 })
@@ -500,10 +501,10 @@ test("useItem_ReturnsTheUseResult", async () => {
       { itemId: "stone-b", name: "疾風魔石", category: "Stone", quantity: 1 },
     ],
     petName: null,
-    skillPoints: 0,
     levelsGained: 0,
     buff: null,
     offline: null,
+    levelUp: null,
   }
   const fetchMock = vi.fn().mockResolvedValue(jsonResponse(body))
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })

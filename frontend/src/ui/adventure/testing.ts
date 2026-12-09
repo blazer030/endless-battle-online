@@ -64,6 +64,7 @@ const responseParams = ({
   areaPassExpiresAt,
   waitSecondsLeft,
   waitEvent,
+  levelUp: null,
 })
 
 export const advanceResponse = (parts: ResponseParts = {}) =>
@@ -133,6 +134,11 @@ export const levelUp = (overrides: Partial<LevelUpEvent> = {}): LevelUpEvent => 
   },
   maxHealthPointsGrowth: 0,
   maxManaPointsGrowth: 0,
+  proficiency: 0,
+  jobName: "戰士",
+  proficiencyLevelBefore: 0,
+  proficiencyLevelAfter: 0,
+  masterySkillName: null,
   ...overrides,
 })
 
@@ -141,7 +147,6 @@ export const reward = (overrides: Partial<RewardEvent> = {}): RewardEvent => ({
   atSeconds: 1,
   experience: 0,
   money: 0,
-  jobExperience: 0,
   drops: [],
   ...overrides,
 })
@@ -186,7 +191,6 @@ const skill = (overrides: Partial<Skill>): Skill => ({
 // 技能列：爆氣、破滅一擊（Lv 3、發動率 30%）、空、正義火雷（被動）、空
 export const skillOverview: SkillOverviewVo = {
   jobId: "job-6",
-  skillPoints: 0,
   jobs: [],
   skills: [
     skill({}),

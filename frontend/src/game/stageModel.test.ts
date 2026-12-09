@@ -345,6 +345,11 @@ describe("stageModel", () => {
       },
       maxHealthPointsGrowth: 0,
       maxManaPointsGrowth: 0,
+      proficiency: 0,
+      jobName: "戰士",
+      proficiencyLevelBefore: 0,
+      proficiencyLevelAfter: 0,
+      masterySkillName: null,
       atSeconds: 2,
     }
 
@@ -561,6 +566,11 @@ describe("stageCuesFor", () => {
       },
       maxHealthPointsGrowth: 0,
       maxManaPointsGrowth: 0,
+      proficiency: 0,
+      jobName: "戰士",
+      proficiencyLevelBefore: 0,
+      proficiencyLevelAfter: 0,
+      masterySkillName: null,
       atSeconds: 2,
     }
 
@@ -606,7 +616,6 @@ describe("stageCuesFor", () => {
       type: "reward",
       experience: 5,
       money: 3,
-      jobExperience: 1,
       drops: [
         { itemId: "item-1", name: "鐵礦石", quantity: 1, discarded: false },
         { itemId: "item-3", name: "香菇", quantity: 1, discarded: true },
@@ -632,7 +641,6 @@ describe("stageCuesFor", () => {
       type: "reward",
       experience: 5,
       money: 3,
-      jobExperience: 1,
       drops: [
         { itemId: "item-1", name: "鐵礦石", quantity: 1, discarded: true },
         { itemId: "item-1", name: "鐵礦石", quantity: 1, discarded: false },
@@ -652,7 +660,6 @@ describe("stageCuesFor", () => {
       type: "reward",
       experience: 5,
       money: 3,
-      jobExperience: 1,
       drops: names.map((name) => ({ itemId: `item-${name}`, name, quantity: 1, discarded: false })),
       atSeconds: 2,
     })
@@ -679,7 +686,6 @@ describe("stageCuesFor", () => {
       type: "reward",
       experience: 5,
       money: 3,
-      jobExperience: 1,
       drops: [drop("item-1", "鐵礦石"), drop("item-1", "鐵礦石"), drop("item-2", "毒蜂的針")],
       atSeconds: 2,
     }

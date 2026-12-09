@@ -34,6 +34,7 @@ const offlineVo = (
     areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
+    levelUp: null,
     offline: report(offline),
   })
 
@@ -108,7 +109,7 @@ const sectionOf = (vo: AdventureOfflineVo, title: string) =>
   offlineSummary(vo)?.sections.find((section) => section.title === title)
 
 test("offlineSummary_Gains_OmitZeroRows", () => {
-  const vo = offlineVo({}, { experience: 18420, money: 0, jobExperience: 2568 })
+  const vo = offlineVo({}, { experience: 18420, money: 0, proficiency: 2568 })
 
   expect(sectionOf(vo, "獲得")?.rows).toEqual([
     { label: "經驗", value: "+18,420", tone: "gain", muted: false },
@@ -213,7 +214,7 @@ test("offlineSummary_TwelveMinutesAway_IsTheWholeResult", () => {
         { itemId: "item-2", name: "毒蜂的針", quantity: 1 },
       ],
     },
-    { fights: 5, wins: 5, experience: 70, money: 35, jobExperience: 10 },
+    { fights: 5, wins: 5, experience: 70, money: 35, proficiency: 10 },
   )
 
   expect(offlineSummary(vo)).toEqual({

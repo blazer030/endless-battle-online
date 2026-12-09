@@ -166,7 +166,7 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
   // 回應只有技能，錢要重讀角色、技能等級要重讀職業清單；讀不到的留著舊的
   const learn = async (skill: LearnableSkill, job: SkillJob) => {
     const outcome = await feedback.run(async () => {
-      const skills = await api.learnSkill(skill.id, job.current ? undefined : job.jobId)
+      const skills = await api.learnSkill(skill.id)
       const [character, jobs] = await Promise.all([
         api.getMyCharacter().catch(() => null),
         api.getJobs().catch(() => null),

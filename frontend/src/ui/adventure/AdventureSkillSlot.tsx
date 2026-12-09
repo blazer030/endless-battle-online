@@ -32,7 +32,6 @@ type Props = {
 const withSlots = (overview: SkillOverviewVo, drafts: SlotDraft[]) =>
   SkillOverviewVo.create({
     jobId: overview.jobId,
-    skillPoints: overview.skillPoints,
     skills: [...overview.skills],
     slots: toSlotCommands(drafts),
     jobs: [...overview.jobs],

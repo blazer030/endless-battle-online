@@ -116,7 +116,6 @@ const statTooLowText = (stat: string) => `${statLabel(stat)}不足`
 // 角色頁學技能的條件文字
 export const LearnConditionText = {
   wrongShownJob: "不是這個職業的技能",
-  notEnoughProficiency: "技能點不足",
   notEnoughMoney: "金錢不足",
   maxLevel: "已達最高等級",
   notLearned: "尚未學會這個技能",

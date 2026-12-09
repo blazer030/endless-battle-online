@@ -202,7 +202,6 @@ const useDto = {
   inventory: inventoryDto,
   obtained: [{ itemId: "item-568", name: "攻擊魔石", category: "Stone", quantity: 1 }],
   petName: null,
-  skillPoints: 0,
   levelsGained: 0,
   buff: {
     kind: "Experience",
@@ -213,6 +212,7 @@ const useDto = {
     itemName: "戰鬥熟練手冊LV1",
   },
   offline: null,
+  levelUp: null,
 }
 
 test("ItemUseConverter_ConvertsTheBuffEndToADate", () => {
@@ -246,6 +246,7 @@ test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
     areaPassExpiresAt: null,
     waitSecondsLeft: 0,
     waitEvent: null,
+    levelUp: null,
     offline: {
       awaySeconds: 7200,
       capped: false,
@@ -266,6 +267,27 @@ test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
     parseFailure(() => ItemUseConverter.toVo({ ...useDto, offline: { ...offline, offline: null } }))
       .path,
   ).toBe("itemUse.offline.offline")
+})
+
+// 規格 level-up-popup：道具本身造成的升級帶在頂層，沒升級是 null
+test("ItemUseConverter_KeepsTheLevelUpReport", () => {
+  const levelUp = {
+    levelBefore: 2,
+    levelAfter: 3,
+    growth: { strength: 2, intelligence: 0, agility: 1, spirit: 1 },
+    maxHealthPointsGrowth: 40,
+    maxManaPointsGrowth: 6,
+    jobId: "warrior",
+    jobName: "戰士",
+    proficiency: 400,
+    proficiencyLevelBefore: 0,
+    proficiencyLevelAfter: 0,
+    masterySkillName: null,
+  }
+
+  expect(ItemUseConverter.toVo({ ...useDto, levelUp }).levelUp).toEqual(levelUp)
+  expect(ItemUseConverter.toVo(useDto).levelUp).toBeNull()
+  expect(ItemUseConverter.toVo(useDto)).not.toHaveProperty("skillPoints")
 })
 
 test("ItemUseConverter_MissingInventoryFieldNamesThePath", () => {

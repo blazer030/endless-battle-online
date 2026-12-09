@@ -2122,6 +2122,7 @@ export interface components {
             /** Format: double */
             waitSecondsLeft: number;
             waitEvent: null | components["schemas"]["BattleEventResponse"];
+            levelUp: null | components["schemas"]["LevelUpReportResponse"];
         };
         AdvanceSummaryResponse: {
             /** Format: int32 */
@@ -2137,7 +2138,7 @@ export interface components {
             /** Format: int64 */
             money: number;
             /** Format: int64 */
-            jobExperience: number;
+            proficiency: number;
             /** Format: int32 */
             levelsGained: number;
             /** Format: int32 */
@@ -2171,6 +2172,7 @@ export interface components {
             waitSecondsLeft: number;
             waitEvent: null | components["schemas"]["BattleEventResponse"];
             offline: components["schemas"]["OfflineReportResponse"];
+            levelUp: null | components["schemas"]["LevelUpReportResponse"];
         };
         AdventureSettingsRequest: {
             /** Format: int32 */
@@ -2299,6 +2301,14 @@ export interface components {
             maxHealthPointsGrowth: number;
             /** Format: int32 */
             maxManaPointsGrowth: number;
+            /** Format: int64 */
+            proficiency: number;
+            jobName: string;
+            /** Format: int32 */
+            proficiencyLevelBefore: number;
+            /** Format: int32 */
+            proficiencyLevelAfter: number;
+            masterySkillName: null | string;
             /** Format: double */
             atSeconds: number;
         };
@@ -2387,8 +2397,6 @@ export interface components {
             experience: number;
             /** Format: int64 */
             money: number;
-            /** Format: int64 */
-            jobExperience: number;
             drops: components["schemas"]["DropResponse"][];
             /** Format: double */
             atSeconds: number;
@@ -2516,7 +2524,7 @@ export interface components {
             magicArmor: components["schemas"]["StatWeightsResponse"];
         };
         /** @enum {unknown} */
-        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ProficiencyBook" | "ExperienceCapsule" | "Elixir";
+        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ExperienceCapsule" | "Elixir";
         CreateCharacterRequest: {
             name: null | string;
             /** Format: int32 */
@@ -2918,8 +2926,6 @@ export interface components {
             jobId: string;
             /** Format: int64 */
             proficiency: number;
-            /** Format: int64 */
-            skillPoints: number;
         };
         JobRequirementResponse: {
             jobId: string;
@@ -2952,12 +2958,9 @@ export interface components {
             level: number;
             /** Format: int64 */
             money: number;
-            /** Format: int64 */
-            skillPoints: number;
             rows: components["schemas"]["SkillDetailRowResponse"][];
             canLearn: boolean;
             enoughMoney: boolean;
-            enoughSkillPoints: boolean;
         };
         LearnableSkillResponse: {
             id: string;
@@ -2977,13 +2980,32 @@ export interface components {
         };
         LearnSkillRequest: {
             skillId: null | string;
-            jobId: null | string;
         };
         LevelRangeResponse: {
             /** Format: int32 */
             minimum: number;
             /** Format: int32 */
             maximum: number;
+        };
+        LevelUpReportResponse: {
+            /** Format: int32 */
+            levelBefore: number;
+            /** Format: int32 */
+            levelAfter: number;
+            growth: components["schemas"]["BaseStatsResponse"];
+            /** Format: int32 */
+            maxHealthPointsGrowth: number;
+            /** Format: int32 */
+            maxManaPointsGrowth: number;
+            jobId: string;
+            jobName: string;
+            /** Format: int64 */
+            proficiency: number;
+            /** Format: int32 */
+            proficiencyLevelBefore: number;
+            /** Format: int32 */
+            proficiencyLevelAfter: number;
+            masterySkillName: null | string;
         };
         LodgingResponse: {
             roomId: string;
@@ -3109,6 +3131,7 @@ export interface components {
             /** Format: int32 */
             levelsGained: number;
             pet: null | components["schemas"]["MissionRewardPetResponse"];
+            levelUp: null | components["schemas"]["LevelUpReportResponse"];
         };
         MissionDeliverResponse: {
             itemId: string;
@@ -3440,8 +3463,6 @@ export interface components {
             /** Format: int32 */
             tier: number;
             current: boolean;
-            /** Format: int64 */
-            skillPoints: number;
             skills: components["schemas"]["LearnableSkillResponse"][];
         };
         SkillLevelSummaryResponse: {
@@ -3454,17 +3475,12 @@ export interface components {
             level: number;
             /** Format: int64 */
             money: number;
-            /** Format: int64 */
-            proficiency: number;
             summary: string;
             canLearn: boolean;
             enoughMoney: boolean;
-            enoughProficiency: boolean;
         };
         SkillOverviewResponse: {
             jobId: string;
-            /** Format: int64 */
-            skillPoints: number;
             skills: components["schemas"]["SkillResponse"][];
             slots: components["schemas"]["SkillSlotResponse"][];
             jobs: components["schemas"]["SkillJobResponse"][];
@@ -3693,12 +3709,11 @@ export interface components {
             inventory: components["schemas"]["InventoryResponse"];
             obtained: components["schemas"]["GrantedItemResponse"][];
             petName: null | string;
-            /** Format: int64 */
-            skillPoints: number;
             /** Format: int32 */
             levelsGained: number;
             buff: null | components["schemas"]["BuffResponse"];
             offline: null | components["schemas"]["AdventureOfflineResponse"];
+            levelUp: null | components["schemas"]["LevelUpReportResponse"];
         };
         WeaponSkillResponse: {
             skillId: string;

@@ -20,6 +20,7 @@ const emptyResponse: AdvanceVo = {
   areaPassExpiresAt: null,
   waitSecondsLeft: 0,
   waitEvent: null,
+  levelUp: null,
 }
 
 const wolfEncounter: BattleEvent = {

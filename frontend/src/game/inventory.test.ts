@@ -263,11 +263,17 @@ describe("isUsable", () => {
     "StoneBox",
     "RefineBox",
     "PetEgg",
-    "ProficiencyBook",
     "ExperienceCapsule",
     "Elixir",
   ] as const)("%s 可以從背包使用", (consumable) => {
     expect(isUsable(makeItem({ category: "Consumable", consumable }))).toBe(true)
+  })
+
+  // 規格 Item details：留下來的三本心得書是材料，不能使用
+  it("材料心得書不能從背包使用", () => {
+    expect(
+      isUsable(makeItem({ category: "Material", consumable: "None", name: "舞者心得書" })),
+    ).toBe(false)
   })
 
   // 擴充券要在分類最後的「＋」格用，不從「使用」
@@ -280,7 +286,7 @@ describe("isUsable", () => {
 })
 
 describe("itemUseResultLines", () => {
-  const nothing = { obtained: [], petName: null, skillPoints: 0, levelsGained: 0, buff: null }
+  const nothing = { obtained: [], petName: null, buff: null }
   const now = new Date("2026-10-23T03:00:00Z")
   const used = (consumable: InventoryItem["consumable"], amount = 1) =>
     makeItem({ category: "Consumable", consumable, amount })
@@ -318,19 +324,14 @@ describe("itemUseResultLines", () => {
     ).toEqual(["恭喜抽到 秘法精鍊石 Lv3"])
   })
 
-  it("寵物蛋、心得書與經驗膠囊", () => {
+  // 心得書已移除；膠囊升級時改開升級彈窗，結果行不再接「，升級了！」
+  it("寵物蛋與經驗膠囊", () => {
     expect(
       itemUseResultLines(used("PetEgg", 280), { ...nothing, petName: "流浪絨球" }, now),
     ).toEqual(["獲得寵物 流浪絨球"])
-    expect(
-      itemUseResultLines(used("ProficiencyBook", 1500), { ...nothing, skillPoints: 1500 }, now),
-    ).toEqual(["技能點 +1,500"])
     expect(itemUseResultLines(used("ExperienceCapsule", 20000), nothing, now)).toEqual([
       "經驗值 +20,000",
     ])
-    expect(
-      itemUseResultLines(used("ExperienceCapsule", 20000), { ...nothing, levelsGained: 2 }, now),
-    ).toEqual(["經驗值 +20,000，升級了！"])
   })
 
   it("其他道具沒有結果行", () => {
