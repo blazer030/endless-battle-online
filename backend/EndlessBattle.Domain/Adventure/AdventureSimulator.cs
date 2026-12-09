@@ -39,63 +39,128 @@ public static class AdventureSimulator
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null)
     {
-        missions ??= [];
-        // 密藥與房型加成依每場的開打時刻判斷是否生效，不擲骰；都沒有時擲骰序列不變
-        buffs ??= [];
-        lodgings ??= [];
-        var carriedPet = companions?.CarriedPet;
-        var capture = companions?.Capture;
-        var petCount = companions?.PetCount ?? 0;
-        var captured = new List<CapturedPet>();
-        // 裝備在整段推進中不變；null 表示沒有裝備
-        var bonus = equipment ?? EquipmentBonus.Zero;
+        var simulation = new Simulation(
+            character, job, levelBonuses, placeMonsters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
         var totalSeconds = (to - from).TotalSeconds;
         var windowStart = totalSeconds - CatchUpWindowSeconds;
-        var events = new List<BattleEvent>();
-        var droppedItemIds = new List<string>();
-        var levelUps = new List<LevelUpEvent>();
-        var eventsCoverAll = true;
-        int fights = 0, wins = 0, losses = 0, timeouts = 0, escapes = 0, levelsGained = 0, skillsCast = 0, potionsUsed = 0, missionKills = 0, rests = 0, restPenalties = 0;
-        long experienceTotal = 0, moneyTotal = 0, restCost = 0;
-        var startingProficiency = proficiency;
-        var cursor = 0.0;
-        BattleEvent? closingWait = null;
-        // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
-        var usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
-        bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state, job, levelBonuses, bonus), usesSkillPoints);
 
-        void SettleRest(bool keepEvent)
+        // 只要還有可用時間就開新的一輪，開打的戰鬥一律打完（可能超過可用時間）
+        while (simulation.Cursor < totalSeconds)
+        {
+            // 事件以整場為單位取捨；窗口外的場次照樣結算，只是不輸出事件
+            simulation.Round(keepEvents: simulation.Cursor >= windowStart);
+        }
+
+        return simulation.Result();
+    }
+
+    // 一次推進的狀態；一輪是開打前的住宿、NPC 遭遇，或一場戰鬥加收尾的住宿或間隔
+    private sealed class Simulation
+    {
+        private readonly JobDefinition job;
+        private readonly IReadOnlyList<JobBonus> levelBonuses;
+        private readonly IReadOnlyList<MonsterDefinition> placeMonsters;
+        private readonly Func<string, ItemDefinition> items;
+        private readonly IReadOnlyList<EquippedSkill> skills;
+        private readonly DateTimeOffset from;
+        private readonly IRandomSource random;
+        private readonly string? masterySkillName;
+        private readonly IReadOnlyList<CharacterBuff> buffs;
+        private readonly IReadOnlyList<CharacterBuff> lodgings;
+        private readonly Pet? carriedPet;
+        private readonly int petCount;
+        private readonly EquipmentBonus bonus;
+        private readonly bool usesSkillPoints;
+        private readonly long startingProficiency;
+        private readonly List<CapturedPet> captured = [];
+        private readonly List<BattleEvent> events = [];
+        private readonly List<string> droppedItemIds = [];
+        private readonly List<LevelUpEvent> levelUps = [];
+        private Character character;
+        private SupplyState? supply;
+        private IReadOnlyList<ActiveMission> missions;
+        private CaptureState? capture;
+        private long proficiency;
+        private bool eventsCoverAll = true;
+        private int fights, wins, losses, timeouts, escapes, levelsGained, skillsCast, potionsUsed, missionKills, rests, restPenalties;
+        private long experienceTotal, moneyTotal, restCost;
+        private BattleEvent? closingWait;
+
+        public Simulation(
+            Character character,
+            JobDefinition job,
+            IReadOnlyList<JobBonus> levelBonuses,
+            IReadOnlyList<MonsterDefinition> placeMonsters,
+            Func<string, ItemDefinition> items,
+            IReadOnlyList<EquippedSkill> skills,
+            DateTimeOffset from,
+            IRandomSource random,
+            long proficiency,
+            string? masterySkillName,
+            EquipmentBonus? equipment,
+            SupplyState? supply,
+            IReadOnlyList<ActiveMission>? missions,
+            AdventureCompanions? companions,
+            IReadOnlyList<CharacterBuff>? buffs,
+            IReadOnlyList<CharacterBuff>? lodgings)
+        {
+            this.character = character;
+            this.job = job;
+            this.levelBonuses = levelBonuses;
+            this.placeMonsters = placeMonsters;
+            this.items = items;
+            this.skills = skills;
+            this.from = from;
+            this.random = random;
+            this.proficiency = proficiency;
+            startingProficiency = proficiency;
+            this.masterySkillName = masterySkillName;
+            this.supply = supply;
+            this.missions = missions ?? [];
+            // 密藥與房型加成依每場的開打時刻判斷是否生效，不擲骰；都沒有時擲骰序列不變
+            this.buffs = buffs ?? [];
+            this.lodgings = lodgings ?? [];
+            carriedPet = companions?.CarriedPet;
+            capture = companions?.Capture;
+            petCount = companions?.PetCount ?? 0;
+            // 裝備在整段推進中不變；null 表示沒有裝備
+            bonus = equipment ?? EquipmentBonus.Zero;
+            // 死亡、HP 低於門檻，或（有主動技能時）SP 低於門檻，先住宿再開打；被動與武器附帶的技能不耗 SP，不看 SP 門檻
+            usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
+        }
+
+        public double Cursor { get; private set; }
+
+        private bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state, job, levelBonuses, bonus), usesSkillPoints);
+
+        private void SettleRest(bool keepEvent)
         {
             var rest = Hotel.Rest(character, bonus);
             character = rest.Character;
             rests++;
             restCost += rest.Cost;
             restPenalties += rest.ExperiencePenalty ? 1 : 0;
-            var restEvent = new RestEvent(cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds, rest.Defeated);
+            var restEvent = new RestEvent(Cursor, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds, rest.Defeated);
             closingWait = restEvent;
             if (keepEvent)
             {
                 events.Add(restEvent);
             }
 
-            cursor += rest.WaitSeconds;
+            Cursor += rest.WaitSeconds;
         }
 
-        // 只要還有可用時間就開新的一場，開打的戰鬥一律打完（可能超過可用時間）
-        while (cursor < totalSeconds)
+        public void Round(bool keepEvents)
         {
-            // 事件以整場為單位取捨；窗口外的場次照樣結算，只是不輸出事件
-            var keepEvents = cursor >= windowStart;
-
             // 一開始就符合住宿條件：先住宿再開打
             if (NeedsRest(character))
             {
                 SettleRest(keepEvents);
-                continue;
+                return;
             }
 
             // 任務怪只在其任務尚未達成且未過期時出現；任務邏輯不擲骰，沒有任務怪時擲骰序列不變
-            var fightStartsAt = from.AddSeconds(cursor);
+            var fightStartsAt = from.AddSeconds(Cursor);
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightStartsAt);
             var definition = MonsterPool.Pick(placeMonsters, character.PlaceId, character.SubPlace, random, spawnable);
 
@@ -105,17 +170,17 @@ public static class AdventureSimulator
                 var met = KillCounter.Apply(missions, definition.Id, fightStartsAt);
                 missions = met.Missions;
                 missionKills += met.Advanced.Count;
-                var npcInterval = new IntervalEvent(cursor, BattleTiming.FightIntervalSeconds);
+                var npcInterval = new IntervalEvent(Cursor, BattleTiming.FightIntervalSeconds);
                 closingWait = npcInterval;
                 if (keepEvents)
                 {
-                    events.Add(new NpcEncounterEvent(cursor, definition.Id, definition.Name, definition.NpcMessage));
-                    events.AddRange(ProgressEvents(met, definition, cursor));
+                    events.Add(new NpcEncounterEvent(Cursor, definition.Id, definition.Name, definition.NpcMessage));
+                    events.AddRange(ProgressEvents(met, definition, Cursor));
                     events.Add(npcInterval);
                 }
 
-                cursor += BattleTiming.FightIntervalSeconds;
-                continue;
+                Cursor += BattleTiming.FightIntervalSeconds;
+                return;
             }
 
             var player = Buffs.ApplyTo(CombatBridge.ToCombatant(character, job, levelBonuses, bonus), buffs, fightStartsAt, lodgings);
@@ -126,7 +191,7 @@ public static class AdventureSimulator
             var outcome = WogBattle.Run(
                 player, monster, skills, supply, random, pet, character.Settings.EscapeHealthPointsPercent, character.Money, definition.Skills);
             supply = outcome.Supply;
-            var fightStart = cursor;
+            var fightStart = Cursor;
             var fightEnd = fightStart + outcome.Events[^1].AtSeconds;
             fights++;
             // 只有略去戰鬥才算事件不完整；略去的若只是住宿，前端從戰鬥事件就能接上
@@ -245,33 +310,36 @@ public static class AdventureSimulator
             }
 
             // 打完要住宿時，住宿從戰鬥結束那一刻開始、跟這場在同一次結算（就算這場打到可用時間之後），不先等場間的 5 秒
-            cursor += outcome.DurationSeconds;
+            Cursor += outcome.DurationSeconds;
             if (NeedsRest(character))
             {
                 SettleRest(keepEvents);
             }
             else
             {
-                var interval = new IntervalEvent(cursor, BattleTiming.FightIntervalSeconds);
+                var interval = new IntervalEvent(Cursor, BattleTiming.FightIntervalSeconds);
                 closingWait = interval;
                 if (keepEvents)
                 {
                     events.Add(interval);
                 }
 
-                cursor += BattleTiming.FightIntervalSeconds;
+                Cursor += BattleTiming.FightIntervalSeconds;
             }
         }
 
-        var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, proficiency - startingProficiency, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes,
-            Rests: rests, RestCost: restCost, RestPenalties: restPenalties);
-        IReadOnlyList<JobGain> jobGains = proficiency > startingProficiency ? [new JobGain(job.Id, proficiency - startingProficiency)] : [];
-        return new AdventureRun(
-            events, summary, character, jobGains, cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured)
+        public AdventureRun Result()
         {
-            ClosingWait = closingWait,
-            LevelUps = levelUps,
-        };
+            var summary = new AdvanceSummary(fights, wins, losses, timeouts, experienceTotal, moneyTotal, proficiency - startingProficiency, levelsGained, skillsCast, PotionsUsed: potionsUsed, MissionKills: missionKills, PetsCaptured: captured.Count, Escapes: escapes,
+                Rests: rests, RestCost: restCost, RestPenalties: restPenalties);
+            IReadOnlyList<JobGain> jobGains = proficiency > startingProficiency ? [new JobGain(job.Id, proficiency - startingProficiency)] : [];
+            return new AdventureRun(
+                events, summary, character, jobGains, Cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured)
+            {
+                ClosingWait = closingWait,
+                LevelUps = levelUps,
+            };
+        }
     }
 
     private static IEnumerable<MissionProgressEvent> ProgressEvents(KillResult result, MonsterDefinition monster, double atSeconds) =>

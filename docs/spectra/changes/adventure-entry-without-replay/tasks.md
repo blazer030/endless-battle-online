@@ -2,7 +2,7 @@
 
 ## 1. Domain：離線倍率與一次遭遇
 
-- [ ] 1.1 〔結構性，行為不變〕把 `AdventureSimulator.Run` 迴圈裡「一輪」（開打前住宿／NPC 遭遇／一場戰鬥加收尾的住宿或間隔）抽成可單獨呼叫的一段，`Run` 改成重複呼叫它（設計「模擬器的介面」）。不新增測試、不改任何斷言；驗證：`dotnet test` 全綠。單獨 commit（♻️ refactor）。
+- [x] 1.1 〔結構性，行為不變〕把 `AdventureSimulator.Run` 迴圈裡「一輪」（開打前住宿／NPC 遭遇／一場戰鬥加收尾的住宿或間隔）抽成可單獨呼叫的一段，`Run` 改成重複呼叫它（設計「模擬器的介面」）。不新增測試、不改任何斷言；驗證：`dotnet test` 全綠。單獨 commit（♻️ refactor）。
 - [ ] 1.2 〔行為〕離線倍率（需求「Idle waits are one and a half times as long」情境 Waits by pace 的三列；需求「Time between fights」前四個情境的等待開始時刻與兩種節奏的下一場時刻；設計「倍率是 Domain 的一個常數」）：在 `AdventureSimulatorTests` 寫失敗測試——倍率 1.5、一擊必殺的角色（每場 1.5 秒）模擬 65 秒，第一場在第 0 秒，之後每 9 秒一場；戰敗後的下一場在住宿開始後 30 秒、活著住宿後 15 秒；`ClosingWait` 的秒數仍是 5／10／20；回傳值能得到最後一段等待開始的時刻。再加 `BattleTiming.IdleWaitMultiplier = 1.5` 與模擬器的倍率輸入（預設 1）。期望值由常數算出，不寫死 7.5。 [after: 1.1]
 - [ ] 1.3 〔行為〕一次遭遇的入口（需求「Advance simulates the elapsed time」情境 One request, one battle、A character who must rest first；需求「The wait before the next fight is reported」三個情境；設計「advance 開打一場；offline 與其他『先結算』只結算離線的部分」）：四條失敗測試——一場戰鬥加間隔（事件從第 0 秒起、最後一個事件是間隔）；打完要住宿（最後是住宿、沒有間隔）；開打前就要住宿（只有住宿事件、`Summary.Fights` 0）；NPC 遭遇（NPC 事件與第 0 秒的間隔）。每條都只有一次遭遇。 [after: 1.2]
 - [ ] 1.4 〔行為〕事件改成「要或不要」，移除 30 秒窗口（需求「Only the encounter a request opens is reported as events」，取代移除的「Only the last 30 seconds are reported as events」；需求「The summary counts automatic rests」情境 Rests outside the reported events are counted）：先寫失敗測試——不輸出事件模擬 3600 秒，`Events` 是空的、`EventsCoverAll` false、`Summary` 與輸出事件時完全相同（同一個種子）。再移除 `CatchUpWindowSeconds`，改 `AdventureRun.cs` 的註解；綁著 30 秒窗口的既有測試改成新的輸入，只動與事件範圍有關的斷言，`Summary`、角色、掉落、熟練度的斷言不動。 [after: 1.3]
