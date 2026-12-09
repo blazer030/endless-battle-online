@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EndlessBattle.Tests.Api;
 
-// 新戰士 2000 錢、0 技能點；burst lv1 要 500 錢、300 技能點
+// 新戰士 2000 錢；burst lv1 要 500 錢
 public class SkillEndpointsTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;

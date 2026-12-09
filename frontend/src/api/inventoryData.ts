@@ -334,7 +334,6 @@ export const ItemUseConverter = {
       inventory: InventoryConverter.toVo(dto.inventory, `${path}.inventory`),
       obtained: parseArray(dto.obtained, `${path}.obtained`, toObtainedItem),
       petName: parseNullableString(dto.petName, `${path}.petName`),
-      levelsGained: parseNumber(dto.levelsGained, `${path}.levelsGained`),
       buff: dto.buff === null ? null : BuffConverter.toVo(dto.buff, `${path}.buff`),
       offline:
         dto.offline === null

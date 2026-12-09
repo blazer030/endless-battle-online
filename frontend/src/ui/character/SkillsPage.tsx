@@ -187,7 +187,7 @@ export const SkillsPage = ({ jobs, onLearn }: Props) => {
           <span className="job-switch__caret" aria-hidden="true" />
         </button>
         {picking && (
-          <div className="job-switch__picker" role="group" aria-label="當過的職業">
+          <div className="job-switch__picker" role="group" aria-label="職業清單">
             {groups.map((group) => (
               <div key={group.title} className="job-switch__group">
                 <div className="job-switch__group-title">

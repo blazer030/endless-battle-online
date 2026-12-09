@@ -18,7 +18,6 @@ const settled = (awaySeconds: number, fights: number) =>
     offline: {
       awaySeconds,
       capped: false,
-      levelBefore: 1,
       items: [],
       discardedItems: 0,
       missions: [],

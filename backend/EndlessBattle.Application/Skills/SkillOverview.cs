@@ -2,11 +2,11 @@ using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Application.Skills;
 
-// Jobs 是目前職業與以前當過的職業各一份技能清單（角色頁技能頁用）
+// Jobs 是目前職業，以及教過已學技能或奧義已練成的職業，各一份技能清單（角色頁技能頁用）
 public sealed record SkillOverview(
     string JobId, IReadOnlyList<SkillView> Skills, IReadOnlyList<SkillSlot> Slots, IReadOnlyList<JobSkills> Jobs);
 
-// 一個職業的技能：目前職業列全部、以前的職業只列已學的
+// 一個職業的技能：目前職業列全部、其他職業只列已學的
 public sealed record JobSkills(string JobId, string JobName, int Tier, bool Current, IReadOnlyList<JobSkillView> Skills);
 
 // Rows 是目前等級的數值列（未學為 null）；Next 在滿級時為 null；Mastery 是已練滿職業的奧義（排在該職業最後一筆）

@@ -128,7 +128,7 @@ export type JobSwitcher = {
 const learnedCount = (job: SkillJob) =>
   job.skills.filter((skill) => !skill.mastery && skill.level > 0).length
 
-// 技能頁上方的職業切換：標頭是正在看的職業；清單只列當過的職業、依 Class 分組
+// 技能頁上方的職業切換：標頭是正在看的職業；清單列現職與有技能可看的職業、依 Class 分組
 export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobSwitcher => {
   const shown = jobs.find((job) => job.jobId === shownJobId) ?? jobs[0]
   // 奧義不算招數
@@ -300,7 +300,6 @@ export const learnFailureText = (reasons: readonly string[] | null, skill: Learn
     NOT_ENOUGH_MONEY: LearnConditionText.notEnoughMoney,
     MAX_LEVEL: LearnConditionText.maxLevel,
     WRONG_JOB: LearnConditionText.wrongShownJob,
-    NOT_LEARNED: LearnConditionText.notLearned,
     ...(skill.prerequisite === null
       ? {}
       : { PREREQUISITE: prerequisiteText(skill.prerequisite.name, skill.prerequisite.level) }),

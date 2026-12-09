@@ -52,7 +52,7 @@ public static class MasterySkill
     }
 }
 
-// 檢查奧義需要的技能資訊：等級數、有沒有任何一級要花金幣或技能點、job-skills 有沒有職業教它
+// 檢查奧義需要的技能資訊：等級數、有沒有任何一級要花金幣、job-skills 有沒有職業教它
 public sealed record MasterySkillFacts(int LevelCount, bool Priced, bool Taught);
 
 public sealed record MasterySkillProblem(string JobId, string Message);

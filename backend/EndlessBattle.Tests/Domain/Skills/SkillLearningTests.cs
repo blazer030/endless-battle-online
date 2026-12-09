@@ -59,7 +59,7 @@ public class SkillLearningTests
     {
         var check = SkillLearning.Evaluate(Warrior with { Money = 499 }, Burst, 0, Taught);
 
-        Assert.True(check.Teaches);
+        Assert.True(check.JobAllows);
         Assert.True(check.PrerequisiteMet);
         Assert.False(check.AtMaxLevel);
         Assert.False(check.EnoughMoney);

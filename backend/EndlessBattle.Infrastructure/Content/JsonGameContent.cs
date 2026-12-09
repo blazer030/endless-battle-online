@@ -849,7 +849,7 @@ public sealed class JsonGameContent : IGameContent
 
         Require(item.Consumable == ConsumableKind.Supply || (item.SupplyHealthPoints == 0 && item.SupplyManaPoints == 0),
             $"道具 {id} 不是補給品，supplyHealthPoints 與 supplyManaPoints 必須為 0");
-        Require(usesAmount || item.Amount == 0, $"道具 {id} 的 amount 只用於擴充、捕捉道具、寶箱、寵物蛋、心得書與經驗膠囊");
+        Require(usesAmount || item.Amount == 0, $"道具 {id} 的 amount 只用於擴充、捕捉道具、寶箱、寵物蛋與經驗膠囊");
         Require(item.Consumable == ConsumableKind.StatPotion || item.Bonus == StatBonus.Zero,
             $"道具 {id} 不能有 bonus（只有能力藥水可以）");
 

@@ -30,7 +30,6 @@ export const hunter = makeCharacter({ name: "收尾者", level: 9, money: 12_480
 export const offlineReport = (overrides: Partial<OfflineReport> = {}): OfflineReport => ({
   awaySeconds: 0,
   capped: false,
-  levelBefore: hunter.level,
   items: [],
   discardedItems: 0,
   missions: [],

@@ -2,15 +2,15 @@ using EndlessBattle.Domain.Characters;
 
 namespace EndlessBattle.Domain.Skills;
 
-// 每個條件各自報告有沒有達成（技能總覽用）；滿級時不看金錢（為 true）。
+// 每個條件各自報告有沒有達成（技能總覽用）；JobAllows：職業有教或已學過；滿級時不看金錢（為 true）。
 // 不能學時的錯誤代碼依序 WRONG_JOB、PREREQUISITE、MAX_LEVEL、NOT_ENOUGH_MONEY
-public sealed record LearnCheck(bool Teaches, bool PrerequisiteMet, bool AtMaxLevel, bool EnoughMoney, int TargetLevel)
+public sealed record LearnCheck(bool JobAllows, bool PrerequisiteMet, bool AtMaxLevel, bool EnoughMoney, int TargetLevel)
 {
-    public bool Allowed => Teaches && PrerequisiteMet && !AtMaxLevel && EnoughMoney;
+    public bool Allowed => JobAllows && PrerequisiteMet && !AtMaxLevel && EnoughMoney;
 
     public IReadOnlyList<string> Reasons =>
     [
-        .. Teaches ? [] : new[] { ErrorCodes.WrongJob },
+        .. JobAllows ? [] : new[] { ErrorCodes.WrongJob },
         .. PrerequisiteMet ? [] : new[] { ErrorCodes.Prerequisite },
         .. AtMaxLevel ? [ErrorCodes.MaxLevel] : Array.Empty<string>(),
         .. EnoughMoney ? [] : new[] { ErrorCodes.NotEnoughMoney },

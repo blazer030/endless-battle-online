@@ -118,7 +118,6 @@ export const LearnConditionText = {
   wrongShownJob: "不是這個職業的技能",
   notEnoughMoney: "金錢不足",
   maxLevel: "已達最高等級",
-  notLearned: "尚未學會這個技能",
 } as const
 
 export const prerequisiteText = (name: string, level: number) => `前置技能：${name} Lv ${level}`

@@ -4,7 +4,7 @@ using EndlessBattle.Domain.Randomness;
 
 namespace EndlessBattle.Domain.Progression;
 
-// WOG 的經驗、金錢、職業熟練度公式（spec §4，對應 wog_fight_m.php 的 get_exp／get_money）
+// WOG 的經驗、金錢公式（spec §4，對應 wog_fight_m.php 的 get_exp／get_money）
 public static class RewardFormulas
 {
     private const double TimeoutLevelFactor = 0.6;
@@ -70,6 +70,4 @@ public static class RewardFormulas
         var attackRoll = PhpRandom.Between(random, attackSum / monsterLevel, m.HealthPoints / attackSum * 0.4);
         return (long)Math.Round(levelRoll * (attackRoll * 0.4), MidpointRounding.AwayFromZero);
     }
-
-    // 每次擊殺的職業熟練度與技能點增量（WOG wog_fight_select.php 用 floor）
 }

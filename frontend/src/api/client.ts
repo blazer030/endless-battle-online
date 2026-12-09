@@ -81,7 +81,6 @@ export type ApiClient = {
   getJobs: () => Promise<JobChoiceVo[]>
   changeJob: (jobId: string) => Promise<CharacterVo>
   getSkills: () => Promise<SkillOverviewVo>
-  // jobId：用以前當過的職業的技能點升級時才帶
   learnSkill: (skillId: string) => Promise<SkillOverviewVo>
   setSkillSlots: (slots: SkillSlotCommand[]) => Promise<SkillOverviewVo>
   getWorld: () => Promise<WorldAreaVo[]>

@@ -258,7 +258,6 @@ type ItemUseVoParams = {
   inventory: InventoryVo
   obtained: readonly ObtainedItem[]
   petName: string | null
-  levelsGained: number
   buff: BuffVo | null
   offline: AdventureOfflineVo | null
   levelUp: LevelUpReport | null
@@ -268,7 +267,6 @@ export class ItemUseVo {
   readonly inventory: InventoryVo
   readonly obtained: readonly ObtainedItem[]
   readonly petName: string | null
-  readonly levelsGained: number
   readonly buff: BuffVo | null
   // 使用前先結算的那次（含離開期間報告）；不先結算的道具為 null
   readonly offline: AdventureOfflineVo | null
@@ -279,7 +277,6 @@ export class ItemUseVo {
     this.inventory = params.inventory
     this.obtained = params.obtained
     this.petName = params.petName
-    this.levelsGained = params.levelsGained
     this.buff = params.buff
     this.offline = params.offline
     this.levelUp = params.levelUp

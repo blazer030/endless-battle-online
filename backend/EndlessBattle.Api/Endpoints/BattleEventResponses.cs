@@ -177,8 +177,7 @@ public sealed record RewardEventResponse(double AtSeconds, long Experience, long
 
 public sealed record DropResponse(string ItemId, string Name, int Quantity, bool Discarded);
 
-// Proficiency：這一級加到現職的熟練度（乘過倍率、封頂後）
-// Proficiency 是這一級加到現職的熟練度；MasterySkillName 只在這一級把職業練滿、而且職業有奧義時有值
+// Proficiency：這一級加到現職的熟練度（乘過倍率、封頂後）；MasterySkillName 只在這一級把職業練滿、而且職業有奧義時有值
 public sealed record LevelUpEventResponse(
     double AtSeconds,
     int NewLevel,

@@ -111,11 +111,11 @@ public sealed class MissionService(
             }
 
             // 獎勵經驗造成的升級給熟練度，倍率用請求當下
-            var levelUps = await levelUpProficiency.ReadAsync(character, now, cancellationToken);
+            var proficiencyInputs = await levelUpProficiency.ReadAsync(character, now, cancellationToken);
             var outcome = MissionRewards.Apply(
                 character, content.GetJob(character.JobId), objective, Delivery.After(state.Bag, delivery), content.GetItem, content.GetMonster, learned,
-                owned.Count - (deliveredPet is null ? 0 : 1), now, randomFactory.Create(), levelUps.Proficiency, levelUps.JobExperienceMultiplier,
-                levelUps.MasterySkillName);
+                owned.Count - (deliveredPet is null ? 0 : 1), now, randomFactory.Create(), proficiencyInputs.Proficiency, proficiencyInputs.JobExperienceMultiplier,
+                proficiencyInputs.MasterySkillName);
             if (outcome.Reasons.Count > 0)
             {
                 throw new InputValidationException("無法完成任務", outcome.Reasons);
@@ -170,7 +170,7 @@ public sealed class MissionService(
                 outcome.GrantedSkill is not null,
                 outcome.LevelsGained,
                 reward.Pet,
-                levelUpProficiency.Report(character, outcome.LevelUps, levelUps.Proficiency));
+                levelUpProficiency.Report(character, outcome.LevelUps, proficiencyInputs.Proficiency));
         }, cancellationToken);
 
     // 交易中第一個寫入是角色版本鎖，同一角色的並行請求因版本不符收到 409；回傳寫入後的角色

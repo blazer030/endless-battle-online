@@ -96,7 +96,7 @@ public sealed class InventoryService(
         }, cancellationToken);
 
     // 一筆交易：讀角色、背包（寵物蛋另讀寵物數）→ CanUse →（魔石寶箱先檢查最壞情況）→ Apply（擲骰）→ 開出的道具放進「扣掉這一個道具後」的背包，放不下 400 BAG_FULL、
-    // 什麼都不寫 → 以版本鎖寫入角色 → 背包（扣道具、加結果）→ 寵物 → 技能點 → 密藥。衝突時道具不動
+    // 什麼都不寫 → 以版本鎖寫入角色 → 背包（扣道具、加結果）→ 寵物 → 熟練度 → 密藥。衝突時道具不動
     public Task<ItemUseResult> UseAsync(long accountId, long inventoryId, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
         {
@@ -134,10 +134,10 @@ public sealed class InventoryService(
             // 經驗膠囊的升級給熟練度：用結算後的熟練度與使用時刻的倍率
             if (item.Consumable == ConsumableKind.ExperienceCapsule)
             {
-                var levelUps = await levelUpProficiency.ReadAsync(character, usedAt, cancellationToken);
+                var proficiencyInputs = await levelUpProficiency.ReadAsync(character, usedAt, cancellationToken);
                 context = context with
                 {
-                    Proficiency = levelUps.Proficiency, JobExperienceMultiplier = levelUps.JobExperienceMultiplier, MasterySkillName = levelUps.MasterySkillName,
+                    Proficiency = proficiencyInputs.Proficiency, JobExperienceMultiplier = proficiencyInputs.JobExperienceMultiplier, MasterySkillName = proficiencyInputs.MasterySkillName,
                 };
             }
 

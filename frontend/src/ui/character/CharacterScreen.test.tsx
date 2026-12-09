@@ -863,12 +863,12 @@ test("ChoosingPreviousJobListsLearnedOnly", async () => {
   await openSkills()
 
   fireEvent.click(switcher())
-  const picker = within(skillsPanel()).getByRole("group", { name: "當過的職業" })
+  const picker = within(skillsPanel()).getByRole("group", { name: "職業清單" })
   expect(picker).toHaveTextContent("CLASS I・見習")
   expect(within(picker).getByRole("button", { name: /術士/ })).toHaveTextContent("已學 1 招")
   fireEvent.click(within(picker).getByRole("button", { name: /術士/ }))
 
-  expect(within(skillsPanel()).queryByRole("group", { name: "當過的職業" })).toBeNull()
+  expect(within(skillsPanel()).queryByRole("group", { name: "職業清單" })).toBeNull()
   expect(switcher()).toHaveTextContent("術士")
   expect(switcher()).not.toHaveTextContent("現職")
   expect(within(skillsPanel()).getByRole("button", { name: /^魔力增幅/ })).toBeInTheDocument()

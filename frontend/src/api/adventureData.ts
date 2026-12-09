@@ -291,7 +291,6 @@ const toOfflineReport = (value: unknown, path: string): OfflineReport => {
   return {
     awaySeconds: number("awaySeconds"),
     capped: parseBoolean(dto.capped, `${path}.capped`),
-    levelBefore: number("levelBefore"),
     items: parseArray(dto.items, `${path}.items`, (item, itemPath) => {
       const row = parseObject(item, itemPath)
       return {

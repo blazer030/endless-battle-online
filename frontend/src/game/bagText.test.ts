@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest"
-import { emptyBonus, makeCharacter, makeInventory, makeItem } from "../test/fixtures"
+import {
+  emptyBonus,
+  makeCharacter,
+  makeInventory,
+  makeItem,
+  makeLevelUpReport,
+} from "../test/fixtures"
 import { bonusDifferences, detailRequirements, effectRow, noticeText } from "./bagText"
 import { BuffVo } from "./buffs"
 import { ItemUseVo, type InventoryItem, type StatBonus } from "./inventory"
@@ -211,7 +217,6 @@ describe("noticeText", () => {
       inventory: makeInventory(),
       obtained: [],
       petName: null,
-      levelsGained: 0,
       buff: null,
       offline: null,
       levelUp: null,
@@ -239,7 +244,7 @@ describe("noticeText", () => {
       {
         kind: "use" as const,
         item: consumable({ name: "經驗膠囊", consumable: "ExperienceCapsule", amount: 9000 }),
-        result: used({ levelsGained: 1 }),
+        result: used({ levelUp: makeLevelUpReport() }),
         now,
       },
       "使用了 經驗膠囊：經驗值 +9,000",

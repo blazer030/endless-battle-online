@@ -11,7 +11,6 @@ import { offlineSummary } from "./offlineSummary"
 const report = (overrides: Partial<OfflineReport> = {}): OfflineReport => ({
   awaySeconds: 720,
   capped: false,
-  levelBefore: 9,
   items: [],
   discardedItems: 0,
   missions: [],
@@ -99,7 +98,7 @@ describe("offlineSummary_HeadingAndLosses", () => {
 
 // 規格「Offline summary popup」：升級交給升級彈窗，結算不寫等級與熟練度
 test("offlineSummary_LevelUp_HasNoLevelLineOrProficiency", () => {
-  const vo = offlineVo({ levelBefore: 9 }, { experience: 18420, money: 300, proficiency: 1200 }, 12)
+  const vo = offlineVo({}, { experience: 18420, money: 300, proficiency: 1200 }, 12)
   const summary = offlineSummary(vo)
 
   expect(summary).not.toHaveProperty("level")

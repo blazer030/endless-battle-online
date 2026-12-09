@@ -374,7 +374,10 @@ test("AdventureOfflineConverter_ConvertsTheAdvanceFieldsAndTheOfflineReport", ()
   expect(vo.events).toEqual(eventVos)
   expect(vo.summary).toEqual(summary)
   expect(vo.areaPassExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
-  expect(vo.offline).toEqual(offline)
+  // levelBefore 沒人讀，轉換時略過
+  const { levelBefore: _unused, ...report } = offline
+  void _unused
+  expect(vo.offline).toEqual(report)
   expect(vo.levelUp).toEqual(levelUpDto)
 })
 

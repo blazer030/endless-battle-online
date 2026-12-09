@@ -561,7 +561,9 @@ test("enterAdventure_PostsOfflineAndReadsTheReport", async () => {
 
   const result = await client.enterAdventure()
 
-  expect(result.offline).toEqual(offline)
+  const { levelBefore: _unused, ...report } = offline
+  void _unused
+  expect(result.offline).toEqual(report)
   expect(fetchMock).toHaveBeenCalledWith(
     "/api/adventure/offline",
     expect.objectContaining({ method: "POST" }),

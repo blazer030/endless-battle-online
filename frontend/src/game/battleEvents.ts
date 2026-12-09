@@ -350,7 +350,6 @@ export type OfflineCapture = {
 export type OfflineReport = {
   readonly awaySeconds: number
   readonly capped: boolean
-  readonly levelBefore: number
   readonly items: readonly OfflineItem[]
   readonly discardedItems: number
   readonly missions: readonly OfflineMission[]

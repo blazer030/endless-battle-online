@@ -361,7 +361,6 @@ describe("characterScreen", () => {
     )
     expect(learnFailureText(["MAX_LEVEL"], withPrerequisite)).toBe("已達最高等級")
     expect(learnFailureText(["WRONG_JOB"], withPrerequisite)).toBe("不是這個職業的技能")
-    expect(learnFailureText(["NOT_LEARNED"], withPrerequisite)).toBe("尚未學會這個技能")
   })
 
   // 規格「Layout at the extremes」

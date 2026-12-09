@@ -81,7 +81,7 @@ export type LearnableSkill = {
   readonly mastery: boolean
 }
 
-// 目前職業（列全部技能）或以前當過的職業（只列已學的）
+// 目前職業（列全部技能），或教過已學技能、奧義已練成的職業（只列已學的）
 export type SkillJob = {
   readonly jobId: string
   readonly jobName: string
