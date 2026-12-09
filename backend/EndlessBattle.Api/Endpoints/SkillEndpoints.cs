@@ -19,7 +19,7 @@ public static class SkillEndpoints
         skills.MapPost("/learn", async (LearnSkillRequest request, ClaimsPrincipal user, SkillService service, CancellationToken cancellationToken) =>
         {
             var skillId = request.SkillId ?? throw RequestErrors.Invalid("缺少技能 id");
-            return TypedResults.Ok(ToResponse(await service.LearnAsync(user.GetAccountId(), skillId, request.JobId, cancellationToken)));
+            return TypedResults.Ok(ToResponse(await service.LearnAsync(user.GetAccountId(), skillId, cancellationToken)));
         });
 
         skills.MapPut("/slots", async (SetSkillSlotsRequest request, ClaimsPrincipal user, SkillService service, CancellationToken cancellationToken) =>
@@ -38,7 +38,6 @@ public static class SkillEndpoints
 
     private static SkillOverviewResponse ToResponse(SkillOverview overview) => new(
         overview.JobId,
-        overview.SkillPoints,
         overview.Skills.Select(skill => new SkillResponse(
             skill.Id,
             skill.Name,
@@ -54,11 +53,11 @@ public static class SkillEndpoints
                 ? new SkillPrerequisiteCheckResponse(prerequisite.SkillId, prerequisite.Name, prerequisite.Level, prerequisite.Met)
                 : null,
             skill.Next is { } next
-                ? new SkillNextLevelResponse(next.Level, next.Money, next.Proficiency, next.Summary, next.CanLearn, next.EnoughMoney, next.EnoughProficiency)
+                ? new SkillNextLevelResponse(next.Level, next.Money, next.Summary, next.CanLearn, next.EnoughMoney)
                 : null)).ToList(),
         overview.Slots.Select(slot => new SkillSlotResponse(slot.Slot, slot.SkillId)).ToList(),
         overview.Jobs.Select(job => new SkillJobResponse(
-            job.JobId, job.JobName, job.Tier, job.Current, job.SkillPoints, job.Skills.Select(ToResponse).ToList())).ToList());
+            job.JobId, job.JobName, job.Tier, job.Current, job.Skills.Select(ToResponse).ToList())).ToList());
 
     private static LearnableSkillResponse ToResponse(JobSkillView skill) => new(
         skill.Id,
@@ -75,7 +74,7 @@ public static class SkillEndpoints
             : null,
         skill.Next is { } next
             ? new LearnableSkillNextLevelResponse(
-                next.Level, next.Money, next.SkillPoints, ToResponse(next.Rows), next.CanLearn, next.EnoughMoney, next.EnoughSkillPoints)
+                next.Level, next.Money, ToResponse(next.Rows), next.CanLearn, next.EnoughMoney)
             : null,
         skill.Mastery);
 

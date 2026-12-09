@@ -12,12 +12,12 @@
 ## 2. 技能只花金幣
 
 - [x] 2.1 結構性變更（單獨 commit，前後測試都綠）：把 `SkillService` 裡「用哪個職業的技能點」的判斷集中成一個方法，行為不變，為下一項鋪路。
-- [ ] 2.2 學習與升級只扣金幣，請求不收 `jobId`（設計「技能點拿掉，學習與升級只扣金幣」；需求「Learning raises a skill by one level」）。先寫 API 測試 `SkillLearnTests.學第一級只扣金幣`、`升下一級只扣金幣`。
-- [ ] 2.3 學過的技能不論現職都能升、沒學過要現職有教（設計「沒學過要現職有教，學過不看職業」；需求「A learned skill can be upgraded in any job」「Jobs choose their skills」）。先寫 `SkillLearnTests.轉職後升級以前學的技能`、`沒學過的別職技能回 WRONG_JOB`、`沒有職業教的已學技能可以升`。
-- [ ] 2.4 拒絕原因與順序（需求「Learning rejections and their order」）：先寫 `SkillLearnTests.拒絕原因表`（照 spec 的表逐列）與 `拒絕不改資料`；從 `ErrorCodes` 與學習流程移除 `NOT_ENOUGH_PROFICIENCY`，學習不再回 `NOT_LEARNED`、`JOB_UNKNOWN`（`NOT_LEARNED` 在技能欄位仍保留）。
-- [ ] 2.5 技能總覽拿掉技能點欄位（需求「Skill overview lists the current job's skills and other learned skills」「Job list and skill overview report conditions as status」）。先寫 `SkillOverviewTests.沒有技能點欄位`、`金幣不夠時 canLearn 為 false`。
-- [ ] 2.6 總覽的 `jobs` 改列「教過已學技能的職業」（設計「技能總覽的其他職業改成「教過已學技能的職業」」；需求「Skill overview lists the jobs that teach learned skills」；移除「Upgrading a learned skill with a previous job's skill points」「Skill overview lists each held job's skills」對應的舊測試）。先寫 `SkillOverviewTests.沒有熟練度紀錄的舊職業仍列出已學技能`、`沒學過技能的舊職業不列出`。
-- [ ] 2.7 精通技能的規則不再提技能點（需求「Jobs define five level bonuses and an optional mastery skill」「A job at proficiency level 5 grants its mastery skill」）：更新內容檢查（只檢查金幣為 0）與 `學精通技能回 WRONG_JOB` 的測試斷言。
+- [x] 2.2 學習與升級只扣金幣，請求不收 `jobId`（設計「技能點拿掉，學習與升級只扣金幣」；需求「Learning raises a skill by one level」）。先寫 API 測試 `SkillLearnTests.學第一級只扣金幣`、`升下一級只扣金幣`。
+- [x] 2.3 學過的技能不論現職都能升、沒學過要現職有教（設計「沒學過要現職有教，學過不看職業」；需求「A learned skill can be upgraded in any job」「Jobs choose their skills」）。先寫 `SkillLearnTests.轉職後升級以前學的技能`、`沒學過的別職技能回 WRONG_JOB`、`沒有職業教的已學技能可以升`。
+- [x] 2.4 拒絕原因與順序（需求「Learning rejections and their order」）：先寫 `SkillLearnTests.拒絕原因表`（照 spec 的表逐列）與 `拒絕不改資料`；從 `ErrorCodes` 與學習流程移除 `NOT_ENOUGH_PROFICIENCY`，學習不再回 `NOT_LEARNED`、`JOB_UNKNOWN`（`NOT_LEARNED` 在技能欄位仍保留）。
+- [x] 2.5 技能總覽拿掉技能點欄位（需求「Skill overview lists the current job's skills and other learned skills」「Job list and skill overview report conditions as status」）。先寫 `SkillOverviewTests.沒有技能點欄位`、`金幣不夠時 canLearn 為 false`。
+- [x] 2.6 總覽的 `jobs` 改列「教過已學技能的職業」（設計「技能總覽的其他職業改成「教過已學技能的職業」」；需求「Skill overview lists the jobs that teach learned skills」；移除「Upgrading a learned skill with a previous job's skill points」「Skill overview lists each held job's skills」對應的舊測試）。先寫 `SkillOverviewTests.沒有熟練度紀錄的舊職業仍列出已學技能`、`沒學過技能的舊職業不列出`。
+- [x] 2.7 精通技能的規則不再提技能點（需求「Jobs define five level bonuses and an optional mastery skill」「A job at proficiency level 5 grants its mastery skill」）：更新內容檢查（只檢查金幣為 0）與 `學精通技能回 WRONG_JOB` 的測試斷言。
 
 ## 3. 心得書移除
 

@@ -17,7 +17,7 @@ public sealed class JobMasterySkillCheck(IContentRecordStore<SkillRecord> skills
             ? null
             : new MasterySkillFacts(
                 skill.Levels.Count,
-                skill.Levels.Any(level => level.LearningCost != 0 || level.ProficiencyRequired != 0),
+                skill.Levels.Any(level => level.LearningCost != 0),
                 skill.JobIds.Count > 0);
         var otherOwner = (await jobs.ReadAsync(cancellationToken))
             .FirstOrDefault(job => job.Id != record.Id && job.MasterySkillId == skillId)?.Id;

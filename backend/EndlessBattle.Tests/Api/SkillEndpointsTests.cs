@@ -74,7 +74,6 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         var body = await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken);
 
         Assert.Equal("warrior", body.GetProperty("jobId").GetString());
-        Assert.Equal(0, body.GetProperty("skillPoints").GetInt64());
         Assert.Empty(body.GetProperty("slots").EnumerateArray());
         var skills = body.GetProperty("skills").EnumerateArray().ToList();
         Assert.Equal(["burst", "iron-skin"], skills.Select(skill => skill.GetProperty("id").GetString()));
@@ -86,11 +85,9 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         var next = burst.GetProperty("next");
         Assert.Equal(1, next.GetProperty("level").GetInt32());
         Assert.Equal(500, next.GetProperty("money").GetInt64());
-        Assert.Equal(300, next.GetProperty("proficiency").GetInt64());
-        Assert.False(next.GetProperty("canLearn").GetBoolean());
+        Assert.True(next.GetProperty("canLearn").GetBoolean());
         Assert.True(burst.GetProperty("taughtByCurrentJob").GetBoolean());
         Assert.True(next.GetProperty("enoughMoney").GetBoolean());
-        Assert.False(next.GetProperty("enoughProficiency").GetBoolean());
         Assert.False(next.TryGetProperty("reasons", out _));
         // 效果文字由條件、消耗、效果產生；未學時目前等級沒有效果文字；被動硬甲常駐
         Assert.Equal("機率 40%｜消耗 SP 5｜自己物理傷害 +1%，3 回合", next.GetProperty("summary").GetString());
@@ -175,22 +172,141 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GrantSkillPointsAsync(factory, client, "thief", 40);
+        var characterId = await CharacterIdAsync(factory, client);
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().UpsertAsync(characterId, new LearnedSkill("combo", 1), CancellationToken);
+        }
 
         var body = await ReadOkAsync(await client.GetAsync("/api/skills", CancellationToken));
 
         var jobs = body.GetProperty("jobs").EnumerateArray().ToList();
         Assert.Equal(["warrior", "thief"], jobs.Select(job => job.GetProperty("jobId").GetString()));
         Assert.True(jobs[0].GetProperty("current").GetBoolean());
-        Assert.Equal(40, jobs[1].GetProperty("skillPoints").GetInt64());
         var burst = jobs[0].GetProperty("skills")[0];
         Assert.Equal(JsonValueKind.Null, burst.GetProperty("rows").ValueKind);
         var next = burst.GetProperty("next");
-        Assert.Equal(300, next.GetProperty("skillPoints").GetInt64());
-        Assert.False(next.GetProperty("enoughSkillPoints").GetBoolean());
         Assert.Equal("Trigger", next.GetProperty("rows")[0].GetProperty("kind").GetString());
         Assert.False(next.TryGetProperty("reasons", out _));
         Assert.False(burst.TryGetProperty("reasons", out _));
+    }
+
+    // 規格 skill-learning「Learning the first level」：新戰士 2000 錢、沒有熟練度紀錄，burst Lv1 要 500 錢 → Lv1、剩 1500、熟練度不變
+    [Fact]
+    public async Task 學第一級只扣金幣()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
+
+        Assert.Equal(1, body.GetProperty("skills").EnumerateArray().First(skill => skill.GetProperty("id").GetString() == "burst").GetProperty("level").GetInt32());
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal(1500, me.GetProperty("money").GetInt64());
+        Assert.Empty(me.GetProperty("jobProficiency").EnumerateArray());
+    }
+
+    // 規格 skill-learning「Learning the next level」：burst Lv1、2000 錢，Lv2 要 2000 錢 → Lv2、剩 0；戰士熟練度 1000 不變
+    [Fact]
+    public async Task 升下一級只扣金幣()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddProficiencyAsync(factory, client, "warrior", 1000);
+        var characterId = await CharacterIdAsync(factory, client);
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().UpsertAsync(characterId, new LearnedSkill("burst", 1), CancellationToken);
+        }
+
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
+
+        Assert.Equal(2, body.GetProperty("skills").EnumerateArray().First(skill => skill.GetProperty("id").GetString() == "burst").GetProperty("level").GetInt32());
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal(0, me.GetProperty("money").GetInt64());
+        var warrior = Assert.Single(me.GetProperty("jobProficiency").EnumerateArray());
+        Assert.Equal(1000, warrior.GetProperty("proficiency").GetInt64());
+    }
+
+    // 規格 skill-learning「Upgrading a previous job's skill」：戰士學過盜賊的 combo Lv1、2000 錢（Lv2 要 2000）→ Lv2、剩 0、仍是戰士
+    [Fact]
+    public async Task 轉職後升級以前學的技能()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var characterId = await CharacterIdAsync(factory, client);
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().UpsertAsync(characterId, new LearnedSkill("combo", 1), CancellationToken);
+        }
+
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "combo" }, CancellationToken));
+
+        Assert.Equal(2, body.GetProperty("skills").EnumerateArray().First(skill => skill.GetProperty("id").GetString() == "combo").GetProperty("level").GetInt32());
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal(("warrior", 0L), (me.GetProperty("jobId").GetString(), me.GetProperty("money").GetInt64()));
+    }
+
+    // 規格 skill-learning「A previous job's unlearned skill」：戰士沒學過吟遊詩人的 lullaby → WRONG_JOB，什麼都不變
+    [Fact]
+    public async Task 沒學過的別職技能回WRONG_JOB()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var response = await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "lullaby" }, CancellationToken);
+
+        Assert.Equal(["WRONG_JOB"], await ReadReasonsAsync(response));
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        Assert.Equal(2000, me.GetProperty("money").GetInt64());
+    }
+
+    // 規格 skill-learning「No skill-point fields」：頂層沒有 skillPoints；skills 與 jobs 的 next 沒有 proficiency、skillPoints、
+    // enoughProficiency、enoughSkillPoints；jobs 沒有 skillPoints
+    [Fact]
+    public async Task 沒有技能點欄位()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddProficiencyAsync(factory, client, "warrior", 1000);
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/skills", CancellationToken));
+
+        Assert.False(body.TryGetProperty("skillPoints", out _));
+        var nexts = body.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("next"))
+            .Concat(body.GetProperty("jobs").EnumerateArray().SelectMany(job => job.GetProperty("skills").EnumerateArray()).Select(skill => skill.GetProperty("next")))
+            .ToList();
+        Assert.Equal(4, nexts.Count);
+        foreach (var next in nexts)
+        {
+            Assert.Equal(
+                [],
+                new[] { "proficiency", "skillPoints", "enoughProficiency", "enoughSkillPoints" }.Where(name => next.TryGetProperty(name, out _)));
+        }
+
+        Assert.All(body.GetProperty("jobs").EnumerateArray(), job => Assert.False(job.TryGetProperty("skillPoints", out _)));
+    }
+
+    // 規格 skill-learning「Money decides canLearn」的反面：499 錢學不起 burst Lv1（500）→ enoughMoney、canLearn 都是 false
+    [Fact]
+    public async Task 金幣不夠時canLearn為false()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+            var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+            await characters.UpdateAsync(character! with { Money = 499 }, CancellationToken);
+        }
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/skills", CancellationToken));
+
+        var burst = body.GetProperty("jobs")[0].GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "burst");
+        Assert.Equal((false, false), (burst.GetProperty("next").GetProperty("enoughMoney").GetBoolean(), burst.GetProperty("next").GetProperty("canLearn").GetBoolean()));
+        var legacy = body.GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "burst").GetProperty("next");
+        Assert.Equal((false, false), (legacy.GetProperty("enoughMoney").GetBoolean(), legacy.GetProperty("canLearn").GetBoolean()));
     }
 
     [Fact]
@@ -202,7 +318,6 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
 
         var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken));
 
-        Assert.Equal(0, body.GetProperty("skillPoints").GetInt64());
         var burst = body.GetProperty("skills").EnumerateArray().First(skill => skill.GetProperty("id").GetString() == "burst");
         Assert.Equal(1, burst.GetProperty("level").GetInt32());
         Assert.Equal("機率 40%｜消耗 SP 5｜自己物理傷害 +1%，3 回合", burst.GetProperty("summary").GetString());
@@ -210,47 +325,7 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(1500, me.GetProperty("money").GetInt64());
         var proficiency = Assert.Single(me.GetProperty("jobProficiency").EnumerateArray());
-        Assert.Equal(0, proficiency.GetProperty("skillPoints").GetInt64());
         Assert.Equal(0, proficiency.GetProperty("proficiency").GetInt64());
-    }
-
-    // 規格 skill-learning「Upgrading a learned skill with a previous job's skill points」：帶 jobId 扣那個職業的技能點
-    [Fact]
-    public async Task Learn_WithJobIdUsesThatJob()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await CreateClientWithCharacterAsync(factory);
-        await GrantSkillPointsAsync(factory, client, "thief", 600);
-        var characterId = await CharacterIdAsync(factory, client);
-        using (var scope = factory.Services.CreateScope())
-        {
-            await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().UpsertAsync(characterId, new LearnedSkill("combo", 1), CancellationToken);
-        }
-
-        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "combo", jobId = "thief" }, CancellationToken));
-
-        Assert.Equal(2, body.GetProperty("skills").EnumerateArray().First(skill => skill.GetProperty("id").GetString() == "combo").GetProperty("level").GetInt32());
-        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal("warrior", me.GetProperty("jobId").GetString());
-        Assert.Equal(0, me.GetProperty("money").GetInt64());
-        var thief = me.GetProperty("jobProficiency").EnumerateArray().Single(row => row.GetProperty("jobId").GetString() == "thief");
-        Assert.Equal(0, thief.GetProperty("skillPoints").GetInt64());
-
-        var never = await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "lullaby", jobId = "bard" }, CancellationToken);
-        Assert.Equal(["WRONG_JOB"], await ReadReasonsAsync(never));
-    }
-
-    [Fact]
-    public async Task Learn_Returns400WithReasons_WhenNotAllowed()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await CreateClientWithCharacterAsync(factory);
-
-        var response = await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken);
-
-        Assert.Equal(["NOT_ENOUGH_PROFICIENCY"], await ReadReasonsAsync(response));
-        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        Assert.Equal(2000, me.GetProperty("money").GetInt64());
     }
 
     // advanced-burst 要先把 burst 學到 3 級；新戰士 burst 0 級，而且戰士不教這個技能（job-skills.json 只有狂戰士）
@@ -357,13 +432,13 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(body.GetProperty("slots").EnumerateArray());
     }
 
-    // 奧義不能用學技能的方式取得：沒有職業教它，回 WRONG_JOB，錢、技能點、技能書都不變
+    // 規格 job-mastery-rewards「Learning a mastery skill」：沒有職業教它，回 WRONG_JOB，錢、熟練度、技能書都不變
     [Fact]
     public async Task Learn_MasterySkillIsRefused()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await AddProficiencyAsync(factory, client, "warrior", 50_000, skillPoints: 500);
+        await AddProficiencyAsync(factory, client, "warrior", 50_000);
         var before = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
 
         var rejected = await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "warrior-mastery" }, CancellationToken);
@@ -371,7 +446,7 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["WRONG_JOB"], await ReadReasonsAsync(rejected));
         var after = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(before.GetProperty("money").GetInt64(), after.GetProperty("money").GetInt64());
-        Assert.Equal(500, (await client.GetFromJsonAsync<JsonElement>("/api/skills", CancellationToken)).GetProperty("skillPoints").GetInt64());
+        Assert.Equal(50_000, Assert.Single(after.GetProperty("jobProficiency").EnumerateArray()).GetProperty("proficiency").GetInt64());
         using var scope = factory.Services.CreateScope();
         Assert.Empty(await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().ListAsync(await CharacterIdAsync(factory, client), CancellationToken));
     }

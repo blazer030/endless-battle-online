@@ -23,7 +23,7 @@ public static class MasterySkill
     {
         null => $"奧義 {skillId} 不存在",
         { LevelCount: not 1 } => $"奧義 {skillId} 必須剛好一級",
-        { Priced: true } => $"奧義 {skillId} 的金幣與技能點花費必須是 0",
+        { Priced: true } => $"奧義 {skillId} 的金幣花費必須是 0",
         { Taught: true } => $"奧義 {skillId} 不能列在 job-skills",
         _ when otherOwner is not null => $"奧義 {skillId} 已經是職業 {otherOwner} 的奧義",
         _ => null,

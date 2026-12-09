@@ -356,13 +356,12 @@ public class JsonGameContentTests
         Assert.Null(content.GetJob("berserker").MasterySkillId);
     }
 
-    // 同一條需求的例子表「rejected job content」後五列，加上技能點花費不是 0；訊息要指出是哪個職業
+    // 同一條需求的例子表「rejected job content」後五列；訊息要指出是哪個職業
     public static TheoryData<string, string, string> InvalidMasterySkills => new()
     {
         { "ghost", MasterySkills(MasteryLevel()), NoJobSkills },
         { "mastery", MasterySkills($"{MasteryLevel(1)}, {MasteryLevel(2)}").Replace("\"maxLevel\": 1", "\"maxLevel\": 2", StringComparison.Ordinal), NoJobSkills },
         { "mastery", MasterySkills(MasteryLevel(money: 100)), NoJobSkills },
-        { "mastery", MasterySkills(MasteryLevel(proficiency: 100)), NoJobSkills },
         { "mastery", MasterySkills(MasteryLevel()), """{ "jobSkills": [{ "jobId": "warrior", "skillId": "mastery" }] }""" },
     };
 
@@ -372,6 +371,15 @@ public class JsonGameContentTests
         AssertLoadRejects(
             ValidMonsters, $$"""{ "jobs": [{{ValidWarrior}}, {{WithMastery(ValidBerserker, masterySkillId)}}] }""", "berserker",
             skillsJson: skills, jobSkillsJson: jobSkills);
+
+    // 規格 job-mastery-rewards：奧義只規定金幣是 0，不再看每級的 proficiency（技能點拿掉；這個鍵在 4.1 整個拿掉）
+    [Fact]
+    public void Load_MasterySkillIsCheckedOnlyForMoney()
+    {
+        var content = LoadJobs($$"""{ "jobs": [{{WithMastery(ValidWarrior, "mastery")}}, {{ValidBerserker}}] }""", MasterySkills(MasteryLevel(proficiency: 100)));
+
+        Assert.Equal("mastery", content.GetJob("warrior").MasterySkillId);
+    }
 
     // 兩個職業指到同一個奧義：指出第二個職業
     [Fact]

@@ -72,7 +72,6 @@ public static partial class ErrorCodes
     public const string SkillUnknown = "SKILL_UNKNOWN";
     public const string WrongJob = "WRONG_JOB";
     public const string MaxLevel = "MAX_LEVEL";
-    public const string NotEnoughProficiency = "NOT_ENOUGH_PROFICIENCY";
     public const string Prerequisite = "PREREQUISITE";
     public const string SlotOutOfRange = "SLOT_OUT_OF_RANGE";
     public const string DuplicateSlot = "DUPLICATE_SLOT";

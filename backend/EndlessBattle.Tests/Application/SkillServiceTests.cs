@@ -52,16 +52,15 @@ public class SkillServiceTests
     }
 
     [Fact]
-    public async Task Learn_WritesInOrder_CharacterThenProficiencyThenBook()
+    public async Task Learn_WritesInOrder_CharacterThenBook()
     {
         var character = await ArrangeAsync(skillPoints: 500);
 
         var overview = await service.LearnAsync(AccountId, "burst", CancellationToken);
 
-        Assert.Equal(["update", "spend:warrior:300", "book:burst:1"], log);
+        Assert.Equal(["update", "book:burst:1"], log);
         Assert.Equal(1500, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);
-        Assert.Equal([new JobProficiency("warrior", 0, 200)], await proficiencies.ListAsync(character.Id, CancellationToken));
-        Assert.Equal(200, overview.SkillPoints);
+        Assert.Equal([new JobProficiency("warrior", 0, 500)], await proficiencies.ListAsync(character.Id, CancellationToken));
         var burst = Assert.Single(overview.Skills, skill => skill.Id == "burst");
         Assert.Equal(1, burst.Level);
         Assert.Equal(2, burst.Next!.Level);
@@ -78,32 +77,6 @@ public class SkillServiceTests
         Assert.Empty(log);
         Assert.Equal([new JobProficiency("warrior", 0, 300)], await proficiencies.ListAsync(character.Id, CancellationToken));
         Assert.Empty(await skillBook.ListAsync(character.Id, CancellationToken));
-    }
-
-    // 最小重現：檢查時夠 300，扣除前被別的請求花到 100 → 條件式扣除拒絕，技能書不寫
-    [Fact]
-    public async Task Learn_Conflicts_WhenSkillPointsSpentConcurrently()
-    {
-        var character = await ArrangeAsync(skillPoints: 300);
-        proficiencies.BeforeNextSpend = () => proficiencies.AddAsync(character.Id, "warrior", 0, -200, CancellationToken);
-
-        await Assert.ThrowsAsync<ConflictException>(() => service.LearnAsync(AccountId, "burst", CancellationToken));
-
-        Assert.Equal([new JobProficiency("warrior", 0, 100)], await proficiencies.ListAsync(character.Id, CancellationToken));
-        Assert.Empty(await skillBook.ListAsync(character.Id, CancellationToken));
-    }
-
-    [Fact]
-    public async Task Learn_DeductsNothing_WhenProficiencyInsufficient()
-    {
-        var character = await ArrangeAsync(skillPoints: 299);
-
-        var exception = await Assert.ThrowsAsync<InputValidationException>(() => service.LearnAsync(AccountId, "burst", CancellationToken));
-
-        Assert.Equal(["NOT_ENOUGH_PROFICIENCY"], exception.Reasons);
-        Assert.Empty(log);
-        Assert.Equal(2000, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);
-        Assert.Equal([new JobProficiency("warrior", 0, 299)], await proficiencies.ListAsync(character.Id, CancellationToken));
     }
 
     [Fact]
@@ -201,20 +174,18 @@ public class SkillServiceTests
         var overview = await service.GetAsync(AccountId, CancellationToken);
 
         Assert.Equal("warrior", overview.JobId);
-        Assert.Equal(300, overview.SkillPoints);
         Assert.Equal(["burst", "iron-skin", "combo"], overview.Skills.Select(skill => skill.Id));
         var burst = overview.Skills[0];
         Assert.Equal(0, burst.Level);
         Assert.Equal(5, burst.MaxLevel);
         Assert.Null(burst.Summary);
-        Assert.Equal(new NextLevelView(1, 500, 300, "機率 40%｜消耗 SP 5｜自己物理傷害 +1%，3 回合", true, true, true), burst.Next);
+        Assert.Equal(new NextLevelView(1, 500, "機率 40%｜消耗 SP 5｜自己物理傷害 +1%，3 回合", true, true), burst.Next);
         Assert.True(burst.TaughtByCurrentJob);
         var combo = overview.Skills[2];
         Assert.Equal(2, combo.Level);
         Assert.Equal("機率 50%｜消耗 SP 8｜物理連擊 3 次，3 回合、自己物理傷害 -2%，3 回合", combo.Summary);
         Assert.False(combo.TaughtByCurrentJob);
-        Assert.False(combo.Next!.EnoughProficiency);
-        Assert.False(combo.Next.EnoughMoney);
+        Assert.False(combo.Next!.EnoughMoney);
         Assert.False(combo.Next.CanLearn);
     }
 
@@ -231,6 +202,40 @@ public class SkillServiceTests
         Assert.EndsWith("｜冷卻 4 回合", heal.Next!.Summary);
         Assert.Equal(SkillTiming.BeforeAttack, heal.Timing);
         Assert.Null(Assert.Single(overview.Skills, skill => skill.Id == "iron-skin").Summary);
+    }
+
+    // 規格 skill-learning「A skill no job teaches」：任務送的技能沒有職業教（測試內容複製一份 burst 改成 gift，不寫進 job-skills.json），
+    // 已學 Lv1、2000 錢 → Lv2
+    [Fact]
+    public async Task 沒有職業教的已學技能可以升()
+    {
+        var directory = Directory.CreateTempSubdirectory("ebo-skill-content-");
+        try
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestContent")))
+            {
+                File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
+            }
+
+            var skillsPath = Path.Combine(directory.FullName, "skills.json");
+            var document = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(skillsPath))!;
+            var skills = document["skills"]!.AsArray();
+            var gift = skills.First(skill => (string?)skill!["id"] == "burst")!.DeepClone();
+            gift["id"] = "gift";
+            gift["name"] = "贈禮";
+            skills.Add(gift);
+            File.WriteAllText(skillsPath, document.ToJsonString());
+            var withGift = new SkillService(characters, proficiencies, skillBook, loadout, JsonGameContent.Load(directory.FullName));
+            var character = await ArrangeAsync(0, new LearnedSkill("gift", 1));
+
+            await withGift.LearnAsync(AccountId, "gift", CancellationToken);
+
+            Assert.Contains(new LearnedSkill("gift", 2), await skillBook.ListAsync(character.Id, CancellationToken));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     // ── 規格 skill-learning：正式內容的戰士（job-6）技能 ──
@@ -269,9 +274,9 @@ public class SkillServiceTests
         Assert.False(overview.Skills[4].TaughtByCurrentJob);
     }
 
-    // 規格「Learning the first level」：爆氣 Lv1 花 500 金錢、35 技能點，熟練度不動
+    // 規格「Learning the first level」：爆氣 Lv1 只花 500 金錢，熟練度與技能點都不動
     [Fact]
-    public async Task Learn_FirstLevelSpendsMoneyAndSkillPoints()
+    public async Task Learn_FirstLevelSpendsMoneyOnly()
     {
         var character = await ArrangeWarriorAsync(1000, new Dictionary<string, long> { ["job-6"] = 100 });
 
@@ -279,12 +284,12 @@ public class SkillServiceTests
 
         Assert.Equal(1, Assert.Single(overview.Skills, skill => skill.Id == "skill-1").Level);
         Assert.Equal(500, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);
-        Assert.Equal([new JobProficiency("job-6", 0, 65)], await proficiencies.ListAsync(character.Id, CancellationToken));
+        Assert.Equal([new JobProficiency("job-6", 0, 100)], await proficiencies.ListAsync(character.Id, CancellationToken));
     }
 
-    // 規格「Learning the next level」：爆氣 Lv2 花 2,000 金錢、235 技能點
+    // 規格「Learning the next level」：爆氣 Lv2 只花 2,000 金錢
     [Fact]
-    public async Task Learn_NextLevelSpendsMoneyAndSkillPoints()
+    public async Task Learn_NextLevelSpendsMoneyOnly()
     {
         var character = await ArrangeWarriorAsync(5000, new Dictionary<string, long> { ["job-6"] = 300 }, new LearnedSkill("skill-1", 1));
 
@@ -292,112 +297,62 @@ public class SkillServiceTests
 
         Assert.Equal(2, Assert.Single(overview.Skills, skill => skill.Id == "skill-1").Level);
         Assert.Equal(3000, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);
-        Assert.Equal(65, Assert.Single(await proficiencies.ListAsync(character.Id, CancellationToken)).SkillPoints);
+        Assert.Equal(300, Assert.Single(await proficiencies.ListAsync(character.Id, CancellationToken)).SkillPoints);
     }
 
-    // 規格「Every reason in order」的前三列（目前職業）；被拒時什麼都不變
-    [Theory]
-    [InlineData("skill-11", 1_000_000L, 100_000L, 0, "WRONG_JOB")]
-    [InlineData("skill-61", 0L, 0L, 2, "PREREQUISITE,NOT_ENOUGH_PROFICIENCY,NOT_ENOUGH_MONEY")]
-    [InlineData("skill-1", 0L, 100_000L, 10, "MAX_LEVEL")]
-    public async Task Learn_ReasonsExampleTable(string skillId, long money, long skillPoints, int burstLevel, string reasons)
+    // 規格 skill-learning「Learning rejections and their order」的表：正式內容的戰士（job-6），沒寫的是 1,000,000 錢；
+    // 「was a 術士」用一筆術士（job-7）熟練度紀錄表示，並照舊規格那一列帶魔力增幅 Lv3（魔力盾的前置；新表那列沒寫，否則還會多 PREREQUISITE）
+    public static TheoryData<string, long, int, bool, string> RejectionRows => new()
     {
-        LearnedSkill[] learned = burstLevel > 0 ? [new LearnedSkill("skill-1", burstLevel)] : [];
-        var character = await ArrangeWarriorAsync(money, new Dictionary<string, long> { ["job-6"] = skillPoints }, learned);
+        { "skill-11", 1_000_000, 0, false, "WRONG_JOB" },
+        { "skill-61", 0, 2, false, "PREREQUISITE,NOT_ENOUGH_MONEY" },
+        { "skill-1", 0, 10, false, "MAX_LEVEL" },
+        { "skill-66", 1_000_000, 0, true, "WRONG_JOB" },
+        { "skill-11", 0, 0, false, "WRONG_JOB,NOT_ENOUGH_MONEY" },
+        { "skill-9999", 1_000_000, 0, false, "SKILL_UNKNOWN" },
+    };
+
+    private async Task<(Character Character, LearnedSkill[] Learned)> ArrangeRejectionAsync(long money, int burstLevel, bool wasSorcerer)
+    {
+        LearnedSkill[] learned =
+        [
+            .. burstLevel > 0 ? [new LearnedSkill("skill-1", burstLevel)] : Array.Empty<LearnedSkill>(),
+            .. wasSorcerer ? [new LearnedSkill("skill-11", 3)] : Array.Empty<LearnedSkill>(),
+        ];
+        var proficiency = wasSorcerer ? new Dictionary<string, long> { ["job-7"] = 0 } : new Dictionary<string, long>();
+        var character = await ArrangeWarriorAsync(money, proficiency, learned);
+        return (character, learned);
+    }
+
+    [Theory]
+    [MemberData(nameof(RejectionRows))]
+    public async Task 拒絕原因表(string skillId, long money, int burstLevel, bool wasSorcerer, string reasons)
+    {
+        await ArrangeRejectionAsync(money, burstLevel, wasSorcerer);
 
         var invalid = await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, skillId, CancellationToken));
 
         Assert.Equal(reasons.Split(','), invalid.Reasons);
+    }
+
+    // 規格「Rejection changes nothing」：金錢、每個職業的熟練度、已學技能都不變，也沒有寫入
+    [Theory]
+    [MemberData(nameof(RejectionRows))]
+    public async Task 拒絕不改資料(string skillId, long money, int burstLevel, bool wasSorcerer, string reasons)
+    {
+        _ = reasons;
+        var (character, learned) = await ArrangeRejectionAsync(money, burstLevel, wasSorcerer);
+        var proficiencyBefore = await proficiencies.ListAsync(character.Id, CancellationToken);
+
+        await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, skillId, CancellationToken));
+
         Assert.Empty(log);
         Assert.Equal(money, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Money);
-        Assert.Equal(skillPoints, Assert.Single(await proficiencies.ListAsync(character.Id, CancellationToken)).SkillPoints);
+        Assert.Equal(proficiencyBefore, await proficiencies.ListAsync(character.Id, CancellationToken));
         Assert.Equal(learned, await skillBook.ListAsync(character.Id, CancellationToken));
     }
 
-    // 規格「Every reason in order」的後幾列：用以前的職業、未知職業
-    [Fact]
-    public async Task Learn_PreviousJobNotLearnedIsRejected()
-    {
-        await ArrangeWarriorAsync(1_000_000, new Dictionary<string, long> { ["job-6"] = 100_000, ["job-7"] = 100_000 }, new LearnedSkill("skill-11", 3));
-
-        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, "skill-66", "job-7", CancellationToken));
-
-        Assert.Equal(["NOT_LEARNED"], invalid.Reasons);
-        Assert.Empty(log);
-    }
-
-    [Fact]
-    public async Task Learn_JobNeverHeldOnlyWrongJob()
-    {
-        await ArrangeWarriorAsync(1_000_000, new Dictionary<string, long> { ["job-6"] = 100_000 });
-
-        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, "skill-21", "job-8", CancellationToken));
-
-        Assert.Equal(["WRONG_JOB"], invalid.Reasons);
-        Assert.Empty(log);
-    }
-
-    [Fact]
-    public async Task Learn_UnknownSkillInRealContent()
-    {
-        await ArrangeWarriorAsync(1_000_000, new Dictionary<string, long> { ["job-6"] = 100_000 });
-
-        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, "skill-9999", CancellationToken));
-
-        Assert.Equal(["SKILL_UNKNOWN"], invalid.Reasons);
-        Assert.Empty(log);
-    }
-
-    [Fact]
-    public async Task Learn_UnknownJob()
-    {
-        await ArrangeWarriorAsync(1_000_000, new Dictionary<string, long> { ["job-6"] = 100_000 });
-
-        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, "skill-1", "job-9999", CancellationToken));
-
-        Assert.Equal(["JOB_UNKNOWN"], invalid.Reasons);
-        Assert.Empty(log);
-    }
-
-    // 不帶職業或帶目前職業都用目前職業
-    [Fact]
-    public async Task Learn_CurrentJobIdSameAsNone()
-    {
-        await ArrangeWarriorAsync(1000, new Dictionary<string, long> { ["job-6"] = 100 });
-
-        await RealService().LearnAsync(AccountId, "skill-1", "job-6", CancellationToken);
-
-        Assert.Equal(["update", "spend:job-6:35", "book:skill-1:1"], log);
-    }
-
-    // 規格「Upgrading a previous job's skill」：扣術士的技能點，戰士的不動，仍是戰士
-    [Fact]
-    public async Task Learn_PreviousJobSpendsThatJobsSkillPoints()
-    {
-        var character = await ArrangeWarriorAsync(3000, new Dictionary<string, long> { ["job-6"] = 50, ["job-7"] = 300 }, new LearnedSkill("skill-11", 1));
-
-        await RealService().LearnAsync(AccountId, "skill-11", "job-7", CancellationToken);
-
-        var updated = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
-        Assert.Equal(1000, updated.Money);
-        Assert.Equal("job-6", updated.JobId);
-        Assert.Equal([new JobProficiency("job-6", 0, 50), new JobProficiency("job-7", 0, 65)], await proficiencies.ListAsync(character.Id, CancellationToken));
-        Assert.Contains(new LearnedSkill("skill-11", 2), await skillBook.ListAsync(character.Id, CancellationToken));
-    }
-
-    // 規格「A previous job's skill points are not enough」：戰士的技能點夠也不行
-    [Fact]
-    public async Task Learn_PreviousJobNotEnoughSkillPoints()
-    {
-        await ArrangeWarriorAsync(1_000_000, new Dictionary<string, long> { ["job-6"] = 100_000, ["job-7"] = 100 }, new LearnedSkill("skill-11", 1));
-
-        var invalid = await Assert.ThrowsAsync<InputValidationException>(() => RealService().LearnAsync(AccountId, "skill-11", "job-7", CancellationToken));
-
-        Assert.Equal(["NOT_ENOUGH_PROFICIENCY"], invalid.Reasons);
-        Assert.Empty(log);
-    }
-
-    // ── 規格「Skill overview lists each held job's skills」 ──
+    // ── 規格「Skill overview lists the jobs that teach learned skills」 ──
     [Fact]
     public async Task Jobs_PreviousJobListsOnlyLearned()
     {
@@ -407,39 +362,37 @@ public class SkillServiceTests
 
         Assert.Equal(["job-6", "job-7"], overview.Jobs.Select(job => job.JobId));
         var warrior = overview.Jobs[0];
-        Assert.Equal(("戰士", 1, true, 10L), (warrior.JobName, warrior.Tier, warrior.Current, warrior.SkillPoints));
+        Assert.Equal(("戰士", 1, true), (warrior.JobName, warrior.Tier, warrior.Current));
         Assert.Equal(["skill-1", "skill-61", "skill-71", "skill-77"], warrior.Skills.Select(skill => skill.Id));
         var sorcerer = overview.Jobs[1];
-        Assert.Equal(("術士", false, 1882L), (sorcerer.JobName, sorcerer.Current, sorcerer.SkillPoints));
+        Assert.Equal(("術士", false), (sorcerer.JobName, sorcerer.Current));
         Assert.Equal(["skill-11"], sorcerer.Skills.Select(skill => skill.Id));
     }
 
-    // 目前職業的技能點是 0，以前職業的技能點夠 → 以前職業那份可以升級
+    // 規格 skill-learning「A previous job without a proficiency row」：術士沒升過級、沒有熟練度紀錄，學過的魔力增幅仍在術士那筆
     [Fact]
-    public async Task Jobs_EachJobJudgesWithItsOwnSkillPoints()
+    public async Task 沒有熟練度紀錄的舊職業仍列出已學技能()
     {
-        await ArrangeWarriorAsync(1_000_000, new Dictionary<string, long> { ["job-6"] = 0, ["job-7"] = 5000 }, new LearnedSkill("skill-11", 1));
+        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("skill-11", 1));
 
         var overview = await RealService().GetAsync(AccountId, CancellationToken);
 
-        var next = Assert.Single(overview.Jobs[1].Skills).Next!;
-        Assert.True(next.EnoughSkillPoints);
-        Assert.True(next.CanLearn);
-        Assert.False(overview.Jobs[0].Skills[0].Next!.EnoughSkillPoints);
+        Assert.Equal(["job-6", "job-7"], overview.Jobs.Select(job => job.JobId));
+        Assert.Equal(["skill-11"], overview.Jobs[1].Skills.Select(skill => skill.Id));
     }
 
+    // 規格 skill-learning「A previous job without learned skills」：有盜賊（job-8）熟練度、沒學過盜賊的技能 → 不列盜賊
     [Fact]
-    public async Task Jobs_HeldJobWithoutLearnedSkillsIsEmpty()
+    public async Task 沒學過技能的舊職業不列出()
     {
         await ArrangeWarriorAsync(0, new Dictionary<string, long> { ["job-8"] = 10 });
 
         var overview = await RealService().GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["job-6", "job-8"], overview.Jobs.Select(job => job.JobId));
-        Assert.Empty(overview.Jobs[1].Skills);
+        Assert.Equal(["job-6"], overview.Jobs.Select(job => job.JobId));
     }
 
-    // 爆氣 Lv1 的目前列與 Lv2 的下一級列；未學的技能沒有目前列；目前職業沒有熟練度紀錄時技能點 0
+    // 爆氣 Lv1 的目前列與 Lv2 的下一級列；未學的技能沒有目前列
     [Fact]
     public async Task Jobs_RowsOfCurrentAndNextLevel()
     {
@@ -448,10 +401,9 @@ public class SkillServiceTests
         var overview = await RealService().GetAsync(AccountId, CancellationToken);
 
         var warrior = Assert.Single(overview.Jobs);
-        Assert.Equal(0, warrior.SkillPoints);
         var burst = warrior.Skills[0];
         Assert.Equal(["機率 40%", "SP 2", "自己物理傷害 +1%，3 回合"], burst.Rows!.Select(row => row.Text));
-        Assert.Equal((2, 2000L, 235L), (burst.Next!.Level, burst.Next.Money, burst.Next.SkillPoints));
+        Assert.Equal((2, 2000L), (burst.Next!.Level, burst.Next.Money));
         Assert.Equal(["機率 50%", "SP 4", "自己物理傷害 +2%，3 回合"], burst.Next.Rows.Select(row => row.Text));
         Assert.Null(warrior.Skills[1].Rows);
         Assert.Equal(new SkillPrerequisiteCheckView("skill-1", "爆氣", 3, false), warrior.Skills[1].Prerequisite);

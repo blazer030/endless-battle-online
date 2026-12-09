@@ -210,7 +210,7 @@ public sealed class JsonGameContent : IGameContent
         MasterySkillFacts? MasteryFactsOf(string skillId) => skills.TryGetValue(skillId, out var skill)
             ? new MasterySkillFacts(
                 skill.MaxLevel,
-                skill.Levels.Any(level => level.Money != 0 || level.Proficiency != 0),
+                skill.Levels.Any(level => level.Money != 0),
                 jobSkills.Any(pair => pair.SkillId == skillId))
             : null;
 

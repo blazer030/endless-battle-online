@@ -239,7 +239,7 @@ public sealed record MercenaryReportResponse(
 public sealed record MercenaryFightResponse(DateTimeOffset At, string MonsterId, string MonsterName, bool Won, long Experience, long Money);
 
 // JobId：用哪個職業的技能點學，不帶時用目前職業
-public sealed record LearnSkillRequest(string? SkillId, string? JobId);
+public sealed record LearnSkillRequest(string? SkillId);
 
 // 省略的欄位＝清空；發動率由技能決定，請求不帶
 public sealed record SetSkillSlotsRequest(IReadOnlyList<SkillSlotRequest?>? Slots);
@@ -249,13 +249,11 @@ public sealed record SkillSlotRequest(int? Slot, string? SkillId);
 // Jobs：目前職業與以前當過的職業各一份技能清單（角色頁技能頁）；Skills 是舊技能分頁用的清單
 public sealed record SkillOverviewResponse(
     string JobId,
-    long SkillPoints,
     IReadOnlyList<SkillResponse> Skills,
     IReadOnlyList<SkillSlotResponse> Slots,
     IReadOnlyList<SkillJobResponse> Jobs);
 
-// SkillPoints 是這個職業的技能點；各技能的 next 都用它判斷
-public sealed record SkillJobResponse(string JobId, string JobName, int Tier, bool Current, long SkillPoints, IReadOnlyList<LearnableSkillResponse> Skills);
+public sealed record SkillJobResponse(string JobId, string JobName, int Tier, bool Current, IReadOnlyList<LearnableSkillResponse> Skills);
 
 // Rows 是目前等級的數值列（未學為 null）；Next 在滿級時為 null；Mastery 是已練滿職業的奧義
 public sealed record LearnableSkillResponse(
@@ -273,7 +271,7 @@ public sealed record LearnableSkillResponse(
     bool Mastery);
 
 public sealed record LearnableSkillNextLevelResponse(
-    int Level, long Money, long SkillPoints, IReadOnlyList<SkillDetailRowResponse> Rows, bool CanLearn, bool EnoughMoney, bool EnoughSkillPoints);
+    int Level, long Money, IReadOnlyList<SkillDetailRowResponse> Rows, bool CanLearn, bool EnoughMoney);
 
 // Kind 是 Trigger（發動）、Cost（消耗）、Effect（效果）、Cooldown（冷卻）；列名由前端決定
 public sealed record SkillDetailRowResponse(SkillDetailKind Kind, string Text);
@@ -297,7 +295,7 @@ public sealed record SkillPrerequisiteResponse(string SkillId, string Name, int 
 
 public sealed record SkillPrerequisiteCheckResponse(string SkillId, string Name, int Level, bool Met);
 
-public sealed record SkillNextLevelResponse(int Level, long Money, long Proficiency, string Summary, bool CanLearn, bool EnoughMoney, bool EnoughProficiency);
+public sealed record SkillNextLevelResponse(int Level, long Money, string Summary, bool CanLearn, bool EnoughMoney);
 
 public sealed record SkillSlotResponse(int Slot, string SkillId);
 
