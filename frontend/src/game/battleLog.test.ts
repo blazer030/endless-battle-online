@@ -7,7 +7,9 @@ import {
 } from "./battleLog"
 import { stageCuesFor } from "./stageModel"
 import type { LogLineKind } from "./battleLog"
-import type { PlaybackItem } from "./battlePlayback"
+import { BattlePlayback, type PlaybackItem } from "./battlePlayback"
+import { AdvanceVo } from "./battleEvents"
+import { makeCharacter, makeSummary } from "../test/fixtures"
 import type {
   AttackEvent,
   BattleEvent,
@@ -733,36 +735,45 @@ describe("levelUpRows", () => {
     health: number
     mana: number
     stats: BaseStats
-    proficiency: number
-    proficiencyLevels: [number, number]
-    masterySkillName?: string
+    // 每一級實際加到的熟練度；一個數字時每一級都一樣
+    proficiencies: number | readonly number[]
+    startLevel: number
+    // 第幾個事件（從 0 起）跨到哪個熟練度等級
+    crossings?: Readonly<Record<number, number>>
+    // 奧義名稱只在練滿的那一個事件
+    mastery?: { at: number; name: string }
   }
 
-  // 第一個事件帶全部成長，其他事件成長為 0；熟練度平均分到各事件；奧義名稱只在最後一個事件
+  // 照 API 的樣子：第一個事件帶全部成長、其他事件成長為 0；熟練度等級只在跨級的那個事件 before ≠ after
   const battle = ({
     from,
     to,
     health,
     mana,
     stats,
-    proficiency,
-    proficiencyLevels,
-    masterySkillName,
+    proficiencies,
+    startLevel,
+    crossings = {},
+    mastery,
   }: Battle) => {
-    const count = to - from
-    return Array.from({ length: count }, (_, index): LevelUpEvent => ({
-      type: "levelUp",
-      atSeconds: 3,
-      newLevel: from + index + 1,
-      growth: index === 0 ? stats : growth(),
-      maxHealthPointsGrowth: index === 0 ? health : 0,
-      maxManaPointsGrowth: index === 0 ? mana : 0,
-      proficiency: proficiency / count,
-      jobName: "戰士",
-      proficiencyLevelBefore: index === 0 ? proficiencyLevels[0] : proficiencyLevels[1],
-      proficiencyLevelAfter: proficiencyLevels[1],
-      masterySkillName: index === count - 1 ? (masterySkillName ?? null) : null,
-    }))
+    let level = startLevel
+    return Array.from({ length: to - from }, (_, index): LevelUpEvent => {
+      const before = level
+      level = crossings[index] ?? level
+      return {
+        type: "levelUp",
+        atSeconds: 3,
+        newLevel: from + index + 1,
+        growth: index === 0 ? stats : growth(),
+        maxHealthPointsGrowth: index === 0 ? health : 0,
+        maxManaPointsGrowth: index === 0 ? mana : 0,
+        proficiency: typeof proficiencies === "number" ? proficiencies : proficiencies[index],
+        jobName: "戰士",
+        proficiencyLevelBefore: before,
+        proficiencyLevelAfter: level,
+        masterySkillName: mastery?.at === index ? mastery.name : null,
+      }
+    })
   }
 
   test.each([
@@ -774,8 +785,8 @@ describe("levelUpRows", () => {
         health: 44,
         mana: 8,
         stats: growth({ strength: 2, intelligence: 1, agility: 1 }),
-        proficiency: 400,
-        proficiencyLevels: [0, 0],
+        proficiencies: 400,
+        startLevel: 0,
       }),
       {
         level: "升級！Lv 10",
@@ -796,8 +807,8 @@ describe("levelUpRows", () => {
         health: 44,
         mana: 8,
         stats: growth({ strength: 2, intelligence: 1, agility: 1 }),
-        proficiency: 600,
-        proficiencyLevels: [0, 0],
+        proficiencies: 600,
+        startLevel: 0,
       }),
       {
         level: "升級！Lv 10",
@@ -811,15 +822,16 @@ describe("levelUpRows", () => {
       },
     ],
     [
-      "Lv 3 → 15、熟練度跨一級",
+      "Lv 3 → 15、熟練度在第 7 級跨一級",
       battle({
         from: 3,
         to: 15,
         health: 504,
         mana: 96,
         stats: growth({ strength: 24, intelligence: 3, agility: 12, spirit: 4 }),
-        proficiency: 4800,
-        proficiencyLevels: [1, 2],
+        proficiencies: 400,
+        startLevel: 1,
+        crossings: { 6: 2 },
       }),
       {
         level: "升級！Lv 3 → 15",
@@ -833,16 +845,17 @@ describe("levelUpRows", () => {
       },
     ],
     [
-      "練滿、習得奧義",
+      "最後一級練滿、習得奧義",
       battle({
         from: 158,
         to: 163,
         health: 305,
         mana: 46,
         stats: growth({ strength: 15, intelligence: 3, agility: 6, spirit: 5 }),
-        proficiency: 2000,
-        proficiencyLevels: [4, 5],
-        masterySkillName: "不屈",
+        proficiencies: 400,
+        startLevel: 4,
+        crossings: { 4: 5 },
+        mastery: { at: 4, name: "不屈" },
       }),
       {
         level: "升級！Lv 158 → 163",
@@ -856,6 +869,31 @@ describe("levelUpRows", () => {
       },
     ],
     [
+      // game-api-contract「A level-up event that completes the job」：練滿在第一個事件，後面的事件 0、5 → 5、沒有奧義名稱
+      "第一級練滿、後面的級熟練度 0",
+      battle({
+        from: 9,
+        to: 12,
+        health: 120,
+        mana: 24,
+        stats: growth({ strength: 6, agility: 3 }),
+        proficiencies: [200, 0, 0],
+        startLevel: 4,
+        crossings: { 0: 5 },
+        mastery: { at: 0, name: "不屈" },
+      }),
+      {
+        level: "升級！Lv 9 → 12",
+        growth: [
+          ["HP+120", "SP+24"],
+          ["力量+6", "敏捷+3"],
+        ],
+        proficiency: "熟練度 +200",
+        proficiencyLevel: "戰士熟練度 Lv 4 → Max，習得奧義「不屈」",
+        mastered: true,
+      },
+    ],
+    [
       "已練滿、熟練度 0",
       battle({
         from: 163,
@@ -863,8 +901,8 @@ describe("levelUpRows", () => {
         health: 122,
         mana: 18,
         stats: growth({ strength: 6, intelligence: 1, agility: 2, spirit: 2 }),
-        proficiency: 0,
-        proficiencyLevels: [5, 5],
+        proficiencies: 0,
+        startLevel: 5,
       }),
       {
         level: "升級！Lv 163 → 165",
@@ -885,8 +923,8 @@ describe("levelUpRows", () => {
         health: 0,
         mana: 0,
         stats: growth(),
-        proficiency: 400,
-        proficiencyLevels: [0, 0],
+        proficiencies: 400,
+        startLevel: 0,
       }),
       {
         level: "升級！Lv 2",
@@ -908,8 +946,9 @@ describe("levelUpRows", () => {
       health: 0,
       mana: 0,
       stats: growth(),
-      proficiency: 200,
-      proficiencyLevels: [4, 5],
+      proficiencies: 200,
+      startLevel: 4,
+      crossings: { 0: 5 },
     })
 
     expect(levelUpRows(events)).toMatchObject({
@@ -919,11 +958,11 @@ describe("levelUpRows", () => {
   })
 })
 
-// 不同場的升級各自一筆
+// 不同場的升級各自一格：經由播放的分組，第一場連升兩級、第二場升一級
 test("兩場各自升級是兩筆", () => {
-  const levelUpEvent = (newLevel: number): BattleEvent => ({
+  const levelUpEvent = (atSeconds: number, newLevel: number): LevelUpEvent => ({
     type: "levelUp",
-    atSeconds: 0,
+    atSeconds,
     newLevel,
     growth: growth({ strength: 1 }),
     maxHealthPointsGrowth: 0,
@@ -934,10 +973,50 @@ test("兩場各自升級是兩筆", () => {
     proficiencyLevelAfter: 0,
     masterySkillName: null,
   })
-  const first = describePlaybackItem({ kind: "event", event: levelUpEvent(8) }, null)
-  const second = describePlaybackItem({ kind: "event", event: levelUpEvent(9) }, null)
+  const encounterEvent = (atSeconds: number): BattleEvent => ({
+    type: "encounter",
+    atSeconds,
+    monsterId: "monster-1",
+    monsterName: "史萊姆",
+    monsterLevel: 2,
+    monsterHealthPoints: 120,
+    monsterMaxHealthPoints: 120,
+    playerHealthPoints: 300,
+    playerMaxHealthPoints: 300,
+    playerManaPoints: 50,
+    playerMaxManaPoints: 50,
+    petName: null,
+    petMonsterId: null,
+    petGuard: null,
+  })
+  const playback = new BattlePlayback(makeCharacter({ level: 3 }))
+  playback.enqueue(
+    AdvanceVo.create({
+      events: [
+        encounterEvent(0),
+        levelUpEvent(1, 4),
+        levelUpEvent(1, 5),
+        encounterEvent(5),
+        levelUpEvent(6, 6),
+      ],
+      summary: makeSummary(),
+      eventsCoverAll: true,
+      character: makeCharacter({ level: 6 }),
+      mercenary: null,
+      areaPassExpiresAt: null,
+      waitSecondsLeft: 0,
+      waitEvent: null,
+      levelUp: null,
+    }),
+    0,
+  )
 
-  expect([...first, ...second].map((entry) => entry.kind)).toEqual(["level", "level"])
+  const levels = playback
+    .takeDue(10_000)
+    .flatMap((item) => describePlaybackItem(item, null))
+    .flatMap((entry) => (entry.kind === "level" ? [entry.level.level] : []))
+
+  expect(levels).toEqual(["升級！Lv 3 → 5", "升級！Lv 6"])
 })
 
 // 同一場連升多級：播放項目是一筆，戰報也是一格
