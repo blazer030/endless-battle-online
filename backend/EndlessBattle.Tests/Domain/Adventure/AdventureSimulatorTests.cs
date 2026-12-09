@@ -598,8 +598,8 @@ public class AdventureSimulatorTests
         Assert.Empty(run.Events.OfType<RewardEvent>());
     }
 
-    // 擲骰順序：經驗 → 金錢 → 掉落。先量出沒有掉落時一場消耗的亂數數 N，
-    // 再把第 N + 1 次（緊接在經驗、金錢之後）設為 0.99：ore topr 10 分母 9 → 擲 9 落空。順序若不同，這個值會被別的擲骰吃掉，ore 就會掉
+    // 擲骰順序：金錢 → 掉落（經驗不擲骰）。先量出沒有掉落時一場消耗的亂數數 N，
+    // 再把第 N + 1 次（緊接在金錢之後）設為 0.99：ore topr 10 分母 9 → 擲 9 落空。順序若不同，這個值會被別的擲骰吃掉，ore 就會掉
     [Fact]
     public void Adventure_DropsConsumeRngAfterRewards()
     {

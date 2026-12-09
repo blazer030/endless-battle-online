@@ -213,7 +213,8 @@ public class SkillServiceTests
         var expected = (await adventure.SettleAsync(AccountId + 1, CancellationToken)).Character;
 
         var stored = (await characters.FindByAccountAsync(AccountId, CancellationToken))!;
-        Assert.True(expected.Experience > 0);
+        // 對照角色那 60 秒打倒 6 隻測試雪精（經驗 14），比對的不是兩個 0
+        Assert.Equal(6 * 14, expected.Experience);
         Assert.Equal(
             (expected.Experience, expected.Money, expected.HealthPoints, expected.ManaPoints, expected.LastSettledAt),
             (stored.Experience, stored.Money, stored.HealthPoints, stored.ManaPoints, stored.LastSettledAt));

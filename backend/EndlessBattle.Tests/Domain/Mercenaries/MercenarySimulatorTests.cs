@@ -92,7 +92,7 @@ public class MercenarySimulatorTests
         var discounted = Run(Hero(), Contract(10, Now.AddSeconds(-500)), half, random: new SeededRandom(7));
 
         Assert.Equal(6, full.Fights.Count);
-        Assert.Contains(full.Fights, fight => fight.Experience > 0);
+        Assert.All(full.Fights, fight => Assert.Equal(("dummy", MercenaryFightResult.Won, 100L), (fight.MonsterId, fight.Result, fight.Experience)));
         Assert.Equal(
             full.Fights.Select(fight => (fight.MonsterId, fight.Result, MercenaryRules.Discount(fight.Experience, 50), MercenaryRules.Discount(fight.Money, 50))),
             discounted.Fights.Select(fight => (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
