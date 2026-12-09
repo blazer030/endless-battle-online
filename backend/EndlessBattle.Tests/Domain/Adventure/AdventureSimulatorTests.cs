@@ -1230,6 +1230,21 @@ public class AdventureSimulatorTests
         Assert.Equal(new RewardEvent(41, Experience: 7, Money: 0), timeout.Events.OfType<RewardEvent>().Single());
     }
 
+    // 規格 monster-experience「An experience elixir multiplies the fixed value」：經驗 1000 的怪、經驗密藥 1.5 → 勝場 1500；
+    // 超限的部分經驗 round(1000 × 0.36 × (27/60)²) = 73 不乘密藥
+    [Fact]
+    public void 經驗密藥乘在固定經驗上()
+    {
+        IReadOnlyList<CharacterBuff> buffs = [new(BuffKind.Experience, 1.5, From, From.AddHours(1))];
+
+        var win = RunWithBuffs(Hero(), seconds: 1, buffs, new ScriptedRandom(0.0), Dummy with { Experience = 1000 });
+        var timeout = RunWithLodging(
+            Holdout(), seconds: 1, buffs, lodging: null, new ScriptedRandom(0.0), Fortress, Monster("rock", hp: 60, at: 40, df: 1000) with { Experience = 1000 });
+
+        Assert.Equal(1500, win.Events.OfType<RewardEvent>().Single().Experience);
+        Assert.Equal(73, timeout.Events.OfType<RewardEvent>().Single().Experience);
+    }
+
     // 沒有密藥時（空清單或 null）擲骰序列與計畫 9 相同：事件、摘要、角色逐一相等
     [Fact]
     public void Adventure_NoBuffsKeepsRollSequence()

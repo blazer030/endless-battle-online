@@ -66,6 +66,23 @@ public class MercenarySimulatorTests
         Assert.Equal(0, run.Proficiency);
     }
 
+    // 規格 monster-experience「A mercenary's share」：經驗 1000 的怪、傭兵經驗 50% → 勝場 500；
+    // 超限的部分經驗 round(1000 × 0.36 × (27/60)²) = 73 也打五折 → 36.5 → 37
+    [Fact]
+    public void 傭兵經驗照折扣()
+    {
+        var half = Full with { ExperiencePercent = 50 };
+        var feeble = Hero() with { Base = Hero().Base with { Strength = 0, Agility = 0 } };
+
+        var win = Run(Hero(), Contract(10, Now), half, monsters: [Dummy with { Experience = 1000 }]);
+        var timeout = Run(
+            feeble, Contract(10, Now), half, monsters: [Monster("rock", hp: 60, at: 40, df: 1000) with { Experience = 1000 }],
+            equipment: new EquipmentBonus(StatBonus.Zero with { Defense = 1000 }));
+
+        Assert.Equal((MercenaryFightResult.Won, 500L), (win.Fights.Single().Result, win.Fights.Single().Experience));
+        Assert.Equal((MercenaryFightResult.Timeout, 37L), (timeout.Fights.Single().Result, timeout.Fights.Single().Experience));
+    }
+
     [Fact]
     public void Mercenary_DiscountsExpAndMoney()
     {
