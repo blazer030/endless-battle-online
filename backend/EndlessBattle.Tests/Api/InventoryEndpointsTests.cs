@@ -150,6 +150,34 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(expected, warrior.GetProperty("proficiency").GetInt64());
     }
 
+    // 規格 job-proficiency-levels「Proficiency points stop at the total」：現職已練滿（50,000）用膠囊升級 → 回報熟練度 0、資料庫不變
+    [Fact]
+    public async Task 已練滿的職業用膠囊升級熟練度不變()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var capsule = await GiveAsync(characterId, "test-exp-capsule");
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Exp, 600), CancellationToken);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 50_000, CancellationToken);
+        }
+
+        var result = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = capsule }, CancellationToken));
+
+        Assert.Equal(0, result.GetProperty("levelUp").GetProperty("proficiency").GetInt64());
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
+        var warrior = me.GetProperty("jobProficiency").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "warrior");
+        Assert.Equal(50_000, warrior.GetProperty("proficiency").GetInt64());
+        await using var after = database.CreateDbContext();
+        Assert.Equal(50_000, await after.CharacterJobProficiencies.Where(row => row.CharacterId == characterId && row.JobId == "warrior").Select(row => row.Proficiency).SingleAsync(CancellationToken));
+    }
+
     // 設計「API 欄位」：心得書拿掉後使用道具的回應不再帶 skillPoints
     [Fact]
     public async Task 回應沒有技能點欄位()

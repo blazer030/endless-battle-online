@@ -77,14 +77,14 @@
 - [x] 10.1 全 repo 搜尋確認沒有殘留（不含 `docs/`、migration 歷史檔）：指技能點的 `skillPoints`／`SkillPoints`／`skill_points`／`enoughProficiency`／`NOT_ENOUGH_PROFICIENCY`、怪物的 `jobExperience`、`ProficiencyBook`、`PROFICIENCY_FULL` 都搜不到；戰鬥用 SP（`SkillCostKind.SkillPoints`、`ReduceSkillPointsEffect`、補給 SP）與 `BuffKind.JobExperience` 保留。把搜尋指令與結果寫進回報。
 - [x] 10.2 平衡報告的基準沒有因為這次變更改變（報告不含熟練度）；若有變動，回報原因後才更新基準。驗證：`dotnet test --filter-class "*BalanceReport*"` 通過。
 - [x] 10.3 `README.md` 功能列表拿掉心得書；`tools/content-sheet` 用新內容再跑一次 `export`／`import` 確認逐字不變。
-- [ ] 10.4 實機（逐項截圖，過場逐格看）：新角色打到升級，戰報多一格升級（`升級！Lv N`、成長、`熟練度 +400` 各一行，有 icon 與底帶，剛出現時動畫播一次、切分頁回來不重播）、出現在「升級」分頁、不在「觸發」分頁、沒有跳彈窗，角色頁熟練度增加；低等級角色到高等級地點一場連升多級時戰報只有一格 `升級！Lv a → b`、舞台只演一次；跨過熟練度等級那一場多一行 `{職業}熟練度 Lv x → Lv y`；離開超過 10 分鐘回來，「離開期間」沒有等級行與熟練度列、關掉後跳升級彈窗且數字等於角色前後的差；跨過熟練度等級時彈窗有「等級 Lv x → Lv y」；用經驗膠囊升級只跳升級彈窗、沒有提示條，沒升級時提示沒有「升級了」；完成有經驗獎勵的任務升級時彈窗開在任務單上；技能頁沒有技能點、學一招只扣金幣；喝技能熟練手冊後升級給 600；留下的三本心得書在材料分頁、沒有「使用」。
+- [x] 10.4 實機（逐項截圖，過場逐格看）：新角色打到升級，戰報多一格升級（`升級！Lv N`、成長、`熟練度 +400` 各一行，有 icon 與底帶，剛出現時動畫播一次、切分頁回來不重播）、出現在「升級」分頁、不在「觸發」分頁、沒有跳彈窗，角色頁熟練度增加；低等級角色到高等級地點一場連升多級時戰報只有一格 `升級！Lv a → b`、舞台只演一次；跨過熟練度等級那一場多一行 `{職業}熟練度 Lv x → Lv y`；離開超過 10 分鐘回來，「離開期間」沒有等級行與熟練度列、關掉後跳升級彈窗且數字等於角色前後的差；跨過熟練度等級時彈窗有「等級 Lv x → Lv y」；用經驗膠囊升級只跳升級彈窗、沒有提示條，沒升級時提示沒有「升級了」；完成有經驗獎勵的任務升級時彈窗開在任務單上；技能頁沒有技能點、學一招只扣金幣；喝技能熟練手冊後升級給 600；留下的三本心得書在材料分頁、沒有「使用」。
 - [ ] 10.5 `./scripts/check.sh` exit code 0。
 
 ## 11. 審查後的修正
 
 審查（2026-12-09，後端與前端各一份）沒有 blocker；下列是測試沒釘住的接線與殘留。每一條先確認「把實作改壞時新測試會失敗」再收。
 
-- [ ] 11.1 任務完成與膠囊的熟練度寫入再封頂一次，並補測試（需求「Every level-up adds proficiency to the current job」；設計決定「封頂在升級當下算，升級事件帶實際加上的量」）：API 測試「現職已練滿的角色完成任務升級 → `levelUp.proficiency` 0、資料庫熟練度不變」「現職已練滿的角色用膠囊升級 → 同上」；熟練度的寫入（任務、道具兩條路徑）比照 `AdventureService`，在鎖內對讀到的現值用 `ProficiencyLevel.Gain` 再封一次，資料庫不會超過五級門檻合計。
+- [x] 11.1 任務完成與膠囊的熟練度寫入再封頂一次，並補測試（需求「Every level-up adds proficiency to the current job」；設計決定「封頂在升級當下算，升級事件帶實際加上的量」）：API 測試「現職已練滿的角色完成任務升級 → `levelUp.proficiency` 0、資料庫熟練度不變」「現職已練滿的角色用膠囊升級 → 同上」；熟練度的寫入（任務、道具兩條路徑）比照 `AdventureService`，在鎖內對讀到的現值用 `ProficiencyLevel.Gain` 再封一次，資料庫不會超過五級門檻合計。
 - [ ] 11.2 任務與膠囊路徑的倍率接線補測試（需求「Elixir and lodging of the same kind multiply」；設計決定「倍率看升級當下有沒有 JobExperience 加成」）：API 測試「熟練密藥生效中完成任務升一級 → 600」「住宿 ×1.10 生效中用膠囊升一級 → 440」「密藥加住宿 → 660」（任一路徑）。把 `MissionService` 傳的倍率改成 1、或 `LevelUpProficiencyService.ReadAsync` 不看住宿時，這些測試要失敗。 [after: 11.1]
 - [ ] 11.3 傭兵戰鬥用「戰鬥時刻」的倍率補測試（需求「Elixir and lodging of the same kind multiply」）：`MercenarySimulatorTests` 加一條——密藥在兩場傭兵戰鬥之間到期，前一場造成的升級拿 600、後一場拿 400；再一條傳入住宿拿 440。把 `fightAt` 改成 `now` 時要失敗。
 - [ ] 11.4 `summary.levelsGained` 含傭兵戰鬥造成的升級（設計決定「API 欄位」：摘要與 `levelUp` 回報的數字一致）：有傭兵升級的結算，`summary.levelsGained` 等於 `levelUp.levelAfter − levelUp.levelBefore`；改掉 `AdventureServiceTests.傭兵與冒險同次結算合計封頂` 裡 `LevelsGained == 1` 的斷言並補一條 API 測試比對兩者。先讀前端與戰報摘要行（「升了 N 級」）用到 `levelsGained` 的地方，確認改後文字仍正確。

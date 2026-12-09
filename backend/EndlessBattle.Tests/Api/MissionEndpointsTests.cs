@@ -293,6 +293,35 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(400, warrior.GetProperty("proficiency").GetInt64());
     }
 
+    // 規格 job-proficiency-levels「Proficiency points stop at the total」：現職已練滿（50,000）完成任務升級 → 回報熟練度 0、資料庫不變
+    [Fact]
+    public async Task 已練滿的職業完成任務升級熟練度不變()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateCharacterAsync(factory);
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        long characterId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+            var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+            await characters.UpdateAsync(character! with { Experience = 900 }, CancellationToken);
+            characterId = character.Id;
+            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(character.Id, "warrior", 50_000, CancellationToken);
+        }
+
+        (await PostAsync(client, "accept", "test-hunt")).EnsureSuccessStatusCode();
+        await SetProgressAsync(factory, client, "test-hunt", 3);
+
+        var completion = await ReadAsync(await PostAsync(client, "complete", "test-hunt"));
+
+        Assert.Equal(1, completion.GetProperty("levelsGained").GetInt32());
+        Assert.Equal(0, completion.GetProperty("levelUp").GetProperty("proficiency").GetInt64());
+        using var after = factory.Services.CreateScope();
+        var stored = await after.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().ListAsync(characterId, CancellationToken);
+        Assert.Equal(50_000, stored.Single(entry => entry.JobId == "warrior").Proficiency);
+    }
+
     // 規格 level-up-popup：任務獎勵升一級（經驗 900＋190）→ 回報 Lv 1 → 2、熟練度 400、熟練度 Lv 0 → 0
     [Fact]
     public async Task 獎勵升級帶回報()

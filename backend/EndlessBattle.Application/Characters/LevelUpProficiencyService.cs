@@ -5,6 +5,7 @@ using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Items;
+using EndlessBattle.Domain.Jobs;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Rest;
 
@@ -35,13 +36,20 @@ public sealed class LevelUpProficiencyService(IJobProficiencyRepository proficie
     public LevelUpReport? Report(Character character, IReadOnlyList<LevelUpEvent> levelUps, long proficiencyBefore) =>
         LevelUpReport.From(levelUps, character.Level, content.GetJob(character.JobId), proficiencyBefore, skillId => content.GetSkill(skillId).Name);
 
-    // 升級事件帶的是已封頂的量；要在角色以版本鎖寫入之後呼叫
+    // 要在角色以版本鎖寫入之後呼叫；升級事件的量是讀到的值封頂後的結果，寫入時對現值再封一次（同 AdventureService）
     public async Task RecordAsync(Character character, IReadOnlyList<LevelUpEvent> levelUps, CancellationToken cancellationToken)
     {
         var gained = levelUps.Sum(levelUp => levelUp.Proficiency);
-        if (gained > 0)
+        if (gained <= 0)
         {
-            await proficiencies.AddAsync(character.Id, character.JobId, gained, cancellationToken);
+            return;
+        }
+
+        var current = (await proficiencies.ListAsync(character.Id, cancellationToken)).FirstOrDefault(entry => entry.JobId == character.JobId)?.Proficiency ?? 0;
+        var capped = ProficiencyLevel.Gain(current, gained, content.GetJob(character.JobId).ProficiencyLevelCosts);
+        if (capped > 0)
+        {
+            await proficiencies.AddAsync(character.Id, character.JobId, capped, cancellationToken);
         }
     }
 }
