@@ -63,6 +63,7 @@ const missionCompletionBody = {
   skillGranted: false,
   levelsGained: 0,
   pet: null,
+  levelUp: null,
 }
 
 // 寵物、傭兵、勳章的回應依路徑給對應的本體

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
+import type { LevelUpReport } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import {
   actionLabel,
@@ -19,6 +20,7 @@ import {
 import { useStage } from "../stage/stageContext"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
+import { LevelUpPopup } from "../feedback/LevelUpPopup"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useActionFeedback } from "../feedback/useActionFeedback"
@@ -67,6 +69,8 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
   const [say, setSay] = useState<LiseLine | null>(null)
   const [asking, setAsking] = useState(false)
   const [result, setResult] = useState<{ id: string; value: MissionCompletionVo } | null>(null)
+  // 完成任務的獎勵升級時，等待層收掉後開在任務單上
+  const [levelUp, setLevelUp] = useState<LevelUpReport | null>(null)
   const alive = useRef(true)
   // 每次送出或重讀加一；回來時編號已經不是最新的就丟掉，晚到的舊任務板不會蓋掉之後的結果
   const latestRequest = useRef(0)
@@ -181,6 +185,7 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
       () => api.completeMission(mission.id),
       (value) => {
         setResult({ id: mission.id, value })
+        setLevelUp(value.levelUp)
         onCharacterChange(value.character)
         return value.board
       },
@@ -279,6 +284,7 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
           onClose={unlessBusy(closeSheet)}
         />
       )}
+      {levelUp !== null && <LevelUpPopup report={levelUp} onClose={() => setLevelUp(null)} />}
       {loaded === null && <LoadingStatus />}
       {board === "failed" && (
         <LoadFailurePopup

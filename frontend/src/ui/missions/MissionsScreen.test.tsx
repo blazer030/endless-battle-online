@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import { PollIntervalMilliseconds } from "../../motion/timings"
-import { makeCharacter, makeMissionBoard } from "../../test/fixtures"
+import { PollIntervalMilliseconds, PopupOutSeconds } from "../../motion/timings"
+import { makeCharacter, makeLevelUpReport, makeMissionBoard } from "../../test/fixtures"
 import { MissionCompletionVo, type MissionBoardVo } from "../../game/missions"
 import { StageContext } from "../stage/stageContext"
 import { MissionsScreen } from "./MissionsScreen"
@@ -480,6 +480,7 @@ const completion = (overrides: Partial<Parameters<typeof MissionCompletionVo.cre
     skillGranted: false,
     levelsGained: 1,
     pet: null,
+    levelUp: null,
     ...overrides,
   })
 const openHand = (name: RegExp) => {
@@ -591,6 +592,33 @@ test("CompleteShowsStampAndRewards", async () => {
   ).toEqual(["獲得經驗 9,500、金錢 15,000", "獲得 500經驗膠囊 ×2", "升到 Lv50"])
   expect(within(done).queryByText("委託報酬")).toBeNull()
   expect(within(hand()).queryByRole("button", { name: /^擊敗青魔導士/ })).toBeNull()
+})
+
+// 規格 level-up-popup「A reward that raises the level」：等待層收掉後開在任務單上，任務單不變
+test("CompleteWithLevelUpOpensTheLevelUpPopupOverTheSheet", async () => {
+  const api = createMissionsApi(lv150Board({ active: [ready] }))
+  vi.mocked(api.completeMission).mockResolvedValue(
+    completion({
+      levelUp: makeLevelUpReport({ levelBefore: 49, levelAfter: 50, proficiency: 400 }),
+    }),
+  )
+  await renderMissions(api)
+
+  fireEvent.click(seal(openHand(/^擊敗青魔導士/)))
+  await flush()
+
+  const popup = within(screen.getByRole("dialog", { name: "升級" }))
+  expect(popup.getByLabelText("Lv 49 → 50")).toBeInTheDocument()
+  expect(popup.getByText("獲得").parentElement).toHaveTextContent("獲得+400")
+  fireEvent.click(popup.getByRole("button", { name: "確定" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
+  })
+
+  expect(screen.queryByRole("dialog", { name: "升級" })).toBeNull()
+  const done = screen.getByRole("dialog", { name: "擊敗青魔導士" })
+  expect(within(done).getByText("完")).toBeInTheDocument()
+  expect(within(done).getByRole("list", { name: "這次拿到" })).toHaveTextContent("升到 Lv50")
 })
 
 // 規格 Completion without a message

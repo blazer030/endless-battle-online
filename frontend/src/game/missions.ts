@@ -1,4 +1,5 @@
 import { formatNumber } from "./format"
+import type { LevelUpReport } from "./battleEvents"
 import type { CharacterVo } from "./character"
 import { categoryLabel, type ItemCategory } from "./inventory"
 
@@ -139,6 +140,7 @@ type MissionCompletionVoParams = {
   skillGranted: boolean
   levelsGained: number
   pet: MissionRewardPet | null
+  levelUp: LevelUpReport | null
 }
 
 export class MissionCompletionVo {
@@ -152,6 +154,8 @@ export class MissionCompletionVo {
   readonly skillGranted: boolean
   readonly levelsGained: number
   readonly pet: MissionRewardPet | null
+  // 獎勵沒有升級時為 null
+  readonly levelUp: LevelUpReport | null
 
   private constructor(params: MissionCompletionVoParams) {
     this.board = params.board
@@ -164,6 +168,7 @@ export class MissionCompletionVo {
     this.skillGranted = params.skillGranted
     this.levelsGained = params.levelsGained
     this.pet = params.pet
+    this.levelUp = params.levelUp
   }
 
   static create(params: MissionCompletionVoParams): MissionCompletionVo {

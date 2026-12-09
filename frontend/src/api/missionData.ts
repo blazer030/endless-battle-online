@@ -13,6 +13,7 @@ import {
   type MissionRewardSkill,
 } from "../game/missions"
 import { itemCategoryIds } from "../game/inventory"
+import { LevelUpReportConverter } from "./adventureData"
 import { CharacterConverter } from "./characterData"
 import {
   parseArray,
@@ -177,6 +178,7 @@ export const MissionCompletionConverter = {
       skillGranted: parseBoolean(dto.skillGranted, `${path}.skillGranted`),
       levelsGained: parseNumber(dto.levelsGained, `${path}.levelsGained`),
       pet: toRewardPet(dto.pet, `${path}.pet`),
+      levelUp: LevelUpReportConverter.toVo(dto.levelUp, `${path}.levelUp`),
     })
   },
 }

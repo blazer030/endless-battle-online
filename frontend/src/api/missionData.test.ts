@@ -77,6 +77,7 @@ const completionDto = asDto({
   skillGranted: false,
   levelsGained: 0,
   pet: null,
+  levelUp: null,
 })
 
 test("MissionCompletionConverter_ConvertsTheWholeResponse", () => {
@@ -90,6 +91,26 @@ test("MissionCompletionConverter_ConvertsTheWholeResponse", () => {
     50,
     "謝謝你。",
   ])
+})
+
+// 規格 level-up-popup「Responses that gain levels carry a level-up report」
+test("MissionCompletionConverter_KeepsTheLevelUpReport", () => {
+  const levelUp = {
+    levelBefore: 49,
+    levelAfter: 50,
+    growth: { strength: 2, intelligence: 1, agility: 1, spirit: 0 },
+    maxHealthPointsGrowth: 45,
+    maxManaPointsGrowth: 3,
+    jobId: "job-6",
+    jobName: "戰士",
+    proficiency: 400,
+    proficiencyLevelBefore: 2,
+    proficiencyLevelAfter: 2,
+    masterySkillName: null,
+  }
+
+  expect(MissionCompletionConverter.toVo(completionDto).levelUp).toBeNull()
+  expect(MissionCompletionConverter.toVo({ ...completionDto, levelUp }).levelUp).toEqual(levelUp)
 })
 
 test("MissionCompletionConverter_MissingCharacterFieldNamesThePath", () => {
@@ -177,6 +198,7 @@ test("MissionCompletionConverter_ReadsItemCategory", () => {
       skillGranted: false,
       levelsGained: 0,
       pet: null,
+      levelUp: null,
     }),
   )
 

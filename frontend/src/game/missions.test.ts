@@ -416,6 +416,7 @@ describe("sheet text", () => {
       skillGranted: false,
       levelsGained: 0,
       pet: null,
+      levelUp: null,
       ...overrides,
     })
 

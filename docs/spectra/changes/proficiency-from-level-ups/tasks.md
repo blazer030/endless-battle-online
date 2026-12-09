@@ -64,7 +64,7 @@
 - [x] 8.2 升級彈窗元件（需求「Level-up popup」；設計「升級彈窗的出現時機」）：冒險、背包、任務共用，證書紙、一個「確定」，按外面也關；把回報轉成顯示用資料的函式放 `src/game/`（不 import React、Pixi）。先寫 `src/game` 的測試：規格「proficiency section」例子的六列逐列對；成長 0 的格子是 `+0` 且標成淡色。再寫元件測試：三級的回報顯示 `Lv 9 → 12`、六格與 `戰士熟練度`、`獲得 +1,200`、`等級 Lv 1 → Lv 2`；按「確定」關閉。[after: 7.1]
 - [x] 8.3 冒險畫面（需求「Level-up popup follows the offline summary」「An offline report from using an item is shown on entering the adventure」）：「離開期間」彈窗關掉後，那份回報有 `levelUp` 才開升級彈窗；留存的回報帶著自己的 `levelUp`，兩份連著時順序是 結算一 → 升級一 → 結算二 → 升級二；沒有「離開期間」彈窗或一般結算（`advance`）都不開。先寫 `AdventureScreen` 的測試：規格這兩條需求的 scenario 各一條（結算後開、沒升級不開、短暫離開不開、看著戰鬥不開、留存回報帶升級的順序）。[after: 8.2]
 - [x] 8.4 背包（需求「Level-up popup after an item gives levels」）：使用成功且頂層 `levelUp` 不是 null 時開升級彈窗、不出提示；是 null 時照舊提示、不開彈窗，`offline.levelUp` 跟著留存的離線結算走。先寫 `BagScreen` 的測試三條（對應規格三個 scenario）。[after: 8.2]
-- [ ] 8.5 任務板（需求「Level-up popup after completing a mission」）：完成任務有回報時，等待層拿掉後開在任務單上，任務單的「升到 LvN」不動。先寫 `MissionsScreen` 的測試一條。[after: 8.2]
+- [x] 8.5 任務板（需求「Level-up popup after completing a mission」）：完成任務有回報時，等待層拿掉後開在任務單上，任務單的「升到 LvN」不動。先寫 `MissionsScreen` 的測試一條。[after: 8.2]
 - [ ] 8.6 一場連升多級在舞台與戰報只算一次（設計「同一場戰鬥的升級合成一格，固定分行」；需求「Battle log reports proficiency with the level-up」「Level-up entries carry an icon and a band」）。先寫 `src/game` 的測試（`battlePlayback`／`stageModel` 對應的測試檔）：Lv 3 的角色一場後接 12 個 `levelUp` 事件，舞台只有一個升級演出、狀態欄的等級從 3 直接到 15、沒有中間的等級，摘要扣掉已播出的級數仍正確（`skippedGain` 照事件數算）。再寫 `AdventureLog.test.tsx`：播放中加進來的升級那一筆帶「剛加進來」標記、原本就在的沒有；依序點「升級」「觸發」「全部」後沒有任何一筆帶標記；掉落與觸發行沒有 icon。[after: 8.1]
 
 ## 9. 遊戲前端：版面

@@ -387,6 +387,7 @@ test("GameScreen_BackFromMissionsCarriesTheLatestCharacter", async () => {
       skillGranted: false,
       levelsGained: 0,
       pet: null,
+      levelUp: null,
     }),
   )
   renderGame(api)
@@ -436,6 +437,7 @@ test("GameScreen_ReturningFromMissionsReadsTheBoardOnce", async () => {
       skillGranted: false,
       levelsGained: 0,
       pet: null,
+      levelUp: null,
     }),
   )
   renderGame(api)
