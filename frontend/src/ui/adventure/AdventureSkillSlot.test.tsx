@@ -343,3 +343,58 @@ test("AdventureSkillSlot_KeptReportWithMastery_ReadsTheSkillsAgain", async () =>
   expect(getSkills).toHaveBeenCalledTimes(2)
   expect(lastCardOf(sheet, "戰士")).toHaveTextContent("不屈")
 })
+
+// 一場戰鬥：2 秒時升級；masterySkillName 是那一級的奧義名稱
+const battleWithLevelUp = (masterySkillName: string | null) =>
+  vi
+    .fn()
+    .mockResolvedValue(
+      offlineResponse({ events: [encounter(), levelUp({ atSeconds: 2, masterySkillName })] }),
+    )
+
+const playTheLevelUp = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(2_500)
+  })
+
+// 規格「The sheet is open when the mastery skill arrives」：開著的選單不用關掉重開就列出奧義
+test("AdventureSkillSlot_OpenSheet_ListsTheMasteryWhenItArrives", async () => {
+  await renderAdventure({
+    getSkills: vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview()),
+    enterAdventure: battleWithLevelUp("不屈"),
+  })
+  const sheet = openSlot(4, "欄位 4・被動")
+  expect(sheet.queryByText("不屈")).not.toBeInTheDocument()
+
+  await playTheLevelUp()
+
+  expect(lastCardOf(sheet, "戰士")).toHaveTextContent("不屈")
+})
+
+// 規格「The second read fails」：重讀被拒絕時沒有錯誤訊息，印章與候選清單不變
+test("AdventureSkillSlot_FailedSecondRead_KeepsTheSealsAndCandidates", async () => {
+  await renderAdventure({
+    getSkills: vi
+      .fn()
+      .mockResolvedValueOnce(overview())
+      .mockRejectedValue(new TypeError("Failed to fetch")),
+    enterAdventure: battleWithLevelUp("不屈"),
+  })
+  const before = cardNames(openSlot(1, "欄位 1・主動"))
+  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+
+  await playTheLevelUp()
+
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  expect(sealTexts()[0]).toBe("爆氣")
+  expect(cardNames(openSlot(1, "欄位 1・主動"))).toEqual(before)
+})
+
+// 規格「An ordinary level-up reads nothing」：沒有奧義的升級不重讀
+test("AdventureSkillSlot_OrdinaryLevelUp_DoesNotReadTheSkillsAgain", async () => {
+  const { api } = await renderAdventure({ enterAdventure: battleWithLevelUp(null) })
+
+  await playTheLevelUp()
+
+  expect(api.getSkills).toHaveBeenCalledTimes(1)
+})
