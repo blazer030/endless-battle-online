@@ -46,8 +46,6 @@ public sealed record SkillLevelRecord
 
     public required long LearningCost { get; init; }
 
-    public required int ProficiencyRequired { get; init; }
-
     public required int Cooldown { get; init; }
 
     public required IReadOnlyList<SkillConditionRecord> Conditions { get; init; }

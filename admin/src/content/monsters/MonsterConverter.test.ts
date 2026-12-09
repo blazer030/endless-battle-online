@@ -7,6 +7,14 @@ const convertList = (dtos: unknown[]) =>
   dtos.map((dto, index) => MonsterConverter.toVo(dto as MonsterDto, `monsters[${index}]`))
 
 describe("MonsterConverter", () => {
+  // 怪物的職業經驗已從內容移除：讀到也不帶回、存檔不送
+  it("has no job experience", () => {
+    const vo = MonsterConverter.toVo({ ...monsterDto(), jobExperience: 1 } as MonsterDto)
+
+    expect("jobExperience" in vo).toBe(false)
+    expect("jobExperience" in MonsterConverter.toDto(vo)).toBe(false)
+  })
+
   it("reports the path of a missing required field", () => {
     const withoutLevel: Partial<MonsterDto> = monsterDto()
     delete withoutLevel.level

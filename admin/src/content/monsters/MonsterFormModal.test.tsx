@@ -227,7 +227,6 @@ describe("MonsterFormModal", () => {
       "物理護甲",
       "魔法護甲",
       "力量",
-      "職業經驗",
       "命中",
     ]) {
       expect(within(dialog).queryByLabelText(hidden)).not.toBeInTheDocument()
@@ -256,7 +255,6 @@ describe("MonsterFormModal", () => {
       agility: 0,
       spirit: 0,
       element: "None",
-      jobExperience: 0,
       drops: [],
       skills: [],
       exclusiveMissionId: "mission-2",

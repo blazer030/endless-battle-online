@@ -27,9 +27,6 @@ function LevelFields({ index }: { index: number }) {
           <NumberField name={["levels", index, "learningCost"]} label="學習費用" min={0} />
         </Col>
         <Col span={8}>
-          <NumberField name={["levels", index, "proficiencyRequired"]} label="所需熟練度" min={0} />
-        </Col>
-        <Col span={8}>
           <NumberField name={["levels", index, "cooldown"]} label="冷卻" min={0} />
         </Col>
       </Row>

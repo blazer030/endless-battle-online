@@ -1335,7 +1335,7 @@ export interface components {
             savedAt: string;
         };
         /** @enum {unknown} */
-        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ProficiencyBook" | "ExperienceCapsule" | "Elixir" | null;
+        ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "Capture" | "StoneBox" | "RefineBox" | "PetEgg" | "ExperienceCapsule" | "Elixir" | null;
         /** @enum {unknown} */
         ContentElement: "None" | "Earth" | "Water" | "Fire" | "Wood" | "Wind" | "Poison";
         /** @enum {unknown} */
@@ -1723,8 +1723,6 @@ export interface components {
             /** Format: int32 */
             spirit: number;
             element: components["schemas"]["ContentElement"];
-            /** Format: int64 */
-            jobExperience: number;
             /** Format: int32 */
             encounterRate: number;
             /** Format: int32 */
@@ -1957,8 +1955,6 @@ export interface components {
             level: number;
             /** Format: int64 */
             learningCost: number;
-            /** Format: int32 */
-            proficiencyRequired: number;
             /** Format: int32 */
             cooldown: number;
             conditions: components["schemas"]["SkillConditionRecord"][];

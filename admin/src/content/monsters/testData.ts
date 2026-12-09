@@ -18,7 +18,6 @@ export const monsterDto = (overrides: Partial<MonsterDto> = {}): MonsterDto => (
   agility: 2,
   spirit: 10,
   element: "Wind",
-  jobExperience: 1,
   encounterRate: 0,
   placeId: 1,
   subPlaceIndexes: [1],

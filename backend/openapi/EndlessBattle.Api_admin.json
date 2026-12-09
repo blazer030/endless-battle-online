@@ -1295,7 +1295,6 @@
           "StoneBox",
           "RefineBox",
           "PetEgg",
-          "ProficiencyBook",
           "ExperienceCapsule",
           "Elixir",
           null
@@ -2628,7 +2627,6 @@
           "agility",
           "spirit",
           "element",
-          "jobExperience",
           "encounterRate",
           "placeId",
           "subPlaceIndexes",
@@ -2762,10 +2760,6 @@
           },
           "element": {
             "$ref": "#/components/schemas/ContentElement"
-          },
-          "jobExperience": {
-            "type": "integer",
-            "format": "int64"
           },
           "encounterRate": {
             "type": "integer",
@@ -3636,7 +3630,6 @@
         "required": [
           "level",
           "learningCost",
-          "proficiencyRequired",
           "cooldown",
           "conditions",
           "costs",
@@ -3651,10 +3644,6 @@
           "learningCost": {
             "type": "integer",
             "format": "int64"
-          },
-          "proficiencyRequired": {
-            "type": "integer",
-            "format": "int32"
           },
           "cooldown": {
             "type": "integer",

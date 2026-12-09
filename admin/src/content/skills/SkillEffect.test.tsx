@@ -179,7 +179,6 @@ const partToApi = (part: FilePart) => ({
 type FileLevel = {
   level: number
   money: number
-  proficiency: number
   cooldown: number
   conditions: FilePart[]
   costs: FilePart[]
@@ -200,10 +199,9 @@ function officialSkills(): SkillDto[] {
     ...skill,
     prerequisite: skill.prerequisite ?? null,
     jobIds: jobSkills.filter((row) => row.skillId === skill.id).map((row) => row.jobId),
-    levels: skill.levels.map(({ money, proficiency, ...level }) => ({
+    levels: skill.levels.map(({ money, ...level }) => ({
       ...level,
       learningCost: money,
-      proficiencyRequired: proficiency,
       conditions: level.conditions.map(partToApi),
       costs: level.costs.map(partToApi),
       effects: level.effects.map(partToApi),

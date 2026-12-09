@@ -4,7 +4,6 @@ export const skillLevel = (level: number, overrides: Partial<SkillDto["levels"][
   ({
     level,
     learningCost: level * 100,
-    proficiencyRequired: level * 10,
     cooldown: 0,
     conditions: [{ kind: "Chance", percent: 40 }],
     costs: [{ kind: "SkillPoints", amount: 2 }],

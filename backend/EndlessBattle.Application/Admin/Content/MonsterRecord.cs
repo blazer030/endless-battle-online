@@ -64,8 +64,6 @@ public sealed record MonsterRecord : IContentRecord
 
     public required ContentElement Element { get; init; }
 
-    public required long JobExperience { get; init; }
-
     public required int EncounterRate { get; init; }
 
     // 0 是全域怪

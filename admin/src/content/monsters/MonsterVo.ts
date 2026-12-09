@@ -34,7 +34,6 @@ type MonsterVoParams = {
   agility: number
   spirit: number
   element: ContentElement
-  jobExperience: number
   encounterRate: number
   placeId: number
   subPlaceIndexes: readonly number[]
@@ -70,7 +69,6 @@ export class MonsterVo {
   readonly agility: number
   readonly spirit: number
   readonly element: ContentElement
-  readonly jobExperience: number
   readonly encounterRate: number
   readonly placeId: number
   readonly subPlaceIndexes: readonly number[]
@@ -105,7 +103,6 @@ export class MonsterVo {
     this.agility = params.agility
     this.spirit = params.spirit
     this.element = params.element
-    this.jobExperience = params.jobExperience
     this.encounterRate = params.encounterRate
     this.placeId = params.placeId
     this.subPlaceIndexes = params.subPlaceIndexes

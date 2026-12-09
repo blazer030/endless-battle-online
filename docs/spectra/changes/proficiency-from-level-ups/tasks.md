@@ -47,7 +47,7 @@
 
 ## 6. 後台
 
-- [ ] 6.1 `MonsterRecord` 與怪物表單拿掉職業經驗，`SkillRecord` 與技能表單拿掉每一級的技能點（`ProficiencyRequired`）（需求「Structured fields are edited item by item」）。先寫後端 `AdminContentTests.存檔後怪物沒有 jobExperience、技能等級沒有 proficiency`，再寫 admin 的 `MonsterConverter`、`SkillConverter` 測試；存檔錯誤沿用 `{field, message}`。`cd admin && pnpm check` 通過。
+- [x] 6.1 `MonsterRecord` 與怪物表單拿掉職業經驗，`SkillRecord` 與技能表單拿掉每一級的技能點（`ProficiencyRequired`）（需求「Structured fields are edited item by item」）。先寫後端 `AdminContentTests.存檔後怪物沒有 jobExperience、技能等級沒有 proficiency`，再寫 admin 的 `MonsterConverter`、`SkillConverter` 測試；存檔錯誤沿用 `{field, message}`。`cd admin && pnpm check` 通過。
 - [x] 6.2 後台道具表單拿掉 `ProficiencyBook`（`admin/src/content/items/ItemVo.ts`、`itemLabels.ts`；設計「心得書功能移除，種類 ProficiencyBook 整個拿掉」）。先改 `ItemConverter` 或表單的測試（種類清單沒有「熟練手冊」），再改程式；草稿目錄有帶這個種類的舊檔時回報後再處理。`cd admin && pnpm check` 通過。
 
 ## 7. 遊戲前端：資料與文字

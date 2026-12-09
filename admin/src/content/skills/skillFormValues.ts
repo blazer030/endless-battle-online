@@ -27,7 +27,6 @@ export type CostRow = {
 
 export type LevelRow = {
   learningCost: number
-  proficiencyRequired: number
   cooldown: number
   conditions: ConditionRow[]
   costs: CostRow[]
@@ -50,7 +49,6 @@ export type SkillFormValues = {
 
 const blankLevel: LevelRow = {
   learningCost: 0,
-  proficiencyRequired: 0,
   cooldown: 0,
   conditions: [],
   costs: [],
@@ -128,7 +126,6 @@ function costFromRow(row: CostRow): SkillCostVo {
 
 const levelToRow = (level: SkillLevelVo): LevelRow => ({
   learningCost: level.learningCost,
-  proficiencyRequired: level.proficiencyRequired,
   cooldown: level.cooldown,
   conditions: level.conditions.map(conditionToRow),
   costs: level.costs.map(costToRow),
@@ -138,7 +135,6 @@ const levelToRow = (level: SkillLevelVo): LevelRow => ({
 const levelFromRow = (row: LevelRow, index: number): SkillLevelVo => ({
   level: index + 1,
   learningCost: row.learningCost,
-  proficiencyRequired: row.proficiencyRequired,
   cooldown: row.cooldown,
   conditions: row.conditions.map(conditionFromRow),
   costs: row.costs.map(costFromRow),

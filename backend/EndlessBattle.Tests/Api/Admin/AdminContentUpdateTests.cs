@@ -71,6 +71,25 @@ public class AdminContentUpdateTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 需求「Structured fields are edited item by item」：怪物的職業經驗與技能每一級的熟練度已從內容移除，
+    // 後台讀到的紀錄沒有這兩個欄位，原樣存回後草稿也沒有這兩個鍵
+    [Fact]
+    public async Task 存檔後怪物沒有jobExperience且技能等級沒有proficiency()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = (await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/monster-1", CancellationToken))!;
+        var skill = (await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-1", CancellationToken))!;
+
+        Assert.False(monster.ContainsKey("jobExperience"));
+        Assert.All(skill["levels"]!.AsArray(), level => Assert.False(level!.AsObject().ContainsKey("proficiencyRequired")));
+        (await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken)).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync("/admin/content/skills/skill-1", skill, CancellationToken)).EnsureSuccessStatusCode();
+        Assert.DoesNotContain("\"jobExperience\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken));
+        Assert.DoesNotContain("\"proficiency\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
     // 逐行比對，回傳草稿與正式內容不同的那幾行（草稿那一側）
     private static IReadOnlyList<string> DifferentLines(string official, string draft)
     {

@@ -26,7 +26,6 @@ export type MonsterFormValues = {
   agility: number
   spirit: number
   element: ContentElement
-  jobExperience: number
   encounterRate: number
   placeId: number
   subPlaceIndexes: number[]
@@ -63,7 +62,6 @@ export const blankMonsterValues: MonsterFormValues = {
   agility: 0,
   spirit: 0,
   element: "None",
-  jobExperience: 0,
   encounterRate: 0,
   placeId: 0,
   subPlaceIndexes: [],
@@ -100,7 +98,6 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
     agility: monster.agility,
     spirit: monster.spirit,
     element: monster.element,
-    jobExperience: monster.jobExperience,
     encounterRate: monster.encounterRate,
     placeId: monster.placeId,
     subPlaceIndexes: [...monster.subPlaceIndexes],
@@ -136,7 +133,6 @@ const npcCombatValues = {
   agility: 0,
   spirit: 0,
   element: "None",
-  jobExperience: 0,
   drops: [],
   skills: [],
 } as const

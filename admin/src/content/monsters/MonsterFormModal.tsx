@@ -32,7 +32,6 @@ const combatFields: readonly (readonly [keyof MonsterFormValues, string])[] = [
   ["intelligence", "智力"],
   ["agility", "敏捷"],
   ["spirit", "精神"],
-  ["jobExperience", "職業經驗"],
 ]
 
 // 可選的戰鬥欄位：留白就不寫進內容檔，戰鬥用預設值

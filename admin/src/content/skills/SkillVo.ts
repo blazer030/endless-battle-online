@@ -133,7 +133,6 @@ export type SkillEffectVo =
 export type SkillLevelVo = {
   readonly level: number
   readonly learningCost: number
-  readonly proficiencyRequired: number
   readonly cooldown: number
   readonly conditions: readonly SkillConditionVo[]
   readonly costs: readonly SkillCostVo[]

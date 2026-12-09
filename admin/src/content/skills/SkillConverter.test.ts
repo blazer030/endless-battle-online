@@ -6,6 +6,15 @@ import { skillDto, skillLevel } from "./testData"
 const convert = (dto: unknown) => SkillConverter.toVo(dto as SkillDto, "skills[0]")
 
 describe("SkillConverter", () => {
+  // 技能每一級的熟練度已從內容移除：學技能只花金幣
+  it("has no proficiency on a level", () => {
+    const dto = skillDto({ levels: [{ ...skillLevel(1), proficiencyRequired: 10 } as never] })
+
+    const level = SkillConverter.toDto(convert(dto)).levels[0]
+
+    expect("proficiencyRequired" in level).toBe(false)
+  })
+
   it("keeps every field through toVo and toDto", () => {
     const dto = skillDto({ prerequisite: { skillId: "skill-9", level: 3 } })
 

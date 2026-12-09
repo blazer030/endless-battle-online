@@ -150,7 +150,6 @@ function parseLevel(item: unknown, path: string): SkillLevelVo {
   return {
     level: parseNumber(level.level, `${path}.level`),
     learningCost: parseNumber(level.learningCost, `${path}.learningCost`),
-    proficiencyRequired: parseNumber(level.proficiencyRequired, `${path}.proficiencyRequired`),
     cooldown: parseNumber(level.cooldown, `${path}.cooldown`),
     conditions: parseArray(level.conditions, `${path}.conditions`, parseCondition),
     costs: parseArray(level.costs, `${path}.costs`, parseCost),
