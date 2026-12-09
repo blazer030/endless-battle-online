@@ -8,7 +8,7 @@ import type {
 } from "./battleEvents"
 import type { CharacterVo } from "./character"
 import { makeCharacter, makeSummary } from "../test/fixtures"
-import { BattlePlayback } from "./battlePlayback"
+import { BattlePlayback, stageEventsOf } from "./battlePlayback"
 
 const startCharacter: CharacterVo = makeCharacter({ name: "test" })
 
@@ -616,5 +616,73 @@ describe("BattlePlayback", () => {
     expect(playback.displayedCharacter).toMatchObject({ experience: 0, money: 0 })
     expect(playback.takeDue(500)).toEqual([{ kind: "mercenary", report: mercenaryReport }])
     expect(playback.displayedCharacter).toMatchObject({ experience: 40, money: 7 })
+  })
+
+  // 規格 adventure-screen「Battle log reports proficiency with the level-up」：同一場連升多級只算一次
+  describe("連升多級", () => {
+    const levelsFrom = (level: number, count: number, atSeconds: number) =>
+      Array.from({ length: count }, (_, index) => levelUp(atSeconds, level + index + 1))
+
+    it("enqueue_ConsecutiveLevelUpsPlayAsOneItem", () => {
+      const playback = new BattlePlayback(
+        makeCharacter({ level: 3, experience: 10, nextLevelExperience: 100 }),
+      )
+      const levels = levelsFrom(3, 12, 2)
+      const battleReward = reward(2, 90_000, 0)
+      playback.enqueue(
+        response([encounter(0), battleReward, ...levels], {
+          level: 15,
+          experience: 5,
+          nextLevelExperience: 2000,
+        }),
+        0,
+      )
+
+      playback.takeDue(1999)
+      expect(playback.displayedCharacter.level).toBe(3)
+
+      const due = playback.takeDue(2000)
+      expect(due).toEqual([
+        { kind: "event", event: battleReward },
+        { kind: "levelUp", events: levels },
+      ])
+      expect(stageEventsOf(due).filter((event) => event.type === "levelUp")).toHaveLength(1)
+      expect(playback.displayedCharacter.level).toBe(15)
+    })
+
+    // 摘要扣掉逐筆播出的級數，照事件數算
+    it("enqueue_SummarySkipsTheLevelsStillToPlay", () => {
+      const playback = new BattlePlayback(
+        makeCharacter({ level: 3, experience: 10, nextLevelExperience: 100 }),
+      )
+      playback.enqueue(
+        response(
+          [encounter(95), reward(96, 90_000, 0), ...levelsFrom(5, 12, 96)],
+          { level: 17, experience: 5, nextLevelExperience: 2000 },
+          { fights: 30, wins: 30, experience: 99_000, money: 0, levelsGained: 14 },
+          false,
+        ),
+        0,
+      )
+
+      playback.takeDue(0)
+      expect(playback.displayedCharacter.level).toBe(5)
+
+      playback.takeDue(60_000)
+      expect(playback.displayedCharacter.level).toBe(17)
+    })
+
+    // 兩場各自升級：中間隔著下一場的事件，是兩筆
+    it("enqueue_LevelUpsOfTwoBattlesAreTwoItems", () => {
+      const playback = new BattlePlayback(makeCharacter({ level: 3 }))
+      playback.enqueue(
+        response([encounter(0), levelUp(2, 4), encounter(5), levelUp(7, 5)], { level: 5 }),
+        0,
+      )
+
+      const items = playback.takeDue(60_000)
+
+      expect(items.filter((item) => item.kind === "levelUp")).toHaveLength(2)
+    })
   })
 })

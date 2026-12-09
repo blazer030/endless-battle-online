@@ -278,6 +278,7 @@ export const describePlaybackItem = (
   playerName = "你",
 ): LogEntry[] => {
   if (item.kind === "mercenary") return describeMercenaryReport(item.report)
+  if (item.kind === "levelUp") return [{ kind: "level", level: levelUpRows(item.events) }]
   if (item.kind === "summary") {
     const gains = `離開期間戰鬥 ${formatNumber(item.fights)} 場（勝 ${formatNumber(item.wins)}）、獲得經驗 ${formatNumber(item.experience)}、金錢 ${formatNumber(item.money)}`
     const missions = item.missionKills > 0 ? `，任務進度 +${formatNumber(item.missionKills)}` : ""

@@ -104,6 +104,51 @@ describe("AdventureLog", () => {
     expect(shownLines()).toHaveLength(4)
   })
 
+  // 規格「Level-up entries carry an icon and a band」：剛加進來的升級那一格帶標記（動畫只播一次），
+  // 原本就在的沒有；切過分頁後都沒有；掉落與觸發行沒有 icon
+  it("AdventureLog_MarksOnlyTheLevelUpJustAdded", async () => {
+    const user = userEvent.setup()
+    const level = (id: number): LogLine => ({
+      id,
+      kind: "level",
+      level: {
+        level: `升級！Lv ${id}`,
+        growth: [],
+        proficiency: null,
+        proficiencyLevel: null,
+        mastered: false,
+      },
+    })
+    const before: LogLine[] = [
+      level(1),
+      { id: 2, text: "獲得 鐵礦石", kind: "drop" },
+      { id: 3, text: "暴擊！你攻擊史萊姆，造成 148 點傷害！", kind: "trigger" },
+    ]
+    const { rerender } = render(<AdventureLog lines={before} loaded />)
+
+    rerender(<AdventureLog lines={[...before, level(4)]} loaded />)
+
+    const fresh = () =>
+      within(screen.getByRole("list"))
+        .getAllByRole("listitem")
+        .filter((item) => item.dataset.fresh === "true")
+        .map((item) => item.textContent)
+    expect(fresh()).toEqual(["升級！Lv 4"])
+    const items = within(screen.getByRole("list")).getAllByRole("listitem")
+    expect(items.map((item) => item.querySelector(".adventure-log__level-icon") !== null)).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ])
+
+    await user.click(screen.getByRole("button", { name: "升級" }))
+    await user.click(screen.getByRole("button", { name: "觸發" }))
+    await user.click(screen.getByRole("button", { name: "全部" }))
+
+    expect(fresh()).toEqual([])
+  })
+
   it("AdventureLog_DropsTheOldestLines_BeyondTwoHundred", () => {
     render(<Harness />)
 

@@ -3,6 +3,7 @@ import type {
   AdvanceSummary,
   AdvanceVo,
   BattleEvent,
+  LevelUpEvent,
   MercenaryReport,
   WaitEvent,
 } from "./battleEvents"
@@ -10,6 +11,8 @@ import type { CharacterVo } from "./character"
 
 export type PlaybackItem =
   | { kind: "event"; event: BattleEvent }
+  // 同一場戰鬥連升的級（回應裡連著的 levelUp 事件）合成一筆：戰報一格、舞台演出一次、等級直接到最後
+  | { kind: "levelUp"; events: readonly LevelUpEvent[] }
   // 傭兵在角色的冒險之前結算，排在該批最前面
   | { kind: "mercenary"; report: MercenaryReport }
   | {
@@ -91,7 +94,6 @@ export class BattlePlayback {
     if (events.length === 0 && !showSummary && mercenary === null) return
 
     const batchStart = Math.max(receivedAtMilliseconds, this.timelineEnd)
-    const eventGains = events.map(gainOf)
     if (mercenary !== null) {
       this.schedule(
         { kind: "mercenary", report: mercenary },
@@ -113,14 +115,25 @@ export class BattlePlayback {
 
     // 摘要之後緊接著播最後一段，不必等到它原本的時間點
     const offset = showSummary && events.length > 0 ? events[0].atSeconds : 0
-    events.forEach((event, index) => {
-      const atSeconds = event.atSeconds - offset
-      this.schedule(
-        { kind: "event", event: offset === 0 ? event : { ...event, atSeconds } },
-        eventGains[index],
-        batchStart + atSeconds * 1000,
-      )
-    })
+    const shifted = <Event extends BattleEvent>(event: Event): Event =>
+      offset === 0 ? event : { ...event, atSeconds: event.atSeconds - offset }
+    for (const group of groupLevelUps(events)) {
+      if (group.kind === "levelUp") {
+        const first = group.events[0]
+        this.schedule(
+          { kind: "levelUp", events: group.events.map(shifted) },
+          sumGains(group.events.map(gainOf)),
+          batchStart + (first.atSeconds - offset) * 1000,
+        )
+      } else {
+        const event = shifted(group.event)
+        this.schedule(
+          { kind: "event", event },
+          gainOf(group.event),
+          batchStart + event.atSeconds * 1000,
+        )
+      }
+    }
     const last = events.length > 0 ? events[events.length - 1] : null
     const lastSeconds = last === null ? 0 : last.atSeconds - offset
     // 最後是間隔或住宿時，等待落在兩批之間：下一批要等它走完才開始，跟後端的時間接上
@@ -254,3 +267,30 @@ export class BattlePlayback {
     }
   }
 }
+
+// 連著的 levelUp 事件合成一組，其他事件各自一組
+const groupLevelUps = (events: readonly BattleEvent[]) => {
+  const groups: (
+    { kind: "event"; event: BattleEvent } | { kind: "levelUp"; events: LevelUpEvent[] }
+  )[] = []
+  for (const event of events) {
+    const last = groups[groups.length - 1]
+    if (event.type !== "levelUp") groups.push({ kind: "event", event })
+    else if (last?.kind === "levelUp") last.events.push(event)
+    else groups.push({ kind: "levelUp", events: [event] })
+  }
+  return groups
+}
+
+// 交給舞台的事件：連升多級只交最後一個 levelUp，演出只播一次
+export const stageEventsOf = (items: readonly PlaybackItem[]): BattleEvent[] =>
+  items.flatMap((item) => {
+    switch (item.kind) {
+      case "event":
+        return [item.event]
+      case "levelUp":
+        return [item.events[item.events.length - 1]]
+      default:
+        return []
+    }
+  })

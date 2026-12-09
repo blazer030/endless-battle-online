@@ -15,6 +15,7 @@ const tabs: { id: LogTab; label: string }[] = [
 // 升級那一筆：每一行各自成行；成長的兩組（HP／SP、四項能力）放在同一行，只在組間換行
 const LevelUpEntry = ({ level }: { level: LevelUpRows }) => (
   <>
+    <i className="adventure-log__level-icon" aria-hidden="true" />
     <span className="adventure-log__level-title">{level.level}</span>
     {level.growth.length > 0 && (
       <span className="adventure-log__level-growth">
@@ -39,12 +40,16 @@ const LevelUpEntry = ({ level }: { level: LevelUpRows }) => (
   </>
 )
 
+const maxId = (lines: readonly LogLine[]) => lines.reduce((max, line) => Math.max(max, line.id), 0)
+
 // 讀取中三條骨架行，寬度照稿（第一條填滿）
 const skeletonWidths = ["auto", "70%", "84%"]
 
 // 戰報：四個分頁，新的在上，在區內捲動
 export const AdventureLog = ({ lines, loaded }: Props) => {
   const [tab, setTab] = useState<LogTab>("all")
+  // 編號大於它的升級格是剛加進來的，帶標記播一次動畫；掛上時已在的不算，切分頁後全部不算（重新掛上的格不重播）
+  const [settledId, setSettledId] = useState(() => maxId(lines))
   return (
     <section
       className="adventure-log"
@@ -60,7 +65,10 @@ export const AdventureLog = ({ lines, loaded }: Props) => {
             type="button"
             className="adventure-log__tab"
             aria-pressed={tab === id}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setTab(id)
+              setSettledId(maxId(lines))
+            }}
           >
             {label}
           </button>
@@ -70,7 +78,11 @@ export const AdventureLog = ({ lines, loaded }: Props) => {
         {logLinesForTab(lines, tab)
           .toReversed()
           .map((line) => (
-            <li key={line.id} className={`adventure-log__line--${line.kind}`}>
+            <li
+              key={line.id}
+              className={`adventure-log__line--${line.kind}`}
+              data-fresh={line.kind === "level" && line.id > settledId ? "true" : undefined}
+            >
               {line.kind === "level" ? <LevelUpEntry level={line.level} /> : line.text}
             </li>
           ))}

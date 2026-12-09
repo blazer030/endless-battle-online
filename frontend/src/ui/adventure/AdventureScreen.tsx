@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import type { ApiClient } from "../../api/client"
-import { BattlePlayback, type PlaybackItem } from "../../game/battlePlayback"
+import { BattlePlayback, stageEventsOf, type PlaybackItem } from "../../game/battlePlayback"
 import type { AdvanceVo, AdventureOfflineVo, LevelUpReport, MoveVo } from "../../game/battleEvents"
 import { offlineSummary } from "../../game/offlineSummary"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
@@ -290,7 +290,7 @@ export const AdventureScreen = ({
             const entries: LogEntry[] = []
             let state = latestStage.current
             for (const item of items) {
-              if (item.kind === "event") state = applyToStage(state, item.event)
+              for (const event of stageEventsOf([item])) state = applyToStage(state, event)
               entries.push(
                 ...describePlaybackItem(
                   item,
@@ -301,7 +301,7 @@ export const AdventureScreen = ({
             }
             latestStage.current = state
             setStage(state)
-            show(items.flatMap((item) => (item.kind === "event" ? [item.event] : [])))
+            show(stageEventsOf(items))
             append(entries)
             setShown(playback.displayedCharacter)
           }}

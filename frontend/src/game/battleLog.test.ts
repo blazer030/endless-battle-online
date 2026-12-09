@@ -939,3 +939,38 @@ test("兩場各自升級是兩筆", () => {
 
   expect([...first, ...second].map((entry) => entry.kind)).toEqual(["level", "level"])
 })
+
+// 同一場連升多級：播放項目是一筆，戰報也是一格
+test("連升多級是一筆", () => {
+  const levelUpEvent = (newLevel: number): LevelUpEvent => ({
+    type: "levelUp",
+    atSeconds: 0,
+    newLevel,
+    growth: growth({ strength: 2 }),
+    maxHealthPointsGrowth: 40,
+    maxManaPointsGrowth: 8,
+    proficiency: 400,
+    jobName: "戰士",
+    proficiencyLevelBefore: 0,
+    proficiencyLevelAfter: 0,
+    masterySkillName: null,
+  })
+
+  const entries = describePlaybackItem(
+    { kind: "levelUp", events: [levelUpEvent(4), levelUpEvent(5), levelUpEvent(6)] },
+    null,
+  )
+
+  expect(entries).toEqual([
+    {
+      kind: "level",
+      level: {
+        level: "升級！Lv 3 → 6",
+        growth: [["HP+120", "SP+24"], ["力量+6"]],
+        proficiency: "熟練度 +1,200",
+        proficiencyLevel: null,
+        mastered: false,
+      },
+    },
+  ])
+})
