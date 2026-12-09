@@ -749,3 +749,53 @@ test("sends nothing after unmounting while a conflict shared by two polls waits 
   expect(enterAdventure).toHaveBeenCalledTimes(1)
   expect(advance).toHaveBeenCalledTimes(1)
 })
+
+// 規格 A conflict is retried after a second：進場結算回 409，1 秒後重送
+test("retries a conflicting entering request after a second", async () => {
+  const enterAdventure = vi
+    .fn()
+    .mockRejectedValueOnce(new ApiError(409))
+    .mockResolvedValue(offlineResponse)
+  renderLoop(createFakeApi(vi.fn().mockResolvedValue(emptyResponse), enterAdventure))
+  await advanceTime(0)
+
+  await advanceTime(ConflictRetryMilliseconds - 100)
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
+  await advanceTime(200)
+  expect(enterAdventure).toHaveBeenCalledTimes(2)
+})
+
+// 成功過才再給一次 2 秒重試：失敗、重試成功之後再失敗，又會在 2 秒後重試
+test("gives another two-second retry once a request has succeeded", async () => {
+  const advance = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValueOnce(emptyResponse)
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValue(emptyResponse)
+  renderLoop(createFakeApi(advance))
+  // 第 10 秒輪詢失敗、第 12 秒重試成功、第 22 秒輪詢又失敗
+  await advanceTime(PollIntervalMilliseconds + FailureRetryMilliseconds + PollIntervalMilliseconds)
+  expect(advance).toHaveBeenCalledTimes(3)
+
+  await advanceTime(FailureRetryMilliseconds - 100)
+  expect(advance).toHaveBeenCalledTimes(3)
+  await advanceTime(200)
+  expect(advance).toHaveBeenCalledTimes(4)
+})
+
+// 卸載時有等著的重試：不送
+test("sends nothing after unmounting while a retry waits", async () => {
+  const advance = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValue(emptyResponse)
+  const { unmount } = renderLoop(createFakeApi(advance))
+  await advanceTime(PollIntervalMilliseconds)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  unmount()
+  await advanceTime(30_000)
+
+  expect(advance).toHaveBeenCalledTimes(1)
+})

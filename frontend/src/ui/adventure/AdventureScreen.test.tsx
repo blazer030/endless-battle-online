@@ -668,6 +668,44 @@ test("resumes the next-fight countdown on entering", async () => {
   expect(restPlate()).toBeNull()
 })
 
+// 規格 battle-pacing「Entering while an idle battle is under way」：沒在看的最後一場還有 3 秒才打完、之後間隔 5 秒：
+// 那一場不播，「下一場」從 8 開始倒數，走完才送 advance
+test("counts down from 8 when entering during an idle battle", async () => {
+  const { api } = await renderAdventure({
+    api: enteringWith(8, { type: "interval", atSeconds: 0, waitSeconds: 5 }),
+  })
+
+  expect(nextFightPlate()).toContain("8")
+  expect(logLines()).toEqual([])
+  await advanceTime(7_900)
+  expect(api.advance).not.toHaveBeenCalled()
+  await advanceTime(200)
+  expect(api.advance).toHaveBeenCalledTimes(1)
+  expect(logLines()).toEqual([])
+})
+
+// 規格 adventure-screen「A second window shows the state without the fight」：另一個視窗開了那一場，advance 回沒有事件、還要等 4 秒：
+// 狀態照回應更新、倒數 4 秒，戰報不寫那一場
+test("shows the state without the fight when another window opened it", async () => {
+  const afterTheOtherWindow = { ...hunter, money: 12_515, healthPoints: 280 }
+  await renderAdventure({
+    api: createAdventureApi({
+      advance: vi.fn().mockResolvedValueOnce(
+        advanceResponse({
+          character: afterTheOtherWindow,
+          waitSecondsLeft: 4,
+          waitEvent: { type: "interval", atSeconds: 0, waitSeconds: 5 },
+        }),
+      ),
+    }),
+  })
+  await advanceTime(0)
+
+  expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,515")
+  expect(nextFightPlate()).toContain("4")
+  expect(logLines()).toEqual([])
+})
+
 // 倒數中輪詢回來的等待秒數不蓋掉正在走的倒數，怪物也留著
 test("keeps the countdown in progress when a poll reports the wait", async () => {
   const interval = { type: "interval", atSeconds: 1.5, waitSeconds: 20 } as const
