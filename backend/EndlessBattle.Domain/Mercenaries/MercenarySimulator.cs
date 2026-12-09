@@ -31,7 +31,11 @@ public sealed record MercenaryRun(
     IReadOnlyList<MercenaryFight> Fights,
     long Proficiency,
     IReadOnlyList<string> DroppedItemIds,
-    IReadOnlyList<ActiveMission> Missions);
+    IReadOnlyList<ActiveMission> Missions)
+{
+    // 傭兵戰鬥造成的每一級，依升級順序；升級回報用
+    public IReadOnlyList<LevelUpEvent> LevelUps { get; init; } = [];
+}
 
 // WOG fire_mercenary：每 100 秒一場，以角色當下的能力滿 HP／SP 出戰，不用補給、不住宿、不捕捉
 public static class MercenarySimulator
@@ -69,6 +73,7 @@ public static class MercenarySimulator
         var dropFactor = MercenaryRules.DropDenominatorFactor(definition.DropPercent);
         var fights = new List<MercenaryFight>();
         var droppedItemIds = new List<string>();
+        var levelUps = new List<LevelUpEvent>();
         var remaining = contract.Remaining;
         var levelsGained = 0;
         var startingProficiency = proficiency;
@@ -133,9 +138,10 @@ public static class MercenarySimulator
             proficiency += levelUp.Proficiency;
             character = levelUp.Character;
             levelsGained += levelUp.Events.Count;
+            levelUps.AddRange(levelUp.Events);
         }
 
         var next = remaining > 0 ? contract with { Remaining = remaining, NextFightAt = fightAt } : null;
-        return new MercenaryRun(character, levelsGained, next, fights, proficiency - startingProficiency, droppedItemIds, missions);
+        return new MercenaryRun(character, levelsGained, next, fights, proficiency - startingProficiency, droppedItemIds, missions) { LevelUps = levelUps };
     }
 }

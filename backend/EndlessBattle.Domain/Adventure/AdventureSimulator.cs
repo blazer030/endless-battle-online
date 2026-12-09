@@ -52,6 +52,7 @@ public static class AdventureSimulator
         var windowStart = totalSeconds - CatchUpWindowSeconds;
         var events = new List<BattleEvent>();
         var droppedItemIds = new List<string>();
+        var levelUps = new List<LevelUpEvent>();
         var eventsCoverAll = true;
         int fights = 0, wins = 0, losses = 0, timeouts = 0, escapes = 0, levelsGained = 0, skillsCast = 0, potionsUsed = 0, missionKills = 0, rests = 0, restPenalties = 0;
         long experienceTotal = 0, moneyTotal = 0, restCost = 0;
@@ -234,6 +235,7 @@ public static class AdventureSimulator
                 proficiency += levelUp.Proficiency;
                 character = levelUp.Character;
                 levelsGained += levelUp.Events.Count;
+                levelUps.AddRange(levelUp.Events);
                 if (keepEvents)
                 {
                     events.AddRange(levelUp.Events);
@@ -266,6 +268,7 @@ public static class AdventureSimulator
             events, summary, character, jobGains, cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured)
         {
             ClosingWait = closingWait,
+            LevelUps = levelUps,
         };
     }
 

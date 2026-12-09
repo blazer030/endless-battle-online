@@ -268,6 +268,17 @@ public class MercenarySimulatorTests
         Assert.Equal(new BaseStats(14, 12, 13, 10), run.Character.Base);
     }
 
+    // 規格 level-up-popup：傭兵戰鬥造成的升級也進升級回報。同上的一級：LevelUps 帶 Lv2、成長 (2,0,1,0)（基礎 (12,12,12,10) → (14,12,13,10)）
+    [Fact]
+    public void 傭兵造成的升級併進回報()
+    {
+        var run = Run(Hero() with { Experience = 999, NextLevelExperience = 1000 }, Contract(10, Now));
+
+        var levelUp = Assert.Single(run.LevelUps);
+        Assert.Equal((2, new BaseStats(2, 0, 1, 0)), (levelUp.NewLevel, levelUp.Growth));
+        Assert.Equal(run.Proficiency, levelUp.Proficiency);
+    }
+
     // 力量、敏捷 0 的角色每下 1 點打 rock，沒有寵物時 40 回合超限（rock 每下 60，滿血 350 撐不住時就是敗場，都不是勝場）。
     // 帶寵物（出擊率 10 + 10 + 1 = 21，擲 1 < 21）：怪物命中都由寵物代擋，回合末寵物物理一擊 6000 對 df 1000 擊倒 rock
     [Fact]

@@ -40,4 +40,7 @@ public sealed record AdventureRun(
 
     // 整段結算最後的間隔或住宿（不在事件窗口裡的也算）；沒有可用時間時為 null
     public BattleEvent? ClosingWait { get; init; }
+
+    // 整段結算的每一級（不在事件窗口裡的也算），依升級順序；升級回報用
+    public IReadOnlyList<LevelUpEvent> LevelUps { get; init; } = [];
 }

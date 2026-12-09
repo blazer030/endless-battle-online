@@ -1485,6 +1485,22 @@ public class AdventureSimulatorTests
         Assert.Equal([new JobGain("warrior", 800)], run.JobGains);
     }
 
+    // 規格 level-up-popup「Responses that gain levels carry a level-up report」：回報涵蓋整段結算，
+    // 同上的兩級都在事件窗口外，LevelUps 仍有兩級，等級與成長對得上結算前後的角色
+    [Fact]
+    public void 事件窗口外的升級也在回報裡()
+    {
+        var hero = Hero() with { Experience = 999 };
+        var run = AdventureSimulator.Run(
+            hero, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000);
+
+        Assert.Empty(run.Events.OfType<LevelUpEvent>());
+        Assert.Equal([hero.Level + 1, hero.Level + 2], run.LevelUps.Select(levelUp => levelUp.NewLevel));
+        Assert.Equal(run.Summary.Proficiency, run.LevelUps.Sum(levelUp => levelUp.Proficiency));
+        Assert.Equal(
+            run.Character.BaseMaxHealthPoints - hero.BaseMaxHealthPoints, run.LevelUps.Sum(levelUp => levelUp.MaxHealthPointsGrowth));
+    }
+
     // 設計「一次結算裡的熟練度等級加成沿用結算開始時的值」：熟練度 0、第一場就升級（+400）跨過 Lv1 門檻 400。
     // 職業帶不帶 Lv1 獎勵（力量 +500%），這次結算的戰鬥都一樣：加成要到下一次結算才算
     [Fact]
