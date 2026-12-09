@@ -76,3 +76,13 @@ When the adventure screen opens, and each time the page becomes visible again af
 
 - **WHEN** an advance sent because the played timeline ran out is answered with 409
 - **THEN** no error is shown and one advance is sent 1 second later
+
+#### Scenario: A failed advance is retried once after two seconds
+
+- **WHEN** an advance fails for a reason other than 409
+- **THEN** the connection notice is shown and one advance is sent 2 seconds later; when that one fails too, the next advance is left to the polling interval
+
+#### Scenario: A second window shows the state without the fight
+
+- **WHEN** another client for the same character opened the encounter, so an advance is answered with no events and a remaining wait
+- **THEN** the screen updates the character's status from the response, counts down the remaining wait, and writes no battle log line for that fight

@@ -106,6 +106,17 @@ The response of `POST /api/adventure/advance` SHALL contain events only for the 
 - **WHEN** a character sends `POST /api/adventure/offline` and `POST /api/adventure/advance` alternately as fast as it can for 60 seconds
 - **THEN** it has fought no more fights than a character that sent an advance each time its wait ended
 
+#### Scenario: Two windows cannot fight more
+
+- **WHEN** two clients for the same character each send `POST /api/adventure/advance` as soon as their own playback ends, and extra advances as fast as they can, for 60 seconds
+- **THEN** the character has fought no more fights than a character with one client that sent an advance each time its wait ended, and every fight's rewards are granted once
+
+##### Example: Two advances for the same wait
+
+- **GIVEN** a character whose wait ends at second 6.5 and who defeats every monster in one action
+- **WHEN** one advance arrives at second 6.6 and a second advance arrives at second 6.7
+- **THEN** the first response carries the events of one encounter, the second response has no events and a `waitSecondsLeft` of about 6.4, and the character has gained the rewards of one fight
+
 ### Requirement: Entering the adventure settles and reports the time away
 
 `POST /api/adventure/offline` SHALL settle the time since the character's settled time at the idle pace (see "Time without a watching request is settled at the idle pace"), with the same 24-hour cap, the same handling of a removed place and the same conflict response when the character changed meanwhile as `POST /api/adventure/advance`. It SHALL NOT open an encounter at the request time, so its `events` SHALL always be empty and `eventsCoverAll` SHALL be false whenever its summary counts a fight. It SHALL return every field of the advance response plus an `offline` object describing that settlement:
