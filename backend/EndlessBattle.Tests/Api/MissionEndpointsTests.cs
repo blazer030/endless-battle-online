@@ -2,9 +2,11 @@ using System.Net.Http.Json;
 using System.Net;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
+using EndlessBattle.Application.Items;
 using EndlessBattle.Application.Missions;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -320,6 +322,35 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
         using var after = factory.Services.CreateScope();
         var stored = await after.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().ListAsync(characterId, CancellationToken);
         Assert.Equal(50_000, stored.Single(entry => entry.JobId == "warrior").Proficiency);
+    }
+
+    // 規格 elixir-buffs「Elixir and lodging of the same kind multiply」：熟練密藥 ×1.5 生效中完成任務升一級 → 熟練度 600
+    [Fact]
+    public async Task 密藥生效中完成任務升級熟練度乘倍率()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateCharacterAsync(factory);
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        long characterId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+            var character = await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
+            await characters.UpdateAsync(character! with { Experience = 900 }, CancellationToken);
+            characterId = character.Id;
+            await scope.ServiceProvider.GetRequiredService<IBuffRepository>().SaveAsync(
+                characterId, new CharacterBuff(BuffKind.JobExperience, 1.5, factory.Clock.UtcNow.AddMinutes(-1), factory.Clock.UtcNow.AddHours(1)), CancellationToken);
+        }
+
+        (await PostAsync(client, "accept", "test-hunt")).EnsureSuccessStatusCode();
+        await SetProgressAsync(factory, client, "test-hunt", 3);
+
+        var completion = await ReadAsync(await PostAsync(client, "complete", "test-hunt"));
+
+        Assert.Equal(600, completion.GetProperty("levelUp").GetProperty("proficiency").GetInt64());
+        using var after = factory.Services.CreateScope();
+        var stored = await after.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().ListAsync(characterId, CancellationToken);
+        Assert.Equal(600, stored.Single(entry => entry.JobId == "warrior").Proficiency);
     }
 
     // 規格 level-up-popup：任務獎勵升一級（經驗 900＋190）→ 回報 Lv 1 → 2、熟練度 400、熟練度 Lv 0 → 0
