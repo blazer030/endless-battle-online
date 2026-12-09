@@ -18,7 +18,7 @@
 - [x] 2.6 其他先結算的呼叫端改用結算入口（設計同 2.3）：`CharacterService.UpdateSettingsAsync`、`InventoryService`、`WorldService` 各先寫一條失敗測試——等待已過的角色做這個操作後，沒有開遭遇（`LastSettledAt` 沒有往未來移動、場數不變），離線場次照算。移動回報的等待（需求「A move keeps the wait in view」，不改）既有測試照舊通過。 [after: 2.5]
 - [x] 2.7 住宿在兩種節奏之間切換（需求「Idle waits are one and a half times as long」情境 Entering during an idle wait、Leaving during a watched wait；設計「等待從它開始的時刻算起，兩種節奏共用同一段等待」的表）：`AdventureServiceTests` 照設計表的五列各一條；需求「Automatic rest」情境 Rest waiting time：住宿事件的秒數在兩種節奏都是 10／20。 [after: 2.6]
 - [x] 2.8 不能多打（需求「Advance simulates the elapsed time」情境 Switching between requests cannot fight more、An expired area pass）：假時鐘每 0.25 秒交替呼叫結算與推進共 60 秒，總場數不超過「每次等待一過就推進」的對照組；禁區通行證到期的角色推進不開遭遇、`waitSecondsLeft` 0。 [after: 2.7]
-- [ ] 2.9 平衡報告不受影響（設計「模擬器的介面」）：`BalanceReportService` 用預設倍率，呼叫方式不變；跑 `dotnet test --filter-class "*BalanceReportServiceTests"` 與 `--filter-class "*AdminReportTests"`，基準數字的斷言不改就全綠。在報告用到模擬器的地方加一行註解：估的是看著的節奏，離線約為它的七成。 [after: 2.8]
+- [x] 2.9 平衡報告不受影響（設計「模擬器的介面」）：`BalanceReportService` 用預設倍率，呼叫方式不變；跑 `dotnet test --filter-class "*BalanceReportServiceTests"` 與 `--filter-class "*AdminReportTests"`，基準數字的斷言不改就全綠。在報告用到模擬器的地方加一行註解：估的是看著的節奏，離線約為它的七成。 [after: 2.8]
 - [ ] 2.10 兩個視窗不能多打（需求「Advance simulates the elapsed time」情境 Two windows cannot fight more 與例子 Two advances for the same wait；設計「多個視窗同時開著冒險頁」）：先讀 `AdventureService.AdvanceAsync` 的交易與衝突處理，確認兩個同時到的 advance 不會各開一場；在 `AdventureEndpointsTests`（真資料庫）寫測試——同一個角色等待一過同時送兩個 advance，只有一個回應帶事件，另一個是沒有事件的回應或 409，角色的經驗與金錢只多一場的量；再用假時鐘跑 60 秒「兩個用戶端各自播完就送、另外亂送」，總場數不超過單一用戶端的對照組。沒有保護就先補到測試通過。 [after: 2.8]
 
 ## 3. 換技能欄位先結算（後端）

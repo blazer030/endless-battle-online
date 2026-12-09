@@ -163,7 +163,7 @@ public sealed class BalanceReportService
         return new DuelTotals(duels, wins, damage, seconds, healthPointsLost, rounds, player.MaxHealthPoints);
     }
 
-    // 帶技能冒險固定時數，只取每小時經驗
+    // 帶技能冒險固定時數，只取每小時經驗。用預設倍率：估的是一直看著的節奏，沒在看時約為它的七成
     private static double ExpPerHour(IGameContent content, MatchupCell cell)
     {
         var derived = DerivedStats.From(cell.Character, cell.Job, NoLevelBonuses);
