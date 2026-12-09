@@ -180,10 +180,11 @@ public sealed class BalanceReportService
             Start,
             Start.AddHours(SimulatedHours),
             new SeededRandom(Seed),
-            // 平衡報告只看經驗；熟練度從 0 起算、不帶奧義
+            // 平衡報告只看經驗；熟練度從 0 起算、不帶奧義；不輸出事件（8 小時每場都留事件只是拖慢報告）
             proficiency: 0,
             masterySkillName: null,
-            EquipmentBonus.Zero);
+            EquipmentBonus.Zero,
+            reportEvents: false);
         return run.Summary.Experience / SimulatedHours;
     }
 
