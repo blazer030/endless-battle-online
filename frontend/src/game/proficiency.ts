@@ -24,6 +24,10 @@ export const MaxProficiencyLevel = 5
 export const proficiencyLevelText = (level: number) =>
   level >= MaxProficiencyLevel ? MaxLevelText : `Lv ${level}`
 
+// 升級帶來的熟練度等級變化：`Lv 1 → Lv 2`，練滿寫 `Lv 4 → Max`
+export const proficiencyStepText = (before: number, after: number) =>
+  `Lv ${before} → ${after >= MaxProficiencyLevel ? "Max" : `Lv ${after}`}`
+
 export const proficiencyGauge = ({
   proficiencyLevel,
   proficiencyInLevel,

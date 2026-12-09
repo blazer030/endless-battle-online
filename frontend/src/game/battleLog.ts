@@ -1,4 +1,5 @@
 import { formatNumber } from "./format"
+import { MaxProficiencyLevel, proficiencyStepText } from "./proficiency"
 import type { PlaybackItem } from "./battlePlayback"
 import { baseStatLabels } from "./stats"
 import type {
@@ -246,11 +247,6 @@ const describeGrowth = (events: readonly LevelUpEvent[]) =>
     )
     .filter((group) => group.length > 0)
 
-const MaxProficiencyLevel = 5
-
-const proficiencyLevelText = (level: number) =>
-  level >= MaxProficiencyLevel ? "Max" : `Lv ${level}`
-
 // events 是同一場戰鬥連續的升級事件（至少一個）
 export const levelUpRows = (events: readonly LevelUpEvent[]): LevelUpRows => {
   const first = events[0]
@@ -269,7 +265,7 @@ export const levelUpRows = (events: readonly LevelUpEvent[]): LevelUpRows => {
     proficiency: proficiency > 0 ? `熟練度 +${formatNumber(proficiency)}` : null,
     proficiencyLevel:
       levelAfter > levelBefore
-        ? `${first.jobName}熟練度 Lv ${levelBefore} → ${proficiencyLevelText(levelAfter)}${masterySkillName === undefined ? "" : `，習得奧義「${masterySkillName}」`}`
+        ? `${first.jobName}熟練度 ${proficiencyStepText(levelBefore, levelAfter)}${masterySkillName === undefined ? "" : `，習得奧義「${masterySkillName}」`}`
         : null,
     mastered,
   }
