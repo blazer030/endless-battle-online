@@ -5,7 +5,7 @@ import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { InventoryVo, ItemUseVo, type InventoryItem } from "../../game/inventory"
 import { BagNoticeMilliseconds } from "../../motion/timings"
 import { defaultCombatWeights, makeCharacter, makeObtainedItem } from "../../test/fixtures"
-import { offlineResponse } from "../adventure/testing"
+import { levelUpReport, offlineResponse } from "../adventure/testing"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
 import {
@@ -1274,6 +1274,75 @@ test("Use_OtherConsumablesKeepTheNotice", async () => {
   expect(queryBoxResult()).not.toBeInTheDocument()
   expect(screen.getByRole("status")).toHaveTextContent("使用了 經驗膠囊：經驗值 +9,000")
   expect(screen.getByRole("status")).not.toHaveTextContent("升級")
+})
+
+const capsule = makeBagItem({
+  inventoryId: 63,
+  itemId: "exp-capsule",
+  name: "經驗膠囊",
+  category: "Consumable",
+  consumable: "ExperienceCapsule",
+  amount: 9000,
+})
+
+const levelUpDialog = () => screen.queryByRole("dialog", { name: "升級" })
+
+// 規格 level-up-popup「A capsule that gains two levels」：卡關掉、不出提示、跳升級彈窗
+test("Use_LevelsGainedOpenTheLevelUpPopup", async () => {
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([capsule])),
+    useItem: vi.fn().mockResolvedValue(
+      usedResult(bagWith([]), {
+        levelUp: levelUpReport({ levelBefore: 11, levelAfter: 13, proficiency: 800 }),
+      }),
+    ),
+  })
+  await renderBag({ api })
+
+  await useFromConsumables("經驗膠囊")
+
+  expect(queryDetails()).not.toBeInTheDocument()
+  expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  const popup = within(levelUpDialog()!)
+  expect(popup.getByLabelText("Lv 11 → 13")).toBeInTheDocument()
+  expect(popup.getByText("獲得").parentElement).toHaveTextContent("獲得+800")
+})
+
+// 規格「A capsule that gains no level」
+test("Use_NoLevelGainedKeepsTheNotice", async () => {
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([capsule])),
+    useItem: vi.fn().mockResolvedValue(usedResult(bagWith([]), {})),
+  })
+  await renderBag({ api })
+
+  await useFromConsumables("經驗膠囊")
+
+  expect(levelUpDialog()).not.toBeInTheDocument()
+  expect(screen.getByRole("status")).toHaveTextContent("使用了 經驗膠囊：經驗值 +9,000")
+})
+
+// 規格「An elixir after levels gained while away」：離開期間的升級跟著留存的結算走，背包不跳
+test("Use_LevelsOfTheSettlementStayWithTheKeptReport", async () => {
+  const elixir = makeBagItem({
+    inventoryId: 61,
+    name: "經驗藥水",
+    category: "Consumable",
+    consumable: "Elixir",
+    amount: 1,
+  })
+  const report = offlineResponse({ levelUp: levelUpReport() }, { awaySeconds: 7200 })
+  const api = createBagApi({
+    getInventory: vi.fn().mockResolvedValue(bagWith([elixir])),
+    useItem: vi.fn().mockResolvedValue(usedResult(bagWith([]), { offline: report })),
+  })
+  const { onAdventureSettled } = await renderBag({ api })
+
+  await useFromConsumables("經驗藥水")
+
+  expect(levelUpDialog()).not.toBeInTheDocument()
+  expect(screen.getByRole("status")).toHaveTextContent("使用了 經驗藥水")
+  expect(onAdventureSettled).toHaveBeenCalledExactlyOnceWith(report)
 })
 
 // 規格 adventure-screen「An offline report from using an item is shown on entering the adventure」

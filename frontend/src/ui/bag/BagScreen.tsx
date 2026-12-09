@@ -19,7 +19,7 @@ import {
 } from "../../game/bag"
 import { statChanges, statsWith, type StatsPreview } from "../../game/bagStats"
 import { noticeText, type Notice } from "../../game/bagText"
-import type { AdventureOfflineVo } from "../../game/battleEvents"
+import type { AdventureOfflineVo, LevelUpReport } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import {
   newlyInactiveEquipment,
@@ -52,6 +52,7 @@ import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { InactiveConfirmPopup } from "../feedback/InactiveConfirmPopup"
+import { LevelUpPopup } from "../feedback/LevelUpPopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BagNoticeMilliseconds } from "../../motion/timings"
 import { useStage } from "../stage/stageContext"
@@ -190,6 +191,7 @@ export const BagScreen = ({
     setBoxResult({ box, obtained: used.obtained, left: boxesLeft(used.inventory, box).count })
   // 每次成功都是新的物件，同一句也會重新計時
   const [notice, setNotice] = useState<{ text: string } | null>(null)
+  const [levelUp, setLevelUp] = useState<LevelUpReport | null>(null)
 
   useEffect(() => {
     if (notice === null) return
@@ -394,7 +396,8 @@ export const BagScreen = ({
     }
   }
 
-  // 寶箱不出提示條，改跳開箱結果
+  // 寶箱不出提示條，改跳開箱結果；道具本身給了等級也不出提示條，改跳升級彈窗
+  // （使用前結算的離開期間升級跟著留存的報告走，這裡不跳）
   const consume = async (item: InventoryItem) => {
     const used = await perform(async () => {
       const result = await api.useItem(item.inventoryId)
@@ -404,8 +407,11 @@ export const BagScreen = ({
         notice: { kind: "use" as const, item, result, now: new Date() },
         result,
       }
-    }, !isBox(item))
-    if (isBox(item) && used !== null) showBoxResult(item, used.result)
+    }, false)
+    if (used === null) return
+    if (isBox(item)) showBoxResult(item, used.result)
+    else if (used.result.levelUp !== null) setLevelUp(used.result.levelUp)
+    else setNotice({ text: noticeText(used.notice) })
   }
 
   // 「再開一個」：用同一種寶箱的下一格
@@ -667,6 +673,7 @@ export const BagScreen = ({
         />
       )}
       <ActionWait feedback={feedback} />
+      {levelUp !== null && <LevelUpPopup report={levelUp} onClose={() => setLevelUp(null)} />}
       {failure !== null && <FailurePopup text={failure} onClose={closeFailure} />}
       {asking !== null && (
         <InactiveConfirmPopup
