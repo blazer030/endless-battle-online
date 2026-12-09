@@ -1,0 +1,23 @@
+## 1. 怪物的 experience 欄位（先加欄位，戰鬥還不使用）
+
+- [ ] 1.1 匯入腳本產生 `experience`（需求「Existing monsters start from the same-level value of the old formula」；設計「現有怪物的初始值」）。在 `scripts/import-wog45.py` 的怪物輸出加上欄位，重跑匯入更新 `backend/content/monsters.json`。完成時：461 隻怪都有 `experience`，史萊姆（Lv 2、物理 19、魔法 15）是 13，NPC 是 0；`git diff backend/content` 除了多出 `experience` 之外沒有其他差異（有的話停下回報，不要一起 commit）。驗證：把重跑前後的 diff 摘要寫進回報。
+- [ ] 1.2 `MonsterDefinition` 有必填的 `Experience`，載入時檢查（需求「Monster experience in the content is validated」；設計「經驗是怪物內容的必填欄位 experience」）。先寫失敗測試 `GameContentTests.怪物缺 experience 載入失敗`、`怪物 experience 為負載入失敗`（訊息含怪物 id 與 `experience`）、`正式內容每隻怪的 experience 等於初始值式子`（用需求的例子表與全部正式怪物比對），再改 `MonsterDefinition`、`JsonGameContent` 的怪物載入，並補 `backend/EndlessBattle.Tests/TestContent/monsters.json` 與測試裡手建的怪物。`MonsterFormula.Baseline` 用同一條式子填 `Experience`。這一步結束時戰鬥仍用舊算式，全部測試綠。 [after: 1.1]
+
+## 2. 經驗改用固定值
+
+- [ ] 2.1 打倒怪物的基礎經驗＝怪物的 `experience`（需求「A defeated monster gives its fixed experience」；設計「打倒時的經驗不擲骰、不看玩家等級」「RewardFormulas 的介面」）。先寫失敗測試：`RewardFormulasTests.打倒的經驗就是內容的數字`（`Experience(monster)` 沒有玩家等級與亂數參數），以及 API 層級或 `AdventureSimulatorTests.不同等級打倒同一隻怪經驗相同`（Lv 1 與 Lv 300 的角色、沒有倍率，獎勵事件的 `experience` 都等於怪物的 `experience`）。再改 `RewardFormulas.Experience` 與 `AdventureSimulator`、`MercenarySimulator` 的呼叫端；刪掉 `RewardFormulasTests` 裡驗證舊加乘（等級比、×1.3、×2.5、×0.6、擲骰範圍）的測試。 [after: 1.2]
+- [ ] 2.2 沒打倒時的部分經驗（需求「Surviving the round limit gives partial experience」；設計「沒打倒時的部分經驗」）。先寫失敗測試 `RewardFormulasTests.超限的部分經驗`，用需求例子表的五列（1000／300／300→160、傷害 900→160、150→40、0→0、13／32／32→2），加一條怪物 HP 0 回 0。再改 `RewardFormulas.TimeoutExperience(monster, damageDealt)` 與兩個呼叫端。 [after: 2.1]
+- [ ] 2.3 倍率與折扣照舊（需求「Multipliers and discounts apply to the base experience」；設計「倍率與折扣的順序不變」）。寫或更新測試：`AdventureSimulatorTests.經驗密藥乘在固定經驗上`（倍率 1.5、經驗 1000 → 1500；超限不乘）、`MercenarySimulatorTests.傭兵經驗照折扣`（50%、1000 → 500；超限的部分經驗也折）。若現有測試已涵蓋，改成用固定數字斷言並在回報註明是哪幾條。 [after: 2.2]
+- [ ] 2.4 固定種子測試的預期值（設計「擲骰順序少一擲」）。經驗不再擲骰後，勝場的擲骰變成金錢 → 掉落。逐一修正因此改變預期值的測試（冒險、離線結算、傭兵、API 測試中比對金錢、掉落、升級成長的）；每一類在回報裡寫明「改了哪些斷言、為什麼是少一擲造成的」。經驗的斷言一律改成由怪物的 `experience` 推得的確定值，不留「大於 0」這種寬鬆斷言。完成時 `cd backend && dotnet test` 全綠。 [after: 2.3]
+
+## 3. 後台與試算表
+
+- [ ] 3.1 後台怪物紀錄帶 `experience`（需求「Monster records carry experience」）。先寫後端失敗測試 `AdminContentTests.怪物紀錄讀寫保留 experience`（讀出後原樣存回，草稿檔該怪物仍是原數字、其他欄位不變）、`怪物 experience 為負存檔被拒`（錯誤的 `field` 是 `experience`）。再改 `MonsterRecord` 與它的轉換、檢查；`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api_admin.json`，`cd admin && pnpm generate:api` 重新產生 `admin/src/api/schema.ts`（不手改）。 [after: 1.2]
+- [ ] 3.2 後台怪物表單可以編輯經驗（需求「The monster form edits experience」）。先寫 `MonsterConverter.test.ts`（DTO 的 `experience` 轉成 VO、存檔時轉回）與 `MonsterFormModal.test.tsx`（編輯時顯示現值、改成 20 存檔送出 20；新增時留空顯示必填、不送出）的失敗測試，再改 `admin/src/content/monsters/` 的 `MonsterVo.ts`、`MonsterConverter.ts`、`monsterFormValues.ts`、`MonsterFormModal.tsx`，標籤「經驗」。`cd admin && pnpm check` 通過。 [after: 3.1]
+- [ ] 3.3 試算表互轉保留新欄位。用新的內容檔跑 `cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import`，確認怪物工作表有 `experience` 欄、`backend/content/*.json` 逐字不變（`git diff --stat backend/content` 沒有輸出）；更新 `tools/content-sheet` 測試資料中的怪物，`pnpm check` 通過。把指令與結果寫進回報。 [after: 1.2]
+
+## 4. 收尾
+
+- [ ] 4.1 全 repo 搜尋確認舊算式沒有殘留：`RewardFormulas` 沒有收玩家等級的經驗函式；`TimeoutLevelFactor` 這類只為舊算式存在的常數若不再使用就刪掉。把搜尋指令與結果寫進回報。 [after: 2.4]
+- [ ] 4.2 實機確認（需求「A defeated monster gives its fixed experience」）。本機起 API 與前端，用一個低等級角色與一個高等級角色各打同一地區數場，攔 `fetch` 比對獎勵事件的 `experience` 與 `backend/content/monsters.json` 中該怪物的數字相同；戰報的「獲得經驗」顯示同一個數字。由主 session 執行。 [after: 4.1, 3.2]
+- [ ] 4.3 `./scripts/check.sh` exit code 0。 [after: 4.1, 3.2, 3.3]
