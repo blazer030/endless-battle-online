@@ -241,6 +241,37 @@ test("AdventureScreen_ConflictShowsNoCapsule", async () => {
   expect(screen.queryByText("連線不穩，稍後自動重試")).not.toBeInTheDocument()
 })
 
+// 離開冒險頁時 advance 還在路上、之後才回 409：離開後什麼都不再送
+test("AdventureScreen_SendsNothingAfterLeavingWhileAnAdvanceIsInFlight", async () => {
+  let rejectAdvance: (reason: unknown) => void = () => {}
+  const advance = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectAdvance = reject
+        }),
+    )
+    .mockRejectedValue(new ApiError(409))
+  const api = createAdventureApi({ advance })
+  const { unmount } = render(
+    <StageContext value={{ height: 624, scale: 1 }}>
+      <AdventureScreen api={api} character={hunter} onCharacterChange={vi.fn()} onBack={vi.fn()} />
+    </StageContext>,
+  )
+  await advanceTime(0)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  unmount()
+  await act(async () => {
+    rejectAdvance(new ApiError(409))
+  })
+  await advanceTime(30_000)
+
+  expect(advance).toHaveBeenCalledTimes(1)
+  expect(api.enterAdventure).toHaveBeenCalledTimes(1)
+})
+
 // 規格 Status box
 const statusBox = () => screen.getByRole("region", { name: "角色狀態" })
 

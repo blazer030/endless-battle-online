@@ -47,6 +47,8 @@ export const useAdventureLoop = ({
   const fetchedForTimelineEnd = useRef(0)
   // 輪詢只在停下來時補上：每送出一個新請求就從頭計時；掛載期間由 effect 提供
   const restartPolling = useRef(() => {})
+  // 卸載後回來的進場回應不接著送 advance
+  const mounted = useRef(false)
 
   useEffect(() => {
     latest.current = { api, playback, onItems, onResponse, now }
@@ -82,6 +84,8 @@ export const useAdventureLoop = ({
         if (!received(settled)) return
         // 進場回應沒有事件、也不用等：接著要第一場，不等輪詢（同一個請求，兩種請求不會同時在路上）
         if (settled.events.length > 0 || settled.waitSecondsLeft > 0) return
+        // 卸載或分頁到背景後才回來：沒人在看，不照看著的節奏開打
+        if (!mounted.current || document.visibilityState === "hidden") return
         restartPolling.current()
         const response = await api.advance()
         setError(null)
@@ -101,9 +105,14 @@ export const useAdventureLoop = ({
   useEffect(() => {
     // 409（別的請求正在寫同一個角色）1 秒後重送；其他失敗顯示連線不穩、2 秒後重試一次，
     // 那次也失敗就交回輪詢，成功過才再給一次重試
+    mounted.current = true
+    // 卸載後才回來的失敗不再排重試
+    let disposed = false
     let retryTimer: ReturnType<typeof setTimeout> | null = null
     let failureRetried = false
     const retryLater = (milliseconds: number) => {
+      if (disposed) return
+      if (retryTimer !== null) clearTimeout(retryTimer)
       retryTimer = setTimeout(() => {
         retryTimer = null
         if (document.visibilityState !== "hidden") poll()
@@ -171,6 +180,8 @@ export const useAdventureLoop = ({
     frame = requestAnimationFrame(tick)
     document.addEventListener("visibilitychange", onVisibilityChange)
     return () => {
+      disposed = true
+      mounted.current = false
       restartPolling.current = () => {}
       if (pollTimer !== null) clearTimeout(pollTimer)
       if (retryTimer !== null) clearTimeout(retryTimer)

@@ -665,3 +665,87 @@ test("adventureLoop_SettleAdvancesOnceOfflineHasSettled", async () => {
 
   expect(advance).toHaveBeenCalledTimes(1)
 })
+
+const deferred = <T,>() => {
+  let resolve: (value: T) => void = () => {}
+  let reject: (reason: unknown) => void = () => {}
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+  return { promise, resolve, reject }
+}
+
+// 卸載時請求還在路上、之後才回 409 或失敗：不再排重試，什麼都不送
+test.each([
+  ["a conflict", new ApiError(409)],
+  ["a failure", new TypeError("Failed to fetch")],
+])(
+  "sends nothing after unmounting when the request in flight ends in %s",
+  async (_name, reason) => {
+    const pending = deferred<AdvanceVo>()
+    const advance = vi
+      .fn()
+      .mockImplementationOnce(() => pending.promise)
+      .mockRejectedValue(new ApiError(409))
+    const { unmount } = renderLoop(createFakeApi(advance))
+    await advanceTime(PollIntervalMilliseconds)
+    expect(advance).toHaveBeenCalledTimes(1)
+
+    unmount()
+    await act(async () => {
+      pending.reject(reason)
+    })
+    await advanceTime(30_000)
+
+    expect(advance).toHaveBeenCalledTimes(1)
+  },
+)
+
+// 進場回應晚到、不用等：卸載後或分頁已在背景時不接著送 advance（沒人看的戰鬥不照看著的節奏開）
+test.each([
+  ["after unmounting", "unmount"],
+  ["while the tab is hidden", "hide"],
+] as const)("sends no advance for a late entering response %s", async (_name, leave) => {
+  const pending = deferred<AdventureOfflineVo>()
+  const advance = vi.fn().mockResolvedValue({ ...emptyResponse, events: [wolfEncounter] })
+  const { unmount } = renderLoop(
+    createFakeApi(
+      advance,
+      vi.fn(() => pending.promise),
+    ),
+  )
+  await advanceTime(0)
+
+  if (leave === "unmount") unmount()
+  else await setVisibility("hidden")
+  await act(async () => {
+    pending.resolve(
+      AdventureOfflineVo.create({ ...offlineResponse, events: [], waitSecondsLeft: 0 }),
+    )
+  })
+  await advanceTime(0)
+
+  expect(advance).not.toHaveBeenCalled()
+})
+
+// 兩次輪詢等同一個在途請求、它回 409，重試還沒到就卸載：兩個重試都不送
+test("sends nothing after unmounting while a conflict shared by two polls waits to retry", async () => {
+  const pending = deferred<AdvanceVo>()
+  const advance = vi.fn().mockImplementationOnce(() => pending.promise)
+  const enterAdventure = vi.fn().mockResolvedValue(offlineResponse)
+  const { unmount } = renderLoop(createFakeApi(advance, enterAdventure))
+  await advanceTime(PollIntervalMilliseconds)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  // 回到前景再輪詢一次：等的是同一個在途請求
+  await setVisibility("visible")
+  await act(async () => {
+    pending.reject(new ApiError(409))
+  })
+  unmount()
+  await advanceTime(30_000)
+
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
+  expect(advance).toHaveBeenCalledTimes(1)
+})
