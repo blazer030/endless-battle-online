@@ -152,6 +152,29 @@ describe("AdventureLog", () => {
     expect(fresh()).toEqual([])
   })
 
+  // 升級那一格的動畫只播一次：新的一行加在最上面時，原本那一格還是同一個節點（不重新掛載、不重播）
+  it("AdventureLog_KeepsTheLevelUpNode_WhenANewLineArrives", () => {
+    const levelLine: LogLine = {
+      id: 1,
+      kind: "level",
+      level: {
+        level: "升級！Lv 4",
+        growth: [],
+        proficiency: null,
+        proficiencyLevel: null,
+        mastered: false,
+      },
+    }
+    const { rerender } = render(<AdventureLog lines={[levelLine]} loaded />)
+    const before = within(screen.getByRole("list")).getByText("升級！Lv 4").closest("li")
+
+    rerender(
+      <AdventureLog lines={[levelLine, { id: 2, text: "獲得 鐵礦石", kind: "drop" }]} loaded />,
+    )
+
+    expect(within(screen.getByRole("list")).getByText("升級！Lv 4").closest("li")).toBe(before)
+  })
+
   it("AdventureLog_DropsTheOldestLines_BeyondTwoHundred", () => {
     render(<Harness />)
 
