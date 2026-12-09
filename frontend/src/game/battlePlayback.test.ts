@@ -572,6 +572,22 @@ describe("BattlePlayback", () => {
       expect(playback.takeDue(5_000)).toEqual([{ kind: "mercenary", report: mercenaryReport }])
     })
 
+    // 規格 Entering with only a summary to show：進場只帶摘要（30 場、沒有事件）、還要等 4 秒：摘要行照樣播，倒數不被它擋住
+    it("picks up the wait when only a summary line is queued", () => {
+      const playback = new BattlePlayback(startCharacter)
+      const interval: WaitEvent = { type: "interval", atSeconds: 0, waitSeconds: 5 }
+      const entering = {
+        ...response([], {}, { fights: 30, wins: 30, experience: 900, money: 300 }, false),
+        waitSecondsLeft: 4,
+        waitEvent: interval,
+      }
+      playback.enqueue(entering, 5_000)
+
+      expect(playback.resumeWait(entering, 5_000)).toEqual({ wait: interval, secondsLeft: 4 })
+      expect(playback.timelineEndsAt).toBe(9_000)
+      expect(playback.takeDue(5_000).map((item) => item.kind)).toEqual(["summary"])
+    })
+
     it("does nothing when no seconds are left", () => {
       const playback = new BattlePlayback(startCharacter)
 
