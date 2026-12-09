@@ -24,13 +24,19 @@
 - v139 的升級彈窗：一次升多級合計成一張；能力 0 也列（淡色）；熟練度段寫獲得、等級跨越、習得奧義；背包用膠囊升級只跳彈窗、不出提示；完成任務升級也跳同一張彈窗。
 - 看著戰報時升級不跳彈窗（A 案）；戰報要有獨立的「升級」篩選，不跟「觸發」放一起（v140）。
 
+使用者 2026-12-09 第三輪的決定（升級行，v141～v143）：
+
+- 升級行只有顏色和文字太單調，要有文字特效、前面放 icon：選 C 案的底帶，icon 換成 A 案的金箭頭＋月桂。掉落、觸發先不加 icon（「有比較特別的再加就好」）。
+- 要考慮一口氣升很多級（「因為可以轉生，所以還是有可能在低等的時候打強的怪」）：同一場戰鬥的升級合成一格，舞台演出只播一次。
+- 不要自動折行，「直接分 2～4 行這樣，不用斷一半」：等級、能力值上升、熟練度上升（有的話）、熟練度升級（有的話）各一行。
+- 能力成長那一行放不下時只在「HP SP」與四項能力之間換行；等級與熟練度等級兩行粗體、另外兩行淡褐一般粗細。
+
 下面的決定除了標「使用者定」的以外，都是 Claude 定的，使用者可以改。
 
 ## Design Source
 
-- Source: claude.ai 成品「EBO 新比例畫面」v140（畫布版本 id `1796793747-dc6e`；技能頁是 v138 `1796792256-0ac4` 的內容，升級彈窗是 v139 `1796792958-dd57`，升級分頁是 v140），板子 CharacterFit、AdventureFit、BagFit；EBO-design 的筆記 `design-proficiency-from-level-ups-v138.md`（共享筆記資料夾，§1～§3 技能頁、§11 升級彈窗、§12 升級分頁；§5、§6 作廢）、截圖在 `.design-work/shots/`（`cf2-skills*.png`、`cmp-lv1.png`、`cmp-lv2.png`、`cmp-baglv.png`、`cmp-lvtab.png`、`cmp-lvtab780.png`、`av-offFull.png`）。
-- 使用者已同意：技能頁（v138）、升級彈窗與離線結算（v139）、即時冒險 A 案與「升級」分頁（v140 的分頁是照使用者的要求做的）。
-- **待確認**：升級行的顏色（綠 `#2F6A4A` 粗）是 EBO-design 的提案，使用者還沒看過；先照稿做，使用者要改再調。
+- Source: claude.ai 成品「EBO 新比例畫面」v143（畫布版本 id `1796795400-16c3`；技能頁是 v138 `1796792256-0ac4` 的內容，升級彈窗是 v139 `1796792958-dd57`，升級分頁是 v140 `1796793747-dc6e`，升級行的底帶、icon、動畫是 v142 `1796795016-a2db`，升級行分行是 v143），板子 CharacterFit、AdventureFit、BagFit；EBO-design 的筆記 `design-proficiency-from-level-ups-v138.md`（共享筆記資料夾，§1～§3 技能頁、§11 升級彈窗、§12 升級分頁、§14 升級行的底帶、icon、動畫、§15 升級行分行；§5、§6、§13 與 §14 的單行寫法作廢）、截圖在 `.design-work/shots/`（`cf2-skills*.png`、`cmp-lv1.png`、`cmp-lv2.png`、`cmp-baglv.png`、`cmp-lvtab.png`、`cmp-lvtab780.png`、`av-offFull.png`、`cmp-lvfinal.png`、`cmp-lvrows780.png`、`cmp-lvrows624.png`）。
+- 使用者已同意：技能頁（v138）、升級彈窗與離線結算（v139）、即時冒險 A 案與「升級」分頁（v140）、升級行的樣式、同一場合成一格與固定分行（v142、v143）。
 - 沒有稿：任務板上的升級彈窗（同一個元件，蓋在任務單上，不需要另外的版面）。
 - 顏色照硬規則用 `theme.css` 的變數：下表的色碼先找數值相同的既有變數，沒有才新增變數（`Palette` 不用加）。
 
@@ -76,10 +82,34 @@
 | --- | --- |
 | 分頁 | 全部／掉落／觸發／升級；樣式不變（13px、padding 5 10 6、間距 4，選中粗體加底線 `#B0322A`）；每個寬 46、四個合計 196，分頁列寬 366 |
 | 獎勵行 | `獲得經驗 14、金錢 7。` |
-| 升級行 | `升級！Lv 9（HP+42 SP+8 力量+2 敏捷+1），熟練度 +400`；練滿不寫熟練度；一次升多級每級一行 |
-| 升級行的種類 | 新種類 `level`，只在「全部」「升級」出現；綠 `#2F6A4A` 粗（待使用者確認） |
+| 升級的種類 | 新種類 `level`，只在「全部」「升級」出現；樣式見下面「戰報的升級行」 |
 | 其他種類 | normal 墨色、muted `#9A8462`、drop `#7A5208` 粗、trigger `#9A2A1E` 粗（都不變） |
-| 即時升級 | 不跳彈窗；舞台照現有演出（頭上「升級！」、Lv 閃 3 秒） |
+| 即時升級 | 不跳彈窗；舞台照現有演出（頭上「升級！」、Lv 閃 3 秒）；一場連升多級只播一次、Lv 直接跳到最後 |
+
+戰報的升級行（v142 的底帶、icon、動畫；v143 的分行）。同一場戰鬥的升級是一格：一個底帶、一個 icon，裡面 2～4 行（成長行換行時 5 行）。
+
+| 項目 | 值 | `theme.css` 變數 |
+| --- | --- | --- |
+| 版面 | 一格 `display:flex; align-items:flex-start; gap:5px`；icon 在行首，文字一欄 `flex:1`，從 icon 右邊（18＋5）開始，390 寬時可用寬 315；每行 13px、行高 1.45（19px），行間不另加距 | — |
+| 底帶 | `linear-gradient(90deg, rgb(242 193 78 / .34), rgb(242 193 78 / 0) 90%)`，圓角 3，padding 2px 6px，margin 0 -6px | 新增 `--adventure-log-level-band-rgb: 242 193 78` |
+| icon | 金箭頭＋月桂，18×18，`drop-shadow(0 1px 1px rgb(60 35 10 / .35))` | 陰影新增 `--adventure-log-level-icon-shadow-rgb: 60 35 10` |
+| ① 等級 | `升級！Lv 10`／`升級！Lv 3 → 15`，`#2F6A4A`、700 | 新增 `--adventure-log-level: #2f6a4a`（跟 `--adventure-log-drop`、`--adventure-log-trigger` 並列） |
+| ② 成長 | `HP+504 SP+96 力量+24 智力+3 敏捷+12 精神+4`，`#5A3A1C`、400；成長 0 不列 | `--umber-mid`（已有） |
+| ③ 熟練度 | `熟練度 +4,800`，`#5A3A1C`、400；加 0 時不出 | `--umber-mid` |
+| ④ 熟練度等級 | `戰士熟練度 Lv 1 → Lv 2`，`#2F6A4A`、700；跨級才出 | `--adventure-log-level` |
+| ④ 練滿 | `戰士熟練度 Lv 4 → Max，習得奧義「不屈」`，`#8A5A00`、700 | 新增 `--adventure-log-level-mastery: #8a5a00`（升級彈窗的「習得奧義」同色，一起用這個變數） |
+| ② 的換行 | 分兩組：`HP SP` 一組、四項能力一組；外層 `display:flex; flex-wrap:wrap; column-gap:7px`，每組 `white-space:nowrap`，組內項距是空白加 `word-spacing:4px`；放不下只在兩組之間換行 | — |
+
+| 動畫（`src/motion/timings.ts`） | 值 | 內容 |
+| --- | --- | --- |
+| `LEVEL_LINE_BAND_MS` | 600 | 底帶由左展開（background-size 0 → 100%），ease-out |
+| `LEVEL_LINE_ICON_POP_MS` | 400 | icon 從 0.4 倍、透明彈出，`cubic-bezier(.2,.9,.3,1.4)` |
+
+- 兩個動畫同時開始；只在這一格剛加進戰報時播一次，捲動、切分頁、別的行加進來都不重播；`prefers-reduced-motion: reduce` 時不播。
+- icon 是設計素材：原圖 `.design-work/out/lv-arrow.png`（324×347，去背），用 `cd tools/assets && pnpm cli design <分類> <名稱> <來源圖>` 轉進 `frontend/src/assets/<分類>/`（分類與名稱由實作者照現有素材的放法決定，例如 `adventure`）。
+- 實測寬度（可用 315）：`HP+504 SP+96 力量+24 智力+3 敏捷+12 精神+4` 寬 295，一行；六項都 `+9,999` 寬 411，換成兩行（120 與 284）。四項能力都到五位數才會超出，目前不會發生。
+- 格高：升一級加熟練度 3 行 61；連升加熟練度加跨級 4 行 79；早已練滿 2 行 42；最壞 5 行 98。
+- 示意狀態（板子群組「戰報升級行（2026-12-09 定稿）」）：lvNew、lvMulti、lvKinds、lvWorst、liveMulti。
 
 ## Goals / Non-Goals
 
@@ -145,7 +175,7 @@
 | 位置 | 之前 | 之後 |
 | --- | --- | --- |
 | 戰鬥 `reward` 事件 | `jobExperience` | 拿掉 |
-| 戰鬥 `levelUp` 事件 | — | 新增 `proficiency` |
+| 戰鬥 `levelUp` 事件 | — | 新增 `proficiency`、`jobName`、`proficiencyLevelBefore`、`proficiencyLevelAfter`、`masterySkillName`（見「同一場戰鬥的升級合成一格，固定分行」） |
 | 結算 `summary` | `jobExperience` | 改名 `proficiency`（這段期間實際加上的熟練度合計，含傭兵戰鬥造成的升級） |
 | `GET /api/characters/me` 的 `proficiencies[]` | `jobId`、`proficiency`、`skillPoints` | 拿掉 `skillPoints` |
 | 技能總覽 | 頂層 `skillPoints`、`jobs[].skillPoints`、`next.proficiency`、`next.skillPoints`、`next.enoughProficiency`、`next.enoughSkillPoints` | 全部拿掉 |
@@ -213,6 +243,19 @@ Claude 定的細節（可改）：
 
 使用者定：升級要有獨立的篩選，不跟「觸發」放一起。現況：`battleLog.ts` 把 `levelUp` 事件寫成 `kind: "trigger"`，`LogTab` 只有 `all`／`drop`／`trigger`。改成 `LogLineKind`、`LogTab` 各加 `"level"`，升級行用 `kind: "level"`，`logLinesForTab` 不用改；`AdventureLog.tsx` 的分頁加「升級」排最後。顏色是 EBO-design 的提案（待使用者確認）。
 
+### 同一場戰鬥的升級合成一格，固定分行
+
+使用者定：同一場戰鬥連升多級要合起來（轉生後低等打強怪會一次升很多級）；升級行固定分行、不自動折行；樣式是底帶加金箭頭 icon。下面的做法是 Claude 定的：
+
+- **哪些事件算同一場**：`LevelUp.Apply` 一次回傳的升級事件在回應裡是連著的（中間沒有別的事件）。前端把「連續的 `levelUp` 事件」當成一場，在 `src/game/` 合成一筆（等級前後、成長合計、熟練度合計、熟練度等級前後、奧義名稱），戰報加一格、舞台播一次演出、狀態欄的 Lv 直接到最後。兩場戰鬥各自升級時中間隔著下一場的事件，所以是兩格。
+- **第 ④ 行的資料放在事件上**：熟練度等級的門檻與奧義只有 Domain 知道，而且事件窗口只有最後 30 秒，不能拿整個回應的 `levelUp` 回報來用（那是整段結算的合計）。所以每個 `levelUp` 事件多帶 `jobName`、`proficiencyLevelBefore`、`proficiencyLevelAfter`、`masterySkillName`（那一級把職業從未滿帶到 5 且職業有奧義才有，否則 null），算法跟升級回報同一套（`ProficiencyLevel.Of`、職業的 `MasterySkillId`）。前端合併時取第一個事件的 before、最後一個的 after、任一個非 null 的奧義名稱。
+- **第 ① 行的升級前等級**：第一個事件的 `newLevel − 1`，不另外加欄位。
+- **成長行的資料形狀**：`src/game/` 回傳兩組（`HP`、`SP` 一組，四項能力一組）的項目陣列，由畫面分組排版；不用在字串裡塞不可見字元。
+- **練滿但職業沒有奧義**：第 ④ 行寫到 `Max` 為止，一樣用練滿的顏色。
+- **動畫只播一次**：戰報每一格的 key 穩定（現有的 `LogLine.id`），「剛加進來」的標記只在那一格被加進戰報的那一次存在；切分頁、捲動、別的行加進來都不重新掛上標記。
+
+**Supersedes**：取代先前「戰報與結算的文字」裡的單行寫法（`升級！Lv 9（HP+42 SP+8 力量+2 敏捷+1），熟練度 +400`、一次升多級每級一行、沿用 `describeGrowth` 不改）與 Design Source 裡「升級行的綠色待確認」。已完成的任務 1.1 把 `LevelUpEvent` 定成只多一個 `Proficiency`，這裡再多四個欄位，由新任務 5.5 補上。
+
 ### 怪物的 jobExperience 欄位整個拿掉
 
 使用者定。`monsters.json`、`MonsterDefinition`、`MonsterFormula`（後台的預設值公式）、`MonsterRecord`、後台表單、`scripts/import-wog45.py`、測試內容都拿掉。內容檔出現 `jobExperience`（怪物）或 `proficiency`（技能等級）時載入失敗並指出檔案與鍵，避免舊試算表匯回來又帶進去。`tools/content-sheet` 的欄位是從資料推出來的，預期不用改程式，只更新測試資料。
@@ -224,7 +267,7 @@ Claude 定的細節（可改）：
 ### 戰報與結算的文字
 
 - 每場獎勵那一行：`獲得經驗 X、金錢 Y。`（拿掉熟練度）。
-- 升級那一行：沿用現有的 `describeGrowth` 格式（`升級！Lv 9（HP+42 SP+8 力量+2 敏捷+1）`），`proficiency` 大於 0 時在後面加 `，熟練度 +N`；等於 0（練滿）不加。
+- 升級那一格：同一場的升級合成一格，分行寫 `升級！Lv N`（連升寫 `升級！Lv a → b`）、成長（`HP+N SP+N 力量+N 智力+N 敏捷+N 精神+N`，0 不列）、`熟練度 +N`（合計大於 0 才有）、`{職業名}熟練度 Lv x → Lv y`（跨級才有；練滿寫 `Max`，有奧義再接 `，習得奧義「{名稱}」`）。
 - 離線結算：「獲得」只有經驗與金錢；等級與熟練度改由升級彈窗顯示。
 - 升級彈窗：`升級`、`Lv a → b`、`力量 +N`、`智力 +N`、`敏捷 +N`、`精神 +N`、`HP 上限 +N`、`SP 上限 +N`（0 寫 `+0`）；熟練度段 `{職業名}熟練度`、`獲得 +N`、`等級 Lv x → Lv y`（滿級寫 `Max`）、`習得奧義 {名稱}`，這次加 0 時整段不出。
 - 背包：三本留下的心得書是材料，沒有效果列、沒有「使用」；膠囊沒升級的提示是 `使用了 {名稱}：經驗值 +N`，升級時沒有提示。
@@ -240,7 +283,7 @@ Claude 定的細節（可改）：
 
 **Interface / data shape**
 
-- Domain：`LevelUpEvent(AtSeconds, NewLevel, Growth, MaxHealthPointsGrowth, MaxManaPointsGrowth, Proficiency)`；`RewardEvent` 沒有 `JobExperience`；`AdvanceSummary.JobExperience` 改名 `Proficiency`；`JobGain(JobId, Proficiency)`；`JobProficiency(JobId, Proficiency)`；`UseOutcome` 沒有 `SkillPoints`；`ConsumableKind` 沒有 `ProficiencyBook`；新增升級回報（`levelBefore`、`levelAfter`、能力與 HP／SP 上限成長合計、職業 id 與名稱、熟練度、前後的熟練度等級、這次習得的奧義名稱）；`MonsterDefinition` 沒有 `JobExperience`；技能等級定義沒有 `Proficiency`；`MercenaryRun.JobExperience` 改成這次加上的熟練度。
+- Domain：`LevelUpEvent(AtSeconds, NewLevel, Growth, MaxHealthPointsGrowth, MaxManaPointsGrowth, Proficiency, JobName, ProficiencyLevelBefore, ProficiencyLevelAfter, MasterySkillName)`；`RewardEvent` 沒有 `JobExperience`；`AdvanceSummary.JobExperience` 改名 `Proficiency`；`JobGain(JobId, Proficiency)`；`JobProficiency(JobId, Proficiency)`；`UseOutcome` 沒有 `SkillPoints`；`ConsumableKind` 沒有 `ProficiencyBook`；新增升級回報（`levelBefore`、`levelAfter`、能力與 HP／SP 上限成長合計、職業 id 與名稱、熟練度、前後的熟練度等級、這次習得的奧義名稱）；`MonsterDefinition` 沒有 `JobExperience`；技能等級定義沒有 `Proficiency`；`MercenaryRun.JobExperience` 改成這次加上的熟練度。
 - Application：`IJobProficiencyRepository.AddAsync(characterId, jobId, proficiencyDelta)`，沒有 `SpendSkillPointsAsync`；`SkillService.LearnAsync(accountId, skillId)`。
 - API：見上面「API 欄位」表。OpenAPI 兩份文件與兩份 `schema.ts` 用 `dotnet build`、`pnpm generate:api` 重新產生，不手改。
 - 內容：`monsters.json` 每筆沒有 `jobExperience`；`skills.json` 每一級沒有 `proficiency`；`items.json` 沒有 `ProficiencyBook`，三本任務用的心得書是材料，其餘 21 本與它們的掉落移除。
@@ -258,7 +301,7 @@ Claude 定的細節（可改）：
 - `./scripts/check.sh` exit code 0。
 - 全 repo（不含 `docs/`、封存的變更、migration 歷史檔）搜尋不到指「技能點」的 `skillPoints`／`SkillPoints`／`skill_points`／`enoughProficiency`／`NOT_ENOUGH_PROFICIENCY`，也搜不到怪物的 `jobExperience` 與 `ProficiencyBook`。**注意**：`SkillCostKind.SkillPoints`、`ReduceSkillPointsEffect`、補給的 SP 等指的是戰鬥用的 SP，不是技能點，不能動；`BuffKind.JobExperience` 保留。
 - 各 delta spec 的 scenario 都有對應測試。
-- 實機：看著戰報升級時戰報的升級行帶熟練度、出現在「升級」分頁而且不跳彈窗；離線結算關掉後跳升級彈窗；膠囊升級只跳彈窗；技能頁沒有技能點、學技能只扣金幣、留下的三本心得書在材料分頁且不能用。
+- 實機：看著戰報升級時戰報多一格升級（分行、有 icon 與底帶、剛出現時播一次動畫）、出現在「升級」分頁而且不跳彈窗，一場連升多級只有一格；離線結算關掉後跳升級彈窗；膠囊升級只跳彈窗；技能頁沒有技能點、學技能只扣金幣、留下的三本心得書在材料分頁且不能用。
 
 **Scope boundaries**
 
@@ -286,5 +329,6 @@ Claude 定的細節（可改）：
 - **存檔裡的心得書消失**：持有 21 本被移除心得書的角色，背包不再列出（資料庫的列還在）。部署前用 `SELECT item_id, COUNT(*) FROM character_inventory WHERE item_id IN (…) GROUP BY item_id` 看本機與測試站有幾筆，回報數字即可，不用處理。
 - **短暫離開的升級沒有彈窗**：在別的畫面待不到 10 分鐘期間升的級不會通知。→ Claude 的決定，使用者覺得漏掉的話，改成「進冒險頁的結算有升級就開」只要改 `level-up-popup` 一條需求。
 - **被換掉的留存結算**：既有規則是留存的離線結算只留離開最久的一份，被換掉那份的升級回報跟著丟掉。很少發生（要連續用兩次道具、兩次都離開超過 10 分鐘），接受。
-- **升級行的綠色還沒確認**：使用者改色時只動 `theme.css` 的變數。
+- **連續的升級事件當成一場**：如果之後有別的來源讓兩場戰鬥的升級事件連在一起（中間沒有任何事件），會被合成一格。現在每場戰鬥至少有遭遇、攻擊、獎勵事件，不會發生；用測試「兩場各自升級是兩格」釘住。
+- **升級格的動畫靠穩定的 key**：戰報列若被重新掛載（例如 key 改用陣列索引）動畫會重播。→ 任務 8.6 的元件測試釘住「切分頁後沒有重播標記」。
 - **升級回報與既有欄位重複**：`levelUp.proficiency` 與 `summary.proficiency`、`levelAfter − levelBefore` 與 `levelsGained` 是同一件事的兩種寫法。→ 用同一份 Domain 結果算，並寫測試比對。

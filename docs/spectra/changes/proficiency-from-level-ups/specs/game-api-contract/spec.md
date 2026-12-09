@@ -23,7 +23,7 @@ Responses and requests of every game endpoint under `/api/` SHALL use complete w
 | `supplySp` | `supplyManaPoints` |
 | `expPercent` | `experiencePercent` |
 
-The same substitution SHALL apply where an abbreviation is part of a longer name (for example `playerHp` becomes `playerHealthPoints`, `potionHpPercent` becomes `potionHealthPointsPercent`, `spCost` becomes `manaPointsCost`). Level ranges SHALL use `minimum` and `maximum` instead of `min` and `max`. The stat that the content files call `spirit` SHALL be `spirit`, and no response SHALL contain `life`, `vitality`, `charisma` or `faith`. Buff kinds SHALL be `Experience`, `JobExperience`, `Attack`, `Magic`, `Defense` and `MagicDefense`; `Exp` and `JobExp` SHALL NOT appear. No response field SHALL be named `jobExp` or `jobExperience`: a reward event SHALL NOT carry job experience, a `levelUp` event SHALL carry `proficiency` (the proficiency points that level added to the current job after the limit), the advance summary SHALL carry `proficiency`, and each entry of the character's `proficiencies` SHALL carry `jobId` and `proficiency` only. Field names that denote a time (`atSeconds`, `at`, `endsAt`, `expiresAt`) are not abbreviations and SHALL stay as they are.
+The same substitution SHALL apply where an abbreviation is part of a longer name (for example `playerHp` becomes `playerHealthPoints`, `potionHpPercent` becomes `potionHealthPointsPercent`, `spCost` becomes `manaPointsCost`). Level ranges SHALL use `minimum` and `maximum` instead of `min` and `max`. The stat that the content files call `spirit` SHALL be `spirit`, and no response SHALL contain `life`, `vitality`, `charisma` or `faith`. Buff kinds SHALL be `Experience`, `JobExperience`, `Attack`, `Magic`, `Defense` and `MagicDefense`; `Exp` and `JobExp` SHALL NOT appear. No response field SHALL be named `jobExp` or `jobExperience`: a reward event SHALL NOT carry job experience, a `levelUp` event SHALL carry `proficiency` (the proficiency points that level added to the current job after the limit), `jobName` (the current job's name), `proficiencyLevelBefore` and `proficiencyLevelAfter` (that job's proficiency level, 0 to 5, before and after that level) and `masterySkillName` (the name of that job's mastery skill when that level took the job from below proficiency level 5 to 5 and the job has one; otherwise null), all computed in the Domain, the advance summary SHALL carry `proficiency`, and each entry of the character's `proficiencies` SHALL carry `jobId` and `proficiency` only. Field names that denote a time (`atSeconds`, `at`, `endsAt`, `expiresAt`) are not abbreviations and SHALL stay as they are.
 
 #### Scenario: Character stats use complete names
 
@@ -39,7 +39,13 @@ The same substitution SHALL apply where an abbreviation is part of a longer name
 #### Scenario: Level-up events use complete names
 
 - **WHEN** a signed-in client advances an adventure in which the character gained a level
-- **THEN** the `levelUp` event's `growth` object has `strength`, `intelligence`, `agility` and `spirit`, and the event has `maxHealthPointsGrowth`, `maxManaPointsGrowth` and `proficiency`
+- **THEN** the `levelUp` event's `growth` object has `strength`, `intelligence`, `agility` and `spirit`, and the event has `maxHealthPointsGrowth`, `maxManaPointsGrowth`, `proficiency`, `jobName`, `proficiencyLevelBefore`, `proficiencyLevelAfter` and `masterySkillName`
+
+#### Scenario: A level-up event that completes the job
+
+- **GIVEN** a 戰士 whose proficiency is 49,800 (level 4, total 50,000) and whose mastery skill is 不屈
+- **WHEN** an advance reports two `levelUp` events from one battle
+- **THEN** the first has `proficiency` 200, `proficiencyLevelBefore` 4, `proficiencyLevelAfter` 5 and `masterySkillName` 不屈, and the second has `proficiency` 0, `proficiencyLevelBefore` 5, `proficiencyLevelAfter` 5 and `masterySkillName` null; both have `jobName` 戰士
 
 #### Scenario: Battle events use complete names
 
