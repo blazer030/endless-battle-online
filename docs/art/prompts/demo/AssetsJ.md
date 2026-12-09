@@ -324,6 +324,16 @@ A single tall sheet of aged parchment paper seen flat from the front, filling th
 A single tall sheet of aged parchment paper seen flat from the front, filling the full width of the image edge to edge. Its TOP edge is torn and deckled, slightly irregular and a little darker and burnt-brown along the tear; the left, right and bottom edges run straight off the image. The paper is warm cream and light tan with soft mottled stains, faint fibers and subtle grain, evenly lit, calm, low contrast, no writing, no text, no drawings, no folds, no objects. Hand-painted watercolor game texture. Above the torn top edge only: perfectly flat solid magenta #FF00FF background, one single color, no shadow.
 ```
 
+## 升級行 icon・金箭頭＋月桂（現用）
+
+- 素材：`/_blob/ec037dd9e8be66483dad41f5c17ac269`
+- 產圖：grok，2026-12-09，比例 16:9，紀錄 g302
+- 對應方式：raw/lvicons.png 三個一排 --pieces 切開的左（人工）
+
+```text
+Three small separate game icons in a row, evenly spaced, each one clearly isolated. Left to right: (1) a bold golden upward-pointing arrow with a small green laurel sprig wrapped at its base; (2) a five-pointed golden star with a short red ribbon banner under it, no text on the ribbon; (3) a small round green emerald gem set in a gold frame with a tiny gold upward chevron on top. Simple bold shapes readable at 16 pixels, thick ink outline. hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
 ## 分類圖示（12）・武器（現用）
 
 - 素材：`/_blob/d7e4f5836e3161b877ee22b2e1cf4765`

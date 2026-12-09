@@ -322,3 +322,20 @@ A single tall blank sheet of fine cream parchment paper in portrait orientation,
 ```text
 A single tall blank sheet of thick handmade cream paper in portrait orientation, about twice as tall as it is wide, neat edges that are almost straight with only a gentle soft feathered paper-fiber edge, no tears, no jagged cuts, outlined by a fine thin ink line, slightly darker warm tint just along the edges, the paper surface is evenly toned warm cream with only a very faint fine grain, no stains, no blotches, no folds, no curled corners, the sheet is perfectly flat and upright hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
 ```
+
+## 升級行 icon・金星緞帶（備用）
+
+- 素材：`/_blob/0c376e94da0c3de71366dc6f49b2f1e4`
+- 產圖：grok，2026-12-09，比例 16:9，紀錄 g302
+- 對應方式：raw/lvicons.png 三個一排 --pieces 切開的中（人工）
+
+```text
+Three small separate game icons in a row, evenly spaced, each one clearly isolated. Left to right: (1) a bold golden upward-pointing arrow with a small green laurel sprig wrapped at its base; (2) a five-pointed golden star with a short red ribbon banner under it, no text on the ribbon; (3) a small round green emerald gem set in a gold frame with a tiny gold upward chevron on top. Simple bold shapes readable at 16 pixels, thick ink outline. hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 升級行 icon・翡翠徽章（備用）
+
+- 素材：`/_blob/1e8cd3607692cac42aef597fecb625de`
+- 產圖：grok，2026-12-09，比例 16:9，紀錄 g302
+- 對應方式：raw/lvicons.png 三個一排 --pieces 切開的右（人工）
+- 提示詞：同上方 g302
