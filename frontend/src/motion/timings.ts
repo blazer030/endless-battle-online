@@ -1,5 +1,9 @@
 export const PollIntervalMilliseconds = 10_000
 export const RequestTimeoutMilliseconds = 8_000
+// 冒險的請求回 409（別的請求正在寫同一個角色）後多久重送
+export const ConflictRetryMilliseconds = 1_000
+// 冒險的請求失敗（409 以外）後多久重試一次；再失敗才交回輪詢
+export const FailureRetryMilliseconds = 2_000
 export const RestAfterBatchSeconds = 1
 // 角色頁密藥剩餘分鐘的重算間隔
 export const BuffTickMilliseconds = 30_000

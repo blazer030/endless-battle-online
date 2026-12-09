@@ -5,7 +5,12 @@ import type { ApiClient } from "../api/client"
 import { BattlePlayback } from "../game/battlePlayback"
 import { AdventureOfflineVo, type AdvanceVo, type BattleEvent } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
-import { PollIntervalMilliseconds, RequestTimeoutMilliseconds } from "../motion/timings"
+import {
+  ConflictRetryMilliseconds,
+  FailureRetryMilliseconds,
+  PollIntervalMilliseconds,
+  RequestTimeoutMilliseconds,
+} from "../motion/timings"
 import { makeCharacter, makeSummary } from "../test/fixtures"
 import { useAdventureLoop } from "./useAdventureLoop"
 
@@ -435,6 +440,49 @@ test("leaves an advance with nothing to fight to the polling interval", async ()
   expect(advance).toHaveBeenCalledTimes(1)
   await advanceTime(200)
   expect(advance).toHaveBeenCalledTimes(2)
+})
+
+// 規格 A conflict is retried after a second：時間線走完送出的 advance 回 409，不顯示錯誤，1 秒後再送一次
+test("retries an advance answered with a conflict after a second", async () => {
+  const advance = vi.fn().mockRejectedValueOnce(new ApiError(409)).mockResolvedValue(emptyResponse)
+  const { result } = renderLoop(
+    createFakeApi(advance, vi.fn().mockResolvedValue(fightThenInterval)),
+  )
+  await advanceTime(6_100)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  await advanceTime(ConflictRetryMilliseconds - 200)
+  expect(advance).toHaveBeenCalledTimes(1)
+  await advanceTime(300)
+  expect(advance).toHaveBeenCalledTimes(2)
+  expect(result.current.error).toBeNull()
+})
+
+// 規格 A failed advance is retried once after two seconds：顯示連線不穩、2 秒後重試一次；那次也失敗就交回輪詢
+test("retries a failed advance once after two seconds, then leaves it to polling", async () => {
+  const advance = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValue(emptyResponse)
+  const { result } = renderLoop(
+    createFakeApi(advance, vi.fn().mockResolvedValue(fightThenInterval)),
+  )
+  await advanceTime(6_100)
+  expect(advance).toHaveBeenCalledTimes(1)
+  expect(result.current.error).toBe("連線不穩，稍後自動重試")
+
+  await advanceTime(FailureRetryMilliseconds - 200)
+  expect(advance).toHaveBeenCalledTimes(1)
+  await advanceTime(300)
+  expect(advance).toHaveBeenCalledTimes(2)
+
+  // 重試從第 8 秒左右送出：之後只等輪詢（從那次送出起算 10 秒）
+  await advanceTime(PollIntervalMilliseconds - 600)
+  expect(advance).toHaveBeenCalledTimes(2)
+  await advanceTime(500)
+  expect(advance).toHaveBeenCalledTimes(3)
+  expect(result.current.error).toBeNull()
 })
 
 // 同一段等待只送一次：回應沒有新事件時交回輪詢，不每一幀重送

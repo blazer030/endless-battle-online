@@ -3,7 +3,11 @@ import { ApiError } from "../api/client"
 import type { ApiClient } from "../api/client"
 import type { BattlePlayback, PlaybackItem } from "../game/battlePlayback"
 import type { AdvanceVo, AdventureOfflineVo } from "../game/battleEvents"
-import { PollIntervalMilliseconds } from "../motion/timings"
+import {
+  ConflictRetryMilliseconds,
+  FailureRetryMilliseconds,
+  PollIntervalMilliseconds,
+} from "../motion/timings"
 
 const RetryMessage = "連線不穩，稍後自動重試"
 
@@ -95,9 +99,32 @@ export const useAdventureLoop = ({
   }, [])
 
   useEffect(() => {
-    // 輪詢失敗只顯示連線不穩，下一輪再試
+    // 409（別的請求正在寫同一個角色）1 秒後重送；其他失敗顯示連線不穩、2 秒後重試一次，
+    // 那次也失敗就交回輪詢，成功過才再給一次重試
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let failureRetried = false
+    const retryLater = (milliseconds: number) => {
+      retryTimer = setTimeout(() => {
+        retryTimer = null
+        if (document.visibilityState !== "hidden") poll()
+      }, milliseconds)
+    }
     const poll = () => {
-      send().catch(() => {})
+      if (retryTimer !== null) clearTimeout(retryTimer)
+      retryTimer = null
+      send().then(
+        () => {
+          failureRetried = false
+        },
+        (reason: unknown) => {
+          if (isConflict(reason)) {
+            retryLater(ConflictRetryMilliseconds)
+          } else if (!failureRetried) {
+            failureRetried = true
+            retryLater(FailureRetryMilliseconds)
+          }
+        },
+      )
     }
 
     // 分頁在背景時 animation frame 暫停，回來後第一幀會一次交出所有到期項目
@@ -146,6 +173,7 @@ export const useAdventureLoop = ({
     return () => {
       restartPolling.current = () => {}
       if (pollTimer !== null) clearTimeout(pollTimer)
+      if (retryTimer !== null) clearTimeout(retryTimer)
       cancelAnimationFrame(frame)
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
