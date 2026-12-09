@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react"
-import { logLinesForTab, type LogLine, type LogTab } from "../../game/battleLog"
+import { logLinesForTab, type LevelUpRows, type LogLine, type LogTab } from "../../game/battleLog"
 import { LogSkeletonPulseMilliseconds } from "../../motion/timings"
 import "./AdventureLog.css"
 
@@ -9,12 +9,40 @@ const tabs: { id: LogTab; label: string }[] = [
   { id: "all", label: "全部" },
   { id: "drop", label: "掉落" },
   { id: "trigger", label: "觸發" },
+  { id: "level", label: "升級" },
 ]
+
+// 升級那一筆：每一行各自成行；成長的兩組（HP／SP、四項能力）放在同一行，只在組間換行
+const LevelUpEntry = ({ level }: { level: LevelUpRows }) => (
+  <>
+    <span className="adventure-log__level-title">{level.level}</span>
+    {level.growth.length > 0 && (
+      <span className="adventure-log__level-growth">
+        {level.growth.map((group, index) => (
+          <span key={index} className="adventure-log__level-group">
+            {index > 0 && " "}
+            {group.join(" ")}
+          </span>
+        ))}
+      </span>
+    )}
+    {level.proficiency !== null && (
+      <span className="adventure-log__level-proficiency">{level.proficiency}</span>
+    )}
+    {level.proficiencyLevel !== null && (
+      <span
+        className={`adventure-log__level-title${level.mastered ? " adventure-log__level-title--mastered" : ""}`}
+      >
+        {level.proficiencyLevel}
+      </span>
+    )}
+  </>
+)
 
 // 讀取中三條骨架行，寬度照稿（第一條填滿）
 const skeletonWidths = ["auto", "70%", "84%"]
 
-// 戰報：三個分頁，新的在上，在區內捲動
+// 戰報：四個分頁，新的在上，在區內捲動
 export const AdventureLog = ({ lines, loaded }: Props) => {
   const [tab, setTab] = useState<LogTab>("all")
   return (
@@ -43,7 +71,7 @@ export const AdventureLog = ({ lines, loaded }: Props) => {
           .toReversed()
           .map((line) => (
             <li key={line.id} className={`adventure-log__line--${line.kind}`}>
-              {line.text}
+              {line.kind === "level" ? <LevelUpEntry level={line.level} /> : line.text}
             </li>
           ))}
         {!loaded &&

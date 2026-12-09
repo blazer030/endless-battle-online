@@ -16,14 +16,27 @@ import type {
 import { strikeCritical, strikeHit, strikeKind } from "./battleEvents"
 
 export type LogLineKind = "normal" | "muted" | "drop" | "trigger"
-export type LogLine = { id: number; text: string; kind: LogLineKind }
-export type LogEntry = Omit<LogLine, "id">
+
+// 同一場戰鬥的升級合成一筆，固定分行：等級、成長（HP／SP 一組、四項能力一組，沒有成長時沒有）、
+// 熟練度（合計大於 0 才有）、熟練度等級（跨級才有）；mastered 是這筆把職業練滿
+export type LevelUpRows = {
+  readonly level: string
+  readonly growth: readonly (readonly string[])[]
+  readonly proficiency: string | null
+  readonly proficiencyLevel: string | null
+  readonly mastered: boolean
+}
+
+export type LogEntry =
+  | { readonly kind: LogLineKind; readonly text: string }
+  | { readonly kind: "level"; readonly level: LevelUpRows }
+export type LogLine = LogEntry & { readonly id: number }
 
 export const MaxLogLines = 200
 
-export type LogTab = "all" | "drop" | "trigger"
+export type LogTab = "all" | "drop" | "trigger" | "level"
 
-// 「掉落」只列 drop、「觸發」只列 trigger，順序不變
+// 「掉落」只列 drop、「觸發」只列 trigger、「升級」只列升級，順序不變
 export const logLinesForTab = (lines: readonly LogLine[], tab: LogTab): readonly LogLine[] =>
   tab === "all" ? lines : lines.filter((line) => line.kind === tab)
 
@@ -211,16 +224,56 @@ export const describeMercenaryReport = (report: MercenaryReport): LogEntry[] => 
   return lines
 }
 
-// HP、SP 上限的成長排在能力前面；成長 0 的不列
-const describeGrowth = (event: LevelUpEvent) =>
+const sumOf = (events: readonly LevelUpEvent[], value: (event: LevelUpEvent) => number) =>
+  events.reduce((total, event) => total + value(event), 0)
+
+// HP、SP 上限一組、四項能力一組；成長 0 的不列，整組都是 0 時那組不出
+const describeGrowth = (events: readonly LevelUpEvent[]) =>
   [
-    { label: "HP", value: event.maxHealthPointsGrowth },
-    { label: "SP", value: event.maxManaPointsGrowth },
-    ...baseStatLabels.map(({ key, label }) => ({ label, value: event.growth[key] })),
+    [
+      { label: "HP", value: sumOf(events, (event) => event.maxHealthPointsGrowth) },
+      { label: "SP", value: sumOf(events, (event) => event.maxManaPointsGrowth) },
+    ],
+    baseStatLabels.map(({ key, label }) => ({
+      label,
+      value: sumOf(events, (event) => event.growth[key]),
+    })),
   ]
-    .filter(({ value }) => value !== 0)
-    .map(({ label, value }) => `${label}+${formatNumber(value)}`)
-    .join(" ")
+    .map((group) =>
+      group
+        .filter(({ value }) => value !== 0)
+        .map(({ label, value }) => `${label}+${formatNumber(value)}`),
+    )
+    .filter((group) => group.length > 0)
+
+const MaxProficiencyLevel = 5
+
+const proficiencyLevelText = (level: number) =>
+  level >= MaxProficiencyLevel ? "Max" : `Lv ${level}`
+
+// events 是同一場戰鬥連續的升級事件（至少一個）
+export const levelUpRows = (events: readonly LevelUpEvent[]): LevelUpRows => {
+  const first = events[0]
+  const last = events[events.length - 1]
+  const proficiency = sumOf(events, (event) => event.proficiency)
+  const levelBefore = first.proficiencyLevelBefore
+  const levelAfter = last.proficiencyLevelAfter
+  const masterySkillName = events.find((event) => event.masterySkillName !== null)?.masterySkillName
+  const mastered = levelBefore < MaxProficiencyLevel && levelAfter >= MaxProficiencyLevel
+  return {
+    level:
+      events.length === 1
+        ? `升級！Lv ${last.newLevel}`
+        : `升級！Lv ${first.newLevel - 1} → ${last.newLevel}`,
+    growth: describeGrowth(events),
+    proficiency: proficiency > 0 ? `熟練度 +${formatNumber(proficiency)}` : null,
+    proficiencyLevel:
+      levelAfter > levelBefore
+        ? `${first.jobName}熟練度 Lv ${levelBefore} → ${proficiencyLevelText(levelAfter)}${masterySkillName === undefined ? "" : `，習得奧義「${masterySkillName}」`}`
+        : null,
+    mastered,
+  }
+}
 
 // currentMonsterName 是目前對戰的怪物（沒有對戰時為 null）；playerName 只用於 WOG 原文帶角色名的句子（逃跑）
 export const describePlaybackItem = (
@@ -287,11 +340,8 @@ export const describePlaybackItem = (
           kind: "normal",
         },
       ]
-    case "levelUp": {
-      const growth = describeGrowth(event)
-      const level = `升級！Lv ${event.newLevel}`
-      return [{ text: growth === "" ? level : `${level}（${growth}）`, kind: "trigger" }]
-    }
+    case "levelUp":
+      return [{ kind: "level", level: levelUpRows([event]) }]
     case "rest": {
       const lines: LogEntry[] = [{ text: "你在旅館休息，恢復了體力。", kind: "muted" }]
       if (event.experiencePenalty) lines.push({ text: "付不起住宿費，經驗減少了。", kind: "muted" })
