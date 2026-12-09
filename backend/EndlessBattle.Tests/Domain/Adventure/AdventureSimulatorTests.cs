@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
@@ -1459,6 +1460,114 @@ public class AdventureSimulatorTests
         Assert.Single(run.Events.OfType<NpcEncounterEvent>());
         Assert.Equal(new IntervalEvent(0, BattleTiming.FightIntervalSeconds), run.Events[^1]);
         Assert.Equal(0, run.Summary.Fights);
+    }
+
+    // 兩段接起來：先結算 600 秒沒在看的時間，第 700 秒再開一次遭遇；同一個擲骰來源，等於分兩次各自算（第二段從第一段的結果開始）再相加
+    private static readonly MonsterDefinition Wolf = Monster("wolf", level: 3, hp: 150, at: 40) with { Drops = [new("ore", 2)] };
+
+    private static ActiveMission WolfHunt() => TrackedMissions.Single("wolf-hunt", "獵狼", "wolf", Required: 500, Progress: 0, AcceptedAt: From, ExpiresAt: null);
+
+    private static AdventureRun SettleThenEncounter(
+        Character character, IRandomSource random, SupplyState? supply, AdventureCompanions? companions, DateTimeOffset idleUntil, DateTimeOffset openAt) =>
+        AdventureSimulator.Settle(
+            character, CostedWarrior, [], [Wolf], ItemOf, [], settledAt: From, idleFrom: From, idleUntil, openAt, random,
+            proficiency: 100, masterySkillName: null, Armor, supply, [WolfHunt()], companions);
+
+    private static (AdventureRun Idle, AdventureRun Opened) Separately(
+        Character character, IRandomSource random, SupplyState? supply, AdventureCompanions? companions, DateTimeOffset idleUntil, DateTimeOffset openAt)
+    {
+        var idle = AdventureSimulator.Run(
+            character, CostedWarrior, [], Place, [Wolf], ItemOf, [], From, idleUntil, random, proficiency: 100, masterySkillName: null, Armor, supply, [WolfHunt()], companions,
+            waitMultiplier: BattleTiming.IdleWaitMultiplier, reportEvents: false);
+        var remaining = idle.SupplyRemaining;
+        var opened = AdventureSimulator.Encounter(
+            idle.Character, CostedWarrior, [], [Wolf], ItemOf, [], openAt, random, proficiency: 100 + idle.Summary.Proficiency, masterySkillName: null, Armor,
+            supply is null ? null : supply with { Quantity = remaining!.Value },
+            idle.Missions,
+            companions is null ? null : companions with
+            {
+                PetCount = companions.PetCount + idle.Captured.Count,
+                Capture = companions.Capture is null ? null : companions.Capture with { Quantity = remaining!.Value },
+            });
+        return (idle, opened);
+    }
+
+    private static AdvanceSummary Sum(AdvanceSummary first, AdvanceSummary second) => new(
+        first.Fights + second.Fights, first.Wins + second.Wins, first.Losses + second.Losses, first.Timeouts + second.Timeouts,
+        first.Experience + second.Experience, first.Money + second.Money, first.Proficiency + second.Proficiency, first.LevelsGained + second.LevelsGained,
+        first.SkillsCast + second.SkillsCast, first.Drops + second.Drops, first.PotionsUsed + second.PotionsUsed, first.MissionKills + second.MissionKills,
+        first.PetsCaptured + second.PetsCaptured, first.Escapes + second.Escapes, first.Rests + second.Rests, first.RestCost + second.RestCost,
+        first.RestPenalties + second.RestPenalties);
+
+    private static void AssertJoined(AdventureRun joined, AdventureRun idle, AdventureRun opened)
+    {
+        Assert.Equal(Sum(idle.Summary, opened.Summary), joined.Summary);
+        Assert.Equal(opened.Character, joined.Character);
+        Assert.Equal([.. idle.DroppedItemIds, .. opened.DroppedItemIds], joined.DroppedItemIds);
+        Assert.Equal([.. idle.LevelUps, .. opened.LevelUps], joined.LevelUps);
+        Assert.Equal([.. idle.Captured, .. opened.Captured], joined.Captured);
+        TrackedMissions.AssertSame(opened.Missions, joined.Missions);
+        Assert.Equal(opened.SupplyRemaining, joined.SupplyRemaining);
+        Assert.Equal([new JobGain("warrior", idle.Summary.Proficiency + opened.Summary.Proficiency)], joined.JobGains);
+        Assert.True(idle.Summary.Proficiency > 0);
+        // 事件裡有清單欄位，紀錄的相等只比參照：照實際型別序列化後比對
+        static IEnumerable<string> Serialized(AdventureRun run) => run.Events.Select(battleEvent => JsonSerializer.Serialize(battleEvent, battleEvent.GetType()));
+        Assert.Equal(Serialized(opened), Serialized(joined));
+        Assert.Equal(opened.ClosingWait, joined.ClosingWait);
+        Assert.Equal(From.AddSeconds(700) + TimeSpan.FromSeconds(opened.WatchedReadySeconds!.Value), joined.ReadyAt);
+        Assert.False(joined.EventsCoverAll);
+    }
+
+    [Fact]
+    public void Settle_joins_the_idle_time_and_the_opened_encounter()
+    {
+        var hero = Hero() with { Experience = 900, NextLevelExperience = 1000 };
+        var supply = new SupplyState("tonic", "補給", HealthPoints: 40, ManaPoints: 0, Quantity: 30) { HealthPointsPercent = 60 };
+        var (idleUntil, openAt) = (From.AddSeconds(600), From.AddSeconds(700));
+
+        var joined = SettleThenEncounter(hero, new SeededRandom(11), supply, companions: null, idleUntil, openAt);
+        var (idle, opened) = Separately(hero, new SeededRandom(11), supply, companions: null, idleUntil, openAt);
+
+        Assert.True(idle.Summary.Fights > 10);
+        Assert.True(idle.Summary.LevelsGained > 0 && idle.DroppedItemIds.Count > 0 && idle.Summary.MissionKills > 0 && idle.Summary.PotionsUsed > 0);
+        Assert.Equal(1, opened.Summary.Fights);
+        Assert.Equal(0, Assert.IsType<EncounterEvent>(joined.Events[0]).AtSeconds);
+        AssertJoined(joined, idle, opened);
+    }
+
+    // 開不開遭遇：沒在看的時間結算到東西時看它最後一段等待＋基本秒數，沒有時看 settledAt；早一點都不開
+    [Fact]
+    public void Settle_opens_nothing_before_the_wait_is_over()
+    {
+        AdventureRun SettleAt(DateTimeOffset settledAt, DateTimeOffset idleUntil, DateTimeOffset openAt) => AdventureSimulator.Settle(
+            Hero(), Warrior, [], [Dummy], ItemOf, [], settledAt, idleFrom: From, idleUntil, openAt, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null);
+
+        var idleOnly = SettleAt(From, From.AddSeconds(60), From.AddSeconds(600));
+        var readyAt = AdventureSimulator.Run(
+            Hero(), Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(60), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
+            waitMultiplier: BattleTiming.IdleWaitMultiplier, reportEvents: false).ReadyAt!.Value;
+        var early = SettleAt(From, From.AddSeconds(60), readyAt.AddSeconds(-0.1));
+        var onTime = SettleAt(From, From.AddSeconds(60), readyAt);
+
+        Assert.Single(idleOnly.Events.OfType<EncounterEvent>());
+        Assert.Empty(early.Events);
+        Assert.Single(onTime.Events.OfType<EncounterEvent>());
+        Assert.Empty(SettleAt(From.AddSeconds(5), idleUntil: From, From.AddSeconds(4.9)).Events);
+        Assert.Single(SettleAt(From.AddSeconds(5), idleUntil: From, From.AddSeconds(5)).Events.OfType<EncounterEvent>());
+        Assert.Null(SettleAt(From, idleUntil: From, openAt: From.AddSeconds(-1)).ClosingWait);
+    }
+
+    [Fact]
+    public void Settle_joins_captures_across_the_two_parts()
+    {
+        var companions = new AdventureCompanions(CarriedPet: null, PetCount: 3, Net(40));
+        var (idleUntil, openAt) = (From.AddSeconds(600), From.AddSeconds(700));
+
+        var joined = SettleThenEncounter(Hero(), new SeededRandom(5), supply: null, companions, idleUntil, openAt);
+        var (idle, opened) = Separately(Hero(), new SeededRandom(5), supply: null, companions, idleUntil, openAt);
+
+        Assert.True(idle.Summary.PetsCaptured > 0 || idle.SupplyRemaining < 40);
+        AssertJoined(joined, idle, opened);
     }
 
     // 每場第一下就打倒 dummy：1 秒開場延遲、出手 1.0、打完 1.5，再隔 5 秒 → 下一個遭遇在 6.5

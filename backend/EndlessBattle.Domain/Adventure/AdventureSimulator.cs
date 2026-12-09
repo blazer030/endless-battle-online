@@ -80,6 +80,47 @@ public static class AdventureSimulator
         return simulation.Result();
     }
 
+    // 一次結算：先結算沒在看的時間（idleFrom 到 idleUntil，等待乘 IdleWaitMultiplier、不輸出事件），
+    // 再在 openAt 開一次遭遇（看著的節奏、輸出事件）——只在 openAt 不早於看著時最早能開打的時刻：
+    // 沒在看的時間有結算到東西時是它最後一段等待開始＋基本秒數，否則是 settledAt。兩段接在同一份狀態上
+    public static AdventureRun Settle(
+        Character character,
+        JobDefinition job,
+        IReadOnlyList<JobBonus> levelBonuses,
+        IReadOnlyList<MonsterDefinition> placeMonsters,
+        Func<string, ItemDefinition> items,
+        IReadOnlyList<EquippedSkill> skills,
+        DateTimeOffset settledAt,
+        DateTimeOffset idleFrom,
+        DateTimeOffset idleUntil,
+        DateTimeOffset? openAt,
+        IRandomSource random,
+        long proficiency,
+        string? masterySkillName,
+        EquipmentBonus? equipment = null,
+        SupplyState? supply = null,
+        IReadOnlyList<ActiveMission>? missions = null,
+        AdventureCompanions? companions = null,
+        IReadOnlyList<CharacterBuff>? buffs = null,
+        IReadOnlyList<CharacterBuff>? lodgings = null)
+    {
+        var simulation = new Simulation(
+            character, job, levelBonuses, placeMonsters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+        var idleSeconds = (idleUntil - idleFrom).TotalSeconds;
+        while (simulation.Cursor < idleSeconds)
+        {
+            simulation.Round(keepEvents: false, BattleTiming.IdleWaitMultiplier);
+        }
+
+        if (openAt is { } at && at >= (simulation.ReadyAt ?? settledAt))
+        {
+            simulation.StartAt(at);
+            simulation.Round(keepEvents: true, waitMultiplier: 1);
+        }
+
+        return simulation.Result();
+    }
+
     // 一次推進的狀態；一輪是開打前的住宿、NPC 遭遇，或一場戰鬥加收尾的住宿或間隔
     private sealed class Simulation
     {
@@ -88,7 +129,6 @@ public static class AdventureSimulator
         private readonly IReadOnlyList<MonsterDefinition> placeMonsters;
         private readonly Func<string, ItemDefinition> items;
         private readonly IReadOnlyList<EquippedSkill> skills;
-        private readonly DateTimeOffset from;
         private readonly IRandomSource random;
         private readonly string? masterySkillName;
         private readonly IReadOnlyList<CharacterBuff> buffs;
@@ -136,7 +176,7 @@ public static class AdventureSimulator
             this.placeMonsters = placeMonsters;
             this.items = items;
             this.skills = skills;
-            this.from = from;
+            origin = from;
             this.random = random;
             this.proficiency = proficiency;
             startingProficiency = proficiency;
@@ -155,7 +195,24 @@ public static class AdventureSimulator
             usesSkillPoints = skills.Any(skill => skill.Skill.Type == SkillType.Active && skill.Slot != SkillLoadout.WeaponSlot);
         }
 
+        // 秒數的起點；開遭遇時移到開遭遇的時刻，事件從那裡的第 0 秒起算
+        private DateTimeOffset origin;
+
         public double Cursor { get; private set; }
+
+        // 看著時最早能開下一場的時刻：最後一段等待開始＋基本秒數；還沒有等待時 null
+        public DateTimeOffset? ReadyAt => closingWait switch
+        {
+            IntervalEvent interval => origin.AddSeconds(interval.AtSeconds + interval.WaitSeconds),
+            RestEvent rest => origin.AddSeconds(rest.AtSeconds + rest.WaitSeconds),
+            _ => null,
+        };
+
+        public void StartAt(DateTimeOffset at)
+        {
+            origin = at;
+            Cursor = 0;
+        }
 
         private bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state, job, levelBonuses, bonus), usesSkillPoints);
 
@@ -187,7 +244,7 @@ public static class AdventureSimulator
             }
 
             // 任務怪只在其任務尚未達成且未過期時出現；任務邏輯不擲骰，沒有任務怪時擲骰序列不變
-            var fightStartsAt = from.AddSeconds(Cursor);
+            var fightStartsAt = origin.AddSeconds(Cursor);
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightStartsAt);
             var definition = MonsterPool.Pick(placeMonsters, character.PlaceId, character.SubPlace, random, spawnable);
 
@@ -294,7 +351,7 @@ public static class AdventureSimulator
                 // 捕捉在掉落之後、任務與升級之前；攜帶寵物時不捕捉。這次捕到的也算進寵物上限
                 if (outcome.Winner == CombatSide.Player && carriedPet is null && capture is { Quantity: > 0 })
                 {
-                    var roll = PetCapture.Roll(capture, definition, petCount + captured.Count, from.AddSeconds(fightEnd), random);
+                    var roll = PetCapture.Roll(capture, definition, petCount + captured.Count, origin.AddSeconds(fightEnd), random);
                     capture = roll.Capture;
                     if (roll.Captured is not null)
                     {
@@ -311,7 +368,7 @@ public static class AdventureSimulator
                 // 只有勝場計入任務；擊殺時刻以打完的時間判斷每日任務是否過期
                 if (outcome.Winner == CombatSide.Player)
                 {
-                    var kill = KillCounter.Apply(missions, definition.Id, from.AddSeconds(fightEnd));
+                    var kill = KillCounter.Apply(missions, definition.Id, origin.AddSeconds(fightEnd));
                     missions = kill.Missions;
                     missionKills += kill.Advanced.Count;
                     if (keepEvents)
@@ -363,6 +420,7 @@ public static class AdventureSimulator
             return new AdventureRun(
                 events, summary, character, jobGains, Cursor, eventsCoverAll, droppedItemIds, supply?.Quantity ?? capture?.Quantity, missions, captured)
             {
+                Origin = origin,
                 ClosingWait = closingWait,
                 LevelUps = levelUps,
             };

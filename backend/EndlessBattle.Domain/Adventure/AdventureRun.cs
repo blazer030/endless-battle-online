@@ -41,7 +41,13 @@ public sealed record AdventureRun(
     // 整段結算最後的間隔或住宿（沒有輸出事件的也算）；沒有可用時間時為 null
     public BattleEvent? ClosingWait { get; init; }
 
-    // 看著時最早能開下一場的時刻（從 from 起算）：最後一段等待開始＋基本秒數；沒有等待時 null
+    // 秒數的起點：最後一段結算開始的時刻（開了遭遇時是開遭遇的時刻）
+    public DateTimeOffset Origin { get; init; }
+
+    // 看著時最早能開下一場的時刻；沒有等待時 null
+    public DateTimeOffset? ReadyAt => WatchedReadySeconds is { } seconds ? Origin.AddSeconds(seconds) : null;
+
+    // 看著時最早能開下一場的時刻（從 Origin 起算）：最後一段等待開始＋基本秒數；沒有等待時 null
     public double? WatchedReadySeconds => ClosingWait switch
     {
         IntervalEvent interval => interval.AtSeconds + interval.WaitSeconds,
