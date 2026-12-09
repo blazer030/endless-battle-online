@@ -93,7 +93,10 @@ describe("AdventureLog", () => {
     expect(items).toHaveLength(2)
     // 每一行是一個直接子元素；成長的兩組在同一行
     expect(
-      Array.from(items[0].querySelectorAll(":scope > span"), (row) => row.textContent),
+      Array.from(
+        items[0].querySelectorAll(".adventure-log__level-rows > span"),
+        (row) => row.textContent,
+      ),
     ).toEqual(["升級！Lv 9", "HP+44 SP+8 力量+2", "熟練度 +400"])
     expect(items[1]).toHaveTextContent("升級！Lv 8")
 

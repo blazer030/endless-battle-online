@@ -585,6 +585,11 @@
   --adventure-log-muted: #9a8462;
   --adventure-log-drop: #7a5208;
   --adventure-log-trigger: #9a2a1e;
+  /* 升級格：等級與熟練度等級行、練滿行（升級彈窗的「習得奧義」同色）、底帶、icon 陰影 */
+  --adventure-log-level: #2f6a4a;
+  --adventure-log-level-mastery: #8a5a00;
+  --adventure-log-level-band-rgb: 242 193 78;
+  --adventure-log-level-icon-shadow-rgb: 60 35 10;
   /* 地圖：木桌、世界地圖、圖釘（推薦／太難／太簡單／禁區）、地點面板 */
   --adventure-map-table: #6a4a2e;
   --adventure-map-vignette-rgb: 40 24 10;

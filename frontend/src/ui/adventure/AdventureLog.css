@@ -114,6 +114,94 @@
   font-weight: 700;
 }
 
+/* 升級格：同一場一格，一個底帶、一個 icon；文字一欄，2～4 行（成長行換行時 5 行） */
+.adventure-log__line--level {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0 -6px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+      90deg,
+      rgb(var(--adventure-log-level-band-rgb) / 0.34),
+      rgb(var(--adventure-log-level-band-rgb) / 0) 90%
+    )
+    no-repeat 0 0 / 100% 100%;
+}
+
+.adventure-log__level-icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  /* 跟第一行的字對齊 */
+  margin-top: 0.5px;
+  filter: drop-shadow(0 1px 1px rgb(var(--adventure-log-level-icon-shadow-rgb) / 0.35));
+}
+
+.adventure-log__level-rows {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.adventure-log__level-title {
+  color: var(--adventure-log-level);
+  font-weight: 700;
+}
+
+.adventure-log__level-title--mastered {
+  color: var(--adventure-log-level-mastery);
+}
+
+/* 成長：HP／SP 一組、四項能力一組；放不下只在兩組之間換行 */
+.adventure-log__level-growth {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 7px;
+  color: var(--umber-mid);
+}
+
+.adventure-log__level-group {
+  white-space: nowrap;
+  word-spacing: 4px;
+}
+
+.adventure-log__level-proficiency {
+  color: var(--umber-mid);
+}
+
+/* 剛加進來的那一格播一次：底帶由左展開、icon 彈出 */
+.adventure-log__line--level[data-fresh="true"] {
+  animation: adventure-log-level-band var(--adventure-log-level-band-duration) ease-out;
+}
+
+.adventure-log__line--level[data-fresh="true"] .adventure-log__level-icon {
+  animation: adventure-log-level-icon var(--adventure-log-level-icon-duration)
+    cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-log__line--level[data-fresh="true"],
+  .adventure-log__line--level[data-fresh="true"] .adventure-log__level-icon {
+    animation: none;
+  }
+}
+
+@keyframes adventure-log-level-band {
+  from {
+    background-size: 0 100%;
+  }
+}
+
+@keyframes adventure-log-level-icon {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
 .adventure-log__skeleton {
   display: flex;
   gap: 8px;

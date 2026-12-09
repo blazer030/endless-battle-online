@@ -1,6 +1,11 @@
 import { useState, type CSSProperties } from "react"
 import { logLinesForTab, type LevelUpRows, type LogLine, type LogTab } from "../../game/battleLog"
-import { LogSkeletonPulseMilliseconds } from "../../motion/timings"
+import {
+  LevelLineBandMilliseconds,
+  LevelLineIconPopMilliseconds,
+  LogSkeletonPulseMilliseconds,
+} from "../../motion/timings"
+import levelUpIcon from "../../assets/adventure/log-level-up.webp"
 import "./AdventureLog.css"
 
 type Props = { lines: readonly LogLine[]; loaded: boolean }
@@ -15,28 +20,30 @@ const tabs: { id: LogTab; label: string }[] = [
 // 升級那一筆：每一行各自成行；成長的兩組（HP／SP、四項能力）放在同一行，只在組間換行
 const LevelUpEntry = ({ level }: { level: LevelUpRows }) => (
   <>
-    <i className="adventure-log__level-icon" aria-hidden="true" />
-    <span className="adventure-log__level-title">{level.level}</span>
-    {level.growth.length > 0 && (
-      <span className="adventure-log__level-growth">
-        {level.growth.map((group, index) => (
-          <span key={index} className="adventure-log__level-group">
-            {index > 0 && " "}
-            {group.join(" ")}
-          </span>
-        ))}
-      </span>
-    )}
-    {level.proficiency !== null && (
-      <span className="adventure-log__level-proficiency">{level.proficiency}</span>
-    )}
-    {level.proficiencyLevel !== null && (
-      <span
-        className={`adventure-log__level-title${level.mastered ? " adventure-log__level-title--mastered" : ""}`}
-      >
-        {level.proficiencyLevel}
-      </span>
-    )}
+    <img className="adventure-log__level-icon" src={levelUpIcon} alt="" />
+    <span className="adventure-log__level-rows">
+      <span className="adventure-log__level-title">{level.level}</span>
+      {level.growth.length > 0 && (
+        <span className="adventure-log__level-growth">
+          {level.growth.map((group, index) => (
+            <span key={index} className="adventure-log__level-group">
+              {index > 0 && " "}
+              {group.join(" ")}
+            </span>
+          ))}
+        </span>
+      )}
+      {level.proficiency !== null && (
+        <span className="adventure-log__level-proficiency">{level.proficiency}</span>
+      )}
+      {level.proficiencyLevel !== null && (
+        <span
+          className={`adventure-log__level-title${level.mastered ? " adventure-log__level-title--mastered" : ""}`}
+        >
+          {level.proficiencyLevel}
+        </span>
+      )}
+    </span>
   </>
 )
 
@@ -55,7 +62,11 @@ export const AdventureLog = ({ lines, loaded }: Props) => {
       className="adventure-log"
       aria-label="戰報"
       style={
-        { "--adventure-log-pulse-duration": `${LogSkeletonPulseMilliseconds}ms` } as CSSProperties
+        {
+          "--adventure-log-pulse-duration": `${LogSkeletonPulseMilliseconds}ms`,
+          "--adventure-log-level-band-duration": `${LevelLineBandMilliseconds}ms`,
+          "--adventure-log-level-icon-duration": `${LevelLineIconPopMilliseconds}ms`,
+        } as CSSProperties
       }
     >
       <div className="adventure-log__tabs">

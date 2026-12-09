@@ -1,0 +1,110 @@
+/* 升級彈窗：冒險、背包、任務共用；證書紙同離開期間 */
+.popup.level-up-popup {
+  padding: 2px 14px 10px;
+}
+
+.level-up-popup__title {
+  margin: 0;
+  padding-bottom: 8px;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: var(--adventure-offline-ink);
+  border-bottom: 1px dashed rgb(var(--adventure-offline-rule-rgb) / 0.35);
+}
+
+.level-up-popup__level {
+  margin: 10px 0 6px;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--adventure-offline-ink);
+}
+
+.level-up-popup__level b {
+  font-family: var(--font-number);
+  font-size: 20px;
+  color: var(--adventure-level-glow-text);
+  text-shadow: 0 0 6px rgb(var(--adventure-level-up-glow-rgb) / 0.6);
+}
+
+/* 兩欄三列，格子位置固定 */
+.level-up-popup__cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  text-align: left;
+}
+
+.level-up-popup__cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 3px 0 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--adventure-offline-fights);
+  border-bottom: 1px dashed rgb(var(--adventure-offline-rule-rgb) / 0.35);
+}
+
+.level-up-popup__cell b {
+  font-family: var(--font-number);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--adventure-offline-gain);
+}
+
+.level-up-popup__cell--faded b {
+  font-weight: 400;
+  color: var(--adventure-settings-skipped);
+}
+
+/* 熟練度段：小標同離開期間的段標 */
+.level-up-popup__proficiency {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.level-up-popup__proficiency h4 {
+  margin: 0 0 1px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: var(--adventure-offline-soft);
+}
+
+.level-up-popup__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.level-up-popup__row b {
+  font-family: var(--font-number);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--adventure-offline-ink);
+}
+
+.level-up-popup__row b.level-up-popup__gain {
+  color: var(--adventure-offline-gain);
+}
+
+.level-up-popup__row--mastery b {
+  font-family: var(--font-serif);
+  font-weight: 900;
+  color: var(--adventure-log-level-mastery);
+}
+
+.popup.level-up-popup .popup__button--confirm {
+  margin-top: 12px;
+}

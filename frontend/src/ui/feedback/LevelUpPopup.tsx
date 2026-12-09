@@ -1,6 +1,7 @@
 import type { LevelUpReport } from "../../game/battleEvents"
 import { levelUpPopup } from "../../game/levelUpPopup"
 import { Popup } from "./Popup"
+import "./LevelUpPopup.css"
 
 type Props = { report: LevelUpReport; onClose: () => void }
 
