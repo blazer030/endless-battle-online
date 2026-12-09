@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { SkillOverviewVo, type LearnableSkill, type Skill } from "../../game/skillOverview"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
-import { createAdventureApi, hunter } from "./testing"
+import { createAdventureApi, encounter, hunter, levelUp, offlineResponse } from "./testing"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -227,4 +227,65 @@ test("AdventureSkillSlot_CardsShowTheSkillAndAreGroupedByJob", async () => {
   expect(thirst).toHaveTextContent("機率 40%・SP 5")
   expect(thirst).not.toHaveTextContent("物理傷害 +1%")
   expect(sheet.getByRole("button", { name: /破滅一擊/ })).toHaveTextContent("Lv 2/10")
+})
+
+// 戰士練滿後多了被動奧義 不屈，排在戰士那一組最後
+const masteredOverview = () =>
+  overview(undefined, [
+    {
+      jobId: "job-1",
+      jobName: "戰士",
+      tier: 1,
+      current: false,
+      skills: [
+        learnable({ id: "burst", name: "爆氣", level: 3 }),
+        learnable({ id: "ruin", name: "破滅一擊", level: 2, maxLevel: 10 }),
+        learnable({
+          id: "unyielding",
+          name: "不屈",
+          slotType: "Passive",
+          maxLevel: 1,
+          mastery: true,
+        }),
+      ],
+    },
+    {
+      jobId: "job-6",
+      jobName: "狂戰士",
+      tier: 2,
+      current: true,
+      skills: [
+        learnable({ id: "thirst", name: "嗜血", description: "吸取生命" }),
+        learnable({ id: "thunder", name: "正義火雷", slotType: "Passive" }),
+      ],
+    },
+  ])
+
+const lastCardOf = (sheet: ReturnType<typeof within>, jobName: string) => {
+  const group = sheet.getByRole("heading", { level: 3, name: jobName }).parentElement
+  if (group === null) throw new Error(`沒有 ${jobName} 那一組`)
+  return within(group).getAllByRole("button").at(-1)
+}
+
+// 規格「A mastery skill gained while watching can be slotted at once」：播放到帶奧義的升級，不離開畫面就能在選單裡選到
+test("AdventureSkillSlot_MasteryGainedWhileWatching_CanBeSlottedAtOnce", async () => {
+  const getSkills = vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview())
+  await renderAdventure({
+    getSkills,
+    enterAdventure: vi.fn().mockResolvedValue(
+      offlineResponse({
+        events: [encounter(), levelUp({ atSeconds: 2, masterySkillName: "不屈" })],
+      }),
+    ),
+  })
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2_500)
+  })
+  const sheet = openSlot(4, "欄位 4・被動")
+
+  expect(getSkills).toHaveBeenCalledTimes(2)
+  const last = lastCardOf(sheet, "戰士")
+  expect(last).toHaveTextContent("不屈")
+  expect(last).toHaveTextContent("奧義")
 })

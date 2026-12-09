@@ -284,6 +284,13 @@ const groupLevelUps = (events: readonly BattleEvent[]) => {
   return groups
 }
 
+// 這一批有沒有取得奧義：升級組裡任何一個事件帶奧義名稱（練滿那一級不一定是最後一個）
+export const gainsMastery = (items: readonly PlaybackItem[]): boolean =>
+  items.some(
+    (item) =>
+      item.kind === "levelUp" && item.events.some((event) => event.masterySkillName !== null),
+  )
+
 // 交給舞台的事件：連升多級只交最後一個 levelUp，演出只播一次
 export const stageEventsOf = (items: readonly PlaybackItem[]): BattleEvent[] =>
   items.flatMap((item): BattleEvent[] => {

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import type { ApiClient } from "../../api/client"
-import { BattlePlayback, stageEventsOf, type PlaybackItem } from "../../game/battlePlayback"
+import {
+  BattlePlayback,
+  gainsMastery,
+  stageEventsOf,
+  type PlaybackItem,
+} from "../../game/battlePlayback"
 import type { AdvanceVo, AdventureOfflineVo, LevelUpReport, MoveVo } from "../../game/battleEvents"
 import { offlineSummary } from "../../game/offlineSummary"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
@@ -153,8 +158,10 @@ export const AdventureScreen = ({
   const [leaving, setLeaving] = useState(false)
   // 第一個離開期間結算回來前，數字與金錢空白
   const [loaded, setLoaded] = useState(false)
-  // 技能總覽：打開時讀一次；讀不到時印章空白
+  // 技能總覽：打開時讀一次，取得奧義後再讀（skillsReads 加一）；讀不到時維持手上的那份，一開始是空白印章
   const [skills, setSkills] = useState<SkillOverviewVo | null>(null)
+  const [skillsReads, setSkillsReads] = useState(0)
+  const readSkillsAgain = () => setSkillsReads((reads) => reads + 1)
   useEffect(() => {
     let isCurrent = true
     api.getSkills().then(
@@ -166,7 +173,7 @@ export const AdventureScreen = ({
     return () => {
       isCurrent = false
     }
-  }, [api])
+  }, [api, skillsReads])
   // 舞台的一次性提示；主角施展的技能那一格印章跟著技能牌發光
   const { marks, show, clear: clearMarks } = useStageMarks()
   const movedSignalRef = useRef<(waitSecondsLeft: number) => void>(() => {})
@@ -302,6 +309,7 @@ export const AdventureScreen = ({
             latestStage.current = state
             setStage(state)
             show(stageEventsOf(items))
+            if (gainsMastery(items)) readSkillsAgain()
             append(entries)
             setShown(playback.displayedCharacter)
           }}

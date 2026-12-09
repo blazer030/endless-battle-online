@@ -3,12 +3,13 @@ import type {
   AdvanceSummary,
   AdvanceVo,
   BattleEvent,
+  LevelUpEvent,
   MercenaryReport,
   WaitEvent,
 } from "./battleEvents"
 import type { CharacterVo } from "./character"
 import { makeCharacter, makeSummary } from "../test/fixtures"
-import { BattlePlayback, stageEventsOf } from "./battlePlayback"
+import { BattlePlayback, gainsMastery, stageEventsOf, type PlaybackItem } from "./battlePlayback"
 
 const startCharacter: CharacterVo = makeCharacter({ name: "test" })
 
@@ -684,5 +685,30 @@ describe("BattlePlayback", () => {
 
       expect(items.filter((item) => item.kind === "levelUp")).toHaveLength(2)
     })
+  })
+})
+
+// 規格 adventure-screen「Mastery skills in the skill slot sheet and the skill rail」：播放到取得奧義的升級組才重讀技能總覽
+describe("gainsMastery", () => {
+  const levelUpWith = (masterySkillName: string | null) =>
+    ({ ...levelUp(1, 10), masterySkillName }) as LevelUpEvent
+  const group = (...names: (string | null)[]): PlaybackItem => ({
+    kind: "levelUp",
+    events: names.map(levelUpWith),
+  })
+
+  it.each<[string, PlaybackItem[], boolean]>([
+    ["升級組裡有事件帶奧義", [group(null, "不屈")], true],
+    // API 的實際形狀：練滿那一級在前，後面的級熟練度 0、沒有奧義名稱
+    ["奧義在升級組的第一個事件", [group("不屈", null, null)], true],
+    ["升級組都沒有奧義", [group(null, null)], false],
+    [
+      "沒有升級組",
+      [{ kind: "event", event: encounter(0) as Exclude<BattleEvent, LevelUpEvent> }],
+      false,
+    ],
+    ["空的一批", [], false],
+  ])("%s", (_name, items, expected) => {
+    expect(gainsMastery(items)).toBe(expected)
   })
 })
