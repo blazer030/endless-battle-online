@@ -42,6 +42,7 @@ type ResponseParts = {
   events?: BattleEvent[]
   areaPassExpiresAt?: Date | null
   summary?: Partial<AdvanceSummary>
+  eventsCoverAll?: boolean
   waitSecondsLeft?: number
   waitEvent?: WaitEvent | null
   mercenary?: MercenaryReport | null
@@ -53,6 +54,7 @@ const responseParams = ({
   events = [],
   areaPassExpiresAt = null,
   summary = {},
+  eventsCoverAll = true,
   waitSecondsLeft = 0,
   waitEvent = null,
   mercenary = null,
@@ -60,7 +62,7 @@ const responseParams = ({
 }: ResponseParts) => ({
   events,
   summary: makeSummary(summary),
-  eventsCoverAll: true,
+  eventsCoverAll,
   character,
   mercenary,
   areaPassExpiresAt,
@@ -74,6 +76,12 @@ export const advanceResponse = (parts: ResponseParts = {}) =>
 
 export const offlineResponse = (parts: ResponseParts = {}, offline: Partial<OfflineReport> = {}) =>
   AdventureOfflineVo.create({ ...responseParams(parts), offline: offlineReport(offline) })
+
+// 進場不帶戰鬥，不用等時畫面立刻送 advance：那一場由第一個 advance 帶回，之後的 advance 沒有事件
+export const fightOnEntry = (
+  first: ResponseParts,
+  later: ResponseParts = { character: first.character },
+) => vi.fn().mockResolvedValueOnce(advanceResponse(first)).mockResolvedValue(advanceResponse(later))
 
 export const moveResponse = (
   character: CharacterVo,

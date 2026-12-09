@@ -19,6 +19,7 @@ import {
   openPlace,
   reward,
   world,
+  fightOnEntry,
 } from "./testing"
 import { formatNumber } from "../../game/format"
 import { LongPressMilliseconds } from "../../motion/timings"
@@ -263,14 +264,10 @@ test("AdventureStatus_MoneyChangesWhenTheRewardIsPlayed", async () => {
   const rewarded = { ...hunter, money: 12_515 }
   await renderAdventure({
     api: createAdventureApi({
-      enterAdventure: vi.fn().mockResolvedValue(
-        offlineResponse({
-          character: rewarded,
-          events: [encounter(), reward({ atSeconds: 2, money: 35 })],
-        }),
-      ),
-      // 輪詢若提早要下一批，回的角色要跟伺服器一致
-      advance: vi.fn().mockResolvedValue(advanceResponse({ character: rewarded })),
+      advance: fightOnEntry({
+        character: rewarded,
+        events: [encounter(), reward({ atSeconds: 2, money: 35 })],
+      }),
     }),
   })
   expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,480")
@@ -291,12 +288,7 @@ test("AdventureScreen_ConsecutiveLevelUpsReachTheStageOnce", async () => {
   await renderAdventure({
     character: { ...hunter, level: 3 },
     api: createAdventureApi({
-      enterAdventure: vi
-        .fn()
-        .mockResolvedValue(
-          offlineResponse({ character: levelled, events: [encounter(), ...levelUps] }),
-        ),
-      advance: vi.fn().mockResolvedValue(advanceResponse({ character: levelled })),
+      advance: fightOnEntry({ character: levelled, events: [encounter(), ...levelUps] }),
     }),
   })
   await advanceTime(1_000)
@@ -315,11 +307,7 @@ test("AdventureScreen_ConsecutiveLevelUpsReachTheStageOnce", async () => {
 test("AdventureStatus_ManaFollowsTheHerosSkill", async () => {
   await renderAdventure({
     api: createAdventureApi({
-      enterAdventure: vi
-        .fn()
-        .mockResolvedValue(
-          offlineResponse({ events: [encounter(), heroSkill({ manaPointsAfter: 80 })] }),
-        ),
+      advance: fightOnEntry({ events: [encounter(), heroSkill({ manaPointsAfter: 80 })] }),
     }),
   })
 
@@ -350,11 +338,9 @@ const seal = (slot: number) =>
 test("AdventureSkillRail_TheCastSkillsSealGlows", async () => {
   await renderAdventure({
     api: createAdventureApi({
-      enterAdventure: vi.fn().mockResolvedValue(
-        offlineResponse({
-          events: [encounter(), heroSkill({ skillId: "skill-2", skillName: "破滅一擊" })],
-        }),
-      ),
+      advance: fightOnEntry({
+        events: [encounter(), heroSkill({ skillId: "skill-2", skillName: "破滅一擊" })],
+      }),
     }),
   })
 
@@ -448,15 +434,13 @@ test("AdventureSkillRail_WithoutTheSkillOverviewSealsAreBlankAndInert", async ()
 test("AdventureScreen_LogsTheAttackWithTheMonsterAndTheEscapeWithTheHeroName", async () => {
   await renderAdventure({
     api: createAdventureApi({
-      enterAdventure: vi.fn().mockResolvedValue(
-        offlineResponse({
-          events: [
-            encounter({ atSeconds: 0 }),
-            attack({ atSeconds: 0, damage: 74 }),
-            { type: "escape", atSeconds: 0.4 },
-          ],
-        }),
-      ),
+      advance: fightOnEntry({
+        events: [
+          encounter({ atSeconds: 0 }),
+          attack({ atSeconds: 0, damage: 74 }),
+          { type: "escape", atSeconds: 0.4 },
+        ],
+      }),
     }),
   })
 
@@ -465,6 +449,92 @@ test("AdventureScreen_LogsTheAttackWithTheMonsterAndTheEscapeWithTheHeroName", a
   const log = within(screen.getByRole("region", { name: "戰報" }))
   expect(log.getByText("你攻擊史萊姆，造成 74 點傷害。")).toBeInTheDocument()
   expect(log.getByText("收尾者 逃跑成功。")).toBeInTheDocument()
+})
+
+const logLines = () =>
+  within(screen.getByRole("region", { name: "戰報" }))
+    .queryAllByRole("listitem")
+    .map((line) => line.textContent)
+    .toReversed()
+const summaryLines = () => logLines().filter((line) => line?.startsWith("離開期間戰鬥"))
+const oneFight = (summary = { fights: 1, wins: 1 }) => ({
+  events: [
+    encounter({ atSeconds: 0 }),
+    { type: "defeat", atSeconds: 0.5, loser: "Monster" } as const,
+    { type: "interval", atSeconds: 0.5, waitSeconds: 1 } as const,
+  ],
+  summary,
+})
+const awayFor13Fights = {
+  summary: { fights: 13, wins: 13, experience: 4_200, money: 1_350 },
+  eventsCoverAll: false,
+  waitSecondsLeft: 4,
+  waitEvent: { type: "interval", atSeconds: 0, waitSeconds: 5 } as const,
+}
+
+// 規格 Entering shows nothing from the time away：進場回應 13 場、沒有事件：戰報只多一行摘要，沒有任何一場的明細
+test("shows the fights fought while away as one summary line", async () => {
+  await renderAdventure({
+    api: createAdventureApi({
+      enterAdventure: vi.fn().mockResolvedValue(offlineResponse(awayFor13Fights)),
+      advance: vi.fn(never),
+    }),
+  })
+  await advanceTime(2_000)
+
+  expect(logLines()).toEqual(["離開期間戰鬥 13 場（勝 13）、獲得經驗 4,200、金錢 1,350。"])
+})
+
+// 規格 Nothing was left out：advance 帶它唯一一場的事件、eventsCoverAll 為 true：不寫摘要行
+test("writes no summary line when the response carries all its fights", async () => {
+  await renderAdventure({ api: createAdventureApi({ advance: fightOnEntry(oneFight()) }) })
+  await advanceTime(1_000)
+
+  expect(logLines()).toContain("遭遇 史萊姆！")
+  expect(summaryLines()).toEqual([])
+})
+
+// 規格 Watching writes no summary line：一直看著連打十場、每個請求都成功：戰報是那十場，沒有摘要行
+test("writes no summary line while watching fight after fight", async () => {
+  const api = createAdventureApi({
+    advance: vi.fn(() => Promise.resolve(advanceResponse(oneFight()))),
+  })
+  await renderAdventure({ api })
+  for (let step = 0; step < 32; step++) await advanceTime(500)
+
+  expect(vi.mocked(api.advance).mock.calls.length).toBeGreaterThanOrEqual(10)
+  expect(logLines().filter((line) => line === "遭遇 史萊姆！").length).toBeGreaterThanOrEqual(10)
+  expect(summaryLines()).toEqual([])
+})
+
+// 規格 Coming back to the page shows nothing from the time hidden：隱藏 2 分鐘後回到前景送 enterAdventure；
+// 隱藏期間的戰鬥只成為一行摘要，隱藏前收到的那一場照收到的播
+test("shows the fights fought while hidden as one summary line", async () => {
+  const enterAdventure = vi
+    .fn()
+    .mockResolvedValueOnce(offlineResponse())
+    .mockResolvedValue(offlineResponse(awayFor13Fights))
+  const api = createAdventureApi({
+    enterAdventure,
+    advance: vi.fn().mockResolvedValueOnce(advanceResponse(oneFight())).mockImplementation(never),
+  })
+  await renderAdventure({ api })
+  await advanceTime(1_000)
+
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" })
+  document.dispatchEvent(new Event("visibilitychange"))
+  await advanceTime(120_000)
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" })
+  document.dispatchEvent(new Event("visibilitychange"))
+  await advanceTime(1_000)
+  Reflect.deleteProperty(document, "visibilityState")
+
+  expect(enterAdventure).toHaveBeenCalledTimes(2)
+  expect(logLines()).toEqual([
+    "遭遇 史萊姆！",
+    "史萊姆倒下了。",
+    "離開期間戰鬥 13 場（勝 13）、獲得經驗 4,200、金錢 1,350。",
+  ])
 })
 
 // 移動到中央平原・綠風草地
@@ -493,27 +563,22 @@ const fallenRest = {
 const adventureWith = (events: BattleEvent[], moved: MoveVo) => {
   const moveTo = vi.fn().mockResolvedValue(moved)
   return createAdventureApi({
-    enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ events })),
     getWorld: vi.fn().mockResolvedValue(world()),
     moveTo,
-    // 移動後再要下一批時，伺服器那邊已經在新的地點
-    advance: vi.fn(() =>
-      Promise.resolve(
-        advanceResponse({ character: moveTo.mock.calls.length > 0 ? moved.character : hunter }),
-      ),
-    ),
+    // 進場後立刻要的那一場帶 events；移動後再要下一批時，伺服器那邊已經在新的地點
+    advance: vi
+      .fn(() =>
+        Promise.resolve(
+          advanceResponse({ character: moveTo.mock.calls.length > 0 ? moved.character : hunter }),
+        ),
+      )
+      .mockResolvedValueOnce(advanceResponse({ events })),
   })
 }
 
-const enteringWith = (
-  waitSecondsLeft: number,
-  waitEvent: WaitEvent | null,
-  events: BattleEvent[] = [],
-) =>
+const enteringWith = (waitSecondsLeft: number, waitEvent: WaitEvent | null) =>
   createAdventureApi({
-    enterAdventure: vi
-      .fn()
-      .mockResolvedValue(offlineResponse({ events, waitSecondsLeft, waitEvent })),
+    enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ waitSecondsLeft, waitEvent })),
   })
 
 // 規格 Returning to the adventure while resting after a defeat
@@ -576,18 +641,16 @@ test("resumes the next-fight countdown on entering", async () => {
 test("keeps the countdown in progress when a poll reports the wait", async () => {
   const interval = { type: "interval", atSeconds: 1.5, waitSeconds: 20 } as const
   const api = createAdventureApi({
-    enterAdventure: vi.fn().mockResolvedValue(
-      offlineResponse({
+    advance: fightOnEntry(
+      {
         events: [
           encounter({ atSeconds: 0 }),
           { type: "defeat", atSeconds: 1, loser: "Monster" },
           interval,
         ],
-      }),
+      },
+      { waitSecondsLeft: 3, waitEvent: interval },
     ),
-    advance: vi
-      .fn()
-      .mockResolvedValue(advanceResponse({ waitSecondsLeft: 3, waitEvent: interval })),
   })
   await renderAdventure({ api })
   // 一秒一秒走，倒數牌的計時器才跟得上
@@ -597,7 +660,8 @@ test("keeps the countdown in progress when a poll reports the wait", async () =>
   await advanceTime(1_000)
   await advanceTime(500)
 
-  expect(api.advance).toHaveBeenCalledOnce()
+  // 進場後要的那一場，加上第 10 秒的輪詢
+  expect(api.advance).toHaveBeenCalledTimes(2)
   expect(nextFightPlate()).toContain("12")
   expect(screen.getByRole("group", { name: "史萊姆" })).toBeInTheDocument()
 })
@@ -605,11 +669,17 @@ test("keeps the countdown in progress when a poll reports the wait", async () =>
 // 規格 A response with events ignores the reported wait
 test("plays the events of a response that also reports a wait", async () => {
   await renderAdventure({
-    api: enteringWith(4, { type: "interval", atSeconds: 1, waitSeconds: 5 }, [
-      encounter({ atSeconds: 0 }),
-      attack({ atSeconds: 0.5 }),
-      { type: "interval", atSeconds: 1, waitSeconds: 5 },
-    ]),
+    api: createAdventureApi({
+      advance: fightOnEntry({
+        events: [
+          encounter({ atSeconds: 0 }),
+          attack({ atSeconds: 0.5 }),
+          { type: "interval", atSeconds: 1, waitSeconds: 5 },
+        ],
+        waitSecondsLeft: 4,
+        waitEvent: { type: "interval", atSeconds: 1, waitSeconds: 5 },
+      }),
+    }),
   })
   // 遭遇還沒播出前也不先擺牌子
   expect(nextFightPlate()).toBeNull()

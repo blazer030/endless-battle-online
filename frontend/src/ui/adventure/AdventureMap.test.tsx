@@ -15,6 +15,7 @@ import {
   hunter,
   moveResponse,
   advanceResponse,
+  fightOnEntry,
   offlineResponse,
   openMap,
   openPlace,
@@ -85,11 +86,9 @@ test("AdventureMap_MonstersFollowTheSelectedSubPlace", async () => {
 test("AdventureMap_Moving_ClosesTheMapClearsTheStageAndShowsWhereTheHeroWent", async () => {
   const moved = { ...hunter, subPlace: 2, subPlaceName: "綠風草地" }
   const api = createAdventureApi({
-    enterAdventure: vi.fn().mockResolvedValue(
-      offlineResponse({
-        events: [encounter({ atSeconds: 0 }), attack({ atSeconds: 5, damage: 74 })],
-      }),
-    ),
+    advance: fightOnEntry({
+      events: [encounter({ atSeconds: 0 }), attack({ atSeconds: 5, damage: 74 })],
+    }),
     getWorld: vi.fn().mockResolvedValue(world()),
     moveTo: vi.fn().mockResolvedValue(moveResponse(moved)),
   })

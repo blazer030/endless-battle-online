@@ -5,7 +5,14 @@ import { SkillOverviewVo, type LearnableSkill, type Skill } from "../../game/ski
 import { makeLevelUpReport } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
-import { createAdventureApi, encounter, hunter, levelUp, offlineResponse } from "./testing"
+import {
+  createAdventureApi,
+  encounter,
+  fightOnEntry,
+  hunter,
+  levelUp,
+  offlineResponse,
+} from "./testing"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -283,11 +290,9 @@ test("AdventureSkillSlot_MasteryGainedWhileWatching_CanBeSlottedAtOnce", async (
   const getSkills = vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview())
   await renderAdventure({
     getSkills,
-    enterAdventure: vi.fn().mockResolvedValue(
-      offlineResponse({
-        events: [encounter(), levelUp({ atSeconds: 2, masterySkillName: "不屈" })],
-      }),
-    ),
+    advance: fightOnEntry({
+      events: [encounter(), levelUp({ atSeconds: 2, masterySkillName: "不屈" })],
+    }),
   })
 
   await act(async () => {
@@ -346,11 +351,7 @@ test("AdventureSkillSlot_KeptReportWithMastery_ReadsTheSkillsAgain", async () =>
 
 // 一場戰鬥：2 秒時升級；masterySkillName 是那一級的奧義名稱
 const battleWithLevelUp = (masterySkillName: string | null) =>
-  vi
-    .fn()
-    .mockResolvedValue(
-      offlineResponse({ events: [encounter(), levelUp({ atSeconds: 2, masterySkillName })] }),
-    )
+  fightOnEntry({ events: [encounter(), levelUp({ atSeconds: 2, masterySkillName })] })
 
 const playTheLevelUp = () =>
   act(async () => {
@@ -361,7 +362,7 @@ const playTheLevelUp = () =>
 test("AdventureSkillSlot_OpenSheet_ListsTheMasteryWhenItArrives", async () => {
   await renderAdventure({
     getSkills: vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview()),
-    enterAdventure: battleWithLevelUp("不屈"),
+    advance: battleWithLevelUp("不屈"),
   })
   const sheet = openSlot(4, "欄位 4・被動")
   expect(sheet.queryByText("不屈")).not.toBeInTheDocument()
@@ -378,7 +379,7 @@ test("AdventureSkillSlot_FailedSecondRead_KeepsTheSealsAndCandidates", async () 
       .fn()
       .mockResolvedValueOnce(overview())
       .mockRejectedValue(new TypeError("Failed to fetch")),
-    enterAdventure: battleWithLevelUp("不屈"),
+    advance: battleWithLevelUp("不屈"),
   })
   const before = cardNames(openSlot(1, "欄位 1・主動"))
   fireEvent.click(screen.getByRole("button", { name: "關閉" }))
@@ -392,7 +393,7 @@ test("AdventureSkillSlot_FailedSecondRead_KeepsTheSealsAndCandidates", async () 
 
 // 規格「An ordinary level-up reads nothing」：沒有奧義的升級不重讀
 test("AdventureSkillSlot_OrdinaryLevelUp_DoesNotReadTheSkillsAgain", async () => {
-  const { api } = await renderAdventure({ enterAdventure: battleWithLevelUp(null) })
+  const { api } = await renderAdventure({ advance: battleWithLevelUp(null) })
 
   await playTheLevelUp()
 

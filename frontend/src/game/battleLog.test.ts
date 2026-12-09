@@ -350,6 +350,41 @@ const cases: [string, PlaybackItem, Line[]][] = [
     },
     [["離開期間戰鬥 1,500 場（勝 1,498）、獲得經驗 20,000、金錢 4，升了 2 級。", "drop"]],
   ],
+  // 規格 A short time away
+  [
+    "summary of a short time away",
+    {
+      kind: "summary",
+      fights: 30,
+      wins: 28,
+      experience: 4200,
+      money: 1350,
+      levels: 0,
+      missionKills: 0,
+      petsCaptured: 0,
+    },
+    [["離開期間戰鬥 30 場（勝 28）、獲得經驗 4,200、金錢 1,350。", "drop"]],
+  ],
+  // 規格 Optional parts
+  [
+    "summary with every optional part",
+    {
+      kind: "summary",
+      fights: 120,
+      wins: 118,
+      experience: 20000,
+      money: 6000,
+      levels: 2,
+      missionKills: 12,
+      petsCaptured: 1,
+    },
+    [
+      [
+        "離開期間戰鬥 120 場（勝 118）、獲得經驗 20,000、金錢 6,000，任務進度 +12，捕捉寵物 1 隻，升了 2 級。",
+        "drop",
+      ],
+    ],
+  ],
   [
     "summary mentions mission progress",
     {
