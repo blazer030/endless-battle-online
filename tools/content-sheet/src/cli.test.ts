@@ -108,7 +108,7 @@ test("ExportImport_LevelBonusesAndMasterySkillRoundTrip", async () => {
     "  ]\n}\n"
   const skills =
     '{\n  "skills": [\n' +
-    '    {"id": "skill-601", "name": "不屈", "slotType": "Passive", "timing": "BeforeAttack", "description": "", "maxLevel": 1, "levels": [{"level": 1, "money": 0, "proficiency": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 15, "rounds": 0}]}]}\n' +
+    '    {"id": "skill-601", "name": "不屈", "slotType": "Passive", "timing": "BeforeAttack", "description": "", "maxLevel": 1, "levels": [{"level": 1, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 15, "rounds": 0}]}]}\n' +
     "  ]\n}\n"
   await writeFile(join(root, "backend/content/jobs.json"), jobs)
   await writeFile(join(root, "backend/content/skills.json"), skills)
