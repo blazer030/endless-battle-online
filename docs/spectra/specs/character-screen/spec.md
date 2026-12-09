@@ -184,8 +184,8 @@ The wallet at the left of the desk edge SHALL show the character's money with th
 
 The abilities page SHALL show, in order:
 
-- **能力**: the four base stats (力量, 智力, 敏捷, 精神) in two columns, each as the adjusted value the character response reports (own value, equipment, job bonuses and proficiency rewards together). The parts SHALL NOT be shown separately on this page. The heading's right end SHALL hold a "明細" button that opens the stat detail page at its top.
-- **戰鬥數值**: twelve values from the character response — for 物理 and for 魔法 each 傷害, 護甲, 暴擊 and 暴擊抵抗, and the single values 命中, 迴避, 魔法抵抗 and 異常狀態抵抗 — as a table headed 物理 and 魔法 with the rows 傷害, 護甲, 暴擊 and 暴擊抵抗, followed by a two-column grid with 命中 and 迴避 on the left and 魔法抵抗 and 異常狀態抵抗 on the right. 傷害 SHALL show the maximums; every number SHALL have thousands separators and SHALL be shown as a value, never as a percentage. HP 上限 and SP 上限 SHALL NOT be listed here. The heading's right end SHALL hold a "明細" button that opens the stat detail page scrolled to its 戰鬥數值 section. The page SHALL NOT have a separate section for proficiency rewards.
+- **能力**: the four base stats (力量, 智力, 敏捷, 精神) in two columns, each as the adjusted value the character response reports (own value, equipment, job bonuses and proficiency rewards together). The parts SHALL NOT be shown separately on this page. Only when the page URL's query string has a `debug` parameter, the heading's right end SHALL hold a "明細" button that opens the stat detail page at its top; otherwise the page SHALL have no way to open the stat detail page.
+- **戰鬥數值**: twelve values from the character response — for 物理 and for 魔法 each 傷害, 護甲, 暴擊 and 暴擊抵抗, and the single values 命中, 迴避, 魔法抵抗 and 異常狀態抵抗 — as a table headed 物理 and 魔法 with the rows 傷害, 護甲, 暴擊 and 暴擊抵抗, followed by a two-column grid with 命中 and 迴避 on the left and 魔法抵抗 and 異常狀態抵抗 on the right. 傷害 SHALL show the maximums; every number SHALL have thousands separators and SHALL be shown as a value, never as a percentage. HP 上限 and SP 上限 SHALL NOT be listed here. With the `debug` parameter, the heading's right end SHALL hold a "明細" button that opens the stat detail page scrolled to its 戰鬥數值 section. The page SHALL NOT have a separate section for proficiency rewards.
 - **密藥與住宿**: the active lodging and elixirs, in the same order, names, effect lines and remaining-time format as the town's bonus list. Each remaining time counts down every second and is marked red when less than 10 minutes remain. When nothing is active, the section shows `沒有生效中的密藥或住宿`. When a bonus's end time passes, it disappears without a new request.
 - **Sign-out row**: the account's username and a "登出" button.
 
@@ -211,152 +211,133 @@ The abilities page SHALL show, in order:
 
 
 <!-- @trace
-source: job-mastery-rewards
+source: combat-stat-weights
 updated: 2026-12-09
 code:
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - admin/src/content/shared/ContentFormModal.tsx
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Domain/Jobs/ReachedLevelBonuses.cs
-  - backend/EndlessBattle.Application/Characters/LevelBonusLoader.cs
-  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/content/skills.json
-  - frontend/src/motion/timings.ts
-  - backend/content/jobs.json
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/Mastery.css
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Domain/Content/JobBonus.cs
-  - frontend/src/game/jobPages.ts
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - frontend/src/game/jobBonus.ts
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Characters/JobBonusRules.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/character/JobPages.css
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/game/equipmentActivity.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillLoadoutTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Application/Inventory/HealthPointsCap.cs
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - admin/src/content/jobs/testData.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.css
-  - frontend/src/game/statBreakdown.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Domain/Equipment/EquipmentRules.cs
-  - admin/src/api/schema.ts
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentActivityTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
   - backend/openapi/EndlessBattle.Api.json
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobBonusCheck.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/shop.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/game/skills.ts
-  - backend/EndlessBattle.Application/Pets/PetService.cs
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Domain/Jobs/JobChange.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - admin/src/content/shared/saveError.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Domain/Skills/SkillLoadout.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
-  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - admin/src/content/jobs/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
+  - frontend/src/ui/bag/testing.ts
+  - backend/EndlessBattle.Tests/Fixtures/seven-stat-baseline.json
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - backend/EndlessBattle.Tests/Support/TestSkills.cs
   - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
-  - frontend/src/ui/adventure/AdventureStatus.css
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - admin/src/report/ReportPage.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminBalanceEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Support/WarriorHitWeights.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/CombatWeightsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
+  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
+  - frontend/src/game/bagStats.ts
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - frontend/src/game/jobBonus.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Domain/Content/JobBonus.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Support/SkillPreset.cs
+  - backend/content/skills.json
+  - admin/src/content/jobs/jobBonuses.ts
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobCombatWeightsCheck.cs
+  - admin/src/api/report.ts
+  - admin/src/content/jobs/jobCombatWeights.ts
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/game/statDetail.ts
+  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
+  - admin/src/content/jobs/JobVo.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Domain/Battle/RatingPercents.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - admin/src/report/JobAbilitiesSection.tsx
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - frontend/src/game/statBreakdown.ts
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminEndpoints.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/debugMode.ts
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminBalanceEndpointsTests.cs
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Application/Admin/ContentJobAbilitiesService.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - admin/src/report/jobAbilities.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
 tests:
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/game/bagStats.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
   - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/skills.test.ts
-  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
   - frontend/src/game/statDetail.test.ts
+  - frontend/src/api/characterData.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/api/inventoryData.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
 -->
 
 ---
 
 #### Scenario: Opening the detail from 戰鬥數值
 
+- **GIVEN** the page was opened with `?debug` in the URL
 - **WHEN** the player presses the "明細" button of the 戰鬥數值 heading
 - **THEN** the stat detail page opens with its 戰鬥數值 section in view and every row collapsed
+
+#### Scenario: No detail buttons in normal play
+
+- **WHEN** the abilities page is shown and the URL has no `debug` parameter
+- **THEN** neither heading has a "明細" button
 
 ---
 ### Requirement: Sign out from the abilities page
@@ -882,7 +863,7 @@ tests:
 
 The stat detail page SHALL slide in from the right like the job list, on the same paper background, with a "角色" back button at the top left that returns to the abilities page and no page title, and SHALL scroll as one page. It SHALL load `GET /api/characters/me/stat-breakdown` when it opens and SHALL show the numbers of that response without recomputing them. It SHALL have two sections: **能力** with the rows 力量, 智力, 敏捷, 精神, and **戰鬥數值** with the rows 物理傷害, 魔法傷害, 物理護甲, 魔法護甲, 物理暴擊, 魔法暴擊, 物理暴擊抵抗, 魔法暴擊抵抗, 命中, 迴避, 魔法抵抗, 異常狀態抵抗; a damage row SHALL be left out when the response has null for it. Each row SHALL show the name and the result (`value`, or `maximum` for damage) with thousands separators, and SHALL expand and collapse when pressed; several rows MAY be open at once and every row SHALL start collapsed.
 
-An expanded stat, rating or armor row SHALL list, in this order and leaving out every line whose number is 0: the base line (`基礎 <base>` for a base stat; `<敏捷 or 精神> <adjusted stat> ×10` with the product for a battle rating, the stat named by `fromStat`; no base line for armor), `裝備`, `職業補正` (the job's flat value), `熟練度獎勵` (the flat sum); then, when either percent is not 0, a ruled `小計` line, `職業補正 +N%`, `熟練度獎勵 +N%`, and a ruled last line with the calculation (`<小計> × <100 + percents>%`) on the left and the result on the right. Without a percent, a row with two or more lines SHALL end with `合計 <value>` and a row with one line SHALL have no total line; a row whose numbers are all 0 SHALL show only `基礎 0`. Added amounts SHALL be written with a sign (`+21`, `−10%`, using the minus sign `−`). When the subtotal is negative the calculation SHALL be written as `<小計> ＋ <|小計|> × <percent>%`. The page SHALL take the subtotal and the products of the damage terms from the response (`subtotal`, `product`). When the entry's `floored` is true, the row SHALL end with a `最低 0` line after its other lines.
+An expanded stat, rating or armor row SHALL list, in this order and leaving out every line whose number is 0: the base lines (`基礎 <base>` for a base stat; for a battle rating or an armor, one line per entry of `terms` written `<stat name> <value> × <weight>` with the product, at most one decimal, like the term lines of a damage row), `裝備`, `職業補正` (the job's flat value), `熟練度獎勵` (the flat sum); then, when either percent is not 0, a ruled `小計` line, `職業補正 +N%`, `熟練度獎勵 +N%`, and a ruled last line with the calculation (`<小計> × <100 + percents>%`) on the left and the result on the right. Without a percent, a row with two or more lines SHALL end with `合計 <value>` and a row with one line SHALL have no total line; a row whose numbers are all 0 SHALL show only `基礎 0`. Added amounts SHALL be written with a sign (`+21`, `−10%`, using the minus sign `−`). When the subtotal is negative the calculation SHALL be written as `<小計> ＋ <|小計|> × <percent>%`. The page SHALL take the subtotal and the products of the damage terms from the response (`subtotal`, `product`). When the entry's `floored` is true, the row SHALL end with a `最低 0` line after its other lines.
 
 An expanded damage row SHALL list one line per entry of `terms` (`<stat name> <value> × <weight>` with the product, at most one decimal), a ruled `基礎傷害` line (at most one decimal), `職業倍率 ×<multiplier>` only when the multiplier is not 1, `裝備物理攻擊 +N%` or `裝備魔法攻擊 +N%` only when it is not 0, a ruled `上限` line with the calculation and the maximum, and a `下限` line with `<maximum> × 穩定度 <stability>%` and the minimum.
 
@@ -898,11 +879,12 @@ While the breakdown is loading or when it fails, the page SHALL follow the scree
 
 | Entry | Lines |
 | --- | --- |
-| magic critical: `fromStat` spirit, `base` 1680, everything else 0 | `精神 168 ×10　1,680` only |
+| magic critical: `terms` spirit 168 × 1, `base` 168, everything else 0 | `精神 168 × 1　168` only |
+| hit: `terms` strength 430 × 0.3 and agility 171 × 0.7, `base` 249, everything else 0 | `力量 430 × 0.3　129`, `敏捷 171 × 0.7　119.7`, `合計 249` |
 | intelligence: `base` 90, `equipment` 6, no percent | `基礎 90`, `裝備 +6`, `合計 96` |
 | spirit: `base` 150, `equipment` 10, `jobPercent` −10, `value` 144 | `基礎 150`, `裝備 +10`, `小計 160`, `職業補正 −10%`, `160 × 90%　144` |
-| physical armor: `equipment` 785, `jobPercent` 10, `proficiencyPercent` 2, `value` 879 | `裝備 +785`, `小計 785`, `職業補正 +10%`, `熟練度獎勵 +2%`, `785 × 112%　879` |
-| magic armor: `equipment` −20, `jobPercent` −10, `value` −22 | `裝備 −20`, `小計 −20`, `職業補正 −10%`, `−20 ＋ 20 × −10%　−22` |
+| physical armor: `terms` strength 430 × 0.2, `equipment` 785, `subtotal` 871, `jobPercent` 10, `proficiencyPercent` 2, `value` 976 | `力量 430 × 0.2　86`, `裝備 +785`, `小計 871`, `職業補正 +10%`, `熟練度獎勵 +2%`, `871 × 112%　976` |
+| magic armor: `terms` spirit 10 × 0.1, `equipment` −21, `subtotal` −20, `jobPercent` −10, `value` −22 | `精神 10 × 0.1　1`, `裝備 −21`, `小計 −20`, `職業補正 −10%`, `−20 ＋ 20 × −10%　−22` |
 | magic armor: everything 0 | `基礎 0` only |
 
 ##### Example: damage lines
@@ -916,144 +898,119 @@ While the breakdown is loading or when it fails, the page SHALL follow the scree
 
 
 <!-- @trace
-source: job-mastery-rewards
+source: combat-stat-weights
 updated: 2026-12-09
 code:
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - admin/src/content/shared/ContentFormModal.tsx
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Domain/Jobs/ReachedLevelBonuses.cs
-  - backend/EndlessBattle.Application/Characters/LevelBonusLoader.cs
-  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/content/skills.json
-  - frontend/src/motion/timings.ts
-  - backend/content/jobs.json
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/Mastery.css
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Domain/Content/JobBonus.cs
-  - frontend/src/game/jobPages.ts
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - frontend/src/game/jobBonus.ts
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Characters/JobBonusRules.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/character/JobPages.css
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/game/equipmentActivity.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillLoadoutTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Application/Inventory/HealthPointsCap.cs
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - admin/src/content/jobs/testData.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.css
-  - frontend/src/game/statBreakdown.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Domain/Equipment/EquipmentRules.cs
-  - admin/src/api/schema.ts
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentActivityTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
   - backend/openapi/EndlessBattle.Api.json
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobBonusCheck.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/shop.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/game/skills.ts
-  - backend/EndlessBattle.Application/Pets/PetService.cs
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Domain/Jobs/JobChange.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - admin/src/content/shared/saveError.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentRulesTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Domain/Skills/SkillLoadout.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Application/Inventory/EquipmentBonusLoader.cs
-  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - admin/src/content/jobs/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
+  - frontend/src/ui/bag/testing.ts
+  - backend/EndlessBattle.Tests/Fixtures/seven-stat-baseline.json
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - backend/EndlessBattle.Tests/Support/TestSkills.cs
   - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
-  - frontend/src/ui/adventure/AdventureStatus.css
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - admin/src/report/ReportPage.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminBalanceEndpoints.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Support/WarriorHitWeights.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/CombatWeightsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
+  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
+  - frontend/src/game/bagStats.ts
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - frontend/src/game/jobBonus.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Domain/Content/JobBonus.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Support/SkillPreset.cs
+  - backend/content/skills.json
+  - admin/src/content/jobs/jobBonuses.ts
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobCombatWeightsCheck.cs
+  - admin/src/api/report.ts
+  - admin/src/content/jobs/jobCombatWeights.ts
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
+  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/game/statDetail.ts
+  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
+  - admin/src/content/jobs/JobVo.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Domain/Battle/RatingPercents.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - admin/src/report/JobAbilitiesSection.tsx
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - frontend/src/game/statBreakdown.ts
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminEndpoints.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/debugMode.ts
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminBalanceEndpointsTests.cs
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Application/Admin/ContentJobAbilitiesService.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - admin/src/report/jobAbilities.ts
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
 tests:
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/game/bagStats.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
   - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/game/skills.test.ts
-  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
   - frontend/src/game/statDetail.test.ts
+  - frontend/src/api/characterData.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/api/inventoryData.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
 -->
 
 ---
