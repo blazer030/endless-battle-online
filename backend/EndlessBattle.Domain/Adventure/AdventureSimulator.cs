@@ -18,7 +18,8 @@ public static class AdventureSimulator
     public const double CatchUpWindowSeconds = 30;
     public const double MaxSimulatedSeconds = 86_400;
 
-    // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變
+    // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變；
+    // waitMultiplier：等待乘上的倍率，看著的節奏是 1，沒在看的時間用 BattleTiming.IdleWaitMultiplier
     public static AdventureRun Run(
         Character character,
         JobDefinition job,
@@ -37,7 +38,8 @@ public static class AdventureSimulator
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null,
+        double waitMultiplier = 1)
     {
         var simulation = new Simulation(
             character, job, levelBonuses, placeMonsters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
@@ -48,7 +50,7 @@ public static class AdventureSimulator
         while (simulation.Cursor < totalSeconds)
         {
             // 事件以整場為單位取捨；窗口外的場次照樣結算，只是不輸出事件
-            simulation.Round(keepEvents: simulation.Cursor >= windowStart);
+            simulation.Round(keepEvents: simulation.Cursor >= windowStart, waitMultiplier);
         }
 
         return simulation.Result();
@@ -133,7 +135,8 @@ public static class AdventureSimulator
 
         private bool NeedsRest(Character state) => RestRules.ShouldRest(state, DerivedStats.From(state, job, levelBonuses, bonus), usesSkillPoints);
 
-        private void SettleRest(bool keepEvent)
+        // 等待的事件一律寫基本秒數；下一場在乘過倍率之後才開
+        private void SettleRest(bool keepEvent, double waitMultiplier)
         {
             var rest = Hotel.Rest(character, bonus);
             character = rest.Character;
@@ -147,15 +150,15 @@ public static class AdventureSimulator
                 events.Add(restEvent);
             }
 
-            Cursor += rest.WaitSeconds;
+            Cursor += rest.WaitSeconds * waitMultiplier;
         }
 
-        public void Round(bool keepEvents)
+        public void Round(bool keepEvents, double waitMultiplier)
         {
             // 一開始就符合住宿條件：先住宿再開打
             if (NeedsRest(character))
             {
-                SettleRest(keepEvents);
+                SettleRest(keepEvents, waitMultiplier);
                 return;
             }
 
@@ -179,7 +182,7 @@ public static class AdventureSimulator
                     events.Add(npcInterval);
                 }
 
-                Cursor += BattleTiming.FightIntervalSeconds;
+                Cursor += BattleTiming.FightIntervalSeconds * waitMultiplier;
                 return;
             }
 
@@ -313,7 +316,7 @@ public static class AdventureSimulator
             Cursor += outcome.DurationSeconds;
             if (NeedsRest(character))
             {
-                SettleRest(keepEvents);
+                SettleRest(keepEvents, waitMultiplier);
             }
             else
             {
@@ -324,7 +327,7 @@ public static class AdventureSimulator
                     events.Add(interval);
                 }
 
-                Cursor += BattleTiming.FightIntervalSeconds;
+                Cursor += BattleTiming.FightIntervalSeconds * waitMultiplier;
             }
         }
 

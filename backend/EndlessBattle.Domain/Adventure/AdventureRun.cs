@@ -41,6 +41,14 @@ public sealed record AdventureRun(
     // 整段結算最後的間隔或住宿（不在事件窗口裡的也算）；沒有可用時間時為 null
     public BattleEvent? ClosingWait { get; init; }
 
+    // 看著時最早能開下一場的時刻（從 from 起算）：最後一段等待開始＋基本秒數；沒有等待時 null
+    public double? WatchedReadySeconds => ClosingWait switch
+    {
+        IntervalEvent interval => interval.AtSeconds + interval.WaitSeconds,
+        RestEvent rest => rest.AtSeconds + rest.WaitSeconds,
+        _ => null,
+    };
+
     // 整段結算的每一級（不在事件窗口裡的也算），依升級順序；升級回報用
     public IReadOnlyList<LevelUpEvent> LevelUps { get; init; } = [];
 }

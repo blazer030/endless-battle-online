@@ -1331,6 +1331,56 @@ public class AdventureSimulatorTests
         Assert.Equal(0, run.Summary.SkillsCast);
     }
 
+    // 沒在看的時間：三種等待都乘 IdleWaitMultiplier，事件與收尾等待的秒數仍是基本秒數
+    private static AdventureRun Idle(Character character, double seconds, EquipmentBonus? equipment = null, params MonsterDefinition[] monsters) =>
+        AdventureSimulator.Run(
+            character, Warrior, [], Place, monsters.Length == 0 ? [Dummy] : monsters, ItemOf, [], From, From.AddSeconds(seconds), new ScriptedRandom(0.0),
+            proficiency: 0, masterySkillName: null, equipment, waitMultiplier: BattleTiming.IdleWaitMultiplier);
+
+    // 一擊必殺、每場 1.5 秒：離線時每場之後等 5 × 1.5，65 秒內每 9 秒開一場（0、9、…、63）
+    [Fact]
+    public void Idle_fights_begin_after_the_idle_interval()
+    {
+        var run = Idle(Hero() with { NextLevelExperience = 1_000_000 }, seconds: 65);
+
+        var cycle = 1.5 + BattleTiming.FightIntervalSeconds * BattleTiming.IdleWaitMultiplier;
+        var expected = Enumerable.Range(0, 100).Select(index => index * cycle).TakeWhile(start => start < 65).ToList();
+        var encounters = run.Events.OfType<EncounterEvent>().Select(encounter => encounter.AtSeconds).ToList();
+        Assert.Equal(expected.Count, run.Summary.Fights);
+        Assert.Equal(expected.TakeLast(encounters.Count), encounters);
+        Assert.All(run.Events.OfType<IntervalEvent>(), interval => Assert.Equal(BattleTiming.FightIntervalSeconds, interval.WaitSeconds));
+        var lastWaitStart = expected[^1] + 1.5;
+        Assert.Equal(new IntervalEvent(lastWaitStart, BattleTiming.FightIntervalSeconds), run.ClosingWait);
+        Assert.Equal(lastWaitStart + BattleTiming.FightIntervalSeconds, run.WatchedReadySeconds!.Value, 9);
+        Assert.Equal(lastWaitStart + BattleTiming.FightIntervalSeconds * BattleTiming.IdleWaitMultiplier, run.ConsumedSeconds, 9);
+    }
+
+    // 開場倒下住宿 20 秒、血量低於門檻住宿 10 秒：離線時下一場在住宿開始後 30、15 秒，住宿事件仍寫 20、10
+    [Fact]
+    public void Idle_rests_wait_one_and_a_half_times_as_long()
+    {
+        var dead = Idle(Hero() with { HealthPoints = 0 }, seconds: 31);
+        var wounded = Idle(Hero() with { BaseMaxHealthPoints = 100, HealthPoints = 14 }, seconds: 16);
+
+        Assert.Equal(1, dead.Summary.Rests);
+        Assert.Equal(BattleTiming.RestWaitWhenDeadSeconds * BattleTiming.IdleWaitMultiplier, dead.Events.OfType<EncounterEvent>().First().AtSeconds);
+        Assert.Equal(
+            [(typeof(RestEvent), 0.0), (typeof(EncounterEvent), BattleTiming.RestWaitSeconds * BattleTiming.IdleWaitMultiplier)],
+            wounded.Events.Take(2).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+        Assert.Equal(BattleTiming.RestWaitSeconds, wounded.Events.OfType<RestEvent>().First().WaitSeconds);
+    }
+
+    // 被 brute 打倒在 2.0：住宿從 2.0 開始；離線時結算到 2 + 20 × 1.5，看著時最早在 2 + 20 開下一場
+    [Fact]
+    public void Idle_defeat_settles_through_the_idle_rest()
+    {
+        var run = Idle(Hero(), seconds: 1, monsters: Monster("brute", hp: 60, at: 80, df: 1000));
+
+        Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: BattleTiming.RestWaitWhenDeadSeconds, Defeated: true), run.ClosingWait);
+        Assert.Equal(2.0 + BattleTiming.RestWaitWhenDeadSeconds, run.WatchedReadySeconds!.Value, 9);
+        Assert.Equal(2.0 + BattleTiming.RestWaitWhenDeadSeconds * BattleTiming.IdleWaitMultiplier, run.ConsumedSeconds, 9);
+    }
+
     // 每場第一下就打倒 dummy：1 秒開場延遲、出手 1.0、打完 1.5，再隔 5 秒 → 下一個遭遇在 6.5
     [Fact]
     public void Next_encounter_is_five_seconds_after_the_fight_ends()

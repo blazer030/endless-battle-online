@@ -11,4 +11,7 @@ public static class BattleTiming
     public const double FightIntervalSeconds = 5;
     public const double RestWaitSeconds = 10;
     public const double RestWaitWhenDeadSeconds = 20;
+
+    // 沒在看的時間，三種等待（場間、住宿、倒下後住宿）都乘這個倍率才開下一場
+    public const double IdleWaitMultiplier = 1.5;
 }
