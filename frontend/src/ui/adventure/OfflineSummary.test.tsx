@@ -4,7 +4,15 @@ import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import { PopupOutSeconds } from "../../motion/timings"
-import { createAdventureApi, encounter, hunter, offlineResponse } from "./testing"
+import {
+  advanceResponse,
+  createAdventureApi,
+  encounter,
+  hunter,
+  levelUp,
+  levelUpReport,
+  offlineResponse,
+} from "./testing"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -184,4 +192,122 @@ test("OfflineSummary_KeptAndEntryReports_ShowOneAfterTheOther", async () => {
   expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 9 場")
   await confirm()
   expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+})
+
+const levelUpDialog = () => screen.queryByRole("dialog", { name: "升級" })
+
+const confirmLevelUp = async () => {
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "升級" })).getByRole("button", { name: "確定" }),
+  )
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
+  })
+}
+
+// 規格 level-up-popup「After the summary」
+test("LevelUp_OpensAfterTheSummary", async () => {
+  await renderAdventure({
+    enterAdventure: vi
+      .fn()
+      .mockResolvedValue(
+        offlineResponse(
+          { summary: { fights: 300, wins: 300 }, levelUp: levelUpReport() },
+          { awaySeconds: 29_520 },
+        ),
+      ),
+  })
+  expect(levelUpDialog()).toBeNull()
+
+  await confirm()
+
+  expect(within(levelUpDialog()!).getByLabelText("Lv 9 → 12")).toBeInTheDocument()
+  await confirmLevelUp()
+  expect(levelUpDialog()).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
+  expect(screen.getByRole("dialog", { name: "冒險設定" })).toBeInTheDocument()
+})
+
+// 規格「A summary without a level」
+test("LevelUp_NoReportNoPopup", async () => {
+  await renderAdventure({ enterAdventure: vi.fn().mockResolvedValue(away(720, 5)) })
+
+  await confirm()
+
+  expect(levelUpDialog()).toBeNull()
+})
+
+// 規格「A short absence with a level」
+test("LevelUp_ShortAbsenceShowsNothing", async () => {
+  await renderAdventure({
+    enterAdventure: vi.fn().mockResolvedValue(
+      offlineResponse(
+        {
+          summary: { fights: 2, wins: 2 },
+          levelUp: levelUpReport({ levelBefore: 9, levelAfter: 10 }),
+        },
+        { awaySeconds: 120 },
+      ),
+    ),
+  })
+
+  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+  expect(levelUpDialog()).toBeNull()
+})
+
+// 規格「A level gained while watching」：舞台演出、戰報加一筆，不跳彈窗
+test("LevelUp_WhileWatchingOpensNoPopup", async () => {
+  await renderAdventure({
+    enterAdventure: vi.fn().mockResolvedValue(away(0, 0)),
+    advance: vi.fn().mockResolvedValue(
+      advanceResponse({
+        events: [encounter(), levelUp({ atSeconds: 1, newLevel: 10 })],
+        summary: { fights: 1, wins: 1 },
+        levelUp: levelUpReport({ levelBefore: 9, levelAfter: 10 }),
+      }),
+    ),
+  })
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(12_000)
+  })
+
+  expect(screen.getByRole("region", { name: "戰報" })).toHaveTextContent("升級！Lv 10")
+  expect(levelUpDialog()).toBeNull()
+})
+
+// 規格「Level-up popup follows the offline summary」：兩份連著時 結算一 → 升級一 → 結算二 → 升級二
+test("LevelUp_KeptAndEntryReportsEachFollowedByTheirOwn", async () => {
+  await renderAdventure(
+    {
+      enterAdventure: vi.fn().mockResolvedValue(
+        offlineResponse(
+          {
+            summary: { fights: 9, wins: 9 },
+            levelUp: levelUpReport({ levelBefore: 12, levelAfter: 13 }),
+          },
+          { awaySeconds: 1_800 },
+        ),
+      ),
+    },
+    offlineResponse(
+      { summary: { fights: 40, wins: 40 }, levelUp: levelUpReport() },
+      { awaySeconds: 7_200 },
+    ),
+  )
+
+  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 40 場")
+  await confirm()
+  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+  expect(within(levelUpDialog()!).getByLabelText("Lv 9 → 12")).toBeInTheDocument()
+  await confirmLevelUp()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
+  })
+  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 9 場")
+  expect(levelUpDialog()).toBeNull()
+  await confirm()
+  expect(within(levelUpDialog()!).getByLabelText("Lv 12 → 13")).toBeInTheDocument()
+  await confirmLevelUp()
+  expect(levelUpDialog()).toBeNull()
 })

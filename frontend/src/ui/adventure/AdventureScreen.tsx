@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import type { ApiClient } from "../../api/client"
 import { BattlePlayback, type PlaybackItem } from "../../game/battlePlayback"
-import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../../game/battleEvents"
+import type { AdvanceVo, AdventureOfflineVo, LevelUpReport, MoveVo } from "../../game/battleEvents"
 import { offlineSummary } from "../../game/offlineSummary"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
 import type { CharacterVo } from "../../game/character"
@@ -30,6 +30,7 @@ import { AdventureMap } from "./AdventureMap"
 import { AdventureSettings } from "./AdventureSettings"
 import { AdventureSkillSlot } from "./AdventureSkillSlot"
 import { OfflineSummaryPopup } from "./OfflineSummaryPopup"
+import { LevelUpPopup } from "../feedback/LevelUpPopup"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { useBattleLog } from "./useBattleLog"
@@ -99,9 +100,17 @@ const AdventureLoop = ({
   const [closedOffline, setClosedOffline] = useState<AdventureOfflineVo | null>(null)
   // 保存的那份先跳；關掉後，這次進場的結算也符合就接著跳
   const [kept, setKept] = useState(keptOffline)
+  // 離開期間關掉後，那份回報有升級就接著跳升級彈窗；它關掉前下一份摘要等著
+  const [levelUp, setLevelUp] = useState<LevelUpReport | null>(null)
   const keptSummary = kept === null ? null : offlineSummary(kept)
   const summary =
     keptSummary ?? (offline === null || offline === closedOffline ? null : offlineSummary(offline))
+  const closeSummary = () => {
+    const shown = keptSummary === null ? offline : kept
+    if (keptSummary === null) setClosedOffline(offline)
+    else setKept(null)
+    setLevelUp(shown?.levelUp ?? null)
+  }
   return (
     <>
       {error !== null && (
@@ -112,12 +121,16 @@ const AdventureLoop = ({
           {error}
         </div>
       )}
-      {summary !== null && (
-        <OfflineSummaryPopup
-          key={keptSummary === null ? "settled" : "kept"}
-          summary={summary}
-          onClose={() => (keptSummary === null ? setClosedOffline(offline) : setKept(null))}
-        />
+      {levelUp !== null ? (
+        <LevelUpPopup report={levelUp} onClose={() => setLevelUp(null)} />
+      ) : (
+        summary !== null && (
+          <OfflineSummaryPopup
+            key={keptSummary === null ? "settled" : "kept"}
+            summary={summary}
+            onClose={closeSummary}
+          />
+        )
       )}
     </>
   )
