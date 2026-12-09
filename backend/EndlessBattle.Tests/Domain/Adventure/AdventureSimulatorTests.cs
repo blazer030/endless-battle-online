@@ -78,6 +78,13 @@ public class AdventureSimulatorTests
             equipment);
     }
 
+    // 不輸出事件的推進（沒在看的時間）：整段照算、只進摘要；等待照看著的節奏，只看事件取捨
+    private static AdventureRun Silent(
+        Character character, double seconds, IReadOnlyList<EquippedSkill>? skills = null, EquipmentBonus? equipment = null, params MonsterDefinition[] monsters) =>
+        AdventureSimulator.Run(
+            character, Warrior, [], Place, monsters.Length == 0 ? [Dummy] : monsters, ItemOf, skills ?? [], From, From.AddSeconds(seconds), new ScriptedRandom(0.0),
+            proficiency: 0, masterySkillName: null, equipment, reportEvents: false);
+
     // 擊殺 dummy（Lv5、at 10、mat 0、hp 100、jobExp 12）、玩家 Lv1：
     // 經驗 base 5 → rand(5, 10) = 5；×1.3 = 6.5；5 × 6.5 × 5 × 1 × 0.18 = 29.25；Lv ≤ 15 ×2.5 = 73.125；×2 = 146.25 → 146
     // 金錢 rand(5/2.5, 5) = 2 × rand(10/5, 100/10×0.4) = 2 → 2 × 2 × 0.4 = 1.6 → 2；戰士沒有熟練度門檻，升級不給熟練度
@@ -171,23 +178,22 @@ public class AdventureSimulatorTests
         }
     }
 
-    // 最小重現：31 秒、窗口從 1 秒起；0 秒的住宿在窗口外被略去，但 20 秒起的每一場戰鬥都在窗口內 → 戰鬥沒有缺漏
+    // 只略去住宿不算事件不完整：倒下的角色 1 秒內只有開場的住宿、沒有戰鬥，不輸出事件時 EventsCoverAll 仍為 true
     [Fact]
     public void Adventure_EventsCoverAll_WhenOnlyARestIsSkipped()
     {
-        var run = Run(Hero() with { HealthPoints = 0 }, seconds: 31);
+        var run = Silent(Hero() with { HealthPoints = 0 }, seconds: 1);
 
-        Assert.Empty(run.Events.OfType<RestEvent>());
-        Assert.Equal(20, Assert.IsType<EncounterEvent>(run.Events[0]).AtSeconds);
-        Assert.Equal(run.Summary.Fights, run.Events.OfType<EncounterEvent>().Count());
+        Assert.Empty(run.Events);
+        Assert.Equal((Fights: 0, Rests: 1), (run.Summary.Fights, run.Summary.Rests));
         Assert.True(run.EventsCoverAll);
     }
 
-    // Lv 101 死亡住宿：10 × 101 × 2.1 = 2121（高於最低 1010）；50 秒、窗口從 20 秒起，0 秒的住宿在窗口外，之後每場都秒殺 dummy、不再住宿
+    // Lv 101 死亡住宿：10 × 101 × 2.1 = 2121（高於最低 1010）；50 秒不輸出事件，0 秒的住宿不在事件裡，之後每場都秒殺 dummy、不再住宿
     [Fact]
-    public void Run_RestsOutsideEventWindow_AreCountedInSummary()
+    public void Run_RestsWithoutEvents_AreCountedInSummary()
     {
-        var run = Run(Hero() with { Level = 101, HealthPoints = 0, Money = 10_000 }, seconds: 50);
+        var run = Silent(Hero() with { Level = 101, HealthPoints = 0, Money = 10_000 }, seconds: 50);
 
         Assert.Empty(run.Events.OfType<RestEvent>());
         Assert.Equal((Rests: 1, RestCost: 2121L, RestPenalties: 0), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
@@ -251,21 +257,19 @@ public class AdventureSimulatorTests
         Assert.Equal(7.5, run.ConsumedSeconds, 9);
     }
 
-    // 每場 6.5 秒；120 秒內在 0、6.5、…、117 開打共 19 場。
-    // 只保留開打時間 ≥ 120 − 30 = 90 的場次：14 × 6.5 = 91 起的 5 場；摘要仍計入全部
+    // 每場 6.5 秒；120 秒內在 0、6.5、…、117 開打共 19 場。輸出事件時每一場都在事件裡，沒有時間窗口
     [Fact]
-    public void Adventure_KeepsOnlyLastThirtySecondsOfEvents()
+    public void Adventure_ReportsEveryFightWhenEventsAreKept()
     {
         var run = Run(Hero(), seconds: 120);
 
         var encounters = run.Events.OfType<EncounterEvent>().ToList();
-        Assert.Equal(5, encounters.Count);
-        Assert.Equal(91, encounters[0].AtSeconds, 6);
+        Assert.Equal(19, encounters.Count);
         Assert.Same(encounters[0], run.Events[0]);
-        Assert.All(run.Events, battleEvent => Assert.True(battleEvent.AtSeconds >= 90));
+        Assert.Equal(0, encounters[0].AtSeconds);
         Assert.Equal(19, run.Summary.Fights);
         Assert.Equal(19, run.Summary.Wins);
-        Assert.False(run.EventsCoverAll);
+        Assert.True(run.EventsCoverAll);
         Assert.Equal(123.5, run.ConsumedSeconds, 6);
     }
 
@@ -304,11 +308,11 @@ public class AdventureSimulatorTests
         Assert.Equal(51, run.ConsumedSeconds, 9);
     }
 
-    // 同上的超限場：31 秒、窗口從 1 秒起；0 秒開打的那場在窗口外、打到 41 秒，接著的住宿也不在事件裡，但仍是這段結算最後的等待
+    // 同上的超限場：不輸出事件，0 秒開打的那場打到 41 秒，接著的住宿也不在事件裡，但仍是這段結算最後的等待
     [Fact]
-    public void Run_ClosingWait_IsTheLastWaitEvenOutsideTheEventWindow()
+    public void Run_ClosingWait_IsTheLastWaitEvenWithoutEvents()
     {
-        var run = Run(Holdout(), seconds: 31, skills: [], equipment: Fortress, monsters: Monster("rock", hp: 60, at: 40, df: 1000));
+        var run = Silent(Holdout(), seconds: 31, skills: [], equipment: Fortress, monsters: Monster("rock", hp: 60, at: 40, df: 1000));
 
         Assert.Empty(run.Events.OfType<RestEvent>());
         Assert.Equal(new RestEvent(41, Cost: 0, ExperiencePenalty: false, WaitSeconds: 10, Defeated: false), run.ClosingWait);
@@ -428,14 +432,14 @@ public class AdventureSimulatorTests
 
     // 每場耗 SP 5，SP < 91 × 15% = 13.65 就住宿（10 秒，回滿 91），打完就要住宿時從戰鬥結束那一刻開始。時間線（每場 2 + 5 = 7 秒）：
     // 0、7、14 秒 3 場（SP 25 → 10）、16 秒住宿到 26；16 場到 133（91 → 11）、住宿到 143；16 場到 250、住宿到 260；260、267、274、281、288 各 1 場。
-    // 共 40 場、40 次施放。只保留 260 秒起開打的場次：最後 5 場的施放事件；其餘施放仍要計入
+    // 共 40 場、40 次施放。不輸出事件時沒有施放事件，施放仍要計入
     [Fact]
     public void Adventure_CountsSkillsCastAcrossDroppedFights()
     {
-        var run = Run(Hero(), seconds: 290, skills: [Burst], equipment: Armor);
+        var run = Silent(Hero(), seconds: 290, skills: [Burst], equipment: Armor);
 
         Assert.Equal(40, run.Summary.Fights);
-        Assert.Equal(5, run.Events.OfType<SkillEvent>().Count());
+        Assert.Empty(run.Events.OfType<SkillEvent>());
         Assert.Equal(40, run.Summary.SkillsCast);
         // 升級時 SP 上限成長（每級 SP 2～4 擲 0.0 → +2）：最後一次住宿時已 Lv2、回滿到 93，之後 5 場耗 25；結束時 Lv3、上限 95
         Assert.Equal((3, 95, 93 - 5 * 5), (run.Character.Level, run.Character.BaseMaxManaPoints, run.Character.ManaPoints));
@@ -582,16 +586,17 @@ public class AdventureSimulatorTests
         Assert.All(timedOut.Events.OfType<RewardEvent>(), reward => Assert.Empty(reward.Drops));
     }
 
-    // 窗口外的勝場照樣掉落（進背包），只是事件被略去：31 秒 → 窗口從 1 秒起，0 秒那場在窗口外
+    // 不輸出事件的勝場照樣掉落（進背包），只是沒有獎勵事件
     [Fact]
-    public void Adventure_CountsDropsOfFightsOutsideTheWindow()
+    public void Adventure_CountsDropsOfFightsWithoutEvents()
     {
         var monster = Dummy with { Drops = [new("ore", 1)] };
 
-        var run = Run(Hero(), seconds: 31, monsters: monster);
+        var run = Silent(Hero(), seconds: 31, monsters: monster);
 
         Assert.Equal(run.Summary.Wins, run.DroppedItemIds.Count);
-        Assert.Equal(run.Summary.Wins - 1, run.Events.OfType<RewardEvent>().Sum(reward => reward.Drops.Count));
+        Assert.True(run.Summary.Wins > 1);
+        Assert.Empty(run.Events.OfType<RewardEvent>());
     }
 
     // 擲骰順序：經驗 → 金錢 → 掉落。先量出沒有掉落時一場消耗的亂數數 N，
@@ -614,14 +619,14 @@ public class AdventureSimulatorTests
 
     private static AdventureRun RunWithMissions(
         Character character, double seconds, IReadOnlyList<ActiveMission> missions, DateTimeOffset? from = null, IRandomSource? random = null,
-        EquipmentBonus? equipment = null, params MonsterDefinition[] monsters)
+        EquipmentBonus? equipment = null, bool reportEvents = true, params MonsterDefinition[] monsters)
     {
         var start = from ?? From;
         return AdventureSimulator.Run(
             character, Warrior, [], Place, monsters.Length == 0 ? [Sprite] : monsters, ItemOf, [], start, start.AddSeconds(seconds), random ?? new ScriptedRandom(0.0),
             proficiency: 0,
             masterySkillName: null,
-            equipment, missions: missions);
+            equipment, missions: missions, reportEvents: reportEvents);
     }
 
     // 30 秒 5 場全勝（同 dummy，每場 1 秒擊倒、間隔 6.5 秒）：前 3 場各 +1，之後已達成不再計；
@@ -810,20 +815,19 @@ public class AdventureSimulatorTests
         Assert.Equal([1, 2, 3], run.Events.OfType<MissionProgressEvent>().Select(mission => mission.Progress));
     }
 
-    // 60 秒 10 場全勝（開打於 0、6.5、…、58.5；NextExp 很大避免升級改變節奏）：窗口從 30 秒起，只有 32.5 秒起的 5 場輸出事件，
-    // 但窗口外 5 場的擊殺照樣計入進度與 MissionKills
+    // 60 秒 10 場全勝（開打於 0、6.5、…、58.5；NextExp 很大避免升級改變節奏）不輸出事件：沒有任務進度事件，
+    // 但 10 場的擊殺照樣計入進度與 MissionKills
     [Fact]
-    public void Adventure_CountsKillsOutsideTheEventWindow()
+    public void Adventure_CountsKillsWithoutEvents()
     {
         var longHunt = TrackedMissions.Single("long-hunt", "長期討伐", "test-sprite", Required: 100, Progress: 0, AcceptedAt: From, ExpiresAt: null);
 
-        var run = RunWithMissions(Hero() with { NextLevelExperience = 1_000_000 }, seconds: 60, [longHunt]);
+        var run = RunWithMissions(Hero() with { NextLevelExperience = 1_000_000 }, seconds: 60, [longHunt], reportEvents: false);
 
         Assert.Equal(10, run.Summary.Wins);
-        Assert.Equal(5, run.Events.OfType<EncounterEvent>().Count());
+        Assert.Empty(run.Events);
         TrackedMissions.AssertSame([longHunt.WithProgress(10)], run.Missions);
         Assert.Equal(10, run.Summary.MissionKills);
-        Assert.Equal(Enumerable.Range(6, 5), run.Events.OfType<MissionProgressEvent>().Select(mission => mission.Progress));
     }
 
     // 第一場就升級（Exp 999 + 146 > 1000）：同一場的順序是 RewardEvent → MissionProgressEvent → LevelUpEvent
@@ -1345,9 +1349,7 @@ public class AdventureSimulatorTests
 
         var cycle = 1.5 + BattleTiming.FightIntervalSeconds * BattleTiming.IdleWaitMultiplier;
         var expected = Enumerable.Range(0, 100).Select(index => index * cycle).TakeWhile(start => start < 65).ToList();
-        var encounters = run.Events.OfType<EncounterEvent>().Select(encounter => encounter.AtSeconds).ToList();
-        Assert.Equal(expected.Count, run.Summary.Fights);
-        Assert.Equal(expected.TakeLast(encounters.Count), encounters);
+        Assert.Equal<double>(expected, run.Events.OfType<EncounterEvent>().Select(encounter => encounter.AtSeconds));
         Assert.All(run.Events.OfType<IntervalEvent>(), interval => Assert.Equal(BattleTiming.FightIntervalSeconds, interval.WaitSeconds));
         var lastWaitStart = expected[^1] + 1.5;
         Assert.Equal(new IntervalEvent(lastWaitStart, BattleTiming.FightIntervalSeconds), run.ClosingWait);
@@ -1362,8 +1364,10 @@ public class AdventureSimulatorTests
         var dead = Idle(Hero() with { HealthPoints = 0 }, seconds: 31);
         var wounded = Idle(Hero() with { BaseMaxHealthPoints = 100, HealthPoints = 14 }, seconds: 16);
 
-        Assert.Equal(1, dead.Summary.Rests);
-        Assert.Equal(BattleTiming.RestWaitWhenDeadSeconds * BattleTiming.IdleWaitMultiplier, dead.Events.OfType<EncounterEvent>().First().AtSeconds);
+        Assert.Equal(
+            [(typeof(RestEvent), 0.0), (typeof(EncounterEvent), BattleTiming.RestWaitWhenDeadSeconds * BattleTiming.IdleWaitMultiplier)],
+            dead.Events.Take(2).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+        Assert.Equal(BattleTiming.RestWaitWhenDeadSeconds, dead.Events.OfType<RestEvent>().First().WaitSeconds);
         Assert.Equal(
             [(typeof(RestEvent), 0.0), (typeof(EncounterEvent), BattleTiming.RestWaitSeconds * BattleTiming.IdleWaitMultiplier)],
             wounded.Events.Take(2).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
@@ -1379,6 +1383,27 @@ public class AdventureSimulatorTests
         Assert.Equal(new RestEvent(2.0, Cost: 0, ExperiencePenalty: false, WaitSeconds: BattleTiming.RestWaitWhenDeadSeconds, Defeated: true), run.ClosingWait);
         Assert.Equal(2.0 + BattleTiming.RestWaitWhenDeadSeconds, run.WatchedReadySeconds!.Value, 9);
         Assert.Equal(2.0 + BattleTiming.RestWaitWhenDeadSeconds * BattleTiming.IdleWaitMultiplier, run.ConsumedSeconds, 9);
+    }
+
+    // 不輸出事件：整段照算，事件是空的、EventsCoverAll 為 false，摘要與輸出事件時完全相同
+    [Fact]
+    public void Run_without_events_settles_the_same_summary()
+    {
+        AdventureRun RunFor(bool reportEvents) => AdventureSimulator.Run(
+            Hero(), Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(3600), new SeededRandom(7),
+            proficiency: 0, masterySkillName: null, reportEvents: reportEvents);
+
+        var silent = RunFor(reportEvents: false);
+        var reported = RunFor(reportEvents: true);
+
+        Assert.Empty(silent.Events);
+        Assert.False(silent.EventsCoverAll);
+        Assert.Equal(reported.Summary, silent.Summary);
+        Assert.Equal(reported.Character, silent.Character);
+        Assert.Equal(reported.ConsumedSeconds, silent.ConsumedSeconds);
+        Assert.Equal(reported.ClosingWait, silent.ClosingWait);
+        Assert.True(reported.EventsCoverAll);
+        Assert.Equal(reported.Summary.Fights, reported.Events.OfType<EncounterEvent>().Count());
     }
 
     // 一次遭遇：在 at 開始、只做一輪，事件從第 0 秒起算
@@ -1547,15 +1572,6 @@ public class AdventureSimulatorTests
         Assert.All(run.Events.OfType<IntervalEvent>(), interval => Assert.Equal(5, interval.WaitSeconds));
     }
 
-    // 每場 6.5 秒：遭遇在 0、6.5、13、19.5、26、32.5。推進 37 秒、窗口從 7 秒起：6.5 開打的那一場在窗口外，
-    // 它在 8.0 的間隔事件雖然晚於 7 秒，也跟著那一場略去
-    [Fact]
-    public void Interval_event_is_dropped_with_a_fight_outside_the_window()
-    {
-        var run = Run(Hero(), seconds: 37);
-
-        Assert.Equal([14.5, 21.0, 27.5, 34.0], run.Events.OfType<IntervalEvent>().Select(interval => interval.AtSeconds));
-    }
 
     // 規格 job-proficiency-levels：戰士五級門檻合計 50,000
     private static readonly JobDefinition CostedWarrior = Warrior with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
@@ -1587,12 +1603,12 @@ public class AdventureSimulatorTests
     }
 
     // 規格 adventure-catch-up「Summary proficiency counts level-ups outside the events」：250 秒內升兩級（第 1 場升 Lv2，之後每場經驗變少），
-    // 都在最後 30 秒之前（事件裡沒有升級）；沒有加成、離合計很遠 → 摘要熟練度 800、JobGains 也是 800
+    // 不輸出事件（事件裡沒有升級）；沒有加成、離合計很遠 → 摘要熟練度 800、JobGains 也是 800
     [Fact]
-    public void 事件窗口外的升級也算進摘要的熟練度()
+    public void 沒有輸出事件的升級也算進摘要的熟練度()
     {
         var run = AdventureSimulator.Run(
-            Hero() with { Experience = 999 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000, masterySkillName: null);
+            Hero() with { Experience = 999 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000, masterySkillName: null, reportEvents: false);
 
         Assert.Equal(2, run.Summary.LevelsGained);
         Assert.Empty(run.Events.OfType<LevelUpEvent>());
@@ -1601,13 +1617,13 @@ public class AdventureSimulatorTests
     }
 
     // 規格 level-up-popup「Responses that gain levels carry a level-up report」：回報涵蓋整段結算，
-    // 同上的兩級都在事件窗口外，LevelUps 仍有兩級，等級與成長對得上結算前後的角色
+    // 同上的兩級都沒有輸出事件，LevelUps 仍有兩級，等級與成長對得上結算前後的角色
     [Fact]
-    public void 事件窗口外的升級也在回報裡()
+    public void 沒有輸出事件的升級也在回報裡()
     {
         var hero = Hero() with { Experience = 999 };
         var run = AdventureSimulator.Run(
-            hero, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000, masterySkillName: null);
+            hero, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000, masterySkillName: null, reportEvents: false);
 
         Assert.Empty(run.Events.OfType<LevelUpEvent>());
         Assert.Equal([hero.Level + 1, hero.Level + 2], run.LevelUps.Select(levelUp => levelUp.NewLevel));

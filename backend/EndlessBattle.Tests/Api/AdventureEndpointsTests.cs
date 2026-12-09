@@ -580,7 +580,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, body.GetProperty("summary").GetProperty("experience").GetInt64());
     }
 
-    // 離線 6 小時：上萬場一次算完；事件只含最後 30 秒開始的場次，結算到最後一場打完，馬上再推進是空的
+    // 離線 6 小時：上萬場一次算完，結算到最後一場打完，馬上再推進是空的
     [Fact]
     public async Task Advance_SixHours_ReturnsSummaryQuickly()
     {
@@ -594,11 +594,6 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         stopwatch.Stop();
 
         Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"推進花了 {stopwatch.ElapsedMilliseconds} ms");
-        const double totalSeconds = 6 * 3600;
-        var events = body.GetProperty("events").EnumerateArray().ToList();
-        Assert.NotEmpty(events);
-        Assert.All(events, battleEvent => Assert.True(battleEvent.GetProperty("atSeconds").GetDouble() >= totalSeconds - 30));
-        Assert.False(body.GetProperty("eventsCoverAll").GetBoolean());
         var summary = body.GetProperty("summary");
         Assert.True(summary.GetProperty("fights").GetInt32() > 1000);
         Assert.True(summary.GetProperty("levelsGained").GetInt32() > 0);

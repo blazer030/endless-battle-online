@@ -546,7 +546,7 @@ public class AdventureServiceTests
 
     // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色力量與敏捷 0（每下 1 點）、HP 260、穿物理護甲 1000 的鎧甲（每下挨 6）：
     // 一場 41 秒超限、HP 剩 20 → 住宿 10 秒。
-    // 離線 31 秒、窗口從 1 秒起：0 秒開打的那場與之後的住宿都不在回報的事件裡，存下的仍是那段住宿
+    // 離線 31 秒：0 秒開打的那場打到 41 秒，存下的是之後的那段住宿
     [Fact]
     public async Task Advance_StoresTheClosingWaitThatIsNotAmongTheReportedEvents()
     {
@@ -562,7 +562,6 @@ public class AdventureServiceTests
 
         var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Empty(result.Events);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(Start.AddSeconds(51), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
         Assert.Equal(new SavedWait("rest", 10, 0, false, false), stored.SavedWait);
@@ -584,7 +583,7 @@ public class AdventureServiceTests
         Assert.Equal(1, stored.Version);
     }
 
-    // 陣亡的角色離線 40 秒：0 秒住宿（窗口 10 秒起，被略去）後 20 秒起連戰，戰鬥全部輸出 → EventsCoverAll 仍為 true
+    // 陣亡的角色離線 40 秒：0 秒住宿後 20 秒起連戰，戰鬥全部輸出 → EventsCoverAll 為 true
     [Fact]
     public async Task Advance_ReportsAllEvents_WhenOnlyTheOpeningRestIsSkipped()
     {
@@ -593,7 +592,6 @@ public class AdventureServiceTests
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Empty(result.Events.OfType<RestEvent>());
         Assert.Equal(result.Summary.Fights, result.Events.OfType<EncounterEvent>().Count());
         Assert.True(result.EventsCoverAll);
     }
@@ -633,7 +631,6 @@ public class AdventureServiceTests
         // 最後一場在 now 之前開打；打滿 40 回合雙方互打再加場間，也不會超過這個上限
         var longestFightSeconds = BattleTiming.EncounterLeadSeconds + WogBattle.MaxRounds * 2 * BattleTiming.ActionSeconds;
         Assert.InRange(stored.LastSettledAt, clock.UtcNow, clock.UtcNow.AddSeconds(longestFightSeconds + BattleTiming.FightIntervalSeconds));
-        Assert.All(result.Events, battleEvent => Assert.True(battleEvent.AtSeconds >= AdventureSimulator.MaxSimulatedSeconds - AdventureSimulator.CatchUpWindowSeconds));
     }
 
     // 經驗 999：第一場就升級、給熟練度
@@ -662,21 +659,6 @@ public class AdventureServiceTests
         Assert.Empty(await proficiencies.ListAsync(1, CancellationToken));
     }
 
-    // 離線 1 小時：戰報只有最後 30 秒開打的場次，摘要算進全部場次，EventsCoverAll 為 false
-    [Fact]
-    public async Task Advance_LongAbsenceSummarizesAllFights()
-    {
-        await AddCharacterAsync();
-        clock.Advance(TimeSpan.FromHours(1));
-
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        var reportedFights = result.Events.OfType<EncounterEvent>().Count();
-        Assert.InRange(reportedFights, 1, 5);
-        Assert.True(result.Summary.Fights > 500);
-        Assert.All(result.Events, battleEvent => Assert.True(battleEvent.AtSeconds >= 3600 - 30));
-        Assert.False(result.EventsCoverAll);
-    }
 
     [Fact]
     public async Task Advance_ReturnsNothingAndWritesNothing_WhenClockIsBehind()
@@ -863,8 +845,7 @@ public class AdventureServiceTests
         Assert.Equal([false, false, true, true], flags);
     }
 
-    // 40 秒：前幾場在 30 秒窗口外，事件只留尾段。背包只剩 1 個空位的堆疊（98 → 99）→ 只有第一個掉落（窗口外）被收下，
-    // 窗口內的掉落全部標丟棄：旗標必須從全部掉落的尾端對齊
+    // 40 秒：背包只剩 1 個空位的堆疊（98 → 99）→ 只有第一個掉落被收下，之後的掉落全部標丟棄：旗標從全部掉落的尾端對齊
     [Fact]
     public async Task Advance_AlignsDiscardFlagsWithTheEventWindow()
     {
@@ -875,10 +856,10 @@ public class AdventureServiceTests
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
         var eventDrops = result.Events.OfType<RewardEvent>().SelectMany(reward => reward.Drops).ToList();
-        Assert.True(result.Summary.Wins > eventDrops.Count);
         Assert.Equal(1, result.Summary.Drops);
-        Assert.NotEmpty(eventDrops);
-        Assert.All(eventDrops, drop => Assert.True(drop.Discarded));
+        Assert.True(eventDrops.Count > 1);
+        Assert.False(eventDrops[0].Discarded);
+        Assert.All(eventDrops.Skip(1), drop => Assert.True(drop.Discarded));
     }
 
     [Fact]
@@ -1551,7 +1532,7 @@ public class AdventureServiceTests
     }
 
     // 規格 battle-pacing：Fights in a period away——每場第一下打倒、不住宿的角色離開 65 秒：
-    // 遭遇在 0、6.5、…、58.5 共 10 場；事件只留最後 30 秒（35 秒起）開打的 39、45.5、52、58.5
+    // 遭遇在 0、6.5、…、58.5 共 10 場
     [Fact]
     public async Task Offline_counts_fights_by_their_actual_length()
     {
@@ -1561,7 +1542,6 @@ public class AdventureServiceTests
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
         Assert.Equal((65L, 10, 10), (result.Offline.AwaySeconds, result.Summary.Fights, result.Summary.Wins));
-        Assert.Equal([39.0, 45.5, 52.0, 58.5], result.Events.OfType<EncounterEvent>().Select(encounter => encounter.AtSeconds));
         Assert.Equal(Start.AddSeconds(65), (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt, TimeSpan.FromMilliseconds(1));
     }
 

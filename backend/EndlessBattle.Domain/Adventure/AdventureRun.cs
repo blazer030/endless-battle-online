@@ -11,14 +11,14 @@ public sealed record AdvanceSummary(int Fights, int Wins, int Losses, int Timeou
 }
 
 // Drops 是進了背包的件數（被丟棄的不算）；模擬器不知道背包，固定為 0，由 AdventureService 依背包結果填入
-// MissionKills 是整段推進中任務進度增加的總次數（含窗口外的場次）；Escapes 是逃跑成功的場數（已計入 Losses）
-// Rests、RestCost、RestPenalties 是整段推進的自動住宿次數、收費合計、付不起而扣經驗的次數（含窗口外的住宿）
-// Proficiency 是整段推進升級實際加到現職的熟練度（含窗口外的升級）
+// MissionKills 是整段推進中任務進度增加的總次數（含沒有輸出事件的場次）；Escapes 是逃跑成功的場數（已計入 Losses）
+// Rests、RestCost、RestPenalties 是整段推進的自動住宿次數、收費合計、付不起而扣經驗的次數（含沒有輸出事件的住宿）
+// Proficiency 是整段推進升級實際加到現職的熟練度（含沒有輸出事件的升級）
 // 熟練度的增量，由呼叫端寫入熟練度帳
 public sealed record JobGain(string JobId, long Proficiency);
 
-// Events 只含最後 CatchUpWindowSeconds 秒內開始的場次；EventsCoverAll 表示沒有任何戰鬥被略去（略去的住宿不算）。
-// DroppedItemIds 是所有勝場（含窗口外）擲到的道具，依順序，尚未套用到背包。
+// Events 只含要輸出事件的場次（看著的玩家開的那一次遭遇）；EventsCoverAll 表示沒有任何戰鬥被略去（略去的住宿不算）。
+// DroppedItemIds 是所有勝場（含沒有輸出事件的）擲到的道具，依順序，尚未套用到背包。
 // ConsumedSeconds 是實際用掉的時間，最後一場會打完，所以可能超過可用時間
 // SupplyRemaining 是推進結束時補給欄（補給品或捕捉道具）的剩餘數量，補給欄空著時為 null；Missions 是推進結束時各擊殺任務的狀態；
 // Captured 是這次捕到的寵物，依捕捉順序
@@ -38,7 +38,7 @@ public sealed record AdventureRun(
 
     public IReadOnlyList<CapturedPet> Captured { get; init; } = Captured ?? [];
 
-    // 整段結算最後的間隔或住宿（不在事件窗口裡的也算）；沒有可用時間時為 null
+    // 整段結算最後的間隔或住宿（沒有輸出事件的也算）；沒有可用時間時為 null
     public BattleEvent? ClosingWait { get; init; }
 
     // 看著時最早能開下一場的時刻（從 from 起算）：最後一段等待開始＋基本秒數；沒有等待時 null
@@ -49,6 +49,6 @@ public sealed record AdventureRun(
         _ => null,
     };
 
-    // 整段結算的每一級（不在事件窗口裡的也算），依升級順序；升級回報用
+    // 整段結算的每一級（沒有輸出事件的也算），依升級順序；升級回報用
     public IReadOnlyList<LevelUpEvent> LevelUps { get; init; } = [];
 }
