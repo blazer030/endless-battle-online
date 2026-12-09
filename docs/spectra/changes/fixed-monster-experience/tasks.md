@@ -18,6 +18,6 @@
 
 ## 4. 收尾
 
-- [ ] 4.1 全 repo 搜尋確認舊算式沒有殘留：`RewardFormulas` 沒有收玩家等級的經驗函式；`TimeoutLevelFactor` 這類只為舊算式存在的常數若不再使用就刪掉。把搜尋指令與結果寫進回報。 [after: 2.4]
+- [x] 4.1 全 repo 搜尋確認舊算式沒有殘留：`RewardFormulas` 沒有收玩家等級的經驗函式；`TimeoutLevelFactor` 這類只為舊算式存在的常數若不再使用就刪掉。把搜尋指令與結果寫進回報。 [after: 2.4]
 - [ ] 4.2 實機確認（需求「A defeated monster gives its fixed experience」）。本機起 API 與前端，用一個低等級角色與一個高等級角色各打同一地區數場，攔 `fetch` 比對獎勵事件的 `experience` 與 `backend/content/monsters.json` 中該怪物的數字相同；戰報的「獲得經驗」顯示同一個數字。由主 session 執行。 [after: 4.1, 3.2]
-- [ ] 4.3 `./scripts/check.sh` exit code 0。 [after: 4.1, 3.2, 3.3]
+- [x] 4.3 `./scripts/check.sh` exit code 0。 [after: 4.1, 3.2, 3.3]
