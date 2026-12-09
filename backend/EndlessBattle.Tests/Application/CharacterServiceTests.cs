@@ -85,14 +85,20 @@ public class CharacterServiceTests
         var character = await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { ManaPoints = 91 }, CancellationToken);
         var supply = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-supply", 20), CancellationToken);
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Supply, supply, 20, CancellationToken);
+        // 對照：同樣的角色與補給、設定不動，同一刻只結算
+        var control = await repository.AddAsync(TestCharacters.Default(AccountId + 1, "對照者", 1, 1, Now) with { ManaPoints = 91 }, CancellationToken);
+        var controlSupply = await inventory.AddAsync(control.Id, TestItems.Entry(0, "test-supply", 20), CancellationToken);
+        await equipment.SetSlotAsync(control.Id, EquipmentSlot.Supply, controlSupply, 20, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(60));
 
         var profile = await service.UpdateSettingsAsync(AccountId, Thirsty, CancellationToken);
+        var expected = (await adventure.SettleAsync(AccountId + 1, CancellationToken)).Character;
 
         Assert.Equal(Thirsty, profile.Character.Settings);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(Thirsty, stored!.Settings);
-        Assert.True(stored.LastSettledAt > Now);
+        Assert.True(expected.LastSettledAt > Now);
+        Assert.Equal(expected.LastSettledAt, stored.LastSettledAt);
         Assert.Equal(2, stored.Version);
         Assert.Equal(20, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
 

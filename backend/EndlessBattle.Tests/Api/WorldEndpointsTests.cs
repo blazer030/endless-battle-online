@@ -267,6 +267,14 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
     }
 
     // 直接改角色狀態：倒下、門檻這些要靠戰鬥才會出現的狀態，這裡跳過
+    private static async Task<Character> StoredCharacterAsync(EndlessBattleApiFactory factory, HttpClient client)
+    {
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using var scope = factory.Services.CreateScope();
+        var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+        return (await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken))!;
+    }
+
     private static async Task UpdateCharacterAsync(EndlessBattleApiFactory factory, HttpClient client, Func<Character, Character> change)
     {
         var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
@@ -309,17 +317,18 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
     }
 
     // HP 1、力量智力 1、不看 HP 門檻、不逃跑：移動那次結算的第一場（沒在看、第 0 秒開打）被打倒，住宿跟那場一起結算；
-    // 回應沒有事件，帶那段住宿與剩下的秒數——倒下在第 0 秒之後，所以剩下的比 20 − 1 多
+    // 回應沒有事件，帶那段住宿與剩下的秒數：結算點＝倒下的時刻＋20 秒（那場整場結算，倒下在第 0 秒之後），剩下的秒數＝結算點－移動的時刻
     [Fact]
     public async Task Move_reports_the_rest_of_a_fight_it_settled()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
+        var start = factory.Clock.UtcNow;
         await UpdateCharacterAsync(factory, client, character => character with
         {
             HealthPoints = 1,
             Base = character.Base with { Strength = 1, Intelligence = 1 },
-            LastSettledAt = factory.Clock.UtcNow,
+            LastSettledAt = start,
             Settings = character.Settings with { RestHealthPointsPercent = AdventureSettings.Skip, EscapeHealthPointsPercent = 0 },
         });
         factory.Clock.Advance(TimeSpan.FromSeconds(1));
@@ -330,7 +339,9 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("rest", wait.GetProperty("type").GetString());
         Assert.True(wait.GetProperty("defeated").GetBoolean());
         Assert.Equal(20, wait.GetProperty("waitSeconds").GetDouble());
-        Assert.True(body.GetProperty("waitSecondsLeft").GetDouble() > 20 - 1);
+        var settledAt = (await StoredCharacterAsync(factory, client)).LastSettledAt;
+        Assert.True(settledAt > start.AddSeconds(20));
+        Assert.Equal((settledAt - factory.Clock.UtcNow).TotalSeconds, body.GetProperty("waitSecondsLeft").GetDouble(), 6);
     }
 
     // 剛建好的角色還沒推進過：沒有等待
