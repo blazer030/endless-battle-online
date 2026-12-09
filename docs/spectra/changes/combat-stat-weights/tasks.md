@@ -45,5 +45,5 @@
 ## 7. 固定值技能改回原值
 
 - [x] 7.1 三個固定值被動的內容改回原值（需求「Skills change battle ratings, not base stats」；設計「現有 11 個改能力的技能換成戰鬥值」）：獸騎各級為自己 `HitRating`、`EvasionRating` +150～+2,430；正義火雷各級為對手 `HitRating` 與 `PhysicalCriticalRating` −200～−4,900（兩個效果、同一個數字）；黑渦各級為對手 `MagicResistanceRating` −200～−4,900；各級數字等於 705f25f 那一版對應等級的 `amount`。先改 `OfficialSkillValueNamesTests`（或同類的正式內容測試）釘住三個技能 Lv 1 與最高級的效果，再改 `backend/content/skills.json`；正義火雷的說明文字若有寫效果要跟著改。壓制不動。
-- [ ] 7.2 [after: 7.1] 重錄平衡基準並回報騎士的變化：同一份腳本比較 705f25f、31327cd 與這次，列出騎士在各份報告的平均勝率，以及 Max／balanced 在中央平原、黑暗沼澤、古代遺跡、廢棄洞窟的存活回合與每小時經驗；獸師、風水師有明顯變化也列出。`./scripts/check.sh` exit code 0。
+- [x] 7.2 [after: 7.1] 重錄平衡基準並回報騎士的變化：同一份腳本比較 705f25f、31327cd 與這次，列出騎士在各份報告的平均勝率，以及 Max／balanced 在中央平原、黑暗沼澤、古代遺跡、廢棄洞窟的存活回合與每小時經驗；獸師、風水師有明顯變化也列出。`./scripts/check.sh` exit code 0。
 
