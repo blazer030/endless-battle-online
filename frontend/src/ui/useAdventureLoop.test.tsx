@@ -818,3 +818,34 @@ test("sends nothing more before polling when entering brings only a summary and 
 
   expect(advance).toHaveBeenCalledTimes(1)
 })
+
+// 一場加等待共 12 秒（遭遇 0、間隔在 7 秒開始、等 5 秒）
+const longFightThenInterval = AdventureOfflineVo.create({
+  ...offlineResponse,
+  events: [wolfEncounter, { type: "interval", atSeconds: 7, waitSeconds: 5 }],
+})
+
+// 規格 One request, one fight：播放還沒結束時，第 10 秒的輪詢不送；第 12 秒時間線走完才送下一個
+test("skips the polling round while the received fight and its wait are still playing", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  renderLoop(createFakeApi(advance, vi.fn().mockResolvedValue(longFightThenInterval)))
+  await advanceTime(0)
+
+  await advanceTime(PollIntervalMilliseconds + 100)
+  expect(advance).not.toHaveBeenCalled()
+  await advanceTime(2_000)
+  expect(advance).toHaveBeenCalledTimes(1)
+})
+
+// 沒東西可打時仍每 10 秒問一次：時間線在第 6 秒走完、那次 advance 沒有事件，之後照輪詢 16、26 秒各送一次
+test("keeps polling every interval once the timeline has run out", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  renderLoop(createFakeApi(advance, vi.fn().mockResolvedValue(fightThenInterval)))
+  await advanceTime(6_100)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  await advanceTime(PollIntervalMilliseconds)
+  expect(advance).toHaveBeenCalledTimes(2)
+  await advanceTime(PollIntervalMilliseconds)
+  expect(advance).toHaveBeenCalledTimes(3)
+})

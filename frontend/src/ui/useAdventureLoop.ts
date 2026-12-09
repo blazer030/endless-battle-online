@@ -166,11 +166,14 @@ export const useAdventureLoop = ({
 
     // 背景時不輪詢：伺服器會照沒在看的節奏結算離開期間，回到前景時只拿回摘要，不重播。
     // 先排好下一輪再送：請求還在路上時 send 不會重新計時，輪詢也不會就此停掉
+    // 收到的還沒播完、等待還沒走完（時間線結尾在未來）時這一輪不送，結尾到了由 tick 要下一場
     let pollTimer: ReturnType<typeof setTimeout> | null = null
     const schedulePoll = () => {
       if (pollTimer !== null) clearTimeout(pollTimer)
       pollTimer = setTimeout(() => {
         schedulePoll()
+        const { playback, now } = latest.current
+        if (playback.timelineEndsAt > now()) return
         if (document.visibilityState !== "hidden") poll()
       }, PollIntervalMilliseconds)
     }

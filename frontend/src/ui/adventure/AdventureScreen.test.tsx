@@ -684,6 +684,26 @@ test("counts down from 8 when entering during an idle battle", async () => {
   expect(logLines()).toEqual([])
 })
 
+// 規格 One request, one fight：收到的一場加等待共 12 秒，播放中第 10 秒的輪詢不多送 advance，第 12 秒播完才要下一場
+test("sends no extra advance while a long fight is still playing", async () => {
+  const api = createAdventureApi({
+    advance: fightOnEntry({
+      events: [
+        encounter({ atSeconds: 0 }),
+        { type: "defeat", atSeconds: 7, loser: "Monster" },
+        { type: "interval", atSeconds: 7, waitSeconds: 5 },
+      ],
+    }),
+  })
+  await renderAdventure({ api })
+  expect(api.advance).toHaveBeenCalledTimes(1)
+
+  await advanceTime(10_100)
+  expect(api.advance).toHaveBeenCalledTimes(1)
+  await advanceTime(2_000)
+  expect(api.advance).toHaveBeenCalledTimes(2)
+})
+
 // 規格 adventure-screen「A second window shows the state without the fight」：另一個視窗開了那一場，advance 回沒有事件、還要等 4 秒：
 // 狀態照回應更新、倒數 4 秒，戰報不寫那一場
 test("shows the state without the fight when another window opened it", async () => {
@@ -706,20 +726,21 @@ test("shows the state without the fight when another window opened it", async ()
   expect(logLines()).toEqual([])
 })
 
-// 倒數中輪詢回來的等待秒數不蓋掉正在走的倒數，怪物也留著
-test("keeps the countdown in progress when a poll reports the wait", async () => {
+// 倒數中另一個請求（回到前景的進場結算）回來的等待秒數不蓋掉正在走的倒數，怪物也留著；倒數中第 10 秒的輪詢不送
+test("keeps the countdown in progress when another response reports the wait", async () => {
   const interval = { type: "interval", atSeconds: 1.5, waitSeconds: 20 } as const
   const api = createAdventureApi({
-    advance: fightOnEntry(
-      {
-        events: [
-          encounter({ atSeconds: 0 }),
-          { type: "defeat", atSeconds: 1, loser: "Monster" },
-          interval,
-        ],
-      },
-      { waitSecondsLeft: 3, waitEvent: interval },
-    ),
+    enterAdventure: vi
+      .fn()
+      .mockResolvedValueOnce(offlineResponse())
+      .mockResolvedValue(offlineResponse({ waitSecondsLeft: 3, waitEvent: interval })),
+    advance: fightOnEntry({
+      events: [
+        encounter({ atSeconds: 0 }),
+        { type: "defeat", atSeconds: 1, loser: "Monster" },
+        interval,
+      ],
+    }),
   })
   await renderAdventure({ api })
   // 一秒一秒走，倒數牌的計時器才跟得上
@@ -727,10 +748,17 @@ test("keeps the countdown in progress when a poll reports the wait", async () =>
   expect(nextFightPlate()).toContain("13")
 
   await advanceTime(1_000)
+  await act(async () => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" })
+    document.dispatchEvent(new Event("visibilitychange"))
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" })
+    document.dispatchEvent(new Event("visibilitychange"))
+  })
+  Reflect.deleteProperty(document, "visibilityState")
   await advanceTime(500)
 
-  // 進場後要的那一場，加上第 10 秒的輪詢
-  expect(api.advance).toHaveBeenCalledTimes(2)
+  expect(api.enterAdventure).toHaveBeenCalledTimes(2)
+  expect(api.advance).toHaveBeenCalledTimes(1)
   expect(nextFightPlate()).toContain("12")
   expect(screen.getByRole("group", { name: "史萊姆" })).toBeInTheDocument()
 })
