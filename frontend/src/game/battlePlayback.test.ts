@@ -311,10 +311,10 @@ describe("BattlePlayback", () => {
       },
     ])
     expect(playback.displayedCharacter).toMatchObject({ experience: 50, money: 9 })
+    // 摘要行不佔時間線：接著收到的那一場在收到時就播
     const next = encounter(0)
     playback.enqueue(response([next]), 1000)
-    expect(playback.takeDue(1999)).toEqual([])
-    expect(playback.takeDue(2000)).toEqual([{ kind: "event", event: next }])
+    expect(playback.takeDue(1000)).toEqual([{ kind: "event", event: next }])
   })
 
   it("enqueue_SummaryWaitsForPreviousBatch", () => {
@@ -594,6 +594,20 @@ describe("BattlePlayback", () => {
       expect(playback.resumeWait(waiting(0, null), 0)).toBeNull()
       expect(playback.timelineEndsAt).toBe(0)
     })
+  })
+
+  // 只有摘要行的進場不佔時間線：緊接著收到的那一場在收到時就播，不晚 1 秒；也沒有時間線結尾要接
+  it("lets the fight right after a summary-only batch play at once", () => {
+    const playback = new BattlePlayback(startCharacter)
+    playback.enqueue(
+      response([], {}, { fights: 30, wins: 30, experience: 900, money: 300 }, false),
+      5_000,
+    )
+    expect(playback.timelineEndsAt).toBe(0)
+
+    playback.enqueue(response([encounter(0)]), 5_000)
+
+    expect(playback.takeDue(5_000).map((item) => item.kind)).toEqual(["summary", "event"])
   })
 
   it("enqueue_EmptyEvents_UpdatesCharacterOnly", () => {

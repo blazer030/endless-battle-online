@@ -143,8 +143,11 @@ export class BattlePlayback {
     // 最後是間隔或住宿時，等待落在兩批之間：下一批要等它走完才開始，跟後端的時間接上
     const closingWait =
       last?.type === "interval" || last?.type === "rest" ? last.waitSeconds : RestAfterBatchSeconds
-    this.timelineEnd = batchStart + (lastSeconds + closingWait) * 1000
-    if (events.length > 0) this.stageEnd = this.timelineEnd
+    // 只有傭兵戰報或摘要行時不佔時間線：接著來的那一場照收到的時間播，也沒有新的結尾要送請求
+    if (events.length > 0) {
+      this.timelineEnd = batchStart + (lastSeconds + closingWait) * 1000
+      this.stageEnd = this.timelineEnd
+    }
 
     if (this.levelBaseline === null && this.pendingGain().levels > 0) {
       this.levelBaseline = {

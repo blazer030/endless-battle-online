@@ -799,3 +799,22 @@ test("sends nothing after unmounting while a retry waits", async () => {
 
   expect(advance).toHaveBeenCalledTimes(1)
 })
+
+// 規格 Nothing to fight：進場只帶摘要、不用等，接著送的 advance 也沒有事件（通行證到期）：下一輪輪詢之前不再送
+test("sends nothing more before polling when entering brings only a summary and the advance nothing", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const entering = AdventureOfflineVo.create({
+    ...offlineResponse,
+    events: [],
+    waitSecondsLeft: 0,
+    summary: makeSummary({ fights: 13, wins: 13, experience: 390, money: 130 }),
+    eventsCoverAll: false,
+  })
+  renderLoop(createFakeApi(advance, vi.fn().mockResolvedValue(entering)))
+  await advanceTime(0)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  await advanceTime(PollIntervalMilliseconds - 100)
+
+  expect(advance).toHaveBeenCalledTimes(1)
+})
