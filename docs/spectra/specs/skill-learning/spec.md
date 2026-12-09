@@ -8,7 +8,7 @@ Skill learning lets a character spend money and a job's skill points to learn a 
 
 ### Requirement: Skill overview lists the current job's skills and other learned skills
 
-`GET /api/skills` SHALL return `jobId` (the current job), `skillPoints` (the current job's skill points, 0 when the character has no proficiency row for it), `skills` and `slots`. `skills` SHALL list every skill the current job teaches in the order of `skills.json`, followed by every learned skill the current job does not teach in the order of `skills.json`. Each skill SHALL carry its level (0 when not learned), maximum level, the current level's summary (null when not learned), `taughtByCurrentJob`, its prerequisite with `met` (null when it has none), and `next` for the next level (null at the maximum level) with its money, its skill-point cost in `proficiency`, its summary, `enoughMoney`, `enoughProficiency` and `canLearn`. A skill whose learned level is above the content's maximum level SHALL be treated as being at the maximum level.
+`GET /api/skills` SHALL return `jobId` (the current job), `skills`, `slots` and `jobs`. `skills` SHALL list every skill the current job teaches in the order of `skills.json`, followed by every learned skill the current job does not teach in the order of `skills.json`. Each skill SHALL carry its level (0 when not learned), maximum level, the current level's summary (null when not learned), `taughtByCurrentJob`, its prerequisite with `met` (null when it has none), and `next` for the next level (null at the maximum level) with its money, its summary, `enoughMoney` and `canLearn`. A skill whose learned level is above the content's maximum level SHALL be treated as being at the maximum level. The overview SHALL NOT carry `skillPoints`, and `next` SHALL NOT carry `proficiency`, `skillPoints`, `enoughProficiency` or `enoughSkillPoints`.
 
 #### Scenario: Current job skills come first
 
@@ -21,27 +21,452 @@ Skill learning lets a character spend money and a job's skill points to learn a 
 - **WHEN** a skill the current job teaches has not been learned
 - **THEN** it has level 0, a null summary, and `next.level` 1
 
+#### Scenario: No skill-point fields
+
+- **WHEN** the client requests `GET /api/skills`
+- **THEN** the response has no `skillPoints`, and no `next` has `proficiency`, `skillPoints`, `enoughProficiency` or `enoughSkillPoints`
+
+
+<!-- @trace
+source: proficiency-from-level-ups
+updated: 2026-12-09
+code:
+  - frontend/src/api/characterData.ts
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/bagText.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Progression/JobProficiency.cs
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Tests/Support/TestSkills.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillLearningTests.cs
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Application/Characters/LevelUpProficiencyService.cs
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpReportTests.cs
+  - frontend/src/ui/feedback/LevelUpPopup.tsx
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyRules.cs
+  - frontend/src/ui/adventure/OfflineSummaryPopup.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
+  - backend/EndlessBattle.Domain/Skills/SkillLearning.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - frontend/src/game/levelUpPopup.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Tests/Api/MercenaryEndpointsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - admin/src/content/skills/SkillVo.ts
+  - frontend/src/ui/theme.css
+  - scripts/import-wog45.py
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/LevelUpProficiencyServiceTests.cs
+  - backend/db/ddl/V000000031__drop_job_skill_points.sql
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/skills.ts
+  - frontend/src/ui/adventure/AdventureLog.tsx
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
+  - frontend/src/assets/adventure/log-level-up.webp
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryJobProficiencyRepository.cs
+  - frontend/src/api/missionData.ts
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Application/Missions/MissionCompletion.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobProficiencyRepositoryTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/JobProficiencyRepository.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/adventure/AdventureLog.css
+  - frontend/src/game/proficiency.ts
+  - frontend/src/ui/feedback/LevelUpPopup.css
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - docs/research/wog45/gaps.md
+  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyStep.cs
+  - frontend/src/game/battleLog.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterJobProficiency.cs
+  - backend/EndlessBattle.Infrastructure/Content/RemovedContentKeys.cs
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - docs/art/prompts/demo/generations.jsonl
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - README.md
+  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
+  - admin/src/content/items/itemLabels.ts
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - admin/src/content/items/ItemVo.ts
+tests:
+  - frontend/src/game/levelUpPopup.test.ts
+  - frontend/src/ui/feedback/LevelUpPopup.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/skills.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/adventure/AdventureLog.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/test/fixtures.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/api/client.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+-->
+
 ---
 ### Requirement: Learning raises a skill by one level
 
-`POST /api/skills/learn` with `skillId` SHALL raise the skill by exactly one level when every condition is met, deduct the next level's money from the character and its skill-point cost from the chosen job's skill points, leave every job's proficiency unchanged, and return the updated skill overview. When no job is chosen the chosen job SHALL be the current job.
+`POST /api/skills/learn` with `skillId` SHALL raise the skill by exactly one level when every condition is met, deduct the next level's money from the character, leave every job's proficiency unchanged, and return the updated skill overview. Money SHALL be the only cost of learning. The request SHALL NOT take a job.
 
 #### Scenario: Learning the first level
 
-- **GIVEN** a 戰士 with 1,000 money and 100 skill points who has not learned 爆氣 (level 1 costs 500 money and 35 skill points)
+- **GIVEN** a 戰士 with 1,000 money and 0 戰士 proficiency points who has not learned 爆氣 (level 1 costs 500 money)
 - **WHEN** the client posts `POST /api/skills/learn { "skillId": "skill-1" }`
-- **THEN** 爆氣 is level 1, the character has 500 money, the 戰士 has 65 skill points, and the 戰士's proficiency is unchanged
+- **THEN** 爆氣 is level 1, the character has 500 money, and the 戰士's proficiency is unchanged
 
 #### Scenario: Learning the next level
 
-- **GIVEN** a 戰士 with 爆氣 at level 1, 5,000 money and 300 skill points (level 2 costs 2,000 money and 235 skill points)
+- **GIVEN** a 戰士 with 爆氣 at level 1 and 5,000 money (level 2 costs 2,000 money)
 - **WHEN** the client posts `POST /api/skills/learn { "skillId": "skill-1" }`
-- **THEN** 爆氣 is level 2, the character has 3,000 money and the 戰士 has 65 skill points
+- **THEN** 爆氣 is level 2 and the character has 3,000 money
+
+
+<!-- @trace
+source: proficiency-from-level-ups
+updated: 2026-12-09
+code:
+  - frontend/src/api/characterData.ts
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/bagText.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Progression/JobProficiency.cs
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Tests/Support/TestSkills.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillLearningTests.cs
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Application/Characters/LevelUpProficiencyService.cs
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpReportTests.cs
+  - frontend/src/ui/feedback/LevelUpPopup.tsx
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyRules.cs
+  - frontend/src/ui/adventure/OfflineSummaryPopup.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
+  - backend/EndlessBattle.Domain/Skills/SkillLearning.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - frontend/src/game/levelUpPopup.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Tests/Api/MercenaryEndpointsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - admin/src/content/skills/SkillVo.ts
+  - frontend/src/ui/theme.css
+  - scripts/import-wog45.py
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/LevelUpProficiencyServiceTests.cs
+  - backend/db/ddl/V000000031__drop_job_skill_points.sql
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/skills.ts
+  - frontend/src/ui/adventure/AdventureLog.tsx
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
+  - frontend/src/assets/adventure/log-level-up.webp
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryJobProficiencyRepository.cs
+  - frontend/src/api/missionData.ts
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Application/Missions/MissionCompletion.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobProficiencyRepositoryTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/JobProficiencyRepository.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/adventure/AdventureLog.css
+  - frontend/src/game/proficiency.ts
+  - frontend/src/ui/feedback/LevelUpPopup.css
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - docs/research/wog45/gaps.md
+  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyStep.cs
+  - frontend/src/game/battleLog.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterJobProficiency.cs
+  - backend/EndlessBattle.Infrastructure/Content/RemovedContentKeys.cs
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - docs/art/prompts/demo/generations.jsonl
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - README.md
+  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
+  - admin/src/content/items/itemLabels.ts
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - admin/src/content/items/ItemVo.ts
+tests:
+  - frontend/src/game/levelUpPopup.test.ts
+  - frontend/src/ui/feedback/LevelUpPopup.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/skills.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/adventure/AdventureLog.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/test/fixtures.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/api/client.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+-->
 
 ---
 ### Requirement: Learning rejections and their order
 
-Learning SHALL fail with `400` and every unmet reason in this order: `WRONG_JOB` (the chosen job does not teach the skill, or the chosen job is neither the current job nor a job the character held), `NOT_LEARNED` (the chosen job is a previous job and the skill is not learned), `PREREQUISITE` (the prerequisite skill's learned level is below the required level), `MAX_LEVEL` (the skill is at its maximum level), `NOT_ENOUGH_PROFICIENCY` (the chosen job's skill points are below the next level's cost) and `NOT_ENOUGH_MONEY` (the character's money is below the next level's money). At the maximum level the skill-point and money reasons SHALL NOT be reported. A job that is neither the current job nor a held job SHALL fail with `WRONG_JOB` only, without judging the other conditions. An unknown `skillId` SHALL fail with `SKILL_UNKNOWN`, an unknown `jobId` SHALL fail with `JOB_UNKNOWN`, and a request without `skillId` SHALL fail with `REQUEST_INVALID`. A rejected request SHALL change nothing.
+Learning SHALL fail with `400` and every unmet reason in this order: `WRONG_JOB` (the skill is not learned and the current job does not teach it), `PREREQUISITE` (the prerequisite skill's learned level is below the required level), `MAX_LEVEL` (the skill is at its maximum level) and `NOT_ENOUGH_MONEY` (the character's money is below the next level's money). At the maximum level the money reason SHALL NOT be reported. An unknown `skillId` SHALL fail with `SKILL_UNKNOWN`, and a request without `skillId` SHALL fail with `REQUEST_INVALID`. Learning SHALL NOT fail with `NOT_ENOUGH_PROFICIENCY`, `NOT_LEARNED` or `JOB_UNKNOWN`. A rejected request SHALL change nothing.
 
 #### Scenario: Every reason in order
 
@@ -50,61 +475,231 @@ Learning SHALL fail with `400` and every unmet reason in this order: `WRONG_JOB`
 
 ##### Example: rejection reasons
 
-Unless stated, the character is a 戰士 with 1,000,000 money and 100,000 skill points.
+Unless stated, the character is a 戰士 with 1,000,000 money.
 
 | Situation | Reasons |
 | --- | --- |
-| learns 魔力增幅 (`skill-11`, taught by 術士) with no job chosen | `WRONG_JOB` |
-| learns 防禦心得 (`skill-61`) with 爆氣 at level 2, 0 skill points and 0 money | `PREREQUISITE`, `NOT_ENOUGH_PROFICIENCY`, `NOT_ENOUGH_MONEY` |
+| learns 魔力增幅 (`skill-11`, taught by 術士), not learned | `WRONG_JOB` |
+| learns 防禦心得 (`skill-61`) with 爆氣 at level 2 and 0 money | `PREREQUISITE`, `NOT_ENOUGH_MONEY` |
 | learns 爆氣 at level 10 (its maximum) with 0 money | `MAX_LEVEL` |
-| was a 術士 with 100,000 skill points and 魔力增幅 at level 3; learns 魔力盾 (`skill-66`, not learned) choosing `job-7` | `NOT_LEARNED` |
-| was never a 盜賊; learns 盜賊's `skill-21` choosing `job-8` | `WRONG_JOB` only |
+| was a 術士; learns 魔力盾 (`skill-66`, not learned) | `WRONG_JOB` |
+| learns 魔力增幅 (not learned) with 0 money | `WRONG_JOB`, `NOT_ENOUGH_MONEY` |
 | `skillId` `skill-9999` | `SKILL_UNKNOWN` |
-| `jobId` `job-9999` | `JOB_UNKNOWN` |
 
 #### Scenario: Rejection changes nothing
 
 - **WHEN** learning fails for any reason
-- **THEN** the character's money, every job's skill points and proficiency, and the learned skills are unchanged
+- **THEN** the character's money, every job's proficiency, and the learned skills are unchanged
 
----
-### Requirement: Upgrading a learned skill with a previous job's skill points
 
-A job the character held SHALL be any job, other than the current job, for which the character has a proficiency row. `POST /api/skills/learn` with `skillId` and `jobId` of a held job SHALL raise a skill that job teaches and the character has already learned by one level, spending that job's skill points and the character's money, under the same prerequisite, maximum-level, skill-point and money conditions as the current job. The character SHALL stay in its current job, and the current job's skill points SHALL be unchanged. A skill of a held job that the character has not learned SHALL NOT be learnable through that job.
-
-#### Scenario: Upgrading a previous job's skill
-
-- **GIVEN** a 戰士 with 3,000 money who was a 術士 with 300 skill points, and 魔力增幅 (`skill-11`) learned at level 1 (level 2 costs 2,000 money and 235 skill points)
-- **WHEN** the client posts `POST /api/skills/learn { "skillId": "skill-11", "jobId": "job-7" }`
-- **THEN** 魔力增幅 is level 2, the character has 1,000 money, the 術士 has 65 skill points, the 戰士's skill points are unchanged, and the character is still a 戰士
-
-#### Scenario: A previous job's skill points are not enough
-
-- **GIVEN** a 戰士 who was a 術士 with 100 skill points, and 魔力增幅 learned at level 1
-- **WHEN** the client posts `POST /api/skills/learn { "skillId": "skill-11", "jobId": "job-7" }`
-- **THEN** the request fails with `NOT_ENOUGH_PROFICIENCY` even when the 戰士 has enough skill points
-
----
-### Requirement: Skill overview lists each held job's skills
-
-The skill overview (from `GET /api/skills` and `POST /api/skills/learn`) SHALL carry `jobs`: the current job first, then every held job in the order of `jobs.json`. Each entry SHALL carry `jobId`, `jobName`, `tier`, `current`, `skillPoints` (that job's skill points) and `skills`. For the current job `skills` SHALL list every skill it teaches in the order of `skills.json`, learned or not; for a held job it SHALL list only the skills it teaches that the character has learned, in the same order. Each skill SHALL carry `id`, `name`, `slotType`, `timing`, `description`, `icon`, `level`, `maxLevel`, `rows` (the current level's detail rows, null when not learned), `prerequisite` with `met` (null when it has none), and `next` (null at the maximum level) with `level`, `money`, `skillPoints`, `rows`, `enoughMoney`, `enoughSkillPoints` and `canLearn`, all judged with that entry's job: `canLearn` SHALL be `true` exactly when learning that skill through that job would succeed. The entries SHALL NOT carry reason codes.
-
-#### Scenario: A previous job lists only learned skills
-
-- **GIVEN** a 戰士 who was a 術士 with 1,882 skill points, with 魔力增幅 learned at level 3 and 魔力盾 and 治癒術 not learned
-- **WHEN** the client requests `GET /api/skills`
-- **THEN** `jobs` has the 戰士 entry first with `current` true and its four skills, then the 術士 entry with `current` false, `skillPoints` 1882 and only 魔力增幅
-
-#### Scenario: Each job judges with its own skill points
-
-- **GIVEN** a 戰士 with 0 skill points and 1,000,000 money who was a 術士 with 5,000 skill points, with 魔力增幅 at level 1
-- **WHEN** the client requests `GET /api/skills`
-- **THEN** in the 術士 entry 魔力增幅's `next` has `enoughSkillPoints` true and `canLearn` true
-
-#### Scenario: A held job without learned skills
-
-- **WHEN** the character holds a job whose skills it never learned
-- **THEN** that job's entry is listed with an empty `skills`
+<!-- @trace
+source: proficiency-from-level-ups
+updated: 2026-12-09
+code:
+  - frontend/src/api/characterData.ts
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/bagText.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Progression/JobProficiency.cs
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Tests/Support/TestSkills.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillLearningTests.cs
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Application/Characters/LevelUpProficiencyService.cs
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpReportTests.cs
+  - frontend/src/ui/feedback/LevelUpPopup.tsx
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyRules.cs
+  - frontend/src/ui/adventure/OfflineSummaryPopup.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
+  - backend/EndlessBattle.Domain/Skills/SkillLearning.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - frontend/src/game/levelUpPopup.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Tests/Api/MercenaryEndpointsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - admin/src/content/skills/SkillVo.ts
+  - frontend/src/ui/theme.css
+  - scripts/import-wog45.py
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/LevelUpProficiencyServiceTests.cs
+  - backend/db/ddl/V000000031__drop_job_skill_points.sql
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/skills.ts
+  - frontend/src/ui/adventure/AdventureLog.tsx
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
+  - frontend/src/assets/adventure/log-level-up.webp
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryJobProficiencyRepository.cs
+  - frontend/src/api/missionData.ts
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Application/Missions/MissionCompletion.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobProficiencyRepositoryTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/JobProficiencyRepository.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/adventure/AdventureLog.css
+  - frontend/src/game/proficiency.ts
+  - frontend/src/ui/feedback/LevelUpPopup.css
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - docs/research/wog45/gaps.md
+  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyStep.cs
+  - frontend/src/game/battleLog.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterJobProficiency.cs
+  - backend/EndlessBattle.Infrastructure/Content/RemovedContentKeys.cs
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - docs/art/prompts/demo/generations.jsonl
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - README.md
+  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
+  - admin/src/content/items/itemLabels.ts
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - admin/src/content/items/ItemVo.ts
+tests:
+  - frontend/src/game/levelUpPopup.test.ts
+  - frontend/src/ui/feedback/LevelUpPopup.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/skills.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/adventure/AdventureLog.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/test/fixtures.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/api/client.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+-->
 
 ---
 ### Requirement: Skill level detail rows
@@ -538,4 +1133,474 @@ tests:
   - frontend/src/test/fixtures.ts
   - frontend/src/api/inventoryData.test.ts
   - admin/src/content/jobs/JobListPage.test.tsx
+-->
+
+---
+### Requirement: A learned skill can be upgraded in any job
+
+A skill the character has learned (level 1 or above) SHALL be upgradable by `POST /api/skills/learn` whatever the character's current job is, under the prerequisite, maximum-level and money conditions only. The first level of a skill SHALL be learnable only while the character's current job teaches it. The character SHALL stay in its current job.
+
+#### Scenario: Upgrading a previous job's skill
+
+- **GIVEN** a 戰士 with 3,000 money who learned 魔力增幅 (`skill-11`, taught by 術士) at level 1 as a 術士 (level 2 costs 2,000 money)
+- **WHEN** the client posts `POST /api/skills/learn { "skillId": "skill-11" }`
+- **THEN** 魔力增幅 is level 2, the character has 1,000 money, and the character is still a 戰士
+
+#### Scenario: A previous job's unlearned skill
+
+- **GIVEN** a 戰士 who was a 術士 and never learned 魔力盾 (`skill-66`)
+- **WHEN** the client posts `POST /api/skills/learn { "skillId": "skill-66" }`
+- **THEN** the request fails with `WRONG_JOB`
+
+#### Scenario: A skill no job teaches
+
+- **GIVEN** a character who learned a skill from a mission reward that no row of `job-skills.json` names, at level 1 of 3, with enough money
+- **WHEN** the client posts `POST /api/skills/learn` with that skill
+- **THEN** the skill is level 2
+
+
+<!-- @trace
+source: proficiency-from-level-ups
+updated: 2026-12-09
+code:
+  - frontend/src/api/characterData.ts
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/bagText.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Progression/JobProficiency.cs
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Tests/Support/TestSkills.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillLearningTests.cs
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Application/Characters/LevelUpProficiencyService.cs
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpReportTests.cs
+  - frontend/src/ui/feedback/LevelUpPopup.tsx
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyRules.cs
+  - frontend/src/ui/adventure/OfflineSummaryPopup.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
+  - backend/EndlessBattle.Domain/Skills/SkillLearning.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - frontend/src/game/levelUpPopup.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Tests/Api/MercenaryEndpointsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - admin/src/content/skills/SkillVo.ts
+  - frontend/src/ui/theme.css
+  - scripts/import-wog45.py
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/LevelUpProficiencyServiceTests.cs
+  - backend/db/ddl/V000000031__drop_job_skill_points.sql
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/skills.ts
+  - frontend/src/ui/adventure/AdventureLog.tsx
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
+  - frontend/src/assets/adventure/log-level-up.webp
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryJobProficiencyRepository.cs
+  - frontend/src/api/missionData.ts
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Application/Missions/MissionCompletion.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobProficiencyRepositoryTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/JobProficiencyRepository.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/adventure/AdventureLog.css
+  - frontend/src/game/proficiency.ts
+  - frontend/src/ui/feedback/LevelUpPopup.css
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - docs/research/wog45/gaps.md
+  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyStep.cs
+  - frontend/src/game/battleLog.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterJobProficiency.cs
+  - backend/EndlessBattle.Infrastructure/Content/RemovedContentKeys.cs
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - docs/art/prompts/demo/generations.jsonl
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - README.md
+  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
+  - admin/src/content/items/itemLabels.ts
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - admin/src/content/items/ItemVo.ts
+tests:
+  - frontend/src/game/levelUpPopup.test.ts
+  - frontend/src/ui/feedback/LevelUpPopup.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/skills.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/adventure/AdventureLog.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/test/fixtures.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/api/client.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+-->
+
+---
+### Requirement: Skill overview lists the jobs that teach learned skills
+
+The skill overview (from `GET /api/skills` and `POST /api/skills/learn`) SHALL carry `jobs`: the current job first, then every other job that teaches at least one skill the character has learned, in the order of `jobs.json`. Each entry SHALL carry `jobId`, `jobName`, `tier`, `current` and `skills`, and SHALL NOT carry `skillPoints`. For the current job `skills` SHALL list every skill it teaches in the order of `skills.json`, learned or not; for another job it SHALL list only the skills it teaches that the character has learned, in the same order. Each skill SHALL carry `id`, `name`, `slotType`, `timing`, `description`, `icon`, `level`, `maxLevel`, `rows` (the current level's detail rows, null when not learned), `prerequisite` with `met` (null when it has none), and `next` (null at the maximum level) with `level`, `money`, `rows`, `enoughMoney` and `canLearn`: `canLearn` SHALL be `true` exactly when learning that skill would succeed. The entries SHALL NOT carry reason codes.
+
+#### Scenario: A previous job lists only learned skills
+
+- **GIVEN** a 戰士 who was a 術士, with 魔力增幅 learned at level 3 and 魔力盾 and 治癒術 not learned
+- **WHEN** the client requests `GET /api/skills`
+- **THEN** `jobs` has the 戰士 entry first with `current` true and its four skills, then the 術士 entry with `current` false and only 魔力增幅
+
+#### Scenario: A previous job without a proficiency row
+
+- **GIVEN** a 戰士 who learned 魔力增幅 as a 術士 and left 術士 without gaining a level, so no 術士 proficiency row exists
+- **WHEN** the client requests `GET /api/skills`
+- **THEN** `jobs` still has the 術士 entry with 魔力增幅
+
+#### Scenario: A previous job without learned skills
+
+- **WHEN** the character has proficiency in a job whose skills it never learned
+- **THEN** that job has no entry in `jobs`
+
+#### Scenario: Money decides canLearn
+
+- **GIVEN** a 戰士 with 1,000,000 money who learned 魔力增幅 at level 1 as a 術士
+- **WHEN** the client requests `GET /api/skills`
+- **THEN** in the 術士 entry 魔力增幅's `next` has `enoughMoney` true and `canLearn` true
+
+<!-- @trace
+source: proficiency-from-level-ups
+updated: 2026-12-09
+code:
+  - frontend/src/api/characterData.ts
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/TestContent/items.json
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/bagText.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Progression/JobProficiency.cs
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Tests/Support/TestSkills.cs
+  - docs/art/prompts/demo/AssetsJ.md
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillLearningTests.cs
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Application/Characters/LevelUpProficiencyService.cs
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpReportTests.cs
+  - frontend/src/ui/feedback/LevelUpPopup.tsx
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyRules.cs
+  - frontend/src/ui/adventure/OfflineSummaryPopup.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
+  - backend/EndlessBattle.Domain/Skills/SkillLearning.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - frontend/src/game/levelUpPopup.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - frontend/src/game/offlineSummary.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Tests/Api/MercenaryEndpointsTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - admin/src/content/skills/SkillVo.ts
+  - frontend/src/ui/theme.css
+  - scripts/import-wog45.py
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/LevelUpProficiencyServiceTests.cs
+  - backend/db/ddl/V000000031__drop_job_skill_points.sql
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/skills.ts
+  - frontend/src/ui/adventure/AdventureLog.tsx
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
+  - frontend/src/assets/adventure/log-level-up.webp
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryJobProficiencyRepository.cs
+  - frontend/src/api/missionData.ts
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Application/Missions/MissionCompletion.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobProficiencyRepositoryTests.cs
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/JobProficiencyRepository.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/adventure/AdventureLog.css
+  - frontend/src/game/proficiency.ts
+  - frontend/src/ui/feedback/LevelUpPopup.css
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/testing.ts
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - docs/research/wog45/gaps.md
+  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Jobs/ProficiencyStep.cs
+  - frontend/src/game/battleLog.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterJobProficiency.cs
+  - backend/EndlessBattle.Infrastructure/Content/RemovedContentKeys.cs
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - docs/art/prompts/demo/generations.jsonl
+  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - README.md
+  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
+  - admin/src/content/items/itemLabels.ts
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - frontend/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - admin/src/content/items/ItemVo.ts
+tests:
+  - frontend/src/game/levelUpPopup.test.ts
+  - frontend/src/ui/feedback/LevelUpPopup.test.tsx
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/keptOfflineReport.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/game/bag.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/skills.test.ts
+  - frontend/src/ui/adventure/OfflineSummary.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/adventure/AdventureLog.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/game/bagText.test.ts
+  - frontend/src/test/fixtures.ts
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/api/skillData.test.ts
+  - frontend/src/api/client.test.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
 -->

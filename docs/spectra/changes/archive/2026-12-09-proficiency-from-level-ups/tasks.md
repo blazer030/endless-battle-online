@@ -78,7 +78,7 @@
 - [x] 10.2 平衡報告的基準沒有因為這次變更改變（報告不含熟練度）；若有變動，回報原因後才更新基準。驗證：`dotnet test --filter-class "*BalanceReport*"` 通過。
 - [x] 10.3 `README.md` 功能列表拿掉心得書；`tools/content-sheet` 用新內容再跑一次 `export`／`import` 確認逐字不變。
 - [x] 10.4 實機（逐項截圖，過場逐格看）：新角色打到升級，戰報多一格升級（`升級！Lv N`、成長、`熟練度 +400` 各一行，有 icon 與底帶，剛出現時動畫播一次、切分頁回來不重播）、出現在「升級」分頁、不在「觸發」分頁、沒有跳彈窗，角色頁熟練度增加；低等級角色到高等級地點一場連升多級時戰報只有一格 `升級！Lv a → b`、舞台只演一次；跨過熟練度等級那一場多一行 `{職業}熟練度 Lv x → Lv y`；離開超過 10 分鐘回來，「離開期間」沒有等級行與熟練度列、關掉後跳升級彈窗且數字等於角色前後的差；跨過熟練度等級時彈窗有「等級 Lv x → Lv y」；用經驗膠囊升級只跳升級彈窗、沒有提示條，沒升級時提示沒有「升級了」；完成有經驗獎勵的任務升級時彈窗開在任務單上；技能頁沒有技能點、學一招只扣金幣；喝技能熟練手冊後升級給 600；留下的三本心得書在材料分頁、沒有「使用」。
-- [ ] 10.5 `./scripts/check.sh` exit code 0。
+- [x] 10.5 `./scripts/check.sh` exit code 0。
 
 ## 11. 審查後的修正
 
@@ -95,4 +95,4 @@
 - [x] 11.9 後台表單補「沒有這個欄位」的斷言（需求「Structured fields are edited item by item」）：一般怪物表單沒有「職業經驗」輸入、技能等級表單沒有「所需熟練度」輸入。
 - [x] 11.10 清掉殘留（結構性，一個 commit）：過期註解與文字——`Api/Endpoints/Contracts.cs` 的 JobId 與「以前當過的職業」註解、`InventoryService` 的「技能點」、`MasterySkill` 的「金幣或技能點」、`RewardFormulas` 留下的孤兒註解、`JsonGameContent` 錯誤訊息裡的「心得書」、`SkillOverview` 註解、`SkillEndpointsTests` 的「技能點」、`BattleEvents` 與 `BattleEventResponses` 重複的 `Proficiency` 註解、`frontend/src/api/client.ts` 的 jobId 註解、`characterScreen.ts`／`skillOverview.ts` 註解與 `SkillsPage` 的 `aria-label="當過的職業"`；已用不到的 `NOT_LEARNED` 對應與 `LearnConditionText.notLearned`；前端沒人讀的 VO 欄位（`ItemUseVo.levelsGained`、`OfflineReport.levelBefore`，若 11.4 後仍沒人讀）；`LearnCheck.Teaches` 改名成表達「職業允許（有教或已學）」的名字；`MissionService`、`InventoryService` 裡裝 `LevelUpProficiency` 的變數 `levelUps` 改名。
 - [x] 11.11 把會藏住漏傳的預設參數拿掉（結構性，一個 commit；設計決定「四種升級來源都給熟練度」）：`LevelUp.Apply`、`AdventureSimulator.Run`、`MercenarySimulator.Run`、`MissionRewards.Apply`、`UseContext` 的熟練度、倍率、奧義名稱參數改成必填，呼叫端（含測試）明確傳值。 [after: 11.5]
-- [ ] 11.12 `./scripts/check.sh` exit code 0（在機器負載低的時候跑；`AdminReportTests.Baseline_PutThenGet…` 若仍只因逾時失敗，回報該次的負載與單跑結果）。 [after: 11.10, 11.11]
+- [x] 11.12 `./scripts/check.sh` exit code 0（在機器負載低的時候跑；`AdminReportTests.Baseline_PutThenGet…` 若仍只因逾時失敗，回報該次的負載與單跑結果）。 [after: 11.10, 11.11]
