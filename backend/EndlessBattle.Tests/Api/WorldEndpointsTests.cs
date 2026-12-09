@@ -308,7 +308,8 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(advance.GetProperty("events").EnumerateArray());
     }
 
-    // HP 1、力量智力 1、不看 HP 門檻、不逃跑：移動那次結算的第一場被打倒，住宿跟那場一起結算，回應帶住宿事件與剩下的秒數
+    // HP 1、力量智力 1、不看 HP 門檻、不逃跑：移動那次結算的第一場（沒在看、第 0 秒開打）被打倒，住宿跟那場一起結算；
+    // 回應沒有事件，帶那段住宿與剩下的秒數——倒下在第 0 秒之後，所以剩下的比 20 − 1 多
     [Fact]
     public async Task Move_reports_the_rest_of_a_fight_it_settled()
     {
@@ -329,7 +330,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("rest", wait.GetProperty("type").GetString());
         Assert.True(wait.GetProperty("defeated").GetBoolean());
         Assert.Equal(20, wait.GetProperty("waitSeconds").GetDouble());
-        Assert.Equal(wait.GetProperty("atSeconds").GetDouble() + 20 - 1, body.GetProperty("waitSecondsLeft").GetDouble(), 9);
+        Assert.True(body.GetProperty("waitSecondsLeft").GetDouble() > 20 - 1);
     }
 
     // 剛建好的角色還沒推進過：沒有等待

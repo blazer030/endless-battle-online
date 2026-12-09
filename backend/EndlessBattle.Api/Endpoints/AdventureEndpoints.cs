@@ -20,10 +20,10 @@ public static class AdventureEndpoints
             return TypedResults.Ok(ToResponse(result, content));
         });
 
-        // 進冒險頁時打：結算與 advance 相同，另外回離開期間報告
+        // 進冒險頁、回到前景時打：只結算沒在看的時間、不開遭遇，另外回離開期間報告
         adventure.MapPost("/offline", async (ClaimsPrincipal user, AdventureService service, IGameContent content, CancellationToken cancellationToken) =>
         {
-            var result = await service.AdvanceAsync(user.GetAccountId(), cancellationToken);
+            var result = await service.SettleAsync(user.GetAccountId(), cancellationToken);
             return TypedResults.Ok(ToOfflineResponse(result, content));
         });
 

@@ -203,7 +203,7 @@ public sealed record AdvanceSummaryResponse(
 
 public sealed record JobProficiencyResponse(string JobId, long Proficiency);
 
-// Events 只含最後 30 秒開始的場次與住宿，其餘只計入 Summary；EventsCoverAll 為 false 表示有戰鬥被略去（只略去住宿仍為 true）
+// Events 只含 advance 在請求當下開的那一次遭遇（第 0 秒起），沒在看的場次只計入 Summary；EventsCoverAll 為 false 表示有戰鬥被略去（只略去住宿仍為 true）
 // Mercenary 只在這次推進有傭兵戰鬥時才有值；AreaPassExpiresAt 只在目前地區是禁區且有通行證時有值（可能已過期）
 // WaitSecondsLeft、WaitEvent 同 MoveResponse；這次沒有事件時 WaitEvent 是存在角色上的等待
 // LevelUp 涵蓋整段結算（含事件以外的場次與傭兵戰鬥），沒升級是 null

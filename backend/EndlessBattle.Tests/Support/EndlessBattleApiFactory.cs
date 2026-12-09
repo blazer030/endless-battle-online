@@ -12,6 +12,8 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
 {
     public FakeClock Clock { get; } = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
+    public IRandomSourceFactory Random { get; init; } = new FixedSeedRandomFactory(42);
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -23,7 +25,7 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
             services.RemoveAll<IRandomSourceFactory>();
-            services.AddSingleton<IRandomSourceFactory>(new FixedSeedRandomFactory(42));
+            services.AddSingleton(Random);
         });
     }
 }

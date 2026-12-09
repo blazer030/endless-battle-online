@@ -107,7 +107,7 @@ public sealed class CharacterService(
             throw new InputValidationException("設定無效", reasons);
         }
 
-        var settled = await adventure.AdvanceAsync(accountId, cancellationToken);
+        var settled = await adventure.SettleAsync(accountId, cancellationToken);
         var updated = await unitOfWork.RunAsync(
             cancellationToken => characters.UpdateAsync(settled.Character with { Settings = settings }, cancellationToken), cancellationToken);
         return new CharacterProfile(updated, settled.JobProficiency, settled.Equipment);

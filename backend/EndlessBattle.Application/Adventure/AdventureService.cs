@@ -44,10 +44,18 @@ public sealed class AdventureService(
     IRandomSourceFactory randomFactory,
     IUnitOfWork unitOfWork)
 {
+    // 看著的玩家要的推進：先結算沒在看的時間，等待已過、在這裡能打時，在請求當下開一次遭遇
+    public Task<AdvanceResult> AdvanceAsync(long accountId, CancellationToken cancellationToken) =>
+        SettleAsync(accountId, opensEncounter: true, cancellationToken);
+
+    // 只結算沒在看的時間、不開遭遇：進冒險頁，以及移動、改設定、用道具、換技能前的先結算
+    public Task<AdvanceResult> SettleAsync(long accountId, CancellationToken cancellationToken) =>
+        SettleAsync(accountId, opensEncounter: false, cancellationToken);
+
     // 讀取與模擬（純 CPU）都在寫入之前，交易裡只有寫入：角色的版本更新是第一個寫入，
     // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409。
     // 喝密藥時在外層交易內呼叫：外層在此之前沒有寫入、不持有列鎖，在交易內模擬不會延長鎖
-    public async Task<AdvanceResult> AdvanceAsync(long accountId, CancellationToken cancellationToken)
+    private async Task<AdvanceResult> SettleAsync(long accountId, bool opensEncounter, CancellationToken cancellationToken)
     {
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
@@ -74,19 +82,25 @@ public sealed class AdventureService(
         var place = content.GetPlace(character.PlaceId);
         var pass = place.Restricted ? await areaPasses.FindAsync(character.Id, place.Id, cancellationToken) : null;
 
-        // 時鐘倒退或剛結算過：什麼都不做，也不寫入
-        if (elapsedSeconds <= 0)
+        // 沒在看的時間從離線開打的時刻算起；超過上限的部分直接捨棄，只模擬最後 MaxSimulatedSeconds 秒
+        var idleStart = AdventureWait.IdleStart(character.LastSettledAt, character.SavedWait);
+        var capStart = now.AddSeconds(-AdventureSimulator.MaxSimulatedSeconds);
+        var from = idleStart > capStart ? idleStart : capStart;
+        // 禁區只模擬到通行證到期為止；到期（或沒有通行證）後的時間捨棄，不自動再扣鑰匙，也不開遭遇
+        var until = AreaKeys.SimulateUntil(place, pass, now);
+        var idleUntil = until > from ? until : from;
+        var passExpired = until < now;
+        var openAt = opensEncounter && !AreaKeys.NeedsKey(place, pass, now) ? now : (DateTimeOffset?)null;
+
+        // 沒有沒在看的時間可結算、也開不了遭遇時什麼都不寫；通行證過期時結算點要移到現在（之後不再補算沒有通行證的時間）
+        var settlesIdleTime = idleUntil > from;
+        var opens = openAt is { } at && at >= character.LastSettledAt;
+        if (!settlesIdleTime && !opens && !(passExpired && elapsedSeconds > 0))
         {
             return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level), AreaPassExpiresAt: pass?.ExpiresAt);
         }
 
-        // 超過上限的離線時間直接捨棄，只模擬最後 MaxSimulatedSeconds 秒
-        var from = elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds
-            ? now.AddSeconds(-AdventureSimulator.MaxSimulatedSeconds)
-            : character.LastSettledAt;
-        // 禁區只模擬到通行證到期為止；到期（或沒有通行證）後的時間捨棄，不自動再扣鑰匙
-        var until = AreaKeys.SimulateUntil(place, pass, now);
         var tracked = KillCounter.Track(
             await missions.ListAsync(character.Id, cancellationToken), content.AllMissions, character.Id, await skillBook.ListAsync(character.Id, cancellationToken));
         var ownedPets = await pets.ListAsync(character.Id, cancellationToken);
@@ -110,16 +124,17 @@ public sealed class AdventureService(
                     character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
                     lodging)
                 : null;
-        var run = AdventureSimulator.Run(
+        var run = AdventureSimulator.Settle(
             mercenaryRun?.Character ?? character,
             job,
             levelBonuses,
-            place,
             content.MonstersOf(character.PlaceId),
             content.GetItem,
             skills,
+            character.LastSettledAt,
             from,
-            until > from ? until : from,
+            idleUntil,
+            openAt,
             random,
             // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
             jobProficiency + (mercenaryRun?.Proficiency ?? 0),
@@ -137,13 +152,13 @@ public sealed class AdventureService(
 
         return await unitOfWork.RunAsync(async cancellationToken =>
         {
-            // 結算到最後一場打完的時間；最後一場可能超過現在，下次推進前會先回傳空結果。
-            // 通行證在現在之前到期時直接結算到現在。一起存下整段結算最後的等待（不在事件窗口裡的也算）
+            // 結算到看著時最早能開下一場的時刻（最後一段等待開始＋基本秒數），可能在現在之後也可能已過。
+            // 通行證在現在之前到期時直接結算到現在。一起存下整段結算最後的等待（沒有輸出事件的也算）
             var updated = await characters.UpdateAsync(
                 run.Character with
                 {
-                    LastSettledAt = until < now ? now : from.AddSeconds(run.ConsumedSeconds),
-                    SavedWait = SavedWait.From(run.ClosingWait),
+                    LastSettledAt = passExpired ? now : run.ReadyAt ?? character.LastSettledAt,
+                    SavedWait = run.ClosingWait is null ? character.SavedWait : SavedWait.From(run.ClosingWait),
                 },
                 cancellationToken);
 
@@ -296,7 +311,7 @@ public sealed class AdventureService(
     }
 
     // 掉落在角色與熟練度之後才寫入背包，傭兵的在前、冒險的在後；事件裡的 Discarded 以背包實際放不放得下為準。
-    // 事件只含窗口內的勝場，是全部掉落的尾段，所以旗標從尾端對齊。Accepted 只算冒險的掉落；
+    // 事件只含這次開的那一場，是全部掉落的尾段，所以旗標從尾端對齊。Accepted 只算冒險的掉落；
     // Items、Discarded 是離開期間報告用的，傭兵與冒險的掉落一起算
     private async Task<(IReadOnlyList<BattleEvent> Events, int Accepted, IReadOnlyList<OfflineItem> Items, int Discarded)> StoreDropsAsync(
         Character character, AdventureRun run, IReadOnlyList<string> mercenaryDrops, CancellationToken cancellationToken)

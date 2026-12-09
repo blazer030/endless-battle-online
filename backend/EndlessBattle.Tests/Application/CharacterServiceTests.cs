@@ -1,6 +1,7 @@
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
@@ -91,7 +92,7 @@ public class CharacterServiceTests
         Assert.Equal(Thirsty, profile.Character.Settings);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(Thirsty, stored!.Settings);
-        Assert.True(stored.LastSettledAt >= Now.AddSeconds(60));
+        Assert.True(stored.LastSettledAt > Now);
         Assert.Equal(2, stored.Version);
         Assert.Equal(20, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
 
@@ -158,6 +159,21 @@ public class CharacterServiceTests
 
         Assert.Equal(["CONCURRENT_UPDATE"], exception.Reasons);
         Assert.Equal(["begin", "rollback"], unitOfWork.Log);
+    }
+
+    // 規格 adventure-catch-up「Time without a watching request is settled at the idle pace」：間隔在 1.5 秒前走完（沒在看要再 1 秒才開打）時存設定，
+    // 先結算不開遭遇——結算點不動、只寫一次設定
+    [Fact]
+    public async Task UpdateSettings_AfterTheWaitOpensNoEncounter()
+    {
+        var repository = new InMemoryCharacterRepository();
+        var (service, _) = Services(repository, new InMemoryJobProficiencyRepository(), NoEquipment(), new FakeClock(Now));
+        await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now.AddSeconds(-1.5)) with { SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null) }, CancellationToken);
+
+        await service.UpdateSettingsAsync(AccountId, Thirsty, CancellationToken);
+
+        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.Equal((Now.AddSeconds(-1.5), 1), (stored!.LastSettledAt, stored.Version));
     }
 
     // 存設定的角色寫入在交易裡：寫入時交易已開始、尚未提交

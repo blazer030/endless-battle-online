@@ -96,30 +96,67 @@ public class AdventureServiceTests
     private static JsonObject NodeOf(JsonArray entries, string id) =>
         entries.Select(node => node!.AsObject()).Single(entry => (string?)entry["id"] == id);
 
+    // 看著的玩家：seconds 秒內每段等待一過就推進
+    private Task<WatchedAdventure> WatchAsync(double seconds, AdventureService? with = null) =>
+        WatchedAdventure.RunAsync(with ?? service, repository, clock, AccountId, seconds, CancellationToken);
+
     private Task<Character> AddCharacterAsync(Func<Character, Character>? customize = null)
     {
         var character = TestCharacters.Default(AccountId, "測試者", 1, 1, Start);
         return repository.AddAsync(customize is null ? character : customize(character), CancellationToken);
     }
 
-    // 20 秒內在 0、6.5、13、19.5 開打 4 場，結算到 26 秒。600 + 4 × 116 = 1064 > 1000 → 第 4 場升 Lv2，剩 64
+    // 規格 adventure-catch-up「A request that comes after the idle wait」：每場 1.5 秒、上一場打完的間隔（5 秒）結算到第 6.5 秒，
+    // 沒在看時下一場在第 9.0 秒（6.5 + 5 × 0.5）。各列各自從同一個狀態送一次 advance
+    [Theory]
+    [InlineData(4.0, 0, false, 2.5, 6.5)]
+    [InlineData(6.6, 0, true, 6.5, 13.1)]
+    [InlineData(8.0, 0, true, 6.5, 14.5)]
+    [InlineData(12.0, 1, false, 3.5, 15.5)]
+    [InlineData(16.0, 1, true, 6.5, 22.5)]
+    public async Task Advance_SettlesIdleFightsThenOpensOneEncounter(double requestedAt, int idleFights, bool opens, double waitSecondsLeft, double settledAt)
+    {
+        await AddCharacterAsync(character => character with
+        {
+            NextLevelExperience = 1_000_000_000,
+            LastSettledAt = Start.AddSeconds(6.5),
+            SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null),
+        });
+        clock.Advance(TimeSpan.FromSeconds(requestedAt));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(idleFights + (opens ? 1 : 0), result.Summary.Fights);
+        Assert.Equal(opens ? 1 : 0, result.Events.OfType<EncounterEvent>().Count());
+        if (opens)
+        {
+            Assert.Equal(0, result.Events[0].AtSeconds);
+        }
+
+        Assert.Equal(idleFights == 0, result.EventsCoverAll);
+        Assert.Equal(waitSecondsLeft, result.WaitSecondsLeft, 6);
+        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.Equal(Start.AddSeconds(settledAt), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
+    }
+
+    // 看著 20 秒：每段等待一過就推進，在 0、6.5、13、19.5 各開一場，結算到 26 秒。600 + 4 × 116 = 1064 > 1000 → 第 4 場升 Lv2，剩 64
     [Fact]
     public async Task Advance_SettlesThroughLastStartedFight()
     {
         await AddCharacterAsync(character => character with { Experience = 600 });
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
-        Assert.Equal(4, result.Events.OfType<EncounterEvent>().Count());
+        Assert.Equal(4, result.Results.Count);
+        Assert.All(result.Results, response => Assert.Single(response.Events.OfType<EncounterEvent>()));
         Assert.All(result.Events.OfType<EncounterEvent>(), encounter => Assert.Equal("test-sprite", encounter.MonsterId));
         Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 464, Money: 0, Proficiency: 400, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
-        Assert.True(result.EventsCoverAll);
+        Assert.All(result.Results, response => Assert.True(response.EventsCoverAll));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(Start.AddSeconds(26), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
         Assert.Equal(64, stored.Experience);
-        Assert.Equal(result.Character, stored);
-        Assert.Equal([new JobProficiency("warrior", 400)], result.JobProficiency);
+        Assert.Equal(result.Last.Character, stored);
+        Assert.Equal([new JobProficiency("warrior", 400)], result.Last.JobProficiency);
     }
 
     // 離開期間報告：上次結算 3600 秒前 → AwaySeconds 3600、沒有被上限截掉
@@ -160,14 +197,14 @@ public class AdventureServiceTests
         Assert.Equal((0L, false, result.Character.Level), (result.Offline.AwaySeconds, result.Offline.Capped, result.Offline.LevelBefore));
     }
 
-    // 20 秒 4 場，600 + 4 × 116 = 1064 > 1000 → 從 Lv1 升到 Lv2（同 Advance_SettlesThroughLastStartedFight）
+    // 離開 30 秒：沒在看的節奏每 9 秒一場，0、9、18、27 共 4 場，600 + 4 × 116 = 1064 > 1000 → 從 Lv1 升到 Lv2
     [Fact]
     public async Task AdvanceAsync_LevelsGained_ReportsLevelBefore()
     {
         await AddCharacterAsync(character => character with { Experience = 600 });
-        clock.Advance(TimeSpan.FromSeconds(20));
+        clock.Advance(TimeSpan.FromSeconds(30));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await service.SettleAsync(AccountId, CancellationToken);
 
         Assert.Equal((1, 2), (result.Offline.LevelBefore, result.Character.Level));
     }
@@ -209,7 +246,6 @@ public class AdventureServiceTests
             await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-ore", 99), CancellationToken);
         }
 
-        clock.Advance(TimeSpan.FromSeconds(1));
 
         var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
 
@@ -248,7 +284,7 @@ public class AdventureServiceTests
     }
 
     // 雪精改名飛兔；雪精首領改名史萊姆、遇敵率 0、排到最前面。首領的任務在 Start + 2 秒才接：0 秒那場只有飛兔，
-    // 6.5 秒那場首領入選（候選第一個），打一隻任務就滿、不再出現，13 秒那場又是飛兔。捕獸網每個勝場都捕到 → 飛兔、史萊姆、飛兔
+    // 離開 19 秒、沒在看的節奏：9 秒那場首領入選（候選第一個），打一隻任務就滿、不再出現，18 秒那場又是飛兔。捕獸網每個勝場都捕到 → 飛兔、史萊姆、飛兔
     [Fact]
     public async Task AdvanceAsync_CapturedPets_AreGroupedByMonster()
     {
@@ -264,15 +300,15 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync();
         await AddMissionAsync(character, ActiveRecord("test-chief-hunt") with { AcceptedAt = Start.AddSeconds(2) });
         await EquipCaptureNetAsync(inventory, equipment, character, quantity: 20);
-        clock.Advance(TimeSpan.FromSeconds(14));
+        clock.Advance(TimeSpan.FromSeconds(19));
 
-        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+        var result = await ServiceWith(content).SettleAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["test-sprite", "test-sprite-chief", "test-sprite"], result.Events.OfType<EncounterEvent>().Select(encounter => encounter.MonsterId));
+        Assert.Equal(3, result.Summary.Fights);
         Assert.Equal([new OfflineCapture("test-sprite", "飛兔", 2), new OfflineCapture("test-sprite-chief", "史萊姆", 1)], result.Offline.Captured);
     }
 
-    // 經驗密藥從 Start 起 1 小時：4 場勝場各 round(116 × 1.5) = 174；熟練密藥已在 Start 到期，熟練度仍是 4 × 12。
+    // 看著 20 秒。經驗密藥從 Start 起 1 小時：4 場勝場各 round(116 × 1.5) = 174；熟練密藥已在 Start 到期，熟練度仍是 4 × 12。
     // NextExp 設得很大，避免升級改變每場經驗
     [Fact]
     public async Task Advance_LoadsBuffs()
@@ -280,15 +316,14 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
         await buffs.SaveAsync(character.Id, new CharacterBuff(BuffKind.Experience, 1.5, Start, Start.AddHours(1)), CancellationToken);
         await buffs.SaveAsync(character.Id, new CharacterBuff(BuffKind.JobExperience, 1.5, Start.AddHours(-1), Start), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal((4, 4 * 174L, 0L), (result.Summary.Wins, result.Summary.Experience, result.Summary.Proficiency));
         Assert.All(result.Events.OfType<RewardEvent>(), reward => Assert.Equal(174, reward.Experience));
     }
 
-    // 力量 4（戰士物理上限 4×1.2＋12×0.4＝10）時一場要打好幾回合：第 1 場 0 秒開打、1 秒才第一次出手。經驗密藥在 Start + 0.5 到期，倍率以開打時刻判斷，
+    // 看著 20 秒。力量 4（戰士物理上限 4×1.2＋12×0.4＝10）時一場要打好幾回合：第 1 場 0 秒開打、1 秒才第一次出手。經驗密藥在 Start + 0.5 到期，倍率以開打時刻判斷，
     // 第 1 場仍是 round(116 × 1.5) = 174；之後開打的那場 116（若改用打完時刻判斷，第 1 場會是 116）
     [Fact]
     public async Task Advance_ElixirExpiringMidFightStillCountsThatFight()
@@ -299,29 +334,27 @@ public class AdventureServiceTests
         });
         await WearDefenseTenAsync(character);
         await buffs.SaveAsync(character.Id, new CharacterBuff(BuffKind.Experience, 1.5, Start, Start.AddSeconds(0.5)), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         var rewards = result.Events.OfType<RewardEvent>().ToList();
         Assert.True(rewards[0].AtSeconds > 0.5);
         Assert.Equal([174L, 116], rewards.Select(reward => reward.Experience));
     }
 
-    // 住學徒閣樓（經驗 ×1.10）：4 場勝場各 round(116 × 1.1) = 128，沒住時是 116
+    // 看著 20 秒、住學徒閣樓（經驗 ×1.10）：4 場勝場各 round(116 × 1.1) = 128，沒住時是 116
     [Fact]
     public async Task Advance_PassesLodgingToSimulation()
     {
         var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
         await lodgings.SaveBookingAsync(character.Id, new Lodging("apprentice-loft", Start, Start.AddHours(8)), ended: null, DateTimeOffset.MinValue, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal((4, 4 * 128L), (result.Summary.Wins, result.Summary.Experience));
     }
 
-    // 規格 inn：Settling after switching rooms——鬥士通鋪（物理傷害）到第 10 秒、之後學徒閣樓（經驗 ×1.10），20 秒後才結算：
+    // 規格 inn：Settling after switching rooms——鬥士通鋪（物理傷害）到第 10 秒、之後學徒閣樓（經驗 ×1.10），看著 20 秒：
     // 開打 0、6.5 的 2 場經驗 116，13、19.5 的 2 場 128
     [Fact]
     public async Task Advance_UsesEachStayByFightStart()
@@ -329,9 +362,8 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
         await lodgings.SaveBookingAsync(character.Id, new Lodging("fighters-bunk", Start, Start.AddSeconds(10)), ended: null, DateTimeOffset.MinValue, CancellationToken);
         await lodgings.SaveBookingAsync(character.Id, new Lodging("apprentice-loft", Start.AddSeconds(10), Start.AddHours(8)), ended: null, DateTimeOffset.MinValue, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal((4, (2 * 116L) + (2 * 128L)), (result.Summary.Wins, result.Summary.Experience));
     }
@@ -367,7 +399,8 @@ public class AdventureServiceTests
         Assert.Equal(saved, result.Character);
     }
 
-    // 禁地・禁一只有測試怨靈；通行證在 Start + 120 到期、離線 600 秒：只打開打時刻早於到期的場次，到期後的時間捨棄
+    // 禁地・禁一只有測試怨靈；通行證在 Start + 120 到期、離線 600 秒：只打開打時刻早於到期的場次（沒在看的節奏至少 7.5 秒一場，最多 16 場），
+    // 到期後的時間捨棄、不開遭遇，結算點移到現在
     [Fact]
     public async Task Advance_StopsAtAreaPassExpiry()
     {
@@ -378,9 +411,8 @@ public class AdventureServiceTests
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.True(result.Summary.Fights > 0);
-        var lastEncounter = result.Events.OfType<EncounterEvent>().Last();
-        Assert.True(Start.AddSeconds(lastEncounter.AtSeconds) < expiresAt);
+        Assert.InRange(result.Summary.Fights, 1, 16);
+        Assert.Empty(result.Events);
         Assert.Equal(expiresAt, result.AreaPassExpiresAt);
         Assert.Equal(clock.UtcNow, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
     }
@@ -497,14 +529,13 @@ public class AdventureServiceTests
         Assert.Equal(["simulate", "begin", "commit"], unitOfWork.Log);
     }
 
-    // HP 0 → 先住宿 20 秒回滿 350／91；20 秒那場擊倒雪精：999 + 116 > 1000 → Lv2，成長取下限 (2,0,1,1,1,0,0)。
+    // 看著 21 秒：HP 0 → 第一次推進先住宿 20 秒回滿 350／91；第 20 秒再推進開的那場擊倒雪精：999 + 116 > 1000 → Lv2，成長取下限 (2,0,1,1,1,0,0)。
     [Fact]
     public async Task Advance_PersistsHpAndLevel()
     {
         await AddCharacterAsync(character => character with { HealthPoints = 0, ManaPoints = 0, Experience = 999 });
-        clock.Advance(TimeSpan.FromSeconds(21));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(21);
 
         Assert.IsType<RestEvent>(result.Events[0]);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
@@ -514,7 +545,7 @@ public class AdventureServiceTests
         Assert.Equal(115, stored.Experience);
         Assert.Equal(2184, stored.NextLevelExperience);
         Assert.Equal(new BaseStats(14, 12, 13, 10), stored.Base);
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version);
     }
 
     // 規格 The wait in progress is remembered：HP 0 → 0 秒倒下後住宿 20 秒，1 秒內不再開打；結算到 20 秒、存下那段住宿
@@ -583,16 +614,17 @@ public class AdventureServiceTests
         Assert.Equal(1, stored.Version);
     }
 
-    // 陣亡的角色離線 40 秒：0 秒住宿後 20 秒起連戰，戰鬥全部輸出 → EventsCoverAll 為 true
+    // 陣亡的角色 25 秒後推進：沒在看的時間只有 0 秒起的住宿（沒在看要 30 秒、還沒住完），看著的 20 秒已過，第 25 秒開一場；
+    // 被略去的只有住宿、沒有戰鬥 → EventsCoverAll 為 true
     [Fact]
     public async Task Advance_ReportsAllEvents_WhenOnlyTheOpeningRestIsSkipped()
     {
         await AddCharacterAsync(character => character with { HealthPoints = 0 });
-        clock.Advance(TimeSpan.FromSeconds(40));
+        clock.Advance(TimeSpan.FromSeconds(25));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal(result.Summary.Fights, result.Events.OfType<EncounterEvent>().Count());
+        Assert.Equal((1, 1, 1), (result.Summary.Fights, result.Summary.Rests, result.Events.OfType<EncounterEvent>().Count()));
         Assert.True(result.EventsCoverAll);
     }
 
@@ -601,7 +633,6 @@ public class AdventureServiceTests
     public async Task Advance_UsesCharacterPlace()
     {
         await AddCharacterAsync(character => character with { PlaceId = 2, SubPlace = 1 });
-        clock.Advance(TimeSpan.FromSeconds(5));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -609,28 +640,29 @@ public class AdventureServiceTests
         Assert.All(result.Events.OfType<EncounterEvent>(), encounter => Assert.Equal("test-bat", encounter.MonsterId));
     }
 
-    // 離線 30 小時：只模擬最後 24 小時，結果應與直接從 now − 24h 模擬到 now 相同
+    // 離線 30 小時：只結算最後 24 小時，結果應與直接從 now − 24h 照沒在看的節奏模擬到 now 相同
     [Fact]
     public async Task Advance_CapsAtTwentyFourHours()
     {
         var character = await AddCharacterAsync();
         clock.Advance(TimeSpan.FromHours(30));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await service.SettleAsync(AccountId, CancellationToken);
 
         var from = clock.UtcNow.AddHours(-24);
         var expected = AdventureSimulator.Run(
             character, Content.GetJob("warrior"), [], Content.GetPlace(1), Content.MonstersOf(1), Content.GetItem, [],
-            from, clock.UtcNow, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null);
+            from, clock.UtcNow, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
+            waitMultiplier: BattleTiming.IdleWaitMultiplier, reportEvents: false);
         // 摘要的掉落是進背包的件數：8656 件補給品只放得下 15 格 × 99 = 1485
         Assert.Equal(expected.Summary, result.Summary with { Drops = 0 });
         Assert.Equal(1485, result.Summary.Drops);
         Assert.True(result.Summary.Fights > 1000);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal(from.AddSeconds(expected.ConsumedSeconds), stored!.LastSettledAt);
+        Assert.Equal(expected.ReadyAt, stored!.LastSettledAt);
         // 最後一場在 now 之前開打；打滿 40 回合雙方互打再加場間，也不會超過這個上限
         var longestFightSeconds = BattleTiming.EncounterLeadSeconds + WogBattle.MaxRounds * 2 * BattleTiming.ActionSeconds;
-        Assert.InRange(stored.LastSettledAt, clock.UtcNow, clock.UtcNow.AddSeconds(longestFightSeconds + BattleTiming.FightIntervalSeconds));
+        Assert.InRange(stored.LastSettledAt, clock.UtcNow.AddSeconds(-BattleTiming.FightIntervalSeconds), clock.UtcNow.AddSeconds(longestFightSeconds + BattleTiming.FightIntervalSeconds));
     }
 
     // 經驗 999：第一場就升級、給熟練度
@@ -694,15 +726,14 @@ public class AdventureServiceTests
             character,
             [new LearnedSkill("burst", 2), new LearnedSkill("iron-skin", 1)],
             [new SkillSlot(1, "burst"), new SkillSlot(2, "combo"), new SkillSlot(4, "iron-skin")]);
-        clock.Advance(TimeSpan.FromSeconds(8));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(8);
 
         Assert.Equal(
             [("burst", 2, 83), ("burst", 2, 75)],
             result.Events.OfType<SkillEvent>().Select(skill => (skill.SkillId, skill.Level, skill.ManaPointsAfter)));
         Assert.Equal(2, result.Summary.SkillsCast);
-        Assert.Equal(75, result.Character.ManaPoints);
+        Assert.Equal(75, result.Last.Character.ManaPoints);
     }
 
     // 欄位不限職業：thief 的欄 4 留著戰士的被動（常駐、沒有施放事件）、欄 1 仍可施放 burst（15 秒開 3 場，0、7、14 秒：25 → 20 → 15 → 10）
@@ -714,9 +745,8 @@ public class AdventureServiceTests
             character,
             [new LearnedSkill("burst", 1), new LearnedSkill("iron-skin", 1)],
             [new SkillSlot(1, "burst"), new SkillSlot(4, "iron-skin")]);
-        clock.Advance(TimeSpan.FromSeconds(15));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(15);
 
         Assert.Equal(Enumerable.Repeat("burst", 3), result.Events.OfType<SkillEvent>().Select(skill => skill.SkillId));
         Assert.Equal(3, result.Summary.SkillsCast);
@@ -732,7 +762,6 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync(character => character with { ManaPoints = 91 });
         await proficiencies.AddAsync(character.Id, "sorcerer", sorcererPoints, CancellationToken);
         await EquipAsync(character, [], [new SkillSlot(1, "sorcerer-mastery")]);
-        clock.Advance(TimeSpan.FromSeconds(1));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -750,7 +779,6 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync();
         await proficiencies.AddAsync(character.Id, "warrior", 50_000, CancellationToken);
         await EquipAsync(character, [], slotted ? [new SkillSlot(4, "warrior-mastery")] : []);
-        clock.Advance(TimeSpan.FromSeconds(1));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -765,7 +793,6 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync();
         var sword = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-sword"), CancellationToken);
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, null, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(1));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -785,7 +812,6 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 46 } });
         await proficiencies.AddAsync(character.Id, "warrior", warriorPoints, CancellationToken);
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-great-sword"), null, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(1));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -817,9 +843,8 @@ public class AdventureServiceTests
     public async Task Advance_PersistsDrops()
     {
         var character = await AddCharacterAsync();
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal([("test-supply", 4)], await BagAsync(character.Id));
         Assert.Equal(4, result.Summary.Drops);
@@ -834,9 +859,8 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync();
         await FillConsumablesAsync(character, supplyQuantity: 97);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal(2, result.Summary.Drops);
         Assert.Equal(("test-supply", 99), (await BagAsync(character.Id)).Last());
@@ -845,21 +869,20 @@ public class AdventureServiceTests
         Assert.Equal([false, false, true, true], flags);
     }
 
-    // 40 秒：背包只剩 1 個空位的堆疊（98 → 99）→ 只有第一個掉落被收下，之後的掉落全部標丟棄：旗標從全部掉落的尾端對齊
+    // 44 秒後推進：沒在看的 0、9、18、27、36 秒 5 場，之後第 44 秒開一場。背包只剩 1 個空位的堆疊（98 → 99）→ 只有沒在看的第一個掉落被收下，
+    // 開的那一場的掉落標丟棄：旗標從全部掉落的尾端對齊
     [Fact]
     public async Task Advance_AlignsDiscardFlagsWithTheEventWindow()
     {
         var character = await AddCharacterAsync();
         await FillConsumablesAsync(character, supplyQuantity: 98);
-        clock.Advance(TimeSpan.FromSeconds(40));
+        clock.Advance(TimeSpan.FromSeconds(44));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        var eventDrops = result.Events.OfType<RewardEvent>().SelectMany(reward => reward.Drops).ToList();
-        Assert.Equal(1, result.Summary.Drops);
-        Assert.True(eventDrops.Count > 1);
-        Assert.False(eventDrops[0].Discarded);
-        Assert.All(eventDrops.Skip(1), drop => Assert.True(drop.Discarded));
+        Assert.Equal((6, 1), (result.Summary.Fights, result.Summary.Drops));
+        var drop = Assert.Single(result.Events.OfType<RewardEvent>().SelectMany(reward => reward.Drops));
+        Assert.True(drop.Discarded);
     }
 
     [Fact]
@@ -912,7 +935,6 @@ public class AdventureServiceTests
     {
         var character = await AddWeakCharacterAsync();
         var supplyId = await EquipSupplyAsync(character, quantity: 20);
-        clock.Advance(TimeSpan.FromSeconds(1));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -930,7 +952,6 @@ public class AdventureServiceTests
     {
         var character = await AddWeakCharacterAsync(agility: 1);
         await EquipSupplyAsync(character, quantity: 1);
-        clock.Advance(TimeSpan.FromSeconds(1));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -953,9 +974,8 @@ public class AdventureServiceTests
             Settings = AdventureSettings.Default with { PotionHealthPointsPercent = AdventureSettings.Skip, PotionManaPointsPercent = AdventureSettings.Skip },
         });
         await EquipSupplyAsync(character, quantity: 5);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal(4, result.Summary.Wins);
         Assert.Empty(result.Events.OfType<PotionEvent>());
@@ -990,18 +1010,17 @@ public class AdventureServiceTests
         log.Clear();
     }
 
-    // 20 秒 8 場全勝雪精：test-hunt 0/3 → 3/3；沒升級、沒有熟練度；進度在角色更新之後寫入
+    // 看著 20 秒 4 場全勝雪精：test-hunt 0/3 → 3/3；沒升級、沒有熟練度；每次推進的進度都在角色更新之後寫入，達成後不再寫
     [Fact]
     public async Task Advance_PersistsMissionProgress()
     {
         var character = await AddCharacterAsync();
         await AddMissionAsync(character, ActiveRecord("test-hunt"));
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal(3, (await missions.ListAsync(character.Id, CancellationToken)).Single().ProgressOf(0));
-        Assert.Equal(["update", "mission:progress:test-hunt"], log);
+        Assert.Equal(["update", "mission:progress:test-hunt", "update", "mission:progress:test-hunt", "update", "mission:progress:test-hunt", "update"], log);
         Assert.Equal(3, result.Summary.MissionKills);
         Assert.Equal([1, 2, 3], result.Events.OfType<MissionProgressEvent>().Select(mission => mission.Progress));
     }
@@ -1043,9 +1062,8 @@ public class AdventureServiceTests
         await AddMissionAsync(character, ActiveRecord("test-delivery"));
         await AddMissionAsync(character, ActiveRecord("removed-mission"));
         var before = await missions.ListAsync(character.Id, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal(4, result.Summary.Wins);
         Assert.Equal(0, result.Summary.MissionKills);
@@ -1061,9 +1079,8 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync();
         await pets.AddAsync(character.Id, TestPets.Create("小狼", "test-wolf", carried: false), CancellationToken);
         await pets.AddAsync(character.Id, TestPets.Create("小雪", "test-sprite", carried: true), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         var encounters = result.Events.OfType<EncounterEvent>().ToList();
         Assert.Equal(4, encounters.Count);
@@ -1076,13 +1093,11 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync();
         await pets.AddAsync(character.Id, TestPets.Create("小狼", "test-wolf", carried: false), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(20));
         var baseline = new AdventureServiceTests();
         await baseline.AddCharacterAsync();
-        baseline.clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-        var expected = await baseline.service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
+        var expected = await baseline.WatchAsync(20);
 
         Assert.All(result.Events.OfType<EncounterEvent>(), encounter => Assert.True(encounter is { PetName: null, PetMonsterId: null }));
         Assert.Equivalent(expected.Events, result.Events, strict: true);
@@ -1110,9 +1125,8 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync();
         var netId = await EquipCaptureNetAsync(loggedInventory, loggedEquipment, character, quantity: 20);
         log.Clear();
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await advance.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20, advance);
 
         Assert.Equal(4, result.Summary.Wins);
         Assert.Equal(3, result.Summary.PetsCaptured);
@@ -1129,7 +1143,16 @@ public class AdventureServiceTests
         var slots = await loggedEquipment.GetAsync(character.Id, CancellationToken);
         Assert.Equal(13, slots.SupplyQuantity);
         Assert.Equal(13, slots.Equipped[EquipmentSlot.Supply].Quantity);
-        Assert.Equal(["update", "add:test-supply", $"quantity:{netId}", "pet:add:1", "pet:add:2", "pet:add:3"], log);
+        // 每次推進一場：第一場的掉落新增一格，之後的疊在那一格上
+        var supplyStack = (await loggedInventory.ListAsync(character.Id, CancellationToken)).Single(entry => entry.ItemId == "test-supply").Id;
+        Assert.Equal(
+            [
+                "update", "add:test-supply", $"quantity:{netId}", "pet:add:1",
+                "update", $"quantity:{supplyStack}", $"quantity:{netId}", "pet:add:2",
+                "update", $"quantity:{supplyStack}", $"quantity:{netId}", "pet:add:3",
+                "update", $"quantity:{supplyStack}", $"quantity:{netId}",
+            ],
+            log);
     }
 
     // 已有 2 隻獸欄寵物：同上的 4 場只有第一場捕到（2 + 1 = 3 隻），之後照擲但不捕 → 補給欄 20 − 4 − 1 = 15
@@ -1140,9 +1163,8 @@ public class AdventureServiceTests
         await pets.AddAsync(character.Id, TestPets.Create("小狼", "test-wolf", carried: false), CancellationToken);
         await pets.AddAsync(character.Id, TestPets.Create("小雪", "test-sprite", carried: false), CancellationToken);
         await EquipCaptureNetAsync(inventory, equipment, character, quantity: 20);
-        clock.Advance(TimeSpan.FromSeconds(20));
 
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+        var result = await WatchAsync(20);
 
         Assert.Equal(4, result.Summary.Wins);
         Assert.Equal(1, result.Summary.PetsCaptured);
@@ -1156,7 +1178,6 @@ public class AdventureServiceTests
     {
         var character = await AddWeakCharacterAsync();
         await EquipCaptureNetAsync(inventory, equipment, character, quantity: 5);
-        clock.Advance(TimeSpan.FromSeconds(1));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -1246,13 +1267,12 @@ public class AdventureServiceTests
 
     // 傭兵在 now − 300 秒出擊 → now − 200、now − 100、now 三場都打雪精（滿血第 1 回合擊倒）：
     // 經驗 round(116 × 50%) = 58、金錢 0、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
-    // 接著角色自己的 20 秒 4 場。NextExp 很大以免升級，所以沒有熟練度。合約最後寫
+    // 接著角色自己在請求當下開的一場。NextExp 很大以免升級，所以沒有熟練度。合約最後寫
     [Fact]
     public async Task Advance_SettlesMercenaryBeforeAdventure()
     {
         var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
         await AddMissionAsync(character, ActiveRecord("test-hunt") with { AcceptedAt = Start.AddHours(-1) });
-        clock.Advance(TimeSpan.FromSeconds(20));
         var now = clock.UtcNow;
         var contract = await DeployMercenaryAsync(character, remaining: 10, now.AddSeconds(-200));
 
@@ -1264,12 +1284,12 @@ public class AdventureServiceTests
         Assert.All(report.Fights, fight => Assert.Equal(
             ("test-sprite", MercenaryFightResult.Won, 58L, 0L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
         Assert.Equal((174L, 0L, 0, 7, false), (report.Experience, report.Money, report.LevelsGained, report.Remaining, report.Dismissed));
-        Assert.Equal((4, 464L, 0, 4), (result.Summary.Wins, result.Summary.Experience, result.Summary.MissionKills, result.Summary.Drops));
+        Assert.Equal((1, 116L, 0, 1), (result.Summary.Wins, result.Summary.Experience, result.Summary.MissionKills, result.Summary.Drops));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal(174 + 464, stored!.Experience);
+        Assert.Equal(174 + 116, stored!.Experience);
         Assert.Empty(result.JobProficiency);
         Assert.Equal(3, (await missions.ListAsync(character.Id, CancellationToken)).Single().ProgressOf(0));
-        Assert.Equal(7, (await inventory.ListAsync(character.Id, CancellationToken)).Where(entry => entry.ItemId == "test-supply").Sum(entry => entry.Quantity));
+        Assert.Equal(4, (await inventory.ListAsync(character.Id, CancellationToken)).Where(entry => entry.ItemId == "test-supply").Sum(entry => entry.Quantity));
         Assert.Equal(contract with { Remaining = 7, NextFightAt = now.AddSeconds(100) }, await mercenaries.FindAsync(character.Id, CancellationToken));
         Assert.Equal(["update", "mission:progress:test-hunt", "mercenary:update"], log);
     }
@@ -1331,7 +1351,7 @@ public class AdventureServiceTests
         Assert.True(log.IndexOf("add:test-supply") < log.IndexOf("mercenary:update"));
     }
 
-    // 補給品分類 15 格、最後一格 98 個，只剩 1 個空位：傭兵唯一一場的掉落先放進去，冒險 4 場的掉落全部 Discarded、不算進 Drops
+    // 補給品分類 15 格、最後一格 98 個，只剩 1 個空位：傭兵唯一一場的掉落先放進去，冒險開的那一場的掉落 Discarded、不算進 Drops
     [Fact]
     public async Task Advance_MercenaryDropsTakeBagSpaceFirst()
     {
@@ -1342,7 +1362,6 @@ public class AdventureServiceTests
         }
 
         var last = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-supply", InventoryRules.StackLimit - 1), CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(20));
         await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow);
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
@@ -1350,20 +1369,19 @@ public class AdventureServiceTests
         Assert.Equal(["test-supply"], Assert.Single(result.Mercenary!.Fights).Drops);
         Assert.Equal(InventoryRules.StackLimit, inventory.Find(character.Id, last).Quantity);
         var drops = result.Events.OfType<RewardEvent>().SelectMany(reward => reward.Drops).ToList();
-        Assert.Equal(4, drops.Count);
+        Assert.Single(drops);
         Assert.All(drops, drop => Assert.True(drop.Discarded));
         Assert.Equal(0, result.Summary.Drops);
         // 離開期間報告把傭兵的掉落一起算
         Assert.Equal([new OfflineItem("test-supply", "測試補給藥劑", 1)], result.Offline.Items);
-        Assert.Equal(4, result.Offline.DiscardedItems);
+        Assert.Equal(1, result.Offline.DiscardedItems);
     }
 
-    // 只剩 1 次：三場到期只打第一場，合約刪除、報告標示解除僱用；角色自己的冒險照常
+    // 只剩 1 次：三場到期只打第一場，合約刪除、報告標示解除僱用；角色自己照常開一場
     [Fact]
     public async Task Advance_RemovesMercenaryWhenFightsRunOut()
     {
         var character = await AddCharacterAsync();
-        clock.Advance(TimeSpan.FromSeconds(20));
         await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow.AddSeconds(-200));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
@@ -1373,8 +1391,8 @@ public class AdventureServiceTests
         Assert.Equal((0, true), (report.Remaining, report.Dismissed));
         Assert.Null(await mercenaries.FindAsync(character.Id, CancellationToken));
         Assert.Equal("mercenary:remove", log[^1]);
-        Assert.Equal(4, result.Events.OfType<EncounterEvent>().Count());
-        Assert.Equal(4, result.Summary.Wins);
+        Assert.Single(result.Events.OfType<EncounterEvent>());
+        Assert.Equal(1, result.Summary.Wins);
     }
 
     // 休息中的合約、或下一場還沒到：不擲骰、不寫合約，結果與沒有傭兵相同
@@ -1382,13 +1400,11 @@ public class AdventureServiceTests
     public async Task Advance_IgnoresRestingOrNotYetDueMercenary()
     {
         var character = await AddCharacterAsync();
-        clock.Advance(TimeSpan.FromSeconds(20));
         var resting = new MercenaryContract("test-mercenary", "阿傭", 3, PlaceId: null, NextFightAt: null, HiredAt: Start);
         await mercenaries.AddAsync(character.Id, resting, CancellationToken);
         log.Clear();
         var baseline = new AdventureServiceTests();
         await baseline.AddCharacterAsync();
-        baseline.clock.Advance(TimeSpan.FromSeconds(20));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
         var expected = await baseline.service.AdvanceAsync(AccountId, CancellationToken);
@@ -1486,7 +1502,6 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync(hero => hero with { ManaPoints = 0 });
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(3));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -1507,12 +1522,11 @@ public class AdventureServiceTests
         var advance = ServiceWith(content);
         var character = await AddCharacterAsync(hero => hero with { ManaPoints = 0 });
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(3));
 
         var inactive = await advance.AdvanceAsync(AccountId, CancellationToken);
         var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
         await repository.UpdateAsync(stored with { Base = stored.Base with { Strength = 30 } }, CancellationToken);
-        clock.Advance(TimeSpan.FromSeconds(10));
+        clock.Advance(TimeSpan.FromSeconds(7));
         var active = await advance.AdvanceAsync(AccountId, CancellationToken);
 
         Assert.Empty(inactive.Events.OfType<SkillEvent>());
@@ -1524,53 +1538,91 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync();
         await AddToBagAsync(character, "test-burst-blade");
-        clock.Advance(TimeSpan.FromSeconds(3));
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
         Assert.Empty(result.Events.OfType<SkillEvent>());
     }
 
-    // 規格 battle-pacing：Fights in a period away——每場第一下打倒、不住宿的角色離開 65 秒：
-    // 遭遇在 0、6.5、…、58.5 共 10 場
+    // 規格 adventure-catch-up「A little late is not idle time」：同上的角色第 2 秒結算（沒在看要到 2.5 秒才開打）：什麼都不結算、不寫入
+    [Fact]
+    public async Task Settle_BeforeTheIdleWaitIsOver_WritesNothing()
+    {
+        await AddCharacterAsync(character => character with { SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null) });
+        clock.Advance(TimeSpan.FromSeconds(2));
+
+        var result = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal((0, 0), (result.Summary.Fights, result.Events.Count));
+        Assert.Empty(log);
+        Assert.Equal(0, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.Version);
+    }
+
+    // 規格 adventure-catch-up「An idle battle under way is settled in full」＋battle-pacing「A lost fight that runs past the time available」：
+    // 弱角色（沒有補給）間隔在第 5.5 秒開始、沒在看第 8 秒開打，第 10 秒結算：那場一路打到倒下（在第 10 秒之後），
+    // 接著的倒下後住宿也算進來：存下那段住宿，結算到倒下＋20 秒
+    [Fact]
+    public async Task Settle_FinishesAnIdleFightThatRunsPastTheSettlement()
+    {
+        var character = await AddWeakCharacterAsync();
+        await repository.UpdateAsync(
+            character with { LastSettledAt = Start.AddSeconds(5.5), SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null) },
+            CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        var result = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, 1, 0), (result.Summary.Fights, result.Summary.Losses, result.Events.Count));
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal(new SavedWait("rest", BattleTiming.RestWaitWhenDeadSeconds, 0, false, true), stored.SavedWait);
+        Assert.True(stored.LastSettledAt.AddSeconds(-BattleTiming.RestWaitWhenDeadSeconds) > clock.UtcNow);
+    }
+
+    // 規格 adventure-catch-up「A character without a stored wait」：沒有存等待的角色 10 秒後結算，第一場沒在看的遭遇就在結算到的時刻（第 0 秒），
+    // 下一場在第 9 秒 → 2 場
+    [Fact]
+    public async Task Settle_WithoutAStoredWait_BeginsAtTheSettledTime()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        var result = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal(2, result.Summary.Fights);
+    }
+
+    // 規格 adventure-catch-up「Entering the restricted place again」：通行證 3 小時前到期、之後沒結算過；
+    // 先結算（例如移動前）把結算點移到現在，再用鑰匙進去、10 秒後推進：沒有那 3 小時裡的場次
+    [Fact]
+    public async Task Settle_AfterThePassExpired_NeverSettlesTheTimeWithoutAPass()
+    {
+        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, NextLevelExperience = 1_000_000_000 });
+        await passes.SaveAsync(character.Id, new AreaPass(17, Start), CancellationToken);
+        clock.Advance(TimeSpan.FromHours(3));
+
+        var settled = await service.SettleAsync(AccountId, CancellationToken);
+        await passes.SaveAsync(character.Id, new AreaPass(17, clock.UtcNow.AddHours(1)), CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var advanced = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(0, settled.Summary.Fights);
+        Assert.InRange(advanced.Summary.Fights, 1, 2);
+    }
+
+    // 規格 battle-pacing：Offline and watched timing differ——每場第一下打倒、不住宿的角色在間隔（5 秒）中離開 65 秒：
+    // 沒在看時遭遇在 2.5、11.5、…、56.5 共 7 場（看著是 10 場），最後一場 58 秒打完、結算到 63 秒
     [Fact]
     public async Task Offline_counts_fights_by_their_actual_length()
     {
-        await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
-        clock.Advance(TimeSpan.FromSeconds(65));
-
-        var result = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        Assert.Equal((65L, 10, 10), (result.Offline.AwaySeconds, result.Summary.Fights, result.Summary.Wins));
-        Assert.Equal(Start.AddSeconds(65), (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt, TimeSpan.FromMilliseconds(1));
-    }
-
-    // 同一個角色狀態、擲骰與經過時間：進冒險頁時一次結算 65 秒（offline），和留在頁面上每 10 秒推進一次（advance）
-    // 打的是同一條時間軸上的同樣 10 場，場數、經驗、熟練度與結算到的時刻都相同
-    [Fact]
-    public async Task Offline_and_advance_settle_the_same_fights()
-    {
-        static Character Customize(Character character) => character with { NextLevelExperience = 1_000_000_000 };
-        await AddCharacterAsync(Customize);
-        clock.Advance(TimeSpan.FromSeconds(65));
-        var offline = await service.AdvanceAsync(AccountId, CancellationToken);
-
-        var polling = new AdventureServiceTests();
-        await polling.AddCharacterAsync(Customize);
-        var advances = new List<AdvanceResult>();
-        foreach (var seconds in new[] { 10, 10, 10, 10, 10, 10, 5 })
+        await AddCharacterAsync(character => character with
         {
-            polling.clock.Advance(TimeSpan.FromSeconds(seconds));
-            advances.Add(await polling.service.AdvanceAsync(AccountId, CancellationToken));
-        }
+            NextLevelExperience = 1_000_000_000, SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null),
+        });
+        clock.Advance(TimeSpan.FromSeconds(65));
 
-        Assert.Equal(10, offline.Summary.Fights);
-        Assert.Equal(
-            (offline.Summary.Fights, offline.Summary.Wins, offline.Summary.Experience, offline.Summary.Proficiency),
-            (advances.Sum(advance => advance.Summary.Fights), advances.Sum(advance => advance.Summary.Wins),
-                advances.Sum(advance => advance.Summary.Experience), advances.Sum(advance => advance.Summary.Proficiency)));
-        var settled = await repository.FindByAccountAsync(AccountId, CancellationToken);
-        var polled = await polling.repository.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal((settled!.LastSettledAt, settled.Experience), (polled!.LastSettledAt, polled.Experience));
+        var result = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal((65L, 7, 7), (result.Offline.AwaySeconds, result.Summary.Fights, result.Summary.Wins));
+        Assert.Equal(Start.AddSeconds(63), (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt, TimeSpan.FromMilliseconds(1));
     }
 }

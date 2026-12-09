@@ -1,6 +1,7 @@
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.World;
+using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Progression;
@@ -127,6 +128,19 @@ public class WorldServiceTests
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((1, 1, Start), (stored!.PlaceId, stored.SubPlace, stored.LastSettledAt));
         Assert.Equal(new AreaPass(17, Start), await passes.FindAsync(character.Id, 17, CancellationToken));
+    }
+
+    // 規格 adventure-catch-up「Time without a watching request is settled at the idle pace」：間隔在 1.5 秒前走完時移動，
+    // 先結算不開遭遇——結算點不動，回報的等待剩 0 秒
+    [Fact]
+    public async Task Move_AfterTheWaitOpensNoEncounter()
+    {
+        await AddCharacterAsync(character => character with { LastSettledAt = Start.AddSeconds(-1.5), SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null) });
+
+        var result = await service.MoveAsync(AccountId, 1, 2, CancellationToken);
+
+        var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.Equal((Start.AddSeconds(-1.5), 0.0), (stored!.LastSettledAt, result.WaitSecondsLeft));
     }
 
     [Fact]
@@ -288,7 +302,7 @@ public class WorldServiceTests
     }
 
     // 擲骰全 0：舊地區 1 只遇到測試雪精（每場 6.5 秒、經驗 116，見 AdventureServiceTests）。
-    // 20 秒打 4 場、結算到 26 秒：經驗 464、沒升級所以沒有熟練度；若先搬到地區 2 才結算，會打測試蝙蝠（經驗不同）
+    // 沒在看的節奏 20 秒打 3 場（0、9、18 秒）、結算到 24.5 秒：經驗 348、沒升級所以沒有熟練度；若先搬到地區 2 才結算，會打測試蝙蝠（經驗不同）
     [Fact]
     public async Task Move_SettlesOldPlaceFirst()
     {
@@ -299,8 +313,8 @@ public class WorldServiceTests
 
         var stored = await characters.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((2, (int?)1), (stored!.PlaceId, stored.SubPlace));
-        Assert.Equal(Start.AddSeconds(26), stored.LastSettledAt, TimeSpan.FromMilliseconds(1));
-        Assert.Equal(464, stored.Experience);
+        Assert.Equal(Start.AddSeconds(24.5), stored.LastSettledAt, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(348, stored.Experience);
         Assert.Equal(2, stored.Version);
         Assert.Empty(moved.Profile.JobProficiency);
         Assert.Equal(stored.Experience, moved.Profile.Character.Experience);
@@ -320,7 +334,7 @@ public class WorldServiceTests
         Assert.Equal(Start.AddSeconds(20), (await characters.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
     }
 
-    // 同 Move_SettlesOldPlaceFirst：第 4 場打完接 5 秒間隔、結算到 26 秒；第 20 秒移動還要等 6 秒，回應帶那個間隔事件
+    // 同 Move_SettlesOldPlaceFirst：第 3 場打完接 5 秒間隔、結算到 24.5 秒；第 20 秒移動還要等 4.5 秒，回應帶那個間隔（沒有事件，從第 0 秒起）
     [Fact]
     public async Task Move_reports_the_interval_it_settled()
     {
@@ -329,8 +343,8 @@ public class WorldServiceTests
 
         var moved = await service.MoveAsync(AccountId, 2, 1, CancellationToken);
 
-        Assert.Equal(6, moved.WaitSecondsLeft, 9);
-        Assert.Equal(new IntervalEvent(21, WaitSeconds: 5), moved.WaitEvent);
+        Assert.Equal(4.5, moved.WaitSecondsLeft, 9);
+        Assert.Equal(new IntervalEvent(0, WaitSeconds: 5), moved.WaitEvent);
     }
 
     // 推進撞上別的請求（輪詢）時直接丟 409，位置不變

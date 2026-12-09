@@ -98,7 +98,8 @@ public class InnServiceTests
         Assert.Empty(log);
     }
 
-    // 上次結算後 60 秒才入住、90 秒推進：0～58.5 開打的 10 場在入住之前，經驗不變；65～84.5 的 4 場才加成
+    // 上次結算後 60 秒才入住、90 秒推進（沒在看的節奏每 9 秒一場）：0～54 開打的 7 場在入住之前，經驗不變；
+    // 63、72、81 的 3 場與第 90 秒推進開的一場才加成
     [Fact]
     public async Task Book_DoesNotBoostFightsBeforeBooking()
     {
@@ -109,7 +110,7 @@ public class InnServiceTests
         clock.Advance(TimeSpan.FromSeconds(30));
         await adventure.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal((10 * 116) + (4 * 128), (await ReloadAsync()).Experience);
+        Assert.Equal((7 * 116) + (4 * 128), (await ReloadAsync()).Experience);
     }
 
     // 規格 inn：Booking does not settle adventure time——上次結算 1 小時前，入住後仍是那時，也不打任何一場

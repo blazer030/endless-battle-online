@@ -5,6 +5,11 @@ namespace EndlessBattle.Domain.Adventure;
 // 結算後還要等多久才能開下一場：結算到的時刻可能在未來（最後一場的間隔或住宿還沒過完）
 public static class AdventureWait
 {
+    // 沒在看時下一場開打的時刻：存下來的等待是看著的秒數，結算到的時刻是「等待開始＋看著的秒數」，
+    // 所以再多等（倍率 − 1）× 那段秒數；沒有存等待時就是結算到的時刻
+    public static DateTimeOffset IdleStart(DateTimeOffset settledAt, SavedWait saved) =>
+        saved.WaitSeconds is { } seconds ? settledAt.AddSeconds((BattleTiming.IdleWaitMultiplier - 1) * seconds) : settledAt;
+
     public static double SecondsLeft(DateTimeOffset settledUntil, DateTimeOffset now) =>
         Math.Max(0, (settledUntil - now).TotalSeconds);
 

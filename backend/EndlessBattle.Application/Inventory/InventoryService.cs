@@ -121,7 +121,7 @@ public sealed class InventoryService(
             AdvanceResult? settled = null;
             if (ConsumableUse.SettlesFirst(item.Consumable))
             {
-                settled = await adventure.AdvanceAsync(accountId, cancellationToken);
+                settled = await adventure.SettleAsync(accountId, cancellationToken);
                 character = settled.Character;
                 usedAt = settled.SettledAt;
                 state = await LoadAsync(character.Id, cancellationToken);

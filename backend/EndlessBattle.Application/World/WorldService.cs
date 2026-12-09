@@ -90,7 +90,7 @@ public sealed class WorldService(
             throw new InputValidationException("無法移動", reasons);
         }
 
-        var settled = await adventure.AdvanceAsync(accountId, cancellationToken);
+        var settled = await adventure.SettleAsync(accountId, cancellationToken);
         return await unitOfWork.RunAsync(async cancellationToken =>
         {
             // 角色的版本更新最先，同一角色的並行請求在這一列上排隊；之後才重讀背包扣鑰匙

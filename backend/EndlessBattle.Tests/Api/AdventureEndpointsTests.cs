@@ -33,6 +33,38 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
+    // 規格 adventure-catch-up「One request, one battle」「A request before the wait is over」：等待（間隔 5 秒）在 1.5 秒前結束的角色送 advance，
+    // 在請求當下開一場、整場算完：事件只有這一場（第 0 秒的遭遇到收尾的間隔或住宿），之後要等的秒數從請求時刻算起；緊接著再送一次什麼都不開
+    [Fact]
+    public async Task Advance_AfterTheWait_OpensOneEncounterAtTheRequest()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            LastSettledAt = factory.Clock.UtcNow.AddSeconds(-1.5),
+            SavedWait = new SavedWait("interval", 5, null, null, null),
+        });
+
+        var body = await AdvanceAsync(client);
+
+        var events = body.GetProperty("events").EnumerateArray().ToList();
+        Assert.Equal("encounter", events[0].GetProperty("type").GetString());
+        Assert.Equal(0, events[0].GetProperty("atSeconds").GetDouble());
+        Assert.Single(EventsOfType(body, "encounter"));
+        var closing = events[^1];
+        Assert.Contains(closing.GetProperty("type").GetString(), new[] { "interval", "rest" });
+        Assert.True(body.GetProperty("eventsCoverAll").GetBoolean());
+        Assert.Equal(1, body.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.Equal(
+            closing.GetProperty("atSeconds").GetDouble() + closing.GetProperty("waitSeconds").GetDouble(), body.GetProperty("waitSecondsLeft").GetDouble(), 6);
+
+        var again = await AdvanceAsync(client);
+
+        Assert.Empty(again.GetProperty("events").EnumerateArray());
+        Assert.True(again.GetProperty("waitSecondsLeft").GetDouble() > 0);
+    }
+
     // 經驗差 1 就升級：第一場的獎勵讓角色升一級，事件帶這一級的 HP、SP 上限成長（測試戰士 40～60、2～4）
     [Fact]
     public async Task Advance_LevelUpEventCarriesHealthAndManaGrowth()
@@ -40,9 +72,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
         await UpdateCharacterAsync(factory, client, character => character with { Experience = character.NextLevelExperience });
-        factory.Clock.Advance(TimeSpan.FromSeconds(30));
 
-        var levelUp = EventsOfType(await AdvanceAsync(client), "levelUp")[0];
+        var levelUp = EventsOfType(await WatchAsync(factory, client, 30), "levelUp")[0];
 
         Assert.InRange(levelUp.GetProperty("maxHealthPointsGrowth").GetInt32(), 40, 60);
         Assert.InRange(levelUp.GetProperty("maxManaPointsGrowth").GetInt32(), 2, 4);
@@ -55,13 +86,13 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
         await UpdateCharacterAsync(factory, client, character => character with { Experience = character.NextLevelExperience });
-        factory.Clock.Advance(TimeSpan.FromSeconds(30));
 
-        var body = await AdvanceAsync(client);
+        var bodies = await WatchAsync(factory, client, 30);
 
-        var levelUps = EventsOfType(body, "levelUp");
+        var levelUps = EventsOfType(bodies, "levelUp");
+        Assert.NotEmpty(levelUps);
         Assert.All(levelUps, levelUp => Assert.Equal(400, levelUp.GetProperty("proficiency").GetInt64()));
-        Assert.Equal(400L * levelUps.Count, body.GetProperty("summary").GetProperty("proficiency").GetInt64());
+        Assert.Equal(400L * levelUps.Count, bodies.Sum(body => body.GetProperty("summary").GetProperty("proficiency").GetInt64()));
     }
 
     // 規格 game-api-contract「A level-up event that completes the job」：戰士 49,800（Lv 4，合計 50,000），經驗差兩級，
@@ -76,11 +107,10 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         {
             Experience = character.NextLevelExperience + ExperienceCurve.NextLevelExperienceFor(2),
         });
-        factory.Clock.Advance(TimeSpan.FromSeconds(15));
 
-        var body = await AdvanceAsync(client);
+        var bodies = await WatchAsync(factory, client, 15);
 
-        var levelUps = EventsOfType(body, "levelUp").Take(2).Select(levelUp => (
+        var levelUps = EventsOfType(bodies, "levelUp").Take(2).Select(levelUp => (
             levelUp.GetProperty("proficiency").GetInt64(),
             levelUp.GetProperty("jobName").GetString(),
             levelUp.GetProperty("proficiencyLevelBefore").GetInt32(),
@@ -153,58 +183,57 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
         await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 50 });
-        factory.Clock.Advance(TimeSpan.FromSeconds(15));
 
-        var body = await AdvanceAsync(client);
+        var bodies = await WatchAsync(factory, client, 15);
 
-        // Hp 50 低於自動住宿門檻，先住宿 10 秒再開打
-        var events = body.GetProperty("events").EnumerateArray().ToList();
-        Assert.Equal("rest", events[0].GetProperty("type").GetString());
-        Assert.False(events[0].GetProperty("defeated").GetBoolean());
-        Assert.Equal("encounter", events[1].GetProperty("type").GetString());
-        Assert.Contains(events, battleEvent => battleEvent.GetProperty("type").GetString() == "round");
-        Assert.Contains(events, battleEvent => battleEvent.GetProperty("type").GetString() == "attack");
-        Assert.True(body.GetProperty("eventsCoverAll").GetBoolean());
-        var summary = body.GetProperty("summary");
-        Assert.True(summary.GetProperty("fights").GetInt32() >= 1);
-        Assert.Equal(
-            events.Count(battleEvent => battleEvent.GetProperty("type").GetString() == "encounter"),
-            summary.GetProperty("fights").GetInt32());
+        // Hp 50 低於自動住宿門檻：第一次推進只住宿 10 秒，住完再推進才開打
+        var resting = bodies[0].GetProperty("events").EnumerateArray().ToList();
+        Assert.Equal("rest", Assert.Single(resting).GetProperty("type").GetString());
+        Assert.False(resting[0].GetProperty("defeated").GetBoolean());
+        var fighting = bodies[1].GetProperty("events").EnumerateArray().ToList();
+        Assert.Equal("encounter", fighting[0].GetProperty("type").GetString());
+        Assert.Contains(fighting, battleEvent => battleEvent.GetProperty("type").GetString() == "round");
+        Assert.Contains(fighting, battleEvent => battleEvent.GetProperty("type").GetString() == "attack");
+        Assert.All(bodies, body => Assert.True(body.GetProperty("eventsCoverAll").GetBoolean()));
+        Assert.Equal(EventsOfType(bodies, "encounter").Count, bodies.Sum(body => body.GetProperty("summary").GetProperty("fights").GetInt32()));
 
-        var character = body.GetProperty("character");
+        var character = bodies[^1].GetProperty("character");
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(character.ToString(), me.ToString());
     }
 
-    // 新角色先住宿 10 秒再開打；不用住宿的一場打完後有間隔事件（等 5 秒），下一個遭遇就在它之後 5 秒
+    // 規格 Interval after a won fight：不用住宿的一場打完後，間隔事件（等 5 秒）是那次回應的最後一個事件，
+    // 剩下的秒數就是間隔走完；間隔走完再推進，下一個遭遇在那次回應的第 0 秒
     [Fact]
     public async Task Advance_reports_the_interval_before_the_next_fight()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        factory.Clock.Advance(TimeSpan.FromSeconds(30));
 
-        var body = await AdvanceAsync(client);
+        var bodies = await WatchAsync(factory, client, 30);
 
-        var events = body.GetProperty("events").EnumerateArray().ToList();
-        var interval = events.FindIndex(battleEvent => battleEvent.GetProperty("type").GetString() == "interval");
-        Assert.True(interval >= 0);
-        Assert.Equal(5, events[interval].GetProperty("waitSeconds").GetDouble());
-        var next = events.Skip(interval + 1).First(battleEvent => battleEvent.GetProperty("type").GetString() is "encounter" or "npc");
-        Assert.Equal(events[interval].GetProperty("atSeconds").GetDouble() + 5, next.GetProperty("atSeconds").GetDouble(), 9);
+        var index = bodies.FindIndex(body => EventsOfType(body, "interval").Count > 0);
+        Assert.InRange(index, 0, bodies.Count - 2);
+        var interval = bodies[index].GetProperty("events").EnumerateArray().Last();
+        Assert.Equal(("interval", 5.0), (interval.GetProperty("type").GetString(), interval.GetProperty("waitSeconds").GetDouble()));
+        Assert.Equal(interval.GetProperty("atSeconds").GetDouble() + 5, bodies[index].GetProperty("waitSecondsLeft").GetDouble(), 9);
+        var next = bodies[index + 1].GetProperty("events")[0];
+        Assert.Contains(next.GetProperty("type").GetString(), new[] { "encounter", "npc" });
+        Assert.Equal(0, next.GetProperty("atSeconds").GetDouble());
     }
 
-    // 10 秒都在事件窗口內，每次住宿都有事件；新角色一開始就先住宿
+    // Hp 50 低於自動住宿門檻：推進開的是一次住宿，摘要的住宿次數與事件一致
     [Fact]
     public async Task Advance_SummaryIncludesRestCounts()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+        await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 50 });
 
         var body = await AdvanceAsync(client);
 
         var summary = body.GetProperty("summary");
+        Assert.Equal(1, summary.GetProperty("rests").GetInt32());
         Assert.Equal(EventsOfType(body, "rest").Count, summary.GetProperty("rests").GetInt32());
         Assert.Equal(JsonValueKind.Number, summary.GetProperty("restCost").ValueKind);
         Assert.Equal(JsonValueKind.Number, summary.GetProperty("restPenalties").ValueKind);
@@ -217,7 +246,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
-    // 離開一小時：回應有 advance 的全部欄位，另外帶離開期間報告
+    // 規格 adventure-catch-up「Returning after an hour」：離開一小時進場，沒在看的場次只進摘要、沒有事件；回應有 advance 的全部欄位，另外帶離開期間報告
     [Fact]
     public async Task Offline_AfterAnHour_ReturnsAdvanceFieldsAndOfflineReport()
     {
@@ -227,8 +256,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
 
         var body = await OfflineAsync(client);
 
-        Assert.NotEmpty(EventsOfType(body, "encounter"));
-        // 摘要算進整個小時，遠多於 30 秒事件窗口裡的幾場
+        Assert.Empty(body.GetProperty("events").EnumerateArray());
+        Assert.False(body.GetProperty("eventsCoverAll").GetBoolean());
         Assert.True(body.GetProperty("summary").GetProperty("fights").GetInt32() > 100);
         var offline = body.GetProperty("offline");
         Assert.Equal(3600, offline.GetProperty("awaySeconds").GetInt64());
@@ -262,6 +291,27 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(advance.Append("offline").Order(StringComparer.Ordinal), offline);
     }
 
+    // 規格 adventure-catch-up「Entering opens no encounter」：等待（間隔 5 秒）在 1 秒前結束時進場：沒在看的下一場還沒到、也不開遭遇——
+    // 沒有事件、剩 0 秒，資料庫的角色沒被改
+    [Fact]
+    public async Task Offline_RightAfterTheWait_OpensNothing()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            LastSettledAt = factory.Clock.UtcNow.AddSeconds(-1),
+            SavedWait = new SavedWait("interval", 5, null, null, null),
+        });
+        var before = await StoredCharacterAsync(factory, client);
+
+        var body = await OfflineAsync(client);
+
+        Assert.Empty(body.GetProperty("events").EnumerateArray());
+        Assert.Equal(0, body.GetProperty("waitSecondsLeft").GetDouble());
+        Assert.Equal(before, await StoredCharacterAsync(factory, client));
+    }
+
     // 同一刻打兩次：第二次沒有任何時間可以結算（上一場打完的時刻在現在之後）
     [Fact]
     public async Task Offline_TwiceAtTheSameMoment_ReturnsEmptyOffline()
@@ -292,6 +342,14 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal(["CHARACTER_NOT_FOUND"], await response.ReadReasonsAsync());
+    }
+
+    private static async Task<Character> StoredCharacterAsync(EndlessBattleApiFactory factory, HttpClient client)
+    {
+        var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
+        using var scope = factory.Services.CreateScope();
+        var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+        return (await characters.FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken))!;
     }
 
     private static async Task UpdateCharacterAsync(EndlessBattleApiFactory factory, HttpClient client, Func<Character, Character> change)
@@ -342,10 +400,9 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
             LastSettledAt = factory.Clock.UtcNow,
             Settings = character.Settings with { RestHealthPointsPercent = AdventureSettings.Skip, RestManaPointsPercent = AdventureSettings.Skip },
         });
-        factory.Clock.Advance(TimeSpan.FromSeconds(1));
         var settled = await AdvanceAsync(client);
         var interval = EventsOfType(settled, "interval").Single();
-        factory.Clock.Advance(TimeSpan.FromSeconds(interval.GetProperty("atSeconds").GetDouble() + 2 - 1));
+        factory.Clock.Advance(TimeSpan.FromSeconds(interval.GetProperty("atSeconds").GetDouble() + 2));
 
         var body = await AdvanceAsync(client);
 
@@ -363,24 +420,23 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
         await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 0, LastSettledAt = factory.Clock.UtcNow });
-        factory.Clock.Advance(TimeSpan.FromSeconds(1));
 
         var body = await AdvanceAsync(client);
 
         var events = body.GetProperty("events").EnumerateArray().ToList();
         Assert.Equal(events[^1].ToString(), body.GetProperty("waitEvent").ToString());
-        Assert.Equal(19, body.GetProperty("waitSecondsLeft").GetDouble(), 6);
+        Assert.Equal(20, body.GetProperty("waitSecondsLeft").GetDouble(), 6);
     }
 
-    // 規格 No wait left：倒下後的住宿在 20 秒走完，那一刻推進沒有事件，剩 0 秒、沒有等待
+    // 規格 No wait left：倒下後的住宿在 20 秒走完，那一刻進場（advance 會開打，所以用 offline）沒有事件，剩 0 秒、沒有等待
     [Fact]
-    public async Task Advance_AfterTheWaitEnded_ReportsNoWait()
+    public async Task Offline_AfterTheWaitEnded_ReportsNoWait()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await DefeatedAndSettledAsync(factory);
         factory.Clock.Advance(TimeSpan.FromSeconds(19));
 
-        var body = await AdvanceAsync(client);
+        var body = await OfflineAsync(client);
 
         Assert.Empty(body.GetProperty("events").EnumerateArray());
         Assert.Equal(0, body.GetProperty("waitSecondsLeft").GetDouble());
@@ -426,11 +482,10 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        factory.Clock.Advance(TimeSpan.FromSeconds(30));
 
-        var body = await AdvanceAsync(client);
+        var bodies = await WatchAsync(factory, client, 30);
 
-        var playerAttacks = EventsOfType(body, "attack")
+        var playerAttacks = EventsOfType(bodies, "attack")
             .Where(attack => attack.GetProperty("attacker").GetString() == "Player" && !attack.GetProperty("stunned").GetBoolean())
             .ToList();
         Assert.NotEmpty(playerAttacks);
@@ -453,11 +508,10 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var client = await CreateClientWithCharacterAsync(factory);
         // Hp 50 低於自動住宿門檻，才會有住宿事件
         await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 50 });
-        factory.Clock.Advance(TimeSpan.FromSeconds(30));
 
-        var body = await AdvanceAsync(client);
+        var bodies = await WatchAsync(factory, client, 30);
 
-        var encounter = EventsOfType(body, "encounter")[0];
+        var encounter = EventsOfType(bodies, "encounter")[0];
         foreach (var name in new[]
                  {
                      "monsterHealthPoints", "monsterMaxHealthPoints", "playerHealthPoints", "playerMaxHealthPoints", "playerManaPoints",
@@ -467,18 +521,18 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
             Assert.True(encounter.TryGetProperty(name, out _), name);
         }
 
-        Assert.All(EventsOfType(body, "attack"), attack => Assert.True(attack.TryGetProperty("targetHealthPointsAfter", out _)));
-        var reward = EventsOfType(body, "reward")[0];
+        Assert.All(EventsOfType(bodies, "attack"), attack => Assert.True(attack.TryGetProperty("targetHealthPointsAfter", out _)));
+        var reward = EventsOfType(bodies, "reward")[0];
         Assert.True(reward.TryGetProperty("experience", out _));
         Assert.False(reward.TryGetProperty("jobExperience", out _));
-        Assert.True(EventsOfType(body, "rest")[0].TryGetProperty("experiencePenalty", out _));
-        var summary = body.GetProperty("summary");
+        Assert.True(EventsOfType(bodies, "rest")[0].TryGetProperty("experiencePenalty", out _));
+        var summary = bodies[0].GetProperty("summary");
         Assert.True(summary.TryGetProperty("experience", out _));
         Assert.True(summary.TryGetProperty("proficiency", out _));
         Assert.False(summary.TryGetProperty("jobExperience", out _));
         var abbreviated = new[] { "monsterHp", "playerHp", "playerSp", "targetHpAfter", "exp", "jobExp", "expPenalty" };
         Assert.All(
-            body.GetProperty("events").EnumerateArray().Append(summary),
+            bodies.SelectMany(body => body.GetProperty("events").EnumerateArray().Append(body.GetProperty("summary"))),
             element => Assert.DoesNotContain(abbreviated, name => element.TryGetProperty(name, out _)));
     }
 
@@ -488,11 +542,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        factory.Clock.Advance(TimeSpan.FromSeconds(20));
 
-        var body = await AdvanceAsync(client);
-
-        var encounters = EventsOfType(body, "encounter");
+        var encounters = EventsOfType(await WatchAsync(factory, client, 20), "encounter");
         Assert.NotEmpty(encounters);
         Assert.All(encounters, encounter => Assert.Equal(
             TestGameContent.Instance.GetMonster(encounter.GetProperty("monsterId").GetString()!).Name,
@@ -503,8 +554,30 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         .Where(battleEvent => battleEvent.GetProperty("type").GetString() == type)
         .ToList();
 
-    // 走 API 學習（只花金幣）與裝備；新角色 HP、SP 是滿的，第一場開頭就施放 burst（耗 5）。
-    // 只推進 2 秒：沒穿裝備防禦 0，打久了會住宿回滿 SP，看不出消耗
+    private static List<JsonElement> EventsOfType(IEnumerable<JsonElement> bodies, string type) => bodies.SelectMany(body => EventsOfType(body, type)).ToList();
+
+    // 看著的玩家：每次推進後等回應說的秒數再推進，直到 seconds 秒用完；推進開不了遭遇也不用等時停下
+    private static async Task<List<JsonElement>> WatchAsync(EndlessBattleApiFactory factory, HttpClient client, double seconds)
+    {
+        var end = factory.Clock.UtcNow.AddSeconds(seconds);
+        var bodies = new List<JsonElement>();
+        while (factory.Clock.UtcNow < end)
+        {
+            var body = await AdvanceAsync(client);
+            bodies.Add(body);
+            var wait = body.GetProperty("waitSecondsLeft").GetDouble();
+            if (wait == 0 && body.GetProperty("events").GetArrayLength() == 0)
+            {
+                break;
+            }
+
+            factory.Clock.Advance(TimeSpan.FromSeconds(wait));
+        }
+
+        return bodies;
+    }
+
+    // 走 API 學習（只花金幣）與裝備；HP、SP 滿的角色推進開的那一場開頭就施放 burst（耗 5）
     [Fact]
     public async Task Advance_UsesEquippedSkills()
     {
@@ -516,7 +589,6 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         (await client.PostAsJsonAsync("/api/skills/learn", new { skillId = "burst" }, CancellationToken)).EnsureSuccessStatusCode();
         (await client.PutAsJsonAsync("/api/skills/slots", new { slots = new[] { new { slot = 1, skillId = "burst" } } }, CancellationToken))
             .EnsureSuccessStatusCode();
-        factory.Clock.Advance(TimeSpan.FromSeconds(2));
 
         var body = await AdvanceAsync(client);
 
@@ -533,13 +605,12 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        factory.Clock.Advance(TimeSpan.FromSeconds(20));
 
-        var body = await AdvanceAsync(client);
+        var bodies = await WatchAsync(factory, client, 20);
 
-        Assert.NotEmpty(EventsOfType(body, "encounter"));
-        Assert.Empty(EventsOfType(body, "skill"));
-        Assert.Equal(0, body.GetProperty("summary").GetProperty("skillsCast").GetInt32());
+        Assert.NotEmpty(EventsOfType(bodies, "encounter"));
+        Assert.Empty(EventsOfType(bodies, "skill"));
+        Assert.All(bodies, body => Assert.Equal(0, body.GetProperty("summary").GetProperty("skillsCast").GetInt32()));
     }
 
     // 兩個測試戰士，一個力量改成 40（另一個是建角的 15）：同樣的種子，力量高的最大一擊比較重
@@ -552,9 +623,6 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         (await strong.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"力士{Random.Shared.Next(100000, 999999)}", jobId: "warrior"))).EnsureSuccessStatusCode();
         (await weak.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"弱士{Random.Shared.Next(100000, 999999)}", jobId: "warrior"))).EnsureSuccessStatusCode();
         await UpdateCharacterAsync(factory, strong, character => character with { Base = character.Base with { Strength = 40 } });
-        // 新角色先住宿 10 秒，15 秒才打得到第一場
-        factory.Clock.Advance(TimeSpan.FromSeconds(15));
-
         var strongBody = await AdvanceAsync(strong);
         var weakBody = await AdvanceAsync(weak);
 
@@ -672,26 +740,25 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         return me.GetProperty("jobProficiency").EnumerateArray().Single(job => job.GetProperty("jobId").GetString() == "warrior");
     }
 
-    // 接取 test-hunt（擊敗測試雪精 ×3）後推進 20 秒：進度事件以 "mission" 為 discriminator 序列化，摘要帶 missionKills
+    // 接取 test-hunt（擊敗測試雪精 ×3）後看著 20 秒：進度事件以 "mission" 為 discriminator 序列化，摘要帶 missionKills
     [Fact]
     public async Task Advance_SerializesMissionProgress()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
         (await client.PostAsJsonAsync("/api/missions/accept", new { missionId = "test-hunt" }, CancellationToken)).EnsureSuccessStatusCode();
-        factory.Clock.Advance(TimeSpan.FromSeconds(20));
 
-        var body = await AdvanceAsync(client);
+        var bodies = await WatchAsync(factory, client, 20);
 
-        var progress = EventsOfType(body, "mission");
+        var progress = EventsOfType(bodies, "mission");
         Assert.NotEmpty(progress);
         Assert.All(progress, mission => Assert.Equal(
             ("test-hunt", "測試討伐", "test-sprite", 3),
             (mission.GetProperty("missionId").GetString(), mission.GetProperty("title").GetString(),
                 mission.GetProperty("monsterId").GetString(), mission.GetProperty("required").GetInt32())));
         Assert.Equal(Enumerable.Range(1, progress.Count), progress.Select(mission => mission.GetProperty("progress").GetInt32()));
-        Assert.True(body.GetProperty("eventsCoverAll").GetBoolean());
-        Assert.Equal(progress.Count, body.GetProperty("summary").GetProperty("missionKills").GetInt32());
+        Assert.All(bodies, body => Assert.True(body.GetProperty("eventsCoverAll").GetBoolean()));
+        Assert.Equal(progress.Count, bodies.Sum(body => body.GetProperty("summary").GetProperty("missionKills").GetInt32()));
     }
 
     [Fact]
@@ -719,7 +786,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     [InlineData(2, false)]
     public async Task Advance_MissionEvent_ReportsSkillTooLow(int learned, bool tooLow)
     {
-        await using var factory = new EndlessBattleApiFactory(database);
+        await using var factory = new EndlessBattleApiFactory(database) { Random = new SequentialSeedRandomFactory(42) };
         var client = await CreateClientWithCharacterAsync(factory);
         if (learned > 0)
         {
@@ -735,9 +802,10 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         JsonElement? progress = null;
         for (var attempt = 0; attempt < 60 && progress is null; attempt++)
         {
-            factory.Clock.Advance(TimeSpan.FromSeconds(10));
-            var found = EventsOfType(await AdvanceAsync(client), "mission");
+            var body = await AdvanceAsync(client);
+            var found = EventsOfType(body, "mission");
             progress = found.Count > 0 ? found[0] : null;
+            factory.Clock.Advance(TimeSpan.FromSeconds(body.GetProperty("waitSecondsLeft").GetDouble()));
         }
 
         Assert.NotNull(progress);
@@ -745,12 +813,12 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(tooLow, progress.Value.GetProperty("skillTooLow").GetBoolean());
     }
 
-    // 剛接取就遇到 NPC 的那批事件：npc 以 "npc" 為 discriminator 序列化，帶名稱與訊息。
-    // 每次推進都從同一個種子開始擲骰，一次推進 30 秒（仍在事件窗口內）才打得到好幾場、輪得到信使
+    // 剛接取就遇到 NPC 的那次推進：npc 以 "npc" 為 discriminator 序列化，帶名稱與訊息。
+    // 一次推進只開一場，每次推進換下一個種子，才輪得到信使
     [Fact]
     public async Task Advance_SerializesNpcEncounter()
     {
-        await using var factory = new EndlessBattleApiFactory(database);
+        await using var factory = new EndlessBattleApiFactory(database) { Random = new SequentialSeedRandomFactory(42) };
         var client = await CreateClientWithCharacterAsync(factory);
         // 防禦只看裝備：沒穿裝備會被測試寒狼一擊打倒，固定種子下每次推進都重複同一段；把 HP 拉高讓冒險往下走
         await UpdateCharacterAsync(factory, client, character => character with { HealthPoints = 5000, BaseMaxHealthPoints = 5000 });
@@ -758,9 +826,10 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         JsonElement? npc = null;
         for (var attempt = 0; attempt < 60 && npc is null; attempt++)
         {
-            factory.Clock.Advance(TimeSpan.FromSeconds(30));
-            var found = EventsOfType(await AdvanceAsync(client), "npc");
+            var body = await AdvanceAsync(client);
+            var found = EventsOfType(body, "npc");
             npc = found.Count > 0 ? found[0] : null;
+            factory.Clock.Advance(TimeSpan.FromSeconds(body.GetProperty("waitSecondsLeft").GetDouble()));
         }
 
         Assert.NotNull(npc);
