@@ -106,11 +106,12 @@ test("AdventureScreen_PassLineCountsDownWithoutANewResponse", async () => {
 
 // 規格 Pass expired
 test("AdventureScreen_PassLineTellsWhenThePassHasExpired", async () => {
+  const expiredAt = new Date(Date.now() - 1000)
   await renderAdventure({
     api: createAdventureApi({
-      enterAdventure: vi
-        .fn()
-        .mockResolvedValue(offlineResponse({ areaPassExpiresAt: new Date(Date.now() - 1000) })),
+      enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ areaPassExpiresAt: expiredAt })),
+      // 進場後立刻送的 advance 什麼都沒打，回的還是同一張過期的通行證
+      advance: vi.fn().mockResolvedValue(advanceResponse({ areaPassExpiresAt: expiredAt })),
     }),
   })
 
@@ -220,7 +221,8 @@ test("AdventureScreen_ShowsTheUnstableCapsuleUntilTheNextSuccess", async () => {
     }),
   })
 
-  await advanceTime(10_000)
+  // 進場不用等：第一個 advance 立刻送出
+  await advanceTime(0)
   expect(screen.getByRole("status")).toHaveTextContent("連線不穩，稍後自動重試")
 
   await advanceTime(10_000)

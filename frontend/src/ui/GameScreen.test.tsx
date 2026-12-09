@@ -734,6 +734,7 @@ test("GameScreen_ReturningToTheTownStopsAdventureRequests", async () => {
   api.advance = vi.fn().mockResolvedValue(advanceResponse({ character }))
   renderGame(api)
   await openAdventure()
+  const advancesOnTheAdventure = vi.mocked(api.advance).mock.calls.length
 
   await backToTown()
   await act(async () => {
@@ -741,7 +742,7 @@ test("GameScreen_ReturningToTheTownStopsAdventureRequests", async () => {
   })
 
   expect(api.enterAdventure).toHaveBeenCalledTimes(1)
-  expect(api.advance).not.toHaveBeenCalled()
+  expect(api.advance).toHaveBeenCalledTimes(advancesOnTheAdventure)
 })
 
 // 收回動畫還沒結束時回到前景，也不再結算

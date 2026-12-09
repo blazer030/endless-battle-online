@@ -40,9 +40,11 @@ const wolfEncounter: BattleEvent = {
   petGuard: null,
 }
 
+// 進場時還在等（還要 4 秒）：不會立刻送 advance，由輪詢或時間線決定下一個請求
 const offlineResponse = AdventureOfflineVo.create({
   ...emptyResponse,
   events: [],
+  waitSecondsLeft: 4,
   offline: {
     awaySeconds: 0,
     capped: false,
@@ -396,6 +398,43 @@ test("sends an advance when the played timeline runs out", async () => {
   expect(advance).not.toHaveBeenCalled()
   await advanceTime(200)
   expect(advance).toHaveBeenCalledTimes(1)
+})
+
+// 規格 Entering with the wait already over：進場回應沒有事件、也不用等（有沒有摘要都一樣），立刻要第一場
+test.each([
+  ["without a summary", makeSummary()],
+  ["with a summary", makeSummary({ fights: 13, wins: 13, experience: 390, money: 130 })],
+])(
+  "sends an advance at once when entering has nothing left to wait (%s)",
+  async (_name, summary) => {
+    const advance = vi.fn().mockResolvedValue({ ...emptyResponse, events: [wolfEncounter] })
+    const entering = AdventureOfflineVo.create({
+      ...offlineResponse,
+      events: [],
+      waitSecondsLeft: 0,
+      summary,
+      eventsCoverAll: summary.fights === 0,
+    })
+    renderLoop(createFakeApi(advance, vi.fn().mockResolvedValue(entering)))
+
+    await advanceTime(0)
+
+    expect(advance).toHaveBeenCalledTimes(1)
+  },
+)
+
+// 規格 Nothing to fight：advance 也沒有事件、不用等（通行證到期）時交回輪詢，10 秒內不再送
+test("leaves an advance with nothing to fight to the polling interval", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const entering = AdventureOfflineVo.create({ ...offlineResponse, events: [], waitSecondsLeft: 0 })
+  renderLoop(createFakeApi(advance, vi.fn().mockResolvedValue(entering)))
+  await advanceTime(0)
+  expect(advance).toHaveBeenCalledTimes(1)
+
+  await advanceTime(PollIntervalMilliseconds - 100)
+  expect(advance).toHaveBeenCalledTimes(1)
+  await advanceTime(200)
+  expect(advance).toHaveBeenCalledTimes(2)
 })
 
 // 同一段等待只送一次：回應沒有新事件時交回輪詢，不每一幀重送

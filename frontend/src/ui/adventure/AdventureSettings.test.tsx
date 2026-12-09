@@ -303,7 +303,11 @@ test("AdventureSettings_BeforeOfflineSettles_WaitsForItInsteadOfAdvancing", asyn
 
   await act(async () => {
     settleOffline(
-      offlineResponse({ character, summary: { fights: 5, wins: 5 } }, { awaySeconds: 720 }),
+      // 進場時還在等：結算回來後不會立刻送 advance
+      offlineResponse(
+        { character, summary: { fights: 5, wins: 5 }, waitSecondsLeft: 4 },
+        { awaySeconds: 720 },
+      ),
     )
     await vi.advanceTimersByTimeAsync(0)
   })

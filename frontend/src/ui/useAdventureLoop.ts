@@ -56,21 +56,32 @@ export const useAdventureLoop = ({
     const request = (async () => {
       const { api, playback, onResponse, now } = latest.current
       const sentGeneration = generation.current
-      try {
-        let response: AdvanceVo
-        if (offlineSettled.current) {
-          response = await api.advance()
-        } else {
-          // 移動過也算結算完成：摘要照常給，下一輪送 advance
-          const settled = await api.enterAdventure()
-          offlineSettled.current = true
-          setOffline(settled)
-          response = settled
-        }
-        setError(null)
-        if (sentGeneration !== generation.current) return
+      // 世代已變（移動過）的回應不排進播放佇列；回傳有沒有排進去
+      const received = (response: AdvanceVo) => {
+        if (sentGeneration !== generation.current) return false
         playback.enqueue(response, now())
         onResponse?.(response)
+        return true
+      }
+      try {
+        if (offlineSettled.current) {
+          const response = await api.advance()
+          setError(null)
+          received(response)
+          return
+        }
+        // 移動過也算結算完成：摘要照常給，下一輪送 advance
+        const settled = await api.enterAdventure()
+        offlineSettled.current = true
+        setOffline(settled)
+        setError(null)
+        if (!received(settled)) return
+        // 進場回應沒有事件、也不用等：接著要第一場，不等輪詢（同一個請求，兩種請求不會同時在路上）
+        if (settled.events.length > 0 || settled.waitSecondsLeft > 0) return
+        restartPolling.current()
+        const response = await api.advance()
+        setError(null)
+        received(response)
       } catch (reason) {
         // 409 表示另一個請求正在結算，等下一輪即可
         if (!isConflict(reason)) setError(RetryMessage)

@@ -14,6 +14,7 @@ import {
   encounter,
   hunter,
   moveResponse,
+  advanceResponse,
   offlineResponse,
   openMap,
   openPlace,
@@ -166,6 +167,8 @@ test("AdventureMap_ReEnteringAfterThePassExpired_IsAllowedForTheSubPlaceTheHeroI
     character: inside,
     api: createAdventureApi({
       enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character: inside })),
+      // 通行證已到期：進場後立刻送的 advance 什麼都沒打
+      advance: vi.fn().mockResolvedValue(advanceResponse({ character: inside })),
       getWorld: vi.fn().mockResolvedValue(restricted()),
     }),
   })
