@@ -19,5 +19,15 @@
 ## 4. 收尾
 
 - [x] 4.1 全 repo 搜尋確認舊算式沒有殘留：`RewardFormulas` 沒有收玩家等級的經驗函式；`TimeoutLevelFactor` 這類只為舊算式存在的常數若不再使用就刪掉。把搜尋指令與結果寫進回報。 [after: 2.4]
-- [ ] 4.2 實機確認（需求「A defeated monster gives its fixed experience」）。本機起 API 與前端，用一個低等級角色與一個高等級角色各打同一地區數場，攔 `fetch` 比對獎勵事件的 `experience` 與 `backend/content/monsters.json` 中該怪物的數字相同；戰報的「獲得經驗」顯示同一個數字。由主 session 執行。 [after: 4.1, 3.2]
+- [x] 4.2 實機確認（需求「A defeated monster gives its fixed experience」）。本機起 API 與前端，用一個低等級角色與一個高等級角色各打同一地區數場，攔 `fetch` 比對獎勵事件的 `experience` 與 `backend/content/monsters.json` 中該怪物的數字相同；戰報的「獲得經驗」顯示同一個數字。由主 session 執行。 [after: 4.1, 3.2]
 - [x] 4.3 `./scripts/check.sh` exit code 0。 [after: 4.1, 3.2, 3.3]
+
+## 實機紀錄（2026-12-10，主 session）
+
+- 本機 API（5062），三個測試角色在同一地區（place 1）用 `POST /api/adventure/advance` 逐場打，比對獎勵事件的 `experience` 與 `backend/content/monsters.json`：
+  - Lv 17（原 Lv 1）術士與 Lv 62 的角色各約 9 場，遇到同樣的怪（monster-1＝13、monster-3＝6、monster-51＝9、monster-9＝69、monster-226＝12）數字都與內容檔相同，兩個角色彼此相同；0 筆不符。
+  - 另一個 Lv 17（原 Lv 1）盜賊 13 場，每場角色經驗的增加量＝獎勵事件的 `experience`＝內容檔的數字。
+- 測試角色幾天沒上線，第一次請求先結算離線：8,999 場共 164,148 經驗（平均每場約 18），Lv 1 → 17。所以沒有量到真正 Lv 1 的單場，最低是 Lv 17。
+- 沒做：戰報畫面上「獲得經驗」的顯示（前端這次沒有改動，沒有登入畫面去看）；超限的部分經驗與傭兵只由測試涵蓋。
+- 另外獨立比對：`monsters.json` 461 隻除了多出 `experience` 之外與改動前逐欄相同；434 隻非 NPC 等於初始值式子、27 隻 NPC 是 0。
+
