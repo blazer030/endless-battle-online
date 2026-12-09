@@ -1638,6 +1638,43 @@ public class AdventureServiceTests
         Assert.Equal(Start.AddSeconds(BattleTiming.RestWaitSeconds), stored.LastSettledAt);
     }
 
+    // 規格 adventure-catch-up「Switching between requests cannot fight more」：60 秒內每 0.25 秒交替送結算與推進，
+    // 總場數不超過每次等待一過就推進的對照組（一擊必殺：0、6.5、…、58.5 共 10 場）
+    [Fact]
+    public async Task Alternating_settle_and_advance_cannot_fight_more_than_watching()
+    {
+        var watching = new AdventureServiceTests();
+        await watching.AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
+        var watched = await watching.WatchAsync(60);
+        await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
+
+        var fights = 0;
+        for (var step = 0; step < 240; step++)
+        {
+            var result = step % 2 == 0
+                ? await service.SettleAsync(AccountId, CancellationToken)
+                : await service.AdvanceAsync(AccountId, CancellationToken);
+            fights += result.Summary.Fights;
+            clock.Advance(TimeSpan.FromSeconds(0.25));
+        }
+
+        Assert.Equal(10, watched.Summary.Fights);
+        Assert.InRange(fights, 1, watched.Summary.Fights);
+    }
+
+    // 規格 adventure-catch-up「An expired area pass」：禁區通行證在現在之前到期，推進不開遭遇、沒有事件、剩 0 秒
+    [Fact]
+    public async Task Advance_WithAnExpiredPass_OpensNothing()
+    {
+        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1 });
+        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(-1)), CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((0, 0, 0.0), (result.Events.Count, result.Summary.Fights, result.WaitSecondsLeft));
+    }
+
     // 規格 adventure-catch-up「A little late is not idle time」：同上的角色第 2 秒結算（沒在看要到 2.5 秒才開打）：什麼都不結算、不寫入
     [Fact]
     public async Task Settle_BeforeTheIdleWaitIsOver_WritesNothing()
