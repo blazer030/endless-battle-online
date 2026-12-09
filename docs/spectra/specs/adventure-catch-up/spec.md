@@ -8,17 +8,127 @@ The adventure runs on the server whether or not a client is watching: each advan
 
 ### Requirement: Advance simulates the elapsed time
 
-`POST /api/adventure/advance` SHALL simulate the character's adventure from the last settled time to the current time, starting a new battle while time remains and always finishing a battle once started, and SHALL save the resulting character and its new settled time. When no time has elapsed, it SHALL change nothing and return no events.
+`POST /api/adventure/advance` is the request of a player who is watching the adventure. It SHALL first settle the idle time (see "Time without a watching request is settled at the idle pace"). Then, when the current time is at or after the character's settled time and the character is allowed to fight where it is (in a restricted place, only with an area pass that has not expired), it SHALL open exactly one encounter at the request time and settle it in full: a rest alone when the character meets the automatic rest conditions before fighting; otherwise an NPC encounter with the interval after it, or one fight with the rest or interval that follows it. It SHALL save the resulting character, and the settled time SHALL become the request time plus the length of that encounter plus the watched length of the wait that closes it. One request SHALL NOT open more than one encounter. When the settled time is still in the future it SHALL open nothing; when it then also settled no idle encounter, it SHALL change nothing and return no events.
 
-#### Scenario: Advance after a pause
+#### Scenario: One request, one battle
 
-- **WHEN** a character last settled 20 seconds ago requests an advance
-- **THEN** the battles of those 20 seconds are applied to the character and the settled time moves to the end of the last started battle
+- **WHEN** a character whose settled time has just been reached requests an advance, and the fight it opens lasts 1.5 seconds without a rest
+- **THEN** the response carries that one fight with its interval, the settled time is 6.5 seconds after the request, and `waitSecondsLeft` is 6.5
+
+#### Scenario: A request before the wait is over
+
+- **WHEN** an advance is requested 2.5 seconds before the settled time
+- **THEN** the response has no events and an empty summary, `waitSecondsLeft` is 2.5 and nothing is written
 
 #### Scenario: No time elapsed
 
 - **WHEN** two advance requests arrive at the same moment
 - **THEN** the second returns no events, an empty summary and writes nothing
+
+#### Scenario: A request that comes a little late
+
+- **WHEN** an advance is requested 1.5 seconds after a settled time whose stored wait is an interval of 5 seconds
+- **THEN** no idle encounter is settled and one fight is opened at the request time
+
+#### Scenario: A request that comes after the idle wait
+
+##### Example: one-hit fights, settled time at second 6.5 after an interval of 5 seconds
+
+| Advance requested at second | Idle fights settled | Encounter opened | `waitSecondsLeft` |
+| --- | --- | --- | --- |
+| 4 | 0 | none | 2.5 |
+| 6.6 | 0 | at 6.6 | 6.5 |
+| 8 | 0 | at 8 | 6.5 |
+| 12 | 1 (at 9.0) | none | 3.5 |
+| 16 | 1 (at 9.0) | at 16 | 6.5 |
+
+- **WHEN** an advance is requested at each of the listed moments, with no other request in between
+- **THEN** the idle fights, the opened encounter and `waitSecondsLeft` are as listed
+
+#### Scenario: A character who must rest first
+
+- **WHEN** a defeated character whose settled time has passed requests an advance
+- **THEN** the response carries a rest event at second 0 with a wait of 20 seconds and no fight, and the next advance that opens an encounter is one requested at least 20 seconds later
+
+#### Scenario: An expired area pass
+
+- **WHEN** a character in a restricted place whose pass has expired requests an advance
+- **THEN** no encounter is opened and the response has no events and `waitSecondsLeft` 0
+
+#### Scenario: Switching between requests cannot fight more
+
+- **WHEN** a character sends `POST /api/adventure/offline` and `POST /api/adventure/advance` alternately as fast as it can for 60 seconds
+- **THEN** it has fought no more fights than a character that sent an advance each time its wait ended
+
+#### Scenario: Two windows cannot fight more
+
+- **WHEN** two clients for the same character each send `POST /api/adventure/advance` as soon as their own playback ends, and extra advances as fast as they can, for 60 seconds
+- **THEN** the character has fought no more fights than a character with one client that sent an advance each time its wait ended, and every fight's rewards are granted once
+
+##### Example: Two advances for the same wait
+
+- **GIVEN** a character whose wait ends at second 6.5 and who defeats every monster in one action
+- **WHEN** one advance arrives at second 6.6 and a second advance arrives at second 6.7
+- **THEN** the first response carries the events of one encounter, the second response has no events and a `waitSecondsLeft` of about 6.4, and the character has gained the rewards of one fight
+
+
+<!-- @trace
+source: adventure-entry-without-replay
+updated: 2026-12-10
+code:
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - README.md
+tests:
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+-->
 
 ---
 ### Requirement: Offline time is capped at 24 hours
@@ -82,236 +192,6 @@ tests:
   - frontend/src/game/format.test.ts
   - frontend/src/render/contentAssets.test.ts
   - frontend/vite-plugins/slimContentManifest.test.ts
--->
-
----
-### Requirement: Only the last 30 seconds are reported as events
-
-The advance response SHALL contain battle events only for battles that start within the last 30 seconds of the simulated time. The summary SHALL cover every simulated battle (fights, wins, losses, timeouts, escapes, experience, money, proficiency, levels gained, skills cast, drops, potions used, mission kills, pets captured), The summary's `proficiency` SHALL be the proficiency points the simulated time added to the current job through level-ups after the limit, including level-ups caused by mercenary fights, and `eventsCoverAll` SHALL be true only when no battle was left out of the events (a skipped rest does not count).
-
-#### Scenario: Long absence reports a summary
-
-- **WHEN** an advance simulates 3600 seconds containing many battles
-- **THEN** the events cover only battles starting in the last 30 seconds, the summary counts all battles, and `eventsCoverAll` is false
-
-#### Scenario: Only an opening rest is skipped
-
-- **WHEN** a defeated character advances after 40 seconds, resting first and then fighting from second 20
-- **THEN** all battles are in the events and `eventsCoverAll` is true
-
-#### Scenario: Summary proficiency counts level-ups outside the events
-
-- **WHEN** an advance simulates 3600 seconds in which the character gains two levels before the last 30 seconds, with no active bonus and the current job far below its total
-- **THEN** the summary's `proficiency` is 800 and its `levelsGained` is 2
-
-
-<!-- @trace
-source: proficiency-from-level-ups
-updated: 2026-12-09
-code:
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/content/skills.json
-  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - frontend/src/game/bagText.ts
-  - admin/src/content/monsters/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillDefinitionTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Progression/JobProficiency.cs
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Application/Admin/Content/JobMasterySkillCheck.cs
-  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - docs/art/prompts/demo/AssetsJ.md
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillLearningTests.cs
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Application/Characters/LevelUpProficiencyService.cs
-  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpReportTests.cs
-  - frontend/src/ui/feedback/LevelUpPopup.tsx
-  - backend/EndlessBattle.Domain/Jobs/ProficiencyRules.cs
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - frontend/src/game/character.ts
-  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
-  - backend/EndlessBattle.Domain/Skills/SkillLearning.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - admin/src/content/monsters/MonsterVo.ts
-  - frontend/src/game/levelUpPopup.ts
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - frontend/src/game/offlineSummary.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - admin/src/content/skills/SkillFormModal.tsx
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Tests/Api/MercenaryEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - admin/src/content/skills/SkillVo.ts
-  - frontend/src/ui/theme.css
-  - scripts/import-wog45.py
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/LevelUpProficiencyServiceTests.cs
-  - backend/db/ddl/V000000031__drop_job_skill_points.sql
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/skills.ts
-  - frontend/src/ui/adventure/AdventureLog.tsx
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
-  - frontend/src/assets/adventure/log-level-up.webp
-  - frontend/src/api/skillData.ts
-  - backend/EndlessBattle.Tests/Support/InMemoryJobProficiencyRepository.cs
-  - frontend/src/api/missionData.ts
-  - frontend/src/game/missions.ts
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - admin/src/content/monsters/MonsterFormModal.tsx
-  - backend/EndlessBattle.Application/Missions/MissionCompletion.cs
-  - backend/EndlessBattle.Tests/TestContent/monsters.json
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - admin/src/content/monsters/MonsterConverter.ts
-  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JobProficiencyRepositoryTests.cs
-  - frontend/src/game/battlePlayback.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/JobProficiencyRepository.cs
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - frontend/src/ui/adventure/AdventureLog.css
-  - frontend/src/game/proficiency.ts
-  - frontend/src/ui/feedback/LevelUpPopup.css
-  - backend/EndlessBattle.Application/Missions/MissionService.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentUpdateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
-  - admin/src/content/skills/skillFormValues.ts
-  - backend/EndlessBattle.Domain/Jobs/MasterySkill.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
-  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - docs/research/wog45/gaps.md
-  - backend/EndlessBattle.Api/Endpoints/SkillEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Domain/Jobs/ProficiencyStep.cs
-  - frontend/src/game/battleLog.ts
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterJobProficiency.cs
-  - backend/EndlessBattle.Infrastructure/Content/RemovedContentKeys.cs
-  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
-  - docs/art/prompts/demo/generations.jsonl
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillOverview.cs
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - README.md
-  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
-  - admin/src/content/items/itemLabels.ts
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
-  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - frontend/src/api/schema.ts
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - admin/src/content/items/ItemVo.ts
-tests:
-  - frontend/src/game/levelUpPopup.test.ts
-  - frontend/src/ui/feedback/LevelUpPopup.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/keptOfflineReport.test.ts
-  - admin/src/content/monsters/MonsterConverter.test.ts
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - frontend/src/game/offlineSummary.test.ts
-  - admin/src/content/skills/SkillListPage.test.tsx
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/ui/adventure/OfflineSummary.test.tsx
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/ui/adventure/AdventureLog.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/test/fixtures.ts
-  - tools/content-sheet/src/cli.test.ts
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/game/missions.test.ts
-  - frontend/src/api/missionData.test.ts
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/api/client.test.ts
-  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
 -->
 
 ---
@@ -385,7 +265,7 @@ tests:
 ---
 ### Requirement: Entering the adventure settles and reports the time away
 
-`POST /api/adventure/offline` SHALL settle the character exactly as `POST /api/adventure/advance` does (the same simulation, the same 24-hour cap, the same 30-second event window, the same handling of a removed place, and the same conflict response when the character changed meanwhile) and SHALL return every field of the advance response plus an `offline` object describing that settlement:
+`POST /api/adventure/offline` SHALL settle the time since the character's settled time at the idle pace (see "Time without a watching request is settled at the idle pace"), with the same 24-hour cap, the same handling of a removed place and the same conflict response when the character changed meanwhile as `POST /api/adventure/advance`. It SHALL NOT open an encounter at the request time, so its `events` SHALL always be empty and `eventsCoverAll` SHALL be false whenever its summary counts a fight. It SHALL return every field of the advance response plus an `offline` object describing that settlement:
 
 | Field | Meaning |
 | --- | --- |
@@ -402,7 +282,7 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 #### Scenario: Returning after an hour
 
 - **WHEN** a character last settled 3600 seconds ago requests `POST /api/adventure/offline`
-- **THEN** the response has the events, summary, `eventsCoverAll`, character, mercenary and `areaPassExpiresAt` that an advance at the same moment would return, and `offline.awaySeconds` is 3600 with `offline.capped` false
+- **THEN** the response has no events, a summary of the battles that began in that hour at the idle pace, `eventsCoverAll` false, the settled character, and `offline.awaySeconds` is 3600 with `offline.capped` false
 
 #### Scenario: Away longer than the cap
 
@@ -440,6 +320,11 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 - **WHEN** an offline request settles battles in which the character captures 飛兔, 史萊姆 and 飛兔 in that order
 - **THEN** `offline.captured` is 飛兔 with `quantity` 2 then 史萊姆 with `quantity` 1
 
+#### Scenario: Entering opens no encounter
+
+- **WHEN** a character whose wait ended 1 second ago requests `POST /api/adventure/offline`
+- **THEN** the response has no events, an empty summary and `waitSecondsLeft` 0, and nothing is written
+
 #### Scenario: Advance has no offline report
 
 - **WHEN** a character last settled 3600 seconds ago requests `POST /api/adventure/advance`
@@ -447,20 +332,71 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 
 
 <!-- @trace
-source: adventure-screen-api
-updated: 2026-12-05
+source: adventure-entry-without-replay
+updated: 2026-12-10
 code:
-  - docs/art/prompts/demo/AssetsJArt.md
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - README.md
+tests:
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
 -->
 
 ---
 ### Requirement: The summary counts automatic rests
 
-The summary returned by `POST /api/adventure/advance` and `POST /api/adventure/offline` SHALL include `rests` (the number of automatic rests in the simulated time), `restCost` (the money those rests charged in total) and `restPenalties` (the number of those rests the character could not pay for and paid with experience instead). These numbers SHALL cover every simulated rest, including rests before the 30-second event window.
+The summary returned by `POST /api/adventure/advance` and `POST /api/adventure/offline` SHALL include `rests` (the number of automatic rests in the simulated time), `restCost` (the money those rests charged in total) and `restPenalties` (the number of those rests the character could not pay for and paid with experience instead). These numbers SHALL cover every simulated rest, including rests that are not among the reported events.
 
-#### Scenario: Rests outside the event window are counted
+#### Scenario: Rests outside the reported events are counted
 
-- **WHEN** a settlement of 3600 seconds contains four automatic rests that each charge 1200 money, all before the last 30 seconds
+- **WHEN** a settlement of 3600 seconds contains four automatic rests that each charge 1200 money, all during idle time
 - **THEN** the summary has `rests` 4, `restCost` 4800 and `restPenalties` 0, and the events contain no rest event
 
 #### Scenario: A rest paid with experience
@@ -473,9 +409,255 @@ The summary returned by `POST /api/adventure/advance` and `POST /api/adventure/o
 - **WHEN** a level 50 character rests twice during a settlement
 - **THEN** the summary has `rests` 2, `restCost` 0 and `restPenalties` 0
 
+
 <!-- @trace
-source: adventure-screen-api
-updated: 2026-12-05
+source: adventure-entry-without-replay
+updated: 2026-12-10
 code:
-  - docs/art/prompts/demo/AssetsJArt.md
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - README.md
+tests:
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+-->
+
+---
+### Requirement: Time without a watching request is settled at the idle pace
+
+Every settlement of the adventure (the two adventure requests, and the settlements made before a move, a settings change, the use of an item that settles first and a skill slot change) SHALL first settle the idle time: the time from the character's settled time to the current time, or to the expiry of the area pass when the character is in a restricted place and that is earlier. Idle encounters SHALL be placed by the server's clock at the idle pace of `battle-pacing` "Idle waits are one and a half times as long": the first begins when the idle length of the wait the character is in has passed, and each following one begins when the idle length of the wait before it has passed. An idle encounter that begins before the end of the idle time SHALL be settled in full, with the rest or interval that follows it, even when it ends later; one that would begin at or after that end SHALL NOT be settled. Idle encounters SHALL be settled without events.
+
+After a settlement that settled at least one idle encounter, the character's settled time SHALL be the moment the last wait began plus that wait's watched length (5, 10 or 20 seconds), and the stored wait SHALL be that wait with its watched length. A settlement that finds no idle encounter to settle and opens none SHALL write nothing.
+
+A character's adventure time SHALL begin with its first adventure request (`POST /api/adventure/offline` or `POST /api/adventure/advance`): that request SHALL treat its own moment as the settled time, with no stored wait, and SHALL settle no idle encounter. Until that request, every other caller that settles first SHALL settle nothing for the character.
+
+#### Scenario: A new character's first entry settles nothing
+
+- **GIVEN** a character created 60 seconds ago that has never sent an adventure request
+- **WHEN** it enters the adventure for the first time
+- **THEN** the response has no summary line and no offline report, no encounter was settled for the 60 seconds, and the advance that follows opens the character's first encounter with its events
+
+#### Scenario: Time before the first entry is never made up
+
+- **GIVEN** a character created an hour ago that has never sent an adventure request
+- **WHEN** it changes a setting or moves, and then enters the adventure
+- **THEN** no encounter is settled by any of the three requests
+
+#### Scenario: Idle encounters in a period away
+
+- **WHEN** a character who defeats every monster with the first hit and never rests, whose settled time is second 0 with a stored interval of 5 seconds, is settled at second 65 without having sent any request
+- **THEN** the idle encounters are at seconds 2.5, 11.5, 20.5, 29.5, 38.5, 47.5 and 56.5, the summary counts 7 fights, and the settled time becomes second 63
+
+#### Scenario: A little late is not idle time
+
+- **WHEN** that character is settled at second 2 instead
+- **THEN** no encounter is settled and nothing is written
+
+#### Scenario: An idle battle under way is settled in full
+
+- **WHEN** an idle encounter begins 1 second before the settlement and its fight lasts 4 seconds
+- **THEN** the whole fight and the wait after it are settled, the summary counts it, and the settled time is in the future
+
+#### Scenario: Idle time ends with the area pass
+
+- **WHEN** a character in a restricted place whose pass expired 2 hours ago is settled, and idle encounters began before the expiry
+- **THEN** only encounters that began before the expiry are settled, and no events are reported
+
+#### Scenario: Time after the pass expired is discarded
+
+- **WHEN** a character in a restricted place whose pass expired before the current time is settled or requests an advance
+- **THEN** the character's settled time becomes the current time, even when no encounter was settled, so the time spent without a pass is never settled later
+
+##### Example: Entering the restricted place again
+
+- **GIVEN** a character whose pass expired 3 hours ago and who has not been settled since
+- **WHEN** the character uses a key to enter the same place again and requests an advance 10 seconds later
+- **THEN** no encounter from the 3 hours without a pass is settled
+
+#### Scenario: A character without a stored wait
+
+- **WHEN** a character with no stored wait is settled 10 seconds after its settled time
+- **THEN** the first idle encounter begins at the settled time itself
+
+
+<!-- @trace
+source: adventure-entry-without-replay
+updated: 2026-12-10
+code:
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - README.md
+tests:
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
+-->
+
+---
+### Requirement: Only the encounter a request opens is reported as events
+
+The response of `POST /api/adventure/advance` SHALL contain events only for the encounter that request opened, from its first event to the interval or rest that closes it, with event times counted from the request time (the encounter is at second 0). Every idle encounter SHALL be settled without events. The summary SHALL cover every encounter of the settlement, idle ones and the opened one together (fights, wins, losses, timeouts, escapes, experience, money, proficiency, levels gained, skills cast, drops, potions used, mission kills, pets captured). The summary's `proficiency` SHALL be the proficiency points the settlement added to the current job through level-ups after the limit, including level-ups caused by mercenary fights, and `eventsCoverAll` SHALL be true only when no fight of the settlement was left out of the events.
+
+#### Scenario: Watching reports every battle
+
+- **WHEN** an advance settles no idle encounter and opens a fight
+- **THEN** the events are that whole fight with its closing interval or rest, the summary counts 1 fight, and `eventsCoverAll` is true
+
+#### Scenario: Idle battles are reported only in the summary
+
+- **WHEN** an advance settles three idle fights and then opens a fight
+- **THEN** the events are the opened fight only, starting at second 0, the summary counts 4 fights, and `eventsCoverAll` is false
+
+#### Scenario: Summary proficiency counts level-ups outside the events
+
+- **WHEN** a settlement of 3600 seconds of idle time gives the character two levels, with no active bonus and the current job far below its total
+- **THEN** the summary's `proficiency` is 800 and its `levelsGained` is 2
+
+<!-- @trace
+source: adventure-entry-without-replay
+updated: 2026-12-10
+code:
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - README.md
+tests:
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
 -->

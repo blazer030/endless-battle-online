@@ -124,7 +124,7 @@ When a booking is made, records whose end is earlier than the booking time minus
 ---
 ### Requirement: Automatic rest
 
-Before each fight during adventure settlement the character SHALL rest when dead, when HP × 100 is below the HP threshold × max HP, or, only when an active skill is equipped, when SP × 100 is below the SP threshold × max SP; a threshold of −1 SHALL skip that condition. Resting SHALL restore HP and SP to their maximum including equipment and SHALL wait 10 seconds, or 20 seconds when dead. Resting SHALL be free at level 100 or below. Above level 100 it SHALL cost max(round(10 × level × coefficient), 10 × level), where the coefficient is 2.1 when dead, 1.8 when HP is below a tenth of max HP, and otherwise 1.4 × (max HP − HP) / max HP; when the character cannot pay, no money SHALL be taken and the experience SHALL become round(experience × 0.8) (midpoint away from zero).
+Before each fight during adventure settlement (before the fight an advance would open, and before each idle fight) the character SHALL rest when dead, when HP × 100 is below the HP threshold × max HP, or, only when an active skill is equipped, when SP × 100 is below the SP threshold × max SP; a threshold of −1 SHALL skip that condition. Resting SHALL restore HP and SP to their maximum including equipment and SHALL begin a wait of 10 seconds, or 20 seconds when dead; in idle time the next encounter begins after one and a half times that wait, 15 or 30 seconds (see `battle-pacing` "Idle waits are one and a half times as long"). The rest event SHALL carry 10 or 20 in both cases. Resting SHALL be free at level 100 or below. Above level 100 it SHALL cost max(round(10 × level × coefficient), 10 × level), where the coefficient is 2.1 when dead, 1.8 when HP is below a tenth of max HP, and otherwise 1.4 × (max HP − HP) / max HP; when the character cannot pay, no money SHALL be taken and the experience SHALL become round(experience × 0.8) (midpoint away from zero).
 
 #### Scenario: Rest triggers
 
@@ -160,26 +160,62 @@ Before each fight during adventure settlement the character SHALL rest when dead
 #### Scenario: Rest waiting time
 
 - **WHEN** a living character rests, and when a dead character rests
-- **THEN** the rest event's wait is 10 seconds for the living character and 20 seconds for the dead one, and the next encounter is at the end of that wait, with no further interval
+- **THEN** the rest event's wait is 10 seconds for the living character and 20 seconds for the dead one, with no further interval; while watching the next encounter can begin at the end of that wait, and in idle time it begins 15 and 30 seconds after the rest began
 
 <!-- @trace
-source: battle-pacing
-updated: 2026-12-05
+source: adventure-entry-without-replay
+updated: 2026-12-10
 code:
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/ui/feedback/FailurePopup.css
-  - frontend/src/assets/inn/parchment-formal.webp
-  - docs/art/prompts/demo/AssetsJArt.md
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/assets/inn/parchment-certificate.webp
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - frontend/src/ui/feedback/Popup.css
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - README.md
 tests:
-  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
 -->

@@ -39,7 +39,7 @@ code:
 ---
 ### Requirement: Settling on entry and polling
 
-When the adventure screen opens, and each time the page becomes visible again after being hidden, the screen SHALL send `POST /api/adventure/offline` and SHALL NOT send `POST /api/adventure/advance` until that request has settled. After a successful offline settlement the screen SHALL send an advance whenever one polling interval (10 seconds) has passed since its last settlement request was sent, while the page is visible, and SHALL send nothing while it is hidden; a request sent for any other reason (see `battle-pacing` "The adventure screen counts down to the next fight") SHALL restart that interval. A 409 response to either request SHALL be ignored and the same kind of request SHALL be sent again at the next interval. When an offline settlement request fails for any other reason, the next interval SHALL send the offline settlement again, not advance. Battles from both responses SHALL be queued and played in order. A response to a request sent before a move SHALL be discarded when it arrives after the move succeeded.
+When the adventure screen opens, and each time the page becomes visible again after being hidden, the screen SHALL send `POST /api/adventure/offline` and SHALL NOT send `POST /api/adventure/advance` until that request has settled. After a successful offline settlement the screen SHALL send an advance whenever one polling interval (10 seconds) has passed since its last settlement request was sent, while the page is visible, and SHALL send nothing while it is hidden; a request sent for any other reason (see `battle-pacing` "The adventure screen counts down to the next fight") SHALL restart that interval. A 409 response to either request SHALL show no error and the same kind of request SHALL be sent again 1 second later. When an offline settlement request fails for any other reason, the next interval SHALL send the offline settlement again, not advance. The screen SHALL play only the events a response carries (see `battle-pacing` "The adventure screen asks for one encounter at a time"); battles settled without events SHALL appear only as the summary line of "Battle log line for battles that were not played" and, when the conditions of "Offline summary popup" are met, in that popup. The screen SHALL NOT replay a battle that began before it was opened or before it became visible again. The polling interval is the fallback after a failed request and while nothing can be fought. A response to a request sent before a move SHALL be discarded when it arrives after the move succeeded.
 
 #### Scenario: The offline settlement comes first
 
@@ -73,26 +73,89 @@ When the adventure screen opens, and each time the page becomes visible again af
 
 
 <!-- @trace
-source: battle-pacing
-updated: 2026-12-05
+source: adventure-entry-without-replay
+updated: 2026-12-10
 code:
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/ui/feedback/FailurePopup.css
-  - frontend/src/assets/inn/parchment-formal.webp
-  - docs/art/prompts/demo/AssetsJArt.md
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/assets/inn/parchment-certificate.webp
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - frontend/src/ui/feedback/Popup.css
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - README.md
 tests:
-  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
 -->
+
+---
+
+#### Scenario: Entering shows nothing from the time away
+
+- **WHEN** the adventure screen opens after 2 minutes away and the offline settlement reports 13 fights with no events
+- **THEN** the log gains one summary line and no line of any of those fights
+
+#### Scenario: Coming back to the page shows nothing from the time hidden
+
+- **WHEN** the page is hidden for 2 minutes and becomes visible
+- **THEN** the offline settlement's battles appear only as a summary line, and events received before the page was hidden are played as received
+
+#### Scenario: A conflict is retried after a second
+
+- **WHEN** an advance sent because the played timeline ran out is answered with 409
+- **THEN** no error is shown and one advance is sent 1 second later
+
+#### Scenario: A failed advance is retried once after two seconds
+
+- **WHEN** an advance fails for a reason other than 409
+- **THEN** the connection notice is shown and one advance is sent 2 seconds later; when that one fails too, the next advance is left to the polling interval
+
+#### Scenario: A second window shows the state without the fight
+
+- **WHEN** another client for the same character opened the encounter, so an advance is answered with no events and a remaining wait
+- **THEN** the screen updates the character's status from the response, counts down the remaining wait, and writes no battle log line for that fight
 
 ---
 ### Requirement: Offline summary popup
@@ -2335,4 +2398,87 @@ tests:
   - frontend/src/api/skillData.test.ts
   - frontend/src/api/client.test.ts
   - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+-->
+
+---
+### Requirement: Battle log line for battles that were not played
+
+When a settlement response reports at least one fight and `eventsCoverAll` is false, the battle log SHALL gain one summary line as soon as the response arrives, before any event of that response. The line SHALL read `離開期間戰鬥 N 場（勝 W）、獲得經驗 E、金錢 M`, followed by `，任務進度 +K` when the summary's mission kills are above 0, `，捕捉寵物 P 隻` when pets were captured, and `，升了 L 級` when levels were gained, and SHALL end with `。`. N, W, E, M, K, P and L SHALL be the totals of the response's summary, which count every battle of the settlement including one whose events the same response carries, written with thousands separators. The status box SHALL take the experience, money and levels of the battles that are not played at the moment the line is written, and those of a played battle when its own lines are written. No summary line SHALL be written when `eventsCoverAll` is true or the summary reports no fight.
+
+#### Scenario: A short time away
+
+- **WHEN** an offline settlement reports 30 fights with 28 wins, experience 4,200, money 1,350, no mission kill, no captured pet and no level gained, with no events
+- **THEN** the log gains `離開期間戰鬥 30 場（勝 28）、獲得經驗 4,200、金錢 1,350。` and the status box shows the settled experience and money
+
+#### Scenario: Optional parts
+
+- **WHEN** a settlement that leaves battles out reports 120 fights with 118 wins, experience 20,000, money 6,000, 12 mission kills, 1 captured pet and 2 levels gained
+- **THEN** the line reads `離開期間戰鬥 120 場（勝 118）、獲得經驗 20,000、金錢 6,000，任務進度 +12，捕捉寵物 1 隻，升了 2 級。`
+
+#### Scenario: Nothing was left out
+
+- **WHEN** an advance response carries the events of its only fight and `eventsCoverAll` is true
+- **THEN** no summary line is written
+
+#### Scenario: Watching writes no summary line
+
+- **WHEN** the player watches ten fights in a row and every request succeeds
+- **THEN** the log holds the lines of those ten fights and no summary line
+
+<!-- @trace
+source: adventure-entry-without-replay
+updated: 2026-12-10
+code:
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/battlePlayback.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Application/Characters/CharacterService.cs
+  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - README.md
+tests:
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureSettings.test.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureMap.test.tsx
 -->

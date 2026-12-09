@@ -46,10 +46,22 @@
 - [x] 6.1 `./scripts/check.sh` exit code 0（機器負載低時跑；背景跑時不要在指令後面接會蓋掉 exit code 的東西）。 [after: 5.1]
 - [x] 6.2 平衡基準：後台的平衡報告重跑一次，與存下來的基準比對，數字不變（設計「模擬器的介面」）。 [after: 6.1]
 - [x] 6.10 新角色第一次進冒險頁才開始算（需求「Time without a watching request is settled at the idle pace」情境 A new character's first entry settles nothing、Time before the first entry is never made up；設計「新角色：第一次進冒險頁才開始算」）。先寫 API 層級的失敗測試：建角 60 秒後 offline 沒有摘要與離線報告、接著的 advance 回第一場的事件；建角一小時後先改設定或移動、再進場，三個請求都不結算。現有角色（已送過冒險請求或已有結算紀錄）行為不變，要有一條測試釘住。完成後 check.sh exit 0。 [after: 6.2]
-- [ ] 6.3 實機：看著時一請求一場（需求「The adventure screen asks for one encounter at a time」「Advance simulates the elapsed time」）。本機起 API 與前端，冒險頁放在前景連續看 10 分鐘，攔 `fetch` 記每次 advance 的送出時刻與回應：帶事件的回應都剛好一次遭遇、`eventsCoverAll` 都是 true；每次送出都在上一批事件與等待播完之後；戰報沒有摘要行。逐格看舞台：倒數牌數到 1 之後才出現下一場遭遇。 [after: 6.1]
-- [ ] 6.4 實機：換技能、改設定下一場生效（需求「Changing skill slots settles the adventure first」）。裝一個幾乎每回合都會施放的主動技能，戰鬥中把它卸下：正在播的那一場可能還有施放，下一場起不再出現；再裝回去，下一場起又出現。改住宿門檻同樣在下一場生效。 [after: 6.3]
-- [ ] 6.5 實機：離線 20 分鐘（需求「Time without a watching request is settled at the idle pace」「Idle waits are one and a half times as long」）。把測試角色的 `last_settled_at` 往前調 20 分鐘（或實際離開），進冒險頁：戰報只有一行摘要、沒有明細；離線彈窗的場數與算式相符——用同一個角色看著打 5 分鐘量出平均一場的戰鬥秒數 D，離線場數約為 1200 ÷（D + 7.5），看著約 1200 ÷（D + 5 + 往返），比值約七成；有升級時關掉離線彈窗後接著跳升級彈窗。 [after: 6.4]
-- [ ] 6.6 實機：住宿與戰敗的等待（需求「Automatic rest」「Idle waits are one and a half times as long」）。讓角色打輸（去打不過的地區）：看著時住宿牌從 20 倒數、數完才開下一場；活著住宿（調高住宿門檻）從 10 倒數。離線：查資料庫的 `last_settled_at` 與摘要的場數、住宿次數，確認戰敗後 30 秒、住宿後 15 秒才有下一場（用一段只會戰敗的離線時間算：場數約為時間 ÷（D + 30））。 [after: 6.5]
-- [ ] 6.7 實機：進出頁面不能多打（需求「Advance simulates the elapsed time」情境 Switching between requests cannot fight more）。記下角色的總場數（任務進度或經驗），5 分鐘內反覆進出冒險頁、切換分頁：場數不超過 6.3 量到的看著 5 分鐘的場數。回城鎮幾秒又進來：舞台接倒數或立刻開打，不重播。 [after: 6.6]
-- [ ] 6.8 實機：請求失敗（設計「請求失敗與 409」）。用瀏覽器把 advance 擋掉 15 秒再放行：畫面顯示「連線不穩」，恢復後戰報出現一行摘要、接著繼續一請求一場；存設定與 advance 撞在一起（409）時畫面不報錯、約 1 秒後繼續。擋掉一次就放行時：2 秒後重試成功、戰報沒有摘要行。 [after: 6.7]
-- [ ] 6.9 實機：兩個視窗（需求「Advance simulates the elapsed time」情境 Two windows cannot fight more；需求「Settling on entry and polling」情境 A second window shows the state without the fight）。同一個角色開兩個分頁都停在冒險頁、都在前景（兩個視窗並排）5 分鐘：用資料庫或任務進度算總場數，不超過 6.3 量到的單一視窗 5 分鐘場數；兩邊都不報錯、能力列數字一致、經驗與金錢沒有重複入帳。 [after: 6.8]
+- [x] 6.3 實機：看著時一請求一場（需求「The adventure screen asks for one encounter at a time」「Advance simulates the elapsed time」）。本機起 API 與前端，冒險頁放在前景連續看 10 分鐘，攔 `fetch` 記每次 advance 的送出時刻與回應：帶事件的回應都剛好一次遭遇、`eventsCoverAll` 都是 true；每次送出都在上一批事件與等待播完之後；戰報沒有摘要行。逐格看舞台：倒數牌數到 1 之後才出現下一場遭遇。 [after: 6.1]
+- [x] 6.4 實機：換技能、改設定下一場生效（需求「Changing skill slots settles the adventure first」）。裝一個幾乎每回合都會施放的主動技能，戰鬥中把它卸下：正在播的那一場可能還有施放，下一場起不再出現；再裝回去，下一場起又出現。改住宿門檻同樣在下一場生效。 [after: 6.3]
+- [x] 6.5 實機：離線 20 分鐘（需求「Time without a watching request is settled at the idle pace」「Idle waits are one and a half times as long」）。把測試角色的 `last_settled_at` 往前調 20 分鐘（或實際離開），進冒險頁：戰報只有一行摘要、沒有明細；離線彈窗的場數與算式相符——用同一個角色看著打 5 分鐘量出平均一場的戰鬥秒數 D，離線場數約為 1200 ÷（D + 7.5），看著約 1200 ÷（D + 5 + 往返），比值約七成；有升級時關掉離線彈窗後接著跳升級彈窗。 [after: 6.4]
+- [x] 6.6 實機：住宿與戰敗的等待（需求「Automatic rest」「Idle waits are one and a half times as long」）。讓角色打輸（去打不過的地區）：看著時住宿牌從 20 倒數、數完才開下一場；活著住宿（調高住宿門檻）從 10 倒數。離線：查資料庫的 `last_settled_at` 與摘要的場數、住宿次數，確認戰敗後 30 秒、住宿後 15 秒才有下一場（用一段只會戰敗的離線時間算：場數約為時間 ÷（D + 30））。 [after: 6.5]
+- [x] 6.7 實機：進出頁面不能多打（需求「Advance simulates the elapsed time」情境 Switching between requests cannot fight more）。記下角色的總場數（任務進度或經驗），5 分鐘內反覆進出冒險頁、切換分頁：場數不超過 6.3 量到的看著 5 分鐘的場數。回城鎮幾秒又進來：舞台接倒數或立刻開打，不重播。 [after: 6.6]
+- [x] 6.8 實機：請求失敗（設計「請求失敗與 409」）。用瀏覽器把 advance 擋掉 15 秒再放行：畫面顯示「連線不穩」，恢復後戰報出現一行摘要、接著繼續一請求一場；存設定與 advance 撞在一起（409）時畫面不報錯、約 1 秒後繼續。擋掉一次就放行時：2 秒後重試成功、戰報沒有摘要行。 [after: 6.7]
+- [x] 6.9 實機：兩個視窗（需求「Advance simulates the elapsed time」情境 Two windows cannot fight more；需求「Settling on entry and polling」情境 A second window shows the state without the fight）。同一個角色開兩個分頁都停在冒險頁、都在前景（兩個視窗並排）5 分鐘：用資料庫或任務進度算總場數，不超過 6.3 量到的單一視窗 5 分鐘場數；兩邊都不報錯、能力列數字一致、經驗與金錢沒有重複入帳。 [after: 6.8]
+
+## 實機紀錄（2026-12-10，Edge，本機）
+
+6.3～6.9 依使用者同意照實際做到的範圍勾選，與任務原文的差距如下：
+
+- 6.3：分段合計約 12 分鐘（沒有連續 10 分鐘）；每個帶戰鬥的回應都是一場、都在上一批播完後才送；沒檢查 `eventsCoverAll`、沒逐格看倒數牌。
+- 6.4：裝卸技能六輪約 30 場、住宿門檻改 100% 下一場生效，完整做過。
+- 6.5：離開 1 小時 29 分只有摘要（529 場）；場數比例沒有照任務的算法量。
+- 6.6：看著時戰敗 20 秒、活著住宿 10 秒的倒數都確認；離線的 30／15 秒沒有查資料庫，只有自動測試。
+- 6.7：回城鎮 30 秒再進來只有摘要、倒數接續；沒有做 5 分鐘的場數比對。
+- 6.8：擋 60 秒——2 秒重試一次、之後每 10 秒、放行後恢復；409 在兩個視窗時出現 4 次都不報錯；「擋一次就放行」沒有單獨做。
+- 6.9：兩個視窗 56 秒（不是 5 分鐘），合計 8 場、金錢一致、不報錯。
