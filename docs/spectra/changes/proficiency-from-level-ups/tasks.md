@@ -86,7 +86,7 @@
 
 - [x] 11.1 任務完成與膠囊的熟練度寫入再封頂一次，並補測試（需求「Every level-up adds proficiency to the current job」；設計決定「封頂在升級當下算，升級事件帶實際加上的量」）：API 測試「現職已練滿的角色完成任務升級 → `levelUp.proficiency` 0、資料庫熟練度不變」「現職已練滿的角色用膠囊升級 → 同上」；熟練度的寫入（任務、道具兩條路徑）比照 `AdventureService`，在鎖內對讀到的現值用 `ProficiencyLevel.Gain` 再封一次，資料庫不會超過五級門檻合計。
 - [x] 11.2 任務與膠囊路徑的倍率接線補測試（需求「Elixir and lodging of the same kind multiply」；設計決定「倍率看升級當下有沒有 JobExperience 加成」）：API 測試「熟練密藥生效中完成任務升一級 → 600」「住宿 ×1.10 生效中用膠囊升一級 → 440」「密藥加住宿 → 660」（任一路徑）。把 `MissionService` 傳的倍率改成 1、或 `LevelUpProficiencyService.ReadAsync` 不看住宿時，這些測試要失敗。 [after: 11.1]
-- [ ] 11.3 傭兵戰鬥用「戰鬥時刻」的倍率補測試（需求「Elixir and lodging of the same kind multiply」）：`MercenarySimulatorTests` 加一條——密藥在兩場傭兵戰鬥之間到期，前一場造成的升級拿 600、後一場拿 400；再一條傳入住宿拿 440。把 `fightAt` 改成 `now` 時要失敗。
+- [x] 11.3 傭兵戰鬥用「戰鬥時刻」的倍率補測試（需求「Elixir and lodging of the same kind multiply」）：`MercenarySimulatorTests` 加一條——密藥在兩場傭兵戰鬥之間到期，前一場造成的升級拿 600、後一場拿 400；再一條傳入住宿拿 440。把 `fightAt` 改成 `now` 時要失敗。
 - [ ] 11.4 `summary.levelsGained` 含傭兵戰鬥造成的升級（設計決定「API 欄位」：摘要與 `levelUp` 回報的數字一致）：有傭兵升級的結算，`summary.levelsGained` 等於 `levelUp.levelAfter − levelUp.levelBefore`；改掉 `AdventureServiceTests.傭兵與冒險同次結算合計封頂` 裡 `LevelsGained == 1` 的斷言並補一條 API 測試比對兩者。先讀前端與戰報摘要行（「升了 N 級」）用到 `levelsGained` 的地方，確認改後文字仍正確。
 - [ ] 11.5 膠囊在結算之後才讀熟練度的順序補測試（需求「Responses that gain levels carry a level-up report」）：未結算的戰鬥會讓熟練度跨過一級門檻時，膠囊回報的 `proficiencyLevelBefore` 是結算後的等級。把 `ReadAsync` 移到結算之前時要失敗。 [after: 11.1]
 - [ ] 11.6 冒險畫面把升級組交給舞台的接線補測試（需求「Battle log reports proficiency with the level-up」；任務 8.6 的補強）：在 `AdventureScreen` 層，Lv 3 的角色一場接 12 個 `levelUp` 事件，舞台的「升級！」只出現一次、狀態欄 Lv 3 直接變 15、HP／SP 補滿。把播放項目的處理退回只取 `kind === "event"` 時要失敗。

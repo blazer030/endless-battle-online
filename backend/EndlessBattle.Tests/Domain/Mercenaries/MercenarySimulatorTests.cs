@@ -341,4 +341,36 @@ public class MercenarySimulatorTests
         Assert.Equal(1, run.LevelsGained);
         Assert.Equal(added, run.Proficiency);
     }
+
+    // 規格 elixir-buffs：倍率看每一場的戰鬥時刻。rich（at 120）每場給的經驗夠升一級：Lv1 999 → 第一場（Now−100 秒）升 Lv2、第二場（Now）升 Lv3；
+    // 熟練密藥在 Now−50 秒到期 → 第一場的升級拿 600、第二場拿 400
+    [Fact]
+    public void 密藥在兩場之間到期前後各拿各的倍率()
+    {
+        var costed = Warrior with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
+        var rich = Monster("rich", at: 120);
+        IReadOnlyList<CharacterBuff> buffs = [new(BuffKind.JobExperience, 1.5, Now.AddHours(-1), Now.AddSeconds(-50))];
+
+        var run = MercenarySimulator.Run(
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(2, Now.AddSeconds(-100)), Full, [rich], [], EquipmentBonus.Zero, null, [],
+            Now, new ScriptedRandom(0.0), proficiency: 0, buffs: buffs);
+
+        Assert.Equal(2, run.Fights.Count);
+        Assert.Equal([600L, 400L], run.LevelUps.Select(levelUp => levelUp.Proficiency));
+        Assert.Equal(1000, run.Proficiency);
+    }
+
+    // 規格 elixir-buffs「Elixir and lodging of the same kind multiply」：傳入修練廂房 ×1.10 → 傭兵戰鬥升一級拿 440
+    [Fact]
+    public void 住宿倍率乘在傭兵升級的熟練度上()
+    {
+        var costed = Warrior with { ProficiencyLevelCosts = [10000, 10000, 10000, 10000, 10000] };
+        IReadOnlyList<CharacterBuff> lodgings = [new(BuffKind.JobExperience, 1.10, Now.AddHours(-1), Now.AddHours(1))];
+
+        var run = MercenarySimulator.Run(
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, [Dummy], [], EquipmentBonus.Zero, null, [], Now,
+            new ScriptedRandom(0.0), proficiency: 0, lodgings: lodgings);
+
+        Assert.Equal(440, Assert.Single(run.LevelUps).Proficiency);
+    }
 }
