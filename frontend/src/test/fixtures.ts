@@ -11,7 +11,7 @@ import {
   type StatBonus,
 } from "../game/inventory"
 import type { WorldAreaVo, WorldPlace } from "../game/world"
-import type { AdvanceSummary } from "../game/battleEvents"
+import type { AdvanceSummary, LevelUpReport } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
 import { CreationOptionsVo } from "../game/creationOptions"
 import { JobVo } from "../game/jobBook"
@@ -71,6 +71,22 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
     restManaPointsPercent: 15,
     escapeHealthPointsPercent: 0,
   },
+  ...overrides,
+})
+
+// 一次請求的升級回報：預設 Lv 9 → 12、戰士熟練度 Lv 1 → Lv 2
+export const makeLevelUpReport = (overrides: Partial<LevelUpReport> = {}): LevelUpReport => ({
+  levelBefore: 9,
+  levelAfter: 12,
+  growth: { strength: 6, intelligence: 1, agility: 4, spirit: 2 },
+  maxHealthPointsGrowth: 126,
+  maxManaPointsGrowth: 18,
+  jobId: "job-6",
+  jobName: "戰士",
+  proficiency: 1200,
+  proficiencyLevelBefore: 1,
+  proficiencyLevelAfter: 2,
+  masterySkillName: null,
   ...overrides,
 })
 

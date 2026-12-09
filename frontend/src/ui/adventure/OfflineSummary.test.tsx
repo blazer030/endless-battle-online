@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
+import { makeLevelUpReport } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import { PopupOutSeconds } from "../../motion/timings"
@@ -10,7 +11,6 @@ import {
   encounter,
   hunter,
   levelUp,
-  levelUpReport,
   offlineResponse,
 } from "./testing"
 
@@ -212,7 +212,7 @@ test("LevelUp_OpensAfterTheSummary", async () => {
       .fn()
       .mockResolvedValue(
         offlineResponse(
-          { summary: { fights: 300, wins: 300 }, levelUp: levelUpReport() },
+          { summary: { fights: 300, wins: 300 }, levelUp: makeLevelUpReport() },
           { awaySeconds: 29_520 },
         ),
       ),
@@ -244,7 +244,7 @@ test("LevelUp_ShortAbsenceShowsNothing", async () => {
       offlineResponse(
         {
           summary: { fights: 2, wins: 2 },
-          levelUp: levelUpReport({ levelBefore: 9, levelAfter: 10 }),
+          levelUp: makeLevelUpReport({ levelBefore: 9, levelAfter: 10 }),
         },
         { awaySeconds: 120 },
       ),
@@ -263,7 +263,7 @@ test("LevelUp_WhileWatchingOpensNoPopup", async () => {
       advanceResponse({
         events: [encounter(), levelUp({ atSeconds: 1, newLevel: 10 })],
         summary: { fights: 1, wins: 1 },
-        levelUp: levelUpReport({ levelBefore: 9, levelAfter: 10 }),
+        levelUp: makeLevelUpReport({ levelBefore: 9, levelAfter: 10 }),
       }),
     ),
   })
@@ -284,14 +284,14 @@ test("LevelUp_KeptAndEntryReportsEachFollowedByTheirOwn", async () => {
         offlineResponse(
           {
             summary: { fights: 9, wins: 9 },
-            levelUp: levelUpReport({ levelBefore: 12, levelAfter: 13 }),
+            levelUp: makeLevelUpReport({ levelBefore: 12, levelAfter: 13 }),
           },
           { awaySeconds: 1_800 },
         ),
       ),
     },
     offlineResponse(
-      { summary: { fights: 40, wins: 40 }, levelUp: levelUpReport() },
+      { summary: { fights: 40, wins: 40 }, levelUp: makeLevelUpReport() },
       { awaySeconds: 7_200 },
     ),
   )

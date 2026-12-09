@@ -4,8 +4,13 @@ import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { InventoryVo, ItemUseVo, type InventoryItem } from "../../game/inventory"
 import { BagNoticeMilliseconds } from "../../motion/timings"
-import { defaultCombatWeights, makeCharacter, makeObtainedItem } from "../../test/fixtures"
-import { levelUpReport, offlineResponse } from "../adventure/testing"
+import {
+  defaultCombatWeights,
+  makeCharacter,
+  makeLevelUpReport,
+  makeObtainedItem,
+} from "../../test/fixtures"
+import { offlineResponse } from "../adventure/testing"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
 import {
@@ -1293,7 +1298,7 @@ test("Use_LevelsGainedOpenTheLevelUpPopup", async () => {
     getInventory: vi.fn().mockResolvedValue(bagWith([capsule])),
     useItem: vi.fn().mockResolvedValue(
       usedResult(bagWith([]), {
-        levelUp: levelUpReport({ levelBefore: 11, levelAfter: 13, proficiency: 800 }),
+        levelUp: makeLevelUpReport({ levelBefore: 11, levelAfter: 13, proficiency: 800 }),
       }),
     ),
   })
@@ -1331,7 +1336,7 @@ test("Use_LevelsOfTheSettlementStayWithTheKeptReport", async () => {
     consumable: "Elixir",
     amount: 1,
   })
-  const report = offlineResponse({ levelUp: levelUpReport() }, { awaySeconds: 7200 })
+  const report = offlineResponse({ levelUp: makeLevelUpReport() }, { awaySeconds: 7200 })
   const api = createBagApi({
     getInventory: vi.fn().mockResolvedValue(bagWith([elixir])),
     useItem: vi.fn().mockResolvedValue(usedResult(bagWith([]), { offline: report })),
