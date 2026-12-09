@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import type { ApiClient } from "../../api/client"
 import {
   BattlePlayback,
@@ -79,6 +79,8 @@ type LoopProps = {
   // 交出「先結算再說」：存設定前用，送哪個請求由輪詢決定
   settleRef: RefObject<() => Promise<void>>
   keptOffline: AdventureOfflineVo | null
+  // 離線結算（這次進場或回到前景的、留存的）練滿取得了奧義
+  onMasteryGained: () => void
 }
 
 // 輪詢放在子元件：按「城鎮」就卸載，收回動畫期間不再送請求；連線不穩的膠囊浮在狀態框上方
@@ -90,6 +92,7 @@ const AdventureLoop = ({
   movedSignalRef,
   settleRef,
   keptOffline,
+  onMasteryGained,
 }: LoopProps) => {
   const { error, offline, onMoved, settle } = useAdventureLoop({
     api,
@@ -97,6 +100,13 @@ const AdventureLoop = ({
     onItems,
     onResponse,
   })
+  // 掛載時讀的技能總覽可能比進場的結算先回來，結算裡取得的奧義不在清單上
+  useEffect(() => {
+    if (offline?.levelUp?.masterySkillName != null) onMasteryGained()
+  }, [offline, onMasteryGained])
+  useEffect(() => {
+    if (keptOffline?.levelUp?.masterySkillName != null) onMasteryGained()
+  }, [keptOffline, onMasteryGained])
   useEffect(() => {
     movedSignalRef.current = onMoved
     settleRef.current = settle
@@ -161,7 +171,7 @@ export const AdventureScreen = ({
   // 技能總覽：打開時讀一次，取得奧義後再讀（skillsReads 加一）；讀不到時維持手上的那份，一開始是空白印章
   const [skills, setSkills] = useState<SkillOverviewVo | null>(null)
   const [skillsReads, setSkillsReads] = useState(0)
-  const readSkillsAgain = () => setSkillsReads((reads) => reads + 1)
+  const readSkillsAgain = useCallback(() => setSkillsReads((reads) => reads + 1), [])
   useEffect(() => {
     let isCurrent = true
     api.getSkills().then(
@@ -293,6 +303,7 @@ export const AdventureScreen = ({
           movedSignalRef={movedSignalRef}
           settleRef={settleRef}
           keptOffline={keptOffline}
+          onMasteryGained={readSkillsAgain}
           onItems={(items) => {
             const entries: LogEntry[] = []
             let state = latestStage.current

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { SkillOverviewVo, type LearnableSkill, type Skill } from "../../game/skillOverview"
+import { makeLevelUpReport } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import { createAdventureApi, encounter, hunter, levelUp, offlineResponse } from "./testing"
@@ -91,14 +93,23 @@ const overview = (
     jobs: [...jobs],
   })
 
-const renderAdventure = async (overrides: Partial<AdventureApi> = {}) => {
+const renderAdventure = async (
+  overrides: Partial<AdventureApi> = {},
+  keptOffline: AdventureOfflineVo | null = null,
+) => {
   const api = createAdventureApi({
     getSkills: vi.fn().mockResolvedValue(overview()),
     ...overrides,
   })
   render(
     <StageContext value={{ height: 624, scale: 1 }}>
-      <AdventureScreen api={api} character={hunter} onCharacterChange={vi.fn()} onBack={vi.fn()} />
+      <AdventureScreen
+        api={api}
+        character={hunter}
+        keptOffline={keptOffline}
+        onCharacterChange={vi.fn()}
+        onBack={vi.fn()}
+      />
     </StageContext>,
   )
   await act(async () => {
@@ -288,4 +299,47 @@ test("AdventureSkillSlot_MasteryGainedWhileWatching_CanBeSlottedAtOnce", async (
   const last = lastCardOf(sheet, "戰士")
   expect(last).toHaveTextContent("不屈")
   expect(last).toHaveTextContent("奧義")
+})
+
+// 離開期間練滿：結算回報帶奧義；掛載時的技能總覽在結算之前回來、沒有奧義
+const masteredAway = () =>
+  offlineResponse(
+    { levelUp: makeLevelUpReport({ levelBefore: 9, levelAfter: 10, masterySkillName: "不屈" }) },
+    { awaySeconds: 3_600 },
+  )
+
+const closePopups = async () => {
+  for (;;) {
+    const confirm = screen.queryByRole("button", { name: "確定" })
+    if (confirm === null) return
+    fireEvent.click(confirm)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+  }
+}
+
+// 規格「A mastery skill gained while away」：進場的結算練滿，關掉彈窗後選單看得到奧義
+test("AdventureSkillSlot_MasteryGainedWhileAway_IsInTheSheet", async () => {
+  const getSkills = vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview())
+  await renderAdventure({ getSkills, enterAdventure: vi.fn().mockResolvedValue(masteredAway()) })
+
+  await closePopups()
+  const sheet = openSlot(4, "欄位 4・被動")
+
+  const last = lastCardOf(sheet, "戰士")
+  expect(last).toHaveTextContent("不屈")
+  expect(last).toHaveTextContent("奧義")
+})
+
+// 留存的離線結算（背包先結算、進冒險時顯示）帶奧義時同樣重讀
+test("AdventureSkillSlot_KeptReportWithMastery_ReadsTheSkillsAgain", async () => {
+  const getSkills = vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview())
+  await renderAdventure({ getSkills }, masteredAway())
+
+  await closePopups()
+  const sheet = openSlot(4, "欄位 4・被動")
+
+  expect(getSkills).toHaveBeenCalledTimes(2)
+  expect(lastCardOf(sheet, "戰士")).toHaveTextContent("不屈")
 })
