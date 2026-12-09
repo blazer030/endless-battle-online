@@ -47,6 +47,22 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.InRange(levelUp.GetProperty("maxManaPointsGrowth").GetInt32(), 2, 4);
     }
 
+    // 設計「API 欄位」：levelUp 事件帶這一級加到現職的熟練度；新戰士沒有加成 → 400，摘要的 proficiency 是這次的合計
+    [Fact]
+    public async Task 升級事件帶熟練度()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await UpdateCharacterAsync(factory, client, character => character with { Experience = character.NextLevelExperience });
+        factory.Clock.Advance(TimeSpan.FromSeconds(30));
+
+        var body = await AdvanceAsync(client);
+
+        var levelUps = EventsOfType(body, "levelUp");
+        Assert.All(levelUps, levelUp => Assert.Equal(400, levelUp.GetProperty("proficiency").GetInt64()));
+        Assert.Equal(400L * levelUps.Count, body.GetProperty("summary").GetProperty("proficiency").GetInt64());
+    }
+
     [Fact]
     public async Task Advance_AfterFifteenSeconds_ReturnsEventsAndPersistsGains()
     {

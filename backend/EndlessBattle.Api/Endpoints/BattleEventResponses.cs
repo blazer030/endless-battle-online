@@ -83,7 +83,8 @@ public abstract record BattleEventResponse(double AtSeconds)
                 levelUp.Growth.Agility,
                 levelUp.Growth.Spirit),
             levelUp.MaxHealthPointsGrowth,
-            levelUp.MaxManaPointsGrowth),
+            levelUp.MaxManaPointsGrowth,
+            levelUp.Proficiency),
         RestEvent rest => new RestEventResponse(rest.AtSeconds, rest.Cost, rest.ExperiencePenalty, rest.WaitSeconds, rest.Defeated),
         IntervalEvent interval => new IntervalEventResponse(interval.AtSeconds, interval.WaitSeconds),
         MissionProgressEvent mission => new MissionProgressEventResponse(
@@ -172,8 +173,10 @@ public sealed record RewardEventResponse(double AtSeconds, long Experience, long
 
 public sealed record DropResponse(string ItemId, string Name, int Quantity, bool Discarded);
 
+// Proficiency：這一級加到現職的熟練度（乘過倍率、封頂後）
 public sealed record LevelUpEventResponse(
-    double AtSeconds, int NewLevel, BaseStatsResponse Growth, int MaxHealthPointsGrowth, int MaxManaPointsGrowth) : BattleEventResponse(AtSeconds);
+    double AtSeconds, int NewLevel, BaseStatsResponse Growth, int MaxHealthPointsGrowth, int MaxManaPointsGrowth, long Proficiency)
+    : BattleEventResponse(AtSeconds);
 
 public sealed record RestEventResponse(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds, bool Defeated) : BattleEventResponse(AtSeconds);
 
