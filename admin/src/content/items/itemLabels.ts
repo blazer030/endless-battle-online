@@ -22,7 +22,6 @@ export const consumableKindLabels: Record<ConsumableKind, string> = {
   Capture: "捕捉道具",
   ExperienceCapsule: "經驗膠囊",
   BagExpansion: "背包擴充",
-  ProficiencyBook: "熟練手冊",
   StoneBox: "魔石寶箱",
   RefineBox: "精鍊石寶箱",
   PetEgg: "寵物蛋",
@@ -34,7 +33,6 @@ export const amountMeanings: Partial<Record<ConsumableKind, string>> = {
   PetEgg: "能力倍率",
   StoneBox: "抽出的魔石顆數",
   RefineBox: "精鍊石等級",
-  ProficiencyBook: "技能點",
   ExperienceCapsule: "經驗值",
 }
 

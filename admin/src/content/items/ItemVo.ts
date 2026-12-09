@@ -23,7 +23,6 @@ export const consumableKinds = [
   "Capture",
   "ExperienceCapsule",
   "BagExpansion",
-  "ProficiencyBook",
   "StoneBox",
   "RefineBox",
   "PetEgg",

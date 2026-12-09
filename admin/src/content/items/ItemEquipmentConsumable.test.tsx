@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { chooseOption } from "../../test/antd"
+import { chooseOption, findOption, visibleOptions } from "../../test/antd"
 import { ContentParseError } from "../shared/parse"
 import { ItemConverter } from "./ItemConverter"
 import {
@@ -317,6 +317,17 @@ describe("ItemFormModal consumables", () => {
       )
     },
   )
+
+  // 心得書功能移除，種類 ProficiencyBook 整個拿掉
+  it("does not offer the removed proficiency book kind", async () => {
+    renderItemPage()
+    const dialog = await openItemEdit("item-223")
+
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "消耗品種類" }))
+    await findOption("經驗膠囊")
+
+    expect(visibleOptions()).not.toContain("熟練手冊")
+  })
 
   it("edits an elixir's kind, multiplier and duration", async () => {
     const calls = renderItemPage()
