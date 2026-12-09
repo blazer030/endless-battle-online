@@ -155,11 +155,13 @@ public sealed class AdventureService(
         return await unitOfWork.RunAsync(async cancellationToken =>
         {
             // 結算到看著時最早能開下一場的時刻（最後一段等待開始＋基本秒數），可能在現在之後也可能已過。
-            // 通行證在現在之前到期時直接結算到現在。一起存下整段結算最後的等待（沒有輸出事件的也算）
+            // 通行證在現在之前到期時至少結算到現在，最後一段等待還沒走完就停在它的結尾。
+            // 一起存下整段結算最後的等待（沒有輸出事件的也算）
+            var readyAt = run.ReadyAt ?? character.LastSettledAt;
             var updated = await characters.UpdateAsync(
                 run.Character with
                 {
-                    LastSettledAt = passExpired ? now : run.ReadyAt ?? character.LastSettledAt,
+                    LastSettledAt = passExpired && readyAt < now ? now : readyAt,
                     SavedWait = run.ClosingWait is null ? character.SavedWait : SavedWait.From(run.ClosingWait),
                 },
                 cancellationToken);

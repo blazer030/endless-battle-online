@@ -4,10 +4,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.World;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -438,6 +440,42 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.True(withoutStay > 0);
         Assert.Equal((long)Math.Round(withoutStay * 1.1, MidpointRounding.AwayFromZero), withStay);
+    }
+
+    // 禁區通行證在 1 秒後到期、HP 1 的角色先住宿（基本 10 秒）：3 秒後進冒險頁結算，再用新的通行證推進（第 4 秒），
+    // 住宿還沒走完不開打
+    [Fact]
+    public async Task Advance_AfterThePassExpiredDuringAWait_WaitsOutTheRest()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var start = factory.Clock.UtcNow;
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            PlaceId = 17,
+            SubPlace = 1,
+            HealthPoints = 1,
+            LastSettledAt = start,
+            SavedWait = SavedWait.None,
+        });
+        var characterId = (await StoredCharacterAsync(factory, client)).Id;
+        await SavePassAsync(factory, characterId, new AreaPass(17, start.AddSeconds(1)));
+        factory.Clock.Advance(TimeSpan.FromSeconds(3));
+
+        var entered = await client.PostAsync("/api/adventure/offline", null, CancellationToken);
+        entered.EnsureSuccessStatusCode();
+        await SavePassAsync(factory, characterId, new AreaPass(17, factory.Clock.UtcNow.AddHours(1)));
+        factory.Clock.Advance(TimeSpan.FromSeconds(1));
+        var body = await AdvanceAsync(client);
+
+        Assert.Empty(EventsOfType(body, "encounter"));
+        Assert.Equal(0, body.GetProperty("summary").GetProperty("fights").GetInt32());
+    }
+
+    private static async Task SavePassAsync(EndlessBattleApiFactory factory, long characterId, AreaPass pass)
+    {
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IAreaPassRepository>().SaveAsync(characterId, pass, CancellationToken);
     }
 
     private static async Task<Character> StoredCharacterAsync(EndlessBattleApiFactory factory, HttpClient client)

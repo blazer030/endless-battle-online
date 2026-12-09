@@ -1794,6 +1794,37 @@ public class AdventureServiceTests
         Assert.InRange(advanced.Summary.Fights, 1, 2);
     }
 
+    // 通行證在第 1 秒到期、HP 1 的角色在第 0 秒先住宿（基本 10 秒）：第 3 秒結算時結算點停在第 10 秒，不拉到現在；
+    // 用鑰匙重進、第 4 秒推進也不開打（不得早於基本秒數開打）
+    [Fact]
+    public async Task Settle_AfterThePassExpiredDuringAWait_KeepsTheWait()
+    {
+        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, HealthPoints = 1, NextLevelExperience = 1_000_000_000 });
+        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(1)), CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(3));
+
+        var settled = await service.SettleAsync(AccountId, CancellationToken);
+        await passes.SaveAsync(character.Id, new AreaPass(17, clock.UtcNow.AddHours(1)), CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var advanced = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(Start.AddSeconds(BattleTiming.RestWaitSeconds), settled.Character.LastSettledAt);
+        Assert.Equal(0, advanced.Summary.Fights);
+    }
+
+    // 通行證已過期、結算點還在未來（第 10 秒）：第 3 秒結算不把結算點往回拉
+    [Fact]
+    public async Task Settle_AfterThePassExpiredBeforeTheSettledTime_KeepsTheSettledTime()
+    {
+        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, LastSettledAt = Start.AddSeconds(10) });
+        await passes.SaveAsync(character.Id, new AreaPass(17, Start.AddSeconds(1)), CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(3));
+
+        await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal(Start.AddSeconds(10), (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
+    }
+
     // 規格 battle-pacing：Offline and watched timing differ——每場第一下打倒、不住宿的角色在間隔（5 秒）中離開 65 秒：
     // 沒在看時遭遇在 2.5、11.5、…、56.5 共 7 場（看著是 10 場），最後一場 58 秒打完、結算到 63 秒
     [Fact]
