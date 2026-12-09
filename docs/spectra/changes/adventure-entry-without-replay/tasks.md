@@ -45,6 +45,7 @@
 
 - [x] 6.1 `./scripts/check.sh` exit code 0（機器負載低時跑；背景跑時不要在指令後面接會蓋掉 exit code 的東西）。 [after: 5.1]
 - [x] 6.2 平衡基準：後台的平衡報告重跑一次，與存下來的基準比對，數字不變（設計「模擬器的介面」）。 [after: 6.1]
+- [ ] 6.10 新角色第一次進冒險頁才開始算（需求「Time without a watching request is settled at the idle pace」情境 A new character's first entry settles nothing、Time before the first entry is never made up；設計「新角色：第一次進冒險頁才開始算」）。先寫 API 層級的失敗測試：建角 60 秒後 offline 沒有摘要與離線報告、接著的 advance 回第一場的事件；建角一小時後先改設定或移動、再進場，三個請求都不結算。現有角色（已送過冒險請求或已有結算紀錄）行為不變，要有一條測試釘住。完成後 check.sh exit 0。 [after: 6.2]
 - [ ] 6.3 實機：看著時一請求一場（需求「The adventure screen asks for one encounter at a time」「Advance simulates the elapsed time」）。本機起 API 與前端，冒險頁放在前景連續看 10 分鐘，攔 `fetch` 記每次 advance 的送出時刻與回應：帶事件的回應都剛好一次遭遇、`eventsCoverAll` 都是 true；每次送出都在上一批事件與等待播完之後；戰報沒有摘要行。逐格看舞台：倒數牌數到 1 之後才出現下一場遭遇。 [after: 6.1]
 - [ ] 6.4 實機：換技能、改設定下一場生效（需求「Changing skill slots settles the adventure first」）。裝一個幾乎每回合都會施放的主動技能，戰鬥中把它卸下：正在播的那一場可能還有施放，下一場起不再出現；再裝回去，下一場起又出現。改住宿門檻同樣在下一場生效。 [after: 6.3]
 - [ ] 6.5 實機：離線 20 分鐘（需求「Time without a watching request is settled at the idle pace」「Idle waits are one and a half times as long」）。把測試角色的 `last_settled_at` 往前調 20 分鐘（或實際離開），進冒險頁：戰報只有一行摘要、沒有明細；離線彈窗的場數與算式相符——用同一個角色看著打 5 分鐘量出平均一場的戰鬥秒數 D，離線場數約為 1200 ÷（D + 7.5），看著約 1200 ÷（D + 5 + 往返），比值約七成；有升級時關掉離線彈窗後接著跳升級彈窗。 [after: 6.4]

@@ -6,6 +6,20 @@ Every settlement of the adventure (the two adventure requests, and the settlemen
 
 After a settlement that settled at least one idle encounter, the character's settled time SHALL be the moment the last wait began plus that wait's watched length (5, 10 or 20 seconds), and the stored wait SHALL be that wait with its watched length. A settlement that finds no idle encounter to settle and opens none SHALL write nothing.
 
+A character's adventure time SHALL begin with its first adventure request (`POST /api/adventure/offline` or `POST /api/adventure/advance`): that request SHALL treat its own moment as the settled time, with no stored wait, and SHALL settle no idle encounter. Until that request, every other caller that settles first SHALL settle nothing for the character.
+
+#### Scenario: A new character's first entry settles nothing
+
+- **GIVEN** a character created 60 seconds ago that has never sent an adventure request
+- **WHEN** it enters the adventure for the first time
+- **THEN** the response has no summary line and no offline report, no encounter was settled for the 60 seconds, and the advance that follows opens the character's first encounter with its events
+
+#### Scenario: Time before the first entry is never made up
+
+- **GIVEN** a character created an hour ago that has never sent an adventure request
+- **WHEN** it changes a setting or moves, and then enters the adventure
+- **THEN** no encounter is settled by any of the three requests
+
 #### Scenario: Idle encounters in a period away
 
 - **WHEN** a character who defeats every monster with the first hit and never rests, whose settled time is second 0 with a stored interval of 5 seconds, is settled at second 65 without having sent any request
