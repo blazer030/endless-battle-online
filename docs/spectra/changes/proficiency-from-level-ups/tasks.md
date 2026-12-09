@@ -79,3 +79,20 @@
 - [x] 10.3 `README.md` 功能列表拿掉心得書；`tools/content-sheet` 用新內容再跑一次 `export`／`import` 確認逐字不變。
 - [ ] 10.4 實機（逐項截圖，過場逐格看）：新角色打到升級，戰報多一格升級（`升級！Lv N`、成長、`熟練度 +400` 各一行，有 icon 與底帶，剛出現時動畫播一次、切分頁回來不重播）、出現在「升級」分頁、不在「觸發」分頁、沒有跳彈窗，角色頁熟練度增加；低等級角色到高等級地點一場連升多級時戰報只有一格 `升級！Lv a → b`、舞台只演一次；跨過熟練度等級那一場多一行 `{職業}熟練度 Lv x → Lv y`；離開超過 10 分鐘回來，「離開期間」沒有等級行與熟練度列、關掉後跳升級彈窗且數字等於角色前後的差；跨過熟練度等級時彈窗有「等級 Lv x → Lv y」；用經驗膠囊升級只跳升級彈窗、沒有提示條，沒升級時提示沒有「升級了」；完成有經驗獎勵的任務升級時彈窗開在任務單上；技能頁沒有技能點、學一招只扣金幣；喝技能熟練手冊後升級給 600；留下的三本心得書在材料分頁、沒有「使用」。
 - [ ] 10.5 `./scripts/check.sh` exit code 0。
+
+## 11. 審查後的修正
+
+審查（2026-12-09，後端與前端各一份）沒有 blocker；下列是測試沒釘住的接線與殘留。每一條先確認「把實作改壞時新測試會失敗」再收。
+
+- [ ] 11.1 任務完成與膠囊的熟練度寫入再封頂一次，並補測試（需求「Every level-up adds proficiency to the current job」；設計決定「封頂在升級當下算，升級事件帶實際加上的量」）：API 測試「現職已練滿的角色完成任務升級 → `levelUp.proficiency` 0、資料庫熟練度不變」「現職已練滿的角色用膠囊升級 → 同上」；熟練度的寫入（任務、道具兩條路徑）比照 `AdventureService`，在鎖內對讀到的現值用 `ProficiencyLevel.Gain` 再封一次，資料庫不會超過五級門檻合計。
+- [ ] 11.2 任務與膠囊路徑的倍率接線補測試（需求「Elixir and lodging of the same kind multiply」；設計決定「倍率看升級當下有沒有 JobExperience 加成」）：API 測試「熟練密藥生效中完成任務升一級 → 600」「住宿 ×1.10 生效中用膠囊升一級 → 440」「密藥加住宿 → 660」（任一路徑）。把 `MissionService` 傳的倍率改成 1、或 `LevelUpProficiencyService.ReadAsync` 不看住宿時，這些測試要失敗。 [after: 11.1]
+- [ ] 11.3 傭兵戰鬥用「戰鬥時刻」的倍率補測試（需求「Elixir and lodging of the same kind multiply」）：`MercenarySimulatorTests` 加一條——密藥在兩場傭兵戰鬥之間到期，前一場造成的升級拿 600、後一場拿 400；再一條傳入住宿拿 440。把 `fightAt` 改成 `now` 時要失敗。
+- [ ] 11.4 `summary.levelsGained` 含傭兵戰鬥造成的升級（設計決定「API 欄位」：摘要與 `levelUp` 回報的數字一致）：有傭兵升級的結算，`summary.levelsGained` 等於 `levelUp.levelAfter − levelUp.levelBefore`；改掉 `AdventureServiceTests.傭兵與冒險同次結算合計封頂` 裡 `LevelsGained == 1` 的斷言並補一條 API 測試比對兩者。先讀前端與戰報摘要行（「升了 N 級」）用到 `levelsGained` 的地方，確認改後文字仍正確。
+- [ ] 11.5 膠囊在結算之後才讀熟練度的順序補測試（需求「Responses that gain levels carry a level-up report」）：未結算的戰鬥會讓熟練度跨過一級門檻時，膠囊回報的 `proficiencyLevelBefore` 是結算後的等級。把 `ReadAsync` 移到結算之前時要失敗。 [after: 11.1]
+- [ ] 11.6 冒險畫面把升級組交給舞台的接線補測試（需求「Battle log reports proficiency with the level-up」；任務 8.6 的補強）：在 `AdventureScreen` 層，Lv 3 的角色一場接 12 個 `levelUp` 事件，舞台的「升級！」只出現一次、狀態欄 Lv 3 直接變 15、HP／SP 補滿。把播放項目的處理退回只取 `kind === "event"` 時要失敗。
+- [ ] 11.7 `levelUpRows` 的測試資料改成像真的 API（需求「Battle log reports proficiency with the level-up」）：熟練度跨級發生在中間某一個事件（之前的事件 before＝after＝起始等級）；加一列「奧義在第一個事件、後面的事件是 0、5→5、null」（game-api-contract 的情境 A level-up event that completes the job）；補「兩場各自升級」的文字斷言（`升級！Lv 3 → 5` 與 `升級！Lv 6`），經由實際分組的路徑；`battleLog` 裡單一事件的 `levelUp` 分支若在播放中走不到就刪掉，連同只測它的測試。
+- [ ] 11.8 戰報列的 key 穩定補測試（需求「Level-up entries carry an icon and a band」；設計風險「戰報列的 key 不穩定時動畫會重播」）：`AdventureLog` 加入新行前後，同一筆升級的 `<li>` 是同一個 DOM 節點。把 key 改成陣列索引時要失敗。
+- [ ] 11.9 後台表單補「沒有這個欄位」的斷言（需求「Structured fields are edited item by item」）：一般怪物表單沒有「職業經驗」輸入、技能等級表單沒有「所需熟練度」輸入。
+- [ ] 11.10 清掉殘留（結構性，一個 commit）：過期註解與文字——`Api/Endpoints/Contracts.cs` 的 JobId 與「以前當過的職業」註解、`InventoryService` 的「技能點」、`MasterySkill` 的「金幣或技能點」、`RewardFormulas` 留下的孤兒註解、`JsonGameContent` 錯誤訊息裡的「心得書」、`SkillOverview` 註解、`SkillEndpointsTests` 的「技能點」、`BattleEvents` 與 `BattleEventResponses` 重複的 `Proficiency` 註解、`frontend/src/api/client.ts` 的 jobId 註解、`characterScreen.ts`／`skillOverview.ts` 註解與 `SkillsPage` 的 `aria-label="當過的職業"`；已用不到的 `NOT_LEARNED` 對應與 `LearnConditionText.notLearned`；前端沒人讀的 VO 欄位（`ItemUseVo.levelsGained`、`OfflineReport.levelBefore`，若 11.4 後仍沒人讀）；`LearnCheck.Teaches` 改名成表達「職業允許（有教或已學）」的名字；`MissionService`、`InventoryService` 裡裝 `LevelUpProficiency` 的變數 `levelUps` 改名。
+- [ ] 11.11 把會藏住漏傳的預設參數拿掉（結構性，一個 commit；設計決定「四種升級來源都給熟練度」）：`LevelUp.Apply`、`AdventureSimulator.Run`、`MercenarySimulator.Run`、`MissionRewards.Apply`、`UseContext` 的熟練度、倍率、奧義名稱參數改成必填，呼叫端（含測試）明確傳值。 [after: 11.5]
+- [ ] 11.12 `./scripts/check.sh` exit code 0（在機器負載低的時候跑；`AdminReportTests.Baseline_PutThenGet…` 若仍只因逾時失敗，回報該次的負載與單跑結果）。 [after: 11.10, 11.11]
