@@ -30,9 +30,9 @@ public class OfficialContentSnapshotTests
 
         var slime = Content.GetMonster("monster-1");
         Assert.Equal(
-            ("史萊姆", 2, 32, 100, 19, 15, 8, 5, 2, 10, 5, 1L, 0, 1, 12, 10),
+            ("史萊姆", 2, 32, 100, 19, 15, 8, 5, 2, 10, 5, 0, 1, 12, 10),
             (slime.Name, slime.Level, slime.HealthPoints, slime.ManaPoints, slime.Attack, slime.MagicAttack, slime.Defense, slime.MagicDefense,
-                slime.Agility, slime.Spirit, slime.Element, slime.JobExperience, slime.Meet, slime.PlaceId, slime.Strength, slime.Intelligence));
+                slime.Agility, slime.Spirit, slime.Element, slime.Meet, slime.PlaceId, slime.Strength, slime.Intelligence));
         Assert.Equal(
             [new DropEntry("item-204", 90), new DropEntry("item-660", 140), new DropEntry("item-928", 300), new DropEntry("item-1893", 420)],
             slime.Drops);

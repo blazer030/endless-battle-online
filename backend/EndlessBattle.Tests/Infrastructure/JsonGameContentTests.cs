@@ -29,7 +29,6 @@ public class JsonGameContentTests
         Assert.Equal(
             (32, 100, 19, 15, 8, 5, 2, 10, 12, 10),
             (slime.HealthPoints, slime.ManaPoints, slime.Attack, slime.MagicAttack, slime.Defense, slime.MagicDefense, slime.Agility, slime.Spirit, slime.Strength, slime.Intelligence));
-        Assert.Equal(1L, slime.JobExperience);
 
         var staff = content.GetItem("item-6");
         Assert.Equal(new StatBonus(0, 0, 0, 0, 0, 18, 0, 0), staff.Bonus);
@@ -92,6 +91,23 @@ public class JsonGameContentTests
                 $$"""{ "level": 1, "money": 500, "proficiency": 300, "cooldown": 0, "conditions": {{ChanceForty}}, "costs": [], "effects": {{AttackUp}} }"""),
             "「proficiency」");
 
+    // 設計「怪物的 jobExperience 欄位整個拿掉」：熟練度只靠升級，怪物還寫著這個鍵就載入失敗並指出鍵
+    [Fact]
+    public void 怪物帶jobExperience載入失敗()
+    {
+        var exception = LoadShippedContentWith("monsters.json", "\"encounterRate\":", "\"jobExperience\": 1, \"encounterRate\":");
+        Assert.Contains("monsters.json", exception.Message);
+        Assert.Contains("「jobExperience」", exception.Message);
+    }
+
+    // 需求「Content files use complete names」：正式內容不再有這次拿掉的鍵
+    [Fact]
+    public void 正式內容沒有被移除的鍵()
+    {
+        Assert.DoesNotContain("\"jobExperience\"", File.ReadAllText(Path.Combine(ShippedContentDirectory, "monsters.json")), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"proficiency\"", File.ReadAllText(Path.Combine(ShippedContentDirectory, "skills.json")), StringComparison.Ordinal);
+    }
+
     // 規格「A stun chance can depend on comparing a stat」已移除：暈眩帶 chanceByStat 載入失敗並指出技能
     [Fact]
     public void Load_RejectsChanceByStat() =>
@@ -125,7 +141,7 @@ public class JsonGameContentTests
     }
 
     private const string ValidMonster =
-        """{ "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 0, "placeId": 0 }""";
+        """{ "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "placeId": 0 }""";
 
     private const string ValidMonsters = $$"""{ "monsters": [{{ValidMonster}}] }""";
 
@@ -474,11 +490,11 @@ public class JsonGameContentTests
         Assert.Null(content.GetMonster("test-sprite").MissionId);
         // SubPlaces、Drops 是清單，record 的 Equals 只比參考，改用結構比對
         Assert.Equivalent(
-            new MonsterDefinition("test-wolf", "測試寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, JobExperience: 18, Meet: 30, PlaceId: 1, SubPlaces: [1, 3], Drops: [new DropEntry("test-ore", 3)]),
+            new MonsterDefinition("test-wolf", "測試寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30, PlaceId: 1, SubPlaces: [1, 3], Drops: [new DropEntry("test-ore", 3)]),
             content.GetMonster("test-wolf"),
             strict: true);
         Assert.Equivalent(
-            new MonsterDefinition("test-sprite", "測試雪精", Level: 3, HealthPoints: 30, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, JobExperience: 12, Meet: 0, PlaceId: 1, SubPlaces: [1, 2], Drops: [new DropEntry("test-supply", 1)]),
+            new MonsterDefinition("test-sprite", "測試雪精", Level: 3, HealthPoints: 30, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, Meet: 0, PlaceId: 1, SubPlaces: [1, 2], Drops: [new DropEntry("test-supply", 1)]),
             content.GetMonster("test-sprite"),
             strict: true);
     }
@@ -1729,9 +1745,9 @@ public class JsonGameContentTests
 
     private const string MissionMonsters = """
         { "monsters": [
-          { "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 0, "placeId": 1, "subPlaces": [1] },
-          { "id": "chief", "name": "首領", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 60, "placeId": 1, "subPlaces": [1], "missionId": "chief-hunt" },
-          { "id": "puff", "name": "絨球", "level": 1, "healthPoints": 59, "manaPoints": 12, "physicalDamage": 16, "magicDamage": 6, "physicalArmor": 6, "magicArmor": 3, "agility": 7, "spirit": 5, "element": 0, "jobExperience": 10, "encounterRate": 95, "placeId": 0 }] }
+          { "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "placeId": 1, "subPlaces": [1] },
+          { "id": "chief", "name": "首領", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 60, "placeId": 1, "subPlaces": [1], "missionId": "chief-hunt" },
+          { "id": "puff", "name": "絨球", "level": 1, "healthPoints": 59, "manaPoints": 12, "physicalDamage": 16, "magicDamage": 6, "physicalArmor": 6, "magicArmor": 3, "agility": 7, "spirit": 5, "element": 0, "encounterRate": 95, "placeId": 0 }] }
         """;
 
     private const string NoJobSkills = """{ "jobSkills": [] }""";
@@ -1898,7 +1914,7 @@ public class JsonGameContentTests
 
     // chief-hunt 以 chief 為擊殺目標；把 chief 改成數值全 0 的 NPC
     private static string ChiefAsNpc(string extra = "") =>
-        Regex.Replace(MissionMonsters, "\"id\": \"chief\",.*?\"encounterRate\"", $"\"id\": \"chief\", \"name\": \"首領\", \"level\": 0, \"healthPoints\": 0, \"manaPoints\": 0, \"physicalDamage\": 0, \"magicDamage\": 0, \"physicalArmor\": 0, \"magicArmor\": 0, \"agility\": 0, \"spirit\": 0, \"element\": 0, \"jobExperience\": 0, \"npc\": true, {extra}\"encounterRate\"");
+        Regex.Replace(MissionMonsters, "\"id\": \"chief\",.*?\"encounterRate\"", $"\"id\": \"chief\", \"name\": \"首領\", \"level\": 0, \"healthPoints\": 0, \"manaPoints\": 0, \"physicalDamage\": 0, \"magicDamage\": 0, \"physicalArmor\": 0, \"magicArmor\": 0, \"agility\": 0, \"spirit\": 0, \"element\": 0, \"npc\": true, {extra}\"encounterRate\"");
 
     [Fact]
     public void Npc_LoadsWithZeroStats()
@@ -2229,9 +2245,9 @@ public class JsonGameContentTests
     {
         const string monsters = """
             { "monsters": [
-              { "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 0, "placeId": 1, "subPlaces": [1] },
-              { "id": "wraith", "name": "亡靈", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 0, "placeId": 3, "subPlaces": [1] },
-              { "id": "chief", "name": "首領", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "jobExperience": 12, "encounterRate": 60, "placeId": 2, "missionId": "cave-hunt" }] }
+              { "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "placeId": 1, "subPlaces": [1] },
+              { "id": "wraith", "name": "亡靈", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "placeId": 3, "subPlaces": [1] },
+              { "id": "chief", "name": "首領", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 60, "placeId": 2, "missionId": "cave-hunt" }] }
             """;
         const string missions =
             """{ "id": "cave-hunt", "giver": "隊長", "title": "洞", "level": 1, "placeId": 2, "kills": [{ "monsterId": "chief", "count": 1 }] }""";

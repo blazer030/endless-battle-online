@@ -9,6 +9,7 @@ public static class RemovedContentKeys
     private static readonly Dictionary<string, HashSet<string>> KeysByFile = new()
     {
         ["skills.json"] = ["proficiency"],
+        ["monsters.json"] = ["jobExperience"],
     };
 
     public static void Reject(string fileText, string fileName)

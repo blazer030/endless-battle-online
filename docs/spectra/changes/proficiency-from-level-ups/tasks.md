@@ -32,7 +32,7 @@
 ## 4. 內容與資料庫
 
 - [x] 4.1 `skills.json` 每一級拿掉 `proficiency`，Domain 技能等級定義拿掉對應欄位，載入時遇到這個鍵失敗（需求「Every level is set separately up to the maximum level」）。先寫 `GameContentTests.技能等級帶 proficiency 載入失敗`，再改正式內容與 `TestContent`。
-- [ ] 4.2 怪物拿掉 `jobExperience`：`monsters.json`、`MonsterDefinition`、`RewardFormulas.JobExperience`、`MonsterFormula`、`MonsterCodec`、`scripts/import-wog45.py`、`TestContent`；載入時遇到這個鍵失敗（設計「怪物的 jobExperience 欄位整個拿掉」；需求「Content files use complete names」）。先寫 `GameContentTests.怪物帶 jobExperience 載入失敗`、`正式內容沒有被移除的鍵`。
+- [x] 4.2 怪物拿掉 `jobExperience`：`monsters.json`、`MonsterDefinition`、`RewardFormulas.JobExperience`、`MonsterFormula`、`MonsterCodec`、`scripts/import-wog45.py`、`TestContent`；載入時遇到這個鍵失敗（設計「怪物的 jobExperience 欄位整個拿掉」；需求「Content files use complete names」）。先寫 `GameContentTests.怪物帶 jobExperience 載入失敗`、`正式內容沒有被移除的鍵`。
 - [ ] 4.3 新增 `backend/db/ddl/V000000031__drop_job_skill_points.sql`（`ALTER TABLE character_job_proficiency DROP COLUMN skill_points;`），`docker compose up -d` 套用，`./scripts/check-sql.sh` 通過（設計「資料庫刪掉 skill_points 欄位」）。
 - [ ] 4.4 `./scripts/scaffold-db.sh` 重新產生 model（不手改），`IJobProficiencyRepository` 只剩 `ListAsync` 與 `AddAsync(characterId, jobId, proficiencyDelta)`，`JobProficiency` 只剩 `JobId`、`Proficiency`。驗證：`dotnet test --filter-class "*JobProficiencyRepositoryTests"`（Testcontainers）通過。
 - [ ] 4.5 `tools/content-sheet`：用新的內容檔跑 `pnpm cli export` 再 `import`，確認沒有 `jobExperience`、`proficiency` 欄且內容檔逐字不變；更新測試資料，`cd tools/content-sheet && pnpm check` 通過。

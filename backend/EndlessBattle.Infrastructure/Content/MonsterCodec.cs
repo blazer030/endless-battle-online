@@ -66,7 +66,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Agility = entry.Agility,
         Spirit = entry.Spirit,
         Element = ContentFileJson.ToElement(entry.Element, $"怪物 {entry.Id}"),
-        JobExperience = entry.JobExperience,
+        JobExperience = 0,
         EncounterRate = entry.EncounterRate,
         PlaceId = entry.PlaceId,
         SubPlaceIndexes = entry.SubPlaces,
@@ -101,7 +101,6 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Agility = record.Agility,
         Spirit = record.Spirit,
         Element = (int)record.Element,
-        JobExperience = record.JobExperience,
         EncounterRate = record.EncounterRate,
         PlaceId = record.PlaceId,
         SubPlaces = record.SubPlaceIndexes,
@@ -139,8 +138,6 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         public required int Spirit { get; init; }
 
         public required int Element { get; init; }
-
-        public required long JobExperience { get; init; }
 
         public required int EncounterRate { get; init; }
 

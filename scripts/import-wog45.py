@@ -421,7 +421,7 @@ def import_monsters(gaps, item_ids, mission_monsters, resolve_skill):
         record = {
             "id": f"monster-{monster_id}", "name": name, "level": monster["level"], "hp": monster["hp"], "sp": monster["sp"],
             "at": monster["at"], "mat": monster["mat"], "df": monster["df"], "mdf": monster["mdf"], "agi": monster["agi"],
-            "au": monster["au"], "element": ELEMENTS[monster.get("element")], "jobExp": monster["jobExp"], "meet": monster["meet"],
+            "au": monster["au"], "element": ELEMENTS[monster.get("element")], "meet": monster["meet"],
             "placeId": monster["placeId"],
             "subPlaces": [places[monster["placeId"]]["subPlaces"].index(sub) + 1 for sub in monster["subPlaces"]],
             "drops": drops,

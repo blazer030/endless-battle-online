@@ -61,7 +61,7 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.Contains(
             "\"healthPoints\": 32, \"manaPoints\": 100, \"physicalDamage\": 19, \"magicDamage\": 15, \"physicalArmor\": 8, \"magicArmor\": 5, \"agility\": 2",
             entry);
-        Assert.Contains("\"jobExperience\": 1, \"encounterRate\": 0", entry);
+        Assert.Contains("\"element\": 5, \"encounterRate\": 0", entry);
         Assert.Contains("{\"itemId\": \"item-204\", \"dropRarity\": 90}", entry);
         Assert.Contains("\"strength\": 12, \"intelligence\": 10", entry);
     }

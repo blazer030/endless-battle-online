@@ -22,7 +22,6 @@ public static class MonsterFormula
             Agility: Round(6 + 1.3m * level),
             Spirit: Round(4 + 1.1m * level),
             Element: 0,
-            JobExperience: Round(8 + 1.6m * level),
             Meet: 0);
     }
 }

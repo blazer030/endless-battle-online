@@ -6,19 +6,19 @@ namespace EndlessBattle.Tests.Domain.World;
 
 public class MonsterFormulaTests
 {
-    // L=1：hp 45+14+0.4=59.4、at 13+3.2=16.2、mat 4+2=6、df 5+1=6、mdf 2.9、agi 7.3、au 5.1、jobExp 9.6
-    // L=10：hp 45+140+40=225、at 45、mat 24、df 15、mdf 11、agi 19、au 15、jobExp 24
+    // L=1：hp 45+14+0.4=59.4、at 13+3.2=16.2、mat 4+2=6、df 5+1=6、mdf 2.9、agi 7.3、au 5.1
+    // L=10：hp 45+140+40=225、at 45、mat 24、df 15、mdf 11、agi 19、au 15
     [Theory]
-    [InlineData(1, 59, 12, 16, 6, 6, 3, 7, 5, 10)]
-    [InlineData(10, 225, 30, 45, 24, 15, 11, 19, 15, 24)]
+    [InlineData(1, 59, 12, 16, 6, 6, 3, 7, 5)]
+    [InlineData(10, 225, 30, 45, 24, 15, 11, 19, 15)]
     public void Formula_MatchesTable(
-        int level, int hp, int sp, int at, int mat, int df, int mdf, int agi, int au, long jobExp)
+        int level, int hp, int sp, int at, int mat, int df, int mdf, int agi, int au)
     {
         var baseline = MonsterFormula.Baseline(level);
 
         Assert.Equal(
-            (level, hp, sp, at, mat, df, mdf, agi, au, jobExp),
-            (baseline.Level, baseline.HealthPoints, baseline.ManaPoints, baseline.Attack, baseline.MagicAttack, baseline.Defense, baseline.MagicDefense, baseline.Agility, baseline.Spirit, baseline.JobExperience));
+            (level, hp, sp, at, mat, df, mdf, agi, au),
+            (baseline.Level, baseline.HealthPoints, baseline.ManaPoints, baseline.Attack, baseline.MagicAttack, baseline.Defense, baseline.MagicDefense, baseline.Agility, baseline.Spirit));
         Assert.Equal($"baseline-{level}", baseline.Id);
         Assert.Equal((0, 0, 0), (baseline.Element, baseline.Meet, baseline.PlaceId));
         Assert.Empty(baseline.SubPlaces);

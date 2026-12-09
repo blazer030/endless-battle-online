@@ -29,9 +29,9 @@ public class AdventureSimulatorTests
         new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null, TestJobs.WarriorDamage with { PhysicalMultiplier = 4 });
 
     private static MonsterDefinition Monster(
-        string id, int level = 5, int hp = 100, int at = 10, int df = 1, int jobExp = 12, int meet = 0,
+        string id, int level = 5, int hp = 100, int at = 10, int df = 1, int meet = 0,
         int placeId = 0, params int[] subPlaces) =>
-        new(id, id, level, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, jobExp, meet, placeId, subPlaces);
+        new(id, id, level, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, meet, placeId, subPlaces);
 
     private static ItemDefinition ItemOf(string id) => TestItems.Item(id, ItemCategory.Material) with { Name = $"名稱-{id}" };
 
@@ -644,7 +644,7 @@ public class AdventureSimulatorTests
     }
 
     private static MonsterDefinition Npc(string id = "npc", string? message = "我是信使") => new(
-        id, "信使", Level: 0, HealthPoints: 0, ManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, JobExperience: 0, Meet: 0, PlaceId: 1, SubPlaces: [])
+        id, "信使", Level: 0, HealthPoints: 0, ManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0, PlaceId: 1, SubPlaces: [])
     {
         MissionId = "visit",
         Npc = true,
