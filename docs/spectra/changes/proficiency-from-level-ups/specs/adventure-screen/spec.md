@@ -15,7 +15,7 @@ After an offline settlement response whose `offline.awaySeconds` is 600 or more 
 | 捕捉 | Every entry of `offline.captured` as its name and "N 隻". |
 | 傭兵・name | "戰鬥 N 場" with "勝 W", 金錢 and 經驗 as "+N", and "次數用完，已解僱" when the mercenary was dismissed. |
 
-The title, the time away, the battle count and the four 勝／敗／膠著／逃跑 cells SHALL stay fixed at the top of the popup and the "確定" button SHALL stay fixed at the bottom; they SHALL NOT scroll. When the sections below the four cells (獲得, 花費, 道具, 任務, 捕捉, 傭兵) are taller than the space between the two, only those sections SHALL scroll inside the popup. The popup SHALL NOT show the character's level or 熟練度: levels gained while away are reported by the level-up popup, which opens after "確定" (see the `level-up-popup` capability). "確定" SHALL close the popup. The battles of the offline settlement response SHALL be played behind the popup as usual.
+The title, the time away, the battle count and the four 勝／敗／膠著／逃跑 cells SHALL stay fixed at the top of the popup and the "確定" button SHALL stay fixed at the bottom; they SHALL NOT scroll. When the sections below the four cells (獲得, 花費, 道具, 任務, 捕捉, 傭兵) are taller than the space between the two, only those sections SHALL scroll inside the popup. The popup SHALL NOT show the character's level or 熟練度: levels gained while away are reported by the level-up popup, which opens after the popup is closed (see the `level-up-popup` capability). "確定" SHALL close the popup. The battles of the offline settlement response SHALL be played behind the popup as usual.
 
 #### Scenario: Twelve minutes away
 
@@ -56,23 +56,78 @@ The title, the time away, the battle count and the four 勝／敗／膠著／逃
 - **WHEN** the offline settlement response reports `awaySeconds` 29520 and a `levelUp` from level 9 to 12 with `proficiency` 1,200
 - **THEN** the popup has no "Lv 9 → 12" line and no 熟練度 row
 
+### Requirement: Battle log
+
+The battle log SHALL have four tabs in this order: "全部" (every line), "掉落" (lines of the drop kind), "觸發" (lines of the trigger kind) and "升級" (lines of the level kind). The line of a `levelUp` event SHALL be of the level kind, so it appears under "全部" and "升級" and never under "觸發". The newest line SHALL be at the top, the log SHALL keep at most 200 lines and drop the oldest, and it SHALL scroll inside its own area. Lines SHALL carry no round number. Each line SHALL be styled by its kind (normal, muted, drop, trigger, level). The hero's attack line SHALL read "你攻擊" directly followed by the monster's name, and the escape line SHALL read the character's name, a space, "逃跑成功。".
+
+#### Scenario: Tabs filter by kind
+
+- **WHEN** the log holds a normal attack line, a drop line "獲得 鐵礦石" and a trigger line for a critical hit, and the player selects "掉落"
+- **THEN** only the drop line is shown; selecting "觸發" shows only the critical line; selecting "全部" shows all three
+
+#### Scenario: Level-ups have their own tab
+
+- **WHEN** the log holds a critical hit line, a "施展" skill line and two level-up lines for Lv 8 and Lv 9, and the player selects "升級"
+- **THEN** only the two level-up lines are shown, newest on top; selecting "觸發" shows the critical line and the skill line and no level-up line; selecting "全部" shows all four
+
+#### Scenario: Newest on top
+
+- **WHEN** an attack is played and then a reward
+- **THEN** the reward line is above the attack line
+
+#### Scenario: Attack and escape sentences
+
+- **WHEN** the hero 收尾者 hits 史萊姆 for 74 and later escapes
+- **THEN** the log has "你攻擊史萊姆，造成 74 點傷害。" and "收尾者 逃跑成功。"
+
+---
+
+### Requirement: An offline report from using an item is shown on entering the adventure
+
+When the response of using an item carries an offline report that meets the conditions of the offline summary popup (away 10 minutes or more, with at least one battle or a mercenary report), the game SHALL keep it until the adventure screen is next entered; a report that does not meet them SHALL be discarded. While one report is kept, a later qualifying report SHALL replace it only when its time away is longer. On entering the adventure screen the kept report SHALL be shown in the offline summary popup once and then cleared; when the screen's own settlement on entry also qualifies, the kept report SHALL be shown first and the new one after it is closed. A kept report SHALL keep the `levelUp` of its offline report, and closing its popup SHALL open the level-up popup when that `levelUp` is not null (see "Level-up popup follows the offline summary" in the `level-up-popup` capability); the next summary SHALL wait until that level-up popup is closed. The kept report SHALL be cleared on logout. The battles behind a kept report SHALL NOT be played on the stage.
+
+#### Scenario: Elixir after two hours away
+
+- **WHEN** the player returns after 2 hours, uses an elixir in the bag whose response carries an offline report of 2 hours with 300 battles, and then enters the adventure screen
+- **THEN** the offline summary popup shows that report once, and entering the adventure screen again shows no popup for it
+
+#### Scenario: A short settlement is not kept
+
+- **WHEN** the response of using an item carries an offline report of 40 seconds
+- **THEN** nothing is kept and entering the adventure screen shows no popup for it
+
+#### Scenario: Both reports qualify
+
+- **WHEN** a report of 2 hours is kept and the settlement on entering the adventure screen reports 15 minutes away with battles
+- **THEN** the popup shows the 2 hour report first and the 15 minute report after it is closed
+
+---
+
+#### Scenario: A kept report with levels
+
+- **WHEN** a kept report of 2 hours carries a `levelUp` from level 9 to 12 and the settlement on entering the adventure screen reports 15 minutes away with battles and no level
+- **THEN** the 2 hour summary is shown, then the level-up popup `Lv 9 → 12`, then the 15 minute summary, and no level-up popup after it
+
 ## ADDED Requirements
 
 ### Requirement: Battle log reports proficiency with the level-up
 
-The battle log line of a reward event SHALL be `獲得經驗 X、金錢 Y。` with thousands separators and SHALL NOT mention 熟練度. The battle log line of a `levelUp` event SHALL end with `熟練度 +N` (thousands separators) when the event's `proficiency` is above 0, and SHALL NOT mention 熟練度 when it is 0.
+The battle log line of a reward event SHALL be `獲得經驗 X、金錢 Y。` with thousands separators and SHALL NOT mention 熟練度. The battle log line of a `levelUp` event SHALL be `升級！Lv N` with the event's `newLevel`, followed, when any growth is not 0, by the growth in full-width parentheses — `HP+N`, `SP+N` and the four base stats by their names, in that order, separated by spaces, leaving out every growth of 0. When the event's `proficiency` is above 0 the line SHALL end with `，熟練度 +N` (thousands separators); when it is 0 the line SHALL NOT mention 熟練度. Several levels gained at once SHALL give one line each.
 
 #### Scenario: A won battle
 
 - **WHEN** a reward event has experience 12,000 and money 3
 - **THEN** the log shows `獲得經驗 12,000、金錢 3。`
 
-#### Scenario: A level-up that adds proficiency
+#### Scenario: Level-up lines
 
-- **WHEN** a `levelUp` event has `newLevel` 12 and `proficiency` 400
-- **THEN** its log line starts with `升級！Lv 12` and contains `熟練度 +400`
+- **WHEN** the `levelUp` events in the example are played
+- **THEN** the log lines read as in the example
 
-#### Scenario: A level-up at the total
+##### Example: level-up lines
 
-- **WHEN** a `levelUp` event has `proficiency` 0
-- **THEN** its log line does not contain 熟練度
+| newLevel | HP | SP | 力量 | 智力 | 敏捷 | 精神 | proficiency | Line |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 9 | 42 | 8 | 2 | 0 | 1 | 0 | 400 | `升級！Lv 9（HP+42 SP+8 力量+2 敏捷+1），熟練度 +400` |
+| 10 | 42 | 8 | 2 | 0 | 1 | 0 | 600 | `升級！Lv 10（HP+42 SP+8 力量+2 敏捷+1），熟練度 +600` |
+| 163 | 61 | 7 | 2 | 1 | 1 | 0 | 0 | `升級！Lv 163（HP+61 SP+7 力量+2 智力+1 敏捷+1）` |

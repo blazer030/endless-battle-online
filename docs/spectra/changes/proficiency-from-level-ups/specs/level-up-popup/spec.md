@@ -1,6 +1,6 @@
 ## Purpose
 
-Levels are gained in battles, from mission rewards and from experience capsules, often while the player is away. This capability defines the report that tells the client what those levels gave — the levels, the stat growth and the proficiency — and the popup that shows it on every screen where a level can be gained.
+Levels are gained in battles, from mission rewards and from experience capsules, often while the player is away. This capability defines the report that tells the client what those levels gave — the levels, the stat growth, the proficiency and what the proficiency unlocked — and the popup that shows it after an offline summary, after an item that gave levels and after a mission that gave levels.
 
 ## ADDED Requirements
 
@@ -14,9 +14,12 @@ The responses of `POST /api/adventure/advance`, `POST /api/adventure/offline`, `
 | `levelAfter` | the character's level after the last level gained |
 | `growth` | `strength`, `intelligence`, `agility`, `spirit`: the base stat points added by those levels, summed |
 | `maxHealthPointsGrowth`, `maxManaPointsGrowth` | the base HP and SP maximum added by those levels, summed |
-| `proficiency` | the proficiency points those levels added to the current job after the limit (see the `job-proficiency-levels` capability); 0 when the job was already at its total |
+| `jobId`, `jobName` | the job that received the proficiency: the character's current job |
+| `proficiency` | the proficiency points those levels added to that job after the limit (see the `job-proficiency-levels` capability); 0 when the job was already at its total |
+| `proficiencyLevelBefore`, `proficiencyLevelAfter` | that job's proficiency level (0 to 5) before the first and after the last of those levels |
+| `masterySkillName` | the name of that job's mastery skill when `proficiencyLevelAfter` is 5, `proficiencyLevelBefore` is below 5 and the job has a mastery skill (see the `job-mastery-rewards` capability); otherwise null |
 
-For the two adventure responses the report SHALL cover every level gained in the whole settlement, including levels gained in battles outside the reported events and levels gained through mercenary battles. For `POST /api/inventory/use` the top-level `levelUp` SHALL cover only the levels the item itself gave; the levels of the settlement before the use are in `offline.levelUp`. The sums SHALL be computed in the Domain from the same level-up results that changed the character.
+A job change is a request of its own and never happens inside one of these requests, so every level of one report belongs to one job. For the two adventure responses the report SHALL cover every level gained in the whole settlement, including levels gained in battles outside the reported events and levels gained through mercenary battles. For `POST /api/inventory/use` the top-level `levelUp` SHALL cover only the levels the item itself gave; the levels of the settlement before the use are in `offline.levelUp`. Every field SHALL be computed in the Domain from the same level-up results that changed the character; the Api SHALL only copy them.
 
 #### Scenario: No level gained
 
@@ -25,9 +28,9 @@ For the two adventure responses the report SHALL cover every level gained in the
 
 #### Scenario: Three levels in one offline settlement
 
-- **GIVEN** a level 9 character far below its job's total, with no active bonus
+- **GIVEN** a level 9 戰士 whose proficiency is 3,500 (level 0, the first level costs 4,000), with no active bonus
 - **WHEN** the offline settlement gains three levels, two of them in battles older than the reported events
-- **THEN** `levelUp` has `levelBefore` 9, `levelAfter` 12, `proficiency` 1,200, and `growth`, `maxHealthPointsGrowth` and `maxManaPointsGrowth` equal to the difference between the character's base values before and after the settlement
+- **THEN** `levelUp` has `levelBefore` 9, `levelAfter` 12, `jobName` 戰士, `proficiency` 1,200, `proficiencyLevelBefore` 0, `proficiencyLevelAfter` 1, `masterySkillName` null, and `growth`, `maxHealthPointsGrowth` and `maxManaPointsGrowth` equal to the difference between the character's base values before and after the settlement
 
 #### Scenario: A capsule after unsettled battles
 
@@ -39,80 +42,96 @@ For the two adventure responses the report SHALL cover every level gained in the
 
 - **GIVEN** a character whose current job is at its total
 - **WHEN** completing a mission raises the character from level 49 to 50
-- **THEN** `levelUp` has `levelBefore` 49, `levelAfter` 50 and `proficiency` 0
+- **THEN** `levelUp` has `levelBefore` 49, `levelAfter` 50, `proficiency` 0, `proficiencyLevelBefore` 5, `proficiencyLevelAfter` 5 and `masterySkillName` null
+
+#### Scenario: The level that fills the job
+
+- **GIVEN** a 戰士 300 points below its total whose mastery skill is 不屈
+- **WHEN** a settlement gains one level
+- **THEN** `levelUp` has `proficiency` 300, `proficiencyLevelBefore` 4, `proficiencyLevelAfter` 5 and `masterySkillName` 不屈
 
 ### Requirement: Level-up popup
 
-When a level-up report is shown, the screen SHALL open the 升級 popup on the certificate paper (see "Popup papers" in the `action-feedback` capability) with, from top to bottom: the title `升級`; `Lv a → b` from `levelBefore` and `levelAfter`; one row each for 力量, 智力, 敏捷, 精神, HP 上限 and SP 上限 with `+N` (thousands separators) from the report; a row `熟練度 +N` only when `proficiency` is above 0; and one "確定" button. "確定" or a press outside SHALL close the popup. The popup SHALL NOT change any game state: the character shown on the screen comes from the response's character.
+The level-up popup SHALL show one report as one popup on the certificate paper (see "Popup papers" in the `action-feedback` capability), however many levels the report covers. From top to bottom it SHALL show: the title `升級`; `Lv a → b` from `levelBefore` and `levelAfter`; six cells in two columns and three rows — 力量 and 智力, 敏捷 and 精神, HP 上限 and SP 上限 — each with `+N` (thousands separators) from the report, a growth of 0 shown as `+0` in the faded style with the cell kept in place; the proficiency section; and one "確定" button.
 
-#### Scenario: Three levels
+The proficiency section SHALL appear only when `proficiency` is above 0. It SHALL be headed by `jobName` followed by `熟練度` and SHALL show `獲得 +N`; when `proficiencyLevelAfter` is above `proficiencyLevelBefore` it SHALL add `等級 Lv x → Lv y`, with `Max` in place of `Lv y` when `proficiencyLevelAfter` is 5; when `masterySkillName` is not null it SHALL add `習得奧義` and the name.
 
-- **WHEN** a report with `levelBefore` 9, `levelAfter` 12, growth 力量 6, 智力 2, 敏捷 4, 精神 3, HP 上限 45, SP 上限 12 and `proficiency` 1,200 is shown
-- **THEN** the popup shows `升級`, `Lv 9 → 12`, `力量 +6`, `智力 +2`, `敏捷 +4`, `精神 +3`, `HP 上限 +45`, `SP 上限 +12` and `熟練度 +1,200`
+"確定" or a press outside SHALL close the popup. The popup SHALL NOT change any game state: the character shown on the screen comes from the response's character.
 
-#### Scenario: The job is already at its total
+#### Scenario: Three levels that cross a proficiency level
 
-- **WHEN** a report with `proficiency` 0 is shown
-- **THEN** the popup has no 熟練度 row
+- **WHEN** a report with `levelBefore` 9, `levelAfter` 12, growth 力量 6, 智力 1, 敏捷 4, 精神 2, HP 上限 126, SP 上限 18, `jobName` 戰士, `proficiency` 1,200 and proficiency levels 1 to 2 is shown
+- **THEN** the popup shows `升級`, `Lv 9 → 12`, `力量 +6`, `智力 +1`, `敏捷 +4`, `精神 +2`, `HP 上限 +126`, `SP 上限 +18`, the heading `戰士熟練度`, `獲得 +1,200` and `等級 Lv 1 → Lv 2`
+
+#### Scenario: Proficiency sections
+
+- **WHEN** the reports in the example are shown
+- **THEN** the proficiency section reads as in the example
+
+##### Example: proficiency section
+
+| proficiency | proficiencyLevelBefore | proficiencyLevelAfter | masterySkillName | Section |
+| --- | --- | --- | --- | --- |
+| 400 | 1 | 1 | null | `戰士熟練度`, `獲得 +400` |
+| 600 | 0 | 0 | null | `戰士熟練度`, `獲得 +600` |
+| 1,200 | 1 | 2 | null | `戰士熟練度`, `獲得 +1,200`, `等級 Lv 1 → Lv 2` |
+| 400 | 4 | 5 | 不屈 | `戰士熟練度`, `獲得 +400`, `等級 Lv 4 → Max`, `習得奧義 不屈` |
+| 300 | 4 | 5 | null | `戰士熟練度`, `獲得 +300`, `等級 Lv 4 → Max` |
+| 0 | 5 | 5 | null | no section |
+
+#### Scenario: A stat that did not grow
+
+- **WHEN** a report with growth 智力 0 is shown
+- **THEN** the 智力 cell is in its place and reads `+0` in the faded style
 
 #### Scenario: Confirm
 
 - **WHEN** the player presses "確定"
 - **THEN** the popup closes and the screen below is usable
 
-### Requirement: Several reports are shown as one popup
+### Requirement: Level-up popup follows the offline summary
 
-When a report arrives while another report is waiting to be shown or its popup is still open, the two SHALL be merged into one: `levelBefore` of the earlier, `levelAfter` of the later, and every growth and `proficiency` summed. An open popup SHALL show the merged numbers at once. The merge SHALL be a pure function in `src/game/`.
-
-#### Scenario: A second level while the popup is open
-
-- **GIVEN** the popup shows `Lv 9 → 10` with `熟練度 +400`
-- **WHEN** a report from level 10 to 11 with `proficiency` 400 arrives
-- **THEN** the same popup shows `Lv 9 → 11` and `熟練度 +800`
-
-#### Scenario: Settlement and item reports of one use
-
-- **WHEN** an item use answers with `offline.levelUp` from 10 to 11 and `levelUp` from 11 to 13
-- **THEN** one popup shows `Lv 10 → 13`
-
-### Requirement: Level-up popup on the adventure screen
-
-After an offline settlement response with a level-up report, the adventure screen SHALL open the level-up popup when the "離開期間" popup is closed with "確定", or at once when no "離開期間" popup is shown. For a response of `POST /api/adventure/advance` with a level-up report, the popup SHALL open when the playback reaches the last `levelUp` event of that response. The battles SHALL keep playing behind the popup.
+When the "離開期間" popup of an offline report is closed and that report's `levelUp` is not null, the adventure screen SHALL open the level-up popup with it. This SHALL hold for the settlement on entry and for a report kept from using an item (see "An offline report from using an item is shown on entering the adventure" in the `adventure-screen` capability); when two summaries are shown one after the other, each SHALL be followed by its own level-up popup before the next summary. A settlement that shows no "離開期間" popup SHALL open no level-up popup, and a response of `POST /api/adventure/advance` SHALL never open one: levels gained while the player is watching are shown by the stage's level-up presentation and the battle log only.
 
 #### Scenario: After the summary
 
 - **GIVEN** an offline settlement response with `awaySeconds` 29520 and a report from level 9 to 12
 - **WHEN** the player presses "確定" on the "離開期間" popup
-- **THEN** the level-up popup opens with `Lv 9 → 12`
+- **THEN** the level-up popup opens with `Lv 9 → 12`, and "確定" on it leaves the adventure screen usable
+
+#### Scenario: A summary without a level
+
+- **WHEN** the player closes a "離開期間" popup whose response has `levelUp` null
+- **THEN** no level-up popup opens
 
 #### Scenario: A short absence with a level
 
 - **WHEN** an offline settlement response reports `awaySeconds` 120 and a report from level 9 to 10
-- **THEN** no "離開期間" popup appears and the level-up popup opens
+- **THEN** no "離開期間" popup and no level-up popup appear
 
 #### Scenario: A level gained while watching
 
 - **WHEN** the playback of an advance response reaches its `levelUp` event
-- **THEN** the level-up popup opens and the next battle starts behind it
+- **THEN** no popup opens, the stage plays its level-up presentation and the battle log gets its 升級 line
 
-#### Scenario: No level
+### Requirement: Level-up popup after an item gives levels
 
-- **WHEN** a settlement response has `levelUp` null
-- **THEN** no level-up popup opens
-
-### Requirement: Level-up popup after using an item
-
-After a successful `POST /api/inventory/use` whose `levelUp` or `offline.levelUp` is not null, the bag SHALL open the level-up popup with the two reports merged. The bag's notice of the use SHALL stay as it is.
+After a successful `POST /api/inventory/use` whose top-level `levelUp` is not null, the bag SHALL open the level-up popup with that report and SHALL NOT show the one-line notice of the use. When the top-level `levelUp` is null the notice SHALL be shown as usual and no level-up popup SHALL open, whatever `offline.levelUp` holds: the levels of the settlement before the use are shown after that settlement's "離開期間" popup when its report is kept, and are not shown otherwise.
 
 #### Scenario: A capsule that gains two levels
 
 - **WHEN** the player uses an experience capsule and the response's `levelUp` goes from level 11 to 13 with `proficiency` 800
-- **THEN** the level-up popup shows `Lv 11 → 13` and `熟練度 +800`
+- **THEN** the details card closes, no notice appears, and the level-up popup shows `Lv 11 → 13` and `獲得 +800`
 
 #### Scenario: A capsule that gains no level
 
-- **WHEN** the player uses an experience capsule and `levelUp` and `offline.levelUp` are null
-- **THEN** no level-up popup opens
+- **WHEN** the player uses an experience capsule of 9000 and `levelUp` is null
+- **THEN** no level-up popup opens and the notice reads "使用了 經驗膠囊：經驗值 +9,000"
+
+#### Scenario: An elixir after levels gained while away
+
+- **WHEN** the player uses an elixir whose response has `levelUp` null and an `offline.levelUp` from level 9 to 12 in a report of 2 hours
+- **THEN** the bag shows the elixir's notice and no level-up popup, and on entering the adventure screen the kept "離開期間" popup is followed by the level-up popup `Lv 9 → 12`
 
 ### Requirement: Level-up popup after completing a mission
 
@@ -121,4 +140,4 @@ After a successful `POST /api/missions/complete` whose `levelUp` is not null, th
 #### Scenario: A reward that raises the level
 
 - **WHEN** completing a mission answers with a report from level 49 to 50 with `proficiency` 400
-- **THEN** the level-up popup shows `Lv 49 → 50` and `熟練度 +400`, and after "確定" the sheet shows the "完" stamp and "升到 Lv50"
+- **THEN** the level-up popup shows `Lv 49 → 50` and `獲得 +400`, and after "確定" the sheet shows the "完" stamp and "升到 Lv50"
