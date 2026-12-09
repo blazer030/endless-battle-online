@@ -7,7 +7,7 @@ public class PlaceMonstersTests
 {
     private static MonsterDefinition Monster(string id, int placeId, int level, int meet, params int[] subPlaces) =>
         new(id, id, level, HealthPoints: 10, ManaPoints: 0, Attack: 1, MagicAttack: 0, Defense: 1, MagicDefense: 0, Agility: 1, Spirit: 1, Element: 0,
-            meet, placeId, subPlaces);
+            meet, placeId, subPlaces) { Experience = 10 };
 
     private static List<(string Id, int Level, MonsterFrequency Frequency)> Listed(IReadOnlyList<MonsterDefinition> monsters, int placeId, int? subPlace) =>
         PlaceMonsters.For(monsters, placeId, subPlace).Select(entry => (entry.Monster.Id, entry.Monster.Level, entry.Frequency)).ToList();

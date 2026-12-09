@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<ContentRecordService<MissionSummaryRecord>>();
         services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterSkillCheck>();
         services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterRatingCheck>();
+        services.AddScoped<IContentRecordCheck<MonsterRecord>, MonsterExperienceCheck>();
         services.AddScoped<IContentRecordCheck<ItemRecord>, ItemRatingCheck>();
         services.AddSingleton<BalanceReportService>();
         services.AddSingleton<JobAbilitiesService>();

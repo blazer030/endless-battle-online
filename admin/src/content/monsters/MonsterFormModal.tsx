@@ -282,6 +282,9 @@ function MonsterFields({ mode }: { mode: "edit" | "create" }) {
                 <NumberField name={name} label={label} />
               </Col>
             ))}
+            <Col span={6}>
+              <NumberField name="experience" label="經驗" min={0} />
+            </Col>
             {optionalCombatFields.map(([name, label, min, max]) => (
               <Col key={name} span={6}>
                 <Form.Item name={name} label={label}>

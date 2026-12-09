@@ -13,6 +13,7 @@
 import json
 import re
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -348,6 +349,17 @@ def monster_exclusion(monster, places):
     return reason
 
 
+def monster_experience(monster):
+    """打倒的經驗：舊算式在同等級、玩家 Lv 100 以上、擲骰取中間值時的結果，怪物 Lv 450 以上再 ×0.6，四捨五入；NPC 是 0。"""
+    if monster.get("npc"):
+        return 0
+    level = Decimal(monster["level"])
+    value = ((Decimal(monster["at"]) + Decimal(monster["mat"])) / 2 + level / 2) * level * Decimal("0.36")
+    if level >= 450:
+        value *= Decimal("0.6")
+    return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
 def npc_message(monster):
     """原始資料的換行被匯出成字面的 rn；戰報是單行，換成一個空格。"""
     return re.sub(r"(?:rn)+", " ", monster.get("npcMessage") or "").strip()
@@ -424,6 +436,7 @@ def import_monsters(gaps, item_ids, mission_monsters, resolve_skill):
             "au": monster["au"], "element": ELEMENTS[monster.get("element")], "meet": monster["meet"],
             "placeId": monster["placeId"],
             "subPlaces": [places[monster["placeId"]]["subPlaces"].index(sub) + 1 for sub in monster["subPlaces"]],
+            "experience": monster_experience(monster),
             "drops": drops,
             "str": monster.get("str", 0), "smart": monster.get("smart", 0), "vit": monster.get("vit", 0), "be": monster.get("be", 0),
         }

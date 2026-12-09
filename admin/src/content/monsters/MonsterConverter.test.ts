@@ -15,6 +15,21 @@ describe("MonsterConverter", () => {
     expect("jobExperience" in MonsterConverter.toDto(vo)).toBe(false)
   })
 
+  // 規格 content-draft「Monster records carry experience」：讀進來、存回去都是同一個數字
+  it("carries the experience from the record and back", () => {
+    const vo = MonsterConverter.toVo(monsterDto({ experience: 20 }))
+
+    expect(vo.experience).toBe(20)
+    expect(MonsterConverter.toDto(vo).experience).toBe(20)
+  })
+
+  it("reports the path of a missing experience", () => {
+    const withoutExperience: Partial<MonsterDto> = monsterDto()
+    delete withoutExperience.experience
+
+    expect(() => convertList([withoutExperience])).toThrow("monsters[0].experience")
+  })
+
   it("reports the path of a missing required field", () => {
     const withoutLevel: Partial<MonsterDto> = monsterDto()
     delete withoutLevel.level

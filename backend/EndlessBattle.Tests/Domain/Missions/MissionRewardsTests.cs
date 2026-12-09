@@ -29,7 +29,7 @@ public class MissionRewardsTests
 
     private static readonly DateTimeOffset Now = new(2026, 10, 22, 3, 0, 0, TimeSpan.Zero);
 
-    private static readonly MonsterDefinition Wolf = new("test-wolf", "測試寒狼", 5, 95, 10, 20, 6, 9, 5, 13, 7, 2, 30, 1, [1, 3], []);
+    private static readonly MonsterDefinition Wolf = new("test-wolf", "測試寒狼", 5, 95, 10, 20, 6, 9, 5, 13, 7, 2, 30, 1, [1, 3], []) { Experience = 28 };
 
     private static MissionObjective Objective(
         int level, long money, IReadOnlyList<ItemQuantity>? items = null, SkillReward? skill = null, PetReward? pet = null) =>

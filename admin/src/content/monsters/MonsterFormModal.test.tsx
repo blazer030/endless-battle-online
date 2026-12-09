@@ -237,6 +237,7 @@ describe("MonsterFormModal", () => {
       "魔法護甲",
       "力量",
       "命中",
+      "經驗",
     ]) {
       expect(within(dialog).queryByLabelText(hidden)).not.toBeInTheDocument()
     }
@@ -264,6 +265,7 @@ describe("MonsterFormModal", () => {
       agility: 0,
       spirit: 0,
       element: "None",
+      experience: 0,
       drops: [],
       skills: [],
       exclusiveMissionId: "mission-2",
@@ -309,12 +311,14 @@ describe("MonsterFormModal", () => {
 
     await userEvent.type(within(dialog).getByLabelText("id"), "monster-900")
     await userEvent.type(within(dialog).getByLabelText("名稱"), "新怪")
+    await userEvent.type(within(dialog).getByLabelText("經驗"), "5")
     await save(dialog)
 
     await waitFor(() => expect(lastBody(calls, "POST")?.id).toBe("monster-900"))
     expect(lastBody(calls, "POST")).toMatchObject({
       name: "新怪",
       level: 0,
+      experience: 5,
       placeId: 0,
       element: "None",
       drops: [],
@@ -323,6 +327,34 @@ describe("MonsterFormModal", () => {
       isNpc: false,
       npcMessage: null,
     })
+  })
+
+  // 規格 admin-console「Changing a monster's experience」
+  it("shows the experience and saves the changed value", async () => {
+    const calls = renderMonsters()
+    const dialog = await openEdit()
+    expect(within(dialog).getByLabelText("經驗")).toHaveValue("13")
+
+    await setNumber(dialog, "經驗", "20")
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")?.experience).toBe(20))
+  })
+
+  // 規格 admin-console「Experience is required for a new monster」
+  it("requires the experience of a new monster before sending anything", async () => {
+    const calls = renderMonsters({ "POST /admin/content/monsters": respond(201, savedStatus) })
+    await screen.findByRole("row", { name: /monster-1/ })
+    await userEvent.click(screen.getByRole("button", { name: "新增" }))
+    const dialog = await screen.findByRole("dialog")
+    await userEvent.type(within(dialog).getByLabelText("id"), "monster-900")
+    await userEvent.type(within(dialog).getByLabelText("名稱"), "新怪")
+    expect(within(dialog).getByLabelText("經驗")).toHaveValue("")
+
+    await save(dialog)
+
+    expect(await within(dialog).findByText("請填寫經驗")).toBeInTheDocument()
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(0)
   })
 
   it("does not let the id change while editing", async () => {
@@ -341,6 +373,7 @@ describe("MonsterFormModal", () => {
     const dialog = await screen.findByRole("dialog")
     await userEvent.type(within(dialog).getByLabelText("id"), "monster-1")
     await userEvent.type(within(dialog).getByLabelText("名稱"), "重複")
+    await userEvent.type(within(dialog).getByLabelText("經驗"), "5")
 
     await save(dialog)
 

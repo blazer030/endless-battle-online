@@ -72,6 +72,9 @@ public sealed record MonsterRecord : IContentRecord
     // 空的代表該地區每個子地區都會出現
     public required IReadOnlyList<int> SubPlaceIndexes { get; init; }
 
+    // 打倒的基礎經驗，不可為負
+    public required int Experience { get; init; }
+
     public required IReadOnlyList<MonsterDropRecord> Drops { get; init; }
 
     public required IReadOnlyList<MonsterSkillRecord> Skills { get; init; }

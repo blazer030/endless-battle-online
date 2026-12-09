@@ -2630,6 +2630,7 @@
           "encounterRate",
           "placeId",
           "subPlaceIndexes",
+          "experience",
           "drops",
           "skills",
           "exclusiveMissionId",
@@ -2775,6 +2776,10 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          "experience": {
+            "type": "integer",
+            "format": "int32"
           },
           "drops": {
             "type": "array",

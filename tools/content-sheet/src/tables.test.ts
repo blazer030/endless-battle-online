@@ -69,6 +69,20 @@ describe("real content", () => {
     expect(changed[0]).toContain('"healthPoints": 999,')
   })
 
+  // 怪物的固定經驗（fixed-monster-experience）是怪物工作表的一欄，改一格只動那隻怪
+  test("FromTables_MonsterExperienceIsAColumn", () => {
+    const tables = toTables(realFiles)
+    const monsters = tableOf(tables, "monsters")
+    expect(rowWhere(monsters, "id", "monster-1")[column(monsters, "experience")]).toBe(13)
+    rowWhere(monsters, "id", "monster-1")[column(monsters, "experience")] = 20
+
+    const after = fromTables(tables, realFiles).get("monsters.json") ?? ""
+
+    const changed = changedLines(realFiles.get("monsters.json") ?? "", after)
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toContain('"experience": 20,')
+  })
+
   // 職業的戰鬥能力權重與暴擊傷害各佔一欄，改一格只動那個職業
   test("FromTables_ChangedCombatWeightRewritesOnlyThatJob", () => {
     const tables = toTables(realFiles)

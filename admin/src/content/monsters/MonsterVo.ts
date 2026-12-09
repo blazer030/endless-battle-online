@@ -37,6 +37,7 @@ type MonsterVoParams = {
   encounterRate: number
   placeId: number
   subPlaceIndexes: readonly number[]
+  experience: number
   drops: readonly MonsterDropVo[]
   skills: readonly MonsterSkillVo[]
   exclusiveMissionId: string | null
@@ -72,6 +73,7 @@ export class MonsterVo {
   readonly encounterRate: number
   readonly placeId: number
   readonly subPlaceIndexes: readonly number[]
+  readonly experience: number
   readonly drops: readonly MonsterDropVo[]
   readonly skills: readonly MonsterSkillVo[]
   readonly exclusiveMissionId: string | null
@@ -106,6 +108,7 @@ export class MonsterVo {
     this.encounterRate = params.encounterRate
     this.placeId = params.placeId
     this.subPlaceIndexes = params.subPlaceIndexes
+    this.experience = params.experience
     this.drops = params.drops
     this.skills = params.skills
     this.exclusiveMissionId = params.exclusiveMissionId

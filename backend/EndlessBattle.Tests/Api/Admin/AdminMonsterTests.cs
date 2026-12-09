@@ -384,6 +384,43 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.Equal((80, 150), ((int)entry["physicalCriticalResistance"]!, (int)entry["statusResistance"]!));
     }
 
+    // 規格 content-draft「Reading and saving a monster keeps its experience」
+    [Fact]
+    public async Task 怪物紀錄讀寫保留experience()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
+        var monster = await GetMonsterAsync(client, "monster-1");
+        Assert.Equal(13, monster["experience"]!.GetValue<int>());
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken);
+        Assert.Contains("\"experience\": 13,", draft.Single(line => line.Contains("\"id\": \"monster-1\"", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Equal(official, draft);
+    }
+
+    // 規格 content-draft「A negative experience is rejected」
+    [Fact]
+    public async Task 怪物experience為負存檔被拒()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "test-sprite");
+        monster["experience"] = -1;
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("experience", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     [Fact]
     public async Task AdminMonster_RefusesANegativeRating()
     {

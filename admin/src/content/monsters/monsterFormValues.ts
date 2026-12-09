@@ -29,6 +29,8 @@ export type MonsterFormValues = {
   encounterRate: number
   placeId: number
   subPlaceIndexes: number[]
+  // 新增時留白（必填），表單檢查擋下才不會送出
+  experience: number | null
   drops: { itemId: string; dropRarity: number }[]
   skills: { skillId: string; level: number; activationRate: number }[]
   // 空字串代表「無」：下拉選單的值不能是 null
@@ -65,6 +67,7 @@ export const blankMonsterValues: MonsterFormValues = {
   encounterRate: 0,
   placeId: 0,
   subPlaceIndexes: [],
+  experience: null,
   drops: [],
   skills: [],
   exclusiveMissionId: "",
@@ -101,6 +104,7 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
     encounterRate: monster.encounterRate,
     placeId: monster.placeId,
     subPlaceIndexes: [...monster.subPlaceIndexes],
+    experience: monster.experience,
     drops: monster.drops.map((drop) => ({ ...drop })),
     skills: monster.skills.map((skill) => ({ ...skill })),
     exclusiveMissionId: monster.exclusiveMissionId ?? "",
@@ -133,6 +137,7 @@ const npcCombatValues = {
   agility: 0,
   spirit: 0,
   element: "None",
+  experience: 0,
   drops: [],
   skills: [],
 } as const
@@ -140,6 +145,7 @@ const npcCombatValues = {
 export function monsterFromValues(values: MonsterFormValues): MonsterVo {
   return MonsterVo.create({
     ...values,
+    experience: values.experience ?? 0,
     ...(values.isNpc ? npcCombatValues : {}),
     id: values.id.trim(),
     exclusiveMissionId: values.exclusiveMissionId === "" ? null : values.exclusiveMissionId,

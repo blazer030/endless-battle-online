@@ -1,7 +1,7 @@
 ## 1. 怪物的 experience 欄位（先加欄位，戰鬥還不使用）
 
-- [ ] 1.1 現有怪物補上 `experience`（需求「Existing monsters start from the same-level value of the old formula」；設計「現有怪物的初始值」）。`scripts/import-wog45.py` 的怪物輸出加上這個欄位（同一條式子）；`backend/content/monsters.json` 不重跑整個匯入（腳本已過時，重跑會改到其他內容），改用同一條式子只替每隻怪補欄位。完成時：461 隻怪都有 `experience`，史萊姆（Lv 2、物理 19、魔法 15）是 13，NPC 是 0；`git diff backend/content` 只有 `monsters.json`、每隻怪只多一個 `experience`，其他內容逐字不變。驗證：把 diff 摘要（變動檔案數、增刪行數）寫進回報；另把腳本的怪物輸出（指到暫存目錄重跑）與內容檔的 `experience` 逐隻比對一致。
-- [ ] 1.2 `MonsterDefinition` 有必填的 `Experience`，載入時檢查（需求「Monster experience in the content is validated」；設計「經驗是怪物內容的必填欄位 experience」）。先寫失敗測試 `GameContentTests.怪物缺 experience 載入失敗`、`怪物 experience 為負載入失敗`（訊息含怪物 id 與 `experience`）、`正式內容每隻怪的 experience 等於初始值式子`（用需求的例子表與全部正式怪物比對），再改 `MonsterDefinition`、`JsonGameContent` 的怪物載入，並補 `backend/EndlessBattle.Tests/TestContent/monsters.json` 與測試裡手建的怪物。`MonsterFormula.Baseline` 用同一條式子填 `Experience`。這一步結束時戰鬥仍用舊算式，全部測試綠。 [after: 1.1]
+- [x] 1.1 現有怪物補上 `experience`（需求「Existing monsters start from the same-level value of the old formula」；設計「現有怪物的初始值」）。`scripts/import-wog45.py` 的怪物輸出加上這個欄位（同一條式子）；`backend/content/monsters.json` 不重跑整個匯入（腳本已過時，重跑會改到其他內容），改用同一條式子只替每隻怪補欄位。完成時：461 隻怪都有 `experience`，史萊姆（Lv 2、物理 19、魔法 15）是 13，NPC 是 0；`git diff backend/content` 只有 `monsters.json`、每隻怪只多一個 `experience`，其他內容逐字不變。驗證：把 diff 摘要（變動檔案數、增刪行數）寫進回報；另把腳本的怪物輸出（指到暫存目錄重跑）與內容檔的 `experience` 逐隻比對一致。
+- [x] 1.2 `MonsterDefinition` 有必填的 `Experience`，載入時檢查（需求「Monster experience in the content is validated」；設計「經驗是怪物內容的必填欄位 experience」）。先寫失敗測試 `GameContentTests.怪物缺 experience 載入失敗`、`怪物 experience 為負載入失敗`（訊息含怪物 id 與 `experience`）、`正式內容每隻怪的 experience 等於初始值式子`（用需求的例子表與全部正式怪物比對），再改 `MonsterDefinition`、`JsonGameContent` 的怪物載入，並補 `backend/EndlessBattle.Tests/TestContent/monsters.json` 與測試裡手建的怪物。`MonsterFormula.Baseline` 用同一條式子填 `Experience`。這一步結束時戰鬥仍用舊算式，全部測試綠。 [after: 1.1]
 
 ## 2. 經驗改用固定值
 
@@ -12,9 +12,9 @@
 
 ## 3. 後台與試算表
 
-- [ ] 3.1 後台怪物紀錄帶 `experience`（需求「Monster records carry experience」）。先寫後端失敗測試 `AdminContentTests.怪物紀錄讀寫保留 experience`（讀出後原樣存回，草稿檔該怪物仍是原數字、其他欄位不變）、`怪物 experience 為負存檔被拒`（錯誤的 `field` 是 `experience`）。再改 `MonsterRecord` 與它的轉換、檢查；`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api_admin.json`，`cd admin && pnpm generate:api` 重新產生 `admin/src/api/schema.ts`（不手改）。 [after: 1.2]
-- [ ] 3.2 後台怪物表單可以編輯經驗（需求「The monster form edits experience」）。先寫 `MonsterConverter.test.ts`（DTO 的 `experience` 轉成 VO、存檔時轉回）與 `MonsterFormModal.test.tsx`（編輯時顯示現值、改成 20 存檔送出 20；新增時留空顯示必填、不送出）的失敗測試，再改 `admin/src/content/monsters/` 的 `MonsterVo.ts`、`MonsterConverter.ts`、`monsterFormValues.ts`、`MonsterFormModal.tsx`，標籤「經驗」。`cd admin && pnpm check` 通過。 [after: 3.1]
-- [ ] 3.3 試算表互轉保留新欄位。用新的內容檔跑 `cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import`，確認怪物工作表有 `experience` 欄、`backend/content/*.json` 逐字不變（`git diff --stat backend/content` 沒有輸出）；更新 `tools/content-sheet` 測試資料中的怪物，`pnpm check` 通過。把指令與結果寫進回報。 [after: 1.2]
+- [x] 3.1 後台怪物紀錄帶 `experience`（需求「Monster records carry experience」）。先寫後端失敗測試 `AdminContentTests.怪物紀錄讀寫保留 experience`（讀出後原樣存回，草稿檔該怪物仍是原數字、其他欄位不變）、`怪物 experience 為負存檔被拒`（錯誤的 `field` 是 `experience`）。再改 `MonsterRecord` 與它的轉換、檢查；`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api_admin.json`，`cd admin && pnpm generate:api` 重新產生 `admin/src/api/schema.ts`（不手改）。 [after: 1.2]
+- [x] 3.2 後台怪物表單可以編輯經驗（需求「The monster form edits experience」）。先寫 `MonsterConverter.test.ts`（DTO 的 `experience` 轉成 VO、存檔時轉回）與 `MonsterFormModal.test.tsx`（編輯時顯示現值、改成 20 存檔送出 20；新增時留空顯示必填、不送出）的失敗測試，再改 `admin/src/content/monsters/` 的 `MonsterVo.ts`、`MonsterConverter.ts`、`monsterFormValues.ts`、`MonsterFormModal.tsx`，標籤「經驗」。`cd admin && pnpm check` 通過。 [after: 3.1]
+- [x] 3.3 試算表互轉保留新欄位。用新的內容檔跑 `cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import`，確認怪物工作表有 `experience` 欄、`backend/content/*.json` 逐字不變（`git diff --stat backend/content` 沒有輸出）；更新 `tools/content-sheet` 測試資料中的怪物，`pnpm check` 通過。把指令與結果寫進回報。 [after: 1.2]
 
 ## 4. 收尾
 

@@ -1421,6 +1421,16 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"怪物 {entry.Id} 必須寫明 placeId（全域怪寫 0）");
         }
 
+        if (entry.Experience is not { } experience)
+        {
+            throw new GameContentException($"怪物 {entry.Id} 必須寫明 experience");
+        }
+
+        if (experience < 0)
+        {
+            throw new GameContentException($"怪物 {entry.Id} 的 experience 必須至少 0");
+        }
+
         RejectRemovedStatKeys($"怪物 {entry.Id}", entry);
 
         return new MonsterDefinition(
@@ -1444,6 +1454,7 @@ public sealed class JsonGameContent : IGameContent
             entry.Strength,
             entry.Intelligence)
         {
+            Experience = experience,
             Npc = entry.Npc,
             NpcMessage = entry.NpcMessage,
             Hit = entry.Hit,
@@ -1822,6 +1833,7 @@ public sealed class JsonGameContent : IGameContent
         int EncounterRate,
         int PlaceId,
         IReadOnlyList<int>? SubPlaces,
+        int? Experience,
         IReadOnlyList<DropContentEntry>? Drops,
         string? MissionId,
         int Strength,

@@ -69,6 +69,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         EncounterRate = entry.EncounterRate,
         PlaceId = entry.PlaceId,
         SubPlaceIndexes = entry.SubPlaces,
+        Experience = entry.Experience,
         Drops = entry.Drops.Select(drop => new MonsterDropRecord { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
         Skills = skills.Select(skill => new MonsterSkillRecord { SkillId = skill.SkillId, Level = skill.Level, ActivationRate = skill.Rate }).ToList(),
         ExclusiveMissionId = entry.MissionId,
@@ -103,6 +104,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         EncounterRate = record.EncounterRate,
         PlaceId = record.PlaceId,
         SubPlaces = record.SubPlaceIndexes,
+        Experience = record.Experience,
         Drops = record.Drops.Select(drop => new MonsterDropEntry { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
         Strength = record.Strength,
         Intelligence = record.Intelligence,
@@ -143,6 +145,8 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         public required int PlaceId { get; init; }
 
         public required IReadOnlyList<int> SubPlaces { get; init; }
+
+        public required int Experience { get; init; }
 
         public required IReadOnlyList<MonsterDropEntry> Drops { get; init; }
 

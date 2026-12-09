@@ -394,7 +394,7 @@ public class SkillEffectTests
     {
         var monster = CombatantState.From(
             new EndlessBattle.Domain.Content.MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0,
-                Defense: 0, MagicDefense: 0, Agility: 20, Spirit: 10, Element: 0, Meet: 0) { Evasion = 40, PhysicalCriticalResistance = 30 });
+                Defense: 0, MagicDefense: 0, Agility: 20, Spirit: 10, Element: 0, Meet: 0) { Experience = 10, Evasion = 40, PhysicalCriticalResistance = 30 });
 
         var lowered = AlwaysOn(Player(), Change(SkillStat.EvasionRating, percent: -50, target: SkillTarget.Opponent),
             Change(SkillStat.PhysicalCriticalResistanceRating, amount: -10, target: SkillTarget.Opponent)).Current.ApplyToOpponent(monster);

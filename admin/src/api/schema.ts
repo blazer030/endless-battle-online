@@ -1728,6 +1728,8 @@ export interface components {
             /** Format: int32 */
             placeId: number;
             subPlaceIndexes: number[];
+            /** Format: int32 */
+            experience: number;
             drops: components["schemas"]["MonsterDropRecord"][];
             skills: components["schemas"]["MonsterSkillRecord"][];
             exclusiveMissionId: null | string;

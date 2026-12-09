@@ -54,7 +54,7 @@ public class BattleRatingsTests
     [Fact]
     public void Monster_UsesDefaultWeights()
     {
-        var monster = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 6, Spirit: 12, Element: 0, Meet: 0));
+        var monster = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 6, Spirit: 12, Element: 0, Meet: 0) { Experience = 10 });
 
         Assert.Equal((6, 6, 6, 6, 12, 12, 12, 12), RatingsOf(monster));
     }

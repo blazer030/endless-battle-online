@@ -65,7 +65,7 @@ public class CriticalDamageTests
     [Fact]
     public void Monster_KeepsTheFixedValues()
     {
-        var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 0, Attack: 10, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 60, Spirit: 80, Element: 0, Meet: 0);
+        var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 0, Attack: 10, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 60, Spirit: 80, Element: 0, Meet: 0) { Experience = 10 };
 
         var state = CombatantState.From(monster);
 
