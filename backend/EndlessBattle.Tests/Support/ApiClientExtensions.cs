@@ -44,4 +44,8 @@ public static class ApiClientExtensions
 
     public static async Task<HttpResponseMessage> CreateCharacterAsync(this HttpClient client, object body) =>
         await client.PostAsJsonAsync("/api/characters", body, TestContext.Current.CancellationToken);
+
+    // 第一次進冒險頁：新角色從這一刻開始算（之前的時間不結算），之後的請求照一般角色結算
+    public static async Task EnterAdventureAsync(this HttpClient client) =>
+        (await client.PostAsync("/api/adventure/offline", null, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
 }

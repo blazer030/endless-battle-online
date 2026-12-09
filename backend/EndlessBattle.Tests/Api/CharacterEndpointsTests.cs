@@ -759,6 +759,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var name = UniqueName("密藥");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
+        await client.EnterAdventureAsync();
         factory.Clock.Advance(TimeSpan.FromSeconds(15));
         var now = factory.Clock.UtcNow;
         long elixir;

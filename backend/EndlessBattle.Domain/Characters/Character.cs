@@ -32,4 +32,11 @@ public sealed record Character(
 
     // 只由結算寫入；舊角色是空的
     public SavedWait SavedWait { get; init; } = SavedWait.None;
+
+    // 還沒送過冒險請求（offline 或 advance）；建角時為 true，現有角色為 false
+    public bool AwaitingFirstEntry { get; init; }
+
+    // 第一次送冒險請求：那一刻就是結算點、沒有存下的等待，之前的時間不結算
+    public Character StartAdventure(DateTimeOffset now) =>
+        this with { LastSettledAt = now, SavedWait = SavedWait.None, AwaitingFirstEntry = false };
 }

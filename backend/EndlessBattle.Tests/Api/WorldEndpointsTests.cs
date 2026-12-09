@@ -18,6 +18,7 @@ public class WorldEndpointsTests(MySqlDatabaseFixture database)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody($"世界{Random.Shared.Next(100000, 999999)}"))).EnsureSuccessStatusCode();
+        await client.EnterAdventureAsync();
         return client;
     }
 

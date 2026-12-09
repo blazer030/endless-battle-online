@@ -23,7 +23,7 @@ public static class AdventureEndpoints
         // 進冒險頁、回到前景時打：只結算沒在看的時間、不開遭遇，另外回離開期間報告
         adventure.MapPost("/offline", async (ClaimsPrincipal user, AdventureService service, IGameContent content, CancellationToken cancellationToken) =>
         {
-            var result = await service.SettleAsync(user.GetAccountId(), cancellationToken);
+            var result = await service.EnterAsync(user.GetAccountId(), cancellationToken);
             return TypedResults.Ok(ToOfflineResponse(result, content));
         });
 

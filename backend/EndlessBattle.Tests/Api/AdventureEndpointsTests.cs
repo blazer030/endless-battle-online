@@ -20,7 +20,16 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
+    // 建角後馬上進一次冒險頁：之後撥時鐘的時間照一般角色結算
     private static async Task<HttpClient> CreateClientWithCharacterAsync(EndlessBattleApiFactory factory)
+    {
+        var client = await CreateClientWithNewCharacterAsync(factory);
+        await client.EnterAdventureAsync();
+        return client;
+    }
+
+    // 還沒進過冒險頁的新角色
+    private static async Task<HttpClient> CreateClientWithNewCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
         var created = await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody($"行者{Random.Shared.Next(100000, 999999)}"), CancellationToken);
@@ -246,6 +255,103 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var response = await client.PostAsync("/api/adventure/offline", null, CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+    }
+
+    // 規格 adventure-catch-up「A new character's first entry settles nothing」：建角 60 秒後第一次進場：沒有摘要、離開期間報告是空的，
+    // 那 60 秒不結算；接著的 advance 開這個角色的第一場、帶事件
+    [Fact]
+    public async Task Offline_ForANewCharacter_SettlesNothingAndTheAdvanceOpensTheFirstFight()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithNewCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(60));
+
+        var entered = await OfflineAsync(client);
+        var advanced = await AdvanceAsync(client);
+
+        Assert.Empty(entered.GetProperty("events").EnumerateArray());
+        Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.Equal(0, entered.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+        Assert.Equal(0, entered.GetProperty("waitSecondsLeft").GetDouble());
+        Assert.Single(EventsOfType(advanced, "encounter"));
+        Assert.Equal(1, advanced.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.True(advanced.GetProperty("eventsCoverAll").GetBoolean());
+    }
+
+    // 規格 adventure-catch-up「Time before the first entry is never made up」：建角一小時後先改設定、再移動、再進場：三個請求都不結算
+    [Fact]
+    public async Task NewCharacter_SettingsAndMoveBeforeTheFirstEntry_SettleNothing()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithNewCharacterAsync(factory);
+        var created = await StoredCharacterAsync(factory, client);
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+
+        var settings = await client.PutAsJsonAsync("/api/characters/me/settings", new
+        {
+            potionHealthPointsPercent = 15, potionManaPointsPercent = 100, restHealthPointsPercent = 50, restManaPointsPercent = 15, escapeHealthPointsPercent = 0,
+        }, CancellationToken);
+        settings.EnsureSuccessStatusCode();
+        var afterSettings = await StoredCharacterAsync(factory, client);
+        var moved = await client.PutAsJsonAsync("/api/world/location", new { placeId = 2, subPlace = 3 }, CancellationToken);
+        moved.EnsureSuccessStatusCode();
+        var afterMove = await StoredCharacterAsync(factory, client);
+        var entered = await OfflineAsync(client);
+
+        Assert.Equal((created.LastSettledAt, created.Experience), (afterSettings.LastSettledAt, afterSettings.Experience));
+        Assert.Equal((created.LastSettledAt, created.Experience), (afterMove.LastSettledAt, afterMove.Experience));
+        Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.Equal(0, entered.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+        Assert.Equal(factory.Clock.UtcNow, (await StoredCharacterAsync(factory, client)).LastSettledAt);
+    }
+
+    // 現有角色（已經進過冒險頁）行為不變：進場之後離開 60 秒，再進場結算那 60 秒
+    [Fact]
+    public async Task Offline_AfterTheFirstEntry_SettlesTheTimeAway()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithNewCharacterAsync(factory);
+        await OfflineAsync(client);
+        factory.Clock.Advance(TimeSpan.FromSeconds(60));
+
+        var entered = await OfflineAsync(client);
+
+        Assert.True(entered.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
+        Assert.Equal(60, entered.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+    }
+
+    // 兩個視窗同時第一次進場：結算點與旗標在同一次角色更新、同一個版本鎖；不會各開一場，之後的 advance 只開一場
+    [Fact]
+    public async Task Offline_TwoFirstEntriesAtOnce_StartTheAdventureOnce()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithNewCharacterAsync(factory);
+        factory.Clock.Advance(TimeSpan.FromSeconds(60));
+
+        var responses = await Task.WhenAll(
+            client.PostAsync("/api/adventure/offline", null, CancellationToken),
+            client.PostAsync("/api/adventure/offline", null, CancellationToken));
+        var advances = await Task.WhenAll(
+            client.PostAsync("/api/adventure/advance", null, CancellationToken),
+            client.PostAsync("/api/adventure/advance", null, CancellationToken));
+
+        Assert.All(responses, response => Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+        Assert.Contains(responses, response => response.StatusCode == HttpStatusCode.OK);
+        foreach (var response in responses.Where(response => response.StatusCode == HttpStatusCode.OK))
+        {
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            Assert.Equal(0, body.GetProperty("summary").GetProperty("fights").GetInt32());
+        }
+
+        var fights = 0;
+        foreach (var response in advances.Where(response => response.StatusCode == HttpStatusCode.OK))
+        {
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            fights += body.GetProperty("summary").GetProperty("fights").GetInt32();
+        }
+
+        Assert.Equal(1, fights);
+        Assert.False((await StoredCharacterAsync(factory, client)).AwaitingFirstEntry);
     }
 
     // 規格 adventure-catch-up「Returning after an hour」：離開一小時進場，沒在看的場次只進摘要、沒有事件；回應有 advance 的全部欄位，另外帶離開期間報告

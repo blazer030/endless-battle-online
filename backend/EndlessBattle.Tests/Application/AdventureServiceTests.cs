@@ -1825,6 +1825,48 @@ public class AdventureServiceTests
         Assert.Equal(Start.AddSeconds(10), (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
     }
 
+    // 規格 adventure-catch-up：還沒進過冒險頁的角色，建角 60 秒後的先結算（移動、改設定等）什麼都不結算、不寫入
+    [Fact]
+    public async Task Settle_BeforeTheFirstEntry_SettlesAndWritesNothing()
+    {
+        var character = await AddCharacterAsync(character => character with { AwaitingFirstEntry = true });
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        var settled = await service.SettleAsync(AccountId, CancellationToken);
+
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal(0, settled.Summary.Fights);
+        Assert.Equal((character.Version, Start, true), (stored.Version, stored.LastSettledAt, stored.AwaitingFirstEntry));
+    }
+
+    // 規格 adventure-catch-up「A new character's first entry settles nothing」：建角 60 秒後第一次進場：不結算，結算點是現在、沒有存下的等待
+    [Fact]
+    public async Task Enter_FirstTime_StartsTheAdventureNow()
+    {
+        await AddCharacterAsync(character => character with { AwaitingFirstEntry = true });
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        var entered = await service.EnterAsync(AccountId, CancellationToken);
+
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((0, 0L), (entered.Summary.Fights, entered.Offline.AwaySeconds));
+        Assert.Equal((clock.UtcNow, SavedWait.None, false), (stored.LastSettledAt, stored.SavedWait, stored.AwaitingFirstEntry));
+    }
+
+    // 第一個冒險請求是 advance：之前的 60 秒不結算，只開請求當下的那一場
+    [Fact]
+    public async Task Advance_FirstTime_OpensOnlyTheFightAtTheRequest()
+    {
+        await AddCharacterAsync(character => character with { AwaitingFirstEntry = true, NextLevelExperience = 1_000_000_000 });
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        var advanced = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(1, advanced.Summary.Fights);
+        Assert.True(advanced.EventsCoverAll);
+        Assert.False((await repository.FindByAccountAsync(AccountId, CancellationToken))!.AwaitingFirstEntry);
+    }
+
     // 規格 battle-pacing：Offline and watched timing differ——每場第一下打倒、不住宿的角色在間隔（5 秒）中離開 65 秒：
     // 沒在看時遭遇在 2.5、11.5、…、56.5 共 7 場（看著是 10 場），最後一場 58 秒打完、結算到 63 秒
     [Fact]

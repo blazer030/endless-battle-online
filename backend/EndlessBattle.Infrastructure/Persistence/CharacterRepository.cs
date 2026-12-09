@@ -102,6 +102,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.AdventureWaitRestCost = wait.RestCost;
         row.AdventureWaitExperiencePenalty = wait.ExperiencePenalty;
         row.AdventureWaitDefeated = wait.Defeated;
+        row.AwaitingFirstEntry = character.AwaitingFirstEntry;
     }
 
     private static Character ToDomain(CharacterRow row) => new(
@@ -140,6 +141,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
             row.AdventureWaitRestCost,
             row.AdventureWaitExperiencePenalty,
             row.AdventureWaitDefeated),
+        AwaitingFirstEntry = row.AwaitingFirstEntry,
     };
 
     private static DateTimeOffset ToUtc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));

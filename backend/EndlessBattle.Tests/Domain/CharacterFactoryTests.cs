@@ -75,6 +75,13 @@ public class CharacterFactoryTests
     }
 
     // 起始地由呼叫端從內容檔傳入：1 中央平原、子地區 1 香茅綠地
+    // 規格 adventure-catch-up：新角色要等第一次冒險請求才開始算
+    [Fact]
+    public void Create_AwaitsTheFirstEntry()
+    {
+        Assert.True(Create(Command()).AwaitingFirstEntry);
+    }
+
     [Fact]
     public void Factory_StartsAtCentralPlainsSubOne()
     {

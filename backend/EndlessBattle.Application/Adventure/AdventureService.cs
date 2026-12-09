@@ -46,16 +46,20 @@ public sealed class AdventureService(
 {
     // 看著的玩家要的推進：先結算沒在看的時間，等待已過、在這裡能打時，在請求當下開一次遭遇
     public Task<AdvanceResult> AdvanceAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, opensEncounter: true, cancellationToken);
+        SettleAsync(accountId, opensEncounter: true, startsAdventure: true, cancellationToken);
 
-    // 只結算沒在看的時間、不開遭遇：進冒險頁，以及移動、改設定、用道具、換技能前的先結算
+    // 進冒險頁、回到前景：只結算沒在看的時間、不開遭遇；角色的第一次進場從這一刻開始算
+    public Task<AdvanceResult> EnterAsync(long accountId, CancellationToken cancellationToken) =>
+        SettleAsync(accountId, opensEncounter: false, startsAdventure: true, cancellationToken);
+
+    // 移動、改設定、用道具、換技能前的先結算：只結算沒在看的時間、不開遭遇；還沒進過冒險頁的角色什麼都不結算
     public Task<AdvanceResult> SettleAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, opensEncounter: false, cancellationToken);
+        SettleAsync(accountId, opensEncounter: false, startsAdventure: false, cancellationToken);
 
     // 讀取與模擬（純 CPU）都在寫入之前，交易裡只有寫入：角色的版本更新是第一個寫入，
     // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409。
     // 喝密藥時在外層交易內呼叫：外層在此之前沒有寫入、不持有列鎖，在交易內模擬不會延長鎖
-    private async Task<AdvanceResult> SettleAsync(long accountId, bool opensEncounter, CancellationToken cancellationToken)
+    private async Task<AdvanceResult> SettleAsync(long accountId, bool opensEncounter, bool startsAdventure, CancellationToken cancellationToken)
     {
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
@@ -67,6 +71,19 @@ public sealed class AdventureService(
         var mastered = MasterySkill.Mastered(startingProficiency, content.GetJob);
         var bonus = EquipmentBonusCalculator.Sum(character, content.GetJob(character.JobId), levelBonuses, equipped, content.GetItem);
         var now = clock.UtcNow;
+        // 還沒送過冒險請求：其他先結算的呼叫端什麼都不結算、不寫；冒險請求從現在開始算，之前的時間不結算
+        var starts = character.AwaitingFirstEntry;
+        if (starts)
+        {
+            if (!startsAdventure)
+            {
+                return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
+                    await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level));
+            }
+
+            character = character.StartAdventure(now);
+        }
+
         // 離開秒數取整秒、不小於 0，不受模擬上限影響
         var awaySeconds = (long)Math.Max(0, Math.Floor((now - character.LastSettledAt).TotalSeconds));
 
@@ -97,6 +114,12 @@ public sealed class AdventureService(
         var opens = openAt is { } at && at >= character.LastSettledAt;
         if (!settlesIdleTime && !opens && !(passExpired && elapsedSeconds > 0))
         {
+            // 第一次進場沒有東西可結算時，照樣把開始的結算點寫進去（同一次角色更新、同一個版本鎖）
+            if (starts)
+            {
+                character = await unitOfWork.RunAsync(cancellationToken => characters.UpdateAsync(character, cancellationToken), cancellationToken);
+            }
+
             return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level), AreaPassExpiresAt: pass?.ExpiresAt);
         }

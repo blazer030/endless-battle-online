@@ -30,6 +30,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var client = await factory.CreateAuthenticatedClientAsync();
         var name = $"背包{Random.Shared.Next(100000, 999999)}";
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
+        await client.EnterAdventureAsync();
         await using var context = database.CreateDbContext();
         var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
         return (client, characterId);

@@ -241,6 +241,33 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         }
     }
 
+    // 等著第一次進場：建角時存 true、開始後存 false，都要能讀回來
+    [Fact]
+    public async Task AwaitingFirstEntry_RoundTrip()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        await using var setupContext = database.CreateDbContext();
+        var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
+        var added = await new CharacterRepository(setupContext).AddAsync(
+            TestCharacters.Default(accountId, UniqueName("首入"), 1, 1, now) with { AwaitingFirstEntry = true }, cancellationToken);
+        Assert.True((await ReadAsync())!.AwaitingFirstEntry);
+
+        await using (var context = database.CreateDbContext())
+        {
+            await new CharacterRepository(context).UpdateAsync(added.StartAdventure(now.AddSeconds(60)), cancellationToken);
+        }
+
+        var started = (await ReadAsync())!;
+        Assert.Equal((false, now.AddSeconds(60)), (started.AwaitingFirstEntry, started.LastSettledAt));
+
+        async Task<Character?> ReadAsync()
+        {
+            await using var readContext = database.CreateDbContext();
+            return await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
+        }
+    }
+
     // 存下來的等待：住宿（含費用、付不起、倒下）、間隔、空都要能存回去
     [Fact]
     public async Task SavedWait_RoundTrip()

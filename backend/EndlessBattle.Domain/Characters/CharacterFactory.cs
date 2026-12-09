@@ -53,7 +53,10 @@ public static class CharacterFactory
             SubPlace: startingSubPlace,
             LastSettledAt: now,
             BagExpansions: BagExpansions.None,
-            Version: 0);
+            Version: 0)
+        {
+            AwaitingFirstEntry = true,
+        };
     }
 
     // 四項各 10，職業的主能力 +5
