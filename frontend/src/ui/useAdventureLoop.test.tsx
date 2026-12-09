@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../api/client"
 import type { ApiClient } from "../api/client"
-import { BattlePlayback } from "../game/battlePlayback"
+import { BattlePlayback, type PlaybackItem } from "../game/battlePlayback"
 import { AdventureOfflineVo, type AdvanceVo, type BattleEvent } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
 import {
@@ -483,6 +483,52 @@ test("retries a failed advance once after two seconds, then leaves it to polling
   await advanceTime(500)
   expect(advance).toHaveBeenCalledTimes(3)
   expect(result.current.error).toBeNull()
+})
+
+// 規格 One request, one fight：回應在 T 收到（遭遇 0、攻擊 1、打倒 1.5、間隔 1.5 等 5 秒）：
+// 遭遇在 T 播、攻擊在 T + 1 秒播，T + 6.5 秒之前不送請求，T + 6.5 秒送一次
+test("asks for the next fight only when the received one and its wait are played", async () => {
+  const fight: AdvanceVo = {
+    ...emptyResponse,
+    events: [
+      wolfEncounter,
+      {
+        type: "attack",
+        atSeconds: 1,
+        attacker: "Player",
+        parts: [],
+        damage: 60,
+        elementMultiplier: 1,
+        targetHealthPointsAfter: 0,
+        stunned: false,
+      },
+      { type: "defeat", atSeconds: 1.5, loser: "Monster" },
+      { type: "interval", atSeconds: 1.5, waitSeconds: 5 },
+    ],
+  }
+  const advance = vi.fn().mockResolvedValueOnce(fight).mockResolvedValue(emptyResponse)
+  const onItems = vi.fn()
+  const entering = AdventureOfflineVo.create({ ...offlineResponse, events: [], waitSecondsLeft: 0 })
+  const api = createFakeApi(advance, vi.fn().mockResolvedValue(entering))
+  const playback = new BattlePlayback(character)
+  renderHook(() => useAdventureLoop({ api, playback, onItems }))
+  await advanceTime(0)
+  expect(advance).toHaveBeenCalledTimes(1)
+  const played = () =>
+    onItems.mock.calls.flatMap((call: unknown[]) =>
+      (call[0] as PlaybackItem[]).map((item) =>
+        item.kind === "event" ? item.event.type : item.kind,
+      ),
+    )
+  await advanceTime(100)
+  expect(played()).toEqual(["encounter"])
+
+  await advanceTime(1_000)
+  expect(played()).toEqual(["encounter", "attack"])
+  await advanceTime(5_300)
+  expect(advance).toHaveBeenCalledTimes(1)
+  await advanceTime(200)
+  expect(advance).toHaveBeenCalledTimes(2)
 })
 
 // 同一段等待只送一次：回應沒有新事件時交回輪詢，不每一幀重送
