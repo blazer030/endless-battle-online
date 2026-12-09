@@ -25,6 +25,7 @@ public class WorldServiceTests
     private readonly InMemoryInventoryRepository inventory;
     private readonly InMemoryAreaPassRepository passes;
     private readonly FakeClock clock = new(Start);
+    private readonly AdventureService adventure;
     private readonly WorldService service;
 
     public WorldServiceTests()
@@ -35,7 +36,7 @@ public class WorldServiceTests
         passes = new InMemoryAreaPassRepository(log);
         var equipment = new InMemoryEquipmentRepository(inventory);
         var unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory, passes);
-        var adventure = new AdventureService(
+        adventure = new AdventureService(
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
             inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), passes, new InMemoryBuffRepository(), new InMemoryLodgingRepository(),
             Content, clock, new ZeroRandomFactory(), unitOfWork);
@@ -191,6 +192,27 @@ public class WorldServiceTests
         Assert.Equal(0, await KeysAsync(character.Id));
         Assert.Equal(new AreaPass(17, clock.UtcNow.AddSeconds(3600)), await passes.FindAsync(character.Id, 17, CancellationToken));
         Assert.Equal(clock.UtcNow, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.LastSettledAt);
+    }
+
+    // 規格 adventure-catch-up「Time after the pass expired is discarded」例子「Entering the restricted place again」：
+    // 人在禁地・禁一、通行證 3 小時前到期、之後沒結算過；用鑰匙重進同一禁區，或移到一般地區，10 秒後推進：
+    // 都只有這 10 秒的場次，沒有那 3 小時裡的
+    [Theory]
+    [InlineData(17, 1)]
+    [InlineData(1, 1)]
+    public async Task Move_AfterThePassExpired_NeverSettlesTheTimeWithoutAPass(int placeId, int subPlace)
+    {
+        var character = await AddCharacterAsync(character => character with { PlaceId = 17, SubPlace = 1, NextLevelExperience = 1_000_000_000 });
+        await GiveKeysAsync(character.Id, 1);
+        await passes.SaveAsync(character.Id, new AreaPass(17, Start), CancellationToken);
+        clock.Advance(TimeSpan.FromHours(3));
+
+        await service.MoveAsync(AccountId, placeId, subPlace, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var advanced = await adventure.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal((placeId, (int?)subPlace), (advanced.Character.PlaceId, advanced.Character.SubPlace));
+        Assert.InRange(advanced.Summary.Fights, 1, 2);
     }
 
     // 角色版本更新是交易裡的第一個寫入，之後才扣鑰匙、寫通行證
