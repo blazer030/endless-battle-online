@@ -114,7 +114,8 @@ public sealed class MissionService(
             var levelUps = await levelUpProficiency.ReadAsync(character, now, cancellationToken);
             var outcome = MissionRewards.Apply(
                 character, content.GetJob(character.JobId), objective, Delivery.After(state.Bag, delivery), content.GetItem, content.GetMonster, learned,
-                owned.Count - (deliveredPet is null ? 0 : 1), now, randomFactory.Create(), levelUps.Proficiency, levelUps.JobExperienceMultiplier);
+                owned.Count - (deliveredPet is null ? 0 : 1), now, randomFactory.Create(), levelUps.Proficiency, levelUps.JobExperienceMultiplier,
+                levelUps.MasterySkillName);
             if (outcome.Reasons.Count > 0)
             {
                 throw new InputValidationException("無法完成任務", outcome.Reasons);

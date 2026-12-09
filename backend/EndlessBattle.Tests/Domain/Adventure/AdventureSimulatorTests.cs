@@ -87,7 +87,7 @@ public class AdventureSimulatorTests
         // 999 + 146 = 1145 > 1000 → Lv2，剩 145，下一級 6·4 + 1080·2 = 2184；成長各取下限 (2,0,1,1,1,0,0)、HP +40、SP +2
         var growth = new BaseStats(2, 0, 1, 0);
         Assert.Equal(new RewardEvent(1.0, Experience: 146, Money: 2), run.Events.OfType<RewardEvent>().Single());
-        Assert.Equal(new LevelUpEvent(1.0, NewLevel: 2, growth, MaxHealthPointsGrowth: 40, MaxManaPointsGrowth: 2, Proficiency: 0), run.Events.OfType<LevelUpEvent>().Single());
+        Assert.Equal(new LevelUpEvent(1.0, NewLevel: 2, growth, MaxHealthPointsGrowth: 40, MaxManaPointsGrowth: 2, Proficiency: 0, "戰士", 0, 0, null), run.Events.OfType<LevelUpEvent>().Single());
         Assert.Equal(2, run.Character.Level);
         Assert.Equal(145, run.Character.Experience);
         Assert.Equal(2184, run.Character.NextLevelExperience);

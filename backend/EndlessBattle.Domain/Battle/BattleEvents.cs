@@ -87,7 +87,19 @@ public sealed record DropResult(string ItemId, string Name, int Quantity, bool D
 
 // MaxHealthPointsGrowth、MaxManaPointsGrowth：這一級加到基礎 HP、SP 上限的量
 // Proficiency：這一級實際加到現職的熟練度（乘過 JobExperience 倍率、封頂後；練滿時是 0）
-public sealed record LevelUpEvent(double AtSeconds, int NewLevel, BaseStats Growth, int MaxHealthPointsGrowth, int MaxManaPointsGrowth, long Proficiency) : BattleEvent(AtSeconds);
+// Proficiency 是這一級實際加到現職的熟練度；ProficiencyLevelBefore／After 是加上前後的熟練度等級；
+// MasterySkillName 只在這一級把職業練滿、而且職業有奧義時有值
+public sealed record LevelUpEvent(
+    double AtSeconds,
+    int NewLevel,
+    BaseStats Growth,
+    int MaxHealthPointsGrowth,
+    int MaxManaPointsGrowth,
+    long Proficiency,
+    string JobName,
+    int ProficiencyLevelBefore,
+    int ProficiencyLevelAfter,
+    string? MasterySkillName) : BattleEvent(AtSeconds);
 
 public sealed record RestEvent(double AtSeconds, long Cost, bool ExperiencePenalty, double WaitSeconds, bool Defeated) : BattleEvent(AtSeconds);
 

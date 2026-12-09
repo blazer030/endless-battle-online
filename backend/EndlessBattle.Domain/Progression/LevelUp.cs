@@ -18,8 +18,9 @@ public sealed record LevelUpResult(Character Character, IReadOnlyList<LevelUpEve
 // 能力各擲一次之後，基礎 HP、SP 上限再各擲一次
 public static class LevelUp
 {
-    // proficiency：現職目前的熟練度；jobExperienceMultiplier：升級當下的 JobExperience 倍率
-    public static LevelUpResult Apply(Character character, JobDefinition job, IRandomSource random, double atSeconds, long proficiency, double jobExperienceMultiplier)
+    // proficiency：現職目前的熟練度；jobExperienceMultiplier：升級當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱，沒有奧義時 null
+    public static LevelUpResult Apply(
+        Character character, JobDefinition job, IRandomSource random, double atSeconds, long proficiency, double jobExperienceMultiplier, string? masterySkillName = null)
     {
         var events = new List<LevelUpEvent>();
         while (character.Experience > character.NextLevelExperience)
@@ -38,8 +39,10 @@ public static class LevelUp
                 BaseMaxManaPoints = character.BaseMaxManaPoints + manaGrowth,
             };
             var gained = ProficiencyLevel.Gain(proficiency, Buffs.Scale(ProficiencyRules.PerLevelUp, jobExperienceMultiplier), job.ProficiencyLevelCosts);
+            var step = ProficiencyStep.Of(job, proficiency, gained, masterySkillName);
             proficiency += gained;
-            events.Add(new LevelUpEvent(atSeconds, level, growth, healthGrowth, manaGrowth, gained));
+            events.Add(new LevelUpEvent(
+                atSeconds, level, growth, healthGrowth, manaGrowth, gained, job.Name, step.LevelBefore, step.LevelAfter, step.MasterySkillName));
         }
 
         return new LevelUpResult(character, events);

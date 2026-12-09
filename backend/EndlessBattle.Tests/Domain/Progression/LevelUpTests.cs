@@ -38,7 +38,7 @@ public class LevelUpTests
         Assert.Equal(
             Novice with { Level = 2, Experience = 1, NextLevelExperience = 2184, Base = new BaseStats(17, 12, 18, 10) },
             result.Character);
-        Assert.Equal([new LevelUpEvent(12.0, 2, growth, 0, 0, 0)], result.Events);
+        Assert.Equal([new LevelUpEvent(12.0, 2, growth, 0, 0, 0, "戰士", 0, 0, null)], result.Events);
         Assert.Equal(6, random.Consumed);
     }
 
@@ -82,8 +82,8 @@ public class LevelUpTests
             result.Character);
         Assert.Equal(
             [
-                new LevelUpEvent(5.0, 2, new BaseStats(1, 1, 1, 1), 1, 1, 0),
-                new LevelUpEvent(5.0, 3, new BaseStats(3, 3, 3, 3), 3, 3, 0),
+                new LevelUpEvent(5.0, 2, new BaseStats(1, 1, 1, 1), 1, 1, 0, "戰士", 0, 0, null),
+                new LevelUpEvent(5.0, 3, new BaseStats(3, 3, 3, 3), 3, 3, 0, "戰士", 0, 0, null),
             ],
             result.Events);
         Assert.Equal(12, random.Consumed);
@@ -123,7 +123,7 @@ public class LevelUpTests
         var result = LevelUp.Apply(character, JobWith(WarriorMaximumsOnly), random, atSeconds: 3.0, proficiency: 0, jobExperienceMultiplier: 1);
 
         Assert.Equal((410, 62), (result.Character.BaseMaxHealthPoints, result.Character.BaseMaxManaPoints));
-        Assert.Equal([new LevelUpEvent(3.0, 2, new BaseStats(0, 0, 0, 0), 60, 2, 0)], result.Events);
+        Assert.Equal([new LevelUpEvent(3.0, 2, new BaseStats(0, 0, 0, 0), 60, 2, 0, "戰士", 0, 0, null)], result.Events);
     }
 
     // 升級不回滿：目前 HP 60、SP 25 不變
@@ -197,6 +197,47 @@ public class LevelUpTests
         var result = LevelUp.Apply(Novice with { Experience = 3684 }, CostedWarrior, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: current, jobExperienceMultiplier: 1);
 
         Assert.Equal([first, second], result.Events.Select(levelUp => levelUp.Proficiency));
+    }
+
+    // 規格 game-api-contract「A level-up event that completes the job」：門檻 4,000／6,000／9,000／13,000／18,000，奧義不屈
+    private static readonly JobDefinition MasteredWarrior =
+        CostedWarrior with { ProficiencyLevelCosts = [4000, 6000, 9000, 13000, 18000], MasterySkillId = "warrior-mastery" };
+
+    private static (long, string, int, int, string?) Proficiency(LevelUpEvent levelUp) =>
+        (levelUp.Proficiency, levelUp.JobName, levelUp.ProficiencyLevelBefore, levelUp.ProficiencyLevelAfter, levelUp.MasterySkillName);
+
+    // 3,800 加 400 → 跨過 4,000，熟練度 Lv 0 → 1
+    [Fact]
+    public void 事件帶熟練度等級前後()
+    {
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 3800, jobExperienceMultiplier: 1, masterySkillName: "不屈");
+
+        Assert.Equal([(400L, "戰士", 0, 1, (string?)null)], result.Events.Select(Proficiency));
+    }
+
+    // 49,800 升兩級：第一級加 200 練滿（4 → 5、帶奧義名稱），第二級加 0（5 → 5、沒有名稱）
+    [Fact]
+    public void 這一級練滿帶奧義名稱()
+    {
+        var result = LevelUp.Apply(Novice with { Experience = 3684 }, MasteredWarrior, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 49800, jobExperienceMultiplier: 1, masterySkillName: "不屈");
+
+        Assert.Equal([(200L, "戰士", 4, 5, "不屈"), (0L, "戰士", 5, 5, null)], result.Events.Select(Proficiency));
+    }
+
+    [Fact]
+    public void 練滿後的事件前後都是五且沒有奧義()
+    {
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 50000, jobExperienceMultiplier: 1, masterySkillName: "不屈");
+
+        Assert.Equal([(0L, "戰士", 5, 5, (string?)null)], result.Events.Select(Proficiency));
+    }
+
+    [Fact]
+    public void 職業沒有奧義時名稱為null()
+    {
+        var result = LevelUp.Apply(Novice with { Experience = 1001 }, MasteredWarrior with { MasterySkillId = null }, new ScriptedRandom(0.5), atSeconds: 0.0, proficiency: 49800, jobExperienceMultiplier: 1, masterySkillName: null);
+
+        Assert.Equal([(200L, "戰士", 4, 5, (string?)null)], result.Events.Select(Proficiency));
     }
 
     // 規格 elixir-buffs「proficiency of one level-up」：沒有加成、住宿 ×1.10、密藥 ×1.5、兩者都有

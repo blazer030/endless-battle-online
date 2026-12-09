@@ -59,7 +59,8 @@ public static class MercenarySimulator
         IRandomSource random,
         long proficiency = 0,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null,
+        string? masterySkillName = null)
     {
         // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
         buffs ??= [];
@@ -134,7 +135,8 @@ public static class MercenarySimulator
             fights.Add(new MercenaryFight(fightAt, monster.Id, result, experience, money, dropped));
             droppedItemIds.AddRange(dropped);
             character = character with { Experience = character.Experience + experience, Money = character.Money + money };
-            var levelUp = LevelUp.Apply(character, job, random, atSeconds: 0, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightAt, lodgings));
+            var levelUp = LevelUp.Apply(
+                character, job, random, atSeconds: 0, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightAt, lodgings), masterySkillName);
             proficiency += levelUp.Proficiency;
             character = levelUp.Character;
             levelsGained += levelUp.Events.Count;

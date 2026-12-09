@@ -29,7 +29,7 @@ public sealed record LevelUpReport(
         }
 
         var proficiency = events.Sum(levelUp => levelUp.Proficiency);
-        var step = ProficiencyStep.Of(job, proficiencyBefore, proficiency, skillNameOf);
+        var step = ProficiencyStep.Of(job, proficiencyBefore, proficiency, job.MasterySkillId is { } skillId ? skillNameOf(skillId) : null);
         return new LevelUpReport(
             levelBefore,
             events[^1].NewLevel,

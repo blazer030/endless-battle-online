@@ -99,6 +99,7 @@ public sealed class AdventureService(
         var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, from, cancellationToken), content.Inn);
         var random = randomFactory.Create();
         var jobProficiency = startingProficiency.FirstOrDefault(entry => entry.JobId == job.Id)?.Proficiency ?? 0;
+        var masterySkillName = MasterySkillNames.Of(content, job);
 
         // 傭兵的時間軸先結算，角色從傭兵帶回的經驗、等級與任務進度接著冒險；沒有出擊中的傭兵時不擲任何骰。
         // 內容裡已經沒有這位傭兵或這個地區時不結算
@@ -106,7 +107,8 @@ public sealed class AdventureService(
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
-                    character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, characterBuffs, lodging)
+                    character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, characterBuffs, lodging,
+                    masterySkillName)
                 : null;
         var run = AdventureSimulator.Run(
             mercenaryRun?.Character ?? character,
@@ -126,7 +128,8 @@ public sealed class AdventureService(
             characterBuffs,
             lodging,
             // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
-            jobProficiency + (mercenaryRun?.Proficiency ?? 0));
+            jobProficiency + (mercenaryRun?.Proficiency ?? 0),
+            masterySkillName);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰

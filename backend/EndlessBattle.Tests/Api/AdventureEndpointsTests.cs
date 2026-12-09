@@ -64,6 +64,31 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(400L * levelUps.Count, body.GetProperty("summary").GetProperty("proficiency").GetInt64());
     }
 
+    // 規格 game-api-contract「A level-up event that completes the job」：戰士 49,800（Lv 4，合計 50,000），經驗差兩級，
+    // 第一場勝場連升兩級 → 第一個事件加 200、4 → 5、帶不屈，第二個加 0、5 → 5、沒有名稱，兩個都帶職業名（測試內容叫測試戰士）
+    [Fact]
+    public async Task 升級事件帶職業與熟練度等級()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await AddWarriorProficiencyAsync(factory, client, 49_800);
+        await UpdateCharacterAsync(factory, client, character => character with
+        {
+            Experience = character.NextLevelExperience + ExperienceCurve.NextLevelExperienceFor(2),
+        });
+        factory.Clock.Advance(TimeSpan.FromSeconds(15));
+
+        var body = await AdvanceAsync(client);
+
+        var levelUps = EventsOfType(body, "levelUp").Take(2).Select(levelUp => (
+            levelUp.GetProperty("proficiency").GetInt64(),
+            levelUp.GetProperty("jobName").GetString(),
+            levelUp.GetProperty("proficiencyLevelBefore").GetInt32(),
+            levelUp.GetProperty("proficiencyLevelAfter").GetInt32(),
+            levelUp.GetProperty("masterySkillName").GetString()));
+        Assert.Equal([(200L, "測試戰士", 4, 5, "不屈"), (0L, "測試戰士", 5, 5, null)], levelUps);
+    }
+
     // 規格 level-up-popup「Three levels in one offline settlement」：經驗剛好填滿三級，第一場勝場就連升三級（在事件窗口之前）；
     // 回報的等級、成長是結算前後角色的差，熟練度等於摘要的熟練度
     [Fact]

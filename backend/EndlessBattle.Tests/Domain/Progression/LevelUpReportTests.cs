@@ -23,7 +23,7 @@ public class LevelUpReportTests
     private static string SkillName(string skillId) => skillId == "mastery" ? "不屈" : throw new ArgumentException(skillId);
 
     private static LevelUpEvent Event(int level, long proficiency, BaseStats? growth = null, int health = 40, int mana = 6) =>
-        new(1.0, level, growth ?? new BaseStats(1, 1, 1, 1), health, mana, proficiency);
+        new(1.0, level, growth ?? new BaseStats(1, 1, 1, 1), health, mana, proficiency, "戰士", 0, 0, null);
 
     [Fact]
     public void 沒升級是null() =>

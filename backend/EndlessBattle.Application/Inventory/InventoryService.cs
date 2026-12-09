@@ -135,7 +135,10 @@ public sealed class InventoryService(
             if (item.Consumable == ConsumableKind.ExperienceCapsule)
             {
                 var levelUps = await levelUpProficiency.ReadAsync(character, usedAt, cancellationToken);
-                context = context with { Proficiency = levelUps.Proficiency, JobExperienceMultiplier = levelUps.JobExperienceMultiplier };
+                context = context with
+                {
+                    Proficiency = levelUps.Proficiency, JobExperienceMultiplier = levelUps.JobExperienceMultiplier, MasterySkillName = levelUps.MasterySkillName,
+                };
             }
 
             // 魔石寶箱在擲骰前檢查最壞情況：放不下就拒絕，不揭露結果、不扣寶箱

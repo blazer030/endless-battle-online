@@ -36,7 +36,8 @@ public static class AdventureSimulator
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
-        long proficiency = 0)
+        long proficiency = 0,
+        string? masterySkillName = null)
     {
         missions ??= [];
         // 密藥與房型加成依每場的開打時刻判斷是否生效，不擲骰；都沒有時擲骰序列不變
@@ -231,7 +232,8 @@ public static class AdventureSimulator
                 moneyTotal += money;
                 character = character with { Experience = character.Experience + experience, Money = character.Money + money };
                 // 升級給的熟練度乘這一場開打時刻的 JobExperience 倍率，逐級封頂（規格 elixir-buffs）
-                var levelUp = LevelUp.Apply(character, job, random, fightEnd, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightStartsAt, lodgings));
+                var levelUp = LevelUp.Apply(
+                    character, job, random, fightEnd, proficiency, Buffs.Multiplier(buffs, BuffKind.JobExperience, fightStartsAt, lodgings), masterySkillName);
                 proficiency += levelUp.Proficiency;
                 character = levelUp.Character;
                 levelsGained += levelUp.Events.Count;

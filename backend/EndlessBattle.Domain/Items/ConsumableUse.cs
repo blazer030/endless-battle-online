@@ -11,7 +11,7 @@ namespace EndlessBattle.Domain.Items;
 // Proficiency 是現職目前的熟練度、JobExperienceMultiplier 是請求當下的 JobExperience 倍率（膠囊升級給熟練度用）
 public sealed record UseContext(
     Character Character, JobDefinition Job, int PetCount, IReadOnlyList<ItemDefinition> AllItems, IReadOnlyList<MonsterDefinition> EggMonsters,
-    long Proficiency = 0, double JobExperienceMultiplier = 1);
+    long Proficiency = 0, double JobExperienceMultiplier = 1, string? MasterySkillName = null);
 
 // GrantedItemIds 依抽出順序、各 1 個；Pet 放獸欄；Buff 以同種覆蓋寫入
 public sealed record UseOutcome(
@@ -110,7 +110,8 @@ public static class ConsumableUse
     // 加經驗後立刻升級
     private static UseOutcome GainExperience(UseContext context, int experience, IRandomSource random)
     {
-        var levelUp = LevelUp.Apply(context.Character with { Experience = context.Character.Experience + experience }, context.Job, random, atSeconds: 0, context.Proficiency, context.JobExperienceMultiplier);
+        var levelUp = LevelUp.Apply(context.Character with { Experience = context.Character.Experience + experience }, context.Job, random, atSeconds: 0, context.Proficiency, context.JobExperienceMultiplier,
+            context.MasterySkillName);
         return new UseOutcome(levelUp.Character, [], null, levelUp.Events.Count) { LevelUps = levelUp.Events };
     }
 }

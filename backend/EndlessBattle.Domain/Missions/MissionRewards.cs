@@ -40,9 +40,10 @@ public static class MissionRewards
         DateTimeOffset now,
         IRandomSource random,
         long proficiency = 0,
-        double jobExperienceMultiplier = 1)
+        double jobExperienceMultiplier = 1,
+        string? masterySkillName = null)
     {
-        // proficiency：現職目前的熟練度；jobExperienceMultiplier：請求當下的 JobExperience 倍率
+        // proficiency：現職目前的熟練度；jobExperienceMultiplier：請求當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱
         var reward = objective.Reward;
         var placed = DropApplier.Apply(bagAfterDelivery, reward.Items, items, character.BagExpansions);
         var reasons = new List<string>();
@@ -63,7 +64,7 @@ public static class MissionRewards
 
         var rewarded = character with { Experience = character.Experience + objective.Experience, Money = character.Money + reward.Money };
         // 獎勵不是戰鬥中取得，升級事件的時間點沒有意義
-        var levelUp = LevelUp.Apply(rewarded, job, random, atSeconds: 0, proficiency, jobExperienceMultiplier);
+        var levelUp = LevelUp.Apply(rewarded, job, random, atSeconds: 0, proficiency, jobExperienceMultiplier, masterySkillName);
         var newPet = reward.Pet is { } pet ? PetCapture.NewPet(monsters(pet.MonsterId), pet.Level, now, random) : null;
         return new MissionRewardOutcome(
             levelUp.Character,
