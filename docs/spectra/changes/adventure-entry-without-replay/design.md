@@ -187,6 +187,10 @@ EBO-dev 2026-12-09 實作時指出：照「沒有場次可結算就不寫入」�
 
 `events`、`summary`、`eventsCoverAll`、`waitSecondsLeft`、`waitEvent`、`offline`、`levelUp` 的型別不變。意思的變化：`events` 只會是「這次請求開的那一次遭遇」，時刻從請求起算；offline 的 `events` 一律是空的。不用重產 OpenAPI 與 `schema.ts`。
 
+### 平衡報告不收集事件
+
+EBO-dev 2026-12-10 實作時發現：30 秒窗口拿掉後，平衡報告 8 小時模擬的每一場都會留事件，`AdminReportTests` 的基準測試逾時。報告不讀事件，所以呼叫模擬器時關掉事件輸出（`reportEvents: false`）；基準數字不變。取代「模擬器的介面」裡「平衡報告呼叫方式不變」那一句。
+
 ## Implementation Contract
 
 **行為**
