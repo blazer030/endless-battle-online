@@ -26,6 +26,17 @@ After a settlement that settled at least one idle encounter, the character's set
 - **WHEN** a character in a restricted place whose pass expired 2 hours ago is settled, and idle encounters began before the expiry
 - **THEN** only encounters that began before the expiry are settled, and no events are reported
 
+#### Scenario: Time after the pass expired is discarded
+
+- **WHEN** a character in a restricted place whose pass expired before the current time is settled or requests an advance
+- **THEN** the character's settled time becomes the current time, even when no encounter was settled, so the time spent without a pass is never settled later
+
+##### Example: Entering the restricted place again
+
+- **GIVEN** a character whose pass expired 3 hours ago and who has not been settled since
+- **WHEN** the character uses a key to enter the same place again and requests an advance 10 seconds later
+- **THEN** no encounter from the 3 hours without a pass is settled
+
 #### Scenario: A character without a stored wait
 
 - **WHEN** a character with no stored wait is settled 10 seconds after its settled time
