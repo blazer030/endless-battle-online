@@ -373,6 +373,8 @@ public class BalanceReportServiceTests
             start,
             start.AddHours(BalanceReportService.SimulatedHours),
             new SeededRandom(BalanceReportService.Seed),
+            proficiency: 0,
+            masterySkillName: null,
             bonus);
 
         var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));

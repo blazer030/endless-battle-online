@@ -107,8 +107,8 @@ public sealed class AdventureService(
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
-                    character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, characterBuffs, lodging,
-                    masterySkillName)
+                    character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
+                    lodging)
                 : null;
         var run = AdventureSimulator.Run(
             mercenaryRun?.Character ?? character,
@@ -121,15 +121,15 @@ public sealed class AdventureService(
             from,
             until > from ? until : from,
             random,
+            // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
+            jobProficiency + (mercenaryRun?.Proficiency ?? 0),
+            masterySkillName,
             bonus,
             supplySlot.Supply,
             mercenaryRun?.Missions ?? tracked,
             new AdventureCompanions(carriedPet, ownedPets.Count, supplySlot.Capture),
             characterBuffs,
-            lodging,
-            // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
-            jobProficiency + (mercenaryRun?.Proficiency ?? 0),
-            masterySkillName);
+            lodging);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰

@@ -39,9 +39,9 @@ public static class MissionRewards
         int petCountAfterDelivery,
         DateTimeOffset now,
         IRandomSource random,
-        long proficiency = 0,
-        double jobExperienceMultiplier = 1,
-        string? masterySkillName = null)
+        long proficiency,
+        double jobExperienceMultiplier,
+        string? masterySkillName)
     {
         // proficiency：現職目前的熟練度；jobExperienceMultiplier：請求當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱
         var reward = objective.Reward;

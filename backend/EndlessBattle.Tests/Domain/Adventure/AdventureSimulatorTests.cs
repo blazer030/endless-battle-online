@@ -73,6 +73,8 @@ public class AdventureSimulatorTests
             From,
             From.AddSeconds(seconds),
             random ?? new ScriptedRandom(0.0),
+            proficiency: 0,
+            masterySkillName: null,
             equipment);
     }
 
@@ -489,7 +491,7 @@ public class AdventureSimulatorTests
         var bonus = new EquipmentBonus(StatBonus.Zero with { MaxHealthPoints = 500 });
 
         var run = AdventureSimulator.Run(
-            Hero(), Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), bonus);
+            Hero(), Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, bonus);
 
         Assert.IsType<RestEvent>(run.Events[0]);
         Assert.Equal(850, run.Character.HealthPoints);
@@ -506,7 +508,7 @@ public class AdventureSimulatorTests
         var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 1);
 
         var run = AdventureSimulator.Run(
-            tough, Warrior, [], Place, [pebble], ItemOf, [], From, From.AddSeconds(9), new ScriptedRandom(0.0), Fortress, supply: supply);
+            tough, Warrior, [], Place, [pebble], ItemOf, [], From, From.AddSeconds(9), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, Fortress, supply: supply);
 
         Assert.Equal(2, run.Summary.Fights);
         Assert.Equal(new PotionEvent(2.0, "tonic", "補給", HealthPoints: 1, ManaPoints: 0, Remaining: 0), run.Events.OfType<PotionEvent>().Single());
@@ -526,7 +528,7 @@ public class AdventureSimulatorTests
         var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 20);
 
         var run = AdventureSimulator.Run(
-            tough, Warrior, [], Place, [pebble], ItemOf, [], From, From.AddSeconds(21), new ScriptedRandom(0.0), Fortress, supply: supply);
+            tough, Warrior, [], Place, [pebble], ItemOf, [], From, From.AddSeconds(21), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, Fortress, supply: supply);
 
         Assert.Equal(2, run.Summary.Fights);
         var secondFight = run.Events.OfType<EncounterEvent>().Last().AtSeconds;
@@ -617,6 +619,8 @@ public class AdventureSimulatorTests
         var start = from ?? From;
         return AdventureSimulator.Run(
             character, Warrior, [], Place, monsters.Length == 0 ? [Sprite] : monsters, ItemOf, [], start, start.AddSeconds(seconds), random ?? new ScriptedRandom(0.0),
+            proficiency: 0,
+            masterySkillName: null,
             equipment, missions: missions);
     }
 
@@ -905,6 +909,8 @@ public class AdventureSimulatorTests
     private static AdventureRun RunWithPet(Character character, double seconds, Pet? pet, IRandomSource random, params MonsterDefinition[] monsters) =>
         AdventureSimulator.Run(
             character, Warrior, [], Place, monsters.Length == 0 ? [Brute] : monsters, ItemOf, [], From, From.AddSeconds(seconds), random,
+            proficiency: 0,
+            masterySkillName: null,
             Armor, companions: new AdventureCompanions(pet));
 
     // 親密度 255、出擊值 255（積極、玩家 au 10 對 10）→ 出擊率 21；代擋量 5000 整段都用不完
@@ -1007,6 +1013,8 @@ public class AdventureSimulatorTests
         IReadOnlyList<ActiveMission>? missions = null, EquipmentBonus? equipment = null, params MonsterDefinition[] monsters) =>
         AdventureSimulator.Run(
             character, Warrior, [], Place, monsters.Length == 0 ? [Dummy] : monsters, ItemOf, [], From, From.AddSeconds(seconds), random,
+            proficiency: 0,
+            masterySkillName: null,
             equipment, missions: missions, companions: new AdventureCompanions(carried, petCount, capture));
 
     // 同 Adventure_DropsNothingOnLossesAndTimeouts 的敗場與超限：擲骰 0.0 若有擲捕捉一定損壞，但兩者都不擲
@@ -1138,6 +1146,8 @@ public class AdventureSimulatorTests
             From,
             From.AddSeconds(seconds),
             random,
+            proficiency: 0,
+            masterySkillName: null,
             equipment,
             buffs: buffs,
             lodgings: lodging is null ? null : [lodging]);
@@ -1261,7 +1271,7 @@ public class AdventureSimulatorTests
     }
 
     private static AdventureRun RunWithStays(Character character, double seconds, IReadOnlyList<CharacterBuff> stays, IRandomSource random) =>
-        AdventureSimulator.Run(character, Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(seconds), random, lodgings: stays);
+        AdventureSimulator.Run(character, Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(seconds), random, proficiency: 0, masterySkillName: null, lodgings: stays);
 
     // 經驗密藥 1.5 與學徒閣樓 1.1 相乘：146 → Scale(146, 1.65) = 241
     [Fact]
@@ -1280,7 +1290,7 @@ public class AdventureSimulatorTests
     public void Adventure_NoLodgingKeepsRollSequence()
     {
         var omitted = AdventureSimulator.Run(
-            Hero(), Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(600), new SeededRandom(11));
+            Hero(), Warrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(600), new SeededRandom(11), proficiency: 0, masterySkillName: null);
         var withNull = RunWithLodging(Hero(), 600, null, null, new SeededRandom(11));
 
         Assert.Equal(omitted.Events, withNull.Events);
@@ -1455,7 +1465,7 @@ public class AdventureSimulatorTests
         IReadOnlyList<CharacterBuff> buffs = [new(BuffKind.JobExperience, 1.5, From.AddHours(-1), From.AddSeconds(elixirSecondsAfterFrom))];
 
         var run = AdventureSimulator.Run(
-            Hero() with { Experience = 999 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), buffs: buffs, proficiency: 1000);
+            Hero() with { Experience = 999 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0), buffs: buffs, proficiency: 1000, masterySkillName: null);
 
         Assert.Equal([added], run.Events.OfType<LevelUpEvent>().Select(levelUp => levelUp.Proficiency));
     }
@@ -1465,7 +1475,7 @@ public class AdventureSimulatorTests
     public void 打二十場沒升級熟練度不變()
     {
         var run = AdventureSimulator.Run(
-            Hero() with { NextLevelExperience = 1_000_000_000 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(130), new ScriptedRandom(0.0), proficiency: 1000);
+            Hero() with { NextLevelExperience = 1_000_000_000 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(130), new ScriptedRandom(0.0), proficiency: 1000, masterySkillName: null);
 
         Assert.Equal(20, run.Summary.Wins);
         Assert.Empty(run.JobGains);
@@ -1477,7 +1487,7 @@ public class AdventureSimulatorTests
     public void 事件窗口外的升級也算進摘要的熟練度()
     {
         var run = AdventureSimulator.Run(
-            Hero() with { Experience = 999 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000);
+            Hero() with { Experience = 999 }, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000, masterySkillName: null);
 
         Assert.Equal(2, run.Summary.LevelsGained);
         Assert.Empty(run.Events.OfType<LevelUpEvent>());
@@ -1492,7 +1502,7 @@ public class AdventureSimulatorTests
     {
         var hero = Hero() with { Experience = 999 };
         var run = AdventureSimulator.Run(
-            hero, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000);
+            hero, CostedWarrior, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(250), new ScriptedRandom(0.0), proficiency: 1000, masterySkillName: null);
 
         Assert.Empty(run.Events.OfType<LevelUpEvent>());
         Assert.Equal([hero.Level + 1, hero.Level + 2], run.LevelUps.Select(levelUp => levelUp.NewLevel));
@@ -1512,7 +1522,7 @@ public class AdventureSimulatorTests
             ProficiencyLevelBonuses = Enumerable.Repeat(new JobBonus(JobBonusTarget.Strength, JobBonusKind.Percent, 500), 5).ToList(),
         };
         AdventureRun RunAs(JobDefinition job) => AdventureSimulator.Run(
-            Hero() with { Experience = 999 }, job, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(25), new ScriptedRandom(0.0), proficiency: 0);
+            Hero() with { Experience = 999 }, job, [], Place, [Dummy], ItemOf, [], From, From.AddSeconds(25), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null);
 
         var withoutBonuses = RunAs(plain);
         var withBonuses = RunAs(rewarding);

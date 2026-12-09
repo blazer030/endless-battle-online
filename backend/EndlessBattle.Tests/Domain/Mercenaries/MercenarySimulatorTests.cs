@@ -47,7 +47,9 @@ public class MercenarySimulatorTests
         EquipmentBonus? equipment = null) =>
         MercenarySimulator.Run(
             character, Warrior, [], contract, definition ?? Full, monsters ?? [Dummy], skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
-            random ?? new ScriptedRandom(0.0));
+            random ?? new ScriptedRandom(0.0),
+            proficiency: 0,
+            masterySkillName: null);
 
     [Fact]
     public void Mercenary_FightsEveryHundredSeconds()
@@ -336,7 +338,7 @@ public class MercenarySimulatorTests
 
         var run = MercenarySimulator.Run(
             Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, [Dummy], [], EquipmentBonus.Zero, null, [], Now,
-            new ScriptedRandom(0.0), proficiency: 1000, buffs: buffs);
+            new ScriptedRandom(0.0), proficiency: 1000, buffs: buffs, masterySkillName: null);
 
         Assert.Equal(1, run.LevelsGained);
         Assert.Equal(added, run.Proficiency);
@@ -353,7 +355,7 @@ public class MercenarySimulatorTests
 
         var run = MercenarySimulator.Run(
             Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(2, Now.AddSeconds(-100)), Full, [rich], [], EquipmentBonus.Zero, null, [],
-            Now, new ScriptedRandom(0.0), proficiency: 0, buffs: buffs);
+            Now, new ScriptedRandom(0.0), proficiency: 0, buffs: buffs, masterySkillName: null);
 
         Assert.Equal(2, run.Fights.Count);
         Assert.Equal([600L, 400L], run.LevelUps.Select(levelUp => levelUp.Proficiency));
@@ -369,7 +371,7 @@ public class MercenarySimulatorTests
 
         var run = MercenarySimulator.Run(
             Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, [Dummy], [], EquipmentBonus.Zero, null, [], Now,
-            new ScriptedRandom(0.0), proficiency: 0, lodgings: lodgings);
+            new ScriptedRandom(0.0), proficiency: 0, lodgings: lodgings, masterySkillName: null);
 
         Assert.Equal(440, Assert.Single(run.LevelUps).Proficiency);
     }

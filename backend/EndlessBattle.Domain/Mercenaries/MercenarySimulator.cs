@@ -57,10 +57,10 @@ public static class MercenarySimulator
         IReadOnlyList<ActiveMission> missions,
         DateTimeOffset now,
         IRandomSource random,
-        long proficiency = 0,
+        long proficiency,
+        string? masterySkillName,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null,
-        string? masterySkillName = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null)
     {
         // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
         buffs ??= [];

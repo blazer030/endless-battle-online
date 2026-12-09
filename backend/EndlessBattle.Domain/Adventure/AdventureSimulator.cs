@@ -30,14 +30,14 @@ public static class AdventureSimulator
         DateTimeOffset from,
         DateTimeOffset to,
         IRandomSource random,
+        long proficiency,
+        string? masterySkillName,
         EquipmentBonus? equipment = null,
         SupplyState? supply = null,
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null,
-        long proficiency = 0,
-        string? masterySkillName = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null)
     {
         missions ??= [];
         // 密藥與房型加成依每場的開打時刻判斷是否生效，不擲骰；都沒有時擲骰序列不變

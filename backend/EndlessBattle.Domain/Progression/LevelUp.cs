@@ -20,7 +20,7 @@ public static class LevelUp
 {
     // proficiency：現職目前的熟練度；jobExperienceMultiplier：升級當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱，沒有奧義時 null
     public static LevelUpResult Apply(
-        Character character, JobDefinition job, IRandomSource random, double atSeconds, long proficiency, double jobExperienceMultiplier, string? masterySkillName = null)
+        Character character, JobDefinition job, IRandomSource random, double atSeconds, long proficiency, double jobExperienceMultiplier, string? masterySkillName)
     {
         var events = new List<LevelUpEvent>();
         while (character.Experience > character.NextLevelExperience)

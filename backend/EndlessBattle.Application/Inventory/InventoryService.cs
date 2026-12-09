@@ -105,7 +105,9 @@ public sealed class InventoryService(
             var entry = FindInBag(state, inventoryId);
             var item = content.GetItem(entry.ItemId);
             var petCount = item.Consumable == ConsumableKind.PetEgg ? (await pets.ListAsync(character.Id, cancellationToken)).Count : 0;
-            var context = new UseContext(character, content.GetJob(character.JobId), petCount, content.AllItems, content.AllMonsters);
+            // 熟練度相關的值只有經驗膠囊用得到，結算後才讀（見下方）
+            var context = new UseContext(
+                character, content.GetJob(character.JobId), petCount, content.AllItems, content.AllMonsters, Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null);
             var reasons = ConsumableUse.CanUse(context, item);
             if (reasons.Count > 0)
             {

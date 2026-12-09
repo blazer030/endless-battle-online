@@ -48,7 +48,7 @@ public class MissionRewardsTests
         int petCount = 0,
         IRandomSource? random = null) =>
         MissionRewards.Apply(
-            character, Warrior, objective, bag ?? [], id => Items[id], _ => Wolf, learned ?? [], petCount, Now, random ?? new SeededRandom(1));
+            character, Warrior, objective, bag ?? [], id => Items[id], _ => Wolf, learned ?? [], petCount, Now, random ?? new SeededRandom(1), proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
 
     [Fact]
     public void Apply_GrantsLevelTimes190AndMoney()
@@ -179,7 +179,7 @@ public class MissionRewardsTests
 
         var outcome = MissionRewards.Apply(
             Hero with { Experience = 900 }, costed, Objective(level: 1, money: 0), [], id => Items[id], _ => Wolf, [], 0, Now, new SeededRandom(1),
-            proficiency: 1000, jobExperienceMultiplier: multiplier);
+            proficiency: 1000, jobExperienceMultiplier: multiplier, masterySkillName: null);
 
         Assert.Equal([added], outcome.LevelUps.Select(levelUp => levelUp.Proficiency));
     }
