@@ -97,23 +97,25 @@ describe("offlineSummary_HeadingAndLosses", () => {
   })
 })
 
-test("offlineSummary_NoLevelUp_HasNoLevelLine", () => {
-  expect(offlineSummary(offlineVo({ levelBefore: 9 }, {}, 9))?.level).toBeNull()
-})
+// 規格「Offline summary popup」：升級交給升級彈窗，結算不寫等級與熟練度
+test("offlineSummary_LevelUp_HasNoLevelLineOrProficiency", () => {
+  const vo = offlineVo({ levelBefore: 9 }, { experience: 18420, money: 300, proficiency: 1200 }, 12)
+  const summary = offlineSummary(vo)
 
-test("offlineSummary_LevelUp_ShowsTheLevels", () => {
-  expect(offlineSummary(offlineVo({ levelBefore: 9 }, {}, 12))?.level).toEqual({ from: 9, to: 12 })
+  expect(summary).not.toHaveProperty("level")
+  expect(
+    summary?.sections.find((section) => section.title === "獲得")?.rows.map((row) => row.label),
+  ).toEqual(["經驗", "金錢"])
 })
 
 const sectionOf = (vo: AdventureOfflineVo, title: string) =>
   offlineSummary(vo)?.sections.find((section) => section.title === title)
 
 test("offlineSummary_Gains_OmitZeroRows", () => {
-  const vo = offlineVo({}, { experience: 18420, money: 0, proficiency: 2568 })
+  const vo = offlineVo({}, { experience: 18420, money: 0 })
 
   expect(sectionOf(vo, "獲得")?.rows).toEqual([
     { label: "經驗", value: "+18,420", tone: "gain", muted: false },
-    { label: "熟練度", value: "+2,568", tone: "gain", muted: false },
   ])
 })
 
@@ -225,14 +227,12 @@ test("offlineSummary_TwelveMinutesAway_IsTheWholeResult", () => {
     losses: "0",
     timeouts: "0",
     escapes: "0",
-    level: null,
     sections: [
       {
         title: "獲得",
         rows: [
           { label: "經驗", value: "+70", tone: "gain", muted: false },
           { label: "金錢", value: "+35", tone: "gain", muted: false },
-          { label: "熟練度", value: "+10", tone: "gain", muted: false },
         ],
       },
       {

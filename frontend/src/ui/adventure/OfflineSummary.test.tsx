@@ -69,10 +69,9 @@ test("OfflineSummary_TwelveMinutesAway", async () => {
   expect(popup().getByText("逃跑")).toHaveTextContent("逃跑0")
   expect(rowOf("經驗")).toHaveTextContent("+70")
   expect(rowOf("金錢")).toHaveTextContent("+35")
-  expect(rowOf("熟練度")).toHaveTextContent("+10")
   expect(rowOf("鐵礦石")).toHaveTextContent("×1")
   expect(rowOf("毒蜂的針")).toHaveTextContent("×1")
-  for (const absent of ["花費", "任務", "捕捉", "傭兵", "Lv"])
+  for (const absent of ["花費", "任務", "捕捉", "傭兵", "Lv", "熟練度"])
     expect(dialog).not.toHaveTextContent(absent)
 })
 

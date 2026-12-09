@@ -27,8 +27,6 @@ export type OfflineSummary = {
   losses: string
   timeouts: string
   escapes: string
-  // 沒升級為 null
-  level: { from: number; to: number } | null
   // 沒有內容的段不列
   sections: OfflineSummarySection[]
 }
@@ -115,17 +113,12 @@ export const offlineSummary = (vo: AdventureOfflineVo): OfflineSummary | null =>
     losses: formatNumber(summary.losses - summary.escapes),
     timeouts: formatNumber(summary.timeouts),
     escapes: formatNumber(summary.escapes),
-    level:
-      vo.character.level > offline.levelBefore
-        ? { from: offline.levelBefore, to: vo.character.level }
-        : null,
     sections: [
       {
         title: "獲得",
         rows: gainRows([
           ["經驗", summary.experience],
           ["金錢", summary.money],
-          ["熟練度", summary.proficiency],
         ]),
       },
       { title: "花費", rows: costRows(summary) },

@@ -687,8 +687,6 @@
   --adventure-offline-gain: #2f6a4a;
   --adventure-offline-loss: #9a2416;
   --adventure-offline-muted: #8a7356;
-  --adventure-offline-level: #b07a00;
-  --adventure-offline-level-glow-rgb: 255 200 80;
   /* 移動後的提示膠囊 */
   --adventure-toast-rgb: 58 44 28;
   --adventure-toast-text: #fbf3e2;

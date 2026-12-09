@@ -34,11 +34,6 @@ export const OfflineSummaryPopup = ({ summary, onClose }: Props) => (
       </div>
     </div>
     <div className="offline-summary__body">
-      {summary.level !== null && (
-        <div className="offline-summary__level">
-          Lv <b>{summary.level.from}</b> → <b>{summary.level.to}</b>
-        </div>
-      )}
       {summary.sections.map((section) => (
         <div key={section.title} className="offline-summary__section">
           <h4>{section.title}</h4>

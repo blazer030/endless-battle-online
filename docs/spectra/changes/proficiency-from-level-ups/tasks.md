@@ -54,7 +54,7 @@
 
 - [x] 7.1 `src/api` 的轉換層讀新欄位（`adventureData`、`skillData`、`characterData`、`inventoryData`、任務的轉換），`src/game` 的型別拿掉技能點、`jobExperience`、`ProficiencyBook`，加上升級回報（四個回應的 `levelUp`，null 轉成沒有）。先改各 `*Data.test.ts` 的測試資料讓它失敗，再改轉換。
 - [x] 7.2 戰報文字（設計「戰報與結算的文字」「同一場戰鬥的升級合成一格，固定分行」；需求「Battle log reports proficiency with the level-up」）。先寫 `battleLog.test.ts`：勝場只有經驗與金錢、不提熟練度；再逐列寫規格例子「level-up entries」的六列——連續的 `levelUp` 事件合成一筆，回傳等級行（`升級！Lv 10`／`升級！Lv 3 → 15`）、成長的兩組項目（`HP`、`SP` 一組，四項能力一組，0 不列，千分位）、`熟練度 +N`（合計 0 時沒有）、熟練度等級行（跨級才有；練滿寫 `Max`、有奧義接 `，習得奧義「不屈」`、並標成練滿）；再寫 `兩場各自升級是兩筆`。合併與文字都放 `src/game/`，現有的 `describeGrowth` 改成回傳項目（它只有這一處用到）。[after: 5.5, 7.1]
-- [ ] 7.3 離線結算拿掉等級行與熟練度列（需求「Offline summary popup」）。先改 `offlineSummary.test.ts`：升三級的回應沒有 `Lv 9 → 12`、沒有熟練度列，「獲得」只有經驗與金錢。
+- [x] 7.3 離線結算拿掉等級行與熟練度列（需求「Offline summary popup」）。先改 `offlineSummary.test.ts`：升三級的回應沒有 `Lv 9 → 12`、沒有熟練度列，「獲得」只有經驗與金錢。
 - [x] 7.4 背包拿掉心得書（需求「Item details」）：`inventory.ts`、`bagText.ts` 移除 `ProficiencyBook` 與「技能點」文字，`itemUseResultLines` 不再有技能點那一行、膠囊那一行不再接「，升級了！」（需求「Item actions」「Opening a box shows a result popup」）；材料沒有效果列與「使用」。先改 `bagText.test.ts`、`inventory.test.ts`、`bag.test.ts` 對應的測試資料。
 - [ ] 7.5 技能頁的資料與文字，照設計稿 v138（design.md「Design Source」的表；需求「Skills page job switcher」「Skill cards」「Learning from the skills page」）：`characterScreen.ts` 拿掉技能點、職業清單顯示 `現職` 或 `已學 L 招`、花費列只有金錢、不足原因只有前置與金錢、學習請求不帶職業；切換列拿掉技能點與分隔線、空位不放東西。先寫 `characterScreen.test.ts` 與 `SkillsPage.test.tsx` 對應測試；樣式不寫測試，以 390×624 與 390×780 實機截圖對照 `.design-work/shots/cf2-skills*.png`。
 
