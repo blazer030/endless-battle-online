@@ -37,6 +37,12 @@ public sealed class SkillCaster
     // 被對手封鎖技能的剩餘回合（含目前回合）；期間不發動、不判斷條件
     private int silencedRounds;
 
+    // 這次出手發動的攻擊技能；出手結束時它作用在自己身上的效果失效
+    private EquippedSkill? attacking;
+
+    // 出手已經結束的攻擊技能：只剩作用在對手身上的效果照回合數持續
+    private readonly HashSet<EquippedSkill> attacksDone = new(ByReference);
+
     // money 是施放者身上的錢；null 表示不限（怪物），金錢消耗不扣
     public SkillCaster(CombatantState caster, IReadOnlyList<EquippedSkill> skills, CombatantState? opponent = null, long? money = null)
     {
@@ -81,6 +87,7 @@ public sealed class SkillCaster
                 remainingRounds.Remove(skill);
                 ages.Remove(skill);
                 missedEffects.Remove(skill);
+                attacksDone.Remove(skill);
                 expired = true;
             }
         }
@@ -89,6 +96,19 @@ public sealed class SkillCaster
         {
             Recompute();
         }
+    }
+
+    // 自己這一次出手結束：攻擊技能作用在自己身上的效果失效，作用在對手身上的照回合數持續
+    public void EndAttack()
+    {
+        if (attacking is null)
+        {
+            return;
+        }
+
+        attacksDone.Add(attacking);
+        attacking = null;
+        Recompute();
     }
 
     // 對手的封鎖技能：接下來 rounds 回合（含目前回合）這一方的技能都不發動
@@ -192,6 +212,12 @@ public sealed class SkillCaster
             opponent = opponent with { HealthPoints = opponent.HealthPoints - instant.OpponentDamage, ManaPoints = opponent.ManaPoints - instant.OpponentManaPointsLoss };
             remainingRounds[equipped] = LastingRounds(level);
             ages[equipped] = 0;
+            attacksDone.Remove(equipped);
+            if (role == SkillRole.Attack)
+            {
+                attacking = equipped;
+            }
+
             missedEffects[equipped] = RollEffectChances(level, random);
             var silenceRounds = RollSilence(level, random, opponent.Resistance);
             StartCooldown(equipped, level);
@@ -333,8 +359,10 @@ public sealed class SkillCaster
     {
         var age = ages.GetValueOrDefault(equipped);
         var missed = missedEffects.GetValueOrDefault(equipped);
+        var attackDone = attacksDone.Contains(equipped);
         return equipped.Skill.LevelAt(equipped.Level).Effects
-            .Where((effect, index) => equipped.Skill.IsAlwaysOn || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true));
+            .Where((effect, index) => equipped.Skill.IsAlwaysOn
+                || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect))));
     }
 
     private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped)

@@ -690,4 +690,35 @@ public class WogBattleSkillTests
         Assert.Empty(PlayerCastsIn(outcome, round: 1));
         Assert.Equal(["strike"], PlayerCastsIn(outcome, round: 2).Select(cast => cast.SkillId));
     }
+
+    // 規格 battle-turn-flow「The effect lasts one attack」：連打 2、冷卻 4 的攻擊技能 → 第 1 回合 2 下、第 2 回合 1 下。
+    // 連打故意寫成持續 3 回合（載入時會被擋）：作用在自己身上的效果不管回合數，出手結束就失效。擲骰全 0.99：怪物先攻、雙方都落空
+    [Fact]
+    public void Attack_skill_effects_last_one_attack()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000),
+            [Sure("strike", SkillRole.Attack, 1, new MultiHitEffect(SkillAttackKind.Physical, 2, Rounds: 3), cooldown: 4)], new ScriptedRandom(0.99));
+
+        int PlayerHitsIn(int round) => outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: var number } || number != round).Skip(1)
+            .TakeWhile(battleEvent => battleEvent is not RoundEvent).OfType<AttackEvent>().Count(attack => attack.Attacker == CombatSide.Player);
+        Assert.Equal((2, 1), (PlayerHitsIn(1), PlayerHitsIn(2)));
+    }
+
+    // 規格 battle-turn-flow「A cost on the caster does not carry to the opponent's attack」：先手用了「自己物理護甲 −50%」的攻擊技能，
+    // 同一回合怪物打過來照沒降的護甲算——和只降魔法護甲（怪物只有物理）的同一招比，怪物那一下的傷害相同。
+    // 擲骰全 0.0：發動、玩家先攻、雙方都命中
+    [Fact]
+    public void Attack_skill_cost_on_the_caster_does_not_reach_the_opponents_attack()
+    {
+        int MonsterDamage(SkillStat lowered)
+        {
+            var cost = new StatChangeEffect(SkillTarget.Caster, lowered, -50, null, null, Rounds: 1);
+            var outcome = WogBattle.Run(Player() with { PhysicalArmor = 400, MagicArmor = 400 }, Monster(hp: 100_000, at: 300),
+                [Sure("reckless", SkillRole.Attack, 1, cost, cooldown: 4)], new ScriptedRandom(0.0));
+            return AttacksBy(outcome, CombatSide.Monster)[0].Damage;
+        }
+
+        Assert.Equal(MonsterDamage(SkillStat.MagicArmor), MonsterDamage(SkillStat.PhysicalArmor));
+        Assert.True(MonsterDamage(SkillStat.MagicArmor) > 0);
+    }
 }

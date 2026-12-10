@@ -148,9 +148,14 @@ public static class WogBattle
             return EscapeRules.Succeeds(random, escaping.Agility, chasing.Agility, playerModifiers.EscapeBonus);
         }
 
-        // 回傳守方是否倒下
-        bool Strike(CombatSide attacker) =>
-            attacker == CombatSide.Player ? PlayerStrike() : MonsterStrike();
+        // 回傳守方是否倒下；出手結束後，攻擊技能作用在出手者自己身上的效果失效，之後對手的出手不再算進去
+        bool Strike(CombatSide attacker)
+        {
+            var fallen = attacker == CombatSide.Player ? PlayerStrike() : MonsterStrike();
+            (attacker == CombatSide.Player ? playerCaster : monsterCaster).EndAttack();
+            ApplyModifiers();
+            return fallen;
+        }
 
         // 玩家照職業打一份或兩份；連打時每一份各自的下數，第 n 下只打下數夠的那幾份，每下各自擲骰，擊倒就停。
         // 整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個

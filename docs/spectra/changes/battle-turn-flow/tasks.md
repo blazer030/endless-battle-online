@@ -21,7 +21,7 @@
 
 ## 5. 攻擊技能的效果會影響這一回合剩下的防守嗎
 
-- [ ] 5.1 先寫失敗測試 `Attack_skill_effects_last_one_attack`（連打 2、冷卻 4：第 1 回合 2 下、第 2 回合 1 下）與 `Attack_skill_cost_on_the_caster_does_not_reach_the_opponents_attack`（先手用了自己物理護甲 −50% 的攻擊技能，同回合怪物的傷害照沒降的護甲算）；實作：攻擊技能作用在自己身上的效果在那一次出手結束時失效，對手身上的效果照回合數持續。[after: 4.2]
+- [x] 5.1 先寫失敗測試 `Attack_skill_effects_last_one_attack`（連打 2、冷卻 4：第 1 回合 2 下、第 2 回合 1 下）與 `Attack_skill_cost_on_the_caster_does_not_reach_the_opponents_attack`（先手用了自己物理護甲 −50% 的攻擊技能，同回合怪物的傷害照沒降的護甲算）；實作：攻擊技能作用在自己身上的效果在那一次出手結束時失效，對手身上的效果照回合數持續。[after: 4.2]
 - [ ] 5.2 測試 `Support_effects_apply_to_an_attack_made_with_an_attack_skill`：生效中的輔助增益（物理傷害 +100%）加在攻擊技能的那一次出手上。[after: 5.1]
 
 ## 6. 攻擊技能的限制
