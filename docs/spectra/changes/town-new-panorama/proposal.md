@@ -25,6 +25,7 @@
 - `shop-screen`: 進出商店街的圓形展開圓心。
 - `forge-screen`: 鐵舖改從市集進出（圓心、返回鈕文字與回到的段落）。
 - `honour-screen`: 勳章所的圓形展開圓心。
+- `missions-screen`: 任務板的圓形展開圓心。
 
 ## Impact
 

@@ -13,7 +13,7 @@
 
 - [x] 3.1 [after: 2.1] 「Enter and leave the inn from the market」與「Entering and leaving the shop screen」：圓形展開的圓心改用名牌中心。先把 `src/game/inn.test.ts`（`innRevealOrigin`）與 `src/game/shop.test.ts`（`shopRevealOrigin`）的圓心例子改成規格的新數值（旅館 624：(93, 258)、780：(68, 318)；商店街 624：(174.4, 328.5)、700：(171.9, 366.2)、780：(169.2, 405.9)）讓它們失敗，再把這兩個函式改成從 `town.ts` 的名牌中心取。
 - [x] 3.2 [after: 2.2] 「Entering and leaving the forge screen」與「Back button while a ledger is open」：鐵舖從市集打開（圓心 624：(289.9, 378.0)、700：(301.5, 421.8)、780：(313.7, 467.8)），返回鈕文字「市集」、回到市集段，帳簿沒闔上時返回鈕照舊停用（設計的「鐵舖的返回鈕改成「市集」」）。先改 `src/game/forgeScreen.test.ts`（`forgeRevealOrigin`）的圓心例子，並把鐵舖畫面測試裡用「公會前」找返回鈕、斷言回到公會前的地方改成「市集」與市集段，讓它們失敗，再實作。
-- [ ] 3.3 [after: 2.1] 「Honour layout follows the stage height」的圓心改成 (390 − 292kp, 277kp + 19)（624：(149, 248)、683：(126, 269)、720：(112, 283)、780：(89, 305)），展示盒與陳列板的尺寸不變；任務板的圓心（`missionsRevealOrigin`）也改成從 `town.ts` 取名牌中心（390 − 311kp, 504kp + 19；規格文字不變）。先改 `src/game/honour.test.ts`（`honourRevealOrigin`）的例子表、`src/game/missions.test.ts` 裡圓心的期望值讓它們失敗，再實作。
+- [ ] 3.3 [after: 2.1] 「Honour layout follows the stage height」的圓心改成 (390 − 292kp, 277kp + 19)（624：(149, 248)、683：(126, 269)、720：(112, 283)、780：(89, 305)），展示盒與陳列板的尺寸不變；任務板的圓心（`missionsRevealOrigin`）也改成從 `town.ts` 取名牌中心（390 − 311kp, 504kp + 19；「Mission board layout follows the stage height」的圓心欄：624 (133, 435)、683 (109, 474)、720 (94, 499)、780 (69, 539)）。先改 `src/game/honour.test.ts`（`honourRevealOrigin`）的例子表、`src/game/missions.test.ts` 裡圓心的期望值讓它們失敗，再實作。
 
 ## 4. 收尾
 
