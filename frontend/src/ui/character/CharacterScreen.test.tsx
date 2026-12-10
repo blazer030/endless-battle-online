@@ -911,6 +911,33 @@ test("SkillsPage_MasteryCardIsLastWithoutUpgradeRow", async () => {
   expect(within(card).queryByRole("button", { name: /升級|學習/ })).toBeNull()
 })
 
+// 規格 battle-turn-flow「Skill level detail rows」：明細第一列是類型，列名「類型」
+test("SkillsPage_ShowsTheRoleRow", async () => {
+  const warrior = warriorJob()
+  const combo = learnableSkill({
+    id: "skill-21",
+    name: "連擊",
+    rows: [{ kind: "Role", text: "攻擊" }, ...rows("機率 40%", "SP 8", "物理連擊 2 次，1 回合")],
+    next: null,
+  })
+  await openSkills(
+    createCharacterApi({
+      getSkills: vi
+        .fn()
+        .mockResolvedValue(
+          overviewWith([
+            warriorJob({ skills: [combo, ...warrior.skills.slice(1)] }),
+            sorcererJob(),
+          ]),
+        ),
+    }),
+  )
+
+  fireEvent.click(within(skillsPanel()).getByRole("button", { name: /^連擊/ }))
+
+  expect(cardOf("連擊")).toHaveTextContent(/類型\s*攻擊/)
+})
+
 // 技能頁不出現「熟練度」
 test("SkillsPageNeverSaysProficiency", async () => {
   await openSkills()

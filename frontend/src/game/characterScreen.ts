@@ -158,6 +158,7 @@ export const jobSwitcher = (jobs: readonly SkillJob[], shownJobId: string): JobS
 }
 
 export const detailLabels: Record<SkillDetailKind, string> = {
+  Role: "類型",
   Trigger: "發動",
   Cost: "消耗",
   Effect: "效果",

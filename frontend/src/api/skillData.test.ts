@@ -177,6 +177,18 @@ const parseFailure = (convert: () => unknown): ParseError => {
   throw new Error("沒有丟出 ParseError")
 }
 
+// 規格 battle-turn-flow「Skill level detail rows」：明細列多了類型
+test("SkillOverviewConverter_AcceptsTheRoleRow", () => {
+  const roleRow = { kind: "Role", text: "攻擊" } as const
+  const [job] = overviewDto.jobs
+  const dto = {
+    ...overviewDto,
+    jobs: [{ ...job, skills: [{ ...job.skills[0], rows: [roleRow] }] }],
+  }
+
+  expect(SkillOverviewConverter.toVo(dto).jobs[0].skills[0].rows).toEqual([roleRow])
+})
+
 test("SkillOverviewConverter_ConvertsTheWholeResponse", () => {
   const overview = SkillOverviewConverter.toVo(overviewDto)
 

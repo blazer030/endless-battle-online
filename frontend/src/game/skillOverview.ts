@@ -52,7 +52,7 @@ export type Skill = {
 }
 
 // 角色頁技能卡的一列數值：發動、消耗、效果、冷卻（列名由畫面決定）
-export const skillDetailKinds = ["Trigger", "Cost", "Effect", "Cooldown"] as const
+export const skillDetailKinds = ["Role", "Trigger", "Cost", "Effect", "Cooldown"] as const
 export type SkillDetailKind = (typeof skillDetailKinds)[number]
 export type SkillDetailRow = { readonly kind: SkillDetailKind; readonly text: string }
 
