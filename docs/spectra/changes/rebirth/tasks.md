@@ -9,7 +9,7 @@
 
 ## 3. 轉生規則（Domain）
 
-- [ ] 3.1 「Retain percent follows level tiers」與「Rebirth requires level 100」的判定：最低等級 100、三級階梯放在 Domain 一處常數（設計的「保留比例與門檻是 Domain 常數」）。先寫失敗測試 `RebirthRulesTests.RetainPercent_ByLevel`（規格的等級表七列）與 `RebirthRulesTests.Available_FromLevel100`，再實作。
+- [x] 3.1 「Retain percent follows level tiers」與「Rebirth requires level 100」的判定：最低等級 100、三級階梯放在 Domain 一處常數（設計的「保留比例與門檻是 Domain 常數」）。先寫失敗測試 `RebirthRulesTests.RetainPercent_ByLevel`（規格的等級表七列）與 `RebirthRulesTests.Available_FromLevel100`，再實作。
 - [ ] 3.2 [after: 3.1, 1.2] 「Rebirth keeps a share of the round growth」：六項各自算出保留量（整數算、無條件進位）與轉生後的值，預覽與執行共用這一段。先寫失敗測試 `RebirthRulesTests.Retained_RoundsUp`（進位表七列）、`RebirthRulesTests.Preview_Level180Warrior`（六列例子）、`RebirthRulesTests.Preview_BelowLevel100_RetainsNothing`，再實作。
 - [ ] 3.3 [after: 3.2] 「Rebirth resets level and experience and refills HP and SP」與「Rebirth changes nothing else」：轉生後等級 1、經驗 0、下一級經驗同新角色、本輪成長歸零、次數 +1，其餘角色欄位不變；HP 補到新上限（含仍生效裝備的加成）、SP 補到新基礎上限（設計的「HP、SP 補滿到轉生後的上限」）；Domain 的轉生本身不碰結算時間與地點。先寫失敗測試 `RebirthTests.Apply_ResetsLevelAndExperience`、`RebirthTests.Apply_ClearsRoundGrowthAndCounts`、`RebirthTests.Apply_SecondRoundKeepsEarlierRetainedInFull`、`RebirthTests.Apply_PotionStatsKeptInFull`、`RebirthTests.Apply_RefillsHealthWithActiveEquipmentOnly`、`RebirthTests.Apply_LeavesJobMoneyAndPlace`、`RebirthTests.Apply_BelowLevel100_Throws`（原因 `LEVEL_TOO_LOW`），一次一條讓它轉綠。
 
