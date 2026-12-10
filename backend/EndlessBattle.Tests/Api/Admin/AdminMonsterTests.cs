@@ -101,19 +101,22 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
-    public async Task Monsters_RejectBodyMissingARequiredField()
+    public Task Monsters_RejectBodyMissingARequiredField() => AssertMissingFieldRejectedAsync("level");
+
+    // 拿掉怪物紀錄的一個欄位存檔：400、錯誤指出那個欄位、不產生草稿
+    private async Task AssertMissingFieldRejectedAsync(string field)
     {
         using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var monster = await GetMonsterAsync(client, "test-sprite");
-        monster.Remove("level");
+        monster.Remove(field);
 
         var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal("level", error.GetProperty("field").GetString());
+        Assert.Equal(field, error.GetProperty("field").GetString());
         Assert.False(Directory.Exists(directories.Draft));
     }
 
