@@ -117,6 +117,16 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/rebirth", CancellationToken)).StatusCode);
     }
 
+    // 規格「Unauthenticated requests are refused」：轉生本身也要登入
+    [Fact]
+    public async Task Rebirth_RequiresAuthorization()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RebirthAsync(client)).StatusCode);
+    }
+
     private static Task<HttpResponseMessage> RebirthAsync(HttpClient client) => client.PostAsync("/api/rebirth", null, CancellationToken);
 
     // 規格「The rebirth is stored」：重新讀存檔是 Lv 1、新的能力、本輪成長歸零、次數 +1
