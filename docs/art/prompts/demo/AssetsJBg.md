@@ -21,25 +21,6 @@ Use the image-generator subagent to generate ONE image and name the file exactly
 
 </details>
 
-## 城鎮全景（首頁＋市集＋公會前）（現用）
-
-- 素材：`/_blob/cbcc9c3b5b663f0bb9b4fea579506a1e`
-- 產圖：Gemini（agy image-generator），2026-10-25，比例 16:9，紀錄 g036
-- 對應方式：裁切比對 19.2（人工確認）
-- 參考圖：`jp_pano_1792899763993.jpg`
-
-```text
-Based on this image, remove all text and lettering completely. Every signboard and banner must be completely free of words, letters, and text (clean blank wooden surfaces or pictorial symbols only). Remove the cut-off building on the far left edge so the left side is a completely open stone plaza with the fountain and the stone town gate leading out to rolling green hills. Keep the same Japanese fantasy RPG watercolor and gouache painterly art style, gentle pastel tones, and soft morning lighting. Ensure no characters, no text, no typography, and no UI elements.
-```
-
-<details><summary>送出的需求</summary>
-
-```text
-Use the image-generator subagent to generate ONE image and name the file exactly 'jp-pano'. Image brief: A wide panoramic hand-painted Japanese fantasy RPG background, landscape aspect ratio about 2:1, soft watercolor and gouache texture, pale airy pastel palette, gentle morning light, no characters, no text, no UI. One continuous scene of a small medieval European-style town seen from street level. LEFT HALF: a quiet open stone plaza with a small fountain and an arched town gate opening onto green fields and distant hills. RIGHT HALF: a lively street lined with distinct shops side by side: a cozy two-story inn with a hanging bed-and-mug signboard, a general store with a striped awning and crates of goods, a blacksmith forge with an open front, anvil and chimney smoke, a stone guild hall with banners and a notice board. Lower part of the image is simple cobblestone ground with little detail. Reply with only the saved file path.
-```
-
-</details>
-
 ## 裝備間（背包頁）（現用）
 
 - 素材：`/_blob/2a4145eedb3c24a4c3210db280a8f652`
@@ -469,70 +450,6 @@ Battle stage background for a side-view 2D RPG: a temple of black obsidian with 
 ```text
 Battle stage background for a side-view 2D RPG: a demonic realm under a dark red sky, a few cross-shaped gravestones, a crimson temple ruin in the distance, scorched dark ground, kept soft and not too dark, horizon at about 45 percent height, eye-level view. Keep it simple: the ground is painted as broad soft washes with only a few short strokes near the bottom edge; only a few large simple background shapes, each with just a few soft dabs of texture, no detailed rendering; the far background as two soft color layers with very little shading; a wide open calm ground across the lower half where characters will stand, cute Japanese picture book (ehon) watercolor illustration, soft watercolor washes with gentle color bleeding and visible paper grain, light soft pencil outlines, rounded friendly shapes, bright airy light, fresh soft pastel colors that are not oversaturated, no people, no animals, no text
 ```
-
-## 城鎮全景・清晨／白天／黃昏／夜晚（現用）
-
-- 素材：`/_blob/b1b11a9cc368272acf36109f3972f896`
-- 產圖：Gemini（agy image-generator），2026-10-25，比例 16:9，紀錄 g037
-- 對應方式：縮圖 0.2
-- 參考圖：`jp_pano_1792899787950.jpg`
-
-```text
-On the wooden notice board frame on the far right, remove the text 'Guild Hall' so the wooden top header is completely blank wood with no lettering or text. Keep every other detail identical: the same hand-painted watercolor style, soft pastel palette, empty cobblestone plaza, fountain, arch gate opening to distant hills, inn, store with awning, blacksmith forge with anvil and smoke, guild hall with banners, and notice board. Absolutely no words, no letters, no characters, no text.
-```
-
-<details><summary>送出的需求</summary>
-
-```text
-Use the image-generator subagent to generate ONE image and name the file exactly 'jp-pano'. Image brief: A wide panoramic hand-painted Japanese fantasy RPG background, landscape aspect ratio about 2:1, soft watercolor and gouache texture, pale airy pastel palette, gentle morning light, no characters, no text, no UI. One continuous scene of a small medieval European-style town seen from street level. LEFT HALF: a quiet open stone plaza with a small fountain and an arched town gate opening onto green fields and distant hills. RIGHT HALF: a lively street lined with distinct shops side by side: a cozy two-story inn with a hanging bed-and-mug signboard, a general store with a striped awning and crates of goods, a blacksmith forge with an open front, anvil and chimney smoke, a stone guild hall with banners and a notice board. Lower part of the image is simple cobblestone ground with little detail. Reply with only the saved file path.
-```
-
-</details>
-
-## 城鎮全景・清晨／白天／黃昏／夜晚（現用）
-
-- 素材：`/_blob/75b36d0b0e5bac92b49c21a521db2fcd`
-- 產圖：Gemini（agy image-generator），2026-11-07，比例 16:9，紀錄 g228
-- 對應方式：縮圖 0.1
-- 參考圖：`ref-town.png`
-
-```text
-Redraw the exact scene from the reference image with identical composition, camera perspective, and layout. Every element must be preserved in the exact same placement: the round stone fountain in the cobblestone square, the ancient stone archway gate on the left opening onto the winding dirt path through rolling hills, pine trees and distant mountains, the row of charming medieval half-timbered houses, the market stall with striped awning, the blacksmith forge with anvil and stone chimney, and the large stone guild hall on the right with hanging heraldic shield banners and a wooden notice board in front. Maintain the clean hand-drawn ink linework and pastel watercolor illustration style. Change the time of day to a beautiful early evening sunset / dusk: the sky is filled with glowing warm orange, peach, and soft pink tones with gentle purple clouds; the distant mountains are in soft violet silhouettes; long soft shadows stretch across the cobblestone plaza; windows in the houses and the forge hearth glow with warm golden interior light. Clean, cozy, peaceful storybook fantasy atmosphere, no people, no text.
-```
-
-<details><summary>送出的需求</summary>
-
-```text
-Use the image-generator subagent to generate ONE image and name the file exactly 'town-dusk'. Pass this file to it as the reference image: .design-work/work/town/ref-town.png. Image brief: Redraw the reference with EXACTLY the same composition and layout — every building, the stone archway gate, the fountain, the market awning, the forge, the guild hall with banners and the notice board in the same position and size — and the same clean hand-drawn ink linework and fresh pastel watercolor style. Change only the time of day and lighting: early evening sunset, the sky glowing warm orange and soft pink with purple clouds, long soft shadows, the first windows and the forge furnace starting to glow warmly, mountains in soft violet silhouette. Keep it clean, tidy and pleasant, not gritty or realistic. No people, no text. Wide aspect ratio 16:9. Reply with only the saved file path.
-```
-
-</details>
-
-## 城鎮全景・清晨／白天／黃昏／夜晚（現用）
-
-- 素材：`/_blob/442212596f103b9aba2d93da431eb43f`
-- 產圖：Gemini（agy image-generator），2026-11-07，比例 16:9，紀錄 g229
-- 對應方式：縮圖 0.2
-- 參考圖：`ref-town.png`
-
-```text
-Maintain the exact composition, building architecture, perspective, and hand-drawn ink linework with soft watercolor storybook art style from the reference image ref-town.png. Redraw the exact same scene at night time:
-- Layout and elements are identical: on the left, the stone archway gate opening to the winding path, distant hills and mountains; in the lower left, the small round stone fountain; on the right side, the row of timber-framed medieval buildings including the inn with hanging sign, the general store with blue-and-white striped awning, the blacksmith forge with chimney and brick furnace, and on the far right the stone guild hall with heraldic banners and wooden notice board.
-- Night atmosphere: clear deep indigo and navy blue night sky sprinkled with gentle stars and a luminous glowing crescent or full moon casting soft pale blue moonlight across the town square and cobblestones.
-- Warm illumination: glowing golden light shining from all the building windows, an illuminated warm lantern hanging next to the inn sign, a cozy warm orange glow radiating from the blacksmith forge furnace with faint embers and soft smoke rising from the chimney.
-- The fountain pool glimmers with pale moonlight and blue water reflections.
-- Soft cool blue and violet shadows across the cobblestone plaza, contrasted by warm amber lantern and window light.
-- A peaceful, cozy, storybook nocturnal atmosphere, illuminated and clearly visible, not pitch dark or gloomy.
-- Clean ink line art, charming watercolor wash, no people, no text on signs.
-```
-
-<details><summary>送出的需求</summary>
-
-```text
-Use the image-generator subagent to generate ONE image and name the file exactly 'town-night'. Pass this file to it as the reference image: .design-work/work/town/ref-town.png. Image brief: Redraw the reference with EXACTLY the same composition and layout — every building, the stone archway gate, the fountain, the market awning, the forge, the guild hall with banners and the notice board in the same position and size — and the same clean hand-drawn ink linework and fresh pastel watercolor style. Change only the time of day and lighting: a calm night, deep blue sky with stars and a bright moon, soft blue moonlight on the cobblestones, warm golden light glowing from the windows, a lantern by the inn sign, the forge furnace glowing orange, the fountain water reflecting moonlight. Keep it bright enough to read clearly, a gentle storybook night rather than pitch dark. Keep it clean, tidy and pleasant, not gritty or realistic. No people, no text. Wide aspect ratio 16:9. Reply with only the saved file path.
-```
-
-</details>
 
 ## 標題城鎮遠景・清晨／白天／黃昏／夜晚（現用）
 
