@@ -50,6 +50,8 @@ const createApi = () =>
     getBuffs: vi.fn().mockResolvedValue([]),
     getInn: vi.fn().mockResolvedValue(InnVo.create({ rooms: [loft], lodging: null, restFee: 0 })),
     bookInn: vi.fn(),
+    getRebirth: vi.fn(),
+    rebirth: vi.fn(),
     updateSettings: vi.fn(),
     getMyCharacter: vi.fn(),
     advance: vi.fn(),

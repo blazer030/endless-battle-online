@@ -119,6 +119,8 @@ const createFakeApi = (
   getBuffs: vi.fn(),
   getInn: vi.fn(),
   bookInn: vi.fn(),
+  getRebirth: vi.fn(),
+  rebirth: vi.fn(),
 })
 
 // 畫面上的播放器整頁只有一個；每次 render 都新建會把時間線丟掉

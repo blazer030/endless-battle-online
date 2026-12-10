@@ -16,6 +16,7 @@ import {
 } from "../test/fixtures"
 import { ApiError, createApiClient } from "./client"
 import { InventoryConverter } from "./inventoryData"
+import { RebirthPreviewConverter, RebirthResultConverter } from "./rebirthData"
 import { asApiDto, toApiJson } from "../test/apiDto"
 
 const jsonResponse = (body: unknown, status = 200) =>
@@ -647,4 +648,57 @@ test("getShopGoods_ConvertsToInventoryItems", async () => {
       contentOrder: 218,
     }),
   ])
+})
+
+const rebirthPreviewBody = {
+  level: 62,
+  requiredLevel: 100,
+  available: false,
+  retainPercent: 0,
+  tiers: [{ level: 100, percent: 5 }],
+  abilities: [{ ability: "strength", current: 150, growth: 130, retained: 0, after: 20 }],
+}
+
+test("getRebirth_GetsThePreview", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(jsonResponse(rebirthPreviewBody))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  await expect(client.getRebirth()).resolves.toEqual(
+    RebirthPreviewConverter.toVo(rebirthPreviewBody),
+  )
+  expect(fetchMock).toHaveBeenCalledWith("/api/rebirth", expect.objectContaining({ method: "GET" }))
+})
+
+test("rebirth_PostsWithoutABody", async () => {
+  const body = {
+    character: asApiDto(makeCharacter({ level: 1 })),
+    retainPercent: 5,
+    retained: [{ ability: "strength", amount: 23 }],
+    offline: {
+      events: [],
+      summary: makeSummary(),
+      eventsCoverAll: true,
+      character: asApiDto(makeCharacter()),
+      mercenary: null,
+      areaPassExpiresAt: null,
+      waitSecondsLeft: 0,
+      waitEvent: null,
+      levelUp: null,
+      offline: {
+        awaySeconds: 0,
+        capped: false,
+        levelBefore: 180,
+        items: [],
+        discardedItems: 0,
+        missions: [],
+        captured: [],
+      },
+    },
+  }
+  const fetchMock = vi.fn().mockResolvedValue(jsonResponse(body))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  await expect(client.rebirth()).resolves.toEqual(RebirthResultConverter.toVo(body))
+  const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+  expect([path, init.method, init.body]).toEqual(["/api/rebirth", "POST", undefined])
 })

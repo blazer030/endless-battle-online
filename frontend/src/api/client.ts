@@ -4,6 +4,7 @@ import type { JobChoiceVo, SkillOverviewVo, SkillSlotCommand } from "../game/ski
 import type { WorldAreaVo } from "../game/world"
 import type { BuffVo } from "../game/buffs"
 import type { InnBookVo, InnVo } from "../game/inn"
+import type { RebirthPreviewVo, RebirthResultVo } from "../game/rebirth"
 import type { HonourShopVo } from "../game/honour"
 import type { MercenaryHireVo, MercenaryOverviewVo } from "../game/mercenaries"
 import type { PetFeedVo, PetsVo } from "../game/pets"
@@ -47,6 +48,7 @@ import {
   PetsConverter,
 } from "./companionData"
 import { BuffConverter, InnBookConverter, InnConverter } from "./lodgingData"
+import { RebirthPreviewConverter, RebirthResultConverter } from "./rebirthData"
 import { MissionBoardConverter, MissionCompletionConverter } from "./missionData"
 import { CreationOptionsConverter, JobConverter } from "./publicData"
 import { JobChoiceConverter, SkillOverviewConverter, SkillSlotsConverter } from "./skillData"
@@ -137,6 +139,9 @@ export type ApiClient = {
   getBuffs: () => Promise<BuffVo[]>
   getInn: () => Promise<InnVo>
   bookInn: (roomId: string) => Promise<InnBookVo>
+  // 預覽不結算；轉生會先結算冒險，回應帶那段離開期間
+  getRebirth: () => Promise<RebirthPreviewVo>
+  rebirth: () => Promise<RebirthResultVo>
 }
 
 const isStringArray = (value: unknown): value is string[] =>
@@ -367,6 +372,10 @@ export const createApiClient = (options: {
     getInn: async () => InnConverter.toVo(await requestJson<unknown>("/api/inn", "GET")),
     bookInn: async (roomId) =>
       InnBookConverter.toVo(await requestJson<unknown>("/api/inn/book", "POST", { roomId })),
+    getRebirth: async () =>
+      RebirthPreviewConverter.toVo(await requestJson<unknown>("/api/rebirth", "GET")),
+    rebirth: async () =>
+      RebirthResultConverter.toVo(await requestJson<unknown>("/api/rebirth", "POST")),
     updateSettings: (settings) =>
       requestCharacter(
         "/api/characters/me/settings",

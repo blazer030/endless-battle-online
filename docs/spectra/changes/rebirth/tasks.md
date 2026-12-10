@@ -22,7 +22,7 @@
 
 ## 5. 前端資料與模型
 
-- [ ] 5.1 [after: 4.4] 前端取得預覽與送出轉生：`src/api` 加轉換（DTO→VO，比照其他 `*Data.ts`），回應的角色寫回 `src/game` 的角色。先寫失敗測試 `rebirthData.test.ts`（預覽與結果各一條，欄位對應正確），再實作。
+- [x] 5.1 [after: 4.4] 前端取得預覽與送出轉生：`src/api` 加轉換（DTO→VO，比照其他 `*Data.ts`），回應的角色寫回 `src/game` 的角色。先寫失敗測試 `rebirthData.test.ts`（預覽與結果各一條，欄位對應正確），再實作。
 - [ ] 5.2 [after: 5.1] `src/game` 的轉生模型（純 TS）：「Retain percent scale」的標記位置與要強調的門檻（規格表五列）、「Ability rows show now and after rebirth」的六列文字（千分位）、「Below level 100 the oath shows progress to level 100」的進度、完成彈窗的六個「+量」。先寫失敗測試 `rebirth.test.ts`（每張表一條），再實作。
 - [ ] 5.3 [after: 5.2] 轉生後會新失效的裝備清單（設計的「確認彈窗每次都出，會失效的裝備由前端算」）：用預覽的轉生後四項能力當角色自己的能力，沿用 `src/game` 現有的裝備生效判定，照 武器、頭部、身體、手部、腳部、飾品 排；已經失效的不列。先寫失敗測試 `rebirth.test.ts` 的 `lists equipment that turns inactive after rebirth`、`skips equipment that is already inactive`，再實作。
 

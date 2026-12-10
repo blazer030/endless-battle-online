@@ -103,6 +103,8 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   getBuffs: vi.fn().mockResolvedValue([]),
   getInn: vi.fn().mockResolvedValue({ rooms: [], lodging: null }),
   bookInn: vi.fn(),
+  getRebirth: vi.fn(),
+  rebirth: vi.fn(),
   ...overrides,
 })
 
