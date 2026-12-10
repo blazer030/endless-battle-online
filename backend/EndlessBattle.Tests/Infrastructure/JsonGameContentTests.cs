@@ -165,7 +165,11 @@ public class JsonGameContentTests
             "apparent-death");
 
     // 複製正式內容、把檔案裡第一個 find 換成 replacement 後載入，回傳載入失敗的例外
-    private static GameContentException LoadShippedContentWith(string fileName, string find, string replacement)
+    private static GameContentException LoadShippedContentWith(string fileName, string find, string replacement) =>
+        WithShippedContent(fileName, find, replacement, directory => Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory)));
+
+    // 複製正式內容、把檔案裡第一個 find 換成 replacement，交給 use 處理複製出來的目錄
+    private static T WithShippedContent<T>(string fileName, string find, string replacement, Func<string, T> use)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
@@ -180,7 +184,7 @@ public class JsonGameContentTests
             var at = text.IndexOf(find, StringComparison.Ordinal);
             File.WriteAllText(path, at < 0 ? text : string.Concat(text.AsSpan(0, at), replacement, text.AsSpan(at + find.Length)));
 
-            return Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName));
+            return use(directory.FullName);
         }
         finally
         {
