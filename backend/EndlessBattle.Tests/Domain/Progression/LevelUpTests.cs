@@ -36,10 +36,45 @@ public class LevelUpTests
 
         var growth = new BaseStats(Strength: 5, Intelligence: 0, Agility: 6, Spirit: 0);
         Assert.Equal(
-            Novice with { Level = 2, Experience = 1, NextLevelExperience = 2184, Base = new BaseStats(17, 12, 18, 10) },
+            Novice with
+            {
+                Level = 2, Experience = 1, NextLevelExperience = 2184, Base = new BaseStats(17, 12, 18, 10),
+                RoundGrowth = new RoundGrowth(growth, 0, 0),
+            },
             result.Character);
         Assert.Equal([new LevelUpEvent(12.0, 2, growth, 0, 0, 0, "戰士", 0, 0, null)], result.Events);
         Assert.Equal(6, random.Consumed);
+    }
+
+    // 規格 rebirth「A level-up adds its growth」：本輪成長力量 10、HP 上限 200，升一級擲出力量 3、HP 上限 50 → 13、250
+    [Fact]
+    public void Apply_AddsRolledGrowthToRoundGrowth()
+    {
+        var none = new StatRange(0, 0);
+        var job = JobWith(new JobGrowth(new StatRange(3, 3), none, none, none, new StatRange(50, 50), none));
+        var character = Novice with
+        {
+            Experience = 1001,
+            RoundGrowth = new RoundGrowth(new BaseStats(10, 0, 0, 0), 200, 0),
+        };
+
+        var result = LevelUp.Apply(character, job, new ScriptedRandom(0.5), atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+
+        Assert.Equal(new RoundGrowth(new BaseStats(13, 0, 0, 0), 250, 0), result.Character.RoundGrowth);
+    }
+
+    // 規格 rebirth「Several levels in one request all count」：一次升兩級，力量擲出 2 與 3，能力與本輪成長都加 5
+    [Fact]
+    public void Apply_TwoLevelsAccumulateBoth()
+    {
+        var none = new StatRange(0, 0);
+        var job = JobWith(new JobGrowth(new StatRange(2, 3), none, none, none, none, none));
+        var random = new ScriptedRandom(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.99);
+
+        var result = LevelUp.Apply(Novice with { Experience = 3684 }, job, random, atSeconds: 1.0, proficiency: 0, jobExperienceMultiplier: 1, masterySkillName: null);
+
+        Assert.Equal(3, result.Character.Level);
+        Assert.Equal((Novice.Base.Strength + 5, 5), (result.Character.Base.Strength, result.Character.RoundGrowth.Stats.Strength));
     }
 
     // 規格「Job bonuses adjust stats, ratings and armor」：補正不改升級成長，存的仍是裸點
@@ -78,6 +113,7 @@ public class LevelUpTests
             {
                 Level = 3, Experience = 500, NextLevelExperience = 3294, Base = new BaseStats(16, 16, 16, 14),
                 BaseMaxHealthPoints = 354, BaseMaxManaPoints = 95,
+                RoundGrowth = new RoundGrowth(new BaseStats(4, 4, 4, 4), 4, 4),
             },
             result.Character);
         Assert.Equal(

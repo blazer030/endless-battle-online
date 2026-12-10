@@ -15,7 +15,7 @@ public sealed record LevelUpResult(Character Character, IReadOnlyList<LevelUpEve
 
 // 每一級給現職熟練度：400 乘倍率、逐級封頂在五級門檻合計（規格 job-proficiency-levels）
 // WOG lv_up：experience 嚴格大於 nextLevelExperience 才升級；成長取當時職業的範圍；不回滿 HP／SP；沒有等級上限
-// 能力各擲一次之後，基礎 HP、SP 上限再各擲一次
+// 能力各擲一次之後，基礎 HP、SP 上限再各擲一次；擲出的成長同時加進本輪成長（規格 rebirth）
 public static class LevelUp
 {
     // proficiency：現職目前的熟練度；jobExperienceMultiplier：升級當下的 JobExperience 倍率；masterySkillName：職業奧義的名稱，沒有奧義時 null
@@ -37,6 +37,10 @@ public static class LevelUp
                 Base = Add(character.Base, growth),
                 BaseMaxHealthPoints = character.BaseMaxHealthPoints + healthGrowth,
                 BaseMaxManaPoints = character.BaseMaxManaPoints + manaGrowth,
+                RoundGrowth = new RoundGrowth(
+                    Add(character.RoundGrowth.Stats, growth),
+                    character.RoundGrowth.MaxHealthPoints + healthGrowth,
+                    character.RoundGrowth.MaxManaPoints + manaGrowth),
             };
             var gained = ProficiencyLevel.Gain(proficiency, Buffs.Scale(ProficiencyRules.PerLevelUp, jobExperienceMultiplier), job.ProficiencyLevelCosts);
             var step = ProficiencyStep.Of(job, proficiency, gained, masterySkillName);

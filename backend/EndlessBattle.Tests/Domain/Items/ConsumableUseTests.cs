@@ -239,6 +239,19 @@ public class ConsumableUseTests
         Assert.Equal(character.Base, outcome.Character.Base);
     }
 
+    // 規格 rebirth「A stat potion does not count」：力量 60、本輪成長力量 40，喝 +5 力量 → 65，本輪成長仍是 40
+    [Fact]
+    public void StatPotion_LeavesRoundGrowth()
+    {
+        var potion = TestItems.Consumable("strength-potion", ConsumableKind.StatPotion) with { Bonus = StatBonus.Zero with { Strength = 5 } };
+        var growth = new RoundGrowth(new BaseStats(40, 0, 0, 0), 0, 0);
+        var character = Hero with { Base = Hero.Base with { Strength = 60 }, RoundGrowth = growth };
+
+        var outcome = ConsumableUse.Apply(Context(character), potion, Now, new ScriptedRandom(0.0));
+
+        Assert.Equal((65, growth), (outcome.Character.Base.Strength, outcome.Character.RoundGrowth));
+    }
+
     // 會改變角色或戰鬥倍率的道具（膠囊、能力藥水、密藥）先結算再套用；其他不影響未結算的戰鬥
     [Theory]
     [InlineData(ConsumableKind.ExperienceCapsule, true)]

@@ -5,7 +5,7 @@
 
 ## 2. 升級累加本輪成長
 
-- [ ] 2.1 [after: 1.2] 「Level-ups accumulate the round growth」：每升一級把擲出的四項成長與 HP／SP 上限成長同時加進本輪成長，一次升多級都算；喝能力藥水不動本輪成長。先寫失敗測試 `LevelUpTests.Apply_AddsRolledGrowthToRoundGrowth`、`LevelUpTests.Apply_TwoLevelsAccumulateBoth`，再改 `LevelUp.Apply`；另寫 `ConsumableUseTests.StatPotion_LeavesRoundGrowth`（預期直接通過，確認藥水那條路沒被動到）。
+- [x] 2.1 [after: 1.2] 「Level-ups accumulate the round growth」：每升一級把擲出的四項成長與 HP／SP 上限成長同時加進本輪成長，一次升多級都算；喝能力藥水不動本輪成長。先寫失敗測試 `LevelUpTests.Apply_AddsRolledGrowthToRoundGrowth`、`LevelUpTests.Apply_TwoLevelsAccumulateBoth`，再改 `LevelUp.Apply`；另寫 `ConsumableUseTests.StatPotion_LeavesRoundGrowth`（預期直接通過，確認藥水那條路沒被動到）。
 
 ## 3. 轉生規則（Domain）
 
