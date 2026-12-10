@@ -2,112 +2,134 @@
 
 ## Purpose
 
-The forge screen is the redesigned forge opened from the town's guild square: the smith stands behind a counter with three ledgers (refine, socket, synthesis), and each ledger opens into a full page where the player picks equipment, a recipe or a refine stone and works on it in a card. Every roll ends in a result popup that can repeat the same action.
+The forge screen is the redesigned forge opened from the town's market: the smith stands behind a counter with three ledgers (refine, socket, synthesis), and each ledger opens into a full page where the player picks equipment, a recipe or a refine stone and works on it in a card. Every roll ends in a result popup that can repeat the same action.
 
 ## Requirements
 
 ### Requirement: Entering and leaving the forge screen
 
-Clicking "鐵舖" in the town's guild square SHALL open the forge screen with a circular reveal centred on the stage point (1209k − p, 452k + 19), where k is the stage height / 844 and p = min(1295k − 195, 1512k − 390). The back button "公會前" SHALL close it with the reverse reveal toward the same point and SHALL show the town at the guild square segment with the latest character the forge screen holds. The forge screen SHALL make no adventure requests.
+Clicking "鐵舖" in the town's market SHALL open the forge screen with a circular reveal centred on the stage point (195 + 115kp, 435kp + 19), where kp is the stage height / 756. The back button "市集" SHALL close it with the reverse reveal toward the same point and SHALL show the town at the market segment with the latest character the forge screen holds. The forge screen SHALL make no adventure requests.
 
 #### Scenario: Reveal origin follows the stage height
 
 - **WHEN** the forge is opened
-- **THEN** the reveal is centred on the guild square's forge sign
+- **THEN** the reveal is centred on the market's forge sign
 
 ##### Example: Origins
 
 | Stage height | Origin |
 | --- | --- |
-| 624 | (166.0, 353.2) |
-| 700 | (138.7, 393.9) |
-| 780 | (115.5, 436.7) |
+| 624 | (289.9, 378.0) |
+| 700 | (301.5, 421.8) |
+| 780 | (313.7, 467.8) |
 
-#### Scenario: Back returns to the guild square with the latest money
+#### Scenario: Back returns to the market with the latest money
 
-- **WHEN** the player synthesizes an item and clicks "公會前"
-- **THEN** the town is shown at the guild square segment with the money after the synthesis
+- **WHEN** the player synthesizes an item and clicks "市集"
+- **THEN** the town is shown at the market segment with the money after the synthesis
 
 
 <!-- @trace
-source: forge-screen
-updated: 2026-12-04
+source: town-new-panorama
+updated: 2026-12-10
 code:
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/bagWidgets.tsx
-  - docs/art/README.md
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/game/forgeRecipes.ts
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/game/forgeCards.ts
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/ui/ForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/api/forgeData.ts
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/api/client.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/refreshSignals.ts
-  - frontend/src/assets/forge/workshop.webp
-  - frontend/src/game/forgeScreen.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/ui/ForgeScreen.tsx
-  - frontend/src/ui/ForgePage.css
-  - frontend/src/ui/forge/LedgerPage.tsx
   - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/render/forgeLedgerBook.ts
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/game/forge.ts
-  - frontend/src/ui/bag/categoryIcons.ts
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/game/missions.ts
+  - docs/art/prompts/demo/AssetsJArt.md
+  - frontend/src/assets/town/panorama-dusk.webp
+  - frontend/src/game/town.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/db/dml/V000000034__fill_character_rebirth_growth.sql
+  - frontend/src/assets/companions/barton.webp
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/assets/temple/quill.webp
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/town/panorama-dawn.webp
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/shop/keeper-5.webp
+  - frontend/src/assets/shop/keeper-1.webp
+  - frontend/src/assets/title/clerk.webp
+  - backend/EndlessBattle.Api/Program.cs
+  - frontend/src/assets/shop/keeper-4.webp
+  - frontend/src/game/stageLayout.ts
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthTests.cs
   - frontend/src/api/schema.ts
+  - frontend/src/game/equipmentActivity.ts
+  - docs/art/prompts/demo/AssetsJBg.md
+  - frontend/src/game/inn.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
   - frontend/src/assets/forge/smith.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/game/forgeResults.ts
+  - frontend/src/assets/town/panorama-day.webp
+  - frontend/src/game/shop.ts
+  - backend/EndlessBattle.Tests/Api/RebirthEndpointsTests.cs
+  - frontend/src/api/rebirthData.ts
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/assets/shop/keeper-3.webp
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/src/assets/shop/keeper-7.webp
+  - docs/art/README.md
+  - frontend/src/assets/inn/innkeeper.webp
+  - frontend/src/assets/temple/priest.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/api/client.ts
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - frontend/src/ui/honour/HonourScreen.css
+  - backend/db/ddl/V000000033__add_character_rebirth_growth.sql
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/assets/temple/stamp.webp
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthRulesTests.cs
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/town/TownScreen.css
+  - frontend/src/assets/shop/keeper-2.webp
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/ui/temple/TempleScreen.css
+  - backend/EndlessBattle.Domain/Progression/Rebirth.cs
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/assets/town/panorama-night.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/game/rebirth.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/assets/companions/mira.webp
+  - backend/EndlessBattle.Domain/Characters/RoundGrowth.cs
+  - backend/EndlessBattle.Domain/Progression/RebirthRules.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/assets/shop/keeper-6.webp
 tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/forge.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/refreshSignals.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/api/forgeData.test.ts
+  - frontend/src/game/missions.test.ts
+  - frontend/src/game/rebirth.test.ts
   - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/ForgeScreen.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shop.test.ts
+  - frontend/src/game/town.test.ts
 -->
 
 ---
@@ -1814,78 +1836,112 @@ tests:
 ---
 ### Requirement: Back button while a ledger is open
 
-While a ledger is not closed (opening, open or closing), the "公會前" back button SHALL be disabled and drawn at 0.45 opacity; once the ledger is closed it SHALL be enabled again and return to the guild square.
+While a ledger is not closed (opening, open or closing), the "市集" back button SHALL be disabled and drawn at 0.45 opacity; once the ledger is closed it SHALL be enabled again and return to the market.
 
 #### Scenario: Back is disabled while a ledger is open
 
 - **WHEN** the player opens the refine ledger
-- **THEN** the "公會前" button is disabled, and after the ledger is closed pressing it returns to the guild square
+- **THEN** the "市集" button is disabled, and after the ledger is closed pressing it returns to the market
 
 <!-- @trace
-source: screen-consistency
-updated: 2026-12-04
+source: town-new-panorama
+updated: 2026-12-10
 code:
-  - frontend/src/ui/companions/useKeeperPage.ts
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/ui/companions/PenButton.tsx
-  - frontend/src/ui/companions/StablePage.tsx
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/game/missions.ts
+  - docs/art/prompts/demo/AssetsJArt.md
+  - frontend/src/assets/town/panorama-dusk.webp
+  - frontend/src/game/town.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/db/dml/V000000034__fill_character_rebirth_growth.sql
+  - frontend/src/assets/companions/barton.webp
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/assets/temple/quill.webp
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/town/panorama-dawn.webp
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/shop/keeper-5.webp
+  - frontend/src/assets/shop/keeper-1.webp
+  - frontend/src/assets/title/clerk.webp
+  - backend/EndlessBattle.Api/Program.cs
+  - frontend/src/assets/shop/keeper-4.webp
+  - frontend/src/game/stageLayout.ts
   - frontend/src/ui/create/CreateScreen.css
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/missions/MissionsScreen.css
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/honour/HonourScreen.css
-  - frontend/src/ui/companions/CompanionsScreen.css
-  - frontend/src/ui/feedback/Popup.css
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/feedback/LoadingStatus.tsx
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/inn/InnScreen.css
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/ui/feedback/LoadingStatus.css
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/feedback/reloadCharacter.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/companions/CompanionsScreen.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/ui/companions/RenameField.tsx
   - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/inn/InnScreen.tsx
-  - frontend/src/game/companions.ts
-  - frontend/src/ui/feedback/HiddenAlert.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/forgeResults.ts
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/equipmentActivity.ts
+  - docs/art/prompts/demo/AssetsJBg.md
   - frontend/src/game/inn.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/ui/missions/MissionBoard.tsx
-  - frontend/src/game/errorText.ts
-  - frontend/src/ui/feedback/useActionFeedback.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/assets/town/panorama-day.webp
+  - frontend/src/game/shop.ts
+  - backend/EndlessBattle.Tests/Api/RebirthEndpointsTests.cs
+  - frontend/src/api/rebirthData.ts
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/assets/shop/keeper-3.webp
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/src/assets/shop/keeper-7.webp
+  - docs/art/README.md
+  - frontend/src/assets/inn/innkeeper.webp
+  - frontend/src/assets/temple/priest.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/api/client.ts
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - frontend/src/ui/honour/HonourScreen.css
+  - backend/db/ddl/V000000033__add_character_rebirth_growth.sql
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/assets/temple/stamp.webp
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthRulesTests.cs
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/town/TownScreen.css
+  - frontend/src/assets/shop/keeper-2.webp
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/ui/temple/TempleScreen.css
+  - backend/EndlessBattle.Domain/Progression/Rebirth.cs
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/assets/town/panorama-night.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/game/rebirth.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/assets/companions/mira.webp
+  - backend/EndlessBattle.Domain/Characters/RoundGrowth.cs
+  - backend/EndlessBattle.Domain/Progression/RebirthRules.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/assets/shop/keeper-6.webp
 tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/companions/KeeperSay.test.tsx
-  - frontend/src/game/companions.test.ts
+  - frontend/src/game/missions.test.ts
+  - frontend/src/game/rebirth.test.ts
   - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/test/fixtures.ts
   - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/ui/companions/RenameField.test.tsx
-  - frontend/src/ui/companions/StablePage.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/inventory.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shop.test.ts
+  - frontend/src/game/town.test.ts
 -->

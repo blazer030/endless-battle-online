@@ -87,7 +87,7 @@ tests:
 ---
 ### Requirement: Honour layout follows the stage height
 
-With stage height H and k = H / 844, the reveal centre SHALL be (max(390 − 139k, 195 + 78k), 256k + 19); the medal case SHALL be 330 + (H − 624) × 0.282 wide, 0.47 of its width tall, centred, and 20 + (H − 624) × 0.051 above the stage bottom; the rack SHALL start 50 from the top and its height SHALL be the case's top edge minus 112. Values SHALL be rounded to whole pixels. The rack list and the parchment's upper part SHALL scroll inside their areas, and the page SHALL NOT scroll.
+With stage height H and kp = H / 756, the reveal centre SHALL be (390 − 292kp, 277kp + 19); the medal case SHALL be 330 + (H − 624) × 0.282 wide, 0.47 of its width tall, centred, and 20 + (H − 624) × 0.051 above the stage bottom; the rack SHALL start 50 from the top and its height SHALL be the case's top edge minus 112. Values SHALL be rounded to whole pixels. The rack list and the parchment's upper part SHALL scroll inside their areas, and the page SHALL NOT scroll.
 
 #### Scenario: Layout at the two ends
 
@@ -98,73 +98,113 @@ With stage height H and k = H / 844, the reveal centre SHALL be (max(390 − 139
 
 | H | Reveal centre | Case | Case bottom gap | Case top | Rack height |
 | --- | --- | --- | --- | --- | --- |
-| 624 | (287, 208) | 330 × 155 | 20 | 449 | 337 |
-| 683 | (278, 226) | 347 × 163 | 23 | 497 | 385 |
-| 720 | (271, 237) | 357 × 168 | 25 | 527 | 415 |
-| 780 | (267, 256) | 374 × 176 | 28 | 576 | 464 |
+| 624 | (149, 248) | 330 × 155 | 20 | 449 | 337 |
+| 683 | (126, 269) | 347 × 163 | 23 | 497 | 385 |
+| 720 | (112, 283) | 357 × 168 | 25 | 527 | 415 |
+| 780 | (89, 305) | 374 × 176 | 28 | 576 | 464 |
 
 
 <!-- @trace
-source: honour-screen
-updated: 2026-11-14
+source: town-new-panorama
+updated: 2026-12-10
 code:
-  - frontend/src/assets/honour/felt.webp
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/assets/placeholders/items/head.svg
-  - frontend/src/assets/placeholders/items/medal.svg
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - frontend/src/assets/placeholders/items/weapon.svg
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/honour/rack-frame.webp
-  - docs/art/README.md
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/assets/placeholders/items/hand.svg
-  - frontend/src/ui/honour/HonourScreen.css
-  - docs/art/prompts/demo/generations.jsonl
-  - frontend/src/ui/honour/RewardPicture.tsx
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - frontend/src/assets/placeholders/items/key.svg
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/api/companionData.ts
-  - frontend/src/assets/placeholders/items/foot.svg
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/assets/placeholders/items/consumable.svg
-  - frontend/src/ui/honour/HonourRack.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/assets/placeholders/items/stone.svg
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/game/missions.ts
+  - docs/art/prompts/demo/AssetsJArt.md
+  - frontend/src/assets/town/panorama-dusk.webp
+  - frontend/src/game/town.ts
   - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/placeholders/items/refine-stone.svg
-  - frontend/src/assets/placeholders/items/accessory.svg
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - docs/art/prompts/demo/AssetsJItem.md
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/assets/placeholders/items/body.svg
+  - backend/db/dml/V000000034__fill_character_rebirth_growth.sql
+  - frontend/src/assets/companions/barton.webp
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/assets/temple/quill.webp
   - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/placeholders/items/material.svg
+  - frontend/src/assets/town/panorama-dawn.webp
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/shop/keeper-5.webp
+  - frontend/src/assets/shop/keeper-1.webp
+  - frontend/src/assets/title/clerk.webp
+  - backend/EndlessBattle.Api/Program.cs
+  - frontend/src/assets/shop/keeper-4.webp
+  - frontend/src/game/stageLayout.ts
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/equipmentActivity.ts
+  - docs/art/prompts/demo/AssetsJBg.md
+  - frontend/src/game/inn.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/assets/town/panorama-day.webp
+  - frontend/src/game/shop.ts
+  - backend/EndlessBattle.Tests/Api/RebirthEndpointsTests.cs
+  - frontend/src/api/rebirthData.ts
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/assets/shop/keeper-3.webp
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/src/assets/shop/keeper-7.webp
+  - docs/art/README.md
+  - frontend/src/assets/inn/innkeeper.webp
+  - frontend/src/assets/temple/priest.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/api/client.ts
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - frontend/src/ui/honour/HonourScreen.css
+  - backend/db/ddl/V000000033__add_character_rebirth_growth.sql
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/assets/temple/stamp.webp
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthRulesTests.cs
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/town/TownScreen.css
+  - frontend/src/assets/shop/keeper-2.webp
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/ui/temple/TempleScreen.css
+  - backend/EndlessBattle.Domain/Progression/Rebirth.cs
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/assets/town/panorama-night.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/game/rebirth.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/assets/companions/mira.webp
+  - backend/EndlessBattle.Domain/Characters/RoundGrowth.cs
+  - backend/EndlessBattle.Domain/Progression/RebirthRules.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/assets/shop/keeper-6.webp
 tests:
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/test/honourContent.ts
-  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/rebirthData.test.ts
   - frontend/src/test/fixtures.ts
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shop.test.ts
+  - frontend/src/game/town.test.ts
 -->
 
 ---

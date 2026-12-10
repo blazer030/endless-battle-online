@@ -23,7 +23,7 @@ The client SHALL show the town at its gate segment whenever a signed-in player's
 ---
 ### Requirement: Town panorama segments
 
-The town SHALL consist of three segments in order: the gate (segment 0), the market (segment 1) and the guild square (segment 2). The panorama SHALL be scaled by k = stage height / 844 and SHALL be shifted left by 0 at the gate, by 875k − 195 at the market, and by min(1295k − 195, 1512k − 390) at the guild square, rounded to whole stage pixels. Changing segment SHALL animate the shift over 750 ms. Each segment's signs SHALL be visible and clickable only while that segment is shown.
+The town SHALL consist of three segments in order: the gate (segment 0), the market (segment 1) and the guild square (segment 2). The panorama image is 1344 × 756; it SHALL be scaled by kp = stage height / 756 so that it fills the stage height, and SHALL be shifted left by 0 at the gate, by 735kp − 195 at the market, and by 1344kp − 390 at the guild square (the panorama's right edge), rounded to whole stage pixels. The portrait and the compass SHALL keep using k = stage height / 844. The market SHALL hold the signs 旅館, 商店街 and 鐵舖; the guild square SHALL hold the signs 勳章所 and 任務板. Each facility sign SHALL be placed by its pin, the middle of the sign's top edge, at panorama point (x, y): the pin's stage position is (x × kp − the segment's shift, y × kp), and the sign itself SHALL NOT be scaled taken before rounding (only the panorama's own shift is rounded). The pins SHALL be 旅館 (612, 290), 商店街 (710, 375), 鐵舖 (850, 435), 勳章所 (1052, 277) and 任務板 (1033, 504). The segment signs SHALL sit at these tops: "‹ 城門口" 470kp and "公會前 ›" 560kp on the market, "‹ 市集" 620kp on the guild square; the gate's "市集 ›" sign SHALL stay at top 372. Changing segment SHALL animate the shift over 750 ms. Each segment's signs SHALL be visible and clickable only while that segment is shown.
 
 #### Scenario: Shift amounts follow the stage height
 
@@ -34,13 +34,137 @@ The town SHALL consist of three segments in order: the gate (segment 0), the mar
 
 | Stage height | Market offset | Guild square offset |
 | --- | --- | --- |
-| 624 | 452 | 728 |
-| 780 | 614 | 1002 |
+| 624 | 412 | 719 |
+| 780 | 563 | 997 |
 
 #### Scenario: Other segments' signs are inactive
 
 - **WHEN** the market segment is shown
 - **THEN** the gate's facility signs and the guild square's signs are hidden and do not respond to clicks
+
+#### Scenario: Facility signs follow their pins
+
+- **WHEN** the market or the guild square is shown
+- **THEN** each facility sign's left edge is its pin's stage x minus half the sign's width and its top edge is the pin's stage y
+
+##### Example: sign positions
+
+| Sign | Width | Left, top at 624 | Left, top at 780 |
+| --- | --- | --- | --- |
+| 旅館 | 104 | 41, 239 | 16, 299 |
+| 商店街 | 123 | 113, 310 | 108, 387 |
+| 鐵舖 | 138 | 221, 359 | 245, 449 |
+| 勳章所 | 86 | 106, 229 | 46, 286 |
+| 任務板 | 86 | 90, 416 | 26, 520 |
+
+#### Scenario: The forge sign belongs to the market
+
+- **WHEN** the guild square is shown
+- **THEN** the 鐵舖 sign is hidden and does not respond to clicks, and the 勳章所 and 任務板 signs are shown
+
+
+<!-- @trace
+source: town-new-panorama
+updated: 2026-12-10
+code:
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/game/missions.ts
+  - docs/art/prompts/demo/AssetsJArt.md
+  - frontend/src/assets/town/panorama-dusk.webp
+  - frontend/src/game/town.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/db/dml/V000000034__fill_character_rebirth_growth.sql
+  - frontend/src/assets/companions/barton.webp
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/assets/temple/quill.webp
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/town/panorama-dawn.webp
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/shop/keeper-5.webp
+  - frontend/src/assets/shop/keeper-1.webp
+  - frontend/src/assets/title/clerk.webp
+  - backend/EndlessBattle.Api/Program.cs
+  - frontend/src/assets/shop/keeper-4.webp
+  - frontend/src/game/stageLayout.ts
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/equipmentActivity.ts
+  - docs/art/prompts/demo/AssetsJBg.md
+  - frontend/src/game/inn.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/assets/town/panorama-day.webp
+  - frontend/src/game/shop.ts
+  - backend/EndlessBattle.Tests/Api/RebirthEndpointsTests.cs
+  - frontend/src/api/rebirthData.ts
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/assets/shop/keeper-3.webp
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/src/assets/shop/keeper-7.webp
+  - docs/art/README.md
+  - frontend/src/assets/inn/innkeeper.webp
+  - frontend/src/assets/temple/priest.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/api/client.ts
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - frontend/src/ui/honour/HonourScreen.css
+  - backend/db/ddl/V000000033__add_character_rebirth_growth.sql
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/assets/temple/stamp.webp
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthRulesTests.cs
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/town/TownScreen.css
+  - frontend/src/assets/shop/keeper-2.webp
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/ui/temple/TempleScreen.css
+  - backend/EndlessBattle.Domain/Progression/Rebirth.cs
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/assets/town/panorama-night.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/game/rebirth.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/assets/companions/mira.webp
+  - backend/EndlessBattle.Domain/Characters/RoundGrowth.cs
+  - backend/EndlessBattle.Domain/Progression/RebirthRules.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/assets/shop/keeper-6.webp
+tests:
+  - frontend/src/game/missions.test.ts
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shop.test.ts
+  - frontend/src/game/town.test.ts
+-->
 
 ---
 ### Requirement: Change segment by sign or swipe

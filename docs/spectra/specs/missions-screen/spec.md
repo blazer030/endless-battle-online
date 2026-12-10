@@ -316,13 +316,116 @@ code:
 ---
 ### Requirement: Mission board layout follows the stage height
 
-For stage height H (624 to 780) and k = H / 844, the screen SHALL lay out as follows, rounded to whole pixels: hand slip height hh = 128 + (H − 624) × 0.256; hand bottom margin 8 + (H − 624) × 0.051; hand top = H − margin − hh; board top 46 and board height = hand top − 94; board slip row height min(112, (board height − 140) / 3); reveal centre x = max(195 + 104k, 390 − 113k), y = 540k + 19.
+For stage height H (624 to 780), the screen SHALL lay out as follows, rounded to whole pixels: hand slip height hh = 128 + (H − 624) × 0.256; hand bottom margin 8 + (H − 624) × 0.051; hand top = H − margin − hh; board top 46 and board height = hand top − 94; board slip row height min(112, (board height − 140) / 3). The reveal centre SHALL be the centre of the mission board sign on the guild square: with kp = H / 756, x = 390 − 311kp, y = 504kp + 19.
 
 #### Scenario: Layout at the extremes
 
 | H | Board height | Row height | Hand top | Hand height | Hand margin | Reveal centre |
 | --- | --- | --- | --- | --- | --- | --- |
-| 624 | 394 | 85 | 488 | 128 | 8 | (306, 418) |
-| 683 | 435 | 98 | 529 | 143 | 11 | (299, 456) |
-| 720 | 460 | 107 | 554 | 153 | 13 | (294, 480) |
-| 780 | 502 | 112 | 596 | 168 | 16 | (291, 518) |
+| 624 | 394 | 85 | 488 | 128 | 8 | (133, 435) |
+| 683 | 435 | 98 | 529 | 143 | 11 | (109, 474) |
+| 720 | 460 | 107 | 554 | 153 | 13 | (94, 499) |
+| 780 | 502 | 112 | 596 | 168 | 16 | (69, 539) |
+
+<!-- @trace
+source: town-new-panorama
+updated: 2026-12-10
+code:
+  - frontend/src/ui/forge/ForgeScreen.css
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/game/missions.ts
+  - docs/art/prompts/demo/AssetsJArt.md
+  - frontend/src/assets/town/panorama-dusk.webp
+  - frontend/src/game/town.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/db/dml/V000000034__fill_character_rebirth_growth.sql
+  - frontend/src/assets/companions/barton.webp
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/assets/temple/quill.webp
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/town/panorama-dawn.webp
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/shop/keeper-5.webp
+  - frontend/src/assets/shop/keeper-1.webp
+  - frontend/src/assets/title/clerk.webp
+  - backend/EndlessBattle.Api/Program.cs
+  - frontend/src/assets/shop/keeper-4.webp
+  - frontend/src/game/stageLayout.ts
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/equipmentActivity.ts
+  - docs/art/prompts/demo/AssetsJBg.md
+  - frontend/src/game/inn.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/forge/smith.webp
+  - frontend/src/assets/town/panorama-day.webp
+  - frontend/src/game/shop.ts
+  - backend/EndlessBattle.Tests/Api/RebirthEndpointsTests.cs
+  - frontend/src/api/rebirthData.ts
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/assets/shop/keeper-3.webp
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/src/assets/shop/keeper-7.webp
+  - docs/art/README.md
+  - frontend/src/assets/inn/innkeeper.webp
+  - frontend/src/assets/temple/priest.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/api/client.ts
+  - frontend/src/game/forgeScreen.ts
+  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
+  - frontend/src/ui/honour/HonourScreen.css
+  - backend/db/ddl/V000000033__add_character_rebirth_growth.sql
+  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
+  - docs/art/prompts/demo/AssetsJSpare.md
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/inn/InnScreen.tsx
+  - frontend/src/ui/shop/shopLayout.ts
+  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
+  - frontend/src/assets/temple/stamp.webp
+  - backend/EndlessBattle.Tests/Domain/Progression/RebirthRulesTests.cs
+  - frontend/src/ui/inn/InnScreen.css
+  - frontend/src/ui/town/TownScreen.css
+  - frontend/src/assets/shop/keeper-2.webp
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/ui/temple/TempleScreen.css
+  - backend/EndlessBattle.Domain/Progression/Rebirth.cs
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/assets/town/panorama-night.webp
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/game/rebirth.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/assets/companions/mira.webp
+  - backend/EndlessBattle.Domain/Characters/RoundGrowth.cs
+  - backend/EndlessBattle.Domain/Progression/RebirthRules.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/assets/shop/keeper-6.webp
+tests:
+  - frontend/src/game/missions.test.ts
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/inn.test.ts
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/game/forgeScreen.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/shop.test.ts
+  - frontend/src/game/town.test.ts
+-->
