@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type CSSProperties } from "react"
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import type { ApiClient } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
@@ -11,12 +11,16 @@ import {
   priestessLine,
   rebirthInactiveEquipment,
   retainScale,
+  withoutLevelUp,
+  type PriestessMoment,
   type RebirthPreviewVo,
+  type RebirthResultVo,
 } from "../../game/rebirth"
 import type { InventoryVo } from "../../game/inventory"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
 import { RebirthConfirmPopup } from "./RebirthConfirmPopup"
+import { RebirthDonePopup } from "./RebirthDonePopup"
 import priest from "../../assets/temple/priest.webp"
 import quill from "../../assets/temple/quill.webp"
 import "../inn/InnScreen.css"
@@ -35,7 +39,13 @@ type Props = {
 }
 
 // 神殿（設計板 RebirthFit）：祭司瑟蕾娜與轉生誓約
-export const TempleScreen = ({ api, character, onBack }: Props) => {
+export const TempleScreen = ({
+  api,
+  character,
+  onCharacterChange,
+  onAdventureSettled,
+  onBack,
+}: Props) => {
   const stage = useStage()
   // 預覽與背包一起讀：確認彈窗要用背包算會失效的裝備，按下去就能馬上問
   const [loaded, setLoaded] = useState<{
@@ -43,30 +53,53 @@ export const TempleScreen = ({ api, character, onBack }: Props) => {
     inventory: InventoryVo
   } | null>(null)
   const [asking, setAsking] = useState<readonly WornEquipment[] | null>(null)
+  const [completed, setCompleted] = useState<RebirthResultVo | null>(null)
+  const [moment, setMoment] = useState<PriestessMoment>(null)
+  const mounted = useRef(true)
+
+  const load = useCallback(() => {
+    void Promise.all([api.getRebirth(), api.getInventory()]).then(([preview, inventory]) => {
+      if (mounted.current) setLoaded({ preview, inventory })
+    })
+  }, [api])
 
   useEffect(() => {
-    let isCurrent = true
-    void Promise.all([api.getRebirth(), api.getInventory()]).then(([preview, inventory]) => {
-      if (isCurrent) setLoaded({ preview, inventory })
-    })
+    mounted.current = true
+    load()
     return () => {
-      isCurrent = false
+      mounted.current = false
     }
-  }, [api])
+  }, [load])
 
   const ask = () => {
     if (loaded === null) return
     setAsking(rebirthInactiveEquipment(character, loaded.inventory, loaded.preview))
   }
+  // 確認後送一次：先結算的那段留給冒險頁（不帶升級），角色換成回應的
+  const send = async () => {
+    setAsking(null)
+    const result = await api.rebirth()
+    if (!mounted.current) return
+    onAdventureSettled(withoutLevelUp(result.offline))
+    onCharacterChange(result.character)
+    setCompleted(result)
+  }
+  // 關掉完成彈窗：重新要 Lv 1 的預覽，祭司說完成那句直到離開
+  const closeCompleted = useCallback(() => {
+    setCompleted(null)
+    setMoment("completed")
+    load()
+  }, [load])
 
+  const popupOpen = asking !== null || completed !== null
   return (
     <div className="temple" style={{ "--pt": `${innCounterTop(stage.height)}px` } as CSSProperties}>
       <div className="temple__interior" aria-hidden="true" />
       <img className="temple__priest" src={priest} alt="祭司 瑟蕾娜" />
       <BackButton label="公會前" onClick={onBack} />
-      {loaded !== null && asking === null && (
+      {loaded !== null && !popupOpen && (
         <p className="temple__bubble" role="status" aria-label="祭司">
-          <span>{priestessLine(loaded.preview)}</span>
+          <span key={moment}>{priestessLine(loaded.preview, moment)}</span>
         </p>
       )}
       {loaded !== null && <Oath preview={loaded.preview} character={character} onRebirth={ask} />}
@@ -74,9 +107,10 @@ export const TempleScreen = ({ api, character, onBack }: Props) => {
         <RebirthConfirmPopup
           items={asking}
           onCancel={() => setAsking(null)}
-          onConfirm={() => setAsking(null)}
+          onConfirm={() => void send()}
         />
       )}
+      {completed !== null && <RebirthDonePopup result={completed} onClose={closeCompleted} />}
     </div>
   )
 }

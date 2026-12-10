@@ -1,4 +1,4 @@
-import type { AdventureOfflineVo } from "./battleEvents"
+import { AdventureOfflineVo } from "./battleEvents"
 import type { CharacterVo } from "./character"
 import {
   newlyInactiveEquipment,
@@ -102,11 +102,19 @@ const abilityNames: Record<RebirthAbility, string> = {
   maxManaPoints: "SP",
 }
 
-// 祭司瑟蕾娜的台詞：未達與可轉生各一句
-export const priestessLine = (preview: RebirthPreviewVo) =>
-  preview.available
+// 祭司瑟蕾娜的台詞：未達與可轉生各一句；轉生完成後那句留到離開
+export type PriestessMoment = "completed" | null
+
+export const priestessLine = (preview: RebirthPreviewVo, moment: PriestessMoment = null) => {
+  if (moment === "completed") return "星光記住你的努力了。從這裡，重新出發吧。"
+  return preview.available
     ? "歡迎回來，旅人。要把這段旅程交給星光嗎？"
     : "星光還沒為你停下腳步。走到 Lv 100，再來找我吧。"
+}
+
+// 轉生前結算的報告留給冒險頁時拿掉升級：神殿已經不在那個等級，進冒險頁不再跳升級
+export const withoutLevelUp = (report: AdventureOfflineVo): AdventureOfflineVo =>
+  AdventureOfflineVo.create({ ...report, events: [...report.events], levelUp: null })
 
 // 「保留」旁 info 鈕打開的紙條：轉生不會動到的東西
 export const keptItemLines = [

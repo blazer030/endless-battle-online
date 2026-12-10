@@ -538,3 +538,74 @@
 .rebirth-confirm .inactive-confirm__list {
   margin-top: 0;
 }
+
+/* 轉生完成：證書紙、標題＋Reborn、Lv 1＋保留 %、六項兩欄 */
+.rebirth-done__title {
+  margin: 0;
+}
+
+.rebirth-done__title b {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+}
+
+.rebirth-done__title i {
+  display: block;
+  font-family: var(--font-script);
+  font-style: normal;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--bag-title-line);
+}
+
+.rebirth-done__level {
+  margin: 0;
+  padding: 8px 0 6px;
+  font-family: var(--font-number);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--adventure-level-glow-text);
+}
+
+.rebirth-done__level small {
+  margin-left: 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--adventure-offline-soft);
+}
+
+.rebirth-done__kept {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.rebirth-done__kept li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 2px 3px;
+  font-size: 13px;
+  color: var(--character-number);
+  border-bottom: 1px dashed rgb(var(--temple-rule-rgb) / 0.3);
+}
+
+.rebirth-done__kept span {
+  flex: 1;
+}
+
+.rebirth-done__kept b {
+  font-family: var(--font-number);
+  font-size: 14px;
+  color: var(--temple-kept);
+}
