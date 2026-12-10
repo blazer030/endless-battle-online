@@ -5,4 +5,4 @@
 
 ## 2. 收尾
 
-- [ ] 2.1 `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`，以 exit code 判斷）。[after: 1.2]
+- [x] 2.1 `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`，以 exit code 判斷）。[after: 1.2]
