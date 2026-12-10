@@ -171,6 +171,11 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
         await SetLevel180WarriorAsync(characterId, level: 99);
+        await using (var setup = database.CreateDbContext())
+        {
+            await setup.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Exp, 12345), CancellationToken);
+        }
 
         var response = await RebirthAsync(client);
 
@@ -178,7 +183,10 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["LEVEL_TOO_LOW"], await response.ReadReasonsAsync());
         await using var context = database.CreateDbContext();
         var stored = await context.Characters.SingleAsync(character => character.Id == characterId, CancellationToken);
-        Assert.Equal((99, 498, 448, 0), (stored.Level, stored.BaseStr, stored.GrowthStrength, stored.RebirthCount));
+        // 等級、經驗、四項能力、HP／SP 上限、本輪成長與次數都沒動
+        Assert.Equal((99, 12345L, 0), (stored.Level, stored.Exp, stored.RebirthCount));
+        Assert.Equal((498, 112, 205, 214, 9640, 1205), (stored.BaseStr, stored.BaseSmart, stored.BaseAgi, stored.BaseSpirit, stored.MaxHp, stored.MaxSp));
+        Assert.Equal((448, 90, 179, 179, 8950, 537), (stored.GrowthStrength, stored.GrowthIntelligence, stored.GrowthAgility, stored.GrowthSpirit, stored.GrowthMaxHp, stored.GrowthMaxSp));
     }
 
     // 規格「Preview matches the result」：預覽的每個 after 等於轉生後角色的對應值
