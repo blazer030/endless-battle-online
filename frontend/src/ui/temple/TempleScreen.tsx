@@ -5,6 +5,7 @@ import type { CharacterVo } from "../../game/character"
 import { innCounterTop } from "../../game/inn"
 import {
   abilityRowTexts,
+  keptItemLines,
   levelProgress,
   retainScale,
   type RebirthPreviewVo,
@@ -58,6 +59,7 @@ type OathProps = { preview: RebirthPreviewVo; character: CharacterVo }
 // 誓約書：標題固定；中段捲動（保留比例、能力六列或未達進度）；下緣立誓列固定
 const Oath = ({ preview, character }: OathProps) => {
   const scale = retainScale(preview)
+  const [keptOpen, setKeptOpen] = useState(false)
   return (
     <section className="temple-oath" aria-label="轉生誓約">
       <h2 className="temple-oath__heading">
@@ -71,7 +73,18 @@ const Oath = ({ preview, character }: OathProps) => {
         <div className="temple-retain">
           <span className="temple-retain__percent">
             <b>{scale.figure}</b>
-            <small>保留</small>
+            <small>
+              保留
+              <button
+                type="button"
+                className="temple-info"
+                aria-label="保留的項目"
+                aria-expanded={keptOpen}
+                onClick={() => setKeptOpen((open) => !open)}
+              >
+                <i aria-hidden="true">i</i>
+              </button>
+            </small>
           </span>
           <div className="temple-scale" aria-hidden="true">
             <i className="temple-scale__bar" />
@@ -103,6 +116,16 @@ const Oath = ({ preview, character }: OathProps) => {
               <i className="temple-scale__marker" style={{ left: `${scale.marker * 100}%` }} />
             )}
           </div>
+          {keptOpen && (
+            <div className="temple-keep" role="note">
+              <b>全部保留</b>
+              <ul>
+                {keptItemLines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         {preview.available ? <Abilities preview={preview} /> : <LevelLock preview={preview} />}
       </div>

@@ -109,3 +109,25 @@ test("below level 100 sees progress and a disabled button", async () => {
   expect(screen.getByText("—")).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "轉生" })).toBeDisabled()
 })
+
+// 規格「Kept items note opens from the info button」：進畫面收起、未達也能按
+test("info button toggles the kept items note", async () => {
+  renderTemple()
+
+  const info = await screen.findByRole("button", { name: "保留的項目" })
+  expect(screen.queryByRole("note")).toBeNull()
+  expect(info).toHaveAttribute("aria-expanded", "false")
+
+  fireEvent.click(info)
+  const note = screen.getByRole("note")
+  expect(within(note).getByText("全部保留")).toBeInTheDocument()
+  expect(
+    within(note)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual(["職業・熟練度・奧義", "技能等級・裝備・道具", "金錢・同伴・密藥能力"])
+  expect(info).toHaveAttribute("aria-expanded", "true")
+
+  fireEvent.click(info)
+  expect(screen.queryByRole("note")).toBeNull()
+})

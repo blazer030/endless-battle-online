@@ -102,6 +102,13 @@ const abilityNames: Record<RebirthAbility, string> = {
   maxManaPoints: "SP",
 }
 
+// 「保留」旁 info 鈕打開的紙條：轉生不會動到的東西
+export const keptItemLines = [
+  "職業・熟練度・奧義",
+  "技能等級・裝備・道具",
+  "金錢・同伴・密藥能力",
+] as const
+
 // 保留比例刻度：左端 Lv 100、右端 Lv 500；標記在 (等級 − 100) ÷ 400，限制在 0～1；已達到的門檻強調。未達時沒有填色與標記
 const scaleStart = 100
 const scaleEnd = 500
