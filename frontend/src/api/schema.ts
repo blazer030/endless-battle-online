@@ -3456,6 +3456,7 @@ export interface components {
             /** Format: int32 */
             retainPercent: number;
             retained: components["schemas"]["RebirthRetainedResponse"][];
+            offline: components["schemas"]["AdventureOfflineResponse"];
         };
         RebirthRetainedResponse: {
             ability: string;

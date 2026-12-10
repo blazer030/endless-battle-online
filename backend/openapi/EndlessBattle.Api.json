@@ -6284,7 +6284,8 @@
         "required": [
           "character",
           "retainPercent",
-          "retained"
+          "retained",
+          "offline"
         ],
         "type": "object",
         "properties": {
@@ -6300,6 +6301,9 @@
             "items": {
               "$ref": "#/components/schemas/RebirthRetainedResponse"
             }
+          },
+          "offline": {
+            "$ref": "#/components/schemas/AdventureOfflineResponse"
           }
         }
       },

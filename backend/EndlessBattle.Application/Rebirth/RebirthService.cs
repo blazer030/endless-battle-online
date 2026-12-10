@@ -1,3 +1,4 @@
+using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
@@ -9,27 +10,29 @@ using EndlessBattle.Domain.Progression;
 
 namespace EndlessBattle.Application.Rebirth;
 
-// Abilities 是這次轉生的六項（含保留量），完成彈窗用它，不用畫面上舊的預覽
-public sealed record RebirthOutcome(CharacterProfile Profile, int RetainPercent, IReadOnlyList<RebirthAbilityValue> Abilities);
+// Abilities 是這次轉生的六項（含保留量），完成彈窗用它，不用畫面上舊的預覽；Settled 是轉生前先結算的那次推進
+public sealed record RebirthOutcome(CharacterProfile Profile, int RetainPercent, IReadOnlyList<RebirthAbilityValue> Abilities, AdvanceResult Settled);
 
 public sealed class RebirthService(
     ICharacterRepository characters,
-    IJobProficiencyRepository proficiencies,
     IEquipmentRepository equipment,
     IGameContent content,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    AdventureService adventure)
 {
     // 預覽用存檔裡的角色：不結算、不改角色（規格 rebirth「Rebirth preview endpoint」）
     public async Task<RebirthPreview> PreviewAsync(long accountId, CancellationToken cancellationToken) =>
         RebirthRules.Preview(await FindCharacterAsync(accountId, cancellationToken));
 
-    // 熟練度、技能、背包、裝備都不動；失效的裝備留在身上
-    public Task<RebirthOutcome> RebirthAsync(long accountId, CancellationToken cancellationToken) =>
-        unitOfWork.RunAsync(async cancellationToken =>
+    // 先用轉生前的角色結算冒險（自己一筆交易，等級不夠被拒時結算照樣存下），再對結算後的角色判定等級並轉生；
+    // 熟練度、技能、背包、裝備都不動，失效的裝備留在身上（規格 rebirth「Rebirth settles the adventure first」）
+    public async Task<RebirthOutcome> RebirthAsync(long accountId, CancellationToken cancellationToken)
+    {
+        var settled = await adventure.SettleAsync(accountId, cancellationToken);
+        return await unitOfWork.RunAsync(async cancellationToken =>
         {
-            var character = await FindCharacterAsync(accountId, cancellationToken);
-            var rows = await proficiencies.ListAsync(character.Id, cancellationToken);
-            var levelBonuses = ReachedLevelBonuses.Of(rows, content.GetJob);
+            var character = settled.Character;
+            var levelBonuses = ReachedLevelBonuses.Of(settled.JobProficiency, content.GetJob);
             var loadout = await equipment.GetAsync(character.Id, cancellationToken);
             RebirthResult result;
             try
@@ -41,10 +44,12 @@ public sealed class RebirthService(
                 throw new ConflictException(exception.Message, [exception.Reason]);
             }
 
+            // 角色的版本更新是交易裡第一個寫入；結算後若有並行變更，由版本鎖擋下
             var updated = await characters.UpdateAsync(result.Character, cancellationToken);
             var bonus = await equipment.LoadBonusAsync(updated, levelBonuses, content, cancellationToken);
-            return new RebirthOutcome(new CharacterProfile(updated, rows, bonus), result.RetainPercent, result.Abilities);
+            return new RebirthOutcome(new CharacterProfile(updated, settled.JobProficiency, bonus), result.RetainPercent, result.Abilities, settled);
         }, cancellationToken);
+    }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>
         await characters.FindByAccountAsync(accountId, cancellationToken) ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);

@@ -22,7 +22,8 @@ public static class RebirthEndpoints
             return TypedResults.Ok(new RebirthResponse(
                 CharacterEndpoints.ToResponse(profile.Character, profile.JobProficiency, profile.Equipment, content),
                 outcome.RetainPercent,
-                outcome.Abilities.Select(ability => new RebirthRetainedResponse(CodeOf(ability.Ability), ability.Retained)).ToList()));
+                outcome.Abilities.Select(ability => new RebirthRetainedResponse(CodeOf(ability.Ability), ability.Retained)).ToList(),
+                AdventureEndpoints.ToOfflineResponse(outcome.Settled, content)));
         });
 
         return app;

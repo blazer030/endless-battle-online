@@ -910,5 +910,6 @@ public sealed record RebirthPreviewResponse(
 
 public sealed record RebirthRetainedResponse(string Ability, int Amount);
 
-// Retained：六項這次留下的量，順序同預覽
-public sealed record RebirthResponse(CharacterResponse Character, int RetainPercent, IReadOnlyList<RebirthRetainedResponse> Retained);
+// Retained：六項這次留下的量，順序同預覽；Offline：轉生前先結算的那段離開期間，形狀同 /api/adventure/offline
+public sealed record RebirthResponse(
+    CharacterResponse Character, int RetainPercent, IReadOnlyList<RebirthRetainedResponse> Retained, AdventureOfflineResponse Offline);

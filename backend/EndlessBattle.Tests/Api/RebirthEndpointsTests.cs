@@ -16,17 +16,23 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    private async Task<(HttpClient Client, long CharacterId)> CreateClientWithCharacterIdAsync(EndlessBattleApiFactory factory)
+    // entered：送過第一次冒險請求，之後的時間才會被結算
+    private async Task<(HttpClient Client, long CharacterId)> CreateClientWithCharacterIdAsync(EndlessBattleApiFactory factory, bool entered = false)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
         var name = TestNames.Unique("轉生");
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(name))).EnsureSuccessStatusCode();
+        if (entered)
+        {
+            await client.EnterAdventureAsync();
+        }
+
         await using var context = database.CreateDbContext();
         var characterId = await context.Characters.Where(character => character.Name == name).Select(character => character.Id).SingleAsync(CancellationToken);
         return (client, characterId);
     }
 
-    // Lv 180：力量 498／448、智力 112／90、敏捷 205／179、精神 214／179、HP 上限 9640／8950、SP 上限 1205／537（現在／本輪成長）
+    // HP、SP 補滿（不然結算時先去住宿）；Lv 180：力量 498／448、智力 112／90、敏捷 205／179、精神 214／179、HP 上限 9640／8950、SP 上限 1205／537（現在／本輪成長）
     private async Task SetLevel180WarriorAsync(long characterId, int level = 180)
     {
         await using var context = database.CreateDbContext();
@@ -38,7 +44,8 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
                 .SetProperty(character => character.BaseAgi, 205).SetProperty(character => character.GrowthAgility, 179)
                 .SetProperty(character => character.BaseSpirit, 214).SetProperty(character => character.GrowthSpirit, 179)
                 .SetProperty(character => character.MaxHp, 9640).SetProperty(character => character.GrowthMaxHp, 8950)
-                .SetProperty(character => character.MaxSp, 1205).SetProperty(character => character.GrowthMaxSp, 537),
+                .SetProperty(character => character.MaxSp, 1205).SetProperty(character => character.GrowthMaxSp, 537)
+                .SetProperty(character => character.Hp, 9640).SetProperty(character => character.Sp, 1205),
                 CancellationToken);
     }
 
@@ -273,5 +280,161 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
             (stored.BaseStr - 73, stored.BaseSmart - 27, stored.BaseAgi - 35, stored.BaseSpirit - 44, stored.MaxHp - 1138, stored.MaxSp - 695),
             (stored.GrowthStrength, stored.GrowthIntelligence, stored.GrowthAgility, stored.GrowthSpirit, stored.GrowthMaxHp, stored.GrowthMaxSp));
         Assert.True(stored.GrowthMaxHp > 0);
+    }
+
+    private static async Task<JsonElement> ReadAsync(HttpResponseMessage response)
+    {
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+    }
+
+    // 規格「Unsettled time is settled as the old character」：離開 2 小時的 Lv 180 → 那 2 小時用 Lv 180 結算，之後才轉生
+    [Fact]
+    public async Task Rebirth_SettlesElapsedTimeAsOldCharacter()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId);
+        factory.Clock.Advance(TimeSpan.FromHours(2));
+
+        var body = await ReadAsync(await RebirthAsync(client));
+
+        var settled = body.GetProperty("offline");
+        Assert.True(settled.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
+        Assert.True(settled.GetProperty("character").GetProperty("level").GetInt32() >= 180);
+        Assert.Equal(1, body.GetProperty("character").GetProperty("level").GetInt32());
+    }
+
+    // 規格「Levels gained by the settlement count for the rebirth」：Lv 299、經驗差 1，未結算的第一場勝場升到 300 →
+    // 比例 10%，那一級的成長也算進本輪成長：保留＝(原本的成長＋那一級) × 10% 無條件進位
+    [Fact]
+    public async Task Rebirth_SettlementLevelsCountForRetainPercent()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId, level: 299);
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Exp, 0).SetProperty(character => character.NextExp, 1), CancellationToken);
+        }
+        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+
+        var body = await ReadAsync(await RebirthAsync(client));
+
+        var levelUp = body.GetProperty("offline").GetProperty("levelUp");
+        Assert.Equal((299, 300), (levelUp.GetProperty("levelBefore").GetInt32(), levelUp.GetProperty("levelAfter").GetInt32()));
+        Assert.Equal(10, body.GetProperty("retainPercent").GetInt32());
+        var strengthGrowth = 448 + levelUp.GetProperty("growth").GetProperty("strength").GetInt32();
+        var healthGrowth = 8950 + levelUp.GetProperty("maxHealthPointsGrowth").GetInt32();
+        var retained = body.GetProperty("retained").EnumerateArray().ToDictionary(entry => entry.GetProperty("ability").GetString()!, entry => entry.GetProperty("amount").GetInt32());
+        Assert.Equal(((strengthGrowth + 9) / 10, (healthGrowth + 9) / 10), (retained["strength"], retained["maxHealthPoints"]));
+    }
+
+    // 規格「Rewards of the settlement are kept」：結算得到的金錢留在轉生後的角色上
+    [Fact]
+    public async Task Rebirth_KeepsSettlementRewards()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId);
+        long moneyBefore;
+        await using (var context = database.CreateDbContext())
+        {
+            moneyBefore = await context.Characters.Where(character => character.Id == characterId).Select(character => character.Money).SingleAsync(CancellationToken);
+        }
+        factory.Clock.Advance(TimeSpan.FromHours(2));
+
+        var body = await ReadAsync(await RebirthAsync(client));
+
+        var settledMoney = body.GetProperty("offline").GetProperty("character").GetProperty("money").GetInt64();
+        Assert.True(settledMoney > moneyBefore);
+        Assert.Equal(settledMoney, body.GetProperty("character").GetProperty("money").GetInt64());
+        if (body.GetProperty("offline").GetProperty("summary").GetProperty("drops").GetInt32() > 0)
+        {
+            var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+            Assert.NotEmpty(inventory.GetProperty("bag").EnumerateArray());
+        }
+    }
+
+    // 規格「Response carries the settled time」：離開 2 小時 → offline 報告 7200 秒與那段的戰鬥
+    [Fact]
+    public async Task Rebirth_ResponseCarriesOfflineReport()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId);
+        factory.Clock.Advance(TimeSpan.FromHours(2));
+
+        var settled = (await ReadAsync(await RebirthAsync(client))).GetProperty("offline");
+
+        Assert.Equal(7200, settled.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+        Assert.True(settled.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
+        // 已經結算過：接著進冒險頁不會再有那 2 小時
+        var entered = await ReadAsync(await client.PostAsync("/api/adventure/offline", null, CancellationToken));
+        Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
+    }
+
+    // 規格「Nothing to settle」：剛結算過的角色沒有戰鬥、照存檔轉生；還沒送過冒險請求的角色什麼都不結算、仍在等第一次進場
+    [Fact]
+    public async Task Rebirth_NothingToSettle()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId);
+        var (newcomer, newcomerId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevel180WarriorAsync(newcomerId);
+
+        var body = await ReadAsync(await RebirthAsync(client));
+        var newcomerBody = await ReadAsync(await RebirthAsync(newcomer));
+
+        foreach (var response in new[] { body, newcomerBody })
+        {
+            var settled = response.GetProperty("offline");
+            Assert.Equal((0, 0L), (settled.GetProperty("summary").GetProperty("fights").GetInt32(), settled.GetProperty("offline").GetProperty("awaySeconds").GetInt64()));
+            Assert.Equal(73, response.GetProperty("character").GetProperty("baseStats").GetProperty("strength").GetInt32());
+        }
+
+        await using var context = database.CreateDbContext();
+        Assert.True(await context.Characters.Where(character => character.Id == newcomerId).Select(character => character.AwaitingFirstEntry).SingleAsync(CancellationToken));
+    }
+
+    // 規格 rebirth「When the request is rejected because the settled level is below 100, the settlement SHALL still be stored」：
+    // Lv 99 離開 2 小時 → 409，但那 2 小時已結算（結算點移到現在，接著進冒險頁沒有戰鬥）
+    [Fact]
+    public async Task Rebirth_Rejected_StillStoresSettlement()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId, level: 99);
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.NextExp, long.MaxValue / 2), CancellationToken);
+        }
+        factory.Clock.Advance(TimeSpan.FromHours(2));
+
+        var response = await RebirthAsync(client);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(["LEVEL_TOO_LOW"], await response.ReadReasonsAsync());
+        var entered = await ReadAsync(await client.PostAsync("/api/adventure/offline", null, CancellationToken));
+        Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
+    }
+
+    // 規格「Rebirth preview endpoint」：預覽不結算——離開 2 小時後看預覽，接著進冒險頁仍有那 2 小時
+    [Fact]
+    public async Task Preview_DoesNotSettle()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId);
+        factory.Clock.Advance(TimeSpan.FromHours(2));
+
+        (await client.GetAsync("/api/rebirth", CancellationToken)).EnsureSuccessStatusCode();
+
+        var entered = await ReadAsync(await client.PostAsync("/api/adventure/offline", null, CancellationToken));
+        Assert.Equal(7200, entered.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+        Assert.True(entered.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
     }
 }
