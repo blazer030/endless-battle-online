@@ -239,6 +239,36 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         }
     }
 
+    // 本輪成長六項與轉生次數：新增與更新後讀回來都相同
+    [Fact]
+    public async Task RoundGrowthAndRebirthCount_RoundTrip()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        await using var setupContext = database.CreateDbContext();
+        var accountId = await new AccountRepository(setupContext).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
+        var growth = new RoundGrowth(new BaseStats(448, 90, 179, 178), 8950, 537);
+        var added = await new CharacterRepository(setupContext).AddAsync(
+            TestCharacters.Default(accountId, TestNames.Unique("轉生"), 1, 1, now) with { RoundGrowth = growth, RebirthCount = 2 }, cancellationToken);
+        Assert.Equal((growth, 2), Read(await ReadAsync()));
+
+        var updatedGrowth = new RoundGrowth(new BaseStats(1, 2, 3, 4), 5, 6);
+        await using (var context = database.CreateDbContext())
+        {
+            await new CharacterRepository(context).UpdateAsync(added with { RoundGrowth = updatedGrowth, RebirthCount = 3 }, cancellationToken);
+        }
+
+        Assert.Equal((updatedGrowth, 3), Read(await ReadAsync()));
+
+        static (RoundGrowth, int) Read(Character? character) => (character!.RoundGrowth, character.RebirthCount);
+
+        async Task<Character?> ReadAsync()
+        {
+            await using var readContext = database.CreateDbContext();
+            return await new CharacterRepository(readContext).FindByAccountAsync(accountId, cancellationToken);
+        }
+    }
+
     // 等著第一次進場：建角時存 true、開始後存 false，都要能讀回來
     [Fact]
     public async Task AwaitingFirstEntry_RoundTrip()

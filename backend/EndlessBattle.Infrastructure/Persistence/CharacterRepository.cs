@@ -103,6 +103,14 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.AdventureWaitExperiencePenalty = wait.ExperiencePenalty;
         row.AdventureWaitDefeated = wait.Defeated;
         row.AwaitingFirstEntry = character.AwaitingFirstEntry;
+        var growth = character.RoundGrowth;
+        row.GrowthStrength = growth.Stats.Strength;
+        row.GrowthIntelligence = growth.Stats.Intelligence;
+        row.GrowthAgility = growth.Stats.Agility;
+        row.GrowthSpirit = growth.Stats.Spirit;
+        row.GrowthMaxHp = growth.MaxHealthPoints;
+        row.GrowthMaxSp = growth.MaxManaPoints;
+        row.RebirthCount = character.RebirthCount;
     }
 
     private static Character ToDomain(CharacterRow row) => new(
@@ -142,6 +150,11 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
             row.AdventureWaitExperiencePenalty,
             row.AdventureWaitDefeated),
         AwaitingFirstEntry = row.AwaitingFirstEntry,
+        RoundGrowth = new RoundGrowth(
+            new BaseStats(row.GrowthStrength, row.GrowthIntelligence, row.GrowthAgility, row.GrowthSpirit),
+            row.GrowthMaxHp,
+            row.GrowthMaxSp),
+        RebirthCount = row.RebirthCount,
     };
 
     private static DateTimeOffset ToUtc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));

@@ -1,7 +1,7 @@
 ## 1. 資料表與角色欄位
 
 - [x] 1.1 `characters` 多出七個欄位（`growth_strength`、`growth_intelligence`、`growth_agility`、`growth_spirit`、`growth_max_hp`、`growth_max_sp`、`rebirth_count`，都 `INT NOT NULL DEFAULT 0`），現有角色照「Existing characters get an estimated round growth」的式子填好（設計的「現有角色的本輪成長用一次性換算」）。做法：先對過 scaffold model 裡能力與上限的現有欄位名，再寫 `backend/db/ddl/V000000033__add_character_rebirth_growth.sql`（只用 `ADD COLUMN`）與 `backend/db/dml/V000000034__fill_character_rebirth_growth.sql`（`UPDATE`）→ `docker compose up -d` → `./scripts/scaffold-db.sh`。驗證：`./scripts/check-sql.sh` 通過；在本機資料庫對一個現有角色查這七欄，符合規格的換算例子表。
-- [ ] 1.2 [after: 1.1] Domain 的 `Character` 帶「本輪成長」六個數字與轉生次數（設計的「另外記「本輪成長」六個數字，不從現有能力回推」「轉生次數存在角色上」），新角色都是 0；repository 讀寫這七欄。先寫失敗測試 `CharacterRepositoryTests.RoundGrowthAndRebirthCount_RoundTrip`（Testcontainers：存一個帶非零成長與次數的角色再讀回，七個值相同），再寫對應。這一項純加欄位、行為不變，其他測試維持全綠。
+- [x] 1.2 [after: 1.1] Domain 的 `Character` 帶「本輪成長」六個數字與轉生次數（設計的「另外記「本輪成長」六個數字，不從現有能力回推」「轉生次數存在角色上」），新角色都是 0；repository 讀寫這七欄。先寫失敗測試 `CharacterRepositoryTests.RoundGrowthAndRebirthCount_RoundTrip`（Testcontainers：存一個帶非零成長與次數的角色再讀回，七個值相同），再寫對應。這一項純加欄位、行為不變，其他測試維持全綠。
 
 ## 2. 升級累加本輪成長
 
