@@ -1,4 +1,6 @@
 using System.Text.Json;
+using EndlessBattle.Domain.Skills;
+using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
@@ -110,5 +112,23 @@ public class OfficialSkillTests
 
         Assert.Equal(role, skill.TryGetProperty("role", out var value) ? value.GetString() : null);
         Assert.All(skill.GetProperty("levels").EnumerateArray(), level => Assert.Equal(cooldown, level.GetProperty("cooldown").GetInt32()));
+    }
+
+    // 規格 battle-turn-flow「Existing skills carry a provisional role and cooldown」：怪物與武器帶的技能沿用技能本身的類型與冷卻，
+    // 只有發動率取代機率。怪物 7 的暗月之曲（skill-107，發動率 11）、勝利者之劍的無我（skill-132，發動率 10）都是攻擊技能
+    [Fact]
+    public void Monster_and_weapon_skills_take_the_role_of_the_skill_they_name()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var monsterSkill = content.GetMonster("monster-7").Skills.Single(equipped => equipped.Skill.Id == "skill-107");
+        var weaponSkill = Assert.Single(SkillLoadout.WithWeaponSkill([], content.GetItem("item-1825").WeaponSkill, content.GetSkill));
+
+        foreach (var (equipped, rate) in new[] { (monsterSkill, 11), (weaponSkill, 10) })
+        {
+            var named = content.GetSkill(equipped.Skill.Id);
+            Assert.Equal((SkillRole.Attack, SkillRole.Attack), (named.Role, equipped.Skill.Role));
+            Assert.Equal(named.Levels.Select(level => level.Cooldown), equipped.Skill.Levels.Select(level => level.Cooldown));
+            Assert.All(equipped.Skill.Levels, level => Assert.Equal(rate, level.Conditions.Single(condition => condition.Kind == SkillConditionKind.Chance).Percent));
+        }
     }
 }
