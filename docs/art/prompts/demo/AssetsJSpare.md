@@ -534,3 +534,96 @@ Full body, head to feet fully visible, standing three-quarter view facing right,
 
 Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
 ```
+
+## 米菈（舊，獸欄管理員）（備用）
+
+- 素材：`/_blob/b70e140ff9b998d7111d902e06e0ed1d`
+- 產圖：Gemini（agy image-generator），2026-11-07，比例 2:3，紀錄 g219
+- 對應方式：形狀比對 13.3（人工確認）
+- 參考圖：`ref-smith.png`、`ref-inn.png`
+
+```text
+A full character illustration in the exact same art style and medium as ref-smith.png and ref-inn.png: delicate hand-drawn ink pen linework with visible hatching, soft transparent watercolor washes, paper texture, subtle naturalistic lighting and gentle shading, muted medieval fantasy color palette. A friendly young woman who manages the village pet stable and animal companions. She has long blonde hair in a single thick braid draped over her shoulder, wearing a green kerchief tied over her head. She wears a cream linen peasant blouse with rolled-up sleeves, and a durable brown canvas work apron with pockets, with a few bits of hay and straw caught on her apron. She has sturdy brown leather boots and holds a small rustic wooden bucket filled with colorful fruit and berries in one arm. She has a warm, cheerful, welcoming smile and friendly expression. Character is standing in a three-quarter pose facing slightly to the right, framed from head to knees/boots, centered nicely. The entire background is completely solid, flat, seamless pure magenta (#FF00FF) chroma key with no gradient, no vignette, no cast shadow, no floor line, no scenery, no text.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'keeper-a'. Pass these two files to it as reference images: .design-work/work/companions/ref-smith.png and .design-work/work/companions/ref-inn.png. Image brief: Using the attached blacksmith and innkeeper illustrations as the exact style reference, draw a NEW character in precisely the same art style: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions, same line weight and same level of detail. Do not make it more polished, digital or saturated than the references. Character: A friendly young woman who runs the town's pet stable. Long blonde hair in a single thick braid over her shoulder, a green kerchief tied over her head, cream linen blouse with rolled-up sleeves, a brown canvas work apron with pockets, sturdy boots, holding a small wooden bucket of fruit in one arm, warm cheerful smile, a little straw on her apron. Standing three-quarter view facing slightly to the right, from head to knees, centered with a small margin. Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no shadow, no ground. No text. Portrait aspect ratio 2:3. Reply with only the saved file path.
+```
+
+</details>
+
+## 巴頓（舊，傭兵所長）（備用）
+
+- 素材：`/_blob/cd486224618837274e4bb9fc8784fa58`
+- 產圖：Gemini（agy image-generator），2026-11-07，比例 2:3，紀錄 g220
+- 對應方式：形狀比對 15.1（人工確認）
+- 參考圖：`ref-smith.png`、`ref-inn.png`
+
+```text
+In the exact art style of the reference images (hand-drawn ink linework with visible pen hatching and strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural earthy palette, fantasy RPG character illustration, same line weight, proportions, and level of detail, not overly digital or saturated): A veteran mercenary guild master in his fifties. Black leather eyepatch over his left eye, short cropped gray hair, trimmed gray beard, a visible scar across his cheek, broad and sturdy build. He wears a worn brown leather vest over a cream rolled-sleeve linen shirt, and a thick leather belt with a sheathed short sword at his hip. Arms crossed over his chest, showing a confident half-smile. Standing three-quarter view facing slightly to the right, framed from head to knees, centered with margin. Background is a completely flat, solid uniform magenta #FF00FF color with no gradient, no vignette, no noise, no shadows, no ground. No text.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'captain-a'. Pass these two files to it as reference images: .design-work/work/companions/ref-smith.png and .design-work/work/companions/ref-inn.png. Image brief: Using the attached blacksmith and innkeeper illustrations as the exact style reference, draw a NEW character in precisely the same art style: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions, same line weight and same level of detail. Do not make it more polished, digital or saturated than the references. Character: A veteran mercenary guild master in his fifties. Black leather eyepatch over his left eye, short cropped gray hair and a trimmed gray beard, a scar across his cheek, broad and sturdy build, worn brown leather vest over a rolled-sleeve linen shirt, thick belt with a sheathed short sword, arms crossed, a confident half-smile. Standing three-quarter view facing slightly to the right, from head to knees, centered with a small margin. Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no shadow, no ground. No text. Portrait aspect ratio 2:3. Reply with only the saved file path.
+```
+
+</details>
+
+## 莉瑟（舊，公會接待員）（備用）
+
+- 素材：`/_blob/a32a504a16c1c3a0a3c5b77fce32e303`
+- 產圖：Gemini（agy image-generator），2026-11-06，比例 2:3，紀錄 g201
+- 對應方式：形狀比對 16.9（人工確認）
+- 參考圖：`ref-smith.png`、`ref-inn.png`
+
+```text
+Using the attached blacksmith and innkeeper illustrations as the exact style reference, draw a NEW character in precisely the same art style: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions, same line weight and same level of detail. Do not make it more polished, digital or saturated than the references. Character: a young woman around twenty who works as the receptionist clerk of the royal honour hall, short wavy honey-blonde bob hair, gentle hazel eyes, a shy friendly smile, wearing a neat navy blue uniform waistcoat with gold piping over a white long-sleeved blouse, a crimson neck ribbon, a long navy skirt, a pair of small round reading glasses, hugging a thin leather ledger to her chest with both arms. Standing three-quarter view facing slightly to the right, from head to knees, centered with a small margin. Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'clerk-b'. Pass these two files to it as reference images: .design-work/work/honour/ref-smith.png and .design-work/work/honour/ref-inn.png. Image brief: Using the attached blacksmith and innkeeper illustrations as the exact style reference, draw a NEW character in precisely the same art style: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions, same line weight and same level of detail. Do not make it more polished, digital or saturated than the references. Character: a young woman around twenty who works as the receptionist clerk of the royal honour hall, short wavy honey-blonde bob hair, gentle hazel eyes, a shy friendly smile, wearing a neat navy blue uniform waistcoat with gold piping over a white long-sleeved blouse, a crimson neck ribbon, a long navy skirt, a pair of small round reading glasses, hugging a thin leather ledger to her chest with both arms. Standing three-quarter view facing slightly to the right, from head to knees, centered with a small margin. Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no shadow, no ground. No text. Portrait aspect ratio 2:3. Reply with only the saved file path.
+```
+
+</details>
+
+## 洛岡（舊，爐火鐵舖）（備用）
+
+- 素材：`/_blob/563c47f6138ee8d06ee479b6f37063c5`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-11-08 提供
+- 參考圖：巴爾克立繪
+
+```text
+Using the attached character illustration as the exact style reference, draw a new character: a middle-aged human blacksmith, broad-shouldered, short cropped grey-streaked hair and a neat short beard, soot on his cheeks, sleeves rolled up, thick leather apron over a linen shirt, heavy gloves, holding a pair of long forge tongs at his side. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, muted natural palette, same line weight and proportions. Waist-up to knees visible, three-quarter view, friendly gruff expression.
+
+Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no shadow. No text. Portrait aspect ratio 2:3.
+```
+
+## 瑟蕾娜（舊，神殿祭司）（備用）
+
+- 素材：`/_blob/3ce5e31991cb41ad506c80dd43e2b241`
+- 產圖：Gemini（agy image-generator），2026-12-10，比例 2:3，紀錄 g310
+- 對應方式：人工：work/rebirthfit/img/priest-a.png
+- 參考圖：`priest_a_v2_1796872262555.jpg`、`ref-smith.png`、`ref-inn.png`
+
+```text
+Edit the priestess illustration (first image) while strictly preserving her exact face, expression, silver-grey braided hair, forehead star circlet, deep navy embroidered hooded robe, white under-robe, three-quarter right-facing pose, head-to-knees framing, and the hand-drawn ink and muted watercolor style matching the blacksmith and innkeeper references.
+
+Only modify the short wooden staff in her right hand (viewer's left): instead of holding it angled downward, have her right hand comfortably hold the short wooden staff upright at about waist-to-shoulder height, with the wooden shaft extending only a short distance below her grip (so both the top and bottom end of the short staff are clearly visible). At the top of the upright wooden staff, cradle a clearly faceted, five-pointed pale star-shaped crystal (matte pale quartz-white/silver-grey, completely unlit with no glow, no sparkles, and no aura). Keep her left hand resting gently at the side of her robe as in the first image.
+
+Keep the background completely flat, solid pure magenta (#FF00FF) filling every pixel outside the character and staff, with zero gradient, zero vignette, zero noise, zero shadow, and zero text.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'priest-a'. Pass these files to it as reference images: .design-work/work/rebirthfit/ref-smith.png and .design-work/work/rebirthfit/ref-inn.png. Image brief: Using the attached blacksmith and innkeeper illustrations as the exact style reference, draw a NEW character in precisely the same art style: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions, same line weight and same level of detail. Do not make it more polished, digital or saturated than the references. Character: a calm, gentle young priestess in her mid twenties who reads the stars at the town temple, long silver-grey hair in a single loose braid over her shoulder, soft grey-blue eyes, a serene kind smile, wearing a deep navy blue hooded robe embroidered with small silver star patterns over a white under-robe, a thin silver circlet with a small star on her forehead, holding a short wooden staff topped with a pale star-shaped crystal in one hand (no glow). Standing three-quarter view facing slightly to the right, from head to knees, centered with a small margin. Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no shadow, no ground. No text. Portrait aspect ratio 2:3. Reply with only the saved file path.
+```
+
+</details>
