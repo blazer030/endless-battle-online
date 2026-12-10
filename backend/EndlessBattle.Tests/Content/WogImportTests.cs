@@ -18,6 +18,11 @@ public class WogImportTests
 
     private static readonly string Gaps = File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/gaps.md"));
 
+    // 規格 wog-content-import「No import script」：內容檔是唯一來源，匯入腳本已移除
+    [Fact]
+    public void Import_script_is_gone() =>
+        Assert.False(File.Exists(Path.Combine(BackendPaths.BackendDirectory, "..", "scripts", "import-wog45.py")));
+
     // 怪物必殺技是決定不搬，不是規則還不支援，所以不逐隻列；只有必殺技的白蛇龍也就不在清單上
     [Fact]
     public void Gaps_DoesNotListMonsterSpecialAttacks()
