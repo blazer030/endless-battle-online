@@ -62,10 +62,10 @@ const mercenaryExchange = (id: string, cost: HonourExchange["cost"]): HonourExch
 describe("honour layout", () => {
   // 規格 honour-screen「Honour layout follows the stage height」的 layout by height 表
   it.each([
-    [624, [287, 208], 330, 155, 20, 449, 337],
-    [683, [278, 226], 347, 163, 23, 497, 385],
-    [720, [271, 237], 357, 168, 25, 527, 415],
-    [780, [267, 256], 374, 176, 28, 576, 464],
+    [624, [149, 248], 330, 155, 20, 449, 337],
+    [683, [126, 269], 347, 163, 23, 497, 385],
+    [720, [112, 283], 357, 168, 25, 527, 415],
+    [780, [89, 305], 374, 176, 28, 576, 464],
   ])("H %i", (height, origin, width, caseHeight, bottom, top, rack) => {
     expect(honourRevealOrigin(height)).toEqual({ x: origin[0], y: origin[1] })
     expect(medalCase(height)).toEqual({ width, height: caseHeight, bottom, top })

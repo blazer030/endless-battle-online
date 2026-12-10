@@ -8,6 +8,7 @@ import {
   type StatBonus,
 } from "./inventory"
 import { statLabel } from "./stats"
+import { facilitySignCenter } from "./town"
 
 // 勳章所的資料（來自 /api/honour），由 api/companionData.ts 轉換
 export type HonourMedal = { readonly itemId: string; readonly name: string; readonly owned: number }
@@ -101,13 +102,10 @@ export class HonourShopVo {
 // 五枚勳章的道具 id（勳章盒預載用）
 export const MedalKeys = ["item-1304", "item-1305", "item-1306", "item-1307", "item-2222"] as const
 
-// 展開圓心＝公會前「勳章所」紙籤中心（紙籤跟著全景縮放，矮舞台時被全景右緣擋住）
+// 展開圓心＝公會前「勳章所」名牌中心，取整
 export const honourRevealOrigin = (stageHeight: number) => {
-  const scale = stageHeight / 844
-  return {
-    x: Math.round(Math.max(390 - 139 * scale, 195 + 78 * scale)),
-    y: Math.round(256 * scale + 19),
-  }
+  const center = facilitySignCenter("honour", stageHeight)
+  return { x: Math.round(center.x), y: Math.round(center.y) }
 }
 
 // 勳章盒貼舞台下緣：寬 330～374、高＝寬 × 0.47；top 是盒上緣
