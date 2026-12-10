@@ -710,3 +710,22 @@ Use the image-generator subagent to generate ONE image and name the file exactly
 ```
 
 </details>
+
+## 葛雷（第一張重產，Lv4 補給站）（備用）
+
+- 素材：`/_blob/aeece42bc92aec13ac734fc9452d90a1`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-12-10 用 work/npc-regen/npc-prompts.md 的提示詞產（NPC 立繪重產：直接透明背景、全身、身高比例）
+- 參考圖：戰士立繪
+
+```text
+Using the attached warrior illustration as the exact ART STYLE reference only (not the character), draw a NEW character: a friendly retired adventurer in his fifties with grey stubble and a scar over one eyebrow. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions style and line weight. Do not make it more polished, digital or saturated than the reference.
+
+Outfit and props: a worn travel coat with many pouches, a coil of rope over his shoulder, an old map in one hand, a lantern hanging at his belt.
+
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, horizontally centered.
+
+Scale (important — all characters of this set share one scale): the image height represents 210 cm of real height. This character is 178 cm tall. Place the soles of the feet on a line 4% above the bottom edge, and the top of the head (not counting a hat) at about 89% of the image height from the bottom, so the figure is about 85% of the image height and the top 11% of the image stays empty. Do NOT enlarge the figure to fill the frame; a short character must look small in the frame. The reference warrior is 175 cm on the same scale. FULL BODY is mandatory: the entire figure from the top of the head (including hair, hat or horns) down to the soles of both shoes must be inside the image. Do not crop at the knees, shins or ankles; both feet fully visible.
+
+Background: fully transparent (PNG with alpha channel). Nothing behind the figure: no backdrop color, no gradient, no shadow, no ground, no scenery. No text. Portrait aspect ratio 2:3.
+```
