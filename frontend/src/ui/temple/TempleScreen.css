@@ -31,9 +31,9 @@
 .temple__priest {
   position: absolute;
   z-index: 1;
-  left: -6px;
-  top: 30px;
-  height: calc(var(--pt) + 150px);
+  left: calc(-6px + (var(--pt) + 150px) * 0.0163);
+  top: calc(30px + (var(--pt) + 150px) * 0.0104);
+  height: calc((var(--pt) + 150px) * 1.0835);
   width: auto;
   pointer-events: none;
   filter: drop-shadow(3px 0 10px rgb(var(--temple-priest-shadow-rgb) / 0.45));
@@ -43,7 +43,7 @@
   position: absolute;
   z-index: 2;
   left: 162px;
-  top: 40px;
+  top: 22px;
   width: 218px;
   height: 104px;
   box-sizing: border-box;
