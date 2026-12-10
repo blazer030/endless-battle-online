@@ -8,6 +8,7 @@ import {
   retainScale,
   rebirthInactiveEquipment,
   retainedTexts,
+  templeRevealOrigin,
   type RebirthAbilityRow,
 } from "./rebirth"
 
@@ -161,5 +162,17 @@ describe("equipment that turns inactive after rebirth", () => {
     )
 
     expect(listed.map((worn) => worn.item.name)).toEqual(["大劍"])
+  })
+})
+
+// 展開圓心＝公會前「神殿」名牌中心（同旅館、商店、鐵舖，不取整）
+describe("templeRevealOrigin", () => {
+  test.each([
+    [624, 305.8, 363.2],
+    [780, 284.8, 449.2],
+  ])("舞台高 %i → (%f, %f)", (height, x, y) => {
+    const origin = templeRevealOrigin(height)
+    expect(origin.x).toBeCloseTo(x, 1)
+    expect(origin.y).toBeCloseTo(y, 1)
   })
 })

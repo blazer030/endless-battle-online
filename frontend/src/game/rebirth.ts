@@ -201,8 +201,5 @@ export const rebirthInactiveEquipment = <T extends WornEquipment>(
   })
 }
 
-// 展開圓心＝公會前「神殿」名牌中心
-export const templeRevealOrigin = (stageHeight: number) => {
-  const center = facilitySignCenter("temple", stageHeight)
-  return { x: Math.round(center.x), y: Math.round(center.y) }
-}
+// 展開圓心＝公會前「神殿」名牌中心（同旅館、商店、鐵舖，不取整）
+export const templeRevealOrigin = (stageHeight: number) => facilitySignCenter("temple", stageHeight)
