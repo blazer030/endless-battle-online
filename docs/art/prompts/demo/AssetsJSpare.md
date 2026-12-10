@@ -339,3 +339,62 @@ Three small separate game icons in a row, evenly spaced, each one clearly isolat
 - 產圖：grok，2026-12-09，比例 16:9，紀錄 g302
 - 對應方式：raw/lvicons.png 三個一排 --pieces 切開的右（人工）
 - 提示詞：同上方 g302
+
+## 星紋紙原圖（備用）
+
+- 素材：`/_blob/2ee4f165f80658576fe8b13e2abc922e`
+- 產圖：grok，2026-12-10，比例 3:4，紀錄 g311
+- 對應方式：人工：work/rebirthfit/img/rb-paper.png
+
+```text
+A single empty ornate contract document page seen flat from the front, aged cream parchment, a decorative border of fine navy-blue and antique-gold filigree with small eight-pointed stars repeating evenly along all four edges, ornate symmetric scrollwork ornaments in the four corners, the inside of the page completely blank and plain hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 蠟封（轉生）（備用）
+
+- 素材：`/_blob/28ff72abc4c8ede95ffce3d5543e96c1`
+- 產圖：grok，2026-12-10，比例 1:1，紀錄 g306
+- 對應方式：人工：work/rebirthfit/img/rb-wax.png
+
+```text
+A single round deep red sealing-wax seal seen from straight above, with a few irregular drips and blobs around its edge, a thin raised ring border pressed into it, and a smooth flat blank center with nothing inside the ring, slightly glossy wax hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 城鎮全景・四段版（21:9）（備用）
+
+- 素材：`/_blob/4aefaf4a795a4702abb7da5c06010378`
+- 產圖：Gemini（agy image-generator），2026-12-10，比例 16:9，紀錄 g307
+- 對應方式：人工：work/rebirthfit/img/pano-temple-day.jpg
+- 參考圖：`ref-day.png`
+
+```text
+Extend and redraw the reference fantasy town panorama in the exact same clean hand-drawn ink linework, crisp outlines, fresh pastel watercolor washes, and bright cheerful daylight. Keep the entire composition slightly zoomed out to form a wide panoramic street view from left to right. On the left and center-left, preserve the exact same layout, order, and proportions from the reference image: the weathered stone archway gate with green trees on the far left, a winding dirt path leading through the arch into a lush green valley with pine forests and pale blue-grey mountains under a soft blue sky with fluffy white clouds; the small round tiered stone fountain on the light sandy cobblestone town square; the two tidy half-timbered houses (the first with a warm brown roof and blank hanging sign, the second with a grey slate roof, blue-and-white striped market awning, and crates of vegetables); the small open-front stone forge with a glowing hearth, anvil, barrels, and white smoke rising from its chimney; and the stone guild hall with its half-timbered gable, hanging blank banners and quartered shield, and blank standing wooden notice board in front — now showing the entire guild hall completely without cutting off its right side. Continue the sandy cobblestone street seamlessly further to the right past the guild hall. At the far right end, show a few wide stone steps flanked by two dark iron lanterns leading up to a small, tidy white stone temple whose full facade is completely visible and about the same height as the guild hall. The temple features a soft blue-grey dome, a slender stone bell tower, and an arched wooden double door with a simple star emblem above it, framed by two slender green cypress trees and green hills behind it. Maintain a clean, tidy, storybook-pleasant look, not gritty or realistic. Strictly no people, no characters, and no text or lettering on any sign or surface.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'pano-temple'. Pass these files to it as reference images: .design-work/work/rebirthfit/ref-day.png. Image brief: Redraw the reference town panorama in exactly the same clean hand-drawn ink linework and fresh pastel watercolor style and the same daylight, but as a WIDER panorama with aspect ratio 21:9. Keep the left part the same in layout, order and relative size: the stone archway gate with the green valley and mountains behind it, the small fountain on the cobblestone square, the half-timbered houses with the striped market awning, the forge with its chimney smoke, and the stone guild hall with hanging banners and the wooden notice board — but now show the whole guild hall instead of cutting it off. Then continue the cobblestone street further to the right past the guild hall: a few wide stone steps leading up to a small white stone temple with a soft blue-grey dome, a slender bell tower, an arched wooden double door with a star emblem above it, two iron lanterns by the steps and a couple of cypress trees. The temple sits at the far right end, its facade fully visible, about as tall as the guild hall. Keep it clean, tidy and pleasant, not gritty or realistic. No people, no text. Wide aspect ratio 21:9. Reply with only the saved file path.
+```
+
+</details>
+
+## 城外神殿（外觀）（備用）
+
+- 素材：`/_blob/f223b825cf843a6df337b56271fcc918`
+- 產圖：grok，2026-12-10，比例 16:9，紀錄 g304
+- 對應方式：人工：work/rebirthfit/img/temple-out.jpg
+
+```text
+A small white stone temple with a domed roof and a tall bell tower at the end of a cobblestone town street, wide stone steps leading up to an arched wooden door, star emblem above the door, lanterns on both sides of the steps, a few cypress trees, medieval fantasy town, evening light, empty of people hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, no people, no text
+```
+
+## 山丘神殿（剪影）（備用）
+
+- 素材：`/_blob/675b51590dcbe3016111d878626c305c`
+- 產圖：grok，2026-12-10，比例 1:1，紀錄 g305
+- 對應方式：人工：work/rebirthfit/img/temple-hill-top.png
+
+```text
+A tiny distant white stone temple with a small dome and a slender bell tower standing on top of a rocky hill, seen from far away, simple silhouette-like shapes, soft warm glow from one window hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```

@@ -985,6 +985,36 @@ Use the image-generator subagent to generate ONE image and name the file exactly
 
 </details>
 
+## 星紋誓約紙（九宮格）（現用）
+
+- 素材：`/_blob/c7fa03212f4ae43db11e11405beecb8a`
+- 產圖：grok，2026-12-10，比例 3:4，紀錄 g311
+- 對應方式：人工：work/rebirthfit/img/rb-paper-9.png
+
+```text
+A single empty ornate contract document page seen flat from the front, aged cream parchment, a decorative border of fine navy-blue and antique-gold filigree with small eight-pointed stars repeating evenly along all four edges, ornate symmetric scrollwork ornaments in the four corners, the inside of the page completely blank and plain hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 星紋朱印（現用）
+
+- 素材：`/_blob/812ac0e74e4ad8d81740ac739e40f04f`
+- 產圖：grok，2026-12-10，比例 1:1，紀錄 g315
+- 對應方式：人工：raw/rb-stamp2 → work/rebirthfit/img/rb-stamp.png
+
+```text
+A single round seal stamp impression in deep dark crimson red ink seen from straight above: an outer ring band in the same deep crimson with a pattern of tiny eight-pointed stars and fine scrollwork left as thin cream gaps in the ink, and inside the ring a smooth solid deep crimson disc with nothing on it, slightly uneven ink texture like a real stamp, no pink hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
+## 羽毛筆（現用）
+
+- 素材：`/_blob/8c768843ce60a0821c0479252cda905d`
+- 產圖：grok，2026-12-10，比例 1:1，紀錄 g314
+- 對應方式：人工：work/rebirthfit/img/rb-quill.png
+
+```text
+A single white feather quill pen with a dark ink-stained nib, diagonal from lower left to upper right hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
+```
+
 ## 房型徽章（6）・學徒閣樓（現用）
 
 - 素材：`/_blob/87c454fc03244348e05b661dc1371fb8`

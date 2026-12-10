@@ -506,3 +506,26 @@ A cute chibi adventurer for a side-view RPG battle, full body standing, body tur
 ```text
 A cute chibi generic fantasy monster for a side-view RPG battle, full body, body turned to the left in three-quarter side view so it faces the left edge of the image, a round chunky furry beast with moss-green and slate-grey fur and a cream belly, two small curved horns, glowing yellow eyes, small claws and stubby legs, mischievous but friendly look, feet visible, absolutely no purple or pink anywhere on the creature, hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
 ```
+
+## 瑟蕾娜（神殿祭司）（現用）
+
+- 素材：`/_blob/3ce5e31991cb41ad506c80dd43e2b241`
+- 產圖：Gemini（agy image-generator），2026-12-10，比例 2:3，紀錄 g310
+- 對應方式：人工：work/rebirthfit/img/priest-a.png
+- 參考圖：`priest_a_v2_1796872262555.jpg`、`ref-smith.png`、`ref-inn.png`
+
+```text
+Edit the priestess illustration (first image) while strictly preserving her exact face, expression, silver-grey braided hair, forehead star circlet, deep navy embroidered hooded robe, white under-robe, three-quarter right-facing pose, head-to-knees framing, and the hand-drawn ink and muted watercolor style matching the blacksmith and innkeeper references.
+
+Only modify the short wooden staff in her right hand (viewer's left): instead of holding it angled downward, have her right hand comfortably hold the short wooden staff upright at about waist-to-shoulder height, with the wooden shaft extending only a short distance below her grip (so both the top and bottom end of the short staff are clearly visible). At the top of the upright wooden staff, cradle a clearly faceted, five-pointed pale star-shaped crystal (matte pale quartz-white/silver-grey, completely unlit with no glow, no sparkles, and no aura). Keep her left hand resting gently at the side of her robe as in the first image.
+
+Keep the background completely flat, solid pure magenta (#FF00FF) filling every pixel outside the character and staff, with zero gradient, zero vignette, zero noise, zero shadow, and zero text.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'priest-a'. Pass these files to it as reference images: .design-work/work/rebirthfit/ref-smith.png and .design-work/work/rebirthfit/ref-inn.png. Image brief: Using the attached blacksmith and innkeeper illustrations as the exact style reference, draw a NEW character in precisely the same art style: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions, same line weight and same level of detail. Do not make it more polished, digital or saturated than the references. Character: a calm, gentle young priestess in her mid twenties who reads the stars at the town temple, long silver-grey hair in a single loose braid over her shoulder, soft grey-blue eyes, a serene kind smile, wearing a deep navy blue hooded robe embroidered with small silver star patterns over a white under-robe, a thin silver circlet with a small star on her forehead, holding a short wooden staff topped with a pale star-shaped crystal in one hand (no glow). Standing three-quarter view facing slightly to the right, from head to knees, centered with a small margin. Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no shadow, no ground. No text. Portrait aspect ratio 2:3. Reply with only the saved file path.
+```
+
+</details>
