@@ -893,6 +893,17 @@ public class JsonGameContentTests
         Assert.Equal(new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, 3), Assert.Single(skill.LevelAt(1).Effects!));
     }
 
+    // 規格 battle-turn-flow「A skill's role is read from the content」
+    [Fact]
+    public void Skill_role_is_read_from_content()
+    {
+        var skill = LoadSkills(ComposedSkillJson("burst", 1, ComposedLevel(1, ChanceForty, AttackUp))
+                .Replace("\"timing\": \"BeforeAttack\"", "\"timing\": \"BeforeAttack\", \"role\": \"Attack\"", StringComparison.Ordinal))
+            .GetSkill("burst");
+
+        Assert.Equal(SkillRole.Attack, skill.Role);
+    }
+
     [Fact]
     public void Skill_MissingEffectValueIsRejected() =>
         AssertSkillsRejected(

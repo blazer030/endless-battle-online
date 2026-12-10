@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 
 namespace EndlessBattle.Tests.Infrastructure;
@@ -10,6 +11,21 @@ public class SkillCodecTests
     [MemberData(nameof(ContentDirectories))]
     public void SkillCodec_RoundTripsContentFiles(string directory) =>
         CodecRoundTrip.AssertByteIdentical(directory, new SkillCodec());
+
+    // 規格 battle-turn-flow「Skills have a role」：讀成紀錄的類型，寫回時逐字保留在 timing 之後
+    [Fact]
+    public void SkillCodec_KeepsTheRole()
+    {
+        var codec = new SkillCodec();
+        var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec);
+        files["skills.json"] = files["skills.json"].Replace(
+            "\"timing\": \"BeforeAttack\",", "\"timing\": \"BeforeAttack\", \"role\": \"Attack\",", StringComparison.Ordinal);
+
+        var records = codec.Read(files);
+
+        Assert.All(records.Where(record => record.Timing == SkillTiming.BeforeAttack), record => Assert.Equal(SkillRole.Attack, record.Role));
+        Assert.Equal(files["skills.json"], codec.Write(records, files)["skills.json"]);
+    }
 
     [Fact]
     public void SkillCodec_UnknownEffectFieldFailsAndNamesTheFile()

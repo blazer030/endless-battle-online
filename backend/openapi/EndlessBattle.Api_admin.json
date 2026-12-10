@@ -3716,6 +3716,16 @@
           "timing": {
             "$ref": "#/components/schemas/SkillTiming"
           },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillRole"
+              }
+            ]
+          },
           "description": {
             "type": "string"
           },
@@ -3751,6 +3761,13 @@
         "enum": [
           "HitPoints",
           "SkillPoints"
+        ]
+      },
+      "SkillRole": {
+        "enum": [
+          "Attack",
+          "Support",
+          null
         ]
       },
       "SkillScalingBasis": {

@@ -1973,6 +1973,7 @@ export interface components {
             name: string;
             slotType: components["schemas"]["ContentSkillSlotType"];
             timing: components["schemas"]["SkillTiming"];
+            role?: null | components["schemas"]["SkillRole"];
             description: string;
             /** Format: int32 */
             maxLevel: number;
@@ -1982,6 +1983,8 @@ export interface components {
         };
         /** @enum {unknown} */
         SkillResource: "HitPoints" | "SkillPoints";
+        /** @enum {unknown} */
+        SkillRole: "Attack" | "Support" | null;
         /** @enum {unknown} */
         SkillScalingBasis: "Strength" | "Intelligence" | "Agility" | "Spirit" | "Level" | "PhysicalDamage" | "MagicDamage" | "PhysicalArmor" | "SkillPoints";
         SkillScalingRecord: {

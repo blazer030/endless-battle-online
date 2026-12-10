@@ -1576,6 +1576,8 @@ public sealed class JsonGameContent : IGameContent
         {
             Icon = entry.Icon,
             Prerequisite = entry.Prerequisite is { } prerequisite ? new SkillPrerequisite(prerequisite.SkillId, prerequisite.Level) : null,
+            // 還沒寫 role 的內容先當輔助
+            Role = entry.Role is null ? SkillRole.Support : ParseEnum<SkillRole>(entry.Role, "role"),
         };
     }
 
@@ -1872,7 +1874,8 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<SkillLevelEntry> Levels,
         int? MaxLevel,
         PrerequisiteEntry? Prerequisite,
-        string? Icon);
+        string? Icon,
+        string? Role);
 
     private sealed record SkillLevelEntry(
         int Level,

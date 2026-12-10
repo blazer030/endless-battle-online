@@ -41,6 +41,7 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
         Name = entry.Name,
         SlotType = entry.SlotType,
         Timing = entry.Timing,
+        Role = entry.Role,
         Description = entry.Description,
         MaxLevel = entry.MaxLevel,
         Prerequisite = entry.Prerequisite,
@@ -62,6 +63,7 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
         Name = record.Name,
         SlotType = record.SlotType,
         Timing = record.Timing,
+        Role = record.Role,
         Description = record.Description,
         MaxLevel = record.MaxLevel,
         Prerequisite = record.Prerequisite,
@@ -85,6 +87,9 @@ public sealed class SkillCodec : IContentCodec<SkillRecord>
         public required ContentSkillSlotType SlotType { get; init; }
 
         public required EndlessBattle.Domain.Skills.SkillTiming Timing { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public EndlessBattle.Domain.Skills.SkillRole? Role { get; init; }
 
         public required string Description { get; init; }
 

@@ -19,6 +19,9 @@ public sealed record SkillRecord : IContentRecord
 
     public required SkillTiming Timing { get; init; }
 
+    // 內容檔還沒寫 role 時是 null
+    public SkillRole? Role { get; init; }
+
     public required string Description { get; init; }
 
     public required int MaxLevel { get; init; }
