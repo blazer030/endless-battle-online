@@ -54,9 +54,18 @@ public static class WogBattle
 
         for (var round = 1; round <= MaxRounds; round++)
         {
+            events.Add(new RoundEvent(clock, round));
+
+            // 持續傷害在倒數之前結算，跳數才和持續回合相同；第 1 回合還沒有持續傷害
+            if (DamageOverTime())
+            {
+                var loser = monsterHealthPoints == 0 ? CombatSide.Monster : CombatSide.Player;
+                events.Add(new DefeatEvent(events[^1].AtSeconds, loser));
+                return Outcome(Opponent(loser), round);
+            }
+
             playerCaster.ExpireAtRoundStart();
             monsterCaster.ExpireAtRoundStart();
-            events.Add(new RoundEvent(clock, round));
             DrinkPotion();
 
             // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑；逃跑率加成看回合開頭失效後的修正（敏捷不受技能影響）
@@ -95,7 +104,7 @@ public static class WogBattle
                 return Outcome(Opponent(loser), round);
             }
 
-            if (PetStrike() || RoundEndSkills() || DamageOverTime())
+            if (PetStrike() || RoundEndSkills())
             {
                 var loser = monsterHealthPoints == 0 ? CombatSide.Monster : CombatSide.Player;
                 events.Add(new DefeatEvent(events[^1].AtSeconds, loser));
@@ -295,7 +304,7 @@ public static class WogBattle
             return playerHealthPoints == 0;
         }
 
-        // 回合結束時持續傷害生效，玩家的先、怪物的後，每個各佔一個動作；真實傷害：不看護甲與減傷，只乘（1−對手的抵抗率）。回傳是否有人倒下
+        // 回合開頭結算持續傷害，玩家造成的（怪物身上的）先、怪物造成的後，每個各佔一個動作；真實傷害：不看護甲與減傷，只乘（1−對手的抵抗率）。回傳是否有人倒下
         bool DamageOverTime()
         {
             foreach (var (equipped, scaled) in playerCaster.DamageOverTimeBySkill())

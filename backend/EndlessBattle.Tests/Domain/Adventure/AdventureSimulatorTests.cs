@@ -444,7 +444,7 @@ public class AdventureSimulatorTests
         Assert.Equal((3, 95, 95 - 5 * 5), (run.Character.Level, run.Character.BaseMaxManaPoints, run.Character.ManaPoints));
     }
 
-    // 施毒每回合結束的持續傷害不算施放：施放次數只數發動（怪物 1000 血，第 1 回合打不倒，才有持續傷害）
+    // 施毒每回合開頭的持續傷害不算施放：施放次數只數發動（怪物 1000 血，第 1 回合打不倒，才有持續傷害）
     [Fact]
     public void Adventure_DoesNotCountDamageOverTimeAsCasts()
     {

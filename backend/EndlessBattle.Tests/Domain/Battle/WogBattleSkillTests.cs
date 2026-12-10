@@ -46,6 +46,39 @@ public class WogBattleSkillTests
         }
     }
 
+    // 機率 100、不耗 SP 的持續傷害：力量 × ratio，持續 3 回合；冷卻 10 讓整場只上一次毒
+    private static EquippedSkill Poison(double ratio) =>
+        new(new SkillDefinition("poison", "施毒", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+                [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, ratio)], Rounds: 3)])]), 1, 1);
+
+    // 規格 battle-turn-flow「Damage over time is settled when the next round begins」：第 1 回合上 3 回合的毒 →
+    // 持續傷害只在第 2、3、4 回合的回合事件之後緊接著各一次（雙方攻擊都落空、怪物打不死）
+    [Fact]
+    public void Damage_over_time_is_settled_after_the_next_round_event()
+    {
+        var outcome = WogBattle.Run(Player(str: 1), Monster(hp: 100_000), [Poison(1)], new ScriptedRandom(0.99));
+
+        var events = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 5 }).ToList();
+        var lastingAfter = events.Select((battleEvent, index) => (battleEvent, index))
+            .Where(entry => entry.battleEvent is SkillEvent { Lasting: true })
+            .Select(entry => events[entry.index - 1] is RoundEvent round ? round.Round : 0);
+        Assert.Equal([2, 3, 4], lastingAfter);
+    }
+
+    // 規格 battle-turn-flow「The monster's poison falls first」：雙方都中了會致命的毒 → 第 2 回合開頭怪物先倒、玩家沒受傷、玩家贏
+    [Fact]
+    public void Monster_falls_to_poison_before_the_player()
+    {
+        var outcome = WogBattle.Run(Player(hp: 50, str: 100), Monster(hp: 50, at: 100), [Poison(1)], null, new ScriptedRandom(0.99), null,
+            monsterSkills: [Poison(1)]);
+
+        Assert.Equal((CombatSide.Player, 2, 50), (outcome.Winner!.Value, outcome.Rounds, outcome.Player.HealthPoints));
+        Assert.Equal(
+            [typeof(RoundEvent), typeof(SkillEvent), typeof(DefeatEvent)],
+            outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).Select(battleEvent => battleEvent.GetType()));
+    }
+
     // SP 4 < 爆氣 lv1 的 5：整場不發動、不扣 SP，也不擲發動骰，所以事件與耗用的亂數都和沒有技能時相同
     [Fact]
     public void Battle_SkipsSkillWhenSpInsufficient()

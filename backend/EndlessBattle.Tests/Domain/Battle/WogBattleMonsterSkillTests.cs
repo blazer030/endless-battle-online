@@ -320,8 +320,9 @@ public class WogBattleMonsterSkillTests
         Assert.Empty(outcome.Events.TakeWhile(battleEvent => battleEvent is not AttackEvent).OfType<PetGuardEvent>());
     }
 
+    // 回合結束玩家先、怪物後；持續傷害移到下一回合開頭，怪物身上的先（規格 monster-skills「Monster casts happen after the player's」）
     [Fact]
-    public void Run_RoundEnd_TriesPlayerThenMonsterThenDamageOverTime()
+    public void Run_RoundEnd_TriesPlayerThenMonster_DamageOverTimeNextRound()
     {
         SkillEffect Poison() => new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 0.01)], Rounds: 3);
         SkillEffect Restore() => new RestoreEffect(SkillResource.SkillPoints, null, null, 0) { PercentOfMaximum = 1 };
@@ -330,16 +331,17 @@ public class WogBattleMonsterSkillTests
 
         var outcome = WogBattle.Run(Player(sp: 50), Monster(sp: 50), player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
 
-        // 第 1 回合出手前兩招在 1.0、1.5，雙方出手 2.0、2.5，回合結束從 3.0 開始
-        var firstRoundEnd = outcome.Events.OfType<SkillEvent>().Where(cast => cast.AtSeconds >= 3.0).Take(4)
-            .Select(cast => (cast.SkillName, cast.Caster, cast.Lasting));
+        // 第 1 回合出手前兩招在 1.0、1.5，雙方出手 2.0、2.5，回合結束從 3.0 開始，第 2 回合 4.0
+        var fromFirstRoundEnd = outcome.Events.Where(battleEvent => battleEvent.AtSeconds >= 3.0).Take(5)
+            .Select(battleEvent => battleEvent is SkillEvent cast ? (cast.SkillName, cast.Caster, cast.Lasting) : (battleEvent.GetType().Name, (CombatSide?)null, false));
         Assert.Equal(
         [
             ("玩家回合結束", CombatSide.Player, false),
             ("怪物回合結束", CombatSide.Monster, false),
+            (nameof(RoundEvent), null, false),
             ("玩家毒", CombatSide.Player, true),
             ("怪物毒", CombatSide.Monster, true),
-        ], firstRoundEnd);
+        ], fromFirstRoundEnd);
     }
 
     [Fact]
@@ -460,8 +462,8 @@ public class WogBattleMonsterSkillTests
             outcome.Events.Take(4).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
 
-    // 回合結束的技能與每個持續傷害各佔一個動作。局面同 Run_RoundEnd_TriesPlayerThenMonsterThenDamageOverTime：
-    // 第一回合 玩家毒 1.0、怪物毒 1.5、雙方出手 2.0 與 2.5，回合結束的兩招 3.0、3.5，兩個持續傷害 4.0、4.5，第二回合 5.0
+    // 回合結束的技能與每個持續傷害各佔一個動作。局面同 Run_RoundEnd_TriesPlayerThenMonster_DamageOverTimeNextRound：
+    // 第一回合 玩家毒 1.0、怪物毒 1.5、雙方出手 2.0 與 2.5，回合結束的兩招 3.0、3.5，第二回合 4.0，接著兩個持續傷害 4.0、4.5
     [Fact]
     public void Round_end_skills_and_damage_over_time_take_half_a_second_each()
     {
@@ -473,8 +475,9 @@ public class WogBattleMonsterSkillTests
         var outcome = WogBattle.Run(Player(sp: 50), Monster(sp: 50), player, null, new ScriptedRandom(LastRoll), null, monsterSkills: monster);
 
         Assert.Equal(
-            [1.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0],
+            [1.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 4.5],
             outcome.Events.Take(10).Select(battleEvent => battleEvent.AtSeconds));
-        Assert.Equal(new RoundEvent(5.0, 2), outcome.Events[9]);
+        Assert.Equal(new RoundEvent(4.0, 2), outcome.Events[7]);
+        Assert.All(outcome.Events.Skip(8).Take(2), battleEvent => Assert.True(battleEvent is SkillEvent { Lasting: true }));
     }
 }

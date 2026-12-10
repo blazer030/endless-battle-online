@@ -9,7 +9,7 @@
 
 ## 3. 持續傷害移到回合開始，在倒數之前
 
-- [ ] 3.1 先寫失敗測試 `WogBattleSkillTests.Damage_over_time_is_settled_after_the_next_round_event`（第 1 回合上 3 回合的毒：持續傷害事件緊接在第 2、3、4 回合的回合事件之後、補給之前，共 3 次）與 `Monster_falls_to_poison_before_the_player`（雙方都會被毒死時玩家贏、玩家那回合不受傷）；再把 `WogBattle.Run` 的持續傷害從回合結束搬到回合事件之後、`ExpireAtRoundStart` 之前。既有測試裡依賴舊位置的預期值逐一更新成新位置（不放寬斷言）。 需求：「A round runs in a fixed order」「True damage ignores armor」「Skill effects work in both directions」。
+- [x] 3.1 先寫失敗測試 `WogBattleSkillTests.Damage_over_time_is_settled_after_the_next_round_event`（第 1 回合上 3 回合的毒：持續傷害事件緊接在第 2、3、4 回合的回合事件之後、補給之前，共 3 次）與 `Monster_falls_to_poison_before_the_player`（雙方都會被毒死時玩家贏、玩家那回合不受傷）；再把 `WogBattle.Run` 的持續傷害從回合結束搬到回合事件之後、`ExpireAtRoundStart` 之前。既有測試裡依賴舊位置的預期值逐一更新成新位置（不放寬斷言）。 需求：「A round runs in a fixed order」「True damage ignores armor」「Skill effects work in both directions」。
 - [ ] 3.2 測試 `WogBattleTests` 裡沒有技能的既有戰鬥：事件與耗用的亂數不變（既有測試原樣通過即為證明）；`battle-pacing` 的時間例子補一條「回合開始的持續傷害 3.0、接著的輔助技能 3.5」。[after: 3.1] 需求：「Actions in a fight happen one after another」。
 
 ## 4. 輔助階段就是現在的「出手前」；攻擊技能在輪到自己出手時才選

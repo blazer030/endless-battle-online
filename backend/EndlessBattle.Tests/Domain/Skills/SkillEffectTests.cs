@@ -466,10 +466,10 @@ public class SkillEffectTests
         Assert.Equal([5, 5, 5, 0], damage);
     }
 
-    // 持續傷害在回合結束時生效，記成技能事件；打倒怪物就結束戰鬥。
+    // 持續傷害在下一回合開頭（回合事件之後）生效，記成技能事件；打倒怪物就結束戰鬥。
     // 怪物精神 10 對玩家 25 → 抵抗率 10/35×60 = 17.1%：5000 → 4143
     [Fact]
-    public void DamageOverTime_DefeatsMonsterAtRoundEnd()
+    public void DamageOverTime_DefeatsMonsterWhenTheNextRoundBegins()
     {
         var poison = Skill(SkillType.Active, Level(1, [Chance(100)], [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Intelligence, 100)], Rounds: 3)]));
 
@@ -478,10 +478,11 @@ public class SkillEffectTests
         Assert.Equal(CombatSide.Player, outcome.Winner);
         var tick = outcome.Events.OfType<SkillEvent>().Last();
         Assert.Equal((4143, 0), (tick.Damage, tick.OpponentHealthPointsAfter));
+        Assert.Equal(new RoundEvent(outcome.Events[^3].AtSeconds, 2), outcome.Events[^3]);
         Assert.IsType<DefeatEvent>(outcome.Events[^1]);
     }
 
-    // 發動那一次是施放；同一回合結束起的持續傷害標成持續結算（5 乘 1−17.1% → 4）
+    // 發動那一次是施放；下一回合開頭起的持續傷害標成持續結算（5 乘 1−17.1% → 4）
     [Fact]
     public void DamageOverTime_TicksAreMarkedLasting()
     {
