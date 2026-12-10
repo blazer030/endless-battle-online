@@ -18,6 +18,10 @@ import {
 } from "../../game/rebirth"
 import type { InventoryVo } from "../../game/inventory"
 import { BackButton } from "../companions/BackButton"
+import { ActionWait } from "../feedback/ActionWait"
+import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
+import { LoadingStatus } from "../feedback/LoadingStatus"
+import { useActionFeedback } from "../feedback/useActionFeedback"
 import { useStage } from "../stage/stageContext"
 import { RebirthConfirmPopup } from "./RebirthConfirmPopup"
 import { RebirthDonePopup } from "./RebirthDonePopup"
@@ -55,12 +59,19 @@ export const TempleScreen = ({
   const [asking, setAsking] = useState<readonly WornEquipment[] | null>(null)
   const [completed, setCompleted] = useState<RebirthResultVo | null>(null)
   const [moment, setMoment] = useState<PriestessMoment>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const feedback = useActionFeedback()
   const mounted = useRef(true)
 
   const load = useCallback(() => {
-    void Promise.all([api.getRebirth(), api.getInventory()]).then(([preview, inventory]) => {
-      if (mounted.current) setLoaded({ preview, inventory })
-    })
+    Promise.all([api.getRebirth(), api.getInventory()]).then(
+      ([preview, inventory]) => {
+        if (mounted.current) setLoaded({ preview, inventory })
+      },
+      () => {
+        if (mounted.current) setLoadFailed(true)
+      },
+    )
   }, [api])
 
   useEffect(() => {
@@ -75,11 +86,17 @@ export const TempleScreen = ({
     if (loaded === null) return
     setAsking(rebirthInactiveEquipment(character, loaded.inventory, loaded.preview))
   }
-  // 確認後送一次：先結算的那段留給冒險頁（不帶升級），角色換成回應的
+  // 確認後送一次（送出中再按的不送）：先結算的那段留給冒險頁（不帶升級），角色換成回應的；
+  // 失敗不跳框，祭司說失敗那句、數字不動
   const send = async () => {
     setAsking(null)
-    const result = await api.rebirth()
+    const outcome = await feedback.run(() => api.rebirth())
     if (!mounted.current) return
+    if (!outcome.ok) {
+      setMoment("failed")
+      return
+    }
+    const result = outcome.value
     onAdventureSettled(withoutLevelUp(result.offline))
     onCharacterChange(result.character)
     setCompleted(result)
@@ -98,7 +115,11 @@ export const TempleScreen = ({
       <img className="temple__priest" src={priest} alt="祭司 瑟蕾娜" />
       <BackButton label="公會前" onClick={onBack} />
       {loaded !== null && !popupOpen && (
-        <p className="temple__bubble" role="status" aria-label="祭司">
+        <p
+          className={`temple__bubble${moment === "failed" ? " temple__bubble--failed" : ""}`}
+          role="status"
+          aria-label="祭司"
+        >
           <span key={moment}>{priestessLine(loaded.preview, moment)}</span>
         </p>
       )}
@@ -111,6 +132,18 @@ export const TempleScreen = ({
         />
       )}
       {completed !== null && <RebirthDonePopup result={completed} onClose={closeCompleted} />}
+      {loaded === null && <LoadingStatus />}
+      {loadFailed && (
+        <LoadFailurePopup
+          leave="close"
+          onRetry={() => {
+            setLoadFailed(false)
+            load()
+          }}
+          onLeave={onBack}
+        />
+      )}
+      <ActionWait feedback={feedback} />
     </div>
   )
 }

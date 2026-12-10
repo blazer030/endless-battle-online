@@ -102,11 +102,12 @@ const abilityNames: Record<RebirthAbility, string> = {
   maxManaPoints: "SP",
 }
 
-// 祭司瑟蕾娜的台詞：未達與可轉生各一句；轉生完成後那句留到離開
-export type PriestessMoment = "completed" | null
+// 祭司瑟蕾娜的台詞：未達與可轉生各一句；轉生完成後那句留到離開；送出失敗說失敗那句
+export type PriestessMoment = "completed" | "failed" | null
 
 export const priestessLine = (preview: RebirthPreviewVo, moment: PriestessMoment = null) => {
   if (moment === "completed") return "星光記住你的努力了。從這裡，重新出發吧。"
+  if (moment === "failed") return "祈禱被打斷了……稍後再來一次吧。"
   return preview.available
     ? "歡迎回來，旅人。要把這段旅程交給星光嗎？"
     : "星光還沒為你停下腳步。走到 Lv 100，再來找我吧。"

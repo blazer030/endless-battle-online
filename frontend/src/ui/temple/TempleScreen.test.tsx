@@ -329,3 +329,67 @@ test("keeps the offline report without its level-up", async () => {
   expect(kept.summary).toBe(settledOffline.summary)
   expect(screen.queryByRole("dialog", { name: /升級|離開期間/ })).toBeNull()
 })
+
+// 規格「Preview fails to load」：讀取中＋共用讀取失敗彈窗；再試一次重讀、關閉回公會前
+test("load failure offers retry", async () => {
+  const getRebirth = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValue(eligiblePreview)
+  const { onBack } = renderTemple({ getRebirth })
+
+  const popup = await screen.findByRole("alertdialog", { name: "讀取失敗" })
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  fireEvent.click(within(popup).getByRole("button", { name: "再試一次" }))
+
+  expect(await screen.findAllByRole("listitem", { name: /→/ })).toHaveLength(6)
+  expect(getRebirth).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole("alertdialog")).toBeNull()
+  expect(onBack).not.toHaveBeenCalled()
+})
+
+test("load failure closes back to the guild square", async () => {
+  const { onBack } = renderTemple({
+    getRebirth: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+  })
+
+  const popup = await screen.findByRole("alertdialog", { name: "讀取失敗" })
+  fireEvent.click(within(popup).getByRole("button", { name: "關閉" }))
+
+  await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1))
+})
+
+// 規格「Rebirth request fails」：不跳框、祭司說失敗那句（錯誤色）、數字不動、按鈕能再按
+test("failed rebirth keeps the numbers and speaks the failure line", async () => {
+  const { onCharacterChange, onAdventureSettled } = renderTemple({
+    getRebirth: vi.fn().mockResolvedValue(eligiblePreview),
+    rebirth: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+  })
+
+  await confirmRebirth()
+
+  const bubble = await screen.findByText("祈禱被打斷了……稍後再來一次吧。")
+  expect(bubble.closest("p")).toHaveClass("temple__bubble--failed")
+  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(screen.queryByRole("alertdialog")).toBeNull()
+  expect(screen.getAllByRole("listitem", { name: /→/ })[0]).toHaveAttribute(
+    "aria-label",
+    "力量 498 → 73，本輪 +448・留 +23",
+  )
+  expect(screen.getByRole("button", { name: "轉生" })).toBeEnabled()
+  expect(onCharacterChange).not.toHaveBeenCalled()
+  expect(onAdventureSettled).not.toHaveBeenCalled()
+})
+
+// 規格「Second press while sending is ignored」
+test("second confirm while sending is ignored", async () => {
+  const { api } = renderTemple({
+    getRebirth: vi.fn().mockResolvedValue(eligiblePreview),
+    rebirth: vi.fn(() => new Promise<never>(() => undefined)),
+  })
+
+  await confirmRebirth()
+  await confirmRebirth()
+
+  expect(api.rebirth).toHaveBeenCalledTimes(1)
+})
