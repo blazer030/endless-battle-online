@@ -21,7 +21,7 @@ const BubbleGap = 16
 const layouts: Record<number, KeeperLayout> = {
   1: { aspect: 0.5378, mouthY: 0.147, faceX: 0.59 },
   2: { aspect: 0.6291, mouthY: 0.157, faceX: 0.52, bubbleY: -20 },
-  3: { aspect: 0.4654, mouthY: 0.124, faceX: 0.48, bubbleX: -2, bubbleY: 2, keeperX: -2 },
+  3: { aspect: 0.4411, mouthY: 0.134, faceX: 0.574, bubbleY: -4 },
   4: { aspect: 0.4857, mouthY: 0.124, faceX: 0.645, bubbleX: 2, bubbleY: 4, keeperX: -14 },
   5: {
     aspect: 0.4673,
