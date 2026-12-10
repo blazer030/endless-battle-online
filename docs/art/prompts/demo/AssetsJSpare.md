@@ -462,6 +462,82 @@ Use the image-generator subagent to generate ONE image and name the file exactly
 
 </details>
 
+## 城鎮全景・三段版（斷牆城門）・白天（備用）
+
+- 素材：`/_blob/b6a98a217495c9409af21a2440d65c5e`
+- 產圖：Gemini（agy image-generator），2026-12-10，比例 16:9，紀錄 g312
+- 對應方式：人工：work/rebirthfit/img/pano-temple-b-day.jpg
+- 參考圖：`ref-day.png`
+
+```text
+Redraw the reference fantasy town square panorama in the exact same clean hand-drawn dark brown-grey ink linework and fresh pastel watercolor wash style, soft bright daylight, pale blue sky with soft white clouds, and wide 16:9 composition, keeping every building crisp, tidy, pleasant, and readable at phone size with no people and no text (all signboards and banners blank). Keep the same three-part layout from left to right, slightly adjusting spacing on the right side so an additional building fits completely inside the right edge: Left third: the ancient stone archway gate with short stone walls and leafy green trees on the left, winding dirt path leading through the arch into the lush green valley, pine tree line, and soft blue-grey distant mountains, plus the small circular two-tiered stone fountain on the warm cream cobblestone square. Middle third: arranged neatly along the cobblestone street, the two-story half-timbered inn with its muted brownish-grey shingled gable roof and blank hanging sign, next to the half-timbered shop with a soft blue-and-cream striped market awning and wooden crates of vegetables, and at the right end of the middle third the small open-front stone-and-timber forge with an anvil on a wood stump, glowing hearth, and gentle white smoke rising from its stone chimney. Right third: the stone guild hall made noticeably narrower than in the reference image, keeping its pitched roof, arched stone trim, hanging blank pastel banners and quartered shield crest, and the blank freestanding wooden notice board in front; and standing right beside the guild hall at the far right of the frame—completely visible inside the 16:9 borders and not cut off—a charming small pale white stone temple with a soft blue-grey dome, a slender matching bell tower, a few tidy stone steps leading up to an arched wooden door, and a simple star emblem carved cleanly above the doorway. No people, no letters or writing anywhere, not gritty or realistic.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'pano-temple-b'. Pass these files to it as reference images: .design-work/work/rebirthfit/ref-day.png. Image brief: Redraw the reference town panorama in exactly the same clean hand-drawn ink linework and fresh pastel watercolor style and the same daylight, keeping the wide 16:9 frame and the same three-part layout from left to right. Left third: the stone archway gate with the green valley and mountains behind it, and the small fountain on the cobblestone square. Middle third: the half-timbered inn and the shop street with the striped market awning, and the small forge with its anvil and chimney smoke at the right end of the middle third. Right third: the stone guild hall with hanging banners and the wooden notice board, made a little narrower, and right next to it at the far right edge a small white stone temple with a soft blue-grey dome, a slender bell tower, an arched wooden door with a star emblem above it, and a few stone steps — the temple fully visible inside the frame, not cut off. Keep every building readable at phone size, clean, tidy and pleasant, not gritty or realistic. No people, no text. Wide aspect ratio 16:9. Reply with only the saved file path.
+```
+
+</details>
+
+## 城鎮全景・三段版（斷牆城門）・清晨（備用）
+
+- 素材：`/_blob/2f95a3455dab043ee941ea843872a411`
+- 產圖：Gemini（agy image-generator），2026-12-10，比例 16:9，紀錄 g316
+- 對應方式：人工：work/rebirthfit/img/pano-temple-b-dawn.jpg
+- 參考圖：`ref-pano-b.png`
+
+```text
+Redraw the reference image with the EXACT same composition, perspective, proportions, and layout — keeping every single building, tree, road, mountain, and prop in the exact same position and size: on the left, the ruined stone archway gate with bushes and trees behind it and the circular stone fountain in the cobblestone plaza; in the center-right, the timber-framed inn with brown roof and hanging blank sign, the shop street building with the striped awning and wooden crates of produce, and the small blacksmith forge beside it; on the right, the tall stone guild hall with three heraldic banners (terracotta banner, blue-and-gold quartered shield, pale blue banner) and the blank wooden notice board in front, and on the far right the small white domed temple with a bell tower and a star emblem above its arched wooden door; with the winding dirt road and distant mountains behind. Keep the exact same clean hand-drawn ink linework and fresh pastel watercolor illustration style, tidy and pleasant, not gritty or realistic. Change ONLY the time of day and lighting to early morning just after sunrise: a soft pale peach and light gold dawn sky near the horizon fading gently into pale cool morning sky above, with wispy morning clouds catching soft warm peach light, and thin delicate mist drifting over the distant hills and valley trees. Low, gentle golden-peach sunlight coming from the left illuminates the left-facing surfaces of the archway, fountain, and buildings while casting long, soft, cool lavender-blue shadows toward the right across the cobblestone square. Cool fresh morning air, all building windows still dim and unlit, calm and quiet dawn atmosphere. No people, no text, no letters on signs.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'pano-b-dawn'. Pass this file to it as the reference image: .design-work/work/rebirthfit/ref-pano-b.png. Image brief: Redraw the reference with EXACTLY the same composition and layout — every building in the same position and size: the stone archway gate and the fountain on the left, the inn, the shop street with the striped awning and the blacksmith forge in the middle, and on the right the stone guild hall with heraldic banners, the wooden notice board in front of it, and the small white domed temple with a bell tower and a star emblem above its wooden door — and the same clean hand-drawn ink linework and fresh pastel watercolor style. Change only the time of day and lighting: early morning just after sunrise, a soft pale peach and light gold sky with thin mist over the distant hills, low gentle sunlight from the left casting long soft shadows, cool fresh air, the windows still dim, calm and quiet. Keep it clean, tidy and pleasant, not gritty or realistic. No people, no text. Wide aspect ratio 16:9. Reply with only the saved file path.
+```
+
+</details>
+
+## 城鎮全景・三段版（斷牆城門）・黃昏（備用）
+
+- 素材：`/_blob/1f99f036a9dcac2426661837be9c0747`
+- 產圖：Gemini（agy image-generator），2026-12-10，比例 16:9，紀錄 g318
+- 對應方式：人工：work/rebirthfit/img/pano-temple-b-dusk.jpg
+- 參考圖：`ref-pano-b.png`
+
+```text
+Redraw this exact fantasy town square scene with the EXACT same composition, camera angle, proportions, and layout as the reference image — keeping every single building, prop, tree, mountain, and cobblestone path in the exact same position and size: the stone archway gate with ruined wing wall on the left, the circular stone fountain in the left-center square, the half-timbered inn with hanging wooden signboard, the adjacent shop with striped awning and vegetable crates, the open-front blacksmith forge with anvil and chimney smoke in the middle, and on the right the tall stone guild hall with two long banners and central shield, the blank wooden notice board in front of it, and the small white domed temple with bell tower and eight-pointed star emblem above its arched wooden door. Maintain the exact same clean hand-drawn dark ink linework and fresh, tidy, pleasant pastel watercolor illustration style. Change ONLY the time of day and lighting to a clear early evening sunset: the sky glows vividly in pastel warm orange near the horizon fading into soft rose pink and lavender, with soft purple twilight clouds; the distant mountains and rolling valley hills are rendered in a soft violet-blue evening silhouette and muted cool dusk greens; long, soft lavender-violet sunset shadows stretch noticeably across the warm-tinted cobblestone square from the archway, fountain, and buildings; the first windows of the inn, shop, and guild hall glow softly with warm golden-amber interior light, a small warm lantern lamp above the white temple's arched wooden door casts a gentle golden glow, and the blacksmith's forge furnace glows warmly with orange firelight. Keep it clean, tidy, luminous, and storybook-pleasant — not dark, gritty, or photorealistic. Completely empty of people, with no text on any signs or banners.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'pano-b-dusk'. Pass this file to it as the reference image: .design-work/work/rebirthfit/ref-pano-b.png. Image brief: Redraw the reference with EXACTLY the same composition and layout — every building in the same position and size: the stone archway gate and the fountain on the left, the inn, the shop street with the striped awning and the blacksmith forge in the middle, and on the right the stone guild hall with heraldic banners, the wooden notice board in front of it, and the small white domed temple with a bell tower and a star emblem above its wooden door — and the same clean hand-drawn ink linework and fresh pastel watercolor style. Change only the time of day and lighting: early evening sunset, the sky glowing warm orange and soft pink with purple clouds, long soft shadows, the first windows, the temple door lamp and the forge furnace starting to glow warmly, mountains in soft violet silhouette. Keep it clean, tidy and pleasant, not gritty or realistic. No people, no text. Wide aspect ratio 16:9. Reply with only the saved file path.
+```
+
+</details>
+
+## 城鎮全景・三段版（斷牆城門）・夜晚（備用）
+
+- 素材：`/_blob/3f19e230d1676ee9c2768617124e4791`
+- 產圖：Gemini（agy image-generator），2026-12-10，比例 16:9，紀錄 g319
+- 對應方式：人工：work/rebirthfit/img/pano-temple-b-night.jpg
+- 參考圖：`ref-pano-b.png`
+
+```text
+Redraw the reference image with the EXACT same composition, perspective, and layout—keeping every building, prop, tree, winding path, and distant mountain in the exact same position, proportion, and shape, and keeping the same clean hand-drawn ink linework and fresh storybook watercolor style. Change only the time of day and lighting from daytime to a calm, gentle storybook night. Replace the daytime sky with a deep indigo-blue night sky dotted with small stars and a bright glowing moon. Bathe the distant hills, trees, ruined stone archway gate on the left, and the cobblestone town square in soft, cool blue moonlight so every architectural detail remains crisp and clearly readable rather than pitch dark. The water in the stone fountain reflects bright silver-blue moonlight. Add warm, cozy pools of light from the buildings: warm golden light glows from the paned windows of the half-timbered inn, the shop, and the stone guild hall; a small hanging lantern glows warmly beside the inn's blank wooden hanging sign; the open blacksmith forge furnace glows bright warm orange, illuminating the anvil and forge interior while gentle smoke rises into the night air; and a warm glowing lamp illuminates the front of the small white domed temple beside its arched wooden door beneath the star emblem. Keep all wooden signs, banners, and the wooden notice board completely blank with no text or symbols added beyond the original heraldic shield, banners, and temple star emblem. Clean, tidy, peaceful atmosphere, no people, no text.
+```
+
+<details><summary>送出的需求</summary>
+
+```text
+Use the image-generator subagent to generate ONE image and name the file exactly 'pano-b-night'. Pass this file to it as the reference image: .design-work/work/rebirthfit/ref-pano-b.png. Image brief: Redraw the reference with EXACTLY the same composition and layout — every building in the same position and size: the stone archway gate and the fountain on the left, the inn, the shop street with the striped awning and the blacksmith forge in the middle, and on the right the stone guild hall with heraldic banners, the wooden notice board in front of it, and the small white domed temple with a bell tower and a star emblem above its wooden door — and the same clean hand-drawn ink linework and fresh pastel watercolor style. Change only the time of day and lighting: a calm night, deep blue sky with stars and a bright moon, soft blue moonlight on the cobblestones, warm golden light glowing from the windows, a lantern by the inn sign, the forge furnace glowing orange, a warm lamp by the temple door, the fountain water reflecting moonlight. Keep it bright enough to read clearly, a gentle storybook night rather than pitch dark. Keep it clean, tidy and pleasant, not gritty or realistic. No people, no text. Wide aspect ratio 16:9. Reply with only the saved file path.
+```
+
+</details>
+
 ## 城外神殿（外觀）（備用）
 
 - 素材：`/_blob/f223b825cf843a6df337b56271fcc918`
