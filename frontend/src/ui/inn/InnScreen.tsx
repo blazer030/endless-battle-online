@@ -4,7 +4,6 @@ import type { CharacterVo } from "../../game/character"
 import { formatNumber } from "../../game/format"
 import {
   activeRoom,
-  innCounterTop,
   innkeeperLine,
   isInnkeeperFailure,
   InnVo,
@@ -31,6 +30,7 @@ import { InnAutoRest } from "./InnAutoRest"
 import innkeeper from "../../assets/inn/innkeeper.webp"
 import purse from "../../assets/town/purse.webp"
 import "./InnScreen.css"
+import { counterTop } from "../../game/stageLayout"
 
 export type InnApi = Pick<ApiClient, "getInn" | "bookInn" | "updateSettings" | "getMyCharacter">
 
@@ -145,7 +145,7 @@ export const InnScreen = ({ api, character, onCharacterChange, onBack }: Props) 
   }
 
   return (
-    <div className="inn" style={{ "--pt": `${innCounterTop(stage.height)}px` } as CSSProperties}>
+    <div className="inn" style={{ "--pt": `${counterTop(stage.height)}px` } as CSSProperties}>
       <div className="inn__lobby" aria-hidden="true" />
       <img className="inn__innkeeper" src={innkeeper} alt="老闆娘 瑪莎" />
       <BackButton label="市集" onClick={leave} />

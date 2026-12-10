@@ -2,6 +2,7 @@ import { formatNumber } from "./format"
 import type { MercenaryCatalogueEntry, MercenaryContract } from "./mercenaries"
 import type { Pet, PetFood, PetFoodStat, PetsVo } from "./pets"
 import type { WorldAreaVo } from "./world"
+import { CounterReferenceHeight } from "./stageLayout"
 
 // 同伴畫面（設計板 CompanionsFit）的純模型：管理人台詞、狀態小籤、量條比例、版位
 
@@ -105,14 +106,12 @@ export function bartonGreeting(contract: MercenaryContract | null): string {
 export const hallChip = (contract: MercenaryContract | null) =>
   contract === null ? "沒有契約" : `${contract.name}・${contract.fighting ? "戰鬥中" : "休息中"}`
 
-const PanoramaHeight = 844
-
 // 同伴畫面從城門口的「同伴」紙籤展開：圓心固定在舞台 (307, 317)
 export const companionsRevealOrigin = () => ({ x: 307, y: 317 })
 
 // 獸欄、傭兵所的木台上緣：844 高時 330，每矮 1 上移 0.45
 export const companionsCounterTop = (stageHeight: number) =>
-  Math.round(330 - (PanoramaHeight - stageHeight) * 0.45)
+  Math.round(330 - (CounterReferenceHeight - stageHeight) * 0.45)
 
 const ratio = (value: number, full: number) => Math.min(1, Math.max(0, value / full))
 

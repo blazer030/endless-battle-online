@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
+import { counterTop } from "./stageLayout"
 import {
-  innCounterTop,
   innkeeperLine,
   innRevealOrigin,
   lodgingLine,
@@ -123,8 +123,8 @@ test.each([
   [683, 186],
   [720, 200],
   [780, 224],
-])("innCounterTop_%i", (height, top) => {
-  expect(innCounterTop(height)).toBe(top)
+])("counterTop_%i", (height, top) => {
+  expect(counterTop(height)).toBe(top)
 })
 
 // 規格 inn-screen：Banner for an active stay（08:00–16:00、現在 08:01 → 剩 7:59）

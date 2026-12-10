@@ -163,14 +163,8 @@ export function stepThreshold(value: number, direction: 1 | -1): number | null {
 
 export const restFeeText = (fee: number) => (fee === 0 ? "免費" : `${formatNumber(fee)} 起`)
 
-const PanoramaHeight = 844
-
 // 旅館從城鎮市集的旅館名牌展開：圓心是名牌中心（舞台座標）
 export const innRevealOrigin = (stageHeight: number) => facilitySignCenter("inn", stageHeight)
-
-// 木台上緣：844 高時 250，每矮 1 上移 0.4
-export const innCounterTop = (stageHeight: number) =>
-  Math.round(250 - (PanoramaHeight - stageHeight) * 0.4)
 
 // 住宿剩餘比例：（結束−現在）／（結束−開始），夾在 0～1
 export const stayProgress = (lodging: Lodging, now: Date) => {

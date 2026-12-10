@@ -3,7 +3,6 @@ import type { ApiClient } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import type { WornEquipment } from "../../game/equipmentActivity"
-import { innCounterTop } from "../../game/inn"
 import {
   abilityRowTexts,
   keptItemLines,
@@ -17,6 +16,7 @@ import {
   type RebirthResultVo,
 } from "../../game/rebirth"
 import type { InventoryVo } from "../../game/inventory"
+import { counterTop } from "../../game/stageLayout"
 import { BackButton } from "../companions/BackButton"
 import { ActionWait } from "../feedback/ActionWait"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
@@ -111,7 +111,7 @@ export const TempleScreen = ({
 
   const popupOpen = asking !== null || completed !== null
   return (
-    <div className="temple" style={{ "--pt": `${innCounterTop(stage.height)}px` } as CSSProperties}>
+    <div className="temple" style={{ "--pt": `${counterTop(stage.height)}px` } as CSSProperties}>
       <div className="temple__interior" aria-hidden="true" />
       <img className="temple__priest" src={priest} alt="祭司 瑟蕾娜" />
       <BackButton label="公會前" onClick={onBack} />
