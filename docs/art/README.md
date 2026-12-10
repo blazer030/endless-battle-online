@@ -120,7 +120,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
 | `lobby` | 旅館大廳（800，原圖 1280） | `c95d61d5` |
-| `innkeeper` | 老闆娘瑪莎（440，原圖 490） | `047c012e` |
+| `innkeeper` | 老闆娘瑪莎（445，2026-12-10 換圖：`.design-work/work/npc-regen/out/martha-2026-12-10.webp` 裁 (224, 96)–(1081, 1946)，蒸氣算進外框） | `martha` |
 | `counter-wood` | 木台的木紋（650） | `6884370a` |
 | `counter-edge` | 木台上緣的櫃檯木條（360，原圖 1200） | `d137517f` |
 | `door-plate` | 客房／自動住宿的門牌分頁（360，原圖 600） | `7d42c264` |

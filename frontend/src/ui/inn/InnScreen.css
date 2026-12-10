@@ -50,7 +50,7 @@
 .inn__innkeeper {
   position: absolute;
   z-index: 1;
-  left: 2px;
+  left: -4px;
   top: 30px;
   height: 420px;
   width: auto;
