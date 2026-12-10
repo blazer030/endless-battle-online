@@ -48,9 +48,15 @@ public sealed class RebirthService(
             // 角色的版本更新是交易裡第一個寫入；結算後若有並行變更，由版本鎖擋下
             var updated = await characters.UpdateAsync(result.Character, cancellationToken);
             var bonus = await equipment.LoadBonusAsync(updated, levelBonuses, content, cancellationToken);
-            return new RebirthOutcome(new CharacterProfile(updated, settled.JobProficiency, bonus), result.RetainPercent, result.Abilities, settled);
+            return new RebirthOutcome(
+                new CharacterProfile(updated, settled.JobProficiency, bonus), result.RetainPercent, result.Abilities, WithWaitOf(settled, updated));
         }, cancellationToken);
     }
+
+    // 回報的等待照轉生後的角色（轉生結束住宿時就沒有等待）；事件、離開期間報告與回報的角色照結算原樣
+    // （規格 rebirth「Rebirth endpoint」）
+    private static AdvanceResult WithWaitOf(AdvanceResult settled, Character reborn) =>
+        settled with { Character = settled.Character with { LastSettledAt = reborn.LastSettledAt, SavedWait = reborn.SavedWait } };
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>
         await characters.FindByAccountAsync(accountId, cancellationToken) ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);

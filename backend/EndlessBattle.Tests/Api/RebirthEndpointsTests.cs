@@ -446,6 +446,68 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
     }
 
+    // 戰敗住宿還剩 12 秒：下一場的時刻在 12 秒後、存的等待是付了 3,780 的戰敗住宿
+    private async Task SetDefeatedRestAsync(EndlessBattleApiFactory factory, long characterId)
+    {
+        await using var context = database.CreateDbContext();
+        await context.Characters.Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(character => character.LastSettledAt, factory.Clock.UtcNow.UtcDateTime.AddSeconds(12))
+                .SetProperty(character => character.AdventureWaitKind, "rest")
+                .SetProperty(character => character.AdventureWaitSeconds, 30)
+                .SetProperty(character => character.AdventureWaitRestCost, 3780)
+                .SetProperty(character => character.AdventureWaitExperiencePenalty, true)
+                .SetProperty(character => character.AdventureWaitDefeated, true),
+                CancellationToken);
+    }
+
+    private static string? Type(JsonElement battleEvent) =>
+        battleEvent.ValueKind == JsonValueKind.Object ? battleEvent.GetProperty("type").GetString() : null;
+
+    // 規格「Response reports no wait after ending a rest」「A defeated character stops waiting」：
+    // 回應 offline 沒有剩餘等待；存檔沒有存的等待；接著推進直接開下一場、不再回報那段住宿
+    [Fact]
+    public async Task Rebirth_DuringDefeatedRest_ReportsNoWait()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId);
+        await SetDefeatedRestAsync(factory, characterId);
+
+        var settled = (await ReadAsync(await RebirthAsync(client))).GetProperty("offline");
+
+        Assert.Equal(0, settled.GetProperty("waitSecondsLeft").GetDouble());
+        Assert.True(settled.GetProperty("waitEvent").ValueKind == JsonValueKind.Null);
+        await using (var context = database.CreateDbContext())
+        {
+            var stored = await context.Characters.SingleAsync(character => character.Id == characterId, CancellationToken);
+            Assert.Equal((null, factory.Clock.UtcNow.UtcDateTime), (stored.AdventureWaitKind, stored.LastSettledAt));
+        }
+        var advanced = await ReadAsync(await client.PostAsync("/api/adventure/advance", null, CancellationToken));
+        var first = advanced.GetProperty("events")[0];
+        Assert.Equal(("encounter", 0.0), (first.GetProperty("type").GetString(), first.GetProperty("atSeconds").GetDouble()));
+        Assert.DoesNotContain(
+            "rest",
+            advanced.GetProperty("events").EnumerateArray().Append(advanced.GetProperty("waitEvent")).Select(Type));
+    }
+
+    // 規格「A rejected rebirth keeps the rest」：Lv 99 住宿還剩 12 秒 → 409，存的住宿與下一場的時刻都沒變
+    [Fact]
+    public async Task Rebirth_Rejected_KeepsRest()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory, entered: true);
+        await SetLevel180WarriorAsync(characterId, level: 99);
+        await SetDefeatedRestAsync(factory, characterId);
+
+        var response = await RebirthAsync(client);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        await using var context = database.CreateDbContext();
+        var stored = await context.Characters.SingleAsync(character => character.Id == characterId, CancellationToken);
+        Assert.Equal(("rest", factory.Clock.UtcNow.UtcDateTime.AddSeconds(12)), (stored.AdventureWaitKind, stored.LastSettledAt));
+    }
+
     // 規格「Rebirth preview endpoint」：預覽不結算——離開 2 小時後看預覽，接著進冒險頁仍有那 2 小時
     [Fact]
     public async Task Preview_DoesNotSettle()
