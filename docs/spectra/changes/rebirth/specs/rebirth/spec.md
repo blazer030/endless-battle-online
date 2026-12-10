@@ -1,0 +1,235 @@
+## Purpose
+
+Rebirth lets a character of level 100 or higher return to level 1 while keeping a share of the stats gained from level-ups in the current round, so that each round starts stronger than the last. This capability covers the rules, the stored round growth and the two game API endpoints.
+
+## ADDED Requirements
+
+### Requirement: Rebirth requires level 100
+
+A character SHALL be able to rebirth only when its level is 100 or higher. Rebirth SHALL cost no money and no item, and there SHALL be no limit on how many times a character rebirths. A rebirth request from a character below level 100 SHALL be rejected with the reason code `LEVEL_TOO_LOW` and SHALL change nothing.
+
+#### Scenario: Level 100 can rebirth
+
+- **WHEN** a level 100 character requests a rebirth
+- **THEN** the rebirth is carried out
+
+#### Scenario: Level 99 is rejected
+
+- **WHEN** a level 99 character requests a rebirth
+- **THEN** the request fails with `LEVEL_TOO_LOW` and the character's level, experience, stats and rebirth count are unchanged
+
+#### Scenario: Rebirth again after reaching level 100 again
+
+- **GIVEN** a character that has rebirthed once and is level 100 again
+- **WHEN** it requests a rebirth
+- **THEN** the rebirth is carried out and its rebirth count is 2
+
+### Requirement: Retain percent follows level tiers
+
+The retain percent SHALL be decided by the character's level at the moment of rebirth, as steps with no interpolation: 5 for levels 100 to 299, 10 for levels 300 to 499, and 20 for level 500 and above. Below level 100 the retain percent SHALL be 0. The minimum level and the three tiers SHALL be defined in one place in the Domain.
+
+#### Scenario: Percent is the highest tier reached
+
+- **WHEN** the retain percent is computed for a level
+- **THEN** it is the percent of the highest tier whose level the character has reached
+
+##### Example: retain percent by level
+
+| Level | Retain percent |
+| --- | --- |
+| 99 | 0 |
+| 100 | 5 |
+| 299 | 5 |
+| 300 | 10 |
+| 499 | 10 |
+| 500 | 20 |
+| 1200 | 20 |
+
+### Requirement: Level-ups accumulate the round growth
+
+Each character SHALL store the round growth: six non-negative integers for strength, intelligence, agility, spirit, base maximum HP and base maximum SP. Every level gained SHALL add that level's rolled growth to the matching round growth values, in the same step that adds it to the base stats and base maximums, whatever caused the level-up (adventure, an item, a mission reward). Stat potions and any other change to base stats or base maximums SHALL NOT change the round growth. A new character SHALL start with all six at 0.
+
+#### Scenario: A level-up adds its growth
+
+- **GIVEN** a character with round growth strength 10 and base maximum HP growth 200
+- **WHEN** it gains one level whose rolled growth is strength 3 and maximum HP 50
+- **THEN** its round growth is strength 13 and base maximum HP 250
+
+#### Scenario: Several levels in one request all count
+
+- **GIVEN** a character with all round growth at 0
+- **WHEN** one request gains two levels with strength growth 2 and 3
+- **THEN** its round growth strength is 5
+
+#### Scenario: A stat potion does not count
+
+- **GIVEN** a character with strength 60 and round growth strength 40
+- **WHEN** it drinks a potion that raises strength by 5
+- **THEN** its strength is 65 and its round growth strength is still 40
+
+### Requirement: Rebirth keeps a share of the round growth
+
+A rebirth SHALL replace each of the four base stats, the base maximum HP and the base maximum SP with: current value − round growth + retained amount, where the retained amount is round growth × retain percent ÷ 100 rounded up to a whole number (0 when the round growth is 0). The part of each value that is not round growth — starting values, amounts retained by earlier rebirths, and stat potions — SHALL be kept in full. The computation SHALL use integer arithmetic.
+
+#### Scenario: Values after a rebirth
+
+- **WHEN** a character rebirths
+- **THEN** each of the six values equals current − round growth + the rounded-up share
+
+##### Example: level 180 warrior at 5 percent
+
+| Value | Current | Round growth | Retained | After |
+| --- | --- | --- | --- | --- |
+| strength | 498 | 448 | 23 | 73 |
+| intelligence | 112 | 90 | 5 | 27 |
+| agility | 205 | 179 | 9 | 35 |
+| spirit | 214 | 179 | 9 | 44 |
+| base maximum HP | 9640 | 8950 | 448 | 1138 |
+| base maximum SP | 1205 | 537 | 27 | 695 |
+
+##### Example: rounding up
+
+| Round growth | Retain percent | Retained |
+| --- | --- | --- |
+| 0 | 5 | 0 |
+| 1 | 5 | 1 |
+| 20 | 5 | 1 |
+| 21 | 5 | 2 |
+| 100 | 10 | 10 |
+| 101 | 10 | 11 |
+| 999 | 20 | 200 |
+
+#### Scenario: Earlier retained amounts are not discounted again
+
+- **GIVEN** a character whose strength is 73 right after a rebirth, which then gains 100 strength from level-ups and reaches level 100
+- **WHEN** it rebirths at 5 percent
+- **THEN** its strength is 78 (73 kept in full plus 5 of the 100)
+
+#### Scenario: Potion stats are kept in full
+
+- **GIVEN** a level 100 character with strength 115, of which 100 is round growth and 5 came from a potion
+- **WHEN** it rebirths at 5 percent
+- **THEN** its strength is 20
+
+### Requirement: Rebirth resets level and experience and refills HP and SP
+
+A rebirth SHALL set the level to 1, the experience to 0 and the experience needed for the next level to the level 1 value, SHALL set all six round growth values to 0, and SHALL add 1 to the character's rebirth count. After the new stats are in place, HP SHALL be set to the character's maximum HP (the new base maximum plus the HP bonus of equipment that is still active) and SP SHALL be set to the new base maximum SP.
+
+#### Scenario: Level and experience start over
+
+- **GIVEN** a level 180 character with 12,345 experience
+- **WHEN** it rebirths
+- **THEN** it is level 1 with 0 experience and needs the same experience for level 2 as a newly created character
+
+#### Scenario: Round growth is cleared and the count goes up
+
+- **GIVEN** a character that has never rebirthed
+- **WHEN** it rebirths
+- **THEN** all six round growth values are 0 and its rebirth count is 1
+
+#### Scenario: HP and SP are full afterwards
+
+- **GIVEN** a character at 10 HP and 0 SP whose base maximums after rebirth are 1138 HP and 695 SP, wearing no equipment
+- **WHEN** it rebirths
+- **THEN** it has 1138 HP and 695 SP
+
+#### Scenario: Equipment HP counts only while active
+
+- **GIVEN** a character whose base maximum HP after rebirth is 1138, wearing active armour that adds 200 maximum HP and boots that become inactive after the rebirth and add 100 maximum HP
+- **WHEN** it rebirths
+- **THEN** it has 1338 HP
+
+### Requirement: Rebirth changes nothing else
+
+A rebirth SHALL leave unchanged the character's job, money, place and sub-place, last settled time, saved wait, adventure settings and bag expansions, and SHALL leave unchanged every job's proficiency, learned skills and their levels, skill slots, equipped items (including the supply slot), the bag, pets, mercenaries, missions and honours. Equipment whose requirements are no longer met SHALL stay equipped and inactive, as defined by the `job-bonuses` capability. A rebirth SHALL NOT settle pending adventure time.
+
+#### Scenario: Job, proficiency and skills stay
+
+- **GIVEN** a level 180 狂戰士 with 戰士 proficiency level 5 and 爆氣 at level 6 in skill slot 1
+- **WHEN** it rebirths
+- **THEN** it is still a 狂戰士, 戰士 proficiency is still level 5, and 爆氣 is still level 6 in slot 1
+
+#### Scenario: Money, items and place stay
+
+- **GIVEN** a character with 50,000 money, a full bag and standing in place 12
+- **WHEN** it rebirths
+- **THEN** its money, bag and place are the same
+
+#### Scenario: Equipment stays on but turns inactive
+
+- **GIVEN** a character wearing a sword that requires strength 127 whose strength after rebirth is 73
+- **WHEN** it rebirths
+- **THEN** the sword is still equipped and is reported inactive
+
+#### Scenario: Pending adventure time is not settled
+
+- **GIVEN** a character whose last settled time is one hour ago
+- **WHEN** it rebirths
+- **THEN** its last settled time is unchanged and no battles are resolved by the rebirth
+
+### Requirement: Rebirth preview endpoint
+
+`GET /api/rebirth` SHALL return, for the signed-in account's character: `level`, `requiredLevel` (100), `available` (true when the level is 100 or higher), `retainPercent`, `tiers` (three entries of `level` and `percent` in ascending level order), and `abilities` — six entries in the fixed order `strength`, `intelligence`, `agility`, `spirit`, `maxHealthPoints`, `maxManaPoints`, each with `ability`, `current`, `growth`, `retained` and `after`. `current` SHALL be the character's own base value, without equipment, lodging, elixirs or job bonuses. `after` SHALL be the value a rebirth made now would produce. When the character is below level 100, `retainPercent` and every `retained` SHALL be 0. The preview SHALL be computed in the Domain by the same code that carries out a rebirth, and the endpoint SHALL NOT change the character.
+
+#### Scenario: Preview for an eligible character
+
+- **GIVEN** a level 180 warrior with the values of the "level 180 warrior at 5 percent" example
+- **WHEN** the preview is requested
+- **THEN** `available` is true, `retainPercent` is 5, and the strength entry is current 498, growth 448, retained 23, after 73
+
+#### Scenario: Preview below level 100
+
+- **GIVEN** a level 62 character with strength 150 of which 130 is round growth
+- **WHEN** the preview is requested
+- **THEN** `available` is false, `retainPercent` is 0, and the strength entry is current 150, growth 130, retained 0, after 20
+
+#### Scenario: Preview matches the result
+
+- **WHEN** an eligible character requests the preview and then rebirths with no change in between
+- **THEN** every `after` in the preview equals the matching value of the character after the rebirth
+
+### Requirement: Rebirth endpoint
+
+`POST /api/rebirth` SHALL take no body, SHALL recompute the rebirth from the character as stored at that moment, and on success SHALL return `character` (the same character response as other character-changing endpoints), `retainPercent`, and `retained` — six entries of `ability` and `amount` in the same fixed order as the preview. A character below level 100 SHALL receive HTTP 409 with the reason code `LEVEL_TOO_LOW`. The update SHALL use the character's version for optimistic locking like other character updates. Both endpoints SHALL require authorization, SHALL appear in the game OpenAPI document `v1`, and SHALL use complete camelCase field names.
+
+#### Scenario: Successful rebirth response
+
+- **GIVEN** the level 180 warrior of the example
+- **WHEN** `POST /api/rebirth` is called
+- **THEN** the response has `character.level` 1, `retainPercent` 5, and `retained` lists strength 23, intelligence 5, agility 9, spirit 9, maxHealthPoints 448, maxManaPoints 27
+
+#### Scenario: Rejected below level 100
+
+- **WHEN** a level 99 character calls `POST /api/rebirth`
+- **THEN** the response is HTTP 409 with reason `LEVEL_TOO_LOW`
+
+#### Scenario: The rebirth is stored
+
+- **WHEN** a rebirth succeeds and the character is read again
+- **THEN** the stored character is level 1 with the new stats, zero round growth and the increased rebirth count
+
+#### Scenario: Unauthenticated requests are refused
+
+- **WHEN** either endpoint is called without a valid token
+- **THEN** the response is HTTP 401
+
+### Requirement: Existing characters get an estimated round growth
+
+Characters that exist before this change SHALL receive round growth values once, by data migration: each stat's growth is the stat minus 10, the base maximum HP growth is the base maximum HP minus 250, and the base maximum SP growth is the base maximum SP minus 60, each not below 0. Their rebirth count SHALL be 0. The table change SHALL add columns only.
+
+#### Scenario: Converted values
+
+- **WHEN** the migration runs on an existing character
+- **THEN** its round growth follows the formula
+
+##### Example: conversion
+
+| Stored value | Kind | Round growth |
+| --- | --- | --- |
+| 498 | stat | 488 |
+| 10 | stat | 0 |
+| 8 | stat | 0 |
+| 9640 | base maximum HP | 9390 |
+| 250 | base maximum HP | 0 |
+| 1205 | base maximum SP | 1145 |
+| 40 | base maximum SP | 0 |
