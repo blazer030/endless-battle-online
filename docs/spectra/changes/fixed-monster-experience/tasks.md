@@ -26,7 +26,7 @@
 
 - [x] 5.1 正式內容的經驗可以手調（需求「The import script fills experience from the same-level value of the old formula」的情境「A hand-tuned value is accepted」）。`JsonGameContentTests.正式內容每隻怪的experience等於初始值式子` 會在第一次調某隻怪的經驗時讓 `check.sh` 失敗，與這個變更的目的相反：刪掉這條對正式內容的比對，初始值式子的例子表（13、9000、167670）改成測 `MonsterFormula` 的基準怪物或保留為式子本身的測試；加一條 `JsonGameContentTests.怪物experience可以不等於初始值式子`（測試內容裡一隻怪的經驗與式子不同，載入成功且數字照內容）。
 - [x] 5.2 後台存怪物時缺 `experience` 被拒（需求「Monster records carry experience」）。比照 `AdminMonsterTests` 裡缺 `level` 的那條，加 `怪物紀錄缺 experience 存檔被拒`：拿掉欄位 → 400、錯誤的 `field` 是 `experience`。預期直接通過（通用的必填檢查），通過就照實回報是補測試。
-- [ ] 5.3 重存平衡報告基準（設計「範圍」）。用正式內容跑一次「存為基準」（`PUT /admin/reports/baseline`，或既有測試／腳本使用的同一條路徑），把新的 `backend/balance-baseline/report.json` 提交；回報裡寫幾個地區的「經驗／時」前後對照。 [after: 5.1]
+- [x] 5.3 重存平衡報告基準（設計「範圍」）。用正式內容跑一次「存為基準」（`PUT /admin/reports/baseline`，或既有測試／腳本使用的同一條路徑），把新的 `backend/balance-baseline/report.json` 提交；回報裡寫幾個地區的「經驗／時」前後對照。 [after: 5.1]
 - [ ] 5.4 `./scripts/check.sh` exit code 0。 [after: 5.1, 5.2, 5.3]
 
 ## 實機紀錄（2026-12-10，主 session）
