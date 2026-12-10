@@ -466,3 +466,37 @@ Full body, head to feet fully visible, standing three-quarter view facing right,
 
 Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
 ```
+
+## 梅露（舊，Lv5 魔導具工房）（備用）
+
+- 素材：`/_blob/95d002a460cf2c0c7fb7f24cba1dda69`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-11-08 提供
+- 參考圖：戰士立繪
+
+```text
+Using the attached warrior illustration as the exact ART STYLE reference only (not the character), draw a NEW character: a cute, small and cheerful young witch girl around 14 years old, with a round soft face, big sparkling violet eyes, rosy cheeks, a playful wink, and fluffy wavy lavender hair in two loose low pigtails. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions style and line weight. Do not make it more polished, digital or saturated than the reference.
+
+Outfit and props: an oversized floppy lavender witch hat that is a bit too big for her, with a drooping tip and a small star charm; a short puffy-sleeved lavender dress with a cream collar and a little ribbon, a small belt pouch with two tiny potion vials, striped stockings and round brown boots; a small black cat familiar sitting on her shoulder; one hand making a cheerful V sign, the other hugging a small spell book; no glow, no sparkles, no light effects.
+
+Full body, head to feet fully visible, standing three-quarter view facing right, a playful welcoming pose standing slightly on tiptoe, centered with a small margin around the figure.
+
+Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+```
+
+## 艾蓮娜（舊，Lv6 星鐵商會）（備用）
+
+- 素材：`/_blob/6ff5cc01fdbafba8d87424e0c2759a89`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-11-08 提供；成圖的扇子是打開的
+- 參考圖：戰士立繪
+
+```text
+Using the attached warrior illustration as the exact ART STYLE reference only (not the character), draw a NEW character: a confident young noblewoman merchant with golden curled hair in an updo. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions style and line weight. Do not make it more polished, digital or saturated than the reference.
+
+Outfit and props: an elegant navy and gold dress with a short cape, white gloves, holding a closed folding fan and a small ledger.
+
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, centered with a small margin around the figure.
+
+Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+```

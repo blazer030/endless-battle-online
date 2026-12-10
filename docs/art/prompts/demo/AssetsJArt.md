@@ -309,9 +309,9 @@ Background: fully transparent (PNG with alpha channel). Nothing behind the figur
 
 ## 梅露（Lv5 魔導具工房）（現用）
 
-- 素材：`/_blob/95d002a460cf2c0c7fb7f24cba1dda69`
+- 素材：`/_blob/f32088325ed2c90574d524f3037bb592`
 - 產圖：Gemini 網頁版（使用者產），比例 2:3
-- 對應方式：使用者 2026-11-08 提供
+- 對應方式：使用者 2026-12-10 用 work/npc-regen/npc-prompts.md 的提示詞產（NPC 立繪重產：直接透明背景、全身、身高比例）
 - 參考圖：戰士立繪
 
 ```text
@@ -319,16 +319,18 @@ Using the attached warrior illustration as the exact ART STYLE reference only (n
 
 Outfit and props: an oversized floppy lavender witch hat that is a bit too big for her, with a drooping tip and a small star charm; a short puffy-sleeved lavender dress with a cream collar and a little ribbon, a small belt pouch with two tiny potion vials, striped stockings and round brown boots; a small black cat familiar sitting on her shoulder; one hand making a cheerful V sign, the other hugging a small spell book; no glow, no sparkles, no light effects.
 
-Full body, head to feet fully visible, standing three-quarter view facing right, a playful welcoming pose standing slightly on tiptoe, centered with a small margin around the figure.
+Full body, head to feet fully visible, standing three-quarter view facing right, a playful welcoming pose standing slightly on tiptoe, horizontally centered.
 
-Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+Scale (important — all characters of this set share one scale): the image height represents 210 cm of real height. This character is 145 cm tall. Place the soles of the feet on a line 4% above the bottom edge, and the top of the head (not counting a hat) at about 73% of the image height from the bottom, so the figure is about 69% of the image height and the top 27% of the image stays empty. Do NOT enlarge the figure to fill the frame; a short character must look small in the frame. The reference warrior is 175 cm on the same scale. FULL BODY is mandatory: the entire figure from the top of the head (including hair, hat or horns) down to the soles of both shoes must be inside the image. Do not crop at the knees, shins or ankles; both feet fully visible.
+
+Background: fully transparent (PNG with alpha channel). Nothing behind the figure: no backdrop color, no gradient, no shadow, no ground, no scenery. No text. Portrait aspect ratio 2:3.
 ```
 
 ## 艾蓮娜（Lv6 星鐵商會）（現用）
 
-- 素材：`/_blob/6ff5cc01fdbafba8d87424e0c2759a89`
+- 素材：`/_blob/8e6e9290b6e1d377b82cd987fb59b3fc`
 - 產圖：Gemini 網頁版（使用者產），比例 2:3
-- 對應方式：使用者 2026-11-08 提供；成圖的扇子是打開的
+- 對應方式：使用者 2026-12-10 用 work/npc-regen/npc-prompts.md 的提示詞產（NPC 立繪重產：直接透明背景、全身、身高比例）
 - 參考圖：戰士立繪
 
 ```text
@@ -336,9 +338,11 @@ Using the attached warrior illustration as the exact ART STYLE reference only (n
 
 Outfit and props: an elegant navy and gold dress with a short cape, white gloves, holding a closed folding fan and a small ledger.
 
-Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, centered with a small margin around the figure.
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, horizontally centered.
 
-Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+Scale (important — all characters of this set share one scale): the image height represents 210 cm of real height. This character is 165 cm tall. Place the soles of the feet on a line 4% above the bottom edge, and the top of the head (not counting a hat) at about 83% of the image height from the bottom, so the figure is about 79% of the image height and the top 17% of the image stays empty. Do NOT enlarge the figure to fill the frame; a short character must look small in the frame. The reference warrior is 175 cm on the same scale. FULL BODY is mandatory: the entire figure from the top of the head (including hair, hat or horns) down to the soles of both shoes must be inside the image. Do not crop at the knees, shins or ankles; both feet fully visible.
+
+Background: fully transparent (PNG with alpha channel). Nothing behind the figure: no backdrop color, no gradient, no shadow, no ground, no scenery. No text. Portrait aspect ratio 2:3.
 ```
 
 ## 薩格（Lv7 龍鱗秘庫）（現用）
