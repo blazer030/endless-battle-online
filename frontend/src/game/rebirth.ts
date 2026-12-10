@@ -109,16 +109,22 @@ const scaleEnd = 500
 export type RetainScale = {
   readonly figure: string
   readonly marker: number | null
-  readonly thresholds: readonly { readonly label: string; readonly emphasised: boolean }[]
+  readonly thresholds: readonly {
+    readonly label: string
+    readonly position: number
+    readonly emphasised: boolean
+  }[]
 }
+
+const scalePosition = (level: number) =>
+  Math.min(1, Math.max(0, (level - scaleStart) / (scaleEnd - scaleStart)))
 
 export const retainScale = (preview: RebirthPreviewVo): RetainScale => ({
   figure: preview.available ? `${preview.retainPercent}%` : "—",
-  marker: preview.available
-    ? Math.min(1, Math.max(0, (preview.level - scaleStart) / (scaleEnd - scaleStart)))
-    : null,
+  marker: preview.available ? scalePosition(preview.level) : null,
   thresholds: preview.tiers.map((tier) => ({
     label: `Lv${tier.level} ${tier.percent}%`,
+    position: scalePosition(tier.level),
     emphasised: preview.available && preview.level >= tier.level,
   })),
 })
@@ -127,7 +133,8 @@ export type AbilityRowText = {
   readonly name: string
   readonly current: string
   readonly after: string
-  readonly note: string
+  readonly growth: string
+  readonly retained: string
 }
 
 export const abilityRowTexts = (preview: RebirthPreviewVo): AbilityRowText[] =>
@@ -135,7 +142,8 @@ export const abilityRowTexts = (preview: RebirthPreviewVo): AbilityRowText[] =>
     name: abilityNames[row.ability],
     current: formatNumber(row.current),
     after: formatNumber(row.after),
-    note: `本輪 +${formatNumber(row.growth)}・留 +${formatNumber(row.retained)}`,
+    growth: `+${formatNumber(row.growth)}`,
+    retained: `+${formatNumber(row.retained)}`,
   }))
 
 // 未達 Lv 100 時取代六列的進度

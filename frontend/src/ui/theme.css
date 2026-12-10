@@ -696,6 +696,25 @@
   --adventure-toast-rgb: 58 44 28;
   --adventure-toast-text: #fbf3e2;
   --adventure-toast-shadow-rgb: 40 30 18;
+  /* 神殿（設計板 RebirthFit）：聖堂石地、星紋誓約紙、保留比例刻度、能力列、說明紙條 */
+  --temple-stone: #1e2132;
+  --temple-floor: #16182a;
+  --temple-floor-rgb: 22 24 34;
+  --temple-priest-shadow-rgb: 10 10 30;
+  --temple-paper: #f4e8cf;
+  --temple-red: #7a1e10;
+  --temple-label: #6a5a48;
+  --temple-tick: #8a7a62;
+  --temple-rule-rgb: 120 90 50;
+  --temple-bar-rgb: 60 50 40;
+  --temple-gold-light: #e0a82a;
+  --temple-kept: #2f6a4a;
+  --temple-kept-rgb: 47 106 74;
+  --temple-note: #fbf4e4;
+  --temple-lock: #4a4038;
+  --temple-lock-sub: #7a6a58;
+  --temple-progress: #8a7a68;
+  --temple-stamp-shadow-rgb: 80 10 0;
   --stage-backdrop: var(--ink);
   --font-serif: "Noto Serif TC", serif;
   --font-number: "Cinzel", serif;

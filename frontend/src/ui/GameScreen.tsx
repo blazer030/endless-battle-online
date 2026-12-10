@@ -18,6 +18,7 @@ import {
   honourImages,
   innImages,
   missionsImages,
+  templeImages,
   shopListImages,
   townImages,
 } from "./stage/screenImages"
@@ -88,7 +89,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
     return () => clearTimeout(timer)
   }, [arriving])
   const [view, setView] = useState<View>({ name: "town", segment: 0 })
-  // 在城鎮時先把旅館、同伴、勳章所、任務板、角色頁、背包頁與鐵舖的圖載好，第一次打開時不會從空的慢慢冒出來；
+  // 在城鎮時先把旅館、同伴、勳章所、任務板、神殿、角色頁、背包頁與鐵舖的圖載好，第一次打開時不會從空的慢慢冒出來；
   // 等城鎮的圖（過場時已開始載，同一張只載一次）載完才開始，慢網路時不跟城鎮搶頻寬
   useEffect(() => {
     let isCurrent = true
@@ -104,6 +105,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
           ...shopListImages(),
           ...forgeImages(),
           ...adventureImages(),
+          ...templeImages(),
         ])
     })
     return () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { expect, test, vi } from "vitest"
 import { RebirthPreviewVo } from "../../game/rebirth"
 import { makeCharacter } from "../../test/fixtures"
@@ -14,7 +14,32 @@ const belowPreview = RebirthPreviewVo.create({
     { level: 300, percent: 10 },
     { level: 500, percent: 20 },
   ],
-  abilities: [],
+  // 未達時後端照樣回六項，保留量都是 0
+  abilities: [
+    { ability: "strength", current: 120, growth: 100, retained: 0, after: 20 },
+    { ability: "intelligence", current: 40, growth: 30, retained: 0, after: 10 },
+    { ability: "agility", current: 60, growth: 50, retained: 0, after: 10 },
+    { ability: "spirit", current: 60, growth: 50, retained: 0, after: 10 },
+    { ability: "maxHealthPoints", current: 2100, growth: 2000, retained: 0, after: 100 },
+    { ability: "maxManaPoints", current: 300, growth: 250, retained: 0, after: 50 },
+  ],
+})
+
+// 規格 rebirth 的「level 180 warrior at 5 percent」
+const eligiblePreview = RebirthPreviewVo.create({
+  level: 180,
+  requiredLevel: 100,
+  available: true,
+  retainPercent: 5,
+  tiers: belowPreview.tiers,
+  abilities: [
+    { ability: "strength", current: 498, growth: 448, retained: 23, after: 73 },
+    { ability: "intelligence", current: 112, growth: 90, retained: 5, after: 27 },
+    { ability: "agility", current: 205, growth: 179, retained: 9, after: 35 },
+    { ability: "spirit", current: 214, growth: 179, retained: 9, after: 44 },
+    { ability: "maxHealthPoints", current: 9640, growth: 8950, retained: 448, after: 1138 },
+    { ability: "maxManaPoints", current: 1205, growth: 537, retained: 27, after: 695 },
+  ],
 })
 
 const renderTemple = (api: Partial<TempleApi> = {}) => {
@@ -27,7 +52,7 @@ const renderTemple = (api: Partial<TempleApi> = {}) => {
   render(
     <TempleScreen
       api={fullApi}
-      character={makeCharacter()}
+      character={makeCharacter({ name: "收尾者", jobName: "戰士" })}
       onCharacterChange={vi.fn()}
       onAdventureSettled={vi.fn()}
       onBack={onBack}
@@ -44,4 +69,43 @@ test("back returns to the guild square", () => {
   fireEvent.click(screen.getByRole("button", { name: "公會前" }))
 
   expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+// 規格「Oath heading and signature row」
+test("shows job, level and oath-taker", async () => {
+  renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
+
+  const oath = await screen.findByRole("region", { name: "轉生誓約" })
+  expect(within(oath).getByRole("heading", { level: 2 })).toHaveTextContent(
+    "轉生誓約Oath of Rebirth戰士 Lv 180",
+  )
+  expect(within(oath).getByText("立誓者")).toBeInTheDocument()
+  expect(within(oath).getByText("收尾者")).toBeInTheDocument()
+})
+
+// 規格「Rows for the example warrior」「Retain percent scale」
+test("eligible character sees six ability rows", async () => {
+  renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
+
+  const rows = await screen.findAllByRole("listitem", { name: /→/ })
+  expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
+    "力量 498 → 73，本輪 +448・留 +23",
+    "智力 112 → 27，本輪 +90・留 +5",
+    "敏捷 205 → 35，本輪 +179・留 +9",
+    "精神 214 → 44，本輪 +179・留 +9",
+    "HP 9,640 → 1,138，本輪 +8,950・留 +448",
+    "SP 1,205 → 695，本輪 +537・留 +27",
+  ])
+  expect(screen.getByText("5%")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "轉生" })).toBeEnabled()
+})
+
+// 規格「Level 62」
+test("below level 100 sees progress and a disabled button", async () => {
+  renderTemple()
+
+  expect(await screen.findByRole("progressbar")).toHaveAttribute("aria-valuetext", "Lv 62 / 100")
+  expect(screen.queryAllByRole("listitem", { name: /→/ })).toEqual([])
+  expect(screen.getByText("—")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "轉生" })).toBeDisabled()
 })

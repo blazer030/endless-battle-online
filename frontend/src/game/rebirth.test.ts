@@ -61,6 +61,12 @@ describe("retain percent scale", () => {
     ).toEqual(emphasised)
   })
 
+  test("thresholds sit at their level along the scale", () => {
+    expect(retainScale(preview(180)).thresholds.map((threshold) => threshold.position)).toEqual([
+      0, 0.5, 1,
+    ])
+  })
+
   test("eligible figure is the percent, below level 100 a dash with no marker", () => {
     expect(retainScale(preview(180)).figure).toBe("5%")
     const below = retainScale(preview(62, 0))
@@ -72,12 +78,12 @@ describe("retain percent scale", () => {
 // 規格「Rows for the example warrior」：千分位，力量 498 → 73、HP 9,640 → 1,138
 test("ability rows show now, after and the round growth note", () => {
   expect(abilityRowTexts(preview(180))).toEqual([
-    { name: "力量", current: "498", after: "73", note: "本輪 +448・留 +23" },
-    { name: "智力", current: "112", after: "27", note: "本輪 +90・留 +5" },
-    { name: "敏捷", current: "205", after: "35", note: "本輪 +179・留 +9" },
-    { name: "精神", current: "214", after: "44", note: "本輪 +179・留 +9" },
-    { name: "HP", current: "9,640", after: "1,138", note: "本輪 +8,950・留 +448" },
-    { name: "SP", current: "1,205", after: "695", note: "本輪 +537・留 +27" },
+    { name: "力量", current: "498", after: "73", growth: "+448", retained: "+23" },
+    { name: "智力", current: "112", after: "27", growth: "+90", retained: "+5" },
+    { name: "敏捷", current: "205", after: "35", growth: "+179", retained: "+9" },
+    { name: "精神", current: "214", after: "44", growth: "+179", retained: "+9" },
+    { name: "HP", current: "9,640", after: "1,138", growth: "+8,950", retained: "+448" },
+    { name: "SP", current: "1,205", after: "695", growth: "+537", retained: "+27" },
   ])
 })
 

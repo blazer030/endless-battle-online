@@ -195,3 +195,15 @@ export const adventureImages = (): string[] => [
   ...urlsOf(adventureSharedArt),
   ...urlsOf(sharedArt),
 ]
+
+// 神殿：聖堂內景、祭司、星紋紙、朱印、羽毛筆；確認與完成彈窗的正式紙、證書紙沿用旅館
+const templeArt = import.meta.glob<string>(
+  [
+    "../../assets/temple/*.webp",
+    "../../assets/inn/parchment-formal.webp",
+    "../../assets/inn/parchment-certificate.webp",
+  ],
+  { eager: true, import: "default" },
+)
+
+export const templeImages = (): string[] => [...urlsOf(templeArt), ...urlsOf(sharedArt)]

@@ -7,6 +7,7 @@ import {
   honourImages,
   innImages,
   missionsImages,
+  templeImages,
   shopInteriorImages,
   shopListImages,
   characterImages,
@@ -155,6 +156,24 @@ test("AdventureImages_IncludeTheFiguresAndTheMap", () => {
   const urls = adventureImages()
 
   for (const name of ["adventure/hero", "adventure/monster", "adventure/world-map"]) {
+    expect(urls.some((url) => url.includes(name))).toBe(true)
+  }
+})
+
+// 神殿：聖堂內景、祭司、星紋紙、朱印、羽毛筆；彈窗的正式紙與證書紙、對話框沿用旅館與標題
+test("TempleImages_IncludeTheOathArt", () => {
+  const urls = templeImages()
+
+  for (const name of [
+    "interior",
+    "priest",
+    "oath-paper",
+    "stamp",
+    "quill",
+    "parchment-formal",
+    "parchment-certificate",
+    "bubble",
+  ]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
 })
