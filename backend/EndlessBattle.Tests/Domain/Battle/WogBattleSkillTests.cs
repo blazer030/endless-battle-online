@@ -659,4 +659,35 @@ public class WogBattleSkillTests
             _ => battleEvent.GetType().Name,
         }));
     }
+
+    // 怪物第 1 回合在輔助階段對玩家施放（冷卻 10，整場只放一次）
+    private static EquippedSkill MonsterOnce(string id, SkillEffect effect) => Sure(id, SkillRole.Support, 1, effect, cooldown: 10);
+
+    private static List<SkillEvent> PlayerCastsIn(BattleOutcome outcome, int round) =>
+        outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: var number } || number != round).Skip(1)
+            .TakeWhile(battleEvent => battleEvent is not RoundEvent).OfType<SkillEvent>().Where(cast => cast.Caster == CombatSide.Player).ToList();
+
+    // 規格 battle-turn-flow「A stunned side casts no attack skill」：被暈的那次出手記成 stunned、沒有攻擊技能事件、技能沒進冷卻（第 2 回合照樣發動）。
+    // 擲骰全 0.0：怪物的暈眩發動、玩家先攻、暈眩擲中；第 2 回合沒有暈眩
+    [Fact]
+    public void Stunned_side_does_not_try_attack_skills()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [Sure("strike", SkillRole.Attack, 1, DoubleHit, cooldown: 4)], null, new ScriptedRandom(0.0), null,
+            monsterSkills: [MonsterOnce("stun", new StunEffect(100, Rounds: 1))]);
+
+        Assert.True(AttacksBy(outcome, CombatSide.Player)[0].Stunned);
+        Assert.Empty(PlayerCastsIn(outcome, round: 1));
+        Assert.Equal(["strike"], PlayerCastsIn(outcome, round: 2).Select(cast => cast.SkillId));
+    }
+
+    // 被沉默的那一回合一招攻擊技能都不嘗試；沉默過了照樣發動
+    [Fact]
+    public void Silenced_side_tries_no_attack_skill()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [Sure("strike", SkillRole.Attack, 1, DoubleHit, cooldown: 4)], null, new ScriptedRandom(0.0), null,
+            monsterSkills: [MonsterOnce("silence", new SilenceEffect(100, Rounds: 1))]);
+
+        Assert.Empty(PlayerCastsIn(outcome, round: 1));
+        Assert.Equal(["strike"], PlayerCastsIn(outcome, round: 2).Select(cast => cast.SkillId));
+    }
 }
