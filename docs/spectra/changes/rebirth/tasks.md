@@ -39,7 +39,7 @@
 
 - [x] 7.1 [after: 6.6] 規格的每個情境都有測試或有記錄的排除理由（排除的只有樣式類：「Oath paper shows no seams」與版面位置）。驗證：對照兩份規格的情境清單與測試名稱，列在回報裡。
 - [x] 7.2 [after: 6.6] 實機確認並把結果寫在這份 tasks 的最後：本機用 Lv 100 以上與以下的測試角色，在舞台高 780 與 624 各走一次 未達→可轉生→info 紙條→確認（含會失效的裝備）→完成→Lv 1；逐格截圖與快取板子對照；「Oath paper shows no seams」用頁面放大 1.5、1.8、2.0 倍截整張誓約紙，內部沒有貫穿線、邊緣沒有重複色塊；送出失敗用攔截請求的方式看祭司台詞。
-- [ ] 7.3 [after: 7.1, 7.2] `./scripts/check.sh` exit code 0（背景跑時不接 `; echo`，以 exit code 判斷）。
+- [x] 7.3 [after: 7.1, 7.2] `./scripts/check.sh` exit code 0（背景跑時不接 `; echo`，以 exit code 判斷）。
 
 ## 實機確認結果（2026-12-10，本機 dev server，Browser 面板在背景、動畫用 `getAnimations().finish()` 跳過）
 

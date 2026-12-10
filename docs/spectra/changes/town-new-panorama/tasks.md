@@ -18,7 +18,7 @@
 ## 4. 收尾
 
 - [x] 4.1 [after: 3.1, 3.2, 3.3, 2.3] 實機確認並把結果寫在這份 tasks 最後：舞台高 780 與 624，城門口、市集、公會前各截一張與快取板子對照；四個時段各切一次；旅館、商店街、鐵舖、勳章所、任務板各進出一次，逐格看圓形展開的圓心落在名牌上、返回到正確的段落；624 高時名牌與紙籤沒有重疊。
-- [ ] 4.2 [after: 4.1] `./scripts/check.sh` exit code 0。封存後把主規格 `docs/spectra/specs/forge-screen/spec.md` 的 Purpose 那句「opened from the town's guild square」改成 market（差異規格改不到 Purpose）。
+- [x] 4.2 [after: 4.1] `./scripts/check.sh` exit code 0。封存後把主規格 `docs/spectra/specs/forge-screen/spec.md` 的 Purpose 那句「opened from the town's guild square」改成 market（差異規格改不到 Purpose）。
 
 ## 實機確認結果（2026-12-10，本機 dev server、Lv 1 測試角色）
 
