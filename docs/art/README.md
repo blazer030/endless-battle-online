@@ -107,7 +107,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
-| `panorama-dawn`、`-day`、`-dusk`、`-night` | 城鎮三段全景，依時段換（原圖 1376×768，不縮） | `b1b11a9c`、`cbcc9c3b`、`75b36d0b`、`44221259` |
+| `panorama-dawn`、`-day`、`-dusk`、`-night` | 城鎮三段全景，依時段換（原圖 1344×756，不縮；2026-12-10 換成新三段版） | `31346709`、`a29ceeed`、`225209f2`、`01ea05b9` |
 | `paper` | 紙籤、名牌、換段紙籤的紙條（356） | `35548540` |
 | `compass` | 出發羅盤（296） | `d55573c6` |
 | `purse` | 金錢的錢袋（48） | `c85813b2` |

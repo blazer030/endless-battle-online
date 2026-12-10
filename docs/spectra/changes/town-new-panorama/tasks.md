@@ -1,6 +1,6 @@
 ## 1. 全景與停點
 
-- [ ] 1.1 四個時段的全景換成新圖：用 `cd tools/assets && pnpm cli design town panorama-<時段> <來源圖>` 把 Design Source 表的四張轉進 `frontend/src/assets/town/`，`docs/art/README.md` 的 town 表改成 1344×756 與新來源。驗證：四個檔的尺寸比例是 1344:756；`pnpm check`（frontend、tools/assets）通過。
+- [x] 1.1 四個時段的全景換成新圖：用 `cd tools/assets && pnpm cli design town panorama-<時段> <來源圖>` 把 Design Source 表的四張轉進 `frontend/src/assets/town/`，`docs/art/README.md` 的 town 表改成 1344×756 與新來源。驗證：四個檔的尺寸比例是 1344:756；`pnpm check`（frontend、tools/assets）通過。
 - [ ] 1.2 [after: 1.1] 「Town panorama segments」的倍率與停點：全景倍率 kp＝舞台高÷756，市集停點 735kp−195、公會前 1344kp−390，立繪與羅盤仍用 k＝舞台高÷844。先把 `town.test.ts` 的停點例子表改成規格的新數值（624：412／719；780：563／997）讓它失敗，再改 `panoramaScale`／`panoramaOffsets` 與 `TownScreen.css` 的全景寬度。
 
 ## 2. 名牌與換段紙籤
