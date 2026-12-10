@@ -90,10 +90,7 @@ public static class WogBattle
                 return Outcome(CombatSide.Monster, round);
             }
 
-            playerModifiers = playerCaster.Current;
-            monsterModifiers = monsterCaster.Current;
-            fighter = monsterModifiers.ApplyToOpponent(playerModifiers.ApplyToCaster(player));
-            opponent = playerModifiers.ApplyToOpponent(monsterModifiers.ApplyToCaster(monster));
+            ApplyModifiers();
             var firstAttacker = RoundResolver.PlayerStrikesFirst(fighter.Agility, opponent.Agility, random) ? CombatSide.Player : CombatSide.Monster;
 
             // 先攻者擊倒對手時，後攻者不再出手
@@ -114,6 +111,15 @@ public static class WogBattle
 
         events.Add(new TimeoutEvent(clock, MaxRounds, damageDealt));
         return Outcome(null, MaxRounds);
+
+        // 雙方目前的技能修正與套用後的能力值
+        void ApplyModifiers()
+        {
+            playerModifiers = playerCaster.Current;
+            monsterModifiers = monsterCaster.Current;
+            fighter = monsterModifiers.ApplyToOpponent(playerModifiers.ApplyToCaster(player));
+            opponent = playerModifiers.ApplyToOpponent(monsterModifiers.ApplyToCaster(monster));
+        }
 
         // 動作發生在目前的時鐘，之後時鐘往前走一個動作
         double Act()
