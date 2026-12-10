@@ -480,4 +480,22 @@ public class WogBattleMonsterSkillTests
         Assert.Equal(new RoundEvent(4.0, 2), outcome.Events[7]);
         Assert.All(outcome.Events.Skip(8).Take(2), battleEvent => Assert.True(battleEvent is SkillEvent { Lasting: true }));
     }
+
+    // 規格 battle-turn-flow「Monsters follow the same rule」：兩招發動率 100 的攻擊技能，怪物出手時只記第一招；
+    // 那一招緊接在怪物的出手之前（擲骰 0.99：怪物先攻、雙方都落空）
+    [Fact]
+    public void Monster_uses_one_attack_skill_per_action()
+    {
+        SkillDefinition AttackSkill(string id) => new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 4, [], [], [new BonusDamageEffect(SkillAttackKind.Physical, [new SkillScaling(SkillScalingBasis.Strength, 0.1)], Rounds: 1)])])
+            { Role = SkillRole.Attack }.WithActivationRate(100);
+
+        var outcome = WogBattle.Run(Player(), Monster(), [], null, new ScriptedRandom(LastRoll), null,
+            monsterSkills: [new EquippedSkill(AttackSkill("first"), 1, 1), new EquippedSkill(AttackSkill("second"), 1, 2)]);
+
+        var round = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        var cast = Assert.Single(round.OfType<SkillEvent>());
+        Assert.Equal(("first", CombatSide.Monster), (cast.SkillId, cast.Caster));
+        Assert.Equal(CombatSide.Monster, Assert.IsType<AttackEvent>(round[round.IndexOf(cast) + 1]).Attacker);
+    }
 }
