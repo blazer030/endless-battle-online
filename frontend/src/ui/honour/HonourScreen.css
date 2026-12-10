@@ -16,9 +16,9 @@
 .honour__clerk {
   position: absolute;
   z-index: 0;
-  left: -6px;
-  top: 40px;
-  height: 568px;
+  left: -39px;
+  top: 30px;
+  height: 863px;
   filter: drop-shadow(3px 0 10px rgb(var(--inn-dark-rgb) / 0.45));
   transition:
     transform 0.4s cubic-bezier(0.5, 0, 0.3, 1),

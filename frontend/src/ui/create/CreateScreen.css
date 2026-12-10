@@ -41,9 +41,9 @@
 
 .create-clerk {
   position: absolute;
-  left: -4px;
-  top: 28px;
-  height: 486px;
+  left: -32px;
+  top: 20px;
+  height: 738px;
   filter: drop-shadow(3px 0 10px rgb(var(--shade-rgb) / 0.45));
 }
 
