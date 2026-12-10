@@ -163,6 +163,15 @@ public static class WogBattle
                 return false;
             }
 
+            // 攻擊技能的事件緊接在這次出手之前；削減對手 HP 的攻擊技能可能直接打倒怪物
+            RecordPlayer(playerCaster.CastAttack(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)));
+            if (monsterHealthPoints == 0)
+            {
+                return true;
+            }
+
+            ApplyModifiers();
+
             var kinds = RoundResolver.PlayerKinds(fighter);
             var hits = kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
@@ -199,6 +208,14 @@ public static class WogBattle
                 events.Add(new AttackEvent(Act(), CombatSide.Monster, [], Damage: 0, ElementMultiplier: 1.0, playerHealthPoints, Stunned: true));
                 return false;
             }
+
+            RecordMonster(monsterCaster.CastAttack(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)));
+            if (playerHealthPoints == 0)
+            {
+                return true;
+            }
+
+            ApplyModifiers();
 
             var monsterKind = RoundResolver.MonsterKind(opponent, random);
             var hits = monsterModifiers.HitsOf(monsterKind);

@@ -102,10 +102,18 @@ public sealed class SkillCaster
             .Select(equipped => (equipped, ActiveEffects(equipped).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped))))
             .Where(entry => entry.Item2 > 0)];
 
-    // 出手前，依欄位順序嘗試施放；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖
+    // 輔助階段：出手前時機的輔助技能依欄位順序全部嘗試；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；
+    // opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖
     public IReadOnlyList<SkillCast> CastBeforeAttack(
         int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
-        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance),
+            SkillRole.Support);
+
+    // 輪到自己出手：依欄位順序找第一招放得出來的攻擊技能，發動一招就停，後面的不判定、不擲骰
+    public IReadOnlyList<SkillCast> CastAttack(
+        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
+        Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance),
+            SkillRole.Attack, firstOnly: true);
 
     // 物理命中後（嗜血）；主動技能施放後本回合持續中，同一回合不會再發動
     public IReadOnlyList<SkillCast> CastAfterPhysicalHit(
@@ -119,12 +127,19 @@ public sealed class SkillCaster
         int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
         Cast(SkillTiming.RoundEnd, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
 
-    private List<SkillCast> Cast(SkillTiming timing, int healthPoints, int manaPoints, IRandomSource random, int damage, Opponent opponent)
+    // role 為 null 時不分類型（命中後與回合結束）
+    private List<SkillCast> Cast(
+        SkillTiming timing, int healthPoints, int manaPoints, IRandomSource random, int damage, Opponent opponent, SkillRole? role = null, bool firstOnly = false)
     {
         var casts = new List<SkillCast>();
         var recompute = false;
-        foreach (var equipped in skills.Where(skill => skill.Skill.Timing == timing))
+        foreach (var equipped in skills.Where(skill => skill.Skill.Timing == timing && (role is null || skill.Skill.Role == role)))
         {
+            if (firstOnly && casts.Count > 0)
+            {
+                break;
+            }
+
             // 被封鎖時連條件都不判斷
             if (silencedRounds > 0)
             {

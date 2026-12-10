@@ -625,4 +625,38 @@ public class WogBattleSkillTests
         ], outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).Take(3)
             .Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds, battleEvent is SkillEvent { Lasting: true })));
     }
+
+    // 機率 100、不耗 SP、冷卻 cooldown 的技能
+    private static EquippedSkill Sure(string id, SkillRole role, int slot, SkillEffect effect, int cooldown = 0, IReadOnlyList<SkillCost>? costs = null) =>
+        new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, cooldown, [new SkillCondition(SkillConditionKind.Chance, 100)], costs ?? [], [effect])]) { Role = role }, 1, slot);
+
+    private static readonly SkillEffect PowerUp = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 0);
+
+    private static readonly SkillEffect DoubleHit = new MultiHitEffect(SkillAttackKind.Physical, 2, Rounds: 1);
+
+    // 規格 battle-turn-flow「Support skills are all tried in the support phase」：攻擊技能不在輔助階段發動，
+    // 而是緊接在玩家那一次出手之前，那次出手打 2 下（擲骰 0.99：怪物先攻、雙方都落空）
+    [Fact]
+    public void Attack_skills_are_not_cast_in_the_support_phase()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(), [Sure("strike", SkillRole.Attack, 1, DoubleHit, cooldown: 4), Sure("focus", SkillRole.Support, 2, PowerUp)],
+            new ScriptedRandom(0.99));
+
+        var round = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        Assert.Equal(
+        [
+            nameof(RoundEvent),
+            "focus",
+            nameof(CombatSide.Monster),
+            "strike",
+            nameof(CombatSide.Player),
+            nameof(CombatSide.Player),
+        ], round.Select(battleEvent => battleEvent switch
+        {
+            SkillEvent cast => cast.SkillId,
+            AttackEvent attack => attack.Attacker.ToString(),
+            _ => battleEvent.GetType().Name,
+        }));
+    }
 }
