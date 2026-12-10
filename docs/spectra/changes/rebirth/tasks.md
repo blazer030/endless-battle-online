@@ -47,7 +47,7 @@
 - [x] 8.2 [after: 8.1] 「Rebirth endpoint」的等待欄位（Application＋Api）：`RebirthService.RebirthAsync` 把結算時刻（`AdvanceResult.SettledAt`）交給 Domain；回應 `offline` 的 `waitSecondsLeft`、`waitEvent` 照轉生後的角色算（結束住宿時是 0 與 null），事件清單與離開期間報告照結算原樣。Lv 不足被拒時等待不動。Testcontainers 的 API 測試先失敗再實作：`rebirth during a defeated rest reports no wait`（回應 `offline.waitSecondsLeft` 0、沒有 `waitEvent`；重新讀角色沒有存的等待；接著送 `POST /api/adventure/advance` 的回應不再回報那段住宿）、`rejected rebirth keeps the rest`。回應形狀不變，OpenAPI 與 `schema.ts` 重新產生後不該有差異；有差異要回報。
 - [x] 8.3 [after: 8.2] 前端：神殿把轉生回應的 `offline` 交給 `onAdventureSettled`，之後進冒險頁會顯示保留的離開期間摘要。讀保留報告與冒險頁進場的流程，確認轉生結束住宿後進冒險頁不會用舊的等待畫出住宿牌子；需要改才改，要改就先在對應的 `src/game` 或畫面測試寫失敗測試。回報讀到的流程與結論（改了什麼或為什麼不用改）。
 - [x] 8.4 [after: 8.3] `./scripts/check.sh` exit code 0（背景跑時不接 `; echo`，以 exit code 判斷）。
-- [ ] 8.5 [after: 8.4] 實機確認（主 session）：本機測試角色戰敗進住宿等待時轉生，完成後進冒險頁，沒有戰敗休息的牌子、直接開下一場；結果補在這份 tasks 最後。
+- [x] 8.5 [after: 8.4] 實機確認（主 session）：本機測試角色戰敗進住宿等待時轉生，完成後進冒險頁，沒有戰敗休息的牌子、直接開下一場；結果補在這份 tasks 最後。
 
 ## 實機確認結果（2026-12-10，本機 dev server，Browser 面板在背景、動畫用 `getAnimations().finish()` 跳過）
 
@@ -71,3 +71,13 @@
   - 跟快取板子逐格並排比對：只比了實量數字與截圖，沒有把板子開起來並排。
   - 讀取失敗彈窗：只有單元測試，沒有在瀏覽器看。
   - 轉生後進冒險頁的離開期間摘要：測試角色的 `last_settled_at` 設成現在，沒有可結算的時間；只有單元測試與既有的 `KeptOfflineReport` 測試。
+
+## 第 8 組實機確認結果（2026-12-10，主 session，本機 dev server，舞台高 780）
+
+測試角色：本機自己註冊的「看圖用」（戰士），用 SQL 設成 Lv 180、HP 1、本輪成長力量 200／HP 上限 3,000、存的等待是戰敗住宿、`last_settled_at` 設在 10 分鐘後；看完沒有改回（現在是轉生後的 Lv 1、轉生次數 1）。
+
+- 轉生前進冒險頁：角色倒地、牌子「倒下了 581／休息後回到 香茅綠地」。
+- 神殿：誓約書 5%、力量 215 → 25、HP 3,350 → 500；按朱印出確認彈窗、按「轉生」後出完成彈窗「轉生完成／Reborn、Lv 1、保留 5%、力量 +10、HP +150」。
+- 轉生後回城鎮再進冒險頁：沒有住宿牌子，直接遭遇毒蠍並打完，接著是「下一場」倒數；紀錄有一行離開期間摘要（轉生後走回城門口那段時間的 3 場）。
+- 資料庫：Lv 1、轉生次數 1、存的等待變成場次間隔（轉生後新打的那幾場留下的）。
+- 沒看到的：活著的住宿、間隔、被拒絕的轉生三種情況只有自動測試；舞台高 624 沒看（這次沒有版面變動）。
