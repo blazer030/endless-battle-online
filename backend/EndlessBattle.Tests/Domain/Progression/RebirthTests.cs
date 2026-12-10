@@ -14,8 +14,10 @@ public class RebirthTests
 
     private static readonly Loadout Nothing = new(new Dictionary<EquipmentSlot, InventoryEntry>(), SupplyQuantity: 0);
 
-    private static RebirthResult Apply(Character character, Loadout? loadout = null, Dictionary<string, ItemDefinition>? items = null) =>
-        Rebirth.Apply(character, TestJobs.Warrior, [], loadout ?? Nothing, id => items![id]);
+    // 結算時刻預設是角色的 LastSettledAt（沒有還在等的時間）
+    private static RebirthResult Apply(
+        Character character, Loadout? loadout = null, Dictionary<string, ItemDefinition>? items = null, DateTimeOffset? settledAt = null) =>
+        Rebirth.Apply(character, settledAt ?? character.LastSettledAt, TestJobs.Warrior, [], loadout ?? Nothing, id => items![id]);
 
     // Lv 180、經驗 12,345 → Lv 1、經驗 0、下一級經驗同新角色
     [Fact]

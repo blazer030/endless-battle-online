@@ -16,7 +16,7 @@ public static class Rebirth
 {
     // 未達 Lv 100 丟 LEVEL_TOO_LOW；六項照預覽的 After，本輪成長歸零、次數 +1；不碰結算時間與地點
     public static RebirthResult Apply(
-        Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, Func<string, ItemDefinition> items)
+        Character character, DateTimeOffset settledAt, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, Loadout loadout, Func<string, ItemDefinition> items)
     {
         if (!RebirthRules.Available(character.Level))
         {

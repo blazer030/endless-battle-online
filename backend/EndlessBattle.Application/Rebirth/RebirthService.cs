@@ -37,7 +37,8 @@ public sealed class RebirthService(
             RebirthResult result;
             try
             {
-                result = Domain.Progression.Rebirth.Apply(character, content.GetJob(character.JobId), levelBonuses, loadout, content.GetItem);
+                result = Domain.Progression.Rebirth.Apply(
+                    character, settled.SettledAt, content.GetJob(character.JobId), levelBonuses, loadout, content.GetItem);
             }
             catch (RebirthException exception)
             {
