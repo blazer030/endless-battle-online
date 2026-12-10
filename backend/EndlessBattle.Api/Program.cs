@@ -84,6 +84,7 @@ app.MapPetEndpoints();
 app.MapMercenaryEndpoints();
 app.MapHonourEndpoints();
 app.MapInnEndpoints();
+app.MapRebirthEndpoints();
 
 if (builder.Configuration.GetValue<bool>(AdminEndpoints.EnabledSetting))
 {

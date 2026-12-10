@@ -1437,6 +1437,25 @@
           }
         }
       }
+    },
+    "/api/rebirth": {
+      "get": {
+        "tags": [
+          "Rebirth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebirthPreviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6173,6 +6192,94 @@
           }
         }
       },
+      "RebirthAbilityResponse": {
+        "required": [
+          "ability",
+          "current",
+          "growth",
+          "retained",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "ability": {
+            "type": "string"
+          },
+          "current": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "growth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retained": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "after": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RebirthPreviewResponse": {
+        "required": [
+          "level",
+          "requiredLevel",
+          "available",
+          "retainPercent",
+          "tiers",
+          "abilities"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requiredLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "retainPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RebirthTierResponse"
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RebirthAbilityResponse"
+            }
+          }
+        }
+      },
+      "RebirthTierResponse": {
+        "required": [
+          "level",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RecipeMaterialResponse": {
         "required": [
           "itemId",
@@ -7525,6 +7632,9 @@
     },
     {
       "name": "Inn"
+    },
+    {
+      "name": "Rebirth"
     }
   ]
 }

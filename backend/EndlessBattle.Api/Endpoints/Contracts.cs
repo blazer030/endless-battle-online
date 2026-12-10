@@ -899,3 +899,11 @@ public sealed record PublicJobResponse(
 
 // 轉職條件：職業、它的名稱與需要的熟練度等級
 public sealed record JobRequirementResponse(string JobId, string Name, int Level);
+
+public sealed record RebirthTierResponse(int Level, int Percent);
+
+// Ability：strength、intelligence、agility、spirit、maxHealthPoints、maxManaPoints，順序固定
+public sealed record RebirthAbilityResponse(string Ability, int Current, int Growth, int Retained, int After);
+
+public sealed record RebirthPreviewResponse(
+    int Level, int RequiredLevel, bool Available, int RetainPercent, IReadOnlyList<RebirthTierResponse> Tiers, IReadOnlyList<RebirthAbilityResponse> Abilities);

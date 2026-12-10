@@ -12,6 +12,7 @@ using EndlessBattle.Application.Honour;
 using EndlessBattle.Application.Mercenaries;
 using EndlessBattle.Application.Missions;
 using EndlessBattle.Application.Pets;
+using EndlessBattle.Application.Rebirth;
 using EndlessBattle.Application.Rest;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Application.World;
@@ -50,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<AdventureService>();
         services.AddScoped<SkillService>();
         services.AddScoped<JobService>();
+        services.AddScoped<RebirthService>();
         services.AddScoped<PublicJobService>();
         services.AddScoped<WorldService>();
         services.AddScoped<LevelUpProficiencyService>();
