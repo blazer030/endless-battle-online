@@ -81,6 +81,20 @@ public partial class Character
 
     public bool AwaitingFirstEntry { get; set; }
 
+    public int GrowthStrength { get; set; }
+
+    public int GrowthIntelligence { get; set; }
+
+    public int GrowthAgility { get; set; }
+
+    public int GrowthSpirit { get; set; }
+
+    public int GrowthMaxHp { get; set; }
+
+    public int GrowthMaxSp { get; set; }
+
+    public int RebirthCount { get; set; }
+
     public virtual Account Account { get; set; } = null!;
 
     public virtual ICollection<CharacterAreaPass> CharacterAreaPasses { get; set; } = new List<CharacterAreaPass>();

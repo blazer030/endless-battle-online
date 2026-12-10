@@ -115,6 +115,12 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasColumnName("element");
             entity.Property(e => e.EscapeHpPercent).HasColumnName("escape_hp_percent");
             entity.Property(e => e.Exp).HasColumnName("exp");
+            entity.Property(e => e.GrowthAgility).HasColumnName("growth_agility");
+            entity.Property(e => e.GrowthIntelligence).HasColumnName("growth_intelligence");
+            entity.Property(e => e.GrowthMaxHp).HasColumnName("growth_max_hp");
+            entity.Property(e => e.GrowthMaxSp).HasColumnName("growth_max_sp");
+            entity.Property(e => e.GrowthSpirit).HasColumnName("growth_spirit");
+            entity.Property(e => e.GrowthStrength).HasColumnName("growth_strength");
             entity.Property(e => e.Hp)
                 .HasDefaultValueSql("'50'")
                 .HasColumnName("hp");
@@ -143,6 +149,7 @@ public partial class EndlessBattleDbContext : DbContext
             entity.Property(e => e.PotionSpPercent)
                 .HasDefaultValueSql("'100'")
                 .HasColumnName("potion_sp_percent");
+            entity.Property(e => e.RebirthCount).HasColumnName("rebirth_count");
             entity.Property(e => e.RestHpPercent)
                 .HasDefaultValueSql("'15'")
                 .HasColumnName("rest_hp_percent");
