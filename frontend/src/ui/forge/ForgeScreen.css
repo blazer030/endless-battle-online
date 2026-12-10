@@ -22,9 +22,9 @@
 /* 鐵匠洛岡：露到腰，下半身被櫃檯擋住 */
 .forge__smith {
   position: absolute;
-  left: -4px;
-  top: 26px;
-  height: 430px;
+  left: 23px;
+  top: 24px;
+  height: 521px;
   width: auto;
   filter: drop-shadow(3px 0 10px rgb(var(--bag-well-gap-rgb) / 0.4));
   animation: forge-smith-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.12s backwards;

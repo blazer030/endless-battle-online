@@ -226,7 +226,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
 | `workshop` | 上方的工坊背景（原圖 960，顯示寬 390、高 330） | `d3201d8f` |
-| `smith` | 鐵匠洛岡立繪，露到腰（564，原圖 657，顯示高 430） | `563c47f6` |
+| `smith` | 鐵匠洛岡立繪，全身圖、顯示高 521 露到腰帶下（382，2026-12-10 換圖：裁 (256, 63)–(1012, 1962)） | `logan` |
 | `ledger-refine`、`ledger-socket`、`ledger-synthesis` | 精鍊、鑲嵌、合成三本帳簿的封面，翻書時也當封面貼圖（原圖 494／466／509，顯示 222×340） | `15b1606f`、`7835fc3c`、`e003a93b` |
 
 以下和既有素材逐位元相同，直接沿用：封面內側 `shop/menu-inside`、皮扣帶 `shop/strap`、道具圖框 `shop/item-frame`、櫃檯木台 `inn/counter-wood`、櫃檯木條 `inn/counter-edge`、翻開整頁的紙 `title/book-page`、對話框 `title/bubble`、紅印章 `title/seal`、錢袋 `town/purse`、× 鈕 `inn/close`、書籤 `title/bookmark-warrior`、`-thief`、`-sorcerer`、`-bard`、分類圖示 `bag/icon-*`、空孔與寶石 `bag/socket-empty`、`bag/gem-*`。道具、精鍊石、魔石與配方成品是內容圖，缺圖用 `placeholders/items/` 的分類佔位圖。
