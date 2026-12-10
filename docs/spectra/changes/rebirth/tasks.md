@@ -41,6 +41,14 @@
 - [x] 7.2 [after: 6.6] 實機確認並把結果寫在這份 tasks 的最後：本機用 Lv 100 以上與以下的測試角色，在舞台高 780 與 624 各走一次 未達→可轉生→info 紙條→確認（含會失效的裝備）→完成→Lv 1；逐格截圖與快取板子對照；「Oath paper shows no seams」用頁面放大 1.5、1.8、2.0 倍截整張誓約紙，內部沒有貫穿線、邊緣沒有重複色塊；送出失敗用攔截請求的方式看祭司台詞。
 - [x] 7.3 [after: 7.1, 7.2] `./scripts/check.sh` exit code 0（背景跑時不接 `; echo`，以 exit code 判斷）。
 
+## 8. 轉生會結束正在進行的住宿（2026-12-10 追加）
+
+- [ ] 8.1 「Rebirth ends a rest in progress」（Domain）：`Rebirth.Apply` 多收這次結算的時刻；結算後存的等待是住宿、且 `LastSettledAt` 晚於該時刻時，轉生後 `LastSettledAt` 等於該時刻、`SavedWait` 是 `SavedWait.None`；間隔、已等完的住宿不動；金錢不變。同時改掉 `Rebirth.Apply` 上「不碰結算時間」的註解。一次一個失敗測試（放在現有的 Domain 轉生測試類別）：`rebirth ends a defeated rest`、`rebirth ends a rest while alive`、`rebirth keeps an interval`、`rebirth leaves a finished rest`、`rebirth does not refund the rest fee`，再實作。
+- [ ] 8.2 [after: 8.1] 「Rebirth endpoint」的等待欄位（Application＋Api）：`RebirthService.RebirthAsync` 把結算時刻（`AdvanceResult.SettledAt`）交給 Domain；回應 `offline` 的 `waitSecondsLeft`、`waitEvent` 照轉生後的角色算（結束住宿時是 0 與 null），事件清單與離開期間報告照結算原樣。Lv 不足被拒時等待不動。Testcontainers 的 API 測試先失敗再實作：`rebirth during a defeated rest reports no wait`（回應 `offline.waitSecondsLeft` 0、沒有 `waitEvent`；重新讀角色沒有存的等待；接著送 `POST /api/adventure/advance` 的回應不再回報那段住宿）、`rejected rebirth keeps the rest`。回應形狀不變，OpenAPI 與 `schema.ts` 重新產生後不該有差異；有差異要回報。
+- [ ] 8.3 [after: 8.2] 前端：神殿把轉生回應的 `offline` 交給 `onAdventureSettled`，之後進冒險頁會顯示保留的離開期間摘要。讀保留報告與冒險頁進場的流程，確認轉生結束住宿後進冒險頁不會用舊的等待畫出住宿牌子；需要改才改，要改就先在對應的 `src/game` 或畫面測試寫失敗測試。回報讀到的流程與結論（改了什麼或為什麼不用改）。
+- [ ] 8.4 [after: 8.3] `./scripts/check.sh` exit code 0（背景跑時不接 `; echo`，以 exit code 判斷）。
+- [ ] 8.5 [after: 8.4] 實機確認（主 session）：本機測試角色戰敗進住宿等待時轉生，完成後進冒險頁，沒有戰敗休息的牌子、直接開下一場；結果補在這份 tasks 最後。
+
 ## 實機確認結果（2026-12-10，本機 dev server，Browser 面板在背景、動畫用 `getAnimations().finish()` 跳過）
 
 測試角色：本機既有的 Lv 1 戰士，用 SQL 暫時改成規格的「Lv 180 戰士、5%」數字（力量 498／本輪 448 …），再裝上陶瓷劍（力量 127）與龍頭盔（力量 131）；看完照原值改回、拿掉兩件裝備。

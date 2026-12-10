@@ -141,7 +141,7 @@ A rebirth SHALL set the level to 1, the experience to 0 and the experience neede
 
 ### Requirement: Rebirth changes nothing else
 
-Apart from the settlement that precedes it (see "Rebirth settles the adventure first"), a rebirth SHALL leave unchanged the character's job, money, place and sub-place, adventure settings and bag expansions, and SHALL leave unchanged every job's proficiency, learned skills and their levels, skill slots, equipped items (including the supply slot), the bag, pets, mercenaries, missions and honours. Equipment whose requirements are no longer met SHALL stay equipped and inactive, as defined by the `job-bonuses` capability.
+Apart from the settlement that precedes it (see "Rebirth settles the adventure first") and the rest it ends (see "Rebirth ends a rest in progress"), a rebirth SHALL leave unchanged the character's job, money, place and sub-place, adventure settings and bag expansions, and SHALL leave unchanged every job's proficiency, learned skills and their levels, skill slots, equipped items (including the supply slot), the bag, pets, mercenaries, missions and honours. Equipment whose requirements are no longer met SHALL stay equipped and inactive, as defined by the `job-bonuses` capability.
 
 #### Scenario: Job, proficiency and skills stay
 
@@ -189,6 +189,40 @@ A rebirth request SHALL first settle the elapsed adventure time with the charact
 - **WHEN** it rebirths
 - **THEN** no battle is resolved and the rebirth is applied to the character as stored
 
+### Requirement: Rebirth ends a rest in progress
+
+When, after the settlement that precedes the rebirth, the character is still inside an automatic rest — the wait stored on the character is a rest and the time its next encounter can begin is later than the instant of that settlement — a successful rebirth SHALL end the rest: the time the next encounter can begin SHALL become the instant of the settlement and the stored wait SHALL be cleared, whether the rest followed a defeat or not. Money or experience already taken by that rest SHALL NOT be given back. A stored interval between fights, and a rest whose wait has already run out, SHALL be left as they are. A rebirth that is rejected SHALL NOT change the wait.
+
+#### Scenario: A defeated character stops waiting
+
+- **GIVEN** a level 180 character that was defeated and has 12 seconds of its rest left after the settlement
+- **WHEN** it rebirths
+- **THEN** it has no stored wait, its next encounter can begin at the instant of the settlement, and it is at full HP
+
+#### Scenario: A rest while alive also ends
+
+- **GIVEN** a level 180 character resting after a won fight with 6 seconds left
+- **WHEN** it rebirths
+- **THEN** it has no stored wait and its next encounter can begin at the instant of the settlement
+
+#### Scenario: An interval is kept
+
+- **GIVEN** a level 180 character with 3 seconds of an interval between fights left
+- **WHEN** it rebirths
+- **THEN** the stored interval and the time its next encounter can begin are unchanged
+
+#### Scenario: The rest fee is not refunded
+
+- **GIVEN** a level 180 character that paid 3,780 money for the rest it is in
+- **WHEN** it rebirths
+- **THEN** its money is the same as before the rebirth
+
+#### Scenario: A rejected rebirth keeps the rest
+
+- **GIVEN** a level 99 character with 12 seconds of a rest left
+- **WHEN** it requests a rebirth
+- **THEN** the request is rejected and the rest still has its remaining wait
+
 ### Requirement: Rebirth preview endpoint
 
 `GET /api/rebirth` SHALL return, for the signed-in account's character: `level`, `requiredLevel` (100), `available` (true when the level is 100 or higher), `retainPercent`, `tiers` (three entries of `level` and `percent` in ascending level order), and `abilities` — six entries in the fixed order `strength`, `intelligence`, `agility`, `spirit`, `maxHealthPoints`, `maxManaPoints`, each with `ability`, `current`, `growth`, `retained` and `after`. `current` SHALL be the character's own base value, without equipment, lodging, elixirs or job bonuses. `after` SHALL be the value a rebirth made now would produce. When the character is below level 100, `retainPercent` and every `retained` SHALL be 0. The preview SHALL be computed in the Domain by the same code that carries out a rebirth, from the character as stored: the endpoint SHALL NOT settle the adventure and SHALL NOT change the character.
@@ -213,7 +247,7 @@ A rebirth request SHALL first settle the elapsed adventure time with the charact
 
 ### Requirement: Rebirth endpoint
 
-`POST /api/rebirth` SHALL take no body, SHALL settle the adventure and recompute the rebirth from the settled character, and on success SHALL return `character` (the same character response as other character-changing endpoints), `retainPercent`, `retained` — six entries of `ability` and `amount` in the same fixed order as the preview — and `offline`, the same report of the time away that `POST /api/adventure/offline` would have returned for that settlement (as `POST /api/inventory/use` does). A character below level 100 SHALL receive HTTP 409 with the reason code `LEVEL_TOO_LOW`. The update SHALL use the character's version for optimistic locking like other character updates. Both endpoints SHALL require authorization, SHALL appear in the game OpenAPI document `v1`, and SHALL use complete camelCase field names.
+`POST /api/rebirth` SHALL take no body, SHALL settle the adventure and recompute the rebirth from the settled character, and on success SHALL return `character` (the same character response as other character-changing endpoints), `retainPercent`, `retained` — six entries of `ability` and `amount` in the same fixed order as the preview — and `offline`, the same report of the time away that `POST /api/adventure/offline` would have returned for that settlement (as `POST /api/inventory/use` does). When the rebirth ended a rest, the wait fields of `offline` SHALL describe the character after the rebirth: `waitSecondsLeft` 0 and no `waitEvent`. A character below level 100 SHALL receive HTTP 409 with the reason code `LEVEL_TOO_LOW`. The update SHALL use the character's version for optimistic locking like other character updates. Both endpoints SHALL require authorization, SHALL appear in the game OpenAPI document `v1`, and SHALL use complete camelCase field names.
 
 #### Scenario: Successful rebirth response
 
@@ -225,6 +259,11 @@ A rebirth request SHALL first settle the elapsed adventure time with the charact
 
 - **WHEN** a character last settled 2 hours ago rebirths
 - **THEN** the response's `offline` reports 7200 seconds away with the battles and rewards of those 2 hours
+
+#### Scenario: Response reports no wait after ending a rest
+
+- **WHEN** a defeated level 180 character with 12 seconds of rest left calls `POST /api/rebirth`
+- **THEN** the response's `offline` has `waitSecondsLeft` 0 and no `waitEvent`
 
 #### Scenario: Rejected below level 100
 
