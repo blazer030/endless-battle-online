@@ -10,13 +10,11 @@ How long a fight and the pauses around it take: each action in a fight, the dela
 
 Within one fight the encounter event SHALL be at second 0 and the first round SHALL begin 1 second later. From then on every action SHALL take 0.5 seconds: an action's event time SHALL be the end of the previous action, across round boundaries as well, so a round with more actions lasts longer. A round event SHALL carry the time at which its round begins and SHALL take no time.
 
-Each of these SHALL be one action: a supply potion drunk at the start of a round; a successful escape; every skill event recorded before the attacks or at the end of the round, for either side; every damage-over-time skill event; one attack, whether it lands one hit or several, and an attack lost to a stun; a pet guard, which stands for the monster hit it blocks; a pet attack.
+Each of these SHALL be one action: a supply potion drunk at the start of a round; a successful escape; every skill event of the support phase or of the end of the round, for either side; the skill event of an attack skill, recorded just before the attack it is used for; every damage-over-time skill event, recorded at the start of a round; one attack, whether it lands one hit or several, and an attack lost to a stun; a pet guard, which stands for the monster hit it blocks; a pet attack.
 
 The hits of a multi-hit attack SHALL be spread evenly within its 0.5 seconds, the first at the start of the action.
 
 These SHALL take no time and SHALL carry the time of the action they follow: a skill event triggered by a hit, and the defeat event. A timeout event SHALL carry the time at which the last action ends.
-
-The rolls, their order and every value other than the event times SHALL be unchanged.
 
 #### Scenario: Actions of two rounds
 
@@ -52,32 +50,70 @@ The rolls, their order and every value other than the event times SHALL be uncha
 - **WHEN** the player's physical hit at second 1.5 triggers a skill
 - **THEN** that skill event is at 1.5 and the next action is at 2.0
 
-#### Scenario: Results do not depend on the timing
+#### Scenario: An attack skill and its attack are two actions
 
-- **WHEN** the same fight is run with the same random seed before and after this change
-- **THEN** the winner, the number of rounds and every event's kind, order and values are the same, and only the event times differ
+- **WHEN** the player strikes first at second 1.0 with an attack skill and no support skill was cast
+- **THEN** the skill event is at 1.0, the player's attack at 1.5 and the monster's attack at 2.0
+
+#### Scenario: Damage over time at the start of a round
+
+- **WHEN** round 2 begins at second 3.0 with one damage-over-time effect on the monster and the player then casts one support skill
+- **THEN** the damage-over-time event is at 3.0 and the support skill event at 3.5
 
 
 <!-- @trace
-source: battle-pacing
-updated: 2026-12-05
+source: battle-turn-flow
+updated: 2026-12-11
 code:
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/ui/feedback/FailurePopup.css
-  - frontend/src/assets/inn/parchment-formal.webp
-  - docs/art/prompts/demo/AssetsJArt.md
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/assets/inn/parchment-certificate.webp
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - frontend/src/ui/feedback/Popup.css
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
 tests:
-  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
 -->
 
 ---

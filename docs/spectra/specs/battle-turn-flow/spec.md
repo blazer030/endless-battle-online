@@ -1,0 +1,569 @@
+# battle-turn-flow Specification
+
+## Purpose
+
+How a battle round is ordered and how equipped skills take part in it: every skill is an attack skill or a support skill, support skills are all tried before the attacks, and each action uses at most one attack skill.
+
+## Requirements
+
+### Requirement: Skills have a role
+
+Every skill SHALL declare a role in the content field `role`: `Attack` or `Support`. The role SHALL be the same for every level of the skill. Monster skills and weapon skills SHALL use the role of the skill they name.
+
+#### Scenario: A skill's role is read from the content
+
+- **WHEN** the content lists a skill with `"role": "Attack"`
+- **THEN** the loaded skill's role is `Attack`
+
+
+<!-- @trace
+source: battle-turn-flow
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+tests:
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+-->
+
+---
+### Requirement: Roles are checked at load
+
+Content loading SHALL fail with a `GameContentException` that names the skill (and the level, when a level is at fault) when a skill has no `role` or an unknown one, when a skill without conditions or a skill of the passive slot type is not `Support`, or when an `Attack` skill breaks any of these: its slot type is Active; its timing is `BeforeAttack`; every level has at least one condition; every level has a cooldown of at least 1; every effect that acts on the caster (a `StatChange` whose target is the caster, `BonusDamage`, `MultiHit`, `DamageReduction`, `AttackElement`, `DefenseElement`, `ElementAdvantage`) has rounds 0 or 1.
+
+#### Scenario: Rejected roles
+
+- **WHEN** the content holds the skill in the left column
+- **THEN** loading fails and the message names that skill
+
+##### Example: rejected skills
+
+| Skill | Why |
+| --- | --- |
+| no `role` field | role is required |
+| `role` `Attack`, slot type Passive | attack skills are active |
+| `role` `Attack`, timing `AfterHit` | attack skills are tried when the caster acts |
+| `role` `Attack`, level 2 cooldown 0 | attack skills have a cooldown |
+| `role` `Attack`, `MultiHit` rounds 3 | caster effects of an attack skill last one action |
+| `role` `Attack`, no conditions | an always-on skill is a support skill |
+
+#### Scenario: An attack skill may weaken the opponent for several rounds
+
+- **WHEN** an `Attack` skill has `BonusDamage` rounds 1 and a `StatChange` on the opponent for 3 rounds
+- **THEN** it loads
+
+
+<!-- @trace
+source: battle-turn-flow
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+tests:
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+-->
+
+---
+### Requirement: A round runs in a fixed order
+
+Each round of a battle SHALL run these steps in order, and the battle SHALL end at the first step that brings a side to 0 HP:
+
+1. The round event.
+2. Damage over time: first the damage the player's effects deal to the monster, then the damage the monster's effects deal to the player.
+3. Lasting effects, silence and cooldowns count down by one round; effects that run out stop.
+4. The player drinks a supply potion when the supply rule says so.
+5. From round 2 on, the escape check.
+6. The support phase.
+7. The first attacker is decided, then the first attacker acts, then the other side acts if it is still standing.
+8. The pet's strike.
+9. Skills whose timing is `RoundEnd`, the player's before the monster's.
+
+In round 1 there is no damage over time, so steps 2 and 3 change nothing.
+
+#### Scenario: Damage over time is settled when the next round begins
+
+- **GIVEN** a player's `DamageOverTime` effect that lasts 3 rounds, cast in round 1
+- **WHEN** the battle runs through round 4
+- **THEN** the damage-over-time skill events are recorded right after the round events of rounds 2, 3 and 4, before any potion, and nowhere else
+
+#### Scenario: The monster's poison falls first
+
+- **GIVEN** the player and the monster both under damage over time that would bring each of them to 0 HP
+- **WHEN** the next round begins
+- **THEN** the monster's defeat is recorded, the player takes no damage that round, and the player wins
+
+#### Scenario: A battle without skills is unchanged
+
+- **GIVEN** a scripted random source and both sides without skills
+- **WHEN** the battle runs
+- **THEN** its events and the random numbers it consumes are the same as before this change
+
+
+<!-- @trace
+source: battle-turn-flow
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+tests:
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+-->
+
+---
+### Requirement: Support skills are all tried in the support phase
+
+In the support phase every equipped `Support` skill whose timing is `BeforeAttack` SHALL be tried in slot order, the player's skills before the monster's. A skill SHALL activate when it is not on cooldown, is not still in effect, its conditions hold, its costs are affordable and its chance roll succeeds, as before this change. Several support skills SHALL be able to activate in the same round. `Attack` skills SHALL NOT be tried in the support phase. A monster brought to 0 HP by the player's support skills SHALL NOT cast.
+
+#### Scenario: Two support skills in one round
+
+- **GIVEN** a player with two `Support` skills with `Chance` 100, both affordable
+- **WHEN** round 1 runs
+- **THEN** two skill events with caster `Player` are recorded before the first attack, in slot order
+
+
+<!-- @trace
+source: battle-turn-flow
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+tests:
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+-->
+
+---
+### Requirement: At most one attack skill per action
+
+When a side's turn to act comes and it is not stunned, its equipped `Attack` skills SHALL be tried in slot order until one activates: a skill on cooldown, with a condition that does not hold, with an unaffordable cost or with a failed chance roll SHALL be skipped and the next one tried. Once one activates, the remaining attack skills SHALL NOT be tried and SHALL draw no random number. The activated skill's event SHALL be recorded, its costs paid and its cooldown started, and then the side SHALL attack. When none activates, the side SHALL attack with no attack skill. A stunned side SHALL NOT try its attack skills. A silenced side SHALL try none.
+
+The effects of the activated attack skill that act on its caster SHALL apply to that attack only: they SHALL NOT change the opponent's attack later in the same round, nor any later attack of the caster. Its effects on the opponent SHALL last for their own rounds. Support effects in force SHALL apply to an attack made with an attack skill as they do to an attack made without one.
+
+#### Scenario: The first attack skill that can be cast is the one used
+
+- **GIVEN** a player with attack skills in slots 1 and 2, both with `Chance` 100 and affordable
+- **WHEN** the player acts in round 1
+- **THEN** only the slot 1 skill's event is recorded, the slot 2 skill pays no cost and is not on cooldown
+
+#### Scenario: Skipping to the next attack skill
+
+- **WHEN** the player acts with the skills in the left column equipped
+- **THEN** the attack uses the skill in the right column
+
+##### Example: which attack skill is used
+
+| Slot 1 | Slot 2 | Used |
+| --- | --- | --- |
+| on cooldown | `Chance` 100, affordable | slot 2 |
+| costs 50 SP, player has 20 SP | `Chance` 100, costs 10 SP | slot 2 |
+| `Chance` roll fails | `Chance` 100 | slot 2 |
+| on cooldown | on cooldown | none, a plain attack |
+
+#### Scenario: The effect lasts one attack
+
+- **GIVEN** a player whose attack skill has `MultiHit` 2 for physical attacks and cooldown 4, with `Chance` 100
+- **WHEN** rounds 1 and 2 run
+- **THEN** the player's attack has 2 hits in round 1 and 1 hit in round 2
+
+#### Scenario: A cost on the caster does not carry to the opponent's attack
+
+- **GIVEN** a player who strikes first with an attack skill that lowers the caster's physical armor by 50% for 1 round
+- **WHEN** the monster attacks later in the same round
+- **THEN** the monster's damage is computed from the player's unlowered armor
+
+#### Scenario: A stunned side casts no attack skill
+
+- **GIVEN** a player stunned in round 1 with an attack skill with `Chance` 100
+- **WHEN** the player's turn to act comes
+- **THEN** an attack event with stunned true is recorded, no skill event is recorded for the attack skill, and the skill is not on cooldown
+
+#### Scenario: Monsters follow the same rule
+
+- **GIVEN** a monster with two attack skills at rate 100
+- **WHEN** the monster acts
+- **THEN** only the first one's event is recorded
+
+
+<!-- @trace
+source: battle-turn-flow
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+tests:
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+-->
+
+---
+### Requirement: Cooldowns count rounds after the cast
+
+A skill with cooldown N that activates in round R SHALL NOT activate in rounds R+1 through R+N and SHALL be able to activate again from round R+N+1. Cooldowns SHALL apply to both roles and SHALL start over in every battle.
+
+#### Scenario: Cooldown 4
+
+- **GIVEN** an attack skill with cooldown 4 and `Chance` 100, always affordable
+- **WHEN** the battle runs for 6 rounds
+- **THEN** the skill activates in rounds 1 and 6 only
+
+
+<!-- @trace
+source: battle-turn-flow
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+tests:
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+-->
+
+---
+### Requirement: Existing skills carry a provisional role and cooldown
+
+The released skills content SHALL give every skill a role and cooldown by these rules. A skill of the active slot type with timing `BeforeAttack`, with conditions, whose effects include `MultiHit`, `BonusDamage` or `PercentDamage` SHALL be `Attack`; every other skill SHALL be `Support`. Every level of a skill SHALL carry the same cooldown, taken from the table. Caster effects of an `Attack` skill that lasted more than 1 round SHALL last 1 round.
+
+| Skill | Cooldown |
+| --- | --- |
+| `Attack` | 4 |
+| `Attack` with a `Stun` or `PercentDamage` effect | 6 |
+| `Support` with conditions, longest effect 1 round or less | 3 |
+| `Support` with conditions, longest effect N rounds, N at least 2 | N + 3 |
+| timing `AfterHit` | unchanged |
+| no conditions | 0 |
+
+#### Scenario: Released skills
+
+- **WHEN** the released content is loaded
+- **THEN** it loads without error and the skills below carry the listed values
+
+##### Example: converted skills
+
+| Skill | Effects | Role | Cooldown |
+| --- | --- | --- | --- |
+| 爆氣 (`skill-1`) | `StatChange` on the caster, 3 rounds | `Support` | 6 |
+| 連擊 | `MultiHit`, `StatChange` | `Attack` | 4 |
+| 瘟疫的微笑 | `BonusDamage`, `Stun` | `Attack` | 6 |
+| 華爾滋 (`skill-492`) | always on | `Support` | 0 |
+
+<!-- @trace
+source: battle-turn-flow
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+tests:
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+-->

@@ -1449,3 +1449,74 @@ tests:
   - admin/src/content/monsters/MonsterConverter.test.ts
   - tools/content-sheet/src/tables.test.ts
 -->
+
+---
+### Requirement: The skill form edits the role
+
+The skill form of the content admin SHALL have a "類型" choice with the options "攻擊" (`Attack`) and "輔助" (`Support`), shown with the slot type and the timing. Saving SHALL write the chosen value to the draft as `role`. Publishing a draft that breaks the role rules of `battle-turn-flow` SHALL be refused with the loader's message, as for any other invalid content.
+
+#### Scenario: Changing a skill's role
+
+- **WHEN** the admin opens 爆氣, chooses "攻擊" and saves
+- **THEN** the draft holds `"role": "Attack"` for that skill
+
+#### Scenario: An invalid role is not published
+
+- **GIVEN** a draft in which a passive-slot skill has role `Attack`
+- **WHEN** the admin publishes
+- **THEN** publishing is refused and the message names that skill
+
+<!-- @trace
+source: battle-turn-flow
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+tests:
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+-->

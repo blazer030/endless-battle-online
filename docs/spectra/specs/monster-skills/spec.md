@@ -259,7 +259,7 @@ A monster's skills SHALL use the same casting rules as a player's, with the mons
 #### Scenario: Monster damage over time can defeat the player
 
 - **GIVEN** a monster with an active `DamageOverTime` and a player whose HP is below that damage
-- **WHEN** the round ends
+- **WHEN** the next round begins
 - **THEN** a skill event with caster `Monster` and lasting true is recorded, followed by a defeat event for the player, and the monster wins
 
 #### Scenario: A monster's skill damage skips the pet's guard
@@ -282,68 +282,68 @@ A monster's skills SHALL use the same casting rules as a player's, with the mons
 
 
 <!-- @trace
-source: monster-skills
-updated: 2026-11-07
+source: battle-turn-flow
+updated: 2026-12-11
 code:
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - docs/research/wog45/gaps.md
-  - frontend/src/ui/bagWidgets.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/TestContent/monster-skills.json
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Domain/Skills/SkillLoadout.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - frontend/src/ui/BagScreen.tsx
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - scripts/import-wog45.py
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/content/monster-skills.json
-  - backend/content/skills.json
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
   - frontend/src/api/schema.ts
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Content/ImportScriptTests.cs
-  - README.md
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
 tests:
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
 -->
 
 ---
 ### Requirement: Monster casts happen after the player's
 
-At the start of a round, the monster SHALL cast after the player and before the first attacker is decided. If the player's cast defeats the monster, the monster SHALL NOT cast. If the monster's cast defeats the player, the round SHALL end with the player's defeat. After-hit skills SHALL be tried by the side that hit. At the end of a round, the player's skills SHALL be tried before the monster's, followed by the player's and then the monster's damage over time.
+In the support phase of a round, the monster SHALL cast its support skills after the player and before the first attacker is decided. If the player's cast defeats the monster, the monster SHALL NOT cast. If the monster's cast defeats the player, the round SHALL end with the player's defeat. A monster's attack skills SHALL be tried when the monster's turn to act comes, by the same rule as the player's (see `battle-turn-flow`). After-hit skills SHALL be tried by the side that hit. At the end of a round, the player's skills SHALL be tried before the monster's. Damage over time SHALL be settled at the start of the next round, the damage dealt to the monster before the damage dealt to the player.
 
 #### Scenario: A monster's speed change affects the same round
 
-- **GIVEN** a monster casting a speed increase at the start of the round
+- **GIVEN** a monster casting a speed increase in the support phase
 - **WHEN** the first attacker is decided in that round
 - **THEN** the decision uses the monster's raised speed
 
@@ -355,58 +355,58 @@ At the start of a round, the monster SHALL cast after the player and before the 
 
 
 <!-- @trace
-source: monster-skills
-updated: 2026-11-07
+source: battle-turn-flow
+updated: 2026-12-11
 code:
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - docs/research/wog45/gaps.md
-  - frontend/src/ui/bagWidgets.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/TestContent/monster-skills.json
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Domain/Skills/SkillLoadout.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Application/Skills/EquippedSkills.cs
-  - backend/content/job-skills.json
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillActivationRateTests.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
   - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - frontend/src/ui/BagScreen.tsx
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - scripts/import-wog45.py
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/content/monster-skills.json
-  - backend/content/skills.json
+  - admin/src/content/skills/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
   - frontend/src/api/schema.ts
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Tests/Content/ImportScriptTests.cs
-  - README.md
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/balance-baseline/report.json
+  - docs/art/prompts/demo/Forge3DTrial.md
+  - frontend/src/game/characterScreen.ts
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
+  - docs/art/prompts/demo/BattleMock.md
+  - backend/content/skills.json
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
 tests:
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/game/stageModel.test.ts
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
 -->
 
 ---
