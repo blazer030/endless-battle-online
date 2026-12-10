@@ -393,3 +393,23 @@ test("second confirm while sending is ignored", async () => {
 
   expect(api.rebirth).toHaveBeenCalledTimes(1)
 })
+
+// 審查：關掉完成彈窗後、新預覽還沒回來時，不留舊的 Lv 180 誓約書，也不能再按轉生
+test("old oath is cleared while the fresh preview loads", async () => {
+  renderTemple({
+    getRebirth: vi
+      .fn()
+      .mockResolvedValueOnce(eligiblePreview)
+      .mockImplementation(() => new Promise<never>(() => undefined)),
+    rebirth: vi.fn().mockResolvedValue(rebirthResult),
+  })
+
+  await confirmRebirth()
+  const popup = await screen.findByRole("dialog", { name: "轉生完成" })
+  fireEvent.click(within(popup).getByRole("button", { name: "確定" }))
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+
+  expect(screen.queryByText(/Lv 180/)).toBeNull()
+  expect(screen.queryByRole("button", { name: "轉生" })).toBeNull()
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+})

@@ -101,10 +101,11 @@ export const TempleScreen = ({
     onCharacterChange(result.character)
     setCompleted(result)
   }
-  // 關掉完成彈窗：重新要 Lv 1 的預覽，祭司說完成那句直到離開
+  // 關掉完成彈窗：先收掉舊的誓約書（不留轉生前的數字、朱印不能再按），重新要 Lv 1 的預覽；祭司說完成那句直到離開
   const closeCompleted = useCallback(() => {
     setCompleted(null)
     setMoment("completed")
+    setLoaded(null)
     load()
   }, [load])
 
