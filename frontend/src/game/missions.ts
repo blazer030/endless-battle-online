@@ -2,6 +2,7 @@ import { formatNumber } from "./format"
 import type { LevelUpReport } from "./battleEvents"
 import type { CharacterVo } from "./character"
 import { categoryLabel, type ItemCategory } from "./inventory"
+import { facilitySignCenter } from "./town"
 
 // 任務板與任務完成的資料（來自 /api/missions），由 api/missionData.ts 轉換
 export type MissionKill = {
@@ -523,13 +524,10 @@ export const liseLine = (event: LiseEvent): LiseLine => {
   }
 }
 
-// 展開圓心＝公會前「任務板」紙籤中心（紙籤跟著全景縮放，矮舞台時被全景右緣擋住）
+// 展開圓心＝公會前「任務板」名牌中心
 export const missionsRevealOrigin = (stageHeight: number) => {
-  const scale = stageHeight / 844
-  return {
-    x: Math.round(Math.max(195 + 104 * scale, 390 - 113 * scale)),
-    y: Math.round(540 * scale + 19),
-  }
+  const center = facilitySignCenter("missions", stageHeight)
+  return { x: Math.round(center.x), y: Math.round(center.y) }
 }
 
 // 佈告欄高＝手邊上緣 − 94；單子排高 min(112, (板高 − 140) / 3)；手邊高與離底隨舞台高伸縮

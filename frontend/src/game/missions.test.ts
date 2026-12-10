@@ -533,10 +533,10 @@ describe("liseLine", () => {
 // 規格 Layout at the extremes
 describe("Mission board layout follows the stage height", () => {
   it.each([
-    [624, 394, 85, 488, 128, 8, 306, 418],
-    [683, 435, 98, 529, 143, 11, 299, 456],
-    [720, 460, 107, 554, 153, 13, 294, 480],
-    [780, 502, 112, 596, 168, 16, 291, 518],
+    [624, 394, 85, 488, 128, 8, 133, 435],
+    [683, 435, 98, 529, 143, 11, 109, 474],
+    [720, 460, 107, 554, 153, 13, 94, 499],
+    [780, 502, 112, 596, 168, 16, 69, 539],
   ])("H %i", (height, boardHeight, rowHeight, handTop, handHeight, handMargin, x, y) => {
     expect(missionsLayout(height)).toEqual({
       boardHeight,
