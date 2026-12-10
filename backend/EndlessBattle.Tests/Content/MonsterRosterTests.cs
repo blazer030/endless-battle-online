@@ -4,7 +4,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 釘住 scripts/import-wog45.py 匯入的原版怪物：每個地區、子地區都遇得到怪；任務怪不算在一般怪裡
+// 釘住正式內容檔裡的原版怪物：每個地區、子地區都遇得到怪；任務怪不算在一般怪裡
 public class MonsterRosterTests
 {
     private static readonly JsonGameContent Content =

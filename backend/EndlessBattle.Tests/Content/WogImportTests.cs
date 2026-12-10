@@ -9,7 +9,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 釘住 scripts/import-wog45.py 從 docs/research/wog45/data 匯入的正式內容：抽樣紀錄要等於原版值
+// 釘住正式內容檔的抽樣紀錄：當初從 docs/research/wog45/data 匯入的紀錄要等於原版值
 public class WogImportTests
 {
     private static readonly string ContentDirectory = Path.Combine(BackendPaths.BackendDirectory, "content");

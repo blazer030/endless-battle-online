@@ -7,7 +7,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 釘住 scripts/import-wog45.py 匯入的道具與配方，以及保留的自訂道具（gaps.md「保留的自訂內容」）
+// 釘住正式內容檔裡從原版匯入的道具與配方，以及保留的自訂道具（gaps.md「保留的自訂內容」）
 public partial class ItemTableTests
 {
     private static readonly JsonGameContent Content =

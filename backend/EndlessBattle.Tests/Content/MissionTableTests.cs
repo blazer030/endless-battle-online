@@ -4,7 +4,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 釘住 scripts/import-wog45.py 匯入的原版任務與任務怪；每日任務的目標池與報酬池照抄原版 mission/wog_mission_<id>.php
+// 釘住正式內容檔裡的原版任務與任務怪；每日任務的目標池與報酬池照抄原版 mission/wog_mission_<id>.php
 public class MissionTableTests
 {
     private static readonly JsonGameContent Content =
