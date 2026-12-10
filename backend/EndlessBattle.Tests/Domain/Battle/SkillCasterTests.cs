@@ -116,6 +116,16 @@ public class SkillCasterTests
         Assert.Equal(1, random.Consumed);
     }
 
+    // 規格 battle-turn-flow「Cooldown 4」：冷卻 4、機率 100、SP 一直夠 → 跑 6 回合只在第 1 與第 6 回合發動
+    [Fact]
+    public void Cooldown_four_cast_in_round_one_is_ready_again_in_round_six()
+    {
+        var strike = TestSkills.Battle("strike", "強擊", SkillPreset.AtMultiplier, rounds: 1, cooldown: 4).WithActivationRate(100);
+        var caster = new SkillCaster(Player(sp: 100), [new EquippedSkill(strike, Level: 1, Slot: 1)]);
+
+        Assert.Equal([1, 6], CastRounds(caster, rounds: 6, hp: 100, new ScriptedRandom(0.99)));
+    }
+
     // 發動那一回合本身不算冷卻：Cooldown 1 → 第 1 回合發動、第 2 回合不能發、第 3 回合起可以再發
     [Fact]
     public void Caster_CooldownOne_SkipsExactlyOneTurn()

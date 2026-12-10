@@ -5,7 +5,7 @@
 
 ## 2. 冷卻的算法不變
 
-- [ ] 2.1 補測試釘住現有行為：`SkillCasterTests.Cooldown_four_cast_in_round_one_is_ready_again_in_round_six`（冷卻 4、機率 100，第 1 與第 6 回合發動）。這條應該直接綠；紅的話停下回報，不要改冷卻的算法。 需求：「Cooldowns count rounds after the cast」。
+- [x] 2.1 補測試釘住現有行為：`SkillCasterTests.Cooldown_four_cast_in_round_one_is_ready_again_in_round_six`（冷卻 4、機率 100，第 1 與第 6 回合發動）。這條應該直接綠；紅的話停下回報，不要改冷卻的算法。 需求：「Cooldowns count rounds after the cast」。
 
 ## 3. 持續傷害移到回合開始，在倒數之前
 
