@@ -721,4 +721,16 @@ public class WogBattleSkillTests
         Assert.Equal(MonsterDamage(SkillStat.MagicArmor), MonsterDamage(SkillStat.PhysicalArmor));
         Assert.True(MonsterDamage(SkillStat.MagicArmor) > 0);
     }
+
+    // 規格 battle-turn-flow「At most one attack skill per action」：生效中的輔助增益（物理傷害 +100%）也加在攻擊技能的那一次出手上——
+    // 連打的第一下：物理 100 ×2 ＝ 200，擲骰全 0.0 暴擊 ×1.5 → 300（沒有增益時是 150）。擲骰全 0.0：發動、玩家先攻、命中、暴擊
+    [Fact]
+    public void Support_effects_apply_to_an_attack_made_with_an_attack_skill()
+    {
+        var might = Sure("might", SkillRole.Support, 2, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 100, null, null, Rounds: 3));
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [Sure("strike", SkillRole.Attack, 1, DoubleHit, cooldown: 4), might], new ScriptedRandom(0.0));
+
+        Assert.Equal(300, AttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
 }
