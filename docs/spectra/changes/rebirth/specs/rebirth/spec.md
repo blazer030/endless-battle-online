@@ -141,7 +141,7 @@ A rebirth SHALL set the level to 1, the experience to 0 and the experience neede
 
 ### Requirement: Rebirth changes nothing else
 
-A rebirth SHALL leave unchanged the character's job, money, place and sub-place, last settled time, saved wait, adventure settings and bag expansions, and SHALL leave unchanged every job's proficiency, learned skills and their levels, skill slots, equipped items (including the supply slot), the bag, pets, mercenaries, missions and honours. Equipment whose requirements are no longer met SHALL stay equipped and inactive, as defined by the `job-bonuses` capability. A rebirth SHALL NOT settle pending adventure time.
+Apart from the settlement that precedes it (see "Rebirth settles the adventure first"), a rebirth SHALL leave unchanged the character's job, money, place and sub-place, adventure settings and bag expansions, and SHALL leave unchanged every job's proficiency, learned skills and their levels, skill slots, equipped items (including the supply slot), the bag, pets, mercenaries, missions and honours. Equipment whose requirements are no longer met SHALL stay equipped and inactive, as defined by the `job-bonuses` capability.
 
 #### Scenario: Job, proficiency and skills stay
 
@@ -161,15 +161,37 @@ A rebirth SHALL leave unchanged the character's job, money, place and sub-place,
 - **WHEN** it rebirths
 - **THEN** the sword is still equipped and is reported inactive
 
-#### Scenario: Pending adventure time is not settled
+### Requirement: Rebirth settles the adventure first
 
-- **GIVEN** a character whose last settled time is one hour ago
+A rebirth request SHALL first settle the elapsed adventure time with the character as it was before the rebirth, in the same way that using a character-changing item does (see the `item-use` capability), and SHALL then judge the level requirement and carry out the rebirth on the settled character. Battles that started before the rebirth SHALL NOT be settled with the level or stats the rebirth leaves. Experience, levels, growth, money, items and proficiency gained by that settlement SHALL count as gained before the rebirth: the levels raise the round growth and the retain percent is taken from the settled level. A character that has not yet sent its first adventure request SHALL have nothing settled. When the request is rejected because the settled level is below 100, the settlement SHALL still be stored.
+
+#### Scenario: Unsettled time is settled as the old character
+
+- **GIVEN** a level 180 character last settled 2 hours ago
 - **WHEN** it rebirths
-- **THEN** its last settled time is unchanged and no battles are resolved by the rebirth
+- **THEN** those 2 hours are settled with the level 180 character's stats, and the rebirth is applied afterwards
+
+#### Scenario: Levels gained by the settlement count for the rebirth
+
+- **GIVEN** a level 299 character whose unsettled time takes it to level 300 with 4 more strength
+- **WHEN** it rebirths
+- **THEN** the retain percent is 10 and the 4 strength is part of the round growth that is shared
+
+#### Scenario: Rewards of the settlement are kept
+
+- **GIVEN** a character whose unsettled time earns 3,000 money and 2 items
+- **WHEN** it rebirths
+- **THEN** the character has that money and those items after the rebirth
+
+#### Scenario: Nothing to settle
+
+- **GIVEN** a character that was settled a moment ago
+- **WHEN** it rebirths
+- **THEN** no battle is resolved and the rebirth is applied to the character as stored
 
 ### Requirement: Rebirth preview endpoint
 
-`GET /api/rebirth` SHALL return, for the signed-in account's character: `level`, `requiredLevel` (100), `available` (true when the level is 100 or higher), `retainPercent`, `tiers` (three entries of `level` and `percent` in ascending level order), and `abilities` — six entries in the fixed order `strength`, `intelligence`, `agility`, `spirit`, `maxHealthPoints`, `maxManaPoints`, each with `ability`, `current`, `growth`, `retained` and `after`. `current` SHALL be the character's own base value, without equipment, lodging, elixirs or job bonuses. `after` SHALL be the value a rebirth made now would produce. When the character is below level 100, `retainPercent` and every `retained` SHALL be 0. The preview SHALL be computed in the Domain by the same code that carries out a rebirth, and the endpoint SHALL NOT change the character.
+`GET /api/rebirth` SHALL return, for the signed-in account's character: `level`, `requiredLevel` (100), `available` (true when the level is 100 or higher), `retainPercent`, `tiers` (three entries of `level` and `percent` in ascending level order), and `abilities` — six entries in the fixed order `strength`, `intelligence`, `agility`, `spirit`, `maxHealthPoints`, `maxManaPoints`, each with `ability`, `current`, `growth`, `retained` and `after`. `current` SHALL be the character's own base value, without equipment, lodging, elixirs or job bonuses. `after` SHALL be the value a rebirth made now would produce. When the character is below level 100, `retainPercent` and every `retained` SHALL be 0. The preview SHALL be computed in the Domain by the same code that carries out a rebirth, from the character as stored: the endpoint SHALL NOT settle the adventure and SHALL NOT change the character.
 
 #### Scenario: Preview for an eligible character
 
@@ -185,18 +207,24 @@ A rebirth SHALL leave unchanged the character's job, money, place and sub-place,
 
 #### Scenario: Preview matches the result
 
-- **WHEN** an eligible character requests the preview and then rebirths with no change in between
+- **GIVEN** an eligible character with no adventure time left to settle
+- **WHEN** it requests the preview and then rebirths
 - **THEN** every `after` in the preview equals the matching value of the character after the rebirth
 
 ### Requirement: Rebirth endpoint
 
-`POST /api/rebirth` SHALL take no body, SHALL recompute the rebirth from the character as stored at that moment, and on success SHALL return `character` (the same character response as other character-changing endpoints), `retainPercent`, and `retained` — six entries of `ability` and `amount` in the same fixed order as the preview. A character below level 100 SHALL receive HTTP 409 with the reason code `LEVEL_TOO_LOW`. The update SHALL use the character's version for optimistic locking like other character updates. Both endpoints SHALL require authorization, SHALL appear in the game OpenAPI document `v1`, and SHALL use complete camelCase field names.
+`POST /api/rebirth` SHALL take no body, SHALL settle the adventure and recompute the rebirth from the settled character, and on success SHALL return `character` (the same character response as other character-changing endpoints), `retainPercent`, `retained` — six entries of `ability` and `amount` in the same fixed order as the preview — and `offline`, the same report of the time away that `POST /api/adventure/offline` would have returned for that settlement (as `POST /api/inventory/use` does). A character below level 100 SHALL receive HTTP 409 with the reason code `LEVEL_TOO_LOW`. The update SHALL use the character's version for optimistic locking like other character updates. Both endpoints SHALL require authorization, SHALL appear in the game OpenAPI document `v1`, and SHALL use complete camelCase field names.
 
 #### Scenario: Successful rebirth response
 
 - **GIVEN** the level 180 warrior of the example
 - **WHEN** `POST /api/rebirth` is called
 - **THEN** the response has `character.level` 1, `retainPercent` 5, and `retained` lists strength 23, intelligence 5, agility 9, spirit 9, maxHealthPoints 448, maxManaPoints 27
+
+#### Scenario: Response carries the settled time
+
+- **WHEN** a character last settled 2 hours ago rebirths
+- **THEN** the response's `offline` reports 7200 seconds away with the battles and rewards of those 2 hours
 
 #### Scenario: Rejected below level 100
 

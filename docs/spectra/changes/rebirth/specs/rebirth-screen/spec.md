@@ -132,7 +132,7 @@ Pressing the rebirth button SHALL open a confirmation popup every time, without 
 
 ### Requirement: Completion popup
 
-After a successful rebirth the screen SHALL show a popup on certificate paper with the title "轉生完成", the subtitle "Reborn", "Lv 1", "保留 <percent>%", the six retained amounts as "+<amount>" in two columns in the order 力量, 智力, 敏捷, 精神, HP, SP, and one light button "確定". The amounts and the percent SHALL come from the rebirth response. Pressing "確定" SHALL close the popup; the oath SHALL then show the character as level 1 from a freshly requested preview, and the character held in `src/game` SHALL be the one returned by the rebirth response.
+After a successful rebirth the screen SHALL show a popup on certificate paper with the title "轉生完成", the subtitle "Reborn", "Lv 1", "保留 <percent>%", the six retained amounts as "+<amount>" in two columns in the order 力量, 智力, 敏捷, 精神, HP, SP, and one light button "確定". The amounts and the percent SHALL come from the rebirth response, not from the preview shown before, because the settlement that precedes the rebirth can change them. Pressing "確定" SHALL close the popup; the oath SHALL then show the character as level 1 from a freshly requested preview, and the character held in `src/game` SHALL be the one returned by the rebirth response.
 
 #### Scenario: Completion for the example warrior
 
@@ -144,6 +144,20 @@ After a successful rebirth the screen SHALL show a popup on certificate paper wi
 
 - **WHEN** the player presses "確定"
 - **THEN** the popup closes and the oath shows "Lv 1 / 100" with the rebirth button disabled
+
+### Requirement: The offline report of a rebirth is kept for the adventure screen
+
+The offline report carried by the rebirth response SHALL be kept and shown on next entering the adventure screen under the same rules as a report from using an item (see "An offline report from using an item is shown on entering the adventure" in the `adventure-screen` capability), except that it SHALL be kept without its `levelUp`, so that no level-up popup follows it. The temple screen itself SHALL NOT show the offline summary or a level-up popup.
+
+#### Scenario: Two hours settled by a rebirth
+
+- **WHEN** the rebirth response carries an offline report of 2 hours with 300 battles and the player then enters the adventure screen
+- **THEN** the offline summary popup shows that report once, and closing it opens no level-up popup
+
+#### Scenario: A short settlement is not kept
+
+- **WHEN** the rebirth response carries an offline report of 40 seconds
+- **THEN** nothing is kept
 
 ### Requirement: Priestess lines
 
