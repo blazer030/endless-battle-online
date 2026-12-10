@@ -500,3 +500,37 @@ Full body, head to feet fully visible, standing three-quarter view facing right,
 
 Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
 ```
+
+## 薩格（舊，Lv7 龍鱗秘庫）（備用）
+
+- 素材：`/_blob/96b39a560b674b2011c7169acf4773b6`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-11-08 提供
+- 參考圖：戰士立繪
+
+```text
+Using the attached warrior illustration as the exact ART STYLE reference only (not the character), draw a NEW character: a tall mysterious dragonkin vault keeper with dark scales, small horns and calm golden eyes. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions style and line weight. Do not make it more polished, digital or saturated than the reference.
+
+Outfit and props: a long dark robe with ancient gold trims, a ring of old keys at the waist, one clawed hand resting on a tall staff; no glow, no fire, no light effects.
+
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, centered with a small margin around the figure.
+
+Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+```
+
+## 瑪莎（舊，暖爐亭）（備用）
+
+- 素材：`/_blob/047c012e8ad6861745570e978cc23e93`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-11-08 提供
+- 參考圖：戰士立繪
+
+```text
+Using the attached warrior illustration as the exact ART STYLE reference only (not the character), draw a NEW character: a warm, motherly innkeeper woman in her forties with a plump build, rosy cheeks, and auburn hair tied up in a loose bun with a few strands falling down. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions style and line weight. Do not make it more polished, digital or saturated than the reference.
+
+Outfit and props: a dark green bodice dress with rolled sleeves, a long cream apron with a pocket, a ring of brass room keys hanging at her waist, holding a steaming mug of tea in one hand, the other hand on her hip.
+
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming innkeeper pose, centered with a small margin around the figure.
+
+Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+```

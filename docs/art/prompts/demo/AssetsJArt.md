@@ -347,9 +347,9 @@ Background: fully transparent (PNG with alpha channel). Nothing behind the figur
 
 ## 薩格（Lv7 龍鱗秘庫）（現用）
 
-- 素材：`/_blob/96b39a560b674b2011c7169acf4773b6`
+- 素材：`/_blob/05f95a33cb0b0caa230db80a0300a775`
 - 產圖：Gemini 網頁版（使用者產），比例 2:3
-- 對應方式：使用者 2026-11-08 提供
+- 對應方式：使用者 2026-12-10 用 work/npc-regen/npc-prompts.md 的提示詞產（NPC 立繪重產：直接透明背景、全身、身高比例）
 - 參考圖：戰士立繪
 
 ```text
@@ -357,16 +357,18 @@ Using the attached warrior illustration as the exact ART STYLE reference only (n
 
 Outfit and props: a long dark robe with ancient gold trims, a ring of old keys at the waist, one clawed hand resting on a tall staff; no glow, no fire, no light effects.
 
-Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, centered with a small margin around the figure.
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, horizontally centered.
 
-Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+Scale (important — all characters of this set share one scale): the image height represents 210 cm of real height. This character is 195 cm tall. Place the soles of the feet on a line 4% above the bottom edge, and the top of the head (not counting a hat) at about 97% of the image height from the bottom, so the figure is about 93% of the image height and the top 3% of the image stays empty. Do NOT enlarge the figure to fill the frame; a short character must look small in the frame. The reference warrior is 175 cm on the same scale. FULL BODY is mandatory: the entire figure from the top of the head (including hair, hat or horns) down to the soles of both shoes must be inside the image. Do not crop at the knees, shins or ankles; both feet fully visible.
+
+Background: fully transparent (PNG with alpha channel). Nothing behind the figure: no backdrop color, no gradient, no shadow, no ground, no scenery. No text. Portrait aspect ratio 2:3.
 ```
 
 ## 瑪莎（暖爐亭）（現用）
 
-- 素材：`/_blob/047c012e8ad6861745570e978cc23e93`
+- 素材：`/_blob/749e370ad84142959e69309a770bc2c3`
 - 產圖：Gemini 網頁版（使用者產），比例 2:3
-- 對應方式：使用者 2026-11-08 提供
+- 對應方式：使用者 2026-12-10 用 work/npc-regen/npc-prompts.md 的提示詞產（NPC 立繪重產：直接透明背景、全身、身高比例）
 - 參考圖：戰士立繪
 
 ```text
@@ -374,9 +376,11 @@ Using the attached warrior illustration as the exact ART STYLE reference only (n
 
 Outfit and props: a dark green bodice dress with rolled sleeves, a long cream apron with a pocket, a ring of brass room keys hanging at her waist, holding a steaming mug of tea in one hand, the other hand on her hip.
 
-Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming innkeeper pose, centered with a small margin around the figure.
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming innkeeper pose, horizontally centered.
 
-Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+Scale (important — all characters of this set share one scale): the image height represents 210 cm of real height. This character is 160 cm tall. Place the soles of the feet on a line 4% above the bottom edge, and the top of the head (not counting a hat) at about 80% of the image height from the bottom, so the figure is about 76% of the image height and the top 20% of the image stays empty. Do NOT enlarge the figure to fill the frame; a short character must look small in the frame. The reference warrior is 175 cm on the same scale. FULL BODY is mandatory: the entire figure from the top of the head (including hair, hat or horns) down to the soles of both shoes must be inside the image. Do not crop at the knees, shins or ankles; both feet fully visible.
+
+Background: fully transparent (PNG with alpha channel). Nothing behind the figure: no backdrop color, no gradient, no shadow, no ground, no scenery. No text. Portrait aspect ratio 2:3.
 ```
 
 ## 洛岡（爐火鐵舖）（現用）
