@@ -432,3 +432,20 @@ Full body, head to feet fully visible, standing three-quarter view facing right,
 
 Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
 ```
+
+## 希爾薇（舊，Lv3 細工坊）（備用）
+
+- 素材：`/_blob/2c487dcab58eee68cc24b68cc69df015`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-11-08 提供；成圖的單片眼鏡畫成了圓框眼鏡
+- 參考圖：戰士立繪
+
+```text
+Using the attached warrior illustration as the exact ART STYLE reference only (not the character), draw a NEW character: a calm elegant elf woman silversmith with long silver hair and pointed ears. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions style and line weight. Do not make it more polished, digital or saturated than the reference.
+
+Outfit and props: a pale blue long coat with silver embroidery, a jeweler's monocle, holding a small silver dagger on a velvet cloth; no glow, no sparkles.
+
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, centered with a small margin around the figure.
+
+Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+```
