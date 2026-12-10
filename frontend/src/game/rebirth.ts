@@ -187,8 +187,12 @@ export const rebirthInactiveEquipment = <T extends WornEquipment>(
   inventory: EquipmentState<T>,
   preview: RebirthPreviewVo,
 ): readonly T[] => {
-  const after = (ability: RebirthAbility) =>
-    preview.abilities.find((row) => row.ability === ability)?.after ?? 0
+  // 轉換層已保證六項齊全；真的少了是程式錯誤，不當 0 算
+  const after = (ability: RebirthAbility) => {
+    const row = preview.abilities.find((entry) => entry.ability === ability)
+    if (row === undefined) throw new Error(`轉生預覽少了 ${ability}`)
+    return row.after
+  }
   return newlyInactiveEquipment(wearer, inventory, {
     rebirth: {
       baseStats: {

@@ -2,6 +2,7 @@ import { expect, test } from "vitest"
 import { RebirthPreviewVo, RebirthResultVo } from "../game/rebirth"
 import { asApiDto } from "../test/apiDto"
 import { makeCharacter, makeSummary } from "../test/fixtures"
+import { ParseError } from "./parse"
 import { RebirthPreviewConverter, RebirthResultConverter } from "./rebirthData"
 
 // 規格 rebirth 的「level 180 warrior at 5 percent」
@@ -37,6 +38,23 @@ test("RebirthPreviewConverter_ConvertsTheWholePreview", () => {
   })
   expect(preview.tiers).toEqual(previewDto.tiers)
   expect(preview.abilities).toEqual(previewDto.abilities)
+})
+
+// 六項要齊全：少一項或重複都是壞掉的回應，不在畫面上當 0
+test("RebirthPreviewConverter_RejectsMissingAbilities", () => {
+  const withoutAgility = {
+    ...previewDto,
+    abilities: previewDto.abilities.filter((row) => row.ability !== "agility"),
+  }
+  const strengthTwice = {
+    ...previewDto,
+    abilities: previewDto.abilities.map((row) =>
+      row.ability === "agility" ? { ...row, ability: "strength" } : row,
+    ),
+  }
+
+  expect(() => RebirthPreviewConverter.toVo(withoutAgility)).toThrow(ParseError)
+  expect(() => RebirthPreviewConverter.toVo(strengthTwice)).toThrow(ParseError)
 })
 
 const offlineDto = {

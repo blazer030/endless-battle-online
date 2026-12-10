@@ -656,7 +656,14 @@ const rebirthPreviewBody = {
   available: false,
   retainPercent: 0,
   tiers: [{ level: 100, percent: 5 }],
-  abilities: [{ ability: "strength", current: 150, growth: 130, retained: 0, after: 20 }],
+  abilities: [
+    { ability: "strength", current: 150, growth: 130, retained: 0, after: 20 },
+    { ability: "intelligence", current: 10, growth: 0, retained: 0, after: 10 },
+    { ability: "agility", current: 40, growth: 30, retained: 0, after: 10 },
+    { ability: "spirit", current: 40, growth: 30, retained: 0, after: 10 },
+    { ability: "maxHealthPoints", current: 1500, growth: 1250, retained: 0, after: 250 },
+    { ability: "maxManaPoints", current: 300, growth: 240, retained: 0, after: 60 },
+  ],
 }
 
 test("getRebirth_GetsThePreview", async () => {
