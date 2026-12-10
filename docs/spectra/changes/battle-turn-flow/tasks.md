@@ -15,7 +15,7 @@
 ## 4. 輔助階段就是現在的「出手前」；攻擊技能在輪到自己出手時才選
 
 - [x] 4.1 先寫失敗測試 `WogBattleSkillTests.Attack_skills_are_not_cast_in_the_support_phase`（一招 `Attack`、一招 `Support`，都機率 100：輔助的事件在決定先後之前，攻擊的事件緊接在玩家那一次出手之前）；`SkillCaster` 把 `BeforeAttack` 的施放拆成「輔助階段」（只試 `Support`）與「出手時」（只試 `Attack`，第一招發動後就停）。[after: 1.2] 需求：「Support skills are all tried in the support phase」。
-- [ ] 4.2 先寫失敗測試 `Only_the_first_castable_attack_skill_is_used`，資料用規格的表（冷卻中、SP 不夠、機率沒擲中各自跳到下一招；兩招都在冷卻就打普通攻擊；第二招沒扣消耗、沒進冷卻、沒耗用亂數），再補齊實作。[after: 4.1] 需求：「At most one attack skill per action」。
+- [x] 4.2 先寫失敗測試 `Only_the_first_castable_attack_skill_is_used`，資料用規格的表（冷卻中、SP 不夠、機率沒擲中各自跳到下一招；兩招都在冷卻就打普通攻擊；第二招沒扣消耗、沒進冷卻、沒耗用亂數），再補齊實作。[after: 4.1] 需求：「At most one attack skill per action」。
 - [ ] 4.3 先寫失敗測試 `Stunned_side_does_not_try_attack_skills` 與 `Silenced_side_tries_no_attack_skill`：被暈眩的那次出手沒有攻擊技能事件、技能不進冷卻；再把暈眩判定移到選攻擊技能之前。[after: 4.2]
 - [ ] 4.4 怪物照同一條規則：先寫失敗測試 `WogBattleMonsterSkillTests.Monster_uses_one_attack_skill_per_action`（兩招發動率 100 的攻擊技能只記第一招），再接上怪物那一側。[after: 4.2] 需求：「Monster casts happen after the player's」。
 

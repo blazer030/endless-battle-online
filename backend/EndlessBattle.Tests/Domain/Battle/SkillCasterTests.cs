@@ -361,4 +361,41 @@ public class SkillCasterTests
         EnemyPhysicalDamage = Math.Round(modifiers.EnemyPhysicalDamage, 10),
         EnemyMagicDamage = Math.Round(modifiers.EnemyMagicDamage, 10),
     };
+
+    // 攻擊技能：冷卻 4、連打 2 下、只持續發動回合
+    private static EquippedSkill AttackSkill(string id, int slot, int chance = 100, int skillPoints = 0) =>
+        new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 4, [new SkillCondition(SkillConditionKind.Chance, chance)], skillPoints > 0 ? [new SkillCost(SkillCostKind.SkillPoints, skillPoints)] : [],
+                [new MultiHitEffect(SkillAttackKind.Physical, 2, Rounds: 1)])]) { Role = SkillRole.Attack }, 1, slot);
+
+    private static string? UsedAttack(SkillCaster caster, int manaPoints, IRandomSource random) =>
+        caster.CastAttack(healthPoints: 100, manaPoints, random) is [var cast] ? cast.Equipped.Skill.Id : null;
+
+    // 規格 battle-turn-flow「At most one attack skill per action」的表：前面的招放不出來就往下找；發動一招後後面的不判定、不擲骰、不扣消耗、不進冷卻
+    [Fact]
+    public void Only_the_first_castable_attack_skill_is_used()
+    {
+        // 兩招都能放：只有欄位 1 發動、只擲 1 顆、欄位 2 沒扣 SP（100 − 10）
+        var random = new ScriptedRandom(0.99);
+        var caster = new SkillCaster(Player(sp: 100), [AttackSkill("second", 2, skillPoints: 20), AttackSkill("first", 1, skillPoints: 10)]);
+        caster.ExpireAtRoundStart();
+        var first = Assert.Single(caster.CastAttack(healthPoints: 100, manaPoints: 100, random));
+        Assert.Equal(("first", 90, 1), (first.Equipped.Skill.Id, first.ManaPointsAfter, random.Consumed));
+
+        // 欄位 1 冷卻中 → 欄位 2（它沒有進冷卻）；兩招都冷卻中 → 普通攻擊
+        caster.ExpireAtRoundStart();
+        Assert.Equal("second", UsedAttack(caster, manaPoints: 90, random));
+        caster.ExpireAtRoundStart();
+        Assert.Null(UsedAttack(caster, manaPoints: 70, random));
+
+        // 欄位 1 耗 SP 50、身上只有 20 → 欄位 2（耗 10）
+        var shortOfSkillPoints = new SkillCaster(Player(sp: 100), [AttackSkill("first", 1, skillPoints: 50), AttackSkill("second", 2, skillPoints: 10)]);
+        shortOfSkillPoints.ExpireAtRoundStart();
+        Assert.Equal("second", UsedAttack(shortOfSkillPoints, manaPoints: 20, new ScriptedRandom(0.99)));
+
+        // 欄位 1 機率 50、擲 0.99 沒中 → 欄位 2（機率 100）
+        var missed = new SkillCaster(Player(sp: 100), [AttackSkill("first", 1, chance: 50), AttackSkill("second", 2)]);
+        missed.ExpireAtRoundStart();
+        Assert.Equal("second", UsedAttack(missed, manaPoints: 100, new ScriptedRandom(0.99)));
+    }
 }
