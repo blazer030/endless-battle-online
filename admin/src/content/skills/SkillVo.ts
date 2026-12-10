@@ -6,6 +6,9 @@ export type SkillSlotType = (typeof skillSlotTypes)[number]
 export const skillTimings = ["BeforeAttack", "AfterHit", "RoundEnd"] as const
 export type SkillTiming = (typeof skillTimings)[number]
 
+export const skillRoles = ["Attack", "Support"] as const
+export type SkillRole = (typeof skillRoles)[number]
+
 export const skillStatChoices = [
   "PhysicalDamage",
   "MagicDamage",
@@ -144,6 +147,7 @@ type SkillVoParams = {
   name: string
   slotType: SkillSlotType
   timing: SkillTiming
+  role: SkillRole
   description: string
   maxLevel: number
   prerequisite: { readonly skillId: string; readonly level: number } | null
@@ -156,6 +160,7 @@ export class SkillVo {
   readonly name: string
   readonly slotType: SkillSlotType
   readonly timing: SkillTiming
+  readonly role: SkillRole
   readonly description: string
   readonly maxLevel: number
   readonly prerequisite: { readonly skillId: string; readonly level: number } | null
@@ -167,6 +172,7 @@ export class SkillVo {
     this.name = params.name
     this.slotType = params.slotType
     this.timing = params.timing
+    this.role = params.role
     this.description = params.description
     this.maxLevel = params.maxLevel
     this.prerequisite = params.prerequisite

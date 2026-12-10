@@ -38,7 +38,7 @@
 
 - [x] 8.1 先寫失敗測試 `SkillSummaryTests.Rows_start_with_the_role_for_skills_with_conditions`（爆氣第 1 級：`Role` 輔助、`Trigger` 機率 40%、`Cost` SP 2、`Effect`、`Cooldown` 6 回合；華爾滋沒有 `Role` 列；攻擊技能第一列是 `Role` 攻擊），再改 `SkillSummary.RowsOf`。`dotnet build` 產生新的 OpenAPI，`cd frontend && pnpm generate:api`。[after: 7.1] 需求：「Skill level detail rows」。
 - [x] 8.2 前端技能頁：先寫失敗測試（`SkillsScreen` 的明細列出現「類型」「攻擊」），再在明細列名稱對照加上 `Role` → 「類型」，沿用現有明細列樣式，不新增樣式。`cd frontend && pnpm check` 綠。[after: 8.1]
-- [ ] 8.3 後台技能表單：先寫失敗測試（`admin/src/content/skills/` 的表單值轉換含 `role`，選「攻擊」存檔後草稿是 `"role": "Attack"`），再加「類型」選擇，放在欄位類型與時機旁；`cd admin && pnpm generate:api`、`pnpm check` 綠。API 測試 `AdminContent` 補一條：草稿裡被動欄技能設成 `Attack` 時發布被拒絕、訊息點名該技能。[after: 6.1] 需求：「The skill form edits the role」。
+- [x] 8.3 後台技能表單：先寫失敗測試（`admin/src/content/skills/` 的表單值轉換含 `role`，選「攻擊」存檔後草稿是 `"role": "Attack"`），再加「類型」選擇，放在欄位類型與時機旁；`cd admin && pnpm generate:api`、`pnpm check` 綠。API 測試 `AdminContent` 補一條：草稿裡被動欄技能設成 `Attack` 時發布被拒絕、訊息點名該技能。[after: 6.1] 需求：「The skill form edits the role」。
 - [ ] 8.4 內容試算表：`tools/content-sheet` 測試補一條匯出再匯入後 `role` 逐字保留；`cd tools/content-sheet && pnpm check` 綠。[after: 7.1]
 
 ## 9. 平衡報告的基準

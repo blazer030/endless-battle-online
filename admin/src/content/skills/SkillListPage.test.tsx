@@ -133,6 +133,17 @@ describe("SkillFormModal basics", () => {
 
     expect(lastPut(calls)).toMatchObject({ name: "狂氣", slotType: "Passive", timing: "AfterHit" })
   })
+
+  // 規格 battle-turn-flow admin-console「Changing a skill's role」
+  it("saves the chosen role", async () => {
+    const calls = renderSkills()
+    const dialog = await openEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "類型" }), "攻擊")
+    await saveAndWait(dialog, calls)
+
+    expect(lastPut(calls)).toMatchObject({ role: "Attack" })
+  })
 })
 
 describe("SkillFormModal validation across levels", () => {

@@ -5,6 +5,7 @@ import {
   type SkillConditionVo,
   type SkillCostVo,
   type SkillLevelVo,
+  type SkillRole,
   type SkillSlotType,
   type SkillTiming,
 } from "./SkillVo"
@@ -38,6 +39,7 @@ export type SkillFormValues = {
   name: string
   slotType: SkillSlotType
   timing: SkillTiming
+  role: SkillRole
   description: string
   maxLevel: number
   // 空字串代表沒有前置技能
@@ -60,6 +62,7 @@ export const blankSkillValues: SkillFormValues = {
   name: "",
   slotType: "Active",
   timing: "BeforeAttack",
+  role: "Support",
   description: "",
   maxLevel: 1,
   prerequisiteSkillId: "",
@@ -146,6 +149,7 @@ export const skillToValues = (skill: SkillVo): SkillFormValues => ({
   name: skill.name,
   slotType: skill.slotType,
   timing: skill.timing,
+  role: skill.role,
   description: skill.description,
   maxLevel: skill.maxLevel,
   prerequisiteSkillId: skill.prerequisite?.skillId ?? "",
@@ -169,6 +173,7 @@ export const skillFromValues = (values: SkillFormValues): SkillVo =>
     name: values.name,
     slotType: values.slotType,
     timing: values.timing,
+    role: values.role,
     description: values.description,
     maxLevel: values.maxLevel,
     prerequisite:

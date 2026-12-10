@@ -18,6 +18,7 @@ export const skillDto = (overrides: Partial<SkillDto> = {}): SkillDto => ({
   name: "爆氣",
   slotType: "Active",
   timing: "BeforeAttack",
+  role: "Support",
   description: "提升攻擊",
   maxLevel: 2,
   prerequisite: null,

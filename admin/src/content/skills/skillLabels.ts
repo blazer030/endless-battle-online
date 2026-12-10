@@ -1,6 +1,14 @@
-import { skillBases, type SkillBasis, type SkillSlotType, type SkillTiming } from "./SkillVo"
+import {
+  skillBases,
+  type SkillBasis,
+  type SkillRole,
+  type SkillSlotType,
+  type SkillTiming,
+} from "./SkillVo"
 
 export const skillSlotLabels: Record<SkillSlotType, string> = { Active: "主動", Passive: "被動" }
+
+export const skillRoleLabels: Record<SkillRole, string> = { Attack: "攻擊", Support: "輔助" }
 
 export const skillTimingLabels: Record<SkillTiming, string> = {
   BeforeAttack: "出手前",

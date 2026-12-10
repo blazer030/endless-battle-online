@@ -13,6 +13,7 @@ import {
   skillAttackKinds,
   skillBases,
   skillResources,
+  skillRoles,
   skillSlotTypes,
   skillStatChoices,
   skillTargets,
@@ -167,6 +168,7 @@ export const SkillConverter = {
       name: parseString(dto.name, `${path}.name`),
       slotType: parseOneOf(dto.slotType, `${path}.slotType`, skillSlotTypes),
       timing: parseOneOf(dto.timing, `${path}.timing`, skillTimings),
+      role: parseOneOf(dto.role, `${path}.role`, skillRoles),
       description: parseString(dto.description, `${path}.description`),
       maxLevel: parseNumber(dto.maxLevel, `${path}.maxLevel`),
       prerequisite: prerequisite && {
@@ -185,6 +187,7 @@ export const SkillConverter = {
       name: vo.name,
       slotType: vo.slotType,
       timing: vo.timing,
+      role: vo.role,
       description: vo.description,
       maxLevel: vo.maxLevel,
       prerequisite: vo.prerequisite,

@@ -57,6 +57,24 @@ public class AdminDraftPublishTests(MySqlDatabaseFixture database)
         Assert.True(Directory.Exists(directories.Draft));
     }
 
+    // 規格 battle-turn-flow admin-console「An invalid role is not published」：被動欄的硬甲改成攻擊技能，發布被拒、訊息點名技能
+    [Fact]
+    public async Task Publish_PassiveSkillWithTheAttackRoleIsRefused()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        skill!["role"] = "Attack";
+        (await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken)).EnsureSuccessStatusCode();
+
+        var response = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(("invalidDraft", "技能 iron-skin 的攻擊技能只能放主動欄"), (body.GetProperty("reason").GetString(), body.GetProperty("error").GetString()));
+    }
+
     [Fact]
     public async Task Publish_OfficialContentChangedAfterTheDraftIsRefused()
     {

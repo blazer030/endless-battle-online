@@ -8,7 +8,7 @@ import { NumberField } from "../shared/fields"
 import { requiredNumber, requiredText } from "../shared/rules"
 import { ConditionList, CostList } from "./SkillConditionCostFields"
 import { EffectList } from "./SkillEffectFields"
-import { skillSlotLabels, skillTimingLabels } from "./skillLabels"
+import { skillRoleLabels, skillSlotLabels, skillTimingLabels } from "./skillLabels"
 import {
   blankSkillValues,
   resizeLevels,
@@ -17,7 +17,7 @@ import {
   type SkillFormValues,
 } from "./skillFormValues"
 import { skillRepository } from "./skillRepository"
-import { skillSlotTypes, skillTimings, type SkillVo } from "./SkillVo"
+import { skillRoles, skillSlotTypes, skillTimings, type SkillVo } from "./SkillVo"
 
 function LevelFields({ index }: { index: number }) {
   return (
@@ -101,12 +101,12 @@ function SkillFields({
   return (
     <>
       <Row gutter={16}>
-        <Col span={8}>
+        <Col span={6}>
           <Form.Item name="id" label="id" rules={[requiredText("id")]}>
             <Input disabled={mode === "edit"} />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col span={6}>
           <Form.Item name="name" label="名稱" rules={[requiredText("名稱")]}>
             <Input />
           </Form.Item>
@@ -122,6 +122,13 @@ function SkillFields({
           <Form.Item name="timing" label="時機">
             <Select
               options={skillTimings.map((value) => ({ value, label: skillTimingLabels[value] }))}
+            />
+          </Form.Item>
+        </Col>
+        <Col span={4}>
+          <Form.Item name="role" label="類型">
+            <Select
+              options={skillRoles.map((value) => ({ value, label: skillRoleLabels[value] }))}
             />
           </Form.Item>
         </Col>
