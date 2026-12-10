@@ -398,3 +398,20 @@ A small white stone temple with a domed roof and a tall bell tower at the end of
 ```text
 A tiny distant white stone temple with a small dome and a slender bell tower standing on top of a rocky hill, seen from far away, simple silhouette-like shapes, soft warm glow from one window hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture, warm muted palette, flat front view, centered, the object fills about 80 percent of the frame, on a solid flat magenta background #FF00FF, no text, no letters, no drop shadow
 ```
+
+## 莉可（舊，Lv1 雜貨鋪）（備用）
+
+- 素材：`/_blob/f9c08968a058c9a694037c0c149ea63e`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-11-08 提供
+- 參考圖：戰士立繪
+
+```text
+Using the attached warrior illustration as the exact ART STYLE reference only (not the character), draw a NEW character: a cheerful teenage girl apprentice merchant with short wavy light-brown hair and freckles. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions style and line weight. Do not make it more polished, digital or saturated than the reference.
+
+Outfit and props: a mustard apron over a cream blouse, rolled sleeves, a huge overstuffed backpack with pots and rolled maps, holding a small potion bottle up proudly.
+
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, centered with a small margin around the figure.
+
+Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+```
