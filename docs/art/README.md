@@ -121,7 +121,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
 | `lobby` | 旅館大廳（800，原圖 1280） | `c95d61d5` |
-| `innkeeper` | 老闆娘瑪莎（445，2026-12-10 換圖：`.design-work/work/npc-regen/out/martha-2026-12-10.webp` 裁 (224, 96)–(1081, 1946)，蒸氣算進外框） | `martha` |
+| `innkeeper` | 老闆娘瑪莎（445，2026-12-10 換圖：`.design-work/work/npc-regen/out/martha-2026-12-10.webp` 裁 (224, 95)–(1081, 1946)，蒸氣算進外框） | `martha` |
 | `counter-wood` | 木台的木紋（650） | `6884370a` |
 | `counter-edge` | 木台上緣的櫃檯木條（360，原圖 1200） | `d137517f` |
 | `door-plate` | 客房／自動住宿的門牌分頁（360，原圖 600） | `7d42c264` |
@@ -208,7 +208,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | --- | --- | --- |
 | `street` | 店列表的商店街背景（660，原圖 720；720 寬超過 200 KB） | `32edb90e` |
 | `shop-1`～`shop-7` | 各家店的店面背景：列表卡片與進店後的全景（原圖 1140） | `0ca90c8a`、`d70e1c91`、`7a53b482`、`44c1a067`、`e0734de4`、`daa8f676`、`7de8ab2b` |
-| `keeper-1` | 店長立繪：莉可（516，裁 (162, 82)–(1165, 1947)） | `riko` |
+| `keeper-1` | 店長立繪：莉可（516，裁 (162, 82)–(1166, 1948)） | `riko` |
 | `keeper-2` | 店長立繪：巴爾克（604，裁 (154, 130)–(1297, 1947)；伸出的右手比其他人寬） | `balk` |
 | `keeper-3` | 店長立繪：希爾薇（423，裁 (285, 74)–(1113, 1951)） | `sylvie` |
 | `keeper-4` | 店長立繪：葛雷（505，裁 (139, 125)–(1098, 1949)；原圖兩個透明度 11 的雜點不算進外框） | `gray` |
