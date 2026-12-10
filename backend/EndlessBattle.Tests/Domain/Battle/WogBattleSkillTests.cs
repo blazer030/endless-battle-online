@@ -606,4 +606,23 @@ public class WogBattleSkillTests
             (typeof(AttackEvent), 3.5),
         ], outcome.Events.Take(8).Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
+
+    // 規格 battle-pacing「Damage over time at the start of a round」：第 1 回合上毒（1.0）、專注（1.5），雙方出手 2.0、2.5 都落空；
+    // 第 2 回合 3.0 開始，怪物身上的持續傷害 3.0，接著輔助技能專注 3.5（毒冷卻 10 不再放）
+    [Fact]
+    public void Damage_over_time_then_a_support_skill_at_the_start_of_round_two()
+    {
+        var focus = new SkillDefinition("focus", "專注", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 0)])]);
+
+        var outcome = WogBattle.Run(Player(str: 1), Monster(hp: 100_000), [Poison(1), Equip(focus, level: 1, slot: 2)], new ScriptedRandom(0.99));
+
+        Assert.Equal(
+        [
+            (typeof(RoundEvent), 3.0, false),
+            (typeof(SkillEvent), 3.0, true),
+            (typeof(SkillEvent), 3.5, false),
+        ], outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).Take(3)
+            .Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds, battleEvent is SkillEvent { Lasting: true })));
+    }
 }
