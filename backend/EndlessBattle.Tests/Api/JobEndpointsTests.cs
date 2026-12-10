@@ -97,7 +97,7 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         var levels = burst.GetProperty("levels").EnumerateArray().ToList();
         Assert.Equal([1, 2, 3, 4, 5], levels.Select(level => level.GetProperty("level").GetInt32()));
         var firstRow = levels[0].GetProperty("rows")[0];
-        Assert.Equal("Trigger", firstRow.GetProperty("kind").GetString());
+        Assert.Equal("Role", firstRow.GetProperty("kind").GetString());
         Assert.False(string.IsNullOrEmpty(firstRow.GetProperty("text").GetString()));
         var advanced = Find("berserker").GetProperty("skills")[0];
         var prerequisite = advanced.GetProperty("prerequisite");

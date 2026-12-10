@@ -4,20 +4,23 @@ using EndlessBattle.Domain.Skills;
 namespace EndlessBattle.Application.Skills;
 
 // 數值列的種類；列名（發動、消耗、效果、冷卻）由前端決定
-public enum SkillDetailKind { Trigger, Cost, Effect, Cooldown }
+public enum SkillDetailKind { Trigger, Cost, Effect, Cooldown, Role }
 
 public sealed record SkillDetailRow(SkillDetailKind Kind, string Text);
 
 // 技能頁與戰鬥紀錄用的效果文字，由每級的條件、消耗、效果產生；description 是另外寫的技能說明，與效果無關
 public static class SkillSummary
 {
-    // 角色頁技能卡的數值列：發動（沒條件寫常駐）、消耗（沒有就不列）、效果、冷卻（0 不列）；同一列多項用「、」接
+    // 角色頁技能卡的數值列：類型（常駐不列）、發動（沒條件寫常駐）、消耗（沒有就不列）、效果、冷卻（0 不列）；同一列多項用「、」接
     public static IReadOnlyList<SkillDetailRow> RowsOf(SkillLevel level, SkillRole role)
     {
-        var rows = new List<SkillDetailRow>
+        var rows = new List<SkillDetailRow>();
+        if (level.Conditions is not [])
         {
-            new(SkillDetailKind.Trigger, level.Conditions is [] ? "常駐" : string.Join("、", level.Conditions.Select(Condition))),
-        };
+            rows.Add(new SkillDetailRow(SkillDetailKind.Role, role == SkillRole.Attack ? "攻擊" : "輔助"));
+        }
+
+        rows.Add(new SkillDetailRow(SkillDetailKind.Trigger, level.Conditions is [] ? "常駐" : string.Join("、", level.Conditions.Select(Condition))));
         if (level.Costs is not [])
         {
             rows.Add(new SkillDetailRow(SkillDetailKind.Cost, string.Join("、", level.Costs.Select(CostText))));

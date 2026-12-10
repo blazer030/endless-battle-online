@@ -85,17 +85,27 @@ public class SkillSummaryTests
 
     private static SkillLevel RealLevel(string skillId, int level) => RealSkills.Single(skill => skill.Id == skillId).LevelAt(level);
 
+    private static IReadOnlyList<SkillDetailRow> RealRows(string skillId, int level)
+    {
+        var skill = RealSkills.Single(candidate => candidate.Id == skillId);
+        return SkillSummary.RowsOf(skill.LevelAt(level), skill.Role);
+    }
+
+    // 規格 battle-turn-flow「Skill level detail rows」：有條件的技能第一列是類型；常駐技能（華爾滋）不列
     [Fact]
-    public void Rows_ActiveSkill()
+    public void Rows_start_with_the_role_for_skills_with_conditions()
     {
         Assert.Equal(
             [
+                new SkillDetailRow(SkillDetailKind.Role, "輔助"),
                 new SkillDetailRow(SkillDetailKind.Trigger, "機率 40%"),
                 new SkillDetailRow(SkillDetailKind.Cost, "SP 2"),
                 new SkillDetailRow(SkillDetailKind.Effect, "自己物理傷害 +1%，3 回合"),
                 new SkillDetailRow(SkillDetailKind.Cooldown, "6 回合"),
             ],
-            SkillSummary.RowsOf(RealLevel("skill-1", 1), SkillRole.Support));
+            RealRows("skill-1", 1));
+        Assert.DoesNotContain(RealRows("skill-492", 1), row => row.Kind == SkillDetailKind.Role);
+        Assert.Equal(new SkillDetailRow(SkillDetailKind.Role, "攻擊"), RealRows("skill-21", 1)[0]);
     }
 
     [Fact]
@@ -133,7 +143,7 @@ public class SkillSummaryTests
 
         var rows = SkillSummary.RowsOf(level, SkillRole.Support);
 
-        Assert.Equal("力量比對手高、機率 40%", rows[0].Text);
-        Assert.Equal(new SkillDetailRow(SkillDetailKind.Cost, "SP 3、SP 最大值×10%、全部 SP、HP 5、HP 最大值×45%、金錢 100"), rows[1]);
+        Assert.Equal("力量比對手高、機率 40%", rows[1].Text);
+        Assert.Equal(new SkillDetailRow(SkillDetailKind.Cost, "SP 3、SP 最大值×10%、全部 SP、HP 5、HP 最大值×45%、金錢 100"), rows[2]);
     }
 }

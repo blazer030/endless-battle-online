@@ -519,9 +519,9 @@ public class SkillServiceTests
 
         var warrior = Assert.Single(overview.Jobs);
         var burst = warrior.Skills[0];
-        Assert.Equal(["機率 40%", "SP 2", "自己物理傷害 +1%，3 回合", "6 回合"], burst.Rows!.Select(row => row.Text));
+        Assert.Equal(["輔助", "機率 40%", "SP 2", "自己物理傷害 +1%，3 回合", "6 回合"], burst.Rows!.Select(row => row.Text));
         Assert.Equal((2, 2000L), (burst.Next!.Level, burst.Next.Money));
-        Assert.Equal(["機率 50%", "SP 4", "自己物理傷害 +2%，3 回合", "6 回合"], burst.Next.Rows.Select(row => row.Text));
+        Assert.Equal(["輔助", "機率 50%", "SP 4", "自己物理傷害 +2%，3 回合", "6 回合"], burst.Next.Rows.Select(row => row.Text));
         Assert.Null(warrior.Skills[1].Rows);
         Assert.Equal(new SkillPrerequisiteCheckView("skill-1", "爆氣", 3, false), warrior.Skills[1].Prerequisite);
     }

@@ -6617,7 +6617,8 @@
           "Trigger",
           "Cost",
           "Effect",
-          "Cooldown"
+          "Cooldown",
+          "Role"
         ]
       },
       "SkillDetailRowResponse": {

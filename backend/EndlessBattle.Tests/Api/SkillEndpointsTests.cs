@@ -177,7 +177,7 @@ public class SkillEndpointsTests(MySqlDatabaseFixture database)
         var burst = jobs[0].GetProperty("skills")[0];
         Assert.Equal(JsonValueKind.Null, burst.GetProperty("rows").ValueKind);
         var next = burst.GetProperty("next");
-        Assert.Equal("Trigger", next.GetProperty("rows")[0].GetProperty("kind").GetString());
+        Assert.Equal("Role", next.GetProperty("rows")[0].GetProperty("kind").GetString());
         Assert.False(next.TryGetProperty("reasons", out _));
         Assert.False(burst.TryGetProperty("reasons", out _));
     }
