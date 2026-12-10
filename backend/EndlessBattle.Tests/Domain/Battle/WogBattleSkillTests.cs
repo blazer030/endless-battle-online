@@ -733,4 +733,33 @@ public class WogBattleSkillTests
 
         Assert.Equal(300, AttacksBy(outcome, CombatSide.Player)[0].Damage);
     }
+
+    // 規格 battle-turn-flow「Two support skills in one round」：兩招機率 100 的輔助技能都在第一次出手前發動，依欄位順序
+    [Fact]
+    public void Two_support_skills_are_both_cast_before_the_first_attack()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000),
+            [Sure("guard", SkillRole.Support, 2, new DamageReductionEffect(SkillAttackKind.Physical, 10, Rounds: 1)), Sure("focus", SkillRole.Support, 1, PowerUp)], new ScriptedRandom(0.99));
+
+        Assert.Equal(["focus", "guard"], outcome.Events.TakeWhile(battleEvent => battleEvent is not AttackEvent).OfType<SkillEvent>()
+            .Where(cast => cast.Caster == CombatSide.Player).Select(cast => cast.SkillId));
+    }
+
+    // 規格 battle-pacing「An attack skill and its attack are two actions」：玩家先攻、用攻擊技能、沒有輔助技能 → 技能 1.0、玩家出手 1.5、怪物 2.0。
+    // 擲骰全 0.0：發動、玩家先攻、命中；攻擊技能只加傷害、不連打
+    [Fact]
+    public void Attack_skill_and_its_attack_are_two_actions()
+    {
+        var bonus = new BonusDamageEffect(SkillAttackKind.Physical, [new SkillScaling(SkillScalingBasis.Strength, 0.1)], Rounds: 1);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [Sure("strike", SkillRole.Attack, 1, bonus, cooldown: 4)], new ScriptedRandom(0.0));
+
+        Assert.Equal(
+        [
+            (typeof(SkillEvent), 1.0),
+            (typeof(AttackEvent), 1.5),
+            (typeof(AttackEvent), 2.0),
+        ], outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 1 }).Skip(1).Take(3)
+            .Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
+    }
 }
