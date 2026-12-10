@@ -108,7 +108,7 @@ test("ExportImport_LevelBonusesAndMasterySkillRoundTrip", async () => {
     "  ]\n}\n"
   const skills =
     '{\n  "skills": [\n' +
-    '    {"id": "skill-601", "name": "不屈", "slotType": "Passive", "timing": "BeforeAttack", "description": "", "maxLevel": 1, "levels": [{"level": 1, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 15, "rounds": 0}]}]}\n' +
+    '    {"id": "skill-601", "name": "不屈", "slotType": "Passive", "timing": "BeforeAttack", "role": "Support", "description": "", "maxLevel": 1, "levels": [{"level": 1, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 15, "rounds": 0}]}]}\n' +
     "  ]\n}\n"
   await writeFile(join(root, "backend/content/jobs.json"), jobs)
   await writeFile(join(root, "backend/content/skills.json"), skills)
@@ -128,6 +128,32 @@ test("ExportImport_LevelBonusesAndMasterySkillRoundTrip", async () => {
   expect(await content("jobs.json")).toBe(
     jobs.replace(bonus("PhysicalArmor", "Percent", 2), bonus("PhysicalArmor", "Percent", 3)),
   )
+})
+
+// 技能類型（battle-turn-flow）：技能工作表有 role 欄，匯出再匯入逐字不變；把輔助改成攻擊只改那一招
+test("ExportImport_SkillRoleRoundTrip", async () => {
+  const level = (cooldown: number, effect: string) =>
+    `[{"level": 1, "money": 0, "cooldown": ${cooldown}, "conditions": [{"kind": "Chance", "percent": 40}], "costs": [], "effects": [${effect}]}]`
+  const skills =
+    '{\n  "skills": [\n' +
+    `    {"id": "skill-1", "name": "爆氣", "slotType": "Active", "timing": "BeforeAttack", "role": "Support", "description": "", "maxLevel": 1, "levels": ${level(6, '{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 1, "rounds": 3}')}},\n` +
+    `    {"id": "skill-21", "name": "連擊", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "", "maxLevel": 1, "levels": ${level(4, '{"kind": "MultiHit", "attackKind": "Physical", "hits": 2, "rounds": 1}')}}\n` +
+    "  ]\n}\n"
+  await writeFile(join(root, "backend/content/skills.json"), skills)
+
+  await run("export", "out.xlsx")
+  const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
+  expect(await run("import", "out.xlsx")).toBe(0)
+  expect(await content("skills.json")).toBe(skills)
+
+  const sheet = tables.find((table) => table.name === "skills")!
+  const role = sheet.headers.indexOf("role")
+  expect(sheet.rows.map((row) => row[role])).toEqual(["Support", "Attack"])
+  sheet.rows[0]![role] = "Attack"
+  await writeFile(join(root, "out.xlsx"), await writeWorkbook(tables))
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  expect(await content("skills.json")).toBe(skills.replace('"role": "Support"', '"role": "Attack"'))
 })
 
 test("Import_WritesChangedFilesAndListsThem", async () => {
