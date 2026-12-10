@@ -103,6 +103,10 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     [Fact]
     public Task Monsters_RejectBodyMissingARequiredField() => AssertMissingFieldRejectedAsync("level");
 
+    // 規格 monster-experience「Monster records carry experience」：後台存怪物時 experience 必填
+    [Fact]
+    public Task 怪物紀錄缺experience存檔被拒() => AssertMissingFieldRejectedAsync("experience");
+
     // 拿掉怪物紀錄的一個欄位存檔：400、錯誤指出那個欄位、不產生草稿
     private async Task AssertMissingFieldRejectedAsync(string field)
     {
