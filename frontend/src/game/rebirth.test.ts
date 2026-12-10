@@ -1,0 +1,105 @@
+import { describe, expect, test } from "vitest"
+import { makeCharacter, makeOffline } from "../test/fixtures"
+import {
+  RebirthPreviewVo,
+  RebirthResultVo,
+  abilityRowTexts,
+  levelProgress,
+  retainScale,
+  retainedTexts,
+  type RebirthAbilityRow,
+} from "./rebirth"
+
+const tiers = [
+  { level: 100, percent: 5 },
+  { level: 300, percent: 10 },
+  { level: 500, percent: 20 },
+]
+
+// 規格 rebirth 的「level 180 warrior at 5 percent」
+const warriorRows: RebirthAbilityRow[] = [
+  { ability: "strength", current: 498, growth: 448, retained: 23, after: 73 },
+  { ability: "intelligence", current: 112, growth: 90, retained: 5, after: 27 },
+  { ability: "agility", current: 205, growth: 179, retained: 9, after: 35 },
+  { ability: "spirit", current: 214, growth: 179, retained: 9, after: 44 },
+  { ability: "maxHealthPoints", current: 9640, growth: 8950, retained: 448, after: 1138 },
+  { ability: "maxManaPoints", current: 1205, growth: 537, retained: 27, after: 695 },
+]
+
+const preview = (level: number, retainPercent = 5) =>
+  RebirthPreviewVo.create({
+    level,
+    requiredLevel: 100,
+    available: level >= 100,
+    retainPercent,
+    tiers,
+    abilities: warriorRows,
+  })
+
+describe("retain percent scale", () => {
+  // 規格「Retain percent scale」的 marker position and emphasised thresholds 表
+  test.each([
+    [100, 0, ["Lv100 5%"]],
+    [180, 0.2, ["Lv100 5%"]],
+    [300, 0.5, ["Lv100 5%", "Lv300 10%"]],
+    [500, 1, ["Lv100 5%", "Lv300 10%", "Lv500 20%"]],
+    [900, 1, ["Lv100 5%", "Lv300 10%", "Lv500 20%"]],
+  ])("level %i puts the marker at %f", (level, marker, emphasised) => {
+    const scale = retainScale(preview(level))
+
+    expect(scale.marker).toBeCloseTo(marker)
+    expect(scale.thresholds.map((threshold) => threshold.label)).toEqual([
+      "Lv100 5%",
+      "Lv300 10%",
+      "Lv500 20%",
+    ])
+    expect(
+      scale.thresholds
+        .filter((threshold) => threshold.emphasised)
+        .map((threshold) => threshold.label),
+    ).toEqual(emphasised)
+  })
+
+  test("eligible figure is the percent, below level 100 a dash with no marker", () => {
+    expect(retainScale(preview(180)).figure).toBe("5%")
+    const below = retainScale(preview(62, 0))
+    expect([below.figure, below.marker]).toEqual(["—", null])
+    expect(below.thresholds.some((threshold) => threshold.emphasised)).toBe(false)
+  })
+})
+
+// 規格「Rows for the example warrior」：千分位，力量 498 → 73、HP 9,640 → 1,138
+test("ability rows show now, after and the round growth note", () => {
+  expect(abilityRowTexts(preview(180))).toEqual([
+    { name: "力量", current: "498", after: "73", note: "本輪 +448・留 +23" },
+    { name: "智力", current: "112", after: "27", note: "本輪 +90・留 +5" },
+    { name: "敏捷", current: "205", after: "35", note: "本輪 +179・留 +9" },
+    { name: "精神", current: "214", after: "44", note: "本輪 +179・留 +9" },
+    { name: "HP", current: "9,640", after: "1,138", note: "本輪 +8,950・留 +448" },
+    { name: "SP", current: "1,205", after: "695", note: "本輪 +537・留 +27" },
+  ])
+})
+
+// 規格「Level 62」
+test("below level 100 shows progress to level 100", () => {
+  expect(levelProgress(preview(62, 0))).toEqual({ text: "Lv 62 / 100", ratio: 0.62 })
+})
+
+// 規格「Completion for the example warrior」
+test("completion lists the six retained amounts", () => {
+  const result = RebirthResultVo.create({
+    character: makeCharacter({ level: 1 }),
+    retainPercent: 5,
+    retained: warriorRows.map(({ ability, retained }) => ({ ability, amount: retained })),
+    offline: makeOffline(),
+  })
+
+  expect(retainedTexts(result)).toEqual([
+    { name: "力量", amount: "+23" },
+    { name: "智力", amount: "+5" },
+    { name: "敏捷", amount: "+9" },
+    { name: "精神", amount: "+9" },
+    { name: "HP", amount: "+448" },
+    { name: "SP", amount: "+27" },
+  ])
+})

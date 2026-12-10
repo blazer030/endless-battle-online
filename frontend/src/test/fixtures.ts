@@ -11,7 +11,7 @@ import {
   type StatBonus,
 } from "../game/inventory"
 import type { WorldAreaVo, WorldPlace } from "../game/world"
-import type { AdvanceSummary, LevelUpReport } from "../game/battleEvents"
+import { AdventureOfflineVo, type AdvanceSummary, type LevelUpReport } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
 import { CreationOptionsVo } from "../game/creationOptions"
 import { JobVo } from "../game/jobBook"
@@ -625,3 +625,28 @@ export const makeObtainedItem = (
   quantity: 1,
   ...overrides,
 })
+
+// 先結算的那段離開期間：預設沒有戰鬥、離開 0 秒
+export const makeOffline = (
+  overrides: Partial<Parameters<typeof AdventureOfflineVo.create>[0]> = {},
+): AdventureOfflineVo =>
+  AdventureOfflineVo.create({
+    events: [],
+    summary: makeSummary(),
+    eventsCoverAll: true,
+    character: makeCharacter(),
+    mercenary: null,
+    areaPassExpiresAt: null,
+    waitSecondsLeft: 0,
+    waitEvent: null,
+    levelUp: null,
+    offline: {
+      awaySeconds: 0,
+      capped: false,
+      items: [],
+      discardedItems: 0,
+      missions: [],
+      captured: [],
+    },
+    ...overrides,
+  })

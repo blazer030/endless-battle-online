@@ -1,5 +1,6 @@
 import type { AdventureOfflineVo } from "./battleEvents"
 import type { CharacterVo } from "./character"
+import { formatNumber } from "./format"
 
 // 轉生的資料（來自 /api/rebirth），由 api/rebirthData.ts 轉換
 
@@ -84,3 +85,61 @@ export class RebirthResultVo {
     return new RebirthResultVo(params)
   }
 }
+
+const abilityNames: Record<RebirthAbility, string> = {
+  strength: "力量",
+  intelligence: "智力",
+  agility: "敏捷",
+  spirit: "精神",
+  maxHealthPoints: "HP",
+  maxManaPoints: "SP",
+}
+
+// 保留比例刻度：左端 Lv 100、右端 Lv 500；標記在 (等級 − 100) ÷ 400，限制在 0～1；已達到的門檻強調。未達時沒有填色與標記
+const scaleStart = 100
+const scaleEnd = 500
+
+export type RetainScale = {
+  readonly figure: string
+  readonly marker: number | null
+  readonly thresholds: readonly { readonly label: string; readonly emphasised: boolean }[]
+}
+
+export const retainScale = (preview: RebirthPreviewVo): RetainScale => ({
+  figure: preview.available ? `${preview.retainPercent}%` : "—",
+  marker: preview.available
+    ? Math.min(1, Math.max(0, (preview.level - scaleStart) / (scaleEnd - scaleStart)))
+    : null,
+  thresholds: preview.tiers.map((tier) => ({
+    label: `Lv${tier.level} ${tier.percent}%`,
+    emphasised: preview.available && preview.level >= tier.level,
+  })),
+})
+
+export type AbilityRowText = {
+  readonly name: string
+  readonly current: string
+  readonly after: string
+  readonly note: string
+}
+
+export const abilityRowTexts = (preview: RebirthPreviewVo): AbilityRowText[] =>
+  preview.abilities.map((row) => ({
+    name: abilityNames[row.ability],
+    current: formatNumber(row.current),
+    after: formatNumber(row.after),
+    note: `本輪 +${formatNumber(row.growth)}・留 +${formatNumber(row.retained)}`,
+  }))
+
+// 未達 Lv 100 時取代六列的進度
+export const levelProgress = (preview: RebirthPreviewVo) => ({
+  text: `Lv ${preview.level} / ${preview.requiredLevel}`,
+  ratio: Math.min(1, preview.level / preview.requiredLevel),
+})
+
+// 完成彈窗的六個保留量，用轉生回應的數字
+export const retainedTexts = (result: RebirthResultVo) =>
+  result.retained.map((entry) => ({
+    name: abilityNames[entry.ability],
+    amount: `+${formatNumber(entry.amount)}`,
+  }))
