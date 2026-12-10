@@ -10,6 +10,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private const long VersionBeforeKillProgress = 18;
     private const long VersionBeforeBagExpansions = 21;
     private const long VersionBeforeTickets = 22;
+    private const long VersionBeforeRoundGrowth = 33;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -111,6 +112,39 @@ public class MigrationTests(MySqlDatabaseFixture database)
         }
 
         Assert.Equal([("bag-expansion-ticket", 2), ("bag-expansion-ticket", 1), ("item-429", 3)], rows);
+    }
+
+    // 規格 rebirth「Converted values」：本輪成長＝能力 − 10、HP 上限 − 250、SP 上限 − 60，都不低於 0；轉生次數 0
+    [Fact]
+    public async Task RoundGrowth_EstimatedForExistingCharacters()
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforeRoundGrowth);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at)
+            VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6)), (2, 'newcomer', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at, base_str, base_smart, base_agi, base_spirit, max_hp, max_sp)
+            VALUES (1, 1, '老戰士', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), 498, 10, 8, 214, 9640, 1205),
+                   (2, 2, '新角色', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), 15, 10, 8, 10, 250, 40);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeRoundGrowth);
+
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new MySqlCommand(
+            """
+            SELECT growth_strength, growth_intelligence, growth_agility, growth_spirit, growth_max_hp, growth_max_sp, rebirth_count
+            FROM characters ORDER BY id
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        var rows = new List<(int, int, int, int, int, int, int)>();
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            rows.Add((reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6)));
+        }
+
+        Assert.Equal([(488, 0, 0, 204, 9390, 1145, 0), (5, 0, 0, 0, 0, 0, 0)], rows);
     }
 
     // Testcontainers 的 root 密碼與一般使用者相同；一般使用者沒有建立 schema 的權限
