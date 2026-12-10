@@ -156,6 +156,23 @@ test("TownScreen_FacilitySignsReportTheirFacility", () => {
   expect(onOpen.mock.calls.map(([facility]) => facility)).toEqual(["adventure", "inn", "missions"])
 })
 
+// 規格 Town panorama segments「The forge sign belongs to the market」
+test("forge sign belongs to the market", () => {
+  const { onOpen } = renderTown()
+
+  fireEvent.click(screen.getByRole("button", { name: "市集" }))
+  fireEvent.click(screen.getByRole("button", { name: "公會前" }))
+  expect(screen.queryByRole("button", { name: "鐵舖" })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByText("鐵舖"))
+  expect(onOpen).not.toHaveBeenCalled()
+  expect(screen.getByRole("button", { name: "勳章所" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "任務板" })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "市集" }))
+  fireEvent.click(screen.getByRole("button", { name: "鐵舖" }))
+  expect(onOpen.mock.calls.map(([facility]) => facility)).toEqual(["forge"])
+})
+
 // 從旅館回來停在市集
 test("TownScreen_StartsAtTheGivenSegment", () => {
   renderTown({ initialSegment: 1 })

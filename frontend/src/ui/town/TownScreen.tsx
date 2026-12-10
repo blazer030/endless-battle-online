@@ -296,6 +296,14 @@ export const TownScreen = ({
           >
             商店街<i>買賣</i>
           </Sign>
+          <Sign
+            className="town-sign town-fade"
+            style={signStyle("forge")}
+            label="鐵舖"
+            onClick={() => open("forge", 1)}
+          >
+            鐵舖<i>精鍊・鑲嵌</i>
+          </Sign>
           <Sign className="town-turn town-turn--to-guild town-fade" onClick={() => goTo(2)}>
             <b>公會前</b>
             <Arrow direction="right" />
@@ -306,14 +314,6 @@ export const TownScreen = ({
           <Sign className="town-turn town-turn--to-market-back town-fade" onClick={() => goTo(1)}>
             <Arrow direction="left" />
             <b>市集</b>
-          </Sign>
-          <Sign
-            className="town-sign town-fade"
-            style={signStyle("forge")}
-            label="鐵舖"
-            onClick={() => open("forge", 2)}
-          >
-            鐵舖<i>精鍊・鑲嵌</i>
           </Sign>
           <Sign
             className="town-sign town-fade"

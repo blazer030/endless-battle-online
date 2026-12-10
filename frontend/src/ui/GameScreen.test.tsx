@@ -630,7 +630,6 @@ const forgeApi = (money = 1000) =>
 
 const openForge = async () => {
   click("市集")
-  click("公會前")
   click("鐵舖")
   await act(async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
@@ -640,7 +639,6 @@ const openForge = async () => {
 test("GameScreen_ForgeOpensTheForgeScreen", async () => {
   const api = renderGame(forgeApi())
   click("市集")
-  click("公會前")
   click("鐵舖")
 
   const layer = screen.getByRole("group", { name: "帳簿" }).closest(".reveal-layer") as HTMLElement
