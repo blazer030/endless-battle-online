@@ -127,11 +127,12 @@ export const placedFailures = (
   return inactiveReasons(wearer, placed, inventory).get(slot) ?? []
 }
 
-// 轉職用目標職業的編號（職業限制）與補正
+// 轉職用目標職業的編號（職業限制）與補正；轉生用轉生後的四項能力
 export type EquipmentAction =
   | { readonly unequip: InventoryItem }
   | { readonly equip: InventoryItem }
   | { readonly changeJob: { readonly jobId: string; readonly bonuses: readonly JobBonus[] } }
+  | { readonly rebirth: { readonly baseStats: Wearer["baseStats"] } }
 
 // 人偶順序，確認彈窗的清單照這個排
 const dollOrder: readonly EquipmentSlot[] = ["Weapon", "Head", "Body", "Hand", "Foot", "Accessory"]
@@ -142,6 +143,9 @@ export type EquipmentState<T extends WornEquipment = WornEquipment> = {
 } & BonusSources
 
 const afterAction = (wearer: Wearer, inventory: EquipmentState, action: EquipmentAction) => {
+  if ("rebirth" in action) {
+    return { ...inventory, wearer: { ...wearer, baseStats: action.rebirth.baseStats } }
+  }
   if ("changeJob" in action) {
     return {
       wearer: { ...wearer, jobId: action.changeJob.jobId },

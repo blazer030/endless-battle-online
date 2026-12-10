@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest"
-import { makeCharacter, makeOffline } from "../test/fixtures"
+import { makeCharacter, makeItem, makeOffline } from "../test/fixtures"
 import {
   RebirthPreviewVo,
   RebirthResultVo,
   abilityRowTexts,
   levelProgress,
   retainScale,
+  rebirthInactiveEquipment,
   retainedTexts,
   type RebirthAbilityRow,
 } from "./rebirth"
@@ -102,4 +103,57 @@ test("completion lists the six retained amounts", () => {
     { name: "HP", amount: "+448" },
     { name: "SP", amount: "+27" },
   ])
+})
+
+describe("equipment that turns inactive after rebirth", () => {
+  // 力量 498 的戰士；轉生後力量 73（預覽的 after）
+  const wearer = {
+    jobId: "warrior",
+    baseStats: { strength: 498, intelligence: 112, agility: 205, spirit: 214 },
+  }
+  const sword = makeItem({
+    inventoryId: 1,
+    name: "大劍",
+    category: "Weapon",
+    requires: { strength: 127, intelligence: 0, agility: 0, spirit: 0 },
+  })
+  const helmet = makeItem({
+    inventoryId: 2,
+    name: "鐵盔",
+    category: "Head",
+    requires: { strength: 131, intelligence: 0, agility: 0, spirit: 0 },
+  })
+  const boots = makeItem({
+    inventoryId: 3,
+    name: "疾行靴",
+    category: "Foot",
+    requires: { strength: 0, intelligence: 0, agility: 999, spirit: 0 },
+  })
+  const wearing = (...equipment: { slot: "Weapon" | "Head" | "Foot"; item: typeof sword }[]) => ({
+    equipment,
+    jobBonuses: [],
+    proficiencyLevelBonuses: [],
+  })
+
+  // 規格「Confirmation lists equipment that turns inactive」：照人偶順序，武器在頭部前面
+  test("lists equipment that turns inactive after rebirth", () => {
+    const listed = rebirthInactiveEquipment(
+      wearer,
+      wearing({ slot: "Head", item: helmet }, { slot: "Weapon", item: sword }),
+      preview(180),
+    )
+
+    expect(listed.map((worn) => worn.item.name)).toEqual(["大劍", "鐵盔"])
+  })
+
+  // 規格「Already inactive equipment is not listed」
+  test("skips equipment that is already inactive", () => {
+    const listed = rebirthInactiveEquipment(
+      wearer,
+      wearing({ slot: "Foot", item: boots }, { slot: "Weapon", item: sword }),
+      preview(180),
+    )
+
+    expect(listed.map((worn) => worn.item.name)).toEqual(["大劍"])
+  })
 })

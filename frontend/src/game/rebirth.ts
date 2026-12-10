@@ -1,5 +1,11 @@
 import type { AdventureOfflineVo } from "./battleEvents"
 import type { CharacterVo } from "./character"
+import {
+  newlyInactiveEquipment,
+  type EquipmentState,
+  type Wearer,
+  type WornEquipment,
+} from "./equipmentActivity"
 import { formatNumber } from "./format"
 
 // 轉生的資料（來自 /api/rebirth），由 api/rebirthData.ts 轉換
@@ -143,3 +149,23 @@ export const retainedTexts = (result: RebirthResultVo) =>
     name: abilityNames[entry.ability],
     amount: `+${formatNumber(entry.amount)}`,
   }))
+
+// 轉生後會新失效的裝備（確認彈窗用）：用預覽的轉生後四項當角色自己的能力，照人偶順序；已經失效的不列
+export const rebirthInactiveEquipment = <T extends WornEquipment>(
+  wearer: Wearer,
+  inventory: EquipmentState<T>,
+  preview: RebirthPreviewVo,
+): readonly T[] => {
+  const after = (ability: RebirthAbility) =>
+    preview.abilities.find((row) => row.ability === ability)?.after ?? 0
+  return newlyInactiveEquipment(wearer, inventory, {
+    rebirth: {
+      baseStats: {
+        strength: after("strength"),
+        intelligence: after("intelligence"),
+        agility: after("agility"),
+        spirit: after("spirit"),
+      },
+    },
+  })
+}
