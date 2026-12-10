@@ -47,4 +47,4 @@
 
 ## 10. 收尾
 
-- [ ] 10.1 `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`，以 exit code 判斷）。[after: 6.1, 7.2, 7.3, 8.2, 8.3, 8.4, 9.1]
+- [x] 10.1 `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`，以 exit code 判斷）。[after: 6.1, 7.2, 7.3, 8.2, 8.3, 8.4, 9.1]
