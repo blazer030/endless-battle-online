@@ -449,3 +449,20 @@ Full body, head to feet fully visible, standing three-quarter view facing right,
 
 Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
 ```
+
+## 葛雷（舊，Lv4 補給站）（備用）
+
+- 素材：`/_blob/81647ec017cd6aa7109b66eeed4f3cfb`
+- 產圖：Gemini 網頁版（使用者產），比例 2:3
+- 對應方式：使用者 2026-11-08 提供
+- 參考圖：戰士立繪
+
+```text
+Using the attached warrior illustration as the exact ART STYLE reference only (not the character), draw a NEW character: a friendly retired adventurer in his fifties with grey stubble and a scar over one eyebrow. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same proportions style and line weight. Do not make it more polished, digital or saturated than the reference.
+
+Outfit and props: a worn travel coat with many pouches, a coil of rope over his shoulder, an old map in one hand, a lantern hanging at his belt.
+
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, centered with a small margin around the figure.
+
+Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+```
