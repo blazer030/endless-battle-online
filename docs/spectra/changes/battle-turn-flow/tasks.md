@@ -26,7 +26,7 @@
 
 ## 6. 攻擊技能的限制
 
-- [ ] 6.1 載入檢查：先寫失敗測試 `JsonGameContentTests.Invalid_skill_roles_are_rejected`，資料用規格「rejected skills」的六列（缺 `role`、被動欄的攻擊技能、時機不是 `BeforeAttack`、某一級冷卻 0、連打持續 3 回合、沒有條件），訊息要點名技能編號；另一條 `Attack_skill_may_weaken_the_opponent_for_several_rounds` 能載入。檢查的規則寫在 Domain（`SkillPartRules` 或同層），`JsonGameContent` 只呼叫。這一項完成時 `TestContent/skills.json` 與正式內容都要已經帶合法的 `role`，所以排在 7.1 之後。[after: 7.1] 需求：「Roles are checked at load」。
+- [x] 6.1 載入檢查：先寫失敗測試 `JsonGameContentTests.Invalid_skill_roles_are_rejected`，資料用規格「rejected skills」的六列（缺 `role`、被動欄的攻擊技能、時機不是 `BeforeAttack`、某一級冷卻 0、連打持續 3 回合、沒有條件），訊息要點名技能編號；另一條 `Attack_skill_may_weaken_the_opponent_for_several_rounds` 能載入。檢查的規則寫在 Domain（`SkillPartRules` 或同層），`JsonGameContent` 只呼叫。這一項完成時 `TestContent/skills.json` 與正式內容都要已經帶合法的 `role`，所以排在 7.1 之後。[after: 7.1] 需求：「Roles are checked at load」。
 
 ## 7. 現有技能怎麼分類與填冷卻（暫定）
 

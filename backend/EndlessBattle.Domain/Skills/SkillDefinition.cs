@@ -31,7 +31,7 @@ public sealed record SkillDefinition(
     // 前置技能：要先學到指定等級才能學這個技能
     public SkillPrerequisite? Prerequisite { get; init; }
 
-    // 類型每一級相同；內容檔沒寫時先當輔助
+    // 類型每一級相同；內容檔必填，程式直接建立的技能預設輔助
     public SkillRole Role { get; init; } = SkillRole.Support;
 
     // 圖示的檔名；目前沒有圖示素材，先留欄位

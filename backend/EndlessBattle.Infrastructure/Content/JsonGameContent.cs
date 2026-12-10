@@ -685,6 +685,10 @@ public sealed class JsonGameContent : IGameContent
         }
 
         ValidateComposedSkill(skill);
+        if (SkillPartRules.RoleProblem(skill) is { } problem)
+        {
+            throw new GameContentException($"技能 {skill.Id} {problem}");
+        }
     }
 
     // 新格式：每一級的種類與第 1 級相同；常駐（沒有條件）的級數不能有消耗、持續回合與冷卻
@@ -1577,7 +1581,7 @@ public sealed class JsonGameContent : IGameContent
             Icon = entry.Icon,
             Prerequisite = entry.Prerequisite is { } prerequisite ? new SkillPrerequisite(prerequisite.SkillId, prerequisite.Level) : null,
             // 還沒寫 role 的內容先當輔助
-            Role = entry.Role is null ? SkillRole.Support : ParseEnum<SkillRole>(entry.Role, "role"),
+            Role = ParseEnum<SkillRole>(entry.Role ?? throw new GameContentException($"技能 {entry.Id} 缺少 role"), "role"),
         };
     }
 

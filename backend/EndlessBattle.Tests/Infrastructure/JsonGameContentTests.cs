@@ -871,15 +871,23 @@ public class JsonGameContentTests
         AssertLoadRejects(ValidMonsters, ValidJobs, offendingText, $$"""{ "skills": [{{skills}}] }""");
 
     // 新格式：每一級由發動條件、消耗、效果組成
-    private static string ComposedLevel(int level, string conditions, string effects, string costs = """[{ "kind": "SkillPoints", "amount": 2 }]""") =>
-        $$"""{ "level": {{level}}, "money": 500, "cooldown": 0, "conditions": {{conditions}}, "costs": {{costs}}, "effects": {{effects}} }""";
+    private static string ComposedLevel(int level, string conditions, string effects, string costs = """[{ "kind": "SkillPoints", "amount": 2 }]""", int cooldown = 0) =>
+        $$"""{ "level": {{level}}, "money": 500, "cooldown": {{cooldown}}, "conditions": {{conditions}}, "costs": {{costs}}, "effects": {{effects}} }""";
 
     private const string ChanceForty = """[{ "kind": "Chance", "percent": 40 }]""";
 
     private const string AttackUp = """[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 1, "rounds": 3 }]""";
 
-    private static string ComposedSkillJson(string id, int maxLevel, params string[] levels) =>
-        $$"""{ "id": "{{id}}", "name": "技", "slotType": "Active", "timing": "BeforeAttack", "description": "說明", "maxLevel": {{maxLevel}}, "levels": [{{string.Join(", ", levels)}}] }""";
+    private static string ComposedSkillJson(string id, int maxLevel, params string[] levels) => SkillJson(id, "Active", "BeforeAttack", "Support", maxLevel, levels);
+
+    // role 為 null 時不寫 role 欄
+    private static string SkillJson(string id, string slotType, string timing, string? role, int maxLevel, params string[] levels) =>
+        $$"""{ "id": "{{id}}", "name": "技", "slotType": "{{slotType}}", "timing": "{{timing}}", {{(role is null ? "" : $"\"role\": \"{role}\", ")}}"description": "說明", "maxLevel": {{maxLevel}}, "levels": [{{string.Join(", ", levels)}}] }""";
+
+    private const string DoubleHit = """[{ "kind": "MultiHit", "attackKind": "Physical", "hits": 2, "rounds": 1 }]""";
+
+    private static string AttackLevel(int level, string effects = DoubleHit, int cooldown = 4, string conditions = ChanceForty) =>
+        ComposedLevel(level, conditions, effects, cooldown: cooldown);
 
     [Fact]
     public void Skill_ComposedLevelsLoad()
@@ -897,9 +905,41 @@ public class JsonGameContentTests
     [Fact]
     public void Skill_role_is_read_from_content()
     {
-        var skill = LoadSkills(ComposedSkillJson("burst", 1, ComposedLevel(1, ChanceForty, AttackUp))
-                .Replace("\"timing\": \"BeforeAttack\"", "\"timing\": \"BeforeAttack\", \"role\": \"Attack\"", StringComparison.Ordinal))
-            .GetSkill("burst");
+        var skill = LoadSkills(SkillJson("strike", "Active", "BeforeAttack", "Attack", 1, AttackLevel(1))).GetSkill("strike");
+
+        Assert.Equal(SkillRole.Attack, skill.Role);
+    }
+
+    // 規格 battle-turn-flow「Roles are checked at load」的「rejected skills」六列；訊息點名技能（與等級）以及違反的限制
+    public static TheoryData<string, string> InvalidRoles => new()
+    {
+        { SkillJson("strike", "Active", "BeforeAttack", null, 1, AttackLevel(1)), "strike 缺少 role" },
+        { SkillJson("strike", "Passive", "BeforeAttack", "Attack", 1, AttackLevel(1)), "strike 的攻擊技能只能放主動欄" },
+        { SkillJson("strike", "Active", "AfterHit", "Attack", 1, AttackLevel(1)), "strike 的攻擊技能時機必須是 BeforeAttack" },
+        { SkillJson("strike", "Active", "BeforeAttack", "Attack", 2, AttackLevel(1), AttackLevel(2, cooldown: 0)), "strike 第 2 級的攻擊技能冷卻至少 1" },
+        {
+            SkillJson("strike", "Active", "BeforeAttack", "Attack", 1, AttackLevel(1, """[{ "kind": "MultiHit", "attackKind": "Physical", "hits": 2, "rounds": 3 }]""")),
+            "strike 第 1 級的攻擊技能作用在自己身上的效果只能持續 0 或 1 回合"
+        },
+        {
+            SkillJson("strike", "Active", "BeforeAttack", "Attack", 1,
+                ComposedLevel(1, "[]", """[{ "kind": "MultiHit", "attackKind": "Physical", "hits": 2, "rounds": 0 }]""", costs: "[]")),
+            "strike 第 1 級的攻擊技能必須有發動條件"
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidRoles))]
+    public void Invalid_skill_roles_are_rejected(string skill, string offendingText) => AssertSkillsRejected(skill, offendingText);
+
+    // 作用在對手身上的效果可以持續好幾回合
+    [Fact]
+    public void Attack_skill_may_weaken_the_opponent_for_several_rounds()
+    {
+        var skill = LoadSkills(SkillJson("strike", "Active", "BeforeAttack", "Attack", 1, AttackLevel(1, """
+            [{ "kind": "BonusDamage", "attackKind": "Any", "scaling": [{ "basis": "Strength", "ratio": 0.1 }], "rounds": 1 },
+             { "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3 }]
+            """))).GetSkill("strike");
 
         Assert.Equal(SkillRole.Attack, skill.Role);
     }

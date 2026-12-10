@@ -123,6 +123,46 @@ public static class SkillPartRules
     public static bool ActsOnCaster(SkillEffect effect) => effect is StatChangeEffect { Target: SkillTarget.Caster }
         or BonusDamageEffect or MultiHitEffect or DamageReductionEffect or AttackElementEffect or DefenseElementEffect or ElementAdvantageEffect;
 
+    // 攻擊技能的限制（規格 battle-turn-flow「Roles are checked at load」）：主動欄、出手前、每一級都有條件且冷卻至少 1、
+    // 作用在自己身上的效果最多持續 1 回合；回傳違反的地方（接在「技能 編號 」之後），沒有問題時 null。輔助技能沒有限制
+    public static string? RoleProblem(SkillDefinition skill)
+    {
+        if (skill.Role != SkillRole.Attack)
+        {
+            return null;
+        }
+
+        if (skill.Type != SkillType.Active)
+        {
+            return "的攻擊技能只能放主動欄";
+        }
+
+        if (skill.Timing != SkillTiming.BeforeAttack)
+        {
+            return "的攻擊技能時機必須是 BeforeAttack";
+        }
+
+        foreach (var level in skill.Levels)
+        {
+            if (level.Conditions is not { Count: > 0 })
+            {
+                return $"第 {level.Level} 級的攻擊技能必須有發動條件";
+            }
+
+            if (level.Cooldown < 1)
+            {
+                return $"第 {level.Level} 級的攻擊技能冷卻至少 1";
+            }
+
+            if (level.Effects?.Any(effect => ActsOnCaster(effect) && effect.Rounds > 1) == true)
+            {
+                return $"第 {level.Level} 級的攻擊技能作用在自己身上的效果只能持續 0 或 1 回合";
+            }
+        }
+
+        return null;
+    }
+
     // 命中、迴避、暴擊率、暴擊傷害、逃跑率是百分點：固定值就是百分點，不能用 percent
     public static bool IsPercentagePoint(SkillStat stat) => stat is SkillStat.HitRate or SkillStat.Evasion or SkillStat.PhysicalCriticalChance
         or SkillStat.MagicCriticalChance or SkillStat.PhysicalCriticalDamage or SkillStat.MagicCriticalDamage or SkillStat.EscapeRate;
