@@ -331,6 +331,14 @@ export const TownScreen = ({
             任務板
             {missionDot && <span className="town-mission-dot" aria-hidden="true" />}
           </Sign>
+          <Sign
+            className="town-sign town-fade"
+            style={signStyle("temple")}
+            label="神殿"
+            onClick={() => open("temple", 2)}
+          >
+            神殿<i>轉生</i>
+          </Sign>
         </Segment>
       </div>
 

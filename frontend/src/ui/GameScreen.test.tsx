@@ -50,7 +50,8 @@ const createApi = () =>
     getBuffs: vi.fn().mockResolvedValue([]),
     getInn: vi.fn().mockResolvedValue(InnVo.create({ rooms: [loft], lodging: null, restFee: 0 })),
     bookInn: vi.fn(),
-    getRebirth: vi.fn(),
+    // 神殿的預覽一直沒回來：只看進出
+    getRebirth: vi.fn(() => new Promise<never>(() => undefined)),
     rebirth: vi.fn(),
     updateSettings: vi.fn(),
     getMyCharacter: vi.fn(),
@@ -293,6 +294,25 @@ test("GameScreen_BackFromHonourShowsTheGuildSquare", async () => {
   })
 
   expect(screen.queryByRole("group", { name: "持有勳章" })).not.toBeInTheDocument()
+  expect(segmentOf()).toBe("2")
+})
+
+// 規格 rebirth-screen「Back returns to the guild square」：神殿從公會前展開、收回停在公會前
+test("GameScreen_BackFromTempleShowsTheGuildSquare", async () => {
+  const api = renderGame()
+  click("市集")
+  click("公會前")
+  click("神殿")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+  expect(api.getRebirth).toHaveBeenCalledTimes(1)
+
+  click("公會前")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+
   expect(segmentOf()).toBe("2")
 })
 

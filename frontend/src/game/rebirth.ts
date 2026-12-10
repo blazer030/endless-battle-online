@@ -7,6 +7,7 @@ import {
   type WornEquipment,
 } from "./equipmentActivity"
 import { formatNumber } from "./format"
+import { facilitySignCenter } from "./town"
 
 // 轉生的資料（來自 /api/rebirth），由 api/rebirthData.ts 轉換
 
@@ -168,4 +169,10 @@ export const rebirthInactiveEquipment = <T extends WornEquipment>(
       },
     },
   })
+}
+
+// 展開圓心＝公會前「神殿」名牌中心
+export const templeRevealOrigin = (stageHeight: number) => {
+  const center = facilitySignCenter("temple", stageHeight)
+  return { x: Math.round(center.x), y: Math.round(center.y) }
 }

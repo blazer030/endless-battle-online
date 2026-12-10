@@ -29,6 +29,7 @@ import { innRevealOrigin } from "../game/inn"
 import { companionsRevealOrigin } from "../game/companions"
 import { honourRevealOrigin } from "../game/honour"
 import { missionsRevealOrigin } from "../game/missions"
+import { templeRevealOrigin } from "../game/rebirth"
 import { characterRevealOrigin } from "../game/characterScreen"
 import { bagRevealOrigin } from "../game/bag"
 import { shopRevealOrigin } from "../game/shop"
@@ -42,9 +43,10 @@ import { ForgeScreen } from "./forge/ForgeScreen"
 import { HonourScreen } from "./honour/HonourScreen"
 import { MissionsScreen } from "./missions/MissionsScreen"
 import { ShopScreen } from "./shop/ShopScreen"
+import { TempleScreen } from "./temple/TempleScreen"
 import { TownScreen } from "./town/TownScreen"
 
-// 每個畫面從城鎮展開：旅館與商店街從市集的名牌、同伴、角色、背包與冒險從城門口、勳章所、任務板與鐵舖從公會前；收回後城鎮停在原本的段落
+// 每個畫面從城鎮展開：旅館、商店街與鐵舖從市集的名牌，同伴、角色、背包與冒險從城門口，勳章所、任務板與神殿從公會前；收回後城鎮停在原本的段落
 const revealed: Record<TownFacility, { origin: RevealOrigin; segment: TownSegment }> = {
   character: { origin: characterRevealOrigin, segment: 0 },
   bag: { origin: bagRevealOrigin, segment: 0 },
@@ -53,6 +55,7 @@ const revealed: Record<TownFacility, { origin: RevealOrigin; segment: TownSegmen
   companions: { origin: companionsRevealOrigin, segment: 0 },
   honour: { origin: honourRevealOrigin, segment: 2 },
   missions: { origin: missionsRevealOrigin, segment: 2 },
+  temple: { origin: templeRevealOrigin, segment: 2 },
   forge: { origin: forgeRevealOrigin, segment: 1 },
   adventure: { origin: adventureRevealOrigin, segment: 0 },
 }
@@ -218,6 +221,14 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               onCharacterChange={(latest) => {
                 if (view.opening === latestOpening.current) setCharacter(latest)
               }}
+              onBack={close}
+            />
+          ) : view.facility === "temple" ? (
+            <TempleScreen
+              api={api}
+              character={character}
+              onCharacterChange={setCharacter}
+              onAdventureSettled={(report) => keptOffline.keep(report)}
               onBack={close}
             />
           ) : view.facility === "character" ? (

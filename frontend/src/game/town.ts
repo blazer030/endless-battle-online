@@ -23,6 +23,7 @@ export type TownFacility =
   | "forge"
   | "honour"
   | "missions"
+  | "temple"
 
 // 全景原圖 1344×756，以舞台高等比縮放（kp）；立繪與羅盤仍照舊比例 k＝舞台高 / 844
 const PanoramaHeight = 756
@@ -46,7 +47,7 @@ export const panoramaOffsets = (stageHeight: number): readonly [number, number, 
 }
 
 // 設施名牌：圖釘（名牌上緣中點）釘在全景座標上，名牌本身不縮放、高 38
-export type FacilitySignKey = "inn" | "shop" | "forge" | "honour" | "missions"
+export type FacilitySignKey = "inn" | "shop" | "forge" | "honour" | "missions" | "temple"
 
 type FacilityPin = {
   readonly x: number
@@ -63,6 +64,7 @@ const facilityPins: Readonly<Record<FacilitySignKey, FacilityPin>> = {
   forge: { x: 850, y: 435, width: 138, segment: 1 },
   honour: { x: 1052, y: 277, width: 86, segment: 2 },
   missions: { x: 1033, y: 504, width: 86, segment: 2 },
+  temple: { x: 1242, y: 417, width: 104, segment: 2 },
 }
 
 export type FacilitySign = {

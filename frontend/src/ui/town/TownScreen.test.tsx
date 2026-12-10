@@ -173,6 +173,18 @@ test("forge sign belongs to the market", () => {
   expect(onOpen.mock.calls.map(([facility]) => facility)).toEqual(["forge"])
 })
 
+// 規格 rebirth-screen「Open the temple」「Sign is inactive on other segments」
+test("opens the temple from the guild square", () => {
+  const { onOpen } = renderTown()
+
+  fireEvent.click(screen.getByRole("button", { name: "市集" }))
+  expect(screen.queryByRole("button", { name: "神殿" })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "公會前" }))
+  fireEvent.click(screen.getByRole("button", { name: "神殿" }))
+
+  expect(onOpen.mock.calls.map(([facility]) => facility)).toEqual(["temple"])
+})
+
 // 從旅館回來停在市集
 test("TownScreen_StartsAtTheGivenSegment", () => {
   renderTown({ initialSegment: 1 })
