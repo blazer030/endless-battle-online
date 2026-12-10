@@ -201,11 +201,13 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 ### `shop/`：商店頁（設計板 ShopFit）
 
+2026-12-10 起重畫的店長立繪來源是 `.design-work/work/npc-regen/out/<名字>-2026-12-10.webp`（blob id 欄寫名字），先照 EBO-design 的裁切框（人物外框四邊各加 6px，右、下不含）裁好再轉，括號裡是 `--max-width`。
+
 | 檔名 | 用途 | blob id |
 | --- | --- | --- |
 | `street` | 店列表的商店街背景（660，原圖 720；720 寬超過 200 KB） | `32edb90e` |
 | `shop-1`～`shop-7` | 各家店的店面背景：列表卡片與進店後的全景（原圖 1140） | `0ca90c8a`、`d70e1c91`、`7a53b482`、`44c1a067`、`e0734de4`、`daa8f676`、`7de8ab2b` |
-| `keeper-1` | 店長立繪：莉可（546；2026-12-10 換圖，來源 `.design-work/work/npc-regen/out/riko-2026-12-10.webp` 裁到人物 x 168–1159、y 88–1941 再轉） | — |
+| `keeper-1` | 店長立繪：莉可（516，裁 (162, 82)–(1165, 1947)） | `riko` |
 | `keeper-2`～`keeper-7` | 店長立繪：巴爾克、希爾薇、葛雷、梅露、艾蓮娜、薩格（原圖寬 443～570） | `4dae0c2c`、`0b727ab3`、`87d75e56`、`8a2be364`、`11ecc908`、`4ad54db0` |
 | `menu-cover` | 櫃檯上的菜單封面，翻書時也當封面貼圖（原圖 741，顯示 222×315） | `40515345` |
 | `menu-inside` | 菜單封面內側的大理石紋，翻書時用（原圖 585） | `a23368eb` |
