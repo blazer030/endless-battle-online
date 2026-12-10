@@ -6,6 +6,7 @@ import type { MissionAttention } from "../../game/missionAttention"
 import { portraitKey } from "../../game/portrait"
 import {
   isSwipe,
+  figureScale,
   panoramaOffsets,
   panoramaScale,
   swipeTarget,
@@ -151,7 +152,7 @@ export const TownScreen = ({
   const swipedAt = useRef(Number.NEGATIVE_INFINITY)
 
   const offsets = panoramaOffsets(stage.height)
-  const scale = panoramaScale(stage.height)
+  const scale = figureScale(stage.height)
   const heroKey = portraitKey(character.jobId, character.sex)
   const heroAlt = `${character.name}（${character.jobName}）`
   // 剛滑完的那一下不算點擊：從紙籤上開始滑時，放開會再觸發紙籤
@@ -165,6 +166,7 @@ export const TownScreen = ({
 
   const worldStyle = {
     "--k": `${scale}`,
+    "--kp": `${panoramaScale(stage.height)}`,
     "--p1": `${offsets[1]}px`,
     "--p2": `${offsets[2]}px`,
     transform: `translateX(-${offsets[segment]}px)`,

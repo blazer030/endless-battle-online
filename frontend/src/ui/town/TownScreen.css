@@ -1,4 +1,4 @@
-/* 城鎮（設計板 TownFit）：舞台寬 390、高 624～780；全景以 k＝舞台高 / 844 縮放 */
+/* 城鎮（設計板 TownFit）：舞台寬 390、高 624～780；全景以 kp＝舞台高 / 756 縮放，立繪仍用 k＝舞台高 / 844 */
 .town {
   position: absolute;
   inset: 0;
@@ -17,7 +17,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(1512px * var(--k));
+  width: calc(1344px * var(--kp));
   height: 100%;
   background: url("../../assets/town/panorama-day.webp") left top / 100% 100% no-repeat;
   transition: transform 0.75s cubic-bezier(0.65, 0, 0.25, 1);

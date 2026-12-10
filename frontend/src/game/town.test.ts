@@ -16,8 +16,8 @@ const later = (seconds: number) => new Date(now.getTime() + seconds * 1000)
 
 // 規格 Town panorama segments：offsets at the stage bounds
 test.each([
-  [624, [0, 452, 728]],
-  [780, [0, 614, 1002]],
+  [624, [0, 412, 719]],
+  [780, [0, 563, 997]],
 ])("PanoramaOffsets_AtStageHeight%i", (stageHeight, expected) => {
   expect(panoramaOffsets(stageHeight)).toEqual(expected)
 })

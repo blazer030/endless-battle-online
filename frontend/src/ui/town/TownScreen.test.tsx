@@ -91,8 +91,8 @@ test("TownScreen_SignMovesToTheMarket", () => {
   fireEvent.click(screen.getByRole("button", { name: "市集" }))
 
   expect(segmentOf()).toBe("1")
-  // 624 高時市集平移 452
-  expect(world()).toHaveStyle({ transform: "translateX(-452px)" })
+  // 624 高時市集平移 412
+  expect(world()).toHaveStyle({ transform: "translateX(-412px)" })
   expect(screen.getByRole("button", { name: "旅館" })).toBeInTheDocument()
 })
 

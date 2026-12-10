@@ -24,22 +24,25 @@ export type TownFacility =
   | "honour"
   | "missions"
 
-// 全景原圖排成 1512×844，以舞台高等比縮放
-const PanoramaHeight = 844
-const PanoramaWidth = 1512
+// 全景原圖 1344×756，以舞台高等比縮放（kp）；立繪與羅盤仍照舊比例 k＝舞台高 / 844
+const PanoramaHeight = 756
+const PanoramaWidth = 1344
+const FigureHeight = 844
 const StageWidth = 390
 
 export const panoramaScale = (stageHeight: number) => stageHeight / PanoramaHeight
 
-// 每段要往左平移多少：市集原範圍中線（875）對舞台中線；公會前中線（1295）對中，但不超過全景右緣
-export const panoramaOffsets = (stageHeight: number): readonly [number, number, number] => {
+export const figureScale = (stageHeight: number) => stageHeight / FigureHeight
+
+// 每段往左平移多少（未取整）：市集把全景 x 735 對到舞台中線；公會前貼全景右緣
+const exactOffsets = (stageHeight: number): readonly [number, number, number] => {
   const scale = panoramaScale(stageHeight)
-  const half = StageWidth / 2
-  return [
-    0,
-    Math.round(875 * scale - half),
-    Math.round(Math.min(1295 * scale - half, PanoramaWidth * scale - StageWidth)),
-  ]
+  return [0, 735 * scale - StageWidth / 2, PanoramaWidth * scale - StageWidth]
+}
+
+export const panoramaOffsets = (stageHeight: number): readonly [number, number, number] => {
+  const [gate, market, guild] = exactOffsets(stageHeight)
+  return [gate, Math.round(market), Math.round(guild)]
 }
 
 // 水平距離（舞台 px）至少 40 且大於垂直距離才算滑動；往左滑到下一段，兩端不動
