@@ -118,7 +118,7 @@ public class JsonGameContentTests
         Assert.Contains("experience", exception.Message);
     }
 
-    // 規格 monster-experience「Existing monsters start from the same-level value of the old formula」的例子表，驗證下面的式子本身
+    // 規格 monster-experience「The script produces the starting value」的例子表：匯入時填的初始值式子本身（正式內容之後可手調，不比對）
     [Theory]
     [InlineData(2, 19, 15, 13)]
     [InlineData(100, 300, 100, 9000)]
@@ -126,19 +126,14 @@ public class JsonGameContentTests
     public void 初始經驗式子符合例子表(int level, int physicalDamage, int magicDamage, int expected) =>
         Assert.Equal(expected, StartingExperience(level, physicalDamage, magicDamage));
 
-    // 規格「The official content matches the formula」：正式內容每隻怪的 experience 等於初始值式子，NPC 是 0
+    // 規格「A hand-tuned value is accepted」：經驗與初始值式子不同也照常載入，數字照內容
     [Fact]
-    public void 正式內容每隻怪的experience等於初始值式子()
+    public void 怪物experience可以不等於初始值式子()
     {
-        var content = JsonGameContent.Load(ShippedContentDirectory);
+        var experience = WithShippedContent("monsters.json", "\"experience\": 13, ", "\"experience\": 500, ",
+            directory => JsonGameContent.Load(directory).GetMonster("monster-1").Experience);
 
-        var mismatches = content.AllMonsters
-            .Where(monster => monster.Experience != (monster.Npc ? 0 : StartingExperience(monster.Level, monster.Attack, monster.MagicAttack)))
-            .Select(monster => $"{monster.Id}={monster.Experience}")
-            .ToList();
-
-        Assert.Empty(mismatches);
-        Assert.Equal(13, content.GetMonster("monster-1").Experience);
+        Assert.Equal(500, experience);
     }
 
     // （（物理傷害＋魔法傷害）÷ 2 ＋ 等級 ÷ 2）× 等級 × 0.36，等級 450 以上再 ×0.6，.5 遠離零
