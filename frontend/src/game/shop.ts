@@ -13,6 +13,7 @@ import {
   type InventoryVo,
   type ItemCategory,
 } from "./inventory"
+import { facilitySignCenter } from "./town"
 
 // 商店頁的店資料、版位、清單列與購買卡（設計：ShopFit）
 
@@ -87,12 +88,8 @@ export const shops: readonly ShopInfo[] = [
 export const shopOf = (level: number): ShopInfo =>
   shops.find((shop) => shop.level === level) ?? shops[0]
 
-// 從市集「商店街」名牌圖釘展開；k＝舞台高／844
-const PanoramaHeight = 844
-export const shopRevealOrigin = (stageHeight: number) => {
-  const scale = stageHeight / PanoramaHeight
-  return { x: 195 + 86.5 * scale, y: 420 * scale + 19 }
-}
+// 從市集「商店街」名牌中心展開
+export const shopRevealOrigin = (stageHeight: number) => facilitySignCenter("shop", stageHeight)
 
 // 櫃檯上闔著的菜單：624 高時 top 356，每高 1 下移 0.1795
 const MenuTopAtBase = 356

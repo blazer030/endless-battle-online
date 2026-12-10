@@ -63,9 +63,9 @@ describe("shops", () => {
 
 describe("shopRevealOrigin", () => {
   test.each([
-    [624, 259.0, 329.5],
-    [700, 266.7, 367.3],
-    [780, 274.9, 407.2],
+    [624, 174.4, 328.5],
+    [700, 171.9, 366.2],
+    [780, 169.2, 405.9],
   ])("舞台高 %i → (%f, %f)", (height, x, y) => {
     const origin = shopRevealOrigin(height)
     expect(origin.x).toBeCloseTo(x, 1)

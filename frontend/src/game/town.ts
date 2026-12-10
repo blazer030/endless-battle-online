@@ -92,6 +92,12 @@ export const facilitySign = (key: FacilitySignKey, stageHeight: number): Facilit
   }
 }
 
+// 從名牌展開的設施：圓形展開的圓心＝名牌中心（舞台座標）
+export const facilitySignCenter = (key: FacilitySignKey, stageHeight: number) => {
+  const sign = facilitySign(key, stageHeight)
+  return { x: sign.centerX, y: sign.centerY }
+}
+
 // 水平距離（舞台 px）至少 40 且大於垂直距離才算滑動；往左滑到下一段，兩端不動
 const SwipeThreshold = 40
 

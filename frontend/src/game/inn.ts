@@ -1,6 +1,7 @@
 import { buffLabel, remainingMinutes, remainingText, type BuffKind } from "./buffs"
 import { formatNumber } from "./format"
 import type { CharacterVo } from "./character"
+import { facilitySignCenter } from "./town"
 
 // 旅館的資料（來自 /api/inn），由 api/lodgingData.ts 轉換
 // seconds 是住宿時長，price 已依角色等級算好
@@ -164,11 +165,8 @@ export const restFeeText = (fee: number) => (fee === 0 ? "免費" : `${formatNum
 
 const PanoramaHeight = 844
 
-// 旅館從城鎮市集的旅館名牌展開：圓心是名牌中心（舞台座標），隨全景倍率 k＝高／844
-export const innRevealOrigin = (stageHeight: number) => {
-  const scale = stageHeight / PanoramaHeight
-  return { x: 195 - 81 * scale, y: 300 * scale + 19 }
-}
+// 旅館從城鎮市集的旅館名牌展開：圓心是名牌中心（舞台座標）
+export const innRevealOrigin = (stageHeight: number) => facilitySignCenter("inn", stageHeight)
 
 // 木台上緣：844 高時 250，每矮 1 上移 0.4
 export const innCounterTop = (stageHeight: number) =>

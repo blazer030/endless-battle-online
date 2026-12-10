@@ -109,8 +109,8 @@ test.each([
 
 // 規格 inn-screen：reveal origin 表
 test.each([
-  [624, 135, 241],
-  [780, 120, 296],
+  [624, 93, 258],
+  [780, 68, 318],
 ])("innRevealOrigin_%i", (height, x, y) => {
   const origin = innRevealOrigin(height)
   expect(origin.x).toBeCloseTo(x, 0)
