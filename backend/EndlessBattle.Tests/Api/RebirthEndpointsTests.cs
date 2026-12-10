@@ -360,11 +360,17 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
         var settledMoney = body.GetProperty("offline").GetProperty("character").GetProperty("money").GetInt64();
         Assert.True(settledMoney > moneyBefore);
         Assert.Equal(settledMoney, body.GetProperty("character").GetProperty("money").GetInt64());
-        if (body.GetProperty("offline").GetProperty("summary").GetProperty("drops").GetInt32() > 0)
-        {
-            var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
-            Assert.NotEmpty(inventory.GetProperty("bag").EnumerateArray());
-        }
+        // 固定亂數種子下這 2 小時一定有掉落；報告列的每樣道具都照數量進了背包
+        var obtained = body.GetProperty("offline").GetProperty("offline").GetProperty("items").EnumerateArray()
+            .Select(item => (item.GetProperty("itemId").GetString()!, item.GetProperty("quantity").GetInt32()))
+            .ToList();
+        Assert.NotEmpty(obtained);
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+        var bag = inventory.GetProperty("bag").EnumerateArray()
+            .SelectMany(category => category.GetProperty("items").EnumerateArray())
+            .GroupBy(item => item.GetProperty("itemId").GetString()!)
+            .ToDictionary(group => group.Key, group => group.Sum(item => item.GetProperty("quantity").GetInt32()));
+        Assert.All(obtained, item => Assert.Equal(item.Item2, bag.GetValueOrDefault(item.Item1)));
     }
 
     // 規格「Response carries the settled time」：離開 2 小時 → offline 報告 7200 秒與那段的戰鬥
