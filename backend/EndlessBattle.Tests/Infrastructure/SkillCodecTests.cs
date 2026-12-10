@@ -12,18 +12,17 @@ public class SkillCodecTests
     public void SkillCodec_RoundTripsContentFiles(string directory) =>
         CodecRoundTrip.AssertByteIdentical(directory, new SkillCodec());
 
-    // 規格 battle-turn-flow「Skills have a role」：讀成紀錄的類型，寫回時逐字保留在 timing 之後
+    // 規格 battle-turn-flow「Skills have a role」：讀成紀錄的類型（測試內容的連擊是攻擊、爆氣是輔助），寫回時逐字保留在 timing 之後
     [Fact]
     public void SkillCodec_KeepsTheRole()
     {
         var codec = new SkillCodec();
         var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec);
-        files["skills.json"] = files["skills.json"].Replace(
-            "\"timing\": \"BeforeAttack\",", "\"timing\": \"BeforeAttack\", \"role\": \"Attack\",", StringComparison.Ordinal);
 
         var records = codec.Read(files);
 
-        Assert.All(records.Where(record => record.Timing == SkillTiming.BeforeAttack), record => Assert.Equal(SkillRole.Attack, record.Role));
+        Assert.Equal((SkillRole.Attack, SkillRole.Support), (records.Single(record => record.Id == "combo").Role, records.Single(record => record.Id == "burst").Role));
+        Assert.Contains("\"timing\": \"BeforeAttack\", \"role\": \"Attack\",", files["skills.json"], StringComparison.Ordinal);
         Assert.Equal(files["skills.json"], codec.Write(records, files)["skills.json"]);
     }
 

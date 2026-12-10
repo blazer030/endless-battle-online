@@ -128,7 +128,7 @@ public class SkillServiceTests
 
         var burst = Assert.Single(overview.Skills, skill => skill.Id == "burst");
         Assert.Equal(
-            (2, "機率 50%｜消耗 SP 8｜自己物理傷害 +2%，3 回合", "機率 60%｜消耗 SP 11｜自己物理傷害 +3%，3 回合"),
+            (2, "機率 50%｜消耗 SP 8｜自己物理傷害 +2%，3 回合｜冷卻 6 回合", "機率 60%｜消耗 SP 11｜自己物理傷害 +3%，3 回合｜冷卻 6 回合"),
             (burst.Level, burst.Summary, burst.Next!.Summary));
     }
 
@@ -296,11 +296,11 @@ public class SkillServiceTests
         Assert.Equal(0, burst.Level);
         Assert.Equal(5, burst.MaxLevel);
         Assert.Null(burst.Summary);
-        Assert.Equal(new NextLevelView(1, 500, "機率 40%｜消耗 SP 5｜自己物理傷害 +1%，3 回合", true, true), burst.Next);
+        Assert.Equal(new NextLevelView(1, 500, "機率 40%｜消耗 SP 5｜自己物理傷害 +1%，3 回合｜冷卻 6 回合", true, true), burst.Next);
         Assert.True(burst.TaughtByCurrentJob);
         var combo = overview.Skills[2];
         Assert.Equal(2, combo.Level);
-        Assert.Equal("機率 50%｜消耗 SP 8｜物理連擊 3 次，3 回合、自己物理傷害 -2%，3 回合", combo.Summary);
+        Assert.Equal("機率 50%｜消耗 SP 8｜物理連擊 3 次，1 回合、自己物理傷害 -2%，1 回合｜冷卻 4 回合", combo.Summary);
         Assert.False(combo.TaughtByCurrentJob);
         Assert.False(combo.Next!.EnoughMoney);
         Assert.False(combo.Next.CanLearn);
@@ -315,8 +315,8 @@ public class SkillServiceTests
         var overview = await service.GetAsync(AccountId, CancellationToken);
 
         var heal = Assert.Single(overview.Skills, skill => skill.Id == "heal");
-        Assert.Equal("HP 低於 50%｜消耗 SP 5｜回復 HP 智力×100%，1 回合｜冷卻 4 回合", heal.Summary);
-        Assert.EndsWith("｜冷卻 4 回合", heal.Next!.Summary);
+        Assert.Equal("HP 低於 50%｜消耗 SP 5｜回復 HP 智力×100%，1 回合｜冷卻 3 回合", heal.Summary);
+        Assert.EndsWith("｜冷卻 3 回合", heal.Next!.Summary);
         Assert.Equal(SkillTiming.BeforeAttack, heal.Timing);
         Assert.Null(Assert.Single(overview.Skills, skill => skill.Id == "iron-skin").Summary);
     }
@@ -519,9 +519,9 @@ public class SkillServiceTests
 
         var warrior = Assert.Single(overview.Jobs);
         var burst = warrior.Skills[0];
-        Assert.Equal(["機率 40%", "SP 2", "自己物理傷害 +1%，3 回合"], burst.Rows!.Select(row => row.Text));
+        Assert.Equal(["機率 40%", "SP 2", "自己物理傷害 +1%，3 回合", "6 回合"], burst.Rows!.Select(row => row.Text));
         Assert.Equal((2, 2000L), (burst.Next!.Level, burst.Next.Money));
-        Assert.Equal(["機率 50%", "SP 4", "自己物理傷害 +2%，3 回合"], burst.Next.Rows.Select(row => row.Text));
+        Assert.Equal(["機率 50%", "SP 4", "自己物理傷害 +2%，3 回合", "6 回合"], burst.Next.Rows.Select(row => row.Text));
         Assert.Null(warrior.Skills[1].Rows);
         Assert.Equal(new SkillPrerequisiteCheckView("skill-1", "爆氣", 3, false), warrior.Skills[1].Prerequisite);
     }

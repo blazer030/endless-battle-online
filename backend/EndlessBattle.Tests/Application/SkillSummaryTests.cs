@@ -93,6 +93,7 @@ public class SkillSummaryTests
                 new SkillDetailRow(SkillDetailKind.Trigger, "機率 40%"),
                 new SkillDetailRow(SkillDetailKind.Cost, "SP 2"),
                 new SkillDetailRow(SkillDetailKind.Effect, "自己物理傷害 +1%，3 回合"),
+                new SkillDetailRow(SkillDetailKind.Cooldown, "6 回合"),
             ],
             SkillSummary.RowsOf(RealLevel("skill-1", 1)));
     }

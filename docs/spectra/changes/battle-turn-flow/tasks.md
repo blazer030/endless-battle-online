@@ -30,7 +30,7 @@
 
 ## 7. 現有技能怎麼分類與填冷卻（暫定）
 
-- [ ] 7.1 照 design.md 的分類規則與冷卻表轉換 `backend/content/skills.json` 的 88 招與 `backend/EndlessBattle.Tests/TestContent/skills.json`：每招加 `role`、每一級填冷卻、攻擊技能作用在自己身上的效果持續回合大於 1 的改成 1。用一次性腳本做，腳本不進 repo。驗證：內容測試 `OfficialSkillTests` 新增 `Every_skill_follows_the_provisional_role_and_cooldown_rules`（逐招用同一套規則算出預期的類型與冷卻並比對），以及規格例子的四招（爆氣 `Support` 6、連擊 `Attack` 4、瘟疫的微笑 `Attack` 6、華爾滋 `Support` 0）。完成後在回報裡附上每招的類型與冷卻清單，以及被改成 1 回合的效果清單。[after: 4.4, 5.2] 需求：「Existing skills carry a provisional role and cooldown」。
+- [x] 7.1 照 design.md 的分類規則與冷卻表轉換 `backend/content/skills.json` 的 88 招與 `backend/EndlessBattle.Tests/TestContent/skills.json`：每招加 `role`、每一級填冷卻、攻擊技能作用在自己身上的效果持續回合大於 1 的改成 1。用一次性腳本做，腳本不進 repo。驗證：內容測試 `OfficialSkillTests` 新增 `Every_skill_follows_the_provisional_role_and_cooldown_rules`（逐招用同一套規則算出預期的類型與冷卻並比對），以及規格例子的四招（爆氣 `Support` 6、連擊 `Attack` 4、瘟疫的微笑 `Attack` 6、華爾滋 `Support` 0）。完成後在回報裡附上每招的類型與冷卻清單，以及被改成 1 回合的效果清單。[after: 4.4, 5.2] 需求：「Existing skills carry a provisional role and cooldown」。
 - [ ] 7.2 匯入腳本：查 `scripts/import-wog45.py` 與 `ImportScriptTests`、`WogImportTests` 是否會重寫或比對 `skills.json`。會的話讓腳本照同一套規則產出 `role` 與冷卻，使這兩個測試類別維持綠；不會的話在回報裡寫明查到的依據。[after: 7.1]
 - [ ] 7.3 怪物與武器技能：`monster-skills.json` 與帶技能的武器不用改檔；測試 `Monster_and_weapon_skills_take_the_role_of_the_skill_they_name`（發動率取代機率後類型不變、冷卻照技能）。[after: 7.1]
 
@@ -43,7 +43,7 @@
 
 ## 9. 平衡報告的基準
 
-- [ ] 9.1 平衡報告的測試（`BalanceReportServiceTests`、`BalanceTests`）在新流程下更新預期值並維持綠；回報裡寫出改了哪些預期值與原因。基準由主對話在實機驗證時重存，這一項不做。[after: 7.1]
+- [x] 9.1 平衡報告的測試（`BalanceReportServiceTests`、`BalanceTests`）在新流程下更新預期值並維持綠；回報裡寫出改了哪些預期值與原因。基準由主對話在實機驗證時重存，這一項不做。[after: 7.1]
 
 ## 10. 收尾
 

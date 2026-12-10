@@ -43,4 +43,72 @@ public class OfficialSkillTests
 
         Assert.Equal(expected, string.Join(",", effects));
     }
+
+    private static readonly string[] AttackKinds = ["MultiHit", "BonusDamage", "PercentDamage"];
+
+    // 作用在自己身上的效果（攻擊技能的這些效果最多持續 1 回合）
+    private static bool ActsOnCaster(JsonElement effect) => effect.GetProperty("kind").GetString() switch
+    {
+        "StatChange" => effect.GetProperty("target").GetString() == "Caster",
+        "BonusDamage" or "MultiHit" or "DamageReduction" or "AttackElement" or "DefenseElement" or "ElementAdvantage" => true,
+        _ => false,
+    };
+
+    // 規格 battle-turn-flow「Existing skills carry a provisional role and cooldown」：逐招照規則算出類型與冷卻，每一級的冷卻都相同；
+    // 攻擊技能作用在自己身上的效果持續 0 或 1 回合
+    [Fact]
+    public void Every_skill_follows_the_provisional_role_and_cooldown_rules()
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "skills.json")));
+
+        var offending = new List<string>();
+        foreach (var skill in document.RootElement.GetProperty("skills").EnumerateArray())
+        {
+            var id = skill.GetProperty("id").GetString()!;
+            var levels = skill.GetProperty("levels").EnumerateArray().ToList();
+            var effects = levels[0].GetProperty("effects").EnumerateArray().ToList();
+            var kinds = effects.Select(effect => effect.GetProperty("kind").GetString()!).ToList();
+            var timing = skill.GetProperty("timing").GetString();
+            var hasConditions = levels[0].GetProperty("conditions").GetArrayLength() > 0;
+            var attack = skill.GetProperty("slotType").GetString() == "Active" && timing == "BeforeAttack" && hasConditions && kinds.Any(AttackKinds.Contains);
+            var longest = effects.Max(effect => effect.GetProperty("rounds").GetInt32());
+            var cooldown = timing == "AfterHit" || !hasConditions ? 0
+                : attack ? (kinds.Contains("Stun") || kinds.Contains("PercentDamage") ? 6 : 4)
+                : longest <= 1 ? 3 : longest + 3;
+
+            var role = skill.TryGetProperty("role", out var value) ? value.GetString() : null;
+            if (role != (attack ? "Attack" : "Support"))
+            {
+                offending.Add($"{id} 類型 {role}");
+            }
+
+            if (levels.Any(level => level.GetProperty("cooldown").GetInt32() != cooldown))
+            {
+                offending.Add($"{id} 冷卻應為 {cooldown}");
+            }
+
+            if (attack && levels.SelectMany(level => level.GetProperty("effects").EnumerateArray()).Any(effect => ActsOnCaster(effect) && effect.GetProperty("rounds").GetInt32() > 1))
+            {
+                offending.Add($"{id} 自己身上的效果超過 1 回合");
+            }
+        }
+
+        Assert.Empty(offending);
+    }
+
+    // 規格「Released skills」的例子
+    [Theory]
+    [InlineData("skill-1", "Support", 6)]
+    [InlineData("skill-21", "Attack", 4)]
+    [InlineData("skill-404", "Attack", 6)]
+    [InlineData("skill-492", "Support", 0)]
+    public void Converted_skills_carry_the_listed_role_and_cooldown(string skillId, string role, int cooldown)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "content", "skills.json")));
+
+        var skill = document.RootElement.GetProperty("skills").EnumerateArray().Single(entry => entry.GetProperty("id").GetString() == skillId);
+
+        Assert.Equal(role, skill.TryGetProperty("role", out var value) ? value.GetString() : null);
+        Assert.All(skill.GetProperty("levels").EnumerateArray(), level => Assert.Equal(cooldown, level.GetProperty("cooldown").GetInt32()));
+    }
 }
