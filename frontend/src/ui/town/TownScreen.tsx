@@ -6,11 +6,13 @@ import type { MissionAttention } from "../../game/missionAttention"
 import { portraitKey } from "../../game/portrait"
 import {
   isSwipe,
+  facilitySign,
   figureScale,
   panoramaOffsets,
   panoramaScale,
   swipeTarget,
   type TownFacility,
+  type FacilitySignKey,
   type TownSegment,
 } from "../../game/town"
 import { SwipeClickGuardMilliseconds } from "../../motion/timings"
@@ -171,12 +173,16 @@ export const TownScreen = ({
     "--p2": `${offsets[2]}px`,
     transform: `translateX(-${offsets[segment]}px)`,
   } as CSSProperties
-  const pinned = (x: number, y: number, rotate = 0) =>
-    ({
-      left: `calc(${x}px * var(--k))`,
-      top: `calc(${y}px * var(--k))`,
+  // 名牌在全景裡的位置＝該段顯示時的舞台位置＋該段的平移
+  const signStyle = (key: FacilitySignKey, rotate = 0) => {
+    const sign = facilitySign(key, stage.height)
+    return {
+      left: sign.left + offsets[sign.segment],
+      top: sign.top,
+      width: sign.width,
       "--r": `${rotate}deg`,
-    }) as CSSProperties
+    } as CSSProperties
+  }
 
   return (
     <div
@@ -276,7 +282,7 @@ export const TownScreen = ({
           </Sign>
           <Sign
             className="town-sign town-fade"
-            style={pinned(794, 300, -2)}
+            style={signStyle("inn", -2)}
             label="旅館"
             onClick={() => open("inn", 1)}
           >
@@ -284,7 +290,7 @@ export const TownScreen = ({
           </Sign>
           <Sign
             className="town-sign town-fade"
-            style={pinned(961.5, 420)}
+            style={signStyle("shop")}
             label="商店街"
             onClick={() => open("shop", 1)}
           >
@@ -303,7 +309,7 @@ export const TownScreen = ({
           </Sign>
           <Sign
             className="town-sign town-fade"
-            style={pinned(1209, 452)}
+            style={signStyle("forge")}
             label="鐵舖"
             onClick={() => open("forge", 2)}
           >
@@ -311,14 +317,14 @@ export const TownScreen = ({
           </Sign>
           <Sign
             className="town-sign town-fade"
-            style={pinned(1373, 256, 2)}
+            style={signStyle("honour", 2)}
             onClick={() => open("honour", 2)}
           >
             勳章所
           </Sign>
           <Sign
             className="town-sign town-fade"
-            style={pinned(1399, 540)}
+            style={signStyle("missions")}
             label={missionDot ? "任務板，有委託要處理" : undefined}
             onClick={() => open("missions", 2)}
           >

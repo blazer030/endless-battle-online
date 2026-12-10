@@ -45,6 +45,53 @@ export const panoramaOffsets = (stageHeight: number): readonly [number, number, 
   return [gate, Math.round(market), Math.round(guild)]
 }
 
+// 設施名牌：圖釘（名牌上緣中點）釘在全景座標上，名牌本身不縮放、高 38
+export type FacilitySignKey = "inn" | "shop" | "forge" | "honour" | "missions"
+
+type FacilityPin = {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly segment: TownSegment
+}
+
+const FacilitySignHeight = 38
+
+const facilityPins: Readonly<Record<FacilitySignKey, FacilityPin>> = {
+  inn: { x: 612, y: 290, width: 104, segment: 1 },
+  shop: { x: 710, y: 375, width: 123, segment: 1 },
+  forge: { x: 850, y: 435, width: 138, segment: 1 },
+  honour: { x: 1052, y: 277, width: 86, segment: 2 },
+  missions: { x: 1033, y: 504, width: 86, segment: 2 },
+}
+
+export type FacilitySign = {
+  readonly segment: TownSegment
+  readonly width: number
+  // 該段顯示時名牌在舞台上的左上角（取整）
+  readonly left: number
+  readonly top: number
+  // 名牌中心（未取整），圓形展開從這裡開始
+  readonly centerX: number
+  readonly centerY: number
+}
+
+// 位置用未取整的平移算，與設計板的數值一致
+export const facilitySign = (key: FacilitySignKey, stageHeight: number): FacilitySign => {
+  const pin = facilityPins[key]
+  const scale = panoramaScale(stageHeight)
+  const pinX = pin.x * scale - exactOffsets(stageHeight)[pin.segment]
+  const pinY = pin.y * scale
+  return {
+    segment: pin.segment,
+    width: pin.width,
+    left: Math.round(pinX - pin.width / 2),
+    top: Math.round(pinY),
+    centerX: pinX,
+    centerY: pinY + FacilitySignHeight / 2,
+  }
+}
+
 // 水平距離（舞台 px）至少 40 且大於垂直距離才算滑動；往左滑到下一段，兩端不動
 const SwipeThreshold = 40
 

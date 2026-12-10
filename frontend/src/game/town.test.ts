@@ -5,6 +5,7 @@ import { timeOfDay } from "./timeOfDay"
 import {
   bonusRows,
   expiredSince,
+  facilitySign,
   isEndingSoon,
   panoramaOffsets,
   swipeTarget,
@@ -20,6 +21,23 @@ test.each([
   [780, [0, 563, 997]],
 ])("PanoramaOffsets_AtStageHeight%i", (stageHeight, expected) => {
   expect(panoramaOffsets(stageHeight)).toEqual(expected)
+})
+
+// 規格 Town panorama segments「Facility signs follow their pins」：sign positions
+test.each([
+  ["inn", 104, [41, 239], [16, 299]],
+  ["shop", 123, [113, 310], [108, 387]],
+  ["forge", 138, [221, 359], [245, 449]],
+  ["honour", 86, [106, 229], [46, 286]],
+  ["missions", 86, [90, 416], [26, 520]],
+] as const)("facility sign positions follow their pins: %s", (facility, width, at624, at780) => {
+  for (const [stageHeight, [left, top]] of [
+    [624, at624],
+    [780, at780],
+  ] as const) {
+    const sign = facilitySign(facility, stageHeight)
+    expect([sign.width, sign.left, sign.top]).toEqual([width, left, top])
+  }
 })
 
 // 規格 Change segment by sign or swipe：swipe outcomes
