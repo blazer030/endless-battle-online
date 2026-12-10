@@ -27,19 +27,15 @@
 
 ## 6. 神殿畫面
 
-- [ ] 6.1 [after: 5.2] 「Enter and leave the temple from the guild square」：公會前多一張「神殿／轉生」紙籤，按了進神殿並請求預覽；神殿左上「‹ 公會前」回到公會前；其他段落時紙籤不能按。紙籤位置先用快取板子 `.spectra/design-cache/rebirth/RebirthFit.dc.html` 第一格的示意座標（第 7 組換全景時再移）。先寫失敗測試 `TownScreen.test.tsx` 的 `opens the temple from the guild square` 與 `TempleScreen.test.tsx` 的 `back returns to the guild square`，再實作。
-- [ ] 6.2 [after: 6.1] 「Temple layout follows the stage height」「Oath heading and signature row」「Retain percent scale」「Ability rows show now and after rebirth」「Below level 100 the oath shows progress to level 100」：神殿畫面照 Design Source 表與快取板子排出未達與可轉生兩種狀態；素材（聖堂內景、祭司立繪、星紋誓約紙 `rb-paper-9`、朱印、羽毛筆）用 `tools/assets` 的 `design` 指令放進 `frontend/src/assets/`；用到的新顏色加進 `theme.css` 變數、新時長加進 `timings.ts`。先寫失敗測試 `TempleScreen.test.tsx`：`shows job, level and oath-taker`、`eligible character sees six ability rows`、`below level 100 sees progress and a disabled button`，再實作。版面與樣式不寫測試，用實機確認（見 8.2）。
+- [ ] 6.1 [after: 5.2] 「Enter and leave the temple from the guild square」：公會前多一張「神殿／轉生」紙籤，按了進神殿並請求預覽；神殿左上「‹ 公會前」回到公會前；其他段落時紙籤不能按。**要等 `town-new-panorama` 變更做完才能開始**（舊全景上沒有神殿）。名牌用城鎮現有的名牌元件，位置照那個變更的名牌表加一筆：圖釘 (1242, 417)、寬 104、屬於公會前（624 高時 left 254、top 344；780 高時 left 233、top 430）。先寫失敗測試 `town.test.ts` 的 `temple sign position`（上面兩組數字）、`TownScreen.test.tsx` 的 `opens the temple from the guild square` 與 `TempleScreen.test.tsx` 的 `back returns to the guild square`，再實作。
+- [ ] 6.2 [after: 6.1] 「Temple layout follows the stage height」「Oath heading and signature row」「Retain percent scale」「Ability rows show now and after rebirth」「Below level 100 the oath shows progress to level 100」：神殿畫面照 Design Source 表與快取板子排出未達與可轉生兩種狀態；素材（聖堂內景、祭司立繪、星紋誓約紙 `rb-paper-9`、朱印、羽毛筆）用 `tools/assets` 的 `design` 指令放進 `frontend/src/assets/`；用到的新顏色加進 `theme.css` 變數、新時長加進 `timings.ts`。先寫失敗測試 `TempleScreen.test.tsx`：`shows job, level and oath-taker`、`eligible character sees six ability rows`、`below level 100 sees progress and a disabled button`，再實作。版面與樣式不寫測試，用實機確認（見 7.2）。
 - [ ] 6.3 [after: 6.2] 「Kept items note opens from the info button」：按 info 出現「全部保留」紙條與三行，再按收起，進畫面時是收起的。先寫失敗測試 `TempleScreen.test.tsx` 的 `info button toggles the kept items note`，再實作。
 - [ ] 6.4 [after: 6.2, 5.3] 「Rebirth is confirmed before it is sent」：按轉生一定先出確認彈窗（正式紙 A、「轉生後回到 Lv 1，」「無法復原。」、有的話列出會失效的裝備、取消／轉生），開著時台詞泡泡藏起來；取消不送請求，確認只送一次。先寫失敗測試 `TempleScreen.test.tsx`：`asks before sending`、`lists equipment that turns inactive`、`cancel sends nothing`，再實作。
 - [ ] 6.5 [after: 6.4] 「Completion popup」與「Priestess lines」：成功後出證書紙的「轉生完成」彈窗（Lv 1、保留 %、六項 +量），按確定後誓約書變成 Lv 1 的未達樣子、祭司換成完成那句並留到離開；未達、可轉生各說各的台詞。先寫失敗測試 `TempleScreen.test.tsx`：`shows the completion popup from the response`、`after confirming shows level 1 and the completion line`、`line follows eligibility`，再實作。
 - [ ] 6.6 [after: 6.5] 「Temple load and send failures」：預覽讀取失敗出共用的頁內讀取失敗彈窗（關閉回公會前、再試一次重讀）；送出中按鈕顯示等待墨點、重複確認只送一次；送出失敗不跳彈窗、祭司說失敗那句（錯誤色）、數字不動。先寫失敗測試 `TempleScreen.test.tsx`：`load failure offers retry`、`failed rebirth keeps the numbers and speaks the failure line`、`second confirm while sending is ignored`，再實作。
 
-## 7. 城鎮換新全景（等設計數值，之前不能開始）
+## 7. 收尾
 
-- [ ] 7.1 [after: 6.1] 城鎮改用新的三段全景（四個時段）、各段停點與所有紙籤位置照 EBO-design 的數值表，神殿紙籤移到定稿位置，鐵舖的入口移到市集。**這一項要先用 `/spectra-ingest` 把數值表補進 design 的 Design Source 與 `town-screen` 的差異規格，並在這裡改寫成具體的測試與驗證後才能動工**；數值沒到之前不要猜。驗證（ingest 後細化）：`town.test.ts` 的停點例子表照新數值、`TownScreen.test.tsx` 各設施在正確的段落可以進入、780 與 624 實機截圖與板子對照。
-
-## 8. 收尾
-
-- [ ] 8.1 [after: 6.6] 規格的每個情境都有測試或有記錄的排除理由（排除的只有樣式類：「Oath paper shows no seams」與版面位置）。驗證：對照兩份規格的情境清單與測試名稱，列在回報裡。
-- [ ] 8.2 [after: 6.6] 實機確認並把結果寫在這份 tasks 的最後：本機用 Lv 100 以上與以下的測試角色，在舞台高 780 與 624 各走一次 未達→可轉生→info 紙條→確認（含會失效的裝備）→完成→Lv 1；逐格截圖與快取板子對照；「Oath paper shows no seams」用頁面放大 1.5、1.8、2.0 倍截整張誓約紙，內部沒有貫穿線、邊緣沒有重複色塊；送出失敗用攔截請求的方式看祭司台詞。
-- [ ] 8.3 [after: 8.1, 8.2] `./scripts/check.sh` exit code 0（背景跑時不接 `; echo`，以 exit code 判斷）。
+- [ ] 7.1 [after: 6.6] 規格的每個情境都有測試或有記錄的排除理由（排除的只有樣式類：「Oath paper shows no seams」與版面位置）。驗證：對照兩份規格的情境清單與測試名稱，列在回報裡。
+- [ ] 7.2 [after: 6.6] 實機確認並把結果寫在這份 tasks 的最後：本機用 Lv 100 以上與以下的測試角色，在舞台高 780 與 624 各走一次 未達→可轉生→info 紙條→確認（含會失效的裝備）→完成→Lv 1；逐格截圖與快取板子對照；「Oath paper shows no seams」用頁面放大 1.5、1.8、2.0 倍截整張誓約紙，內部沒有貫穿線、邊緣沒有重複色塊；送出失敗用攔截請求的方式看祭司台詞。
+- [ ] 7.3 [after: 7.1, 7.2] `./scripts/check.sh` exit code 0（背景跑時不接 `; echo`，以 exit code 判斷）。

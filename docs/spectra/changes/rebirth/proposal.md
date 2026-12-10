@@ -13,7 +13,7 @@
 - 角色多記「這一輪升級得到的成長」（四項能力、HP 上限、SP 上限各一個數字）：每次升級累加，轉生時歸零。現有角色用一次性的換算填入。
 - 新增兩支遊戲 API：`GET /api/rebirth`（轉生預覽：能不能轉、保留比例、六項的現在值／本輪成長／保留量／轉生後）與 `POST /api/rebirth`（執行轉生，回更新後的角色與這次的保留結果）。等級不夠時回 `LEVEL_TOO_LOW`。
 - 新增**神殿畫面**：城鎮「公會前」多一張「神殿」紙籤，進去是祭司瑟蕾娜與一張轉生誓約書——保留比例的刻度條、六項能力「現在 → 轉生後」、右下角蓋章式的「轉生」按鈕；未達 Lv 100 時顯示離 Lv 100 的進度、按鈕停用。按下後先出確認彈窗（列出轉生後會失效的裝備），完成後出「轉生完成」彈窗。
-- 城鎮全景換成新的三段版（神殿畫進「公會前」、鐵舖移到「市集」右端），四個時段都換；各段停點與所有紙籤的位置跟著改。**這一項的數值等 EBO-design 量完才補進規格（之後 ingest）**，在那之前相關任務不能開始。
+- 城鎮全景換成新三段版（神殿畫進公會前、鐵舖移到市集）由另一個變更 `town-new-panorama` 做；這個變更的神殿入口（任務 6.1）要等它完成。
 - 沒有推翻裁定彙整（`docs/superpowers/specs/2026-10-22-wog-remake-rulings.md`）裡的條目；該文件沒有轉生的裁定。
 
 ## Capabilities
@@ -25,7 +25,7 @@
 
 ### Modified Capabilities
 
-（目前沒有。城鎮換新全景會改到 town-screen 的全景段落與停點需求，等 EBO-design 的數值表到了，用 ingest 把它加進這一節並補上差異規格；在那之前任務 7.1 不能開始。）
+（無。城鎮全景與各設施入口的規格改動在另一個變更，名稱見 What Changes。）
 
 ## Impact
 
@@ -35,5 +35,5 @@
 - Api：新的 `backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs`、`backend/EndlessBattle.Api/Endpoints/Contracts.cs`、`backend/openapi/EndlessBattle.Api.json`。
 - db：`backend/db/ddl` 新增一支 migration（`characters` 加七個欄位）、`backend/db/dml` 新增一支（現有角色的換算）。只用 `ALTER TABLE … ADD COLUMN` 與 `UPDATE`，不用 DROP 類語句。
 - Tests：`backend/EndlessBattle.Tests` 的 Domain、Application、Api 測試。
-- frontend：`frontend/src/api/`（`schema.ts` 重新產生、新的轉換檔）、`frontend/src/game/`（轉生模型、城鎮段落與紙籤）、`frontend/src/ui/`（新的神殿畫面、`town/`、`GameScreen.tsx`）、`frontend/src/assets/`（神殿內景、祭司立繪、誓約紙、朱印、羽毛筆、四時段新全景）、`frontend/src/motion/timings.ts`。
+- frontend：`frontend/src/api/`（`schema.ts` 重新產生、新的轉換檔）、`frontend/src/game/`（轉生模型、城鎮段落與紙籤）、`frontend/src/ui/`（新的神殿畫面、`town/`、`GameScreen.tsx`）、`frontend/src/assets/`（神殿內景、祭司立繪、誓約紙、朱印、羽毛筆）、`frontend/src/motion/timings.ts`。
 - content、admin、`tools/`：不動（保留比例與門檻先寫在 Domain 常數，不開放後台編輯）。
