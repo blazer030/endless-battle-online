@@ -6,6 +6,9 @@ import { useStage } from "../stage/stageContext"
 import "../feedback/FailurePopup.css"
 import "../feedback/InactiveConfirmPopup.css"
 
+// 舞台高扣掉清單以外的部分（紙框、紅印、兩行字、小標、按鈕）＝清單最高；超過才在框內捲
+const PopupRestHeight = 290
+
 type Props = {
   items: readonly WornEquipment[]
   onCancel: () => void
@@ -41,7 +44,7 @@ export const RebirthConfirmPopup = ({ items, onCancel, onConfirm }: Props) => {
       {items.length > 0 && (
         <>
           <h4 className="rebirth-confirm__inactive">以下裝備會失效</h4>
-          <ul className="inactive-confirm__list" style={{ maxHeight: height - 290 }}>
+          <ul className="inactive-confirm__list" style={{ maxHeight: height - PopupRestHeight }}>
             {items.map((worn) => {
               const row = inactiveConfirmRow(worn)
               return (
