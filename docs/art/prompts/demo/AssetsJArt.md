@@ -252,9 +252,9 @@ Background: fully transparent (PNG with alpha channel). Nothing behind the figur
 
 ## 巴爾克（Lv2 鍛冶屋）（現用）
 
-- 素材：`/_blob/4a347add7986b96832d1a4189e229a02`
+- 素材：`/_blob/6009b39e6ca98798ea5ac15cb8e10455`
 - 產圖：Gemini 網頁版（使用者產），比例 2:3
-- 對應方式：使用者 2026-11-08 提供
+- 對應方式：使用者 2026-12-10 用 work/npc-regen/npc-prompts.md 的提示詞產（NPC 立繪重產：直接透明背景、全身、身高比例）
 - 參考圖：戰士立繪
 
 ```text
@@ -262,9 +262,11 @@ Using the attached warrior illustration as the exact ART STYLE reference only (n
 
 Outfit and props: a scorched leather smith apron, rolled sleeves, heavy gloves, a forging hammer resting on his shoulder.
 
-Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, centered with a small margin around the figure.
+Full body, head to feet fully visible, standing three-quarter view facing right, a welcoming shopkeeper pose, horizontally centered.
 
-Background: a perfectly flat, solid magenta #FF00FF filling the whole image, one single color with no gradient, no vignette, no noise, no speckles, no checkerboard, no shadow, no ground. No text. Portrait aspect ratio 2:3.
+Scale (important — all characters of this set share one scale): the image height represents 210 cm of real height. This character is 135 cm tall. Place the soles of the feet on a line 4% above the bottom edge, and the top of the head (not counting a hat) at about 68% of the image height from the bottom, so the figure is about 64% of the image height and the top 32% of the image stays empty. Do NOT enlarge the figure to fill the frame; a short character must look small in the frame. The reference warrior is 175 cm on the same scale. FULL BODY is mandatory: the entire figure from the top of the head (including hair, hat or horns) down to the soles of both shoes must be inside the image. Do not crop at the knees, shins or ankles; both feet fully visible.
+
+Background: fully transparent (PNG with alpha channel). Nothing behind the figure: no backdrop color, no gradient, no shadow, no ground, no scenery. No text. Portrait aspect ratio 2:3.
 ```
 
 ## 希爾薇（Lv3 細工坊）（現用）
