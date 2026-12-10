@@ -23,15 +23,7 @@ const layouts: Record<number, KeeperLayout> = {
   2: { aspect: 0.6291, mouthY: 0.157, faceX: 0.52, bubbleY: -20 },
   3: { aspect: 0.4411, mouthY: 0.134, faceX: 0.574, bubbleY: -4 },
   4: { aspect: 0.5258, mouthY: 0.129, faceX: 0.62 },
-  5: {
-    aspect: 0.4673,
-    mouthY: 0.315,
-    faceX: 0.7,
-    bubbleX: -4,
-    bubbleY: -14,
-    keeperX: -5,
-    keeperY: -10,
-  },
+  5: { aspect: 0.4527, mouthY: 0.297, faceX: 0.6 },
   6: { aspect: 0.556, mouthY: 0.13, faceX: 0.54, bubbleX: 9, bubbleY: 11, keeperX: -8, keeperY: 2 },
   7: { aspect: 0.5974, mouthY: 0.124, faceX: 0.65 },
 }
