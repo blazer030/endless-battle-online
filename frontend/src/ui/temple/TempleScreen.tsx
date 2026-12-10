@@ -2,22 +2,27 @@ import { Fragment, useEffect, useState, type CSSProperties } from "react"
 import type { ApiClient } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
+import type { WornEquipment } from "../../game/equipmentActivity"
 import { innCounterTop } from "../../game/inn"
 import {
   abilityRowTexts,
   keptItemLines,
   levelProgress,
+  priestessLine,
+  rebirthInactiveEquipment,
   retainScale,
   type RebirthPreviewVo,
 } from "../../game/rebirth"
+import type { InventoryVo } from "../../game/inventory"
 import { BackButton } from "../companions/BackButton"
 import { useStage } from "../stage/stageContext"
+import { RebirthConfirmPopup } from "./RebirthConfirmPopup"
 import priest from "../../assets/temple/priest.webp"
 import quill from "../../assets/temple/quill.webp"
 import "../inn/InnScreen.css"
 import "./TempleScreen.css"
 
-export type TempleApi = Pick<ApiClient, "getRebirth" | "rebirth">
+export type TempleApi = Pick<ApiClient, "getRebirth" | "getInventory" | "rebirth">
 
 type Props = {
   api: TempleApi
@@ -32,32 +37,54 @@ type Props = {
 // 神殿（設計板 RebirthFit）：祭司瑟蕾娜與轉生誓約
 export const TempleScreen = ({ api, character, onBack }: Props) => {
   const stage = useStage()
-  const [preview, setPreview] = useState<RebirthPreviewVo | null>(null)
+  // 預覽與背包一起讀：確認彈窗要用背包算會失效的裝備，按下去就能馬上問
+  const [loaded, setLoaded] = useState<{
+    preview: RebirthPreviewVo
+    inventory: InventoryVo
+  } | null>(null)
+  const [asking, setAsking] = useState<readonly WornEquipment[] | null>(null)
 
   useEffect(() => {
     let isCurrent = true
-    void api.getRebirth().then((loaded) => {
-      if (isCurrent) setPreview(loaded)
+    void Promise.all([api.getRebirth(), api.getInventory()]).then(([preview, inventory]) => {
+      if (isCurrent) setLoaded({ preview, inventory })
     })
     return () => {
       isCurrent = false
     }
   }, [api])
 
+  const ask = () => {
+    if (loaded === null) return
+    setAsking(rebirthInactiveEquipment(character, loaded.inventory, loaded.preview))
+  }
+
   return (
     <div className="temple" style={{ "--pt": `${innCounterTop(stage.height)}px` } as CSSProperties}>
       <div className="temple__interior" aria-hidden="true" />
       <img className="temple__priest" src={priest} alt="祭司 瑟蕾娜" />
       <BackButton label="公會前" onClick={onBack} />
-      {preview !== null && <Oath preview={preview} character={character} />}
+      {loaded !== null && asking === null && (
+        <p className="temple__bubble" role="status" aria-label="祭司">
+          <span>{priestessLine(loaded.preview)}</span>
+        </p>
+      )}
+      {loaded !== null && <Oath preview={loaded.preview} character={character} onRebirth={ask} />}
+      {asking !== null && (
+        <RebirthConfirmPopup
+          items={asking}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => setAsking(null)}
+        />
+      )}
     </div>
   )
 }
 
-type OathProps = { preview: RebirthPreviewVo; character: CharacterVo }
+type OathProps = { preview: RebirthPreviewVo; character: CharacterVo; onRebirth: () => void }
 
 // 誓約書：標題固定；中段捲動（保留比例、能力六列或未達進度）；下緣立誓列固定
-const Oath = ({ preview, character }: OathProps) => {
+const Oath = ({ preview, character, onRebirth }: OathProps) => {
   const scale = retainScale(preview)
   const [keptOpen, setKeptOpen] = useState(false)
   return (
@@ -137,7 +164,12 @@ const Oath = ({ preview, character }: OathProps) => {
             <img src={quill} alt="" />
           </b>
         </span>
-        <button type="button" className="temple-stamp" disabled={!preview.available}>
+        <button
+          type="button"
+          className="temple-stamp"
+          disabled={!preview.available}
+          onClick={onRebirth}
+        >
           <span>轉生</span>
         </button>
       </footer>

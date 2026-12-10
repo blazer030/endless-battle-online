@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { expect, test, vi } from "vitest"
 import { RebirthPreviewVo } from "../../game/rebirth"
-import { makeCharacter } from "../../test/fixtures"
+import { makeCharacter, makeInventory, makeItem } from "../../test/fixtures"
 import { TempleScreen, type TempleApi } from "./TempleScreen"
 
 const belowPreview = RebirthPreviewVo.create({
@@ -42,9 +42,30 @@ const eligiblePreview = RebirthPreviewVo.create({
   ],
 })
 
+// 規格「Confirmation lists equipment that turns inactive」：力量需求 127 的劍與 131 的頭盔，轉生後力量 73
+const sword = makeItem({
+  inventoryId: 1,
+  name: "大劍",
+  category: "Weapon",
+  requires: { strength: 127, intelligence: 0, agility: 0, spirit: 0 },
+})
+const helmet = makeItem({
+  inventoryId: 2,
+  name: "鐵盔",
+  category: "Head",
+  requires: { strength: 131, intelligence: 0, agility: 0, spirit: 0 },
+})
+const wearingSwordAndHelmet = makeInventory([], {
+  equipment: [
+    { slot: "Head", item: helmet, quantity: 1, active: true },
+    { slot: "Weapon", item: sword, quantity: 1, active: true },
+  ],
+})
+
 const renderTemple = (api: Partial<TempleApi> = {}) => {
   const fullApi: TempleApi = {
     getRebirth: vi.fn().mockResolvedValue(belowPreview),
+    getInventory: vi.fn().mockResolvedValue(makeInventory()),
     rebirth: vi.fn(),
     ...api,
   }
@@ -52,7 +73,11 @@ const renderTemple = (api: Partial<TempleApi> = {}) => {
   render(
     <TempleScreen
       api={fullApi}
-      character={makeCharacter({ name: "收尾者", jobName: "戰士" })}
+      character={makeCharacter({
+        name: "收尾者",
+        jobName: "戰士",
+        baseStats: { strength: 498, intelligence: 112, agility: 205, spirit: 214 },
+      })}
       onCharacterChange={vi.fn()}
       onAdventureSettled={vi.fn()}
       onBack={onBack}
@@ -130,4 +155,50 @@ test("info button toggles the kept items note", async () => {
 
   fireEvent.click(info)
   expect(screen.queryByRole("note")).toBeNull()
+})
+
+// 規格「Confirmation without inactive equipment」：一定先問、不送；開著時台詞泡泡藏起來
+test("asks before sending", async () => {
+  const { api } = renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
+
+  fireEvent.click(await screen.findByRole("button", { name: "轉生" }))
+
+  const popup = screen.getByRole("dialog", { name: "轉生確認" })
+  expect(popup).toHaveTextContent("轉生後回到 Lv 1，無法復原。")
+  expect(within(popup).queryByText("以下裝備會失效")).toBeNull()
+  expect(within(popup).getByRole("button", { name: "取消" })).toBeInTheDocument()
+  expect(within(popup).getByRole("button", { name: "轉生" })).toBeInTheDocument()
+  expect(screen.queryByRole("status", { name: "祭司" })).toBeNull()
+  expect(api.rebirth).not.toHaveBeenCalled()
+})
+
+// 規格「Confirmation lists equipment that turns inactive」：照人偶順序，武器在頭部前面
+test("lists equipment that turns inactive", async () => {
+  renderTemple({
+    getRebirth: vi.fn().mockResolvedValue(eligiblePreview),
+    getInventory: vi.fn().mockResolvedValue(wearingSwordAndHelmet),
+  })
+
+  fireEvent.click(await screen.findByRole("button", { name: "轉生" }))
+
+  const popup = screen.getByRole("dialog", { name: "轉生確認" })
+  expect(within(popup).getByText("以下裝備會失效")).toBeInTheDocument()
+  expect(
+    within(popup)
+      .getAllByRole("listitem")
+      .map((row) => row.textContent),
+  ).toEqual(["大劍武器", "鐵盔頭部"])
+})
+
+// 規格「Cancel sends nothing」
+test("cancel sends nothing", async () => {
+  const { api } = renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
+
+  fireEvent.click(await screen.findByRole("button", { name: "轉生" }))
+  fireEvent.click(screen.getByRole("button", { name: "取消" }))
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(api.rebirth).not.toHaveBeenCalled()
+  expect(screen.getAllByRole("listitem", { name: /→/ })).toHaveLength(6)
+  expect(screen.getByRole("status", { name: "祭司" })).toBeInTheDocument()
 })

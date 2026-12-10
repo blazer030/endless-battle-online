@@ -50,8 +50,9 @@ const createApi = () =>
     getBuffs: vi.fn().mockResolvedValue([]),
     getInn: vi.fn().mockResolvedValue(InnVo.create({ rooms: [loft], lodging: null, restFee: 0 })),
     bookInn: vi.fn(),
-    // 神殿的預覽一直沒回來：只看進出
+    // 神殿的預覽與背包一直沒回來：只看進出
     getRebirth: vi.fn(() => new Promise<never>(() => undefined)),
+    getInventory: vi.fn(() => new Promise<never>(() => undefined)),
     rebirth: vi.fn(),
     updateSettings: vi.fn(),
     getMyCharacter: vi.fn(),

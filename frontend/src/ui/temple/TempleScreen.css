@@ -515,3 +515,26 @@
   cursor: default;
   filter: grayscale(0.85) opacity(0.45);
 }
+
+/* 轉生確認：兩行置中的紅字、「以下裝備會失效」小標 */
+.rebirth-confirm__question {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--feedback-failure-text);
+}
+
+.rebirth-confirm__inactive {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--adventure-offline-soft);
+}
+
+.rebirth-confirm .inactive-confirm__list {
+  margin-top: 0;
+}

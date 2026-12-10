@@ -102,6 +102,12 @@ const abilityNames: Record<RebirthAbility, string> = {
   maxManaPoints: "SP",
 }
 
+// 祭司瑟蕾娜的台詞：未達與可轉生各一句
+export const priestessLine = (preview: RebirthPreviewVo) =>
+  preview.available
+    ? "歡迎回來，旅人。要把這段旅程交給星光嗎？"
+    : "星光還沒為你停下腳步。走到 Lv 100，再來找我吧。"
+
 // 「保留」旁 info 鈕打開的紙條：轉生不會動到的東西
 export const keptItemLines = [
   "職業・熟練度・奧義",
