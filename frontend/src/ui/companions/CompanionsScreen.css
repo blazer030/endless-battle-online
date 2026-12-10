@@ -92,9 +92,9 @@
 }
 
 .companions-door--hall .companions-door__keeper {
-  right: -14px;
-  top: 50px;
-  height: 450px;
+  right: -18px;
+  top: 36px;
+  height: 724px;
   transform: scaleX(-1);
 }
 
@@ -288,8 +288,8 @@
 
 .keeper-say__face--barton {
   background-image: url("../../assets/companions/barton.webp");
-  background-size: 96.8px 185.4px;
-  background-position: -26.2px -9px;
+  background-size: 108.8px 298.3px;
+  background-position: -27.7px -14.8px;
 }
 
 /* 勳章所與任務板的接待員莉瑟 */
