@@ -25,7 +25,7 @@ const layouts: Record<number, KeeperLayout> = {
   4: { aspect: 0.5258, mouthY: 0.129, faceX: 0.62 },
   5: { aspect: 0.4529, mouthY: 0.275, faceX: 0.69 },
   6: { aspect: 0.3796, mouthY: 0.14, faceX: 0.66 },
-  7: { aspect: 0.6288, mouthY: 0.157, faceX: 0.62 },
+  7: { aspect: 0.6289, mouthY: 0.152, faceX: 0.633, keeperX: 5 },
 }
 
 const layoutOf = (level: number) => layouts[level] ?? layouts[1]
