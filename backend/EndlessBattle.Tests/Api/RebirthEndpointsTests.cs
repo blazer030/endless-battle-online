@@ -1,8 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EndlessBattle.Application.Characters;
+using EndlessBattle.Application.Skills;
+using EndlessBattle.Domain.Skills;
+using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EndlessBattle.Tests.Api;
 
@@ -103,5 +108,170 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
         var client = factory.CreateClient();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/rebirth", CancellationToken)).StatusCode);
+    }
+
+    private static Task<HttpResponseMessage> RebirthAsync(HttpClient client) => client.PostAsync("/api/rebirth", null, CancellationToken);
+
+    // 規格「The rebirth is stored」：重新讀存檔是 Lv 1、新的能力、本輪成長歸零、次數 +1
+    [Fact]
+    public async Task Rebirth_StoresLevelOneCharacter()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevel180WarriorAsync(characterId);
+
+        (await RebirthAsync(client)).EnsureSuccessStatusCode();
+
+        await using var context = database.CreateDbContext();
+        var stored = await context.Characters.SingleAsync(character => character.Id == characterId, CancellationToken);
+        Assert.Equal((1, 0L), (stored.Level, stored.Exp));
+        Assert.Equal((73, 27, 35, 44, 1138, 695), (stored.BaseStr, stored.BaseSmart, stored.BaseAgi, stored.BaseSpirit, stored.MaxHp, stored.MaxSp));
+        Assert.Equal(
+            (0, 0, 0, 0, 0, 0, 1),
+            (stored.GrowthStrength, stored.GrowthIntelligence, stored.GrowthAgility, stored.GrowthSpirit, stored.GrowthMaxHp, stored.GrowthMaxSp, stored.RebirthCount));
+    }
+
+    // 規格「Successful rebirth response」
+    [Fact]
+    public async Task Rebirth_ResponseListsRetainedAmounts()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevel180WarriorAsync(characterId);
+
+        var response = await (await RebirthAsync(client)).Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+
+        Assert.Equal((1, 5), (response.GetProperty("character").GetProperty("level").GetInt32(), response.GetProperty("retainPercent").GetInt32()));
+        Assert.Equal(
+            [("strength", 23), ("intelligence", 5), ("agility", 9), ("spirit", 9), ("maxHealthPoints", 448), ("maxManaPoints", 27)],
+            response.GetProperty("retained").EnumerateArray().Select(entry => (entry.GetProperty("ability").GetString(), entry.GetProperty("amount").GetInt32())));
+    }
+
+    // 規格「Rejected below level 100」：409 LEVEL_TOO_LOW，等級、能力與次數都沒變
+    [Fact]
+    public async Task Rebirth_BelowLevel100_Conflict()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevel180WarriorAsync(characterId, level: 99);
+
+        var response = await RebirthAsync(client);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(["LEVEL_TOO_LOW"], await response.ReadReasonsAsync());
+        await using var context = database.CreateDbContext();
+        var stored = await context.Characters.SingleAsync(character => character.Id == characterId, CancellationToken);
+        Assert.Equal((99, 498, 448, 0), (stored.Level, stored.BaseStr, stored.GrowthStrength, stored.RebirthCount));
+    }
+
+    // 規格「Preview matches the result」：預覽的每個 after 等於轉生後角色的對應值
+    [Fact]
+    public async Task Rebirth_PreviewMatchesResult()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevel180WarriorAsync(characterId);
+        var preview = await client.GetFromJsonAsync<JsonElement>("/api/rebirth", CancellationToken);
+
+        var character = (await (await RebirthAsync(client)).Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("character");
+
+        var bare = character.GetProperty("baseStats");
+        Assert.Equal(
+            preview.GetProperty("abilities").EnumerateArray().Select(ability => ability.GetProperty("after").GetInt32()),
+            [
+                bare.GetProperty("strength").GetInt32(),
+                bare.GetProperty("intelligence").GetInt32(),
+                bare.GetProperty("agility").GetInt32(),
+                bare.GetProperty("spirit").GetInt32(),
+                character.GetProperty("baseMaxHealthPoints").GetInt32(),
+                character.GetProperty("baseMaxManaPoints").GetInt32(),
+            ]);
+    }
+
+    private async Task<long> GiveAsync(long characterId, string itemId, int quantity = 1)
+    {
+        await using var context = database.CreateDbContext();
+        return await new InventoryRepository(context, TestGameContent.Instance).AddAsync(characterId, TestItems.Entry(0, itemId, quantity), CancellationToken);
+    }
+
+    // 規格「Job, proficiency and skills stay」「Money, items and place stay」：熟練度、技能與欄位、背包、金錢、地點都不變
+    [Fact]
+    public async Task Rebirth_KeepsProficiencySkillsAndBag()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevel180WarriorAsync(characterId);
+        await GiveAsync(characterId, "test-str-potion", 7);
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().AddAsync(characterId, "warrior", 5_000, CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<ISkillBookRepository>().UpsertAsync(characterId, new LearnedSkill("burst", 5), CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<ISkillLoadoutRepository>().ReplaceAsync(characterId, [new SkillSlot(1, "burst")], CancellationToken);
+        }
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Money, 50_000).SetProperty(character => character.CurrentPlaceId, 2), CancellationToken);
+        }
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+
+        var character = (await (await RebirthAsync(client)).Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("character");
+
+        Assert.Equal(("warrior", 50_000L, 2), (character.GetProperty("jobId").GetString(), character.GetProperty("money").GetInt64(), character.GetProperty("placeId").GetInt32()));
+        var after = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+        Assert.Equal(before.GetProperty("bag").GetRawText(), after.GetProperty("bag").GetRawText());
+        using var checkScope = factory.Services.CreateScope();
+        var proficiency = await checkScope.ServiceProvider.GetRequiredService<IJobProficiencyRepository>().ListAsync(characterId, CancellationToken);
+        Assert.Equal(5_000, Assert.Single(proficiency).Proficiency);
+        Assert.Equal([new LearnedSkill("burst", 5)], await checkScope.ServiceProvider.GetRequiredService<ISkillBookRepository>().ListAsync(characterId, CancellationToken));
+        Assert.Equal([new SkillSlot(1, "burst")], await checkScope.ServiceProvider.GetRequiredService<ISkillLoadoutRepository>().ListAsync(characterId, CancellationToken));
+    }
+
+    // 規格「Equipment stays on but turns inactive」：重劍要力量 60，轉生後力量 100 − 60 ＋ 3 ＝ 43，仍在身上但失效
+    [Fact]
+    public async Task Rebirth_EquipmentStaysOnButInactive()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevel180WarriorAsync(characterId);
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.BaseStr, 100).SetProperty(character => character.GrowthStrength, 60), CancellationToken);
+        }
+        var sword = await GiveAsync(characterId, "test-heavy-sword");
+        (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = sword }, CancellationToken)).EnsureSuccessStatusCode();
+
+        (await RebirthAsync(client)).EnsureSuccessStatusCode();
+
+        var inventory = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+        var worn = Assert.Single(inventory.GetProperty("equipment").EnumerateArray());
+        Assert.Equal(("Weapon", false), (worn.GetProperty("slot").GetString(), worn.GetProperty("active").GetBoolean()));
+    }
+
+    // 設計的測試策略「轉生後升一級，本輪成長只有那一級」：經驗差 1 就升級，推進 5 秒 → Lv 2，本輪成長＝現在的值 − 轉生後的值
+    [Fact]
+    public async Task Rebirth_ThenLevelUp_GrowthIsThatLevelOnly()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
+        await SetLevel180WarriorAsync(characterId);
+        (await RebirthAsync(client)).EnsureSuccessStatusCode();
+        await using (var context = database.CreateDbContext())
+        {
+            await context.Characters.Where(character => character.Id == characterId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(character => character.Exp, character => character.NextExp), CancellationToken);
+        }
+
+        factory.Clock.Advance(TimeSpan.FromSeconds(5));
+        (await client.PostAsync("/api/adventure/advance", null, CancellationToken)).EnsureSuccessStatusCode();
+
+        await using var check = database.CreateDbContext();
+        var stored = await check.Characters.SingleAsync(character => character.Id == characterId, CancellationToken);
+        Assert.Equal(2, stored.Level);
+        Assert.Equal(
+            (stored.BaseStr - 73, stored.BaseSmart - 27, stored.BaseAgi - 35, stored.BaseSpirit - 44, stored.MaxHp - 1138, stored.MaxSp - 695),
+            (stored.GrowthStrength, stored.GrowthIntelligence, stored.GrowthAgility, stored.GrowthSpirit, stored.GrowthMaxHp, stored.GrowthMaxSp));
+        Assert.True(stored.GrowthMaxHp > 0);
     }
 }

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using EndlessBattle.Api.Auth;
+using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Rebirth;
 using EndlessBattle.Domain.Progression;
 
@@ -13,6 +14,16 @@ public static class RebirthEndpoints
 
         rebirth.MapGet("/", async (ClaimsPrincipal user, RebirthService service, CancellationToken cancellationToken) =>
             TypedResults.Ok(ToResponse(await service.PreviewAsync(user.GetAccountId(), cancellationToken))));
+
+        rebirth.MapPost("/", async (ClaimsPrincipal user, RebirthService service, IGameContent content, CancellationToken cancellationToken) =>
+        {
+            var outcome = await service.RebirthAsync(user.GetAccountId(), cancellationToken);
+            var profile = outcome.Profile;
+            return TypedResults.Ok(new RebirthResponse(
+                CharacterEndpoints.ToResponse(profile.Character, profile.JobProficiency, profile.Equipment, content),
+                outcome.RetainPercent,
+                outcome.Abilities.Select(ability => new RebirthRetainedResponse(CodeOf(ability.Ability), ability.Retained)).ToList()));
+        });
 
         return app;
     }

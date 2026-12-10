@@ -2130,7 +2130,26 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RebirthResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3431,6 +3450,17 @@ export interface components {
             retainPercent: number;
             tiers: components["schemas"]["RebirthTierResponse"][];
             abilities: components["schemas"]["RebirthAbilityResponse"][];
+        };
+        RebirthResponse: {
+            character: components["schemas"]["CharacterResponse"];
+            /** Format: int32 */
+            retainPercent: number;
+            retained: components["schemas"]["RebirthRetainedResponse"][];
+        };
+        RebirthRetainedResponse: {
+            ability: string;
+            /** Format: int32 */
+            amount: number;
         };
         RebirthTierResponse: {
             /** Format: int32 */

@@ -907,3 +907,8 @@ public sealed record RebirthAbilityResponse(string Ability, int Current, int Gro
 
 public sealed record RebirthPreviewResponse(
     int Level, int RequiredLevel, bool Available, int RetainPercent, IReadOnlyList<RebirthTierResponse> Tiers, IReadOnlyList<RebirthAbilityResponse> Abilities);
+
+public sealed record RebirthRetainedResponse(string Ability, int Amount);
+
+// Retained：六項這次留下的量，順序同預覽
+public sealed record RebirthResponse(CharacterResponse Character, int RetainPercent, IReadOnlyList<RebirthRetainedResponse> Retained);

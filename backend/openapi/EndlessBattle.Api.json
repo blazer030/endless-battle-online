@@ -1455,6 +1455,23 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Rebirth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebirthResponse"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -6260,6 +6277,45 @@
             "items": {
               "$ref": "#/components/schemas/RebirthAbilityResponse"
             }
+          }
+        }
+      },
+      "RebirthResponse": {
+        "required": [
+          "character",
+          "retainPercent",
+          "retained"
+        ],
+        "type": "object",
+        "properties": {
+          "character": {
+            "$ref": "#/components/schemas/CharacterResponse"
+          },
+          "retainPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retained": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RebirthRetainedResponse"
+            }
+          }
+        }
+      },
+      "RebirthRetainedResponse": {
+        "required": [
+          "ability",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "ability": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
