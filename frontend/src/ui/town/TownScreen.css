@@ -175,7 +175,7 @@
 
 .town-turn--to-gate {
   left: calc(var(--p1) - 16px);
-  top: calc(446px * var(--k));
+  top: calc(470px * var(--kp));
   width: 140px;
   padding: 0 18px 0 24px;
   justify-content: flex-end;
@@ -183,14 +183,14 @@
 
 .town-turn--to-guild {
   left: calc(var(--p1) + 286px);
-  top: calc(560px * var(--k));
+  top: calc(560px * var(--kp));
   width: 118px;
   padding: 0 20px 0 16px;
 }
 
 .town-turn--to-market-back {
   left: calc(var(--p2) - 12px);
-  top: calc(700px * var(--k));
+  top: calc(620px * var(--kp));
   width: 106px;
   padding: 0 16px 0 24px;
   justify-content: flex-end;
