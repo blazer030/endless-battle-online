@@ -66,7 +66,7 @@ type Props = {
   api: ForgeScreenApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
-  // 左上「公會前」：回公會前
+  // 左上「市集」：回市集
   onBack: () => void
   // 帳簿的翻書動畫（測試換成不播動畫的版本）
   createLedgerBook?: LedgerBookFactory
@@ -272,7 +272,7 @@ export const ForgeScreen = ({
       <div className="forge__hero">
         <img className="forge__smith" src={smith} alt="鐵匠 洛岡" />
       </div>
-      <BackButton label="公會前" disabled={busy} onClick={onBack} />
+      <BackButton label="市集" disabled={busy} onClick={onBack} />
       {line !== null && load !== "failed" && (
         <p className="forge__bubble" data-testid="smith-line">
           {line.replaceAll("／", "\n")}

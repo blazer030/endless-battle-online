@@ -53,7 +53,7 @@ const revealed: Record<TownFacility, { origin: RevealOrigin; segment: TownSegmen
   companions: { origin: companionsRevealOrigin, segment: 0 },
   honour: { origin: honourRevealOrigin, segment: 2 },
   missions: { origin: missionsRevealOrigin, segment: 2 },
-  forge: { origin: forgeRevealOrigin, segment: 2 },
+  forge: { origin: forgeRevealOrigin, segment: 1 },
   adventure: { origin: adventureRevealOrigin, segment: 0 },
 }
 

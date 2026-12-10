@@ -15,10 +15,10 @@ import {
 
 describe("forgeRevealOrigin", () => {
   it.each([
-    [624, 166.0, 353.2],
-    [700, 138.7, 393.9],
-    [780, 115.5, 436.7],
-  ])("舞台高 %i 的圓心在公會前的鐵舖招牌", (stageHeight, x, y) => {
+    [624, 289.9, 378.0],
+    [700, 301.5, 421.8],
+    [780, 313.7, 467.8],
+  ])("舞台高 %i 的圓心在市集的鐵舖招牌", (stageHeight, x, y) => {
     const origin = forgeRevealOrigin(stageHeight)
 
     expect(origin.x).toBeCloseTo(x, 1)

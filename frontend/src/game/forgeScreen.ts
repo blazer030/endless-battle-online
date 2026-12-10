@@ -1,5 +1,6 @@
 import { forgeTargets } from "./forge"
 import { categoryLabel, type InventoryItem, type InventoryVo, type ItemCategory } from "./inventory"
+import { facilitySignCenter } from "./town"
 
 // 鐵舖頁的帳簿架、鐵匠台詞、版位與裝備格子（設計：ForgeFit）
 
@@ -35,13 +36,8 @@ export const smithLine = (ledgerIndex: number, moment: BookMoment): string | nul
   return ledgers[ledgerIndex].greeting
 }
 
-// 從公會前的鐵舖招牌展開；k＝舞台高／844
-const PanoramaHeight = 844
-export const forgeRevealOrigin = (stageHeight: number) => {
-  const scale = stageHeight / PanoramaHeight
-  const pan = Math.min(1295 * scale - 195, 1512 * scale - 390)
-  return { x: 1209 * scale - pan, y: 452 * scale + 19 }
-}
+// 從市集「鐵舖」名牌中心展開
+export const forgeRevealOrigin = (stageHeight: number) => facilitySignCenter("forge", stageHeight)
 
 // 624 高縮 0.76、780 高原尺寸；上緣 344 → 383
 const BaseStageHeight = 624

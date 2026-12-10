@@ -75,11 +75,11 @@ test("ForgeScreen_MoneyIsBlankWhileLoading", async () => {
   expect(screen.getByLabelText("持有金錢")).toHaveTextContent(/^$/)
 })
 
-// 「公會前」回城鎮
-test("ForgeScreen_BackReturnsToTheGuildSquare", async () => {
+// 「市集」回城鎮
+test("ForgeScreen_BackReturnsToTheMarket", async () => {
   const { onBack } = await renderForge()
 
-  fireEvent.click(screen.getByRole("button", { name: "公會前" }))
+  fireEvent.click(screen.getByRole("button", { name: "市集" }))
 
   expect(onBack).toHaveBeenCalledOnce()
 })
@@ -123,11 +123,11 @@ test("回城鎮 leaves the forge after a failed load", async () => {
   expect(onBack).toHaveBeenCalledOnce()
 })
 
-// 規格「Back button while a ledger is open」：帳簿沒闔上時「公會前」停用，闔上後才能回去
+// 規格「Back button while a ledger is open」：帳簿沒闔上時「市集」停用，闔上後才能回去
 test("ForgeScreen_BackDisabledWhileALedgerIsOpen", async () => {
   const ledgerBook = fakeLedgerBook()
   const { onBack } = await renderForge({ createLedgerBook: ledgerBook.create })
-  const back = () => screen.getByRole("button", { name: "公會前" })
+  const back = () => screen.getByRole("button", { name: "市集" })
 
   fireEvent.click(screen.getByRole("button", { name: "精鍊" }))
   await flush()

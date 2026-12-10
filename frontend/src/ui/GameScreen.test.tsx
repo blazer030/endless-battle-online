@@ -621,7 +621,7 @@ test("GameScreen_BackFromShopShowsTheMarketWithTheLatestCharacter", async () => 
   expect(screen.getByLabelText("金錢")).toHaveTextContent("777")
 })
 
-// 規格 forge-screen「Entering and leaving the forge screen」：公會前「鐵舖」展開鐵舖頁，不開舊外殼
+// 規格 forge-screen「Entering and leaving the forge screen」：市集「鐵舖」展開鐵舖頁，不開舊外殼
 const forgeApi = (money = 1000) =>
   ({
     ...createApi(),
@@ -657,18 +657,18 @@ test("GameScreen_ForgeOpensTheForgeScreen", async () => {
   expect(api.advance).not.toHaveBeenCalled()
 })
 
-// 「公會前」收回、停在公會前，帶回鐵舖頁讀到的角色
-test("GameScreen_BackFromForgeShowsTheGuildSquareWithTheLatestCharacter", async () => {
+// 規格 forge-screen「Back returns to the market with the latest money」：「市集」收回、停在市集，帶回鐵舖頁讀到的角色
+test("GameScreen_BackFromForgeShowsTheMarketWithTheLatestCharacter", async () => {
   renderGame(forgeApi(888))
   await openForge()
 
-  click("公會前")
+  click("市集")
   await act(async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
   expect(screen.queryByRole("group", { name: "帳簿" })).not.toBeInTheDocument()
-  expect(segmentOf()).toBe("2")
+  expect(segmentOf()).toBe("1")
   expect(screen.getByLabelText("金錢")).toHaveTextContent("888")
 })
 
