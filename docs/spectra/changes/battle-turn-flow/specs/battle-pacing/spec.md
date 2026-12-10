@@ -1,0 +1,55 @@
+## MODIFIED Requirements
+
+### Requirement: Actions in a fight happen one after another
+
+Within one fight the encounter event SHALL be at second 0 and the first round SHALL begin 1 second later. From then on every action SHALL take 0.5 seconds: an action's event time SHALL be the end of the previous action, across round boundaries as well, so a round with more actions lasts longer. A round event SHALL carry the time at which its round begins and SHALL take no time.
+
+Each of these SHALL be one action: a supply potion drunk at the start of a round; a successful escape; every skill event of the support phase or of the end of the round, for either side; the skill event of an attack skill, recorded just before the attack it is used for; every damage-over-time skill event, recorded at the start of a round; one attack, whether it lands one hit or several, and an attack lost to a stun; a pet guard, which stands for the monster hit it blocks; a pet attack.
+
+The hits of a multi-hit attack SHALL be spread evenly within its 0.5 seconds, the first at the start of the action.
+
+These SHALL take no time and SHALL carry the time of the action they follow: a skill event triggered by a hit, and the defeat event. A timeout event SHALL carry the time at which the last action ends.
+
+#### Scenario: Actions of two rounds
+
+- **WHEN** in each round the player casts one skill before attacking, the player strikes first, the monster strikes second and the pet attacks, and nobody falls in the first round
+- **THEN** the event times are as listed
+
+##### Example: event times
+
+| Event | Seconds |
+| --- | --- |
+| encounter | 0 |
+| round 1 | 1.0 |
+| player skill | 1.0 |
+| player attack | 1.5 |
+| monster attack | 2.0 |
+| pet attack | 2.5 |
+| round 2 | 3.0 |
+| player skill | 3.0 |
+| player attack | 3.5 |
+
+#### Scenario: The monster falls to the first hit
+
+- **WHEN** the player strikes first in round 1 and that hit defeats the monster
+- **THEN** the attack and the defeat are at second 1.0, the monster never attacks, and the fight lasts 1.5 seconds
+
+#### Scenario: A multi-hit attack
+
+- **WHEN** the player's attack has three hits and strikes first at second 1.0
+- **THEN** the three hits are spread evenly within that action, at 1.0, 1.167 and 1.333 (rounded to three decimals), and the monster's attack is at 1.5
+
+#### Scenario: A hit-triggered skill takes no time
+
+- **WHEN** the player's physical hit at second 1.5 triggers a skill
+- **THEN** that skill event is at 1.5 and the next action is at 2.0
+
+#### Scenario: An attack skill and its attack are two actions
+
+- **WHEN** the player strikes first at second 1.0 with an attack skill and no support skill was cast
+- **THEN** the skill event is at 1.0, the player's attack at 1.5 and the monster's attack at 2.0
+
+#### Scenario: Damage over time at the start of a round
+
+- **WHEN** round 2 begins at second 3.0 with one damage-over-time effect on the monster and the player then casts one support skill
+- **THEN** the damage-over-time event is at 3.0 and the support skill event at 3.5
