@@ -278,7 +278,7 @@ public class JobServiceTests
         var burst = warrior.Skills.Single(skill => skill.Id == "skill-1");
         Assert.Equal(("爆氣", 10, 6, 10), (burst.Name, burst.MaxLevel, burst.Level, burst.Levels.Count));
         Assert.Equal(Enumerable.Range(1, 10), burst.Levels.Select(level => level.Level));
-        Assert.Equal(SkillSummary.RowsOf(FormalContent.GetSkill("skill-1").LevelAt(6)), burst.Levels[5].Rows);
+        Assert.Equal(SkillSummary.RowsOf(FormalContent.GetSkill("skill-1").LevelAt(6), SkillRole.Support), burst.Levels[5].Rows);
         Assert.Null(burst.Prerequisite);
         Assert.Null(burst.Icon);
         var defense = warrior.Skills.Single(skill => skill.Id == "skill-61");

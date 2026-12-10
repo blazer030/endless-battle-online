@@ -12,7 +12,7 @@ public sealed record SkillDetailRow(SkillDetailKind Kind, string Text);
 public static class SkillSummary
 {
     // 角色頁技能卡的數值列：發動（沒條件寫常駐）、消耗（沒有就不列）、效果、冷卻（0 不列）；同一列多項用「、」接
-    public static IReadOnlyList<SkillDetailRow> RowsOf(SkillLevel level)
+    public static IReadOnlyList<SkillDetailRow> RowsOf(SkillLevel level, SkillRole role)
     {
         var rows = new List<SkillDetailRow>
         {

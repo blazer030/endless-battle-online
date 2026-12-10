@@ -69,7 +69,7 @@ public sealed class SkillService(
             .Select(mastered => content.GetSkill(mastered.SkillId))
             .Select(skill => new JobSkillView(
                 skill.Id, skill.Name, skill.Type, skill.Timing, skill.Description, skill.Icon, 1, skill.MaxLevel,
-                SkillSummary.RowsOf(skill.LevelAt(1)), null, null, Mastery: true));
+                SkillSummary.RowsOf(skill.LevelAt(1), skill.Role), null, null, Mastery: true));
 
     private JobSkillView ToJobSkillView(Character character, SkillDefinition skill, int level, SkillTeaching teaching)
     {
@@ -79,12 +79,12 @@ public sealed class SkillService(
         {
             var target = skill.LevelAt(check.TargetLevel);
             next = new JobSkillNextLevelView(
-                target.Level, target.Money, SkillSummary.RowsOf(target), check.Allowed, check.EnoughMoney);
+                target.Level, target.Money, SkillSummary.RowsOf(target, skill.Role), check.Allowed, check.EnoughMoney);
         }
 
         return new JobSkillView(
             skill.Id, skill.Name, skill.Type, skill.Timing, skill.Description, skill.Icon, level, skill.MaxLevel,
-            level == 0 ? null : SkillSummary.RowsOf(skill.LevelAt(Math.Min(level, skill.MaxLevel))),
+            level == 0 ? null : SkillSummary.RowsOf(skill.LevelAt(Math.Min(level, skill.MaxLevel)), skill.Role),
             PrerequisiteOf(skill, check),
             next);
     }

@@ -95,13 +95,13 @@ public class SkillSummaryTests
                 new SkillDetailRow(SkillDetailKind.Effect, "自己物理傷害 +1%，3 回合"),
                 new SkillDetailRow(SkillDetailKind.Cooldown, "6 回合"),
             ],
-            SkillSummary.RowsOf(RealLevel("skill-1", 1)));
+            SkillSummary.RowsOf(RealLevel("skill-1", 1), SkillRole.Support));
     }
 
     [Fact]
     public void Rows_PassiveWithoutConditionsOrCosts()
     {
-        var rows = SkillSummary.RowsOf(RealLevel("skill-492", 1));
+        var rows = SkillSummary.RowsOf(RealLevel("skill-492", 1), SkillRole.Support);
 
         Assert.Equal([SkillDetailKind.Trigger, SkillDetailKind.Effect], rows.Select(row => row.Kind));
         Assert.Equal("常駐", rows[0].Text);
@@ -112,7 +112,7 @@ public class SkillSummaryTests
     {
         var level = Level([new SkillCondition(SkillConditionKind.HitPointsBelow, 50)], [], [new RestoreEffect(SkillResource.HitPoints, null, null, Rounds: 0) { PercentOfMaximum = 30 }], cooldown: 4);
 
-        Assert.Equal(new SkillDetailRow(SkillDetailKind.Cooldown, "4 回合"), SkillSummary.RowsOf(level)[^1]);
+        Assert.Equal(new SkillDetailRow(SkillDetailKind.Cooldown, "4 回合"), SkillSummary.RowsOf(level, SkillRole.Support)[^1]);
     }
 
     // 條件、消耗多個時用「、」接；消耗不寫「消耗」前綴
@@ -131,7 +131,7 @@ public class SkillSummaryTests
             ],
             [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 3)]);
 
-        var rows = SkillSummary.RowsOf(level);
+        var rows = SkillSummary.RowsOf(level, SkillRole.Support);
 
         Assert.Equal("力量比對手高、機率 40%", rows[0].Text);
         Assert.Equal(new SkillDetailRow(SkillDetailKind.Cost, "SP 3、SP 最大值×10%、全部 SP、HP 5、HP 最大值×45%、金錢 100"), rows[1]);
