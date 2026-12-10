@@ -1,4 +1,6 @@
 using EndlessBattle.Domain;
+using EndlessBattle.Domain.Adventure;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
@@ -7,7 +9,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Progression;
 
-// 規格 rebirth「Rebirth resets level and experience and refills HP and SP」「Rebirth changes nothing else」
+// 規格 rebirth「Rebirth resets level and experience and refills HP and SP」「Rebirth changes nothing else」「Rebirth ends a rest in progress」
 public class RebirthTests
 {
     private static readonly Character Warrior = RebirthRulesTests.Level180Warrior with { JobId = TestJobs.Warrior.Id };
@@ -126,6 +128,85 @@ public class RebirthTests
                 RebirthCount = 1,
             },
             reborn);
+    }
+
+    private static readonly DateTimeOffset SettledAt = new(2026, 12, 10, 1, 2, 3, TimeSpan.Zero);
+
+    // 「A defeated character stops waiting」：戰敗住宿結算後還剩 12 秒 → 沒有存的等待、下一場從結算時刻開始、HP 補滿
+    [Fact]
+    public void Apply_EndsDefeatedRest()
+    {
+        var resting = Warrior with
+        {
+            HealthPoints = 1,
+            LastSettledAt = SettledAt.AddSeconds(12),
+            SavedWait = SavedWait.From(new RestEvent(0, 3780, ExperiencePenalty: true, WaitSeconds: 30, Defeated: true)),
+        };
+
+        var reborn = Apply(resting, settledAt: SettledAt).Character;
+
+        Assert.Equal((SavedWait.None, SettledAt, 1138), (reborn.SavedWait, reborn.LastSettledAt, reborn.HealthPoints));
+    }
+
+    // 「A rest while alive also ends」：打贏後住宿還剩 6 秒 → 沒有存的等待、下一場從結算時刻開始
+    [Fact]
+    public void Apply_EndsRestWhileAlive()
+    {
+        var resting = Warrior with
+        {
+            LastSettledAt = SettledAt.AddSeconds(6),
+            SavedWait = SavedWait.From(new RestEvent(0, 200, ExperiencePenalty: false, WaitSeconds: 10, Defeated: false)),
+        };
+
+        var reborn = Apply(resting, settledAt: SettledAt).Character;
+
+        Assert.Equal((SavedWait.None, SettledAt), (reborn.SavedWait, reborn.LastSettledAt));
+    }
+
+    // 「The rest fee is not refunded」：付了 3,780 的住宿還在等 → 轉生後金錢不變
+    [Fact]
+    public void Apply_DoesNotRefundRestFee()
+    {
+        var resting = Warrior with
+        {
+            Money = 10_000,
+            LastSettledAt = SettledAt.AddSeconds(12),
+            SavedWait = SavedWait.From(new RestEvent(0, 3780, ExperiencePenalty: true, WaitSeconds: 30, Defeated: true)),
+        };
+
+        var reborn = Apply(resting, settledAt: SettledAt).Character;
+
+        Assert.Equal(10_000, reborn.Money);
+    }
+
+    // 「An interval is kept」：場次間隔還剩 3 秒 → 存的間隔與下一場的時刻都不變
+    [Fact]
+    public void Apply_KeepsInterval()
+    {
+        var waiting = Warrior with
+        {
+            LastSettledAt = SettledAt.AddSeconds(3),
+            SavedWait = SavedWait.From(new IntervalEvent(0, WaitSeconds: 3)),
+        };
+
+        var reborn = Apply(waiting, settledAt: SettledAt).Character;
+
+        Assert.Equal((waiting.SavedWait, waiting.LastSettledAt), (reborn.SavedWait, reborn.LastSettledAt));
+    }
+
+    // 住宿已經等完（下一場的時刻早於結算時刻）→ 存的住宿與下一場的時刻都不變
+    [Fact]
+    public void Apply_LeavesFinishedRest()
+    {
+        var rested = Warrior with
+        {
+            LastSettledAt = SettledAt.AddSeconds(-5),
+            SavedWait = SavedWait.From(new RestEvent(0, 3780, ExperiencePenalty: true, WaitSeconds: 30, Defeated: true)),
+        };
+
+        var reborn = Apply(rested, settledAt: SettledAt).Character;
+
+        Assert.Equal((rested.SavedWait, rested.LastSettledAt), (reborn.SavedWait, reborn.LastSettledAt));
     }
 
     // 規格 rebirth「Level 99 is rejected」：原因 LEVEL_TOO_LOW

@@ -10,6 +10,8 @@ public sealed record SavedWait(string? Kind, double? WaitSeconds, long? RestCost
 
     public static readonly SavedWait None = new(null, null, null, null, null);
 
+    public bool IsRest => Kind == RestKind;
+
     // 活著、不收費的住宿
     public static SavedWait FreeRest(double waitSeconds) => new(RestKind, waitSeconds, 0, false, false);
 
