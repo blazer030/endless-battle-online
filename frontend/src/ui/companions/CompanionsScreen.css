@@ -86,9 +86,9 @@
 }
 
 .companions-door--stable .companions-door__keeper {
-  left: -6px;
-  top: 60px;
-  height: 570px;
+  left: 16px;
+  top: 63px;
+  height: 586px;
 }
 
 .companions-door--hall .companions-door__keeper {
@@ -282,8 +282,8 @@
 
 .keeper-say__face--mira {
   background-image: url("../../assets/companions/mira.webp");
-  background-size: 99.7px 253.3px;
-  background-position: -43.4px -4.7px;
+  background-size: 87.3px 260.2px;
+  background-position: -33.7px -3.2px;
 }
 
 .keeper-say__face--barton {
