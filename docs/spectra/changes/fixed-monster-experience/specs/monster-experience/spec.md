@@ -71,14 +71,14 @@ Loading the content SHALL fail when a monster has no `experience` or a negative 
 - **WHEN** the content has a monster with `experience` −1
 - **THEN** loading fails and the message names that monster's id and `experience`
 
-### Requirement: Existing monsters start from the same-level value of the old formula
+### Requirement: The import script fills experience from the same-level value of the old formula
 
-The official content SHALL give every non-NPC monster the `experience` value `((physicalDamage + magicDamage) ÷ 2 + level ÷ 2) × level × 0.36`, multiplied by 0.6 when the monster's level is 450 or more, rounded half away from zero; NPC monsters SHALL have 0. The import script SHALL produce the field with this formula.
+The import script SHALL give every non-NPC monster the `experience` value `((physicalDamage + magicDamage) ÷ 2 + level ÷ 2) × level × 0.36`, multiplied by 0.6 when the monster's level is 450 or more, rounded half away from zero, and SHALL give NPC monsters 0. This is only the starting value: the official content MAY later set any monster's `experience` to a different non-negative integer, and no check SHALL require the official content to match the formula.
 
-#### Scenario: The official content matches the formula
+#### Scenario: The script produces the starting value
 
-- **WHEN** the official monster content is loaded
-- **THEN** every monster's `experience` equals the value of the formula for its level and damage
+- **WHEN** the import script builds a monster record
+- **THEN** its `experience` is the value of the formula for that monster's level and damage, or 0 for an NPC
 
 ##### Example: starting values
 
@@ -87,3 +87,8 @@ The official content SHALL give every non-NPC monster the `experience` value `((
 | 2 | 19 | 15 | 13 | (17 + 1) × 2 × 0.36 = 12.96 |
 | 100 | 300 | 100 | 9000 | (200 + 50) × 100 × 0.36 |
 | 450 | 2000 | 1000 | 167670 | (1500 + 225) × 450 × 0.36 × 0.6 = 167,670 |
+
+#### Scenario: A hand-tuned value is accepted
+
+- **WHEN** the official content sets a monster's `experience` to a non-negative integer that differs from the formula
+- **THEN** the content loads and defeating that monster gives the value written in the content
