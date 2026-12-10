@@ -1,6 +1,6 @@
 ## 1. 技能的類型放在技能上，不是每一級
 
-- [ ] 1.1 結構性：`SkillDefinition` 多 `Role`（`SkillRole.Attack`／`Support`），所有建構處（測試輔助 `SkillPreset`、`SkillCodec`、`JsonGameContent`）先一律給 `Support`，行為不變；既有測試全綠。單獨以結構性變更 commit。
+- [x] 1.1 結構性：`SkillDefinition` 多 `Role`（`SkillRole.Attack`／`Support`），所有建構處（測試輔助 `SkillPreset`、`SkillCodec`、`JsonGameContent`）先一律給 `Support`，行為不變；既有測試全綠。單獨以結構性變更 commit。
 - [ ] 1.2 內容讀寫 `role`：先寫失敗測試 `JsonGameContentTests.Skill_role_is_read_from_content`（`"role": "Attack"` 讀成 `Attack`）與 `SkillCodec` 來回轉換保留 `role` 的測試，再實作；此時缺 `role` 仍當 `Support`，正式內容還能載入。[after: 1.1] 需求：「Skills have a role」「Skills are assembled from conditions, costs and effects」。
 
 ## 2. 冷卻的算法不變

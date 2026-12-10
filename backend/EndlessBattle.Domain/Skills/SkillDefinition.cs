@@ -6,6 +6,9 @@ public enum SkillType { Active, Passive }
 // BeforeAttack：自己出手前；AfterHit：自己物理命中後，可以用這次造成的傷害；RoundEnd：回合結束時
 public enum SkillTiming { BeforeAttack, AfterHit, RoundEnd }
 
+// Attack：輪到自己出手時最多發動一招，效果只算在那一次出手；Support：輔助階段全部嘗試（規格 battle-turn-flow）
+public enum SkillRole { Attack, Support }
+
 // 每一級的數值各自設定。Cooldown 以玩家自己的出手計：發動後接下來 Cooldown 次出手都不能再發動，0 表示沒有冷卻
 public sealed record SkillLevel(
     int Level,
@@ -27,6 +30,9 @@ public sealed record SkillDefinition(
 
     // 前置技能：要先學到指定等級才能學這個技能
     public SkillPrerequisite? Prerequisite { get; init; }
+
+    // 類型每一級相同；內容檔沒寫時先當輔助
+    public SkillRole Role { get; init; } = SkillRole.Support;
 
     // 圖示的檔名；目前沒有圖示素材，先留欄位
     public string? Icon { get; init; }
