@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Domain.Skills;
@@ -232,11 +233,48 @@ public static class SkillPartRules
                 { IsStatSource: true, JudgedAs: null } => "的來源是能力時必須有 judgedAs",
                 { IsStatSource: false, JudgedAs: not null } => "的來源是物理傷害或魔法傷害時不能有 judgedAs",
                 _ when level.HasMultiHit => "不能和 MultiHit 效果在同一級",
-                _ => null,
+                _ => ModifierProblem(strike),
             };
             if (problem is not null)
             {
                 return new(level.Level, $"第 {level.Level} 級的出手設定（strikes）{problem}");
+            }
+        }
+
+        return null;
+    }
+
+    // 一筆出手的調整（規格 skill-strikes「Strike entries can carry adjustments」）；接在「第 n 級的出手設定（strikes）」之後
+    private static string? ModifierProblem(SkillStrike strike)
+    {
+        if (strike.Modifiers.GroupBy(modifier => modifier.Kind).FirstOrDefault(kind => kind.Count() > 1) is { } repeated)
+        {
+            return $"的 modifiers 同一種調整只能有一個：{repeated.Key}";
+        }
+
+        foreach (var modifier in strike.Modifiers)
+        {
+            var problem = modifier switch
+            {
+                { Chance: < 1 or > 100 } => "的 chance 必須是 1～100",
+                { Kind: StrikeModifierKind.DamageMultiplier or StrikeModifierKind.IgnoreArmor, Amount: not null } => "不能有 amount",
+                { Kind: StrikeModifierKind.DamageMultiplier or StrikeModifierKind.IgnoreArmor, Percent: null } => "缺少 percent",
+                { Kind: StrikeModifierKind.DamageMultiplier, Percent: <= 0 or > MaximumStrikePercent } => $"的 percent 必須大於 0、不能超過 {MaximumStrikePercent}",
+                { Kind: StrikeModifierKind.IgnoreArmor, Percent: < 1 or > 100 } => "的 percent 必須是 1～100",
+                { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.CriticalChance, Percent: not null } => "不能有 percent",
+                { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.CriticalChance, Amount: null } => "缺少 amount",
+                { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.CriticalChance, Amount: 0 or < -100 or > 100 } => "的 amount 必須是 -100～100 且不是 0",
+                { Kind: StrikeModifierKind.AlwaysHit or StrikeModifierKind.AlwaysCritical, Percent: not null } or
+                    { Kind: StrikeModifierKind.AlwaysHit or StrikeModifierKind.AlwaysCritical, Amount: not null } => "不能有 percent 或 amount",
+                // 魔法判定的一下一定命中
+                { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.AlwaysHit } when strike.JudgedSide == AttackKind.Magic => "不能放在照魔法判定的一筆",
+                // 真實傷害不吃護甲
+                { Kind: StrikeModifierKind.IgnoreArmor } when strike.DamageType == DamageType.True => "不能放在造成真實傷害的一筆",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return $"的 modifiers 的 {modifier.Kind} {problem}";
             }
         }
 

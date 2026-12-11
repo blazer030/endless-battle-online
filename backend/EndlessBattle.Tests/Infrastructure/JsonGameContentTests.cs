@@ -1041,6 +1041,60 @@ public class JsonGameContentTests
         Assert.Empty(Assert.Single(skill.LevelAt(1).Strikes).Modifiers);
     }
 
+    // 物理判定的一筆帶 modifiers（JSON 陣列）；來源、類型、判定面可換
+    private static string ModifiedStrike(string modifiers, string source = "PhysicalDamage", string damageType = "Physical", string? judgedAs = null) =>
+        $$"""{ "source": "{{source}}", "percent": 100, "damageType": "{{damageType}}"{{(judgedAs is null ? "" : $", \"judgedAs\": \"{judgedAs}\"")}}, "modifiers": {{modifiers}} }""";
+
+    // 兩級的攻擊技能，第 2 級是要測的那一筆
+    private static string SecondLevelStrike(string entry) =>
+        SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike)), StrikeLevel(2, One(entry)));
+
+    // 規格 skill-strikes「Rejected modifiers」的例子表：訊息指名技能與第 2 級
+    public static TheoryData<string> RejectedStrikeModifiers => new()
+    {
+        ModifiedStrike("""[{ "kind": "Pierce" }]"""),
+        ModifiedStrike("""[{ "kind": "DamageMultiplier", "percent": 0 }]"""),
+        ModifiedStrike("""[{ "kind": "DamageMultiplier", "percent": 10001 }]"""),
+        ModifiedStrike("""[{ "kind": "DamageMultiplier" }]"""),
+        ModifiedStrike("""[{ "kind": "HitRate", "amount": 0 }]"""),
+        ModifiedStrike("""[{ "kind": "HitRate", "amount": 101 }]"""),
+        ModifiedStrike("""[{ "kind": "CriticalChance", "amount": -101 }]"""),
+        ModifiedStrike("""[{ "kind": "IgnoreArmor", "percent": 0 }]"""),
+        ModifiedStrike("""[{ "kind": "IgnoreArmor", "percent": 101 }]"""),
+        ModifiedStrike("""[{ "kind": "AlwaysHit", "amount": 5 }]"""),
+        ModifiedStrike("""[{ "kind": "AlwaysCritical", "chance": 0 }]"""),
+        ModifiedStrike("""[{ "kind": "AlwaysCritical", "chance": 101 }]"""),
+        ModifiedStrike("""[{ "kind": "AlwaysCritical" }, { "kind": "AlwaysCritical" }]"""),
+        ModifiedStrike("""[{ "kind": "HitRate", "amount": -10 }]""", source: "MagicDamage", damageType: "Magic"),
+        ModifiedStrike("""[{ "kind": "AlwaysHit" }]""", source: "Spirit", damageType: "Magic", judgedAs: "Magic"),
+        ModifiedStrike("""[{ "kind": "IgnoreArmor", "percent": 50 }]""", damageType: "True"),
+        ModifiedStrike("[null]"),
+        ModifiedStrike("""[{ "kind": "HitRate", "amont": -10 }]"""),
+    };
+
+    [Theory]
+    [MemberData(nameof(RejectedStrikeModifiers))]
+    public void Rejected_strike_modifiers(string entry) => AssertSkillsRejected(SecondLevelStrike(entry), "pierce 第 2 級");
+
+    // 規格 skill-strikes「Accepted modifiers」的例子表：值是那一筆的調整數
+    public static TheoryData<string, int> AcceptedStrikeModifiers => new()
+    {
+        { ModifiedStrike("""[{ "kind": "HitRate", "amount": -100 }]""", source: "Strength", judgedAs: "Physical"), 1 },
+        {
+            ModifiedStrike("""
+                [{ "kind": "DamageMultiplier", "percent": 10000 }, { "kind": "IgnoreArmor", "percent": 100 }, { "kind": "CriticalChance", "amount": 100 },
+                 { "kind": "AlwaysHit" }, { "kind": "AlwaysCritical", "chance": 100 }]
+                """),
+            5
+        },
+        { ModifiedStrike("""[{ "kind": "AlwaysHit" }]""", damageType: "True"), 1 },
+    };
+
+    [Theory]
+    [MemberData(nameof(AcceptedStrikeModifiers))]
+    public void Accepted_strike_modifiers(string entry, int modifiers) =>
+        Assert.Equal(modifiers, Assert.Single(LoadSkills(SecondLevelStrike(entry)).GetSkill("pierce").LevelAt(2).Strikes).Modifiers.Count);
+
     // 規格 skill-strikes「A level with only strikes loads and strikes」：有出手的一級可以沒有其他效果
     [Fact]
     public void Level_with_only_a_strike_is_loaded()

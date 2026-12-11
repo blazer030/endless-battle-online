@@ -1,7 +1,7 @@
 ## 1. 內容形狀與載入檢查
 
 - [x] 1.1 結構性變更（單獨 commit、行為不變）：`SkillStrike` 多 `Modifiers`、`OnHit` 兩個預設空的清單，`SkillEffect` 多可為 null 的 `When`，新增 `StrikeModifier` 與兩個列舉（設計「Implementation Contract」）。這一步內容檔還讀不到新欄位。驗證：前後 `dotnet test` 全綠、沒有改任何斷言。
-- [ ] 1.2 [after: 1.1] 載入每一筆出手的 `modifiers`（規格 `skill-strikes`「Strike entries can carry adjustments」）。一次一條、先紅後綠，寫在 `JsonGameContentTests`：`Strike_modifiers_are_loaded_in_order`、`Entry_without_modifiers_has_none`（沒有鍵與空清單各一列）、`Rejected_strike_modifiers`（規格例子表 18 列，訊息指名技能與第 2 級）、`Accepted_strike_modifiers`（3 列）。檢查規則寫在 `SkillPartRules`，載入只負責讀與呼叫。
+- [x] 1.2 [after: 1.1] 載入每一筆出手的 `modifiers`（規格 `skill-strikes`「Strike entries can carry adjustments」）。一次一條、先紅後綠，寫在 `JsonGameContentTests`：`Strike_modifiers_are_loaded_in_order`、`Entry_without_modifiers_has_none`（沒有鍵與空清單各一列）、`Rejected_strike_modifiers`（規格例子表 18 列，訊息指名技能與第 2 級）、`Accepted_strike_modifiers`（3 列）。檢查規則寫在 `SkillPartRules`，載入只負責讀與呼叫。
 - [ ] 1.3 [after: 1.2] 載入每一筆出手的 `onHit`（規格「Strike entries can carry effects on hit」的形狀與拒絕表）。先紅後綠：`Strike_on_hit_effects_are_loaded`、`Rejected_strike_on_hit_effects`（4 列）。`onHit` 的每個效果用讀 `effects` 的同一段程式與同一套檢查，不另寫一份。
 - [ ] 1.4 [after: 1.3] 載入效果的 `when`，並放寬攻擊技能的回合數檢查（規格「Level effects can wait for the strikes」的拒絕表、「Triggered effects last their rounds」的「A lasting attack skill loads」、`battle-turn-flow`「Roles are checked at load」）。先紅後綠：`Effect_when_is_loaded`、`Rejected_effect_timings`（4 列）、`Lasting_triggered_effects_load`；`battle-turn-flow` 例子表新增的那一列（有出手、自己身上 3 回合、沒有 `when` 仍被拒）加進現有的拒絕測試。
 
