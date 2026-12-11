@@ -1894,7 +1894,7 @@ export interface components {
             kind?: "MultiHit";
             attackKind: components["schemas"]["SkillAttackKind"];
             /** Format: int32 */
-            hits: number;
+            hits?: null | number;
             /** Format: int32 */
             rounds: number;
         };
@@ -1969,7 +1969,7 @@ export interface components {
             conditions: components["schemas"]["SkillConditionRecord"][];
             costs: components["schemas"]["SkillCostRecord"][];
             effects: components["schemas"]["SkillEffectRecord"][];
-            strike?: null | components["schemas"]["SkillStrikeRecord"];
+            strikes?: null | components["schemas"]["SkillStrikeRecord"][];
         };
         SkillPrerequisiteRecord: {
             skillId: string;
@@ -2007,7 +2007,7 @@ export interface components {
             /** Format: double */
             percent: number;
             /** Format: int32 */
-            hits: number;
+            hits?: null | number;
             damageType: components["schemas"]["DamageType"];
             judgedAs?: null | components["schemas"]["AttackKind"];
         };

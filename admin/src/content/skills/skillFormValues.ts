@@ -31,9 +31,8 @@ export type CostRow = {
   percent?: number
 }
 
-// 出手設定在表單裡一直有值，enabled 決定存不存；判定面只在來源是能力時存
+// 出手清單的一筆；判定面只在來源是能力時存，下數是 1 時不存
 export type StrikeRow = {
-  enabled: boolean
   source: StrikeSource
   percent: number
   hits: number
@@ -47,7 +46,7 @@ export type LevelRow = {
   conditions: ConditionRow[]
   costs: CostRow[]
   effects: EffectRow[]
-  strike: StrikeRow
+  strikes: StrikeRow[]
 }
 
 export type SkillFormValues = {
@@ -66,7 +65,6 @@ export type SkillFormValues = {
 }
 
 export const blankStrikeRow: StrikeRow = {
-  enabled: false,
   source: "PhysicalDamage",
   percent: 100,
   hits: 1,
@@ -80,7 +78,7 @@ const blankLevel: LevelRow = {
   conditions: [],
   costs: [],
   effects: [],
-  strike: blankStrikeRow,
+  strikes: [],
 }
 
 export const blankSkillValues: SkillFormValues = {
@@ -153,10 +151,11 @@ function costFromRow(row: CostRow): SkillCostVo {
   return { kind: row.kind, amount: row.amount ?? 0 }
 }
 
-const strikeToRow = (strike: SkillStrikeVo | undefined): StrikeRow =>
-  strike === undefined
-    ? { ...blankStrikeRow }
-    : { ...strike, enabled: true, judgedAs: strike.judgedAs ?? blankStrikeRow.judgedAs }
+const strikeToRow = (strike: SkillStrikeVo): StrikeRow => ({
+  ...strike,
+  hits: strike.hits ?? 1,
+  judgedAs: strike.judgedAs ?? blankStrikeRow.judgedAs,
+})
 
 const strikeFromRow = ({
   source,
@@ -164,10 +163,13 @@ const strikeFromRow = ({
   hits,
   damageType,
   judgedAs,
-}: StrikeRow): SkillStrikeVo =>
-  isStatSource(source)
-    ? { source, percent, hits, damageType, judgedAs }
-    : { source, percent, hits, damageType }
+}: StrikeRow): SkillStrikeVo => ({
+  source,
+  percent,
+  ...(hits === 1 ? {} : { hits }),
+  damageType,
+  ...(isStatSource(source) ? { judgedAs } : {}),
+})
 
 const levelToRow = (level: SkillLevelVo): LevelRow => ({
   learningCost: level.learningCost,
@@ -175,10 +177,10 @@ const levelToRow = (level: SkillLevelVo): LevelRow => ({
   conditions: level.conditions.map(conditionToRow),
   costs: level.costs.map(costToRow),
   effects: level.effects.map(effectToRow),
-  strike: strikeToRow(level.strike),
+  strikes: (level.strikes ?? []).map(strikeToRow),
 })
 
-// 輔助技能或關掉出手時，該級沒有 strike
+// 輔助技能或出手清單是空的時，該級沒有 strikes
 const levelFromRow = (row: LevelRow, index: number, attack: boolean): SkillLevelVo => ({
   level: index + 1,
   learningCost: row.learningCost,
@@ -186,7 +188,7 @@ const levelFromRow = (row: LevelRow, index: number, attack: boolean): SkillLevel
   conditions: row.conditions.map(conditionFromRow),
   costs: row.costs.map(costFromRow),
   effects: row.effects.map(effectFromRow),
-  ...(attack && row.strike.enabled ? { strike: strikeFromRow(row.strike) } : {}),
+  ...(attack && row.strikes.length > 0 ? { strikes: row.strikes.map(strikeFromRow) } : {}),
 })
 
 export const skillToValues = (skill: SkillVo): SkillFormValues => ({

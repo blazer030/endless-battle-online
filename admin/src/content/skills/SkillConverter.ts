@@ -155,7 +155,9 @@ function parseStrike(item: unknown, path: string): SkillStrikeVo {
   return {
     source: parseOneOf(strike.source, `${path}.source`, strikeSources),
     percent: parseNumber(strike.percent, `${path}.percent`),
-    hits: parseNumber(strike.hits, `${path}.hits`),
+    ...(strike.hits === undefined || strike.hits === null
+      ? {}
+      : { hits: parseNumber(strike.hits, `${path}.hits`) }),
     damageType: parseOneOf(strike.damageType, `${path}.damageType`, strikeDamageTypes),
     ...(strike.judgedAs === undefined || strike.judgedAs === null
       ? {}
@@ -172,9 +174,9 @@ function parseLevel(item: unknown, path: string): SkillLevelVo {
     conditions: parseArray(level.conditions, `${path}.conditions`, parseCondition),
     costs: parseArray(level.costs, `${path}.costs`, parseCost),
     effects: parseArray(level.effects, `${path}.effects`, parseEffect),
-    ...(level.strike === undefined || level.strike === null
+    ...(level.strikes === undefined || level.strikes === null
       ? {}
-      : { strike: parseStrike(level.strike, `${path}.strike`) }),
+      : { strikes: parseArray(level.strikes, `${path}.strikes`, parseStrike) }),
   }
 }
 

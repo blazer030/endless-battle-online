@@ -71,10 +71,11 @@ export type StrikeJudgedSide = (typeof strikeJudgedSides)[number]
 export const isStatSource = (source: StrikeSource) =>
   source !== "PhysicalDamage" && source !== "MagicDamage"
 
+// 出手清單的一筆；hits 沒寫是 1
 export type SkillStrikeVo = {
   readonly source: StrikeSource
   readonly percent: number
-  readonly hits: number
+  readonly hits?: number
   readonly damageType: StrikeDamageType
   // 只有來源是能力時才有
   readonly judgedAs?: StrikeJudgedSide
@@ -169,8 +170,8 @@ export type SkillLevelVo = {
   readonly conditions: readonly SkillConditionVo[]
   readonly costs: readonly SkillCostVo[]
   readonly effects: readonly SkillEffectVo[]
-  // 沒有出手設定時沒有這個鍵
-  readonly strike?: SkillStrikeVo
+  // 出手清單，照順序打；沒有出手時沒有這個鍵
+  readonly strikes?: readonly SkillStrikeVo[]
 }
 
 type SkillVoParams = {
