@@ -14,6 +14,7 @@ export const skillTimingLabels: Record<SkillTiming, string> = {
   BeforeAttack: "出手前",
   AfterHit: "命中後",
   AfterMagicHit: "魔法命中後",
+  AfterNormalAttackHit: "普通攻擊命中後",
   RoundEnd: "回合結束",
 }
 

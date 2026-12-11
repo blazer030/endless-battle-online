@@ -1812,4 +1812,113 @@ public class WogBattleSkillTests
         var part = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Monster)[0].Parts);
         Assert.Equal((AttackKind.Physical, 20), (part.Kind, part.Damage));
     }
+
+    // 普通攻擊命中後追加出手的常駐輔助技能：一筆來源普通攻擊 20%，onHit 是那一筆的命中後效果
+    private static EquippedSkill Echo(params SkillEffect[] onHit) =>
+        new(new SkillDefinition("echo", "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [NormalAttackShare with { OnHit = onHit }] }]) { Role = SkillRole.Support }, 1, 2);
+
+    // 第 1 回合玩家這次出手的事件
+    private static List<BattleEvent> FirstPlayerAction(BattleOutcome outcome) =>
+        [.. outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 })
+            .SkipWhile(battleEvent => battleEvent is not AttackEvent { Attacker: CombatSide.Player })
+            .TakeWhile(battleEvent => battleEvent is not AttackEvent { Attacker: CombatSide.Monster })];
+
+    // 規格 skill-strikes「One extra hit after a normal attack that lands」：物理傷害 100 的普通攻擊打中後，
+    // 先記一筆 FollowUp 的技能事件（時間同普通攻擊），再一筆 20 物理傷害的攻擊事件。擲骰一律 0.5：怪物先攻、命中、不暴擊
+    [Fact]
+    public void A_normal_attack_that_lands_is_followed_by_one_more_hit()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [Echo()], new ScriptedRandom(0.5));
+
+        var action = FirstPlayerAction(outcome);
+        var normal = Assert.IsType<AttackEvent>(action[0]);
+        var followUp = Assert.IsType<SkillEvent>(action[1]);
+        var extra = Assert.IsType<AttackEvent>(action[2]);
+        Assert.Equal(3, action.Count);
+        Assert.Equal(100, normal.Damage);
+        Assert.Equal(("echo", true, (SkillTriggerKind?)SkillTriggerKind.FollowUp, normal.AtSeconds), (followUp.SkillId, followUp.Triggered, followUp.TriggerKind, followUp.AtSeconds));
+        Assert.Equal((DamageType.Physical, 20), (Assert.Single(extra.Parts).DamageType, extra.Damage));
+    }
+
+    // 規格 skill-strikes「A miss starts nothing」：普通攻擊落空時不試、不用亂數（擲骰一律 0.99：雙方都落空）
+    [Fact]
+    public void A_normal_attack_that_misses_starts_nothing()
+    {
+        var withEcho = new ScriptedRandom(0.99);
+        var without = new ScriptedRandom(0.99);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [Echo()], withEcho);
+        WogBattle.Run(Player(), Monster(hp: 100_000), [], without);
+
+        Assert.DoesNotContain(outcome.Events.OfType<SkillEvent>(), skill => skill.SkillId == "echo");
+        Assert.Equal(without.Consumed, withEcho.Consumed);
+    }
+
+    // 規格 skill-strikes「The extra hit rolls for itself」：普通攻擊暴擊，追加的一下自己擲暴擊沒中 → 不暴擊、20。
+    // 擲骰：先攻 0.0（玩家先）→ 普通攻擊命中 0.0、暴擊 0.0 → 追加的一下之後一律 0.5
+    [Fact]
+    public void The_extra_hit_rolls_its_own_critical()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [Echo()], new ScriptedRandom(0.5, 0.0, 0.0, 0.0));
+
+        var attacks = FirstPlayerAction(outcome).OfType<AttackEvent>().ToList();
+        Assert.Equal([(true, 150), (false, 20)], attacks.Select(attack => (attack.Parts[0].Critical, attack.Damage)));
+    }
+
+    // 規格 skill-strikes「An attack skill is not followed」：這次出手是攻擊技能（有或沒有出手清單）時，打中也不追加
+    [Fact]
+    public void An_attack_skill_is_not_followed()
+    {
+        var withStrikes = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikeSkill(LightHits), Echo()], new ScriptedRandom(0.5, 0.0));
+        var withoutStrikes = WogBattle.Run(Player(), Monster(hp: 100_000), [Sure("double", SkillRole.Attack, 1, DoubleHit, cooldown: 4), Echo()], new ScriptedRandom(0.5, 0.0));
+
+        Assert.Equal(2, FirstPlayerAction(withStrikes).OfType<AttackEvent>().Count(attack => attack.Damage > 0));
+        Assert.Equal(2, FirstPlayerAction(withoutStrikes).OfType<AttackEvent>().Count(attack => attack.Damage > 0));
+        Assert.DoesNotContain(FirstPlayerAction(withStrikes).Concat(FirstPlayerAction(withoutStrikes)).OfType<SkillEvent>(), skill => skill.SkillId == "echo");
+    }
+
+    // 規格 skill-strikes「Skills can follow the caster's normal attack」：追加的一下也試命中後的技能——SP 50 的玩家物理命中後回傷害的 2%：
+    // 普通攻擊 100 → 2、追加的 20 → 0.4 → 0（沒有事件）；改成 50% 追加 50 → 1
+    [Fact]
+    public void The_extra_hit_tries_the_after_hit_skills()
+    {
+        var echo = new EquippedSkill(Echo().Skill with
+        {
+            Levels = [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [NormalAttackShare with { Percent = 50 }] }],
+        }, 1, 3);
+
+        var outcome = WogBattle.Run(Player(sp: 50), Monster(hp: 100_000), [Absorb(timing: SkillTiming.AfterHit), echo], new ScriptedRandom(0.5));
+
+        var action = FirstPlayerAction(outcome);
+        Assert.Equal([2, 1], action.OfType<SkillEvent>().Where(skill => skill.SkillId == "absorb").Select(skill => skill.ManaPointsGain));
+    }
+
+    // 規格 skill-strikes「A stun from the extra hit」：追加的一下帶命中後效果暈眩 50%、1 回合，玩家先出手且打中 →
+    // 同一回合怪物出手前擲暈眩（50 ×（1 − 抵抗 30%）= 35）：擲 0.0 暈眩，沒有迴響時不擲。擲骰：先攻 0.0 → 兩下各命中、暴擊、傷害 0.5 → 怪物暈眩 0.0
+    [Fact]
+    public void A_stun_from_the_extra_hit_is_rolled_before_the_opponents_action()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Echo(new StunEffect(50, Rounds: 1))],
+            new ScriptedRandom(0.5, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0));
+
+        var monsterAttacks = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>()
+            .Where(attack => attack.Attacker == CombatSide.Monster).ToList();
+        Assert.True(Assert.Single(monsterAttacks).Stunned);
+        var secondRound = outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 3 });
+        Assert.Contains(secondRound.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Monster && !attack.Stunned);
+    }
+
+    // 怪物也能追加出手：怪物物理 100 的普通攻擊打中後，記一筆怪物的 FollowUp 技能事件，再打 20。擲骰一律 0.5
+    [Fact]
+    public void A_monsters_normal_attack_is_followed_too()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), [], null, new ScriptedRandom(0.5), null, monsterSkills: [Echo()]);
+
+        var monsterRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 })
+            .SkipWhile(battleEvent => battleEvent is not AttackEvent { Attacker: CombatSide.Monster }).Take(3).ToList();
+        Assert.Equal(100, Assert.IsType<AttackEvent>(monsterRound[0]).Damage);
+        Assert.Equal((CombatSide.Monster, (SkillTriggerKind?)SkillTriggerKind.FollowUp), (Assert.IsType<SkillEvent>(monsterRound[1]).Caster, ((SkillEvent)monsterRound[1]).TriggerKind));
+        Assert.Equal(20, Assert.IsType<AttackEvent>(monsterRound[2]).Damage);
+    }
 }

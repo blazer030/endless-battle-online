@@ -64,8 +64,12 @@ public sealed record CaptureEvent(
 // TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷
 public sealed record SkillEvent(
     double AtSeconds, CombatSide Caster, string SkillId, string SkillName, int Level, int ManaPointsAfter, int Heal, int Damage = 0, int? OpponentHealthPointsAfter = null,
-    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int OpponentManaPointsLoss = 0, int ManaPointsGain = 0, bool Lasting = false, bool TrueDamage = false, bool Triggered = false)
+    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int OpponentManaPointsLoss = 0, int ManaPointsGain = 0, bool Lasting = false, bool TrueDamage = false, bool Triggered = false,
+    SkillTriggerKind? TriggerKind = null)
     : BattleEvent(AtSeconds);
+
+// 觸發的技能事件是哪一種：普通攻擊命中後追加的出手
+public enum SkillTriggerKind { FollowUp }
 
 // HealthPoints／ManaPoints 是實際回復量（已扣掉超過上限的部分）；Remaining 是喝完後的剩餘數量
 public sealed record PotionEvent(double AtSeconds, string ItemId, string Name, int HealthPoints, int ManaPoints, int Remaining) : BattleEvent(AtSeconds);

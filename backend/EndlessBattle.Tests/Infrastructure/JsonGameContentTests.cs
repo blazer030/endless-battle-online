@@ -1252,7 +1252,7 @@ public class JsonGameContentTests
     // 規格 skill-strikes「Strike settings are checked at load」的例子表：每一列各自是一份內容，訊息指出技能，等級有問題時含等級
     public static TheoryData<string, string> RejectedStrikeSkills => new()
     {
-        { SkillJson("pierce", "Active", "BeforeAttack", "Support", 1, StrikeLevel(1, One(PierceStrike))), "pierce 的出手設定（strikes）只有攻擊技能可以有" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Support", 1, StrikeLevel(1, One(PierceStrike))), "pierce 的出手設定（strikes）只有攻擊技能與普通攻擊命中後的技能可以有" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike), WeakenOpponent), StrikeLevel(2, strikes: null, WeakenOpponent)), "pierce 的出手設定（strikes）必須每一級都有或都沒有" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, "[]", WeakenOpponent)), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, AttackLevel(1, WeakenOpponent)[..AttackLevel(1, WeakenOpponent).LastIndexOf('}')] + $$""", "strike": {{PierceStrike}} }"""), "pierce 第 1 級" },
@@ -3633,6 +3633,47 @@ public class JsonGameContentTests
         else
         {
             AssertSkillsRejected(skill, "pierce 第 1 級");
+        }
+    }
+
+    // 常駐的一級；strikes 是 null 時不寫出手清單，改放一個常駐效果（一級至少要有一個效果）
+    private static string AlwaysOnLevel(int level, string? strikes)
+    {
+        if (strikes is null)
+        {
+            return ComposedLevel(level, "[]", """[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 3, "rounds": 0 }]""", costs: "[]");
+        }
+
+        var json = ComposedLevel(level, "[]", "[]", costs: "[]");
+        return json[..json.LastIndexOf('}')] + $$""", "strikes": {{strikes}} }""";
+    }
+
+    private const string NormalAttackStrike = """[{ "source": "NormalAttack", "percent": 20 }]""";
+
+    // 規格 skill-strikes「Strike settings are checked at load」的例子表：普通攻擊命中後的輔助技能每一級都要有出手清單；
+    // 其他時機的輔助技能不能有。第一列可以載入
+    public static TheoryData<string, bool> FollowUpStrikes => new()
+    {
+        { SkillJson("echo", "Passive", "AfterNormalAttackHit", "Support", 2, AlwaysOnLevel(1, NormalAttackStrike), AlwaysOnLevel(2, NormalAttackStrike)), true },
+        { SkillJson("echo", "Passive", "AfterNormalAttackHit", "Support", 2, AlwaysOnLevel(1, NormalAttackStrike), AlwaysOnLevel(2, null)), false },
+        { SkillJson("echo", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, null)), false },
+        { SkillJson("echo", "Passive", "BeforeAttack", "Support", 1, AlwaysOnLevel(1, NormalAttackStrike)), false },
+        { SkillJson("echo", "Active", "AfterNormalAttackHit", "Attack", 1, StrikeLevel(1, NormalAttackStrike)), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(FollowUpStrikes))]
+    public void Follow_up_strikes_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            var echo = LoadSkills(skill).GetSkill("echo");
+            Assert.Equal((SkillTiming.AfterNormalAttackHit, SkillRole.Support), (echo.Timing, echo.Role));
+            Assert.All(echo.Levels, level => Assert.Equal(StrikeSource.NormalAttack, Assert.Single(level.Strikes).Source));
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "echo");
         }
     }
 }

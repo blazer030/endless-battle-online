@@ -3,7 +3,13 @@ import type { ContentElement } from "../shared/elements"
 export const skillSlotTypes = ["Active", "Passive"] as const
 export type SkillSlotType = (typeof skillSlotTypes)[number]
 
-export const skillTimings = ["BeforeAttack", "AfterHit", "RoundEnd", "AfterMagicHit"] as const
+export const skillTimings = [
+  "BeforeAttack",
+  "AfterHit",
+  "RoundEnd",
+  "AfterMagicHit",
+  "AfterNormalAttackHit",
+] as const
 export type SkillTiming = (typeof skillTimings)[number]
 
 export const skillRoles = ["Attack", "Support"] as const

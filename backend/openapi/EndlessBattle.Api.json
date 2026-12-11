@@ -2558,6 +2558,7 @@
           "lasting",
           "trueDamage",
           "triggered",
+          "triggerKind",
           "atSeconds"
         ],
         "properties": {
@@ -2627,6 +2628,16 @@
           },
           "triggered": {
             "type": "boolean"
+          },
+          "triggerKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillTriggerKind"
+              }
+            ]
           },
           "atSeconds": {
             "type": "number",
@@ -6873,7 +6884,14 @@
           "BeforeAttack",
           "AfterHit",
           "RoundEnd",
-          "AfterMagicHit"
+          "AfterMagicHit",
+          "AfterNormalAttackHit"
+        ]
+      },
+      "SkillTriggerKind": {
+        "enum": [
+          "FollowUp",
+          null
         ]
       },
       "SkillType": {

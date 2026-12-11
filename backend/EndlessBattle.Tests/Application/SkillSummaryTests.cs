@@ -363,4 +363,16 @@ public class SkillSummaryTests
 
         Assert.EndsWith("每回合回復 HP 精神×30%，3 回合", SkillSummary.Of(level));
     }
+
+    // 規格 skill-effects「A follow-up skill reads as one line」：普通攻擊命中後的技能整段以「普通攻擊命中後 」開頭
+    [Fact]
+    public void Follow_up_skill_reads_as_one_line()
+    {
+        var level = Level([], [], []) with
+        {
+            Strikes = [new SkillStrike(StrikeSource.NormalAttack, 30, 1, null, null) { OnHit = [new StunEffect(50, Rounds: 1)] }],
+        };
+
+        Assert.EndsWith("普通攻擊命中後 造成 30% 普通攻擊的傷害、命中後 對手無法行動 機率 50%，1 回合", SkillSummary.Of(level, SkillTiming.AfterNormalAttackHit));
+    }
 }

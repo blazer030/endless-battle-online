@@ -4412,7 +4412,8 @@
           "BeforeAttack",
           "AfterHit",
           "RoundEnd",
-          "AfterMagicHit"
+          "AfterMagicHit",
+          "AfterNormalAttackHit"
         ]
       },
       "StatBreakdownResponse": {

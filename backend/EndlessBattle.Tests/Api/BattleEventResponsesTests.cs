@@ -81,6 +81,17 @@ public sealed class BattleEventResponsesTests
         Assert.Equal(triggered, json.GetProperty("triggered").GetBoolean());
     }
 
+    // 規格 adventure-screen：遊戲 API 的技能事件帶 triggerKind，追加出手是 FollowUp，其他是 null
+    [Fact]
+    public void SkillEvent_CarriesTriggerKind()
+    {
+        var followUp = Serialize(new SkillEvent(0, CombatSide.Player, "skill-708", "迴響", Level: 1, ManaPointsAfter: 10, Heal: 0, Triggered: true, TriggerKind: SkillTriggerKind.FollowUp));
+        var plain = Serialize(new SkillEvent(0, CombatSide.Player, "burst", "爆氣", Level: 1, ManaPointsAfter: 10, Heal: 0));
+
+        Assert.Equal("FollowUp", followUp.GetProperty("triggerKind").GetString());
+        Assert.Equal(JsonValueKind.Null, plain.GetProperty("triggerKind").ValueKind);
+    }
+
     [Fact]
     public void SkillEvent_SerializesWithSkillDiscriminator()
     {

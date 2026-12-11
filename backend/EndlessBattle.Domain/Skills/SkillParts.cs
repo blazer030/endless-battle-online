@@ -293,11 +293,12 @@ public static class SkillPartRules
 
     public const int MaximumStrikePercent = 10000;
 
-    // 出手清單的限制（規格 skill-strikes「Strike settings are checked at load」）：只有攻擊技能可以有、每一級都有或都沒有、不能是空清單、
+    // 出手清單的限制（規格 skill-strikes「Strike settings are checked at load」）：只有攻擊技能與普通攻擊命中後的技能可以有（後者每一級都要有）、
+    // 每一級都有或都沒有、不能是空清單、
     // 每筆倍率大於 0 且不超過 10000、下數至少 1、一級的總下數最多 20、來源是能力時要寫判定面而來源是傷害時不能寫、同一級不能再有連打效果。
     // 回傳違反的地方（接在「技能 編號 」之後），沒有問題時 null；名稱寫錯由讀內容的地方擋
     public static string? StrikeProblem(SkillDefinition skill) =>
-        FindStrikeProblem(skill.Role, skill.Levels.Select(level => (level.Level, level.Strikes.Count > 0 ? level.Strikes : null, level.Effects.Any(effect => effect is MultiHitEffect), level.Effects.Any(effect => effect.When is not null))).ToList())?.Message;
+        FindStrikeProblem(skill.Role, skill.Timing, skill.Levels.Select(level => (level.Level, level.Strikes.Count > 0 ? level.Strikes : null, level.Effects.Any(effect => effect is MultiHitEffect), level.Effects.Any(effect => effect.When is not null))).ToList())?.Message;
 
     // 一級的出手清單本身（不看各筆）：空清單、總下數；讀內容時清單還沒變成技能定義前也用這條（空清單在定義裡等於沒有出手）
     public static string? StrikeListProblem(int level, IReadOnlyList<SkillStrike> strikes)
@@ -313,7 +314,8 @@ public static class SkillPartRules
 
     // 同上，給只有各級出手設定的地方（後台存檔）用；Strikes 是 null 代表那一級沒寫出手。Level 是出問題的那一級，整個技能的問題時是 null
     // HasWaitingEffect：這一級有效果寫了 when，只有有出手清單的那一級可以
-    public static SkillStrikeProblem? FindStrikeProblem(SkillRole role, IReadOnlyList<(int Level, IReadOnlyList<SkillStrike>? Strikes, bool HasMultiHit, bool HasWaitingEffect)> levels)
+    public static SkillStrikeProblem? FindStrikeProblem(
+        SkillRole role, SkillTiming timing, IReadOnlyList<(int Level, IReadOnlyList<SkillStrike>? Strikes, bool HasMultiHit, bool HasWaitingEffect)> levels)
     {
         if (levels.FirstOrDefault(level => level.Strikes is null && level.HasWaitingEffect) is { HasWaitingEffect: true } waiting)
         {
@@ -324,14 +326,19 @@ public static class SkillPartRules
         var strikeLevels = levels
             .SelectMany(level => level.Strikes is { } strikes ? new[] { (level.Level, Strikes: strikes, level.HasMultiHit) } : [])
             .ToList();
+        if (timing == SkillTiming.AfterNormalAttackHit && strikeLevels.Count != levels.Count)
+        {
+            return new(null, "的時機是普通攻擊命中後，每一級都要有出手設定（strikes）");
+        }
+
         if (strikeLevels.Count == 0)
         {
             return null;
         }
 
-        if (role != SkillRole.Attack)
+        if (role != SkillRole.Attack && timing != SkillTiming.AfterNormalAttackHit)
         {
-            return new(null, "的出手設定（strikes）只有攻擊技能可以有");
+            return new(null, "的出手設定（strikes）只有攻擊技能與普通攻擊命中後的技能可以有");
         }
 
         if (strikeLevels.Count != levels.Count)

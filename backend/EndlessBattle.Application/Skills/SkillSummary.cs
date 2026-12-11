@@ -85,9 +85,14 @@ public static class SkillSummary
         : cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
 
     // 有出手時，出手的說明排在其他效果之前，接著每一筆的命中後效果（規格 skill-strikes「Effect text describes the strike」
-    //「Effect text describes adjustments and triggered effects」）；有 when 的效果在原位加前綴；魔法命中後的技能整段以「魔法命中後 」開頭
+    //「Effect text describes adjustments and triggered effects」）；有 when 的效果在原位加前綴；魔法命中後、普通攻擊命中後的技能整段以時機開頭
     private static string EffectsText(SkillLevel level, SkillTiming timing) =>
-        (timing == SkillTiming.AfterMagicHit ? "魔法命中後 " : "")
+        timing switch
+        {
+            SkillTiming.AfterMagicHit => "魔法命中後 ",
+            SkillTiming.AfterNormalAttackHit => "普通攻擊命中後 ",
+            _ => "",
+        }
         + string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>())
             .Concat(OnHitTexts(level.Strikes))
             .Concat(level.Effects.Select(effect => WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect))));

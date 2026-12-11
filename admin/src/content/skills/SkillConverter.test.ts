@@ -223,6 +223,28 @@ describe("SkillConverter", () => {
         maxLevel: 1,
       }),
     ],
+    [
+      "a follow-up skill after the normal attack",
+      skillDto({
+        slotType: "Passive",
+        timing: "AfterNormalAttackHit",
+        levels: [
+          skillLevel(1, {
+            conditions: [],
+            costs: [],
+            effects: [],
+            strikes: [
+              {
+                source: "NormalAttack",
+                percent: 20,
+                onHit: [{ kind: "Stun", chance: 50, rounds: 1 }],
+              },
+            ],
+          } as never),
+        ],
+        maxLevel: 1,
+      } as never),
+    ],
   ])("keeps %s through the converter and the form values", (_name, dto) => {
     const vo = convert(dto)
 

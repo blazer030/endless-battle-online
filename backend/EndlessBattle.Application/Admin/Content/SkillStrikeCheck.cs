@@ -11,7 +11,7 @@ public sealed class SkillStrikeCheck : IContentRecordCheck<SkillRecord>
             .Select(level => (level.Level, Strikes: ToStrikes(level.Strikes), HasMultiHit: level.Effects.Any(effect => effect is MultiHitEffectRecord),
                 HasWaitingEffect: level.Effects.Any(effect => effect.When is not null)))
             .ToList();
-        if (SkillPartRules.FindStrikeProblem(record.Role ?? SkillRole.Support, levels) is not { } problem)
+        if (SkillPartRules.FindStrikeProblem(record.Role ?? SkillRole.Support, record.Timing, levels) is not { } problem)
         {
             return Task.FromResult<ContentFieldError?>(null);
         }

@@ -70,6 +70,9 @@ public sealed class SkillCaster
     // 這次出手發動的攻擊技能那一級的出手清單；沒有發動攻擊技能、或技能沒有出手設定時是空清單（規格 skill-strikes）
     public IReadOnlyList<SkillStrike> AttackStrikes => attacking is { } skill ? skill.Skill.LevelAt(skill.Level).Strikes : [];
 
+    // 這次出手發動了攻擊技能（有沒有出手清單都算）；這時打中的不是普通攻擊
+    public bool IsAttacking => attacking is not null;
+
     // 這次出手的攻擊技能算出的 SP 消耗量；沒有發動攻擊技能時是 0
     public int AttackSkillPointsSpent => attacking is null ? 0 : attackSkillPointsSpent;
 
@@ -215,16 +218,22 @@ public sealed class SkillCaster
         double opponentResistance = 0, bool critical = false) =>
         Cast(timing, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance), critical: critical);
 
+    // 普通攻擊打中、對手還站著時（規格 skill-strikes「Skills can follow the caster's normal attack」）：常駐的一定發動，有條件的照命中後的規則。
+    // 回傳發動的技能，戰鬥接著打它那一級的出手清單
+    public IReadOnlyList<SkillCast> CastFollowUp(
+        int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
+        Cast(SkillTiming.AfterNormalAttackHit, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+
     private readonly record struct Opponent(int HealthPoints, int ManaPoints, int MaxManaPoints, double Resistance);
 
     // 這次出手第 entry 筆（從 0 起）的一下打中了（命中、沒被寵物代擋），damage 是這一下的傷害。那一筆在這次發動裡第一次打中時，
     // 它的命中後效果馬上生效：擲自己的機率與封鎖、結算當下的效果（規格 skill-strikes「Strike entries can carry effects on hit」）。
-    // 回傳結算結果；沒有觸發時 null
+    // skill 是追加出手的技能，沒給時是這次出手的攻擊技能。回傳結算結果；沒有觸發時 null
     public SkillCast? StrikeLanded(
         int entry, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0,
-        double opponentResistance = 0)
+        double opponentResistance = 0, EquippedSkill? skill = null)
     {
-        if (attacking is not { } equipped)
+        if ((skill ?? attacking) is not { } equipped)
         {
             return null;
         }
@@ -240,12 +249,12 @@ public sealed class SkillCaster
 
     // 這次出手打完了（對手倒下而停也算）：landed 是打中的下數、critical 是有沒有一下打中且暴擊、damage 是打中的每一下傷害的總和。
     // 這一級有 when 的效果依條件生效，像命中後效果觸發一樣（規格 skill-strikes「Level effects can wait for the strikes」）；
-    // 不進入冷卻的效果成立時清掉這次發動開始的冷卻。回傳結算結果，沒有效果生效時 null
+    // 不進入冷卻的效果成立時清掉這次發動開始的冷卻；skill 同 StrikeLanded。回傳結算結果，沒有效果生效時 null
     public SkillCast? StrikesDone(
         int landed, bool critical, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0,
-        int opponentMaxManaPoints = 0, double opponentResistance = 0)
+        int opponentMaxManaPoints = 0, double opponentResistance = 0, EquippedSkill? skill = null)
     {
-        if (attacking is not { } equipped)
+        if ((skill ?? attacking) is not { } equipped)
         {
             return null;
         }
@@ -318,6 +327,17 @@ public sealed class SkillCaster
             // 冷卻中不擲骰也不觸發
             if (cooldowns.ContainsKey(equipped))
             {
+                continue;
+            }
+
+            if (equipped.Skill.IsAlwaysOn && timing == SkillTiming.AfterNormalAttackHit)
+            {
+                // 常駐的追加出手每次都發動；命中後效果照這次發動重新算，觸發的效果照各自回合數、從這一回合算起
+                remainingRounds[equipped] = LastingRounds(level);
+                ages[equipped] = 0;
+                triggeredEntries[equipped] = [];
+                triggeredEffects.Remove(equipped);
+                casts.Add(new SkillCast(equipped, healthPoints, manaPoints, Heal: 0));
                 continue;
             }
 

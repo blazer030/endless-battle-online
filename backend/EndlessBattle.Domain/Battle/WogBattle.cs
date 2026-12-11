@@ -234,6 +234,12 @@ public static class WogBattle
 
                 PlayerHitSkills(result, hitSeconds);
 
+                // 普通攻擊打中、怪物還站著時追加出手（攻擊技能打的不算普通攻擊）
+                if (!playerCaster.IsAttacking && monsterHealthPoints > 0 && result.Parts.Any(part => part.Hit))
+                {
+                    PlayerFollowUp(kinds, hitSeconds);
+                }
+
                 if (monsterHealthPoints == 0)
                 {
                     break;
@@ -249,6 +255,64 @@ public static class WogBattle
             }
 
             return monsterHealthPoints == 0;
+        }
+
+        // 普通攻擊命中後的技能（規格 skill-strikes「Skills can follow the caster's normal attack」）：先記一筆觸發的技能事件，
+        // 再馬上打那一級的出手清單，時間都跟著那一下普通攻擊；這些下照出手清單的規則，不再追加出手
+        void PlayerFollowUp(IReadOnlyList<AttackKind> kinds, double atSeconds)
+        {
+            foreach (var cast in playerCaster.CastFollowUp(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)))
+            {
+                ApplyPlayer(cast);
+                events.Add(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+                ApplyModifiers();
+                var (landed, landedDamage, landedCritical) = (0, 0L, false);
+                foreach (var (strike, entry) in HitsOf(cast.Equipped.Skill.LevelAt(cast.Equipped.Level).Strikes))
+                {
+                    UpdateHealthPoints();
+                    var result = RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strike, random, playerModifiers, monsterModifiers,
+                        normalAttackKinds: kinds);
+                    var damage = result.Damage;
+                    monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);
+                    damageDealt += damage;
+                    events.Add(new AttackEvent(atSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
+                    if (EvadedPhysical(result) && monsterCaster.Evaded())
+                    {
+                        ApplyModifiers();
+                    }
+
+                    if (result.Parts.Any(part => part.Hit))
+                    {
+                        landed++;
+                        landedDamage += damage;
+                        landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
+                        if (playerCaster.StrikeLanded(entry, damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
+                                ResistanceOf(CombatSide.Monster), cast.Equipped) is { } triggered)
+                        {
+                            RecordPlayerTriggered(triggered, atSeconds);
+                            ApplyModifiers();
+                        }
+                    }
+
+                    PlayerHitSkills(result, atSeconds);
+                    if (monsterHealthPoints == 0)
+                    {
+                        break;
+                    }
+                }
+
+                if (playerCaster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints,
+                        monster.MaxManaPoints, ResistanceOf(CombatSide.Monster), cast.Equipped) is { } waited)
+                {
+                    RecordPlayerTriggered(waited, atSeconds);
+                    ApplyModifiers();
+                }
+
+                if (monsterHealthPoints == 0)
+                {
+                    return;
+                }
+            }
         }
 
         // 玩家打中的一下之後：物理判定打中的第一份試一次物理命中後的技能，魔法判定打中的每一份各試一次魔法命中後的技能
@@ -342,6 +406,12 @@ public static class WogBattle
                     MonsterHitSkills(monsterKind, damage, result.Parts[0].Critical, hitSeconds);
                 }
 
+                // 同玩家：普通攻擊打中、玩家還站著時追加出手
+                if (hitPart && !monsterCaster.IsAttacking && playerHealthPoints > 0)
+                {
+                    MonsterFollowUp(monsterKind, hitSeconds);
+                }
+
                 if (playerHealthPoints == 0)
                 {
                     break;
@@ -357,6 +427,71 @@ public static class WogBattle
             }
 
             return playerHealthPoints == 0;
+        }
+
+        // 同玩家的追加出手；每一下照怪物的出手清單規則（寵物可以代擋），選面照剛才那一下普通攻擊
+        void MonsterFollowUp(AttackKind kind, double atSeconds)
+        {
+            foreach (var cast in monsterCaster.CastFollowUp(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)))
+            {
+                ApplyMonster(cast);
+                events.Add(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+                ApplyModifiers();
+                var (landed, landedDamage, landedCritical) = (0, 0L, false);
+                foreach (var (strike, entry) in HitsOf(cast.Equipped.Skill.LevelAt(cast.Equipped.Level).Strikes))
+                {
+                    UpdateHealthPoints();
+                    var result = RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strike, random, monsterModifiers, playerModifiers,
+                        normalAttackKinds: [kind]);
+                    var damage = result.Damage;
+                    var hitPart = result.Parts[0].Hit;
+                    if (hitPart && pet is not null && guard > 0 && PetBattle.Activates(pet, random))
+                    {
+                        guard -= damage;
+                        events.Add(new PetGuardEvent(atSeconds, pet.Name, damage, GuardAfter: Math.Max(0, guard), Retired: guard <= 0));
+                        continue;
+                    }
+
+                    playerHealthPoints = Math.Max(0, playerHealthPoints - damage);
+                    events.Add(new AttackEvent(atSeconds, CombatSide.Monster, result.Parts, damage, result.ElementMultiplier, playerHealthPoints));
+                    if (EvadedPhysical(result) && playerCaster.Evaded())
+                    {
+                        ApplyModifiers();
+                    }
+
+                    if (hitPart)
+                    {
+                        landed++;
+                        landedDamage += damage;
+                        landedCritical |= result.Parts[0].Critical;
+                        if (monsterCaster.StrikeLanded(entry, damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
+                                ResistanceOf(CombatSide.Player), cast.Equipped) is { } triggered)
+                        {
+                            RecordMonsterTriggered(triggered, atSeconds);
+                            ApplyModifiers();
+                        }
+
+                        MonsterHitSkills(result.Parts[0].Kind, damage, result.Parts[0].Critical, atSeconds);
+                    }
+
+                    if (playerHealthPoints == 0)
+                    {
+                        break;
+                    }
+                }
+
+                if (monsterCaster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints,
+                        player.MaxManaPoints, ResistanceOf(CombatSide.Player), cast.Equipped) is { } waited)
+                {
+                    RecordMonsterTriggered(waited, atSeconds);
+                    ApplyModifiers();
+                }
+
+                if (playerHealthPoints == 0)
+                {
+                    return;
+                }
+            }
         }
 
         // 怪物打中的一下之後：照判定面試一次物理或魔法命中後的技能

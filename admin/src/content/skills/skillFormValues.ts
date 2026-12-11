@@ -229,9 +229,9 @@ const levelToRow = (level: SkillLevelVo): LevelRow => ({
   strikes: (level.strikes ?? []).map(strikeToRow),
 })
 
-// 輔助技能或出手清單是空的時，該級沒有 strikes，效果也不寫生效時機
-const levelFromRow = (row: LevelRow, index: number, attack: boolean): SkillLevelVo => {
-  const hasStrikes = attack && row.strikes.length > 0
+// 不能有出手清單的技能（攻擊技能與普通攻擊命中後的技能以外）或出手清單是空的時，該級沒有 strikes，效果也不寫生效時機
+const levelFromRow = (row: LevelRow, index: number, withStrikes: boolean): SkillLevelVo => {
+  const hasStrikes = withStrikes && row.strikes.length > 0
   return {
     level: index + 1,
     learningCost: row.learningCost,
@@ -281,6 +281,10 @@ export const skillFromValues = (values: SkillFormValues): SkillVo =>
         : { skillId: values.prerequisiteSkillId, level: values.prerequisiteLevel ?? 1 },
     jobIds: values.jobIds,
     levels: resizeLevels(values.levels, values.maxLevel).map((row, index) =>
-      levelFromRow(row, index, values.role === "Attack"),
+      levelFromRow(
+        row,
+        index,
+        values.role === "Attack" || values.timing === "AfterNormalAttackHit",
+      ),
     ),
   })

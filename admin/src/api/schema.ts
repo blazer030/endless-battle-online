@@ -2097,7 +2097,7 @@ export interface components {
         /** @enum {unknown} */
         SkillTarget: "Caster" | "Opponent";
         /** @enum {unknown} */
-        SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit";
+        SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit" | "AfterNormalAttackHit";
         StatBreakdownResponse: {
             values: components["schemas"]["StatBreakdownValueResponse"][];
             physicalDamage: null | components["schemas"]["DamageBreakdownResponse"];

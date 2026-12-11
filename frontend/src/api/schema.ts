@@ -2492,6 +2492,7 @@ export interface components {
             lasting: boolean;
             trueDamage: boolean;
             triggered: boolean;
+            triggerKind: null | components["schemas"]["SkillTriggerKind"];
             /** Format: double */
             atSeconds: number;
         };
@@ -3608,7 +3609,9 @@ export interface components {
             skillId: string;
         };
         /** @enum {unknown} */
-        SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit";
+        SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit" | "AfterNormalAttackHit";
+        /** @enum {unknown} */
+        SkillTriggerKind: "FollowUp" | null;
         /** @enum {unknown} */
         SkillType: "Active" | "Passive";
         SocketRequest: {
