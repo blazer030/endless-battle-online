@@ -58,8 +58,15 @@ public enum SkillAttackKind { Physical, Magic, Any }
 
 public enum SkillResource { HitPoints, SkillPoints }
 
-// Rounds：0 是只在發動的那一回合生效，大於 0 是持續的回合數（含發動回合）
-public abstract record SkillEffect(int Rounds);
+// Rounds：0 是只在發動的那一回合生效，大於 0 是持續的回合數（含發動回合）。
+// When：有出手的那一級的效果可以等出手打完、依命中結果才生效；null 是發動時就生效
+public abstract record SkillEffect(int Rounds)
+{
+    public SkillEffectWhen? When { get; init; }
+}
+
+// 效果等出手打完後的生效條件：至少一下打中、每一下都打中
+public enum SkillEffectWhen { AnyStrikeHit, AllStrikesHit }
 
 // Percent、Amount、Scaling 恰好一項有值；可為負。Chance：效果自己的機率，技能發動後才擲（只有對手的能力增減可以有）
 public sealed record StatChangeEffect(
