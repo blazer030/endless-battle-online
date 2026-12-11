@@ -472,29 +472,29 @@ public class SkillServiceTests
     [Fact]
     public async Task Jobs_PreviousJobListsOnlyLearned()
     {
-        await ArrangeWarriorAsync(0, new Dictionary<string, long> { ["job-6"] = 10, ["job-7"] = 1882 }, new LearnedSkill("skill-11", 3));
+        await ArrangeWarriorAsync(0, new Dictionary<string, long> { ["job-6"] = 10, ["job-8"] = 1882 }, new LearnedSkill("skill-705", 3));
 
         var overview = await RealService().GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["job-6", "job-7"], overview.Jobs.Select(job => job.JobId));
+        Assert.Equal(["job-6", "job-8"], overview.Jobs.Select(job => job.JobId));
         var warrior = overview.Jobs[0];
         Assert.Equal(("戰士", 1, true), (warrior.JobName, warrior.Tier, warrior.Current));
         Assert.Equal(["skill-701", "skill-702"], warrior.Skills.Select(skill => skill.Id));
-        var sorcerer = overview.Jobs[1];
-        Assert.Equal(("術士", false), (sorcerer.JobName, sorcerer.Current));
-        Assert.Equal(["skill-11"], sorcerer.Skills.Select(skill => skill.Id));
+        var thief = overview.Jobs[1];
+        Assert.Equal(("盜賊", false), (thief.JobName, thief.Current));
+        Assert.Equal(["skill-705"], thief.Skills.Select(skill => skill.Id));
     }
 
-    // 規格 skill-learning「A previous job without a proficiency row」：術士沒升過級、沒有熟練度紀錄，學過的魔力增幅仍在術士那筆
+    // 規格 skill-learning「A previous job without a proficiency row」：盜賊沒升過級、沒有熟練度紀錄，學過的連擊仍在盜賊那筆
     [Fact]
     public async Task 沒有熟練度紀錄的舊職業仍列出已學技能()
     {
-        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("skill-11", 1));
+        await ArrangeWarriorAsync(0, new Dictionary<string, long>(), new LearnedSkill("skill-705", 1));
 
         var overview = await RealService().GetAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["job-6", "job-7"], overview.Jobs.Select(job => job.JobId));
-        Assert.Equal(["skill-11"], overview.Jobs[1].Skills.Select(skill => skill.Id));
+        Assert.Equal(["job-6", "job-8"], overview.Jobs.Select(job => job.JobId));
+        Assert.Equal(["skill-705"], overview.Jobs[1].Skills.Select(skill => skill.Id));
     }
 
     // 規格 skill-learning「A previous job without learned skills」：有盜賊（job-8）熟練度、沒學過盜賊的技能 → 不列盜賊
