@@ -183,7 +183,7 @@ public static class WogBattle
             var kinds = RoundResolver.PlayerKinds(fighter);
             var hits = strikeHits.Count > 0 ? strikeHits.Count : kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
-            var (landed, thrown, landedDamage) = (0, 0, 0);
+            var (landed, thrown, landedDamage) = (0, 0, 0L);
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
@@ -229,7 +229,7 @@ public static class WogBattle
 
             // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效
             if (strikeHits.Count > 0
-                && playerCaster.StrikesDone(landed, thrown, landedDamage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
+                && playerCaster.StrikesDone(landed, thrown, ClampToInt(landedDamage), playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
                     ResistanceOf(CombatSide.Monster)) is { } waited)
             {
                 RecordPlayerTriggered(waited, lastHitSeconds);
@@ -261,7 +261,7 @@ public static class WogBattle
             AttackKind? normalKind = strikeHits.Count > 0 ? null : RoundResolver.MonsterKind(opponent, random);
             var hits = normalKind is { } kind ? monsterModifiers.HitsOf(kind) : strikeHits.Count;
             var attackSeconds = Act();
-            var (landed, thrown, landedDamage) = (0, 0, 0);
+            var (landed, thrown, landedDamage) = (0, 0, 0L);
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
@@ -313,7 +313,7 @@ public static class WogBattle
 
             // 出手清單打完（或玩家倒下而停）後，等出手打完的效果依命中結果生效
             if (strikeHits.Count > 0
-                && monsterCaster.StrikesDone(landed, thrown, landedDamage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
+                && monsterCaster.StrikesDone(landed, thrown, ClampToInt(landedDamage), monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
                     ResistanceOf(CombatSide.Player)) is { } waited)
             {
                 RecordMonsterTriggered(waited, lastHitSeconds);
@@ -469,6 +469,9 @@ public static class WogBattle
         new(atSeconds, side, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level,
             cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponentHealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
             cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0);
+
+    // 一下的傷害可以超過對手剩下的 HP，整次出手的總和用 long 累加，交出去前夾回 int
+    private static int ClampToInt(long value) => (int)Math.Min(value, int.MaxValue);
 
     // 觸發的效果有沒有要記的量：回復 HP、SP，對對手造成傷害或減少 SP
     private static bool HasAmount(SkillCast cast) =>

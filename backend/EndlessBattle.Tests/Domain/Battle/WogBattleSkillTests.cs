@@ -444,6 +444,21 @@ public class WogBattleSkillTests
         Assert.Equal(50, secondRound.Single(attack => attack.Attacker == CombatSide.Monster).Damage);
     }
 
+    // 整次出手打中的傷害總和用 long 累加：20 下、每下 20 億（一下的傷害可以超過對手剩下的 HP），第二下打倒 HP 上限 int 的怪物時總和 40 億；
+    // 任一下命中後回復傷害的 50% → 補滿缺的 500，不會因溢位變成負的。擲骰：先攻 → 發動 → 每下命中、暴擊 0.5、傷害
+    [Fact]
+    public void Restore_by_the_whole_action_does_not_overflow()
+    {
+        var player = Player(hp: 500) with { PhysicalDamage = Damage.Fixed(2_000_000_000) };
+        var restore = new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 50, Rounds: 0) { When = SkillEffectWhen.AnyStrikeHit };
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0]);
+
+        var outcome = WogBattle.Run(player, Monster(hp: int.MaxValue), [StrikeSkill(HitsWithOnHit(20), restore)], random);
+
+        Assert.Equal(2, AttacksBy(outcome, CombatSide.Player).Count);
+        Assert.Equal(1000, outcome.Player.HealthPoints);
+    }
+
     // 規格 skill-strikes：觸發在攻擊事件之後、命中後技能之前。缺 10 HP、命中後回復 5、嗜血 lv5 回復傷害 100 的 10% →
     // 先觸發時嗜血只補得到 5（反過來嗜血會補 10）
     [Fact]
