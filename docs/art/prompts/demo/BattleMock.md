@@ -192,6 +192,27 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
   `Image 2 is the same warrior's full design — use it only for outfit details, not for the art style.`
 - 解析度有 2K 就選 2K，每格才夠大。
 
+## 用 Codex 產（2026-12-11 試產）
+
+使用者的 ChatGPT 訂閱登入的 `codex`（codex-cli 0.177.0；`codex features list` 有 `image_generation`）也能產這一組，提示詞與參考圖都照上面，不用改。
+腳本在 `.design-work/work/battlemock/codex/gen.sh`：
+
+```bash
+zsh gen.sh bm-st-warrior-poses-codex codex-warrior.txt ref-sticker-warrior.png
+zsh gen.sh bm-st-slime-poses-codex codex-slime.txt ref-sticker-warrior.png ref-slime.png
+```
+
+- 實際呼叫：提示詞（「用內建產圖工具產一張、不要寫程式畫、存成 <名>.png」＋提示詞全文）從 stdin 餵給
+  `codex exec --json -C <資料夾> --image <參考圖>...`。不加 `-s`、不改設定檔。
+- **坑：提示詞不要放在參數。** `--image` 一次吃多個值，放在後面的提示詞會被當成圖檔路徑；
+  codex 沒拿到提示詞就印「Reading prompt from stdin...」，背景執行時 stdin 沒關、會一直等（第一次卡了 38 分鐘、CPU 0.25 秒）。
+  腳本設了時限：總共 900 秒、或 `.jsonl` 300 秒沒長大就砍掉自己啟動的程序。
+- 每張約 50～90 秒。原圖在 `~/.codex/generated_images/<thread id>/`，codex 會自己複製到指定檔名。
+- `.err` 會有一段「This thread is configured to ask a human for approval」的警告：`codex exec` 是非互動的，警告可忽略，不要照它說的改 approval 設定。
+- 產出：戰士 1914×822、史萊姆 1254×1254、背景 1915×821；透明圖是真 alpha，但不透明處只有 251～254，
+  後製要把 ≥240 的拉到 255（`prep.py` 的 `alphaSnap`），不然角色會微微透出後面的背景。
+- 戰士 10 格全部朝右，施法在第 3 格、行走只有一格，跟提示詞一致；後製用 `heroOrder` 重排成板子的 11 格。
+
 ## 第三輪第二版的修正（2026-12-11）
 
 第一張戰士姿勢表（洋紅底舊提示詞，存成 `nb/bm-st-warrior-poses-try1.webp`）10 格都有、沒畫白邊與影子，但：
