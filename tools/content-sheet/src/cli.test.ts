@@ -156,6 +156,26 @@ test("ExportImport_SkillRoleRoundTrip", async () => {
   expect(await content("skills.json")).toBe(skills.replace('"role": "Support"', '"role": "Attack"'))
 })
 
+// 設計「後台與試算表跟著新欄位」：出手設定（有判定面、沒有判定面）與沒有出手設定的技能匯出再匯入，內容檔逐字相同
+test("ExportImport_SkillStrikeRoundTrip", async () => {
+  const level = (strike: string) =>
+    `[{"level": 1, "money": 0, "cooldown": 4, "conditions": [{"kind": "Chance", "percent": 40}], "costs": [], "effects": [{"kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3}]${strike}}]`
+  const skill = (id: string, strike: string) =>
+    `{"id": "${id}", "name": "${id}", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "", "maxLevel": 1, "levels": ${level(strike)}}`
+  const skills =
+    '{\n  "skills": [\n' +
+    `    ${skill("skill-1", ', "strike": {"source": "PhysicalDamage", "percent": 150, "hits": 3, "damageType": "True"}')},\n` +
+    `    ${skill("skill-2", ', "strike": {"source": "Spirit", "percent": 200, "hits": 1, "damageType": "Magic", "judgedAs": "Magic"}')},\n` +
+    `    ${skill("skill-3", "")}\n` +
+    "  ]\n}\n"
+  await writeFile(join(root, "backend/content/skills.json"), skills)
+
+  await run("export", "out.xlsx")
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  expect(await content("skills.json")).toBe(skills)
+})
+
 test("Import_WritesChangedFilesAndListsThem", async () => {
   await run("export", "out.xlsx")
   const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
