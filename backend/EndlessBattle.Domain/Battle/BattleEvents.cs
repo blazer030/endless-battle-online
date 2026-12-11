@@ -64,7 +64,7 @@ public sealed record CaptureEvent(
 // TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷
 public sealed record SkillEvent(
     double AtSeconds, CombatSide Caster, string SkillId, string SkillName, int Level, int ManaPointsAfter, int Heal, int Damage = 0, int? OpponentHealthPointsAfter = null,
-    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int OpponentManaPointsLoss = 0, int ManaPointsGain = 0, bool Lasting = false, bool TrueDamage = false)
+    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int OpponentManaPointsLoss = 0, int ManaPointsGain = 0, bool Lasting = false, bool TrueDamage = false, bool Triggered = false)
     : BattleEvent(AtSeconds);
 
 // HealthPoints／ManaPoints 是實際回復量（已扣掉超過上限的部分）；Remaining 是喝完後的剩餘數量
