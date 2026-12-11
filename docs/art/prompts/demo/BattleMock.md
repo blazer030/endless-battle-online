@@ -172,9 +172,10 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
 ## 貼紙風的定義
 
 - 約 2.5 頭身；粗深棕描邊（外輪廓更粗、內線細），平塗加一個柔和暗面，淡淡紙張顆粒，偏低彩度的暖色。
-- 臉簡化：點狀黑眼、小腮紅、小嘴。
+- 臉簡化：黑色橢圓點眼（沒有眼白、瞳孔）、小腮紅、小嘴；每一格都一樣，表情只靠眉毛、嘴型與符號（> <、漩渦眼）。
 - 人物、怪物外圍一圈白色貼紙邊（die-cut sticker），腳下一塊橢圓影子。
-  **兩者都不畫在圖上**：匯入時用工具加（見「後製」），所有角色和怪物的白邊才會一樣粗、去背才乾淨、格子之間不會黏在一起。
+  **兩者都不畫在圖上**：匯入時用工具加（見「後製」），所有角色和怪物的白邊才會一樣粗、格子之間不會黏在一起。
+- 姿勢表、中景、地面條直接產透明背景（使用者的工具可以）；遠景不透明。
 - 背景同樣是粗描邊卡通畫法、彩度更低；分開的物件（樹、石頭、草叢）外圈一道淡米白細邊，像一層層貼紙。背景的細邊畫在圖上。
 - 角色面向右；怪物面向左。
 
@@ -191,6 +192,17 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
   `Image 2 is the same warrior's full design — use it only for outfit details, not for the art style.`
 - 解析度有 2K 就選 2K，每格才夠大。
 
+## 第三輪第二版的修正（2026-12-11）
+
+第一張戰士姿勢表（洋紅底舊提示詞，存成 `nb/bm-st-warrior-poses-try1.webp`）10 格都有、沒畫白邊與影子，但：
+
+- 眼睛不一致：第 1、2、3、9、10 格是參考圖的黑色橢圓點眼，第 4、5、6、8 格變成有眼白、瞳孔、粗眉的動漫眼；第 6 格頭髮變尖。
+  原因是格位描述裡的 determined face、shouting、hair blown upward 這類字眼。改法：提示詞加一段寫死的「臉部規則」，表情只用眉毛、嘴型、腮紅描述，
+  頭髮改成「髮尖微微飄起、維持原本的蓬鬆形狀」。只有受擊的 > < 與倒下的漩渦眼是例外。
+- 使用者的工具可以直接產透明背景，不用洋紅底：五段的背景句改成透明（遠景本來就不透明，不變）。
+  產出若是畫出來的棋盤格或白底，退回舊寫法，把背景句換成
+  `Background: perfectly flat solid magenta #FF00FF everywhere, one single color, no gradient, no floor, no shadow, no grid lines, no frame borders, no text, no numbers.`
+
 ## 戰士姿勢表（必要）
 
 - 檔名：`bm-st-warrior-poses.png`
@@ -202,26 +214,31 @@ Use the attached image as the reference for BOTH the character and the art style
 
 10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the sword tip and the scarf ends — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view.
 
+FACE RULE, for every cell: the eyes are always exactly the reference's simple solid black oval dots — no eye whites, no irises, no pupils, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The hair keeps the reference's soft messy shape in every cell (never spiky), and the round face and head size stay the same in every cell.
+
 Row 1:
-(1) idle battle stance: sword held in both hands in front, pointing forward and up, knees slightly bent, calm confident smile;
-(2) walking: left foot forward, right foot back, sword resting on the right shoulder like in the reference, scarf swaying behind;
-(3) walking, the opposite step: right foot forward, left foot back, sword on the shoulder;
-(4) wind-up: sword raised high above the head with both hands, body leaning back, determined face;
-(5) strike: lunging forward, sword swung down and forward in a wide follow-through, front knee bent, scarf flying behind.
+(1) idle battle stance: sword held in both hands in front, pointing forward and up, knees slightly bent; relaxed eyebrows and a small smile;
+(2) walking: left foot forward, right foot back, sword resting on the right shoulder like in the reference, scarf swaying behind; small smile;
+(3) walking, the opposite step: right foot forward, left foot back, sword on the shoulder; small smile;
+(4) wind-up: sword raised high above the head with both hands, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, sword swung down and forward in a wide follow-through, front knee bent, scarf flying behind; eyebrows slanted down, mouth open in a short yell.
 
 Row 2:
-(6) skill power-up: fists clenched at the sides, chest out, shouting with the mouth wide open, hair and scarf blown upward, sword held point-down in one hand;
-(7) hit: recoiling backward, eyes squeezed shut like > <, head tilted back, arms flung out;
-(8) dodge: a quick hop backward, body leaning away, sword raised defensively, one foot off the ground;
-(9) down: knocked out, kneeling on one knee and leaning on the sword planted in the ground, head hanging, swirly eyes;
-(10) victory: standing tall, sword raised high in one hand, big happy smile, the other fist on the hip.
+(6) skill power-up: fists clenched at the sides, chest out, sword held point-down in one hand, the scarf and the tips of the hair lift a little in an upward wind (the hair keeps its usual soft shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out; eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: a quick hop backward, body leaning away, sword raised defensively, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee and leaning on the sword planted in the ground, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, sword raised high in one hand, the other fist on the hip; eyebrows raised, big open happy smile.
 
-Style: exactly the reference's rendering — chibi cartoon, thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, simple dot eyes with a small blush, muted warm colors.
+Style: exactly the reference's rendering — chibi cartoon, thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
 
-IMPORTANT, different from the reference: do NOT draw the white sticker border around the character and do NOT draw the oval shadow under the feet — the dark-brown outline sits directly on the background (the white border and the shadow are added later). No scenery.
+IMPORTANT, different from the reference: do NOT draw the white sticker border around the character and do NOT draw the oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
 
-Background: perfectly flat solid magenta #FF00FF everywhere, one single color, no gradient, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
 ```
+
+服裝細節跑掉時：補附 `ref-warrior.png` 當第 2 張，並在第一句後加
+`Image 2 is the same warrior's full design — use it only for outfit details, not for the art style or the eyes.`
 
 ## 史萊姆姿勢表（必要）
 
@@ -235,16 +252,18 @@ Image 1 is the art-style reference (a chibi sticker illustration) — use only i
 
 4 poses in a 2 × 2 grid. All cells are the same size, the slime is the same scale in every cell, the bottom of the slime rests on the same baseline in every cell, wide empty gaps between cells, every pose stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view.
 
-(1) idle: sitting round and plump, grumpy face, sprout upright;
-(2) attack: leaping forward to the left, body stretched long and leaning to the left, mouth open, sprout bent back;
-(3) hit: squashed flat and wide, eyes squeezed shut like > <, two or three small droplets flying off close to the body;
-(4) down: melted into a flat puddle, swirly eyes, sprout drooping.
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the eyes in image 1 — no eye whites, no irises, no pupils, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows and the mouth. The only two exceptions are cell 3 (eyes squeezed shut, drawn as > <) and cell 4 (swirly eyes). The sprout, the belly patch and the body color stay the same in every cell.
 
-Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat green colors with one soft shade tone and one small simple highlight (not glossy, not jelly-shiny), a faint paper grain, simple dot eyes, muted colors.
+(1) idle: sitting round and plump, sprout upright; eyebrows slanted down in a grumpy frown, small pouting mouth;
+(2) attack: leaping forward to the left, body stretched long and leaning to the left, sprout bent back; eyebrows slanted down, mouth wide open;
+(3) hit: squashed flat and wide, two or three small droplets flying off close to the body; eyes squeezed shut drawn as > <, wavy mouth;
+(4) down: melted into a flat puddle, sprout drooping; swirly eyes, wavy mouth.
 
-IMPORTANT: do NOT draw a white sticker border around the slime and do NOT draw a shadow under it — the dark-brown outline sits directly on the background (the white border and the shadow are added later). No scenery.
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat green colors with one soft shade tone and one small simple highlight (not glossy, not jelly-shiny), a faint paper grain, muted colors.
 
-Background: perfectly flat solid magenta #FF00FF everywhere, one single color, no gradient, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 1:1.
+IMPORTANT: do NOT draw a white sticker border around the slime and do NOT draw a shadow under it — the dark-brown outline is the outermost edge of the slime (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the slime: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 1:1.
 ```
 
 ## 中央平原三層背景
@@ -258,40 +277,45 @@ Background: perfectly flat solid magenta #FF00FF everywhere, one single color, n
 Image 1 is a rendering-style reference only — ignore its dungeon scene and its character. Image 2 shows the scenery and colors to draw (do not copy its watercolor painting style).
 Draw a wide horizontally tiling far background layer for a side-scrolling 2D fantasy RPG. Scene: a light blue sky with two or three simple puffy clouds, and a range of distant soft blue-grey mountains along the horizon. The horizon sits at about 60% of the image height; below the mountains, fill the rest with a plain pale green field color.
 The image must tile horizontally: the left edge continues seamlessly into the right edge, nothing large is cut by the left or right edge.
-Style: the same rendering as image 1 — a hand-drawn cartoon game background with thick dark-brown outlines, flat colors with one soft shade, only a few simple detail lines, a faint paper grain, muted low-saturation colors and low contrast so characters stand out. No characters, no text. Aspect ratio 21:9.
+Style: the same rendering as image 1 — a hand-drawn cartoon game background with thick dark-brown outlines, flat colors with one soft shade, only a few simple detail lines, a faint paper grain, muted low-saturation colors and low contrast so characters stand out. No characters, no text. The whole image is opaque, no transparent areas. Aspect ratio 21:9.
 ```
 
-### 中景（洋紅底，去背）
+### 中景（透明底）
 
 ```text
 Image 1 is a rendering-style reference only — ignore its dungeon scene and its character. Image 2 shows the scenery and colors to draw (do not copy its watercolor painting style).
 Draw a wide horizontally tiling middle layer for a side-scrolling 2D fantasy RPG. Scene: a band of gentle rolling green hills whose tops sit between 65% and 75% of the image height, with four or five small round trees standing on the hill tops, spread out; the hills fill everything below them down to the bottom edge. Everything above the hills is empty.
 The image must tile horizontally: the left edge continues seamlessly into the right edge, no tree touches the left or right edge.
 Style: the same rendering as image 1 — thick dark-brown outlines, flat colors with one soft shade, a few simple detail lines, a faint paper grain, muted low-saturation colors; each tree and the hill top edge have a thin pale cream outline outside the dark outline, like layered stickers. No characters, no text.
-Background (the empty area above the hills): perfectly flat solid magenta #FF00FF, one single color, no gradient, no shadow. Aspect ratio 21:9.
+Background (the empty area above the hills): fully transparent (PNG with a real alpha channel) — no sky, no color fill, no white, no checkerboard pattern, no shadow. Aspect ratio 21:9.
 ```
 
-### 地面條（洋紅底，去背）
+### 地面條（透明底）
 
 ```text
 Image 1 is a rendering-style reference only — ignore its dungeon scene and its character. Image 2 shows the colors to use (do not copy its watercolor painting style).
 Draw a wide horizontally tiling ground strip for a side-scrolling 2D fantasy RPG. The strip occupies only the bottom 22% of the image: a grassy edge on top, a sandy dirt path running along the middle of the strip where characters walk, and more grass at the bottom, with a few small pebbles and tiny grass tufts scattered along it. Everything above the strip is empty.
 The image must tile horizontally: the left edge continues seamlessly into the right edge.
 Style: the same rendering as image 1 — thick dark-brown outlines, flat colors with one soft shade, a few simple detail lines, a faint paper grain, muted low-saturation colors; the top edge of the grass and each pebble have a thin pale cream outline, like layered stickers. No characters, no text.
-Background (everything above the strip): perfectly flat solid magenta #FF00FF, one single color, no gradient, no shadow. Aspect ratio 21:9.
+Background (everything above the strip): fully transparent (PNG with a real alpha channel) — no sky, no color fill, no white, no checkerboard pattern, no shadow. Aspect ratio 21:9.
 ```
 
 ## 後製（圖回來之後由設計 session 做）
 
-1. **去背**：`keyclean.py` 去洋紅，連邊緣的粉紅混色一起清；深棕描邊跟洋紅差很遠，去得乾淨。
-2. **切格**：姿勢表照 5 × 2（史萊姆 2 × 2）等分，再各格依不透明範圍裁切；格子之間沒畫格線，靠洋紅空隙分開。
-3. **對齊**：每格取最低的不透明列當腳底，全部對到同一條基準線；左右以身體中線對齊，攻擊、閃避這類身體前後移的格子另記位移。
-4. **白貼紙邊**：alpha 膨脹後補掉小縫（手臂與身體間的小洞填平，像參考圖那樣），墊一層白（#FFFDF7），外緣加 1px 淡灰與一點落影。
+1. **驗收透明**（姿勢表、中景、地面條）：
+   - 確認是真的 alpha，不是畫出來的棋盤格或白底（看圖層有沒有 alpha 通道、四角是不是 alpha 0）。
+   - 疊在深色底上看邊緣：不能有白霧、白邊殘留或半透明殘渣；有的話把低 alpha 的淺色邊緣清掉。
+   - 格子之間的空白區也要全透明，不能有零星雜點（切格靠空白區分開）。
+   - 不合格就請使用者改用洋紅底版本重產，再用 `keyclean.py` 去背。
+2. **眼睛驗收**：10 格逐格看，不是黑色橢圓點眼（受擊 > <、倒下漩渦眼除外）的格子要重產。
+3. **切格**：姿勢表照 5 × 2（史萊姆 2 × 2）等分，再各格依不透明範圍裁切。
+4. **對齊**：每格取最低的不透明列當腳底，全部對到同一條基準線；左右以身體中線對齊，攻擊、閃避這類身體前後移的格子另記位移。
+5. **白貼紙邊**：alpha 膨脹後補掉小縫（手臂與身體間的小洞填平，像參考圖那樣），墊一層白（#FFFDF7），外緣加 1px 淡灰與一點落影。
    粗細以舞台上約 3px 為準：主角與怪物在畫面上的縮放不同，各自換算回原圖像素，畫面上才會一樣粗。
-5. **腳下影子**：程式畫橢圓影子，不跟白邊一起烤進圖。
-6. **圖上還是畫了白邊或影子**：洋紅照樣去得掉。白邊 10 格一樣粗、沒碰到鄰格就直接用，跳過第 4 步；粗細不一或黏到鄰格就重產，
+6. **腳下影子**：程式畫橢圓影子，不跟白邊一起烤進圖。
+7. **圖上還是畫了白邊或影子**：白邊各格一樣粗、沒黏到鄰格就直接用，跳過第 5 步；粗細不一或黏到鄰格就重產，
    提示詞最後再加一句 `Again: no white outline and no shadow around the figures.`。
-7. **背景**：遠景不透明，中景與地面條去洋紅；左右接縫在兩端交疊淡化。物件的米白細邊是畫在圖上的，保留。
+8. **背景**：遠景不透明；中景與地面條照第 1 步驗收；左右接縫在兩端交疊淡化。物件的米白細邊是畫在圖上的，保留。
 
 ## 不用產的（第三輪）
 
