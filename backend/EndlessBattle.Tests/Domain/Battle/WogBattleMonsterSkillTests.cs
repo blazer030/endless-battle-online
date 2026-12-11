@@ -270,6 +270,29 @@ public class WogBattleMonsterSkillTests
         var hits = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>()
             .Where(attack => attack.Attacker == CombatSide.Monster).ToList();
         Assert.Equal([(AttackKind.Physical, 100), (AttackKind.Magic, 150)], hits.Select(hit => (Assert.Single(hit.Parts).Kind, hit.Damage)));
+        // 兩筆共 2 下平分在怪物那一個動作（0.5 秒）內
+        Assert.Equal(0.5 / 2, hits[1].AtSeconds - hits[0].AtSeconds, 6);
+    }
+
+    // 規格 skill-strikes「Hit and critical follow the judged side」也適用於怪物：先魔法、後物理各一筆 →
+    // 怪物的「物理命中後」只在第二下（物理）之後觸發一次（擲骰全 0：都命中）
+    [Fact]
+    public void Monster_after_hit_skill_is_decided_hit_by_hit()
+    {
+        var monster = Monster(hp: 50_000, hpMax: 100_000) with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100) };
+        var strike = StrikeSkill(
+            new SkillStrike(StrikeSource.MagicDamage, 100, 1, DamageType.Physical, JudgedAs: null),
+            new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null));
+        var bloodthirst = new EquippedSkill(Timed(SkillTiming.AfterHit, "嗜血", new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0)).Skill, 1, 2);
+
+        var outcome = WogBattle.Run(Player(), monster, [], null, new ScriptedRandom(FirstRoll), null, monsterSkills: [strike, bloodthirst]);
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        var hits = firstRound.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).ToList();
+        var drains = firstRound.OfType<SkillEvent>().Where(cast => cast.SkillName == "嗜血").ToList();
+        Assert.Equal(2, hits.Count);
+        Assert.NotEqual(hits[0].AtSeconds, hits[1].AtSeconds);
+        Assert.Equal(hits[1].AtSeconds, Assert.Single(drains).AtSeconds);
     }
 
     // 規格 skill-strikes「A level with a strike needs no effect」也適用於怪物技能：滿 HP 的怪物，只有出手設定的一級照樣發動。

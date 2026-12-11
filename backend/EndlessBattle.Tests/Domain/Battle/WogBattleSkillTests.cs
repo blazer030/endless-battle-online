@@ -186,15 +186,16 @@ public class WogBattleSkillTests
         Assert.Equal(CombatSide.Player, outcome.Winner);
     }
 
-    // 規格 skill-strikes「Hit and critical follow the judged side」：判定面物理、魔法各一筆 → 「物理命中後」只在物理那一下之後觸發一次
+    // 規格 skill-strikes「Hit and critical follow the judged side」：先魔法、後物理各一筆 → 「物理命中後」只在第二下（物理）之後觸發一次；
+    // 只看第一筆判定面的寫法會在第一下觸發或完全不觸發
     [Fact]
     public void After_hit_skill_is_decided_hit_by_hit()
     {
         var player = Player(hp: 500) with { MagicDamage = Damage.Fixed(100) };
         var strikes = StrikesSkill(
         [
-            new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null),
             new SkillStrike(StrikeSource.MagicDamage, 100, 1, DamageType.Physical, JudgedAs: null),
+            new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null),
         ]);
         var drain = new EquippedSkill(new SkillDefinition("drain", "吸血", SkillType.Passive, SkillTiming.AfterHit, "",
             [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0)])]), 1, 4);
@@ -205,7 +206,8 @@ public class WogBattleSkillTests
         var drains = firstRound.OfType<SkillEvent>().Where(cast => cast.SkillName == "吸血").ToList();
         var attacks = firstRound.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Player).ToList();
         Assert.Equal(2, attacks.Count);
-        Assert.Equal(attacks[0].AtSeconds, Assert.Single(drains).AtSeconds);
+        Assert.NotEqual(attacks[0].AtSeconds, attacks[1].AtSeconds);
+        Assert.Equal(attacks[1].AtSeconds, Assert.Single(drains).AtSeconds);
     }
 
     // 規格 skill-strikes「The hits stop when the defender falls」
