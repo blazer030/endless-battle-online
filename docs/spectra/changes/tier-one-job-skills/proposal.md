@@ -20,7 +20,8 @@
   - 普通攻擊命中後追加出手的技能時機、照普通攻擊計算的出手來源（迴響）
   - HP 歸零時撐住、技能不消耗 SP、必定先手、放大輔助技能的增益（四招奧義）
 - 推翻的舊規則：規格 skill-strikes「正式技能內容不得使用出手設定」與 battle-turn-flow「正式內容每招的類型照舊效果種類決定」，改成只約束沿用 WOG 的舊技能。裁定彙整（docs/superpowers/specs/2026-10-22-wog-remake-rulings.md）沒有對應條目。
-- 12 張技能圖示（96×96）由 EBO-design 產生、用圖片匯入工具上傳並更新清單。
+- 12 張技能圖示由 EBO-design 產生、用圖片匯入工具上傳並更新清單；技能圖示的匯入規格改成 128×128 不透明滿版。
+- 六個放技能圖示的地方從圓框改成圓角方框，冒險頁技能列與技能欄位卡從技能名前兩字改成放圖示（使用者 2026-12-12：「感覺圓角方框比較順眼」）。
 - 平衡報告重算並重存基準。
 
 ## Non-Goals (optional)
@@ -40,7 +41,9 @@
 - `battle-turn-flow`: 回合順序加入每回合回復與必定先手；舊技能的過渡規則只適用沿用的舊技能。
 - `content-draft`: 技能紀錄帶新的零件。
 - `admin-console`: 技能表單可以編新的零件。
-- `adventure-screen`: 戰鬥紀錄顯示每回合回復、追加出手與撐住致命一擊。
+- `adventure-screen`: 戰鬥紀錄顯示每回合回復、追加出手與撐住致命一擊；技能列與技能欄位卡改放圖示。
+- `character-screen`: 技能圖示放在圓角方框裡（各頁共用的規則）。
+- `content-assets`: 技能圖示的匯入規格。
 
 ## Impact
 
@@ -52,4 +55,6 @@
 - content：`backend/content/skills.json`、`backend/content/job-skills.json`
 - frontend：`frontend/src/game/battleLog.ts` 與戰鬥事件的轉換、`frontend/src/api/schema.ts` 重新產生、`frontend/src/assets/content-manifest.json`（由匯入工具更新）
 - admin：`admin/src/content/skills/`、`admin/src/api/schema.ts` 重新產生
+- tools：`tools/assets/src/process.ts`；文件 `docs/art/README.md`
+- frontend 樣式：`frontend/src/ui/theme.css`、`frontend/src/ui/character/`、`frontend/src/ui/adventure/`、`frontend/src/ui/bag/`、`frontend/src/ui/stage/screenImages.ts`，刪除 `frontend/src/assets/character/skill-disc-active.webp` 與 `skill-disc-passive.webp`
 - 不涉及 db（沒有資料表變更）
