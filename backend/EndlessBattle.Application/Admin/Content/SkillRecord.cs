@@ -199,8 +199,7 @@ public sealed record MultiHitEffectRecord : SkillEffectRecord
 {
     public required SkillAttackKind AttackKind { get; init; }
 
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? Hits { get; init; }
+    public required int Hits { get; init; }
 
     public required int Rounds { get; init; }
 }

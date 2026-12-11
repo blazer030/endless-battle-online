@@ -1894,7 +1894,7 @@ export interface components {
             kind?: "MultiHit";
             attackKind: components["schemas"]["SkillAttackKind"];
             /** Format: int32 */
-            hits?: null | number;
+            hits: number;
             /** Format: int32 */
             rounds: number;
         };

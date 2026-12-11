@@ -114,6 +114,24 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 連打效果的下數必填（只有出手那一筆的 hits 可省略）
+    [Fact]
+    public async Task MultiHit_without_hits_is_refused()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/combo", CancellationToken);
+        skill!["levels"]![0]!["effects"]![0]!.AsObject().Remove("hits");
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/combo", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("levels[0].effects[0].hits", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     [Fact]
     public async Task Skills_RejectMissingJob()
     {

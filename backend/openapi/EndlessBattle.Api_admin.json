@@ -3444,6 +3444,7 @@
       "SkillEffectRecordMultiHitEffectRecord": {
         "required": [
           "attackKind",
+          "hits",
           "rounds"
         ],
         "properties": {
@@ -3457,10 +3458,7 @@
             "$ref": "#/components/schemas/SkillAttackKind"
           },
           "hits": {
-            "type": [
-              "null",
-              "integer"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "rounds": {
