@@ -79,7 +79,14 @@ function parseCost(item: unknown, path: string): SkillCostVo {
     case "HitPoints":
       return { kind, amount, percent }
     case "SkillPoints":
-      return { kind, amount, percent, all: part.all === true ? true : undefined }
+      return {
+        kind,
+        amount,
+        percent,
+        all: part.all === true ? true : undefined,
+        percentOfCurrent: parseOptionalNumber(part.percentOfCurrent, `${path}.percentOfCurrent`),
+        maximum: parseOptionalNumber(part.maximum, `${path}.maximum`),
+      }
     case "Money":
       return { kind, amount: parseNumber(part.amount, `${path}.amount`) }
     default:

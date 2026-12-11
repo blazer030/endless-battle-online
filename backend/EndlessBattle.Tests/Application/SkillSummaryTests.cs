@@ -320,4 +320,19 @@ public class SkillSummaryTests
         Assert.Equal("力量比對手高、機率 40%", rows[1].Text);
         Assert.Equal(new SkillDetailRow(SkillDetailKind.Cost, "SP 3、SP 最大值×10%、全部 SP、HP 5、HP 最大值×45%、金錢 100"), rows[2]);
     }
+
+    // 規格 skill-effects「The new parts are written out」：SP 消耗是目前值的比例，有上限才寫「（最多 N）」
+    [Theory]
+    [InlineData(50, "SP 目前值×10%（最多 50）")]
+    [InlineData(null, "SP 目前值×10%")]
+    public void Share_of_the_current_skill_points_part(int? maximum, string text)
+    {
+        var level = Level(
+            [new SkillCondition(SkillConditionKind.Chance, 100)],
+            [new SkillCost(SkillCostKind.SkillPoints, 0) { PercentOfCurrent = 10, Maximum = maximum }],
+            [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 1, null, null, Rounds: 3)]);
+
+        Assert.Equal(new SkillDetailRow(SkillDetailKind.Cost, text), SkillSummary.RowsOf(level, SkillRole.Support)[2]);
+        Assert.Contains("消耗 " + text, SkillSummary.Of(level));
+    }
 }

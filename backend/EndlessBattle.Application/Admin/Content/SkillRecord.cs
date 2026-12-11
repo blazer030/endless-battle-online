@@ -143,7 +143,7 @@ public sealed record HitPointsCostRecord : SkillCostRecord
     public double? Percent { get; init; }
 }
 
-// amount、percent、all 三擇一
+// amount、percent、all、percentOfCurrent 四擇一；maximum 只跟 percentOfCurrent 一起
 public sealed record SkillPointsCostRecord : SkillCostRecord
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -154,6 +154,12 @@ public sealed record SkillPointsCostRecord : SkillCostRecord
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? All { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? PercentOfCurrent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Maximum { get; init; }
 }
 
 public sealed record MoneyCostRecord : SkillCostRecord

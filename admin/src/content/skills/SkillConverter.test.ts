@@ -64,7 +64,7 @@ describe("SkillConverter", () => {
     expect(() => convert(skillDto({ levels: [skillLevel(1, overrides as never)] }))).toThrow(path)
   })
 
-  // tier-one-job-skills 第 1 組的零件：讀得進、經過表單值也存得回（設定與清除的控制項在 5.2）
+  // tier-one-job-skills 的零件：讀得進、經過表單值也存得回（設定與清除的控制項在 5.2）
   it.each([
     [
       "whileHitPointsBelow",
@@ -120,6 +120,28 @@ describe("SkillConverter", () => {
             cooldown: 4,
             effects: [{ kind: "ResetCooldown", when: "AnyStrikeCritical" }],
             strikes: [{ source: "PhysicalDamage", percent: 95, hits: 2, damageType: "Physical" }],
+          } as never),
+        ],
+        maxLevel: 1,
+      }),
+    ],
+    [
+      "a share of the current SP with a maximum",
+      skillDto({
+        levels: [
+          skillLevel(1, {
+            costs: [{ kind: "SkillPoints", percentOfCurrent: 10, maximum: 50 }],
+          } as never),
+        ],
+        maxLevel: 1,
+      }),
+    ],
+    [
+      "a share of the current SP without a maximum",
+      skillDto({
+        levels: [
+          skillLevel(1, {
+            costs: [{ kind: "SkillPoints", percentOfCurrent: 10 }],
           } as never),
         ],
         maxLevel: 1,

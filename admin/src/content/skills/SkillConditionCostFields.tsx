@@ -27,6 +27,7 @@ const costModeLabels: Record<CostMode, string> = {
   amount: "固定值",
   percent: "百分比",
   all: "全部",
+  percentOfCurrent: "目前值比例",
 }
 
 type RowProps = { levelIndex: number; rowName: number; index: number; onRemove: () => void }

@@ -124,6 +124,8 @@ export type SkillCostVo =
       readonly amount?: number
       readonly percent?: number
       readonly all?: boolean
+      readonly percentOfCurrent?: number
+      readonly maximum?: number
     }
   | { readonly kind: "Money"; readonly amount: number }
 

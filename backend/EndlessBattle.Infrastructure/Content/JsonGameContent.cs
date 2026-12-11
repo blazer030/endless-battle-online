@@ -742,8 +742,10 @@ public sealed class JsonGameContent : IGameContent
                 }, $"的條件 {condition.Kind} 的數值超出範圍");
             }
 
-            Require(level.Costs!.All(cost => cost.All || cost.Percent is > 0 and <= 100 || cost.Percent is null && cost.Amount >= 1),
+            Require(level.Costs!.All(cost => cost.All || cost.PercentOfCurrent is not null || cost.Percent is > 0 and <= 100 || cost.Percent is null && cost.Amount >= 1),
                 "的消耗必須至少 1，百分比在 0～100");
+            Require(level.Costs!.All(cost => cost.PercentOfCurrent is null or > 0 and <= 100 && cost.Maximum is null or >= 1),
+                "的消耗 percentOfCurrent 必須大於 0、至多 100，maximum 至少 1");
             foreach (var effect in effects)
             {
                 Require(effect.Rounds >= 0, "的效果 rounds 不可為負");

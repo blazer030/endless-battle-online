@@ -80,7 +80,9 @@ public static class SkillSummary
         _ => throw new ArgumentOutOfRangeException(nameof(cost), cost.Kind, "未知的消耗"),
     };
 
-    private static string CostAmount(SkillCost cost) => cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
+    private static string CostAmount(SkillCost cost) =>
+        cost.PercentOfCurrent is { } share ? $"目前值×{Number(share)}%" + (cost.Maximum is { } maximum ? $"（最多 {maximum}）" : "")
+        : cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
 
     // 有出手時，出手的說明排在其他效果之前，接著每一筆的命中後效果（規格 skill-strikes「Effect text describes the strike」
     //「Effect text describes adjustments and triggered effects」）；有 when 的效果在原位加前綴

@@ -3471,4 +3471,37 @@ public class JsonGameContentTests
 
         Assert.Equal(SkillEffectWhen.AnyStrikeCritical, LoadSkills(skill).GetSkill("flurry").LevelAt(1).Effects.Single().When);
     }
+
+    // SP 消耗的 costs 清單；cost 是一筆消耗的欄位（不含括號）
+    private static string ShareCostSkill(string cost) =>
+        ComposedSkillJson("overload", 1, ComposedLevel(1, ChanceForty, AttackUp, costs: "[{ " + cost + " }]"));
+
+    // 規格 skill-effects「A skill point cost can be a share of the current SP」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> ShareCosts => new()
+    {
+        { ShareCostSkill(""" "kind": "SkillPoints", "percentOfCurrent": 10, "maximum": 50 """), true },
+        { ShareCostSkill(""" "kind": "SkillPoints", "percentOfCurrent": 10 """), true },
+        { ShareCostSkill(""" "kind": "SkillPoints", "percentOfCurrent": 0 """), false },
+        { ShareCostSkill(""" "kind": "SkillPoints", "percentOfCurrent": 100.5 """), false },
+        { ShareCostSkill(""" "kind": "SkillPoints", "percentOfCurrent": 10, "maximum": 0 """), false },
+        { ShareCostSkill(""" "kind": "SkillPoints", "amount": 5, "maximum": 50 """), false },
+        { ShareCostSkill(""" "kind": "SkillPoints", "percentOfCurrent": 10, "amount": 5 """), false },
+        { ShareCostSkill(""" "kind": "SkillPoints", "percentOfCurrent": 10, "percent": 5 """), false },
+        { ShareCostSkill(""" "kind": "SkillPoints", "percentOfCurrent": 10, "all": true """), false },
+        { ShareCostSkill(""" "kind": "HitPoints", "percentOfCurrent": 10 """), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(ShareCosts))]
+    public void Shares_of_the_current_skill_points_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.Equal(10, LoadSkills(skill).GetSkill("overload").LevelAt(1).Costs.Single().PercentOfCurrent);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "overload 第 1 級");
+        }
+    }
 }

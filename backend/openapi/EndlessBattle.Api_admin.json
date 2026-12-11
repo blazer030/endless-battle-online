@@ -3214,6 +3214,20 @@
               "null",
               "boolean"
             ]
+          },
+          "percentOfCurrent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "maximum": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

@@ -23,14 +23,16 @@ export type ConditionRow = {
   stat?: SkillBasis
 }
 
-export type CostMode = "amount" | "percent" | "all"
+export type CostMode = "amount" | "percent" | "all" | "percentOfCurrent"
 
-// 表單每列多一個 mode 記住三擇一選了哪個；存檔時只留該種類與方式的欄位
+// 表單每列多一個 mode 記住四擇一選了哪個；存檔時只留該種類與方式的欄位
 export type CostRow = {
   kind: SkillCostVo["kind"]
   mode: CostMode
   amount?: number
   percent?: number
+  percentOfCurrent?: number
+  maximum?: number
 }
 
 // 調整的一列：數值依種類放在 percent 或 amount；清空的機率是 null
@@ -163,9 +165,11 @@ function costToRow(cost: SkillCostVo): CostRow {
   const mode: CostMode =
     "all" in cost && cost.all === true
       ? "all"
-      : "percent" in cost && cost.percent !== undefined
-        ? "percent"
-        : "amount"
+      : "percentOfCurrent" in cost && cost.percentOfCurrent !== undefined
+        ? "percentOfCurrent"
+        : "percent" in cost && cost.percent !== undefined
+          ? "percent"
+          : "amount"
   return { ...cost, mode } as CostRow
 }
 
@@ -178,6 +182,13 @@ function costFromRow(row: CostRow): SkillCostVo {
   }
   if (row.mode === "all" && row.kind === "SkillPoints") {
     return { kind: row.kind, all: true }
+  }
+  if (row.mode === "percentOfCurrent" && row.kind === "SkillPoints") {
+    return {
+      kind: row.kind,
+      percentOfCurrent: row.percentOfCurrent ?? 0,
+      ...(row.maximum === undefined || row.maximum === null ? {} : { maximum: row.maximum }),
+    }
   }
   return { kind: row.kind, amount: row.amount ?? 0 }
 }

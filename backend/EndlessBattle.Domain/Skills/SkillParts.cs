@@ -16,12 +16,16 @@ public sealed record SkillCondition(SkillConditionKind Kind, int Percent)
 
 public enum SkillCostKind { HitPoints, SkillPoints, Money }
 
-// Amount（固定值）、Percent（最大值的比例）、All（SP 全部）三擇一；金錢只有 Amount
+// Amount（固定值）、Percent（最大值的比例）、All（SP 全部）、PercentOfCurrent（SP 目前值的比例，Maximum 是上限）四擇一；金錢只有 Amount
 public sealed record SkillCost(SkillCostKind Kind, int Amount)
 {
     public double? Percent { get; init; }
 
     public bool All { get; init; }
+
+    public double? PercentOfCurrent { get; init; }
+
+    public int? Maximum { get; init; }
 }
 
 public enum SkillTarget { Caster, Opponent }

@@ -382,11 +382,13 @@ public sealed class SkillCaster
         level.Conditions.Where(condition => condition.Kind == SkillConditionKind.Chance)
             .All(condition => PhpRandom.Between(random, 1, 100) <= condition.Percent);
 
-    // 百分比一律以最大值為基準；All 是目前全部的 SP
+    // Percent 以最大值為基準；All 是目前全部的 SP；PercentOfCurrent 以目前的 SP 為基準、不超過 Maximum
     private (int HealthPoints, int ManaPoints, int Money) CostsOf(SkillLevel level, int manaPoints)
     {
         int AmountOf(SkillCost cost, int maximum) =>
-            cost.All ? manaPoints : cost.Percent is { } percent ? BattleModifiers.Round(maximum * percent / 100) : cost.Amount;
+            cost.All ? manaPoints
+            : cost.PercentOfCurrent is { } share ? Math.Min(BattleModifiers.Round(manaPoints * share / 100), cost.Maximum ?? int.MaxValue)
+            : cost.Percent is { } percent ? BattleModifiers.Round(maximum * percent / 100) : cost.Amount;
 
         return (
             level.Costs.Where(cost => cost.Kind == SkillCostKind.HitPoints).Sum(cost => AmountOf(cost, caster.MaxHealthPoints)),
@@ -394,9 +396,10 @@ public sealed class SkillCaster
             level.Costs.Where(cost => cost.Kind == SkillCostKind.Money).Sum(cost => cost.Amount));
     }
 
-    // 不夠扣就不能發動：HP 扣完至少剩 1；SP、金錢要夠；「全部 SP」至少要有 1 點
+    // 不夠扣就不能發動：HP 扣完至少剩 1；SP、金錢要夠；「全部 SP」至少要有 1 點；「目前值的比例」算出 0 不發動
     private bool CanPay(SkillLevel level, int healthPoints, int manaPoints, int healthPointsCost, int manaPointsCost, int moneyCost) =>
         (healthPointsCost == 0 || healthPoints > healthPointsCost) && manaPoints >= manaPointsCost && (manaPoints > 0 || !level.Costs.Any(cost => cost.All))
+        && !level.Costs.Any(cost => cost.PercentOfCurrent is not null && CostsOf(level, manaPoints).ManaPoints == 0)
         && (Money is null || Money >= moneyCost);
 
     // 持續中不重複發動：直到最長的效果結束（含有 when 的與每一筆的命中後效果，不看有沒有觸發）；只在發動回合生效的效果（出手也是）至少擋住同一回合

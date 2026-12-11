@@ -25,22 +25,29 @@ internal sealed class SkillPartsReader(string skillId, int level)
         }
     }
 
-    // amount、percent（最大值的比例）、all（只有 SP）三擇一；金錢只有 amount
+    // amount、percent（最大值的比例）、all（只有 SP）、percentOfCurrent（只有 SP，可加 maximum）四擇一；金錢只有 amount
     public SkillCost Cost(JsonElement element)
     {
         var kind = Enum<SkillCostKind>(element, "kind", "消耗");
         Allow(element, kind.ToString(), kind == SkillCostKind.Money ? ["kind", "amount"] : kind == SkillCostKind.SkillPoints
-            ? ["kind", "amount", "percent", "all"]
+            ? ["kind", "amount", "percent", "all", "percentOfCurrent", "maximum"]
             : ["kind", "amount", "percent"]);
         var amount = OptionalInt(element, "amount");
         var percent = OptionalDouble(element, "percent");
         var all = element.TryGetProperty("all", out var value) && value.ValueKind == JsonValueKind.True;
-        if (new object?[] { amount, percent, all ? true : null }.Count(entry => entry is not null) != 1)
+        var percentOfCurrent = OptionalDouble(element, "percentOfCurrent");
+        var maximum = OptionalInt(element, "maximum");
+        if (new object?[] { amount, percent, all ? true : null, percentOfCurrent }.Count(entry => entry is not null) != 1)
         {
-            throw Rejected($"的消耗 {kind} 必須恰好有 amount、percent、all 其中一項");
+            throw Rejected($"的消耗 {kind} 必須恰好有 amount、percent、all、percentOfCurrent 其中一項");
         }
 
-        return new SkillCost(kind, amount ?? 0) { Percent = percent, All = all };
+        if (maximum is not null && percentOfCurrent is null)
+        {
+            throw Rejected($"的消耗 {kind} 的 maximum 只能與 percentOfCurrent 一起使用");
+        }
+
+        return new SkillCost(kind, amount ?? 0) { Percent = percent, All = all, PercentOfCurrent = percentOfCurrent, Maximum = maximum };
     }
 
     // 每一種效果都可以有 when、trigger、whileHitPointsBelow（能不能用由 SkillPartRules 檢查）

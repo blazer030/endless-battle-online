@@ -649,4 +649,33 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(status.GetProperty("valid").GetBoolean());
         Assert.Contains("percent、amount、scaling", status.GetProperty("error").GetString());
     }
+
+    // 規格 skill-effects「A skill point cost can be a share of the current SP」：後台紀錄帶 percentOfCurrent、maximum，存進草稿、讀回、再存不變
+    [Fact]
+    public async Task Share_of_the_current_skill_points_round_trips()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["costs"] = new JsonArray(new JsonObject { ["kind"] = "SkillPoints", ["percentOfCurrent"] = 10, ["maximum"] = 50 });
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/burst", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        var cost = saved!["levels"]![0]!["costs"]![0]!;
+        Assert.Equal((10.0, 50), (cost["percentOfCurrent"]!.GetValue<double>(), cost["maximum"]!.GetValue<int>()));
+        Assert.Contains("\"percentOfCurrent\": 10, \"maximum\": 50", draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
 }

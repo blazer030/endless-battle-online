@@ -455,4 +455,24 @@ public class SkillCasterTests
         Assert.Single(caster.CastAttack(healthPoints: 100, manaPoints: 0, new ScriptedRandom(0.0)));
         Assert.Equal(hitRate, caster.Current.HitRate);
     }
+
+    // 規格 skill-effects「A share of the current SP is spent」：目前 SP×10%，最多 50；算出 0 就不發動
+    [Theory]
+    [InlineData(430, 43)]
+    [InlineData(800, 50)]
+    [InlineData(15, 2)]
+    [InlineData(4, 0)]
+    public void A_share_of_the_current_skill_points_is_spent(int skillPoints, int spent)
+    {
+        var overload = new SkillDefinition("overload", "過載", SkillType.Active, SkillTiming.BeforeAttack, "",
+        [
+            new SkillLevel(1, 0, 1, [new SkillCondition(SkillConditionKind.Chance, 100)],
+                [new SkillCost(SkillCostKind.SkillPoints, 0) { PercentOfCurrent = 10, Maximum = 50 }], [new StatChangeEffect(SkillTarget.Caster, SkillStat.MagicDamage, 1, null, null, Rounds: 1)]),
+        ]);
+        var caster = new SkillCaster(Player(sp: 1000), [new EquippedSkill(overload, 1, Slot: 1)]);
+
+        var casts = caster.CastBeforeAttack(healthPoints: 100, manaPoints: skillPoints, new ScriptedRandom(0.0));
+
+        Assert.Equal(spent == 0 ? [] : [skillPoints - spent], casts.Select(cast => cast.ManaPointsAfter));
+    }
 }
