@@ -27,3 +27,6 @@ public sealed record SkillStrike(StrikeSource Source, double Percent, int Hits, 
         _ => JudgedAs ?? throw new InvalidOperationException($"來源 {Source} 的出手必須有 JudgedAs"),
     };
 }
+
+// 出手設定違反的規則：Message 接在「技能 編號 」之後；Level 是出問題的那一級，整個技能的問題時是 null
+public sealed record SkillStrikeProblem(int? Level, string Message);

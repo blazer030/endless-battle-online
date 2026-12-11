@@ -168,39 +168,42 @@ public static class SkillPartRules
     // 出手設定的限制（規格 skill-strikes「Strike settings are checked at load」）：只有攻擊技能可以有、每一級都有或都沒有、
     // 倍率大於 0、下數 1～20、來源是能力時要寫判定面而來源是傷害時不能寫、同一級不能再有連打效果。
     // 回傳違反的地方（接在「技能 編號 」之後），沒有問題時 null；名稱寫錯由讀內容的地方擋
-    public static string? StrikeProblem(SkillDefinition skill)
+    public static string? StrikeProblem(SkillDefinition skill) =>
+        FindStrikeProblem(skill.Role, skill.Levels.Select(level => (level.Level, level.Strike, level.Effects.Any(effect => effect is MultiHitEffect))).ToList())?.Message;
+
+    // 同上，給只有各級出手設定的地方（後台存檔）用；Level 是出問題的那一級，整個技能的問題時是 null
+    public static SkillStrikeProblem? FindStrikeProblem(SkillRole role, IReadOnlyList<(int Level, SkillStrike? Strike, bool HasMultiHit)> levels)
     {
-        var withStrike = skill.Levels.Count(level => level.Strike is not null);
+        var withStrike = levels.Count(level => level.Strike is not null);
         if (withStrike == 0)
         {
             return null;
         }
 
-        if (skill.Role != SkillRole.Attack)
+        if (role != SkillRole.Attack)
         {
-            return "的出手設定（strike）只有攻擊技能可以有";
+            return new(null, "的出手設定（strike）只有攻擊技能可以有");
         }
 
-        if (withStrike != skill.Levels.Count)
+        if (withStrike != levels.Count)
         {
-            return "的出手設定（strike）必須每一級都有或都沒有";
+            return new(null, "的出手設定（strike）必須每一級都有或都沒有");
         }
 
-        foreach (var level in skill.Levels)
+        foreach (var level in levels)
         {
-            var strike = level.Strike!;
-            var problem = strike switch
+            var problem = level.Strike! switch
             {
                 { Percent: <= 0 } => "的 percent 必須大於 0",
                 { Hits: < 1 or > MaximumStrikeHits } => $"的 hits 必須是 1～{MaximumStrikeHits}",
                 { IsStatSource: true, JudgedAs: null } => "的來源是能力時必須有 judgedAs",
                 { IsStatSource: false, JudgedAs: not null } => "的來源是物理傷害或魔法傷害時不能有 judgedAs",
-                _ when level.Effects.Any(effect => effect is MultiHitEffect) => "不能和 MultiHit 效果在同一級",
+                _ when level.HasMultiHit => "不能和 MultiHit 效果在同一級",
                 _ => null,
             };
             if (problem is not null)
             {
-                return $"第 {level.Level} 級的出手設定（strike）{problem}";
+                return new(level.Level, $"第 {level.Level} 級的出手設定（strike）{problem}");
             }
         }
 
