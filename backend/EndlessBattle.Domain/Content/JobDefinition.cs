@@ -73,6 +73,19 @@ public sealed record JobDamage(DamageWeights Weights, double PhysicalMultiplier,
     public const int MinimumStability = 1;
     public const int MaximumStability = 100;
 
+    // 內容檔必填；程式裡直接建的職業打加乘大於 0 的面
+    public NormalAttack NormalAttack { get; init; } = PhysicalMultiplier > 0 && MagicMultiplier > 0
+        ? NormalAttack.Both
+        : PhysicalMultiplier > 0 ? NormalAttack.Physical : NormalAttack.Magic;
+
+    // 內容載入與後台存檔共用：普通攻擊指到的面加乘要大於 0。Field 是 damage 底下的欄位名
+    public static JobDamageProblem? FindNormalAttackProblem(NormalAttack normalAttack, double physicalMultiplier, double magicMultiplier)
+    {
+        var physicalMissing = normalAttack is NormalAttack.Physical or NormalAttack.Both && physicalMultiplier <= 0;
+        var magicMissing = normalAttack is NormalAttack.Magic or NormalAttack.Both && magicMultiplier <= 0;
+        return physicalMissing || magicMissing ? new("normalAttack", "指到的面加乘必須大於 0") : null;
+    }
+
     // 內容載入與後台存檔共用：權重與加乘都不能是負數；權重不能全 0、兩個加乘不能都是 0，否則這個職業打不出傷害。Field 是 damage 底下的欄位名
     public static JobDamageProblem? FindProblem(DamageWeights weights, double physicalMultiplier, double magicMultiplier, int stability)
     {

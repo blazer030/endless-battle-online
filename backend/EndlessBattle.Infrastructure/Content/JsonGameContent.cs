@@ -1696,8 +1696,14 @@ public sealed class JsonGameContent : IGameContent
             "的 damage 缺少 physicalMultiplier、magicMultiplier 或 stability");
         var problem = JobDamage.FindProblem(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value);
         Require(problem is null, $"的 damage.{problem?.Field} {problem?.Message}");
+        // 只認名稱，不認數字字串
+        Require(entry.NormalAttack is { } name && Enum.GetNames<NormalAttack>().Contains(name),
+            $"的 damage.normalAttack 必須是 {string.Join("、", Enum.GetNames<NormalAttack>())}：{entry.NormalAttack}");
+        var normalAttack = Enum.Parse<NormalAttack>(entry.NormalAttack);
+        var normalAttackProblem = JobDamage.FindNormalAttackProblem(normalAttack, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value);
+        Require(normalAttackProblem is null, $"的 damage.{normalAttackProblem?.Field} {normalAttackProblem?.Message}");
 
-        return new JobDamage(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value);
+        return new JobDamage(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value) { NormalAttack = normalAttack };
     }
 
     // 規則在 CombatWeights.FindProblem；這裡只多檢查有沒有寫、權重裡有沒有不是能力的鍵
@@ -1927,7 +1933,7 @@ public sealed class JsonGameContent : IGameContent
     // 值先讀成 double，才能擋下非整數
     private sealed record JobBonusEntry(string Target, string Kind, double Value);
 
-    private sealed record DamageEntry(DamageWeightsEntry? Weights, double? PhysicalMultiplier, double? MagicMultiplier, int? Stability);
+    private sealed record DamageEntry(DamageWeightsEntry? Weights, double? PhysicalMultiplier, double? MagicMultiplier, int? Stability, string? NormalAttack);
 
     // 沒寫的權重是 0
     private sealed record DamageWeightsEntry(double Strength, double Intelligence, double Agility, double Spirit) : StatKeysEntry;

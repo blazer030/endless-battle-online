@@ -104,7 +104,7 @@ public class BalanceReportServiceTests
             foreach (var job in root["jobs"]!.AsArray())
             {
                 job!["growth"]!["healthPoints"] = new JsonArray(40, 60);
-                job["damage"] = JsonNode.Parse("""{"weights": {"strength": 1.2, "agility": 0.4}, "physicalMultiplier": 1, "magicMultiplier": 0, "stability": 75}""");
+                job["damage"] = JsonNode.Parse("""{"weights": {"strength": 1.2, "agility": 0.4}, "physicalMultiplier": 1, "magicMultiplier": 0, "stability": 75, "normalAttack": "Physical"}""");
                 job["combatWeights"] = JsonNode.Parse(
                     """{"hit": {"agility": 1}, "evasion": {"agility": 1}, "physicalCritical": {"agility": 1}, "magicCritical": {"spirit": 1}, "physicalCriticalResistance": {"agility": 1}, "magicCriticalResistance": {"spirit": 1}, "magicResistance": {"spirit": 1}, "statusResistance": {"spirit": 1}, "physicalArmor": {"strength": 0.2}, "magicArmor": {"spirit": 0.1}}""");
                 job["criticalDamage"] = JsonNode.Parse("""{"physical": 150, "magic": 130}""");

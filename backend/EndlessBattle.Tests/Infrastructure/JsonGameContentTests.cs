@@ -196,7 +196,7 @@ public class JsonGameContentTests
         """{ "strength": [2, 3], "intelligence": [0, 1], "agility": [1, 2], "spirit": [0, 1], "healthPoints": [40, 60], "manaPoints": [2, 4] }""";
 
     private const string ValidDamage =
-        """{ "weights": { "strength": 1.2, "agility": 0.4 }, "physicalMultiplier": 1, "magicMultiplier": 0, "stability": 75 }""";
+        """{ "weights": { "strength": 1.2, "agility": 0.4 }, "physicalMultiplier": 1, "magicMultiplier": 0, "stability": 75, "normalAttack": "Physical" }""";
 
     private const string ValidLevelCosts = "[4000, 6000, 9000, 13000, 18000]";
 
@@ -307,6 +307,19 @@ public class JsonGameContentTests
     public void Load_RejectsAJobWithoutDamageSettings(string valid, string invalid)
     {
         var warrior = ValidWarrior.Replace(valid.Replace("{{DAMAGE}}", ValidDamage), invalid, StringComparison.Ordinal);
+        Assert.NotEqual(ValidWarrior, warrior);
+
+        AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", "warrior");
+    }
+
+    // 規格 combat-formulas「A job with an invalid normal attack is rejected」：缺少、不是三個值之一、指到加乘 0 的面都載入失敗並指出職業
+    [Theory]
+    [InlineData(", \"normalAttack\": \"Physical\"", "")]
+    [InlineData("\"normalAttack\": \"Physical\"", "\"normalAttack\": \"Ranged\"")]
+    [InlineData("\"normalAttack\": \"Physical\"", "\"normalAttack\": \"Both\"")]
+    public void Job_with_an_invalid_normal_attack_is_rejected(string valid, string invalid)
+    {
+        var warrior = ValidWarrior.Replace(valid, invalid, StringComparison.Ordinal);
         Assert.NotEqual(ValidWarrior, warrior);
 
         AssertLoadRejects(ValidMonsters, $$"""{ "jobs": [{{warrior}}] }""", "warrior");
