@@ -15,8 +15,8 @@ test("portraitFigure_ScalesWithTheFigureHeight", () => {
   const figure = portraitFigure("job-6-female", 470)
   const scale = 470 / 1101
 
-  expect(figure.width).toBeCloseTo(445 * scale)
-  expect(figure.imageLeft).toBeCloseTo(-165 * scale)
+  expect(figure.width).toBeCloseTo(444 * scale)
+  expect(figure.imageLeft).toBeCloseTo(-164 * scale)
   expect(figure.imageTop).toBeCloseTo(-80 * scale)
   expect(figure.imageHeight).toBeCloseTo(1200 * scale)
 })

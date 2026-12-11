@@ -339,7 +339,8 @@ const feetOffsets: Record<string, readonly [number, number]> = {
   "job-6": [0, 0.01],
   "job-7": [0.035, 0.046],
   "job-8": [-0.02, 0.008],
-  "job-9": [0.011, -0.012],
+  "job-9": [0.011, -0.008],
+  "job-11": [0, -0.002],
 }
 
 export const portraitOffset = (jobId: string, sex: number) =>

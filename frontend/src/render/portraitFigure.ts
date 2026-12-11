@@ -8,13 +8,14 @@ const FigureRows = 1101
 // 各張立繪人物的左右邊界（畫布座標、含兩端），量圖得到；換圖要重量
 const figureBounds: Record<string, readonly [number, number]> = {
   "job-6-male": [32, 754],
-  "job-6-female": [165, 609],
+  "job-6-female": [164, 607],
   "job-7-male": [130, 610],
-  "job-7-female": [71, 663],
+  "job-7-female": [73, 662],
   "job-8-male": [193, 636],
-  "job-8-female": [27, 756],
+  "job-8-female": [25, 754],
   "job-9-male": [123, 643],
-  "job-9-female": [183, 646],
+  "job-9-female": [184, 631],
+  "job-11-female": [61, 685],
 }
 
 export type PortraitFigure = {
