@@ -207,7 +207,7 @@ tests:
 ---
 ### Requirement: Activation conditions are a list
 
-Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent` and `StatAbove`. A skill SHALL activate only when all of its conditions hold, and all of its effects SHALL then apply. An effect kind whose catalogue entry has a `chance` value (`StatChange` on the opponent, `BonusDamage`, `Stun` and `Silence`) SHALL take effect only when its own roll succeeds, and this roll SHALL NOT affect the skill's other effects. `StatChange` and `BonusDamage` SHALL roll once after the skill activates; `Stun` SHALL roll before each of the opponent's actions while it lasts; `Silence` SHALL keep its chance for when monsters use skills. A level with no conditions SHALL be always on: it applies without a roll, and SHALL have no costs, zero effect rounds and zero cooldown. While any effect of an activated skill is still lasting, the skill SHALL NOT activate again, and no condition SHALL be checked or rolled for it. Checks SHALL run in this order: lasting or cooling down, conditions that need no roll, affordability of costs, then `Chance`; a failing check SHALL stop the rest, so no random number is drawn.
+Condition kinds SHALL be `Chance`, `HitPointsBelow`, `HitPointsBelowOpponent` and `StatAbove`. A skill SHALL activate only when all of its conditions hold, and all of its effects SHALL then apply. An effect kind whose catalogue entry has a `chance` value (`StatChange` on either side, `BonusDamage`, `Stun` and `Silence`) SHALL take effect only when its own roll succeeds, and this roll SHALL NOT affect the skill's other effects. `StatChange` and `BonusDamage` SHALL roll once after the skill activates; `Stun` SHALL roll before each of the opponent's actions while it lasts; `Silence` SHALL keep its chance for when monsters use skills. A level with no conditions SHALL be always on: it applies without a roll, and SHALL have no costs, zero effect rounds and zero cooldown. While any effect of an activated skill is still lasting, the skill SHALL NOT activate again, and no condition SHALL be checked or rolled for it. Checks SHALL run in this order: lasting or cooling down, conditions that need no roll, affordability of costs, then `Chance`; a failing check SHALL stop the rest, so no random number is drawn.
 
 #### Scenario: Two conditions must both hold
 
@@ -371,6 +371,63 @@ tests:
   - frontend/src/ui/BagScreen.test.tsx
   - frontend/src/game/stageModel.test.ts
   - frontend/src/ui/CreateCharacterScreen.test.tsx
+-->
+
+#### Scenario: A stat change on the caster can have its own chance
+
+- **GIVEN** a skill level with condition `Chance` 100 and the effect `StatChange` caster physicalDamage +50% for 3 rounds with `chance` 50
+- **WHEN** the content is loaded
+- **THEN** loading succeeds, and in a battle the effect is in force only when its own roll succeeds
+
+
+<!-- @trace
+source: strike-adjustments-and-hit-effects
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - admin/src/api/schema.ts
+  - frontend/src/game/battleLog.ts
+  - frontend/src/game/stageModel.ts
+  - admin/src/content/skills/SkillConverter.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+tests:
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
 -->
 
 ---

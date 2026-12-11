@@ -74,7 +74,7 @@ tests:
 ---
 ### Requirement: Roles are checked at load
 
-Content loading SHALL fail with a `GameContentException` that names the skill (and the level, when a level is at fault) when a skill has no `role` or an unknown one, when a skill without conditions or a skill of the passive slot type is not `Support`, or when an `Attack` skill breaks any of these: its slot type is Active; its timing is `BeforeAttack`; every level has at least one condition; every level has a cooldown of at least 1; every effect that acts on the caster (a `StatChange` whose target is the caster, `BonusDamage`, `MultiHit`, `DamageReduction`, `AttackElement`, `DefenseElement`, `ElementAdvantage`) has rounds 0 or 1.
+Content loading SHALL fail with a `GameContentException` that names the skill (and the level, when a level is at fault) when a skill has no `role` or an unknown one, when a skill without conditions or a skill of the passive slot type is not `Support`, or when an `Attack` skill breaks any of these: its slot type is Active; its timing is `BeforeAttack`; every level has at least one condition; every level has a cooldown of at least 1; every effect in a level's `effects` that has no `when` and acts on the caster (a `StatChange` whose target is the caster, `BonusDamage`, `MultiHit`, `DamageReduction`, `AttackElement`, `DefenseElement`, `ElementAdvantage`) has rounds 0 or 1. An effect with `when` and an effect in an entry's `onHit` (capability `skill-strikes`) SHALL NOT be limited to rounds 0 or 1.
 
 #### Scenario: Rejected roles
 
@@ -90,6 +90,7 @@ Content loading SHALL fail with a `GameContentException` that names the skill (a
 | `role` `Attack`, timing `AfterHit` | attack skills are tried when the caster acts |
 | `role` `Attack`, level 2 cooldown 0 | attack skills have a cooldown |
 | `role` `Attack`, `MultiHit` rounds 3 | caster effects of an attack skill last one action |
+| `role` `Attack`, with strikes, a `StatChange` on the caster with rounds 3 and no `when` | caster effects of an attack skill last one action |
 | `role` `Attack`, no conditions | an always-on skill is a support skill |
 
 #### Scenario: An attack skill may weaken the opponent for several rounds
@@ -97,60 +98,60 @@ Content loading SHALL fail with a `GameContentException` that names the skill (a
 - **WHEN** an `Attack` skill has `BonusDamage` rounds 1 and a `StatChange` on the opponent for 3 rounds
 - **THEN** it loads
 
+#### Scenario: Triggered effects on the caster may last several rounds
+
+- **WHEN** an `Attack` skill with strikes has a `StatChange` on the caster with rounds 3 and `when` `AnyStrikeHit`, and an entry whose `onHit` has a `StatChange` on the caster with rounds 3
+- **THEN** it loads
+
 
 <!-- @trace
-source: battle-turn-flow
+source: strike-adjustments-and-hit-effects
 updated: 2026-12-11
 code:
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
   - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/balance-baseline/report.json
-  - docs/art/prompts/demo/Forge3DTrial.md
-  - frontend/src/game/characterScreen.ts
-  - docs/art/prompts/demo/README.md
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - admin/src/content/skills/skillFormValues.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - admin/src/content/skills/SkillFormModal.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - docs/art/prompts/demo/BattleMock.md
-  - backend/content/skills.json
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
   - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - admin/src/api/schema.ts
+  - frontend/src/game/battleLog.ts
+  - frontend/src/game/stageModel.ts
+  - admin/src/content/skills/SkillConverter.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/skills/skillFormValues.ts
   - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
 tests:
-  - frontend/src/api/skillData.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/game/stageModel.test.ts
   - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
 -->
 
 ---

@@ -1399,3 +1399,81 @@ tests:
   - frontend/src/game/battleLog.test.ts
   - frontend/src/game/battleEvents.test.ts
 -->
+
+---
+### Requirement: Skill records carry adjustments, effects on hit and effect timing
+
+A skill record SHALL carry, on each entry of a level's `strikes`, the entry's `modifiers` list (each with `kind`, the fields of its kind and, when present, `chance`) and its `onHit` list of effects, and SHALL carry `when` on each effect of a level that has one. An entry without modifiers or without effects on hit SHALL have no such key in the record and none SHALL be written to the draft; an effect without `when` SHALL be written without the key. Saving a record SHALL apply the same checks as content loading (capability `skill-strikes`) and SHALL refuse with 400, leaving the draft unchanged, when one fails.
+
+#### Scenario: A skill with the new fields round-trips
+
+- **GIVEN** a draft skill whose level 1 has an entry with `modifiers` `HitRate` −10 and an `onHit` `StatChange`, and an effect with `when` `AllStrikesHit`
+- **WHEN** the admin reads its record and saves it unchanged
+- **THEN** the draft file's entry for that skill is unchanged
+
+#### Scenario: A skill without the new fields round-trips
+
+- **WHEN** the admin reads the record of a skill whose entries have no modifiers and no effects on hit and saves it unchanged
+- **THEN** the draft's entries have no `modifiers` and no `onHit` key and its effects no `when` key
+
+#### Scenario: Saving applies the load checks
+
+##### Example: refused records
+
+| Record | Result |
+| --- | --- |
+| a magic-judged entry with `HitRate` −10 | 400, draft unchanged |
+| an entry with `AlwaysCritical` twice | 400, draft unchanged |
+| an `onHit` holding a `MultiHit` | 400, draft unchanged |
+| an effect with `when` on a level without strikes | 400, draft unchanged |
+| a modifier of unknown `kind` | 400, draft unchanged |
+
+<!-- @trace
+source: strike-adjustments-and-hit-effects
+updated: 2026-12-11
+code:
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/battleEvents.ts
+  - admin/src/api/schema.ts
+  - frontend/src/game/battleLog.ts
+  - frontend/src/game/stageModel.ts
+  - admin/src/content/skills/SkillConverter.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+tests:
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
+-->
