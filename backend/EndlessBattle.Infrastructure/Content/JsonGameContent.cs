@@ -1572,7 +1572,10 @@ public sealed class JsonGameContent : IGameContent
 
             var reader = new SkillPartsReader(entry.Id, level.Level);
             return new SkillLevel(level.Level, level.Money, level.Cooldown,
-                [.. level.Conditions.Select(reader.Condition)], [.. level.Costs.Select(reader.Cost)], [.. level.Effects.Select(reader.Effect)]);
+                [.. level.Conditions.Select(reader.Condition)], [.. level.Costs.Select(reader.Cost)], [.. level.Effects.Select(reader.Effect)])
+            {
+                Strike = level.Strike is { } strike ? ToSkillStrike(strike) : null,
+            };
         });
 
         return new SkillDefinition(
@@ -1584,6 +1587,13 @@ public sealed class JsonGameContent : IGameContent
             Role = ParseEnum<SkillRole>(entry.Role ?? throw new GameContentException($"技能 {entry.Id} 缺少 role"), "role"),
         };
     }
+
+    private static SkillStrike ToSkillStrike(StrikeEntry strike) => new(
+        Enum.Parse<StrikeSource>(strike.Source!),
+        strike.Percent!.Value,
+        (int)strike.Hits!.Value,
+        Enum.Parse<DamageType>(strike.DamageType!),
+        strike.JudgedAs is { } judgedAs ? Enum.Parse<AttackKind>(judgedAs) : null);
 
     // 成長在內容檔裡寫成 [min, max]
     private static JobDefinition ToJobDefinition(JobEntry entry)
@@ -1893,7 +1903,11 @@ public sealed class JsonGameContent : IGameContent
         int Cooldown,
         IReadOnlyList<JsonElement>? Conditions,
         IReadOnlyList<JsonElement>? Costs,
-        IReadOnlyList<JsonElement>? Effects);
+        IReadOnlyList<JsonElement>? Effects,
+        StrikeEntry? Strike);
+
+    // 名稱與數字都先照字串、小數讀進來，才能指出是哪一級的哪一欄寫錯
+    private sealed record StrikeEntry(string? Source, double? Percent, double? Hits, string? DamageType, string? JudgedAs);
 
     private sealed record PrerequisiteEntry(string SkillId, int Level);
 

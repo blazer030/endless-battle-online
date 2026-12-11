@@ -6,7 +6,7 @@
 
 ## 2. 技能的出手設定：內容與檢查
 
-- [ ] 2.1 技能每一級可以帶 `strike`（規格 `skill-strikes`「Attack skill levels can define a strike」；設計「出手設定放在技能每一級的 strike 欄位」）。先寫失敗測試 `JsonGameContentTests.Strike_is_loaded_with_its_values`（物理傷害 150%、1 下、真實、判定面物理）、`Strike_with_a_stat_source_names_its_judged_side`、`Official_skills_have_no_strike`；再在 `SkillLevel` 加可為 null 的出手設定型別（來源、倍率、下數、傷害類型、判定面）並讓內容讀取支援。驗證：三條測試綠。
+- [x] 2.1 技能每一級可以帶 `strike`（規格 `skill-strikes`「Attack skill levels can define a strike」；設計「出手設定放在技能每一級的 strike 欄位」）。先寫失敗測試 `JsonGameContentTests.Strike_is_loaded_with_its_values`（物理傷害 150%、1 下、真實、判定面物理）、`Strike_with_a_stat_source_names_its_judged_side`、`Official_skills_have_no_strike`；再在 `SkillLevel` 加可為 null 的出手設定型別（來源、倍率、下數、傷害類型、判定面）並讓內容讀取支援。驗證：三條測試綠。
 - [ ] 2.2 [after: 2.1] 不合法的出手設定在載入時被擋（規格「Strike settings are checked at load」）。先寫失敗測試 `JsonGameContentTests.Rejected_strikes`（規格例子表的八列各一筆，訊息含技能編號，等級有問題時含等級），再把檢查寫在 Domain 的共用規則（與 `SkillPartRules.RoleProblem` 同一處，讓後台存檔共用）。驗證：測試綠；官方內容仍能載入。
 
 ## 3. 戰鬥：技能的一擊

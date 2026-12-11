@@ -957,6 +957,48 @@ public class JsonGameContentTests
         Assert.Equal(SkillRole.Attack, skill.Role);
     }
 
+    // 攻擊技能的一級，帶出手設定；效果用對手的能力增減（每一級至少要有一個效果）
+    private const string WeakenOpponent = """[{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3 }]""";
+
+    private static string StrikeLevel(int level, string? strike, string effects = WeakenOpponent)
+    {
+        var json = AttackLevel(level, effects);
+        return strike is null ? json : json[..json.LastIndexOf('}')] + $$""", "strike": {{strike}} }""";
+    }
+
+    // 規格 skill-strikes「A strike is loaded with its values」
+    [Fact]
+    public void Strike_is_loaded_with_its_values()
+    {
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
+            StrikeLevel(1, """{ "source": "PhysicalDamage", "percent": 150, "hits": 1, "damageType": "True" }"""))).GetSkill("pierce");
+
+        var strike = skill.LevelAt(1).Strike;
+        Assert.Equal(new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null), strike);
+        Assert.Equal(AttackKind.Physical, strike!.JudgedSide);
+    }
+
+    // 規格 skill-strikes「A stat source names its judged side」
+    [Fact]
+    public void Strike_with_a_stat_source_names_its_judged_side()
+    {
+        var skill = LoadSkills(SkillJson("soul", "Active", "BeforeAttack", "Attack", 1,
+            StrikeLevel(1, """{ "source": "Spirit", "percent": 200, "hits": 2, "damageType": "Magic", "judgedAs": "Magic" }"""))).GetSkill("soul");
+
+        var strike = skill.LevelAt(1).Strike;
+        Assert.Equal(new SkillStrike(StrikeSource.Spirit, 200, 2, DamageType.Magic, AttackKind.Magic), strike);
+        Assert.Equal(AttackKind.Magic, strike!.JudgedSide);
+    }
+
+    // 規格 skill-strikes「The official skills have no strike」
+    [Fact]
+    public void Official_skills_have_no_strike()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+
+        Assert.DoesNotContain(content.AllSkills.SelectMany(skill => skill.Levels), level => level.Strike is not null);
+    }
+
     [Fact]
     public void Skill_MissingEffectValueIsRejected() =>
         AssertSkillsRejected(

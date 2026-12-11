@@ -16,7 +16,11 @@ public sealed record SkillLevel(
     int Cooldown,
     IReadOnlyList<SkillCondition> Conditions,
     IReadOnlyList<SkillCost> Costs,
-    IReadOnlyList<SkillEffect> Effects);
+    IReadOnlyList<SkillEffect> Effects)
+{
+    // 攻擊技能自己的一擊；沒有時發動後照舊打普通攻擊
+    public SkillStrike? Strike { get; init; }
+}
 
 public sealed record SkillDefinition(
     string Id,
