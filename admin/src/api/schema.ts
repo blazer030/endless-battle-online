@@ -2111,7 +2111,7 @@ export interface components {
             floored: boolean;
         };
         /** @enum {unknown} */
-        StrikeModifierKind: "DamageMultiplier" | "HitRate" | "CriticalChance" | "AlwaysHit" | "AlwaysCritical" | "IgnoreArmor";
+        StrikeModifierKind: "DamageMultiplier" | "HitRate" | "CriticalChance" | "AlwaysHit" | "AlwaysCritical" | "IgnoreArmor" | "DamagePerSkillPointSpent";
         StrikeModifierRecord: {
             kind: components["schemas"]["StrikeModifierKind"];
             /** Format: double */

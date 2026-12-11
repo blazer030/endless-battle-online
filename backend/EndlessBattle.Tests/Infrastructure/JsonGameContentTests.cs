@@ -3504,4 +3504,30 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "overload 第 1 級");
         }
     }
+
+    // 規格 skill-strikes「Damage can grow with the skill points spent」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> SkillPointGrowths => new()
+    {
+        { ModifiedStrike("""[{ "kind": "DamagePerSkillPointSpent", "percent": 1.4 }]""", source: "MagicDamage", damageType: "Magic"), true },
+        { ModifiedStrike("""[{ "kind": "DamagePerSkillPointSpent", "percent": 0 }]""", source: "MagicDamage", damageType: "Magic"), false },
+        { ModifiedStrike("""[{ "kind": "DamagePerSkillPointSpent", "percent": -1 }]""", source: "MagicDamage", damageType: "Magic"), false },
+        { ModifiedStrike("""[{ "kind": "DamagePerSkillPointSpent" }]""", source: "MagicDamage", damageType: "Magic"), false },
+        { ModifiedStrike("""[{ "kind": "DamagePerSkillPointSpent", "percent": 1.4, "chance": 50 }]""", source: "MagicDamage", damageType: "Magic"), false },
+        { ModifiedStrike("""[{ "kind": "DamagePerSkillPointSpent", "percent": 1.4, "amount": 5 }]""", source: "MagicDamage", damageType: "Magic"), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(SkillPointGrowths))]
+    public void Skill_point_growths_are_checked_at_load(string entry, bool loads)
+    {
+        if (loads)
+        {
+            var modifier = Assert.Single(Assert.Single(LoadSkills(SecondLevelStrike(entry)).GetSkill("pierce").LevelAt(2).Strikes).Modifiers);
+            Assert.Equal((StrikeModifierKind.DamagePerSkillPointSpent, 1.4), (modifier.Kind, modifier.Percent!.Value));
+        }
+        else
+        {
+            AssertSkillsRejected(SecondLevelStrike(entry), "pierce 第 2 級");
+        }
+    }
 }

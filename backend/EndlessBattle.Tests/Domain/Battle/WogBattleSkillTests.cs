@@ -1563,4 +1563,55 @@ public class WogBattleSkillTests
         ], outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 1 }).Skip(1).Take(3)
             .Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
+
+    // 魔法傷害 200～200 的術士；SP 上限 1000
+    private static CombatantState Sorcerer(int sp) =>
+        new(1000, 1000, sp, MaxManaPoints: 1000, PhysicalDamage: null, MagicDamage: Damage.Fixed(200), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100);
+
+    // 消耗目前 SP 10%（最多 50）、一下 100% 魔法傷害、每消耗 1 SP 傷害 +1.4% 的攻擊技能
+    private static SkillDefinition Overload(IReadOnlyList<SkillCost>? costs = null) =>
+        new("overload", "魔力過載", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 4, [new SkillCondition(SkillConditionKind.Chance, 100)],
+                costs ?? [new SkillCost(SkillCostKind.SkillPoints, 0) { PercentOfCurrent = 10, Maximum = 50 }], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.MagicDamage, 100, 1, DamageType.Magic, null)
+                {
+                    Modifiers = [new StrikeModifier(StrikeModifierKind.DamagePerSkillPointSpent, 1.4, null, null)],
+                }],
+            }]) { Role = SkillRole.Attack };
+
+    // 規格 skill-strikes「The hit grows with the cost」的例子表：魔法傷害 200、對手魔法護甲 0，傷害就是防禦前的值
+    [Theory]
+    [InlineData(430, 320)]
+    [InlineData(800, 340)]
+    [InlineData(15, 206)]
+    public void The_hit_grows_with_the_skill_points_spent(int skillPoints, int damage)
+    {
+        var outcome = WogBattle.Run(Sorcerer(skillPoints), Monster(hp: 100_000), [Equip(Overload(), 1)], new ScriptedRandom(0.5));
+
+        Assert.Equal(damage, AttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
+
+    // 規格 skill-strikes「A weapon's copy has nothing to spend」：武器附帶的技能沒有 SP 消耗，倍率是 1
+    [Fact]
+    public void A_weapons_copy_has_nothing_to_spend()
+    {
+        var outcome = WogBattle.Run(Sorcerer(430), Monster(hp: 100_000), [Equip(Overload().WithoutSkillPointCosts(), 1)], new ScriptedRandom(0.5));
+
+        Assert.Equal(200, AttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
+
+    // 規格 skill-strikes「Damage can grow with the skill points spent」：與傷害倍率相乘，200 × 1.5 × 1.602 = 480.6
+    [Fact]
+    public void The_growth_multiplies_with_the_damage_multiplier()
+    {
+        var overload = Overload();
+        var level = overload.Levels[0];
+        var strike = level.Strikes[0] with { Modifiers = [new StrikeModifier(StrikeModifierKind.DamageMultiplier, 150, null, null), .. level.Strikes[0].Modifiers] };
+        var boosted = overload with { Levels = [level with { Strikes = [strike] }] };
+
+        var outcome = WogBattle.Run(Sorcerer(430), Monster(hp: 100_000), [Equip(boosted, 1)], new ScriptedRandom(0.5));
+
+        Assert.Equal(481, AttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
 }

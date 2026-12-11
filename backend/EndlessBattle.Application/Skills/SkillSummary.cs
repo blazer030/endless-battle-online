@@ -129,6 +129,7 @@ public static class SkillSummary
         StrikeModifierKind.AlwaysHit => "必定命中",
         StrikeModifierKind.AlwaysCritical => "必定暴擊",
         StrikeModifierKind.IgnoreArmor => modifier.Percent == 100 ? "無視護甲" : $"無視 {Number(modifier.Percent!.Value)}% 護甲",
+        StrikeModifierKind.DamagePerSkillPointSpent => $"每消耗 1 SP 傷害 +{Number(modifier.Percent!.Value)}%",
         _ => throw new ArgumentOutOfRangeException(nameof(modifier), modifier.Kind, "未知的出手調整"),
     };
 

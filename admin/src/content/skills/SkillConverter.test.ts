@@ -147,6 +147,27 @@ describe("SkillConverter", () => {
         maxLevel: 1,
       }),
     ],
+    [
+      "DamagePerSkillPointSpent",
+      skillDto({
+        role: "Attack",
+        levels: [
+          skillLevel(1, {
+            cooldown: 4,
+            effects: [],
+            strikes: [
+              {
+                source: "MagicDamage",
+                percent: 100,
+                damageType: "Magic",
+                modifiers: [{ kind: "DamagePerSkillPointSpent", percent: 1.4 }],
+              },
+            ],
+          } as never),
+        ],
+        maxLevel: 1,
+      }),
+    ],
   ])("keeps %s through the converter and the form values", (_name, dto) => {
     const vo = convert(dto)
 

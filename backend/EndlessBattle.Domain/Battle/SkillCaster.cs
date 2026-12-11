@@ -40,6 +40,9 @@ public sealed class SkillCaster
     // 這次出手發動的攻擊技能；出手結束時它作用在自己身上的效果失效
     private EquippedSkill? attacking;
 
+    // 這次出手發動的攻擊技能算出的 SP 消耗量（規格 skill-strikes「Damage can grow with the skill points spent」）
+    private int attackSkillPointsSpent;
+
     // 出手已經結束的攻擊技能：只剩作用在對手身上的效果照回合數持續
     private readonly HashSet<EquippedSkill> attacksDone = new(ByReference);
 
@@ -66,6 +69,9 @@ public sealed class SkillCaster
 
     // 這次出手發動的攻擊技能那一級的出手清單；沒有發動攻擊技能、或技能沒有出手設定時是空清單（規格 skill-strikes）
     public IReadOnlyList<SkillStrike> AttackStrikes => attacking is { } skill ? skill.Skill.LevelAt(skill.Level).Strikes : [];
+
+    // 這次出手的攻擊技能算出的 SP 消耗量；沒有發動攻擊技能時是 0
+    public int AttackSkillPointsSpent => attacking is null ? 0 : attackSkillPointsSpent;
 
     // 扣完金錢消耗後身上剩下的錢；不限時為 null
     public long? Money { get; private set; }
@@ -350,6 +356,7 @@ public sealed class SkillCaster
             if (role == SkillRole.Attack)
             {
                 attacking = equipped;
+                attackSkillPointsSpent = manaPointsCost;
             }
 
             missedEffects[equipped] = RollEffectChances(level.Effects, random, rolled: effect => effect.When is null);

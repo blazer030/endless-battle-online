@@ -678,4 +678,31 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains("\"percentOfCurrent\": 10, \"maximum\": 50", draft);
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
+
+    // 規格 skill-strikes「Damage can grow with the skill points spent」：後台紀錄帶 DamagePerSkillPointSpent，存進草稿、讀回、再存不變
+    [Fact]
+    public async Task Skill_point_growth_round_trips()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-701", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["strikes"]![0]!["modifiers"] = new JsonArray(new JsonObject { ["kind"] = "DamagePerSkillPointSpent", ["percent"] = 1.4 });
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/skill-701", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-701", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/skill-701", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Contains("\"modifiers\": [{\"kind\": \"DamagePerSkillPointSpent\", \"percent\": 1.4}]", draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
 }

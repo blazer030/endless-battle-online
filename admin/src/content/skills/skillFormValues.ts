@@ -90,7 +90,7 @@ export const blankStrikeRow: StrikeRow = {
 
 // 傷害倍率、無視護甲用百分比，命中率、暴擊率用百分點，必定命中、必定暴擊沒有數值
 export const modifierValueField = (kind: StrikeModifierKind): "percent" | "amount" | null =>
-  kind === "DamageMultiplier" || kind === "IgnoreArmor"
+  kind === "DamageMultiplier" || kind === "IgnoreArmor" || kind === "DamagePerSkillPointSpent"
     ? "percent"
     : kind === "HitRate" || kind === "CriticalChance"
       ? "amount"

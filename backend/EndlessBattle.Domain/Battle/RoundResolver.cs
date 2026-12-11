@@ -75,14 +75,16 @@ public static class RoundResolver
         return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
     }
 
-    // 攻擊技能自己的一擊（規格 skill-strikes）：只有一份，傷害照來源算；判定面的追加傷害與不分種類的追加傷害整份加進來
+    // 攻擊技能自己的一擊（規格 skill-strikes）：只有一份，傷害照來源算；判定面的追加傷害與不分種類的追加傷害整份加進來。
+    // skillPointsSpent 是這次發動算出的 SP 消耗量，給 DamagePerSkillPointSpent 用
     public static StrikeResult SkillHit(
         CombatantState attacker,
         CombatantState defender,
         SkillStrike strike,
         IRandomSource random,
         BattleModifiers? attackerModifiers = null,
-        BattleModifiers? defenderModifiers = null)
+        BattleModifiers? defenderModifiers = null,
+        int skillPointsSpent = 0)
     {
         var attackerSkills = attackerModifiers ?? new BattleModifiers();
         var defenderSkills = defenderModifiers ?? new BattleModifiers();
@@ -92,10 +94,17 @@ public static class RoundResolver
         // 有機率的調整照清單順序每一下各擲一次，擲在命中之前；沒有機率的一定有、不擲骰
         var modifiers = strike.Modifiers.Where(modifier => modifier.Chance is not { } chance || CombatFormulas.Roll(chance, random)).ToList();
         var range = StrikeRange(attacker, strike);
-        if (modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier) is { Percent: { } multiplier })
+        // 傷害倍率與「每消耗 1 SP 加傷害」相乘（沒有消耗 SP 時照原本只乘傷害倍率）；追加傷害不乘
+        var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent;
+        var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent;
+        if (perSkillPoint is { } growth && skillPointsSpent > 0)
         {
-            // 追加傷害不乘
-            range = new DamageRange(DerivedStatsRound(range.Minimum * multiplier / 100), DerivedStatsRound(range.Maximum * multiplier / 100));
+            var multiplier = (damagePercent ?? 100) / 100 * (1 + skillPointsSpent * growth / 100);
+            range = new DamageRange(DerivedStatsRound(range.Minimum * multiplier), DerivedStatsRound(range.Maximum * multiplier));
+        }
+        else if (damagePercent is { } percent)
+        {
+            range = new DamageRange(DerivedStatsRound(range.Minimum * percent / 100), DerivedStatsRound(range.Maximum * percent / 100));
         }
 
         var part = Part(attacker, defender, judged, strike.DamageType, range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,

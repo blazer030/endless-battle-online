@@ -4446,7 +4446,8 @@
           "CriticalChance",
           "AlwaysHit",
           "AlwaysCritical",
-          "IgnoreArmor"
+          "IgnoreArmor",
+          "DamagePerSkillPointSpent"
         ]
       },
       "StrikeModifierRecord": {

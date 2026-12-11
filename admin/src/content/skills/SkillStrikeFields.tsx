@@ -52,12 +52,15 @@ const modifierKindLabels: Record<StrikeModifierKind, string> = {
   AlwaysHit: "必定命中",
   AlwaysCritical: "必定暴擊",
   IgnoreArmor: "無視護甲",
+  DamagePerSkillPointSpent: "每消耗 1 SP 加傷害",
 }
 
-// 這一筆能放的調整種類：照魔法判定的不給命中率與必定命中，真實傷害不給無視護甲（與載入時相同）
+// 這一筆能放的調整種類：照魔法判定的不給命中率與必定命中，真實傷害不給無視護甲（與載入時相同）；
+// 每消耗 1 SP 加傷害的設定控制項還沒做（tier-one-job-skills 5.2），先不給選
 const fittingModifierKinds = (judgedSide: StrikeJudgedSide, damageType: StrikeDamageType) =>
   strikeModifierKinds.filter(
     (kind) =>
+      kind !== "DamagePerSkillPointSpent" &&
       !(judgedSide === "Magic" && (kind === "HitRate" || kind === "AlwaysHit")) &&
       !(damageType === "True" && kind === "IgnoreArmor"),
   )

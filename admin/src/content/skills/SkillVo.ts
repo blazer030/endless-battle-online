@@ -71,7 +71,7 @@ export type StrikeJudgedSide = (typeof strikeJudgedSides)[number]
 export const isStatSource = (source: StrikeSource) =>
   source !== "PhysicalDamage" && source !== "MagicDamage"
 
-// 對出手一筆每一下的調整：傷害倍率、無視護甲帶 percent，命中率、暴擊率帶 amount，必定命中、必定暴擊不帶數值
+// 對出手一筆每一下的調整：傷害倍率、無視護甲、每消耗 1 SP 加傷害帶 percent，命中率、暴擊率帶 amount，必定命中、必定暴擊不帶數值
 export const strikeModifierKinds = [
   "DamageMultiplier",
   "HitRate",
@@ -79,6 +79,7 @@ export const strikeModifierKinds = [
   "AlwaysHit",
   "AlwaysCritical",
   "IgnoreArmor",
+  "DamagePerSkillPointSpent",
 ] as const
 export type StrikeModifierKind = (typeof strikeModifierKinds)[number]
 
