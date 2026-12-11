@@ -232,7 +232,7 @@ public static class WogBattle
 
                 if (result.Parts.FirstOrDefault(part => part.Kind == AttackKind.Physical && part.Hit) is { } physicalHit)
                 {
-                    RecordPlayer(playerCaster.CastAfterPhysicalHit(physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)), hitSeconds);
+                    RecordPlayer(playerCaster.CastAfterHit(SkillTiming.AfterHit, physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)), hitSeconds);
                 }
 
                 if (monsterHealthPoints == 0)
@@ -320,7 +320,7 @@ public static class WogBattle
 
                 if (monsterKind == AttackKind.Physical && hitPart)
                 {
-                    RecordMonster(monsterCaster.CastAfterPhysicalHit(damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)), hitSeconds);
+                    RecordMonster(monsterCaster.CastAfterHit(SkillTiming.AfterHit, damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)), hitSeconds);
                 }
 
                 if (playerHealthPoints == 0)

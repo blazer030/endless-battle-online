@@ -199,10 +199,11 @@ public sealed class SkillCaster
         Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance),
             SkillRole.Attack, firstOnly: true);
 
-    // 物理命中後（嗜血）；主動技能施放後本回合持續中，同一回合不會再發動
-    public IReadOnlyList<SkillCast> CastAfterPhysicalHit(
-        int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
-        Cast(SkillTiming.AfterHit, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+    // 命中後（timing 是命中後的時機，例如物理命中後的嗜血）；主動技能施放後本回合持續中，同一回合不會再發動
+    public IReadOnlyList<SkillCast> CastAfterHit(
+        SkillTiming timing, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0,
+        double opponentResistance = 0) =>
+        Cast(timing, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
 
     private readonly record struct Opponent(int HealthPoints, int ManaPoints, int MaxManaPoints, double Resistance);
 

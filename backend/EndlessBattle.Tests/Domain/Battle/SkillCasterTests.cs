@@ -63,8 +63,8 @@ public class SkillCasterTests
         var random = new ScriptedRandom(0.99);
         var caster = new SkillCaster(Player(sp: 0), [new EquippedSkill(bloodthirst, Level: 5, Slot: 4)]);
 
-        var first = Assert.Single(caster.CastAfterPhysicalHit(damage: 150, healthPoints: 50, manaPoints: 0, random));
-        var second = Assert.Single(caster.CastAfterPhysicalHit(damage: 150, healthPoints: 65, manaPoints: 0, random));
+        var first = Assert.Single(caster.CastAfterHit(SkillTiming.AfterHit, damage: 150, healthPoints: 50, manaPoints: 0, random));
+        var second = Assert.Single(caster.CastAfterHit(SkillTiming.AfterHit, damage: 150, healthPoints: 65, manaPoints: 0, random));
 
         Assert.Equal((65, 0, 15), (first.HealthPointsAfter, first.ManaPointsAfter, first.Heal));
         Assert.Equal((80, 0, 15), (second.HealthPointsAfter, second.ManaPointsAfter, second.Heal));
@@ -232,8 +232,8 @@ public class SkillCasterTests
         for (var round = 1; round <= 3; round++)
         {
             caster.ExpireAtRoundStart();
-            heals.Add(caster.CastAfterPhysicalHit(damage: 150, healthPoints: 10, manaPoints: 0, random).Sum(cast => cast.Heal));
-            heals.Add(caster.CastAfterPhysicalHit(damage: 150, healthPoints: 10, manaPoints: 0, random).Sum(cast => cast.Heal));
+            heals.Add(caster.CastAfterHit(SkillTiming.AfterHit, damage: 150, healthPoints: 10, manaPoints: 0, random).Sum(cast => cast.Heal));
+            heals.Add(caster.CastAfterHit(SkillTiming.AfterHit, damage: 150, healthPoints: 10, manaPoints: 0, random).Sum(cast => cast.Heal));
         }
 
         Assert.Equal([15, 0, 0, 0, 15, 0], heals);
