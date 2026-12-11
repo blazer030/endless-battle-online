@@ -1602,9 +1602,14 @@ public sealed class JsonGameContent : IGameContent
     }
 
     // 名稱只認列舉的名稱（不認數字字串）；數值範圍與組合的規則在 SkillPartRules.StrikeProblem
-    private static SkillStrike ToSkillStrike(string skillId, int level, StrikeEntry strike)
+    private static SkillStrike ToSkillStrike(string skillId, int level, StrikeEntry? strike)
     {
         GameContentException Problem(string message) => new($"技能 {skillId} 第 {level} 級的出手設定（strikes）{message}");
+
+        if (strike is null)
+        {
+            throw Problem("不能有 null");
+        }
 
         T Name<T>(string? value, string field) where T : struct, Enum =>
             ContentFileJson.TryToEnum<T>(value, out var parsed)
@@ -1939,7 +1944,7 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<JsonElement>? Conditions,
         IReadOnlyList<JsonElement>? Costs,
         IReadOnlyList<JsonElement>? Effects,
-        IReadOnlyList<StrikeEntry>? Strikes,
+        IReadOnlyList<StrikeEntry?>? Strikes,
         JsonElement? Strike);
 
     // 名稱與數字都先照字串、小數讀進來，才能指出是哪一級的哪一欄寫錯

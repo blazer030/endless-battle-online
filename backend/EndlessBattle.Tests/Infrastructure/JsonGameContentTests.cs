@@ -1074,6 +1074,7 @@ public class JsonGameContentTests
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(WithHits(0)))), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WithHits(20)}, {WithHits(1)}]")), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WithHits(int.MaxValue)}, {WithHits(int.MaxValue)}]")), "pierce 第 1 級的出手設定（strikes）的總下數不能超過 20" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, "[null]")), "pierce 第 1 級" },
         {
             SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
                 StrikeLevel(1, """[{ "source": "Spirit", "percent": 200, "damageType": "Magic" }]""")),
