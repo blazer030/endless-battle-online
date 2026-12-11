@@ -32,3 +32,39 @@ Edit the reference image: this is the same character, and the result must match 
 - 漂移：服裝、斗篷、短刀、站姿、比例、色調都跟現用一樣。
 - 對照圖：`.design-work/work/compare/cmp-thief-f-gemini-soft.png`。
   - 並排放現用、調整後、調整後疊深底（檢查邊緣），以及兩張的臉部放大。
+
+## 其他三張與女騎士（2026-12-11）
+
+使用者確認女盜賊的柔和程度：「可以，順便要產一個女騎士看看」。
+
+### 女戰士、女術士、女樂手
+
+- 用同一份提示詞（`soft-face.txt`），只把「dagger」改成「同樣的武器或樂器、同樣的拿法」，其他不變。
+- 各一次就成功，Gemini 沒有 429。
+- 臉的變化跟女盜賊同方向：眼睛稍圓、稍大，眼尾不再拉出尖角，微笑、淡腮紅，下巴稍柔和。
+- 漂移：服裝、武器與樂器、站姿、比例、色調都沒有變，沒有捨棄的張數。
+- 去背用 `keyclean.py --all`。
+
+### 女騎士（新）
+
+- `soft/gen-job-f.sh`：從 `create-jobs/gen-job-f.sh` 複製，改了三處。
+  - 模型換成 `gemini-4-hydrogen-low`（`gemini-3.8-flash-low` 已停用）。
+  - 臉的描述換成這次定下的柔和方向。
+  - 站姿改成「身體四分之三朝右、自然放鬆、重心放一腳，臉與視線看觀眾」。
+- 服裝另外設計，不是把男騎士換頭（`knight-f-outfit.txt`）：
+
+```
+a fitted steel breastplate shaped for a woman with small rounded pauldrons, chainmail sleeves under steel vambraces, a deep navy-blue surcoat with a simple white shield emblem falling to just below the knees and split at the front for riding, a brown leather sword belt, steel greaves over tall brown boots, a short navy half-cape fastened at one shoulder with a brass clasp, no helmet; a heater shield painted navy with a white diagonal stripe on her left forearm, and a straight longsword held point-down at her right side, her right hand wrapped around the grip just below the pommel; a calm, upright, dignified stance
+```
+
+- 結果：一次就成功，去背後 667×1175。
+  - 長劍在右手（畫面左），拳頭握在護手上方的握柄，握柄與柄頭都在手裡，沒有懸空。
+  - 盾掛在左前臂。
+  - 臉是柔和方向，看著觀眾。
+  - 畫風、髮色、比例跟其他女性版一致。
+- 握法只用一句話寫（「右手握住柄頭下方的握柄」），沒有疊規則，姿勢不僵。
+
+### 對照圖
+
+- `compare/cmp-gemini-soft-four.png`：四張女性版，現用與調整後並排，加臉部放大。
+- `compare/cmp-gemini-knight-f.png`：女騎士和其他四張女性版同高並排，加手部放大。
