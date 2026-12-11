@@ -43,11 +43,16 @@ internal sealed class SkillPartsReader(string skillId, int level)
         return new SkillCost(kind, amount ?? 0) { Percent = percent, All = all };
     }
 
-    // 每一種效果都可以有 when（能不能用由 SkillPartRules 檢查）
+    // 每一種效果都可以有 when、whileHitPointsBelow（能不能用由 SkillPartRules 檢查）
     public SkillEffect Effect(JsonElement element)
     {
         var effect = EffectOfKind(element);
-        return element.TryGetProperty("when", out var when) ? effect with { When = When(when) } : effect;
+        if (element.TryGetProperty("when", out var when))
+        {
+            effect = effect with { When = When(when) };
+        }
+
+        return OptionalInt(element, "whileHitPointsBelow") is { } threshold ? effect with { WhileHitPointsBelow = threshold } : effect;
     }
 
     // when 有寫就必須是認得的名稱；null、數字等也算值不對，不說缺少
@@ -176,7 +181,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
         })];
     }
 
-    private void AllowEffect(JsonElement element, string kind, params string[] names) => Allow(element, kind, [.. names, "when"]);
+    private void AllowEffect(JsonElement element, string kind, params string[] names) => Allow(element, kind, [.. names, "when", "whileHitPointsBelow"]);
 
     private void Allow(JsonElement element, string kind, params string[] names)
     {

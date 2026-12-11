@@ -87,7 +87,7 @@ public static class SkillSummary
     private static string EffectsText(SkillLevel level) =>
         string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>())
             .Concat(OnHitTexts(level.Strikes))
-            .Concat(level.Effects.Select(effect => WhenPrefix(effect.When) + Effect(effect))));
+            .Concat(level.Effects.Select(effect => WhenPrefix(effect.When) + HealthPointsPrefix(effect) + Effect(effect))));
 
     // 多筆照順序寫，第二筆起加「再」，用「，」接；有調整時接在那一筆後面
     private static string StrikesText(IReadOnlyList<SkillStrike> strikes) =>
@@ -96,6 +96,9 @@ public static class SkillSummary
     // 只有一筆時寫「命中後 」，兩筆以上寫「第 n 筆命中後 」
     private static IEnumerable<string> OnHitTexts(IReadOnlyList<SkillStrike> strikes) =>
         strikes.SelectMany((strike, index) => strike.OnHit.Select(effect => (strikes.Count > 1 ? $"第 {index + 1} 筆命中後 " : "命中後 ") + Effect(effect)));
+
+    // 只在 HP 低時生效的效果（規格 skill-effects「Effect text describes the new parts」）
+    private static string HealthPointsPrefix(SkillEffect effect) => effect.WhileHitPointsBelow is { } threshold ? $"HP 低於 {threshold}% 時 " : "";
 
     private static string WhenPrefix(SkillEffectWhen? when) => when switch
     {

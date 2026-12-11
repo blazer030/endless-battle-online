@@ -718,6 +718,8 @@ public sealed class JsonGameContent : IGameContent
             var effects = level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).ToList();
             var chanceProblem = SkillPartRules.EffectChanceProblem(effects);
             Require(chanceProblem is null, chanceProblem ?? "");
+            var thresholdProblem = SkillPartRules.HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit));
+            Require(thresholdProblem is null, thresholdProblem ?? "");
             if (level.Conditions is [])
             {
                 // 常駐不會「發動」，效果自己的機率沒有擲的時機

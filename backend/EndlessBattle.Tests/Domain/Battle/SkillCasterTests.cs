@@ -398,4 +398,26 @@ public class SkillCasterTests
         missed.ExpireAtRoundStart();
         Assert.Equal("second", UsedAttack(missed, manaPoints: 100, new ScriptedRandom(0.99)));
     }
+
+    // 常駐（沒有條件、消耗、冷卻）的輔助技能，只有一級
+    private static EquippedSkill AlwaysOn(params SkillEffect[] effects) =>
+        new(new SkillDefinition("always-on", "常駐", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], effects)]), 1, 1);
+
+    private static CombatantState Sturdy(int healthPoints) =>
+        new(healthPoints, MaxHealthPoints: 1000, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0,
+            Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 0);
+
+    // 規格 skill-effects「An effect can require the caster's HP to be low」：HP×100 < 30×最大 HP 時第二個減傷才算（300 不算、299 算）
+    [Fact]
+    public void The_reduction_doubles_below_the_threshold()
+    {
+        var caster = new SkillCaster(Sturdy(healthPoints: 1000),
+            [AlwaysOn(new DamageReductionEffect(SkillAttackKind.Physical, 8, 0), new DamageReductionEffect(SkillAttackKind.Physical, 8, 0) { WhileHitPointsBelow = 30 })]);
+
+        caster.UpdateHealthPoints(300);
+        Assert.Equal(0.92, caster.Current.PhysicalTaken, 10);
+
+        caster.UpdateHealthPoints(299);
+        Assert.Equal(0.84, caster.Current.PhysicalTaken, 10);
+    }
 }

@@ -369,6 +369,34 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
+    // 規格 skill-effects「An effect can require the caster's HP to be low」：後台紀錄帶 whileHitPointsBelow，存進草稿、讀回、再存不變
+    [Fact]
+    public async Task Health_point_threshold_round_trips()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"]![0]!["whileHitPointsBelow"] = 30;
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Equal(30, saved!["levels"]![0]!["effects"]![0]!["whileHitPointsBelow"]!.GetValue<int>());
+        Assert.Contains("\"whileHitPointsBelow\": 30", draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
     // 規格 content-draft「A skill without the new fields round-trips」：沒有調整、命中後效果與時機的技能，草稿不寫這三個鍵
     [Fact]
     public async Task Skill_without_the_new_fields_writes_no_keys()

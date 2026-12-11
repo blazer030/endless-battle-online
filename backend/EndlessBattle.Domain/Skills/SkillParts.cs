@@ -64,6 +64,9 @@ public enum SkillResource { HitPoints, SkillPoints }
 public abstract record SkillEffect(int Rounds)
 {
     public SkillEffectWhen? When { get; init; }
+
+    // 施放者的 HP×100 低於這個值×最大 HP 時才算（每一下各自判斷）；null 是不看 HP。只有自己的能力增減與減傷可以有
+    public int? WhileHitPointsBelow { get; init; }
 }
 
 // 效果等出手打完後的生效條件：至少一下打中、每一下都打中
@@ -130,6 +133,33 @@ public static class SkillPartRules
     // 效果自己的機率在 1～100（能力增減不分對象都可以帶）；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     public static string? EffectChanceProblem(IEnumerable<SkillEffect> effects) =>
         effects.All(effect => EffectChance(effect) is null or >= 1 and <= 100) ? null : "的效果機率必須在 1～100";
+
+    // 只在施放者 HP 低時生效（規格 skill-effects「An effect can require the caster's HP to be low」）：1～99、只放在自己的能力增減與減傷、
+    // 不和 when 一起、不在命中後效果裡。levelEffects 是一級的效果，onHit 是那一級出手的命中後效果；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? HealthPointThresholdProblem(IEnumerable<SkillEffect> levelEffects, IEnumerable<SkillEffect> onHit)
+    {
+        if (onHit.Any(effect => effect.WhileHitPointsBelow is not null))
+        {
+            return "的 onHit 效果不能有 whileHitPointsBelow";
+        }
+
+        foreach (var effect in levelEffects.Where(effect => effect.WhileHitPointsBelow is not null))
+        {
+            var problem = effect switch
+            {
+                { WhileHitPointsBelow: < 1 or > 99 } => "必須是 1～99",
+                not (DamageReductionEffect or StatChangeEffect { Target: SkillTarget.Caster }) => "只能放在自己的能力增減與減傷",
+                { When: not null } => "不能和 when 一起用",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return $"的效果 whileHitPointsBelow {problem}";
+            }
+        }
+
+        return null;
+    }
 
     // 作用在施放者自己身上、改變自己這一下或自己受到的傷害的效果；攻擊技能的這些效果只算在那一次出手（規格 battle-turn-flow）
     public static bool ActsOnCaster(SkillEffect effect) => effect is StatChangeEffect { Target: SkillTarget.Caster }

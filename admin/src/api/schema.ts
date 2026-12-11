@@ -1847,6 +1847,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordBonusDamageEffectRecord: {
             /** @enum {string} */
@@ -1858,6 +1860,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordDamageOverTimeEffectRecord: {
             /** @enum {string} */
@@ -1866,6 +1870,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordDamageReductionEffectRecord: {
             /** @enum {string} */
@@ -1876,6 +1882,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordDefenseElementEffectRecord: {
             /** @enum {string} */
@@ -1884,6 +1892,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordElementAdvantageEffectRecord: {
             /** @enum {string} */
@@ -1893,6 +1903,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordMultiHitEffectRecord: {
             /** @enum {string} */
@@ -1903,6 +1915,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordPercentDamageEffectRecord: {
             /** @enum {string} */
@@ -1912,6 +1926,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordReduceSkillPointsEffectRecord: {
             /** @enum {string} */
@@ -1923,6 +1939,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordRestoreEffectRecord: {
             /** @enum {string} */
@@ -1936,6 +1954,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordSilenceEffectRecord: {
             /** @enum {string} */
@@ -1945,6 +1965,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordStatChangeEffectRecord: {
             /** @enum {string} */
@@ -1961,6 +1983,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         SkillEffectRecordStunEffectRecord: {
             /** @enum {string} */
@@ -1970,6 +1994,8 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            /** Format: int32 */
+            whileHitPointsBelow?: null | number;
         };
         /** @enum {unknown} */
         SkillEffectWhen: "AnyStrikeHit" | "AllStrikesHit" | null;

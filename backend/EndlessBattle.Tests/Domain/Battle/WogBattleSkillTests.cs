@@ -1318,6 +1318,21 @@ public class WogBattleSkillTests
             .Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds, battleEvent is SkillEvent { Lasting: true })));
     }
 
+    // 規格 skill-effects「The threshold is crossed between two hits of one action」：320 HP 的玩家（最大 1000）有減傷 8% 與 HP 低於 30% 時再 8%；
+    // 怪物一次出手打 2 下（擲 0.5：怪物先攻、兩下都中、不暴擊）。第一下 76×0.92 = 70 → 250 HP，第二下在門檻下 76×0.84 = 64
+    [Fact]
+    public void The_threshold_is_crossed_between_two_hits_of_one_action()
+    {
+        var ironWall = new EquippedSkill(new SkillDefinition("iron-wall", "鐵壁", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [],
+                [new DamageReductionEffect(SkillAttackKind.Physical, 8, 0), new DamageReductionEffect(SkillAttackKind.Physical, 8, 0) { WhileHitPointsBelow = 30 }])]), 1, 1);
+
+        var outcome = WogBattle.Run(Player(hp: 320), Monster(at: 76), [ironWall], supply: null, new ScriptedRandom(0.5), pet: null,
+            monsterSkills: [Sure("double", SkillRole.Attack, 1, DoubleHit, cooldown: 4)]);
+
+        Assert.Equal([(70, 250), (64, 186)], AttacksBy(outcome, CombatSide.Monster).Take(2).Select(attack => (attack.Damage, attack.TargetHealthPointsAfter)));
+    }
+
     // 機率 100、不耗 SP、冷卻 cooldown 的技能
     private static EquippedSkill Sure(string id, SkillRole role, int slot, SkillEffect effect, int cooldown = 0, IReadOnlyList<SkillCost>? costs = null) =>
         new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",

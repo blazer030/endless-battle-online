@@ -3287,4 +3287,43 @@ public class JsonGameContentTests
             directory.Delete(recursive: true);
         }
     }
+
+    // 常駐輔助技能（被動、沒有條件與消耗）的一級；effects 是 JSON 陣列
+    private static string AlwaysOnSkill(string id, string effects) =>
+        SkillJson(id, "Passive", "BeforeAttack", "Support", 1, ComposedLevel(1, "[]", effects, costs: "[]"));
+
+    // 規格 skill-effects「An effect can require the caster's HP to be low」的載入檢查例子表（最後一列是條文的「與 when 一起」）
+    public static TheoryData<string, bool> HealthPointThresholds => new()
+    {
+        { AlwaysOnSkill("guard", """[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "whileHitPointsBelow": 30 }]"""), true },
+        { AlwaysOnSkill("guard", """[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalArmor", "percent": 8, "whileHitPointsBelow": 30 }]"""), true },
+        { AlwaysOnSkill("guard", """[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "whileHitPointsBelow": 0 }]"""), false },
+        { AlwaysOnSkill("guard", """[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "whileHitPointsBelow": 100 }]"""), false },
+        { AlwaysOnSkill("guard", """[{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -8, "whileHitPointsBelow": 30 }]"""), false },
+        { AlwaysOnSkill("guard", """[{ "kind": "Restore", "resource": "HitPoints", "percentOfMaximum": 5, "whileHitPointsBelow": 30 }]"""), false },
+        {
+            SkillJson("guard", "Active", "BeforeAttack", "Attack", 1,
+                StrikeLevel(1, One(StrikeOnHit("""[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "rounds": 1, "whileHitPointsBelow": 30 }]""")))),
+            false
+        },
+        {
+            SkillJson("guard", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike),
+                """[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "rounds": 1, "when": "AnyStrikeHit", "whileHitPointsBelow": 30 }]""")),
+            false
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(HealthPointThresholds))]
+    public void Health_point_thresholds_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.Equal(30, LoadSkills(skill).GetSkill("guard").LevelAt(1).Effects.Single().WhileHitPointsBelow);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "guard 第 1 級");
+        }
+    }
 }

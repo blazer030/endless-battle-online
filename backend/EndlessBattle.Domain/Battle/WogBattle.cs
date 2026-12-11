@@ -122,6 +122,15 @@ public static class WogBattle
             opponent = playerModifiers.ApplyToOpponent(monsterModifiers.ApplyToCaster(monster));
         }
 
+        // 每一下結算前，雙方只在 HP 低時生效的效果以目前的 HP 重新判斷（不擲骰）
+        void UpdateHealthPoints()
+        {
+            if (playerCaster.UpdateHealthPoints(playerHealthPoints) | monsterCaster.UpdateHealthPoints(monsterHealthPoints))
+            {
+                ApplyModifiers();
+            }
+        }
+
         // 動作發生在目前的時鐘，之後時鐘往前走一個動作
         double Act()
         {
@@ -187,6 +196,7 @@ public static class WogBattle
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
+                UpdateHealthPoints();
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
                 var result = strikeHits.Count > 0
@@ -263,6 +273,7 @@ public static class WogBattle
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
+                UpdateHealthPoints();
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
                 var monsterKind = normalKind ?? strikeHits[hit].Strike.JudgedSide;
@@ -327,6 +338,7 @@ public static class WogBattle
                 return false;
             }
 
+            UpdateHealthPoints();
             var result = PetBattle.Strike(pet, fighter, opponent, random);
             var damage = monsterModifiers.DamageTaken(result.Kind, result.Damage);
             monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);

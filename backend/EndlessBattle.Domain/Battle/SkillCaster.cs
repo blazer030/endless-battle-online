@@ -56,6 +56,8 @@ public sealed class SkillCaster
         opponentStats = opponent;
         Money = money;
         this.skills = [.. skills.OrderBy(skill => skill.Slot)];
+        healthPoints = caster.HealthPoints;
+        hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
         Recompute();
     }
 
@@ -120,6 +122,26 @@ public sealed class SkillCaster
         attacksDone.Add(attacking);
         attacking = null;
         Recompute();
+    }
+
+    // 施放者目前的 HP，給只在 HP 低時生效的效果判斷；每一下結算前由戰鬥更新
+    private int healthPoints;
+
+    // 有沒有只在 HP 低時生效的效果；沒有時更新 HP 不必重算
+    private readonly bool hasHealthPointThresholds;
+
+    // 每一下結算前更新施放者的 HP（規格 skill-effects「An effect can require the caster's HP to be low」）；修正值因此改變時回傳 true
+    public bool UpdateHealthPoints(int healthPoints)
+    {
+        this.healthPoints = healthPoints;
+        if (!hasHealthPointThresholds)
+        {
+            return false;
+        }
+
+        var before = Current;
+        Recompute();
+        return Current != before;
     }
 
     // 對手的封鎖技能：接下來 rounds 回合（含目前回合）這一方的技能都不發動
@@ -436,10 +458,13 @@ public sealed class SkillCaster
         var attackDone = attacksDone.Contains(equipped);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, []).Where(effect => age < Math.Max(1, effect.Rounds));
         return equipped.Skill.LevelAt(equipped.Level).Effects
-            .Where((effect, index) => effect.When is null && (equipped.Skill.IsAlwaysOn
+            .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (equipped.Skill.IsAlwaysOn
                 || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
             .Concat(triggered);
     }
+
+    private bool HealthPointsAllow(SkillEffect effect) =>
+        effect.WhileHitPointsBelow is not { } threshold || (long)healthPoints * 100 < (long)threshold * caster.MaxHealthPoints;
 
     private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped)
     {

@@ -188,6 +188,11 @@ public abstract record SkillEffectRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyOrder(1)]
     public SkillEffectWhen? When { get; init; }
+
+    // 施放者 HP 低於最大 HP 的這個百分比時才算；沒有時不寫這個鍵，寫在 when 之後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(2)]
+    public int? WhileHitPointsBelow { get; init; }
 }
 
 // percent、amount、scaling 三擇一
