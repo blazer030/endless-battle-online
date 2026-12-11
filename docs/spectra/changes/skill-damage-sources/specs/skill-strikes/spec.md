@@ -25,7 +25,7 @@ A skill level in the content SHALL accept an optional `strike` object with `sour
 
 ### Requirement: Strike settings are checked at load
 
-Content loading SHALL fail with a `GameContentException` that names the skill and the level when a `strike` is on a skill whose role is not `Attack`, when some levels of a skill have a `strike` and others do not, when `source`, `damageType` or `judgedAs` is not one of the allowed values, when `percent` is not greater than 0, when `hits` is not an integer from 1 to 20, when the source is a base stat and `judgedAs` is missing, when the source is `PhysicalDamage` or `MagicDamage` and `judgedAs` is present, or when the same level also has a `MultiHit` effect.
+Content loading SHALL fail with a `GameContentException` that names the skill and the level when a `strike` is on a skill whose role is not `Attack`, when some levels of a skill have a `strike` and others do not, when `source`, `damageType` or `judgedAs` is not one of the allowed values, when `percent` is not greater than 0 or is greater than 10000, when `hits` is not an integer from 1 to 20, when the source is a base stat and `judgedAs` is missing, when the source is `PhysicalDamage` or `MagicDamage` and `judgedAs` is present, or when the same level also has a `MultiHit` effect.
 
 #### Scenario: Rejected strikes
 
