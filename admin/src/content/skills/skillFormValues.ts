@@ -3,6 +3,8 @@ import {
   isStatSource,
   SkillVo,
   type SkillStrikeVo,
+  type StrikeModifierKind,
+  type StrikeModifierVo,
   type StrikeDamageType,
   type StrikeJudgedSide,
   type StrikeSource,
@@ -31,13 +33,22 @@ export type CostRow = {
   percent?: number
 }
 
-// 出手清單的一筆；判定面只在來源是能力時存，下數是 1 時不存
+// 調整的一列：數值依種類放在 percent 或 amount；清空的機率是 null
+export type ModifierRow = {
+  kind: StrikeModifierKind
+  percent?: number
+  amount?: number
+  chance?: number | null
+}
+
+// 出手清單的一筆；判定面只在來源是能力時存，下數是 1 時不存，沒有調整時不存 modifiers
 export type StrikeRow = {
   source: StrikeSource
   percent: number
   hits: number
   damageType: StrikeDamageType
   judgedAs: StrikeJudgedSide
+  modifiers: ModifierRow[]
 }
 
 export type LevelRow = {
@@ -70,6 +81,24 @@ export const blankStrikeRow: StrikeRow = {
   hits: 1,
   damageType: "Physical",
   judgedAs: "Physical",
+  modifiers: [],
+}
+
+// 傷害倍率、無視護甲用百分比，命中率、暴擊率用百分點，必定命中、必定暴擊沒有數值
+export const modifierValueField = (kind: StrikeModifierKind): "percent" | "amount" | null =>
+  kind === "DamageMultiplier" || kind === "IgnoreArmor"
+    ? "percent"
+    : kind === "HitRate" || kind === "CriticalChance"
+      ? "amount"
+      : null
+
+const modifierFromRow = (row: ModifierRow): StrikeModifierVo => {
+  const field = modifierValueField(row.kind)
+  return {
+    kind: row.kind,
+    ...(field === null ? {} : { [field]: row[field] ?? 0 }),
+    ...(row.chance === undefined || row.chance === null ? {} : { chance: row.chance }),
+  }
 }
 
 const blankLevel: LevelRow = {
@@ -155,6 +184,7 @@ const strikeToRow = (strike: SkillStrikeVo): StrikeRow => ({
   ...strike,
   hits: strike.hits ?? 1,
   judgedAs: strike.judgedAs ?? blankStrikeRow.judgedAs,
+  modifiers: (strike.modifiers ?? []).map((modifier) => ({ ...modifier })),
 })
 
 const strikeFromRow = ({
@@ -163,12 +193,14 @@ const strikeFromRow = ({
   hits,
   damageType,
   judgedAs,
+  modifiers,
 }: StrikeRow): SkillStrikeVo => ({
   source,
   percent,
   ...(hits === 1 ? {} : { hits }),
   damageType,
   ...(isStatSource(source) ? { judgedAs } : {}),
+  ...(modifiers.length > 0 ? { modifiers: modifiers.map(modifierFromRow) } : {}),
 })
 
 const levelToRow = (level: SkillLevelVo): LevelRow => ({

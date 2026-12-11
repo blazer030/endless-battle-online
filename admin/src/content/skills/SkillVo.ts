@@ -71,6 +71,24 @@ export type StrikeJudgedSide = (typeof strikeJudgedSides)[number]
 export const isStatSource = (source: StrikeSource) =>
   source !== "PhysicalDamage" && source !== "MagicDamage"
 
+// 對出手一筆每一下的調整：傷害倍率、無視護甲帶 percent，命中率、暴擊率帶 amount，必定命中、必定暴擊不帶數值
+export const strikeModifierKinds = [
+  "DamageMultiplier",
+  "HitRate",
+  "CriticalChance",
+  "AlwaysHit",
+  "AlwaysCritical",
+  "IgnoreArmor",
+] as const
+export type StrikeModifierKind = (typeof strikeModifierKinds)[number]
+
+export type StrikeModifierVo = {
+  readonly kind: StrikeModifierKind
+  readonly percent?: number
+  readonly amount?: number
+  readonly chance?: number
+}
+
 // 出手清單的一筆；hits 沒寫是 1
 export type SkillStrikeVo = {
   readonly source: StrikeSource
@@ -79,7 +97,13 @@ export type SkillStrikeVo = {
   readonly damageType: StrikeDamageType
   // 只有來源是能力時才有
   readonly judgedAs?: StrikeJudgedSide
+  // 沒有調整時沒有這個鍵
+  readonly modifiers?: readonly StrikeModifierVo[]
 }
+
+// 這一筆照哪一面判定命中與暴擊：來源是傷害時是那一面，來源是能力時照 judgedAs
+export const judgedSideOf = (source: StrikeSource, judgedAs: StrikeJudgedSide): StrikeJudgedSide =>
+  source === "PhysicalDamage" ? "Physical" : source === "MagicDamage" ? "Magic" : judgedAs
 
 export const skillResources = ["HitPoints", "SkillPoints"] as const
 export type SkillResource = (typeof skillResources)[number]

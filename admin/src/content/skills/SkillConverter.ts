@@ -20,6 +20,7 @@ import {
   skillTimings,
   strikeDamageTypes,
   strikeJudgedSides,
+  strikeModifierKinds,
   strikeSources,
   SkillVo,
   type SkillConditionVo,
@@ -28,6 +29,7 @@ import {
   type SkillLevelVo,
   type SkillScalingVo,
   type SkillStrikeVo,
+  type StrikeModifierVo,
 } from "./SkillVo"
 
 export type SkillDto = components["schemas"]["SkillRecord"]
@@ -150,6 +152,20 @@ function parseEffect(item: unknown, path: string): SkillEffectVo {
   }
 }
 
+function parseModifier(item: unknown, path: string): StrikeModifierVo {
+  const modifier = parseObject(item, path)
+  const optional = (name: string) =>
+    modifier[name] === undefined || modifier[name] === null
+      ? {}
+      : { [name]: parseNumber(modifier[name], `${path}.${name}`) }
+  return {
+    kind: parseOneOf(modifier.kind, `${path}.kind`, strikeModifierKinds),
+    ...optional("percent"),
+    ...optional("amount"),
+    ...optional("chance"),
+  }
+}
+
 function parseStrike(item: unknown, path: string): SkillStrikeVo {
   const strike = parseObject(item, path)
   return {
@@ -162,6 +178,9 @@ function parseStrike(item: unknown, path: string): SkillStrikeVo {
     ...(strike.judgedAs === undefined || strike.judgedAs === null
       ? {}
       : { judgedAs: parseOneOf(strike.judgedAs, `${path}.judgedAs`, strikeJudgedSides) }),
+    ...(strike.modifiers === undefined || strike.modifiers === null
+      ? {}
+      : { modifiers: parseArray(strike.modifiers, `${path}.modifiers`, parseModifier) }),
   }
 }
 

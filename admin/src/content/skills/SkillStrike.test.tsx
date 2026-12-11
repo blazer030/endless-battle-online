@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { chooseOption } from "../../test/antd"
+import { chooseOption, visibleOptions } from "../../test/antd"
 import { respond } from "../../test/fetchMock"
 import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
 import type { SkillDto } from "./SkillConverter"
@@ -179,5 +179,111 @@ describe("skill level strikes", () => {
 
     expect(lastSkillPut(calls).levels[1]).not.toHaveProperty("strikes")
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message))
+  })
+
+  // 一筆出手裡的第 n 列調整
+  const adjustment = (strikeEntry: HTMLElement, index: number) =>
+    within(strikeEntry).getByRole("group", { name: `調整 ${index}` })
+
+  const addAdjustment = async (strikeEntry: HTMLElement, kind: string) => {
+    await userEvent.click(within(strikeEntry).getByRole("button", { name: "新增調整" }))
+    const rows = within(strikeEntry).getAllByRole("group", { name: /^調整 \d+$/ })
+    const row = rows.at(-1)!
+    await chooseOption(within(row).getByRole("combobox", { name: "種類" }), kind)
+    return row
+  }
+
+  // 規格 admin-console「Adding an adjustment」
+  it("SkillForm_SavesAnAdjustment", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    const row = await addAdjustment(first, "命中率")
+    await setNumber(row, "百分點", "-10")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([
+      { ...strike, modifiers: [{ kind: "HitRate", amount: -10 }] },
+    ])
+  })
+
+  // 規格 admin-console「An adjustment with a chance」
+  it("SkillForm_SavesAnAdjustmentWithAChance", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    const row = await addAdjustment(first, "傷害倍率")
+    await setNumber(row, "百分比", "150")
+    await setNumber(row, "機率", "50")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes![0]!.modifiers).toEqual([
+      { kind: "DamageMultiplier", percent: 150, chance: 50 },
+    ])
+  })
+
+  // 規格 admin-console「Kinds that do not fit are not offered」：魔法傷害、已有必定暴擊 → 不給命中率、必定命中、必定暴擊
+  it("SkillForm_OffersOnlyKindsThatFit", async () => {
+    const magic: StrikeDto = {
+      source: "MagicDamage",
+      percent: 100,
+      damageType: "Magic",
+      modifiers: [{ kind: "AlwaysCritical" }],
+    }
+    renderSkillPage(attackSkill([skillLevel(1, { strikes: [magic] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await userEvent.click(within(first).getByRole("button", { name: "新增調整" }))
+    await userEvent.click(within(adjustment(first, 2)).getByRole("combobox", { name: "種類" }))
+
+    await waitFor(() => expect(visibleOptions()).toEqual(["傷害倍率", "暴擊率", "無視護甲"]))
+  })
+
+  // 真實傷害的一筆不給無視護甲
+  it("SkillForm_OffersNoIgnoreArmorOnATrueStrike", async () => {
+    renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await userEvent.click(within(first).getByRole("button", { name: "新增調整" }))
+    await userEvent.click(within(adjustment(first, 1)).getByRole("combobox", { name: "種類" }))
+
+    await waitFor(() =>
+      expect(visibleOptions()).toEqual(["傷害倍率", "命中率", "暴擊率", "必定命中", "必定暴擊"]),
+    )
+  })
+
+  // 規格 admin-console「Empty lists are not written」
+  it("SkillForm_WritesNoEmptyAdjustmentOrOnHitList", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+
+    await saveSkill(dialog, calls)
+
+    const saved = lastSkillPut(calls).levels[0]!.strikes![0]!
+    expect(saved).not.toHaveProperty("modifiers")
+    expect(saved).not.toHaveProperty("onHit")
+  })
+
+  // 讀進來的調整原樣存回
+  it("SkillForm_KeepsTheAdjustmentsItRead", async () => {
+    const adjusted: StrikeDto = {
+      ...strike,
+      damageType: "Physical",
+      modifiers: [
+        { kind: "IgnoreArmor", percent: 30 },
+        { kind: "CriticalChance", amount: 10, chance: 40 },
+        { kind: "AlwaysHit" },
+      ],
+    }
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [adjusted] })]))
+    const dialog = await openSkillEdit()
+
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([adjusted])
   })
 })

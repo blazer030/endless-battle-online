@@ -2,14 +2,22 @@ import { DeleteOutlined } from "@ant-design/icons"
 import { Button, Col, Form, InputNumber, Row, Select } from "antd"
 import { requiredNumber } from "../shared/rules"
 import { skillBasisLabels } from "./skillLabels"
-import { blankStrikeRow, type SkillFormValues } from "./skillFormValues"
+import {
+  blankStrikeRow,
+  modifierValueField,
+  type ModifierRow,
+  type SkillFormValues,
+} from "./skillFormValues"
 import {
   isStatSource,
+  judgedSideOf,
   strikeDamageTypes,
   strikeJudgedSides,
+  strikeModifierKinds,
   strikeSources,
   type StrikeDamageType,
   type StrikeJudgedSide,
+  type StrikeModifierKind,
   type StrikeSource,
 } from "./SkillVo"
 
@@ -35,6 +43,23 @@ const judgedSideChoices = strikeJudgedSides.map((value: StrikeJudgedSide) => ({
 }))
 
 const maximumStrikePercent = 10000
+
+const modifierKindLabels: Record<StrikeModifierKind, string> = {
+  DamageMultiplier: "傷害倍率",
+  HitRate: "命中率",
+  CriticalChance: "暴擊率",
+  AlwaysHit: "必定命中",
+  AlwaysCritical: "必定暴擊",
+  IgnoreArmor: "無視護甲",
+}
+
+// 這一筆能放的調整種類：照魔法判定的不給命中率與必定命中，真實傷害不給無視護甲（與載入時相同）
+const fittingModifierKinds = (judgedSide: StrikeJudgedSide, damageType: StrikeDamageType) =>
+  strikeModifierKinds.filter(
+    (kind) =>
+      !(judgedSide === "Magic" && (kind === "HitRate" || kind === "AlwaysHit")) &&
+      !(damageType === "True" && kind === "IgnoreArmor"),
+  )
 
 // 倍率大於 0、不超過 10000（與載入時相同）；空白交給必填的規則
 const strikePercentRange = {
@@ -85,8 +110,14 @@ type EntryProps = { levelIndex: number; rowName: number; index: number; onRemove
 // 出手清單的一筆；來源是能力時要選判定面
 function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps) {
   const form = Form.useFormInstance<SkillFormValues>()
-  const source = Form.useWatch(["levels", levelIndex, "strikes", rowName, "source"], form) as
-    StrikeSource | undefined
+  const path = ["levels", levelIndex, "strikes", rowName]
+  const source = Form.useWatch([...path, "source"], form) as StrikeSource | undefined
+  const damageType = Form.useWatch([...path, "damageType"], form) as StrikeDamageType | undefined
+  const judgedAs = Form.useWatch([...path, "judgedAs"], form) as StrikeJudgedSide | undefined
+  const fitting = fittingModifierKinds(
+    judgedSideOf(source ?? "PhysicalDamage", judgedAs ?? "Physical"),
+    damageType ?? "Physical",
+  )
   const label = `出手 ${index + 1}`
   return (
     <div role="group" aria-label={label}>
@@ -128,6 +159,109 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
             </Form.Item>
           </Col>
         ) : null}
+        <Col flex="none">
+          <Form.Item>
+            <Button aria-label={`移除${label}`} icon={<DeleteOutlined />} onClick={onRemove} />
+          </Form.Item>
+        </Col>
+      </Row>
+      <ModifierList path={path} rowName={rowName} fitting={fitting} />
+    </div>
+  )
+}
+
+type ModifierListProps = {
+  path: (string | number)[]
+  rowName: number
+  fitting: readonly StrikeModifierKind[]
+}
+
+// 這一筆的調整清單：同一種只能一列，已經用掉的與不適合這一筆的種類不給選
+function ModifierList({ path, rowName, fitting }: ModifierListProps) {
+  const form = Form.useFormInstance<SkillFormValues>()
+  const rows = (Form.useWatch([...path, "modifiers"], form) as ModifierRow[] | undefined) ?? []
+  const offered = (own?: StrikeModifierKind) =>
+    fitting.filter((kind) => kind === own || !rows.some((row) => row?.kind === kind))
+  return (
+    <Form.List name={[rowName, "modifiers"]}>
+      {(fields, { add, remove }) => (
+        <Form.Item label="調整">
+          {fields.map((field, index) => (
+            <ModifierFields
+              key={field.key}
+              path={[...path, "modifiers", field.name]}
+              rowName={field.name}
+              label={`調整 ${index + 1}`}
+              kinds={offered(rows[field.name]?.kind)}
+              onRemove={() => remove(field.name)}
+            />
+          ))}
+          {offered().length > 0 ? (
+            <Button onClick={() => add({ kind: offered()[0] })}>新增調整</Button>
+          ) : null}
+        </Form.Item>
+      )}
+    </Form.List>
+  )
+}
+
+type ModifierFieldsProps = {
+  path: (string | number)[]
+  rowName: number
+  label: string
+  kinds: readonly StrikeModifierKind[]
+  onRemove: () => void
+}
+
+function ModifierFields({ path, rowName, label, kinds, onRemove }: ModifierFieldsProps) {
+  // 路徑是動態組出來的，用不帶型別的表單（同 SkillEffectFields）
+  const form = Form.useFormInstance()
+  const kind = Form.useWatch([...path, "kind"], form) as StrikeModifierKind | undefined
+  const valueField = kind === undefined ? null : modifierValueField(kind)
+  return (
+    <div role="group" aria-label={label}>
+      <Row gutter={12} align="bottom">
+        <Col span={6}>
+          <Form.Item label="種類" name={[rowName, "kind"]}>
+            <Select
+              aria-label="種類"
+              options={kinds.map((value) => ({ value, label: modifierKindLabels[value] }))}
+              onChange={(next: StrikeModifierKind) =>
+                form.setFieldValue(path, {
+                  kind: next,
+                  chance: form.getFieldValue([...path, "chance"]) as number | null | undefined,
+                })
+              }
+            />
+          </Form.Item>
+        </Col>
+        {valueField === null ? null : (
+          <Col span={5}>
+            <Form.Item
+              label={valueField === "percent" ? "百分比" : "百分點"}
+              name={[rowName, valueField]}
+              rules={[requiredNumber(valueField === "percent" ? "百分比" : "百分點")]}
+            >
+              <InputNumber
+                aria-label={valueField === "percent" ? "百分比" : "百分點"}
+                addonAfter="%"
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Col>
+        )}
+        <Col span={5}>
+          <Form.Item label="機率（可不填）" name={[rowName, "chance"]}>
+            <InputNumber
+              aria-label="機率"
+              min={1}
+              max={100}
+              precision={0}
+              addonAfter="%"
+              style={{ width: "100%" }}
+            />
+          </Form.Item>
+        </Col>
         <Col flex="none">
           <Form.Item>
             <Button aria-label={`移除${label}`} icon={<DeleteOutlined />} onClick={onRemove} />
