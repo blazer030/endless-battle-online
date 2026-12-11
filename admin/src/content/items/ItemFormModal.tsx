@@ -1,7 +1,6 @@
 import { Checkbox, Col, Form, Input, InputNumber, Row, Select } from "antd"
 import { filterChoice, namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
-import { contentElements, elementLabels } from "../shared/elements"
 import { NumberField } from "../shared/fields"
 import { useContentList } from "../shared/repository"
 import { skillRepository } from "../skills/skillRepository"
@@ -53,18 +52,6 @@ function WeaponFields() {
   const skills = useContentList(skillRepository).data ?? []
   return (
     <Row gutter={16}>
-      <Col span={6}>
-        <Form.Item name="element" label="屬性">
-          <Select
-            options={[
-              { value: "", label: elementLabels.None },
-              ...contentElements
-                .filter((element) => element !== "None")
-                .map((value) => ({ value, label: elementLabels[value] })),
-            ]}
-          />
-        </Form.Item>
-      </Col>
       <Col span={8}>
         <Form.Item name="weaponSkillId" label="武器技能">
           <Select

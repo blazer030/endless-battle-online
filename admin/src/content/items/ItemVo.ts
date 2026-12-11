@@ -1,5 +1,3 @@
-import type { ContentElement } from "../shared/elements"
-
 export const itemCategories = [
   "Weapon",
   "Head",
@@ -138,7 +136,6 @@ type ItemVoParams = {
   supplySkillPoints: number | null
   amount: number | null
   requires: ItemRequirementVo | null
-  element: ContentElement | null
   holes: number | null
   refineMax: number | null
   price: number
@@ -162,7 +159,6 @@ export class ItemVo {
   readonly supplySkillPoints: number | null
   readonly amount: number | null
   readonly requires: ItemRequirementVo | null
-  readonly element: ContentElement | null
   readonly holes: number | null
   readonly refineMax: number | null
   readonly price: number
@@ -185,7 +181,6 @@ export class ItemVo {
     this.supplySkillPoints = params.supplySkillPoints
     this.amount = params.amount
     this.requires = params.requires
-    this.element = params.element
     this.holes = params.holes
     this.refineMax = params.refineMax
     this.price = params.price

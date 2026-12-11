@@ -204,8 +204,6 @@ const fileStatNames: Record<string, string> = {
   maxHealthPoints: "maxHealthPoints",
 }
 
-const elementNames = ["None", "Earth", "Water", "Fire", "Wood", "Wind", "Poison"]
-
 const statsFromFile = (values: unknown) =>
   values === undefined
     ? undefined
@@ -258,7 +256,6 @@ function itemFromFile(file: FileRecord): ItemDto {
     supplySkillPoints: file.supplyManaPoints,
     amount: file.amount,
     requires: requiresFromFile(file.requires),
-    element: file.element === undefined ? undefined : elementNames[file.element as number],
     holes: file.holes,
     refineMax: file.refineMax,
     price: file.price,

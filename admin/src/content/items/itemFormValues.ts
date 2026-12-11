@@ -1,4 +1,3 @@
-import type { ContentElement } from "../shared/elements"
 import {
   itemRefineKeys,
   itemRequirementKeys,
@@ -27,8 +26,6 @@ export type ItemFormValues = {
   supplySkillPoints: number | null
   amount: number | null
   requires: StatValues
-  // 空字串代表沒有屬性
-  element: ContentElement | ""
   holes: number | null
   refineMax: number | null
   price: number
@@ -65,7 +62,6 @@ export const blankItemValues: ItemFormValues = {
   supplySkillPoints: null,
   amount: null,
   requires: {},
-  element: "",
   holes: null,
   refineMax: null,
   price: 0,
@@ -95,7 +91,6 @@ export const itemToValues = (item: ItemVo): ItemFormValues => ({
   supplySkillPoints: item.supplySkillPoints,
   amount: item.amount,
   requires: withoutZeros(item.requires),
-  element: item.element ?? "",
   holes: item.holes,
   refineMax: item.refineMax,
   price: item.price,
@@ -152,7 +147,6 @@ export const itemFromValues = (values: ItemFormValues): ItemVo =>
     supplySkillPoints: values.supplySkillPoints,
     amount: values.amount,
     requires: requirementFromValues(values.requires),
-    element: values.element === "" ? null : values.element,
     holes: values.holes,
     refineMax: values.refineMax,
     price: values.price,

@@ -1599,16 +1599,6 @@
               }
             ]
           },
-          "element": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ContentElement"
-              }
-            ]
-          },
           "holes": {
             "type": [
               "null",

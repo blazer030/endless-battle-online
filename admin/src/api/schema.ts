@@ -1415,7 +1415,6 @@ export interface components {
             /** Format: int32 */
             amount?: null | number;
             requires?: null | components["schemas"]["ItemRequirementRecord"];
-            element?: null | components["schemas"]["ContentElement"];
             /** Format: int32 */
             holes?: null | number;
             /** Format: int32 */

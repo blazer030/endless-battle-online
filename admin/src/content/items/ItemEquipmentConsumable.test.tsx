@@ -36,7 +36,6 @@ describe("ItemConverter", () => {
       itemDto({
         category: "Body",
         bonus: stats({ physicalArmor: 5 }),
-        element: "Fire",
         weaponSkill: { skillId: "skill-1", level: 1, activationRate: 5 },
         key: { placeId: 1, seconds: 60 },
         holes: 1,
@@ -145,6 +144,15 @@ describe("ItemFormModal equipment", () => {
     }
   })
 
+  // 規格 admin-console「A weapon form has no element field」
+  it("has a weapon skill field and no element field on a weapon", async () => {
+    renderItemPage()
+    const dialog = await openItemEdit()
+
+    expect(within(dialog).getByRole("combobox", { name: "武器技能" })).toBeInTheDocument()
+    expect(within(dialog).queryByRole("combobox", { name: "屬性" })).not.toBeInTheDocument()
+  })
+
   it("has no element or weapon skill fields on body armor", async () => {
     renderItemPage()
     const dialog = await openItemEdit("item-10")
@@ -172,14 +180,14 @@ describe("ItemFormModal equipment", () => {
     await chooseOption(within(dialog).getByRole("combobox", { name: "武器技能" }), "爆氣")
     await setNumber(dialog, "武器技能等級", "2")
     await setNumber(dialog, "武器技能發動率", "12")
-    await chooseOption(within(dialog).getByRole("combobox", { name: "屬性" }), "火")
     await saveItem(dialog, calls, "PUT")
 
+    // 規格 admin-console「A saved weapon has no element」
     expect(lastItemBody(calls, "PUT")).toEqual({
       ...items[0],
-      element: "Fire",
       weaponSkill: { skillId: "skill-1", level: 2, activationRate: 12 },
     })
+    expect(lastItemBody(calls, "PUT")).not.toHaveProperty("element")
   })
 
   it("removes the weapon skill when none is chosen", async () => {

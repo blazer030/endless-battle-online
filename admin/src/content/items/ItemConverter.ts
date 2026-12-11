@@ -1,5 +1,4 @@
 import type { components } from "../../api/schema"
-import { contentElements } from "../shared/elements"
 import {
   parseBoolean,
   parseNumber,
@@ -119,9 +118,6 @@ export const ItemConverter = {
         parseOptionalNumber(dto.supplySkillPoints, `${path}.supplySkillPoints`) ?? null,
       amount: parseOptionalNumber(dto.amount, `${path}.amount`) ?? null,
       requires: parseRequirement(dto.requires, `${path}.requires`),
-      element: isPresent(dto.element)
-        ? parseOneOf(dto.element, `${path}.element`, contentElements)
-        : null,
       holes: parseOptionalNumber(dto.holes, `${path}.holes`) ?? null,
       refineMax: parseOptionalNumber(dto.refineMax, `${path}.refineMax`) ?? null,
       price: parseNumber(dto.price, `${path}.price`),
@@ -185,7 +181,6 @@ export const ItemConverter = {
       dto.refineMax = vo.refineMax ?? undefined
     }
     if (category === "Weapon") {
-      dto.element = vo.element ?? undefined
       dto.weaponSkill = vo.weaponSkill ? { ...vo.weaponSkill } : undefined
     }
     if (kind === "Elixir" && vo.elixir) {
