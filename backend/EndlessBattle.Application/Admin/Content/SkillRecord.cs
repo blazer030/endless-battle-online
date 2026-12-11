@@ -189,9 +189,14 @@ public abstract record SkillEffectRecord
     [JsonPropertyOrder(1)]
     public SkillEffectWhen? When { get; init; }
 
-    // 施放者 HP 低於最大 HP 的這個百分比時才算；沒有時不寫這個鍵，寫在 when 之後
+    // 戰鬥中的事件發生後才生效；沒有時不寫這個鍵，寫在 when 之後
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyOrder(2)]
+    public SkillEffectTrigger? Trigger { get; init; }
+
+    // 施放者 HP 低於最大 HP 的這個百分比時才算；沒有時不寫這個鍵，寫在 trigger 之後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(3)]
     public int? WhileHitPointsBelow { get; init; }
 }
 

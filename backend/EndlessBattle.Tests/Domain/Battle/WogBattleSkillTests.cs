@@ -1333,6 +1333,37 @@ public class WogBattleSkillTests
         Assert.Equal([(70, 250), (64, 186)], AttacksBy(outcome, CombatSide.Monster).Take(2).Select(attack => (attack.Damage, attack.TargetHealthPointsAfter)));
     }
 
+    // 常駐：迴避後自己命中率 +20 到下一次出手結束（基準命中 96.2，擲 0.97 沒中；加 20 後 100 必中）
+    private static EquippedSkill Shadow() =>
+        new(new SkillDefinition("shadow", "急影", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.HitRate, null, 20, null, Rounds: 0) { Trigger = SkillEffectTrigger.Evaded }])]), 1, 1);
+
+    private static IEnumerable<bool> PlayerHits(BattleOutcome outcome) => AttacksBy(outcome, CombatSide.Player).Select(attack => attack.Parts[0].Hit);
+
+    // 規格 skill-effects「The bonus covers the next action only」：第 1 回合怪物先攻（擲 0.97）落空 → 玩家這回合擲 0.97 打中；
+    // 第 2 回合玩家先攻（擲 0.0）擲 0.97 落空，加成已在上一次出手結束時失效
+    [Fact]
+    public void An_evasion_before_acting_helps_that_action_only()
+    {
+        var random = new ScriptedRandom(0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Shadow()], random);
+
+        Assert.Equal([true, false], PlayerHits(outcome).Take(2));
+    }
+
+    // 規格 skill-effects「Evading after acting carries to the next round」：第 1 回合玩家先攻（擲 0.0）擲 0.97 落空，之後怪物落空；
+    // 第 2 回合玩家先攻擲 0.97 打中
+    [Fact]
+    public void An_evasion_after_acting_carries_to_the_next_round()
+    {
+        var random = new ScriptedRandom(0.97, 0.0, 0.97, 0.97, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Shadow()], random);
+
+        Assert.Equal([false, true], PlayerHits(outcome).Take(2));
+    }
+
     // 機率 100、不耗 SP、冷卻 cooldown 的技能
     private static EquippedSkill Sure(string id, SkillRole role, int slot, SkillEffect effect, int cooldown = 0, IReadOnlyList<SkillCost>? costs = null) =>
         new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",

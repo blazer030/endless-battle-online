@@ -65,9 +65,15 @@ public abstract record SkillEffect(int Rounds)
 {
     public SkillEffectWhen? When { get; init; }
 
+    // 戰鬥中的事件發生後才生效；null 是照技能的發動。只有常駐技能裡自己的能力增減可以有
+    public SkillEffectTrigger? Trigger { get; init; }
+
     // 施放者的 HP×100 低於這個值×最大 HP 時才算（每一下各自判斷）；null 是不看 HP。只有自己的能力增減與減傷可以有
     public int? WhileHitPointsBelow { get; init; }
 }
+
+// 效果在戰鬥中的事件發生後才生效：Evaded 是對手照物理判定的一下沒打中自己，生效到自己下一次出手結束
+public enum SkillEffectTrigger { Evaded }
 
 // 效果等出手打完後的生效條件：至少一下打中、每一下都打中
 public enum SkillEffectWhen { AnyStrikeHit, AllStrikesHit }
@@ -150,11 +156,40 @@ public static class SkillPartRules
                 { WhileHitPointsBelow: < 1 or > 99 } => "必須是 1～99",
                 not (DamageReductionEffect or StatChangeEffect { Target: SkillTarget.Caster }) => "只能放在自己的能力增減與減傷",
                 { When: not null } => "不能和 when 一起用",
+                { Trigger: not null } => "不能和 trigger 一起用",
                 _ => null,
             };
             if (problem is not null)
             {
                 return $"的效果 whileHitPointsBelow {problem}";
+            }
+        }
+
+        return null;
+    }
+
+    // 迴避後生效（規格 skill-effects「An effect can start when the caster evades」）：只放在常駐技能裡自己的能力增減、rounds 0、
+    // 不和 when 一起、不在命中後效果裡。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? TriggerProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect.Trigger is not null))
+        {
+            return "的 onHit 效果不能有 trigger";
+        }
+
+        foreach (var effect in level.Effects.Where(effect => effect.Trigger is not null))
+        {
+            var problem = effect switch
+            {
+                not StatChangeEffect { Target: SkillTarget.Caster } => "只能放在自己的能力增減",
+                _ when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
+                { When: not null } => "不能和 when 一起用",
+                { Rounds: not 0 } => "的 rounds 必須是 0",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return $"的效果 trigger {problem}";
             }
         }
 

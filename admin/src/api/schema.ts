@@ -1847,6 +1847,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1860,6 +1861,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1870,6 +1872,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1882,6 +1885,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1892,6 +1896,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1903,6 +1908,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1915,6 +1921,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1926,6 +1933,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1939,6 +1947,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1954,6 +1963,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1965,6 +1975,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1983,6 +1994,7 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
@@ -1994,9 +2006,12 @@ export interface components {
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
+            trigger?: null | components["schemas"]["SkillEffectTrigger"];
             /** Format: int32 */
             whileHitPointsBelow?: null | number;
         };
+        /** @enum {unknown} */
+        SkillEffectTrigger: "Evaded" | null;
         /** @enum {unknown} */
         SkillEffectWhen: "AnyStrikeHit" | "AllStrikesHit" | null;
         SkillLevelRecord: {

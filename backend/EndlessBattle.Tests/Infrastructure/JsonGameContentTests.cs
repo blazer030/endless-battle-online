@@ -3326,4 +3326,36 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "guard 第 1 級");
         }
     }
+
+    // 自己命中率 +20、迴避後生效；extra 是附加在後面的欄位文字
+    private static string EvadedHitRate(string extra = "") =>
+        $$"""{ "kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": 20, "trigger": "Evaded"{{extra}} }""";
+
+    // 規格 skill-effects「An effect can start when the caster evades」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> EvasionTriggers => new()
+    {
+        { AlwaysOnSkill("guard", "[" + EvadedHitRate() + "]"), true },
+        { AlwaysOnSkill("guard", """[{ "kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": 20, "trigger": "Hit" }]"""), false },
+        { AlwaysOnSkill("guard", """[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "trigger": "Evaded" }]"""), false },
+        { AlwaysOnSkill("guard", """[{ "kind": "StatChange", "target": "Opponent", "stat": "HitRate", "amount": -20, "trigger": "Evaded" }]"""), false },
+        { AlwaysOnSkill("guard", "[" + EvadedHitRate(""", "rounds": 1""") + "]"), false },
+        { AlwaysOnSkill("guard", "[" + EvadedHitRate(""", "whileHitPointsBelow": 30""") + "]"), false },
+        { SkillJson("guard", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceForty, "[" + EvadedHitRate() + "]")), false },
+        { SkillJson("guard", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(StrikeOnHit("[" + EvadedHitRate() + "]")))), false },
+        { SkillJson("guard", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike), "[" + EvadedHitRate(""", "when": "AnyStrikeHit" """) + "]")), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(EvasionTriggers))]
+    public void Evasion_triggers_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.Equal(SkillEffectTrigger.Evaded, LoadSkills(skill).GetSkill("guard").LevelAt(1).Effects.Single().Trigger);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "guard 第 1 級");
+        }
+    }
 }

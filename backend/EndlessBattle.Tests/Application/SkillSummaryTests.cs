@@ -50,6 +50,15 @@ public class SkillSummaryTests
         Assert.Equal("常駐｜HP 低於 30% 時 受到的物理傷害 -8%", SkillSummary.Of(level));
     }
 
+    // 規格 skill-effects「Effect text describes the new parts」的表：迴避後生效的前綴
+    [Fact]
+    public void Summary_prefixes_an_effect_that_starts_on_an_evasion()
+    {
+        var level = Level([], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.HitRate, null, 20, null, Rounds: 0) { Trigger = SkillEffectTrigger.Evaded }]);
+
+        Assert.Equal("常駐｜迴避後下一次出手 自己命中率 +20%", SkillSummary.Of(level));
+    }
+
     [Fact]
     public void Summary_DescribesChanceDamageAndElementEffects()
     {

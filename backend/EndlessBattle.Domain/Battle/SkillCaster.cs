@@ -57,6 +57,7 @@ public sealed class SkillCaster
         Money = money;
         this.skills = [.. skills.OrderBy(skill => skill.Slot)];
         healthPoints = caster.HealthPoints;
+        hasEvasionTriggers = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.Trigger == SkillEffectTrigger.Evaded));
         hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
         Recompute();
     }
@@ -111,16 +112,40 @@ public sealed class SkillCaster
         }
     }
 
-    // 自己這一次出手結束：攻擊技能作用在自己身上的效果失效，作用在對手身上的照回合數持續
+    // 迴避後生效的效果正在生效：從迴避到自己下一次出手結束
+    private bool evaded;
+
+    // 有沒有迴避後生效的效果；沒有時迴避不必重算
+    private readonly bool hasEvasionTriggers;
+
+    // 對手照物理判定的一下沒打中自己（規格 skill-effects「An effect can start when the caster evades」）；修正值因此改變時回傳 true
+    public bool Evaded()
+    {
+        if (evaded || !hasEvasionTriggers)
+        {
+            return false;
+        }
+
+        evaded = true;
+        Recompute();
+        return true;
+    }
+
+    // 自己這一次出手結束（被暈眩的那一次也算）：攻擊技能作用在自己身上的效果失效，作用在對手身上的照回合數持續；迴避後生效的效果失效
     public void EndAttack()
     {
-        if (attacking is null)
+        if (attacking is null && !evaded)
         {
             return;
         }
 
-        attacksDone.Add(attacking);
-        attacking = null;
+        if (attacking is not null)
+        {
+            attacksDone.Add(attacking);
+            attacking = null;
+        }
+
+        evaded = false;
         Recompute();
     }
 
@@ -458,7 +483,7 @@ public sealed class SkillCaster
         var attackDone = attacksDone.Contains(equipped);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, []).Where(effect => age < Math.Max(1, effect.Rounds));
         return equipped.Skill.LevelAt(equipped.Level).Effects
-            .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (equipped.Skill.IsAlwaysOn
+            .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (effect.Trigger is null || evaded) && (equipped.Skill.IsAlwaysOn
                 || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
             .Concat(triggered);
     }

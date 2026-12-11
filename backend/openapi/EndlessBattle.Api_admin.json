@@ -3311,6 +3311,16 @@
               }
             ]
           },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
           "whileHitPointsBelow": {
             "type": [
               "null",
@@ -3363,6 +3373,16 @@
               }
             ]
           },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
           "whileHitPointsBelow": {
             "type": [
               "null",
@@ -3401,6 +3421,16 @@
               },
               {
                 "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
               }
             ]
           },
@@ -3447,6 +3477,16 @@
               }
             ]
           },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
           "whileHitPointsBelow": {
             "type": [
               "null",
@@ -3482,6 +3522,16 @@
               },
               {
                 "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
               }
             ]
           },
@@ -3521,6 +3571,16 @@
               },
               {
                 "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
               }
             ]
           },
@@ -3567,6 +3627,16 @@
               }
             ]
           },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
           "whileHitPointsBelow": {
             "type": [
               "null",
@@ -3603,6 +3673,16 @@
               },
               {
                 "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
               }
             ]
           },
@@ -3651,6 +3731,16 @@
               },
               {
                 "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
               }
             ]
           },
@@ -3715,6 +3805,16 @@
               }
             ]
           },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
           "whileHitPointsBelow": {
             "type": [
               "null",
@@ -3751,6 +3851,16 @@
               },
               {
                 "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
               }
             ]
           },
@@ -3826,6 +3936,16 @@
               }
             ]
           },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
           "whileHitPointsBelow": {
             "type": [
               "null",
@@ -3865,6 +3985,16 @@
               }
             ]
           },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
           "whileHitPointsBelow": {
             "type": [
               "null",
@@ -3873,6 +4003,12 @@
             "format": "int32"
           }
         }
+      },
+      "SkillEffectTrigger": {
+        "enum": [
+          "Evaded",
+          null
+        ]
       },
       "SkillEffectWhen": {
         "enum": [

@@ -32,7 +32,7 @@ public static class SkillEffectRecordConversion
             DefenseElementEffectRecord element => new DefenseElementEffect((int)element.Element, element.Rounds),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
-        return converted with { When = effect.When, WhileHitPointsBelow = effect.WhileHitPointsBelow };
+        return converted with { When = effect.When, Trigger = effect.Trigger, WhileHitPointsBelow = effect.WhileHitPointsBelow };
     }
 
     private static IReadOnlyList<SkillScaling>? ToScaling(IReadOnlyList<SkillScalingRecord>? scaling) =>

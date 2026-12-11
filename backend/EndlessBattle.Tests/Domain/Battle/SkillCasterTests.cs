@@ -420,4 +420,22 @@ public class SkillCasterTests
         caster.UpdateHealthPoints(299);
         Assert.Equal(0.84, caster.Current.PhysicalTaken, 10);
     }
+
+    // 規格 skill-effects「A hit that lands starts nothing」：開戰時不生效、沒有迴避就一直不生效；迴避後生效、再迴避不變，出手結束後失效
+    [Fact]
+    public void An_evasion_effect_waits_for_an_evasion()
+    {
+        var caster = new SkillCaster(Sturdy(healthPoints: 1000),
+            [AlwaysOn(new StatChangeEffect(SkillTarget.Caster, SkillStat.HitRate, null, 20, null, 0) { Trigger = SkillEffectTrigger.Evaded })]);
+        caster.ExpireAtRoundStart();
+        caster.EndAttack();
+        Assert.Equal(0, caster.Current.HitRate);
+
+        Assert.True(caster.Evaded());
+        Assert.False(caster.Evaded());
+        Assert.Equal(20, caster.Current.HitRate);
+
+        caster.EndAttack();
+        Assert.Equal(0, caster.Current.HitRate);
+    }
 }

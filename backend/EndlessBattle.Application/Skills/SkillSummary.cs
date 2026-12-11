@@ -87,7 +87,7 @@ public static class SkillSummary
     private static string EffectsText(SkillLevel level) =>
         string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>())
             .Concat(OnHitTexts(level.Strikes))
-            .Concat(level.Effects.Select(effect => WhenPrefix(effect.When) + HealthPointsPrefix(effect) + Effect(effect))));
+            .Concat(level.Effects.Select(effect => WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect))));
 
     // 多筆照順序寫，第二筆起加「再」，用「，」接；有調整時接在那一筆後面
     private static string StrikesText(IReadOnlyList<SkillStrike> strikes) =>
@@ -99,6 +99,13 @@ public static class SkillSummary
 
     // 只在 HP 低時生效的效果（規格 skill-effects「Effect text describes the new parts」）
     private static string HealthPointsPrefix(SkillEffect effect) => effect.WhileHitPointsBelow is { } threshold ? $"HP 低於 {threshold}% 時 " : "";
+
+    private static string TriggerPrefix(SkillEffectTrigger? trigger) => trigger switch
+    {
+        null => "",
+        SkillEffectTrigger.Evaded => "迴避後下一次出手 ",
+        _ => throw new ArgumentOutOfRangeException(nameof(trigger), trigger, "未知的生效事件"),
+    };
 
     private static string WhenPrefix(SkillEffectWhen? when) => when switch
     {

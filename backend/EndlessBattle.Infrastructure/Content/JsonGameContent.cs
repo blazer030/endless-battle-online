@@ -720,6 +720,8 @@ public sealed class JsonGameContent : IGameContent
             Require(chanceProblem is null, chanceProblem ?? "");
             var thresholdProblem = SkillPartRules.HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit));
             Require(thresholdProblem is null, thresholdProblem ?? "");
+            var triggerProblem = SkillPartRules.TriggerProblem(level);
+            Require(triggerProblem is null, triggerProblem ?? "");
             if (level.Conditions is [])
             {
                 // 常駐不會「發動」，效果自己的機率沒有擲的時機

@@ -208,6 +208,10 @@ public static class WogBattle
                 monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);
                 damageDealt += damage;
                 events.Add(new AttackEvent(hitSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
+                if (EvadedPhysical(result) && monsterCaster.Evaded())
+                {
+                    ApplyModifiers();
+                }
 
                 // 出手清單的一下：打中的計數與傷害給等出手打完的效果；那一筆第一次打中時觸發它的命中後效果，馬上生效、後面幾下吃得到
                 var landedHit = strikeHits.Count > 0 && result.Parts[0].Hit;
@@ -294,6 +298,10 @@ public static class WogBattle
 
                 playerHealthPoints = Math.Max(0, playerHealthPoints - damage);
                 events.Add(new AttackEvent(hitSeconds, CombatSide.Monster, result.Parts, damage, result.ElementMultiplier, playerHealthPoints));
+                if (EvadedPhysical(result) && playerCaster.Evaded())
+                {
+                    ApplyModifiers();
+                }
 
                 // 同玩家：那一筆第一次打中時觸發它的命中後效果
                 if (normalKind is null && hitPart)
@@ -477,6 +485,9 @@ public static class WogBattle
         new(atSeconds, side, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level,
             cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponentHealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
             cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0);
+
+    // 這一下有照物理判定的一份沒打中（守方迴避）；寵物代擋的那一下是打中的，不算
+    private static bool EvadedPhysical(StrikeResult result) => result.Parts.Any(part => part.Kind == AttackKind.Physical && !part.Hit);
 
     // 一下的傷害可以超過對手剩下的 HP，整次出手的總和用 long 累加，交出去前夾回 int
     private static int ClampToInt(long value) => (int)Math.Min(value, int.MaxValue);
