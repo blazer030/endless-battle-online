@@ -97,3 +97,41 @@ a fitted steel breastplate shaped for a woman with small rounded pauldrons, chai
 - 大腿中段那版，裙擺和過膝襪之間露出一截腿，比膝上版更偏日系動漫的感覺。
 - 對照圖：`compare/cmp-gemini-thief-skirts.png`（柔和褲裝｜長裙｜短裙膝上｜短裙大腿中段）。
 - 女騎士握劍手部的原尺寸裁切：`compare/knight-f-hand-native.png`。
+
+## 定案與匯入（2026-12-11）
+
+使用者選女盜賊的大腿中段短裙版（原話：「大腿中斷的」），這批女性立繪定案，用 `tools/assets` 的 `import portraits` 換進現用。
+沒有加 `--head-y`：現用的立繪也沒有用，預覽圖上頭頂都在 y 80、腳底在 y 1180。
+
+| 鍵 | 來源（`.design-work/work/portrait-gemini/soft/`） | R2 檔 |
+|---|---|---|
+| `portraits/job-6-female` 女戰士 | 柔和版 `jobf-warrior-soft-gemini-k.png` | `job-6-female.139837e3697e.webp` |
+| `portraits/job-7-female` 女術士 | 柔和版 `jobf-sorcerer-soft-gemini-k.png` | `job-7-female.0fbe069eb95a.webp` |
+| `portraits/job-8-female` 女盜賊 | 柔和＋大腿中段短裙 `jobf-thief-short-thigh-gemini-k.png` | `job-8-female.e2286e30bf43.webp` |
+| `portraits/job-9-female` 女樂手 | 柔和＋裙裝 `jobf-bard-skirt-gemini-k.png` | `job-9-female.e060245429ed.webp` |
+| `portraits/job-11-female` 女騎士（新） | `jobf-knight-gemini-k.png` | `job-11-female.83c3675b8f5a.webp` |
+
+- 女騎士的鍵照 `frontend/src/game/portrait.ts` 的規則（`<職業 id>-female`），`pnpm cli missing portraits` 本來就列它是缺圖。
+  - 轉職成騎士的女性角色，在角色頁、職業列表、轉職成功彈窗會顯示這張。
+  - 男騎士 `job-11-male` 還沒有圖，顯示佔位圖。
+- 被取代的舊圖（第一版 Gemini 女性立繪）仍在 R2 上，舊檔名是 `job-6-female.e5679f6c8667.webp`、`job-7-female.0a5aa5f50295.webp`、`job-8-female.a5e34832370a.webp`、`job-9-female.01e02577e6f3.webp`；本機副本在 `.design-work/work/portrait-existing/`、`battlemock/jobs/portraits/`。
+- 前端有兩張量圖得到的表，換立繪要重量。下面是新圖量到的值，`frontend` 由開發 session 改：
+  - `render/portraitFigure.ts` 的 `figureBounds`（不透明 alpha > 8 的最左與最右欄）：
+
+    | 鍵 | 舊值 | 新值 |
+    |---|---|---|
+    | job-6-female | [165, 609] | [164, 607] |
+    | job-7-female | [71, 663] | [73, 662] |
+    | job-8-female | [27, 756] | [25, 754] |
+    | job-9-female | [183, 646] | [184, 631] |
+    | job-11-female | 沒有 | [61, 685] |
+
+  - `game/characterScreen.ts` 的 `feetOffsets`（女性那一欄）：
+
+    | 職業 | 舊值 | 新值 |
+    |---|---|---|
+    | job-6 | 0.01 | 0.010 |
+    | job-7 | 0.046 | 0.046 |
+    | job-8 | 0.008 | 0.008 |
+    | job-9 | -0.012 | -0.008 |
+    | job-11 | 沒有 | 男性沒圖，女性 -0.002 |
