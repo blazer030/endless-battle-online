@@ -306,27 +306,39 @@ public static class WogBattle
         {
             foreach (var cast in casts)
             {
-                playerHealthPoints = cast.HealthPointsAfter;
-                playerManaPoints = cast.ManaPointsAfter;
-                monsterHealthPoints = Math.Max(0, monsterHealthPoints - cast.OpponentDamage);
-                damageDealt += cast.OpponentDamage;
-                monsterManaPoints = Math.Max(0, monsterManaPoints - cast.OpponentManaPointsLoss);
-                monsterCaster.Silence(cast.SilenceRounds);
+                ApplyPlayer(cast);
                 events.Add(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds ?? Act()));
             }
+        }
+
+        // 玩家技能結算後的 HP、SP 與對對手的影響
+        void ApplyPlayer(SkillCast cast)
+        {
+            playerHealthPoints = cast.HealthPointsAfter;
+            playerManaPoints = cast.ManaPointsAfter;
+            monsterHealthPoints = Math.Max(0, monsterHealthPoints - cast.OpponentDamage);
+            damageDealt += cast.OpponentDamage;
+            monsterManaPoints = Math.Max(0, monsterManaPoints - cast.OpponentManaPointsLoss);
+            monsterCaster.Silence(cast.SilenceRounds);
         }
 
         void RecordMonster(IReadOnlyList<SkillCast> casts, double? atSeconds = null)
         {
             foreach (var cast in casts)
             {
-                monsterHealthPoints = cast.HealthPointsAfter;
-                monsterManaPoints = cast.ManaPointsAfter;
-                playerHealthPoints = Math.Max(0, playerHealthPoints - cast.OpponentDamage);
-                playerManaPoints = Math.Max(0, playerManaPoints - cast.OpponentManaPointsLoss);
-                playerCaster.Silence(cast.SilenceRounds);
+                ApplyMonster(cast);
                 events.Add(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds ?? Act()));
             }
+        }
+
+        // 怪物技能結算後的 HP、SP 與對對手的影響
+        void ApplyMonster(SkillCast cast)
+        {
+            monsterHealthPoints = cast.HealthPointsAfter;
+            monsterManaPoints = cast.ManaPointsAfter;
+            playerHealthPoints = Math.Max(0, playerHealthPoints - cast.OpponentDamage);
+            playerManaPoints = Math.Max(0, playerManaPoints - cast.OpponentManaPointsLoss);
+            playerCaster.Silence(cast.SilenceRounds);
         }
 
         // 回合結束時機的技能，玩家先、怪物後；回傳是否有人倒下
