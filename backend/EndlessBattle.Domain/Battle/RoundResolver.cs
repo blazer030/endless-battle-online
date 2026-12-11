@@ -55,20 +55,33 @@ public static class RoundResolver
     {
         var attackerSkills = attackerModifiers ?? new BattleModifiers();
         var defenderSkills = defenderModifiers ?? new BattleModifiers();
+        var elementMultiplier = ElementMultiplier(attacker, defender, attackerSkills);
+        var parts = new List<StrikePart>(kinds.Count);
+        foreach (var kind in kinds)
+        {
+            var bonusDamage = attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, anyBonusKinds ?? kinds, kind, attackerSkills.BonusDamage);
+            var range = (kind == AttackKind.Physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0);
+            parts.Add(Part(attacker, defender, kind, DamageTypeOf(kind), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage));
+        }
+
+        return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
+    }
+
+    // 普通攻擊的每一份，造成的類型就是判定面
+    private static DamageType DamageTypeOf(AttackKind kind) => kind == AttackKind.Physical ? DamageType.Physical : DamageType.Magic;
+
+    private static AttackKind DefenseKindOf(DamageType damageType) => damageType == DamageType.Physical ? AttackKind.Physical : AttackKind.Magic;
+
+    // 屬性剋制時再乘技能的剋制加成
+    private static double ElementMultiplier(CombatantState attacker, CombatantState defender, BattleModifiers attackerSkills)
+    {
         var elementMultiplier = ElementTable.Multiplier(attacker.Element, defender.Element);
         if (elementMultiplier > ElementTable.Neutral)
         {
             elementMultiplier *= 1 + attackerSkills.ElementAdvantagePercent / 100;
         }
 
-        var parts = new List<StrikePart>(kinds.Count);
-        foreach (var kind in kinds)
-        {
-            var bonusDamage = attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, anyBonusKinds ?? kinds, kind, attackerSkills.BonusDamage);
-            parts.Add(Part(attacker, defender, kind, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage));
-        }
-
-        return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
+        return elementMultiplier;
     }
 
     // 不分種類的追加傷害：只分給一份時全給那一份；分給兩份時照物理、魔法加乘的比例分，魔法拿剩下的
@@ -83,42 +96,46 @@ public static class RoundResolver
         return kind == AttackKind.Physical ? physical : bonusDamage - physical;
     }
 
+    // judged 決定命中與暴擊照哪一面；damageType 決定過哪一種防禦；range 是這一份的傷害上下限
     private static StrikePart Part(
         CombatantState attacker,
         CombatantState defender,
-        AttackKind kind,
+        AttackKind judged,
+        DamageType damageType,
+        DamageRange range,
         IRandomSource random,
         BattleModifiers attackerSkills,
         BattleModifiers defenderSkills,
         double elementMultiplier,
         int bonusDamage)
     {
-        var physical = kind == AttackKind.Physical;
+        var physical = judged == AttackKind.Physical;
         if (physical)
         {
             var hitChance = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, attackerSkills.HitRate + defenderSkills.EnemyHitRate);
             if (!CombatFormulas.Roll(hitChance, random))
             {
-                return new StrikePart(kind, Hit: false, Critical: false, Resisted: false, Damage: 0);
+                return new StrikePart(judged, Hit: false, Critical: false, Resisted: false, Damage: 0);
             }
         }
 
         var criticalChance = physical
-            ? CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, attackerSkills.CriticalChanceFor(kind))
-            : CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(kind));
+            ? CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, attackerSkills.CriticalChanceFor(judged))
+            : CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(judged));
         var critical = CombatFormulas.Roll(criticalChance, random);
-        var range = (physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0);
-        var rolled = CombatFormulas.RollPart(range, critical, attacker.CriticalDamageOf(kind) + attackerSkills.CriticalDamageFor(kind), random);
+        var rolled = CombatFormulas.RollPart(range, critical, attacker.CriticalDamageOf(judged) + attackerSkills.CriticalDamageFor(judged), random);
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
-        var damage = CombatFormulas.Mitigate(beforeArmor, physical ? defender.PhysicalArmor : defender.MagicArmor, attacker.ArmorPenetration);
+        var defense = DefenseKindOf(damageType);
+        var physicalDefense = defense == AttackKind.Physical;
+        var damage = CombatFormulas.Mitigate(beforeArmor, physicalDefense ? defender.PhysicalArmor : defender.MagicArmor, attacker.ArmorPenetration);
 
-        var resisted = !physical && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.Intelligence), random);
+        var resisted = !physicalDefense && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.Intelligence), random);
         if (resisted)
         {
             damage = CombatFormulas.ResistMagic(damage);
         }
 
-        return new StrikePart(kind, Hit: true, critical, resisted, defenderSkills.DamageTaken(kind, damage));
+        return new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage));
     }
 
     private static int DerivedStatsRound(double value) => Characters.DerivedStats.RoundLikePhp(value);
