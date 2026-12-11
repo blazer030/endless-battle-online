@@ -187,7 +187,7 @@ public static class WogBattle
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 var result = strikeHits.Count > 0
-                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strikeHits[hit], random, playerModifiers, monsterModifiers)
+                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strikeHits[hit].Strike, random, playerModifiers, monsterModifiers)
                     : RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
                         kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers,
                         anyBonusKinds: kinds);
@@ -235,9 +235,9 @@ public static class WogBattle
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
-                var monsterKind = normalKind ?? strikeHits[hit].JudgedSide;
+                var monsterKind = normalKind ?? strikeHits[hit].Strike.JudgedSide;
                 var result = normalKind is null
-                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit], random, monsterModifiers, playerModifiers)
+                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit].Strike, random, monsterModifiers, playerModifiers)
                     : RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
                         monsterModifiers, playerModifiers);
                 var damage = result.Damage;
@@ -384,9 +384,9 @@ public static class WogBattle
             cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponentHealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
             cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0);
 
-    // 出手清單展開成逐下的清單：每一筆照它的下數重複，順序照清單
-    private static IReadOnlyList<SkillStrike> HitsOf(IReadOnlyList<SkillStrike> strikes) =>
-        [.. strikes.SelectMany(strike => Enumerable.Repeat(strike, strike.Hits))];
+    // 出手清單展開成逐下的清單：每一筆照它的下數重複，順序照清單；Entry 是那一下屬於第幾筆（從 0 起）
+    private static IReadOnlyList<(SkillStrike Strike, int Entry)> HitsOf(IReadOnlyList<SkillStrike> strikes) =>
+        [.. strikes.SelectMany((strike, entry) => Enumerable.Repeat((strike, entry), strike.Hits))];
 
     private static CombatSide Opponent(CombatSide side) => side == CombatSide.Player ? CombatSide.Monster : CombatSide.Player;
 }

@@ -181,7 +181,7 @@ public sealed class SkillCaster
             {
                 // 常駐不擲骰、不扣消耗；一次性效果（回復、削減）每到時機都生效，有作用才留下紀錄
                 //（滿血時沒有事件、耗用的亂數也和沒有技能時相同）
-                var passive = Instant(equipped, damage, healthPoints, manaPoints, opponent);
+                var passive = Instant(equipped, level.Effects, damage, healthPoints, manaPoints, opponent);
                 if (passive.Heal > 0 || passive.ManaPointsGain > 0 || passive.OpponentDamage > 0 || passive.OpponentManaPointsLoss > 0)
                 {
                     healthPoints += passive.Heal;
@@ -209,7 +209,7 @@ public sealed class SkillCaster
             manaPoints -= manaPointsCost;
             Money -= Money is null ? null : moneyCost;
 
-            var instant = Instant(equipped, damage, healthPoints, manaPoints, opponent);
+            var instant = Instant(equipped, level.Effects, damage, healthPoints, manaPoints, opponent);
             healthPoints += instant.Heal;
             manaPoints += instant.ManaPointsGain;
             opponent = opponent with { HealthPoints = opponent.HealthPoints - instant.OpponentDamage, ManaPoints = opponent.ManaPoints - instant.OpponentManaPointsLoss };
@@ -221,8 +221,8 @@ public sealed class SkillCaster
                 attacking = equipped;
             }
 
-            missedEffects[equipped] = RollEffectChances(level, random);
-            var silenceRounds = RollSilence(level, random, opponent.Resistance);
+            missedEffects[equipped] = RollEffectChances(level.Effects, random);
+            var silenceRounds = RollSilence(level.Effects, random, opponent.Resistance);
             StartCooldown(equipped, level);
             recompute = true;
             casts.Add(new SkillCast(equipped, healthPoints, manaPoints, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
@@ -273,10 +273,9 @@ public sealed class SkillCaster
 
     private readonly record struct InstantResult(int Heal, int ManaPointsGain, int OpponentDamage, int OpponentManaPointsLoss);
 
-    // 發動當下生效一次的效果：回復 HP／SP、削減對手 HP 與 SP；都不超過可回復或可削減的量
-    private InstantResult Instant(EquippedSkill equipped, int damage, int healthPoints, int manaPoints, Opponent opponent)
+    // 當下生效一次的效果：回復 HP／SP、削減對手 HP 與 SP；都不超過可回復或可削減的量
+    private InstantResult Instant(EquippedSkill equipped, IReadOnlyList<SkillEffect> effects, int damage, int healthPoints, int manaPoints, Opponent opponent)
     {
-        var effects = equipped.Skill.LevelAt(equipped.Level).Effects;
         int RestoreOf(SkillResource resource, int maximum) => effects.OfType<RestoreEffect>().Where(effect => effect.Resource == resource)
             .Sum(effect => effect.Scaling is { } scaling ? Scaled(scaling, equipped)
                 : effect.PercentOfMaximum is { } percent ? BattleModifiers.Round(maximum * percent / 100)
@@ -293,12 +292,12 @@ public sealed class SkillCaster
     }
 
     // 有自己機率的效果在發動後依序擲；回傳沒擲中的效果
-    private static HashSet<int> RollEffectChances(SkillLevel level, IRandomSource random)
+    private static HashSet<int> RollEffectChances(IReadOnlyList<SkillEffect> effects, IRandomSource random)
     {
         var missed = new HashSet<int>();
-        for (var index = 0; index < level.Effects.Count; index++)
+        for (var index = 0; index < effects.Count; index++)
         {
-            if (SkillPartRules.EffectChance(level.Effects[index]) is { } percent && PhpRandom.Between(random, 1, 100) > percent)
+            if (SkillPartRules.EffectChance(effects[index]) is { } percent && PhpRandom.Between(random, 1, 100) > percent)
             {
                 missed.Add(index);
             }
@@ -308,8 +307,8 @@ public sealed class SkillCaster
     }
 
     // 封鎖在效果自己的機率之後依序擲，機率乘（1−對手的抵抗率）；只在發動回合生效的封鎖也算 1 回合
-    private static int RollSilence(SkillLevel level, IRandomSource random, double opponentResistance) =>
-        level.Effects.OfType<SilenceEffect>()
+    private static int RollSilence(IReadOnlyList<SkillEffect> effects, IRandomSource random, double opponentResistance) =>
+        effects.OfType<SilenceEffect>()
             .Where(silence => CombatFormulas.Roll(CombatFormulas.Resist(silence.Chance, opponentResistance), random))
             .Select(silence => Math.Max(1, silence.Rounds))
             .DefaultIfEmpty(0)
