@@ -5,6 +5,9 @@
 
 Gemini（agy）額度用完，這批由使用者用 Nano Banana 3 手動產。手寫，不由 `build-docs.py` 產生。
 
+**2026-12-11 定：戰鬥用的角色、怪物、背景之後都用 Codex 產**（見下方「用 Codex 產」；其他職業從立繪產的流程與範本在 [BattleCodex.md](BattleCodex.md)）。
+Nano Banana、Gemini 那兩組留著當比較紀錄，不再更新。
+
 第一輪（板子「戰士對史萊姆」）是水彩背景前放小人；第二輪（板子「行進中遇敵」）改成剪紙感＋往前走的分層視差背景，
 第一輪的水彩風姿勢表不用產，改產第二輪的剪紙風姿勢表。
 第三輪（同日）使用者給了一張「Q 版貼紙風」的戰士參考圖，角色、怪物和背景都改成那個畫法：
@@ -192,7 +195,7 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
   `Image 2 is the same warrior's full design — use it only for outfit details, not for the art style.`
 - 解析度有 2K 就選 2K，每格才夠大。
 
-## 用 Codex 產（2026-12-11 試產）
+## 用 Codex 產（2026-12-11 試產，同日定為預設工具）
 
 使用者的 ChatGPT 訂閱登入的 `codex`（codex-cli 0.177.0；`codex features list` 有 `image_generation`）也能產這一組，提示詞與參考圖都照上面，不用改。
 腳本在 `.design-work/work/battlemock/codex/gen.sh`：

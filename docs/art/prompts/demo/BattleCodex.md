@@ -1,0 +1,136 @@
+# 戰鬥素材用 Codex 產：職業從立繪產的流程與範本
+
+2026-12-11 起，戰鬥用的角色、怪物、背景都用 Codex 產（使用者決定：畫風最接近貼紙風參考圖，額度也比較夠）。
+Nano Banana、Gemini 產的兩組（成品「EBO 設計」的「戰鬥演出」頁 `StickerNB`、`StickerGemini`）留著當比較紀錄，不再更新；
+之後的改動只做在 `StickerCodex`。手寫，不由 `build-docs.py` 產生。
+
+- 戰士的提示詞與 Codex 的呼叫方式、坑見 [BattleMock.md](BattleMock.md) 的「用 Codex 產」。
+- 這份是**其他職業**：從現有的水彩職業立繪產出同畫風的 10 格姿勢表。
+- 跟水彩立繪的提示詞範本（Gemini）是兩回事，不要混用。
+
+## 畫風基準
+
+- **以 Codex 產的戰士（`StickerCodex` 現用那張）為準**：比參考圖更卡通、細節少一點，頭髮有點蓬亂。
+- 使用者看過，覺得這樣反而更適合貼紙風，不要往「更整齊、更多細節」調。
+- 從立繪產時也照這個程度，不要把立繪的寫實細節帶進來。
+- 試過把頭髮寫成「5～7 大束、輪廓平順」：頭髮會變整齊（戰士留檔 `bm-st-warrior-poses-codex2*.png`，備用）。
+  這個寫法不用，範本裡的頭髮句跟戰士原提示詞同一句。
+
+## 流程：兩步（實測後採用）
+
+1. **立繪 → 貼紙風單人參考圖**（1:1，一個人、朝右、拿武器）。
+   - 附兩張參考圖：戰士貼紙圖 `ref-sticker-warrior.png` 當**畫風**，該職業的水彩立繪當**造型**。
+   - 提示詞寫明「立繪只看服裝、配色、髮色與長度、武器，不看寫實比例、眼睛、畫法」。
+2. **確認這張單人圖**：臉是黑點眼、2.5 頭身、服裝武器對得上立繪。
+   不對就只重產這一張（約 80 秒），不用整張姿勢表重來。
+3. **單人圖 → 10 格姿勢表**：只附第 1 步那張，當角色與畫風參考。格子跟戰士一樣（見下方範本）。
+4. **後製**：`prep.py job <鍵> <姿勢表>`。
+   - 切格並把 alpha ≥240 拉到 255，重排成板子的 11 格。
+   - 依「身體高」（頭頂到腳底，不含高過頭的法杖、刀）對齊戰士的大小。
+
+**為什麼不一步到位**（立繪＋戰士圖直接產 10 格）：
+
+- 一步到位的品質其實也可以：兩個職業各格都朝右、黑點眼、施法格對著怪物。
+- 但**同一提示詞重跑，服裝細節會變**：盜賊一次是百褶裙、一次是長版上衣。
+- 兩步法把造型鎖在已確認的單人圖上，同一張單人圖重跑兩次姿勢表，臉、髮型、服裝、配色都一樣，只有姿勢細節不同。
+- 多出來的那張單人圖也剛好是給使用者看、確認造型的那一關。
+
+## 實測結果（2026-12-11，術士男、盜賊女）
+
+| 職業 | 立繪 | 結果 |
+|---|---|---|
+| 術士（男，`job-7-male`） | 法杖、長袍、兜帽短披肩 | 10 格都朝右。施法格杖頭水晶對著怪物；揮擊格是拿杖頭往前下揮。重跑第二次的集氣格（6）眼睛畫成 > <（違反黑點眼規則），第一次沒有 |
+| 盜賊（女，`job-8-female`） | 短刀、長斗篷、長捲髮 | 10 格都朝右。長髮與斗篷每格形狀一致、都在格子內。倒下格的短刀掉在地上，切格時會歸到同一格 |
+
+- 每張約 70～90 秒。兩條並行沒有問題。
+- 板子 `StickerCodex` 的「角色」可以切換戰士、術士（男）、盜賊（女）。
+- 揮劍那組演出的刀光沒有隨職業改，術士揮杖也是刀光。
+- 檔案在 `.design-work/work/battlemock/codex/`：
+  - `job-<鍵>-ref2-codex.png`：單人圖。
+  - `job-<鍵>-sheet2-codex.png`：板子用的姿勢表。
+  - `-r2`：重跑的那一張。
+- 下列是試過、沒有用上的版本：
+  - `job-<鍵>-oneshot-codex*.png`：一步到位。
+  - `job-<鍵>-ref-codex.png`、`job-<鍵>-twostep-codex.png`：用「整齊頭髮」寫法的兩步。
+
+## 範本
+
+提示詞由 `.design-work/work/battlemock/codex/make_prompts.py` 產生。
+- 共通的：格子、臉、頭髮、畫風、去背。
+- 每個職業只填一組造型與武器動作：`design`、`weapon`、`flowing` 與 10 格的武器動作。
+
+```bash
+cd .design-work/work/battlemock/codex
+python3 make_prompts.py        # 寫出 jobs/<鍵>-ref.txt、-sheet.txt、-oneshot.txt
+zsh gen.sh job-<鍵>-ref2-codex jobs/<鍵>-ref.txt ref-sticker-warrior.png ../jobs/portraits/job-7-male.webp
+zsh gen.sh job-<鍵>-sheet2-codex jobs/<鍵>-sheet.txt ./job-<鍵>-ref2-codex.png
+cd ../../.. && uv run -q --with pillow --with numpy --with scipy python work/battlemock/sticker/prep.py job <鍵> ../codex/job-<鍵>-sheet2-codex.png
+```
+
+立繪從 R2 下載到 `.design-work/work/battlemock/jobs/portraits/`。網址是清單的 `baseUrl`＋`file`（webp）；`original` 那個 png 已不在 R2。
+
+### 每個職業要填的
+
+| 欄位 | 術士（男）的例子 | 說明 |
+|---|---|---|
+| `design` | a young male sorcerer: short dark-teal hair, a navy-blue hooded short cape over a long navy-blue robe…, a tall twisted wooden staff topped with a pale-blue crystal | 照立繪寫服裝、配色、武器，不寫眼睛與畫法 |
+| `weapon` | staff | 格子規則「武器尖端不出格」用 |
+| `flowing` | robe hem and cape | 會飄的部分（披風、下襬、長髮） |
+| `idle` | the staff held upright in the front hand with its base on the ground… | 第 1 格 |
+| `cast` | the staff thrust forward with both hands so the crystal tip points straight at the enemy | 第 3 格：法杖職業是杖頭指向怪物；其他職業是空手掌心朝怪物 |
+| `windup`、`strike` | raised high above the head／swinging the crystal head down and forward like a club | 第 4、5 格換成該職業的武器動作 |
+| `power`、`hitweapon`、`dodge`、`down`、`victory` | 集氣、受擊、閃避、倒下、勝利各自拿武器的方式 | 第 6～10 格 |
+| `hairExtra` | Short hair, a little fuller on top, ending above the ears. | 長髮職業要加「幾大綹、收在格內」 |
+
+### 第 1 步：單人參考圖（術士男的全文）
+
+```
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young male sorcerer: short dark-teal hair, a navy-blue hooded short cape over a long navy-blue robe that reaches below the knees with simple embroidered hems, a brown leather belt with pouches and a small book at the hip, brown knee-high boots, and a tall twisted wooden staff topped with a pale-blue crystal, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the staff, the whole figure centered with a wide margin.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表
+
+`jobs/<鍵>-sheet.txt`：
+
+- 開頭換成「附的圖就是這個角色的貼紙圖，角色與畫風都照它」，後面接 `design` 全文。
+- 其餘段落跟戰士的姿勢表一樣：
+  - 格子規則；
+  - 臉的規則（黑點眼，只有受擊 > <、倒下漩渦眼例外）；
+  - 頭髮句；
+  - 10 格；
+  - 畫風、不畫白邊與影子、透明底、21:9。
+- 10 格的順序固定：待機、行走、施法、舉起、揮擊、集氣、受擊、閃避、倒下、勝利。後製的 `heroOrder` 靠這個順序。
+
+## 怪物（之後，比照史萊姆）
+
+- 一步到位就好。
+  - 附兩張圖：戰士貼紙圖當畫風、怪物原圖當造型。
+  - 提示詞照 BattleMock.md 的 `codex-slime.txt`，只換造型描述。
+  - 2×2 四格：待機、撲擊、受擊、倒下，朝左。
+- 怪物沒有服裝細節要鎖，重跑的差異小。不對就整張重產。
+- 現況：內容清單（`content-manifest.json`）裡沒有怪物圖，`monsters.json` 有 461 隻；史萊姆的造型圖是戰鬥小樣另外產的。
+  沒有原圖的怪物只能用文字描述造型，畫出來的一致性要另外看。
+- 建議同一種族先產一張，顏色變體在後製換色（或程式 tint），不要 461 張都產。
+
+## 全部職業要產幾張、多久
+
+| | 張數 | 說明 |
+|---|---|---|
+| 現行 12 職業 × 男女 | 24 組 | 戰士（男）已有 |
+| 每組 | 2 張（單人圖＋姿勢表） | 加上約三成重產 |
+| 合計 | 約 47 張＋重產 ≈ 60 張 | 每張 70～90 秒；兩條並行約 40～50 分鐘純產圖，加上確認單人圖的時間 |
+
+- **立繪只有 4 個職業有**（戰士、術士、盜賊、樂手，男女各一）。
+- 其他 8 個職業（狂戰士、騎士、魔導師、風水師、刺客、武術家、舞者、獸師）還沒有立繪：
+  - 要先產水彩立繪（Gemini，另一套範本）；
+  - 或直接用文字寫 `design`，跳過立繪參考。這樣第 1 步的單人圖就更需要使用者確認。
