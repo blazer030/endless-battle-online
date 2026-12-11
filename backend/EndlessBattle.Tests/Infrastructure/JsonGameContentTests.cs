@@ -1012,6 +1012,35 @@ public class JsonGameContentTests
             skill.LevelAt(1).Strikes);
     }
 
+    // 規格 skill-strikes「Modifiers are loaded in order」：必定暴擊、再傷害 ×1.5（機率 50）
+    [Fact]
+    public void Strike_modifiers_are_loaded_in_order()
+    {
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """
+            [{ "source": "PhysicalDamage", "percent": 200, "damageType": "Physical",
+               "modifiers": [{ "kind": "AlwaysCritical" }, { "kind": "DamageMultiplier", "percent": 150, "chance": 50 }] }]
+            """))).GetSkill("pierce");
+
+        Assert.Equal(
+            [
+                new StrikeModifier(StrikeModifierKind.AlwaysCritical, Percent: null, Amount: null, Chance: null),
+                new StrikeModifier(StrikeModifierKind.DamageMultiplier, Percent: 150, Amount: null, Chance: 50),
+            ],
+            Assert.Single(skill.LevelAt(1).Strikes).Modifiers);
+    }
+
+    // 規格 skill-strikes「An entry without modifiers」：沒有鍵與空清單相同
+    [Theory]
+    [InlineData("")]
+    [InlineData(", \"modifiers\": []")]
+    public void Entry_without_modifiers_has_none(string modifiers)
+    {
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
+            StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 150, "damageType": "True"{{modifiers}} }]"""))).GetSkill("pierce");
+
+        Assert.Empty(Assert.Single(skill.LevelAt(1).Strikes).Modifiers);
+    }
+
     // 規格 skill-strikes「A level with only strikes loads and strikes」：有出手的一級可以沒有其他效果
     [Fact]
     public void Level_with_only_a_strike_is_loaded()

@@ -1633,12 +1633,35 @@ public sealed class JsonGameContent : IGameContent
             throw Problem($"的 hits 必須是整數：{strike.Hits}");
         }
 
+        StrikeModifier ToModifier(StrikeModifierEntry? modifier)
+        {
+            if (modifier is null)
+            {
+                throw Problem("的 modifiers 不能有 null");
+            }
+
+            if (modifier.UnknownKeys is { Count: > 0 } unknownModifierKeys)
+            {
+                throw Problem($"的 modifiers 有不認得的鍵：{string.Join("、", unknownModifierKeys.Keys)}");
+            }
+
+            if (modifier.Chance is { } chance && (chance != Math.Truncate(chance) || Math.Abs(chance) > int.MaxValue))
+            {
+                throw Problem($"的 modifiers 的 chance 必須是整數：{chance}");
+            }
+
+            return new StrikeModifier(Name<StrikeModifierKind>(modifier.Kind, "modifiers 的 kind"), modifier.Percent, modifier.Amount, (int?)modifier.Chance);
+        }
+
         return new SkillStrike(
             Name<StrikeSource>(strike.Source, "source"),
             percent,
             (int)hits,
             Name<DamageType>(strike.DamageType, "damageType"),
-            strike.JudgedAs is null ? null : Name<AttackKind>(strike.JudgedAs, "judgedAs"));
+            strike.JudgedAs is null ? null : Name<AttackKind>(strike.JudgedAs, "judgedAs"))
+        {
+            Modifiers = [.. (strike.Modifiers ?? []).Select(ToModifier)],
+        };
     }
 
     // 成長在內容檔裡寫成 [min, max]
@@ -1954,7 +1977,14 @@ public sealed class JsonGameContent : IGameContent
 
     // 名稱與數字都先照字串、小數讀進來，才能指出是哪一級的哪一欄寫錯
     // 寫錯的鍵（例如把 hits 寫成 hit）收在 UnknownKeys，載入時拒絕，不能被默默當成沒寫
-    private sealed record StrikeEntry(string? Source, double? Percent, double? Hits, string? DamageType, string? JudgedAs)
+    private sealed record StrikeEntry(string? Source, double? Percent, double? Hits, string? DamageType, string? JudgedAs, IReadOnlyList<StrikeModifierEntry?>? Modifiers)
+    {
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? UnknownKeys { get; init; }
+    }
+
+    // 種類以外的欄位都可省略，哪一種要哪些欄位由 SkillPartRules 檢查
+    private sealed record StrikeModifierEntry(string? Kind, double? Percent, double? Amount, double? Chance)
     {
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }
