@@ -66,7 +66,8 @@ description: Use when designing or reviewing an EBO screen or canvas board — w
 
 | 素材 | 工具 | 備註 |
 |---|---|---|
-| 職業立繪、戰鬥精靈圖 | Gemini（`agy`，附戰士參考圖） | `.design-work/work/create-jobs/gen-job.sh`、`gen-job-f.sh`；不要用 grok |
+| 職業立繪 | Gemini（`agy`，附戰士參考圖） | `.design-work/work/create-jobs/gen-job.sh`、`gen-job-f.sh`；不要用 grok |
+| 戰鬥用角色、怪物、背景（貼紙風） | Codex（`codex exec`） | `.design-work/work/battlemock/codex/gen.sh`；職業從立繪兩步產，範本見 `docs/art/prompts/demo/BattleCodex.md` |
 | NPC 立繪 | Gemini | 沒有固定腳本：參考 `docs/art/prompts/demo/` 裡相近 NPC 的提示詞，用 `agy` 附參考圖產；或請使用者用 Gemini 網頁版產 |
 | 道具、介面物件 | grok `gen.sh … item` | 要看 check 圖的邊緣 |
 | 場景 | grok `gen.sh … scene` | |
