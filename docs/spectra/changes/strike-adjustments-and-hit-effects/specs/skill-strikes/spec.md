@@ -204,7 +204,7 @@ When triggered, each effect SHALL come into force at once: an effect with its ow
 | --- | --- |
 | `[{ "kind": "MultiHit", "attackKind": "Physical", "hits": 2, "rounds": 1 }]` | not allowed on hit |
 | a `StatChange` with `"when": "AnyStrikeHit"` | `when` belongs to a level's effects |
-| a `StatChange` without `rounds` | the effect's own check |
+| a `StatChange` with none of `percent`, `amount` and `scaling` | the effect's own check |
 | `[null]` | null element |
 
 
