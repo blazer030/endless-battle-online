@@ -250,6 +250,43 @@ public class WogBattleMonsterSkillTests
         new(new SkillDefinition(name, name, SkillType.Active, timing, "",
             [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects)]), 1, 1);
 
+    // 機率 100、冷卻 10 的攻擊技能：出手設定加上減玩家護甲（玩家護甲 0，不影響傷害；每一級至少要有一個效果）
+    private static EquippedSkill StrikeSkill(SkillStrike strike) =>
+        new(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+                [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -10, null, null, Rounds: 3)]) { Strike = strike }]) { Role = SkillRole.Attack }, 1, 1);
+
+    // 規格 skill-strikes「A monster's strike」：魔法傷害 100 的 2 下 → 兩筆各一份魔法的攻擊事件，沒有普通攻擊（普通攻擊會打物理）。
+    // 擲骰：先攻怪物 → 發動 → 每下暴擊、傷害、魔法抵抗
+    [Fact]
+    public void Monster_strike_replaces_its_normal_attack()
+    {
+        var monster = Monster(hp: 100_000) with { MagicDamage = Damage.Fixed(100) };
+        var strike = StrikeSkill(new SkillStrike(StrikeSource.MagicDamage, 100, 2, DamageType.Magic, JudgedAs: null));
+
+        var outcome = RunWithMonsterSkill(strike, [LastRoll, FirstRoll, NoCritical, FirstRoll, LastRoll, NoCritical, FirstRoll, LastRoll], monster: monster);
+
+        var hits = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>()
+            .Where(attack => attack.Attacker == CombatSide.Monster).ToList();
+        Assert.Equal([(AttackKind.Magic, 100), (AttackKind.Magic, 100)], hits.Select(hit => (Assert.Single(hit.Parts).Kind, hit.Damage)));
+    }
+
+    // 規格 skill-strikes：怪物出手的每一下跟普通攻擊一樣可能被寵物代擋。物理傷害 100 的 150% → 寵物擋下 150。
+    // 擲骰：先攻怪物 → 發動 → 命中、暴擊、傷害 → 代擋
+    [Fact]
+    public void Pet_guard_takes_a_hit_of_a_monster_strike()
+    {
+        var strike = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical, JudgedAs: null));
+        var pet = new PetCombatant("小雪", Attack: 0, Magic: 0, Guard: 500, Activation: 35);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [], null,
+            new ScriptedRandom(LastRoll, LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll), pet, monsterSkills: [strike]);
+
+        Assert.Equal(150, outcome.Events.OfType<PetGuardEvent>().First().Damage);
+        Assert.DoesNotContain(outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>(),
+            attack => attack.Attacker == CombatSide.Monster);
+    }
+
     [Fact]
     public void Run_MonsterMultiHit_StopsWhenPlayerFalls()
     {

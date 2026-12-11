@@ -52,6 +52,79 @@ public class WogBattleSkillTests
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, ratio)], Rounds: 3)])]), 1, 1);
 
+    // 怪物護甲 0，減護甲不影響傷害；技能每一級至少要有一個效果（沒有效果的一級在滿血時會被當成只有回復而不發動）
+    private static readonly SkillEffect WeakenOpponent = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -10, null, null, Rounds: 3);
+
+    // 機率 100、冷卻 10（整場只發動一次）的攻擊技能，帶出手設定與其他效果（沒給時用減對手護甲）
+    private static EquippedSkill StrikeSkill(SkillStrike? strike, params SkillEffect[] effects) =>
+        new(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects is [] ? [WeakenOpponent] : effects) { Strike = strike }])
+            { Role = SkillRole.Attack }, 1, 1);
+
+    private static List<AttackEvent> FirstRoundAttacksBy(BattleOutcome outcome, CombatSide side) =>
+        outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>().Where(attack => attack.Attacker == side).ToList();
+
+    // 規格 skill-strikes「A strike of three hits」：物理傷害 100 的 150%、3 下 → 技能事件後三筆各一份的攻擊事件，沒有普通攻擊。
+    // 擲骰：先攻 → 發動 → 每下命中、暴擊、傷害；之後全部落空
+    [Fact]
+    public void Strike_of_three_hits_makes_three_events_and_no_normal_attack()
+    {
+        var skill = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 150, 3, DamageType.Physical, JudgedAs: null));
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [skill], random);
+
+        var hits = FirstRoundAttacksBy(outcome, CombatSide.Player);
+        Assert.Equal([150, 150, 150], hits.Select(hit => hit.Damage));
+        Assert.All(hits, hit => Assert.Single(hit.Parts));
+        Assert.Equal(0.5 / 3, hits[1].AtSeconds - hits[0].AtSeconds, 6);
+        var round = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        Assert.IsType<SkillEvent>(round[round.IndexOf(hits[0]) - 1]);
+    }
+
+    // 規格 skill-strikes「The hits stop when the defender falls」
+    [Fact]
+    public void Strike_stops_when_the_defender_falls()
+    {
+        var skill = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 150, 3, DamageType.Physical, JudgedAs: null));
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 150), [skill], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
+
+        Assert.Equal(0, Assert.Single(AttacksBy(outcome, CombatSide.Player)).TargetHealthPointsAfter);
+        Assert.Equal(CombatSide.Player, outcome.Winner);
+    }
+
+    // 規格 skill-strikes「An attack skill without a strike keeps the normal attack」：舞者的攻擊技能只有不分種類的追加傷害 100 →
+    // 普通攻擊的物理、魔法兩份各加 50（加乘 1：1）。擲骰：先攻 → 發動 → 物理命中、暴擊、傷害 → 魔法暴擊、傷害、魔法抵抗
+    [Fact]
+    public void Attack_skill_without_a_strike_keeps_the_normal_attack()
+    {
+        var dancer = Player() with { MagicDamage = Damage.Fixed(100), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both };
+        var bonus = StrikeSkill(strike: null, new BonusDamageEffect(SkillAttackKind.Any, [new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 1));
+
+        var outcome = WogBattle.Run(dancer, Monster(hp: 100_000), [bonus], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.5, 0.0, 0.99));
+
+        var attack = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
+        Assert.Equal([(AttackKind.Physical, 150), (AttackKind.Magic, 150)], attack.Parts.Select(part => (part.Kind, part.Damage)));
+    }
+
+    // 規格 skill-strikes：「物理命中後」的技能只在判定面是物理的一下命中時觸發，跟造成的類型無關
+    [Theory]
+    [InlineData(StrikeSource.PhysicalDamage, DamageType.True, true)]
+    [InlineData(StrikeSource.MagicDamage, DamageType.Physical, false)]
+    public void After_hit_skill_triggers_on_a_physical_judged_strike_only(StrikeSource source, DamageType damageType, bool triggers)
+    {
+        var player = Player() with { MagicDamage = Damage.Fixed(100) };
+        var strike = StrikeSkill(new SkillStrike(source, 100, 1, damageType, JudgedAs: null));
+        var drain = new EquippedSkill(new SkillDefinition("drain", "吸血", SkillType.Passive, SkillTiming.AfterHit, "",
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0)])]), 1, 4);
+
+        var outcome = WogBattle.Run(player with { HealthPoints = 500 }, Monster(hp: 100_000), [strike, drain], new ScriptedRandom(0.0));
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<SkillEvent>();
+        Assert.Equal(triggers, firstRound.Any(cast => cast.SkillName == "吸血"));
+    }
+
     // 規格 battle-turn-flow「Damage over time is settled when the next round begins」：第 1 回合上 3 回合的毒 →
     // 持續傷害只在第 2、3、4 回合的回合事件之後緊接著各一次（雙方攻擊都落空、怪物打不死）
     [Fact]

@@ -157,7 +157,7 @@ public static class WogBattle
             return fallen;
         }
 
-        // 玩家照職業打一份或兩份；連打時每一份各自的下數，第 n 下只打下數夠的那幾份，每下各自擲骰，擊倒就停。
+        // 玩家照職業打一份或兩份；連打時每一份各自的下數（攻擊技能有出手設定時改打技能的一擊，見 skill-strikes），第 n 下只打下數夠的那幾份，每下各自擲骰，擊倒就停。
         // 整次出手佔一個動作，各下平均分在裡面；被暈眩的那一次也佔一個
         bool PlayerStrike()
         {
@@ -177,15 +177,19 @@ public static class WogBattle
 
             ApplyModifiers();
 
+            // 攻擊技能有出手設定時，這次出手改打技能自己的一擊（每下一份），不打普通攻擊
+            var strike = playerCaster.AttackStrike;
             var kinds = RoundResolver.PlayerKinds(fighter);
-            var hits = kinds.Max(playerModifiers.HitsOf);
+            var hits = strike?.Hits ?? kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
-                var result = RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
-                    kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers,
-                    anyBonusKinds: kinds);
+                var result = strike is not null
+                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strike, random, playerModifiers, monsterModifiers)
+                    : RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
+                        kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers,
+                        anyBonusKinds: kinds);
                 var damage = result.Damage;
                 monsterHealthPoints = Math.Max(0, monsterHealthPoints - damage);
                 damageDealt += damage;
@@ -222,14 +226,18 @@ public static class WogBattle
 
             ApplyModifiers();
 
-            var monsterKind = RoundResolver.MonsterKind(opponent, random);
-            var hits = monsterModifiers.HitsOf(monsterKind);
+            // 有出手設定時不選普通攻擊的那一份，也不擲選份的骰
+            var strike = monsterCaster.AttackStrike;
+            var monsterKind = strike?.JudgedSide ?? RoundResolver.MonsterKind(opponent, random);
+            var hits = strike?.Hits ?? monsterModifiers.HitsOf(monsterKind);
             var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
-                var result = RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
-                    monsterModifiers, playerModifiers);
+                var result = strike is not null
+                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strike, random, monsterModifiers, playerModifiers)
+                    : RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
+                        monsterModifiers, playerModifiers);
                 var damage = result.Damage;
                 var hitPart = result.Parts[0].Hit;
 

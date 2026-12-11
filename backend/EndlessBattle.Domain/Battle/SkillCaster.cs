@@ -55,6 +55,9 @@ public sealed class SkillCaster
 
     public BattleModifiers Current { get; private set; } = new();
 
+    // 這次出手發動的攻擊技能那一級的出手設定；沒有發動攻擊技能、或技能沒有出手設定時為 null（規格 skill-strikes）
+    public SkillStrike? AttackStrike => attacking is { } skill ? skill.Skill.LevelAt(skill.Level).Strike : null;
+
     // 扣完金錢消耗後身上剩下的錢；不限時為 null
     public long? Money { get; private set; }
 
