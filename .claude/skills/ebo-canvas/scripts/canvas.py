@@ -13,7 +13,7 @@
   canvas.py import DIR                    把 Artifact read 下載的素材（檔名＝blob id）收進 assets/
   canvas.py play BOARD [-s 舊=>新]... [-o 名稱] [-c 板子資料夾]
                                           建預覽頁：blob 換本機檔、換 runtime、依 -s 改初始狀態；
-                                          -c 預設 canvas/project，新比例成品的板子用 fit/src
+                                          -c 預設 canvas/project，新比例成品（EBO 設計）的板子用 fit/src；戰鬥演出與試做頁的板子用 fit/project
   canvas.py shot 名稱 [-o out.png] [--size 390x844] [--wait 4000]
   canvas.py strip OUT IN... [--crop x,y,w,h] [--zoom N]
                                           多張截圖並排（可先裁切、放大），方便一次看

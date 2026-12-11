@@ -26,7 +26,7 @@ description: Use when working on the EBO design canvas (claude.ai artifact 5cCvc
 | 板子 | 內容 |
 |---|---|
 | `HomeJ` | EBO DEMO：標題、建角、城鎮與各設施，一開就是標題層 |
-| `TitleFit` | 標題與建角的新比例稿，由 `work/titlefit/build.py` 產生（見下）；只在新成品「EBO 新比例畫面」（舊畫布那份 2026-11-12 已刪） |
+| `TitleFit` | 標題與建角的新比例稿，由 `work/titlefit/build.py` 產生（見下）；只在新成品「EBO 設計」（原名 EBO 新比例畫面；舊畫布那份 2026-11-12 已刪） |
 | `TownFit` | 城鎮主畫面的新比例稿（全景三段＋上方狀態），由 `work/townfit/build.py` 產生；在新成品 |
 | `InnFit` | 旅館（暖爐亭）的新比例稿，由 `work/innfit/build.py` 產生（房型讀 `backend/content/inn.json`）；在新成品 |
 | `CompanionsFit` | 同伴（入口、獸欄、傭兵所）的新比例稿，由 `work/companionsfit/build.py` 產生（傭兵讀 `mercenaries.json`、冒險地讀 `world.json`）；在新成品 |
@@ -39,6 +39,8 @@ description: Use when working on the EBO design canvas (claude.ai artifact 5cCvc
 | `MissionsPages` | 任務板換頁方案 A／B／C 的比較板（2026-11-15，使用者選 A）；在新成品 |
 | `AssetsJ*` | 素材庫（介面、背景、精靈圖、職業、道具、立繪、備用）；`Fonts` 字型比較 |
 | `StyleE`、`Bag2`、`Character2`、`Town`、`Assets` | 棄用，在畫布最下面 |
+| `BattleMain`、`March`、`Sticker*` | 戰鬥演出（新成品「戰鬥演出」頁），產生器在 `work/battlemock/` |
+| `ForgeCounter`、`ForgeStand`、`ForgeTalk` | 鐵舖立體感試做（新成品「試做」頁），產生器在 `work/forge3d/` |
 
 - 有互動的板子要在 `canvas.json` 標 `"is_interactive": true`，否則畫布上點了只會選取。
 - 互動不能寫 `<script>`＋`addEventListener`（Play 模式不執行）：寫 `class Component extends DCLogic`，constructor 設 `this.state`，`renderVals()` 回傳值與 handler，markup 用 `onClick="{{x}}"`、`hidden="{{y}}"`、`<sc-for>`、`<sc-if>`。
@@ -51,10 +53,14 @@ description: Use when working on the EBO design canvas (claude.ai artifact 5cCvc
 - 點擊測試操作第一個外框（624）：`q('.tf-fr')` 取外框，再往裡面找元素（見 `work/titlefit/test-register.js`）。量數值用 `offsetTop` 這類 DOM 屬性，不受無頭視窗大小影響。
 - 內容從 HomeJ 抽出來再改：要改 TitleFit 就改 `build.py` 裡的替換，HomeJ 不動。要兩邊一起改，需求會明講。
 
-## 新比例成品「EBO 新比例畫面」
+## 新比例成品「EBO 設計」（原名 EBO 新比例畫面）
 
 https://claude.ai/artifact/Y1nSuzweihhZm9NQEbZSts（Design 類型，跟舊畫布分開）：放照新比例（寬 390、高 624～780）實作的畫面稿，目前有 TitleFit、TownFit、InnFit、CompanionsFit、HonourFit、MissionsFit、MissionsPages、CharacterFit、BagFit、ShopFit、ForgeFit。
 
+- 分三頁（canvas.json 的 `pages`）：「畫面（新比例）」`screens`＝照新比例實作的畫面稿（*Fit、MissionsPages、PanoCompare）；「戰鬥演出」`battle`＝BattleMain、March、StickerNB／StickerGemini／StickerCodex；「試做」`trials`＝ForgeCounter、ForgeStand、ForgeTalk 這類方向試做。直接連結 `<成品網址>#page-<id>`。
+- 板子在 canvas.json 的 boards 項目用 `page` 指定頁，沒寫的在第一頁（screens）。新增板子要帶 `page`，位置只跟同一頁的板子比，不能互相蓋到。
+- 發布 canvas.json 前先讀線上最新那份再合併（使用者會在畫布上搬板子），不要用本機舊的整份蓋回去。
+- 戰鬥演出與試做的板子由產生器直接寫到 `fit/project/`，blob id 已是新成品的，不經 `remap.py`：`work/battlemock/build_march.py`（BattleMain → March）、`build_sticker.py nb|gemini|codex`（March → Sticker*）、`work/forge3d/build.py`、`stand_build.py`、`talk_build.py`。新上傳的圖直接傳到新成品。預覽：`canvas.py play StickerNB -c fit/project`。
 - 本機：`.design-work/fit/src/`（產生器的輸出，用舊畫布的 blob id，可直接預覽）→ `work/fit/remap.py` 換成新成品的 id → `.design-work/fit/project/`（發布用，含 `canvas.json`）。
 - 兩邊的素材 id 不同：舊畫布的素材要先複製進新成品（`Artifact` publish、`url`＝新成品、`asset: true`、`from_url`＝舊畫布、`asset_ids` 一次最多 10 個），結果的「新 id ← 舊 id」寫進 `work/fit/blobmap.json`。`remap.py --missing` 列出還沒複製的。新產的素材直接上傳到新成品，也記進 blobmap（舊 id 欄填新 id 本身）。
 - 預覽：`canvas.py play TownFit -c fit/src -o 名稱`（`-c` 指板子資料夾）。
