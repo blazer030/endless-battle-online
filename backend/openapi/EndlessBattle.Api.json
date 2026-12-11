@@ -3067,6 +3067,13 @@
           }
         }
       },
+      "DamageType": {
+        "enum": [
+          "Physical",
+          "Magic",
+          "True"
+        ]
+      },
       "DamageWeightsResponse": {
         "required": [
           "strength",
@@ -7303,6 +7310,7 @@
       "StrikePartResponse": {
         "required": [
           "kind",
+          "damageType",
           "hit",
           "critical",
           "resisted",
@@ -7312,6 +7320,9 @@
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/AttackKind"
+          },
+          "damageType": {
+            "$ref": "#/components/schemas/DamageType"
           },
           "hit": {
             "type": "boolean"

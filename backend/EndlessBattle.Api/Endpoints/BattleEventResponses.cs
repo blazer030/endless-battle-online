@@ -44,7 +44,7 @@ public abstract record BattleEventResponse(double AtSeconds)
         AttackEvent attack => new AttackEventResponse(
             attack.AtSeconds,
             attack.Attacker,
-            attack.Parts.Select(part => new StrikePartResponse(part.Kind, part.Hit, part.Critical, part.Resisted, part.Damage)).ToList(),
+            attack.Parts.Select(part => new StrikePartResponse(part.Kind, part.DamageType, part.Hit, part.Critical, part.Resisted, part.Damage)).ToList(),
             attack.Damage,
             attack.ElementMultiplier,
             attack.TargetHealthPointsAfter,
@@ -142,7 +142,8 @@ public sealed record AttackEventResponse(
     bool Stunned) : BattleEventResponse(AtSeconds);
 
 // 一份的結果：Damage 是扣過護甲、魔法抵抗與減傷後的傷害，沒中時為 0；Resisted 表示魔法抵抗生效
-public sealed record StrikePartResponse(AttackKind Kind, bool Hit, bool Critical, bool Resisted, int Damage);
+// Kind 是判定面（命中與暴擊照哪一面），DamageType 是造成的類型（過哪一種防禦）
+public sealed record StrikePartResponse(AttackKind Kind, DamageType DamageType, bool Hit, bool Critical, bool Resisted, int Damage);
 
 // Heal、ManaPointsGain 是實際回復量；Damage 是對對手造成的傷害，OpponentHealthPointsAfter 沒有傷害時為 null；Lasting 表示持續傷害的結算；
 // TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷

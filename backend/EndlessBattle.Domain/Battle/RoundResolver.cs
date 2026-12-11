@@ -3,8 +3,12 @@ using EndlessBattle.Domain.Randomness;
 
 namespace EndlessBattle.Domain.Battle;
 
-// 一次出手裡的一份：沒命中時 Damage 是 0；Resisted 表示魔法那一份被魔法抵抗減半
-public sealed record StrikePart(AttackKind Kind, bool Hit, bool Critical, bool Resisted, int Damage);
+// 一次出手裡的一份：Kind 是判定面；沒命中時 Damage 是 0；Resisted 表示被魔法抵抗減半（只有魔法類型）
+public sealed record StrikePart(AttackKind Kind, bool Hit, bool Critical, bool Resisted, int Damage)
+{
+    // 造成的類型；普通攻擊等於判定面，技能的一擊是出手設定的類型
+    public DamageType DamageType { get; init; } = Kind == AttackKind.Physical ? DamageType.Physical : DamageType.Magic;
+}
 
 // ElementMultiplier：有任一份命中時是這一下的屬性倍率，全部沒中時是 1
 public sealed record StrikeResult(IReadOnlyList<StrikePart> Parts, double ElementMultiplier)
@@ -153,7 +157,7 @@ public static class RoundResolver
             var hitChance = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, attackerSkills.HitRate + defenderSkills.EnemyHitRate);
             if (!CombatFormulas.Roll(hitChance, random))
             {
-                return new StrikePart(judged, Hit: false, Critical: false, Resisted: false, Damage: 0);
+                return new StrikePart(judged, Hit: false, Critical: false, Resisted: false, Damage: 0) { DamageType = damageType };
             }
         }
 
@@ -165,7 +169,7 @@ public static class RoundResolver
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
         if (damageType == DamageType.True)
         {
-            return new StrikePart(judged, Hit: true, critical, Resisted: false, Math.Max(1, beforeArmor));
+            return new StrikePart(judged, Hit: true, critical, Resisted: false, Math.Max(1, beforeArmor)) { DamageType = damageType };
         }
 
         var defense = DefenseKindOf(damageType);
@@ -178,7 +182,7 @@ public static class RoundResolver
             damage = CombatFormulas.ResistMagic(damage);
         }
 
-        return new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage));
+        return new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage)) { DamageType = damageType };
     }
 
     private static int DerivedStatsRound(double value) => Characters.DerivedStats.RoundLikePhp(value);

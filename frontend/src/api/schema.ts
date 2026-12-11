@@ -2617,6 +2617,8 @@ export interface components {
             /** Format: double */
             product: number;
         };
+        /** @enum {unknown} */
+        DamageType: "Physical" | "Magic" | "True";
         DamageWeightsResponse: {
             /** Format: double */
             strength: number;
@@ -3755,6 +3757,7 @@ export interface components {
         };
         StrikePartResponse: {
             kind: components["schemas"]["AttackKind"];
+            damageType: components["schemas"]["DamageType"];
             hit: boolean;
             critical: boolean;
             resisted: boolean;

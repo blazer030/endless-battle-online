@@ -33,10 +33,23 @@ public sealed class BattleEventResponsesTests
             Damage: 110, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0));
 
         Assert.Equal(
-            """[{"kind":"Physical","hit":true,"critical":false,"resisted":false,"damage":20},{"kind":"Magic","hit":true,"critical":true,"resisted":false,"damage":90}]""",
+            """[{"kind":"Physical","damageType":"Physical","hit":true,"critical":false,"resisted":false,"damage":20},{"kind":"Magic","damageType":"Magic","hit":true,"critical":true,"resisted":false,"damage":90}]""",
             json.GetProperty("parts").GetRawText());
         Assert.Equal(110, json.GetProperty("damage").GetInt32());
         Assert.DoesNotContain(new[] { "kind", "hit", "critical" }, name => json.TryGetProperty(name, out _));
+    }
+
+    // 規格 combat-formulas「A skill's strike dealt as true damage」
+    [Fact]
+    public void AttackEvent_StrikePartCarriesItsDamageType()
+    {
+        var json = Serialize(new AttackEvent(0, CombatSide.Player,
+            [new StrikePart(AttackKind.Physical, true, false, false, 300) { DamageType = DamageType.True }],
+            Damage: 300, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0));
+
+        Assert.Equal(
+            """[{"kind":"Physical","damageType":"True","hit":true,"critical":false,"resisted":false,"damage":300}]""",
+            json.GetProperty("parts").GetRawText());
     }
 
     // 暈眩的那一下沒有出手：parts 是空的

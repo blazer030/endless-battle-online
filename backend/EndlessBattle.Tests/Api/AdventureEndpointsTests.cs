@@ -761,6 +761,20 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         });
     }
 
+    // 規格 combat-formulas「Attack events carry one entry per part」：普通攻擊每一份的 damageType 等於 kind
+    [Fact]
+    public async Task Attack_event_parts_carry_the_damage_type()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+
+        var bodies = await WatchAsync(factory, client, 30);
+
+        var parts = EventsOfType(bodies, "attack").SelectMany(attack => attack.GetProperty("parts").EnumerateArray()).ToList();
+        Assert.NotEmpty(parts);
+        Assert.All(parts, part => Assert.Equal(part.GetProperty("kind").GetString(), part.GetProperty("damageType").GetString()));
+    }
+
     [Fact]
     public async Task Advance_EventsUseCompleteNames()
     {

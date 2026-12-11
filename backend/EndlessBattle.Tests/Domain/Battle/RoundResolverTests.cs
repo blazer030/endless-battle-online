@@ -192,7 +192,7 @@ public class RoundResolverTests
         var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(300, 300)), Fighter(agility: 100000),
             StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.True), random);
 
-        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: false, Critical: false, Resisted: false, Damage: 0), Assert.Single(result.Parts));
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: false, Critical: false, Resisted: false, Damage: 0) { DamageType = DamageType.True }, Assert.Single(result.Parts));
         Assert.Equal(1, random.Consumed);
     }
 
@@ -235,7 +235,7 @@ public class RoundResolverTests
         var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(200, 200)), defender, StrikeOf(StrikeSource.PhysicalDamage, 150, DamageType.True), random,
             defenderModifiers: new BattleModifiers(PhysicalTaken: 0.5, MagicTaken: 0.5));
 
-        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: false, Resisted: false, Damage: 300), Assert.Single(result.Parts));
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: false, Resisted: false, Damage: 300) { DamageType = DamageType.True }, Assert.Single(result.Parts));
         Assert.Equal(3, random.Consumed);
     }
 
@@ -247,7 +247,7 @@ public class RoundResolverTests
 
         var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(200, 200)), Fighter(physicalArmor: 100000), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Magic), random);
 
-        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: false, Resisted: true, Damage: 100), Assert.Single(result.Parts));
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: false, Resisted: true, Damage: 100) { DamageType = DamageType.Magic }, Assert.Single(result.Parts));
         Assert.Equal(4, random.Consumed);
     }
 
@@ -260,7 +260,7 @@ public class RoundResolverTests
         var result = RoundResolver.SkillHit(Fighter(magic: new DamageRange(200, 200)), Fighter(physicalArmor: 100, spirit: 100000),
             StrikeOf(StrikeSource.MagicDamage, 100, DamageType.Physical), random);
 
-        Assert.Equal(new StrikePart(AttackKind.Magic, Hit: true, Critical: false, Resisted: false, Damage: 133), Assert.Single(result.Parts));
+        Assert.Equal(new StrikePart(AttackKind.Magic, Hit: true, Critical: false, Resisted: false, Damage: 133) { DamageType = DamageType.Physical }, Assert.Single(result.Parts));
         Assert.Equal(2, random.Consumed);
     }
 
