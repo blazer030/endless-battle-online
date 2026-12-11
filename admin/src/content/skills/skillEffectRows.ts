@@ -2,6 +2,7 @@ import type { ContentElement } from "../shared/elements"
 import type {
   SkillAttackKind,
   SkillEffectVo,
+  SkillEffectTrigger,
   SkillEffectWhen,
   SkillResource,
   SkillScalingVo,
@@ -32,6 +33,8 @@ export type EffectRow = {
   element?: ContentElement
   // 只在這一級有出手時顯示與存檔
   when?: SkillEffectWhen
+  trigger?: SkillEffectTrigger
+  whileHitPointsBelow?: number
 }
 
 const defaultScaling = (): SkillScalingVo[] => [{ basis: "Strength", ratio: 1 }]
@@ -61,6 +64,8 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "AttackElement":
     case "DefenseElement":
       return { kind, rounds, element: "Earth" }
+    case "ResetCooldown":
+      return { kind, rounds }
   }
 }
 
@@ -81,8 +86,10 @@ function modeOf(effect: SkillEffectVo): EffectMode | undefined {
   }
 }
 
+// 沒有回合的效果（ResetCooldown）在表單裡是 0，必填的回合欄才過得了
 export const effectToRow = (effect: SkillEffectVo): EffectRow => ({
   ...(structuredClone(effect) as EffectRow),
+  rounds: "rounds" in effect ? effect.rounds : 0,
   mode: modeOf(effect),
 })
 
@@ -92,11 +99,15 @@ const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...te
 const optionalChance = (row: EffectRow) =>
   row.chance === undefined || row.chance === null ? {} : { chance: row.chance }
 
-// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when
-export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => {
-  const effect = effectFromRow(row)
-  return hasStrikes && row.when !== undefined ? { ...effect, when: row.when } : effect
-}
+// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when。trigger、whileHitPointsBelow 有值才寫
+export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => ({
+  ...effectFromRow(row),
+  ...(hasStrikes && row.when !== undefined ? { when: row.when } : {}),
+  ...(row.trigger === undefined ? {} : { trigger: row.trigger }),
+  ...(row.whileHitPointsBelow === undefined || row.whileHitPointsBelow === null
+    ? {}
+    : { whileHitPointsBelow: row.whileHitPointsBelow }),
+})
 
 export function effectFromRow(row: EffectRow): SkillEffectVo {
   const { kind, rounds } = row
@@ -156,5 +167,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
     case "AttackElement":
     case "DefenseElement":
       return { kind, element: row.element ?? "Earth", rounds }
+    case "ResetCooldown":
+      return { kind }
   }
 }

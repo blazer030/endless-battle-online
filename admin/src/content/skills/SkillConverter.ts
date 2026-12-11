@@ -12,6 +12,7 @@ import {
 import {
   skillAttackKinds,
   skillBases,
+  skillEffectTriggers,
   skillEffectWhens,
   skillResources,
   skillRoles,
@@ -86,12 +87,24 @@ function parseCost(item: unknown, path: string): SkillCostVo {
   }
 }
 
+// 沒寫的選填鍵不放進 VO，寫回時才不會多出鍵
 function parseEffect(item: unknown, path: string): SkillEffectVo {
   const effect = parseEffectPart(item, path)
-  const when = parseObject(item, path).when
-  return when === undefined || when === null
-    ? effect
-    : { ...effect, when: parseOneOf(when, `${path}.when`, skillEffectWhens) }
+  const { when, trigger, whileHitPointsBelow } = parseObject(item, path)
+  return {
+    ...effect,
+    ...(when === undefined || when === null
+      ? {}
+      : { when: parseOneOf(when, `${path}.when`, skillEffectWhens) }),
+    ...(trigger === undefined || trigger === null
+      ? {}
+      : { trigger: parseOneOf(trigger, `${path}.trigger`, skillEffectTriggers) }),
+    ...(whileHitPointsBelow === undefined || whileHitPointsBelow === null
+      ? {}
+      : {
+          whileHitPointsBelow: parseNumber(whileHitPointsBelow, `${path}.whileHitPointsBelow`),
+        }),
+  }
 }
 
 function parseEffectPart(item: unknown, path: string): SkillEffectVo {
@@ -156,6 +169,8 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         element: parseOneOf(part.element, `${path}.element`, contentElements),
         rounds: rounds(),
       }
+    case "ResetCooldown":
+      return { kind }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
   }

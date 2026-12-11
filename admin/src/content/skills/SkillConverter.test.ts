@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { ContentParseError } from "../shared/parse"
 import { SkillConverter, type SkillDto } from "./SkillConverter"
+import { skillFromValues, skillToValues } from "./skillFormValues"
+import { effectToRow } from "./skillEffectRows"
 import { skillDto, skillLevel } from "./testData"
 
 const convert = (dto: unknown) => SkillConverter.toVo(dto as SkillDto, "skills[0]")
@@ -60,6 +62,79 @@ describe("SkillConverter", () => {
     ],
   ])("reports the path of a wrong %s", (_name, overrides, path) => {
     expect(() => convert(skillDto({ levels: [skillLevel(1, overrides as never)] }))).toThrow(path)
+  })
+
+  // tier-one-job-skills 第 1 組的零件：讀得進、經過表單值也存得回（設定與清除的控制項在 5.2）
+  it.each([
+    [
+      "whileHitPointsBelow",
+      skillDto({
+        slotType: "Passive",
+        levels: [
+          skillLevel(1, {
+            conditions: [],
+            costs: [],
+            effects: [
+              {
+                kind: "DamageReduction",
+                attackKind: "Physical",
+                percent: 8,
+                rounds: 0,
+                whileHitPointsBelow: 30,
+              },
+            ],
+          } as never),
+        ],
+        maxLevel: 1,
+      }),
+    ],
+    [
+      "trigger",
+      skillDto({
+        slotType: "Passive",
+        levels: [
+          skillLevel(1, {
+            conditions: [],
+            costs: [],
+            effects: [
+              {
+                kind: "StatChange",
+                target: "Caster",
+                stat: "HitRate",
+                amount: 20,
+                rounds: 0,
+                trigger: "Evaded",
+              },
+            ],
+          } as never),
+        ],
+        maxLevel: 1,
+      }),
+    ],
+    [
+      "ResetCooldown with AnyStrikeCritical",
+      skillDto({
+        role: "Attack",
+        levels: [
+          skillLevel(1, {
+            cooldown: 4,
+            effects: [{ kind: "ResetCooldown", when: "AnyStrikeCritical" }],
+            strikes: [{ source: "PhysicalDamage", percent: 95, hits: 2, damageType: "Physical" }],
+          } as never),
+        ],
+        maxLevel: 1,
+      }),
+    ],
+  ])("keeps %s through the converter and the form values", (_name, dto) => {
+    const vo = convert(dto)
+
+    expect(SkillConverter.toDto(vo)).toEqual(dto)
+    expect(SkillConverter.toDto(skillFromValues(skillToValues(vo)))).toEqual(dto)
+  })
+
+  // 表單的回合欄是必填：沒有回合的效果在表單裡是 0，存回時不寫
+  it("gives a ResetCooldown row rounds 0 for the required field", () => {
+    expect(effectToRow({ kind: "ResetCooldown", when: "AnyStrikeCritical" }).rounds).toBe(0)
   })
 
   it("ignores fields it does not know", () => {

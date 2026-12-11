@@ -128,10 +128,19 @@ export type SkillCostVo =
   | { readonly kind: "Money"; readonly amount: number }
 
 // 等出手打完才依命中結果生效；沒有 when 是發動時
-export const skillEffectWhens = ["AnyStrikeHit", "AllStrikesHit"] as const
+export const skillEffectWhens = ["AnyStrikeHit", "AllStrikesHit", "AnyStrikeCritical"] as const
 export type SkillEffectWhen = (typeof skillEffectWhens)[number]
 
-export type SkillEffectVo = SkillEffectPartVo & { readonly when?: SkillEffectWhen }
+// 戰鬥中的事件發生後才生效：迴避後到下一次出手結束
+export const skillEffectTriggers = ["Evaded"] as const
+export type SkillEffectTrigger = (typeof skillEffectTriggers)[number]
+
+// whileHitPointsBelow：施放者 HP 低於最大 HP 的這個百分比時才算
+export type SkillEffectVo = SkillEffectPartVo & {
+  readonly when?: SkillEffectWhen
+  readonly trigger?: SkillEffectTrigger
+  readonly whileHitPointsBelow?: number
+}
 
 type SkillEffectPartVo =
   | {
@@ -194,6 +203,8 @@ type SkillEffectPartVo =
       readonly element: ContentElement
       readonly rounds: number
     }
+  // 等出手打完、when 成立時清掉這次發動開始的冷卻；只有 kind 與 when
+  | { readonly kind: "ResetCooldown" }
 
 export type SkillLevelVo = {
   readonly level: number
