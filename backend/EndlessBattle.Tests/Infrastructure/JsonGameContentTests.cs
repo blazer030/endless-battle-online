@@ -2033,6 +2033,18 @@ public class JsonGameContentTests
         }
     }
 
+    // 規格 combat-formulas「An item with an element is refused」：裝備沒有屬性，武器帶 element 載入失敗並指出那件道具
+    [Fact]
+    public void Item_with_an_element_is_rejected()
+    {
+        var withElement = Replace(ValidItem, "\"id\": \"blade\"", "\"id\": \"fire-blade\", \"element\": 3");
+
+        var message = ItemRejection($"{ValidItemList}, {withElement}");
+
+        Assert.Contains("fire-blade", message);
+        Assert.Contains("element", message);
+    }
+
     [Fact]
     public void Items_RejectDuplicateId()
     {

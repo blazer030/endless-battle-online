@@ -36,7 +36,6 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Spirit = requires.Spirit ?? 0,
             }
             : null,
-        Element = entry.Element is { } element ? ContentFileJson.ToElement(element, $"道具 {entry.Id}") : null,
         Holes = entry.Holes,
         RefineMax = entry.RefineMax,
         Price = entry.Price,
@@ -106,7 +105,6 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
                 Spirit = OmitZero(requires.Spirit),
             }
             : null,
-        Element = record.Element is { } element ? (int)element : null,
         Holes = record.Holes,
         RefineMax = record.RefineMax,
         Price = record.Price,
@@ -263,9 +261,6 @@ public sealed class ItemCodec : IContentCodec<ItemRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public RequirementEntry? Requires { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public int? Element { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? Holes { get; init; }

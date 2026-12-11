@@ -110,7 +110,6 @@ public sealed record ItemDefinition(
     int Amount, // 消耗品的數值，意義依 ConsumableKind
     EquipmentRequirement Requires,
     string? JobId,
-    int Element,
     int Holes,
     int RefineMax,
     long Price,

@@ -26,7 +26,6 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         Assert.DoesNotContain(new[] { "attack", "defense", "magicDefense" }, name => item.GetProperty("bonus").TryGetProperty(name, out _));
         Assert.Equal(25, item.GetProperty("bonus").GetProperty("strength").GetInt32());
         Assert.Equal(590, item.GetProperty("requires").GetProperty("strength").GetInt32());
-        Assert.Equal("Fire", item.GetProperty("element").GetString());
         Assert.Equal(12, item.GetProperty("weaponSkill").GetProperty("activationRate").GetInt32());
         Assert.True(item.GetProperty("bound").GetBoolean());
         Assert.False(item.TryGetProperty("key", out _));

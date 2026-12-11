@@ -805,8 +805,6 @@ public sealed class JsonGameContent : IGameContent
         Require(item.Holes is >= 0 and <= MaximumHoles, $"道具 {id} 的 holes 必須在 0～{MaximumHoles}");
         Require(item.RefineMax >= 0, $"道具 {id} 的 refineMax 不可為負");
         Require(item.Price >= 0, $"道具 {id} 的 price 不可為負");
-        Require(item.Element is >= MinimumElement and <= MaximumElement,
-            $"道具 {id} 的 element 必須在 {MinimumElement}～{MaximumElement}");
         Require(item.JobId is null || jobs.ContainsKey(item.JobId), $"道具 {id} 引用了不存在的職業：{item.JobId}");
 
         if (item.IsEquipment)
@@ -1850,6 +1848,12 @@ public sealed class JsonGameContent : IGameContent
         };
 
         RejectRemovedStatKeys($"道具 {entry.Id}", entry.Bonus, entry.Requires, entry.Refine, entry.Stone?.Fixed, entry.Stone?.Min, entry.Stone?.Max);
+        // 裝備沒有屬性（規格 combat-formulas「Players and equipment have no element」）
+        if (entry.UnknownKeys?.ContainsKey("element") == true)
+        {
+            throw new GameContentException($"道具 {entry.Id} 不能有 element：裝備沒有屬性");
+        }
+
         var refine = entry.Refine is { } spec
             ? new RefineStoneSpec(
                 spec.Level, spec.Kind,
@@ -1874,7 +1878,6 @@ public sealed class JsonGameContent : IGameContent
             entry.Amount,
             entry.Requires?.ToDomain() ?? EquipmentRequirement.None,
             entry.JobId,
-            entry.Element,
             entry.Holes,
             entry.RefineMax,
             entry.Price,
@@ -2065,7 +2068,6 @@ public sealed class JsonGameContent : IGameContent
         int Amount,
         StatRequirementEntry? Requires,
         string? JobId,
-        int Element,
         int Holes,
         int RefineMax,
         long Price,
@@ -2076,7 +2078,7 @@ public sealed class JsonGameContent : IGameContent
         StoneEntry? Stone,
         AreaKeySpec? Key,
         ElixirEntry? Elixir,
-        WeaponSkillSpec? WeaponSkill);
+        WeaponSkillSpec? WeaponSkill) : StatKeysEntry;
 
     private sealed record ElixirEntry(string Kind, double Multiplier, int Seconds);
 

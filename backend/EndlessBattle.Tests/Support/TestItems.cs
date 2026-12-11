@@ -28,7 +28,6 @@ public static class TestItems
         Amount: 0,
         Requires: EquipmentRequirement.None,
         JobId: null,
-        Element: 0,
         Holes: 0,
         RefineMax: 0,
         Price: 0,

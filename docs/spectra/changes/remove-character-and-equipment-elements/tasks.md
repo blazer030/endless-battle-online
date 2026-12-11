@@ -18,7 +18,7 @@
 
 ## 4. 裝備：拿掉屬性
 
-- [ ] 4.1 設計決定「裝備的 element 從內容與程式一起拿掉」：道具定義與內容沒有屬性。先寫失敗測試 `JsonGameContentTests.Item_with_an_element_is_rejected`（武器帶 `"element": 3` 時載入丟 `GameContentException` 並指出該道具）；再拿掉 `ItemDefinition.Element`、`ItemCodec` 的讀寫、`backend/content/items.json` 57 件武器的 `element` 鍵（用腳本只刪這個鍵，其他位元組不變；用 git diff 確認只有 57 行被刪）。驗證：正式內容載入測試綠。對應 combat-formulas「An item with an element is refused」。
+- [x] 4.1 設計決定「裝備的 element 從內容與程式一起拿掉」：道具定義與內容沒有屬性。先寫失敗測試 `JsonGameContentTests.Item_with_an_element_is_rejected`（武器帶 `"element": 3` 時載入丟 `GameContentException` 並指出該道具）；再拿掉 `ItemDefinition.Element`、`ItemCodec` 的讀寫、`backend/content/items.json` 57 件武器的 `element` 鍵（用腳本只刪這個鍵，其他位元組不變；用 git diff 確認只有 57 行被刪）。驗證：正式內容載入測試綠。對應 combat-formulas「An item with an element is refused」。
 - [ ] 4.2 [after: 4.1] 後台道具紀錄沒有 `element`。對應 admin-console「Items have no element field」。先在後台道具 API 的測試類別加 `Item_record_with_an_element_is_refused`（送 `element` 被拒，照現有未知欄位的回應）與「儲存武器後草稿沒有 `element` 鍵」；再拿掉 `ItemRecord.Element` 與轉換。重新產生 admin 的 OpenAPI 與 `admin/src/api/schema.ts`。
 - [ ] 4.3 [after: 4.2] 後台道具表單沒有屬性欄位（admin-console「Items have no element field」的兩個情境）。先改 admin 的元件測試：開武器表單時有武器技能欄位、沒有屬性欄位，儲存送出的紀錄沒有 `element`；再拿掉 `ItemVo`、轉換與表單裡的屬性。`admin/src/content/shared/elements.ts` 仍被技能效果表單使用，保留。驗證：`cd admin && pnpm check`。
 - [ ] 4.4 [after: 4.1] 內容試算表往返不變：`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 後 `git status` 顯示 `backend/content/` 沒有變更，匯出的道具工作表沒有 element 欄。這是手動確認，結果寫進任務回報；匯出的 xlsx 不 commit。
