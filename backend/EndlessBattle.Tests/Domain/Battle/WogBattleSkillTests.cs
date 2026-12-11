@@ -264,6 +264,105 @@ public class WogBattleSkillTests
         Assert.Equal(5, bloodthirst.Heal);
     }
 
+    // 自己的物理傷害 +50% 3 回合，等出手打完
+    private static StatChangeEffect DamageUpWhen(SkillEffectWhen when) =>
+        new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 50, Amount: null, Scaling: null, Rounds: 3) { When = when };
+
+    // 規格 skill-strikes「A buff after every hit landed」：2 下、全部命中後物理傷害 +50%。同一級另有全部命中後回復最大 HP 1%（缺 100 HP），
+    // 用來看打倒對手那一列的結果（兩個效果的條件相同）。擲骰（備用 0.99）：先攻 → 發動 → 第一下命中、暴擊 0.5、傷害 → 第二下 →
+    // 怪物命中 0.99 落空 → 第 2 回合先攻 → 普通攻擊命中、暴擊 0.5、傷害
+    [Theory]
+    [InlineData(true, 100_000, true)]
+    [InlineData(false, 100_000, false)]
+    [InlineData(true, 100, false)]
+    public void Buff_after_every_hit_landed(bool secondLands, int monsterHealthPoints, bool inForce)
+    {
+        double[] secondHit = secondLands ? [0.0, 0.5, 0.0] : [0.99];
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0, .. secondHit, 0.99, 0.0, 0.0, 0.5, 0.0]);
+
+        var outcome = WogBattle.Run(Player(hp: 900), Monster(hp: monsterHealthPoints),
+            [StrikeSkill(HitsWithOnHit(2), DamageUpWhen(SkillEffectWhen.AllStrikesHit), RestorePercentOfMaximum(1) with { When = SkillEffectWhen.AllStrikesHit })], random);
+
+        Assert.Equal(inForce ? 910 : 900, outcome.Player.HealthPoints);
+        if (monsterHealthPoints > 100)
+        {
+            var secondRound = outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
+            Assert.Equal(inForce ? 150 : 100, secondRound.Damage);
+        }
+    }
+
+    // 對手的物理傷害 -50% 3 回合，等出手打完
+    private static StatChangeEffect WeakenWhen(SkillEffectWhen when) =>
+        new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, Percent: -50, Amount: null, Scaling: null, Rounds: 3) { When = when };
+
+    // 規格 skill-strikes「Any hit is enough」：3 下前兩下落空、第三下打中 → 任一下命中後的減傷生效，怪物這一回合的攻擊 100 → 50。
+    // 擲骰（備用 0.99）：先攻 → 發動 → 落空、落空 → 命中、暴擊 0.5、傷害 → 怪物命中、暴擊 0.5、傷害
+    [Fact]
+    public void Any_hit_is_enough()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.99, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 100), [StrikeSkill(HitsWithOnHit(3), WeakenWhen(SkillEffectWhen.AnyStrikeHit))], random);
+
+        Assert.Equal(50, AttacksBy(outcome, CombatSide.Monster)[0].Damage);
+    }
+
+    // 規格 skill-strikes「No hit lands」（等出手打完）：機率 50 的減傷、2 下都落空 → 不生效、不擲機率。
+    // 擲骰：先攻 → 發動 → 落空、落空 → 怪物命中 0.0、暴擊 0.5、傷害 → 100；多擲一次機率時怪物會吃到 0.5 命中、0.0 暴擊
+    [Fact]
+    public void Waiting_effect_needs_a_hit()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.99, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 100),
+            [StrikeSkill(HitsWithOnHit(2), WeakenWhen(SkillEffectWhen.AnyStrikeHit) with { Chance = 50 })], random);
+
+        var monsterAttack = AttacksBy(outcome, CombatSide.Monster)[0];
+        Assert.Equal((100, false), (monsterAttack.Damage, monsterAttack.Parts[0].Critical));
+    }
+
+    // 規格 skill-strikes「The effect's own chance is rolled after the hits」：1 下、機率 50 的物理傷害 +50%（任一下命中後）。
+    // 擲骰：先攻 → 發動 → 命中 0.0、暴擊 0.5、傷害 → 機率 0.0（擲中）→ 怪物 0.99 落空 → 第 2 回合先攻 → 普通攻擊命中、暴擊 0.5、傷害 → 150。
+    // 機率擲在命中之前時，第一下會吃到 0.5 命中、0.0 暴擊
+    [Fact]
+    public void Waiting_effect_chance_is_rolled_after_the_hits()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.99, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000),
+            [StrikeSkill(HitsWithOnHit(1), DamageUpWhen(SkillEffectWhen.AnyStrikeHit) with { Chance = 50 })], random);
+
+        var attacks = AttacksBy(outcome, CombatSide.Player);
+        Assert.Equal((100, false), (attacks[0].Damage, attacks[0].Parts[0].Critical));
+        Assert.Equal(150, attacks[1].Damage);
+    }
+
+    // 規格 skill-strikes「The waiting effect does not count for its own action」：2 下、任一下命中後物理傷害 +50% → 兩下都是 100
+    [Fact]
+    public void Waiting_effect_does_not_count_for_its_own_action()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikeSkill(HitsWithOnHit(2), DamageUpWhen(SkillEffectWhen.AnyStrikeHit))], random);
+
+        Assert.Equal([100, 100], FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage));
+    }
+
+    // 規格 skill-strikes「Restore by damage uses the whole action」：200、落空、300 → 打中的傷害總和 500 的 10% → 回復 50。
+    // 之後雙方都落空（冷卻結束再發動時三下都落空，不再回復）
+    [Fact]
+    public void Restore_by_damage_uses_the_whole_action()
+    {
+        var restore = new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 10, Rounds: 0) { When = SkillEffectWhen.AnyStrikeHit };
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.99, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(hp: 1000, hpMax: 2000), Monster(hp: 100_000),
+            [StrikesSkill([HitsWithOnHit(1) with { Percent = 200 }, HitsWithOnHit(1), HitsWithOnHit(1) with { Percent = 300 }], restore)], random);
+
+        Assert.Equal([200, 0, 300], FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage));
+        Assert.Equal(1050, outcome.Player.HealthPoints);
+    }
+
     // 規格 skill-strikes「Adjustments stay on their own entry」：80%×2 帶 ×150，後面 200% 真實不帶 → 120、120、200。
     // 擲骰：先攻 → 發動 → 每下命中、暴擊 0.5（不暴擊）、傷害
     [Fact]

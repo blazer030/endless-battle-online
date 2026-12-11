@@ -183,6 +183,7 @@ public static class WogBattle
             var kinds = RoundResolver.PlayerKinds(fighter);
             var hits = strikeHits.Count > 0 ? strikeHits.Count : kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
+            var (landed, thrown, landedDamage) = (0, 0, 0);
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
@@ -196,8 +197,16 @@ public static class WogBattle
                 damageDealt += damage;
                 events.Add(new AttackEvent(hitSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
 
-                // 那一筆第一次打中時觸發它的命中後效果，馬上生效、後面幾下吃得到
-                if (strikeHits.Count > 0 && result.Parts[0].Hit
+                // 出手清單的一下：打中的計數與傷害給等出手打完的效果；那一筆第一次打中時觸發它的命中後效果，馬上生效、後面幾下吃得到
+                var landedHit = strikeHits.Count > 0 && result.Parts[0].Hit;
+                thrown++;
+                if (landedHit)
+                {
+                    landed++;
+                    landedDamage += damage;
+                }
+
+                if (landedHit
                     && playerCaster.StrikeLanded(strikeHits[hit].Entry, damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
                         ResistanceOf(CombatSide.Monster)) is { } triggered)
                 {
@@ -212,11 +221,20 @@ public static class WogBattle
 
                 if (monsterHealthPoints == 0)
                 {
-                    return true;
+                    break;
                 }
             }
 
-            return false;
+            // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效
+            if (strikeHits.Count > 0
+                && playerCaster.StrikesDone(landed, thrown, landedDamage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
+                    ResistanceOf(CombatSide.Monster)) is { } waited)
+            {
+                ApplyPlayer(waited);
+                ApplyModifiers();
+            }
+
+            return monsterHealthPoints == 0;
         }
 
         bool MonsterStrike()

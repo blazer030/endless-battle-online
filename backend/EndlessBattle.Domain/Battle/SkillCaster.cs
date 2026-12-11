@@ -174,6 +174,27 @@ public sealed class SkillCaster
         return Trigger(equipped, onHit, damage, healthPoints, manaPoints, random, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
     }
 
+    // 這次出手打完了（對手倒下而停也算）：landed 是打中的下數、thrown 是打出去的下數、damage 是打中的每一下傷害的總和。
+    // 這一級有 when 的效果依條件生效，像命中後效果觸發一樣（規格 skill-strikes「Level effects can wait for the strikes」）；回傳結算結果，沒有生效時 null
+    public SkillCast? StrikesDone(
+        int landed, int thrown, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0,
+        int opponentMaxManaPoints = 0, double opponentResistance = 0)
+    {
+        if (attacking is not { } equipped)
+        {
+            return null;
+        }
+
+        var level = equipped.Skill.LevelAt(equipped.Level);
+        var allHits = level.Strikes.Sum(strike => strike.Hits);
+        bool Holds(SkillEffectWhen when) => when == SkillEffectWhen.AnyStrikeHit ? landed > 0 : thrown == allHits && landed == allHits;
+
+        List<SkillEffect> waiting = [.. level.Effects.Where(effect => effect.When is { } when && Holds(when))];
+        return waiting.Count == 0
+            ? null
+            : Trigger(equipped, waiting, damage, healthPoints, manaPoints, random, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+    }
+
     // 觸發的效果生效：沒擲中自己機率的不算；當下結算的效果馬上結算
     private SkillCast Trigger(EquippedSkill equipped, IReadOnlyList<SkillEffect> effects, int damage, int healthPoints, int manaPoints, IRandomSource random, Opponent opponent)
     {
@@ -255,7 +276,9 @@ public sealed class SkillCaster
             manaPoints -= manaPointsCost;
             Money -= Money is null ? null : moneyCost;
 
-            var instant = Instant(equipped, level.Effects, damage, healthPoints, manaPoints, opponent);
+            // 等出手打完的效果（有 when）發動時不結算、不擲骰、不生效
+            var atActivation = level.Effects.Where(effect => effect.When is null).ToList();
+            var instant = Instant(equipped, atActivation, damage, healthPoints, manaPoints, opponent);
             healthPoints += instant.Heal;
             manaPoints += instant.ManaPointsGain;
             opponent = opponent with { HealthPoints = opponent.HealthPoints - instant.OpponentDamage, ManaPoints = opponent.ManaPoints - instant.OpponentManaPointsLoss };
@@ -269,8 +292,8 @@ public sealed class SkillCaster
                 attacking = equipped;
             }
 
-            missedEffects[equipped] = RollEffectChances(level.Effects, random);
-            var silenceRounds = RollSilence(level.Effects, random, opponent.Resistance);
+            missedEffects[equipped] = RollEffectChances(level.Effects, random, rolled: effect => effect.When is null);
+            var silenceRounds = RollSilence(atActivation, random, opponent.Resistance);
             StartCooldown(equipped, level);
             recompute = true;
             casts.Add(new SkillCast(equipped, healthPoints, manaPoints, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
@@ -339,13 +362,13 @@ public sealed class SkillCaster
             Math.Min(opponentManaPointsLoss, Math.Max(0, opponent.ManaPoints)));
     }
 
-    // 有自己機率的效果在發動後依序擲；回傳沒擲中的效果
-    private static HashSet<int> RollEffectChances(IReadOnlyList<SkillEffect> effects, IRandomSource random)
+    // 有自己機率的效果依序擲（rolled 決定這次擲哪些，其餘不擲）；回傳沒擲中的效果
+    private static HashSet<int> RollEffectChances(IReadOnlyList<SkillEffect> effects, IRandomSource random, Func<SkillEffect, bool>? rolled = null)
     {
         var missed = new HashSet<int>();
         for (var index = 0; index < effects.Count; index++)
         {
-            if (SkillPartRules.EffectChance(effects[index]) is { } percent && PhpRandom.Between(random, 1, 100) > percent)
+            if ((rolled?.Invoke(effects[index]) ?? true) && SkillPartRules.EffectChance(effects[index]) is { } percent && PhpRandom.Between(random, 1, 100) > percent)
             {
                 missed.Add(index);
             }
@@ -412,8 +435,8 @@ public sealed class SkillCaster
         var attackDone = attacksDone.Contains(equipped);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, []).Where(effect => age < Math.Max(1, effect.Rounds));
         return equipped.Skill.LevelAt(equipped.Level).Effects
-            .Where((effect, index) => equipped.Skill.IsAlwaysOn
-                || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect))))
+            .Where((effect, index) => effect.When is null && (equipped.Skill.IsAlwaysOn
+                || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
             .Concat(triggered);
     }
 
