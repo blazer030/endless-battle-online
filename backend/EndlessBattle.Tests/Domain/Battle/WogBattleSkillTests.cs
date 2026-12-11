@@ -176,6 +176,19 @@ public class WogBattleSkillTests
         Assert.Equal(0.5 / 3, hits[2].AtSeconds - hits[1].AtSeconds, 6);
     }
 
+    // 規格 skill-strikes「Adjustments stay on their own entry」：80%×2 帶 ×150，後面 200% 真實不帶 → 120、120、200。
+    // 擲骰：先攻 → 發動 → 每下命中、暴擊 0.5（不暴擊）、傷害
+    [Fact]
+    public void Modifiers_stay_on_their_own_entry()
+    {
+        var multiplied = LightHits with { Modifiers = [new StrikeModifier(StrikeModifierKind.DamageMultiplier, Percent: 150, Amount: null, Chance: null)] };
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikesSkill([multiplied, TrueHit])], random);
+
+        Assert.Equal([120, 120, 200], FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage));
+    }
+
     // 規格 skill-strikes「A list without modifiers is unchanged」：80%×2 物理再 200% 真實、沒有調整，整場的事件與耗用的亂數
     // 與這次變更前相同（記錄自加上調整之前的程式）。事件寫成 回合 R、技能 S、攻擊 出手方首字＋傷害（暴擊加 !）
     [Fact]

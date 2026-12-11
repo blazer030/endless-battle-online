@@ -89,7 +89,17 @@ public static class RoundResolver
         var elementMultiplier = ElementMultiplier(attacker, defender, attackerSkills);
         var judged = strike.JudgedSide;
         var bonusDamage = attackerSkills.PartBonusDamage(judged) + attackerSkills.BonusDamage;
-        var part = Part(attacker, defender, judged, strike.DamageType, StrikeRange(attacker, strike), random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage);
+        // 有機率的調整照清單順序每一下各擲一次，擲在命中之前；沒有機率的一定有、不擲骰
+        var modifiers = strike.Modifiers.Where(modifier => modifier.Chance is not { } chance || CombatFormulas.Roll(chance, random)).ToList();
+        var range = StrikeRange(attacker, strike);
+        if (modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier) is { Percent: { } multiplier })
+        {
+            // 追加傷害不乘
+            range = new DamageRange(DerivedStatsRound(range.Minimum * multiplier / 100), DerivedStatsRound(range.Maximum * multiplier / 100));
+        }
+
+        var part = Part(attacker, defender, judged, strike.DamageType, range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
+            HitAdjustments.Of(modifiers));
         return new StrikeResult([part], part.Hit ? elementMultiplier : ElementTable.Neutral);
     }
 
@@ -150,12 +160,14 @@ public static class RoundResolver
         BattleModifiers attackerSkills,
         BattleModifiers defenderSkills,
         double elementMultiplier,
-        int bonusDamage)
+        int bonusDamage,
+        HitAdjustments? adjustments = null)
     {
+        var adjusted = adjustments ?? HitAdjustments.None;
         var physical = judged == AttackKind.Physical;
-        if (physical)
+        if (physical && !adjusted.AlwaysHit)
         {
-            var hitChance = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, attackerSkills.HitRate + defenderSkills.EnemyHitRate);
+            var hitChance = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, attackerSkills.HitRate + defenderSkills.EnemyHitRate + adjusted.HitPoints);
             if (!CombatFormulas.Roll(hitChance, random))
             {
                 return new StrikePart(judged, Hit: false, Critical: false, Resisted: false, Damage: 0) { DamageType = damageType };
@@ -163,9 +175,10 @@ public static class RoundResolver
         }
 
         var criticalChance = physical
-            ? CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, attackerSkills.CriticalChanceFor(judged))
-            : CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(judged));
-        var critical = CombatFormulas.Roll(criticalChance, random);
+            ? CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, attackerSkills.CriticalChanceFor(judged) + adjusted.CriticalPoints)
+            : CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(judged) + adjusted.CriticalPoints);
+        // 必定暴擊不擲骰，也不受上限與對手的暴擊抵抗影響
+        var critical = adjusted.AlwaysCritical || CombatFormulas.Roll(criticalChance, random);
         var rolled = CombatFormulas.RollPart(range, critical, attacker.CriticalDamageOf(judged) + attackerSkills.CriticalDamageFor(judged), random);
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
         if (damageType == DamageType.True)
@@ -175,7 +188,7 @@ public static class RoundResolver
 
         var defense = DefenseKindOf(damageType);
         var physicalDefense = defense == AttackKind.Physical;
-        var damage = CombatFormulas.Mitigate(beforeArmor, physicalDefense ? defender.PhysicalArmor : defender.MagicArmor, attacker.ArmorPenetration);
+        var damage = CombatFormulas.Mitigate(beforeArmor, adjusted.ArmorAfterIgnoring(physicalDefense ? defender.PhysicalArmor : defender.MagicArmor), attacker.ArmorPenetration);
 
         var resisted = !physicalDefense && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.Intelligence), random);
         if (resisted)
@@ -187,4 +200,24 @@ public static class RoundResolver
     }
 
     private static int DerivedStatsRound(double value) => Characters.DerivedStats.RoundLikePhp(value);
+
+    // 出手一筆的調整這一下實際有的部分（規格 skill-strikes「Adjustments change the hits of their entry」）；普通攻擊沒有
+    private sealed record HitAdjustments(double HitPoints, double CriticalPoints, bool AlwaysHit, bool AlwaysCritical, double IgnoreArmorPercent)
+    {
+        public static HitAdjustments None { get; } = new(0, 0, false, false, 0);
+
+        // 無視護甲只減正的護甲，算在穿甲之前；負的護甲不動
+        public int ArmorAfterIgnoring(int armor) =>
+            armor > 0 && IgnoreArmorPercent > 0 ? DerivedStatsRound(armor * (1 - IgnoreArmorPercent / 100)) : armor;
+
+        public static HitAdjustments Of(IReadOnlyList<StrikeModifier> modifiers)
+        {
+            double Amount(StrikeModifierKind kind) => modifiers.Where(modifier => modifier.Kind == kind).Sum(modifier => modifier.Amount ?? 0);
+
+            bool Has(StrikeModifierKind kind) => modifiers.Any(modifier => modifier.Kind == kind);
+
+            return new(Amount(StrikeModifierKind.HitRate), Amount(StrikeModifierKind.CriticalChance), Has(StrikeModifierKind.AlwaysHit), Has(StrikeModifierKind.AlwaysCritical),
+                modifiers.Where(modifier => modifier.Kind == StrikeModifierKind.IgnoreArmor).Sum(modifier => modifier.Percent ?? 0));
+        }
+    }
 }

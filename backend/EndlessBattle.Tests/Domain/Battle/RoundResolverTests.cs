@@ -110,6 +110,128 @@ public class RoundResolverTests
     private static SkillStrike StrikeOf(StrikeSource source, double percent, DamageType damageType, AttackKind? judgedAs = null) =>
         new(source, percent, Hits: 1, damageType, judgedAs);
 
+    // 出手一筆帶調整
+    private static SkillStrike Modified(SkillStrike strike, params StrikeModifier[] modifiers) => strike with { Modifiers = modifiers };
+
+    private static StrikeModifier ModifierOf(StrikeModifierKind kind, double? percent = null, double? amount = null, int? chance = null) =>
+        new(kind, percent, amount, chance);
+
+    // 規格 skill-strikes「A damage multiplier scales the range」：物理傷害 100～200 的 80% ×150 → 120～240。擲骰：命中、暴擊 0.99、傷害
+    [Theory]
+    [InlineData(0.0, 120)]
+    [InlineData(0.9999, 240)]
+    public void Damage_multiplier_scales_the_range(double damageRoll, int expected)
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 80, DamageType.Physical), ModifierOf(StrikeModifierKind.DamageMultiplier, percent: 150));
+
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(100, 200)), Fighter(), strike, new ScriptedRandom(0, 0.0, 0.99, damageRoll));
+
+        Assert.Equal(expected, Assert.Single(result.Parts).Damage);
+    }
+
+    // 規格 skill-strikes「A modifier with a chance is rolled per hit」：2 下、×150 機率 50；第一下擲中（120）、第二下沒擲中（80）。
+    // 每一下的擲骰：機率 → 命中 → 暴擊 0.99 → 傷害 0。第二下機率擲 0.98、命中擲 0：順序反過來會變成機率中、命中落空（0）
+    [Fact]
+    public void Chance_modifier_is_rolled_per_hit_before_the_hit_roll()
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 80, DamageType.Physical), ModifierOf(StrikeModifierKind.DamageMultiplier, percent: 150, chance: 50));
+        var caster = Fighter(physical: new DamageRange(100, 200));
+        var random = new ScriptedRandom(0, 0.4, 0.0, 0.99, 0.0, 0.98, 0.0, 0.99, 0.0);
+
+        var first = RoundResolver.SkillHit(caster, Fighter(), strike, random);
+        var second = RoundResolver.SkillHit(caster, Fighter(), strike, random);
+
+        Assert.Equal((120, 80), (first.Damage, second.Damage));
+        Assert.Equal(8, random.Consumed);
+    }
+
+    // 戰鬥值直接指定：命中、迴避、物理暴擊、物理暴擊抵抗
+    private static CombatantState Rated(int hit = 0, int evasion = 0, int physicalCritical = 0, int physicalCriticalResistance = 0) =>
+        Fighter(physical: new DamageRange(100, 100)) with { EntryRatings = new BattleRatings(hit, evasion, physicalCritical, 0, physicalCriticalResistance, 0, 0, 0) };
+
+    // 規格 skill-strikes「Hit rate points」的例子表：命中 27 對迴避 35 是 90%、命中 19 對迴避 20 是 95%。
+    // 比預期的命中率低一點的擲骰會中，高一點的不中（100% 時只看會中）。擲骰：命中 → 暴擊 0.99 → 傷害
+    [Theory]
+    [InlineData(27, 35, -10, 80)]
+    [InlineData(27, 35, -100, 20)]
+    [InlineData(19, 20, 10, 100)]
+    public void Hit_rate_points(int hit, int evasion, double amount, double expectedChance)
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.HitRate, amount: amount));
+        bool Lands(double roll) =>
+            Assert.Single(RoundResolver.SkillHit(Rated(hit: hit), Rated(evasion: evasion), strike, new ScriptedRandom(0, roll, 0.99, 0.0)).Parts).Hit;
+
+        Assert.True(Lands((expectedChance - 0.01) / 100));
+        if (expectedChance < 100)
+        {
+            Assert.False(Lands((expectedChance + 0.01) / 100));
+        }
+    }
+
+    // 規格 skill-strikes「Critical chance points」的例子表：物理暴擊 107 對抵抗 43 是 26.4%，再加技能 43.6 個百分點是 70%。
+    // 比預期的暴擊率低一點的擲骰會暴擊，高一點的不會（0% 時只看不會）。擲骰：命中 0 → 暴擊 → 傷害
+    [Theory]
+    [InlineData(0, 10, 36.4)]
+    [InlineData(43.6, 10, 75)]
+    [InlineData(0, -100, 0)]
+    public void Critical_chance_points(double skillPoints, double amount, double expectedChance)
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.CriticalChance, amount: amount));
+        bool Critical(double roll) =>
+            Assert.Single(RoundResolver.SkillHit(Rated(physicalCritical: 107), Rated(physicalCriticalResistance: 43), strike, new ScriptedRandom(0, 0.0, roll, 0.0),
+                new BattleModifiers(CritChanceBonus: skillPoints)).Parts).Critical;
+
+        if (expectedChance > 0)
+        {
+            Assert.True(Critical((expectedChance - 0.01) / 100));
+        }
+
+        Assert.False(Critical((expectedChance + 0.01) / 100));
+    }
+
+    // 規格 skill-strikes「Always hit and always critical draw no roll」：命中率只有 20% 的對手，必定命中＋必定暴擊 → 中、暴擊，
+    // 不擲命中、不擲暴擊；暴擊不擲傷害、物理類型不擲魔法抵抗，所以一個亂數都不用（備用值 0.99 若被拿去擲命中會落空）
+    [Fact]
+    public void Always_hit_and_always_critical_draw_no_roll()
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical),
+            ModifierOf(StrikeModifierKind.AlwaysHit), ModifierOf(StrikeModifierKind.AlwaysCritical));
+        var random = new ScriptedRandom(0.99);
+
+        var result = RoundResolver.SkillHit(Rated(hit: 1), Rated(evasion: 100000), strike, random);
+
+        var part = Assert.Single(result.Parts);
+        Assert.Equal((true, true, 150), (part.Hit, part.Critical, part.Damage));
+        Assert.Equal(0, random.Consumed);
+    }
+
+    // 規格 skill-strikes「Always critical on a hit that misses」：命中擲 0.99 落空 → 0，不暴擊
+    [Fact]
+    public void Always_critical_on_a_miss_deals_nothing()
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.AlwaysCritical));
+
+        var result = RoundResolver.SkillHit(Rated(hit: 10), Rated(evasion: 10), strike, new ScriptedRandom(0, 0.99));
+
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: false, Critical: false, Resisted: false, Damage: 0), Assert.Single(result.Parts));
+    }
+
+    // 規格 skill-strikes「Ignoring armor」的例子表：傷害 100 用預期的護甲減傷（穿甲 0）。擲骰：命中 0 → 暴擊 0.99 → 傷害
+    [Theory]
+    [InlineData(100, 30, 70)]
+    [InlineData(100, 100, 0)]
+    [InlineData(15, 50, 8)]
+    [InlineData(0, 50, 0)]
+    [InlineData(-50, 50, -50)]
+    public void Ignore_armor(int armor, double percent, int armorUsed)
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.IgnoreArmor, percent: percent));
+
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(100, 100)), Fighter(physicalArmor: armor), strike, new ScriptedRandom(0, 0.0, 0.99, 0.0));
+
+        Assert.Equal(CombatFormulas.Mitigate(100, armorUsed, 0), result.Damage);
+    }
+
     // 規格 skill-strikes Example「戰士」：物理傷害 158～210 的 150% → 237～315；暴擊不擲傷害，315×物理暴擊傷害 150% → 473。
     // 對手護甲 0；擲骰：命中、暴擊、傷害
     [Theory]
