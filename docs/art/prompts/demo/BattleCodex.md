@@ -47,11 +47,40 @@ Nano Banana、Gemini 產的兩組（成品「EBO 設計」的「戰鬥演出」�
 - 揮劍那組演出的刀光沒有隨職業改，術士揮杖也是刀光。
 - 檔案在 `.design-work/work/battlemock/codex/`：
   - `job-<鍵>-ref2-codex.png`：單人圖。
-  - `job-<鍵>-sheet2-codex.png`：板子用的姿勢表。
+  - `job-<鍵>-sheet2-codex.png`：板子用的姿勢表（術士）；盜賊換成武器規則後重產的 `job-thief-f-sheet3-codex-r2.png`。
   - `-r2`：重跑的那一張。
 - 下列是試過、沒有用上的版本：
   - `job-<鍵>-oneshot-codex*.png`：一步到位。
   - `job-<鍵>-ref-codex.png`、`job-<鍵>-twostep-codex.png`：用「整齊頭髮」寫法的兩步。
+
+## 武器固定同一隻手（2026-12-11 盜賊被退後加）
+
+使用者看盜賊第一版的意見是：拿短劍的手換來換去，待機格的握法也怪。
+
+- 原本的問題：
+  - 換手：後手（離怪物遠的那隻）在第 1、3、4、7 格，前手在第 2、5、6、8、10 格。
+  - 握法：待機格是腰間反握，刀尖斜朝下，手跟刀柄沒接好。
+- 範本加一段 `WEAPON RULE`，每個職業填：
+  - `hand`：哪隻手拿武器。
+  - `free`：另一隻手做什麼。
+  - `grip`：握法。
+  - `tipname`：要寫指向的是刀尖還是杖頭。
+  - 10 格的描述都寫出武器在哪隻手、尖端指向哪裡。
+- 用「前手／後手」講，不用左右手：
+  - 朝右時前手＝靠怪物、畫面右側那隻。
+  - 左右手模型會搞混；也不能靠後製翻轉（翻了手會對調）。
+- 盜賊定：
+  - 前手（跟已確認的單人圖一致）；
+  - 正握（拳頭整個包住刀柄、刀身從拇指那側出來，不反握）；
+  - 後手全程空著。
+  - 刀尖：待機、行走、施法、舉起、揮擊朝怪物；集氣朝地；受擊、閃避、勝利朝上；倒下貼地朝前。
+- 重產兩次：
+  - 第二次 10 格全對（板子用這張 `job-thief-f-sheet3-codex-r2.png`）；
+  - 第一次的集氣格（6）還是換到後手。
+  - 所以每次都要逐格檢查哪隻手拿武器，不對就重跑，不要只看整體。
+- 術士回頭檢查：法杖全程在前手（施法、舉起、閃避是雙手），沒有換手，沒重產；範本也補上同樣的寫法。
+- 坑：Codex 偶爾在圖的左緣留一條整高、約 16px 的半透明白線，會被當成待機格的一部分、把整排縮小。
+  `prep.py` 切格時已略過「寬 ≤24px、高過半張」的區塊。
 
 ## 範本
 
@@ -81,6 +110,7 @@ cd ../../.. && uv run -q --with pillow --with numpy --with scipy python work/bat
 | `windup`、`strike` | raised high above the head／swinging the crystal head down and forward like a club | 第 4、5 格換成該職業的武器動作 |
 | `power`、`hitweapon`、`dodge`、`down`、`victory` | 集氣、受擊、閃避、倒下、勝利各自拿武器的方式 | 第 6～10 格 |
 | `hairExtra` | Short hair, a little fuller on top, ending above the ears. | 長髮職業要加「幾大綹、收在格內」 |
+| `hand`、`free`、`grip`、`tipname` | the FRONT hand (the hand closer to the enemy, on the right side of his body in the picture)／…／The hand wraps fully around the wooden shaft…／crystal head | 武器固定的那隻手、另一隻手、握法；每格描述都要寫武器在哪隻手、尖端指向 |
 
 ### 第 1 步：單人參考圖（術士男的全文）
 
