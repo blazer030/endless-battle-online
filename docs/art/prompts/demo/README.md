@@ -11,7 +11,7 @@
 | `AssetsJ.md` 等 | 一塊素材庫板子一份，依板子上的順序列出素材、產圖工具、日期、比例、參考圖與提示詞全文 |
 | `generations.jsonl` | 本機紀錄裡找得到的全部產圖（含沒採用的），一行一筆：`id`、`date`、`tool`、`aspect`、`refs`、`assets`（用到它的畫布素材 blob id）、`prompt`、`request` |
 | `Forge3DTrial.md` | 鐵舖櫃檯立體感試做（不在素材庫）：A 版用 agy 產的圖、B 版請使用者用 Nano Banana 3 產的貼圖；手寫，不由 `build-docs.py` 產生 |
-| `BattleMock.md` | 戰鬥畫面小樣（不在素材庫）：Q 版與剪紙風的定義、請使用者用 Nano Banana 3 產的戰士姿勢表、分層背景（遠景、中景、地面條）與打擊煙霧；手寫，不由 `build-docs.py` 產生 |
+| `BattleMock.md` | 戰鬥畫面小樣（不在素材庫）：現行為第三輪 Q 版貼紙風：請使用者用 Nano Banana 3 產的戰士與史萊姆姿勢表、分層背景（遠景、中景、地面條）與後製步驟；前兩輪的水彩、剪紙風提示詞留作紀錄；手寫，不由 `build-docs.py` 產生 |
 
 - **grok**：`prompt` 就是送給 image_gen 的原文。
 - **Gemini（agy）**：image-generator 子代理會把我們的需求改寫成自己的提示詞；`prompt` 是它實際送出的版本，`request` 是我們送出的需求。重產時兩段都可以參考。

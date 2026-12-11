@@ -7,6 +7,8 @@ Gemini（agy）額度用完，這批由使用者用 Nano Banana 3 手動產。�
 
 第一輪（板子「戰士對史萊姆」）是水彩背景前放小人；第二輪（板子「行進中遇敵」）改成剪紙感＋往前走的分層視差背景，
 第一輪的水彩風姿勢表不用產，改產第二輪的剪紙風姿勢表。
+第三輪（同日）使用者給了一張「Q 版貼紙風」的戰士參考圖，角色、怪物和背景都改成那個畫法：
+**現在要產的只有文末「第三輪」那幾張**，第一、二輪的姿勢表與背景提示詞都作廢，留著當紀錄。
 
 - 存檔位置：`.design-work/work/battlemock/nb/`
 - 參考圖：`.design-work/work/battlemock/nb/refs/`
@@ -88,7 +90,7 @@ Background: perfectly flat solid magenta #FF00FF, no gradient, no text, no shado
 - 顏色偏柔和的繪本色，跟現有立繪的角色設計對得上，但畫法改成剪紙。
 - 人物、怪物的米白邊與落影在匯入時用工具加（圖上不畫白邊，去背才乾淨）；背景物件的紙邊畫在圖上。
 
-## 剪紙風戰士姿勢表（必要）
+## 剪紙風戰士姿勢表（作廢，第三輪改貼紙風）
 
 - 檔名：`bm-pc-warrior-poses.png`
 - 比例：16:9
@@ -119,7 +121,7 @@ Style: flat paper-cut illustration — every part looks like a piece of cut colo
 Background: perfectly flat solid magenta #FF00FF everywhere, one single color, no gradient, no ground, no cast shadow, no grid lines, no text, no numbers. Aspect ratio 16:9.
 ```
 
-## 分層背景（每個地點 3 張）
+## 分層背景（每個地點 3 張；畫法第三輪改了，用第三輪的提示詞，這裡的版位規則照舊）
 
 先產中央平原（地點 1）三張試效果；看過再照同一套提示詞產其他地點（換「場景」那段，參考圖換成那個地點現有的水彩背景）。
 
@@ -159,3 +161,139 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
 
 - 前景草叢（從腳前經過的那層）：程式畫，或從地面條切幾叢出來；同一個地形可以共用。
 - 刀光、煙霧、跳字等特效同第一輪。
+
+---
+
+# 第三輪：Q 版貼紙風（2026-12-11，現行）
+
+使用者給了一張參考圖（我們的戰士畫成 Q 版貼紙，站在卡通地城背景前），說「類似這樣」。
+參考圖存在 `.design-work/work/battlemock/nb/refs/ref-sticker-warrior.png`（使用者手上也有原檔）。
+
+## 貼紙風的定義
+
+- 約 2.5 頭身；粗深棕描邊（外輪廓更粗、內線細），平塗加一個柔和暗面，淡淡紙張顆粒，偏低彩度的暖色。
+- 臉簡化：點狀黑眼、小腮紅、小嘴。
+- 人物、怪物外圍一圈白色貼紙邊（die-cut sticker），腳下一塊橢圓影子。
+  **兩者都不畫在圖上**：匯入時用工具加（見「後製」），所有角色和怪物的白邊才會一樣粗、去背才乾淨、格子之間不會黏在一起。
+- 背景同樣是粗描邊卡通畫法、彩度更低；分開的物件（樹、石頭、草叢）外圈一道淡米白細邊，像一層層貼紙。背景的細邊畫在圖上。
+- 角色面向右；怪物面向左。
+
+## 參考圖怎麼附
+
+| 圖 | 第 1 張 | 第 2 張 |
+|---|---|---|
+| 戰士姿勢表 | `ref-sticker-warrior.png`（角色＋畫風） | 不附 |
+| 史萊姆姿勢表 | `ref-sticker-warrior.png`（只看畫風） | `ref-slime.png`（怪物設計） |
+| 三層背景 | `ref-sticker-warrior.png`（只看畫法） | `ref-place01.webp`（中央平原的景物與配色） |
+
+- 戰士不附現有立繪 `ref-warrior.png`：參考圖已經是同一個戰士的貼紙版，再附水彩立繪會把畫法拉回水彩、眼睛變回寫實。
+  產出來的服裝細節跑掉（例如腰間短劍、皮包不見）才補附 `ref-warrior.png` 當第 2 張，並在提示詞第一句後加
+  `Image 2 is the same warrior's full design — use it only for outfit details, not for the art style.`
+- 解析度有 2K 就選 2K，每格才夠大。
+
+## 戰士姿勢表（必要）
+
+- 檔名：`bm-st-warrior-poses.png`
+- 比例：21:9，5 欄 × 2 列共 10 格
+- 比第二輪多兩格：閃避（怪物 MISS 時用）、勝利（打倒怪物後用）——現在的小樣這兩個動作都有在播
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is our warrior drawn as a chibi sticker. Draw a battle sprite sheet of this SAME warrior with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and sword.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the sword tip and the scarf ends — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view.
+
+Row 1:
+(1) idle battle stance: sword held in both hands in front, pointing forward and up, knees slightly bent, calm confident smile;
+(2) walking: left foot forward, right foot back, sword resting on the right shoulder like in the reference, scarf swaying behind;
+(3) walking, the opposite step: right foot forward, left foot back, sword on the shoulder;
+(4) wind-up: sword raised high above the head with both hands, body leaning back, determined face;
+(5) strike: lunging forward, sword swung down and forward in a wide follow-through, front knee bent, scarf flying behind.
+
+Row 2:
+(6) skill power-up: fists clenched at the sides, chest out, shouting with the mouth wide open, hair and scarf blown upward, sword held point-down in one hand;
+(7) hit: recoiling backward, eyes squeezed shut like > <, head tilted back, arms flung out;
+(8) dodge: a quick hop backward, body leaning away, sword raised defensively, one foot off the ground;
+(9) down: knocked out, kneeling on one knee and leaning on the sword planted in the ground, head hanging, swirly eyes;
+(10) victory: standing tall, sword raised high in one hand, big happy smile, the other fist on the hip.
+
+Style: exactly the reference's rendering — chibi cartoon, thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, simple dot eyes with a small blush, muted warm colors.
+
+IMPORTANT, different from the reference: do NOT draw the white sticker border around the character and do NOT draw the oval shadow under the feet — the dark-brown outline sits directly on the background (the white border and the shadow are added later). No scenery.
+
+Background: perfectly flat solid magenta #FF00FF everywhere, one single color, no gradient, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+## 史萊姆姿勢表（必要）
+
+- 檔名：`bm-st-slime-poses.png`
+- 比例：1:1，2 × 2 共 4 格
+- 待機以外三格是加分：程式已經會用擠壓、拉長做蓄力與撲擊；有受擊、倒下的表情會生動很多。
+  之後大量做怪物時，每隻至少要待機一格，受擊、倒下看預算。
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is the monster design: a round green slime with a small two-leaf sprout on top, a lighter belly patch and a grumpy face. Redraw this SAME slime in the style of image 1 as a battle sprite sheet.
+
+4 poses in a 2 × 2 grid. All cells are the same size, the slime is the same scale in every cell, the bottom of the slime rests on the same baseline in every cell, wide empty gaps between cells, every pose stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left), three-quarter view.
+
+(1) idle: sitting round and plump, grumpy face, sprout upright;
+(2) attack: leaping forward to the left, body stretched long and leaning to the left, mouth open, sprout bent back;
+(3) hit: squashed flat and wide, eyes squeezed shut like > <, two or three small droplets flying off close to the body;
+(4) down: melted into a flat puddle, swirly eyes, sprout drooping.
+
+Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat green colors with one soft shade tone and one small simple highlight (not glossy, not jelly-shiny), a faint paper grain, simple dot eyes, muted colors.
+
+IMPORTANT: do NOT draw a white sticker border around the slime and do NOT draw a shadow under it — the dark-brown outline sits directly on the background (the white border and the shadow are added later). No scenery.
+
+Background: perfectly flat solid magenta #FF00FF everywhere, one single color, no gradient, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 1:1.
+```
+
+## 中央平原三層背景
+
+構圖、版位與第二輪相同（地平線約 60%、山丘頂 65%～75%、地面條只占最下面 22%，左右無縫），只把畫法換成參考圖那種粗描邊卡通。
+檔名改成 `bm-st-place01-far.png`、`bm-st-place01-mid.png`、`bm-st-place01-ground.png`，三張都是 21:9。
+
+### 遠景（不透明）
+
+```text
+Image 1 is a rendering-style reference only — ignore its dungeon scene and its character. Image 2 shows the scenery and colors to draw (do not copy its watercolor painting style).
+Draw a wide horizontally tiling far background layer for a side-scrolling 2D fantasy RPG. Scene: a light blue sky with two or three simple puffy clouds, and a range of distant soft blue-grey mountains along the horizon. The horizon sits at about 60% of the image height; below the mountains, fill the rest with a plain pale green field color.
+The image must tile horizontally: the left edge continues seamlessly into the right edge, nothing large is cut by the left or right edge.
+Style: the same rendering as image 1 — a hand-drawn cartoon game background with thick dark-brown outlines, flat colors with one soft shade, only a few simple detail lines, a faint paper grain, muted low-saturation colors and low contrast so characters stand out. No characters, no text. Aspect ratio 21:9.
+```
+
+### 中景（洋紅底，去背）
+
+```text
+Image 1 is a rendering-style reference only — ignore its dungeon scene and its character. Image 2 shows the scenery and colors to draw (do not copy its watercolor painting style).
+Draw a wide horizontally tiling middle layer for a side-scrolling 2D fantasy RPG. Scene: a band of gentle rolling green hills whose tops sit between 65% and 75% of the image height, with four or five small round trees standing on the hill tops, spread out; the hills fill everything below them down to the bottom edge. Everything above the hills is empty.
+The image must tile horizontally: the left edge continues seamlessly into the right edge, no tree touches the left or right edge.
+Style: the same rendering as image 1 — thick dark-brown outlines, flat colors with one soft shade, a few simple detail lines, a faint paper grain, muted low-saturation colors; each tree and the hill top edge have a thin pale cream outline outside the dark outline, like layered stickers. No characters, no text.
+Background (the empty area above the hills): perfectly flat solid magenta #FF00FF, one single color, no gradient, no shadow. Aspect ratio 21:9.
+```
+
+### 地面條（洋紅底，去背）
+
+```text
+Image 1 is a rendering-style reference only — ignore its dungeon scene and its character. Image 2 shows the colors to use (do not copy its watercolor painting style).
+Draw a wide horizontally tiling ground strip for a side-scrolling 2D fantasy RPG. The strip occupies only the bottom 22% of the image: a grassy edge on top, a sandy dirt path running along the middle of the strip where characters walk, and more grass at the bottom, with a few small pebbles and tiny grass tufts scattered along it. Everything above the strip is empty.
+The image must tile horizontally: the left edge continues seamlessly into the right edge.
+Style: the same rendering as image 1 — thick dark-brown outlines, flat colors with one soft shade, a few simple detail lines, a faint paper grain, muted low-saturation colors; the top edge of the grass and each pebble have a thin pale cream outline, like layered stickers. No characters, no text.
+Background (everything above the strip): perfectly flat solid magenta #FF00FF, one single color, no gradient, no shadow. Aspect ratio 21:9.
+```
+
+## 後製（圖回來之後由設計 session 做）
+
+1. **去背**：`keyclean.py` 去洋紅，連邊緣的粉紅混色一起清；深棕描邊跟洋紅差很遠，去得乾淨。
+2. **切格**：姿勢表照 5 × 2（史萊姆 2 × 2）等分，再各格依不透明範圍裁切；格子之間沒畫格線，靠洋紅空隙分開。
+3. **對齊**：每格取最低的不透明列當腳底，全部對到同一條基準線；左右以身體中線對齊，攻擊、閃避這類身體前後移的格子另記位移。
+4. **白貼紙邊**：alpha 膨脹後補掉小縫（手臂與身體間的小洞填平，像參考圖那樣），墊一層白（#FFFDF7），外緣加 1px 淡灰與一點落影。
+   粗細以舞台上約 3px 為準：主角與怪物在畫面上的縮放不同，各自換算回原圖像素，畫面上才會一樣粗。
+5. **腳下影子**：程式畫橢圓影子，不跟白邊一起烤進圖。
+6. **圖上還是畫了白邊或影子**：洋紅照樣去得掉。白邊 10 格一樣粗、沒碰到鄰格就直接用，跳過第 4 步；粗細不一或黏到鄰格就重產，
+   提示詞最後再加一句 `Again: no white outline and no shadow around the figures.`。
+7. **背景**：遠景不透明，中景與地面條去洋紅；左右接縫在兩端交疊淡化。物件的米白細邊是畫在圖上的，保留。
+
+## 不用產的（第三輪）
+
+- 刀光、煙霧、跳字等特效同第一輪；選用的打擊煙霧若要產，把畫風那句換成第三輪的貼紙風。
+- 前景草叢同第二輪：程式畫，或從地面條切。
