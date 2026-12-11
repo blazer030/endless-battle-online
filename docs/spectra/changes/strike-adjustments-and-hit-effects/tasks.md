@@ -36,3 +36,22 @@
 ## 7. 收尾
 
 - [x] 7.1 [after: 2.6, 3.1, 4.1, 5.4, 6.1] 確認正式內容沒有變動（`git diff` 對 `backend/content/` 沒有差異）、平衡報告基準重算後與存檔相同（有差異回報、不重存）、`./scripts/check.sh` exit code 0。
+
+## 8. 審查後的修正
+
+6.1 的範圍說明：往返測試沒有放 onHit 裡帶 `scaling` 的效果（子表名稱超過 Excel 的 31 字元，工具這次不改，記在 `.spectra/todos.json`）。
+
+- [ ] 8.1 冒險摘要的施放技能次數不算觸發事件（規格 adventure-screen「Triggered skill events are shown as results only」）。先寫失敗測試：`AdventureSimulator` 一場戰鬥裡玩家的攻擊技能發動 1 次並觸發 1 次有回復量的 onHit，摘要的 `SkillsCast` 是 1。完成：該測試通過。
+- [ ] 8.2 無視護甲用整數計算（設計「審查後的補充」）。`Ignore_armor` 加兩列 (護甲 5, 90%) → 1 與 (護甲 25, 90%) → 3，並把 15／50% 那一列換成能分辨 7 與 8 的傷害值；另加一條「先無視、再扣穿甲」的測試（穿甲不是 0，兩種順序結果不同）。完成：新列在修改前是紅的、修改後全綠。
+- [ ] 8.3 效果機率的規則搬進 Domain 並放寬（規格 skill-effects「Activation conditions are a list」）。結構性 commit：把「效果機率必須在 1～100」與對象限制從 `JsonGameContent` 搬到 `SkillPartRules`，行為不變。行為性 commit：`StatChange` 對自己也可以帶 `chance`；測試 `Stat_change_on_the_caster_can_have_its_own_chance`（載入成功，戰鬥中擲中才生效、擲不中不生效），以及把規格情境「The effect's own chance is rolled after the hits」用內容檔載入的版本補上。後台表單若擋了這個欄位一併放開。完成：測試通過，原本斷言這種寫法被拒絕的測試列改成接受並在回報中列出。
+- [ ] 8.4 補沒被釘住的行為（都是現在就該綠的測試，紅的話停下回報；每條做一次變異確認抓得到）：
+  - `Waiting_restore_still_resolves_when_the_defender_falls`：`AnyStrikeHit` 的回復，第一下打倒對手仍然回復；玩家與怪物各一條。
+  - `Triggered_effect_chance_can_miss`（`when` 的效果機率擲不中就不生效）、`On_hit_effect_rolls_its_own_chance`、`Triggered_silence_is_rolled_on_trigger`（onHit 的封鎖在觸發時擲、之後對手的技能不發動）。
+  - `Triggered_percent_damage_is_reported`（觸發的 PercentDamage 有事件、能打倒對手並結束戰鬥）、`Triggered_skill_point_drain_is_reported`。
+  - `Bonus_damage_is_not_multiplied`（DamageMultiplier 不乘追加傷害）、`Magic_judged_hit_takes_critical_adjustments`（照魔法判定的筆吃 CriticalChance 與 AlwaysCritical）。
+  - `Shorter_triggered_effect_ends_first`（onHit 1 回合＋`when` 3 回合，1 回合的先失效）。
+  - `Rejected_on_hit_effect_values`（onHit 裡 `Stun` chance 0、`DamageReduction` percent 150 載入被拒）。
+- [ ] 8.5 `Rejected_effect_timings` 前兩列只留一個拒絕原因：第 1 級放同一種效果（不帶 `when`），斷言訊息提到 `when`。讀取器對 `"when": null`、`"when": 1` 的訊息改成說明值不對，而不是「缺少 when」。完成：把讀取器改成忽略不認得的 `when` 時這兩列會紅（做一次變異確認）。
+- [ ] 8.6 小修：整次出手打中的傷害總和用 `long` 累加再夾回 `int` 範圍（測試：20 下、每下接近 int 上限時依傷害回復不為負）；`triggeredEntries` 直接用索引取、不給預設空集合；`AllStrikesHit` 的判斷只留 `landed == allHits`；拿掉出手結束時多餘的 `ApplyModifiers()`（結構性，行為不變，現有測試全綠）。
+- [ ] 8.7 [after: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6] `./scripts/check.sh` exit 0；平衡基準重算後與存檔相同；`git diff` 對 `backend/content/` 沒有差異。
+

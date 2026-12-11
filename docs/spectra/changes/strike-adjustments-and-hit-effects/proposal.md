@@ -32,6 +32,7 @@
 ### Modified Capabilities
 
 - `skill-strikes`: 每一筆出手新增 `modifiers` 與 `onHit`、每一級的效果新增 `when`；載入檢查、戰鬥結算、技能事件的 `triggered` 與效果文字跟著擴充
+- `skill-effects`: 效果自己的機率可以用在自己的能力增減（原本只有對手的）
 - `battle-turn-flow`: 攻擊技能「自己身上的效果只算在那一次出手」的規則與載入檢查，排除 `onHit` 與有 `when` 的效果
 - `adventure-screen`: 觸發的技能事件不播施展、不寫「施展了」
 - `content-draft`: 技能紀錄帶新欄位，存檔檢查與載入相同
@@ -39,7 +40,7 @@
 
 ## Impact
 
-- Affected specs: skill-strikes, battle-turn-flow, adventure-screen, content-draft, admin-console
+- Affected specs: skill-strikes, skill-effects, battle-turn-flow, adventure-screen, content-draft, admin-console
 - Affected code:
   - Modified:
     - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
