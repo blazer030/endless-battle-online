@@ -13,6 +13,7 @@
 | `Forge3DTrial.md` | 鐵舖櫃檯立體感試做（不在素材庫）：A 版用 agy 產的圖、B 版請使用者用 Nano Banana 3 產的貼圖；手寫，不由 `build-docs.py` 產生 |
 | `BattleMock.md` | 戰鬥畫面小樣（不在素材庫）：現行為第三輪 Q 版貼紙風：戰士與史萊姆姿勢表、分層背景（遠景、中景、地面條）與後製步驟；2026-12-11 起用 Codex 產（Nano Banana、Gemini 兩組留作比較）；前兩輪的水彩、剪紙風提示詞留作紀錄；手寫，不由 `build-docs.py` 產生 |
 | `BattleCodex.md` | 戰鬥素材用 Codex 產：其他職業從水彩立繪產貼紙風姿勢表的兩步流程、範本、實測結果，怪物的做法與全部職業的張數估算；手寫 |
+| `CodexPortraitTrial.md` | Codex 試產水彩立繪（盜賊男女對照、騎士新產）、職業背景（戰士、魔導師對照）與葛雷換造型兩個方向；呼叫方式與坑、跟 Gemini／grok 的差異；全部未採用；手寫 |
 
 - **grok**：`prompt` 就是送給 image_gen 的原文。
 - **Gemini（agy）**：image-generator 子代理會把我們的需求改寫成自己的提示詞；`prompt` 是它實際送出的版本，`request` 是我們送出的需求。重產時兩段都可以參考。
