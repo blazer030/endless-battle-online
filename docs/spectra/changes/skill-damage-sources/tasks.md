@@ -68,7 +68,7 @@
 
 - [x] 10.1 [after: 9.6] 修缺陷：`MultiHitEffectRecord.Hits` 在 `22d79cd` 被改成可省略，連打效果的下數必填（只有出手的 `hits` 可省略）。先寫兩條失敗測試：API 層級 `AdminSkillTests.MultiHit_without_hits_is_refused`（PUT 一個缺 `hits` 的 `MultiHit` 回 400、草稿不變），以及紀錄層級的最小重現；再改回 `required int`，`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api_admin.json`、`pnpm generate:api` 重新產生 `admin/src/api/schema.ts`。驗證：兩條測試綠，`schema.ts` 裡 `MultiHit` 的 `hits` 回到必填。
 - [x] 10.2 [after: 10.1] 修缺陷：`SkillPartRules` 的總下數加總在 `hits` 極大或極小時會丟 `OverflowException`，載入與後台都應回一般的出手問題（指名技能與等級）。先寫兩條失敗測試：`AdminSkillTests`（兩筆 `hits` 各 2147483647 回 400，不是 500）與 `JsonGameContentTests.Rejected_strikes` 新增同樣的一列（丟 `GameContentException`）；再改成逐筆檢查在前或用不會溢位的加總。
-- [ ] 10.3 [after: 10.2] 空清單與 null 元素、寫錯的鍵（規格「Strike settings are checked at load」；`content-draft` 的存檔檢查與載入相同）。一次一條、先紅後綠：`AdminSkillTests.Empty_strikes_list_is_refused`（每級 `"strikes": []` 回 400、草稿不寫入）；`"strikes": [null]` 在載入丟 `GameContentException`、後台回 400（各一條）；出手那一筆有不認得的鍵（例如把 `hits` 寫成 `hit`）在載入時拒絕、訊息指名技能與等級（`Rejected_strikes` 新增一列）。空清單的規則與訊息只留一份（載入用原始的可為 null 清單呼叫 Domain 的檢查，或共用同一個訊息來源），不要兩處各寫。
+- [x] 10.3 [after: 10.2] 空清單與 null 元素、寫錯的鍵（規格「Strike settings are checked at load」；`content-draft` 的存檔檢查與載入相同）。一次一條、先紅後綠：`AdminSkillTests.Empty_strikes_list_is_refused`（每級 `"strikes": []` 回 400、草稿不寫入）；`"strikes": [null]` 在載入丟 `GameContentException`、後台回 400（各一條）；出手那一筆有不認得的鍵（例如把 `hits` 寫成 `hit`）在載入時拒絕、訊息指名技能與等級（`Rejected_strikes` 新增一列）。空清單的規則與訊息只留一份（載入用原始的可為 null 清單呼叫 Domain 的檢查，或共用同一個訊息來源），不要兩處各寫。
 - [ ] 10.4 [after: 9.6] 補釘住規格的測試（不改產品程式；若寫出來是紅的就停下回報）：
   - `WogBattleSkillTests.After_hit_skill_is_decided_hit_by_hit` 改成先魔法、後物理的兩筆，斷言命中後技能在第二下的時間發動（現在的順序分不出「逐下判定」與「只看第一筆」）。
   - `WogBattleMonsterSkillTests`：怪物兩筆不同判定面的出手＋玩家的命中後技能，同樣反序、斷言在第二下觸發。
