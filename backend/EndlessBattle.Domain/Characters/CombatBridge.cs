@@ -39,6 +39,7 @@ public static class CombatBridge
             Stability = job.Damage.Stability,
             PhysicalMultiplier = job.Damage.PhysicalMultiplier,
             MagicMultiplier = job.Damage.MagicMultiplier,
+            NormalAttack = job.Damage.NormalAttack,
         };
     }
 }

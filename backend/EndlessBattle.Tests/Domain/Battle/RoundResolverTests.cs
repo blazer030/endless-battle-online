@@ -85,6 +85,27 @@ public class RoundResolverTests
         Assert.Equal([AttackKind.Physical, AttackKind.Magic], RoundResolver.PlayerKinds(Fighter(physical: new DamageRange(1, 1), magic: new DamageRange(1, 1))));
     }
 
+    // 規格 combat-formulas「A physical job with magic damage strikes once」：戰士有魔法傷害數字，普通攻擊仍只打物理
+    [Fact]
+    public void Normal_attack_of_a_physical_job_with_magic_damage_has_one_part()
+    {
+        var warrior = Fighter(physical: new DamageRange(158, 210), magic: new DamageRange(53, 70)) with { NormalAttack = NormalAttack.Physical };
+
+        Assert.Equal([AttackKind.Physical], RoundResolver.PlayerKinds(warrior));
+        var outcome = WogBattle.Run(warrior, Fighter(), new ScriptedRandom(0.0));
+        var first = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
+        Assert.Equal(AttackKind.Physical, Assert.Single(first.Parts).Kind);
+    }
+
+    // 規格 combat-formulas「A job whose normal attack is Both」
+    [Fact]
+    public void Normal_attack_of_Both_has_two_parts()
+    {
+        var dancer = Fighter(physical: new DamageRange(29, 42), magic: new DamageRange(69, 98)) with { NormalAttack = NormalAttack.Both };
+
+        Assert.Equal([AttackKind.Physical, AttackKind.Magic], RoundResolver.PlayerKinds(dancer));
+    }
+
     // 規格 Example「水妖」：魔法上限 25 > 物理 20 → 擲 80% 魔法；物理上限不小於魔法時一定物理、不擲骰
     [Theory]
     [InlineData(0.79, AttackKind.Magic)]

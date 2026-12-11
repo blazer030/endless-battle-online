@@ -1,3 +1,4 @@
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Randomness;
 
 namespace EndlessBattle.Domain.Battle;
@@ -16,9 +17,15 @@ public static class RoundResolver
 {
     public const double MonsterMagicChance = 80;
 
-    // 玩家的出手照職業：有物理那一份就打物理、有魔法那一份就打魔法，兩份都有就兩份都打
-    public static IReadOnlyList<AttackKind> PlayerKinds(CombatantState player) =>
-        [.. player.PhysicalDamage is null ? [] : new[] { AttackKind.Physical }, .. player.MagicDamage is null ? [] : new[] { AttackKind.Magic }];
+    // 玩家的普通攻擊照職業指定的面（規格 combat-formulas「A normal attack strikes with the sides the job names」）；
+    // 沒有指定的狀態（直接建立的）打有傷害數字的面
+    public static IReadOnlyList<AttackKind> PlayerKinds(CombatantState player) => player.NormalAttack switch
+    {
+        NormalAttack.Physical => [AttackKind.Physical],
+        NormalAttack.Magic => [AttackKind.Magic],
+        NormalAttack.Both => [AttackKind.Physical, AttackKind.Magic],
+        _ => [.. player.PhysicalDamage is null ? [] : new[] { AttackKind.Physical }, .. player.MagicDamage is null ? [] : new[] { AttackKind.Magic }],
+    };
 
     // 怪物每次出手只打一份：物理上限 ≥ 魔法上限打物理（不擲骰）；否則 80% 魔法、20% 物理
     public static AttackKind MonsterKind(CombatantState monster, IRandomSource random)

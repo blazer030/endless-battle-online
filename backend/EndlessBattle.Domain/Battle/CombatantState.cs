@@ -64,6 +64,9 @@ public sealed record CombatantState(
     // 技能的固定值加在上限後，下限＝上限×穩定度；直接建立的狀態沒有浮動
     public int Stability { get; init; } = 100;
 
+    // 普通攻擊打哪一面：角色照職業；怪物與直接建立的狀態是 null，玩家這一方打有傷害數字的面
+    public NormalAttack? NormalAttack { get; init; }
+
     // 不分種類的追加傷害照兩個加乘的比例分給兩份
     public double PhysicalMultiplier { get; init; } = 1;
 

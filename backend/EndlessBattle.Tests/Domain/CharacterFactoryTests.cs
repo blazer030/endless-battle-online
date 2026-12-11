@@ -135,6 +135,7 @@ public class CharacterFactoryTests
                 Stability = 75,
                 PhysicalMultiplier = 1,
                 MagicMultiplier = 0,
+                NormalAttack = NormalAttack.Physical,
             },
             combatant);
     }
@@ -158,6 +159,7 @@ public class CharacterFactoryTests
                 Stability = 75,
                 PhysicalMultiplier = 1,
                 MagicMultiplier = 0,
+                NormalAttack = NormalAttack.Physical,
             },
             combatant);
     }
