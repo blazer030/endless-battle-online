@@ -941,7 +941,32 @@ public class JsonGameContentTests
                 ComposedLevel(1, "[]", """[{ "kind": "MultiHit", "attackKind": "Physical", "hits": 2, "rounds": 0 }]""", costs: "[]")),
             "strike 第 1 級的攻擊技能必須有發動條件"
         },
+        {
+            SkillJson("strike", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike), CasterBuff(""))),
+            "strike 第 1 級的攻擊技能作用在自己身上的效果只能持續 0 或 1 回合"
+        },
     };
+
+    // 自己物理傷害 +50%、3 回合（JSON 陣列）；when 是附加在後面的欄位文字
+    private static string CasterBuff(string when) =>
+        $$"""[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 50, "rounds": 3{{when}} }]""";
+
+    // 規格 skill-strikes「A lasting attack skill loads」、battle-turn-flow「Triggered effects on the caster may last several rounds」：
+    // 有 when 的效果與 onHit 的效果不受「自己身上最多 1 回合」限制
+    public static TheoryData<string> LastingTriggeredSkills => new()
+    {
+        SkillJson("strike", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1,
+            One(StrikeOnHit("""[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 20, "rounds": 2 }]""")),
+            CasterBuff(", \"when\": \"AnyStrikeHit\""))),
+        SkillJson("strike", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1,
+            One(StrikeOnHit(CasterBuff(""))),
+            CasterBuff(", \"when\": \"AnyStrikeHit\""))),
+    };
+
+    [Theory]
+    [MemberData(nameof(LastingTriggeredSkills))]
+    public void Lasting_triggered_effects_load(string skill) =>
+        Assert.Equal(SkillRole.Attack, LoadSkills(skill).GetSkill("strike").Role);
 
     [Theory]
     [MemberData(nameof(InvalidRoles))]
@@ -1125,6 +1150,35 @@ public class JsonGameContentTests
     [Theory]
     [MemberData(nameof(RejectedStrikeOnHitEffects))]
     public void Rejected_strike_on_hit_effects(string entry) => AssertSkillsRejected(SecondLevelStrike(entry), "pierce 第 2 級");
+
+    // 規格 skill-strikes「Level effects can wait for the strikes」：沒寫 when 是 null
+    [Fact]
+    public void Effect_when_is_loaded()
+    {
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike), """
+            [{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3, "when": "AllStrikesHit" },
+             { "kind": "StatChange", "target": "Opponent", "stat": "MagicArmor", "percent": -10, "rounds": 3 }]
+            """))).GetSkill("pierce");
+
+        Assert.Equal([SkillEffectWhen.AllStrikesHit, null], skill.LevelAt(1).Effects.Select(effect => effect.When));
+    }
+
+    // 對手護甲 -10%、3 回合，生效時機是 when（JSON 陣列）
+    private static string WeakenOpponentWhen(string when) =>
+        $$"""[{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3, "when": "{{when}}" }]""";
+
+    // 規格 skill-strikes「Rejected timings」的例子表：訊息指名技能與第 2 級
+    public static TheoryData<string> RejectedEffectTimings => new()
+    {
+        SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike)), StrikeLevel(2, One(PierceStrike), WeakenOpponentWhen("OnCast"))),
+        SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike)), StrikeLevel(2, One(PierceStrike), WeakenOpponentWhen("AfterStrikes"))),
+        SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, strikes: null, WeakenOpponent), StrikeLevel(2, strikes: null, WeakenOpponentWhen("AllStrikesHit"))),
+        SkillJson("pierce", "Active", "BeforeAttack", "Support", 2, AttackLevel(1, WeakenOpponent), AttackLevel(2, WeakenOpponentWhen("AnyStrikeHit"))),
+    };
+
+    [Theory]
+    [MemberData(nameof(RejectedEffectTimings))]
+    public void Rejected_effect_timings(string skill) => AssertSkillsRejected(skill, "pierce 第 2 級");
 
     // 規格 skill-strikes「A level with only strikes loads and strikes」：有出手的一級可以沒有其他效果
     [Fact]

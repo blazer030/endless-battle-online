@@ -8,7 +8,7 @@ public sealed class SkillStrikeCheck : IContentRecordCheck<SkillRecord>
     public Task<ContentFieldError?> FindErrorAsync(SkillRecord record, CancellationToken cancellationToken)
     {
         var levels = record.Levels
-            .Select(level => (level.Level, Strikes: ToStrikes(level.Strikes), HasMultiHit: level.Effects.Any(effect => effect is MultiHitEffectRecord)))
+            .Select(level => (level.Level, Strikes: ToStrikes(level.Strikes), HasMultiHit: level.Effects.Any(effect => effect is MultiHitEffectRecord), HasWaitingEffect: false))
             .ToList();
         if (SkillPartRules.FindStrikeProblem(record.Role ?? SkillRole.Support, levels) is not { } problem)
         {
