@@ -267,6 +267,61 @@ public class WogBattleSkillTests
         Assert.Equal(1150, outcome.Player.HealthPoints);
     }
 
+    // 規格 skill-strikes「A heal on hit is reported」：缺 1000 HP、那一下 300 → 回復 150，記一筆觸發的技能事件：
+    // 緊接在那一下的攻擊事件之後、時間相同、沒有消耗
+    [Fact]
+    public void Heal_on_hit_is_reported_as_a_triggered_event()
+    {
+        var strike = HitsWithOnHit(1, new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 50, Rounds: 0)) with { Percent = 300 };
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(hp: 1000, hpMax: 2000), Monster(hp: 100_000), [StrikeSkill(strike)], random);
+
+        var events = outcome.Events.ToList();
+        var attack = events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
+        var triggered = Assert.IsType<SkillEvent>(events[events.IndexOf(attack) + 1]);
+        Assert.Equal((attack.AtSeconds, "strike", 150, true), (triggered.AtSeconds, triggered.SkillId, triggered.Heal, triggered.Triggered));
+        Assert.Equal((0, 0, 0), (triggered.HealthPointsCost, triggered.ManaPointsCost, triggered.MoneyCost));
+    }
+
+    // 規格 skill-strikes「Nothing to restore」：滿 HP 時命中後回復沒有量 → 這一回合只有發動那一筆技能事件
+    [Fact]
+    public void Trigger_with_nothing_to_restore_records_no_event()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikeSkill(HitsWithOnHit(1, RestorePercentOfMaximum(1)))], random);
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<SkillEvent>();
+        Assert.False(Assert.Single(firstRound).Triggered);
+    }
+
+    // 規格 skill-strikes「Activation events are not triggered」
+    [Fact]
+    public void Activation_events_are_not_triggered()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(hp: 900), Monster(hp: 100_000), [StrikeSkill(HitsWithOnHit(1, RestorePercentOfMaximum(1)))], random);
+
+        var casts = outcome.Events.OfType<SkillEvent>().Take(2).ToList();
+        Assert.Equal([false, true], casts.Select(cast => cast.Triggered));
+    }
+
+    // 等出手打完的效果結算時記在打出的最後一下：2 下第二下落空、任一下命中後回復最大 HP 1%（缺 100 HP）→ 回復 10，時間是第二下
+    [Fact]
+    public void Waiting_heal_is_reported_at_the_last_hit()
+    {
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0, 0.99]);
+
+        var outcome = WogBattle.Run(Player(hp: 900), Monster(hp: 100_000),
+            [StrikeSkill(HitsWithOnHit(2), RestorePercentOfMaximum(1) with { When = SkillEffectWhen.AnyStrikeHit })], random);
+
+        var hits = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Player).Take(2).ToList();
+        var triggered = outcome.Events.OfType<SkillEvent>().Single(cast => cast.Triggered);
+        Assert.Equal((hits[1].AtSeconds, 10), (triggered.AtSeconds, triggered.Heal));
+    }
+
     // 規格 skill-strikes：觸發在攻擊事件之後、命中後技能之前。缺 10 HP、命中後回復 5、嗜血 lv5 回復傷害 100 的 10% →
     // 先觸發時嗜血只補得到 5（反過來嗜血會補 10）
     [Fact]

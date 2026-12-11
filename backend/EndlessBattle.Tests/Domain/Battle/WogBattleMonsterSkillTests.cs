@@ -377,6 +377,19 @@ public class WogBattleMonsterSkillTests
         Assert.Equal([100, 200], hits.Select(hit => hit.Damage));
     }
 
+    // 怪物命中後回復傷害的 50%：那一下 100 → 回復 50，記一筆怪物的觸發事件，時間同那一下。擲骰：先攻怪物 → 發動 → 命中、暴擊、傷害
+    [Fact]
+    public void Monster_triggered_heal_is_reported()
+    {
+        var drain = new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0);
+        var strike = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null) { OnHit = [drain] });
+
+        var outcome = RunWithMonsterSkill(strike, [LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll], monster: Monster(hp: 500));
+
+        var triggered = outcome.Events.OfType<SkillEvent>().Single(cast => cast.Triggered);
+        Assert.Equal((CombatSide.Monster, 50, FirstAttackBy(outcome, CombatSide.Monster).AtSeconds), (triggered.Caster, triggered.Heal, triggered.AtSeconds));
+    }
+
     // 規格 skill-strikes「A guarded hit does not trigger」：2 下，第一下被寵物代擋 → 不觸發命中後效果（第二下仍是 100），
     // 全部命中後的減傷也不成立（玩家接著的攻擊仍是 100）。
     // 擲骰（備用 0.5）：先攻怪物 → 發動 → 第一下命中、暴擊、傷害、代擋成立 → 第二下命中、暴擊、傷害、代擋不成立 → 玩家命中、暴擊、傷害

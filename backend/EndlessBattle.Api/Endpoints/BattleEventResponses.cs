@@ -65,7 +65,8 @@ public abstract record BattleEventResponse(double AtSeconds)
             skill.OpponentManaPointsLoss,
             skill.ManaPointsGain,
             skill.Lasting,
-            skill.TrueDamage),
+            skill.TrueDamage,
+            skill.Triggered),
         PotionEvent potion => new PotionEventResponse(potion.AtSeconds, potion.ItemId, potion.Name, potion.HealthPoints, potion.ManaPoints, potion.Remaining),
         DefeatEvent defeat => new DefeatEventResponse(defeat.AtSeconds, defeat.Loser),
         TimeoutEvent timeout => new TimeoutEventResponse(timeout.AtSeconds, timeout.Rounds, timeout.DamageDealt),
@@ -146,7 +147,8 @@ public sealed record AttackEventResponse(
 public sealed record StrikePartResponse(AttackKind Kind, DamageType DamageType, bool Hit, bool Critical, bool Resisted, int Damage);
 
 // Heal、ManaPointsGain 是實際回復量；Damage 是對對手造成的傷害，OpponentHealthPointsAfter 沒有傷害時為 null；Lasting 表示持續傷害的結算；
-// TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷
+// TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷；
+// Triggered 表示這筆是出手命中後或出手打完後觸發的效果結算，不是技能的發動
 public sealed record SkillEventResponse(
     double AtSeconds,
     CombatSide Caster,
@@ -163,7 +165,8 @@ public sealed record SkillEventResponse(
     int OpponentManaPointsLoss,
     int ManaPointsGain,
     bool Lasting,
-    bool TrueDamage) : BattleEventResponse(AtSeconds);
+    bool TrueDamage,
+    bool Triggered) : BattleEventResponse(AtSeconds);
 
 // HealthPoints／ManaPoints 是實際回復量；Remaining 是喝完後的剩餘數量
 public sealed record PotionEventResponse(double AtSeconds, string ItemId, string Name, int HealthPoints, int ManaPoints, int Remaining) : BattleEventResponse(AtSeconds);

@@ -2557,6 +2557,7 @@
           "manaPointsGain",
           "lasting",
           "trueDamage",
+          "triggered",
           "atSeconds"
         ],
         "properties": {
@@ -2622,6 +2623,9 @@
             "type": "boolean"
           },
           "trueDamage": {
+            "type": "boolean"
+          },
+          "triggered": {
             "type": "boolean"
           },
           "atSeconds": {

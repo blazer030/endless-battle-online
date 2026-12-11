@@ -70,6 +70,17 @@ public sealed class BattleEventResponsesTests
         Assert.True(json.GetProperty("trueDamage").GetBoolean());
     }
 
+    // 規格 skill-strikes：遊戲 API 的技能事件帶 triggered，觸發的事件是 true、其他是 false
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SkillEvent_CarriesTriggered(bool triggered)
+    {
+        var json = Serialize(new SkillEvent(0, CombatSide.Player, "strike", "強擊", Level: 1, ManaPointsAfter: 10, Heal: 150, Triggered: triggered));
+
+        Assert.Equal(triggered, json.GetProperty("triggered").GetBoolean());
+    }
+
     [Fact]
     public void SkillEvent_SerializesWithSkillDiscriminator()
     {

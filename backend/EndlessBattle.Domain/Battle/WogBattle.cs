@@ -184,9 +184,11 @@ public static class WogBattle
             var hits = strikeHits.Count > 0 ? strikeHits.Count : kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
             var (landed, thrown, landedDamage) = (0, 0, 0);
+            var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
+                lastHitSeconds = hitSeconds;
                 var result = strikeHits.Count > 0
                     ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strikeHits[hit].Strike, random, playerModifiers, monsterModifiers)
                     : RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
@@ -210,7 +212,7 @@ public static class WogBattle
                     && playerCaster.StrikeLanded(strikeHits[hit].Entry, damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
                         ResistanceOf(CombatSide.Monster)) is { } triggered)
                 {
-                    ApplyPlayer(triggered);
+                    RecordPlayerTriggered(triggered, hitSeconds);
                     ApplyModifiers();
                 }
 
@@ -230,7 +232,7 @@ public static class WogBattle
                 && playerCaster.StrikesDone(landed, thrown, landedDamage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
                     ResistanceOf(CombatSide.Monster)) is { } waited)
             {
-                ApplyPlayer(waited);
+                RecordPlayerTriggered(waited, lastHitSeconds);
                 ApplyModifiers();
             }
 
@@ -260,9 +262,11 @@ public static class WogBattle
             var hits = normalKind is { } kind ? monsterModifiers.HitsOf(kind) : strikeHits.Count;
             var attackSeconds = Act();
             var (landed, thrown, landedDamage) = (0, 0, 0);
+            var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
+                lastHitSeconds = hitSeconds;
                 var monsterKind = normalKind ?? strikeHits[hit].Strike.JudgedSide;
                 var result = normalKind is null
                     ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit].Strike, random, monsterModifiers, playerModifiers)
@@ -291,7 +295,7 @@ public static class WogBattle
                     if (monsterCaster.StrikeLanded(strikeHits[hit].Entry, damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
                             ResistanceOf(CombatSide.Player)) is { } triggered)
                     {
-                        ApplyMonster(triggered);
+                        RecordMonsterTriggered(triggered, hitSeconds);
                         ApplyModifiers();
                     }
                 }
@@ -312,7 +316,7 @@ public static class WogBattle
                 && monsterCaster.StrikesDone(landed, thrown, landedDamage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
                     ResistanceOf(CombatSide.Player)) is { } waited)
             {
-                ApplyMonster(waited);
+                RecordMonsterTriggered(waited, lastHitSeconds);
                 ApplyModifiers();
             }
 
@@ -362,6 +366,16 @@ public static class WogBattle
             }
         }
 
+        // 命中後效果與等出手打完的效果：有量才記一筆觸發的技能事件，帶觸發那一下的時間、不佔時間
+        void RecordPlayerTriggered(SkillCast cast, double atSeconds)
+        {
+            ApplyPlayer(cast);
+            if (HasAmount(cast))
+            {
+                events.Add(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds) with { Triggered = true });
+            }
+        }
+
         // 玩家技能結算後的 HP、SP 與對對手的影響
         void ApplyPlayer(SkillCast cast)
         {
@@ -379,6 +393,15 @@ public static class WogBattle
             {
                 ApplyMonster(cast);
                 events.Add(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds ?? Act()));
+            }
+        }
+
+        void RecordMonsterTriggered(SkillCast cast, double atSeconds)
+        {
+            ApplyMonster(cast);
+            if (HasAmount(cast))
+            {
+                events.Add(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds) with { Triggered = true });
             }
         }
 
@@ -446,6 +469,10 @@ public static class WogBattle
         new(atSeconds, side, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level,
             cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponentHealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
             cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0);
+
+    // 觸發的效果有沒有要記的量：回復 HP、SP，對對手造成傷害或減少 SP
+    private static bool HasAmount(SkillCast cast) =>
+        cast.Heal > 0 || cast.ManaPointsGain > 0 || cast.OpponentDamage > 0 || cast.OpponentManaPointsLoss > 0;
 
     // 出手清單展開成逐下的清單：每一筆照它的下數重複，順序照清單；Entry 是那一下屬於第幾筆（從 0 起）
     private static IReadOnlyList<(SkillStrike Strike, int Entry)> HitsOf(IReadOnlyList<SkillStrike> strikes) =>

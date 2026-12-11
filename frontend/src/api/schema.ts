@@ -2491,6 +2491,7 @@ export interface components {
             manaPointsGain: number;
             lasting: boolean;
             trueDamage: boolean;
+            triggered: boolean;
             /** Format: double */
             atSeconds: number;
         };
