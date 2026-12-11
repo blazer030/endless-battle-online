@@ -69,7 +69,7 @@ public static class CharacterEndpoints
             throw RequestErrors.Invalid("創角資料不完整");
         }
 
-        return new CreateCharacterCommand(request.Name, sex, Element: 0, birth, request.JobId);
+        return new CreateCharacterCommand(request.Name, sex, birth, request.JobId);
     }
 
     // Stats 是補正後的值（裸點＋有效裝備，再套職業補正與已達到的等級獎勵），BaseStats 是裸點；equipment 只含有效的裝備

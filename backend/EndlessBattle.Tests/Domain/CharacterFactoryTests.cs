@@ -20,8 +20,8 @@ public class CharacterFactoryTests
     private static readonly JobDefinition Warrior = new("warrior", "戰士", 1, null, [], BaseStat.Strength, Growth, new JobStartingValues(350, 60), TestJobs.WarriorDamage);
     private static readonly JobDefinition Berserker = new("berserker", "狂戰士", 2, "warrior", [new StatRequirement(BaseStat.Strength, 60)], BaseStat.Strength, Growth, null, TestJobs.WarriorDamage);
 
-    private static CreateCharacterCommand Command(int sex = 2, int element = 3, int birth = 4) =>
-        new("墨客", sex, element, birth, "warrior");
+    private static CreateCharacterCommand Command(int sex = 2, int birth = 4) =>
+        new("墨客", sex, birth, "warrior");
 
     private static Character Create(CreateCharacterCommand command, JobDefinition? job = null) =>
         CharacterFactory.Create(AccountId, command, job ?? Warrior, StartingPlaceId, StartingSubPlace, Now);
@@ -38,7 +38,6 @@ public class CharacterFactoryTests
         Assert.Equal(0, character.Experience);
         Assert.Equal("warrior", character.JobId);
         Assert.Equal(2, character.Sex);
-        Assert.Equal(3, character.Element);
         Assert.Equal(4, character.Birth);
         Assert.Equal(AccountId, character.AccountId);
         Assert.Equal("墨客", character.Name);
@@ -92,23 +91,23 @@ public class CharacterFactoryTests
     }
 
     [Theory]
-    [InlineData(3, 1, 1, "SEX_INVALID")]
-    [InlineData(0, 1, 1, "SEX_INVALID")]
-    [InlineData(1, 1, 0, "BIRTH_INVALID")]
-    [InlineData(1, 1, 5, "BIRTH_INVALID")]
-    public void Create_RejectsInvalidEnums(int sex, int element, int birth, string reason)
+    [InlineData(3, 1, "SEX_INVALID")]
+    [InlineData(0, 1, "SEX_INVALID")]
+    [InlineData(1, 0, "BIRTH_INVALID")]
+    [InlineData(1, 5, "BIRTH_INVALID")]
+    public void Create_RejectsInvalidEnums(int sex, int birth, string reason)
     {
-        Assert.Equal(reason, Assert.Throws<CharacterCreationException>(() => Create(Command(sex: sex, element: element, birth: birth))).Reason);
+        Assert.Equal(reason, Assert.Throws<CharacterCreationException>(() => Create(Command(sex: sex, birth: birth))).Reason);
     }
 
     [Theory]
-    [InlineData(2, 6, 4)]
-    [InlineData(1, 1, 1)]
-    public void Create_AcceptsEnumBounds(int sex, int element, int birth)
+    [InlineData(2, 4)]
+    [InlineData(1, 1)]
+    public void Create_AcceptsEnumBounds(int sex, int birth)
     {
-        var character = Create(Command(sex: sex, element: element, birth: birth));
+        var character = Create(Command(sex: sex, birth: birth));
 
-        Assert.Equal((sex, element, birth), (character.Sex, character.Element, character.Birth));
+        Assert.Equal((sex, birth), (character.Sex, character.Birth));
     }
 
     [Fact]

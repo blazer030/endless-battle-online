@@ -14,7 +14,6 @@ public sealed record Character(
     long NextLevelExperience,
     long Money,
     int Sex,
-    int Element,
     int Birth,
     string JobId,
     BaseStats Base,

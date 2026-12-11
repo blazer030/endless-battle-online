@@ -343,7 +343,7 @@ public class BalanceReportServiceTests
         var bonus = EquipmentBonus.Zero;
         var created = CharacterFactory.Create(
             accountId: 1,
-            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, job.Id),
+            new CreateCharacterCommand("基準", Sex: 1, Birth: 1, job.Id),
             job,
             content.StartingPlaceId,
             content.StartingSubPlace,

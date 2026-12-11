@@ -40,7 +40,6 @@ public static class CharacterFactory
             NextLevelExperience: StartingNextLevelExperience,
             Money: StartingMoney,
             Sex: command.Sex,
-            Element: command.Element,
             Birth: command.Birth,
             JobId: job.Id,
             Base: StartingBase(job.MainStat),

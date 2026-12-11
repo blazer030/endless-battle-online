@@ -65,7 +65,6 @@ public sealed class JobAbilitiesService
         NextLevelExperience: 0,
         Money: 0,
         Sex: 1,
-        Element: 1,
         Birth: 1,
         JobId: job.Id,
         Base: stats,

@@ -182,11 +182,11 @@ public class DerivedStatsTests
         Assert.Equal(25, combatant.Evasion);
     }
 
-    // 規格 combat-formulas「Players and equipment have no element」：不論角色原本選了什麼，進戰鬥都是無屬性
+    // 規格 combat-formulas「Players and equipment have no element」：角色沒有屬性，進戰鬥是無屬性
     [Fact]
     public void Player_enters_battle_without_an_element()
     {
-        var combatant = CombatBridge.ToCombatant(Sample with { Element = 3 }, TestJobs.Warrior, [], EquipmentBonus.Zero);
+        var combatant = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, [], EquipmentBonus.Zero);
 
         Assert.Equal(0, combatant.Element);
     }

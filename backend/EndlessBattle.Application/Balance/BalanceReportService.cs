@@ -258,7 +258,7 @@ public sealed class BalanceReportService
             : content.AllJobs.First(candidate => candidate.Tier == CharacterFactory.StartingJobTier);
         var character = CharacterFactory.Create(
             accountId: 1,
-            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, creatable.Id),
+            new CreateCharacterCommand("基準", Sex: 1, Birth: 1, creatable.Id),
             creatable,
             content.StartingPlaceId,
             content.StartingSubPlace,

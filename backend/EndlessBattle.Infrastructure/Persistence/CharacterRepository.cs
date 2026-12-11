@@ -75,7 +75,6 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.NextExp = character.NextLevelExperience;
         row.Money = character.Money;
         row.Sex = (sbyte)character.Sex;
-        row.Element = (sbyte)character.Element;
         row.Birth = (sbyte)character.Birth;
         row.JobId = character.JobId;
         row.BaseStr = character.Base.Strength;
@@ -122,7 +121,6 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         NextLevelExperience: row.NextExp,
         Money: row.Money,
         Sex: row.Sex,
-        Element: row.Element,
         Birth: row.Birth,
         JobId: row.JobId,
         Base: new BaseStats(row.BaseStr, row.BaseSmart, row.BaseAgi, row.BaseSpirit),

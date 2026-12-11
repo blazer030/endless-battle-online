@@ -16,7 +16,6 @@ public static class TestCharacters
         NextLevelExperience: 1000,
         Money: 2000,
         Sex: 1,
-        Element: 1,
         Birth: 1,
         JobId: "warrior",
         Base: new BaseStats(Strength: 12, Intelligence: 12, Agility: 12, Spirit: 10),

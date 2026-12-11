@@ -21,7 +21,7 @@ public class BalanceTests
     {
         var character = CharacterFactory.Create(
             1,
-            new CreateCharacterCommand("基準", Sex: 1, Element: 1, Birth: 1, job.Id),
+            new CreateCharacterCommand("基準", Sex: 1, Birth: 1, job.Id),
             job,
             Content.StartingPlaceId,
             Content.StartingSubPlace,
