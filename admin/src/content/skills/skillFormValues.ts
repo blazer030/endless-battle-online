@@ -1,6 +1,11 @@
 import { effectFromRow, effectToRow, type EffectRow } from "./skillEffectRows"
 import {
+  isStatSource,
   SkillVo,
+  type SkillStrikeVo,
+  type StrikeDamageType,
+  type StrikeJudgedSide,
+  type StrikeSource,
   type SkillBasis,
   type SkillConditionVo,
   type SkillCostVo,
@@ -26,12 +31,23 @@ export type CostRow = {
   percent?: number
 }
 
+// 出手設定在表單裡一直有值，enabled 決定存不存；判定面只在來源是能力時存
+export type StrikeRow = {
+  enabled: boolean
+  source: StrikeSource
+  percent: number
+  hits: number
+  damageType: StrikeDamageType
+  judgedAs: StrikeJudgedSide
+}
+
 export type LevelRow = {
   learningCost: number
   cooldown: number
   conditions: ConditionRow[]
   costs: CostRow[]
   effects: EffectRow[]
+  strike: StrikeRow
 }
 
 export type SkillFormValues = {
@@ -49,12 +65,22 @@ export type SkillFormValues = {
   levels: LevelRow[]
 }
 
+export const blankStrikeRow: StrikeRow = {
+  enabled: false,
+  source: "PhysicalDamage",
+  percent: 100,
+  hits: 1,
+  damageType: "Physical",
+  judgedAs: "Physical",
+}
+
 const blankLevel: LevelRow = {
   learningCost: 0,
   cooldown: 0,
   conditions: [],
   costs: [],
   effects: [],
+  strike: blankStrikeRow,
 }
 
 export const blankSkillValues: SkillFormValues = {
@@ -127,21 +153,40 @@ function costFromRow(row: CostRow): SkillCostVo {
   return { kind: row.kind, amount: row.amount ?? 0 }
 }
 
+const strikeToRow = (strike: SkillStrikeVo | undefined): StrikeRow =>
+  strike === undefined
+    ? { ...blankStrikeRow }
+    : { ...strike, enabled: true, judgedAs: strike.judgedAs ?? blankStrikeRow.judgedAs }
+
+const strikeFromRow = ({
+  source,
+  percent,
+  hits,
+  damageType,
+  judgedAs,
+}: StrikeRow): SkillStrikeVo =>
+  isStatSource(source)
+    ? { source, percent, hits, damageType, judgedAs }
+    : { source, percent, hits, damageType }
+
 const levelToRow = (level: SkillLevelVo): LevelRow => ({
   learningCost: level.learningCost,
   cooldown: level.cooldown,
   conditions: level.conditions.map(conditionToRow),
   costs: level.costs.map(costToRow),
   effects: level.effects.map(effectToRow),
+  strike: strikeToRow(level.strike),
 })
 
-const levelFromRow = (row: LevelRow, index: number): SkillLevelVo => ({
+// 輔助技能或關掉出手時，該級沒有 strike
+const levelFromRow = (row: LevelRow, index: number, attack: boolean): SkillLevelVo => ({
   level: index + 1,
   learningCost: row.learningCost,
   cooldown: row.cooldown,
   conditions: row.conditions.map(conditionFromRow),
   costs: row.costs.map(costFromRow),
   effects: row.effects.map(effectFromRow),
+  ...(attack && row.strike.enabled ? { strike: strikeFromRow(row.strike) } : {}),
 })
 
 export const skillToValues = (skill: SkillVo): SkillFormValues => ({
@@ -181,5 +226,7 @@ export const skillFromValues = (values: SkillFormValues): SkillVo =>
         ? null
         : { skillId: values.prerequisiteSkillId, level: values.prerequisiteLevel ?? 1 },
     jobIds: values.jobIds,
-    levels: resizeLevels(values.levels, values.maxLevel).map(levelFromRow),
+    levels: resizeLevels(values.levels, values.maxLevel).map((row, index) =>
+      levelFromRow(row, index, values.role === "Attack"),
+    ),
   })

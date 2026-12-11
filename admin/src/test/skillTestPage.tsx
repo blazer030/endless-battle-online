@@ -9,12 +9,13 @@ import type { SkillDto } from "../content/skills/SkillConverter"
 
 const savedStatus = { exists: true, valid: true, error: null }
 
-export function renderSkillPage(list: unknown): FetchCall[] {
+export function renderSkillPage(list: unknown, routes: Record<string, unknown> = {}): FetchCall[] {
   const calls = mockFetch({
     "GET /admin/content/skills": list,
     "GET /admin/content/jobs": jobs,
     "GET /admin/draft": { exists: false, valid: true, error: null },
     "PUT /admin/content/skills/skill-1": savedStatus,
+    ...routes,
   })
   render(
     <MemoryRouter initialEntries={["/skills"]}>

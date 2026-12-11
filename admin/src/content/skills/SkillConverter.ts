@@ -18,12 +18,16 @@ import {
   skillStatChoices,
   skillTargets,
   skillTimings,
+  strikeDamageTypes,
+  strikeJudgedSides,
+  strikeSources,
   SkillVo,
   type SkillConditionVo,
   type SkillCostVo,
   type SkillEffectVo,
   type SkillLevelVo,
   type SkillScalingVo,
+  type SkillStrikeVo,
 } from "./SkillVo"
 
 export type SkillDto = components["schemas"]["SkillRecord"]
@@ -146,6 +150,19 @@ function parseEffect(item: unknown, path: string): SkillEffectVo {
   }
 }
 
+function parseStrike(item: unknown, path: string): SkillStrikeVo {
+  const strike = parseObject(item, path)
+  return {
+    source: parseOneOf(strike.source, `${path}.source`, strikeSources),
+    percent: parseNumber(strike.percent, `${path}.percent`),
+    hits: parseNumber(strike.hits, `${path}.hits`),
+    damageType: parseOneOf(strike.damageType, `${path}.damageType`, strikeDamageTypes),
+    ...(strike.judgedAs === undefined || strike.judgedAs === null
+      ? {}
+      : { judgedAs: parseOneOf(strike.judgedAs, `${path}.judgedAs`, strikeJudgedSides) }),
+  }
+}
+
 function parseLevel(item: unknown, path: string): SkillLevelVo {
   const level = parseObject(item, path)
   return {
@@ -155,6 +172,9 @@ function parseLevel(item: unknown, path: string): SkillLevelVo {
     conditions: parseArray(level.conditions, `${path}.conditions`, parseCondition),
     costs: parseArray(level.costs, `${path}.costs`, parseCost),
     effects: parseArray(level.effects, `${path}.effects`, parseEffect),
+    ...(level.strike === undefined || level.strike === null
+      ? {}
+      : { strike: parseStrike(level.strike, `${path}.strike`) }),
   }
 }
 

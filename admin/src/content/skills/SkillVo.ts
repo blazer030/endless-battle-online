@@ -51,6 +51,35 @@ export type SkillTarget = (typeof skillTargets)[number]
 export const skillAttackKinds = ["Physical", "Magic", "Any"] as const
 export type SkillAttackKind = (typeof skillAttackKinds)[number]
 
+// 出手設定（攻擊技能才有）：來源是傷害（打那一面）或能力（要寫判定面）
+export const strikeSources = [
+  "PhysicalDamage",
+  "MagicDamage",
+  "Strength",
+  "Intelligence",
+  "Agility",
+  "Spirit",
+] as const
+export type StrikeSource = (typeof strikeSources)[number]
+
+export const strikeDamageTypes = ["Physical", "Magic", "True"] as const
+export type StrikeDamageType = (typeof strikeDamageTypes)[number]
+
+export const strikeJudgedSides = ["Physical", "Magic"] as const
+export type StrikeJudgedSide = (typeof strikeJudgedSides)[number]
+
+export const isStatSource = (source: StrikeSource) =>
+  source !== "PhysicalDamage" && source !== "MagicDamage"
+
+export type SkillStrikeVo = {
+  readonly source: StrikeSource
+  readonly percent: number
+  readonly hits: number
+  readonly damageType: StrikeDamageType
+  // 只有來源是能力時才有
+  readonly judgedAs?: StrikeJudgedSide
+}
+
 export const skillResources = ["HitPoints", "SkillPoints"] as const
 export type SkillResource = (typeof skillResources)[number]
 
@@ -140,6 +169,8 @@ export type SkillLevelVo = {
   readonly conditions: readonly SkillConditionVo[]
   readonly costs: readonly SkillCostVo[]
   readonly effects: readonly SkillEffectVo[]
+  // 沒有出手設定時沒有這個鍵
+  readonly strike?: SkillStrikeVo
 }
 
 type SkillVoParams = {
