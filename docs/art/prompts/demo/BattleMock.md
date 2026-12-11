@@ -203,7 +203,22 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
   產出若是畫出來的棋盤格或白底，退回舊寫法，把背景句換成
   `Background: perfectly flat solid magenta #FF00FF everywhere, one single color, no gradient, no floor, no shadow, no grid lines, no frame borders, no text, no numbers.`
 
+## 能用程式做的動作不另外畫格（2026-12-11 定）
+
+每個職業、每隻怪要產的格數只放「程式做不出來的姿勢」，其他靠位移、旋轉、縮放、白閃與特效：
+
+- **行走**：一格。前傾後傾（約 ±3.5°，以腳底為軸）、每步上下起伏 4px、落地微壓扁，減速時幅度跟著收。原本的 A、B 兩格交替不用。
+- **衝刺**：沿用舉劍格往前滑。**跳起、後退、擊退、震動、白閃、淡出**：程式做。
+- **技能的「招式感」**：集氣格＋光環與技能名；物理技能、輔助技能都用同一格。
+- **法術本體**（光球、隕星、命中的爆開、被抵抗的光點）：程式畫，不產圖。
+- 要畫格的只有姿勢明顯不同、程式做不出來的：待機、行走、舉劍、揮擊、集氣、施法、受擊、閃避、倒下、勝利，共 10 格。
+- 拿法杖的職業同樣 10 格：舉劍、揮擊換成舉杖、揮杖（近身敲擊），施法格是法杖往前指、杖頭朝怪物；其他格照戰士。
+- 怪物照史萊姆 4 格：待機、撲擊、受擊、倒下。
+
 ## 戰士姿勢表（必要）
+
+> 2026-12-11 第二批：行走改成一格，原本的行走 B 換成施法格，仍是 5 × 2 共 10 格。
+> 已產的兩組（使用者版、Gemini 版）沒有施法格，先用下方「施法格（補產單張）」補了一格，行走 A 留在一覽標「不用」。
 
 > 2026-12-11 朝向修正：兩組產出的行走 A、B 與勝利格都朝左（照抄參考圖的朝向），小樣先在後製水平翻轉；
 > 待機、受擊、閃避的臉偏左或正面，但劍朝向怪物，翻轉反而不自然，照原樣用。提示詞已補「參考圖朝左、要鏡像」那句與閃避的朝向。
@@ -211,18 +226,19 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
 - 檔名：`bm-st-warrior-poses.png`
 - 比例：21:9，5 欄 × 2 列共 10 格
 - 比第二輪多兩格：閃避（怪物 MISS 時用）、勝利（打倒怪物後用）——現在的小樣這兩個動作都有在播
+- 第 3 格是施法（攻擊法術用；輔助技能用第 6 格集氣），行走只有第 2 格
 
 ```text
 Use the attached image as the reference for BOTH the character and the art style: it is our warrior drawn as a chibi sticker. Draw a battle sprite sheet of this SAME warrior with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and sword.
 
-10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the sword tip and the scarf ends — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view. The reference image faces slightly to the LEFT — mirror it: in every cell the face, chest and toes point toward the right edge of the image; in the walking cells he walks toward the right edge with the scarf trailing to the left behind him; in the victory cell he also faces right.
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the sword tip and the scarf ends — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view. The reference image faces slightly to the LEFT — mirror it: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell he walks toward the right edge with the scarf trailing to the left behind him; in the victory cell he also faces right.
 
 FACE RULE, for every cell: the eyes are always exactly the reference's simple solid black oval dots — no eye whites, no irises, no pupils, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The hair keeps the reference's soft messy shape in every cell (never spiky), and the round face and head size stay the same in every cell.
 
 Row 1:
 (1) idle battle stance: sword held in both hands in front, pointing forward and up, knees slightly bent; relaxed eyebrows and a small smile;
-(2) walking: left foot forward, right foot back, sword resting on the right shoulder like in the reference, scarf swaying behind; small smile;
-(3) walking, the opposite step: right foot forward, left foot back, sword on the shoulder; small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, sword resting on the shoulder like in the reference, scarf swaying behind to the left; small smile;
+(3) casting a spell: the free arm stretched straight forward toward the right with the open palm facing the enemy, as if releasing magic from the hand; the other hand holds the sword low and slightly behind; feet planted wide, front knee slightly bent, scarf fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
 (4) wind-up: sword raised high above the head with both hands, body leaning back; eyebrows slanted down, mouth a short firm line;
 (5) strike: lunging forward, sword swung down and forward in a wide follow-through, front knee bent, scarf flying behind; eyebrows slanted down, mouth open in a short yell.
 
@@ -242,6 +258,27 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 
 服裝細節跑掉時：補附 `ref-warrior.png` 當第 2 張，並在第一句後加
 `Image 2 is the same warrior's full design — use it only for outfit details, not for the art style or the eyes.`
+
+## 施法格（補產單張，給已產好的姿勢表）
+
+- 檔名：`bm-st-warrior-cast-<組>.png`（`nb/` 下）；1:1、透明底
+- 附圖：那一組的整張戰士姿勢表（`nb/refs/sheet-nb.png` 或 `sheet-gemini.png`），讓畫風、比例跟同組一致
+- 2026-12-11 兩組都用 Gemini 產（`work/battlemock/gemini/gen.sh … cast.txt sheet-<組>.png`），一次就成：朝右、點眼、真透明；後製縮到跟待機格同高的 97%
+
+```text
+The attached image is our warrior's battle sprite sheet (a chibi sticker-style illustration). Draw ONE more pose of this SAME warrior, matching the sheet exactly: same chibi proportions (about 2.5 heads tall), same face, hair, outfit, colors, sword, line weight and rendering.
+
+The pose: casting a spell. He faces RIGHT (the enemy is on the right), three-quarter side view, the face, chest and toes pointing toward the right edge of the image. His left arm is stretched straight forward toward the right with the open palm facing the enemy, as if releasing magic from the hand; the right hand holds the sword low and slightly behind him; feet planted wide, front knee slightly bent, the scarf fluttering back to the left.
+
+FACE RULE: the eyes are exactly the sheet's simple solid black oval dots — no eye whites, no irises, no pupils. Show the expression only with eyebrows slanted down in focus and the mouth open in a short shout.
+
+Do NOT draw any magic effect, glow, light, sparkles or magic circle — only the character. Do NOT draw a white sticker border and do NOT draw a shadow under the feet. Full body, head to boots fully visible, centered with a clear margin.
+
+Background: fully transparent (PNG with a real alpha channel) — no color fill, no white, no checkerboard, no floor, no text. Aspect ratio 1:1.
+```
+
+拿法杖的職業：把 `His left arm is stretched … from the hand; the right hand holds the sword low and slightly behind him;` 換成
+`He holds the staff in both hands and thrusts it straight forward toward the right, the staff head pointing at the enemy;`。
 
 ## 史萊姆姿勢表（必要）
 
@@ -322,5 +359,5 @@ Background (everything above the strip): fully transparent (PNG with a real alph
 
 ## 不用產的（第三輪）
 
-- 刀光、煙霧、跳字等特效同第一輪；選用的打擊煙霧若要產，把畫風那句換成第三輪的貼紙風。
+- 刀光、煙霧、跳字等特效同第一輪；法術特效（光球、隕星、命中爆開、被抵抗的光點、腳下魔法圈）程式畫，小樣有「貼紙風」（白底深框）與「柔光」兩種可比；選用的打擊煙霧若要產，把畫風那句換成第三輪的貼紙風。
 - 前景草叢同第二輪：程式畫，或從地面條切。
