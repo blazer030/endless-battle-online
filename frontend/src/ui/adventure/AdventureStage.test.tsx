@@ -140,8 +140,22 @@ describe("AdventureStage", () => {
       play([
         attack({
           parts: [
-            { kind: "Physical", hit: false, critical: false, resisted: false, damage: 0 },
-            { kind: "Magic", hit: true, critical: false, resisted: true, damage: 321 },
+            {
+              kind: "Physical",
+              damageType: "Physical",
+              hit: false,
+              critical: false,
+              resisted: false,
+              damage: 0,
+            },
+            {
+              kind: "Magic",
+              damageType: "Magic",
+              hit: true,
+              critical: false,
+              resisted: true,
+              damage: 321,
+            },
           ],
           damage: 321,
           targetHealthPointsAfter: 179,

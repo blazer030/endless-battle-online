@@ -31,7 +31,7 @@
 
 ## 6. 遊戲前端
 
-- [ ] 6.1 [after: 3.6] 跳字照造成的類型上色（規格 `adventure-screen`「Damage numbers are coloured by damage type」）。`cd frontend && pnpm generate:api` 後，先寫失敗的 Vitest：攻擊事件的一份 `kind` 是 `Physical`、`damageType` 是 `True` 時，播放模型給跳字的種類是真實；普通攻擊兩份的種類不變。再改 `frontend/src/game` 的事件轉換與播放模型（樣式不寫測試）。驗證：`cd frontend && pnpm check`。
+- [x] 6.1 [after: 3.6] 跳字照造成的類型上色（規格 `adventure-screen`「Damage numbers are coloured by damage type」）。`cd frontend && pnpm generate:api` 後，先寫失敗的 Vitest：攻擊事件的一份 `kind` 是 `Physical`、`damageType` 是 `True` 時，播放模型給跳字的種類是真實；普通攻擊兩份的種類不變。再改 `frontend/src/game` 的事件轉換與播放模型（樣式不寫測試）。驗證：`cd frontend && pnpm check`。
 
 ## 7. 收尾
 

@@ -3,6 +3,11 @@ export const attackKinds = ["Physical", "Magic"] as const
 
 export type AttackKind = (typeof attackKinds)[number]
 
+// 傷害造成的類型：普通攻擊等於判定的那一面；技能的出手可以是真實傷害
+export const damageTypes = ["Physical", "Magic", "True"] as const
+
+export type DamageType = (typeof damageTypes)[number]
+
 export type BaseStats = {
   readonly strength: number
   readonly intelligence: number

@@ -34,7 +34,16 @@ const eventDtos = [
     type: "attack",
     atSeconds: 0,
     attacker: "Player",
-    parts: [{ kind: "Physical", hit: true, critical: false, resisted: false, damage: 20 }],
+    parts: [
+      {
+        kind: "Physical",
+        damageType: "Physical",
+        hit: true,
+        critical: false,
+        resisted: false,
+        damage: 20,
+      },
+    ],
     damage: 20,
     elementMultiplier: 1,
     targetHealthPointsAfter: 12,
@@ -229,11 +238,33 @@ const attackOf = (dto: unknown) => AdvanceConverter.toVo({ ...advanceDto, events
 // 規格「A mixed strike」：各份照順序保留，合計沿用事件的 damage
 test("AdvanceConverter_KeepsTheStrikeParts", () => {
   const parts = [
-    { kind: "Physical", hit: true, critical: false, resisted: false, damage: 20 },
-    { kind: "Magic", hit: true, critical: true, resisted: false, damage: 90 },
+    {
+      kind: "Physical",
+      damageType: "Physical",
+      hit: true,
+      critical: false,
+      resisted: false,
+      damage: 20,
+    },
+    { kind: "Magic", damageType: "Magic", hit: true, critical: true, resisted: false, damage: 90 },
   ]
 
   expect(attackOf(attackDto(parts, 110))).toMatchObject({ parts, damage: 110 })
+})
+
+// 規格 combat-formulas「Attack events carry one entry per part」：每一份帶造成的類型，可以和判定面不同
+test("AdvanceConverter_KeepsTheDamageTypeOfAPart", () => {
+  const part = {
+    kind: "Physical",
+    damageType: "True",
+    hit: true,
+    critical: false,
+    resisted: false,
+    damage: 300,
+  }
+
+  expect(attackOf(attackDto([part], 300))).toMatchObject({ parts: [part] })
+  expect(() => attackOf(attackDto([{ ...part, damageType: "Holy" }], 300))).toThrow()
 })
 
 // 暈眩沒有出手：沒有任何一份

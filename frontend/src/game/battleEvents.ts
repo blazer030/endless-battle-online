@@ -1,5 +1,5 @@
 // 冒險推進的結果（來自 /api/adventure/advance），由 api/adventureData.ts 轉換
-import type { AttackKind, BaseStats, CharacterVo } from "./character"
+import type { AttackKind, BaseStats, CharacterVo, DamageType } from "./character"
 
 export const combatSides = ["Player", "Monster"] as const
 
@@ -26,9 +26,11 @@ export type EncounterEvent = EventBase<"encounter"> & {
 
 export type RoundEvent = EventBase<"round"> & { readonly round: number }
 
-// 一次出手的一份：物理或魔法；未命中時 damage 為 0，resisted 是魔法被抵抗、傷害減半
+// 一次出手的一份：kind 是判定的那一面（命中、暴擊照它），damageType 是造成的類型；
+// 未命中時 damage 為 0，resisted 是魔法被抵抗、傷害減半
 export type StrikePart = {
   readonly kind: AttackKind
+  readonly damageType: DamageType
   readonly hit: boolean
   readonly critical: boolean
   readonly resisted: boolean

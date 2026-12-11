@@ -272,13 +272,13 @@ export const stageCuesFor = (event: BattleEvent): StageCue[] => stageCuesForBatc
 
 const kindOrder: Record<AttackKind, number> = { Physical: 0, Magic: 1 }
 
-// 物理在上、魔法在下；魔法不會落空，沒中的魔法不寫 MISS
+// 物理判定在上、魔法判定在下；魔法判定不會落空，沒中的魔法不寫 MISS；顏色照造成的類型
 const attackLines = (event: AttackEvent): DamageLine[] =>
   [...event.parts]
     .sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind])
     .filter((part) => part.hit || part.kind === "Physical")
     .map((part) => ({
-      kind: part.kind,
+      kind: part.damageType,
       damage: part.damage,
       critical: part.critical,
       resisted: part.resisted,

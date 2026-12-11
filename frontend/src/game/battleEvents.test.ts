@@ -14,6 +14,7 @@ const part = (overrides: Partial<StrikePart>): StrikePart => ({
   resisted: false,
   damage: 9,
   ...overrides,
+  damageType: overrides.damageType ?? overrides.kind ?? "Physical",
 })
 
 const strike = (parts: StrikePart[]): AttackEvent => ({

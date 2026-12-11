@@ -58,7 +58,7 @@ const attack = ({
   return event({
     type: "attack",
     attacker: "Player",
-    parts: [{ kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 5,
@@ -617,7 +617,9 @@ test("ResistedMagicPart_IsMarkedAndLogged", () => {
     type: "attack",
     atSeconds: 0,
     attacker,
-    parts: [{ kind: "Magic", hit: true, critical: false, resisted: true, damage }],
+    parts: [
+      { kind: "Magic", damageType: "Magic", hit: true, critical: false, resisted: true, damage },
+    ],
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 5,

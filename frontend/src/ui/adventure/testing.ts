@@ -123,7 +123,7 @@ export const attack = ({
     type: "attack",
     atSeconds: 1,
     attacker: "Player",
-    parts: [{ kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 46,

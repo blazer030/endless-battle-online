@@ -51,7 +51,7 @@ const attack = ({
   return {
     type: "attack",
     attacker: "Player",
-    parts: [{ kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 70,
@@ -454,6 +454,7 @@ const part = (overrides: Partial<StrikePart>): StrikePart => ({
   resisted: false,
   damage: 0,
   ...overrides,
+  damageType: overrides.damageType ?? overrides.kind ?? "Physical",
 })
 const strike = (attacker: "Player" | "Monster", parts: StrikePart[]) =>
   attack({
@@ -486,6 +487,17 @@ describe("damage lines", () => {
         lines: [line({ damage: 20 }), line({ kind: "Magic", damage: 90, critical: true })],
       },
     ])
+  })
+
+  // 規格 adventure-screen「A physical-judged strike dealt as true damage」：顏色照造成的類型，不照判定面
+  it("TrueDamagePart_BecomesATrueLine", () => {
+    const trueStrike = strike("Player", [part({ damageType: "True", damage: 300 })])
+
+    expect(stageCuesFor(trueStrike)).toContainEqual({
+      type: "damage",
+      target: "monster",
+      lines: [line({ kind: "True", damage: 300 })],
+    })
   })
 
   // 物理沒中寫 MISS；全部沒中時目標不閃（出手沒有傷害）

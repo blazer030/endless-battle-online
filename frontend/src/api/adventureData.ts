@@ -1,4 +1,4 @@
-import { attackKinds } from "../game/character"
+import { attackKinds, damageTypes } from "../game/character"
 import {
   AdvanceVo,
   AdventureOfflineVo,
@@ -52,6 +52,7 @@ const toStrikePart = (value: unknown, path: string) => {
   const dto = parseObject(value, path)
   return {
     kind: parseOneOf(dto.kind, attackKinds, `${path}.kind`),
+    damageType: parseOneOf(dto.damageType, damageTypes, `${path}.damageType`),
     hit: parseBoolean(dto.hit, `${path}.hit`),
     critical: parseBoolean(dto.critical, `${path}.critical`),
     resisted: parseBoolean(dto.resisted, `${path}.resisted`),
