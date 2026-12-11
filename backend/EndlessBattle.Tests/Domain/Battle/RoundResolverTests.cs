@@ -179,6 +179,51 @@ public class RoundResolverTests
         Assert.Equal(230, Assert.Single(result.Parts).Damage);
     }
 
+    // 物理暴擊值 0、魔法暴擊值 1000：對暴擊抵抗 10 的對手，物理暴擊率 5%、魔法 34.7%；擲 0.2 只有魔法會暴擊
+    private static CombatantState CriticalCaster(DamageRange damage) =>
+        Fighter(physical: damage, magic: damage, agility: 100) with { EntryRatings = new BattleRatings(100, 10, 0, 1000, 10, 10, 10, 10) };
+
+    // 規格 skill-strikes「A physical-judged true strike can miss」
+    [Fact]
+    public void Physical_judged_true_strike_can_miss()
+    {
+        var random = new ScriptedRandom(0, 0.99);
+
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(300, 300)), Fighter(agility: 100000),
+            StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.True), random);
+
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: false, Critical: false, Resisted: false, Damage: 0), Assert.Single(result.Parts));
+        Assert.Equal(1, random.Consumed);
+    }
+
+    // 規格 skill-strikes「A magic-judged physical strike always hits」：不擲命中，暴擊照魔法暴擊值、魔法暴擊傷害 130%；物理類型不擲魔法抵抗
+    [Fact]
+    public void Magic_judged_physical_strike_always_hits_and_uses_magic_critical()
+    {
+        var random = new ScriptedRandom(0, 0.2);
+
+        var result = RoundResolver.SkillHit(CriticalCaster(new DamageRange(100, 100)), Fighter(agility: 100000),
+            StrikeOf(StrikeSource.MagicDamage, 100, DamageType.Physical), random);
+
+        var part = Assert.Single(result.Parts);
+        Assert.Equal((AttackKind.Magic, true, true, 130), (part.Kind, part.Hit, part.Critical, part.Damage));
+        Assert.Equal(1, random.Consumed);
+    }
+
+    // 規格 skill-strikes「A stat source follows judgedAs」：敏捷照物理判定 → 擲命中，暴擊照物理暴擊值（擲 0.2 不暴擊）
+    [Fact]
+    public void Stat_source_follows_judgedAs()
+    {
+        var random = new ScriptedRandom(0, 0.0, 0.2, 0.0);
+
+        var result = RoundResolver.SkillHit(CriticalCaster(new DamageRange(100, 100)), Fighter(),
+            StrikeOf(StrikeSource.Agility, 100, DamageType.Physical, AttackKind.Physical), random);
+
+        var part = Assert.Single(result.Parts);
+        Assert.Equal((AttackKind.Physical, true, false), (part.Kind, part.Hit, part.Critical));
+        Assert.Equal(3, random.Consumed);
+    }
+
     // 規格 Example「水妖」：魔法上限 25 > 物理 20 → 擲 80% 魔法；物理上限不小於魔法時一定物理、不擲骰
     [Theory]
     [InlineData(0.79, AttackKind.Magic)]
