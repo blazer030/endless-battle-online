@@ -1822,3 +1822,110 @@ tests:
   - frontend/src/api/adventureData.test.ts
   - admin/src/content/skills/SkillStrike.test.tsx
 -->
+
+---
+### Requirement: Items have no element field
+
+The item form SHALL NOT have an element field for any category, the item record of the admin API SHALL NOT have `element`, and saving a draft item SHALL write no `element` key. A request that sends `element` in an item record SHALL be refused as any unknown field is.
+
+#### Scenario: A weapon form has no element field
+
+- **WHEN** the developer opens the form of a weapon
+- **THEN** the form has a weapon skill field and no element field
+
+#### Scenario: A saved weapon has no element
+
+- **WHEN** the developer saves a weapon
+- **THEN** the draft item has no `element` key
+
+<!-- @trace
+source: remove-character-and-equipment-elements
+updated: 2026-12-12
+code:
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - frontend/src/assets/title/element-fire.webp
+  - admin/src/content/items/ItemConverter.ts
+  - frontend/src/game/creationDraft.ts
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - frontend/src/ui/create/art.ts
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Domain/Battle/ElementTable.cs
+  - frontend/src/assets/title/element-poison.webp
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - frontend/src/api/publicData.ts
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Support/TestCharacters.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - frontend/src/assets/title/element-water.webp
+  - frontend/src/assets/title/element-wind.webp
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - admin/src/content/items/ItemVo.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/game/errorText.ts
+  - backend/EndlessBattle.Tests/Support/TestItems.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/content/items/itemFormValues.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/create/CreateScreen.css
+  - docs/art/README.md
+  - admin/src/content/items/ItemFormModal.tsx
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ErrorCodeFormatTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/db/ddl/V000000035__drop_character_element.sql
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterOptions.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/api/characterData.ts
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/assets/title/element-wood.webp
+  - frontend/src/game/creationOptions.ts
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/create/CreateScreen.tsx
+  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/flavor.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleElementTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Domain/Characters/CreateCharacterCommand.cs
+  - frontend/src/assets/title/element-earth.webp
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+tests:
+  - frontend/src/game/creationDraft.test.ts
+  - frontend/src/game/errorText.test.ts
+  - frontend/src/ui/create/CreateScreen.test.tsx
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
+  - frontend/src/ui/create/CreateSubmit.test.tsx
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/game/characterScreen.test.ts
+-->

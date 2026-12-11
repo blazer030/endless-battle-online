@@ -349,140 +349,101 @@ tests:
 ---
 ### Requirement: Public character options
 
-`GET /api/public/settings` SHALL return the options used to create and describe a character: sexes, elements and birthplaces, each as a numeric id with a name, in id order. Each element SHALL also name the element it is strong against and the element it is weak against, taken from the battle rules, so a screen can describe element advantage without repeating the rule.
+`GET /api/public/settings` SHALL return the options used to create and describe a character: sexes and birthplaces, each as a numeric id with a name, in id order. The response SHALL NOT list elements.
 
 #### Scenario: Options are listed with numeric ids
 
 - **WHEN** a client requests `GET /api/public/settings`
-- **THEN** the response lists sexes 1 男 and 2 女, elements 1 地 to 6 毒, and birthplaces 1 中央大陸 to 4 末日王城
-
-#### Scenario: Element advantage comes from the battle rules
-
-- **WHEN** a client reads an element from `GET /api/public/settings`
-- **THEN** its strong-against and weak-against elements follow the battle rule that each element beats the next one in the cycle 地 → 水 → 火 → 木 → 風 → 毒 → 地
-
-##### Example: fire
-
-- **GIVEN** the element 火 with id 3
-- **WHEN** a client reads it from `GET /api/public/settings`
-- **THEN** it is strong against 木 (id 4) and weak against 水 (id 2)
+- **THEN** the response lists sexes 1 男 and 2 女 and birthplaces 1 中央大陸 to 4 末日王城, and has no `elements`
 
 <!-- @trace
-source: title-and-create-screens
-updated: 2026-11-10
+source: remove-character-and-equipment-elements
+updated: 2026-12-12
 code:
-  - frontend/src/ui/create/art.ts
-  - frontend/src/game/jobBook.ts
-  - frontend/src/assets/title/bookmark-thief.webp
-  - frontend/src/ui/title/TitleBackdrop.tsx
-  - frontend/src/ui/title/TitleScreen.tsx
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Api/Errors/ApplicationExceptionHandler.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/MySqlErrors.cs
-  - frontend/src/assets/title/card-sealed.webp
-  - frontend/src/ui/CharacterScreen.css
-  - frontend/src/ui/screens.css
-  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
+  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
   - frontend/src/assets/title/element-fire.webp
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/ui/CreateCharacterScreen.tsx
-  - frontend/src/assets/title/element-water.webp
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/title/TitleBackdrop.css
-  - backend/content/skills.json
-  - frontend/src/assets/title/sky-day.webp
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
-  - frontend/src/assets/title/desk-edge.webp
-  - frontend/src/ui/stage/StageFrame.css
-  - frontend/src/assets/title/bookmark-bard.webp
-  - backend/EndlessBattle.Tests/Api/AccountEndpointsTests.cs
-  - docs/art/README.md
-  - frontend/src/assets/title/bubble.webp
-  - frontend/src/assets/title/sky-dawn.webp
-  - frontend/src/ui/CharacterScreen.tsx
-  - frontend/src/ui/create/CreateScreen.css
-  - frontend/src/assets/title/card-blank.webp
-  - frontend/src/ui/AdventureScreen.tsx
-  - backend/EndlessBattle.Domain/Battle/ElementTable.cs
-  - frontend/src/api/publicData.ts
-  - frontend/src/assets/title/note.webp
-  - frontend/src/game/creationOptions.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - .env.nas.local.example
-  - frontend/src/ui/stage/StageFrame.tsx
-  - CLAUDE.md
-  - frontend/index.html
-  - frontend/src/ui/useContentArtUrl.ts
-  - frontend/src/assets/title/sign.webp
+  - admin/src/content/items/ItemConverter.ts
   - frontend/src/game/creationDraft.ts
-  - frontend/src/ui/CreateCharacterScreen.css
-  - frontend/src/assets/title/hall.webp
-  - frontend/src/assets/title/sky-dusk.webp
-  - frontend/src/ui/title/Passage.tsx
-  - frontend/src/ui/create/JobBook.css
-  - frontend/src/ui/title/Seal.tsx
-  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
-  - frontend/src/assets/title/bookmark-sorcerer.webp
-  - frontend/src/assets/title/desk.webp
-  - frontend/src/ui/App.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/title/element-earth.webp
-  - frontend/src/assets/title/bookmark-warrior.webp
-  - frontend/src/api/client.ts
-  - frontend/src/assets/title/element-wood.webp
-  - backend/EndlessBattle.Api/Endpoints/ContentEndpoints.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - frontend/src/ui/create/JobBook.tsx
-  - frontend/src/ui/stage/fitStage.ts
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - scripts/deploy-nas.sh
-  - backend/EndlessBattle.Application/Common/ApplicationExceptions.cs
-  - frontend/src/assets/title/book-page.webp
+  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - frontend/src/ui/create/art.ts
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - backend/EndlessBattle.Domain/Battle/ElementTable.cs
   - frontend/src/assets/title/element-poison.webp
-  - frontend/src/game/timeOfDay.ts
-  - frontend/src/assets/title/clerk.webp
-  - backend/EndlessBattle.Api/Program.cs
-  - frontend/src/assets/title/seal.webp
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/assets/title/sky-night.webp
-  - frontend/src/ui/create/CreateScreen.tsx
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/ui/title/Passage.css
-  - frontend/src/ui/title/useTimeOfDay.ts
-  - frontend/src/ui/AuthScreen.tsx
-  - frontend/src/ui/title/Seal.css
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/ContentImage.tsx
-  - frontend/src/api/parse.ts
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - frontend/src/api/publicData.ts
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
+  - backend/EndlessBattle.Tests/Support/TestCharacters.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
+  - frontend/src/assets/title/element-water.webp
   - frontend/src/assets/title/element-wind.webp
-  - backend/EndlessBattle.Domain/Characters/CharacterOptions.cs
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - admin/src/content/items/ItemVo.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - frontend/src/game/errorText.ts
+  - backend/EndlessBattle.Tests/Support/TestItems.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/content/items/itemFormValues.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/create/CreateScreen.css
+  - docs/art/README.md
+  - admin/src/content/items/ItemFormModal.tsx
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
   - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/title/TitleScreen.css
+  - backend/EndlessBattle.Tests/Api/ErrorCodeFormatTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/db/ddl/V000000035__drop_character_element.sql
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterOptions.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/api/characterData.ts
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/assets/title/element-wood.webp
+  - frontend/src/game/creationOptions.ts
+  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/create/CreateScreen.tsx
+  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/ui/create/flavor.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleElementTests.cs
+  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
+  - backend/EndlessBattle.Domain/Characters/CreateCharacterCommand.cs
+  - frontend/src/assets/title/element-earth.webp
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
 tests:
-  - frontend/src/api/publicData.test.ts
-  - frontend/src/ui/stage/StageFrame.test.tsx
   - frontend/src/game/creationDraft.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/timeOfDay.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - frontend/src/ui/theme.test.ts
+  - frontend/src/game/errorText.test.ts
   - frontend/src/ui/create/CreateScreen.test.tsx
-  - frontend/src/ui/AuthScreen.test.tsx
-  - frontend/src/ui/CreateCharacterScreen.test.tsx
-  - frontend/src/ui/CharacterScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/stage/fitStage.test.ts
-  - frontend/src/ui/title/TitleBackdrop.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/title/TitleScreen.test.tsx
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/api/client.test.ts
+  - admin/src/content/items/ItemStoneRefineKey.test.tsx
   - frontend/src/ui/create/CreateSubmit.test.tsx
+  - frontend/src/api/characterData.test.ts
+  - frontend/src/game/characterScreen.test.ts
 -->
