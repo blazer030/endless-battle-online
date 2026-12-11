@@ -22,7 +22,8 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
 
         Assert.Equal("Active", skill.GetProperty("slotType").GetString());
         Assert.Equal("BeforeAttack", skill.GetProperty("timing").GetString());
-        Assert.Equal("job-6", skill.GetProperty("jobIds")[0].GetString());
+        // 爆氣已不是一階職業教的技能（規格 tier-one-job-skills），沒有職業關聯
+        Assert.Equal(0, skill.GetProperty("jobIds").GetArrayLength());
         Assert.Equal(JsonValueKind.Null, skill.GetProperty("prerequisite").ValueKind);
         var level = skill.GetProperty("levels")[0];
         Assert.Equal(500, level.GetProperty("learningCost").GetInt32());
@@ -157,16 +158,16 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         var client = directories.CreateClient(factory);
         var officialRows = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "job-skills.json"), CancellationToken);
         var officialSkills = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-1", CancellationToken);
-        skill!["jobIds"] = new JsonArray("job-7");
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-510", CancellationToken);
+        skill!["jobIds"] = new JsonArray("job-12");
         skill["name"] = "改名";
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-1", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-510", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var rows = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "job-skills.json"), CancellationToken);
         var changedRow = Assert.Single(rows.Where((row, index) => row != officialRows[index]));
-        Assert.Equal("""    {"jobId": "job-7", "skillId": "skill-1"},""", changedRow);
+        Assert.Equal("""    {"jobId": "job-12", "skillId": "skill-510"},""", changedRow);
         var skills = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
         var changedSkill = Assert.Single(skills.Where((row, index) => row != officialSkills[index]));
         Assert.Contains("\"name\": \"改名\"", changedSkill);
@@ -490,7 +491,9 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", saved, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
-        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+        // 只看這一招：正式內容的其他技能（連擊 skill-705）有 when
+        var draft = (await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken))
+            .Single(line => line.Contains("\"id\": \"skill-147\""));
         Assert.DoesNotContain("\"modifiers\"", draft);
         Assert.DoesNotContain("\"onHit\"", draft);
         Assert.DoesNotContain("\"when\"", draft);

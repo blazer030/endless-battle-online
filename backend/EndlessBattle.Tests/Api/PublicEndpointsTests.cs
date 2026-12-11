@@ -135,22 +135,25 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
 
         var warrior = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-6");
         var skills = warrior.GetProperty("skills").EnumerateArray().ToList();
-        Assert.Equal(["爆氣", "防禦心得", "破滅一擊", "嗜血"], skills.Select(skill => skill.GetProperty("name").GetString()));
-        Assert.Equal(["skill-1", "skill-61", "skill-71", "skill-77"], skills.Select(skill => skill.GetProperty("id").GetString()));
+        // 規格 public-game-data「Job carries its skills in teaching order」的 warrior skills 例子
+        Assert.Equal(["重斬", "鐵壁"], skills.Select(skill => skill.GetProperty("name").GetString()));
+        Assert.Equal(["skill-701", "skill-702"], skills.Select(skill => skill.GetProperty("id").GetString()));
+        Assert.All(skills, skill =>
+        {
+            Assert.Equal(5, skill.GetProperty("maxLevel").GetInt32());
+            Assert.Equal(JsonValueKind.Null, skill.GetProperty("prerequisite").ValueKind);
+            Assert.Equal(Enumerable.Range(1, 5), skill.GetProperty("levels").EnumerateArray().Select(level => level.GetProperty("level").GetInt32()));
+        });
 
-        var burst = skills[0];
-        Assert.Equal(10, burst.GetProperty("maxLevel").GetInt32());
-        Assert.Equal(JsonValueKind.Null, burst.GetProperty("prerequisite").ValueKind);
-        Assert.Equal(Enumerable.Range(1, 10), burst.GetProperty("levels").EnumerateArray().Select(level => level.GetProperty("level").GetInt32()));
-
-        var defense = skills[1];
-        Assert.Equal(5, defense.GetProperty("maxLevel").GetInt32());
-        var prerequisite = defense.GetProperty("prerequisite");
-        Assert.Equal("skill-1", prerequisite.GetProperty("skillId").GetString());
-        Assert.Equal("爆氣", prerequisite.GetProperty("name").GetString());
+        var knight = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-11");
+        var counter = knight.GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "skill-153");
+        Assert.Equal(7, counter.GetProperty("maxLevel").GetInt32());
+        var prerequisite = counter.GetProperty("prerequisite");
+        Assert.Equal("skill-147", prerequisite.GetProperty("skillId").GetString());
+        Assert.Equal("重擊", prerequisite.GetProperty("name").GetString());
         Assert.Equal(3, prerequisite.GetProperty("level").GetInt32());
-        Assert.Equal(5, defense.GetProperty("levels").GetArrayLength());
-        Assert.Equal(JsonValueKind.String, defense.GetProperty("description").ValueKind);
+        Assert.Equal(7, counter.GetProperty("levels").GetArrayLength());
+        Assert.Equal(JsonValueKind.String, counter.GetProperty("description").ValueKind);
     }
 
     // 職業介紹冊只顯示名稱、入門或前置與描述，第一階職業教的每一招都要有描述
@@ -167,12 +170,13 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             .Where(job => job.GetProperty("tier").GetInt32() == 1)
             .SelectMany(job => job.GetProperty("skills").EnumerateArray())
             .ToList();
-        Assert.Equal(16, starterSkills.Count);
+        // 隨 tier-one-job-skills 各組換成新技能而變：第 1 組後戰士、盜賊各 2 招，術士 3 招、樂手 5 招
+        Assert.Equal(12, starterSkills.Count);
         Assert.All(starterSkills, skill => Assert.False(
             string.IsNullOrWhiteSpace(skill.GetProperty("description").GetString()),
             $"{skill.GetProperty("name").GetString()} 沒有描述"));
-        var burst = starterSkills.First(skill => skill.GetProperty("id").GetString() == "skill-1");
-        Assert.Equal("爆發體內的鬥氣，接下來幾回合物理傷害提升。", burst.GetProperty("description").GetString());
+        var heavyStrike = starterSkills.First(skill => skill.GetProperty("id").GetString() == "skill-701");
+        Assert.Equal("灌注全身的力氣，揮出沉重的一擊。", heavyStrike.GetProperty("description").GetString());
     }
 
     [Fact]

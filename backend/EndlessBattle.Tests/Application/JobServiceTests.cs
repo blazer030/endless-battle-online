@@ -263,26 +263,27 @@ public class JobServiceTests
         Assert.Equal(0L, sorcerer.Proficiency.Points);
     }
 
-    // 正式內容：爆氣（skill-1）學到 6、防禦心得（skill-61，前置爆氣 3）沒學
+    // 規格 job-change「Skills of 戰士」：正式內容，重斬（skill-701）學到 3、鐵壁（skill-702）沒學；騎士的反擊前置重擊 3
     [Fact]
     public async Task List_CarriesJobSkillsWithLevels()
     {
         var character = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-6" }, CancellationToken);
-        await skillBook.UpsertAsync(character.Id, new LearnedSkill("skill-1", 6), CancellationToken);
+        await skillBook.UpsertAsync(character.Id, new LearnedSkill("skill-701", 3), CancellationToken);
         var formal = new JobService(characters, proficiencies, skillBook, equipment, FormalContent, unitOfWork);
 
         var options = await formal.ListAsync(AccountId, CancellationToken);
 
         var warrior = options.Single(option => option.Id == "job-6");
-        Assert.Equal(FormalContent.SkillsOf("job-6").Select(skill => skill.Id), warrior.Skills.Select(skill => skill.Id));
-        var burst = warrior.Skills.Single(skill => skill.Id == "skill-1");
-        Assert.Equal(("爆氣", 10, 6, 10), (burst.Name, burst.MaxLevel, burst.Level, burst.Levels.Count));
-        Assert.Equal(Enumerable.Range(1, 10), burst.Levels.Select(level => level.Level));
-        Assert.Equal(SkillSummary.RowsOf(FormalContent.GetSkill("skill-1").LevelAt(6), SkillRole.Support), burst.Levels[5].Rows);
-        Assert.Null(burst.Prerequisite);
-        Assert.Null(burst.Icon);
-        var defense = warrior.Skills.Single(skill => skill.Id == "skill-61");
-        Assert.Equal((0, new JobOptionSkillPrerequisite("skill-1", "爆氣", 3)), (defense.Level, defense.Prerequisite));
+        Assert.Equal(["skill-701", "skill-702"], warrior.Skills.Select(skill => skill.Id));
+        var heavyStrike = warrior.Skills[0];
+        Assert.Equal(("重斬", 5, 3, 5), (heavyStrike.Name, heavyStrike.MaxLevel, heavyStrike.Level, heavyStrike.Levels.Count));
+        Assert.Equal(Enumerable.Range(1, 5), heavyStrike.Levels.Select(level => level.Level));
+        Assert.Equal(SkillSummary.RowsOf(FormalContent.GetSkill("skill-701").LevelAt(3), SkillRole.Attack), heavyStrike.Levels[2].Rows);
+        Assert.Null(heavyStrike.Prerequisite);
+        var ironWall = warrior.Skills[1];
+        Assert.Equal((0, (JobOptionSkillPrerequisite?)null), (ironWall.Level, ironWall.Prerequisite));
+        var counter = options.Single(option => option.Id == "job-11").Skills.Single(skill => skill.Id == "skill-153");
+        Assert.Equal(new JobOptionSkillPrerequisite("skill-147", "重擊", 3), counter.Prerequisite);
     }
 
     // 沒當過盜賊：盜賊照樣列出它教的每個技能，等級都是 0；學過的照實帶出
@@ -297,7 +298,7 @@ public class JobServiceTests
         var options = await formal.ListAsync(AccountId, CancellationToken);
 
         var thief = options.Single(option => option.Id == "job-8");
-        Assert.Equal(["skill-21", "skill-31", "skill-88", "skill-95"], thief.Skills.Select(skill => skill.Id));
-        Assert.Equal([2, 0, 0, 0], thief.Skills.Select(skill => skill.Level));
+        Assert.Equal(["skill-705", "skill-706"], thief.Skills.Select(skill => skill.Id));
+        Assert.Equal([2, 0], thief.Skills.Select(skill => skill.Level));
     }
 }

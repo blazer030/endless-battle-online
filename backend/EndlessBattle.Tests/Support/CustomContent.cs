@@ -9,9 +9,11 @@ public static partial class CustomContent
 {
     public static bool IsCustom(string id) => !OriginalId().IsMatch(id);
 
-    // 奧義是 EBO 新增的技能（規格 job-mastery-rewards），編號沿用 skill-n，但不是從原版匯入
+    // 奧義與一階職業的新技能（skill-701～708，規格 tier-one-job-skills）是 EBO 新增的技能，編號沿用 skill-n，但不是從原版匯入
     public static IEnumerable<SkillDefinition> ImportedSkills(JsonGameContent content) =>
-        content.AllSkills.Where(skill => content.AllJobs.All(job => job.MasterySkillId != skill.Id));
+        content.AllSkills.Where(skill => content.AllJobs.All(job => job.MasterySkillId != skill.Id) && !TierOneSkillIds.Contains(skill.Id));
+
+    private static readonly HashSet<string> TierOneSkillIds = [.. Enumerable.Range(701, 8).Select(number => $"skill-{number}")];
 
     [GeneratedRegex(@"^(item|monster|job|skill|mission|recipe|honour|mercenary)-\d+$")]
     private static partial Regex OriginalId();
