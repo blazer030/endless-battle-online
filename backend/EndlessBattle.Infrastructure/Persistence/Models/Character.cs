@@ -29,8 +29,6 @@ public partial class Character
 
     public sbyte Sex { get; set; }
 
-    public sbyte Element { get; set; }
-
     public sbyte Birth { get; set; }
 
     public string JobId { get; set; } = null!;

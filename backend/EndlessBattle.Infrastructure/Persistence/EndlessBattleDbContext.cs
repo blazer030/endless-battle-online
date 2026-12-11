@@ -110,9 +110,6 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasMaxLength(64)
                 .HasColumnName("current_stage_id");
             entity.Property(e => e.CurrentSubPlace).HasColumnName("current_sub_place");
-            entity.Property(e => e.Element)
-                .HasDefaultValueSql("'1'")
-                .HasColumnName("element");
             entity.Property(e => e.EscapeHpPercent).HasColumnName("escape_hp_percent");
             entity.Property(e => e.Exp).HasColumnName("exp");
             entity.Property(e => e.GrowthAgility).HasColumnName("growth_agility");

@@ -80,6 +80,21 @@ public class DatabaseSchemaTests(MySqlDatabaseFixture database)
         Assert.Empty(columns);
     }
 
+    // 規格 character-creation-rules：角色沒有屬性，characters 沒有 element 欄位
+    [Fact]
+    public async Task Characters_table_has_no_element_column()
+    {
+        await using var context = database.CreateDbContext();
+
+        var columns = await context.Database.SqlQueryRaw<string>(
+            """
+            SELECT COLUMN_NAME AS Value FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'characters' AND COLUMN_NAME = 'element'
+            """).ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(columns);
+    }
+
     [Fact]
     public async Task CharacterMissions_StoreKillProgressAsJson()
     {
