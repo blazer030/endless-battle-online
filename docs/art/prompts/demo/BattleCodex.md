@@ -1,6 +1,7 @@
 # 戰鬥素材用 Codex 產：職業從立繪產的流程與範本
 
 2026-12-11 起，戰鬥用的角色、怪物、背景都用 Codex 產（使用者決定：畫風最接近貼紙風參考圖，額度也比較夠）。
+同日使用者看過水彩畫風的對照後，也定了職業背景這類水彩背景圖可以用 Codex 產；水彩立繪（職業、NPC）仍用 Gemini（見 [CodexPortraitTrial.md](CodexPortraitTrial.md)）。
 Nano Banana、Gemini 產的兩組（成品「EBO 設計」的「戰鬥演出」頁 `StickerNB`、`StickerGemini`）留著當比較紀錄，不再更新；
 之後的改動只做在 `StickerCodex`。手寫，不由 `build-docs.py` 產生。
 

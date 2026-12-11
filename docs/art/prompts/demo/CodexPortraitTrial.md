@@ -71,5 +71,26 @@
 - 職業立繪：繼續用 Gemini（`gen-job.sh`／`gen-job-f.sh`）。
   - 已有 8 張是 Gemini 的淡水彩，Codex 並排看得出較深、顆粒較重，混用會不一致。
   - Gemini 額度用完時，Codex 可以當替代：去背省事、解析度較高；提示詞要加「不要帶參考圖的服飾（紅圍巾）」。
-- 職業背景：維持 grok；要用 Codex 的話，提示詞要加「褪色、低飽和、天空不要藍」。
-- NPC：Codex 可用，A 方向的結果可以直接當候選。
+- NPC：同立繪，用 Gemini。
+- 背景圖：**可以用 Codex**（2026-12-11 使用者看過對照圖後定，跟上面的建議不同）。
+  - 我原本建議維持 grok；使用者覺得 Codex 版沒問題。
+  - 現有 12 張職業背景不重產、不替換；之後有新的背景需求時，Codex 是可用的選項。
+  - 一定要在空資料夾跑（見上面「呼叫方式與坑」）。
+
+## 使用者的結論（2026-12-11）
+
+- 「立繪差的有點多」：Codex 試產、原本沒有的立繪（葛雷 A／B、騎士）改用 Gemini 再產一次比較，見下節。
+- 「背景圖我覺得用 Codex 沒問題」。
+
+## 改用 Gemini 再產一次（葛雷 A／B、騎士）
+
+- 腳本：`.design-work/work/portrait-gemini/gen.sh 名稱 提示詞檔`。
+  - 從 `create-jobs/gen-job.sh` 改寫：模型換 `gemini-4-hydrogen-low`（舊的已失效），提示詞改讀檔，附戰士立繪。
+- 提示詞：沿用 Codex 那次的人物與服裝描述，只把背景改回洋紅底 #FF00FF（`npc-gray-a-gemini.txt`、`npc-gray-b-gemini.txt`、`job-knight-gemini.txt`）。
+- 產出 832×1248；用 `keyclean.py --all` 去背成 `*-k.png`，邊緣乾淨。
+- 結果：
+  - A 老遊俠：造型同 Codex 版。淡水彩、上色較淺，跟現有葛雷、洛岡同一套。
+  - 騎士：畫風跟現有 8 張職業立繪一致。盾牌少了白色斜條；長劍斜持、不是劍尖朝下。
+  - B 背包老兵：沒產出。兩次都是 Gemini 額度用完（`RESOURCE_EXHAUSTED, HTTP 429`：「Your quota will reset after 1h59m」）。
+    - 等額度恢復再跑同一行；或請使用者用 Nano Banana 網頁版照 `npc-gray-b-gemini.txt` 產。
+- 對照圖：`.design-work/work/compare/cmp-gray-gemini.png`、`cmp-knight-gemini.png`（產生腳本 `compare/gemini.py`）。
