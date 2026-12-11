@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Application.Admin.Content;
@@ -56,6 +57,25 @@ public sealed record SkillLevelRecord
     public required IReadOnlyList<SkillCostRecord> Costs { get; init; }
 
     public required IReadOnlyList<SkillEffectRecord> Effects { get; init; }
+
+    // 出手設定；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SkillStrikeRecord? Strike { get; init; }
+}
+
+// 屬性的宣告順序就是內容檔的欄位順序；judgedAs 只有來源是能力時才寫
+public sealed record SkillStrikeRecord
+{
+    public required StrikeSource Source { get; init; }
+
+    public required double Percent { get; init; }
+
+    public required int Hits { get; init; }
+
+    public required DamageType DamageType { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AttackKind? JudgedAs { get; init; }
 }
 
 // 每個部分以 kind 區分種類，內容檔與 API 都一樣；屬性的宣告順序就是內容檔的欄位順序

@@ -106,7 +106,7 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         var dancer = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
 
         Assert.True(JsonNode.DeepEquals(
-            JsonNode.Parse("""{"weights":{"strength":0,"intelligence":0,"agility":0.6,"spirit":1.1},"physicalMultiplier":0.3,"magicMultiplier":0.7,"stability":70}"""),
+            JsonNode.Parse("""{"weights":{"strength":0,"intelligence":0,"agility":0.6,"spirit":1.1},"physicalMultiplier":0.3,"magicMultiplier":0.7,"stability":70,"normalAttack":"Both"}"""),
             dancer!["damage"]));
 
         dancer["damage"]!["stability"] = 80;
@@ -117,6 +117,42 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         var changed = Assert.Single(draft.Where((line, index) => line != official[index]));
         Assert.Contains("\"id\": \"job-16\"", changed);
         Assert.Contains("\"stability\": 80", changed);
+    }
+
+    // 規格 content-draft「A job's normal attack round-trips」：舞者的普通攻擊是兩面，不改就存檔那一行不變
+    [Fact]
+    public async Task Normal_attack_round_trips()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "jobs.json"), CancellationToken);
+
+        var dancer = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-16", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-16", dancer, CancellationToken);
+
+        Assert.Equal("Both", dancer!["damage"]!["normalAttack"]!.GetValue<string>());
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken));
+    }
+
+    // 規格 admin-console「A side without damage cannot be chosen」：魔法加乘 0 又選兩面時不寫草稿，回報 damage.normalAttack
+    [Fact]
+    public async Task Normal_attack_on_a_side_without_damage_is_refused()
+    {
+        using var directories = new AdminContentDirectories(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var martialist = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/job-15", CancellationToken);
+        martialist!["damage"]!["magicMultiplier"] = 0;
+        martialist["damage"]!["normalAttack"] = "Both";
+
+        var response = await client.PutAsJsonAsync("/admin/content/jobs/job-15", martialist, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("damage.normalAttack", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
     }
 
     // 規格「An invalid damage setting is refused」：穩定度 0 不寫草稿，回報 damage.stability

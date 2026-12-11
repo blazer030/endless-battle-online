@@ -1308,6 +1308,8 @@ export interface components {
             name: string;
             placeIds: number[];
         };
+        /** @enum {unknown} */
+        AttackKind: "Physical" | "Magic" | null;
         BalanceAssumptions: {
             /** Format: int32 */
             seed: number;
@@ -1378,6 +1380,8 @@ export interface components {
             /** Format: double */
             product: number;
         };
+        /** @enum {unknown} */
+        DamageType: "Physical" | "Magic" | "True";
         DraftStatus: {
             exists: boolean;
             valid: boolean;
@@ -1588,6 +1592,7 @@ export interface components {
             magicMultiplier: number;
             /** Format: int32 */
             stability: number;
+            normalAttack?: null | components["schemas"]["NormalAttack"];
         };
         JobDamageWeightsRecord: {
             /** Format: double */
@@ -1743,6 +1748,8 @@ export interface components {
             /** Format: int32 */
             activationRate: number;
         };
+        /** @enum {unknown} */
+        NormalAttack: "Physical" | "Magic" | "Both" | null;
         PlaceRecord: {
             /** Format: int32 */
             id: number;
@@ -1962,6 +1969,7 @@ export interface components {
             conditions: components["schemas"]["SkillConditionRecord"][];
             costs: components["schemas"]["SkillCostRecord"][];
             effects: components["schemas"]["SkillEffectRecord"][];
+            strike?: null | components["schemas"]["SkillStrikeRecord"];
         };
         SkillPrerequisiteRecord: {
             skillId: string;
@@ -1994,6 +2002,15 @@ export interface components {
         };
         /** @enum {unknown} */
         SkillStat: "PhysicalDamage" | "MagicDamage" | "PhysicalArmor" | "MagicArmor" | "HitRate" | "Evasion" | "PhysicalCriticalChance" | "MagicCriticalChance" | "PhysicalCriticalDamage" | "MagicCriticalDamage" | "EscapeRate" | "HitRating" | "EvasionRating" | "PhysicalCriticalRating" | "MagicCriticalRating" | "PhysicalCriticalResistanceRating" | "MagicCriticalResistanceRating" | "MagicResistanceRating" | "StatusResistanceRating";
+        SkillStrikeRecord: {
+            source: components["schemas"]["StrikeSource"];
+            /** Format: double */
+            percent: number;
+            /** Format: int32 */
+            hits: number;
+            damageType: components["schemas"]["DamageType"];
+            judgedAs?: null | components["schemas"]["AttackKind"];
+        };
         /** @enum {unknown} */
         SkillTarget: "Caster" | "Opponent";
         /** @enum {unknown} */
@@ -2024,6 +2041,8 @@ export interface components {
             value: number;
             floored: boolean;
         };
+        /** @enum {unknown} */
+        StrikeSource: "PhysicalDamage" | "MagicDamage" | "Strength" | "Intelligence" | "Agility" | "Spirit";
     };
     responses: never;
     parameters: never;

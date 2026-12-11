@@ -154,6 +154,87 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains("\"name\": \"改名\"", changedSkill);
     }
 
+    // 規格 content-draft「A skill without a strike round-trips」：正式的攻擊技能（連擊）沒有 strike 鍵，不改就存檔那一筆不變
+    [Fact]
+    public async Task Skill_without_a_strike_round_trips()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        var combo = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-21", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-21", combo, CancellationToken);
+
+        Assert.All(combo!["levels"]!.AsArray(), level => Assert.False(level!.AsObject().ContainsKey("strike")));
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    private static JsonObject StrikeNode(int hits, string? judgedAs = null)
+    {
+        var strike = new JsonObject { ["source"] = judgedAs is null ? "PhysicalDamage" : "Spirit", ["percent"] = 150, ["hits"] = hits, ["damageType"] = "True" };
+        if (judgedAs is not null)
+        {
+            strike["judgedAs"] = judgedAs;
+        }
+
+        return strike;
+    }
+
+    // 規格 content-draft「Records carry the normal attack and the strike」：每一級的出手設定照內容檔的寫法存進草稿，讀回來相同
+    [Fact]
+    public async Task Strike_round_trips()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var levels = skill!["levels"]!.AsArray();
+        for (var index = 0; index < levels.Count; index++)
+        {
+            levels[index]!["effects"] = new JsonArray(new JsonObject
+            {
+                ["kind"] = "StatChange", ["target"] = "Opponent", ["stat"] = "PhysicalArmor", ["percent"] = -10, ["rounds"] = 3,
+            });
+            levels[index]!["strike"] = StrikeNode(1, index == 0 ? "Physical" : null);
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        Assert.True(JsonNode.DeepEquals(StrikeNode(1, "Physical"), saved!["levels"]![0]!["strike"]));
+        Assert.True(JsonNode.DeepEquals(StrikeNode(1), saved["levels"]![1]!["strike"]));
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+        Assert.Contains("\"strike\": {\"source\": \"Spirit\", \"percent\": 150, \"hits\": 1, \"damageType\": \"True\", \"judgedAs\": \"Physical\"}", draft);
+    }
+
+    // 規格 content-draft「An invalid strike is refused」：第 1 級的 hits 是 0 → 不寫草稿，回報與內容載入相同的訊息
+    [Fact]
+    public async Task Invalid_strike_is_refused()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var levels = skill!["levels"]!.AsArray();
+        for (var index = 0; index < levels.Count; index++)
+        {
+            levels[index]!["strike"] = StrikeNode(index == 0 ? 0 : 1);
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("levels[0].strike", error.GetProperty("field").GetString());
+        Assert.Contains("技能 skill-147 第 1 級的出手設定（strike）的 hits 必須是 1～20", error.ToString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     [Fact]
     public async Task Skills_EffectThatBreaksARuleIsSavedAndReported()
     {

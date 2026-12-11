@@ -61,6 +61,9 @@ public sealed record JobDamageRecord
     public required double MagicMultiplier { get; init; }
 
     public required int Stability { get; init; }
+
+    // 普通攻擊打哪一面；檔案沒寫或寫錯時是 null，存檔會被 JobDamageCheck 擋下
+    public NormalAttack? NormalAttack { get; init; }
 }
 
 // 沒有權重的能力是 0

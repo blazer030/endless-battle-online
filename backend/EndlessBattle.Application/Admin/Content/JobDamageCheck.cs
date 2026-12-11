@@ -9,7 +9,10 @@ public sealed class JobDamageCheck : IContentRecordCheck<JobRecord>
     {
         var damage = record.Damage;
         var weights = new DamageWeights(damage.Weights.Strength, damage.Weights.Intelligence, damage.Weights.Agility, damage.Weights.Spirit);
-        var problem = JobDamage.FindProblem(weights, damage.PhysicalMultiplier, damage.MagicMultiplier, damage.Stability);
+        var problem = JobDamage.FindProblem(weights, damage.PhysicalMultiplier, damage.MagicMultiplier, damage.Stability)
+            ?? (damage.NormalAttack is { } normalAttack
+                ? JobDamage.FindNormalAttackProblem(normalAttack, damage.PhysicalMultiplier, damage.MagicMultiplier)
+                : new JobDamageProblem("normalAttack", "必須是 Physical、Magic、Both"));
         return Task.FromResult(problem is null ? null : new ContentFieldError($"damage.{problem.Field}", problem.Message));
     }
 }

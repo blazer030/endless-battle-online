@@ -50,13 +50,19 @@ public sealed class JobCodec : IContentCodec<JobRecord>
             }
         }
 
-        return new JsonObject
+        var node = new JsonObject
         {
             ["weights"] = weights,
             ["physicalMultiplier"] = damage.PhysicalMultiplier,
             ["magicMultiplier"] = damage.MagicMultiplier,
             ["stability"] = damage.Stability,
         };
+        if (damage.NormalAttack is { } normalAttack)
+        {
+            node["normalAttack"] = normalAttack.ToString();
+        }
+
+        return node;
     }
 
     private static JsonNode CombatWeightsNode(JobRecord record, JsonNode? existing) =>
@@ -145,6 +151,9 @@ public sealed class JobCodec : IContentCodec<JobRecord>
             PhysicalMultiplier = Number(damage?["physicalMultiplier"]),
             MagicMultiplier = Number(damage?["magicMultiplier"]),
             Stability = (int)Number(damage?["stability"]),
+            NormalAttack = Enum.GetNames<NormalAttack>().Contains(damage?["normalAttack"]?.GetValue<string>())
+                ? Enum.Parse<NormalAttack>(damage!["normalAttack"]!.GetValue<string>())
+                : null,
         };
     }
 

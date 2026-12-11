@@ -1,0 +1,25 @@
+using EndlessBattle.Domain.Skills;
+
+namespace EndlessBattle.Application.Admin.Content;
+
+// 出手設定的規則與內容載入相同（SkillPartRules.FindStrikeProblem），存檔前就拒絕，不寫草稿
+public sealed class SkillStrikeCheck : IContentRecordCheck<SkillRecord>
+{
+    public Task<ContentFieldError?> FindErrorAsync(SkillRecord record, CancellationToken cancellationToken)
+    {
+        var levels = record.Levels
+            .Select(level => (level.Level, Strike: ToStrike(level.Strike), HasMultiHit: level.Effects.Any(effect => effect is MultiHitEffectRecord)))
+            .ToList();
+        if (SkillPartRules.FindStrikeProblem(record.Role ?? SkillRole.Support, levels) is not { } problem)
+        {
+            return Task.FromResult<ContentFieldError?>(null);
+        }
+
+        var index = record.Levels.ToList().FindIndex(level => level.Level == problem.Level);
+        var field = index >= 0 ? $"levels[{index}].strike" : "levels";
+        return Task.FromResult<ContentFieldError?>(new ContentFieldError(field, $"技能 {record.Id} {problem.Message}"));
+    }
+
+    private static SkillStrike? ToStrike(SkillStrikeRecord? strike) =>
+        strike is null ? null : new SkillStrike(strike.Source, strike.Percent, strike.Hits, strike.DamageType, strike.JudgedAs);
+}
