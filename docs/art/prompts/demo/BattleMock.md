@@ -205,6 +205,9 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
 
 ## 戰士姿勢表（必要）
 
+> 2026-12-11 朝向修正：兩組產出的行走 A、B 與勝利格都朝左（照抄參考圖的朝向），小樣先在後製水平翻轉；
+> 待機、受擊、閃避的臉偏左或正面，但劍朝向怪物，翻轉反而不自然，照原樣用。提示詞已補「參考圖朝左、要鏡像」那句與閃避的朝向。
+
 - 檔名：`bm-st-warrior-poses.png`
 - 比例：21:9，5 欄 × 2 列共 10 格
 - 比第二輪多兩格：閃避（怪物 MISS 時用）、勝利（打倒怪物後用）——現在的小樣這兩個動作都有在播
@@ -212,7 +215,7 @@ Background (everything above the strip): perfectly flat solid magenta #FF00FF, o
 ```text
 Use the attached image as the reference for BOTH the character and the art style: it is our warrior drawn as a chibi sticker. Draw a battle sprite sheet of this SAME warrior with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and sword.
 
-10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the sword tip and the scarf ends — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view.
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the sword tip and the scarf ends — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view. The reference image faces slightly to the LEFT — mirror it: in every cell the face, chest and toes point toward the right edge of the image; in the walking cells he walks toward the right edge with the scarf trailing to the left behind him; in the victory cell he also faces right.
 
 FACE RULE, for every cell: the eyes are always exactly the reference's simple solid black oval dots — no eye whites, no irises, no pupils, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The hair keeps the reference's soft messy shape in every cell (never spiky), and the round face and head size stay the same in every cell.
 
@@ -226,7 +229,7 @@ Row 1:
 Row 2:
 (6) skill power-up: fists clenched at the sides, chest out, sword held point-down in one hand, the scarf and the tips of the hair lift a little in an upward wind (the hair keeps its usual soft shape); eyebrows slanted down, mouth wide open;
 (7) hit: recoiling backward, head tilted back, arms flung out; eyes squeezed shut drawn as > <, mouth open and wavy;
-(8) dodge: a quick hop backward, body leaning away, sword raised defensively, one foot off the ground; eyebrows raised, small round "o" mouth;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, sword raised defensively in front of him, one foot off the ground; eyebrows raised, small round "o" mouth;
 (9) down: knocked out, kneeling on one knee and leaning on the sword planted in the ground, head hanging; swirly eyes, wavy mouth;
 (10) victory: standing tall, sword raised high in one hand, the other fist on the hip; eyebrows raised, big open happy smile.
 
