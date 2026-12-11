@@ -37,3 +37,16 @@
 
 - [x] 7.1 [after: 3.5, 1.3] 平衡報告基準不變：用現有的重算流程比對基準，預期每個數字相同（現有內容沒有 `strike`，參考角色用的是自己職業的強面）。有任何差異就停下回報差在哪個職業與哪個數字，不要重存基準。驗證：把比對結果（相同或差異清單）寫進回報。
 - [x] 7.2 [after: 6.1, 5.3, 5.2, 5.4, 4.1, 7.1] 全部檢查通過：`./scripts/check.sh` exit code 0（背景執行時不要接 `; echo`）。
+
+## 8. 審查後的修正
+
+- [ ] 8.1 只有出手設定的一級可以載入並發動（規格 `skill-strikes`「A level with a strike needs no effect」；設計「只有出手設定的一級不需要其他效果」）。一次一條、先紅後綠：`JsonGameContentTests.Level_with_only_a_strike_is_loaded`、`Level_without_strike_or_effect_is_rejected`；`WogBattleSkillTests.Strike_only_level_strikes_at_full_health`、`Strike_with_a_restore_still_strikes_at_full_health`；`WogBattleMonsterSkillTests.Monster_strike_only_level_strikes`；`SkillSummaryTests.Strike_only_level_has_the_strike_line_alone`。再放寬 `JsonGameContent` 的「至少要有一個效果」與 `SkillCaster.RestoresOnlyFullResources`（有 `strike` 時回 false）。測試輔助方法裡為了繞過舊規則放的假效果（`WeakenOpponent`、`StrikeSkill` 等）拿掉。驗證：新測試綠，`dotnet test` 全綠。
+- [ ] 8.2 [after: 8.1] 後台跟著放寬（規格同上的「admin draft checks」）。先寫失敗測試：`AdminSkillTests.Strike_only_level_round_trips`（存檔成功、草稿該級 `effects` 是空清單）、`AdminSkillTests.Strike_on_some_levels_only_is_refused`（只有第 1 級有 `strike`：欄位是 `levels`、訊息與載入時相同、草稿沒有寫入）；admin Vitest：攻擊技能開啟出手後可以把效果刪到一個不剩並送出。再改存檔檢查與表單的必填規則；倍率欄位加「必須大於 0」的表單驗證（原本 `min={0}` 可以填 0）。驗證：新測試綠，`cd admin && pnpm check`。
+- [ ] 8.3 草稿檔的 `normalAttack` 不是字串時回報檢查失敗而不是 500。修缺陷兩條測試：API 層級 `AdminJobTests.Job_list_reports_a_non_string_normal_attack`（草稿寫 `"normalAttack": 1`，讀職業列表不是 500）與最小重現（`JobCodec` 讀到數字節點時給 null）；順手讓 `JobCodec` 與 `JsonGameContent` 的名稱解析共用 `ContentCodec.ToEnum`（結構性，另一個 commit）。驗證：兩條測試一起轉綠。
+- [ ] 8.4 [after: 8.1] 補上審查指出測試釘不住的地方（只加測試；任何一條一寫就紅代表實作有錯，停下回報）：
+  - `RoundResolverTests`：判定面魔法、類型物理、守方只有物理減傷 50% 時傷害減半，只有魔法減傷時不減（減傷照造成的類型）。
+  - 增益只加在自己那一面：把同一個 `BattleModifiers` 也傳進 `SkillHit`；`WogBattleSkillTests` 加一條輔助技能物理 +20% 生效時，精神來源的出手仍是 112～160；再一條同一級有 `strike` 與對自己的物理傷害 +20%，出手的範圍有乘上去（規格「A strike's damage is computed from its source」的「這一招自己對施放者的效果」）。
+  - 倍率的四捨五入（會遇到 .5 的一列）、真實傷害最少 1（來源那面沒有傷害、類型真實）、四項能力來源各一列（Theory，含效果文字的力量／智力／敏捷／精神）、20 下可以載入、未命中的出手沒有屬性倍率、能力來源多下的效果文字。
+  - `JsonGameContentTests.Job_with_an_invalid_normal_attack_is_rejected` 加兩列：物理加乘 0 選 `Physical`、物理加乘 0 選 `Both`。
+  - 怪物以魔法判定面出手、帶命中後觸發的技能時不觸發；武器附帶的技能有 `strike` 時照樣出手；追加傷害在判定面物理、類型魔法時照判定面取。
+- [ ] 8.5 [after: 8.2, 8.3, 8.4] `strike.percent` 加上限 10000（載入與後台同一條規則，訊息指名技能與等級；規格「Strike settings are checked at load」的例子表加一列），先寫失敗測試 `Rejected_strikes` 新增一筆。最後 `./scripts/check.sh` exit code 0。

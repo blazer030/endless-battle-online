@@ -6,7 +6,7 @@ Attack skills can carry a strike of their own: which value it is computed from, 
 
 ### Requirement: Attack skill levels can define a strike
 
-A skill level in the content SHALL accept an optional `strike` object with `source` (`PhysicalDamage`, `MagicDamage`, `Strength`, `Intelligence`, `Agility` or `Spirit`), `percent` (a number greater than 0, decimals allowed), `hits` (an integer from 1 to 20), `damageType` (`Physical`, `Magic` or `True`) and `judgedAs` (`Physical` or `Magic`). The judged side of a strike SHALL be the side of its source when the source is `PhysicalDamage` (physical) or `MagicDamage` (magic), and `judgedAs` when the source is a base stat. A skill without `strike` SHALL behave as before this capability existed. The official skill content SHALL NOT define a strike on any skill.
+A skill level in the content SHALL accept an optional `strike` object with `source` (`PhysicalDamage`, `MagicDamage`, `Strength`, `Intelligence`, `Agility` or `Spirit`), `percent` (a number greater than 0 and at most 10000, decimals allowed), `hits` (an integer from 1 to 20), `damageType` (`Physical`, `Magic` or `True`) and `judgedAs` (`Physical` or `Magic`). The judged side of a strike SHALL be the side of its source when the source is `PhysicalDamage` (physical) or `MagicDamage` (magic), and `judgedAs` when the source is a base stat. A skill without `strike` SHALL behave as before this capability existed. The official skill content SHALL NOT define a strike on any skill.
 
 #### Scenario: A strike is loaded with its values
 
@@ -37,6 +37,7 @@ Content loading SHALL fail with a `GameContentException` that names the skill an
 | level 1 has a strike, level 2 has none | fails, names the skill |
 | `"source": "Luck"` | fails, names the skill and level |
 | `"percent": 0` | fails, names the skill and level |
+| `"percent": 10001` | fails, names the skill and level |
 | `"hits": 0` and `"hits": 21` | fails, names the skill and level |
 | `"source": "Spirit"` without `judgedAs` | fails, names the skill and level |
 | `"source": "MagicDamage"` with `"judgedAs": "Physical"` | fails, names the skill and level |
@@ -164,3 +165,28 @@ The effect summary of a level with a strike SHALL list, before its other effects
 | `MagicDamage`, 150%, 1 hit, `Physical` | `造成 150% 魔法傷害的物理傷害` |
 | `Spirit`, 200%, 1 hit, `Magic`, judged as magic | `造成精神 200% 的魔法傷害` |
 | `PhysicalDamage`, 80%, 3 hits, `Physical` | `造成 3 次 80% 物理傷害` |
+
+### Requirement: A level with a strike needs no effect
+
+A skill level that has a `strike` SHALL be valid with an empty `effects` list; the rule that every level has at least one effect SHALL apply only to levels without a `strike`. The rule that a skill whose effects are all restores does not activate while the resources it restores are full SHALL NOT apply to a level that has a `strike`: such a level SHALL activate under its other conditions and deliver its strike. The effect summary of a level with a `strike` and no effects SHALL be the strike line alone. The same rules SHALL apply to monster skills and to the admin draft checks.
+
+#### Scenario: A level with only a strike loads and strikes
+
+- **WHEN** an Attack skill whose every level has a `strike` and an empty `effects` list is loaded, and its conditions hold in battle
+- **THEN** content loading succeeds, and the action delivers the strike with no normal attack
+
+##### Example: strike only
+
+- **GIVEN** an Attack skill whose level 1 has `strike` { source PhysicalDamage, percent 150, hits 1, damageType True } and `effects` []
+- **WHEN** it activates for an attacker at full HP and SP
+- **THEN** the action has one attack event with one part of damageType True, and the level's effect summary is `造成 150% 物理傷害的真實傷害`
+
+#### Scenario: A strike with a restore still strikes at full health
+
+- **WHEN** a level has a `strike` and one effect that restores HP, and the caster's HP is full
+- **THEN** the skill activates and the strike is delivered
+
+#### Scenario: A level without a strike still needs an effect
+
+- **WHEN** a skill level has neither a `strike` nor any effect
+- **THEN** content loading fails with a `GameContentException` that names the skill and the level
