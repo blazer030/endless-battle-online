@@ -30,5 +30,5 @@
 
 ## 6. 收尾
 
-- [ ] 6.1 [after: 2.3, 3.5, 4.3, 4.4, 5.2] `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`）。
-- [ ] 6.2 [after: 6.1] 回報給主 session：各組 commit、平衡基準變化的地點與方向、試算表往返結果；主 session 實機確認建角與角色頁在 390×624 與 390×780 的版面。
+- [x] 6.1 [after: 2.3, 3.5, 4.3, 4.4, 5.2] `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`）。
+- [x] 6.2 [after: 6.1] 回報給主 session：各組 commit、平衡基準變化的地點與方向、試算表往返結果；主 session 實機確認建角與角色頁在 390×624 與 390×780 的版面。
