@@ -2,7 +2,7 @@
 
 ### Requirement: Players and equipment have no element
 
-A player SHALL enter a battle with no element (element 0), whatever the character's job, equipment, gems or refinement. Item definitions SHALL NOT have an element, and content loading SHALL reject an item that has an `element` key as it rejects any unknown key. A player SHALL take an element only while a skill effect gives one: an `AttackElement` effect for the player's attacks and a `DefenseElement` effect for attacks against the player. Monsters SHALL keep the element of their definition, and the element table SHALL stay as it is: an attack between an attacker and a defender of which either has no element SHALL have the element multiplier 1.
+A player SHALL enter a battle with no element (element 0), whatever the character's job, equipment, gems or refinement. Item definitions SHALL NOT have an element, and content loading SHALL reject an item that has an `element` key with a `GameContentException` that names the item. A player SHALL take an element only while a skill effect gives one: an `AttackElement` effect for the player's attacks and a `DefenseElement` effect for attacks against the player. Monsters SHALL keep the element of their definition, and the element table SHALL stay as it is: an attack between an attacker and a defender of which either has no element SHALL have the element multiplier 1.
 
 #### Scenario: A player without element skills attacks
 
