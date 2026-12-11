@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Randomness;
+using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Domain.Battle;
 
@@ -7,7 +8,10 @@ namespace EndlessBattle.Domain.Battle;
 public sealed record StrikePart(AttackKind Kind, bool Hit, bool Critical, bool Resisted, int Damage)
 {
     // 造成的類型；普通攻擊等於判定面，技能的一擊是出手設定的類型
-    public DamageType DamageType { get; init; } = Kind == AttackKind.Physical ? DamageType.Physical : DamageType.Magic;
+    public DamageType DamageType { get; init; } = DamageTypeOf(Kind);
+
+    // 普通攻擊的每一份，造成的類型就是判定面
+    public static DamageType DamageTypeOf(AttackKind kind) => kind == AttackKind.Physical ? DamageType.Physical : DamageType.Magic;
 }
 
 // ElementMultiplier：有任一份命中時是這一下的屬性倍率，全部沒中時是 1
@@ -65,7 +69,7 @@ public static class RoundResolver
         {
             var bonusDamage = attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, anyBonusKinds ?? kinds, kind, attackerSkills.BonusDamage);
             var range = (kind == AttackKind.Physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0);
-            parts.Add(Part(attacker, defender, kind, DamageTypeOf(kind), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage));
+            parts.Add(Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage));
         }
 
         return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
@@ -75,7 +79,7 @@ public static class RoundResolver
     public static StrikeResult SkillHit(
         CombatantState attacker,
         CombatantState defender,
-        Skills.SkillStrike strike,
+        SkillStrike strike,
         IRandomSource random,
         BattleModifiers? attackerModifiers = null,
         BattleModifiers? defenderModifiers = null)
@@ -90,7 +94,7 @@ public static class RoundResolver
     }
 
     // 來源是傷害：出手者當下那一面的上下限各乘倍率（沒有那一面時是 0）；來源是能力：上限＝能力×倍率、下限＝上限×穩定度
-    private static DamageRange StrikeRange(CombatantState attacker, Skills.SkillStrike strike)
+    private static DamageRange StrikeRange(CombatantState attacker, SkillStrike strike)
     {
         int Scale(int value) => DerivedStatsRound(value * strike.Percent / 100);
 
@@ -98,18 +102,15 @@ public static class RoundResolver
 
         return strike.Source switch
         {
-            Skills.StrikeSource.PhysicalDamage => FromDamage(attacker.PhysicalDamage),
-            Skills.StrikeSource.MagicDamage => FromDamage(attacker.MagicDamage),
-            Skills.StrikeSource.Strength => CombatFormulas.Range(Scale(attacker.Strength), attacker.Stability),
-            Skills.StrikeSource.Intelligence => CombatFormulas.Range(Scale(attacker.Intelligence), attacker.Stability),
-            Skills.StrikeSource.Agility => CombatFormulas.Range(Scale(attacker.Agility), attacker.Stability),
-            Skills.StrikeSource.Spirit => CombatFormulas.Range(Scale(attacker.Spirit), attacker.Stability),
+            StrikeSource.PhysicalDamage => FromDamage(attacker.PhysicalDamage),
+            StrikeSource.MagicDamage => FromDamage(attacker.MagicDamage),
+            StrikeSource.Strength => CombatFormulas.Range(Scale(attacker.Strength), attacker.Stability),
+            StrikeSource.Intelligence => CombatFormulas.Range(Scale(attacker.Intelligence), attacker.Stability),
+            StrikeSource.Agility => CombatFormulas.Range(Scale(attacker.Agility), attacker.Stability),
+            StrikeSource.Spirit => CombatFormulas.Range(Scale(attacker.Spirit), attacker.Stability),
             _ => throw new ArgumentOutOfRangeException(nameof(strike), strike.Source, "未知的出手來源"),
         };
     }
-
-    // 普通攻擊的每一份，造成的類型就是判定面
-    private static DamageType DamageTypeOf(AttackKind kind) => kind == AttackKind.Physical ? DamageType.Physical : DamageType.Magic;
 
     // 物理或魔法類型要過的那一種防禦（真實不過防禦，在 Part 裡先處理掉）
     private static AttackKind DefenseKindOf(DamageType damageType) => damageType == DamageType.Physical ? AttackKind.Physical : AttackKind.Magic;
