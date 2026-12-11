@@ -1,4 +1,4 @@
-import { effectFromRow, effectToRow, type EffectRow } from "./skillEffectRows"
+import { effectFromLevelRow, effectFromRow, effectToRow, type EffectRow } from "./skillEffectRows"
 import {
   isStatSource,
   SkillVo,
@@ -217,16 +217,19 @@ const levelToRow = (level: SkillLevelVo): LevelRow => ({
   strikes: (level.strikes ?? []).map(strikeToRow),
 })
 
-// 輔助技能或出手清單是空的時，該級沒有 strikes
-const levelFromRow = (row: LevelRow, index: number, attack: boolean): SkillLevelVo => ({
-  level: index + 1,
-  learningCost: row.learningCost,
-  cooldown: row.cooldown,
-  conditions: row.conditions.map(conditionFromRow),
-  costs: row.costs.map(costFromRow),
-  effects: row.effects.map(effectFromRow),
-  ...(attack && row.strikes.length > 0 ? { strikes: row.strikes.map(strikeFromRow) } : {}),
-})
+// 輔助技能或出手清單是空的時，該級沒有 strikes，效果也不寫生效時機
+const levelFromRow = (row: LevelRow, index: number, attack: boolean): SkillLevelVo => {
+  const hasStrikes = attack && row.strikes.length > 0
+  return {
+    level: index + 1,
+    learningCost: row.learningCost,
+    cooldown: row.cooldown,
+    conditions: row.conditions.map(conditionFromRow),
+    costs: row.costs.map(costFromRow),
+    effects: row.effects.map((effect) => effectFromLevelRow(effect, hasStrikes)),
+    ...(hasStrikes ? { strikes: row.strikes.map(strikeFromRow) } : {}),
+  }
+}
 
 export const skillToValues = (skill: SkillVo): SkillFormValues => ({
   id: skill.id,

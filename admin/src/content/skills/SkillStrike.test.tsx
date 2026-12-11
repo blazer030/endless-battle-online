@@ -337,4 +337,69 @@ describe("skill level strikes", () => {
 
     expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([withOnHit])
   })
+
+  // 規格 admin-console「Effect timing」
+  it("SkillForm_SavesTheEffectTiming", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const level = activeLevel(dialog)
+
+    await chooseOption(within(level).getByRole("combobox", { name: "效果 1 生效時機" }), "全部命中")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.effects[0]).toEqual({
+      kind: "StatChange",
+      target: "Caster",
+      stat: "PhysicalDamage",
+      percent: 1,
+      rounds: 3,
+      when: "AllStrikesHit",
+    })
+  })
+
+  // 生效時機預設是發動時，存檔不寫 when；讀進來的時機原樣存回
+  it("SkillForm_KeepsTheEffectTimingItRead", async () => {
+    const level = skillLevel(1, { strikes: [strike] })
+    const waiting = { ...level.effects[0]!, when: "AnyStrikeHit" as const }
+    const calls = renderSkillPage(
+      attackSkill([{ ...level, effects: [level.effects[0]!, waiting] }]),
+    )
+    const dialog = await openSkillEdit()
+
+    expect(
+      within(activeLevel(dialog))
+        .getByRole("combobox", { name: "效果 1 生效時機" })
+        .closest(".ant-select"),
+    ).toHaveTextContent("發動時")
+    await saveSkill(dialog, calls)
+
+    const effects = lastSkillPut(calls).levels[0]!.effects
+    expect(effects[0]).not.toHaveProperty("when")
+    expect(effects[1]).toEqual(waiting)
+  })
+
+  // 沒有出手的一級不顯示生效時機
+  it("SkillForm_ShowsNoTimingWithoutStrikes", async () => {
+    renderSkillPage(attackSkill([skillLevel(1)]))
+    const dialog = await openSkillEdit()
+
+    expect(
+      within(activeLevel(dialog)).queryByRole("combobox", { name: "效果 1 生效時機" }),
+    ).not.toBeInTheDocument()
+  })
+
+  // 規格 admin-console「Timing goes away with the strikes」
+  it("SkillForm_DropsTheTimingWithTheStrikes", async () => {
+    const level = skillLevel(1, { strikes: [strike] })
+    const waiting = { ...level.effects[0]!, when: "AllStrikesHit" as const }
+    const calls = renderSkillPage(attackSkill([{ ...level, effects: [waiting] }]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(activeLevel(dialog)).getByRole("button", { name: "移除出手 1" }))
+    await saveSkill(dialog, calls)
+
+    const saved = lastSkillPut(calls).levels[0]!
+    expect(saved).not.toHaveProperty("strikes")
+    expect(saved.effects[0]).not.toHaveProperty("when")
+  })
 })

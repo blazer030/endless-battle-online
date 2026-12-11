@@ -2,6 +2,7 @@ import type { ContentElement } from "../shared/elements"
 import type {
   SkillAttackKind,
   SkillEffectVo,
+  SkillEffectWhen,
   SkillResource,
   SkillScalingVo,
   SkillStat,
@@ -29,6 +30,8 @@ export type EffectRow = {
   hits?: number
   resource?: SkillResource
   element?: ContentElement
+  // 只在這一級有出手時顯示與存檔
+  when?: SkillEffectWhen
 }
 
 const defaultScaling = (): SkillScalingVo[] => [{ basis: "Strength", ratio: 1 }]
@@ -88,6 +91,12 @@ const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...te
 // 清空的選填機率不送出
 const optionalChance = (row: EffectRow) =>
   row.chance === undefined || row.chance === null ? {} : { chance: row.chance }
+
+// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when
+export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => {
+  const effect = effectFromRow(row)
+  return hasStrikes && row.when !== undefined ? { ...effect, when: row.when } : effect
+}
 
 export function effectFromRow(row: EffectRow): SkillEffectVo {
   const { kind, rounds } = row

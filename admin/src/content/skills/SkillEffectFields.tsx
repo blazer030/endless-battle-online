@@ -154,6 +154,15 @@ function ScalingList({ rowName, label }: { rowName: number; label: string }) {
   )
 }
 
+// 發動時不寫 when；表單裡用這個值代表
+const activation = "Activation"
+
+const timingChoices = [
+  { value: activation, label: "發動時" },
+  { value: "AnyStrikeHit", label: "任一下命中" },
+  { value: "AllStrikesHit", label: "全部命中" },
+]
+
 // 命中後的效果不能有連擊
 const onHitKindChoices = effectKindChoices.filter((choice) => choice.value !== "MultiHit")
 
@@ -164,9 +173,18 @@ type RowProps = {
   label: string
   onRemove: () => void
   onHit?: boolean
+  // 這一級有出手時才選生效時機
+  timing?: boolean
 }
 
-export function EffectRowFields({ listPath, rowName, label, onRemove, onHit = false }: RowProps) {
+export function EffectRowFields({
+  listPath,
+  rowName,
+  label,
+  onRemove,
+  onHit = false,
+  timing = false,
+}: RowProps) {
   const form = Form.useFormInstance()
   const path = [...listPath, rowName]
   const kind = Form.useWatch([...path, "kind"], form) as EffectKind | undefined
@@ -313,6 +331,18 @@ export function EffectRowFields({ listPath, rowName, label, onRemove, onHit = fa
           </Field>
         )}
         {number("rounds", "回合", true)}
+        {timing && (
+          <Field>
+            <Form.Item
+              name={[rowName, "when"]}
+              label="生效時機"
+              getValueProps={(value: unknown) => ({ value: value ?? activation })}
+              normalize={(value: string) => (value === activation ? undefined : value)}
+            >
+              <Select aria-label={`${label} 生效時機`} options={timingChoices} />
+            </Form.Item>
+          </Field>
+        )}
         <Col flex="none">
           <Form.Item>
             <Button aria-label={`刪除${label}`} icon={<DeleteOutlined />} onClick={onRemove} />
@@ -357,6 +387,10 @@ export function OnHitEffectList({
 }
 
 export function EffectList({ levelIndex }: { levelIndex: number }) {
+  const form = Form.useFormInstance()
+  const role = Form.useWatch("role", form) as string | undefined
+  const strikes = Form.useWatch(["levels", levelIndex, "strikes"], form) as unknown[] | undefined
+  const timing = role === "Attack" && (strikes?.length ?? 0) > 0
   return (
     <Form.List name={["levels", levelIndex, "effects"]}>
       {(rows, { add, remove }) => (
@@ -368,6 +402,7 @@ export function EffectList({ levelIndex }: { levelIndex: number }) {
               rowName={row.name}
               label={`效果 ${index + 1}`}
               onRemove={() => remove(row.name)}
+              timing={timing}
             />
           ))}
           <Button onClick={() => add(defaultEffectRow("StatChange"))}>新增效果</Button>

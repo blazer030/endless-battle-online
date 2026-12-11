@@ -12,6 +12,7 @@ import {
 import {
   skillAttackKinds,
   skillBases,
+  skillEffectWhens,
   skillResources,
   skillRoles,
   skillSlotTypes,
@@ -86,6 +87,14 @@ function parseCost(item: unknown, path: string): SkillCostVo {
 }
 
 function parseEffect(item: unknown, path: string): SkillEffectVo {
+  const effect = parseEffectPart(item, path)
+  const when = parseObject(item, path).when
+  return when === undefined || when === null
+    ? effect
+    : { ...effect, when: parseOneOf(when, `${path}.when`, skillEffectWhens) }
+}
+
+function parseEffectPart(item: unknown, path: string): SkillEffectVo {
   const part = parseObject(item, path)
   const kind = part.kind
   const rounds = (): number => parseNumber(part.rounds, `${path}.rounds`)

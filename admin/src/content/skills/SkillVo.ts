@@ -127,7 +127,13 @@ export type SkillCostVo =
     }
   | { readonly kind: "Money"; readonly amount: number }
 
-export type SkillEffectVo =
+// 等出手打完才依命中結果生效；沒有 when 是發動時
+export const skillEffectWhens = ["AnyStrikeHit", "AllStrikesHit"] as const
+export type SkillEffectWhen = (typeof skillEffectWhens)[number]
+
+export type SkillEffectVo = SkillEffectPartVo & { readonly when?: SkillEffectWhen }
+
+type SkillEffectPartVo =
   | {
       readonly kind: "StatChange"
       readonly target: SkillTarget
