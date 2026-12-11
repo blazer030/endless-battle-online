@@ -73,6 +73,37 @@ describe("skill level strike", () => {
     })
   })
 
+  // 規格 skill-strikes「A level with a strike needs no effect」：開啟出手後可以把效果刪到一個不剩
+  it("SkillForm_SavesAStrikeOnlyLevel", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1)]))
+    const dialog = await openSkillEdit()
+    const level = activeLevel(dialog)
+
+    await userEvent.click(within(level).getByRole("switch", { name: "出手" }))
+    await userEvent.click(within(level).getByRole("button", { name: "刪除效果 1" }))
+    await saveSkill(dialog, calls)
+
+    const saved = lastSkillPut(calls).levels[0]!
+    expect(saved.effects).toEqual([])
+    expect(saved.strike).toBeDefined()
+  })
+
+  // 倍率必須大於 0：填 0 不送出
+  it("SkillForm_RefusesAZeroPercent", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike } as never)]))
+    const dialog = await openSkillEdit()
+
+    await setNumber(activeLevel(dialog), "倍率", "0")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() =>
+      expect(
+        within(activeLevel(dialog)).getByLabelText("倍率").closest(".ant-form-item"),
+      ).toHaveTextContent("倍率必須大於 0"),
+    )
+    expect(calls.some((call) => call.method === "PUT")).toBe(false)
+  })
+
   it("SkillForm_OffersNoStrikeForASupportSkill", async () => {
     renderSkillPage([skillDto({ role: "Support" })])
     const dialog = await openSkillEdit()

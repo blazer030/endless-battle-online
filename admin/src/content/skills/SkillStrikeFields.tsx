@@ -33,6 +33,15 @@ const judgedSideChoices = strikeJudgedSides.map((value: StrikeJudgedSide) => ({
   label: damageTypeLabels[value],
 }))
 
+// 倍率必須大於 0（與載入時相同）；空白交給必填的規則
+const positivePercent = {
+  validator: async (_rule: unknown, value: number | null | undefined) => {
+    if (value !== null && value !== undefined && value <= 0) {
+      throw new Error("倍率必須大於 0")
+    }
+  },
+}
+
 // 攻擊技能每一級的出手設定：打開才存；來源是能力時要選判定面
 export function StrikeFields({ levelIndex }: { levelIndex: number }) {
   const form = Form.useFormInstance<SkillFormValues>()
@@ -59,7 +68,7 @@ export function StrikeFields({ levelIndex }: { levelIndex: number }) {
             <Form.Item
               label="倍率"
               name={[...strikeName, "percent"]}
-              rules={[requiredNumber("倍率")]}
+              rules={[requiredNumber("倍率"), positivePercent]}
             >
               <InputNumber aria-label="倍率" min={0} addonAfter="%" style={{ width: "100%" }} />
             </Form.Item>
