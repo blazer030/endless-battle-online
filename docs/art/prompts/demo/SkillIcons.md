@@ -1,6 +1,60 @@
-# 一階職業技能圖示（第一版，待使用者確認）
+# 一階職業技能圖示
 
 2026-12-12 為 `tier-one-job-skills` 產的 12 張技能圖示（`skills/skill-701`～`708`、`skill-601`～`604`）。手寫，不由 `build-docs.py` 產生。
+
+
+## 第二版：滿版方圖、厚塗發光（2026-12-12，待使用者確認）
+
+使用者否決第一版的水彩物件風格（「技能 icon 我想用類似這樣風格的」，附一張線上遊戲技能列圖示的參考圖；只參考風格，參考圖沒有送給產圖工具）。
+
+- **工具**：grok，提示詞只有文字。腳本 `.design-work/work/skill-icons/gen-row.sh`：一張 16:9 並排 3 格、白底隔開，`split.py` 依白底切成方圖，存到 `.design-work/out/skill-v2/<技能>.png`（約 360×360，不透明）。不用洋紅底，因為術士的紫色會被當成背景吃掉。
+- **顏色**：一個職業一個色——戰士紅橘、術士紫藍、盜賊綠、樂手青；每排是同職業的兩個技能＋奧義，所以同色畫在同一張圖裡。
+- **奧義**：提示詞加 `with radiant golden light rays bursting behind it`。
+- **總覽**：`sheet2.py` → `.design-work/shots/skill-icons-v2.png`，附兩種放法（A：填滿圓框內圈；B：圓角方框）的 2 倍與 48px 實際大小。
+- **第一版的可讀性問題**：重斬與連擊縮小後很像，先機（沙漏＋短劍）糊掉，魔力奔流太窄。這一版改成用顏色加形狀區分：重斬是單道弧光，連擊是 X 字；先機改成閃電，魔力奔流改成橫向展開的能量。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-701 重斬 | 單道大弧光＋劍尖（紅橘） |
+| skill-702 鐵壁 | 邊緣燒紅的圓盾 |
+| skill-601 不屈 | 火焰包著的紅心＋金光 |
+| skill-703 魔力過載 | 爆裂的紫色魔力球 |
+| skill-704 魔力吸收 | 往內捲的紫藍漩渦 |
+| skill-602 魔力奔流 | 往上噴的紫藍能量＋金光 |
+| skill-705 連擊 | 綠色 X 字斬痕 |
+| skill-706 急影 | 衝刺的兜帽人影＋綠色殘影 |
+| skill-603 先機 | 綠色閃電＋金光 |
+| skill-707 祝福之曲 | 從治癒光升起的音符 |
+| skill-708 迴響 | 往外擴散的青色聲波 |
+| skill-604 合奏 | 圍成一圈的音符＋金光 |
+
+### 提示詞（grok，原文）
+
+#### skill-v2-warrior
+
+```text
+Three square fantasy RPG skill icons in one horizontal row with wide plain white gaps between them, on a pure flat white background #FFFFFF. Each icon is a full square tile painted edge to edge, polished digital painting in the style of classic online game skill bar icons: bold saturated colors, glowing light effects, strong contrast, a dark crimson red to deep orange gradient background filling each tile. The main subject is large, bold and centered, with nothing important near the corners, a simple strong silhouette that stays readable when shown very small. No border, no frame, no text, no letters: 1) one huge glowing orange crescent slash mark cleaving diagonally from top right to bottom left, with the edge of a heavy broadsword at its tip, 2) a sturdy round steel shield glowing with red-hot light along its rim, sparks bouncing off its face, 3) a blazing red heart wrapped in roaring golden flames with radiant golden light rays bursting behind it
+```
+
+#### skill-v2-sorcerer
+
+```text
+Three square fantasy RPG skill icons in one horizontal row with wide plain white gaps between them, on a pure flat white background #FFFFFF. Each icon is a full square tile painted edge to edge, polished digital painting in the style of classic online game skill bar icons: bold saturated colors, glowing light effects, strong contrast, a dark deep violet to indigo blue gradient background filling each tile. The main subject is large, bold and centered, with nothing important near the corners, a simple strong silhouette that stays readable when shown very small. No border, no frame, no text, no letters: 1) a glowing violet magic orb cracking apart and exploding outward with bright white-violet energy bursting from the cracks, 2) a swirling violet vortex spiral pulling glowing blue sparks inward into a bright center, 3) a wide towering surge of violet and blue arcane energy rushing upward like a fountain, with radiant golden light rays bursting behind it
+```
+
+#### skill-v2-thief
+
+```text
+Three square fantasy RPG skill icons in one horizontal row with wide plain white gaps between them, on a pure flat white background #FFFFFF. Each icon is a full square tile painted edge to edge, polished digital painting in the style of classic online game skill bar icons: bold saturated colors, glowing light effects, strong contrast, a dark dark emerald green gradient background filling each tile. The main subject is large, bold and centered, with nothing important near the corners, a simple strong silhouette that stays readable when shown very small. No border, no frame, no text, no letters: 1) two bright green slash streaks crossing each other in a sharp X, quick and thin, 2) a dark hooded figure dashing sideways leaving three fading green afterimages behind, 3) a bright green lightning bolt striking forward diagonally, with radiant golden light rays bursting behind it
+```
+
+#### skill-v2-bard
+
+```text
+Three square fantasy RPG skill icons in one horizontal row with wide plain white gaps between them, on a pure flat white background #FFFFFF. Each icon is a full square tile painted edge to edge, polished digital painting in the style of classic online game skill bar icons: bold saturated colors, glowing light effects, strong contrast, a dark deep teal to cyan gradient background filling each tile. The main subject is large, bold and centered, with nothing important near the corners, a simple strong silhouette that stays readable when shown very small. No border, no frame, no text, no letters: 1) glowing teal music notes rising from a soft warm healing light with a small white cross of light, 2) bright cyan sound waves rippling outward in concentric rings from a glowing center point, 3) a ring of glowing teal music notes circling together around a bright center, with radiant golden light rays bursting behind it
+```
+
+## 第一版：水彩物件（否決）
 
 - **工具**：grok `gen.sh … item`，一張圖並排 4 個再用 `--pieces 4` 切開，同一排畫風一致。三排：戰士＋術士、盜賊＋樂手、四個奧義。
 - **去背**：三排都要加 `--all`（重斬的刀與弧光之間、迴響的鈴鐺吊環會包住洋紅；主體都沒有粉紫色）。
