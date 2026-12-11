@@ -12,7 +12,7 @@
 - [x] 2.3 [after: 1.4, 2.2] 有 `when` 的效果在出手打完後依命中結果生效（規格「Level effects can wait for the strikes」）。先紅後綠：`Buff_after_every_hit_landed`（3 列）、`Any_hit_is_enough`、`Waiting_effect_needs_a_hit`（全部落空：不生效、不擲機率）、`Waiting_effect_chance_is_rolled_after_the_hits`、`Waiting_effect_does_not_count_for_its_own_action`、`Restore_by_damage_uses_the_whole_action`（200、落空、300、10% → 50）。
 - [x] 2.4 [after: 2.3] 觸發的效果照回合數持續、持續中不再發動（規格「Triggered effects last their rounds」；設計「持續中不重複發動的回合數算進新的效果」）。先紅後綠：`Buff_from_an_attack_skill_outlives_the_action`（第 2、3 回合有、第 4 回合沒有）、`Armor_break_lasts_its_rounds`、`Not_activated_again_while_lasting`（冷卻 1、`onHit` 3 回合、全部落空：第 2、3 回合不發動，第 4 回合可以）。
 - [ ] 2.5 [after: 2.3] 觸發的當下結算效果產生技能事件（規格「Triggered effects resolved at once are reported as skill events」）。先紅後綠：`Heal_on_hit_is_reported_as_a_triggered_event`（時間等於那一下、消耗 0、`Triggered` true）、`Trigger_with_nothing_to_restore_records_no_event`、`Activation_events_are_not_triggered`；API 測試一條確認事件 JSON 有 `triggered`。同一個 commit 重新產生 `backend/openapi/EndlessBattle.Api.json` 與 `frontend/src/api/schema.ts`。
-- [ ] 2.6 [after: 2.4, 2.5] 怪物與武器附帶的技能規則相同（設計「onHit」「when」）。先紅後綠：`WogBattleMonsterSkillTests.Monster_on_hit_effect_triggers`、`Guarded_hit_does_not_trigger`（被寵物代擋的那一下不觸發、`AllStrikesHit` 也不成立）、`Monster_waiting_effect_after_all_hits`；武器技能一條 `Weapon_skill_modifiers_apply`。
+- [x] 2.6 [after: 2.4, 2.5] 怪物與武器附帶的技能規則相同（設計「onHit」「when」）。先紅後綠：`WogBattleMonsterSkillTests.Monster_on_hit_effect_triggers`、`Guarded_hit_does_not_trigger`（被寵物代擋的那一下不觸發、`AllStrikesHit` 也不成立）、`Monster_waiting_effect_after_all_hits`；武器技能一條 `Weapon_skill_modifiers_apply`。
 
 ## 3. 效果文字
 

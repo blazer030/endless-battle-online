@@ -357,6 +357,60 @@ public class WogBattleMonsterSkillTests
             attack => attack.Attacker == CombatSide.Monster);
     }
 
+    // 機率 100、冷卻 10 的攻擊技能，一級另有 effects
+    private static EquippedSkill StrikeSkillWith(IReadOnlyList<SkillEffect> effects, params SkillStrike[] strikes) =>
+        new(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects) { Strikes = strikes }]) { Role = SkillRole.Attack }, 1, 1);
+
+    private static readonly StatChangeEffect DoubleDamage = new(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 100, Amount: null, Scaling: null, Rounds: 3);
+
+    // 規格 skill-strikes：怪物的出手清單與玩家相同。2 下、命中後自己物理傷害 +100% → 第一下 100、第二下 200。
+    // 擲骰：先攻怪物 → 發動 → 每下命中、暴擊 0.5、傷害
+    [Fact]
+    public void Monster_on_hit_effect_triggers()
+    {
+        var strike = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 100, 2, DamageType.Physical, JudgedAs: null) { OnHit = [DoubleDamage] });
+
+        var outcome = RunWithMonsterSkill(strike, [LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, NoCritical, FirstRoll], monster: Monster(hp: 100_000));
+
+        var hits = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Take(2);
+        Assert.Equal([100, 200], hits.Select(hit => hit.Damage));
+    }
+
+    // 規格 skill-strikes「A guarded hit does not trigger」：2 下，第一下被寵物代擋 → 不觸發命中後效果（第二下仍是 100），
+    // 全部命中後的減傷也不成立（玩家接著的攻擊仍是 100）。
+    // 擲骰（備用 0.5）：先攻怪物 → 發動 → 第一下命中、暴擊、傷害、代擋成立 → 第二下命中、暴擊、傷害、代擋不成立 → 玩家命中、暴擊、傷害
+    [Fact]
+    public void Guarded_hit_does_not_trigger()
+    {
+        var weaken = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, Percent: -50, Amount: null, Scaling: null, Rounds: 3) { When = SkillEffectWhen.AllStrikesHit };
+        var strike = StrikeSkillWith([weaken], new SkillStrike(StrikeSource.PhysicalDamage, 100, 2, DamageType.Physical, JudgedAs: null) { OnHit = [DoubleDamage] });
+        var pet = new PetCombatant("小雪", Attack: 0, Magic: 0, Guard: 500, Activation: 35);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [], null,
+            new ScriptedRandom(NoCritical, [LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, LastRoll, FirstRoll, NoCritical, FirstRoll]),
+            pet, monsterSkills: [strike]);
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        Assert.Equal(100, Assert.Single(firstRound.OfType<PetGuardEvent>()).Damage);
+        Assert.Equal(100, firstRound.OfType<AttackEvent>().Single(attack => attack.Attacker == CombatSide.Monster).Damage);
+        Assert.Equal(100, firstRound.OfType<AttackEvent>().Single(attack => attack.Attacker == CombatSide.Player).Damage);
+    }
+
+    // 規格 skill-strikes「A buff after every hit landed」也適用於怪物：2 下都中、全部命中後玩家物理傷害 −50% → 玩家接著的攻擊 50。
+    // 擲骰（備用 0.5）：先攻怪物 → 發動 → 每下命中、暴擊、傷害 → 玩家命中、暴擊、傷害
+    [Fact]
+    public void Monster_waiting_effect_after_all_hits()
+    {
+        var weaken = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, Percent: -50, Amount: null, Scaling: null, Rounds: 3) { When = SkillEffectWhen.AllStrikesHit };
+        var strike = StrikeSkillWith([weaken], new SkillStrike(StrikeSource.PhysicalDamage, 100, 2, DamageType.Physical, JudgedAs: null));
+
+        var outcome = RunWithMonsterSkill(strike, [LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, NoCritical, FirstRoll, FirstRoll, NoCritical, FirstRoll],
+            monster: Monster(hp: 100_000));
+
+        Assert.Equal(50, FirstAttackBy(outcome, CombatSide.Player).Damage);
+    }
+
     [Fact]
     public void Run_MonsterMultiHit_StopsWhenPlayerFalls()
     {

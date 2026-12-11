@@ -259,6 +259,7 @@ public static class WogBattle
             AttackKind? normalKind = strikeHits.Count > 0 ? null : RoundResolver.MonsterKind(opponent, random);
             var hits = normalKind is { } kind ? monsterModifiers.HitsOf(kind) : strikeHits.Count;
             var attackSeconds = Act();
+            var (landed, thrown, landedDamage) = (0, 0, 0);
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
@@ -269,8 +270,9 @@ public static class WogBattle
                         monsterModifiers, playerModifiers);
                 var damage = result.Damage;
                 var hitPart = result.Parts[0].Hit;
+                thrown++;
 
-                // 只有命中的那一下才擲代擋；代擋成功時整下由寵物承受，玩家沒有受傷，也不觸發怪物的命中後技能
+                // 只有命中的那一下才擲代擋；代擋成功時整下由寵物承受，玩家沒有受傷，也不觸發怪物的命中後技能與命中後效果，不算打中
                 if (hitPart && pet is not null && guard > 0 && PetBattle.Activates(pet, random))
                 {
                     guard -= damage;
@@ -281,6 +283,19 @@ public static class WogBattle
                 playerHealthPoints = Math.Max(0, playerHealthPoints - damage);
                 events.Add(new AttackEvent(hitSeconds, CombatSide.Monster, result.Parts, damage, result.ElementMultiplier, playerHealthPoints));
 
+                // 同玩家：那一筆第一次打中時觸發它的命中後效果
+                if (normalKind is null && hitPart)
+                {
+                    landed++;
+                    landedDamage += damage;
+                    if (monsterCaster.StrikeLanded(strikeHits[hit].Entry, damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
+                            ResistanceOf(CombatSide.Player)) is { } triggered)
+                    {
+                        ApplyMonster(triggered);
+                        ApplyModifiers();
+                    }
+                }
+
                 if (monsterKind == AttackKind.Physical && hitPart)
                 {
                     RecordMonster(monsterCaster.CastAfterPhysicalHit(damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)), hitSeconds);
@@ -288,11 +303,20 @@ public static class WogBattle
 
                 if (playerHealthPoints == 0)
                 {
-                    return true;
+                    break;
                 }
             }
 
-            return false;
+            // 出手清單打完（或玩家倒下而停）後，等出手打完的效果依命中結果生效
+            if (strikeHits.Count > 0
+                && monsterCaster.StrikesDone(landed, thrown, landedDamage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
+                    ResistanceOf(CombatSide.Player)) is { } waited)
+            {
+                ApplyMonster(waited);
+                ApplyModifiers();
+            }
+
+            return playerHealthPoints == 0;
         }
 
         // 回傳怪物是否倒下；寵物傷害計入對怪物的累計傷害

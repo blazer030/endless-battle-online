@@ -159,6 +159,23 @@ public class WogBattleSkillTests
         Assert.Equal((DamageType.True, 150), (Assert.Single(attack.Parts).DamageType, attack.Parts[0].Damage));
     }
 
+    // 武器附帶的技能，出手一筆的調整照樣套用：真實 150% 加傷害倍率 200% → 300
+    [Fact]
+    public void Weapon_skill_modifiers_apply()
+    {
+        var adjusted = new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null)
+        {
+            Modifiers = [new StrikeModifier(StrikeModifierKind.DamageMultiplier, Percent: 200, Amount: null, Chance: null)],
+        };
+        var definition = StrikeSkill(adjusted).Skill;
+        var weaponSkill = Assert.Single(SkillLoadout.WithWeaponSkill([], new WeaponSkillSpec("strike", 1, 100), _ => definition));
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [weaponSkill], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
+
+        var attack = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
+        Assert.Equal(300, Assert.Single(attack.Parts).Damage);
+    }
+
     // 規格 skill-strikes「Entries of different settings」：80%×2 物理再 200% 真實 → 三筆攻擊事件，傷害照各自的倍率，三下平分一個動作。
     // 擲骰：先攻 → 發動 → 每下命中、暴擊 0.5（不暴擊）、傷害
     [Fact]
