@@ -173,6 +173,18 @@ public static class SkillPartRules
     public static string? StrikeProblem(SkillDefinition skill) =>
         FindStrikeProblem(skill.Role, skill.Levels.Select(level => (level.Level, level.Strikes.Count > 0 ? level.Strikes : null, level.Effects.Any(effect => effect is MultiHitEffect))).ToList())?.Message;
 
+    // 一級的出手清單本身（不看各筆）：空清單、總下數；讀內容時清單還沒變成技能定義前也用這條（空清單在定義裡等於沒有出手）
+    public static string? StrikeListProblem(int level, IReadOnlyList<SkillStrike> strikes)
+    {
+        var problem = strikes switch
+        {
+            [] => "不能是空清單",
+            _ when strikes.Sum(strike => (long)strike.Hits) > MaximumStrikeHits => $"的總下數不能超過 {MaximumStrikeHits}",
+            _ => null,
+        };
+        return problem is null ? null : $"第 {level} 級的出手設定（strikes）{problem}";
+    }
+
     // 同上，給只有各級出手設定的地方（後台存檔）用；Strikes 是 null 代表那一級沒寫出手。Level 是出問題的那一級，整個技能的問題時是 null
     public static SkillStrikeProblem? FindStrikeProblem(SkillRole role, IReadOnlyList<(int Level, IReadOnlyList<SkillStrike>? Strikes, bool HasMultiHit)> levels)
     {
@@ -194,15 +206,9 @@ public static class SkillPartRules
 
         foreach (var level in levels)
         {
-            var problem = level.Strikes! switch
+            if (StrikeListProblem(level.Level, level.Strikes!) is { } problem)
             {
-                [] => "不能是空清單",
-                var strikes when strikes.Sum(strike => (long)strike.Hits) > MaximumStrikeHits => $"的總下數不能超過 {MaximumStrikeHits}",
-                _ => null,
-            };
-            if (problem is not null)
-            {
-                return new(level.Level, $"第 {level.Level} 級的出手設定（strikes）{problem}");
+                return new(level.Level, problem);
             }
         }
 

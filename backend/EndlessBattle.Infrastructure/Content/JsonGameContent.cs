@@ -1577,16 +1577,17 @@ public sealed class JsonGameContent : IGameContent
                 throw new GameContentException($"技能 {entry.Id} 第 {level.Level} 級的出手設定要寫成 strikes 清單，不能寫 strike");
             }
 
-            if (level.Strikes is [])
+            IReadOnlyList<SkillStrike> strikes = [.. (level.Strikes ?? []).Select(strike => ToSkillStrike(entry.Id, level.Level, strike))];
+            if (level.Strikes is not null && SkillPartRules.StrikeListProblem(level.Level, strikes) is { } problem)
             {
-                throw new GameContentException($"技能 {entry.Id} 第 {level.Level} 級的出手設定（strikes）不能是空清單");
+                throw new GameContentException($"技能 {entry.Id} {problem}");
             }
 
             var reader = new SkillPartsReader(entry.Id, level.Level);
             return new SkillLevel(level.Level, level.Money, level.Cooldown,
                 [.. level.Conditions.Select(reader.Condition)], [.. level.Costs.Select(reader.Cost)], [.. level.Effects.Select(reader.Effect)])
             {
-                Strikes = [.. (level.Strikes ?? []).Select(strike => ToSkillStrike(entry.Id, level.Level, strike))],
+                Strikes = strikes,
             };
         });
 
