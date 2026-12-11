@@ -1,6 +1,7 @@
 <!--
 每個新零件的任務都是一條直的切片：Domain 的行為、內容載入檢查（SkillPartsReader／JsonGameContent）、技能說明文字（SkillSummary）、後台技能紀錄的欄位與來回轉換（Application/Admin/Content 與技能 codec）一起做完，
 以規格對應條目的情境與例子寫測試。TDD 一次一個測試；先寫失敗測試再寫實作。
+每個零件的任務也包含後台前端「讀得進、存得回」：`admin/src/content/skills/` 的 SkillVo、SkillConverter 與表單值帶著新欄位走，加 converter 測試；設定與清除的表單控制項留在 5.2。內容任務（1.4、2.4、3.4、4.6）結束時 `cd admin && pnpm check` 必須通過（正式內容每一招都要能過後台前端的轉換；寫死的技能數量跟著改）。
 在第 1～4 組換內容之前，現有戰鬥測試與平衡基準不得改變（沒用到新零件的技能結果與耗用亂數不變）。
 -->
 
