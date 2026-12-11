@@ -1552,6 +1552,47 @@ public class JsonGameContentTests
         Assert.Equal(2, Assert.IsType<RestoreEffect>(level.Effects[3]).PercentOfMaximum);
     }
 
+    // 戰鬥用的雙方：玩家物理傷害固定 100，怪物不攻擊、護甲 0（同 WogBattleSkillTests）
+    private static CombatantState BattlePlayer() =>
+        new(1000, 1000, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, 100, 20);
+
+    private static CombatantState BattleMonster() =>
+        new(100_000, 100_000, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(0), Damage.Part(0), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 0, Intelligence: 0);
+
+    // 設計「審查後的補充」：自己的能力增減也可以帶效果機率。載入成功；戰鬥中擲中（0.0）才 +50%，擲不中（0.99）不生效。
+    // 擲骰：發動 0.0 → 效果機率 → 先攻 0.0 → 命中 0.0、暴擊 0.5、傷害 0.0
+    [Theory]
+    [InlineData(0.0, 150)]
+    [InlineData(0.99, 100)]
+    public void Stat_change_on_the_caster_can_have_its_own_chance(double chanceRoll, int damage)
+    {
+        var skill = LoadSkills(ComposedSkillJson("lucky-burst", 1, ComposedLevel(1, ChanceForty,
+            """[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 50, "chance": 50, "rounds": 3 }]"""))).GetSkill("lucky-burst");
+
+        var outcome = WogBattle.Run(BattlePlayer(), BattleMonster(), [new EquippedSkill(skill, 1, 1)], new ScriptedRandom(0.99, 0.0, chanceRoll, 0.0, 0.0, 0.5, 0.0));
+
+        Assert.Equal(damage, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).Damage);
+    }
+
+    // 規格 skill-strikes「The effect's own chance is rolled after the hits」，由內容檔載入：1 下、任一下命中後機率 50 的自己物理傷害 +50%。
+    // 擲骰：先攻 → 發動 → 命中 0.0、暴擊 0.5、傷害 → 機率 0.0（擲中）→ 怪物 0.99 落空 → 第 2 回合先攻 → 普通攻擊命中、暴擊 0.5、傷害 → 150。
+    // 機率擲在命中之前時，第一下會吃到 0.5 命中、0.0 暴擊
+    [Fact]
+    public void Loaded_waiting_effect_chance_is_rolled_after_the_hits()
+    {
+        var skill = LoadSkills(SkillJson("lucky-strike", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1,
+            """[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""",
+            """[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 50, "chance": 50, "rounds": 3, "when": "AnyStrikeHit" }]""")))
+            .GetSkill("lucky-strike");
+
+        var outcome = WogBattle.Run(BattlePlayer(), BattleMonster(), [new EquippedSkill(skill, 1, 1)],
+            new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.99, 0.0, 0.0, 0.5, 0.0));
+
+        var attacks = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Player).ToList();
+        Assert.Equal((100, false), (attacks[0].Damage, attacks[0].Parts[0].Critical));
+        Assert.Equal(150, attacks[1].Damage);
+    }
+
     [Fact]
     public void Skill_ChanceOnUnsupportedEffectIsRejected() =>
         AssertSkillsRejected(
