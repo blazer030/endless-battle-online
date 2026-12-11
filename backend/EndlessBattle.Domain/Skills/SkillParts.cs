@@ -197,7 +197,7 @@ public static class SkillPartRules
             var problem = level.Strikes! switch
             {
                 [] => "不能是空清單",
-                var strikes when strikes.Sum(strike => strike.Hits) > MaximumStrikeHits => $"的總下數不能超過 {MaximumStrikeHits}",
+                var strikes when strikes.Sum(strike => (long)strike.Hits) > MaximumStrikeHits => $"的總下數不能超過 {MaximumStrikeHits}",
                 _ => null,
             };
             if (problem is not null)

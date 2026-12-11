@@ -326,6 +326,29 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 下數極大時加總不能溢位成 500，要回一般的出手問題
+    [Fact]
+    public async Task Strikes_of_huge_hits_are_refused()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var levels = skill!["levels"]!.AsArray();
+        for (var index = 0; index < levels.Count; index++)
+        {
+            levels[index]!["strikes"] = index == 0 ? Strikes(StrikeNode(int.MaxValue), StrikeNode(int.MaxValue)) : Strikes(StrikeNode(1));
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("levels[0].strikes", error.GetProperty("field").GetString());
+        Assert.Contains("技能 skill-147 第 1 級的出手設定（strikes）的總下數不能超過 20", error.ToString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     [Fact]
     public async Task Skills_EffectThatBreaksARuleIsSavedAndReported()
     {
