@@ -1552,6 +1552,14 @@ public class JsonGameContentTests
         Assert.Equal(2, Assert.IsType<RestoreEffect>(level.Effects[3]).PercentOfMaximum);
     }
 
+    // 規格 skill-strikes「Rejected effects on hit」：onHit 的效果用與一級的效果相同的數值檢查
+    [Theory]
+    [InlineData("""[{ "kind": "Stun", "chance": 0, "rounds": 1 }]""")]
+    [InlineData("""[{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 150, "rounds": 1 }]""")]
+    public void Rejected_on_hit_effect_values(string onHit) =>
+        AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
+            StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical", "onHit": {{onHit}} }]""")), "pierce 第 1 級");
+
     // 戰鬥用的雙方：玩家物理傷害固定 100，怪物不攻擊、護甲 0（同 WogBattleSkillTests）
     private static CombatantState BattlePlayer() =>
         new(1000, 1000, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, 100, 20);

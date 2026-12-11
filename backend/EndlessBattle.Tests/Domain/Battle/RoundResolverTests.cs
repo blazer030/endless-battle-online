@@ -216,6 +216,21 @@ public class RoundResolverTests
         Assert.Equal(new StrikePart(AttackKind.Physical, Hit: false, Critical: false, Resisted: false, Damage: 0), Assert.Single(result.Parts));
     }
 
+    // 照魔法判定的一筆也吃暴擊的調整：必定暴擊不擲暴擊（擲骰：傷害 → 魔法抵抗 0.99）；暴擊率 +100 個百分點到上限 75，擲 0.5 暴擊
+    // （不加時暴擊率約 20，擲 0.5 不暴擊）。擲骰：暴擊 → 傷害 → 魔法抵抗
+    [Fact]
+    public void Magic_judged_hit_takes_critical_adjustments()
+    {
+        var magic = StrikeOf(StrikeSource.MagicDamage, 100, DamageType.Magic);
+        var attacker = Fighter(magic: new DamageRange(100, 100));
+
+        var always = RoundResolver.SkillHit(attacker, Fighter(), Modified(magic, ModifierOf(StrikeModifierKind.AlwaysCritical)), new ScriptedRandom(0, 0.5, 0.99));
+        var raised = RoundResolver.SkillHit(attacker, Fighter(), Modified(magic, ModifierOf(StrikeModifierKind.CriticalChance, amount: 100)), new ScriptedRandom(0, 0.5, 0.5, 0.99));
+        var plain = RoundResolver.SkillHit(attacker, Fighter(), magic, new ScriptedRandom(0, 0.5, 0.5, 0.99));
+
+        Assert.Equal((true, true, false), (Assert.Single(always.Parts).Critical, Assert.Single(raised.Parts).Critical, Assert.Single(plain.Parts).Critical));
+    }
+
     // 規格 skill-strikes「Ignoring armor」的例子表：用預期的護甲減傷（穿甲 0）。剩下的護甲＝護甲×（100−百分比）÷100 四捨五入；
     // 傷害 20 時護甲差 1 的減傷結果不同（7 與 8、0 與 1、2 與 3），分得出捨入。擲骰：命中 0 → 暴擊 0.99 → 傷害
     [Theory]
