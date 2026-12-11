@@ -228,3 +228,34 @@ The effect text generated for a skill level SHALL describe the new parts with th
 
 - **WHEN** the text is generated for a level of timing `AfterNormalAttackHit` with one strike of `NormalAttack` at 30% and the `onHit` effect `Stun` chance 50 for 1 round
 - **THEN** the effect text is `普通攻擊命中後 造成 30% 普通攻擊的傷害、命中後 對手無法行動 機率 50%，1 回合`
+
+## MODIFIED Requirements
+
+### Requirement: Skills are assembled from conditions, costs and effects
+
+Every skill SHALL have basic data: name, optional icon, description, slot type (Active or Passive), timing (BeforeAttack, AfterHit, AfterMagicHit, AfterNormalAttackHit or RoundEnd), role (`Attack` or `Support`, see `battle-turn-flow`), `maxLevel` and an optional prerequisite. Every level SHALL list zero or more conditions, zero or more costs and one or more effects, and each of them SHALL have a kind and values. Apart from the role, skills SHALL NOT have a category; categories SHALL only group effect kinds. Every level of a skill SHALL list the same kinds of conditions and costs in the same order. The effects of level 1 SHALL be listed by every later level with the same kinds in the same order, and a level MAY list further effects after them; the effects of a level SHALL start with all the effects of the level before it, kind by kind, so that effects are only ever added as the level rises. Content loading SHALL fail with a `GameContentException` that names the skill and the level when a level breaks this.
+
+#### Scenario: A skill combines several effects
+
+- **GIVEN** a skill level with effects `BonusDamage` physical strength × 45% and `StatChange` caster hitRate −70
+- **WHEN** the skill activates for a player with strength 100
+- **THEN** that attack deals 45 extra damage and the player's hit rate is lowered by 70 for that round
+
+#### Scenario: A buff raises attack by its level's percent
+
+- **GIVEN** the skill `skill-1` 爆氣 whose level 3 effect is `StatChange` caster attack percent 3 for 3 rounds
+- **WHEN** a player with attack 200 activates level 3 of it
+- **THEN** the player's attack is 206 in that round and the next two rounds
+
+#### Scenario: A later level adds an effect
+
+##### Example: effect kinds by level, each line a separate skill
+
+| Level 1 | Level 2 | Level 3 | Loading |
+| --- | --- | --- | --- |
+| `DamageReduction` | `DamageReduction` | `DamageReduction`, `DamageReduction` | succeeds |
+| none, with strikes | none, with strikes | `ResetCooldown`, with strikes | succeeds |
+| `StatChange`, `StatChange` | `StatChange`, `StatChange` | `StatChange`, `StatChange`, `StatChange` | succeeds |
+| `DamageReduction` | `DamageReduction`, `StatChange` | `DamageReduction` | fails, names the skill and level 3 |
+| `DamageReduction` | `StatChange`, `DamageReduction` | `StatChange`, `DamageReduction` | fails, names the skill and level 2 |
+| `DamageReduction`, `StatChange` | `DamageReduction` | `DamageReduction` | fails, names the skill and level 2 |
