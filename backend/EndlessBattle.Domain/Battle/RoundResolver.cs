@@ -67,6 +67,43 @@ public static class RoundResolver
         return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
     }
 
+    // 攻擊技能自己的一擊（規格 skill-strikes）：只有一份，傷害照來源算；判定面的追加傷害與不分種類的追加傷害整份加進來
+    public static StrikeResult SkillHit(
+        CombatantState attacker,
+        CombatantState defender,
+        Skills.SkillStrike strike,
+        IRandomSource random,
+        BattleModifiers? attackerModifiers = null,
+        BattleModifiers? defenderModifiers = null)
+    {
+        var attackerSkills = attackerModifiers ?? new BattleModifiers();
+        var defenderSkills = defenderModifiers ?? new BattleModifiers();
+        var elementMultiplier = ElementMultiplier(attacker, defender, attackerSkills);
+        var judged = strike.JudgedSide;
+        var bonusDamage = attackerSkills.PartBonusDamage(judged) + attackerSkills.BonusDamage;
+        var part = Part(attacker, defender, judged, strike.DamageType, StrikeRange(attacker, strike), random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage);
+        return new StrikeResult([part], part.Hit ? elementMultiplier : ElementTable.Neutral);
+    }
+
+    // 來源是傷害：出手者當下那一面的上下限各乘倍率（沒有那一面時是 0）；來源是能力：上限＝能力×倍率、下限＝上限×穩定度
+    private static DamageRange StrikeRange(CombatantState attacker, Skills.SkillStrike strike)
+    {
+        int Scale(int value) => DerivedStatsRound(value * strike.Percent / 100);
+
+        DamageRange FromDamage(DamageRange? range) => range is { } damage ? new DamageRange(Scale(damage.Minimum), Scale(damage.Maximum)) : new DamageRange(0, 0);
+
+        return strike.Source switch
+        {
+            Skills.StrikeSource.PhysicalDamage => FromDamage(attacker.PhysicalDamage),
+            Skills.StrikeSource.MagicDamage => FromDamage(attacker.MagicDamage),
+            Skills.StrikeSource.Strength => CombatFormulas.Range(Scale(attacker.Strength), attacker.Stability),
+            Skills.StrikeSource.Intelligence => CombatFormulas.Range(Scale(attacker.Intelligence), attacker.Stability),
+            Skills.StrikeSource.Agility => CombatFormulas.Range(Scale(attacker.Agility), attacker.Stability),
+            Skills.StrikeSource.Spirit => CombatFormulas.Range(Scale(attacker.Spirit), attacker.Stability),
+            _ => throw new ArgumentOutOfRangeException(nameof(strike), strike.Source, "未知的出手來源"),
+        };
+    }
+
     // 普通攻擊的每一份，造成的類型就是判定面
     private static DamageType DamageTypeOf(AttackKind kind) => kind == AttackKind.Physical ? DamageType.Physical : DamageType.Magic;
 

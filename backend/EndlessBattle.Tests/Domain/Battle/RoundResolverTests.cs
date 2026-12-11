@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Battle;
@@ -104,6 +105,78 @@ public class RoundResolverTests
         var dancer = Fighter(physical: new DamageRange(29, 42), magic: new DamageRange(69, 98)) with { NormalAttack = NormalAttack.Both };
 
         Assert.Equal([AttackKind.Physical, AttackKind.Magic], RoundResolver.PlayerKinds(dancer));
+    }
+
+    private static SkillStrike StrikeOf(StrikeSource source, double percent, DamageType damageType, AttackKind? judgedAs = null) =>
+        new(source, percent, Hits: 1, damageType, judgedAs);
+
+    // 規格 skill-strikes Example「戰士」：物理傷害 158～210 的 150% → 237～315；暴擊不擲傷害，315×物理暴擊傷害 150% → 473。
+    // 對手護甲 0；擲骰：命中、暴擊、傷害
+    [Theory]
+    [InlineData(0.99, 0.0, 237)]
+    [InlineData(0.99, 0.9999, 315)]
+    [InlineData(0.0, 0.5, 473)]
+    public void Strike_of_physical_damage_at_150_percent_rolls_237_to_315(double criticalRoll, double damageRoll, int expected)
+    {
+        var warrior = Fighter(physical: new DamageRange(158, 210), magic: new DamageRange(53, 70));
+        var random = new ScriptedRandom(0, 0.0, criticalRoll, damageRoll);
+
+        var result = RoundResolver.SkillHit(warrior, Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 150, DamageType.Physical), random);
+
+        var part = Assert.Single(result.Parts);
+        Assert.Equal((AttackKind.Physical, true, criticalRoll == 0.0, expected), (part.Kind, part.Hit, part.Critical, part.Damage));
+    }
+
+    // 規格 skill-strikes「A support buff applies to its own side only」：物理傷害 +20% 不影響魔法傷害的 100% → 53～70。
+    // 魔法必中；擲骰：暴擊 0.99、傷害、魔法抵抗 0.99
+    [Theory]
+    [InlineData(0.0, 53)]
+    [InlineData(0.9999, 70)]
+    public void Support_buff_applies_to_its_own_side_only(double damageRoll, int expected)
+    {
+        var buffed = new BattleModifiers(PhysicalDamage: 1.2).ApplyToCaster(Fighter(physical: new DamageRange(158, 210), magic: new DamageRange(53, 70)));
+
+        var result = RoundResolver.SkillHit(buffed, Fighter(), StrikeOf(StrikeSource.MagicDamage, 100, DamageType.Magic), new ScriptedRandom(0, 0.99, damageRoll, 0.99));
+
+        Assert.Equal(new DamageRange(190, 252), buffed.PhysicalDamage);
+        Assert.Equal(expected, Assert.Single(result.Parts).Damage);
+    }
+
+    // 規格 skill-strikes Example「spirit at 200%」：精神 80、穩定度 70 → 上限 160、下限 112；魔法傷害 +30% 不影響用能力算的招
+    [Theory]
+    [InlineData(0.0, 112)]
+    [InlineData(0.9999, 160)]
+    public void Strike_of_spirit_at_200_percent_rolls_112_to_160(double damageRoll, int expected)
+    {
+        var caster = new BattleModifiers(MagicDamage: 1.3).ApplyToCaster(Fighter(magic: new DamageRange(53, 70), spirit: 80) with { Stability = 70 });
+
+        var result = RoundResolver.SkillHit(caster, Fighter(), StrikeOf(StrikeSource.Spirit, 200, DamageType.Magic, AttackKind.Magic),
+            new ScriptedRandom(0, 0.99, damageRoll, 0.99));
+
+        Assert.Equal(expected, Assert.Single(result.Parts).Damage);
+    }
+
+    // 規格 skill-strikes「A source the caster has no damage for」：沒有魔法傷害的職業用魔法傷害 150% → 命中的一下至少 1
+    [Fact]
+    public void Strike_from_a_side_without_damage_deals_1()
+    {
+        var warrior = Fighter(physical: new DamageRange(158, 210));
+
+        var result = RoundResolver.SkillHit(warrior, Fighter(), StrikeOf(StrikeSource.MagicDamage, 150, DamageType.Magic), new ScriptedRandom(0, 0.99, 0.5, 0.99));
+
+        Assert.Equal(new StrikePart(AttackKind.Magic, Hit: true, Critical: false, Resisted: false, Damage: 1), Assert.Single(result.Parts));
+    }
+
+    // 規格 skill-strikes：判定面的追加傷害與不分種類的追加傷害整份加進來（不分種類的不照加乘拆），另一面的不加
+    [Fact]
+    public void Bonus_damage_of_the_judged_side_or_Any_is_added_whole()
+    {
+        var dancer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100)) with { PhysicalMultiplier = 0.3, MagicMultiplier = 0.7 };
+        var skills = new BattleModifiers(BonusDamage: 100, PhysicalBonusDamage: 30, MagicBonusDamage: 50);
+
+        var result = RoundResolver.SkillHit(dancer, Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), new ScriptedRandom(0, 0.0, 0.99, 0.0), skills);
+
+        Assert.Equal(230, Assert.Single(result.Parts).Damage);
     }
 
     // 規格 Example「水妖」：魔法上限 25 > 物理 20 → 擲 80% 魔法；物理上限不小於魔法時一定物理、不擲骰
