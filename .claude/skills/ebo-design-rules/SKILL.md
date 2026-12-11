@@ -66,12 +66,11 @@ description: Use when designing or reviewing an EBO screen or canvas board — w
 
 | 素材 | 工具 | 備註 |
 |---|---|---|
-| 職業立繪 | Gemini（`agy`，附戰士參考圖） | `.design-work/work/create-jobs/gen-job.sh`、`gen-job-f.sh`；不要用 grok |
-| 戰鬥用角色、怪物、背景（貼紙風） | Codex（`codex exec`） | `.design-work/work/battlemock/codex/gen.sh`；職業從立繪兩步產，範本見 `docs/art/prompts/demo/BattleCodex.md` |
-| NPC 立繪 | Gemini | 沒有固定腳本：參考 `docs/art/prompts/demo/` 裡相近 NPC 的提示詞，用 `agy` 附參考圖產；或請使用者用 Gemini 網頁版產 |
+| 職業立繪 | Gemini（`agy`，附戰士參考圖） | `.design-work/work/create-jobs/gen-job.sh`、`gen-job-f.sh`（模型換 `gemini-4-hydrogen-low`）；不要用 grok；Codex 試過，水彩偏深、顆粒重，跟現有的不一致 |
+| NPC 立繪 | Gemini | 參考 `docs/art/prompts/demo/` 裡相近 NPC 的提示詞，用 `.design-work/work/portrait-gemini/gen.sh 名稱 提示詞檔` 附戰士參考圖產；或請使用者用 Gemini 網頁版產 |
+| 戰鬥角色、怪物（貼紙風姿勢表） | Codex（`codex exec`） | `.design-work/work/battlemock/codex/gen.sh`；流程與範本見 `docs/art/prompts/demo/BattleCodex.md`；職業從立繪兩步產 |
 | 道具、介面物件 | grok `gen.sh … item` | 要看 check 圖的邊緣 |
-| 場景 | grok `gen.sh … scene` | |
-| 戰鬥背景 | grok `gen.sh … stage` | 要拿掉的細節逐項寫明；不能太鮮豔，會搶角色焦點 |
+| 場景、背景 | grok `gen.sh … scene`／`stage`，或 Codex | Codex 可用（2026-12-11 使用者定）；一定要在空資料夾跑，否則會照描資料夾裡的現有圖。戰鬥背景要拿掉的細節逐項寫明、不能太鮮豔，會搶角色焦點 |
 | 同一張背景的不同時段 | Gemini 附原圖，只換時間與光線 | 構圖要完全相同，熱點座標才能共用 |
 
 - 畫風範本、每張素材的提示詞：`docs/art/prompts/demo/README.md`。
