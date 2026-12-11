@@ -204,6 +204,16 @@ public class SkillSummaryTests
             SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
     }
 
+    // 規格 skill-effects「Effect text describes the new parts」的表：任一下暴擊後不進入冷卻
+    [Fact]
+    public void Reset_cooldown_after_a_critical_hit_part()
+    {
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 100)], [], [new ResetCooldownEffect { When = SkillEffectWhen.AnyStrikeCritical }], cooldown: 4)
+            with { Strikes = [StrikeOf(StrikeSource.PhysicalDamage, 95, 2, DamageType.Physical)] };
+
+        Assert.EndsWith("、任一下暴擊後 不進入冷卻", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+    }
+
     // 規格 skill-strikes「Effects on hit of several entries」：兩筆以上時寫第幾筆；任一下命中後的前綴
     [Fact]
     public void On_hit_parts_name_the_entry_when_there_are_several()

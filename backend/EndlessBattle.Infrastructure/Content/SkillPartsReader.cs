@@ -152,6 +152,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "ElementAdvantage":
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new ElementAdvantageEffect(Double(element, "percent"), rounds);
+            case "ResetCooldown":
+                AllowEffect(element, kind, "kind");
+                return new ResetCooldownEffect();
             default:
                 throw Rejected($"的效果種類無法辨識：{kind}");
         }

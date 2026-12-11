@@ -112,6 +112,7 @@ public static class SkillSummary
         null => "",
         SkillEffectWhen.AnyStrikeHit => "任一下命中後 ",
         SkillEffectWhen.AllStrikesHit => "全部命中後 ",
+        SkillEffectWhen.AnyStrikeCritical => "任一下暴擊後 ",
         _ => throw new ArgumentOutOfRangeException(nameof(when), when, "未知的生效時機"),
     };
 
@@ -173,6 +174,7 @@ public static class SkillSummary
             AttackElementEffect element => $"攻擊屬性轉為{ElementName(element.Element)}",
             DefenseElementEffect element => $"防禦屬性轉為{ElementName(element.Element)}",
             ElementAdvantageEffect advantage => $"剋制時屬性傷害 +{Number(advantage.Percent)}%",
+            ResetCooldownEffect => "不進入冷卻",
             MultiHitEffect multiHit => $"{AttackKindName(multiHit.AttackKind)}連擊 {multiHit.Hits} 次",
             DamageReductionEffect reduction => $"受到的{AttackKindName(reduction.AttackKind)}傷害 -{Number(reduction.Percent)}%",
             RestoreEffect restore => $"回復 {(restore.Resource == SkillResource.HitPoints ? "HP" : "SP")} {RestoreAmount(restore)}",

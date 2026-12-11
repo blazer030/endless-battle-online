@@ -192,7 +192,7 @@ public static class WogBattle
             var kinds = RoundResolver.PlayerKinds(fighter);
             var hits = strikeHits.Count > 0 ? strikeHits.Count : kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
-            var (landed, landedDamage) = (0, 0L);
+            var (landed, landedDamage, landedCritical) = (0, 0L, false);
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
@@ -219,6 +219,7 @@ public static class WogBattle
                 {
                     landed++;
                     landedDamage += damage;
+                    landedCritical |= result.Parts[0].Critical;
                 }
 
                 if (landedHit
@@ -242,7 +243,7 @@ public static class WogBattle
 
             // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效
             if (strikeHits.Count > 0
-                && playerCaster.StrikesDone(landed, ClampToInt(landedDamage), playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
+                && playerCaster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
                     ResistanceOf(CombatSide.Monster)) is { } waited)
             {
                 RecordPlayerTriggered(waited, lastHitSeconds);
@@ -273,7 +274,7 @@ public static class WogBattle
             AttackKind? normalKind = strikeHits.Count > 0 ? null : RoundResolver.MonsterKind(opponent, random);
             var hits = normalKind is { } kind ? monsterModifiers.HitsOf(kind) : strikeHits.Count;
             var attackSeconds = Act();
-            var (landed, landedDamage) = (0, 0L);
+            var (landed, landedDamage, landedCritical) = (0, 0L, false);
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
@@ -308,6 +309,7 @@ public static class WogBattle
                 {
                     landed++;
                     landedDamage += damage;
+                    landedCritical |= result.Parts[0].Critical;
                     if (monsterCaster.StrikeLanded(strikeHits[hit].Entry, damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
                             ResistanceOf(CombatSide.Player)) is { } triggered)
                     {
@@ -329,7 +331,7 @@ public static class WogBattle
 
             // 出手清單打完（或玩家倒下而停）後，等出手打完的效果依命中結果生效
             if (strikeHits.Count > 0
-                && monsterCaster.StrikesDone(landed, ClampToInt(landedDamage), monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
+                && monsterCaster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
                     ResistanceOf(CombatSide.Player)) is { } waited)
             {
                 RecordMonsterTriggered(waited, lastHitSeconds);

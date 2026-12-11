@@ -3358,4 +3358,53 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "guard 第 1 級");
         }
     }
+
+    // 攻擊技能的一級：冷卻 cooldown、一筆出手、效果 effects
+    private static string ResetLevel(string effects, int cooldown = 4, string strikes = "[" + PierceStrike + "]")
+    {
+        var json = AttackLevel(1, effects, cooldown);
+        return strikes == "" ? json : json[..json.LastIndexOf('}')] + $$""", "strikes": {{strikes}} }""";
+    }
+
+    private const string ResetOnCritical = """{ "kind": "ResetCooldown", "when": "AnyStrikeCritical" }""";
+
+    // 規格 skill-strikes「An effect can keep the skill off cooldown」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> ResetCooldowns => new()
+    {
+        { ResetLevel("[" + ResetOnCritical + "]"), true },
+        { ResetLevel("""[{ "kind": "ResetCooldown" }]"""), false },
+        { ResetLevel("[]", strikes: "[" + StrikeOnHit("[" + ResetOnCritical + "]") + "]"), false },
+        { ResetLevel("[" + ResetOnCritical + "]", strikes: ""), false },
+        { ResetLevel("[" + ResetOnCritical + "]", cooldown: 0), false },
+        { ResetLevel("""[{ "kind": "ResetCooldown", "when": "AnyStrikeCritical", "rounds": 1 }]"""), false },
+        { ResetLevel("""[{ "kind": "ResetCooldown", "when": "AnyStrikeCritical", "chance": 50 }]"""), false },
+        { ResetLevel("""[{ "kind": "ResetCooldown", "when": "AnyStrikeCritical", "trigger": "Evaded" }]"""), false },
+        { ResetLevel("""[{ "kind": "ResetCooldown", "when": "AnyStrikeCritical", "whileHitPointsBelow": 30 }]"""), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(ResetCooldowns))]
+    public void Reset_cooldowns_are_checked_at_load(string level, bool loads)
+    {
+        var skill = SkillJson("flurry", "Active", "BeforeAttack", "Attack", 1, level);
+        if (loads)
+        {
+            var effect = Assert.IsType<ResetCooldownEffect>(LoadSkills(skill).GetSkill("flurry").LevelAt(1).Effects.Single());
+            Assert.Equal(SkillEffectWhen.AnyStrikeCritical, effect.When);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "flurry 第 1 級");
+        }
+    }
+
+    // 規格 skill-strikes「Level effects can wait for the strikes」：AnyStrikeCritical 可以讀
+    [Fact]
+    public void Any_strike_critical_is_read()
+    {
+        var skill = SkillJson("flurry", "Active", "BeforeAttack", "Attack", 1,
+            ResetLevel("""[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 50, "rounds": 3, "when": "AnyStrikeCritical" }]"""));
+
+        Assert.Equal(SkillEffectWhen.AnyStrikeCritical, LoadSkills(skill).GetSkill("flurry").LevelAt(1).Effects.Single().When);
+    }
 }

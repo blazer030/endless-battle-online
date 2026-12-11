@@ -425,6 +425,35 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
+    // 規格 skill-strikes「An effect can keep the skill off cooldown」：後台紀錄帶 ResetCooldown 與 AnyStrikeCritical，存進草稿、讀回、再存不變
+    [Fact]
+    public async Task Reset_cooldown_round_trips()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(new JsonObject { ["kind"] = "ResetCooldown", ["when"] = "AnyStrikeCritical" });
+            level["strikes"] = Strikes(StrikeNode(2));
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/skill-147", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.True(JsonNode.DeepEquals(skill["levels"]![0]!["effects"], saved!["levels"]![0]!["effects"]), saved["levels"]![0]!.ToJsonString());
+        Assert.Contains("{\"kind\": \"ResetCooldown\", \"when\": \"AnyStrikeCritical\"}", draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
     // 規格 content-draft「A skill without the new fields round-trips」：沒有調整、命中後效果與時機的技能，草稿不寫這三個鍵
     [Fact]
     public async Task Skill_without_the_new_fields_writes_no_keys()

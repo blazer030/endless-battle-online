@@ -30,6 +30,7 @@ public static class SkillEffectRecordConversion
             ReduceSkillPointsEffectRecord loss => new ReduceSkillPointsEffect(loss.Amount, loss.PercentOfMaximum, loss.Rounds),
             AttackElementEffectRecord element => new AttackElementEffect((int)element.Element, element.Rounds),
             DefenseElementEffectRecord element => new DefenseElementEffect((int)element.Element, element.Rounds),
+            ResetCooldownEffectRecord => new ResetCooldownEffect(),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
         return converted with { When = effect.When, Trigger = effect.Trigger, WhileHitPointsBelow = effect.WhileHitPointsBelow };

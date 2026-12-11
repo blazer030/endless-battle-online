@@ -221,10 +221,11 @@ public sealed class SkillCaster
         return Trigger(equipped, onHit, damage, healthPoints, manaPoints, random, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
     }
 
-    // 這次出手打完了（對手倒下而停也算）：landed 是打中的下數、damage 是打中的每一下傷害的總和。
-    // 這一級有 when 的效果依條件生效，像命中後效果觸發一樣（規格 skill-strikes「Level effects can wait for the strikes」）；回傳結算結果，沒有生效時 null
+    // 這次出手打完了（對手倒下而停也算）：landed 是打中的下數、critical 是有沒有一下打中且暴擊、damage 是打中的每一下傷害的總和。
+    // 這一級有 when 的效果依條件生效，像命中後效果觸發一樣（規格 skill-strikes「Level effects can wait for the strikes」）；
+    // 不進入冷卻的效果成立時清掉這次發動開始的冷卻。回傳結算結果，沒有效果生效時 null
     public SkillCast? StrikesDone(
-        int landed, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0,
+        int landed, bool critical, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0,
         int opponentMaxManaPoints = 0, double opponentResistance = 0)
     {
         if (attacking is not { } equipped)
@@ -234,9 +235,21 @@ public sealed class SkillCaster
 
         var level = equipped.Skill.LevelAt(equipped.Level);
         var allHits = level.Strikes.Sum(strike => strike.Hits);
-        bool Holds(SkillEffectWhen when) => when == SkillEffectWhen.AnyStrikeHit ? landed > 0 : landed == allHits;
+        bool Holds(SkillEffectWhen when) => when switch
+        {
+            SkillEffectWhen.AnyStrikeHit => landed > 0,
+            SkillEffectWhen.AllStrikesHit => landed == allHits,
+            SkillEffectWhen.AnyStrikeCritical => critical,
+            _ => throw new ArgumentOutOfRangeException(nameof(when), when, "未知的生效時機"),
+        };
 
-        List<SkillEffect> waiting = [.. level.Effects.Where(effect => effect.When is { } when && Holds(when))];
+        var holding = level.Effects.Where(effect => effect.When is { } when && Holds(when)).ToList();
+        if (holding.Any(effect => effect is ResetCooldownEffect))
+        {
+            cooldowns.Remove(equipped);
+        }
+
+        List<SkillEffect> waiting = [.. holding.Where(effect => effect is not ResetCooldownEffect)];
         return waiting.Count == 0
             ? null
             : Trigger(equipped, waiting, damage, healthPoints, manaPoints, random, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));

@@ -75,8 +75,8 @@ public abstract record SkillEffect(int Rounds)
 // 效果在戰鬥中的事件發生後才生效：Evaded 是對手照物理判定的一下沒打中自己，生效到自己下一次出手結束
 public enum SkillEffectTrigger { Evaded }
 
-// 效果等出手打完後的生效條件：至少一下打中、每一下都打中
-public enum SkillEffectWhen { AnyStrikeHit, AllStrikesHit }
+// 效果等出手打完後的生效條件：至少一下打中、每一下都打中、至少一下打中且暴擊
+public enum SkillEffectWhen { AnyStrikeHit, AllStrikesHit, AnyStrikeCritical }
 
 // Percent、Amount、Scaling 恰好一項有值；可為負。Chance：效果自己的機率，技能發動後才擲（只有對手的能力增減可以有）
 public sealed record StatChangeEffect(
@@ -124,6 +124,9 @@ public sealed record DefenseElementEffect(int Element, int Rounds) : SkillEffect
 
 // 屬性剋制（倍率大於 1）時，倍率再提高 Percent%
 public sealed record ElementAdvantageEffect(double Percent, int Rounds) : SkillEffect(Rounds);
+
+// 等出手打完、條件成立時，這次發動開始的冷卻清掉，下一次出手就能再選（只放在有出手清單的一級，一定有 when）
+public sealed record ResetCooldownEffect() : SkillEffect(0);
 
 // 效果與能力的共通規則：內容驗證、戰鬥與效果文字共用，要開放新的種類只改這裡
 public static class SkillPartRules
@@ -194,6 +197,29 @@ public static class SkillPartRules
         }
 
         return null;
+    }
+
+    // 不進入冷卻（規格 skill-strikes「An effect can keep the skill off cooldown」）：只放在有出手設定、冷卻至少 1 的一級的效果清單，一定有 when。
+    // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null；不能有的欄位由讀取與其他規則擋下
+    public static string? ResetCooldownProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect is ResetCooldownEffect))
+        {
+            return "的 onHit 效果不能是 ResetCooldown";
+        }
+
+        if (!level.Effects.Any(effect => effect is ResetCooldownEffect))
+        {
+            return null;
+        }
+
+        return level switch
+        {
+            { Strikes: [] } => "的 ResetCooldown 只能放在有出手設定的一級",
+            { Cooldown: < 1 } => "的 ResetCooldown 只能放在冷卻至少 1 的一級",
+            _ when level.Effects.Any(effect => effect is ResetCooldownEffect { When: null }) => "的 ResetCooldown 必須有 when",
+            _ => null,
+        };
     }
 
     // 作用在施放者自己身上、改變自己這一下或自己受到的傷害的效果；攻擊技能的這些效果只算在那一次出手（規格 battle-turn-flow）

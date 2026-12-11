@@ -182,6 +182,7 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(ReduceSkillPointsEffectRecord), "ReduceSkillPoints")]
 [JsonDerivedType(typeof(AttackElementEffectRecord), "AttackElement")]
 [JsonDerivedType(typeof(DefenseElementEffectRecord), "DefenseElement")]
+[JsonDerivedType(typeof(ResetCooldownEffectRecord), "ResetCooldown")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -296,6 +297,9 @@ public sealed record ElementAdvantageEffectRecord : SkillEffectRecord
 
     public required int Rounds { get; init; }
 }
+
+// 只有 kind 與 when
+public sealed record ResetCooldownEffectRecord : SkillEffectRecord;
 
 public sealed record DamageOverTimeEffectRecord : SkillEffectRecord
 {

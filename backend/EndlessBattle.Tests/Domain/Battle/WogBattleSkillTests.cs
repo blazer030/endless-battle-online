@@ -1364,6 +1364,69 @@ public class WogBattleSkillTests
         Assert.Equal([false, true], PlayerHits(outcome).Take(2));
     }
 
+    // 機率 100、冷卻 4 的攻擊技能：物理傷害 100% 打 2 下，effects 是這一級的效果
+    private static EquippedSkill TwoHitAttack(params SkillEffect[] effects) =>
+        new(new SkillDefinition("flurry", "連擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 4, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects)
+            {
+                Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 2, DamageType.Physical, null)],
+            }]) { Role = SkillRole.Attack }, 1, 1);
+
+    // 第 1 回合玩家先攻（擲 0.1）、技能機率擲 0.1，接著兩下各自的擲骰；之後一律 0.5（命中、不暴擊）
+    private static readonly double[][] FirstRoundStrikes =
+    [
+        [0.1, 0.1, 0.1, 0.5, 0.5, 0.1, 0.1],
+        [0.1, 0.1, 0.1, 0.5, 0.5, 0.1, 0.5, 0.5],
+        [0.1, 0.1, 0.97, 0.97],
+    ];
+
+    // 規格 skill-strikes「A critical hit is needed」的例子表：第一下沒暴擊、第二下暴擊 → 自己物理傷害 +50% 生效，第 2 回合普通攻擊 150；
+    // 兩下都沒暴擊、兩下都沒中 → 不生效，100
+    [Theory]
+    [InlineData(0, 150)]
+    [InlineData(1, 100)]
+    [InlineData(2, 100)]
+    public void A_critical_hit_is_needed(int row, int secondRoundDamage)
+    {
+        var buff = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 50, null, null, Rounds: 3) { When = SkillEffectWhen.AnyStrikeCritical };
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [TwoHitAttack(buff)], new ScriptedRandom(0.5, FirstRoundStrikes[row]));
+
+        Assert.Equal(secondRoundDamage, AttacksBy(outcome, CombatSide.Player)[2].Damage);
+    }
+
+    // 玩家的攻擊技能在哪幾回合發動（觸發的技能事件不算）
+    private static IEnumerable<int> RoundsUsed(BattleOutcome outcome, string skillId)
+    {
+        var round = 0;
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent roundEvent)
+            {
+                round = roundEvent.Round;
+            }
+            else if (battleEvent is SkillEvent { Caster: CombatSide.Player, Triggered: false } skill && skill.SkillId == skillId)
+            {
+                yield return round;
+            }
+        }
+    }
+
+    // 規格 skill-strikes「A critical hit keeps the skill ready」的例子表：冷卻 4，第 1 回合有一下暴擊 → 第 2 回合可以再選；
+    // 兩下都沒暴擊、兩下都沒中 → 第 6 回合
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(1, 6)]
+    [InlineData(2, 6)]
+    public void A_critical_hit_keeps_the_skill_ready(int row, int nextRound)
+    {
+        var reset = new ResetCooldownEffect { When = SkillEffectWhen.AnyStrikeCritical };
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [TwoHitAttack(reset)], new ScriptedRandom(0.5, FirstRoundStrikes[row]));
+
+        Assert.Equal([1, nextRound], RoundsUsed(outcome, "flurry").Take(2));
+    }
+
     // 機率 100、不耗 SP、冷卻 cooldown 的技能
     private static EquippedSkill Sure(string id, SkillRole role, int slot, SkillEffect effect, int cooldown = 0, IReadOnlyList<SkillCost>? costs = null) =>
         new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",

@@ -3261,6 +3261,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordDefenseElementEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordResetCooldownEffectRecord"
           }
         ],
         "discriminator": {
@@ -3278,7 +3281,8 @@
             "DamageOverTime": "#/components/schemas/SkillEffectRecordDamageOverTimeEffectRecord",
             "ReduceSkillPoints": "#/components/schemas/SkillEffectRecordReduceSkillPointsEffectRecord",
             "AttackElement": "#/components/schemas/SkillEffectRecordAttackElementEffectRecord",
-            "DefenseElement": "#/components/schemas/SkillEffectRecordDefenseElementEffectRecord"
+            "DefenseElement": "#/components/schemas/SkillEffectRecordDefenseElementEffectRecord",
+            "ResetCooldown": "#/components/schemas/SkillEffectRecordResetCooldownEffectRecord"
           }
         }
       },
@@ -3753,6 +3757,43 @@
           }
         }
       },
+      "SkillEffectRecordResetCooldownEffectRecord": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "ResetCooldown"
+            ],
+            "type": "string"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SkillEffectRecordRestoreEffectRecord": {
         "required": [
           "resource",
@@ -4014,6 +4055,7 @@
         "enum": [
           "AnyStrikeHit",
           "AllStrikesHit",
+          "AnyStrikeCritical",
           null
         ]
       },
