@@ -1,6 +1,6 @@
 ## 1. 準備：屬性名稱清單搬家（結構性）
 
-- [ ] 1.1 六個屬性的編號與名稱由 `ElementTable` 提供，`SkillSummary` 的屬性名稱與 `ElementTable.StrongAgainst`／`WeakAgainst` 都從它讀，`CharacterOptions.Elements` 暫時轉呼叫它；行為不變，現有測試（`ElementTableTests`、`SkillSummaryTests`、公開資料的測試）改動前後都綠。單獨以結構性變更 commit。
+- [x] 1.1 六個屬性的編號與名稱由 `ElementTable` 提供，`SkillSummary` 的屬性名稱與 `ElementTable.StrongAgainst`／`WeakAgainst` 都從它讀，`CharacterOptions.Elements` 暫時轉呼叫它；行為不變，現有測試（`ElementTableTests`、`SkillSummaryTests`、公開資料的測試）改動前後都綠。單獨以結構性變更 commit。
 
 ## 2. 戰鬥：玩家沒有屬性
 

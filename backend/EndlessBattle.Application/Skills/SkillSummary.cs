@@ -179,16 +179,7 @@ public static class SkillSummary
 
     private static string ChanceText(int? chance) => chance is { } percent ? $"（機率 {percent}%）" : "";
 
-    private static string ElementName(int element) => element switch
-    {
-        1 => "地",
-        2 => "水",
-        3 => "火",
-        4 => "木",
-        5 => "風",
-        6 => "毒",
-        _ => "無",
-    };
+    private static string ElementName(int element) => ElementTable.Name(element);
 
     private static string StatValue(StatChangeEffect change) =>
         change.Percent is { } percent ? $"{Signed(percent)}%"

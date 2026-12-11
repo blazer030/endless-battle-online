@@ -9,15 +9,22 @@ public static class ElementTable
     public const double Disadvantage = 0.8;
     public const double Neutral = 1.0;
 
+    // 六個屬性的編號與名稱
+    public static readonly IReadOnlyList<CharacterOption> Elements =
+        [new(1, "地"), new(2, "水"), new(3, "火"), new(4, "木"), new(5, "風"), new(6, "毒")];
+
+    // 屬性名稱；0 或不認得的編號是「無」
+    public static string Name(int element) => Elements.FirstOrDefault(option => option.Id == element)?.Name ?? "無";
+
     // 這個屬性攻擊時佔優勢的對象
     public static int StrongAgainst(int element) =>
-        Elements().Single(other => Multiplier(element, other) > Neutral);
+        Ids().Single(other => Multiplier(element, other) > Neutral);
 
     // 攻擊這個屬性時佔優勢的對象
     public static int WeakAgainst(int element) =>
-        Elements().Single(other => Multiplier(other, element) > Neutral);
+        Ids().Single(other => Multiplier(other, element) > Neutral);
 
-    private static IEnumerable<int> Elements() => CharacterOptions.Elements.Select(element => element.Id);
+    private static IEnumerable<int> Ids() => Elements.Select(element => element.Id);
 
     public static double Multiplier(int attackerElement, int defenderElement)
     {
