@@ -84,7 +84,7 @@ public static class SkillSummary
 
     // 有出手設定時，出手的說明排在其他效果之前（規格 skill-strikes「Effect text describes the strike」）
     private static string EffectsText(SkillLevel level) =>
-        string.Join("、", (level.Strike is { } strike ? [StrikeText(strike)] : Enumerable.Empty<string>()).Concat(level.Effects.Select(Effect)));
+        string.Join("、", level.Strikes.Select(StrikeText).Concat(level.Effects.Select(Effect)));
 
     // 來源是傷害：「造成 150% 物理傷害」，類型不是來源那一面時接「的真實傷害」；來源是能力：「造成精神 200% 的魔法傷害」。
     // 多下時開頭改成「造成 3 次 」；判定面不寫

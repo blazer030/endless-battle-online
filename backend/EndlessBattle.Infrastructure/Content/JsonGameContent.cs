@@ -712,7 +712,7 @@ public sealed class JsonGameContent : IGameContent
 
             Require(level.Money >= 0 && level.Cooldown >= 0, "的 money、cooldown 不可為負");
             // 有出手設定的一級可以只有出手（設計「只有出手設定的一級不需要其他效果」）
-            Require(level.Effects!.Count > 0 || level.Strike is not null, "至少要有一個效果");
+            Require(level.Effects!.Count > 0 || level.Strikes.Count > 0, "至少要有一個效果");
             Require(Kinds(level) == signature, "的條件、消耗、效果種類與順序必須與第 1 級相同");
             Require(level.Effects.All(effect => SkillPartRules.EffectChance(effect) is null or >= 1 and <= 100), "的效果機率必須在 1～100");
             Require(level.Effects.OfType<StatChangeEffect>().All(change => change.Chance is null || change.Target == SkillTarget.Opponent),
@@ -1575,7 +1575,7 @@ public sealed class JsonGameContent : IGameContent
             return new SkillLevel(level.Level, level.Money, level.Cooldown,
                 [.. level.Conditions.Select(reader.Condition)], [.. level.Costs.Select(reader.Cost)], [.. level.Effects.Select(reader.Effect)])
             {
-                Strike = level.Strike is { } strike ? ToSkillStrike(entry.Id, level.Level, strike) : null,
+                Strikes = level.Strike is { } strike ? [ToSkillStrike(entry.Id, level.Level, strike)] : [],
             };
         });
 

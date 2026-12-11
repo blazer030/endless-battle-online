@@ -976,7 +976,7 @@ public class JsonGameContentTests
         var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
             StrikeLevel(1, """{ "source": "PhysicalDamage", "percent": 150, "hits": 1, "damageType": "True" }"""))).GetSkill("pierce");
 
-        var strike = skill.LevelAt(1).Strike;
+        var strike = Assert.Single(skill.LevelAt(1).Strikes);
         Assert.Equal(new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null), strike);
         Assert.Equal(AttackKind.Physical, strike!.JudgedSide);
     }
@@ -988,7 +988,7 @@ public class JsonGameContentTests
         var skill = LoadSkills(SkillJson("soul", "Active", "BeforeAttack", "Attack", 1,
             StrikeLevel(1, """{ "source": "Spirit", "percent": 200, "hits": 2, "damageType": "Magic", "judgedAs": "Magic" }"""))).GetSkill("soul");
 
-        var strike = skill.LevelAt(1).Strike;
+        var strike = Assert.Single(skill.LevelAt(1).Strikes);
         Assert.Equal(new SkillStrike(StrikeSource.Spirit, 200, 2, DamageType.Magic, AttackKind.Magic), strike);
         Assert.Equal(AttackKind.Magic, strike!.JudgedSide);
     }
@@ -1000,7 +1000,7 @@ public class JsonGameContentTests
         var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike))).GetSkill("pierce");
 
         Assert.Empty(skill.LevelAt(1).Effects);
-        Assert.NotNull(skill.LevelAt(1).Strike);
+        Assert.Single(skill.LevelAt(1).Strikes);
     }
 
     // 規格 skill-strikes「Strike settings are checked at load」：倍率上限 10000 可以載入（10001 被拒）
@@ -1009,7 +1009,7 @@ public class JsonGameContentTests
     {
         var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"percent\": 150", "\"percent\": 10000")))).GetSkill("pierce");
 
-        Assert.Equal(10000, skill.LevelAt(1).Strike!.Percent);
+        Assert.Equal(10000, Assert.Single(skill.LevelAt(1).Strikes).Percent);
     }
 
     // 規格 skill-strikes「Strike settings are checked at load」：下數上限 20 可以載入（21 被拒）
@@ -1018,7 +1018,7 @@ public class JsonGameContentTests
     {
         var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 20")))).GetSkill("pierce");
 
-        Assert.Equal(20, skill.LevelAt(1).Strike!.Hits);
+        Assert.Equal(20, Assert.Single(skill.LevelAt(1).Strikes).Hits);
     }
 
     // 規格 skill-strikes「A level without a strike still needs an effect」
@@ -1032,7 +1032,7 @@ public class JsonGameContentTests
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
-        Assert.DoesNotContain(content.AllSkills.SelectMany(skill => skill.Levels), level => level.Strike is not null);
+        Assert.DoesNotContain(content.AllSkills.SelectMany(skill => skill.Levels), level => level.Strikes.Count > 0);
     }
 
     private const string PierceStrike = """{ "source": "PhysicalDamage", "percent": 150, "hits": 1, "damageType": "True" }""";

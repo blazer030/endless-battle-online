@@ -56,7 +56,7 @@ public class WogBattleSkillTests
     // 機率 100、冷卻 10（整場只發動一次）的攻擊技能，帶出手設定與其他效果
     private static EquippedSkill StrikeSkill(SkillStrike? strike, params SkillEffect[] effects) =>
         new(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects) { Strike = strike }])
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects) { Strikes = strike is null ? [] : [strike] }])
             { Role = SkillRole.Attack }, 1, 1);
 
     private static List<AttackEvent> FirstRoundAttacksBy(BattleOutcome outcome, CombatSide side) =>

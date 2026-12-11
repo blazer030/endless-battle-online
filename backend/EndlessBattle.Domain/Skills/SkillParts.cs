@@ -171,12 +171,12 @@ public static class SkillPartRules
     // 倍率大於 0 且不超過 10000、下數 1～20、來源是能力時要寫判定面而來源是傷害時不能寫、同一級不能再有連打效果。
     // 回傳違反的地方（接在「技能 編號 」之後），沒有問題時 null；名稱寫錯由讀內容的地方擋
     public static string? StrikeProblem(SkillDefinition skill) =>
-        FindStrikeProblem(skill.Role, skill.Levels.Select(level => (level.Level, level.Strike, level.Effects.Any(effect => effect is MultiHitEffect))).ToList())?.Message;
+        FindStrikeProblem(skill.Role, skill.Levels.Select(level => (level.Level, level.Strikes.Count > 0 ? level.Strikes : null, level.Effects.Any(effect => effect is MultiHitEffect))).ToList())?.Message;
 
-    // 同上，給只有各級出手設定的地方（後台存檔）用；Level 是出問題的那一級，整個技能的問題時是 null
-    public static SkillStrikeProblem? FindStrikeProblem(SkillRole role, IReadOnlyList<(int Level, SkillStrike? Strike, bool HasMultiHit)> levels)
+    // 同上，給只有各級出手設定的地方（後台存檔）用；Strikes 是 null 代表那一級沒寫出手。Level 是出問題的那一級，整個技能的問題時是 null
+    public static SkillStrikeProblem? FindStrikeProblem(SkillRole role, IReadOnlyList<(int Level, IReadOnlyList<SkillStrike>? Strikes, bool HasMultiHit)> levels)
     {
-        var withStrike = levels.Count(level => level.Strike is not null);
+        var withStrike = levels.Count(level => level.Strikes is not null);
         if (withStrike == 0)
         {
             return null;
@@ -192,9 +192,9 @@ public static class SkillPartRules
             return new(null, "的出手設定（strike）必須每一級都有或都沒有");
         }
 
-        foreach (var level in levels)
+        foreach (var (level, strike) in levels.SelectMany(level => level.Strikes!.Select(strike => (level, strike))))
         {
-            var problem = level.Strike! switch
+            var problem = strike switch
             {
                 { Percent: <= 0 } => "的 percent 必須大於 0",
                 { Percent: > MaximumStrikePercent } => $"的 percent 不能超過 {MaximumStrikePercent}",

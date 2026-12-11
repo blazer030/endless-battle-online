@@ -96,7 +96,7 @@ public class SkillSummaryTests
     {
         var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [],
             [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -10, null, null, Rounds: 3)], cooldown: 2)
-            with { Strike = new SkillStrike(source, percent, hits, damageType, judgedAs) };
+            with { Strikes = [new SkillStrike(source, percent, hits, damageType, judgedAs)] };
 
         Assert.Equal($"機率 40%｜{line}、對手物理護甲 -10%，3 回合｜冷卻 2 回合", SkillSummary.Of(level));
         Assert.Equal($"{line}、對手物理護甲 -10%，3 回合", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
@@ -107,7 +107,7 @@ public class SkillSummaryTests
     public void Strike_only_level_has_the_strike_line_alone()
     {
         var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [], [], cooldown: 2)
-            with { Strike = new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null) };
+            with { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null)] };
 
         Assert.Equal("造成 150% 物理傷害的真實傷害", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
         Assert.Equal("機率 40%｜造成 150% 物理傷害的真實傷害｜冷卻 2 回合", SkillSummary.Of(level));

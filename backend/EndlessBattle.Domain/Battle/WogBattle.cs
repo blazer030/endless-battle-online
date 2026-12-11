@@ -178,7 +178,7 @@ public static class WogBattle
             ApplyModifiers();
 
             // 攻擊技能有出手設定時，這次出手改打技能自己的一擊（每下一份），不打普通攻擊
-            var strike = playerCaster.AttackStrike;
+            var strike = playerCaster.AttackStrikes.FirstOrDefault();
             var kinds = RoundResolver.PlayerKinds(fighter);
             var hits = strike?.Hits ?? kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
@@ -227,7 +227,7 @@ public static class WogBattle
             ApplyModifiers();
 
             // 有出手設定時不選普通攻擊的那一份，也不擲選份的骰
-            var strike = monsterCaster.AttackStrike;
+            var strike = monsterCaster.AttackStrikes.FirstOrDefault();
             var monsterKind = strike?.JudgedSide ?? RoundResolver.MonsterKind(opponent, random);
             var hits = strike?.Hits ?? monsterModifiers.HitsOf(monsterKind);
             var attackSeconds = Act();

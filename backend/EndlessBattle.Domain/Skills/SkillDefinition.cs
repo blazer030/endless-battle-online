@@ -18,8 +18,8 @@ public sealed record SkillLevel(
     IReadOnlyList<SkillCost> Costs,
     IReadOnlyList<SkillEffect> Effects)
 {
-    // 攻擊技能自己的一擊；沒有時發動後照舊打普通攻擊
-    public SkillStrike? Strike { get; init; }
+    // 攻擊技能自己的出手，照順序打；空清單時發動後照舊打普通攻擊
+    public IReadOnlyList<SkillStrike> Strikes { get; init; } = [];
 }
 
 public sealed record SkillDefinition(

@@ -55,8 +55,8 @@ public sealed class SkillCaster
 
     public BattleModifiers Current { get; private set; } = new();
 
-    // 這次出手發動的攻擊技能那一級的出手設定；沒有發動攻擊技能、或技能沒有出手設定時為 null（規格 skill-strikes）
-    public SkillStrike? AttackStrike => attacking is { } skill ? skill.Skill.LevelAt(skill.Level).Strike : null;
+    // 這次出手發動的攻擊技能那一級的出手清單；沒有發動攻擊技能、或技能沒有出手設定時是空清單（規格 skill-strikes）
+    public IReadOnlyList<SkillStrike> AttackStrikes => attacking is { } skill ? skill.Skill.LevelAt(skill.Level).Strikes : [];
 
     // 扣完金錢消耗後身上剩下的錢；不限時為 null
     public long? Money { get; private set; }
@@ -347,7 +347,7 @@ public sealed class SkillCaster
 
     // 效果全部是回復的技能，在要回復的資源都已滿時不發動；有出手設定的一級不算（照樣出手）
     private bool RestoresOnlyFullResources(SkillLevel level, int healthPoints, int manaPoints) =>
-        level.Strike is null && level.Effects.All(effect => effect is RestoreEffect restore
+        level.Strikes.Count == 0 && level.Effects.All(effect => effect is RestoreEffect restore
             && (restore.Resource == SkillResource.HitPoints ? healthPoints >= caster.MaxHealthPoints : manaPoints >= caster.MaxManaPoints));
 
     private bool IsInEffect(EquippedSkill equipped) =>
