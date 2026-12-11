@@ -339,8 +339,9 @@ public sealed class SkillCaster
         (healthPointsCost == 0 || healthPoints > healthPointsCost) && manaPoints >= manaPointsCost && (manaPoints > 0 || !level.Costs.Any(cost => cost.All))
         && (Money is null || Money >= moneyCost);
 
-    // 持續中不重複發動：直到最長的效果結束；只在發動回合生效的效果（出手也是）至少擋住同一回合
-    private static int LastingRounds(SkillLevel level) => level.Effects.Select(effect => Math.Max(1, effect.Rounds)).Prepend(1).Max();
+    // 持續中不重複發動：直到最長的效果結束（含有 when 的與每一筆的命中後效果，不看有沒有觸發）；只在發動回合生效的效果（出手也是）至少擋住同一回合
+    private static int LastingRounds(SkillLevel level) =>
+        level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).Select(effect => Math.Max(1, effect.Rounds)).Prepend(1).Max();
 
     private readonly record struct InstantResult(int Heal, int ManaPointsGain, int OpponentDamage, int OpponentManaPointsLoss);
 

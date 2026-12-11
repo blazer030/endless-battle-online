@@ -363,6 +363,58 @@ public class WogBattleSkillTests
         Assert.Equal(1050, outcome.Player.HealthPoints);
     }
 
+    // 先攻的玩家每回合：先攻 0.0 → 命中 0.0、暴擊 0.5、傷害 0.0 → 怪物命中 0.99 落空
+    private static readonly double[] PlayerHitsMonsterMisses = [0.0, 0.0, 0.5, 0.0, 0.99];
+
+    // 規格 skill-strikes「A buff from an attack skill outlives the action」：第 1 回合打中、任一下命中後物理傷害 +50% 3 回合 →
+    // 第 2、3 回合的普通攻擊 150，第 4 回合 100。第 1 回合多擲一次發動
+    [Fact]
+    public void Buff_from_an_attack_skill_outlives_the_action()
+    {
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0, 0.99, .. PlayerHitsMonsterMisses, .. PlayerHitsMonsterMisses, .. PlayerHitsMonsterMisses]);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikeSkill(HitsWithOnHit(1), DamageUpWhen(SkillEffectWhen.AnyStrikeHit))], random);
+
+        Assert.Equal([100, 150, 150, 100], AttacksBy(outcome, CombatSide.Player).Take(4).Select(attack => attack.Damage));
+    }
+
+    // 規格 skill-strikes「An armor break lasts its rounds」：第 1 回合打中、護甲 -20% 2 回合 → 第 2 回合用護甲 80，第 3 回合回到 100
+    [Fact]
+    public void Armor_break_lasts_its_rounds()
+    {
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0, 0.99, .. PlayerHitsMonsterMisses, .. PlayerHitsMonsterMisses]);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 100 }, [StrikeSkill(HitsWithOnHit(1, ArmorBreak with { Rounds = 2 }))], random);
+
+        Assert.Equal(
+            [CombatFormulas.Mitigate(100, 100, 0), CombatFormulas.Mitigate(100, 80, 0), CombatFormulas.Mitigate(100, 100, 0)],
+            AttacksBy(outcome, CombatSide.Player).Take(3).Select(attack => attack.Damage));
+    }
+
+    // 規格 skill-strikes「Not activated again while lasting」：冷卻 1、命中後效果 3 回合、每一下都落空（全部擲 0.99：發動 100 ≤ 100 照樣發動）→
+    // 第 2、3 回合不發動，第 4 回合發動
+    [Fact]
+    public void Not_activated_again_while_lasting()
+    {
+        var skill = new EquippedSkill(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 1, [new SkillCondition(SkillConditionKind.Chance, 100)], [], []) { Strikes = [HitsWithOnHit(1, ArmorBreak)] }]) { Role = SkillRole.Attack }, 1, 1);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [skill], new ScriptedRandom(0.99));
+
+        var round = 0;
+        var activationRounds = new List<int>();
+        foreach (var battleEvent in outcome.Events)
+        {
+            round = battleEvent is RoundEvent roundEvent ? roundEvent.Round : round;
+            if (battleEvent is SkillEvent)
+            {
+                activationRounds.Add(round);
+            }
+        }
+
+        Assert.Equal([1, 4], activationRounds.Take(2));
+    }
+
     // 規格 skill-strikes「Adjustments stay on their own entry」：80%×2 帶 ×150，後面 200% 真實不帶 → 120、120、200。
     // 擲骰：先攻 → 發動 → 每下命中、暴擊 0.5（不暴擊）、傷害
     [Fact]
