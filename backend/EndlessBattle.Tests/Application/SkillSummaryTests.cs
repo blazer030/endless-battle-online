@@ -98,6 +98,17 @@ public class SkillSummaryTests
         Assert.Equal($"{line}、對手物理護甲 -10%，3 回合", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
     }
 
+    // 規格 skill-strikes「A level with only a strike loads and strikes」的例子：沒有其他效果時效果欄只有出手那一句
+    [Fact]
+    public void Strike_only_level_has_the_strike_line_alone()
+    {
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [], [], cooldown: 2)
+            with { Strike = new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null) };
+
+        Assert.Equal("造成 150% 物理傷害的真實傷害", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+        Assert.Equal("機率 40%｜造成 150% 物理傷害的真實傷害｜冷卻 2 回合", SkillSummary.Of(level));
+    }
+
     private static readonly IReadOnlyList<SkillDefinition> RealSkills =
         JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")).AllSkills;
 

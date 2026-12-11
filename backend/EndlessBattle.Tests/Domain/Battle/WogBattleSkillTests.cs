@@ -52,13 +52,10 @@ public class WogBattleSkillTests
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, ratio)], Rounds: 3)])]), 1, 1);
 
-    // 怪物護甲 0，減護甲不影響傷害；技能每一級至少要有一個效果（沒有效果的一級在滿血時會被當成只有回復而不發動）
-    private static readonly SkillEffect WeakenOpponent = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -10, null, null, Rounds: 3);
-
-    // 機率 100、冷卻 10（整場只發動一次）的攻擊技能，帶出手設定與其他效果（沒給時用減對手護甲）
+    // 機率 100、冷卻 10（整場只發動一次）的攻擊技能，帶出手設定與其他效果
     private static EquippedSkill StrikeSkill(SkillStrike? strike, params SkillEffect[] effects) =>
         new(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects is [] ? [WeakenOpponent] : effects) { Strike = strike }])
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects) { Strike = strike }])
             { Role = SkillRole.Attack }, 1, 1);
 
     private static List<AttackEvent> FirstRoundAttacksBy(BattleOutcome outcome, CombatSide side) =>
@@ -80,6 +77,34 @@ public class WogBattleSkillTests
         Assert.Equal(0.5 / 3, hits[1].AtSeconds - hits[0].AtSeconds, 6);
         var round = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
         Assert.IsType<SkillEvent>(round[round.IndexOf(hits[0]) - 1]);
+    }
+
+    // 規格 skill-strikes「A level with only a strike loads and strikes」的例子：滿 HP、SP 時，只有出手設定的一級照樣發動，
+    // 一筆一份真實傷害的攻擊事件。擲骰：先攻 → 發動 → 命中、暴擊、傷害
+    [Fact]
+    public void Strike_only_level_strikes_at_full_health()
+    {
+        var skill = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null));
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [skill], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
+
+        var part = Assert.Single(Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player)).Parts);
+        Assert.Equal((DamageType.True, 150), (part.DamageType, part.Damage));
+    }
+
+    // 規格 skill-strikes「A strike with a restore still strikes at full health」：效果只有回復 HP、HP 已滿時，有出手設定照樣發動。
+    // 擲骰：先攻 → 發動 → 命中、暴擊、傷害
+    [Fact]
+    public void Strike_with_a_restore_still_strikes_at_full_health()
+    {
+        var skill = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 200, 1, DamageType.Physical, JudgedAs: null),
+            new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, Rounds: 0));
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [skill], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        Assert.Contains(firstRound.OfType<SkillEvent>(), cast => cast.SkillId == "strike");
+        Assert.Equal(200, Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player)).Damage);
     }
 
     // 規格 skill-strikes「The hits stop when the defender falls」

@@ -268,8 +268,8 @@ public sealed class SkillCaster
         (healthPointsCost == 0 || healthPoints > healthPointsCost) && manaPoints >= manaPointsCost && (manaPoints > 0 || !level.Costs.Any(cost => cost.All))
         && (Money is null || Money >= moneyCost);
 
-    // 持續中不重複發動：直到最長的效果結束；只在發動回合生效的效果也擋住同一回合
-    private static int LastingRounds(SkillLevel level) => level.Effects.Max(effect => Math.Max(1, effect.Rounds));
+    // 持續中不重複發動：直到最長的效果結束；只在發動回合生效的效果（與只有出手設定的一級）也擋住同一回合
+    private static int LastingRounds(SkillLevel level) => level.Effects.Select(effect => Math.Max(1, effect.Rounds)).DefaultIfEmpty(1).Max();
 
     private readonly record struct InstantResult(int Heal, int ManaPointsGain, int OpponentDamage, int OpponentManaPointsLoss);
 
@@ -345,9 +345,9 @@ public sealed class SkillCaster
         }
     }
 
-    // 效果全部是回復的技能，在要回復的資源都已滿時不發動
+    // 效果全部是回復的技能，在要回復的資源都已滿時不發動；有出手設定的一級不算（照樣出手）
     private bool RestoresOnlyFullResources(SkillLevel level, int healthPoints, int manaPoints) =>
-        level.Effects.All(effect => effect is RestoreEffect restore
+        level.Strike is null && level.Effects.All(effect => effect is RestoreEffect restore
             && (restore.Resource == SkillResource.HitPoints ? healthPoints >= caster.MaxHealthPoints : manaPoints >= caster.MaxManaPoints));
 
     private bool IsInEffect(EquippedSkill equipped) =>
