@@ -83,3 +83,17 @@ a fitted steel breastplate shaped for a woman with small rounded pauldrons, chai
   - 第一次失敗，錯誤訊息：`HTTP 503: No capacity available for model gemini-nano-banana-3 on the server`。這是伺服器忙線，不是額度用完；重跑一次就成功。
 - 漂移：兩張的臉、上半身、披風、短刀、魯特琴、站姿都沒變。
 - 對照圖：`compare/cmp-gemini-skirt.png`；成品 `portrait-gemini/soft/jobf-{thief,bard}-skirt-gemini-k.png`。
+
+## 女盜賊改短裙（2026-12-11）
+
+使用者原話：「賊的可以用短裙嗎，比較俐落，其他我覺得可以」。
+
+- 短裙是使用者自己指定的。之前被退的是「現代感」，所以提示詞仍寫明中世紀奇幻，不要褶裙、制服感、褲襪、蕾絲襪。
+- 長度拿不準，出兩版讓使用者挑，都在柔和版上局部修改、只改下半身：
+  - 膝上（`thief-f-short-knee.txt`）：藍灰羊毛裙到膝上，前側疊一片棕皮革外裙。
+  - 大腿中段（`thief-f-short-thigh.txt`）：藍灰短裙到大腿中段，外面疊幾片棕皮革短甲片。
+  - 兩版都配深色過膝襪和原本的長靴。
+- 兩版各一次成功。臉、上半身、斗篷、短刀、站姿都沒變。
+- 大腿中段那版，裙擺和過膝襪之間露出一截腿，比膝上版更偏日系動漫的感覺。
+- 對照圖：`compare/cmp-gemini-thief-skirts.png`（柔和褲裝｜長裙｜短裙膝上｜短裙大腿中段）。
+- 女騎士握劍手部的原尺寸裁切：`compare/knight-f-hand-native.png`。
