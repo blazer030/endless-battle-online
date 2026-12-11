@@ -41,7 +41,7 @@ export type ModifierRow = {
   chance?: number | null
 }
 
-// 出手清單的一筆；判定面只在來源是能力時存，下數是 1 時不存，沒有調整時不存 modifiers
+// 出手清單的一筆；判定面只在來源是能力時存，下數是 1 時不存，沒有調整、命中後效果時不存那個清單
 export type StrikeRow = {
   source: StrikeSource
   percent: number
@@ -49,6 +49,7 @@ export type StrikeRow = {
   damageType: StrikeDamageType
   judgedAs: StrikeJudgedSide
   modifiers: ModifierRow[]
+  onHit: EffectRow[]
 }
 
 export type LevelRow = {
@@ -82,6 +83,7 @@ export const blankStrikeRow: StrikeRow = {
   damageType: "Physical",
   judgedAs: "Physical",
   modifiers: [],
+  onHit: [],
 }
 
 // 傷害倍率、無視護甲用百分比，命中率、暴擊率用百分點，必定命中、必定暴擊沒有數值
@@ -185,6 +187,7 @@ const strikeToRow = (strike: SkillStrikeVo): StrikeRow => ({
   hits: strike.hits ?? 1,
   judgedAs: strike.judgedAs ?? blankStrikeRow.judgedAs,
   modifiers: (strike.modifiers ?? []).map((modifier) => ({ ...modifier })),
+  onHit: (strike.onHit ?? []).map(effectToRow),
 })
 
 const strikeFromRow = ({
@@ -194,6 +197,7 @@ const strikeFromRow = ({
   damageType,
   judgedAs,
   modifiers,
+  onHit,
 }: StrikeRow): SkillStrikeVo => ({
   source,
   percent,
@@ -201,6 +205,7 @@ const strikeFromRow = ({
   damageType,
   ...(isStatSource(source) ? { judgedAs } : {}),
   ...(modifiers.length > 0 ? { modifiers: modifiers.map(modifierFromRow) } : {}),
+  ...(onHit.length > 0 ? { onHit: onHit.map(effectFromRow) } : {}),
 })
 
 const levelToRow = (level: SkillLevelVo): LevelRow => ({

@@ -154,15 +154,19 @@ function ScalingList({ rowName, label }: { rowName: number; label: string }) {
   )
 }
 
+// 命中後的效果不能有連擊
+const onHitKindChoices = effectKindChoices.filter((choice) => choice.value !== "MultiHit")
+
 // listPath 是這份效果清單在表單裡的完整路徑；label 是這一列的名稱（欄位的無障礙名稱都以它開頭）
 type RowProps = {
   listPath: (string | number)[]
   rowName: number
   label: string
   onRemove: () => void
+  onHit?: boolean
 }
 
-export function EffectRowFields({ listPath, rowName, label, onRemove }: RowProps) {
+export function EffectRowFields({ listPath, rowName, label, onRemove, onHit = false }: RowProps) {
   const form = Form.useFormInstance()
   const path = [...listPath, rowName]
   const kind = Form.useWatch([...path, "kind"], form) as EffectKind | undefined
@@ -231,7 +235,7 @@ export function EffectRowFields({ listPath, rowName, label, onRemove }: RowProps
             <Select
               aria-label={`${label} 種類`}
               virtual={false}
-              options={effectKindChoices}
+              options={onHit ? onHitKindChoices : effectKindChoices}
               onChange={(next: EffectKind) =>
                 form.setFieldValue(
                   path,
@@ -320,6 +324,35 @@ export function EffectRowFields({ listPath, rowName, label, onRemove }: RowProps
         {(kind === "StatChange" || kind === "Restore") && mode === "scaling" && modeValue()}
       </Row>
     </div>
+  )
+}
+
+// 出手一筆的命中後效果清單；rowName 是那一筆在出手清單裡的名稱，strikePath 是那一筆的完整路徑
+export function OnHitEffectList({
+  strikePath,
+  rowName,
+}: {
+  strikePath: (string | number)[]
+  rowName: number
+}) {
+  return (
+    <Form.List name={[rowName, "onHit"]}>
+      {(rows, { add, remove }) => (
+        <Form.Item label="命中後的效果">
+          {rows.map((row, index) => (
+            <EffectRowFields
+              key={row.key}
+              listPath={[...strikePath, "onHit"]}
+              rowName={row.name}
+              label={`命中後效果 ${index + 1}`}
+              onRemove={() => remove(row.name)}
+              onHit
+            />
+          ))}
+          <Button onClick={() => add(defaultEffectRow("StatChange"))}>新增命中後的效果</Button>
+        </Form.Item>
+      )}
+    </Form.List>
   )
 }
 

@@ -286,4 +286,55 @@ describe("skill level strikes", () => {
 
     expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([adjusted])
   })
+
+  // 規格 admin-console「An effect on hit」：沿用效果欄位
+  it("SkillForm_SavesAnEffectOnHit", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await userEvent.click(within(first).getByRole("button", { name: "新增命中後的效果" }))
+    await chooseOption(within(first).getByRole("combobox", { name: "命中後效果 1 對象" }), "對手")
+    await chooseOption(
+      within(first).getByRole("combobox", { name: "命中後效果 1 能力" }),
+      "物理護甲",
+    )
+    await setNumber(first, "命中後效果 1 百分比", "-20")
+    await setNumber(first, "命中後效果 1 回合", "3")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes![0]!.onHit).toEqual([
+      { kind: "StatChange", target: "Opponent", stat: "PhysicalArmor", percent: -20, rounds: 3 },
+    ])
+  })
+
+  // 命中後的效果沒有連擊
+  it("SkillForm_OffersNoMultiHitOnHit", async () => {
+    renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await userEvent.click(within(first).getByRole("button", { name: "新增命中後的效果" }))
+    await userEvent.click(within(first).getByRole("combobox", { name: "命中後效果 1 種類" }))
+
+    await waitFor(() => expect(visibleOptions()).toContain("暈眩"))
+    expect(visibleOptions()).not.toContain("連擊")
+  })
+
+  // 讀進來的命中後效果原樣存回
+  it("SkillForm_KeepsTheEffectsOnHitItRead", async () => {
+    const withOnHit: StrikeDto = {
+      ...strike,
+      onHit: [
+        { kind: "Stun", chance: 30, rounds: 1 },
+        { kind: "Restore", resource: "HitPoints", percentOfDamage: 50, rounds: 0 },
+      ],
+    }
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [withOnHit] })]))
+    const dialog = await openSkillEdit()
+
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([withOnHit])
+  })
 })

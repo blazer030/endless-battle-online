@@ -99,6 +99,8 @@ export type SkillStrikeVo = {
   readonly judgedAs?: StrikeJudgedSide
   // 沒有調整時沒有這個鍵
   readonly modifiers?: readonly StrikeModifierVo[]
+  // 這一筆第一次打中時生效的效果；沒有時沒有這個鍵
+  readonly onHit?: readonly SkillEffectVo[]
 }
 
 // 這一筆照哪一面判定命中與暴擊：來源是傷害時是那一面，來源是能力時照 judgedAs

@@ -1,6 +1,7 @@
 import { DeleteOutlined } from "@ant-design/icons"
 import { Button, Col, Form, InputNumber, Row, Select } from "antd"
 import { requiredNumber } from "../shared/rules"
+import { OnHitEffectList } from "./SkillEffectFields"
 import { skillBasisLabels } from "./skillLabels"
 import {
   blankStrikeRow,
@@ -166,6 +167,7 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
         </Col>
       </Row>
       <ModifierList path={path} rowName={rowName} fitting={fitting} />
+      <OnHitEffectList strikePath={path} rowName={rowName} />
     </div>
   )
 }

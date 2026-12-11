@@ -181,6 +181,9 @@ function parseStrike(item: unknown, path: string): SkillStrikeVo {
     ...(strike.modifiers === undefined || strike.modifiers === null
       ? {}
       : { modifiers: parseArray(strike.modifiers, `${path}.modifiers`, parseModifier) }),
+    ...(strike.onHit === undefined || strike.onHit === null
+      ? {}
+      : { onHit: parseArray(strike.onHit, `${path}.onHit`, parseEffect) }),
   }
 }
 
