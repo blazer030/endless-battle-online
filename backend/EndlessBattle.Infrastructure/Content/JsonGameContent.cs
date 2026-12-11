@@ -716,9 +716,8 @@ public sealed class JsonGameContent : IGameContent
             Require(Kinds(level) == signature, "的條件、消耗、效果種類與順序必須與第 1 級相同");
             // 出手每一筆命中後的效果和這一級的效果用同一套檢查
             var effects = level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).ToList();
-            Require(effects.All(effect => SkillPartRules.EffectChance(effect) is null or >= 1 and <= 100), "的效果機率必須在 1～100");
-            Require(effects.OfType<StatChangeEffect>().All(change => change.Chance is null || change.Target == SkillTarget.Opponent),
-                "的效果機率只能用在對手的能力增減");
+            var chanceProblem = SkillPartRules.EffectChanceProblem(effects);
+            Require(chanceProblem is null, chanceProblem ?? "");
             if (level.Conditions is [])
             {
                 // 常駐不會「發動」，效果自己的機率沒有擲的時機

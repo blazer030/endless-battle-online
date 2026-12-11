@@ -127,6 +127,20 @@ public static class SkillPartRules
         _ => null,
     };
 
+    // 效果自己的機率：在 1～100，能力增減只有對手的可以帶；回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? EffectChanceProblem(IEnumerable<SkillEffect> effects)
+    {
+        var list = effects.ToList();
+        if (!list.All(effect => EffectChance(effect) is null or >= 1 and <= 100))
+        {
+            return "的效果機率必須在 1～100";
+        }
+
+        return list.OfType<StatChangeEffect>().All(change => change.Chance is null || change.Target == SkillTarget.Opponent)
+            ? null
+            : "的效果機率只能用在對手的能力增減";
+    }
+
     // 作用在施放者自己身上、改變自己這一下或自己受到的傷害的效果；攻擊技能的這些效果只算在那一次出手（規格 battle-turn-flow）
     public static bool ActsOnCaster(SkillEffect effect) => effect is StatChangeEffect { Target: SkillTarget.Caster }
         or BonusDamageEffect or MultiHitEffect or DamageReductionEffect or AttackElementEffect or DefenseElementEffect or ElementAdvantageEffect;
