@@ -82,13 +82,42 @@ public static class SkillSummary
 
     private static string CostAmount(SkillCost cost) => cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
 
-    // 有出手時，出手的說明排在其他效果之前（規格 skill-strikes「Effect text describes the strike」）
+    // 有出手時，出手的說明排在其他效果之前，接著每一筆的命中後效果（規格 skill-strikes「Effect text describes the strike」
+    //「Effect text describes adjustments and triggered effects」）；有 when 的效果在原位加前綴
     private static string EffectsText(SkillLevel level) =>
-        string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>()).Concat(level.Effects.Select(Effect)));
+        string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>())
+            .Concat(OnHitTexts(level.Strikes))
+            .Concat(level.Effects.Select(effect => WhenPrefix(effect.When) + Effect(effect))));
 
-    // 多筆照順序寫，第二筆起加「再」，用「，」接
+    // 多筆照順序寫，第二筆起加「再」，用「，」接；有調整時接在那一筆後面
     private static string StrikesText(IReadOnlyList<SkillStrike> strikes) =>
-        string.Join("，", strikes.Select((strike, index) => (index > 0 ? "再" : "") + StrikeText(strike)));
+        string.Join("，", strikes.Select((strike, index) => (index > 0 ? "再" : "") + StrikeText(strike) + ModifiersText(strike.Modifiers)));
+
+    // 只有一筆時寫「命中後 」，兩筆以上寫「第 n 筆命中後 」
+    private static IEnumerable<string> OnHitTexts(IReadOnlyList<SkillStrike> strikes) =>
+        strikes.SelectMany((strike, index) => strike.OnHit.Select(effect => (strikes.Count > 1 ? $"第 {index + 1} 筆命中後 " : "命中後 ") + Effect(effect)));
+
+    private static string WhenPrefix(SkillEffectWhen? when) => when switch
+    {
+        null => "",
+        SkillEffectWhen.AnyStrikeHit => "任一下命中後 ",
+        SkillEffectWhen.AllStrikesHit => "全部命中後 ",
+        _ => throw new ArgumentOutOfRangeException(nameof(when), when, "未知的生效時機"),
+    };
+
+    private static string ModifiersText(IReadOnlyList<StrikeModifier> modifiers) =>
+        modifiers.Count == 0 ? "" : $"（{string.Join("、", modifiers.Select(modifier => ModifierText(modifier) + ChanceText(modifier.Chance)))}）";
+
+    private static string ModifierText(StrikeModifier modifier) => modifier.Kind switch
+    {
+        StrikeModifierKind.DamageMultiplier => $"傷害 ×{Number(modifier.Percent!.Value / 100)}",
+        StrikeModifierKind.HitRate => $"命中率 {Signed(modifier.Amount!.Value)}%",
+        StrikeModifierKind.CriticalChance => $"暴擊率 {Signed(modifier.Amount!.Value)}%",
+        StrikeModifierKind.AlwaysHit => "必定命中",
+        StrikeModifierKind.AlwaysCritical => "必定暴擊",
+        StrikeModifierKind.IgnoreArmor => modifier.Percent == 100 ? "無視護甲" : $"無視 {Number(modifier.Percent!.Value)}% 護甲",
+        _ => throw new ArgumentOutOfRangeException(nameof(modifier), modifier.Kind, "未知的出手調整"),
+    };
 
     // 來源是傷害：「造成 150% 物理傷害」，類型不是來源那一面時接「的真實傷害」；來源是能力：「造成精神 200% 的魔法傷害」。
     // 多下時開頭改成「造成 3 次 」（來源是能力時「造成 2 次精神」）；判定面不寫

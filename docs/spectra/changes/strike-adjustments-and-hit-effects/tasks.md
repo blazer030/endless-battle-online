@@ -16,7 +16,7 @@
 
 ## 3. 效果文字
 
-- [ ] 3.1 [after: 1.4] 效果文字寫出調整、命中後效果與時機（規格「Effect text describes adjustments and triggered effects」）。先把例子加進 `SkillSummaryTests`（失敗）：`Strike_lines_with_modifiers`（6 列）、`On_hit_and_waiting_effect_parts`（三段的順序與文字）、`On_hit_parts_name_the_entry_when_there_are_several`；再改 `SkillSummary`。現有的 `Strike_lines` 不改斷言。
+- [x] 3.1 [after: 1.4] 效果文字寫出調整、命中後效果與時機（規格「Effect text describes adjustments and triggered effects」）。先把例子加進 `SkillSummaryTests`（失敗）：`Strike_lines_with_modifiers`（6 列）、`On_hit_and_waiting_effect_parts`（三段的順序與文字）、`On_hit_parts_name_the_entry_when_there_are_several`；再改 `SkillSummary`。現有的 `Strike_lines` 不改斷言。
 
 ## 4. 遊戲前端
 

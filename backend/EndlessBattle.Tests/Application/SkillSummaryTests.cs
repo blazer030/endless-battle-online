@@ -119,6 +119,90 @@ public class SkillSummaryTests
         Assert.Equal($"{line}、對手物理護甲 -10%，3 回合", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
     }
 
+    private static StrikeModifier ModifierOf(StrikeModifierKind kind, double? percent = null, double? amount = null, int? chance = null) => new(kind, percent, amount, chance);
+
+    // 規格 skill-strikes「Lines with adjustments」的例子表：調整寫在那一筆後面的全形括號裡，用「、」分開
+    public static TheoryData<SkillStrike[], string> ModifiedStrikeLineExamples => new()
+    {
+        {
+            [StrikeOf(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical) with { Modifiers = [ModifierOf(StrikeModifierKind.AlwaysCritical)] }],
+            "造成 150% 物理傷害（必定暴擊）"
+        },
+        {
+            [StrikeOf(StrikeSource.PhysicalDamage, 80, 2, DamageType.Physical) with { Modifiers = [ModifierOf(StrikeModifierKind.HitRate, amount: -10)] }],
+            "造成 2 次 80% 物理傷害（命中率 -10%）"
+        },
+        {
+            [StrikeOf(StrikeSource.MagicDamage, 100, 1, DamageType.Magic) with { Modifiers = [ModifierOf(StrikeModifierKind.DamageMultiplier, percent: 150, chance: 50)] }],
+            "造成 100% 魔法傷害（傷害 ×1.5（機率 50%））"
+        },
+        {
+            [
+                StrikeOf(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical) with
+                {
+                    Modifiers = [ModifierOf(StrikeModifierKind.IgnoreArmor, percent: 30), ModifierOf(StrikeModifierKind.CriticalChance, amount: 10)],
+                },
+            ],
+            "造成 100% 物理傷害（無視 30% 護甲、暴擊率 +10%）"
+        },
+        {
+            [
+                StrikeOf(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical) with
+                {
+                    Modifiers = [ModifierOf(StrikeModifierKind.IgnoreArmor, percent: 100), ModifierOf(StrikeModifierKind.AlwaysHit)],
+                },
+            ],
+            "造成 100% 物理傷害（無視護甲、必定命中）"
+        },
+        {
+            [
+                StrikeOf(StrikeSource.PhysicalDamage, 80, 2, DamageType.Physical) with { Modifiers = [ModifierOf(StrikeModifierKind.HitRate, amount: -10)] },
+                StrikeOf(StrikeSource.PhysicalDamage, 200, 1, DamageType.Physical) with { Modifiers = [ModifierOf(StrikeModifierKind.AlwaysCritical)] },
+            ],
+            "造成 2 次 80% 物理傷害（命中率 -10%），再造成 200% 物理傷害（必定暴擊）"
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(ModifiedStrikeLineExamples))]
+    public void Strike_lines_with_modifiers(SkillStrike[] strikes, string line)
+    {
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [], [], cooldown: 2) with { Strikes = strikes };
+
+        Assert.Equal(line, SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+    }
+
+    // 規格 skill-strikes「Effects on hit and waiting effects」：出手列 → 命中後效果 → 其他效果（有 when 的加前綴）
+    [Fact]
+    public void On_hit_and_waiting_effect_parts()
+    {
+        var armorBreak = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -20, null, null, Rounds: 3);
+        var buff = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 50, null, null, Rounds: 3) { Chance = 50, When = SkillEffectWhen.AllStrikesHit };
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [], [buff], cooldown: 2)
+            with { Strikes = [StrikeOf(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical) with { OnHit = [armorBreak] }] };
+
+        Assert.Equal(
+            "造成 100% 物理傷害、命中後 對手物理護甲 -20%，3 回合、全部命中後 自己物理傷害 +50%（機率 50%），3 回合",
+            SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+    }
+
+    // 規格 skill-strikes「Effects on hit of several entries」：兩筆以上時寫第幾筆；任一下命中後的前綴
+    [Fact]
+    public void On_hit_parts_name_the_entry_when_there_are_several()
+    {
+        var stun = new StunEffect(30, Rounds: 1);
+        var weaken = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalDamage, -10, null, null, Rounds: 2) { When = SkillEffectWhen.AnyStrikeHit };
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [], [weaken], cooldown: 2)
+            with
+            {
+                Strikes = [StrikeOf(StrikeSource.PhysicalDamage, 80, 1, DamageType.Physical), StrikeOf(StrikeSource.PhysicalDamage, 120, 1, DamageType.Physical) with { OnHit = [stun] }],
+            };
+
+        Assert.Equal(
+            "造成 80% 物理傷害，再造成 120% 物理傷害、第 2 筆命中後 對手無法行動 機率 30%，1 回合、任一下命中後 對手物理傷害 -10%，2 回合",
+            SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+    }
+
     // 四項能力來源各寫自己的能力名稱（精神在上面的例子表）
     [Theory]
     [InlineData(StrikeSource.Strength, AttackKind.Physical, DamageType.Physical, "造成力量 200% 的物理傷害")]
