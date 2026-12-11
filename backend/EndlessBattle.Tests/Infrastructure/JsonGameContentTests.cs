@@ -1095,6 +1095,37 @@ public class JsonGameContentTests
     public void Accepted_strike_modifiers(string entry, int modifiers) =>
         Assert.Equal(modifiers, Assert.Single(LoadSkills(SecondLevelStrike(entry)).GetSkill("pierce").LevelAt(2).Strikes).Modifiers.Count);
 
+    // 規格 skill-strikes「Strike entries can carry effects on hit」：onHit 用 effects 的寫法，照順序
+    [Fact]
+    public void Strike_on_hit_effects_are_loaded()
+    {
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """
+            [{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical",
+               "onHit": [{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -20, "rounds": 3 }, { "kind": "Stun", "chance": 30, "rounds": 1 }] }]
+            """))).GetSkill("pierce");
+
+        Assert.Equal(
+            [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -20, null, null, 3), new StunEffect(30, 1)],
+            Assert.Single(skill.LevelAt(1).Strikes).OnHit);
+    }
+
+    // 物理判定的一筆帶 onHit（JSON 陣列）
+    private static string StrikeOnHit(string onHit) =>
+        $$"""{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical", "onHit": {{onHit}} }""";
+
+    // 規格 skill-strikes「Rejected effects on hit」的例子表：訊息指名技能與第 2 級
+    public static TheoryData<string> RejectedStrikeOnHitEffects => new()
+    {
+        StrikeOnHit("""[{ "kind": "MultiHit", "attackKind": "Physical", "hits": 2, "rounds": 1 }]"""),
+        StrikeOnHit("""[{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -20, "rounds": 3, "when": "AnyStrikeHit" }]"""),
+        StrikeOnHit("""[{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "rounds": 3 }]"""),
+        StrikeOnHit("[null]"),
+    };
+
+    [Theory]
+    [MemberData(nameof(RejectedStrikeOnHitEffects))]
+    public void Rejected_strike_on_hit_effects(string entry) => AssertSkillsRejected(SecondLevelStrike(entry), "pierce 第 2 級");
+
     // 規格 skill-strikes「A level with only strikes loads and strikes」：有出手的一級可以沒有其他效果
     [Fact]
     public void Level_with_only_a_strike_is_loaded()

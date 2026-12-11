@@ -233,6 +233,9 @@ public static class SkillPartRules
                 { IsStatSource: true, JudgedAs: null } => "的來源是能力時必須有 judgedAs",
                 { IsStatSource: false, JudgedAs: not null } => "的來源是物理傷害或魔法傷害時不能有 judgedAs",
                 _ when level.HasMultiHit => "不能和 MultiHit 效果在同一級",
+                // 命中後的效果不能是連打，也不能再等出手（when 只屬於一級的 effects）
+                _ when strike.OnHit.Any(effect => effect is MultiHitEffect) => "的 onHit 不能有 MultiHit",
+                _ when strike.OnHit.Any(effect => effect.When is not null) => "的 onHit 不能有 when",
                 _ => ModifierProblem(strike),
             };
             if (problem is not null)

@@ -714,8 +714,10 @@ public sealed class JsonGameContent : IGameContent
             // 出手也算一種效果
             Require(level.EffectCount > 0, "至少要有一個效果");
             Require(Kinds(level) == signature, "的條件、消耗、效果種類與順序必須與第 1 級相同");
-            Require(level.Effects.All(effect => SkillPartRules.EffectChance(effect) is null or >= 1 and <= 100), "的效果機率必須在 1～100");
-            Require(level.Effects.OfType<StatChangeEffect>().All(change => change.Chance is null || change.Target == SkillTarget.Opponent),
+            // 出手每一筆命中後的效果和這一級的效果用同一套檢查
+            var effects = level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).ToList();
+            Require(effects.All(effect => SkillPartRules.EffectChance(effect) is null or >= 1 and <= 100), "的效果機率必須在 1～100");
+            Require(effects.OfType<StatChangeEffect>().All(change => change.Chance is null || change.Target == SkillTarget.Opponent),
                 "的效果機率只能用在對手的能力增減");
             if (level.Conditions is [])
             {
@@ -738,7 +740,7 @@ public sealed class JsonGameContent : IGameContent
 
             Require(level.Costs!.All(cost => cost.All || cost.Percent is > 0 and <= 100 || cost.Percent is null && cost.Amount >= 1),
                 "的消耗必須至少 1，百分比在 0～100");
-            foreach (var effect in level.Effects!)
+            foreach (var effect in effects)
             {
                 Require(effect.Rounds >= 0, "的效果 rounds 不可為負");
                 var valid = effect switch
@@ -1661,6 +1663,10 @@ public sealed class JsonGameContent : IGameContent
             strike.JudgedAs is null ? null : Name<AttackKind>(strike.JudgedAs, "judgedAs"))
         {
             Modifiers = [.. (strike.Modifiers ?? []).Select(ToModifier)],
+            // 用讀 effects 的同一段程式；能不能放在 onHit 由 SkillPartRules 檢查
+            OnHit = [.. (strike.OnHit ?? []).Select(element => element.ValueKind == JsonValueKind.Null
+                ? throw Problem("的 onHit 不能有 null")
+                : new SkillPartsReader(skillId, level).Effect(element))],
         };
     }
 
@@ -1977,7 +1983,7 @@ public sealed class JsonGameContent : IGameContent
 
     // 名稱與數字都先照字串、小數讀進來，才能指出是哪一級的哪一欄寫錯
     // 寫錯的鍵（例如把 hits 寫成 hit）收在 UnknownKeys，載入時拒絕，不能被默默當成沒寫
-    private sealed record StrikeEntry(string? Source, double? Percent, double? Hits, string? DamageType, string? JudgedAs, IReadOnlyList<StrikeModifierEntry?>? Modifiers)
+    private sealed record StrikeEntry(string? Source, double? Percent, double? Hits, string? DamageType, string? JudgedAs, IReadOnlyList<StrikeModifierEntry?>? Modifiers, IReadOnlyList<JsonElement>? OnHit)
     {
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }
