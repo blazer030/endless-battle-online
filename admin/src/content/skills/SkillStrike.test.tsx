@@ -88,6 +88,22 @@ describe("skill level strike", () => {
     expect(saved.strike).toBeDefined()
   })
 
+  // 倍率不能超過 10000（與載入時相同）：填 10001 不送出
+  it("SkillForm_RefusesAPercentOver10000", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike } as never)]))
+    const dialog = await openSkillEdit()
+
+    await setNumber(activeLevel(dialog), "倍率", "10001")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() =>
+      expect(
+        within(activeLevel(dialog)).getByLabelText("倍率").closest(".ant-form-item"),
+      ).toHaveTextContent("倍率不能超過 10000"),
+    )
+    expect(calls.some((call) => call.method === "PUT")).toBe(false)
+  })
+
   // 倍率必須大於 0：填 0 不送出
   it("SkillForm_RefusesAZeroPercent", async () => {
     const calls = renderSkillPage(attackSkill([skillLevel(1, { strike } as never)]))

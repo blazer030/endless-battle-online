@@ -1003,6 +1003,15 @@ public class JsonGameContentTests
         Assert.NotNull(skill.LevelAt(1).Strike);
     }
 
+    // 規格 skill-strikes「Strike settings are checked at load」：倍率上限 10000 可以載入（10001 被拒）
+    [Fact]
+    public void Strike_of_10000_percent_is_loaded()
+    {
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"percent\": 150", "\"percent\": 10000")))).GetSkill("pierce");
+
+        Assert.Equal(10000, skill.LevelAt(1).Strike!.Percent);
+    }
+
     // 規格 skill-strikes「Strike settings are checked at load」：下數上限 20 可以載入（21 被拒）
     [Fact]
     public void Strike_of_20_hits_is_loaded()
@@ -1035,6 +1044,7 @@ public class JsonGameContentTests
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, PierceStrike, WeakenOpponent), StrikeLevel(2, strike: null, WeakenOpponent)), "pierce" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("PhysicalDamage", "Luck"))), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"percent\": 150", "\"percent\": 0"))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"percent\": 150", "\"percent\": 10001"))), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 0"))), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 21"))), "pierce 第 1 級" },
         {

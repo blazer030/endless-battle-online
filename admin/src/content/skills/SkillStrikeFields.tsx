@@ -33,11 +33,19 @@ const judgedSideChoices = strikeJudgedSides.map((value: StrikeJudgedSide) => ({
   label: damageTypeLabels[value],
 }))
 
-// 倍率必須大於 0（與載入時相同）；空白交給必填的規則
-const positivePercent = {
+const maximumStrikePercent = 10000
+
+// 倍率大於 0、不超過 10000（與載入時相同）；空白交給必填的規則
+const strikePercentRange = {
   validator: async (_rule: unknown, value: number | null | undefined) => {
-    if (value !== null && value !== undefined && value <= 0) {
+    if (value === null || value === undefined) {
+      return
+    }
+    if (value <= 0) {
       throw new Error("倍率必須大於 0")
+    }
+    if (value > maximumStrikePercent) {
+      throw new Error(`倍率不能超過 ${maximumStrikePercent}`)
     }
   },
 }
@@ -68,7 +76,7 @@ export function StrikeFields({ levelIndex }: { levelIndex: number }) {
             <Form.Item
               label="倍率"
               name={[...strikeName, "percent"]}
-              rules={[requiredNumber("倍率"), positivePercent]}
+              rules={[requiredNumber("倍率"), strikePercentRange]}
             >
               <InputNumber aria-label="倍率" min={0} addonAfter="%" style={{ width: "100%" }} />
             </Form.Item>

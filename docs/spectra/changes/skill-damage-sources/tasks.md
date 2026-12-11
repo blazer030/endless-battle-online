@@ -49,4 +49,4 @@
   - 倍率的四捨五入（會遇到 .5 的一列）、真實傷害最少 1（來源那面沒有傷害、類型真實）、四項能力來源各一列（Theory，含效果文字的力量／智力／敏捷／精神）、20 下可以載入、未命中的出手沒有屬性倍率、能力來源多下的效果文字。
   - `JsonGameContentTests.Job_with_an_invalid_normal_attack_is_rejected` 加兩列：物理加乘 0 選 `Physical`、物理加乘 0 選 `Both`。
   - 怪物以魔法判定面出手、帶命中後觸發的技能時不觸發；武器附帶的技能有 `strike` 時照樣出手；追加傷害在判定面物理、類型魔法時照判定面取。
-- [ ] 8.5 [after: 8.2, 8.3, 8.4] `strike.percent` 加上限 10000（載入與後台同一條規則，訊息指名技能與等級；規格「Strike settings are checked at load」的例子表加一列），先寫失敗測試 `Rejected_strikes` 新增一筆。最後 `./scripts/check.sh` exit code 0。
+- [x] 8.5 [after: 8.2, 8.3, 8.4] `strike.percent` 加上限 10000（載入與後台同一條規則，訊息指名技能與等級；規格「Strike settings are checked at load」的例子表加一列），先寫失敗測試 `Rejected_strikes` 新增一筆。最後 `./scripts/check.sh` exit code 0。
