@@ -207,8 +207,9 @@ public static class RoundResolver
         public static HitAdjustments None { get; } = new(0, 0, false, false, 0);
 
         // 無視護甲只減正的護甲，算在穿甲之前；負的護甲不動
+        // 護甲×（100−百分比）÷100 再四捨五入；不寫成 ×(1−百分比÷100)，避免 1−0.9 的浮點誤差把剛好 .5 的結果捨掉
         public int ArmorAfterIgnoring(int armor) =>
-            armor > 0 && IgnoreArmorPercent > 0 ? DerivedStatsRound(armor * (1 - IgnoreArmorPercent / 100)) : armor;
+            armor > 0 && IgnoreArmorPercent > 0 ? DerivedStatsRound(armor * (100 - IgnoreArmorPercent) / 100) : armor;
 
         public static HitAdjustments Of(IReadOnlyList<StrikeModifier> modifiers)
         {

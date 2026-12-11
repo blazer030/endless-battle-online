@@ -216,20 +216,36 @@ public class RoundResolverTests
         Assert.Equal(new StrikePart(AttackKind.Physical, Hit: false, Critical: false, Resisted: false, Damage: 0), Assert.Single(result.Parts));
     }
 
-    // 規格 skill-strikes「Ignoring armor」的例子表：傷害 100 用預期的護甲減傷（穿甲 0）。擲骰：命中 0 → 暴擊 0.99 → 傷害
+    // 規格 skill-strikes「Ignoring armor」的例子表：用預期的護甲減傷（穿甲 0）。剩下的護甲＝護甲×（100−百分比）÷100 四捨五入；
+    // 傷害 20 時護甲差 1 的減傷結果不同（7 與 8、0 與 1、2 與 3），分得出捨入。擲骰：命中 0 → 暴擊 0.99 → 傷害
     [Theory]
-    [InlineData(100, 30, 70)]
-    [InlineData(100, 100, 0)]
-    [InlineData(15, 50, 8)]
-    [InlineData(0, 50, 0)]
-    [InlineData(-50, 50, -50)]
-    public void Ignore_armor(int armor, double percent, int armorUsed)
+    [InlineData(100, 100, 30, 70)]
+    [InlineData(100, 100, 100, 0)]
+    [InlineData(20, 15, 50, 8)]
+    [InlineData(100, 0, 50, 0)]
+    [InlineData(100, -50, 50, -50)]
+    [InlineData(20, 5, 90, 1)]
+    [InlineData(20, 25, 90, 3)]
+    public void Ignore_armor(int damage, int armor, double percent, int armorUsed)
     {
         var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.IgnoreArmor, percent: percent));
 
-        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(100, 100)), Fighter(physicalArmor: armor), strike, new ScriptedRandom(0, 0.0, 0.99, 0.0));
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(damage, damage)), Fighter(physicalArmor: armor), strike, new ScriptedRandom(0, 0.0, 0.99, 0.0));
 
-        Assert.Equal(CombatFormulas.Mitigate(100, armorUsed, 0), result.Damage);
+        Assert.Equal(CombatFormulas.Mitigate(damage, armorUsed, 0), result.Damage);
+    }
+
+    // 先無視、再扣穿甲：護甲 100 無視 50% 剩 50，再扣穿甲 20 → 30（反過來是 (100−20)×50% = 40）
+    [Fact]
+    public void Ignore_armor_comes_before_armor_penetration()
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.IgnoreArmor, percent: 50));
+        var attacker = Fighter(physical: new DamageRange(100, 100)) with { ArmorPenetration = 20 };
+
+        var result = RoundResolver.SkillHit(attacker, Fighter(physicalArmor: 100), strike, new ScriptedRandom(0, 0.0, 0.99, 0.0));
+
+        Assert.Equal(CombatFormulas.Mitigate(100, 30, 0), result.Damage);
+        Assert.NotEqual(CombatFormulas.Mitigate(100, 40, 0), result.Damage);
     }
 
     // 規格 skill-strikes Example「戰士」：物理傷害 158～210 的 150% → 237～315；暴擊不擲傷害，315×物理暴擊傷害 150% → 473。
