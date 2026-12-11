@@ -85,7 +85,10 @@ const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] =>
         kind: "normal",
       },
     ]
-  const lines: LogEntry[] = [{ text: `${monster}施展了${event.skillName}！`, kind: "trigger" }]
+  // 觸發的效果只寫結果
+  const lines: LogEntry[] = event.triggered
+    ? []
+    : [{ text: `${monster}施展了${event.skillName}！`, kind: "trigger" }]
   if (event.heal > 0)
     lines.push({ text: `${monster}回復了 ${formatNumber(event.heal)} 點 HP。`, kind: "normal" })
   if (event.manaPointsGain > 0)
@@ -114,7 +117,10 @@ const describeSkill = (event: SkillEvent, monster: string): LogEntry[] => {
         kind: "normal",
       },
     ]
-  const lines: LogEntry[] = [{ text: `你施展了${event.skillName}！`, kind: "trigger" }]
+  // 觸發的效果只寫結果，沒有施展與消耗
+  const lines: LogEntry[] = event.triggered
+    ? []
+    : [{ text: `你施展了${event.skillName}！`, kind: "trigger" }]
   if (event.heal > 0)
     lines.push({ text: `回復了 ${formatNumber(event.heal)} 點 HP。`, kind: "normal" })
   if (event.manaPointsGain > 0)
@@ -124,7 +130,8 @@ const describeSkill = (event: SkillEvent, monster: string): LogEntry[] => {
     event.manaPointsCost > 0 ? `SP ${formatNumber(event.manaPointsCost)}` : null,
     event.moneyCost > 0 ? `金錢 ${formatNumber(event.moneyCost)}` : null,
   ].filter((cost): cost is string => cost !== null)
-  if (costs.length > 0) lines.push({ text: `消耗了 ${costs.join("、")}。`, kind: "muted" })
+  if (costs.length > 0 && !event.triggered)
+    lines.push({ text: `消耗了 ${costs.join("、")}。`, kind: "muted" })
   if (event.damage > 0)
     lines.push({ text: `${monster}受到 ${formatNumber(event.damage)} 點傷害。`, kind: "normal" })
   if (event.opponentManaPointsLoss > 0)

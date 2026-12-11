@@ -65,6 +65,8 @@ export type SkillEvent = EventBase<"skill"> & {
   readonly lasting: boolean
   // 持續傷害與削減目前 HP：不看護甲的真實傷害
   readonly trueDamage: boolean
+  // 出手命中後或打完後觸發的效果結算，不是技能的發動
+  readonly triggered: boolean
 }
 
 // healthPoints、manaPoints 是實際回復量；remaining 是喝完後的剩餘數量

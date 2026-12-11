@@ -123,6 +123,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         manaPointsGain: number("manaPointsGain"),
         lasting: flag("lasting"),
         trueDamage: flag("trueDamage"),
+        triggered: flag("triggered"),
       }
     case "potion":
       return {

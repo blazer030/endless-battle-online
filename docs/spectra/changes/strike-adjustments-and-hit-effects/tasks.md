@@ -20,7 +20,7 @@
 
 ## 4. 遊戲前端
 
-- [ ] 4.1 [after: 2.5] `triggered` 的技能事件只顯示結果（規格 `adventure-screen`「Triggered skill events are shown as results only」）。先寫失敗測試：事件轉換帶出 `triggered`；`battleLog` 對玩家與怪物的 `triggered` 事件各一條（只有結果行、沒有「施展了」與消耗行）；`stageModel` 一條（沒有施展技能的演出、仍有數字）；`triggered` false 的現有測試不改斷言。驗證：`cd frontend && pnpm check`。
+- [x] 4.1 [after: 2.5] `triggered` 的技能事件只顯示結果（規格 `adventure-screen`「Triggered skill events are shown as results only」）。先寫失敗測試：事件轉換帶出 `triggered`；`battleLog` 對玩家與怪物的 `triggered` 事件各一條（只有結果行、沒有「施展了」與消耗行）；`stageModel` 一條（沒有施展技能的演出、仍有數字）；`triggered` false 的現有測試不改斷言。驗證：`cd frontend && pnpm check`。
 
 ## 5. 後台
 

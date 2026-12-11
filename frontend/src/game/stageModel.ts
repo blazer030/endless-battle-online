@@ -313,7 +313,8 @@ const eventCues = (event: BattleEvent): StageCue[] => {
     }
     case "skill":
       return [
-        ...(event.caster === "Player" && !event.lasting
+        // 持續傷害與觸發的效果不算施展，不演技能
+        ...(event.caster === "Player" && !event.lasting && !event.triggered
           ? [{ type: "skill" as const, skillId: event.skillId, name: event.skillName }]
           : []),
         ...trueDamageCue(event),

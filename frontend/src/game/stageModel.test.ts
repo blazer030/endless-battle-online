@@ -78,6 +78,7 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   manaPointsGain: 0,
   lasting: false,
   trueDamage: false,
+  triggered: false,
   atSeconds: 1,
   ...overrides,
 })
@@ -564,6 +565,13 @@ describe("stageCuesFor", () => {
     expect(stageCuesFor(skill())).toEqual([{ type: "skill", skillId: "burst", name: "爆氣" }])
     expect(stageCuesFor(skill({ lasting: true, damage: 5 }))).toEqual([])
     expect(stageCuesFor(skill({ caster: "Monster" }))).toEqual([])
+  })
+
+  // 規格 adventure-screen：觸發的事件不演施展技能，數字照樣出現
+  it("stageCuesFor_TriggeredSkill_ShowsOnlyItsNumbers", () => {
+    expect(stageCuesFor(skill({ triggered: true, trueDamage: true, damage: 40 }))).toEqual([
+      { type: "damage", target: "monster", lines: [line({ kind: "True", damage: 40 })] },
+    ])
   })
 
   it("stageCuesFor_LevelUpEscapeAndTimeout", () => {

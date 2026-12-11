@@ -67,6 +67,7 @@ const eventDtos = [
     manaPointsGain: 0,
     lasting: false,
     trueDamage: false,
+    triggered: false,
   },
   {
     type: "potion",
@@ -280,6 +281,13 @@ test("AdvanceConverter_ConvertsEveryEventType", () => {
   expect(advance.character.name).toBe(makeCharacter().name)
   expect(advance.mercenary?.recent[0].at.toISOString()).toBe("2026-11-11T08:00:00.000Z")
   expect(advance.areaPassExpiresAt?.toISOString()).toBe("2026-11-11T09:00:00.000Z")
+})
+
+// 規格 skill-strikes：技能事件帶 triggered（出手命中後或打完後觸發的效果結算）
+test("AdvanceConverter_KeepsTriggered", () => {
+  const skillDto = eventDtos.find((dto) => dto.type === "skill")!
+
+  expect(attackOf({ ...skillDto, triggered: true })).toMatchObject({ triggered: true })
 })
 
 test("AdvanceConverter_KeepsTheLevelUpReport", () => {

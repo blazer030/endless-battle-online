@@ -179,6 +179,7 @@ export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
   manaPointsGain: 0,
   lasting: false,
   trueDamage: false,
+  triggered: false,
   ...overrides,
 })
 

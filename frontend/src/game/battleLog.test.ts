@@ -100,6 +100,7 @@ const skill = (overrides: Partial<SkillEvent>) =>
     manaPointsGain: 0,
     lasting: false,
     trueDamage: false,
+    triggered: false,
     ...overrides,
   })
 
@@ -154,6 +155,18 @@ const cases: [string, PlaybackItem, Line[]][] = [
     [["史萊姆的攻擊落空了。", "normal"]],
   ],
   ["player skill cast", skill({}), [["你施展了爆氣！", "trigger"]]],
+  // 規格 adventure-screen「A heal triggered by a hit」：觸發的事件只寫結果，沒有施展與消耗
+  [
+    "player triggered heal",
+    skill({ triggered: true, heal: 150, manaPointsCost: 5 }),
+    [["回復了 150 點 HP。", "normal"]],
+  ],
+  // 規格 adventure-screen「A monster's triggered damage」
+  [
+    "monster triggered damage",
+    skill({ caster: "Monster", triggered: true, damage: 80, trueDamage: true }),
+    [["你受到 80 點傷害。", "normal"]],
+  ],
   [
     "player heal skill",
     skill({ skillId: "heal", skillName: "治癒", heal: 1234 }),
