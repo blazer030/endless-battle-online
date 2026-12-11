@@ -179,6 +179,39 @@ test("ExportImport_SkillStrikeRoundTrip", async () => {
   expect(tables.find((table) => table.name === "skills.levels.strikes")!.rows).toHaveLength(3)
 })
 
+// 設計「後台與試算表」：出手一筆的 modifiers（含帶 chance 的）、onHit 與帶 when 的效果，和完全沒有新欄位的技能一起匯出再匯入，
+// 內容檔逐字相同。onHit 裡帶 scaling 的效果不在這裡：子表名稱 skills.levels.strikes.onHit.scaling 超過 Excel 的 31 字元上限，匯出會失敗
+test("ExportImport_StrikeAdjustmentsRoundTrip", async () => {
+  const level = (effects: string, strikes: string) =>
+    `[{"level": 1, "money": 0, "cooldown": 4, "conditions": [{"kind": "Chance", "percent": 40}], "costs": [], "effects": [${effects}], "strikes": [${strikes}]}]`
+  const skill = (id: string, effects: string, strikes: string) =>
+    `{"id": "${id}", "name": "${id}", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "", "maxLevel": 1, "levels": ${level(effects, strikes)}}`
+  const skills =
+    '{\n  "skills": [\n' +
+    `    ${skill(
+      "skill-1",
+      '{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 50, "chance": 50, "rounds": 3, "when": "AllStrikesHit"}',
+      '{"source": "PhysicalDamage", "percent": 80, "hits": 2, "damageType": "Physical", "modifiers": [{"kind": "HitRate", "amount": -10}, {"kind": "DamageMultiplier", "percent": 150, "chance": 50}]}, ' +
+        '{"source": "PhysicalDamage", "percent": 200, "damageType": "Physical", "onHit": [{"kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -20, "rounds": 3}, {"kind": "Stun", "chance": 30, "rounds": 1}]}',
+    )},\n` +
+    `    ${skill(
+      "skill-2",
+      '{"kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3}',
+      '{"source": "PhysicalDamage", "percent": 150, "damageType": "True"}',
+    )}\n` +
+    "  ]\n}\n"
+  await writeFile(join(root, "backend/content/skills.json"), skills)
+
+  await run("export", "out.xlsx")
+  const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  expect(await content("skills.json")).toBe(skills)
+  const rowsOf = (name: string) => tables.find((table) => table.name === name)!.rows
+  expect(rowsOf("skills.levels.strikes.modifiers")).toHaveLength(2)
+  expect(rowsOf("skills.levels.strikes.onHit")).toHaveLength(2)
+})
+
 test("Import_WritesChangedFilesAndListsThem", async () => {
   await run("export", "out.xlsx")
   const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))

@@ -31,7 +31,7 @@
 
 ## 6. 試算表
 
-- [ ] 6.1 [after: 1.4] 試算表往返保留新欄位（設計「後台與試算表」）。在 `tools/content-sheet` 的往返測試加一招：一筆有 `modifiers`（含帶 `chance` 的）、一筆有 `onHit`（含帶 `scaling` 的效果）、一個帶 `when` 的效果，另一招完全沒有新欄位；匯出再匯入 JSON 逐字相同。現有的子表機制不支援這一層時停下回報，不自己改欄位格式。驗證：`cd tools/content-sheet && pnpm check`。
+- [x] 6.1 [after: 1.4] 試算表往返保留新欄位（設計「後台與試算表」）。在 `tools/content-sheet` 的往返測試加一招：一筆有 `modifiers`（含帶 `chance` 的）、一筆有 `onHit`（含帶 `scaling` 的效果）、一個帶 `when` 的效果，另一招完全沒有新欄位；匯出再匯入 JSON 逐字相同。現有的子表機制不支援這一層時停下回報，不自己改欄位格式。驗證：`cd tools/content-sheet && pnpm check`。
 
 ## 7. 收尾
 
