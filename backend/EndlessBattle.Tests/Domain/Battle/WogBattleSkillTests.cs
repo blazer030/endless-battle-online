@@ -176,6 +176,36 @@ public class WogBattleSkillTests
         Assert.Equal(0.5 / 3, hits[2].AtSeconds - hits[1].AtSeconds, 6);
     }
 
+    // 規格 skill-strikes「A list without modifiers is unchanged」：80%×2 物理再 200% 真實、沒有調整，整場的事件與耗用的亂數
+    // 與這次變更前相同（記錄自加上調整之前的程式）。事件寫成 回合 R、技能 S、攻擊 出手方首字＋傷害（暴擊加 !）
+    [Fact]
+    public void Strikes_without_modifiers_are_unchanged()
+    {
+        var skill = new EquippedSkill(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 2, [new SkillCondition(SkillConditionKind.Chance, 60)], [], []) { Strikes = [LightHits, TrueHit] }]) { Role = SkillRole.Attack }, 1, 1);
+        var player = new CombatantState(1000, 1000, 100, MaxManaPoints: 100, PhysicalDamage: new DamageRange(80, 120), MagicDamage: null,
+            PhysicalArmor: 20, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, 100, 20);
+        var monster = new CombatantState(1500, 1500, 0, 0, new DamageRange(40, 60), null, PhysicalArmor: 30, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0,
+            Strength: 50, Intelligence: 0);
+        var random = new ScriptedRandom(0.37, 0.12, 0.83, 0.45, 0.91, 0.05, 0.66, 0.29, 0.74, 0.18, 0.52, 0.97, 0.33, 0.61, 0.08, 0.88, 0.41, 0.23, 0.79, 0.56,
+            0.14, 0.69, 0.02, 0.95, 0.47);
+
+        var outcome = WogBattle.Run(player, monster, [skill], random);
+
+        var events = string.Join(" ", outcome.Events.Select(battleEvent => battleEvent switch
+        {
+            AttackEvent attack => $"{attack.Attacker.ToString()[0]}{attack.Damage}{(attack.Parts.Any(part => part.Critical) ? "!" : "")}",
+            SkillEvent => "S",
+            RoundEvent round => $"R{round.Round}",
+            _ => battleEvent.GetType().Name,
+        }));
+        Assert.Equal(
+            "R1 P60 M40 R2 S P0 P45 P178 M28 R3 M35 P72 R4 P72 M33 R5 S P54 P54 P189 M33 R6 P72 M33 R7 P72 M33 R8 S P54 P54 P189 M33 R9 P72 M33 " +
+            "R10 P72 M33 R11 S P54 P54 P189 DefeatEvent",
+            events);
+        Assert.Equal(101, random.Consumed);
+    }
+
     // 規格 skill-strikes「The hits stop when the defender falls」：第一下就打倒 → 只有一筆攻擊事件，後面的筆不打，戰鬥結束
     [Fact]
     public void Later_entries_are_skipped_when_the_defender_falls()
