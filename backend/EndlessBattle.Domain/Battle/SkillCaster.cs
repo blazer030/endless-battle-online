@@ -43,6 +43,12 @@ public sealed class SkillCaster
     // 出手已經結束的攻擊技能：只剩作用在對手身上的效果照回合數持續
     private readonly HashSet<EquippedSkill> attacksDone = new(ByReference);
 
+    // 這次發動裡已經觸發過命中後效果的筆（第幾筆）
+    private readonly Dictionary<EquippedSkill, HashSet<int>> triggeredEntries = new(ByReference);
+
+    // 觸發後生效中的效果（沒擲中自己機率的不算）：照各自的回合數持續，出手結束也不失效
+    private readonly Dictionary<EquippedSkill, List<SkillEffect>> triggeredEffects = new(ByReference);
+
     // money 是施放者身上的錢；null 表示不限（怪物），金錢消耗不扣
     public SkillCaster(CombatantState caster, IReadOnlyList<EquippedSkill> skills, CombatantState? opponent = null, long? money = null)
     {
@@ -91,6 +97,8 @@ public sealed class SkillCaster
                 ages.Remove(skill);
                 missedEffects.Remove(skill);
                 attacksDone.Remove(skill);
+                triggeredEntries.Remove(skill);
+                triggeredEffects.Remove(skill);
                 expired = true;
             }
         }
@@ -144,6 +152,44 @@ public sealed class SkillCaster
         Cast(SkillTiming.AfterHit, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
 
     private readonly record struct Opponent(int HealthPoints, int ManaPoints, int MaxManaPoints, double Resistance);
+
+    // 這次出手第 entry 筆（從 0 起）的一下打中了（命中、沒被寵物代擋），damage 是這一下的傷害。那一筆在這次發動裡第一次打中時，
+    // 它的命中後效果馬上生效：擲自己的機率與封鎖、結算當下的效果（規格 skill-strikes「Strike entries can carry effects on hit」）。
+    // 回傳結算結果；沒有觸發時 null
+    public SkillCast? StrikeLanded(
+        int entry, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0,
+        double opponentResistance = 0)
+    {
+        if (attacking is not { } equipped)
+        {
+            return null;
+        }
+
+        var onHit = equipped.Skill.LevelAt(equipped.Level).Strikes[entry].OnHit;
+        if (onHit.Count == 0 || !triggeredEntries.GetValueOrDefault(equipped, []).Add(entry))
+        {
+            return null;
+        }
+
+        return Trigger(equipped, onHit, damage, healthPoints, manaPoints, random, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+    }
+
+    // 觸發的效果生效：沒擲中自己機率的不算；當下結算的效果馬上結算
+    private SkillCast Trigger(EquippedSkill equipped, IReadOnlyList<SkillEffect> effects, int damage, int healthPoints, int manaPoints, IRandomSource random, Opponent opponent)
+    {
+        var instant = Instant(equipped, effects, damage, healthPoints, manaPoints, opponent);
+        var missed = RollEffectChances(effects, random);
+        var silenceRounds = RollSilence(effects, random, opponent.Resistance);
+        if (!triggeredEffects.TryGetValue(equipped, out var inForce))
+        {
+            triggeredEffects[equipped] = inForce = [];
+        }
+
+        inForce.AddRange(effects.Where((_, index) => !missed.Contains(index)));
+        Recompute();
+        return new SkillCast(equipped, healthPoints + instant.Heal, manaPoints + instant.ManaPointsGain, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
+            ManaPointsGain: instant.ManaPointsGain, SilenceRounds: silenceRounds);
+    }
 
     // 回合結束時嘗試施放
     public IReadOnlyList<SkillCast> CastAtRoundEnd(
@@ -216,6 +262,8 @@ public sealed class SkillCaster
             remainingRounds[equipped] = LastingRounds(level);
             ages[equipped] = 0;
             attacksDone.Remove(equipped);
+            triggeredEntries[equipped] = [];
+            triggeredEffects.Remove(equipped);
             if (role == SkillRole.Attack)
             {
                 attacking = equipped;
@@ -362,9 +410,11 @@ public sealed class SkillCaster
         var age = ages.GetValueOrDefault(equipped);
         var missed = missedEffects.GetValueOrDefault(equipped);
         var attackDone = attacksDone.Contains(equipped);
+        var triggered = triggeredEffects.GetValueOrDefault(equipped, []).Where(effect => age < Math.Max(1, effect.Rounds));
         return equipped.Skill.LevelAt(equipped.Level).Effects
             .Where((effect, index) => equipped.Skill.IsAlwaysOn
-                || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect))));
+                || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect))))
+            .Concat(triggered);
     }
 
     private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped)

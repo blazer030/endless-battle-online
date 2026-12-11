@@ -196,6 +196,15 @@ public static class WogBattle
                 damageDealt += damage;
                 events.Add(new AttackEvent(hitSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
 
+                // 那一筆第一次打中時觸發它的命中後效果，馬上生效、後面幾下吃得到
+                if (strikeHits.Count > 0 && result.Parts[0].Hit
+                    && playerCaster.StrikeLanded(strikeHits[hit].Entry, damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
+                        ResistanceOf(CombatSide.Monster)) is { } triggered)
+                {
+                    ApplyPlayer(triggered);
+                    ApplyModifiers();
+                }
+
                 if (result.Parts.FirstOrDefault(part => part.Kind == AttackKind.Physical && part.Hit) is { } physicalHit)
                 {
                     RecordPlayer(playerCaster.CastAfterPhysicalHit(physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)), hitSeconds);

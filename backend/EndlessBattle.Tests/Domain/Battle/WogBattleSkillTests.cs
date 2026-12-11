@@ -176,6 +176,94 @@ public class WogBattleSkillTests
         Assert.Equal(0.5 / 3, hits[2].AtSeconds - hits[1].AtSeconds, 6);
     }
 
+    // 物理傷害 100%、下數 hits，命中後的效果 onHit
+    private static SkillStrike HitsWithOnHit(int hits, params SkillEffect[] onHit) =>
+        new(StrikeSource.PhysicalDamage, 100, hits, DamageType.Physical, JudgedAs: null) { OnHit = onHit };
+
+    private static readonly StatChangeEffect ArmorBreak = new(SkillTarget.Opponent, SkillStat.PhysicalArmor, Percent: -20, Amount: null, Scaling: null, Rounds: 3);
+
+    // 規格 skill-strikes「The first hit breaks armor for the later hits」：護甲 100 的對手，3 下都中 → 第一下用護甲 100、後兩下用 80。
+    // 擲骰：先攻 → 發動 → 每下命中、暴擊 0.5（不暴擊）、傷害
+    [Fact]
+    public void First_hit_breaks_armor_for_the_later_hits()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 100 }, [StrikeSkill(HitsWithOnHit(3, ArmorBreak))], random);
+
+        Assert.Equal(
+            [CombatFormulas.Mitigate(100, 100, 0), CombatFormulas.Mitigate(100, 80, 0), CombatFormulas.Mitigate(100, 80, 0)],
+            FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage));
+    }
+
+    // 回復最大 HP 的 percent%（玩家最大 HP 1000）
+    private static RestoreEffect RestorePercentOfMaximum(double percent) => new(SkillResource.HitPoints, Scaling: null, PercentOfDamage: null, Rounds: 0) { PercentOfMaximum = percent };
+
+    // 規格 skill-strikes「Only the first landing hit triggers」：缺 100 HP、3 下第一下落空、後兩下打中（打倒 200 HP 的怪）→ 只回復一次 10。
+    // 擲骰（備用 0.99）：先攻 → 發動 → 第一下命中 0.99 落空 → 後兩下命中、暴擊 0.5、傷害
+    [Fact]
+    public void Only_the_first_landing_hit_triggers()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(hp: 900), Monster(hp: 200), [StrikeSkill(HitsWithOnHit(3, RestorePercentOfMaximum(1)))], random);
+
+        Assert.Equal(CombatSide.Player, outcome.Winner);
+        Assert.Equal(910, outcome.Player.HealthPoints);
+    }
+
+    // 規格 skill-strikes「No hit lands」：命中後暈眩 100%，唯一的一下落空 → 暈眩不生效，怪物照常出手（備用 0.0 會讓暈眩擲中）
+    [Fact]
+    public void No_hit_lands_no_trigger()
+    {
+        var random = new ScriptedRandom(0.0, 0.0, 0.0, 0.99);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikeSkill(HitsWithOnHit(1, new StunEffect(100, Rounds: 3)))], random);
+
+        Assert.False(AttacksBy(outcome, CombatSide.Monster)[0].Stunned);
+    }
+
+    // 規格 skill-strikes「Each entry triggers its own effects」：第一筆（護甲 -20%）落空、第二筆（護甲 -50%、2 下）打中 →
+    // 第二筆的第二下用護甲 50（兩筆都生效會是 30）。擲骰（備用 0.99）：先攻 → 發動 → 落空 → 兩下命中、暴擊 0.5、傷害
+    [Fact]
+    public void Each_entry_triggers_its_own_effects()
+    {
+        var halfArmor = ArmorBreak with { Percent = -50 };
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.99, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 100 },
+            [StrikesSkill([HitsWithOnHit(1, ArmorBreak), HitsWithOnHit(2, halfArmor)])], random);
+
+        Assert.Equal([0, CombatFormulas.Mitigate(100, 100, 0), CombatFormulas.Mitigate(100, 50, 0)], FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage));
+    }
+
+    // 規格 skill-strikes「Restore by damage uses the triggering hit」：缺 1000 HP、打倒怪物的那一下 300 → 回復 150（打倒的那一下也觸發）
+    [Fact]
+    public void Restore_by_damage_uses_the_triggering_hit()
+    {
+        var strike = HitsWithOnHit(1, new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 50, Rounds: 0)) with { Percent = 300 };
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(hp: 1000, hpMax: 2000), Monster(hp: 300), [StrikeSkill(strike)], random);
+
+        Assert.Equal(CombatSide.Player, outcome.Winner);
+        Assert.Equal(1150, outcome.Player.HealthPoints);
+    }
+
+    // 規格 skill-strikes：觸發在攻擊事件之後、命中後技能之前。缺 10 HP、命中後回復 5、嗜血 lv5 回復傷害 100 的 10% →
+    // 先觸發時嗜血只補得到 5（反過來嗜血會補 10）
+    [Fact]
+    public void Trigger_comes_before_the_after_hit_skill()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(hp: 990), Monster(hp: 100_000),
+            [StrikeSkill(HitsWithOnHit(1, RestorePercentOfMaximum(0.5))), Equip(Bloodthirst, level: 5, slot: 4)], random);
+
+        var bloodthirst = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "bloodthirst");
+        Assert.Equal(5, bloodthirst.Heal);
+    }
+
     // 規格 skill-strikes「Adjustments stay on their own entry」：80%×2 帶 ×150，後面 200% 真實不帶 → 120、120、200。
     // 擲骰：先攻 → 發動 → 每下命中、暴擊 0.5（不暴擊）、傷害
     [Fact]
