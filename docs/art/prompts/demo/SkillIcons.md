@@ -1,9 +1,46 @@
 # 一階職業技能圖示
 
+## 定稿：Codex 版（2026-12-12）
+
+使用者看了 grok 第二版的整頁試看後說「可以改用codex 產看看嗎？之後主要會用codex產」，對照後選 Codex 版（「用 codex 吧」）；放法定為圓角方框（「感覺圓角方框比較順眼，鐵壁的新圖ok」）。
+
+- **現用**：`.design-work/out/skill-codex/skill-<技能編號>.png`（12 張，約 312～329 的不透明方圖），匯入 `skills/<技能編號>`（由 EBO-dev 用 `tools/assets` 做）。
+- **工具**：Codex（`codex exec`，使用者的 ChatGPT 訂閱），`.design-work/work/skill-icons/codex/gen.sh skill-codex-v3 brief-v3.txt`，純文字、不附參考圖；12 格排成 3 欄 4 列一次產（畫風最一致），約 60 秒。`split-grid.py` 依白底切成 12 張。原圖 `.design-work/raw/skill-codex-v3.png`。
+- **內容**：跟 grok 第二版相同（一職業一色；鐵壁是城牆；急影是光做的人影），提示詞見下。
+- **設計稿**：新比例成品「EBO 設計」v193（1797019640-2c94）的 AdventureFit、CharacterFit、BagFit 換成圓角方框（主動米金 #D8BF8A、被動青綠 #5E9A86、奧義亮金 #F0C25A、底 #28190E），補丁 `.design-work/work/skill-icons/patch-frames.py`；板子上的舊技能還沒有圖，暫用這 12 張示意，奧義用對應職業的奧義圖；板子用的 128 webp 的 blob id 在 `work/skill-icons/board-blobs.json`。
+- **備用**：grok 第二版（`out/skill-v2/`）——Codex 版較乾淨、縮小後先機與急影較清楚，且使用者之後主要用 Codex；其 blob id 在 `board-blobs-grok.json`（已上傳成品但沒用到）。第一版水彩物件（`out/skill-7*.png` 等）否決。
+
+### 提示詞（Codex，原文：brief-v3.txt）
+
+```text
+A sheet of 12 fantasy RPG skill icons for a mobile game, arranged in a grid of 3 columns and 4 rows, portrait 2:3 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, each tile has a dark gradient background in that row's color. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No border, no frame, no text, no letters, no numbers.
+
+Row 1, crimson red to orange background (warrior):
+1) one huge glowing orange crescent slash arc cleaving diagonally, the edge of a heavy broadsword at its tip
+2) a short thick bright sandstone castle wall with battlements, glowing warm orange along its edges, embers around it
+3) a blazing red heart wrapped in roaring golden flames, radiant golden light rays bursting behind it
+
+Row 2, deep violet to indigo background (sorcerer):
+1) a glowing violet magic orb cracking apart and exploding outward with white-violet energy
+2) a swirling violet vortex pulling glowing blue sparks into a bright center
+3) a wide surge of violet and blue arcane energy rushing upward like a fountain, radiant golden light rays bursting behind it
+
+Row 3, dark emerald green background (thief):
+1) two bright green slash streaks crossing in a sharp X
+2) a glowing green figure made of light dashing sideways with swooshing wind streaks
+3) a bright green lightning bolt striking forward diagonally, radiant golden light rays bursting behind it
+
+Row 4, deep teal to cyan background (bard):
+1) glowing teal music notes rising from a warm healing light with a small white cross of light
+2) bright cyan sound waves rippling outward in concentric rings from a glowing center
+3) a ring of glowing teal music notes circling around a bright center, radiant golden light rays bursting behind it
+```
+
+
 2026-12-12 為 `tier-one-job-skills` 產的 12 張技能圖示（`skills/skill-701`～`708`、`skill-601`～`604`）。手寫，不由 `build-docs.py` 產生。
 
 
-## 第二版：滿版方圖、厚塗發光（2026-12-12，待使用者確認）
+## 第二版：grok 滿版方圖、厚塗發光（2026-12-12，備用）
 
 使用者否決第一版的水彩物件風格（「技能 icon 我想用類似這樣風格的」，附一張線上遊戲技能列圖示的參考圖；只參考風格，參考圖沒有送給產圖工具）。
 
