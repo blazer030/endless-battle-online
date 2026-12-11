@@ -11,13 +11,14 @@
 - **顏色**：一個職業一個色——戰士紅橘、術士紫藍、盜賊綠、樂手青；每排是同職業的兩個技能＋奧義，所以同色畫在同一張圖裡。
 - **奧義**：提示詞加 `with radiant golden light rays bursting behind it`。
 - **放法**：使用者說形狀不必照參考圖（「不一定要方型，我只是想表示圖示的風格」），維持現在的圓框：方圖填滿圓框內圈（直徑為框的 74%），總覽 `sheet3.py` → `.design-work/shots/skill-icons-v2-round.png`。
-- **總覽（方框對照，未採用）**：`sheet2.py` → `.design-work/shots/skill-icons-v2.png`，附兩種放法（A：填滿圓框內圈；B：圓角方框）的 2 倍與 48px 實際大小。
+- **整頁試看**：使用者要看圓角方框放進頁面的樣子。`swap.js` 注入 AdventureFit（戰鬥中、技能欄位）與 CharacterFit（技能頁）的本機預覽，把圓章換成新圖示與新技能名（說明文字仍是板子原有示意），圓框與方框各截一次；`compare.py` 取 390×780 外框並排 → `shots/skill-icons-adventure.png`、`shots/skill-icons-character.png`。只是設計稿，沒有改板子與程式。
+- **總覽（方框對照）**：`sheet2.py` → `.design-work/shots/skill-icons-v2.png`，附兩種放法（A：填滿圓框內圈；B：圓角方框）的 2 倍與 48px 實際大小。
 - **第一版的可讀性問題**：重斬與連擊縮小後很像，先機（沙漏＋短劍）糊掉，魔力奔流太窄。這一版改成用顏色加形狀區分：重斬是單道弧光，連擊是 X 字；先機改成閃電，魔力奔流改成橫向展開的能量。
 
 | 技能 | 圖案 |
 |---|---|
 | skill-701 重斬 | 單道大弧光＋劍尖（紅橘） |
-| skill-702 鐵壁 | 邊緣燒紅的圓盾 |
+| skill-702 鐵壁 | 亮色砂岩城垛牆＋紅橘火光（使用者嫌圓盾太黑、提議牆壁，2026-12-12 另跑 `skill-v2-wall` 三選一取第一格；舊盾與另兩格在 `out/skill-v2/alt/`） |
 | skill-601 不屈 | 火焰包著的紅心＋金光 |
 | skill-703 魔力過載 | 爆裂的紫色魔力球 |
 | skill-704 魔力吸收 | 往內捲的紫藍漩渦 |
@@ -59,6 +60,12 @@ Three square fantasy RPG skill icons in one horizontal row with wide plain white
 
 ```text
 Three square fantasy RPG skill icons in one horizontal row with wide plain white gaps between them, on a pure flat white background #FFFFFF. Each icon is a full square tile painted edge to edge, polished digital painting in the style of classic online game skill bar icons: bold saturated colors, glowing light effects, strong contrast, a dark dark emerald green gradient background filling each tile. The main subject is large, bold and centered, with nothing important near the corners, a simple strong silhouette that stays readable when shown very small. No border, no frame, no text, no letters: 1) two bright green slash streaks crossing each other in a sharp X, quick and thin, 2) a pair of bright glowing green wind streaks swooshing sideways around a fading glowing cyan-green silhouette of a dashing figure, the figure made of light rather than shadow, 3) a bright green lightning bolt striking forward diagonally, with radiant golden light rays bursting behind it
+```
+
+#### skill-v2-wall（只用第一格：鐵壁）
+
+```text
+Three square fantasy RPG skill icons in one horizontal row with wide plain white gaps between them, on a pure flat white background #FFFFFF. Each icon is a full square tile painted edge to edge, polished digital painting in the style of classic online game skill bar icons: bold saturated colors, glowing light effects, strong contrast, a dark bright crimson red to warm orange gradient background filling each tile. The main subject is large, bold and centered, with nothing important near the corners, a simple strong silhouette that stays readable when shown very small. No border, no frame, no text, no letters: 1) a short thick castle wall of big bright sandstone blocks with battlements on top, glowing with warm orange light along its edges, sparks bouncing off its face, 2) a solid wall of large glowing orange-gold stone bricks standing firm, bright warm light shining through the mortar seams, 3) a bright fortress wall section of pale stone blocks surrounded by a glowing orange-red protective aura, a few embers floating
 ```
 
 ## 第一版：水彩物件（否決）
