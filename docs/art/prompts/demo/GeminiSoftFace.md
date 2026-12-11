@@ -68,3 +68,18 @@ a fitted steel breastplate shaped for a woman with small rounded pauldrons, chai
 
 - `compare/cmp-gemini-soft-four.png`：四張女性版，現用與調整後並排，加臉部放大。
 - `compare/cmp-gemini-knight-f.png`：女騎士和其他四張女性版同高並排，加手部放大。
+
+## 女盜賊、女樂手改裙裝（2026-12-11）
+
+使用者原話：「想讓盜賊和樂手改成裙裝看看」。
+
+- 做法：在柔和版上用 Gemini 局部修改，只改下半身的服裝，臉、上半身、披風、武器與樂器、站姿都照原圖。
+- 提示詞註明中世紀奇幻服裝，不要短裙、褶裙、褲襪或現代剪裁；之前「短褶裙＋褲襪」被退過。
+- 女盜賊（`thief-f-skirt.txt`）：
+  - 長褲和分片的短袍下擺，換成及小腿的藍灰羊毛長裙，側邊開衩方便活動，配原本的棕長靴。
+  - 一次成功。開衩處會露出一點腿。
+- 女樂手（`bard-f-skirt.txt`）：
+  - 酒紅外裙照舊前開，前開處原本露出的騎馬褲換成及踝的芥末金內裙。
+  - 第一次失敗，錯誤訊息：`HTTP 503: No capacity available for model gemini-nano-banana-3 on the server`。這是伺服器忙線，不是額度用完；重跑一次就成功。
+- 漂移：兩張的臉、上半身、披風、短刀、魯特琴、站姿都沒變。
+- 對照圖：`compare/cmp-gemini-skirt.png`；成品 `portrait-gemini/soft/jobf-{thief,bard}-skirt-gemini-k.png`。
