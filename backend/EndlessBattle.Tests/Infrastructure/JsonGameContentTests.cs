@@ -1064,8 +1064,8 @@ public class JsonGameContentTests
     // 規格 skill-strikes「Strike settings are checked at load」的例子表：每一列各自是一份內容，訊息指出技能，等級有問題時含等級
     public static TheoryData<string, string> RejectedStrikeSkills => new()
     {
-        { SkillJson("pierce", "Active", "BeforeAttack", "Support", 1, StrikeLevel(1, One(PierceStrike))), "pierce" },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike), WeakenOpponent), StrikeLevel(2, strikes: null, WeakenOpponent)), "pierce" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Support", 1, StrikeLevel(1, One(PierceStrike))), "pierce 的出手設定（strikes）只有攻擊技能可以有" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike), WeakenOpponent), StrikeLevel(2, strikes: null, WeakenOpponent)), "pierce 的出手設定（strikes）必須每一級都有或都沒有" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, "[]", WeakenOpponent)), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, AttackLevel(1, WeakenOpponent)[..AttackLevel(1, WeakenOpponent).LastIndexOf('}')] + $$""", "strike": {{PierceStrike}} }"""), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike.Replace("PhysicalDamage", "Luck")))), "pierce 第 1 級" },

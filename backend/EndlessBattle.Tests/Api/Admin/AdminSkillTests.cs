@@ -326,6 +326,26 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 沒寫 hits 等於 1：19 下旁邊一筆沒寫 hits，共 20 下可以存；省略若當成 2 就會超過 20
+    [Fact]
+    public async Task Omitted_hits_count_as_one_toward_the_total()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["strikes"] = Strikes(StrikeNode(19), StrikeNode(null));
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        Assert.True(JsonNode.DeepEquals(Strikes(StrikeNode(19), StrikeNode(null)), saved!["levels"]![0]!["strikes"]));
+    }
+
     // 規格 skill-strikes「Strike settings are checked at load」：每一級都是空清單也不算有出手，存檔前拒絕
     [Fact]
     public async Task Empty_strikes_list_is_refused()

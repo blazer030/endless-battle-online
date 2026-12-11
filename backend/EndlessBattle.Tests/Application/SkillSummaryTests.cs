@@ -97,6 +97,14 @@ public class SkillSummaryTests
             [StrikeOf(StrikeSource.PhysicalDamage, 80, 2, DamageType.Physical), StrikeOf(StrikeSource.PhysicalDamage, 200, 1, DamageType.True)],
             "造成 2 次 80% 物理傷害，再造成 200% 物理傷害的真實傷害"
         },
+        {
+            [
+                StrikeOf(StrikeSource.PhysicalDamage, 80, 1, DamageType.Physical),
+                StrikeOf(StrikeSource.MagicDamage, 120, 2, DamageType.Magic),
+                StrikeOf(StrikeSource.Spirit, 200, 1, DamageType.True, AttackKind.Magic),
+            ],
+            "造成 80% 物理傷害，再造成 2 次 120% 魔法傷害，再造成精神 200% 的真實傷害"
+        },
     };
 
     [Theory]
