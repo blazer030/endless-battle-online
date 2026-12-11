@@ -233,7 +233,7 @@ The effect text generated for a skill level SHALL describe the new parts with th
 
 ### Requirement: Skills are assembled from conditions, costs and effects
 
-Every skill SHALL have basic data: name, optional icon, description, slot type (Active or Passive), timing (BeforeAttack, AfterHit, AfterMagicHit, AfterNormalAttackHit or RoundEnd), role (`Attack` or `Support`, see `battle-turn-flow`), `maxLevel` and an optional prerequisite. Every level SHALL list zero or more conditions, zero or more costs and one or more effects, and each of them SHALL have a kind and values. Apart from the role, skills SHALL NOT have a category; categories SHALL only group effect kinds. Every level of a skill SHALL list the same kinds of conditions and costs in the same order. The effects of level 1 SHALL be listed by every later level with the same kinds in the same order, and a level MAY list further effects after them; the effects of a level SHALL start with all the effects of the level before it, kind by kind, so that effects are only ever added as the level rises. Content loading SHALL fail with a `GameContentException` that names the skill and the level when a level breaks this.
+Every skill SHALL have basic data: name, optional icon, description, slot type (Active or Passive), timing (BeforeAttack, AfterHit, AfterMagicHit, AfterNormalAttackHit or RoundEnd), role (`Attack` or `Support`, see `battle-turn-flow`), `maxLevel` and an optional prerequisite. Every level SHALL list zero or more conditions, zero or more costs and one or more effects, and each of them SHALL have a kind and values. Apart from the role, skills SHALL NOT have a category; categories SHALL only group effect kinds. Every level of a skill SHALL list the same kinds of conditions and costs in the same order. The effects of each level SHALL be set on their own: the levels of a skill MAY differ in the kinds, number and order of their effects, so a later level can add an effect, drop one or replace one. Content loading SHALL fail with a `GameContentException` that names the skill and the level when the conditions or costs of a level differ in kind or order from those of level 1.
 
 #### Scenario: A skill combines several effects
 
@@ -247,7 +247,7 @@ Every skill SHALL have basic data: name, optional icon, description, slot type (
 - **WHEN** a player with attack 200 activates level 3 of it
 - **THEN** the player's attack is 206 in that round and the next two rounds
 
-#### Scenario: A later level adds an effect
+#### Scenario: Levels have their own effects
 
 ##### Example: effect kinds by level, each line a separate skill
 
@@ -255,7 +255,21 @@ Every skill SHALL have basic data: name, optional icon, description, slot type (
 | --- | --- | --- | --- |
 | `DamageReduction` | `DamageReduction` | `DamageReduction`, `DamageReduction` | succeeds |
 | none, with strikes | none, with strikes | `ResetCooldown`, with strikes | succeeds |
-| `StatChange`, `StatChange` | `StatChange`, `StatChange` | `StatChange`, `StatChange`, `StatChange` | succeeds |
-| `DamageReduction` | `DamageReduction`, `StatChange` | `DamageReduction` | fails, names the skill and level 3 |
-| `DamageReduction` | `StatChange`, `DamageReduction` | `StatChange`, `DamageReduction` | fails, names the skill and level 2 |
-| `DamageReduction`, `StatChange` | `DamageReduction` | `DamageReduction` | fails, names the skill and level 2 |
+| `BonusDamage`, `StatChange` | `BonusDamage`, `StatChange` | `BonusDamage` | succeeds |
+| `DamageReduction` | `StatChange`, `DamageReduction` | `Restore` | succeeds |
+
+#### Scenario: A drawback goes away at a higher level
+
+- **GIVEN** an attack skill whose levels 1 and 2 have `BonusDamage` and a `StatChange` on the caster of hit rate −30, and whose level 3 has only the `BonusDamage`
+- **WHEN** the skill is activated at level 2 and, by another character, at level 3
+- **THEN** the hit rate is lowered by 30 at level 2 and is not lowered at level 3
+
+#### Scenario: Conditions and costs still match
+
+##### Example: each line a separate skill
+
+| Level 1 | Level 2 | Loading |
+| --- | --- | --- |
+| condition `Chance`, cost `SkillPoints` | condition `Chance`, cost `SkillPoints` | succeeds |
+| condition `Chance` | conditions `Chance`, `HitPointsBelow` | fails, names the skill and level 2 |
+| cost `SkillPoints` | cost `HitPoints` | fails, names the skill and level 2 |
