@@ -21,7 +21,6 @@ const options = CreationOptionsVo.create({
     { id: 1, name: "男" },
     { id: 2, name: "女" },
   ],
-  elements: [{ id: 3, name: "火", strongAgainst: 4, weakAgainst: 2 }],
   births: [{ id: 1, name: "中央大陸" }],
 })
 
@@ -77,7 +76,6 @@ describe("characterScreen", () => {
       jobId: "job-6",
       jobName: "戰士",
       sex: 1,
-      element: 3,
       birth: 1,
       healthPoints: 6212,
       manaPoints: 980,
@@ -106,7 +104,6 @@ describe("characterScreen", () => {
       level: "Lv 162",
       proficiency: { level: "Lv 2", progress: "2,450 / 9,000", ratio: 0.27, max: false },
       sexName: "男",
-      elementName: "火",
       birthName: "中央大陸",
       healthPoints: { text: "6,212 / 9,640", ratio: 6212 / 9640 },
       manaPoints: { text: "980 / 1,205", ratio: 980 / 1205 },

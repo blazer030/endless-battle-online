@@ -22,7 +22,6 @@ export type CharacterCard = {
   // 現職的熟練度；職業清單裡沒有現職時為 null（不寫字、條是空的）
   readonly proficiency: ProficiencyGauge | null
   readonly sexName: string
-  readonly elementName: string
   readonly birthName: string
   readonly healthPoints: CardBar
   readonly manaPoints: CardBar
@@ -53,7 +52,6 @@ export const characterCard = (
     level: `Lv ${formatNumber(character.level)}`,
     proficiency: currentJob === undefined ? null : proficiencyGauge(currentJob),
     sexName: nameOf(options.sexes, character.sex),
-    elementName: nameOf(options.elements, character.element),
     birthName: nameOf(options.births, character.birth),
     healthPoints: bar(character.healthPoints, character.stats.maxHealthPoints),
     manaPoints: bar(character.manaPoints, character.stats.maxManaPoints),

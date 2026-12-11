@@ -52,7 +52,6 @@ export type AdventureSettings = {
 export type CreateCharacterCommand = {
   readonly name: string
   readonly sex: number
-  readonly element: number
   readonly birth: number
   readonly jobId: string
 }
@@ -66,7 +65,6 @@ type CharacterVoParams = {
   healthPoints: number
   manaPoints: number
   sex: number
-  element: number
   birth: number
   jobId: string
   jobName: string
@@ -92,7 +90,6 @@ export class CharacterVo {
   readonly healthPoints: number
   readonly manaPoints: number
   readonly sex: number
-  readonly element: number
   readonly birth: number
   readonly jobId: string
   readonly jobName: string
@@ -120,7 +117,6 @@ export class CharacterVo {
     this.healthPoints = params.healthPoints
     this.manaPoints = params.manaPoints
     this.sex = params.sex
-    this.element = params.element
     this.birth = params.birth
     this.jobId = params.jobId
     this.jobName = params.jobName

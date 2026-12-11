@@ -26,7 +26,6 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
   healthPoints: 50,
   manaPoints: 25,
   sex: 1,
-  element: 1,
   birth: 1,
   jobId: "test-warrior",
   jobName: "測試戰士",
@@ -597,14 +596,6 @@ export const makeCreationOptions = () =>
     sexes: [
       { id: 1, name: "男" },
       { id: 2, name: "女" },
-    ],
-    elements: [
-      { id: 1, name: "地", strongAgainst: 2, weakAgainst: 6 },
-      { id: 2, name: "水", strongAgainst: 3, weakAgainst: 1 },
-      { id: 3, name: "火", strongAgainst: 4, weakAgainst: 2 },
-      { id: 4, name: "木", strongAgainst: 5, weakAgainst: 3 },
-      { id: 5, name: "風", strongAgainst: 6, weakAgainst: 4 },
-      { id: 6, name: "毒", strongAgainst: 1, weakAgainst: 5 },
     ],
     births: [
       { id: 1, name: "中央大陸" },

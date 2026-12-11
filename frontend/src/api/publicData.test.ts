@@ -55,7 +55,6 @@ const settingsDto: PublicSettingsDto = {
     { id: 1, name: "男" },
     { id: 2, name: "女" },
   ],
-  elements: [{ id: 3, name: "火", strongAgainst: 4, weakAgainst: 2 }],
   births: [{ id: 1, name: "中央大陸" }],
 }
 
@@ -131,21 +130,16 @@ test("JobConverter_IgnoresUnknownFields", () => {
   expect(Object.keys(job)).not.toContain("icon")
 })
 
-test("CreationOptionsConverter_KeepsOptionsAndElementAdvantage", () => {
+// 建角選項只有性別與出生地，沒有屬性
+test("CreationOptionsConverter_KeepsSexesAndBirths", () => {
   const options = CreationOptionsConverter.toVo(settingsDto)
 
   expect(options.sexes).toEqual([
     { id: 1, name: "男" },
     { id: 2, name: "女" },
   ])
-  expect(options.elements).toEqual([{ id: 3, name: "火", strongAgainst: 4, weakAgainst: 2 }])
   expect(options.births).toEqual([{ id: 1, name: "中央大陸" }])
-})
-
-test("CreationOptionsConverter_ThrowsWhenElementAdvantageIsMissing", () => {
-  const dto = { ...settingsDto, elements: [{ id: 3, name: "火", strongAgainst: 4 }] }
-
-  expect(() => CreationOptionsConverter.toVo(dto)).toThrow("settings.elements[0].weakAgainst")
+  expect(Object.keys(options)).not.toContain("elements")
 })
 
 test("client_ReadsPublicJobsAndSettingsThroughConverters", async () => {
@@ -163,7 +157,7 @@ test("client_ReadsPublicJobsAndSettingsThroughConverters", async () => {
   const options = await client.getCreationOptions()
 
   expect(jobs.map((job) => job.id)).toEqual(["job-6"])
-  expect(options.elements[0].strongAgainst).toBe(4)
+  expect(options.births[0].name).toBe("中央大陸")
   expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
     "/api/public/jobs",
     "/api/public/settings",

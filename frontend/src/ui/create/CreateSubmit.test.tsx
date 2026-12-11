@@ -47,8 +47,6 @@ const fillCard = async (user: ReturnType<typeof setupUser>, name = "艾倫") => 
   await user.click(within(answer()).getByRole("button", { name: "小姐" }))
   await user.click(row("出身"))
   await user.click(within(answer()).getByRole("button", { name: "熱帶雨林" }))
-  await user.click(row("屬性"))
-  await user.click(within(answer()).getByRole("button", { name: "風" }))
   await user.click(row("職業"))
   await user.click(screen.getByRole("button", { name: "就職" }))
 }
@@ -66,7 +64,6 @@ test("CreateScreen_DepartSendsTheCardAndShowsThePassage", async () => {
     name: "艾倫",
     sex: 2,
     birth: 3,
-    element: 5,
     jobId: "job-6",
   })
   expect(await screen.findByText("踏上旅途")).toBeInTheDocument()
@@ -171,7 +168,6 @@ test("CreateScreen_NetworkFailureKeepsCard", async () => {
   expect(row("名字")).toHaveAccessibleName("名字 艾倫")
   expect(row("性別")).toHaveAccessibleName("性別 女")
   expect(row("出身")).toHaveAccessibleName("出身 熱帶雨林")
-  expect(row("屬性")).toHaveAccessibleName("屬性 風")
   expect(row("職業")).toHaveAccessibleName("職業 戰士")
   expect(depart()).toBeEnabled()
 

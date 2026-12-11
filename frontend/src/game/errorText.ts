@@ -13,7 +13,6 @@ const texts: Record<string, string> = {
   JOB_UNKNOWN: "找不到職業",
   JOB_NOT_FIRST_TIER: "只能選擇初階職業",
   SEX_INVALID: "性別選項無效",
-  ELEMENT_INVALID: "屬性選項無效",
   BIRTH_INVALID: "出生地選項無效",
   CHARACTER_NOT_FOUND: "尚未建立角色",
   SKILL_UNKNOWN: "不存在的技能",

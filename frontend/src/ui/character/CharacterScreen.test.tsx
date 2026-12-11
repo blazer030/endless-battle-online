@@ -177,7 +177,6 @@ test("CardShowsTheCharacter", async () => {
     "Lv 2",
     "2,450 / 9,000",
     "男",
-    "火",
     "中央大陸",
     "6,212 / 9,640",
     "980 / 1,205",
@@ -187,6 +186,16 @@ test("CardShowsTheCharacter", async () => {
   }
   expect(registration).toHaveTextContent("熟練度 Lv 2")
   expect(within(registration).getByRole("button", { name: "轉職" })).toBeInTheDocument()
+})
+
+// 規格「Registration card and portrait」：登記卡有性別與出生地，沒有屬性
+test("CardHasNoElement", async () => {
+  await renderCharacter()
+
+  const registration = card()
+  expect(within(registration).getByText("性別")).toBeInTheDocument()
+  expect(within(registration).getByText("出生地")).toBeInTheDocument()
+  expect(within(registration).queryByText("屬性")).not.toBeInTheDocument()
 })
 
 // 規格「Proficiency at level 5」：Lv Max、旁邊沒有數字

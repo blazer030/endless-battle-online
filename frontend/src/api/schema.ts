@@ -2543,8 +2543,6 @@ export interface components {
             /** Format: int32 */
             sex: number;
             /** Format: int32 */
-            element: number;
-            /** Format: int32 */
             birth: number;
             jobId: string;
             jobName: string;
@@ -2584,8 +2582,6 @@ export interface components {
             name: null | string;
             /** Format: int32 */
             sex: null | number;
-            /** Format: int32 */
-            element: null | number;
             /** Format: int32 */
             birth: null | number;
             jobId: null | string;
@@ -2640,15 +2636,6 @@ export interface components {
             /** Format: int32 */
             quantity: number;
             discarded: boolean;
-        };
-        ElementOptionResponse: {
-            /** Format: int32 */
-            id: number;
-            name: string;
-            /** Format: int32 */
-            strongAgainst: number;
-            /** Format: int32 */
-            weakAgainst: number;
         };
         EquipmentRequirementResponse: {
             /** Format: int32 */
@@ -3429,7 +3416,6 @@ export interface components {
         };
         PublicSettingsResponse: {
             sexes: components["schemas"]["OptionResponse"][];
-            elements: components["schemas"]["ElementOptionResponse"][];
             births: components["schemas"]["OptionResponse"][];
         };
         RebirthAbilityResponse: {

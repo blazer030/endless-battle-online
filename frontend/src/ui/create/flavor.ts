@@ -4,7 +4,6 @@ export const Questions = {
   name: "請問該怎麼稱呼您呢？",
   sex: "請問是先生還是小姐呢？",
   birth: "您是從哪裡來的呢？",
-  element: "守護您的是哪一種屬性呢？",
   job: "想成為哪一種冒險者呢？",
   leave: "登記證還沒填完呢，確定現在就要離開嗎？",
 } as const
@@ -17,8 +16,6 @@ export const Lines = {
   goodName: (name: string) => `${name}，好名字！`,
   allDone: (name: string) => `都寫好了，${name}！準備好就出發吧。`,
   nameTaken: (name: string) => `哎呀，「${name}」已經有人登記了……換一個名字好嗎？`,
-  element: (name: string, strong: string, weak: string) =>
-    `「${name}」屬性——剋${strong}，怕${weak}。`,
   jobPicked: (job: string, mainStat: string) => `那就寫上「${job}」囉。${mainStat}先幫您多記一些！`,
 }
 

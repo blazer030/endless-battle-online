@@ -24,15 +24,15 @@ describe("acceptName", () => {
   })
 })
 
-// 規格「Ready to depart」：名字、性別、出身、屬性、職業五欄都填才能出發
-test("CreationDraft_ReadyOnlyWhenTheFiveRowsAreFilled", () => {
-  const filled: CreationDraft = { name: "艾倫", sex: 1, birth: 2, element: 3, jobId: "job-7" }
+// 規格「Ready to depart」：名字、性別、出身、職業四欄都填才能出發
+test("CreationDraft_ReadyOnlyWhenTheFourRowsAreFilled", () => {
+  const filled: CreationDraft = { name: "艾倫", sex: 1, birth: 2, jobId: "job-7" }
   expect(isReady(filled)).toBe(true)
 
-  for (const missing of ["name", "sex", "birth", "element", "jobId"] as const)
+  for (const missing of ["name", "sex", "birth", "jobId"] as const)
     expect(isReady({ ...filled, [missing]: null }), missing).toBe(false)
 
-  expect(toCommand(filled)).toEqual({ name: "艾倫", sex: 1, birth: 2, element: 3, jobId: "job-7" })
+  expect(toCommand(filled)).toEqual({ name: "艾倫", sex: 1, birth: 2, jobId: "job-7" })
   expect(() => toCommand(emptyDraft)).toThrow()
 })
 

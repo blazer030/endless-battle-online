@@ -51,10 +51,6 @@ export const RegistrationCard = ({ data, onOpenJobs }: Props) => {
           <dt>性別</dt>
           <dd>{value(card?.sexName)}</dd>
         </div>
-        <div>
-          <dt>屬性</dt>
-          <dd>{value(card?.elementName)}</dd>
-        </div>
         <div className="registration__info-wide">
           <dt>出生地</dt>
           <dd>{value(card?.birthName)}</dd>

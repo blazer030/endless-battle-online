@@ -92,7 +92,6 @@ export const CharacterConverter = {
       healthPoints: parseNumber(dto.healthPoints, `${path}.healthPoints`),
       manaPoints: parseNumber(dto.manaPoints, `${path}.manaPoints`),
       sex: parseNumber(dto.sex, `${path}.sex`),
-      element: parseNumber(dto.element, `${path}.element`),
       birth: parseNumber(dto.birth, `${path}.birth`),
       jobId: parseString(dto.jobId, `${path}.jobId`),
       jobName: parseString(dto.jobName, `${path}.jobName`),
@@ -122,7 +121,6 @@ export const CreateCharacterConverter = {
     return {
       name: command.name,
       sex: command.sex,
-      element: command.element,
       birth: command.birth,
       jobId: command.jobId,
     }

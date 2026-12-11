@@ -16,7 +16,6 @@ const characterDto: CharacterDto = {
   healthPoints: 300,
   manaPoints: 80,
   sex: 2,
-  element: 3,
   birth: 1,
   jobId: "job-6",
   jobName: "戰士",
@@ -115,11 +114,11 @@ test("CharacterConverter_IgnoresUnknownFields", () => {
   expect(character.healthPoints).toBe(300)
 })
 
-// 規格「Creation choices」：建角只送名字、性別、屬性、出身、職業，不再配點
+// 規格「Creation choices」：建角只送名字、性別、出身、職業，沒有屬性、不再配點
 test("CreateCharacterConverter_SendsNoAllocation", () => {
   expect(
-    CreateCharacterConverter.toDto({ name: "墨客", sex: 1, element: 3, birth: 1, jobId: "job-6" }),
-  ).toEqual({ name: "墨客", sex: 1, element: 3, birth: 1, jobId: "job-6" })
+    CreateCharacterConverter.toDto({ name: "墨客", sex: 1, birth: 1, jobId: "job-6" }),
+  ).toEqual({ name: "墨客", sex: 1, birth: 1, jobId: "job-6" })
 })
 
 // 規格 job-mastery-rewards「Stat breakdown reports how every value is built」：前端只排版，不重算

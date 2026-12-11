@@ -2757,7 +2757,6 @@
           "healthPoints",
           "manaPoints",
           "sex",
-          "element",
           "birth",
           "jobId",
           "jobName",
@@ -2803,10 +2802,6 @@
             "format": "int32"
           },
           "sex": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "element": {
             "type": "integer",
             "format": "int32"
           },
@@ -2939,7 +2934,6 @@
         "required": [
           "name",
           "sex",
-          "element",
           "birth",
           "jobId"
         ],
@@ -2952,13 +2946,6 @@
             ]
           },
           "sex": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "element": {
             "type": [
               "null",
               "integer"
@@ -3141,32 +3128,6 @@
           },
           "discarded": {
             "type": "boolean"
-          }
-        }
-      },
-      "ElementOptionResponse": {
-        "required": [
-          "id",
-          "name",
-          "strongAgainst",
-          "weakAgainst"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "name": {
-            "type": "string"
-          },
-          "strongAgainst": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "weakAgainst": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
@@ -6195,7 +6156,6 @@
       "PublicSettingsResponse": {
         "required": [
           "sexes",
-          "elements",
           "births"
         ],
         "type": "object",
@@ -6204,12 +6164,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OptionResponse"
-            }
-          },
-          "elements": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ElementOptionResponse"
             }
           },
           "births": {

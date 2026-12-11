@@ -98,7 +98,6 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `note` | 讀取失敗的字條、建角的回答彈窗紙（439；`border-image` 切 `84 126 42 36`） | `75aeed6c` |
 | `hall`、`bubble` | 公會大廳、對話框（940／432） | `12b6be86`、`b97d9abd` |
 | `clerk` | 接待員莉瑟，全身圖；建角顯示高 738、勳章所 863，頭像也用這張（315，2026-12-10 換圖：`.design-work/work/npc-regen/out/lise-2026-12-10.webp` 裁 (400, 329)–(924, 1926)） | `lise` |
-| `element-earth`～`element-poison` | 屬性徽章：地、水、火、木、風、毒（52） | `374bc9f4`、`9bc2ed53`、`df05ace4`、`d85235a7`、`e8f93fd9`、`9f653c0d` |
 | `book-page` | 職業介紹冊的紙（780，原圖 720） | `dd89ce59` |
 | `bookmark-warrior`、`-sorcerer`、`-thief`、`-bard` | 介紹冊的書籤（88） | `d702e92f`、`d371eec9`、`88b2eedf`、`2ccfd7be` |
 

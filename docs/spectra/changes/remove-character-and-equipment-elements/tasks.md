@@ -14,19 +14,19 @@
 - [x] 3.2 [after: 3.1] 設計決定「角色的屬性整個拿掉，不留欄位」：`Character` 與 `CreateCharacterCommand` 沒有 `Element`，`CharacterRepository` 不再讀寫該欄位（資料表欄位此時還在，靠預設值 1 寫入）。這一項會改到所有建立角色的測試資料；以編譯通過、全部測試綠為驗證。
 - [x] 3.3 [after: 3.2] `characters` 資料表沒有 `element` 欄位。新增 `backend/db/ddl/V000000035__drop_character_element.sql`（`ALTER TABLE characters DROP COLUMN element`）→ `docker compose up -d` → `./scripts/scaffold-db.sh` 重產 model（不手改產生檔）；先在 `DatabaseSchemaTests`（Testcontainers，裡面已有檢查 `special_attack_name` 欄位不存在的測試）加一條 `Characters_table_has_no_element_column`。
 - [x] 3.4 [after: 3.1] `GET /api/public/settings` 只回 `sexes` 與 `births`。先改 `PublicEndpointsTests`：回應沒有 `elements`，並刪掉屬性剋制的測試；再拿掉 `ElementOptionResponse`、`CharacterOptions.Elements` 與 `ElementTable.StrongAgainst`／`WeakAgainst`（沒有其他使用者時）。對應 public-game-data「Public character options」。
-- [ ] 3.5 [after: 3.3, 3.4] 重新 build 產生 `backend/openapi/` 兩份文件，`cd frontend && pnpm generate:api`、`cd admin && pnpm generate:api`；驗證：`./scripts/check-api-types.sh` 通過。前端此時會有型別錯誤，留給第 5 組；這一項與 5.1 合在同一個 commit，確保 commit 時 `pnpm check` 是綠的。
+- [x] 3.5 [after: 3.3, 3.4] 重新 build 產生 `backend/openapi/` 兩份文件，`cd frontend && pnpm generate:api`、`cd admin && pnpm generate:api`；驗證：`./scripts/check-api-types.sh` 通過。前端此時會有型別錯誤，留給第 5 組；這一項與 5.1 合在同一個 commit，確保 commit 時 `pnpm check` 是綠的。
 
 ## 4. 裝備：拿掉屬性
 
 - [x] 4.1 設計決定「裝備的 element 從內容與程式一起拿掉」：道具定義與內容沒有屬性。先寫失敗測試 `JsonGameContentTests.Item_with_an_element_is_rejected`（武器帶 `"element": 3` 時載入丟 `GameContentException` 並指出該道具）；再拿掉 `ItemDefinition.Element`、`ItemCodec` 的讀寫、`backend/content/items.json` 57 件武器的 `element` 鍵（用腳本只刪這個鍵，其他位元組不變；用 git diff 確認只有 57 行被刪）。驗證：正式內容載入測試綠。對應 combat-formulas「An item with an element is refused」。
 - [x] 4.2 [after: 4.1] 後台道具紀錄沒有 `element`。對應 admin-console「Items have no element field」。先在後台道具 API 的測試類別加 `Item_record_with_an_element_is_refused`（送 `element` 被拒，照現有未知欄位的回應）與「儲存武器後草稿沒有 `element` 鍵」；再拿掉 `ItemRecord.Element` 與轉換。重新產生 admin 的 OpenAPI 與 `admin/src/api/schema.ts`。
 - [x] 4.3 [after: 4.2] 後台道具表單沒有屬性欄位（admin-console「Items have no element field」的兩個情境）。先改 admin 的元件測試：開武器表單時有武器技能欄位、沒有屬性欄位，儲存送出的紀錄沒有 `element`；再拿掉 `ItemVo`、轉換與表單裡的屬性。`admin/src/content/shared/elements.ts` 仍被技能效果表單使用，保留。驗證：`cd admin && pnpm check`。
-- [ ] 4.4 [after: 4.1] 內容試算表往返不變：`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 後 `git status` 顯示 `backend/content/` 沒有變更，匯出的道具工作表沒有 element 欄。這是手動確認，結果寫進任務回報；匯出的 xlsx 不 commit。
+- [x] 4.4 [after: 4.1] 內容試算表往返不變：`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 後 `git status` 顯示 `backend/content/` 沒有變更，匯出的道具工作表沒有 element 欄。這是手動確認，結果寫進任務回報；匯出的 xlsx 不 commit。
 
 ## 5. 遊戲前端：建角與角色頁
 
-- [ ] 5.1 [after: 3.5] 設計決定「畫面只拿掉一列，不重新設計」：建角登記證是 名字、性別、出身、職業、能力 五列，四列填完才能出發，送出的請求沒有 `element`。先改 `creationDraft` 與 `CreateScreen` 的測試（「四列填完 出發 可按」「登記證沒有屬性列」「送出的資料沒有 element」），再拿掉 `creationDraft.element`、`creationOptions.elements`、`CreateScreen` 的屬性步驟、`flavor.ts` 的屬性台詞、`art.ts` 的 `elementIcons`、`CreateScreen.css` 的 `.create-element-icon`、`errorText` 的 `ELEMENT_INVALID`、`frontend/src/assets/title/element-*.webp` 六張圖。對應 title-and-character-creation「Fill the registry card at the guild counter」。
-- [ ] 5.2 [after: 5.1] 角色頁登記卡顯示性別與出身、沒有屬性。先改 `characterScreen` 與 `RegistrationCard` 的測試（「登記卡沒有屬性」），再拿掉 `Character.element`、`characterScreen` 的 `elementName` 與登記卡的那一項。對應 character-screen「Registration card and portrait」、game-api-contract「Content catalogue endpoint removed」。驗證：`cd frontend && pnpm check`。
+- [x] 5.1 [after: 3.5] 設計決定「畫面只拿掉一列，不重新設計」：建角登記證是 名字、性別、出身、職業、能力 五列，四列填完才能出發，送出的請求沒有 `element`。先改 `creationDraft` 與 `CreateScreen` 的測試（「四列填完 出發 可按」「登記證沒有屬性列」「送出的資料沒有 element」），再拿掉 `creationDraft.element`、`creationOptions.elements`、`CreateScreen` 的屬性步驟、`flavor.ts` 的屬性台詞、`art.ts` 的 `elementIcons`、`CreateScreen.css` 的 `.create-element-icon`、`errorText` 的 `ELEMENT_INVALID`、`frontend/src/assets/title/element-*.webp` 六張圖。對應 title-and-character-creation「Fill the registry card at the guild counter」。
+- [x] 5.2 [after: 5.1] 角色頁登記卡顯示性別與出身、沒有屬性。先改 `characterScreen` 與 `RegistrationCard` 的測試（「登記卡沒有屬性」），再拿掉 `Character.element`、`characterScreen` 的 `elementName` 與登記卡的那一項。對應 character-screen「Registration card and portrait」、game-api-contract「Content catalogue endpoint removed」。驗證：`cd frontend && pnpm check`。
 
 ## 6. 收尾
 

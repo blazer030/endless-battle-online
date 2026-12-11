@@ -8,12 +8,11 @@ export const CharacterNameMinLength = 2
 const StartingStatValue = 10
 const MainStatBonus = 5
 
-// 建角登記證要填的五欄；null 表示還沒填
+// 建角登記證要填的四欄；null 表示還沒填
 export type CreationDraft = {
   readonly name: string | null
   readonly sex: number | null
   readonly birth: number | null
-  readonly element: number | null
   readonly jobId: string | null
 }
 
@@ -21,7 +20,6 @@ export const emptyDraft: CreationDraft = {
   name: null,
   sex: null,
   birth: null,
-  element: null,
   jobId: null,
 }
 
@@ -34,11 +32,7 @@ export const acceptName = (draft: CreationDraft, input: string): CreationDraft |
 }
 
 export const isReady = (draft: CreationDraft) =>
-  draft.name !== null &&
-  draft.sex !== null &&
-  draft.birth !== null &&
-  draft.element !== null &&
-  draft.jobId !== null
+  draft.name !== null && draft.sex !== null && draft.birth !== null && draft.jobId !== null
 
 export type RegistryStats = {
   readonly base: BaseStats
@@ -65,8 +59,8 @@ export const registryStats = (job: JobVo | undefined): RegistryStats | null => {
 }
 
 export const toCommand = (draft: CreationDraft): CreateCharacterCommand => {
-  const { name, sex, birth, element, jobId } = draft
-  if (name === null || sex === null || birth === null || element === null || jobId === null)
+  const { name, sex, birth, jobId } = draft
+  if (name === null || sex === null || birth === null || jobId === null)
     throw new Error("登記證還沒填完")
-  return { name, sex, birth, element, jobId }
+  return { name, sex, birth, jobId }
 }

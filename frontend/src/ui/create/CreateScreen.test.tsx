@@ -28,8 +28,6 @@ const fillAllRows = async () => {
   await user.click(within(answer()).getByRole("button", { name: "先生" }))
   await user.click(row("出身"))
   await user.click(within(answer()).getByRole("button", { name: "魔法王國" }))
-  await user.click(row("屬性"))
-  await user.click(within(answer()).getByRole("button", { name: "火" }))
   await user.click(row("職業"))
   await user.click(screen.getByRole("tab", { name: "術士" }))
   await user.click(screen.getByRole("button", { name: "就職" }))
@@ -77,21 +75,22 @@ test("CreateScreen_RejectsAShortName", async () => {
   expect(row("名字")).toHaveAccessibleName("名字")
 })
 
-test("CreateScreen_ElementLineNamesStrongAndWeak", async () => {
+// 規格「Fill the registry card at the guild counter」：登記證是名字、性別、出身、職業、能力五列，沒有屬性
+test("CreateScreen_CardHasNoElementRow", () => {
   renderCreate()
-  await user.click(row("屬性"))
 
-  await user.click(within(answer()).getByRole("button", { name: "火" }))
-
-  expect(lise()).toHaveTextContent("「火」屬性——剋木，怕水。")
-  expect(row("屬性")).toHaveAccessibleName("屬性 火")
+  for (const label of ["名字", "性別", "出身", "職業"]) {
+    expect(row(label)).toBeInTheDocument()
+  }
+  expect(screen.queryByRole("button", { name: /^屬性/ })).not.toBeInTheDocument()
+  expect(screen.queryByText("屬性")).not.toBeInTheDocument()
 })
 
 const statsRow = () => screen.getByRole("group", { name: "能力" })
 const statCell = (label: string) => within(statsRow()).getByText(label).parentElement!
 
-// 規格「Ready to depart」：五列填完就能出發，能力列不用填
-test("CreateScreen_ReadyToDepartWhenTheFiveRowsAreFilled", async () => {
+// 規格「Ready to depart」：名字、性別、出身、職業四列填完就能出發，能力列不用填
+test("CreateScreen_ReadyToDepartWhenTheFourRowsAreFilled", async () => {
   renderCreate()
 
   await fillAllRows()

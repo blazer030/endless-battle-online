@@ -32,7 +32,6 @@ export const warrior = makeCharacter({
   jobId: "job-6",
   jobName: "戰士",
   sex: 1,
-  element: 3,
   birth: 1,
   healthPoints: 6212,
   manaPoints: 980,

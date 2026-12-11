@@ -134,14 +134,6 @@ export const CreationOptionsConverter = {
     const dto = parseObject(value, path)
     return CreationOptionsVo.create({
       sexes: parseArray(dto.sexes, `${path}.sexes`, toOption),
-      elements: parseArray(dto.elements, `${path}.elements`, (item, itemPath) => {
-        const element = parseObject(item, itemPath)
-        return {
-          ...toOption(element, itemPath),
-          strongAgainst: parseNumber(element.strongAgainst, `${itemPath}.strongAgainst`),
-          weakAgainst: parseNumber(element.weakAgainst, `${itemPath}.weakAgainst`),
-        }
-      }),
       births: parseArray(dto.births, `${path}.births`, toOption),
     })
   },

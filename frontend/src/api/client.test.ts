@@ -92,7 +92,6 @@ const forgeBodyFor = (path: string): unknown => {
 const command: CreateCharacterCommand = {
   name: "青衣",
   sex: 2,
-  element: 3,
   birth: 4,
   jobId: "sorcerer",
 }

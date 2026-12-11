@@ -21,7 +21,6 @@ import { PassageMilliseconds } from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
 import { Passage } from "../title/Passage"
 import { Seal } from "../title/Seal"
-import { elementIcons } from "./art"
 import { birthLines, jobFlavors, Lines, Questions, sexAddress } from "./flavor"
 import { JobBook } from "./JobBook"
 import "../feedback/Paper.css"
@@ -39,9 +38,9 @@ type Props = {
 }
 
 // idle：都沒打開；其餘是正在回答的那一欄（job 是職業介紹冊、leave 是離開確認）
-type Step = "idle" | "name" | "sex" | "birth" | "element" | "job" | "leave"
+type Step = "idle" | "name" | "sex" | "birth" | "job" | "leave"
 
-const askingSteps: readonly Step[] = ["name", "sex", "birth", "element", "leave"]
+const askingSteps: readonly Step[] = ["name", "sex", "birth", "leave"]
 
 const optionName = (options: readonly { id: number; name: string }[], id: number | null) =>
   options.find((option) => option.id === id)?.name ?? ""
@@ -140,7 +139,7 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
     onLeave()
   }
 
-  const filled = [draft.name, draft.sex, draft.birth, draft.element, draft.jobId]
+  const filled = [draft.name, draft.sex, draft.birth, draft.jobId]
   const idleLine = ready
     ? Lines.allDone(draft.name ?? "")
     : (say ?? (filled.some((value) => value !== null) ? Lines.keepGoing : Lines.greeting))
@@ -155,12 +154,6 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
     { key: "name", label: "名字", value: draft.name ?? "" },
     { key: "sex", label: "性別", value: optionName(options.sexes, draft.sex) },
     { key: "birth", label: "出身", value: optionName(options.births, draft.birth) },
-    {
-      key: "element",
-      label: "屬性",
-      value: optionName(options.elements, draft.element),
-      icon: draft.element !== null && <img src={elementIcons[draft.element]} alt="" />,
-    },
     {
       key: "job",
       label: "職業",
@@ -210,7 +203,7 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
       {asking && <div className="create-dim" aria-hidden="true" onClick={close} />}
       {asking && (
         <div className="create-ask paper-formal" role="dialog" aria-label="回答">
-          <div className={`create-options${step === "element" ? " create-options--three" : ""}`}>
+          <div className="create-options">
             {step === "name" && (
               <>
                 <input
@@ -252,28 +245,6 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
                   }
                 >
                   {birth.name}
-                </button>
-              ))}
-            {step === "element" &&
-              options.elements.map((element) => (
-                <button
-                  key={element.id}
-                  type="button"
-                  className={`create-chip${draft.element === element.id ? " create-chip--on" : ""}`}
-                  aria-pressed={draft.element === element.id}
-                  onClick={() =>
-                    answer(
-                      { ...draft, element: element.id },
-                      Lines.element(
-                        element.name,
-                        options.elementName(element.strongAgainst) ?? "",
-                        options.elementName(element.weakAgainst) ?? "",
-                      ),
-                    )
-                  }
-                >
-                  <img className="create-element-icon" src={elementIcons[element.id]} alt="" />
-                  {element.name}
                 </button>
               ))}
             {step === "leave" && (
