@@ -1293,3 +1293,109 @@ tests:
   - admin/src/content/monsters/MonsterConverter.test.ts
   - tools/content-sheet/src/tables.test.ts
 -->
+
+---
+### Requirement: Records carry the normal attack and the strike
+
+A job record SHALL carry its `normalAttack` inside its damage settings. A skill record SHALL carry, in each level, the level's `strikes` list, each entry with `source`, `percent`, `damageType` and, when present in the content, `hits` and `judgedAs`; a level without strikes SHALL have no `strikes` key in the record and none SHALL be written to the draft. Saving a record SHALL apply the same checks as content loading.
+
+#### Scenario: A job's normal attack round-trips
+
+- **WHEN** the admin reads the record of job-16 舞者 and saves it unchanged
+- **THEN** the record has `normalAttack` `Both` and the draft file's entry for that job is unchanged
+
+#### Scenario: A skill without strikes round-trips
+
+- **WHEN** the admin reads the record of an official attack skill and saves it unchanged
+- **THEN** no level of the record has a `strikes` key and the draft file's entry for that skill is unchanged
+
+#### Scenario: A skill with two entries round-trips
+
+- **WHEN** the admin saves a skill record whose level 1 has two strike entries, the first with `hits` 2 and the second without `hits`, then reads it back
+- **THEN** the record has the same two entries in the same order and the second has no `hits` key
+
+#### Scenario: Invalid strikes are refused
+
+- **WHEN** the admin saves a skill record whose level 1 has an entry with `hits` 0
+- **THEN** the draft is not changed and the response reports the failed check
+
+<!-- @trace
+source: skill-damage-sources
+updated: 2026-12-11
+code:
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - docs/art/prompts/demo/CodexPortraitTrial.md
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - admin/src/content/jobs/testData.ts
+  - docs/art/prompts/demo/README.md
+  - admin/src/content/skills/SkillVo.ts
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Domain/Battle/DamageType.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/content/jobs/JobVo.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Api/Admin/ContentRecordBodyTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/characterScreen.ts
+  - admin/src/api/schema.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Content/NormalAttack.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - docs/art/prompts/demo/GeminiSoftFace.md
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/game/stageModel.ts
+  - frontend/src/api/schema.ts
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/test/skillTestPage.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/game/battleEvents.test.ts
+-->

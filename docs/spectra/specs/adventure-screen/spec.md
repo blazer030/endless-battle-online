@@ -2482,3 +2482,99 @@ tests:
   - frontend/src/ui/GameScreen.test.tsx
   - frontend/src/ui/adventure/AdventureMap.test.tsx
 -->
+
+---
+### Requirement: Damage numbers are coloured by damage type
+
+The damage number of each part of an attack event SHALL use the colour of the part's `damageType`: the physical colour for `Physical`, the magic colour for `Magic` and the true-damage colour (the one already used for damage over time) for `True`. The part's `kind` SHALL NOT decide the colour. The marks for a critical, a miss and a resisted part SHALL stay as they are.
+
+#### Scenario: A physical-judged strike dealt as true damage
+
+- **WHEN** an attack event has one part with `kind` `Physical`, `damageType` `True`, hit, damage 300
+- **THEN** the number `300` is shown in the true-damage colour
+
+#### Scenario: A normal attack keeps its colours
+
+- **WHEN** an attack event has a part with `kind` and `damageType` `Physical` and a part with `kind` and `damageType` `Magic`
+- **THEN** the first number is shown in the physical colour and the second in the magic colour
+
+<!-- @trace
+source: skill-damage-sources
+updated: 2026-12-11
+code:
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - docs/art/prompts/demo/CodexPortraitTrial.md
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - admin/src/content/jobs/testData.ts
+  - docs/art/prompts/demo/README.md
+  - admin/src/content/skills/SkillVo.ts
+  - frontend/src/api/adventureData.ts
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - admin/src/content/jobs/JobFormModal.tsx
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Domain/Battle/DamageType.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
+  - frontend/src/game/character.ts
+  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/content/jobs/JobVo.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
+  - backend/EndlessBattle.Tests/Api/Admin/ContentRecordBodyTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/characterScreen.ts
+  - admin/src/api/schema.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Content/NormalAttack.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - docs/art/prompts/demo/GeminiSoftFace.md
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - admin/src/content/jobs/JobConverter.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/game/stageModel.ts
+  - frontend/src/api/schema.ts
+tests:
+  - frontend/src/game/stageModel.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - admin/src/test/skillTestPage.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/game/battleEvents.test.ts
+-->
