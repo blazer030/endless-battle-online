@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption } from "../../test/antd"
 import { respond } from "../../test/fetchMock"
 import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
+import type { SkillDto } from "./SkillConverter"
 import { skillDto, skillLevel } from "./testData"
 
 afterEach(() => {
@@ -14,7 +15,12 @@ const attackSkill = (levels = [skillLevel(1), skillLevel(2)]) => [
   skillDto({ role: "Attack", maxLevel: levels.length, levels }),
 ]
 
-const strike = { source: "PhysicalDamage", percent: 150, hits: 1, damageType: "True" }
+const strike: NonNullable<SkillDto["levels"][number]["strike"]> = {
+  source: "PhysicalDamage",
+  percent: 150,
+  hits: 1,
+  damageType: "True",
+}
 
 // 每一級都掛載著，只顯示目前這一級
 const activeLevel = (dialog: HTMLElement) => within(dialog).getByTestId("active-level")
@@ -57,7 +63,7 @@ describe("skill level strike", () => {
 
   // 規格 admin-console「A stat source asks for the judged side」
   it("SkillForm_StatSourceAsksForTheJudgedSide", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike } as never)]))
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike })]))
     const dialog = await openSkillEdit()
     const level = activeLevel(dialog)
     expect(within(level).queryByRole("combobox", { name: "判定" })).not.toBeInTheDocument()
@@ -90,7 +96,7 @@ describe("skill level strike", () => {
 
   // 倍率不能超過 10000（與載入時相同）：填 10001 不送出
   it("SkillForm_RefusesAPercentOver10000", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike } as never)]))
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike })]))
     const dialog = await openSkillEdit()
 
     await setNumber(activeLevel(dialog), "倍率", "10001")
@@ -106,7 +112,7 @@ describe("skill level strike", () => {
 
   // 倍率必須大於 0：填 0 不送出
   it("SkillForm_RefusesAZeroPercent", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike } as never)]))
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike })]))
     const dialog = await openSkillEdit()
 
     await setNumber(activeLevel(dialog), "倍率", "0")
@@ -128,7 +134,7 @@ describe("skill level strike", () => {
   })
 
   it("SkillForm_SwitchedOffLevelHasNoStrike", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike } as never)]))
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strike })]))
     const dialog = await openSkillEdit()
 
     await userEvent.click(within(activeLevel(dialog)).getByRole("switch", { name: "出手" }))
