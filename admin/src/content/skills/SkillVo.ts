@@ -196,6 +196,13 @@ type SkillEffectPartVo =
       readonly scaling: readonly SkillScalingVo[]
       readonly rounds: number
     }
+  // 發動時不回復，接下來 rounds 回合的開頭各回復一次
+  | {
+      readonly kind: "RestoreOverTime"
+      readonly resource: SkillResource
+      readonly scaling: readonly SkillScalingVo[]
+      readonly rounds: number
+    }
   | {
       readonly kind: "ReduceSkillPoints"
       readonly amount?: number

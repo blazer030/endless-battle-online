@@ -186,6 +186,15 @@ public sealed class SkillCaster
             .Select(equipped => (equipped, ActiveEffects(equipped).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped))))
             .Where(entry => entry.Item2 > 0)];
 
+    // 這一回合每回合回復的量（還沒扣掉超過上限的部分）：仍在持續的 RestoreOverTime 效果，依技能分開
+    public IReadOnlyList<(EquippedSkill Skill, int HealthPoints, int ManaPoints)> RestoreOverTimeBySkill() =>
+        [.. skills.Where(IsInEffect)
+            .Select(equipped => (equipped, ActiveEffects(equipped).OfType<RestoreOverTimeEffect>().ToList()))
+            .Where(entry => entry.Item2.Count > 0)
+            .Select(entry => (entry.equipped,
+                entry.Item2.Where(effect => effect.Resource == SkillResource.HitPoints).Sum(effect => Scaled(effect.Scaling, entry.equipped)),
+                entry.Item2.Where(effect => effect.Resource == SkillResource.SkillPoints).Sum(effect => Scaled(effect.Scaling, entry.equipped))))];
+
     // 輔助階段：出手前時機的輔助技能依欄位順序全部嘗試；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；
     // opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖
     public IReadOnlyList<SkillCast> CastBeforeAttack(

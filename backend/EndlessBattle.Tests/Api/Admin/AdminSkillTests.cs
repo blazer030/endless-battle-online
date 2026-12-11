@@ -738,4 +738,35 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains("\"percentOfDamage\": 2, \"criticalMultiplier\": 2", draft);
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
+
+    // 規格 skill-effects「Restoring over rounds」：後台紀錄帶每回合回復，存進草稿、讀回、再存不變
+    [Fact]
+    public async Task Restore_over_rounds_round_trips()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/heal", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(new JsonObject
+            {
+                ["kind"] = "RestoreOverTime", ["resource"] = "HitPoints",
+                ["scaling"] = new JsonArray(new JsonObject { ["basis"] = "Spirit", ["ratio"] = 0.3 }), ["rounds"] = 3,
+            });
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/heal", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/heal", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/heal", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Contains("{\"kind\": \"RestoreOverTime\", \"resource\": \"HitPoints\", \"scaling\": [{\"basis\": \"Spirit\", \"ratio\": 0.3}], \"rounds\": 3}", draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
 }

@@ -60,6 +60,8 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, percent: 0 }
     case "DamageOverTime":
       return { kind, rounds, scaling: defaultScaling() }
+    case "RestoreOverTime":
+      return { kind, rounds, resource: "HitPoints", scaling: defaultScaling() }
     case "ReduceSkillPoints":
       return { kind, rounds, mode: "amount", amount: 0 }
     case "AttackElement":
@@ -162,6 +164,8 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       return { kind, percent: row.percent ?? 0, rounds }
     case "DamageOverTime":
       return { kind, scaling: scalingOf(row), rounds }
+    case "RestoreOverTime":
+      return { kind, resource: row.resource ?? "HitPoints", scaling: scalingOf(row), rounds }
     case "ReduceSkillPoints":
       return {
         kind,

@@ -3562,4 +3562,50 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "absorb 第 1 級");
         }
     }
+
+    // 機率 40 的輔助技能，唯一的效果是每回合回復；restore 是 kind 之外的欄位
+    private static string BlessingSkill(string restore) =>
+        SkillJson("blessing", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceForty, "[{ \"kind\": \"RestoreOverTime\", " + restore + " }]"));
+
+    private const string SpiritScaling = """ "scaling": [{ "basis": "Spirit", "ratio": 0.3 }] """;
+
+    // 規格 skill-effects「Restoring over rounds」的載入檢查：前兩列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> RestoresOverRounds => new()
+    {
+        { BlessingSkill($$""" "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3 """), true },
+        { BlessingSkill($$""" "resource": "SkillPoints", {{SpiritScaling}}, "rounds": 1 """), true },
+        { BlessingSkill($$""" "resource": "HitPoints", {{SpiritScaling}}, "rounds": 0 """), false },
+        { BlessingSkill($$""" "resource": "HitPoints", {{SpiritScaling}} """), false },
+        { BlessingSkill(""" "resource": "HitPoints", "rounds": 3 """), false },
+        { BlessingSkill(""" "resource": "HitPoints", "scaling": [], "rounds": 3 """), false },
+        { BlessingSkill($$""" "resource": "Money", {{SpiritScaling}}, "rounds": 3 """), false },
+        { BlessingSkill($$""" {{SpiritScaling}}, "rounds": 3 """), false },
+        { BlessingSkill($$""" "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3, "when": "AnyStrikeHit" """), false },
+        { BlessingSkill($$""" "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3, "trigger": "Evaded" """), false },
+        { BlessingSkill($$""" "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3, "whileHitPointsBelow": 30 """), false },
+        { BlessingSkill($$""" "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3, "amount": 30 """), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(RestoresOverRounds))]
+    public void Restores_over_rounds_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            var restore = Assert.IsType<RestoreOverTimeEffect>(LoadSkills(skill).GetSkill("blessing").LevelAt(1).Effects.Single());
+            Assert.Equal([new SkillScaling(SkillScalingBasis.Spirit, 0.3)], restore.Scaling);
+            Assert.True(restore.Rounds >= 1);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "blessing 第 1 級");
+        }
+    }
+
+    // 規格 skill-effects「Restoring over rounds」：每回合回復不能放在 onHit
+    [Fact]
+    public void A_restore_over_rounds_cannot_be_an_on_hit_effect() =>
+        AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
+            StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical", "onHit": [{ "kind": "RestoreOverTime", "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3 }] }]""")),
+            "pierce 第 1 級");
 }

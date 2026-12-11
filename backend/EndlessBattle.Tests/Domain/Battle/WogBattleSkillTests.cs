@@ -1697,4 +1697,97 @@ public class WogBattleSkillTests
         var absorb = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "absorb");
         Assert.Equal((150, true, 6), (hit.Damage, hit.Parts[0].Critical, absorb.ManaPointsGain));
     }
+
+    // 不耗 SP、沒有冷卻的每回合回復：basis × 0.30，持續 3 回合
+    private static EquippedSkill Blessing(
+        SkillResource resource = SkillResource.HitPoints, SkillScalingBasis basis = SkillScalingBasis.Spirit, int chance = 50) =>
+        new(new SkillDefinition("blessing", "祝福", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, chance)], [],
+                [new RestoreOverTimeEffect(resource, [new SkillScaling(basis, 0.3)], Rounds: 3)])]) { Role = SkillRole.Support }, 1, 1);
+
+    // 怪物的持續傷害：機率 100、冷卻 10（整場一次），力量 × 1，持續 3 回合
+    private static EquippedSkill MonsterPoison() =>
+        new(new SkillDefinition("monster-poison", "毒霧", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
+                [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3)])]) { Role = SkillRole.Support }, 1, 1);
+
+    // 第 1 回合：祝福沒擲中 → 先攻 → 雙方各一下落空；第 2 回合祝福擲中。之後一律 0.99（沒擲中、落空）
+    private static ScriptedRandom BlessingInRoundTwo() => new(0.99, 0.99, 0.99, 0.99, 0.99, 0.0);
+
+    // 每一筆技能事件在第幾回合
+    private static List<(int Round, SkillEvent Event)> SkillEventsByRound(BattleOutcome outcome, string skillId)
+    {
+        var round = 0;
+        var events = new List<(int, SkillEvent)>();
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent roundEvent)
+            {
+                round = roundEvent.Round;
+            }
+            else if (battleEvent is SkillEvent skill && skill.SkillId == skillId)
+            {
+                events.Add((round, skill));
+            }
+        }
+
+        return events;
+    }
+
+    // 規格 skill-effects「Three rounds give three restores」：精神 100、HP 500／1000，第 2 回合發動，
+    // 第 3、4、5 回合開頭各回 30（lasting、heal 30），第 6 回合沒有
+    [Fact]
+    public void A_restore_over_rounds_restores_at_the_start_of_the_next_rounds()
+    {
+        var outcome = WogBattle.Run(Player(hp: 500) with { Spirit = 100 }, Monster(), [Blessing()], BlessingInRoundTwo());
+
+        var events = SkillEventsByRound(outcome, "blessing");
+        Assert.Equal((2, false, 0), (events[0].Round, events[0].Event.Lasting, events[0].Event.Heal));
+        Assert.Equal([(3, true, 30), (4, true, 30), (5, true, 30)], events.Skip(1).Select(entry => (entry.Round, entry.Event.Lasting, entry.Event.Heal)));
+    }
+
+    // 規格 skill-effects「Nothing is recorded at full HP」：HP 滿的時候不記事件、不佔時間（第 3 回合和效果結束後的第 7 回合一樣長）
+    [Fact]
+    public void A_restore_over_rounds_records_nothing_at_full_health()
+    {
+        var outcome = WogBattle.Run(Player() with { Spirit = 100 }, Monster(), [Blessing()], BlessingInRoundTwo());
+
+        Assert.Equal([(2, false)], SkillEventsByRound(outcome, "blessing").Select(entry => (entry.Round, entry.Event.Lasting)));
+        var rounds = outcome.Events.OfType<RoundEvent>().ToDictionary(round => round.Round, round => round.AtSeconds);
+        Assert.Equal(rounds[8] - rounds[7], rounds[4] - rounds[3], 6);
+    }
+
+    // SP 也能每回合回復，最多補滿：SP 50／100，第 3 回合 +30、第 4 回合 +20，第 5 回合已滿不記
+    [Fact]
+    public void A_restore_over_rounds_of_skill_points_stops_at_the_maximum()
+    {
+        var outcome = WogBattle.Run(Player(sp: 50) with { Spirit = 100 }, Monster(), [Blessing(SkillResource.SkillPoints)], BlessingInRoundTwo());
+
+        var restores = SkillEventsByRound(outcome, "blessing").Skip(1).ToList();
+        Assert.Equal([(3, 30, 80), (4, 20, 100)], restores.Select(entry => (entry.Round, entry.Event.ManaPointsGain, entry.Event.ManaPointsAfter)));
+    }
+
+    // 規格 battle-turn-flow「A restore over rounds comes after the damage over time」：HP 500／1000，第 1 回合雙方都發動；
+    // 第 2 回合開頭先扣怪物的持續傷害 25（力量 36、精神相同抵抗 30% → 25.2 → 25），再回 30，HP 505
+    [Fact]
+    public void A_restore_over_rounds_comes_after_the_damage_over_time()
+    {
+        var outcome = WogBattle.Run(Player(hp: 500, smart: 100), Monster() with { Strength = 36 }, [Blessing(basis: SkillScalingBasis.Intelligence, chance: 100)], null,
+            new ScriptedRandom(0.99), null, monsterSkills: [MonsterPoison()]);
+
+        var roundTwo = outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).Skip(1).Take(2).Cast<SkillEvent>().ToList();
+        Assert.Equal(("monster-poison", 25, (int?)475), (roundTwo[0].SkillId, roundTwo[0].Damage, roundTwo[0].OpponentHealthPointsAfter));
+        Assert.Equal(("blessing", true, 30), (roundTwo[1].SkillId, roundTwo[1].Lasting, roundTwo[1].Heal));
+    }
+
+    // 規格 skill-effects「Damage over time comes first」：HP 20，持續傷害 25 先讓玩家倒下，戰鬥結束、不回復
+    [Fact]
+    public void Damage_over_time_that_defeats_the_player_comes_before_the_restore()
+    {
+        var outcome = WogBattle.Run(Player(hp: 20, smart: 100), Monster() with { Strength = 36 }, [Blessing(basis: SkillScalingBasis.Intelligence, chance: 100)], null,
+            new ScriptedRandom(0.99), null, monsterSkills: [MonsterPoison()]);
+
+        Assert.Equal((CombatSide.Monster, 2, 0), (outcome.Winner, outcome.Rounds, outcome.Player.HealthPoints));
+        Assert.DoesNotContain(outcome.Events.OfType<SkillEvent>(), skill => skill.SkillId == "blessing" && skill.Lasting);
+    }
 }

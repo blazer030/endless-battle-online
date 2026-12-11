@@ -129,6 +129,10 @@ internal sealed class SkillPartsReader(string skillId, int level)
                     PercentOfMaximum = percentOfMaximum,
                     CriticalMultiplier = OptionalDouble(element, "criticalMultiplier"),
                 };
+            case "RestoreOverTime":
+                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling");
+                return new RestoreOverTimeEffect(
+                    Enum<SkillResource>(element, "resource", "資源"), OptionalScaling(element) ?? throw Rejected("的效果 RestoreOverTime 必須有 scaling"), rounds);
             case "Stun":
                 AllowEffect(element, kind, "kind", "rounds", "chance");
                 return new StunEffect(Int(element, "chance"), rounds);

@@ -723,6 +723,8 @@ public sealed class JsonGameContent : IGameContent
             Require(triggerProblem is null, triggerProblem ?? "");
             var resetProblem = SkillPartRules.ResetCooldownProblem(level);
             Require(resetProblem is null, resetProblem ?? "");
+            var restoreOverTimeProblem = SkillPartRules.RestoreOverTimeProblem(level);
+            Require(restoreOverTimeProblem is null, restoreOverTimeProblem ?? "");
             if (level.Conditions is [])
             {
                 // 常駐不會「發動」，效果自己的機率沒有擲的時機

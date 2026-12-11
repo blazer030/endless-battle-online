@@ -3268,6 +3268,9 @@
             "$ref": "#/components/schemas/SkillEffectRecordDamageOverTimeEffectRecord"
           },
           {
+            "$ref": "#/components/schemas/SkillEffectRecordRestoreOverTimeEffectRecord"
+          },
+          {
             "$ref": "#/components/schemas/SkillEffectRecordReduceSkillPointsEffectRecord"
           },
           {
@@ -3293,6 +3296,7 @@
             "PercentDamage": "#/components/schemas/SkillEffectRecordPercentDamageEffectRecord",
             "ElementAdvantage": "#/components/schemas/SkillEffectRecordElementAdvantageEffectRecord",
             "DamageOverTime": "#/components/schemas/SkillEffectRecordDamageOverTimeEffectRecord",
+            "RestoreOverTime": "#/components/schemas/SkillEffectRecordRestoreOverTimeEffectRecord",
             "ReduceSkillPoints": "#/components/schemas/SkillEffectRecordReduceSkillPointsEffectRecord",
             "AttackElement": "#/components/schemas/SkillEffectRecordAttackElementEffectRecord",
             "DefenseElement": "#/components/schemas/SkillEffectRecordDefenseElementEffectRecord",
@@ -3852,6 +3856,61 @@
               "number"
             ],
             "format": "double"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordRestoreOverTimeEffectRecord": {
+        "required": [
+          "resource",
+          "scaling",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "RestoreOverTime"
+            ],
+            "type": "string"
+          },
+          "resource": {
+            "$ref": "#/components/schemas/SkillResource"
+          },
+          "scaling": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillScalingRecord"
+            }
           },
           "rounds": {
             "type": "integer",

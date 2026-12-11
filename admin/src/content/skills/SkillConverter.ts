@@ -163,6 +163,13 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       return { kind, percent: number("percent"), rounds: rounds() }
     case "DamageOverTime":
       return { kind, scaling: parseScaling(part, path), rounds: rounds() }
+    case "RestoreOverTime":
+      return {
+        kind,
+        resource: parseOneOf(part.resource, `${path}.resource`, skillResources),
+        scaling: parseScaling(part, path),
+        rounds: rounds(),
+      }
     case "ReduceSkillPoints":
       return {
         kind,

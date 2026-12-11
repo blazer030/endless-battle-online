@@ -191,6 +191,24 @@ describe("SkillConverter", () => {
         maxLevel: 1,
       } as never),
     ],
+    [
+      "a restore over rounds",
+      skillDto({
+        levels: [
+          skillLevel(1, {
+            effects: [
+              {
+                kind: "RestoreOverTime",
+                resource: "HitPoints",
+                scaling: [{ basis: "Spirit", ratio: 0.3 }],
+                rounds: 3,
+              },
+            ],
+          } as never),
+        ],
+        maxLevel: 1,
+      } as never),
+    ],
   ])("keeps %s through the converter and the form values", (_name, dto) => {
     const vo = convert(dto)
 

@@ -185,6 +185,7 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(PercentDamageEffectRecord), "PercentDamage")]
 [JsonDerivedType(typeof(ElementAdvantageEffectRecord), "ElementAdvantage")]
 [JsonDerivedType(typeof(DamageOverTimeEffectRecord), "DamageOverTime")]
+[JsonDerivedType(typeof(RestoreOverTimeEffectRecord), "RestoreOverTime")]
 [JsonDerivedType(typeof(ReduceSkillPointsEffectRecord), "ReduceSkillPoints")]
 [JsonDerivedType(typeof(AttackElementEffectRecord), "AttackElement")]
 [JsonDerivedType(typeof(DefenseElementEffectRecord), "DefenseElement")]
@@ -313,6 +314,15 @@ public sealed record ResetCooldownEffectRecord : SkillEffectRecord;
 
 public sealed record DamageOverTimeEffectRecord : SkillEffectRecord
 {
+    public required IReadOnlyList<SkillScalingRecord> Scaling { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
+public sealed record RestoreOverTimeEffectRecord : SkillEffectRecord
+{
+    public required SkillResource Resource { get; init; }
+
     public required IReadOnlyList<SkillScalingRecord> Scaling { get; init; }
 
     public required int Rounds { get; init; }

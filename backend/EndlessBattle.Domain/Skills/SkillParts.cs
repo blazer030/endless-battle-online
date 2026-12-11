@@ -101,6 +101,9 @@ public sealed record PercentDamageEffect(double Percent, int Rounds) : SkillEffe
 // 持續期間每回合結束時對對手造成 Scaling 的傷害
 public sealed record DamageOverTimeEffect(IReadOnlyList<SkillScaling> Scaling, int Rounds) : SkillEffect(Rounds);
 
+// 發動時不回復；接下來 Rounds 回合的開頭（持續傷害之後）各回復施放者 Scaling 的 HP 或 SP，最多補滿
+public sealed record RestoreOverTimeEffect(SkillResource Resource, IReadOnlyList<SkillScaling> Scaling, int Rounds) : SkillEffect(Rounds);
+
 // 發動當下削減對手的 SP：Amount 或最大 SP 的 PercentOfMaximum% 二擇一
 public sealed record ReduceSkillPointsEffect(int? Amount, double? PercentOfMaximum, int Rounds) : SkillEffect(Rounds);
 
@@ -227,6 +230,18 @@ public static class SkillPartRules
             _ when level.Effects.Any(effect => effect is ResetCooldownEffect { When: null }) => "的 ResetCooldown 必須有 when",
             _ => null,
         };
+    }
+
+    // 每回合回復（規格 skill-effects「Restoring over rounds」）：只放在一級的效果清單、至少持續 1 回合；
+    // when、trigger、whileHitPointsBelow 由各自的規則擋下。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? RestoreOverTimeProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect is RestoreOverTimeEffect))
+        {
+            return "的 onHit 效果不能是 RestoreOverTime";
+        }
+
+        return level.Effects.OfType<RestoreOverTimeEffect>().Any(restore => restore.Rounds < 1) ? "的 RestoreOverTime 至少要持續 1 回合" : null;
     }
 
     // 作用在施放者自己身上、改變自己這一下或自己受到的傷害的效果；攻擊技能的這些效果只算在那一次出手（規格 battle-turn-flow）

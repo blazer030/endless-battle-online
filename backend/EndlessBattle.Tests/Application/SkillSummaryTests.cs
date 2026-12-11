@@ -352,4 +352,13 @@ public class SkillSummaryTests
             SkillSummary.RowsOf(level, SkillRole.Support, SkillTiming.AfterMagicHit).Single(row => row.Kind == SkillDetailKind.Effect));
         Assert.EndsWith("魔法命中後 回復 SP 傷害×2%（暴擊時 ×2）", SkillSummary.Of(level, SkillTiming.AfterMagicHit));
     }
+
+    // 規格 skill-effects「The new parts are written out」：每回合回復
+    [Fact]
+    public void Restore_over_rounds_part()
+    {
+        var level = Level([], [], [new RestoreOverTimeEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.3)], Rounds: 3)]);
+
+        Assert.EndsWith("每回合回復 HP 精神×30%，3 回合", SkillSummary.Of(level));
+    }
 }

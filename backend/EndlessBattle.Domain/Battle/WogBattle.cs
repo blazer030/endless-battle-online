@@ -65,6 +65,7 @@ public static class WogBattle
                 return Outcome(Opponent(loser), round);
             }
 
+            RestoreOverTime();
             playerCaster.ExpireAtRoundStart();
             monsterCaster.ExpireAtRoundStart();
             DrinkPotion();
@@ -484,6 +485,34 @@ public static class WogBattle
             }
 
             return false;
+        }
+
+        // 持續傷害之後的每回合回復，玩家的先、怪物的後；每個技能最多補滿，有回復量才記一筆持續的技能事件、佔一個動作
+        void RestoreOverTime()
+        {
+            foreach (var (equipped, healthPoints, manaPoints) in playerCaster.RestoreOverTimeBySkill())
+            {
+                var heal = Math.Clamp(healthPoints, 0, player.MaxHealthPoints - playerHealthPoints);
+                var gain = Math.Clamp(manaPoints, 0, player.MaxManaPoints - playerManaPoints);
+                if (heal + gain > 0)
+                {
+                    playerHealthPoints += heal;
+                    playerManaPoints += gain;
+                    events.Add(new SkillEvent(Act(), CombatSide.Player, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, playerManaPoints, heal, ManaPointsGain: gain, Lasting: true));
+                }
+            }
+
+            foreach (var (equipped, healthPoints, manaPoints) in monsterCaster.RestoreOverTimeBySkill())
+            {
+                var heal = Math.Clamp(healthPoints, 0, monster.MaxHealthPoints - monsterHealthPoints);
+                var gain = Math.Clamp(manaPoints, 0, monster.MaxManaPoints - monsterManaPoints);
+                if (heal + gain > 0)
+                {
+                    monsterHealthPoints += heal;
+                    monsterManaPoints += gain;
+                    events.Add(new SkillEvent(Act(), CombatSide.Monster, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, monsterManaPoints, heal, ManaPointsGain: gain, Lasting: true));
+                }
+            }
         }
 
         BattleOutcome Outcome(CombatSide? winner, int rounds) =>
