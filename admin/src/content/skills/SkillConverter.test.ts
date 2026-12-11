@@ -209,6 +209,20 @@ describe("SkillConverter", () => {
         maxLevel: 1,
       } as never),
     ],
+    [
+      "a strike from the normal attack",
+      skillDto({
+        role: "Attack",
+        levels: [
+          skillLevel(1, {
+            cooldown: 4,
+            effects: [],
+            strikes: [{ source: "NormalAttack", percent: 20 }],
+          } as never),
+        ],
+        maxLevel: 1,
+      }),
+    ],
   ])("keeps %s through the converter and the form values", (_name, dto) => {
     const vo = convert(dto)
 

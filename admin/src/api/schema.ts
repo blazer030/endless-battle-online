@@ -1381,7 +1381,7 @@ export interface components {
             product: number;
         };
         /** @enum {unknown} */
-        DamageType: "Physical" | "Magic" | "True";
+        DamageType: "Physical" | "Magic" | "True" | null;
         DraftStatus: {
             exists: boolean;
             valid: boolean;
@@ -2089,7 +2089,7 @@ export interface components {
             percent: number;
             /** Format: int32 */
             hits?: null | number;
-            damageType: components["schemas"]["DamageType"];
+            damageType?: null | components["schemas"]["DamageType"];
             judgedAs?: null | components["schemas"]["AttackKind"];
             modifiers?: null | components["schemas"]["StrikeModifierRecord"][];
             onHit?: null | components["schemas"]["SkillEffectRecord"][];
@@ -2136,7 +2136,7 @@ export interface components {
             chance?: null | number;
         };
         /** @enum {unknown} */
-        StrikeSource: "PhysicalDamage" | "MagicDamage" | "Strength" | "Intelligence" | "Agility" | "Spirit";
+        StrikeSource: "PhysicalDamage" | "MagicDamage" | "NormalAttack" | "Strength" | "Intelligence" | "Agility" | "Spirit";
     };
     responses: never;
     parameters: never;

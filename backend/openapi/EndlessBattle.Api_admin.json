@@ -1448,7 +1448,8 @@
         "enum": [
           "Physical",
           "Magic",
-          "True"
+          "True",
+          null
         ]
       },
       "DraftStatus": {
@@ -4342,8 +4343,7 @@
       "SkillStrikeRecord": {
         "required": [
           "source",
-          "percent",
-          "damageType"
+          "percent"
         ],
         "type": "object",
         "properties": {
@@ -4362,7 +4362,14 @@
             "format": "int32"
           },
           "damageType": {
-            "$ref": "#/components/schemas/DamageType"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DamageType"
+              }
+            ]
           },
           "judgedAs": {
             "oneOf": [
@@ -4553,6 +4560,7 @@
         "enum": [
           "PhysicalDamage",
           "MagicDamage",
+          "NormalAttack",
           "Strength",
           "Intelligence",
           "Agility",

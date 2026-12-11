@@ -84,15 +84,22 @@ public static class RoundResolver
         IRandomSource random,
         BattleModifiers? attackerModifiers = null,
         BattleModifiers? defenderModifiers = null,
-        int skillPointsSpent = 0)
+        int skillPointsSpent = 0,
+        IReadOnlyList<AttackKind>? normalAttackKinds = null)
     {
         var attackerSkills = attackerModifiers ?? new BattleModifiers();
         var defenderSkills = defenderModifiers ?? new BattleModifiers();
         var elementMultiplier = ElementMultiplier(attacker, defender, attackerSkills);
+        if (strike.Source == StrikeSource.NormalAttack)
+        {
+            return NormalAttackHit(attacker, defender, strike, normalAttackKinds ?? throw new ArgumentNullException(nameof(normalAttackKinds), "來源是普通攻擊的出手要給普通攻擊的面"),
+                random, attackerSkills, defenderSkills, elementMultiplier, skillPointsSpent);
+        }
+
         var judged = strike.JudgedSide;
         var bonusDamage = attackerSkills.PartBonusDamage(judged) + attackerSkills.BonusDamage;
         // 有機率的調整照清單順序每一下各擲一次，擲在命中之前；沒有機率的一定有、不擲骰
-        var modifiers = strike.Modifiers.Where(modifier => modifier.Chance is not { } chance || CombatFormulas.Roll(chance, random)).ToList();
+        var modifiers = RollModifiers(strike, random);
         var range = StrikeRange(attacker, strike);
         // 傷害倍率與「每消耗 1 SP 加傷害」相乘（沒有消耗 SP 時照原本只乘傷害倍率）；追加傷害不乘
         var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent;
@@ -107,10 +114,36 @@ public static class RoundResolver
             range = new DamageRange(DerivedStatsRound(range.Minimum * percent / 100), DerivedStatsRound(range.Maximum * percent / 100));
         }
 
-        var part = Part(attacker, defender, judged, strike.DamageType, range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
+        var part = Part(attacker, defender, judged, strike.DamageType ?? throw new InvalidOperationException($"來源 {strike.Source} 的出手必須有 DamageType"), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
             HitAdjustments.Of(modifiers));
         return new StrikeResult([part], part.Hit ? elementMultiplier : ElementTable.Neutral);
     }
+
+    // 來源是普通攻擊的一下（規格 skill-strikes「Skills can follow the caster's normal attack」）：照普通攻擊的每一面算，
+    // 打之前的傷害（含追加傷害）乘 Percent%；傷害倍率與「每消耗 1 SP 加傷害」也乘在這裡
+    private static StrikeResult NormalAttackHit(
+        CombatantState attacker,
+        CombatantState defender,
+        SkillStrike strike,
+        IReadOnlyList<AttackKind> kinds,
+        IRandomSource random,
+        BattleModifiers attackerSkills,
+        BattleModifiers defenderSkills,
+        double elementMultiplier,
+        int skillPointsSpent)
+    {
+        var modifiers = RollModifiers(strike, random);
+        var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent ?? 100;
+        var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent ?? 0;
+        var share = strike.Percent / 100 * damagePercent / 100 * (1 + skillPointsSpent * perSkillPoint / 100);
+        var parts = kinds.Select(kind => Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind),
+            (kind == AttackKind.Physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0), random, attackerSkills, defenderSkills, elementMultiplier,
+            attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers), share)).ToList();
+        return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
+    }
+
+    private static List<StrikeModifier> RollModifiers(SkillStrike strike, IRandomSource random) =>
+        [.. strike.Modifiers.Where(modifier => modifier.Chance is not { } chance || CombatFormulas.Roll(chance, random))];
 
     // 來源是傷害：出手者當下那一面的上下限各乘倍率（沒有那一面時是 0）；來源是能力：上限＝能力×倍率、下限＝上限×穩定度
     private static DamageRange StrikeRange(CombatantState attacker, SkillStrike strike)
@@ -170,7 +203,8 @@ public static class RoundResolver
         BattleModifiers defenderSkills,
         double elementMultiplier,
         int bonusDamage,
-        HitAdjustments? adjustments = null)
+        HitAdjustments? adjustments = null,
+        double damageShare = 1)
     {
         var adjusted = adjustments ?? HitAdjustments.None;
         var physical = judged == AttackKind.Physical;
@@ -190,6 +224,11 @@ public static class RoundResolver
         var critical = adjusted.AlwaysCritical || CombatFormulas.Roll(criticalChance, random);
         var rolled = CombatFormulas.RollPart(range, critical, attacker.CriticalDamageOf(judged) + attackerSkills.CriticalDamageFor(judged), random);
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
+        if (damageShare != 1)
+        {
+            beforeArmor = DerivedStatsRound(beforeArmor * damageShare);
+        }
+
         if (damageType == DamageType.True)
         {
             return new StrikePart(judged, Hit: true, critical, Resisted: false, Math.Max(1, beforeArmor)) { DamageType = damageType };

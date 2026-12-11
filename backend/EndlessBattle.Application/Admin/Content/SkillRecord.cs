@@ -73,7 +73,9 @@ public sealed record SkillStrikeRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Hits { get; init; }
 
-    public required DamageType DamageType { get; init; }
+    // 來源是普通攻擊時沒有這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DamageType? DamageType { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AttackKind? JudgedAs { get; init; }

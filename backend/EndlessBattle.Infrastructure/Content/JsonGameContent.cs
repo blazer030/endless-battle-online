@@ -1667,7 +1667,7 @@ public sealed class JsonGameContent : IGameContent
             Name<StrikeSource>(strike.Source, "source"),
             percent,
             (int)hits,
-            Name<DamageType>(strike.DamageType, "damageType"),
+            strike.DamageType is null ? null : Name<DamageType>(strike.DamageType, "damageType"),
             strike.JudgedAs is null ? null : Name<AttackKind>(strike.JudgedAs, "judgedAs"))
         {
             Modifiers = [.. (strike.Modifiers ?? []).Select(ToModifier)],

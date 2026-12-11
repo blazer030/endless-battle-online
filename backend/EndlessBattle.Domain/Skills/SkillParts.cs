@@ -354,6 +354,8 @@ public static class SkillPartRules
                 { Percent: <= 0 } => "的 percent 必須大於 0",
                 { Percent: > MaximumStrikePercent } => $"的 percent 不能超過 {MaximumStrikePercent}",
                 { Hits: < 1 } => "的 hits 必須至少 1",
+                { Source: StrikeSource.NormalAttack } and ({ DamageType: not null } or { JudgedAs: not null }) => "的來源是普通攻擊時不能有 damageType、judgedAs",
+                { Source: not StrikeSource.NormalAttack, DamageType: null } => "的來源不是普通攻擊時必須有 damageType",
                 { IsStatSource: true, JudgedAs: null } => "的來源是能力時必須有 judgedAs",
                 { IsStatSource: false, JudgedAs: not null } => "的來源是物理傷害或魔法傷害時不能有 judgedAs",
                 _ when level.HasMultiHit => "不能和 MultiHit 效果在同一級",

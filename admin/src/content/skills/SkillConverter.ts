@@ -213,7 +213,9 @@ function parseStrike(item: unknown, path: string): SkillStrikeVo {
     ...(strike.hits === undefined || strike.hits === null
       ? {}
       : { hits: parseNumber(strike.hits, `${path}.hits`) }),
-    damageType: parseOneOf(strike.damageType, `${path}.damageType`, strikeDamageTypes),
+    ...(strike.damageType === undefined || strike.damageType === null
+      ? {}
+      : { damageType: parseOneOf(strike.damageType, `${path}.damageType`, strikeDamageTypes) }),
     ...(strike.judgedAs === undefined || strike.judgedAs === null
       ? {}
       : { judgedAs: parseOneOf(strike.judgedAs, `${path}.judgedAs`, strikeJudgedSides) }),

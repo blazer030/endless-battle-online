@@ -139,11 +139,12 @@ public static class SkillSummary
     private static string StrikeText(SkillStrike strike)
     {
         var percent = $"{Number(strike.Percent)}%";
-        var typeName = DamageTypeName(strike.DamageType);
+        var typeName = strike.DamageType is { } damageType ? DamageTypeName(damageType) : "";
         var body = strike.Source switch
         {
             StrikeSource.PhysicalDamage => SourceText("物理傷害", DamageType.Physical),
             StrikeSource.MagicDamage => SourceText("魔法傷害", DamageType.Magic),
+            StrikeSource.NormalAttack => $"{percent} 普通攻擊的傷害",
             StrikeSource.Strength => $"力量 {percent} 的{typeName}",
             StrikeSource.Intelligence => $"智力 {percent} 的{typeName}",
             StrikeSource.Agility => $"敏捷 {percent} 的{typeName}",

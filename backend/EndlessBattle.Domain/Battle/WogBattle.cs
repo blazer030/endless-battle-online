@@ -201,7 +201,8 @@ public static class WogBattle
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
                 var result = strikeHits.Count > 0
-                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strikeHits[hit].Strike, random, playerModifiers, monsterModifiers, playerCaster.AttackSkillPointsSpent)
+                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strikeHits[hit].Strike, random, playerModifiers, monsterModifiers, playerCaster.AttackSkillPointsSpent,
+                        normalAttackKinds: kinds)
                     : RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
                         kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers,
                         anyBonusKinds: kinds);
@@ -290,9 +291,12 @@ public static class WogBattle
                 UpdateHealthPoints();
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
-                var monsterKind = normalKind ?? strikeHits[hit].Strike.JudgedSide;
+                // 來源是普通攻擊的一筆每一下照普通攻擊選面（擲骰同普通攻擊）
+                var monsterKind = normalKind
+                    ?? (strikeHits[hit].Strike.Source == StrikeSource.NormalAttack ? RoundResolver.MonsterKind(opponent, random) : strikeHits[hit].Strike.JudgedSide);
                 var result = normalKind is null
-                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit].Strike, random, monsterModifiers, playerModifiers, monsterCaster.AttackSkillPointsSpent)
+                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit].Strike, random, monsterModifiers, playerModifiers, monsterCaster.AttackSkillPointsSpent,
+                        normalAttackKinds: [monsterKind])
                     : RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
                         monsterModifiers, playerModifiers);
                 var damage = result.Damage;

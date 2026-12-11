@@ -22,10 +22,10 @@ import {
   type StrikeSource,
 } from "./SkillVo"
 
-const sourceChoices = strikeSources.map((value: StrikeSource) => ({
-  value,
-  label: skillBasisLabels[value],
-}))
+// 普通攻擊的選項留到後台補控制項時再開
+const sourceChoices = strikeSources
+  .filter((value): value is Exclude<StrikeSource, "NormalAttack"> => value !== "NormalAttack")
+  .map((value) => ({ value, label: skillBasisLabels[value] }))
 
 const damageTypeLabels: Record<StrikeDamageType, string> = {
   Physical: "物理",

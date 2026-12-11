@@ -3608,4 +3608,31 @@ public class JsonGameContentTests
         AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
             StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical", "onHit": [{ "kind": "RestoreOverTime", "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3 }] }]""")),
             "pierce 第 1 級");
+
+    // 攻擊技能一級、一筆出手
+    private static string PierceWithStrike(string strike) => SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{strike}]"));
+
+    // 規格 skill-strikes「Strike settings are checked at load」：來源 NormalAttack 不能有 damageType、judgedAs；第一列可以載入
+    public static TheoryData<string, bool> NormalAttackStrikes => new()
+    {
+        { PierceWithStrike("""{ "source": "NormalAttack", "percent": 20 }"""), true },
+        { PierceWithStrike("""{ "source": "NormalAttack", "percent": 20, "damageType": "Physical" }"""), false },
+        { PierceWithStrike("""{ "source": "NormalAttack", "percent": 20, "judgedAs": "Physical" }"""), false },
+        { PierceWithStrike("""{ "source": "PhysicalDamage", "percent": 20 }"""), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(NormalAttackStrikes))]
+    public void Normal_attack_strikes_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            var strike = Assert.Single(LoadSkills(skill).GetSkill("pierce").LevelAt(1).Strikes);
+            Assert.Equal(new SkillStrike(StrikeSource.NormalAttack, 20, 1, DamageType: null, JudgedAs: null), strike);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "pierce 第 1 級");
+        }
+    }
 }

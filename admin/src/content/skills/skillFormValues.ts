@@ -196,6 +196,7 @@ function costFromRow(row: CostRow): SkillCostVo {
 const strikeToRow = (strike: SkillStrikeVo): StrikeRow => ({
   ...strike,
   hits: strike.hits ?? 1,
+  damageType: strike.damageType ?? blankStrikeRow.damageType,
   judgedAs: strike.judgedAs ?? blankStrikeRow.judgedAs,
   modifiers: (strike.modifiers ?? []).map((modifier) => ({ ...modifier })),
   onHit: (strike.onHit ?? []).map(effectToRow),
@@ -213,7 +214,7 @@ const strikeFromRow = ({
   source,
   percent,
   ...(hits === 1 ? {} : { hits }),
-  damageType,
+  ...(source === "NormalAttack" ? {} : { damageType }),
   ...(isStatSource(source) ? { judgedAs } : {}),
   ...(modifiers.length > 0 ? { modifiers: modifiers.map(modifierFromRow) } : {}),
   ...(onHit.length > 0 ? { onHit: onHit.map(effectFromRow) } : {}),

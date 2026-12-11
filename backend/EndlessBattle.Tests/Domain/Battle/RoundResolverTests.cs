@@ -116,6 +116,20 @@ public class RoundResolverTests
     private static StrikeModifier ModifierOf(StrikeModifierKind kind, double? percent = null, double? amount = null, int? chance = null) =>
         new(kind, percent, amount, chance);
 
+    // 規格 skill-strikes「Skills can follow the caster's normal attack」：來源 NormalAttack 照施放者的普通攻擊算，打之前的傷害乘 20% →
+    // 物理傷害 100 的普通攻擊 20% 是 20，類型與判定面照普通攻擊（物理）。擲骰：命中、暴擊 0.99、傷害
+    [Fact]
+    public void Normal_attack_source_is_a_share_of_the_normal_attack()
+    {
+        var strike = new SkillStrike(StrikeSource.NormalAttack, 20, 1, DamageType: null, JudgedAs: null);
+
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(100, 100)), Fighter(), strike, new ScriptedRandom(0, 0.0, 0.99, 0.0),
+            normalAttackKinds: [AttackKind.Physical]);
+
+        var part = Assert.Single(result.Parts);
+        Assert.Equal((AttackKind.Physical, DamageType.Physical, true, 20), (part.Kind, part.DamageType, part.Hit, part.Damage));
+    }
+
     // 規格 skill-strikes「A damage multiplier scales the range」：物理傷害 100～200 的 80% ×150 → 120～240。擲骰：命中、暴擊 0.99、傷害
     [Theory]
     [InlineData(0.0, 120)]

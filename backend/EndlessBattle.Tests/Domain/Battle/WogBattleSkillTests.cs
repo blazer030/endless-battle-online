@@ -1790,4 +1790,26 @@ public class WogBattleSkillTests
         Assert.Equal((CombatSide.Monster, 2, 0), (outcome.Winner, outcome.Rounds, outcome.Player.HealthPoints));
         Assert.DoesNotContain(outcome.Events.OfType<SkillEvent>(), skill => skill.SkillId == "blessing" && skill.Lasting);
     }
+
+    private static readonly SkillStrike NormalAttackShare = new(StrikeSource.NormalAttack, 20, 1, DamageType: null, JudgedAs: null);
+
+    // 攻擊技能的一筆來源是普通攻擊：玩家物理傷害 100 → 20%，打 20。擲骰：先攻 0.99（怪物先，落空）→ 發動 → 命中、暴擊 0.99、傷害
+    [Fact]
+    public void A_players_normal_attack_strike_is_a_share_of_the_normal_attack()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikeSkill(NormalAttackShare)], new ScriptedRandom(0.99, 0.99, 0.99, 0.0, 0.0, 0.99, 0.0));
+
+        var part = Assert.Single(Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player)).Parts);
+        Assert.Equal((AttackKind.Physical, DamageType.Physical, 20), (part.Kind, part.DamageType, part.Damage));
+    }
+
+    // 怪物的攻擊技能也可以：怪物物理 100（物理上限 ≥ 魔法上限，不擲面）→ 20%，打 20。擲骰一律 0.5：命中、不暴擊
+    [Fact]
+    public void A_monsters_normal_attack_strike_is_a_share_of_the_normal_attack()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(at: 100), [], null, new ScriptedRandom(0.5), null, monsterSkills: [StrikeSkill(NormalAttackShare)]);
+
+        var part = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Monster)[0].Parts);
+        Assert.Equal((AttackKind.Physical, 20), (part.Kind, part.Damage));
+    }
 }

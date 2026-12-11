@@ -99,7 +99,7 @@ public class SkillSummaryTests
     }
 
     // ── 規格 skill-learning「Skill level detail rows」：每級拆成 發動／消耗／效果／冷卻 ──
-    private static SkillStrike StrikeOf(StrikeSource source, double percent, int hits, DamageType damageType, AttackKind? judgedAs = null) =>
+    private static SkillStrike StrikeOf(StrikeSource source, double percent, int hits, DamageType? damageType, AttackKind? judgedAs = null) =>
         new(source, percent, hits, damageType, judgedAs);
 
     // 規格 skill-strikes「Strike lines」的例子表：出手列排在效果的最前面；多筆照順序、第二筆起加「再」、用「，」接；判定面不寫
@@ -111,6 +111,8 @@ public class SkillSummaryTests
         { [StrikeOf(StrikeSource.Spirit, 200, 1, DamageType.Magic, AttackKind.Magic)], "造成精神 200% 的魔法傷害" },
         { [StrikeOf(StrikeSource.PhysicalDamage, 80, 3, DamageType.Physical)], "造成 3 次 80% 物理傷害" },
         { [StrikeOf(StrikeSource.Spirit, 200, 2, DamageType.Magic, AttackKind.Magic)], "造成 2 次精神 200% 的魔法傷害" },
+        // 規格 skill-effects「The new parts are written out」：來源是普通攻擊
+        { [StrikeOf(StrikeSource.NormalAttack, 20, 1, null)], "造成 20% 普通攻擊的傷害" },
         {
             [StrikeOf(StrikeSource.PhysicalDamage, 80, 2, DamageType.Physical), StrikeOf(StrikeSource.PhysicalDamage, 200, 1, DamageType.True)],
             "造成 2 次 80% 物理傷害，再造成 200% 物理傷害的真實傷害"
