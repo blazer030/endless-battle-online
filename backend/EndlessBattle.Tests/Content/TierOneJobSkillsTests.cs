@@ -5,7 +5,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Content;
 
-// 規格 tier-one-job-skills：戰士與盜賊的新技能（正式內容）
+// 規格 tier-one-job-skills：第一階職業的新技能（正式內容）
 public class TierOneJobSkillsTests
 {
     private static readonly JsonGameContent Content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
@@ -19,23 +19,28 @@ public class TierOneJobSkillsTests
         StatChangeEffect change => $"{change.Target} {change.Stat} {change.Percent?.ToString() ?? $"+{change.Amount}"}"
             + (change.Trigger is { } trigger ? $" {trigger}" : ""),
         ResetCooldownEffect reset => $"ResetCooldown {reset.When}",
+        RestoreEffect restore => $"Restore {restore.Resource} {restore.PercentOfDamage}% of damage"
+            + (restore.CriticalMultiplier is { } multiplier ? $" critical ×{multiplier}" : ""),
         _ => effect.GetType().Name,
     }));
 
     private static string Strikes(SkillLevel level) =>
-        string.Join(", ", level.Strikes.Select(strike => $"{strike.Source} {strike.DamageType} {strike.Percent}% ×{strike.Hits}"));
+        string.Join(", ", level.Strikes.Select(strike => $"{strike.Source} {strike.DamageType} {strike.Percent}% ×{strike.Hits}"
+            + string.Concat(strike.Modifiers.Select(modifier => $" {modifier.Kind} {modifier.Percent}"))));
 
     // 規格「Tier-one jobs teach the new skills」：5 級、沒有前置、學習金額
     [Theory]
-    [InlineData("skill-701", "重斬", SkillType.Active, SkillRole.Attack)]
-    [InlineData("skill-702", "鐵壁", SkillType.Passive, SkillRole.Support)]
-    [InlineData("skill-705", "連擊", SkillType.Active, SkillRole.Attack)]
-    [InlineData("skill-706", "急影", SkillType.Passive, SkillRole.Support)]
-    public void New_skills_have_five_levels_and_the_learning_money(string skillId, string name, SkillType type, SkillRole role)
+    [InlineData("skill-701", "重斬", SkillType.Active, SkillRole.Attack, SkillTiming.BeforeAttack)]
+    [InlineData("skill-702", "鐵壁", SkillType.Passive, SkillRole.Support, SkillTiming.BeforeAttack)]
+    [InlineData("skill-703", "魔力過載", SkillType.Active, SkillRole.Attack, SkillTiming.BeforeAttack)]
+    [InlineData("skill-704", "魔力吸收", SkillType.Passive, SkillRole.Support, SkillTiming.AfterMagicHit)]
+    [InlineData("skill-705", "連擊", SkillType.Active, SkillRole.Attack, SkillTiming.BeforeAttack)]
+    [InlineData("skill-706", "急影", SkillType.Passive, SkillRole.Support, SkillTiming.BeforeAttack)]
+    public void New_skills_have_five_levels_and_the_learning_money(string skillId, string name, SkillType type, SkillRole role, SkillTiming timing)
     {
         var skill = Content.GetSkill(skillId);
 
-        Assert.Equal((name, type, role, SkillTiming.BeforeAttack, 5), (skill.Name, skill.Type, skill.Role, skill.Timing, skill.MaxLevel));
+        Assert.Equal((name, type, role, timing, 5), (skill.Name, skill.Type, skill.Role, skill.Timing, skill.MaxLevel));
         Assert.Null(skill.Prerequisite);
         Assert.Equal(LearningMoney, skill.Levels.Select(level => level.Money));
     }
@@ -61,7 +66,23 @@ public class TierOneJobSkillsTests
         Assert.Equal((cooldown, strikes, effects), (level.Cooldown, Strikes(level), Effects(level)));
     }
 
-    // 規格「戰士 skills」「盜賊 skills」：常駐，沒有條件、消耗與冷卻
+    // 規格「術士 skills」的「魔力過載 by level」：機率 100、消耗目前 SP 10%（有上限）、一下 100% 魔法傷害、每消耗 1 SP 加傷害、沒有效果
+    [Theory]
+    [InlineData(1, 50, 5, "MagicDamage Magic 100% ×1 DamagePerSkillPointSpent 1.4")]
+    [InlineData(2, 55, 5, "MagicDamage Magic 100% ×1 DamagePerSkillPointSpent 1.6")]
+    [InlineData(3, 60, 5, "MagicDamage Magic 100% ×1 DamagePerSkillPointSpent 1.8")]
+    [InlineData(4, 65, 5, "MagicDamage Magic 100% ×1 DamagePerSkillPointSpent 2")]
+    [InlineData(5, 75, 4, "MagicDamage Magic 100% ×1 DamagePerSkillPointSpent 2.4")]
+    public void Mana_overload_levels_follow_the_table(int number, int maximum, int cooldown, string strikes)
+    {
+        var level = Content.GetSkill("skill-703").LevelAt(number);
+
+        Assert.Equal([new SkillCondition(SkillConditionKind.Chance, 100)], level.Conditions);
+        Assert.Equal([new SkillCost(SkillCostKind.SkillPoints, 0) { PercentOfCurrent = 10, Maximum = maximum }], level.Costs);
+        Assert.Equal((cooldown, strikes, ""), (level.Cooldown, Strikes(level), Effects(level)));
+    }
+
+    // 規格「戰士 skills」「術士 skills」「盜賊 skills」：常駐，沒有條件、消耗與冷卻
     [Theory]
     [InlineData("skill-702", 1, "DamageReduction Physical 3")]
     [InlineData("skill-702", 2, "DamageReduction Physical 4")]
@@ -73,6 +94,11 @@ public class TierOneJobSkillsTests
     [InlineData("skill-706", 3, "Caster EvasionRating 5, Caster HitRating 5")]
     [InlineData("skill-706", 4, "Caster EvasionRating 6, Caster HitRating 6")]
     [InlineData("skill-706", 5, "Caster EvasionRating 8, Caster HitRating 8, Caster HitRate +20 Evaded")]
+    [InlineData("skill-704", 1, "Restore SkillPoints 1% of damage")]
+    [InlineData("skill-704", 2, "Restore SkillPoints 1.25% of damage")]
+    [InlineData("skill-704", 3, "Restore SkillPoints 1.5% of damage")]
+    [InlineData("skill-704", 4, "Restore SkillPoints 1.75% of damage")]
+    [InlineData("skill-704", 5, "Restore SkillPoints 2% of damage critical ×2")]
     public void Always_on_skill_levels_follow_the_tables(string skillId, int number, string effects)
     {
         var level = Content.GetSkill(skillId).LevelAt(number);
@@ -81,11 +107,12 @@ public class TierOneJobSkillsTests
         Assert.Equal(effects, Effects(level));
     }
 
-    // 規格「Tier-one jobs teach the new skills」的例子表：戰士與盜賊只教這兩招
+    // 規格「Tier-one jobs teach the new skills」的例子表：每個第一階職業只教這兩招
     [Theory]
     [InlineData("job-6", "skill-701", "skill-702")]
+    [InlineData("job-7", "skill-703", "skill-704")]
     [InlineData("job-8", "skill-705", "skill-706")]
-    public void Warriors_and_thieves_teach_only_the_new_skills(string jobId, string first, string second) =>
+    public void Tier_one_jobs_teach_only_the_new_skills(string jobId, string first, string second) =>
         Assert.Equal([first, second], Content.SkillsOf(jobId).Select(skill => skill.Id).Order());
 
     private static CombatantState Fighter(int healthPoints = 1000, int skillPoints = 100) =>
@@ -163,5 +190,42 @@ public class TierOneJobSkillsTests
 
         caster.EndAttack();
         Assert.Equal(0, caster.Current.HitRate);
+    }
+
+    // 魔法傷害 magic～magic 的術士，SP 上限 1000
+    private static CombatantState Sorcerer(int skillPoints, int magic) =>
+        new(1000, MaxHealthPoints: 1000, skillPoints, MaxManaPoints: 1000, PhysicalDamage: null, MagicDamage: Damage.Fixed(magic), PhysicalArmor: 0, MagicArmor: 0,
+            Agility: 20, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100);
+
+    // 規格「魔力過載 at level 1 with 430 SP」：扣 43 SP，這一下 200 × (1 + 43 × 1.4 ÷ 100) = 320.4 → 320（對手沒有魔法護甲）
+    [Fact]
+    public void Mana_overload_at_level_one_with_430_skill_points()
+    {
+        var outcome = WogBattle.Run(Sorcerer(430, magic: 200), Dummy(), [Equip("skill-703", 1)], new ScriptedRandom(0.5));
+
+        var cast = outcome.Events.OfType<SkillEvent>().First(skill => skill.Caster == CombatSide.Player);
+        Assert.Equal((43, 387), (cast.ManaPointsCost, cast.ManaPointsAfter));
+        Assert.Equal(320, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).Damage);
+    }
+
+    // 規格「魔力吸收 at level 5 on a critical hit」：少 100 SP，魔法命中 400 且暴擊 → 回 16 SP。
+    // 魔法 308 的必定暴擊（×1.3）打出 400；必定暴擊的一下來自測試自己的攻擊技能
+    [Fact]
+    public void Mana_absorption_at_level_five_on_a_critical_hit()
+    {
+        var bolt = new EquippedSkill(new SkillDefinition("bolt", "魔彈", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 4, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.MagicDamage, 100, 1, DamageType.Magic, null)
+                {
+                    Modifiers = [new StrikeModifier(StrikeModifierKind.AlwaysCritical, null, null, null)],
+                }],
+            }]) { Role = SkillRole.Attack }, 1, Slot: 1);
+
+        var outcome = WogBattle.Run(Sorcerer(900, magic: 308), Dummy(), [bolt, new EquippedSkill(Content.GetSkill("skill-704"), 5, Slot: 2)], new ScriptedRandom(0.5));
+
+        var hit = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
+        var absorb = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "skill-704");
+        Assert.Equal((400, true, 16), (hit.Damage, hit.Parts[0].Critical, absorb.ManaPointsGain));
     }
 }
