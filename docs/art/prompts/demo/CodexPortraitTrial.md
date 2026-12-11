@@ -94,3 +94,26 @@
   - B 背包老兵：沒產出。兩次都是 Gemini 額度用完（`RESOURCE_EXHAUSTED, HTTP 429`：「Your quota will reset after 1h59m」）。
     - 等額度恢復再跑同一行；或請使用者用 Nano Banana 網頁版照 `npc-gray-b-gemini.txt` 產。
 - 對照圖：`.design-work/work/compare/cmp-gray-gemini.png`、`cmp-knight-gemini.png`（產生腳本 `compare/gemini.py`）。
+
+## 女盜賊柔和版（Codex，2026-12-11）
+
+使用者看 Codex 與 Gemini 的職業立繪：「差距不大，只是女生的變的有點太銳利，可以再日系一點點」。
+
+上一版 Codex 女盜賊「銳利」在：
+
+- 臉型：V 字尖下巴、顴骨明顯。
+- 眼睛：細長上挑、眼線往外拉尖。
+- 鼻子：畫出鼻樑。
+- 線條：頭髮是很多細硬髮絲，陰影深、對比強，衣服紙紋粗。
+
+提示詞（`portrait-codex/jobf-thief-codex-soft.txt`）在原本的基礎上加三段：
+
+- 臉：日系插畫「一點點」——圓潤臉頰、小圓下巴、眼睛稍大稍圓、睫毛簡單、不畫眼線尖角、小鼻子不畫鼻樑、柔和微笑、臉上陰影淡；明寫「不要 Q 版或萌系大眼」。
+- 線條與上色：圓潤輕筆；頭髮幾大束柔軟髮束；水彩跟參考圖一樣淡透，不要更深，陰影低對比，紙紋細。
+- 不帶參考圖的服飾（紅圍巾、盔甲）。
+
+結果（`jobf-thief-codex-soft.png`、`-soft-r2.png`，對照 `compare/cmp-thief-f-soft.png`）：
+
+- 兩張臉都變圓、眼睛變大變圓、眼線尖角不見、笑容柔和，第 2 張再多一點腮紅、更接近 Gemini 版的感覺；都沒有變成萌系大眼。
+- 服裝與姿勢跟上一版相同（提示詞沒改服裝）。
+- 整體色調仍比 Gemini 深：斗篷、頭髮偏暗；「不要更深」這句效果有限。
