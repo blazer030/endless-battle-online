@@ -82,12 +82,16 @@ public static class SkillSummary
 
     private static string CostAmount(SkillCost cost) => cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
 
-    // 有出手設定時，出手的說明排在其他效果之前（規格 skill-strikes「Effect text describes the strike」）
+    // 有出手時，出手的說明排在其他效果之前（規格 skill-strikes「Effect text describes the strike」）
     private static string EffectsText(SkillLevel level) =>
-        string.Join("、", level.Strikes.Select(StrikeText).Concat(level.Effects.Select(Effect)));
+        string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>()).Concat(level.Effects.Select(Effect)));
+
+    // 多筆照順序寫，第二筆起加「再」，用「，」接
+    private static string StrikesText(IReadOnlyList<SkillStrike> strikes) =>
+        string.Join("，", strikes.Select((strike, index) => (index > 0 ? "再" : "") + StrikeText(strike)));
 
     // 來源是傷害：「造成 150% 物理傷害」，類型不是來源那一面時接「的真實傷害」；來源是能力：「造成精神 200% 的魔法傷害」。
-    // 多下時開頭改成「造成 3 次 」；判定面不寫
+    // 多下時開頭改成「造成 3 次 」（來源是能力時「造成 2 次精神」）；判定面不寫
     private static string StrikeText(SkillStrike strike)
     {
         var percent = $"{Number(strike.Percent)}%";
@@ -102,7 +106,7 @@ public static class SkillSummary
             StrikeSource.Spirit => $"精神 {percent} 的{typeName}",
             _ => throw new ArgumentOutOfRangeException(nameof(strike), strike.Source, "未知的出手來源"),
         };
-        var opening = strike.Hits > 1 ? $"造成 {strike.Hits} 次 " : strike.IsStatSource ? "造成" : "造成 ";
+        var opening = (strike.Hits > 1 ? $"造成 {strike.Hits} 次" : "造成") + (strike.IsStatSource ? "" : " ");
         return opening + body;
 
         string SourceText(string sourceName, DamageType sourceType) =>

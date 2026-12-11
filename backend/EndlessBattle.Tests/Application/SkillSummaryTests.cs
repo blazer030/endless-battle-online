@@ -81,25 +81,46 @@ public class SkillSummaryTests
     }
 
     // ── 規格 skill-learning「Skill level detail rows」：每級拆成 發動／消耗／效果／冷卻 ──
-    // 規格 skill-strikes「Strike lines」：出手列排在效果的最前面；判定面不寫
+    private static SkillStrike StrikeOf(StrikeSource source, double percent, int hits, DamageType damageType, AttackKind? judgedAs = null) =>
+        new(source, percent, hits, damageType, judgedAs);
+
+    // 規格 skill-strikes「Strike lines」的例子表：出手列排在效果的最前面；多筆照順序、第二筆起加「再」、用「，」接；判定面不寫
+    public static TheoryData<SkillStrike[], string> StrikeLineExamples => new()
+    {
+        { [StrikeOf(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical)], "造成 150% 物理傷害" },
+        { [StrikeOf(StrikeSource.PhysicalDamage, 150, 1, DamageType.True)], "造成 150% 物理傷害的真實傷害" },
+        { [StrikeOf(StrikeSource.MagicDamage, 150, 1, DamageType.Physical)], "造成 150% 魔法傷害的物理傷害" },
+        { [StrikeOf(StrikeSource.Spirit, 200, 1, DamageType.Magic, AttackKind.Magic)], "造成精神 200% 的魔法傷害" },
+        { [StrikeOf(StrikeSource.PhysicalDamage, 80, 3, DamageType.Physical)], "造成 3 次 80% 物理傷害" },
+        { [StrikeOf(StrikeSource.Spirit, 200, 2, DamageType.Magic, AttackKind.Magic)], "造成 2 次精神 200% 的魔法傷害" },
+        {
+            [StrikeOf(StrikeSource.PhysicalDamage, 80, 2, DamageType.Physical), StrikeOf(StrikeSource.PhysicalDamage, 200, 1, DamageType.True)],
+            "造成 2 次 80% 物理傷害，再造成 200% 物理傷害的真實傷害"
+        },
+    };
+
     [Theory]
-    [InlineData(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical, null, "造成 150% 物理傷害")]
-    [InlineData(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, null, "造成 150% 物理傷害的真實傷害")]
-    [InlineData(StrikeSource.MagicDamage, 150, 1, DamageType.Physical, null, "造成 150% 魔法傷害的物理傷害")]
-    [InlineData(StrikeSource.Spirit, 200, 1, DamageType.Magic, AttackKind.Magic, "造成精神 200% 的魔法傷害")]
-    [InlineData(StrikeSource.PhysicalDamage, 80, 3, DamageType.Physical, null, "造成 3 次 80% 物理傷害")]
-    [InlineData(StrikeSource.Strength, 200, 1, DamageType.Physical, AttackKind.Physical, "造成力量 200% 的物理傷害")]
-    [InlineData(StrikeSource.Intelligence, 250, 1, DamageType.Magic, AttackKind.Magic, "造成智力 250% 的魔法傷害")]
-    [InlineData(StrikeSource.Agility, 120, 1, DamageType.True, AttackKind.Physical, "造成敏捷 120% 的真實傷害")]
-    [InlineData(StrikeSource.Agility, 80, 3, DamageType.Physical, AttackKind.Physical, "造成 3 次 敏捷 80% 的物理傷害")]
-    public void Strike_lines(StrikeSource source, double percent, int hits, DamageType damageType, AttackKind? judgedAs, string line)
+    [MemberData(nameof(StrikeLineExamples))]
+    public void Strike_lines(SkillStrike[] strikes, string line)
     {
         var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [],
             [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -10, null, null, Rounds: 3)], cooldown: 2)
-            with { Strikes = [new SkillStrike(source, percent, hits, damageType, judgedAs)] };
+            with { Strikes = strikes };
 
         Assert.Equal($"機率 40%｜{line}、對手物理護甲 -10%，3 回合｜冷卻 2 回合", SkillSummary.Of(level));
         Assert.Equal($"{line}、對手物理護甲 -10%，3 回合", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+    }
+
+    // 四項能力來源各寫自己的能力名稱（精神在上面的例子表）
+    [Theory]
+    [InlineData(StrikeSource.Strength, AttackKind.Physical, DamageType.Physical, "造成力量 200% 的物理傷害")]
+    [InlineData(StrikeSource.Intelligence, AttackKind.Magic, DamageType.Magic, "造成智力 200% 的魔法傷害")]
+    [InlineData(StrikeSource.Agility, AttackKind.Physical, DamageType.True, "造成敏捷 200% 的真實傷害")]
+    public void Stat_source_lines_name_their_stat(StrikeSource source, AttackKind judgedAs, DamageType damageType, string line)
+    {
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [], [], cooldown: 2) with { Strikes = [StrikeOf(source, 200, 1, damageType, judgedAs)] };
+
+        Assert.Equal(line, SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
     }
 
     // 規格 skill-strikes「A level with only a strike loads and strikes」的例子：沒有其他效果時效果欄只有出手那一句
