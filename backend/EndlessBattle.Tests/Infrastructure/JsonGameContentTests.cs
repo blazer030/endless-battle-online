@@ -962,23 +962,26 @@ public class JsonGameContentTests
     // 對手的能力增減；沒有出手設定的一級至少要有一個效果時用
     private const string WeakenOpponent = """[{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3 }]""";
 
-    // 攻擊技能的一級，帶出手設定（有出手設定時可以沒有效果）
-    private static string StrikeLevel(int level, string? strike, string effects = "[]")
+    // 攻擊技能的一級，帶出手清單（strikes 是 JSON 陣列；有出手時可以沒有效果）
+    private static string StrikeLevel(int level, string? strikes, string effects = "[]")
     {
         var json = AttackLevel(level, effects);
-        return strike is null ? json : json[..json.LastIndexOf('}')] + $$""", "strike": {{strike}} }""";
+        return strikes is null ? json : json[..json.LastIndexOf('}')] + $$""", "strikes": {{strikes}} }""";
     }
 
-    // 規格 skill-strikes「A strike is loaded with its values」
+    // 一筆的出手清單
+    private static string One(string entry) => $"[{entry}]";
+
+    // 規格 skill-strikes「A single strike is loaded with its values」：hits 省略是 1
     [Fact]
     public void Strike_is_loaded_with_its_values()
     {
         var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
-            StrikeLevel(1, """{ "source": "PhysicalDamage", "percent": 150, "hits": 1, "damageType": "True" }"""))).GetSkill("pierce");
+            StrikeLevel(1, """[{ "source": "PhysicalDamage", "percent": 150, "damageType": "True" }]"""))).GetSkill("pierce");
 
         var strike = Assert.Single(skill.LevelAt(1).Strikes);
         Assert.Equal(new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null), strike);
-        Assert.Equal(AttackKind.Physical, strike!.JudgedSide);
+        Assert.Equal(AttackKind.Physical, strike.JudgedSide);
     }
 
     // 規格 skill-strikes「A stat source names its judged side」
@@ -986,18 +989,34 @@ public class JsonGameContentTests
     public void Strike_with_a_stat_source_names_its_judged_side()
     {
         var skill = LoadSkills(SkillJson("soul", "Active", "BeforeAttack", "Attack", 1,
-            StrikeLevel(1, """{ "source": "Spirit", "percent": 200, "hits": 2, "damageType": "Magic", "judgedAs": "Magic" }"""))).GetSkill("soul");
+            StrikeLevel(1, """[{ "source": "Spirit", "percent": 200, "hits": 2, "damageType": "Magic", "judgedAs": "Magic" }]"""))).GetSkill("soul");
 
         var strike = Assert.Single(skill.LevelAt(1).Strikes);
         Assert.Equal(new SkillStrike(StrikeSource.Spirit, 200, 2, DamageType.Magic, AttackKind.Magic), strike);
-        Assert.Equal(AttackKind.Magic, strike!.JudgedSide);
+        Assert.Equal(AttackKind.Magic, strike.JudgedSide);
     }
 
-    // 規格 skill-strikes「A level with only a strike loads and strikes」：有出手設定的一級可以沒有效果
+    // 規格 skill-strikes「Entries keep their order and their own values」：80%×2 物理、200% 真實（hits 省略是 1）
+    [Fact]
+    public void Strikes_list_is_loaded_in_order_with_each_entry_s_values()
+    {
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """
+            [{ "source": "PhysicalDamage", "percent": 80, "hits": 2, "damageType": "Physical" }, { "source": "PhysicalDamage", "percent": 200, "damageType": "True" }]
+            """))).GetSkill("pierce");
+
+        Assert.Equal(
+            [
+                new SkillStrike(StrikeSource.PhysicalDamage, 80, 2, DamageType.Physical, JudgedAs: null),
+                new SkillStrike(StrikeSource.PhysicalDamage, 200, 1, DamageType.True, JudgedAs: null),
+            ],
+            skill.LevelAt(1).Strikes);
+    }
+
+    // 規格 skill-strikes「A level with only strikes loads and strikes」：有出手的一級可以沒有其他效果
     [Fact]
     public void Level_with_only_a_strike_is_loaded()
     {
-        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike))).GetSkill("pierce");
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike)))).GetSkill("pierce");
 
         Assert.Empty(skill.LevelAt(1).Effects);
         Assert.Single(skill.LevelAt(1).Strikes);
@@ -1007,26 +1026,29 @@ public class JsonGameContentTests
     [Fact]
     public void Strike_of_10000_percent_is_loaded()
     {
-        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"percent\": 150", "\"percent\": 10000")))).GetSkill("pierce");
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike.Replace("\"percent\": 150", "\"percent\": 10000"))))).GetSkill("pierce");
 
         Assert.Equal(10000, Assert.Single(skill.LevelAt(1).Strikes).Percent);
     }
 
-    // 規格 skill-strikes「Strike settings are checked at load」：下數上限 20 可以載入（21 被拒）
-    [Fact]
-    public void Strike_of_20_hits_is_loaded()
+    // 規格 skill-strikes「Accepted strikes」的例子表：每一列各自是一份內容；值是各級的筆數
+    public static TheoryData<string, int[]> AcceptedStrikeSkills => new()
     {
-        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 20")))).GetSkill("pierce");
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(WithHits(20)))), [1] },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike)), StrikeLevel(2, $"[{PierceStrike}, {PierceStrike}, {PierceStrike}]")), [1, 3] },
+    };
 
-        Assert.Equal(20, Assert.Single(skill.LevelAt(1).Strikes).Hits);
-    }
+    [Theory]
+    [MemberData(nameof(AcceptedStrikeSkills))]
+    public void Accepted_strikes(string skill, int[] entries) =>
+        Assert.Equal(entries, LoadSkills(skill).GetSkill("pierce").Levels.Select(level => level.Strikes.Count));
 
-    // 規格 skill-strikes「A level without a strike still needs an effect」
+    // 規格 skill-strikes「A level without strikes still needs an effect」
     [Fact]
     public void Level_without_strike_or_effect_is_rejected() =>
-        AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, strike: null, effects: "[]")), "pierce 第 1 級至少要有一個效果");
+        AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, strikes: null, effects: "[]")), "pierce 第 1 級至少要有一個效果");
 
-    // 規格 skill-strikes「The official skills have no strike」
+    // 規格 skill-strikes「The official skills have no strikes」
     [Fact]
     public void Official_skills_have_no_strike()
     {
@@ -1035,29 +1057,33 @@ public class JsonGameContentTests
         Assert.DoesNotContain(content.AllSkills.SelectMany(skill => skill.Levels), level => level.Strikes.Count > 0);
     }
 
-    private const string PierceStrike = """{ "source": "PhysicalDamage", "percent": 150, "hits": 1, "damageType": "True" }""";
+    private const string PierceStrike = """{ "source": "PhysicalDamage", "percent": 150, "damageType": "True" }""";
+
+    private static string WithHits(int hits) => PierceStrike.Replace("\"percent\": 150", $"\"percent\": 150, \"hits\": {hits}");
 
     // 規格 skill-strikes「Strike settings are checked at load」的例子表：每一列各自是一份內容，訊息指出技能，等級有問題時含等級
     public static TheoryData<string, string> RejectedStrikeSkills => new()
     {
-        { SkillJson("pierce", "Active", "BeforeAttack", "Support", 1, StrikeLevel(1, PierceStrike)), "pierce" },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, PierceStrike, WeakenOpponent), StrikeLevel(2, strike: null, WeakenOpponent)), "pierce" },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("PhysicalDamage", "Luck"))), "pierce 第 1 級" },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"percent\": 150", "\"percent\": 0"))), "pierce 第 1 級" },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"percent\": 150", "\"percent\": 10001"))), "pierce 第 1 級" },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 0"))), "pierce 第 1 級" },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 21"))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Support", 1, StrikeLevel(1, One(PierceStrike))), "pierce" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike), WeakenOpponent), StrikeLevel(2, strikes: null, WeakenOpponent)), "pierce" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, "[]", WeakenOpponent)), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, AttackLevel(1, WeakenOpponent)[..AttackLevel(1, WeakenOpponent).LastIndexOf('}')] + $$""", "strike": {{PierceStrike}} }"""), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike.Replace("PhysicalDamage", "Luck")))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike.Replace("\"percent\": 150", "\"percent\": 0")))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike.Replace("\"percent\": 150", "\"percent\": 10001")))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(WithHits(0)))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WithHits(20)}, {WithHits(1)}]")), "pierce 第 1 級" },
         {
             SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
-                StrikeLevel(1, """{ "source": "Spirit", "percent": 200, "hits": 1, "damageType": "Magic" }""")),
+                StrikeLevel(1, """[{ "source": "Spirit", "percent": 200, "damageType": "Magic" }]""")),
             "pierce 第 1 級"
         },
         {
             SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
-                StrikeLevel(1, """{ "source": "MagicDamage", "percent": 150, "hits": 1, "damageType": "Magic", "judgedAs": "Physical" }""")),
+                StrikeLevel(1, """[{ "source": "MagicDamage", "percent": 150, "damageType": "Magic", "judgedAs": "Physical" }]""")),
             "pierce 第 1 級"
         },
-        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike, DoubleHit)), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike), DoubleHit)), "pierce 第 1 級" },
     };
 
     [Theory]

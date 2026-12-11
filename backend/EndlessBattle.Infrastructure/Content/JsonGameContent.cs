@@ -1571,11 +1571,22 @@ public sealed class JsonGameContent : IGameContent
                 throw new GameContentException($"技能 {entry.Id} 第 {level.Level} 級必須有 conditions、costs、effects");
             }
 
+            // 單筆的 strike 已改成 strikes 清單；寫錯鍵不能被默默忽略
+            if (level.Strike is not null)
+            {
+                throw new GameContentException($"技能 {entry.Id} 第 {level.Level} 級的出手設定要寫成 strikes 清單，不能寫 strike");
+            }
+
+            if (level.Strikes is [])
+            {
+                throw new GameContentException($"技能 {entry.Id} 第 {level.Level} 級的出手設定（strikes）不能是空清單");
+            }
+
             var reader = new SkillPartsReader(entry.Id, level.Level);
             return new SkillLevel(level.Level, level.Money, level.Cooldown,
                 [.. level.Conditions.Select(reader.Condition)], [.. level.Costs.Select(reader.Cost)], [.. level.Effects.Select(reader.Effect)])
             {
-                Strikes = level.Strike is { } strike ? [ToSkillStrike(entry.Id, level.Level, strike)] : [],
+                Strikes = [.. (level.Strikes ?? []).Select(strike => ToSkillStrike(entry.Id, level.Level, strike))],
             };
         });
 
@@ -1592,7 +1603,7 @@ public sealed class JsonGameContent : IGameContent
     // 名稱只認列舉的名稱（不認數字字串）；數值範圍與組合的規則在 SkillPartRules.StrikeProblem
     private static SkillStrike ToSkillStrike(string skillId, int level, StrikeEntry strike)
     {
-        GameContentException Problem(string message) => new($"技能 {skillId} 第 {level} 級的出手設定（strike）{message}");
+        GameContentException Problem(string message) => new($"技能 {skillId} 第 {level} 級的出手設定（strikes）{message}");
 
         T Name<T>(string? value, string field) where T : struct, Enum =>
             ContentFileJson.TryToEnum<T>(value, out var parsed)
@@ -1604,7 +1615,9 @@ public sealed class JsonGameContent : IGameContent
             throw Problem("缺少 percent");
         }
 
-        if (strike.Hits is not { } hits || hits != Math.Truncate(hits) || Math.Abs(hits) > int.MaxValue)
+        // 沒寫 hits 是 1
+        var hits = strike.Hits ?? 1;
+        if (hits != Math.Truncate(hits) || Math.Abs(hits) > int.MaxValue)
         {
             throw Problem($"的 hits 必須是整數：{strike.Hits}");
         }
@@ -1925,7 +1938,8 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<JsonElement>? Conditions,
         IReadOnlyList<JsonElement>? Costs,
         IReadOnlyList<JsonElement>? Effects,
-        StrikeEntry? Strike);
+        IReadOnlyList<StrikeEntry>? Strikes,
+        JsonElement? Strike);
 
     // 名稱與數字都先照字串、小數讀進來，才能指出是哪一級的哪一欄寫錯
     private sealed record StrikeEntry(string? Source, double? Percent, double? Hits, string? DamageType, string? JudgedAs);

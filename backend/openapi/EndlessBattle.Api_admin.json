@@ -3444,7 +3444,6 @@
       "SkillEffectRecordMultiHitEffectRecord": {
         "required": [
           "attackKind",
-          "hits",
           "rounds"
         ],
         "properties": {
@@ -3458,7 +3457,10 @@
             "$ref": "#/components/schemas/SkillAttackKind"
           },
           "hits": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "rounds": {
@@ -3704,15 +3706,14 @@
               "$ref": "#/components/schemas/SkillEffectRecord"
             }
           },
-          "strike": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SkillStrikeRecord"
-              }
-            ]
+          "strikes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SkillStrikeRecord"
+            }
           }
         }
       },
@@ -3868,7 +3869,6 @@
         "required": [
           "source",
           "percent",
-          "hits",
           "damageType"
         ],
         "type": "object",
@@ -3881,7 +3881,10 @@
             "format": "double"
           },
           "hits": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "damageType": {

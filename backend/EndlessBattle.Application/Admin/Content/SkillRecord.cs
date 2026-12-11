@@ -58,19 +58,20 @@ public sealed record SkillLevelRecord
 
     public required IReadOnlyList<SkillEffectRecord> Effects { get; init; }
 
-    // 出手設定；沒有時不寫這個鍵
+    // 出手清單，照順序打；沒有時不寫這個鍵
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SkillStrikeRecord? Strike { get; init; }
+    public IReadOnlyList<SkillStrikeRecord>? Strikes { get; init; }
 }
 
-// 屬性的宣告順序就是內容檔的欄位順序；judgedAs 只有來源是能力時才寫
+// 屬性的宣告順序就是內容檔的欄位順序；hits 沒寫是 1，judgedAs 只有來源是能力時才寫
 public sealed record SkillStrikeRecord
 {
     public required StrikeSource Source { get; init; }
 
     public required double Percent { get; init; }
 
-    public required int Hits { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Hits { get; init; }
 
     public required DamageType DamageType { get; init; }
 
@@ -198,7 +199,8 @@ public sealed record MultiHitEffectRecord : SkillEffectRecord
 {
     public required SkillAttackKind AttackKind { get; init; }
 
-    public required int Hits { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Hits { get; init; }
 
     public required int Rounds { get; init; }
 }

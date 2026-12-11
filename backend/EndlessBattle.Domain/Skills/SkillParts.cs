@@ -167,8 +167,8 @@ public static class SkillPartRules
 
     public const int MaximumStrikePercent = 10000;
 
-    // 出手設定的限制（規格 skill-strikes「Strike settings are checked at load」）：只有攻擊技能可以有、每一級都有或都沒有、
-    // 倍率大於 0 且不超過 10000、下數 1～20、來源是能力時要寫判定面而來源是傷害時不能寫、同一級不能再有連打效果。
+    // 出手清單的限制（規格 skill-strikes「Strike settings are checked at load」）：只有攻擊技能可以有、每一級都有或都沒有、不能是空清單、
+    // 每筆倍率大於 0 且不超過 10000、下數至少 1、一級的總下數最多 20、來源是能力時要寫判定面而來源是傷害時不能寫、同一級不能再有連打效果。
     // 回傳違反的地方（接在「技能 編號 」之後），沒有問題時 null；名稱寫錯由讀內容的地方擋
     public static string? StrikeProblem(SkillDefinition skill) =>
         FindStrikeProblem(skill.Role, skill.Levels.Select(level => (level.Level, level.Strikes.Count > 0 ? level.Strikes : null, level.Effects.Any(effect => effect is MultiHitEffect))).ToList())?.Message;
@@ -184,12 +184,26 @@ public static class SkillPartRules
 
         if (role != SkillRole.Attack)
         {
-            return new(null, "的出手設定（strike）只有攻擊技能可以有");
+            return new(null, "的出手設定（strikes）只有攻擊技能可以有");
         }
 
         if (withStrike != levels.Count)
         {
-            return new(null, "的出手設定（strike）必須每一級都有或都沒有");
+            return new(null, "的出手設定（strikes）必須每一級都有或都沒有");
+        }
+
+        foreach (var level in levels)
+        {
+            var problem = level.Strikes! switch
+            {
+                [] => "不能是空清單",
+                var strikes when strikes.Sum(strike => strike.Hits) > MaximumStrikeHits => $"的總下數不能超過 {MaximumStrikeHits}",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return new(level.Level, $"第 {level.Level} 級的出手設定（strikes）{problem}");
+            }
         }
 
         foreach (var (level, strike) in levels.SelectMany(level => level.Strikes!.Select(strike => (level, strike))))
@@ -198,7 +212,7 @@ public static class SkillPartRules
             {
                 { Percent: <= 0 } => "的 percent 必須大於 0",
                 { Percent: > MaximumStrikePercent } => $"的 percent 不能超過 {MaximumStrikePercent}",
-                { Hits: < 1 or > MaximumStrikeHits } => $"的 hits 必須是 1～{MaximumStrikeHits}",
+                { Hits: < 1 } => "的 hits 必須至少 1",
                 { IsStatSource: true, JudgedAs: null } => "的來源是能力時必須有 judgedAs",
                 { IsStatSource: false, JudgedAs: not null } => "的來源是物理傷害或魔法傷害時不能有 judgedAs",
                 _ when level.HasMultiHit => "不能和 MultiHit 效果在同一級",
@@ -206,7 +220,7 @@ public static class SkillPartRules
             };
             if (problem is not null)
             {
-                return new(level.Level, $"第 {level.Level} 級的出手設定（strike）{problem}");
+                return new(level.Level, $"第 {level.Level} 級的出手設定（strikes）{problem}");
             }
         }
 
