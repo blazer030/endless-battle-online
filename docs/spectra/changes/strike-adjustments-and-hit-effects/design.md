@@ -50,7 +50,7 @@
 ```
 
 - `modifiers`、`onHit` 都可省略，省略與空清單同義；寫進草稿時空的不寫。
-- `when` 的值：`AfterStrikes`、`AnyStrikeHit`、`AllStrikesHit`；不寫就是現行的發動時。只有有出手清單的那一級可以寫。
+- `when` 的值：`AnyStrikeHit`、`AllStrikesHit`；不寫就是現行的發動時。只有有出手清單的那一級可以寫。
 - 替代方案：把調整做成一種 `effects`（`rounds` 0）。否決：分不出是哪一筆的，也正是使用者要避免的混淆。
 
 ### 調整的種類與算法
@@ -84,7 +84,7 @@ Claude 定的種類與細節（使用者列了傷害倍率、命中增減、必�
 
 ### when：整招的效果在出手打完後依命中結果生效
 
-- `AfterStrikes`：這次出手的最後一下打完後生效，不看命中。使用者的例子「造成 100% 傷害，50% 機率提升攻擊 50% 3 回合」用這個加 `chance`。這個值是 Claude 補的；使用者列的是發動時、任何一下命中、每一下都命中。
+- 使用者 2026-12-11：附加的效果都要打中才有（破甲劍沒打中也降防不合理），只分任何一下命中或每一下都命中；不做「出手後、不看命中」。「造成 100% 傷害，50% 機率提升攻擊 50% 3 回合」寫成 `AnyStrikeHit` 加 `chance`。
 - `AnyStrikeHit`：這次出手至少有一下打中才生效。
 - `AllStrikesHit`：清單的每一下都打出去而且都打中才生效（中途對手倒下、有一下落空或被寵物代擋都不算）。
 - 有 `when` 的效果在發動時不生效、不擲自己的機率，也不影響這次出手的任何一下；條件成立時在最後一下之後生效，照 `rounds` 持續，同樣不在出手結束時失效、不受「最多 1 回合」限制。
@@ -109,7 +109,7 @@ Claude 定的種類與細節（使用者列了傷害倍率、命中增減、必�
 - 調整寫在那一筆後面的全形括號裡，用「、」分開，照清單順序：`傷害 ×1.5`（`percent` ÷ 100，不寫多餘的 0）、`命中率 -10%`、`暴擊率 +10%`、`必定命中`、`必定暴擊`、`無視 30% 護甲`（100 時寫 `無視護甲`）。有機率的後面接現有的寫法 `（機率 50%）`。
   - 例：`造成 2 次 80% 物理傷害（命中率 -10%），再造成 200% 物理傷害（必定暴擊、傷害 ×1.5（機率 50%））`
 - `onHit` 的每個效果各一段，放在出手列之後、其他效果之前，前面加 `命中後 `；清單有兩筆以上時寫 `第 n 筆命中後 `。效果本身的文字用現有的寫法。
-- 有 `when` 的效果在自己那一段前面加 `出手後 `、`任一下命中後 `、`全部命中後 `。
+- 有 `when` 的效果在自己那一段前面加 `任一下命中後 `、`全部命中後 `。
 
 ### 後台與試算表
 
@@ -124,7 +124,7 @@ Claude 定的種類與細節（使用者列了傷害倍率、命中增減、必�
 **Domain**
 
 - `SkillStrike` 多 `Modifiers`（`IReadOnlyList<StrikeModifier>`）與 `OnHit`（`IReadOnlyList<SkillEffect>`），預設空清單。`StrikeModifier` 有 `Kind`、`Percent`／`Amount`（依種類）、`Chance`（可為 null）。
-- `SkillEffect` 多 `When`（`SkillEffectWhen?`：`AfterStrikes`、`AnyStrikeHit`、`AllStrikesHit`；null 是發動時）。
+- `SkillEffect` 多 `When`（`SkillEffectWhen?`：`AnyStrikeHit`、`AllStrikesHit`；null 是發動時）。
 - 檢查寫在 `SkillPartRules`，載入與後台共用；訊息指名技能與等級。
 - `RoundResolver.SkillHit` 套用這一筆的調整；`SkillCaster` 提供「這一筆打中了」「出手打完了（打中幾下、總共幾下、傷害總和）」的入口，負責讓觸發的效果生效、結算當下的效果並回傳 `SkillCast`；`WogBattle` 在對應的時間點呼叫並記錄事件。玩家與怪物走同一段。
 - `SkillEvent` 多 `Triggered`。

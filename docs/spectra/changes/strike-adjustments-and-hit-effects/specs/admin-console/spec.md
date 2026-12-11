@@ -4,7 +4,7 @@
 
 Each entry of a level's 出手 list in the skill form SHALL have a "調整" list and a "命中後的效果" list, each with an add button and a remove button on every row, saved in the order shown. A 調整 row SHALL have a 種類 choice (傷害倍率, 命中率, 暴擊率, 必定命中, 必定暴擊, 無視護甲), the number input of that kind (a percent for 傷害倍率 and 無視護甲, percentage points for 命中率 and 暴擊率, none for 必定命中 and 必定暴擊) and an optional 機率 input (1 to 100, empty for always). A kind already used on the entry SHALL NOT be offered again on that entry; 命中率 and 必定命中 SHALL NOT be offered on an entry judged as magic, nor 無視護甲 on an entry of 傷害類型 真實. A 命中後的效果 row SHALL be edited with the fields the form uses for a level's effect, without 連擊 among the kinds and without a 生效時機.
 
-Each effect of a level that has at least one 出手 entry SHALL have a "生效時機" choice: 發動時 (the default, saved without `when`), 出手後 (`AfterStrikes`), 任一下命中 (`AnyStrikeHit`) and 全部命中 (`AllStrikesHit`). The choice SHALL NOT be shown on a level without 出手 entries, and removing the last entry of a level SHALL save its effects without `when`.
+Each effect of a level that has at least one 出手 entry SHALL have a "生效時機" choice: 發動時 (the default, saved without `when`), 任一下命中 (`AnyStrikeHit`) and 全部命中 (`AllStrikesHit`). The choice SHALL NOT be shown on a level without 出手 entries, and removing the last entry of a level SHALL save its effects without `when`.
 
 Saving SHALL write `modifiers` and `onHit` only for entries whose lists have rows. A value the server refuses SHALL be shown as the form shows other refusals.
 

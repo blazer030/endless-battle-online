@@ -210,9 +210,9 @@ When triggered, each effect SHALL come into force at once: an effect with its ow
 
 ### Requirement: Level effects can wait for the strikes
 
-An effect in the `effects` list of a level that has strikes SHALL accept an optional `when`: `AfterStrikes`, `AnyStrikeHit` or `AllStrikesHit`. An effect without `when` SHALL behave as before this requirement existed. Content loading SHALL fail with a `GameContentException` that names the skill and the level for any other value of `when`, and for a `when` on a level without strikes.
+An effect in the `effects` list of a level that has strikes SHALL accept an optional `when`: `AnyStrikeHit` or `AllStrikesHit`. An effect without `when` SHALL behave as before this requirement existed. Content loading SHALL fail with a `GameContentException` that names the skill and the level for any other value of `when`, and for a `when` on a level without strikes.
 
-An effect with `when` SHALL NOT be in force during the action that activates its skill: it SHALL NOT be rolled, resolved or counted at activation and SHALL NOT change any hit of that action. After the last hit thrown in that action — also when the action stopped because the defender fell — its condition SHALL be decided: `AfterStrikes` always holds; `AnyStrikeHit` holds when at least one hit of the action landed; `AllStrikesHit` holds when every hit of the level's list was thrown and landed. When the condition holds the effect SHALL come into force as an `onHit` effect does when triggered; a `Restore` by percentage of damage SHALL use the sum of the damage of the hits that landed in the action. When it does not hold the effect SHALL do nothing.
+An effect with `when` SHALL NOT be in force during the action that activates its skill: it SHALL NOT be rolled, resolved or counted at activation and SHALL NOT change any hit of that action. After the last hit thrown in that action — also when the action stopped because the defender fell — its condition SHALL be decided: `AnyStrikeHit` holds when at least one hit of the action landed; `AllStrikesHit` holds when every hit of the level's list was thrown and landed. When the condition holds the effect SHALL come into force as an `onHit` effect does when triggered; a `Restore` by percentage of damage SHALL use the sum of the damage of the hits that landed in the action. When it does not hold the effect SHALL do nothing.
 
 #### Scenario: A buff after every hit landed
 
@@ -232,15 +232,21 @@ An effect with `when` SHALL NOT be in force during the action that activates its
 - **WHEN** the action is resolved
 - **THEN** the effect is in force after the third hit
 
-#### Scenario: After the strikes whatever the result
+#### Scenario: No hit lands
 
-- **GIVEN** a level with one strike and a `StatChange` on the caster with `chance` 50 and `when` `AfterStrikes`, the hit missing and the chance roll succeeding
+- **GIVEN** a level with strikes of 2 hits and a `StatChange` on the opponent with `when` `AnyStrikeHit`, both hits missing
+- **WHEN** the action is resolved
+- **THEN** the effect is not in force and its chance is not rolled
+
+#### Scenario: The effect's own chance is rolled after the hits
+
+- **GIVEN** a level with one strike and a `StatChange` on the caster with `chance` 50 and `when` `AnyStrikeHit`, the hit landing and the chance roll succeeding
 - **WHEN** the action is resolved
 - **THEN** the effect is in force, and its chance roll was drawn after the hit was resolved
 
 #### Scenario: The waiting effect does not count for its own action
 
-- **GIVEN** a level with strikes of 2 hits and a `StatChange` on the caster, physical damage +50%, `when` `AfterStrikes`
+- **GIVEN** a level with strikes of 2 hits and a `StatChange` on the caster, physical damage +50%, `when` `AnyStrikeHit`
 - **WHEN** the two hits are resolved
 - **THEN** both use the caster's damage without the +50%
 
@@ -257,7 +263,8 @@ An effect with `when` SHALL NOT be in force during the action that activates its
 | Level | Why |
 | --- | --- |
 | an effect with `"when": "OnCast"` | unknown value |
-| a level without strikes with an effect `"when": "AfterStrikes"` | there are no strikes to wait for |
+| an effect with `"when": "AfterStrikes"` | unknown value |
+| a level without strikes with an effect `"when": "AllStrikesHit"` | there are no strikes to wait for |
 | a support skill with an effect `"when": "AnyStrikeHit"` | there are no strikes to wait for |
 
 
@@ -267,7 +274,7 @@ An effect that comes into force from an entry's `onHit` or from a level effect w
 
 #### Scenario: A buff from an attack skill outlives the action
 
-- **GIVEN** a level with one strike and a `StatChange` on the caster, physical damage +50% for 3 rounds, `when` `AfterStrikes`, activated in round 1 by the side that acts first
+- **GIVEN** a level with one strike and a `StatChange` on the caster, physical damage +50% for 3 rounds, `when` `AnyStrikeHit`, activated in round 1 by the side that acts first, its hit landing
 - **WHEN** the battle goes on
 - **THEN** the caster's attacks of rounds 2 and 3 have the +50% and its attack of round 4 does not
 
@@ -279,7 +286,7 @@ An effect that comes into force from an entry's `onHit` or from a level effect w
 
 #### Scenario: A lasting attack skill loads
 
-- **WHEN** an attack skill has a level effect on the caster with rounds 3 and `when` `AfterStrikes`, and an entry whose `onHit` has a `DamageReduction` with rounds 2
+- **WHEN** an attack skill has a level effect on the caster with rounds 3 and `when` `AnyStrikeHit`, and an entry whose `onHit` has a `DamageReduction` with rounds 2
 - **THEN** it loads
 
 #### Scenario: Not activated again while lasting
@@ -315,7 +322,7 @@ When effects that come into force from an `onHit` or from a level effect with `w
 
 The strike line of the effect summary SHALL write the modifiers of an entry after that entry's phrase, inside full-width parentheses, in list order, joined by `、`: `傷害 ×<percent ÷ 100>`, `命中率 <signed amount>%`, `暴擊率 <signed amount>%`, `必定命中`, `必定暴擊`, `無視 <percent>% 護甲` (`無視護甲` when the percent is 100); a modifier with a chance SHALL be followed by `（機率 <chance>%）`. Numbers SHALL be written without trailing zeros and signed amounts as the summary writes other signed values. An entry without modifiers SHALL be written as before.
 
-The summary SHALL then list, after the strike line and before the level's other effects, one part per `onHit` effect in entry order and list order: the effect's usual text prefixed with `命中後 ` when the list has one entry and with `第 <n> 筆命中後 ` (n counted from 1) when it has more. A level effect with `when` SHALL be written in its usual place as its usual text prefixed with `出手後 ` (`AfterStrikes`), `任一下命中後 ` (`AnyStrikeHit`) or `全部命中後 ` (`AllStrikesHit`).
+The summary SHALL then list, after the strike line and before the level's other effects, one part per `onHit` effect in entry order and list order: the effect's usual text prefixed with `命中後 ` when the list has one entry and with `第 <n> 筆命中後 ` (n counted from 1) when it has more. A level effect with `when` SHALL be written in its usual place as its usual text prefixed with `任一下命中後 ` (`AnyStrikeHit`) or `全部命中後 ` (`AllStrikesHit`).
 
 #### Scenario: Lines with adjustments
 

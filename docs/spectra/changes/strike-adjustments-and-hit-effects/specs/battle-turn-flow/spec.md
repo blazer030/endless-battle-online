@@ -28,5 +28,5 @@ Content loading SHALL fail with a `GameContentException` that names the skill (a
 
 #### Scenario: Triggered effects on the caster may last several rounds
 
-- **WHEN** an `Attack` skill with strikes has a `StatChange` on the caster with rounds 3 and `when` `AfterStrikes`, and an entry whose `onHit` has a `StatChange` on the caster with rounds 3
+- **WHEN** an `Attack` skill with strikes has a `StatChange` on the caster with rounds 3 and `when` `AnyStrikeHit`, and an entry whose `onHit` has a `StatChange` on the caster with rounds 3
 - **THEN** it loads
