@@ -35,4 +35,4 @@
 
 ## 7. 收尾
 
-- [ ] 7.1 [after: 2.6, 3.1, 4.1, 5.4, 6.1] 確認正式內容沒有變動（`git diff` 對 `backend/content/` 沒有差異）、平衡報告基準重算後與存檔相同（有差異回報、不重存）、`./scripts/check.sh` exit code 0。
+- [x] 7.1 [after: 2.6, 3.1, 4.1, 5.4, 6.1] 確認正式內容沒有變動（`git diff` 對 `backend/content/` 沒有差異）、平衡報告基準重算後與存檔相同（有差異回報、不重存）、`./scripts/check.sh` exit code 0。
