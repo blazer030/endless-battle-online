@@ -61,3 +61,20 @@
 - [x] 9.4 [after: 9.1] 後台紀錄、檢查與表單改成清單（規格 `content-draft`「Records carry the normal attack and the strike」、`admin-console`「The skill form edits the strike」）。先寫失敗測試：`AdminSkillTests.Skill_with_two_strike_entries_round_trips`（第二筆沒有 `hits` 鍵）、既有的出手測試改成清單形狀；`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api_admin.json`，`cd admin && pnpm generate:api`；admin Vitest：新增兩筆出手並依序送出（第一筆 `hits` 2、第二筆不帶 `hits`）、移除到一筆不剩時送出的該級沒有 `strikes`、來源選精神時該筆出現「判定」、有出手時可以沒有其他效果、倍率 0 在表單就擋下。再改 `SkillRecord`、`SkillStrikeCheck`、`SkillCodec` 與 `admin/src/content/skills`。驗證：`cd admin && pnpm check`。
 - [x] 9.5 [after: 9.1] 試算表往返（設計同上）。把 `tools/content-sheet` 的 `ExportImport_SkillStrikeRoundTrip` 改成 `strikes` 清單（一筆、兩筆、沒有出手各一招，含帶與不帶 `hits`、`judgedAs` 的筆）：匯出再匯入 JSON 逐字相同。清單是等級底下的清單；現有的子表機制不支援這一層時停下回報，不要自己改欄位格式。驗證：`cd tools/content-sheet && pnpm check`。
 - [x] 9.6 [after: 9.2, 9.3, 9.4, 9.5] 收尾：遊戲 API 的形狀若有變動就重新產生 `backend/openapi/EndlessBattle.Api.json` 與 `frontend/src/api/schema.ts`（攻擊事件形狀預期不變）；平衡報告基準比對仍相同（有差異回報、不重存）；`./scripts/check.sh` exit code 0。
+
+## 10. 清單化後的審查修正
+
+2026-12-11 對 `adf871e..9546f8a` 的規格驗證與程式審查結果。前面各項已完成的紀錄不動。
+
+- [ ] 10.1 [after: 9.6] 修缺陷：`MultiHitEffectRecord.Hits` 在 `22d79cd` 被改成可省略，連打效果的下數必填（只有出手的 `hits` 可省略）。先寫兩條失敗測試：API 層級 `AdminSkillTests.MultiHit_without_hits_is_refused`（PUT 一個缺 `hits` 的 `MultiHit` 回 400、草稿不變），以及紀錄層級的最小重現；再改回 `required int`，`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api_admin.json`、`pnpm generate:api` 重新產生 `admin/src/api/schema.ts`。驗證：兩條測試綠，`schema.ts` 裡 `MultiHit` 的 `hits` 回到必填。
+- [ ] 10.2 [after: 10.1] 修缺陷：`SkillPartRules` 的總下數加總在 `hits` 極大或極小時會丟 `OverflowException`，載入與後台都應回一般的出手問題（指名技能與等級）。先寫兩條失敗測試：`AdminSkillTests`（兩筆 `hits` 各 2147483647 回 400，不是 500）與 `JsonGameContentTests.Rejected_strikes` 新增同樣的一列（丟 `GameContentException`）；再改成逐筆檢查在前或用不會溢位的加總。
+- [ ] 10.3 [after: 10.2] 空清單與 null 元素、寫錯的鍵（規格「Strike settings are checked at load」；`content-draft` 的存檔檢查與載入相同）。一次一條、先紅後綠：`AdminSkillTests.Empty_strikes_list_is_refused`（每級 `"strikes": []` 回 400、草稿不寫入）；`"strikes": [null]` 在載入丟 `GameContentException`、後台回 400（各一條）；出手那一筆有不認得的鍵（例如把 `hits` 寫成 `hit`）在載入時拒絕、訊息指名技能與等級（`Rejected_strikes` 新增一列）。空清單的規則與訊息只留一份（載入用原始的可為 null 清單呼叫 Domain 的檢查，或共用同一個訊息來源），不要兩處各寫。
+- [ ] 10.4 [after: 9.6] 補釘住規格的測試（不改產品程式；若寫出來是紅的就停下回報）：
+  - `WogBattleSkillTests.After_hit_skill_is_decided_hit_by_hit` 改成先魔法、後物理的兩筆，斷言命中後技能在第二下的時間發動（現在的順序分不出「逐下判定」與「只看第一筆」）。
+  - `WogBattleMonsterSkillTests`：怪物兩筆不同判定面的出手＋玩家的命中後技能，同樣反序、斷言在第二下觸發。
+  - `Monster_strikes_of_two_entries` 加上各下 `AtSeconds` 平均分在一個動作裡的斷言。
+  - `SkillSummaryTests.Strike_lines` 加一列三筆的例子（第二、第三筆都以「再」開頭）。
+  - `AdminSkillTests`：兩筆都沒有 `hits`、其中一筆旁邊是 19 下（總共 20 下可存、把省略當成 2 就會超過）——釘住省略等於 1。
+  - `JsonGameContentTests.Rejected_strikes` 的「輔助技能帶出手」「只有第 1 級有出手」兩列改斷言規則本身的訊息，不只斷言技能編號。
+- [ ] 10.5 [after: 10.3, 10.4] 結構性整理（另外 commit、行為不變、前後都跑測試）：`WogBattle` 怪物有出手時不要用假的 `AttackKind.Physical` 當 `normalKind`（把選份與擲骰放進沒有出手的分支，或改成可為 null）；`SkillPartRules` 裡 `level.Strikes!` 改成不需要 `!` 的寫法。
+- [ ] 10.6 [after: 10.5] `./scripts/check.sh` exit code 0；平衡報告基準比對仍相同（有差異回報、不重存）。
