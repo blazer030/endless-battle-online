@@ -224,6 +224,58 @@ public class RoundResolverTests
         Assert.Equal(3, random.Consumed);
     }
 
+    // 規格 skill-strikes Example「against heavy armor」：真實傷害不過護甲、不判魔法抵抗、不吃減傷。物理傷害 200 的 150% → 300；
+    // 擲骰：命中、暴擊 0.99、傷害，之後不再擲（備用值 0 會讓魔法抵抗觸發）
+    [Fact]
+    public void True_strike_ignores_armor_resistance_and_reduction()
+    {
+        var random = new ScriptedRandom(0, 0.0, 0.99, 0.0);
+        var defender = Fighter(physicalArmor: 100000, magicArmor: 100000, spirit: 100000);
+
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(200, 200)), defender, StrikeOf(StrikeSource.PhysicalDamage, 150, DamageType.True), random,
+            defenderModifiers: new BattleModifiers(PhysicalTaken: 0.5, MagicTaken: 0.5));
+
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: false, Resisted: false, Damage: 300), Assert.Single(result.Parts));
+        Assert.Equal(3, random.Consumed);
+    }
+
+    // 規格 skill-strikes「Physical damage dealt as magic damage」：過魔法護甲（0）、不過物理護甲，判魔法抵抗、觸發時減半
+    [Fact]
+    public void Physical_damage_dealt_as_magic_uses_magic_armor_and_resistance()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.99, 0.0, 0.0);
+
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(200, 200)), Fighter(physicalArmor: 100000), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Magic), random);
+
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: false, Resisted: true, Damage: 100), Assert.Single(result.Parts));
+        Assert.Equal(4, random.Consumed);
+    }
+
+    // 規格 skill-strikes「Magic damage dealt as physical damage」：過物理護甲 100（200 → 133），魔法抵抗再高也不判
+    [Fact]
+    public void Magic_damage_dealt_as_physical_skips_magic_resistance()
+    {
+        var random = new ScriptedRandom(0, 0.99, 0.0);
+
+        var result = RoundResolver.SkillHit(Fighter(magic: new DamageRange(200, 200)), Fighter(physicalArmor: 100, spirit: 100000),
+            StrikeOf(StrikeSource.MagicDamage, 100, DamageType.Physical), random);
+
+        Assert.Equal(new StrikePart(AttackKind.Magic, Hit: true, Critical: false, Resisted: false, Damage: 133), Assert.Single(result.Parts));
+        Assert.Equal(2, random.Consumed);
+    }
+
+    // 屬性倍率照乘：地打水 1.2，真實傷害 300 → 360
+    [Fact]
+    public void Element_multiplier_applies_to_a_true_strike()
+    {
+        var attacker = Fighter(physical: new DamageRange(200, 200)) with { Element = 1 };
+        var defender = Fighter(physicalArmor: 100000) with { Element = 2 };
+
+        var result = RoundResolver.SkillHit(attacker, defender, StrikeOf(StrikeSource.PhysicalDamage, 150, DamageType.True), new ScriptedRandom(0, 0.0, 0.99, 0.0));
+
+        Assert.Equal((360, ElementTable.Advantage), (Assert.Single(result.Parts).Damage, result.ElementMultiplier));
+    }
+
     // 規格 Example「水妖」：魔法上限 25 > 物理 20 → 擲 80% 魔法；物理上限不小於魔法時一定物理、不擲骰
     [Theory]
     [InlineData(0.79, AttackKind.Magic)]

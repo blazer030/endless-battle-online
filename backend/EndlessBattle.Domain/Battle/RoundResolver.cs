@@ -107,6 +107,7 @@ public static class RoundResolver
     // 普通攻擊的每一份，造成的類型就是判定面
     private static DamageType DamageTypeOf(AttackKind kind) => kind == AttackKind.Physical ? DamageType.Physical : DamageType.Magic;
 
+    // 物理或魔法類型要過的那一種防禦（真實不過防禦，在 Part 裡先處理掉）
     private static AttackKind DefenseKindOf(DamageType damageType) => damageType == DamageType.Physical ? AttackKind.Physical : AttackKind.Magic;
 
     // 屬性剋制時再乘技能的剋制加成
@@ -133,7 +134,7 @@ public static class RoundResolver
         return kind == AttackKind.Physical ? physical : bonusDamage - physical;
     }
 
-    // judged 決定命中與暴擊照哪一面；damageType 決定過哪一種防禦；range 是這一份的傷害上下限
+    // judged 決定命中與暴擊照哪一面；damageType 決定過哪一種防禦（真實：不過護甲、魔法抵抗與減傷）；range 是這一份的傷害上下限。命中的一下至少 1
     private static StrikePart Part(
         CombatantState attacker,
         CombatantState defender,
@@ -162,6 +163,11 @@ public static class RoundResolver
         var critical = CombatFormulas.Roll(criticalChance, random);
         var rolled = CombatFormulas.RollPart(range, critical, attacker.CriticalDamageOf(judged) + attackerSkills.CriticalDamageFor(judged), random);
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
+        if (damageType == DamageType.True)
+        {
+            return new StrikePart(judged, Hit: true, critical, Resisted: false, Math.Max(1, beforeArmor));
+        }
+
         var defense = DefenseKindOf(damageType);
         var physicalDefense = defense == AttackKind.Physical;
         var damage = CombatFormulas.Mitigate(beforeArmor, physicalDefense ? defender.PhysicalArmor : defender.MagicArmor, attacker.ArmorPenetration);
