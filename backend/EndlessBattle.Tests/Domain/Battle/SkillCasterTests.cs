@@ -438,4 +438,21 @@ public class SkillCasterTests
         caster.EndAttack();
         Assert.Equal(0, caster.Current.HitRate);
     }
+
+    // 規格 skill-effects「A drawback goes away at a higher level」：第 1、2 級額外傷害＋自己命中率 -30，第 3 級只有額外傷害
+    [Theory]
+    [InlineData(2, -30)]
+    [InlineData(3, 0)]
+    public void A_drawback_goes_away_at_a_higher_level(int level, double hitRate)
+    {
+        var bonus = new BonusDamageEffect(SkillAttackKind.Physical, [new SkillScaling(SkillScalingBasis.Strength, 0.45)], Rounds: 1);
+        var drawback = new StatChangeEffect(SkillTarget.Caster, SkillStat.HitRate, null, -30, null, Rounds: 1);
+        SkillLevel Level(int number, params SkillEffect[] effects) => new(number, 0, 1, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects);
+        var reckless = new SkillDefinition("reckless", "捨身", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [Level(1, bonus, drawback), Level(2, bonus, drawback), Level(3, bonus)]) { Role = SkillRole.Attack };
+        var caster = new SkillCaster(Player(sp: 0), [new EquippedSkill(reckless, level, Slot: 1)]);
+
+        Assert.Single(caster.CastAttack(healthPoints: 100, manaPoints: 0, new ScriptedRandom(0.0)));
+        Assert.Equal(hitRate, caster.Current.HitRate);
+    }
 }

@@ -1284,13 +1284,74 @@ public class JsonGameContentTests
             ComposedSkillJson("burst", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "rounds": 3 }]""")),
             "burst 第 1 級");
 
-    [Fact]
-    public void Skill_LevelsWithDifferentKindsAreRejected() =>
-        AssertSkillsRejected(
-            ComposedSkillJson("burst", 2,
-                ComposedLevel(1, ChanceForty, AttackUp),
-                ComposedLevel(2, ChanceForty, """[{ "kind": "Stun", "chance": 10, "rounds": 1 }]""")),
-            "burst 第 2 級");
+    private const string Reduction = """{ "kind": "DamageReduction", "attackKind": "Physical", "percent": 3 }""";
+
+    private const string Bonus = """{ "kind": "BonusDamage", "attackKind": "Physical", "scaling": [{ "basis": "Strength", "ratio": 0.45 }], "rounds": 1 }""";
+
+    private const string HitDown = """{ "kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": -30, "rounds": 1 }""";
+
+    private static string PassiveLevel(int level, params string[] effects) => ComposedLevel(level, "[]", $"[{string.Join(", ", effects)}]", costs: "[]");
+
+    private static string SupportLevel(int level, params string[] effects) => ComposedLevel(level, ChanceForty, $"[{string.Join(", ", effects)}]");
+
+    // 規格 skill-effects「Levels have their own effects」的例子表：每一列是一招三級的技能，都可以載入；第 3 級的效果照寫的讀
+    public static TheoryData<string, string[]> SkillsWithTheirOwnLevelEffects => new()
+    {
+        {
+            SkillJson("guard", "Passive", "BeforeAttack", "Support", 3, PassiveLevel(1, Reduction), PassiveLevel(2, Reduction), PassiveLevel(3, Reduction, Reduction)),
+            ["DamageReductionEffect", "DamageReductionEffect"]
+        },
+        {
+            SkillJson("guard", "Active", "BeforeAttack", "Attack", 3, StrikeLevel(1, One(PierceStrike)), StrikeLevel(2, One(PierceStrike)),
+                StrikeLevel(3, One(PierceStrike), """[{ "kind": "ResetCooldown", "when": "AnyStrikeCritical" }]""")),
+            ["ResetCooldownEffect"]
+        },
+        {
+            SkillJson("guard", "Active", "BeforeAttack", "Support", 3, SupportLevel(1, Bonus, HitDown), SupportLevel(2, Bonus, HitDown), SupportLevel(3, Bonus)),
+            ["BonusDamageEffect"]
+        },
+        {
+            SkillJson("guard", "Passive", "BeforeAttack", "Support", 3, PassiveLevel(1, Reduction),
+                PassiveLevel(2, """{ "kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": 5, "rounds": 0 }""", Reduction),
+                PassiveLevel(3, """{ "kind": "Restore", "resource": "HitPoints", "percentOfMaximum": 5, "rounds": 0 }""")),
+            ["RestoreEffect"]
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(SkillsWithTheirOwnLevelEffects))]
+    public void Levels_have_their_own_effects(string skill, string[] levelThreeEffects) =>
+        Assert.Equal(levelThreeEffects, LoadSkills(skill).GetSkill("guard").LevelAt(3).Effects.Select(effect => effect.GetType().Name));
+
+    // 規格 skill-effects「Conditions and costs still match」的例子表：第一列可以載入，其餘指出技能與第 2 級
+    public static TheoryData<string, bool> LevelConditionsAndCosts => new()
+    {
+        { ComposedSkillJson("guard", 2, ComposedLevel(1, ChanceForty, AttackUp), ComposedLevel(2, ChanceForty, AttackUp)), true },
+        {
+            ComposedSkillJson("guard", 2, ComposedLevel(1, ChanceForty, AttackUp),
+                ComposedLevel(2, """[{ "kind": "Chance", "percent": 40 }, { "kind": "HitPointsBelow", "percent": 50 }]""", AttackUp)),
+            false
+        },
+        {
+            ComposedSkillJson("guard", 2, ComposedLevel(1, ChanceForty, AttackUp),
+                ComposedLevel(2, ChanceForty, AttackUp, costs: """[{ "kind": "HitPoints", "amount": 5 }]""")),
+            false
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(LevelConditionsAndCosts))]
+    public void Conditions_and_costs_still_match(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.Equal(2, LoadSkills(skill).GetSkill("guard").MaxLevel);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "guard 第 2 級");
+        }
+    }
 
     [Fact]
     public void Skill_LevelsMustMatchMaxLevel() =>

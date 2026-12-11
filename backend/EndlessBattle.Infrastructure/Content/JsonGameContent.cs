@@ -691,13 +691,12 @@ public sealed class JsonGameContent : IGameContent
         }
     }
 
-    // 新格式：每一級的種類與第 1 級相同；常駐（沒有條件）的級數不能有消耗、持續回合與冷卻
+    // 新格式：每一級的條件與消耗種類、順序與第 1 級相同，效果各級自己設定；常駐（沒有條件）的級數不能有消耗、持續回合與冷卻
     private static void ValidateComposedSkill(SkillDefinition skill)
     {
         static string Kinds(SkillLevel level) => string.Join(",",
             level.Conditions!.Select(condition => condition.Kind.ToString())
-                .Concat(["|"]).Concat(level.Costs!.Select(cost => cost.Kind.ToString()))
-                .Concat(["|"]).Concat(level.Effects!.Select(effect => effect.GetType().Name)));
+                .Concat(["|"]).Concat(level.Costs!.Select(cost => cost.Kind.ToString())));
 
         var signature = Kinds(skill.Levels[0]);
         foreach (var level in skill.Levels)
@@ -713,7 +712,7 @@ public sealed class JsonGameContent : IGameContent
             Require(level.Money >= 0 && level.Cooldown >= 0, "的 money、cooldown 不可為負");
             // 出手也算一種效果
             Require(level.EffectCount > 0, "至少要有一個效果");
-            Require(Kinds(level) == signature, "的條件、消耗、效果種類與順序必須與第 1 級相同");
+            Require(Kinds(level) == signature, "的條件、消耗種類與順序必須與第 1 級相同");
             // 出手每一筆命中後的效果和這一級的效果用同一套檢查
             var effects = level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).ToList();
             var chanceProblem = SkillPartRules.EffectChanceProblem(effects);

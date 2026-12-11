@@ -212,6 +212,27 @@ test("ExportImport_StrikeAdjustmentsRoundTrip", async () => {
   expect(rowsOf("skills.levels.strikes.onHit")).toHaveLength(2)
 })
 
+// 規格 skill-effects「Levels have their own effects」：各級效果不同、帶 whileHitPointsBelow、trigger 與 ResetCooldown 的技能匯出再匯入，內容檔逐字相同
+test("ExportImport_LevelsWithTheirOwnEffectsRoundTrip", async () => {
+  const passiveLevel = (level: number, effects: string) =>
+    `{"level": ${level}, "money": 0, "cooldown": 0, "conditions": [], "costs": [], "effects": [${effects}]}`
+  const reduction =
+    '{"kind": "DamageReduction", "attackKind": "Physical", "percent": 3, "rounds": 0}'
+  const attackLevel = (level: number, effects: string) =>
+    `{"level": ${level}, "money": 0, "cooldown": 4, "conditions": [{"kind": "Chance", "percent": 100}], "costs": [], "effects": [${effects}], "strikes": [{"source": "PhysicalDamage", "percent": 70, "hits": 2, "damageType": "Physical"}]}`
+  const skills =
+    '{\n  "skills": [\n' +
+    `    {"id": "skill-1", "name": "guard", "slotType": "Passive", "timing": "BeforeAttack", "role": "Support", "description": "", "maxLevel": 2, "levels": [${passiveLevel(1, reduction)}, ${passiveLevel(2, `${reduction}, {"kind": "DamageReduction", "attackKind": "Physical", "percent": 8, "rounds": 0, "whileHitPointsBelow": 30}, {"kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": 20, "rounds": 0, "trigger": "Evaded"}`)}]},\n` +
+    `    {"id": "skill-2", "name": "flurry", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "", "maxLevel": 2, "levels": [${attackLevel(1, "")}, ${attackLevel(2, '{"kind": "ResetCooldown", "when": "AnyStrikeCritical"}')}]}\n` +
+    "  ]\n}\n"
+  await writeFile(join(root, "backend/content/skills.json"), skills)
+
+  await run("export", "out.xlsx")
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  expect(await content("skills.json")).toBe(skills)
+})
+
 test("Import_WritesChangedFilesAndListsThem", async () => {
   await run("export", "out.xlsx")
   const tables = await readWorkbook(await readFile(join(root, "out.xlsx")))

@@ -454,6 +454,24 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
 
+    // 規格 skill-effects「Levels have their own effects」：最後一級多一個減傷，存檔後草稿有效
+    [Fact]
+    public async Task Levels_with_their_own_effects_are_saved_as_valid()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        skill!["levels"]!.AsArray().Last()!["effects"]!.AsArray()
+            .Add(new JsonObject { ["kind"] = "DamageReduction", ["attackKind"] = "Physical", ["percent"] = 8, ["rounds"] = 0 });
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+    }
+
     // 規格 content-draft「A skill without the new fields round-trips」：沒有調整、命中後效果與時機的技能，草稿不寫這三個鍵
     [Fact]
     public async Task Skill_without_the_new_fields_writes_no_keys()
