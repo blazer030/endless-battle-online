@@ -41,7 +41,7 @@
 
 6.1 的範圍說明：往返測試沒有放 onHit 裡帶 `scaling` 的效果（子表名稱超過 Excel 的 31 字元，工具這次不改，記在 `.spectra/todos.json`）。
 
-- [ ] 8.1 冒險摘要的施放技能次數不算觸發事件（規格 adventure-screen「Triggered skill events are shown as results only」）。先寫失敗測試：`AdventureSimulator` 一場戰鬥裡玩家的攻擊技能發動 1 次並觸發 1 次有回復量的 onHit，摘要的 `SkillsCast` 是 1。完成：該測試通過。
+- [x] 8.1 冒險摘要的施放技能次數不算觸發事件（規格 adventure-screen「Triggered skill events are shown as results only」）。先寫失敗測試：`AdventureSimulator` 一場戰鬥裡玩家的攻擊技能發動 1 次並觸發 1 次有回復量的 onHit，摘要的 `SkillsCast` 是 1。完成：該測試通過。
 - [ ] 8.2 無視護甲用整數計算（設計「審查後的補充」）。`Ignore_armor` 加兩列 (護甲 5, 90%) → 1 與 (護甲 25, 90%) → 3，並把 15／50% 那一列換成能分辨 7 與 8 的傷害值；另加一條「先無視、再扣穿甲」的測試（穿甲不是 0，兩種順序結果不同）。完成：新列在修改前是紅的、修改後全綠。
 - [ ] 8.3 效果機率的規則搬進 Domain 並放寬（規格 skill-effects「Activation conditions are a list」）。結構性 commit：把「效果機率必須在 1～100」與對象限制從 `JsonGameContent` 搬到 `SkillPartRules`，行為不變。行為性 commit：`StatChange` 對自己也可以帶 `chance`；測試 `Stat_change_on_the_caster_can_have_its_own_chance`（載入成功，戰鬥中擲中才生效、擲不中不生效），以及把規格情境「The effect's own chance is rolled after the hits」用內容檔載入的版本補上。後台表單若擋了這個欄位一併放開。完成：測試通過，原本斷言這種寫法被拒絕的測試列改成接受並在回報中列出。
 - [ ] 8.4 補沒被釘住的行為（都是現在就該綠的測試，紅的話停下回報；每條做一次變異確認抓得到）：

@@ -461,6 +461,23 @@ public class AdventureSimulatorTests
         Assert.Equal(events.Count(skill => !skill.Lasting), run.Summary.SkillsCast);
     }
 
+    // 規格 adventure-screen「Triggered skill events are shown as results only」：攻擊技能發動 1 次、命中後回復 1 次（有回復量的觸發事件）→ 施放次數 1
+    [Fact]
+    public void Adventure_DoesNotCountTriggeredEventsAsCasts()
+    {
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null)
+        {
+            OnHit = [new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: null, Rounds: 0) { PercentOfMaximum = 1 }],
+        };
+        var drain = new SkillDefinition("drain", "吸取", SkillType.Active, SkillTiming.BeforeAttack, "說明",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], []) { Strikes = [strike] }]) { Role = SkillRole.Attack };
+
+        var run = Run(Hero() with { HealthPoints = 200 }, seconds: 1, skills: [new EquippedSkill(drain, Level: 1, Slot: 1)]);
+
+        Assert.Single(run.Events.OfType<SkillEvent>(), skill => skill.Triggered);
+        Assert.Equal(1, run.Summary.SkillsCast);
+    }
+
     // 擲骰一律 0.5 → 發動擲骰 rand(1,100) = 51：發動率是技能等級固定的 30 + 10·lv，lv1（40）不施放、lv3（60）施放
     [Theory]
     [InlineData(1, false)]
