@@ -229,14 +229,14 @@ public static class WogBattle
 
             // 有出手清單時不選普通攻擊的那一份，也不擲選份的骰；每一下的判定面照那一筆
             var strikeHits = HitsOf(monsterCaster.AttackStrikes);
-            var normalKind = strikeHits.Count > 0 ? AttackKind.Physical : RoundResolver.MonsterKind(opponent, random);
-            var hits = strikeHits.Count > 0 ? strikeHits.Count : monsterModifiers.HitsOf(normalKind);
+            AttackKind? normalKind = strikeHits.Count > 0 ? null : RoundResolver.MonsterKind(opponent, random);
+            var hits = normalKind is { } kind ? monsterModifiers.HitsOf(kind) : strikeHits.Count;
             var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
-                var monsterKind = strikeHits.Count > 0 ? strikeHits[hit].JudgedSide : normalKind;
-                var result = strikeHits.Count > 0
+                var monsterKind = normalKind ?? strikeHits[hit].JudgedSide;
+                var result = normalKind is null
                     ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit], random, monsterModifiers, playerModifiers)
                     : RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
                         monsterModifiers, playerModifiers);

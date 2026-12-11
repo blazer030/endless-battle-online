@@ -76,5 +76,5 @@
   - `SkillSummaryTests.Strike_lines` 加一列三筆的例子（第二、第三筆都以「再」開頭）。
   - `AdminSkillTests`：兩筆都沒有 `hits`、其中一筆旁邊是 19 下（總共 20 下可存、把省略當成 2 就會超過）——釘住省略等於 1。
   - `JsonGameContentTests.Rejected_strikes` 的「輔助技能帶出手」「只有第 1 級有出手」兩列改斷言規則本身的訊息，不只斷言技能編號。
-- [ ] 10.5 [after: 10.3, 10.4] 結構性整理（另外 commit、行為不變、前後都跑測試）：`WogBattle` 怪物有出手時不要用假的 `AttackKind.Physical` 當 `normalKind`（把選份與擲骰放進沒有出手的分支，或改成可為 null）；`SkillPartRules` 裡 `level.Strikes!` 改成不需要 `!` 的寫法。
+- [x] 10.5 [after: 10.3, 10.4] 結構性整理（另外 commit、行為不變、前後都跑測試）：`WogBattle` 怪物有出手時不要用假的 `AttackKind.Physical` 當 `normalKind`（把選份與擲骰放進沒有出手的分支，或改成可為 null）；`SkillPartRules` 裡 `level.Strikes!` 改成不需要 `!` 的寫法。
 - [ ] 10.6 [after: 10.5] `./scripts/check.sh` exit code 0；平衡報告基準比對仍相同（有差異回報、不重存）。

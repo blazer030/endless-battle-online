@@ -188,8 +188,11 @@ public static class SkillPartRules
     // 同上，給只有各級出手設定的地方（後台存檔）用；Strikes 是 null 代表那一級沒寫出手。Level 是出問題的那一級，整個技能的問題時是 null
     public static SkillStrikeProblem? FindStrikeProblem(SkillRole role, IReadOnlyList<(int Level, IReadOnlyList<SkillStrike>? Strikes, bool HasMultiHit)> levels)
     {
-        var withStrike = levels.Count(level => level.Strikes is not null);
-        if (withStrike == 0)
+        // 只留有寫出手清單的級數
+        var strikeLevels = levels
+            .SelectMany(level => level.Strikes is { } strikes ? new[] { (level.Level, Strikes: strikes, level.HasMultiHit) } : [])
+            .ToList();
+        if (strikeLevels.Count == 0)
         {
             return null;
         }
@@ -199,20 +202,20 @@ public static class SkillPartRules
             return new(null, "的出手設定（strikes）只有攻擊技能可以有");
         }
 
-        if (withStrike != levels.Count)
+        if (strikeLevels.Count != levels.Count)
         {
             return new(null, "的出手設定（strikes）必須每一級都有或都沒有");
         }
 
-        foreach (var level in levels)
+        foreach (var level in strikeLevels)
         {
-            if (StrikeListProblem(level.Level, level.Strikes!) is { } problem)
+            if (StrikeListProblem(level.Level, level.Strikes) is { } problem)
             {
                 return new(level.Level, problem);
             }
         }
 
-        foreach (var (level, strike) in levels.SelectMany(level => level.Strikes!.Select(strike => (level, strike))))
+        foreach (var (level, strike) in strikeLevels.SelectMany(level => level.Strikes.Select(strike => (level, strike))))
         {
             var problem = strike switch
             {
