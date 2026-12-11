@@ -36,7 +36,7 @@ import {
   type JobCombatWeightsVo,
   type JobCriticalDamageVo,
 } from "./jobCombatWeights"
-import { JobVo, type JobDamageVo } from "./JobVo"
+import { JobVo, type JobDamageVo, type NormalAttack } from "./JobVo"
 
 type JobFormValues = {
   id: string
@@ -88,6 +88,7 @@ const blankJobValues: JobFormValues = {
     physicalMultiplier: 1,
     magicMultiplier: 0,
     stability: 70,
+    normalAttack: "Physical",
   },
   combatWeights: newJobCombatWeights,
   criticalDamage: newJobCriticalDamage,
@@ -480,11 +481,32 @@ function DamageSection() {
               </Form.Item>
             </Col>
           ))}
+          <Col span={6}>
+            <Typography.Text
+              type="secondary"
+              style={{ display: "block", fontSize: 12, marginBottom: 2 }}
+            >
+              普通攻擊
+            </Typography.Text>
+            <Form.Item
+              name={["damage", "normalAttack"]}
+              noStyle
+              rules={[{ required: true, message: "請選擇普通攻擊" }]}
+            >
+              <Select aria-label="普通攻擊" options={normalAttackChoices} />
+            </Form.Item>
+          </Col>
         </Row>
       </Form.Item>
     </section>
   )
 }
+
+const normalAttackChoices: { value: NormalAttack; label: string }[] = [
+  { value: "Physical", label: "物理" },
+  { value: "Magic", label: "魔法" },
+  { value: "Both", label: "兩面" },
+]
 
 const weightStatColumns = contentStats
 
@@ -648,6 +670,7 @@ const combatWeightFieldOf = (apiField: string): NamePath | null => {
 // API 的欄位路徑 → 表單欄位：等級獎勵的錯誤標在那一列的值上，權重標在那一格
 const jobFieldNameOf = (apiField: string): NamePath | null => {
   if (apiField === "masterySkillId") return ["masterySkillId"]
+  if (apiField === "damage.normalAttack") return ["damage", "normalAttack"]
   if (apiField === "criticalDamage.physical" || apiField === "criticalDamage.magic") {
     return apiField.split(".")
   }

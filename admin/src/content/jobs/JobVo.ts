@@ -12,12 +12,16 @@ export type JobRangeVo = { readonly minimum: number; readonly maximum: number }
 
 export type JobStatRequirementVo = { readonly stat: ContentStatValue; readonly minimum: number }
 
-// 傷害設定：四項能力的權重、物理與魔法加乘（互相獨立）、穩定度（下限佔上限的百分比）
+export const normalAttacks = ["Physical", "Magic", "Both"] as const
+export type NormalAttack = (typeof normalAttacks)[number]
+
+// 傷害設定：四項能力的權重、物理與魔法加乘（互相獨立）、穩定度（下限佔上限的百分比）、普通攻擊打哪一面（檔案沒寫時 null）
 export type JobDamageVo = {
   readonly weights: Readonly<Record<ContentStatKey, number>>
   readonly physicalMultiplier: number
   readonly magicMultiplier: number
   readonly stability: number
+  readonly normalAttack: NormalAttack | null
 }
 
 export type JobBonusVo = {

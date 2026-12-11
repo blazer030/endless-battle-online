@@ -11,7 +11,7 @@ import {
 import { contentStats, contentStatValues, type ContentStatKey } from "../shared/stats"
 import { jobBonusKinds, jobBonusTargets } from "./jobBonuses"
 import { combatWeightRows, type JobCombatWeightsVo, type StatWeightsVo } from "./jobCombatWeights"
-import { JobVo, type JobBonusVo } from "./JobVo"
+import { JobVo, normalAttacks, type JobBonusVo } from "./JobVo"
 
 const bonusTargetValues = jobBonusTargets.map(({ value }) => value)
 const bonusKindValues = jobBonusKinds.map(({ value }) => value)
@@ -118,6 +118,10 @@ export const JobConverter = {
         ),
         magicMultiplier: parseNumber(damage.magicMultiplier, `${path}.damage.magicMultiplier`),
         stability: parseNumber(damage.stability, `${path}.damage.stability`),
+        normalAttack:
+          damage.normalAttack === undefined || damage.normalAttack === null
+            ? null
+            : parseOneOf(damage.normalAttack, `${path}.damage.normalAttack`, normalAttacks),
       },
       combatWeights: parseCombatWeights(dto.combatWeights, `${path}.combatWeights`),
       criticalDamage: {

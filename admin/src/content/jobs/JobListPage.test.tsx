@@ -156,6 +156,43 @@ describe("JobListPage", () => {
     })
   })
 
+  // 規格 admin-console「Changing a job's normal attack」：武術家從兩面改成物理，其他傷害設定不變
+  it("JobForm_ChangesTheNormalAttack", async () => {
+    const calls = renderJobs({ "PUT /admin/content/jobs/job-15": savedStatus })
+    const dialog = await openEdit("job-15")
+
+    await chooseOption(
+      within(damageSection(dialog)).getByRole("combobox", { name: "普通攻擊" }),
+      "物理",
+    )
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    const martialist = jobs.find((job) => job.id === "job-15")!
+    expect(lastPut(calls).damage).toEqual({ ...martialist.damage, normalAttack: "Physical" })
+  })
+
+  // 規格 admin-console「A side without damage cannot be chosen」：存檔被拒時，普通攻擊旁顯示檢查失敗
+  it("JobForm_ShowsTheRefusedNormalAttack", async () => {
+    const calls = renderJobs({
+      "PUT /admin/content/jobs/job-15": respond(400, {
+        field: "damage.normalAttack",
+        message: "指到的面加乘必須大於 0",
+      }),
+    })
+    const dialog = await openEdit("job-15")
+
+    await setDamage(dialog, "魔法加乘", "0")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastPut(calls)).toBeDefined())
+    expect(lastPut(calls).damage).toMatchObject({ magicMultiplier: 0, normalAttack: "Both" })
+    const choice = within(damageSection(dialog)).getByRole("combobox", { name: "普通攻擊" })
+    await waitFor(() =>
+      expect(choice.closest(".ant-form-item")).toHaveTextContent("指到的面加乘必須大於 0"),
+    )
+  })
+
   // 規格「The multipliers are independent」
   it("JobForm_SavesIndependentMultipliers", async () => {
     const calls = renderJobs()
