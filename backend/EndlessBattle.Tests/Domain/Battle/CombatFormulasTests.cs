@@ -51,6 +51,36 @@ public class CombatFormulasTests
         Assert.Null(damage.Magic);
     }
 
+    // 規格「A physical job」：戰士魔法加乘 0.5，基礎 140 → 魔法 53～70
+    [Fact]
+    public void Warrior_has_magic_damage_from_the_half_multiplier()
+    {
+        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 50, 0), Job(1.2, 0, 0.4, 0, 1, 0.5, 75), physicalAttack: 50, magicAttack: 0);
+
+        Assert.Equal(new DamageRange(158, 210), damage.Physical);
+        Assert.Equal(new DamageRange(53, 70), damage.Magic);
+    }
+
+    // 規格「A defensive job deals less than its base damage」：騎士魔法加乘 0.5，基礎 135 → 魔法 58～68
+    [Fact]
+    public void Knight_has_magic_damage_from_the_half_multiplier()
+    {
+        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 0, 50), Job(1.2, 0, 0, 0.3, 0.9, 0.5, 85), physicalAttack: 0, magicAttack: 0);
+
+        Assert.Equal(new DamageRange(104, 122), damage.Physical);
+        Assert.Equal(new DamageRange(58, 68), damage.Magic);
+    }
+
+    // 規格「A job with a multiplier of 0」：沒有那一種傷害
+    [Fact]
+    public void Multiplier_of_zero_gives_no_damage_of_that_kind()
+    {
+        var damage = CombatFormulas.Damage(new BaseStats(100, 0, 50, 0), Job(1.2, 0, 0.4, 0, 1, 0, 75), physicalAttack: 0, magicAttack: 0);
+
+        Assert.NotNull(damage.Physical);
+        Assert.Null(damage.Magic);
+    }
+
     // 魔法那一份乘魔法攻擊的倍率，物理那一份不受影響
     [Fact]
     public void Damage_MagicPartUsesTheMagicAttack()

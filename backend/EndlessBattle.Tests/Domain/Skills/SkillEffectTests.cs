@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
@@ -251,6 +252,23 @@ public class SkillEffectTests
         var result = RoundResolver.Strike(dancer, target, [AttackKind.Physical, AttackKind.Magic], new ScriptedRandom(0.99, 0.0), new BattleModifiers(BonusDamage: 100));
 
         Assert.Equal([130, 170], result.Parts.Select(part => part.Damage));
+    }
+
+    // 規格 combat-formulas「The weaker side still feeds skills」：戰士魔法 53～70，物理的追加傷害照魔法傷害×1 → 普通攻擊的物理那一份加 70。
+    // 對手護甲 0；擲骰：命中 0.0、暴擊 0.99 不成立、傷害 0.0 → 158
+    [Fact]
+    public void Bonus_damage_scaled_by_the_weaker_side_adds_to_the_normal_attack()
+    {
+        var warrior = Player() with
+        {
+            PhysicalDamage = new DamageRange(158, 210), MagicDamage = new DamageRange(53, 70), NormalAttack = NormalAttack.Physical,
+        };
+        var skills = AlwaysOn(warrior, new BonusDamageEffect(SkillAttackKind.Physical, [new SkillScaling(SkillScalingBasis.MagicDamage, 1)], Rounds: 0)).Current;
+        var target = Monster() with { PhysicalArmor = 0 };
+
+        var result = RoundResolver.Strike(warrior, target, RoundResolver.PlayerKinds(warrior), new ScriptedRandom(0, 0.0, 0.99, 0.0), skills);
+
+        Assert.Equal(new StrikePart(AttackKind.Physical, Hit: true, Critical: false, Resisted: false, Damage: 228), Assert.Single(result.Parts));
     }
 
     // 規格 combat-formulas「Bonus damage scaled by negative armor lowers the hit」：重擊 lv6 物理護甲×12%，

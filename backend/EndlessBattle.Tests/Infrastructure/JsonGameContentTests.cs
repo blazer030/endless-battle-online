@@ -273,23 +273,23 @@ public class JsonGameContentTests
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
-        JobDamage Damage(double strength, double intelligence, double agility, double spirit, double physical, double magic, int stability) =>
-            new(new DamageWeights(strength, intelligence, agility, spirit), physical, magic, stability);
+        JobDamage Damage(double strength, double intelligence, double agility, double spirit, double physical, double magic, int stability, NormalAttack normalAttack) =>
+            new(new DamageWeights(strength, intelligence, agility, spirit), physical, magic, stability) { NormalAttack = normalAttack };
 
         var expected = new Dictionary<string, JobDamage>
         {
-            ["job-6"] = Damage(1.2, 0, 0.4, 0, 1, 0, 75),
-            ["job-7"] = Damage(0, 1.3, 0, 0.3, 0, 1, 70),
-            ["job-8"] = Damage(0.6, 0, 1.0, 0, 1, 0, 65),
-            ["job-9"] = Damage(0, 0.6, 0, 1.0, 0, 1, 70),
-            ["job-10"] = Damage(1.5, 0, 0.3, 0, 1, 0, 55),
-            ["job-11"] = Damage(1.2, 0, 0, 0.3, 0.9, 0, 85),
-            ["job-12"] = Damage(0, 1.6, 0, 0.2, 0, 1, 65),
-            ["job-13"] = Damage(0, 1.1, 0, 0.6, 0, 0.9, 80),
-            ["job-14"] = Damage(0.5, 0, 1.2, 0, 1, 0, 60),
-            ["job-15"] = Damage(0.8, 0, 0.9, 0, 1, 0.1, 75),
-            ["job-16"] = Damage(0, 0, 0.6, 1.1, 0.3, 0.7, 70),
-            ["job-17"] = Damage(0.8, 0, 0, 0.9, 0.6, 0.4, 70),
+            ["job-6"] = Damage(1.2, 0, 0.4, 0, 1, 0.5, 75, NormalAttack.Physical),
+            ["job-7"] = Damage(0, 1.3, 0, 0.3, 0.5, 1, 70, NormalAttack.Magic),
+            ["job-8"] = Damage(0.6, 0, 1.0, 0, 1, 0.5, 65, NormalAttack.Physical),
+            ["job-9"] = Damage(0, 0.6, 0, 1.0, 0.5, 1, 70, NormalAttack.Magic),
+            ["job-10"] = Damage(1.5, 0, 0.3, 0, 1, 0.5, 55, NormalAttack.Physical),
+            ["job-11"] = Damage(1.2, 0, 0, 0.3, 0.9, 0.5, 85, NormalAttack.Physical),
+            ["job-12"] = Damage(0, 1.6, 0, 0.2, 0.5, 1, 65, NormalAttack.Magic),
+            ["job-13"] = Damage(0, 1.1, 0, 0.6, 0.5, 0.9, 80, NormalAttack.Magic),
+            ["job-14"] = Damage(0.5, 0, 1.2, 0, 1, 0.5, 60, NormalAttack.Physical),
+            ["job-15"] = Damage(0.8, 0, 0.9, 0, 1, 0.1, 75, NormalAttack.Both),
+            ["job-16"] = Damage(0, 0, 0.6, 1.1, 0.3, 0.7, 70, NormalAttack.Both),
+            ["job-17"] = Damage(0.8, 0, 0, 0.9, 0.6, 0.4, 70, NormalAttack.Both),
         };
 
         Assert.Equal(expected, content.AllJobs.ToDictionary(job => job.Id, job => job.Damage));
