@@ -20,7 +20,7 @@
 
 ## 4. 效果文字
 
-- [ ] 4.1 [after: 2.1] 效果摘要多出手列（規格「Effect text describes the strike」；設計「效果文字的出手列」）。先寫失敗測試 `SkillSummaryTests.Strike_lines`（規格例子表五列），再改 `SkillSummary`，出手列排在其他效果之前。驗證：測試綠。
+- [x] 4.1 [after: 2.1] 效果摘要多出手列（規格「Effect text describes the strike」；設計「效果文字的出手列」）。先寫失敗測試 `SkillSummaryTests.Strike_lines`（規格例子表五列），再改 `SkillSummary`，出手列排在其他效果之前。驗證：測試綠。
 
 ## 5. 後台
 

@@ -1,4 +1,5 @@
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
@@ -80,6 +81,23 @@ public class SkillSummaryTests
     }
 
     // ── 規格 skill-learning「Skill level detail rows」：每級拆成 發動／消耗／效果／冷卻 ──
+    // 規格 skill-strikes「Strike lines」：出手列排在效果的最前面；判定面不寫
+    [Theory]
+    [InlineData(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical, null, "造成 150% 物理傷害")]
+    [InlineData(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, null, "造成 150% 物理傷害的真實傷害")]
+    [InlineData(StrikeSource.MagicDamage, 150, 1, DamageType.Physical, null, "造成 150% 魔法傷害的物理傷害")]
+    [InlineData(StrikeSource.Spirit, 200, 1, DamageType.Magic, AttackKind.Magic, "造成精神 200% 的魔法傷害")]
+    [InlineData(StrikeSource.PhysicalDamage, 80, 3, DamageType.Physical, null, "造成 3 次 80% 物理傷害")]
+    public void Strike_lines(StrikeSource source, double percent, int hits, DamageType damageType, AttackKind? judgedAs, string line)
+    {
+        var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [],
+            [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -10, null, null, Rounds: 3)], cooldown: 2)
+            with { Strike = new SkillStrike(source, percent, hits, damageType, judgedAs) };
+
+        Assert.Equal($"機率 40%｜{line}、對手物理護甲 -10%，3 回合｜冷卻 2 回合", SkillSummary.Of(level));
+        Assert.Equal($"{line}、對手物理護甲 -10%，3 回合", SkillSummary.RowsOf(level, SkillRole.Attack).Single(row => row.Kind == SkillDetailKind.Effect).Text);
+    }
+
     private static readonly IReadOnlyList<SkillDefinition> RealSkills =
         JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")).AllSkills;
 

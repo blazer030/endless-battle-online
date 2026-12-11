@@ -1,4 +1,5 @@
 using System.Globalization;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Application.Skills;
@@ -26,7 +27,7 @@ public static class SkillSummary
             rows.Add(new SkillDetailRow(SkillDetailKind.Cost, string.Join("、", level.Costs.Select(CostText))));
         }
 
-        rows.Add(new SkillDetailRow(SkillDetailKind.Effect, string.Join("、", level.Effects.Select(Effect))));
+        rows.Add(new SkillDetailRow(SkillDetailKind.Effect, EffectsText(level)));
         if (level.Cooldown > 0)
         {
             rows.Add(new SkillDetailRow(SkillDetailKind.Cooldown, $"{level.Cooldown} 回合"));
@@ -45,7 +46,7 @@ public static class SkillSummary
 
         parts.AddRange(level.Conditions.Select(Condition));
         parts.AddRange(level.Costs.Select(Cost));
-        parts.Add(string.Join("、", level.Effects.Select(Effect)));
+        parts.Add(EffectsText(level));
         if (level.Cooldown > 0)
         {
             parts.Add($"冷卻 {level.Cooldown} 回合");
@@ -80,6 +81,41 @@ public static class SkillSummary
     };
 
     private static string CostAmount(SkillCost cost) => cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
+
+    // 有出手設定時，出手的說明排在其他效果之前（規格 skill-strikes「Effect text describes the strike」）
+    private static string EffectsText(SkillLevel level) =>
+        string.Join("、", (level.Strike is { } strike ? [StrikeText(strike)] : Enumerable.Empty<string>()).Concat(level.Effects.Select(Effect)));
+
+    // 來源是傷害：「造成 150% 物理傷害」，類型不是來源那一面時接「的真實傷害」；來源是能力：「造成精神 200% 的魔法傷害」。
+    // 多下時開頭改成「造成 3 次 」；判定面不寫
+    private static string StrikeText(SkillStrike strike)
+    {
+        var percent = $"{Number(strike.Percent)}%";
+        var typeName = DamageTypeName(strike.DamageType);
+        var body = strike.Source switch
+        {
+            StrikeSource.PhysicalDamage => SourceText("物理傷害", DamageType.Physical),
+            StrikeSource.MagicDamage => SourceText("魔法傷害", DamageType.Magic),
+            StrikeSource.Strength => $"力量 {percent} 的{typeName}",
+            StrikeSource.Intelligence => $"智力 {percent} 的{typeName}",
+            StrikeSource.Agility => $"敏捷 {percent} 的{typeName}",
+            StrikeSource.Spirit => $"精神 {percent} 的{typeName}",
+            _ => throw new ArgumentOutOfRangeException(nameof(strike), strike.Source, "未知的出手來源"),
+        };
+        var opening = strike.Hits > 1 ? $"造成 {strike.Hits} 次 " : strike.IsStatSource ? "造成" : "造成 ";
+        return opening + body;
+
+        string SourceText(string sourceName, DamageType sourceType) =>
+            strike.DamageType == sourceType ? $"{percent} {sourceName}" : $"{percent} {sourceName}的{typeName}";
+    }
+
+    private static string DamageTypeName(DamageType damageType) => damageType switch
+    {
+        DamageType.Physical => "物理傷害",
+        DamageType.Magic => "魔法傷害",
+        DamageType.True => "真實傷害",
+        _ => throw new ArgumentOutOfRangeException(nameof(damageType), damageType, "未知的傷害類型"),
+    };
 
     private static string Effect(SkillEffect effect)
     {
