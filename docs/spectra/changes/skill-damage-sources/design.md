@@ -99,24 +99,43 @@
 
 （審查後補上，2026-12-11。）原本的載入檢查要求每一級至少一個效果，戰鬥中「效果全是回復、資源已滿就不發動」的判斷在沒有效果時也會成立，結果是最自然的寫法「造成 150% 物理傷害的真實傷害」寫不進內容，出手加回復的招在滿血時整招不發動。改成：有 `strike` 的一級可以沒有效果；有 `strike` 時不套用「只剩回復且已滿就不發動」。沒有 `strike` 的一級仍然至少要一個效果。「各級的條件、消耗、效果種類與順序相同」的規則不變（空清單彼此相同）。後台存檔檢查與表單跟著放寬，測試裡為了繞過這條而放的假效果拿掉。
 
+### 出手改成清單 strikes，一筆一擊
+
+（2026-12-11 使用者的決定，Supersedes「出手設定放在技能每一級的 strike 欄位」的資料形狀；其餘規則不變。）使用者看了內容檔結構後的說法：造成傷害也算一種效果；`strike` 改成陣列，只打一下就是一筆，打多下可以每一下設定不同的倍率；連打其實屬於這一塊，之後要移出 `effects`。
+
+- 每一級的 `strike` 物件改成 `strikes` 清單（至少一筆，照寫的順序打）。每一筆有 `source`、`percent`、`damageType`、`judgedAs`，和可省略的 `hits`（沒寫就是 1；同樣的幾下不用重複寫）。一級的總下數（各筆 `hits` 相加）最多 20。各級的筆數可以不同。
+- 舊的 `strike` 鍵不再接受，載入時指名技能與等級拒絕（避免寫錯鍵而被默默忽略）。正式內容沒有任何一招用到，不需要轉換資料。
+- 「每級至少一個效果」「效果全是回復且已滿就不發動」照使用者的說法處理：出手算這一級的一種效果，不是另外開特例。
+- 效果文字：一筆時跟原本相同；多筆時依序寫，第二筆起加「再」，用「，」接：`造成 2 次 80% 物理傷害，再造成 200% 物理傷害的真實傷害`。這是 Claude 的決定。
+- 後台表單的「出手」區從開關改成清單（新增、移除），沒有任何一筆就是沒有出手；`hits` 是 1 時不寫進草稿。
+- 試算表：`strikes` 是等級底下的清單，預期用現有的子表機制；工具不支援這一層時停下回報。
+
+**不在這次、已跟使用者談定的下一步（下一個變更）**：每一筆出手多兩個清單——「對這一下的調整」（只影響這一下的計算、沒有回合數、可帶機率：傷害倍率、命中增減、必定命中、必定暴擊、無視護甲）與「這一下命中後的效果」（命中才生效、有持續回合，例如第一下破防）；每一級的 `effects` 加「什麼時候生效」（發動時＝現行、任何一下命中、每一下都命中）；六招連打（連擊、無我、魔法連擊、流星拳、血怒、連環）改寫成 `strikes` 並拿掉 `MultiHit`。這次只把清單的形狀定好，這些欄位這次不存在。
+
 ## Implementation Contract
 
 **行為**
 
-- 內容：`jobs.json` 每個職業的 `damage.normalAttack` 必填；`skills.json` 每一級可有 `strike`。形狀：
+- 內容：`jobs.json` 每個職業的 `damage.normalAttack` 必填；`skills.json` 每一級可有 `strikes` 清單。形狀：
 
   ```json
-  { "source": "PhysicalDamage", "percent": 150, "hits": 1, "damageType": "True" }
-  { "source": "Spirit", "percent": 200, "hits": 2, "damageType": "Magic", "judgedAs": "Magic" }
+  "strikes": [{ "source": "PhysicalDamage", "percent": 150, "damageType": "True" }]
+  "strikes": [{ "source": "Spirit", "percent": 200, "hits": 2, "damageType": "Magic", "judgedAs": "Magic" }]
+  "strikes": [
+    { "source": "PhysicalDamage", "percent": 80, "hits": 2, "damageType": "Physical" },
+    { "source": "PhysicalDamage", "percent": 200, "damageType": "True" }
+  ]
   ```
+
+  （2026-12-11 起是 `strikes` 清單；這份文件其他地方寫 `strike` 的，都指清單裡的一筆。）
 
 - 戰鬥：照 Decisions 的四條規則；沒有 `strike` 的技能與普通攻擊，擲骰的次數與順序跟現在完全相同。
 - 遊戲 API：攻擊事件的 `parts[]` 每一筆多 `damageType`。技能的效果摘要多出手列。角色的傷害數字多了弱面。
-- 後台 API：職業紀錄的 `damage` 多 `normalAttack`；技能紀錄每一級多可省略的 `strike`。
+- 後台 API：職業紀錄的 `damage` 多 `normalAttack`；技能紀錄每一級多可省略的 `strikes` 清單。
 
 **失敗方式**
 
-- 內容載入丟 `GameContentException`，訊息指名職業或技能（與等級）：`normalAttack` 缺少、不是三個值之一、指到倍率 0 的面；`strike` 出現在輔助技能、只有部分等級有、`source`／`damageType`／`judgedAs` 不是允許的值、`percent` 不大於 0、`hits` 不在 1～20、來源是能力卻沒有 `judgedAs`、來源是傷害卻有 `judgedAs`、同一級有 `MultiHit`。
+- 內容載入丟 `GameContentException`，訊息指名職業或技能（與等級）：`normalAttack` 缺少、不是三個值之一、指到倍率 0 的面；`strikes` 出現在輔助技能、只有部分等級有、是空清單、寫成舊的 `strike` 鍵、總下數超過 20、`source`／`damageType`／`judgedAs` 不是允許的值、`percent` 不大於 0、`hits` 不在 1～20、來源是能力卻沒有 `judgedAs`、來源是傷害卻有 `judgedAs`、同一級有 `MultiHit`。
 - 後台存檔遇到同樣的問題時不改草稿，照現行的檢查失敗回應。
 
 **驗收**
