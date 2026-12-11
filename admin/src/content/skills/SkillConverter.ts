@@ -152,6 +152,7 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         scaling: parseOptionalScaling(part, path),
         percentOfDamage: optional("percentOfDamage"),
         percentOfMaximum: optional("percentOfMaximum"),
+        criticalMultiplier: optional("criticalMultiplier"),
         rounds: rounds(),
       }
     case "Stun":

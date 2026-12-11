@@ -3,7 +3,7 @@ import type { ContentElement } from "../shared/elements"
 export const skillSlotTypes = ["Active", "Passive"] as const
 export type SkillSlotType = (typeof skillSlotTypes)[number]
 
-export const skillTimings = ["BeforeAttack", "AfterHit", "RoundEnd"] as const
+export const skillTimings = ["BeforeAttack", "AfterHit", "RoundEnd", "AfterMagicHit"] as const
 export type SkillTiming = (typeof skillTimings)[number]
 
 export const skillRoles = ["Attack", "Support"] as const
@@ -181,6 +181,7 @@ type SkillEffectPartVo =
       readonly scaling?: readonly SkillScalingVo[]
       readonly percentOfDamage?: number
       readonly percentOfMaximum?: number
+      readonly criticalMultiplier?: number
       readonly rounds: number
     }
   | { readonly kind: "Stun"; readonly chance: number; readonly rounds: number }

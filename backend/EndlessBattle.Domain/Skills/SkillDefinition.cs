@@ -4,7 +4,7 @@ namespace EndlessBattle.Domain.Skills;
 public enum SkillType { Active, Passive }
 
 // BeforeAttack：自己出手前；AfterHit：自己物理命中後，可以用這次造成的傷害；RoundEnd：回合結束時
-public enum SkillTiming { BeforeAttack, AfterHit, RoundEnd }
+public enum SkillTiming { BeforeAttack, AfterHit, RoundEnd, AfterMagicHit }
 
 // Attack：輪到自己出手時最多發動一招，效果只算在那一次出手；Support：輔助階段全部嘗試（規格 battle-turn-flow）
 public enum SkillRole { Attack, Support }

@@ -273,6 +273,10 @@ public sealed record RestoreEffectRecord : SkillEffectRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? PercentOfMaximum { get; init; }
 
+    // 暴擊時的倍數，只跟 percentOfDamage 一起
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? CriticalMultiplier { get; init; }
+
     public required int Rounds { get; init; }
 }
 

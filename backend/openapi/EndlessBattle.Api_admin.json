@@ -3846,6 +3846,13 @@
             ],
             "format": "double"
           },
+          "criticalMultiplier": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
           "rounds": {
             "type": "integer",
             "format": "int32"
@@ -4338,7 +4345,8 @@
         "enum": [
           "BeforeAttack",
           "AfterHit",
-          "RoundEnd"
+          "RoundEnd",
+          "AfterMagicHit"
         ]
       },
       "StatBreakdownResponse": {

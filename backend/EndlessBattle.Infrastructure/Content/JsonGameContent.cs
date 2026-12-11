@@ -761,6 +761,8 @@ public sealed class JsonGameContent : IGameContent
                     PercentDamageEffect damage => damage.Percent is > 0 and <= 100,
                     ReduceSkillPointsEffect loss => loss.Amount is null or >= 1 && loss.PercentOfMaximum is null or > 0 and <= 100,
                     ElementAdvantageEffect advantage => advantage.Percent > 0,
+                    // 暴擊倍數大於 1，只給照傷害比例回復的效果
+                    RestoreEffect { CriticalMultiplier: { } multiplier } restore => multiplier > 1 && restore.PercentOfDamage is not null,
                     _ => true,
                 };
                 Require(valid, $"的效果 {effect.GetType().Name.Replace("Effect", "")} 的數值不在支援的範圍");

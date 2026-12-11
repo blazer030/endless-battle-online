@@ -113,6 +113,9 @@ public sealed record RestoreEffect(
     SkillResource Resource, IReadOnlyList<SkillScaling>? Scaling, double? PercentOfDamage, int Rounds) : SkillEffect(Rounds)
 {
     public double? PercentOfMaximum { get; init; }
+
+    // 跟著的那一下暴擊時，回復量（PercentOfDamage）再乘這個倍數
+    public double? CriticalMultiplier { get; init; }
 }
 
 // 持續期間，對手每次出手前擲 Chance ×（1−對手的抵抗率），擲中就無法行動

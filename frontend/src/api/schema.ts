@@ -3608,7 +3608,7 @@ export interface components {
             skillId: string;
         };
         /** @enum {unknown} */
-        SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd";
+        SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit";
         /** @enum {unknown} */
         SkillType: "Active" | "Passive";
         SocketRequest: {

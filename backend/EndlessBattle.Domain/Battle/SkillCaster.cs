@@ -199,11 +199,12 @@ public sealed class SkillCaster
         Cast(SkillTiming.BeforeAttack, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance),
             SkillRole.Attack, firstOnly: true);
 
-    // 命中後（timing 是命中後的時機，例如物理命中後的嗜血）；主動技能施放後本回合持續中，同一回合不會再發動
+    // 命中後（timing 是命中後的時機：物理命中後的嗜血、魔法命中後）；critical 是跟著的那一下有沒有暴擊。
+    // 主動技能施放後本回合持續中，同一回合不會再發動
     public IReadOnlyList<SkillCast> CastAfterHit(
         SkillTiming timing, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0,
-        double opponentResistance = 0) =>
-        Cast(timing, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
+        double opponentResistance = 0, bool critical = false) =>
+        Cast(timing, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance), critical: critical);
 
     private readonly record struct Opponent(int HealthPoints, int ManaPoints, int MaxManaPoints, double Resistance);
 
@@ -286,7 +287,7 @@ public sealed class SkillCaster
 
     // role 為 null 時不分類型（命中後與回合結束）
     private List<SkillCast> Cast(
-        SkillTiming timing, int healthPoints, int manaPoints, IRandomSource random, int damage, Opponent opponent, SkillRole? role = null, bool firstOnly = false)
+        SkillTiming timing, int healthPoints, int manaPoints, IRandomSource random, int damage, Opponent opponent, SkillRole? role = null, bool firstOnly = false, bool critical = false)
     {
         var casts = new List<SkillCast>();
         var recompute = false;
@@ -315,7 +316,7 @@ public sealed class SkillCaster
             {
                 // 常駐不擲骰、不扣消耗；一次性效果（回復、削減）每到時機都生效，有作用才留下紀錄
                 //（滿血時沒有事件、耗用的亂數也和沒有技能時相同）
-                var passive = Instant(equipped, level.Effects, damage, healthPoints, manaPoints, opponent);
+                var passive = Instant(equipped, level.Effects, damage, healthPoints, manaPoints, opponent, critical);
                 if (passive.Heal > 0 || passive.ManaPointsGain > 0 || passive.OpponentDamage > 0 || passive.OpponentManaPointsLoss > 0)
                 {
                     healthPoints += passive.Heal;
@@ -345,7 +346,7 @@ public sealed class SkillCaster
 
             // 等出手打完的效果（有 when）發動時不結算、不擲骰、不生效
             var atActivation = level.Effects.Where(effect => effect.When is null).ToList();
-            var instant = Instant(equipped, atActivation, damage, healthPoints, manaPoints, opponent);
+            var instant = Instant(equipped, atActivation, damage, healthPoints, manaPoints, opponent, critical);
             healthPoints += instant.Heal;
             manaPoints += instant.ManaPointsGain;
             opponent = opponent with { HealthPoints = opponent.HealthPoints - instant.OpponentDamage, ManaPoints = opponent.ManaPoints - instant.OpponentManaPointsLoss };
@@ -417,12 +418,14 @@ public sealed class SkillCaster
     private readonly record struct InstantResult(int Heal, int ManaPointsGain, int OpponentDamage, int OpponentManaPointsLoss);
 
     // 當下生效一次的效果：回復 HP／SP、削減對手 HP 與 SP；都不超過可回復或可削減的量
-    private InstantResult Instant(EquippedSkill equipped, IReadOnlyList<SkillEffect> effects, int damage, int healthPoints, int manaPoints, Opponent opponent)
+    // critical：跟著的那一下有沒有暴擊，暴擊時傷害比例的回復再乘 CriticalMultiplier（四捨五入前）
+    private InstantResult Instant(
+        EquippedSkill equipped, IReadOnlyList<SkillEffect> effects, int damage, int healthPoints, int manaPoints, Opponent opponent, bool critical = false)
     {
         int RestoreOf(SkillResource resource, int maximum) => effects.OfType<RestoreEffect>().Where(effect => effect.Resource == resource)
             .Sum(effect => effect.Scaling is { } scaling ? Scaled(scaling, equipped)
                 : effect.PercentOfMaximum is { } percent ? BattleModifiers.Round(maximum * percent / 100)
-                : BattleModifiers.Round(damage * effect.PercentOfDamage!.Value / 100));
+                : BattleModifiers.Round(damage * effect.PercentOfDamage!.Value / 100 * (critical ? effect.CriticalMultiplier ?? 1 : 1)));
 
         var opponentDamage = effects.OfType<PercentDamageEffect>().Sum(effect => BattleModifiers.Round(opponent.HealthPoints * effect.Percent / 100));
         var opponentManaPointsLoss = effects.OfType<ReduceSkillPointsEffect>()

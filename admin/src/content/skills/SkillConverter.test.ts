@@ -168,6 +168,29 @@ describe("SkillConverter", () => {
         maxLevel: 1,
       }),
     ],
+    [
+      "AfterMagicHit with a critical multiplier",
+      skillDto({
+        slotType: "Passive",
+        timing: "AfterMagicHit",
+        levels: [
+          skillLevel(1, {
+            conditions: [],
+            costs: [],
+            effects: [
+              {
+                kind: "Restore",
+                resource: "SkillPoints",
+                percentOfDamage: 2,
+                criticalMultiplier: 2,
+                rounds: 0,
+              },
+            ],
+          } as never),
+        ],
+        maxLevel: 1,
+      } as never),
+    ],
   ])("keeps %s through the converter and the form values", (_name, dto) => {
     const vo = convert(dto)
 

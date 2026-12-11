@@ -1564,9 +1564,9 @@ public class WogBattleSkillTests
             .Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
 
-    // 魔法傷害 200～200 的術士；SP 上限 1000
-    private static CombatantState Sorcerer(int sp) =>
-        new(1000, 1000, sp, MaxManaPoints: 1000, PhysicalDamage: null, MagicDamage: Damage.Fixed(200), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100);
+    // 魔法傷害 magic～magic 的術士；SP 上限 1000
+    private static CombatantState Sorcerer(int sp, int magic = 200) =>
+        new(1000, 1000, sp, MaxManaPoints: 1000, PhysicalDamage: null, MagicDamage: Damage.Fixed(magic), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100);
 
     // 消耗目前 SP 10%（最多 50）、一下 100% 魔法傷害、每消耗 1 SP 傷害 +1.4% 的攻擊技能
     private static SkillDefinition Overload(IReadOnlyList<SkillCost>? costs = null) =>
@@ -1613,5 +1613,88 @@ public class WogBattleSkillTests
         var outcome = WogBattle.Run(Sorcerer(430), Monster(hp: 100_000), [Equip(boosted, 1)], new ScriptedRandom(0.5));
 
         Assert.Equal(481, AttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
+
+    // 魔法命中後回復 SP 傷害×2% 的常駐技能；criticalMultiplier 是暴擊時的倍數
+    private static EquippedSkill Absorb(double? criticalMultiplier = null, SkillTiming timing = SkillTiming.AfterMagicHit) =>
+        new(new SkillDefinition("absorb", "魔力吸收", SkillType.Passive, timing, "",
+            [new SkillLevel(1, 0, 0, [], [], [new RestoreEffect(SkillResource.SkillPoints, null, 2, Rounds: 0) { CriticalMultiplier = criticalMultiplier }])]), 1, 2);
+
+    // 規格 skill-effects「A magic hit restores SP」：魔法命中 400、沒暴擊、少 100 SP → 回 8 SP，事件在那一下的時間
+    [Fact]
+    public void A_magic_hit_restores_skill_points()
+    {
+        var outcome = WogBattle.Run(Sorcerer(900, magic: 400), Monster(hp: 100_000), [Absorb()], new ScriptedRandom(0.5));
+
+        var hit = AttacksBy(outcome, CombatSide.Player)[0];
+        var absorb = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "absorb");
+        Assert.Equal((400, 8, 908, hit.AtSeconds), (hit.Damage, absorb.ManaPointsGain, absorb.ManaPointsAfter, absorb.AtSeconds));
+    }
+
+    // 一下魔法、必定暴擊的攻擊技能（hits 下）
+    private static EquippedSkill MagicBolt(int hits = 1, bool critical = false) =>
+        new(new SkillDefinition("bolt", "魔彈", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 4, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.MagicDamage, 100, hits, DamageType.Magic, null)
+                {
+                    Modifiers = critical ? [new StrikeModifier(StrikeModifierKind.AlwaysCritical, null, null, null)] : [],
+                }],
+            }]) { Role = SkillRole.Attack }, 1, 1);
+
+    // 規格 skill-effects「A critical hit multiplies the restore」：魔法 308 的必定暴擊（×1.3）打出 400 → 回 400 × 2% × 2 = 16 SP
+    [Fact]
+    public void A_critical_hit_multiplies_the_restore()
+    {
+        var outcome = WogBattle.Run(Sorcerer(900, magic: 308), Monster(hp: 100_000), [MagicBolt(critical: true), Absorb(criticalMultiplier: 2)], new ScriptedRandom(0.5));
+
+        var hit = AttacksBy(outcome, CombatSide.Player)[0];
+        var absorb = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "absorb");
+        Assert.Equal((400, true, 16), (hit.Damage, hit.Parts[0].Critical, absorb.ManaPointsGain));
+    }
+
+    // 規格 skill-effects「A physical hit does not trigger it」：物理普通攻擊打中，魔法命中後的技能不試
+    [Fact]
+    public void A_physical_hit_does_not_trigger_it()
+    {
+        var outcome = WogBattle.Run(Player(sp: 50), Monster(hp: 100_000), [Absorb()], new ScriptedRandom(0.5));
+
+        Assert.True(AttacksBy(outcome, CombatSide.Player)[0].Parts[0].Hit);
+        Assert.DoesNotContain(outcome.Events.OfType<SkillEvent>(), skill => skill.SkillId == "absorb");
+    }
+
+    // 規格 skill-effects「Each magic hit of a skill's strikes triggers it」：兩下魔法都打中 → 兩下之後各試一次
+    [Fact]
+    public void Each_magic_hit_of_a_skills_strikes_triggers_it()
+    {
+        var outcome = WogBattle.Run(Sorcerer(500), Monster(hp: 100_000), [MagicBolt(hits: 2), Absorb()], new ScriptedRandom(0.5));
+
+        var firstRound = outcome.Events.SkipWhile(battleEvent => battleEvent is not AttackEvent { Attacker: CombatSide.Player })
+            .TakeWhile(battleEvent => battleEvent is not RoundEvent).ToList();
+        Assert.Equal(
+            [nameof(AttackEvent), "absorb", nameof(AttackEvent), "absorb"],
+            firstRound.Where(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player } or SkillEvent { SkillId: "absorb" })
+                .Select(battleEvent => battleEvent is SkillEvent skill ? skill.SkillId : battleEvent.GetType().Name));
+    }
+
+    // 規格 skill-effects「Skills can follow the caster's magic hits」：criticalMultiplier 在物理命中後（AfterHit）一樣有效。
+    // 物理 100 的必定暴擊（×1.5）打出 150 → 回 150 × 2% × 2 = 6 SP（沒有倍數時是 3）
+    [Fact]
+    public void A_critical_physical_hit_multiplies_the_restore_too()
+    {
+        var smash = new EquippedSkill(new SkillDefinition("smash", "重擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 4, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, null)
+                {
+                    Modifiers = [new StrikeModifier(StrikeModifierKind.AlwaysHit, null, null, null), new StrikeModifier(StrikeModifierKind.AlwaysCritical, null, null, null)],
+                }],
+            }]) { Role = SkillRole.Attack }, 1, 1);
+
+        var outcome = WogBattle.Run(Player(sp: 50), Monster(hp: 100_000), [smash, Absorb(criticalMultiplier: 2, timing: SkillTiming.AfterHit)], new ScriptedRandom(0.5));
+
+        var hit = AttacksBy(outcome, CombatSide.Player)[0];
+        var absorb = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "absorb");
+        Assert.Equal((150, true, 6), (hit.Damage, hit.Parts[0].Critical, absorb.ManaPointsGain));
     }
 }

@@ -21,7 +21,7 @@ public static class SkillEffectRecordConversion
             BonusDamageEffectRecord bonus => new BonusDamageEffect(bonus.AttackKind, ToScaling(bonus.Scaling)!, bonus.Rounds) { Chance = bonus.Chance },
             MultiHitEffectRecord multiHit => new MultiHitEffect(multiHit.AttackKind, multiHit.Hits, multiHit.Rounds),
             DamageReductionEffectRecord reduction => new DamageReductionEffect(reduction.AttackKind, reduction.Percent, reduction.Rounds),
-            RestoreEffectRecord restore => new RestoreEffect(restore.Resource, ToScaling(restore.Scaling), restore.PercentOfDamage, restore.Rounds) { PercentOfMaximum = restore.PercentOfMaximum },
+            RestoreEffectRecord restore => new RestoreEffect(restore.Resource, ToScaling(restore.Scaling), restore.PercentOfDamage, restore.Rounds) { PercentOfMaximum = restore.PercentOfMaximum, CriticalMultiplier = restore.CriticalMultiplier },
             StunEffectRecord stun => new StunEffect(stun.Chance, stun.Rounds),
             SilenceEffectRecord silence => new SilenceEffect(silence.Chance, silence.Rounds),
             PercentDamageEffectRecord damage => new PercentDamageEffect(damage.Percent, damage.Rounds),

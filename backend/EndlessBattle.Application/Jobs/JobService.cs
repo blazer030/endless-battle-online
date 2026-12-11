@@ -126,7 +126,7 @@ public sealed class JobService(
     }
 
     private static JobOptionMasterySkill ToMasterySkill(SkillDefinition skill, bool mastered) => new(
-        skill.Id, skill.Name, skill.Type, skill.Timing, skill.Description, skill.Icon, SkillSummary.RowsOf(skill.LevelAt(1), skill.Role), mastered);
+        skill.Id, skill.Name, skill.Type, skill.Timing, skill.Description, skill.Icon, SkillSummary.RowsOf(skill.LevelAt(1), skill.Role, skill.Timing), mastered);
 
     private JobOptionSkill ToSkill(SkillDefinition skill, int level) => new(
         skill.Id,
@@ -139,7 +139,7 @@ public sealed class JobService(
         skill.Prerequisite is { } prerequisite
             ? new JobOptionSkillPrerequisite(prerequisite.SkillId, content.GetSkill(prerequisite.SkillId).Name, prerequisite.Level)
             : null,
-        skill.Levels.Select(skillLevel => new JobOptionSkillLevel(skillLevel.Level, SkillSummary.RowsOf(skillLevel, skill.Role))).ToList());
+        skill.Levels.Select(skillLevel => new JobOptionSkillLevel(skillLevel.Level, SkillSummary.RowsOf(skillLevel, skill.Role, skill.Timing))).ToList());
 
     // 轉職只換職業：裝備、補給、背包、技能欄都不動（2026-12-02 取代設計文件 §5.2 的「裝備全部卸下回背包」）
     public Task<CharacterProfile> ChangeAsync(long accountId, string jobId, CancellationToken cancellationToken) =>

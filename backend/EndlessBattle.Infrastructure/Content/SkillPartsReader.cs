@@ -115,7 +115,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 AllowEffect(element, kind, "kind", "rounds", "attackKind", "percent");
                 return new DamageReductionEffect(Enum<SkillAttackKind>(element, "attackKind", "攻擊方式"), Double(element, "percent"), rounds);
             case "Restore":
-                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfDamage", "percentOfMaximum");
+                AllowEffect(element, kind, "kind", "rounds", "resource", "scaling", "percentOfDamage", "percentOfMaximum", "criticalMultiplier");
                 var restoreScaling = OptionalScaling(element);
                 var percentOfDamage = OptionalDouble(element, "percentOfDamage");
                 var percentOfMaximum = OptionalDouble(element, "percentOfMaximum");
@@ -127,6 +127,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 return new RestoreEffect(Enum<SkillResource>(element, "resource", "資源"), restoreScaling, percentOfDamage, rounds)
                 {
                     PercentOfMaximum = percentOfMaximum,
+                    CriticalMultiplier = OptionalDouble(element, "criticalMultiplier"),
                 };
             case "Stun":
                 AllowEffect(element, kind, "kind", "rounds", "chance");

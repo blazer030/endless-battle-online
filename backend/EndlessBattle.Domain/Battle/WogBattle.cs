@@ -232,7 +232,15 @@ public static class WogBattle
 
                 if (result.Parts.FirstOrDefault(part => part.Kind == AttackKind.Physical && part.Hit) is { } physicalHit)
                 {
-                    RecordPlayer(playerCaster.CastAfterHit(SkillTiming.AfterHit, physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)), hitSeconds);
+                    RecordPlayer(playerCaster.CastAfterHit(SkillTiming.AfterHit, physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster),
+                        physicalHit.Critical), hitSeconds);
+                }
+
+                // 照魔法判定、打中的每一份各試一次魔法命中後的技能（規格 skill-effects「Skills can follow the caster's magic hits」）
+                foreach (var magicHit in result.Parts.Where(part => part.Kind == AttackKind.Magic && part.Hit))
+                {
+                    RecordPlayer(playerCaster.CastAfterHit(SkillTiming.AfterMagicHit, magicHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster),
+                        magicHit.Critical), hitSeconds);
                 }
 
                 if (monsterHealthPoints == 0)
@@ -318,9 +326,10 @@ public static class WogBattle
                     }
                 }
 
-                if (monsterKind == AttackKind.Physical && hitPart)
+                if (hitPart)
                 {
-                    RecordMonster(monsterCaster.CastAfterHit(SkillTiming.AfterHit, damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)), hitSeconds);
+                    RecordMonster(monsterCaster.CastAfterHit(monsterKind == AttackKind.Physical ? SkillTiming.AfterHit : SkillTiming.AfterMagicHit, damage, monsterHealthPoints, monsterManaPoints, random,
+                        playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player), result.Parts[0].Critical), hitSeconds);
                 }
 
                 if (playerHealthPoints == 0)

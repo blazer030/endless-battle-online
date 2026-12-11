@@ -84,7 +84,7 @@ public sealed class PublicJobService(IGameContent content)
         skill.Prerequisite is { } prerequisite
             ? new SkillPrerequisiteView(prerequisite.SkillId, content.GetSkill(prerequisite.SkillId).Name, prerequisite.Level)
             : null,
-        skill.Levels.Select(level => new SkillLevelSummaryView(level.Level, SkillSummary.Of(level))).ToList());
+        skill.Levels.Select(level => new SkillLevelSummaryView(level.Level, SkillSummary.Of(level, skill.Timing))).ToList());
 
     private static GrowthRangeView Range(StatRange range) => new(range.Minimum, range.Maximum);
 }

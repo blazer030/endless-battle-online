@@ -13,7 +13,7 @@ public sealed record SkillDetailRow(SkillDetailKind Kind, string Text);
 public static class SkillSummary
 {
     // 角色頁技能卡的數值列：類型（常駐不列）、發動（沒條件寫常駐）、消耗（沒有就不列）、效果、冷卻（0 不列）；同一列多項用「、」接
-    public static IReadOnlyList<SkillDetailRow> RowsOf(SkillLevel level, SkillRole role)
+    public static IReadOnlyList<SkillDetailRow> RowsOf(SkillLevel level, SkillRole role, SkillTiming timing = SkillTiming.BeforeAttack)
     {
         var rows = new List<SkillDetailRow>();
         if (level.Conditions is not [])
@@ -27,7 +27,7 @@ public static class SkillSummary
             rows.Add(new SkillDetailRow(SkillDetailKind.Cost, string.Join("、", level.Costs.Select(CostText))));
         }
 
-        rows.Add(new SkillDetailRow(SkillDetailKind.Effect, EffectsText(level)));
+        rows.Add(new SkillDetailRow(SkillDetailKind.Effect, EffectsText(level, timing)));
         if (level.Cooldown > 0)
         {
             rows.Add(new SkillDetailRow(SkillDetailKind.Cooldown, $"{level.Cooldown} 回合"));
@@ -36,7 +36,7 @@ public static class SkillSummary
         return rows;
     }
 
-    public static string Of(SkillLevel level)
+    public static string Of(SkillLevel level, SkillTiming timing = SkillTiming.BeforeAttack)
     {
         var parts = new List<string>();
         if (level.Conditions is [])
@@ -46,7 +46,7 @@ public static class SkillSummary
 
         parts.AddRange(level.Conditions.Select(Condition));
         parts.AddRange(level.Costs.Select(Cost));
-        parts.Add(EffectsText(level));
+        parts.Add(EffectsText(level, timing));
         if (level.Cooldown > 0)
         {
             parts.Add($"冷卻 {level.Cooldown} 回合");
@@ -85,9 +85,10 @@ public static class SkillSummary
         : cost.Percent is { } percent ? $"最大值×{Number(percent)}%" : $"{cost.Amount}";
 
     // 有出手時，出手的說明排在其他效果之前，接著每一筆的命中後效果（規格 skill-strikes「Effect text describes the strike」
-    //「Effect text describes adjustments and triggered effects」）；有 when 的效果在原位加前綴
-    private static string EffectsText(SkillLevel level) =>
-        string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>())
+    //「Effect text describes adjustments and triggered effects」）；有 when 的效果在原位加前綴；魔法命中後的技能整段以「魔法命中後 」開頭
+    private static string EffectsText(SkillLevel level, SkillTiming timing) =>
+        (timing == SkillTiming.AfterMagicHit ? "魔法命中後 " : "")
+        + string.Join("、", (level.Strikes.Count > 0 ? [StrikesText(level.Strikes)] : Enumerable.Empty<string>())
             .Concat(OnHitTexts(level.Strikes))
             .Concat(level.Effects.Select(effect => WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect))));
 
@@ -190,7 +191,7 @@ public static class SkillSummary
     private static string RestoreAmount(RestoreEffect restore) =>
         restore.Scaling is { } scaling ? Scaling(scaling)
         : restore.PercentOfMaximum is { } maximum ? $"最大值×{Number(maximum)}%"
-        : $"傷害×{Number(restore.PercentOfDamage!.Value)}%";
+        : $"傷害×{Number(restore.PercentOfDamage!.Value)}%" + (restore.CriticalMultiplier is { } multiplier ? $"（暴擊時 ×{Number(multiplier)}）" : "");
 
     private static string ChanceText(int? chance) => chance is { } percent ? $"（機率 {percent}%）" : "";
 

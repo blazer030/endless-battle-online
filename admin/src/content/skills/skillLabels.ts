@@ -13,6 +13,7 @@ export const skillRoleLabels: Record<SkillRole, string> = { Attack: "攻擊", Su
 export const skillTimingLabels: Record<SkillTiming, string> = {
   BeforeAttack: "出手前",
   AfterHit: "命中後",
+  AfterMagicHit: "魔法命中後",
   RoundEnd: "回合結束",
 }
 

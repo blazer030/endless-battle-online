@@ -1972,6 +1972,8 @@ export interface components {
             percentOfDamage?: null | number;
             /** Format: double */
             percentOfMaximum?: null | number;
+            /** Format: double */
+            criticalMultiplier?: null | number;
             /** Format: int32 */
             rounds: number;
             when?: null | components["schemas"]["SkillEffectWhen"];
@@ -2083,7 +2085,7 @@ export interface components {
         /** @enum {unknown} */
         SkillTarget: "Caster" | "Opponent";
         /** @enum {unknown} */
-        SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd";
+        SkillTiming: "BeforeAttack" | "AfterHit" | "RoundEnd" | "AfterMagicHit";
         StatBreakdownResponse: {
             values: components["schemas"]["StatBreakdownValueResponse"][];
             physicalDamage: null | components["schemas"]["DamageBreakdownResponse"];

@@ -204,7 +204,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         {
             var definition = content.GetSkill(skill.GetProperty("id").GetString()!);
             Assert.Equal(
-                definition.Levels.Select(SkillSummary.Of),
+                definition.Levels.Select(level => SkillSummary.Of(level, definition.Timing)),
                 skill.GetProperty("levels").EnumerateArray().Select(level => level.GetProperty("summary").GetString()));
         }
     }

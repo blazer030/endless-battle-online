@@ -26,6 +26,7 @@ export type EffectRow = {
   scaling?: SkillScalingVo[]
   percentOfDamage?: number
   percentOfMaximum?: number
+  criticalMultiplier?: number
   chance?: number | null
   attackKind?: SkillAttackKind
   hits?: number
@@ -142,7 +143,12 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
         kind,
         resource: row.resource ?? "HitPoints",
         ...(row.mode === "percentOfDamage"
-          ? { percentOfDamage: row.percentOfDamage ?? 0 }
+          ? {
+              percentOfDamage: row.percentOfDamage ?? 0,
+              ...(row.criticalMultiplier === undefined || row.criticalMultiplier === null
+                ? {}
+                : { criticalMultiplier: row.criticalMultiplier }),
+            }
           : row.mode === "percentOfMaximum"
             ? { percentOfMaximum: row.percentOfMaximum ?? 0 }
             : { scaling: scalingOf(row) }),

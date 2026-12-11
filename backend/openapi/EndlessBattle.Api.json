@@ -6872,7 +6872,8 @@
         "enum": [
           "BeforeAttack",
           "AfterHit",
-          "RoundEnd"
+          "RoundEnd",
+          "AfterMagicHit"
         ]
       },
       "SkillType": {

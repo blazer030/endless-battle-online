@@ -340,4 +340,16 @@ public class SkillSummaryTests
         Assert.Equal(new SkillDetailRow(SkillDetailKind.Cost, text), SkillSummary.RowsOf(level, SkillRole.Support)[2]);
         Assert.Contains("消耗 " + text, SkillSummary.Of(level));
     }
+
+    // 規格 skill-effects「The new parts are written out」：魔法命中後的技能效果以「魔法命中後 」開頭；暴擊倍數寫在回復後面
+    [Fact]
+    public void Magic_hit_restore_with_a_critical_multiplier()
+    {
+        var level = Level([], [], [new RestoreEffect(SkillResource.SkillPoints, null, 2, Rounds: 0) { CriticalMultiplier = 2 }]);
+
+        Assert.Equal(
+            new SkillDetailRow(SkillDetailKind.Effect, "魔法命中後 回復 SP 傷害×2%（暴擊時 ×2）"),
+            SkillSummary.RowsOf(level, SkillRole.Support, SkillTiming.AfterMagicHit).Single(row => row.Kind == SkillDetailKind.Effect));
+        Assert.EndsWith("魔法命中後 回復 SP 傷害×2%（暴擊時 ×2）", SkillSummary.Of(level, SkillTiming.AfterMagicHit));
+    }
 }

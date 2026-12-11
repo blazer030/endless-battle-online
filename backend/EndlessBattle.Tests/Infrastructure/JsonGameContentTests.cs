@@ -3530,4 +3530,36 @@ public class JsonGameContentTests
             AssertSkillsRejected(SecondLevelStrike(entry), "pierce 第 2 級");
         }
     }
+
+    // 魔法命中後的常駐技能；restore 是 Restore 效果除了 kind、resource、rounds 之外的欄位
+    private static string AbsorbSkill(string restore) =>
+        SkillJson("absorb", "Passive", "AfterMagicHit", "Support", 1,
+            ComposedLevel(1, "[]", "[{ \"kind\": \"Restore\", \"resource\": \"SkillPoints\", " + restore + ", \"rounds\": 0 }]", costs: "[]"));
+
+    // 規格 skill-effects「Skills can follow the caster's magic hits」的載入檢查：前兩列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> CriticalMultipliers => new()
+    {
+        { AbsorbSkill(""" "percentOfDamage": 2, "criticalMultiplier": 2 """), true },
+        { AbsorbSkill(""" "percentOfDamage": 2, "criticalMultiplier": 1.5 """), true },
+        { AbsorbSkill(""" "percentOfDamage": 2, "criticalMultiplier": 1 """), false },
+        { AbsorbSkill(""" "percentOfDamage": 2, "criticalMultiplier": 0.5 """), false },
+        { AbsorbSkill(""" "percentOfMaximum": 2, "criticalMultiplier": 2 """), false },
+        { AbsorbSkill(""" "scaling": [{ "basis": "Spirit", "ratio": 0.1 }], "criticalMultiplier": 2 """), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(CriticalMultipliers))]
+    public void Critical_multipliers_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            var absorb = LoadSkills(skill).GetSkill("absorb");
+            Assert.Equal(SkillTiming.AfterMagicHit, absorb.Timing);
+            Assert.True(((RestoreEffect)absorb.LevelAt(1).Effects.Single()).CriticalMultiplier > 1);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "absorb 第 1 級");
+        }
+    }
 }
