@@ -52,6 +52,6 @@
   - `Shorter_triggered_effect_ends_first`（onHit 1 回合＋`when` 3 回合，1 回合的先失效）。
   - `Rejected_on_hit_effect_values`（onHit 裡 `Stun` chance 0、`DamageReduction` percent 150 載入被拒）。
 - [x] 8.5 `Rejected_effect_timings` 前兩列只留一個拒絕原因：第 1 級放同一種效果（不帶 `when`），斷言訊息提到 `when`。讀取器對 `"when": null`、`"when": 1` 的訊息改成說明值不對，而不是「缺少 when」。完成：把讀取器改成忽略不認得的 `when` 時這兩列會紅（做一次變異確認）。
-- [ ] 8.6 小修：整次出手打中的傷害總和用 `long` 累加再夾回 `int` 範圍（測試：20 下、每下接近 int 上限時依傷害回復不為負）；`triggeredEntries` 直接用索引取、不給預設空集合；`AllStrikesHit` 的判斷只留 `landed == allHits`；拿掉出手結束時多餘的 `ApplyModifiers()`（結構性，行為不變，現有測試全綠）。
+- [x] 8.6 小修：整次出手打中的傷害總和用 `long` 累加再夾回 `int` 範圍（測試：20 下、每下接近 int 上限時依傷害回復不為負）；`triggeredEntries` 直接用索引取、不給預設空集合；`AllStrikesHit` 的判斷只留 `landed == allHits`；拿掉出手結束時多餘的 `ApplyModifiers()`（結構性，行為不變，現有測試全綠）。
 - [ ] 8.7 [after: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6] `./scripts/check.sh` exit 0；平衡基準重算後與存檔相同；`git diff` 對 `backend/content/` 沒有差異。
 

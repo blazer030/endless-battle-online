@@ -183,7 +183,7 @@ public static class WogBattle
             var kinds = RoundResolver.PlayerKinds(fighter);
             var hits = strikeHits.Count > 0 ? strikeHits.Count : kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
-            var (landed, thrown, landedDamage) = (0, 0, 0L);
+            var (landed, landedDamage) = (0, 0L);
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
@@ -201,7 +201,6 @@ public static class WogBattle
 
                 // 出手清單的一下：打中的計數與傷害給等出手打完的效果；那一筆第一次打中時觸發它的命中後效果，馬上生效、後面幾下吃得到
                 var landedHit = strikeHits.Count > 0 && result.Parts[0].Hit;
-                thrown++;
                 if (landedHit)
                 {
                     landed++;
@@ -229,11 +228,10 @@ public static class WogBattle
 
             // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效
             if (strikeHits.Count > 0
-                && playerCaster.StrikesDone(landed, thrown, ClampToInt(landedDamage), playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
+                && playerCaster.StrikesDone(landed, ClampToInt(landedDamage), playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
                     ResistanceOf(CombatSide.Monster)) is { } waited)
             {
                 RecordPlayerTriggered(waited, lastHitSeconds);
-                ApplyModifiers();
             }
 
             return monsterHealthPoints == 0;
@@ -261,7 +259,7 @@ public static class WogBattle
             AttackKind? normalKind = strikeHits.Count > 0 ? null : RoundResolver.MonsterKind(opponent, random);
             var hits = normalKind is { } kind ? monsterModifiers.HitsOf(kind) : strikeHits.Count;
             var attackSeconds = Act();
-            var (landed, thrown, landedDamage) = (0, 0, 0L);
+            var (landed, landedDamage) = (0, 0L);
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
@@ -274,7 +272,6 @@ public static class WogBattle
                         monsterModifiers, playerModifiers);
                 var damage = result.Damage;
                 var hitPart = result.Parts[0].Hit;
-                thrown++;
 
                 // 只有命中的那一下才擲代擋；代擋成功時整下由寵物承受，玩家沒有受傷，也不觸發怪物的命中後技能與命中後效果，不算打中
                 if (hitPart && pet is not null && guard > 0 && PetBattle.Activates(pet, random))
@@ -313,11 +310,10 @@ public static class WogBattle
 
             // 出手清單打完（或玩家倒下而停）後，等出手打完的效果依命中結果生效
             if (strikeHits.Count > 0
-                && monsterCaster.StrikesDone(landed, thrown, ClampToInt(landedDamage), monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
+                && monsterCaster.StrikesDone(landed, ClampToInt(landedDamage), monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
                     ResistanceOf(CombatSide.Player)) is { } waited)
             {
                 RecordMonsterTriggered(waited, lastHitSeconds);
-                ApplyModifiers();
             }
 
             return playerHealthPoints == 0;

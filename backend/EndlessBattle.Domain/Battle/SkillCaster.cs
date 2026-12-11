@@ -166,7 +166,7 @@ public sealed class SkillCaster
         }
 
         var onHit = equipped.Skill.LevelAt(equipped.Level).Strikes[entry].OnHit;
-        if (onHit.Count == 0 || !triggeredEntries.GetValueOrDefault(equipped, []).Add(entry))
+        if (onHit.Count == 0 || !triggeredEntries[equipped].Add(entry))
         {
             return null;
         }
@@ -174,10 +174,10 @@ public sealed class SkillCaster
         return Trigger(equipped, onHit, damage, healthPoints, manaPoints, random, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
     }
 
-    // 這次出手打完了（對手倒下而停也算）：landed 是打中的下數、thrown 是打出去的下數、damage 是打中的每一下傷害的總和。
+    // 這次出手打完了（對手倒下而停也算）：landed 是打中的下數、damage 是打中的每一下傷害的總和。
     // 這一級有 when 的效果依條件生效，像命中後效果觸發一樣（規格 skill-strikes「Level effects can wait for the strikes」）；回傳結算結果，沒有生效時 null
     public SkillCast? StrikesDone(
-        int landed, int thrown, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0,
+        int landed, int damage, int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0,
         int opponentMaxManaPoints = 0, double opponentResistance = 0)
     {
         if (attacking is not { } equipped)
@@ -187,7 +187,7 @@ public sealed class SkillCaster
 
         var level = equipped.Skill.LevelAt(equipped.Level);
         var allHits = level.Strikes.Sum(strike => strike.Hits);
-        bool Holds(SkillEffectWhen when) => when == SkillEffectWhen.AnyStrikeHit ? landed > 0 : thrown == allHits && landed == allHits;
+        bool Holds(SkillEffectWhen when) => when == SkillEffectWhen.AnyStrikeHit ? landed > 0 : landed == allHits;
 
         List<SkillEffect> waiting = [.. level.Effects.Where(effect => effect.When is { } when && Holds(when))];
         return waiting.Count == 0
