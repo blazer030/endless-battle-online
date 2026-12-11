@@ -77,6 +77,29 @@ public sealed record SkillStrikeRecord
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AttackKind? JudgedAs { get; init; }
+
+    // 對這一筆每一下的調整；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<StrikeModifierRecord>? Modifiers { get; init; }
+
+    // 這一筆第一次打中時生效的效果；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SkillEffectRecord>? OnHit { get; init; }
+}
+
+// percent 或 amount 依種類，是否合規由 SkillPartRules 檢查
+public sealed record StrikeModifierRecord
+{
+    public required StrikeModifierKind Kind { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Percent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Amount { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Chance { get; init; }
 }
 
 // 每個部分以 kind 區分種類，內容檔與 API 都一樣；屬性的宣告順序就是內容檔的欄位順序
@@ -159,7 +182,13 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(ReduceSkillPointsEffectRecord), "ReduceSkillPoints")]
 [JsonDerivedType(typeof(AttackElementEffectRecord), "AttackElement")]
 [JsonDerivedType(typeof(DefenseElementEffectRecord), "DefenseElement")]
-public abstract record SkillEffectRecord;
+public abstract record SkillEffectRecord
+{
+    // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(1)]
+    public SkillEffectWhen? When { get; init; }
+}
 
 // percent、amount、scaling 三擇一
 public sealed record StatChangeEffectRecord : SkillEffectRecord

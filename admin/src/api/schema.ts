@@ -1847,6 +1847,7 @@ export interface components {
             element: components["schemas"]["ContentElement"];
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordBonusDamageEffectRecord: {
             /** @enum {string} */
@@ -1857,6 +1858,7 @@ export interface components {
             chance?: null | number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordDamageOverTimeEffectRecord: {
             /** @enum {string} */
@@ -1864,6 +1866,7 @@ export interface components {
             scaling: components["schemas"]["SkillScalingRecord"][];
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordDamageReductionEffectRecord: {
             /** @enum {string} */
@@ -1873,6 +1876,7 @@ export interface components {
             percent: number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordDefenseElementEffectRecord: {
             /** @enum {string} */
@@ -1880,6 +1884,7 @@ export interface components {
             element: components["schemas"]["ContentElement"];
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordElementAdvantageEffectRecord: {
             /** @enum {string} */
@@ -1888,6 +1893,7 @@ export interface components {
             percent: number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordMultiHitEffectRecord: {
             /** @enum {string} */
@@ -1897,6 +1903,7 @@ export interface components {
             hits: number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordPercentDamageEffectRecord: {
             /** @enum {string} */
@@ -1905,6 +1912,7 @@ export interface components {
             percent: number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordReduceSkillPointsEffectRecord: {
             /** @enum {string} */
@@ -1915,6 +1923,7 @@ export interface components {
             percentOfMaximum?: null | number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordRestoreEffectRecord: {
             /** @enum {string} */
@@ -1927,6 +1936,7 @@ export interface components {
             percentOfMaximum?: null | number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordSilenceEffectRecord: {
             /** @enum {string} */
@@ -1935,6 +1945,7 @@ export interface components {
             chance: number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordStatChangeEffectRecord: {
             /** @enum {string} */
@@ -1950,6 +1961,7 @@ export interface components {
             chance?: null | number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
         SkillEffectRecordStunEffectRecord: {
             /** @enum {string} */
@@ -1958,7 +1970,10 @@ export interface components {
             chance: number;
             /** Format: int32 */
             rounds: number;
+            when?: null | components["schemas"]["SkillEffectWhen"];
         };
+        /** @enum {unknown} */
+        SkillEffectWhen: "AnyStrikeHit" | "AllStrikesHit" | null;
         SkillLevelRecord: {
             /** Format: int32 */
             level: number;
@@ -2010,6 +2025,8 @@ export interface components {
             hits?: null | number;
             damageType: components["schemas"]["DamageType"];
             judgedAs?: null | components["schemas"]["AttackKind"];
+            modifiers?: null | components["schemas"]["StrikeModifierRecord"][];
+            onHit?: null | components["schemas"]["SkillEffectRecord"][];
         };
         /** @enum {unknown} */
         SkillTarget: "Caster" | "Opponent";
@@ -2040,6 +2057,17 @@ export interface components {
             /** Format: int32 */
             value: number;
             floored: boolean;
+        };
+        /** @enum {unknown} */
+        StrikeModifierKind: "DamageMultiplier" | "HitRate" | "CriticalChance" | "AlwaysHit" | "AlwaysCritical" | "IgnoreArmor";
+        StrikeModifierRecord: {
+            kind: components["schemas"]["StrikeModifierKind"];
+            /** Format: double */
+            percent?: null | number;
+            /** Format: double */
+            amount?: null | number;
+            /** Format: int32 */
+            chance?: null | number;
         };
         /** @enum {unknown} */
         StrikeSource: "PhysicalDamage" | "MagicDamage" | "Strength" | "Intelligence" | "Agility" | "Spirit";

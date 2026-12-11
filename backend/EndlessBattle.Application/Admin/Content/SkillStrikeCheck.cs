@@ -8,7 +8,8 @@ public sealed class SkillStrikeCheck : IContentRecordCheck<SkillRecord>
     public Task<ContentFieldError?> FindErrorAsync(SkillRecord record, CancellationToken cancellationToken)
     {
         var levels = record.Levels
-            .Select(level => (level.Level, Strikes: ToStrikes(level.Strikes), HasMultiHit: level.Effects.Any(effect => effect is MultiHitEffectRecord), HasWaitingEffect: false))
+            .Select(level => (level.Level, Strikes: ToStrikes(level.Strikes), HasMultiHit: level.Effects.Any(effect => effect is MultiHitEffectRecord),
+                HasWaitingEffect: level.Effects.Any(effect => effect.When is not null)))
             .ToList();
         if (SkillPartRules.FindStrikeProblem(record.Role ?? SkillRole.Support, levels) is not { } problem)
         {
@@ -20,7 +21,6 @@ public sealed class SkillStrikeCheck : IContentRecordCheck<SkillRecord>
         return Task.FromResult<ContentFieldError?>(new ContentFieldError(field, $"技能 {record.Id} {problem.Message}"));
     }
 
-    // 沒寫 hits 是 1
     private static IReadOnlyList<SkillStrike>? ToStrikes(IReadOnlyList<SkillStrikeRecord>? strikes) =>
-        strikes?.Select(strike => new SkillStrike(strike.Source, strike.Percent, strike.Hits ?? 1, strike.DamageType, strike.JudgedAs)).ToList();
+        strikes?.Select(SkillEffectRecordConversion.ToStrike).ToList();
 }

@@ -24,7 +24,7 @@
 
 ## 5. 後台
 
-- [ ] 5.1 [after: 1.4] 技能紀錄帶新欄位、存檔檢查與載入相同（規格 `content-draft`「Skill records carry adjustments, effects on hit and effect timing」）。先紅後綠，寫在 `AdminSkillTests`：`Skill_with_modifiers_on_hit_and_when_round_trips`（草稿逐字不變）、`Skill_without_the_new_fields_writes_no_keys`、`Refused_strike_adjustment_records`（5 列，400、草稿不變）。檢查呼叫 Domain 同一套規則。同一個 commit 重新產生 `backend/openapi/EndlessBattle.Api_admin.json` 與 `admin/src/api/schema.ts`。
+- [x] 5.1 [after: 1.4] 技能紀錄帶新欄位、存檔檢查與載入相同（規格 `content-draft`「Skill records carry adjustments, effects on hit and effect timing」）。先紅後綠，寫在 `AdminSkillTests`：`Skill_with_modifiers_on_hit_and_when_round_trips`（草稿逐字不變）、`Skill_without_the_new_fields_writes_no_keys`、`Refused_strike_adjustment_records`（5 列，400、草稿不變）。檢查呼叫 Domain 同一套規則。同一個 commit 重新產生 `backend/openapi/EndlessBattle.Api_admin.json` 與 `admin/src/api/schema.ts`。
 - [ ] 5.2 [after: 5.1] 後台表單編輯每一筆的「調整」（規格 `admin-console`「The skill form edits adjustments, effects on hit and effect timing」的「Adding an adjustment」「An adjustment with a chance」「Kinds that do not fit are not offered」「Empty lists are not written」）。先寫失敗的 Vitest，再改 `SkillStrikeFields` 與轉換。驗證：`cd admin && pnpm check`。
 - [ ] 5.3 [after: 5.2] 後台表單編輯每一筆的「命中後的效果」（規格「An effect on hit」）：沿用效果欄位的元件，種類沒有連擊、沒有生效時機。先寫失敗的 Vitest。
 - [ ] 5.4 [after: 5.3] 後台表單的效果多「生效時機」（規格「Effect timing」「Timing goes away with the strikes」）：只有這一級有出手時顯示；出手全部移除時存檔不寫 `when`。先寫失敗的 Vitest。

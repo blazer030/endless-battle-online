@@ -3310,6 +3310,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3345,6 +3355,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3369,6 +3389,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3395,6 +3425,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3416,6 +3456,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3438,6 +3488,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3464,6 +3524,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3486,6 +3556,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3517,6 +3597,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3561,6 +3651,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3583,6 +3683,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3638,6 +3748,16 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
       },
@@ -3660,8 +3780,25 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
           }
         }
+      },
+      "SkillEffectWhen": {
+        "enum": [
+          "AnyStrikeHit",
+          "AllStrikesHit",
+          null
+        ]
       },
       "SkillLevelRecord": {
         "required": [
@@ -3897,6 +4034,24 @@
                 "$ref": "#/components/schemas/AttackKind"
               }
             ]
+          },
+          "modifiers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StrikeModifierRecord"
+            }
+          },
+          "onHit": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SkillEffectRecord"
+            }
           }
         }
       },
@@ -4008,6 +4163,48 @@
           },
           "floored": {
             "type": "boolean"
+          }
+        }
+      },
+      "StrikeModifierKind": {
+        "enum": [
+          "DamageMultiplier",
+          "HitRate",
+          "CriticalChance",
+          "AlwaysHit",
+          "AlwaysCritical",
+          "IgnoreArmor"
+        ]
+      },
+      "StrikeModifierRecord": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/StrikeModifierKind"
+          },
+          "percent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "chance": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

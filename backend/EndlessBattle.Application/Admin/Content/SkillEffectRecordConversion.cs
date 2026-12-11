@@ -1,0 +1,40 @@
+using EndlessBattle.Domain.Skills;
+
+namespace EndlessBattle.Application.Admin.Content;
+
+// 技能紀錄的效果與出手轉成 Domain 型別，給 SkillPartRules 檢查；欄位合不合規不在這裡判斷
+public static class SkillEffectRecordConversion
+{
+    // 沒寫 hits 是 1
+    public static SkillStrike ToStrike(SkillStrikeRecord strike) =>
+        new(strike.Source, strike.Percent, strike.Hits ?? 1, strike.DamageType, strike.JudgedAs)
+        {
+            Modifiers = [.. (strike.Modifiers ?? []).Select(modifier => new StrikeModifier(modifier.Kind, modifier.Percent, modifier.Amount, modifier.Chance))],
+            OnHit = [.. (strike.OnHit ?? []).Select(ToEffect)],
+        };
+
+    public static SkillEffect ToEffect(SkillEffectRecord effect)
+    {
+        SkillEffect converted = effect switch
+        {
+            StatChangeEffectRecord change => new StatChangeEffect(change.Target, change.Stat, change.Percent, change.Amount, ToScaling(change.Scaling), change.Rounds) { Chance = change.Chance },
+            BonusDamageEffectRecord bonus => new BonusDamageEffect(bonus.AttackKind, ToScaling(bonus.Scaling)!, bonus.Rounds) { Chance = bonus.Chance },
+            MultiHitEffectRecord multiHit => new MultiHitEffect(multiHit.AttackKind, multiHit.Hits, multiHit.Rounds),
+            DamageReductionEffectRecord reduction => new DamageReductionEffect(reduction.AttackKind, reduction.Percent, reduction.Rounds),
+            RestoreEffectRecord restore => new RestoreEffect(restore.Resource, ToScaling(restore.Scaling), restore.PercentOfDamage, restore.Rounds) { PercentOfMaximum = restore.PercentOfMaximum },
+            StunEffectRecord stun => new StunEffect(stun.Chance, stun.Rounds),
+            SilenceEffectRecord silence => new SilenceEffect(silence.Chance, silence.Rounds),
+            PercentDamageEffectRecord damage => new PercentDamageEffect(damage.Percent, damage.Rounds),
+            ElementAdvantageEffectRecord advantage => new ElementAdvantageEffect(advantage.Percent, advantage.Rounds),
+            DamageOverTimeEffectRecord overTime => new DamageOverTimeEffect(ToScaling(overTime.Scaling)!, overTime.Rounds),
+            ReduceSkillPointsEffectRecord loss => new ReduceSkillPointsEffect(loss.Amount, loss.PercentOfMaximum, loss.Rounds),
+            AttackElementEffectRecord element => new AttackElementEffect((int)element.Element, element.Rounds),
+            DefenseElementEffectRecord element => new DefenseElementEffect((int)element.Element, element.Rounds),
+            _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
+        };
+        return converted with { When = effect.When };
+    }
+
+    private static IReadOnlyList<SkillScaling>? ToScaling(IReadOnlyList<SkillScalingRecord>? scaling) =>
+        scaling?.Select(term => new SkillScaling(term.Basis, term.Ratio)).ToList();
+}

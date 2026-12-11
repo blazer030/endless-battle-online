@@ -326,6 +326,121 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 每一級：一筆出手（物理傷害 150%）帶 modifiers 與 onHit，效果帶 when
+    private static void AddStrikeAdjustments(JsonObject skill)
+    {
+        foreach (var level in skill["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(new JsonObject
+            {
+                ["kind"] = "StatChange", ["target"] = "Caster", ["stat"] = "PhysicalDamage", ["percent"] = 50, ["rounds"] = 3, ["when"] = "AllStrikesHit",
+            });
+            level["strikes"] = Strikes(new JsonObject
+            {
+                ["source"] = "PhysicalDamage", ["percent"] = 150, ["damageType"] = "Physical",
+                ["modifiers"] = new JsonArray(new JsonObject { ["kind"] = "HitRate", ["amount"] = -10 }),
+                ["onHit"] = new JsonArray(new JsonObject { ["kind"] = "StatChange", ["target"] = "Opponent", ["stat"] = "PhysicalArmor", ["percent"] = -20, ["rounds"] = 3 }),
+            });
+        }
+    }
+
+    // 規格 content-draft「A skill with the new fields round-trips」：存進草稿後讀回、不改再存，草稿不變
+    [Fact]
+    public async Task Skill_with_modifiers_on_hit_and_when_round_trips()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        AddStrikeAdjustments(skill!);
+        var first = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/skill-147", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.True(JsonNode.DeepEquals(skill!["levels"]![0]!["strikes"], saved!["levels"]![0]!["strikes"]), saved["levels"]![0]!.ToJsonString());
+        Assert.Contains("\"when\": \"AllStrikesHit\"", draft);
+        Assert.Contains("\"modifiers\": [{\"kind\": \"HitRate\", \"amount\": -10}]", draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「A skill without the new fields round-trips」：沒有調整、命中後效果與時機的技能，草稿不寫這三個鍵
+    [Fact]
+    public async Task Skill_without_the_new_fields_writes_no_keys()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["strikes"] = Strikes(StrikeNode(1));
+        }
+
+        await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", saved, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+        Assert.DoesNotContain("\"modifiers\"", draft);
+        Assert.DoesNotContain("\"onHit\"", draft);
+        Assert.DoesNotContain("\"when\"", draft);
+    }
+
+    // 規格 content-draft「Saving applies the load checks」的例子表：拒絕、不寫草稿
+    [Theory]
+    [InlineData("magic-judged HitRate")]
+    [InlineData("AlwaysCritical twice")]
+    [InlineData("MultiHit on hit")]
+    [InlineData("when without strikes")]
+    [InlineData("unknown modifier kind")]
+    public async Task Refused_strike_adjustment_records(string record)
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            var strike = record == "magic-judged HitRate" ? StrikeNode(1, "Magic") : StrikeNode(1);
+            switch (record)
+            {
+                case "magic-judged HitRate":
+                    strike["modifiers"] = new JsonArray(new JsonObject { ["kind"] = "HitRate", ["amount"] = -10 });
+                    break;
+                case "AlwaysCritical twice":
+                    strike["modifiers"] = new JsonArray(new JsonObject { ["kind"] = "AlwaysCritical" }, new JsonObject { ["kind"] = "AlwaysCritical" });
+                    break;
+                case "MultiHit on hit":
+                    strike["onHit"] = new JsonArray(new JsonObject { ["kind"] = "MultiHit", ["attackKind"] = "Physical", ["hits"] = 2, ["rounds"] = 1 });
+                    break;
+                case "unknown modifier kind":
+                    strike["modifiers"] = new JsonArray(new JsonObject { ["kind"] = "Pierce" });
+                    break;
+            }
+
+            if (record == "when without strikes")
+            {
+                level!["effects"]![0]!["when"] = "AnyStrikeHit";
+            }
+            else
+            {
+                level!["strikes"] = Strikes(strike);
+            }
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 沒寫 hits 等於 1：19 下旁邊一筆沒寫 hits，共 20 下可以存；省略若當成 2 就會超過 20
     [Fact]
     public async Task Omitted_hits_count_as_one_toward_the_total()
