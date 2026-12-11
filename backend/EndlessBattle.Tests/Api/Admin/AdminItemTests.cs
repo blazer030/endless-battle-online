@@ -62,6 +62,42 @@ public class AdminItemTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 規格 admin-console「Items have no element field」：道具紀錄沒有 element，送了照未知欄位回 400、指出欄位、不寫草稿
+    [Fact]
+    public async Task Item_record_with_an_element_is_refused()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/test-sword", CancellationToken);
+        item!["element"] = "Fire";
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/test-sword", item, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("element", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 規格 admin-console「A saved weapon has no element」：存一把武器後，草稿裡那件道具沒有 element 鍵
+    [Fact]
+    public async Task Saved_weapon_has_no_element()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var item = await client.GetFromJsonAsync<JsonObject>("/admin/content/items/item-1823", CancellationToken);
+        Assert.False(item!.ContainsKey("element"));
+        item["bonus"]!["physicalAttack"] = 700;
+
+        var response = await client.PutAsJsonAsync("/admin/content/items/item-1823", item, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var draft = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "items.json"), CancellationToken);
+        Assert.DoesNotContain("\"element\"", Assert.Single(draft, line => line.Contains("\"id\": \"item-1823\"")));
+    }
+
     [Fact]
     public async Task Items_SaveWritesOnlyThatItem()
     {
