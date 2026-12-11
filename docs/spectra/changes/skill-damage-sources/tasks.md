@@ -1,0 +1,39 @@
+## 1. 職業的普通攻擊設定
+
+- [ ] 1.1 職業的 `damage.normalAttack` 可以載入並被檢查（規格 `combat-formulas`「Jobs define how damage is built」的載入檢查部分；設計「普通攻擊打哪一面由職業的 normalAttack 決定」）。先寫失敗測試 `JsonGameContentTests.Job_with_an_invalid_normal_attack_is_rejected`（缺少、`Ranged`、魔法加乘 0 卻填 `Both` 三種都丟指名職業的 `GameContentException`），再讓 `JobDamage` 帶 `NormalAttack`、`JobDamage.FindProblem` 檢查、`JsonGameContent` 讀取；同一步在 `backend/content/jobs.json` 與 `EndlessBattle.Tests/TestContent/jobs.json` 每個職業補上與現況相同的值（戰士、盜賊、狂戰士、騎士、刺客 `Physical`；術士、樂手、魔導師、風水師 `Magic`；武術家、舞者、獸師 `Both`），倍率先不動。驗證：新測試與 `dotnet test` 全綠。
+- [ ] 1.2 [after: 1.1] 普通攻擊改看職業的設定（規格「A normal attack strikes with the sides the job names」）。先寫失敗測試 `RoundResolverTests.Normal_attack_of_a_physical_job_with_magic_damage_has_one_part`（戰士物理 158～210、魔法 53～70，普通攻擊只有一份物理）與 `Normal_attack_of_Both_has_two_parts`；再讓 `CombatantState` 帶普通攻擊的面、`RoundResolver.PlayerKinds` 改用它而不是看哪一面是 null。怪物的 `RoundResolver.MonsterKind` 不改。驗證：新測試綠；既有 `WogBattleTests`、`RoundResolverTests` 不改斷言也全綠（官方職業的面與之前相同）。
+- [ ] 1.3 [after: 1.2] 九個職業的弱面倍率改成 0.5（設計「弱的那一面的倍率暫定 0.5」；規格「Jobs define how damage is built」的數值表與「A character's damage comes from its job, stats and equipment」）。先把 `JsonGameContentTests` 裡核對官方職業數值的測試改成新表（失敗），並在 `CombatFormulasTests` 加 `Warrior_has_magic_damage_from_the_half_multiplier`（基礎 140 → 魔法 53～70）與 `Knight_has_magic_damage_from_the_half_multiplier`（基礎 135 → 58～68）、`Multiplier_of_zero_gives_no_damage_of_that_kind`；再改 `backend/content/jobs.json`。規格情境「The weaker side still feeds skills」用 `SkillEffectTests.Bonus_damage_scaled_by_the_weaker_side_adds_to_the_normal_attack` 蓋住。驗證：`dotnet test` 全綠；`git diff --stat backend/content` 只有 `jobs.json`。
+
+## 2. 技能的出手設定：內容與檢查
+
+- [ ] 2.1 技能每一級可以帶 `strike`（規格 `skill-strikes`「Attack skill levels can define a strike」；設計「出手設定放在技能每一級的 strike 欄位」）。先寫失敗測試 `JsonGameContentTests.Strike_is_loaded_with_its_values`（物理傷害 150%、1 下、真實、判定面物理）、`Strike_with_a_stat_source_names_its_judged_side`、`Official_skills_have_no_strike`；再在 `SkillLevel` 加可為 null 的出手設定型別（來源、倍率、下數、傷害類型、判定面）並讓內容讀取支援。驗證：三條測試綠。
+- [ ] 2.2 [after: 2.1] 不合法的出手設定在載入時被擋（規格「Strike settings are checked at load」）。先寫失敗測試 `JsonGameContentTests.Rejected_strikes`（規格例子表的八列各一筆，訊息含技能編號，等級有問題時含等級），再把檢查寫在 Domain 的共用規則（與 `SkillPartRules.RoleProblem` 同一處，讓後台存檔共用）。驗證：測試綠；官方內容仍能載入。
+
+## 3. 戰鬥：技能的一擊
+
+- [ ] 3.1 [after: 2.1, 1.2] 結構性變更，單獨 commit：把 `RoundResolver.Part` 裡「判定面」與「防禦種類」分成兩個參數（普通攻擊兩者相同），並讓呼叫端可以傳入這一份的傷害上下限；行為不變。驗證：改動前後 `dotnet test` 全綠、不改任何斷言。
+- [ ] 3.2 [after: 3.1] 一擊的傷害照來源算（規格「A strike's damage is computed from its source」；設計「傷害照來源算，輔助增益只加在自己那一面」）。一次一條、先紅後綠，寫在 `RoundResolverTests`：`Strike_of_physical_damage_at_150_percent_rolls_237_to_315`（暴擊 473）、`Support_buff_applies_to_its_own_side_only`、`Strike_of_spirit_at_200_percent_rolls_112_to_160`、`Strike_from_a_side_without_damage_deals_1`，以及 `Bonus_damage_of_the_judged_side_or_Any_is_added_whole`。驗證：五條測試綠。
+- [ ] 3.3 [after: 3.2] 命中與暴擊照判定面（規格「Hit and critical follow the judged side」；設計「命中與暴擊照判定面，防禦照造成的類型」的前半）。先紅後綠：`Physical_judged_true_strike_can_miss`、`Magic_judged_physical_strike_always_hits_and_uses_magic_critical`、`Stat_source_follows_judgedAs`。驗證：三條測試綠，且用固定亂數確認判定面是魔法時沒有擲命中。
+- [ ] 3.4 [after: 3.3] 防禦照造成的類型（規格「Defense follows the damage type」）。先紅後綠：`True_strike_ignores_armor_resistance_and_reduction`（擲 300、物理護甲 100000、物理減傷 50% → 300）、`Physical_damage_dealt_as_magic_uses_magic_armor_and_resistance`、`Magic_damage_dealt_as_physical_skips_magic_resistance`、`Element_multiplier_applies_to_a_true_strike`。驗證：四條測試綠。
+- [ ] 3.5 [after: 3.4] 有出手設定的攻擊技能取代那一次的普通攻擊（規格「A strike replaces the normal attack of that action」；設計「有出手設定的技能取代那一次的普通攻擊」）。先紅後綠，寫在 `WogBattleSkillTests` 與 `WogBattleMonsterSkillTests`：`Strike_of_three_hits_makes_three_events_and_no_normal_attack`、`Strike_stops_when_the_defender_falls`、`Attack_skill_without_a_strike_keeps_the_normal_attack`、`Monster_strike_replaces_its_normal_attack`、`Pet_guard_takes_a_hit_of_a_monster_strike`、`After_hit_skill_triggers_on_a_physical_judged_strike_only`。玩家、怪物、武器附帶的技能走同一段程式。驗證：六條測試綠；既有戰鬥測試不改斷言全綠（沒有出手設定時擲骰順序不變）。
+- [ ] 3.6 [after: 3.5] 攻擊事件每一份帶造成的類型（規格「Attack events carry one entry per part」；設計「攻擊事件每一份帶造成的類型」）。先寫失敗的 API 測試（Testcontainers，`EndlessBattle.Tests` 裡現有檢查冒險事件形狀的測試類別）`Attack_event_parts_carry_the_damage_type`，再讓 `StrikePart` 與 API 的回應型別帶 `damageType`；`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api.json`。驗證：測試綠；普通攻擊每一份的 `damageType` 等於 `kind`。
+
+## 4. 效果文字
+
+- [ ] 4.1 [after: 2.1] 效果摘要多出手列（規格「Effect text describes the strike」；設計「效果文字的出手列」）。先寫失敗測試 `SkillSummaryTests.Strike_lines`（規格例子表五列），再改 `SkillSummary`，出手列排在其他效果之前。驗證：測試綠。
+
+## 5. 後台
+
+- [ ] 5.1 [after: 1.1, 2.2] 職業與技能紀錄帶新欄位並套用相同檢查（規格 `content-draft`「Records carry the normal attack and the strike」）。先寫失敗的 API 測試（Testcontainers）：`AdminJobTests.Normal_attack_round_trips`、`AdminSkillTests.Skill_without_a_strike_round_trips`（草稿該筆不變、沒有 `strike` 鍵）、`AdminSkillTests.Invalid_strike_is_refused`、`AdminJobTests.Normal_attack_on_a_side_without_damage_is_refused`；再改 `JobRecord`、`SkillRecord`、`JobDamageCheck` 與技能的存檔檢查。`dotnet build` 重新產生 `backend/openapi/EndlessBattle.Api_admin.json`。驗證：四條測試綠。
+- [ ] 5.2 [after: 5.1] 職業表單可以選普通攻擊（規格 `admin-console`「The job form edits the normal attack」；設計「後台與試算表跟著新欄位」）。`cd admin && pnpm generate:api` 後，先寫失敗的 Vitest：職業表單把武術家從兩面改成物理後送出的紀錄 `damage.normalAttack` 是 `Physical`；存檔被拒時表單顯示檢查失敗。再改 `admin/src/content/jobs` 的 Vo、Converter 與表單。驗證：`cd admin && pnpm check`。
+- [ ] 5.3 [after: 5.1] 技能表單可以編輯出手（規格 `admin-console`「The skill form edits the strike」）。先寫失敗的 Vitest：攻擊技能每一級有「出手」區，開啟並填物理傷害、150、1、真實後送出的該級有對應的 `strike`；來源選精神時出現「判定」且送出帶 `judgedAs`；輔助技能沒有這一區；關閉時送出的該級沒有 `strike`。再改 `admin/src/content/skills`。驗證：`cd admin && pnpm check`。
+- [ ] 5.4 [after: 2.1] 試算表往返保留出手設定（設計「後台與試算表跟著新欄位」）。在 `tools/content-sheet` 加一條測試：含 `strike`（一筆帶 `judgedAs`、一筆不帶）與不含 `strike` 的技能匯出再匯入，JSON 逐字相同。這條測試如果一開始就綠，代表現有的巢狀物件機制已經支援，不需要改程式，照實回報。驗證：`cd tools/content-sheet && pnpm check`。
+
+## 6. 遊戲前端
+
+- [ ] 6.1 [after: 3.6] 跳字照造成的類型上色（規格 `adventure-screen`「Damage numbers are coloured by damage type」）。`cd frontend && pnpm generate:api` 後，先寫失敗的 Vitest：攻擊事件的一份 `kind` 是 `Physical`、`damageType` 是 `True` 時，播放模型給跳字的種類是真實；普通攻擊兩份的種類不變。再改 `frontend/src/game` 的事件轉換與播放模型（樣式不寫測試）。驗證：`cd frontend && pnpm check`。
+
+## 7. 收尾
+
+- [ ] 7.1 [after: 3.5, 1.3] 平衡報告基準不變：用現有的重算流程比對基準，預期每個數字相同（現有內容沒有 `strike`，參考角色用的是自己職業的強面）。有任何差異就停下回報差在哪個職業與哪個數字，不要重存基準。驗證：把比對結果（相同或差異清單）寫進回報。
+- [ ] 7.2 [after: 6.1, 5.3, 5.2, 5.4, 4.1, 7.1] 全部檢查通過：`./scripts/check.sh` exit code 0（背景執行時不要接 `; echo`）。
