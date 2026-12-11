@@ -47,8 +47,14 @@ internal sealed class SkillPartsReader(string skillId, int level)
     public SkillEffect Effect(JsonElement element)
     {
         var effect = EffectOfKind(element);
-        return element.TryGetProperty("when", out _) ? effect with { When = Enum<SkillEffectWhen>(element, "when", "生效時機") } : effect;
+        return element.TryGetProperty("when", out var when) ? effect with { When = When(when) } : effect;
     }
+
+    // when 有寫就必須是認得的名稱；null、數字等也算值不對，不說缺少
+    private SkillEffectWhen When(JsonElement value) =>
+        value.ValueKind == JsonValueKind.String && System.Enum.TryParse<SkillEffectWhen>(value.GetString(), ignoreCase: false, out var parsed) && System.Enum.IsDefined(parsed)
+            ? parsed
+            : throw Rejected($"的效果 when 只能是 {string.Join("、", System.Enum.GetNames<SkillEffectWhen>())}：{value.GetRawText()}");
 
     private SkillEffect EffectOfKind(JsonElement element)
     {

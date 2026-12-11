@@ -1167,11 +1167,9 @@ public class JsonGameContentTests
     private static string WeakenOpponentWhen(string when) =>
         $$"""[{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3, "when": "{{when}}" }]""";
 
-    // 規格 skill-strikes「Rejected timings」的例子表：訊息指名技能與第 2 級
+    // 規格 skill-strikes「Rejected timings」的例子表：訊息指名技能與第 2 級。不認得的 when 見 Rejected_effect_timing_values
     public static TheoryData<string> RejectedEffectTimings => new()
     {
-        SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike)), StrikeLevel(2, One(PierceStrike), WeakenOpponentWhen("OnCast"))),
-        SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, One(PierceStrike)), StrikeLevel(2, One(PierceStrike), WeakenOpponentWhen("AfterStrikes"))),
         SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, strikes: null, WeakenOpponent), StrikeLevel(2, strikes: null, WeakenOpponentWhen("AllStrikesHit"))),
         SkillJson("pierce", "Active", "BeforeAttack", "Support", 2, AttackLevel(1, WeakenOpponent), AttackLevel(2, WeakenOpponentWhen("AnyStrikeHit"))),
     };
@@ -1179,6 +1177,25 @@ public class JsonGameContentTests
     [Theory]
     [MemberData(nameof(RejectedEffectTimings))]
     public void Rejected_effect_timings(string skill) => AssertSkillsRejected(skill, "pierce 第 2 級");
+
+    // 規格 skill-strikes「Rejected timings」的前兩列與不是字串的 when：第 1 級放同一種效果（不帶 when），只剩 when 這一個拒絕原因；
+    // 訊息說 when 的值不對，不說缺少
+    [Theory]
+    [InlineData("\"OnCast\"")]
+    [InlineData("\"AfterStrikes\"")]
+    [InlineData("null")]
+    [InlineData("1")]
+    public void Rejected_effect_timing_values(string when)
+    {
+        var waiting = $$"""[{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalArmor", "percent": -10, "rounds": 3, "when": {{when}} }]""";
+
+        var message = Assert.Throws<GameContentException>(() => LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2,
+            StrikeLevel(1, One(PierceStrike), WeakenOpponent), StrikeLevel(2, One(PierceStrike), waiting)))).Message;
+
+        Assert.Contains("pierce 第 2 級", message);
+        Assert.Contains("when", message);
+        Assert.DoesNotContain("缺少", message);
+    }
 
     // 規格 skill-strikes「A level with only strikes loads and strikes」：有出手的一級可以沒有其他效果
     [Fact]
