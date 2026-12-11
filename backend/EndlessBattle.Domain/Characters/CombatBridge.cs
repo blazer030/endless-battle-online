@@ -9,7 +9,7 @@ public static class CombatBridge
     public static CombatantState ToCombatant(Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses) =>
         ToCombatant(character, job, levelBonuses, EquipmentBonus.Zero);
 
-    // 能力一律用補正後的值（裸點＋裝備，再套職業補正）；攻擊屬性就是角色屬性。
+    // 能力一律用補正後的值（裸點＋裝備，再套職業補正）；玩家沒有屬性，只有技能效果能暫時給。
     // 卸下加 HP 上限的裝備後存檔的 HealthPoints 可能超過新上限，這裡夾回，戰鬥與顯示都從這裡取
     public static CombatantState ToCombatant(Character character, JobDefinition job, IReadOnlyList<JobBonus> levelBonuses, EquipmentBonus equipment)
     {
@@ -26,7 +26,7 @@ public static class CombatBridge
             MagicArmor: derived.MagicArmor,
             Agility: total.Agility,
             Spirit: total.Spirit,
-            Element: character.Element,
+            Element: 0,
             Strength: total.Strength,
             Intelligence: total.Intelligence,
             Level: character.Level)

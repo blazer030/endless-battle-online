@@ -20,8 +20,8 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Application;
 
 // 擲骰一律 0.0：遇敵擲骰 0 → 只有 Meet 0 的測試雪精（Lv3、30 血、at 14、mat 8、df 6、agi 9、水、經驗 14、jobExp 12）。
-// 預設角色力量 12、敏捷 12、地屬性 → 物理 14～19：擲 0 先攻、命中、暴擊 → 19×1.5 = 28.5 → 29；地剋水 ×1.2 = 34.8 → 35；
-// 物理護甲 6 減傷 6/41 → 30 ≥ 30，第 1 回合擊倒，雪精不出手。
+// 這裡的預設角色力量 16、敏捷 12（無屬性）→ 物理 18～24：擲 0 先攻、命中、暴擊 → 24×1.5 = 36；
+// 物理護甲 6 減傷 6/41 → 31 ≥ 30，第 1 回合擊倒，雪精不出手。
 // 第 1 回合 1 秒出手擊倒、1.5 秒打完，再隔 5 秒 → 每場 6.5 秒。獎勵：經驗是雪精的 14（不看角色等級）。金錢擲 0 → 0。熟練度 12
 public class AdventureServiceTests
 {
@@ -101,7 +101,7 @@ public class AdventureServiceTests
 
     private Task<Character> AddCharacterAsync(Func<Character, Character>? customize = null)
     {
-        var character = TestCharacters.Default(AccountId, "測試者", 1, 1, Start);
+        var character = TestCharacters.Default(AccountId, "測試者", 1, 1, Start) with { Base = new BaseStats(Strength: 16, Intelligence: 12, Agility: 12, Spirit: 10) };
         return repository.AddAsync(customize is null ? character : customize(character), CancellationToken);
     }
 
@@ -560,7 +560,7 @@ public class AdventureServiceTests
         Assert.Equal(2, stored.Level);
         Assert.Equal(13, stored.Experience);
         Assert.Equal(2184, stored.NextLevelExperience);
-        Assert.Equal(new BaseStats(14, 12, 13, 10), stored.Base);
+        Assert.Equal(new BaseStats(18, 12, 13, 10), stored.Base);
         Assert.Equal(2, stored.Version);
     }
 
@@ -752,11 +752,12 @@ public class AdventureServiceTests
         Assert.Equal(75, result.Last.Character.ManaPoints);
     }
 
-    // 欄位不限職業：thief 的欄 4 留著戰士的被動（常駐、沒有施放事件）、欄 1 仍可施放 burst（15 秒開 3 場，0、7、14 秒：25 → 20 → 15 → 10）
+    // 欄位不限職業：thief 的欄 4 留著戰士的被動（常駐、沒有施放事件）、欄 1 仍可施放 burst（15 秒開 3 場，0、7、14 秒：25 → 20 → 15 → 10）。
+    // 盜賊物理是敏捷×1.0＋力量×0.6：力量 20 → 上限 24，暴擊 36 一擊倒雪精
     [Fact]
     public async Task Advance_KeepsSkillsOfOtherJobs()
     {
-        var character = await AddCharacterAsync(character => character with { JobId = "thief" });
+        var character = await AddCharacterAsync(character => character with { JobId = "thief", Base = character.Base with { Strength = 20 } });
         await EquipAsync(
             character,
             [new LearnedSkill("burst", 1), new LearnedSkill("iron-skin", 1)],
@@ -786,10 +787,10 @@ public class AdventureServiceTests
             result.Events.OfType<SkillEvent>().Select(skill => (skill.SkillId, skill.Level, skill.ManaPointsAfter)));
     }
 
-    // 被動奧義 warrior-mastery（物理傷害 +50%、常駐）：戰士練滿（等級獎勵力量 +50）後第一擊 137，裝在欄 4 變 209；不施放、沒有技能事件
+    // 被動奧義 warrior-mastery（物理傷害 +50%、常駐）：戰士練滿（等級獎勵力量 +50）後第一擊 120，裝在欄 4 變 183；不施放、沒有技能事件
     [Theory]
-    [InlineData(false, 137)]
-    [InlineData(true, 209)]
+    [InlineData(false, 120)]
+    [InlineData(true, 183)]
     public async Task Advance_AnEquippedPassiveMasterySkillRaisesDamage(bool slotted, int firstHit)
     {
         var character = await AddCharacterAsync();
@@ -802,7 +803,7 @@ public class AdventureServiceTests
         Assert.Empty(result.Events.OfType<SkillEvent>());
     }
 
-    // 裝上測試鐵劍（物理攻擊 8）→ 物理上限 19.2×1.08 = 20.736 → 21：暴擊 21×1.5 = 31.5 → 32；地剋水 ×1.2 = 38.4 → 38；雪精物理護甲 6 減傷 6/44 → 33
+    // 裝上測試鐵劍（物理攻擊 8）→ 物理上限 24×1.08 = 25.92 → 26：暴擊 26×1.5 = 39；雪精物理護甲 6 減傷 6/44 → 34
     [Fact]
     public async Task Advance_UsesEquipmentStats()
     {
@@ -814,7 +815,7 @@ public class AdventureServiceTests
 
         var first = result.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
         Assert.True(first.Critical);
-        Assert.Equal(33, first.Damage);
+        Assert.Equal(34, first.Damage);
         Assert.Equal(8, result.Equipment.Total.Attack);
     }
 

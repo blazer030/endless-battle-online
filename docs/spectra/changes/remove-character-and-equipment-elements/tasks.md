@@ -4,7 +4,7 @@
 
 ## 2. 戰鬥：玩家沒有屬性
 
-- [ ] 2.1 [after: 1.1] 玩家進戰鬥時屬性是 0。先寫失敗測試 `Player_enters_battle_without_an_element`（放在現有測試 `CombatBridge` 的類別；沒有就新增 `CombatBridgeTests`）（任一角色轉成 `CombatantState` 後 `Element` 為 0），再讓 `CombatBridge` 填 0（設計決定「玩家在戰鬥中的屬性固定是 0」）。對應 combat-formulas「Players and equipment have no element」的前兩個情境。
+- [x] 2.1 [after: 1.1] 玩家進戰鬥時屬性是 0。先寫失敗測試 `Player_enters_battle_without_an_element`（放在現有測試 `CombatBridge` 的類別；沒有就新增 `CombatBridgeTests`）（任一角色轉成 `CombatantState` 後 `Element` 為 0），再讓 `CombatBridge` 填 0（設計決定「玩家在戰鬥中的屬性固定是 0」）。對應 combat-formulas「Players and equipment have no element」的前兩個情境。
 - [ ] 2.2 [after: 2.1] 技能效果仍能給玩家屬性。先寫測試 `WogBattleElementTests`（或放進現有的戰鬥屬性測試類別），照規格例子表的七列各一筆：沒有效果時對水、毒、無屬性怪物的 `attack` 事件 `elementMultiplier` 都是 1；`AttackElement` 地打水 1.2、打毒 0.8；`DefenseElement` 地被毒打 1.2、被水打 0.8。預期 2.1 之後這些就會通過，沒通過代表橋接或效果有缺陷，要修。
 - [ ] 2.3 [after: 2.1] 平衡報告與職業能力的參考角色不再指定屬性的影響：重算 `backend/balance-baseline/report.json`，先比對新舊報告，確認只有含水屬性或毒屬性怪物的地點數字有變（地屬性參考角色原本打水 ×1.2、打毒 ×0.8、被毒打 ×1.2、被水打 ×0.8），其他地點相同；把「哪些地點變了、方向」寫進 commit 訊息後重存基準。比對結果不符合上述預期就停下回報。驗證：平衡基準測試綠。
 

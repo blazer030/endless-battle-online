@@ -11,7 +11,7 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Application;
 
 // TestContent 的 inn.json：8 小時、每級 50；學徒閣樓（經驗 ×1.10）與修練廂房價格倍率 2，其餘 1。
-// 預設角色 Lv 1、金錢 2000、HpMax 350。擲骰一律 0.0：測試雪精每場 6.5 秒、勝場經驗 14，學徒閣樓 → round(14 × 1.1) = 15（見 AdventureServiceTests 上方）
+// 預設角色 Lv 1、金錢 2000、HpMax 350。擲骰一律 0.0：力量 16 的戰士打測試雪精每場 6.5 秒、勝場經驗 14，學徒閣樓 → round(14 × 1.1) = 15（見 AdventureServiceTests 上方）
 public class InnServiceTests
 {
     private const long AccountId = 7;
@@ -103,7 +103,7 @@ public class InnServiceTests
     [Fact]
     public async Task Book_DoesNotBoostFightsBeforeBooking()
     {
-        await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
+        await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
         clock.Advance(TimeSpan.FromSeconds(60));
 
         await service.BookAsync(AccountId, "apprentice-loft", CancellationToken);

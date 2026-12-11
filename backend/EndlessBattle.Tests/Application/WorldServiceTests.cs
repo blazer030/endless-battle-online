@@ -45,6 +45,9 @@ public class WorldServiceTests
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
+    // 第 1 回合暴擊擊倒測試雪精
+    private static Character OneHitOnSprites(Character character) => character with { Base = character.Base with { Strength = 16 } };
+
     private Task<Character> AddCharacterAsync(Func<Character, Character>? customize = null)
     {
         var character = TestCharacters.Default(AccountId, "測試者", 1, 1, Start);
@@ -323,12 +326,12 @@ public class WorldServiceTests
         Assert.Empty(log);
     }
 
-    // 擲骰全 0：舊地區 1 只遇到測試雪精（每場 6.5 秒、經驗 14）。
+    // 擲骰全 0：舊地區 1 只遇到測試雪精（力量 16 的戰士每場 6.5 秒、經驗 14，見 AdventureServiceTests 上方）。
     // 沒在看的節奏 20 秒打 3 場（0、9、18 秒）、結算到 24.5 秒：經驗 3 × 14 = 42、沒升級所以沒有熟練度；若先搬到地區 2 才結算，會打測試蝙蝠（經驗不同）
     [Fact]
     public async Task Move_SettlesOldPlaceFirst()
     {
-        await AddCharacterAsync();
+        await AddCharacterAsync(OneHitOnSprites);
         clock.Advance(TimeSpan.FromSeconds(20));
 
         var moved = await service.MoveAsync(AccountId, 2, 1, CancellationToken);
@@ -360,7 +363,7 @@ public class WorldServiceTests
     [Fact]
     public async Task Move_reports_the_interval_it_settled()
     {
-        await AddCharacterAsync();
+        await AddCharacterAsync(OneHitOnSprites);
         clock.Advance(TimeSpan.FromSeconds(20));
 
         var moved = await service.MoveAsync(AccountId, 2, 1, CancellationToken);

@@ -610,13 +610,13 @@ public class InventoryServiceTests
         Assert.Equal(["update", "buff:Experience"], log);
     }
 
-    // 測試雪精每場 6.5 秒、勝場經驗 14，經驗密藥 → 21（見 AdventureServiceTests 上方）；NextExp 很大，不升級。
+    // 力量 16 的戰士打測試雪精每場 6.5 秒、勝場經驗 14，經驗密藥 → 21（見 AdventureServiceTests 上方）；NextExp 很大，不升級。
     // 上次結算後 60 秒才喝、90 秒推進（沒在看的節奏每 9 秒一場）：0～54 開打的 7 場在喝之前，經驗不變；
     // 63、72、81 的 3 場與第 90 秒推進開的一場在喝之後才加成
     [Fact]
     public async Task Use_ElixirDoesNotApplyToUnsettledFightsBeforeIt()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
         var elixir = await GiveAsync(character, "test-exp-elixir");
         clock.Advance(TimeSpan.FromSeconds(60));
 
@@ -631,7 +631,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_ElixirSettlesElapsedTimeUnderTheBuffItReplaces()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
         await buffs.SaveAsync(character.Id, new CharacterBuff(BuffKind.Experience, 1.5, Now.AddMinutes(-30), Now.AddMinutes(30)), CancellationToken);
         var elixir = await GiveAsync(character, "test-exp-elixir");
         clock.Advance(TimeSpan.FromSeconds(60));
@@ -697,7 +697,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_ElixirAppliesToTheFirstFightAfterSettling()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
         var elixir = await GiveAsync(character, "test-exp-elixir");
         clock.Advance(TimeSpan.FromSeconds(71.99));
         clock.StepPerRead = TimeSpan.FromMilliseconds(50);

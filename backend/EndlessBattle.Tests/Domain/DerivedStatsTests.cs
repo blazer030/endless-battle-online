@@ -182,6 +182,15 @@ public class DerivedStatsTests
         Assert.Equal(25, combatant.Evasion);
     }
 
+    // 規格 combat-formulas「Players and equipment have no element」：不論角色原本選了什麼，進戰鬥都是無屬性
+    [Fact]
+    public void Player_enters_battle_without_an_element()
+    {
+        var combatant = CombatBridge.ToCombatant(Sample with { Element = 3 }, TestJobs.Warrior, [], EquipmentBonus.Zero);
+
+        Assert.Equal(0, combatant.Element);
+    }
+
     // 規格 combat-stat-weights Example「ratings with and without equipment」前兩列：命中權重 力量 0.3＋敏捷 0.7，
     // 力量 79、敏捷 13、精神 13 → 命中 23.7＋9.1＝32.8 → 33；裝備物理暴擊 40、異常狀態抵抗 25 → 53 與 38
     [Theory]

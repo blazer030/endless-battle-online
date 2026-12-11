@@ -16,7 +16,7 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Domain.Adventure;
 
 // 除非另外指定，擲骰一律 0.0：rand 取下限、NextInt 取 0、遇敵擲骰 rand(0,100) = 0 → 只有 Meet 0 的怪物入選。
-// 預設角色（TestCharacters.Default）：Lv1、Base (12,12,12,10,12,10,10)、地屬性、Hp 60／350、Sp 25／91。
+// 預設角色（TestCharacters.Default）：Lv1、Base (12,12,12,10,12,10,10)、Hp 60／350、Sp 25／91。
 // 測試用戰士的物理倍率 4：(12×1.2＋12×0.4)×4 = 76.8 → 物理 58～77。
 // 對上 dummy（agi 12、df 1、無屬性）：agi 相同 → 50% 先攻，擲 0 玩家先攻；命中擲 0 必中；暴擊擲 0 < 5 → 77×1.5 = 115.5 → 116；
 // 護甲 1 減傷 1/117 → 115 ≥ 100，第 1 回合在 1 秒擊倒，怪物不出手；
