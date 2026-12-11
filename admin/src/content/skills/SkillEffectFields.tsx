@@ -154,14 +154,19 @@ function ScalingList({ rowName, label }: { rowName: number; label: string }) {
   )
 }
 
-type RowProps = { levelIndex: number; rowName: number; index: number; onRemove: () => void }
+// listPath 是這份效果清單在表單裡的完整路徑；label 是這一列的名稱（欄位的無障礙名稱都以它開頭）
+type RowProps = {
+  listPath: (string | number)[]
+  rowName: number
+  label: string
+  onRemove: () => void
+}
 
-function EffectRowFields({ levelIndex, rowName, index, onRemove }: RowProps) {
+export function EffectRowFields({ listPath, rowName, label, onRemove }: RowProps) {
   const form = Form.useFormInstance()
-  const path = ["levels", levelIndex, "effects", rowName]
+  const path = [...listPath, rowName]
   const kind = Form.useWatch([...path, "kind"], form) as EffectKind | undefined
   const mode = Form.useWatch([...path, "mode"], form) as EffectMode | undefined
-  const label = `效果 ${index + 1}`
 
   const number = (field: string, text: string, integer = false) => (
     <Field>
@@ -306,11 +311,7 @@ function EffectRowFields({ levelIndex, rowName, index, onRemove }: RowProps) {
         {number("rounds", "回合", true)}
         <Col flex="none">
           <Form.Item>
-            <Button
-              aria-label={`刪除效果 ${index + 1}`}
-              icon={<DeleteOutlined />}
-              onClick={onRemove}
-            />
+            <Button aria-label={`刪除${label}`} icon={<DeleteOutlined />} onClick={onRemove} />
           </Form.Item>
         </Col>
         {(kind === "BonusDamage" || kind === "DamageOverTime") && (
@@ -330,9 +331,9 @@ export function EffectList({ levelIndex }: { levelIndex: number }) {
           {rows.map((row, index) => (
             <EffectRowFields
               key={row.key}
-              levelIndex={levelIndex}
+              listPath={["levels", levelIndex, "effects"]}
               rowName={row.name}
-              index={index}
+              label={`效果 ${index + 1}`}
               onRemove={() => remove(row.name)}
             />
           ))}
