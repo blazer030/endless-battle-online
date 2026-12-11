@@ -999,6 +999,34 @@ public class JsonGameContentTests
         Assert.DoesNotContain(content.AllSkills.SelectMany(skill => skill.Levels), level => level.Strike is not null);
     }
 
+    private const string PierceStrike = """{ "source": "PhysicalDamage", "percent": 150, "hits": 1, "damageType": "True" }""";
+
+    // 規格 skill-strikes「Strike settings are checked at load」的例子表：每一列各自是一份內容，訊息指出技能，等級有問題時含等級
+    public static TheoryData<string, string> RejectedStrikeSkills => new()
+    {
+        { SkillJson("pierce", "Active", "BeforeAttack", "Support", 1, StrikeLevel(1, PierceStrike)), "pierce" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 2, StrikeLevel(1, PierceStrike), StrikeLevel(2, strike: null)), "pierce" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("PhysicalDamage", "Luck"))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"percent\": 150", "\"percent\": 0"))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 0"))), "pierce 第 1 級" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 21"))), "pierce 第 1 級" },
+        {
+            SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
+                StrikeLevel(1, """{ "source": "Spirit", "percent": 200, "hits": 1, "damageType": "Magic" }""")),
+            "pierce 第 1 級"
+        },
+        {
+            SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
+                StrikeLevel(1, """{ "source": "MagicDamage", "percent": 150, "hits": 1, "damageType": "Magic", "judgedAs": "Physical" }""")),
+            "pierce 第 1 級"
+        },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike, DoubleHit)), "pierce 第 1 級" },
+    };
+
+    [Theory]
+    [MemberData(nameof(RejectedStrikeSkills))]
+    public void Rejected_strikes(string skill, string offendingText) => AssertSkillsRejected(skill, offendingText);
+
     [Fact]
     public void Skill_MissingEffectValueIsRejected() =>
         AssertSkillsRejected(

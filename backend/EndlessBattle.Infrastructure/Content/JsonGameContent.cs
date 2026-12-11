@@ -685,7 +685,7 @@ public sealed class JsonGameContent : IGameContent
         }
 
         ValidateComposedSkill(skill);
-        if (SkillPartRules.RoleProblem(skill) is { } problem)
+        if ((SkillPartRules.RoleProblem(skill) ?? SkillPartRules.StrikeProblem(skill)) is { } problem)
         {
             throw new GameContentException($"技能 {skill.Id} {problem}");
         }
@@ -1574,7 +1574,7 @@ public sealed class JsonGameContent : IGameContent
             return new SkillLevel(level.Level, level.Money, level.Cooldown,
                 [.. level.Conditions.Select(reader.Condition)], [.. level.Costs.Select(reader.Cost)], [.. level.Effects.Select(reader.Effect)])
             {
-                Strike = level.Strike is { } strike ? ToSkillStrike(strike) : null,
+                Strike = level.Strike is { } strike ? ToSkillStrike(entry.Id, level.Level, strike) : null,
             };
         });
 
@@ -1588,12 +1588,33 @@ public sealed class JsonGameContent : IGameContent
         };
     }
 
-    private static SkillStrike ToSkillStrike(StrikeEntry strike) => new(
-        Enum.Parse<StrikeSource>(strike.Source!),
-        strike.Percent!.Value,
-        (int)strike.Hits!.Value,
-        Enum.Parse<DamageType>(strike.DamageType!),
-        strike.JudgedAs is { } judgedAs ? Enum.Parse<AttackKind>(judgedAs) : null);
+    // 名稱只認列舉的名稱（不認數字字串）；數值範圍與組合的規則在 SkillPartRules.StrikeProblem
+    private static SkillStrike ToSkillStrike(string skillId, int level, StrikeEntry strike)
+    {
+        GameContentException Problem(string message) => new($"技能 {skillId} 第 {level} 級的出手設定（strike）{message}");
+
+        T Name<T>(string? value, string field) where T : struct, Enum =>
+            value is not null && Enum.GetNames<T>().Contains(value)
+                ? Enum.Parse<T>(value)
+                : throw Problem($"的 {field} 必須是 {string.Join("、", Enum.GetNames<T>())}：{value}");
+
+        if (strike.Percent is not { } percent)
+        {
+            throw Problem("缺少 percent");
+        }
+
+        if (strike.Hits is not { } hits || hits != Math.Truncate(hits) || Math.Abs(hits) > int.MaxValue)
+        {
+            throw Problem($"的 hits 必須是整數：{strike.Hits}");
+        }
+
+        return new SkillStrike(
+            Name<StrikeSource>(strike.Source, "source"),
+            percent,
+            (int)hits,
+            Name<DamageType>(strike.DamageType, "damageType"),
+            strike.JudgedAs is null ? null : Name<AttackKind>(strike.JudgedAs, "judgedAs"));
+    }
 
     // 成長在內容檔裡寫成 [min, max]
     private static JobDefinition ToJobDefinition(JobEntry entry)

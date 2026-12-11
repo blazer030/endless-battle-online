@@ -163,6 +163,50 @@ public static class SkillPartRules
         return null;
     }
 
+    public const int MaximumStrikeHits = 20;
+
+    // 出手設定的限制（規格 skill-strikes「Strike settings are checked at load」）：只有攻擊技能可以有、每一級都有或都沒有、
+    // 倍率大於 0、下數 1～20、來源是能力時要寫判定面而來源是傷害時不能寫、同一級不能再有連打效果。
+    // 回傳違反的地方（接在「技能 編號 」之後），沒有問題時 null；名稱寫錯由讀內容的地方擋
+    public static string? StrikeProblem(SkillDefinition skill)
+    {
+        var withStrike = skill.Levels.Count(level => level.Strike is not null);
+        if (withStrike == 0)
+        {
+            return null;
+        }
+
+        if (skill.Role != SkillRole.Attack)
+        {
+            return "的出手設定（strike）只有攻擊技能可以有";
+        }
+
+        if (withStrike != skill.Levels.Count)
+        {
+            return "的出手設定（strike）必須每一級都有或都沒有";
+        }
+
+        foreach (var level in skill.Levels)
+        {
+            var strike = level.Strike!;
+            var problem = strike switch
+            {
+                { Percent: <= 0 } => "的 percent 必須大於 0",
+                { Hits: < 1 or > MaximumStrikeHits } => $"的 hits 必須是 1～{MaximumStrikeHits}",
+                { IsStatSource: true, JudgedAs: null } => "的來源是能力時必須有 judgedAs",
+                { IsStatSource: false, JudgedAs: not null } => "的來源是物理傷害或魔法傷害時不能有 judgedAs",
+                _ when level.Effects.Any(effect => effect is MultiHitEffect) => "不能和 MultiHit 效果在同一級",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return $"第 {level.Level} 級的出手設定（strike）{problem}";
+            }
+        }
+
+        return null;
+    }
+
     // 命中、迴避、暴擊率、暴擊傷害、逃跑率是百分點：固定值就是百分點，不能用 percent
     public static bool IsPercentagePoint(SkillStat stat) => stat is SkillStat.HitRate or SkillStat.Evasion or SkillStat.PhysicalCriticalChance
         or SkillStat.MagicCriticalChance or SkillStat.PhysicalCriticalDamage or SkillStat.MagicCriticalDamage or SkillStat.EscapeRate;
