@@ -44,6 +44,7 @@
 - `adventure-screen`: 戰鬥紀錄顯示每回合回復、追加出手與撐住致命一擊；技能列與技能欄位卡改放圖示。
 - `character-screen`: 技能圖示放在圓角方框裡（各頁共用的規則）。
 - `content-assets`: 技能圖示的匯入規格。
+- `skill-learning`、`job-change`、`public-game-data`: 規則不變，只把用正式內容舊技能當例子的情境換成新技能。
 
 ## Impact
 
