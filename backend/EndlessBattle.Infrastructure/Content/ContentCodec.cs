@@ -101,9 +101,16 @@ public static class ContentFileJson
     // 只認列舉的名稱（大小寫要一致），數字或別的寫法都拒絕
     public static TEnum ToEnum<TEnum>(string name, string owner)
         where TEnum : struct, Enum =>
-        Enum.GetNames<TEnum>().Contains(name)
-            ? Enum.Parse<TEnum>(name)
-            : throw new GameContentException($"{owner} 不是有效的值：{name}");
+        TryToEnum<TEnum>(name, out var value) ? value : throw new GameContentException($"{owner} 不是有效的值：{name}");
+
+    // 同上，不丟例外：不是列舉的名稱（含 null、數字字串）時回 false，錯誤訊息由呼叫端決定
+    public static bool TryToEnum<TEnum>(string? name, out TEnum value)
+        where TEnum : struct, Enum
+    {
+        var isName = name is not null && Enum.GetNames<TEnum>().Contains(name);
+        value = isName ? Enum.Parse<TEnum>(name!) : default;
+        return isName;
+    }
 
     public static ContentElement ToElement(int value, string owner) =>
         Enum.IsDefined((ContentElement)value)

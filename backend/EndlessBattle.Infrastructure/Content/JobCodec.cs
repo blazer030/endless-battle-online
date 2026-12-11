@@ -151,9 +151,7 @@ public sealed class JobCodec : IContentCodec<JobRecord>
             PhysicalMultiplier = Number(damage?["physicalMultiplier"]),
             MagicMultiplier = Number(damage?["magicMultiplier"]),
             Stability = (int)Number(damage?["stability"]),
-            NormalAttack = Enum.GetNames<NormalAttack>().Contains(damage?["normalAttack"]?.GetValue<string>())
-                ? Enum.Parse<NormalAttack>(damage!["normalAttack"]!.GetValue<string>())
-                : null,
+            NormalAttack = ContentFileJson.TryToEnum<NormalAttack>(damage?["normalAttack"]?.GetValue<string>(), out var normalAttack) ? normalAttack : null,
         };
     }
 

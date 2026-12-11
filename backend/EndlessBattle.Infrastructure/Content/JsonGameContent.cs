@@ -1595,8 +1595,8 @@ public sealed class JsonGameContent : IGameContent
         GameContentException Problem(string message) => new($"技能 {skillId} 第 {level} 級的出手設定（strike）{message}");
 
         T Name<T>(string? value, string field) where T : struct, Enum =>
-            value is not null && Enum.GetNames<T>().Contains(value)
-                ? Enum.Parse<T>(value)
+            ContentFileJson.TryToEnum<T>(value, out var parsed)
+                ? parsed
                 : throw Problem($"的 {field} 必須是 {string.Join("、", Enum.GetNames<T>())}：{value}");
 
         if (strike.Percent is not { } percent)
@@ -1729,9 +1729,8 @@ public sealed class JsonGameContent : IGameContent
         var problem = JobDamage.FindProblem(values, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value, entry.Stability.Value);
         Require(problem is null, $"的 damage.{problem?.Field} {problem?.Message}");
         // 只認名稱，不認數字字串
-        Require(entry.NormalAttack is { } name && Enum.GetNames<NormalAttack>().Contains(name),
+        Require(ContentFileJson.TryToEnum<NormalAttack>(entry.NormalAttack, out var normalAttack),
             $"的 damage.normalAttack 必須是 {string.Join("、", Enum.GetNames<NormalAttack>())}：{entry.NormalAttack}");
-        var normalAttack = Enum.Parse<NormalAttack>(entry.NormalAttack);
         var normalAttackProblem = JobDamage.FindNormalAttackProblem(normalAttack, entry.PhysicalMultiplier.Value, entry.MagicMultiplier.Value);
         Require(normalAttackProblem is null, $"的 damage.{normalAttackProblem?.Field} {normalAttackProblem?.Message}");
 
