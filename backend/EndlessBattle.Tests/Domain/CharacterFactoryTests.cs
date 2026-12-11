@@ -94,8 +94,6 @@ public class CharacterFactoryTests
     [Theory]
     [InlineData(3, 1, 1, "SEX_INVALID")]
     [InlineData(0, 1, 1, "SEX_INVALID")]
-    [InlineData(1, 0, 1, "ELEMENT_INVALID")]
-    [InlineData(1, 7, 1, "ELEMENT_INVALID")]
     [InlineData(1, 1, 0, "BIRTH_INVALID")]
     [InlineData(1, 1, 5, "BIRTH_INVALID")]
     public void Create_RejectsInvalidEnums(int sex, int element, int birth, string reason)

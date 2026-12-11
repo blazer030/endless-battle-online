@@ -28,7 +28,6 @@ public static partial class ErrorCodes
     public const string JobUnknown = "JOB_UNKNOWN";
     public const string JobNotFirstTier = "JOB_NOT_FIRST_TIER";
     public const string SexInvalid = "SEX_INVALID";
-    public const string ElementInvalid = "ELEMENT_INVALID";
     public const string BirthInvalid = "BIRTH_INVALID";
 
     // 背包、裝備、道具

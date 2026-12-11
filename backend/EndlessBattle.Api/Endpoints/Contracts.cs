@@ -25,7 +25,6 @@ public sealed record AccountResponse(long AccountId, string Username);
 public sealed record CreateCharacterRequest(
     string? Name,
     int? Sex,
-    int? Element,
     int? Birth,
     string? JobId);
 
@@ -96,7 +95,6 @@ public sealed record CharacterResponse(
     int HealthPoints,
     int ManaPoints,
     int Sex,
-    int Element,
     int Birth,
     string JobId,
     string JobName,

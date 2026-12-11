@@ -63,14 +63,13 @@ public static class CharacterEndpoints
     {
         if (request.Name is null
             || request.Sex is not { } sex
-            || request.Element is not { } element
             || request.Birth is not { } birth
             || request.JobId is null)
         {
             throw RequestErrors.Invalid("創角資料不完整");
         }
 
-        return new CreateCharacterCommand(request.Name, sex, element, birth, request.JobId);
+        return new CreateCharacterCommand(request.Name, sex, Element: 0, birth, request.JobId);
     }
 
     // Stats 是補正後的值（裸點＋有效裝備，再套職業補正與已達到的等級獎勵），BaseStats 是裸點；equipment 只含有效的裝備
@@ -92,7 +91,6 @@ public static class CharacterEndpoints
             vitals.HealthPoints,
             vitals.ManaPoints,
             character.Sex,
-            character.Element,
             character.Birth,
             character.JobId,
             job.Name,

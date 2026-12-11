@@ -37,7 +37,6 @@ public static class ApiClientExtensions
     {
         name,
         sex = 1,
-        element = 3,
         birth = 1,
         jobId,
     };

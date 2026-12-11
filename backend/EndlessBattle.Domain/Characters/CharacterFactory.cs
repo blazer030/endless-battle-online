@@ -22,7 +22,6 @@ public static class CharacterFactory
         DateTimeOffset now)
     {
         ValidateChoice(command.Sex, CharacterOptions.Sexes.Count, "性別", ErrorCodes.SexInvalid);
-        ValidateChoice(command.Element, CharacterOptions.Elements.Count, "屬性", ErrorCodes.ElementInvalid);
         ValidateChoice(command.Birth, CharacterOptions.Births.Count, "出生地", ErrorCodes.BirthInvalid);
         if (job.Tier != StartingJobTier)
         {

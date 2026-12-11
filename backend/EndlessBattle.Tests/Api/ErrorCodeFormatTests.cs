@@ -26,7 +26,7 @@ public partial class ErrorCodeFormatTests(MySqlDatabaseFixture database)
         [
             await anonymous.PostAsJsonAsync("/api/accounts/register", new { username = "ab", password = "abcdefgh" }, CancellationToken),
             await anonymous.PostAsJsonAsync("/api/accounts/login", new { username = ApiClientExtensions.NewUsername(), password = "wrong-password" }, CancellationToken),
-            await noCharacter.CreateCharacterAsync(new { name = "樣本", sex = 9, element = 3, birth = 1, jobId = "warrior" }),
+            await noCharacter.CreateCharacterAsync(new { name = "樣本", sex = 9, birth = 1, jobId = "warrior" }),
             await noCharacter.GetAsync("/api/inventory", CancellationToken),
             await anonymous.GetAsync("/api/inventory", CancellationToken),
             await player.PostAsJsonAsync("/api/missions/accept", new { missionId = "no-such-mission" }, CancellationToken),

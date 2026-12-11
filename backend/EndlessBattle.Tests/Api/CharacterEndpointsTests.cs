@@ -33,6 +33,28 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(body.ToString(), me.ToString());
     }
 
+    // 規格 character-creation-rules「Creation choices」：角色沒有屬性，請求帶 element（即使不合法）也照常建立，回應沒有 element
+    [Fact]
+    public async Task Create_ignores_an_element_in_the_request()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var body = new
+        {
+            name = TestNames.Unique("無屬"),
+            sex = 1,
+            element = 99,
+            birth = 1,
+            jobId = "warrior",
+        };
+
+        var created = await client.CreateCharacterAsync(body);
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var character = await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.False(character.TryGetProperty("element", out _));
+    }
+
     // 規格範例：配點 4/2/3/1 的新角色
     [Fact]
     public async Task GetMe_UsesCompleteFieldNames()
@@ -43,7 +65,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         {
             name = TestNames.Unique("全名"),
             sex = 1,
-            element = 3,
             birth = 1,
             jobId = "warrior",
         };
@@ -174,7 +195,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
-        var body = new { name = TestNames.Unique("免配"), sex = 1, element = 4, birth = 2, jobId = "warrior" };
+        var body = new { name = TestNames.Unique("免配"), sex = 1, birth = 2, jobId = "warrior" };
 
         var created = await client.CreateCharacterAsync(body);
 
@@ -191,7 +212,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         {
             name = TestNames.Unique("舊配"),
             sex = 1,
-            element = 3,
             birth = 1,
             jobId = "warrior",
             allocation = new { strength = 9, intelligence = -3, life = 0, agility = 50 },
@@ -215,7 +235,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         {
             name = TestNames.Unique("無名"),
             sex = 1,
-            element = 3,
             birth = 1,
             jobId = "warrior",
         };
@@ -242,7 +261,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(2000, body.GetProperty("money").GetInt64());
         Assert.Equal("warrior", body.GetProperty("jobId").GetString());
         Assert.Equal("測試戰士", body.GetProperty("jobName").GetString());
-        Assert.Equal(3, body.GetProperty("element").GetInt32());
         var stats = body.GetProperty("stats");
         Assert.Equal(22, stats.GetProperty("physicalDamage").GetInt32());
         Assert.Equal(0, stats.GetProperty("magicDamage").GetInt32());
@@ -300,7 +318,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     [Theory]
     [InlineData("name")]
     [InlineData("sex")]
-    [InlineData("element")]
     [InlineData("birth")]
     [InlineData("jobId")]
     public async Task Create_Returns400_WhenAnyFieldIsMissing(string missingField)
@@ -311,7 +328,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         {
             ["name"] = TestNames.Unique("缺欄"),
             ["sex"] = 1,
-            ["element"] = 3,
             ["birth"] = 1,
             ["jobId"] = "warrior",
         };
@@ -335,12 +351,11 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
     }
 
     [Theory]
-    [InlineData(3, 3, 1, "warrior", "SEX_INVALID")]
-    [InlineData(1, 7, 1, "warrior", "ELEMENT_INVALID")]
-    [InlineData(1, 3, 0, "warrior", "BIRTH_INVALID")]
-    [InlineData(1, 3, 1, "ghost", "JOB_UNKNOWN")]
-    [InlineData(1, 3, 1, "berserker", "JOB_NOT_FIRST_TIER")]
-    public async Task Create_RejectsInvalidChoices(int sex, int element, int birth, string jobId, string reason)
+    [InlineData(3, 1, "warrior", "SEX_INVALID")]
+    [InlineData(1, 0, "warrior", "BIRTH_INVALID")]
+    [InlineData(1, 1, "ghost", "JOB_UNKNOWN")]
+    [InlineData(1, 1, "berserker", "JOB_NOT_FIRST_TIER")]
+    public async Task Create_RejectsInvalidChoices(int sex, int birth, string jobId, string reason)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await factory.CreateAuthenticatedClientAsync();
@@ -348,7 +363,6 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         {
             name = TestNames.Unique("選項"),
             sex,
-            element,
             birth,
             jobId,
         };
