@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Randomness;
+using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Domain.Battle;
 
@@ -177,16 +178,16 @@ public static class WogBattle
 
             ApplyModifiers();
 
-            // 攻擊技能有出手設定時，這次出手改打技能自己的一擊（每下一份），不打普通攻擊
-            var strike = playerCaster.AttackStrikes.FirstOrDefault();
+            // 攻擊技能有出手清單時，這次出手改照順序打每一筆（每下一份、照那一筆的設定），不打普通攻擊
+            var strikeHits = HitsOf(playerCaster.AttackStrikes);
             var kinds = RoundResolver.PlayerKinds(fighter);
-            var hits = strike?.Hits ?? kinds.Max(playerModifiers.HitsOf);
+            var hits = strikeHits.Count > 0 ? strikeHits.Count : kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
-                var result = strike is not null
-                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strike, random, playerModifiers, monsterModifiers)
+                var result = strikeHits.Count > 0
+                    ? RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strikeHits[hit], random, playerModifiers, monsterModifiers)
                     : RoundResolver.Strike(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent),
                         kinds.Where(kind => hit < playerModifiers.HitsOf(kind)).ToList(), random, playerModifiers, monsterModifiers,
                         anyBonusKinds: kinds);
@@ -226,16 +227,17 @@ public static class WogBattle
 
             ApplyModifiers();
 
-            // 有出手設定時不選普通攻擊的那一份，也不擲選份的骰
-            var strike = monsterCaster.AttackStrikes.FirstOrDefault();
-            var monsterKind = strike?.JudgedSide ?? RoundResolver.MonsterKind(opponent, random);
-            var hits = strike?.Hits ?? monsterModifiers.HitsOf(monsterKind);
+            // 有出手清單時不選普通攻擊的那一份，也不擲選份的骰；每一下的判定面照那一筆
+            var strikeHits = HitsOf(monsterCaster.AttackStrikes);
+            var normalKind = strikeHits.Count > 0 ? AttackKind.Physical : RoundResolver.MonsterKind(opponent, random);
+            var hits = strikeHits.Count > 0 ? strikeHits.Count : monsterModifiers.HitsOf(normalKind);
             var attackSeconds = Act();
             for (var hit = 0; hit < hits; hit++)
             {
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
-                var result = strike is not null
-                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strike, random, monsterModifiers, playerModifiers)
+                var monsterKind = strikeHits.Count > 0 ? strikeHits[hit].JudgedSide : normalKind;
+                var result = strikeHits.Count > 0
+                    ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit], random, monsterModifiers, playerModifiers)
                     : RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
                         monsterModifiers, playerModifiers);
                 var damage = result.Damage;
@@ -381,6 +383,10 @@ public static class WogBattle
         new(atSeconds, side, cast.Equipped.Skill.Id, cast.Equipped.Skill.Name, cast.Equipped.Level,
             cast.ManaPointsAfter, cast.Heal, cast.OpponentDamage, cast.OpponentDamage > 0 ? opponentHealthPoints : null, cast.HealthPointsCost, cast.ManaPointsCost, cast.MoneyCost,
             cast.OpponentManaPointsLoss, cast.ManaPointsGain, TrueDamage: cast.OpponentDamage > 0);
+
+    // 出手清單展開成逐下的清單：每一筆照它的下數重複，順序照清單
+    private static IReadOnlyList<SkillStrike> HitsOf(IReadOnlyList<SkillStrike> strikes) =>
+        [.. strikes.SelectMany(strike => Enumerable.Repeat(strike, strike.Hits))];
 
     private static CombatSide Opponent(CombatSide side) => side == CombatSide.Player ? CombatSide.Monster : CombatSide.Player;
 }

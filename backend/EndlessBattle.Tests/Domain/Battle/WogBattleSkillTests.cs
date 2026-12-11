@@ -53,11 +53,18 @@ public class WogBattleSkillTests
             [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [],
                 [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, ratio)], Rounds: 3)])]), 1, 1);
 
-    // 機率 100、冷卻 10（整場只發動一次）的攻擊技能，帶出手設定與其他效果
-    private static EquippedSkill StrikeSkill(SkillStrike? strike, params SkillEffect[] effects) =>
+    // 機率 100、冷卻 10（整場只發動一次）的攻擊技能，帶出手清單與其他效果
+    private static EquippedSkill StrikesSkill(IReadOnlyList<SkillStrike> strikes, params SkillEffect[] effects) =>
         new(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects) { Strikes = strike is null ? [] : [strike] }])
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects) { Strikes = strikes }])
             { Role = SkillRole.Attack }, 1, 1);
+
+    // 同上，出手只有一筆（或沒有）
+    private static EquippedSkill StrikeSkill(SkillStrike? strike, params SkillEffect[] effects) => StrikesSkill(strike is null ? [] : [strike], effects);
+
+    private static readonly SkillStrike LightHits = new(StrikeSource.PhysicalDamage, 80, 2, DamageType.Physical, JudgedAs: null);
+
+    private static readonly SkillStrike TrueHit = new(StrikeSource.PhysicalDamage, 200, 1, DamageType.True, JudgedAs: null);
 
     private static List<AttackEvent> FirstRoundAttacksBy(BattleOutcome outcome, CombatSide side) =>
         outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>().Where(attack => attack.Attacker == side).ToList();
@@ -108,7 +115,6 @@ public class WogBattleSkillTests
         Assert.Equal(200, Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player)).Damage);
     }
 
-    // 規格 skill-strikes「The hits stop when the defender falls」
     // 規格 skill-strikes「A support buff applies to its own side only」：輔助技能物理傷害 +20% 生效時，精神 80、穩定度 70 的 200% 仍是 112～160。
     // 魔法判定、真實類型；擲骰：先攻 → 輔助發動 → 攻擊發動 → 暴擊 0.99、傷害
     [Theory]
@@ -153,6 +159,56 @@ public class WogBattleSkillTests
         Assert.Equal((DamageType.True, 150), (Assert.Single(attack.Parts).DamageType, attack.Parts[0].Damage));
     }
 
+    // 規格 skill-strikes「Entries of different settings」：80%×2 物理再 200% 真實 → 三筆攻擊事件，傷害照各自的倍率，三下平分一個動作。
+    // 擲骰：先攻 → 發動 → 每下命中、暴擊 0.5（不暴擊）、傷害
+    [Fact]
+    public void Entries_of_different_settings_strike_in_order()
+    {
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikesSkill([LightHits, TrueHit])], random);
+
+        var hits = FirstRoundAttacksBy(outcome, CombatSide.Player);
+        Assert.Equal(
+            [(DamageType.Physical, 80), (DamageType.Physical, 80), (DamageType.True, 200)],
+            hits.Select(hit => (Assert.Single(hit.Parts).DamageType, hit.Damage)));
+        Assert.Equal(0.5 / 3, hits[1].AtSeconds - hits[0].AtSeconds, 6);
+        Assert.Equal(0.5 / 3, hits[2].AtSeconds - hits[1].AtSeconds, 6);
+    }
+
+    // 規格 skill-strikes「The hits stop when the defender falls」：第一下就打倒 → 只有一筆攻擊事件，後面的筆不打，戰鬥結束
+    [Fact]
+    public void Later_entries_are_skipped_when_the_defender_falls()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 50), [StrikesSkill([LightHits, TrueHit])], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
+
+        Assert.Single(AttacksBy(outcome, CombatSide.Player));
+        Assert.Equal(CombatSide.Player, outcome.Winner);
+    }
+
+    // 規格 skill-strikes「Hit and critical follow the judged side」：判定面物理、魔法各一筆 → 「物理命中後」只在物理那一下之後觸發一次
+    [Fact]
+    public void After_hit_skill_is_decided_hit_by_hit()
+    {
+        var player = Player(hp: 500) with { MagicDamage = Damage.Fixed(100) };
+        var strikes = StrikesSkill(
+        [
+            new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null),
+            new SkillStrike(StrikeSource.MagicDamage, 100, 1, DamageType.Physical, JudgedAs: null),
+        ]);
+        var drain = new EquippedSkill(new SkillDefinition("drain", "吸血", SkillType.Passive, SkillTiming.AfterHit, "",
+            [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0)])]), 1, 4);
+
+        var outcome = WogBattle.Run(player, Monster(hp: 100_000), [strikes, drain], new ScriptedRandom(0.0));
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        var drains = firstRound.OfType<SkillEvent>().Where(cast => cast.SkillName == "吸血").ToList();
+        var attacks = firstRound.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Player).ToList();
+        Assert.Equal(2, attacks.Count);
+        Assert.Equal(attacks[0].AtSeconds, Assert.Single(drains).AtSeconds);
+    }
+
+    // 規格 skill-strikes「The hits stop when the defender falls」
     [Fact]
     public void Strike_stops_when_the_defender_falls()
     {

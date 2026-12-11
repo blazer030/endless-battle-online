@@ -250,10 +250,27 @@ public class WogBattleMonsterSkillTests
         new(new SkillDefinition(name, name, SkillType.Active, timing, "",
             [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects)]), 1, 1);
 
-    // 機率 100、冷卻 10、只有出手設定的攻擊技能
-    private static EquippedSkill StrikeSkill(SkillStrike strike) =>
+    // 機率 100、冷卻 10、只有出手清單的攻擊技能
+    private static EquippedSkill StrikeSkill(params SkillStrike[] strikes) =>
         new(new SkillDefinition("strike", "強擊", SkillType.Active, SkillTiming.BeforeAttack, "",
-            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], []) { Strikes = [strike] }]) { Role = SkillRole.Attack }, 1, 1);
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], []) { Strikes = strikes }]) { Role = SkillRole.Attack }, 1, 1);
+
+    // 規格 skill-strikes「A monster's strikes」：物理、魔法各一筆 → 兩筆各一份的攻擊事件，照順序，沒有普通攻擊。
+    // 擲骰：先攻怪物 → 發動 → 物理命中、暴擊、傷害 → 魔法暴擊、傷害、魔法抵抗
+    [Fact]
+    public void Monster_strikes_of_two_entries()
+    {
+        var monster = Monster(hp: 100_000) with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100) };
+        var strike = StrikeSkill(
+            new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null),
+            new SkillStrike(StrikeSource.MagicDamage, 150, 1, DamageType.Magic, JudgedAs: null));
+
+        var outcome = RunWithMonsterSkill(strike, [LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, NoCritical, FirstRoll, LastRoll], monster: monster);
+
+        var hits = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>()
+            .Where(attack => attack.Attacker == CombatSide.Monster).ToList();
+        Assert.Equal([(AttackKind.Physical, 100), (AttackKind.Magic, 150)], hits.Select(hit => (Assert.Single(hit.Parts).Kind, hit.Damage)));
+    }
 
     // 規格 skill-strikes「A level with a strike needs no effect」也適用於怪物技能：滿 HP 的怪物，只有出手設定的一級照樣發動。
     // 擲骰：先攻怪物 → 發動 → 命中、暴擊、傷害
