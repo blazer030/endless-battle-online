@@ -1,5 +1,4 @@
 using EndlessBattle.Application.Jobs;
-using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 
 namespace EndlessBattle.Api.Endpoints;
@@ -15,11 +14,6 @@ public static class PublicEndpoints
 
         group.MapGet("/settings", () => TypedResults.Ok(new PublicSettingsResponse(
             CharacterOptions.Sexes.Select(ToResponse).ToList(),
-            CharacterOptions.Elements.Select(element => new ElementOptionResponse(
-                element.Id,
-                element.Name,
-                ElementTable.StrongAgainst(element.Id),
-                ElementTable.WeakAgainst(element.Id))).ToList(),
             CharacterOptions.Births.Select(ToResponse).ToList())));
 
         return app;

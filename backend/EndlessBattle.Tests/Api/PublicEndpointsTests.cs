@@ -25,8 +25,9 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var settings = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal(["1:男", "2:女"], Options(settings, "sexes"));
-        Assert.Equal(["1:地", "2:水", "3:火", "4:木", "5:風", "6:毒"], Options(settings, "elements"));
         Assert.Equal(["1:中央大陸", "2:魔法王國", "3:熱帶雨林", "4:末日王城"], Options(settings, "births"));
+        // 規格 public-game-data「Public character options」：角色沒有屬性，不回屬性清單
+        Assert.False(settings.TryGetProperty("elements", out _));
     }
 
     [Fact]
@@ -45,33 +46,6 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(anonymous, await response.Content.ReadAsStringAsync(CancellationToken));
-    }
-
-    [Fact]
-    public async Task PublicSettings_FireIsStrongAgainstWoodAndWeakAgainstWater()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-
-        var settings = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/settings", CancellationToken);
-
-        var fire = settings.GetProperty("elements").EnumerateArray().Single(element => element.GetProperty("id").GetInt32() == 3);
-        Assert.Equal("火", fire.GetProperty("name").GetString());
-        Assert.Equal(4, fire.GetProperty("strongAgainst").GetInt32());
-        Assert.Equal(2, fire.GetProperty("weakAgainst").GetInt32());
-    }
-
-    [Fact]
-    public async Task PublicSettings_ElementAdvantageFollowsTheCycle()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-
-        var settings = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/settings", CancellationToken);
-
-        // 地 → 水 → 火 → 木 → 風 → 毒 → 地：前者剋後者
-        Assert.Equal(
-            ["1>2<6", "2>3<1", "3>4<2", "4>5<3", "5>6<4", "6>1<5"],
-            settings.GetProperty("elements").EnumerateArray().Select(element =>
-                $"{element.GetProperty("id").GetInt32()}>{element.GetProperty("strongAgainst").GetInt32()}<{element.GetProperty("weakAgainst").GetInt32()}"));
     }
 
     // 規格 public-game-data：狂戰士一項（戰士、Lv 3），戰士沒有條件，沒有解鎖等級與需要的熟練度；不用登入

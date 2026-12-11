@@ -16,16 +16,6 @@ public static class ElementTable
     // 屬性名稱；0 或不認得的編號是「無」
     public static string Name(int element) => Elements.FirstOrDefault(option => option.Id == element)?.Name ?? "無";
 
-    // 這個屬性攻擊時佔優勢的對象
-    public static int StrongAgainst(int element) =>
-        Ids().Single(other => Multiplier(element, other) > Neutral);
-
-    // 攻擊這個屬性時佔優勢的對象
-    public static int WeakAgainst(int element) =>
-        Ids().Single(other => Multiplier(other, element) > Neutral);
-
-    private static IEnumerable<int> Ids() => Elements.Select(element => element.Id);
-
     public static double Multiplier(int attackerElement, int defenderElement)
     {
         if (attackerElement == 0 || defenderElement == 0)
