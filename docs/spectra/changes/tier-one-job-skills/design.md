@@ -96,7 +96,7 @@
 
 ### 圖示
 
-EBO-design 產 12 張方形滿版、不透明的圖（約 330～360 見方），鍵是技能編號，用 `tools/assets` 的 `pnpm cli import skills <技能編號> <來源圖>` 上傳 R2 並更新清單。使用者 2026-12-12 定了畫風（厚塗、高飽和、發光、深色底，一個職業一個色）；來源圖用 grok 版或 Codex 版還在選，選定後主 session 轉交資料夾。圖到之前畫面顯示技能的佔位圖（現有行為）。
+EBO-design 產 12 張方形滿版、不透明的圖（約 330～360 見方），鍵是技能編號，用 `tools/assets` 的 `pnpm cli import skills <技能編號> <來源圖>` 上傳 R2 並更新清單。使用者 2026-12-12 定了畫風（厚塗、高飽和、發光、深色底，一個職業一個色）；使用者選了 Codex 版（「用 codex 吧」）：來源圖在 `.design-work/out/skill-codex/skill-<技能編號>.png`（701～708、601～604，約 312～329 見方的不透明方圖）；`.design-work/out/skill-v2/` 的 grok 版是備用，不匯入。圖到之前畫面顯示技能的佔位圖（現有行為）。
 
 技能圖示的匯入規格改成 128×128、等比縮放後置中裁切填滿、不透明、品質 85、上限 12 KB（原本是 96×96、去背、長邊 88% 置中）；`tools/assets/src/process.ts` 的 `skills` 設定與處理方式改成和戰鬥背景同一種，`docs/art/README.md` 技能圖示那一列跟著改。清單裡目前沒有任何技能圖示，不用轉舊圖。
 
@@ -106,7 +106,7 @@ EBO-design 產 12 張方形滿版、不透明的圖（約 330～360 見方），
 
 ## Design Source
 
-來源：EBO-design 的交付規格 `/Users/ethan/Library/Application Support/Claude/side-session-notes/local_8ac80289-a3c0-4d98-9ffc-25fc9f6d3062/skill-icon-frame-spec.md`（2026-12-12）；新比例成品「EBO 設計」`Y1nSuzweihhZm9NQEbZSts` 的 AdventureFit、CharacterFit、BagFit 會更新成方框，版本號待 EBO-design 回報後補上。整頁對照圖：`.design-work/shots/skill-icons-adventure.png`、`.design-work/shots/skill-icons-character.png`。
+來源：EBO-design 的交付規格 `/Users/ethan/Library/Application Support/Claude/side-session-notes/local_8ac80289-a3c0-4d98-9ffc-25fc9f6d3062/skill-icon-frame-spec.md`（2026-12-12）；新比例成品「EBO 設計」`Y1nSuzweihhZm9NQEbZSts` 的 AdventureFit、CharacterFit、BagFit 已更新成方框，版本 v193（`1797019640-2c94`）。整頁對照圖：`.design-work/shots/skill-icons-adventure.png`、`.design-work/shots/skill-icons-character.png`。
 
 新增 `theme.css` 變數：
 
@@ -119,7 +119,7 @@ EBO-design 產 12 張方形滿版、不透明的圖（約 330～360 見方），
 
 沿用：陰影 `--shade-rgb`、奧義光暈 `--mastery-glow-rgb`、奧義未取得 `--mastery-ring-rgb`、空欄位 `--town-wash-rgb`、`--adventure-seal-empty-rim`、`--adventure-seal-empty-text`。
 
-共用畫法：外框 `box-sizing: border-box`、`border: <框寬> solid <框色>`、`border-radius: <外圓角>`、`padding: 1px`、`background: var(--skill-frame-fill)`、`box-shadow: 0 2px 4px rgb(var(--shade-rgb) / 0.3)`、`overflow: hidden`；裡面的圖 `display: block`、寬高 100%、`object-fit: cover`、`border-radius: <內圓角>`。原本的 `filter: drop-shadow(...)` 拿掉。
+共用畫法：外框 `box-sizing: border-box`、`border: <框寬> solid <框色>`、`border-radius: <外圓角>`、`padding: 1px`、`background: var(--skill-frame-fill)`、`box-shadow: 0 2px 4px rgb(var(--shade-rgb) / 0.3)`，外框不加 `overflow: hidden`（學會技能彈窗的「精通」章絕對定位掛在框外，裁掉會看不到；圖示圓角靠 img 自己的 `border-radius`）；裡面的圖 `display: block`、寬高 100%、`object-fit: cover`、`border-radius: <內圓角>`。原本的 `filter: drop-shadow(...)` 拿掉。
 
 | 地方 | 元素 | 外框 | 框寬 | 外圓角 | 內圓角 | 圖示大小 |
 | --- | --- | --- | --- | --- | --- | --- |
