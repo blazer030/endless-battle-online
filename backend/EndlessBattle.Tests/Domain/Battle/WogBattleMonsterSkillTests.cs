@@ -284,6 +284,23 @@ public class WogBattleMonsterSkillTests
         Assert.Equal([(AttackKind.Magic, 100), (AttackKind.Magic, 100)], hits.Select(hit => (Assert.Single(hit.Parts).Kind, hit.Damage)));
     }
 
+    // 規格 skill-strikes：怪物的「物理命中後」技能只在判定面是物理的一下命中時觸發，跟造成的類型無關（擲骰全 0：都命中）
+    [Theory]
+    [InlineData(StrikeSource.PhysicalDamage, DamageType.True, true)]
+    [InlineData(StrikeSource.MagicDamage, DamageType.Physical, false)]
+    public void Monster_after_hit_skill_triggers_on_a_physical_judged_strike_only(StrikeSource source, DamageType damageType, bool triggers)
+    {
+        var monster = Monster(hp: 50_000, hpMax: 100_000) with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100) };
+        var strike = StrikeSkill(new SkillStrike(source, 100, 1, damageType, JudgedAs: null));
+        var bloodthirst = new EquippedSkill(Timed(SkillTiming.AfterHit, "嗜血", new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0)).Skill, 1, 2);
+
+        var outcome = WogBattle.Run(Player(), monster, [], null, new ScriptedRandom(FirstRoll), null, monsterSkills: [strike, bloodthirst]);
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<SkillEvent>();
+        Assert.Contains(firstRound, cast => cast.SkillName == "強擊");
+        Assert.Equal(triggers, firstRound.Any(cast => cast.SkillName == "嗜血"));
+    }
+
     // 規格 skill-strikes：怪物出手的每一下跟普通攻擊一樣可能被寵物代擋。物理傷害 100 的 150% → 寵物擋下 150。
     // 擲骰：先攻怪物 → 發動 → 命中、暴擊、傷害 → 代擋
     [Fact]

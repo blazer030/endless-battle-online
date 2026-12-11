@@ -317,6 +317,8 @@ public class JsonGameContentTests
     [InlineData(", \"normalAttack\": \"Physical\"", "")]
     [InlineData("\"normalAttack\": \"Physical\"", "\"normalAttack\": \"Ranged\"")]
     [InlineData("\"normalAttack\": \"Physical\"", "\"normalAttack\": \"Both\"")]
+    [InlineData("\"physicalMultiplier\": 1, \"magicMultiplier\": 0", "\"physicalMultiplier\": 0, \"magicMultiplier\": 1")]
+    [InlineData("\"physicalMultiplier\": 1, \"magicMultiplier\": 0, \"stability\": 75, \"normalAttack\": \"Physical\"", "\"physicalMultiplier\": 0, \"magicMultiplier\": 1, \"stability\": 75, \"normalAttack\": \"Both\"")]
     public void Job_with_an_invalid_normal_attack_is_rejected(string valid, string invalid)
     {
         var warrior = ValidWarrior.Replace(valid, invalid, StringComparison.Ordinal);
@@ -999,6 +1001,15 @@ public class JsonGameContentTests
 
         Assert.Empty(skill.LevelAt(1).Effects);
         Assert.NotNull(skill.LevelAt(1).Strike);
+    }
+
+    // 規格 skill-strikes「Strike settings are checked at load」：下數上限 20 可以載入（21 被拒）
+    [Fact]
+    public void Strike_of_20_hits_is_loaded()
+    {
+        var skill = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, PierceStrike.Replace("\"hits\": 1", "\"hits\": 20")))).GetSkill("pierce");
+
+        Assert.Equal(20, skill.LevelAt(1).Strike!.Hits);
     }
 
     // 規格 skill-strikes「A level without a strike still needs an effect」

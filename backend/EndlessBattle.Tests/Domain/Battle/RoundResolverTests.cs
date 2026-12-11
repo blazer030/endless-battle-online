@@ -136,7 +136,8 @@ public class RoundResolverTests
     {
         var buffed = new BattleModifiers(PhysicalDamage: 1.2).ApplyToCaster(Fighter(physical: new DamageRange(158, 210), magic: new DamageRange(53, 70)));
 
-        var result = RoundResolver.SkillHit(buffed, Fighter(), StrikeOf(StrikeSource.MagicDamage, 100, DamageType.Magic), new ScriptedRandom(0, 0.99, damageRoll, 0.99));
+        var result = RoundResolver.SkillHit(buffed, Fighter(), StrikeOf(StrikeSource.MagicDamage, 100, DamageType.Magic), new ScriptedRandom(0, 0.99, damageRoll, 0.99),
+            new BattleModifiers(PhysicalDamage: 1.2));
 
         Assert.Equal(new DamageRange(190, 252), buffed.PhysicalDamage);
         Assert.Equal(expected, Assert.Single(result.Parts).Damage);
@@ -274,6 +275,88 @@ public class RoundResolverTests
         var result = RoundResolver.SkillHit(attacker, defender, StrikeOf(StrikeSource.PhysicalDamage, 150, DamageType.True), new ScriptedRandom(0, 0.0, 0.99, 0.0));
 
         Assert.Equal((360, ElementTable.Advantage), (Assert.Single(result.Parts).Damage, result.ElementMultiplier));
+    }
+
+    // 減傷照造成的類型：判定面魔法、類型物理 → 吃物理減傷 50%，只有魔法減傷時不減（魔法必中；擲骰：暴擊 0.99、傷害）
+    [Theory]
+    [InlineData(0.5, 1.0, 100)]
+    [InlineData(1.0, 0.5, 200)]
+    public void Damage_reduction_follows_the_damage_type(double physicalTaken, double magicTaken, int expected)
+    {
+        var random = new ScriptedRandom(0, 0.99, 0.0);
+
+        var result = RoundResolver.SkillHit(Fighter(magic: new DamageRange(200, 200)), Fighter(), StrikeOf(StrikeSource.MagicDamage, 100, DamageType.Physical), random,
+            defenderModifiers: new BattleModifiers(PhysicalTaken: physicalTaken, MagicTaken: magicTaken));
+
+        Assert.Equal(expected, Assert.Single(result.Parts).Damage);
+    }
+
+    // 倍率四捨五入（遠離零）：物理傷害 101 的 50% → 50.5 → 51
+    [Fact]
+    public void Strike_percent_rounds_half_away_from_zero()
+    {
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(101, 101)), Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 50, DamageType.Physical),
+            new ScriptedRandom(0, 0.0, 0.99, 0.0));
+
+        Assert.Equal(51, Assert.Single(result.Parts).Damage);
+    }
+
+    // 真實傷害最少 1：沒有魔法傷害的職業用魔法傷害 150% 造成真實傷害
+    [Fact]
+    public void True_strike_from_a_side_without_damage_deals_1()
+    {
+        var random = new ScriptedRandom(0, 0.99, 0.5);
+
+        var result = RoundResolver.SkillHit(Fighter(physical: new DamageRange(158, 210)), Fighter(), StrikeOf(StrikeSource.MagicDamage, 150, DamageType.True), random);
+
+        Assert.Equal(new StrikePart(AttackKind.Magic, Hit: true, Critical: false, Resisted: false, Damage: 1) { DamageType = DamageType.True }, Assert.Single(result.Parts));
+        Assert.Equal(2, random.Consumed);
+    }
+
+    // 四項能力來源各取自己的能力：該項 80、其他各不相同，穩定度 70、200% → 112～160（魔法判定、物理類型、對手護甲 0）
+    [Theory]
+    [InlineData(StrikeSource.Strength, 0.0, 112)]
+    [InlineData(StrikeSource.Strength, 0.9999, 160)]
+    [InlineData(StrikeSource.Intelligence, 0.0, 112)]
+    [InlineData(StrikeSource.Intelligence, 0.9999, 160)]
+    [InlineData(StrikeSource.Agility, 0.0, 112)]
+    [InlineData(StrikeSource.Agility, 0.9999, 160)]
+    [InlineData(StrikeSource.Spirit, 0.0, 112)]
+    [InlineData(StrikeSource.Spirit, 0.9999, 160)]
+    public void Each_stat_source_uses_its_own_stat(StrikeSource source, double damageRoll, int expected)
+    {
+        int StatOf(StrikeSource stat, int other) => stat == source ? 80 : other;
+        var caster = Fighter(agility: StatOf(StrikeSource.Agility, 30), spirit: StatOf(StrikeSource.Spirit, 40))
+            with { Strength = StatOf(StrikeSource.Strength, 10), Intelligence = StatOf(StrikeSource.Intelligence, 20), Stability = 70 };
+
+        var result = RoundResolver.SkillHit(caster, Fighter(), StrikeOf(source, 200, DamageType.Physical, AttackKind.Magic), new ScriptedRandom(0, 0.99, damageRoll));
+
+        Assert.Equal(expected, Assert.Single(result.Parts).Damage);
+    }
+
+    // 未命中的出手沒有屬性倍率（地打水，物理判定沒中）
+    [Fact]
+    public void Missed_strike_has_no_element_multiplier()
+    {
+        var attacker = Fighter(physical: new DamageRange(200, 200)) with { Element = 1 };
+        var defender = Fighter(agility: 100000) with { Element = 2 };
+
+        var result = RoundResolver.SkillHit(attacker, defender, StrikeOf(StrikeSource.PhysicalDamage, 150, DamageType.True), new ScriptedRandom(0, 0.99));
+
+        Assert.False(Assert.Single(result.Parts).Hit);
+        Assert.Equal(ElementTable.Neutral, result.ElementMultiplier);
+    }
+
+    // 追加傷害照判定面取：判定面物理、類型魔法 → 加物理追加傷害 30 與不分種類的 100，不加魔法的 50（魔法護甲 0；擲骰：命中、暴擊 0.99、傷害、魔法抵抗 0.99）
+    [Fact]
+    public void Bonus_damage_follows_the_judged_side_not_the_damage_type()
+    {
+        var dancer = Fighter(physical: new DamageRange(100, 100), magic: new DamageRange(100, 100));
+        var skills = new BattleModifiers(BonusDamage: 100, PhysicalBonusDamage: 30, MagicBonusDamage: 50);
+
+        var result = RoundResolver.SkillHit(dancer, Fighter(), StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Magic), new ScriptedRandom(0, 0.0, 0.99, 0.0, 0.99), skills);
+
+        Assert.Equal(230, Assert.Single(result.Parts).Damage);
     }
 
     // 規格 Example「水妖」：魔法上限 25 > 物理 20 → 擲 80% 魔法；物理上限不小於魔法時一定物理、不擲骰

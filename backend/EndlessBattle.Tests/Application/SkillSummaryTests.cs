@@ -88,6 +88,10 @@ public class SkillSummaryTests
     [InlineData(StrikeSource.MagicDamage, 150, 1, DamageType.Physical, null, "造成 150% 魔法傷害的物理傷害")]
     [InlineData(StrikeSource.Spirit, 200, 1, DamageType.Magic, AttackKind.Magic, "造成精神 200% 的魔法傷害")]
     [InlineData(StrikeSource.PhysicalDamage, 80, 3, DamageType.Physical, null, "造成 3 次 80% 物理傷害")]
+    [InlineData(StrikeSource.Strength, 200, 1, DamageType.Physical, AttackKind.Physical, "造成力量 200% 的物理傷害")]
+    [InlineData(StrikeSource.Intelligence, 250, 1, DamageType.Magic, AttackKind.Magic, "造成智力 250% 的魔法傷害")]
+    [InlineData(StrikeSource.Agility, 120, 1, DamageType.True, AttackKind.Physical, "造成敏捷 120% 的真實傷害")]
+    [InlineData(StrikeSource.Agility, 80, 3, DamageType.Physical, AttackKind.Physical, "造成 3 次 敏捷 80% 的物理傷害")]
     public void Strike_lines(StrikeSource source, double percent, int hits, DamageType damageType, AttackKind? judgedAs, string line)
     {
         var level = Level([new SkillCondition(SkillConditionKind.Chance, 40)], [],

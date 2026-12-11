@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
@@ -108,6 +109,50 @@ public class WogBattleSkillTests
     }
 
     // 規格 skill-strikes「The hits stop when the defender falls」
+    // 規格 skill-strikes「A support buff applies to its own side only」：輔助技能物理傷害 +20% 生效時，精神 80、穩定度 70 的 200% 仍是 112～160。
+    // 魔法判定、真實類型；擲骰：先攻 → 輔助發動 → 攻擊發動 → 暴擊 0.99、傷害
+    [Theory]
+    [InlineData(0.0, 112)]
+    [InlineData(0.9999, 160)]
+    public void Physical_buff_does_not_raise_a_spirit_strike(double damageRoll, int expected)
+    {
+        var caster = Player() with { Spirit = 80, Stability = 70 };
+        var strike = StrikeSkill(new SkillStrike(StrikeSource.Spirit, 200, 1, DamageType.True, JudgedAs: AttackKind.Magic));
+        var focus = Sure("focus", SkillRole.Support, 2, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 20, null, null, Rounds: 3));
+
+        var outcome = WogBattle.Run(caster, Monster(hp: 100_000), [strike, focus], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.99, damageRoll));
+
+        var attack = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
+        Assert.Equal((DamageType.True, expected), (Assert.Single(attack.Parts).DamageType, attack.Parts[0].Damage));
+    }
+
+    // 規格 skill-strikes「A strike's damage is computed from its source」：同一級的對自己物理傷害 +20% 算進這一擊 → 100 × 1.2 × 150% = 180
+    [Fact]
+    public void Own_buff_of_the_same_level_counts_toward_the_strike()
+    {
+        var skill = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null),
+            new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 20, null, null, Rounds: 3));
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [skill], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
+
+        var attack = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
+        Assert.Equal(180, Assert.Single(attack.Parts).Damage);
+    }
+
+    // 武器附帶的技能（發動率取代機率、不扣 SP）有出手設定時照樣出手
+    [Fact]
+    public void Weapon_skill_with_a_strike_strikes()
+    {
+        var definition = StrikeSkill(new SkillStrike(StrikeSource.PhysicalDamage, 150, 1, DamageType.True, JudgedAs: null)).Skill;
+        var weaponSkill = Assert.Single(SkillLoadout.WithWeaponSkill([], new WeaponSkillSpec("strike", 1, 100), _ => definition));
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [weaponSkill], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0));
+
+        Assert.Contains(outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<SkillEvent>(), cast => cast.SkillId == "strike");
+        var attack = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
+        Assert.Equal((DamageType.True, 150), (Assert.Single(attack.Parts).DamageType, attack.Parts[0].Damage));
+    }
+
     [Fact]
     public void Strike_stops_when_the_defender_falls()
     {
