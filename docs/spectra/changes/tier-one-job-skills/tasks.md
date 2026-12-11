@@ -19,7 +19,7 @@
 - [x] 2.2 出手調整 `DamagePerSkillPointSpent`：照規格 skill-strikes「Damage can grow with the skill points spent」的例子表與武器附帶技能的情境運作（design.md「魔力奔流期間，魔力過載照「原本會消耗的量」加傷害」的部分在 4.2 驗證）（載入檢查、說明文字 `每消耗 1 SP 傷害 +1.4%`、後台紀錄）。先寫 `WogBattleSkillTests` 的失敗測試「消耗 43 SP 時傷害 ×1.602」。 [after: 2.1]
 - [x] 2.3 時機 `AfterMagicHit` 與回復的 `criticalMultiplier`：照規格 skill-effects「Skills can follow the caster's magic hits」的四個情境運作（載入檢查、說明文字開頭 `魔法命中後 `、`（暴擊時 ×2）`、後台紀錄的時機選項）。先寫 `WogBattleSkillTests` 的失敗測試「魔法命中 400 傷害回 8 SP」。做之前若需要把 `SkillCaster.CastAfterPhysicalHit` 整理成兩種時機共用的形狀，先以結構性變更單獨 commit，前後測試都綠。 [after: 2.2]
 - [x] 2.4 內容：`skills.json` 加入 skill-703 魔力過載、skill-704 魔力吸收，數值照規格 tier-one-job-skills「術士 skills」的表；`job-skills.json` 的 job-7 只剩這兩招。先寫內容測試的失敗測試：每級數值、job-7 的關聯、兩個情境（魔力過載 430 SP、魔力吸收 Lv 5 暴擊）。 [after: 2.3]
-- [ ] 2.5 第 2 組驗收：`dotnet build` 沒有警告、`dotnet test` 全綠，跑平衡報告，把術士各地點的勝率、DPS 與每場 SP 變化回報給主 session。 [after: 2.4]
+- [x] 2.5 第 2 組驗收：`dotnet build` 沒有警告、`dotnet test` 全綠，跑平衡報告，把術士各地點的勝率、DPS 與每場 SP 變化回報給主 session。 [after: 2.4]
 
 ## 3. 樂手
 
