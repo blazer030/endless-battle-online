@@ -151,7 +151,9 @@ public sealed class JobCodec : IContentCodec<JobRecord>
             PhysicalMultiplier = Number(damage?["physicalMultiplier"]),
             MagicMultiplier = Number(damage?["magicMultiplier"]),
             Stability = (int)Number(damage?["stability"]),
-            NormalAttack = ContentFileJson.TryToEnum<NormalAttack>(damage?["normalAttack"]?.GetValue<string>(), out var normalAttack) ? normalAttack : null,
+            // 不是字串（例如手改草稿寫成數字）也當成沒寫，交給存檔與草稿檢查回報，不在讀的時候丟例外
+            NormalAttack = damage?["normalAttack"] is JsonValue value && value.TryGetValue<string>(out var name)
+                && ContentFileJson.TryToEnum<NormalAttack>(name, out var normalAttack) ? normalAttack : null,
         };
     }
 

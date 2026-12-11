@@ -136,6 +136,30 @@ public class AdminJobTests(MySqlDatabaseFixture database)
         Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "jobs.json"), CancellationToken));
     }
 
+    // 缺陷：草稿的 normalAttack 寫成數字（1）時，讀職業列表回 500。應該照常列出（那一筆的普通攻擊是 null），草稿狀態回報檢查失敗
+    [Fact]
+    public async Task Job_list_reports_a_non_string_normal_attack()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var warrior = await client.GetFromJsonAsync<JsonObject>("/admin/content/jobs/warrior", CancellationToken);
+        (await client.PutAsJsonAsync("/admin/content/jobs/warrior", warrior, CancellationToken)).EnsureSuccessStatusCode();
+        var path = Path.Combine(directories.Draft, "jobs.json");
+        var text = await File.ReadAllTextAsync(path, CancellationToken);
+        var at = text.IndexOf("\"normalAttack\": \"Physical\"", text.IndexOf("\"id\": \"warrior\"", StringComparison.Ordinal), StringComparison.Ordinal);
+        await File.WriteAllTextAsync(path, string.Concat(text.AsSpan(0, at), "\"normalAttack\": 1", text.AsSpan(at + "\"normalAttack\": \"Physical\"".Length)), CancellationToken);
+
+        var response = await client.GetAsync("/admin/content/jobs", CancellationToken);
+        var draft = await client.GetFromJsonAsync<JsonElement>("/admin/draft", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var jobs = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var listed = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "warrior");
+        Assert.Equal(JsonValueKind.Null, listed.GetProperty("damage").GetProperty("normalAttack").ValueKind);
+        Assert.False(draft.GetProperty("valid").GetBoolean());
+    }
+
     // 規格 admin-console「A side without damage cannot be chosen」：魔法加乘 0 又選兩面時不寫草稿，回報 damage.normalAttack
     [Fact]
     public async Task Normal_attack_on_a_side_without_damage_is_refused()

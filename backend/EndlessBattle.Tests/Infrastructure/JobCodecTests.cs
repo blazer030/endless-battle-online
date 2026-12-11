@@ -28,6 +28,22 @@ public class JobCodecTests
         Assert.Equal((150, 130), (record.CriticalDamage.Physical, record.CriticalDamage.Magic));
     }
 
+    // 缺陷：草稿的 normalAttack 寫成數字時讀職業會丟例外（API 回 500）；應該讀成 null，交給存檔與草稿檢查回報
+    [Fact]
+    public void JobCodec_NormalAttackThatIsNotAStringIsNull()
+    {
+        var codec = new JobCodec();
+        var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), codec);
+        var text = files["jobs.json"];
+        var warrior = text.IndexOf("{\"id\": \"warrior\"", StringComparison.Ordinal);
+        var normalAttack = text.IndexOf("\"normalAttack\": \"Physical\"", warrior, StringComparison.Ordinal);
+        files["jobs.json"] = string.Concat(text.AsSpan(0, normalAttack), "\"normalAttack\": 1", text.AsSpan(normalAttack + "\"normalAttack\": \"Physical\"".Length));
+
+        var record = codec.Read(files).Single(job => job.Id == "warrior");
+
+        Assert.Null(record.Damage.NormalAttack);
+    }
+
     [Fact]
     public void JobCodec_UnknownStatFailsAndNamesTheJob()
     {
