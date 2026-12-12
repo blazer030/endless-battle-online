@@ -166,6 +166,7 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
     case "Endure":
       return { kind, uses: number("uses"), rounds: rounds() }
     case "FreeSkillPoints":
+    case "ActsFirst":
       return { kind, rounds: rounds() }
     case "RestoreOverTime":
       return {

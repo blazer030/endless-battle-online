@@ -3745,4 +3745,31 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "flow 第 1 級");
         }
     }
+
+    // 規格 skill-effects「Acting first」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> ActsFirstEffects => new()
+    {
+        { AlwaysOnEffect("initiative", """{ "kind": "ActsFirst", "rounds": 0 }"""), true },
+        { AlwaysOnEffect("initiative", """{ "kind": "ActsFirst", "rounds": 2 }"""), false },
+        { ChanceSkill("initiative", """{ "kind": "ActsFirst", "rounds": 0 }"""), false },
+        { FollowUpSkillWith("initiative", """{ "kind": "ActsFirst", "rounds": 0, "when": "AnyStrikeHit" }"""), false },
+        { AlwaysOnEffect("initiative", """{ "kind": "ActsFirst", "rounds": 0, "trigger": "Evaded" }"""), false },
+        { AlwaysOnEffect("initiative", """{ "kind": "ActsFirst", "rounds": 0, "whileHitPointsBelow": 30 }"""), false },
+        { AlwaysOnEffect("initiative", """{ "kind": "ActsFirst", "rounds": 0, "percent": 10 }"""), false },
+        { SkillJson("initiative", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, """[{ "source": "NormalAttack", "percent": 20, "onHit": [{ "kind": "ActsFirst", "rounds": 0 }] }]""")), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(ActsFirstEffects))]
+    public void Acting_first_is_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.Equal(new ActsFirstEffect(), LoadSkills(skill).GetSkill("initiative").LevelAt(1).Effects.Single());
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "initiative 第 1 級");
+        }
+    }
 }

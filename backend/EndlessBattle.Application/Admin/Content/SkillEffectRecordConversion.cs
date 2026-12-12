@@ -27,6 +27,7 @@ public static class SkillEffectRecordConversion
             PercentDamageEffectRecord damage => new PercentDamageEffect(damage.Percent, damage.Rounds),
             ElementAdvantageEffectRecord advantage => new ElementAdvantageEffect(advantage.Percent, advantage.Rounds),
             DamageOverTimeEffectRecord overTime => new DamageOverTimeEffect(ToScaling(overTime.Scaling)!, overTime.Rounds),
+            ActsFirstEffectRecord first => new ActsFirstEffect(first.Rounds),
             FreeSkillPointsEffectRecord free => new FreeSkillPointsEffect(free.Rounds),
             EndureEffectRecord endure => new EndureEffect(endure.Uses, endure.Rounds),
             RestoreOverTimeEffectRecord overTime => new RestoreOverTimeEffect(overTime.Resource, ToScaling(overTime.Scaling)!, overTime.Rounds),

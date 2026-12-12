@@ -96,7 +96,13 @@ public static class WogBattle
             }
 
             ApplyModifiers();
-            var firstAttacker = RoundResolver.PlayerStrikesFirst(fighter.Agility, opponent.Agility, random) ? CombatSide.Player : CombatSide.Monster;
+            // 只有一方有必定先手時那一方先攻、不擲先攻；雙方都有或都沒有時照敏捷擲
+            var firstAttacker = (playerCaster.ActsFirst, monsterCaster.ActsFirst) switch
+            {
+                (true, false) => CombatSide.Player,
+                (false, true) => CombatSide.Monster,
+                _ => RoundResolver.PlayerStrikesFirst(fighter.Agility, opponent.Agility, random) ? CombatSide.Player : CombatSide.Monster,
+            };
 
             // 先攻者擊倒對手時，後攻者不再出手
             if (Strike(firstAttacker) || Strike(Opponent(firstAttacker)))

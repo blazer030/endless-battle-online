@@ -385,4 +385,9 @@ public class SkillSummaryTests
     [Fact]
     public void Free_skill_points_part() =>
         Assert.EndsWith("技能不消耗 SP，3 回合", SkillSummary.Of(Level([], [], [new FreeSkillPointsEffect(3)])));
+
+    // 規格 skill-effects「The new parts are written out」：必定先手
+    [Fact]
+    public void Acts_first_part() =>
+        Assert.EndsWith("必定先手", SkillSummary.Of(Level([], [], [new ActsFirstEffect()])));
 }

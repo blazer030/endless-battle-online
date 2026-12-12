@@ -2067,4 +2067,70 @@ public class WogBattleSkillTests
         Assert.Equal((1, 0), CastCosts(heavy, "heavy").First());
         Assert.Equal(overloads, CastCosts(overload, "overload").Count > 0);
     }
+
+    // 常駐的必定先手
+    private static EquippedSkill Initiative(string id = "initiative") =>
+        new(new SkillDefinition(id, "先機", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new ActsFirstEffect()])]), 1, 3);
+
+    // 每回合誰先出手
+    private static List<CombatSide> FirstAttackers(BattleOutcome outcome)
+    {
+        var firsts = new List<CombatSide>();
+        var waiting = false;
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent)
+            {
+                waiting = true;
+            }
+            else if (waiting && battleEvent is AttackEvent attack)
+            {
+                firsts.Add(attack.Attacker);
+                waiting = false;
+            }
+        }
+
+        return firsts;
+    }
+
+    // 規格 skill-effects「The slower side acts first」：敏捷 10 對 500，只有玩家有必定先手 → 每回合玩家先攻，而且不擲先攻（40 回合少用 40 個亂數）。
+    // 擲骰一律 0.99：雙方都落空，打滿 40 回合
+    [Fact]
+    public void The_slower_side_acts_first_without_a_roll()
+    {
+        var withEffect = new ScriptedRandom(0.99);
+        var without = new ScriptedRandom(0.99);
+
+        var outcome = WogBattle.Run(Player() with { Agility = 10 }, Monster(hp: 100_000) with { Agility = 500 }, [Initiative()], withEffect);
+        var baseline = WogBattle.Run(Player() with { Agility = 10 }, Monster(hp: 100_000) with { Agility = 500 }, [], without);
+
+        Assert.Equal(WogBattle.MaxRounds, outcome.Rounds);
+        Assert.All(FirstAttackers(outcome), side => Assert.Equal(CombatSide.Player, side));
+        Assert.Contains(CombatSide.Monster, FirstAttackers(baseline));
+        Assert.Equal(without.Consumed - WogBattle.MaxRounds, withEffect.Consumed);
+    }
+
+    // 規格 skill-effects「Both sides have it」：雙方都有必定先手時，先攻照敏捷擲，結果與耗用的亂數和都沒有時相同
+    [Fact]
+    public void Both_sides_acting_first_roll_as_before()
+    {
+        var withEffect = new SeededRandom(7);
+        var without = new SeededRandom(7);
+
+        var both = WogBattle.Run(Player(), Monster(hp: 3000, at: 60), [Initiative()], null, withEffect, null, monsterSkills: [Initiative("monster-initiative")]);
+        var neither = WogBattle.Run(Player(), Monster(hp: 3000, at: 60), [], null, without, null);
+
+        Assert.Equal(neither.Events, both.Events);
+        Assert.Equal(without.NextDouble(), withEffect.NextDouble());
+    }
+
+    // 只有怪物有必定先手時怪物每回合先攻
+    [Fact]
+    public void A_monster_acting_first_goes_first()
+    {
+        var outcome = WogBattle.Run(Player() with { Agility = 500 }, Monster(hp: 100_000) with { Agility = 10 }, [], null, new ScriptedRandom(0.0), null,
+            monsterSkills: [Initiative("monster-initiative")]);
+
+        Assert.All(FirstAttackers(outcome), side => Assert.Equal(CombatSide.Monster, side));
+    }
 }

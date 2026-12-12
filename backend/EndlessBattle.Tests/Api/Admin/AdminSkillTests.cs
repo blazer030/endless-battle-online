@@ -857,6 +857,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     // 規格 content-draft「Skill records carry the tier-one parts」：常駐的奧義效果（測試技能 iron-skin 換成只有這個效果）存進草稿、讀回、再存不變
     [Theory]
     [InlineData("""{"kind": "Endure", "uses": 1, "rounds": 0}""")]
+    [InlineData("""{"kind": "ActsFirst", "rounds": 0}""")]
     public async Task Always_on_mastery_effects_round_trip(string effect)
     {
         using var directories = new AdminContentDirectories();

@@ -127,6 +127,9 @@ public sealed record EndureEffect(int Uses, int Rounds = 0) : SkillEffect(Rounds
 // 持續期間，施放者的技能發動時不扣 SP、SP 夠不夠都能發動；發動它的那一次照付（規格 skill-effects「Free skill point costs」）
 public sealed record FreeSkillPointsEffect(int Rounds) : SkillEffect(Rounds);
 
+// 只有這一方有時，每回合必定先攻、不擲先攻（規格 skill-effects「Acting first」）
+public sealed record ActsFirstEffect(int Rounds = 0) : SkillEffect(Rounds);
+
 // 持續期間，對手每次出手前擲 Chance ×（1−對手的抵抗率），擲中就無法行動
 public sealed record StunEffect(int Chance, int Rounds) : SkillEffect(Rounds);
 
@@ -257,6 +260,7 @@ public static class SkillPartRules
         static string? NameOf(SkillEffect effect) => effect switch
         {
             EndureEffect => "Endure",
+            ActsFirstEffect => "ActsFirst",
             _ => null,
         };
 

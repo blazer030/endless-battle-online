@@ -66,6 +66,7 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "Endure":
       return { kind, rounds, uses: 1 }
     case "FreeSkillPoints":
+    case "ActsFirst":
       return { kind, rounds }
     case "ReduceSkillPoints":
       return { kind, rounds, mode: "amount", amount: 0 }
@@ -174,6 +175,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
     case "Endure":
       return { kind, uses: row.uses ?? 1, rounds }
     case "FreeSkillPoints":
+    case "ActsFirst":
       return { kind, rounds }
     case "ReduceSkillPoints":
       return {

@@ -204,6 +204,8 @@ type SkillEffectPartVo =
       readonly scaling: readonly SkillScalingVo[]
       readonly rounds: number
     }
+  // 只有這一方有時每回合必定先攻（只放在常駐的一級）
+  | { readonly kind: "ActsFirst"; readonly rounds: number }
   // rounds 回合內施放者的技能不扣 SP
   | { readonly kind: "FreeSkillPoints"; readonly rounds: number }
   // HP 歸零時以 1 HP 撐住，每場 uses 次（只放在常駐的一級）

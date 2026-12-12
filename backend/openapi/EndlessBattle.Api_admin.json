@@ -3288,6 +3288,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordFreeSkillPointsEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordActsFirstEffectRecord"
           }
         ],
         "discriminator": {
@@ -3309,7 +3312,52 @@
             "DefenseElement": "#/components/schemas/SkillEffectRecordDefenseElementEffectRecord",
             "ResetCooldown": "#/components/schemas/SkillEffectRecordResetCooldownEffectRecord",
             "Endure": "#/components/schemas/SkillEffectRecordEndureEffectRecord",
-            "FreeSkillPoints": "#/components/schemas/SkillEffectRecordFreeSkillPointsEffectRecord"
+            "FreeSkillPoints": "#/components/schemas/SkillEffectRecordFreeSkillPointsEffectRecord",
+            "ActsFirst": "#/components/schemas/SkillEffectRecordActsFirstEffectRecord"
+          }
+        }
+      },
+      "SkillEffectRecordActsFirstEffectRecord": {
+        "required": [
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "ActsFirst"
+            ],
+            "type": "string"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

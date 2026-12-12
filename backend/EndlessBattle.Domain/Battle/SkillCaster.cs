@@ -548,6 +548,9 @@ public sealed class SkillCaster
         level.Effects.Count(effect => effect is RestoreEffect restore
             && (restore.Resource == SkillResource.HitPoints ? healthPoints >= caster.MaxHealthPoints : manaPoints >= caster.MaxManaPoints)) == level.EffectCount;
 
+    // 有生效中的必定先手
+    public bool ActsFirst => skills.Where(IsInEffect).Any(equipped => ActiveEffects(equipped).OfType<ActsFirstEffect>().Any());
+
     // 有生效中的不耗 SP 效果
     private bool FreeSkillPoints() => skills.Where(IsInEffect).Any(equipped => ActiveEffects(equipped).OfType<FreeSkillPointsEffect>().Any());
 
