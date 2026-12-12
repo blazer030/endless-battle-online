@@ -24,7 +24,8 @@ type Spec = { width: number; height: number; quality: number; maxBytes: number; 
 export const Specs: Record<Category, Spec> = {
   portraits: { width: 800, height: 1200, quality: 80, maxBytes: 163_840, alpha: true },
   "job-icons": { width: 96, height: 96, quality: 85, maxBytes: 12_288, alpha: true },
-  skills: { width: 96, height: 96, quality: 85, maxBytes: 12_288, alpha: true },
+  // 技能圖示是不透明方圖，顯示時放進圓角方框；見 tier-one-job-skills design
+  skills: { width: 128, height: 128, quality: 85, maxBytes: 12_288, alpha: false },
   items: { width: 160, height: 160, quality: 85, maxBytes: 20_480, alpha: true },
   monsters: { width: 540, height: 540, quality: 80, maxBytes: 61_440, alpha: true },
   battlefields: { width: 1024, height: 1024, quality: 75, maxBytes: 153_600, alpha: false },
@@ -227,13 +228,13 @@ const compose = async (
     case "portraits":
       return composePortrait(raw, spec, options.headY)
     case "items":
-    case "skills":
     case "job-icons":
     case "room-badges":
     case "job-seals":
       return composeIcon(raw, spec)
     case "monsters":
       return composeMonster(raw, spec)
+    case "skills":
     case "battlefields":
     case "room-backgrounds":
     case "job-scenes":

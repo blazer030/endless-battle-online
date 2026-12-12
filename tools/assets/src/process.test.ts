@@ -1,3 +1,4 @@
+import sharp from "sharp"
 import { describe, expect, it } from "vitest"
 import {
   AssetError,
@@ -24,10 +25,10 @@ describe("processImage 圖示類", () => {
     expect(Math.abs(opaque.left - (159 - opaque.right))).toBeLessThanOrEqual(1)
   })
 
-  it.each(["skills", "job-icons"] as const)("%s 輸出 96×96", async (category) => {
+  it("job-icons 輸出 96×96", async () => {
     const source = await syntheticImage(300, 200, [{ left: 10, top: 10, width: 200, height: 150 }])
 
-    const measured = await measure((await processImage(category, source)).webp)
+    const measured = await measure((await processImage("job-icons", source)).webp)
 
     expect([measured.width, measured.height]).toEqual([96, 96])
     const opaque = measured.opaque!
@@ -46,6 +47,39 @@ describe("processImage 圖示類", () => {
     const source = await syntheticImage(400, 400, [{ left: 0, top: 0, width: 300, height: 300 }])
 
     expect((await processImage("items", source)).warnings).toEqual([])
+  })
+})
+
+// 規格 content-assets「Content image categories and output specifications」的 skills 列：
+// 技能圖示是不透明方圖，置中裁切填滿 128×128
+describe("processImage 技能圖示", () => {
+  it("360×360 不透明方圖匯入 skills 得到 128×128 不透明", async () => {
+    const source = await syntheticImage(360, 360, [{ left: 0, top: 0, width: 360, height: 360 }])
+
+    const measured = await measure((await processImage("skills", source)).webp)
+
+    expect([measured.width, measured.height]).toEqual([128, 128])
+    expect(measured.hasAlpha).toBe(false)
+  })
+
+  // 480×360 中間 360×360 是圖：置中裁切後四角都是圖的顏色，不是縮小後補的底色
+  // （取離角 3 像素的點，避開縮放時與圖外透明區混色的邊緣）
+  it("長方圖置中裁切填滿，沒有留白", async () => {
+    const source = await syntheticImage(480, 360, [{ left: 60, top: 0, width: 360, height: 360 }])
+
+    const webp = (await processImage("skills", source)).webp
+
+    const { data } = await sharp(webp).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    const pixel = (x: number, y: number) => [
+      ...data.subarray((y * 128 + x) * 3, (y * 128 + x) * 3 + 3),
+    ]
+    for (const [x, y] of [
+      [3, 3],
+      [124, 3],
+      [3, 124],
+      [124, 124],
+    ] as const)
+      expect(pixel(x, y)[0], `${x},${y}`).toBeGreaterThan(100)
   })
 })
 
