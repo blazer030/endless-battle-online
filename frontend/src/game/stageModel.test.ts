@@ -491,6 +491,19 @@ describe("damage lines", () => {
     ])
   })
 
+  // 規格 skill-strikes「One hit carries both parts」：攻擊技能兩面的一下（物理 90、魔法 60）在技能之後打出物理、魔法兩個數字
+  it("TwoSidedSkillHit_ShowsTwoNumbers", () => {
+    const twoSided = strike("Player", [part({ damage: 90 }), part({ kind: "Magic", damage: 60 })])
+
+    expect(
+      stageCuesForBatch([skill({ skillId: "two-sided-blade", skillName: "雙面斬" }), twoSided]),
+    ).toContainEqual({
+      type: "damage",
+      target: "monster",
+      lines: [line({ damage: 90 }), line({ kind: "Magic", damage: 60 })],
+    })
+  })
+
   // 規格 adventure-screen「A physical-judged strike dealt as true damage」：顏色照造成的類型，不照判定面
   it("TrueDamagePart_BecomesATrueLine", () => {
     const trueStrike = strike("Player", [part({ damageType: "True", damage: 300 })])
