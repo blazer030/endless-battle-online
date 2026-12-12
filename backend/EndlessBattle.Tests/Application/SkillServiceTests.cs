@@ -382,6 +382,17 @@ public class SkillServiceTests
         return character;
     }
 
+    // 規格 tier-one-job-skills「A new 戰士 sees two skills to learn」：什麼都沒學的戰士，總覽只有重斬與鐵壁
+    [Fact]
+    public async Task A_new_warrior_sees_two_skills_to_learn()
+    {
+        await ArrangeWarriorAsync(0, new Dictionary<string, long>());
+
+        var overview = await RealService().GetAsync(AccountId, CancellationToken);
+
+        Assert.Equal(["skill-701", "skill-702"], overview.Skills.Select(skill => skill.Id));
+    }
+
     // 規格「Current job skills come first」
     [Fact]
     public async Task Get_CurrentJobSkillsComeFirst()
