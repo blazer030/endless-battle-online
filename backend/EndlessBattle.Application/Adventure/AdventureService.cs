@@ -147,7 +147,7 @@ public sealed class AdventureService(
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
                     character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
-                    lodging)
+                    lodging, ExperienceMultiplierOf(placeId))
                 : null;
         var run = AdventureSimulator.Settle(
             mercenaryRun?.Character ?? character,
@@ -169,7 +169,8 @@ public sealed class AdventureService(
             mercenaryRun?.Missions ?? tracked,
             new AdventureCompanions(carriedPet, ownedPets.Count, supplySlot.Capture),
             characterBuffs,
-            lodging);
+            lodging,
+            ExperienceMultiplierOf(character.PlaceId));
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰
@@ -318,6 +319,9 @@ public sealed class AdventureService(
     }
 
     // 補給欄在掉落之後寫回；用完就清空補給欄並刪掉那一列（先清欄位，否則外鍵擋刪除）
+    // 地點所在大區的經驗倍率
+    private double ExperienceMultiplierOf(int placeId) => content.GetArea(content.GetPlace(placeId).AreaId).ExperienceMultiplier;
+
     private async Task StoreSupplyAsync(long characterId, Loadout equipped, int? remaining, CancellationToken cancellationToken)
     {
         if (remaining is not { } quantity || quantity == equipped.SupplyQuantity)

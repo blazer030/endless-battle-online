@@ -1,45 +1,34 @@
-using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
-using EndlessBattle.Domain.Randomness;
+using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Domain.Progression;
 
-// 打怪的經驗與金錢；金錢沿用 WOG 的公式（wog_fight_m.php 的 get_money）
+// 打怪的經驗與金錢：都由內容的基本值（Lv 1）照遇到時的等級放大，不擲骰
 public static class RewardFormulas
 {
     private const decimal TimeoutDamageDivisor = 1.5m;
     private const decimal TimeoutExperienceFactor = 0.36m;
 
-    // 打倒的基礎經驗：內容的固定值，不看角色等級、不擲骰
-    public static long Experience(MonsterDefinition monster) => monster.Experience;
+    // 打倒的基本經驗：內容的經驗 × 等級倍率 × 大區倍率，最後四捨五入一次；不看角色等級
+    public static long Experience(MonsterDefinition monster, int level, double areaMultiplier = 1) =>
+        (long)Math.Round(monster.Experience * MonsterLevel.Multiplier(level) * areaMultiplier, MidpointRounding.AwayFromZero);
 
-    // 超限的部分經驗：round(經驗 × 0.36 × (傷害值 ÷ 怪物 HP)²)，傷害值＝round(min(造成的傷害, 怪物 HP) ÷ 1.5)
-    public static long TimeoutExperience(MonsterDefinition monster, int damageDealt)
+    // 超限的部分經驗：round(基本經驗 × 0.36 × (傷害值 ÷ 怪物 HP)²)，傷害值＝round(min(造成的傷害, 怪物 HP) ÷ 1.5)；
+    // 基本經驗與 HP 都是放大後的
+    public static long TimeoutExperience(long baseExperience, int healthPoints, int damageDealt)
     {
-        if (monster.HealthPoints <= 0)
+        if (healthPoints <= 0)
         {
             return 0;
         }
 
-        var damageValue = Math.Round(Math.Min(damageDealt, monster.HealthPoints) / TimeoutDamageDivisor, MidpointRounding.AwayFromZero);
+        var damageValue = Math.Round(Math.Min(damageDealt, healthPoints) / TimeoutDamageDivisor, MidpointRounding.AwayFromZero);
         // 先乘後除，只除一次：.5 的邊界不被循環小數吃掉
-        var healthPoints = (decimal)monster.HealthPoints;
-        var experience = monster.Experience * TimeoutExperienceFactor * damageValue * damageValue / (healthPoints * healthPoints);
+        var health = (decimal)healthPoints;
+        var experience = baseExperience * TimeoutExperienceFactor * damageValue * damageValue / (health * health);
         return (long)Math.Round(experience, MidpointRounding.AwayFromZero);
     }
 
-    public static long Money(MonsterDefinition m, IRandomSource random)
-    {
-        double attackSum = m.Attack + m.MagicAttack;
-        // At + Mat 為 0 時 WOG 的 hp/(at+mat) 除以零得 false，rand(0, false) = 0，金錢為 0
-        if (attackSum == 0)
-        {
-            return 0;
-        }
-
-        double monsterLevel = m.Level;
-        var levelRoll = PhpRandom.Between(random, monsterLevel / 2.5, monsterLevel);
-        var attackRoll = PhpRandom.Between(random, attackSum / monsterLevel, m.HealthPoints / attackSum * 0.4);
-        return (long)Math.Round(levelRoll * (attackRoll * 0.4), MidpointRounding.AwayFromZero);
-    }
+    // 打贏的金錢：內容的 money 照等級放大
+    public static long Money(MonsterDefinition monster, int level) => MonsterLevel.Scale(monster.Money ?? 0, level);
 }

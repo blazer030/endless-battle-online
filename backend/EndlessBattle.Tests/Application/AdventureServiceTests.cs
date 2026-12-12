@@ -138,7 +138,8 @@ public class AdventureServiceTests
         Assert.Equal(Start.AddSeconds(settledAt), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
     }
 
-    // 看著 20 秒：每段等待一過就推進，在 0、6.5、13、19.5 各開一場，結算到 26 秒。測試雪精經驗 14：950 + 4 × 14 = 1006 > 1000 → 第 4 場升 Lv2，剩 6
+    // 看著 20 秒：每段等待一過就推進，在 0、6.5、13、19.5 各開一場，結算到 26 秒。測試雪精經驗 14：950 + 4 × 14 = 1006 > 1000 → 第 4 場升 Lv2，剩 6；
+    // 金錢每場是雪精的 3，共 12
     [Fact]
     public async Task Advance_SettlesThroughLastStartedFight()
     {
@@ -149,7 +150,7 @@ public class AdventureServiceTests
         Assert.Equal(4, result.Results.Count);
         Assert.All(result.Results, response => Assert.Single(response.Events.OfType<EncounterEvent>()));
         Assert.All(result.Events.OfType<EncounterEvent>(), encounter => Assert.Equal("test-sprite", encounter.MonsterId));
-        Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 56, Money: 0, Proficiency: 400, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
+        Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 56, Money: 12, Proficiency: 400, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
         Assert.All(result.Results, response => Assert.True(response.EventsCoverAll));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(Start.AddSeconds(26), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
@@ -1283,7 +1284,7 @@ public class AdventureServiceTests
     }
 
     // 傭兵在 now − 300 秒出擊 → now − 200、now − 100、now 三場都打雪精（滿血第 1 回合擊倒）：
-    // 經驗 14 × 50% = 7、金錢 0、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
+    // 經驗 14 × 50% = 7、金錢 3 × 50% = 1.5 → 2、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
     // 接著角色自己在請求當下開的一場。NextExp 很大以免升級，所以沒有熟練度。合約最後寫
     [Fact]
     public async Task Advance_SettlesMercenaryBeforeAdventure()
@@ -1299,8 +1300,8 @@ public class AdventureServiceTests
         Assert.Equal("阿傭", report.Name);
         Assert.Equal([now.AddSeconds(-200), now.AddSeconds(-100), now], report.Fights.Select(fight => fight.At));
         Assert.All(report.Fights, fight => Assert.Equal(
-            ("test-sprite", MercenaryFightResult.Won, 7L, 0L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
-        Assert.Equal((21L, 0L, 0, 7, false), (report.Experience, report.Money, report.LevelsGained, report.Remaining, report.Dismissed));
+            ("test-sprite", MercenaryFightResult.Won, 7L, 2L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
+        Assert.Equal((21L, 6L, 0, 7, false), (report.Experience, report.Money, report.LevelsGained, report.Remaining, report.Dismissed));
         Assert.Equal((1, 14L, 0, 1), (result.Summary.Wins, result.Summary.Experience, result.Summary.MissionKills, result.Summary.Drops));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(21 + 14, stored!.Experience);

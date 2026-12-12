@@ -20,6 +20,7 @@ public static class AdventureSimulator
     // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變；
     // waitMultiplier：等待乘上的倍率，看著的節奏是 1，沒在看的時間用 BattleTiming.IdleWaitMultiplier；
     // reportEvents：沒在看的時間不輸出事件，只進摘要
+    // experienceMultiplier：所在地點的大區經驗倍率，乘在打倒怪物的基本經驗上
     public static AdventureRun Run(
         Character character,
         JobDefinition job,
@@ -40,10 +41,11 @@ public static class AdventureSimulator
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
         double waitMultiplier = 1,
-        bool reportEvents = true)
+        bool reportEvents = true,
+        double experienceMultiplier = 1)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, encounters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings, experienceMultiplier);
         var totalSeconds = (to - from).TotalSeconds;
 
         // 只要還有可用時間就開新的一輪，開打的戰鬥一律打完（可能超過可用時間）；不輸出事件時照樣結算
@@ -72,10 +74,11 @@ public static class AdventureSimulator
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null,
+        double experienceMultiplier = 1)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, encounters, items, skills, at, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, at, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings, experienceMultiplier);
         simulation.Round(keepEvents: true, waitMultiplier: 1);
         return simulation.Result();
     }
@@ -102,10 +105,11 @@ public static class AdventureSimulator
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null,
+        double experienceMultiplier = 1)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings, experienceMultiplier);
         var idleSeconds = (idleUntil - idleFrom).TotalSeconds;
         while (simulation.Cursor < idleSeconds)
         {
@@ -133,6 +137,7 @@ public static class AdventureSimulator
         private readonly string? masterySkillName;
         private readonly IReadOnlyList<CharacterBuff> buffs;
         private readonly IReadOnlyList<CharacterBuff> lodgings;
+        private readonly double experienceMultiplier;
         private readonly Pet? carriedPet;
         private readonly int petCount;
         private readonly EquipmentBonus bonus;
@@ -168,7 +173,8 @@ public static class AdventureSimulator
             IReadOnlyList<ActiveMission>? missions,
             AdventureCompanions? companions,
             IReadOnlyList<CharacterBuff>? buffs,
-            IReadOnlyList<CharacterBuff>? lodgings)
+            IReadOnlyList<CharacterBuff>? lodgings,
+            double experienceMultiplier)
         {
             this.character = character;
             this.job = job;
@@ -186,6 +192,7 @@ public static class AdventureSimulator
             // 密藥與房型加成依每場的開打時刻判斷是否生效，不擲骰；都沒有時擲骰序列不變
             this.buffs = buffs ?? [];
             this.lodgings = lodgings ?? [];
+            this.experienceMultiplier = experienceMultiplier;
             carriedPet = companions?.CarriedPet;
             capture = companions?.Capture;
             petCount = companions?.PetCount ?? 0;
@@ -318,12 +325,12 @@ public static class AdventureSimulator
                     break;
                 case CombatSide.Player:
                     wins++;
-                    // 經驗密藥只乘勝場的經驗；經驗是內容的固定值，不擲骰
+                    // 經驗密藥只乘勝場的經驗；經驗與金錢照遇到的等級放大，不擲骰
                     experience = Buffs.Scale(
-                        RewardFormulas.Experience(definition),
+                        RewardFormulas.Experience(encounter.Monster, encounter.Level, experienceMultiplier),
                         Buffs.Multiplier(buffs, BuffKind.Experience, fightStartsAt, lodgings));
-                    money = RewardFormulas.Money(definition, random);
-                    // 擲骰順序：金錢 → 掉落，升級的擲骰在掉落之後
+                    money = RewardFormulas.Money(encounter.Monster, encounter.Level);
+                    // 升級的擲骰在掉落之後
                     dropped = DropRoller.Roll(definition.Drops, random);
                     break;
                 case CombatSide.Monster:
@@ -333,7 +340,8 @@ public static class AdventureSimulator
                 default:
                     // 超限：部分經驗，沒有金錢，不計敗場
                     timeouts++;
-                    experience = RewardFormulas.TimeoutExperience(definition, outcome.DamageDealtToMonster);
+                    experience = RewardFormulas.TimeoutExperience(
+                        RewardFormulas.Experience(encounter.Monster, encounter.Level, experienceMultiplier), definition.HealthPoints, outcome.DamageDealtToMonster);
                     break;
             }
 

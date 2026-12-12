@@ -27,7 +27,7 @@ public class MercenarySimulatorTests
     private static readonly MercenaryDefinition Full = new("test", "測試傭兵", Price: 100, Fights: 10, MoneyPercent: 100, DropPercent: 100, ExperiencePercent: 100, DeathCost: 2);
 
     private static MonsterDefinition Monster(string id, int hp = 100, int at = 10, int df = 1, int placeId = 1) =>
-        new(id, id, Level: 5, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, Meet: 0, placeId) { Experience = 100 };
+        new(id, id, Level: 5, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, Meet: 0, placeId) { Experience = 100, Money = 2 };
 
     private static readonly MonsterDefinition Dummy = Monster("dummy");
 
@@ -86,6 +86,21 @@ public class MercenarySimulatorTests
 
         Assert.Equal((MercenaryFightResult.Won, 500L), (win.Fights.Single().Result, win.Fights.Single().Experience));
         Assert.Equal((MercenaryFightResult.Timeout, 37L), (timeout.Fights.Single().Result, timeout.Fights.Single().Experience));
+    }
+
+    // 規格 monster-levels「Money is the monster's base money times its level multiplier」：傭兵的金錢折扣乘在放大後的金錢上，
+    // money 40 的怪 Lv 10 是 62、金錢 50% → 31；大區經驗倍率 1.5 也照乘：經驗 100 × 1.5513 × 1.5 = 232.7 → 233，經驗 100% 不折
+    [Fact]
+    public void Mercenary_DiscountsTheScaledMoneyAndScalesExperienceByArea()
+    {
+        var halfMoney = Full with { MoneyPercent = 50 };
+
+        var run = MercenarySimulator.Run(
+            Hero(), Warrior, [], Contract(1, Now), halfMoney, [TestEncounters.Row(Dummy with { Money = 40 }, 1, minimumLevel: 10, maximumLevel: 10)], [], EquipmentBonus.Zero, null,
+            [], Now, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, experienceMultiplier: 1.5);
+
+        var fight = Assert.Single(run.Fights);
+        Assert.Equal((MercenaryFightResult.Won, 233L, 31L), (fight.Result, fight.Experience, fight.Money));
     }
 
     [Fact]

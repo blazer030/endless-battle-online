@@ -189,7 +189,8 @@ public sealed class BalanceReportService
             proficiency: 0,
             masterySkillName: null,
             EquipmentBonus.Zero,
-            reportEvents: false);
+            reportEvents: false,
+            experienceMultiplier: content.GetArea(cell.Place.AreaId).ExperienceMultiplier);
         return run.Summary.Experience / SimulatedHours;
     }
 

@@ -32,7 +32,7 @@ public class AdventureSimulatorTests
     private static MonsterDefinition Monster(
         string id, int level = 5, int hp = 100, int at = 10, int df = 1, int meet = 0,
         int placeId = 0, params int[] subPlaces) =>
-        new(id, id, level, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, meet, placeId, subPlaces) { Experience = 100 };
+        new(id, id, level, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, meet, placeId, subPlaces) { Experience = 100, Money = 2 };
 
     private static ItemDefinition ItemOf(string id) => TestItems.Item(id, ItemCategory.Material) with { Name = $"名稱-{id}" };
 
@@ -89,8 +89,7 @@ public class AdventureSimulatorTests
             character, Warrior, [], Place, Rows(monsters.Length == 0 ? [Dummy] : monsters), ItemOf, skills ?? [], From, From.AddSeconds(seconds), new ScriptedRandom(0.0),
             proficiency: 0, masterySkillName: null, equipment, reportEvents: false);
 
-    // 擊殺 dummy（Lv5、at 10、mat 0、hp 100、經驗 100）、玩家 Lv1：經驗是怪物的 100，不擲骰
-    // 金錢 rand(5/2.5, 5) = 2 × rand(10/5, 100/10×0.4) = 2 → 2 × 2 × 0.4 = 1.6 → 2；戰士沒有熟練度門檻，升級不給熟練度
+    // 擊殺 dummy（經驗 100、金錢 2，遇到時 Lv 1）、玩家 Lv1：經驗 100、金錢 2，都不擲骰；戰士沒有熟練度門檻，升級不給熟練度
     [Fact]
     public void Adventure_AppliesLevelUpsAndJobGains()
     {
@@ -143,6 +142,36 @@ public class AdventureSimulatorTests
 
         var encounter = Assert.IsType<EncounterEvent>(run.Events[0]);
         Assert.Equal((3, 110, 110), (encounter.MonsterLevel, encounter.MonsterHealthPoints, encounter.MonsterMaxHealthPoints));
+    }
+
+    private static AdventureRun RunAtLevel(MonsterDefinition monster, int level, double seconds, double experienceMultiplier = 1) =>
+        AdventureSimulator.Run(
+            Hero(), Warrior, [], Place, [TestEncounters.Row(monster, Place.Id, minimumLevel: level, maximumLevel: level)], ItemOf, [], From, From.AddSeconds(seconds),
+            new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, Armor, experienceMultiplier: experienceMultiplier);
+
+    // 規格 monster-levels「Money by level」：money 40 的怪在 Lv 1、10、20 打幾場，每場都是 40、62、101，不擲骰
+    [Theory]
+    [InlineData(1, 40)]
+    [InlineData(10, 62)]
+    [InlineData(20, 101)]
+    public void Adventure_MoneyIsTheBaseMoneyAtTheLevelMet(int level, long money)
+    {
+        var run = RunAtLevel(Dummy with { Money = 40 }, level, seconds: 120);
+
+        var rewards = run.Events.OfType<RewardEvent>().ToList();
+        Assert.True(rewards.Count >= 2);
+        Assert.All(rewards, reward => Assert.Equal(money, reward.Money));
+    }
+
+    // 規格 monster-levels「A stronger area gives more」「Level and area multiply together」
+    [Theory]
+    [InlineData(100, 1, 150)]
+    [InlineData(13, 10, 30)]
+    public void Adventure_ExperienceIsScaledByLevelAndArea(int experience, int level, long expected)
+    {
+        var run = RunAtLevel(Dummy with { Experience = experience }, level, seconds: 1, experienceMultiplier: 1.5);
+
+        Assert.Equal(expected, run.Events.OfType<RewardEvent>().First().Experience);
     }
 
     // 住宿：Lv ≤ 100 免費、回滿 HP 350／SP 91、死亡等 20 秒；第一場在 20 秒以滿血開打
@@ -292,6 +321,24 @@ public class AdventureSimulatorTests
         var encounters = run.Events.OfType<EncounterEvent>().ToList();
         Assert.All(encounters.Zip(encounters.Skip(1)), pair => Assert.Equal(6.5, pair.Second.AtSeconds - pair.First.AtSeconds, 9));
         Assert.Equal(468, run.ConsumedSeconds, 6);
+    }
+
+    // 超限的部分經驗用放大後的 HP 與經驗：rock Lv 5 是 HP 60 × 1.2155 = 73、經驗 100 × 1.2155 = 122，
+    // 傷害值 round(造成的傷害 ÷ 1.5)，經驗 round(122 × 0.36 × (傷害值 ÷ 73)²)；用原值算會不一樣。角色滿血 350 撐到超限
+    [Fact]
+    public void Adventure_TimeoutExpUsesTheScaledMonster()
+    {
+        var rock = Monster("rock", hp: 60, at: 40, df: 1000);
+
+        var run = AdventureSimulator.Run(
+            Holdout() with { HealthPoints = 350 }, Warrior, [], Place, [TestEncounters.Row(rock, Place.Id, minimumLevel: 5, maximumLevel: 5)], ItemOf, [], From, From.AddSeconds(1),
+            new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, Fortress);
+
+        var timeout = run.Events.OfType<TimeoutEvent>().Single();
+        var damageValue = Math.Round(Math.Min(timeout.DamageDealt, 73) / 1.5m, MidpointRounding.AwayFromZero);
+        var expected = (long)Math.Round(122 * 0.36m * damageValue * damageValue / (73m * 73m), MidpointRounding.AwayFromZero);
+        Assert.Equal(expected, run.Events.OfType<RewardEvent>().Single().Experience);
+        Assert.NotEqual(RewardFormulas.TimeoutExperience(100, 60, timeout.DamageDealt), expected);
     }
 
     // rock（hp 60、at 40、df 1000）對 Holdout（每下 1 點、HP 260、物理護甲 1000 → 每下挨 6）：40 回合後超限（1 + 80 × 0.5 = 41 秒），rock 剩 20、角色剩 20。
@@ -971,13 +1018,13 @@ public class AdventureSimulatorTests
     }
 
     // 代擋量 1：每場第一次代擋就退場（之後不再代擋），但下一場重新建立、又能代擋一次 → 不只一次退場，且各在不同場次。
-    // 推進 30 秒
+    // 推進 60 秒（金錢不再擲骰後，種子 4 的前 30 秒只有一場有代擋）
     [Fact]
     public void Adventure_PetGuardResetsEachFight()
     {
         var pet = TestPets.Create("小雪", "test-sprite", defense: 1, spirit: 255, intimacy: 255);
 
-        var run = RunWithPet(Hero(), seconds: 30, pet, new SeededRandom(4));
+        var run = RunWithPet(Hero(), seconds: 60, pet, new SeededRandom(4));
 
         var guardsPerFight = new List<int>();
         foreach (var battleEvent in run.Events)
