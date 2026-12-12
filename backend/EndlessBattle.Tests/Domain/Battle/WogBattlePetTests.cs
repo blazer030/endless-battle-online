@@ -193,11 +193,11 @@ public class WogBattlePetTests
         Assert.Equal(0, outcome.DamageDealtToMonster);
     }
 
-    // 暴擊比（敏捷＋精神）：玩家 12＋10 = 22 對雪精 9＋6 = 15 → 20×5^((22÷15−1)÷2) = 29.12%。
-    // 0.291 → 29.1 暴擊：30 × 150% = 45 對 df 6 → 39.7 → 40；0.292 → 29.2 不暴擊 → 25
+    // 暴擊比（敏捷＋精神）：玩家 12＋10 = 22 對雪精 9＋6 = 15 → 20＋40×(22÷15−1) = 38.67%。
+    // 0.386 → 38.6 暴擊：30 × 150% = 45 對 df 6 → 39.7 → 40；0.387 → 38.7 不暴擊 → 25
     [Theory]
-    [InlineData(0.291, true, 40)]
-    [InlineData(0.292, false, 25)]
+    [InlineData(0.386, true, 40)]
+    [InlineData(0.387, false, 25)]
     public void Battle_PetCriticalComparesAgilityPlusSpirit(double criticalRoll, bool critical, int damage)
     {
         var outcome = Run(Player(agi: 12, au: 10), Sprite(), Pet(), new ScriptedRandom(0.99, 0.0, 0.99, 0.99, 0.0, 0.0, 0.0, criticalRoll));

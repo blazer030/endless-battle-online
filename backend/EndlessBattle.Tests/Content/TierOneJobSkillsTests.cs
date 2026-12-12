@@ -128,9 +128,10 @@ public class TierOneJobSkillsTests
         new(healthPoints, MaxHealthPoints: 1000, skillPoints, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0,
             Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 0);
 
+    // 力量 20 等於施放者的敏捷：物理暴擊率 20%，擲 0.5 不暴擊
     private static CombatantState Dummy() =>
         new(100_000, 100_000, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(10), Damage.Part(0), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0,
-            Strength: 10, Intelligence: 0);
+            Strength: 20, Intelligence: 0);
 
     private static EquippedSkill Equip(string skillId, int level) => new(Content.GetSkill(skillId), level, Slot: 1);
 

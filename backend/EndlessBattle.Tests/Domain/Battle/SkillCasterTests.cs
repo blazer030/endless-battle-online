@@ -328,16 +328,16 @@ public class SkillCasterTests
         Assert.True(expected == changed.Evasion, $"{row}: {changed.Evasion}");
     }
 
-    // 規格 Scenario「A rating reduced to 0 leaves the lowest chance」：物理暴擊 300 被扣 490 → 0，對物理暴擊抵抗 300 的暴擊率 8.94%
+    // 規格 Scenario「A rating reduced to 0 leaves no chance」：物理暴擊 300 被扣 490 → 0，對物理暴擊抵抗 300 的暴擊率 0%
     [Fact]
-    public void RatingChange_ReducedToZeroLeavesTheLowestChance()
+    public void RatingChange_ReducedToZeroLeavesNoChance()
     {
         var attacker = Player(sp: 100) with { EntryRatings = EnteredWith };
 
         var lowered = Always(Player(sp: 100), Rating(SkillStat.PhysicalCriticalRating, amount: -490, target: SkillTarget.Opponent)).Current.ApplyToOpponent(attacker);
 
         Assert.Equal(0, lowered.PhysicalCritical);
-        Assert.Equal(8.94, Math.Round(CombatFormulas.CriticalChance(lowered.PhysicalCritical, 300, skillPoints: 0), 2));
+        Assert.Equal(0, CombatFormulas.CriticalChance(lowered.PhysicalCritical, 300, skillPoints: 0));
     }
 
     // 規格 Scenario「Initiative ignores rating changes」：敏捷都是 100，一方迴避 +30% → 先攻率仍是 50%

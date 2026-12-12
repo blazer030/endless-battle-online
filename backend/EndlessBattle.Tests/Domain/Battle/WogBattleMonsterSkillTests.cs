@@ -205,7 +205,7 @@ public class WogBattleMonsterSkillTests
     [Fact]
     public void Run_MonsterCriticalBonus_RaisesItsCriticalChance()
     {
-        // 怪物暴擊率 20 + 50 = 70；擲 30 暴擊（沒有技能時不暴擊）
+        // 怪物敏捷 20 對玩家力量 100：基本暴擊率 0（低於 0 夾成 0），加 50 = 50；擲 30 暴擊（沒有技能時不暴擊）
         var critical = Skill("要害狙擊", [], new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalCriticalChance, null, 50, null, Rounds: 3));
 
         var outcome = RunWithMonsterSkill(critical, [FirstRoll, LastRoll, FirstRoll, 0.3]);

@@ -629,7 +629,7 @@ public class RoundResolverTests
     }
 
     // 規格 Scenario「A stat of 0 stays 0」：四項能力都是 0 的怪物八個值都是 0；
-    // 物理暴擊值 10 的角色（力量 10 → 物理暴擊抵抗 10）打它暴擊率 100%（擲 0.9999 也暴擊），它打角色 8.94%（擲 0.0895 不暴擊）
+    // 物理暴擊值 10 的角色（力量 10 → 物理暴擊抵抗 10）打它暴擊率 100%（擲 0.9999 也暴擊），它打角色 0%（擲 0.0 也不暴擊）
     [Fact]
     public void Strike_AgainstAMonsterWithZeroStats_KeepsItsRatingsAtZero()
     {
@@ -637,8 +637,7 @@ public class RoundResolverTests
         var character = Fighter(physical: new DamageRange(100, 100)) with { Strength = 10 };
 
         var characterStrike = RoundResolver.Strike(character, herald, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.9999));
-        var monsterStrike = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.0895, 0.0));
-        var monsterCritical = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.0893));
+        var monsterStrike = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.0, 0.0));
 
         Assert.Equal(
             (0, 0, 0, 0, 0, 0, 0, 0, 10),
@@ -646,7 +645,6 @@ public class RoundResolverTests
                 herald.MagicResistance, herald.StatusResistance, character.PhysicalCritical));
         Assert.True(Assert.Single(characterStrike.Parts).Critical);
         Assert.False(Assert.Single(monsterStrike.Parts).Critical);
-        Assert.True(Assert.Single(monsterCritical.Parts).Critical);
     }
 
     // 規格 Scenario「The attacker's spirit does not matter」：守方魔法抵抗 100、攻方智力 100 → 抵抗率 20%，

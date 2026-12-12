@@ -383,8 +383,8 @@ public class BalanceReportServiceTests
         var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
 
         var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
-        // 固定種子的結果（3,609 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；critical-curve-and-both-strikes 暴擊率改指數曲線後重新釘的值
-        Assert.Equal((68_572, 3_609), (run.Summary.Experience, run.Summary.Wins));
+        // 固定種子的結果（3,693 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；critical-curve-and-both-strikes 暴擊率改兩段直線後重新釘的值
+        Assert.Equal((69_328, 3_693), (run.Summary.Experience, run.Summary.Wins));
         Assert.Equal(run.Summary.Experience / BalanceReportService.SimulatedHours, plain.ExpPerHour);
     }
 

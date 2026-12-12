@@ -9,7 +9,7 @@ public class PetBattleTests
     private static CombatantState Side(int au) =>
         new(HealthPoints: 100, MaxHealthPoints: 100, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(10), MagicDamage: Damage.Fixed(10), PhysicalArmor: 10, MagicArmor: 10, Agility: 10, au, Element: 0, Strength: 0, Intelligence: 0);
 
-    // 規格 Example「pet strike」：攻 100 對物理護甲 100；玩家敏捷＋精神與怪物相同 → 暴擊率 20×5^0 = 20%。
+    // 規格 Example「pet strike」：攻 100 對物理護甲 100；玩家敏捷＋精神與怪物相同 → 暴擊率 20%。
     // 不擲浮動：沒暴擊 100 → 100÷200 減一半 = 50；暴擊 150 → 100÷250 減 40% = 90。
     // 擲骰：方式 0.0 物理、命中 0.0、暴擊 0.195 → 19.5 < 20 暴擊，0.205 → 20.5 不暴擊；之後不再擲
     [Theory]
@@ -27,11 +27,11 @@ public class PetBattleTests
         Assert.Equal(3, random.Consumed);
     }
 
-    // 寵物跟著新的暴擊曲線：玩家敏捷＋精神 10＋30 = 40 是怪物 10＋10 = 20 的 2 倍 → 20×5^0.5 = 44.72%。
-    // 擲骰同上：暴擊 0.447 → 44.7 暴擊、0.448 → 44.8 不暴擊
+    // 寵物跟著新的暴擊公式：玩家敏捷＋精神 10＋30 = 40 是怪物 10＋10 = 20 的 2 倍 → 20＋40×(2−1) = 60%。
+    // 擲骰同上：暴擊 0.599 → 59.9 暴擊、0.6 → 60 不暴擊
     [Theory]
-    [InlineData(0.447, true, 90)]
-    [InlineData(0.448, false, 50)]
+    [InlineData(0.599, true, 90)]
+    [InlineData(0.6, false, 50)]
     public void PetStrike_FollowsTheCriticalCurve(double criticalRoll, bool critical, int damage)
     {
         var pet = new PetCombatant("小雪", Attack: 100, Magic: 0, Guard: 0, Activation: 35);

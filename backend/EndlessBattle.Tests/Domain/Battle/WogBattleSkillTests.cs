@@ -70,9 +70,9 @@ public class WogBattleSkillTests
     // 兩面的出手：物理 90%、魔法 120%，同 TestContent 的 two-sided-blade
     private static readonly SkillStrike TwoSided = new(StrikeSource.BothDamage, Percent: null, Hits: 1, DamageType: null, JudgedAs: null) { PhysicalPercent = 90, MagicPercent = 120 };
 
-    // 普通攻擊只打物理、物理傷害 100、魔法傷害 50 的玩家
+    // 普通攻擊只打物理、物理傷害 100、魔法傷害 50 的玩家；智力 10 對怪物精神 10，魔法暴擊率 20%
     private static CombatantState PhysicalCasterWithMagic(int hp = 1000) =>
-        Player(hp: hp) with { MagicDamage = Damage.Fixed(50), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Physical };
+        Player(hp: hp, smart: 10) with { MagicDamage = Damage.Fixed(50), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Physical };
 
     // 規格 skill-strikes「One hit carries both parts」：TestContent 的 two-sided-blade（物理 90%、魔法 120%），普通攻擊只打物理的玩家
     // 也打出物理 90、魔法 60 兩份，是同一個攻擊事件。擲骰：先攻 → 發動 → 物理命中、暴擊 0.5、傷害 → 魔法暴擊 0.5、傷害、魔法抵抗 0.99
@@ -771,11 +771,12 @@ public class WogBattleSkillTests
     }
 
     // 規格 skill-strikes「An attack skill without a strike keeps the normal attack」：舞者的攻擊技能只有不分種類的追加傷害 100 →
-    // 普通攻擊的物理、魔法兩份各加 50（加乘 1：1）。擲骰：先攻 → 發動 → 物理命中、暴擊、傷害 → 魔法暴擊、傷害、魔法抵抗
+    // 普通攻擊的物理、魔法兩份各加 50（加乘 1：1）。智力 10 對精神 10，魔法暴擊率 20%。
+    // 擲骰：先攻 → 發動 → 物理命中、暴擊、傷害 → 魔法暴擊、傷害、魔法抵抗
     [Fact]
     public void Attack_skill_without_a_strike_keeps_the_normal_attack()
     {
-        var dancer = Player() with { MagicDamage = Damage.Fixed(100), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both };
+        var dancer = Player(smart: 10) with { MagicDamage = Damage.Fixed(100), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both };
         var bonus = StrikeSkill(strike: null, new BonusDamageEffect(SkillAttackKind.Any, [new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 1));
 
         var outcome = WogBattle.Run(dancer, Monster(hp: 100_000), [bonus], new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.5, 0.0, 0.99));
@@ -1150,8 +1151,8 @@ public class WogBattleSkillTests
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
-    // 物暴擊率 lv5（被動、常駐不擲骰）：物理暴擊率 +10。玩家敏捷 10 對 20 → 先攻率 20、物理暴擊率 5＋10/30×30 = 15；魔法比智力 10 對精神 10 → 20。
-    // 擲骰：先攻 0.0；物理時命中 0.0；暴擊 0.22 → 22（物理 22 < 25 暴擊、魔法 22 ≥ 20 不暴擊）；魔法時傷害 0.0、抵抗 0.99。
+    // 物暴擊率 lv5（被動、常駐不擲骰）：物理暴擊率 +10。玩家敏捷 10 對力量 20 → 物理暴擊率 20−10×(2−1)＋10 = 20；魔法比智力 10 對精神 10 → 20。
+    // 擲骰：先攻 0.0；物理時命中 0.0、暴擊 0.15 → 15 < 20 暴擊（沒有技能的 10% 不會暴擊）；魔法時暴擊 0.22 → 22 ≥ 20 不暴擊、傷害 0.0、抵抗 0.99。
     // 物理暴擊 100×150% = 150；魔法 100
     [Theory]
     [InlineData(AttackKind.Physical, true, 150)]
@@ -1159,7 +1160,7 @@ public class WogBattleSkillTests
     public void Battle_KeenEdgeAffectsPhysicalCritOnly(AttackKind kind, bool expectedCritical, int expectedDamage)
     {
         var keenEdge = TestSkills.Battle("keen-edge", "物暴擊率", SkillPreset.CritChanceUp, SkillType.Passive);
-        double[] rolls = kind == AttackKind.Physical ? [0.0, 0.0, 0.22] : [0.0, 0.22, 0.0];
+        double[] rolls = kind == AttackKind.Physical ? [0.0, 0.0, 0.15] : [0.0, 0.22, 0.0];
         var player = kind == AttackKind.Physical
             ? Player() with { Agility = 10 }
             : Player() with { PhysicalDamage = null, MagicDamage = Damage.Fixed(100), Agility = 10, Intelligence = 10 };
@@ -1273,7 +1274,7 @@ public class WogBattleSkillTests
         Assert.True(withoutSkill.Events.OfType<AttackEvent>().First().Hit);
     }
 
-    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 critical-curve-and-both-strikes 暴擊率改指數曲線後跑出來的。
+    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 critical-curve-and-both-strikes 暴擊率改指數曲線後跑出來的，改成兩段直線後沒有一次暴擊判定翻轉、數值不變。
     // 戰鬥值直接給定（當時的預設權重：敏捷與精神），預設權重之後再改也不影響這份基準
     [Fact]
     public void Battle_WithoutSkills_IsUnchanged()

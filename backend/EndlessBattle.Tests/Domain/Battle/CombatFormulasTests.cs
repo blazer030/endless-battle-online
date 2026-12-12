@@ -167,35 +167,43 @@ public class CombatFormulasTests
         Assert.Equal(1, random.Consumed);
     }
 
-    // 規格 combat-formulas「Critical chance by ratio」的例子表：20% × 5^((倍數 − 1) ÷ 2)，加技能百分點後限制在 0～100
+    // 規格 combat-formulas「Critical chance by ratio」的例子表：兩段直線，相同 20%、暴擊值每高出 1% 加 0.4%（3 倍 100%）、
+    // 抵抗每高出 1% 減 0.1%（3 倍 0%）；暴擊值 0 是 0、抵抗 0 是 100；基本機率先限制在 0～100，加技能百分點後再限制一次
     [Theory]
     [InlineData(1000, 1000, 0, 20)]
-    [InlineData(1500, 1000, 0, 29.91)]
-    [InlineData(2000, 1000, 0, 44.72)]
-    [InlineData(2500, 1000, 0, 66.87)]
+    [InlineData(1500, 1000, 0, 40)]
+    [InlineData(2000, 1000, 0, 60)]
+    [InlineData(2500, 1000, 0, 80)]
     [InlineData(3000, 1000, 0, 100)]
     [InlineData(5000, 1000, 0, 100)]
-    [InlineData(1000, 3000, 0, 11.70)]
-    [InlineData(0, 1000, 0, 8.94)]
+    [InlineData(750, 1000, 0, 16.67)]
+    [InlineData(500, 1000, 0, 10)]
+    [InlineData(1000, 3000, 0, 0)]
+    [InlineData(1000, 5000, 0, 0)]
+    [InlineData(0, 1000, 0, 0)]
     [InlineData(1000, 1000, 30, 50)]
     [InlineData(1000, 1000, 90, 100)]
-    [InlineData(1000, 3000, -20, 0)]
+    [InlineData(500, 1000, -20, 0)]
+    [InlineData(0, 1000, 30, 30)]
+    [InlineData(20, 100, 50, 50)]
+    [InlineData(5000, 1000, -20, 80)]
+    [InlineData(1000, 0, -20, 80)]
     public void CriticalChance_FollowsTheTable(int attacker, int defender, int skillPoints, double expected)
     {
         Assert.Equal(expected, Math.Round(CombatFormulas.CriticalChance(attacker, defender, skillPoints), 2));
     }
 
-    // 規格「A defender without resistance is always critically hit」：抵抗 0、暴擊值大於 0 → 100%，技能扣的百分點也不算
+    // 規格「A defender without resistance is always critically hit」：抵抗 0、暴擊值大於 0 → 基本機率 100%，技能的百分點照加
     [Theory]
-    [InlineData(1, 0)]
-    [InlineData(1, -50)]
-    public void CriticalChance_AgainstNoResistance_IsCertain(int attacker, int skillPoints) =>
-        Assert.Equal(100, CombatFormulas.CriticalChance(attacker, 0, skillPoints));
+    [InlineData(1, 0, 100)]
+    [InlineData(1, -50, 50)]
+    public void CriticalChance_AgainstNoResistance_IsCertain(int attacker, int skillPoints, double expected) =>
+        Assert.Equal(expected, CombatFormulas.CriticalChance(attacker, 0, skillPoints));
 
-    // 規格「Both ratings at zero count as equal」：0 對 0 當成倍數 1
+    // 規格「A rating of zero never crits on its own」：0 對 0 也是 0%
     [Fact]
-    public void CriticalChance_OfTwoZeros_IsTheEvenChance() =>
-        Assert.Equal(20, CombatFormulas.CriticalChance(0, 0, 0));
+    public void CriticalChance_OfAZeroRating_IsNone() =>
+        Assert.Equal(0, CombatFormulas.CriticalChance(0, 0, 0));
 
     [Theory]
     [InlineData(100, 400, 5.9)]
@@ -249,11 +257,11 @@ public class CombatFormulasTests
     public void RollPart_CriticalDamageDoesNotGoBelowOneHundred() =>
         Assert.Equal(200, CombatFormulas.RollPart(new DamageRange(150, 200), critical: true, CombatFormulas.PhysicalCriticalDamage - 60, new ScriptedRandom(0.5)));
 
-    // 規格 Scenario「Two zeros do not divide by zero」：雙方都是 0 時當成雙方都是 1
+    // 規格 Scenario「Two zeros do not divide by zero」：雙方都是 0 時當成雙方都是 1；暴擊率例外，暴擊值 0 是 0%
     [Fact]
     public void Ratios_OfTwoZeros_CountBothAsOne()
     {
-        Assert.Equal(20, CombatFormulas.CriticalChance(0, 0, 0));
+        Assert.Equal(0, CombatFormulas.CriticalChance(0, 0, 0));
         Assert.Equal(30, CombatFormulas.StatusResistance(0, 0));
         Assert.Equal(50, CombatFormulas.InitiativeChance(0, 0));
         Assert.Equal(50, CombatFormulas.EscapeChance(0, 0, 0));
@@ -266,7 +274,7 @@ public class CombatFormulasTests
     public void Ratios_WithOneZero_KeepTheZero()
     {
         Assert.Equal(100, CombatFormulas.CriticalChance(100, 0, 0));
-        Assert.Equal(8.94, Math.Round(CombatFormulas.CriticalChance(0, 100, 0), 2));
+        Assert.Equal(0, CombatFormulas.CriticalChance(0, 100, 0));
         Assert.Equal(CombatFormulas.MinimumHitChance, CombatFormulas.HitChance(0, 100, 0));
     }
 

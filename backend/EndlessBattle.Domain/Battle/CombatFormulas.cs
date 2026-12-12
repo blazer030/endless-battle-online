@@ -45,7 +45,9 @@ public static class CombatFormulas
     public const double MinimumHitChance = 20;
     public const double MaximumHitChance = 100;
     public const double EvenCriticalChance = 20;
-    public const double CertainCriticalRatio = 3;
+    // 暴擊值比抵抗每高出 1 倍加 40%（3 倍時 100%）；抵抗比暴擊值每高出 1 倍減 10%（3 倍時 0%）
+    public const double CriticalChancePerRatioAbove = 40;
+    public const double CriticalChancePerRatioBelow = 10;
     public const double MinimumCriticalChance = 0;
     public const double MaximumCriticalChance = 100;
     public const double MinimumInitiativeChance = 5;
@@ -121,18 +123,18 @@ public static class CombatFormulas
     // 機率是百分比的小數，不先取整
     public static bool Roll(double chance, IRandomSource random) => random.NextDouble() * 100 < chance;
 
-    // 暴擊率（%）＝20×5^((倍數−1)÷2)＋技能百分點，限制在 0～100；倍數＝攻方的暴擊值÷守方同一種的暴擊抵抗（寵物比雙方的敏捷＋精神）。
-    // 相同時 20%、倍數到 3 時 100%；守方抵抗 0 而攻方大於 0 時直接 100%
+    // 暴擊率（%）是兩段直線＋技能百分點，限制在 0～100；比的是攻方的暴擊值與守方同一種的暴擊抵抗（寵物比雙方的敏捷＋精神）。
+    // 相同時 20%；暴擊值較高時 20＋40×(暴擊值÷抵抗−1)，較低時 20−10×(抵抗÷暴擊值−1)。
+    // 暴擊值 0 時基本機率 0（雙方都是 0 也是），守方抵抗 0 而攻方大於 0 時 100%；基本機率先限制在 0～100，加技能百分點後再限制一次
     public static double CriticalChance(int criticalRating, int criticalResistanceRating, double skillPoints)
     {
-        if (criticalResistanceRating == 0 && criticalRating > 0)
-        {
-            return MaximumCriticalChance;
-        }
-
-        var (rating, resistance) = BothZeroAsOne(criticalRating, criticalResistanceRating);
-        var curve = EvenCriticalChance * Math.Pow(MaximumCriticalChance / EvenCriticalChance, (rating / resistance - 1) / (CertainCriticalRatio - 1));
-        return Math.Clamp(curve + skillPoints, MinimumCriticalChance, MaximumCriticalChance);
+        double rating = criticalRating, resistance = criticalResistanceRating;
+        var line = rating <= 0 ? MinimumCriticalChance
+            : resistance <= 0 ? MaximumCriticalChance
+            : rating >= resistance ? EvenCriticalChance + CriticalChancePerRatioAbove * (rating / resistance - 1)
+            : EvenCriticalChance - CriticalChancePerRatioBelow * (resistance / rating - 1);
+        var baseChance = Math.Clamp(line, MinimumCriticalChance, MaximumCriticalChance);
+        return Math.Clamp(baseChance + skillPoints, MinimumCriticalChance, MaximumCriticalChance);
     }
 
     // 玩家先攻率（%）＝玩家敏捷²÷（玩家敏捷²＋怪物敏捷²），夾在 5～95

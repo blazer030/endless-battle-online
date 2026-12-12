@@ -39,7 +39,7 @@ public class BattleRatingsTests
         Assert.Equal((15, 15, 55, 10, 10, 12, 12, 37), RatingsOf(state));
     }
 
-    // 規格 Scenario「Default weights turn stats into ratings one for one」：攻方敏捷 15、守方力量 6 與敏捷 6；物理暴擊 15 對抵抗 6，倍數 2.5 → 66.87；命中 100
+    // 規格 Scenario「Default weights turn stats into ratings one for one」：攻方敏捷 15、守方力量 6 與敏捷 6；物理暴擊 15 對抵抗 6，倍數 2.5 → 80；命中 100
     [Fact]
     public void DefaultWeights_TurnStatsIntoRatingsOneForOne()
     {
@@ -50,7 +50,7 @@ public class BattleRatingsTests
         var hit = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, skillPoints: 0);
 
         Assert.Equal((15, 6), (attacker.PhysicalCritical, defender.PhysicalCriticalResistance));
-        Assert.Equal(66.87, Math.Round(critical, 2));
+        Assert.Equal(80, Math.Round(critical, 2));
         Assert.Equal(100, hit);
     }
 
@@ -72,7 +72,7 @@ public class BattleRatingsTests
         Assert.Equal(20, monster.MagicCriticalResistance);
     }
 
-    // 規格 Scenario「An equipment rating shifts the chance」：物理暴擊 15＋裝備 4 對抵抗 12，倍數 19÷12 → 31.98；沒有裝備時 15÷12 → 24.46
+    // 規格 Scenario「An equipment rating shifts the chance」：物理暴擊 15＋裝備 4 對抵抗 12，倍數 19÷12 → 43.33；沒有裝備時 15÷12 → 30
     [Fact]
     public void CriticalChance_UsesTheEquipmentRating()
     {
@@ -84,7 +84,7 @@ public class BattleRatingsTests
         var withoutEquipment = CombatFormulas.CriticalChance(bare.PhysicalCritical, defender.PhysicalCriticalResistance, skillPoints: 0);
 
         Assert.Equal((19, 15, 12), (equipped.PhysicalCritical, bare.PhysicalCritical, defender.PhysicalCriticalResistance));
-        Assert.Equal((31.98, 24.46), (Math.Round(chance, 2), Math.Round(withoutEquipment, 2)));
+        Assert.Equal((43.33, 30), (Math.Round(chance, 2), Math.Round(withoutEquipment, 2)));
     }
 
     // 缺陷：加權和在 double 會差一點點，要先修掉浮點誤差再四捨五入：戰士命中 12.3＋32.2＝44.49999999999999 → 45；

@@ -137,14 +137,14 @@ public class WogBattlePotionTests
     }
 
     // 預設門檻（HP 15／SP 100）的多回合戰鬥：寫死喝藥時刻、回復量、擲骰次數與事件數。
-    // 全部擲 0.0：怪物每下暴擊 36×1.5 = 54。HP 60 → 6，第 2 回合開頭喝（56）→ 2，第 3 回合開頭再喝（52，SP 補滿）→ 倒下。
+    // 全部擲 0.0：怪物敏捷 10 對玩家力量 10，暴擊率 20%，每下暴擊 36×1.5 = 54。HP 60 → 6，第 2 回合開頭喝（56）→ 2，第 3 回合開頭再喝（52，SP 補滿）→ 倒下。
     // 每回合擲 5 次（先攻、雙方各命中與暴擊；暴擊不擲傷害）。時間：第 1 回合雙方出手兩個動作 → 第 2 回合 2.0 喝；再加喝藥與兩下 → 第 3 回合 3.5 喝
     [Fact]
     public void Potion_DefaultSettingsDrinkTwiceBeforeFalling()
     {
         var random = new ScriptedRandom(0.0);
 
-        var outcome = Run(Player(hp: 60, sp: 25, hpMax: 350, spMax: 58, at: 1), Supply(quantity: 20), random, Monster(hp: 1000, at: 36, df: 1000));
+        var outcome = Run(Player(hp: 60, sp: 25, hpMax: 350, spMax: 58, at: 1) with { Strength = 10 }, Supply(quantity: 20), random, Monster(hp: 1000, at: 36, df: 1000));
 
         Assert.Equal(
             new (double, int, int, int)[] { (2.0, 50, 25, 19), (3.5, 50, 8, 18) },
