@@ -247,7 +247,7 @@ FABRIC ragged, layered plum-purple and moss-green linen robes with frayed, uneve
 **刺客・男**（`m-assassin`）job：assassin
 
 ```text
-FABRIC a close-fitting matte black and charcoal cloth outfit wrapped tight with cloth bindings, a dusky purple cloth face mask pulled up over his nose and mouth so only his eyes and brows show, the hood down; ARMOR no hard armor at all (no breastplate, no metal or lacquered plates): only snug layered dark cloth and soft dark leather wraps on the forearms and shins, so he stays light and silent; FEET soft black cloth shoes with silent felt soles, the shins wrapped tightly in black cloth (no leather boots); BELT a dark purple cloth sash with a row of small throwing knives tucked in it (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand; a low, ready stance
+FABRIC a close-fitting matte black and charcoal cloth wrap top that ends at the hips (no coat, no tabard, no coat tails or skirt panels, nothing hanging below the hips except the sash ends), over fitted black trousers, wrapped tight with cloth bindings, a dusky purple cloth face mask pulled up over his nose and mouth so only his eyes and brows show, the hood down; ARMOR no hard armor at all (no breastplate, no metal or lacquered plates): only snug layered dark cloth and soft dark leather wraps on the forearms and shins, so he stays light and silent; FEET soft black cloth shoes with silent felt soles, the shins wrapped tightly in black cloth (no leather boots); BELT a dark purple cloth sash with a row of small throwing knives tucked in it (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand; a low, ready stance
 ```
 
 **吟遊詩人・男**（`m-minstrel`）job：minstrel
@@ -338,3 +338,4 @@ FABRIC a light tan deerskin dress with a laced bodice and a fringed, flared hem 
   - 女性範本改附現用女戰士立繪 `ref-warrior-f.png`（取自 `portrait-gemini/soft/jobf-warrior-soft-gemini-k.png`），明寫「畫同一個女生、同一張臉，不照抄服裝、盔甲、姿勢」；加「女性專屬設計：收腰、裙片、較柔和的剪裁與小細節，不是把男裝縮小」；髮型允許服裝欄寫的綁髮或辮子。
   - 女性服裝重寫：劍士（收腰夾克展開成及小腿的紅米色分片裙、兩肩圓護肩、單手持劍劍尖朝地、紅緞帶側辮）、魔劍士（前開及膝裙擺騎裝、領口小荷葉邊、半紮髮）、咒術師（綁帶上身、骨珠側辮）、刺客（及膝分片長擺、高馬尾）、格鬥家（及膝開衩長擺、單根粗辮、推掌架勢）、馴獸師（綁帶鹿皮洋裝、流蘇喇叭下擺、羽毛編髮）；吟遊詩人、祈禱師原本就是裙裝，不改。
 - 女刺客第一版（`raw2/f-assassin-v1.png`）使用者：「感覺好像不應該有下擺？」——拿掉及膝分片長擺，改成到臀部的貼身交領上衣，明寫不要任何垂到臀部以下的布（腰帶尾端除外）；高馬尾、面罩、反手雙刀不變。
+- 女刺客第二版（`raw2/f-assassin.png`）沒有下擺，使用者接受；使用者說男刺客也要重產：男刺客提示詞同樣明寫到臀部的貼身上衣、不要外套下擺（現有 `raw2/m-assassin.png` 有長下擺）。
