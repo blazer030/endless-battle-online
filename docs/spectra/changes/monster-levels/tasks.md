@@ -19,7 +19,7 @@
 
 ## 4. 後台與工具
 
-- [ ] 4.1 [after: 3.2] 後台 API：內容多一種 `encounters`（讀、改、新增、刪除；`id` 是 `<placeId>:<subPlace>:<monsterId>`），怪物紀錄多 `money`、地點紀錄多 `drops`、大區紀錄多 `experienceMultiplier`（content-draft「Editable content kinds」的三個新情境）；其他種類仍不能刪。重新產生 admin 的 OpenAPI 與 `schema.ts`。
+- [x] 4.1 [after: 3.2] 後台 API：內容多一種 `encounters`（讀、改、新增、刪除；`id` 是 `<placeId>:<subPlace>:<monsterId>`），怪物紀錄多 `money`、地點紀錄多 `drops`、大區紀錄多 `experienceMultiplier`（content-draft「Editable content kinds」的三個新情境）；其他種類仍不能刪。重新產生 admin 的 OpenAPI 與 `schema.ts`。
 - [ ] 4.2 [after: 4.1] 後台畫面：新增遭遇清單頁（依地點篩選、新增、編輯、刪除），怪物表單拿掉地點與分區、加金錢，地點表單加掉落清單，大區表單加經驗倍率（admin-console「The console edits encounters and the new level fields」的四個情境與「Related records are chosen, not typed」改過的情境）。
 - [ ] 4.3 [after: 3.2] 試算表工具：`tools/content-sheet` 匯出、匯入多處理 `encounters.json`，地點的 `drops` 拆成子表；測試證明正式內容匯出再匯入後 13 個內容檔逐字不變。更新 CLAUDE.md 裡「12 個內容檔」的說明與 `backend/content` 相關敘述。
 

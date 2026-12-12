@@ -6,16 +6,17 @@ export const placeDto = (overrides: Partial<PlaceDto> = {}): PlaceDto => ({
   subPlaceNames: ["香茅綠地", "綠風草地"],
   recommendedLevel: { minimum: 1, maximum: 10 },
   restricted: false,
+  drops: [],
   ...overrides,
 })
 
 export const places = [
-  placeDto(),
+  placeDto({ drops: [{ itemId: "item-7", dropRarity: 40 }] }),
   placeDto({ id: 2, name: "灼熱荒漠", recommendedLevel: { minimum: 20, maximum: 30 } }),
   placeDto({ id: 3, name: "古代禁區", restricted: true }),
 ]
 
 export const areas: AreaDto[] = [
-  { id: "central", name: "中央大陸", placeIds: [1] },
-  { id: "south", name: "南方大陸", placeIds: [2, 3] },
+  { id: "central", name: "中央大陸", placeIds: [1], experienceMultiplier: 1.5 },
+  { id: "south", name: "南方大陸", placeIds: [2, 3], experienceMultiplier: 1 },
 ]

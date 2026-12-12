@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddSingleton<IContentRecordStore<SkillRecord>>(new CodecContentRecordStore<SkillRecord>(draftStore, new SkillCodec()));
         services.AddSingleton<IContentRecordStore<AreaRecord>>(new CodecContentRecordStore<AreaRecord>(draftStore, new AreaCodec()));
         services.AddSingleton<IContentRecordStore<PlaceRecord>>(new CodecContentRecordStore<PlaceRecord>(draftStore, new PlaceCodec()));
+        services.AddSingleton<IContentRecordStore<EncounterRecord>>(new CodecContentRecordStore<EncounterRecord>(draftStore, new EncounterCodec()));
         services.AddSingleton<IContentRecordStore<MissionSummaryRecord>>(new CodecContentRecordStore<MissionSummaryRecord>(draftStore, new MissionSummaryCodec()));
 
         services.AddScoped<IAccountRepository, AccountRepository>();

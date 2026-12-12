@@ -10,14 +10,15 @@ import { matchesSearch } from "../shared/search"
 import { areaRepository, placeRepository } from "./worldRepository"
 import { AreaVo } from "./WorldVo"
 
-type AreaFormValues = { id: string; name: string; placeIds: number[] }
+type AreaFormValues = { id: string; name: string; placeIds: number[]; experienceMultiplier: number }
 
-const blankAreaValues: AreaFormValues = { id: "", name: "", placeIds: [] }
+const blankAreaValues: AreaFormValues = { id: "", name: "", placeIds: [], experienceMultiplier: 1 }
 
 const areaToValues = (area: AreaVo): AreaFormValues => ({
   id: area.id,
   name: area.name,
   placeIds: [...area.placeIds],
+  experienceMultiplier: area.experienceMultiplier,
 })
 
 const areaFromValues = (values: AreaFormValues): AreaVo =>
