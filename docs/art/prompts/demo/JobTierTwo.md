@@ -1,6 +1,8 @@
 # 二階職業立繪與職業背景（改版後名單，2026-12-12）
 
-使用者：「改版後的，先做好可以看看」「背景圖就是職業頁會用到的背景，男女版都有」「可能額度會不夠，不夠就先準備好 promp」（經 EBO 轉達）。名單照機制成品「職業與技能」頁（`.design-work/work/mechanics/skilldata.py`）的二階 10 個；遊戲內容檔還是舊的 8 個，鍵名（`job-<id>`）等內容檔改好再對。
+使用者：「改版後的，先做好可以看看」「背景圖就是職業頁會用到的背景，男女版都有」「可能額度會不夠，不夠就先準備好 promp」（經 EBO 轉達）。
+
+2026-12-13「魔劍士」改名「元素劍士」（使用者：「技能也有元素感」）；本檔與素材庫只換顯示名稱，檔名、代號（`spellblade`）與實際送出的英文提示詞不變。名單照機制成品「職業與技能」頁（`.design-work/work/mechanics/skilldata.py`）的二階 10 個；遊戲內容檔還是舊的 8 個，鍵名（`job-<id>`）等內容檔改好再對。
 
 - 立繪：Gemini（`agy`，附 `create-jobs/ref-warrior.png`），男用 `.design-work/work/tier2-portraits/gen-m.sh`（`create-jobs/gen-job.sh` 換成可用的模型 gemini-4-hydrogen-low，原本的 gemini-3.8-flash-low 已失效），女用 `portrait-gemini/soft/gen-job-f.sh`；`run.sh <線> [outfits 檔]` 兩條線輪流跑。
 - 去背：一般用 keyclean `--all`；紫色衣物（魔導師）keyclean 會吃掉袍子與水晶，改用 `tier2-portraits/key-purple.py`（只去接近純洋紅的像素，粉邊只修邊緣 3px）。
@@ -14,7 +16,7 @@
 | 劍士 | 產出 | 只備提示詞（Gemini 額度用完） | 新產（Codex） |
 | 騎士 | 只備提示詞（Gemini 額度用完） | 現有 job-11-female | 沿用騎士 job-11 |
 | 魔導師 | 產出 | 產出（上一輪） | 沿用魔導師 job-12 |
-| 魔劍士 | 產出 | 只備提示詞（Gemini 額度用完） | 新產（Codex） |
+| 元素劍士 | 產出 | 只備提示詞（Gemini 額度用完） | 新產（Codex） |
 | 咒術師 | 產出 | 只備提示詞（Gemini 額度用完） | 新產（Codex） |
 | 刺客 | 只備提示詞（Gemini 額度用完） | 只備提示詞（Gemini 額度用完） | 沿用刺客 job-14 |
 | 吟遊詩人 | 只備提示詞（Gemini 額度用完） | 只備提示詞（Gemini 額度用完） | 新產（Codex） |
@@ -60,7 +62,7 @@ full steel plate armor with rounded pauldrons, a deep navy-blue surcoat with a s
 a long deep violet wizard robe with fine silver star embroidery along the hems, a high-collared midnight-blue mantle over the shoulders, a wide leather belt with small pouches and a thick grimoire hanging on a chain, soft dark leather boots; a tall dark wooden staff topped with a violet crystal held in a carved claw, held upright in his right hand (no glow, no sparkles, no light effects around it), his left hand open at chest height
 ```
 
-**魔劍士**（`m-spellblade`）job：spellblade, a swordsman who also casts magic
+**元素劍士**（`m-spellblade`）job：spellblade, a swordsman who also casts magic
 
 ```text
 a dark indigo long coat with silver rune trim over light chainmail, a steel pauldron on his right shoulder, a leather sword belt with a small spellbook in a pouch, dark trousers and boots; a slim straight sword with rune engravings along the blade held in his right hand (no glow, no sparkles, no light effects around it), his left hand open at his side with fingers spread as if channeling a spell
@@ -110,7 +112,7 @@ a forest-green hooded hunting tunic with the hood down, a brown leather jerkin, 
 a lean swordswoman outfit: a fitted dark red gambeson jacket with a high collar under a light steel breastplate shaped for a woman, a single steel pauldron on her left shoulder, leather bracers, a knee-length split leather tasset skirt over dark trousers, tall brown boots; no shield; a long straight longsword held in both hands, angled low in a ready guard
 ```
 
-**魔劍士**（`f-spellblade`）job：spellblade, a swordswoman who also casts magic
+**元素劍士**（`f-spellblade`）job：spellblade, a swordswoman who also casts magic
 
 ```text
 a dark indigo fitted long coat with silver rune trim, split at the front for movement, over light chainmail, dark leather trousers and tall boots, a leather sword belt with a small spellbook in a pouch; a slim straight sword with rune engravings along the blade held in her right hand (no glow, no sparkles, no light effects around it), her left hand open at her side with fingers spread as if channeling a spell
@@ -166,7 +168,7 @@ a long flowing deep violet robe with wide bell sleeves and fine silver star embr
 Use the attached painting ONLY as the reference for the painting style, palette, softness and level of detail; do not copy its scene, buildings or composition. Fantasy RPG background painting, hand-drawn ink linework with soft transparent watercolor washes, paper texture, muted warm natural palette, gentle light, colors as soft and desaturated as the reference, low contrast, no people, no characters, no animals, no text, wide panoramic composition with the main subject in the middle third of the width and the middle horizontal band (the game shows a character portrait standing in front of it and often crops to the center), nothing glowing. Scene: a windswept highland dueling ground at sunrise: a ring of weathered flat stones on a grassy ridge, an old sword planted in the earth at its center, red pennants on tall poles, distant blue mountains. Aspect ratio 16:9, landscape.
 ```
 
-**魔劍士**（`jobbg-spellblade`，附 `ref-warrior-bg.jpg`＝戰士職業背景）
+**元素劍士**（`jobbg-spellblade`，附 `ref-warrior-bg.jpg`＝戰士職業背景）
 
 ```text
 Use the attached painting ONLY as the reference for the painting style, palette, softness and level of detail; do not copy its scene, buildings or composition. Fantasy RPG background painting, hand-drawn ink linework with soft transparent watercolor washes, paper texture, muted warm natural palette, gentle light, colors as soft and desaturated as the reference, low contrast, no people, no characters, no animals, no text, wide panoramic composition with the main subject in the middle third of the width and the middle horizontal band (the game shows a character portrait standing in front of it and often crops to the center), nothing glowing. Scene: a ruined ancient shrine on a battlefield at twilight: broken stone pillars carved with rune patterns, old swords stuck in the ground among long grass, an indigo evening sky with the first stars. Aspect ratio 16:9, landscape.
@@ -194,9 +196,9 @@ Use the attached painting ONLY as the reference for the painting style, palette,
 
 使用者看了第一輪預覽：「立繪的寬度是不是不高，看有些武器都被切掉了」「加寬好了，並讓提示詞產的背景直接是透明背景就好，然後我發現有些裝備風格有點接近，大多都是皮靴」。
 
-- 劍士的劍尖、劍鞘與魔劍士的劍尖在產圖時就出界（2:3 直式、人物佔滿高度，中線左右只剩約 400px）。
+- 劍士的劍尖、劍鞘與元素劍士的劍尖在產圖時就出界（2:3 直式、人物佔滿高度，中線左右只剩約 400px）。
 - 範本改成正方形 1:1、要求透明背景、武器與手完整在畫面內；並加一句「只畫 outfit 列出的裝備，沒寫就不要皮帶、腰包、皮靴」。腳本 `tier2-portraits/gen-m2.sh`、`gen-f2.sh`，輸出原檔到 `raw2/`（不轉檔，才看得出有沒有透明）；`run2.sh <線> [outfits2.tsv]`。
-- 每個職業的衣料、護具、鞋子、腰帶逐項寫（FABRIC／ARMOR／FEET／BELT／WEAPON），鞋子各不相同：劍士與騎士鋼製護脛與鐵靴、魔導師布拖鞋、魔劍士綁帶短靴加鋼護脛、咒術師與祈禱師涼鞋（咒術師纏布）、刺客軟底布鞋、吟遊詩人尖頭布鞋、格鬥家赤腳綁布、馴獸師毛皮軟靴。
+- 每個職業的衣料、護具、鞋子、腰帶逐項寫（FABRIC／ARMOR／FEET／BELT／WEAPON），鞋子各不相同：劍士與騎士鋼製護脛與鐵靴、魔導師布拖鞋、元素劍士綁帶短靴加鋼護脛、咒術師與祈禱師涼鞋（咒術師纏布）、刺客軟底布鞋、吟遊詩人尖頭布鞋、格鬥家赤腳綁布、馴獸師毛皮軟靴。
 - 第一輪 6 張男性立繪全部要照第二輪重產（都是棕色皮靴加皮帶腰包）；女魔導師沒出界、靴子是黑的，沿用並補寬畫布。
 - 2026-12-12 試產劍士仍回 429（約 116 小時後恢復），所以 18 張都還沒產；透明背景能不能真的產出還沒驗證（第一輪 Gemini 回的原檔是 jpg）。
 
@@ -232,7 +234,7 @@ FABRIC a deep navy-blue wool surcoat with a simple white shield emblem falling t
 FABRIC a floor-length deep violet velvet wizard robe with fine silver star embroidery along the hems and wide sleeves, a high-collared midnight-blue mantle over the shoulders; ARMOR none; FEET soft pointed midnight-blue cloth slippers just visible under the robe hem (no boots); BELT a thin silver chain belt with a thick grimoire hanging from it (no leather belt, no pouches); WEAPON a tall dark wooden staff topped with a violet crystal held in a carved claw, held upright in his right hand (no glow, no sparkles, no light effects around it), his left hand open at chest height
 ```
 
-**魔劍士・男**（`m-spellblade`）job：spellblade, a swordsman who also casts magic
+**元素劍士・男**（`m-spellblade`）job：spellblade, a swordsman who also casts magic
 
 ```text
 FABRIC a fitted, high-collared midnight-indigo long coat that opens below the waist into long split tails, its front edges and hems lined with a band of silver rune embroidery, worn over a cream fencing doublet, a short indigo shoulder cape, slim black trousers; ARMOR light and symmetrical: a small engraved steel gorget, matching small steel pauldrons on BOTH shoulders and matching steel vambraces on BOTH forearms, all plain steel with fine etched rune lines, no gold; FEET black knee-high riding boots with small steel knee cops; BELT a narrow black sword belt with a rapier scabbard on the left hip; MAGIC his left hand raised open at shoulder height with a small, simple magic circle above the palm, drawn in thin ink lines with a light pale-violet watercolor tint (no glow, no bloom, no sparkles); WEAPON a slender rapier with an elegant steel swept-hilt guard and a small violet gem at the guard, held in his right hand in a relaxed fencer's stance, the long thin blade pointing forward and down, the whole blade visible; overall a refined, practical second-rank look, elegant but not ornate (no gold trim, no jewels besides the one small gem), so that higher ranks can later look grander; he must read at a glance as a fencer-mage, not as a plain swordsman
@@ -280,7 +282,7 @@ FABRIC a soft fringed deerskin tunic in light tan, a forest-green wool hood down
 FABRIC a fitted dark-red quilted bodice-jacket with a small stand collar that flares below the waist into a mid-calf split skirt of layered dark-red and cream linen panels that swing as she moves, worn over a cream linen blouse with softly gathered sleeves and slim dark grey trousers, a thin dark-red ribbon tying a small side braid in her hair; ARMOR a light steel breastplate shaped for a woman with a gently curved lower edge, small rounded steel pauldrons on BOTH shoulders, slim steel vambraces on both forearms; FEET slim knee-high steel greaves over pointed steel sabatons (no leather boots); BELT a narrow red cloth sash tied in a bow at her hip (no leather belt, no pouches); WEAPON a slim hand-and-a-half longsword held in her right hand, the blade lowered diagonally across the front of her body toward the lower left, the tip near the ground, her left hand resting lightly on her hip, a graceful, poised stance; the whole sword visible
 ```
 
-**魔劍士・女**（`f-spellblade`）job：spellblade, a swordswoman who also casts magic
+**元素劍士・女**（`f-spellblade`）job：spellblade, a swordswoman who also casts magic
 
 ```text
 FABRIC a fitted midnight-indigo riding coat with a flared knee-length skirt that opens at the front, its edges and hem lined with a band of silver rune embroidery, worn over a cream high-necked blouse with a small soft ruffle at the throat and slim black trousers, a short indigo shoulder cape, her hair half tied up with an indigo ribbon; ARMOR light and symmetrical: matching small steel pauldrons on BOTH shoulders and matching slim steel vambraces on BOTH forearms, plain steel with fine etched rune lines, no gold; FEET black knee-high riding boots with small steel knee cops; BELT a narrow black sword belt with a rapier scabbard on the left hip; MAGIC her left hand raised open at shoulder height with a small, simple magic circle above the palm, drawn in thin ink lines with a light pale-violet watercolor tint (no glow, no bloom, no sparkles); WEAPON a slender rapier with an elegant steel swept-hilt guard and a small violet gem at the guard, held in her right hand in a light, elegant fencer's stance, the long thin blade pointing forward and down, the whole blade visible; elegant but not ornate (no gold trim, no jewels besides the one small gem); she must read at a glance as a fencer-mage, not as a plain swordsman
@@ -326,17 +328,17 @@ FABRIC a light tan deerskin dress with a laced bodice and a fringed, flared hem 
 ### 手動產圖紀錄
 
 - 2026-12-12 使用者在 Gemini 手動產了男劍士、男騎士、男魔導師，都是真的透明背景（RGBA，邊緣乾淨），存在 `tier2-portraits/raw2/`。
-- 男魔劍士第一版（`raw2/m-spellblade-v1.png`）使用者說「跟劍士感覺會分不出來差異」，改寫男女魔劍士：法師披風與高領短斗篷、滿身符文刺繡、左手旁浮著攤開的魔法書與墨線符文（不發光）、護手鑲紫寶石的符文劍，並寫明要一眼看出是用劍的法師。
-- 男魔劍士第二版（`raw2/m-spellblade-v2.png`）：使用者說「還是有點怪，由其是單臂是護甲」，另給兩張參考圖（較華麗，只參考方向、不附給產圖工具；存在 `tier2-portraits/refs-user/`），並說「要考慮後面還有幾個階級，也要能看出來不同階級的升級感」「可以考慮拿的武器換成西洋劍」。第三版提示詞：護甲改左右對稱（兩肩護肩、兩手護臂、頸甲），高領長外套＋擊劍短上衣，西洋劍（帶護手），左手掌上墨線淡紫魔法陣（不發光），長騎靴；明寫「二階要俐落不華麗：不加金邊、只有一顆小寶石，留給高階變華麗」。
+- 男元素劍士第一版（`raw2/m-spellblade-v1.png`）使用者說「跟劍士感覺會分不出來差異」，改寫男女元素劍士：法師披風與高領短斗篷、滿身符文刺繡、左手旁浮著攤開的魔法書與墨線符文（不發光）、護手鑲紫寶石的符文劍，並寫明要一眼看出是用劍的法師。
+- 男元素劍士第二版（`raw2/m-spellblade-v2.png`）：使用者說「還是有點怪，由其是單臂是護甲」，另給兩張參考圖（較華麗，只參考方向、不附給產圖工具；存在 `tier2-portraits/refs-user/`），並說「要考慮後面還有幾個階級，也要能看出來不同階級的升級感」「可以考慮拿的武器換成西洋劍」。第三版提示詞：護甲改左右對稱（兩肩護肩、兩手護臂、頸甲），高領長外套＋擊劍短上衣，西洋劍（帶護手），左手掌上墨線淡紫魔法陣（不發光），長騎靴；明寫「二階要俐落不華麗：不加金邊、只有一顆小寶石，留給高階變華麗」。
 - 升階原則（2026-12-12 使用者確認：「照這個分法」）：二階＝實用的鋼與布、少裝飾；三階加金或銀邊與較多寶石；四階整套華麗紋飾、披風加長；五階（稱號）再加光環或特殊材質。同一條路線沿用主色與武器類型，讓人看得出是同一條線往上升。
-- 使用者：「不過所有職業也都會有這個問題」——升階感與一眼認出職業不只魔劍士要顧。範本（男女）加一段「二階：俐落實用、少裝飾，不加金邊、華麗紋飾、額外寶石、發光；護甲左右對稱；要一眼看出是這個職業、跟普通戰士或劍士分得開」；吟遊詩人的金色內襯與金繩、祈禱師的淡金邊改成芥黃、黃繩、淡赭邊。已手動產出的劍士（單肩護肩）、騎士、魔導師使用者已看過，沿用。
+- 使用者：「不過所有職業也都會有這個問題」——升階感與一眼認出職業不只元素劍士要顧。範本（男女）加一段「二階：俐落實用、少裝飾，不加金邊、華麗紋飾、額外寶石、發光；護甲左右對稱；要一眼看出是這個職業、跟普通戰士或劍士分得開」；吟遊詩人的金色內襯與金繩、祈禱師的淡金邊改成芥黃、黃繩、淡赭邊。已手動產出的劍士（單肩護肩）、騎士、魔導師使用者已看過，沿用。
 - 男刺客第一版（`raw2/m-assassin-v1.png`）使用者說「好像有面罩會好一點」：男女刺客的紫圍巾改成拉到鼻樑的紫色布面罩，只露眼睛與眉毛。
 - 同一張使用者又說「好像不用硬甲」：男女刺客拿掉胸甲與漆面護臂，只留貼身多層布衣與前臂、小腿的軟皮綁帶，保持輕裝。
 - 男吟遊詩人（`raw2/m-minstrel.png`）衣服上仍有少量金色滾邊與金繩，略超出二階規則；使用者決定「保留這張」。男格鬥家（`raw2/m-fighter.png`）照提示詞產出、沿用。
 - 男祈禱師（`raw2/m-priest.png`）鑲邊偏淡金；使用者：「保留吧 這個也不算太金」。
 - 女劍士第一版（`raw2/f-swordsman-v1.png`）使用者說「想讓整體服裝再女性一點，不要只是男生的換個頭和身型而已」，並要確認臉跟其他女性立繪一致。比對臉（`.design-work/shots/f-face-compare.png`）：線條較細、臉型略尖、頭髮光澤較少，跟現用柔和版有落差。
   - 女性範本改附現用女戰士立繪 `ref-warrior-f.png`（取自 `portrait-gemini/soft/jobf-warrior-soft-gemini-k.png`），明寫「畫同一個女生、同一張臉，不照抄服裝、盔甲、姿勢」；加「女性專屬設計：收腰、裙片、較柔和的剪裁與小細節，不是把男裝縮小」；髮型允許服裝欄寫的綁髮或辮子。
-  - 女性服裝重寫：劍士（收腰夾克展開成及小腿的紅米色分片裙、兩肩圓護肩、單手持劍劍尖朝地、紅緞帶側辮）、魔劍士（前開及膝裙擺騎裝、領口小荷葉邊、半紮髮）、咒術師（綁帶上身、骨珠側辮）、刺客（及膝分片長擺、高馬尾）、格鬥家（及膝開衩長擺、單根粗辮、推掌架勢）、馴獸師（綁帶鹿皮洋裝、流蘇喇叭下擺、羽毛編髮）；吟遊詩人、祈禱師原本就是裙裝，不改。
+  - 女性服裝重寫：劍士（收腰夾克展開成及小腿的紅米色分片裙、兩肩圓護肩、單手持劍劍尖朝地、紅緞帶側辮）、元素劍士（前開及膝裙擺騎裝、領口小荷葉邊、半紮髮）、咒術師（綁帶上身、骨珠側辮）、刺客（及膝分片長擺、高馬尾）、格鬥家（及膝開衩長擺、單根粗辮、推掌架勢）、馴獸師（綁帶鹿皮洋裝、流蘇喇叭下擺、羽毛編髮）；吟遊詩人、祈禱師原本就是裙裝，不改。
 - 女刺客第一版（`raw2/f-assassin-v1.png`）使用者：「感覺好像不應該有下擺？」——拿掉及膝分片長擺，改成到臀部的貼身交領上衣，明寫不要任何垂到臀部以下的布（腰帶尾端除外）；高馬尾、面罩、反手雙刀不變。
 - 女刺客第二版（`raw2/f-assassin.png`）沒有下擺，使用者接受；使用者說男刺客也要重產：男刺客提示詞同樣明寫到臀部的貼身上衣、不要外套下擺（現有 `raw2/m-assassin.png` 有長下擺）。
 - 女騎士重產（使用者：「她還是用皮靴」）：沿用現用女騎士的設計（藍色罩袍、白盾紋、半披風、藍白鳶盾、長劍劍尖朝下），腿腳改成全身鋼甲靴、不要皮靴，皮腰帶改白布劍帶（跟男騎士一致），雙肩護肩。
