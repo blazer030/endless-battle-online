@@ -180,6 +180,26 @@ test("ExportImport_SkillStrikeRoundTrip", async () => {
   expect(tables.find((table) => table.name === "skills.levels.strikes")!.rows).toHaveLength(3)
 })
 
+// 規格 skill-strikes「兩面的出手」：來源 BothDamage 的一筆只寫 physicalPercent、magicPercent，與寫 percent 的一筆同在一張子表，
+// 匯出再匯入內容檔逐字相同（沒寫的欄位不會補成空值）
+test("ExportImport_TwoSidedStrikeRoundTrip", async () => {
+  const level = (strikes: string) =>
+    `[{"level": 1, "money": 0, "cooldown": 4, "conditions": [{"kind": "Chance", "percent": 40}], "costs": [], "effects": [], "strikes": [${strikes}]}]`
+  const skill = (id: string, strikes: string) =>
+    `{"id": "${id}", "name": "${id}", "slotType": "Active", "timing": "BeforeAttack", "role": "Attack", "description": "", "maxLevel": 1, "levels": ${level(strikes)}}`
+  const skills =
+    '{\n  "skills": [\n' +
+    `    ${skill("skill-1", '{"source": "BothDamage", "physicalPercent": 90, "magicPercent": 120}')},\n` +
+    `    ${skill("skill-2", '{"source": "PhysicalDamage", "percent": 80, "damageType": "Physical"}, {"source": "BothDamage", "physicalPercent": 62.5, "magicPercent": 40, "hits": 2}')}\n` +
+    "  ]\n}\n"
+  await writeFile(join(root, "backend/content/skills.json"), skills)
+
+  await run("export", "out.xlsx")
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  expect(await content("skills.json")).toBe(skills)
+})
+
 // 設計「後台與試算表」：出手一筆的 modifiers（含帶 chance 的）、onHit 與帶 when 的效果，和完全沒有新欄位的技能一起匯出再匯入，
 // 內容檔逐字相同。onHit 裡帶 scaling 的效果不在這裡：子表名稱 skills.levels.strikes.onHit.scaling 超過 Excel 的 31 字元上限，匯出會失敗
 test("ExportImport_StrikeAdjustmentsRoundTrip", async () => {
