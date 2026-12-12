@@ -1999,4 +1999,72 @@ public class WogBattleSkillTests
         Assert.Equal(1, ((SkillEvent)events[index]).OpponentHealthPointsAfter);
         Assert.Equal(SkillTriggerKind.Endured, Assert.IsType<SkillEvent>(events[index + 1]).TriggerKind);
     }
+
+    // 機率 100、冷卻 10 的輔助技能：rounds 回合內技能不消耗 SP；costs 是它自己的消耗
+    private static EquippedSkill ManaFlow(int rounds = 3, IReadOnlyList<SkillCost>? costs = null) =>
+        Sure("flow", SkillRole.Support, 1, new FreeSkillPointsEffect(rounds), cooldown: 10, costs: costs);
+
+    // 機率 100、消耗 8 SP、冷卻 1（隔一回合能再用）、一下物理 100% 的攻擊技能
+    private static EquippedSkill CheapStrike() =>
+        new(new SkillDefinition("heavy", "重斬", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 1, [new SkillCondition(SkillConditionKind.Chance, 100)], [new SkillCost(SkillCostKind.SkillPoints, 8)], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, null)],
+            }]) { Role = SkillRole.Attack }, 1, 2);
+
+    // 玩家某招每次發動的（回合, SP 消耗）
+    private static List<(int Round, int Cost)> CastCosts(BattleOutcome outcome, string skillId)
+    {
+        var casts = new List<(int, int)>();
+        var round = 0;
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent roundEvent)
+            {
+                round = roundEvent.Round;
+            }
+            else if (battleEvent is SkillEvent { Caster: CombatSide.Player, Triggered: false, Lasting: false } skill && skill.SkillId == skillId)
+            {
+                casts.Add((round, skill.ManaPointsCost));
+            }
+        }
+
+        return casts;
+    }
+
+    // 規格 skill-effects「Skills cost no SP for three rounds」：第 1 回合發動 3 回合的不耗 SP（它自己照付 10），
+    // 攻擊技能第 1、3 回合 0 SP，第 5 回合 8 SP。擲骰一律 0.5
+    [Fact]
+    public void Skills_cost_no_skill_points_while_free()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [ManaFlow(costs: [new SkillCost(SkillCostKind.SkillPoints, 10)]), CheapStrike()], new ScriptedRandom(0.5));
+
+        Assert.Equal([(1, 10)], CastCosts(outcome, "flow").Take(1));
+        Assert.Equal([(1, 0), (3, 0), (5, 8)], CastCosts(outcome, "heavy").Take(3));
+    }
+
+    // 規格 skill-effects「A share of the current SP still scales the hit」：430 SP、不耗 SP 生效中，消耗目前 10% 的魔力過載不扣 SP，
+    // 這一下照算出的 43 乘 1.602：200 → 320（design.md「魔力奔流期間，魔力過載照原本會消耗的量加傷害」）
+    [Fact]
+    public void A_share_of_the_current_skill_points_still_scales_the_hit_while_free()
+    {
+        var outcome = WogBattle.Run(Sorcerer(430), Monster(hp: 100_000), [ManaFlow(), Equip(Overload(), 1, slot: 2)], new ScriptedRandom(0.5));
+
+        var overload = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "overload");
+        Assert.Equal((0, 430), (overload.ManaPointsCost, overload.ManaPointsAfter));
+        Assert.Equal(320, AttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
+
+    // 規格 skill-effects「Free skill point costs」：SP 不夠時照樣發動；目前值的比例算出 0 時仍不發動
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(0, false)]
+    public void Free_skill_points_pass_the_skill_point_check(int skillPoints, bool overloads)
+    {
+        var heavy = WogBattle.Run(Player(sp: skillPoints), Monster(hp: 100_000), [ManaFlow(), CheapStrike()], new ScriptedRandom(0.5));
+        var overload = WogBattle.Run(Sorcerer(skillPoints), Monster(hp: 100_000), [ManaFlow(), Equip(Overload(), 1, slot: 2)], new ScriptedRandom(0.5));
+
+        Assert.Equal((1, 0), CastCosts(heavy, "heavy").First());
+        Assert.Equal(overloads, CastCosts(overload, "overload").Count > 0);
+    }
 }

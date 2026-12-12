@@ -379,8 +379,11 @@ public sealed class SkillCaster
 
             // 持續中、不擲骰的條件不成立、消耗不夠或滿血時的回復技能都不擲 Chance：SP 只在住宿回復，不浪費在回復 0 上；
             // 這些情況耗用的亂數與沒有技能時相同
+            // 不耗 SP 生效中：SP 夠不夠都能發動、不扣 SP，消耗量照算（給依 SP 消耗量加傷害的調整）
             var (healthPointsCost, manaPointsCost, moneyCost) = CostsOf(level, manaPoints);
-            if (remainingRounds.ContainsKey(equipped) || !ConditionsWithoutRollHold(level, healthPoints, opponent.HealthPoints) || !CanPay(level, healthPoints, manaPoints, healthPointsCost, manaPointsCost, moneyCost)
+            var freeSkillPoints = FreeSkillPoints();
+            if (remainingRounds.ContainsKey(equipped) || !ConditionsWithoutRollHold(level, healthPoints, opponent.HealthPoints)
+                || !CanPay(level, healthPoints, manaPoints, healthPointsCost, manaPointsCost, moneyCost, freeSkillPoints)
                 || RestoresOnlyFullResources(level, healthPoints, manaPoints) || !ChanceConditionsHold(level, random))
             {
                 continue;
@@ -388,8 +391,9 @@ public sealed class SkillCaster
 
             // 效果的數值用扣消耗前的 SP 算，再扣消耗、套用效果
             castSkillPoints[equipped] = manaPoints;
+            var manaPointsPaid = freeSkillPoints ? 0 : manaPointsCost;
             healthPoints -= healthPointsCost;
-            manaPoints -= manaPointsCost;
+            manaPoints -= manaPointsPaid;
             Money -= Money is null ? null : moneyCost;
 
             // 等出手打完的效果（有 when）發動時不結算、不擲骰、不生效
@@ -414,7 +418,7 @@ public sealed class SkillCaster
             StartCooldown(equipped, level);
             recompute = true;
             casts.Add(new SkillCast(equipped, healthPoints, manaPoints, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
-                healthPointsCost, manaPointsCost, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds));
+                healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds));
         }
 
         if (recompute)
@@ -453,9 +457,10 @@ public sealed class SkillCaster
             level.Costs.Where(cost => cost.Kind == SkillCostKind.Money).Sum(cost => cost.Amount));
     }
 
-    // 不夠扣就不能發動：HP 扣完至少剩 1；SP、金錢要夠；「全部 SP」至少要有 1 點；「目前值的比例」算出 0 不發動
-    private bool CanPay(SkillLevel level, int healthPoints, int manaPoints, int healthPointsCost, int manaPointsCost, int moneyCost) =>
-        (healthPointsCost == 0 || healthPoints > healthPointsCost) && manaPoints >= manaPointsCost && (manaPoints > 0 || !level.Costs.Any(cost => cost.All))
+    // 不夠扣就不能發動：HP 扣完至少剩 1；SP、金錢要夠；「全部 SP」至少要有 1 點；「目前值的比例」算出 0 不發動。
+    // freeSkillPoints：不耗 SP 生效中，SP 的檢查都通過（目前值的比例算出 0 仍不發動）
+    private bool CanPay(SkillLevel level, int healthPoints, int manaPoints, int healthPointsCost, int manaPointsCost, int moneyCost, bool freeSkillPoints) =>
+        (healthPointsCost == 0 || healthPoints > healthPointsCost) && (freeSkillPoints || manaPoints >= manaPointsCost && (manaPoints > 0 || !level.Costs.Any(cost => cost.All)))
         && !level.Costs.Any(cost => cost.PercentOfCurrent is not null && CostsOf(level, manaPoints).ManaPoints == 0)
         && (Money is null || Money >= moneyCost);
 
@@ -542,6 +547,9 @@ public sealed class SkillCaster
     private bool RestoresOnlyFullResources(SkillLevel level, int healthPoints, int manaPoints) =>
         level.Effects.Count(effect => effect is RestoreEffect restore
             && (restore.Resource == SkillResource.HitPoints ? healthPoints >= caster.MaxHealthPoints : manaPoints >= caster.MaxManaPoints)) == level.EffectCount;
+
+    // 有生效中的不耗 SP 效果
+    private bool FreeSkillPoints() => skills.Where(IsInEffect).Any(equipped => ActiveEffects(equipped).OfType<FreeSkillPointsEffect>().Any());
 
     private bool IsInEffect(EquippedSkill equipped) =>
         equipped.Skill.IsAlwaysOn || remainingRounds.ContainsKey(equipped);

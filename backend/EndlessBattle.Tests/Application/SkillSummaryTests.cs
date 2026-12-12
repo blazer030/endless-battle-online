@@ -380,4 +380,9 @@ public class SkillSummaryTests
     [Fact]
     public void Endure_part() =>
         Assert.EndsWith("HP 歸零時以 1 HP 撐住（每場 1 次）", SkillSummary.Of(Level([], [], [new EndureEffect(1)])));
+
+    // 規格 skill-effects「The new parts are written out」：不耗 SP
+    [Fact]
+    public void Free_skill_points_part() =>
+        Assert.EndsWith("技能不消耗 SP，3 回合", SkillSummary.Of(Level([], [], [new FreeSkillPointsEffect(3)])));
 }

@@ -204,6 +204,8 @@ type SkillEffectPartVo =
       readonly scaling: readonly SkillScalingVo[]
       readonly rounds: number
     }
+  // rounds 回合內施放者的技能不扣 SP
+  | { readonly kind: "FreeSkillPoints"; readonly rounds: number }
   // HP 歸零時以 1 HP 撐住，每場 uses 次（只放在常駐的一級）
   | { readonly kind: "Endure"; readonly uses: number; readonly rounds: number }
   // 發動時不回復，接下來 rounds 回合的開頭各回復一次

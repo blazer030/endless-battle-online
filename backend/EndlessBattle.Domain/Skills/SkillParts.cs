@@ -124,6 +124,9 @@ public sealed record RestoreEffect(
 // 任何傷害會讓這一方 HP 歸零時，以 1 HP 撐住；每場最多 Uses 次（規格 skill-effects「Enduring a lethal blow」）
 public sealed record EndureEffect(int Uses, int Rounds = 0) : SkillEffect(Rounds);
 
+// 持續期間，施放者的技能發動時不扣 SP、SP 夠不夠都能發動；發動它的那一次照付（規格 skill-effects「Free skill point costs」）
+public sealed record FreeSkillPointsEffect(int Rounds) : SkillEffect(Rounds);
+
 // 持續期間，對手每次出手前擲 Chance ×（1−對手的抵抗率），擲中就無法行動
 public sealed record StunEffect(int Chance, int Rounds) : SkillEffect(Rounds);
 
@@ -279,6 +282,18 @@ public static class SkillPartRules
         }
 
         return null;
+    }
+
+    // 不耗 SP（規格 skill-effects「Free skill point costs」）：只放在一級的效果清單、至少持續 1 回合；
+    // trigger、whileHitPointsBelow 由各自的規則擋下。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? FreeSkillPointsProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect is FreeSkillPointsEffect))
+        {
+            return "的 onHit 效果不能是 FreeSkillPoints";
+        }
+
+        return level.Effects.OfType<FreeSkillPointsEffect>().Any(free => free.Rounds < 1) ? "的 FreeSkillPoints 至少要持續 1 回合" : null;
     }
 
     // 作用在施放者自己身上、改變自己這一下或自己受到的傷害的效果；攻擊技能的這些效果只算在那一次出手（規格 battle-turn-flow）

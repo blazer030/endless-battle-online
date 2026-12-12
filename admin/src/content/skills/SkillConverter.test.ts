@@ -259,6 +259,17 @@ describe("SkillConverter", () => {
         maxLevel: 1,
       } as never),
     ],
+    [
+      "free skill points",
+      skillDto({
+        levels: [
+          skillLevel(1, {
+            effects: [{ kind: "FreeSkillPoints", rounds: 3 }],
+          } as never),
+        ],
+        maxLevel: 1,
+      } as never),
+    ],
   ])("keeps %s through the converter and the form values", (_name, dto) => {
     const vo = convert(dto)
 

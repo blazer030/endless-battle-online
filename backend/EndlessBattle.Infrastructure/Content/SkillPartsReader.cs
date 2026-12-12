@@ -133,6 +133,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 AllowEffect(element, kind, "kind", "rounds", "resource", "scaling");
                 return new RestoreOverTimeEffect(
                     Enum<SkillResource>(element, "resource", "資源"), OptionalScaling(element) ?? throw Rejected("的效果 RestoreOverTime 必須有 scaling"), rounds);
+            case "FreeSkillPoints":
+                AllowEffect(element, kind, "kind", "rounds");
+                return new FreeSkillPointsEffect(rounds);
             case "Endure":
                 AllowEffect(element, kind, "kind", "rounds", "uses");
                 return new EndureEffect(Int(element, "uses"), rounds);

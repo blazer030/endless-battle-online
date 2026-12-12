@@ -65,6 +65,8 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, resource: "HitPoints", scaling: defaultScaling() }
     case "Endure":
       return { kind, rounds, uses: 1 }
+    case "FreeSkillPoints":
+      return { kind, rounds }
     case "ReduceSkillPoints":
       return { kind, rounds, mode: "amount", amount: 0 }
     case "AttackElement":
@@ -171,6 +173,8 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       return { kind, resource: row.resource ?? "HitPoints", scaling: scalingOf(row), rounds }
     case "Endure":
       return { kind, uses: row.uses ?? 1, rounds }
+    case "FreeSkillPoints":
+      return { kind, rounds }
     case "ReduceSkillPoints":
       return {
         kind,

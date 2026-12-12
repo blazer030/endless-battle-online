@@ -725,6 +725,8 @@ public sealed class JsonGameContent : IGameContent
             Require(resetProblem is null, resetProblem ?? "");
             var restoreOverTimeProblem = SkillPartRules.RestoreOverTimeProblem(level);
             Require(restoreOverTimeProblem is null, restoreOverTimeProblem ?? "");
+            var freeSkillPointsProblem = SkillPartRules.FreeSkillPointsProblem(level);
+            Require(freeSkillPointsProblem is null, freeSkillPointsProblem ?? "");
             var alwaysOnProblem = SkillPartRules.AlwaysOnEffectProblem(level);
             Require(alwaysOnProblem is null, alwaysOnProblem ?? "");
             if (level.Conditions is [])

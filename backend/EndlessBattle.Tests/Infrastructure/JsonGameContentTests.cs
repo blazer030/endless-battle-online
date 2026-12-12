@@ -3715,4 +3715,34 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "unyielding 第 1 級");
         }
     }
+
+    // 機率 40 的輔助技能，唯一的效果是 effect
+    private static string ChanceSkill(string id, string effect) =>
+        SkillJson(id, "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceForty, "[" + effect + "]"));
+
+    // 規格 skill-effects「Free skill point costs」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> FreeSkillPointsEffects => new()
+    {
+        { ChanceSkill("flow", """{ "kind": "FreeSkillPoints", "rounds": 3 }"""), true },
+        { ChanceSkill("flow", """{ "kind": "FreeSkillPoints", "rounds": 0 }"""), false },
+        { ChanceSkill("flow", """{ "kind": "FreeSkillPoints" }"""), false },
+        { ChanceSkill("flow", """{ "kind": "FreeSkillPoints", "rounds": 3, "trigger": "Evaded" }"""), false },
+        { ChanceSkill("flow", """{ "kind": "FreeSkillPoints", "rounds": 3, "whileHitPointsBelow": 30 }"""), false },
+        { ChanceSkill("flow", """{ "kind": "FreeSkillPoints", "rounds": 3, "percent": 10 }"""), false },
+        { SkillJson("flow", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical", "onHit": [{ "kind": "FreeSkillPoints", "rounds": 3 }] }]""")), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(FreeSkillPointsEffects))]
+    public void Free_skill_points_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.Equal(new FreeSkillPointsEffect(3), LoadSkills(skill).GetSkill("flow").LevelAt(1).Effects.Single());
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "flow 第 1 級");
+        }
+    }
 }
