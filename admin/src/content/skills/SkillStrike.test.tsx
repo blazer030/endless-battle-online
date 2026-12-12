@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react"
+import { cleanup, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption, visibleOptions } from "../../test/antd"
@@ -451,6 +451,47 @@ describe("skill level strikes of the tier-one parts", () => {
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels[0].strikes).toEqual([
       { ...strike, modifiers: [{ kind: "DamagePerSkillPointSpent", percent: 1.4 }] },
+    ])
+  })
+
+  // 規格 admin-console「Setting a two-sided strike」：選兩面時顯示物理、魔法兩個倍率，藏起單一倍率、傷害類型、判定；
+  // 存檔只帶兩個倍率，重新打開時兩個值還在
+  it("SkillForm_SavesATwoSidedStrike", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await chooseOption(within(first).getByRole("combobox", { name: "來源" }), "物理與魔法傷害")
+
+    await waitFor(() => expect(within(first).queryByLabelText("倍率")).not.toBeInTheDocument())
+    expect(within(first).queryByRole("combobox", { name: "傷害類型" })).not.toBeInTheDocument()
+    expect(within(first).queryByRole("combobox", { name: "判定" })).not.toBeInTheDocument()
+    await setNumber(first, "物理倍率", "90")
+    await setNumber(first, "魔法倍率", "120")
+    await saveSkill(dialog, calls)
+    const saved = lastSkillPut(calls).levels[0]!.strikes
+    expect(saved).toEqual([{ source: "BothDamage", physicalPercent: 90, magicPercent: 120 }])
+
+    cleanup()
+    renderSkillPage(attackSkill([skillLevel(1, { strikes: saved })]))
+    const reopened = entry(activeLevel(await openSkillEdit()), 1)
+    expect(within(reopened).getByLabelText("物理倍率")).toHaveValue("90")
+    expect(within(reopened).getByLabelText("魔法倍率")).toHaveValue("120")
+  })
+
+  // 規格 admin-console「Switching away clears the two percentages」：改回物理傷害後不再送出那兩個倍率
+  it("SkillForm_SwitchingAwayFromTwoSidedDropsItsPercentages", async () => {
+    const twoSided = { source: "BothDamage", physicalPercent: 90, magicPercent: 120 } as StrikeDto
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [twoSided] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await chooseOption(within(first).getByRole("combobox", { name: "來源" }), "物理傷害")
+    await setNumber(first, "倍率", "150")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([
+      { source: "PhysicalDamage", percent: 150, damageType: "Physical" },
     ])
   })
 

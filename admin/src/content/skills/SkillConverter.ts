@@ -213,9 +213,15 @@ function parseModifier(item: unknown, path: string): StrikeModifierVo {
 
 function parseStrike(item: unknown, path: string): SkillStrikeVo {
   const strike = parseObject(item, path)
+  const optional = (name: string) =>
+    strike[name] === undefined || strike[name] === null
+      ? {}
+      : { [name]: parseNumber(strike[name], `${path}.${name}`) }
   return {
     source: parseOneOf(strike.source, `${path}.source`, strikeSources),
-    percent: parseNumber(strike.percent, `${path}.percent`),
+    ...optional("percent"),
+    ...optional("physicalPercent"),
+    ...optional("magicPercent"),
     ...(strike.hits === undefined || strike.hits === null
       ? {}
       : { hits: parseNumber(strike.hits, `${path}.hits`) }),

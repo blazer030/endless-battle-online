@@ -1,5 +1,6 @@
 import { effectFromLevelRow, effectFromRow, effectToRow, type EffectRow } from "./skillEffectRows"
 import {
+  hasDamageType,
   isStatSource,
   SkillVo,
   type SkillStrikeVo,
@@ -46,7 +47,10 @@ export type ModifierRow = {
 // 出手清單的一筆；判定面只在來源是能力時存，下數是 1 時不存，沒有調整、命中後效果時不存那個清單
 export type StrikeRow = {
   source: StrikeSource
-  percent: number
+  // 來源是兩面時用 physicalPercent、magicPercent，其他來源用 percent；沒用到的不存
+  percent: number | null
+  physicalPercent: number | null
+  magicPercent: number | null
   hits: number
   damageType: StrikeDamageType
   judgedAs: StrikeJudgedSide
@@ -81,6 +85,8 @@ export type SkillFormValues = {
 export const blankStrikeRow: StrikeRow = {
   source: "PhysicalDamage",
   percent: 100,
+  physicalPercent: null,
+  magicPercent: null,
   hits: 1,
   damageType: "Physical",
   judgedAs: "Physical",
@@ -200,6 +206,9 @@ function costFromRow(row: CostRow): SkillCostVo {
 
 const strikeToRow = (strike: SkillStrikeVo): StrikeRow => ({
   ...strike,
+  percent: strike.percent ?? null,
+  physicalPercent: strike.physicalPercent ?? null,
+  magicPercent: strike.magicPercent ?? null,
   hits: strike.hits ?? 1,
   damageType: strike.damageType ?? blankStrikeRow.damageType,
   judgedAs: strike.judgedAs ?? blankStrikeRow.judgedAs,
@@ -207,9 +216,12 @@ const strikeToRow = (strike: SkillStrikeVo): StrikeRow => ({
   onHit: (strike.onHit ?? []).map(effectToRow),
 })
 
+// 必填的倍率由表單規則擋下，這裡空白當 0
 const strikeFromRow = ({
   source,
   percent,
+  physicalPercent,
+  magicPercent,
   hits,
   damageType,
   judgedAs,
@@ -217,9 +229,11 @@ const strikeFromRow = ({
   onHit,
 }: StrikeRow): SkillStrikeVo => ({
   source,
-  percent,
+  ...(source === "BothDamage"
+    ? { physicalPercent: physicalPercent ?? 0, magicPercent: magicPercent ?? 0 }
+    : { percent: percent ?? 0 }),
   ...(hits === 1 ? {} : { hits }),
-  ...(source === "NormalAttack" ? {} : { damageType }),
+  ...(hasDamageType(source) ? { damageType } : {}),
   ...(isStatSource(source) ? { judgedAs } : {}),
   ...(modifiers.length > 0 ? { modifiers: modifiers.map(modifierFromRow) } : {}),
   ...(onHit.length > 0 ? { onHit: onHit.map(effectFromRow) } : {}),

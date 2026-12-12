@@ -57,10 +57,12 @@ export type SkillTarget = (typeof skillTargets)[number]
 export const skillAttackKinds = ["Physical", "Magic", "Any"] as const
 export type SkillAttackKind = (typeof skillAttackKinds)[number]
 
-// 出手設定：來源是傷害（打那一面）、普通攻擊（照施放者的普通攻擊，沒有傷害類型與判定面）或能力（要寫判定面）
+// 出手設定：來源是傷害（打那一面）、兩面（物理、魔法各一份，各有倍率，沒有傷害類型與判定面）、
+// 普通攻擊（照施放者的普通攻擊，沒有傷害類型與判定面）或能力（要寫判定面）
 export const strikeSources = [
   "PhysicalDamage",
   "MagicDamage",
+  "BothDamage",
   "NormalAttack",
   "Strength",
   "Intelligence",
@@ -76,7 +78,14 @@ export const strikeJudgedSides = ["Physical", "Magic"] as const
 export type StrikeJudgedSide = (typeof strikeJudgedSides)[number]
 
 export const isStatSource = (source: StrikeSource) =>
-  source !== "PhysicalDamage" && source !== "MagicDamage" && source !== "NormalAttack"
+  source !== "PhysicalDamage" &&
+  source !== "MagicDamage" &&
+  source !== "BothDamage" &&
+  source !== "NormalAttack"
+
+// 沒有傷害類型的來源：普通攻擊照施放者的普通攻擊、兩面照各自那一面
+export const hasDamageType = (source: StrikeSource) =>
+  source !== "NormalAttack" && source !== "BothDamage"
 
 // 對出手一筆每一下的調整：傷害倍率、無視護甲、每消耗 1 SP 加傷害帶 percent，命中率、暴擊率帶 amount，必定命中、必定暴擊不帶數值
 export const strikeModifierKinds = [
@@ -100,9 +109,12 @@ export type StrikeModifierVo = {
 // 出手清單的一筆；hits 沒寫是 1
 export type SkillStrikeVo = {
   readonly source: StrikeSource
-  readonly percent: number
+  // 來源是兩面時沒有，改用 physicalPercent、magicPercent
+  readonly percent?: number
+  readonly physicalPercent?: number
+  readonly magicPercent?: number
   readonly hits?: number
-  // 來源是普通攻擊時沒有
+  // 來源是普通攻擊或兩面時沒有
   readonly damageType?: StrikeDamageType
   // 只有來源是能力時才有
   readonly judgedAs?: StrikeJudgedSide
