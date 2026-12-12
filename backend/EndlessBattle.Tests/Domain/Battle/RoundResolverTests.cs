@@ -111,6 +111,51 @@ public class RoundResolverTests
     private static SkillStrike StrikeOf(StrikeSource source, double percent, DamageType damageType, AttackKind? judgedAs = null) =>
         new(source, percent, Hits: 1, damageType, judgedAs);
 
+    // 兩面的出手一筆：物理那份 physical%、魔法那份 magic%
+    private static SkillStrike TwoSided(double physical, double magic) =>
+        new(StrikeSource.BothDamage, Percent: null, Hits: 1, DamageType: null, JudgedAs: null) { PhysicalPercent = physical, MagicPercent = magic };
+
+    // 規格 skill-strikes「One hit carries both parts」：普通攻擊只打物理的施放者，物理 100～200、魔法 50～100，物理 90%、魔法 120% →
+    // 物理那份 90～180、魔法那份 60～120，各自的類型。對手護甲 0；擲骰：物理命中 0、暴擊 0.99、傷害；魔法暴擊 0.99、傷害、魔法抵抗 0.99
+    [Theory]
+    [InlineData(0.0, 90, 60)]
+    [InlineData(0.9999, 180, 120)]
+    public void Two_sided_hit_rolls_each_part_from_its_own_damage(double damageRoll, int physical, int magic)
+    {
+        var caster = Fighter(physical: new DamageRange(100, 200), magic: new DamageRange(50, 100));
+
+        var result = RoundResolver.SkillHit(caster, Fighter(), TwoSided(90, 120), new ScriptedRandom(0.99, 0.0, 0.99, damageRoll, 0.99, damageRoll, 0.99),
+            normalAttackKinds: [AttackKind.Physical]);
+
+        Assert.Equal(
+            [(AttackKind.Physical, DamageType.Physical, true, physical), (AttackKind.Magic, DamageType.Magic, true, magic)],
+            result.Parts.Select(part => (part.Kind, part.DamageType, part.Hit, part.Damage)));
+    }
+
+    // 兩面的一下：傷害倍率 150 兩份都乘 → 物理 135、魔法 90（不乘時 90、60）。擲骰同上、傷害取下限
+    [Fact]
+    public void Damage_multiplier_scales_both_parts_of_a_two_sided_hit()
+    {
+        var caster = Fighter(physical: new DamageRange(100, 200), magic: new DamageRange(50, 100));
+
+        var result = RoundResolver.SkillHit(caster, Fighter(), Modified(TwoSided(90, 120), ModifierOf(StrikeModifierKind.DamageMultiplier, percent: 150)),
+            new ScriptedRandom(0.99, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99), normalAttackKinds: [AttackKind.Physical]);
+
+        Assert.Equal([135, 90], result.Parts.Select(part => part.Damage));
+    }
+
+    // 兩面的一下：每消耗 1 SP 傷害 +5%、這次消耗 10 SP → 兩份都 ×1.5 → 物理 135、魔法 90
+    [Fact]
+    public void Damage_per_skill_point_spent_scales_both_parts_of_a_two_sided_hit()
+    {
+        var caster = Fighter(physical: new DamageRange(100, 200), magic: new DamageRange(50, 100));
+
+        var result = RoundResolver.SkillHit(caster, Fighter(), Modified(TwoSided(90, 120), ModifierOf(StrikeModifierKind.DamagePerSkillPointSpent, percent: 5)),
+            new ScriptedRandom(0.99, 0.0, 0.99, 0.0, 0.99, 0.0, 0.99), skillPointsSpent: 10, normalAttackKinds: [AttackKind.Physical]);
+
+        Assert.Equal([135, 90], result.Parts.Select(part => part.Damage));
+    }
+
     // 出手一筆帶調整
     private static SkillStrike Modified(SkillStrike strike, params StrikeModifier[] modifiers) => strike with { Modifiers = modifiers };
 

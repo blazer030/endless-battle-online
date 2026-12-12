@@ -96,6 +96,11 @@ public static class RoundResolver
                 random, attackerSkills, defenderSkills, elementMultiplier, skillPointsSpent);
         }
 
+        if (strike.Source == StrikeSource.BothDamage)
+        {
+            return BothDamageHit(attacker, defender, strike, random, attackerSkills, defenderSkills, elementMultiplier, skillPointsSpent);
+        }
+
         var judged = strike.JudgedSide;
         var bonusDamage = attackerSkills.PartBonusDamage(judged) + attackerSkills.BonusDamage;
         // 有機率的調整照清單順序每一下各擲一次，擲在命中之前；沒有機率的一定有、不擲骰
@@ -143,6 +148,33 @@ public static class RoundResolver
         return damagePercent is { } percent
             ? new DamageRange(DerivedStatsRound(range.Minimum * percent / 100), DerivedStatsRound(range.Maximum * percent / 100))
             : range;
+    }
+
+    // 來源是兩面的一下（規格 skill-strikes「A two-sided entry deals physical and magic damage in one hit」）：不看施放者的普通攻擊，
+    // 物理、魔法各一份（物理在前），上下限是那一面的傷害乘自己的百分比；其餘照兩面普通攻擊的那一下
+    private static StrikeResult BothDamageHit(
+        CombatantState attacker,
+        CombatantState defender,
+        SkillStrike strike,
+        IRandomSource random,
+        BattleModifiers attackerSkills,
+        BattleModifiers defenderSkills,
+        double elementMultiplier,
+        int skillPointsSpent)
+    {
+        IReadOnlyList<AttackKind> kinds = [AttackKind.Physical, AttackKind.Magic];
+        var modifiers = RollModifiers(strike, random);
+        var parts = kinds.Select(kind =>
+        {
+            var physical = kind == AttackKind.Physical;
+            var percent = (physical ? strike.PhysicalPercent : strike.MagicPercent)
+                ?? throw new InvalidOperationException($"來源 {strike.Source} 的出手必須有物理與魔法的百分比");
+            var damage = (physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0);
+            var range = new DamageRange(DerivedStatsRound(damage.Minimum * percent / 100), DerivedStatsRound(damage.Maximum * percent / 100));
+            return Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), ScaledByModifiers(range, modifiers, skillPointsSpent), random, attackerSkills, defenderSkills,
+                elementMultiplier, attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers));
+        }).ToList();
+        return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
     }
 
     private static List<StrikeModifier> RollModifiers(SkillStrike strike, IRandomSource random) =>

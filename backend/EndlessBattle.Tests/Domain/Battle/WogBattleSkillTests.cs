@@ -67,6 +67,62 @@ public class WogBattleSkillTests
 
     private static readonly SkillStrike TrueHit = new(StrikeSource.PhysicalDamage, 200, 1, DamageType.True, JudgedAs: null);
 
+    // 兩面的出手：物理 90%、魔法 120%，同 TestContent 的 two-sided-blade
+    private static readonly SkillStrike TwoSided = new(StrikeSource.BothDamage, Percent: null, Hits: 1, DamageType: null, JudgedAs: null) { PhysicalPercent = 90, MagicPercent = 120 };
+
+    // 普通攻擊只打物理、物理傷害 100、魔法傷害 50 的玩家
+    private static CombatantState PhysicalCasterWithMagic(int hp = 1000) =>
+        Player(hp: hp) with { MagicDamage = Damage.Fixed(50), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Physical };
+
+    // 規格 skill-strikes「One hit carries both parts」：TestContent 的 two-sided-blade（物理 90%、魔法 120%），普通攻擊只打物理的玩家
+    // 也打出物理 90、魔法 60 兩份，是同一個攻擊事件。擲骰：先攻 → 發動 → 物理命中、暴擊 0.5、傷害 → 魔法暴擊 0.5、傷害、魔法抵抗 0.99
+    [Fact]
+    public void Two_sided_strike_hits_once_with_both_parts()
+    {
+        var blade = new EquippedSkill(TestGameContent.Instance.GetSkill("two-sided-blade"), 1, 1);
+        var random = new ScriptedRandom(0.99, 0.0, 0.0, 0.0, 0.5, 0.0, 0.5, 0.0, 0.99);
+
+        var outcome = WogBattle.Run(PhysicalCasterWithMagic(), Monster(hp: 100_000), [blade], random);
+
+        var hit = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
+        Assert.Equal([(AttackKind.Physical, true, 90), (AttackKind.Magic, true, 60)], hit.Parts.Select(part => (part.Kind, part.Hit, part.Damage)));
+        Assert.Equal(150, hit.Damage);
+    }
+
+    // 規格 skill-strikes「The physical part can miss while the magic part lands」：物理命中擲 0.99 落空（96.15%），魔法那份照中、
+    // 自己擲暴擊（0.5 不暴擊 60；0.0 暴擊 60 × 130% = 78，暴擊不擲傷害），這一下算打中：第 1 回合裡任一下命中後回復最大 HP 1%（10）
+    [Theory]
+    [InlineData(false, 60)]
+    [InlineData(true, 78)]
+    public void Two_sided_hit_lands_with_its_magic_part_when_the_physical_part_misses(bool critical, int magicDamage)
+    {
+        double[] magicRolls = critical ? [0.0, 0.99] : [0.5, 0.0, 0.99];
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.99, .. magicRolls]);
+
+        var outcome = WogBattle.Run(PhysicalCasterWithMagic(hp: 900), Monster(hp: 100_000),
+            [StrikeSkill(TwoSided, RestorePercentOfMaximum(1) with { When = SkillEffectWhen.AnyStrikeHit })], random);
+
+        var hit = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
+        Assert.Equal(
+            [(AttackKind.Physical, false, false, 0), (AttackKind.Magic, true, critical, magicDamage)],
+            hit.Parts.Select(part => (part.Kind, part.Hit, part.Critical, part.Damage)));
+        Assert.Contains(outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<SkillEvent>(), skill => skill.Heal == 10);
+    }
+
+    // 規格 skill-strikes「Several hits each carry both parts」：hits 2 → 兩個攻擊事件、各兩份，兩下平均分在一次出手裡
+    [Fact]
+    public void Two_sided_entry_of_two_hits_makes_two_events_of_two_parts()
+    {
+        double[] oneHit = [0.0, 0.5, 0.0, 0.5, 0.0, 0.99];
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, .. oneHit, .. oneHit]);
+
+        var outcome = WogBattle.Run(PhysicalCasterWithMagic(), Monster(hp: 100_000), [StrikeSkill(TwoSided with { Hits = 2 })], random);
+
+        var hits = FirstRoundAttacksBy(outcome, CombatSide.Player);
+        Assert.Equal([(2, 150), (2, 150)], hits.Select(hit => (hit.Parts.Count, hit.Damage)));
+        Assert.Equal(0.5 / 2, hits[1].AtSeconds - hits[0].AtSeconds, 6);
+    }
+
     private static List<AttackEvent> FirstRoundAttacksBy(BattleOutcome outcome, CombatSide side) =>
         outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>().Where(attack => attack.Attacker == side).ToList();
 

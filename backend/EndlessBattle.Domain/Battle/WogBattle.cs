@@ -415,16 +415,27 @@ public static class WogBattle
                 UpdateHealthPoints();
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
-                // 來源是普通攻擊的一筆每一下照普通攻擊選面（擲骰同普通攻擊）
+                // 來源是普通攻擊的一筆每一下照普通攻擊選面（擲骰同普通攻擊）；來源是兩面的一下兩份都打，面在打完後照打中的那份算
                 var monsterKind = normalKind
-                    ?? (strikeHits[hit].Strike.Source == StrikeSource.NormalAttack ? RoundResolver.MonsterKind(opponent, random) : strikeHits[hit].Strike.JudgedSide);
+                    ?? strikeHits[hit].Strike.Source switch
+                    {
+                        StrikeSource.NormalAttack => RoundResolver.MonsterKind(opponent, random),
+                        StrikeSource.BothDamage => AttackKind.Physical,
+                        _ => strikeHits[hit].Strike.JudgedSide,
+                    };
                 var result = normalKind is null
                     ? RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strikeHits[hit].Strike, random, monsterModifiers, playerModifiers, monsterCaster.AttackSkillPointsSpent,
                         normalAttackKinds: [monsterKind])
                     : RoundResolver.Strike(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), [monsterKind], random,
                         monsterModifiers, playerModifiers);
                 var damage = result.Damage;
-                var hitPart = result.Parts[0].Hit;
+                // 兩面的一下任一份打中就算打中，命中後的技能照第一份打中的那份
+                var landedPart = result.Parts.FirstOrDefault(part => part.Hit);
+                var hitPart = landedPart is not null;
+                if (landedPart is not null)
+                {
+                    monsterKind = landedPart.Kind;
+                }
 
                 // 只有命中的那一下才擲代擋；代擋成功時整下由寵物承受，玩家沒有受傷，也不觸發怪物的命中後技能與命中後效果，不算打中
                 if (hitPart && pet is not null && guard > 0 && PetBattle.Activates(pet, random))
@@ -446,7 +457,7 @@ public static class WogBattle
                 {
                     landed++;
                     landedDamage += damage;
-                    landedCritical |= result.Parts[0].Critical;
+                    landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
                     if (monsterCaster.StrikeLanded(strikeHits[hit].Entry, damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
                             ResistanceOf(CombatSide.Player)) is { } triggered)
                     {
@@ -457,7 +468,7 @@ public static class WogBattle
 
                 if (hitPart)
                 {
-                    MonsterHitSkills(monsterKind, damage, result.Parts[0].Critical, hitSeconds);
+                    MonsterHitSkills(monsterKind, damage, landedPart!.Critical, hitSeconds);
                 }
 
                 // 同玩家：普通攻擊打中、玩家還站著時追加出手

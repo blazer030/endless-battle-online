@@ -309,6 +309,21 @@ public class WogBattleMonsterSkillTests
         Assert.Equal((DamageType.True, 150), (part.DamageType, part.Damage));
     }
 
+    // 規格 skill-strikes「A two-sided entry deals physical and magic damage in one hit」：怪物也一樣，一下一個攻擊事件、物理 100 與魔法 50 兩份。
+    // 擲骰：先攻怪物 → 發動 → 物理命中、暴擊、傷害 → 魔法暴擊、傷害、魔法抵抗 0.99
+    [Fact]
+    public void Monster_two_sided_strike_hits_with_both_parts()
+    {
+        var monster = Monster(hp: 100_000) with { MagicDamage = Damage.Fixed(50) };
+        var strike = StrikeSkill(new SkillStrike(StrikeSource.BothDamage, Percent: null, Hits: 1, DamageType: null, JudgedAs: null) { PhysicalPercent = 100, MagicPercent = 100 });
+
+        var outcome = RunWithMonsterSkill(strike, [LastRoll, FirstRoll, FirstRoll, NoCritical, FirstRoll, NoCritical, FirstRoll, LastRoll], monster: monster);
+
+        var hit = Assert.Single(outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Monster);
+        Assert.Equal([(AttackKind.Physical, 100), (AttackKind.Magic, 50)], hit.Parts.Select(part => (part.Kind, part.Damage)));
+        Assert.Equal(850, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter);
+    }
+
     // 規格 skill-strikes「A monster's strike」：魔法傷害 100 的 2 下 → 兩筆各一份魔法的攻擊事件，沒有普通攻擊（普通攻擊會打物理）。
     // 擲骰：先攻怪物 → 發動 → 每下暴擊、傷害、魔法抵抗
     [Fact]
