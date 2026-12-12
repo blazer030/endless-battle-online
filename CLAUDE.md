@@ -50,7 +50,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
   - `Endpoints/Admin/` — admin API（`/admin/...`），見「admin」。
 - `backend/EndlessBattle.Tests` — xUnit v3；需要資料庫的測試用 Testcontainers。
 - `backend/db/ddl`、`backend/db/dml` — Flyway migration。
-- `backend/content` — 遊戲內容 JSON。
+- `backend/content` — 遊戲內容 JSON；怪物在哪個地點、分區與幾級遇到寫在 `encounters.json`。
 - `backend/content-draft` — admin 的內容草稿（git 忽略；發布後刪除）。
 - `backend/openapi` — `dotnet build` 產生的 OpenAPI 文件（進 git；`check.sh` 會擋下過期的文件與 `schema.ts`）。
 - `backend/Dockerfile`、`frontend/Dockerfile`、`frontend/nginx.conf` — `docker compose --profile app` 用的映像。
@@ -118,7 +118,7 @@ Changes can be parked（暫存）— temporarily moved out of `docs/spectra/chan
 - `cd tools/assets && pnpm cli missing [<類別>]` — 列出每類有幾張圖、缺哪些。
 - `cd tools/assets && pnpm cli design <分類> <名稱> <來源圖> [--max-width <n>]` — 設計素材轉成 `frontend/src/assets/<分類>/<名稱>.webp`。
 - `cd tools/assets && pnpm check` — 匯入工具的 eslint、prettier 檢查、`tsc -b`、vitest。
-- `cd tools/content-sheet && pnpm cli export [<輸出.xlsx>]` — 12 個內容檔匯出成一份試算表（預設 `content.xlsx`）：每類一張工作表，巢狀清單拆成子表（`$parent` 指向上一層），編號旁附「（名稱）」對照欄；`_files`、`_tables`、`_columns` 記錄怎麼還原，不要改。
+- `cd tools/content-sheet && pnpm cli export [<輸出.xlsx>]` — 13 個內容檔匯出成一份試算表（預設 `content.xlsx`）：每類一張工作表，巢狀清單拆成子表（`$parent` 指向上一層），編號旁附「（名稱）」對照欄；`_files`、`_tables`、`_columns` 記錄怎麼還原，不要改。
 - `cd tools/content-sheet && pnpm cli import <試算表.xlsx> [--force]` — 試算表寫回 `backend/content/*.json`，沒改的紀錄逐字保留；「（名稱）」欄會被略過。匯出後內容檔又被改過時拒絕寫入，重新匯出再改，或確定要蓋掉才加 `--force`。寫回後跑 `check.sh` 確認內容能載入。
 - `cd tools/content-sheet && pnpm check` — 試算表工具的 eslint、prettier 檢查、`tsc -b`、vitest。
 - `cd backend && dotnet run --project EndlessBattle.Api` — 啟動 API。
