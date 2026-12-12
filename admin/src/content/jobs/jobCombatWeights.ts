@@ -32,13 +32,14 @@ const only = (stat: ContentStatKey, weight: number): StatWeightsVo => ({
 
 const none: StatWeightsVo = { strength: 0, intelligence: 0, agility: 0, spirit: 0 }
 
-// 新職業的權重：命中、迴避、物理暴擊、物理暴擊抵抗＝敏捷 1，其他四個戰鬥值＝精神 1，兩種護甲 0（存檔前要填）
+// 新職業的權重（同後端 CombatWeights.Default）：命中、迴避、物理暴擊＝敏捷 1，物理暴擊抵抗＝力量 1，魔法暴擊＝智力 1，
+// 其他三個戰鬥值＝精神 1，兩種護甲 0（存檔前要填）
 export const newJobCombatWeights: JobCombatWeightsVo = {
   hit: only("agility", 1),
   evasion: only("agility", 1),
   physicalCritical: only("agility", 1),
-  magicCritical: only("spirit", 1),
-  physicalCriticalResistance: only("agility", 1),
+  magicCritical: only("intelligence", 1),
+  physicalCriticalResistance: only("strength", 1),
   magicCriticalResistance: only("spirit", 1),
   magicResistance: only("spirit", 1),
   statusResistance: only("spirit", 1),

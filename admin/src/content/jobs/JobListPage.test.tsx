@@ -440,6 +440,23 @@ describe("JobListPage", () => {
     expect(lastPut(calls).criticalDamage).toEqual({ physical: 170, magic: 130 })
   })
 
+  // Scenario「A new job starts with the default weights」：物理暴擊抵抗只有力量 1、魔法暴擊只有智力 1
+  it("JobForm_NewJobStartsWithTheDefaultWeights", async () => {
+    renderJobs()
+    await screen.findByRole("row", { name: /job-6\b/ })
+    await userEvent.click(screen.getByRole("button", { name: "新增" }))
+    const dialog = await screen.findByRole("dialog")
+
+    const valuesOf = (row: string) =>
+      ["力量", "智力", "敏捷", "精神"].map(
+        (stat) =>
+          (within(weightSection(dialog)).getByLabelText(`${row} ${stat}`) as HTMLInputElement)
+            .value,
+      )
+    expect(valuesOf("物理暴擊抵抗")).toEqual(["1.00", "0.00", "0.00", "0.00"])
+    expect(valuesOf("魔法暴擊")).toEqual(["0.00", "1.00", "0.00", "0.00"])
+  })
+
   // Scenario「A new job cannot be saved without base armor」：新職業的預設權重沒有護甲，API 拒絕後標在物理護甲
   it("JobForm_NewJobWithoutBaseArmorShowsTheRefusal", async () => {
     const calls = renderJobs({
