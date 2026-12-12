@@ -60,9 +60,10 @@ public class BalanceReportServiceTests
                 level!["effects"] = new JsonArray(new JsonObject { ["kind"] = "Stun", ["chance"] = 100, ["rounds"] = 0 });
             }
         });
+        var plainMonsters = JsonGameContent.Load(directories.Official).EncountersOf(1).Select(encounter => encounter.Monster.Id).ToHashSet();
         Edit(directories, "monsters.json", root =>
         {
-            foreach (var monster in root["monsters"]!.AsArray().Where(monster => monster!["placeId"]!.GetValue<int>() == 1))
+            foreach (var monster in root["monsters"]!.AsArray().Where(monster => plainMonsters.Contains(monster!["id"]!.GetValue<string>())))
             {
                 monster!["healthPoints"] = 5;
                 monster["spirit"] = 0;
@@ -396,7 +397,7 @@ public class BalanceReportServiceTests
         var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 5));
 
         // TestContent：4 個有怪物的地區；初階 4 個、進階 3 個職業；順序是地區再職業（內容順序）
-        var places = content.AllPlaces.Where(place => content.MonstersOf(place.Id).Count > 0).Select(place => place.Id);
+        var places = content.AllPlaces.Where(place => content.EncountersOf(place.Id).Count > 0).Select(place => place.Id);
         var jobs = content.AllJobs.Select(job => job.Id).ToList();
         Assert.Contains(content.AllJobs, job => job.Tier > 1);
         Assert.Equal(

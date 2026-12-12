@@ -65,9 +65,6 @@ public interface IGameContent
 
     MercenaryDefinition GetMercenary(string mercenaryId);
 
-    // 該地區與全域怪物，依內容檔中的順序
-    IReadOnlyList<MonsterDefinition> MonstersOf(int placeId);
-
     // 該地區與全域的遭遇列，依怪物在內容檔中的順序（同一隻怪的列依遭遇清單的順序）
     IReadOnlyList<PlaceEncounter> EncountersOf(int placeId);
 

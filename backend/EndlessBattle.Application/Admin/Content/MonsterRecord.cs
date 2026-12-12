@@ -8,8 +8,7 @@ public sealed record MonsterRecord : IContentRecord
 
     public required string Name { get; init; }
 
-    public required int Level { get; init; }
-
+    // 數值都是 Lv 1 的樣子；在哪裡、幾級遇到寫在遭遇清單
     public required int HitPoints { get; init; }
 
     public required int SkillPoints { get; init; }
@@ -66,17 +65,11 @@ public sealed record MonsterRecord : IContentRecord
 
     public required int EncounterRate { get; init; }
 
-    // 0 是全域怪
-    public required int PlaceId { get; init; }
-
-    // 空的代表該地區每個子地區都會出現
-    public required IReadOnlyList<int> SubPlaceIndexes { get; init; }
-
     // 打倒的基礎經驗，不可為負
     public required int Experience { get; init; }
 
     // 打贏的基本金錢（Lv 1 的值），不可為負
-    public int? Money { get; init; }
+    public required int Money { get; init; }
 
     public required IReadOnlyList<MonsterDropRecord> Drops { get; init; }
 

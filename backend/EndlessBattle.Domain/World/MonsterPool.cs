@@ -53,7 +53,7 @@ public static class MonsterPool
         return new MetMonster(candidate.Monster, level);
     }
 
-    private static List<EncounterCandidate> Merge(IEnumerable<PlaceEncounter> encounters) =>
+    internal static List<EncounterCandidate> Merge(IEnumerable<PlaceEncounter> encounters) =>
         encounters
             .GroupBy(encounter => encounter.Monster.Id)
             .Select(rows => new EncounterCandidate(
@@ -63,10 +63,10 @@ public static class MonsterPool
     private static bool IsEligible(MonsterDefinition monster, IReadOnlySet<string>? activeMissionIds) =>
         monster.MissionId is null || (activeMissionIds?.Contains(monster.MissionId) ?? false);
 
-    private static bool InPlace(EncounterRow row, int placeId) =>
+    internal static bool InPlace(EncounterRow row, int placeId) =>
         row.PlaceId == GlobalPlaceId || row.PlaceId == placeId;
 
     // 全域的列與沒有分區的地點的列不看分區
-    private static bool InSubPlace(EncounterRow row, int? subPlace) =>
+    internal static bool InSubPlace(EncounterRow row, int? subPlace) =>
         subPlace is null || row.SubPlace is null || row.SubPlace == subPlace;
 }

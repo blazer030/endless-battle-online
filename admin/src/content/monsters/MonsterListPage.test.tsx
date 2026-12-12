@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { App } from "../../App"
-import { chooseOption } from "../../test/antd"
 import { mockFetch } from "../../test/fetchMock"
 import type { MonsterDto } from "./MonsterConverter"
 import { monsterDto, placeRecords } from "./testData"
@@ -26,34 +25,33 @@ const renderMonsters = (monsters: unknown[]) => {
 }
 
 const monsters = [
-  monsterDto({ id: "monster-1", name: "史萊姆", placeId: 1 }),
-  monsterDto({ id: "monster-2", name: "水母", placeId: 1 }),
-  monsterDto({ id: "monster-3", name: "沙漠史萊姆", placeId: 2 }),
-  monsterDto({ id: "monster-4", name: "全域怪", placeId: 0 }),
+  monsterDto({ id: "monster-1", name: "史萊姆" }),
+  monsterDto({ id: "monster-2", name: "水母" }),
+  monsterDto({ id: "monster-3", name: "沙漠史萊姆", money: 27 }),
+  monsterDto({ id: "monster-4", name: "全域怪" }),
 ]
 
 describe("MonsterListPage", () => {
-  it("shows the place name instead of its id", async () => {
+  // 等級與地點改由遭遇清單決定：清單顯示金錢，沒有地區欄與地區篩選
+  it("shows the money and no place column or filter", async () => {
     renderMonsters(monsters)
 
     const row = await screen.findByRole("row", { name: /monster-3/ })
 
-    expect(within(row).getByText("灼熱荒漠")).toBeInTheDocument()
-    expect(
-      within(await screen.findByRole("row", { name: /monster-4/ })).getByText("全域"),
-    ).toBeInTheDocument()
+    expect(within(row).getByText("27")).toBeInTheDocument()
+    expect(screen.queryByRole("columnheader", { name: "地區" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("combobox", { name: "地區" })).not.toBeInTheDocument()
   })
 
-  it("combines the place filter with the search box", async () => {
+  it("filters by the search box", async () => {
     renderMonsters(monsters)
     await screen.findByRole("row", { name: /monster-3/ })
 
-    await chooseOption(screen.getByRole("combobox", { name: "地區" }), "中央平原")
     await userEvent.type(screen.getByPlaceholderText("搜尋 id 或名稱"), "史萊姆")
 
     expect(screen.getByRole("row", { name: /monster-1/ })).toBeInTheDocument()
+    expect(screen.getByRole("row", { name: /monster-3/ })).toBeInTheDocument()
     expect(screen.queryByRole("row", { name: /monster-2/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole("row", { name: /monster-3/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("row", { name: /monster-4/ })).not.toBeInTheDocument()
   })
 
@@ -68,11 +66,11 @@ describe("MonsterListPage", () => {
   })
 
   it("shows the path of a missing field and no rows", async () => {
-    const withoutLevel: Partial<MonsterDto> = monsterDto({ id: "monster-2" })
-    delete withoutLevel.level
-    renderMonsters([monsterDto(), withoutLevel])
+    const withoutMoney: Partial<MonsterDto> = monsterDto({ id: "monster-2" })
+    delete withoutMoney.money
+    renderMonsters([monsterDto(), withoutMoney])
 
-    expect(await screen.findByText(/monsters\[1\]\.level/)).toBeInTheDocument()
+    expect(await screen.findByText(/monsters\[1\]\.money/)).toBeInTheDocument()
     expect(screen.queryByRole("row", { name: /monster-1/ })).not.toBeInTheDocument()
   })
 

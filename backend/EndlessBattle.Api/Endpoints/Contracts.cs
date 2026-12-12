@@ -457,12 +457,13 @@ public sealed record WorldPlaceResponse(
     DateTimeOffset? PassExpiresAt,
     IReadOnlyList<PlaceMonsterResponse> Monsters);
 
-// Monsters 是站在這個小地區一般遇敵會遇到的怪物：常見（遇敵率 0）在前、再依等級
+// Monsters 是站在這個小地區一般遇敵會遇到的怪物：常見（遇敵率 0）在前、再依最低等級；等級是遭遇列的區間
 public sealed record SubPlaceResponse(int Index, string Name, IReadOnlyList<PlaceMonsterResponse> Monsters);
 
-public sealed record PlaceMonsterResponse(string MonsterId, string Name, int Level, MonsterFrequency Frequency)
+public sealed record PlaceMonsterResponse(string MonsterId, string Name, int MinimumLevel, int MaximumLevel, MonsterFrequency Frequency)
 {
-    internal static PlaceMonsterResponse From(PlaceMonster entry) => new(entry.Monster.Id, entry.Monster.Name, entry.Monster.Level, entry.Frequency);
+    internal static PlaceMonsterResponse From(PlaceMonster entry) =>
+        new(entry.Monster.Id, entry.Monster.Name, entry.MinimumLevel, entry.MaximumLevel, entry.Frequency);
 }
 
 public sealed record LevelRangeResponse(int Minimum, int Maximum);

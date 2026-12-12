@@ -1685,8 +1685,6 @@ export interface components {
             id: string;
             name: string;
             /** Format: int32 */
-            level: number;
-            /** Format: int32 */
             hitPoints: number;
             /** Format: int32 */
             skillPoints: number;
@@ -1730,12 +1728,9 @@ export interface components {
             /** Format: int32 */
             encounterRate: number;
             /** Format: int32 */
-            placeId: number;
-            subPlaceIndexes: number[];
-            /** Format: int32 */
             experience: number;
             /** Format: int32 */
-            money?: null | number;
+            money: number;
             drops: components["schemas"]["MonsterDropRecord"][];
             skills: components["schemas"]["MonsterSkillRecord"][];
             exclusiveMissionId: null | string;

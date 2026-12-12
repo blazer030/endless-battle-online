@@ -46,7 +46,7 @@ public static class MonsterLevel
             MagicResistance = ScaledOptional(monster.MagicResistance),
             StatusResistance = ScaledOptional(monster.StatusResistance),
             Experience = Scaled(monster.Experience),
-            Money = ScaledOptional(monster.Money),
+            Money = Scale(monster.Money, level),
         };
     }
 }

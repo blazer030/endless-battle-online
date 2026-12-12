@@ -276,7 +276,7 @@ public static class AdventureSimulator
             }
 
             var player = Buffs.ApplyTo(CombatBridge.ToCombatant(character, job, levelBonuses, bonus), buffs, fightStartsAt, lodgings);
-            var monster = CombatantState.From(definition);
+            var monster = CombatantState.From(definition, encounter.Level);
             // 寵物每場重新建立，代擋量不帶到下一場
             var pet = carriedPet is null ? null : PetBattle.ToCombatant(carriedPet, player, monster);
             // 補給的剩餘數量一場接一場帶下去；每場的 9 次上限由戰鬥自己重新計算

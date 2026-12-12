@@ -6065,7 +6065,8 @@
         "required": [
           "monsterId",
           "name",
-          "level",
+          "minimumLevel",
+          "maximumLevel",
           "frequency"
         ],
         "type": "object",
@@ -6076,7 +6077,11 @@
           "name": {
             "type": "string"
           },
-          "level": {
+          "minimumLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximumLevel": {
             "type": "integer",
             "format": "int32"
           },

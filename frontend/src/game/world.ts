@@ -12,7 +12,8 @@ export type MonsterFrequency = (typeof monsterFrequencies)[number]
 export type PlaceMonster = {
   readonly monsterId: string
   readonly name: string
-  readonly level: number
+  readonly minimumLevel: number
+  readonly maximumLevel: number
   readonly frequency: MonsterFrequency
 }
 
@@ -175,7 +176,7 @@ export const placePanel = (
     monstersTitle: selected === undefined ? "出現的怪物" : `${selected.name}・出現的怪物`,
     monsters: (selected?.monsters ?? place.monsters).map((monster) => ({
       name: monster.name,
-      level: monster.level,
+      level: monster.minimumLevel,
       frequency: monster.frequency === "Rare" ? "稀有" : "常見",
       rare: monster.frequency === "Rare",
     })),

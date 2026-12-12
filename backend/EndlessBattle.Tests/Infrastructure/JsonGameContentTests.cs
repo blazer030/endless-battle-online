@@ -188,7 +188,10 @@ public class JsonGameContentTests
     }
 
     private const string ValidMonster =
-        """{ "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "placeId": 0 }""";
+        """{ "id": "sprite", "name": "雪精", "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "money": 5 }""";
+
+    // ValidMonster 是全域怪，每個地區都遇得到
+    private const string ValidEncounters = """{ "encounters": [{ "placeId": 0, "monsterId": "sprite", "minimumLevel": 1, "maximumLevel": 1 }] }""";
 
     private const string ValidMonsters = $$"""{ "monsters": [{{ValidMonster}}] }""";
 
@@ -244,7 +247,7 @@ public class JsonGameContentTests
     // 主動技能的一級；被動常駐，sp／rounds／chance 都是 0
     private const string ValidJobs = $$"""{ "jobs": [{{ValidWarrior}}] }""";
 
-    // 怪物數值範圍：hp、agi（命中公式的分母）必須大於 0，屬性 0～6，遇敵率 0～100，等級至少 1
+    // 怪物數值範圍：hp、agi（命中公式的分母）必須大於 0，屬性 0～6，遇敵率 0～100
     public static TheoryData<string, string> InvalidMonsterStats => new()
     {
         { "\"healthPoints\": 60", "\"healthPoints\": 0" },
@@ -253,7 +256,6 @@ public class JsonGameContentTests
         { "\"element\": 2", "\"element\": -1" },
         { "\"encounterRate\": 0", "\"encounterRate\": 101" },
         { "\"encounterRate\": 0", "\"encounterRate\": -1" },
-        { "\"level\": 3", "\"level\": 0" },
     };
 
     public static TheoryData<string, string> InvalidJobs => new()
@@ -504,7 +506,7 @@ public class JsonGameContentTests
     public void Load_ShippedContent_IsValid()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
-        Assert.Contains(content.AllMonsters, monster => monster.PlaceId == content.StartingPlaceId);
+        Assert.NotEmpty(content.EncountersOf(content.StartingPlaceId));
         // 原版 12 個職業：一轉 4 個、二轉 8 個
         Assert.Equal(12, content.AllJobs.Count);
         Assert.All(content.AllJobs, job => Assert.False(CustomContent.IsCustom(job.Id)));
@@ -547,16 +549,16 @@ public class JsonGameContentTests
         Assert.Equal(
             ["test-sprite", "test-wolf", "test-bat", "test-guardian", "test-wraith", "test-herald", "test-sprite-chief"],
             content.AllMonsters.Select(monster => monster.Id));
-        Assert.Equal(["test-sprite", "test-wolf", "test-herald", "test-sprite-chief"], content.MonstersOf(1).Select(monster => monster.Id));
+        Assert.Equal(["test-sprite", "test-wolf", "test-herald", "test-sprite-chief"], content.EncountersOf(1).Select(encounter => encounter.Monster.Id).Distinct());
         Assert.Equal("test-chief-hunt", content.GetMonster("test-sprite-chief").MissionId);
         Assert.Null(content.GetMonster("test-sprite").MissionId);
-        // SubPlaces、Drops 是清單，record 的 Equals 只比參考，改用結構比對
+        // Drops 是清單，record 的 Equals 只比參考，改用結構比對
         Assert.Equivalent(
-            new MonsterDefinition("test-wolf", "測試寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30, PlaceId: 1, SubPlaces: [1, 3], Drops: [new DropEntry("test-ore", 3)]) { Experience = 28, Money = 4 },
+            new MonsterDefinition("test-wolf", "測試寒狼", HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30, Drops: [new DropEntry("test-ore", 3)]) { Experience = 28, Money = 4 },
             content.GetMonster("test-wolf"),
             strict: true);
         Assert.Equivalent(
-            new MonsterDefinition("test-sprite", "測試雪精", Level: 3, HealthPoints: 30, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, Meet: 0, PlaceId: 1, SubPlaces: [1, 2], Drops: [new DropEntry("test-supply", 1)]) { Experience = 14, Money = 3 },
+            new MonsterDefinition("test-sprite", "測試雪精", HealthPoints: 30, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, Meet: 0, Drops: [new DropEntry("test-supply", 1)]) { Experience = 14, Money = 3 },
             content.GetMonster("test-sprite"),
             strict: true);
     }
@@ -580,7 +582,7 @@ public class JsonGameContentTests
     [Fact]
     public void Load_ReadsOptionalMonsterCombatFields()
     {
-        var withFields = ValidMonster.Replace("\"placeId\": 0", "\"placeId\": 0, \"hit\": 30, \"evasion\": 40, \"stability\": 90, \"armorPenetration\": 25");
+        var withFields = ValidMonster.Replace("\"money\": 5", "\"money\": 5, \"hit\": 30, \"evasion\": 40, \"stability\": 90, \"armorPenetration\": 25");
         var plain = ValidMonster.Replace("\"sprite\"", "\"plain\"");
 
         var content = LoadMonsters($$"""{ "monsters": [{{withFields}}, {{plain}}] }""");
@@ -595,7 +597,7 @@ public class JsonGameContentTests
     [Fact]
     public void Load_AcceptsArmorPenetrationAboveOneHundred()
     {
-        var monster = ValidMonster.Replace("\"placeId\": 0", "\"placeId\": 0, \"armorPenetration\": 300");
+        var monster = ValidMonster.Replace("\"money\": 5", "\"money\": 5, \"armorPenetration\": 300");
 
         var content = LoadMonsters($$"""{ "monsters": [{{monster}}] }""");
 
@@ -609,7 +611,7 @@ public class JsonGameContentTests
     {
         var monster = ValidMonster
             .Replace("\"physicalDamage\": 14", "\"physicalDamage\": 100")
-            .Replace("\"placeId\": 0", "\"placeId\": 0, \"stability\": 100, \"armorPenetration\": 300");
+            .Replace("\"money\": 5", "\"money\": 5, \"stability\": 100, \"armorPenetration\": 300");
         var attacker = CombatantState.From(LoadMonsters($$"""{ "monsters": [{{monster}}] }""").GetMonster("sprite"));
         var defender = new CombatantState(100, 100, 0, 0, null, null, PhysicalArmor: 200, MagicArmor: 0, Agility: 10, Spirit: 10, Element: 2, Strength: 10, Intelligence: 0);
 
@@ -626,7 +628,7 @@ public class JsonGameContentTests
     [InlineData("\"hit\": -1")]
     public void Load_RejectsOutOfRangeMonsterCombatFields(string field)
     {
-        var monster = ValidMonster.Replace("\"placeId\": 0", $"\"placeId\": 0, {field}");
+        var monster = ValidMonster.Replace("\"money\": 5", $"\"money\": 5, {field}");
         AssertLoadRejects($$"""{ "monsters": [{{monster}}] }""", ValidJobs, "sprite");
     }
 
@@ -651,26 +653,6 @@ public class JsonGameContentTests
         }
     }
 
-    private static string MonsterAt(string placeId, string subPlaces) =>
-        $$"""{ "monsters": [{{ValidMonster.Replace("\"placeId\": 0", $"\"placeId\": {placeId}, \"subPlaces\": {subPlaces}")}}] }""";
-
-    // 漏寫 placeId 不能被當成全域怪：全域怪必須明寫 "placeId": 0
-    [Fact]
-    public void Monsters_RejectMissingPlaceId()
-    {
-        var monsters = $$"""{ "monsters": [{{ValidMonster.Replace(", \"placeId\": 0", "")}}] }""";
-        Assert.DoesNotContain("placeId", monsters);
-        AssertLoadRejects(monsters, ValidJobs, "sprite");
-        AssertLoadRejects(monsters, ValidJobs, "placeId");
-    }
-
-    [Theory]
-    [InlineData("[0]")]
-    [InlineData("[5]")]
-    [InlineData("[1, 1]")]
-    public void Monster_RejectsSubPlaceOutsideRange(string subPlaces) =>
-        AssertLoadRejects(MonsterAt("1", subPlaces), ValidJobs, "sprite");
-
     private const string HerbItems =
         """{ "items": [{ "id": "herb", "name": "藥草", "category": "Material", "price": 1, "shopLevel": 1, "shopSellable": false }] }""";
 
@@ -685,46 +667,12 @@ public class JsonGameContentTests
     public void Monster_RejectsDropWithToprBelowOne() =>
         AssertLoadRejects(MonsterDropping("herb", 0), ValidJobs, "dropRarity", itemsJson: HerbItems);
 
-    [Fact]
-    public void Monster_RejectsUnknownPlace() =>
-        AssertLoadRejects(MonsterAt("7", "[1]"), ValidJobs, "sprite");
-
-    // ValidWorld 的地區 2 沒有子地區；placeId 0 為全域怪
-    [Theory]
-    [InlineData("2")]
-    [InlineData("0")]
-    public void Monster_RejectsSubPlacesInPlaceWithout(string placeId) =>
-        AssertLoadRejects(MonsterAt(placeId, "[1]"), ValidJobs, "sprite");
-
-    // ValidWorld 的地區 2 沒有任何怪物（也沒有全域怪）
+    // ValidWorld 的地區 2 沒有任何遭遇列（也沒有全域列）
     [Fact]
     public void Content_RejectsPlaceWithoutMonsters() =>
-        AssertLoadRejects(MonsterAt("1", "[1]"), ValidJobs, "地區 2");
-
-    [Fact]
-    public void Monster_AcceptsPlaceAndSubPlaces()
-    {
-        var directory = Directory.CreateTempSubdirectory("ebo-content-");
-        try
-        {
-            File.WriteAllText(Path.Combine(directory.FullName, "monsters.json"), MonsterAt("1", "[2, 4]").Replace(
-                "}] }", "}, " + ValidMonster.Replace("\"sprite\"", "\"anywhere\"") + "] }"));
-            File.WriteAllText(Path.Combine(directory.FullName, "jobs.json"), ValidJobs);
-            File.WriteAllText(Path.Combine(directory.FullName, "skills.json"), ValidSkills);
-            File.WriteAllText(Path.Combine(directory.FullName, "world.json"), ValidWorld);
-            File.WriteAllText(Path.Combine(directory.FullName, "items.json"), ValidItems);
-            File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), ValidRecipes);
-            File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), ValidMissions);
-            WriteCompanionContent(directory.FullName);
-            var monster = JsonGameContent.Load(directory.FullName).GetMonster("sprite");
-            Assert.Equal(1, monster.PlaceId);
-            Assert.Equal([2, 4], monster.SubPlaces);
-        }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
-    }
+        AssertLoadRejects(
+            ValidMonsters, ValidJobs, "地區 2",
+            encountersJson: """{ "encounters": [{ "placeId": 1, "subPlace": 1, "monsterId": "sprite", "minimumLevel": 1, "maximumLevel": 1 }] }""");
 
     [Theory]
     [MemberData(nameof(InvalidJobs))]
@@ -2340,9 +2288,17 @@ public class JsonGameContentTests
 
     private const string MissionMonsters = """
         { "monsters": [
-          { "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "placeId": 1, "subPlaces": [1] },
-          { "id": "chief", "name": "首領", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 60, "experience": 10, "placeId": 1, "subPlaces": [1], "missionId": "chief-hunt" },
-          { "id": "puff", "name": "絨球", "level": 1, "healthPoints": 59, "manaPoints": 12, "physicalDamage": 16, "magicDamage": 6, "physicalArmor": 6, "magicArmor": 3, "agility": 7, "spirit": 5, "element": 0, "encounterRate": 95, "experience": 10, "placeId": 0 }] }
+          { "id": "sprite", "name": "雪精", "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "money": 5 },
+          { "id": "chief", "name": "首領", "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 60, "experience": 10, "money": 5, "missionId": "chief-hunt" },
+          { "id": "puff", "name": "絨球", "healthPoints": 59, "manaPoints": 12, "physicalDamage": 16, "magicDamage": 6, "physicalArmor": 6, "magicArmor": 3, "agility": 7, "spirit": 5, "element": 0, "encounterRate": 95, "experience": 10, "money": 5 }] }
+        """;
+
+    // sprite、chief 在地區 1 的分區 1，puff 是全域
+    private const string MissionEncounters = """
+        { "encounters": [
+          { "placeId": 1, "subPlace": 1, "monsterId": "sprite", "minimumLevel": 1, "maximumLevel": 1 },
+          { "placeId": 1, "subPlace": 1, "monsterId": "chief", "minimumLevel": 1, "maximumLevel": 1 },
+          { "placeId": 0, "monsterId": "puff", "minimumLevel": 1, "maximumLevel": 1 }] }
         """;
 
     private const string NoJobSkills = """{ "jobSkills": [] }""";
@@ -2366,7 +2322,7 @@ public class JsonGameContentTests
 
     private const string ValidMissionList = $"{ValidHunt}, {ValidChiefHunt}, {ValidRival}, {ValidDaily}";
 
-    private static T WithMissionContent<T>(string missions, string monsters, Func<string, T> action)
+    private static T WithMissionContent<T>(string missions, string monsters, Func<string, T> action, string encounters = MissionEncounters)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
@@ -2378,7 +2334,7 @@ public class JsonGameContentTests
             File.WriteAllText(Path.Combine(directory.FullName, "items.json"), MissionItems);
             File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), ValidRecipes);
             File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), $$"""{ "missions": [{{missions}}] }""");
-            WriteCompanionContent(directory.FullName, jobSkills: MissionJobSkills);
+            WriteCompanionContent(directory.FullName, jobSkills: MissionJobSkills, encounters: encounters);
             return action(directory.FullName);
         }
         finally
@@ -2387,9 +2343,9 @@ public class JsonGameContentTests
         }
     }
 
-    private static string MissionRejection(string missions, string monsters = MissionMonsters) =>
+    private static string MissionRejection(string missions, string monsters = MissionMonsters, string encounters = MissionEncounters) =>
         WithMissionContent(missions, monsters, directory =>
-            Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory)).Message);
+            Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory)).Message, encounters);
 
     // 片段必須在任務清單中恰好出現一次，避免改到別的任務
     private static string ReplaceOnce(string json, string validField, string invalidField)
@@ -2497,19 +2453,9 @@ public class JsonGameContentTests
         Assert.Contains("requiredSkill", message);
     }
 
-    [Fact]
-    public void Monster_AcceptsEmptySubPlacesInPlaceWithSubPlaces()
-    {
-        var monsters = Regex.Replace(MissionMonsters, "(\"id\": \"sprite\".*?\"subPlaces\": )\\[[^\\]]*\\]", "$1[]");
-
-        var sprite = WithMissionContent(ValidMissionList, monsters, directory => JsonGameContent.Load(directory).GetMonster("sprite"));
-
-        Assert.Empty(sprite.SubPlaces);
-    }
-
     // chief-hunt 以 chief 為擊殺目標；把 chief 改成數值全 0 的 NPC
     private static string ChiefAsNpc(string extra = "") =>
-        Regex.Replace(MissionMonsters, "\"id\": \"chief\",.*?\"encounterRate\"", $"\"id\": \"chief\", \"name\": \"首領\", \"level\": 0, \"healthPoints\": 0, \"manaPoints\": 0, \"physicalDamage\": 0, \"magicDamage\": 0, \"physicalArmor\": 0, \"magicArmor\": 0, \"agility\": 0, \"spirit\": 0, \"element\": 0, \"npc\": true, {extra}\"encounterRate\"");
+        Regex.Replace(MissionMonsters, "\"id\": \"chief\",.*?\"encounterRate\"", $"\"id\": \"chief\", \"name\": \"首領\", \"healthPoints\": 0, \"manaPoints\": 0, \"physicalDamage\": 0, \"magicDamage\": 0, \"physicalArmor\": 0, \"magicArmor\": 0, \"agility\": 0, \"spirit\": 0, \"element\": 0, \"npc\": true, {extra}\"encounterRate\"");
 
     [Fact]
     public void Npc_LoadsWithZeroStats()
@@ -2517,7 +2463,7 @@ public class JsonGameContentTests
         var npc = WithMissionContent(
             ValidMissionList, ChiefAsNpc("\"npcMessage\": \"你好\", "), directory => JsonGameContent.Load(directory).GetMonster("chief"));
 
-        Assert.Equal((true, "你好", 0, 0), (npc.Npc, npc.NpcMessage, npc.Level, npc.HealthPoints));
+        Assert.Equal((true, "你好", 0), (npc.Npc, npc.NpcMessage, npc.HealthPoints));
     }
 
     [Fact]
@@ -2828,10 +2774,11 @@ public class JsonGameContentTests
     {
         // 另加一隻一般的全域怪，讓地區 2、3 仍有怪
         var monsters = MissionMonsters.Replace(
-            "\"placeId\": 0 }",
-            "\"placeId\": 0, \"missionId\": \"hunt\" }, " + ValidMonster.Replace("\"sprite\"", "\"wanderer\""));
+            "\"name\": \"絨球\", ",
+            "\"name\": \"絨球\", \"missionId\": \"hunt\", ").Replace("] }", ", " + ValidMonster.Replace("\"sprite\"", "\"wanderer\"") + "] }");
+        var encounters = MissionEncounters.Replace("] }", ", { \"placeId\": 0, \"monsterId\": \"wanderer\", \"minimumLevel\": 1, \"maximumLevel\": 1 }] }");
         Assert.NotEqual(MissionMonsters, monsters);
-        Assert.Contains("怪物 puff 是全域怪", MissionRejection(ValidMissionList, monsters));
+        Assert.Contains("怪物 puff 是全域怪", MissionRejection(ValidMissionList, monsters, encounters));
     }
 
     // 只有任務怪的地區平常遇不到任何怪
@@ -2840,13 +2787,19 @@ public class JsonGameContentTests
     {
         const string monsters = """
             { "monsters": [
-              { "id": "sprite", "name": "雪精", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "placeId": 1, "subPlaces": [1] },
-              { "id": "wraith", "name": "亡靈", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "placeId": 3, "subPlaces": [1] },
-              { "id": "chief", "name": "首領", "level": 3, "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 60, "experience": 10, "placeId": 2, "missionId": "cave-hunt" }] }
+              { "id": "sprite", "name": "雪精", "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "money": 5 },
+              { "id": "wraith", "name": "亡靈", "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 0, "experience": 10, "money": 5 },
+              { "id": "chief", "name": "首領", "healthPoints": 60, "manaPoints": 10, "physicalDamage": 14, "magicDamage": 8, "physicalArmor": 6, "magicArmor": 4, "agility": 9, "spirit": 6, "element": 2, "encounterRate": 60, "experience": 10, "money": 5, "missionId": "cave-hunt" }] }
             """;
         const string missions =
             """{ "id": "cave-hunt", "giver": "隊長", "title": "洞", "level": 1, "placeId": 2, "kills": [{ "monsterId": "chief", "count": 1 }] }""";
-        Assert.Contains("地區 2", MissionRejection(missions, monsters));
+        const string encounters = """
+            { "encounters": [
+              { "placeId": 1, "subPlace": 1, "monsterId": "sprite", "minimumLevel": 1, "maximumLevel": 1 },
+              { "placeId": 3, "subPlace": 1, "monsterId": "wraith", "minimumLevel": 1, "maximumLevel": 1 },
+              { "placeId": 2, "monsterId": "chief", "minimumLevel": 1, "maximumLevel": 1 }] }
+            """;
+        Assert.Contains("地區 2", MissionRejection(missions, monsters, encounters));
     }
 
     // (原片段、改成、應含的任務 id、應含的欄位或說明)
@@ -3281,8 +3234,9 @@ public class JsonGameContentTests
 
     private static void WriteCompanionContent(
         string directory, string mercenaries = ValidMercenaries, string honourShop = ValidHonourShop,
-        string inn = ValidInn, string jobSkills = NoJobSkills)
+        string inn = ValidInn, string jobSkills = NoJobSkills, string encounters = ValidEncounters)
     {
+        File.WriteAllText(Path.Combine(directory, "encounters.json"), encounters);
         File.WriteAllText(Path.Combine(directory, "job-skills.json"), jobSkills);
         File.WriteAllText(Path.Combine(directory, "monster-skills.json"), """{ "monsterSkills": [] }""");
         File.WriteAllText(Path.Combine(directory, "inn.json"), inn);
@@ -3299,7 +3253,8 @@ public class JsonGameContentTests
         string itemsJson = ValidItems,
         string recipesJson = ValidRecipes,
         string missionsJson = ValidMissions,
-        string jobSkillsJson = NoJobSkills)
+        string jobSkillsJson = NoJobSkills,
+        string encountersJson = ValidEncounters)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
         try
@@ -3311,7 +3266,7 @@ public class JsonGameContentTests
             File.WriteAllText(Path.Combine(directory.FullName, "items.json"), itemsJson);
             File.WriteAllText(Path.Combine(directory.FullName, "recipes.json"), recipesJson);
             File.WriteAllText(Path.Combine(directory.FullName, "missions.json"), missionsJson);
-            WriteCompanionContent(directory.FullName, jobSkills: jobSkillsJson);
+            WriteCompanionContent(directory.FullName, jobSkills: jobSkillsJson, encounters: encountersJson);
             var exception = Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory.FullName));
             Assert.Contains(offendingId, exception.Message);
         }

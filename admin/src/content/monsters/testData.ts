@@ -6,7 +6,6 @@ import type { MonsterDto } from "./MonsterConverter"
 export const monsterDto = (overrides: Partial<MonsterDto> = {}): MonsterDto => ({
   id: "monster-1",
   name: "史萊姆",
-  level: 2,
   hitPoints: 32,
   skillPoints: 100,
   physicalDamage: 19,
@@ -19,9 +18,8 @@ export const monsterDto = (overrides: Partial<MonsterDto> = {}): MonsterDto => (
   spirit: 10,
   element: "Wind",
   encounterRate: 0,
-  placeId: 1,
-  subPlaceIndexes: [1],
   experience: 13,
+  money: 3,
   drops: [{ itemId: "item-204", dropRarity: 90 }],
   skills: [{ skillId: "skill-1", level: 2, activationRate: 10 }],
   exclusiveMissionId: null,

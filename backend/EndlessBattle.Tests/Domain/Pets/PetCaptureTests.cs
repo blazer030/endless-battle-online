@@ -10,7 +10,7 @@ public class PetCaptureTests
     private static readonly DateTimeOffset At = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private static readonly MonsterDefinition Sprite = new(
-        "test-sprite", "雪精", Level: 3, HealthPoints: 60, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, Meet: 0) { Experience = 14 };
+        "test-sprite", "雪精", HealthPoints: 60, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, Meet: 0) { Experience = 14 };
 
     private static CaptureState Net(int quantity = 5) => new("capture-net", "捕獸網", Multiplier: 1, quantity);
 

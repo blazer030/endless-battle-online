@@ -7,7 +7,7 @@ namespace EndlessBattle.Tests.Domain.World;
 public class MonsterLevelTests
 {
     private static MonsterDefinition Monster() =>
-        new("monster-x", "測試", Level: 1, HealthPoints: 100, ManaPoints: 0, Attack: 20, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 7, Spirit: 0, Element: 0, Meet: 0)
+        new("monster-x", "測試", HealthPoints: 100, ManaPoints: 0, Attack: 20, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 7, Spirit: 0, Element: 0, Meet: 0)
         {
             Experience = 13,
         };

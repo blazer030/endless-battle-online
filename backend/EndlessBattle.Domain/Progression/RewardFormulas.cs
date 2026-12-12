@@ -30,5 +30,5 @@ public static class RewardFormulas
     }
 
     // 打贏的金錢：內容的 money 照等級放大
-    public static long Money(MonsterDefinition monster, int level) => MonsterLevel.Scale(monster.Money ?? 0, level);
+    public static long Money(MonsterDefinition monster, int level) => MonsterLevel.Scale(monster.Money, level);
 }

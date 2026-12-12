@@ -1,5 +1,6 @@
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Domain.Battle;
 
@@ -72,8 +73,9 @@ public sealed record CombatantState(
 
     public double MagicMultiplier { get; init; } = 1;
 
-    // 怪物每場都從滿 HP／SP 開始；兩份的上限是資料的物理、魔法傷害，下限照穩定度
-    public static CombatantState From(MonsterDefinition monster)
+    // 怪物每場都從滿 HP／SP 開始；兩份的上限是資料的物理、魔法傷害，下限照穩定度。
+    // monster 是放大到 level 後的樣子；level 給依等級成長的技能用
+    public static CombatantState From(MonsterDefinition monster, int level = MonsterLevel.MinimumLevel)
     {
         var stability = monster.Stability ?? CombatFormulas.DefaultMonsterStability;
         return new CombatantState(
@@ -90,7 +92,7 @@ public sealed record CombatantState(
             Element: monster.Element,
             Strength: monster.Strength,
             Intelligence: monster.Intelligence,
-            Level: monster.Level)
+            Level: level)
         {
             EntryRatings = MonsterRatings(monster),
             ArmorPenetration = monster.ArmorPenetration ?? 0,

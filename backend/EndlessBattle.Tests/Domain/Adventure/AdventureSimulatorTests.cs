@@ -30,9 +30,8 @@ public class AdventureSimulatorTests
         new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null, TestJobs.WarriorDamage with { PhysicalMultiplier = 4 });
 
     private static MonsterDefinition Monster(
-        string id, int level = 5, int hp = 100, int at = 10, int df = 1, int meet = 0,
-        int placeId = 0, params int[] subPlaces) =>
-        new(id, id, level, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, meet, placeId, subPlaces) { Experience = 100, Money = 2 };
+        string id, int hp = 100, int at = 10, int df = 1, int meet = 0) =>
+        new(id, id, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, meet) { Experience = 100, Money = 2 };
 
     private static ItemDefinition ItemOf(string id) => TestItems.Item(id, ItemCategory.Material) with { Name = $"名稱-{id}" };
 
@@ -40,7 +39,7 @@ public class AdventureSimulatorTests
 
     private static readonly PlaceDefinition Place = new(1, "平原", "central", [], new LevelRange(1, 10), Restricted: false);
 
-    // 測試怪物都放在平原（不分區的列，等級 1）；有列分區的怪照分區各一列
+    // 測試怪物都放在平原（不分區的列，等級 1）
     private static PlaceEncounter[] Rows(params MonsterDefinition[] monsters) => TestEncounters.At(Place.Id, monsters);
 
     private static Character Hero() => TestCharacters.Default(accountId: 1, "勇者", 1, 1, From);
@@ -449,10 +448,10 @@ public class AdventureSimulatorTests
     [Fact]
     public void Adventure_PicksBySubPlace()
     {
-        var first = Monster("first", placeId: 1, subPlaces: 1);
-        var second = Monster("second", placeId: 1, subPlaces: 2);
+        PlaceEncounter[] rows = [TestEncounters.Row(Monster("first"), Place.Id, subPlace: 1), TestEncounters.Row(Monster("second"), Place.Id, subPlace: 2)];
 
-        var run = Run(Hero() with { SubPlace = 2 }, seconds: 30, monsters: [first, second]);
+        var run = AdventureSimulator.Run(
+            Hero() with { SubPlace = 2 }, Warrior, [], Place, rows, ItemOf, [], From, From.AddSeconds(30), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null);
 
         Assert.True(run.Summary.Fights > 1);
         Assert.All(run.Events.OfType<EncounterEvent>(), encounter => Assert.Equal("second", encounter.MonsterId));
@@ -723,7 +722,7 @@ public class AdventureSimulatorTests
     }
 
     private static MonsterDefinition Npc(string id = "npc", string? message = "我是信使") => new(
-        id, "信使", Level: 0, HealthPoints: 0, ManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0, PlaceId: 1, SubPlaces: [])
+        id, "信使", HealthPoints: 0, ManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0)
     {
         Experience = 0,
         MissionId = "visit",
@@ -929,9 +928,9 @@ public class AdventureSimulatorTests
     // 地區 1 子地區 1：雪精（meet 0）、寒狼（meet 30）、首領（meet 60，任務 test-chief-hunt）；數值同 dummy，每場都贏
     private static readonly MonsterDefinition[] ChiefPlace =
     [
-        Monster("test-sprite", placeId: 1, subPlaces: 1),
-        Monster("test-wolf", meet: 30, placeId: 1, subPlaces: 1),
-        Monster("test-sprite-chief", meet: 60, placeId: 1, subPlaces: 1) with { MissionId = "test-chief-hunt" },
+        Monster("test-sprite"),
+        Monster("test-wolf", meet: 30),
+        Monster("test-sprite-chief", meet: 60) with { MissionId = "test-chief-hunt" },
     ];
 
     // SeededRandom(14)、100 秒：帶著 test-chief-hunt 0/1 時，首領出現並被擊倒（進度事件 76.5 秒），
@@ -976,8 +975,8 @@ public class AdventureSimulatorTests
     {
         MonsterDefinition[] place =
         [
-            Monster("test-sprite", placeId: 1, subPlaces: 1),
-            Monster("test-sprite-chief", meet: 60, placeId: 1, subPlaces: 1) with { MissionId = "test-chief-hunt" },
+            Monster("test-sprite"),
+            Monster("test-sprite-chief", meet: 60) with { MissionId = "test-chief-hunt" },
         ];
         var chiefHunt = TrackedMissions.Single("test-chief-hunt", "測試首領", "test-sprite-chief", Required: 1, Progress: 0, AcceptedAt: From, ExpiresAt: null);
         var baseline = new ScriptedRandom(0.0);
@@ -1562,7 +1561,7 @@ public class AdventureSimulatorTests
     }
 
     // 兩段接起來：先結算 600 秒沒在看的時間，第 700 秒再開一次遭遇；同一個擲骰來源，等於分兩次各自算（第二段從第一段的結果開始）再相加
-    private static readonly MonsterDefinition Wolf = Monster("wolf", level: 3, hp: 150, at: 40) with { Drops = [new("ore", 2)] };
+    private static readonly MonsterDefinition Wolf = Monster("wolf", hp: 150, at: 40) with { Drops = [new("ore", 2)] };
 
     private static ActiveMission WolfHunt() => TrackedMissions.Single("wolf-hunt", "獵狼", "wolf", Required: 500, Progress: 0, AcceptedAt: From, ExpiresAt: null);
 

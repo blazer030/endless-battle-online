@@ -11,7 +11,6 @@ export type MonsterSkillVo = {
 type MonsterVoParams = {
   id: string
   name: string
-  level: number
   hitPoints: number
   skillPoints: number
   physicalDamage: number
@@ -35,9 +34,9 @@ type MonsterVoParams = {
   spirit: number
   element: ContentElement
   encounterRate: number
-  placeId: number
-  subPlaceIndexes: readonly number[]
   experience: number
+  // 打贏的基本金錢（Lv 1 的值）
+  money: number
   drops: readonly MonsterDropVo[]
   skills: readonly MonsterSkillVo[]
   exclusiveMissionId: string | null
@@ -48,7 +47,6 @@ type MonsterVoParams = {
 export class MonsterVo {
   readonly id: string
   readonly name: string
-  readonly level: number
   readonly hitPoints: number
   readonly skillPoints: number
   readonly physicalDamage: number
@@ -71,9 +69,8 @@ export class MonsterVo {
   readonly spirit: number
   readonly element: ContentElement
   readonly encounterRate: number
-  readonly placeId: number
-  readonly subPlaceIndexes: readonly number[]
   readonly experience: number
+  readonly money: number
   readonly drops: readonly MonsterDropVo[]
   readonly skills: readonly MonsterSkillVo[]
   readonly exclusiveMissionId: string | null
@@ -83,7 +80,6 @@ export class MonsterVo {
   private constructor(params: MonsterVoParams) {
     this.id = params.id
     this.name = params.name
-    this.level = params.level
     this.hitPoints = params.hitPoints
     this.skillPoints = params.skillPoints
     this.physicalDamage = params.physicalDamage
@@ -106,9 +102,8 @@ export class MonsterVo {
     this.spirit = params.spirit
     this.element = params.element
     this.encounterRate = params.encounterRate
-    this.placeId = params.placeId
-    this.subPlaceIndexes = params.subPlaceIndexes
     this.experience = params.experience
+    this.money = params.money
     this.drops = params.drops
     this.skills = params.skills
     this.exclusiveMissionId = params.exclusiveMissionId

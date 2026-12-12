@@ -14,7 +14,6 @@ public static class MonsterFormula
         return new MonsterDefinition(
             $"baseline-{level}",
             "基準",
-            level,
             HealthPoints: Round(45 + 14m * level + 0.4m * level * level),
             ManaPoints: Round(10 + 2m * level),
             Attack: attack,

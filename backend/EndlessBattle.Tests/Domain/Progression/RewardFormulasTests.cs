@@ -6,7 +6,7 @@ namespace EndlessBattle.Tests.Domain.Progression;
 public class RewardFormulasTests
 {
     private static readonly MonsterDefinition SnowSprite = new(
-        "snow-sprite", "雪精", Level: 3, HealthPoints: 60, ManaPoints: 0, Attack: 14, MagicAttack: 8, Defense: 5, MagicDefense: 5, Agility: 8, Spirit: 5, Element: 2, Meet: 50) { Experience = 14 };
+        "snow-sprite", "雪精", HealthPoints: 60, ManaPoints: 0, Attack: 14, MagicAttack: 8, Defense: 5, MagicDefense: 5, Agility: 8, Spirit: 5, Element: 2, Meet: 50) { Experience = 14 };
 
     // 規格 monster-experience「A defeated monster gives its fixed experience」：Lv 1、大區沒有倍率時就是內容寫的數字，不收角色等級、不擲骰
     [Fact]

@@ -601,7 +601,7 @@ public class AdventureServiceTests
         var content = ContentWith(("monsters.json", monsters =>
         {
             var sprite = NodeOf(monsters, "test-sprite");
-            (sprite["level"], sprite["healthPoints"], sprite["manaPoints"], sprite["physicalDamage"], sprite["magicDamage"], sprite["physicalArmor"]) = (5, 60, 5, 40, 0, 1000);
+            (sprite["healthPoints"], sprite["manaPoints"], sprite["physicalDamage"], sprite["magicDamage"], sprite["physicalArmor"]) = (60, 5, 40, 0, 1000);
             (sprite["magicArmor"], sprite["agility"], sprite["spirit"], sprite["element"]) = (1, 12, 10, 0);
         }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["physicalArmor"] = 1000 }));
         var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 0, Agility = 0 }, HealthPoints = 260 });

@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -12,6 +13,10 @@ public class MonsterRosterTests
 
     private static IEnumerable<MonsterDefinition> RegularMonsters => Content.AllMonsters.Where(monster => monster.MissionId is null);
 
+    // 一般怪（不是任務怪）的遭遇列
+    private static IEnumerable<EncounterRow> RegularRows =>
+        Content.AllEncounters.Where(row => Content.GetMonster(row.MonsterId).MissionId is null);
+
     [Fact]
     public void Roster_CoversEveryPlace()
     {
@@ -20,16 +25,10 @@ public class MonsterRosterTests
 
         foreach (var place in Content.AllPlaces)
         {
-            var monsters = RegularMonsters.Where(monster => monster.PlaceId == place.Id).ToList();
-            Assert.NotEmpty(monsters);
-            Assert.All(monsters, monster =>
-            {
-                // 有子地區的地區，沒設子地區的怪在每個子地區都會出現
-                if (!place.HasSubPlaces)
-                {
-                    Assert.Empty(monster.SubPlaces);
-                }
-            });
+            var rows = RegularRows.Where(row => row.PlaceId == place.Id).ToList();
+            Assert.NotEmpty(rows);
+            // 沒有子地區的地區，列不寫分區
+            Assert.All(rows, row => Assert.Equal(place.HasSubPlaces, row.SubPlace is not null));
         }
     }
 
@@ -51,10 +50,11 @@ public class MonsterRosterTests
     [Fact]
     public void Roster_HasOneGlobalMonster()
     {
-        var global = Assert.Single(Content.AllMonsters, monster => monster.PlaceId == 0);
+        var row = Assert.Single(Content.AllEncounters, row => row.PlaceId == MonsterPool.GlobalPlaceId);
+        var global = Content.GetMonster(row.MonsterId);
 
         Assert.Equal(("monster-192", "不死小白", 80), (global.Id, global.Name, global.Meet));
-        Assert.Empty(global.SubPlaces);
+        Assert.Null(row.SubPlace);
     }
 
     [Fact]
@@ -62,10 +62,7 @@ public class MonsterRosterTests
     {
         foreach (var place in Content.AllPlaces.Where(place => place.HasSubPlaces))
         {
-            var covered = RegularMonsters
-                .Where(monster => monster.PlaceId == place.Id)
-                .SelectMany(monster => monster.SubPlaces)
-                .ToHashSet();
+            var covered = RegularRows.Where(row => row.PlaceId == place.Id).Select(row => row.SubPlace).ToHashSet();
             Assert.All(place.SubPlaces, subPlace => Assert.Contains(subPlace.Index, covered));
         }
     }
@@ -76,8 +73,8 @@ public class MonsterRosterTests
     {
         foreach (var place in Content.AllPlaces)
         {
-            var alwaysMeet = RegularMonsters
-                .Where(monster => monster.PlaceId == place.Id && monster.Meet == 0)
+            var alwaysMeet = RegularRows
+                .Where(row => row.PlaceId == place.Id && Content.GetMonster(row.MonsterId).Meet == 0)
                 .ToList();
             if (!place.HasSubPlaces)
             {
@@ -85,7 +82,7 @@ public class MonsterRosterTests
                 continue;
             }
 
-            var covered = alwaysMeet.SelectMany(monster => monster.SubPlaces).ToHashSet();
+            var covered = alwaysMeet.Select(row => row.SubPlace).ToHashSet();
             Assert.All(place.SubPlaces, subPlace =>
                 Assert.True(covered.Contains(subPlace.Index), $"地區 {place.Id} 子地區 {subPlace.Index} 沒有 meet 0 的怪"));
         }

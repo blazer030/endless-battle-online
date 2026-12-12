@@ -4,7 +4,6 @@ import { MonsterVo } from "./MonsterVo"
 export type MonsterFormValues = {
   id: string
   name: string
-  level: number
   hitPoints: number
   skillPoints: number
   physicalDamage: number
@@ -27,10 +26,9 @@ export type MonsterFormValues = {
   spirit: number
   element: ContentElement
   encounterRate: number
-  placeId: number
-  subPlaceIndexes: number[]
   // 新增時留白（必填），表單檢查擋下才不會送出
   experience: number | null
+  money: number
   drops: { itemId: string; dropRarity: number }[]
   skills: { skillId: string; level: number; activationRate: number }[]
   // 空字串代表「無」：下拉選單的值不能是 null
@@ -42,7 +40,6 @@ export type MonsterFormValues = {
 export const blankMonsterValues: MonsterFormValues = {
   id: "",
   name: "",
-  level: 0,
   hitPoints: 0,
   skillPoints: 0,
   physicalDamage: 0,
@@ -65,9 +62,8 @@ export const blankMonsterValues: MonsterFormValues = {
   spirit: 0,
   element: "None",
   encounterRate: 0,
-  placeId: 0,
-  subPlaceIndexes: [],
   experience: null,
+  money: 0,
   drops: [],
   skills: [],
   exclusiveMissionId: "",
@@ -79,7 +75,6 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
   return {
     id: monster.id,
     name: monster.name,
-    level: monster.level,
     hitPoints: monster.hitPoints,
     skillPoints: monster.skillPoints,
     physicalDamage: monster.physicalDamage,
@@ -102,9 +97,8 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
     spirit: monster.spirit,
     element: monster.element,
     encounterRate: monster.encounterRate,
-    placeId: monster.placeId,
-    subPlaceIndexes: [...monster.subPlaceIndexes],
     experience: monster.experience,
+    money: monster.money,
     drops: monster.drops.map((drop) => ({ ...drop })),
     skills: monster.skills.map((skill) => ({ ...skill })),
     exclusiveMissionId: monster.exclusiveMissionId ?? "",
@@ -115,7 +109,6 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
 
 // NPC 不戰鬥：隱藏的戰鬥欄位存回 0，掉落與技能清空
 const npcCombatValues = {
-  level: 0,
   hitPoints: 0,
   skillPoints: 0,
   physicalDamage: 0,
@@ -138,6 +131,7 @@ const npcCombatValues = {
   spirit: 0,
   element: "None",
   experience: 0,
+  money: 0,
   drops: [],
   skills: [],
 } as const

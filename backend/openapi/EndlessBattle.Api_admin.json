@@ -2630,7 +2630,6 @@
         "required": [
           "id",
           "name",
-          "level",
           "hitPoints",
           "skillPoints",
           "physicalDamage",
@@ -2643,9 +2642,8 @@
           "spirit",
           "element",
           "encounterRate",
-          "placeId",
-          "subPlaceIndexes",
           "experience",
+          "money",
           "drops",
           "skills",
           "exclusiveMissionId",
@@ -2659,10 +2657,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "level": {
-            "type": "integer",
-            "format": "int32"
           },
           "hitPoints": {
             "type": "integer",
@@ -2781,26 +2775,12 @@
             "type": "integer",
             "format": "int32"
           },
-          "placeId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "subPlaceIndexes": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
           "experience": {
             "type": "integer",
             "format": "int32"
           },
           "money": {
-            "type": [
-              "null",
-              "integer"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "drops": {

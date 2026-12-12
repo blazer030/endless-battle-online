@@ -9,12 +9,28 @@ const plainDto = {
     {
       index: 1,
       name: "香茅綠地",
-      monsters: [{ monsterId: "monster-1", name: "史萊姆", level: 1, frequency: "Common" }],
+      monsters: [
+        {
+          monsterId: "monster-1",
+          name: "史萊姆",
+          minimumLevel: 1,
+          maximumLevel: 1,
+          frequency: "Common",
+        },
+      ],
     },
     {
       index: 2,
       name: "綠風草地",
-      monsters: [{ monsterId: "monster-9", name: "飛兔", level: 4, frequency: "Rare" }],
+      monsters: [
+        {
+          monsterId: "monster-9",
+          name: "飛兔",
+          minimumLevel: 4,
+          maximumLevel: 6,
+          frequency: "Rare",
+        },
+      ],
     },
   ],
   recommended: { minimum: 1, maximum: 10 },
@@ -24,8 +40,14 @@ const plainDto = {
   keys: 0,
   passExpiresAt: null,
   monsters: [
-    { monsterId: "monster-1", name: "史萊姆", level: 1, frequency: "Common" },
-    { monsterId: "monster-9", name: "飛兔", level: 4, frequency: "Rare" },
+    {
+      monsterId: "monster-1",
+      name: "史萊姆",
+      minimumLevel: 1,
+      maximumLevel: 1,
+      frequency: "Common",
+    },
+    { monsterId: "monster-9", name: "飛兔", minimumLevel: 4, maximumLevel: 6, frequency: "Rare" },
   ],
 }
 
@@ -79,7 +101,15 @@ test("WorldConverter_IgnoresAnUnknownFieldOnAPlace", () => {
 })
 
 test("WorldConverter_RejectsAnUnknownMonsterFrequency", () => {
-  const monsters = [{ monsterId: "monster-1", name: "史萊姆", level: 1, frequency: "Legendary" }]
+  const monsters = [
+    {
+      monsterId: "monster-1",
+      name: "史萊姆",
+      minimumLevel: 1,
+      maximumLevel: 1,
+      frequency: "Legendary",
+    },
+  ]
   const place = { ...plainDto, monsters }
 
   expect(parseFailure({ ...areaDto, places: [place] }).path).toBe(

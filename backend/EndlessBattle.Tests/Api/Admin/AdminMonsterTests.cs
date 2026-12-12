@@ -32,7 +32,9 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.Equal(0, monster.GetProperty("encounterRate").GetInt32());
         Assert.Equal(32, monster.GetProperty("hitPoints").GetInt32());
         Assert.Equal("Wind", monster.GetProperty("element").GetString());
-        Assert.Equal(1, monster.GetProperty("subPlaceIndexes")[0].GetInt32());
+        // 規格 content-draft：怪物紀錄有 money，沒有等級與地點（改由遭遇清單決定）
+        Assert.Equal(3, monster.GetProperty("money").GetInt32());
+        Assert.All(["level", "placeId", "subPlaceIndexes"], field => Assert.False(monster.TryGetProperty(field, out _)));
         var drop = monster.GetProperty("drops")[0];
         Assert.Equal("item-204", drop.GetProperty("itemId").GetString());
         Assert.Equal(90, drop.GetProperty("dropRarity").GetInt32());
@@ -80,7 +82,7 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     }
 
     [Theory]
-    [InlineData("level", "\"high\"", "level")]
+    [InlineData("money", "\"high\"", "money")]
     [InlineData("element", "\"Lightning\"", "element")]
     [InlineData("element", "2", "element")]
     [InlineData("at", "19", "at")]
@@ -101,7 +103,7 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
-    public Task Monsters_RejectBodyMissingARequiredField() => AssertMissingFieldRejectedAsync("level");
+    public Task Monsters_RejectBodyMissingARequiredField() => AssertMissingFieldRejectedAsync("money");
 
     // 規格 monster-experience「Monster records carry experience」：後台存怪物時 experience 必填
     [Fact]
@@ -205,7 +207,7 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         var officialRows = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "monster-skills.json"), CancellationToken);
         var officialMonsters = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
         var monster = await GetMonsterAsync(client, "monster-1");
-        monster["level"] = 3;
+        monster["money"] = 7;
         monster["skills"] = new JsonArray(new JsonObject { ["skillId"] = "skill-1", ["level"] = 3, ["activationRate"] = 20 });
 
         var response = await client.PutAsJsonAsync("/admin/content/monsters/monster-1", monster, CancellationToken);
@@ -218,7 +220,7 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         var monsters = ReadDraft(directories, "monsters.json").TrimEnd('\n').Split('\n');
         var changedMonster = Assert.Single(monsters.Where((row, index) => row != officialMonsters[index]));
         Assert.Contains("\"id\": \"monster-1\"", changedMonster);
-        Assert.Contains("\"level\": 3", changedMonster);
+        Assert.Contains("\"money\": 7", changedMonster);
     }
 
     [Fact]
@@ -245,14 +247,14 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         var host = directories.Configure(factory);
         var client = host.CreateClient();
         var monster = await GetMonsterAsync(client, "test-sprite");
-        monster["level"] = 3;
+        monster["money"] = 7;
         (await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken)).EnsureSuccessStatusCode();
         var monstersBefore = ReadDraft(directories, "monsters.json");
         var skillsBefore = ReadDraft(directories, "monster-skills.json");
         // 第二個檔案的暫存路徑被目錄佔住：寫到它時一定失敗
         var blocked = Path.Combine(directories.Draft, "monster-skills.json.writing");
         Directory.CreateDirectory(blocked);
-        monster["level"] = 4;
+        monster["money"] = 8;
         monster["skills"] = new JsonArray(new JsonObject { ["skillId"] = "burst", ["level"] = 1, ["activationRate"] = 10 });
 
         var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
@@ -264,21 +266,21 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
-    public async Task Monsters_InvalidPlaceStillSaved()
+    public async Task Monsters_InvalidEncounterRateStillSaved()
     {
         using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var monster = await GetMonsterAsync(client, "test-sprite");
-        monster["placeId"] = 9;
+        monster["encounterRate"] = 101;
 
         var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.False(status.GetProperty("valid").GetBoolean());
-        Assert.Equal("怪物 test-sprite 引用了不存在的地區：9", status.GetProperty("error").GetString());
-        Assert.Equal(9, (await GetMonsterAsync(client, "test-sprite"))["placeId"]!.GetValue<int>());
+        Assert.Equal("怪物 test-sprite 的 encounterRate 必須在 0～100", status.GetProperty("error").GetString());
+        Assert.Equal(101, (await GetMonsterAsync(client, "test-sprite"))["encounterRate"]!.GetValue<int>());
     }
 
     [Fact]

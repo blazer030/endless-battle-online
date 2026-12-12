@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
@@ -10,7 +11,7 @@ public class EncounterContentTests
 {
     private static readonly string TestContentDirectory = Path.Combine(AppContext.BaseDirectory, "TestContent");
 
-    // 複製測試內容；encounters 是 null 時拿掉 encounters.json，edits 可以改其他內容檔的文字
+    // 複製測試內容；encounters 是 null 時沿用測試內容的遭遇清單，edits 可以改其他內容檔的文字
     private static T WithContent<T>(string? encounters, Func<string, T> use, params (string File, string Find, string Replacement)[] edits)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
@@ -21,14 +22,9 @@ public class EncounterContentTests
                 File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
             }
 
-            var encountersPath = Path.Combine(directory.FullName, "encounters.json");
-            if (encounters is null)
+            if (encounters is not null)
             {
-                File.Delete(encountersPath);
-            }
-            else
-            {
-                File.WriteAllText(encountersPath, $$"""{ "encounters": [{{encounters}}] }""");
+                File.WriteAllText(Path.Combine(directory.FullName, "encounters.json"), $$"""{ "encounters": [{{encounters}}] }""");
             }
 
             foreach (var (file, find, replacement) in edits)
@@ -61,29 +57,64 @@ public class EncounterContentTests
     // 錯誤訊息點名那一列的地區、分區、怪物
     private static string Names(int placeId, int? subPlace, string monsterId) => EncounterRow.Describe(placeId, subPlace, monsterId);
 
+    // 測試內容裡其他怪物的列：每個地點都要遇得到怪，任務的擊殺目標也要在任務的地點
+    private static string OtherRows(params string[] monsterIds)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(TestContentDirectory, "encounters.json")));
+        return string.Join(", ", document.RootElement.GetProperty("encounters").EnumerateArray()
+            .Where(row => !monsterIds.Contains(row.GetProperty("monsterId").GetString()))
+            .Select(row => row.GetRawText()));
+    }
+
     private static readonly string ShippedContentDirectory = Path.Combine(BackendPaths.BackendDirectory, "content");
 
-    // 搬遷的驗收（tasks 2.1）：每隻怪物原本的每個分區各一列、等級 1 到 1；沒寫分區的每個分區各一列、全域一列、地點不存在的沒有列
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Every_monster_has_a_row_for_each_sub_place_it_was_in(bool shipped)
+    // 搬遷的驗收（tasks 2.1）：每隻怪物在原版紀錄（docs/research/wog45）的每個分區各一列、等級 1 到 1；
+    // 沒寫分區的每個分區各一列、全域一列、地點不存在的沒有列。分區名稱對照 world.json 的分區順序
+    [Fact]
+    public void Every_monster_has_a_row_for_each_sub_place_it_was_in()
     {
-        var content = JsonGameContent.Load(shipped ? ShippedContentDirectory : TestContentDirectory);
+        var content = JsonGameContent.Load(ShippedContentDirectory);
         var places = content.AllPlaces.ToDictionary(place => place.Id);
+        using var source = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")));
+        var original = source.RootElement.EnumerateArray().ToDictionary(monster => $"monster-{monster.GetProperty("id").GetInt32()}");
 
-        IEnumerable<EncounterRow> RowsOf(MonsterDefinition monster) =>
-            monster.PlaceId == MonsterPool.GlobalPlaceId ? [new EncounterRow(0, null, monster.Id, 1, 1)]
-            : !places.TryGetValue(monster.PlaceId, out var place) ? []
-            : !place.HasSubPlaces ? [new EncounterRow(place.Id, null, monster.Id, 1, 1)]
-            : (monster.SubPlaces.Count > 0 ? monster.SubPlaces.Order() : place.SubPlaces.Select(subPlace => subPlace.Index))
-                .Select(subPlace => new EncounterRow(place.Id, subPlace, monster.Id, 1, 1));
+        IEnumerable<EncounterRow> RowsOf(MonsterDefinition monster)
+        {
+            var record = original[monster.Id];
+            var placeId = record.GetProperty("placeId").GetInt32();
+            if (placeId == MonsterPool.GlobalPlaceId)
+            {
+                return [new EncounterRow(0, null, monster.Id, 1, 1)];
+            }
 
-        var expected = content.AllMonsters.SelectMany(RowsOf).ToList();
+            if (!places.TryGetValue(placeId, out var place))
+            {
+                return [];
+            }
 
-        Assert.Equal(expected, content.AllEncounters);
-        Assert.Equal(shipped ? 860 : 12, content.AllEncounters.Count);
+            if (!place.HasSubPlaces)
+            {
+                return [new EncounterRow(place.Id, null, monster.Id, 1, 1)];
+            }
+
+            var names = record.GetProperty("subPlaces").ValueKind == JsonValueKind.Array
+                ? record.GetProperty("subPlaces").EnumerateArray().Select(name => name.GetString()).ToList()
+                : [];
+            var indexes = names.Count > 0
+                ? names.Select(name => place.SubPlaces.Single(subPlace => subPlace.Name == name).Index).Order()
+                : place.SubPlaces.Select(subPlace => subPlace.Index);
+            return indexes.Select(subPlace => new EncounterRow(place.Id, subPlace, monster.Id, 1, 1));
+        }
+
+        Assert.Equal(content.AllMonsters.SelectMany(RowsOf), content.AllEncounters);
+        Assert.Equal(860, content.AllEncounters.Count);
     }
+
+    // 測試內容的 12 列：地點 1 的雪精（分區 1、2）、寒狼（1、3）、信使（四個分區）、首領（1），蝙蝠、守衛、幽靈各一列
+    [Fact]
+    public void Test_content_has_twelve_rows() =>
+        Assert.Equal(12, JsonGameContent.Load(TestContentDirectory).AllEncounters.Count);
 
     // 規格 monster-levels「A converted monster」：史萊姆（monster-1）只有一列，地點 1 的分區 1、等級 1 到 1
     [Fact]
@@ -94,30 +125,62 @@ public class EncounterContentTests
         Assert.Equal([new EncounterRow(1, 1, "monster-1", 1, 1)], content.AllEncounters.Where(row => row.MonsterId == "monster-1"));
     }
 
+    // 沒有遭遇清單，每個地點都遇不到怪，載入就擋下
     [Fact]
-    public void A_missing_file_is_an_empty_list()
+    public void A_missing_file_leaves_places_without_monsters()
     {
-        Assert.Empty(Load(null).AllEncounters);
+        var exception = WithContent(null, directory =>
+        {
+            File.Delete(Path.Combine(directory, "encounters.json"));
+            return Assert.Throws<GameContentException>(() => JsonGameContent.Load(directory));
+        });
+
+        Assert.Contains("沒有任何怪物", exception.Message);
+    }
+
+    // 規格 monster-levels「Old placement fields are rejected」：訊息點名怪物與欄位
+    [Theory]
+    [InlineData("\"level\": 3, ")]
+    [InlineData("\"placeId\": 1, ")]
+    [InlineData("\"subPlaces\": [1], ")]
+    public void Old_placement_fields_are_rejected(string field)
+    {
+        var exception = Rejected(null, ("monsters.json", "\"id\": \"test-wolf\", ", "\"id\": \"test-wolf\", " + field));
+
+        Assert.Contains("test-wolf", exception.Message);
+        Assert.Contains(field.Split('"')[1], exception.Message);
+    }
+
+    // 規格 monster-levels「A monster without money is rejected」
+    [Fact]
+    public void A_monster_without_money_is_rejected()
+    {
+        var exception = Rejected(null, ("monsters.json", "\"money\": 15, ", ""));
+
+        Assert.Contains("money", exception.Message);
+        Assert.Contains("test-guardian", exception.Message);
     }
 
     // 規格 monster-levels「One monster in two places」
     [Fact]
     public void One_monster_in_two_places()
     {
-        var content = Load($"{Row(1, 1, "test-sprite", 1, 3)}, {Row(2, 2, "test-sprite", 30, 34)}");
+        var content = Load($"{OtherRows("test-sprite")}, {Row(1, 1, "test-sprite", 1, 3)}, {Row(2, 2, "test-sprite", 30, 34)}");
 
         Assert.Equal(
             [new EncounterRow(1, 1, "test-sprite", 1, 3), new EncounterRow(2, 2, "test-sprite", 30, 34)],
-            content.AllEncounters);
+            content.AllEncounters.Where(row => row.MonsterId == "test-sprite"));
     }
 
     // 沒有分區的地點與全域的列不寫 subPlace
     [Fact]
     public void Rows_without_a_sub_place_load()
     {
-        var content = Load($"{Row(20, null, "test-guardian")}, {Row(0, null, "test-bat", 2, 4)}");
+        var content = Load($"{OtherRows("test-guardian", "test-bat")}, {Row(20, null, "test-guardian")}, {Row(0, null, "test-bat", 2, 4)}");
 
-        Assert.Equal([new EncounterRow(20, null, "test-guardian", 1, 1), new EncounterRow(0, null, "test-bat", 2, 4)], content.AllEncounters);
+        Assert.Equal(
+            [new EncounterRow(20, null, "test-guardian", 1, 1), new EncounterRow(0, null, "test-bat", 2, 4)],
+            content.AllEncounters.Where(row => row.MonsterId is "test-guardian" or "test-bat"));
     }
 
     // 規格 monster-levels「Broken rows are rejected」的例子表，另加「沒有分區的地點寫了 subPlace」
@@ -153,10 +216,10 @@ public class EncounterContentTests
         (string, string, string) hugeGuardian = ("monsters.json", "\"healthPoints\": 400,", "\"healthPoints\": 200000,");
 
         var exception = Rejected(Row(20, null, "test-guardian", 1, 200), hugeGuardian);
-        var content = Load(Row(20, null, "test-guardian", 1, 100), hugeGuardian);
+        var content = Load($"{OtherRows("test-guardian")}, {Row(20, null, "test-guardian", 1, 100)}", hugeGuardian);
 
         Assert.Contains(Names(20, null, "test-guardian"), exception.Message);
-        Assert.Single(content.AllEncounters);
+        Assert.Single(content.AllEncounters, row => row.MonsterId == "test-guardian");
     }
 
     // 經驗含大區倍率：測試神廟所在大區的倍率 100 時，經驗 2,000 在 Lv 200 是 2000 × 16,550 × 100，超過整數上限

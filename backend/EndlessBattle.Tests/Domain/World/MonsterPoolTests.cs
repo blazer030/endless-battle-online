@@ -10,7 +10,7 @@ namespace EndlessBattle.Tests.Domain.World;
 public class MonsterPoolTests
 {
     private static MonsterDefinition Monster(string id, int meet = 0) =>
-        new(id, id, Level: 1, HealthPoints: 10, ManaPoints: 1, Attack: 1, MagicAttack: 0, Defense: 1, MagicDefense: 1, Agility: 1, Spirit: 1, Element: 0, meet) { Experience = 10 };
+        new(id, id, HealthPoints: 10, ManaPoints: 1, Attack: 1, MagicAttack: 0, Defense: 1, MagicDefense: 1, Agility: 1, Spirit: 1, Element: 0, meet) { Experience = 10 };
 
     // 一隻怪在一個地點的幾個分區各一列（等級 1 到 1）；placeId 0 是全域的列
     private static IEnumerable<PlaceEncounter> Rows(MonsterDefinition monster, int placeId, params int[] subPlaces) =>
