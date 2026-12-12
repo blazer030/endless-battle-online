@@ -5,9 +5,10 @@ namespace EndlessBattle.Domain.Battle;
 
 // Heal、ManaPointsGain 是實際回復的 HP 與 SP（已扣掉超過上限的部分）；OpponentDamage、OpponentManaPointsLoss 是這次發動對對手造成的傷害與削減的 SP
 // HealthPointsCost、ManaPointsCost、MoneyCost 是這次發動扣掉的消耗；SilenceRounds 是對手要被封鎖的回合數（含目前回合），沒擲中或沒有封鎖效果時為 0
+// ManaPointsCost 是實際扣掉的 SP；SkillPointsSpent 是這次發動算出的 SP 消耗量（不耗 SP 生效時也照算），給依 SP 消耗量加傷害的調整
 public sealed record SkillCast(
     EquippedSkill Equipped, int HealthPointsAfter, int ManaPointsAfter, int Heal, int OpponentDamage = 0, int OpponentManaPointsLoss = 0,
-    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int ManaPointsGain = 0, int SilenceRounds = 0);
+    int HealthPointsCost = 0, int ManaPointsCost = 0, int MoneyCost = 0, int ManaPointsGain = 0, int SilenceRounds = 0, int SkillPointsSpent = 0);
 
 // 技能的施放與持續（研究 §3.3），玩家與怪物共用。主動與被動規則相同，只看每級的條件、消耗與效果：
 // 沒有發動條件的技能常駐：裝上就生效、不擲骰、不扣消耗；攻擊後時機的常駐技能（嗜血）每次命中都觸發。
@@ -421,7 +422,7 @@ public sealed class SkillCaster
             StartCooldown(equipped, level);
             recompute = true;
             casts.Add(new SkillCast(equipped, healthPoints, manaPoints, instant.Heal, instant.OpponentDamage, instant.OpponentManaPointsLoss,
-                healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds));
+                healthPointsCost, manaPointsPaid, Money is null ? 0 : moneyCost, instant.ManaPointsGain, silenceRounds, SkillPointsSpent: manaPointsCost));
         }
 
         if (recompute)

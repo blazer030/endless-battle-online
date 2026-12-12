@@ -543,6 +543,26 @@ public class SkillCasterTests
         Assert.Equal(33, Assert.Single(caster.RestoreOverTimeBySkill()).HealthPoints);
     }
 
+    // 缺陷：追加出手的發動帶著算出的 SP 消耗量；不耗 SP 生效時不扣 SP，消耗量照算
+    [Theory]
+    [InlineData(false, 10)]
+    [InlineData(true, 0)]
+    public void A_follow_up_cast_carries_the_skill_points_it_spends(bool free, int paid)
+    {
+        var echo = new EquippedSkill(new SkillDefinition("echo", "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [new SkillCost(SkillCostKind.SkillPoints, 10)], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.NormalAttack, 100, 1, DamageType: null, JudgedAs: null)],
+            }]) { Role = SkillRole.Support }, 1, 4);
+        var flow = new EquippedSkill(new SkillDefinition("flow", "魔力奔流", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new FreeSkillPointsEffect(Rounds: 0)])]), 1, 5);
+        var caster = new SkillCaster(Player(sp: 100), free ? [echo, flow] : [echo]);
+
+        var cast = Assert.Single(caster.CastFollowUp(healthPoints: 100, manaPoints: 100, new ScriptedRandom(0.0)));
+
+        Assert.Equal((paid, 10), (cast.ManaPointsCost, cast.SkillPointsSpent));
+    }
+
     // 缺陷：常駐的追加出手（迴響）發動後也不算發動中的輔助技能；每回合回復 30 仍只 ×1.1 = 33
     [Fact]
     public void An_always_on_follow_up_is_not_counted()

@@ -2056,6 +2056,37 @@ public class WogBattleSkillTests
         Assert.Equal(SkillTriggerKind.Endured, Assert.IsType<SkillEvent>(events[index + 1]).TriggerKind);
     }
 
+    // 普通攻擊命中後、機率 100、消耗 10 SP、冷卻 10 的追加出手：普通攻擊 100%、每消耗 1 SP 傷害 +5%
+    private static EquippedSkill PaidEcho() =>
+        new(new SkillDefinition("paid-echo", "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [new SkillCost(SkillCostKind.SkillPoints, 10)], [])
+            {
+                Strikes = [NormalAttackShare with { Percent = 100, Modifiers = [new StrikeModifier(StrikeModifierKind.DamagePerSkillPointSpent, 5, null, null)] }],
+            }]) { Role = SkillRole.Support }, 1, 4);
+
+    // 缺陷：有 SP 消耗的追加出手照這次發動算出的消耗量加傷害：普通攻擊 100 打中後追加一下 100 ×（1 + 10 × 5%）= 150。擲骰一律 0.5
+    [Fact]
+    public void A_follow_up_grows_with_the_skill_points_it_spent()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [PaidEcho()], new ScriptedRandom(0.5));
+
+        var action = FirstPlayerAction(outcome);
+        Assert.Equal(10, Assert.IsType<SkillEvent>(action[1]).ManaPointsCost);
+        Assert.Equal(150, Assert.IsType<AttackEvent>(action[2]).Damage);
+    }
+
+    // 同上，不耗 SP 生效中：不扣 SP，消耗量照算，追加的一下仍是 150
+    [Fact]
+    public void A_free_follow_up_still_grows_with_the_skill_points_it_would_spend()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [ManaFlow(), PaidEcho()], new ScriptedRandom(0.5));
+
+        var action = FirstPlayerAction(outcome);
+        var echo = Assert.IsType<SkillEvent>(action[1]);
+        Assert.Equal(("paid-echo", 0), (echo.SkillId, echo.ManaPointsCost));
+        Assert.Equal(150, Assert.IsType<AttackEvent>(action[2]).Damage);
+    }
+
     // 機率 100、冷卻 10 的輔助技能：rounds 回合內技能不消耗 SP；costs 是它自己的消耗
     private static EquippedSkill ManaFlow(int rounds = 3, IReadOnlyList<SkillCost>? costs = null) =>
         Sure("flow", SkillRole.Support, 1, new FreeSkillPointsEffect(rounds), cooldown: 10, costs: costs);

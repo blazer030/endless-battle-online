@@ -325,7 +325,7 @@ public static class WogBattle
                 {
                     UpdateHealthPoints();
                     var result = RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strike, random, playerModifiers, monsterModifiers,
-                        normalAttackKinds: kinds);
+                        cast.SkillPointsSpent, normalAttackKinds: kinds);
                     var damage = result.Damage;
                     monsterHealthPoints = MonsterAfterDamage(damage);
                     damageDealt += damage;
@@ -496,7 +496,7 @@ public static class WogBattle
                 {
                     UpdateHealthPoints();
                     var result = RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strike, random, monsterModifiers, playerModifiers,
-                        normalAttackKinds: [kind]);
+                        cast.SkillPointsSpent, normalAttackKinds: [kind]);
                     var damage = result.Damage;
                     var hitPart = result.Parts[0].Hit;
                     if (hitPart && pet is not null && guard > 0 && PetBattle.Activates(pet, random))
