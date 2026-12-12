@@ -880,7 +880,7 @@ public class AdventureSimulatorTests
         Monster("test-sprite-chief", meet: 60, placeId: 1, subPlaces: 1) with { MissionId = "test-chief-hunt" },
     ];
 
-    // SeededRandom(20)、100 秒：帶著 test-chief-hunt 0/1 時，首領出現並被擊倒（進度事件 76 秒），
+    // SeededRandom(14)、100 秒：帶著 test-chief-hunt 0/1 時，首領出現並被擊倒（進度事件 76.5 秒），
     // 之後任務已達成，遭遇都不是牠（這 100 秒裡之後的場次碰巧沒有擲到首領的機會，
     // 所以另以「已達成／已過期的任務 → 序列與沒帶任務相同」確認過濾）
     [Fact]
@@ -888,8 +888,8 @@ public class AdventureSimulatorTests
     {
         var chiefHunt = TrackedMissions.Single("test-chief-hunt", "測試首領", "test-sprite-chief", Required: 1, Progress: 0, AcceptedAt: From, ExpiresAt: null);
 
-        var without = RunWithMissions(Hero(), seconds: 100, [], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
-        var with = RunWithMissions(Hero(), seconds: 100, [chiefHunt], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
+        var without = RunWithMissions(Hero(), seconds: 100, [], random: new SeededRandom(14), equipment: Armor, monsters: ChiefPlace);
+        var with = RunWithMissions(Hero(), seconds: 100, [chiefHunt], random: new SeededRandom(14), equipment: Armor, monsters: ChiefPlace);
 
         Assert.DoesNotContain(without.Events.OfType<EncounterEvent>(), encounter => encounter.MonsterId == "test-sprite-chief");
         var events = with.Events.ToList();
@@ -903,10 +903,10 @@ public class AdventureSimulatorTests
         Assert.Equal(1, with.Summary.MissionKills);
 
         // 已達成、已過期或尚未接取的任務不讓首領出現：遭遇序列與沒帶任務時完全相同
-        var reached = RunWithMissions(Hero(), seconds: 100, [chiefHunt.WithProgress(1)], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
-        var expired = RunWithMissions(Hero(), seconds: 100, [chiefHunt with { ExpiresAt = From }], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
+        var reached = RunWithMissions(Hero(), seconds: 100, [chiefHunt.WithProgress(1)], random: new SeededRandom(14), equipment: Armor, monsters: ChiefPlace);
+        var expired = RunWithMissions(Hero(), seconds: 100, [chiefHunt with { ExpiresAt = From }], random: new SeededRandom(14), equipment: Armor, monsters: ChiefPlace);
         var notYetAccepted = RunWithMissions(
-            Hero(), seconds: 100, [chiefHunt with { AcceptedAt = From.AddSeconds(100) }], random: new SeededRandom(20), equipment: Armor, monsters: ChiefPlace);
+            Hero(), seconds: 100, [chiefHunt with { AcceptedAt = From.AddSeconds(100) }], random: new SeededRandom(14), equipment: Armor, monsters: ChiefPlace);
         Assert.Equal(Monsters(without), Monsters(reached));
         Assert.Equal(Monsters(without), Monsters(expired));
         Assert.Equal(Monsters(without), Monsters(notYetAccepted));

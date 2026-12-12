@@ -11,11 +11,14 @@ namespace EndlessBattle.Tests.Domain.Battle;
 // 預設護甲 0：傷害不減。玩家敏捷 20 對怪物 10：命中 20×125÷(20＋3) 超過 100 → 必中；暴擊率 5＋20/30×30 = 25
 public class WogBattleTests
 {
-    private static CombatantState Player(int hp = 100, int at = 100, int mat = 0, int df = 0, int mdf = 0, int agi = 20, int au = 10, int element = 0) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), Damage.Part(mat), df, mdf, agi, au, element, Strength: at, Intelligence: mat);
+    // 智力預設 10 等於對手預設的精神：魔法暴擊率 20%（智力遠高於精神時會每下都暴擊）
+    private static CombatantState Player(int hp = 100, int at = 100, int mat = 0, int df = 0, int mdf = 0, int agi = 20, int au = 10, int element = 0, int smart = 10) =>
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), Damage.Part(mat), df, mdf, agi, au, element, Strength: at, Intelligence: smart);
 
-    private static CombatantState Monster(int hp = 100, int at = 0, int mat = 0, int df = 0, int mdf = 0, int agi = 10, int au = 10, int element = 0) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), Damage.Part(mat), df, mdf, agi, au, element, Strength: at, Intelligence: mat);
+    // 力量預設 20 等於玩家預設的敏捷、智力預設 10 等於玩家預設的精神：玩家的物理暴擊率與怪物的魔法暴擊率都是 20%
+    // （抵抗 0 時會每下都暴擊）
+    private static CombatantState Monster(int hp = 100, int at = 0, int mat = 0, int df = 0, int mdf = 0, int agi = 10, int au = 10, int element = 0, int str = 20, int smart = 10) =>
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), Damage.Part(mat), df, mdf, agi, au, element, Strength: str, Intelligence: smart);
 
     // 雙方每下 1 點的局面：攻擊 1、護甲 50，暴擊 2 被減成 0 → 命中至少 1
     private static CombatantState SparringPlayer(int hp) => Player(hp: hp, at: 1, df: 50, agi: 10);
@@ -91,26 +94,26 @@ public class WogBattleTests
             outcome.Events);
     }
 
-    // 玩家物理暴擊（敏捷）90 對怪物物理暴擊抵抗（力量）10：暴擊率 5＋90/100×30 = 32。擲骰：先攻 0.0 玩家先；命中 0.0；暴擊依參數；傷害擲骰 0.0。
-    // 0.315 → 31.5 < 32 暴擊：100×150% = 150，剩 850；0.325 → 32.5 不成立：100，剩 900
+    // 玩家物理暴擊（敏捷）20 對怪物物理暴擊抵抗（力量）10：倍數 2，暴擊率 20×5^0.5 = 44.72。擲骰：先攻 0.0 玩家先；命中 0.0；暴擊依參數；傷害擲骰 0.0。
+    // 0.447 → 44.7 < 44.72 暴擊：100×150% = 150，剩 850；0.448 → 44.8 不成立：100，剩 900
     [Theory]
-    [InlineData(0.315, true, 150)]
-    [InlineData(0.325, false, 100)]
+    [InlineData(0.447, true, 150)]
+    [InlineData(0.448, false, 100)]
     public void Battle_CriticalUsesTheRatingRatio(double criticalRoll, bool expectedCritical, int expectedDamage)
     {
-        var outcome = WogBattle.Run(Player(agi: 90), Monster(hp: 1000) with { Strength = 10 }, new ScriptedRandom(0.99, 0.0, 0.0, criticalRoll, 0.0));
+        var outcome = WogBattle.Run(Player(agi: 20), Monster(hp: 1000, str: 10), new ScriptedRandom(0.99, 0.0, 0.0, criticalRoll, 0.0));
 
         Assert.Equal(
             TestAttacks.One(1.0, CombatSide.Player, AttackKind.Physical, hit: true, critical: expectedCritical, damage: expectedDamage, elementMultiplier: 1.0, targetHealthPointsAfter: 1000 - expectedDamage),
             outcome.Events.OfType<AttackEvent>().First());
     }
 
-    // 怪物敏捷 90 對玩家力量 10，用與玩家相同的公式：暴擊率 32、物理暴擊 150%。
-    // 擲骰：先攻 0.99 怪物先；命中 0.0；暴擊 0.315 → 31.5 < 32 → 150，玩家 HP 不低於 0
+    // 怪物敏捷 90 對玩家力量 45，用與玩家相同的公式：倍數 2，暴擊率 44.72、物理暴擊 150%。
+    // 擲骰：先攻 0.99 怪物先；命中 0.0；暴擊 0.447 → 44.7 < 44.72 → 150，玩家 HP 不低於 0
     [Fact]
     public void Battle_MonsterCritUsesSameFormula()
     {
-        var outcome = WogBattle.Run(Player(agi: 10) with { Strength = 10 }, Monster(at: 100, agi: 90), new ScriptedRandom(0.99, 0.99, 0.0, 0.315));
+        var outcome = WogBattle.Run(Player(agi: 10) with { Strength = 45 }, Monster(at: 100, agi: 90), new ScriptedRandom(0.99, 0.99, 0.0, 0.447));
 
         Assert.Equal(
             new BattleEvent[]
@@ -351,12 +354,12 @@ public class WogBattleTests
         Assert.Equal(1.0, first.AtSeconds);
     }
 
-    // 魔法暴擊比攻方智力與守方精神：雙方敏捷、精神都是 10（若誤用敏捷或攻方精神 → 機率 20），智力 90 對精神 10 → 5＋90/100×30 = 32。
-    // 擲骰：先攻 0.0 玩家先；暴擊 0.315 → 31.5 < 32 → 100×130% = 130；魔法抵抗 10/100×40 = 4，擲 0.99 不觸發，怪物 1000 → 870
+    // 魔法暴擊比攻方智力與守方精神：雙方敏捷、精神都是 10（若誤用敏捷或攻方精神 → 機率 20），智力 20 對精神 10 → 倍數 2，20×5^0.5 = 44.72。
+    // 擲骰：先攻 0.0 玩家先；暴擊 0.447 → 44.7 < 44.72 → 100×130% = 130；魔法抵抗 10/30×40 = 13.3，擲 0.99 不觸發，怪物 1000 → 870
     [Fact]
     public void Battle_MagicCriticalComparesIntelligenceWithSpirit()
     {
-        var outcome = WogBattle.Run(Player(at: 0, mat: 100, agi: 10, au: 10) with { Intelligence = 90 }, Monster(hp: 1000, agi: 10, au: 10), new ScriptedRandom(0.99, 0.0, 0.315));
+        var outcome = WogBattle.Run(Player(at: 0, mat: 100, agi: 10, au: 10, smart: 20), Monster(hp: 1000, agi: 10, au: 10), new ScriptedRandom(0.99, 0.0, 0.447));
 
         Assert.Equal(
             TestAttacks.One(1.0, CombatSide.Player, AttackKind.Magic, hit: true, critical: true, damage: 130, elementMultiplier: 1.0, targetHealthPointsAfter: 870),

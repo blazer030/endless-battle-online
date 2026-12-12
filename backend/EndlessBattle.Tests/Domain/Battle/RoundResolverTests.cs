@@ -9,9 +9,10 @@ namespace EndlessBattle.Tests.Domain.Battle;
 // 每一份的擲骰順序：物理擲命中 → 擲暴擊 → 擲傷害（暴擊不擲）→ 魔法擲魔法抵抗
 public class RoundResolverTests
 {
+    // 力量 10 等於敏捷：兩個預設的戰鬥者互打，物理暴擊率 20%（力量 0 時物理暴擊抵抗 0，會每下都暴擊）
     private static CombatantState Fighter(
         DamageRange? physical = null, DamageRange? magic = null, int physicalArmor = 0, int magicArmor = 0, int agility = 10, int spirit = 10) =>
-        new(100, 100, 0, 0, physical, magic, physicalArmor, magicArmor, agility, spirit, Element: 0, Strength: 0, Intelligence: 0);
+        new(100, 100, 0, 0, physical, magic, physicalArmor, magicArmor, agility, spirit, Element: 0, Strength: 10, Intelligence: 0);
 
     // 規格 Scenario「A mixed strike can hit with one part only」：舞者的物理那一份沒中（命中率 96.2，擲 0.99 → 99），
     // 魔法那一份必中：暴擊率 20 擲 0.5 不暴擊、傷害 100、魔法抵抗 20 擲 0.5 沒觸發
@@ -182,17 +183,18 @@ public class RoundResolverTests
         }
     }
 
-    // 規格 skill-strikes「Critical chance points」的例子表：物理暴擊 107 對抵抗 43 是 26.4%，再加技能 43.6 個百分點是 70%。
-    // 比預期的暴擊率低一點的擲骰會暴擊，高一點的不會（0% 時只看不會）。擲骰：命中 0 → 暴擊 → 傷害
+    // 規格 skill-strikes「Critical chance points」的例子表：物理暴擊 100 對抵抗 100 是 20%，加技能 6.4 個百分點是 26.4%、
+    // 加 50 個是 70%、加 75 個是 95%。比預期的暴擊率低一點的擲骰會暴擊，高一點的不會（0% 時只看不會）。擲骰：命中 0 → 暴擊 → 傷害
     [Theory]
-    [InlineData(0, 10, 36.4)]
-    [InlineData(43.6, 10, 75)]
-    [InlineData(0, -100, 0)]
+    [InlineData(6.4, 10, 36.4)]
+    [InlineData(50, 10, 80)]
+    [InlineData(75, 10, 100)]
+    [InlineData(6.4, -100, 0)]
     public void Critical_chance_points(double skillPoints, double amount, double expectedChance)
     {
         var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.CriticalChance, amount: amount));
         bool Critical(double roll) =>
-            Assert.Single(RoundResolver.SkillHit(Rated(physicalCritical: 107), Rated(physicalCriticalResistance: 43), strike, new ScriptedRandom(0, 0.0, roll, 0.0),
+            Assert.Single(RoundResolver.SkillHit(Rated(physicalCritical: 100), Rated(physicalCriticalResistance: 100), strike, new ScriptedRandom(0, 0.0, roll, 0.0),
                 new BattleModifiers(CritChanceBonus: skillPoints)).Parts).Critical;
 
         if (expectedChance > 0)
@@ -480,7 +482,8 @@ public class RoundResolverTests
         Assert.Equal(2, random.Consumed);
     }
 
-    // 四項能力來源各取自己的能力：該項 80、其他各不相同，穩定度 70、200% → 112～160（魔法判定、物理類型、對手護甲 0）
+    // 四項能力來源各取自己的能力：該項 80、其他各不相同，穩定度 70、200% → 112～160（魔法判定、物理類型、對手護甲 0）。
+    // 對手精神 80：智力 80 時魔法暴擊率 20%，擲 0.99 不暴擊
     [Theory]
     [InlineData(StrikeSource.Strength, 0.0, 112)]
     [InlineData(StrikeSource.Strength, 0.9999, 160)]
@@ -496,7 +499,7 @@ public class RoundResolverTests
         var caster = Fighter(agility: StatOf(StrikeSource.Agility, 30), spirit: StatOf(StrikeSource.Spirit, 40))
             with { Strength = StatOf(StrikeSource.Strength, 10), Intelligence = StatOf(StrikeSource.Intelligence, 20), Stability = 70 };
 
-        var result = RoundResolver.SkillHit(caster, Fighter(), StrikeOf(source, 200, DamageType.Physical, AttackKind.Magic), new ScriptedRandom(0, 0.99, damageRoll));
+        var result = RoundResolver.SkillHit(caster, Fighter(spirit: 80), StrikeOf(source, 200, DamageType.Physical, AttackKind.Magic), new ScriptedRandom(0, 0.99, damageRoll));
 
         Assert.Equal(expected, Assert.Single(result.Parts).Damage);
     }
@@ -569,15 +572,16 @@ public class RoundResolverTests
     }
 
     // 規格 Scenario「A stat of 0 stays 0」：四項能力都是 0 的怪物八個值都是 0；
-    // 物理暴擊值 10 的角色（力量 10 → 物理暴擊抵抗 10）打它暴擊率 35%（擲 0.34 暴擊），它打角色 5%（擲 0.06 不暴擊）
+    // 物理暴擊值 10 的角色（力量 10 → 物理暴擊抵抗 10）打它暴擊率 100%（擲 0.9999 也暴擊），它打角色 8.94%（擲 0.0895 不暴擊）
     [Fact]
     public void Strike_AgainstAMonsterWithZeroStats_KeepsItsRatingsAtZero()
     {
         var herald = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 50, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0) { Experience = 10 });
         var character = Fighter(physical: new DamageRange(100, 100)) with { Strength = 10 };
 
-        var characterStrike = RoundResolver.Strike(character, herald, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.34));
-        var monsterStrike = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.06, 0.0));
+        var characterStrike = RoundResolver.Strike(character, herald, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.9999));
+        var monsterStrike = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.0895, 0.0));
+        var monsterCritical = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.0893));
 
         Assert.Equal(
             (0, 0, 0, 0, 0, 0, 0, 0, 10),
@@ -585,6 +589,7 @@ public class RoundResolverTests
                 herald.MagicResistance, herald.StatusResistance, character.PhysicalCritical));
         Assert.True(Assert.Single(characterStrike.Parts).Critical);
         Assert.False(Assert.Single(monsterStrike.Parts).Critical);
+        Assert.True(Assert.Single(monsterCritical.Parts).Critical);
     }
 
     // 規格 Scenario「The attacker's spirit does not matter」：守方魔法抵抗 100、攻方智力 100 → 抵抗率 20%，

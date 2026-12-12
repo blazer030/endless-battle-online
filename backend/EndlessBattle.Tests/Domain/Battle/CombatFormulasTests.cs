@@ -167,16 +167,35 @@ public class CombatFormulasTests
         Assert.Equal(1, random.Consumed);
     }
 
+    // 規格 combat-formulas「Critical chance by ratio」的例子表：20% × 5^((倍數 − 1) ÷ 2)，加技能百分點後限制在 0～100
     [Theory]
     [InlineData(1000, 1000, 0, 20)]
-    [InlineData(3000, 1000, 0, 27.5)]
-    [InlineData(1000, 3000, 0, 12.5)]
+    [InlineData(1500, 1000, 0, 29.91)]
+    [InlineData(2000, 1000, 0, 44.72)]
+    [InlineData(2500, 1000, 0, 66.87)]
+    [InlineData(3000, 1000, 0, 100)]
+    [InlineData(5000, 1000, 0, 100)]
+    [InlineData(1000, 3000, 0, 11.70)]
+    [InlineData(0, 1000, 0, 8.94)]
     [InlineData(1000, 1000, 30, 50)]
-    [InlineData(1000, 1000, 80, 75)]
+    [InlineData(1000, 1000, 90, 100)]
+    [InlineData(1000, 3000, -20, 0)]
     public void CriticalChance_FollowsTheTable(int attacker, int defender, int skillPoints, double expected)
     {
-        Assert.Equal(expected, Math.Round(CombatFormulas.CriticalChance(attacker, defender, skillPoints), 1));
+        Assert.Equal(expected, Math.Round(CombatFormulas.CriticalChance(attacker, defender, skillPoints), 2));
     }
+
+    // 規格「A defender without resistance is always critically hit」：抵抗 0、暴擊值大於 0 → 100%，技能扣的百分點也不算
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(1, -50)]
+    public void CriticalChance_AgainstNoResistance_IsCertain(int attacker, int skillPoints) =>
+        Assert.Equal(100, CombatFormulas.CriticalChance(attacker, 0, skillPoints));
+
+    // 規格「Both ratings at zero count as equal」：0 對 0 當成倍數 1
+    [Fact]
+    public void CriticalChance_OfTwoZeros_IsTheEvenChance() =>
+        Assert.Equal(20, CombatFormulas.CriticalChance(0, 0, 0));
 
     [Theory]
     [InlineData(100, 400, 5.9)]
@@ -246,8 +265,8 @@ public class CombatFormulasTests
     [Fact]
     public void Ratios_WithOneZero_KeepTheZero()
     {
-        Assert.Equal(35, CombatFormulas.CriticalChance(100, 0, 0));
-        Assert.Equal(5, CombatFormulas.CriticalChance(0, 100, 0));
+        Assert.Equal(100, CombatFormulas.CriticalChance(100, 0, 0));
+        Assert.Equal(8.94, Math.Round(CombatFormulas.CriticalChance(0, 100, 0), 2));
         Assert.Equal(CombatFormulas.MinimumHitChance, CombatFormulas.HitChance(0, 100, 0));
     }
 

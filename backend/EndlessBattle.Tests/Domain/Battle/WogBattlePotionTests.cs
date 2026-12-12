@@ -152,8 +152,9 @@ public class WogBattlePotionTests
         Assert.Equal((3, 12, 15, 18), (outcome.Rounds, outcome.Events.Count, random.Consumed, outcome.Supply!.Quantity));
     }
 
+    // 力量 20 等於玩家的敏捷：玩家的物理暴擊率 20%（力量 0 時物理暴擊抵抗 0，會每下都暴擊）
     private static CombatantState Monster(int hp = 100, int at = 0, int df = 0) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), MagicDamage: null, df, MagicArmor: 0, Agility: 10, Spirit: 10, Element: 0, Strength: at, Intelligence: 0);
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), MagicDamage: null, df, MagicArmor: 0, Agility: 10, Spirit: 10, Element: 0, Strength: 20, Intelligence: 0);
 
     private static BattleOutcome Run(CombatantState player, SupplyState? supply, ScriptedRandom random, CombatantState? monster = null) =>
         WogBattle.Run(player, monster ?? Monster(), skills: [], supply, random);

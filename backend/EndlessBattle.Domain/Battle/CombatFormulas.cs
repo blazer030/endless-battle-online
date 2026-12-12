@@ -44,9 +44,10 @@ public static class CombatFormulas
     public const double EvasionWeight = 0.3;
     public const double MinimumHitChance = 20;
     public const double MaximumHitChance = 100;
-    public const double BaseCriticalChance = 5;
-    public const double CriticalRatioScale = 30;
-    public const double MaximumCriticalChance = 75;
+    public const double EvenCriticalChance = 20;
+    public const double CertainCriticalRatio = 3;
+    public const double MinimumCriticalChance = 0;
+    public const double MaximumCriticalChance = 100;
     public const double MinimumInitiativeChance = 5;
     public const double MaximumInitiativeChance = 95;
     public const double BaseEscapeChance = 10;
@@ -120,9 +121,19 @@ public static class CombatFormulas
     // 機率是百分比的小數，不先取整
     public static bool Roll(double chance, IRandomSource random) => random.NextDouble() * 100 < chance;
 
-    // 暴擊率（%）＝5＋自己÷（自己＋對手）×30＋技能百分點，上限 75；比攻方的暴擊值與守方同一種的暴擊抵抗（寵物比雙方的敏捷＋精神）
-    public static double CriticalChance(int criticalRating, int criticalResistanceRating, double skillPoints) =>
-        Math.Min(MaximumCriticalChance, BaseCriticalChance + Ratio(criticalRating, criticalResistanceRating) * CriticalRatioScale + skillPoints);
+    // 暴擊率（%）＝20×5^((倍數−1)÷2)＋技能百分點，限制在 0～100；倍數＝攻方的暴擊值÷守方同一種的暴擊抵抗（寵物比雙方的敏捷＋精神）。
+    // 相同時 20%、倍數到 3 時 100%；守方抵抗 0 而攻方大於 0 時直接 100%
+    public static double CriticalChance(int criticalRating, int criticalResistanceRating, double skillPoints)
+    {
+        if (criticalResistanceRating == 0 && criticalRating > 0)
+        {
+            return MaximumCriticalChance;
+        }
+
+        var (rating, resistance) = BothZeroAsOne(criticalRating, criticalResistanceRating);
+        var curve = EvenCriticalChance * Math.Pow(MaximumCriticalChance / EvenCriticalChance, (rating / resistance - 1) / (CertainCriticalRatio - 1));
+        return Math.Clamp(curve + skillPoints, MinimumCriticalChance, MaximumCriticalChance);
+    }
 
     // 玩家先攻率（%）＝玩家敏捷²÷（玩家敏捷²＋怪物敏捷²），夾在 5～95
     public static double InitiativeChance(int playerAgility, int monsterAgility)

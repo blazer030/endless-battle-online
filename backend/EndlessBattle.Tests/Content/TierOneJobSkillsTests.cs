@@ -201,10 +201,10 @@ public class TierOneJobSkillsTests
         Assert.Equal(0, caster.Current.HitRate);
     }
 
-    // 魔法傷害 magic～magic 的術士，SP 上限 1000
+    // 魔法傷害 magic～magic 的術士，SP 上限 1000。智力 10 對木樁精神 10：魔法暴擊率 20%
     private static CombatantState Sorcerer(int skillPoints, int magic) =>
         new(1000, MaxHealthPoints: 1000, skillPoints, MaxManaPoints: 1000, PhysicalDamage: null, MagicDamage: Damage.Fixed(magic), PhysicalArmor: 0, MagicArmor: 0,
-            Agility: 20, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100);
+            Agility: 20, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10);
 
     // 規格「魔力過載 at level 1 with 430 SP」：扣 43 SP，這一下 200 × (1 + 43 × 1.4 ÷ 100) = 320.4 → 320（對手沒有魔法護甲）
     [Fact]

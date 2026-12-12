@@ -611,7 +611,7 @@ public class JsonGameContentTests
             .Replace("\"physicalDamage\": 14", "\"physicalDamage\": 100")
             .Replace("\"placeId\": 0", "\"placeId\": 0, \"stability\": 100, \"armorPenetration\": 300");
         var attacker = CombatantState.From(LoadMonsters($$"""{ "monsters": [{{monster}}] }""").GetMonster("sprite"));
-        var defender = new CombatantState(100, 100, 0, 0, null, null, PhysicalArmor: 200, MagicArmor: 0, Agility: 10, Spirit: 10, Element: 2, Strength: 0, Intelligence: 0);
+        var defender = new CombatantState(100, 100, 0, 0, null, null, PhysicalArmor: 200, MagicArmor: 0, Agility: 10, Spirit: 10, Element: 2, Strength: 10, Intelligence: 0);
 
         var result = RoundResolver.Strike(attacker, defender, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.99, 0.0));
 
@@ -1645,8 +1645,9 @@ public class JsonGameContentTests
     private static CombatantState BattlePlayer() =>
         new(1000, 1000, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, 100, 20);
 
+    // 力量 20 等於玩家的敏捷：玩家的物理暴擊率 20%（力量 0 時物理暴擊抵抗 0，會每下都暴擊）
     private static CombatantState BattleMonster() =>
-        new(100_000, 100_000, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(0), Damage.Part(0), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 0, Intelligence: 0);
+        new(100_000, 100_000, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(0), Damage.Part(0), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 20, Intelligence: 0);
 
     // 設計「審查後的補充」：自己的能力增減也可以帶效果機率。載入成功；戰鬥中擲中（0.0）才 +50%，擲不中（0.99）不生效。
     // 擲骰：發動 0.0 → 效果機率 → 先攻 0.0 → 命中 0.0、暴擊 0.5、傷害 0.0

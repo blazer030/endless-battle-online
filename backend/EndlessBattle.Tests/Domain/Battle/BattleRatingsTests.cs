@@ -39,9 +39,9 @@ public class BattleRatingsTests
         Assert.Equal((15, 15, 55, 10, 10, 12, 12, 37), RatingsOf(state));
     }
 
-    // 規格 Scenario「Default weights give the same chances as before」：攻方敏捷 15、守方力量 6 與敏捷 6；5＋15÷(15＋6)×30＝26.4；命中 100
+    // 規格 Scenario「Default weights turn stats into ratings one for one」：攻方敏捷 15、守方力量 6 與敏捷 6；物理暴擊 15 對抵抗 6，倍數 2.5 → 66.87；命中 100
     [Fact]
-    public void DefaultWeights_GiveTheSameChancesAsBefore()
+    public void DefaultWeights_TurnStatsIntoRatingsOneForOne()
     {
         var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, []);
         var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(Strength: 6, Intelligence: 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior, []);
@@ -50,7 +50,7 @@ public class BattleRatingsTests
         var hit = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, skillPoints: 0);
 
         Assert.Equal((15, 6), (attacker.PhysicalCritical, defender.PhysicalCriticalResistance));
-        Assert.Equal(26.4, Math.Round(critical, 1));
+        Assert.Equal(66.87, Math.Round(critical, 2));
         Assert.Equal(100, hit);
     }
 
@@ -72,16 +72,19 @@ public class BattleRatingsTests
         Assert.Equal(20, monster.MagicCriticalResistance);
     }
 
-    // 規格 Scenario「An equipment rating shifts the chance」：5＋19÷(19＋6)×30＝27.8
+    // 規格 Scenario「An equipment rating shifts the chance」：物理暴擊 15＋裝備 4 對抵抗 12，倍數 19÷12 → 31.98；沒有裝備時 15÷12 → 24.46
     [Fact]
     public void CriticalChance_UsesTheEquipmentRating()
     {
-        var attacker = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, [], new EquipmentBonus(StatBonus.Zero with { PhysicalCritical = 4 }));
-        var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(Strength: 6, Intelligence: 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior, []);
+        var equipped = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, [], new EquipmentBonus(StatBonus.Zero with { PhysicalCritical = 4 }));
+        var bare = CombatBridge.ToCombatant(Sample, TestJobs.Warrior, []);
+        var defender = CombatBridge.ToCombatant(Sample with { Base = new BaseStats(Strength: 12, Intelligence: 10, Agility: 6, Spirit: 10) }, TestJobs.Warrior, []);
 
-        var chance = CombatFormulas.CriticalChance(attacker.PhysicalCritical, defender.PhysicalCriticalResistance, skillPoints: 0);
+        var chance = CombatFormulas.CriticalChance(equipped.PhysicalCritical, defender.PhysicalCriticalResistance, skillPoints: 0);
+        var withoutEquipment = CombatFormulas.CriticalChance(bare.PhysicalCritical, defender.PhysicalCriticalResistance, skillPoints: 0);
 
-        Assert.Equal(27.8, Math.Round(chance, 1));
+        Assert.Equal((19, 15, 12), (equipped.PhysicalCritical, bare.PhysicalCritical, defender.PhysicalCriticalResistance));
+        Assert.Equal((31.98, 24.46), (Math.Round(chance, 2), Math.Round(withoutEquipment, 2)));
     }
 
     // 缺陷：加權和在 double 會差一點點，要先修掉浮點誤差再四捨五入：戰士命中 12.3＋32.2＝44.49999999999999 → 45；

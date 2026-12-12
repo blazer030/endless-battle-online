@@ -166,8 +166,9 @@ public class SkillEffectTests
         Assert.Equal((240, 12), (AttackAfter(caster, player), caster.Current.StunChance));
     }
 
+    // 力量 20 等於玩家的敏捷：玩家的物理暴擊率 20%（力量 0 時物理暴擊抵抗 0，會每下都暴擊）
     private static CombatantState Monster() =>
-        new(HealthPoints: 3000, MaxHealthPoints: 3000, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(120), MagicDamage: Damage.Fixed(0), PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 0, Intelligence: 0);
+        new(HealthPoints: 3000, MaxHealthPoints: 3000, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(120), MagicDamage: Damage.Fixed(0), PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 20, Intelligence: 0);
 
     private static string BattleWith(SkillDefinition skill, int level, int slot = 1) =>
         // 以執行期型別序列化，才會寫出各事件自己的欄位
@@ -246,7 +247,7 @@ public class SkillEffectTests
     [Fact]
     public void BonusDamageOfAnyKind_IsSplitByTheMultipliers()
     {
-        var dancer = Player() with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100), PhysicalMultiplier = 0.3, MagicMultiplier = 0.7 };
+        var dancer = Player() with { PhysicalDamage = Damage.Fixed(100), MagicDamage = Damage.Fixed(100), PhysicalMultiplier = 0.3, MagicMultiplier = 0.7, Intelligence = 10 };
         var target = Monster() with { PhysicalArmor = 0, MagicArmor = 0 };
 
         var result = RoundResolver.Strike(dancer, target, [AttackKind.Physical, AttackKind.Magic], new ScriptedRandom(0.99, 0.0), new BattleModifiers(BonusDamage: 100));
@@ -317,9 +318,9 @@ public class SkillEffectTests
     [Fact]
     public void MagicCriticalChance_RaisesMagicCriticalOdds()
     {
-        var mage = Player() with { MagicDamage = Damage.Fixed(300), Spirit = 10 };
+        var mage = Player() with { MagicDamage = Damage.Fixed(300), Spirit = 10, Intelligence = 10 };
         var target = Monster() with { Spirit = 10 };
-        // 魔法必中；暴擊擲 0.3 → 30：精神相同時暴擊率 20% 不暴擊，加 50 個百分點後 70% 暴擊
+        // 魔法必中；暴擊擲 0.3 → 30：智力與精神相同時暴擊率 20% 不暴擊，加 50 個百分點後 70% 暴擊
         var withoutBonus = RoundResolver.Strike(mage, target, [AttackKind.Magic], new ScriptedRandom(0.0, 0.3));
         var withBonus = RoundResolver.Strike(mage, target, [AttackKind.Magic], new ScriptedRandom(0.0, 0.3), new BattleModifiers(MagicCritChanceBonus: 50));
 

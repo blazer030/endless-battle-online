@@ -63,7 +63,7 @@ public class CombatantStateTests
         Assert.Equal((40, 30, 25), (state.Hit, state.Evasion, state.ArmorPenetration));
     }
 
-    // 怪物資料直接填的戰鬥值蓋過能力算出的值：物理暴擊抵抗 19，敏捷 15 的角色暴擊率 5＋15÷(15＋19)×30＝18.2
+    // 怪物資料直接填的戰鬥值蓋過能力算出的值：物理暴擊抵抗 19，敏捷 15 的角色暴擊率 20×5^((15÷19−1)÷2)＝16.9
     [Fact]
     public void Monster_ContentRatingReplacesTheWeightedStats()
     {
@@ -77,7 +77,7 @@ public class CombatantStateTests
         var state = CombatantState.From(monster);
 
         Assert.Equal((19, 6), (state.PhysicalCriticalResistance, state.PhysicalCritical));
-        Assert.Equal(18.2, Math.Round(CombatFormulas.CriticalChance(character.PhysicalCritical, state.PhysicalCriticalResistance, skillPoints: 0), 1));
+        Assert.Equal(16.9, Math.Round(CombatFormulas.CriticalChance(character.PhysicalCritical, state.PhysicalCriticalResistance, skillPoints: 0), 1));
     }
 
     // 沒給進場戰鬥值的狀態：命中、迴避是敏捷乘預設權重

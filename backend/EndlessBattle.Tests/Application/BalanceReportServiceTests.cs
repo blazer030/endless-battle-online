@@ -46,7 +46,8 @@ public class BalanceReportServiceTests
         Assert.Equal(before, after);
     }
 
-    // 戰士的被動技能「硬甲」改成每次都讓怪物暈眩，測試平原的怪 HP 降到 5：怪物一下都打不到戰士，而且一定被打倒
+    // 戰士的被動技能「硬甲」改成每次都讓怪物暈眩，測試平原的怪 HP 降到 5：怪物一下都打不到戰士，而且一定被打倒。
+    // 怪物精神改成 0：異常狀態抵抗 0，暈眩不會被抵抗掉（原本精神 6 時有機率抵抗，要靠擲骰運氣才打不到）
     [Fact]
     public void Matchups_WinRateIsOneAndRoundsSurvivedIsAbsentAgainstAHarmlessMonster()
     {
@@ -64,6 +65,7 @@ public class BalanceReportServiceTests
             foreach (var monster in root["monsters"]!.AsArray().Where(monster => monster!["placeId"]!.GetValue<int>() == 1))
             {
                 monster!["healthPoints"] = 5;
+                monster["spirit"] = 0;
             }
         });
 
@@ -381,8 +383,8 @@ public class BalanceReportServiceTests
         var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
 
         var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
-        // 固定種子的結果（3,320 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；combat-weight-defaults 改預設權重後重新釘的值
-        Assert.Equal((62_314, 3_320), (run.Summary.Experience, run.Summary.Wins));
+        // 固定種子的結果（3,609 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；critical-curve-and-both-strikes 暴擊率改指數曲線後重新釘的值
+        Assert.Equal((68_572, 3_609), (run.Summary.Experience, run.Summary.Wins));
         Assert.Equal(run.Summary.Experience / BalanceReportService.SimulatedHours, plain.ExpPerHour);
     }
 

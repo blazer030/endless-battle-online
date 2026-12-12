@@ -26,8 +26,9 @@ public class WogBattleSkillTests
     private static CombatantState Player(int hp = 1000, int hpMax = 1000, int sp = 100, int str = 100, int smart = 20) =>
         new(hp, hpMax, sp, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, str, smart);
 
-    private static CombatantState Monster(int hp = 1000, int at = 0, int mat = 0) =>
-        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), Damage.Part(mat), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: at, Intelligence: mat);
+    // 力量 20 等於玩家的敏捷、智力 10 等於玩家的精神：雙方的物理與魔法暴擊率都是 20%（抵抗 0 時會每下都暴擊）
+    private static CombatantState Monster(int hp = 1000, int at = 0, int mat = 0, int str = 20, int smart = 10) =>
+        new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), Damage.Part(mat), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: str, Intelligence: smart);
 
     private static EquippedSkill Equip(SkillDefinition skill, int level, int slot = 1) => new(skill, level, slot);
 
@@ -1216,7 +1217,7 @@ public class WogBattleSkillTests
         Assert.True(withoutSkill.Events.OfType<AttackEvent>().First().Hit);
     }
 
-    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 combat-stat-weights 魔法抵抗改看攻方智力後跑出來的。
+    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 critical-curve-and-both-strikes 暴擊率改指數曲線後跑出來的。
     // 戰鬥值直接給定（當時的預設權重：敏捷與精神），預設權重之後再改也不影響這份基準
     [Fact]
     public void Battle_WithoutSkills_IsUnchanged()
@@ -1236,9 +1237,9 @@ public class WogBattleSkillTests
         Assert.Equal(legacy.Events, withEmptySkills.Events);
         var attacks = legacy.Events.OfType<AttackEvent>().ToList();
         Assert.Equal(
-            (109, (CombatSide?)CombatSide.Monster, 36, 1264, 0, 236, 50),
+            (109, (CombatSide?)CombatSide.Monster, 36, 1297, 0, 203, 50),
             (legacy.Events.Count, legacy.Winner, legacy.Rounds, legacy.DamageDealtToMonster, legacy.Player.HealthPoints, legacy.Monster.HealthPoints, legacy.Player.ManaPoints));
-        Assert.Equal((72, 21, 0, 65), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
+        Assert.Equal((72, 22, 0, 66), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
         Assert.Equal(new DefeatEvent(attacks[^1].AtSeconds, CombatSide.Player), legacy.Events[^1]);
     }
 
@@ -1571,9 +1572,9 @@ public class WogBattleSkillTests
             .Select(battleEvent => (battleEvent.GetType(), battleEvent.AtSeconds)));
     }
 
-    // 魔法傷害 magic～magic 的術士；SP 上限 1000
+    // 魔法傷害 magic～magic 的術士；SP 上限 1000。智力 10 對怪物精神 10：魔法暴擊率 20%
     private static CombatantState Sorcerer(int sp, int magic = 200) =>
-        new(1000, 1000, sp, MaxManaPoints: 1000, PhysicalDamage: null, MagicDamage: Damage.Fixed(magic), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 10, Intelligence: 100);
+        new(1000, 1000, sp, MaxManaPoints: 1000, PhysicalDamage: null, MagicDamage: Damage.Fixed(magic), PhysicalArmor: 0, MagicArmor: 0, Agility: 20, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10);
 
     // 消耗目前 SP 10%（最多 50）、一下 100% 魔法傷害、每消耗 1 SP 傷害 +1.4% 的攻擊技能
     private static SkillDefinition Overload(IReadOnlyList<SkillCost>? costs = null) =>
