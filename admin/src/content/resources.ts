@@ -1,4 +1,5 @@
 import {
+  ApartmentOutlined,
   BugOutlined,
   EnvironmentOutlined,
   GlobalOutlined,
@@ -7,6 +8,7 @@ import {
   ThunderboltOutlined,
 } from "@ant-design/icons"
 import type { ComponentType } from "react"
+import { EncounterListPage } from "./encounters/EncounterListPage"
 import { ItemListPage } from "./items/ItemListPage"
 import { JobListPage } from "./jobs/JobListPage"
 import { MonsterListPage } from "./monsters/MonsterListPage"
@@ -29,4 +31,5 @@ export const contentResources: ContentResource[] = [
   { name: "skills", label: "技能", icon: ThunderboltOutlined, page: SkillListPage },
   { name: "areas", label: "大陸", icon: GlobalOutlined, page: AreaListPage },
   { name: "places", label: "地區", icon: EnvironmentOutlined, page: PlaceListPage },
+  { name: "encounters", label: "遭遇", icon: ApartmentOutlined, page: EncounterListPage },
 ]

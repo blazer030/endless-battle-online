@@ -7,6 +7,7 @@ import { chooseOption } from "../../test/antd"
 import { mockFetch, respond, type FetchCall } from "../../test/fetchMock"
 import { ContentParseError } from "../shared/parse"
 import { AreaConverter, PlaceConverter, type AreaDto, type PlaceDto } from "./WorldConverter"
+import { itemRecords } from "../monsters/testData"
 import { areas, placeDto, places } from "./testData"
 
 afterEach(() => {
@@ -20,6 +21,7 @@ function renderPage(path: string): FetchCall[] {
     "GET /admin/content/areas": areas,
     "GET /admin/content/places": places,
     "GET /admin/draft": { exists: false, valid: true, error: null },
+    "GET /admin/content/items": itemRecords,
     "PUT /admin/content/areas/central": savedStatus,
     "PUT /admin/content/places/1": savedStatus,
     "POST /admin/content/places": respond(201, savedStatus),
@@ -84,6 +86,20 @@ describe("AreaListPage", () => {
     await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
     expect(lastBody<AreaDto>(calls, "PUT")).toEqual({ ...areas[0], placeIds: [1, 2] })
   })
+
+  // 規格 admin-console「New fields on the monster, place and area forms」的大區部分
+  it("saves the experience multiplier", async () => {
+    const calls = renderPage("/areas")
+    const dialog = await openEdit("central")
+
+    const multiplier = within(dialog).getByLabelText("經驗倍率")
+    await userEvent.clear(multiplier)
+    await userEvent.type(multiplier, "2.25")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
+    expect(lastBody<AreaDto>(calls, "PUT")).toEqual({ ...areas[0], experienceMultiplier: 2.25 })
+  })
 })
 
 describe("PlaceListPage", () => {
@@ -127,6 +143,25 @@ describe("PlaceListPage", () => {
       recommendedLevel: { minimum: 1, maximum: 12 },
       restricted: true,
     })
+  })
+
+  // 規格 admin-console「New fields on the monster, place and area forms」的地點部分
+  it("adds a drop to the place", async () => {
+    const calls = renderPage("/places")
+    const dialog = await openEdit("1")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增掉落" }))
+    await chooseOption(within(dialog).getByRole("combobox", { name: "掉落道具 2" }), "錢包")
+    const rarity = within(dialog).getByLabelText("掉落難度 2")
+    await userEvent.clear(rarity)
+    await userEvent.type(rarity, "90")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<PlaceDto>(calls, "PUT")).toBeDefined())
+    expect(lastBody<PlaceDto>(calls, "PUT").drops).toEqual([
+      { itemId: "item-7", dropRarity: 40 },
+      { itemId: "item-204", dropRarity: 90 },
+    ])
   })
 
   it("creates a place with a numeric id from a copy", async () => {

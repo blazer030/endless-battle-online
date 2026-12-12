@@ -8,7 +8,8 @@ import { saveErrorField, saveErrorMessage } from "./saveError"
 
 export type ContentEditorState<TVo> = { mode: "edit"; record: TVo } | { mode: "create" } | null
 
-type ContentVo = { readonly id: string | number; readonly name: string }
+// 遭遇沒有名稱，複製來源只列 id
+type ContentVo = { readonly id: string | number; readonly name?: string }
 
 type Props<TVo extends ContentVo, TValues extends object> = {
   label: string
@@ -57,7 +58,7 @@ function OpenFormModal<TVo extends ContentVo, TValues extends object>({
   const copyChoices = useMemo(
     () =>
       records.map((record) => {
-        const label = `${record.id} ${record.name}`
+        const label = record.name === undefined ? String(record.id) : `${record.id} ${record.name}`
         return { value: record.id, label, searchText: label }
       }),
     [records],

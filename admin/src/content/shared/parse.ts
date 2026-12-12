@@ -34,6 +34,10 @@ export function parseNullableString(value: unknown, path: string): string | null
   return value === null ? null : parseString(value, path)
 }
 
+export function parseNullableNumber(value: unknown, path: string): number | null {
+  return value === null ? null : parseNumber(value, path)
+}
+
 export function parseArray<T>(
   value: unknown,
   path: string,

@@ -17,6 +17,7 @@ import { useState } from "react"
 import { namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { ContentListLayout, contentPageSize } from "../shared/ContentListLayout"
+import { DropList } from "../shared/DropList"
 import { NumberField, RowEditButton } from "../shared/fields"
 import { requiredNumber, requiredText } from "../shared/rules"
 import { matchesSearch } from "../shared/search"
@@ -106,6 +107,7 @@ function PlaceFields({ mode }: { mode: "edit" | "create" }) {
           </Form.Item>
         )}
       </Form.List>
+      <DropList />
     </>
   )
 }
