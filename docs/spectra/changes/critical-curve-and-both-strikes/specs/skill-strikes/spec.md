@@ -125,7 +125,7 @@ When an attack skill activates and its level has strikes, the attack of that act
 Every hit of an entry SHALL be resolved with the modifiers of that entry and SHALL NOT be changed by the modifiers of another entry. Before a hit is resolved, each modifier of its entry that has a `chance` SHALL be rolled once, in list order, and SHALL apply to this hit only when the roll succeeds; a modifier without `chance` SHALL always apply and SHALL draw no random number. The rolls SHALL be drawn before the hit roll. A modifier that applies SHALL act as follows:
 
 - `DamageMultiplier`: the minimum and the maximum of the hit (after the entry's `percent`) SHALL each be multiplied by `percent` ÷ 100 and rounded half away from zero. Bonus damage SHALL NOT be multiplied.
-- `HitRate`: `amount` SHALL be added to the percentage points of the hit chance, which SHALL still be clamped to 20–100.
+- `HitRate`: `amount` SHALL be added to the percentage points of the hit chance, which SHALL still be limited to 10–100.
 - `CriticalChance`: `amount` SHALL be added to the percentage points of the critical chance, which SHALL still be limited to 100.
 - `AlwaysHit`: the hit SHALL land and no hit roll SHALL be drawn.
 - `AlwaysCritical`: the hit, when it lands, SHALL be critical whatever the cap and the defender's critical resistance, and no critical roll SHALL be drawn.
@@ -153,7 +153,7 @@ A strike list in which no entry has modifiers SHALL be resolved exactly as befor
 | Chance without the modifier | `HitRate` amount | Chance of the hit |
 | --- | --- | --- |
 | 90 | −10 | 80 |
-| 90 | −100 | 20 |
+| 90 | −100 | 10 |
 | 95 | 10 | 100 |
 
 #### Scenario: Critical chance points
@@ -169,7 +169,7 @@ A strike list in which no entry has modifiers SHALL be resolved exactly as befor
 
 #### Scenario: Always hit and always critical draw no roll
 
-- **GIVEN** a physical-judged entry with `AlwaysHit` and `AlwaysCritical`, against a defender the caster would hit 20% of the time
+- **GIVEN** a physical-judged entry with `AlwaysHit` and `AlwaysCritical`, against a defender the caster would hit 10% of the time
 - **WHEN** a hit is resolved
 - **THEN** it lands and is critical
 - **AND** the random numbers drawn are those of a hit without a hit roll and without a critical roll

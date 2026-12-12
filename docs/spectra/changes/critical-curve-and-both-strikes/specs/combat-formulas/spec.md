@@ -48,3 +48,54 @@ The chance of the list above SHALL first be limited to 0% through 100%. Skills M
 
 - **WHEN** a part is rolled by an attacker whose critical rating is 0 against a defender whose critical resistance rating of the same kind is 0
 - **THEN** its critical chance is 0%
+
+### Requirement: Hit compares a hit value with an evasion value
+
+A physical part SHALL roll its hit; a magic part SHALL always hit. The hit chance of a physical part SHALL be computed from the attacker's hit rating (the hit value) and the defender's evasion rating (the evasion value), in two straight segments that meet at 70% when the two values are equal:
+
+- when the hit value is at least the evasion value: 70% + 30% × (hit value ÷ evasion value − 1), which reaches 100% when the hit value is twice the evasion value;
+- when the hit value is lower than the evasion value: 70% − 20% × (evasion value ÷ hit value − 1), which reaches 10% when the evasion value is four times the hit value;
+- when the hit value is 0 and the evasion value is greater than 0: 10%;
+- when the evasion value is 0 and the hit value is greater than 0: 100%;
+- when both are 0: 70%.
+
+The chance of the list above SHALL first be limited to 10% through 100%. The percentage points that skills add to the attacker's hit rate SHALL then be added and those that skills add to the defender's evasion subtracted, in every case of the list, and the total SHALL again be limited to 10% through 100%. The chance SHALL NOT be rounded. Hit-rate and evasion changes from skills SHALL NOT affect magic parts.
+
+#### Scenario: Hit chance by ratio
+
+##### Example: hit chance table
+
+| Hit value | Evasion value | Skill points | Hit chance |
+| --- | --- | --- | --- |
+| 100 | 2000 | 0 | 10% |
+| 100 | 400 | 0 | 10% |
+| 100 | 300 | 0 | 30% |
+| 100 | 200 | 0 | 50% |
+| 100 | 150 | 0 | 60% |
+| 100 | 100 | 0 | 70% |
+| 125 | 100 | 0 | 77.5% |
+| 150 | 100 | 0 | 85% |
+| 200 | 100 | 0 | 100% |
+| 300 | 100 | 0 | 100% |
+| 100 | 100 | −40 | 30% |
+| 100 | 100 | −90 | 10% |
+| 100 | 2000 | 30 | 40% |
+| 300 | 100 | −20 | 80% |
+| 0 | 100 | 0 | 10% |
+| 100 | 0 | 0 | 100% |
+| 0 | 0 | 0 | 70% |
+
+- **WHEN** a physical part is rolled with the values of a row
+- **THEN** its hit chance is as in the row, to one decimal place
+
+#### Scenario: A magic part always hits
+
+- **GIVEN** a 術士 with spirit 1 striking a monster whose evasion value is 100000
+- **WHEN** the magic part is resolved
+- **THEN** it hits and no hit roll is made
+
+#### Scenario: A mixed strike can hit with one part only
+
+- **GIVEN** a 舞者 whose physical part misses
+- **WHEN** the strike is resolved
+- **THEN** the target loses only the magic part's damage and the strike reports one missed part and one hit part
