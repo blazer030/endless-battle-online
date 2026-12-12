@@ -3,6 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { beforeEach, expect, test } from "vitest"
 import { runCli } from "./cli.ts"
+import { contentDirectory } from "./testing/paths.ts"
 import { readWorkbook, writeWorkbook } from "./workbook.ts"
 
 const monsters =
@@ -292,4 +293,21 @@ test("Cli_UnknownCommandShowsUsage", async () => {
   expect(await run("upload")).toBe(1)
 
   expect(errors.join("\n")).toContain("用法")
+})
+
+// tier-one-job-skills：一轉技能與奧義的新零件（新時機、新效果、門檻、觸發、SP 比例消耗等）
+// 經試算表匯出再匯入，正式的技能檔與職業技能關聯檔逐字不變
+test("ExportImport_OfficialSkillsRoundTrip", async () => {
+  for (const name of ["skills.json", "job-skills.json"])
+    await writeFile(
+      join(root, "backend/content", name),
+      await readFile(join(contentDirectory, name), "utf8"),
+    )
+
+  await run("export", "out.xlsx")
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  for (const name of ["skills.json", "job-skills.json"])
+    expect(await content(name), name).toBe(await readFile(join(contentDirectory, name), "utf8"))
+  expect(lines.at(-1)).toBe("內容檔沒有變更")
 })
