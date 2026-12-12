@@ -2796,6 +2796,13 @@
             "type": "integer",
             "format": "int32"
           },
+          "money": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "drops": {
             "type": "array",
             "items": {

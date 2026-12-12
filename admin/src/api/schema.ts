@@ -1734,6 +1734,8 @@ export interface components {
             subPlaceIndexes: number[];
             /** Format: int32 */
             experience: number;
+            /** Format: int32 */
+            money?: null | number;
             drops: components["schemas"]["MonsterDropRecord"][];
             skills: components["schemas"]["MonsterSkillRecord"][];
             exclusiveMissionId: null | string;

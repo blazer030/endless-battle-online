@@ -75,6 +75,9 @@ public sealed record MonsterRecord : IContentRecord
     // 打倒的基礎經驗，不可為負
     public required int Experience { get; init; }
 
+    // 打贏的基本金錢（Lv 1 的值），不可為負
+    public int? Money { get; init; }
+
     public required IReadOnlyList<MonsterDropRecord> Drops { get; init; }
 
     public required IReadOnlyList<MonsterSkillRecord> Skills { get; init; }
