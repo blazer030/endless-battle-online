@@ -139,7 +139,7 @@ An effect with `when` SHALL NOT be in force during the action that activates its
 
 ### Requirement: An effect can keep the skill off cooldown
 
-An effect of kind `ResetCooldown` SHALL be allowed only in the `effects` list of a level that has strikes and a cooldown of 1 or more, and SHALL have a `when`; it SHALL have no other field than `kind` and `when`. When its `when` holds after the action, the cooldown that the activation started SHALL be cleared, so that the skill can be chosen at its caster's next action; when it does not hold, the cooldown SHALL count as usual. Content loading SHALL fail with a `GameContentException` that names the skill and the level when a `ResetCooldown` has no `when`, is in an `onHit` list, is in a level without strikes, or has `rounds`, `chance`, `trigger` or `whileHitPointsBelow`.
+An effect of kind `ResetCooldown` SHALL be allowed only in the `effects` list of a level that has strikes and a cooldown of 1 or more, and SHALL have a `when`; it SHALL have no other field than `kind` and `when`. When its `when` holds after the action, the cooldown that the activation started SHALL be cleared, so that the skill can be chosen at its caster's next action; when it does not hold, the cooldown SHALL count as usual. Content loading SHALL fail with a `GameContentException` that names the skill and the level when a `ResetCooldown` has no `when`, is in an `onHit` list, is in a level without strikes, has `rounds`, `chance`, `trigger` or `whileHitPointsBelow`, or is in a level where another effect, in `effects` or in an `onHit` list, has `rounds` of 2 or more (such a skill would stay lasting and could not be chosen again anyway).
 
 #### Scenario: A critical hit keeps the skill ready
 
