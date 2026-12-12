@@ -102,6 +102,9 @@ public class SkillSummaryTests
     private static SkillStrike StrikeOf(StrikeSource source, double percent, int hits, DamageType? damageType, AttackKind? judgedAs = null) =>
         new(source, percent, hits, damageType, judgedAs);
 
+    private static SkillStrike TwoSided(double physical, double magic, int hits) =>
+        new(StrikeSource.BothDamage, Percent: null, hits, DamageType: null, JudgedAs: null) { PhysicalPercent = physical, MagicPercent = magic };
+
     // 規格 skill-strikes「Strike lines」的例子表：出手列排在效果的最前面；多筆照順序、第二筆起加「再」、用「，」接；判定面不寫
     public static TheoryData<SkillStrike[], string> StrikeLineExamples => new()
     {
@@ -113,6 +116,9 @@ public class SkillSummaryTests
         { [StrikeOf(StrikeSource.Spirit, 200, 2, DamageType.Magic, AttackKind.Magic)], "造成 2 次精神 200% 的魔法傷害" },
         // 規格 skill-effects「The new parts are written out」：來源是普通攻擊
         { [StrikeOf(StrikeSource.NormalAttack, 20, 1, null)], "造成 20% 普通攻擊的傷害" },
+        // 規格 skill-strikes「Text of a two-sided entry」的例子表：來源是兩面
+        { [TwoSided(90, 120, 1)], "造成 90% 物理傷害與 120% 魔法傷害" },
+        { [TwoSided(62.5, 40, 2)], "造成 2 次 62.5% 物理傷害與 40% 魔法傷害" },
         {
             [StrikeOf(StrikeSource.PhysicalDamage, 80, 2, DamageType.Physical), StrikeOf(StrikeSource.PhysicalDamage, 200, 1, DamageType.True)],
             "造成 2 次 80% 物理傷害，再造成 200% 物理傷害的真實傷害"
