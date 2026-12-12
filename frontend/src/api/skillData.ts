@@ -9,7 +9,6 @@ import {
   type JobProficiencyRequirementCheck,
   type JobStatCheck,
   SkillOverviewVo,
-  skillTimings,
   skillTypes,
   type LearnableSkill,
   type LearnableSkillNextLevel,
@@ -20,6 +19,7 @@ import {
   type SkillNextLevel,
   type SkillPrerequisiteCheck,
   type SkillSlotCommand,
+  type SkillTiming,
 } from "../game/skillOverview"
 import {
   parseArray,
@@ -77,13 +77,27 @@ const toNextLevel = (value: unknown, path: string): SkillNextLevel | null => {
   }
 }
 
+// API 的每一種時機都要對到前端的時機：後端新增時機時這裡少一個鍵就編譯不過
+const timingFromApi: Record<components["schemas"]["SkillTiming"], SkillTiming> = {
+  BeforeAttack: "BeforeAttack",
+  AfterHit: "AfterHit",
+  RoundEnd: "RoundEnd",
+  AfterMagicHit: "AfterMagicHit",
+  AfterNormalAttackHit: "AfterNormalAttackHit",
+}
+
+const apiTimings = Object.keys(timingFromApi) as (keyof typeof timingFromApi)[]
+
+const toTiming = (value: unknown, path: string): SkillTiming =>
+  timingFromApi[parseOneOf(value, apiTimings, path)]
+
 const toSkill = (value: unknown, path: string): Skill => {
   const dto = parseObject(value, path)
   return {
     id: parseString(dto.id, `${path}.id`),
     name: parseString(dto.name, `${path}.name`),
     slotType: parseOneOf(dto.slotType, skillTypes, `${path}.slotType`),
-    timing: parseOneOf(dto.timing, skillTimings, `${path}.timing`),
+    timing: toTiming(dto.timing, `${path}.timing`),
     description: parseString(dto.description, `${path}.description`),
     icon: parseNullableString(dto.icon, `${path}.icon`),
     level: parseNumber(dto.level, `${path}.level`),
@@ -121,7 +135,7 @@ const toLearnableSkill = (value: unknown, path: string): LearnableSkill => {
     id: parseString(dto.id, `${path}.id`),
     name: parseString(dto.name, `${path}.name`),
     slotType: parseOneOf(dto.slotType, skillTypes, `${path}.slotType`),
-    timing: parseOneOf(dto.timing, skillTimings, `${path}.timing`),
+    timing: toTiming(dto.timing, `${path}.timing`),
     description: parseString(dto.description, `${path}.description`),
     icon: parseNullableString(dto.icon, `${path}.icon`),
     level: parseNumber(dto.level, `${path}.level`),
@@ -183,7 +197,7 @@ const toJobMasterySkill = (value: unknown, path: string): JobMasterySkill | null
     id: parseString(dto.id, `${path}.id`),
     name: parseString(dto.name, `${path}.name`),
     slotType: parseOneOf(dto.slotType, skillTypes, `${path}.slotType`),
-    timing: parseOneOf(dto.timing, skillTimings, `${path}.timing`),
+    timing: toTiming(dto.timing, `${path}.timing`),
     description: parseString(dto.description, `${path}.description`),
     icon: parseNullableString(dto.icon, `${path}.icon`),
     rows: parseArray(dto.rows, `${path}.rows`, toDetailRow),

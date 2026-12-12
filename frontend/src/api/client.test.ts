@@ -196,6 +196,38 @@ test("request_TimesOut_WhenServerNeverResponds", async () => {
   expect(onUnauthorized).not.toHaveBeenCalled()
 })
 
+// 缺陷：術士的魔力吸收（魔法命中後）、樂手的迴響（普通攻擊命中後）讓整份技能清單讀不進來，角色頁整頁讀取失敗
+test("getSkills_ReadsSkillsThatFollowAMagicOrNormalAttackHit", async () => {
+  const skill = (id: string, timing: string) => ({
+    id,
+    name: id,
+    slotType: "Passive",
+    timing,
+    description: "",
+    icon: null,
+    level: 0,
+    maxLevel: 5,
+    summary: null,
+    taughtByCurrentJob: true,
+    prerequisite: null,
+    next: null,
+  })
+  const overview = {
+    jobId: "job-7",
+    skills: [skill("skill-704", "AfterMagicHit"), skill("skill-708", "AfterNormalAttackHit")],
+    slots: [],
+    jobs: [],
+  }
+  const client = createApiClient({
+    fetch: vi.fn().mockResolvedValue(jsonResponse(overview)),
+    onUnauthorized: vi.fn(),
+  })
+
+  const skills = (await client.getSkills()).skills
+
+  expect(skills.map((read) => read.timing)).toEqual(["AfterMagicHit", "AfterNormalAttackHit"])
+})
+
 test("skillAndJobCalls_UseTheirEndpoints", async () => {
   const emptyOverview = { jobId: "warrior", skills: [], slots: [], jobs: [] }
   const fetchMock = vi

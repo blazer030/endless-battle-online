@@ -23,7 +23,13 @@ export type SkillPrerequisiteCheck = SkillPrerequisite & { readonly met: boolean
 export const skillTypes = ["Active", "Passive"] as const
 export type SkillType = (typeof skillTypes)[number]
 
-export const skillTimings = ["BeforeAttack", "AfterHit", "RoundEnd"] as const
+export const skillTimings = [
+  "BeforeAttack",
+  "AfterHit",
+  "RoundEnd",
+  "AfterMagicHit",
+  "AfterNormalAttackHit",
+] as const
 export type SkillTiming = (typeof skillTimings)[number]
 
 export type SkillNextLevel = {

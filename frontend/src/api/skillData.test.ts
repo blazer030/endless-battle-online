@@ -222,6 +222,29 @@ test("SkillOverviewConverter_RejectsAnUnknownTiming", () => {
   )
 })
 
+// 缺陷：魔法命中後、普通攻擊命中後兩種時機在技能清單、職業的技能、奧義都要讀得進來
+test.each(["AfterMagicHit", "AfterNormalAttackHit"])(
+  "SkillConverters_ReadTheHitTiming_%s",
+  (timing) => {
+    const [job] = overviewDto.jobs
+    const overview = SkillOverviewConverter.toVo({
+      ...overviewDto,
+      skills: [{ ...overviewDto.skills[0], timing }],
+      jobs: [{ ...job, skills: [{ ...job.skills[0], timing }] }],
+    })
+    const choice = JobChoiceConverter.toVo({
+      ...jobDto,
+      masterySkill: { ...jobDto.masterySkill, timing },
+    })
+
+    expect([
+      overview.skills[0].timing,
+      overview.jobs[0].skills[0].timing,
+      choice.masterySkill?.timing,
+    ]).toEqual([timing, timing, timing])
+  },
+)
+
 test("SkillOverviewConverter_MissingMoneyNamesThePath", () => {
   const { money: _removed, ...next } = overviewDto.skills[0].next!
   void _removed
