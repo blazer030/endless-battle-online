@@ -100,20 +100,7 @@ public static class RoundResolver
         var bonusDamage = attackerSkills.PartBonusDamage(judged) + attackerSkills.BonusDamage;
         // 有機率的調整照清單順序每一下各擲一次，擲在命中之前；沒有機率的一定有、不擲骰
         var modifiers = RollModifiers(strike, random);
-        var range = StrikeRange(attacker, strike);
-        // 傷害倍率與「每消耗 1 SP 加傷害」相乘（沒有消耗 SP 時照原本只乘傷害倍率）；追加傷害不乘
-        var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent;
-        var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent;
-        if (perSkillPoint is { } growth && skillPointsSpent > 0)
-        {
-            var multiplier = (damagePercent ?? 100) / 100 * (1 + skillPointsSpent * growth / 100);
-            range = new DamageRange(DerivedStatsRound(range.Minimum * multiplier), DerivedStatsRound(range.Maximum * multiplier));
-        }
-        else if (damagePercent is { } percent)
-        {
-            range = new DamageRange(DerivedStatsRound(range.Minimum * percent / 100), DerivedStatsRound(range.Maximum * percent / 100));
-        }
-
+        var range = ScaledByModifiers(StrikeRange(attacker, strike), modifiers, skillPointsSpent);
         var part = Part(attacker, defender, judged, strike.DamageType ?? throw new InvalidOperationException($"來源 {strike.Source} 的出手必須有 DamageType"), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
             HitAdjustments.Of(modifiers));
         return new StrikeResult([part], part.Hit ? elementMultiplier : ElementTable.Neutral);
@@ -140,6 +127,22 @@ public static class RoundResolver
             (kind == AttackKind.Physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0), random, attackerSkills, defenderSkills, elementMultiplier,
             attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers), share)).ToList();
         return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
+    }
+
+    // 傷害倍率與「每消耗 1 SP 加傷害」相乘（沒有消耗 SP 時照原本只乘傷害倍率），上下限各自四捨五入；追加傷害不乘
+    private static DamageRange ScaledByModifiers(DamageRange range, IReadOnlyList<StrikeModifier> modifiers, int skillPointsSpent)
+    {
+        var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent;
+        var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent;
+        if (perSkillPoint is { } growth && skillPointsSpent > 0)
+        {
+            var multiplier = (damagePercent ?? 100) / 100 * (1 + skillPointsSpent * growth / 100);
+            return new DamageRange(DerivedStatsRound(range.Minimum * multiplier), DerivedStatsRound(range.Maximum * multiplier));
+        }
+
+        return damagePercent is { } percent
+            ? new DamageRange(DerivedStatsRound(range.Minimum * percent / 100), DerivedStatsRound(range.Maximum * percent / 100))
+            : range;
     }
 
     private static List<StrikeModifier> RollModifiers(SkillStrike strike, IRandomSource random) =>
