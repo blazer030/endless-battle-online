@@ -284,6 +284,20 @@ describe("SkillConverter", () => {
         maxLevel: 1,
       } as never),
     ],
+    [
+      "a buff amplify",
+      skillDto({
+        slotType: "Passive",
+        levels: [
+          skillLevel(1, {
+            conditions: [],
+            costs: [],
+            effects: [{ kind: "BuffAmplify", percent: 10, rounds: 0 }],
+          } as never),
+        ],
+        maxLevel: 1,
+      } as never),
+    ],
   ])("keeps %s through the converter and the form values", (_name, dto) => {
     const vo = convert(dto)
 

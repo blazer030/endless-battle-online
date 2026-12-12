@@ -34,7 +34,7 @@
 - [x] 4.1 效果 `Endure`：照規格 skill-effects「Enduring a lethal blow」的三個情境運作（出手、持續傷害、削減目前 HP 都算；技能事件 `triggerKind` `Endured`；載入檢查、說明文字 `HP 歸零時以 1 HP 撐住（每場 1 次）`、後台紀錄）。先寫 `WogBattleSkillTests` 的失敗測試「50 HP 吃 300 傷害剩 1，第二下倒下」。 [after: 3.5]
 - [x] 4.2 效果 `FreeSkillPoints`：照規格 skill-effects「Free skill point costs」的兩個情境運作（發動它的那一次照付、`percentOfCurrent` 仍算出量給 `DamagePerSkillPointSpent`；載入檢查、說明文字 `技能不消耗 SP，3 回合`、後台紀錄）。先寫 `WogBattleSkillTests` 的失敗測試「第 1、3 回合 0 SP，第 5 回合 8 SP」。 [after: 4.1]
 - [x] 4.3 效果 `ActsFirst`：照規格 skill-effects「Acting first」與 battle-turn-flow 步驟 7 運作（只有一方有時不擲先攻骰；雙方都有時照舊；載入檢查、說明文字 `必定先手`、後台紀錄）。先寫 `WogBattleSkillTests` 的失敗測試「敏捷 10 對 500 仍先攻且不耗亂數」。 [after: 4.2]
-- [ ] 4.4 效果 `BuffAmplify`：照規格 skill-effects「Amplifying buffs」的例子表（五列各一條測試；算哪些技能照 design.md「合奏放大哪些效果」）與常駐技能不受影響的情境運作（載入檢查、說明文字 `每有一招發動中的輔助技能，增益效果 +10%`、後台紀錄）。先寫 `SkillCasterTests` 的失敗測試「一招發動中的 +20% 變 +22%」。 [after: 4.3]
+- [x] 4.4 效果 `BuffAmplify`：照規格 skill-effects「Amplifying buffs」的例子表（五列各一條測試；算哪些技能照 design.md「合奏放大哪些效果」）與常駐技能不受影響的情境運作（載入檢查、說明文字 `每有一招發動中的輔助技能，增益效果 +10%`、後台紀錄）。先寫 `SkillCasterTests` 的失敗測試「一招發動中的 +20% 變 +22%」。 [after: 4.3]
 - [ ] 4.5 怪物同樣適用：照規格 skill-effects「The new parts work for both sides」在 `WogBattleMonsterSkillTests` 寫兩條測試（怪物撐住一次、怪物的每回合回復排在玩家之後），用 `EndlessBattle.Tests/TestContent/` 的測試怪物技能；正式的怪物內容不動。 [after: 4.4]
 - [ ] 4.6 內容：`skills.json` 的 skill-601 不屈、skill-602 魔力奔流、skill-603 先機、skill-604（改名合奏）改成規格 tier-one-job-skills「Mastery skills of the tier-one jobs」的內容，舊效果全部拿掉；`jobs.json` 的 `masterySkillId` 不變。先寫內容測試的失敗測試：四招的零件與四個情境（不屈一次、魔力奔流後重斬 0 SP、先機先攻、合奏讓祝福之曲回 33）。用到這四招舊效果的現有測試（包含 `tools/content-sheet` 的測試資料若引用正式內容）逐條更新並列在回報裡。 [after: 4.5]
 - [ ] 4.7 第 4 組驗收：`dotnet build` 沒有警告、`dotnet test` 全綠，跑平衡報告，把一階四個職業（含奧義的影響，若參考角色有裝）的數字回報給主 session。 [after: 4.6]

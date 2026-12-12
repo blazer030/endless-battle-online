@@ -208,14 +208,17 @@ public sealed class SkillCaster
             .Select(equipped => (equipped, ActiveEffects(equipped).OfType<DamageOverTimeEffect>().Sum(effect => Scaled(effect.Scaling, equipped))))
             .Where(entry => entry.Item2 > 0)];
 
-    // 這一回合每回合回復的量（還沒扣掉超過上限的部分）：仍在持續的 RestoreOverTime 效果，依技能分開
+    // 這一回合每回合回復的量（還沒扣掉超過上限的部分）：仍在持續的 RestoreOverTime 效果，依技能分開；增益放大在四捨五入前乘
     public IReadOnlyList<(EquippedSkill Skill, int HealthPoints, int ManaPoints)> RestoreOverTimeBySkill() =>
         [.. skills.Where(IsInEffect)
             .Select(equipped => (equipped, ActiveEffects(equipped).OfType<RestoreOverTimeEffect>().ToList()))
             .Where(entry => entry.Item2.Count > 0)
             .Select(entry => (entry.equipped,
-                entry.Item2.Where(effect => effect.Resource == SkillResource.HitPoints).Sum(effect => Scaled(effect.Scaling, entry.equipped)),
-                entry.Item2.Where(effect => effect.Resource == SkillResource.SkillPoints).Sum(effect => Scaled(effect.Scaling, entry.equipped))))];
+                entry.Item2.Where(effect => effect.Resource == SkillResource.HitPoints).Sum(effect => Restored(effect, entry.equipped)),
+                entry.Item2.Where(effect => effect.Resource == SkillResource.SkillPoints).Sum(effect => Restored(effect, entry.equipped))))];
+
+    private int Restored(RestoreOverTimeEffect effect, EquippedSkill equipped) =>
+        BattleModifiers.Round(UnroundedScaled(effect.Scaling, equipped) * AmplifyOf(equipped));
 
     // 輔助階段：出手前時機的輔助技能依欄位順序全部嘗試；opponent* 是對手目前的 HP、SP 與 SP 上限，用在削減 HP、SP 的效果；
     // opponentResistance 是對手的異常狀態抵抗率（%），用在封鎖
@@ -550,6 +553,28 @@ public sealed class SkillCaster
         level.Effects.Count(effect => effect is RestoreEffect restore
             && (restore.Resource == SkillResource.HitPoints ? healthPoints >= caster.MaxHealthPoints : manaPoints >= caster.MaxManaPoints)) == level.EffectCount;
 
+    // 增益放大（規格 skill-effects「Amplifying buffs」）：算得到的技能是有條件、發動後持續中、本身沒有增益放大的輔助技能；
+    // 有生效中的增益放大時，這些技能的增益 ×（1 + 招數 × 放大的百分比 ÷ 100），其他技能是 1
+    private double AmplifyOf(EquippedSkill equipped)
+    {
+        if (!IsAmplified(equipped))
+        {
+            return 1;
+        }
+
+        var percent = skills.Where(IsInEffect).Sum(skill => ActiveEffects(skill).OfType<BuffAmplifyEffect>().Sum(effect => effect.Percent));
+        return percent == 0 ? 1 : 1 + skills.Count(IsAmplified) * percent / 100;
+    }
+
+    // 常駐技能不會進 remainingRounds，不用另外排除
+    private bool IsAmplified(EquippedSkill equipped) =>
+        equipped.Skill.Role == SkillRole.Support && remainingRounds.ContainsKey(equipped)
+        && !equipped.Skill.LevelAt(equipped.Level).Effects.Any(effect => effect is BuffAmplifyEffect);
+
+    // 只放大作用在自己身上的正值
+    private static double Amplified(SkillTarget target, double value, double amplify) =>
+        target == SkillTarget.Caster && value > 0 ? value * amplify : value;
+
     // 有生效中的必定先手
     public bool ActsFirst => skills.Where(IsInEffect).Any(equipped => ActiveEffects(equipped).OfType<ActsFirstEffect>().Any());
 
@@ -582,6 +607,7 @@ public sealed class SkillCaster
     private BattleModifiers ApplyComposed(BattleModifiers modifiers, EquippedSkill equipped)
     {
         var effects = ActiveEffects(equipped).ToList();
+        var amplify = AmplifyOf(equipped);
         var percents = new Dictionary<(SkillTarget, SkillStat), double>();
         var flats = new Dictionary<(SkillTarget, SkillStat), double>();
         var physicalReduction = 0.0;
@@ -591,10 +617,11 @@ public sealed class SkillCaster
             switch (effect)
             {
                 case StatChangeEffect { Percent: { } percent } change:
-                    percents[(change.Target, change.Stat)] = percents.GetValueOrDefault((change.Target, change.Stat)) + percent;
+                    percents[(change.Target, change.Stat)] = percents.GetValueOrDefault((change.Target, change.Stat)) + Amplified(change.Target, percent, amplify);
                     break;
                 case StatChangeEffect change:
-                    flats[(change.Target, change.Stat)] = flats.GetValueOrDefault((change.Target, change.Stat)) + (change.Amount ?? Scaled(change.Scaling!, equipped));
+                    flats[(change.Target, change.Stat)] = flats.GetValueOrDefault((change.Target, change.Stat))
+                        + Amplified(change.Target, change.Amount ?? Scaled(change.Scaling!, equipped), amplify);
                     break;
                 case BonusDamageEffect bonus:
                     var amount = Scaled(bonus.Scaling, equipped);
@@ -613,8 +640,8 @@ public sealed class SkillCaster
                     };
                     break;
                 case DamageReductionEffect reduction:
-                    physicalReduction += reduction.AttackKind == SkillAttackKind.Magic ? 0 : reduction.Percent;
-                    magicReduction += reduction.AttackKind == SkillAttackKind.Physical ? 0 : reduction.Percent;
+                    physicalReduction += reduction.AttackKind == SkillAttackKind.Magic ? 0 : reduction.Percent * amplify;
+                    magicReduction += reduction.AttackKind == SkillAttackKind.Physical ? 0 : reduction.Percent * amplify;
                     break;
                 case StunEffect stun:
                     modifiers = modifiers with { StunChance = Math.Max(modifiers.StunChance, stun.Chance) };

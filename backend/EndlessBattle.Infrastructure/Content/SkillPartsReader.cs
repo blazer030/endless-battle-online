@@ -136,6 +136,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "FreeSkillPoints":
                 AllowEffect(element, kind, "kind", "rounds");
                 return new FreeSkillPointsEffect(rounds);
+            case "BuffAmplify":
+                AllowEffect(element, kind, "kind", "rounds", "percent");
+                return new BuffAmplifyEffect(Double(element, "percent"), rounds);
             case "ActsFirst":
                 AllowEffect(element, kind, "kind", "rounds");
                 return new ActsFirstEffect(rounds);

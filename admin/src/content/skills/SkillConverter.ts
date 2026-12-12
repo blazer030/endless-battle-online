@@ -160,6 +160,7 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       return { kind, chance: number("chance"), rounds: rounds() }
     case "PercentDamage":
     case "ElementAdvantage":
+    case "BuffAmplify":
       return { kind, percent: number("percent"), rounds: rounds() }
     case "DamageOverTime":
       return { kind, scaling: parseScaling(part, path), rounds: rounds() }

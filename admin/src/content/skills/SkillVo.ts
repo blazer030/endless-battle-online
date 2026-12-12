@@ -204,6 +204,8 @@ type SkillEffectPartVo =
       readonly scaling: readonly SkillScalingVo[]
       readonly rounds: number
     }
+  // 施放者每有一招發動中的輔助技能，那些技能的增益 +percent%（只放在常駐的一級）
+  | { readonly kind: "BuffAmplify"; readonly percent: number; readonly rounds: number }
   // 只有這一方有時每回合必定先攻（只放在常駐的一級）
   | { readonly kind: "ActsFirst"; readonly rounds: number }
   // rounds 回合內施放者的技能不扣 SP

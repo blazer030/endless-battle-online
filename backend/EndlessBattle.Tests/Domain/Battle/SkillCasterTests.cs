@@ -475,4 +475,96 @@ public class SkillCasterTests
 
         Assert.Equal(spent == 0 ? [] : [skillPoints - spent], casts.Select(cast => cast.ManaPointsAfter));
     }
+
+    // 常駐的合奏：增益放大 10%
+    private static EquippedSkill Ensemble(int slot = 5) =>
+        new(new SkillDefinition("ensemble", "合奏", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new BuffAmplifyEffect(10)])]), 1, slot);
+
+    // 機率 100、持續 3 回合的輔助技能
+    private static EquippedSkill LastingSupport(string id, int slot, params SkillEffect[] effects) =>
+        new(new SkillDefinition(id, id, SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 5, [new SkillCondition(SkillConditionKind.Chance, 100)], [], effects)]) { Role = SkillRole.Support }, 1, slot);
+
+    private static StatChangeEffect CasterPercent(SkillStat stat, double percent) => new(SkillTarget.Caster, stat, percent, null, null, Rounds: 3);
+
+    // 規格 skill-effects「Buffs grow with their number」第 2 列：一招發動中的物理傷害 +20% 變 +22%
+    [Fact]
+    public void One_lasting_buff_grows_by_ten_percent()
+    {
+        var caster = new SkillCaster(Player(sp: 0), [LastingSupport("a", 1, CasterPercent(SkillStat.PhysicalDamage, 20)), Ensemble()]);
+
+        caster.CastBeforeAttack(healthPoints: 100, manaPoints: 0, new ScriptedRandom(0.0));
+
+        Assert.Equal(1.22, caster.Current.PhysicalDamage, 10);
+    }
+
+    // 第 1 列：沒有發動中的輔助技能時什麼都不變
+    [Fact]
+    public void Nothing_changes_without_lasting_buffs()
+    {
+        var caster = new SkillCaster(Player(sp: 0), [LastingSupport("a", 1, CasterPercent(SkillStat.PhysicalDamage, 20)), Ensemble()]);
+
+        Assert.Equal(new BattleModifiers(), caster.Current);
+    }
+
+    // 第 3 列：兩招發動中 → 各 ×1.2：物理傷害 +20% 變 +24%、受到的物理傷害 −10% 變 −12%
+    [Fact]
+    public void Two_lasting_buffs_grow_by_twenty_percent()
+    {
+        var caster = new SkillCaster(Player(sp: 0),
+            [LastingSupport("a", 1, CasterPercent(SkillStat.PhysicalDamage, 20)), LastingSupport("b", 2, new DamageReductionEffect(SkillAttackKind.Physical, 10, Rounds: 3)), Ensemble()]);
+
+        caster.CastBeforeAttack(healthPoints: 100, manaPoints: 0, new ScriptedRandom(0.0));
+
+        Assert.Equal((1.24, 0.88), (Math.Round(caster.Current.PhysicalDamage, 10), Math.Round(caster.Current.PhysicalTaken, 10)));
+    }
+
+    // 第 4 列：同一招裡的負值不變：物理傷害 +20% 變 +22%、物理護甲 −10% 維持 −10%
+    [Fact]
+    public void Negative_changes_are_left_alone()
+    {
+        var caster = new SkillCaster(Player(sp: 0),
+            [LastingSupport("a", 1, CasterPercent(SkillStat.PhysicalDamage, 20), CasterPercent(SkillStat.PhysicalArmor, -10)), Ensemble()]);
+
+        caster.CastBeforeAttack(healthPoints: 100, manaPoints: 0, new ScriptedRandom(0.0));
+
+        Assert.Equal((1.22, 0.9), (Math.Round(caster.Current.PhysicalDamage, 10), Math.Round(caster.Current.PhysicalArmor, 10)));
+    }
+
+    // 第 5 列：精神 100、每回合回復 精神 × 0.30 = 30 → 33（四捨五入前放大）
+    [Fact]
+    public void A_restore_over_rounds_grows_before_rounding()
+    {
+        var restore = new RestoreOverTimeEffect(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.3)], Rounds: 3);
+        var caster = new SkillCaster(Player(sp: 0) with { Spirit = 100 }, [LastingSupport("c", 1, restore), Ensemble()]);
+
+        caster.CastBeforeAttack(healthPoints: 50, manaPoints: 0, new ScriptedRandom(0.0));
+
+        Assert.Equal(33, Assert.Single(caster.RestoreOverTimeBySkill()).HealthPoints);
+    }
+
+    // 規格 skill-effects「Always-on skills are left alone」：常駐的減傷 8% 不放大、也不算一招（發動中的另一招 +20% 只 ×1.1）
+    [Fact]
+    public void Always_on_buffs_are_left_alone()
+    {
+        var wall = new EquippedSkill(new SkillDefinition("wall", "鐵壁", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new DamageReductionEffect(SkillAttackKind.Physical, 8, Rounds: 0)])]), 1, 4);
+        var caster = new SkillCaster(Player(sp: 0), [LastingSupport("a", 1, CasterPercent(SkillStat.PhysicalDamage, 20)), wall, Ensemble()]);
+
+        caster.CastBeforeAttack(healthPoints: 100, manaPoints: 0, new ScriptedRandom(0.0));
+
+        Assert.Equal((1.22, 0.92), (Math.Round(caster.Current.PhysicalDamage, 10), Math.Round(caster.Current.PhysicalTaken, 10)));
+    }
+
+    // 作用在對手身上的效果不放大
+    [Fact]
+    public void Effects_on_the_opponent_are_left_alone()
+    {
+        var caster = new SkillCaster(Player(sp: 0),
+            [LastingSupport("a", 1, CasterPercent(SkillStat.PhysicalDamage, 20), new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, 10, null, null, Rounds: 3)), Ensemble()]);
+
+        caster.CastBeforeAttack(healthPoints: 100, manaPoints: 0, new ScriptedRandom(0.0));
+
+        Assert.Equal(1.1, caster.Current.EnemyPhysicalArmor, 10);
+    }
 }

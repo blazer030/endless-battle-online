@@ -58,6 +58,7 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, chance: 100 }
     case "PercentDamage":
     case "ElementAdvantage":
+    case "BuffAmplify":
       return { kind, rounds, percent: 0 }
     case "DamageOverTime":
       return { kind, rounds, scaling: defaultScaling() }
@@ -167,6 +168,7 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       return { kind, chance: row.chance ?? 0, rounds }
     case "PercentDamage":
     case "ElementAdvantage":
+    case "BuffAmplify":
       return { kind, percent: row.percent ?? 0, rounds }
     case "DamageOverTime":
       return { kind, scaling: scalingOf(row), rounds }

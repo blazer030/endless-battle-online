@@ -195,6 +195,7 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(EndureEffectRecord), "Endure")]
 [JsonDerivedType(typeof(FreeSkillPointsEffectRecord), "FreeSkillPoints")]
 [JsonDerivedType(typeof(ActsFirstEffectRecord), "ActsFirst")]
+[JsonDerivedType(typeof(BuffAmplifyEffectRecord), "BuffAmplify")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -329,6 +330,13 @@ public sealed record RestoreOverTimeEffectRecord : SkillEffectRecord
     public required SkillResource Resource { get; init; }
 
     public required IReadOnlyList<SkillScalingRecord> Scaling { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
+public sealed record BuffAmplifyEffectRecord : SkillEffectRecord
+{
+    public required double Percent { get; init; }
 
     public required int Rounds { get; init; }
 }

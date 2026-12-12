@@ -858,6 +858,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
     [Theory]
     [InlineData("""{"kind": "Endure", "uses": 1, "rounds": 0}""")]
     [InlineData("""{"kind": "ActsFirst", "rounds": 0}""")]
+    [InlineData("""{"kind": "BuffAmplify", "percent": 10, "rounds": 0}""")]
     public async Task Always_on_mastery_effects_round_trip(string effect)
     {
         using var directories = new AdminContentDirectories();

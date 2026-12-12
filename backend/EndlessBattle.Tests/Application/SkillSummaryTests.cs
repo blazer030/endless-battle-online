@@ -390,4 +390,9 @@ public class SkillSummaryTests
     [Fact]
     public void Acts_first_part() =>
         Assert.EndsWith("必定先手", SkillSummary.Of(Level([], [], [new ActsFirstEffect()])));
+
+    // 規格 skill-effects「The new parts are written out」：增益放大
+    [Fact]
+    public void Buff_amplify_part() =>
+        Assert.EndsWith("每有一招發動中的輔助技能，增益效果 +10%", SkillSummary.Of(Level([], [], [new BuffAmplifyEffect(10)])));
 }

@@ -130,6 +130,9 @@ public sealed record FreeSkillPointsEffect(int Rounds) : SkillEffect(Rounds);
 // 只有這一方有時，每回合必定先攻、不擲先攻（規格 skill-effects「Acting first」）
 public sealed record ActsFirstEffect(int Rounds = 0) : SkillEffect(Rounds);
 
+// 施放者每有一招發動中的輔助技能，那些技能的增益 ×（1 + 招數 × Percent ÷ 100）（規格 skill-effects「Amplifying buffs」）
+public sealed record BuffAmplifyEffect(double Percent, int Rounds = 0) : SkillEffect(Rounds);
+
 // 持續期間，對手每次出手前擲 Chance ×（1−對手的抵抗率），擲中就無法行動
 public sealed record StunEffect(int Chance, int Rounds) : SkillEffect(Rounds);
 
@@ -261,6 +264,7 @@ public static class SkillPartRules
         {
             EndureEffect => "Endure",
             ActsFirstEffect => "ActsFirst",
+            BuffAmplifyEffect => "BuffAmplify",
             _ => null,
         };
 
@@ -275,6 +279,7 @@ public static class SkillPartRules
             {
                 (null, _) => null,
                 (_, EndureEffect { Uses: < 1 }) => "的 uses 至少要 1",
+                (_, BuffAmplifyEffect { Percent: <= 0 }) => "的 percent 要大於 0",
                 _ when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
                 (_, { When: not null }) => "不能有 when",
                 _ => null,

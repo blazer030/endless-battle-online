@@ -3772,4 +3772,32 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "initiative 第 1 級");
         }
     }
+
+    // 規格 skill-effects「Amplifying buffs」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> BuffAmplifyEffects => new()
+    {
+        { AlwaysOnEffect("ensemble", """{ "kind": "BuffAmplify", "percent": 10, "rounds": 0 }"""), true },
+        { AlwaysOnEffect("ensemble", """{ "kind": "BuffAmplify", "percent": 0, "rounds": 0 }"""), false },
+        { AlwaysOnEffect("ensemble", """{ "kind": "BuffAmplify", "rounds": 0 }"""), false },
+        { AlwaysOnEffect("ensemble", """{ "kind": "BuffAmplify", "percent": 10, "rounds": 2 }"""), false },
+        { ChanceSkill("ensemble", """{ "kind": "BuffAmplify", "percent": 10, "rounds": 0 }"""), false },
+        { FollowUpSkillWith("ensemble", """{ "kind": "BuffAmplify", "percent": 10, "rounds": 0, "when": "AnyStrikeHit" }"""), false },
+        { AlwaysOnEffect("ensemble", """{ "kind": "BuffAmplify", "percent": 10, "rounds": 0, "trigger": "Evaded" }"""), false },
+        { AlwaysOnEffect("ensemble", """{ "kind": "BuffAmplify", "percent": 10, "rounds": 0, "whileHitPointsBelow": 30 }"""), false },
+        { SkillJson("ensemble", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, """[{ "source": "NormalAttack", "percent": 20, "onHit": [{ "kind": "BuffAmplify", "percent": 10, "rounds": 0 }] }]""")), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(BuffAmplifyEffects))]
+    public void Buff_amplify_is_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.Equal(new BuffAmplifyEffect(10), LoadSkills(skill).GetSkill("ensemble").LevelAt(1).Effects.Single());
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "ensemble 第 1 級");
+        }
+    }
 }
