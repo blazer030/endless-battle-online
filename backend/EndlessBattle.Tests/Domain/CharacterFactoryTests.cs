@@ -117,7 +117,8 @@ public class CharacterFactoryTests
     }
 
     // TestCharacters.Default（戰士）：Base (12,12,12,10)、基礎上限 350／91 → 基礎傷害 12×1.2＋12×0.4＝19.2，物理 14～19、
-    // 沒有魔法；沒穿裝備護甲 0；HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始；穩定度與兩個加乘照職業；沒有屬性
+    // 沒有魔法；沒穿裝備護甲 0；HpMax 350、SpMax 91；戰鬥從目前的 Hp 60／Sp 25 開始；穩定度與兩個加乘照職業；沒有屬性；
+    // 預設權重：命中、迴避、物理暴擊＝敏捷 12，魔法暴擊＝智力 12，物理暴擊抵抗＝力量 12，其餘＝精神 10
     [Fact]
     public void CombatBridge_MapsCharacterToCombatant()
     {
@@ -128,7 +129,7 @@ public class CharacterFactoryTests
         Assert.Equal(
             new CombatantState(HealthPoints: 60, MaxHealthPoints: 350, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(14, 19), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0, Agility: 12, Spirit: 10, Element: 0, Strength: 12, Intelligence: 12, Level: 1)
             {
-                EntryRatings = new BattleRatings(12, 12, 12, 10, 12, 10, 10, 10),
+                EntryRatings = new BattleRatings(12, 12, 12, 12, 12, 10, 10, 10),
                 Stability = 75,
                 PhysicalMultiplier = 1,
                 MagicMultiplier = 0,
@@ -137,7 +138,7 @@ public class CharacterFactoryTests
             combatant);
     }
 
-    // 有效 (14,13,17,16)；敏捷、精神、力量、智力都用有效值；基礎傷害 14×1.2＋17×0.4＝23.6，×1.28＝30、下限 23；
+    // 有效 (14,13,17,16)；敏捷、精神、力量、智力都用有效值（魔法暴擊＝智力 13、物理暴擊抵抗＝力量 14）；基礎傷害 14×1.2＋17×0.4＝23.6，×1.28＝30、下限 23；
     // 護甲與穿甲只看裝備；HpMax 350 + 50、SpMax 不受裝備影響
     [Fact]
     public void CombatBridge_UsesEquipmentBonus()
@@ -151,7 +152,7 @@ public class CharacterFactoryTests
         Assert.Equal(
             new CombatantState(HealthPoints: 60, MaxHealthPoints: 400, ManaPoints: 25, MaxManaPoints: 91, PhysicalDamage: new DamageRange(23, 30), MagicDamage: null, PhysicalArmor: 9, MagicArmor: 11, Agility: 17, Spirit: 16, Element: 0, Strength: 14, Intelligence: 13, Level: 1)
             {
-                EntryRatings = new BattleRatings(17, 17, 17, 16, 17, 16, 16, 16),
+                EntryRatings = new BattleRatings(17, 17, 17, 13, 14, 16, 16, 16),
                 ArmorPenetration = 15,
                 Stability = 75,
                 PhysicalMultiplier = 1,
@@ -161,14 +162,14 @@ public class CharacterFactoryTests
             combatant);
     }
 
-    // 裝備的敏捷 +5、精神 +5 要帶進戰鬥：怪物敏捷 15、精神 12，角色是只有魔法那一份的職業。
+    // 裝備的敏捷 +5、智力 +5 要帶進戰鬥：怪物敏捷 15、精神 12，角色是只有魔法那一份的職業。
     // 先攻：有效 agi 17 對 15 → 先攻率 56.2，擲 0.5 → 50 玩家先（裸點 12 時 39.0，怪物先）；
-    // 魔法暴擊比精神：5＋15/27×30 = 21.7%，擲 0.20 → 20 暴擊（裸點 10 時 5＋10/22×30 = 18.6%，不暴擊）
+    // 魔法暴擊比攻方智力與守方精神：5＋17/29×30 = 22.6%，擲 0.20 → 20 暴擊（裸點 12 時 5＋12/24×30 = 20%，不暴擊）
     [Fact]
-    public void CombatBridge_CarriesEquipmentAgiAndAuIntoBattle()
+    public void CombatBridge_CarriesEquipmentAgilityAndIntelligenceIntoBattle()
     {
         var character = TestCharacters.Default(AccountId, "測試者", StartingPlaceId, StartingSubPlace, Now);
-        var bonus = new EquipmentBonus(StatBonus.Zero with { Agility = 5, Spirit = 5 });
+        var bonus = new EquipmentBonus(StatBonus.Zero with { Agility = 5, Intelligence = 5 });
         var monster = new CombatantState(
             HealthPoints: 1, MaxHealthPoints: 1, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(0), MagicDamage: Damage.Fixed(0), PhysicalArmor: 1, MagicArmor: 1, Agility: 15, Spirit: 12, Element: 0, Strength: 0, Intelligence: 0);
         var magicOnly = new JobDamage(new DamageWeights(0, 1.3, 0, 0.3), PhysicalMultiplier: 0, MagicMultiplier: 1, Stability: 70);

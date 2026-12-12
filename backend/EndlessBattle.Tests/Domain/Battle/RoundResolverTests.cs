@@ -568,13 +568,13 @@ public class RoundResolverTests
         Assert.Equal(160, result.Damage);
     }
 
-    // 規格 Scenario「A stat of 0 stays 0」：敏捷、精神 0 的怪物八個值都是 0；
-    // 物理暴擊值 10 的角色打它暴擊率 35%（擲 0.34 暴擊），它打角色 5%（擲 0.06 不暴擊）
+    // 規格 Scenario「A stat of 0 stays 0」：四項能力都是 0 的怪物八個值都是 0；
+    // 物理暴擊值 10 的角色（力量 10 → 物理暴擊抵抗 10）打它暴擊率 35%（擲 0.34 暴擊），它打角色 5%（擲 0.06 不暴擊）
     [Fact]
     public void Strike_AgainstAMonsterWithZeroStats_KeepsItsRatingsAtZero()
     {
         var herald = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 50, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0) { Experience = 10 });
-        var character = Fighter(physical: new DamageRange(100, 100));
+        var character = Fighter(physical: new DamageRange(100, 100)) with { Strength = 10 };
 
         var characterStrike = RoundResolver.Strike(character, herald, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.34));
         var monsterStrike = RoundResolver.Strike(herald, character, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.06, 0.0));

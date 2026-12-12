@@ -1093,7 +1093,7 @@ public class WogBattleSkillTests
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
-    // 物暴擊率 lv5（被動、常駐不擲骰）：物理暴擊率 +10。玩家敏捷 10 對 20 → 先攻率 20、物理暴擊率 5＋10/30×30 = 15；魔法比精神 → 20。
+    // 物暴擊率 lv5（被動、常駐不擲骰）：物理暴擊率 +10。玩家敏捷 10 對 20 → 先攻率 20、物理暴擊率 5＋10/30×30 = 15；魔法比智力 10 對精神 10 → 20。
     // 擲骰：先攻 0.0；物理時命中 0.0；暴擊 0.22 → 22（物理 22 < 25 暴擊、魔法 22 ≥ 20 不暴擊）；魔法時傷害 0.0、抵抗 0.99。
     // 物理暴擊 100×150% = 150；魔法 100
     [Theory]
@@ -1105,7 +1105,7 @@ public class WogBattleSkillTests
         double[] rolls = kind == AttackKind.Physical ? [0.0, 0.0, 0.22] : [0.0, 0.22, 0.0];
         var player = kind == AttackKind.Physical
             ? Player() with { Agility = 10 }
-            : Player() with { PhysicalDamage = null, MagicDamage = Damage.Fixed(100), Agility = 10 };
+            : Player() with { PhysicalDamage = null, MagicDamage = Damage.Fixed(100), Agility = 10, Intelligence = 10 };
 
         var outcome = WogBattle.Run(player, Monster(), [Equip(keenEdge, level: 5, slot: 4)], new ScriptedRandom(0.99, rolls));
 
@@ -1216,12 +1216,19 @@ public class WogBattleSkillTests
         Assert.True(withoutSkill.Events.OfType<AttackEvent>().First().Hit);
     }
 
-    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 combat-stat-weights 魔法抵抗改看攻方智力後跑出來的
+    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 combat-stat-weights 魔法抵抗改看攻方智力後跑出來的。
+    // 戰鬥值直接給定（當時的預設權重：敏捷與精神），預設權重之後再改也不影響這份基準
     [Fact]
     public void Battle_WithoutSkills_IsUnchanged()
     {
-        var player = new CombatantState(900, 900, 50, 50, Damage.Fixed(40), Damage.Fixed(10), 20, 15, 18, 12, 1, Strength: 40, Intelligence: 10);
-        var monster = new CombatantState(1500, 1500, 0, 0, Damage.Fixed(30), Damage.Fixed(35), 18, 12, 15, 10, 3, Strength: 30, Intelligence: 35);
+        var player = new CombatantState(900, 900, 50, 50, Damage.Fixed(40), Damage.Fixed(10), 20, 15, 18, 12, 1, Strength: 40, Intelligence: 10)
+        {
+            EntryRatings = new BattleRatings(18, 18, 18, 12, 18, 12, 12, 12),
+        };
+        var monster = new CombatantState(1500, 1500, 0, 0, Damage.Fixed(30), Damage.Fixed(35), 18, 12, 15, 10, 3, Strength: 30, Intelligence: 35)
+        {
+            EntryRatings = new BattleRatings(15, 15, 15, 10, 15, 10, 10, 10),
+        };
 
         var legacy = WogBattle.Run(player, monster, new SeededRandom(20261021));
         var withEmptySkills = WogBattle.Run(player, monster, [], new SeededRandom(20261021));

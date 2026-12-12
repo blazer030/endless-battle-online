@@ -9,30 +9,30 @@ public class CombatantStateTests
     [Fact]
     public void From_MonsterStartsAtFullHpAndSp()
     {
-        var monster = new MonsterDefinition("frost-wolf", "寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30) { Experience = 10 };
+        var monster = new MonsterDefinition("frost-wolf", "寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30, Strength: 18, Intelligence: 5) { Experience = 10 };
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 95, MaxHealthPoints: 95, ManaPoints: 10, MaxManaPoints: 10, PhysicalDamage: new DamageRange(14, 20), MagicDamage: new DamageRange(4, 6), PhysicalArmor: 9, MagicArmor: 5, Agility: 13, Spirit: 7, Element: 2, Strength: 0, Intelligence: 0, Level: 5)
+            new CombatantState(HealthPoints: 95, MaxHealthPoints: 95, ManaPoints: 10, MaxManaPoints: 10, PhysicalDamage: new DamageRange(14, 20), MagicDamage: new DamageRange(4, 6), PhysicalArmor: 9, MagicArmor: 5, Agility: 13, Spirit: 7, Element: 2, Strength: 18, Intelligence: 5, Level: 5)
             {
-                EntryRatings = new BattleRatings(13, 13, 13, 7, 13, 7, 7, 7),
+                EntryRatings = new BattleRatings(Hit: 13, Evasion: 13, PhysicalCritical: 13, MagicCritical: 5, PhysicalCriticalResistance: 18, MagicCriticalResistance: 7, MagicResistance: 7, StatusResistance: 7),
                 Stability = 70,
             },
             CombatantState.From(monster));
     }
 
-    // 規格 Example「水妖」：沒有新欄位時穩定度 70、命中、迴避、物理暴擊與抵抗用敏捷，其餘四個用精神（預設權重）
+    // 規格 Example「水妖」：沒有新欄位時穩定度 70；預設權重下命中、迴避、物理暴擊看敏捷 6，物理暴擊抵抗看力量 12，魔法暴擊看智力 16，其餘三個看精神 12
     [Fact]
     public void Monster_WaterSpiritUsesItsContentValues()
     {
-        var waterSpirit = new MonsterDefinition("monster-6", "水妖", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 20, MagicAttack: 25, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, Meet: 0) { Experience = 10 };
+        var waterSpirit = new MonsterDefinition("monster-6", "水妖", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 20, MagicAttack: 25, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, Meet: 0, Strength: 12, Intelligence: 16) { Experience = 10 };
 
         var state = CombatantState.From(waterSpirit);
 
         Assert.Equal(new DamageRange(14, 20), state.PhysicalDamage);
         Assert.Equal(new DamageRange(18, 25), state.MagicDamage);
         Assert.Equal((5, 12), (state.PhysicalArmor, state.MagicArmor));
-        Assert.Equal((6, 6, 6, 6), (state.Hit, state.Evasion, state.PhysicalCritical, state.PhysicalCriticalResistance));
-        Assert.Equal((12, 12, 12, 12), (state.MagicCritical, state.MagicCriticalResistance, state.MagicResistance, state.StatusResistance));
+        Assert.Equal((6, 6, 6, 12), (state.Hit, state.Evasion, state.PhysicalCritical, state.PhysicalCriticalResistance));
+        Assert.Equal((16, 12, 12, 12), (state.MagicCritical, state.MagicCriticalResistance, state.MagicResistance, state.StatusResistance));
         Assert.Equal(0, state.ArmorPenetration);
     }
 

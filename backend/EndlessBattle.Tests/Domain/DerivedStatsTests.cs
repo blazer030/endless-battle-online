@@ -200,7 +200,7 @@ public class DerivedStatsTests
         int equipmentCritical, int equipmentStatusResistance, int hit, int evasion, int physicalCritical, int physicalCriticalResistance,
         int magicCritical, int magicCriticalResistance, int magicResistance, int statusResistance)
     {
-        var job = TestJobs.Warrior with { CombatWeights = CombatWeights.Default with { Hit = new StatWeights(0.3, 0, 0.7, 0) } };
+        var job = TestJobs.Warrior with { CombatWeights = TestJobs.AgilityAndSpiritWeights with { Hit = new StatWeights(0.3, 0, 0.7, 0) } };
         var character = Sample with { Base = new BaseStats(Strength: 79, Intelligence: 10, Agility: 13, Spirit: 13) };
         var equipment = new EquipmentBonus(StatBonus.Zero with { PhysicalCritical = equipmentCritical, StatusResistance = equipmentStatusResistance });
 
@@ -214,7 +214,7 @@ public class DerivedStatsTests
     // 物理護甲權重 力量 0.2、魔法護甲權重 精神 0.1 的職業（規格 combat-stat-weights「Base armor comes from weighted stats」）
     private static readonly JobDefinition ArmoredWarrior = TestJobs.Warrior with
     {
-        CombatWeights = CombatWeights.Default with { PhysicalArmor = new StatWeights(0.2, 0, 0, 0), MagicArmor = new StatWeights(0, 0, 0, 0.1) },
+        CombatWeights = TestJobs.AgilityAndSpiritWeights with { PhysicalArmor = new StatWeights(0.2, 0, 0, 0), MagicArmor = new StatWeights(0, 0, 0, 0.1) },
     };
 
     // 規格 Scenario「A character without equipment has armor」：力量 79、精神 13 → 15.8 與 1.3 → 16 與 1

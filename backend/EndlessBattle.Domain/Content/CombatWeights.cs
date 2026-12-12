@@ -35,12 +35,15 @@ public sealed record CombatWeights(
 {
     public const double MaximumWeight = 5;
 
+    private static readonly StatWeights StrengthOnly = new(1, 0, 0, 0);
+    private static readonly StatWeights IntelligenceOnly = new(0, 1, 0, 0);
     private static readonly StatWeights AgilityOnly = new(0, 0, 1, 0);
     private static readonly StatWeights SpiritOnly = new(0, 0, 0, 1);
 
-    // 沒有職業的戰鬥者用的預設權重：命中、迴避、物理暴擊、物理暴擊抵抗＝敏捷 1，其餘四項＝精神 1；沒有基本護甲
+    // 沒有職業的戰鬥者用的預設權重：命中、迴避、物理暴擊＝敏捷 1，物理暴擊抵抗＝力量 1，魔法暴擊＝智力 1，
+    // 魔法暴擊抵抗、魔法抵抗、異常狀態抵抗＝精神 1；沒有基本護甲
     public static readonly CombatWeights Default = new(
-        AgilityOnly, AgilityOnly, AgilityOnly, SpiritOnly, AgilityOnly, SpiritOnly, SpiritOnly, SpiritOnly, StatWeights.None, StatWeights.None);
+        AgilityOnly, AgilityOnly, AgilityOnly, IntelligenceOnly, StrengthOnly, SpiritOnly, SpiritOnly, SpiritOnly, StatWeights.None, StatWeights.None);
 
     // 內容檔的十個鍵，照這個順序
     public static readonly IReadOnlyList<string> Keys =

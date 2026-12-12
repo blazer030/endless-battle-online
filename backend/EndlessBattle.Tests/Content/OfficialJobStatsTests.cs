@@ -100,22 +100,36 @@ public class OfficialJobStatsTests
         Assert.Equal(bonuses, string.Join(", ", job.Bonuses.Select(bonus => $"{bonus.Target} {bonus.Value:+0;-0}")));
     }
 
-    // combat-stat-weights 設計「暫定的權重表」：只列跟預設不同的戰鬥值，兩種護甲一律列出；S／I／A／P＝力量／智力／敏捷／精神
+    // combat-stat-weights 設計「暫定的權重表」：只列跟預設不同的戰鬥值，兩種護甲一律列出；S／I／A／P＝力量／智力／敏捷／精神。
+    // combat-weight-defaults：物理暴擊抵抗與魔法暴擊全部改成新預設，所以不再列出
     public static TheoryData<string, string> Weights => new()
     {
-        { "job-6", "hit S0.3 A0.7; physicalCriticalResistance S0.3 A0.7; physicalArmor S0.2; magicArmor P0.1" },
-        { "job-7", "magicCritical I0.4 P0.7; physicalArmor S0.03 A0.03; magicArmor I0.1 P0.1" },
+        { "job-6", "hit S0.3 A0.7; physicalArmor S0.2; magicArmor P0.1" },
+        { "job-7", "physicalArmor S0.03 A0.03; magicArmor I0.1 P0.1" },
         { "job-8", "evasion A1.1; physicalArmor A0.12; magicArmor P0.1" },
         { "job-9", "statusResistance P1.1; physicalArmor S0.03 A0.03; magicArmor P0.2" },
         { "job-10", "hit S0.3 A0.7; physicalCritical S0.3 A0.85; physicalArmor S0.22; magicArmor P0.1" },
-        { "job-11", "hit S0.3 A0.7; evasion A0.9; physicalCriticalResistance S0.4 A0.6; physicalArmor S0.4; magicArmor P0.3" },
-        { "job-12", "magicCritical I0.5 P0.65; physicalArmor S0.04 A0.04; magicArmor I0.2 P0.1" },
+        { "job-11", "hit S0.3 A0.7; evasion A0.9; physicalArmor S0.4; magicArmor P0.3" },
+        { "job-12", "physicalArmor S0.04 A0.04; magicArmor I0.2 P0.1" },
         { "job-13", "magicResistance I0.3 P0.9; physicalArmor S0.05 A0.05; magicArmor P0.4" },
         { "job-14", "physicalCritical A1.2; physicalArmor A0.15; magicArmor P0.1" },
         { "job-15", "hit S0.2 A0.9; physicalArmor S0.15 A0.15; magicArmor P0.15" },
         { "job-16", "evasion A0.8 P0.35; magicCriticalResistance P1.1; physicalArmor A0.15; magicArmor P0.25" },
         { "job-17", "hit A0.7 P0.3; statusResistance P1.15; physicalArmor S0.2; magicArmor P0.25" },
     };
+
+    // combat-weight-defaults「12 個職業全部改成新預設」：物理暴擊抵抗只看力量 1、魔法暴擊只看智力 1；術士與魔導師的魔法護甲仍摻智力
+    [Fact]
+    public void CombatWeights_CriticalValuesUseTheNewDefaults()
+    {
+        var jobs = Content.AllJobs.Where(job => job.Tier == 1 || job.Tier == 2).ToList();
+
+        Assert.Equal(12, jobs.Count);
+        Assert.All(jobs, job => Assert.Equal(
+            (new StatWeights(1, 0, 0, 0), new StatWeights(0, 1, 0, 0)),
+            (job.CombatWeights.PhysicalCriticalResistance, job.CombatWeights.MagicCritical)));
+        Assert.All(new[] { "job-7", "job-12" }, id => Assert.True(Content.GetJob(id).CombatWeights.MagicArmor.Intelligence > 0));
+    }
 
     [Theory]
     [MemberData(nameof(Weights))]

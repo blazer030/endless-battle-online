@@ -91,26 +91,26 @@ public class WogBattleTests
             outcome.Events);
     }
 
-    // 玩家敏捷 90 對 10：暴擊率 5＋90/100×30 = 32。擲骰：先攻 0.0 玩家先；命中 0.0；暴擊依參數；傷害擲骰 0.0。
+    // 玩家物理暴擊（敏捷）90 對怪物物理暴擊抵抗（力量）10：暴擊率 5＋90/100×30 = 32。擲骰：先攻 0.0 玩家先；命中 0.0；暴擊依參數；傷害擲骰 0.0。
     // 0.315 → 31.5 < 32 暴擊：100×150% = 150，剩 850；0.325 → 32.5 不成立：100，剩 900
     [Theory]
     [InlineData(0.315, true, 150)]
     [InlineData(0.325, false, 100)]
-    public void Battle_CriticalUsesAgilityRatio(double criticalRoll, bool expectedCritical, int expectedDamage)
+    public void Battle_CriticalUsesTheRatingRatio(double criticalRoll, bool expectedCritical, int expectedDamage)
     {
-        var outcome = WogBattle.Run(Player(agi: 90), Monster(hp: 1000), new ScriptedRandom(0.99, 0.0, 0.0, criticalRoll, 0.0));
+        var outcome = WogBattle.Run(Player(agi: 90), Monster(hp: 1000) with { Strength = 10 }, new ScriptedRandom(0.99, 0.0, 0.0, criticalRoll, 0.0));
 
         Assert.Equal(
             TestAttacks.One(1.0, CombatSide.Player, AttackKind.Physical, hit: true, critical: expectedCritical, damage: expectedDamage, elementMultiplier: 1.0, targetHealthPointsAfter: 1000 - expectedDamage),
             outcome.Events.OfType<AttackEvent>().First());
     }
 
-    // 怪物敏捷 90 對玩家 10，用與玩家相同的公式：暴擊率 32、物理暴擊 150%。
+    // 怪物敏捷 90 對玩家力量 10，用與玩家相同的公式：暴擊率 32、物理暴擊 150%。
     // 擲骰：先攻 0.99 怪物先；命中 0.0；暴擊 0.315 → 31.5 < 32 → 150，玩家 HP 不低於 0
     [Fact]
     public void Battle_MonsterCritUsesSameFormula()
     {
-        var outcome = WogBattle.Run(Player(agi: 10), Monster(at: 100, agi: 90), new ScriptedRandom(0.99, 0.99, 0.0, 0.315));
+        var outcome = WogBattle.Run(Player(agi: 10) with { Strength = 10 }, Monster(at: 100, agi: 90), new ScriptedRandom(0.99, 0.99, 0.0, 0.315));
 
         Assert.Equal(
             new BattleEvent[]
@@ -351,12 +351,12 @@ public class WogBattleTests
         Assert.Equal(1.0, first.AtSeconds);
     }
 
-    // 魔法暴擊比的是精神：敏捷 10 對 10（若誤用敏捷 → 機率 20），精神 90 對 10 → 5＋90/100×30 = 32。
+    // 魔法暴擊比攻方智力與守方精神：雙方敏捷、精神都是 10（若誤用敏捷或攻方精神 → 機率 20），智力 90 對精神 10 → 5＋90/100×30 = 32。
     // 擲骰：先攻 0.0 玩家先；暴擊 0.315 → 31.5 < 32 → 100×130% = 130；魔法抵抗 10/100×40 = 4，擲 0.99 不觸發，怪物 1000 → 870
     [Fact]
-    public void Battle_MagicCriticalUsesSpiritRatio()
+    public void Battle_MagicCriticalComparesIntelligenceWithSpirit()
     {
-        var outcome = WogBattle.Run(Player(at: 0, mat: 100, agi: 10, au: 90), Monster(hp: 1000, agi: 10, au: 10), new ScriptedRandom(0.99, 0.0, 0.315));
+        var outcome = WogBattle.Run(Player(at: 0, mat: 100, agi: 10, au: 10) with { Intelligence = 90 }, Monster(hp: 1000, agi: 10, au: 10), new ScriptedRandom(0.99, 0.0, 0.315));
 
         Assert.Equal(
             TestAttacks.One(1.0, CombatSide.Player, AttackKind.Magic, hit: true, critical: true, damage: 130, elementMultiplier: 1.0, targetHealthPointsAfter: 870),
@@ -420,12 +420,19 @@ public class WogBattleTests
 
     // 固定種子、含技能（連打、嗜血）、怪物持續傷害、補給與寵物的一場：事件序列（時間清成 0）不變。
     // 基準是 combat-formula-revamp 換戰鬥公式時用當時的程式產生的；之後改戰鬥規則要重新產生並逐條看過差異。
-    // battle-turn-flow：持續傷害改在下一回合的回合事件之後，6 次毒傷只換了位置，數值不變
+    // battle-turn-flow：持續傷害改在下一回合的回合事件之後，6 次毒傷只換了位置，數值不變。
+    // 戰鬥值直接給定（產生基準時的預設權重：敏捷與精神），預設權重之後再改也不影響這份基準
     [Fact]
     public void Same_seed_gives_the_same_events_apart_from_their_times()
     {
-        var player = new CombatantState(700, 1000, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 20);
-        var monster = new CombatantState(1500, 1500, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(120), MagicDamage: null, PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 120, Intelligence: 0);
+        var player = new CombatantState(700, 1000, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 50, MagicArmor: 50, Agility: 20, Spirit: 10, Element: 0, Strength: 100, Intelligence: 20)
+        {
+            EntryRatings = new BattleRatings(20, 20, 20, 10, 20, 10, 10, 10),
+        };
+        var monster = new CombatantState(1500, 1500, 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(120), MagicDamage: null, PhysicalArmor: 50, MagicArmor: 50, Agility: 15, Spirit: 10, Element: 0, Strength: 120, Intelligence: 0)
+        {
+            EntryRatings = new BattleRatings(15, 15, 15, 10, 15, 10, 10, 10),
+        };
         var skills = new[]
         {
             new EquippedSkill(TestSkills.Battle("combo", "連擊", SkillPreset.MultiHit), 1, 1),

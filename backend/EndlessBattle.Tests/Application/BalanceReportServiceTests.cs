@@ -213,7 +213,8 @@ public class BalanceReportServiceTests
 
     // 規格 Scenario「Reference characters carry the battle ratings」：參考角色不穿裝備，八個值照職業權重。
     // 正式內容沒有剛好 25 的地區，造一個建議等級 9 的地區：均衡分配時敏捷、精神都是 25；
-    // 戰士的命中與物理暴擊抵抗＝力量 0.3＋敏捷 0.7（力量 26 加職業補正 10% 是 28.6 → 8.58＋17.5 → 26），其餘六項是敏捷或精神 1
+    // 戰士的命中＝力量 0.3＋敏捷 0.7（力量 26 加職業補正 10% 是 28.6 → 8.58＋17.5 → 26），物理暴擊抵抗＝力量 1（28.6 → 29），
+    // 魔法暴擊＝智力 1（25），其餘五項是敏捷或精神 1
     [Fact]
     public void ReferenceCharacter_HasRatingsOfTheStats()
     {
@@ -225,7 +226,7 @@ public class BalanceReportServiceTests
         var reference = BalanceReportService.ReferenceCharacter(content, warrior, place, BalanceStatProfile.Balanced);
 
         Assert.Equal((26, 25, 25), (reference.Base.Strength, reference.Base.Agility, reference.Base.Spirit));
-        Assert.Equal(new BattleRatings(26, 25, 25, 25, 26, 25, 25, 25), DerivedStats.From(reference, warrior, []).Ratings);
+        Assert.Equal(new BattleRatings(26, 25, 25, 25, 29, 25, 25, 25), DerivedStats.From(reference, warrior, []).Ratings);
     }
 
     // 規格 Example「reference character's armor and hit」：力量 25、敏捷 20，職業力量 +10%、物理護甲 +10%，
@@ -380,8 +381,8 @@ public class BalanceReportServiceTests
         var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
 
         var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
-        // 固定種子的結果（3,346 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；參考角色改成無屬性後重新釘的值
-        Assert.Equal((62_944, 3_346), (run.Summary.Experience, run.Summary.Wins));
+        // 固定種子的結果（3,320 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；combat-weight-defaults 改預設權重後重新釘的值
+        Assert.Equal((62_314, 3_320), (run.Summary.Experience, run.Summary.Wins));
         Assert.Equal(run.Summary.Experience / BalanceReportService.SimulatedHours, plain.ExpPerHour);
     }
 

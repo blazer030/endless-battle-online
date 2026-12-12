@@ -90,7 +90,8 @@ public class StatBreakdownTests
         Assert.False(values[JobBonusTarget.Hit].Floored);
     }
 
-    // 14 筆照能力、戰鬥值、護甲的順序；預設權重下戰鬥值各列一項（敏捷或精神），能力與沒有護甲權重的護甲沒有 terms
+    // 14 筆照能力、戰鬥值、護甲的順序；預設權重下戰鬥值各列一項（命中、迴避、物理暴擊看敏捷，魔法暴擊看智力，物理暴擊抵抗看力量，其餘看精神），
+    // 能力與沒有護甲權重的護甲沒有 terms
     [Fact]
     public void Breakdown_ListsFourteenValuesInOrder()
     {
@@ -107,7 +108,7 @@ public class StatBreakdownTests
         BaseStat[] none = [];
         Assert.Equal(
             [
-                none, none, none, none, [BaseStat.Agility], [BaseStat.Agility], [BaseStat.Agility], [BaseStat.Spirit], [BaseStat.Agility], [BaseStat.Spirit],
+                none, none, none, none, [BaseStat.Agility], [BaseStat.Agility], [BaseStat.Agility], [BaseStat.Intelligence], [BaseStat.Strength], [BaseStat.Spirit],
                 [BaseStat.Spirit], [BaseStat.Spirit], none, none,
             ],
             values.Select(value => value.Terms.Select(term => term.Stat).ToArray()));
