@@ -160,16 +160,16 @@ tests:
 Each round of a battle SHALL run these steps in order, and the battle SHALL end at the first step that brings a side to 0 HP:
 
 1. The round event.
-2. Damage over time: first the damage the player's effects deal to the monster, then the damage the monster's effects deal to the player.
+2. Damage over time: first the damage the player's effects deal to the monster, then the damage the monster's effects deal to the player. Then restores over rounds (`RestoreOverTime`, capability `skill-effects`): the player's before the monster's.
 3. Lasting effects, silence and cooldowns count down by one round; effects that run out stop.
 4. The player drinks a supply potion when the supply rule says so.
 5. From round 2 on, the escape check.
 6. The support phase.
-7. The first attacker is decided, then the first attacker acts, then the other side acts if it is still standing.
+7. The first attacker is decided — a side that alone has `ActsFirst` in force (capability `skill-effects`) is the first attacker without a roll — then the first attacker acts, then the other side acts if it is still standing.
 8. The pet's strike.
 9. Skills whose timing is `RoundEnd`, the player's before the monster's.
 
-In round 1 there is no damage over time, so steps 2 and 3 change nothing.
+In round 1 there is no damage over time and no restore over rounds, so steps 2 and 3 change nothing.
 
 #### Scenario: Damage over time is settled when the next round begins
 
@@ -189,60 +189,108 @@ In round 1 there is no damage over time, so steps 2 and 3 change nothing.
 - **WHEN** the battle runs
 - **THEN** its events and the random numbers it consumes are the same as before this change
 
+#### Scenario: A restore over rounds comes after the damage over time
+
+- **GIVEN** a player under a monster's damage over time of 25 with a restore over rounds of 30 in force, at 500 of 1000 HP
+- **WHEN** the next round begins
+- **THEN** the damage-over-time skill event is recorded first and the restore's skill event second, both before any potion, and the player is at 505 HP
+
 
 <!-- @trace
-source: battle-turn-flow
-updated: 2026-12-11
+source: tier-one-job-skills
+updated: 2026-12-12
 code:
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/balance-baseline/report.json
-  - docs/art/prompts/demo/Forge3DTrial.md
-  - frontend/src/game/characterScreen.ts
-  - docs/art/prompts/demo/README.md
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
   - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - admin/src/content/skills/skillFormValues.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - admin/src/content/skills/SkillFormModal.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - docs/art/prompts/demo/BattleMock.md
-  - backend/content/skills.json
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - tools/assets/src/process.ts
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - frontend/src/assets/character/skill-disc-active.webp
+  - frontend/src/ui/adventure/AdventureSkillSlot.css
+  - frontend/src/game/skills.ts
+  - admin/src/content/skills/skillEffectRows.ts
   - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - docs/art/README.md
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/content/job-skills.json
+  - docs/art/prompts/demo/SkillIcons.md
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - frontend/src/assets/character/skill-disc-passive.webp
+  - frontend/src/ui/Mastery.css
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/api/schema.ts
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/adventure/AdventureStatus.css
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/character/JobPages.css
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/content/skills.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/game/battleLog.ts
 tests:
-  - frontend/src/api/skillData.test.ts
+  - frontend/src/game/skills.test.ts
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - tools/assets/src/process.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
   - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillListPage.test.tsx
 -->
 
 ---
@@ -489,7 +537,7 @@ tests:
 ---
 ### Requirement: Existing skills carry a provisional role and cooldown
 
-The released skills content SHALL give every skill a role and cooldown by these rules. A skill of the active slot type with timing `BeforeAttack`, with conditions, whose effects include `MultiHit`, `BonusDamage` or `PercentDamage` SHALL be `Attack`; every other skill SHALL be `Support`. Every level of a skill SHALL carry the same cooldown, taken from the table. Caster effects of an `Attack` skill that lasted more than 1 round SHALL last 1 round.
+The released skills content SHALL give every skill other than `skill-601` to `skill-604` and `skill-701` to `skill-708` a role and cooldown by these rules; those twelve skills SHALL carry the roles and cooldowns of the `tier-one-job-skills` capability. A skill of the active slot type with timing `BeforeAttack`, with conditions, whose effects include `MultiHit`, `BonusDamage` or `PercentDamage` SHALL be `Attack`; every other skill SHALL be `Support`. Every level of a skill SHALL carry the same cooldown, taken from the table. Caster effects of an `Attack` skill that lasted more than 1 round SHALL last 1 round.
 
 | Skill | Cooldown |
 | --- | --- |
@@ -510,61 +558,103 @@ The released skills content SHALL give every skill a role and cooldown by these 
 | Skill | Effects | Role | Cooldown |
 | --- | --- | --- | --- |
 | 爆氣 (`skill-1`) | `StatChange` on the caster, 3 rounds | `Support` | 6 |
-| 連擊 | `MultiHit`, `StatChange` | `Attack` | 4 |
+| 連擊 (`skill-21`) | `MultiHit`, `StatChange` | `Attack` | 4 |
 | 瘟疫的微笑 | `BonusDamage`, `Stun` | `Attack` | 6 |
 | 華爾滋 (`skill-492`) | always on | `Support` | 0 |
 
 <!-- @trace
-source: battle-turn-flow
-updated: 2026-12-11
+source: tier-one-job-skills
+updated: 2026-12-12
 code:
-  - backend/EndlessBattle.Infrastructure/Content/SkillCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - admin/src/content/skills/testData.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/balance-baseline/report.json
-  - docs/art/prompts/demo/Forge3DTrial.md
-  - frontend/src/game/characterScreen.ts
-  - docs/art/prompts/demo/README.md
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
   - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - admin/src/content/skills/skillFormValues.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - admin/src/content/skills/SkillFormModal.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/SkillCodecTests.cs
-  - docs/art/prompts/demo/BattleMock.md
-  - backend/content/skills.json
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
+  - admin/src/content/skills/skillLabels.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - tools/assets/src/process.ts
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - frontend/src/assets/character/skill-disc-active.webp
+  - frontend/src/ui/adventure/AdventureSkillSlot.css
+  - frontend/src/game/skills.ts
+  - admin/src/content/skills/skillEffectRows.ts
   - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Application/Jobs/JobService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - admin/src/content/skills/SkillConditionCostFields.tsx
+  - docs/art/README.md
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - backend/content/job-skills.json
+  - docs/art/prompts/demo/SkillIcons.md
+  - frontend/src/api/adventureData.ts
+  - admin/src/content/skills/skillFormValues.ts
+  - frontend/src/assets/character/skill-disc-passive.webp
+  - frontend/src/ui/Mastery.css
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/api/schema.ts
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/adventure/AdventureStatus.css
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/ui/theme.css
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Application/Skills/SkillService.cs
+  - frontend/src/ui/character/JobPages.css
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/content/skills.json
+  - frontend/src/game/battleEvents.ts
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/game/battleLog.ts
 tests:
-  - frontend/src/api/skillData.test.ts
+  - frontend/src/game/skills.test.ts
+  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - admin/src/content/skills/SkillConditionCost.test.tsx
+  - frontend/src/api/adventureData.test.ts
+  - tools/assets/src/process.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
   - tools/content-sheet/src/cli.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - admin/src/content/skills/SkillListPage.test.tsx
 -->
