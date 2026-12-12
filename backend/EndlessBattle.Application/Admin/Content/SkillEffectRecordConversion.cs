@@ -5,6 +5,22 @@ namespace EndlessBattle.Application.Admin.Content;
 // 技能紀錄的效果與出手轉成 Domain 型別，給 SkillPartRules 檢查；欄位合不合規不在這裡判斷
 public static class SkillEffectRecordConversion
 {
+    // 給 SkillPartRules.LevelPartsProblem 檢查用的一級；那些規則不看消耗，消耗留空
+    public static SkillLevel ToLevel(SkillLevelRecord level) =>
+        new(level.Level, level.LearningCost, level.Cooldown, [.. level.Conditions.Select(ToCondition)], [], [.. level.Effects.Select(ToEffect)])
+        {
+            Strikes = [.. (level.Strikes ?? []).Select(ToStrike)],
+        };
+
+    public static SkillCondition ToCondition(SkillConditionRecord condition) => condition switch
+    {
+        ChanceConditionRecord chance => new SkillCondition(SkillConditionKind.Chance, chance.Percent),
+        HitPointsBelowConditionRecord below => new SkillCondition(SkillConditionKind.HitPointsBelow, below.Percent),
+        HitPointsBelowOpponentConditionRecord => new SkillCondition(SkillConditionKind.HitPointsBelowOpponent, 0),
+        StatAboveConditionRecord above => new SkillCondition(SkillConditionKind.StatAbove, 0) { Stat = above.Stat },
+        _ => throw new ArgumentOutOfRangeException(nameof(condition), condition, "未知的條件紀錄"),
+    };
+
     // 沒寫 hits 是 1
     public static SkillStrike ToStrike(SkillStrikeRecord strike) =>
         new(strike.Source, strike.Percent, strike.Hits ?? 1, strike.DamageType, strike.JudgedAs)

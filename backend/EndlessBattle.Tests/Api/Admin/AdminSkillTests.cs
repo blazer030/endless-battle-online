@@ -883,4 +883,44 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains(effect, draft);
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
+
+    // 規格 content-draft「The new skills round-trip」：12 招逐一讀出、原樣寫回，發布後 skills.json 逐位元組相同
+    [Fact]
+    public async Task The_tier_one_skills_round_trip()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+        string[] skillIds = [.. Enumerable.Range(701, 8).Concat(Enumerable.Range(601, 4)).Select(number => $"skill-{number}")];
+
+        foreach (var skillId in skillIds)
+        {
+            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+
+        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
+
+        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
+        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「A wrong part is rejected on write」：鐵壁第 1 級的減傷加上 whileHitPointsBelow 100 → 不寫草稿
+    [Fact]
+    public async Task A_wrong_health_point_threshold_is_refused()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-702", CancellationToken);
+        skill!["levels"]![0]!["effects"]![0]!["whileHitPointsBelow"] = 100;
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-702", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("skill-702 第 1 級", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }

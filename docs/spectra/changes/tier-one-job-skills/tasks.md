@@ -41,7 +41,7 @@
 
 ## 5. 後台、畫面與圖示
 
-- [ ] 5.1 後台技能紀錄來回不變：照規格 content-draft「Skill records carry the tier-one parts」，12 招經 admin API 讀出再寫回、發布後 `skills.json` 逐位元組相同；寫錯的零件在草稿寫入時被拒絕。在 `backend/EndlessBattle.Tests/Api/Admin/` 的技能測試類別先寫這兩條失敗測試；`cd admin && pnpm generate:api` 重新產生型別。 [after: 4.7]
+- [x] 5.1 後台技能紀錄來回不變：照規格 content-draft「Skill records carry the tier-one parts」，12 招經 admin API 讀出再寫回、發布後 `skills.json` 逐位元組相同；寫錯的零件在草稿寫入時被拒絕。在 `backend/EndlessBattle.Tests/Api/Admin/` 的技能測試類別先寫這兩條失敗測試；`cd admin && pnpm generate:api` 重新產生型別。 [after: 4.7]
 - [ ] 5.2 後台技能表單：照規格 admin-console「The skill form edits the tier-one parts」，`admin/src/content/skills/` 的表單能設定與清除每個新零件（新時機、六種新效果各自的欄位、`whileHitPointsBelow`、`trigger`、`criticalMultiplier`、`AnyStrikeCritical`、`percentOfCurrent`／`maximum`、`DamagePerSkillPointSpent`、`NormalAttack` 時隱藏類型與判定欄位）。先寫 `SkillEffect.test.tsx`、`SkillConditionCost.test.tsx`、`SkillStrike.test.tsx`、`SkillConverter.test.ts` 的失敗測試（兩個情境＋每種新零件轉換一條）；`cd admin && pnpm check` 通過。 [after: 5.1]
 - [ ] 5.3 戰鬥紀錄：照規格 adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」的例子表，`frontend/src/game/battleLog.ts` 寫出八種事件的文字，舞台不為這些事件播放施放演出。先寫 `battleLog` 測試的失敗測試「玩家的持續回復寫成 你回復 30 點 HP」，例子表每列一條；`cd frontend && pnpm check` 通過。 [after: 5.1]
 - [ ] 5.4 試算表工具：`cd tools/content-sheet && pnpm cli export` 再 `pnpm cli import` 後 `backend/content/skills.json`、`job-skills.json` 不變（新零件的欄位能來回）；不能來回時補上欄位對應與一條測試；`cd tools/content-sheet && pnpm check` 通過。 [after: 4.7]
