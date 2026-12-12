@@ -552,11 +552,11 @@ public class JsonGameContentTests
         Assert.Null(content.GetMonster("test-sprite").MissionId);
         // SubPlaces、Drops 是清單，record 的 Equals 只比參考，改用結構比對
         Assert.Equivalent(
-            new MonsterDefinition("test-wolf", "測試寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30, PlaceId: 1, SubPlaces: [1, 3], Drops: [new DropEntry("test-ore", 3)]) { Experience = 28 },
+            new MonsterDefinition("test-wolf", "測試寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30, PlaceId: 1, SubPlaces: [1, 3], Drops: [new DropEntry("test-ore", 3)]) { Experience = 28, Money = 4 },
             content.GetMonster("test-wolf"),
             strict: true);
         Assert.Equivalent(
-            new MonsterDefinition("test-sprite", "測試雪精", Level: 3, HealthPoints: 30, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, Meet: 0, PlaceId: 1, SubPlaces: [1, 2], Drops: [new DropEntry("test-supply", 1)]) { Experience = 14 },
+            new MonsterDefinition("test-sprite", "測試雪精", Level: 3, HealthPoints: 30, ManaPoints: 10, Attack: 14, MagicAttack: 8, Defense: 6, MagicDefense: 4, Agility: 9, Spirit: 6, Element: 2, Meet: 0, PlaceId: 1, SubPlaces: [1, 2], Drops: [new DropEntry("test-supply", 1)]) { Experience = 14, Money = 3 },
             content.GetMonster("test-sprite"),
             strict: true);
     }

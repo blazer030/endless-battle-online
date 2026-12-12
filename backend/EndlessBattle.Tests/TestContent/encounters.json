@@ -1,0 +1,16 @@
+{
+  "encounters": [
+    {"placeId": 1, "subPlace": 1, "monsterId": "test-sprite", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 1, "subPlace": 2, "monsterId": "test-sprite", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 1, "subPlace": 1, "monsterId": "test-wolf", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 1, "subPlace": 3, "monsterId": "test-wolf", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 2, "subPlace": 1, "monsterId": "test-bat", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 20, "monsterId": "test-guardian", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 17, "subPlace": 1, "monsterId": "test-wraith", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 1, "subPlace": 1, "monsterId": "test-herald", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 1, "subPlace": 2, "monsterId": "test-herald", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 1, "subPlace": 3, "monsterId": "test-herald", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 1, "subPlace": 4, "monsterId": "test-herald", "minimumLevel": 1, "maximumLevel": 1},
+    {"placeId": 1, "subPlace": 1, "monsterId": "test-sprite-chief", "minimumLevel": 1, "maximumLevel": 1}
+  ]
+}

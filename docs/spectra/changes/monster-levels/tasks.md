@@ -6,7 +6,7 @@
 
 ## 2. 搬內容
 
-- [ ] 2.1 [after: 1.3] 寫一次性的轉換並套用到正式內容與測試內容（`backend/content`、`backend/EndlessBattle.Tests/TestContent`，以及測試程式裡內嵌的怪物 JSON）：照 design 的「現有內容用一次性的轉換搬過去」與規格「Existing content keeps its strength」「Official content comes from the WOG 4.5 records」產生 `encounters.json`、每隻怪物加 `money`（原版公式兩次擲骰的中點相乘再乘 0.4、四捨五入）。這一步先**保留**怪物上的 `level`、`placeId`、`subPlaces`（3.2 才拿掉），所以現有行為與測試不變。轉換腳本放在 scratchpad 或筆記資料夾，不進 repo。驗收：`encounters.json` 的列數與「每隻怪物原本的分區數（沒寫分區的算地點的分區數、全域算 1、地點不存在算 0）」的總和相同，寫成一條測試；回報列數與沒有產生任何列的怪物清單。
+- [x] 2.1 [after: 1.3] 寫一次性的轉換並套用到正式內容與測試內容（`backend/content`、`backend/EndlessBattle.Tests/TestContent`，以及測試程式裡內嵌的怪物 JSON）：照 design 的「現有內容用一次性的轉換搬過去」與規格「Existing content keeps its strength」「Official content comes from the WOG 4.5 records」產生 `encounters.json`、每隻怪物加 `money`（原版公式兩次擲骰的中點相乘再乘 0.4、四捨五入）。這一步先**保留**怪物上的 `level`、`placeId`、`subPlaces`（3.2 才拿掉），所以現有行為與測試不變。轉換腳本放在 scratchpad 或筆記資料夾，不進 repo。驗收：`encounters.json` 的列數與「每隻怪物原本的分區數（沒寫分區的算地點的分區數、全域算 1、地點不存在算 0）」的總和相同，寫成一條測試；回報列數與沒有產生任何列的怪物清單。
 
 ## 3. 改用新的形式
 

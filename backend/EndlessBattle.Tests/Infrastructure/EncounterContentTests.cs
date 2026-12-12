@@ -1,6 +1,7 @@
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
+using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Infrastructure;
 
@@ -9,7 +10,7 @@ public class EncounterContentTests
 {
     private static readonly string TestContentDirectory = Path.Combine(AppContext.BaseDirectory, "TestContent");
 
-    // 複製測試內容；encounters 是 null 時不放 encounters.json，edit 可以改其他內容檔的文字
+    // 複製測試內容；encounters 是 null 時拿掉 encounters.json，edits 可以改其他內容檔的文字
     private static T WithContent<T>(string? encounters, Func<string, T> use, params (string File, string Find, string Replacement)[] edits)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");
@@ -20,9 +21,14 @@ public class EncounterContentTests
                 File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
             }
 
-            if (encounters is not null)
+            var encountersPath = Path.Combine(directory.FullName, "encounters.json");
+            if (encounters is null)
             {
-                File.WriteAllText(Path.Combine(directory.FullName, "encounters.json"), $$"""{ "encounters": [{{encounters}}] }""");
+                File.Delete(encountersPath);
+            }
+            else
+            {
+                File.WriteAllText(encountersPath, $$"""{ "encounters": [{{encounters}}] }""");
             }
 
             foreach (var (file, find, replacement) in edits)
@@ -54,6 +60,39 @@ public class EncounterContentTests
 
     // 錯誤訊息點名那一列的地區、分區、怪物
     private static string Names(int placeId, int? subPlace, string monsterId) => EncounterRow.Describe(placeId, subPlace, monsterId);
+
+    private static readonly string ShippedContentDirectory = Path.Combine(BackendPaths.BackendDirectory, "content");
+
+    // 搬遷的驗收（tasks 2.1）：每隻怪物原本的每個分區各一列、等級 1 到 1；沒寫分區的每個分區各一列、全域一列、地點不存在的沒有列
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Every_monster_has_a_row_for_each_sub_place_it_was_in(bool shipped)
+    {
+        var content = JsonGameContent.Load(shipped ? ShippedContentDirectory : TestContentDirectory);
+        var places = content.AllPlaces.ToDictionary(place => place.Id);
+
+        IEnumerable<EncounterRow> RowsOf(MonsterDefinition monster) =>
+            monster.PlaceId == MonsterPool.GlobalPlaceId ? [new EncounterRow(0, null, monster.Id, 1, 1)]
+            : !places.TryGetValue(monster.PlaceId, out var place) ? []
+            : !place.HasSubPlaces ? [new EncounterRow(place.Id, null, monster.Id, 1, 1)]
+            : (monster.SubPlaces.Count > 0 ? monster.SubPlaces.Order() : place.SubPlaces.Select(subPlace => subPlace.Index))
+                .Select(subPlace => new EncounterRow(place.Id, subPlace, monster.Id, 1, 1));
+
+        var expected = content.AllMonsters.SelectMany(RowsOf).ToList();
+
+        Assert.Equal(expected, content.AllEncounters);
+        Assert.Equal(shipped ? 860 : 12, content.AllEncounters.Count);
+    }
+
+    // 規格 monster-levels「A converted monster」：史萊姆（monster-1）只有一列，地點 1 的分區 1、等級 1 到 1
+    [Fact]
+    public void A_converted_monster()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+
+        Assert.Equal([new EncounterRow(1, 1, "monster-1", 1, 1)], content.AllEncounters.Where(row => row.MonsterId == "monster-1"));
+    }
 
     [Fact]
     public void A_missing_file_is_an_empty_list()
@@ -161,7 +200,7 @@ public class EncounterContentTests
     [Fact]
     public void Monster_money_is_read()
     {
-        var content = Load(null, ("monsters.json", "\"experience\": 599,", "\"experience\": 599, \"money\": 40,"));
+        var content = Load(null, ("monsters.json", "\"money\": 15,", "\"money\": 40,"));
 
         Assert.Equal(40, content.GetMonster("test-guardian").Money);
     }
@@ -170,7 +209,7 @@ public class EncounterContentTests
     [Fact]
     public void Negative_monster_money_is_rejected()
     {
-        var exception = Rejected(null, ("monsters.json", "\"experience\": 599,", "\"experience\": 599, \"money\": -1,"));
+        var exception = Rejected(null, ("monsters.json", "\"money\": 15,", "\"money\": -1,"));
 
         Assert.Contains("test-guardian", exception.Message);
         Assert.Contains("money", exception.Message);
