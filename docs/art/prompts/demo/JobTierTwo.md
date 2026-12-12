@@ -235,7 +235,7 @@ FABRIC a floor-length deep violet velvet wizard robe with fine silver star embro
 **魔劍士・男**（`m-spellblade`）job：spellblade, a swordsman who also casts magic
 
 ```text
-FABRIC a sleeveless indigo half-robe with silver rune trim, split front and back, worn over a fine chainmail shirt, slim black cloth trousers; ARMOR a single dark steel vambrace and a dark steel pauldron on his sword arm only; FEET black lace-up ankle shoes with dark steel shin guards strapped over black cloth leg wraps (no tall boots); BELT an indigo cloth sash with a small spellbook tucked in it (no pouches); WEAPON a slim straight sword with rune engravings along the blade held in his right hand, pointing down and out to the side, the whole blade visible (no glow, no sparkles, no light effects around it), his left hand raised with fingers spread as if channeling a spell
+FABRIC a high-collared midnight-indigo mage's mantle with a short hooded capelet (hood down) and long split coattails, embroidered all over with silver arcane runes and star circles, worn over a fine chainmail shirt, slim black cloth trousers; ARMOR only a dark steel pauldron and a dark steel vambrace on his sword arm, the other arm in a wide rune-embroidered mage sleeve; FEET black lace-up ankle shoes with dark steel shin guards (no tall boots); BELT an indigo cloth sash; MAGIC an open spellbook floating beside his raised left hand with its pages fanned out, and a few hand-drawn ink rune symbols drifting around the book and his fingers (ink lines only, no glow, no sparkles, no light effects); WEAPON a slim one-handed sword with a violet gem set in the crossguard and rune engravings running down the whole blade, held in his right hand pointing forward and down, the whole blade visible; he must read at a glance as a mage who fights with a sword, not as a plain swordsman
 ```
 
 **咒術師・男**（`m-hexer`）job：hexer, a caster of poisons and curses
@@ -283,7 +283,7 @@ FABRIC a fitted, quilted dark-red cotton gambeson jacket with a high collar and 
 **魔劍士・女**（`f-spellblade`）job：spellblade, a swordswoman who also casts magic
 
 ```text
-FABRIC a fitted indigo long coat with silver rune trim, split at the front for movement, over a fine chainmail shirt, slim black cloth trousers; ARMOR a single dark steel vambrace and a small dark steel pauldron on her sword arm; FEET black lace-up ankle shoes with dark steel shin guards (no tall boots); BELT an indigo cloth sash with a small spellbook tucked in it (no pouches); WEAPON a slim straight sword with rune engravings held in her right hand, pointing down and out to the side, the whole blade visible (no glow, no sparkles, no light effects around it), her left hand raised with fingers spread as if channeling a spell
+FABRIC a high-collared midnight-indigo mage's mantle with a short hooded capelet (hood down) and long split coattails, embroidered all over with silver arcane runes and star circles, worn over a fine chainmail shirt, slim black cloth trousers, the coattails reaching her calves; ARMOR only a dark steel pauldron and a dark steel vambrace on her sword arm, the other arm in a wide rune-embroidered mage sleeve; FEET black lace-up ankle shoes with dark steel shin guards (no tall boots); BELT an indigo cloth sash; MAGIC an open spellbook floating beside her raised left hand with its pages fanned out, and a few hand-drawn ink rune symbols drifting around the book and her fingers (ink lines only, no glow, no sparkles, no light effects); WEAPON a slim one-handed sword with a violet gem set in the crossguard and rune engravings running down the whole blade, held in her right hand pointing forward and down, the whole blade visible; she must read at a glance as a mage who fights with a sword, not as a plain swordsman
 ```
 
 **咒術師・女**（`f-hexer`）job：hexer, a caster of poisons and curses
@@ -321,3 +321,9 @@ FABRIC a long white linen priestess robe with pale-gold trim reaching the ankles
 ```text
 FABRIC a knee-length soft fringed deerskin tunic dress in light tan over fitted dark green wool trousers, a forest-green wool hood down on her shoulders, a short shaggy grey wolf-fur cape; ARMOR a thick leather falconry glove on her left forearm only; FEET soft fur-wrapped moccasin boots laced up the calf with cord (no tall brown leather boots); BELT a woven green cloth belt with a coiled whip, a carved bone whistle on a cord around her neck (no pouches); WEAPON a brown hawk perched on her raised left forearm, the whole hawk visible
 ```
+
+
+### 手動產圖紀錄
+
+- 2026-12-12 使用者在 Gemini 手動產了男劍士、男騎士、男魔導師，都是真的透明背景（RGBA，邊緣乾淨），存在 `tier2-portraits/raw2/`。
+- 男魔劍士第一版（`raw2/m-spellblade-v1.png`）使用者說「跟劍士感覺會分不出來差異」，改寫男女魔劍士：法師披風與高領短斗篷、滿身符文刺繡、左手旁浮著攤開的魔法書與墨線符文（不發光）、護手鑲紫寶石的符文劍，並寫明要一眼看出是用劍的法師。
