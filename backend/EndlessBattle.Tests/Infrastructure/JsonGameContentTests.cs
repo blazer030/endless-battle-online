@@ -3609,6 +3609,14 @@ public class JsonGameContentTests
             StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical", "onHit": [{ "kind": "RestoreOverTime", "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3 }] }]""")),
             "pierce 第 1 級");
 
+    // 缺陷：每回合回復放在有出手的一級（那一級才能用 when）時，帶 when 也要載入失敗
+    [Fact]
+    public void A_restore_over_rounds_with_when_is_refused_in_a_level_with_strikes() =>
+        AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,
+            StrikeLevel(1, """[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical" }]""",
+                $$"""[{ "kind": "RestoreOverTime", "resource": "HitPoints", {{SpiritScaling}}, "rounds": 3, "when": "AnyStrikeHit" }]""")),
+            "pierce 第 1 級");
+
     // 攻擊技能一級、一筆出手
     private static string PierceWithStrike(string strike) => SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{strike}]"));
 

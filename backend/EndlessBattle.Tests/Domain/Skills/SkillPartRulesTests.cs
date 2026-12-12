@@ -1,0 +1,24 @@
+using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Skills;
+
+namespace EndlessBattle.Tests.Domain.Skills;
+
+// 一級的零件規則（SkillPartRules）：內容載入與後台草稿共用
+public class SkillPartRulesTests
+{
+    private static readonly SkillStrike OneHit = new(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null);
+
+    private static readonly RestoreOverTimeEffect Blessing = new(SkillResource.HitPoints, [new SkillScaling(SkillScalingBasis.Spirit, 0.3)], Rounds: 3);
+
+    // 有出手、冷卻 1 的一級
+    private static SkillLevel StrikeLevel(params SkillEffect[] effects) => new(1, 0, 1, [], [], effects) { Strikes = [OneHit] };
+
+    // 缺陷：每回合回復不能有 when，有出手的一級也一樣
+    [Fact]
+    public void A_restore_over_rounds_cannot_have_when() =>
+        Assert.NotNull(SkillPartRules.RestoreOverTimeProblem(StrikeLevel(Blessing with { When = SkillEffectWhen.AnyStrikeHit })));
+
+    [Fact]
+    public void A_restore_over_rounds_without_when_is_fine() =>
+        Assert.Null(SkillPartRules.RestoreOverTimeProblem(StrikeLevel(Blessing)));
+}

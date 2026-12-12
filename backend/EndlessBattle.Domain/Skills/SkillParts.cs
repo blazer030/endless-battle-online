@@ -255,8 +255,8 @@ public static class SkillPartRules
         };
     }
 
-    // 每回合回復（規格 skill-effects「Restoring over rounds」）：只放在一級的效果清單、至少持續 1 回合；
-    // when、trigger、whileHitPointsBelow 由各自的規則擋下。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    // 每回合回復（規格 skill-effects「Restoring over rounds」）：只放在一級的效果清單、至少持續 1 回合、沒有 when
+    //（有出手的一級也不行）；trigger、whileHitPointsBelow 由各自的規則擋下。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     public static string? RestoreOverTimeProblem(SkillLevel level)
     {
         if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect is RestoreOverTimeEffect))
@@ -264,7 +264,13 @@ public static class SkillPartRules
             return "的 onHit 效果不能是 RestoreOverTime";
         }
 
-        return level.Effects.OfType<RestoreOverTimeEffect>().Any(restore => restore.Rounds < 1) ? "的 RestoreOverTime 至少要持續 1 回合" : null;
+        var restores = level.Effects.OfType<RestoreOverTimeEffect>().ToList();
+        if (restores.Any(restore => restore.When is not null))
+        {
+            return "的 RestoreOverTime 不能有 when";
+        }
+
+        return restores.Any(restore => restore.Rounds < 1) ? "的 RestoreOverTime 至少要持續 1 回合" : null;
     }
 
     // 只能放在常駐一級的效果（撐住、必定先手、增益放大）：沒有條件、不在 onHit、沒有 when；rounds 0、沒有 trigger 與 whileHitPointsBelow
