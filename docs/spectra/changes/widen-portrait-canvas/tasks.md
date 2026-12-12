@@ -1,8 +1,8 @@
 ## 1. 匯入工具改成 1200×1200
 
-- [ ] 1.1 「立繪畫布改成 1200×1200、中線 x=600」（Requirement: Portrait alignment；Requirement: Content image categories and output specifications）：先把 `tools/assets/src/portrait.test.ts` 的「兩張不同尺寸的合成立繪腳底都在 1180、中線都在 400」改成期望輸出 1200×1200、中線 600 並看它失敗，再改 `tools/assets/src/process.ts` 的立繪規格與中線讓它通過；「高 1000 的原圖頂端落在 y=80」「headY 40 把原圖第 40 列放到 y=80」「左邊超出時拒絕並寫『左側超出畫布』」仍通過（必要時只調整測試用圖的尺寸）。驗證：`cd tools/assets && pnpm check` exit code 0。
-- [ ] 1.2 橫向伸出的武器放得下（Scenario: Weapon held out to the side fits the canvas）：新增測試「人物一側離中線 550 的立繪可以匯入、不透明範圍都在畫布內」，先確認在 800 寬時會失敗、1200 寬時通過。驗證：該測試與 `pnpm check` 通過。 [after: 1.1]
-- [ ] 1.3 `--dry-run` 預覽圖的中線輔助線畫在 x=600（`tools/assets/src/preview.ts`）。驗證：對任一張立繪原圖跑 `pnpm cli import portraits job-6-male <原圖> --dry-run`，打開 `.asset-preview/portraits/job-6-male.png` 確認藍線通過人物身體中線、紅線在頭頂與腳底。 [after: 1.1]
+- [x] 1.1 「立繪畫布改成 1200×1200、中線 x=600」（Requirement: Portrait alignment；Requirement: Content image categories and output specifications）：先把 `tools/assets/src/portrait.test.ts` 的「兩張不同尺寸的合成立繪腳底都在 1180、中線都在 400」改成期望輸出 1200×1200、中線 600 並看它失敗，再改 `tools/assets/src/process.ts` 的立繪規格與中線讓它通過；「高 1000 的原圖頂端落在 y=80」「headY 40 把原圖第 40 列放到 y=80」「左邊超出時拒絕並寫『左側超出畫布』」仍通過（必要時只調整測試用圖的尺寸）。驗證：`cd tools/assets && pnpm check` exit code 0。
+- [x] 1.2 橫向伸出的武器放得下（Scenario: Weapon held out to the side fits the canvas）：新增測試「人物一側離中線 550 的立繪可以匯入、不透明範圍都在畫布內」，先確認在 800 寬時會失敗、1200 寬時通過。驗證：該測試與 `pnpm check` 通過。 [after: 1.1]
+- [x] 1.3 `--dry-run` 預覽圖的中線輔助線畫在 x=600（`tools/assets/src/preview.ts`）。驗證：對任一張立繪原圖跑 `pnpm cli import portraits job-6-male <原圖> --dry-run`，打開 `.asset-preview/portraits/job-6-male.png` 確認藍線通過人物身體中線、紅線在頭頂與腳底。 [after: 1.1]
 
 ## 2. 現有立繪重新匯入與前端
 

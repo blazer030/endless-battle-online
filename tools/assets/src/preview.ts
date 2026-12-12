@@ -10,7 +10,7 @@ const guides = (category: Category, width: number, height: number): string => {
       return [
         line(0, 80, width, 80, "#d33"),
         line(0, 1180, width, 1180, "#d33"),
-        line(400, 0, 400, height, "#36c"),
+        line(width / 2, 0, width / 2, height, "#36c"),
       ].join("")
     case "monsters":
       return line(0, 529, width, 529, "#d33")

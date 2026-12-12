@@ -8,7 +8,7 @@ const centerAt = async (image: Buffer, y: number) => {
 }
 
 describe("立繪對齊", () => {
-  it("兩張不同尺寸的合成立繪腳底都在 1180、中線都在 400", async () => {
+  it("兩張不同尺寸的合成立繪腳底都在 1180、中線都在 600", async () => {
     // A：身體在 150～350，右上方多一把只到 30% 高度的武器，不應該影響中線
     const first = await syntheticImage(500, 1000, [
       { left: 150, top: 0, width: 200, height: 1000 },
@@ -19,9 +19,9 @@ describe("立繪對齊", () => {
     for (const source of [first, second]) {
       const webp = (await processImage("portraits", source)).webp
       const measured = await measure(webp)
-      expect([measured.width, measured.height]).toEqual([800, 1200])
+      expect([measured.width, measured.height]).toEqual([1200, 1200])
       expect(measured.opaque!.bottom).toBe(1180)
-      expect(Math.abs((await centerAt(webp, 900)) - 400)).toBeLessThanOrEqual(1)
+      expect(Math.abs((await centerAt(webp, 900)) - 600)).toBeLessThanOrEqual(1)
     }
   })
 
@@ -64,6 +64,20 @@ describe("立繪對齊", () => {
     const second = (await processImage("portraits", source, { headY: 40 })).webp
 
     expect(second.equals(first)).toBe(true)
+  })
+
+  it("人物一側離中線 550 的立繪可以匯入、不透明範圍都在畫布內", async () => {
+    // 高 1000 放大 1100/999 倍；身體在 100～299，右上方橫拿的武器到 699，放大後離中線約 550
+    const source = await syntheticImage(700, 1000, [
+      { left: 100, top: 0, width: 200, height: 1000 },
+      { left: 300, top: 0, width: 400, height: 300 },
+    ])
+
+    const opaque = (await measure((await processImage("portraits", source)).webp)).opaque!
+
+    expect(opaque.right - 600).toBeGreaterThanOrEqual(549)
+    expect(opaque.left).toBeGreaterThanOrEqual(0)
+    expect(opaque.right).toBeLessThanOrEqual(1199)
   })
 
   it("左邊超出時拒絕並寫『左側超出畫布』", async () => {

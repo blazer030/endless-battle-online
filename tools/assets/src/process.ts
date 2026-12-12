@@ -22,7 +22,7 @@ type Spec = { width: number; height: number; quality: number; maxBytes: number; 
 
 // 規格依 2026-11-08 試轉結果，見 docs/art/README.md
 export const Specs: Record<Category, Spec> = {
-  portraits: { width: 800, height: 1200, quality: 80, maxBytes: 163_840, alpha: true },
+  portraits: { width: 1200, height: 1200, quality: 80, maxBytes: 163_840, alpha: true },
   "job-icons": { width: 96, height: 96, quality: 85, maxBytes: 12_288, alpha: true },
   // 技能圖示是不透明方圖，顯示時放進圓角方框；見 tier-one-job-skills design
   skills: { width: 128, height: 128, quality: 85, maxBytes: 12_288, alpha: false },
@@ -44,7 +44,7 @@ const MonsterMaxWidth = 513
 const MonsterFeetY = 529
 const PortraitTopY = 80
 const PortraitFeetY = 1180
-const PortraitAxisX = 400
+const PortraitAxisX = 600
 const AxisFromRatio = 0.35
 const AxisToRatio = 0.95
 const OpaqueAlpha = 24
