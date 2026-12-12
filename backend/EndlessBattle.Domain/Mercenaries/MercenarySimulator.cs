@@ -42,7 +42,7 @@ public static class MercenarySimulator
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(MercenaryRules.FightIntervalSeconds);
 
-    // contract 必須是出擊中；placeMonsters 為該地區與全域怪，這裡排除全域怪、不分子地區
+    // contract 必須是出擊中；encounters 為該地區與全域的遭遇列，這裡排除全域的列、不分子地區
     // levelBonuses：角色在所有職業已達到的等級獎勵
     public static MercenaryRun Run(
         Character character,
@@ -50,7 +50,7 @@ public static class MercenarySimulator
         IReadOnlyList<JobBonus> levelBonuses,
         MercenaryContract contract,
         MercenaryDefinition definition,
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+        IReadOnlyList<PlaceEncounter> encounters,
         IReadOnlyList<EquippedSkill> skills,
         EquipmentBonus equipment,
         Pet? carriedPet,
@@ -70,7 +70,7 @@ public static class MercenarySimulator
             throw new InvalidOperationException("傭兵不在出擊中");
         }
 
-        var ownMonsters = placeMonsters.Where(monster => monster.PlaceId != MonsterPool.GlobalPlaceId).ToList();
+        var ownEncounters = encounters.Where(encounter => encounter.Row.PlaceId != MonsterPool.GlobalPlaceId).ToList();
         var dropFactor = MercenaryRules.DropDenominatorFactor(definition.DropPercent);
         var fights = new List<MercenaryFight>();
         var droppedItemIds = new List<string>();
@@ -90,7 +90,8 @@ public static class MercenarySimulator
         for (; fightAt <= now && remaining > 0; fightAt += Interval)
         {
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightAt);
-            var monster = MonsterPool.Pick(ownMonsters, placeId, subPlace: null, random, spawnable);
+            var met = MonsterPool.Pick(ownEncounters, placeId, subPlace: null, random, spawnable);
+            var monster = met.Monster.AtLevel(met.Level);
 
             // NPC 不戰鬥、不扣次數、不列入場次，只推進任務（WOG 只在打完才扣次數）
             if (monster.Npc)

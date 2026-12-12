@@ -16,9 +16,13 @@ public static class PlaceMonsters
 {
     public static IReadOnlyList<PlaceMonster> For(IReadOnlyList<MonsterDefinition> placeMonsters, int placeId, int? subPlace) =>
         placeMonsters
-            .Where(monster => !monster.Npc && monster.MissionId is null && MonsterPool.InSubPlace(monster, placeId, subPlace))
+            .Where(monster => !monster.Npc && monster.MissionId is null && InSubPlace(monster, placeId, subPlace))
             .Select(monster => new PlaceMonster(monster, monster.Meet == 0 ? MonsterFrequency.Common : MonsterFrequency.Rare))
             .OrderBy(entry => entry.Frequency)
             .ThenBy(entry => entry.Monster.Level)
             .ToList();
+
+    private static bool InSubPlace(MonsterDefinition monster, int placeId, int? subPlace) =>
+        monster.PlaceId == MonsterPool.GlobalPlaceId
+        || (monster.PlaceId == placeId && (subPlace is null || monster.SubPlaces.Count == 0 || monster.SubPlaces.Contains(subPlace.Value)));
 }

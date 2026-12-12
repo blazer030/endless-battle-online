@@ -146,14 +146,14 @@ public sealed class AdventureService(
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
-                    character, job, levelBonuses, contract, mercenary, content.MonstersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
+                    character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
                     lodging)
                 : null;
         var run = AdventureSimulator.Settle(
             mercenaryRun?.Character ?? character,
             job,
             levelBonuses,
-            content.MonstersOf(character.PlaceId),
+            content.EncountersOf(character.PlaceId),
             content.GetItem,
             skills,
             character.LastSettledAt,

@@ -48,7 +48,7 @@ public sealed class BalanceReportService
     // 職業對照的一格：參考角色、技能、要單挑的怪與單挑結果；參考角色不穿裝備
     private sealed record MatchupCell(
         PlaceDefinition Place,
-        IReadOnlyList<MonsterDefinition> PlaceMonsters,
+        IReadOnlyList<PlaceEncounter> PlaceEncounters,
         int StatTotal,
         JobDefinition Job,
         Character Character,
@@ -61,8 +61,8 @@ public sealed class BalanceReportService
         var cells = new List<MatchupCell>();
         foreach (var place in content.AllPlaces)
         {
-            var monsters = content.MonstersOf(place.Id);
-            if (monsters.Count == 0)
+            var encounters = content.EncountersOf(place.Id);
+            if (encounters.Count == 0)
             {
                 continue;
             }
@@ -74,9 +74,9 @@ public sealed class BalanceReportService
             {
                 var character = ReferenceAt(content, job, place, level, stats);
                 var skills = Loadout(content.SkillsOf(job.Id), options.SkillLevel);
-                var duelMonsters = DuelMonsters(monsters, character);
+                var duelMonsters = DuelMonsters(encounters, character);
                 cells.Add(new MatchupCell(
-                    place, monsters, statTotal, job, character, skills, duelMonsters, Duel(character, job, skills, duelMonsters, options.DuelsPerMonster)));
+                    place, encounters, statTotal, job, character, skills, duelMonsters, Duel(character, job, skills, duelMonsters, options.DuelsPerMonster)));
             }
         }
 
@@ -124,12 +124,17 @@ public sealed class BalanceReportService
     }
 
     // 沒有進行中任務時，第一個子地區擲任何骰點都可能遇到的怪（沒有子地區就是全部）；NPC 不戰鬥，不算
-    private static List<MonsterDefinition> DuelMonsters(IReadOnlyList<MonsterDefinition> monsters, Character character)
+    private static List<MonsterDefinition> DuelMonsters(IReadOnlyList<PlaceEncounter> encounters, Character character)
     {
         var encountered = Enumerable.Range(0, 101)
-            .SelectMany(roll => MonsterPool.Candidates(monsters, character.PlaceId, character.SubPlace, roll))
+            .SelectMany(roll => MonsterPool.Candidates(encounters, character.PlaceId, character.SubPlace, roll))
+            .Select(candidate => candidate.Monster.Id)
             .ToHashSet();
-        return monsters.Where(monster => !monster.Npc && encountered.Contains(monster)).ToList();
+        return encounters
+            .Select(encounter => encounter.Monster)
+            .DistinctBy(monster => monster.Id)
+            .Where(monster => !monster.Npc && encountered.Contains(monster.Id))
+            .ToList();
     }
 
     // 參考角色不套等級獎勵（規格 job-mastery-rewards：平衡報告這次不套）
@@ -174,7 +179,7 @@ public sealed class BalanceReportService
             cell.Job,
             NoLevelBonuses,
             cell.Place,
-            cell.PlaceMonsters,
+            cell.PlaceEncounters,
             content.GetItem,
             cell.Skills,
             Start,

@@ -9,6 +9,7 @@ using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.World;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Mercenaries;
@@ -30,6 +31,9 @@ public class MercenarySimulatorTests
 
     private static readonly MonsterDefinition Dummy = Monster("dummy");
 
+    // 傭兵出擊的地點 1，不分區、等級 1
+    private static PlaceEncounter[] Rows(params MonsterDefinition[] monsters) => TestEncounters.At(1, monsters);
+
     private static Character Hero() => TestCharacters.Default(accountId: 1, "勇者", 1, 1, Now) with { NextLevelExperience = 1_000_000_000 };
 
     private static MercenaryContract Contract(int remaining, DateTimeOffset nextFightAt) =>
@@ -44,9 +48,10 @@ public class MercenarySimulatorTests
         IReadOnlyList<ActiveMission>? missions = null,
         IRandomSource? random = null,
         IReadOnlyList<EquippedSkill>? skills = null,
-        EquipmentBonus? equipment = null) =>
+        EquipmentBonus? equipment = null,
+        IReadOnlyList<PlaceEncounter>? encounters = null) =>
         MercenarySimulator.Run(
-            character, Warrior, [], contract, definition ?? Full, monsters ?? [Dummy], skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
+            character, Warrior, [], contract, definition ?? Full, encounters ?? Rows([.. monsters ?? [Dummy]]), skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
             random ?? new ScriptedRandom(0.0),
             proficiency: 0,
             masterySkillName: null);
@@ -195,12 +200,23 @@ public class MercenarySimulatorTests
         Assert.Equal(Contract(10_000 - 864, Now.AddSeconds(70)), run.Contract);
     }
 
+    // 傭兵也照遭遇列的等級打放大後的怪：Lv 3 的 dummy 經驗 100 × 1.05² = 110.25 → 110
+    [Fact]
+    public void Mercenary_FightsTheMonsterAtTheRowsLevel()
+    {
+        var run = Run(Hero(), Contract(1, Now), encounters: [TestEncounters.Row(Dummy, 1, minimumLevel: 3, maximumLevel: 3)]);
+
+        var fight = Assert.Single(run.Fights);
+        Assert.Equal((MercenaryFightResult.Won, 110L), (fight.Result, fight.Experience));
+    }
+
     [Fact]
     public void Mercenary_NeverMeetsGlobalMonsters()
     {
         var ghost = Monster("ghost", placeId: 0);
 
-        var run = Run(Hero(), Contract(100, Now.AddSeconds(-3000)), monsters: [ghost, Dummy], random: new SeededRandom(7));
+        var run = Run(
+            Hero(), Contract(100, Now.AddSeconds(-3000)), encounters: [TestEncounters.Row(ghost, MonsterPool.GlobalPlaceId), .. Rows(Dummy)], random: new SeededRandom(7));
 
         Assert.Equal(31, run.Fights.Count);
         Assert.All(run.Fights, fight => Assert.Equal("dummy", fight.MonsterId));
@@ -354,7 +370,7 @@ public class MercenarySimulatorTests
         IReadOnlyList<CharacterBuff> buffs = elixir ? [new(BuffKind.JobExperience, 1.5, Now.AddHours(-1), Now.AddHours(1))] : [];
 
         var run = MercenarySimulator.Run(
-            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, [Dummy], [], EquipmentBonus.Zero, null, [], Now,
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, Rows(Dummy), [], EquipmentBonus.Zero, null, [], Now,
             new ScriptedRandom(0.0), proficiency: 1000, buffs: buffs, masterySkillName: null);
 
         Assert.Equal(1, run.LevelsGained);
@@ -371,7 +387,7 @@ public class MercenarySimulatorTests
         IReadOnlyList<CharacterBuff> buffs = [new(BuffKind.JobExperience, 1.5, Now.AddHours(-1), Now.AddSeconds(-50))];
 
         var run = MercenarySimulator.Run(
-            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(2, Now.AddSeconds(-100)), Full, [rich], [], EquipmentBonus.Zero, null, [],
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(2, Now.AddSeconds(-100)), Full, Rows(rich), [], EquipmentBonus.Zero, null, [],
             Now, new ScriptedRandom(0.0), proficiency: 0, buffs: buffs, masterySkillName: null);
 
         Assert.Equal(2, run.Fights.Count);
@@ -387,7 +403,7 @@ public class MercenarySimulatorTests
         IReadOnlyList<CharacterBuff> lodgings = [new(BuffKind.JobExperience, 1.10, Now.AddHours(-1), Now.AddHours(1))];
 
         var run = MercenarySimulator.Run(
-            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, [Dummy], [], EquipmentBonus.Zero, null, [], Now,
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, Rows(Dummy), [], EquipmentBonus.Zero, null, [], Now,
             new ScriptedRandom(0.0), proficiency: 0, lodgings: lodgings, masterySkillName: null);
 
         Assert.Equal(440, Assert.Single(run.LevelUps).Proficiency);

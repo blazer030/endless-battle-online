@@ -59,10 +59,11 @@ public class BalanceTests
     {
         var reference = Reference();
         var candidates = MonsterPool.Candidates(
-            Content.MonstersOf(Content.StartingPlaceId),
+            Content.EncountersOf(Content.StartingPlaceId),
             Content.StartingPlaceId,
             Content.StartingSubPlace,
             FarthestRoll)
+            .Select(candidate => candidate.Monster)
             .Where(monster => monster.MissionId is null)
             .ToList();
         Assert.NotEmpty(candidates);

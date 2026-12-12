@@ -25,7 +25,7 @@ public static class AdventureSimulator
         JobDefinition job,
         IReadOnlyList<JobBonus> levelBonuses,
         PlaceDefinition place,
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+        IReadOnlyList<PlaceEncounter> encounters,
         Func<string, ItemDefinition> items,
         IReadOnlyList<EquippedSkill> skills,
         DateTimeOffset from,
@@ -43,7 +43,7 @@ public static class AdventureSimulator
         bool reportEvents = true)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, placeMonsters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
         var totalSeconds = (to - from).TotalSeconds;
 
         // 只要還有可用時間就開新的一輪，開打的戰鬥一律打完（可能超過可用時間）；不輸出事件時照樣結算
@@ -60,7 +60,7 @@ public static class AdventureSimulator
         Character character,
         JobDefinition job,
         IReadOnlyList<JobBonus> levelBonuses,
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+        IReadOnlyList<PlaceEncounter> encounters,
         Func<string, ItemDefinition> items,
         IReadOnlyList<EquippedSkill> skills,
         DateTimeOffset at,
@@ -75,7 +75,7 @@ public static class AdventureSimulator
         IReadOnlyList<CharacterBuff>? lodgings = null)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, placeMonsters, items, skills, at, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, at, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
         simulation.Round(keepEvents: true, waitMultiplier: 1);
         return simulation.Result();
     }
@@ -87,7 +87,7 @@ public static class AdventureSimulator
         Character character,
         JobDefinition job,
         IReadOnlyList<JobBonus> levelBonuses,
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+        IReadOnlyList<PlaceEncounter> encounters,
         Func<string, ItemDefinition> items,
         IReadOnlyList<EquippedSkill> skills,
         DateTimeOffset settledAt,
@@ -105,7 +105,7 @@ public static class AdventureSimulator
         IReadOnlyList<CharacterBuff>? lodgings = null)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, placeMonsters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
         var idleSeconds = (idleUntil - idleFrom).TotalSeconds;
         while (simulation.Cursor < idleSeconds)
         {
@@ -126,7 +126,7 @@ public static class AdventureSimulator
     {
         private readonly JobDefinition job;
         private readonly IReadOnlyList<JobBonus> levelBonuses;
-        private readonly IReadOnlyList<MonsterDefinition> placeMonsters;
+        private readonly IReadOnlyList<PlaceEncounter> encounters;
         private readonly Func<string, ItemDefinition> items;
         private readonly IReadOnlyList<EquippedSkill> skills;
         private readonly IRandomSource random;
@@ -156,7 +156,7 @@ public static class AdventureSimulator
             Character character,
             JobDefinition job,
             IReadOnlyList<JobBonus> levelBonuses,
-            IReadOnlyList<MonsterDefinition> placeMonsters,
+            IReadOnlyList<PlaceEncounter> encounters,
             Func<string, ItemDefinition> items,
             IReadOnlyList<EquippedSkill> skills,
             DateTimeOffset from,
@@ -173,7 +173,7 @@ public static class AdventureSimulator
             this.character = character;
             this.job = job;
             this.levelBonuses = levelBonuses;
-            this.placeMonsters = placeMonsters;
+            this.encounters = encounters;
             this.items = items;
             this.skills = skills;
             origin = from;
@@ -246,7 +246,8 @@ public static class AdventureSimulator
             // 任務怪只在其任務尚未達成且未過期時出現；任務邏輯不擲骰，沒有任務怪時擲骰序列不變
             var fightStartsAt = origin.AddSeconds(Cursor);
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightStartsAt);
-            var definition = MonsterPool.Pick(placeMonsters, character.PlaceId, character.SubPlace, random, spawnable);
+            var encounter = MonsterPool.Pick(encounters, character.PlaceId, character.SubPlace, random, spawnable);
+            var definition = encounter.Monster.AtLevel(encounter.Level);
 
             // NPC 不戰鬥、沒有報酬、不算場次，也不再擲骰；目標未滿才計入任務
             if (definition.Npc)
@@ -283,7 +284,7 @@ public static class AdventureSimulator
 
             if (keepEvents)
             {
-                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, definition.Level, definition.HealthPoints, definition.HealthPoints,
+                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, encounter.Level, definition.HealthPoints, definition.HealthPoints,
                     player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Name, carriedPet?.MonsterId, pet?.Guard));
                 foreach (var battleEvent in outcome.Events)
                 {

@@ -64,6 +64,7 @@ public sealed class JsonGameContent : IGameContent
         Enum.TryParse(value, ignoreCase: false, out kind) && Enum.IsDefined(kind) && !char.IsAsciiDigit(value![0]);
 
     private readonly Dictionary<string, MonsterDefinition> monsters;
+    private readonly Dictionary<string, int> monsterOrder;
     private readonly Dictionary<string, JobDefinition> jobs;
     private readonly Dictionary<string, SkillDefinition> skills;
     private readonly HashSet<(string JobId, string SkillId)> jobSkills;
@@ -115,6 +116,7 @@ public sealed class JsonGameContent : IGameContent
         AllJobs = allJobs;
         AllSkills = allSkills;
         this.monsters = monsters;
+        monsterOrder = allMonsters.Select((monster, index) => (monster.Id, index)).ToDictionary(entry => entry.Id, entry => entry.index);
         this.jobs = jobs;
         this.skills = skills;
     }
@@ -385,6 +387,13 @@ public sealed class JsonGameContent : IGameContent
 
     public IReadOnlyList<MonsterDefinition> MonstersOf(int placeId) =>
         AllMonsters.Where(monster => monster.PlaceId == placeId || monster.PlaceId == MonsterPool.GlobalPlaceId).ToList();
+
+    public IReadOnlyList<PlaceEncounter> EncountersOf(int placeId) =>
+        AllEncounters
+            .Where(row => row.PlaceId == placeId || row.PlaceId == MonsterPool.GlobalPlaceId)
+            .OrderBy(row => monsterOrder[row.MonsterId])
+            .Select(row => new PlaceEncounter(row, monsters[row.MonsterId]))
+            .ToList();
 
     public IReadOnlyList<SkillDefinition> SkillsOf(string jobId) =>
         AllSkills.Where(skill => Teaches(jobId, skill.Id)).ToList();

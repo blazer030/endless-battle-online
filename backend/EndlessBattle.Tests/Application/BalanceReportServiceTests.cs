@@ -370,7 +370,7 @@ public class BalanceReportServiceTests
             job,
             [],
             place,
-            content.MonstersOf(place.Id),
+            content.EncountersOf(place.Id),
             content.GetItem,
             [new EquippedSkill(burst, burst.MaxLevel, Slot: 1), new EquippedSkill(ironSkin, ironSkin.MaxLevel, Slot: SkillLoadout.ActiveSlots + 1)],
             start,

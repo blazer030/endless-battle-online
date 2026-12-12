@@ -8,51 +8,65 @@ public static class MonsterPool
 {
     public const int GlobalPlaceId = 0;
 
-    // WOG：擲一次 rand(0,100)，遇敵率 Meet 不高於它、且屬於該地區（子地區）或全域的怪物入選；
-    // 沒有候選時退回該地區全部怪物（含全域），不看 Meet 與子地區。
-    // 任務怪只在其任務屬於 activeMissionIds 時才算數，兩個分支都一樣
-    public static IReadOnlyList<MonsterDefinition> Candidates(
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+    // WOG：擲一次 rand(0,100)，遇敵率 Meet 不高於它、且這個分區（沒有分區時是整個地點）或全域有列的怪物入選；
+    // 沒有候選時退回該地點全部的列（含全域），不看 Meet 與分區。
+    // 任務怪只在其任務屬於 activeMissionIds 時才算數，兩個分支都一樣。同一隻怪的幾列合成一個候選，依列的順序
+    public static IReadOnlyList<EncounterCandidate> Candidates(
+        IReadOnlyList<PlaceEncounter> encounters,
         int placeId,
         int? subPlace,
         int roll,
         IReadOnlySet<string>? activeMissionIds = null)
     {
-        var eligible = placeMonsters.Where(monster => IsEligible(monster, activeMissionIds)).ToList();
-        var candidates = eligible
-            .Where(monster => monster.Meet <= roll && InSubPlace(monster, placeId, subPlace))
+        var eligible = encounters
+            .Where(encounter => InPlace(encounter.Row, placeId) && IsEligible(encounter.Monster, activeMissionIds))
             .ToList();
-        return candidates.Count > 0 ? candidates : eligible.Where(monster => InPlace(monster, placeId)).ToList();
+        var matched = eligible
+            .Where(encounter => encounter.Monster.Meet <= roll && InSubPlace(encounter.Row, subPlace))
+            .ToList();
+        return Merge(matched.Count > 0 ? matched : eligible);
     }
 
-    public static MonsterDefinition Pick(
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+    // 先選怪物、再擲等級；最低等於最高時不取亂數
+    public static MetMonster Pick(
+        IReadOnlyList<PlaceEncounter> encounters,
         int placeId,
         int? subPlace,
         IRandomSource random,
         IReadOnlySet<string>? activeMissionIds = null)
     {
-        if (placeMonsters.Count == 0)
+        if (encounters.Count == 0)
         {
             throw new InvalidOperationException("地區沒有任何怪物");
         }
 
-        var candidates = Candidates(placeMonsters, placeId, subPlace, PhpRandom.Between(random, 0, 100), activeMissionIds);
+        var candidates = Candidates(encounters, placeId, subPlace, PhpRandom.Between(random, 0, 100), activeMissionIds);
         if (candidates.Count == 0)
         {
             throw new InvalidOperationException("地區沒有任何可遇到的怪物");
         }
 
-        return candidates[random.NextInt(candidates.Count)];
+        var candidate = candidates[random.NextInt(candidates.Count)];
+        var level = candidate.MinimumLevel == candidate.MaximumLevel
+            ? candidate.MinimumLevel
+            : PhpRandom.Between(random, candidate.MinimumLevel, candidate.MaximumLevel);
+        return new MetMonster(candidate.Monster, level);
     }
+
+    private static List<EncounterCandidate> Merge(IEnumerable<PlaceEncounter> encounters) =>
+        encounters
+            .GroupBy(encounter => encounter.Monster.Id)
+            .Select(rows => new EncounterCandidate(
+                rows.First().Monster, rows.Min(row => row.Row.MinimumLevel), rows.Max(row => row.Row.MaximumLevel)))
+            .ToList();
 
     private static bool IsEligible(MonsterDefinition monster, IReadOnlySet<string>? activeMissionIds) =>
         monster.MissionId is null || (activeMissionIds?.Contains(monster.MissionId) ?? false);
 
-    private static bool InPlace(MonsterDefinition monster, int placeId) =>
-        monster.PlaceId == GlobalPlaceId || monster.PlaceId == placeId;
+    private static bool InPlace(EncounterRow row, int placeId) =>
+        row.PlaceId == GlobalPlaceId || row.PlaceId == placeId;
 
-    internal static bool InSubPlace(MonsterDefinition monster, int placeId, int? subPlace) =>
-        monster.PlaceId == GlobalPlaceId
-        || (monster.PlaceId == placeId && (subPlace is null || monster.SubPlaces.Count == 0 || monster.SubPlaces.Contains(subPlace.Value)));
+    // 全域的列與沒有分區的地點的列不看分區
+    private static bool InSubPlace(EncounterRow row, int? subPlace) =>
+        subPlace is null || row.SubPlace is null || row.SubPlace == subPlace;
 }
