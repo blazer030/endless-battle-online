@@ -170,8 +170,8 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             .Where(job => job.GetProperty("tier").GetInt32() == 1)
             .SelectMany(job => job.GetProperty("skills").EnumerateArray())
             .ToList();
-        // 隨 tier-one-job-skills 各組換成新技能而變：第 2 組後戰士、術士、盜賊各 2 招，樂手 5 招
-        Assert.Equal(11, starterSkills.Count);
+        // tier-one-job-skills：四個職業各教 2 招
+        Assert.Equal(8, starterSkills.Count);
         Assert.All(starterSkills, skill => Assert.False(
             string.IsNullOrWhiteSpace(skill.GetProperty("description").GetString()),
             $"{skill.GetProperty("name").GetString()} 沒有描述"));

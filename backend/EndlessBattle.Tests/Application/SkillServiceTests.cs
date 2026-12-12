@@ -524,4 +524,29 @@ public class SkillServiceTests
         Assert.Null(warrior.Skills[1].Rows);
         Assert.Null(warrior.Skills[1].Prerequisite);
     }
+
+    // 規格 tier-one-job-skills「A learned skill of the original game still works」（正式內容）：盜賊學過 skill-21 連擊 Lv 3，
+    // 盜賊已不教這招，總覽把它列在目前職業不教的已學技能，照樣能裝上
+    [Fact]
+    public async Task A_learned_skill_of_the_original_game_stays_in_the_overview_and_can_be_equipped()
+    {
+        // 換裝會先結算冒險，冒險也要用正式內容
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var inventory = new InMemoryInventoryRepository();
+        var releasedAdventure = new AdventureService(
+            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
+        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
+        var thief = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-8" }, CancellationToken);
+        await skillBook.UpsertAsync(thief.Id, new LearnedSkill("skill-21", 3), CancellationToken);
+
+        var overview = await released.GetAsync(AccountId, CancellationToken);
+        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(1, "skill-21")], CancellationToken);
+
+        var combo = Assert.Single(overview.Skills, skill => skill.Id == "skill-21");
+        Assert.Equal((3, false), (combo.Level, combo.TaughtByCurrentJob));
+        Assert.Equal(["skill-705", "skill-706"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
+        Assert.Equal([new SkillSlot(1, "skill-21")], equipped.Slots);
+    }
 }

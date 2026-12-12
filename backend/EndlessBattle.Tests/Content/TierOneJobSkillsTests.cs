@@ -19,6 +19,8 @@ public class TierOneJobSkillsTests
         StatChangeEffect change => $"{change.Target} {change.Stat} {change.Percent?.ToString() ?? $"+{change.Amount}"}"
             + (change.Trigger is { } trigger ? $" {trigger}" : ""),
         ResetCooldownEffect reset => $"ResetCooldown {reset.When}",
+        RestoreOverTimeEffect overTime => $"RestoreOverTime {overTime.Resource} "
+            + string.Join(" + ", overTime.Scaling.Select(scaling => $"{scaling.Basis}×{scaling.Ratio}")) + $" {overTime.Rounds} rounds",
         RestoreEffect restore => $"Restore {restore.Resource} {restore.PercentOfDamage}% of damage"
             + (restore.CriticalMultiplier is { } multiplier ? $" critical ×{multiplier}" : ""),
         _ => effect.GetType().Name,
@@ -26,7 +28,8 @@ public class TierOneJobSkillsTests
 
     private static string Strikes(SkillLevel level) =>
         string.Join(", ", level.Strikes.Select(strike => $"{strike.Source} {strike.DamageType} {strike.Percent}% ×{strike.Hits}"
-            + string.Concat(strike.Modifiers.Select(modifier => $" {modifier.Kind} {modifier.Percent}"))));
+            + string.Concat(strike.Modifiers.Select(modifier => $" {modifier.Kind} {modifier.Percent}"))
+            + string.Concat(strike.OnHit.Select(effect => effect is StunEffect stun ? $" onHit Stun {stun.Chance}% {stun.Rounds} round" : $" onHit {effect.GetType().Name}"))));
 
     // 規格「Tier-one jobs teach the new skills」：5 級、沒有前置、學習金額
     [Theory]
@@ -36,6 +39,8 @@ public class TierOneJobSkillsTests
     [InlineData("skill-704", "魔力吸收", SkillType.Passive, SkillRole.Support, SkillTiming.AfterMagicHit)]
     [InlineData("skill-705", "連擊", SkillType.Active, SkillRole.Attack, SkillTiming.BeforeAttack)]
     [InlineData("skill-706", "急影", SkillType.Passive, SkillRole.Support, SkillTiming.BeforeAttack)]
+    [InlineData("skill-707", "祝福之曲", SkillType.Active, SkillRole.Support, SkillTiming.BeforeAttack)]
+    [InlineData("skill-708", "迴響", SkillType.Passive, SkillRole.Support, SkillTiming.AfterNormalAttackHit)]
     public void New_skills_have_five_levels_and_the_learning_money(string skillId, string name, SkillType type, SkillRole role, SkillTiming timing)
     {
         var skill = Content.GetSkill(skillId);
@@ -112,6 +117,7 @@ public class TierOneJobSkillsTests
     [InlineData("job-6", "skill-701", "skill-702")]
     [InlineData("job-7", "skill-703", "skill-704")]
     [InlineData("job-8", "skill-705", "skill-706")]
+    [InlineData("job-9", "skill-707", "skill-708")]
     public void Tier_one_jobs_teach_only_the_new_skills(string jobId, string first, string second) =>
         Assert.Equal([first, second], Content.SkillsOf(jobId).Select(skill => skill.Id).Order());
 
@@ -227,5 +233,156 @@ public class TierOneJobSkillsTests
         var hit = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player);
         var absorb = outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "skill-704");
         Assert.Equal((400, true, 16), (hit.Damage, hit.Parts[0].Critical, absorb.ManaPointsGain));
+    }
+
+    // 規格「樂手 skills」祝福之曲的表：HP 低於 80% 才發動、SP 消耗、冷卻 7、每回合回復 HP 精神 × 倍率
+    [Theory]
+    [InlineData(1, 15, "RestoreOverTime HitPoints Spirit×0.3 3 rounds")]
+    [InlineData(2, 17, "RestoreOverTime HitPoints Spirit×0.38 3 rounds")]
+    [InlineData(3, 19, "RestoreOverTime HitPoints Spirit×0.45 3 rounds")]
+    [InlineData(4, 21, "RestoreOverTime HitPoints Spirit×0.53 3 rounds")]
+    [InlineData(5, 24, "RestoreOverTime HitPoints Spirit×0.65 4 rounds")]
+    public void Blessing_levels_follow_the_table(int number, int skillPoints, string effects)
+    {
+        var level = Content.GetSkill("skill-707").LevelAt(number);
+
+        Assert.Equal([new SkillCondition(SkillConditionKind.HitPointsBelow, 80)], level.Conditions);
+        Assert.Equal([new SkillCost(SkillCostKind.SkillPoints, skillPoints)], level.Costs);
+        Assert.Equal((7, 0), (level.Cooldown, level.Strikes.Count));
+        Assert.Equal(effects, Effects(level));
+    }
+
+    // 規格「樂手 skills」迴響的表：沒有條件、消耗與效果，一筆普通攻擊來源的出手；Lv 5 命中後暈眩
+    [Theory]
+    [InlineData(1, "NormalAttack  20% ×1")]
+    [InlineData(2, "NormalAttack  22% ×1")]
+    [InlineData(3, "NormalAttack  24% ×1")]
+    [InlineData(4, "NormalAttack  26% ×1")]
+    [InlineData(5, "NormalAttack  30% ×1 onHit Stun 50% 1 round")]
+    public void Echo_levels_follow_the_table(int number, string strikes)
+    {
+        var level = Content.GetSkill("skill-708").LevelAt(number);
+
+        Assert.Equal((0, 0, 0, 0), (level.Conditions.Count, level.Costs.Count, level.Effects.Count, level.Cooldown));
+        Assert.Equal(strikes, Strikes(level));
+    }
+
+    // 精神 100、SP 100 的樂手（物理傷害 100）
+    private static CombatantState Musician(int healthPoints) =>
+        new(healthPoints, MaxHealthPoints: 1000, ManaPoints: 100, MaxManaPoints: 100, PhysicalDamage: Damage.Fixed(100), MagicDamage: null, PhysicalArmor: 0, MagicArmor: 0,
+            Agility: 20, Spirit: 100, Element: 0, Strength: 100, Intelligence: 0);
+
+    // 玩家每回合開頭的持續回復：(回合, 回復量)
+    private static List<(int Round, int Heal)> LastingHeals(BattleOutcome outcome, string skillId)
+    {
+        var heals = new List<(int, int)>();
+        var round = 0;
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent roundEvent)
+            {
+                round = roundEvent.Round;
+            }
+            else if (battleEvent is SkillEvent { Caster: CombatSide.Player, Lasting: true } skill && skill.SkillId == skillId)
+            {
+                heals.Add((round, skill.Heal));
+            }
+        }
+
+        return heals;
+    }
+
+    // 規格「祝福之曲 at level 1」：精神 100、1000 HP 的樂手第 1 回合被打掉 350（850 → 500）、第 2 回合發動，
+    // 第 3、4、5 回合開頭各回 30，第 6 回合沒有。擲骰：第 1 回合怪物先攻、打中不暴擊，之後一律 0.99（雙方都落空）
+    [Fact]
+    public void Blessing_at_level_one()
+    {
+        var hitter = Dummy() with { PhysicalDamage = Damage.Fixed(350) };
+
+        var outcome = WogBattle.Run(Musician(850), hitter, [Equip("skill-707", 1)], new ScriptedRandom(0.99, 0.99, 0.5, 0.5));
+
+        Assert.Equal([2], RoundsUsed(outcome, "skill-707").Take(1));
+        Assert.Equal([(3, 30), (4, 30), (5, 30)], LastingHeals(outcome, "skill-707").Where(heal => heal.Round <= 6));
+    }
+
+    // 規格「祝福之曲 is not used at high HP」：HP 80% 以上不發動、不扣 SP（擲骰一律 0.99：雙方都落空，HP 不變）
+    [Theory]
+    [InlineData(800)]
+    [InlineData(1000)]
+    public void Blessing_is_not_used_at_high_health_points(int healthPoints)
+    {
+        var outcome = WogBattle.Run(Musician(healthPoints), Dummy(), [Equip("skill-707", 1)], new ScriptedRandom(0.99));
+
+        Assert.Empty(RoundsUsed(outcome, "skill-707"));
+        Assert.DoesNotContain(outcome.Events.OfType<SkillEvent>(), skill => skill.Caster == CombatSide.Player && skill.ManaPointsCost > 0);
+    }
+
+    // 規格「迴響 at level 1」：普通攻擊打中 100 後，記一筆 FollowUp 技能事件，再以普通攻擊的 20% 打一下 20。擲骰一律 0.5
+    [Fact]
+    public void Echo_at_level_one()
+    {
+        var outcome = WogBattle.Run(Musician(1000), Dummy(), [Equip("skill-708", 1)], new ScriptedRandom(0.5));
+
+        var action = outcome.Events.SkipWhile(battleEvent => battleEvent is not AttackEvent { Attacker: CombatSide.Player }).Take(3).ToList();
+        Assert.Equal(100, Assert.IsType<AttackEvent>(action[0]).Damage);
+        var echo = Assert.IsType<SkillEvent>(action[1]);
+        Assert.Equal(("skill-708", (SkillTriggerKind?)SkillTriggerKind.FollowUp), (echo.SkillId, echo.TriggerKind));
+        Assert.Equal((CombatSide.Player, 20), (Assert.IsType<AttackEvent>(action[2]).Attacker, ((AttackEvent)action[2]).Damage));
+    }
+
+    // 規格「Other jobs keep their skills」：一階四個職業以外的關聯與這次變更之前相同（2dfddd3 之前的 job-skills.json）
+    [Theory]
+    [InlineData("job-10", "skill-119 skill-126 skill-132 skill-137 skill-414")]
+    [InlineData("job-11", "skill-142 skill-147 skill-153 skill-159 skill-424 skill-454 skill-510")]
+    [InlineData("job-12", "skill-165 skill-171 skill-176 skill-183 skill-340 skill-374 skill-404 skill-474")]
+    [InlineData("job-13", "skill-191 skill-192 skill-193 skill-194 skill-195 skill-196 skill-197 skill-198 skill-199 skill-200 skill-201 skill-202 skill-203 skill-209 skill-215 skill-221 skill-348 skill-560")]
+    [InlineData("job-14", "skill-227 skill-235 skill-242 skill-248 skill-434")]
+    [InlineData("job-15", "skill-254 skill-261 skill-267 skill-273 skill-444 skill-464 skill-550")]
+    [InlineData("job-16", "skill-278 skill-286 skill-294 skill-302 skill-384 skill-482 skill-492")]
+    [InlineData("job-17", "skill-314 skill-500 skill-588")]
+    public void Other_jobs_keep_their_skills(string jobId, string skillIds) =>
+        Assert.Equal(skillIds.Split(' ').Order(), Content.SkillsOf(jobId).Select(skill => skill.Id).Order());
+
+    // 規格「Other jobs keep their skills」：只有上面八個職業與一階四個職業有關聯
+    [Fact]
+    public void Only_these_jobs_teach_skills() =>
+        Assert.Equal(
+            ["job-10", "job-11", "job-12", "job-13", "job-14", "job-15", "job-16", "job-17", "job-6", "job-7", "job-8", "job-9"],
+            Content.AllJobs.Where(job => Content.SkillsOf(job.Id).Count > 0).Select(job => job.Id).Order());
+
+    // 規格「Skills of the original game stay usable」：一階四個職業原本教的 16 招還在，名稱與等級數不變
+    [Theory]
+    [InlineData("skill-1", "爆氣", 10)]
+    [InlineData("skill-61", "防禦心得", 5)]
+    [InlineData("skill-71", "破滅一擊", 6)]
+    [InlineData("skill-77", "嗜血", 5)]
+    [InlineData("skill-11", "魔力增幅", 10)]
+    [InlineData("skill-66", "魔力盾", 5)]
+    [InlineData("skill-82", "治癒術", 6)]
+    [InlineData("skill-21", "連擊", 10)]
+    [InlineData("skill-31", "急影", 10)]
+    [InlineData("skill-88", "要害狙擊", 7)]
+    [InlineData("skill-95", "煙遁", 5)]
+    [InlineData("skill-41", "硬甲之樂", 10)]
+    [InlineData("skill-51", "魔甲之樂", 10)]
+    [InlineData("skill-100", "靡靡之音", 7)]
+    [InlineData("skill-107", "暗月之曲", 6)]
+    [InlineData("skill-113", "祝福之曲", 6)]
+    public void Skills_of_the_original_game_stay(string skillId, string name, int maxLevel)
+    {
+        var skill = Content.GetSkill(skillId);
+
+        Assert.Equal((name, maxLevel), (skill.Name, skill.MaxLevel));
+        Assert.Equal(maxLevel, skill.Levels.Count);
+    }
+
+    // 規格「A learned skill of the original game still works」：學過 skill-21 連擊 Lv 3 的盜賊裝上後照 Lv 3 發動（擲骰一律 0：機率成立）
+    [Fact]
+    public void A_learned_skill_of_the_original_game_still_works()
+    {
+        var outcome = WogBattle.Run(Fighter(), Dummy(), [Equip("skill-21", 3)], new ScriptedRandom(0.0));
+
+        var cast = outcome.Events.OfType<SkillEvent>().First(skill => skill.Caster == CombatSide.Player && skill.SkillId == "skill-21");
+        Assert.Equal(3, cast.Level);
     }
 }

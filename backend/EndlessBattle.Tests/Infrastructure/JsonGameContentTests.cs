@@ -1234,14 +1234,14 @@ public class JsonGameContentTests
         AssertSkillsRejected(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, strikes: null, effects: "[]")), "pierce 第 1 級至少要有一個效果");
 
     // 規格 skill-strikes「Only the new skills have strikes」：每一級都有出手設定的就是這幾招，其他技能沒有
-    // （第 1、2 組放了重斬、魔力過載、連擊；迴響 skill-708 在第 3 組加進來時補上）
+    // （重斬、魔力過載、連擊、迴響）
     [Fact]
     public void Only_the_new_skills_have_strikes()
     {
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
         var withStrikes = content.AllSkills.Where(skill => skill.Levels.Any(level => level.Strikes.Count > 0)).ToList();
-        Assert.Equal(["skill-701", "skill-703", "skill-705"], withStrikes.Select(skill => skill.Id).Order());
+        Assert.Equal(["skill-701", "skill-703", "skill-705", "skill-708"], withStrikes.Select(skill => skill.Id).Order());
         Assert.All(withStrikes, skill => Assert.All(skill.Levels, level => Assert.NotEmpty(level.Strikes)));
     }
 
