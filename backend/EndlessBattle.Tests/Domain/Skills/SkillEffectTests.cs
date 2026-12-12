@@ -305,7 +305,7 @@ public class SkillEffectTests
     [Fact]
     public void Evasion_LowersOpponentHitChance()
     {
-        // 怪物敏捷 15 對玩家 20：命中 15×125÷(15＋20×0.3) ≈ 89.3；迴避 70 後 19.3，夾到下限 20。擲 0.25 → 25：沒有迴避時命中，有迴避時落空
+        // 怪物敏捷 15 對玩家 20：命中 70−20×(20÷15−1) ≈ 63.3；迴避 70 後 −6.7，限制在下限 10。擲 0.25 → 25：沒有迴避時命中，有迴避時落空
         var caster = AlwaysOn(Player(), Change(SkillStat.Evasion, amount: 70));
 
         var without = RoundResolver.Strike(Monster(), Player(), [AttackKind.Physical], new ScriptedRandom(0.99, 0.25));

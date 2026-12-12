@@ -40,9 +40,11 @@ public static class CombatFormulas
     public const int DefaultMonsterStability = 70;
     public const double ArmorCoefficient = 1;
     public const double MaximumArmorReduction = 0.9;
-    public const double HitScale = 125;
-    public const double EvasionWeight = 0.3;
-    public const double MinimumHitChance = 20;
+    // 命中值與迴避值相同時 70%；命中值每高出 1 倍加 30%（2 倍時 100%），迴避值每高出 1 倍減 20%（4 倍時 10%）
+    public const double EvenHitChance = 70;
+    public const double HitChancePerRatioAbove = 30;
+    public const double HitChancePerRatioBelow = 20;
+    public const double MinimumHitChance = 10;
     public const double MaximumHitChance = 100;
     public const double EvenCriticalChance = 20;
     // 暴擊值比抵抗每高出 1 倍加 40%（3 倍時 100%）；抵抗比暴擊值每高出 1 倍減 10%（3 倍時 0%）
@@ -112,12 +114,18 @@ public static class CombatFormulas
         return Math.Max(1, Round(damage * factor));
     }
 
-    // 命中率（%）＝命中值×125÷（命中值＋迴避值×0.3）＋技能百分點，夾在 20～100；只用在物理那一份
+    // 命中率（%）是兩段直線，只用在物理那一份：相同時 70%；命中值較高時 70＋30×(命中值÷迴避值−1)，較低時 70−20×(迴避值÷命中值−1)。
+    // 命中值 0 時 10%、迴避值 0 時 100%、雙方都是 0 時 70%；基本機率先限制在 10～100，加技能百分點後再限制一次
     public static double HitChance(int hitRating, int evasionRating, double skillPoints)
     {
-        var (hit, evasion) = BothZeroAsOne(hitRating, evasionRating);
-        var chance = hit * HitScale / (hit + evasion * EvasionWeight) + skillPoints;
-        return Math.Clamp(chance, MinimumHitChance, MaximumHitChance);
+        double hit = hitRating, evasion = evasionRating;
+        var line = hit <= 0 && evasion <= 0 ? EvenHitChance
+            : hit <= 0 ? MinimumHitChance
+            : evasion <= 0 ? MaximumHitChance
+            : hit >= evasion ? EvenHitChance + HitChancePerRatioAbove * (hit / evasion - 1)
+            : EvenHitChance - HitChancePerRatioBelow * (evasion / hit - 1);
+        var baseChance = Math.Clamp(line, MinimumHitChance, MaximumHitChance);
+        return Math.Clamp(baseChance + skillPoints, MinimumHitChance, MaximumHitChance);
     }
 
     // 機率是百分比的小數，不先取整

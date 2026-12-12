@@ -10,7 +10,7 @@ namespace EndlessBattle.Tests.Domain.Battle;
 // ScriptedRandom 的擲骰換算同 WogBattleTests：rand(1,100) = ⌊v×100⌋ + 1；機率判定是 v×100 < 機率。
 // 每回合玩家側的擲骰順序：生效中技能失效 → 欄位 1→5 的攻擊前技能（持續中或 SP 不足不擲）→ 先攻 → 攻擊。
 // 一份物理擲命中 → 擲暴擊 → 擲傷害（暴擊不擲）；一份魔法擲暴擊 → 擲傷害 → 擲魔法抵抗。怪物物理上限 ≥ 魔法上限時不擲攻擊方式。
-// 基準：雙方敏捷 20、精神 10 → 先攻率 50、命中 2500÷26 = 96.2（擲 0.99 落空）、暴擊率 20、魔法抵抗 20；護甲 0，傷害不減。
+// 基準：雙方敏捷 20、精神 10 → 先攻率 50、命中 70（擲 0.99 落空）、暴擊率 20、魔法抵抗 20；護甲 0，傷害不減。
 // 玩家只有物理那一份：100
 public class WogBattleSkillTests
 {
@@ -89,7 +89,7 @@ public class WogBattleSkillTests
         Assert.Equal(150, hit.Damage);
     }
 
-    // 規格 skill-strikes「The physical part can miss while the magic part lands」：物理命中擲 0.99 落空（96.15%），魔法那份照中、
+    // 規格 skill-strikes「The physical part can miss while the magic part lands」：物理命中擲 0.99 落空（70%），魔法那份照中、
     // 自己擲暴擊（0.5 不暴擊 60；0.0 暴擊 60 × 130% = 78，暴擊不擲傷害），這一下算打中：第 1 回合裡任一下命中後回復最大 HP 1%（10）
     [Theory]
     [InlineData(false, 60)]
@@ -695,7 +695,8 @@ public class WogBattleSkillTests
     }
 
     // 規格 skill-strikes「A list without modifiers is unchanged」：80%×2 物理再 200% 真實、沒有調整，整場的事件與耗用的亂數
-    // 與這次變更前相同（記錄自加上調整之前的程式）。事件寫成 回合 R、技能 S、攻擊 出手方首字＋傷害（暴擊加 !）
+    // 與這次變更前相同（記錄自加上調整之前的程式；critical-curve-and-both-strikes 命中率改兩段直線後重新記錄，雙方命中 70%）。
+    // 事件寫成 回合 R、技能 S、攻擊 出手方首字＋傷害（暴擊加 !）
     [Fact]
     public void Strikes_without_modifiers_are_unchanged()
     {
@@ -718,10 +719,10 @@ public class WogBattleSkillTests
             _ => battleEvent.GetType().Name,
         }));
         Assert.Equal(
-            "R1 P60 M40 R2 S P0 P45 P178 M28 R3 M35 P72 R4 P72 M33 R5 S P54 P54 P189 M33 R6 P72 M33 R7 P72 M33 R8 S P54 P54 P189 M33 R9 P72 M33 " +
-            "R10 P72 M33 R11 S P54 P54 P189 DefeatEvent",
+            "R1 P60 M40 R2 S P0 P45 P0 M41 R3 M27 P0 R4 P72 M33 R5 S P54 P54 P189 M33 R6 P72 M33 R7 P72 M33 R8 S P54 P54 P189 M33 R9 P72 M33 " +
+            "R10 P72 M33 R11 S P54 P54 P189 M33 R12 P72 M33 R13 P72 DefeatEvent",
             events);
-        Assert.Equal(101, random.Consumed);
+        Assert.Equal(111, random.Consumed);
     }
 
     // 規格 skill-strikes「The hits stop when the defender falls」：第一下就打倒 → 只有一筆攻擊事件，後面的筆不打，戰鬥結束
@@ -1117,12 +1118,12 @@ public class WogBattleSkillTests
             AttacksBy(outcome, CombatSide.Monster)[0]);
     }
 
-    // 戰神之怒 lv5：命中 −75 + 25 = −50 → 命中率 96.2 − 50 = 46.2（沒有技能時 96.2，46.5 也會命中）；
+    // 戰神之怒 lv5：命中 −75 + 25 = −50 → 命中率 70 − 50 = 20（沒有技能時 70，20.5 也會命中）；
     // 物理加 round(力量 100 × 0.45) = 45 → 145。
-    // 擲骰：戰神之怒 0.0；先攻 0.0；命中依參數（0.455 → 45.5 命中、0.465 → 46.5 未命中）；命中時暴擊 0.99、傷害 0.0
+    // 擲骰：戰神之怒 0.0；先攻 0.0；命中依參數（0.195 → 19.5 命中、0.205 → 20.5 未命中）；命中時暴擊 0.99、傷害 0.0
     [Theory]
-    [InlineData(0.455, true, 145)]
-    [InlineData(0.465, false, 0)]
+    [InlineData(0.195, true, 145)]
+    [InlineData(0.205, false, 0)]
     public void Battle_WarGodWrathLowersHitChance(double hitRoll, bool expectedHit, int expectedDamage)
     {
         var random = new ScriptedRandom(0.99, 0.0, 0.0, hitRoll, 0.99, 0.0);
@@ -1260,21 +1261,21 @@ public class WogBattleSkillTests
 
     // 規格 combat-stat-weights Scenario「Initiative ignores rating changes」：急影 lv5（被動、迴避 +5%）不改敏捷，
     // 敏捷 20 對 20 → 先攻率 50；擲 0.5 → 50 不小於 50，怪物先。
-    // 技能確實生效：玩家迴避 20 → 21，怪物命中 20×125÷(20＋6.3) = 95.06；擲 0.955 → 96 落空（沒有技能時 96.15 會打中）
+    // 技能確實生效：玩家迴避 20 → 21，怪物命中 70−20×(21÷20−1) = 69；擲 0.695 → 69.5 落空（沒有技能時 70 會打中）
     [Fact]
     public void Battle_FirstStrikeIgnoresRatingChanges()
     {
         var swiftShadow = TestSkills.Battle("swift-shadow", "急影", SkillPreset.EvasionRatingUp, SkillType.Passive);
 
-        var outcome = WogBattle.Run(Player(), Monster(), [Equip(swiftShadow, level: 5, slot: 4)], new ScriptedRandom(0.99, 0.5, 0.955));
-        var withoutSkill = WogBattle.Run(Player(), Monster(), [], new ScriptedRandom(0.99, 0.5, 0.955));
+        var outcome = WogBattle.Run(Player(), Monster(), [Equip(swiftShadow, level: 5, slot: 4)], new ScriptedRandom(0.99, 0.5, 0.695));
+        var withoutSkill = WogBattle.Run(Player(), Monster(), [], new ScriptedRandom(0.99, 0.5, 0.695));
 
         var first = outcome.Events.OfType<AttackEvent>().First();
         Assert.Equal((CombatSide.Monster, false), (first.Attacker, first.Hit));
         Assert.True(withoutSkill.Events.OfType<AttackEvent>().First().Hit);
     }
 
-    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 critical-curve-and-both-strikes 暴擊率改指數曲線後跑出來的，改成兩段直線後沒有一次暴擊判定翻轉、數值不變。
+    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 critical-curve-and-both-strikes 暴擊率與命中率都改成兩段直線後跑出來的。
     // 戰鬥值直接給定（當時的預設權重：敏捷與精神），預設權重之後再改也不影響這份基準
     [Fact]
     public void Battle_WithoutSkills_IsUnchanged()
@@ -1294,9 +1295,9 @@ public class WogBattleSkillTests
         Assert.Equal(legacy.Events, withEmptySkills.Events);
         var attacks = legacy.Events.OfType<AttackEvent>().ToList();
         Assert.Equal(
-            (109, (CombatSide?)CombatSide.Monster, 36, 1297, 0, 203, 50),
+            (118, (CombatSide?)CombatSide.Monster, 39, 1219, 0, 281, 50),
             (legacy.Events.Count, legacy.Winner, legacy.Rounds, legacy.DamageDealtToMonster, legacy.Player.HealthPoints, legacy.Monster.HealthPoints, legacy.Player.ManaPoints));
-        Assert.Equal((72, 22, 0, 66), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
+        Assert.Equal((78, 25, 2, 69), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
         Assert.Equal(new DefeatEvent(attacks[^1].AtSeconds, CombatSide.Player), legacy.Events[^1]);
     }
 
@@ -1398,31 +1399,31 @@ public class WogBattleSkillTests
         Assert.Equal([(70, 250), (64, 186)], AttacksBy(outcome, CombatSide.Monster).Take(2).Select(attack => (attack.Damage, attack.TargetHealthPointsAfter)));
     }
 
-    // 常駐：迴避後自己命中率 +20 到下一次出手結束（基準命中 96.2，擲 0.97 沒中；加 20 後 100 必中）
+    // 常駐：迴避後自己命中率 +20 到下一次出手結束（基準命中 70，擲 0.8 沒中；加 20 後 90 會中）
     private static EquippedSkill Shadow() =>
         new(new SkillDefinition("shadow", "急影", SkillType.Passive, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 0, [], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.HitRate, null, 20, null, Rounds: 0) { Trigger = SkillEffectTrigger.Evaded }])]), 1, 1);
 
     private static IEnumerable<bool> PlayerHits(BattleOutcome outcome) => AttacksBy(outcome, CombatSide.Player).Select(attack => attack.Parts[0].Hit);
 
-    // 規格 skill-effects「The bonus covers the next action only」：第 1 回合怪物先攻（擲 0.97）落空 → 玩家這回合擲 0.97 打中；
-    // 第 2 回合玩家先攻（擲 0.0）擲 0.97 落空，加成已在上一次出手結束時失效
+    // 規格 skill-effects「The bonus covers the next action only」：第 1 回合怪物先攻（擲 0.8）落空 → 玩家這回合擲 0.8 打中；
+    // 第 2 回合玩家先攻（擲 0.0）擲 0.8 落空，加成已在上一次出手結束時失效
     [Fact]
     public void An_evasion_before_acting_helps_that_action_only()
     {
-        var random = new ScriptedRandom(0.97, 0.97, 0.97, 0.97, 0.97, 0.97, 0.0);
+        var random = new ScriptedRandom(0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.0);
 
         var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Shadow()], random);
 
         Assert.Equal([true, false], PlayerHits(outcome).Take(2));
     }
 
-    // 規格 skill-effects「Evading after acting carries to the next round」：第 1 回合玩家先攻（擲 0.0）擲 0.97 落空，之後怪物落空；
-    // 第 2 回合玩家先攻擲 0.97 打中
+    // 規格 skill-effects「Evading after acting carries to the next round」：第 1 回合玩家先攻（擲 0.0）擲 0.8 落空，之後怪物落空；
+    // 第 2 回合玩家先攻擲 0.8 打中
     [Fact]
     public void An_evasion_after_acting_carries_to_the_next_round()
     {
-        var random = new ScriptedRandom(0.97, 0.0, 0.97, 0.97, 0.0);
+        var random = new ScriptedRandom(0.8, 0.0, 0.8, 0.8, 0.0);
 
         var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Shadow()], random);
 

@@ -14,7 +14,7 @@ public class RoundResolverTests
         DamageRange? physical = null, DamageRange? magic = null, int physicalArmor = 0, int magicArmor = 0, int agility = 10, int spirit = 10) =>
         new(100, 100, 0, 0, physical, magic, physicalArmor, magicArmor, agility, spirit, Element: 0, Strength: 10, Intelligence: 0);
 
-    // 規格 Scenario「A mixed strike can hit with one part only」：舞者的物理那一份沒中（命中率 96.2，擲 0.99 → 99），
+    // 規格 Scenario「A mixed strike can hit with one part only」：舞者的物理那一份沒中（命中率 70，擲 0.99 → 99），
     // 魔法那一份必中：暴擊率 20 擲 0.5 不暴擊、傷害 100、魔法抵抗 20 擲 0.5 沒觸發
     [Fact]
     public void Strike_OfAMixedJobCanHitWithOnePartOnly()
@@ -209,12 +209,12 @@ public class RoundResolverTests
     private static CombatantState Rated(int hit = 0, int evasion = 0, int physicalCritical = 0, int physicalCriticalResistance = 0) =>
         Fighter(physical: new DamageRange(100, 100)) with { EntryRatings = new BattleRatings(hit, evasion, physicalCritical, 0, physicalCriticalResistance, 0, 0, 0) };
 
-    // 規格 skill-strikes「Hit rate points」的例子表：命中 27 對迴避 35 是 90%、命中 19 對迴避 20 是 95%。
-    // 比預期的命中率低一點的擲骰會中，高一點的不中（100% 時只看會中）。擲骰：命中 → 暴擊 0.99 → 傷害
+    // 規格 skill-strikes「Hit rate points」的例子表：命中 50 對迴避 30 是 70＋30×(5/3−1) = 90%、命中 55 對迴避 30 是 95%。
+    // 加完限制在 10～100。比預期的命中率低一點的擲骰會中，高一點的不中（100% 時只看會中）。擲骰：命中 → 暴擊 0.99 → 傷害
     [Theory]
-    [InlineData(27, 35, -10, 80)]
-    [InlineData(27, 35, -100, 20)]
-    [InlineData(19, 20, 10, 100)]
+    [InlineData(50, 30, -10, 80)]
+    [InlineData(50, 30, -100, 10)]
+    [InlineData(55, 30, 10, 100)]
     public void Hit_rate_points(int hit, int evasion, double amount, double expectedChance)
     {
         var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.HitRate, amount: amount));
@@ -262,7 +262,7 @@ public class RoundResolverTests
         Assert.True(Assert.Single(result.Parts).Critical);
     }
 
-    // 規格 skill-strikes「Always hit and always critical draw no roll」：命中率只有 20% 的對手，必定命中＋必定暴擊 → 中、暴擊，
+    // 規格 skill-strikes「Always hit and always critical draw no roll」：命中率只有 10% 的對手，必定命中＋必定暴擊 → 中、暴擊，
     // 不擲命中、不擲暴擊；暴擊不擲傷害、物理類型不擲魔法抵抗，所以一個亂數都不用（備用值 0.99 若被拿去擲命中會落空）
     [Fact]
     public void Always_hit_and_always_critical_draw_no_roll()

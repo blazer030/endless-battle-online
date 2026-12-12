@@ -7,7 +7,7 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Domain.Battle;
 
 // ScriptedRandom 的換算同 WogBattleTests；寵物出擊率固定 35：rand(1,100) = 1 出擊、100 不出擊。
-// 雙方只有物理那一份、護甲預設 0；敏捷 10 對 10 → 命中 96.2（擲 0.99 落空）、暴擊率 20
+// 雙方只有物理那一份、護甲預設 0；敏捷 10 對 10 → 命中 70（擲 0.99 落空）、暴擊率 20
 public class WogBattlePetTests
 {
     private const string PetName = "小雪";
@@ -20,8 +20,8 @@ public class WogBattlePetTests
     private static CombatantState Monster(int hp = 1000, int at = 0, int df = 0, int mdf = 0, int agi = 10, int au = 10) =>
         new(hp, hp, ManaPoints: 0, MaxManaPoints: 0, Damage.Part(at), MagicDamage: null, df, mdf, agi, au, Element: 0, Strength: at, Intelligence: 0);
 
-    // 對上測試雪精的數值：df 6、mdf 4、agi 9、au 6，另給迴避 1000：敏捷 12 的玩家命中 12×125÷(12＋300) = 4.8，擲 0.99 落空；
-    // 怪物命中 9×125÷(9＋3.6) = 89.3，擲 0.99 也落空
+    // 對上測試雪精的數值：df 6、mdf 4、agi 9、au 6，另給迴避 1000：敏捷 12 的玩家命中限制在下限 10，擲 0.99 落空；
+    // 怪物命中 70−20×(12÷9−1) = 63.3，擲 0.99 也落空
     private static CombatantState Sprite(int hp = 1000) =>
         Monster(hp, at: 0, df: 6, mdf: 4, agi: 9, au: 6) with { EntryRatings = new BattleRatings(9, Evasion: 1000, 9, 6, 9, 6, 6, 6) };
 
@@ -130,7 +130,7 @@ public class WogBattlePetTests
 
     // 寵物的暴擊比雙方的敏捷＋精神；技能只改戰鬥值、不改能力（規格 combat-stat-weights「Skills change battle ratings, not base stats」）：
     // 欄位 1 物理暴擊 +5%、欄位 2 對手物理暴擊抵抗 −5%，（敏捷＋精神）仍是 110 對 110 → 機率 20。
-    // 擲骰：兩個技能各擲發動 0.0；先攻 0.0 玩家先；玩家命中 100×125÷(100＋30) = 96.2，擲 0.99 落空；怪物命中 95.1，擲 0.99 落空；
+    // 擲骰：兩個技能各擲發動 0.0；先攻 0.0 玩家先；玩家命中 100 對迴避 100 是 70，擲 0.99 落空；怪物同樣 70，擲 0.99 落空；
     // 寵物出擊 0.0、物理 0.0、命中 0.0、暴擊 0.205 → 20.5 ≥ 20 不暴擊 → 30 對 df 6 → 25。時間：兩個技能 1.0、1.5，雙方出手 2.0、2.5，寵物 3.0
     [Fact]
     public void Battle_PetCriticalIgnoresRatingChanges()

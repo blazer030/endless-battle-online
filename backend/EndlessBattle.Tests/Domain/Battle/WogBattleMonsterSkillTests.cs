@@ -8,7 +8,7 @@ namespace EndlessBattle.Tests.Domain.Battle;
 
 // ScriptedRandom 的擲骰換算同 WogBattleTests：rand(1,100) = ⌊v×100⌋ + 1。
 // 每回合的擲骰順序：玩家攻擊前技能 → 怪物攻擊前技能 → 先攻 → 攻擊（命中、暴擊、傷害）。
-// 基準：雙方敏捷 20、精神 10 → 先攻率 50（擲 0.0 玩家先、0.99 怪物先）、命中 96.2（擲 0.99 落空）、暴擊率 20。
+// 基準：雙方敏捷 20、精神 10 → 先攻率 50（擲 0.0 玩家先、0.99 怪物先）、命中 70（擲 0.99 落空）、暴擊率 20。
 // 雙方都只有物理那一份 100、護甲 0，傷害不減
 public class WogBattleMonsterSkillTests
 {
@@ -171,7 +171,7 @@ public class WogBattleMonsterSkillTests
         // 規格 combat-stat-weights「Initiative ignores rating changes」：怪物迴避 +300% 不改敏捷，玩家敏捷 20 對怪物 10 的先攻率仍是 80，擲 0.5 玩家先
         var haste = Skill("急影", [], new StatChangeEffect(SkillTarget.Caster, SkillStat.EvasionRating, 300, null, null, Rounds: 3));
 
-        // 技能確實生效：怪物迴避 10 → 40，玩家命中 20×125÷(20＋12) = 78.1；擲 0.85 → 86 落空（沒有技能時 100 會打中）
+        // 技能確實生效：怪物迴避 10 → 40，玩家命中 70−20×(40÷20−1) = 50；擲 0.85 → 86 落空（沒有技能時 70＋30×(20÷10−1) = 100 會打中）
         var outcome = RunWithMonsterSkill(haste, [FirstRoll, NoCritical, 0.85], monster: Monster() with { Agility = 10 });
         var withoutSkill = WogBattle.Run(Player(), Monster() with { Agility = 10 }, [], null, new ScriptedRandom(NoCritical, NoCritical, 0.85), null);
 
@@ -183,10 +183,10 @@ public class WogBattleMonsterSkillTests
     [Fact]
     public void Run_MonsterEvasion_LowersPlayerHit()
     {
-        // 玩家命中 96.2，怪物迴避 30 → 66.2；擲 70 落空（沒有技能時命中）
+        // 玩家命中 70，怪物迴避 30 → 40；擲 50 落空（沒有技能時命中）
         var evasion = Skill("煙遁", [], new StatChangeEffect(SkillTarget.Caster, SkillStat.Evasion, null, 30, null, Rounds: 3));
 
-        var outcome = RunWithMonsterSkill(evasion, [FirstRoll, FirstRoll, 0.7]);
+        var outcome = RunWithMonsterSkill(evasion, [FirstRoll, FirstRoll, 0.5]);
 
         Assert.False(FirstAttackBy(outcome, CombatSide.Player).Hit);
     }
@@ -194,7 +194,7 @@ public class WogBattleMonsterSkillTests
     [Fact]
     public void Run_MonsterHitRate_RaisesItsHit()
     {
-        // 怪物命中 96.2，命中 +30 → 夾到 100；擲 99 打中（沒有技能時落空）
+        // 怪物命中 70，命中 +30 → 100；擲 99 打中（沒有技能時落空）
         var focus = Skill("心眼", [], new StatChangeEffect(SkillTarget.Caster, SkillStat.HitRate, null, 30, null, Rounds: 3));
 
         var outcome = RunWithMonsterSkill(focus, [FirstRoll, LastRoll, 0.99]);

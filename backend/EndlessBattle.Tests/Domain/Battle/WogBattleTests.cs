@@ -8,7 +8,7 @@ namespace EndlessBattle.Tests.Domain.Battle;
 
 // ScriptedRandom 的第一個參數是用完之後的預設值。擲骰換算：rand(1,100) = ⌊v×100⌋ + 1；機率判定是 v×100 < 機率。
 // 一份物理擲命中 → 擲暴擊 → 擲傷害（暴擊不擲）；一份魔法擲暴擊 → 擲傷害 → 擲魔法抵抗。先攻每回合擲一次 rand(1,100)。
-// 預設護甲 0：傷害不減。玩家敏捷 20 對怪物 10：命中 20×125÷(20＋3) 超過 100 → 必中；暴擊率 5＋20/30×30 = 25
+// 預設護甲 0：傷害不減。玩家敏捷 20 對怪物 10：命中 70＋30×(20÷10−1) = 100 → 必中；暴擊率 5＋20/30×30 = 25
 public class WogBattleTests
 {
     // 智力預設 10 等於對手預設的精神：魔法暴擊率 20%（智力遠高於精神時會每下都暴擊）
@@ -46,7 +46,7 @@ public class WogBattleTests
         Assert.Equal(100, outcome.Player.HealthPoints);
     }
 
-    // 擲骰：先攻 0.805 → 80.5 ≥ 80 怪物先；怪物命中率 10×125÷(10＋6) = 78.1，擲 0.99 → 未命中；
+    // 擲骰：先攻 0.805 → 80.5 ≥ 80 怪物先；怪物命中率 70−20×(20÷10−1) = 50，擲 0.99 → 未命中；
     // 玩家命中 0.0、暴擊 0.99 不中、傷害吃掉 0.5 → 100，第 1 回合後攻擊倒
     [Fact]
     public void Battle_MonsterStrikesFirst_WhenRollAboveEighty()
@@ -65,7 +65,7 @@ public class WogBattleTests
     }
 
     // 地 1 打水 2 本該 ×1.2，但未命中時不計屬性。
-    // 怪物敏捷 100：玩家命中率 20×125÷(20＋30) = 50；擲骰：先攻 0.0 玩家先；命中 0.99 → 未命中，傷害 0
+    // 怪物敏捷 100：玩家命中率 70−20×(100÷20−1) = −10，限制在 10；擲骰：先攻 0.0 玩家先；命中 0.99 → 未命中，傷害 0
     [Fact]
     public void Battle_PhysicalMiss_DealsZero()
     {
@@ -284,7 +284,7 @@ public class WogBattleTests
     }
 
     // 怪物魔法 100 > 物理 0：每次出手前擲一次，< 80 魔法、否則物理。
-    // 第 1 回合：先攻 0.99 → 100 > 70 怪物先；方式 0.85 → 85 物理；命中 0.99 → 99，78.1 不成立 → 未命中；
+    // 第 1 回合：先攻 0.99 → 100 > 70 怪物先；方式 0.85 → 85 物理；命中 0.99 → 99，50 不成立 → 未命中；
     //           玩家命中 0.0、暴擊 0.99 不中、傷害 0.5 → 100。
     // 第 2 回合：先攻 0.99 怪物先；方式 0.75 → 75 魔法；暴擊 0.99 不中；傷害 0.5 → 100、抵抗 0.99 不觸發，玩家 100 血倒下
     [Fact]
@@ -314,14 +314,14 @@ public class WogBattleTests
             outcome.Events.OfType<AttackEvent>().First());
     }
 
-    // 命中率＝命中×125÷（命中＋迴避×0.3）；玩家的命中、迴避都是敏捷。怪物敏捷 30（> 玩家 → 先攻率 20²÷(20²＋30²) = 30.8，擲 0.0 玩家先）。
-    // 敏捷 20：2500÷29 = 86.2 → 85.5（0.855）命中、86.5（0.865）未命中；敏捷 10：1250÷19 = 65.8 → 65.5 命中、66.5 未命中。
+    // 命中率是兩段直線；玩家的命中、迴避都是敏捷。怪物敏捷 30（> 玩家 → 先攻率 20²÷(20²＋30²) = 30.8，擲 0.0 玩家先）。
+    // 敏捷 20：70−20×(30÷20−1) = 60 → 59.5（0.595）命中、60.5（0.605）未命中；敏捷 10：70−20×(30÷10−1) = 30 → 29.5 命中、30.5 未命中。
     // 暴擊 0.99 不中，命中時傷害 100，怪物 1000 → 900
     [Theory]
-    [InlineData(20, 0.855, true)]
-    [InlineData(20, 0.865, false)]
-    [InlineData(10, 0.655, true)]
-    [InlineData(10, 0.665, false)]
+    [InlineData(20, 0.595, true)]
+    [InlineData(20, 0.605, false)]
+    [InlineData(10, 0.295, true)]
+    [InlineData(10, 0.305, false)]
     public void Battle_PhysicalHit_ComparesHitWithEvasion(int playerAgility, double hitRoll, bool expectedHit)
     {
         var outcome = WogBattle.Run(Player(agi: playerAgility), Monster(hp: 1000, agi: 30), new ScriptedRandom(0.99, 0.0, hitRoll, 0.99, 0.5));
@@ -424,8 +424,9 @@ public class WogBattleTests
     // 固定種子、含技能（連打、嗜血）、怪物持續傷害、補給與寵物的一場：事件序列（時間清成 0）不變。
     // 基準是 combat-formula-revamp 換戰鬥公式時用當時的程式產生的；之後改戰鬥規則要重新產生並逐條看過差異。
     // battle-turn-flow：持續傷害改在下一回合的回合事件之後，6 次毒傷只換了位置，數值不變。
-    // critical-curve-and-both-strikes：暴擊率改兩段直線（玩家 20 對 15 → 33.3%、怪物 15 對 20 → 16.7%），第一次暴擊判定就分岔，
-    // 重新產生：玩家 17 下中 6 暴（原 20 下中 5）、怪物 8 下中 3 暴（原 7 下中 2），怪物在第 12 回合獲勝。
+    // critical-curve-and-both-strikes：暴擊率與命中率改兩段直線（玩家暴擊 20 對 15 → 33.3%、命中 20 對 15 → 80%；
+    // 怪物暴擊 15 對 20 → 16.7%、命中 15 對 20 → 63.3%）後重新產生：玩家 16 下全中、11 暴，怪物 7 下中 5、1 暴，玩家在第 9 回合獲勝。
+    // 這個種子玩家暴擊偏多；同一場用種子 1～300 打的整體比例是玩家命中 80.6%、暴擊 34.8%，怪物命中 62.7%、暴擊 17.9%。
     // 戰鬥值直接給定（產生基準時的預設權重：敏捷與精神），預設權重之後再改也不影響這份基準
     [Fact]
     public void Same_seed_gives_the_same_events_apart_from_their_times()
@@ -450,7 +451,7 @@ public class WogBattleTests
 
         var outcome = WogBattle.Run(player, monster, skills, supply, new SeededRandom(42), pet, monsterSkills: [poison]);
 
-        Assert.Equal((CombatSide.Monster, 12), (outcome.Winner, outcome.Rounds));
+        Assert.Equal((CombatSide.Player, 9), (outcome.Winner, outcome.Rounds));
         Assert.Equal(
         [
             "RoundEvent { AtSeconds = 0, Round = 1 }",
@@ -485,52 +486,41 @@ public class WogBattleTests
             "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
             "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = True, Resisted = False, Damage = 113, DamageType = Physical }], Damage = 113, ElementMultiplier = 1, TargetHealthPointsAfter = 683, Stunned = False }",
             "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 95, Heal = 2, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "PetGuardEvent { AtSeconds = 0, PetName = 小雪, Damage = 141, GuardAfter = 74, Retired = False }",
+            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = False, Critical = False, Resisted = False, Damage = 0, DamageType = Physical }], Damage = 0, ElementMultiplier = 1, TargetHealthPointsAfter = 379, Stunned = False }",
+            "PetAttackEvent { AtSeconds = 0, PetName = 小雪, Kind = Physical, Hit = True, Critical = False, Damage = 11, TargetHealthPointsAfter = 672 }",
             "RoundEvent { AtSeconds = 0, Round = 6 }",
             "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 371, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 67, DamageType = Physical }], Damage = 67, ElementMultiplier = 1, TargetHealthPointsAfter = 616, Stunned = False }",
-            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 95, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = True, Resisted = False, Damage = 141, DamageType = Physical }], Damage = 141, ElementMultiplier = 1, TargetHealthPointsAfter = 231, Stunned = False }",
-            "PetAttackEvent { AtSeconds = 0, PetName = 小雪, Kind = Physical, Hit = False, Critical = False, Damage = 0, TargetHealthPointsAfter = 616 }",
-            "RoundEvent { AtSeconds = 0, Round = 7 }",
-            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 223, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
             "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = combo, SkillName = 連擊, Level = 1, ManaPointsAfter = 90, Heal = 0, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 5, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 550, Stunned = False }",
+            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 606, Stunned = False }",
             "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 90, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 484, Stunned = False }",
+            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 540, Stunned = False }",
             "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 90, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "PetGuardEvent { AtSeconds = 0, PetName = 小雪, Damage = 141, GuardAfter = 0, Retired = True }",
+            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 85, DamageType = Physical }], Damage = 85, ElementMultiplier = 1, TargetHealthPointsAfter = 288, Stunned = False }",
+            "PetAttackEvent { AtSeconds = 0, PetName = 小雪, Kind = Magic, Hit = True, Critical = False, Damage = 6, TargetHealthPointsAfter = 534 }",
+            "RoundEvent { AtSeconds = 0, Round = 7 }",
+            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 280, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
+            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 468, Stunned = False }",
+            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 90, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
+            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = True, Resisted = False, Damage = 112, DamageType = Physical }], Damage = 112, ElementMultiplier = 1, TargetHealthPointsAfter = 356, Stunned = False }",
+            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 90, Heal = 2, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
+            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = False, Critical = False, Resisted = False, Damage = 0, DamageType = Physical }], Damage = 0, ElementMultiplier = 1, TargetHealthPointsAfter = 283, Stunned = False }",
+            "PetAttackEvent { AtSeconds = 0, PetName = 小雪, Kind = Magic, Hit = False, Critical = False, Damage = 0, TargetHealthPointsAfter = 356 }",
             "RoundEvent { AtSeconds = 0, Round = 8 }",
-            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 217, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
-            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 85, DamageType = Physical }], Damage = 85, ElementMultiplier = 1, TargetHealthPointsAfter = 132, Stunned = False }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 418, Stunned = False }",
-            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 90, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 352, Stunned = False }",
-            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 90, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
+            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 275, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
+            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = True, Resisted = False, Damage = 112, DamageType = Physical }], Damage = 112, ElementMultiplier = 1, TargetHealthPointsAfter = 244, Stunned = False }",
+            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 90, Heal = 2, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
+            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = True, Resisted = False, Damage = 112, DamageType = Physical }], Damage = 112, ElementMultiplier = 1, TargetHealthPointsAfter = 132, Stunned = False }",
+            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 90, Heal = 2, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
+            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 85, DamageType = Physical }], Damage = 85, ElementMultiplier = 1, TargetHealthPointsAfter = 194, Stunned = False }",
+            "PetAttackEvent { AtSeconds = 0, PetName = 小雪, Kind = Magic, Hit = True, Critical = False, Damage = 6, TargetHealthPointsAfter = 126 }",
             "RoundEvent { AtSeconds = 0, Round = 9 }",
-            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 126, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
-            "PotionEvent { AtSeconds = 0, ItemId = tonic, Name = 補給, HealthPoints = 200, ManaPoints = 10, Remaining = 2 }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 286, Stunned = False }",
-            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 100, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 66, DamageType = Physical }], Damage = 66, ElementMultiplier = 1, TargetHealthPointsAfter = 220, Stunned = False }",
-            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 100, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = True, Resisted = False, Damage = 141, DamageType = Physical }], Damage = 141, ElementMultiplier = 1, TargetHealthPointsAfter = 187, Stunned = False }",
-            "RoundEvent { AtSeconds = 0, Round = 10 }",
-            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 179, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 85, DamageType = Physical }], Damage = 85, ElementMultiplier = 1, TargetHealthPointsAfter = 94, Stunned = False }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 67, DamageType = Physical }], Damage = 67, ElementMultiplier = 1, TargetHealthPointsAfter = 153, Stunned = False }",
-            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 100, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "RoundEvent { AtSeconds = 0, Round = 11 }",
-            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 87, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
-            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 67, DamageType = Physical }], Damage = 67, ElementMultiplier = 1, TargetHealthPointsAfter = 86, Stunned = False }",
-            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 100, Heal = 1, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = False, Critical = False, Resisted = False, Damage = 0, DamageType = Physical }], Damage = 0, ElementMultiplier = 1, TargetHealthPointsAfter = 88, Stunned = False }",
-            "RoundEvent { AtSeconds = 0, Round = 12 }",
-            "SkillEvent { AtSeconds = 0, Caster = Monster, SkillId = poison, SkillName = 施毒, Level = 1, ManaPointsAfter = 100, Heal = 0, Damage = 8, OpponentHealthPointsAfter = 80, HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = True, TrueDamage = True, Triggered = False, TriggerKind =  }",
-            "AttackEvent { Attacker = Monster, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = False, Resisted = False, Damage = 85, DamageType = Physical }], Damage = 85, ElementMultiplier = 1, TargetHealthPointsAfter = 0, Stunned = False }",
-            "DefeatEvent { AtSeconds = 0, Loser = Player }",
+            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = combo, SkillName = 連擊, Level = 1, ManaPointsAfter = 85, Heal = 0, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 5, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
+            "PetGuardEvent { AtSeconds = 0, PetName = 小雪, Damage = 85, GuardAfter = 130, Retired = False }",
+            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = True, Resisted = False, Damage = 112, DamageType = Physical }], Damage = 112, ElementMultiplier = 1, TargetHealthPointsAfter = 14, Stunned = False }",
+            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 85, Heal = 2, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
+            "AttackEvent { Attacker = Player, Parts = [StrikePart { Kind = Physical, Hit = True, Critical = True, Resisted = False, Damage = 112, DamageType = Physical }], Damage = 112, ElementMultiplier = 1, TargetHealthPointsAfter = 0, Stunned = False }",
+            "SkillEvent { AtSeconds = 0, Caster = Player, SkillId = bloodthirst, SkillName = 嗜血, Level = 1, ManaPointsAfter = 85, Heal = 2, Damage = 0, OpponentHealthPointsAfter = , HealthPointsCost = 0, ManaPointsCost = 0, MoneyCost = 0, OpponentManaPointsLoss = 0, ManaPointsGain = 0, Lasting = False, TrueDamage = False, Triggered = False, TriggerKind =  }",
+            "DefeatEvent { AtSeconds = 0, Loser = Monster }",
         ], outcome.Events.Select(Describe));
     }
 

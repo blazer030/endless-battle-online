@@ -140,14 +140,26 @@ public class CombatFormulasTests
         Assert.Equal(expected, CombatFormulas.Mitigate(damage, armor, penetration));
     }
 
+    // 規格 combat-formulas「Hit chance by ratio」的例子表：兩段直線，相同 70%、命中值 2 倍 100%、迴避值 4 倍 10%；
+    // 命中值 0 是 10%、迴避值 0 是 100%、雙方都是 0 是 70%；基本機率先限制在 10～100，加技能百分點後再限制一次
     [Theory]
-    [InlineData(100, 2000, 0, 20)]
-    [InlineData(100, 400, 0, 56.8)]
-    [InlineData(100, 200, 0, 78.1)]
-    [InlineData(100, 100, 0, 96.2)]
-    [InlineData(100, 80, 0, 100)]
-    [InlineData(100, 100, -70, 26.2)]
-    [InlineData(100, 100, -90, 20)]
+    [InlineData(100, 2000, 0, 10)]
+    [InlineData(100, 400, 0, 10)]
+    [InlineData(100, 300, 0, 30)]
+    [InlineData(100, 200, 0, 50)]
+    [InlineData(100, 150, 0, 60)]
+    [InlineData(100, 100, 0, 70)]
+    [InlineData(125, 100, 0, 77.5)]
+    [InlineData(150, 100, 0, 85)]
+    [InlineData(200, 100, 0, 100)]
+    [InlineData(300, 100, 0, 100)]
+    [InlineData(100, 100, -40, 30)]
+    [InlineData(100, 100, -90, 10)]
+    [InlineData(100, 2000, 30, 40)]
+    [InlineData(300, 100, -20, 80)]
+    [InlineData(0, 100, 0, 10)]
+    [InlineData(100, 0, 0, 100)]
+    [InlineData(0, 0, 0, 70)]
     public void HitChance_FollowsTheTable(int hit, int evasion, int skillPoints, double expected)
     {
         Assert.Equal(expected, Math.Round(CombatFormulas.HitChance(hit, evasion, skillPoints), 1));
@@ -266,7 +278,7 @@ public class CombatFormulasTests
         Assert.Equal(50, CombatFormulas.InitiativeChance(0, 0));
         Assert.Equal(50, CombatFormulas.EscapeChance(0, 0, 0));
         Assert.Equal(20, CombatFormulas.MagicResistanceChance(0, 0));
-        Assert.Equal(CombatFormulas.HitChance(1, 1, 0), CombatFormulas.HitChance(0, 0, 0));
+        Assert.Equal(70, CombatFormulas.HitChance(0, 0, 0));
     }
 
     // 只有一方是 0 時照算，不再把 0 當 1
