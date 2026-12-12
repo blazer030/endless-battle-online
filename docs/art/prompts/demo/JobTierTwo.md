@@ -217,7 +217,7 @@ Use the attached warrior illustration ONLY as the reference for the art style an
 **劍士・男**（`m-swordsman`）job：swordsman
 
 ```text
-FABRIC a fitted, quilted dark-red cotton gambeson jacket with a high collar, dark grey wool trousers; ARMOR a polished light steel breastplate and a single steel pauldron on his left shoulder, steel vambraces; FEET knee-high articulated steel greaves over steel sabatons (no leather boots); BELT a plain wide red cloth sash knotted at the hip (no leather belt, no pouches); WEAPON no shield, a long straight two-handed longsword held in both hands diagonally across his body, blade tip up and to the left, the whole sword visible
+FABRIC a fitted, quilted dark-red cotton gambeson jacket with a high collar, dark grey wool trousers; ARMOR a polished light steel breastplate and a single steel pauldron on his left shoulder, steel vambraces; FEET knee-high articulated steel greaves over steel sabatons (no leather boots); BELT a plain wide red cloth sash knotted at the hip (no leather belt, no pouches); WEAPON no shield, a long straight two-handed longsword held in a natural two-handed grip, right hand just below the crossguard and left hand near the pommel, hands not crossed, the blade raised diagonally in front of his body with the tip up and to the left, the whole sword visible
 ```
 
 **騎士・男**（`m-knight`）job：knight
@@ -277,7 +277,7 @@ FABRIC a soft fringed deerskin tunic in light tan, a forest-green wool hood down
 **劍士・女**（`f-swordsman`）job：swordswoman
 
 ```text
-FABRIC a fitted, quilted dark-red cotton gambeson jacket with a high collar and a knee-length split quilted skirt over dark grey wool trousers; ARMOR a light steel breastplate shaped for a woman, a single steel pauldron on her left shoulder, steel vambraces; FEET knee-high articulated steel greaves over steel sabatons (no leather boots); BELT a plain wide red cloth sash (no leather belt, no pouches); WEAPON a long straight longsword held in both hands diagonally across her body, blade tip up and to the left, the whole sword visible
+FABRIC a fitted, quilted dark-red cotton gambeson jacket with a high collar and a knee-length split quilted skirt over dark grey wool trousers; ARMOR a light steel breastplate shaped for a woman, a single steel pauldron on her left shoulder, steel vambraces; FEET knee-high articulated steel greaves over steel sabatons (no leather boots); BELT a plain wide red cloth sash (no leather belt, no pouches); WEAPON a long straight longsword held in a natural two-handed grip, right hand just below the crossguard and left hand near the pommel, hands not crossed, the blade raised diagonally in front of her body with the tip up and to the left, the whole sword visible
 ```
 
 **魔劍士・女**（`f-spellblade`）job：spellblade, a swordswoman who also casts magic
