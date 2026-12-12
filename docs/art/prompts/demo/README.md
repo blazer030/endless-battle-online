@@ -17,6 +17,7 @@
 | `GeminiSoftFace.md` | 女性版立繪用 Gemini 局部修改把臉調柔和（附現用立繪、只改臉），盜賊改大腿中段短裙、樂手改裙裝，另產女騎士；2026-12-11 定案並匯入 `portraits/job-6/7/8/9/11-female`；手寫 |
 | `SkillIcons.md` | 一階職業 12 張技能圖示：定稿 Codex 版（滿版方圖厚塗發光，3×4 一次產、白底切開，一職業一色，圓角方框）；grok 第二版備用、第一版水彩物件否決；手寫 |
 | `JobTierTwo.md` | 改版後二階 10 職業的男女立繪（Gemini）與 5 張新職業背景（Codex）：進度表、額度用完只備提示詞的項目、紫衣去背法；手寫 |
+| `JobTierTwoManual.md` | 上面那份第二輪的 18 張立繪，已把職業與裝備填進範本的完整提示詞，給使用者在 Gemini 手動產；產出放 `tier2-portraits/raw2/` |
 
 - **grok**：`prompt` 就是送給 image_gen 的原文。
 - **Gemini（agy）**：image-generator 子代理會把我們的需求改寫成自己的提示詞；`prompt` 是它實際送出的版本，`request` 是我們送出的需求。重產時兩段都可以參考。
