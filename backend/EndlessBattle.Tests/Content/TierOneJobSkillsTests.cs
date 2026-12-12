@@ -460,4 +460,27 @@ public class TierOneJobSkillsTests
 
         Assert.Equal([(3, 33), (4, 33), (5, 33)], LastingHeals(outcome, "skill-707").Where(heal => heal.Round <= 6));
     }
+
+    // 缺陷：常駐的迴響追加出手後不算發動中的輔助技能，合奏只放大祝福之曲一招（30 × 1.1 = 33，不是 30 × 1.2 = 36）。
+    // 擲骰一律 0.5：雙方每回合都打中，樂手第 1 回合普通攻擊打中就觸發迴響，之後祝福之曲每回合開頭的回復仍是 33
+    [Fact]
+    public void Ensemble_does_not_count_the_always_on_echo()
+    {
+        var hitter = Dummy() with { PhysicalDamage = Damage.Fixed(150) };
+        EquippedSkill[] skills =
+        [
+            Equip("skill-707", 1),
+            new EquippedSkill(Content.GetSkill("skill-708"), 1, Slot: 4),
+            new EquippedSkill(Content.GetSkill("skill-604"), 1, Slot: 5),
+        ];
+
+        var outcome = WogBattle.Run(Musician(850), hitter, skills, new ScriptedRandom(0.5));
+
+        var heals = LastingHeals(outcome, "skill-707");
+        Assert.NotEmpty(heals);
+        var firstHeal = outcome.Events.First(battleEvent => battleEvent is SkillEvent { Lasting: true, SkillId: "skill-707" });
+        Assert.Contains(outcome.Events.TakeWhile(battleEvent => battleEvent != firstHeal),
+            battleEvent => battleEvent is SkillEvent { SkillId: "skill-708", TriggerKind: SkillTriggerKind.FollowUp });
+        Assert.All(heals, heal => Assert.Equal(33, heal.Heal));
+    }
 }

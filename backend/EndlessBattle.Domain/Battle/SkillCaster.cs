@@ -566,9 +566,9 @@ public sealed class SkillCaster
         return percent == 0 ? 1 : 1 + skills.Count(IsAmplified) * percent / 100;
     }
 
-    // 常駐技能不會進 remainingRounds，不用另外排除
+    // 常駐技能不算：常駐的追加出手（迴響）發動時也會進 remainingRounds，要另外排除
     private bool IsAmplified(EquippedSkill equipped) =>
-        equipped.Skill.Role == SkillRole.Support && remainingRounds.ContainsKey(equipped)
+        equipped.Skill.Role == SkillRole.Support && !equipped.Skill.IsAlwaysOn && remainingRounds.ContainsKey(equipped)
         && !equipped.Skill.LevelAt(equipped.Level).Effects.Any(effect => effect is BuffAmplifyEffect);
 
     // 只放大作用在自己身上的正值
