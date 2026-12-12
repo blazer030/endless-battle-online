@@ -25,6 +25,8 @@ public static class SkillEffectRecordConversion
     public static SkillStrike ToStrike(SkillStrikeRecord strike) =>
         new(strike.Source, strike.Percent, strike.Hits ?? 1, strike.DamageType, strike.JudgedAs)
         {
+            PhysicalPercent = strike.PhysicalPercent,
+            MagicPercent = strike.MagicPercent,
             Modifiers = [.. (strike.Modifiers ?? []).Select(modifier => new StrikeModifier(modifier.Kind, modifier.Percent, modifier.Amount, modifier.Chance))],
             OnHit = [.. (strike.OnHit ?? []).Select(ToEffect)],
         };

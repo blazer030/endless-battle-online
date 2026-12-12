@@ -2130,7 +2130,11 @@ export interface components {
         SkillStrikeRecord: {
             source: components["schemas"]["StrikeSource"];
             /** Format: double */
-            percent: number;
+            percent?: null | number;
+            /** Format: double */
+            physicalPercent?: null | number;
+            /** Format: double */
+            magicPercent?: null | number;
             /** Format: int32 */
             hits?: null | number;
             damageType?: null | components["schemas"]["DamageType"];

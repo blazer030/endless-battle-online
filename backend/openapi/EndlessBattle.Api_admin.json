@@ -4544,8 +4544,7 @@
       },
       "SkillStrikeRecord": {
         "required": [
-          "source",
-          "percent"
+          "source"
         ],
         "type": "object",
         "properties": {
@@ -4553,7 +4552,24 @@
             "$ref": "#/components/schemas/StrikeSource"
           },
           "percent": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "physicalPercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "magicPercent": {
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "hits": {

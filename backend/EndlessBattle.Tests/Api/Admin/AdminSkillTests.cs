@@ -262,6 +262,41 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.True(JsonNode.DeepEquals(Strikes(StrikeNode(2), StrikeNode(hits: null)), saved!["levels"]![0]!["strikes"]), saved["levels"]![0]!.ToJsonString());
     }
 
+    // 規格 content-draft「A two-sided strike round-trips」：測試內容的雙面斬（BothDamage、物理 90、魔法 120）讀出原樣寫回，草稿與內容檔逐字相同
+    [Fact]
+    public async Task Two_sided_strike_round_trips()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var official = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        var blade = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/two-sided-blade", blade, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        Assert.Equal(official, await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「A draft with a broken two-sided strike is rejected」：缺 magicPercent → 不寫草稿，回報與內容載入相同的訊息
+    [Fact]
+    public async Task Broken_two_sided_strike_is_refused()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var blade = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/two-sided-blade", CancellationToken);
+        blade!["levels"]![0]!["strikes"] = Strikes(new JsonObject { ["source"] = "BothDamage", ["physicalPercent"] = 90 });
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/two-sided-blade", blade, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("levels[0].strikes", error.GetProperty("field").GetString());
+        Assert.Equal("技能 two-sided-blade 第 1 級的出手設定（strikes）的來源是兩面時缺少 magicPercent", error.GetProperty("message").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
     // 規格 skill-strikes「A level with a strike needs no effect」（admin draft checks）：每一級只有出手設定、效果清空 → 存檔成功、草稿有效
     [Fact]
     public async Task Strike_only_level_round_trips()

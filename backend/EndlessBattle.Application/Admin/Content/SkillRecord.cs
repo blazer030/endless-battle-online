@@ -63,12 +63,20 @@ public sealed record SkillLevelRecord
     public IReadOnlyList<SkillStrikeRecord>? Strikes { get; init; }
 }
 
-// 屬性的宣告順序就是內容檔的欄位順序；hits 沒寫是 1，judgedAs 只有來源是能力時才寫
+// 屬性的宣告順序就是內容檔的欄位順序；hits 沒寫是 1，judgedAs 只有來源是能力時才寫；
+// 來源是兩面時只寫 physicalPercent、magicPercent，其他來源只寫 percent（缺哪個由 SkillPartRules 檢查）
 public sealed record SkillStrikeRecord
 {
     public required StrikeSource Source { get; init; }
 
-    public required double Percent { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Percent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? PhysicalPercent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? MagicPercent { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Hits { get; init; }
