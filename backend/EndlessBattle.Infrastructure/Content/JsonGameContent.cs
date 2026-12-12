@@ -715,20 +715,8 @@ public sealed class JsonGameContent : IGameContent
             Require(Kinds(level) == signature, "的條件、消耗種類與順序必須與第 1 級相同");
             // 出手每一筆命中後的效果和這一級的效果用同一套檢查
             var effects = level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).ToList();
-            var chanceProblem = SkillPartRules.EffectChanceProblem(effects);
-            Require(chanceProblem is null, chanceProblem ?? "");
-            var thresholdProblem = SkillPartRules.HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit));
-            Require(thresholdProblem is null, thresholdProblem ?? "");
-            var triggerProblem = SkillPartRules.TriggerProblem(level);
-            Require(triggerProblem is null, triggerProblem ?? "");
-            var resetProblem = SkillPartRules.ResetCooldownProblem(level);
-            Require(resetProblem is null, resetProblem ?? "");
-            var restoreOverTimeProblem = SkillPartRules.RestoreOverTimeProblem(level);
-            Require(restoreOverTimeProblem is null, restoreOverTimeProblem ?? "");
-            var freeSkillPointsProblem = SkillPartRules.FreeSkillPointsProblem(level);
-            Require(freeSkillPointsProblem is null, freeSkillPointsProblem ?? "");
-            var alwaysOnProblem = SkillPartRules.AlwaysOnEffectProblem(level);
-            Require(alwaysOnProblem is null, alwaysOnProblem ?? "");
+            var partsProblem = SkillPartRules.LevelPartsProblem(level);
+            Require(partsProblem is null, partsProblem ?? "");
             if (level.Conditions is [])
             {
                 // 常駐不會「發動」，效果自己的機率沒有擲的時機
