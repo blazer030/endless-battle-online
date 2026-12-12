@@ -52,4 +52,4 @@
 ## 6. 收尾
 
 - [x] 6.1 重存平衡基準：四組內容都進去後重算並存 `backend/balance-baseline/report.json`（用後台平衡報告現有的基準儲存，`AdminBalanceEndpointsTests`／`FileBalanceBaselineStoreTests` 涵蓋的那條路），`BalanceTests` 通過；把新舊基準的差異摘要回報給主 session。 [after: 5.2] [after: 5.4] [after: 5.6]
-- [ ] 6.2 `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`）。 [after: 6.1]
+- [x] 6.2 `./scripts/check.sh` exit code 0（背景執行時不接 `; echo`）。 [after: 6.1]
