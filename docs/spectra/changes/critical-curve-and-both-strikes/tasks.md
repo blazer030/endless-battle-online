@@ -1,6 +1,6 @@
 ## 1. 暴擊率的新曲線
 
-- [ ] 1.1 暴擊率照新曲線計算（Requirement: Critical chance follows the ratio of agility or spirit；決定「暴擊率用指數曲線，20% × 5^((倍數 − 1) ÷ 2)」「對手的暴擊抵抗是 0 時直接 100%；雙方都是 0 時是 20%」）：`CombatFormulas.CriticalChance` 對規格表每一列回傳表上的數字（到小數兩位），抵抗 0 且暴擊值大於 0 回傳 100，雙方都是 0 回傳 20，技能百分點加完限制在 0～100。先照表寫失敗測試再改；用不到的舊常數移除。完成時把因此改了期望值的既有測試列在回報裡。
+- [ ] 1.1 暴擊率照新曲線計算（Requirement: Critical chance follows the ratio of agility or spirit；決定「暴擊率用指數曲線，20% × 5^((倍數 − 1) ÷ 2)」「對手的暴擊抵抗是 0 時直接 100%；雙方都是 0 時是 20%」）：`CombatFormulas.CriticalChance` 對規格表每一列回傳表上的數字（到小數兩位），抵抗 0 且暴擊值大於 0 回傳 100，雙方都是 0 回傳 20，技能百分點加完限制在 0～100。先照表寫失敗測試再改；combat-stat-weights 四個情境（Default weights turn stats into ratings one for one、A stat of 0 stays 0、An equipment rating shifts the chance、A rating reduced to 0 leaves the lowest chance）的測試照規格差異的新數字更新（Requirement: Battle ratings come from weighted stats；Requirement: Skills change battle ratings, not base stats；決定「combat-stat-weights 的例子以 combat-weight-defaults 之後的版本為底」）；用不到的舊常數移除。完成時把因此改了期望值的既有測試列在回報裡。
 - [ ] 1.2 [after: 1.1] 出手的 `CriticalChance` 調整加完的上限是 100（Requirement: Adjustments change the hits of their entry）：一筆帶 `CriticalChance` amount 90 的出手，在雙方暴擊值與抵抗相同時暴擊率是 100%（原本被限制在 75%），有測試；`AlwaysCritical` 的既有測試不改期望值仍通過。
 - [ ] 1.3 [after: 1.1] 寵物跟著新曲線（決定「寵物跟著用新曲線」）：寵物規格的既有例子（雙方敏捷＋精神相同，暴擊率 20%）測試不改仍通過；另加一條測試釘住玩家的敏捷＋精神是怪物 2 倍時，寵物的暴擊率是 44.72%。
 

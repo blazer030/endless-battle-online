@@ -163,7 +163,8 @@ A strike list in which no entry has modifiers SHALL be resolved exactly as befor
 | Chance without the modifier | `CriticalChance` amount | Chance of the hit |
 | --- | --- | --- |
 | 26.4 | 10 | 36.4 |
-| 70 | 10 | 75 |
+| 70 | 10 | 80 |
+| 95 | 10 | 100 |
 | 26.4 | −100 | 0 |
 
 #### Scenario: Always hit and always critical draw no roll

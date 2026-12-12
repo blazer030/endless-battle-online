@@ -69,6 +69,10 @@
 
 一筆 `BothDamage` 寫成「造成 <physicalPercent>% 物理傷害與 <magicPercent>% 魔法傷害」；超過一下時是「造成 <hits> 次 <physicalPercent>% 物理傷害與 <magicPercent>% 魔法傷害」。
 
+### combat-stat-weights 的例子以 combat-weight-defaults 之後的版本為底
+
+`combat-weight-defaults`（已實作、還沒封存）也改了「Battle ratings come from weighted stats」這一條。這次的規格差異是拿它改過的版本再換暴擊率的數字，所以 `combat-weight-defaults` 要先封存，這個變更才封存。
+
 ## Implementation Contract
 
 - **暴擊率**：`CombatFormulas.CriticalChance(rating, resistance, skillPoints)` 回傳的百分比：

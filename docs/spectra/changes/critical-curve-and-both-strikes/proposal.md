@@ -29,13 +29,14 @@
 ### Modified Capabilities
 
 - `combat-formulas`: 暴擊率的公式改成指數曲線，上限 100%，對手抵抗是 0 時 100%。
+- `combat-stat-weights`: 四個用舊公式算暴擊率的例子改成新曲線的數字（規則本身不變）。
 - `skill-strikes`: 出手多一種來源 `BothDamage`（一下帶物理、魔法兩份，百分比分開）；`CriticalChance` 調整的上限改成 100。
 - `content-draft`: 技能紀錄帶 `BothDamage` 與它的兩個百分比。
 - `admin-console`: 技能表單可以選 `BothDamage` 並填兩個百分比。
 
 ## Impact
 
-- Affected specs: combat-formulas, skill-strikes, content-draft, admin-console
+- Affected specs: combat-formulas, combat-stat-weights, skill-strikes, content-draft, admin-console
 - Affected code:
   - Modified: backend/EndlessBattle.Domain/Battle/CombatFormulas.cs（暴擊率公式與常數）
   - Modified: backend/EndlessBattle.Domain/Skills/SkillStrike.cs、backend/EndlessBattle.Domain/Skills/SkillParts.cs（來源、兩個百分比、載入檢查）
