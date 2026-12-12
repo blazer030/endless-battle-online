@@ -246,11 +246,14 @@ public static class SkillPartRules
             return null;
         }
 
+        // 同一級另有持續 2 回合以上的效果時，技能還在持續中、重置冷卻也選不到它，所以不允許
         return level switch
         {
             { Strikes: [] } => "的 ResetCooldown 只能放在有出手設定的一級",
             { Cooldown: < 1 } => "的 ResetCooldown 只能放在冷卻至少 1 的一級",
             _ when level.Effects.Any(effect => effect is ResetCooldownEffect { When: null }) => "的 ResetCooldown 必須有 when",
+            _ when level.Effects.Concat(level.Strikes.SelectMany(strike => strike.OnHit)).Any(effect => effect is not ResetCooldownEffect && effect.Rounds >= 2)
+                => "的 ResetCooldown 不能和持續 2 回合以上的效果放在同一級",
             _ => null,
         };
     }

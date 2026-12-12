@@ -21,4 +21,23 @@ public class SkillPartRulesTests
     [Fact]
     public void A_restore_over_rounds_without_when_is_fine() =>
         Assert.Null(SkillPartRules.RestoreOverTimeProblem(StrikeLevel(Blessing)));
+
+    private static readonly ResetCooldownEffect ResetOnCritical = new() { When = SkillEffectWhen.AnyStrikeCritical };
+
+    private static StatChangeEffect Buff(int rounds) => new(SkillTarget.Opponent, SkillStat.PhysicalDamage, -50, null, null, rounds);
+
+    // 重置冷卻與持續 2 回合以上的效果不能放在同一級（effects 或 onHit）
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void A_reset_cooldown_cannot_sit_beside_a_lasting_effect(int rounds, bool fine) =>
+        Assert.Equal(fine, SkillPartRules.ResetCooldownProblem(StrikeLevel(ResetOnCritical, Buff(rounds))) is null);
+
+    [Fact]
+    public void A_reset_cooldown_cannot_sit_beside_a_lasting_on_hit_effect()
+    {
+        var level = StrikeLevel(ResetOnCritical) with { Strikes = [OneHit with { OnHit = [Buff(3)] }] };
+
+        Assert.NotNull(SkillPartRules.ResetCooldownProblem(level));
+    }
 }

@@ -3462,6 +3462,34 @@ public class JsonGameContentTests
         }
     }
 
+    // 對手的物理傷害 −50%（攻擊技能作用在自己身上的效果只能持續 0 或 1 回合，所以用對手的減益）
+    private static string BuffForRounds(int rounds) =>
+        $$"""{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalDamage", "percent": -50, "rounds": {{rounds}} }""";
+
+    // 規格 skill-strikes「An effect can keep the skill off cooldown」：同一級另有 rounds ≥ 2 的效果（effects 或 onHit）時載入失敗；
+    // 只持續 1 回合的可以
+    public static TheoryData<string, bool> ResetCooldownsBesideLastingEffects => new()
+    {
+        { ResetLevel("[" + ResetOnCritical + ", " + BuffForRounds(1) + "]"), true },
+        { ResetLevel("[" + ResetOnCritical + ", " + BuffForRounds(2) + "]"), false },
+        { ResetLevel("[" + ResetOnCritical + "]", strikes: "[" + StrikeOnHit("[" + BuffForRounds(3) + "]") + "]"), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(ResetCooldownsBesideLastingEffects))]
+    public void Reset_cooldowns_beside_lasting_effects_are_checked_at_load(string level, bool loads)
+    {
+        var skill = SkillJson("flurry", "Active", "BeforeAttack", "Attack", 1, level);
+        if (loads)
+        {
+            Assert.Contains(LoadSkills(skill).GetSkill("flurry").LevelAt(1).Effects, effect => effect is ResetCooldownEffect);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "flurry 第 1 級");
+        }
+    }
+
     // 規格 skill-strikes「Level effects can wait for the strikes」：AnyStrikeCritical 可以讀
     [Fact]
     public void Any_strike_critical_is_read()
