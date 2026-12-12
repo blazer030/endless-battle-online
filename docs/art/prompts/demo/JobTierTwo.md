@@ -223,7 +223,7 @@ FABRIC a fitted, quilted dark-red cotton gambeson jacket with a high collar, dar
 **騎士・男**（`m-knight`）job：knight
 
 ```text
-FABRIC a deep navy-blue wool surcoat with a simple white shield emblem falling to the knees, a short navy half-cape fastened at one shoulder with a brass clasp; ARMOR full steel plate armor with rounded pauldrons, steel gauntlets, no helmet; FEET full steel plate sabatons and greaves (no leather boots); BELT a white cloth sword belt; WEAPON a heater shield painted navy with a white diagonal stripe on his left forearm, and a straight longsword held point-down at his right side, his right hand on the grip; a calm, upright, dignified stance
+FABRIC a deep navy-blue wool surcoat with a simple white shield emblem falling to the knees; NO cape, no half-cape, no cloak on the shoulders or back (the surcoat is the only cloth layer); ARMOR full steel plate armor with rounded pauldrons, steel gauntlets, no helmet; FEET full steel plate sabatons and greaves (no leather boots); BELT a white cloth sword belt; WEAPON a heater shield painted navy with a white diagonal stripe on his left forearm, and a straight longsword held point-down at his right side, his right hand on the grip; a calm, upright, dignified stance
 ```
 
 **魔導師・男**（`m-archmage`）job：archmage
@@ -340,3 +340,5 @@ FABRIC a light tan deerskin dress with a laced bodice and a fringed, flared hem 
 - 女刺客第一版（`raw2/f-assassin-v1.png`）使用者：「感覺好像不應該有下擺？」——拿掉及膝分片長擺，改成到臀部的貼身交領上衣，明寫不要任何垂到臀部以下的布（腰帶尾端除外）；高馬尾、面罩、反手雙刀不變。
 - 女刺客第二版（`raw2/f-assassin.png`）沒有下擺，使用者接受；使用者說男刺客也要重產：男刺客提示詞同樣明寫到臀部的貼身上衣、不要外套下擺（現有 `raw2/m-assassin.png` 有長下擺）。
 - 女騎士重產（使用者：「她還是用皮靴」）：沿用現用女騎士的設計（藍色罩袍、白盾紋、半披風、藍白鳶盾、長劍劍尖朝下），腿腳改成全身鋼甲靴、不要皮靴，皮腰帶改白布劍帶（跟男騎士一致），雙肩護肩。
+- 男刺客第三版（`raw2/m-assassin.png`）沒有下擺，取代第二版。
+- 騎士的半披風只垂在一側，使用者覺得怪、「二階先不要披風」：男女騎士的提示詞都拿掉半披風，明寫不要披風（罩袍是唯一的布層）。其他職業有披風的（吟遊詩人等）是否也要拿掉，待使用者決定。
