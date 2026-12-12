@@ -247,7 +247,7 @@ FABRIC ragged, layered plum-purple and moss-green linen robes with frayed, uneve
 **刺客・男**（`m-assassin`）job：assassin
 
 ```text
-FABRIC a close-fitting matte black and charcoal cloth outfit wrapped tight with cloth bindings, a dusky purple scarf pulled down around his neck, the hood down; ARMOR thin dark lacquered bracers and a dark lacquered chest plate; FEET soft black cloth shoes with silent felt soles, the shins wrapped tightly in black cloth (no leather boots); BELT a dark purple cloth sash with a row of small throwing knives tucked in it (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand; a low, ready stance
+FABRIC a close-fitting matte black and charcoal cloth outfit wrapped tight with cloth bindings, a dusky purple cloth face mask pulled up over his nose and mouth so only his eyes and brows show, the hood down; ARMOR thin dark lacquered bracers and a dark lacquered chest plate; FEET soft black cloth shoes with silent felt soles, the shins wrapped tightly in black cloth (no leather boots); BELT a dark purple cloth sash with a row of small throwing knives tucked in it (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand; a low, ready stance
 ```
 
 **吟遊詩人・男**（`m-minstrel`）job：minstrel
@@ -295,7 +295,7 @@ FABRIC an ankle-length ragged, layered plum-purple and moss-green linen robe dre
 **刺客・女**（`f-assassin`）job：assassin
 
 ```text
-FABRIC a close-fitting matte black and charcoal cloth outfit with a short split cloth skirt-panel over fitted black trousers, wrapped with cloth bindings, a dusky purple scarf around her neck, the hood down; ARMOR thin dark lacquered bracers and a small dark lacquered chest plate; FEET soft black cloth shoes with silent felt soles, the shins wrapped in black cloth (no leather boots); BELT a dark purple cloth sash (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand
+FABRIC a close-fitting matte black and charcoal cloth outfit with a short split cloth skirt-panel over fitted black trousers, wrapped with cloth bindings, a dusky purple cloth face mask pulled up over her nose and mouth so only her eyes and brows show, the hood down; ARMOR thin dark lacquered bracers and a small dark lacquered chest plate; FEET soft black cloth shoes with silent felt soles, the shins wrapped in black cloth (no leather boots); BELT a dark purple cloth sash (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand
 ```
 
 **吟遊詩人・女**（`f-minstrel`）job：minstrel
@@ -330,3 +330,4 @@ FABRIC a knee-length soft fringed deerskin tunic dress in light tan over fitted 
 - 男魔劍士第二版（`raw2/m-spellblade-v2.png`）：使用者說「還是有點怪，由其是單臂是護甲」，另給兩張參考圖（較華麗，只參考方向、不附給產圖工具；存在 `tier2-portraits/refs-user/`），並說「要考慮後面還有幾個階級，也要能看出來不同階級的升級感」「可以考慮拿的武器換成西洋劍」。第三版提示詞：護甲改左右對稱（兩肩護肩、兩手護臂、頸甲），高領長外套＋擊劍短上衣，西洋劍（帶護手），左手掌上墨線淡紫魔法陣（不發光），長騎靴；明寫「二階要俐落不華麗：不加金邊、只有一顆小寶石，留給高階變華麗」。
 - 升階原則（2026-12-12 使用者確認：「照這個分法」）：二階＝實用的鋼與布、少裝飾；三階加金或銀邊與較多寶石；四階整套華麗紋飾、披風加長；五階（稱號）再加光環或特殊材質。同一條路線沿用主色與武器類型，讓人看得出是同一條線往上升。
 - 使用者：「不過所有職業也都會有這個問題」——升階感與一眼認出職業不只魔劍士要顧。範本（男女）加一段「二階：俐落實用、少裝飾，不加金邊、華麗紋飾、額外寶石、發光；護甲左右對稱；要一眼看出是這個職業、跟普通戰士或劍士分得開」；吟遊詩人的金色內襯與金繩、祈禱師的淡金邊改成芥黃、黃繩、淡赭邊。已手動產出的劍士（單肩護肩）、騎士、魔導師使用者已看過，沿用。
+- 男刺客第一版（`raw2/m-assassin-v1.png`）使用者說「好像有面罩會好一點」：男女刺客的紫圍巾改成拉到鼻樑的紫色布面罩，只露眼睛與眉毛。
