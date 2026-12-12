@@ -96,12 +96,17 @@ export const modifierValueField = (kind: StrikeModifierKind): "percent" | "amoun
       ? "amount"
       : null
 
+// 每消耗 1 SP 加傷害沒有機率
+export const hasChance = (kind: StrikeModifierKind) => kind !== "DamagePerSkillPointSpent"
+
 const modifierFromRow = (row: ModifierRow): StrikeModifierVo => {
   const field = modifierValueField(row.kind)
   return {
     kind: row.kind,
     ...(field === null ? {} : { [field]: row[field] ?? 0 }),
-    ...(row.chance === undefined || row.chance === null ? {} : { chance: row.chance }),
+    ...(row.chance === undefined || row.chance === null || !hasChance(row.kind)
+      ? {}
+      : { chance: row.chance }),
   }
 }
 

@@ -110,7 +110,9 @@ function CostRowFields({ levelIndex, rowName, index, onRemove }: RowProps) {
   const mode = Form.useWatch([...path, "mode"], form) as CostMode | undefined
   const label = `消耗 ${index + 1}`
   const modes: CostMode[] =
-    kind === "SkillPoints" ? ["amount", "percent", "all"] : ["amount", "percent"]
+    kind === "SkillPoints"
+      ? ["amount", "percent", "all", "percentOfCurrent"]
+      : ["amount", "percent"]
   return (
     <Row gutter={12} align="bottom">
       <Col span={6}>
@@ -150,6 +152,34 @@ function CostRowFields({ levelIndex, rowName, index, onRemove }: RowProps) {
             <InputNumber aria-label={`${label} 百分比`} min={0} style={{ width: "100%" }} />
           </Form.Item>
         </Col>
+      )}
+      {kind === "SkillPoints" && mode === "percentOfCurrent" && (
+        <>
+          <Col span={6}>
+            <Form.Item
+              name={[rowName, "percentOfCurrent"]}
+              label="目前值比例"
+              rules={[requiredNumber("目前值比例")]}
+            >
+              <InputNumber
+                aria-label={`${label} 目前值比例`}
+                min={0}
+                addonAfter="%"
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={4}>
+            <Form.Item name={[rowName, "maximum"]} label="上限（可不填）">
+              <InputNumber
+                aria-label={`${label} 上限`}
+                precision={0}
+                min={1}
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Col>
+        </>
       )}
       <Col flex="none">
         <Form.Item>

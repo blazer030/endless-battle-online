@@ -5,6 +5,7 @@ import { OnHitEffectList } from "./SkillEffectFields"
 import { skillBasisLabels } from "./skillLabels"
 import {
   blankStrikeRow,
+  hasChance,
   modifierValueField,
   type ModifierRow,
   type SkillFormValues,
@@ -22,10 +23,10 @@ import {
   type StrikeSource,
 } from "./SkillVo"
 
-// 普通攻擊的選項留到後台補控制項時再開
-const sourceChoices = strikeSources
-  .filter((value): value is Exclude<StrikeSource, "NormalAttack"> => value !== "NormalAttack")
-  .map((value) => ({ value, label: skillBasisLabels[value] }))
+const sourceLabel = (source: StrikeSource) =>
+  source === "NormalAttack" ? "普通攻擊" : skillBasisLabels[source]
+
+const sourceChoices = strikeSources.map((value) => ({ value, label: sourceLabel(value) }))
 
 const damageTypeLabels: Record<StrikeDamageType, string> = {
   Physical: "物理",
@@ -55,12 +56,10 @@ const modifierKindLabels: Record<StrikeModifierKind, string> = {
   DamagePerSkillPointSpent: "每消耗 1 SP 加傷害",
 }
 
-// 這一筆能放的調整種類：照魔法判定的不給命中率與必定命中，真實傷害不給無視護甲（與載入時相同）；
-// 每消耗 1 SP 加傷害的設定控制項還沒做（tier-one-job-skills 5.2），先不給選
+// 這一筆能放的調整種類：照魔法判定的不給命中率與必定命中，真實傷害不給無視護甲（與載入時相同）
 const fittingModifierKinds = (judgedSide: StrikeJudgedSide, damageType: StrikeDamageType) =>
   strikeModifierKinds.filter(
     (kind) =>
-      kind !== "DamagePerSkillPointSpent" &&
       !(judgedSide === "Magic" && (kind === "HitRate" || kind === "AlwaysHit")) &&
       !(damageType === "True" && kind === "IgnoreArmor"),
   )
@@ -84,7 +83,9 @@ const strikePercentRange = {
 export function StrikeFields({ levelIndex }: { levelIndex: number }) {
   const form = Form.useFormInstance<SkillFormValues>()
   const role = Form.useWatch("role", form)
-  if (role !== "Attack") {
+  const timing = Form.useWatch("timing", form)
+  // 攻擊技能與普通攻擊命中後的技能才有出手
+  if (role !== "Attack" && timing !== "AfterNormalAttackHit") {
     return null
   }
   return (
@@ -151,11 +152,14 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
             />
           </Form.Item>
         </Col>
-        <Col span={4}>
-          <Form.Item label="傷害類型" name={[rowName, "damageType"]}>
-            <Select aria-label="傷害類型" options={damageTypeChoices} />
-          </Form.Item>
-        </Col>
+        {/* 普通攻擊照職業的普通攻擊算，沒有傷害類型與判定 */}
+        {source === "NormalAttack" ? null : (
+          <Col span={4}>
+            <Form.Item label="傷害類型" name={[rowName, "damageType"]}>
+              <Select aria-label="傷害類型" options={damageTypeChoices} />
+            </Form.Item>
+          </Col>
+        )}
         {source !== undefined && isStatSource(source) ? (
           <Col span={4}>
             <Form.Item label="判定" name={[rowName, "judgedAs"]}>
@@ -234,7 +238,9 @@ function ModifierFields({ path, rowName, label, kinds, onRemove }: ModifierField
               onChange={(next: StrikeModifierKind) =>
                 form.setFieldValue(path, {
                   kind: next,
-                  chance: form.getFieldValue([...path, "chance"]) as number | null | undefined,
+                  chance: hasChance(next)
+                    ? (form.getFieldValue([...path, "chance"]) as number | null | undefined)
+                    : undefined,
                 })
               }
             />
@@ -255,18 +261,20 @@ function ModifierFields({ path, rowName, label, kinds, onRemove }: ModifierField
             </Form.Item>
           </Col>
         )}
-        <Col span={5}>
-          <Form.Item label="機率（可不填）" name={[rowName, "chance"]}>
-            <InputNumber
-              aria-label="機率"
-              min={1}
-              max={100}
-              precision={0}
-              addonAfter="%"
-              style={{ width: "100%" }}
-            />
-          </Form.Item>
-        </Col>
+        {kind !== undefined && !hasChance(kind) ? null : (
+          <Col span={5}>
+            <Form.Item label="機率（可不填）" name={[rowName, "chance"]}>
+              <InputNumber
+                aria-label="機率"
+                min={1}
+                max={100}
+                precision={0}
+                addonAfter="%"
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Col>
+        )}
         <Col flex="none">
           <Form.Item>
             <Button aria-label={`移除${label}`} icon={<DeleteOutlined />} onClick={onRemove} />

@@ -30,6 +30,12 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "ReduceSkillPoints", label: "減少 SP" },
   { value: "AttackElement", label: "攻擊屬性" },
   { value: "DefenseElement", label: "防禦屬性" },
+  { value: "RestoreOverTime", label: "每回合回復" },
+  { value: "Endure", label: "撐住" },
+  { value: "FreeSkillPoints", label: "不耗 SP" },
+  { value: "ActsFirst", label: "必定先手" },
+  { value: "BuffAmplify", label: "增益放大" },
+  { value: "ResetCooldown", label: "重置冷卻" },
 ]
 
 const statLabels: Record<SkillStat, string> = {
@@ -157,14 +163,36 @@ function ScalingList({ rowName, label }: { rowName: number; label: string }) {
 // 發動時不寫 when；表單裡用這個值代表
 const activation = "Activation"
 
-const timingChoices = [
-  { value: activation, label: "發動時" },
+const strikeTimingChoices = [
   { value: "AnyStrikeHit", label: "任一下命中" },
   { value: "AllStrikesHit", label: "全部命中" },
+  { value: "AnyStrikeCritical", label: "任一下暴擊" },
 ]
 
-// 命中後的效果不能有連擊
-const onHitKindChoices = effectKindChoices.filter((choice) => choice.value !== "MultiHit")
+const timingChoices = [{ value: activation, label: "發動時" }, ...strikeTimingChoices]
+
+// 不需要觸發時不寫 trigger；表單裡用這個值代表
+const untriggered = "None"
+
+const triggerChoices = [
+  { value: untriggered, label: "不需要" },
+  { value: "Evaded", label: "迴避後" },
+]
+
+// 只能放在一級效果清單的種類，命中後的效果不給選
+const levelOnlyKinds: EffectKind[] = [
+  "MultiHit",
+  "RestoreOverTime",
+  "Endure",
+  "FreeSkillPoints",
+  "ActsFirst",
+  "BuffAmplify",
+  "ResetCooldown",
+]
+
+const onHitKindChoices = effectKindChoices.filter(
+  (choice) => !levelOnlyKinds.includes(choice.value),
+)
 
 // listPath 是這份效果清單在表單裡的完整路徑；label 是這一列的名稱（欄位的無障礙名稱都以它開頭）
 type RowProps = {
@@ -189,6 +217,11 @@ export function EffectRowFields({
   const path = [...listPath, rowName]
   const kind = Form.useWatch([...path, "kind"], form) as EffectKind | undefined
   const mode = Form.useWatch([...path, "mode"], form) as EffectMode | undefined
+  const target = Form.useWatch([...path, "target"], form) as SkillTarget | undefined
+  // HP 門檻給作用在自己身上的能力增減與減傷，觸發只給作用在自己身上的能力增減；命中後的效果都沒有
+  const onCaster = kind === "StatChange" && target === "Caster"
+  const threshold = !onHit && (onCaster || kind === "DamageReduction")
+  const trigger = !onHit && onCaster
 
   const number = (field: string, text: string, integer = false) => (
     <Field>
@@ -234,6 +267,17 @@ export function EffectRowFields({
               form.setFieldValue([...path, "scaling"], [{ basis: "Strength", ratio: 1 }])
             }
           }}
+        />
+      </Form.Item>
+    </Field>
+  )
+  const optionalNumber = (field: string, text: string, aria: string, integer = false) => (
+    <Field>
+      <Form.Item name={[rowName, field]} label={text}>
+        <InputNumber
+          aria-label={`${label} ${aria}`}
+          precision={integer ? 0 : undefined}
+          style={{ width: "100%" }}
         />
       </Form.Item>
     </Field>
@@ -313,8 +357,22 @@ export function EffectRowFields({
             </Field>
             {modeSelect(["scaling", "percentOfDamage", "percentOfMaximum"])}
             {mode !== "scaling" && modeValue()}
+            {mode === "percentOfDamage" &&
+              optionalNumber("criticalMultiplier", "暴擊倍率（可不填）", "暴擊倍率")}
           </>
         )}
+        {kind === "RestoreOverTime" && (
+          <Field>
+            <Form.Item name={[rowName, "resource"]} label="資源">
+              <Select
+                aria-label={`${label} 資源`}
+                options={skillResources.map((value) => ({ value, label: resourceLabels[value] }))}
+              />
+            </Form.Item>
+          </Field>
+        )}
+        {kind === "Endure" && number("uses", "次數", true)}
+        {kind === "BuffAmplify" && number("percent", "百分比")}
         {(kind === "Stun" || kind === "Silence") && number("chance", "機率", true)}
         {(kind === "PercentDamage" || kind === "ElementAdvantage") && number("percent", "百分比")}
         {kind === "ReduceSkillPoints" && (
@@ -330,7 +388,21 @@ export function EffectRowFields({
             </Form.Item>
           </Field>
         )}
-        {number("rounds", "回合", true)}
+        {kind !== "ResetCooldown" && number("rounds", "回合", true)}
+        {threshold &&
+          optionalNumber("whileHitPointsBelow", "HP 低於（%，可不填）", "HP 低於", true)}
+        {trigger && (
+          <Field>
+            <Form.Item
+              name={[rowName, "trigger"]}
+              label="觸發"
+              getValueProps={(value: unknown) => ({ value: value ?? untriggered })}
+              normalize={(value: string) => (value === untriggered ? undefined : value)}
+            >
+              <Select aria-label={`${label} 觸發`} options={triggerChoices} />
+            </Form.Item>
+          </Field>
+        )}
         {timing && (
           <Field>
             <Form.Item
@@ -339,7 +411,10 @@ export function EffectRowFields({
               getValueProps={(value: unknown) => ({ value: value ?? activation })}
               normalize={(value: string) => (value === activation ? undefined : value)}
             >
-              <Select aria-label={`${label} 生效時機`} options={timingChoices} />
+              <Select
+                aria-label={`${label} 生效時機`}
+                options={kind === "ResetCooldown" ? strikeTimingChoices : timingChoices}
+              />
             </Form.Item>
           </Field>
         )}
@@ -348,7 +423,7 @@ export function EffectRowFields({
             <Button aria-label={`刪除${label}`} icon={<DeleteOutlined />} onClick={onRemove} />
           </Form.Item>
         </Col>
-        {(kind === "BonusDamage" || kind === "DamageOverTime") && (
+        {(kind === "BonusDamage" || kind === "DamageOverTime" || kind === "RestoreOverTime") && (
           <ScalingList rowName={rowName} label={label} />
         )}
         {(kind === "StatChange" || kind === "Restore") && mode === "scaling" && modeValue()}

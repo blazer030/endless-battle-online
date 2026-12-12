@@ -40,10 +40,10 @@ const setNumber = async (dialog: HTMLElement, label: string, value: string) => {
 
 describe("skill level effects", () => {
   it.each([
-    ["能力增減", ["種類", "對象", "能力", "方式", "百分比", "機率", "回合"]],
+    ["能力增減", ["種類", "對象", "能力", "方式", "百分比", "機率", "回合", "HP 低於", "觸發"]],
     ["追加傷害", ["種類", "攻擊方式", "基準 1", "倍率 1", "機率", "回合"]],
     ["連擊", ["種類", "攻擊方式", "連擊次數", "回合"]],
-    ["減傷", ["種類", "攻擊方式", "百分比", "回合"]],
+    ["減傷", ["種類", "攻擊方式", "百分比", "回合", "HP 低於"]],
     ["回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "回合"]],
     ["暈眩", ["種類", "機率", "回合"]],
     ["封鎖", ["種類", "機率", "回合"]],
@@ -53,6 +53,11 @@ describe("skill level effects", () => {
     ["減少 SP", ["種類", "方式", "固定值", "回合"]],
     ["攻擊屬性", ["種類", "屬性", "回合"]],
     ["防禦屬性", ["種類", "屬性", "回合"]],
+    ["每回合回復", ["種類", "資源", "基準 1", "倍率 1", "回合"]],
+    ["撐住", ["種類", "次數", "回合"]],
+    ["不耗 SP", ["種類", "回合"]],
+    ["必定先手", ["種類", "回合"]],
+    ["增益放大", ["種類", "百分比", "回合"]],
   ])("shows only the fields of %s", async (kindLabel, fields) => {
     renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
     const dialog = await openSkillEdit()
@@ -157,6 +162,158 @@ describe("skill level effects", () => {
 
     expect(lastSkillPut(calls).levels[0].effects).toEqual([statChange])
     expect(lastSkillPut(calls).levels[1].effects).toEqual([{ ...statChange, rounds: 9 }])
+  })
+})
+
+// tier-one-job-skills 的新零件（規格 admin-console「The skill form edits the tier-one parts」）
+describe("skill level effects of the tier-one parts", () => {
+  const attackSkillWith = (effects: unknown[]) => [
+    skillDto({
+      role: "Attack",
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          cooldown: 3,
+          effects: effects as never,
+          strikes: [{ source: "PhysicalDamage", percent: 150, damageType: "Physical" }],
+        }),
+      ],
+    }),
+  ]
+
+  // 規格「Setting a low-HP condition」：鐵壁第 5 級第二筆減傷的 HP 門檻 30 → 40，其他不變
+  it("sets the low-HP threshold of 鐵壁 and changes nothing else", async () => {
+    const wall = officialSkills().find((skill) => skill.id === "skill-702")!
+    const calls = renderSkillPage([wall])
+    const dialog = await openSkillEdit("skill-702")
+
+    await userEvent.click(within(dialog).getByText("第 5 級"))
+    const level = within(dialog).getByTestId("active-level")
+    expect(within(level).getByLabelText("效果 2 HP 低於")).toHaveValue("30")
+    await setNumber(level, "效果 2 HP 低於", "40")
+    await saveSkill(dialog, calls)
+
+    const expected = structuredClone(wall) as unknown as {
+      levels: { effects: Record<string, unknown>[] }[]
+    }
+    expected.levels[4].effects[1].whileHitPointsBelow = 40
+    expect(lastSkillPut(calls)).toEqual(expected)
+  })
+
+  it("drops the low-HP threshold when it is cleared", async () => {
+    const calls = renderSkillPage(skillWith([{ ...statChange, whileHitPointsBelow: 30 }]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 HP 低於"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([statChange])
+  })
+
+  it("offers no low-HP threshold or trigger for an effect on the opponent", async () => {
+    renderSkillPage(skillWith([{ ...statChange, target: "Opponent" }]))
+    const dialog = await openSkillEdit()
+
+    await waitFor(() =>
+      expect(effectFields(dialog).toSorted()).toEqual(
+        ["種類", "對象", "能力", "方式", "百分比", "機率", "回合"].toSorted(),
+      ),
+    )
+  })
+
+  it("drops the hidden threshold and trigger after moving the effect to the opponent", async () => {
+    const calls = renderSkillPage(
+      skillWith([{ ...statChange, whileHitPointsBelow: 30, trigger: "Evaded" }]),
+    )
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "對手")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([{ ...statChange, target: "Opponent" }])
+  })
+
+  it("sets the evasion trigger", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 觸發" }), "迴避後")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([{ ...statChange, trigger: "Evaded" }])
+  })
+
+  it("clears the evasion trigger", async () => {
+    const calls = renderSkillPage(skillWith([{ ...statChange, trigger: "Evaded" }]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 觸發" }), "不需要")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([statChange])
+  })
+
+  it("sets the critical multiplier of a restore by damage", async () => {
+    const restore = { kind: "Restore", resource: "SkillPoints", percentOfDamage: 2, rounds: 0 }
+    const calls = renderSkillPage(skillWith([restore]))
+    const dialog = await openSkillEdit()
+
+    await setNumber(dialog, "效果 1 暴擊倍率", "2")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([{ ...restore, criticalMultiplier: 2 }])
+  })
+
+  it("sets the uses of an endure", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "撐住")
+    await setNumber(dialog, "效果 1 次數", "2")
+    await setNumber(dialog, "效果 1 回合", "0")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([{ kind: "Endure", uses: 2, rounds: 0 }])
+  })
+
+  it("saves a reset of the cooldown with only its timing", async () => {
+    const calls = renderSkillPage(attackSkillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "重置冷卻")
+    await waitFor(() =>
+      expect(effectFields(dialog).toSorted()).toEqual(["種類", "生效時機"].toSorted()),
+    )
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 1 生效時機" }),
+      "任一下暴擊",
+    )
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "ResetCooldown", when: "AnyStrikeCritical" },
+    ])
+  })
+
+  it("offers none of the level-only kinds after a hit", async () => {
+    renderSkillPage(attackSkillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
+
+    const offered = visibleOptions()
+    for (const kind of [
+      "連擊",
+      "每回合回復",
+      "撐住",
+      "不耗 SP",
+      "必定先手",
+      "增益放大",
+      "重置冷卻",
+    ]) {
+      expect(offered).not.toContain(kind)
+    }
   })
 })
 

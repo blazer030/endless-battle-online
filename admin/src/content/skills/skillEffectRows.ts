@@ -75,7 +75,7 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
     case "DefenseElement":
       return { kind, rounds, element: "Earth" }
     case "ResetCooldown":
-      return { kind, rounds }
+      return { kind, rounds, when: "AnyStrikeHit" }
   }
 }
 
@@ -109,15 +109,23 @@ const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...te
 const optionalChance = (row: EffectRow) =>
   row.chance === undefined || row.chance === null ? {} : { chance: row.chance }
 
-// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when。trigger、whileHitPointsBelow 有值才寫
-export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => ({
-  ...effectFromRow(row),
-  ...(hasStrikes && row.when !== undefined ? { when: row.when } : {}),
-  ...(row.trigger === undefined ? {} : { trigger: row.trigger }),
-  ...(row.whileHitPointsBelow === undefined || row.whileHitPointsBelow === null
-    ? {}
-    : { whileHitPointsBelow: row.whileHitPointsBelow }),
-})
+// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when。trigger、whileHitPointsBelow 有值、
+// 而且這一列的種類與對象有那個欄位時才寫（表單只對這些列顯示）
+export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => {
+  const onCaster = row.kind === "StatChange" && row.target === "Caster"
+  return {
+    ...effectFromRow(row),
+    ...(hasStrikes && row.when !== undefined ? { when: row.when } : {}),
+    ...(row.trigger === undefined || row.trigger === null || !onCaster
+      ? {}
+      : { trigger: row.trigger }),
+    ...(row.whileHitPointsBelow === undefined ||
+    row.whileHitPointsBelow === null ||
+    !(onCaster || row.kind === "DamageReduction")
+      ? {}
+      : { whileHitPointsBelow: row.whileHitPointsBelow }),
+  }
+}
 
 export function effectFromRow(row: EffectRow): SkillEffectVo {
   const { kind, rounds } = row

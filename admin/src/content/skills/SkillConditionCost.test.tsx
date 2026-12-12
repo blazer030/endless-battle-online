@@ -115,6 +115,38 @@ describe("skill level costs", () => {
     expect(lastSkillPut(calls).levels[0].costs).toEqual([{ kind: "SkillPoints", all: true }])
   })
 
+  // tier-one-job-skills：SP 消耗可以是目前 SP 的比例，最多 maximum
+  it("sends a share of the current SP with a maximum", async () => {
+    const calls = renderSkillPage(skillWith({}))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "消耗 1 方式" }), "目前值比例")
+    const share = within(dialog).getByLabelText("消耗 1 目前值比例")
+    await userEvent.clear(share)
+    await userEvent.type(share, "10")
+    await userEvent.type(within(dialog).getByLabelText("消耗 1 上限"), "50")
+
+    expect(within(dialog).queryByLabelText("消耗 1 固定值")).not.toBeInTheDocument()
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].costs).toEqual([
+      { kind: "SkillPoints", percentOfCurrent: 10, maximum: 50 },
+    ])
+  })
+
+  it("drops the maximum when it is cleared", async () => {
+    const calls = renderSkillPage(
+      skillWith({ costs: [{ kind: "SkillPoints", percentOfCurrent: 10, maximum: 50 }] as never }),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("消耗 1 上限"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].costs).toEqual([
+      { kind: "SkillPoints", percentOfCurrent: 10 },
+    ])
+  })
+
   it("does not offer all for HitPoints and sends the percent", async () => {
     const calls = renderSkillPage(skillWith({ costs: [{ kind: "HitPoints", amount: 5 }] as never }))
     const dialog = await openSkillEdit()

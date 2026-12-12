@@ -239,7 +239,9 @@ describe("skill level strikes", () => {
     await userEvent.click(within(first).getByRole("button", { name: "新增調整" }))
     await userEvent.click(within(adjustment(first, 2)).getByRole("combobox", { name: "種類" }))
 
-    await waitFor(() => expect(visibleOptions()).toEqual(["傷害倍率", "暴擊率", "無視護甲"]))
+    await waitFor(() =>
+      expect(visibleOptions()).toEqual(["傷害倍率", "暴擊率", "無視護甲", "每消耗 1 SP 加傷害"]),
+    )
   })
 
   // 真實傷害的一筆不給無視護甲
@@ -252,7 +254,14 @@ describe("skill level strikes", () => {
     await userEvent.click(within(adjustment(first, 1)).getByRole("combobox", { name: "種類" }))
 
     await waitFor(() =>
-      expect(visibleOptions()).toEqual(["傷害倍率", "命中率", "暴擊率", "必定命中", "必定暴擊"]),
+      expect(visibleOptions()).toEqual([
+        "傷害倍率",
+        "命中率",
+        "暴擊率",
+        "必定命中",
+        "必定暴擊",
+        "每消耗 1 SP 加傷害",
+      ]),
     )
   })
 
@@ -401,5 +410,67 @@ describe("skill level strikes", () => {
     const saved = lastSkillPut(calls).levels[0]!
     expect(saved).not.toHaveProperty("strikes")
     expect(saved.effects[0]).not.toHaveProperty("when")
+  })
+})
+
+// tier-one-job-skills 的新零件（規格 admin-console「The skill form edits the tier-one parts」）
+describe("skill level strikes of the tier-one parts", () => {
+  const adjustment = (strikeEntry: HTMLElement, index: number) =>
+    within(strikeEntry).getByRole("group", { name: `調整 ${index}` })
+
+  // 規格「A normal-attack strike has no type fields」
+  it("SkillForm_NormalAttackHasNoTypeFields", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await chooseOption(within(first).getByRole("combobox", { name: "來源" }), "普通攻擊")
+
+    await waitFor(() =>
+      expect(within(first).queryByRole("combobox", { name: "傷害類型" })).not.toBeInTheDocument(),
+    )
+    expect(within(first).queryByRole("combobox", { name: "判定" })).not.toBeInTheDocument()
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].strikes).toEqual([
+      { source: "NormalAttack", percent: 150 },
+    ])
+  })
+
+  it("SkillForm_SavesDamagePerSkillPointSpentWithoutAChance", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await userEvent.click(within(first).getByRole("button", { name: "新增調整" }))
+    const row = adjustment(first, 1)
+    await setNumber(row, "機率", "50")
+    await chooseOption(within(row).getByRole("combobox", { name: "種類" }), "每消耗 1 SP 加傷害")
+
+    await waitFor(() => expect(within(row).queryByLabelText("機率")).not.toBeInTheDocument())
+    await setNumber(row, "百分比", "1.4")
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].strikes).toEqual([
+      { ...strike, modifiers: [{ kind: "DamagePerSkillPointSpent", percent: 1.4 }] },
+    ])
+  })
+
+  // 普通攻擊命中後的輔助技能每一級都有出手
+  it("SkillForm_OffersStrikesForAFollowUpSkill", async () => {
+    const followUp = { source: "NormalAttack", percent: 30 } as StrikeDto
+    const calls = renderSkillPage([
+      skillDto({
+        role: "Support",
+        timing: "AfterNormalAttackHit",
+        maxLevel: 1,
+        levels: [skillLevel(1, { strikes: [followUp] })],
+      }),
+    ])
+    const dialog = await openSkillEdit()
+    const first = entry(activeLevel(dialog), 1)
+
+    await setNumber(first, "倍率", "40")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].strikes).toEqual([{ ...followUp, percent: 40 }])
   })
 })
