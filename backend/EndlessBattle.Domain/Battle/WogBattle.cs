@@ -268,13 +268,14 @@ public static class WogBattle
                     ApplyModifiers();
                 }
 
-                // 出手清單的一下：打中的計數與傷害給等出手打完的效果；那一筆第一次打中時觸發它的命中後效果，馬上生效、後面幾下吃得到
-                var landedHit = strikeHits.Count > 0 && result.Parts[0].Hit;
+                // 出手清單的一下：打中的計數與傷害給等出手打完的效果；那一筆第一次打中時觸發它的命中後效果，馬上生效、後面幾下吃得到。
+                // 來源是普通攻擊的一下可能有物理、魔法兩份：任一份打中就算打中，打中的任一份暴擊就算暴擊（同追加出手）
+                var landedHit = strikeHits.Count > 0 && result.Parts.Any(part => part.Hit);
                 if (landedHit)
                 {
                     landed++;
                     landedDamage += damage;
-                    landedCritical |= result.Parts[0].Critical;
+                    landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
                 }
 
                 if (landedHit

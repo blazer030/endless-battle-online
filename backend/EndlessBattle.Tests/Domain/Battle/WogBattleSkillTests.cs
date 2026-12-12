@@ -1803,6 +1803,62 @@ public class WogBattleSkillTests
         Assert.Equal((AttackKind.Physical, DamageType.Physical, 20), (part.Kind, part.DamageType, part.Damage));
     }
 
+    // 普通攻擊是物理＋魔法兩份的舞者，攻擊技能一筆來源普通攻擊 100%。擲骰一律 0.99：怪物先攻落空、技能發動，
+    // 這一下物理那份落空、魔法那份打中 100（不暴擊、不抵抗）
+    private static CombatantState Dancer(int hp) =>
+        Player(hp: hp) with { MagicDamage = Damage.Fixed(100), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both };
+
+    private static readonly SkillStrike WholeNormalAttack = new(StrikeSource.NormalAttack, 100, 1, DamageType: null, JudgedAs: null);
+
+    private static AttackEvent EvadedPhysicalLandedMagic(BattleOutcome outcome)
+    {
+        var attack = Assert.Single(FirstRoundAttacksBy(outcome, CombatSide.Player));
+        Assert.Equal([(AttackKind.Physical, false), (AttackKind.Magic, true)], attack.Parts.Select(part => (part.Kind, part.Hit)));
+        return attack;
+    }
+
+    // 缺陷：兩份的普通攻擊出手只要任一份打中就算打中：魔法那份打中 100，打完後的回復 50% 回 50
+    [Fact]
+    public void A_two_part_normal_attack_strike_lands_when_its_magic_part_hits()
+    {
+        var restore = new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 50, Rounds: 0) { When = SkillEffectWhen.AnyStrikeHit };
+
+        var outcome = WogBattle.Run(Dancer(hp: 500), Monster(hp: 100_000), [StrikeSkill(WholeNormalAttack, restore)], new ScriptedRandom(0.99));
+
+        var attack = EvadedPhysicalLandedMagic(outcome);
+        Assert.Equal(100, attack.Damage);
+        var triggered = outcome.Events.OfType<SkillEvent>().First(skill => skill.Triggered && skill.Caster == CombatSide.Player);
+        Assert.Equal(50, triggered.Heal);
+    }
+
+    // 同上，那一筆的命中後效果也觸發：命中後回復 10% 最大 HP（100）
+    [Fact]
+    public void A_two_part_normal_attack_strike_triggers_its_on_hit_when_its_magic_part_hits()
+    {
+        var strike = WholeNormalAttack with { OnHit = [RestorePercentOfMaximum(10)] };
+
+        var outcome = WogBattle.Run(Dancer(hp: 500), Monster(hp: 100_000), [StrikeSkill(strike)], new ScriptedRandom(0.99));
+
+        EvadedPhysicalLandedMagic(outcome);
+        var triggered = outcome.Events.OfType<SkillEvent>().First(skill => skill.Triggered && skill.Caster == CombatSide.Player);
+        Assert.Equal(100, triggered.Heal);
+    }
+
+    // 同上，必定暴擊：物理那份落空，打中的魔法那份暴擊就算「任一下暴擊」，打完後回復 50% 傷害
+    [Fact]
+    public void A_two_part_normal_attack_strike_is_critical_when_its_landed_part_is()
+    {
+        var strike = WholeNormalAttack with { Modifiers = [new StrikeModifier(StrikeModifierKind.AlwaysCritical, null, null, null)] };
+        var restore = new RestoreEffect(SkillResource.HitPoints, Scaling: null, PercentOfDamage: 50, Rounds: 0) { When = SkillEffectWhen.AnyStrikeCritical };
+
+        var outcome = WogBattle.Run(Dancer(hp: 500), Monster(hp: 100_000), [StrikeSkill(strike, restore)], new ScriptedRandom(0.99));
+
+        var attack = EvadedPhysicalLandedMagic(outcome);
+        Assert.True(attack.Parts[1].Critical);
+        var triggered = outcome.Events.OfType<SkillEvent>().First(skill => skill.Triggered && skill.Caster == CombatSide.Player);
+        Assert.Equal(attack.Damage / 2, triggered.Heal);
+    }
+
     // 怪物的攻擊技能也可以：怪物物理 100（物理上限 ≥ 魔法上限，不擲面）→ 20%，打 20。擲骰一律 0.5：命中、不暴擊
     [Fact]
     public void A_monsters_normal_attack_strike_is_a_share_of_the_normal_attack()
