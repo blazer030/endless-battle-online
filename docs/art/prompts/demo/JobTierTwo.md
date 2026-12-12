@@ -333,3 +333,4 @@ FABRIC a knee-length soft fringed deerskin tunic dress in light tan over fitted 
 - 男刺客第一版（`raw2/m-assassin-v1.png`）使用者說「好像有面罩會好一點」：男女刺客的紫圍巾改成拉到鼻樑的紫色布面罩，只露眼睛與眉毛。
 - 同一張使用者又說「好像不用硬甲」：男女刺客拿掉胸甲與漆面護臂，只留貼身多層布衣與前臂、小腿的軟皮綁帶，保持輕裝。
 - 男吟遊詩人（`raw2/m-minstrel.png`）衣服上仍有少量金色滾邊與金繩，略超出二階規則；使用者決定「保留這張」。男格鬥家（`raw2/m-fighter.png`）照提示詞產出、沿用。
+- 男祈禱師（`raw2/m-priest.png`）鑲邊偏淡金；使用者：「保留吧 這個也不算太金」。
