@@ -37,7 +37,7 @@
 - [x] 4.4 效果 `BuffAmplify`：照規格 skill-effects「Amplifying buffs」的例子表（五列各一條測試；算哪些技能照 design.md「合奏放大哪些效果」）與常駐技能不受影響的情境運作（載入檢查、說明文字 `每有一招發動中的輔助技能，增益效果 +10%`、後台紀錄）。先寫 `SkillCasterTests` 的失敗測試「一招發動中的 +20% 變 +22%」。 [after: 4.3]
 - [x] 4.5 怪物同樣適用：照規格 skill-effects「The new parts work for both sides」在 `WogBattleMonsterSkillTests` 寫兩條測試（怪物撐住一次、怪物的每回合回復排在玩家之後），用 `EndlessBattle.Tests/TestContent/` 的測試怪物技能；正式的怪物內容不動。 [after: 4.4]
 - [x] 4.6 內容：`skills.json` 的 skill-601 不屈、skill-602 魔力奔流、skill-603 先機、skill-604（改名合奏）改成規格 tier-one-job-skills「Mastery skills of the tier-one jobs」的內容，舊效果全部拿掉；`jobs.json` 的 `masterySkillId` 不變。先寫內容測試的失敗測試：四招的零件與四個情境（不屈一次、魔力奔流後重斬 0 SP、先機先攻、合奏讓祝福之曲回 33）。用到這四招舊效果的現有測試（包含 `tools/content-sheet` 的測試資料若引用正式內容）逐條更新並列在回報裡。 [after: 4.5]
-- [ ] 4.7 第 4 組驗收：`dotnet build` 沒有警告、`dotnet test` 全綠，跑平衡報告，把一階四個職業（含奧義的影響，若參考角色有裝）的數字回報給主 session。 [after: 4.6]
+- [x] 4.7 第 4 組驗收：`dotnet build` 沒有警告、`dotnet test` 全綠，跑平衡報告，把一階四個職業（含奧義的影響，若參考角色有裝）的數字回報給主 session。 [after: 4.6]
 
 ## 5. 後台、畫面與圖示
 
