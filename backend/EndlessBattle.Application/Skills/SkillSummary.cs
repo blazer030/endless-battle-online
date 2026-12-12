@@ -143,7 +143,7 @@ public static class SkillSummary
     // 多下時開頭改成「造成 3 次 」（來源是能力時「造成 2 次精神」）；判定面不寫
     private static string StrikeText(SkillStrike strike)
     {
-        var percent = $"{Number(strike.Percent)}%";
+        var percent = $"{Number(strike.SinglePercent)}%";
         var typeName = strike.DamageType is { } damageType ? DamageTypeName(damageType) : "";
         var body = strike.Source switch
         {

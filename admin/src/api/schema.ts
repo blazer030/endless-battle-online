@@ -2180,7 +2180,7 @@ export interface components {
             chance?: null | number;
         };
         /** @enum {unknown} */
-        StrikeSource: "PhysicalDamage" | "MagicDamage" | "NormalAttack" | "Strength" | "Intelligence" | "Agility" | "Spirit";
+        StrikeSource: "PhysicalDamage" | "MagicDamage" | "BothDamage" | "NormalAttack" | "Strength" | "Intelligence" | "Agility" | "Spirit";
     };
     responses: never;
     parameters: never;

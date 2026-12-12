@@ -1623,11 +1623,6 @@ public sealed class JsonGameContent : IGameContent
                 ? parsed
                 : throw Problem($"的 {field} 必須是 {string.Join("、", Enum.GetNames<T>())}：{value}");
 
-        if (strike.Percent is not { } percent)
-        {
-            throw Problem("缺少 percent");
-        }
-
         // 沒寫 hits 是 1
         var hits = strike.Hits ?? 1;
         if (hits != Math.Truncate(hits) || Math.Abs(hits) > int.MaxValue)
@@ -1657,11 +1652,13 @@ public sealed class JsonGameContent : IGameContent
 
         return new SkillStrike(
             Name<StrikeSource>(strike.Source, "source"),
-            percent,
+            strike.Percent,
             (int)hits,
             strike.DamageType is null ? null : Name<DamageType>(strike.DamageType, "damageType"),
             strike.JudgedAs is null ? null : Name<AttackKind>(strike.JudgedAs, "judgedAs"))
         {
+            PhysicalPercent = strike.PhysicalPercent,
+            MagicPercent = strike.MagicPercent,
             Modifiers = [.. (strike.Modifiers ?? []).Select(ToModifier)],
             // 用讀 effects 的同一段程式；能不能放在 onHit 由 SkillPartRules 檢查
             OnHit = [.. (strike.OnHit ?? []).Select(element => element.ValueKind == JsonValueKind.Null
@@ -1988,7 +1985,9 @@ public sealed class JsonGameContent : IGameContent
 
     // 名稱與數字都先照字串、小數讀進來，才能指出是哪一級的哪一欄寫錯
     // 寫錯的鍵（例如把 hits 寫成 hit）收在 UnknownKeys，載入時拒絕，不能被默默當成沒寫
-    private sealed record StrikeEntry(string? Source, double? Percent, double? Hits, string? DamageType, string? JudgedAs, IReadOnlyList<StrikeModifierEntry?>? Modifiers, IReadOnlyList<JsonElement>? OnHit)
+    private sealed record StrikeEntry(
+        string? Source, double? Percent, double? PhysicalPercent, double? MagicPercent, double? Hits, string? DamageType, string? JudgedAs,
+        IReadOnlyList<StrikeModifierEntry?>? Modifiers, IReadOnlyList<JsonElement>? OnHit)
     {
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }

@@ -4763,6 +4763,7 @@
         "enum": [
           "PhysicalDamage",
           "MagicDamage",
+          "BothDamage",
           "NormalAttack",
           "Strength",
           "Intelligence",

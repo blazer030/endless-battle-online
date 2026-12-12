@@ -439,11 +439,18 @@ public static class SkillPartRules
         {
             var problem = strike switch
             {
+                { Source: StrikeSource.BothDamage, Percent: not null } => "的來源是兩面時不能有 percent",
+                { Source: StrikeSource.BothDamage, PhysicalPercent: null } => "的來源是兩面時缺少 physicalPercent",
+                { Source: StrikeSource.BothDamage, MagicPercent: null } => "的來源是兩面時缺少 magicPercent",
+                { Source: StrikeSource.BothDamage, PhysicalPercent: <= 0 or > MaximumStrikePercent } => $"的 physicalPercent 必須大於 0、不能超過 {MaximumStrikePercent}",
+                { Source: StrikeSource.BothDamage, MagicPercent: <= 0 or > MaximumStrikePercent } => $"的 magicPercent 必須大於 0、不能超過 {MaximumStrikePercent}",
+                { Source: not StrikeSource.BothDamage } and ({ PhysicalPercent: not null } or { MagicPercent: not null }) => "的來源不是兩面時不能有 physicalPercent、magicPercent",
+                { Source: not StrikeSource.BothDamage, Percent: null } => "缺少 percent",
                 { Percent: <= 0 } => "的 percent 必須大於 0",
                 { Percent: > MaximumStrikePercent } => $"的 percent 不能超過 {MaximumStrikePercent}",
                 { Hits: < 1 } => "的 hits 必須至少 1",
-                { Source: StrikeSource.NormalAttack } and ({ DamageType: not null } or { JudgedAs: not null }) => "的來源是普通攻擊時不能有 damageType、judgedAs",
-                { Source: not StrikeSource.NormalAttack, DamageType: null } => "的來源不是普通攻擊時必須有 damageType",
+                { Source: StrikeSource.NormalAttack or StrikeSource.BothDamage } and ({ DamageType: not null } or { JudgedAs: not null }) => "的來源是普通攻擊或兩面時不能有 damageType、judgedAs",
+                { Source: not (StrikeSource.NormalAttack or StrikeSource.BothDamage), DamageType: null } => "的來源不是普通攻擊或兩面時必須有 damageType",
                 { IsStatSource: true, JudgedAs: null } => "的來源是能力時必須有 judgedAs",
                 { IsStatSource: false, JudgedAs: not null } => "的來源是物理傷害或魔法傷害時不能有 judgedAs",
                 _ when level.HasMultiHit => "不能和 MultiHit 效果在同一級",
@@ -487,7 +494,9 @@ public static class SkillPartRules
                 { Kind: StrikeModifierKind.AlwaysHit or StrikeModifierKind.AlwaysCritical, Percent: not null } or
                     { Kind: StrikeModifierKind.AlwaysHit or StrikeModifierKind.AlwaysCritical, Amount: not null } => "不能有 percent 或 amount",
                 // 魔法判定的一下一定命中
-                { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.AlwaysHit } when strike.JudgedSide == AttackKind.Magic => "不能放在照魔法判定的一筆",
+                // 兩面的一筆有物理那一份，命中的調整作用在那一份
+                { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.AlwaysHit } when strike.Source != StrikeSource.BothDamage && strike.JudgedSide == AttackKind.Magic
+                    => "不能放在照魔法判定的一筆",
                 // 真實傷害不吃護甲
                 { Kind: StrikeModifierKind.IgnoreArmor } when strike.DamageType == DamageType.True => "不能放在造成真實傷害的一筆",
                 _ => null,

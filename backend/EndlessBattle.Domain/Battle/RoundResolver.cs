@@ -135,7 +135,7 @@ public static class RoundResolver
         var modifiers = RollModifiers(strike, random);
         var damagePercent = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamageMultiplier)?.Percent ?? 100;
         var perSkillPoint = modifiers.FirstOrDefault(modifier => modifier.Kind == StrikeModifierKind.DamagePerSkillPointSpent)?.Percent ?? 0;
-        var share = strike.Percent / 100 * damagePercent / 100 * (1 + skillPointsSpent * perSkillPoint / 100);
+        var share = strike.SinglePercent / 100 * damagePercent / 100 * (1 + skillPointsSpent * perSkillPoint / 100);
         var parts = kinds.Select(kind => Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind),
             (kind == AttackKind.Physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0), random, attackerSkills, defenderSkills, elementMultiplier,
             attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers), share)).ToList();
@@ -148,7 +148,7 @@ public static class RoundResolver
     // 來源是傷害：出手者當下那一面的上下限各乘倍率（沒有那一面時是 0）；來源是能力：上限＝能力×倍率、下限＝上限×穩定度
     private static DamageRange StrikeRange(CombatantState attacker, SkillStrike strike)
     {
-        int Scale(int value) => DerivedStatsRound(value * strike.Percent / 100);
+        int Scale(int value) => DerivedStatsRound(value * strike.SinglePercent / 100);
 
         DamageRange FromDamage(DamageRange? range) => range is { } damage ? new DamageRange(Scale(damage.Minimum), Scale(damage.Maximum)) : new DamageRange(0, 0);
 

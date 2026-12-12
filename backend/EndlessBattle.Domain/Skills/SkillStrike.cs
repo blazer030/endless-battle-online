@@ -2,11 +2,12 @@ using EndlessBattle.Domain.Battle;
 
 namespace EndlessBattle.Domain.Skills;
 
-// 技能自己的一擊從哪個值算：物理傷害、魔法傷害、施放者的普通攻擊，或四項能力之一
+// 技能自己的一擊從哪個值算：物理傷害、魔法傷害、兩面（物理與魔法各一份）、施放者的普通攻擊，或四項能力之一
 public enum StrikeSource
 {
     PhysicalDamage,
     MagicDamage,
+    BothDamage,
     NormalAttack,
     Strength,
     Intelligence,
@@ -15,8 +16,9 @@ public enum StrikeSource
 }
 
 // 攻擊技能一級的出手設定（規格 skill-strikes）：發動時取代那一次普通攻擊，打 Hits 下、每下 Percent% 的來源值，造成 DamageType 的傷害。
-// JudgedAs 只有來源是能力時寫（內容檔原樣保留），命中與暴擊照 JudgedSide；來源是普通攻擊時沒有 DamageType、JudgedAs，照施放者的普通攻擊
-public sealed record SkillStrike(StrikeSource Source, double Percent, int Hits, DamageType? DamageType, AttackKind? JudgedAs)
+// JudgedAs 只有來源是能力時寫（內容檔原樣保留），命中與暴擊照 JudgedSide；來源是普通攻擊時沒有 DamageType、JudgedAs，照施放者的普通攻擊。
+// 來源是兩面時沒有 Percent、DamageType、JudgedAs，改用 PhysicalPercent 與 MagicPercent；Percent 是 null 代表內容沒寫
+public sealed record SkillStrike(StrikeSource Source, double? Percent, int Hits, DamageType? DamageType, AttackKind? JudgedAs)
 {
     // 對這一筆每一下的調整，照清單順序
     public IReadOnlyList<StrikeModifier> Modifiers { get; init; } = [];
@@ -24,14 +26,23 @@ public sealed record SkillStrike(StrikeSource Source, double Percent, int Hits, 
     // 這一筆在一次發動裡第一下打中時生效的效果
     public IReadOnlyList<SkillEffect> OnHit { get; init; } = [];
 
+    // 來源是兩面（BothDamage）時，物理那一份與魔法那一份各自的百分比
+    public double? PhysicalPercent { get; init; }
+
+    public double? MagicPercent { get; init; }
+
     // 清單照內容比對，不比參考
     public bool Equals(SkillStrike? other) =>
-        other is not null && (Source, Percent, Hits, DamageType, JudgedAs) == (other.Source, other.Percent, other.Hits, other.DamageType, other.JudgedAs)
+        other is not null && (Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent)
+            == (other.Source, other.Percent, other.Hits, other.DamageType, other.JudgedAs, other.PhysicalPercent, other.MagicPercent)
         && Modifiers.SequenceEqual(other.Modifiers) && OnHit.SequenceEqual(other.OnHit);
 
-    public override int GetHashCode() => HashCode.Combine(Source, Percent, Hits, DamageType, JudgedAs, Modifiers.Count, OnHit.Count);
+    public override int GetHashCode() => HashCode.Combine(Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, Modifiers.Count + OnHit.Count);
 
-    public bool IsStatSource => Source is not (StrikeSource.PhysicalDamage or StrikeSource.MagicDamage or StrikeSource.NormalAttack);
+    // 只有一份傷害的來源一定有 Percent（載入檢查保證）
+    public double SinglePercent => Percent ?? throw new InvalidOperationException($"來源 {Source} 的出手必須有 Percent");
+
+    public bool IsStatSource => Source is not (StrikeSource.PhysicalDamage or StrikeSource.MagicDamage or StrikeSource.BothDamage or StrikeSource.NormalAttack);
 
     // 來源是傷害時照來源那一面；來源是能力時照 JudgedAs（載入檢查保證有寫）
     public AttackKind JudgedSide => Source switch

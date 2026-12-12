@@ -1021,6 +1021,43 @@ public class JsonGameContentTests
         Assert.Equal(AttackKind.Magic, strike.JudgedSide);
     }
 
+    // 規格 skill-strikes「A two-sided source is loaded with its two percentages」：沒有 percent、damageType、judgedAs，hits 省略是 1
+    [Fact]
+    public void Two_sided_strike_is_loaded_with_its_two_percentages()
+    {
+        var skill = LoadSkills(SkillJson("blade", "Active", "BeforeAttack", "Attack", 1,
+            StrikeLevel(1, """[{ "source": "BothDamage", "physicalPercent": 90, "magicPercent": 120 }]"""))).GetSkill("blade");
+
+        var strike = Assert.Single(skill.LevelAt(1).Strikes);
+        Assert.Equal(
+            (StrikeSource.BothDamage, (double?)90, (double?)120, 1, (double?)null, (DamageType?)null, (AttackKind?)null),
+            (strike.Source, strike.PhysicalPercent, strike.MagicPercent, strike.Hits, strike.Percent, strike.DamageType, strike.JudgedAs));
+    }
+
+    // 規格 skill-strikes「Wrong fields on a two-sided entry are rejected」的例子表（後三列是邊界與其他不該有的鍵）：訊息指名技能與第 1 級
+    [Theory]
+    [InlineData("""{ "source": "BothDamage", "physicalPercent": 90 }""")]
+    [InlineData("""{ "source": "BothDamage", "physicalPercent": 0, "magicPercent": 90 }""")]
+    [InlineData("""{ "source": "BothDamage", "percent": 90, "physicalPercent": 90, "magicPercent": 90 }""")]
+    [InlineData("""{ "source": "BothDamage", "physicalPercent": 90, "magicPercent": 90, "damageType": "Physical" }""")]
+    [InlineData("""{ "source": "PhysicalDamage", "percent": 90, "magicPercent": 90, "damageType": "Physical" }""")]
+    [InlineData("""{ "source": "BothDamage", "physicalPercent": 90, "magicPercent": 10001 }""")]
+    [InlineData("""{ "source": "BothDamage", "physicalPercent": 90, "magicPercent": 90, "judgedAs": "Physical" }""")]
+    [InlineData("""{ "source": "MagicDamage", "percent": 90, "physicalPercent": 90, "damageType": "Magic" }""")]
+    public void Rejected_two_sided_entries(string entry) =>
+        AssertSkillsRejected(SkillJson("blade", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(entry))), "blade 第 1 級");
+
+    // 兩面的出手：物理、魔法的百分比都到上限 10000 可以載入，其他來源缺 percent 仍被拒
+    [Fact]
+    public void Two_sided_strike_of_10000_percent_is_loaded_and_other_sources_still_need_a_percent()
+    {
+        var skill = LoadSkills(SkillJson("blade", "Active", "BeforeAttack", "Attack", 1,
+            StrikeLevel(1, """[{ "source": "BothDamage", "physicalPercent": 10000, "magicPercent": 10000, "hits": 2 }]"""))).GetSkill("blade");
+
+        Assert.Equal(((double?)10000, (double?)10000, 2), (skill.LevelAt(1).Strikes[0].PhysicalPercent, skill.LevelAt(1).Strikes[0].MagicPercent, skill.LevelAt(1).Strikes[0].Hits));
+        AssertSkillsRejected(SkillJson("blade", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, """[{ "source": "PhysicalDamage", "damageType": "Physical" }]""")), "blade 第 1 級");
+    }
+
     // 規格 skill-strikes「Entries keep their order and their own values」：80%×2 物理、200% 真實（hits 省略是 1）
     [Fact]
     public void Strikes_list_is_loaded_in_order_with_each_entry_s_values()
