@@ -49,12 +49,14 @@ public class MercenarySimulatorTests
         IRandomSource? random = null,
         IReadOnlyList<EquippedSkill>? skills = null,
         EquipmentBonus? equipment = null,
-        IReadOnlyList<PlaceEncounter>? encounters = null) =>
+        IReadOnlyList<PlaceEncounter>? encounters = null,
+        IReadOnlyList<DropEntry>? placeDrops = null) =>
         MercenarySimulator.Run(
             character, Warrior, [], contract, definition ?? Full, encounters ?? Rows([.. monsters ?? [Dummy]]), skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
             random ?? new ScriptedRandom(0.0),
             proficiency: 0,
-            masterySkillName: null);
+            masterySkillName: null,
+            placeDrops: placeDrops);
 
     [Fact]
     public void Mercenary_FightsEveryHundredSeconds()
@@ -305,6 +307,33 @@ public class MercenarySimulatorTests
         Assert.Empty(discounted.DroppedItemIds);
         Assert.Equal(["ore"], Assert.Single(plain.Fights).Drops);
         Assert.Equal(["ore"], plain.DroppedItemIds);
+    }
+
+    // 規格 monster-levels「Both tables drop」：傭兵也是怪物的掉落在前、出擊地點的在後
+    [Fact]
+    public void Mercenary_RollsTheMonsterDropsThenThePlaceDrops()
+    {
+        var run = Run(Hero(), Contract(10, Now), monsters: [Dummy with { Drops = [new DropEntry("ore", 1)] }], placeDrops: [new DropEntry("herb", 1)]);
+
+        Assert.Equal(["ore", "herb"], Assert.Single(run.Fights).Drops);
+        Assert.Equal(["ore", "herb"], run.DroppedItemIds);
+    }
+
+    // 地點的掉落也乘傭兵的分母倍率：同 Mercenary_AppliesDropDenominatorFactor，只是掉落寫在地點
+    [Fact]
+    public void Mercenary_AppliesDropDenominatorFactorToPlaceDrops()
+    {
+        DropEntry[] placeDrops = [new DropEntry("ore", 10)];
+        var stingy = Full with { DropPercent = 30 };
+        var counter = new ScriptedRandom(0.0);
+        Run(Hero(), Contract(10, Now), stingy, random: counter, placeDrops: placeDrops);
+        double[] script = [.. Enumerable.Repeat(0.0, counter.Consumed - 1), 0.067];
+
+        var discounted = Run(Hero(), Contract(10, Now), stingy, random: new ScriptedRandom(0.0, script), placeDrops: placeDrops);
+        var plain = Run(Hero(), Contract(10, Now), Full, random: new ScriptedRandom(0.0, script), placeDrops: placeDrops);
+
+        Assert.Empty(Assert.Single(discounted.Fights).Drops);
+        Assert.Equal(["ore"], Assert.Single(plain.Fights).Drops);
     }
 
     // 999 + 100 > 1000 → Lv2，剩 99，成長取下限 (2,0,1,1,1,0,0)

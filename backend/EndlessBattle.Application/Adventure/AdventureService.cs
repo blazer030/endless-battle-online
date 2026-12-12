@@ -147,7 +147,7 @@ public sealed class AdventureService(
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
                     character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skills, bonus, carriedPet, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
-                    lodging, ExperienceMultiplierOf(placeId))
+                    lodging, ExperienceMultiplierOf(placeId), content.GetPlace(placeId).Drops)
                 : null;
         var run = AdventureSimulator.Settle(
             mercenaryRun?.Character ?? character,
@@ -170,7 +170,8 @@ public sealed class AdventureService(
             new AdventureCompanions(carriedPet, ownedPets.Count, supplySlot.Capture),
             characterBuffs,
             lodging,
-            ExperienceMultiplierOf(character.PlaceId));
+            ExperienceMultiplierOf(character.PlaceId),
+            content.GetPlace(character.PlaceId).Drops);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
         // 每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰

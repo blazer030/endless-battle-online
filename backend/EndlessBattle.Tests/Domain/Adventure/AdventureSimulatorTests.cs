@@ -637,6 +637,32 @@ public class AdventureSimulatorTests
         Assert.Equal(0, run.Summary.Drops);
     }
 
+    // 打贏時在地點跑一秒：地點帶 placeDrops
+    private static AdventureRun RunWithPlaceDrops(MonsterDefinition monster, params DropEntry[] placeDrops) =>
+        AdventureSimulator.Run(
+            Hero(), Warrior, [], Place with { Drops = placeDrops }, Rows(monster), ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0),
+            proficiency: 0, masterySkillName: null);
+
+    // 規格 monster-levels「Both tables drop」：怪物的掉落在前、地點的在後（topr 1 一定掉）
+    [Fact]
+    public void Adventure_RollsTheMonsterDropsThenThePlaceDrops()
+    {
+        var run = RunWithPlaceDrops(Dummy with { Drops = [new("ore", 1)] }, new DropEntry("herb", 1));
+
+        var reward = run.Events.OfType<RewardEvent>().Single();
+        Assert.Equal(["ore", "herb"], reward.Drops.Select(drop => drop.ItemId));
+        Assert.Equal(["ore", "herb"], run.DroppedItemIds);
+    }
+
+    // 規格 monster-levels「A monster without drops still gives the place's」
+    [Fact]
+    public void Adventure_AMonsterWithoutDropsStillGivesThePlaces()
+    {
+        var run = RunWithPlaceDrops(Dummy with { Drops = [] }, new DropEntry("herb", 1));
+
+        Assert.Equal(["herb"], run.Events.OfType<RewardEvent>().Single().Drops.Select(drop => drop.ItemId));
+    }
+
     // 敗場沒有獎勵事件也不掉落；超限只有部分經驗，同樣不掉落
     [Fact]
     public void Adventure_DropsNothingOnLossesAndTimeouts()
@@ -732,6 +758,18 @@ public class AdventureSimulatorTests
 
     private static ActiveMission Visit(int required = 1) =>
         TrackedMissions.Single("visit", "拜訪", "npc", Required: required, Progress: 0, AcceptedAt: From, ExpiresAt: null);
+
+    // 規格 monster-levels「A place has its own drops」：NPC 遭遇不擲地點的掉落
+    [Fact]
+    public void Adventure_NpcRollsNoPlaceDrops()
+    {
+        var run = AdventureSimulator.Run(
+            Hero(), Warrior, [], Place with { Drops = [new("herb", 1)] }, Rows(Npc()), ItemOf, [], From, From.AddSeconds(1), new ScriptedRandom(0.0),
+            proficiency: 0, masterySkillName: null, missions: [Visit()]);
+
+        Assert.Single(run.Events.OfType<NpcEncounterEvent>());
+        Assert.Empty(run.DroppedItemIds);
+    }
 
     [Fact]
     public void Adventure_NpcAdvancesMissionWithoutFight()

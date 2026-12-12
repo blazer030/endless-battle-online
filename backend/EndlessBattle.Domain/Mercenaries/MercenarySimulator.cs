@@ -43,7 +43,7 @@ public static class MercenarySimulator
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(MercenaryRules.FightIntervalSeconds);
 
     // contract 必須是出擊中；encounters 為該地區與全域的遭遇列，這裡排除全域的列、不分子地區
-    // levelBonuses：角色在所有職業已達到的等級獎勵；experienceMultiplier：出擊地點所在大區的經驗倍率
+    // levelBonuses：角色在所有職業已達到的等級獎勵；experienceMultiplier：出擊地點所在大區的經驗倍率；placeDrops：出擊地點的掉落
     public static MercenaryRun Run(
         Character character,
         JobDefinition job,
@@ -61,7 +61,8 @@ public static class MercenarySimulator
         string? masterySkillName,
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
-        double experienceMultiplier = 1)
+        double experienceMultiplier = 1,
+        IReadOnlyList<DropEntry>? placeDrops = null)
     {
         // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
         buffs ??= [];
@@ -117,7 +118,8 @@ public static class MercenarySimulator
                     experience = MercenaryRules.Discount(
                         RewardFormulas.Experience(met.Monster, met.Level, experienceMultiplier), definition.ExperiencePercent);
                     money = MercenaryRules.Discount(RewardFormulas.Money(met.Monster, met.Level), definition.MoneyPercent);
-                    dropped = DropRoller.Roll(monster.Drops, random, dropFactor);
+                    // 先擲怪物的掉落、再擲地點的，都乘傭兵的分母倍率
+                    dropped = [.. DropRoller.Roll(monster.Drops, random, dropFactor), .. DropRoller.Roll(placeDrops ?? [], random, dropFactor)];
                     missions = KillCounter.Apply(missions, monster.Id, fightAt).Missions;
                     remaining--;
                     break;

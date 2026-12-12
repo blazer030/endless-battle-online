@@ -66,7 +66,12 @@ public class AdventureServiceTests
         repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, passes, buffs, lodgings, content, clock, new ScriptedRandomFactory(), unitOfWork);
 
     // TestContent 的副本：改寫指定內容檔的清單（例如 monsters.json 的 monsters）後載入，載入完就刪掉暫存目錄
-    private static JsonGameContent ContentWith(params (string File, Action<JsonArray> Edit)[] edits)
+    // 改內容檔裡和檔名同名的清單（monsters.json 的 monsters）
+    private static JsonGameContent ContentWith(params (string File, Action<JsonArray> Edit)[] edits) =>
+        ContentWithRoots(edits.Select(edit => (edit.File, (Action<JsonObject>)(root => edit.Edit(root[Path.GetFileNameWithoutExtension(edit.File)]!.AsArray())))).ToArray());
+
+    // 改內容檔的整個根物件（world.json 這類根不是單一清單的檔案）
+    private static JsonGameContent ContentWithRoots(params (string File, Action<JsonObject> Edit)[] edits)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-adventure-content-");
         try
@@ -80,7 +85,7 @@ public class AdventureServiceTests
             {
                 var path = Path.Combine(directory.FullName, file);
                 var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-                edit(root[Path.GetFileNameWithoutExtension(file)]!.AsArray());
+                edit(root);
                 File.WriteAllText(path, root.ToJsonString());
             }
 
@@ -1367,6 +1372,23 @@ public class AdventureServiceTests
         Assert.Equal("mercenary:update", log[^1]);
         Assert.Equal(1, log.Count(entry => entry.StartsWith("add:", StringComparison.Ordinal)));
         Assert.True(log.IndexOf("add:test-supply") < log.IndexOf("mercenary:update"));
+    }
+
+    // 地點 1 的掉落（鐵礦 dropRarity 1 一定掉）接在怪物的掉落之後：傭兵與冒險都擲
+    [Fact]
+    public async Task Advance_RollsThePlaceDropsAfterTheMonsterDrops()
+    {
+        var content = ContentWithRoots(("world.json", world =>
+            world["places"]!.AsArray().Single(place => (int)place!["id"]! == 1)!["drops"] = JsonNode.Parse("""[{"itemId": "test-ore", "dropRarity": 1}]""")));
+        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
+        await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow);
+
+        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal("test-ore", Assert.Single(result.Mercenary!.Fights).Drops[^1]);
+        var rewards = result.Events.OfType<RewardEvent>().ToList();
+        Assert.NotEmpty(rewards);
+        Assert.All(rewards, reward => Assert.Equal("test-ore", reward.Drops[^1].ItemId));
     }
 
     // 補給品分類 15 格、最後一格 98 個，只剩 1 個空位：傭兵唯一一場的掉落先放進去，冒險開的那一場的掉落 Discarded、不算進 Drops
