@@ -7,7 +7,7 @@
 - 成品：`.design-work/out/tier2-jobs/`（`m-*`、`f-*` 去背立繪、`jobbg-*` 背景原圖 1672×941）；預覽 `.design-work/shots/tier2-jobs-preview.png`（照職業詳細頁裁中間）。
 - 背景：Codex（`tier2-bg/run.sh`，附戰士職業背景只當畫風參考），16:9；匯入照 `job-backgrounds`（1008×576）與 `job-scenes`（734×236）規格。
 
-## 進度
+## 進度（第一輪，見文末第二輪）
 
 | 職業 | 男立繪 | 女立繪 | 職業背景 |
 |---|---|---|---|
@@ -188,4 +188,136 @@ Use the attached painting ONLY as the reference for the painting style, palette,
 
 ```text
 Use the attached painting ONLY as the reference for the painting style, palette, softness and level of detail; do not copy its scene, buildings or composition. Fantasy RPG background painting, hand-drawn ink linework with soft transparent watercolor washes, paper texture, muted warm natural palette, gentle light, colors as soft and desaturated as the reference, low contrast, no people, no characters, no animals, no text, wide panoramic composition with the main subject in the middle third of the width and the middle horizontal band (the game shows a character portrait standing in front of it and often crops to the center), nothing glowing. Scene: a quiet stone chapel interior: tall arched windows letting soft morning light fall across rows of candles, a simple altar with a sun emblem, white stone and pale gold tones. Aspect ratio 16:9, landscape.
+```
+
+## 第二輪：加寬畫布、透明背景、裝備拉開（2026-12-12，只備提示詞）
+
+使用者看了第一輪預覽：「立繪的寬度是不是不高，看有些武器都被切掉了」「加寬好了，並讓提示詞產的背景直接是透明背景就好，然後我發現有些裝備風格有點接近，大多都是皮靴」。
+
+- 劍士的劍尖、劍鞘與魔劍士的劍尖在產圖時就出界（2:3 直式、人物佔滿高度，中線左右只剩約 400px）。
+- 範本改成正方形 1:1、要求透明背景、武器與手完整在畫面內；並加一句「只畫 outfit 列出的裝備，沒寫就不要皮帶、腰包、皮靴」。腳本 `tier2-portraits/gen-m2.sh`、`gen-f2.sh`，輸出原檔到 `raw2/`（不轉檔，才看得出有沒有透明）；`run2.sh <線> [outfits2.tsv]`。
+- 每個職業的衣料、護具、鞋子、腰帶逐項寫（FABRIC／ARMOR／FEET／BELT／WEAPON），鞋子各不相同：劍士與騎士鋼製護脛與鐵靴、魔導師布拖鞋、魔劍士綁帶短靴加鋼護脛、咒術師與祈禱師涼鞋（咒術師纏布）、刺客軟底布鞋、吟遊詩人尖頭布鞋、格鬥家赤腳綁布、馴獸師毛皮軟靴。
+- 第一輪 6 張男性立繪全部要照第二輪重產（都是棕色皮靴加皮帶腰包）；女魔導師沒出界、靴子是黑的，沿用並補寬畫布。
+- 2026-12-12 試產劍士仍回 429（約 116 小時後恢復），所以 18 張都還沒產；透明背景能不能真的產出還沒驗證（第一輪 Gemini 回的原檔是 jpg）。
+
+### 範本（男）
+
+```text
+Using the attached warrior illustration as the exact style and character reference, draw the SAME young man as a 【job】. Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, the same face, same short messy dark teal-green hair, same amber eyes, same proportions and line weight. Do not make it more polished, digital or saturated than the reference. Outfit: 【outfit】. Draw only the gear listed in the outfit: no extra leather belts, belt pouches, satchels or brown leather boots unless the outfit names them. Full body, head to boots fully visible, standing three-quarter view, confident relaxed pose,  Background: fully transparent (a PNG with a real alpha channel); no background color, no backdrop, no checkerboard pattern drawn in, no shadow, no ground. No text. Square aspect ratio 1:1: the figure fills about 90% of the image height, feet near the bottom edge, body centered horizontally, and the wide empty space on both sides is there so that every part of the weapon, staff, shield, cape, held animal and both hands stays fully inside the image with a clear margin; nothing may touch or be cut off by any edge.
+```
+
+### 範本（女）
+
+```text
+Use the attached warrior illustration ONLY as the reference for the art style and for the hair and eye colors. Do NOT copy his outfit, his silhouette, his body shape or his pose. Draw a NEW character: a young woman 【job】, the female counterpart of that hero, with the same dark teal-green hair (hers is long voluminous hair in big loose waves, worn down, flowing past her shoulders to mid-back, with soft side-swept bangs) and the same amber eyes, a soft, gentle Japanese-illustration face with clearly feminine features: slightly round, full cheeks, a soft small chin, slightly large round eyes with eyeliner that has no sharp pointed corners, a faint light nose line, a gentle light smile — subtle, not a chibi or big-eyed moe face. Body: a clearly feminine figure, distinctly different from the man in the reference: narrower shoulders, slender waist, softer curves at the hips, slimmer arms and legs, a little shorter and lighter-built than him; modest, practical medieval-fantasy adventurer clothing in the same world as the reference, nothing modern (no pleated school-style skirts, no tights or stockings, no modern cuts). Match the reference's art style precisely: hand-drawn ink linework with visible pen strokes, soft transparent watercolor washes with paper texture showing through, gentle light-and-shadow, muted natural palette, same line weight and level of detail. Do not make it more polished, digital or saturated than the reference. Outfit: 【outfit】. Draw only the gear listed in the outfit: no extra leather belts, belt pouches, satchels or brown leather boots unless the outfit names them. Full body, head to boots fully visible, the body standing in a natural, relaxed three-quarter view facing right, weight on one leg, the face turned toward the viewer and the eyes looking at the viewer, a pose different from the reference as described in the outfit,  Background: fully transparent (a PNG with a real alpha channel); no background color, no backdrop, no checkerboard pattern drawn in, no shadow, no ground. No text. Square aspect ratio 1:1: the figure fills about 90% of the image height, feet near the bottom edge, body centered horizontally, and the wide empty space on both sides is there so that every part of the weapon, staff, shield, cape, held animal and both hands stays fully inside the image with a clear margin; nothing may touch or be cut off by any edge.
+```
+
+### 每個職業的 job 與 outfit（第二輪）
+
+**劍士・男**（`m-swordsman`）job：swordsman
+
+```text
+FABRIC a fitted, quilted dark-red cotton gambeson jacket with a high collar, dark grey wool trousers; ARMOR a polished light steel breastplate and a single steel pauldron on his left shoulder, steel vambraces; FEET knee-high articulated steel greaves over steel sabatons (no leather boots); BELT a plain wide red cloth sash knotted at the hip (no leather belt, no pouches); WEAPON no shield, a long straight two-handed longsword held in both hands diagonally across his body, blade tip up and to the left, the whole sword visible
+```
+
+**騎士・男**（`m-knight`）job：knight
+
+```text
+FABRIC a deep navy-blue wool surcoat with a simple white shield emblem falling to the knees, a short navy half-cape fastened at one shoulder with a brass clasp; ARMOR full steel plate armor with rounded pauldrons, steel gauntlets, no helmet; FEET full steel plate sabatons and greaves (no leather boots); BELT a white cloth sword belt; WEAPON a heater shield painted navy with a white diagonal stripe on his left forearm, and a straight longsword held point-down at his right side, his right hand on the grip; a calm, upright, dignified stance
+```
+
+**魔導師・男**（`m-archmage`）job：archmage
+
+```text
+FABRIC a floor-length deep violet velvet wizard robe with fine silver star embroidery along the hems and wide sleeves, a high-collared midnight-blue mantle over the shoulders; ARMOR none; FEET soft pointed midnight-blue cloth slippers just visible under the robe hem (no boots); BELT a thin silver chain belt with a thick grimoire hanging from it (no leather belt, no pouches); WEAPON a tall dark wooden staff topped with a violet crystal held in a carved claw, held upright in his right hand (no glow, no sparkles, no light effects around it), his left hand open at chest height
+```
+
+**魔劍士・男**（`m-spellblade`）job：spellblade, a swordsman who also casts magic
+
+```text
+FABRIC a sleeveless indigo half-robe with silver rune trim, split front and back, worn over a fine chainmail shirt, slim black cloth trousers; ARMOR a single dark steel vambrace and a dark steel pauldron on his sword arm only; FEET black lace-up ankle shoes with dark steel shin guards strapped over black cloth leg wraps (no tall boots); BELT an indigo cloth sash with a small spellbook tucked in it (no pouches); WEAPON a slim straight sword with rune engravings along the blade held in his right hand, pointing down and out to the side, the whole blade visible (no glow, no sparkles, no light effects around it), his left hand raised with fingers spread as if channeling a spell
+```
+
+**咒術師・男**（`m-hexer`）job：hexer, a caster of poisons and curses
+
+```text
+FABRIC ragged, layered plum-purple and moss-green linen robes with frayed, uneven hems, the hood down, a tattered dark shawl; ARMOR none; FEET bare feet wrapped in grey linen bandages, in simple rope-soled sandals (no boots); BELT a knotted rope cord hung with bone charms, wooden beads and small corked glass vials (no leather belt, no satchel); WEAPON a short crooked black wooden wand tipped with a small carved skull in his right hand (no glow, no smoke, no light effects around it), a small stoppered green glass vial in his left hand
+```
+
+**刺客・男**（`m-assassin`）job：assassin
+
+```text
+FABRIC a close-fitting matte black and charcoal cloth outfit wrapped tight with cloth bindings, a dusky purple scarf pulled down around his neck, the hood down; ARMOR thin dark lacquered bracers and a dark lacquered chest plate; FEET soft black cloth shoes with silent felt soles, the shins wrapped tightly in black cloth (no leather boots); BELT a dark purple cloth sash with a row of small throwing knives tucked in it (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand; a low, ready stance
+```
+
+**吟遊詩人・男**（`m-minstrel`）job：minstrel
+
+```text
+FABRIC a wine-red velvet doublet with slashed puffed sleeves showing gold silk lining, cream linen shirt cuffs, short burgundy cape over one shoulder, striped burgundy-and-cream hose; ARMOR none; FEET pointed burgundy cloth shoes with brass buckles (no boots); HAT a wide-brimmed hat with a long feather; BELT a thin gold-braided cord (no leather belt, no pouches); WEAPON a small wooden lap harp held in the crook of his left arm, his right hand plucking the strings
+```
+
+**格鬥家・男**（`m-fighter`）job：martial-arts fighter
+
+```text
+FABRIC a sleeveless off-white cotton fighter's tunic with a crossed collar, loose dark brown cotton trousers; ARMOR leather knuckle guards over cloth hand wraps on both fists, cloth wraps on the forearms; FEET bare feet, the ankles and shins wrapped in white cloth bands (no shoes, no boots); BELT a long dark red cloth sash whose ends hang at his side; WEAPON no weapon, both fists raised in a relaxed fighting guard, weight on the balls of his feet
+```
+
+**祈禱師・男**（`m-priest`）job：priest, a healer who prays
+
+```text
+FABRIC a long white linen priest robe with pale-gold trim, a deep blue stole embroidered with small sun motifs, a short white hooded capelet with the hood down; ARMOR none; FEET simple tan leather sandals with thin straps, bare toes showing (no boots); BELT a white rope belt with a small prayer book and a silver sun pendant (no leather belt, no pouches); WEAPON a slender silver staff topped with a sun-shaped ornament held in his right hand (no glow, no sparkles, no light effects around it), his left hand raised in a gentle blessing
+```
+
+**馴獸師・男**（`m-tamer`）job：beast tamer
+
+```text
+FABRIC a soft fringed deerskin tunic in light tan, a forest-green wool hood down on his shoulders, a short shaggy grey wolf-fur cape; ARMOR a thick leather falconry glove on his left forearm only; FEET soft fur-wrapped moccasin boots laced up the calf with cord (no tall brown leather boots); BELT a woven green cloth belt with a coiled whip, a carved bone whistle on a cord around his neck (no pouches); WEAPON a brown hawk perched on his raised left forearm, the whole hawk visible
+```
+
+**劍士・女**（`f-swordsman`）job：swordswoman
+
+```text
+FABRIC a fitted, quilted dark-red cotton gambeson jacket with a high collar and a knee-length split quilted skirt over dark grey wool trousers; ARMOR a light steel breastplate shaped for a woman, a single steel pauldron on her left shoulder, steel vambraces; FEET knee-high articulated steel greaves over steel sabatons (no leather boots); BELT a plain wide red cloth sash (no leather belt, no pouches); WEAPON a long straight longsword held in both hands diagonally across her body, blade tip up and to the left, the whole sword visible
+```
+
+**魔劍士・女**（`f-spellblade`）job：spellblade, a swordswoman who also casts magic
+
+```text
+FABRIC a fitted indigo long coat with silver rune trim, split at the front for movement, over a fine chainmail shirt, slim black cloth trousers; ARMOR a single dark steel vambrace and a small dark steel pauldron on her sword arm; FEET black lace-up ankle shoes with dark steel shin guards (no tall boots); BELT an indigo cloth sash with a small spellbook tucked in it (no pouches); WEAPON a slim straight sword with rune engravings held in her right hand, pointing down and out to the side, the whole blade visible (no glow, no sparkles, no light effects around it), her left hand raised with fingers spread as if channeling a spell
+```
+
+**咒術師・女**（`f-hexer`）job：hexer, a caster of poisons and curses
+
+```text
+FABRIC an ankle-length ragged, layered plum-purple and moss-green linen robe dress with frayed hems, the hood down, a tattered dark shawl; ARMOR none; FEET bare feet wrapped in grey linen bandages, in simple rope-soled sandals (no boots); BELT a knotted rope cord hung with bone charms, beads and small corked glass vials (no satchel); WEAPON a short crooked black wooden wand tipped with a small carved skull in her right hand (no glow, no smoke, no light effects around it), a small stoppered green glass vial in her left hand, a faint knowing smile
+```
+
+**刺客・女**（`f-assassin`）job：assassin
+
+```text
+FABRIC a close-fitting matte black and charcoal cloth outfit with a short split cloth skirt-panel over fitted black trousers, wrapped with cloth bindings, a dusky purple scarf around her neck, the hood down; ARMOR thin dark lacquered bracers and a small dark lacquered chest plate; FEET soft black cloth shoes with silent felt soles, the shins wrapped in black cloth (no leather boots); BELT a dark purple cloth sash (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand
+```
+
+**吟遊詩人・女**（`f-minstrel`）job：minstrel
+
+```text
+FABRIC a wine-red velvet bodice with slashed puffed sleeves showing gold silk lining over a cream linen blouse, a long burgundy velvet skirt reaching the ankles, a short burgundy cape on one shoulder; ARMOR none; FEET pointed burgundy cloth shoes with brass buckles (no boots); HAT a small feathered cap tilted on her head; BELT a thin gold-braided cord (no pouches); WEAPON a small wooden lap harp held in the crook of her left arm, her right hand plucking the strings
+```
+
+**格鬥家・女**（`f-fighter`）job：martial-arts fighter
+
+```text
+FABRIC a sleeveless off-white cotton fighter's tunic with a high collar and side slits, loose dark brown cotton trousers; ARMOR leather knuckle guards over cloth hand wraps, cloth wraps on the forearms; FEET bare feet, the ankles and shins wrapped in white cloth bands (no shoes, no boots); BELT a long dark red cloth sash; WEAPON no weapon, one fist raised in a light fighting guard
+```
+
+**祈禱師・女**（`f-priest`）job：priest, a healer who prays
+
+```text
+FABRIC a long white linen priestess robe with pale-gold trim reaching the ankles, a deep blue stole embroidered with small sun motifs, a short white hooded capelet with the hood down; ARMOR none; FEET simple tan leather sandals with thin straps (no boots); BELT a white rope belt with a small prayer book and a silver sun pendant (no pouches); WEAPON a slender silver staff topped with a sun-shaped ornament held in her right hand (no glow, no sparkles, no light effects around it), her left hand at her chest in a gentle prayer
+```
+
+**馴獸師・女**（`f-tamer`）job：beast tamer
+
+```text
+FABRIC a knee-length soft fringed deerskin tunic dress in light tan over fitted dark green wool trousers, a forest-green wool hood down on her shoulders, a short shaggy grey wolf-fur cape; ARMOR a thick leather falconry glove on her left forearm only; FEET soft fur-wrapped moccasin boots laced up the calf with cord (no tall brown leather boots); BELT a woven green cloth belt with a coiled whip, a carved bone whistle on a cord around her neck (no pouches); WEAPON a brown hawk perched on her raised left forearm, the whole hawk visible
 ```
