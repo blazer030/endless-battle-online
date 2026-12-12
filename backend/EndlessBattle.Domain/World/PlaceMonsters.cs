@@ -9,7 +9,11 @@ public enum MonsterFrequency
 }
 
 // 等級是這隻怪在這裡的列合起來的區間（最低取最小、最高取最大）
-public sealed record PlaceMonster(MonsterDefinition Monster, int MinimumLevel, int MaximumLevel, MonsterFrequency Frequency);
+public sealed record PlaceMonster(MonsterDefinition Monster, int MinimumLevel, int MaximumLevel, MonsterFrequency Frequency)
+{
+    // 區間中間的等級（捨去小數），平衡報告用這一級來打
+    public int MiddleLevel => (MinimumLevel + MaximumLevel) / 2;
+}
 
 // 地點面板列的怪物：站在該小地區（subPlace 為 null 時是整個地點）一般遇敵會遇到的怪物，含全域的列；NPC 與任務怪不列。
 // 遇敵率 Meet 0 的每次遇敵都在候選裡，算常見；其餘要擲到才出現，算稀有。常見在前、再依最低等級、再依內容順序（列的順序）

@@ -79,4 +79,12 @@ public class PlaceMonstersTests
 
         Assert.Equal(["C", "A"], Listed(rows, 1, null).Select(entry => entry.Id));
     }
+
+    // 平衡報告打的等級：合併區間 3～8 的中間是 (3 + 8) ÷ 2 捨去 = 5；只有一級時就是那一級
+    [Theory]
+    [InlineData(3, 8, 5)]
+    [InlineData(1, 1, 1)]
+    [InlineData(4, 5, 4)]
+    public void MiddleLevel_IsTheMiddleOfTheRangeRoundedDown(int minimumLevel, int maximumLevel, int middleLevel)
+        => Assert.Equal(middleLevel, new PlaceMonster(A, minimumLevel, maximumLevel, MonsterFrequency.Common).MiddleLevel);
 }

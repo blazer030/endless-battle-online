@@ -78,6 +78,32 @@ public class BalanceReportServiceTests
         Assert.Null(plain.RoundsSurvived);
     }
 
+    // 雪精在測試平原分區 1、2 各一列，改成指定的等級區間；回傳平原每個職業的單挑數字
+    private static List<(double WinRate, double DamagePerSecond, double? RoundsSurvived)> PlainDuelsWithSpriteAt((int Minimum, int Maximum) first, (int Minimum, int Maximum) second)
+    {
+        using var directories = new AdminContentDirectories();
+        Edit(directories, "encounters.json", root =>
+        {
+            var rows = root["encounters"]!.AsArray().Select(row => row!.AsObject()).Where(row => (string?)row["monsterId"] == "test-sprite").ToList();
+            Assert.Equal([1, 2], rows.Select(row => (int)row["subPlace"]!));
+            (rows[0]["minimumLevel"], rows[0]["maximumLevel"]) = (first.Minimum, first.Maximum);
+            (rows[1]["minimumLevel"], rows[1]["maximumLevel"]) = (second.Minimum, second.Maximum);
+        });
+
+        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5));
+        return report.Matchups.Where(row => row.PlaceId == 1).Select(row => (row.WinRate, row.DamagePerSecond, row.RoundsSurvived)).ToList();
+    }
+
+    // 規格 monster-levels「Middle level」：等級 3～4 與 6～8 合併成 3～8，打 (3 + 8) ÷ 2 = 5 級；和只放 5 級時一樣，和 1 級時不同
+    [Fact]
+    public void Matchups_FightMonstersAtTheMiddleOfTheirRange()
+    {
+        var middle = PlainDuelsWithSpriteAt((3, 4), (6, 8));
+
+        Assert.Equal(PlainDuelsWithSpriteAt((5, 5), (5, 5)), middle);
+        Assert.NotEqual(PlainDuelsWithSpriteAt((1, 1), (1, 1)), middle);
+    }
+
     // 規格 Example「damage per second」
     [Fact]
     public void Matchups_DamagePerSecondIsTotalDamageOverTotalBattleSeconds()

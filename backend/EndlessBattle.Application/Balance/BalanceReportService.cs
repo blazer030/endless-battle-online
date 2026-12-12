@@ -53,7 +53,7 @@ public sealed class BalanceReportService
         JobDefinition Job,
         Character Character,
         IReadOnlyList<EquippedSkill> Skills,
-        IReadOnlyList<MonsterDefinition> DuelMonsters,
+        IReadOnlyList<MetMonster> DuelMonsters,
         DuelTotals Duels);
 
     private static List<MatchupCell> MatchupCells(IGameContent content, IReadOnlyList<JobDefinition> jobs, BalanceReportOptions options)
@@ -123,17 +123,21 @@ public sealed class BalanceReportService
         return rows;
     }
 
-    // 沒有進行中任務時，第一個子地區擲任何骰點都可能遇到的怪（沒有子地區就是全部）；NPC 不戰鬥，不算
-    private static List<MonsterDefinition> DuelMonsters(IReadOnlyList<PlaceEncounter> encounters, Character character)
+    // 沒有進行中任務時，第一個子地區擲任何骰點都可能遇到的怪（沒有子地區就是全部）；NPC 不戰鬥，不算。
+    // 等級用這隻怪在整個地點的列合起來的區間（不分區的規則）取中間
+    private static List<MetMonster> DuelMonsters(IReadOnlyList<PlaceEncounter> encounters, Character character)
     {
         var encountered = Enumerable.Range(0, 101)
             .SelectMany(roll => MonsterPool.Candidates(encounters, character.PlaceId, character.SubPlace, roll))
             .Select(candidate => candidate.Monster.Id)
             .ToHashSet();
+        var middleLevels = PlaceMonsters.For(encounters, character.PlaceId, subPlace: null)
+            .ToDictionary(monster => monster.Monster.Id, monster => monster.MiddleLevel);
         return encounters
             .Select(encounter => encounter.Monster)
             .DistinctBy(monster => monster.Id)
             .Where(monster => !monster.Npc && encountered.Contains(monster.Id))
+            .Select(monster => new MetMonster(monster, middleLevels[monster.Id]))
             .ToList();
     }
 
@@ -142,7 +146,7 @@ public sealed class BalanceReportService
 
     // 每隻怪各打固定場數，每場都滿 HP、滿 SP 開打；不帶補給、寵物，不逃跑，技能的金錢消耗不限；一格用一個固定種子
     private static DuelTotals Duel(
-        Character character, JobDefinition job, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MonsterDefinition> monsters, int duelsPerMonster)
+        Character character, JobDefinition job, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<MetMonster> monsters, int duelsPerMonster)
     {
         var derived = DerivedStats.From(character, job, NoLevelBonuses);
         var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, NoLevelBonuses);
@@ -150,12 +154,13 @@ public sealed class BalanceReportService
         int duels = 0, wins = 0, rounds = 0;
         long damage = 0, healthPointsLost = 0;
         var seconds = 0.0;
-        foreach (var monster in monsters)
+        foreach (var met in monsters)
         {
+            var monster = met.Monster.AtLevel(met.Level);
             for (var duel = 0; duel < duelsPerMonster; duel++)
             {
                 var outcome = WogBattle.Run(
-                    player, CombatantState.From(monster), skills, supply: null, random, pet: null, monsterSkills: monster.Skills);
+                    player, CombatantState.From(monster, met.Level), skills, supply: null, random, pet: null, monsterSkills: monster.Skills);
                 duels++;
                 wins += outcome.Winner == CombatSide.Player ? 1 : 0;
                 damage += outcome.DamageDealtToMonster;
