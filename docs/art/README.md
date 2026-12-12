@@ -175,7 +175,6 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `room` | 裝備間背景（614） | `10caa783` |
 | `journal` | 桌上攤開的手帳（681，顯示寬 455） | `e10a856e` |
 | `tab` | 手帳上緣的皮革索引籤（選中與未選同一張，未選的壓暗；162） | `9ad83b52` |
-| `skill-disc-active`、`skill-disc-passive` | 技能圖示底下的主動／被動圓框（128，原圖 137） | `ce51ffe7`、`bd41af08` |
 | `level-pip`、`level-pip-lit` | 技能等級的銅框菱形、學到的琥珀菱形（48，原圖 430） | `15677f71`、`55a2cf6d` |
 | `job-button` | 登記證上的「轉職」紅鈕（144，原圖較大） | `ea244ccc` |
 | `guild-hall` | 職業列表的公會大廳背景（780） | `152ce6e1` |
@@ -197,7 +196,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `socket-empty` | 空孔（64，原圖 128） | `30a43fb9` |
 | `gem-red`、`gem-blue`、`gem-green`、`gem-yellow`、`gem-purple`、`gem-white` | 鑲了魔石的孔，顏色依擲出加成最大的那項（`game/bag.ts` 的 `socketGem`；64） | `3a2babaf`、`a0448adc`、`10587a2e`、`c563cbee`、`e210b7b6`、`f8115f03` |
 
-紅印章（再試一次、失敗彈窗）沿用 `title/seal`；錢袋沿用 `town/purse`；附帶技能的圓盤沿用 `character/skill-disc-active`；賣出、擴充視窗的紙框沿用 `inn/parchment`；容量紙條與排序選單的紙紋沿用 `title/book-page`。道具沒有圖時用 `placeholders/items/` 的分類線條佔位圖（設計稿的線條 PNG 不另轉）。
+紅印章（再試一次、失敗彈窗）沿用 `title/seal`；錢袋沿用 `town/purse`；附帶技能的圖示放在 CSS 畫的主動技能圓角方框裡；賣出、擴充視窗的紙框沿用 `inn/parchment`；容量紙條與排序選單的紙紋沿用 `title/book-page`。道具沒有圖時用 `placeholders/items/` 的分類線條佔位圖（設計稿的線條 PNG 不另轉）。
 
 ### `shop/`：商店頁（設計板 ShopFit）
 

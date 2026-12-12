@@ -59,7 +59,7 @@ test("MissionsImages_IncludeTheBoardArt", () => {
   }
 })
 
-// 角色頁：裝備間、手帳、索引籤、技能圓框與菱形，加上沿用的登記證、木桌、紅印章與彈窗紙（證書紙、正式紙）
+// 角色頁：裝備間、手帳、索引籤、技能等級菱形，加上沿用的登記證、木桌、紅印章與彈窗紙（證書紙、正式紙）
 test("CharacterImages_IncludeTheRoomArt", () => {
   const urls = characterImages()
 
@@ -67,7 +67,6 @@ test("CharacterImages_IncludeTheRoomArt", () => {
     "room",
     "journal",
     "tab",
-    "skill-disc-active",
     "level-pip-lit",
     "card-sealed",
     "desk-edge",
@@ -91,7 +90,6 @@ test("BagImages_IncludeTheBagArtAndSharedPieces", () => {
     "socket-empty",
     "gem-white",
     "seal",
-    "skill-disc-active",
     "parchment-formal",
     "book-page",
   ]) {

@@ -56,11 +56,10 @@ const characterArt = import.meta.glob<string>(
   ],
   { eager: true, import: "default" },
 )
-// 背包頁沿用角色頁的技能圓盤、正式紙（彈窗）與標題的紙紋（容量紙條、排序選單）
+// 背包頁沿用正式紙（彈窗）與標題的紙紋（容量紙條、排序選單）
 const bagArt = import.meta.glob<string>(
   [
     "../../assets/bag/*.webp",
-    "../../assets/character/skill-disc-active.webp",
     "../../assets/inn/parchment-formal.webp",
     "../../assets/title/book-page.webp",
   ],
@@ -181,8 +180,6 @@ const adventureSharedArt = import.meta.glob<string>(
   [
     "../../assets/character/sheet-top.webp",
     "../../assets/character/sheet.webp",
-    "../../assets/character/skill-disc-active.webp",
-    "../../assets/character/skill-disc-passive.webp",
     "../../assets/character/info-frame.webp",
     "../../assets/title/note.webp",
     "../../assets/companions/pet-silhouette.webp",

@@ -191,10 +191,13 @@ test("AdventureScreen_BeforeTheFirstResponseNumbersAreBlankAndBackWorks", async 
     expect(within(status).getByRole("meter", { name })).toHaveTextContent(/^$/)
   expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
   // 印章也空白，空欄不寫「空」
+  // 讀取中的印章只有框，不放圖示
   for (const seal of within(screen.getByRole("group", { name: "戰鬥技能欄位" })).getAllByRole(
     "button",
-  ))
+  )) {
     expect(seal).toHaveTextContent(/^$/)
+    expect(seal.querySelector("img")).toBeNull()
+  }
 
   fireEvent.click(screen.getByRole("button", { name: "城鎮" }))
   expect(onBack).toHaveBeenCalledOnce()
@@ -353,17 +356,25 @@ const seals = () =>
     .getAllByRole("button")
     .map((seal) => seal.textContent)
 
-// 規格 Seals show two characters
-test("AdventureSkillRail_SealsShowTwoCharactersOrEmpty", async () => {
+// 規格 Skill rail「Seals show icons」：有技能的格子放圖示、以技能名稱為名稱，空欄寫「空」
+test("AdventureSkillRail_SealsAreNamedAfterTheirSkillsOrEmpty", async () => {
   await renderAdventure()
 
-  expect(seals()).toEqual(["爆氣", "破滅", "空", "正義", "空"])
+  const buttons = within(screen.getByRole("group", { name: "戰鬥技能欄位" })).getAllByRole("button")
+  expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+    "爆氣",
+    "破滅一擊",
+    "空",
+    "正義火雷",
+    "空",
+  ])
+  expect(seals()).toEqual(["", "", "空", "", "空"])
+  expect(buttons[0]!.querySelector("img")).toHaveAttribute("data-asset", "skills/skill-1")
+  expect(buttons[2]!.querySelector("img")).toBeNull()
 })
 
 const seal = (slot: number) =>
-  within(screen.getByRole("group", { name: "戰鬥技能欄位" })).getByRole("button", {
-    name: new RegExp(`^欄位 ${slot}：`),
-  })
+  within(screen.getByRole("group", { name: "戰鬥技能欄位" })).getAllByRole("button")[slot - 1]!
 
 // 規格 A cast makes its seal glow
 test("AdventureSkillRail_TheCastSkillsSealGlows", async () => {

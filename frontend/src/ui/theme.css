@@ -327,9 +327,13 @@
   --mastery-tag-light: #ffedb8;
   --mastery-tag-dark: #e2b462;
   --mastery-tag-edge-rgb: 110 64 16;
-  --mastery-ring: #e8b860;
   --mastery-ring-rgb: 232 184 96;
   --mastery-glow-rgb: 240 190 90;
+  /* 技能圖示的圓角方框（角色頁、職業頁、冒險頁、背包共用）：主動、被動、奧義的框色與框內底色 */
+  --skill-frame-active: #d8bf8a;
+  --skill-frame-passive: #5e9a86;
+  --skill-frame-mastery: #f0c25a;
+  --skill-frame-fill: #28190e;
   /* 共用動作回饋（ui/feedback）：等待墨點底板、失敗彈窗的紅字與蠟封陰影 */
   --feedback-plate-rgb: 30 18 8;
   --feedback-failure-text: #9a2416;
@@ -514,7 +518,6 @@
   --adventure-exp: #c99a2e;
   --adventure-number: #3a2410;
   --adventure-skeleton-rgb: 120 90 50;
-  --adventure-seal-text: #6a3a14;
   --adventure-seal-empty-rim: #c2a878;
   --adventure-seal-empty-text: #a8906a;
   --adventure-seal-glow: #ffe6a0;

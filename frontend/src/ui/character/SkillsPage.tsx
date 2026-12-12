@@ -61,7 +61,7 @@ const SkillCardView = ({
     <div className={`skill-card${open ? " skill-card--open" : ""}`}>
       <button type="button" className="skill-card__top" aria-expanded={open} onClick={onToggle}>
         <span
-          className={`skill-card__disc skill-card__disc--${skill.slotType === "Active" ? "active" : "passive"}${card.mastery ? " mastery-ring" : ""}`}
+          className={`skill-card__disc skill-card__disc--${skill.slotType === "Active" ? "active" : "passive"}${card.mastery ? " skill-card__disc--mastery" : ""}`}
         >
           <ContentImage category="skills" assetKey={skill.icon ?? skill.id} alt="" />
         </span>

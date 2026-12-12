@@ -42,8 +42,12 @@ export const toSlotCommands = (drafts: SlotDraft[]): SkillSlotCommand[] =>
   drafts.flatMap(({ slot, skillId }) => (skillId === null ? [] : [{ slot, skillId }]))
 
 // 能放進欄位的技能：總覽的技能清單，加上 jobs 裡已會的奧義（奧義只列在所屬職業底下）
+// 技能圖示的鍵：技能有指定圖示就用它，否則用技能編號
+const iconKeyOf = (skill: { id: string; icon: string | null }) => skill.icon ?? skill.id
+
 type SlottableSkill = {
   readonly name: string
+  readonly iconKey: string
   readonly slotType: SkillType
   readonly level: number
   readonly condition: string
@@ -58,6 +62,7 @@ const slottableSkill = (
   if (skill !== undefined)
     return {
       name: skill.name,
+      iconKey: iconKeyOf(skill),
       slotType: skill.slotType,
       level: skill.level,
       condition: skill.summary ?? "",
@@ -69,6 +74,7 @@ const slottableSkill = (
   if (mastery === undefined) return undefined
   return {
     name: mastery.name,
+    iconKey: iconKeyOf(mastery),
     slotType: mastery.slotType,
     level: mastery.level,
     condition: (mastery.rows ?? []).map((row) => row.text).join("｜"),
@@ -148,30 +154,32 @@ export const slotFailureText = (reasons: readonly string[] | null) =>
     ?.map((code) => slotReasonTexts[code] ?? knownErrorText(code))
     .find((text) => text !== undefined) ?? "連線失敗"
 
-// 技能列的一格：印章是技能名前兩字、空欄「空」；技能總覽讀不到時全部空白；
-// 提示泡泡寫名稱、等級（奧義寫「奧義」）與技能總覽給的條件句（空欄沒有提示）；mastery 的印章加金圈
+// 技能列的一格：label 是技能名、空欄「空」，技能總覽讀不到時空白；iconKey 是技能圖示的鍵（空欄 null）；
+// 提示泡泡寫名稱、等級（奧義寫「奧義」）與技能總覽給的條件句（空欄沒有提示）；mastery 的印章用奧義框
 export type RailSeal = {
   slot: SlotNumber
   skillId: string | null
-  text: string
+  label: string
+  iconKey: string | null
   mastery: boolean
   tooltip: { name: string; level: string; condition: string } | null
 }
-
-const sealText = (name: string) => name.slice(0, 2)
 
 const MasteryMark = "奧義"
 
 export const skillRail = (overview: SkillOverviewVo | null): RailSeal[] =>
   allSlots.map((slot) => {
-    if (overview === null) return { slot, skillId: null, text: "", mastery: false, tooltip: null }
+    if (overview === null)
+      return { slot, skillId: null, label: "", iconKey: null, mastery: false, tooltip: null }
     const skillId = overview.slots.find((entry) => entry.slot === slot)?.skillId ?? null
     const skill = slottableSkill(overview, skillId)
-    if (skill === undefined) return { slot, skillId, text: "空", mastery: false, tooltip: null }
+    if (skill === undefined)
+      return { slot, skillId, label: "空", iconKey: null, mastery: false, tooltip: null }
     return {
       slot,
       skillId,
-      text: sealText(skill.name),
+      label: skill.name,
+      iconKey: skill.iconKey,
       mastery: skill.mastery,
       tooltip: {
         name: skill.name,
@@ -183,14 +191,14 @@ export const skillRail = (overview: SkillOverviewVo | null): RailSeal[] =>
 
 export type SlotCard = {
   skillId: string
-  seal: string
+  iconKey: string
   name: string
   level: string
   description: string
   trigger: string | null
   cost: string | null
   where: string | null
-  // 奧義：level 寫「奧義」、圓章加金圈
+  // 奧義：level 寫「奧義」、圖示用奧義框
   mastery: boolean
 }
 
@@ -208,7 +216,7 @@ const slotCard = (skill: LearnableSkill, overview: SkillOverviewVo): SlotCard =>
   const placed = overview.slots.find((entry) => entry.skillId === skill.id)
   return {
     skillId: skill.id,
-    seal: sealText(skill.name),
+    iconKey: iconKeyOf(skill),
     name: skill.name,
     level: skill.mastery ? MasteryMark : `Lv ${skill.level}/${skill.maxLevel}`,
     description: skill.description,

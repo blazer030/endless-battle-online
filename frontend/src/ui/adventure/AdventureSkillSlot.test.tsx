@@ -130,7 +130,7 @@ const renderAdventure = async (
 const rail = () => within(screen.getByRole("group", { name: "戰鬥技能欄位" }))
 
 const openSlot = (slot: number, title: string) => {
-  fireEvent.click(rail().getByRole("button", { name: new RegExp(`^欄位 ${slot}：`) }))
+  fireEvent.click(rail().getAllByRole("button")[slot - 1]!)
   return within(screen.getByRole("dialog", { name: title }))
 }
 
@@ -157,10 +157,11 @@ test("AdventureSkillSlot_CandidatesMatchTheSlotType", async () => {
   expect(sheet.queryByText("正義火雷")).toBeNull()
 })
 
+// 技能列每格的名稱：技能名，空欄「空」
 const sealTexts = () =>
   rail()
     .getAllByRole("button")
-    .map((seal) => seal.textContent)
+    .map((seal) => seal.getAttribute("aria-label"))
 
 const settle = async () => {
   await act(async () => {
@@ -181,7 +182,7 @@ test("AdventureSkillSlot_EquippingMovesASkill", async () => {
   await settle()
 
   expect(api.setSkillSlots).toHaveBeenCalledWith([{ slot: 1, skillId: "ruin" }])
-  expect(sealTexts().slice(0, 3)).toEqual(["破滅", "空", "嗜血"])
+  expect(sealTexts().slice(0, 3)).toEqual(["破滅一擊", "空", "嗜血"])
 })
 
 // 規格 A setting changed during a fight applies to the next one：一場播到一半換欄位 1（爆氣 → 嗜血）：
@@ -287,7 +288,7 @@ test("AdventureSkillSlot_FailedSave_RevertsTheRail", async () => {
   fireEvent.click(sheet.getByRole("button", { name: /破滅一擊/ }))
   await settle()
 
-  expect(sealTexts().slice(0, 2)).toEqual(["爆氣", "破滅"])
+  expect(sealTexts().slice(0, 2)).toEqual(["爆氣", "破滅一擊"])
   expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("連線失敗")
 })
 

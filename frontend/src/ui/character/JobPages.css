@@ -979,24 +979,37 @@
   text-align: left;
 }
 
+/* 技能圓角方框：外框 48、框寬 3、外圓角 8、圖示圓角 5 */
 .job-skill__disc {
   flex: 0 0 auto;
-  display: grid;
-  place-items: center;
+  display: block;
+  box-sizing: border-box;
   width: 48px;
   height: 48px;
-  background: url("../../assets/character/skill-disc-active.webp") center / 100% 100% no-repeat;
-  filter: drop-shadow(0 2px 3px rgb(var(--job-shadow-rgb) / 0.5));
+  border: 3px solid var(--skill-frame-active);
+  border-radius: 8px;
+  padding: 1px;
+  background: var(--skill-frame-fill);
+  box-shadow: 0 2px 4px rgb(var(--shade-rgb) / 0.3);
 }
 
 .job-skill__disc--passive {
-  background-image: url("../../assets/character/skill-disc-passive.webp");
+  border-color: var(--skill-frame-passive);
+}
+
+.job-skill__disc--mastery {
+  border-color: var(--skill-frame-mastery);
+  box-shadow:
+    0 0 8px rgb(var(--mastery-glow-rgb) / 0.55),
+    0 2px 4px rgb(var(--shade-rgb) / 0.3);
 }
 
 .job-skill__disc img {
-  width: 60%;
-  height: 60%;
-  object-fit: contain;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 5px;
 }
 
 .job-skill__body {
@@ -1229,9 +1242,11 @@
   color: var(--job-met-text);
 }
 
+/* 奧義未取得：淡金框、不加光暈 */
 .job-mastery--locked .job-skill__disc {
   filter: grayscale(0.9) brightness(0.75);
-  box-shadow: 0 0 0 2px rgb(var(--mastery-ring-rgb) / 0.4);
+  border-color: rgb(var(--mastery-ring-rgb) / 0.4);
+  box-shadow: 0 2px 4px rgb(var(--shade-rgb) / 0.3);
 }
 
 /* 轉職條件：深色金框清單，一條一行，右邊是目前／需求 */

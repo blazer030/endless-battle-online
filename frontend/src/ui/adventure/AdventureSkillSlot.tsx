@@ -13,6 +13,7 @@ import {
   type SlotDraft,
   type SlotNumber,
 } from "../../game/skills"
+import { ContentImage } from "../ContentImage"
 import { ActionWait } from "../feedback/ActionWait"
 import { FailurePopup } from "../feedback/FailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
@@ -42,7 +43,7 @@ const CardBody = ({ card, passive }: { card: SlotCard; passive: boolean }) => (
     <span
       className={`adventure-skill-card__seal${passive ? " adventure-skill-card__seal--passive" : ""}${card.mastery ? " adventure-skill-card__seal--mastery" : ""}`}
     >
-      {card.seal}
+      <ContentImage category="skills" assetKey={card.iconKey} alt="" />
     </span>
     <span className="adventure-skill-card__body">
       <span className="adventure-skill-card__head">

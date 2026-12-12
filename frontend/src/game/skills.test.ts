@@ -177,7 +177,7 @@ const railOverview = (slots: { slot: number; skillId: string }[]): SkillOverview
 })
 
 describe("skillRail", () => {
-  it("shows two characters of each slotted skill and 空 for an empty slot", () => {
+  it("names each slotted seal after its skill and an empty seal 空", () => {
     const rail = skillRail(
       railOverview([
         { slot: 1, skillId: "burst" },
@@ -185,7 +185,8 @@ describe("skillRail", () => {
       ]),
     )
 
-    expect(rail.map((seal) => seal.text)).toEqual(["爆氣", "破滅", "空", "空", "空"])
+    expect(rail.map((seal) => seal.label)).toEqual(["爆氣", "破滅一擊", "空", "空", "空"])
+    expect(rail.map((seal) => seal.iconKey)).toEqual(["burst", "ruin", null, null, null])
   })
 
   it("gives a filled seal a tooltip with the name, level and condition", () => {
@@ -197,7 +198,7 @@ describe("skillRail", () => {
   })
 
   it("leaves every seal blank when the overview cannot be read", () => {
-    expect(skillRail(null).map((seal) => [seal.text, seal.tooltip])).toEqual(
+    expect(skillRail(null).map((seal) => [seal.label, seal.tooltip])).toEqual(
       Array.from({ length: 5 }, () => ["", null]),
     )
   })
@@ -220,7 +221,7 @@ describe("slotSheet", () => {
         cards: [
           {
             skillId: "ruin",
-            seal: "破滅",
+            iconKey: "ruin",
             name: "破滅一擊",
             level: "Lv 2/10",
             description: "提升物理傷害",
@@ -312,7 +313,8 @@ describe("slotSheet", () => {
     expect(skillRail(slotted)[4]).toEqual({
       slot: 5,
       skillId: "unbowed",
-      text: "不屈",
+      label: "不屈",
+      iconKey: "unbowed",
       mastery: true,
       tooltip: { name: "不屈", level: "奧義", condition: "機率 40%｜SP 5｜物理傷害 +1%" },
     })

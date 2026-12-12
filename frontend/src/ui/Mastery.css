@@ -13,10 +13,3 @@
   background: linear-gradient(180deg, var(--mastery-tag-light), var(--mastery-tag-dark));
   box-shadow: 0 0 0 1px rgb(var(--mastery-tag-edge-rgb) / 0.55);
 }
-
-.mastery-ring {
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 2px var(--mastery-ring),
-    0 0 8px rgb(var(--mastery-glow-rgb) / 0.55);
-}

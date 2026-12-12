@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { isActiveSlot, type RailSeal, type SlotNumber } from "../../game/skills"
 import { LongPressMilliseconds } from "../../motion/timings"
+import { ContentImage } from "../ContentImage"
 
 type Props = {
   seals: RailSeal[]
@@ -9,13 +10,6 @@ type Props = {
   // 第一個回應前印章空白（空欄也不寫「空」）
   loaded: boolean
   onPick: (slot: SlotNumber) => void
-}
-
-const sealLabel = (seal: RailSeal) => {
-  const kind = isActiveSlot(seal.slot) ? "主動" : "被動"
-  if (seal.tooltip !== null)
-    return `欄位 ${seal.slot}：${seal.tooltip.name}，${seal.tooltip.condition}`
-  return `欄位 ${seal.slot}：空的${kind}欄位`
 }
 
 // 技能列：五顆印章，1～3 主動、4～5 被動，中間一條分隔線；
@@ -49,7 +43,7 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
           ]
             .filter((name) => name !== "")
             .join(" ")}
-          aria-label={sealLabel(seal)}
+          aria-label={seal.label === "" ? "讀取中" : seal.label}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") setTipSlot(seal.slot)
           }}
@@ -87,7 +81,15 @@ export const AdventureSkillRail = ({ seals, castSkillId, loaded, onPick }: Props
             onPick(seal.slot)
           }}
         >
-          <span className="adventure-seal__disc">{loaded ? seal.text : ""}</span>
+          {/* 讀取中只有框；有技能放圖示，空欄寫「空」 */}
+          <span className="adventure-seal__disc">
+            {loaded &&
+              (seal.iconKey === null ? (
+                seal.label
+              ) : (
+                <ContentImage category="skills" assetKey={seal.iconKey} alt="" />
+              ))}
+          </span>
           {tipSlot === seal.slot && seal.tooltip !== null && (
             <span className="adventure-seal__tip" role="tooltip">
               {`${seal.tooltip.name}  ${seal.tooltip.level}`}

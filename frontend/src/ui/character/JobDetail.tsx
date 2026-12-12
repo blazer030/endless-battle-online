@@ -123,7 +123,7 @@ const MasterySkillCard = ({ card }: { card: MasteryCard }) => (
   >
     <div className="job-skill__toggle job-mastery__head">
       <span
-        className={`job-skill__disc job-skill__disc--${card.slotType === "Active" ? "active" : "passive"} mastery-ring`}
+        className={`job-skill__disc job-skill__disc--${card.slotType === "Active" ? "active" : "passive"} job-skill__disc--mastery`}
       >
         <ContentImage category="skills" assetKey={card.icon ?? card.id} alt="" />
       </span>
