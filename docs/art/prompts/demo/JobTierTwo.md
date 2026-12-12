@@ -295,7 +295,7 @@ FABRIC an ankle-length ragged, layered plum-purple and moss-green linen robe dre
 **刺客・女**（`f-assassin`）job：assassin
 
 ```text
-FABRIC a close-fitting black cloth tunic with a long split tabard reaching her knees front and back, lined in dusky purple, over fitted black trousers, wrapped with cloth bindings, a dusky purple cloth face mask pulled up over her nose and mouth so only her eyes and brows show, the hood down, her long hair tied back in a high ponytail with a purple cord; ARMOR no hard armor at all (no breastplate, no metal or lacquered plates): only snug layered dark cloth and soft dark leather wraps on the forearms and shins, so she stays light and silent; FEET soft black cloth shoes with silent felt soles, the shins wrapped in black cloth (no leather boots); BELT a dark purple cloth sash tied at the side with long trailing ends (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand, a light, agile crouching stance
+FABRIC a close-fitting black cloth wrap top that ends at the hips (no tabard, no skirt panels, no coat tails, nothing hanging below the hips except the sash ends), fitted to her waist, over fitted black trousers, wrapped with cloth bindings, a dusky purple cloth face mask pulled up over her nose and mouth so only her eyes and brows show, the hood down, her long hair tied back in a high ponytail with a purple cord; ARMOR no hard armor at all (no breastplate, no metal or lacquered plates): only snug layered dark cloth and soft dark leather wraps on the forearms and shins, so she stays light and silent; FEET soft black cloth shoes with silent felt soles, the shins wrapped in black cloth (no leather boots); BELT a dark purple cloth sash tied at the side with long trailing ends (no pouches); WEAPON two short curved daggers, one held in a reverse grip in each hand, a light, agile crouching stance
 ```
 
 **吟遊詩人・女**（`f-minstrel`）job：minstrel
@@ -337,3 +337,4 @@ FABRIC a light tan deerskin dress with a laced bodice and a fringed, flared hem 
 - 女劍士第一版（`raw2/f-swordsman-v1.png`）使用者說「想讓整體服裝再女性一點，不要只是男生的換個頭和身型而已」，並要確認臉跟其他女性立繪一致。比對臉（`.design-work/shots/f-face-compare.png`）：線條較細、臉型略尖、頭髮光澤較少，跟現用柔和版有落差。
   - 女性範本改附現用女戰士立繪 `ref-warrior-f.png`（取自 `portrait-gemini/soft/jobf-warrior-soft-gemini-k.png`），明寫「畫同一個女生、同一張臉，不照抄服裝、盔甲、姿勢」；加「女性專屬設計：收腰、裙片、較柔和的剪裁與小細節，不是把男裝縮小」；髮型允許服裝欄寫的綁髮或辮子。
   - 女性服裝重寫：劍士（收腰夾克展開成及小腿的紅米色分片裙、兩肩圓護肩、單手持劍劍尖朝地、紅緞帶側辮）、魔劍士（前開及膝裙擺騎裝、領口小荷葉邊、半紮髮）、咒術師（綁帶上身、骨珠側辮）、刺客（及膝分片長擺、高馬尾）、格鬥家（及膝開衩長擺、單根粗辮、推掌架勢）、馴獸師（綁帶鹿皮洋裝、流蘇喇叭下擺、羽毛編髮）；吟遊詩人、祈禱師原本就是裙裝，不改。
+- 女刺客第一版（`raw2/f-assassin-v1.png`）使用者：「感覺好像不應該有下擺？」——拿掉及膝分片長擺，改成到臀部的貼身交領上衣，明寫不要任何垂到臀部以下的布（腰帶尾端除外）；高馬尾、面罩、反手雙刀不變。
