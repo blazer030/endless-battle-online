@@ -42,6 +42,7 @@ public sealed class JsonGameContent : IGameContent
     private const int MaximumCompanionIdLength = 32;
     private const int MaximumMercenaryNameLength = 8;
     private const int MaximumPercent = 100;
+    private const double MaximumAreaExperienceMultiplier = 100;
     private const int MaximumExchangeQuantity = 99;
     private const int MinimumKeySeconds = 60;
     private const int MaximumKeySeconds = 604_800;
@@ -90,9 +91,11 @@ public sealed class JsonGameContent : IGameContent
         IReadOnlyList<MercenaryDefinition> allMercenaries,
         IReadOnlyList<HonourExchange> honourShop,
         InnDefinition inn,
-        HashSet<(string JobId, string SkillId)> jobSkills)
+        HashSet<(string JobId, string SkillId)> jobSkills,
+        IReadOnlyList<EncounterRow> allEncounters)
     {
         this.jobSkills = jobSkills;
+        AllEncounters = allEncounters;
         Inn = inn;
         AllMercenaries = allMercenaries;
         mercenaries = allMercenaries.ToDictionary(mercenary => mercenary.Id);
@@ -123,6 +126,8 @@ public sealed class JsonGameContent : IGameContent
     public IReadOnlyList<AreaDefinition> AllAreas { get; }
 
     public IReadOnlyList<PlaceDefinition> AllPlaces { get; }
+
+    public IReadOnlyList<EncounterRow> AllEncounters { get; }
 
     public IReadOnlyList<MonsterDefinition> AllMonsters { get; }
 
@@ -249,6 +254,13 @@ public sealed class JsonGameContent : IGameContent
             ValidateDrops(monster, items);
         }
 
+        foreach (var place in allPlaces)
+        {
+            ValidatePlaceDrops(place, items);
+        }
+
+        var allEncounters = ReadEncounters(directory, places, allAreas, monsters);
+
         var allRecipes = recipeFile.Recipes.Select(ToRecipe).ToList();
         var recipeIds = new HashSet<string>();
         foreach (var recipe in allRecipes)
@@ -338,7 +350,7 @@ public sealed class JsonGameContent : IGameContent
         return new JsonGameContent(
             allMonsters, allJobs, allSkills, monsters, jobs, skills,
             worldFile, allAreas, allPlaces, places, allItems, items, allRecipes, allMissions,
-            allMercenaries, honourShop, inn, jobSkills);
+            allMercenaries, honourShop, inn, jobSkills, allEncounters);
     }
 
     public PlaceDefinition GetPlace(int placeId) =>
@@ -516,6 +528,11 @@ public sealed class JsonGameContent : IGameContent
         var areaOfPlace = new Dictionary<int, string>();
         foreach (var area in world.Areas)
         {
+            if (area.ExperienceMultiplier is <= 0 or > MaximumAreaExperienceMultiplier)
+            {
+                throw new GameContentException($"區域 {area.Id} 的 experienceMultiplier 必須大於 0、最多 {MaximumAreaExperienceMultiplier}");
+            }
+
             foreach (var placeId in area.PlaceIds)
             {
                 if (!entries.ContainsKey(placeId))
@@ -554,9 +571,14 @@ public sealed class JsonGameContent : IGameContent
                 areaOfPlace[entry.Id],
                 entry.SubPlaces.Select((name, index) => new SubPlaceDefinition(index + 1, name)).ToList(),
                 new LevelRange(entry.Recommended[0], entry.Recommended[1]),
-                entry.Restricted))
+                entry.Restricted)
+            {
+                Drops = entry.Drops?.Select(drop => new DropEntry(drop.ItemId, drop.DropRarity)).ToList() ?? [],
+            })
             .ToList();
-        var allAreas = world.Areas.Select(area => new AreaDefinition(area.Id, area.Name, area.PlaceIds)).ToList();
+        var allAreas = world.Areas
+            .Select(area => new AreaDefinition(area.Id, area.Name, area.PlaceIds, area.ExperienceMultiplier ?? 1))
+            .ToList();
         return (allAreas, allPlaces, allPlaces.ToDictionary(place => place.Id));
     }
 
@@ -574,6 +596,95 @@ public sealed class JsonGameContent : IGameContent
                 throw new GameContentException($"怪物 {monster.Id} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
             }
         }
+    }
+
+    private static void ValidatePlaceDrops(PlaceDefinition place, Dictionary<string, ItemDefinition> items)
+    {
+        foreach (var drop in place.Drops)
+        {
+            if (!items.ContainsKey(drop.ItemId))
+            {
+                throw new GameContentException($"地區 {place.Id} 的掉落引用了不存在的道具：{drop.ItemId}");
+            }
+
+            if (drop.Topr < 1)
+            {
+                throw new GameContentException($"地區 {place.Id} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
+            }
+        }
+    }
+
+    // 遭遇清單：一列是「哪個地點的哪個分區、哪一隻怪、等級最低到最高」；沒有這個檔時是空的
+    private static IReadOnlyList<EncounterRow> ReadEncounters(
+        string directory, Dictionary<int, PlaceDefinition> places, IReadOnlyList<AreaDefinition> areas, Dictionary<string, MonsterDefinition> monsters)
+    {
+        var path = Path.Combine(directory, "encounters.json");
+        if (!File.Exists(path))
+        {
+            return [];
+        }
+
+        // 全域的列每個大區都遇得到，經驗上限用最大的大區倍率檢查
+        double AreaMultiplierOf(int placeId) => placeId == MonsterPool.GlobalPlaceId
+            ? areas.Max(area => area.ExperienceMultiplier)
+            : areas.First(area => area.Id == places[placeId].AreaId).ExperienceMultiplier;
+
+        var rows = new List<EncounterRow>();
+        var keys = new HashSet<(int PlaceId, int? SubPlace, string MonsterId)>();
+        foreach (var entry in Read<EncounterFile>(path).Encounters)
+        {
+            var row = new EncounterRow(entry.PlaceId, entry.SubPlace, entry.MonsterId, entry.MinimumLevel, entry.MaximumLevel);
+            if (row.PlaceId == MonsterPool.GlobalPlaceId)
+            {
+                if (row.SubPlace is not null)
+                {
+                    throw new GameContentException($"{row.Description}：全域的列不能寫 subPlace");
+                }
+            }
+            else if (!places.TryGetValue(row.PlaceId, out var place))
+            {
+                throw new GameContentException($"{row.Description}引用了不存在的地區");
+            }
+            else if (place.HasSubPlaces && row.SubPlace is null)
+            {
+                throw new GameContentException($"{row.Description}：地區有分區，subPlace 必填");
+            }
+            else if (place.HasSubPlaces && (row.SubPlace < 1 || row.SubPlace > place.SubPlaces.Count))
+            {
+                throw new GameContentException($"{row.Description}：subPlace 必須在 1～{place.SubPlaces.Count}");
+            }
+            else if (!place.HasSubPlaces && row.SubPlace is not null)
+            {
+                throw new GameContentException($"{row.Description}：地區沒有分區，不能寫 subPlace");
+            }
+
+            if (!monsters.TryGetValue(row.MonsterId, out var monster))
+            {
+                throw new GameContentException($"{row.Description}引用了不存在的怪物");
+            }
+
+            if (row.MinimumLevel < MonsterLevel.MinimumLevel || row.MinimumLevel > row.MaximumLevel || row.MaximumLevel > MonsterLevel.MaximumLevel)
+            {
+                throw new GameContentException(
+                    $"{row.Description}的等級必須是 {MonsterLevel.MinimumLevel} ≤ minimumLevel ≤ maximumLevel ≤ {MonsterLevel.MaximumLevel}");
+            }
+
+            if (!keys.Add((row.PlaceId, row.SubPlace, row.MonsterId)))
+            {
+                throw new GameContentException($"{row.Description}重複");
+            }
+
+            var multiplier = MonsterLevel.Multiplier(row.MaximumLevel);
+            if (Math.Round(monster.HealthPoints * multiplier, MidpointRounding.AwayFromZero) > int.MaxValue
+                || Math.Round(monster.Experience * multiplier * AreaMultiplierOf(row.PlaceId), MidpointRounding.AwayFromZero) > int.MaxValue)
+            {
+                throw new GameContentException($"{row.Description}在 Lv {row.MaximumLevel} 的 HP 或經驗超過整數上限");
+            }
+
+            rows.Add(row);
+        }
+
+        return rows;
     }
 
     private static void ValidateMonster(MonsterDefinition monster, Dictionary<int, PlaceDefinition> places)
@@ -1954,10 +2065,14 @@ public sealed class JsonGameContent : IGameContent
     private sealed record WorldFile(
         int StartingPlaceId, int? StartingSubPlace, IReadOnlyList<AreaEntry> Areas, IReadOnlyList<PlaceEntry> Places);
 
-    private sealed record AreaEntry(string Id, string Name, IReadOnlyList<int> PlaceIds);
+    private sealed record AreaEntry(string Id, string Name, IReadOnlyList<int> PlaceIds, double? ExperienceMultiplier);
 
     private sealed record PlaceEntry(
-        int Id, string Name, IReadOnlyList<string> SubPlaces, int[] Recommended, bool Restricted);
+        int Id, string Name, IReadOnlyList<string> SubPlaces, int[] Recommended, bool Restricted, IReadOnlyList<DropContentEntry>? Drops);
+
+    private sealed record EncounterFile(IReadOnlyList<EncounterEntry> Encounters);
+
+    private sealed record EncounterEntry(int PlaceId, int? SubPlace, string MonsterId, int MinimumLevel, int MaximumLevel);
 
     private sealed record SkillFile(IReadOnlyList<SkillEntry> Skills);
 

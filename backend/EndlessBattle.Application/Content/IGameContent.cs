@@ -22,6 +22,9 @@ public interface IGameContent
 
     IReadOnlyList<PlaceDefinition> AllPlaces { get; }
 
+    // encounters.json 的列，依內容檔中的順序；沒有這個檔時是空的
+    IReadOnlyList<EncounterRow> AllEncounters { get; }
+
     IReadOnlyList<ItemDefinition> AllItems { get; }
 
     IReadOnlyList<Recipe> AllRecipes { get; }
