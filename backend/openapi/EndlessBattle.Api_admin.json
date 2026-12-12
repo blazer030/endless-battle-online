@@ -3291,6 +3291,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordActsFirstEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordBuffAmplifyEffectRecord"
           }
         ],
         "discriminator": {
@@ -3313,7 +3316,8 @@
             "ResetCooldown": "#/components/schemas/SkillEffectRecordResetCooldownEffectRecord",
             "Endure": "#/components/schemas/SkillEffectRecordEndureEffectRecord",
             "FreeSkillPoints": "#/components/schemas/SkillEffectRecordFreeSkillPointsEffectRecord",
-            "ActsFirst": "#/components/schemas/SkillEffectRecordActsFirstEffectRecord"
+            "ActsFirst": "#/components/schemas/SkillEffectRecordActsFirstEffectRecord",
+            "BuffAmplify": "#/components/schemas/SkillEffectRecordBuffAmplifyEffectRecord"
           }
         }
       },
@@ -3437,6 +3441,55 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordBuffAmplifyEffectRecord": {
+        "required": [
+          "percent",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "BuffAmplify"
+            ],
+            "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
           },
           "rounds": {
             "type": "integer",

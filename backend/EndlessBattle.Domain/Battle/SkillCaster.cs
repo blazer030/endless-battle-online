@@ -514,10 +514,12 @@ public sealed class SkillCaster
             .Max();
 
     // 以 SP 為基準時用該技能發動當下（扣消耗前）的 SP；常駐技能用開戰時的 SP
-    private int Scaled(IReadOnlyList<SkillScaling> scaling, EquippedSkill equipped) =>
-        BattleModifiers.Round(scaling.Sum(term => term.Ratio * (term.Basis == SkillScalingBasis.SkillPoints
+    private int Scaled(IReadOnlyList<SkillScaling> scaling, EquippedSkill equipped) => BattleModifiers.Round(UnroundedScaled(scaling, equipped));
+
+    private double UnroundedScaled(IReadOnlyList<SkillScaling> scaling, EquippedSkill equipped) =>
+        scaling.Sum(term => term.Ratio * (term.Basis == SkillScalingBasis.SkillPoints
             ? castSkillPoints.GetValueOrDefault(equipped, caster.ManaPoints)
-            : StatOf(term.Basis, caster))));
+            : StatOf(term.Basis, caster)));
 
     // 沒有對手資料時一律當 0
     private static int StatOf(SkillScalingBasis basis, CombatantState? state) => state is null ? 0 : basis switch
