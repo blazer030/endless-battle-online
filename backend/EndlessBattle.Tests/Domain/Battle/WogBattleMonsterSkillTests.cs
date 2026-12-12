@@ -686,4 +686,34 @@ public class WogBattleMonsterSkillTests
         Assert.Equal(("first", CombatSide.Monster), (cast.SkillId, cast.Caster));
         Assert.Equal(CombatSide.Monster, Assert.IsType<AttackEvent>(round[round.IndexOf(cast) + 1]).Attacker);
     }
+
+    // 測試內容（TestContent）裡給怪物用的技能
+    private static EquippedSkill TestMonsterSkill(string id) => new(TestGameContent.Instance.GetSkill(id), 1, 1);
+
+    // 規格 skill-effects「A monster endures」：怪物 HP 50、常駐撐住 1 次，玩家先攻命中 100 → 剩 1 HP，記下怪物的撐住事件。
+    // 擲骰：先攻 0.0（玩家先）、其餘 0.5（命中、不暴擊）
+    [Fact]
+    public void A_monster_endures()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 50), [], null, new ScriptedRandom(NoCritical, FirstRoll), null,
+            monsterSkills: [TestMonsterSkill("monster-endure")]);
+
+        Assert.Equal(1, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).TargetHealthPointsAfter);
+        var endured = Assert.Single(outcome.Events.OfType<SkillEvent>(), skill => skill.TriggerKind == SkillTriggerKind.Endured);
+        Assert.Equal((CombatSide.Monster, "monster-endure"), (endured.Caster, endured.SkillId));
+    }
+
+    // 規格 skill-effects「A monster restores over rounds」：雙方第 1 回合都發動每回合回復，第 2 回合開頭怪物的回復排在玩家之後。
+    // 擲骰一律 0.99：雙方都落空
+    [Fact]
+    public void A_monster_restores_after_the_player()
+    {
+        var renewal = new EquippedSkill(TestGameContent.Instance.GetSkill("monster-renewal") with { Id = "player-renewal" }, 1, 1);
+
+        var outcome = WogBattle.Run(Player(hp: 500), Monster(hp: 500), [renewal], null, new ScriptedRandom(LastRoll), null,
+            monsterSkills: [TestMonsterSkill("monster-renewal")]);
+
+        var restores = outcome.Events.OfType<SkillEvent>().Where(skill => skill.Lasting).Take(2).ToList();
+        Assert.Equal([(CombatSide.Player, 10), (CombatSide.Monster, 10)], restores.Select(restore => (restore.Caster, restore.Heal)));
+    }
 }

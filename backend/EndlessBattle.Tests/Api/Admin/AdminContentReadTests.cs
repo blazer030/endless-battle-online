@@ -13,7 +13,7 @@ public class AdminContentReadTests(MySqlDatabaseFixture database)
     [InlineData("items", 41, "test-sword")]
     [InlineData("monsters", 7, "test-sprite")]
     [InlineData("jobs", 9, "warrior")]
-    [InlineData("skills", 10, "burst")]
+    [InlineData("skills", 12, "burst")]
     [InlineData("areas", 2, "central")]
     [InlineData("places", 4, "1")]
     public async Task List_ReturnsEveryRecordOfTheKind(string kind, int count, string firstId)
