@@ -245,6 +245,20 @@ describe("SkillConverter", () => {
         maxLevel: 1,
       } as never),
     ],
+    [
+      "an endure",
+      skillDto({
+        slotType: "Passive",
+        levels: [
+          skillLevel(1, {
+            conditions: [],
+            costs: [],
+            effects: [{ kind: "Endure", uses: 1, rounds: 0 }],
+          } as never),
+        ],
+        maxLevel: 1,
+      } as never),
+    ],
   ])("keeps %s through the converter and the form values", (_name, dto) => {
     const vo = convert(dto)
 

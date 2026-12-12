@@ -192,6 +192,7 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(AttackElementEffectRecord), "AttackElement")]
 [JsonDerivedType(typeof(DefenseElementEffectRecord), "DefenseElement")]
 [JsonDerivedType(typeof(ResetCooldownEffectRecord), "ResetCooldown")]
+[JsonDerivedType(typeof(EndureEffectRecord), "Endure")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -326,6 +327,13 @@ public sealed record RestoreOverTimeEffectRecord : SkillEffectRecord
     public required SkillResource Resource { get; init; }
 
     public required IReadOnlyList<SkillScalingRecord> Scaling { get; init; }
+
+    public required int Rounds { get; init; }
+}
+
+public sealed record EndureEffectRecord : SkillEffectRecord
+{
+    public required int Uses { get; init; }
 
     public required int Rounds { get; init; }
 }

@@ -181,6 +181,25 @@ public sealed class SkillCaster
     // 對手的封鎖技能：接下來 rounds 回合（含目前回合）這一方的技能都不發動
     public void Silence(int rounds) => silencedRounds = Math.Max(silencedRounds, rounds);
 
+    private readonly Dictionary<EquippedSkill, int> enduredUses = new(ByReference);
+
+    // HP 會歸零時：生效中、這場還有次數的撐住用掉一次並回傳那一招；沒有時 null
+    public EquippedSkill? Endure()
+    {
+        foreach (var equipped in skills.Where(IsInEffect))
+        {
+            var uses = ActiveEffects(equipped).OfType<EndureEffect>().Sum(effect => effect.Uses);
+            var used = enduredUses.GetValueOrDefault(equipped);
+            if (used < uses)
+            {
+                enduredUses[equipped] = used + 1;
+                return equipped;
+            }
+        }
+
+        return null;
+    }
+
     // 這一回合持續傷害的總量：仍在持續、沒有失手的 DamageOverTime 效果
     public int DamageOverTime() => DamageOverTimeBySkill().Sum(entry => entry.Damage);
 

@@ -3282,6 +3282,9 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordResetCooldownEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordEndureEffectRecord"
           }
         ],
         "discriminator": {
@@ -3301,7 +3304,8 @@
             "ReduceSkillPoints": "#/components/schemas/SkillEffectRecordReduceSkillPointsEffectRecord",
             "AttackElement": "#/components/schemas/SkillEffectRecordAttackElementEffectRecord",
             "DefenseElement": "#/components/schemas/SkillEffectRecordDefenseElementEffectRecord",
-            "ResetCooldown": "#/components/schemas/SkillEffectRecordResetCooldownEffectRecord"
+            "ResetCooldown": "#/components/schemas/SkillEffectRecordResetCooldownEffectRecord",
+            "Endure": "#/components/schemas/SkillEffectRecordEndureEffectRecord"
           }
         }
       },
@@ -3582,6 +3586,55 @@
           "percent": {
             "type": "number",
             "format": "double"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkillEffectRecordEndureEffectRecord": {
+        "required": [
+          "uses",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "Endure"
+            ],
+            "type": "string"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
           },
           "rounds": {
             "type": "integer",

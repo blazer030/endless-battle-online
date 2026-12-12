@@ -69,7 +69,7 @@ public sealed record SkillEvent(
     : BattleEvent(AtSeconds);
 
 // 觸發的技能事件是哪一種：普通攻擊命中後追加的出手
-public enum SkillTriggerKind { FollowUp }
+public enum SkillTriggerKind { FollowUp, Endured }
 
 // HealthPoints／ManaPoints 是實際回復量（已扣掉超過上限的部分）；Remaining 是喝完後的剩餘數量
 public sealed record PotionEvent(double AtSeconds, string ItemId, string Name, int HealthPoints, int ManaPoints, int Remaining) : BattleEvent(AtSeconds);

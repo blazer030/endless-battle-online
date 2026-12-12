@@ -121,6 +121,9 @@ public sealed record RestoreEffect(
     public double? CriticalMultiplier { get; init; }
 }
 
+// 任何傷害會讓這一方 HP 歸零時，以 1 HP 撐住；每場最多 Uses 次（規格 skill-effects「Enduring a lethal blow」）
+public sealed record EndureEffect(int Uses, int Rounds = 0) : SkillEffect(Rounds);
+
 // 持續期間，對手每次出手前擲 Chance ×（1−對手的抵抗率），擲中就無法行動
 public sealed record StunEffect(int Chance, int Rounds) : SkillEffect(Rounds);
 
@@ -242,6 +245,40 @@ public static class SkillPartRules
         }
 
         return level.Effects.OfType<RestoreOverTimeEffect>().Any(restore => restore.Rounds < 1) ? "的 RestoreOverTime 至少要持續 1 回合" : null;
+    }
+
+    // 只能放在常駐一級的效果（撐住、必定先手、增益放大）：沒有條件、不在 onHit、沒有 when；rounds 0、沒有 trigger 與 whileHitPointsBelow
+    // 由常駐與各自的規則擋下。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? AlwaysOnEffectProblem(SkillLevel level)
+    {
+        static string? NameOf(SkillEffect effect) => effect switch
+        {
+            EndureEffect => "Endure",
+            _ => null,
+        };
+
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Select(NameOf).FirstOrDefault(name => name is not null) is { } onHit)
+        {
+            return $"的 onHit 效果不能是 {onHit}";
+        }
+
+        foreach (var effect in level.Effects)
+        {
+            var problem = (NameOf(effect), effect) switch
+            {
+                (null, _) => null,
+                (_, EndureEffect { Uses: < 1 }) => "的 uses 至少要 1",
+                _ when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
+                (_, { When: not null }) => "不能有 when",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return $"的效果 {NameOf(effect)} {problem}";
+            }
+        }
+
+        return null;
     }
 
     // 作用在施放者自己身上、改變自己這一下或自己受到的傷害的效果；攻擊技能的這些效果只算在那一次出手（規格 battle-turn-flow）

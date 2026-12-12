@@ -92,6 +92,15 @@ public sealed class BattleEventResponsesTests
         Assert.Equal(JsonValueKind.Null, plain.GetProperty("triggerKind").ValueKind);
     }
 
+    // 規格 adventure-screen：撐住的技能事件 triggerKind 是 Endured
+    [Fact]
+    public void SkillEvent_CarriesEnduredTriggerKind()
+    {
+        var endured = Serialize(new SkillEvent(0, CombatSide.Player, "skill-601", "不屈", Level: 1, ManaPointsAfter: 10, Heal: 0, Triggered: true, TriggerKind: SkillTriggerKind.Endured));
+
+        Assert.Equal("Endured", endured.GetProperty("triggerKind").GetString());
+    }
+
     [Fact]
     public void SkillEvent_SerializesWithSkillDiscriminator()
     {

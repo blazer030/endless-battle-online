@@ -725,6 +725,8 @@ public sealed class JsonGameContent : IGameContent
             Require(resetProblem is null, resetProblem ?? "");
             var restoreOverTimeProblem = SkillPartRules.RestoreOverTimeProblem(level);
             Require(restoreOverTimeProblem is null, restoreOverTimeProblem ?? "");
+            var alwaysOnProblem = SkillPartRules.AlwaysOnEffectProblem(level);
+            Require(alwaysOnProblem is null, alwaysOnProblem ?? "");
             if (level.Conditions is [])
             {
                 // 常駐不會「發動」，效果自己的機率沒有擲的時機

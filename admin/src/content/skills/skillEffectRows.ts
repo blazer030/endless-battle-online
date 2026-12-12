@@ -30,6 +30,7 @@ export type EffectRow = {
   chance?: number | null
   attackKind?: SkillAttackKind
   hits?: number
+  uses?: number
   resource?: SkillResource
   element?: ContentElement
   // 只在這一級有出手時顯示與存檔
@@ -62,6 +63,8 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, scaling: defaultScaling() }
     case "RestoreOverTime":
       return { kind, rounds, resource: "HitPoints", scaling: defaultScaling() }
+    case "Endure":
+      return { kind, rounds, uses: 1 }
     case "ReduceSkillPoints":
       return { kind, rounds, mode: "amount", amount: 0 }
     case "AttackElement":
@@ -166,6 +169,8 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       return { kind, scaling: scalingOf(row), rounds }
     case "RestoreOverTime":
       return { kind, resource: row.resource ?? "HitPoints", scaling: scalingOf(row), rounds }
+    case "Endure":
+      return { kind, uses: row.uses ?? 1, rounds }
     case "ReduceSkillPoints":
       return {
         kind,

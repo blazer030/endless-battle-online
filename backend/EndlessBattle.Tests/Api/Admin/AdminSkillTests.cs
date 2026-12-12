@@ -826,4 +826,32 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains("\"timing\": \"AfterNormalAttackHit\"", draft);
         Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
     }
+
+    // 規格 content-draft「Skill records carry the tier-one parts」：常駐的奧義效果（測試技能 iron-skin 換成只有這個效果）存進草稿、讀回、再存不變
+    [Theory]
+    [InlineData("""{"kind": "Endure", "uses": 1, "rounds": 0}""")]
+    public async Task Always_on_mastery_effects_round_trip(string effect)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(effect));
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Contains(effect, draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
 }

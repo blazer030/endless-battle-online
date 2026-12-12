@@ -44,6 +44,9 @@ public static class WogBattle
         var potionsUsed = 0;
         // 代擋量 ≤ 0 表示寵物不在場（退出這一場），不再代擋也不再出手
         var guard = pet?.Guard ?? 0;
+        // 這一下傷害讓某一方撐住了，等傷害的事件記下後接著記
+        EquippedSkill? playerEndured = null;
+        EquippedSkill? monsterEndured = null;
 
         // 本回合雙方的技能修正與套用後的能力值；每回合開頭都會重新指定，這裡的初值只是讓區域函式能捕捉
         var playerModifiers = playerCaster.Current;
@@ -114,12 +117,49 @@ public static class WogBattle
         Record(new TimeoutEvent(clock, MaxRounds, damageDealt));
         return Outcome(null, MaxRounds);
 
-        void Record(BattleEvent battleEvent) => events.Add(battleEvent);
+        // 記下一筆事件；這筆是把某一方打到 1 HP 撐住的傷害時，緊接著記撐住的技能事件（規格 skill-effects「Enduring a lethal blow」）
+        void Record(BattleEvent battleEvent)
+        {
+            events.Add(battleEvent);
+            if (playerEndured is { } playerSkill)
+            {
+                playerEndured = null;
+                events.Add(new SkillEvent(battleEvent.AtSeconds, CombatSide.Player, playerSkill.Skill.Id, playerSkill.Skill.Name, playerSkill.Level, playerManaPoints, Heal: 0,
+                    Triggered: true, TriggerKind: SkillTriggerKind.Endured));
+            }
 
-        // 受到傷害後的 HP
-        int PlayerAfterDamage(int damage) => Math.Max(0, playerHealthPoints - damage);
+            if (monsterEndured is { } monsterSkill)
+            {
+                monsterEndured = null;
+                events.Add(new SkillEvent(battleEvent.AtSeconds, CombatSide.Monster, monsterSkill.Skill.Id, monsterSkill.Skill.Name, monsterSkill.Level, monsterManaPoints, Heal: 0,
+                    Triggered: true, TriggerKind: SkillTriggerKind.Endured));
+            }
+        }
 
-        int MonsterAfterDamage(int damage) => Math.Max(0, monsterHealthPoints - damage);
+        // 受到傷害後的 HP：會歸零而且還有撐住可用時剩 1 HP，撐住的技能事件等傷害的事件記下後再記
+        int PlayerAfterDamage(int damage)
+        {
+            var after = Math.Max(0, playerHealthPoints - damage);
+            if (after == 0 && playerHealthPoints > 0 && playerCaster.Endure() is { } skill)
+            {
+                playerEndured = skill;
+                return 1;
+            }
+
+            return after;
+        }
+
+        int MonsterAfterDamage(int damage)
+        {
+            var after = Math.Max(0, monsterHealthPoints - damage);
+            if (after == 0 && monsterHealthPoints > 0 && monsterCaster.Endure() is { } skill)
+            {
+                monsterEndured = skill;
+                return 1;
+            }
+
+            return after;
+        }
 
         // 雙方目前的技能修正與套用後的能力值
         void ApplyModifiers()

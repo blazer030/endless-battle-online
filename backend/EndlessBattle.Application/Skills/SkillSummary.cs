@@ -190,6 +190,7 @@ public static class SkillSummary
             DamageReductionEffect reduction => $"受到的{AttackKindName(reduction.AttackKind)}傷害 -{Number(reduction.Percent)}%",
             RestoreEffect restore => $"回復 {(restore.Resource == SkillResource.HitPoints ? "HP" : "SP")} {RestoreAmount(restore)}",
             StunEffect stun => $"對手無法行動 機率 {stun.Chance}%",
+            EndureEffect endure => $"HP 歸零時以 1 HP 撐住（每場 {endure.Uses} 次）",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果"),
         };
         return effect.Rounds > 0 ? $"{text}，{effect.Rounds} 回合" : text;

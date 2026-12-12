@@ -3676,4 +3676,43 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "echo");
         }
     }
+
+    // 常駐（沒有條件、消耗）的輔助技能，唯一的效果是 effect
+    private static string AlwaysOnEffect(string id, string effect) => AlwaysOnSkill(id, "[" + effect + "]");
+
+    // 普通攻擊命中後的常駐技能，出手之外再帶 effect（用來放 when：有出手清單才不會先被「沒有出手清單」擋下）
+    private static string FollowUpSkillWith(string id, string effect)
+    {
+        var level = ComposedLevel(1, "[]", "[" + effect + "]", costs: "[]");
+        return SkillJson(id, "Passive", "AfterNormalAttackHit", "Support", 1, level[..level.LastIndexOf('}')] + $$""", "strikes": {{NormalAttackStrike}} }""");
+    }
+
+    // 規格 skill-effects「Enduring a lethal blow」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> Endures => new()
+    {
+        { AlwaysOnEffect("unyielding", """{ "kind": "Endure", "uses": 1, "rounds": 0 }"""), true },
+        { AlwaysOnEffect("unyielding", """{ "kind": "Endure", "uses": 0, "rounds": 0 }"""), false },
+        { AlwaysOnEffect("unyielding", """{ "kind": "Endure", "rounds": 0 }"""), false },
+        { AlwaysOnEffect("unyielding", """{ "kind": "Endure", "uses": 1, "rounds": 2 }"""), false },
+        { SkillJson("unyielding", "Active", "BeforeAttack", "Support", 1, ComposedLevel(1, ChanceForty, """[{ "kind": "Endure", "uses": 1, "rounds": 0 }]""")), false },
+        { FollowUpSkillWith("unyielding", """{ "kind": "Endure", "uses": 1, "rounds": 0, "when": "AnyStrikeHit" }"""), false },
+        { AlwaysOnEffect("unyielding", """{ "kind": "Endure", "uses": 1, "rounds": 0, "trigger": "Evaded" }"""), false },
+        { AlwaysOnEffect("unyielding", """{ "kind": "Endure", "uses": 1, "rounds": 0, "whileHitPointsBelow": 30 }"""), false },
+        { AlwaysOnEffect("unyielding", """{ "kind": "Endure", "uses": 1, "rounds": 0, "chance": 50 }"""), false },
+        { SkillJson("unyielding", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, """[{ "source": "NormalAttack", "percent": 20, "onHit": [{ "kind": "Endure", "uses": 1, "rounds": 0 }] }]""")), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(Endures))]
+    public void Endures_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.Equal(new EndureEffect(1), LoadSkills(skill).GetSkill("unyielding").LevelAt(1).Effects.Single());
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "unyielding 第 1 級");
+        }
+    }
 }

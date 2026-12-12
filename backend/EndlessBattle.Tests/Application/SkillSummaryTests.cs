@@ -375,4 +375,9 @@ public class SkillSummaryTests
 
         Assert.EndsWith("普通攻擊命中後 造成 30% 普通攻擊的傷害、命中後 對手無法行動 機率 50%，1 回合", SkillSummary.Of(level, SkillTiming.AfterNormalAttackHit));
     }
+
+    // 規格 skill-effects「The new parts are written out」：撐住
+    [Fact]
+    public void Endure_part() =>
+        Assert.EndsWith("HP 歸零時以 1 HP 撐住（每場 1 次）", SkillSummary.Of(Level([], [], [new EndureEffect(1)])));
 }

@@ -1921,4 +1921,82 @@ public class WogBattleSkillTests
         Assert.Equal((CombatSide.Monster, (SkillTriggerKind?)SkillTriggerKind.FollowUp), (Assert.IsType<SkillEvent>(monsterRound[1]).Caster, ((SkillEvent)monsterRound[1]).TriggerKind));
         Assert.Equal(20, Assert.IsType<AttackEvent>(monsterRound[2]).Damage);
     }
+
+    // 常駐的撐住，每場 uses 次
+    private static EquippedSkill Unyielding(int uses = 1) =>
+        new(new SkillDefinition("unyielding", "不屈", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new EndureEffect(uses)])]), 1, 2);
+
+    // 規格 skill-effects「One use per battle」：50 HP 的玩家吃 300 → 剩 1 HP，緊接一筆 Endured 技能事件；之後再吃一下就倒下。擲骰一律 0.5（怪物先攻、都打中）
+    [Fact]
+    public void An_endure_leaves_one_health_point_once_per_battle()
+    {
+        var outcome = WogBattle.Run(Player(hp: 50), Monster(hp: 100_000, at: 300), [Unyielding()], new ScriptedRandom(0.5));
+
+        var events = outcome.Events.ToList();
+        var monsterHits = events.Select((battleEvent, index) => (battleEvent, index)).Where(entry => entry.battleEvent is AttackEvent { Attacker: CombatSide.Monster }).ToList();
+        var first = (AttackEvent)monsterHits[0].battleEvent;
+        Assert.Equal(1, first.TargetHealthPointsAfter);
+        var endured = Assert.IsType<SkillEvent>(events[monsterHits[0].index + 1]);
+        Assert.Equal(("unyielding", CombatSide.Player, true, (SkillTriggerKind?)SkillTriggerKind.Endured, first.AtSeconds),
+            (endured.SkillId, endured.Caster, endured.Triggered, endured.TriggerKind, endured.AtSeconds));
+        Assert.Equal(0, ((AttackEvent)monsterHits[1].battleEvent).TargetHealthPointsAfter);
+        Assert.Equal(CombatSide.Monster, outcome.Winner);
+    }
+
+    // 怪物的攻擊技能：一筆物理 100%、打 2 下
+    private static EquippedSkill MonsterDoubleStrike() =>
+        new(new SkillDefinition("double", "雙擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+            {
+                Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 2, DamageType.Physical, null)],
+            }]) { Role = SkillRole.Attack }, 1, 1);
+
+    // 規格 skill-effects「Two hits of one action」：怪物一次出手兩下都會致命，第一下剩 1 HP、第二下倒下
+    [Fact]
+    public void An_endure_holds_only_the_first_of_two_lethal_hits()
+    {
+        var outcome = WogBattle.Run(Player(hp: 50), Monster(hp: 100_000, at: 300), [Unyielding()], null, new ScriptedRandom(0.5), null, monsterSkills: [MonsterDoubleStrike()]);
+
+        var monsterHits = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).ToList();
+        Assert.Equal([1, 0], monsterHits.Select(attack => attack.TargetHealthPointsAfter));
+        Assert.Single(outcome.Events.OfType<SkillEvent>(), skill => skill.TriggerKind == SkillTriggerKind.Endured);
+    }
+
+    // 規格 skill-effects「A new battle starts fresh」：同一招在下一場又能撐住一次
+    [Fact]
+    public void An_endure_is_counted_again_in_a_new_battle()
+    {
+        var unyielding = Unyielding();
+
+        var battles = Enumerable.Range(0, 2).Select(_ => WogBattle.Run(Player(hp: 50), Monster(hp: 100_000, at: 300), [unyielding], new ScriptedRandom(0.5))).ToList();
+
+        Assert.All(battles, outcome => Assert.Single(outcome.Events.OfType<SkillEvent>(), skill => skill.TriggerKind == SkillTriggerKind.Endured));
+    }
+
+    // 規格 skill-effects「Enduring a lethal blow」：持續傷害也算；撐住的事件接在那一跳持續傷害之後，下一跳倒下。擲骰一律 0.99（出手都落空）
+    [Fact]
+    public void An_endure_holds_damage_over_time()
+    {
+        var outcome = WogBattle.Run(Player(hp: 5), Monster(hp: 100_000, at: 30), [Unyielding()], null, new ScriptedRandom(0.99), null, monsterSkills: [MonsterPoison()]);
+
+        var events = outcome.Events.ToList();
+        var ticks = events.Select((battleEvent, index) => (battleEvent, index)).Where(entry => entry.battleEvent is SkillEvent { Lasting: true, Caster: CombatSide.Monster }).ToList();
+        Assert.Equal([1, 0], ticks.Select(entry => ((SkillEvent)entry.battleEvent).OpponentHealthPointsAfter));
+        Assert.Equal(SkillTriggerKind.Endured, Assert.IsType<SkillEvent>(events[ticks[0].index + 1]).TriggerKind);
+        Assert.Equal(CombatSide.Monster, outcome.Winner);
+    }
+
+    // 規格 skill-effects「Enduring a lethal blow」：技能削減目前 HP 也算（削 100%）
+    [Fact]
+    public void An_endure_holds_a_cut_of_current_health_points()
+    {
+        var cut = Sure("cut", SkillRole.Support, 1, new PercentDamageEffect(100, Rounds: 0), cooldown: 10);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [Unyielding()], null, new ScriptedRandom(0.99), null, monsterSkills: [cut]);
+
+        var events = outcome.Events.ToList();
+        var index = events.FindIndex(battleEvent => battleEvent is SkillEvent { SkillId: "cut" });
+        Assert.Equal(1, ((SkillEvent)events[index]).OpponentHealthPointsAfter);
+        Assert.Equal(SkillTriggerKind.Endured, Assert.IsType<SkillEvent>(events[index + 1]).TriggerKind);
+    }
 }
