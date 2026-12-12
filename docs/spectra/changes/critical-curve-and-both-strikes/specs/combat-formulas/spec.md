@@ -9,7 +9,7 @@ The critical chance of a physical part SHALL be computed from the attacker's phy
 - when the rating is 0, whatever the resistance: 0%;
 - when the resistance is 0 and the rating is greater than 0: 100%.
 
-Skills MAY add or remove percentage points; the total SHALL be limited to 0% through 100%. The chance SHALL NOT be rounded. Each part SHALL roll its own critical.
+The chance of the list above SHALL first be limited to 0% through 100%. Skills MAY then add or remove percentage points, in every case of the list including a rating of 0 and a resistance of 0; the total SHALL again be limited to 0% through 100%. The chance SHALL NOT be rounded. Each part SHALL roll its own critical.
 
 #### Scenario: Critical chance by ratio
 
@@ -32,6 +32,9 @@ Skills MAY add or remove percentage points; the total SHALL be limited to 0% thr
 | 1000 | 1000 | 90 | 100% |
 | 500 | 1000 | −20 | 0% |
 | 0 | 1000 | 30 | 30% |
+| 20 | 100 | 50 | 50% |
+| 5000 | 1000 | −20 | 80% |
+| 1000 | 0 | −20 | 80% |
 
 - **WHEN** a part is rolled with the values of a row
 - **THEN** its critical chance is as in the row, to two decimal places

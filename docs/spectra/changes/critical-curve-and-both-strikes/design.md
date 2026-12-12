@@ -107,7 +107,7 @@
 
 ## Implementation Contract
 
-- **暴擊率**：`CombatFormulas.CriticalChance(rating, resistance, skillPoints)` 回傳的百分比，基本機率照下面的順序決定，再加 `skillPoints`，限制在 0～100，不四捨五入：
+- **暴擊率**：`CombatFormulas.CriticalChance(rating, resistance, skillPoints)` 回傳的百分比，基本機率照下面的順序決定並先限制在 0～100，再加 `skillPoints`（四種情況都加，包含暴擊值 0 與抵抗 0），最後再限制在 0～100，不四捨五入（先限制再加是 Claude 的決定：暴擊值再低，技能加的百分點也不會被吃掉）：
   - `rating` 是 0 → 0。
   - `resistance` 是 0 → 100。
   - `rating ≥ resistance` → `20 + 40 × (rating ÷ resistance − 1)`。
