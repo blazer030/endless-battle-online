@@ -3,6 +3,7 @@ import { Button, Checkbox, Col, Form, Input, InputNumber, Row, Select, Space } f
 import { filterChoice, namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { contentElements, elementLabels } from "../shared/elements"
+import { DropList } from "../shared/DropList"
 import { NumberField } from "../shared/fields"
 import { requiredText, skillLevelRule } from "../shared/rules"
 import { itemRepository } from "../items/itemRepository"
@@ -50,54 +51,6 @@ const optionalCombatFields: readonly (readonly [
   ["magicResistance", "魔法抵抗", 0],
   ["statusResistance", "異常狀態抵抗", 0],
 ]
-
-function DropList() {
-  const items = useContentList(itemRepository)
-  const choices = namedChoices(items.data ?? [])
-  return (
-    <Form.List name="drops">
-      {(rows, { add, remove }) => (
-        <Form.Item label="掉落（道具、掉落難度）">
-          {rows.map((row, index) => (
-            <Space key={row.key} align="start" style={{ display: "flex", marginBottom: 8 }}>
-              <Form.Item
-                name={[row.name, "itemId"]}
-                noStyle
-                rules={[{ required: true, message: "請選擇道具" }]}
-              >
-                <Select
-                  aria-label={`掉落道具 ${index + 1}`}
-                  showSearch
-                  filterOption={filterChoice}
-                  options={choices}
-                  style={{ width: 280 }}
-                />
-              </Form.Item>
-              <Form.Item
-                name={[row.name, "dropRarity"]}
-                noStyle
-                rules={[{ required: true, message: "請填寫掉落難度" }]}
-              >
-                <InputNumber
-                  aria-label={`掉落難度 ${index + 1}`}
-                  precision={0}
-                  min={1}
-                  placeholder="掉落難度"
-                />
-              </Form.Item>
-              <Button
-                aria-label={`刪除掉落 ${index + 1}`}
-                icon={<DeleteOutlined />}
-                onClick={() => remove(row.name)}
-              />
-            </Space>
-          ))}
-          <Button onClick={() => add({ dropRarity: 100 })}>新增掉落</Button>
-        </Form.Item>
-      )}
-    </Form.List>
-  )
-}
 
 function SkillRow({
   rowName,
