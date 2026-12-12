@@ -12,7 +12,7 @@ The import tool SHALL convert a source image into a WebP whose canvas, compositi
 
 | Category | Key | Canvas | Composition | Alpha | Quality | Max bytes |
 |---|---|---|---|---|---|---|
-| portraits | `<job id>-male` or `<job id>-female` | 800×1200 | see "Portrait alignment" | yes | 80 | 163840 |
+| portraits | `<job id>-male` or `<job id>-female` | 1200×1200 | see "Portrait alignment" | yes | 80 | 163840 |
 | job-icons | `<job id>` | 96×96 | trimmed artwork, long side 88% of canvas, centered | yes | 85 | 12288 |
 | skills | `<skill id>` | 128×128 | scaled to cover, center-cropped | no | 85 | 12288 |
 | items | `<item id>` | 160×160 | trimmed artwork, long side 88% of canvas, centered | yes | 85 | 20480 |
@@ -73,111 +73,86 @@ A pixel SHALL count as opaque when its alpha is greater than 24. Keys SHALL matc
 
 
 <!-- @trace
-source: tier-one-job-skills
-updated: 2026-12-12
+source: widen-portrait-canvas
+updated: 2026-12-13
 code:
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - tools/assets/src/process.ts
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
-  - frontend/src/assets/character/skill-disc-active.webp
-  - frontend/src/ui/adventure/AdventureSkillSlot.css
-  - frontend/src/game/skills.ts
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - admin/src/content/skills/SkillConditionCostFields.tsx
-  - docs/art/README.md
-  - docs/art/prompts/demo/README.md
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/content/job-skills.json
-  - docs/art/prompts/demo/SkillIcons.md
-  - frontend/src/api/adventureData.ts
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/assets/character/skill-disc-passive.webp
-  - frontend/src/ui/Mastery.css
-  - admin/src/content/skills/SkillConverter.ts
-  - backend/EndlessBattle.Tests/Support/CustomContent.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/api/schema.ts
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/adventure/AdventureStatus.css
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/ui/character/JobPages.css
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
   - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/content/skills.json
-  - frontend/src/game/battleEvents.ts
   - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/JobDetail.tsx
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - docs/art/prompts/demo/JobTierTwoManual.md
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - frontend/src/game/skillOverview.ts
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - tools/assets/src/preview.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - docs/art/prompts/demo/JobTierTwo.md
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/content/skills.json
+  - admin/src/content/skills/skillFormValues.ts
+  - frontend/src/assets/placeholders/portraits.svg
+  - admin/src/api/schema.ts
+  - docs/art/README.md
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
   - admin/src/content/skills/SkillStrikeFields.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - frontend/src/assets/content-manifest.json
+  - tools/assets/src/process.ts
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - admin/src/content/jobs/jobCombatWeights.ts
 tests:
-  - frontend/src/game/skills.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/api/skillData.test.ts
+  - tools/assets/src/portrait.test.ts
+  - frontend/src/render/portraitFigure.test.ts
   - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/game/stageModel.test.ts
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - admin/src/content/skills/SkillConditionCost.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - tools/assets/src/process.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/api/client.test.ts
   - tools/content-sheet/src/cli.test.ts
+  - frontend/src/game/stageModel.test.ts
 -->
 
 ---
 ### Requirement: Portrait alignment
 
-For `portraits`, the import tool SHALL scale and place the figure so that the figure top lands at y=80, the lowest opaque row lands at y=1180 and the body axis lands at x=400 on the 800×1200 canvas. The figure top SHALL default to the topmost opaque row; when `--head-y <n>` is given, the figure top SHALL be row `n` of the source and that value SHALL be stored in the manifest entry as `headY`. The body axis SHALL be the median of the per-row midpoints of opaque pixels between 35% and 95% of the figure height measured from the figure top. The tool SHALL reject the portrait when any opaque pixel would fall outside the canvas, naming the side that overflows.
+For `portraits`, the import tool SHALL scale and place the figure so that the figure top lands at y=80, the lowest opaque row lands at y=1180 and the body axis lands at x=600 on the 1200×1200 canvas. The figure top SHALL default to the topmost opaque row; when `--head-y <n>` is given, the figure top SHALL be row `n` of the source and that value SHALL be stored in the manifest entry as `headY`. The body axis SHALL be the median of the per-row midpoints of opaque pixels between 35% and 95% of the figure height measured from the figure top. The tool SHALL reject the portrait when any opaque pixel would fall outside the canvas, naming the side that overflows.
 
 #### Scenario: Portraits share feet line and axis
 
 - **WHEN** two portraits of different source sizes are imported without `--head-y`
-- **THEN** both outputs are 800×1200, both have their lowest opaque row at y=1180 and their body axes at x=400
+- **THEN** both outputs are 1200×1200, both have their lowest opaque row at y=1180 and their body axes at x=600
 
 ##### Example: figure scaling
 
@@ -190,6 +165,11 @@ For `portraits`, the import tool SHALL scale and place the figure so that the fi
 - **WHEN** a portrait is imported with `--head-y 40`
 - **THEN** row 40 of the source is mapped to y=80, the manifest entry records `"headY": 40`, and re-importing the same source with the same value produces the same file name
 
+#### Scenario: Weapon held out to the side fits the canvas
+
+- **WHEN** a portrait whose opaque area reaches 550 pixels to one side of its body axis after scaling is imported
+- **THEN** the import succeeds and the whole opaque area is inside the 1200×1200 canvas
+
 #### Scenario: Figure overflows the canvas
 
 - **WHEN** scaling and axis alignment would put opaque pixels left of x=0
@@ -197,53 +177,75 @@ For `portraits`, the import tool SHALL scale and place the figure so that the fi
 
 
 <!-- @trace
-source: content-asset-pipeline
-updated: 2026-11-09
+source: widen-portrait-canvas
+updated: 2026-12-13
 code:
-  - docs/art/README.md
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - tools/assets/src/cli.ts
-  - frontend/src/assets/placeholders/items.svg
-  - tools/assets/src/process.ts
-  - frontend/src/assets/placeholders/skills.svg
-  - tools/assets/src/design.ts
-  - docs/art/prompts.md
-  - frontend/src/render/contentAssets.ts
-  - tools/assets/src/main.ts
-  - tools/assets/src/r2Storage.ts
-  - frontend/src/assets/content-manifest.json
-  - scripts/import-art.sh
-  - frontend/src/assets/placeholders/monsters.svg
-  - frontend/src/assets/placeholders/battlefields.svg
-  - frontend/src/assets/art/.gitkeep
-  - tools/assets/src/missing.ts
-  - frontend/src/render/artIndex.ts
-  - tools/assets/src/testing/images.ts
-  - tools/assets/src/publish.ts
-  - frontend/src/render/StageRenderer.ts
-  - tools/assets/src/storage.ts
-  - frontend/tsconfig.app.json
-  - tools/assets/src/credentials.ts
-  - CLAUDE.md
-  - tools/assets/src/manifest.ts
-  - tools/assets/src/testing/fakeStorage.ts
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - frontend/src/assets/placeholders/portraits.svg
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - docs/art/prompts/demo/JobTierTwoManual.md
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - frontend/src/game/skillOverview.ts
+  - frontend/src/ui/create/JobBook.css
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
   - tools/assets/src/preview.ts
-  - frontend/src/assets/placeholders/job-icons.svg
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - docs/art/prompts/demo/JobTierTwo.md
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/content/skills.json
+  - admin/src/content/skills/skillFormValues.ts
+  - frontend/src/assets/placeholders/portraits.svg
+  - admin/src/api/schema.ts
+  - docs/art/README.md
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - frontend/src/assets/content-manifest.json
+  - tools/assets/src/process.ts
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - admin/src/content/jobs/jobCombatWeights.ts
 tests:
-  - tools/assets/src/cli.test.ts
-  - frontend/src/render/artIndex.test.ts
-  - tools/assets/src/publish.test.ts
-  - tools/assets/src/r2Storage.test.ts
-  - tools/assets/src/design.test.ts
-  - frontend/src/render/artAssets.test.ts
-  - frontend/src/test/artRules.ts
-  - frontend/src/render/contentAssets.test.ts
+  - frontend/src/api/skillData.test.ts
   - tools/assets/src/portrait.test.ts
-  - tools/assets/src/process.test.ts
-  - tools/assets/src/credentials.test.ts
-  - tools/assets/src/missing.test.ts
+  - frontend/src/render/portraitFigure.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/api/client.test.ts
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/game/stageModel.test.ts
 -->
 
 ---
