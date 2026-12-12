@@ -23,6 +23,9 @@ public class TierOneJobSkillsTests
             + string.Join(" + ", overTime.Scaling.Select(scaling => $"{scaling.Basis}×{scaling.Ratio}")) + $" {overTime.Rounds} rounds",
         RestoreEffect restore => $"Restore {restore.Resource} {restore.PercentOfDamage}% of damage"
             + (restore.CriticalMultiplier is { } multiplier ? $" critical ×{multiplier}" : ""),
+        EndureEffect endure => $"Endure {endure.Uses}",
+        FreeSkillPointsEffect free => $"FreeSkillPoints {free.Rounds} rounds",
+        BuffAmplifyEffect amplify => $"BuffAmplify {amplify.Percent}",
         _ => effect.GetType().Name,
     }));
 
@@ -384,5 +387,77 @@ public class TierOneJobSkillsTests
 
         var cast = outcome.Events.OfType<SkillEvent>().First(skill => skill.Caster == CombatSide.Player && skill.SkillId == "skill-21");
         Assert.Equal(3, cast.Level);
+    }
+
+    // 規格「Mastery skills of the tier-one jobs」：四招奧義各 1 級、學習金額 0，舊效果全部拿掉
+    [Theory]
+    [InlineData("skill-601", "不屈", SkillType.Passive, "", "", 0, "Endure 1")]
+    [InlineData("skill-602", "魔力奔流", SkillType.Active, "Chance 100", "", 10, "FreeSkillPoints 3 rounds")]
+    [InlineData("skill-603", "先機", SkillType.Passive, "", "", 0, "ActsFirstEffect")]
+    [InlineData("skill-604", "合奏", SkillType.Passive, "", "", 0, "BuffAmplify 10")]
+    public void Mastery_skills_follow_the_spec(string skillId, string name, SkillType type, string conditions, string costs, int cooldown, string effects)
+    {
+        var skill = Content.GetSkill(skillId);
+        var level = Assert.Single(skill.Levels);
+
+        Assert.Equal((name, type, SkillRole.Support, SkillTiming.BeforeAttack), (skill.Name, skill.Type, skill.Role, skill.Timing));
+        Assert.Equal((1, 0L, cooldown), (level.Level, level.Money, level.Cooldown));
+        Assert.Equal(conditions, string.Join(", ", level.Conditions.Select(condition => $"{condition.Kind} {condition.Percent}")));
+        Assert.Equal(costs, string.Join(", ", level.Costs.Select(cost => cost.Kind.ToString())));
+        Assert.Equal(effects, Effects(level));
+        Assert.Empty(level.Strikes);
+    }
+
+    // 規格「不屈 saves the 戰士 once」：50 HP 的角色被打 300 → 剩 1，同一場再被打 300 → 0。
+    // 擲骰一律 0.5：怪物先攻、打中不暴擊
+    [Fact]
+    public void Unyielding_saves_the_warrior_once()
+    {
+        var hitter = Dummy() with { PhysicalDamage = Damage.Fixed(300) };
+
+        var outcome = WogBattle.Run(Fighter(healthPoints: 50), hitter, [Equip("skill-601", 1)], new ScriptedRandom(0.5));
+
+        Assert.Equal([1, 0], outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Select(attack => attack.TargetHealthPointsAfter));
+    }
+
+    // 規格「魔力奔流 makes skills free」：第 1 回合魔力奔流發動，怪物先攻把角色打暈、這回合不出手；
+    // 第 2 回合重斬發動、花 0 SP。擲骰一律 0.5：怪物先攻、打中不暴擊
+    [Fact]
+    public void Mana_flow_makes_skills_free()
+    {
+        var stun = new EquippedSkill(new SkillDefinition("stun", "暈擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new StunEffect(100, Rounds: 0)])]), 1, 1);
+
+        var outcome = WogBattle.Run(Fighter(), Dummy(), [Equip("skill-701", 1), new EquippedSkill(Content.GetSkill("skill-602"), 1, Slot: 2)], null,
+            new ScriptedRandom(0.5), null, monsterSkills: [stun]);
+
+        Assert.Equal([1], RoundsUsed(outcome, "skill-602").Take(1));
+        Assert.Equal([2], RoundsUsed(outcome, "skill-701").Take(1));
+        Assert.Equal(0, outcome.Events.OfType<SkillEvent>().First(skill => skill.SkillId == "skill-701").ManaPointsCost);
+    }
+
+    // 規格「先機 acts first」：敏捷 20 對 500、怪物沒有必定先手，每回合都是角色先攻（擲骰一律 0.99：雙方都落空，打滿 40 回合）
+    [Fact]
+    public void Initiative_acts_first()
+    {
+        var outcome = WogBattle.Run(Fighter(), Dummy() with { Agility = 500 }, [Equip("skill-603", 1)], new ScriptedRandom(0.99));
+
+        var firstAttackers = outcome.Events.OfType<RoundEvent>()
+            .Select(round => outcome.Events.SkipWhile(battleEvent => battleEvent != round).OfType<AttackEvent>().First().Attacker)
+            .ToList();
+        Assert.Equal(WogBattle.MaxRounds, firstAttackers.Count);
+        Assert.All(firstAttackers, side => Assert.Equal(CombatSide.Player, side));
+    }
+
+    // 規格「合奏 strengthens 祝福之曲」：同「祝福之曲 at level 1」的戰鬥再裝上合奏，每回合回 33（30 × 1.1）
+    [Fact]
+    public void Ensemble_strengthens_the_blessing()
+    {
+        var hitter = Dummy() with { PhysicalDamage = Damage.Fixed(350) };
+
+        var outcome = WogBattle.Run(Musician(850), hitter, [Equip("skill-707", 1), new EquippedSkill(Content.GetSkill("skill-604"), 1, Slot: 2)],
+            new ScriptedRandom(0.99, 0.99, 0.5, 0.5));
+
+        Assert.Equal([(3, 33), (4, 33), (5, 33)], LastingHeals(outcome, "skill-707").Where(heal => heal.Round <= 6));
     }
 }
