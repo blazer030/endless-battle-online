@@ -14,7 +14,7 @@
 **Goals:**
 
 - 物理暴擊抵抗預設看力量、魔法暴擊預設看智力，職業與怪物一致。
-- 刺客拿掉物理護甲 −10%、物理暴擊傷害提高到 195。
+- 刺客拿掉物理護甲 −10%。
 
 **Non-Goals:**
 
@@ -34,16 +34,16 @@
 
 ### 刺客的調整
 
-`bonuses` 拿掉 `PhysicalArmor` Percent −10，只留敏捷 +15%；`criticalDamage.physical` 175 → 195。「加暴擊傷害 20%」解讀成暴擊傷害加 20 個百分點、只加物理（Claude 的解讀，使用者可改）。
+`bonuses` 拿掉 `PhysicalArmor` Percent −10，只留敏捷 +15%。`criticalDamage.physical` 維持 175：使用者原本想再加 20，確認刺客本來就比其他職業高之後決定不加。
 
 ## Implementation Contract
 
 - **行為**：
   - 沒有職業的戰鬥者（怪物）：物理暴擊抵抗＝力量、魔法暴擊＝智力；其餘六個值與現在相同。
   - 任何職業的角色：物理暴擊抵抗只由力量決定、魔法暴擊只由智力決定（再加裝備、熟練度獎勵與職業補正，順序不變）。
-  - 刺客角色：物理護甲不再被 −10%；物理暴擊傷害 195%。
+  - 刺客角色：物理護甲不再被 −10%；物理暴擊傷害維持 175%。
   - 能力明細 `GET /api/characters/me/stat-breakdown` 與背包換裝預覽照新的權重顯示，不需要改程式（權重由 API 帶出）；實機確認一次。
-- **內容檔**：`backend/content/jobs.json` 12 個職業的兩個鍵與刺客的兩處；`backend/EndlessBattle.Tests/TestContent/` 的測試職業自己定義權重，不必跟著改，除非某條測試要驗的就是新預設。
+- **內容檔**：`backend/content/jobs.json` 12 個職業的兩個鍵與刺客的職業補正；`backend/EndlessBattle.Tests/TestContent/` 的測試職業自己定義權重，不必跟著改，除非某條測試要驗的就是新預設。
 - **後台**：新增職業時表單帶入的預設權重若寫死舊預設（`admin/src/content/jobs/jobCombatWeights.ts` 等），改成新預設；怪物表單若有「沒填時用敏捷／精神」的提示文字，一併改。
 - **平衡報告**：重存 `backend/balance-baseline/report.json`；回報重存前後各職業勝率與每秒傷害的差異（預期盜賊、刺客對物理怪的承傷變高，術士、魔導師的魔法暴擊變高，樂手線魔法暴擊變低——這些是推論，以報告數字為準）。
 - **驗收**：新增與修改的測試通過；`./scripts/check.sh` exit code 0；內容能載入。
