@@ -23,7 +23,7 @@ Every combatant SHALL have eight battle ratings: hit, evasion, physical critical
 
 - **GIVEN** an attacker with agility 15 and a defender with strength 6 and agility 6, both using the default weights, neither with equipment or content ratings
 - **WHEN** the physical critical chance and the hit chance are computed
-- **THEN** the critical chance is 66.87% (physical critical rating 15 against physical critical resistance 6, a ratio of 2.5) and the hit chance is 100%
+- **THEN** the critical chance is 80% (physical critical rating 15 against physical critical resistance 6, a ratio of 2.5) and the hit chance is 100%
 
 #### Scenario: A monster uses the default weights
 
@@ -35,18 +35,18 @@ Every combatant SHALL have eight battle ratings: hit, evasion, physical critical
 
 - **GIVEN** a monster whose four base stats are 0 and that has no ratings in its content, fighting a character whose physical critical rating is 10
 - **WHEN** the ratings and the physical critical chances are computed
-- **THEN** each of the monster's eight ratings is 0, the character's critical chance against it is 100% and the monster's critical chance against the character is 8.94%
+- **THEN** each of the monster's eight ratings is 0, the character's critical chance against it is 100% and the monster's critical chance against the character is 0%
 
 #### Scenario: Two zeros do not divide by zero
 
 - **WHEN** a physical critical chance, a status resistance and an initiative chance are computed between two combatants whose four base stats are 0
-- **THEN** they are 20%, 30% and 50%
+- **THEN** they are 0%, 30% and 50%
 
 #### Scenario: An equipment rating shifts the chance
 
 - **GIVEN** an attacker with physical critical rating 15 from its stats wearing equipment that adds physical critical 4, against a defender whose physical critical resistance is 12
 - **WHEN** the physical critical chance is computed
-- **THEN** it is 31.98% (a ratio of 19 ÷ 12), where it would be 24.46% without the equipment
+- **THEN** it is 43.33% (a ratio of 19 ÷ 12), where it would be 30% without the equipment
 
 ### Requirement: Skills change battle ratings, not base stats
 
@@ -74,11 +74,11 @@ A skill's `StatChange` effect SHALL NOT name a base stat: loading SHALL fail, na
 - **WHEN** the changes of a row are in effect on a combatant
 - **THEN** its rating is as in the row
 
-#### Scenario: A rating reduced to 0 leaves the lowest chance
+#### Scenario: A rating reduced to 0 leaves no chance
 
 - **GIVEN** an attacker whose physical critical rating is 300 under an opponent's effect of `PhysicalCriticalRating` amount −490, and a defender whose physical critical resistance is 300
 - **WHEN** the attacker's physical critical chance is computed
-- **THEN** the rating used is 0 and the chance is 8.94%
+- **THEN** the rating used is 0 and the chance is 0%
 
 #### Scenario: Critical damage does not go below 100
 
