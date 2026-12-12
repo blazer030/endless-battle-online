@@ -1,0 +1,51 @@
+using EndlessBattle.Domain.Content;
+
+namespace EndlessBattle.Domain.World;
+
+// 怪物在內容裡是 Lv 1 的樣子；遇到時的等級放大「量」的欄位，比例（屬性、遭遇率、穩定度、穿甲）不動。
+// 放大怪物只在這裡做：戰鬥、獎勵、平衡報告都用 AtLevel
+public static class MonsterLevel
+{
+    public const int MinimumLevel = 1;
+    public const int MaximumLevel = 200;
+    public const double GrowthPerLevel = 1.05;
+
+    // 每高一級是前一級的 1.05 倍
+    public static double Multiplier(int level) => Math.Pow(GrowthPerLevel, level - MinimumLevel);
+
+    public static int Scale(int value, int level) =>
+        level == MinimumLevel ? value : (int)Math.Round(value * Multiplier(level), MidpointRounding.AwayFromZero);
+
+    public static MonsterDefinition AtLevel(this MonsterDefinition monster, int level)
+    {
+        if (level == MinimumLevel)
+        {
+            return monster;
+        }
+
+        int Scaled(int value) => Scale(value, level);
+        int? ScaledRating(int? value) => value is { } rating ? Scaled(rating) : null;
+        return monster with
+        {
+            HealthPoints = Scaled(monster.HealthPoints),
+            ManaPoints = Scaled(monster.ManaPoints),
+            Attack = Scaled(monster.Attack),
+            MagicAttack = Scaled(monster.MagicAttack),
+            Defense = Scaled(monster.Defense),
+            MagicDefense = Scaled(monster.MagicDefense),
+            Strength = Scaled(monster.Strength),
+            Intelligence = Scaled(monster.Intelligence),
+            Agility = Scaled(monster.Agility),
+            Spirit = Scaled(monster.Spirit),
+            Hit = ScaledRating(monster.Hit),
+            Evasion = ScaledRating(monster.Evasion),
+            PhysicalCritical = ScaledRating(monster.PhysicalCritical),
+            MagicCritical = ScaledRating(monster.MagicCritical),
+            PhysicalCriticalResistance = ScaledRating(monster.PhysicalCriticalResistance),
+            MagicCriticalResistance = ScaledRating(monster.MagicCriticalResistance),
+            MagicResistance = ScaledRating(monster.MagicResistance),
+            StatusResistance = ScaledRating(monster.StatusResistance),
+            Experience = Scaled(monster.Experience),
+        };
+    }
+}
