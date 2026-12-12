@@ -159,6 +159,24 @@ public class EncounterContentTests
     }
 
     [Fact]
+    public void Monster_money_is_read()
+    {
+        var content = Load(null, ("monsters.json", "\"experience\": 599,", "\"experience\": 599, \"money\": 40,"));
+
+        Assert.Equal(40, content.GetMonster("test-guardian").Money);
+    }
+
+    // 規格 monster-levels「Money is the monster's base money times its level multiplier」：不小於 0，錯誤點名怪物與欄位
+    [Fact]
+    public void Negative_monster_money_is_rejected()
+    {
+        var exception = Rejected(null, ("monsters.json", "\"experience\": 599,", "\"experience\": 599, \"money\": -1,"));
+
+        Assert.Contains("test-guardian", exception.Message);
+        Assert.Contains("money", exception.Message);
+    }
+
+    [Fact]
     public void A_place_without_drops_has_none()
     {
         Assert.All(Load(null).AllPlaces, place => Assert.Empty(place.Drops));

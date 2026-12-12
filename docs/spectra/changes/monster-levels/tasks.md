@@ -2,7 +2,7 @@
 
 - [x] 1.1 等級倍率與「怪物在某個等級的樣子」：Domain 一個函式照「A monster is defined at level 1 and scaled by its level」放大怪物（HP、SP、兩種傷害、兩種護甲、四項能力、內容直接填的戰鬥值、經驗、金錢；屬性、遭遇率、穩定度、穿甲、暴擊傷害不乘）。先寫規格例子表的測試（Lv 1、2、10、20、100 與「比例不乘」），Lv 1 回傳值與內容完全相同。此時還沒有任何地方呼叫它。
 - [x] 1.2 [after: 1.1] 遭遇清單的讀取與檢查（design「放在哪裡、幾等，寫在新的內容檔 encounters.json」）：`encounters.json` 的型別、載入、「Encounters are listed in their own content file」的每一種拒絕（規格表的九列各一條測試，訊息點名地點、分區、怪物），以及最高等級的 HP、經驗不超過 `int.MaxValue` 的檢查。檔案不存在時當成空的（這一步結束時正式內容還沒有這個檔）。大區的 `experienceMultiplier`、地點的 `drops` 也在這一步讀進來並檢查（範圍、道具存在），預設 1 與空清單。
-- [ ] 1.3 [after: 1.2] 怪物的 `money`：`MonsterDefinition` 多一個可選的金錢欄位（這一步先可選，3.2 改成必填），載入時檢查不小於 0。還沒有地方使用。
+- [x] 1.3 [after: 1.2] 怪物的 `money`：`MonsterDefinition` 多一個可選的金錢欄位（這一步先可選，3.2 改成必填），載入時檢查不小於 0。還沒有地方使用。
 
 ## 2. 搬內容
 

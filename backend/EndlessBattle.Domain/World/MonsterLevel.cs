@@ -24,7 +24,7 @@ public static class MonsterLevel
         }
 
         int Scaled(int value) => Scale(value, level);
-        int? ScaledRating(int? value) => value is { } rating ? Scaled(rating) : null;
+        int? ScaledOptional(int? value) => value is { } given ? Scaled(given) : null;
         return monster with
         {
             HealthPoints = Scaled(monster.HealthPoints),
@@ -37,15 +37,16 @@ public static class MonsterLevel
             Intelligence = Scaled(monster.Intelligence),
             Agility = Scaled(monster.Agility),
             Spirit = Scaled(monster.Spirit),
-            Hit = ScaledRating(monster.Hit),
-            Evasion = ScaledRating(monster.Evasion),
-            PhysicalCritical = ScaledRating(monster.PhysicalCritical),
-            MagicCritical = ScaledRating(monster.MagicCritical),
-            PhysicalCriticalResistance = ScaledRating(monster.PhysicalCriticalResistance),
-            MagicCriticalResistance = ScaledRating(monster.MagicCriticalResistance),
-            MagicResistance = ScaledRating(monster.MagicResistance),
-            StatusResistance = ScaledRating(monster.StatusResistance),
+            Hit = ScaledOptional(monster.Hit),
+            Evasion = ScaledOptional(monster.Evasion),
+            PhysicalCritical = ScaledOptional(monster.PhysicalCritical),
+            MagicCritical = ScaledOptional(monster.MagicCritical),
+            PhysicalCriticalResistance = ScaledOptional(monster.PhysicalCriticalResistance),
+            MagicCriticalResistance = ScaledOptional(monster.MagicCriticalResistance),
+            MagicResistance = ScaledOptional(monster.MagicResistance),
+            StatusResistance = ScaledOptional(monster.StatusResistance),
             Experience = Scaled(monster.Experience),
+            Money = ScaledOptional(monster.Money),
         };
     }
 }

@@ -61,6 +61,16 @@ public class MonsterLevelTests
         Assert.Null(scaled.StatusResistance);
     }
 
+    // 規格 monster-levels「Money by level」：money 40 的怪物，Lv 1 是 40、Lv 10 是 62、Lv 20 是 101
+    [Theory]
+    [InlineData(1, 40)]
+    [InlineData(10, 62)]
+    [InlineData(20, 101)]
+    public void Money_by_level(int level, int money)
+    {
+        Assert.Equal(money, (Monster() with { Money = 40 }).AtLevel(level).Money);
+    }
+
     // Lv 1 回傳的就是內容的那一筆
     [Fact]
     public void Level_one_is_the_content_itself()

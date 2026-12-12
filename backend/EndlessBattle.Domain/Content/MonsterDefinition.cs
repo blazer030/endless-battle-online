@@ -34,6 +34,9 @@ public sealed record MonsterDefinition(
     // 打倒的基礎經驗（內容的固定值，不看角色等級、不擲骰）
     public required int Experience { get; init; }
 
+    // 打贏的基本金錢（Lv 1 的值，遇到時乘等級倍率）
+    public int? Money { get; init; }
+
     // NPC（WOG m_npc）：遇到時不戰鬥，只推進任務；等級、HP、敏捷可以是 0。NpcMessage 是遭遇時顯示的原版訊息，可以沒有
     public bool Npc { get; init; }
 

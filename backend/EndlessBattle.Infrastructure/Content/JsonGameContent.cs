@@ -1549,6 +1549,11 @@ public sealed class JsonGameContent : IGameContent
             throw new GameContentException($"怪物 {entry.Id} 的 experience 必須至少 0");
         }
 
+        if (entry.Money is < 0)
+        {
+            throw new GameContentException($"怪物 {entry.Id} 的 money 必須至少 0");
+        }
+
         RejectRemovedStatKeys($"怪物 {entry.Id}", entry);
 
         return new MonsterDefinition(
@@ -1573,6 +1578,7 @@ public sealed class JsonGameContent : IGameContent
             entry.Intelligence)
         {
             Experience = experience,
+            Money = entry.Money,
             Npc = entry.Npc,
             NpcMessage = entry.NpcMessage,
             Hit = entry.Hit,
@@ -2043,6 +2049,7 @@ public sealed class JsonGameContent : IGameContent
         int PlaceId,
         IReadOnlyList<int>? SubPlaces,
         int? Experience,
+        int? Money,
         IReadOnlyList<DropContentEntry>? Drops,
         string? MissionId,
         int Strength,
