@@ -1,0 +1,21 @@
+## 1. 暴擊率的新曲線
+
+- [ ] 1.1 暴擊率照新曲線計算（Requirement: Critical chance follows the ratio of agility or spirit；決定「暴擊率用指數曲線，20% × 5^((倍數 − 1) ÷ 2)」「對手的暴擊抵抗是 0 時直接 100%；雙方都是 0 時是 20%」）：`CombatFormulas.CriticalChance` 對規格表每一列回傳表上的數字（到小數兩位），抵抗 0 且暴擊值大於 0 回傳 100，雙方都是 0 回傳 20，技能百分點加完限制在 0～100。先照表寫失敗測試再改；用不到的舊常數移除。完成時把因此改了期望值的既有測試列在回報裡。
+- [ ] 1.2 [after: 1.1] 出手的 `CriticalChance` 調整加完的上限是 100（Requirement: Adjustments change the hits of their entry）：一筆帶 `CriticalChance` amount 90 的出手，在雙方暴擊值與抵抗相同時暴擊率是 100%（原本被限制在 75%），有測試；`AlwaysCritical` 的既有測試不改期望值仍通過。
+- [ ] 1.3 [after: 1.1] 寵物跟著新曲線（決定「寵物跟著用新曲線」）：寵物規格的既有例子（雙方敏捷＋精神相同，暴擊率 20%）測試不改仍通過；另加一條測試釘住玩家的敏捷＋精神是怪物 2 倍時，寵物的暴擊率是 44.72%。
+
+## 2. 兩面的出手
+
+- [ ] 2.1 內容檔可以寫來源 `BothDamage` 的出手並通過載入檢查（Requirement: Attack skill levels can define a strike；Requirement: Strike settings are checked at load；決定「兩面的出手用新的來源 `BothDamage`，兩個百分比各自一個欄位」）：載入後那一筆帶物理百分比與魔法百分比；規格「rejected two-sided entries」表的每一列載入時丟出點名技能與等級的 `GameContentException`。每條情境先寫失敗測試。
+- [ ] 2.2 [after: 2.1] 兩面的一下是一個攻擊事件、兩份傷害（Requirement: A two-sided entry deals physical and magic damage in one hit；Requirement: A strike replaces the normal attack of that action；決定「兩面的一下照「兩面的普通攻擊」解算」）：規格三條情境各有測試——普通攻擊只打物理的施放者也打出兩份、物理那份落空時魔法那份照中而且這一下算命中、`hits` 2 時是兩個攻擊事件各兩份。`DamageMultiplier` 與 `DamagePerSkillPointSpent` 兩份都乘，各有一條測試。在 `EndlessBattle.Tests/TestContent` 加一招測試用的兩面出手技能供這些測試使用；正式內容不加。
+- [ ] 2.3 [after: 2.1] 說明文字描述兩面的出手（Requirement: Effect text describes a two-sided entry；決定「說明文字」）：規格「two-sided phrases」表的兩列各有測試，產生的那一行等於表上的文字。
+- [ ] 2.4 [after: 2.1] 後台 API 的技能紀錄帶兩面的出手（Requirement: Skill records carry two-sided strikes）：含 `BothDamage` 出手的技能讀出再原樣寫回，草稿檔該技能的內容與內容檔逐字相同；缺 `magicPercent` 的草稿寫入被拒絕並回傳載入檢查的錯誤。兩條情境各有測試。`dotnet build` 後重新產生兩份 OpenAPI 文件與前端、後台的 `schema.ts`。
+- [ ] 2.5 [after: 2.4] 後台技能表單可以設定兩面的出手（Requirement: The skill form edits two-sided strikes）：來源選 `BothDamage` 時顯示物理、魔法兩個百分比並隱藏單一百分比、傷害類型、判定面；存檔送出的那一筆只有 `source`、`physicalPercent`、`magicPercent`（與 `hits` 等其他欄位）；改回其他來源後不再送出那兩個欄位。兩條情境各有測試。
+- [ ] 2.6 [after: 2.1] 試算表工具能來回含兩面出手的技能：用含 `BothDamage` 出手的測試內容檔匯出再匯入，內容檔逐字不變，有測試（`tools/content-sheet` 的 vitest）；測試失敗才調整工具。
+- [ ] 2.7 [after: 2.2] 遊戲前端播放技能打出的兩份傷害：`frontend/src/game` 對「技能的一下帶物理、魔法兩份」的攻擊事件算出兩個傷害數字（物理、魔法各一），加一條測試釘住；測試一開始就通過代表不用改程式，在回報裡說明。
+
+## 3. 平衡基準與收尾
+
+- [ ] 3.1 [after: 1.3, 2.2] 重存平衡基準（`backend/balance-baseline/report.json`）：重存後平衡報告的測試通過；把重存前後各職業平均勝率與每秒傷害的差異存成筆記並回報，特別列出差異最大的三個職業。
+- [ ] 3.2 [after: 3.1] 實機確認暴擊率的改變看得出來：用本機測試角色打一場冒險，從戰鬥紀錄數出暴擊次數並對照該角色與怪物的暴擊值、抵抗算出的機率，沒有讀取失敗或頁面錯誤；截圖存筆記資料夾。兩面的出手這次沒有正式技能，不做實機，在回報裡寫明。
+- [ ] 3.3 [after: 3.2] `./scripts/check.sh` exit 0（背景執行時不接 `; echo`）。

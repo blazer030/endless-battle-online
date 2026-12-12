@@ -1,0 +1,49 @@
+## Why
+
+使用者 2026-12-13 討論二階技能時定了兩件事，怕之後忘記，先做進遊戲：
+
+1. 技能加的命中、暴擊改成加在「值」上（不再直接加機率）之後，現行暴擊率公式（5%＋自己 ÷（自己＋對手）× 30%）對值太不敏感：暴擊值多 50% 只多 3 個百分點，靠值最高只到 35%。使用者要讓值的影響變大：「暴擊率上限就是 100%，暴擊值大概是對方暴擊抵抗的 3 倍的時候可以到 100%，相同的時候差不多 20%，機率指數成長，愈接近 3 倍才會加愈多，不要是線性的」。
+2. 二階的元素斬要「一擊同時打出物理與魔法兩份」，使用者要它算一擊、演出上不要變成打兩下。現在技能的出手（`strikes`）每一下只能帶一份傷害；只有來源是 `NormalAttack` 而且施放者的普通攻擊是兩面時才會帶兩份，換了職業就少一份。使用者：「加一種 bothDamage 好了，這樣在攻擊的表現上也比較不會變成打兩下，不過我想讓他可以分開設定比例」。
+
+## What Changes
+
+- **暴擊率改成指數曲線**：暴擊率＝20% × 5 的「（暴擊值 ÷ 對手同一種的暴擊抵抗 − 1）÷ 2」次方，再加技能的百分點，總和限制在 0%～100%。雙方相同是 20%，3 倍以上是 100%，暴擊值是 0 時約 8.94%。對手的暴擊抵抗是 0 時直接 100%（使用者：「如果抵抗是 0 就直接算 100% 就好」）；雙方都是 0 時維持現行「當成相同」的規則，是 20%（Claude 的決定，見 design）。玩家、怪物、寵物都用同一條公式。
+- **上限從 75% 改成 100%**：技能出手的 `CriticalChance` 調整加完之後的上限跟著改成 100%。
+- **出手多一種來源 `BothDamage`**：一下同時帶物理、魔法兩份，是同一個攻擊事件。物理那份＝施放者的物理傷害 × `physicalPercent`%，擲命中與物理暴擊、過物理護甲；魔法那份＝魔法傷害 × `magicPercent`%，必中、擲魔法暴擊、過魔法護甲。兩個百分比分開填，不跟施放者的職業走。
+- 後台技能表單、草稿檢查、技能說明文字、試算表工具跟著支援 `BothDamage`。
+- 平衡基準因為暴擊率改變而重存。
+
+## Non-Goals (optional)
+
+- 不新增或修改任何正式技能：元素斬等二階技能等二階職業改版時再做，這次正式內容沒有技能使用 `BothDamage`。
+- 不改命中公式（同樣對值不敏感，使用者說等暴擊定了再看）。
+- 不改既有技能加暴擊「百分點」的效果與數值；把二階技能改成加在值上是之後內容設計的事。
+- 不改寵物的暴擊比較對象（仍是雙方的敏捷＋精神）。
+
+## Capabilities
+
+### New Capabilities
+
+（無）
+
+### Modified Capabilities
+
+- `combat-formulas`: 暴擊率的公式改成指數曲線，上限 100%，對手抵抗是 0 時 100%。
+- `skill-strikes`: 出手多一種來源 `BothDamage`（一下帶物理、魔法兩份，百分比分開）；`CriticalChance` 調整的上限改成 100。
+- `content-draft`: 技能紀錄帶 `BothDamage` 與它的兩個百分比。
+- `admin-console`: 技能表單可以選 `BothDamage` 並填兩個百分比。
+
+## Impact
+
+- Affected specs: combat-formulas, skill-strikes, content-draft, admin-console
+- Affected code:
+  - Modified: backend/EndlessBattle.Domain/Battle/CombatFormulas.cs（暴擊率公式與常數）
+  - Modified: backend/EndlessBattle.Domain/Skills/SkillStrike.cs、backend/EndlessBattle.Domain/Skills/SkillParts.cs（來源、兩個百分比、載入檢查）
+  - Modified: backend/EndlessBattle.Domain/Battle/RoundResolver.cs、backend/EndlessBattle.Domain/Battle/WogBattle.cs（兩面的一下怎麼算、事件）
+  - Modified: backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs 與技能的讀取（讀 `physicalPercent`、`magicPercent`）
+  - Modified: backend/EndlessBattle.Application/Skills/SkillSummary.cs（說明文字）、backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs（技能紀錄）
+  - Modified: backend/openapi 兩份文件、frontend/src/api/schema.ts、admin/src/api/schema.ts（產生檔）
+  - Modified: admin/src/content/skills/SkillStrikeFields.tsx、SkillConverter.ts、SkillVo.ts、skillFormValues.ts（表單）
+  - Modified: tools/content-sheet（出手的欄位，視實作而定）
+  - Modified: backend/EndlessBattle.Tests（公式、出手、內容載入、後台、平衡報告）、backend/EndlessBattle.Tests/TestContent（測試用的兩面出手技能）
+  - Modified: backend/balance-baseline/report.json（重存）
