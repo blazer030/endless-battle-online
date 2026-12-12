@@ -35,7 +35,7 @@
 
 ## Impact
 
-- Affected specs: combat-stat-weights, character-stats
+- Affected specs: combat-stat-weights, character-stats, combat-formulas, admin-console
 - Affected code:
   - Modified:
     - backend/EndlessBattle.Domain/Content/CombatWeights.cs
