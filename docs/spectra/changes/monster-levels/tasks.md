@@ -14,7 +14,7 @@
 - [x] 3.2 [after: 3.1] 拿掉怪物上的舊欄位：`MonsterDefinition` 與內容檔移除 `level`、`placeId`、`subPlaces`，出現就拒絕載入（規格「Old placement fields are rejected」）；`money` 改成必填（「A monster without money is rejected」）；NPC 的檢查不再提等級（monster-encounters「NPC content is validated」）。所有還在讀這三個欄位的地方（世界清單、平衡報告、`MonstersOf`、後台紀錄、內容檢查、寵物蛋抽物種等）改讀遭遇清單或移除；寵物的規則不變。世界清單照 monster-encounters「The world lists the monsters of each place and sub place」的新例子輸出 `minimumLevel`、`maximumLevel` 並重排。重新產生 OpenAPI 與兩份 `schema.ts`，遊戲前端讀世界清單的地方改到能編譯、地圖的怪物清單照常顯示（原本用 `level` 的地方改用 `minimumLevel`）。
 - [x] 3.3 [after: 3.2] 金錢與經驗（design「金錢改成基本值乘倍率，不擲骰」；規格「A defeated monster gives its fixed experience」）：金錢改成 `money` × 倍率、不擲骰，移除原版公式（「Money is the monster's base money times its level multiplier」的表）；經驗乘等級倍率與大區倍率（「An area multiplies the experience of its places」兩個例子、monster-experience 修改後的情境）；超過回合上限的部分經驗用放大後的 HP 與經驗。傭兵的折扣照舊。因為金錢不再取亂數，固定種子的測試會變：逐一更新期望值並在回報列出改了哪些測試。
 - [x] 3.4 [after: 3.3] 地點的掉落（design「地點有自己的掉落表，在怪物的掉落之後擲」）：打贏時先擲怪物的、再擲地點的（「A place has its own drops」三個情境），冒險與傭兵都做；NPC 遭遇不擲。
-- [ ] 3.5 [after: 3.1] 怪物技能等級換算：照「Monster skill levels rise with the monster's level」的表（設定 2、共 5 級：Lv 1→2、10→2、11→3、25→4、60→5）。
+- [x] 3.5 [after: 3.1] 怪物技能等級換算：照「Monster skill levels rise with the monster's level」的表（設定 2、共 5 級：Lv 1→2、10→2、11→3、25→4、60→5）。
 - [ ] 3.6 [after: 3.2] 平衡報告用區間中間的等級（「The balance report fights monsters at the middle of their range」）。
 
 ## 4. 後台與工具

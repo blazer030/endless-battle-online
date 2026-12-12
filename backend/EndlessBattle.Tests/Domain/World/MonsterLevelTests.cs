@@ -1,6 +1,8 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Skills;
 using EndlessBattle.Domain.World;
+using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.World;
 
@@ -24,6 +26,21 @@ public class MonsterLevelTests
         var scaled = Monster().AtLevel(level);
 
         Assert.Equal((healthPoints, physicalDamage, agility, experience), (scaled.HealthPoints, scaled.Attack, scaled.Agility, scaled.Experience));
+    }
+
+    // 規格 monster-levels「Skill level by monster level」：設定 Lv 2、共 5 級的技能，每 10 級加 1、不超過最高等級
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(10, 2)]
+    [InlineData(11, 3)]
+    [InlineData(25, 4)]
+    [InlineData(60, 5)]
+    public void Skill_level_by_monster_level(int monsterLevel, int skillLevel)
+    {
+        var skill = TestSkills.Create("burst", SkillType.Active);
+        var monster = Monster() with { Skills = [new EquippedSkill(skill, Level: 2, Slot: 0)] };
+
+        Assert.Equal(skillLevel, Assert.Single(monster.AtLevel(monsterLevel).Skills).Level);
     }
 
     // 規格 monster-levels「Ratios are not scaled」：屬性 3、穩定度 70、物理暴擊傷害 150 的怪物在 Lv 50 仍是 3、70、150；
