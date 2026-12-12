@@ -16,6 +16,7 @@
 | `CodexPortraitTrial.md` | Codex 試產水彩立繪（盜賊男女對照、騎士新產）、職業背景（戰士、魔導師對照）與葛雷換造型兩個方向；呼叫方式與坑、跟 Gemini／grok 的差異；全部未採用；2026-12-11 否決 Codex 立繪（愈修比例與站姿愈怪），留三條教訓；結論：背景圖可以用 Codex，立繪仍用 Gemini（葛雷、騎士另用 Gemini 產一次對照）；手寫 |
 | `GeminiSoftFace.md` | 女性版立繪用 Gemini 局部修改把臉調柔和（附現用立繪、只改臉），盜賊改大腿中段短裙、樂手改裙裝，另產女騎士；2026-12-11 定案並匯入 `portraits/job-6/7/8/9/11-female`；手寫 |
 | `SkillIcons.md` | 一階職業 12 張技能圖示：定稿 Codex 版（滿版方圖厚塗發光，3×4 一次產、白底切開，一職業一色，圓角方框）；grok 第二版備用、第一版水彩物件否決；手寫 |
+| `JobTierTwo.md` | 改版後二階 10 職業的男女立繪（Gemini）與 5 張新職業背景（Codex）：進度表、額度用完只備提示詞的項目、紫衣去背法；手寫 |
 
 - **grok**：`prompt` 就是送給 image_gen 的原文。
 - **Gemini（agy）**：image-generator 子代理會把我們的需求改寫成自己的提示詞；`prompt` 是它實際送出的版本，`request` 是我們送出的需求。重產時兩段都可以參考。
