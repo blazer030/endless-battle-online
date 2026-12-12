@@ -68,6 +68,7 @@ const eventDtos = [
     lasting: false,
     trueDamage: false,
     triggered: false,
+    triggerKind: null,
   },
   {
     type: "potion",
@@ -288,6 +289,16 @@ test("AdvanceConverter_KeepsTriggered", () => {
   const skillDto = eventDtos.find((dto) => dto.type === "skill")!
 
   expect(attackOf({ ...skillDto, triggered: true })).toMatchObject({ triggered: true })
+})
+
+// 規格 adventure-screen：技能事件帶 triggerKind（null、FollowUp、Endured），其他值拒絕
+test("AdvanceConverter_KeepsTheTriggerKind", () => {
+  const skillDto = eventDtos.find((dto) => dto.type === "skill")!
+
+  expect(attackOf({ ...skillDto, triggered: true, triggerKind: "Endured" })).toMatchObject({
+    triggerKind: "Endured",
+  })
+  expect(() => attackOf({ ...skillDto, triggerKind: "Evaded" as never })).toThrow()
 })
 
 test("AdvanceConverter_KeepsTheLevelUpReport", () => {

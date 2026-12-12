@@ -79,6 +79,7 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   lasting: false,
   trueDamage: false,
   triggered: false,
+  triggerKind: null,
   atSeconds: 1,
   ...overrides,
 })
@@ -572,6 +573,14 @@ describe("stageCuesFor", () => {
     expect(stageCuesFor(skill({ triggered: true, trueDamage: true, damage: 40 }))).toEqual([
       { type: "damage", target: "monster", lines: [line({ kind: "True", damage: 40 })] },
     ])
+  })
+
+  // 規格 adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」：
+  // 每回合回復、追擊、撐住都不演施展技能
+  it("stageCuesFor_RestoreFollowUpAndEndure_PlayNoSkill", () => {
+    expect(stageCuesFor(skill({ lasting: true, heal: 30 }))).toEqual([])
+    expect(stageCuesFor(skill({ triggered: true, triggerKind: "FollowUp" }))).toEqual([])
+    expect(stageCuesFor(skill({ triggered: true, triggerKind: "Endured" }))).toEqual([])
   })
 
   it("stageCuesFor_LevelUpEscapeAndTimeout", () => {

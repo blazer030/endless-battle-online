@@ -47,7 +47,11 @@ export type AttackEvent = EventBase<"attack"> & {
   readonly stunned: boolean
 }
 
-// opponentHealthPointsAfter 在沒有傷害時為 null；lasting 表示持續傷害的結算
+// 觸發的技能事件是哪一種：普通攻擊命中後的追擊、HP 歸零時撐住；其他為 null
+export const skillTriggerKinds = ["FollowUp", "Endured"] as const
+export type SkillTriggerKind = (typeof skillTriggerKinds)[number]
+
+// opponentHealthPointsAfter 在沒有傷害時為 null；lasting 表示持續效果（持續傷害、每回合回復）的結算
 export type SkillEvent = EventBase<"skill"> & {
   readonly caster: CombatSide
   readonly skillId: string
@@ -67,6 +71,7 @@ export type SkillEvent = EventBase<"skill"> & {
   readonly trueDamage: boolean
   // 出手命中後或打完後觸發的效果結算，不是技能的發動
   readonly triggered: boolean
+  readonly triggerKind: SkillTriggerKind | null
 }
 
 // healthPoints、manaPoints 是實際回復量；remaining 是喝完後的剩餘數量

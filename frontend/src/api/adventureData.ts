@@ -4,6 +4,7 @@ import {
   AdventureOfflineVo,
   MoveVo,
   combatSides,
+  skillTriggerKinds,
   type AdvanceSummary,
   type BattleEvent,
   type LevelUpReport,
@@ -124,6 +125,10 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         lasting: flag("lasting"),
         trueDamage: flag("trueDamage"),
         triggered: flag("triggered"),
+        triggerKind:
+          dto.triggerKind === null
+            ? null
+            : parseOneOf(dto.triggerKind, skillTriggerKinds, `${path}.triggerKind`),
       }
     case "potion":
       return {

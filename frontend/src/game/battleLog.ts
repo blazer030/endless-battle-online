@@ -76,15 +76,41 @@ const describeAttack = (event: AttackEvent, monster: string): LogEntry => {
     : { text: `${monster}攻擊，你受到 ${damage} 點傷害。`, kind: "normal" }
 }
 
+// 持續效果每回合的結算：回復（HP、SP）或持續傷害；target 是受到效果的一方（「你」或怪物名）
+const describeLasting = (event: SkillEvent, healed: string, damaged: string): LogEntry[] => {
+  const lasting = `${event.skillName}持續作用，`
+  if (event.heal > 0 || event.manaPointsGain > 0) {
+    return [
+      ...(event.heal > 0
+        ? [
+            {
+              text: `${lasting}${healed}回復 ${formatNumber(event.heal)} 點 HP。`,
+              kind: "normal" as const,
+            },
+          ]
+        : []),
+      ...(event.manaPointsGain > 0
+        ? [
+            {
+              text: `${lasting}${healed}回復 ${formatNumber(event.manaPointsGain)} 點 SP。`,
+              kind: "normal" as const,
+            },
+          ]
+        : []),
+    ]
+  }
+  return [
+    { text: `${lasting}${damaged}受到 ${formatNumber(event.damage)} 點傷害。`, kind: "normal" },
+  ]
+}
+
 // 怪物的施放：回復與對玩家造成的傷害、削減的 SP，不寫消耗
 const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] => {
-  if (event.lasting)
-    return [
-      {
-        text: `${event.skillName}持續作用，你受到 ${formatNumber(event.damage)} 點傷害。`,
-        kind: "normal",
-      },
-    ]
+  if (event.lasting) return describeLasting(event, monster, "你")
+  if (event.triggerKind === "FollowUp")
+    return [{ text: `${monster}的${event.skillName}追擊！`, kind: "trigger" }]
+  if (event.triggerKind === "Endured")
+    return [{ text: `${monster}以${event.skillName}撐住了。`, kind: "trigger" }]
   // 觸發的效果只寫結果
   const lines: LogEntry[] = event.triggered
     ? []
@@ -110,13 +136,11 @@ const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] =>
 // 已發動技能每回合的持續傷害只寫結果，不算再施展一次
 const describeSkill = (event: SkillEvent, monster: string): LogEntry[] => {
   if (event.caster !== "Player") return describeMonsterSkill(event, monster)
-  if (event.lasting)
-    return [
-      {
-        text: `${event.skillName}持續作用，${monster}受到 ${formatNumber(event.damage)} 點傷害。`,
-        kind: "normal",
-      },
-    ]
+  if (event.lasting) return describeLasting(event, "你", monster)
+  if (event.triggerKind === "FollowUp")
+    return [{ text: `${event.skillName}追擊！`, kind: "trigger" }]
+  if (event.triggerKind === "Endured")
+    return [{ text: `你以${event.skillName}撐住了，剩下 1 點 HP。`, kind: "trigger" }]
   // 觸發的效果只寫結果，沒有施展與消耗
   const lines: LogEntry[] = event.triggered
     ? []

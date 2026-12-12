@@ -180,6 +180,7 @@ export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
   lasting: false,
   trueDamage: false,
   triggered: false,
+  triggerKind: null,
   ...overrides,
 })
 

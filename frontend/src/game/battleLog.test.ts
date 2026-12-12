@@ -101,6 +101,7 @@ const skill = (overrides: Partial<SkillEvent>) =>
     lasting: false,
     trueDamage: false,
     triggered: false,
+    triggerKind: null,
     ...overrides,
   })
 
@@ -270,6 +271,47 @@ const cases: [string, PlaybackItem, Line[]][] = [
     "describeSkill_MonsterCaster_WritesExpectedLines costs are not written",
     skill({ caster: "Monster", manaPointsCost: 4, healthPointsCost: 10 }),
     [["史萊姆施展了爆氣！", "trigger"]],
+  ],
+  // 規格 adventure-screen「Battle log lines for restores over rounds, follow-up hits and enduring」的例子表
+  [
+    "player lasting heal",
+    skill({ skillId: "skill-707", skillName: "祝福之曲", lasting: true, heal: 30 }),
+    [["祝福之曲持續作用，你回復 30 點 HP。", "normal"]],
+  ],
+  [
+    "player lasting sp gain",
+    skill({ skillName: "冥想", lasting: true, manaPointsGain: 12 }),
+    [["冥想持續作用，你回復 12 點 SP。", "normal"]],
+  ],
+  [
+    "monster lasting heal",
+    skill({ caster: "Monster", skillName: "再生", lasting: true, heal: 30 }),
+    [["再生持續作用，史萊姆回復 30 點 HP。", "normal"]],
+  ],
+  [
+    "player lasting damage stays",
+    skill({ skillName: "施毒", lasting: true, damage: 25, opponentHealthPointsAfter: 10 }),
+    [["施毒持續作用，史萊姆受到 25 點傷害。", "normal"]],
+  ],
+  [
+    "player follow-up",
+    skill({ skillId: "skill-708", skillName: "迴響", triggered: true, triggerKind: "FollowUp" }),
+    [["迴響追擊！", "trigger"]],
+  ],
+  [
+    "monster follow-up",
+    skill({ caster: "Monster", skillName: "回音", triggered: true, triggerKind: "FollowUp" }),
+    [["史萊姆的回音追擊！", "trigger"]],
+  ],
+  [
+    "player endured",
+    skill({ skillId: "skill-601", skillName: "不屈", triggered: true, triggerKind: "Endured" }),
+    [["你以不屈撐住了，剩下 1 點 HP。", "trigger"]],
+  ],
+  [
+    "monster endured",
+    skill({ caster: "Monster", skillName: "死撐", triggered: true, triggerKind: "Endured" }),
+    [["史萊姆以死撐撐住了。", "trigger"]],
   ],
   [
     "describeAttack_StunnedPlayer_WritesMutedLine",
@@ -1101,5 +1143,16 @@ test("連升多級是一筆", () => {
         mastered: false,
       },
     },
+  ])
+})
+
+// 規格 adventure-screen「The follow-up hit is written as a hit」：先寫追擊，再照普通攻擊寫那一下
+test("describePlaybackItem_WritesTheFollowUpBeforeItsHit", () => {
+  const followUp = skill({ skillName: "迴響", triggered: true, triggerKind: "FollowUp" })
+  const hit = attack({ damage: 30 })
+
+  expect([followUp, hit].flatMap((item) => describePlaybackItem(item, "史萊姆"))).toEqual([
+    { text: "迴響追擊！", kind: "trigger" },
+    { text: "你攻擊史萊姆，造成 30 點傷害。", kind: "normal" },
   ])
 })
