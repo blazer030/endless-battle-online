@@ -84,7 +84,8 @@ public class OfficialJobStatsTests
         { "job-11", "Strength +5, PhysicalArmor +20, MagicArmor +10" },
         { "job-12", "Intelligence +15, PhysicalArmor -10" },
         { "job-13", "Intelligence +10, MagicArmor +10" },
-        { "job-14", "Agility +15, PhysicalArmor -10" },
+        // combat-weight-defaults：刺客拿掉物理護甲 −10%，物理暴擊傷害維持 175（見 CriticalDamages）
+        { "job-14", "Agility +15" },
         { "job-15", "Agility +10, Strength +5" },
         { "job-16", "Spirit +10" },
         { "job-17", "Spirit +10, Strength +5" },
