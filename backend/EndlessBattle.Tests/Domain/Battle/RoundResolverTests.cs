@@ -205,6 +205,18 @@ public class RoundResolverTests
         Assert.False(Critical((expectedChance + 0.01) / 100));
     }
 
+    // 任務 1.2：出手的暴擊率調整加完上限是 100（原本 75）。暴擊 100 對抵抗 100 是 20%，加 90 → 100：擲 0.9999 也暴擊。
+    // 擲骰：命中 0 → 暴擊 0.9999
+    [Fact]
+    public void Critical_chance_adjustment_reaches_one_hundred()
+    {
+        var strike = Modified(StrikeOf(StrikeSource.PhysicalDamage, 100, DamageType.Physical), ModifierOf(StrikeModifierKind.CriticalChance, amount: 90));
+
+        var result = RoundResolver.SkillHit(Rated(physicalCritical: 100), Rated(physicalCriticalResistance: 100), strike, new ScriptedRandom(0, 0.0, 0.9999));
+
+        Assert.True(Assert.Single(result.Parts).Critical);
+    }
+
     // 規格 skill-strikes「Always hit and always critical draw no roll」：命中率只有 20% 的對手，必定命中＋必定暴擊 → 中、暴擊，
     // 不擲命中、不擲暴擊；暴擊不擲傷害、物理類型不擲魔法抵抗，所以一個亂數都不用（備用值 0.99 若被拿去擲命中會落空）
     [Fact]

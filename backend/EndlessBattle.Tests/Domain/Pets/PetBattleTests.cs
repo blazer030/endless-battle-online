@@ -9,7 +9,7 @@ public class PetBattleTests
     private static CombatantState Side(int au) =>
         new(HealthPoints: 100, MaxHealthPoints: 100, ManaPoints: 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(10), MagicDamage: Damage.Fixed(10), PhysicalArmor: 10, MagicArmor: 10, Agility: 10, au, Element: 0, Strength: 0, Intelligence: 0);
 
-    // 規格 Example「pet strike」：攻 100 對物理護甲 100；玩家敏捷＋精神與怪物相同 → 暴擊率 5＋½×30 = 20%。
+    // 規格 Example「pet strike」：攻 100 對物理護甲 100；玩家敏捷＋精神與怪物相同 → 暴擊率 20×5^0 = 20%。
     // 不擲浮動：沒暴擊 100 → 100÷200 減一半 = 50；暴擊 150 → 100÷250 減 40% = 90。
     // 擲骰：方式 0.0 物理、命中 0.0、暴擊 0.195 → 19.5 < 20 暴擊，0.205 → 20.5 不暴擊；之後不再擲
     [Theory]
@@ -25,6 +25,21 @@ public class PetBattleTests
 
         Assert.Equal(new PetStrikeResult(AttackKind.Physical, Hit: true, critical, damage), result);
         Assert.Equal(3, random.Consumed);
+    }
+
+    // 寵物跟著新的暴擊曲線：玩家敏捷＋精神 10＋30 = 40 是怪物 10＋10 = 20 的 2 倍 → 20×5^0.5 = 44.72%。
+    // 擲骰同上：暴擊 0.447 → 44.7 暴擊、0.448 → 44.8 不暴擊
+    [Theory]
+    [InlineData(0.447, true, 90)]
+    [InlineData(0.448, false, 50)]
+    public void PetStrike_FollowsTheCriticalCurve(double criticalRoll, bool critical, int damage)
+    {
+        var pet = new PetCombatant("小雪", Attack: 100, Magic: 0, Guard: 0, Activation: 35);
+        var monster = Side(au: 10) with { PhysicalArmor = 100 };
+
+        var result = PetBattle.Strike(pet, Side(au: 30), monster, new ScriptedRandom(0.99, 0.0, 0.0, criticalRoll));
+
+        Assert.Equal(new PetStrikeResult(AttackKind.Physical, Hit: true, critical, damage), result);
     }
 
     // 出擊率 = 親密度/255×10 + 出擊值'/255×10 + round(玩家 au / 怪 au)，上限 35。
