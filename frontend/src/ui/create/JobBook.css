@@ -134,7 +134,7 @@
 
 .job-book-portrait {
   position: absolute;
-  left: calc(50% - 113px);
+  left: calc(50% - 170px);
   top: 0;
   height: 340px;
   mask: linear-gradient(180deg, rgb(var(--shade-rgb)) 120px, transparent 190px);

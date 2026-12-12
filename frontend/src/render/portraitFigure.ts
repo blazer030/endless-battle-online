@@ -1,21 +1,21 @@
-// R2 立繪是 800×1200 的畫布，人物頭頂在 y 80、腳底在 y 1180（tools/assets 的 composePortrait）；
+// R2 立繪是 1200×1200 的畫布，人物頭頂在 y 80、腳底在 y 1180（tools/assets 的 composePortrait）；
 // 板子用的是裁到人物邊緣的原圖，所以先排出跟板子一樣大的人物框，再把整張畫布放進框裡
-const CanvasWidth = 800
+const CanvasWidth = 1200
 const CanvasHeight = 1200
 const FigureTop = 80
 const FigureRows = 1101
 
 // 各張立繪人物的左右邊界（畫布座標、含兩端），量圖得到；換圖要重量
 const figureBounds: Record<string, readonly [number, number]> = {
-  "job-6-male": [32, 754],
-  "job-6-female": [164, 607],
-  "job-7-male": [130, 610],
-  "job-7-female": [73, 662],
-  "job-8-male": [193, 636],
-  "job-8-female": [25, 754],
-  "job-9-male": [123, 643],
-  "job-9-female": [184, 631],
-  "job-11-female": [61, 685],
+  "job-6-male": [232, 954],
+  "job-6-female": [364, 807],
+  "job-7-male": [330, 810],
+  "job-7-female": [273, 862],
+  "job-8-male": [393, 836],
+  "job-8-female": [225, 954],
+  "job-9-male": [323, 843],
+  "job-9-female": [384, 831],
+  "job-11-female": [261, 885],
 }
 
 export type PortraitFigure = {
