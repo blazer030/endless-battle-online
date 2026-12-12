@@ -152,7 +152,7 @@ tests:
 ---
 ### Requirement: Battle ratings come from weighted stats
 
-Every combatant SHALL have eight battle ratings: hit, evasion, physical critical, magic critical, physical critical resistance, magic critical resistance, magic resistance and status resistance. A character's rating SHALL start from the sum of its four adjusted base stats (as the `job-bonuses` capability defines them) each multiplied by its current job's weight for that rating, the whole sum rounded half away from zero once; the sum of that rating from its active equipment (item bonuses, socketed stones and refinement) SHALL then be added, and the job bonuses and reached level bonuses for that rating SHALL be applied as the `job-bonuses` capability orders them. No coefficient SHALL multiply a rating. A combatant without a job SHALL use the default weights: agility 1 for hit, evasion, physical critical and physical critical resistance, and spirit 1 for magic critical, magic critical resistance, magic resistance and status resistance. A monster SHALL use the rating in its content when present and the default weights otherwise. The attacker's side of the magic resistance check SHALL be the attacker's adjusted intelligence and the attacker's side of the status resistance check SHALL be its adjusted spirit (a monster's content intelligence and spirit); no weight, equipment bonus to a rating, rating bonus or other content field adds to either. A weighted sum of 0 SHALL give a rating of 0; no stat or rating SHALL be raised to 1. A rating SHALL never be below 0 in a fight. In every formula of the `combat-formulas` capability that compares two combatants' values (hit, critical, magic resistance, status resistance, initiative and escape), when both values are 0 the chance SHALL be computed as if both were 1, so that nothing is divided by zero. Base stats SHALL NOT change during a fight, so the weighted sums are computed when the fight starts; skills change ratings directly (see "Skills change battle ratings, not base stats"). Initiative and escape SHALL compare agility itself, not a rating.
+Every combatant SHALL have eight battle ratings: hit, evasion, physical critical, magic critical, physical critical resistance, magic critical resistance, magic resistance and status resistance. A character's rating SHALL start from the sum of its four adjusted base stats (as the `job-bonuses` capability defines them) each multiplied by its current job's weight for that rating, the whole sum rounded half away from zero once; the sum of that rating from its active equipment (item bonuses, socketed stones and refinement) SHALL then be added, and the job bonuses and reached level bonuses for that rating SHALL be applied as the `job-bonuses` capability orders them. No coefficient SHALL multiply a rating. A combatant without a job SHALL use the default weights: agility 1 for hit, evasion and physical critical, strength 1 for physical critical resistance, intelligence 1 for magic critical, and spirit 1 for magic critical resistance, magic resistance and status resistance. A monster SHALL use the rating in its content when present and the default weights otherwise. The attacker's side of the magic resistance check SHALL be the attacker's adjusted intelligence and the attacker's side of the status resistance check SHALL be its adjusted spirit (a monster's content intelligence and spirit); no weight, equipment bonus to a rating, rating bonus or other content field adds to either. A weighted sum of 0 SHALL give a rating of 0; no stat or rating SHALL be raised to 1. A rating SHALL never be below 0 in a fight. In every formula of the `combat-formulas` capability that compares two combatants' values (hit, critical, magic resistance, status resistance, initiative and escape), when both values are 0 the chance SHALL be computed as if both were 1, so that nothing is divided by zero. Base stats SHALL NOT change during a fight, so the weighted sums are computed when the fight starts; skills change ratings directly (see "Skills change battle ratings, not base stats"). Initiative and escape SHALL compare agility itself, not a rating.
 
 #### Scenario: Ratings of a character
 
@@ -171,25 +171,25 @@ Every combatant SHALL have eight battle ratings: hit, evasion, physical critical
 
 #### Scenario: Default weights give the same chances as before
 
-- **GIVEN** an attacker with agility 15 and a defender with agility 6, both using the default weights, neither with equipment or content ratings
+- **GIVEN** an attacker with agility 15 and a defender with strength 6 and agility 6, both using the default weights, neither with equipment or content ratings
 - **WHEN** the physical critical chance and the hit chance are computed
 - **THEN** the critical chance is 26.4% (5% + 15 ÷ (15 + 6) × 30%) and the hit chance is 100%, the same as when both ratings were multiplied by 10
 
 #### Scenario: A monster uses the default weights
 
-- **GIVEN** a monster with agility 6 and spirit 12 and no ratings in its content
+- **GIVEN** a monster with strength 9, intelligence 4, agility 6 and spirit 12 and no ratings in its content
 - **WHEN** its ratings are computed
-- **THEN** its hit, evasion, physical critical and physical critical resistance are 6 and its magic critical, magic critical resistance, magic resistance and status resistance are 12
+- **THEN** its hit, evasion and physical critical are 6, its physical critical resistance is 9, its magic critical is 4 and its magic critical resistance, magic resistance and status resistance are 12
 
 #### Scenario: A stat of 0 stays 0
 
-- **GIVEN** a monster with agility 0 and spirit 0 and no ratings in its content, fighting a character whose physical critical rating is 10
+- **GIVEN** a monster whose four base stats are 0 and that has no ratings in its content, fighting a character whose physical critical rating is 10
 - **WHEN** the ratings and the physical critical chances are computed
 - **THEN** each of the monster's eight ratings is 0, the character's critical chance against it is 35% and the monster's critical chance against the character is 5%
 
 #### Scenario: Two zeros do not divide by zero
 
-- **WHEN** a physical critical chance, a status resistance and an initiative chance are computed between two combatants whose agility and spirit are 0
+- **WHEN** a physical critical chance, a status resistance and an initiative chance are computed between two combatants whose four base stats are 0
 - **THEN** they are 20%, 30% and 50%
 
 #### Scenario: An equipment rating shifts the chance
@@ -200,119 +200,65 @@ Every combatant SHALL have eight battle ratings: hit, evasion, physical critical
 
 
 <!-- @trace
-source: combat-stat-weights
-updated: 2026-12-09
+source: combat-weight-defaults
+updated: 2026-12-13
 code:
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - frontend/src/ui/bag/testing.ts
-  - backend/EndlessBattle.Tests/Fixtures/seven-stat-baseline.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - admin/src/report/ReportPage.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminBalanceEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Support/WarriorHitWeights.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/CombatWeightsTests.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - admin/src/content/skills/SkillConverter.ts
+  - docs/art/prompts/demo/JobTierTwo.md
   - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/game/jobBonus.ts
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Tests/Content/OfficialSkillValueNamesTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
-  - backend/EndlessBattle.Domain/Content/JobBonus.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/SkillPreset.cs
-  - backend/content/skills.json
-  - admin/src/content/jobs/jobBonuses.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobCombatWeightsCheck.cs
-  - admin/src/api/report.ts
-  - admin/src/content/jobs/jobCombatWeights.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
   - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
-  - admin/src/content/jobs/JobVo.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
   - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Domain/Battle/RatingPercents.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - admin/src/report/JobAbilitiesSection.tsx
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - frontend/src/game/statBreakdown.ts
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/debugMode.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminBalanceEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Application/Admin/ContentJobAbilitiesService.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
   - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
+  - frontend/src/game/skillOverview.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - admin/src/content/jobs/jobCombatWeights.ts
+  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetBattleTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/api/skillData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Support/TestJobs.cs
+  - docs/art/prompts/demo/JobTierTwoManual.md
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/skills.json
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
   - admin/src/content/jobs/JobListPage.test.tsx
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/test/fixtures.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/api/skillData.test.ts
+  - tools/content-sheet/src/cli.test.ts
 -->
 
 ---
