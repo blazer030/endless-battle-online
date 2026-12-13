@@ -158,4 +158,5 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
     - 舉起：雙臂擋住臉，改成手在頭頂上方、臉露出來。
   - 頭身：照現用的大頭，約 2.5 頭身（頭頂到下巴是身高的 0.41）。FULL 表另外寫了 BODY 段（不寫成瘦長），表情可以用嘴巴。
   - 喝藥格：用 `extra/drink-warrior-nocork.txt`。
+  - 圖 1 改用現用的**行走格**，不用待機格（使用者：「我感覺他第一張圖會拿參考圖來用」）：圖 1 跟第 1 格是同一個動作時，Gemini 容易直接把參考圖貼成那一格。提示詞也加了一句「不要把圖 1 照貼或描進任何一格」。行走格的動作本來就沿用，照貼也不會影響要修的格。產生器的 `ANCHOR` 表可以替其他角色指定用哪一格。
   - 其他檔名：正式檔是 `hero-plain.webp`，格子資料在 `meta.json` 的 `hero`；立繪是 `out/tier2-fig/m-warrior.png`。產生器都已處理。
