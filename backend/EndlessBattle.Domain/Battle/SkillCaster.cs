@@ -831,6 +831,8 @@ public sealed class SkillCaster
                 (SkillTarget.Opponent, SkillStat.PhysicalArmor) => modifiers with { EnemyFlatPhysicalArmor = modifiers.EnemyFlatPhysicalArmor + whole },
                 (SkillTarget.Opponent, SkillStat.MagicArmor) => modifiers with { EnemyFlatMagicArmor = modifiers.EnemyFlatMagicArmor + whole },
                 (SkillTarget.Opponent, SkillStat.HitRate) => modifiers with { EnemyHitRate = modifiers.EnemyHitRate + whole },
+                (SkillTarget.Opponent, SkillStat.PhysicalCriticalDamage) => modifiers with { EnemyPhysicalCriticalDamageBonus = modifiers.EnemyPhysicalCriticalDamageBonus + flat },
+                (SkillTarget.Opponent, SkillStat.MagicCriticalDamage) => modifiers with { EnemyMagicCriticalDamageBonus = modifiers.EnemyMagicCriticalDamageBonus + flat },
                 _ => throw new ArgumentOutOfRangeException(nameof(equipped), (target, stat), "這項能力不能用固定值增減"),
             };
         }

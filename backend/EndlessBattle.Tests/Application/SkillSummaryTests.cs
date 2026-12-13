@@ -401,6 +401,11 @@ public class SkillSummaryTests
         Assert.EndsWith("受到攻擊時反射減傷前傷害的 60%，4 回合（每次反射回復最大 HP 3%）",
             SkillSummary.Of(Level([], [], [new ReflectEffect(60, 4) { RestorePercentOfMaximumHitPoints = 3 }])));
 
+    // 規格 skill-effects「The text names it」
+    [Fact]
+    public void Opponent_critical_damage_part() =>
+        Assert.Contains("對手物理暴擊傷害 -15", SkillSummary.Of(Level([], [], [new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalCriticalDamage, null, -15, null, Rounds: 0)])));
+
     [Fact]
     public void Damage_cap_part() =>
         Assert.EndsWith("單次受到的傷害不超過最大 HP 的 25%", SkillSummary.Of(Level([], [], [new DamageCapEffect(25)])));

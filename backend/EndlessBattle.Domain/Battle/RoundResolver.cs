@@ -305,7 +305,14 @@ public static class RoundResolver
             : CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(judged) + adjusted.CriticalPoints);
         // 必定暴擊不擲骰，也不受上限與對手的暴擊抵抗影響
         var critical = adjusted.AlwaysCritical || CombatFormulas.Roll(criticalChance, random);
-        var rolled = CombatFormulas.RollPart(range, critical, attacker.CriticalDamageOf(judged) + attackerSkills.CriticalDamageFor(judged), random);
+        // 守方的技能壓低攻方的暴擊傷害時，結果不低於 100（規格 skill-effects「Lowering the opponent's critical damage」）
+        var criticalDamage = attacker.CriticalDamageOf(judged) + attackerSkills.CriticalDamageFor(judged);
+        if (defenderSkills.EnemyCriticalDamageFor(judged) is var lowered and not 0)
+        {
+            criticalDamage = Math.Max(100, criticalDamage + lowered);
+        }
+
+        var rolled = CombatFormulas.RollPart(range, critical, criticalDamage, random);
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
         if (damageShare != 1)
         {

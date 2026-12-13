@@ -3990,6 +3990,30 @@ public class JsonGameContentTests
         }
     }
 
+    // 規格 skill-effects「Lowering the opponent's critical damage」與凜然的常駐、對手、百分比的戰鬥值：前三列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> OpponentCriticalEffects => new()
+    {
+        { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalCriticalDamage", "amount": -15, "rounds": 0 }"""), true },
+        { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "MagicCriticalDamage", "amount": -15, "rounds": 0 }"""), true },
+        { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "HitRating", "percent": -20, "rounds": 0 }"""), true },
+        { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "PhysicalCriticalDamage", "percent": -15, "rounds": 0 }"""), false },
+        { AlwaysOnEffect("daunt", """{ "kind": "StatChange", "target": "Opponent", "stat": "MagicCriticalDamage", "scaling": [{ "basis": "Level", "ratio": 0.1 }], "rounds": 0 }"""), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(OpponentCriticalEffects))]
+    public void Opponent_critical_effects_are_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.IsType<StatChangeEffect>(LoadSkills(skill).GetSkill("daunt").LevelAt(1).Effects.Single());
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "daunt 第 1 級");
+        }
+    }
+
     private const string SwordIntentEffect = """{ "kind": "ReduceCooldown", "role": "Attack", "amount": 1, "trigger": "NormalAttackHit" }""";
 
     // 規格 skill-effects「Reducing cooldowns when a normal attack lands」的載入檢查：前兩列可以載入，其餘各違反一項

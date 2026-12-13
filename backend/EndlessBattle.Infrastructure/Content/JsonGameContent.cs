@@ -856,6 +856,8 @@ public sealed class JsonGameContent : IGameContent
                 var valid = effect switch
                 {
                     StatChangeEffect change when SkillPartRules.IsPercentagePoint(change.Stat) && change.Percent is not null => false,
+                    // 對手的暴擊傷害只能用點數（規格 skill-effects「Lowering the opponent's critical damage」）
+                    StatChangeEffect { Target: SkillTarget.Opponent, Stat: SkillStat.PhysicalCriticalDamage or SkillStat.MagicCriticalDamage } change => change.Amount is not null,
                     StatChangeEffect { Target: SkillTarget.Opponent } change => change.Stat is SkillStat.PhysicalDamage or SkillStat.MagicDamage
                         or SkillStat.PhysicalArmor or SkillStat.MagicArmor or SkillStat.HitRate || SkillPartRules.RatingTargetOf(change.Stat) is not null,
                     MultiHitEffect multiHit => multiHit.Hits >= 2,

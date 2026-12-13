@@ -48,6 +48,11 @@ public sealed record BattleModifiers(
     // 單次傷害上限（最大 HP 的百分比），有好幾個時取最低；null 是沒有上限（規格 skill-effects「Capping the damage of a single blow」）
     public double? DamageCapPercent { get; init; }
 
+    // 對手的暴擊傷害加減（百分點），加在對手那一面的暴擊傷害上（規格 skill-effects「Lowering the opponent's critical damage」）
+    public double EnemyPhysicalCriticalDamageBonus { get; init; }
+
+    public double EnemyMagicCriticalDamageBonus { get; init; }
+
     // 技能對自己與對手八個戰鬥值的百分比與固定值
     public RatingPercents RatingPercent { get; init; } = RatingPercents.Zero;
 
@@ -100,6 +105,9 @@ public sealed record BattleModifiers(
     public double CriticalChanceFor(AttackKind kind) => kind == AttackKind.Physical ? CritChanceBonus : MagicCritChanceBonus;
 
     public double CriticalDamageFor(AttackKind kind) => kind == AttackKind.Physical ? PhysicalCriticalDamageBonus : MagicCriticalDamageBonus;
+
+    // 施放者讓對手這一面的暴擊傷害加減的百分點
+    public double EnemyCriticalDamageFor(AttackKind kind) => kind == AttackKind.Physical ? EnemyPhysicalCriticalDamageBonus : EnemyMagicCriticalDamageBonus;
 
     // 這一份的連打下數
     public int HitsOf(AttackKind kind) => kind == AttackKind.Physical ? PhysicalHits : MagicHits;
