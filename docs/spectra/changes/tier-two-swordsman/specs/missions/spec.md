@@ -31,7 +31,7 @@
 #### Scenario: The official missions grant no skill for now
 
 - **WHEN** the official content is loaded
-- **THEN** no mission's reward has a skill, including the six 修煉 missions `mission-258`, `mission-260`, `mission-286`, `mission-287`, `mission-288` and `mission-289`
+- **THEN** no mission's reward has a skill, and the six 修煉 missions that granted one (`mission-258`, `mission-260`, `mission-286`, `mission-287`, `mission-288`, `mission-289`) are not in the content
 
 #### Scenario: A reward skill that does not exist
 
