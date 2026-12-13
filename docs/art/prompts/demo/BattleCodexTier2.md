@@ -12,7 +12,10 @@
   - 魔導師、祈禱師：法杖，同術士。
   - 元素劍士：細劍、擊劍式前刺；魔法陣不畫（交給特效）。
   - 咒術師：右手短骷髏杖，藥瓶掛腰帶、左手空著；施法是雙臂前推。
-- 法杖職業施法修正（2026-12-13 使用者對術士說「施法都有點像是在刺槍」「女術士舉起的動作手怪怪的」）：施法格改成站穩、杖直立略前傾、左手掌心朝怪物；舉起格改右手單手舉杖。魔導師、祈禱師一起改，各重產一次就對。前後對照 `.design-work/shots/staff-castfix-compare.png`。
+- 法杖職業施法修正（2026-12-13 使用者對術士說「施法都有點像是在刺槍」「女術士舉起的動作手怪怪的」）：
+  - 第一次：施法格改成站穩、杖直立略前傾、左手掌心朝怪物；舉起格改右手單手舉杖。前後對照 `.design-work/shots/staff-castfix-compare.png`。
+  - 第二次（使用者：「拿法杖的角色應該還是要用法杖施法，單手持杖，杖頭往斜前方，如圖示意」）：施法格改成單手握杖身中段、手臂前伸、杖頭指向斜前上方約 45°、另一手往後張開、低而穩的站姿，寫明杖不是水平、不像長槍、不前衝；法術從杖頭出來。舉起格維持第一次。使用者附的示意圖只參考姿勢，沒有送給 Codex。三版對照 `.design-work/shots/staff-cast2-compare.png`。
+  - 魔導師、祈禱師每次都跟術士一起改，各重產一次就對。咒術師比照（短杖斜指前上方），第二次因 Codex 額度用完還沒產。
 - Codex 回的圖常帶一層半透明雜訊背景：一律 alpha < 200 歸零（`*-clean.png`）再切格。
 - 喝藥格：只附該主角板子用的姿勢表（法杖職業用修正前那張，造型一樣，沿用）。
 - 後製：`prep.py job <鍵> <姿勢表>`；喝藥格 `prep_extra.py`。總覽 `.design-work/shots/tier2-battle-sprites-batch1.png`。
@@ -24,12 +27,12 @@
 | swordsman-f | 劍士（女） | `job-swordsman-f-sheet-codex-clean.png` |
 | knight-m | 騎士（男） | `job-knight-m-sheet-codex-r2-clean.png（第二次）` |
 | knight-f | 騎士（女） | `job-knight-f-sheet-codex-clean.png` |
-| archmage-m | 魔導師（男） | `job-archmage-m-sheet-codex-cf-clean.png（施法修正版）` |
-| archmage-f | 魔導師（女） | `job-archmage-f-sheet-codex-cf-clean.png（施法修正版）` |
+| archmage-m | 魔導師（男） | `job-archmage-m-sheet-codex-cf2-clean.png（施法第二次修正版）` |
+| archmage-f | 魔導師（女） | `job-archmage-f-sheet-codex-cf2-clean.png（施法第二次修正版）` |
 | spellblade-m | 元素劍士（男） | `job-spellblade-m-sheet-codex-r2-clean.png（第二次）` |
 | spellblade-f | 元素劍士（女） | `job-spellblade-f-sheet-codex-r2-clean.png（第二次）` |
-| priest-m | 祈禱師（男） | `job-priest-m-sheet-codex-cf-clean.png（施法修正版）` |
-| priest-f | 祈禱師（女） | `job-priest-f-sheet-codex-cf-clean.png（施法修正版）` |
+| priest-m | 祈禱師（男） | `job-priest-m-sheet-codex-cf2-clean.png（施法第二次修正版）` |
+| priest-f | 祈禱師（女） | `job-priest-f-sheet-codex-cf2-clean.png（施法第二次修正版）` |
 | hexer-m | 咒術師（男） | `job-hexer-m-sheet-codex-r3-clean.png（第三次）` |
 | hexer-f | 咒術師（女） | `job-hexer-f-sheet-codex-clean.png` |
 
@@ -345,10 +348,17 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
 ```
 
-### 第 2 步第 2 次：法杖職業施法修正（只列和第一次不同的行）
+### 第 2 步第 2 次：法杖職業施法修正（第一次：杖直立、左手放法術）（只列和第一次不同的行）
 
 ```text
 (3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of his body in the picture, raised a little so the crystal head is high above his head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem and mantle fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of his body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 第 2 步第 3 次：法杖職業施法修正（第二次：單手斜舉杖、杖頭放法術）（只列和第一次不同的行）
+
+```text
+(3) casting a spell: WITH THE STAFF, not the bare hand: the right hand (from the shoulder on the LEFT side of his body in the picture) grips the MIDDLE of the staff shaft and that arm is stretched forward toward the enemy, so the staff is held diagonally — the crystal head points forward and UP at about 45 degrees toward the upper right of the picture, well above and in front of his head, and the bottom end of the staff angles down and back past his front knee; the LEFT arm (the far arm) is swept back behind the body with the palm open for balance; knees a little bent in a low, firm stance, the cloak and robe swept back; the staff is NOT level and NOT thrust like a spear, with no lunge; feet planted wide, front knee slightly bent, robe hem and mantle fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
 (4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of his body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
 
@@ -416,10 +426,17 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
 ```
 
-### 第 2 步第 2 次：法杖職業施法修正（只列和第一次不同的行）
+### 第 2 步第 2 次：法杖職業施法修正（第一次：杖直立、左手放法術）（只列和第一次不同的行）
 
 ```text
 (3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of her body in the picture, raised a little so the crystal head is high above her head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem, mantle and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of her body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 第 2 步第 3 次：法杖職業施法修正（第二次：單手斜舉杖、杖頭放法術）（只列和第一次不同的行）
+
+```text
+(3) casting a spell: WITH THE STAFF, not the bare hand: the right hand (from the shoulder on the LEFT side of her body in the picture) grips the MIDDLE of the staff shaft and that arm is stretched forward toward the enemy, so the staff is held diagonally — the crystal head points forward and UP at about 45 degrees toward the upper right of the picture, well above and in front of her head, and the bottom end of the staff angles down and back past her front knee; the LEFT arm (the far arm) is swept back behind the body with the palm open for balance; knees a little bent in a low, firm stance, the cloak and robe swept back; the staff is NOT level and NOT thrust like a spear, with no lunge; feet planted wide, front knee slightly bent, robe hem, mantle and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
 (4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of her body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
 
@@ -629,10 +646,17 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
 ```
 
-### 第 2 步第 2 次：法杖職業施法修正（只列和第一次不同的行）
+### 第 2 步第 2 次：法杖職業施法修正（第一次：杖直立、左手放法術）（只列和第一次不同的行）
 
 ```text
 (3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of his body in the picture, raised a little so the sun ornament is high above his head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem and stole ends fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of his body in the picture), sun ornament pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 第 2 步第 3 次：法杖職業施法修正（第二次：單手斜舉杖、杖頭放法術）（只列和第一次不同的行）
+
+```text
+(3) casting a spell: WITH THE STAFF, not the bare hand: the right hand (from the shoulder on the LEFT side of his body in the picture) grips the MIDDLE of the staff shaft and that arm is stretched forward toward the enemy, so the staff is held diagonally — the sun ornament points forward and UP at about 45 degrees toward the upper right of the picture, well above and in front of his head, and the bottom end of the staff angles down and back past his front knee; the LEFT arm (the far arm) is swept back behind the body with the palm open for balance; knees a little bent in a low, firm stance, the cloak and robe swept back; the staff is NOT level and NOT thrust like a spear, with no lunge; feet planted wide, front knee slightly bent, robe hem and stole ends fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
 (4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of his body in the picture), sun ornament pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
 
@@ -700,10 +724,17 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
 ```
 
-### 第 2 步第 2 次：法杖職業施法修正（只列和第一次不同的行）
+### 第 2 步第 2 次：法杖職業施法修正（第一次：杖直立、左手放法術）（只列和第一次不同的行）
 
 ```text
 (3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of her body in the picture, raised a little so the sun ornament is high above her head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem, stole ends and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of her body in the picture), sun ornament pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 第 2 步第 3 次：法杖職業施法修正（第二次：單手斜舉杖、杖頭放法術）（只列和第一次不同的行）
+
+```text
+(3) casting a spell: WITH THE STAFF, not the bare hand: the right hand (from the shoulder on the LEFT side of her body in the picture) grips the MIDDLE of the staff shaft and that arm is stretched forward toward the enemy, so the staff is held diagonally — the sun ornament points forward and UP at about 45 degrees toward the upper right of the picture, well above and in front of her head, and the bottom end of the staff angles down and back past her front knee; the LEFT arm (the far arm) is swept back behind the body with the palm open for balance; knees a little bent in a low, firm stance, the cloak and robe swept back; the staff is NOT level and NOT thrust like a spear, with no lunge; feet planted wide, front knee slightly bent, robe hem, stole ends and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
 (4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of her body in the picture), sun ornament pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
 

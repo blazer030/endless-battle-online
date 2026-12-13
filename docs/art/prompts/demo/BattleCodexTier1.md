@@ -11,14 +11,15 @@
   - 樂手兩性第一次就全對，但 Codex 回的背景是一層半透明雜訊（alpha 1～127 佔六成）；alpha < 200 歸零後就乾淨，不用重產。
   - 〔判〕樂手的武器是魯特琴：平常右手握琴頸、琴身朝下；施法、待機、集氣是雙手彈奏，琴頸朝怪物；揮擊格把琴身當棍子揮（樂手普攻是魔法，揮擊格只有物理技能會用到）。
 - 樂手修正（2026-12-13 使用者：「樂手在舉起的動作，琴都跑掉了，有些握琴把的也歪了」）：第一版的舉起格琴頸與琴身斷開或只吊在手上、揮擊格握太靠琴身、單手握的格握在琴頭或琴頸歪斜。提示詞加琴的形狀規則（一整支不變形、單手握琴頸中段、琴頸筆直穿過拳頭）、舉起與揮擊改雙手像揮球棒；每組重產兩次，都用第一次那張（10 格全對）。前後對照 `.design-work/shots/bard-fix-compare.png`。喝藥格沒有問題，沿用。
-- 術士施法修正（2026-12-13 使用者：「女術士舉起的動作手怪怪的，另外就是男女術士施法都有點像是在刺槍」）：施法格改成站穩不前衝、右手把杖直立略前傾（杖頭在頭頂上方）、左手往前伸掌心朝怪物，寫明杖不要像長槍對著怪物；舉起格改右手單手把杖舉到頭後方、左手張開在胸前（雙手舉杖容易畫歪）。男女各重產一次就對；法杖職業（術士、魔導師、祈禱師）共用這個寫法。術士（男）的提示詞原文在 BattleCodex.md，這裡附改了的兩行；板子改用 `job-sorcerer-m-sheet6-codex-clean.png`。前後對照 `.design-work/shots/staff-castfix-compare.png`。喝藥格沿用。
+- 術士施法修正（2026-12-13 使用者：「女術士舉起的動作手怪怪的，另外就是男女術士施法都有點像是在刺槍」）：施法格改成站穩不前衝、右手把杖直立略前傾（杖頭在頭頂上方）、左手往前伸掌心朝怪物，寫明杖不要像長槍對著怪物；舉起格改右手單手把杖舉到頭後方、左手張開在胸前（雙手舉杖容易畫歪）。男女各重產一次就對；法杖職業（術士、魔導師、祈禱師）共用這個寫法。前後對照 `.design-work/shots/staff-castfix-compare.png`。
+- 術士施法第二次修正（使用者：「拿法杖的角色應該還是要用法杖施法，單手持杖，杖頭往斜前方，如圖示意」）：施法格改成單手握杖身中段、手臂前伸、杖頭指向斜前上方約 45°、另一手往後張開，法術從杖頭出來；舉起格維持上一次。男女各重產一次就對，板子改用 `job-sorcerer-m-sheet7-codex-clean.png`、`job-sorcerer-f-sheet-codex-cf2-clean.png`。三版對照 `.design-work/shots/staff-cast2-compare.png`。術士（男）的提示詞原文在 BattleCodex.md，文末附改了的兩行。喝藥格沿用。
 - 喝藥格：只附該主角板子用的姿勢表；武器照右手規則，左手拿瓶。
 - 後製：`prep.py job <鍵> <姿勢表>` → `sticker/out/codex/heroes/<鍵>-plain|rim.webp`、`<鍵>.json`；喝藥格 `prep_extra.py` → `out/codex/extra/drink-<鍵>-*.webp`。
 
 | 鍵 | 職業 | 立繪 | 板子用的姿勢表 |
 |---|---|---|---|
 | warrior-f | 戰士（女） | job-6-female | `job-warrior-f-sheet-codex-r2.png（第二次）` |
-| sorcerer-f | 術士（女） | job-7-female | `job-sorcerer-f-sheet-codex-cf-clean.png（施法修正版）` |
+| sorcerer-f | 術士（女） | job-7-female | `job-sorcerer-f-sheet-codex-cf2-clean.png（施法第二次修正版）` |
 | thief-m | 盜賊（男） | job-8-male | `job-thief-m-sheet-codex-r2.png（第二次）` |
 | bard-m | 樂手（男） | job-9-male | `job-bard-m-sheet2-codex-clean.png（修正版，去掉半透明背景）` |
 | bard-f | 樂手（女） | job-9-female | `job-bard-f-sheet2-codex-clean.png（修正版，去掉半透明背景）` |
@@ -146,7 +147,7 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 ### 第 2 步施法修正：改了的行
 
 ```text
-(3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of her body in the picture, raised a little so the crystal head is high above her head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, dress hem, cape and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(3) casting a spell: WITH THE STAFF, not the bare hand: the right hand (from the shoulder on the LEFT side of her body in the picture) grips the MIDDLE of the staff shaft and that arm is stretched forward toward the enemy, so the staff is held diagonally — the crystal head points forward and UP at about 45 degrees toward the upper right of the picture, well above and in front of her head, and the bottom end of the staff angles down and back past her front knee; the LEFT arm (the far arm) is swept back behind the body with the palm open for balance; knees a little bent in a low, firm stance, the cloak and robe swept back; the staff is NOT level and NOT thrust like a spear, with no lunge; feet planted wide, front knee slightly bent, dress hem, cape and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
 (4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of her body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
 
@@ -389,6 +390,6 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 姿勢表改了的行（其餘同 BattleCodex.md）：
 
 ```text
-(3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of his body in the picture, raised a little so the crystal head is high above his head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem and cape fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(3) casting a spell: WITH THE STAFF, not the bare hand: the right hand (from the shoulder on the LEFT side of his body in the picture) grips the MIDDLE of the staff shaft and that arm is stretched forward toward the enemy, so the staff is held diagonally — the crystal head points forward and UP at about 45 degrees toward the upper right of the picture, well above and in front of his head, and the bottom end of the staff angles down and back past his front knee; the LEFT arm (the far arm) is swept back behind the body with the palm open for balance; knees a little bent in a low, firm stance, the cloak and robe swept back; the staff is NOT level and NOT thrust like a spear, with no lunge; feet planted wide, front knee slightly bent, robe hem and cape fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
 (4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of his body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
