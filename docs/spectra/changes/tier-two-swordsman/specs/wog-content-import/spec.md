@@ -2,7 +2,7 @@
 
 ### Requirement: Missions, monsters and recipes use the extended rules
 
-The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster. Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target). The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules.
+The import SHALL write several kill targets, pet objectives, skill conditions, NPCs, monsters without sub-places and recipe prerequisites from the original data. Every regular mission SHALL be imported except `mission-130`, whose target is a global mission monster, and except the missions the `missions` capability keeps out of the content for now (「The official missions grant no skill for now」). Every monster SHALL be imported except 261 (the monster of mission 130), 287 (a place that is not on the map) and 324 (an NPC that is not a kill target), and except `monster-473`, the mission monster of one of those missions. The original values of content already imported SHALL NOT change, apart from conditions and rewards restored by these rules.
 
 #### Scenario: Several kill targets are imported
 

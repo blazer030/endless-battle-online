@@ -61,7 +61,7 @@ mission-319 的任務怪 monster-473「憤怒的安卡薩力斯」只為這個�
 
 存檔裡指到這些任務的紀錄不刪、不寫 migration：任務板、擊殺計數本來就略過內容裡沒有的任務（`MissionBoard.Current`、`KillCounter.Track`），紀錄留著，內容加回來時照舊。
 
-### 載入檢查多加的限制### 載入檢查多加的限制
+### 載入檢查多加的限制
 
 除了 Implementation Contract 列的，實作時另外加了幾條（Claude 的判斷）：`ReduceCooldown` 一定要帶 `trigger: NormalAttackHit`，`NormalAttackHit` 也只能放在 `ReduceCooldown` 上；`ReduceCooldown` 與 `extension` 不能放在命中後的效果（`onHit`）；`extension` 不能和效果的 `when`、`trigger` 一起用。理由是目前只有劍意與戰吼用到，先擋住沒有定義過行為的組合，之後要用再放寬。
 

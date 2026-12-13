@@ -11,6 +11,8 @@
 
 - [x] 2.1 [after: 1.6] 劍士的內容（design「技能編號」「舊的五招只從職業拿掉」「學習金額」「發動條件」；tier-two-swordsman-skills「job-10 is 劍士 and teaches three skills」「十字斬」「戰吼」「斬鐵」「劍意」；tier-one-job-skills 修改後的「Tier-one jobs teach the new skills」）：`jobs.json` 的 job-10 改名劍士；`skills.json` 新增 skill-711、712、713 並把 skill-605 改寫成劍意；`job-skills.json` 的 job-10 換成三招。寫內容測試核對規格三張表的每一級，以及舊五招仍在、仍被怪物與武器使用、學過的角色仍看得到。技能的 `description`（一句情境文字）照機制成品劍士頁的語氣寫，不寫操作說明。測試裡用到正式內容「狂戰士」名稱或 job-10 舊技能的地方跟著改，回報改了哪些。
 - [x] 2.2 [after: 2.1] 任務獎勵與學技能拒絕順序的規格對齊（design「任務的技能獎勵不必是該職業教的技能」「載入檢查多加的限制」；missions「Completing a mission」的兩個新情境「A reward skill the required job does not teach」「A reward skill that does not exist」；skill-learning「Learning rejections and their order」例表第二列改用騎士學反擊）：放寬的載入規則與兩條載入測試已在 2.1 期間完成；這裡補一條完成 `mission-286` 後 `job-10` 角色學會 `skill-414` Lv 1、`skillGranted` 為 true 的測試，並確認 skill-learning 例表每一列都有對應的測試值；skill-effects「The swordsman parts are refused where they are not supported」例表每一列各有一條載入測試（表與程式不符時回報，不自行改規格）。
+  - 變更註記（2026-12-13）：使用者決定把給技能的任務移出內容後，「完成 `mission-286` 學會 `skill-414`」那條測試改用測試內容裡不由該職業教的獎勵技能；missions 規格的情境也改成不指名正式任務。
+- [x] 2.3 [after: 2.2] 把給技能的任務與受牽連的任務移出內容（design「任務的技能獎勵不必是該職業教的技能」的移除表；missions「The official missions grant no skill for now」；wog-content-import「Missions, monsters and recipes use the extended rules」的例外）：移除 `mission-258`、`260`、`286`～`289`、`318`、`319` 與任務怪 `monster-473`（含它的遭遇列與怪物技能列）；獎勵技能的機制保留；存檔裡指到已移除任務的紀錄會被任務板與擊殺計數略過，各有一條測試；正式內容沒有任務給技能、也沒有這八個任務的測試；匯入數量的測試把它們列為例外。規格裡拿被移除任務當例子的地方改用還在的任務：mission-objectives「A mission can require a skill level」、missions「Board details for the mission board screen」、missions-screen「Mission sheet」改用 `mission-323`／`skill-424`，item-use「No item gives proficiency or skill points」改用 `mission-259`，對應測試同步。
 
 ## 3. 後台
 
