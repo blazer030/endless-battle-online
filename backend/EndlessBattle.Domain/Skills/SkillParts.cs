@@ -211,6 +211,7 @@ public static class SkillPartRules
         ?? ExtensionProblem(level)
         ?? RestoreOverTimeProblem(level)
         ?? FreeSkillPointsProblem(level)
+        ?? ReflectProblem(level)
         ?? AlwaysOnEffectProblem(level);
 
     public static string? EffectChanceProblem(IEnumerable<SkillEffect> effects) =>
@@ -363,7 +364,28 @@ public static class SkillPartRules
         return restores.Any(restore => restore.Rounds < 1) ? "的 RestoreOverTime 至少要持續 1 回合" : null;
     }
 
-    // 只能放在常駐一級的效果（撐住、必定先手、增益放大、無視護甲）：沒有條件、不在 onHit、沒有 when；rounds 0、沒有 trigger 與 whileHitPointsBelow
+    // 反射（規格 skill-effects「The knight parts are refused where they are not supported」）：只放在一級的效果清單、至少持續 1 回合、
+    // percent 與 restore 大於 0、最多 100，沒有 when、extension；trigger、whileHitPointsBelow 由各自的規則擋下。
+    // 回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? ReflectProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect is ReflectEffect))
+        {
+            return "的 onHit 效果不能是 Reflect";
+        }
+
+        return level.Effects.OfType<ReflectEffect>().Select(reflect => reflect switch
+        {
+            { Rounds: < 1 } => "的 Reflect 至少要持續 1 回合",
+            { Percent: <= 0 or > 100 } => "的 Reflect 的 percent 必須大於 0、最多 100",
+            { RestorePercentOfMaximumHitPoints: <= 0 or > 100 } => "的 Reflect 的 restore.percentOfMaximumHitPoints 必須大於 0、最多 100",
+            { When: not null } => "的 Reflect 不能有 when",
+            { Extension: not null } => "的 Reflect 不能有 extension",
+            _ => null,
+        }).FirstOrDefault(problem => problem is not null);
+    }
+
+    // 只能放在常駐一級的效果（撐住、必定先手、增益放大、無視護甲、單次傷害上限）：沒有條件、不在 onHit、沒有 when；rounds 0、沒有 trigger 與 whileHitPointsBelow
     // 由常駐與各自的規則擋下。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     public static string? AlwaysOnEffectProblem(SkillLevel level)
     {
@@ -373,6 +395,7 @@ public static class SkillPartRules
             ActsFirstEffect => "ActsFirst",
             BuffAmplifyEffect => "BuffAmplify",
             ArmorIgnoreEffect => "ArmorIgnore",
+            DamageCapEffect => "DamageCap",
             _ => null,
         };
 
@@ -391,6 +414,8 @@ public static class SkillPartRules
                 (_, ArmorIgnoreEffect { Percent: <= 0 or > 100 }) => "的 percent 必須大於 0、最多 100",
                 (_, ArmorIgnoreEffect { Stacking.Maximum: < 1 }) => "的 stacking.maximum 至少要 1",
                 (_, ArmorIgnoreEffect { Stacking: { } stacking } ignore) when ignore.Percent * stacking.Maximum > 100 => "的 percent × stacking.maximum 不能超過 100",
+                (_, DamageCapEffect { PercentOfMaximumHitPoints: <= 0 or > 100 }) => "的 percentOfMaximumHitPoints 必須大於 0、最多 100",
+                (_, DamageCapEffect { Rounds: not 0 }) => "的 rounds 必須是 0",
                 _ when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
                 (_, { When: not null }) => "不能有 when",
                 _ => null,

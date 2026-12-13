@@ -93,6 +93,37 @@ public class WogBattleDamageCapTests
         Assert.Equal(250, hit.Damage);
     }
 
+    // 機率 100、冷卻 40 的反射，整場持續
+    private static EquippedSkill Reflector(double percent, int slot = 2) =>
+        new(new SkillDefinition("reflect", "反擊", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new ReflectEffect(percent, Rounds: 40)])]), 1, slot);
+
+    // 規格「The reflected share is not capped by the holder's own cap」：最大 HP 1000、上限 25%、反射 50%；
+    // 怪物 800 的一下只扣 250，反射照護甲前的 800 算，怪物受到 400
+    [Fact]
+    public void The_reflected_share_is_not_capped_by_the_holders_own_cap()
+    {
+        var outcome = WogBattle.Run(Player(1000, 1000), Monster(at: 800), [Cap(25, slot: 1), Reflector(50)], new ScriptedRandom(0.5));
+
+        var events = outcome.Events.ToList();
+        var hitIndex = events.FindIndex(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster });
+        Assert.Equal(250, ((AttackEvent)events[hitIndex]).Damage);
+        Assert.Equal(400, ((SkillEvent)events[hitIndex + 1]).Damage);
+    }
+
+    // 規格「Reflecting damage back」：攻擊方的上限會限制它受到的反射（怪物最大 HP 1000、上限 10% → 反射 400 只扣 100）
+    [Fact]
+    public void The_attackers_cap_limits_the_reflection()
+    {
+        var monster = Monster(at: 800) with { HealthPoints = 1000, MaxHealthPoints = 1000 };
+        var monsterCap = new EquippedSkill(new SkillDefinition("monster-cap", "聖盾", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new DamageCapEffect(10)])]), 1, 1);
+
+        var outcome = WogBattle.Run(Player(100_000, 100_000), monster, [Reflector(50)], null, new ScriptedRandom(0.5), null, monsterSkills: [monsterCap]);
+
+        var reflected = outcome.Events.OfType<SkillEvent>().First(skill => skill.TriggerKind == SkillTriggerKind.Reflected);
+        Assert.Equal((100, (int?)900), (reflected.Damage, reflected.OpponentHealthPointsAfter));
+    }
+
     // 規格「Capping the damage of a single blow」：同時有好幾個上限時取最低的
     [Fact]
     public void The_lowest_cap_applies()

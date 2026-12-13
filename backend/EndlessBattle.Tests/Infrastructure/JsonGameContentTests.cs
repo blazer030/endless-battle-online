@@ -3944,6 +3944,52 @@ public class JsonGameContentTests
         Assert.Equal(new DamageCapEffect(25), LoadSkills(skill).GetSkill("aegis").LevelAt(1).Effects.Single());
     }
 
+    private const string ReflectThirty = """{ "kind": "Reflect", "percent": 30, "rounds": 2 }""";
+
+    private const string AegisEffect = """{ "kind": "DamageCap", "percentOfMaximumHitPoints": 25 }""";
+
+    // 攻擊技能的一筆出手，命中後效果是 effect
+    private static string StrikeWithOnHit(string id, string effect) =>
+        SkillJson(id, "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $$"""[{ "source": "PhysicalDamage", "percent": 100, "damageType": "Physical", "onHit": [{{effect}}] }]"""));
+
+    // 規格 skill-effects「The knight parts are refused where they are not supported」：例表的每一列，再加上需求文字列出的其他限制
+    public static TheoryData<string, string, bool> KnightParts => new()
+    {
+        { ChanceSkill("knight", ReflectThirty.Replace("\"rounds\": 2", "\"rounds\": 0")), "Reflect 30 with rounds 0", false },
+        { ChanceSkill("knight", ReflectThirty.Replace("30", "0")), "Reflect 0 for 2 rounds", false },
+        { ChanceSkill("knight", ReflectThirty.Replace("30", "120")), "Reflect 120 for 2 rounds", false },
+        { ChanceSkill("knight", ReflectThirty.Replace("}", ", \"restore\": { \"percentOfMaximumHitPoints\": 0 } }")), "Reflect with restore 0", false },
+        { ChanceSkill("knight", ReflectThirty.Replace("}", ", \"restore\": { \"percentOfMaximumHitPoints\": 101 } }")), "Reflect with restore above 100", false },
+        { StrikeWithOnHit("knight", ReflectThirty), "a strike whose onHit holds a Reflect", false },
+        { ChanceSkill("knight", ReflectThirty.Replace("}", ", \"extension\": { \"trigger\": \"AttackSkillHit\", \"rounds\": 1, \"maximum\": 2 } }")), "Reflect with extension", false },
+        { FollowUpSkillWith("knight", ReflectThirty.Replace("}", ", \"when\": \"AnyStrikeHit\" }")), "Reflect with when", false },
+        { ChanceSkill("knight", ReflectThirty.Replace("}", ", \"trigger\": \"Evaded\" }")), "Reflect with trigger", false },
+        { ChanceSkill("knight", AegisEffect), "DamageCap in a level with a Chance condition", false },
+        { AlwaysOnEffect("knight", AegisEffect.Replace("}", ", \"rounds\": 3 }")), "DamageCap with rounds 3", false },
+        { AlwaysOnEffect("knight", AegisEffect.Replace("25", "0")), "DamageCap 0", false },
+        { AlwaysOnEffect("knight", AegisEffect.Replace("25", "101")), "DamageCap above 100", false },
+        { StrikeWithOnHit("knight", AegisEffect), "a strike whose onHit holds a DamageCap", false },
+        { FollowUpSkillWith("knight", AegisEffect.Replace("}", ", \"when\": \"AnyStrikeHit\" }")), "DamageCap with when", false },
+        { AlwaysOnEffect("knight", AegisEffect.Replace("}", ", \"trigger\": \"Evaded\" }")), "DamageCap with trigger", false },
+        { ChanceSkill("knight", ReflectThirty), "Reflect 30 for 2 rounds in a support skill's level", true },
+        { AlwaysOnEffect("knight", AegisEffect), "DamageCap 25 in an always-on level", true },
+    };
+
+    [Theory]
+    [MemberData(nameof(KnightParts))]
+    public void Knight_parts_are_checked_at_load(string skill, string row, bool loads)
+    {
+        Assert.NotEmpty(row);
+        if (loads)
+        {
+            Assert.Single(LoadSkills(skill).GetSkill("knight").LevelAt(1).Effects);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "knight 第 1 級");
+        }
+    }
+
     private const string SwordIntentEffect = """{ "kind": "ReduceCooldown", "role": "Attack", "amount": 1, "trigger": "NormalAttackHit" }""";
 
     // 規格 skill-effects「Reducing cooldowns when a normal attack lands」的載入檢查：前兩列可以載入，其餘各違反一項
