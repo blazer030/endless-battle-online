@@ -33,12 +33,12 @@ public class WogImportTests
         Assert.Contains("- 必殺技名稱只是暴擊時顯示的文字，決定不搬；原始資料留在 `docs/research/wog45/data/monsters.json`。", Gaps);
     }
 
-    // 規格 missions「The official missions grant no skill for now」：給技能的六個修煉任務、要斯巴達 Lv2 的 318 與接在後面的 319 暫時移除，
-    // 319 的任務怪 monster-473 一起移除
+    // 規格 missions「The official missions grant no skill for now」：給技能的六個修煉任務、要斯巴達 Lv2 的 318 與接在後面的 319、
+    // 要壓制 Lv2 的 323 與接在後面的 324 暫時移除；319 的任務怪 monster-473、324 的任務怪 monster-475 一起移除
     private static readonly string[] RemovedMissions =
-        ["mission-258", "mission-260", "mission-286", "mission-287", "mission-288", "mission-289", "mission-318", "mission-319"];
+        ["mission-258", "mission-260", "mission-286", "mission-287", "mission-288", "mission-289", "mission-318", "mission-319", "mission-323", "mission-324"];
 
-    private static readonly string[] RemovedMonsters = ["monster-473"];
+    private static readonly string[] RemovedMonsters = ["monster-473", "monster-475"];
 
     [Fact]
     public void OfficialContent_GrantsNoSkillAndLeavesOutTheRemovedMissions()
@@ -87,7 +87,7 @@ public class WogImportTests
     [Fact]
     public void Import_WritesSkillCondition()
     {
-        Assert.Equal(new RequiredSkill("skill-424", 2), Content.GetMission("mission-323").RequiredSkill);
+        Assert.Equal(new RequiredSkill("skill-384", 2), Content.GetMission("mission-334").RequiredSkill);
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class WogImportTests
     public void Import_RestoresPrerequisitesOfMissionsNowImported()
     {
         Assert.Equal("mission-111", Content.GetMission("mission-112").Requirements.PrerequisiteId);
-        Assert.Equal("mission-317", Content.GetMission("mission-323").Requirements.PrerequisiteId);
+        Assert.Equal("mission-317", Content.GetMission("mission-334").Requirements.PrerequisiteId);
     }
 
     [Fact]
@@ -254,8 +254,8 @@ public class WogImportTests
         Assert.Equal(("skill-235", 1, 6), Row(Assert.Single(Content.GetMonster("monster-95").Skills)));
         Assert.Equal(("skill-31", 2, 16), Row(Assert.Single(Content.GetMonster("monster-139").Skills, skill => skill.Skill.Name == "急影")));
         Assert.Contains("急影 Lv1 rate 19", Gaps);
-        // 暫時移除的 monster-473 原本有 3 招
-        Assert.Equal(664 - 3, Content.AllMonsters.Sum(monster => monster.Skills.Count));
+        // 暫時移除的 monster-473、monster-475 原本各有 3 招
+        Assert.Equal(664 - 3 - 3, Content.AllMonsters.Sum(monster => monster.Skills.Count));
     }
 
     [Fact]

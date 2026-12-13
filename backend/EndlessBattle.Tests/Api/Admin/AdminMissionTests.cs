@@ -18,8 +18,8 @@ public class AdminMissionTests(MySqlDatabaseFixture database)
 
         var missions = await directories.CreateClient(factory).GetFromJsonAsync<JsonElement>("/admin/content/missions", CancellationToken);
 
-        // 少的 8 個是暫時移除的任務
-        Assert.Equal(336, missions.GetArrayLength());
+        // 少的 10 個是暫時移除的任務
+        Assert.Equal(334, missions.GetArrayLength());
         var first = missions[0];
         Assert.Equal("mission-1", first.GetProperty("id").GetString());
         Assert.Equal("製作漁網", first.GetProperty("title").GetString());
