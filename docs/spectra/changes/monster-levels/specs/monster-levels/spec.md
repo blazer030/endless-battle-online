@@ -171,7 +171,7 @@ The level at which a monster uses a skill SHALL be the `level` of its row in `mo
 
 ### Requirement: The balance report fights monsters at the middle of their range
 
-For each place the balance report SHALL fight every monster a character with no sub-place can meet there, scaled to the level (minimum + maximum) ÷ 2 rounded down of its merged level range.
+For each place the balance report SHALL fight every monster its reference character can meet there — the character stands in the place's first sub-place, or in no sub-place when the place has none — scaled to the level (minimum + maximum) ÷ 2 rounded down of that monster's level range merged over all of its rows in the place.
 
 #### Scenario: Middle level
 
