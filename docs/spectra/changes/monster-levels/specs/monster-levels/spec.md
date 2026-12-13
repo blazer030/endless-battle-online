@@ -180,6 +180,12 @@ For each place the balance report SHALL fight every monster its reference charac
 - **WHEN** the report is produced
 - **THEN** that place's matchups fight the monster at level 5
 
+#### Scenario: Global rows and other sub-places widen the range
+
+- **GIVEN** a place with sub-places 1 and 2, and a monster with a global row at levels 1 to 2 and a row in sub-place 2 of that place at levels 5 to 9
+- **WHEN** the report is produced with its reference character standing in sub-place 1
+- **THEN** that place's matchups fight the monster at level 5, because the range is merged over the global row and every sub-place's rows, unlike an adventure, where a character in a sub-place only merges that sub-place's rows with the global rows
+
 ### Requirement: Existing content keeps its strength
 
 The official content SHALL be converted so that every monster that could be met before can be met in the same places and sub-places at level 1 with the same HP, damage, armor, stats, experience and drops, and every monster that could not be met still cannot: one row with `minimumLevel` 1 and `maximumLevel` 1 for each of its sub-places, one row per sub-place of its place when it listed none, one global row when its place was 0, and no row when its place is not in `world.json`. Its `money` SHALL be the average of the removed formula for that monster at its level before the conversion: the midpoint of each of the two rolls (whose bounds the formula truncated toward zero to integers) multiplied together and by 0.4, rounded half away from zero, and 0 when the monster's damage and magic damage add up to 0.
