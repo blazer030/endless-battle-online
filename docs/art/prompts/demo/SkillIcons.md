@@ -1,3 +1,40 @@
+# 劍士技能圖示（tier-two-swordsman，2026-12-13）
+
+- **工具與流程**：照一階 Codex 版。`.design-work/work/skill-icons/codex/gen.sh skill-codex-swordsman brief-swordsman.txt`，純文字、2×2 一次產，`split-grid.py` 切開；戰士線同色（深紅到橘）。
+- **現用**：`.design-work/out/skill-codex/skill-711.png`、`skill-712.png`、`skill-713.png`、`skill-605.png`（約 500～590 的不透明方圖），匯入 `skills/<技能編號>`（128×128，由 `tools/assets` 縮）。
+- **戰吼另跑**：2×2 那張的戰吼畫了寫實的吼叫男人，跟其他圖示不搭，另跑一排三選一（`brief-swordsman-shout.txt`）取中間的號角；另兩格是直立的劍，會跟劍意撞。沒用的三張在 `out/skill-codex/alt/`。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-711 十字斬 | 兩道橘金斬光交叉成 X，中間的鋼甲裂開、碎片飛出（連斬＋降護甲） |
+| skill-712 戰吼 | 銅號角吹出橘色聲波（提高物理傷害與命中） |
+| skill-713 斬鐵 | 劍刃把厚鋼板劈成兩半，切口發亮（無視部分護甲） |
+| skill-605 劍意（奧義） | 直立的劍纏著螺旋的橘金劍氣＋背後金光（奧義的金光照一階） |
+
+### 提示詞（Codex，原文：brief-swordsman.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a dark crimson red to deep orange gradient background (the warrior color). The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No border, no frame, no text, no letters, no numbers.
+
+Row 1:
+1) two huge glowing orange-gold sword slash arcs crossing each other in a big X, a dented steel armor plate cracking apart at the crossing point with metal shards flying out
+2) a broadsword raised straight up, tip pointing to the sky, with bold bright orange shockwave arcs of a battle shout bursting out to both sides of it
+
+Row 2:
+1) a broadsword blade cutting cleanly through a thick steel plate, the plate split into two halves with a bright glowing orange-white cut line between them
+2) a broadsword standing upright, wrapped in a swirling aura of glowing orange-gold sword energy that spirals around the blade, radiant golden light rays bursting behind it
+```
+
+### 提示詞（Codex，戰吼三選一：brief-swordsman-shout.txt，取第 2 格）
+
+```text
+A sheet of 3 fantasy RPG skill icons for a mobile game, arranged in one row of 3 columns, wide 16:9 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole row. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a dark crimson red to deep orange gradient background (the warrior color). The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no border, no frame, no text, no letters, no numbers.
+
+1) a broadsword standing upright, tip pointing to the sky, with bold bright orange shockwave arcs of a battle shout bursting out to both sides of the blade, small embers flying
+2) a curved bronze war horn blasting thick glowing orange sound waves out of its mouth toward the right
+3) a glowing upward-pointing orange arrow of fiery energy rising behind a broadsword, sparks and embers swirling upward around them
+```
+
 # 一階職業技能圖示
 
 ## 定稿：Codex 版（2026-12-12）

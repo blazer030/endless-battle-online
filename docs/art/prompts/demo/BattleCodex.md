@@ -200,3 +200,64 @@ Background: fully transparent (PNG with a real alpha channel), nothing behind th
 - 其他 8 個職業（狂戰士、騎士、魔導師、風水師、刺客、武術家、舞者、獸師）還沒有立繪：
   - 要先產水彩立繪（Gemini，另一套範本）；
   - 或直接用文字寫 `design`，跳過立繪參考。這樣第 1 步的單人圖就更需要使用者確認。
+
+## 冒險畫面用的追加素材（2026-12-13，使用者回覆六項後）
+
+使用者原話：「素材……有用到就補就行，然後可以先產一個通用的怪物素材(可以就黑黑一團之類的)」、「喝藥要，住宿感覺可以大家通用一個像是在床上睡覺或是在旅館睡覺，有ZZZ」。
+
+- **通用怪物**（`bm-st-monster-generic-codex.png`）：一步產，一排 5 格（待機、撲擊、施法、受擊、倒下），附戰士貼紙圖當畫風、史萊姆姿勢表當排法。黑色煙團＋淡黃眼，給還沒有專屬圖的怪物用。
+- **喝藥格**（`bm-st-drink-<主角>-codex.png`）：每個主角一張單格，只附該主角板子用的姿勢表；武器照「右手」規則，左手拿瓶。三張都一次就對。
+- **睡覺床**（`bm-st-sleep-inn-codex.png`）：全職業共用，被子蓋住、只露睡帽尖，看不出是誰；ZZZ 不畫在圖上，由程式飄。四角有白色雜訊，後製先裁掉。
+- 後製：`.design-work/work/battlemock/sticker/prep_extra.py`（喝藥格縮到該主角待機格的身高、放進同大小的格子，接在第 12 格）。板子 `AdventureSticker`。
+
+### 通用怪物（原文）
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration) — use only its rendering style, not its character. Image 2 is only a layout reference for a monster battle sprite sheet — follow how its poses work, not its design.
+
+Draw a GENERIC PLACEHOLDER MONSTER as a battle sprite sheet: a plump, shapeless round blob of dark shadow — very dark charcoal-black with a faint cool indigo tint — whose top edge breaks into three or four soft smoky wisps like a little puff of ink smoke, with two small round glowing pale-yellow eyes. No limbs, no horns, no ears, no teeth, no other features: it should read as "an unknown monster" silhouette. Cute and simple, not scary. About as wide as it is tall.
+
+5 poses in ONE row of 5 cells. All cells are the same size, the blob is the same scale in every cell, the bottom of the blob rests on the same baseline in every cell, wide empty gaps between cells, every pose stays fully inside its own cell with a clear margin. All poses face LEFT (the hero is on the left): the eyes sit toward the left side of the body.
+
+(1) idle: sitting round and plump, wisps curling up gently; eyes calm, no mouth;
+(2) attack: leaping forward to the left, body stretched long and leaning to the left, wisps streaming back to the right; eyes narrowed, a small open mouth (a simple dark-indigo oval);
+(3) cast: body puffed up a little taller, all wisps rising straight up, eyes wide and round, small open mouth — do NOT draw any magic effect or glow outside the body, only the blob;
+(4) hit: squashed flat and wide, two or three small dark droplets flying off close to the body; eyes squeezed shut drawn as > < in pale yellow;
+(5) down: melted into a flat dark puddle, wisps drooping; eyes drawn as two small pale-yellow swirls.
+
+The eyes stay the same pale-yellow color, size and spacing in every cell except cells 4 and 5. Style: the same rendering as image 1 — thick dark-brown outlines (bolder on the outer silhouette), flat colors with one soft lighter shade tone on the body so its round volume reads, one small simple highlight, a faint paper grain.
+
+IMPORTANT: do NOT draw a white sticker border around the blob and do NOT draw a shadow under it — the dark outline is the outermost edge (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the blob: no color fill, no white, no checkerboard pattern, no floor, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 喝藥格（戰士原文；術士、盜賊只換武器那句與代名詞）
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The sword stays in his RIGHT hand (the arm nearer to the viewer, on the LEFT side of his body in the picture), lowered at his side with the blade pointing down and slightly forward. The LEFT hand (the far arm, on the right side of his body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+### 睡覺床（原文）
+
+```text
+Image 1 is the art-style reference (a chibi sticker illustration of our hero) — use its rendering style and its scale.
+
+Draw ONE sticker illustration of a small cozy wooden inn bed, side view at a slight three-quarter angle: the headboard on the LEFT end, the footboard on the right, short sturdy legs, a fluffy cream pillow, and a patchwork quilt in muted warm colors (faded red, mustard, sage green squares). Someone is sound asleep completely tucked under the quilt: only a soft round lump under the quilt and the tip of a cream-colored nightcap with a small pompom peeking out on the pillow — NO face, NO hair, NO hands visible, so it does not show who is sleeping. Do NOT draw any Z letters, text or symbols.
+
+Size: drawn at the same scale as the character in image 1 — the whole bed is about 1.3 times as long as the character is tall, and the top of the headboard reaches about the character's shoulder height. The whole bed centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, muted warm colors, few details.
+
+IMPORTANT: do NOT draw a white sticker border around the bed and do NOT draw a shadow or floor under it — the dark-brown outline is the outermost edge (the white border and the shadow are added later). No scenery, no room, no wall.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the bed. Aspect ratio 16:9.
+```
