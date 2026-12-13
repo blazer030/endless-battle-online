@@ -31,14 +31,14 @@
 
 | 鍵 | 職業 | 板子用的姿勢表 |
 |---|---|---|
-| swordsman-m | 劍士（男） | `job-swordsman-m-sheet-codex-r2-clean.png（第二次）` |
+| swordsman-m | 劍士（男） | `job-swordsman-m-sheet-hybrid.png（第一次＋第三次的四格）` |
 | swordsman-f | 劍士（女） | `job-swordsman-f-sheet-codex-r2-clean.png（第二次）` |
 | knight-m | 騎士（男） | `job-knight-m-sheet-codex-r2-clean.png（第二次）` |
 | knight-f | 騎士（女） | `job-knight-f-sheet-codex-clean.png` |
 | archmage-m | 魔導師（男） | `job-archmage-m-sheet-codex-cf3-clean.png（空手修正版）` |
 | archmage-f | 魔導師（女） | `job-archmage-f-sheet-codex-cf3-clean.png（空手修正版）` |
-| spellblade-m | 元素劍士（男） | `job-spellblade-m-sheet-codex-r3-clean.png（第三次）` |
-| spellblade-f | 元素劍士（女） | `job-spellblade-f-sheet-codex-r4-clean.png（第四次）` |
+| spellblade-m | 元素劍士（男） | `job-spellblade-m-sheet-codex-r5-clean.png（第五次）` |
+| spellblade-f | 元素劍士（女） | `job-spellblade-f-sheet-codex-r5-clean.png（第五次）` |
 | priest-m | 祈禱師（男） | `job-priest-m-sheet-codex-cf3-clean.png（空手修正版）` |
 | priest-f | 祈禱師（女） | `job-priest-f-sheet-codex-cf3-clean.png（空手修正版）` |
 | hexer-m | 咒術師（男） | `job-hexer-m-sheet-codex-cf3-clean.png（施法修正版）` |
@@ -105,6 +105,14 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 ### 第 2 步第 2 次：使用者：「雙手並沒有都握在劍柄上」「男劍士的 7 8 11，左手都只剩4根指頭」→ 舉起格寫明兩拳上下疊在護手下方的劍柄、不碰劍身；張開的手寫明五指（只列和第一次不同的行）
 
 ```text
+WEAPON RULE, for every cell: the longsword is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) joins the grip only where a cell says "BOTH hands", otherwise it holds nothing; every open hand is drawn with all FIVE fingers — four fingers and a thumb, never four in total. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist — never a reverse grip. Each cell below says where the longsword tip points; follow it exactly. Note: the reference image may show the longsword in the other hand — ignore that and follow this rule.
+(4) wind-up: BOTH fists wrapped around the long leather grip BELOW the crossguard, stacked one directly above the other and touching: the right fist just under the crossguard, the left fist right under it near the pommel; NEITHER hand touches or holds the blade, both hands are on the handle only; the longsword raised high above the head, tip pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 第 2 步第 3 次：使用者：「男劍士的眼睛全部都不一樣了」→ 第二次眉毛變粗、眼睛變小；加寫臉照單人圖（細眉、離眼睛有距離）。第三次只取舉起、受擊、閃避、施法四格，其他格用第一次的（codex/hybrid.py）（只列和第一次不同的行）
+
+```text
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little. Match the face of image 1 exactly: the eyebrows are THIN, short, slightly curved dark-brown strokes placed clearly ABOVE the eyes with a visible gap of skin between eyebrow and eye — never thick, never touching or overlapping the top of the eyes; the eyes keep the same small vertical black ovals as image 1. In calm cells (1 idle, 2 walk, 10 victory) the eyebrows are relaxed and level, not slanted down.
 WEAPON RULE, for every cell: the longsword is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) joins the grip only where a cell says "BOTH hands", otherwise it holds nothing; every open hand is drawn with all FIVE fingers — four fingers and a thumb, never four in total. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist — never a reverse grip. Each cell below says where the longsword tip points; follow it exactly. Note: the reference image may show the longsword in the other hand — ignore that and follow this rule.
 (4) wind-up: BOTH fists wrapped around the long leather grip BELOW the crossguard, stacked one directly above the other and touching: the right fist just under the crossguard, the left fist right under it near the pommel; NEITHER hand touches or holds the blade, both hands are on the handle only; the longsword raised high above the head, tip pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
@@ -563,6 +571,14 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 (6) skill power-up: the right hand holds the rapier at his side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat tails and shoulder cape and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
 ```
 
+### 第 2 步第 4 次：使用者：「揮擊左手的位子還是很怪，女的甚至像是從右手長出左手」→ 左手收到背後被身體擋住，整格只畫持劍的右手（只列和第一次不同的行）
+
+```text
+(4) wind-up: coiled to thrust, NOT raised overhead: the RIGHT hand (the near arm) pulls the rapier straight BACK — the elbow bent and drawn back behind his body, the hilt pulled back beside his right hip at waist height — while the blade stays level, pointing FORWARD at the enemy (to the right) along the front of his body, the tip at chest height; the weight on the back leg, front knee slightly bent; the LEFT hand (the far arm) relaxed and slightly open, held low in front of the stomach for balance, elbow bent — not raised; eyebrows slanted down, mouth a short firm line;
+(5) strike: a long fencing lunge: the rapier is in the RIGHT hand — the arm NEARER to the viewer, its shoulder on the LEFT side of his body in the picture — and that near arm extends fully forward at shoulder height, drawn IN FRONT of the chest and overlapping the torso, with the rapier tip thrusting straight at the enemy (to the right); the LEFT arm (the far arm, its shoulder on the far side of the torso) is bent and tucked behind his back, completely hidden by the torso and the coat — NO second hand is visible anywhere in this cell: no open hand, no fist, nothing attached to or growing out of the right arm, nothing behind the hip on the left side of the picture; only ONE arm and ONE hand are drawn, the right one holding the rapier; front knee deeply bent, back leg straight, coat tails and shoulder cape flying behind; eyebrows slanted down, mouth open in a short yell.
+(6) skill power-up: the right hand holds the rapier at his side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat tails and shoulder cape and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+```
+
 ### 喝藥格
 
 ```text
@@ -639,6 +655,14 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 ```text
 (4) wind-up: coiled to thrust, NOT raised overhead: the RIGHT hand (the near arm) pulls the rapier straight BACK — the elbow bent and drawn back behind her body, the hilt pulled back beside her right hip at waist height — while the blade stays level, pointing FORWARD at the enemy (to the right) along the front of her body, the tip at chest height; the weight on the back leg, front knee slightly bent; the LEFT hand (the far arm) relaxed and slightly open, held low in front of the stomach for balance, elbow bent — not raised; eyebrows slanted down, mouth a short firm line;
 (5) strike: a long fencing lunge: the rapier is in the RIGHT hand — the arm NEARER to the viewer, its shoulder on the LEFT side of her body in the picture — and that near arm extends fully forward at shoulder height, drawn IN FRONT of the chest and overlapping the torso, with the rapier tip thrusting straight at the enemy (to the right); the LEFT arm (the far arm) swings DOWN and BACK behind her body as a counterweight, roughly in line with the back leg: the elbow almost straight, the open hand relaxed at about hip height behind her back, palm facing down and back — it is NOT raised above the shoulder, NOT bent up beside the head and NOT held out in front of the body; front knee deeply bent, back leg straight, coat skirt, shoulder cape and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
+(6) skill power-up: the right hand holds the rapier at her side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat skirt, shoulder cape and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+```
+
+### 第 2 步第 4 次：同男（只列和第一次不同的行）
+
+```text
+(4) wind-up: coiled to thrust, NOT raised overhead: the RIGHT hand (the near arm) pulls the rapier straight BACK — the elbow bent and drawn back behind her body, the hilt pulled back beside her right hip at waist height — while the blade stays level, pointing FORWARD at the enemy (to the right) along the front of her body, the tip at chest height; the weight on the back leg, front knee slightly bent; the LEFT hand (the far arm) relaxed and slightly open, held low in front of the stomach for balance, elbow bent — not raised; eyebrows slanted down, mouth a short firm line;
+(5) strike: a long fencing lunge: the rapier is in the RIGHT hand — the arm NEARER to the viewer, its shoulder on the LEFT side of her body in the picture — and that near arm extends fully forward at shoulder height, drawn IN FRONT of the chest and overlapping the torso, with the rapier tip thrusting straight at the enemy (to the right); the LEFT arm (the far arm, its shoulder on the far side of the torso) is bent and tucked behind her back, completely hidden by the torso and the coat — NO second hand is visible anywhere in this cell: no open hand, no fist, nothing attached to or growing out of the right arm, nothing behind the hip on the left side of the picture; only ONE arm and ONE hand are drawn, the right one holding the rapier; front knee deeply bent, back leg straight, coat skirt, shoulder cape and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
 (6) skill power-up: the right hand holds the rapier at her side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat skirt, shoulder cape and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
 ```
 
