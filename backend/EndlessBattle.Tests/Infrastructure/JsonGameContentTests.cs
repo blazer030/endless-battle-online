@@ -3903,4 +3903,41 @@ public class JsonGameContentTests
 
         Assert.Equal(new ArmorIgnoreEffect(2) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 5) }, LoadSkills(skill).GetSkill("cleave").LevelAt(1).Effects.Single());
     }
+
+    private const string SwordIntentEffect = """{ "kind": "ReduceCooldown", "role": "Attack", "amount": 1, "trigger": "NormalAttackHit" }""";
+
+    // 規格 skill-effects「Reducing cooldowns when a normal attack lands」的載入檢查：前兩列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> ReduceCooldownEffects => new()
+    {
+        { AlwaysOnEffect("intent", SwordIntentEffect), true },
+        { AlwaysOnEffect("intent", SwordIntentEffect.Replace("\"Attack\"", "\"Support\"")), true },
+        { AlwaysOnEffect("intent", SwordIntentEffect.Replace("\"amount\": 1", "\"amount\": 0")), false },
+        { AlwaysOnEffect("intent", SwordIntentEffect.Replace(", \"amount\": 1", "")), false },
+        { AlwaysOnEffect("intent", SwordIntentEffect.Replace("\"Attack\"", "\"Defense\"")), false },
+        { AlwaysOnEffect("intent", SwordIntentEffect.Replace(", \"trigger\": \"NormalAttackHit\"", "")), false },
+        { AlwaysOnEffect("intent", SwordIntentEffect.Replace("NormalAttackHit", "Evaded")), false },
+        { AlwaysOnEffect("intent", SwordIntentEffect.Replace("}", ", \"rounds\": 1 }")), false },
+        { ChanceSkill("intent", SwordIntentEffect), false },
+        { AlwaysOnEffect("intent", """{ "kind": "StatChange", "target": "Caster", "stat": "HitRate", "amount": 20, "rounds": 0, "trigger": "NormalAttackHit" }"""), false },
+        { SkillJson("intent", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, $$"""[{ "source": "NormalAttack", "percent": 20, "onHit": [{{SwordIntentEffect.Replace(", \"trigger\": \"NormalAttackHit\"", "")}}] }]""")), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(ReduceCooldownEffects))]
+    public void Reduce_cooldown_is_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.IsType<ReduceCooldownEffect>(LoadSkills(skill).GetSkill("intent").LevelAt(1).Effects.Single());
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "intent 第 1 級");
+        }
+    }
+
+    [Fact]
+    public void Reduce_cooldown_reads_its_role_and_trigger() =>
+        Assert.Equal(new ReduceCooldownEffect(SkillRole.Attack, 1) { Trigger = SkillEffectTrigger.NormalAttackHit },
+            LoadSkills(AlwaysOnEffect("intent", SwordIntentEffect)).GetSkill("intent").LevelAt(1).Effects.Single());
 }

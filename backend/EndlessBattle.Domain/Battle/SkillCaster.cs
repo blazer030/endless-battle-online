@@ -262,6 +262,44 @@ public sealed class SkillCaster
 
     // 普通攻擊打中、對手還站著時（規格 skill-strikes「Skills can follow the caster's normal attack」）：常駐的一定發動，有條件的照命中後的規則。
     // 回傳發動的技能，戰鬥接著打它那一級的出手清單
+    // 普通攻擊打中（規格 skill-effects「Reducing cooldowns when a normal attack lands」）：常駐技能裡 trigger 是 NormalAttackHit 的效果當場生效，
+    // 回傳生效的技能（每個一筆，給觸發的技能事件）；沒有這種效果時是空清單
+    public IReadOnlyList<SkillCast> NormalAttackLanded(int healthPoints, int manaPoints)
+    {
+        List<SkillCast> casts = [];
+        foreach (var equipped in skills.Where(skill => skill.Skill.IsAlwaysOn))
+        {
+            var reductions = equipped.Skill.LevelAt(equipped.Level).Effects.OfType<ReduceCooldownEffect>()
+                .Where(effect => effect.Trigger == SkillEffectTrigger.NormalAttackHit).ToList();
+            if (reductions.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var reduction in reductions)
+            {
+                ReduceCooldowns(reduction);
+            }
+
+            casts.Add(new SkillCast(equipped, healthPoints, manaPoints, Heal: 0));
+        }
+
+        return casts;
+    }
+
+    // 角色相同的主動技能剩餘冷卻各減 amount；減到 0 以下就是沒有冷卻
+    private void ReduceCooldowns(ReduceCooldownEffect reduction)
+    {
+        foreach (var skill in cooldowns.Keys.Where(skill => skill.Skill.Type == SkillType.Active && skill.Skill.Role == reduction.Role).ToList())
+        {
+            cooldowns[skill] -= reduction.Amount;
+            if (cooldowns[skill] <= 0)
+            {
+                cooldowns.Remove(skill);
+            }
+        }
+    }
+
     public IReadOnlyList<SkillCast> CastFollowUp(
         int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
         Cast(SkillTiming.AfterNormalAttackHit, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
@@ -616,7 +654,7 @@ public sealed class SkillCaster
         var attackDone = attacksDone.Contains(equipped);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, []).Where(effect => age < Math.Max(1, effect.Rounds));
         return equipped.Skill.LevelAt(equipped.Level).Effects
-            .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (effect.Trigger is null || evaded) && (equipped.Skill.IsAlwaysOn
+            .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
                 || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
             .Concat(triggered);
     }

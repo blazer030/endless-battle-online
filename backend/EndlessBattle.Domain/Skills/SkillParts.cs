@@ -77,7 +77,8 @@ public abstract record SkillEffect(int Rounds)
 }
 
 // 效果在戰鬥中的事件發生後才生效：Evaded 是對手照物理判定的一下沒打中自己，生效到自己下一次出手結束
-public enum SkillEffectTrigger { Evaded }
+// NormalAttackHit 是施放者的普通攻擊打中（同時機 AfterNormalAttackHit 算的一次），當場生效
+public enum SkillEffectTrigger { Evaded, NormalAttackHit }
 
 // 效果等出手打完後的生效條件：至少一下打中、每一下都打中、至少一下打中且暴擊
 public enum SkillEffectWhen { AnyStrikeHit, AllStrikesHit, AnyStrikeCritical }
@@ -126,6 +127,10 @@ public sealed record EndureEffect(int Uses, int Rounds = 0) : SkillEffect(Rounds
 
 // 持續期間，施放者的技能發動時不扣 SP、SP 夠不夠都能發動；發動它的那一次照付（規格 skill-effects「Free skill point costs」）
 public sealed record FreeSkillPointsEffect(int Rounds) : SkillEffect(Rounds);
+
+// 生效時施放者裝備中、角色是 Role 的主動技能剩餘冷卻各減 Amount，不低於 0；
+// 由 trigger NormalAttackHit 觸發（規格 skill-effects「Reducing cooldowns when a normal attack lands」）
+public sealed record ReduceCooldownEffect(SkillRole Role, int Amount, int Rounds = 0) : SkillEffect(Rounds);
 
 // 常駐：施放者每一下攻擊無視對手該種護甲的 Percent%，和出手調整 IgnoreArmor 相加、最多 100，真實傷害不受影響；
 // 有 Stacking 時值是 Percent × 目前層數（規格 skill-effects「Ignoring armor as a standing effect」）
@@ -182,6 +187,7 @@ public static class SkillPartRules
         ?? HealthPointThresholdProblem(level.Effects, level.Strikes.SelectMany(strike => strike.OnHit))
         ?? TriggerProblem(level)
         ?? ResetCooldownProblem(level)
+        ?? ReduceCooldownProblem(level)
         ?? RestoreOverTimeProblem(level)
         ?? FreeSkillPointsProblem(level)
         ?? AlwaysOnEffectProblem(level);
@@ -217,8 +223,9 @@ public static class SkillPartRules
         return null;
     }
 
-    // 迴避後生效（規格 skill-effects「An effect can start when the caster evades」）：只放在常駐技能裡自己的能力增減、rounds 0、
-    // 不和 when 一起、不在命中後效果裡。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    // 迴避後生效（規格 skill-effects「An effect can start when the caster evades」）：只放在常駐技能裡自己的能力增減；
+    // 普通攻擊命中後生效（「Reducing cooldowns when a normal attack lands」）：只放在常駐技能裡的減少冷卻。
+    // 兩者都 rounds 0、不和 when 一起、不在命中後效果裡。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     public static string? TriggerProblem(SkillLevel level)
     {
         if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect.Trigger is not null))
@@ -228,12 +235,13 @@ public static class SkillPartRules
 
         foreach (var effect in level.Effects.Where(effect => effect.Trigger is not null))
         {
-            var problem = effect switch
+            var problem = (effect.Trigger, effect) switch
             {
-                not StatChangeEffect { Target: SkillTarget.Caster } => "只能放在自己的能力增減",
+                (SkillEffectTrigger.Evaded, not StatChangeEffect { Target: SkillTarget.Caster }) => "只能放在自己的能力增減",
+                (SkillEffectTrigger.NormalAttackHit, not ReduceCooldownEffect) => "NormalAttackHit 只能放在 ReduceCooldown",
                 _ when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
-                { When: not null } => "不能和 when 一起用",
-                { Rounds: not 0 } => "的 rounds 必須是 0",
+                (_, { When: not null }) => "不能和 when 一起用",
+                (_, { Rounds: not 0 }) => "的 rounds 必須是 0",
                 _ => null,
             };
             if (problem is not null)
@@ -269,6 +277,23 @@ public static class SkillPartRules
                 => "的 ResetCooldown 不能和持續 2 回合以上的效果放在同一級",
             _ => null,
         };
+    }
+
+    // 減少冷卻（規格 skill-effects「Reducing cooldowns when a normal attack lands」）：只放在一級的效果清單、amount 至少 1，
+    // 一定由普通攻擊命中觸發（常駐由 trigger 的規則擋下）。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? ReduceCooldownProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect is ReduceCooldownEffect))
+        {
+            return "的 onHit 效果不能是 ReduceCooldown";
+        }
+
+        return level.Effects.OfType<ReduceCooldownEffect>().Select(reduction => reduction switch
+        {
+            { Amount: < 1 } => "的 ReduceCooldown 的 amount 至少要 1",
+            { Trigger: not SkillEffectTrigger.NormalAttackHit } => "的 ReduceCooldown 必須有 trigger NormalAttackHit",
+            _ => null,
+        }).FirstOrDefault(problem => problem is not null);
     }
 
     // 每回合回復（規格 skill-effects「Restoring over rounds」）：只放在一級的效果清單、至少持續 1 回合、沒有 when

@@ -295,7 +295,15 @@ public static class WogBattle
 
                 HitSkills(CombatSide.Player, result, hitSeconds);
 
-                // 普通攻擊打中、怪物還站著時追加出手（攻擊技能打的不算普通攻擊）
+                // 普通攻擊打中（攻擊技能打的不算普通攻擊）：普通攻擊命中後的效果當場生效；怪物還站著時追加出手
+                if (!playerCaster.IsAttacking && result.Parts.Any(part => part.Hit))
+                {
+                    foreach (var cast in playerCaster.NormalAttackLanded(playerHealthPoints, playerManaPoints))
+                    {
+                        Record(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, hitSeconds) with { Triggered = true });
+                    }
+                }
+
                 if (!playerCaster.IsAttacking && monsterHealthPoints > 0 && result.Parts.Any(part => part.Hit))
                 {
                     PlayerFollowUp(kinds, hitSeconds);
@@ -508,7 +516,15 @@ public static class WogBattle
                     HitSkills(CombatSide.Monster, result, hitSeconds);
                 }
 
-                // 同玩家：普通攻擊打中、玩家還站著時追加出手
+                // 同玩家：普通攻擊打中時普通攻擊命中後的效果當場生效，玩家還站著時追加出手
+                if (hitPart && !monsterCaster.IsAttacking)
+                {
+                    foreach (var cast in monsterCaster.NormalAttackLanded(monsterHealthPoints, monsterManaPoints))
+                    {
+                        Record(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, hitSeconds) with { Triggered = true });
+                    }
+                }
+
                 if (hitPart && !monsterCaster.IsAttacking && playerHealthPoints > 0)
                 {
                     MonsterFollowUp(monsterKind, hitSeconds);

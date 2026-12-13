@@ -112,6 +112,7 @@ public static class SkillSummary
     {
         null => "",
         SkillEffectTrigger.Evaded => "迴避後下一次出手 ",
+        SkillEffectTrigger.NormalAttackHit => "普通攻擊命中後 ",
         _ => throw new ArgumentOutOfRangeException(nameof(trigger), trigger, "未知的生效事件"),
     };
 
@@ -194,6 +195,7 @@ public static class SkillSummary
             StunEffect stun => $"對手無法行動 機率 {stun.Chance}%",
             FreeSkillPointsEffect => "技能不消耗 SP",
             ActsFirstEffect => "必定先手",
+            ReduceCooldownEffect reduction => $"{(reduction.Role == SkillRole.Attack ? "攻擊" : "輔助")}技能冷卻 -{reduction.Amount}",
             ArmorIgnoreEffect { Stacking: { } stacking } ignore => $"每次攻擊命中 再無視 {Number(ignore.Percent)}% 護甲（最多 {stacking.Maximum} 層）",
             ArmorIgnoreEffect ignore => $"攻擊無視 {Number(ignore.Percent)}% 護甲",
             BuffAmplifyEffect amplify => $"每有一招發動中的輔助技能，增益效果 +{Number(amplify.Percent)}%",

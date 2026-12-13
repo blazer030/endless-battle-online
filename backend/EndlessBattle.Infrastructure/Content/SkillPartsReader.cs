@@ -176,6 +176,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "ElementAdvantage":
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new ElementAdvantageEffect(Double(element, "percent"), rounds);
+            case "ReduceCooldown":
+                AllowEffect(element, kind, "kind", "role", "amount");
+                return new ReduceCooldownEffect(Enum<SkillRole>(element, "role", "角色"), Int(element, "amount"), rounds);
             case "ArmorIgnore":
                 AllowEffect(element, kind, "kind", "rounds", "percent", "stacking");
                 return new ArmorIgnoreEffect(Double(element, "percent"), rounds) { Stacking = OptionalStacking(element) };

@@ -2430,4 +2430,80 @@ public class WogBattleSkillTests
 
         Assert.Equal(CombatFormulas.Mitigate(100, 100, 0), FirstRoundAttacksBy(outcome, CombatSide.Player)[0].Damage);
     }
+
+    // 劍意：常駐、普通攻擊命中時攻擊技能冷卻 -amount；裝在被動欄
+    private static EquippedSkill SwordIntent(int amount = 1) =>
+        new(new SkillDefinition("sword-intent", "劍意", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new ReduceCooldownEffect(SkillRole.Attack, amount) { Trigger = SkillEffectTrigger.NormalAttackHit }])]), 1, 5);
+
+    // 玩家的技能觸發（triggered 的技能事件）各在第幾回合
+    private static List<int> TriggeredRounds(BattleOutcome outcome, string skillId)
+    {
+        var round = 0;
+        var rounds = new List<int>();
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent roundEvent)
+            {
+                round = roundEvent.Round;
+            }
+            else if (battleEvent is SkillEvent { Caster: CombatSide.Player, Triggered: true } skill && skill.SkillId == skillId)
+            {
+                rounds.Add(round);
+            }
+        }
+
+        return rounds;
+    }
+
+    // 規格 skill-effects「Only the named role」：攻擊、輔助技能都冷卻 3，第 1 回合都發動；之後每回合普通攻擊打中，攻擊技能的冷卻多扣 1 →
+    // 第 4 回合就能再發動，輔助技能照常第 5 回合。擲骰一律 0.0（玩家先攻、每下都中）
+    [Fact]
+    public void Reduce_cooldown_only_shortens_the_named_role()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10),
+            [Sure("strike", SkillRole.Attack, 1, PowerUp, cooldown: 3), Sure("focus", SkillRole.Support, 2, PowerUp, cooldown: 3), SwordIntent()], new ScriptedRandom(0.0));
+
+        Assert.Equal([1, 4, 7], RoundsUsed(outcome, "strike").Take(3));
+        Assert.Equal([1, 5, 9], RoundsUsed(outcome, "focus").Take(3));
+    }
+
+    // 規格 skill-effects「What does not count」：第 1 回合是攻擊技能的出手、不算；之後每回合普通攻擊打中算一次，
+    // 跟著的追加出手（迴響）打中不算。每次生效記一筆 triggered 的技能事件
+    [Fact]
+    public void Reduce_cooldown_counts_only_landed_normal_attacks()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [StrikeSkill(LightHits), Echo(), SwordIntent()], new ScriptedRandom(0.0));
+
+        Assert.Equal([2, 3, 4], TriggeredRounds(outcome, "sword-intent").TakeWhile(round => round <= 4));
+    }
+
+    // 普通攻擊落空不算（擲骰一律 0.99：雙方都落空）
+    [Fact]
+    public void Reduce_cooldown_ignores_missed_normal_attacks()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [SwordIntent()], new ScriptedRandom(0.99));
+
+        Assert.Empty(TriggeredRounds(outcome, "sword-intent"));
+    }
+
+    // 物理魔法兩面的普通攻擊算一次
+    [Fact]
+    public void A_two_sided_normal_attack_reduces_cooldown_once()
+    {
+        var outcome = WogBattle.Run(PhysicalCasterWithMagic() with { NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Both }, Monster(hp: 100_000, at: 10),
+            [SwordIntent()], new ScriptedRandom(0.0));
+
+        Assert.Equal([1, 2, 3], TriggeredRounds(outcome, "sword-intent").TakeWhile(round => round <= 3));
+    }
+
+    // 規格 skill-effects「Not below zero」：一次減 5，冷卻 3 的攻擊技能第 2 回合就清空，第 3 回合再發動，之後也不會變成負的冷卻
+    [Fact]
+    public void Reduce_cooldown_stops_at_zero()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Sure("strike", SkillRole.Attack, 1, PowerUp, cooldown: 3), SwordIntent(amount: 5)],
+            new ScriptedRandom(0.0));
+
+        Assert.Equal([1, 3, 5], RoundsUsed(outcome, "strike").Take(3));
+    }
 }

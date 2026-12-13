@@ -419,4 +419,10 @@ public class SkillSummaryTests
         Assert.EndsWith("每次攻擊命中 再無視 2% 護甲（最多 5 層）",
             SkillSummary.Of(Level([], [], [new ArmorIgnoreEffect(2) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 5) }])));
     }
+
+    // 規格 skill-effects「Effect text describes the swordsman parts」：普通攻擊命中後的減少冷卻
+    [Fact]
+    public void Reduce_cooldown_part() =>
+        Assert.EndsWith("普通攻擊命中後 攻擊技能冷卻 -1",
+            SkillSummary.Of(Level([], [], [new ReduceCooldownEffect(SkillRole.Attack, 1) { Trigger = SkillEffectTrigger.NormalAttackHit }])));
 }
