@@ -965,6 +965,28 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the swordsman parts」的 Round trip：劍士的四招逐一讀出、原樣寫回，發布後 skills.json 逐位元組相同
+    [Fact]
+    public async Task The_swordsman_skills_round_trip()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        foreach (var skillId in new[] { "skill-711", "skill-712", "skill-713", "skill-605" })
+        {
+            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+
+        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
+
+        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
+        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
+    }
+
     // 規格 content-draft「A wrong part is rejected on write」：鐵壁第 1 級的減傷加上 whileHitPointsBelow 100 → 不寫草稿
     [Fact]
     public async Task A_wrong_health_point_threshold_is_refused()
