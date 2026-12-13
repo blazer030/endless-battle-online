@@ -594,6 +594,28 @@ describe("stageCuesFor", () => {
     expect(stageCuesFor(skill({ lasting: true, heal: 30 }))).toEqual([])
     expect(stageCuesFor(skill({ triggered: true, triggerKind: "FollowUp" }))).toEqual([])
     expect(stageCuesFor(skill({ triggered: true, triggerKind: "Endured" }))).toEqual([])
+    expect(stageCuesFor(skill({ triggered: true, triggerKind: "Reflected", damage: 45 }))).toEqual(
+      [],
+    )
+  })
+
+  // 規格 adventure-screen：反射照持續傷害與回復的方式改 HP——對手剩下的 HP、施放者加回復；打到 0 之後照致命一擊一樣結束
+  it("applyToStage_Reflection_ChangesBothSidesAndCanEndTheFight", () => {
+    const reflected = applyToStage(
+      { ...midFight, playerHp: 40, playerHpMax: 100 },
+      skill({
+        triggered: true,
+        triggerKind: "Reflected",
+        damage: 45,
+        heal: 30,
+        opponentHealthPointsAfter: 0,
+      }),
+    )
+
+    expect(reflected).toMatchObject({ playerHp: 70, monsterHp: 0 })
+    expect(
+      applyToStage(reflected, { type: "defeat", loser: "Monster", atSeconds: 2 }).monsterDefeated,
+    ).toBe(true)
   })
 
   it("stageCuesFor_LevelUpEscapeAndTimeout", () => {

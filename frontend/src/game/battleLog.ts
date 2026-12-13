@@ -104,6 +104,10 @@ const describeLasting = (event: SkillEvent, healed: string, damaged: string): Lo
   ]
 }
 
+// 反射順帶的回復接在同一句後面
+const reflectedHeal = (event: SkillEvent, holder: string): string =>
+  event.heal > 0 ? `，${holder}回復 ${formatNumber(event.heal)} 點 HP` : ""
+
 // 怪物的施放：回復與對玩家造成的傷害、削減的 SP，不寫消耗
 const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] => {
   if (event.lasting) return describeLasting(event, monster, "你")
@@ -111,6 +115,13 @@ const describeMonsterSkill = (event: SkillEvent, monster: string): LogEntry[] =>
     return [{ text: `${monster}的${event.skillName}追擊！`, kind: "trigger" }]
   if (event.triggerKind === "Endured")
     return [{ text: `${monster}以${event.skillName}撐住了。`, kind: "trigger" }]
+  if (event.triggerKind === "Reflected")
+    return [
+      {
+        text: `${monster}的${event.skillName}反射，你受到 ${formatNumber(event.damage)} 點傷害${reflectedHeal(event, monster)}。`,
+        kind: "normal",
+      },
+    ]
   // 觸發的效果只寫結果
   const lines: LogEntry[] = event.triggered
     ? []
@@ -141,6 +152,13 @@ const describeSkill = (event: SkillEvent, monster: string): LogEntry[] => {
     return [{ text: `${event.skillName}追擊！`, kind: "trigger" }]
   if (event.triggerKind === "Endured")
     return [{ text: `你以${event.skillName}撐住了，剩下 1 點 HP。`, kind: "trigger" }]
+  if (event.triggerKind === "Reflected")
+    return [
+      {
+        text: `${event.skillName}反射，${monster}受到 ${formatNumber(event.damage)} 點傷害${reflectedHeal(event, "你")}。`,
+        kind: "normal",
+      },
+    ]
   // 觸發的效果只寫結果，沒有施展與消耗
   const lines: LogEntry[] = event.triggered
     ? []

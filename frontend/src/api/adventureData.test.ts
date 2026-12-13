@@ -291,12 +291,15 @@ test("AdvanceConverter_KeepsTriggered", () => {
   expect(attackOf({ ...skillDto, triggered: true })).toMatchObject({ triggered: true })
 })
 
-// 規格 adventure-screen：技能事件帶 triggerKind（null、FollowUp、Endured），其他值拒絕
+// 規格 adventure-screen：技能事件帶 triggerKind（null、FollowUp、Endured、Reflected），其他值拒絕
 test("AdvanceConverter_KeepsTheTriggerKind", () => {
   const skillDto = eventDtos.find((dto) => dto.type === "skill")!
 
   expect(attackOf({ ...skillDto, triggered: true, triggerKind: "Endured" })).toMatchObject({
     triggerKind: "Endured",
+  })
+  expect(attackOf({ ...skillDto, triggered: true, triggerKind: "Reflected" })).toMatchObject({
+    triggerKind: "Reflected",
   })
   expect(() => attackOf({ ...skillDto, triggerKind: "Evaded" as never })).toThrow()
 })

@@ -314,6 +314,39 @@ const cases: [string, PlaybackItem, Line[]][] = [
     [["史萊姆以死撐撐住了。", "trigger"]],
   ],
   [
+    "player reflected",
+    skill({ skillName: "反擊", triggered: true, triggerKind: "Reflected", damage: 45 }),
+    [["反擊反射，史萊姆受到 45 點傷害。", "normal"]],
+  ],
+  [
+    "player reflected with heal",
+    skill({ skillName: "反擊", triggered: true, triggerKind: "Reflected", damage: 45, heal: 30 }),
+    [["反擊反射，史萊姆受到 45 點傷害，你回復 30 點 HP。", "normal"]],
+  ],
+  [
+    "monster reflected",
+    skill({
+      caster: "Monster",
+      skillName: "反擊",
+      triggered: true,
+      triggerKind: "Reflected",
+      damage: 45,
+    }),
+    [["史萊姆的反擊反射，你受到 45 點傷害。", "normal"]],
+  ],
+  [
+    "monster reflected with heal",
+    skill({
+      caster: "Monster",
+      skillName: "反擊",
+      triggered: true,
+      triggerKind: "Reflected",
+      damage: 45,
+      heal: 30,
+    }),
+    [["史萊姆的反擊反射，你受到 45 點傷害，史萊姆回復 30 點 HP。", "normal"]],
+  ],
+  [
     "describeAttack_StunnedPlayer_WritesMutedLine",
     attack({ hit: false, damage: 0, stunned: true }),
     [["你暈眩中，無法行動。", "muted"]],
@@ -1154,5 +1187,25 @@ test("describePlaybackItem_WritesTheFollowUpBeforeItsHit", () => {
   expect([followUp, hit].flatMap((item) => describePlaybackItem(item, "史萊姆"))).toEqual([
     { text: "迴響追擊！", kind: "trigger" },
     { text: "你攻擊史萊姆，造成 30 點傷害。", kind: "normal" },
+  ])
+})
+
+// 規格 adventure-screen「A reflection that ends the fight」：反射打倒怪物時先寫反射，再照致命一擊之後一樣結束
+test("describePlaybackItem_WritesALethalReflectionBeforeTheDefeat", () => {
+  const reflected = skill({
+    skillName: "反擊",
+    triggered: true,
+    triggerKind: "Reflected",
+    damage: 45,
+    opponentHealthPointsAfter: 0,
+  })
+
+  expect(
+    [reflected, event({ type: "defeat", loser: "Monster" })].flatMap((item) =>
+      describePlaybackItem(item, "史萊姆"),
+    ),
+  ).toEqual([
+    { text: "反擊反射，史萊姆受到 45 點傷害。", kind: "normal" },
+    { text: "史萊姆倒下了。", kind: "normal" },
   ])
 })
