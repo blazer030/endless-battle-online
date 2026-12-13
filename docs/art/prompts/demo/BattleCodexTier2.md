@@ -31,6 +31,7 @@
     - 第三輪（素材庫 v549，試做）使用者：「雖然有好不少，但我覺得反手握還是有點問題，試看看正手握小刀好了，像一階的賊那樣」。匕首外形不變（單刃直刀），只把 `DAGGER` 的握法改成正手（刃從拇指那側伸出），各格改回盜賊的寫法（`blade()` 預設：待機刀尖朝前、舉起高舉過頭、揮擊往前直刺、勝利左手舉刀刃朝上）。單人圖用 Codex 附 v548 的單人圖只改握法（`jobs/assassin-<m|f>-ref-fwd.txt`）。反手版的提示詞留在 `jobs/assassin-<m|f>-sheet-d1.txt`、`jobs_tier2-before-forward.py`，圖片原檔都沒覆蓋。對照 `.design-work/shots/assassin-forward-compare.png`。
     - 第四輪（素材庫 v550）使用者：「男刺客集氣和喝藥水的表情不太對，跟其他人都不一樣，然後舉起的動做應該要像元素劍士一樣是向後拉，短劍應該也是用刺的而不是劈的」。舉起照元素劍士改成持刀手往後拉到腰旁、刀身水平朝前；揮擊寫明直刺；男的集氣格原本閉眼 > <，寫明維持黑點眼；男的喝藥格原本是平靜閉眼加嘟嘴，改寫成跟其他人一樣的 ^ ^ 開心閉眼（`make_drink.py` 的 `HAPPY_EYES`，只套男刺客）。整張重產後只取要改的格換進去，其他格維持 v549。對照 `.design-work/shots/assassin-pullback-compare.png`。
     - 第五輪（素材庫 v551）使用者：「女刺客待機的眼睛，施法右手拿刀的握法，勝利姿勢的眼睛跟別人不同，男刺客受擊時右手手套沒了，只差這幾個」。女待機、勝利的眼睛比其他格大且看不到眉毛；女施法手指沒握實；男受擊近側前臂少了護腕。四格各自切出來，附單格請 Codex 只改那一處（`codex/cellfix/*.txt`、`cellfix.sh`），再用 `cellswap.py` 依原格高度縮放換回姿勢表（`-sheet-codex-f4.png`），其他格不動。對照 `.design-work/shots/cellfix-compare.png`、`assassin-cellfix-compare.png`。
+    - 第六輪（素材庫 v552）使用者：「眼睛大小都變了…」。量過才發現原本各格眼睛一樣大（約 10×18 像素），第五輪判斷「眼睛比較大」是錯的，真正不同的是眉毛被瀏海蓋住；Codex 單格修圖又照提示詞把眼睛畫小（待機 6×12、勝利 7×14）。用 `codex/eyefix.py` 把兩格的眼睛依原格平均高度、同一倍率放大回去（保留眉毛），再用 cellswap 換回（`-sheet-codex-f5.png`）。教訓：說「眼睛不同」時先量各格眼睛的像素大小再下判斷；單格修圖的提示詞不要叫它改眼睛大小。對照 `.design-work/shots/assassin-f-eyes-compare.png`。
     - 喝藥格：面罩拉到下巴下、圍在脖子上，嘴露出來直接就瓶喝（`make_drink.py` 的 `MASK_DOWN`）。選這個而不是側身遮嘴或從面罩下緣喝，是因為 Q 版正側面看得最清楚，也最像「拉下來喝」。
   - 喝藥格「藥罐上都多了一個藥塞子，藥塞子不用留」（素材庫 v547）：喝藥格的範本寫了「with a cork stopper」，28 組裡有 16 組畫出塞子（大法師男女、刺客男女、格鬥家女、咒術師男女、騎士男、吟遊詩人男女、祈禱師男、元素劍士男、劍士男、馴獸師男女、戰士男）。`make_drink.py` 把那句換成瓶子已打開、不畫塞子（`NO_CORK`），28 組全部重產，只換上原本有塞子的 16 組；另外 12 組原本就沒畫塞子，保留舊圖（它們是用含 cork 那句的舊提示詞產的，舊句子見 `extra/drink-warrior.txt`）。對照 `.design-work/shots/drink-nocork-compare.png`。
   - 馴獸師（女）閃避格四指：`make_prompts.py` 加 HAND RULE（張開的手五指，閃避格的空手五指張開）重產整張（`job-tamer-f-sheet-codex-r2.png`），只取閃避格拼進原本那張（`codex/hybrid.py` → `job-tamer-f-sheet-hybrid.png`），其他格與臉不變。
@@ -63,7 +64,7 @@
 | tamer-m | 馴獸師（男） | `job-tamer-m-sheet-codex-clean.png` |
 | tamer-f | 馴獸師（女） | `job-tamer-f-sheet-codex-clean.png` |
 | assassin-m | 刺客（男） | `job-assassin-m-sheet-codex-f4.png（正手握＋舉起後拉＋單格修正）` |
-| assassin-f | 刺客（女） | `job-assassin-f-sheet-codex-f4.png（正手握＋舉起後拉＋單格修正）` |
+| assassin-f | 刺客（女） | `job-assassin-f-sheet-codex-f5.png（正手握＋舉起後拉＋單格修正＋眼睛縮放）` |
 | hexer-f | 咒術師（女） | `job-hexer-f-sheet-codex-cf3-clean.png（施法修正版）` |
 
 ## 劍士（男）（`swordsman-m`）
