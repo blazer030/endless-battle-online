@@ -3992,7 +3992,7 @@ public class JsonGameContentTests
         }
     }
 
-    // 規格 skill-effects「The swordsman parts are refused where they are not supported」的例表：前五列各違反一條，最後一列可以載入
+    // 規格 skill-effects「The swordsman parts are refused where they are not supported」的例表：前六列各違反一條，最後一列可以載入
     public static TheoryData<string, string?> UnsupportedSwordsmanPlacements => new()
     {
         { AlwaysOnEffect("part", SwordIntentEffect.Replace(", \"trigger\": \"NormalAttackHit\"", "")), "的 ReduceCooldown 必須有 trigger NormalAttackHit" },
@@ -4003,6 +4003,7 @@ public class JsonGameContentTests
         { SkillJson("part", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, $$"""[{ "source": "NormalAttack", "percent": 20, "onHit": [{{ExtendedBuff}}] }]""")),
             "的 onHit 效果不能有 extension" },
         { FollowUpSkillWith("part", ExtendedBuff.Replace("\"rounds\": 4,", "\"rounds\": 4, \"when\": \"AllStrikesHit\",")), "extension 不能和 when 一起用" },
+        { AlwaysOnEffect("part", """{ "kind": "ArmorIgnore", "percent": 25, "rounds": 0 }"""), "的 ArmorIgnore 不能有 rounds" },
         { AlwaysOnEffect("part", SwordIntentEffect), null },
     };
 
