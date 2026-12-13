@@ -35,7 +35,7 @@ A monster record in the content SHALL describe the monster at level 1 and SHALL 
 
 ### Requirement: Encounters are listed in their own content file
 
-`backend/content/encounters.json` SHALL list where each monster is met: every row SHALL have `placeId`, `monsterId`, `minimumLevel` and `maximumLevel`, and `subPlace` (the 1-based index of a sub-place) when the place has sub-places. A row with `placeId` 0 SHALL be global: it SHALL count as a row of every place and every sub-place. A monster MAY have rows in several places, each with its own levels. Loading SHALL fail with a `GameContentException` naming the row's place, sub-place and monster when the place does not exist, when `subPlace` is missing or out of range in a place with sub-places, when `subPlace` is present in a place without sub-places or in a global row, when the monster does not exist, when the levels do not satisfy 1 ≤ `minimumLevel` ≤ `maximumLevel` ≤ 200, when two rows have the same place, sub-place and monster, or when the monster's HP or experience at `maximumLevel` (experience including the area's multiplier) exceeds 2147483647.
+`backend/content/encounters.json` SHALL list where each monster is met: every row SHALL have `placeId`, `monsterId`, `minimumLevel` and `maximumLevel`, and `subPlace` (the 1-based index of a sub-place) when the place has sub-places. A row with `placeId` 0 SHALL be global: it SHALL count as a row of every place and every sub-place. A monster MAY have rows in several places, each with its own levels. Loading SHALL fail with a `GameContentException` naming the row's place, sub-place and monster when the place does not exist, when `subPlace` is missing or out of range in a place with sub-places, when `subPlace` is present in a place without sub-places or in a global row, when the monster does not exist, when the levels do not satisfy 1 ≤ `minimumLevel` ≤ `maximumLevel` ≤ 200, when two rows have the same place, sub-place and monster, or when any value of the monster scaled by level exceeds 2147483647 at `maximumLevel`: HP, SP, physical and magic damage, physical and magic armor, the four stats, the combat values the content gives directly, experience and money, with experience counted both without and with the area's multiplier (for a global row, the largest multiplier of any area); the error SHALL also name the value.
 
 #### Scenario: One monster in two places
 
@@ -58,6 +58,7 @@ A monster record in the content SHALL describe the monster at level 1 and SHALL 
 | `minimumLevel` 5, `maximumLevel` 4 | minimum above maximum |
 | `maximumLevel` 201 | above 200 |
 | the same place, sub-place and monster as another row | duplicate |
+| a monster with `money` 200000 and `maximumLevel` 200 | money above 2147483647 at level 200 |
 
 - **WHEN** the content has the row of a line of the table
 - **THEN** loading throws a `GameContentException` that names the row's place, sub-place and monster
