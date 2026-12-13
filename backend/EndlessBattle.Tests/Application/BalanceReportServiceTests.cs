@@ -104,6 +104,29 @@ public class BalanceReportServiceTests
         Assert.NotEqual(PlainDuelsWithSpriteAt((1, 1), (1, 1)), middle);
     }
 
+    // 規格 monster-levels「Global rows and other sub-places widen the range」：雪精的全域列 1～2 級、分區 2 的列 5～9 級，
+    // 參考角色站分區 1 → 合成 1～9、打 5 級；不是冒險時分區 1 只合併全域列的 1～2（打 1 級）
+    [Fact]
+    public void Matchups_MergeGlobalRowsAndOtherSubPlacesIntoTheRange()
+    {
+        using var directories = new AdminContentDirectories();
+        Edit(directories, "encounters.json", root =>
+        {
+            var rows = root["encounters"]!.AsArray().Select(row => row!.AsObject()).Where(row => (string?)row["monsterId"] == "test-sprite").ToList();
+            Assert.Equal([1, 2], rows.Select(row => (int)row["subPlace"]!));
+            rows[0]["placeId"] = 0;
+            rows[0].Remove("subPlace");
+            (rows[0]["minimumLevel"], rows[0]["maximumLevel"]) = (1, 2);
+            (rows[1]["minimumLevel"], rows[1]["maximumLevel"]) = (5, 9);
+        });
+
+        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5));
+        var widened = report.Matchups.Where(row => row.PlaceId == 1).Select(row => (row.WinRate, row.DamagePerSecond, row.RoundsSurvived)).ToList();
+
+        Assert.Equal(PlainDuelsWithSpriteAt((5, 5), (5, 5)), widened);
+        Assert.NotEqual(PlainDuelsWithSpriteAt((1, 1), (1, 1)), widened);
+    }
+
     // 規格 Example「damage per second」
     [Fact]
     public void Matchups_DamagePerSecondIsTotalDamageOverTotalBattleSeconds()
