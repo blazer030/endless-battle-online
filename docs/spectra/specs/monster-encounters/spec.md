@@ -6,29 +6,6 @@ Defines how monsters without sub-places appear, and how NPC encounters work. An 
 
 ## Requirements
 
-### Requirement: Monsters without sub-places appear everywhere in their place
-
-In a place with sub-places, a monster with no `subPlaces` SHALL be eligible in every sub-place of that place. A monster with `subPlaces` SHALL be eligible only in those sub-places. In a place without sub-places, a monster SHALL NOT list `subPlaces`.
-
-#### Scenario: Eligibility by sub-place
-
-- **GIVEN** place 7 has sub-places, and the encounter roll allows every monster
-- **WHEN** the candidates are built for sub-place 2
-
-##### Example: Candidates in sub-place 2
-
-| Monster `subPlaces` | Eligible |
-| ------------------- | -------- |
-| empty | yes |
-| [2] | yes |
-| [1, 3] | no |
-
-#### Scenario: A place without sub-places rejects them
-
-- **WHEN** content gives `subPlaces` to a monster in a place without sub-places
-- **THEN** loading the content throws a `GameContentException`
-
----
 ### Requirement: An NPC encounter is not a fight
 
 Meeting an NPC during an adventure SHALL NOT start a battle. It SHALL NOT give experience, money, drops or a capture, SHALL NOT change HP or SP, and SHALL NOT count as a fight, win or loss. It SHALL add 1 to the matching target of open missions when that target is not full, and SHALL take one fight interval. It SHALL NOT use additional random rolls. The event stream SHALL contain an NPC event with the NPC's id, name and message, followed by the mission progress event when progress was added.
@@ -59,7 +36,7 @@ A mercenary meeting an NPC SHALL add 1 to the matching target of open missions w
 ---
 ### Requirement: NPC content is validated
 
-A monster with `npc` true SHALL have a `missionId`, SHALL be a kill target of that mission, and SHALL have no drops and no skills. It SHALL be exempt from the minimum level, HP and agility. Every other monster SHALL still meet those minimums. `npcMessage` SHALL be optional.
+A monster with `npc` true SHALL have a `missionId`, SHALL be a kill target of that mission, and SHALL have no drops and no skills. It SHALL be exempt from the minimum HP and agility. Every other monster SHALL still meet those minimums. `npcMessage` SHALL be optional.
 
 #### Scenario: Invalid NPCs are rejected
 
@@ -68,8 +45,144 @@ A monster with `npc` true SHALL have a `missionId`, SHALL be a kill target of th
 
 #### Scenario: Zero stats are only allowed for NPCs
 
-- **WHEN** content has a monster with level 0 and hp 0 without `npc` true
+- **WHEN** content has a monster with hp 0 without `npc` true
 - **THEN** loading the content throws a `GameContentException`
+
+
+<!-- @trace
+source: monster-levels
+updated: 2026-12-13
+code:
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - backend/EndlessBattle.Domain/Missions/KillPlace.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - admin/src/content/monsters/MonsterVo.ts
+  - admin/src/content/shared/parse.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/EndlessBattle.Infrastructure/EndlessBattle.Infrastructure.csproj
+  - admin/src/content/encounters/encounterRepository.ts
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/AdventureAdvanceTimingTests.cs
+  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - docs/art/prompts/demo/SkillIcons.md
+  - frontend/src/game/world.ts
+  - admin/src/content/world/PlaceListPage.tsx
+  - admin/src/content/shared/ContentFormModal.tsx
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - admin/src/content/world/testData.ts
+  - docs/art/prompts/demo/BattleCodex.md
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/content/encounters.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - admin/src/content/resources.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - frontend/src/api/worldData.ts
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftCheckTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Tests/Support/TestEncounters.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/World/MonsterLevel.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Api/EndlessBattle.Api.csproj
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillPlaceTests.cs
+  - admin/src/content/world/WorldVo.ts
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterLevelTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/encounters.json
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - docs/art/prompts/demo/BattleCodexTier1.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Domain/World/PlaceEncounter.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+tests:
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/api/worldData.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/game/world.test.ts
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/game/bagStats.test.ts
+-->
 
 ---
 ### Requirement: The battle screen shows NPC encounters
@@ -94,7 +207,7 @@ The stage SHALL show the NPC's name as a plate without an HP bar, and the battle
 ---
 ### Requirement: The world lists the monsters of each place and sub place
 
-`GET /api/world` SHALL include a `monsters` list on every place and on every sub place. A sub place's list SHALL contain the monsters a character standing in that sub place can meet in ordinary encounters: the monsters of that place that have no sub places or that name that sub place's index, plus the monsters of the global place (place 0). A place's list SHALL contain every monster of that place plus the monsters of the global place, which is what a character with no sub place can meet. NPCs and monsters that belong to a mission SHALL NOT be listed. Each entry SHALL have `monsterId`, `name`, `level` and `frequency`, where `frequency` is `Common` when the monster's encounter rate is 0 and `Rare` otherwise. Each list SHALL be ordered with `Common` monsters first, then by level ascending, then by the order of the content file. The rule that classifies and orders the monsters SHALL live in the Domain layer.
+`GET /api/world` SHALL include a `monsters` list on every place and on every sub place. A sub place's list SHALL contain the monsters a character standing in that sub place can meet in ordinary encounters: the monsters with an encounter row in that sub place, plus the monsters with a global row (place 0). A place's list SHALL contain every monster with a row in any sub place of that place plus the monsters with a global row, each once, which is what a character with no sub place can meet. NPCs and monsters that belong to a mission SHALL NOT be listed. Each entry SHALL have `monsterId`, `name`, `minimumLevel`, `maximumLevel` and `frequency`, where the levels are those of the row (for a place's list, the lowest minimum and the highest maximum of the monster's rows in that place) and `frequency` is `Common` when the monster's encounter rate is 0 and `Rare` otherwise. Each list SHALL be ordered with `Common` monsters first, then by `minimumLevel` ascending, then by the order of the monsters content file. The rule that classifies and orders the monsters SHALL live in the Domain layer.
 
 #### Scenario: Sub place and place lists
 
@@ -103,19 +216,29 @@ The stage SHALL show the NPC's name as a plate without an HP bar, and the battle
 
 ##### Example: one place with two sub places
 
-- **GIVEN** place 1 with sub places 0 and 1, and these monsters in content order:
+- **GIVEN** place 1 with sub places 0 and 1, these monsters in content order and these encounter rows:
 
-| Monster | Place | Sub places | Level | Encounter rate | Other |
-| --- | --- | --- | --- | --- | --- |
-| A | 1 | 0 | 3 | 0 | |
-| B | 1 | (none) | 1 | 20 | |
-| C | 1 | 1 | 2 | 0 | |
-| D | 1 | (none) | 0 | 0 | NPC |
-| E | 1 | 0 | 5 | 0 | belongs to mission m1 |
-| G | 0 | (none) | 9 | 0 | |
+| Monster | Encounter rate | Other |
+| --- | --- | --- |
+| A | 0 | |
+| B | 20 | |
+| C | 0 | |
+| D | 0 | NPC |
+| E | 0 | belongs to mission m1 |
+| G | 0 | |
+
+| Row | Place | Sub place | Levels |
+| --- | --- | --- | --- |
+| A | 1 | 0 | 3 to 4 |
+| B | 1 | 0 | 1 to 1 |
+| B | 1 | 1 | 2 to 6 |
+| C | 1 | 1 | 2 to 2 |
+| D | 1 | 0 | 1 to 1 |
+| E | 1 | 0 | 5 to 5 |
+| G | 0 | (none) | 9 to 9 |
 
 - **WHEN** the player requests `GET /api/world`
-- **THEN** sub place 0 lists A (3, `Common`), G (9, `Common`), B (1, `Rare`); sub place 1 lists C (2, `Common`), G (9, `Common`), B (1, `Rare`); and place 1 lists C (2, `Common`), A (3, `Common`), G (9, `Common`), B (1, `Rare`)
+- **THEN** sub place 0 lists A (3–4, `Common`), G (9–9, `Common`), B (1–1, `Rare`); sub place 1 lists C (2–2, `Common`), G (9–9, `Common`), B (2–6, `Rare`); and place 1 lists C (2–2, `Common`), A (3–4, `Common`), G (9–9, `Common`), B (1–6, `Rare`)
 
 #### Scenario: A place without sub places
 
@@ -129,25 +252,281 @@ The stage SHALL show the NPC's name as a plate without an HP bar, and the battle
 
 
 <!-- @trace
-source: adventure-screen-api
-updated: 2026-12-05
+source: monster-levels
+updated: 2026-12-13
 code:
-  - docs/art/prompts/demo/AssetsJArt.md
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - backend/EndlessBattle.Domain/Missions/KillPlace.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - admin/src/content/monsters/MonsterVo.ts
+  - admin/src/content/shared/parse.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/EndlessBattle.Infrastructure/EndlessBattle.Infrastructure.csproj
+  - admin/src/content/encounters/encounterRepository.ts
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/AdventureAdvanceTimingTests.cs
+  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - docs/art/prompts/demo/SkillIcons.md
+  - frontend/src/game/world.ts
+  - admin/src/content/world/PlaceListPage.tsx
+  - admin/src/content/shared/ContentFormModal.tsx
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - admin/src/content/world/testData.ts
+  - docs/art/prompts/demo/BattleCodex.md
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/content/encounters.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - admin/src/content/resources.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - frontend/src/api/worldData.ts
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftCheckTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Tests/Support/TestEncounters.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/World/MonsterLevel.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Api/EndlessBattle.Api.csproj
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillPlaceTests.cs
+  - admin/src/content/world/WorldVo.ts
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterLevelTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/encounters.json
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - docs/art/prompts/demo/BattleCodexTier1.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Domain/World/PlaceEncounter.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+tests:
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/api/worldData.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/game/world.test.ts
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/game/bagStats.test.ts
 -->
 
 ---
 ### Requirement: Encounter events carry the monster level
 
-Every encounter event returned by `POST /api/adventure/advance` and `POST /api/adventure/offline` SHALL include `monsterLevel`, the level of the monster in the content.
+Every encounter event returned by `POST /api/adventure/advance` and `POST /api/adventure/offline` SHALL include `monsterLevel`, the level the monster was met at in that fight.
 
-#### Scenario: A level 3 monster
+#### Scenario: A monster met at level 3
 
-- **WHEN** a character meets a monster whose content level is 3
+- **WHEN** a character meets a monster whose encounter row has levels 3 to 3
 - **THEN** the encounter event has `monsterLevel` 3
 
 <!-- @trace
-source: adventure-screen-api
-updated: 2026-12-05
+source: monster-levels
+updated: 2026-12-13
 code:
-  - docs/art/prompts/demo/AssetsJArt.md
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - backend/EndlessBattle.Domain/Missions/KillPlace.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - admin/src/content/monsters/MonsterVo.ts
+  - admin/src/content/shared/parse.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/EndlessBattle.Infrastructure/EndlessBattle.Infrastructure.csproj
+  - admin/src/content/encounters/encounterRepository.ts
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/AdventureAdvanceTimingTests.cs
+  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - docs/art/prompts/demo/SkillIcons.md
+  - frontend/src/game/world.ts
+  - admin/src/content/world/PlaceListPage.tsx
+  - admin/src/content/shared/ContentFormModal.tsx
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - admin/src/content/world/testData.ts
+  - docs/art/prompts/demo/BattleCodex.md
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/content/encounters.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - admin/src/content/resources.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - frontend/src/api/worldData.ts
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftCheckTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Tests/Support/TestEncounters.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/World/MonsterLevel.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Api/EndlessBattle.Api.csproj
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillPlaceTests.cs
+  - admin/src/content/world/WorldVo.ts
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterLevelTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/encounters.json
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - docs/art/prompts/demo/BattleCodexTier1.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Domain/World/PlaceEncounter.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+tests:
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/api/worldData.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/game/world.test.ts
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/game/bagStats.test.ts
 -->

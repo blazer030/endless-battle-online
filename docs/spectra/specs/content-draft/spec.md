@@ -8,7 +8,7 @@ Content drafts let a developer edit or add game content records without touching
 
 ### Requirement: Editable content kinds
 
-The admin SHALL support reading, updating, and creating records of exactly six content kinds: items, monsters, jobs, skills, areas, and places. Each kind SHALL have its own typed record whose field names are complete words (for example `magicArmor`, `spirit`, `dropRarity`), the same words the content files use, and enumerated values SHALL be strings. A monster's record SHALL include the skills it can use, stored in `monster-skills.json`, and a skill's record SHALL include the jobs that can learn it, stored in `job-skills.json`. A job's record SHALL include its main stat, the growth ranges of the four base stats and of maximum HP and SP, and, for a first-tier job, the starting HP and SP; it SHALL also include `proficiencyLevelCosts` (five numbers) and `proficiencyRequirements` (entries with `jobId` and `level`), and SHALL NOT have `unlockLevel` or `proficiencyRequired`. Saving a job whose costs or requirements break the rules of the `job-proficiency-levels` capability SHALL be refused with HTTP 400. No record SHALL have a life, vitality, charisma or faith field. Records SHALL be identified by their `id` field. Deleting records SHALL NOT be supported. The admin SHALL also offer a read-only list of missions with each mission's `id`, `title`, and whether it is daily.
+The admin SHALL support reading, updating, and creating records of exactly seven content kinds: items, monsters, jobs, skills, areas, places, and encounters. Each kind SHALL have its own typed record whose field names are complete words (for example `magicArmor`, `spirit`, `dropRarity`), the same words the content files use, and enumerated values SHALL be strings. A monster's record SHALL include the skills it can use, stored in `monster-skills.json`, and a skill's record SHALL include the jobs that can learn it, stored in `job-skills.json`. A job's record SHALL include its main stat, the growth ranges of the four base stats and of maximum HP and SP, and, for a first-tier job, the starting HP and SP; it SHALL also include `proficiencyLevelCosts` (five numbers) and `proficiencyRequirements` (entries with `jobId` and `level`), and SHALL NOT have `unlockLevel` or `proficiencyRequired`. Saving a job whose costs or requirements break the rules of the `job-proficiency-levels` capability SHALL be refused with HTTP 400. No record SHALL have a life, vitality, charisma or faith field. Records SHALL be identified by their `id` field; an encounter record's `id` SHALL be `<placeId>:<subPlace>:<monsterId>`, with 0 for `subPlace` when the row has none, and SHALL NOT be stored in `encounters.json`. A monster record SHALL have `money` and SHALL NOT have `level`, `placeId` or `subPlaceIndexes`; a place record SHALL have `drops`; an area record SHALL have `experienceMultiplier`; an encounter record SHALL have `placeId`, `subPlace`, `monsterId`, `minimumLevel` and `maximumLevel`. Deleting records SHALL be supported for encounters only. The admin SHALL also offer a read-only list of missions with each mission's `id`, `title`, and whether it is daily.
 
 #### Scenario: List records of a kind
 
@@ -38,90 +38,21 @@ The admin SHALL support reading, updating, and creating records of exactly six c
 - **WHEN** the admin requests `GET /admin/content/jobs/job-6` with the official content
 - **THEN** the record has `"mainStat": "Strength"`, growth `maxHealthPoints` `{ "minimum": 40, "maximum": 60 }`, `"startingHealthPoints": 350` and `"startingManaPoints": 60`
 
+#### Scenario: Encounter rows are read, written and deleted
 
-<!-- @trace
-source: job-mastery-levels
-updated: 2026-12-08
-code:
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ProficiencyLevelTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - backend/EndlessBattle.Domain/Jobs/JobProficiencyDisplay.cs
-  - backend/EndlessBattle.Api/Endpoints/JobEndpoints.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Tests/Api/CharacterResponseTests.cs
-  - frontend/src/ui/character/JobPages.css
-  - backend/EndlessBattle.Application/Characters/IJobProficiencyRepository.cs
-  - frontend/src/game/skillOverview.ts
-  - backend/EndlessBattle.Domain/Jobs/JobChange.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
-  - frontend/src/game/jobPages.ts
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/character/JobList.tsx
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
-  - frontend/src/game/proficiency.ts
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - frontend/src/api/publicData.ts
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - admin/src/content/jobs/JobListPage.tsx
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - backend/EndlessBattle.Tests/Content/OfficialJobStatsTests.cs
-  - admin/src/api/schema.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Domain/Jobs/ProficiencyLevel.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
-  - frontend/src/api/skillData.ts
-  - frontend/src/game/jobBook.ts
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/ui/character/JobRowButton.tsx
-  - backend/EndlessBattle.Application/Admin/Content/JobProficiencyCheck.cs
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/ui/character/RegistrationCard.tsx
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/game/skills.ts
-tests:
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/skills.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/api/skillData.test.ts
-  - frontend/src/api/publicData.test.ts
-  - tools/content-sheet/src/cli.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobPages.test.ts
--->
+- **GIVEN** `encounters.json` has `{ "placeId": 1, "subPlace": 1, "monsterId": "monster-1", "minimumLevel": 1, "maximumLevel": 1 }`
+- **WHEN** the admin requests `GET /admin/content/encounters/1:1:monster-1`, then `PUT`s it with `maximumLevel` 3, then `DELETE`s it
+- **THEN** the first response has `"id": "1:1:monster-1"` and the five fields, the draft's row has `maximumLevel` 3 after the `PUT`, and the draft has no such row after the `DELETE`
 
----
+#### Scenario: Other kinds still cannot be deleted
+
+- **WHEN** the admin sends `DELETE /admin/content/monsters/monster-1`
+- **THEN** the response is 404 Not Found or 405 Method Not Allowed and the draft is unchanged
+
+#### Scenario: Monster, place and area records carry the new fields
+
+- **WHEN** the admin requests a monster, a place and an area of the official content
+- **THEN** the monster record has `money` and no `level`, `placeId` or `subPlaceIndexes`, the place record has `drops` (empty), and the area record has `experienceMultiplier` 1
 
 #### Scenario: Job record carries level costs and requirements
 
@@ -132,6 +63,142 @@ tests:
 
 - **WHEN** the admin saves `job-10` with a requirement for `job-9999`
 - **THEN** the response is 400 and the draft is unchanged
+
+
+<!-- @trace
+source: monster-levels
+updated: 2026-12-13
+code:
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - backend/EndlessBattle.Domain/Missions/KillPlace.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - admin/src/content/monsters/MonsterVo.ts
+  - admin/src/content/shared/parse.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/EndlessBattle.Infrastructure/EndlessBattle.Infrastructure.csproj
+  - admin/src/content/encounters/encounterRepository.ts
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Api/AdventureAdvanceTimingTests.cs
+  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - docs/art/prompts/demo/SkillIcons.md
+  - frontend/src/game/world.ts
+  - admin/src/content/world/PlaceListPage.tsx
+  - admin/src/content/shared/ContentFormModal.tsx
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - admin/src/content/world/testData.ts
+  - docs/art/prompts/demo/BattleCodex.md
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/content/encounters.json
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - admin/src/content/resources.ts
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - frontend/src/api/worldData.ts
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftCheckTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - backend/EndlessBattle.Tests/Support/TestEncounters.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/World/MonsterLevel.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Api/EndlessBattle.Api.csproj
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillPlaceTests.cs
+  - admin/src/content/world/WorldVo.ts
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/World/MonsterLevelTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Tests/TestContent/encounters.json
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - docs/art/prompts/demo/BattleCodexTier1.md
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/EndlessBattle.Domain/World/PlaceEncounter.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+tests:
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/api/worldData.test.ts
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/game/world.test.ts
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/game/bagStats.test.ts
+-->
 
 ---
 ### Requirement: Edits only change the draft
