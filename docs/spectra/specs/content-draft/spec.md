@@ -2014,3 +2014,83 @@ tests:
   - frontend/src/test/fixtures.ts
   - admin/src/content/skills/SkillEffect.test.tsx
 -->
+
+---
+### Requirement: Skill records carry the knight parts
+
+A skill record of the admin SHALL carry, with the same names as the content file, the effect kinds `Reflect` (`percent`, `rounds`, optional `restore` with `percentOfMaximumHitPoints`) and `DamageCap` (`percentOfMaximumHitPoints`). Reading a skill and writing it back unchanged SHALL leave its content the same. A write that breaks a load rule of these parts SHALL be rejected with status 400 and the loader's message, and SHALL leave the draft unchanged.
+
+#### Scenario: Round trip
+
+- **WHEN** the admin reads `skill-721`, `skill-722`, `skill-723` and `skill-606` of the released content and writes each back unchanged
+- **THEN** the draft's records of the four skills equal the released ones
+
+#### Scenario: A broken part is rejected
+
+- **WHEN** the admin writes a skill whose level has a `Reflect` with `rounds` 0
+- **THEN** the response is 400 with a message naming the skill and the level, and the draft is unchanged
+
+<!-- @trace
+source: tier-two-knight
+updated: 2026-12-14
+code:
+  - backend/content/job-skills.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDamageCapTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/content/missions.json
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/content/skills.json
+  - docs/art/prompts/demo/BattleGemini.md
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/content/encounters.json
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/content/monsters.json
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - docs/art/prompts/demo/SkillIcons.md
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - backend/content/monster-skills.json
+tests:
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/api/adventureData.test.ts
+-->

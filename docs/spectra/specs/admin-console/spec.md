@@ -2648,3 +2648,83 @@ tests:
   - frontend/src/test/fixtures.ts
   - admin/src/content/skills/SkillEffect.test.tsx
 -->
+
+---
+### Requirement: The skill form edits the knight parts
+
+The skill form SHALL let the developer choose the effect kinds `Reflect` and `DamageCap` with their fields, and set or clear `restore` on a `Reflect`. The effect preview of the form SHALL show the generated text of these parts.
+
+#### Scenario: Add the restore to 反擊
+
+- **WHEN** the developer opens `skill-722` at level 9, sets the `Reflect` effect's restore to 3 and saves
+- **THEN** the saved effect has `"restore": { "percentOfMaximumHitPoints": 3 }` and the preview shows `（每次反射回復最大 HP 3%）`
+
+#### Scenario: Add a damage cap
+
+- **WHEN** the developer adds a `DamageCap` effect with 25 to an always-on level
+- **THEN** the saved effect is `{ "kind": "DamageCap", "percentOfMaximumHitPoints": 25 }` and the preview shows `單次受到的傷害不超過最大 HP 的 25%`
+
+<!-- @trace
+source: tier-two-knight
+updated: 2026-12-14
+code:
+  - backend/content/job-skills.json
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDamageCapTests.cs
+  - docs/art/prompts/demo/BattleGeminiToCodex.md
+  - frontend/src/game/battleLog.ts
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/content/missions.json
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - backend/content/skills.json
+  - docs/art/prompts/demo/BattleGemini.md
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Content/KnightSkillsTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/content/encounters.json
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - backend/content/monsters.json
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleReflectTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - docs/art/prompts/demo/SkillIcons.md
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - backend/content/monster-skills.json
+tests:
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - admin/src/content/skills/SkillConverter.test.ts
+  - frontend/src/api/adventureData.test.ts
+-->
