@@ -63,13 +63,13 @@ A hit taken by the holder's pet, a hit thrown by a pet, damage over time, a skil
 
 #### Scenario: A reflection of nothing is not recorded
 
-- **GIVEN** a holder with a `Reflect` of 30 percent with `restore` 3, and an attacker whose physical armor reduces the reflected share to 0
-- **WHEN** the attacker's physical hit lands
+- **GIVEN** a holder with a `Reflect` of 30 percent with `restore` 3
+- **WHEN** an attacker's physical hit of 1 before armor lands, so the reflected share rounds to 0
 - **THEN** no skill event with `triggerKind` `Reflected` is recorded and the holder regains no HP
 
 ### Requirement: Capping the damage of a single blow
 
-An effect of kind `DamageCap` SHALL have `percentOfMaximumHitPoints`, greater than 0 and at most 100, and SHALL be allowed only in an always-on level with `rounds` 0. While it is in force on a side, every single amount of damage to that side — a hit (its parts added together), a tick of damage over time, a skill's damage to current HP, a reflection — SHALL be at most that side's maximum HP in the battle × `percentOfMaximumHitPoints` ÷ 100, rounded half away from zero and at least 1. The cap SHALL be applied after armor, magic resistance and `DamageReduction`. When a hit of two parts is over the cap, the excess SHALL be taken off the magic part first. The events SHALL report the damage after the cap. The cap SHALL NOT change the damage before armor that a `Reflect` uses. When several `DamageCap` effects are in force, the lowest SHALL apply.
+An effect of kind `DamageCap` SHALL have `percentOfMaximumHitPoints`, greater than 0 and at most 100, and SHALL be allowed only in an always-on level and SHALL NOT have a `rounds` field. While it is in force on a side, every single amount of damage to that side — a hit (its parts added together), a tick of damage over time, a skill's damage to current HP, a reflection — SHALL be at most that side's maximum HP in the battle × `percentOfMaximumHitPoints` ÷ 100, rounded half away from zero and at least 1. The cap SHALL be applied after armor, magic resistance and `DamageReduction`. When a hit of two parts is over the cap, the excess SHALL be taken off the magic part first. The events SHALL report the damage after the cap. The cap SHALL NOT change the damage before armor that a `Reflect` uses. When several `DamageCap` effects are in force, the lowest SHALL apply.
 
 #### Scenario: A blow is cut down to the cap
 
@@ -150,7 +150,7 @@ The effect text generated for a skill level SHALL describe the parts with the wo
 
 ### Requirement: The knight parts are refused where they are not supported
 
-Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `Reflect` effect has `rounds` 0, a `percent` of 0 or less or above 100, a `restore` whose `percentOfMaximumHitPoints` is 0 or less or above 100, a `when`, a `trigger` or an `extension`, or is among a strike's `onHit`; a `DamageCap` effect has a `percentOfMaximumHitPoints` of 0 or less or above 100, `rounds` other than 0, a `when` or a `trigger`, is among a strike's `onHit`, or is in a level that is not always-on. The error SHALL be a `GameContentException` that names the skill and the level.
+Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `Reflect` effect has `rounds` 0, a `percent` of 0 or less or above 100, a `restore` whose `percentOfMaximumHitPoints` is 0 or less or above 100, a `when`, a `trigger` or an `extension`, or is among a strike's `onHit`; a `DamageCap` effect has a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` field, a `when` or a `trigger`, is among a strike's `onHit`, or is in a level that is not always-on. The error SHALL be a `GameContentException` that names the skill and the level.
 
 #### Scenario: Unsupported placements are refused
 
