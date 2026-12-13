@@ -319,10 +319,10 @@ public sealed class AdventureService(
             }, null);
     }
 
-    // 補給欄在掉落之後寫回；用完就清空補給欄並刪掉那一列（先清欄位，否則外鍵擋刪除）
     // 地點所在大區的經驗倍率
     private double ExperienceMultiplierOf(int placeId) => content.GetArea(content.GetPlace(placeId).AreaId).ExperienceMultiplier;
 
+    // 補給欄在掉落之後寫回；用完就清空補給欄並刪掉那一列（先清欄位，否則外鍵擋刪除）
     private async Task StoreSupplyAsync(long characterId, Loadout equipped, int? remaining, CancellationToken cancellationToken)
     {
         if (remaining is not { } quantity || quantity == equipped.SupplyQuantity)
