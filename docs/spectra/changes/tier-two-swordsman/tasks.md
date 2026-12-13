@@ -18,9 +18,9 @@
 
 ## 4. 圖示
 
-- [ ] 4.1 [after: 2.1] 技能圖示（design「圖示」；tier-two-swordsman-skills「The four skills have icons」）：依賴 EBO-design 交付四張來源圖（skill-711、712、713、605）；拿到後用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，`pnpm cli missing skills` 不再列出這四招。圖還沒到就先完成其他任務，這一項留著並在回報註明。
+- [x] 4.1 [after: 2.1] 技能圖示（design「圖示」；tier-two-swordsman-skills「The four skills have icons」）：依賴 EBO-design 交付四張來源圖（skill-711、712、713、605）；拿到後用 `cd tools/assets && pnpm cli import skills <技能編號> <來源圖>` 匯入，`pnpm cli missing skills` 不再列出這四招。圖還沒到就先完成其他任務，這一項留著並在回報註明。
 
 ## 5. 驗收
 
 - [x] 5.1 [after: 2.1, 3.1] 平衡報告重存基準，回報 job-10 在各地點四個數字的變化；其他職業的列若有變要找出原因。`./scripts/check.sh` exit 0。
-- [ ] 5.2 [after: 5.1] 實機：戰士熟練度 Lv 3 的測試角色轉成劍士，學三招並裝上，打一段冒險——十字斬與戰吼會發動、技能頁與職業頁的說明文字和規格的表一致、職業名稱顯示劍士、沒有讀取失敗或頁面錯誤；後台打開 skill-711 Lv 10 能看到第三筆的 `when`。回報 commit 清單、改了期望值的測試、沒做到的實機項目、範圍外發現的問題。
+- [x] 5.2 [after: 5.1] 實機：戰士熟練度 Lv 3 的測試角色轉成劍士，學三招並裝上，打一段冒險——十字斬與戰吼會發動、技能頁與職業頁的說明文字和規格的表一致、職業名稱顯示劍士、沒有讀取失敗或頁面錯誤；後台打開 skill-711 Lv 10 能看到第三筆的 `when`。回報 commit 清單、改了期望值的測試、沒做到的實機項目、範圍外發現的問題。
