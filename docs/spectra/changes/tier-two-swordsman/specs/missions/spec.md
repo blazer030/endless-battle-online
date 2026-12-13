@@ -24,9 +24,14 @@
 
 #### Scenario: A reward skill the required job does not teach
 
-- **GIVEN** the mission 狂戰士修煉(斯巴達) (`mission-286`) requires the job `job-10` and rewards `skill-414` at level 1, and `job-skills.json` has no row for `job-10` and `skill-414`
-- **WHEN** the content is loaded and a `job-10` character who does not know `skill-414` completes the mission
-- **THEN** the content loads, the character knows `skill-414` at level 1 and `skillGranted` is true
+- **GIVEN** a mission that requires a job and rewards a skill at level 1, and `job-skills.json` has no row for that job and that skill
+- **WHEN** the content is loaded and a character of that job who does not know the skill completes the mission
+- **THEN** the content loads, the character knows the skill at level 1 and `skillGranted` is true
+
+#### Scenario: The official missions grant no skill for now
+
+- **WHEN** the official content is loaded
+- **THEN** no mission's reward has a skill, including the six 修煉 missions `mission-258`, `mission-260`, `mission-286`, `mission-287`, `mission-288` and `mission-289`
 
 #### Scenario: A reward skill that does not exist
 
