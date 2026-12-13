@@ -16,6 +16,20 @@ const skillWith = (effects: unknown[]) => [
   skillDto({ maxLevel: 1, levels: [skillLevel(1, { effects: effects as never })] }),
 ]
 
+const attackSkillWith = (effects: unknown[]) => [
+  skillDto({
+    role: "Attack",
+    maxLevel: 1,
+    levels: [
+      skillLevel(1, {
+        cooldown: 3,
+        effects: effects as never,
+        strikes: [{ source: "PhysicalDamage", percent: 150, damageType: "Physical" }],
+      }),
+    ],
+  }),
+]
+
 const statChange = {
   kind: "StatChange",
   target: "Caster",
@@ -172,20 +186,6 @@ describe("skill level effects", () => {
 
 // tier-one-job-skills 的新零件（規格 admin-console「The skill form edits the tier-one parts」）
 describe("skill level effects of the tier-one parts", () => {
-  const attackSkillWith = (effects: unknown[]) => [
-    skillDto({
-      role: "Attack",
-      maxLevel: 1,
-      levels: [
-        skillLevel(1, {
-          cooldown: 3,
-          effects: effects as never,
-          strikes: [{ source: "PhysicalDamage", percent: 150, damageType: "Physical" }],
-        }),
-      ],
-    }),
-  ]
-
   // 規格「Setting a low-HP condition」：鐵壁第 5 級第二筆減傷的 HP 門檻 30 → 40，其他不變
   it("sets the low-HP threshold of 鐵壁 and changes nothing else", async () => {
     const wall = officialSkills().find((skill) => skill.id === "skill-702")!
@@ -480,6 +480,89 @@ describe("skill level effects of the swordsman parts", () => {
   })
 })
 
+describe("skill level effects of the knight parts", () => {
+  const reflect = { kind: "Reflect", percent: 57, rounds: 4 }
+
+  // 規格 admin-console「Set the restore of a reflection」
+  it("sets the restore of a reflection", async () => {
+    const calls = renderSkillPage(skillWith([reflect]))
+    const dialog = await openSkillEdit()
+
+    await setNumber(dialog, "效果 1 每次反射回復最大 HP %", "3")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { ...reflect, restore: { percentOfMaximumHitPoints: 3 } },
+    ])
+  })
+
+  it("drops the restore when it is cleared", async () => {
+    const calls = renderSkillPage(
+      skillWith([{ ...reflect, restore: { percentOfMaximumHitPoints: 3 } }]),
+    )
+    const dialog = await openSkillEdit()
+
+    await userEvent.clear(within(dialog).getByLabelText("效果 1 每次反射回復最大 HP %"))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([reflect])
+  })
+
+  it("saves a reflection chosen from the kinds", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "反射")
+    await setNumber(dialog, "效果 1 百分比", "30")
+    await setNumber(dialog, "效果 1 回合", "2")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "Reflect", percent: 30, rounds: 2 },
+    ])
+    expect(within(dialog).queryByRole("combobox", { name: "效果 1 延長" })).toBeNull()
+  })
+
+  // 規格 admin-console「Add a damage cap」：存成 { kind: DamageCap, percentOfMaximumHitPoints: 25 }，預覽顯示後台產生的文字
+  it("saves and previews a damage cap", async () => {
+    const cap = { kind: "DamageCap", percentOfMaximumHitPoints: 25 }
+    const calls = renderSkillPage(skillWith([statChange]), {
+      "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+        effects:
+          JSON.stringify(body.level.effects) === JSON.stringify([cap])
+            ? "單次受到的傷害不超過最大 HP 的 25%"
+            : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "傷害上限")
+    await setNumber(dialog, "效果 1 最大 HP %", "25")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "單次受到的傷害不超過最大 HP 的 25%",
+      ),
+    )
+    expect(within(dialog).queryByLabelText("效果 1 回合")).toBeNull()
+    await saveSkill(dialog, calls)
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([cap])
+  })
+
+  it("offers neither knight part after a hit", async () => {
+    renderSkillPage(attackSkillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
+
+    const offered = visibleOptions()
+    expect(offered).not.toContain("反射")
+    expect(offered).not.toContain("傷害上限")
+  })
+})
+
 // 內容檔的欄位轉成 API 的欄位，轉換規則獨立於 Converter：等級的兩個欄位改名、能力與基準的列舉字首大寫、補上關聯表
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -530,16 +613,16 @@ function officialSkills(): SkillDto[] {
 }
 
 describe("official skill content", () => {
-  it("goes through the converter unchanged for all 99 skills", () => {
+  it("goes through the converter unchanged for all 102 skills", () => {
     const dtos = officialSkills()
 
-    expect(dtos).toHaveLength(99)
+    expect(dtos).toHaveLength(102)
     for (const dto of dtos) {
       expect(SkillConverter.toDto(SkillConverter.toVo(dto))).toEqual(dto)
     }
   })
 
-  it("goes through the form values unchanged for all 99 skills", () => {
+  it("goes through the form values unchanged for all 102 skills", () => {
     for (const dto of officialSkills()) {
       const vo = SkillConverter.toVo(dto)
 

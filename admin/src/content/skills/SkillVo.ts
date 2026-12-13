@@ -268,6 +268,15 @@ type SkillEffectPartVo =
   | { readonly kind: "ArmorIgnore"; readonly percent: number; readonly stacking?: EffectStackingVo }
   // 普通攻擊命中後，那一種技能的冷卻減少 amount 回合（只放在常駐的一級）
   | { readonly kind: "ReduceCooldown"; readonly role: SkillRole; readonly amount: number }
+  // rounds 回合內把受到的每一下護甲前傷害的 percent% 反射回去；有 restore 時每次反射回復最大 HP 的百分比
+  | {
+      readonly kind: "Reflect"
+      readonly percent: number
+      readonly rounds: number
+      readonly restore?: { readonly percentOfMaximumHitPoints: number }
+    }
+  // 單次受到的傷害不超過最大 HP 的百分比（只放在常駐的一級）
+  | { readonly kind: "DamageCap"; readonly percentOfMaximumHitPoints: number }
 
 export type SkillLevelVo = {
   readonly level: number

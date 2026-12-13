@@ -5,6 +5,7 @@ import { contentElements, elementLabels, type ContentElement } from "../shared/e
 import { requiredNumber } from "../shared/rules"
 import {
   defaultEffectRow,
+  extendable as extendableKind,
   withoutRounds,
   type EffectKind,
   type EffectMode,
@@ -45,6 +46,8 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "ResetCooldown", label: "重置冷卻" },
   { value: "ArmorIgnore", label: "無視護甲" },
   { value: "ReduceCooldown", label: "減少冷卻" },
+  { value: "Reflect", label: "反射" },
+  { value: "DamageCap", label: "傷害上限" },
 ]
 
 const roleLabels: Record<SkillRole, string> = { Attack: "攻擊", Support: "輔助" }
@@ -224,6 +227,8 @@ const levelOnlyKinds: EffectKind[] = [
   "ResetCooldown",
   "ArmorIgnore",
   "ReduceCooldown",
+  "Reflect",
+  "DamageCap",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(
@@ -260,7 +265,7 @@ export function EffectRowFields({
   const onCaster = kind === "StatChange" && target === "Caster"
   const threshold = !onHit && (onCaster || kind === "DamageReduction")
   const trigger = !onHit && (onCaster || kind === "ReduceCooldown")
-  const extendable = !onHit && kind !== undefined && !withoutRounds(kind)
+  const extendable = !onHit && kind !== undefined && extendableKind(kind)
   const nestedNumber = (name: string[], text: string) => (
     <Field>
       <RequiredNumber name={[rowName, ...name]} label={text} aria={`${label} ${text}`} integer />
@@ -456,7 +461,22 @@ export function EffectRowFields({
             {number("amount", "減少", true)}
           </>
         )}
+        {kind === "Reflect" && number("percent", "百分比")}
+        {kind === "DamageCap" && number("percentOfMaximumHitPoints", "最大 HP %")}
         {kind !== undefined && !withoutRounds(kind) && number("rounds", "回合", true)}
+        {kind === "Reflect" && (
+          <Field>
+            <Form.Item
+              name={[rowName, "restore", "percentOfMaximumHitPoints"]}
+              label="每次反射回復最大 HP %（可不填）"
+            >
+              <InputNumber
+                aria-label={`${label} 每次反射回復最大 HP %`}
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Field>
+        )}
         {extendable && (
           <>
             <Field>

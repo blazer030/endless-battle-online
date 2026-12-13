@@ -137,6 +137,16 @@ function parseStacking(item: unknown, path: string) {
   }
 }
 
+function parseReflectRestore(item: unknown, path: string) {
+  const restore = parseObject(item, path)
+  return {
+    percentOfMaximumHitPoints: parseNumber(
+      restore.percentOfMaximumHitPoints,
+      `${path}.percentOfMaximumHitPoints`,
+    ),
+  }
+}
+
 function parseEffectPart(item: unknown, path: string): SkillEffectVo {
   const part = parseObject(item, path)
   const kind = part.kind
@@ -229,6 +239,17 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
         role: parseOneOf(part.role, `${path}.role`, skillRoles),
         amount: number("amount"),
       }
+    case "Reflect":
+      return {
+        kind,
+        percent: number("percent"),
+        rounds: rounds(),
+        ...(part.restore === undefined || part.restore === null
+          ? {}
+          : { restore: parseReflectRestore(part.restore, `${path}.restore`) }),
+      }
+    case "DamageCap":
+      return { kind, percentOfMaximumHitPoints: number("percentOfMaximumHitPoints") }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
   }

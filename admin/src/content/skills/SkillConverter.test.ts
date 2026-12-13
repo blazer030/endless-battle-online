@@ -23,6 +23,25 @@ describe("SkillConverter", () => {
     expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
   })
 
+  // 規格 content-draft「Skill records carry the knight parts」：反射（含與不含回復）與單次傷害上限原樣往返
+  it("keeps the knight parts through toVo, the form values and toDto", () => {
+    const dto = skillDto({
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          effects: [
+            { kind: "Reflect", percent: 30, rounds: 2 },
+            { kind: "Reflect", percent: 60, rounds: 4, restore: { percentOfMaximumHitPoints: 3 } },
+            { kind: "DamageCap", percentOfMaximumHitPoints: 25 },
+          ],
+        }),
+      ],
+    })
+
+    expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+    expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
+  })
+
   // 規格 content-draft「Skill records carry the swordsman parts」：出手的 when、延長、無視護甲（含累加）、減少冷卻原樣往返
   it("keeps the swordsman parts through toVo, the form values and toDto", () => {
     const dto = skillDto({

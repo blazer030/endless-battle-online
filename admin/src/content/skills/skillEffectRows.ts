@@ -44,11 +44,20 @@ export type EffectRow = {
   // 觸發清掉時只剩數值，存檔時不寫
   stacking?: { trigger?: EffectStackingTrigger; maximum?: number }
   extension?: { trigger?: EffectExtensionTrigger; rounds?: number; maximum?: number }
+  // 反射的回復；清空時是 null，存檔時不寫
+  restore?: { percentOfMaximumHitPoints?: number | null }
+  percentOfMaximumHitPoints?: number
 }
 
 // 沒有回合的種類：不顯示回合欄，也不能延長
 export const withoutRounds = (kind: EffectKind) =>
-  kind === "ResetCooldown" || kind === "ArmorIgnore" || kind === "ReduceCooldown"
+  kind === "ResetCooldown" ||
+  kind === "ArmorIgnore" ||
+  kind === "ReduceCooldown" ||
+  kind === "DamageCap"
+
+// 有回合但不能延長的種類
+export const extendable = (kind: EffectKind) => !withoutRounds(kind) && kind !== "Reflect"
 
 const defaultScaling = (): SkillScalingVo[] => [{ basis: "Strength", ratio: 1 }]
 
@@ -91,6 +100,10 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, percent: 0 }
     case "ReduceCooldown":
       return { kind, rounds, role: "Attack", amount: 1, trigger: "NormalAttackHit" }
+    case "Reflect":
+      return { kind, rounds, percent: 0 }
+    case "DamageCap":
+      return { kind, rounds, percentOfMaximumHitPoints: 0 }
   }
 }
 
@@ -142,7 +155,7 @@ export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEf
     !(onCaster || row.kind === "DamageReduction")
       ? {}
       : { whileHitPointsBelow: row.whileHitPointsBelow }),
-    ...(extension?.trigger === undefined || withoutRounds(row.kind)
+    ...(extension?.trigger === undefined || !extendable(row.kind)
       ? {}
       : {
           extension: {
@@ -237,5 +250,18 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       }
     case "ReduceCooldown":
       return { kind, role: row.role ?? "Attack", amount: row.amount ?? 0 }
+    case "Reflect": {
+      const restore = row.restore?.percentOfMaximumHitPoints
+      return {
+        kind,
+        percent: row.percent ?? 0,
+        rounds,
+        ...(restore === undefined || restore === null
+          ? {}
+          : { restore: { percentOfMaximumHitPoints: restore } }),
+      }
+    }
+    case "DamageCap":
+      return { kind, percentOfMaximumHitPoints: row.percentOfMaximumHitPoints ?? 0 }
   }
 }
