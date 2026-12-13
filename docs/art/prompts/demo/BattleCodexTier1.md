@@ -10,6 +10,7 @@
   - 戰士（女）、盜賊（男）第一次的倒下格把武器換到左手、插在畫面右側；加強倒下格寫法後重產，第二次 10 格全對。
   - 樂手兩性第一次就全對，但 Codex 回的背景是一層半透明雜訊（alpha 1～127 佔六成）；alpha < 200 歸零後就乾淨，不用重產。
   - 〔判〕樂手的武器是魯特琴：平常右手握琴頸、琴身朝下；施法、待機、集氣是雙手彈奏，琴頸朝怪物；揮擊格把琴身當棍子揮（樂手普攻是魔法，揮擊格只有物理技能會用到）。
+- 樂手修正（2026-12-13 使用者：「樂手在舉起的動作，琴都跑掉了，有些握琴把的也歪了」）：第一版的舉起格琴頸與琴身斷開或只吊在手上、揮擊格握太靠琴身、單手握的格握在琴頭或琴頸歪斜。提示詞加琴的形狀規則（一整支不變形、單手握琴頸中段、琴頸筆直穿過拳頭）、舉起與揮擊改雙手像揮球棒；每組重產兩次，都用第一次那張（10 格全對）。前後對照 `.design-work/shots/bard-fix-compare.png`。喝藥格沒有問題，沿用。
 - 喝藥格：只附該主角板子用的姿勢表；武器照右手規則，左手拿瓶。
 - 後製：`prep.py job <鍵> <姿勢表>` → `sticker/out/codex/heroes/<鍵>-plain|rim.webp`、`<鍵>.json`；喝藥格 `prep_extra.py` → `out/codex/extra/drink-<鍵>-*.webp`。
 
@@ -18,8 +19,8 @@
 | warrior-f | 戰士（女） | job-6-female | `job-warrior-f-sheet-codex-r2.png（第二次）` |
 | sorcerer-f | 術士（女） | job-7-female | `job-sorcerer-f-sheet-codex.png` |
 | thief-m | 盜賊（男） | job-8-male | `job-thief-m-sheet-codex-r2.png（第二次）` |
-| bard-m | 樂手（男） | job-9-male | `job-bard-m-sheet-codex-clean.png（原檔去掉半透明背景）` |
-| bard-f | 樂手（女） | job-9-female | `job-bard-f-sheet-codex-clean.png（原檔去掉半透明背景）` |
+| bard-m | 樂手（男） | job-9-male | `job-bard-m-sheet2-codex-clean.png（修正版，去掉半透明背景）` |
+| bard-f | 樂手（女） | job-9-female | `job-bard-f-sheet2-codex-clean.png（修正版，去掉半透明背景）` |
 
 ## 戰士（女）（`warrior-f`）
 
@@ -243,7 +244,7 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
 ```
 
-### 第 2 步：10 格姿勢表
+### 第 2 步：10 格姿勢表（第一次）
 
 ```text
 Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young male bard: short messy dark-teal hair, a wine-red beret with a long cream feather, a doublet with vertical mustard-yellow and wine-red stripes and puffed sleeves, a short cream cape over the shoulders, a brown belt with pouches, taupe trousers, brown knee-high boots, and a round-bodied wooden lute — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
@@ -273,6 +274,17 @@ Style: exactly the style reference's rendering — a simple chibi cartoon about 
 IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
 
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步修正版：改了的行
+
+```text
+WEAPON RULE, for every cell: the lute is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) only joins it in the cells that say "playing hold", otherwise it is empty. LUTE SHAPE: the lute is ONE rigid wooden object, always drawn whole and the same size in every cell: a pear-shaped round body, one straight neck, and a small bent-back peghead at the end of the neck. The neck is never bent, broken, crossed, hidden or duplicated, and the lute never floats free of the hands. ONE-HAND HOLD: the fist wraps around the middle of the neck (between the round body and the peghead, never on the peghead and never on the round body); the neck passes straight through the fist in one continuous line, so the peghead sticks out on one side of the fist and the round body on the other. PLAYING HOLD: the lute lies across the chest: the round body against the right hip under the right arm, the neck pointing forward toward the enemy (to the right) and slightly up, the left hand on the neck, the right hand strumming the strings. Each cell below says where the lute neck points; follow it exactly. Note: the reference image may show the lute in the other hand — ignore that and follow this rule.
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand carries the lute in the one-hand hold, on the LEFT side of his body in the picture: the neck points straight up out of the fist and the round body hangs straight down below the fist; the left hand swinging naturally, cape and the beret feather swaying behind to the left; small smile;
+(4) wind-up: BOTH hands grip the middle of the neck together like a baseball bat (right hand below, left hand above), the lute swung back over his right shoulder on the LEFT side of the picture, the round body behind and above his head pointing back and up, the peghead below the hands; body twisted and leaning back, ready to swing; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, BOTH hands still gripping the middle of the neck like a baseball bat, the lute swung all the way forward so the round body is in front of his body at chest height, at the far end of the straight neck, hitting toward the enemy on the right, front knee bent, cape and the beret feather flying behind; eyebrows slanted down, mouth open in a short yell.
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still holds the lute in the one-hand hold, neck pointing up out of the fist, round body below the fist); eyes squeezed shut drawn as > <, mouth open and wavy;
+(10) victory: standing tall, the ONLY cell with the lute in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the lute high in the one-hand hold, the neck straight through the fist, peghead up and round body below the fist, the right fist on the hip; eyebrows raised, big open happy smile.
 ```
 
 ### 喝藥格
@@ -307,7 +319,7 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
 ```
 
-### 第 2 步：10 格姿勢表
+### 第 2 步：10 格姿勢表（第一次）
 
 ```text
 Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female bard: long wavy dark-teal hair reaching the middle of the back, a wine-red beret with a long cream feather, a cream blouse with puffed sleeves under a laced mustard-yellow bodice, a long mustard-yellow skirt with wine-red side panels reaching the ankles, a short cream shawl over the shoulders, brown ankle boots, and a round-bodied wooden lute — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
@@ -337,6 +349,17 @@ Style: exactly the style reference's rendering — a simple chibi cartoon about 
 IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
 
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步修正版：改了的行
+
+```text
+WEAPON RULE, for every cell: the lute is ALWAYS held in the same hand — her RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of her body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) only joins it in the cells that say "playing hold", otherwise it is empty. LUTE SHAPE: the lute is ONE rigid wooden object, always drawn whole and the same size in every cell: a pear-shaped round body, one straight neck, and a small bent-back peghead at the end of the neck. The neck is never bent, broken, crossed, hidden or duplicated, and the lute never floats free of the hands. ONE-HAND HOLD: the fist wraps around the middle of the neck (between the round body and the peghead, never on the peghead and never on the round body); the neck passes straight through the fist in one continuous line, so the peghead sticks out on one side of the fist and the round body on the other. PLAYING HOLD: the lute lies across the chest: the round body against the right hip under the right arm, the neck pointing forward toward the enemy (to the right) and slightly up, the left hand on the neck, the right hand strumming the strings. Each cell below says where the lute neck points; follow it exactly. Note: the reference image may show the lute in the other hand — ignore that and follow this rule.
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand carries the lute in the one-hand hold, on the LEFT side of her body in the picture: the neck points straight up out of the fist and the round body hangs straight down below the fist; the left hand swinging naturally, skirt, shawl and the long hair swaying behind to the left; small smile;
+(4) wind-up: BOTH hands grip the middle of the neck together like a baseball bat (right hand below, left hand above), the lute swung back over her right shoulder on the LEFT side of the picture, the round body behind and above her head pointing back and up, the peghead below the hands; body twisted and leaning back, ready to swing; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, BOTH hands still gripping the middle of the neck like a baseball bat, the lute swung all the way forward so the round body is in front of her body at chest height, at the far end of the straight neck, hitting toward the enemy on the right, front knee bent, skirt, shawl and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still holds the lute in the one-hand hold, neck pointing up out of the fist, round body below the fist); eyes squeezed shut drawn as > <, mouth open and wavy;
+(10) victory: standing tall, the ONLY cell with the lute in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the lute high in the one-hand hold, the neck straight through the fist, peghead up and round body below the fist, the right fist on the hip; eyebrows raised, big open happy smile.
 ```
 
 ### 喝藥格
