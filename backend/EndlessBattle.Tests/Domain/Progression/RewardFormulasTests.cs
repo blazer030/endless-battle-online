@@ -22,6 +22,15 @@ public class RewardFormulasTests
     public void 經驗乘等級倍率與大區倍率(int experience, int level, double areaMultiplier, long expected) =>
         Assert.Equal(expected, RewardFormulas.Experience(SnowSprite with { Experience = experience }, level, areaMultiplier));
 
+    // 規格 monster-levels「Values by level」的經驗欄：經驗 13 的怪物在 Lv 2、10、20、100 是 14、20、33、1628
+    [Theory]
+    [InlineData(2, 14)]
+    [InlineData(10, 20)]
+    [InlineData(20, 33)]
+    [InlineData(100, 1628)]
+    public void 經驗照等級放大(int level, long expected) =>
+        Assert.Equal(expected, RewardFormulas.Experience(SnowSprite with { Experience = 13 }, level));
+
     // 只在最後四捨五入一次：11 × 1.05 × 1.3 = 15.015 → 15；先把 11.55 進成 12 再乘會是 15.6 → 16
     [Fact]
     public void 經驗只四捨五入一次() =>

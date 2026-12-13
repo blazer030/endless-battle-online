@@ -4,7 +4,8 @@ using EndlessBattle.Domain.Content;
 namespace EndlessBattle.Domain.World;
 
 // 怪物在內容裡是 Lv 1 的樣子；遇到時的等級放大「量」的欄位，比例（屬性、遭遇率、穩定度、穿甲）不動。
-// 放大怪物只在這裡做：戰鬥、獎勵、平衡報告都用 AtLevel
+// 放大打鬥用的值只在這裡做：戰鬥、平衡報告都用 AtLevel。經驗與金錢維持內容的值，只由 RewardFormulas 照等級放大
+// （經驗還要乘大區倍率、最後才四捨五入一次，先在這裡進位就會多一次四捨五入）
 public static class MonsterLevel
 {
     public const int MinimumLevel = 1;
@@ -49,8 +50,6 @@ public static class MonsterLevel
             MagicCriticalResistance = ScaledOptional(monster.MagicCriticalResistance),
             MagicResistance = ScaledOptional(monster.MagicResistance),
             StatusResistance = ScaledOptional(monster.StatusResistance),
-            Experience = Scaled(monster.Experience),
-            Money = Scale(monster.Money, level),
             Skills = [.. monster.Skills.Select(skill => skill with { Level = SkillLevel(skill, level) })],
         };
     }

@@ -14,18 +14,19 @@ public class MonsterLevelTests
             Experience = 13,
         };
 
-    // 規格 monster-levels「Values by level」：HP 100、物理傷害 20、敏捷 7、經驗 13 的怪物，倍率 1.05 的（等級 − 1）次方，各自四捨五入
+    // 規格 monster-levels「Values by level」：HP 100、物理傷害 20、敏捷 7 的怪物，倍率 1.05 的（等級 − 1）次方，各自四捨五入；
+    // 經驗欄由 RewardFormulasTests 驗
     [Theory]
-    [InlineData(1, 100, 20, 7, 13)]
-    [InlineData(2, 105, 21, 7, 14)]
-    [InlineData(10, 155, 31, 11, 20)]
-    [InlineData(20, 253, 51, 18, 33)]
-    [InlineData(100, 12524, 2505, 877, 1628)]
-    public void Values_by_level(int level, int healthPoints, int physicalDamage, int agility, int experience)
+    [InlineData(1, 100, 20, 7)]
+    [InlineData(2, 105, 21, 7)]
+    [InlineData(10, 155, 31, 11)]
+    [InlineData(20, 253, 51, 18)]
+    [InlineData(100, 12524, 2505, 877)]
+    public void Values_by_level(int level, int healthPoints, int physicalDamage, int agility)
     {
         var scaled = Monster().AtLevel(level);
 
-        Assert.Equal((healthPoints, physicalDamage, agility, experience), (scaled.HealthPoints, scaled.Attack, scaled.Agility, scaled.Experience));
+        Assert.Equal((healthPoints, physicalDamage, agility), (scaled.HealthPoints, scaled.Attack, scaled.Agility));
     }
 
     // 規格 monster-levels「Skill level by monster level」：設定 Lv 2、共 5 級的技能，每 10 級加 1、不超過最高等級
@@ -78,14 +79,13 @@ public class MonsterLevelTests
         Assert.Null(scaled.StatusResistance);
     }
 
-    // 規格 monster-levels「Money by level」：money 40 的怪物，Lv 1 是 40、Lv 10 是 62、Lv 20 是 101
-    [Theory]
-    [InlineData(1, 40)]
-    [InlineData(10, 62)]
-    [InlineData(20, 101)]
-    public void Money_by_level(int level, int money)
+    // 經驗與金錢只由 RewardFormulas 照等級放大（經驗還要乘大區倍率、最後才四捨五入一次），這裡維持內容的值
+    [Fact]
+    public void Rewards_are_left_to_the_reward_formulas()
     {
-        Assert.Equal(money, (Monster() with { Money = 40 }).AtLevel(level).Money);
+        var scaled = (Monster() with { Money = 40 }).AtLevel(20);
+
+        Assert.Equal((13, 40), (scaled.Experience, scaled.Money));
     }
 
     // Lv 1 回傳的就是內容的那一筆
