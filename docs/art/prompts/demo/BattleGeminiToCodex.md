@@ -111,3 +111,30 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - `post11.py` 對 Gemini 圖輸出成 `assassin-f`：蓋回 Gemini 版。
   - 拿掉 `prep_extra.py` 裡跳過女刺客的那一行：喝藥格會被 Codex 單刀版蓋回去。
   - `strips.py` 可以重跑：它讀的是正式檔。
+
+## 刺客（男）：單刀 → 雙刀（2026-12-14）
+
+- **動作圖**：用 `make_posepack.py assassin-m 男刺客 --dual` 的完整版提示詞包，使用者選了雙刀版來產（`.design-work/out/prompt-pack-11-assassin-m/pose/gemini-pose-dual.webp`，透明背景）。
+  - 11 格裡只有閃避不對：原地抬膝，上半身幾乎沒有往後仰。
+  - 其他格都和女刺客那套一致：揮擊是近側手反握出拳，倒下兩眼漩渦，受擊兩手都有護腕。
+- **Codex**：一樣分三張，提示詞是 `codexfromgem/mbrief-A.txt`、`mbrief-B.txt`、`mbrief-C.txt`，用 `run-m.sh` 跑。
+  - 圖 1 是動作圖那四格，圖 2 是原本單刀版的待機格。
+  - 跟女刺客的範本不同的地方：
+    - 寫明圖 2 只拿一把刀，這裡照圖 1 兩手各一把。
+    - 兩前臂的護腕每格都在。
+    - 配色改成暗灰青短亂髮、炭棕衣帶淺棕皺褶。
+  - A、B、C 各加的句子跟女刺客相同：施法、閃避、倒下與喝藥。
+  - 三張都一次就成，縮放各是 0.84、0.87、0.89。
+- **後製**：`post.py mcfg src=assassin-m-posedual` 統一比例，再用 `post11.py` 切格（prep 名 `trial-mcfg-assassin-m`）。
+  - 待機身高和原本的男刺客、現用女刺客一樣，都是 275～276 px。
+  - 四列對照用 `compare4.py m`。
+- **素材庫**：v559 先放候選列；**v560 起是現用**（使用者：「男刺客可以換」）。單刀正手的 Codex 版移到備用板。
+- **正式檔**：
+  - `sticker/out/codex/heroes/assassin-m-*` 由 `trial-mcfg-assassin-m-*` 覆蓋。
+  - `extra/drink-assassin-m-*` 由 `gemini/assassin-m-codexfromgem/drink-*` 覆蓋，`extra/meta.json` 的 `drink-assassin-m` 跟著改。
+  - 換掉的單刀版留在 `heroes-before-codexgem-m/`、`extra-before-codexgem-m/`。
+- **不要重跑**（會把男刺客蓋回單刀版）：
+  - `prep.py job assassin-m`
+  - 拿掉 `prep_extra.py` 裡的 `SHEETS.pop('assassin-m', None)`：12/14 已加上，跟女刺客那行一樣，喝藥格才不會被 Codex 單刀版蓋回去。
+  - `strips.py` 可以重跑。
+- `BattleCodexTier2.md` 記的男刺客單刀提示詞是產生器產的，沒改，留作單刀版的紀錄。
