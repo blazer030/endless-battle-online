@@ -1229,7 +1229,7 @@ public class JsonGameContentTests
         var content = JsonGameContent.Load(ShippedContentDirectory);
 
         var withStrikes = content.AllSkills.Where(skill => skill.Levels.Any(level => level.Strikes.Count > 0)).ToList();
-        Assert.Equal(["skill-701", "skill-703", "skill-705", "skill-708"], withStrikes.Select(skill => skill.Id).Order());
+        Assert.Equal(["skill-701", "skill-703", "skill-705", "skill-708", "skill-711"], withStrikes.Select(skill => skill.Id).Order());
         Assert.All(withStrikes, skill => Assert.All(skill.Levels, level => Assert.NotEmpty(level.Strikes)));
     }
 

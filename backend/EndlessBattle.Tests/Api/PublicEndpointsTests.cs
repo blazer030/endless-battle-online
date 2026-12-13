@@ -119,9 +119,27 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("strength", warrior.GetProperty("mainStat").GetString());
         Assert.Equal(("2-3", "40-60", "2-4"), (Range(growth.GetProperty("strength")), Range(growth.GetProperty("maxHealthPoints")), Range(growth.GetProperty("maxManaPoints"))));
         Assert.Equal((350, 60), (warrior.GetProperty("startingHealthPoints").GetInt32(), warrior.GetProperty("startingManaPoints").GetInt32()));
-        var berserker = jobs.Single(job => job.GetProperty("id").GetString() == "job-10");
-        Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingHealthPoints").ValueKind);
-        Assert.Equal(JsonValueKind.Null, berserker.GetProperty("startingManaPoints").ValueKind);
+        var swordsman = jobs.Single(job => job.GetProperty("id").GetString() == "job-10");
+        Assert.Equal(JsonValueKind.Null, swordsman.GetProperty("startingHealthPoints").ValueKind);
+        Assert.Equal(JsonValueKind.Null, swordsman.GetProperty("startingManaPoints").ValueKind);
+    }
+
+    // 規格 tier-two-swordsman-skills「The job list shows 劍士」：job-10 叫劍士、要戰士熟練度 Lv 3，教十字斬、戰吼、斬鐵
+    [Fact]
+    public async Task PublicJobs_ListTheSwordsman()
+    {
+        await using var official = new EndlessBattleApiFactory(database);
+        var factory = official.WithWebHostBuilder(builder =>
+            builder.UseSetting("Content:Directory", Path.Combine(BackendPaths.BackendDirectory, "content")));
+
+        var jobs = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/public/jobs", CancellationToken);
+
+        var swordsman = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-10");
+        Assert.Equal("劍士", swordsman.GetProperty("name").GetString());
+        Assert.True(JsonNode.DeepEquals(
+            JsonNode.Parse("""[{"jobId":"job-6","name":"戰士","level":3}]"""),
+            JsonNode.Parse(swordsman.GetProperty("proficiencyRequirements").GetRawText())));
+        Assert.Equal(["十字斬", "戰吼", "斬鐵"], swordsman.GetProperty("skills").EnumerateArray().Select(skill => skill.GetProperty("name").GetString()));
     }
 
     [Fact]

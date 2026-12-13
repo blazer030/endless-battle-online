@@ -334,9 +334,8 @@ public class TierOneJobSkillsTests
         Assert.Equal((CombatSide.Player, 20), (Assert.IsType<AttackEvent>(action[2]).Attacker, ((AttackEvent)action[2]).Damage));
     }
 
-    // 規格「Other jobs keep their skills」：一階四個職業以外的關聯與這次變更之前相同（2dfddd3 之前的 job-skills.json）
+    // 一階四個職業與劍士以外的關聯沒有被動過（2dfddd3 之前的 job-skills.json）；劍士的關聯見 SwordsmanSkillsTests
     [Theory]
-    [InlineData("job-10", "skill-119 skill-126 skill-132 skill-137 skill-414")]
     [InlineData("job-11", "skill-142 skill-147 skill-153 skill-159 skill-424 skill-454 skill-510")]
     [InlineData("job-12", "skill-165 skill-171 skill-176 skill-183 skill-340 skill-374 skill-404 skill-474")]
     [InlineData("job-13", "skill-191 skill-192 skill-193 skill-194 skill-195 skill-196 skill-197 skill-198 skill-199 skill-200 skill-201 skill-202 skill-203 skill-209 skill-215 skill-221 skill-348 skill-560")]
@@ -347,7 +346,7 @@ public class TierOneJobSkillsTests
     public void Other_jobs_keep_their_skills(string jobId, string skillIds) =>
         Assert.Equal(skillIds.Split(' ').Order(), Content.SkillsOf(jobId).Select(skill => skill.Id).Order());
 
-    // 規格「Other jobs keep their skills」：只有上面八個職業與一階四個職業有關聯
+    // 只有一階四個職業、劍士與上面七個職業有關聯
     [Fact]
     public void Only_these_jobs_teach_skills() =>
         Assert.Equal(

@@ -248,7 +248,7 @@ public class BalanceReportServiceTests
     }
 
     // 規格 Example「maximum health points of the reference character」：推薦 20 級起的地區
-    // 戰士 350 + 50 × 19 = 1300；狂戰士用初階祖先戰士的 350，+ 57.5 × 19 = 1442.5 捨去；SP 兩者都是 60 + 3 × 19 = 117
+    // 戰士 350 + 50 × 19 = 1300；劍士用初階祖先戰士的 350，+ 57.5 × 19 = 1442.5 捨去；SP 兩者都是 60 + 3 × 19 = 117
     [Fact]
     public void Matchups_ReferenceCharacterMaximumsFollowTheJob()
     {
@@ -256,11 +256,11 @@ public class BalanceReportServiceTests
         var place = content.AllPlaces.First(candidate => candidate.Recommended.Minimum == 20);
 
         var warrior = BalanceReportService.ReferenceCharacter(content, content.GetJob("job-6"), place, BalanceStatProfile.Balanced);
-        var berserker = BalanceReportService.ReferenceCharacter(content, content.GetJob("job-10"), place, BalanceStatProfile.Balanced);
+        var swordsman = BalanceReportService.ReferenceCharacter(content, content.GetJob("job-10"), place, BalanceStatProfile.Balanced);
 
         Assert.Equal((1300, 117), (warrior.BaseMaxHealthPoints, warrior.BaseMaxManaPoints));
-        Assert.Equal((1442, 117), (berserker.BaseMaxHealthPoints, berserker.BaseMaxManaPoints));
-        Assert.Equal(warrior.Base, berserker.Base);
+        Assert.Equal((1442, 117), (swordsman.BaseMaxHealthPoints, swordsman.BaseMaxManaPoints));
+        Assert.Equal(warrior.Base, swordsman.Base);
     }
 
     // 規格 Scenario「Reference characters carry the battle ratings」：參考角色不穿裝備，八個值照職業權重。
