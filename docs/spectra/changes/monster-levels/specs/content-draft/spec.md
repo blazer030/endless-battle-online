@@ -47,3 +47,13 @@ The admin SHALL support reading, updating, and creating records of exactly seven
 
 - **WHEN** the admin requests a monster, a place and an area of the official content
 - **THEN** the monster record has `money` and no `level`, `placeId` or `subPlaceIndexes`, the place record has `drops` (empty), and the area record has `experienceMultiplier` 1
+
+#### Scenario: Job record carries level costs and requirements
+
+- **WHEN** the admin requests `GET /admin/content/jobs/job-10` with the official content
+- **THEN** the record has `"proficiencyLevelCosts": [4000, 6000, 9000, 13000, 18000]` and `"proficiencyRequirements": [{ "jobId": "job-6", "level": 3 }]`, and no `unlockLevel` or `proficiencyRequired`
+
+#### Scenario: Saving a requirement for an unknown job is refused
+
+- **WHEN** the admin saves `job-10` with a requirement for `job-9999`
+- **THEN** the response is 400 and the draft is unchanged
