@@ -53,6 +53,18 @@ public class WogBattleReflectTests
             (reflected.Caster, reflected.SkillId, reflected.Triggered, reflected.TriggerKind, reflected.Damage, reflected.OpponentHealthPointsAfter, reflected.TrueDamage, reflected.Heal, reflected.AtSeconds));
     }
 
+    // 規格「A reflection of nothing is not recorded」：護甲前 1 的物理一下，反射 30% 的那一份 0.3 四捨五入成 0 →
+    // 不記反射事件、也不回復（HP 900 的角色每下只掉 1，中間沒有回復）
+    [Fact]
+    public void A_reflection_of_nothing_is_not_recorded()
+    {
+        var outcome = WogBattle.Run(Player(hp: 900), Monster(at: 1), [Reflector(30, restore: 3)], new ScriptedRandom(0.5));
+
+        Assert.Empty(Reflections(outcome.Events));
+        var monsterHits = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).Take(2).ToList();
+        Assert.Equal([899, 898], monsterHits.Select(attack => attack.TargetHealthPointsAfter));
+    }
+
     // 規格「The attacker's armor reduces it」：怪物的物理護甲 20 把 60 減成 45
     [Fact]
     public void The_attackers_armor_reduces_it()
