@@ -169,9 +169,6 @@ public class BalanceReportServiceTests
                 }
             }
         });
-        // 技能獎勵要是該職業能學的技能，跟著拿掉這個獎勵
-        Edit(directories, "missions.json", root =>
-            root["missions"]!.AsArray().Single(mission => mission!["id"]!.GetValue<string>() == "test-skill-reward")!["rewards"]!.AsObject().Remove("skill"));
 
         var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1));
 
