@@ -56,11 +56,11 @@ public class MissionResponseTests
     [Fact]
     public void RequiredSkill_CarriesTheLearnedLevel()
     {
-        var mission = Mission("mission-318");
+        var mission = Mission("mission-323");
 
         Assert.Equal((2, (int?)null, false), Shape(Respond(mission, MissionState.Active)));
-        Assert.Equal((2, (int?)1, false), Shape(Respond(mission, MissionState.Active, new LearnedSkill("skill-414", 1))));
-        Assert.Equal((2, (int?)2, true), Shape(Respond(mission, MissionState.Active, new LearnedSkill("skill-414", 2))));
+        Assert.Equal((2, (int?)1, false), Shape(Respond(mission, MissionState.Active, new LearnedSkill("skill-424", 1))));
+        Assert.Equal((2, (int?)2, true), Shape(Respond(mission, MissionState.Active, new LearnedSkill("skill-424", 2))));
 
         static (int, int?, bool) Shape(MissionResponse response) =>
             (response.RequiredSkill!.Level, response.RequiredSkill.LearnedLevel, response.RequiredSkill.Met);

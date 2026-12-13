@@ -151,6 +151,17 @@ public class KillCounterTests
             tracked.Single().Targets);
     }
 
+    // 內容拿掉的任務：進行中的紀錄不追蹤，冒險照常打（規格 missions「The official missions grant no skill for now」）
+    [Fact]
+    public void KillCounter_SkipsRecordsOfMissionsNoLongerInTheContent()
+    {
+        var tracked = KillCounter.Track(
+            [new MissionRecord("mission-319", MissionState.Active, [0], null, Now, null), new MissionRecord("mission-29", MissionState.Active, [3, 1], null, Now, null)],
+            [FakesDefinition], characterId: 7, learned: []);
+
+        Assert.Equal(["mission-29"], tracked.Select(mission => mission.MissionId));
+    }
+
     [Fact]
     public void KillCounter_DoesNotTrackMissionWithEveryTargetFull()
     {

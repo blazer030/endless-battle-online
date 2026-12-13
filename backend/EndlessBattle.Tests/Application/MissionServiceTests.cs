@@ -307,41 +307,74 @@ public class MissionServiceTests
         Assert.Empty(log);
     }
 
-    // 規格 item-use「The delivery missions still work」：正式內容的舞者（job-16）帶兩本舞者心得書LV1（item-1859，現在是材料）
-    // 完成 mission-258 → 兩本交出、學到 skill-384 Lv1
+    // 規格 item-use「The delivery missions still work」：正式內容的獸師（job-17）帶兩本獸師心得書LV1（item-1860，現在是材料）
+    // 完成 mission-259 → 兩本交出、任務完成（原本的 mission-258 暫時移除）
     [Fact]
-    public async Task 交兩本舞者心得書完成任務258()
+    public async Task 交兩本獸師心得書完成任務259()
     {
         var official = Service(JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")));
         var character = await characters.AddAsync(
-            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-16", Level = 900 }, CancellationToken);
-        await GiveAsync(character, "item-1859", 2);
-        await SeedAsync(character, Active("mission-258"));
+            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-17", Level = 900 }, CancellationToken);
+        await GiveAsync(character, "item-1860", 2);
+        await SeedAsync(character, Active("mission-259"));
 
-        var completion = await official.CompleteAsync(AccountId, "mission-258", CancellationToken);
+        await official.CompleteAsync(AccountId, "mission-259", CancellationToken);
 
-        Assert.DoesNotContain(await BagAsync(character), entry => entry.ItemId == "item-1859");
-        Assert.True(completion.SkillGranted);
-        Assert.Equal([new LearnedSkill("skill-384", 1)], await skillBook.ListAsync(character.Id, CancellationToken));
+        Assert.DoesNotContain(await BagAsync(character), entry => entry.ItemId == "item-1860");
+        Assert.Equal(MissionState.Completed, Assert.Single(await RecordsAsync(character)).State);
     }
 
-    // 規格 missions「A reward skill the required job does not teach」：劍士（job-10）不再教斯巴達（skill-414），
-    // 完成 mission-286 仍學到 skill-414 Lv1
+    // 規格 missions「A reward skill the required job does not teach」：測試內容拿掉戰士教硬甲的那一列，
+    // 戰士完成獎勵硬甲的 test-skill-reward 仍學到硬甲 Lv1
     [Fact]
-    public async Task 劍士完成任務286學到斯巴達()
+    public async Task A_reward_skill_the_required_job_does_not_teach_is_learned()
     {
-        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
-        Assert.False(content.Teaches("job-10", "skill-414"));
-        var official = Service(content);
+        var directory = Directory.CreateTempSubdirectory("ebo-content-");
+        try
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestContent")))
+            {
+                File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
+            }
+
+            var jobSkillsPath = Path.Combine(directory.FullName, "job-skills.json");
+            var row = "    {\"jobId\": \"warrior\", \"skillId\": \"iron-skin\"},\n";
+            var json = File.ReadAllText(jobSkillsPath);
+            Assert.Contains(row, json);
+            File.WriteAllText(jobSkillsPath, json.Replace(row, ""));
+            var content = JsonGameContent.Load(directory.FullName);
+            Assert.False(content.Teaches("warrior", "iron-skin"));
+            var character = await AddCharacterAsync();
+            await SeedAsync(character, Active("test-skill-reward", progress: 2));
+
+            var completion = await Service(content).CompleteAsync(AccountId, "test-skill-reward", CancellationToken);
+
+            Assert.True(completion.SkillGranted);
+            Assert.Equal([new LearnedSkill("iron-skin", 1)], await skillBook.ListAsync(character.Id, CancellationToken));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    // 規格 missions「The official missions grant no skill for now」：給技能的任務與牽連的任務從正式內容拿掉後，
+    // 存檔裡指到它們的紀錄（進行中的 mission-286、完成的 mission-258）不出現在任務板、不出錯，紀錄也不刪
+    [Fact]
+    public async Task Records_of_removed_missions_are_ignored()
+    {
+        var official = Service(JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content")));
         var character = await characters.AddAsync(
-            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-10", Level = 2000 }, CancellationToken);
-        await GiveAsync(character, "item-1842", 1);
-        await SeedAsync(character, Active("mission-286"));
+            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-10", Level = 6000 }, CancellationToken);
+        await SeedAsync(character,
+            Active("mission-286"),
+            new MissionRecord("mission-258", MissionState.Completed, [0], null, Now.AddHours(-2), Now.AddHours(-1)));
 
-        var completion = await official.CompleteAsync(AccountId, "mission-286", CancellationToken);
+        var board = await official.GetBoardAsync(AccountId, CancellationToken);
 
-        Assert.True(completion.SkillGranted);
-        Assert.Equal([new LearnedSkill("skill-414", 1)], await skillBook.ListAsync(character.Id, CancellationToken));
+        string[] removed = ["mission-258", "mission-286"];
+        Assert.DoesNotContain(board.Available.Concat(board.Active).Concat(board.Completed), entry => removed.Contains(entry.Definition.Id));
+        Assert.Equal(2, (await RecordsAsync(character)).Count);
     }
 
     // 交付清掉 test-ore 那一格，獎勵 safe-refine-stone 才放得進去

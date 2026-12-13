@@ -2034,7 +2034,8 @@ public class JsonGameContentTests
     }
 
     // 規格 item-use「No monster drops a removed book」與設計「任務要交的三本改成材料，其餘 21 本移除」：
-    // 正式內容沒有 ProficiencyBook、21 本不是道具也沒有怪物掉；任務 258～260 要交的三本是材料、還有怪物掉
+    // 正式內容沒有 ProficiencyBook、21 本不是道具也沒有怪物掉；留下的三本是材料、還有怪物掉。
+    // 任務 258、260 暫時移除（規格 missions「The official missions grant no skill for now」），現在只剩 259 要交獸師心得書
     [Fact]
     public void 正式內容沒有心得書種類()
     {
@@ -2053,8 +2054,8 @@ public class JsonGameContentTests
         string[] kept = ["item-1855", "item-1859", "item-1860"];
         Assert.All(kept, id => Assert.Equal(ItemCategory.Material, content.GetItem(id).Category));
         Assert.Equal(kept.Order(), content.AllMonsters.SelectMany(monster => monster.Drops).Select(drop => drop.ItemId).Intersect(kept).Order());
-        var delivered = new[] { "mission-258", "mission-259", "mission-260" }.SelectMany(id => content.GetMission(id).Deliver).Select(item => item.ItemId);
-        Assert.Equal(["item-1855", "item-1859", "item-1860"], delivered.Order());
+        var delivered = content.AllMissions.SelectMany(mission => mission.Deliver).Select(item => item.ItemId).Intersect(kept);
+        Assert.Equal(["item-1860"], delivered);
     }
 
     private static string Replace(string json, string validField, string invalidField)
