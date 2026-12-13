@@ -324,6 +324,46 @@ public class WogBattleMonsterSkillTests
         Assert.Equal(850, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter);
     }
 
+    // 規格 skill-strikes「The physical part can miss while the magic part lands」也適用於怪物的追加出手：普通攻擊打中後，
+    // 兩面的追加出手物理那份落空、魔法那份打中，這一下算打中，那一筆的命中後效果（回復最大 HP 10%）觸發。
+    // 擲骰：先攻怪物 → 普通攻擊命中、不暴擊、傷害 → 追加出手物理落空 → 魔法不暴擊、傷害、不抵抗
+    [Fact]
+    public void Monster_two_sided_follow_up_lands_with_its_magic_part_when_the_physical_part_misses()
+    {
+        var monster = Monster(hp: 50_000, hpMax: 100_000) with { MagicDamage = Damage.Fixed(50) };
+        var twoSided = new SkillStrike(StrikeSource.BothDamage, Percent: null, Hits: 1, DamageType: null, JudgedAs: null)
+        {
+            PhysicalPercent = 100, MagicPercent = 100, OnHit = [new RestoreEffect(SkillResource.HitPoints, null, null, 0) { PercentOfMaximum = 10 }],
+        };
+        var echo = new EquippedSkill(new SkillDefinition("echo", "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [twoSided] }]) { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Player(), monster, [], null,
+            new ScriptedRandom(LastRoll, LastRoll, FirstRoll, NoCritical, FirstRoll, LastRoll, NoCritical, FirstRoll, LastRoll), null, monsterSkills: [echo]);
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        var followUp = firstRound.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Monster).ElementAt(1);
+        Assert.Equal([(AttackKind.Physical, false), (AttackKind.Magic, true)], followUp.Parts.Select(part => (part.Kind, part.Hit)));
+        Assert.Contains(firstRound.OfType<SkillEvent>(), cast => cast.Caster == CombatSide.Monster && cast.Triggered && cast.Heal == 10_000);
+    }
+
+    // 規格 skill-strikes「A two-sided entry deals physical and magic damage in one hit」：怪物兩面的一下兩份都打中時，
+    // 照兩份普通攻擊的規則，物理那份試物理命中後、魔法那份試魔法命中後的技能（擲骰全 0：玩家先攻、都命中）
+    [Fact]
+    public void Monster_two_sided_hit_tries_its_after_magic_hit_skill_when_both_parts_land()
+    {
+        var monster = Monster(hp: 50_000, hpMax: 100_000) with { MagicDamage = Damage.Fixed(50) };
+        var strike = StrikeSkill(new SkillStrike(StrikeSource.BothDamage, Percent: null, Hits: 1, DamageType: null, JudgedAs: null) { PhysicalPercent = 100, MagicPercent = 100 });
+        var magicDrain = new EquippedSkill(Timed(SkillTiming.AfterMagicHit, "魔吸", new RestoreEffect(SkillResource.HitPoints, null, PercentOfDamage: 50, 0)).Skill, 1, 2);
+
+        var outcome = WogBattle.Run(Player(), monster, [], null, new ScriptedRandom(FirstRoll), null, monsterSkills: [strike, magicDrain]);
+
+        var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).ToList();
+        var hit = Assert.Single(firstRound.OfType<AttackEvent>(), attack => attack.Attacker == CombatSide.Monster);
+        Assert.All(hit.Parts, part => Assert.True(part.Hit));
+        Assert.Contains(firstRound.OfType<SkillEvent>(), cast => cast.SkillName == "魔吸");
+    }
+
     // 規格 skill-strikes「A monster's strike」：魔法傷害 100 的 2 下 → 兩筆各一份魔法的攻擊事件，沒有普通攻擊（普通攻擊會打物理）。
     // 擲骰：先攻怪物 → 發動 → 每下暴擊、傷害、魔法抵抗
     [Fact]
