@@ -30,6 +30,7 @@
     - 第二輪（素材庫 v548）使用者看原圖：女的「除了受擊、勝利、喝藥外 武器全部都是變型的，舉起的動作更是很怪，左右手跟本變成異型」，男的「待機 集氣 受擊 閃避 倒下 勝利以外是變型的」。原因：彎刃＋「刃貼著前臂」的寫法在手垂下時被畫成分岔、在揮擊格畫成往前的鉤爪；舉起格持刀手橫過身體到對側肩膀。改法：匕首寫死成同一把單刃直刀（`jobs_tier2.py` 的 `DAGGER`），反手握一律刃從小指那側直直伸出，各格只寫刃朝上或朝下；舉起改右拳收到耳旁、左手往前，兩臂不交錯。單人圖不重產（臉會跑），用 Codex 附原圖只換匕首（`jobs/assassin-<m|f>-ref-edit.txt`）。男女姿勢表都一次就對、臉沒跑掉，整張換上（男的原本沒問題的六格也換，因為匕首形狀變了，混用會一格彎一格直）。喝藥格也照新匕首重產。對照 `.design-work/shots/assassin-dagger-compare.png`。
     - 第三輪（素材庫 v549，試做）使用者：「雖然有好不少，但我覺得反手握還是有點問題，試看看正手握小刀好了，像一階的賊那樣」。匕首外形不變（單刃直刀），只把 `DAGGER` 的握法改成正手（刃從拇指那側伸出），各格改回盜賊的寫法（`blade()` 預設：待機刀尖朝前、舉起高舉過頭、揮擊往前直刺、勝利左手舉刀刃朝上）。單人圖用 Codex 附 v548 的單人圖只改握法（`jobs/assassin-<m|f>-ref-fwd.txt`）。反手版的提示詞留在 `jobs/assassin-<m|f>-sheet-d1.txt`、`jobs_tier2-before-forward.py`，圖片原檔都沒覆蓋。對照 `.design-work/shots/assassin-forward-compare.png`。
     - 第四輪（素材庫 v550）使用者：「男刺客集氣和喝藥水的表情不太對，跟其他人都不一樣，然後舉起的動做應該要像元素劍士一樣是向後拉，短劍應該也是用刺的而不是劈的」。舉起照元素劍士改成持刀手往後拉到腰旁、刀身水平朝前；揮擊寫明直刺；男的集氣格原本閉眼 > <，寫明維持黑點眼；男的喝藥格原本是平靜閉眼加嘟嘴，改寫成跟其他人一樣的 ^ ^ 開心閉眼（`make_drink.py` 的 `HAPPY_EYES`，只套男刺客）。整張重產後只取要改的格換進去，其他格維持 v549。對照 `.design-work/shots/assassin-pullback-compare.png`。
+    - 第五輪（素材庫 v551）使用者：「女刺客待機的眼睛，施法右手拿刀的握法，勝利姿勢的眼睛跟別人不同，男刺客受擊時右手手套沒了，只差這幾個」。女待機、勝利的眼睛比其他格大且看不到眉毛；女施法手指沒握實；男受擊近側前臂少了護腕。四格各自切出來，附單格請 Codex 只改那一處（`codex/cellfix/*.txt`、`cellfix.sh`），再用 `cellswap.py` 依原格高度縮放換回姿勢表（`-sheet-codex-f4.png`），其他格不動。對照 `.design-work/shots/cellfix-compare.png`、`assassin-cellfix-compare.png`。
     - 喝藥格：面罩拉到下巴下、圍在脖子上，嘴露出來直接就瓶喝（`make_drink.py` 的 `MASK_DOWN`）。選這個而不是側身遮嘴或從面罩下緣喝，是因為 Q 版正側面看得最清楚，也最像「拉下來喝」。
   - 喝藥格「藥罐上都多了一個藥塞子，藥塞子不用留」（素材庫 v547）：喝藥格的範本寫了「with a cork stopper」，28 組裡有 16 組畫出塞子（大法師男女、刺客男女、格鬥家女、咒術師男女、騎士男、吟遊詩人男女、祈禱師男、元素劍士男、劍士男、馴獸師男女、戰士男）。`make_drink.py` 把那句換成瓶子已打開、不畫塞子（`NO_CORK`），28 組全部重產，只換上原本有塞子的 16 組；另外 12 組原本就沒畫塞子，保留舊圖（它們是用含 cork 那句的舊提示詞產的，舊句子見 `extra/drink-warrior.txt`）。對照 `.design-work/shots/drink-nocork-compare.png`。
   - 馴獸師（女）閃避格四指：`make_prompts.py` 加 HAND RULE（張開的手五指，閃避格的空手五指張開）重產整張（`job-tamer-f-sheet-codex-r2.png`），只取閃避格拼進原本那張（`codex/hybrid.py` → `job-tamer-f-sheet-hybrid.png`），其他格與臉不變。
@@ -61,8 +62,8 @@
 | fighter-f | 格鬥家（女） | `job-fighter-f-sheet-codex-clean.png` |
 | tamer-m | 馴獸師（男） | `job-tamer-m-sheet-codex-clean.png` |
 | tamer-f | 馴獸師（女） | `job-tamer-f-sheet-codex-clean.png` |
-| assassin-m | 刺客（男） | `job-assassin-m-sheet-codex-f3-hybrid.png（正手握＋舉起後拉）` |
-| assassin-f | 刺客（女） | `job-assassin-f-sheet-codex-f3-hybrid.png（正手握＋舉起後拉）` |
+| assassin-m | 刺客（男） | `job-assassin-m-sheet-codex-f4.png（正手握＋舉起後拉＋單格修正）` |
+| assassin-f | 刺客（女） | `job-assassin-f-sheet-codex-f4.png（正手握＋舉起後拉＋單格修正）` |
 | hexer-f | 咒術師（女） | `job-hexer-f-sheet-codex-cf3-clean.png（施法修正版）` |
 
 ## 劍士（男）（`swordsman-m`）
@@ -1498,6 +1499,12 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
 ```
 
+### 單格修圖：受擊（附姿勢表切出的那一格，2026-12-14）
+
+```text
+The attached image is one battle pose of our chibi sticker character. Redraw this SAME image exactly — the identical pose, face, mask, hair, outfit, dagger, colors, line style, size and framing, on a fully transparent background (PNG with a real alpha channel), square 1:1 — changing ONLY what is described next. His RIGHT forearm (the near arm, holding the dagger up on the left side of the picture): from the wrist up to just below the elbow it must have the same soft brown leather strap wraps (several horizontal brown bands) that he wears on both forearms in every other pose, ending at the dark brown glove on that hand — right now that forearm is bare black sleeve. Nothing else in the picture changes; the cloth mask still covers the nose and mouth with NO mouth drawn on it; no text, no white sticker border, no background, no effects.
+```
+
 ## 刺客（女）（`assassin-f`）
 
 ### 第 1 步：單人圖
@@ -1645,6 +1652,24 @@ Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the 
 IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
 
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+### 單格修圖：待機（附姿勢表切出的那一格，2026-12-14）
+
+```text
+The attached image is one battle pose of our chibi sticker character. Redraw this SAME image exactly — the identical pose, face, mask, hair, outfit, dagger, colors, line style, size and framing, on a fully transparent background (PNG with a real alpha channel), square 1:1 — changing ONLY what is described next. Her EYES: draw them as small solid black oval dots, a little smaller than now, the same size she has in all her other poses, with her dark eyebrows clearly visible above them (not hidden by the bangs), slightly lowered in a calm, focused, alert look. Nothing else in the picture changes; the cloth mask still covers the nose and mouth with NO mouth drawn on it; no text, no white sticker border, no background, no effects.
+```
+
+### 單格修圖：施法（附姿勢表切出的那一格，2026-12-14）
+
+```text
+The attached image is one battle pose of our chibi sticker character. Redraw this SAME image exactly — the identical pose, face, mask, hair, outfit, dagger, colors, line style, size and framing, on a fully transparent background (PNG with a real alpha channel), square 1:1 — changing ONLY what is described next. Her RIGHT hand (the near arm, holding the dagger low at her side): it holds the dagger in a firm FORWARD hammer grip — all four fingers fully curled around the dark wrapped grip and the thumb wrapped over them, the fist closed with no gaps, the small round pommel sticking out just above the fist, and the blade coming straight out of the bottom of the fist (the thumb side) pointing down and back toward the lower left, in one straight line with the grip. A normal hand with five fingers. Nothing else in the picture changes; the cloth mask still covers the nose and mouth with NO mouth drawn on it; no text, no white sticker border, no background, no effects.
+```
+
+### 單格修圖：勝利（附姿勢表切出的那一格，2026-12-14）
+
+```text
+The attached image is one battle pose of our chibi sticker character. Redraw this SAME image exactly — the identical pose, face, mask, hair, outfit, dagger, colors, line style, size and framing, on a fully transparent background (PNG with a real alpha channel), square 1:1 — changing ONLY what is described next. Her EYES: draw them as small solid black oval dots, a little smaller than now, the same size she has in all her other poses, with her dark eyebrows clearly visible above them (not hidden by the bangs), lifted in a proud, cheerful victory look. Nothing else in the picture changes; the cloth mask still covers the nose and mouth with NO mouth drawn on it; no text, no white sticker border, no background, no effects.
 ```
 
 ## 咒術師（女）（`hexer-f`）
