@@ -2,7 +2,7 @@
 
 ### Requirement: Reflecting damage back
 
-An effect of kind `Reflect` SHALL have `percent`, greater than 0 and at most 100, and `rounds` of 1 or more, and MAY have `restore` with `percentOfMaximumHitPoints`, greater than 0 and at most 100. While the effect is in force on a side (the holder), every hit of the opponent's normal attack or of a strike of the opponent's skill, follow-up strikes included, that lands on the holder SHALL be reflected once, after the hit's own damage is applied and its attack event is recorded, and after an `Endured` event of the holder when there is one. A hit that leaves the holder at 0 HP SHALL NOT be reflected.
+An effect of kind `Reflect` SHALL have `percent`, greater than 0 and at most 300, and `rounds` of 1 or more, and MAY have `restore` with `percentOfMaximumHitPoints`, greater than 0 and at most 100. While the effect is in force on a side (the holder), every hit of the opponent's normal attack or of a strike of the opponent's skill, follow-up strikes included, that lands on the holder SHALL be reflected once, after the hit's own damage is applied and its attack event is recorded, and after an `Endured` event of the holder when there is one. A hit that leaves the holder at 0 HP SHALL NOT be reflected.
 
 The reflected damage SHALL be worked out per part of the hit: the part's damage before armor × `percent` ÷ 100, rounded half away from zero, of the part's damage type, then reduced by the attacker's armor of that type as a part that ignores no armor, by the attacker's `DamageReduction` effects for that kind and by the attacker's `DamageCap`; a true-damage part SHALL skip armor and reduction. The parts SHALL be added into one amount and taken from the attacker's HP. The reflected damage SHALL NOT be rolled for hit, evasion, critical or magic resistance, SHALL NOT use an element multiplier, SHALL NOT be reflected again, and SHALL NOT count as a hit for any strike `onHit`, `stacking`, `extension`, `NormalAttackHit` trigger or follow-up skill. It SHALL be damage of any source for the attacker's `Endure`. When it leaves the attacker at 0 HP, the attacker SHALL fall and the rest of its action SHALL NOT be thrown.
 
@@ -150,7 +150,7 @@ The effect text generated for a skill level SHALL describe the parts with the wo
 
 ### Requirement: The knight parts are refused where they are not supported
 
-Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `Reflect` effect has `rounds` 0, a `percent` of 0 or less or above 100, a `restore` whose `percentOfMaximumHitPoints` is 0 or less or above 100, a `when`, a `trigger` or an `extension`, or is among a strike's `onHit`; a `DamageCap` effect has a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` field, a `when` or a `trigger`, is among a strike's `onHit`, or is in a level that is not always-on. The error SHALL be a `GameContentException` that names the skill and the level.
+Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `Reflect` effect has `rounds` 0, a `percent` of 0 or less or above 300, a `restore` whose `percentOfMaximumHitPoints` is 0 or less or above 100, a `when`, a `trigger` or an `extension`, or is among a strike's `onHit`; a `DamageCap` effect has a `percentOfMaximumHitPoints` of 0 or less or above 100, a `rounds` field, a `when` or a `trigger`, is among a strike's `onHit`, or is in a level that is not always-on. The error SHALL be a `GameContentException` that names the skill and the level.
 
 #### Scenario: Unsupported placements are refused
 
@@ -163,7 +163,7 @@ Loading the content, and checking a draft, SHALL refuse a skill when any of thes
 | --- | --- |
 | `Reflect` 30 with `rounds` 0 | refused |
 | `Reflect` 0 for 2 rounds | refused |
-| `Reflect` 120 for 2 rounds | refused |
+| `Reflect` 301 for 2 rounds | refused |
 | `Reflect` 30 for 2 rounds with `restore` 0 | refused |
 | a strike whose `onHit` holds a `Reflect` | refused |
 | `Reflect` 30 for 2 rounds with `extension` | refused |

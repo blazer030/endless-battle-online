@@ -71,16 +71,16 @@ The job `job-11` of the released content SHALL stay named 騎士; its tier, pare
 
 | Level | Money | SP cost | Cooldown | Reflect % | Rounds | Damage reduction % | Restore % of maximum HP |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 5000 | 16 | 7 | 30 | 2 | — | — |
-| 2 | 15000 | 17 | 7 | 33 | 2 | — | — |
-| 3 | 40000 | 19 | 7 | 37 | 2 | — | — |
-| 4 | 90000 | 20 | 7 | 40 | 3 | — | — |
-| 5 | 180000 | 21 | 7 | 43 | 3 | 10 | — |
-| 6 | 320000 | 23 | 6 | 47 | 3 | 10 | — |
-| 7 | 520000 | 24 | 6 | 50 | 3 | 10 | — |
-| 8 | 800000 | 25 | 6 | 53 | 4 | 10 | — |
-| 9 | 1200000 | 27 | 6 | 57 | 4 | 10 | — |
-| 10 | 1800000 | 28 | 6 | 60 | 4 | 10 | 3 |
+| 1 | 5000 | 16 | 7 | 100 | 2 | — | — |
+| 2 | 15000 | 17 | 7 | 107 | 2 | — | — |
+| 3 | 40000 | 19 | 7 | 113 | 2 | — | — |
+| 4 | 90000 | 20 | 7 | 120 | 3 | — | — |
+| 5 | 180000 | 21 | 7 | 127 | 3 | 10 | — |
+| 6 | 320000 | 23 | 6 | 133 | 3 | 10 | — |
+| 7 | 520000 | 24 | 6 | 140 | 3 | 10 | — |
+| 8 | 800000 | 25 | 6 | 147 | 4 | 10 | — |
+| 9 | 1200000 | 27 | 6 | 153 | 4 | 10 | — |
+| 10 | 1800000 | 28 | 6 | 160 | 4 | 10 | 3 |
 
 - **WHEN** the released content is loaded
 - **THEN** each level of `skill-722` has the values of its row
@@ -89,7 +89,7 @@ The job `job-11` of the released content SHALL stay named 騎士; its tier, pare
 
 - **GIVEN** a 騎士 with `skill-722` at level 5 in force and physical armor 0, and a monster with physical armor 0
 - **WHEN** the monster's physical hit of 200 before armor lands
-- **THEN** the 騎士 loses 180 HP and the monster takes 86
+- **THEN** the 騎士 loses 180 HP and the monster takes 254
 
 #### Scenario: Level 10 restores on each reflection
 
