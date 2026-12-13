@@ -1,9 +1,9 @@
 ## 1. 新零件（Domain、載入、說明文字；這一組結束時內容還沒用到它們）
 
-- [ ] 1.1 反射（design「新零件一：反射（`Reflect`）」；skill-effects「Reflecting damage back」）：`Reflect` 的讀取、持續期間每一下命中後的反射（護甲前的傷害 × 百分比、照那一份的類型過攻擊方護甲與減傷、兩份合計成一次）、不擲命中暴擊魔法抵抗、不看屬性、不算命中、不再被反射；那一下把持有者打到 0 HP 不反射、靠 `Endure` 撐住照樣反射；反射打倒攻擊方時剩下的出手不打；`restore` 的回復；每次反射記一筆 `triggered`、`triggerKind` `Reflected` 的技能事件（`BattleEvents.cs` 的 `SkillTriggerKind` 加值）。測試照規格的六個情境與「What is not reflected」的表逐列寫。
-- [ ] 1.2 單次傷害上限（design「新零件二：單次傷害上限（`DamageCap`）」；skill-effects「Capping the damage of a single blow」）：`DamageCap` 的讀取、對一下攻擊（各份合計，超過時先扣魔法那一份）、持續傷害每一跳、削減目前 HP 的傷害的上限，算在護甲、魔法抵抗、減傷之後，事件回報上限後的傷害，多個上限取最低。測試照規格的五個情境。
-- [ ] 1.3 [after: 1.1, 1.2] 兩個零件一起與載入限制（skill-effects「Capping the damage of a single blow」的「The reflected share is not capped by the holder's own cap」；skill-effects「The knight parts are refused where they are not supported」）：反射量不受持有者自己的上限影響、攻擊方的上限會限制它受到的反射；載入檢查照例表每一列各一條測試，錯誤訊息點名技能與等級。
-- [ ] 1.4 [after: 1.3] 怪物同樣成立與說明文字（skill-effects「The knight parts work for both sides」「Effect text describes the knight parts」）：怪物帶 `Reflect`、怪物帶 `DamageCap`（含寵物的出手也受限）各一條測試；`SkillSummary` 產生例表的三句文字，各一條測試。
+- [x] 1.1 反射（design「新零件一：反射（`Reflect`）」；skill-effects「Reflecting damage back」）：`Reflect` 的讀取、持續期間每一下命中後的反射（護甲前的傷害 × 百分比、照那一份的類型過攻擊方護甲與減傷、兩份合計成一次）、不擲命中暴擊魔法抵抗、不看屬性、不算命中、不再被反射；那一下把持有者打到 0 HP 不反射、靠 `Endure` 撐住照樣反射；反射打倒攻擊方時剩下的出手不打；`restore` 的回復；每次反射記一筆 `triggered`、`triggerKind` `Reflected` 的技能事件（`BattleEvents.cs` 的 `SkillTriggerKind` 加值）。測試照規格的六個情境與「What is not reflected」的表逐列寫。
+- [x] 1.2 單次傷害上限（design「新零件二：單次傷害上限（`DamageCap`）」；skill-effects「Capping the damage of a single blow」）：`DamageCap` 的讀取、對一下攻擊（各份合計，超過時先扣魔法那一份）、持續傷害每一跳、削減目前 HP 的傷害的上限，算在護甲、魔法抵抗、減傷之後，事件回報上限後的傷害，多個上限取最低。測試照規格的五個情境。
+- [x] 1.3 [after: 1.1, 1.2] 兩個零件一起與載入限制（skill-effects「Capping the damage of a single blow」的「The reflected share is not capped by the holder's own cap」；skill-effects「The knight parts are refused where they are not supported」）：反射量不受持有者自己的上限影響、攻擊方的上限會限制它受到的反射；載入檢查照例表每一列各一條測試，錯誤訊息點名技能與等級。
+- [x] 1.4 [after: 1.3] 怪物同樣成立與說明文字（skill-effects「The knight parts work for both sides」「Effect text describes the knight parts」）：怪物帶 `Reflect`、怪物帶 `DamageCap`（含寵物的出手也受限）各一條測試；`SkillSummary` 產生例表的三句文字，各一條測試。
 
 ## 2. 內容
 
