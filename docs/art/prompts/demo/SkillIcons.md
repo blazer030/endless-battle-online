@@ -1,3 +1,30 @@
+# 騎士技能圖示（tier-two-knight，2026-12-14）
+
+- **工具與流程**：同劍士。`.design-work/work/skill-icons/codex/gen.sh skill-codex-knight brief-knight.txt`，純文字、2×2 一次產（約 2 分鐘，一次就用），`split-grid.py` 切開；原圖 `.design-work/raw/skill-codex-knight.png`。
+- **配色**：騎士戰鬥圖是深藍罩袍＋白盾，底色用深藍到鋼藍、主體銀白與暖金光；跟劍士的紅橘、一階樂手的青綠、術士的紫藍分得開。
+- **現用**：`.design-work/out/skill-codex/skill-721.png`、`skill-722.png`、`skill-723.png`、`skill-606.png`（約 544～587 的不透明方圖），匯入 `skills/<技能編號>`。skill-606 已匯入；721～723 要等內容檔加進這三招才能匯入（`tools/assets` 會擋）。
+
+| 技能 | 圖案 |
+|---|---|
+| skill-721 盾擊 | 深藍白鳶盾往右撞出，撞擊點金色爆光＋白色衝擊波（用盾撞擊） |
+| skill-722 反擊 | 盾面擋下紅色攻擊，金色箭頭沿原路彎回去（反射傷害） |
+| skill-723 凜然（被動） | 直立的劍＋銀藍光環，兩側斷掉的箭落下（降低對手命中與暴擊） |
+| skill-606 聖盾（奧義） | 光做的金白聖盾＋十字光＋光罩＋背後金光（單次傷害上限） |
+
+### 提示詞（Codex，原文：brief-knight.txt）
+
+```text
+A sheet of 4 fantasy RPG skill icons for a mobile game, arranged in a grid of 2 columns and 2 rows, square 1:1 image. Each icon is a full square tile painted edge to edge, separated from the others by wide plain pure white gaps (#FFFFFF), with a plain white margin around the whole grid. Style: polished hand-painted digital game skill-bar icons, bold saturated colors, glowing magical light effects, strong contrast, every tile has a deep navy blue to steel blue gradient background (the knight color), with bright silver-white and warm gold light on the subjects. The subject of each tile is large, bold and centered with nothing important near the corners, a simple strong silhouette that stays readable when shown at 40 pixels. No people, no faces, no hands, no border, no frame, no text, no letters, no numbers.
+
+Row 1:
+1) a navy-and-white heater shield bashing forward to the right, its face slamming into the air with a bright gold impact burst and white shockwave rings bursting out from the point of impact, motion streaks behind the shield
+2) a heater shield facing forward with a glowing orange-red strike hitting its face, and the strike bouncing straight back off it as a bright golden arrow-shaped light curving back the way it came, sparks at the point of contact
+
+Row 2:
+1) a tall straight longsword standing point-down, calm and upright, surrounded by a steady cold silver-blue aura like a halo of dignity, faint dim broken arrows falling harmlessly away at both sides
+2) a large glowing golden-white holy shield made of light, a radiant cross of light on its face, a dome of shimmering holy light around it, radiant golden light rays bursting behind it
+```
+
 # 劍士技能圖示（tier-two-swordsman，2026-12-13）
 
 - **工具與流程**：照一階 Codex 版。`.design-work/work/skill-icons/codex/gen.sh skill-codex-swordsman brief-swordsman.txt`，純文字、2×2 一次產，`split-grid.py` 切開；戰士線同色（深紅到橘）。
