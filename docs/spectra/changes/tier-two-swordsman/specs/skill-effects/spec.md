@@ -102,3 +102,23 @@ The effect text generated for a skill level SHALL describe the parts with the wo
 
 - **WHEN** the text is generated for a level with the part of a row
 - **THEN** the text contains the text of the row
+
+### Requirement: The swordsman parts are refused where they are not supported
+
+Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `ReduceCooldown` effect has no `trigger` `NormalAttackHit`; an effect of another kind has the trigger `NormalAttackHit`; a `ReduceCooldown` effect or an effect with `extension` is among a strike's after-hit effects (`onHit`); an effect has `extension` together with a `when` or a `trigger`.
+
+#### Scenario: Unsupported placements are refused
+
+- **WHEN** the content is loaded with a skill that breaks one of the rules
+- **THEN** loading is refused
+
+##### Example: refused skills
+
+| Skill level contains | Result |
+| --- | --- |
+| `ReduceCooldown` without `trigger` | refused |
+| `StatChange` with `trigger` `NormalAttackHit` | refused |
+| a strike whose `onHit` holds a `ReduceCooldown` | refused |
+| a strike whose `onHit` holds an effect with `extension` | refused |
+| an effect with `extension` and `when` `AllStrikesHit` | refused |
+| `ReduceCooldown` with `trigger` `NormalAttackHit` on an always-on level | loads |
