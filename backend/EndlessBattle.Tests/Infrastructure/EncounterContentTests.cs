@@ -265,6 +265,58 @@ public class EncounterContentTests
         Assert.Contains(Names(20, null, "test-guardian"), exception.Message);
     }
 
+    // 規格 monster-levels「Broken rows are rejected」的 money 列，以及每個會照等級放大的值：200,000 × 16,550 超過整數上限，
+    // 錯誤另外點名是哪個值；內容沒填的戰鬥值補上去
+    [Theory]
+    [InlineData("healthPoints")]
+    [InlineData("manaPoints")]
+    [InlineData("physicalDamage")]
+    [InlineData("magicDamage")]
+    [InlineData("physicalArmor")]
+    [InlineData("magicArmor")]
+    [InlineData("strength")]
+    [InlineData("intelligence")]
+    [InlineData("agility")]
+    [InlineData("spirit")]
+    [InlineData("hit")]
+    [InlineData("evasion")]
+    [InlineData("physicalCritical")]
+    [InlineData("magicCritical")]
+    [InlineData("physicalCriticalResistance")]
+    [InlineData("magicCriticalResistance")]
+    [InlineData("magicResistance")]
+    [InlineData("statusResistance")]
+    [InlineData("experience")]
+    [InlineData("money")]
+    public void A_scaled_value_too_large_at_the_maximum_level_is_rejected(string field)
+    {
+        var exception = Rejected(Row(20, null, "test-guardian", 1, 200), GuardianWith(field, 200000));
+
+        Assert.Contains(Names(20, null, "test-guardian"), exception.Message);
+        Assert.Contains(field, exception.Message);
+    }
+
+    // 經驗不乘大區倍率時也要放得下：倍率 0.5 時經驗 200,000 在 Lv 200 乘了倍率放得下、沒乘的放不下
+    [Fact]
+    public void Experience_too_large_without_the_area_multiplier_is_rejected()
+    {
+        var exception = Rejected(
+            Row(20, null, "test-guardian", 1, 200),
+            GuardianWith("experience", 200000),
+            ("world.json", "\"name\": \"測試大陸\",", "\"name\": \"測試大陸\", \"experienceMultiplier\": 0.5,"));
+
+        Assert.Contains("experience", exception.Message);
+    }
+
+    private const string Guardian =
+        "\"name\": \"測試守衛\", \"healthPoints\": 400, \"manaPoints\": 20, \"physicalDamage\": 40, \"magicDamage\": 20, \"physicalArmor\": 25, \"magicArmor\": 20, \"agility\": 20, \"spirit\": 15, \"element\": 0, \"encounterRate\": 0, \"experience\": 599, \"money\": 15, \"drops\": [], \"strength\": 0, \"intelligence\": 0";
+
+    // 把測試守衛的一個值改掉；沒填的就補在最後
+    private static (string, string, string) GuardianWith(string field, int value) =>
+        ("monsters.json", Guardian, Guardian.Contains($"\"{field}\":", StringComparison.Ordinal)
+            ? System.Text.RegularExpressions.Regex.Replace(Guardian, $"\"{field}\": \\d+", $"\"{field}\": {value}")
+            : $"{Guardian}, \"{field}\": {value}");
+
     [Fact]
     public void An_area_without_a_multiplier_multiplies_by_one()
     {

@@ -682,17 +682,39 @@ public sealed class JsonGameContent : IGameContent
                 throw new GameContentException($"{row.Description}重複");
             }
 
+            // 經驗不乘與乘大區倍率兩種都要放得下，取大的
             var multiplier = MonsterLevel.Multiplier(row.MaximumLevel);
-            if (Math.Round(monster.HealthPoints * multiplier, MidpointRounding.AwayFromZero) > int.MaxValue
-                || Math.Round(monster.Experience * multiplier * AreaMultiplierOf(row.PlaceId), MidpointRounding.AwayFromZero) > int.MaxValue)
+            var experienceMultiplier = multiplier * Math.Max(1, AreaMultiplierOf(row.PlaceId));
+            foreach (var (field, value) in ScaledValues(monster))
             {
-                throw new GameContentException($"{row.Description}在 Lv {row.MaximumLevel} 的 HP 或經驗超過整數上限");
+                var factor = field == "experience" ? experienceMultiplier : multiplier;
+                if (Math.Round(value * factor, MidpointRounding.AwayFromZero) > int.MaxValue)
+                {
+                    throw new GameContentException($"{row.Description}在 Lv {row.MaximumLevel} 的 {field} 超過整數上限");
+                }
             }
 
             rows.Add(row);
         }
 
         return rows;
+    }
+
+    // 會照怪物等級放大的值（以內容檔的欄位名稱點名）；內容沒填的戰鬥值不放大、略過
+    private static IEnumerable<(string Field, int Value)> ScaledValues(MonsterDefinition monster)
+    {
+        (string Field, int? Value)[] values =
+        [
+            ("healthPoints", monster.HealthPoints), ("manaPoints", monster.ManaPoints),
+            ("physicalDamage", monster.Attack), ("magicDamage", monster.MagicAttack),
+            ("physicalArmor", monster.Defense), ("magicArmor", monster.MagicDefense),
+            ("strength", monster.Strength), ("intelligence", monster.Intelligence), ("agility", monster.Agility), ("spirit", monster.Spirit),
+            ("hit", monster.Hit), ("evasion", monster.Evasion), ("physicalCritical", monster.PhysicalCritical), ("magicCritical", monster.MagicCritical),
+            ("physicalCriticalResistance", monster.PhysicalCriticalResistance), ("magicCriticalResistance", monster.MagicCriticalResistance),
+            ("magicResistance", monster.MagicResistance), ("statusResistance", monster.StatusResistance),
+            ("experience", monster.Experience), ("money", monster.Money),
+        ];
+        return values.Where(entry => entry.Value is not null).Select(entry => (entry.Field, entry.Value!.Value));
     }
 
     private static void ValidateMonster(MonsterDefinition monster)
