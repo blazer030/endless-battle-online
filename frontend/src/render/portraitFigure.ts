@@ -18,6 +18,9 @@ const figureBounds: Record<string, readonly [number, number]> = {
   "job-11-female": [261, 885],
 }
 
+// 量過人物邊界的立繪
+export const measuredPortraitKeys: readonly string[] = Object.keys(figureBounds)
+
 export type PortraitFigure = {
   // 人物框的寬，高就是傳進來的 height
   readonly width: number

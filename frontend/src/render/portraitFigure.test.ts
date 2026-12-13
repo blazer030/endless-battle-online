@@ -1,5 +1,6 @@
 import { expect, test } from "vitest"
-import { portraitFigure } from "./portraitFigure"
+import { contentArtKeys } from "./contentAssets"
+import { measuredPortraitKeys, portraitFigure } from "./portraitFigure"
 
 // 戰士男的人物在 1200×1200 畫布的 x 232～954、y 80～1180；板子的立繪是裁到人物邊緣的原圖
 test("portraitFigure_PlacesTheCanvasSoTheFigureFillsTheBox", () => {
@@ -29,4 +30,9 @@ test("portraitFigure_UnmeasuredPortraitUsesTheWholeCanvasWidth", () => {
     imageTop: -80,
     imageHeight: 1200,
   })
+})
+
+// 清單裡的每張立繪都要量過人物邊界，否則會當成人物佔滿畫布寬、排得太窄
+test("portraitFigure_EveryPortraitInTheManifestIsMeasured", () => {
+  expect(measuredPortraitKeys).toEqual(expect.arrayContaining(contentArtKeys("portraits")))
 })
