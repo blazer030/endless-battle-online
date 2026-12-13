@@ -91,4 +91,13 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - `gemini/assassin-f-codexfromgem/`：第一次的結果。
   - `gemini/assassin-f-codexfromgem2/`：施法格換成 A2 那格，就是素材庫候選列用的這組。
   - prep 名 `trial-cfg2-assassin-f`。
-- 素材庫：v556 起在 `AssetsJBattle2` 的女刺客現用列下方加了候選列 `assassin-f-codexgem`。v557 換成修好施法格的版本。使用者確認前，現用仍是 v555 的 Gemini 雙刀版。
+- 素材庫：v556～v557 在 `AssetsJBattle2` 放過候選列 `assassin-f-codexgem`（v557 是修好施法格的版本）。
+- **v558 起是現用**（使用者：「好，修好就換成現用」）。
+  - 女刺客那一列直接換成這組，候選列已拿掉。
+  - Gemini 雙刀版（v555～v557 的現用）和 Codex 單刀正手版（v552）放在備用板 `AssetsJSpare`，各寫了不用的原因。
+  - 正式檔：`sticker/out/codex/heroes/assassin-f-*` 由 `trial-cfg2-assassin-f-*` 覆蓋，`extra/drink-assassin-f-*` 由 `assassin-f-codexfromgem2/drink-*` 覆蓋，`extra/meta.json` 的 `drink-assassin-f` 也跟著改。換掉的 Gemini 雙刀版留在 `heroes-before-codexgem/`、`extra-before-codexgem/`。
+- **不要重跑**（會把女刺客蓋回舊版）：
+  - `prep.py job assassin-f`：蓋回 Codex 單刀版。
+  - `post11.py` 對 Gemini 圖輸出成 `assassin-f`：蓋回 Gemini 版。
+  - 拿掉 `prep_extra.py` 裡跳過女刺客的那一行：喝藥格會被 Codex 單刀版蓋回去。
+  - `strips.py` 可以重跑：它讀的是正式檔。
