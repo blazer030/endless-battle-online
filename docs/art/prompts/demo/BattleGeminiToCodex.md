@@ -1,0 +1,94 @@
+# 戰鬥圖：Gemini 動作圖 → Codex 照著畫（2026-12-14 起的做法）
+
+Gemini 和 Codex 各有所長：
+
+- Gemini 一次產 11 格，動作、握法和武器的數量形狀都穩，但畫出來不夠可愛。改頭身、改畫風規則都試過（見 [BattleGemini.md](BattleGemini.md)），仍追不上。
+- Codex 的臉、配色和線條是使用者要的可愛感，但複雜的握法（雙刀、反握）容易跑掉。
+
+所以分兩步：Gemini 只負責動作，Codex 照它的動作重畫成自己的畫風。
+
+使用者看過女刺客雙刀版的結果：「我覺得好很多，可能這個做法最理想……動作沒跑，武器也沒變型，畫風也不錯」。手寫，不由 `build-docs.py` 產生。
+
+## 流程
+
+1. **Gemini 產動作圖**（使用者在 Gemini 網頁版產，提示詞包由我們出）。
+   - 一張 4×3，11 格加一格空白，格子順序同 [BattleGemini.md](BattleGemini.md)。
+   - 臉和畫風畫錯沒關係，Codex 會重畫。要看的只有三件事：每格的姿勢、兩手的位置與握法、武器的數量和形狀。
+   - 收到圖後先用 `post11.py` 切格（見下方「檔案」），逐格放大檢查。哪格動作不對，就記下來，第 3 步在那格另寫文字。
+2. **拆成三張 2×2 動作圖**：`codexfromgem/make.py` 從切好的格子排出三張，每張 1400 px。
+   - `tpl-A.png`：待機、行走、施法、舉起（Gemini 圖第 1 列）。
+   - `tpl-B.png`：揮擊、集氣、受擊、閃避（第 2 列）。
+   - `tpl-C.png`：倒下、勝利、喝藥，右下格空白（第 3 列）。
+   - 一張 11 格的話，Codex 照描的細節不夠，所以拆開。
+3. **Codex 照著畫**：每張附兩張圖，依序是：
+   1. 那張 2×2 動作圖；
+   2. **畫風錨點**：同角色的 Codex 版待機格（白底），例如女刺客用 `1-舊版女刺客待機.png`。
+
+   提示詞很短（見下方範本），只寫「逐格照圖 1 的動作與武器、照圖 2 的臉與畫風」，再加武器與面罩的必要條件。不寫頭身比例、眼睛畫法這類畫風規則，讓參考圖決定。
+
+   呼叫：在 `.design-work/work/battlemock/codex/` 執行 `codexfromgem/run.sh`，裡面對 A、B、C 三張各跑一次 `gen.sh`。每張約 50 秒，輸入約 8～9 萬 tokens。
+4. **後製**：`codexfromgem/post.py`。
+   - 先去掉白底，把每張切成四格、只留人物。
+   - 再縮放成跟 Gemini 動作圖各格一樣的人物高度：每張取各格比值的中位數。女刺客三張各是 0.89、0.87、0.84，同一張內各格相差不到 5%。
+   - 組回 4×3 透明圖後，交給 `post11.py` 切格、`prep.job`。
+   - 只重產一張中的某一格時，用 `post.py cfg 2=A2`：第 2 格改用 `cfg-A2.png` 同位置那格，其他十格不動。
+5. **檢查**：逐格看握法、刀的數量與形狀、眼睛。並排看 Gemini 動作圖、新版、現用、舊 Codex 版，實際大小與放大各一張；腳本是 `codexfromgem/compare4.py`，換職業時改裡面的檔名。
+
+## 哪些格要另寫文字
+
+Gemini 動作圖不對、或 Codex 照描會走樣的格子，在那張的提示詞後面加一句。女刺客實際加的有：
+
+| 格 | 問題 | 加的句子 |
+|---|---|---|
+| 閃避（B 張右下） | Gemini 畫成往前傾 | 上半身往左後仰，頭和肩膀比腰更左；交叉的刀和抬起的膝蓋不變 |
+| 倒下（C 張左上） | Gemini 常只畫一隻漩渦眼 | 兩眼都是一樣的漩渦，兩把刀在地上 |
+| 喝藥（C 張左下） | 唯一露出嘴的格 | 面罩拉到脖子、閉眼笑、只有這格畫嘴 |
+| 施法（A 張左下） | Codex 照描時頭往敵人方向伸出去，偏右 | 頭在脖子與軀幹正上方，像行走格那樣，不往前伸到手臂上方 |
+
+施法那句是第一次產完後補的：重產 A 張，只換施法那一格。之後新的職業在 A 張預設就加上這句。
+
+## 新職業沒有 Codex 待機格時
+
+畫風錨點用什麼：
+
+- **一階、二階的 20 組**（男女各 10）都已經有 Codex 版姿勢表（見 [BattleCodexTier1.md](BattleCodexTier1.md)、[BattleCodexTier2.md](BattleCodexTier2.md)）。用那組的待機格就好。
+- **全新的職業**（三階以後）：先做 [BattleCodex.md](BattleCodex.md) 流程的第 1 步，用 Codex 把水彩立繪轉成貼紙風單人參考圖。附戰士貼紙圖當畫風、立繪當造型，約 80 秒。確認臉、頭身、服裝武器都對了，再拿它當錨點。
+- 這張單人圖也可以給 Gemini 產動作圖時當圖 1。這樣 Gemini 畫的角色比較接近 Codex 版，Codex 照描時要改的地方比較少。女刺客的 Gemini 動作圖（cute31）就是用舊 Codex 版的待機格當圖 1。
+
+## 提示詞範本
+
+把「female assassin」「daggers」和配色換成該職業的。單手武器、盾、法杖時，第二段的武器句跟著改，例如「one sword in the right hand, the round shield strapped to the left forearm」。
+
+**A、B、C 三張共用**（女刺客，`brief-A.txt`）：
+
+```text
+Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2-row grid. Image 2 shows how she must LOOK: our game's own drawing of the same assassin. Redraw image 1 as ONE new 2×2 sprite sheet. In every cell copy image 1's pose exactly — the body, the head direction, the arms, the hands, the legs, and both daggers: where each dagger is, which way its blade points and how each hand grips it. Do not invent new poses. But draw her exactly the way image 2 draws her: image 2's face and small solid black oval dot eyes (no eye whites, no lashes), its head size and slim body proportions, its soft warm-brown hand-drawn lines and its muted colors (soft grey-teal hair, dark brown outfit, dusty plum mask and sash). She has TWO identical short daggers, one in each hand: straight single-edged blades, the same size and shape in every cell, never bent, never broken by the fist, no extra blades. The cloth mask covers her nose and mouth with no mouth drawn on it. All poses face right. The figure is the same size in every cell with the feet on the same baseline, each pose fully inside its cell with a clear margin; plain white background, no text, no white sticker border, no shadow, no effect marks.
+```
+
+**A 張加**（施法；`brief-A2.txt`）：
+
+```text
+ One change from image 1: in the bottom-left cell (casting, the far arm stretched toward the enemy), keep her head directly above her neck and torso, centered over her shoulders like in the walking cell — the head does NOT lean or slide forward toward the enemy over the stretched arm.
+```
+
+**B 張加**（閃避）：
+
+```text
+ One change from image 1: in the bottom-right cell (the dodge), lean her whole upper body back to the LEFT so her head and shoulders are further left than her hips, as if hopping backward away from the enemy on the right; keep the crossed daggers and the raised knee.
+```
+
+**C 張加**（空格、倒下、喝藥）：
+
+```text
+ The bottom-right cell stays completely EMPTY. In the top-left cell (knocked down) BOTH eyes are identical swirls and both daggers lie on the ground. In the bottom-left cell (drinking a potion) the mask is pulled down to her neck, her eyes are closed happily, and only this cell shows her mouth.
+```
+
+## 檔案
+
+- 腳本：`.design-work/work/battlemock/codex/gemini/codexfromgem/` 裡的 `make.py`、`brief-*.txt`、`run.sh`、`post.py`、`compare4.py`。
+- Codex 原圖：`codex/cfg-A.png`、`cfg-B.png`、`cfg-C.png`、`cfg-A2.png`。
+- 切格：
+  - `gemini/assassin-f-codexfromgem/`：第一次的結果。
+  - `gemini/assassin-f-codexfromgem2/`：施法格換成 A2 那格，就是素材庫候選列用的這組。
+  - prep 名 `trial-cfg2-assassin-f`。
+- 素材庫：v556 起在 `AssetsJBattle2` 的女刺客現用列下方加了候選列 `assassin-f-codexgem`。v557 換成修好施法格的版本。使用者確認前，現用仍是 v555 的 Gemini 雙刀版。
