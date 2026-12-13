@@ -123,16 +123,16 @@ public class KnightSkillsTests
 
     // 規格「反擊 by level」
     [Theory]
-    [InlineData(1, 16, 7, "Reflect 30% 2 rounds")]
-    [InlineData(2, 17, 7, "Reflect 33% 2 rounds")]
-    [InlineData(3, 19, 7, "Reflect 37% 2 rounds")]
-    [InlineData(4, 20, 7, "Reflect 40% 3 rounds")]
-    [InlineData(5, 21, 7, "Reflect 43% 3 rounds, DamageReduction Any 10% 3 rounds")]
-    [InlineData(6, 23, 6, "Reflect 47% 3 rounds, DamageReduction Any 10% 3 rounds")]
-    [InlineData(7, 24, 6, "Reflect 50% 3 rounds, DamageReduction Any 10% 3 rounds")]
-    [InlineData(8, 25, 6, "Reflect 53% 4 rounds, DamageReduction Any 10% 4 rounds")]
-    [InlineData(9, 27, 6, "Reflect 57% 4 rounds, DamageReduction Any 10% 4 rounds")]
-    [InlineData(10, 28, 6, "Reflect 60% 4 rounds restore 3%, DamageReduction Any 10% 4 rounds")]
+    [InlineData(1, 16, 7, "Reflect 100% 2 rounds")]
+    [InlineData(2, 17, 7, "Reflect 107% 2 rounds")]
+    [InlineData(3, 19, 7, "Reflect 113% 2 rounds")]
+    [InlineData(4, 20, 7, "Reflect 120% 3 rounds")]
+    [InlineData(5, 21, 7, "Reflect 127% 3 rounds, DamageReduction Any 10% 3 rounds")]
+    [InlineData(6, 23, 6, "Reflect 133% 3 rounds, DamageReduction Any 10% 3 rounds")]
+    [InlineData(7, 24, 6, "Reflect 140% 3 rounds, DamageReduction Any 10% 3 rounds")]
+    [InlineData(8, 25, 6, "Reflect 147% 4 rounds, DamageReduction Any 10% 4 rounds")]
+    [InlineData(9, 27, 6, "Reflect 153% 4 rounds, DamageReduction Any 10% 4 rounds")]
+    [InlineData(10, 28, 6, "Reflect 160% 4 rounds restore 3%, DamageReduction Any 10% 4 rounds")]
     public void Counter_follows_its_table(int number, int skillPoints, int cooldown, string effects)
     {
         var skill = Content.GetSkill("skill-722");
@@ -217,7 +217,7 @@ public class KnightSkillsTests
         Assert.Equal(monsterHits[2][0].Damage, monsterHits[1][0].Damage);
     }
 
-    // 規格「The share is taken before the reduction」：反擊 Lv 5 生效中，怪物護甲前 200 的一下 → 騎士掉 180、怪物受到 86。
+    // 規格「The share is taken before the reduction」：反擊 Lv 5 生效中，怪物護甲前 200 的一下 → 騎士掉 180、怪物受到 254（200 × 127%）。
     // 擲骰一律 0.5：第 1 回合怪物先攻、騎士才放反擊，看第 2 回合
     [Fact]
     public void The_share_is_taken_before_the_reduction()
@@ -228,7 +228,7 @@ public class KnightSkillsTests
         var hitIndex = events.FindIndex(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster });
         Assert.Equal(180, ((AttackEvent)events[hitIndex]).Damage);
         var reflected = Assert.IsType<SkillEvent>(events[hitIndex + 1]);
-        Assert.Equal(("skill-722", (SkillTriggerKind?)SkillTriggerKind.Reflected, 86), (reflected.SkillId, reflected.TriggerKind, reflected.Damage));
+        Assert.Equal(("skill-722", (SkillTriggerKind?)SkillTriggerKind.Reflected, 254), (reflected.SkillId, reflected.TriggerKind, reflected.Damage));
     }
 
     // 規格「Level 10 restores on each reflection」：最大 HP 1000 的騎士（HP 500），反擊 Lv 10 生效中，怪物同一回合兩下都打中 → 兩筆反射、各回復 30

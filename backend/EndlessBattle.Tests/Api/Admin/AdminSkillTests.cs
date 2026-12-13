@@ -1023,7 +1023,7 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
         var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-722", CancellationToken);
-        Assert.Equal("""{"kind":"Reflect","percent":57,"rounds":4,"restore":{"percentOfMaximumHitPoints":3}}""", saved!["levels"]![8]!["effects"]![0]!.ToJsonString());
+        Assert.Equal("""{"kind":"Reflect","percent":153,"rounds":4,"restore":{"percentOfMaximumHitPoints":3}}""", saved!["levels"]![8]!["effects"]![0]!.ToJsonString());
     }
 
     // 規格 content-draft「Skill records carry the knight parts」：反射（含 restore）與單次傷害上限，存進草稿、讀回、再存不變
