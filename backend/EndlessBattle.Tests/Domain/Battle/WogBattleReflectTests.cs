@@ -237,6 +237,23 @@ public class WogBattleReflectTests
         Assert.Equal(15, Reflections(FirstRound(outcome))[0].Damage);
     }
 
+    // 規格 skill-effects「A monster reflects」：怪物反射 30%，角色 200 的一下（護甲 0）被打回 60
+    [Fact]
+    public void A_monster_reflects()
+    {
+        var player = Player() with { PhysicalDamage = Damage.Fixed(200) };
+
+        var outcome = WogBattle.Run(player, Monster(hp: 100_000), [], null, new ScriptedRandom(0.5), null, monsterSkills: [Reflector(30)]);
+
+        var events = outcome.Events.ToList();
+        var hitIndex = events.FindIndex(battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player });
+        var reflected = Assert.IsType<SkillEvent>(events[hitIndex + 1]);
+        Assert.Equal((CombatSide.Monster, (SkillTriggerKind?)SkillTriggerKind.Reflected, 60), (reflected.Caster, reflected.TriggerKind, reflected.Damage));
+        // 沒有攻擊力的怪物先攻時仍打中 1 點，角色掉的 60 從那之後算
+        var before = events.Take(hitIndex).OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter;
+        Assert.Equal((int?)(before - 60), reflected.OpponentHealthPointsAfter);
+    }
+
     // 規格「Restoring on each reflection」：最大 HP 1000、挨打後 500，回復 3% → 530，事件的 heal 30；下一回合怪物那一下從 530 扣
     [Fact]
     public void Each_reflection_restores_a_share_of_maximum_health_points()

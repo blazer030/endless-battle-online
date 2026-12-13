@@ -391,6 +391,20 @@ public class SkillSummaryTests
         Assert.EndsWith("普通攻擊命中後 造成 30% 普通攻擊的傷害、命中後 對手無法行動 機率 50%，1 回合", SkillSummary.Of(level, SkillTiming.AfterNormalAttackHit));
     }
 
+    // 規格 skill-effects「Effect text describes the knight parts」的例表
+    [Fact]
+    public void Reflect_part() =>
+        Assert.EndsWith("受到攻擊時反射減傷前傷害的 30%，2 回合", SkillSummary.Of(Level([], [], [new ReflectEffect(30, 2)])));
+
+    [Fact]
+    public void Reflect_part_with_restore() =>
+        Assert.EndsWith("受到攻擊時反射減傷前傷害的 60%，4 回合（每次反射回復最大 HP 3%）",
+            SkillSummary.Of(Level([], [], [new ReflectEffect(60, 4) { RestorePercentOfMaximumHitPoints = 3 }])));
+
+    [Fact]
+    public void Damage_cap_part() =>
+        Assert.EndsWith("單次受到的傷害不超過最大 HP 的 25%", SkillSummary.Of(Level([], [], [new DamageCapEffect(25)])));
+
     // 規格 skill-effects「The new parts are written out」：撐住
     [Fact]
     public void Endure_part() =>

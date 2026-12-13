@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Skills;
 using EndlessBattle.Tests.Support;
 
@@ -122,6 +123,21 @@ public class WogBattleDamageCapTests
 
         var reflected = outcome.Events.OfType<SkillEvent>().First(skill => skill.TriggerKind == SkillTriggerKind.Reflected);
         Assert.Equal((100, (int?)900), (reflected.Damage, reflected.OpponentHealthPointsAfter));
+    }
+
+    // 規格 skill-effects「A monster's cap」：最大 HP 1000、常駐上限 25% 的怪物，角色 900 的一下與寵物 400 的一下都只扣 250
+    [Fact]
+    public void A_monsters_cap_also_limits_the_pet()
+    {
+        var player = Player(100_000, 100_000) with { PhysicalDamage = Damage.Fixed(900) };
+        var monster = Monster() with { HealthPoints = 1000, MaxHealthPoints = 1000 };
+        var monsterCap = new EquippedSkill(new SkillDefinition("monster-cap", "聖盾", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new DamageCapEffect(25)])]), 1, 1);
+        var pet = new PetCombatant("小狗", Attack: 400, Magic: 400, Guard: 100_000, Activation: 100);
+
+        var outcome = WogBattle.Run(player, monster, [], null, new ScriptedRandom(0.5), pet, monsterSkills: [monsterCap]);
+
+        Assert.Equal(250, outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).Damage);
+        Assert.Equal(250, outcome.Events.OfType<PetAttackEvent>().First(attack => attack.Hit).Damage);
     }
 
     // 規格「Capping the damage of a single blow」：同時有好幾個上限時取最低的

@@ -204,9 +204,13 @@ public static class SkillSummary
             ArmorIgnoreEffect ignore => $"攻擊無視 {Number(ignore.Percent)}% 護甲",
             BuffAmplifyEffect amplify => $"每有一招發動中的輔助技能，增益效果 +{Number(amplify.Percent)}%",
             EndureEffect endure => $"HP 歸零時以 1 HP 撐住（每場 {endure.Uses} 次）",
+            ReflectEffect reflect => $"受到攻擊時反射減傷前傷害的 {Number(reflect.Percent)}%",
+            DamageCapEffect cap => $"單次受到的傷害不超過最大 HP 的 {Number(cap.PercentOfMaximumHitPoints)}%",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果"),
         };
-        return effect.Rounds > 0 ? $"{text}，{effect.Rounds} 回合{ExtensionText(effect.Extension)}" : text;
+        // 反射的回復寫在回合數之後
+        var reflectRestore = effect is ReflectEffect { RestorePercentOfMaximumHitPoints: { } share } ? $"（每次反射回復最大 HP {Number(share)}%）" : "";
+        return (effect.Rounds > 0 ? $"{text}，{effect.Rounds} 回合{ExtensionText(effect.Extension)}" : text) + reflectRestore;
     }
 
     private static string RestoreAmount(RestoreEffect restore) =>
