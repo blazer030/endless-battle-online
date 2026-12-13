@@ -64,7 +64,7 @@ A monster record in the content SHALL describe the monster at level 1 and SHALL 
 
 ### Requirement: An encounter picks a monster and then its level
 
-The monsters a character can meet SHALL be decided by the encounter rows instead of fields on the monster: for a character in a sub-place, the rows of that sub-place plus the global rows; for a character with no sub-place and for a mercenary, the rows of every sub-place of the place plus the global rows, where a monster with several rows SHALL count once with a level range from the lowest `minimumLevel` to the highest `maximumLevel` of its rows. The encounter-rate roll, the eligibility of mission monsters, the fallback to the whole place when no monster qualifies, and the even pick among candidates SHALL stay as they were. After the monster is picked, its level SHALL be an integer drawn evenly from its level range; when the minimum equals the maximum no random number SHALL be drawn. The monster of the fight SHALL be the picked monster scaled to that level.
+The monsters a character can meet SHALL be decided by the encounter rows instead of fields on the monster: for a character in a sub-place, the rows of that sub-place plus the global rows; for a character with no sub-place, the rows of every sub-place of the place plus the global rows; for a mercenary, the rows of every sub-place of the place without the global rows, because mercenaries SHALL NOT meet monsters of global rows. For a character with no sub-place and for a mercenary alike, a monster with several rows SHALL count once with a level range from the lowest `minimumLevel` to the highest `maximumLevel` of its rows. The encounter-rate roll, the eligibility of mission monsters, the fallback to the whole place when no monster qualifies, and the even pick among candidates SHALL stay as they were. After the monster is picked, its level SHALL be an integer drawn evenly from its level range; when the minimum equals the maximum no random number SHALL be drawn. The monster of the fight SHALL be the picked monster scaled to that level.
 
 #### Scenario: The level is drawn from the row's range
 
@@ -89,6 +89,7 @@ The monsters a character can meet SHALL be decided by the encounter rows instead
 - **GIVEN** a row with `placeId` 0 for monster G at level 1
 - **WHEN** a character stands in any sub-place of any place
 - **THEN** G is among the monsters the character can meet
+- **AND** a mercenary fighting in any place does not meet G
 
 ### Requirement: Money is the monster's base money times its level multiplier
 
@@ -190,5 +191,5 @@ The official content SHALL be converted so that every monster that could be met 
 
 #### Scenario: Fights are the same as before
 
-- **WHEN** the same seeded adventures are run with the content before and after the conversion
+- **WHEN** the same seeded adventures are run with the content before and after the conversion, with the random numbers the removed money formula drew taken out of the sequence
 - **THEN** every fight has the same monster, outcome, rounds, experience and drops
