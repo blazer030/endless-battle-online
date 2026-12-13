@@ -203,8 +203,8 @@ internal sealed class SkillPartsReader(string skillId, int level)
                 AllowEffect(element, kind, "kind");
                 return new ResetCooldownEffect();
             case "DamageCap":
-                AllowEffect(element, kind, "kind", "rounds", "percentOfMaximumHitPoints");
-                return new DamageCapEffect(Double(element, "percentOfMaximumHitPoints"), rounds);
+                AllowEffect(element, kind, "kind", "percentOfMaximumHitPoints");
+                return new DamageCapEffect(Double(element, "percentOfMaximumHitPoints"));
             case "Reflect":
                 AllowEffect(element, kind, "kind", "rounds", "percent", "restore");
                 return new ReflectEffect(Double(element, "percent"), rounds) { RestorePercentOfMaximumHitPoints = OptionalReflectRestore(element) };

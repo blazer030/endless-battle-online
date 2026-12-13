@@ -3966,6 +3966,7 @@ public class JsonGameContentTests
         { ChanceSkill("knight", ReflectThirty.Replace("}", ", \"trigger\": \"Evaded\" }")), "Reflect with trigger", false },
         { ChanceSkill("knight", AegisEffect), "DamageCap in a level with a Chance condition", false },
         { AlwaysOnEffect("knight", AegisEffect.Replace("}", ", \"rounds\": 3 }")), "DamageCap with rounds 3", false },
+        { AlwaysOnEffect("knight", AegisEffect.Replace("}", ", \"rounds\": 0 }")), "DamageCap with rounds 0 (後台紀錄沒有這個欄位)", false },
         { AlwaysOnEffect("knight", AegisEffect.Replace("25", "0")), "DamageCap 0", false },
         { AlwaysOnEffect("knight", AegisEffect.Replace("25", "101")), "DamageCap above 100", false },
         { StrikeWithOnHit("knight", AegisEffect), "a strike whose onHit holds a DamageCap", false },
