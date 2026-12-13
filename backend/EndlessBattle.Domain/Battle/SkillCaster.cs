@@ -264,8 +264,6 @@ public sealed class SkillCaster
         double opponentResistance = 0, bool critical = false) =>
         Cast(timing, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance), critical: critical);
 
-    // 普通攻擊打中、對手還站著時（規格 skill-strikes「Skills can follow the caster's normal attack」）：常駐的一定發動，有條件的照命中後的規則。
-    // 回傳發動的技能，戰鬥接著打它那一級的出手清單
     // 普通攻擊打中（規格 skill-effects「Reducing cooldowns when a normal attack lands」）：常駐技能裡 trigger 是 NormalAttackHit 的效果當場生效，
     // 回傳生效的技能（每個一筆，給觸發的技能事件）；沒有這種效果時是空清單
     public IReadOnlyList<SkillCast> NormalAttackLanded(int healthPoints, int manaPoints)
@@ -333,6 +331,8 @@ public sealed class SkillCaster
         }
     }
 
+    // 普通攻擊打中、對手還站著時（規格 skill-strikes「Skills can follow the caster's normal attack」）：常駐的一定發動，有條件的照命中後的規則。
+    // 回傳發動的技能，戰鬥接著打它那一級的出手清單
     public IReadOnlyList<SkillCast> CastFollowUp(
         int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
         Cast(SkillTiming.AfterNormalAttackHit, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
@@ -377,6 +377,8 @@ public sealed class SkillCaster
         bool Holds(SkillEffectWhen when) => when switch
         {
             SkillEffectWhen.AnyStrikeHit => landed > 0,
+            // 和整張清單的總下數比，等於規格說的「只看打出去的下數」：一筆被略過，代表前面已經有一下沒中，兩種算法都不成立；
+            // 對手倒下而停時也有下數沒打出去，同樣不成立
             SkillEffectWhen.AllStrikesHit => landed == allHits,
             SkillEffectWhen.AnyStrikeCritical => critical,
             _ => throw new ArgumentOutOfRangeException(nameof(when), when, "未知的生效時機"),
