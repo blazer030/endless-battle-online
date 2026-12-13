@@ -286,7 +286,7 @@ public static class WogBattle
                     ApplyModifiers();
                 }
 
-                PlayerHitSkills(result, hitSeconds);
+                HitSkills(CombatSide.Player, result, hitSeconds);
 
                 // 普通攻擊打中、怪物還站著時追加出手（攻擊技能打的不算普通攻擊）
                 if (!playerCaster.IsAttacking && monsterHealthPoints > 0 && result.Parts.Any(part => part.Hit))
@@ -348,7 +348,7 @@ public static class WogBattle
                         }
                     }
 
-                    PlayerHitSkills(result, atSeconds);
+                    HitSkills(CombatSide.Player, result, atSeconds);
                     if (monsterHealthPoints == 0)
                     {
                         break;
@@ -369,21 +369,32 @@ public static class WogBattle
             }
         }
 
-        // 玩家打中的一下之後：物理判定打中的第一份試一次物理命中後的技能，魔法判定打中的每一份各試一次魔法命中後的技能
+        // 打中的一下之後：物理判定打中的第一份試一次物理命中後的技能，魔法判定打中的每一份各試一次魔法命中後的技能
         //（規格 skill-effects「Skills can follow the caster's magic hits」）
-        void PlayerHitSkills(StrikeResult result, double hitSeconds)
+        void HitSkills(CombatSide attacker, StrikeResult result, double hitSeconds)
         {
             if (result.Parts.FirstOrDefault(part => part.Kind == AttackKind.Physical && part.Hit) is { } physicalHit)
             {
-                RecordPlayer(playerCaster.CastAfterHit(SkillTiming.AfterHit, physicalHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster),
-                    physicalHit.Critical), hitSeconds);
+                AfterHitSkills(attacker, SkillTiming.AfterHit, physicalHit.Damage, physicalHit.Critical, hitSeconds);
             }
 
             foreach (var magicHit in result.Parts.Where(part => part.Kind == AttackKind.Magic && part.Hit))
             {
-                RecordPlayer(playerCaster.CastAfterHit(SkillTiming.AfterMagicHit, magicHit.Damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster),
-                    magicHit.Critical), hitSeconds);
+                AfterHitSkills(attacker, SkillTiming.AfterMagicHit, magicHit.Damage, magicHit.Critical, hitSeconds);
             }
+        }
+
+        void AfterHitSkills(CombatSide attacker, SkillTiming timing, int damage, bool critical, double hitSeconds)
+        {
+            if (attacker == CombatSide.Player)
+            {
+                RecordPlayer(playerCaster.CastAfterHit(timing, damage, playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
+                    ResistanceOf(CombatSide.Monster), critical), hitSeconds);
+                return;
+            }
+
+            RecordMonster(monsterCaster.CastAfterHit(timing, damage, monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
+                ResistanceOf(CombatSide.Player), critical), hitSeconds);
         }
 
         bool MonsterStrike()
@@ -561,8 +572,7 @@ public static class WogBattle
 
         // 怪物打中的一下之後：照判定面試一次物理或魔法命中後的技能
         void MonsterHitSkills(AttackKind kind, int damage, bool critical, double hitSeconds) =>
-            RecordMonster(monsterCaster.CastAfterHit(kind == AttackKind.Physical ? SkillTiming.AfterHit : SkillTiming.AfterMagicHit, damage, monsterHealthPoints, monsterManaPoints, random,
-                playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player), critical), hitSeconds);
+            AfterHitSkills(CombatSide.Monster, kind == AttackKind.Physical ? SkillTiming.AfterHit : SkillTiming.AfterMagicHit, damage, critical, hitSeconds);
 
         // 回傳怪物是否倒下；寵物傷害計入對怪物的累計傷害
         bool PetStrike()
