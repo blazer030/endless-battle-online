@@ -111,6 +111,37 @@ public class EncounterContentTests
         Assert.Equal(860, content.AllEncounters.Count);
     }
 
+    // 規格 monster-levels「Money is the removed formula's average」：照原版紀錄（docs/research/wog45）的等級、HP、攻擊、魔攻直接算，不抽樣。
+    // 原版兩次擲骰都先把上下限往 0 截成整數再取整數，平均就是兩個整數區間的中點；攻擊加魔攻為 0 時是 0
+    [Fact]
+    public void Money_is_the_removed_formulas_average()
+    {
+        var content = JsonGameContent.Load(ShippedContentDirectory);
+        using var source = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(BackendPaths.BackendDirectory, "..", "docs/research/wog45/data/monsters.json")));
+        var original = source.RootElement.EnumerateArray().ToDictionary(monster => $"monster-{monster.GetProperty("id").GetInt32()}");
+
+        static double Midpoint(double low, double high) => ((int)low + (int)high) / 2.0;
+
+        long Average(JsonElement record)
+        {
+            double level = record.GetProperty("level").GetInt32();
+            double attackSum = record.GetProperty("at").GetInt32() + record.GetProperty("mat").GetInt32();
+            if (attackSum == 0)
+            {
+                return 0;
+            }
+
+            var levelRoll = Midpoint(level / 2.5, level);
+            var attackRoll = Midpoint(attackSum / level, record.GetProperty("hp").GetInt32() / attackSum * 0.4);
+            return (long)Math.Round(levelRoll * attackRoll * 0.4, MidpointRounding.AwayFromZero);
+        }
+
+        Assert.DoesNotContain(
+            content.AllMonsters.Select(monster => (monster.Id, monster.Money, Expected: Average(original[monster.Id]))),
+            monster => monster.Money != monster.Expected);
+    }
+
     // 測試內容的 12 列：地點 1 的雪精（分區 1、2）、寒狼（1、3）、信使（四個分區）、首領（1），蝙蝠、守衛、幽靈各一列
     [Fact]
     public void Test_content_has_twelve_rows() =>
