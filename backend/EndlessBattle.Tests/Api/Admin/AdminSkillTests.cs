@@ -981,4 +981,175 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Contains("skill-702 第 1 級", await response.Content.ReadAsStringAsync(CancellationToken));
         Assert.False(Directory.Exists(directories.Draft));
     }
+
+    // 規格 content-draft「Skill records carry the swordsman parts」：出手的第二筆帶 when，存進草稿、讀回相同
+    [Fact]
+    public async Task Waiting_strike_entry_round_trips()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        JsonArray Waiting() => Strikes(StrikeNode(1), WithWhen(StrikeNode(1)));
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["strikes"] = Waiting();
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        Assert.True(JsonNode.DeepEquals(Waiting(), saved!["levels"]![0]!["strikes"]), saved["levels"]![0]!.ToJsonString());
+        Assert.Contains("\"when\": \"AllPreviousStrikesHit\"", await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    private static JsonObject WithWhen(JsonObject strike)
+    {
+        strike["when"] = "AllPreviousStrikesHit";
+        return strike;
+    }
+
+    // 規格 content-draft「A broken part is reported」：第一筆帶 when → 不寫草稿，回報與內容載入相同、點名技能與等級的訊息
+    [Fact]
+    public async Task A_first_strike_entry_that_waits_is_refused()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["strikes"] = Strikes(WithWhen(StrikeNode(1)), StrikeNode(1));
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("技能 skill-147 第 1 級的出手設定（strikes）的第一筆不能有 when", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 規格 content-draft「Skill records carry the swordsman parts」：常駐的無視護甲（含累加）與減少冷卻，存進草稿、讀回、再存不變
+    [Theory]
+    [InlineData("""{"kind": "ArmorIgnore", "percent": 25}""")]
+    [InlineData("""{"kind": "ArmorIgnore", "percent": 2, "stacking": {"trigger": "AttackHit", "maximum": 5}}""")]
+    [InlineData("""{"kind": "ReduceCooldown", "role": "Attack", "amount": 1, "trigger": "NormalAttackHit"}""")]
+    public async Task Swordsman_always_on_effects_round_trip(string effect)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(effect));
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/iron-skin", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/iron-skin", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Contains(effect, draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「Skill records carry the swordsman parts」：持續效果的延長寫在效果最後，存進草稿、讀回、再存不變
+    [Fact]
+    public async Task Extension_round_trips()
+    {
+        const string effect = """{"kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 40, "rounds": 4, "extension": {"trigger": "AttackSkillHit", "rounds": 1, "maximum": 2}}""";
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(effect));
+        }
+
+        var first = await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        var second = await client.PutAsJsonAsync("/admin/content/skills/burst", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Contains(effect, draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 規格 admin-console「The skill form edits the swordsman parts」：表單的效果預覽由後台產生，與遊戲裡的效果文字相同
+    [Fact]
+    public async Task Preview_writes_the_effect_text()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", PreviewOf(
+            """{"kind": "ArmorIgnore", "percent": 2, "stacking": {"trigger": "AttackHit", "maximum": 5}}"""), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("每次攻擊命中 再無視 2% 護甲（最多 5 層）", preview.GetProperty("effects").GetString());
+        Assert.Equal(JsonValueKind.Null, preview.GetProperty("problem").ValueKind);
+    }
+
+    // 零件違反載入規則時不產生文字，回報與草稿檢查相同的問題
+    [Fact]
+    public async Task Preview_of_a_broken_part_reports_the_problem()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", PreviewOf(
+            """{"kind": "ArmorIgnore", "percent": 0}"""), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, preview.GetProperty("effects").ValueKind);
+        Assert.Contains("percent 必須大於 0", preview.GetProperty("problem").GetString());
+    }
+
+    [Fact]
+    public async Task Preview_refuses_an_unknown_field()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var body = PreviewOf("""{"kind": "ArmorIgnore", "percent": 2}""");
+        body["extra"] = 1;
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", body, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private static JsonObject PreviewOf(string effect) => new()
+    {
+        ["role"] = "Support",
+        ["timing"] = "BeforeAttack",
+        ["level"] = new JsonObject
+        {
+            ["level"] = 1,
+            ["learningCost"] = 0,
+            ["cooldown"] = 0,
+            ["conditions"] = new JsonArray(),
+            ["costs"] = new JsonArray(),
+            ["effects"] = new JsonArray(JsonNode.Parse(effect)),
+        },
+    };
 }

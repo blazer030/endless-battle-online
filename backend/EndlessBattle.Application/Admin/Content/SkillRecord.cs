@@ -95,6 +95,10 @@ public sealed record SkillStrikeRecord
     // 這一筆第一次打中時生效的效果；沒有時不寫這個鍵
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SkillEffectRecord>? OnHit { get; init; }
+
+    // 前面每一筆都命中才打這一筆；沒有時不寫這個鍵
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StrikeWhen? When { get; init; }
 }
 
 // percent 或 amount 依種類，是否合規由 SkillPartRules 檢查
@@ -204,6 +208,8 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(FreeSkillPointsEffectRecord), "FreeSkillPoints")]
 [JsonDerivedType(typeof(ActsFirstEffectRecord), "ActsFirst")]
 [JsonDerivedType(typeof(BuffAmplifyEffectRecord), "BuffAmplify")]
+[JsonDerivedType(typeof(ArmorIgnoreEffectRecord), "ArmorIgnore")]
+[JsonDerivedType(typeof(ReduceCooldownEffectRecord), "ReduceCooldown")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -220,6 +226,44 @@ public abstract record SkillEffectRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyOrder(3)]
     public int? WhileHitPointsBelow { get; init; }
+
+    // 持續期間依攻擊技能命中延長；沒有時不寫這個鍵，寫在最後
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(4)]
+    public EffectExtensionRecord? Extension { get; init; }
+}
+
+public sealed record EffectExtensionRecord
+{
+    public required EffectExtensionTrigger Trigger { get; init; }
+
+    public required int Rounds { get; init; }
+
+    public required int Maximum { get; init; }
+}
+
+// 常駐的無視護甲；stacking 沒有時不寫這個鍵
+public sealed record ArmorIgnoreEffectRecord : SkillEffectRecord
+{
+    public required double Percent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EffectStackingRecord? Stacking { get; init; }
+}
+
+public sealed record EffectStackingRecord
+{
+    public required EffectStackingTrigger Trigger { get; init; }
+
+    public required int Maximum { get; init; }
+}
+
+// 減少冷卻：由 trigger NormalAttackHit 觸發
+public sealed record ReduceCooldownEffectRecord : SkillEffectRecord
+{
+    public required SkillRole Role { get; init; }
+
+    public required int Amount { get; init; }
 }
 
 // percent、amount、scaling 三擇一

@@ -29,6 +29,7 @@ public static class SkillEffectRecordConversion
             MagicPercent = strike.MagicPercent,
             Modifiers = [.. (strike.Modifiers ?? []).Select(modifier => new StrikeModifier(modifier.Kind, modifier.Percent, modifier.Amount, modifier.Chance))],
             OnHit = [.. (strike.OnHit ?? []).Select(ToEffect)],
+            When = strike.When,
         };
 
     public static SkillEffect ToEffect(SkillEffectRecord effect)
@@ -54,9 +55,20 @@ public static class SkillEffectRecordConversion
             AttackElementEffectRecord element => new AttackElementEffect((int)element.Element, element.Rounds),
             DefenseElementEffectRecord element => new DefenseElementEffect((int)element.Element, element.Rounds),
             ResetCooldownEffectRecord => new ResetCooldownEffect(),
+            ArmorIgnoreEffectRecord ignore => new ArmorIgnoreEffect(ignore.Percent)
+            {
+                Stacking = ignore.Stacking is { } stacking ? new EffectStacking(stacking.Trigger, stacking.Maximum) : null,
+            },
+            ReduceCooldownEffectRecord reduction => new ReduceCooldownEffect(reduction.Role, reduction.Amount),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
-        return converted with { When = effect.When, Trigger = effect.Trigger, WhileHitPointsBelow = effect.WhileHitPointsBelow };
+        return converted with
+        {
+            When = effect.When,
+            Trigger = effect.Trigger,
+            WhileHitPointsBelow = effect.WhileHitPointsBelow,
+            Extension = effect.Extension is { } extension ? new EffectExtension(extension.Trigger, extension.Rounds, extension.Maximum) : null,
+        };
     }
 
     private static IReadOnlyList<SkillScaling>? ToScaling(IReadOnlyList<SkillScalingRecord>? scaling) =>

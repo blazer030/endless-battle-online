@@ -24,6 +24,15 @@ public static class AdminContentEndpoints
             await service.DeleteAsync(id, cancellationToken) is { Outcome: ContentWriteOutcome.Saved, Draft: { } draft }
                 ? TypedResults.Ok(draft)
                 : TypedResults.NotFound());
+        content.MapPost("/skills/preview", async Task<Results<Ok<SkillPreview>, BadRequest<ContentFieldError>>> (
+                HttpRequest request, CancellationToken cancellationToken) =>
+            {
+                var body = await ContentRecordBody.ReadAsync<SkillPreviewRequest>(request, cancellationToken);
+                return body.Error is null
+                    ? TypedResults.Ok(SkillPreviewText.Of(body.Record!))
+                    : TypedResults.BadRequest(body.Error);
+            })
+            .Accepts<SkillPreviewRequest>("application/json");
         content.MapGet("/missions", async Task<Ok<IReadOnlyList<MissionSummaryRecord>>> (
                 ContentRecordService<MissionSummaryRecord> service, CancellationToken cancellationToken) =>
             TypedResults.Ok(await service.ListAsync(cancellationToken)));

@@ -1092,6 +1092,45 @@
         }
       }
     },
+    "/admin/content/skills/preview": {
+      "post": {
+        "tags": [
+          "Admin Content"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentFieldError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/content/missions": {
       "get": {
         "tags": [
@@ -1659,6 +1698,53 @@
             ]
           }
         }
+      },
+      "EffectExtensionRecord": {
+        "required": [
+          "trigger",
+          "rounds",
+          "maximum"
+        ],
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "$ref": "#/components/schemas/EffectExtensionTrigger"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximum": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "EffectExtensionTrigger": {
+        "enum": [
+          "AttackSkillHit"
+        ]
+      },
+      "EffectStackingRecord": {
+        "required": [
+          "trigger",
+          "maximum"
+        ],
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "$ref": "#/components/schemas/EffectStackingTrigger"
+          },
+          "maximum": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "EffectStackingTrigger": {
+        "enum": [
+          "AttackHit"
+        ]
       },
       "EncounterRecord": {
         "required": [
@@ -3514,6 +3600,12 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordBuffAmplifyEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordArmorIgnoreEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordReduceCooldownEffectRecord"
           }
         ],
         "discriminator": {
@@ -3537,7 +3629,9 @@
             "Endure": "#/components/schemas/SkillEffectRecordEndureEffectRecord",
             "FreeSkillPoints": "#/components/schemas/SkillEffectRecordFreeSkillPointsEffectRecord",
             "ActsFirst": "#/components/schemas/SkillEffectRecordActsFirstEffectRecord",
-            "BuffAmplify": "#/components/schemas/SkillEffectRecordBuffAmplifyEffectRecord"
+            "BuffAmplify": "#/components/schemas/SkillEffectRecordBuffAmplifyEffectRecord",
+            "ArmorIgnore": "#/components/schemas/SkillEffectRecordArmorIgnoreEffectRecord",
+            "ReduceCooldown": "#/components/schemas/SkillEffectRecordReduceCooldownEffectRecord"
           }
         }
       },
@@ -3582,6 +3676,80 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          }
+        }
+      },
+      "SkillEffectRecordArmorIgnoreEffectRecord": {
+        "required": [
+          "percent"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "ArmorIgnore"
+            ],
+            "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "stacking": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectStackingRecord"
+              }
+            ]
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -3630,6 +3798,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -3692,6 +3870,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -3741,6 +3929,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -3792,6 +3990,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -3845,6 +4053,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -3893,6 +4111,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -3942,6 +4170,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -3991,6 +4229,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4035,6 +4283,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4088,6 +4346,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4137,6 +4405,74 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          }
+        }
+      },
+      "SkillEffectRecordReduceCooldownEffectRecord": {
+        "required": [
+          "role",
+          "amount"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "ReduceCooldown"
+            ],
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SkillRole"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4195,6 +4531,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4232,6 +4578,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4310,6 +4666,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4365,6 +4731,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4414,6 +4790,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4496,6 +4882,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4545,6 +4941,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
           }
         }
       },
@@ -4628,6 +5034,46 @@
           "level": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "SkillPreview": {
+        "required": [
+          "effects",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "effects": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SkillPreviewRequest": {
+        "required": [
+          "role",
+          "timing",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/SkillRole"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/SkillTiming"
+          },
+          "level": {
+            "$ref": "#/components/schemas/SkillLevelRecord"
           }
         }
       },
@@ -4837,6 +5283,16 @@
             "items": {
               "$ref": "#/components/schemas/SkillEffectRecord"
             }
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StrikeWhen"
+              }
+            ]
           }
         }
       },
@@ -5006,6 +5462,12 @@
           "Intelligence",
           "Agility",
           "Spirit"
+        ]
+      },
+      "StrikeWhen": {
+        "enum": [
+          "AllPreviousStrikesHit",
+          null
         ]
       }
     }
