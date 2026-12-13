@@ -1,7 +1,7 @@
 ## 1. 新零件（Domain、載入、說明文字；這一組結束時內容還沒用到它們）
 
-- [ ] 1.1 出手的一筆可以等前面全部命中（design「新零件一：出手的一筆可以等前面全部命中」；skill-strikes「A strike entry can wait for the earlier entries」）：`when: AllPreviousStrikesHit` 的讀取、載入檢查（第一筆不得帶、其他值拒絕）、發動時的略過規則、不影響 `AllStrikesHit`、說明文字 `全部命中後再造成 …`。測試照規格的表與四個情境。
-- [ ] 1.2 確認並固定「前一筆的命中後效果對同一次發動的後一筆生效」（design「十字斬：兩筆出手，第一筆帶命中後效果」；tier-two-swordsman-skills「十字斬」的「The first hit lowers the armor for the second」「The first hit misses」）：先寫這兩條測試；現有程式若已經如此就只留測試，否則補上並回報改了什麼。
+- [x] 1.1 出手的一筆可以等前面全部命中（design「新零件一：出手的一筆可以等前面全部命中」；skill-strikes「A strike entry can wait for the earlier entries」）：`when: AllPreviousStrikesHit` 的讀取、載入檢查（第一筆不得帶、其他值拒絕）、發動時的略過規則、不影響 `AllStrikesHit`、說明文字 `全部命中後再造成 …`。測試照規格的表與四個情境。
+- [x] 1.2 確認並固定「前一筆的命中後效果對同一次發動的後一筆生效」（design「十字斬：兩筆出手，第一筆帶命中後效果」；tier-two-swordsman-skills「十字斬」的「The first hit lowers the armor for the second」「The first hit misses」）：先寫這兩條測試；現有程式若已經如此就只留測試，否則補上並回報改了什麼。
 - [ ] 1.3 常駐的無視護甲與累加（design「新零件三：常駐的無視護甲，可以累加」；skill-effects「Ignoring armor as a standing effect」）：`ArmorIgnore` 的讀取、載入檢查、和出手調整 `IgnoreArmor` 相加（上限 100）、真實傷害不受影響、`stacking` 的層數（從 0 起、命中後加層、該下不吃新層、落空不加、每場重來）、說明文字兩句。
 - [ ] 1.4 減少冷卻與普通攻擊命中的觸發（design「新零件四：減少冷卻，以及「普通攻擊命中」的觸發」；skill-effects「Reducing cooldowns when a normal attack lands」）：`ReduceCooldown`、`trigger: NormalAttackHit`、只減指定角色的主動技能、不低於 0、技能出手與追加出手不算、兩面的普通攻擊算一次、每次生效記一筆 `triggered` 的技能事件、說明文字。
 - [ ] 1.5 持續回合的延長（design「新零件二：持續回合可以延長」；skill-effects「Lasting effects can be extended by attack skill hits」）：`extension` 的讀取、載入檢查、攻擊技能命中時加回合到上限、普通攻擊不算、「還在持續不能再發動」用延長後的回合、說明文字。

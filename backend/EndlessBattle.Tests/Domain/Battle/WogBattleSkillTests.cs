@@ -313,6 +313,31 @@ public class WogBattleSkillTests
         Assert.Equal(firstLands ? 2 : 1, FirstRoundAttacksBy(outcome, CombatSide.Player).Count);
     }
 
+    // 對手物理護甲 -20%、1 回合（十字斬 Lv 5 起第一筆的命中後效果）
+    private static readonly StatChangeEffect OneRoundArmorBreak = new(SkillTarget.Opponent, SkillStat.PhysicalArmor, Percent: -20, Amount: null, Scaling: null, Rounds: 1);
+
+    // 規格 tier-two-swordsman-skills「The first hit lowers the armor for the second」「The first hit misses」：兩筆各 1 下、第一筆帶護甲 -20%；
+    // 護甲 50 的對手 → 第一筆中時第二下用護甲 40，第一筆落空時第二下仍是 50。擲骰：先攻 → 發動 → 每下命中 0.0（落空 0.99）、暴擊 0.5、傷害
+    [Theory]
+    [InlineData(true, 40)]
+    [InlineData(false, 50)]
+    public void Earlier_entry_on_hit_applies_to_the_later_entries(bool firstLands, int secondArmor)
+    {
+        double[] first = firstLands ? [0.0, 0.5, 0.0] : [0.99];
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, .. first, 0.0, 0.5, 0.0]);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 50 },
+            [StrikesSkill([HitsWithOnHit(1, OneRoundArmorBreak), HitsWithOnHit(1)])], random);
+
+        var hits = FirstRoundAttacksBy(outcome, CombatSide.Player);
+        if (firstLands)
+        {
+            Assert.Equal(CombatFormulas.Mitigate(100, 50, 0), hits[0].Damage);
+        }
+
+        Assert.Equal(CombatFormulas.Mitigate(100, secondArmor, 0), hits[1].Damage);
+    }
+
     // 回復最大 HP 的 percent%（玩家最大 HP 1000）
     private static RestoreEffect RestorePercentOfMaximum(double percent) => new(SkillResource.HitPoints, Scaling: null, PercentOfDamage: null, Rounds: 0) { PercentOfMaximum = percent };
 
