@@ -493,9 +493,9 @@ public static class SkillPartRules
                 { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.CriticalChance, Amount: 0 or < -100 or > 100 } => "的 amount 必須是 -100～100 且不是 0",
                 { Kind: StrikeModifierKind.AlwaysHit or StrikeModifierKind.AlwaysCritical, Percent: not null } or
                     { Kind: StrikeModifierKind.AlwaysHit or StrikeModifierKind.AlwaysCritical, Amount: not null } => "不能有 percent 或 amount",
-                // 魔法判定的一下一定命中
-                // 兩面的一筆有物理那一份，命中的調整作用在那一份
-                { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.AlwaysHit } when strike.Source != StrikeSource.BothDamage && strike.JudgedSide == AttackKind.Magic
+                // 魔法判定的一下一定命中。兩面與來源是普通攻擊的一筆沒有固定的判定面（普通攻擊照施放者），命中的調整作用在物理那一份
+                { Kind: StrikeModifierKind.HitRate or StrikeModifierKind.AlwaysHit }
+                    when strike.Source is not (StrikeSource.BothDamage or StrikeSource.NormalAttack) && strike.JudgedSide == AttackKind.Magic
                     => "不能放在照魔法判定的一筆",
                 // 真實傷害不吃護甲
                 { Kind: StrikeModifierKind.IgnoreArmor } when strike.DamageType == DamageType.True => "不能放在造成真實傷害的一筆",

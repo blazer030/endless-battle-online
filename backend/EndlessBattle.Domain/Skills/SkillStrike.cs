@@ -39,6 +39,14 @@ public sealed record SkillStrike(StrikeSource Source, double? Percent, int Hits,
 
     public override int GetHashCode() => HashCode.Combine(Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, Modifiers.Count + OnHit.Count);
 
+    // ToString 只印內容寫的值：SinglePercent、JudgedSide 在沒寫的來源會丟例外，不能被記錄型別預設的 ToString 讀到
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append($"Source = {Source}, Percent = {Percent}, Hits = {Hits}, DamageType = {DamageType}, JudgedAs = {JudgedAs}, ");
+        builder.Append($"PhysicalPercent = {PhysicalPercent}, MagicPercent = {MagicPercent}, Modifiers = {Modifiers.Count}, OnHit = {OnHit.Count}");
+        return true;
+    }
+
     // 只有一份傷害的來源一定有 Percent（載入檢查保證）
     public double SinglePercent => Percent ?? throw new InvalidOperationException($"來源 {Source} 的出手必須有 Percent");
 

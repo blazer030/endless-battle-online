@@ -362,6 +362,29 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.False(Directory.Exists(directories.Draft));
     }
 
+    // 缺陷：來源是普通攻擊的一筆沒有固定的判定面，命中的調整照兩面的一筆接受，不能讓檢查本身丟例外
+    [Fact]
+    public async Task Normal_attack_strike_with_a_hit_adjustment_is_accepted()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-147", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["strikes"] = Strikes(new JsonObject
+            {
+                ["source"] = "NormalAttack", ["percent"] = 100, ["modifiers"] = new JsonArray(new JsonObject { ["kind"] = "AlwaysHit" }),
+            });
+        }
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-147", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+    }
+
     // 每一級：一筆出手（物理傷害 150%）帶 modifiers 與 onHit，效果帶 when
     private static void AddStrikeAdjustments(JsonObject skill)
     {

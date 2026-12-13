@@ -1098,6 +1098,9 @@ public class JsonGameContentTests
             5
         },
         { ModifiedStrike("""[{ "kind": "AlwaysHit" }]""", damageType: "True"), 1 },
+        // 來源是普通攻擊、兩面的一筆沒有固定的判定面，命中的調整作用在物理那一份
+        { """{ "source": "NormalAttack", "percent": 100, "modifiers": [{ "kind": "AlwaysHit" }, { "kind": "HitRate", "amount": -10 }] }""", 2 },
+        { """{ "source": "BothDamage", "physicalPercent": 90, "magicPercent": 120, "modifiers": [{ "kind": "AlwaysHit" }] }""", 1 },
     };
 
     [Theory]
