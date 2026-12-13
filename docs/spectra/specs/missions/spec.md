@@ -62,7 +62,7 @@ Defines the mission board and its API: which missions a character can see and ac
 ---
 ### Requirement: Completing a mission
 
-`POST /api/missions/complete` SHALL check in this order and fail with the first failing reason: `MISSION_NOT_ACTIVE`, `OBJECTIVE_INCOMPLETE` (a kill target is not full), `ITEMS_MISSING` (the bag lacks a delivery item), `PET_MISSING` (no carried pet of the asked species), `SKILL_TOO_LOW`, then the reward checks `BAG_FULL` (a reward item does not fit the bag after delivery) and `PETS_FULL` (a pet reward with 3 pets after delivery), which SHALL be reported together. On failure nothing SHALL change. On success the delivery items and the delivered pet SHALL be removed, the character SHALL gain experience (mission level × 190, levelling up at once) and money, the reward items SHALL go into the bag, a reward skill SHALL be learned at its level unless the character already knows that skill at any level, a reward pet SHALL be added to the stable, and the record SHALL become completed. The response SHALL return the new board, the updated character, the mission's completion message, the experience, money, items, skill, whether the skill was learned (`skillGranted`), the number of levels gained and the pet.
+`POST /api/missions/complete` SHALL check in this order and fail with the first failing reason: `MISSION_NOT_ACTIVE`, `OBJECTIVE_INCOMPLETE` (a kill target is not full), `ITEMS_MISSING` (the bag lacks a delivery item), `PET_MISSING` (no carried pet of the asked species), `SKILL_TOO_LOW`, then the reward checks `BAG_FULL` (a reward item does not fit the bag after delivery) and `PETS_FULL` (a pet reward with 3 pets after delivery), which SHALL be reported together. On failure nothing SHALL change. On success the delivery items and the delivered pet SHALL be removed, the character SHALL gain experience (mission level × 190, levelling up at once) and money, the reward items SHALL go into the bag, a reward skill SHALL be learned at its level unless the character already knows that skill at any level, whether or not the job the mission requires teaches that skill (the content SHALL load with such a reward, and SHALL be refused when the reward skill does not exist), a reward pet SHALL be added to the stable, and the record SHALL become completed. The response SHALL return the new board, the updated character, the mission's completion message, the experience, money, items, skill, whether the skill was learned (`skillGranted`), the number of levels gained and the pet.
 
 #### Scenario: Completing a delivery mission
 
@@ -81,6 +81,197 @@ Defines the mission board and its API: which missions a character can see and ac
 - **GIVEN** the reward item's category is full in the bag after delivery
 - **WHEN** the player completes the mission
 - **THEN** the request fails with `BAG_FULL`, and the bag, the character and the mission record are unchanged
+
+#### Scenario: A reward skill the required job does not teach
+
+- **GIVEN** a mission that requires a job and rewards a skill at level 1, and `job-skills.json` has no row for that job and that skill
+- **WHEN** the content is loaded and a character of that job who does not know the skill completes the mission
+- **THEN** the content loads, the character knows the skill at level 1 and `skillGranted` is true
+
+#### Scenario: The official missions grant no skill for now
+
+- **WHEN** the official content is loaded
+- **THEN** no mission's reward has a skill, and these are not in the content: the six 修煉 missions that granted one (`mission-258`, `mission-260`, `mission-286`, `mission-287`, `mission-288`, `mission-289`), `mission-318` whose required skill `skill-414` nothing teaches any more, `mission-319` that came after it, and its mission monster `monster-473` with its encounter and monster-skill rows
+
+#### Scenario: A reward skill that does not exist
+
+- **WHEN** a mission's reward names a skill id that is not in `skills.json`
+- **THEN** loading the content is refused
+
+
+<!-- @trace
+source: tier-two-swordsman
+updated: 2026-12-13
+code:
+  - backend/EndlessBattle.Tests/TestContent/encounters.json
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillStrikeTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - docs/art/prompts/demo/BattleCodexTier2.md
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Api/AdventureAdvanceTimingTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Missions/KillPlace.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/content/encounters.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/content/job-skills.json
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Infrastructure/EndlessBattle.Infrastructure.csproj
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - frontend/src/api/worldData.ts
+  - frontend/src/ui/adventure/testing.ts
+  - docs/art/prompts/demo/SkillIcons.md
+  - admin/src/content/encounters/encounterRepository.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillPreview.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - admin/src/content/skills/skillPreview.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - admin/src/content/world/PlaceListPage.tsx
+  - frontend/src/game/world.ts
+  - frontend/src/api/schema.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/EndlessBattle.Api.csproj
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - docs/art/prompts/demo/BattleCodexTier1.md
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/content/monster-skills.json
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Domain/World/MonsterLevel.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillPlaceTests.cs
+  - docs/art/prompts/demo/BattleCodex.md
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftCheckTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - admin/src/content/skills/SkillEffectPreview.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/content/missions.json
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterLevelTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - admin/src/content/resources.ts
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Domain/World/PlaceEncounter.cs
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/content/skills.json
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Support/TestEncounters.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - admin/src/content/monsters/testData.ts
+  - admin/src/api/schema.ts
+  - admin/src/content/shared/ContentFormModal.tsx
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - admin/src/content/shared/parse.ts
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+tests:
+  - admin/src/content/world/WorldPages.test.tsx
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/game/world.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/api/worldData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+-->
 
 ---
 ### Requirement: Daily missions roll once per day and reset at 09:00 Taipei
@@ -127,7 +318,7 @@ The board SHALL also carry `firstDailyLevel`: the lowest level among the daily m
 
 #### Scenario: Learned level of a required skill
 
-| Learned `skill-414` | `requiredSkill` of `mission-318` |
+| Learned `skill-424` | `requiredSkill` of `mission-323` |
 | --- | --- |
 | not learned | level 2, learnedLevel null, met false |
 | Lv1 | level 2, learnedLevel 1, met false |
@@ -142,3 +333,177 @@ The board SHALL also carry `firstDailyLevel`: the lowest level among the daily m
 
 - **WHEN** the board is read with the real content (daily missions at levels 50, 50, 150, 150, 350, 500, 500, 700)
 - **THEN** `firstDailyLevel` is 50
+
+<!-- @trace
+source: tier-two-swordsman
+updated: 2026-12-13
+code:
+  - backend/EndlessBattle.Tests/TestContent/encounters.json
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/OfficialContentSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillStrikeTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Content/OfficialSkillTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - docs/art/prompts/demo/BattleCodexTier2.md
+  - admin/src/content/monsters/monsterFormValues.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - admin/src/content/skills/skillFormValues.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
+  - backend/EndlessBattle.Tests/Content/MonsterRosterTests.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - admin/src/content/skills/SkillStrikeFields.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Tests/Api/AdventureAdvanceTimingTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Domain/Missions/KillPlace.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/content/encounters.json
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMissionTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Pets/PetCaptureTests.cs
+  - backend/content/job-skills.json
+  - backend/EndlessBattle.Tests/Content/MissionTableTests.cs
+  - backend/EndlessBattle.Infrastructure/EndlessBattle.Infrastructure.csproj
+  - admin/src/content/encounters/EncounterVo.ts
+  - backend/EndlessBattle.Tests/Domain/Progression/RewardFormulasTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
+  - frontend/src/api/worldData.ts
+  - frontend/src/ui/adventure/testing.ts
+  - docs/art/prompts/demo/SkillIcons.md
+  - admin/src/content/encounters/encounterRepository.ts
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
+  - backend/EndlessBattle.Tests/Content/BalanceTests.cs
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - admin/src/content/skills/SkillFormModal.tsx
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/content/monsters/MonsterListPage.tsx
+  - backend/EndlessBattle.Application/Admin/Content/SkillPreview.cs
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - admin/src/content/skills/skillPreview.ts
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/EndlessBattle.Tests/Domain/World/PlaceMonstersTests.cs
+  - backend/content/jobs.json
+  - backend/EndlessBattle.Tests/Api/MissionResponseTests.cs
+  - backend/EndlessBattle.Tests/Content/WogImportTests.cs
+  - admin/src/content/world/PlaceListPage.tsx
+  - frontend/src/game/world.ts
+  - frontend/src/api/schema.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/EndlessBattle.Api.csproj
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - docs/art/prompts/demo/BattleCodexTier1.md
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
+  - backend/EndlessBattle.Tests/Content/TierOneJobSkillsTests.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/content/monster-skills.json
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - backend/EndlessBattle.Domain/World/MonsterLevel.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillPlaceTests.cs
+  - docs/art/prompts/demo/BattleCodex.md
+  - backend/content/monsters.json
+  - backend/EndlessBattle.Application/Admin/Content/ContentRecordService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Api/Admin/AdminMonsterTests.cs
+  - admin/src/content/skills/SkillVo.ts
+  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterFormulaTests.cs
+  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolTests.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
+  - admin/src/content/encounters/EncounterListPage.tsx
+  - backend/EndlessBattle.Application/Content/IGameContent.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftCheckTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - admin/src/content/skills/SkillEffectPreview.tsx
+  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
+  - docs/art/prompts/demo/README.md
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - admin/src/content/encounters/testData.ts
+  - backend/content/missions.json
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - admin/src/content/skills/SkillConverter.ts
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterLevelTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminDraftPublishTests.cs
+  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
+  - admin/src/content/resources.ts
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - admin/src/content/encounters/EncounterConverter.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Domain/World/PlaceEncounter.cs
+  - admin/src/content/skills/skillEffectRows.ts
+  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
+  - backend/EndlessBattle.Api/Endpoints/Admin/AdminContentEndpoints.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
+  - backend/EndlessBattle.Domain/World/EncounterRow.cs
+  - admin/src/content/skills/SkillEffectFields.tsx
+  - backend/content/skills.json
+  - CLAUDE.md
+  - backend/EndlessBattle.Tests/Support/TestEncounters.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Tests/Support/CustomContent.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EncounterContentTests.cs
+  - backend/EndlessBattle.Tests/Application/SkillPreviewTextTests.cs
+  - admin/src/content/monsters/testData.ts
+  - admin/src/api/schema.ts
+  - admin/src/content/shared/ContentFormModal.tsx
+  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
+  - admin/src/content/shared/parse.ts
+  - backend/balance-baseline/report.json
+  - backend/EndlessBattle.Domain/World/MonsterFormula.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - backend/EndlessBattle.Tests/Content/SwordsmanSkillsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+tests:
+  - admin/src/content/world/WorldPages.test.tsx
+  - admin/src/content/encounters/EncounterPages.test.tsx
+  - admin/src/content/skills/SkillConverter.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/bagStats.test.ts
+  - admin/src/content/monsters/MonsterListPage.test.tsx
+  - frontend/src/game/world.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - tools/content-sheet/src/cli.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/render/portraitFigure.test.ts
+  - frontend/src/api/worldData.test.ts
+  - frontend/src/ui/bag/BagScreen.test.tsx
+  - frontend/src/test/fixtures.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+-->
