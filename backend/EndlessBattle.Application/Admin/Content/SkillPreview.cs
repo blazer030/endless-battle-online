@@ -20,10 +20,21 @@ public static class SkillPreviewText
 {
     public static SkillPreview Of(SkillPreviewRequest request)
     {
-        var level = SkillEffectRecordConversion.ToLevel(request.Level);
+        // 出手規則先看：少了倍率的出手要先擋下，才不會產生文字時出錯
+        var record = request.Level;
+        var strikes = record.Strikes?.Select(SkillEffectRecordConversion.ToStrike).ToList();
+        var strikeLevel = (record.Level, Strikes: (IReadOnlyList<SkillStrike>?)strikes, HasMultiHit: record.Effects.Any(effect => effect is MultiHitEffectRecord),
+            HasWaitingEffect: record.Effects.Any(effect => effect.When is not null));
+        if (SkillPartRules.FindStrikeProblem(request.Role, request.Timing, [strikeLevel]) is { } strikeProblem)
+        {
+            // 整個技能的問題沒有級數，訊息從「的」開始
+            return new SkillPreview(null, strikeProblem.Level is null ? $"技能{strikeProblem.Message}" : strikeProblem.Message);
+        }
+
+        var level = SkillEffectRecordConversion.ToLevel(record);
         if (SkillPartRules.LevelPartsProblem(level) is { } problem)
         {
-            return new SkillPreview(null, $"第 {request.Level.Level} 級{problem}");
+            return new SkillPreview(null, $"第 {record.Level} 級{problem}");
         }
 
         var effects = SkillSummary.RowsOf(level, request.Role, request.Timing).Single(row => row.Kind == SkillDetailKind.Effect);

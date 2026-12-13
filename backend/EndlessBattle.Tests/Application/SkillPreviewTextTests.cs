@@ -1,0 +1,39 @@
+using EndlessBattle.Application.Admin.Content;
+using EndlessBattle.Domain.Battle;
+using EndlessBattle.Domain.Skills;
+
+namespace EndlessBattle.Tests.Application;
+
+public sealed class SkillPreviewTextTests
+{
+    // 預覽也跑出手規則：第一筆不能有 when，回報與存檔檢查相同的問題、不產生文字
+    [Fact]
+    public void A_strike_rule_problem_is_reported()
+    {
+        var preview = SkillPreviewText.Of(new SkillPreviewRequest { Role = SkillRole.Attack, Timing = SkillTiming.BeforeAttack, Level = LevelWith(Strike with { When = StrikeWhen.AllPreviousStrikesHit }) });
+
+        Assert.Equal(new SkillPreview(null, "第 3 級的出手設定（strikes）的第一筆不能有 when"), preview);
+    }
+
+    // 整個技能的出手問題（出手前的輔助技能不能有出手）沒有級數，訊息前面補「技能」
+    [Fact]
+    public void A_skill_wide_strike_problem_names_the_skill()
+    {
+        var preview = SkillPreviewText.Of(new SkillPreviewRequest { Role = SkillRole.Support, Timing = SkillTiming.BeforeAttack, Level = LevelWith(Strike) });
+
+        Assert.Equal(new SkillPreview(null, "技能的出手設定（strikes）只有攻擊技能與普通攻擊命中後的技能可以有"), preview);
+    }
+
+    private static readonly SkillStrikeRecord Strike = new() { Source = StrikeSource.PhysicalDamage, Percent = 150, DamageType = DamageType.Physical };
+
+    private static SkillLevelRecord LevelWith(params SkillStrikeRecord[] strikes) => new()
+    {
+        Level = 3,
+        LearningCost = 0,
+        Cooldown = 0,
+        Conditions = [],
+        Costs = [],
+        Effects = [],
+        Strikes = strikes,
+    };
+}

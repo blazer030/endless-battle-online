@@ -1160,6 +1160,28 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // 出手設定違反規則（下數 0）、出手少了倍率：預覽一樣回報問題，不產生文字，也不出錯
+    [Theory]
+    [InlineData("""{"source": "PhysicalDamage", "percent": 150, "hits": 0, "damageType": "Physical"}""", "的 hits 必須至少 1")]
+    [InlineData("""{"source": "PhysicalDamage", "damageType": "Physical"}""", "缺少 percent")]
+    public async Task Preview_of_a_broken_strike_reports_the_problem(string strike, string problem)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var body = PreviewOf("""{"kind": "ArmorIgnore", "percent": 2}""");
+        body["role"] = "Attack";
+        body["level"]!["effects"] = new JsonArray();
+        body["level"]!["strikes"] = new JsonArray(JsonNode.Parse(strike));
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", body, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, preview.GetProperty("effects").ValueKind);
+        Assert.Contains(problem, preview.GetProperty("problem").GetString());
+    }
+
     private static JsonObject PreviewOf(string effect) => new()
     {
         ["role"] = "Support",
