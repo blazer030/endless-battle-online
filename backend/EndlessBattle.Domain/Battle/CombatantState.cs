@@ -100,7 +100,7 @@ public sealed record CombatantState(
         };
     }
 
-    // 怪物資料有填的戰鬥值直接用，沒填的用敏捷、精神乘預設權重
+    // 怪物資料有填的戰鬥值直接用，沒填的用四項能力乘預設權重（CombatWeights.Default）
     private static BattleRatings MonsterRatings(MonsterDefinition monster)
     {
         var fromStats = BattleRatings.FromStats(new BaseStats(monster.Strength, monster.Intelligence, monster.Agility, monster.Spirit), CombatWeights.Default);

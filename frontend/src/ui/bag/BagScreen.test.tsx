@@ -5,7 +5,7 @@ import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { InventoryVo, ItemUseVo, type InventoryItem } from "../../game/inventory"
 import { BagNoticeMilliseconds } from "../../motion/timings"
 import {
-  defaultCombatWeights,
+  agilityAndSpiritCombatWeights,
   makeCharacter,
   makeLevelUpReport,
   makeObtainedItem,
@@ -318,7 +318,7 @@ test("StatsPanel_MarksAChangeOnTheOtherTab", async () => {
       getInventory: vi.fn().mockResolvedValue(
         bagWith([armor], {
           combatWeights: {
-            ...defaultCombatWeights,
+            ...agilityAndSpiritCombatWeights,
             physicalArmor: { strength: 0.2, intelligence: 0, agility: 0, spirit: 0 },
           },
         }),

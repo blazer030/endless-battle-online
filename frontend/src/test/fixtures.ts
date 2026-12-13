@@ -281,11 +281,12 @@ export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem 
   ...overrides,
 })
 
-// 同後端 CombatWeights.Default：命中、迴避、物理暴擊、物理暴擊抵抗＝敏捷 1，其餘四個戰鬥值＝精神 1，沒有基本護甲
+// 測試用的權重，只用敏捷、精神：命中、迴避、物理暴擊、物理暴擊抵抗＝敏捷 1，其餘四個戰鬥值＝精神 1，沒有基本護甲
+// （後端 CombatWeights.Default 另外用到力量、智力，兩者不同）
 const agilityOnly = { strength: 0, intelligence: 0, agility: 1, spirit: 0 }
 const spiritOnly = { strength: 0, intelligence: 0, agility: 0, spirit: 1 }
 const noWeights = { strength: 0, intelligence: 0, agility: 0, spirit: 0 }
-export const defaultCombatWeights: CombatWeights = {
+export const agilityAndSpiritCombatWeights: CombatWeights = {
   hit: agilityOnly,
   evasion: agilityOnly,
   physicalCritical: agilityOnly,
@@ -317,7 +318,7 @@ export const makeInventory = (
       physicalMultiplier: 1,
       magicMultiplier: 0,
     },
-    combatWeights: defaultCombatWeights,
+    combatWeights: agilityAndSpiritCombatWeights,
     jobBonuses: [],
     proficiencyLevelBonuses: [],
     ...overrides,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { defaultCombatWeights, makeInventory, makeItem } from "../test/fixtures"
+import { agilityAndSpiritCombatWeights, makeInventory, makeItem } from "../test/fixtures"
 import { statChanges, statsWith, tabMarks } from "./bagStats"
 import type { BaseStats, CharacterStats } from "./character"
 import type { CombatWeights, JobDamage, StatBonus } from "./inventory"
@@ -31,9 +31,9 @@ const warriorDamage: JobDamage = {
   magicMultiplier: 0,
 }
 
-// 規格例子的戰士權重：命中＝力量 0.3＋敏捷 0.7、物理護甲＝力量 0.2、魔法護甲＝精神 0.1，其他同預設
+// 規格例子的戰士權重：命中＝力量 0.3＋敏捷 0.7、物理護甲＝力量 0.2、魔法護甲＝精神 0.1，其他同 agilityAndSpiritCombatWeights
 const warriorWeights: CombatWeights = {
-  ...defaultCombatWeights,
+  ...agilityAndSpiritCombatWeights,
   hit: { strength: 0.3, intelligence: 0, agility: 0.7, spirit: 0 },
   physicalArmor: { strength: 0.2, intelligence: 0, agility: 0, spirit: 0 },
   magicArmor: { strength: 0, intelligence: 0, agility: 0, spirit: 0.1 },
