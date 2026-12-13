@@ -38,6 +38,18 @@
 
 和一階的做法相同：`job-skills.json` 裡 job-10 的五筆換成三筆新的，`skills.json` 不刪舊技能（怪物與武器在用，已學過的角色靠編號繼續使用與升級）。不需要 migration。
 
+### 任務的技能獎勵不必是該職業教的技能
+
+原本內容載入要求任務的技能獎勵是 `requirements.jobId` 的職業在 `job-skills.json` 能學的技能（只寫在 `JsonGameContent.ValidateMission`，沒有規格）。job-10 換成三招後，mission-286「狂戰士修煉(斯巴達)」要求 job-10、獎勵 skill-414，內容就載不起來。
+
+改成：技能獎勵只要技能存在、`level` 是 1 就好。理由：已學的技能本來就不分職業能裝能升（skill-learning「A skill no job teaches」）；任務線等二階職業都換完再整體重看，這次不為一個職業拆任務鏈。其他二階職業換技能時也不會再卡在這條。主 session 2026-12-13 先定（A），使用者還沒看過，推翻再改。
+
+後果：劍士仍可從 mission-286 拿到舊技能 skill-414 斯巴達，mission-318 之後那串任務也照舊要求 skill-414 Lv 2；任務名稱「狂戰士修煉」還沒改。這些留到任務線整理時處理。
+
+### 載入檢查多加的限制
+
+除了 Implementation Contract 列的，實作時另外加了幾條（Claude 的判斷）：`ReduceCooldown` 一定要帶 `trigger: NormalAttackHit`，`NormalAttackHit` 也只能放在 `ReduceCooldown` 上；`ReduceCooldown` 與 `extension` 不能放在命中後的效果（`onHit`）；`extension` 不能和效果的 `when`、`trigger` 一起用。理由是目前只有劍意與戰吼用到，先擋住沒有定義過行為的組合，之後要用再放寬。
+
 ### 十字斬：兩筆出手，第一筆帶命中後效果
 
 Lv 1～4 是一筆 2 下。Lv 5 起拆成兩筆各 1 下：第一筆的 `onHit` 是「對手物理護甲 −20%、1 回合」，所以第二下（以及這回合之後的攻擊）吃到降低後的護甲；第一下沒中就沒有。Lv 10 再加第三筆（75%），帶 `when: AllPreviousStrikesHit`，前兩下都命中才打。

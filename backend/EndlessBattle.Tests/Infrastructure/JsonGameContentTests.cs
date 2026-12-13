@@ -2771,12 +2771,23 @@ public class JsonGameContentTests
         Assert.Contains("dailyPets", message);
     }
 
+    // 已學的技能不分職業都能裝能升，任務的技能獎勵不必是 requirements.jobId 的職業教的技能（tier-two-swordsman 的決定）
     [Fact]
-    public void Missions_RejectSkillRewardWithoutMatchingJob()
+    public void Missions_AcceptSkillRewardNoJobTeaches()
     {
-        var message = MissionFieldRejection("\"requirements\": { \"jobId\": \"warrior\" }, ", "");
+        var missions = ReplaceOnce(ValidMissionList, "\"requirements\": { \"jobId\": \"warrior\" }, ", "");
+
+        var content = WithMissionContent(missions, MissionMonsters, JsonGameContent.Load);
+
+        Assert.Equal(new SkillReward("guard", 1), content.GetMission("hunt").Rewards.Skill);
+    }
+
+    [Fact]
+    public void Missions_RejectSkillRewardOfMissingSkill()
+    {
+        var message = MissionFieldRejection(PetRewardField, "\"skill\": { \"skillId\": \"ghost-skill\", \"level\": 1 }");
         Assert.Contains("hunt", message);
-        Assert.Contains("guard", message);
+        Assert.Contains("引用了不存在的技能：ghost-skill", message);
     }
 
     // hunt → chief-hunt → hunt

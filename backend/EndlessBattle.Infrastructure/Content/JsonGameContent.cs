@@ -299,7 +299,7 @@ public sealed class JsonGameContent : IGameContent
         var monsterPlaces = allEncounters.ToLookup(row => row.MonsterId, row => row.PlaceId);
         foreach (var mission in allMissions)
         {
-            ValidateMission(mission, missions, monsters, items, skills, jobs, places, jobSkills, monsterPlaces);
+            ValidateMission(mission, missions, monsters, items, skills, jobs, places, monsterPlaces);
         }
 
         var cyclic = allMissions.FirstOrDefault(mission => HasPrerequisiteCycle(mission, missions));
@@ -1201,7 +1201,6 @@ public sealed class JsonGameContent : IGameContent
         Dictionary<string, SkillDefinition> skills,
         Dictionary<string, JobDefinition> jobs,
         Dictionary<int, PlaceDefinition> places,
-        HashSet<(string JobId, string SkillId)> jobSkills,
         ILookup<string, int> monsterPlaces)
     {
         var id = mission.Id;
@@ -1261,10 +1260,9 @@ public sealed class JsonGameContent : IGameContent
             RequireQuantities($"{field} items", reward.Items);
             if (reward.Skill is { } skillReward)
             {
-                Require(skills.TryGetValue(skillReward.SkillId, out var skill), $"的 {field} 引用了不存在的技能：{skillReward.SkillId}");
+                // 已學的技能不分職業都能裝能升，獎勵不必是 requirements.jobId 的職業教的技能
+                Require(skills.ContainsKey(skillReward.SkillId), $"的 {field} 引用了不存在的技能：{skillReward.SkillId}");
                 Require(skillReward.Level == 1, $"的技能獎勵 {skillReward.SkillId} 的 level 必須為 1");
-                Require(requirements.JobId is { } jobId && jobSkills.Contains((jobId, skill.Id)),
-                    $"的技能獎勵 {skillReward.SkillId} 必須是 requirements.jobId 的職業能學的技能（job-skills.json）");
             }
 
             if (reward.Pet is { } pet)
