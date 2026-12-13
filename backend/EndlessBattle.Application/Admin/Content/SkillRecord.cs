@@ -210,6 +210,8 @@ public sealed record SkillScalingRecord
 [JsonDerivedType(typeof(BuffAmplifyEffectRecord), "BuffAmplify")]
 [JsonDerivedType(typeof(ArmorIgnoreEffectRecord), "ArmorIgnore")]
 [JsonDerivedType(typeof(ReduceCooldownEffectRecord), "ReduceCooldown")]
+[JsonDerivedType(typeof(ReflectEffectRecord), "Reflect")]
+[JsonDerivedType(typeof(DamageCapEffectRecord), "DamageCap")]
 public abstract record SkillEffectRecord
 {
     // 等出手打完才依命中結果生效；沒有時不寫這個鍵，寫在每種效果自己的欄位之後
@@ -256,6 +258,28 @@ public sealed record EffectStackingRecord
     public required EffectStackingTrigger Trigger { get; init; }
 
     public required int Maximum { get; init; }
+}
+
+// 反射；restore 沒有時不寫這個鍵
+public sealed record ReflectEffectRecord : SkillEffectRecord
+{
+    public required double Percent { get; init; }
+
+    public required int Rounds { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReflectRestoreRecord? Restore { get; init; }
+}
+
+public sealed record ReflectRestoreRecord
+{
+    public required double PercentOfMaximumHitPoints { get; init; }
+}
+
+// 常駐的單次傷害上限
+public sealed record DamageCapEffectRecord : SkillEffectRecord
+{
+    public required double PercentOfMaximumHitPoints { get; init; }
 }
 
 // 減少冷卻：由 trigger NormalAttackHit 觸發

@@ -60,6 +60,8 @@ public static class SkillEffectRecordConversion
                 Stacking = ignore.Stacking is { } stacking ? new EffectStacking(stacking.Trigger, stacking.Maximum) : null,
             },
             ReduceCooldownEffectRecord reduction => new ReduceCooldownEffect(reduction.Role, reduction.Amount),
+            ReflectEffectRecord reflect => new ReflectEffect(reflect.Percent, reflect.Rounds) { RestorePercentOfMaximumHitPoints = reflect.Restore?.PercentOfMaximumHitPoints },
+            DamageCapEffectRecord cap => new DamageCapEffect(cap.PercentOfMaximumHitPoints),
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果紀錄"),
         };
         return converted with

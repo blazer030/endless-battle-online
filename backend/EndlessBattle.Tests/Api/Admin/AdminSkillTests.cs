@@ -158,16 +158,16 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         var client = directories.CreateClient(factory);
         var officialRows = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "job-skills.json"), CancellationToken);
         var officialSkills = await File.ReadAllLinesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
-        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-510", CancellationToken);
-        skill!["jobIds"] = new JsonArray("job-12");
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-474", CancellationToken);
+        skill!["jobIds"] = new JsonArray("job-13");
         skill["name"] = "改名";
 
-        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-510", skill, CancellationToken);
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-474", skill, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
         var rows = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "job-skills.json"), CancellationToken);
         var changedRow = Assert.Single(rows.Where((row, index) => row != officialRows[index]));
-        Assert.Equal("""    {"jobId": "job-12", "skillId": "skill-510"},""", changedRow);
+        Assert.Equal("""    {"jobId": "job-13", "skillId": "skill-474"},""", changedRow);
         var skills = await File.ReadAllLinesAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
         var changedSkill = Assert.Single(skills.Where((row, index) => row != officialSkills[index]));
         Assert.Contains("\"name\": \"改名\"", changedSkill);
@@ -985,6 +985,68 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
 
         Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「Skill records carry the knight parts」：反射（含 restore）與單次傷害上限，存進草稿、讀回、再存不變
+    [Theory]
+    [InlineData("burst", """{"kind": "Reflect", "percent": 30, "rounds": 2}""")]
+    [InlineData("burst", """{"kind": "Reflect", "percent": 60, "rounds": 4, "restore": {"percentOfMaximumHitPoints": 3}}""")]
+    [InlineData("iron-skin", """{"kind": "DamageCap", "percentOfMaximumHitPoints": 25}""")]
+    public async Task Knight_effects_round_trip(string skillId, string effect)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        foreach (var level in skill!["levels"]!.AsArray())
+        {
+            level!["effects"] = new JsonArray(JsonNode.Parse(effect));
+        }
+
+        var first = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+        Assert.True(first.IsSuccessStatusCode, $"{first.StatusCode} {await first.Content.ReadAsStringAsync(CancellationToken)}");
+        var status = await first.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(status.GetProperty("valid").GetBoolean(), status.ToString());
+        var draft = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken);
+
+        var saved = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+        var second = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", saved, CancellationToken);
+
+        Assert.True(second.IsSuccessStatusCode, $"{second.StatusCode}");
+        Assert.Contains(effect, draft);
+        Assert.Equal(draft, await File.ReadAllTextAsync(Path.Combine(directories.Draft, "skills.json"), CancellationToken));
+    }
+
+    // 規格 content-draft「A broken part is reported」：反射的 rounds 0 → 和其他零件規則一樣在寫入時擋下，訊息點名技能與等級，草稿不變
+    [Fact]
+    public async Task A_broken_reflect_is_reported()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/burst", CancellationToken);
+        skill!["levels"]![0]!["effects"] = new JsonArray(JsonNode.Parse("""{"kind": "Reflect", "percent": 30, "rounds": 0}"""));
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/burst", skill, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("技能 burst 第 1 級的 Reflect 至少要持續 1 回合", await response.Content.ReadAsStringAsync(CancellationToken));
+        Assert.False(Directory.Exists(directories.Draft));
+    }
+
+    // 規格 admin-console「The skill form edits the knight parts」：常駐一級加上 25 的單次傷害上限，預覽與遊戲文字相同
+    [Fact]
+    public async Task Preview_writes_the_damage_cap_text()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", PreviewOf("""{"kind": "DamageCap", "percentOfMaximumHitPoints": 25}"""), CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("單次受到的傷害不超過最大 HP 的 25%", preview.GetProperty("effects").GetString());
     }
 
     // 規格 content-draft「A wrong part is rejected on write」：鐵壁第 1 級的減傷加上 whileHitPointsBelow 100 → 不寫草稿

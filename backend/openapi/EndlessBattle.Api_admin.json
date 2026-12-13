@@ -3227,6 +3227,18 @@
           }
         }
       },
+      "ReflectRestoreRecord": {
+        "required": [
+          "percentOfMaximumHitPoints"
+        ],
+        "type": "object",
+        "properties": {
+          "percentOfMaximumHitPoints": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ReportBaseline": {
         "required": [
           "savedAt",
@@ -3606,6 +3618,12 @@
           },
           {
             "$ref": "#/components/schemas/SkillEffectRecordReduceCooldownEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordReflectEffectRecord"
+          },
+          {
+            "$ref": "#/components/schemas/SkillEffectRecordDamageCapEffectRecord"
           }
         ],
         "discriminator": {
@@ -3631,7 +3649,9 @@
             "ActsFirst": "#/components/schemas/SkillEffectRecordActsFirstEffectRecord",
             "BuffAmplify": "#/components/schemas/SkillEffectRecordBuffAmplifyEffectRecord",
             "ArmorIgnore": "#/components/schemas/SkillEffectRecordArmorIgnoreEffectRecord",
-            "ReduceCooldown": "#/components/schemas/SkillEffectRecordReduceCooldownEffectRecord"
+            "ReduceCooldown": "#/components/schemas/SkillEffectRecordReduceCooldownEffectRecord",
+            "Reflect": "#/components/schemas/SkillEffectRecordReflectEffectRecord",
+            "DamageCap": "#/components/schemas/SkillEffectRecordDamageCapEffectRecord"
           }
         }
       },
@@ -3902,6 +3922,60 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          }
+        }
+      },
+      "SkillEffectRecordDamageCapEffectRecord": {
+        "required": [
+          "percentOfMaximumHitPoints"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "DamageCap"
+            ],
+            "type": "string"
+          },
+          "percentOfMaximumHitPoints": {
+            "type": "number",
+            "format": "double"
           },
           "when": {
             "oneOf": [
@@ -4504,6 +4578,75 @@
           "rounds": {
             "type": "integer",
             "format": "int32"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectWhen"
+              }
+            ]
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SkillEffectTrigger"
+              }
+            ]
+          },
+          "whileHitPointsBelow": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EffectExtensionRecord"
+              }
+            ]
+          }
+        }
+      },
+      "SkillEffectRecordReflectEffectRecord": {
+        "required": [
+          "percent",
+          "rounds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "Reflect"
+            ],
+            "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "restore": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReflectRestoreRecord"
+              }
+            ]
           },
           "when": {
             "oneOf": [
