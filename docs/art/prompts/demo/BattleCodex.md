@@ -9,6 +9,7 @@ Nano Banana、Gemini 產的兩組（成品「EBO 設計」的「戰鬥演出」�
 - 這份是**其他職業**：從現有的水彩職業立繪產出同畫風的 10 格姿勢表。
 - 跟水彩立繪的提示詞範本（Gemini）是兩回事，不要混用。
 - 一階其餘五組（戰士女、術士女、盜賊男、樂手男女，2026-12-13）實際送出的全文見 [BattleCodexTier1.md](BattleCodexTier1.md)。
+- 二階第一批六職業（2026-12-13）見 [BattleCodexTier2.md](BattleCodexTier2.md)。法杖職業的施法格已改成杖直立、左手掌心朝怪物（使用者說像刺槍），術士（男）改了的兩行在 BattleCodexTier1.md 文末。
 
 ## 畫風基準
 

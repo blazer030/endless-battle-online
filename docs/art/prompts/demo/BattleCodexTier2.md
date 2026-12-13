@@ -1,0 +1,864 @@
+# 戰鬥貼紙風：二階第一批六職業（2026-12-13）
+
+使用者（經 EBO 轉達）：「二階用新的10個職業做，立繪昨天就都產好了」。
+流程、規則照 [BattleCodex.md](BattleCodex.md)、[BattleCodexTier1.md](BattleCodexTier1.md)；這份只收實際送出的全文。
+由 `.design-work/work/battlemock/codex/make_tier2_doc.py` 產生，提示詞來源 `make_prompts.py`＋`jobs_tier2.py`（姿勢表）、`make_drink.py`（喝藥格）。
+
+- 立繪：`.design-work/work/tier2-portraits/raw2/<m|f>-<職業>.png`（沒有 -v 後綴的是定稿）；魔導師（女）用 `.design-work/out/tier2-lib/f-archmage.png`。服裝見 [JobTierTwo.md](JobTierTwo.md) 第二輪。
+- 第 1 步單人圖十二張都一次就對（武器在畫面左側那隻手；騎士的盾在左前臂）。
+- 〔判〕武器拿法：
+  - 劍士：雙手長劍，舉起與揮擊雙手握。
+  - 騎士：盾綁在左前臂、每格都在；勝利格劍仍在右手（盾在左臂，換手會很怪）。
+  - 魔導師、祈禱師：法杖，同術士。
+  - 元素劍士：細劍、擊劍式前刺；魔法陣不畫（交給特效）。
+  - 咒術師：右手短骷髏杖，藥瓶掛腰帶、左手空著；施法是雙臂前推。
+- 法杖職業施法修正（2026-12-13 使用者對術士說「施法都有點像是在刺槍」「女術士舉起的動作手怪怪的」）：施法格改成站穩、杖直立略前傾、左手掌心朝怪物；舉起格改右手單手舉杖。魔導師、祈禱師一起改，各重產一次就對。前後對照 `.design-work/shots/staff-castfix-compare.png`。
+- Codex 回的圖常帶一層半透明雜訊背景：一律 alpha < 200 歸零（`*-clean.png`）再切格。
+- 喝藥格：只附該主角板子用的姿勢表（法杖職業用修正前那張，造型一樣，沿用）。
+- 後製：`prep.py job <鍵> <姿勢表>`；喝藥格 `prep_extra.py`。總覽 `.design-work/shots/tier2-battle-sprites-batch1.png`。
+- 刺客、吟遊詩人、武鬥家、馴獸師的拿法另外確認後再做。
+
+| 鍵 | 職業 | 板子用的姿勢表 |
+|---|---|---|
+| swordsman-m | 劍士（男） | `job-swordsman-m-sheet-codex-clean.png` |
+| swordsman-f | 劍士（女） | `job-swordsman-f-sheet-codex-clean.png` |
+| knight-m | 騎士（男） | `job-knight-m-sheet-codex-r2-clean.png（第二次）` |
+| knight-f | 騎士（女） | `job-knight-f-sheet-codex-clean.png` |
+| archmage-m | 魔導師（男） | `job-archmage-m-sheet-codex-cf-clean.png（施法修正版）` |
+| archmage-f | 魔導師（女） | `job-archmage-f-sheet-codex-cf-clean.png（施法修正版）` |
+| spellblade-m | 元素劍士（男） | `job-spellblade-m-sheet-codex-r2-clean.png（第二次）` |
+| spellblade-f | 元素劍士（女） | `job-spellblade-f-sheet-codex-r2-clean.png（第二次）` |
+| priest-m | 祈禱師（男） | `job-priest-m-sheet-codex-cf-clean.png（施法修正版）` |
+| priest-f | 祈禱師（女） | `job-priest-f-sheet-codex-cf-clean.png（施法修正版）` |
+| hexer-m | 咒術師（男） | `job-hexer-m-sheet-codex-r3-clean.png（第三次）` |
+| hexer-f | 咒術師（女） | `job-hexer-f-sheet-codex-clean.png` |
+
+## 劍士（男）（`swordsman-m`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young male swordsman: short messy dark-teal hair, a quilted dark-red gambeson jacket with a high collar, a polished light steel breastplate with a single steel pauldron on his left shoulder, steel vambraces, a red cloth sash knotted at the hip, dark grey trousers, knee-high steel greaves and steel sabatons (no leather boots), and a long straight two-handed longsword with a simple crossguard, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the longsword, the whole figure centered with a wide margin. The longsword is held in his RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of his body in the picture; the longsword held low and forward with the tip pointing forward. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; he faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young male swordsman: short messy dark-teal hair, a quilted dark-red gambeson jacket with a high collar, a polished light steel breastplate with a single steel pauldron on his left shoulder, steel vambraces, a red cloth sash knotted at the hip, dark grey trousers, knee-high steel greaves and steel sabatons (no leather boots), and a long straight two-handed longsword with a simple crossguard — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the longsword tip, the red sash ends — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell he walks toward the right edge with the red sash ends trailing to the left behind; in the victory cell he also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the longsword is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) joins the grip only where a cell says "BOTH hands", otherwise it holds nothing. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist — never a reverse grip. Each cell below says where the longsword tip points; follow it exactly. Note: the reference image may show the longsword in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: feet apart, knees slightly bent, the right hand holds the longsword forward at waist height with the tip pointing forward and up at the enemy (to the right), the left hand open in a guard in front of the chest; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand holds the longsword low at his side with the tip pointing forward (to the right) and slightly down, the left hand swinging naturally, red sash ends swaying behind to the left; small smile;
+(3) casting a spell: the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the right hand keeps the longsword low at his side with the tip pointing down and back; feet planted wide, front knee slightly bent, red sash ends fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: BOTH hands on the long grip (right hand just below the crossguard, left hand near the pommel), the longsword raised high above the head, tip pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, BOTH hands on the grip, the longsword swung down and forward in a wide follow-through with the tip pointing forward at the enemy, front knee bent, red sash ends flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the right hand holds the longsword at his side with the tip pointing down at the ground, the left fist clenched, chest out, the red sash ends and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still gripping the longsword with the tip pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the right hand holds the longsword up in front of the chest defensively with the tip pointing up, the left hand open, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee, head hanging; the longsword is planted point-down in the ground on the LEFT side of the picture, BEHIND his body (away from the enemy), its handle gripped by his RIGHT hand (the near arm, on the LEFT side of his body in the picture); the LEFT hand (the far arm) rests empty on the front knee; nothing is planted on the right side of his body, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the longsword in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the longsword high with the tip pointing straight up, the right fist on the hip; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The longsword stays in his RIGHT hand (the arm nearer to the viewer, on the LEFT side of his body in the picture), lowered at his side with the blade pointing down and slightly forward. The LEFT hand (the far arm, on the right side of his body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 劍士（女）（`swordsman-f`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young female swordswoman: long wavy dark-teal hair with a small side braid tied with a thin red ribbon, a fitted dark-red quilted bodice-jacket that flares below the waist into a mid-calf split skirt of dark-red and cream panels, a cream blouse, a light steel breastplate, small rounded steel pauldrons on both shoulders, slim steel vambraces, a narrow red sash tied in a bow at the hip, slim dark grey trousers, slim knee-high steel greaves and pointed steel sabatons (no leather boots), and a slim hand-and-a-half longsword, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the longsword, the whole figure centered with a wide margin. The longsword is held in her RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of her body in the picture; the longsword held low and forward with the tip pointing forward. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; she faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female swordswoman: long wavy dark-teal hair with a small side braid tied with a thin red ribbon, a fitted dark-red quilted bodice-jacket that flares below the waist into a mid-calf split skirt of dark-red and cream panels, a cream blouse, a light steel breastplate, small rounded steel pauldrons on both shoulders, slim steel vambraces, a narrow red sash tied in a bow at the hip, slim dark grey trousers, slim knee-high steel greaves and pointed steel sabatons (no leather boots), and a slim hand-and-a-half longsword — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the longsword tip, the split skirt panels and the long hair — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell she walks toward the right edge with the split skirt panels and the long hair trailing to the left behind; in the victory cell she also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the longsword is ALWAYS held in the same hand — her RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of her body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) joins the grip only where a cell says "BOTH hands", otherwise it holds nothing. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist — never a reverse grip. Each cell below says where the longsword tip points; follow it exactly. Note: the reference image may show the longsword in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: feet apart, knees slightly bent, the right hand holds the longsword forward at waist height with the tip pointing forward and up at the enemy (to the right), the left hand open in a guard in front of the chest; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand holds the longsword low at her side with the tip pointing forward (to the right) and slightly down, the left hand swinging naturally, split skirt panels and the long hair swaying behind to the left; small smile;
+(3) casting a spell: the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the right hand keeps the longsword low at her side with the tip pointing down and back; feet planted wide, front knee slightly bent, split skirt panels and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: BOTH hands on the long grip (right hand just below the crossguard, left hand near the pommel), the longsword raised high above the head, tip pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, BOTH hands on the grip, the longsword swung down and forward in a wide follow-through with the tip pointing forward at the enemy, front knee bent, split skirt panels and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the right hand holds the longsword at her side with the tip pointing down at the ground, the left fist clenched, chest out, the split skirt panels and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still gripping the longsword with the tip pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the right hand holds the longsword up in front of the chest defensively with the tip pointing up, the left hand open, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee, head hanging; the longsword is planted point-down in the ground on the LEFT side of the picture, BEHIND her body (away from the enemy), its handle gripped by her RIGHT hand (the near arm, on the LEFT side of her body in the picture); the LEFT hand (the far arm) rests empty on the front knee; nothing is planted on the right side of her body, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the longsword in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the longsword high with the tip pointing straight up, the right fist on the hip; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The longsword stays in her RIGHT hand (the arm nearer to the viewer, on the LEFT side of her body in the picture), lowered at her side with the blade pointing down and slightly forward. The LEFT hand (the far arm, on the right side of her body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 騎士（男）（`knight-m`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young male knight: short messy dark-teal hair, no helmet, full steel plate armor with rounded pauldrons and steel gauntlets, a deep navy-blue surcoat with a simple white shield emblem falling to the knees, a white cloth sword belt, steel greaves and sabatons, NO cape, a heater shield painted navy with a white diagonal stripe strapped to the left forearm, and a straight longsword, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the sword, the whole figure centered with a wide margin. The sword is held in his RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of his body in the picture; the sword held point-down at the side, with the heater shield on the left forearm. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; he faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表（第一次）
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young male knight: short messy dark-teal hair, no helmet, full steel plate armor with rounded pauldrons and steel gauntlets, a deep navy-blue surcoat with a simple white shield emblem falling to the knees, a white cloth sword belt, steel greaves and sabatons, NO cape, a heater shield painted navy with a white diagonal stripe strapped to the left forearm, and a straight longsword — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the sword tip, the surcoat hem — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell he walks toward the right edge with the surcoat hem trailing to the left behind; in the victory cell he also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the sword is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT forearm always carries the heater shield strapped to it, in every cell, with the shield face toward the viewer or the enemy; the left hand holds nothing else. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist — never a reverse grip. Each cell below says where the sword tip points; follow it exactly. Note: the reference image may show the sword in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: a firm upright stance, the right hand holds the sword forward at waist height with the tip pointing forward and up at the enemy (to the right), the shield on the left forearm held in front of the body; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand holds the sword low at his side with the tip pointing forward (to the right) and slightly down, the left hand swinging naturally, surcoat hem swaying behind to the left; small smile;
+(3) casting a spell: the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, the shield still strapped to that forearm; the right hand keeps the sword low at his side with the tip pointing down and back; feet planted wide, front knee slightly bent, surcoat hem fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand raises the sword high above the head, the tip pointing up and back, the shield held up in front of the chest, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of his body in the picture) swings across the front of his body so the sword cuts down and forward with the tip pointing at the enemy, the shield pulled back to the far side, front knee bent, surcoat hem flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the right hand holds the sword at his side with the tip pointing down at the ground, the shield raised high in front, chest out, the surcoat hem and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still gripping the sword with the tip pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the shield raised in front to block, the right hand holds the sword back with the tip pointing up, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee, head hanging; the sword is planted point-down in the ground on the LEFT side of the picture, BEHIND his body (away from the enemy), its handle gripped by his RIGHT hand (the near arm, on the LEFT side of his body in the picture); the shield rests on the ground against the front knee, still on the left forearm, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the right hand (the near arm, on the LEFT side of his body in the picture) raises the sword high with the tip pointing straight up, the shield on the left forearm held proudly at his side — the sword does NOT change hands in this cell; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：揮擊格的盾畫到畫面左側身後（像換了手臂），寫明盾留在左前臂、在畫面右側（只列和第一次不同的行）
+
+```text
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of his body in the picture) swings across the front of his body so the sword cuts down and forward with the tip pointing at the enemy; the shield stays strapped on the LEFT forearm, held at the right side of the picture just behind the sword arm (never behind the back, never on the left side of the picture), front knee bent, surcoat hem flying behind; eyebrows slanted down, mouth open in a short yell.
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The sword stays in his RIGHT hand (the arm nearer to the viewer, on the LEFT side of his body in the picture), lowered at his side with the blade pointing down and slightly forward. The heater shield stays strapped to his LEFT forearm while that hand holds the bottle. The LEFT hand (the far arm, on the right side of his body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 騎士（女）（`knight-f`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young female knight: long wavy dark-teal hair, no helmet, steel plate armor with rounded pauldrons on both shoulders and steel gauntlets, a navy-blue surcoat with a white shield emblem falling to the knees, a white cloth sword belt, steel greaves and sabatons (no leather boots), NO cape, a navy-and-white heater shield strapped to the left forearm, and a straight longsword, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the sword, the whole figure centered with a wide margin. The sword is held in her RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of her body in the picture; the sword held point-down at the side, with the heater shield on the left forearm. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; she faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female knight: long wavy dark-teal hair, no helmet, steel plate armor with rounded pauldrons on both shoulders and steel gauntlets, a navy-blue surcoat with a white shield emblem falling to the knees, a white cloth sword belt, steel greaves and sabatons (no leather boots), NO cape, a navy-and-white heater shield strapped to the left forearm, and a straight longsword — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the sword tip, the surcoat hem and the long hair — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell she walks toward the right edge with the surcoat hem and the long hair trailing to the left behind; in the victory cell she also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the sword is ALWAYS held in the same hand — her RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of her body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT forearm always carries the heater shield strapped to it, in every cell, with the shield face toward the viewer or the enemy; the left hand holds nothing else. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist — never a reverse grip. Each cell below says where the sword tip points; follow it exactly. Note: the reference image may show the sword in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: a firm upright stance, the right hand holds the sword forward at waist height with the tip pointing forward and up at the enemy (to the right), the shield on the left forearm held in front of the body; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand holds the sword low at her side with the tip pointing forward (to the right) and slightly down, the left hand swinging naturally, surcoat hem and the long hair swaying behind to the left; small smile;
+(3) casting a spell: the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, the shield still strapped to that forearm; the right hand keeps the sword low at her side with the tip pointing down and back; feet planted wide, front knee slightly bent, surcoat hem and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand raises the sword high above the head, the tip pointing up and back, the shield held up in front of the chest, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of her body in the picture) swings across the front of her body so the sword cuts down and forward with the tip pointing at the enemy, the shield pulled back to the far side, front knee bent, surcoat hem and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the right hand holds the sword at her side with the tip pointing down at the ground, the shield raised high in front, chest out, the surcoat hem and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still gripping the sword with the tip pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the shield raised in front to block, the right hand holds the sword back with the tip pointing up, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee, head hanging; the sword is planted point-down in the ground on the LEFT side of the picture, BEHIND her body (away from the enemy), its handle gripped by her RIGHT hand (the near arm, on the LEFT side of her body in the picture); the shield rests on the ground against the front knee, still on the left forearm, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the right hand (the near arm, on the LEFT side of her body in the picture) raises the sword high with the tip pointing straight up, the shield on the left forearm held proudly at her side — the sword does NOT change hands in this cell; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The sword stays in her RIGHT hand (the arm nearer to the viewer, on the LEFT side of her body in the picture), lowered at her side with the blade pointing down and slightly forward. The heater shield stays strapped to her LEFT forearm while that hand holds the bottle. The LEFT hand (the far arm, on the right side of her body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 魔導師（男）（`archmage-m`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young male archmage: short messy dark-teal hair, a floor-length deep violet wizard robe with simple silver star embroidery on the hems and wide sleeves, a high-collared midnight-blue mantle over the shoulders, a thin silver chain belt with a thick grimoire hanging from it, midnight-blue cloth slippers, and a tall dark wooden staff topped with a violet crystal held in a carved claw, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the staff, the whole figure centered with a wide margin. The staff is held in his RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of his body in the picture; the staff stands upright on the LEFT side of his body in the picture, base on the ground, crystal head pointing straight up. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; he faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表（第一次）
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young male archmage: short messy dark-teal hair, a floor-length deep violet wizard robe with simple silver star embroidery on the hems and wide sleeves, a high-collared midnight-blue mantle over the shoulders, a thin silver chain belt with a thick grimoire hanging from it, midnight-blue cloth slippers, and a tall dark wooden staff topped with a violet crystal held in a carved claw — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the staff tip, the robe hem and mantle — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell he walks toward the right edge with the robe hem and mantle trailing to the left behind; in the victory cell he also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the staff is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) only joins it where a cell says "both hands", otherwise it is empty. The hand wraps fully around the wooden shaft a little below the crystal head; the crystal head is always at the top end. Each cell below says where the staff crystal head points; follow it exactly. Note: the reference image may show the staff in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: the staff held upright in the right hand, on the LEFT side of his body in the picture (behind him, away from the enemy), its base on the ground and the crystal head pointing straight up; the left hand (on the right side of the picture) relaxed and empty, knees slightly bent; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the staff used like a walking stick in the right hand, on the LEFT side of his body in the picture, crystal head pointing up; the left hand empty, robe hem and mantle swaying behind to the left; small smile;
+(3) casting a spell: the staff thrust forward with both hands (right hand behind, left hand in front) so the crystal head points straight at the enemy; feet planted wide, front knee slightly bent, robe hem and mantle fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the staff raised high above the head with both hands, crystal head pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of his body in the picture) swings across the front of his body so the crystal head points down and forward at the enemy like a club, the left hand empty, front knee bent, robe hem and mantle flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the staff held upright in the right hand, on the LEFT side of his body in the picture, crystal head pointing up, the left fist (on the right side of the picture) clenched, chest out, the robe hem and mantle and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the staff still in the right hand, on the LEFT side of his body in the picture, crystal head pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the staff held across the body defensively with both hands, crystal head pointing up and forward, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee and leaning on the staff planted in the ground with the right hand, on the LEFT side of his body in the picture, crystal head pointing up, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the staff in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the staff high, crystal head pointing straight up, the right fist on the hip; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：法杖職業施法修正（只列和第一次不同的行）
+
+```text
+(3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of his body in the picture, raised a little so the crystal head is high above his head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem and mantle fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of his body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The staff stays upright in his RIGHT hand (the arm nearer to the viewer, on the LEFT side of his body in the picture), its base on the ground and the violet crystal head pointing straight up. The LEFT hand (the far arm, on the right side of his body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 魔導師（女）（`archmage-f`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young female archmage: long wavy dark-teal hair, a long deep violet robe with wide bell sleeves and simple silver star embroidery, a dark hooded short mantle (hood down) over the shoulders, a dark corset belt, black ankle boots, and a tall dark wooden staff topped with a violet crystal, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the staff, the whole figure centered with a wide margin. The staff is held in her RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of her body in the picture; the staff stands upright on the LEFT side of her body in the picture, base on the ground, crystal head pointing straight up. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; she faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表（第一次）
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female archmage: long wavy dark-teal hair, a long deep violet robe with wide bell sleeves and simple silver star embroidery, a dark hooded short mantle (hood down) over the shoulders, a dark corset belt, black ankle boots, and a tall dark wooden staff topped with a violet crystal — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the staff tip, the robe hem, mantle and the long hair — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell she walks toward the right edge with the robe hem, mantle and the long hair trailing to the left behind; in the victory cell she also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the staff is ALWAYS held in the same hand — her RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of her body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) only joins it where a cell says "both hands", otherwise it is empty. The hand wraps fully around the wooden shaft a little below the crystal head; the crystal head is always at the top end. Each cell below says where the staff crystal head points; follow it exactly. Note: the reference image may show the staff in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: the staff held upright in the right hand, on the LEFT side of her body in the picture (behind her, away from the enemy), its base on the ground and the crystal head pointing straight up; the left hand (on the right side of the picture) relaxed and empty, knees slightly bent; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the staff used like a walking stick in the right hand, on the LEFT side of her body in the picture, crystal head pointing up; the left hand empty, robe hem, mantle and the long hair swaying behind to the left; small smile;
+(3) casting a spell: the staff thrust forward with both hands (right hand behind, left hand in front) so the crystal head points straight at the enemy; feet planted wide, front knee slightly bent, robe hem, mantle and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the staff raised high above the head with both hands, crystal head pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of her body in the picture) swings across the front of her body so the crystal head points down and forward at the enemy like a club, the left hand empty, front knee bent, robe hem, mantle and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the staff held upright in the right hand, on the LEFT side of her body in the picture, crystal head pointing up, the left fist (on the right side of the picture) clenched, chest out, the robe hem, mantle and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the staff still in the right hand, on the LEFT side of her body in the picture, crystal head pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the staff held across the body defensively with both hands, crystal head pointing up and forward, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee and leaning on the staff planted in the ground with the right hand, on the LEFT side of her body in the picture, crystal head pointing up, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the staff in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the staff high, crystal head pointing straight up, the right fist on the hip; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：法杖職業施法修正（只列和第一次不同的行）
+
+```text
+(3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of her body in the picture, raised a little so the crystal head is high above her head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem, mantle and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of her body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The staff stays upright in her RIGHT hand (the arm nearer to the viewer, on the LEFT side of her body in the picture), its base on the ground and the violet crystal head pointing straight up. The LEFT hand (the far arm, on the right side of her body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 元素劍士（男）（`spellblade-m`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young male spellblade: short messy dark-teal hair, a high-collared midnight-indigo long coat opening into long split tails below the waist with a silver rune-embroidered edge, a cream fencing doublet, a short indigo shoulder cape, small steel pauldrons on both shoulders and steel vambraces, slim black trousers, black knee-high riding boots, and a slender rapier with a steel swept-hilt guard and a small violet gem, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the rapier, the whole figure centered with a wide margin. The rapier is held in his RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of his body in the picture; the rapier held low and forward with the tip pointing forward. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; he faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表（第一次）
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young male spellblade: short messy dark-teal hair, a high-collared midnight-indigo long coat opening into long split tails below the waist with a silver rune-embroidered edge, a cream fencing doublet, a short indigo shoulder cape, small steel pauldrons on both shoulders and steel vambraces, slim black trousers, black knee-high riding boots, and a slender rapier with a steel swept-hilt guard and a small violet gem — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the rapier tip, the coat tails and shoulder cape — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell he walks toward the right edge with the coat tails and shoulder cape trailing to the left behind; in the victory cell he also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the rapier is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) holds nothing: it is open or a fist as each cell says. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist, the swept-hilt guard around the fist — never a reverse grip. Each cell below says where the rapier tip points; follow it exactly. Note: the reference image may show the rapier in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: a fencer's stance side-on, the right hand holds the rapier forward at chest height with the tip pointing straight at the enemy (to the right), the left hand raised open at shoulder height behind; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand holds the rapier low at his side with the tip pointing forward (to the right) and slightly down, the left hand swinging naturally, coat tails and shoulder cape swaying behind to the left; small smile;
+(3) casting a spell: the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the right hand keeps the rapier low at his side with the tip pointing down and back; feet planted wide, front knee slightly bent, coat tails and shoulder cape fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand draws the rapier back beside the head with the tip pointing forward at the enemy, ready to thrust, the left hand open in front of the chest; eyebrows slanted down, mouth a short firm line;
+(5) strike: a long fencing lunge: the right arm (from the shoulder on the LEFT side of his body in the picture) extends fully forward with the rapier tip thrusting straight at the enemy, the left hand raised open behind, front knee deeply bent, coat tails and shoulder cape flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the right hand holds the rapier at his side with the tip pointing down at the ground, the left fist clenched, chest out, the coat tails and shoulder cape and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still gripping the rapier with the tip pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the right hand holds the rapier up in front of the chest defensively with the tip pointing up, the left hand open, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee, head hanging; the rapier is planted point-down in the ground on the LEFT side of the picture, BEHIND his body (away from the enemy), its handle gripped by his RIGHT hand (the near arm, on the LEFT side of his body in the picture); the LEFT hand (the far arm) rests empty on the front knee; nothing is planted on the right side of his body, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the rapier in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the rapier high with the tip pointing straight up, the right fist on the hip; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：舉起格劍身橫過臉、集氣格閉眼 > <；改成劍舉到頭頂上方、眼睛照常（只列和第一次不同的行）
+
+```text
+(4) wind-up: the right arm raised high above the head, elbow bent, the rapier held up and back with the tip pointing up and slightly forward — the whole blade is ABOVE the head and never crosses the face; the left hand open in front of the chest; eyebrows slanted down, mouth a short firm line;
+(6) skill power-up: the right hand holds the rapier at his side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat tails and shoulder cape and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The rapier stays in his RIGHT hand (the arm nearer to the viewer, on the LEFT side of his body in the picture), lowered at his side with the blade pointing down and slightly forward. The LEFT hand (the far arm, on the right side of his body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 元素劍士（女）（`spellblade-f`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young female spellblade: long wavy dark-teal hair half tied up with an indigo ribbon, a fitted midnight-indigo riding coat with a flared knee-length skirt open at the front and a silver rune-embroidered edge, a cream high-necked blouse with a small ruffle, a short indigo shoulder cape, small steel pauldrons on both shoulders and slim steel vambraces, slim black trousers, black knee-high riding boots, and a slender rapier with a steel swept-hilt guard and a small violet gem, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the rapier, the whole figure centered with a wide margin. The rapier is held in her RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of her body in the picture; the rapier held low and forward with the tip pointing forward. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; she faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表（第一次）
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female spellblade: long wavy dark-teal hair half tied up with an indigo ribbon, a fitted midnight-indigo riding coat with a flared knee-length skirt open at the front and a silver rune-embroidered edge, a cream high-necked blouse with a small ruffle, a short indigo shoulder cape, small steel pauldrons on both shoulders and slim steel vambraces, slim black trousers, black knee-high riding boots, and a slender rapier with a steel swept-hilt guard and a small violet gem — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the rapier tip, the coat skirt, shoulder cape and the long hair — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell she walks toward the right edge with the coat skirt, shoulder cape and the long hair trailing to the left behind; in the victory cell she also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the rapier is ALWAYS held in the same hand — her RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of her body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) holds nothing: it is open or a fist as each cell says. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist, the swept-hilt guard around the fist — never a reverse grip. Each cell below says where the rapier tip points; follow it exactly. Note: the reference image may show the rapier in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: a fencer's stance side-on, the right hand holds the rapier forward at chest height with the tip pointing straight at the enemy (to the right), the left hand raised open at shoulder height behind; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand holds the rapier low at her side with the tip pointing forward (to the right) and slightly down, the left hand swinging naturally, coat skirt, shoulder cape and the long hair swaying behind to the left; small smile;
+(3) casting a spell: the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the right hand keeps the rapier low at her side with the tip pointing down and back; feet planted wide, front knee slightly bent, coat skirt, shoulder cape and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand draws the rapier back beside the head with the tip pointing forward at the enemy, ready to thrust, the left hand open in front of the chest; eyebrows slanted down, mouth a short firm line;
+(5) strike: a long fencing lunge: the right arm (from the shoulder on the LEFT side of her body in the picture) extends fully forward with the rapier tip thrusting straight at the enemy, the left hand raised open behind, front knee deeply bent, coat skirt, shoulder cape and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the right hand holds the rapier at her side with the tip pointing down at the ground, the left fist clenched, chest out, the coat skirt, shoulder cape and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still gripping the rapier with the tip pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the right hand holds the rapier up in front of the chest defensively with the tip pointing up, the left hand open, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee, head hanging; the rapier is planted point-down in the ground on the LEFT side of the picture, BEHIND her body (away from the enemy), its handle gripped by her RIGHT hand (the near arm, on the LEFT side of her body in the picture); the LEFT hand (the far arm) rests empty on the front knee; nothing is planted on the right side of her body, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the rapier in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the rapier high with the tip pointing straight up, the right fist on the hip; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：同男（只列和第一次不同的行）
+
+```text
+(4) wind-up: the right arm raised high above the head, elbow bent, the rapier held up and back with the tip pointing up and slightly forward — the whole blade is ABOVE the head and never crosses the face; the left hand open in front of the chest; eyebrows slanted down, mouth a short firm line;
+(6) skill power-up: the right hand holds the rapier at her side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat skirt, shoulder cape and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The rapier stays in her RIGHT hand (the arm nearer to the viewer, on the LEFT side of her body in the picture), lowered at her side with the blade pointing down and slightly forward. The LEFT hand (the far arm, on the right side of her body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 祈禱師（男）（`priest-m`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young male priest: short messy dark-teal hair, a long white linen robe with a plain pale-ochre border, a deep blue stole with small sun motifs, a short white hooded capelet (hood down), a white rope belt with a small prayer book, tan sandals, and a slender silver staff topped with a sun-shaped ornament, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the staff, the whole figure centered with a wide margin. The staff is held in his RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of his body in the picture; the staff stands upright on the LEFT side of his body in the picture, base on the ground, sun ornament pointing straight up. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; he faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表（第一次）
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young male priest: short messy dark-teal hair, a long white linen robe with a plain pale-ochre border, a deep blue stole with small sun motifs, a short white hooded capelet (hood down), a white rope belt with a small prayer book, tan sandals, and a slender silver staff topped with a sun-shaped ornament — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the staff tip, the robe hem and stole ends — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell he walks toward the right edge with the robe hem and stole ends trailing to the left behind; in the victory cell he also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the staff is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) only joins it where a cell says "both hands", otherwise it is empty. The hand wraps fully around the wooden shaft a little below the sun ornament; the sun ornament is always at the top end. Each cell below says where the staff sun ornament points; follow it exactly. Note: the reference image may show the staff in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: the staff held upright in the right hand, on the LEFT side of his body in the picture (behind him, away from the enemy), its base on the ground and the sun ornament pointing straight up; the left hand (on the right side of the picture) relaxed and empty, knees slightly bent; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the staff used like a walking stick in the right hand, on the LEFT side of his body in the picture, sun ornament pointing up; the left hand empty, robe hem and stole ends swaying behind to the left; small smile;
+(3) casting a spell: the staff thrust forward with both hands (right hand behind, left hand in front) so the sun ornament points straight at the enemy; feet planted wide, front knee slightly bent, robe hem and stole ends fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the staff raised high above the head with both hands, sun ornament pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of his body in the picture) swings across the front of his body so the sun ornament points down and forward at the enemy like a club, the left hand empty, front knee bent, robe hem and stole ends flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the staff held upright in the right hand, on the LEFT side of his body in the picture, sun ornament pointing up, the left fist (on the right side of the picture) clenched, chest out, the robe hem and stole ends and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the staff still in the right hand, on the LEFT side of his body in the picture, sun ornament pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the staff held across the body defensively with both hands, sun ornament pointing up and forward, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee and leaning on the staff planted in the ground with the right hand, on the LEFT side of his body in the picture, sun ornament pointing up, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the staff in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the staff high, sun ornament pointing straight up, the right fist on the hip; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：法杖職業施法修正（只列和第一次不同的行）
+
+```text
+(3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of his body in the picture, raised a little so the sun ornament is high above his head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem and stole ends fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of his body in the picture), sun ornament pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The staff stays upright in his RIGHT hand (the arm nearer to the viewer, on the LEFT side of his body in the picture), its base on the ground and the sun ornament pointing straight up. The LEFT hand (the far arm, on the right side of his body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 祈禱師（女）（`priest-f`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young female priestess: long wavy dark-teal hair, a long white linen robe reaching the ankles with a plain pale-ochre border, a deep blue stole with small sun motifs, a short white hooded capelet (hood down), a white rope belt with a small prayer book, tan sandals, and a slender silver staff topped with a sun-shaped ornament, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the staff, the whole figure centered with a wide margin. The staff is held in her RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of her body in the picture; the staff stands upright on the LEFT side of her body in the picture, base on the ground, sun ornament pointing straight up. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; she faces right.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表（第一次）
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female priestess: long wavy dark-teal hair, a long white linen robe reaching the ankles with a plain pale-ochre border, a deep blue stole with small sun motifs, a short white hooded capelet (hood down), a white rope belt with a small prayer book, tan sandals, and a slender silver staff topped with a sun-shaped ornament — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the staff tip, the robe hem, stole ends and the long hair — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell she walks toward the right edge with the robe hem, stole ends and the long hair trailing to the left behind; in the victory cell she also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the staff is ALWAYS held in the same hand — her RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of her body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) only joins it where a cell says "both hands", otherwise it is empty. The hand wraps fully around the wooden shaft a little below the sun ornament; the sun ornament is always at the top end. Each cell below says where the staff sun ornament points; follow it exactly. Note: the reference image may show the staff in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: the staff held upright in the right hand, on the LEFT side of her body in the picture (behind her, away from the enemy), its base on the ground and the sun ornament pointing straight up; the left hand (on the right side of the picture) relaxed and empty, knees slightly bent; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the staff used like a walking stick in the right hand, on the LEFT side of her body in the picture, sun ornament pointing up; the left hand empty, robe hem, stole ends and the long hair swaying behind to the left; small smile;
+(3) casting a spell: the staff thrust forward with both hands (right hand behind, left hand in front) so the sun ornament points straight at the enemy; feet planted wide, front knee slightly bent, robe hem, stole ends and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the staff raised high above the head with both hands, sun ornament pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of her body in the picture) swings across the front of her body so the sun ornament points down and forward at the enemy like a club, the left hand empty, front knee bent, robe hem, stole ends and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the staff held upright in the right hand, on the LEFT side of her body in the picture, sun ornament pointing up, the left fist (on the right side of the picture) clenched, chest out, the robe hem, stole ends and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the staff still in the right hand, on the LEFT side of her body in the picture, sun ornament pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the staff held across the body defensively with both hands, sun ornament pointing up and forward, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, kneeling on one knee and leaning on the staff planted in the ground with the right hand, on the LEFT side of her body in the picture, sun ornament pointing up, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the staff in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the staff high, sun ornament pointing straight up, the right fist on the hip; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：法杖職業施法修正（只列和第一次不同的行）
+
+```text
+(3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of her body in the picture, raised a little so the sun ornament is high above her head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem, stole ends and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of her body in the picture), sun ornament pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The staff stays upright in her RIGHT hand (the arm nearer to the viewer, on the LEFT side of her body in the picture), its base on the ground and the sun ornament pointing straight up. The LEFT hand (the far arm, on the right side of her body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 咒術師（男）（`hexer-m`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young male hexer: short messy dark-teal hair, ragged layered plum-purple and moss-green linen robes with frayed uneven hems, a tattered dark shawl, the hood down, a knotted rope belt hung with bone charms and small corked glass vials, feet wrapped in grey bandages in rope-soled sandals, and a short crooked black wooden wand tipped with a small carved skull, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the wand, the whole figure centered with a wide margin. The wand is held in his RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of his body in the picture; the wand held low and forward with the skull tip pointing forward. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; he faces right. The left hand holds no vial; the vials hang on the rope belt.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表（第一次）
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young male hexer: short messy dark-teal hair, ragged layered plum-purple and moss-green linen robes with frayed uneven hems, a tattered dark shawl, the hood down, a knotted rope belt hung with bone charms and small corked glass vials, feet wrapped in grey bandages in rope-soled sandals, and a short crooked black wooden wand tipped with a small carved skull — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the wand tip, the ragged robe hems and shawl — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell he walks toward the right edge with the ragged robe hems and shawl trailing to the left behind; in the victory cell he also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Short messy hair, a little fuller on top, ending above the ears. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the wand is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) holds nothing; the small glass vials stay hanging on the rope belt. The fist wraps around the handle end of the short wand; the small carved skull is always at the far tip. The wand is short (about forearm length) and crooked, and it never changes size. Each cell below says where the wand skull tip points; follow it exactly. Note: the reference image may show the wand in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: a slightly hunched, sly stance, the right hand holds the wand forward at waist height with the skull tip pointing forward and up at the enemy (to the right), the left hand relaxed with curled fingers; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand holds the wand low at his side with the skull tip pointing forward and down, the left hand swinging, ragged robe hems and shawl swaying behind to the left; small smile;
+(3) casting a spell: the right arm (from the shoulder on the LEFT side of his body in the picture) thrust straight forward so the skull tip points straight at the enemy, the left hand open with fingers spread just behind the wand hand, both arms reaching toward the enemy; feet planted wide, front knee slightly bent, ragged robe hems and shawl fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand raises the wand high above the head, the skull tip pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of his body in the picture) swings the wand down and forward in an overhand chop so the skull tip strikes toward the enemy, the left fist pulled back, front knee bent, ragged robe hems and shawl flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the right hand holds the wand close to the chest with the skull tip pointing up, the left hand clawed in front, shoulders hunched, chest out, the ragged robe hems and shawl and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still gripping the wand with the skull tip pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the right hand holds the wand up in front of the chest with the skull tip pointing up, the left hand open, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, sitting slumped on the ground, the right hand still loosely holding the wand on the LEFT side of his body in the picture, the skull tip touching the ground, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the wand in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the wand high with the skull tip pointing straight up, the right fist on the hip, a sly grin; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：施法、揮擊格空著的手畫在畫面左側身後（像短杖換到左手）（只列和第一次不同的行）
+
+```text
+(3) casting a spell: the right arm (from the shoulder on the LEFT side of his body in the picture) crosses in front of the chest and thrusts straight forward so the skull tip points straight at the enemy; the LEFT hand (the far arm, on the RIGHT side of the picture) is open with fingers spread just above the wand arm, also reaching forward; no hand is left behind on the left side of the picture; feet planted wide, front knee slightly bent, ragged robe hems and shawl fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of his body in the picture) swings the wand down and forward in an overhand chop across the front of his body so the skull tip strikes toward the enemy; the LEFT fist (the far arm) is pulled back by the far hip, on the RIGHT side of the picture behind the body; front knee bent, ragged robe hems and shawl flying behind; eyebrows slanted down, mouth open in a short yell.
+```
+
+### 第 2 步第 3 次：揮擊格仍有一個空拳在身前；改成另一手藏到身後（只列和第一次不同的行）
+
+```text
+(3) casting a spell: the right arm (from the shoulder on the LEFT side of his body in the picture) crosses in front of the chest and thrusts straight forward so the skull tip points straight at the enemy; the LEFT hand (the far arm, on the RIGHT side of the picture) is open with fingers spread just above the wand arm, also reaching forward; no hand is left behind on the left side of the picture; feet planted wide, front knee slightly bent, ragged robe hems and shawl fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of his body in the picture) swings the wand down and forward in an overhand chop so the skull tip strikes toward the enemy: the shoulder of the wand arm is on the LEFT side of the picture and the arm crosses diagonally OVER the chest; the other (left, far) arm is tucked behind the body and hidden — there is NO empty fist in front of the body or on the left side of the picture; front knee bent, ragged robe hems and shawl flying behind; eyebrows slanted down, mouth open in a short yell.
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The short skull-tipped wand stays in his RIGHT hand (the arm nearer to the viewer, on the LEFT side of his body in the picture), lowered at his side with the skull tip pointing down. The LEFT hand (the far arm, on the right side of his body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 咒術師（女）（`hexer-f`）
+
+### 第 1 步：單人圖
+
+```text
+Image 1 is the ART STYLE reference only: our warrior drawn as a chibi sticker. Image 2 is the CHARACTER DESIGN reference: a watercolor portrait — use it only for the outfit, colors, hair color and length, and the weapon, NOT for its realistic proportions, its eyes or its painting style.
+
+Draw ONE full-body chibi sticker of a young female hexer: long wavy dark-teal hair loosely braided at one side with small bone beads, an ankle-length ragged layered plum-purple and moss-green linen robe dress with a laced bodice and frayed uneven hems, a tattered dark shawl, the hood down, a knotted rope belt hung with bone charms and small corked glass vials, feet wrapped in grey bandages in rope-soled sandals, and a short crooked black wooden wand tipped with a small carved skull, in exactly image 1's art style and proportions (about 2.5 heads tall, same head size and face shape as image 1). Standing three-quarter view facing RIGHT, a relaxed ready pose holding the wand, the whole figure centered with a wide margin. The wand is held in her RIGHT hand: in this right-facing three-quarter view that is the arm nearer to the viewer, on the LEFT side of her body in the picture; the wand held low and forward with the skull tip pointing forward. The other hand (on the right side of the picture) is relaxed and empty. The portrait may show the weapon in the other hand — ignore that. Do not mirror the character; she faces right. The left hand holds no vial; the vials hang on the rope belt.
+
+The eyes are simple solid black oval dots exactly like image 1 — no eye whites, no irises, no colored eyes. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+Style: exactly image 1's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
+```
+
+### 第 2 步：10 格姿勢表
+
+```text
+Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female hexer: long wavy dark-teal hair loosely braided at one side with small bone beads, an ankle-length ragged layered plum-purple and moss-green linen robe dress with a laced bodice and frayed uneven hems, a tattered dark shawl, the hood down, a knotted rope belt hung with bone charms and small corked glass vials, feet wrapped in grey bandages in rope-soled sandals, and a short crooked black wooden wand tipped with a small carved skull — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
+
+10 poses in a 5-column × 2-row grid. All cells are the same size, the character is the same scale in every cell, the soles of the feet rest on the same baseline in every cell, wide empty gaps between cells, and every pose — including the wand tip, the ragged robe hems, shawl and the long hair — stays fully inside its own cell with a clear margin. All poses face RIGHT (the enemy is on the right), three-quarter side view: in every cell the face, chest and toes point toward the right edge of the image; in the walking cell she walks toward the right edge with the ragged robe hems, shawl and the long hair trailing to the left behind; in the victory cell she also faces right.
+
+FACE RULE, for every cell: the eyes are always simple solid black oval dots like the style reference — no eye whites, no irises, no pupils, no colored eyes, no anime eyes — the same size, shape and spacing in every cell. Show every expression only with the eyebrows, the mouth and the blush. The only two exceptions are cell 7 (eyes squeezed shut, drawn as > <) and cell 9 (swirly eyes). The round face and the head size stay the same in every cell. The hair keeps the same soft, slightly messy cartoon shape in every cell (never spiky), with simple shapes and few details like the style reference. Long hair: three or four big wavy locks falling behind the shoulders, kept compact so it never leaves the cell. The hair silhouette, length and parting are the same in every cell; only a pose that says so lets the tips lift a little.
+
+WEAPON RULE, for every cell: the wand is ALWAYS held in the same hand — her RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of her body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) holds nothing; the small glass vials stay hanging on the rope belt. The fist wraps around the handle end of the short wand; the small carved skull is always at the far tip. The wand is short (about forearm length) and crooked, and it never changes size. Each cell below says where the wand skull tip points; follow it exactly. Note: the reference image may show the wand in the other hand — ignore that and follow this rule.
+
+Row 1:
+(1) idle battle stance: a slightly hunched, sly stance, the right hand holds the wand forward at waist height with the skull tip pointing forward and up at the enemy (to the right), the left hand relaxed with curled fingers; relaxed eyebrows and a small smile;
+(2) walking toward the right, mid-stride: front foot forward, back foot pushing off, the right hand holds the wand low at her side with the skull tip pointing forward and down, the left hand swinging, ragged robe hems, shawl and the long hair swaying behind to the left; small smile;
+(3) casting a spell: the right arm (from the shoulder on the LEFT side of her body in the picture) thrust straight forward so the skull tip points straight at the enemy, the left hand open with fingers spread just behind the wand hand, both arms reaching toward the enemy; feet planted wide, front knee slightly bent, ragged robe hems, shawl and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand raises the wand high above the head, the skull tip pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
+(5) strike: lunging forward, the right arm (from the shoulder on the LEFT side of her body in the picture) swings the wand down and forward in an overhand chop so the skull tip strikes toward the enemy, the left fist pulled back, front knee bent, ragged robe hems, shawl and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
+
+Row 2:
+(6) skill power-up: the right hand holds the wand close to the chest with the skull tip pointing up, the left hand clawed in front, shoulders hunched, chest out, the ragged robe hems, shawl and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+(7) hit: recoiling backward, head tilted back, arms flung out (the right hand still gripping the wand with the skull tip pointing up); eyes squeezed shut drawn as > <, mouth open and wavy;
+(8) dodge: still facing right toward the enemy, a quick hop backward to the left, body leaning away, the right hand holds the wand up in front of the chest with the skull tip pointing up, the left hand open, one foot off the ground; eyebrows raised, small round "o" mouth;
+(9) down: knocked out, sitting slumped on the ground, the right hand still loosely holding the wand on the LEFT side of her body in the picture, the skull tip touching the ground, head hanging; swirly eyes, wavy mouth;
+(10) victory: standing tall, the ONLY cell with the wand in the LEFT hand: the left hand (the far arm, on the right side of the picture) raises the wand high with the skull tip pointing straight up, the right fist on the hip, a sly grin; eyebrows raised, big open happy smile.
+
+Style: exactly the style reference's rendering — a simple chibi cartoon about 2.5 heads tall with few details (do NOT carry over the realistic details of a portrait), thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 喝藥格
+
+```text
+Image 1 is the battle pose sheet of this exact character (10 poses, a chibi sticker style). Draw ONE new pose of the SAME character, in exactly the same art style, proportions (about 2.5 heads tall), outfit, colors, hair and face as image 1: drinking a healing potion in the middle of a battle.
+
+Standing three-quarter side view facing RIGHT, feet planted like the idle pose (cell 1 of image 1). The short skull-tipped wand stays in her RIGHT hand (the arm nearer to the viewer, on the LEFT side of her body in the picture), lowered at her side with the skull tip pointing down. The LEFT hand (the far arm, on the right side of her body in the picture) lifts a small round glass potion bottle with a cork stopper, filled with red liquid, up to the mouth and tips it up to drink; the head tilts back a little. Eyes closed happily, drawn as two small downward arcs, small blush. The hair keeps exactly the same shape as in image 1. The whole figure centered with a wide margin.
+
+Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the outer silhouette, thinner inside), flat colors with one soft shade tone, a faint paper grain, small blush, muted warm colors. Do NOT draw any glow, sparkles or healing effect, only the character and the bottle.
+
+IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
+
+Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```

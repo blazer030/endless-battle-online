@@ -11,13 +11,14 @@
   - 樂手兩性第一次就全對，但 Codex 回的背景是一層半透明雜訊（alpha 1～127 佔六成）；alpha < 200 歸零後就乾淨，不用重產。
   - 〔判〕樂手的武器是魯特琴：平常右手握琴頸、琴身朝下；施法、待機、集氣是雙手彈奏，琴頸朝怪物；揮擊格把琴身當棍子揮（樂手普攻是魔法，揮擊格只有物理技能會用到）。
 - 樂手修正（2026-12-13 使用者：「樂手在舉起的動作，琴都跑掉了，有些握琴把的也歪了」）：第一版的舉起格琴頸與琴身斷開或只吊在手上、揮擊格握太靠琴身、單手握的格握在琴頭或琴頸歪斜。提示詞加琴的形狀規則（一整支不變形、單手握琴頸中段、琴頸筆直穿過拳頭）、舉起與揮擊改雙手像揮球棒；每組重產兩次，都用第一次那張（10 格全對）。前後對照 `.design-work/shots/bard-fix-compare.png`。喝藥格沒有問題，沿用。
+- 術士施法修正（2026-12-13 使用者：「女術士舉起的動作手怪怪的，另外就是男女術士施法都有點像是在刺槍」）：施法格改成站穩不前衝、右手把杖直立略前傾（杖頭在頭頂上方）、左手往前伸掌心朝怪物，寫明杖不要像長槍對著怪物；舉起格改右手單手把杖舉到頭後方、左手張開在胸前（雙手舉杖容易畫歪）。男女各重產一次就對；法杖職業（術士、魔導師、祈禱師）共用這個寫法。術士（男）的提示詞原文在 BattleCodex.md，這裡附改了的兩行；板子改用 `job-sorcerer-m-sheet6-codex-clean.png`。前後對照 `.design-work/shots/staff-castfix-compare.png`。喝藥格沿用。
 - 喝藥格：只附該主角板子用的姿勢表；武器照右手規則，左手拿瓶。
 - 後製：`prep.py job <鍵> <姿勢表>` → `sticker/out/codex/heroes/<鍵>-plain|rim.webp`、`<鍵>.json`；喝藥格 `prep_extra.py` → `out/codex/extra/drink-<鍵>-*.webp`。
 
 | 鍵 | 職業 | 立繪 | 板子用的姿勢表 |
 |---|---|---|---|
 | warrior-f | 戰士（女） | job-6-female | `job-warrior-f-sheet-codex-r2.png（第二次）` |
-| sorcerer-f | 術士（女） | job-7-female | `job-sorcerer-f-sheet-codex.png` |
+| sorcerer-f | 術士（女） | job-7-female | `job-sorcerer-f-sheet-codex-cf-clean.png（施法修正版）` |
 | thief-m | 盜賊（男） | job-8-male | `job-thief-m-sheet-codex-r2.png（第二次）` |
 | bard-m | 樂手（男） | job-9-male | `job-bard-m-sheet2-codex-clean.png（修正版，去掉半透明背景）` |
 | bard-f | 樂手（女） | job-9-female | `job-bard-f-sheet2-codex-clean.png（修正版，去掉半透明背景）` |
@@ -110,7 +111,7 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
 ```
 
-### 第 2 步：10 格姿勢表
+### 第 2 步：10 格姿勢表（第一次）
 
 ```text
 Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female sorcerer: long wavy dark-teal hair reaching the middle of the back, a navy-blue hooded short cape (hood down) over a long navy-blue dress with wide bell sleeves lined in cream, a brown leather corset belt with buckles, a brown leather satchel at the hip, brown ankle boots, and a tall twisted wooden staff topped with a white crystal — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
@@ -140,6 +141,13 @@ Style: exactly the style reference's rendering — a simple chibi cartoon about 
 IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
 
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步施法修正：改了的行
+
+```text
+(3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of her body in the picture, raised a little so the crystal head is high above her head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, dress hem, cape and the long hair fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of her body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
 
 ### 喝藥格
@@ -374,4 +382,13 @@ Style: exactly image 1's rendering — thick dark-brown outlines (bolder on the 
 IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
 
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figure: no color fill, no white, no checkerboard pattern, no floor, no shadow, no text. Square image, 1:1.
+```
+
+## 術士（男）施法修正（`sorcerer-m`）
+
+姿勢表改了的行（其餘同 BattleCodex.md）：
+
+```text
+(3) casting a spell: standing firmly upright with feet planted, NOT lunging and NOT thrusting: the right hand holds the staff upright on the LEFT side of his body in the picture, raised a little so the crystal head is high above his head and tilted slightly forward toward the enemy; the LEFT arm (the far arm, on the right side of the picture) stretched straight forward toward the enemy with the open palm facing the enemy, releasing magic from the hand; the staff never points at the enemy like a spear; feet planted wide, front knee slightly bent, robe hem and cape fluttering back to the left; eyebrows slanted down in focus, mouth open in a short shout — do NOT draw any magic effect, glow or sparkles, only the character;
+(4) wind-up: the right hand alone raises the staff high above and behind the head (from the shoulder on the LEFT side of his body in the picture), crystal head pointing up and back, ready to swing it down; the left hand (on the right side of the picture) open in front of the chest for balance, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
