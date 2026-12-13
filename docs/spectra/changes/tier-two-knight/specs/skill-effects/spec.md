@@ -10,7 +10,7 @@ With `restore`, after each reflection the holder SHALL regain its maximum HP × 
 
 Each reflection SHALL be recorded as a skill event of the holder's skill with `triggered` true, `triggerKind` `Reflected`, `damage` the amount taken from the attacker, `opponentHealthPointsAfter` the attacker's HP after it, `trueDamage` true when every reflected part is true damage, and `heal` the HP actually regained. When several `Reflect` effects are in force on the holder, each SHALL reflect on its own in the order they came into force, and a later one SHALL NOT reflect when the attacker has already fallen.
 
-A hit taken by the holder's pet, a hit thrown by a pet, damage over time, a skill's damage to current HP and reflected damage SHALL NOT be reflected.
+A hit taken by the holder's pet, a hit thrown by a pet, damage over time, a skill's damage to current HP and reflected damage SHALL NOT be reflected. A reflection whose amount works out to 0 SHALL NOT be recorded and SHALL NOT restore.
 
 #### Scenario: A share of the damage before armor comes back
 
@@ -61,6 +61,12 @@ A hit taken by the holder's pet, a hit thrown by a pet, damage over time, a skil
 - **WHEN** a hit is reflected
 - **THEN** the holder has 530 HP and the skill event has `heal` 30
 
+#### Scenario: A reflection of nothing is not recorded
+
+- **GIVEN** a holder with a `Reflect` of 30 percent with `restore` 3, and an attacker whose physical armor reduces the reflected share to 0
+- **WHEN** the attacker's physical hit lands
+- **THEN** no skill event with `triggerKind` `Reflected` is recorded and the holder regains no HP
+
 ### Requirement: Capping the damage of a single blow
 
 An effect of kind `DamageCap` SHALL have `percentOfMaximumHitPoints`, greater than 0 and at most 100, and SHALL be allowed only in an always-on level with `rounds` 0. While it is in force on a side, every single amount of damage to that side — a hit (its parts added together), a tick of damage over time, a skill's damage to current HP, a reflection — SHALL be at most that side's maximum HP in the battle × `percentOfMaximumHitPoints` ÷ 100, rounded half away from zero and at least 1. The cap SHALL be applied after armor, magic resistance and `DamageReduction`. When a hit of two parts is over the cap, the excess SHALL be taken off the magic part first. The events SHALL report the damage after the cap. The cap SHALL NOT change the damage before armor that a `Reflect` uses. When several `DamageCap` effects are in force, the lowest SHALL apply.
@@ -105,7 +111,7 @@ An effect of kind `DamageCap` SHALL have `percentOfMaximumHitPoints`, greater th
 
 ### Requirement: The knight parts work for both sides
 
-`Reflect`, with or without `restore`, and `DamageCap` SHALL behave the same for a monster's skill as for a character's. A `DamageCap` of a monster SHALL also cap a hit thrown by the character's pet.
+`Reflect`, with or without `restore`, and `DamageCap` SHALL behave the same for a monster's skill as for a character's. A `DamageCap` of a monster SHALL also cap a hit thrown by the character's pet. A hit on a character with a `DamageCap` SHALL be capped before the character's pet guards it, so the pet takes at most the capped amount.
 
 #### Scenario: A monster reflects
 
@@ -118,6 +124,12 @@ An effect of kind `DamageCap` SHALL have `percentOfMaximumHitPoints`, greater th
 - **GIVEN** a monster with maximum HP 1000 and an always-on `DamageCap` 25
 - **WHEN** the character's hit of 900 after armor lands, and then the pet's hit of 400
 - **THEN** the monster loses 250 HP each time
+
+#### Scenario: The pet guards a capped blow
+
+- **GIVEN** a character with maximum HP 2000 and an always-on `DamageCap` 25 whose pet guards the blow
+- **WHEN** a monster's hit of 1800 after armor lands
+- **THEN** the amount the pet guards is 500
 
 ### Requirement: Effect text describes the knight parts
 
@@ -181,5 +193,5 @@ A `StatChange` on the opponent SHALL accept the stats `PhysicalCriticalDamage` a
 #### Scenario: The text names it
 
 - **WHEN** the text is generated for a `StatChange` on the opponent's `PhysicalCriticalDamage` of amount −15 with `rounds` 0
-- **THEN** the text contains `對手物理暴擊傷害 -15`
+- **THEN** the text ends with `對手物理暴擊傷害 -15%`
 
