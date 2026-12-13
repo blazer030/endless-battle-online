@@ -2560,4 +2560,87 @@ public class WogBattleSkillTests
 
         Assert.Equal([1, 5], RoundsUsed(outcome, "roar").Take(2));
     }
+
+    // 怪物的技能在哪幾回合發動（觸發的技能事件不算）
+    private static IEnumerable<int> MonsterRoundsUsed(BattleOutcome outcome, string skillId)
+    {
+        var round = 0;
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent roundEvent)
+            {
+                round = roundEvent.Round;
+            }
+            else if (battleEvent is SkillEvent { Caster: CombatSide.Monster, Triggered: false } skill && skill.SkillId == skillId)
+            {
+                yield return round;
+            }
+        }
+    }
+
+    // 規格 skill-effects「A monster ignores armor」：怪物常駐無視 25%、玩家物理護甲 80 → 怪物的一下和打護甲 60 的玩家一樣。
+    // 常駐不擲骰，所以同一串擲骰下兩場的每一下對得上
+    [Fact]
+    public void A_monster_ignores_armor()
+    {
+        var random = () => new ScriptedRandom(0.5);
+        var monster = Monster(hp: 100_000, at: 100);
+
+        var ignoring = AttacksBy(WogBattle.Run(Player() with { PhysicalArmor = 80 }, monster, [], null, random(), null, monsterSkills: [ArmorPiercing(new ArmorIgnoreEffect(25))]), CombatSide.Monster)[0].Damage;
+
+        Assert.NotEqual(0, ignoring);
+        Assert.Equal(AttacksBy(WogBattle.Run(Player() with { PhysicalArmor = 60 }, monster, [], random()), CombatSide.Monster)[0].Damage, ignoring);
+        Assert.NotEqual(AttacksBy(WogBattle.Run(Player() with { PhysicalArmor = 80 }, monster, [], random()), CombatSide.Monster)[0].Damage, ignoring);
+    }
+
+    // 怪物的累加：第 k 下（從 0 起）和打護甲 100 − 2k 的玩家一樣
+    [Fact]
+    public void A_monster_stacks_armor_ignore()
+    {
+        var random = () => new ScriptedRandom(0.5);
+        var monster = Monster(hp: 100_000, at: 300);
+
+        var hits = AttacksBy(WogBattle.Run(Player(hp: 100_000, hpMax: 100_000) with { PhysicalArmor = 100 }, monster, [], null, random(), null, monsterSkills: [ArmorPiercing(TwoPercentLayers)]), CombatSide.Monster);
+
+        foreach (var hit in Enumerable.Range(0, 3))
+        {
+            var reference = AttacksBy(WogBattle.Run(Player(hp: 100_000, hpMax: 100_000) with { PhysicalArmor = 100 - 2 * hit }, monster, [], random()), CombatSide.Monster);
+            Assert.NotEqual(0, hits[hit].Damage);
+            Assert.Equal(reference[hit].Damage, hits[hit].Damage);
+        }
+    }
+
+    // 怪物的劍意：同玩家，冷卻 3 的攻擊技能第 4 回合就能再發動，每次生效記一筆怪物的觸發事件
+    [Fact]
+    public void A_monster_reduces_cooldowns_on_normal_attack_hits()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [], null, new ScriptedRandom(0.0), null,
+            monsterSkills: [Sure("monster-strike", SkillRole.Attack, 1, PowerUp, cooldown: 3), SwordIntent()]);
+
+        Assert.Equal([1, 4, 7], MonsterRoundsUsed(outcome, "monster-strike").Take(3));
+        Assert.Contains(outcome.Events, battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, Triggered: true, SkillId: "sword-intent" });
+    }
+
+    // 怪物的延長：5 下全中 → 戰吼多持續 2 回合，第 7 回合才再發動
+    [Fact]
+    public void A_monster_extends_a_lasting_effect()
+    {
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, 5, DamageType.Physical, JudgedAs: null);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [], null, new ScriptedRandom(0.0), null, monsterSkills: [StrikesSkill([strike]), Roar()]);
+
+        Assert.Equal([1, 7], MonsterRoundsUsed(outcome, "roar").Take(2));
+    }
+
+    // 怪物的出手等前面全部命中：一律 0.0 時三筆都打，一律 0.99（都落空）時第三筆略過
+    [Theory]
+    [InlineData(0.0, 3)]
+    [InlineData(0.99, 2)]
+    public void A_monster_strike_entry_waits_for_the_earlier_hits(double roll, int thrown)
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [], null, new ScriptedRandom(roll), null,
+            monsterSkills: [StrikesSkill([HitsWithOnHit(1), HitsWithOnHit(1), WaitingHit(75)])]);
+
+        Assert.Equal(thrown, FirstRoundAttacksBy(outcome, CombatSide.Monster).Count);
+    }
 }

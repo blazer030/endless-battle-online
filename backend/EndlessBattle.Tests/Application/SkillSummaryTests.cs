@@ -411,25 +411,17 @@ public class SkillSummaryTests
     public void Buff_amplify_part() =>
         Assert.EndsWith("每有一招發動中的輔助技能，增益效果 +10%", SkillSummary.Of(Level([], [], [new BuffAmplifyEffect(10)])));
 
-    // 規格 skill-effects「Effect text describes the swordsman parts」：常駐的無視護甲，與累加的那一種
+    // 規格 skill-effects「Effect text describes the swordsman parts」的表：四個新零件各一句
     [Fact]
-    public void Armor_ignore_parts()
+    public void Swordsman_parts_are_written_out()
     {
         Assert.EndsWith("攻擊無視 25% 護甲", SkillSummary.Of(Level([], [], [new ArmorIgnoreEffect(25)])));
         Assert.EndsWith("每次攻擊命中 再無視 2% 護甲（最多 5 層）",
             SkillSummary.Of(Level([], [], [new ArmorIgnoreEffect(2) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 5) }])));
-    }
-
-    // 規格 skill-effects「Effect text describes the swordsman parts」：普通攻擊命中後的減少冷卻
-    [Fact]
-    public void Reduce_cooldown_part() =>
         Assert.EndsWith("普通攻擊命中後 攻擊技能冷卻 -1",
             SkillSummary.Of(Level([], [], [new ReduceCooldownEffect(SkillRole.Attack, 1) { Trigger = SkillEffectTrigger.NormalAttackHit }])));
-
-    // 規格 skill-effects「Effect text describes the swordsman parts」：可以延長的持續效果
-    [Fact]
-    public void Extension_part() =>
         Assert.EndsWith("自己物理傷害 +40%，4 回合（攻擊技能命中時 +1 回合，最多 +2）",
             SkillSummary.Of(Level([], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 40, null, null, Rounds: 4)
                 { Extension = new EffectExtension(EffectExtensionTrigger.AttackSkillHit, 1, 2) }])));
+    }
 }
