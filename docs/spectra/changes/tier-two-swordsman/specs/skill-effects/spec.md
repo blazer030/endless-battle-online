@@ -33,7 +33,7 @@ An always-on level SHALL accept the effect `ArmorIgnore` with `percent` (greater
 
 ### Requirement: Reducing cooldowns when a normal attack lands
 
-An effect SHALL accept the kind `ReduceCooldown` with `role` (`Attack` or `Support`) and `amount` (at least 1): when it comes into force, the remaining cooldown of each equipped active skill of the caster with that role SHALL go down by `amount`, not below 0. The effect field `trigger` SHALL accept `NormalAttackHit` on an always-on level: the effect SHALL come into force each time a normal attack of the caster lands, where a normal attack is what the timing `AfterNormalAttackHit` counts as one, and a normal attack with a physical and a magic part SHALL count once when either part lands. Each time it comes into force a skill event of the skill with `triggered` true SHALL be recorded. Loading SHALL fail, naming the skill and the level, for an `amount` below 1, an unknown `role`, or `NormalAttackHit` on a level that is not always-on.
+An effect SHALL accept the kind `ReduceCooldown` with `role` (`Attack` or `Support`) and `amount` (at least 1): when it comes into force, the remaining cooldown of each equipped active skill of the caster with that role SHALL go down by `amount`, not below 0. The effect field `trigger` SHALL accept `NormalAttackHit` on an always-on level: the effect SHALL come into force each time a normal attack of the caster lands, where a normal attack is what the timing `AfterNormalAttackHit` counts as one, and a normal attack with a physical and a magic part SHALL count once when either part lands. Each time it comes into force a skill event of the skill with `triggered` true SHALL be recorded. While the caster is silenced the effect SHALL NOT come into force and no skill event SHALL be recorded. Loading SHALL fail, naming the skill and the level, for an `amount` below 1, an unknown `role`, or `NormalAttackHit` on a level that is not always-on.
 
 #### Scenario: Only the named role
 
@@ -45,6 +45,12 @@ An effect SHALL accept the kind `ReduceCooldown` with `role` (`Attack` or `Suppo
 
 - **WHEN** the caster's normal attack misses, a hit of an attack skill lands, or a follow-up hit of a skill of timing `AfterNormalAttackHit` lands
 - **THEN** the effect does not come into force
+
+#### Scenario: Silenced caster
+
+- **GIVEN** a caster with an always-on `ReduceCooldown` `Attack` 1 on `NormalAttackHit` who is silenced, and an attack skill with 3 actions of cooldown left
+- **WHEN** a normal attack of the caster lands
+- **THEN** after the action the attack skill has 2 left and no skill event of the always-on skill is recorded
 
 #### Scenario: Not below zero
 
@@ -105,7 +111,7 @@ The effect text generated for a skill level SHALL describe the parts with the wo
 
 ### Requirement: The swordsman parts are refused where they are not supported
 
-Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `ReduceCooldown` effect has no `trigger` `NormalAttackHit`; an effect of another kind has the trigger `NormalAttackHit`; a `ReduceCooldown` effect or an effect with `extension` is among a strike's after-hit effects (`onHit`); an effect has `extension` together with a `when` or a `trigger`.
+Loading the content, and checking a draft, SHALL refuse a skill when any of these holds: a `ReduceCooldown` effect has no `trigger` `NormalAttackHit`; an effect of another kind has the trigger `NormalAttackHit`; a `ReduceCooldown` effect or an effect with `extension` is among a strike's after-hit effects (`onHit`); an effect has `extension` together with a `when` or a `trigger`; an `ArmorIgnore` effect has `rounds`.
 
 #### Scenario: Unsupported placements are refused
 
@@ -121,4 +127,5 @@ Loading the content, and checking a draft, SHALL refuse a skill when any of thes
 | a strike whose `onHit` holds a `ReduceCooldown` | refused |
 | a strike whose `onHit` holds an effect with `extension` | refused |
 | an effect with `extension` and `when` `AllStrikesHit` | refused |
+| `ArmorIgnore` with `rounds` 0 | refused |
 | `ReduceCooldown` with `trigger` `NormalAttackHit` on an always-on level | loads |
