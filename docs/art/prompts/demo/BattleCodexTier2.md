@@ -31,14 +31,14 @@
 
 | 鍵 | 職業 | 板子用的姿勢表 |
 |---|---|---|
-| swordsman-m | 劍士（男） | `job-swordsman-m-sheet-codex-clean.png` |
-| swordsman-f | 劍士（女） | `job-swordsman-f-sheet-codex-clean.png` |
+| swordsman-m | 劍士（男） | `job-swordsman-m-sheet-codex-r2-clean.png（第二次）` |
+| swordsman-f | 劍士（女） | `job-swordsman-f-sheet-codex-r2-clean.png（第二次）` |
 | knight-m | 騎士（男） | `job-knight-m-sheet-codex-r2-clean.png（第二次）` |
 | knight-f | 騎士（女） | `job-knight-f-sheet-codex-clean.png` |
 | archmage-m | 魔導師（男） | `job-archmage-m-sheet-codex-cf3-clean.png（空手修正版）` |
 | archmage-f | 魔導師（女） | `job-archmage-f-sheet-codex-cf3-clean.png（空手修正版）` |
-| spellblade-m | 元素劍士（男） | `job-spellblade-m-sheet-codex-r2-clean.png（第二次）` |
-| spellblade-f | 元素劍士（女） | `job-spellblade-f-sheet-codex-r2-clean.png（第二次）` |
+| spellblade-m | 元素劍士（男） | `job-spellblade-m-sheet-codex-r3-clean.png（第三次）` |
+| spellblade-f | 元素劍士（女） | `job-spellblade-f-sheet-codex-r4-clean.png（第四次）` |
 | priest-m | 祈禱師（男） | `job-priest-m-sheet-codex-cf3-clean.png（空手修正版）` |
 | priest-f | 祈禱師（女） | `job-priest-f-sheet-codex-cf3-clean.png（空手修正版）` |
 | hexer-m | 咒術師（男） | `job-hexer-m-sheet-codex-cf3-clean.png（施法修正版）` |
@@ -70,7 +70,7 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
 ```
 
-### 第 2 步：10 格姿勢表
+### 第 2 步：10 格姿勢表（第一次）
 
 ```text
 Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young male swordsman: short messy dark-teal hair, a quilted dark-red gambeson jacket with a high collar, a polished light steel breastplate with a single steel pauldron on his left shoulder, steel vambraces, a red cloth sash knotted at the hip, dark grey trousers, knee-high steel greaves and steel sabatons (no leather boots), and a long straight two-handed longsword with a simple crossguard — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
@@ -100,6 +100,13 @@ Style: exactly the style reference's rendering — a simple chibi cartoon about 
 IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
 
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：使用者：「雙手並沒有都握在劍柄上」「男劍士的 7 8 11，左手都只剩4根指頭」→ 舉起格寫明兩拳上下疊在護手下方的劍柄、不碰劍身；張開的手寫明五指（只列和第一次不同的行）
+
+```text
+WEAPON RULE, for every cell: the longsword is ALWAYS held in the same hand — his RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of his body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) joins the grip only where a cell says "BOTH hands", otherwise it holds nothing; every open hand is drawn with all FIVE fingers — four fingers and a thumb, never four in total. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist — never a reverse grip. Each cell below says where the longsword tip points; follow it exactly. Note: the reference image may show the longsword in the other hand — ignore that and follow this rule.
+(4) wind-up: BOTH fists wrapped around the long leather grip BELOW the crossguard, stacked one directly above the other and touching: the right fist just under the crossguard, the left fist right under it near the pommel; NEITHER hand touches or holds the blade, both hands are on the handle only; the longsword raised high above the head, tip pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
 
 ### 喝藥格
@@ -134,7 +141,7 @@ IMPORTANT: do NOT draw a white sticker border around the character and do NOT dr
 Background: fully transparent (PNG with a real alpha channel), nothing behind the figure. Square image, 1:1.
 ```
 
-### 第 2 步：10 格姿勢表
+### 第 2 步：10 格姿勢表（第一次）
 
 ```text
 Use the attached image as the reference for BOTH the character and the art style: it is this character drawn as a chibi sticker. Draw a battle sprite sheet of this SAME character — a young female swordswoman: long wavy dark-teal hair with a small side braid tied with a thin red ribbon, a fitted dark-red quilted bodice-jacket that flares below the waist into a mid-calf split skirt of dark-red and cream panels, a cream blouse, a light steel breastplate, small rounded steel pauldrons on both shoulders, slim steel vambraces, a narrow red sash tied in a bow at the hip, slim dark grey trousers, slim knee-high steel greaves and pointed steel sabatons (no leather boots), and a slim hand-and-a-half longsword — with the same chibi proportions (about 2.5 heads tall), the same face, hair, outfit, colors and weapon.
@@ -164,6 +171,13 @@ Style: exactly the style reference's rendering — a simple chibi cartoon about 
 IMPORTANT: do NOT draw a white sticker border around the character and do NOT draw an oval shadow under the feet — the dark-brown outline is the outermost edge of the figure (the white border and the shadow are added later). No scenery.
 
 Background: fully transparent (PNG with a real alpha channel) — nothing behind the figures: no color fill, no white, no checkerboard pattern, no floor, no shadow, no grid lines, no frame borders, no text, no numbers. Aspect ratio 21:9.
+```
+
+### 第 2 步第 2 次：使用者：「女的是直接一隻手握到劍上了」→ 同男（只列和第一次不同的行）
+
+```text
+WEAPON RULE, for every cell: the longsword is ALWAYS held in the same hand — her RIGHT hand (in this right-facing three-quarter view it is the arm nearer to the viewer, on the LEFT side of her body in the picture) — in every single cell, never switching hands, except where a cell explicitly says otherwise; the LEFT hand (the far arm, on the right side of the picture, toward the enemy) joins the grip only where a cell says "BOTH hands", otherwise it holds nothing; every open hand is drawn with all FIVE fingers — four fingers and a thumb, never four in total. ONE grip only, a forward hammer grip: the fingers wrap fully around the handle, the handle sits completely inside the fist with no gap between hand and handle, and the blade comes out of the thumb side of the fist — never a reverse grip. Each cell below says where the longsword tip points; follow it exactly. Note: the reference image may show the longsword in the other hand — ignore that and follow this rule.
+(4) wind-up: BOTH fists wrapped around the long leather grip BELOW the crossguard, stacked one directly above the other and touching: the right fist just under the crossguard, the left fist right under it near the pommel; NEITHER hand touches or holds the blade, both hands are on the handle only; the longsword raised high above the head, tip pointing up and back, body leaning back; eyebrows slanted down, mouth a short firm line;
 ```
 
 ### 喝藥格
@@ -541,6 +555,14 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 (6) skill power-up: the right hand holds the rapier at his side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat tails and shoulder cape and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
 ```
 
+### 第 2 步第 3 次：使用者：「刺劍，舉起的動作應該是手往後拉在前刺」「揮擊時是前刺沒有問題，不過男的變成換左手了」→ 舉起改持劍手後拉到腰旁、劍身水平朝前；揮擊寫明持劍是近側手、畫在胸前，空手往後下擺到臀高（只列和第一次不同的行）
+
+```text
+(4) wind-up: coiled to thrust, NOT raised overhead: the RIGHT hand (the near arm) pulls the rapier straight BACK — the elbow bent and drawn back behind his body, the hilt pulled back beside his right hip at waist height — while the blade stays level, pointing FORWARD at the enemy (to the right) along the front of his body, the tip at chest height; the weight on the back leg, front knee slightly bent; the LEFT hand (the far arm) relaxed and slightly open, held low in front of the stomach for balance, elbow bent — not raised; eyebrows slanted down, mouth a short firm line;
+(5) strike: a long fencing lunge: the rapier is in the RIGHT hand — the arm NEARER to the viewer, its shoulder on the LEFT side of his body in the picture — and that near arm extends fully forward at shoulder height, drawn IN FRONT of the chest and overlapping the torso, with the rapier tip thrusting straight at the enemy (to the right); the LEFT arm (the far arm) swings DOWN and BACK behind his body as a counterweight, roughly in line with the back leg: the elbow almost straight, the open hand relaxed at about hip height behind his back, palm facing down and back — it is NOT raised above the shoulder, NOT bent up beside the head and NOT held out in front of the body; front knee deeply bent, back leg straight, coat tails and shoulder cape flying behind; eyebrows slanted down, mouth open in a short yell.
+(6) skill power-up: the right hand holds the rapier at his side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat tails and shoulder cape and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+```
+
 ### 喝藥格
 
 ```text
@@ -609,6 +631,14 @@ Background: fully transparent (PNG with a real alpha channel) — nothing behind
 
 ```text
 (4) wind-up: the right arm raised high above the head, elbow bent, the rapier held up and back with the tip pointing up and slightly forward — the whole blade is ABOVE the head and never crosses the face; the left hand open in front of the chest; eyebrows slanted down, mouth a short firm line;
+(6) skill power-up: the right hand holds the rapier at her side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat skirt, shoulder cape and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
+```
+
+### 第 2 步第 3 次：使用者：「女的手左手在後面的位子很怪」→ 同男；第三次受擊格畫成三隻手，同一份提示詞再產一次就對（只列和第一次不同的行）
+
+```text
+(4) wind-up: coiled to thrust, NOT raised overhead: the RIGHT hand (the near arm) pulls the rapier straight BACK — the elbow bent and drawn back behind her body, the hilt pulled back beside her right hip at waist height — while the blade stays level, pointing FORWARD at the enemy (to the right) along the front of her body, the tip at chest height; the weight on the back leg, front knee slightly bent; the LEFT hand (the far arm) relaxed and slightly open, held low in front of the stomach for balance, elbow bent — not raised; eyebrows slanted down, mouth a short firm line;
+(5) strike: a long fencing lunge: the rapier is in the RIGHT hand — the arm NEARER to the viewer, its shoulder on the LEFT side of her body in the picture — and that near arm extends fully forward at shoulder height, drawn IN FRONT of the chest and overlapping the torso, with the rapier tip thrusting straight at the enemy (to the right); the LEFT arm (the far arm) swings DOWN and BACK behind her body as a counterweight, roughly in line with the back leg: the elbow almost straight, the open hand relaxed at about hip height behind her back, palm facing down and back — it is NOT raised above the shoulder, NOT bent up beside the head and NOT held out in front of the body; front knee deeply bent, back leg straight, coat skirt, shoulder cape and the long hair flying behind; eyebrows slanted down, mouth open in a short yell.
 (6) skill power-up: the right hand holds the rapier at her side with the tip pointing down at the ground, the left fist clenched, chest out; the eyes stay the normal black oval dots, open, NOT closed and NOT > <, the coat skirt, shoulder cape and the long hair and the tips of the hair lift a little in an upward wind (the hair keeps its usual shape); eyebrows slanted down, mouth wide open;
 ```
 
