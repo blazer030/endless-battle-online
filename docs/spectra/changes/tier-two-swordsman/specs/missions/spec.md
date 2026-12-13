@@ -31,9 +31,51 @@
 #### Scenario: The official missions grant no skill for now
 
 - **WHEN** the official content is loaded
-- **THEN** no mission's reward has a skill, and the six 修煉 missions that granted one (`mission-258`, `mission-260`, `mission-286`, `mission-287`, `mission-288`, `mission-289`) are not in the content
+- **THEN** no mission's reward has a skill, and these are not in the content: the six 修煉 missions that granted one (`mission-258`, `mission-260`, `mission-286`, `mission-287`, `mission-288`, `mission-289`), `mission-318` whose required skill `skill-414` nothing teaches any more, `mission-319` that came after it, and its mission monster `monster-473` with its encounter and monster-skill rows
 
 #### Scenario: A reward skill that does not exist
 
 - **WHEN** a mission's reward names a skill id that is not in `skills.json`
 - **THEN** loading the content is refused
+
+### Requirement: Board details for the mission board screen
+
+Each mission in the board SHALL also carry:
+
+- `completionMessage`: for a completed mission, the mission's completion message from the content, or null when the content has none (an empty string); null for available and active missions.
+- `category` on each reward item and each delivery item: the item's category from the content; reward items carry it in the board and in the completion response.
+- `learnedLevel` on `requiredSkill`: the character's learned level of that skill, or null when not learned.
+- `jobName`, `sexName` and `birthName` on `requirements`: the display names of the required job (from the job content), sex (男／女) and birthplace (from the character options), each null when that condition is not set.
+
+The board SHALL also carry `firstDailyLevel`: the lowest level among the daily missions in the content, or null when the content has no daily mission. These fields SHALL be added without changing existing fields.
+
+#### Scenario: Completion message only for completed missions
+
+| Mission | State | completionMessage |
+| --- | --- | --- |
+| `mission-1` | completed | the content's message (starts with 感謝您的努力) |
+| `mission-3` | completed | null (the content's message is empty) |
+| `mission-1` | available | null |
+
+#### Scenario: Item categories
+
+- **WHEN** the board lists `mission-1`
+- **THEN** its reward item `item-342` (白色布料) has `category` `Material`, and its delivery item `item-331` (蜘蛛絲) has `category` `Material`
+
+#### Scenario: Learned level of a required skill
+
+| Learned `skill-424` | `requiredSkill` of `mission-323` |
+| --- | --- |
+| not learned | level 2, learnedLevel null, met false |
+| Lv1 | level 2, learnedLevel 1, met false |
+| Lv2 | level 2, learnedLevel 2, met true |
+
+#### Scenario: Requirement names
+
+- **WHEN** the board lists a mission limited to `job-6` and to women (sex 2)
+- **THEN** its requirements have `jobName` 戰士, `sexName` 女 and `birthName` null
+
+#### Scenario: First daily level
+
+- **WHEN** the board is read with the real content (daily missions at levels 50, 50, 150, 150, 350, 500, 500, 700)
+- **THEN** `firstDailyLevel` is 50
