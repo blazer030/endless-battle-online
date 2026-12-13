@@ -399,6 +399,32 @@ public class SkillCasterTests
         Assert.Equal("second", UsedAttack(missed, manaPoints: 100, new ScriptedRandom(0.99)));
     }
 
+    // 規格 skill-effects「Silenced caster」：冷卻 4 的攻擊技能第 1 回合發動後被封鎖 2 回合（第 1、2 回合），第 2 回合普通攻擊打中時劍意不生效、
+    // 不回傳觸發；冷卻照常倒數 → 第 5 回合還不能發動，第 6 回合才行
+    [Fact]
+    public void A_silenced_caster_reduces_no_cooldown_when_a_normal_attack_lands()
+    {
+        var intent = new EquippedSkill(new SkillDefinition("sword-intent", "劍意", SkillType.Passive, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 0, [], [], [new ReduceCooldownEffect(SkillRole.Attack, 1) { Trigger = SkillEffectTrigger.NormalAttackHit }])]), 1, 5);
+        var caster = new SkillCaster(Player(sp: 100), [AttackSkill("strike", 1), intent]);
+        var random = new ScriptedRandom(0.0);
+
+        caster.ExpireAtRoundStart();
+        Assert.Equal("strike", UsedAttack(caster, manaPoints: 100, random));
+        caster.Silence(2);
+        caster.ExpireAtRoundStart();
+        Assert.Empty(caster.NormalAttackLanded(healthPoints: 100, manaPoints: 100));
+
+        var used = new List<string?>();
+        for (var round = 3; round <= 6; round++)
+        {
+            caster.ExpireAtRoundStart();
+            used.Add(UsedAttack(caster, manaPoints: 100, random));
+        }
+
+        Assert.Equal([null, null, null, "strike"], used);
+    }
+
     // 常駐（沒有條件、消耗、冷卻）的輔助技能，只有一級
     private static EquippedSkill AlwaysOn(params SkillEffect[] effects) =>
         new(new SkillDefinition("always-on", "常駐", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], effects)]), 1, 1);

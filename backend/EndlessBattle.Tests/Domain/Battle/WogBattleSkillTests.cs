@@ -2478,6 +2478,18 @@ public class WogBattleSkillTests
         Assert.Equal([2, 3, 4], TriggeredRounds(outcome, "sword-intent").TakeWhile(round => round <= 4));
     }
 
+    // 規格 skill-effects「Silenced caster」：怪物第 1 回合開頭就封鎖玩家 3 回合（第 1～3 回合），這幾回合普通攻擊打中也不減冷卻、不記事件。
+    // 冷卻 3 的攻擊技能第 4 回合才發動，之後第 5、6 回合的普通攻擊各減 1 → 第 7 回合再發動（不減是第 8 回合）
+    [Fact]
+    public void Silenced_caster_does_not_reduce_cooldowns()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Sure("strike", SkillRole.Attack, 1, PowerUp, cooldown: 3), SwordIntent()],
+            null, new ScriptedRandom(0.0), null, monsterSkills: [MonsterOnce("silence", new SilenceEffect(100, Rounds: 3))]);
+
+        Assert.Equal([5, 6], TriggeredRounds(outcome, "sword-intent").Take(2));
+        Assert.Equal([4, 7], RoundsUsed(outcome, "strike").Take(2));
+    }
+
     // 普通攻擊落空不算（擲骰一律 0.99：雙方都落空）
     [Fact]
     public void Reduce_cooldown_ignores_missed_normal_attacks()

@@ -265,10 +265,15 @@ public sealed class SkillCaster
         Cast(timing, healthPoints, manaPoints, random, damage, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance), critical: critical);
 
     // 普通攻擊打中（規格 skill-effects「Reducing cooldowns when a normal attack lands」）：常駐技能裡 trigger 是 NormalAttackHit 的效果當場生效，
-    // 回傳生效的技能（每個一筆，給觸發的技能事件）；沒有這種效果時是空清單
+    // 回傳生效的技能（每個一筆，給觸發的技能事件）；沒有這種效果或被封鎖時是空清單
     public IReadOnlyList<SkillCast> NormalAttackLanded(int healthPoints, int manaPoints)
     {
         List<SkillCast> casts = [];
+        if (silencedRounds > 0)
+        {
+            return casts;
+        }
+
         foreach (var equipped in skills.Where(skill => skill.Skill.IsAlwaysOn))
         {
             var reductions = equipped.Skill.LevelAt(equipped.Level).Effects.OfType<ReduceCooldownEffect>()
