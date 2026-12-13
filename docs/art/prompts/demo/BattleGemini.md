@@ -4,7 +4,7 @@
 
 - **產生器**：`.design-work/work/battlemock/codex/gemini/make_pack11.py <鍵> <中文名>` → `.design-work/out/prompt-pack-11-<鍵>/`（`1-戰士待機貼紙.png`、`2-立繪.png`、`prompt.txt`、`prompts.md`）；底稿是 `jobs/<鍵>-oneshot.txt`，加身形規則（照戰士待機格，不要更圓更寬）、喝藥併成第 11 格。女刺客雙刀版：`make_dual.py` → `prompt-dual.txt`。
 - **後製**：`gemini/post11.py <來源圖> <輸出資料夾> <名稱>`（等分切 4×3、去雜點、同比例排 5×2 → `prep.job`、喝藥用同比例）；對照 `gemini/compare11.py`。
-- **女刺客雙刀**（使用者產，原圖是對話裡的副本 `.design-work/out/prompt-pack-11-assassin-f/gemini-11-dual.webp`，2000×1500、透明背景）：使用者在 Gemini 對話裡又用自然語言微調過，不是提示詞原樣產出。揮擊用反握的刀出拳（刀身朝後）、倒下時兩把刀掉在地上都是刻意的。素材庫 v553 起放在現用那列下面當「候選」，使用者確認前不取代。
+- **女刺客雙刀**（使用者產，原圖是對話裡的副本 `.design-work/out/prompt-pack-11-assassin-f/gemini-11-dual.webp`，2000×1500、透明背景）：使用者在 Gemini 對話裡又用自然語言微調過，不是提示詞原樣產出。揮擊用反握的刀出拳（刀身朝後）、倒下時兩把刀掉在地上都是刻意的。素材庫 v553～v554 當「候選」；**v555 起改為現用**（使用者：「女刺客用雙刀版取代，舉起格這樣可以」），仍標審查中。單刀正手的 Codex 版（v552，`BattleCodexTier2.md` 記的那組）移到備用板。正式檔 `sticker/out/codex/heroes/assassin-f-*`、`extra/drink-assassin-f-*` 由 `post11.py` 的輸出覆蓋（舊檔在 `heroes-before-gemdual/`、`extra-before-gemdual/`），`prep_extra.py` 已跳過女刺客，不會再用 Codex 喝藥圖蓋回去；重跑 `prep.py job assassin-f` 也會蓋回 Codex 版，不要跑。
 - **倒下格通則（2026-12-14 使用者：「倒下的時候改成武器都掉在地上（之後產的也可以這樣）」）**：所有職業的倒下格改成武器掉在身旁地上、不插地、不拄著（法杖、短杖、鞭、魯特琴、豎琴同樣掉在地上；騎士的盾綁在前臂上不會掉；格鬥家空手不變）。改在 `jobs_tier1.py`、`jobs_tier2.py`、`make_prompts.py`、`codex-warrior.txt`；現用已通過的格子不重產，所以 `BattleCodex*.md` 裡記的仍是產出現用圖時的寫法。
 - **雙刀版的舉起、揮擊**照使用者採用的那張改寫（舉起右手刀往後收、刀身朝後，左手反握護在肚前；揮擊左手反握像出拳）。
 
