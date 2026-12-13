@@ -108,6 +108,10 @@ public static class SkillSummary
     // 只在 HP 低時生效的效果（規格 skill-effects「Effect text describes the new parts」）
     private static string HealthPointsPrefix(SkillEffect effect) => effect.WhileHitPointsBelow is { } threshold ? $"HP 低於 {threshold}% 時 " : "";
 
+    // 延長接在回合數後面，用全形括號
+    private static string ExtensionText(EffectExtension? extension) =>
+        extension is null ? "" : $"（攻擊技能命中時 +{extension.Rounds} 回合，最多 +{extension.Maximum}）";
+
     private static string TriggerPrefix(SkillEffectTrigger? trigger) => trigger switch
     {
         null => "",
@@ -202,7 +206,7 @@ public static class SkillSummary
             EndureEffect endure => $"HP 歸零時以 1 HP 撐住（每場 {endure.Uses} 次）",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果"),
         };
-        return effect.Rounds > 0 ? $"{text}，{effect.Rounds} 回合" : text;
+        return effect.Rounds > 0 ? $"{text}，{effect.Rounds} 回合{ExtensionText(effect.Extension)}" : text;
     }
 
     private static string RestoreAmount(RestoreEffect restore) =>

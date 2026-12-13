@@ -74,7 +74,16 @@ public abstract record SkillEffect(int Rounds)
 
     // 施放者的 HP×100 低於這個值×最大 HP 時才算（每一下各自判斷）；null 是不看 HP。只有自己的能力增減與減傷可以有
     public int? WhileHitPointsBelow { get; init; }
+
+    // 持續期間依戰鬥中的事件延長回合；null 是不延長（規格 skill-effects「Lasting effects can be extended by attack skill hits」）
+    public EffectExtension? Extension { get; init; }
 }
+
+// Trigger 每發生一次剩餘回合加 Rounds，同一次發動累計最多加 Maximum
+public sealed record EffectExtension(EffectExtensionTrigger Trigger, int Rounds, int Maximum);
+
+// AttackSkillHit：施放者攻擊技能出手的一下打中（普通攻擊、追加出手、寵物不算）
+public enum EffectExtensionTrigger { AttackSkillHit }
 
 // 效果在戰鬥中的事件發生後才生效：Evaded 是對手照物理判定的一下沒打中自己，生效到自己下一次出手結束
 // NormalAttackHit 是施放者的普通攻擊打中（同時機 AfterNormalAttackHit 算的一次），當場生效
@@ -188,6 +197,7 @@ public static class SkillPartRules
         ?? TriggerProblem(level)
         ?? ResetCooldownProblem(level)
         ?? ReduceCooldownProblem(level)
+        ?? ExtensionProblem(level)
         ?? RestoreOverTimeProblem(level)
         ?? FreeSkillPointsProblem(level)
         ?? AlwaysOnEffectProblem(level);
@@ -294,6 +304,34 @@ public static class SkillPartRules
             { Trigger: not SkillEffectTrigger.NormalAttackHit } => "的 ReduceCooldown 必須有 trigger NormalAttackHit",
             _ => null,
         }).FirstOrDefault(problem => problem is not null);
+    }
+
+    // 延長（規格 skill-effects「Lasting effects can be extended by attack skill hits」）：只放在一級的效果清單裡持續至少 1 回合、
+    // 發動時就生效（沒有 when、trigger）的效果，rounds、maximum 至少 1。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
+    public static string? ExtensionProblem(SkillLevel level)
+    {
+        if (level.Strikes.SelectMany(strike => strike.OnHit).Any(effect => effect.Extension is not null))
+        {
+            return "的 onHit 效果不能有 extension";
+        }
+
+        foreach (var effect in level.Effects.Where(effect => effect.Extension is not null))
+        {
+            var problem = effect switch
+            {
+                { Rounds: < 1 } => "只能放在持續至少 1 回合的效果",
+                { Extension.Rounds: < 1 } or { Extension.Maximum: < 1 } => "的 rounds 與 maximum 至少要 1",
+                { When: not null } => "不能和 when 一起用",
+                { Trigger: not null } => "不能和 trigger 一起用",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                return $"的效果 extension {problem}";
+            }
+        }
+
+        return null;
     }
 
     // 每回合回復（規格 skill-effects「Restoring over rounds」）：只放在一級的效果清單、至少持續 1 回合、沒有 when

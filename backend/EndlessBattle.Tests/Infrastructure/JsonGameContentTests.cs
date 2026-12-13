@@ -3940,4 +3940,36 @@ public class JsonGameContentTests
     public void Reduce_cooldown_reads_its_role_and_trigger() =>
         Assert.Equal(new ReduceCooldownEffect(SkillRole.Attack, 1) { Trigger = SkillEffectTrigger.NormalAttackHit },
             LoadSkills(AlwaysOnEffect("intent", SwordIntentEffect)).GetSkill("intent").LevelAt(1).Effects.Single());
+
+    private const string ExtendedBuff = """{ "kind": "StatChange", "target": "Caster", "stat": "PhysicalDamage", "percent": 40, "rounds": 4, "extension": { "trigger": "AttackSkillHit", "rounds": 1, "maximum": 2 } }""";
+
+    // 規格 skill-effects「Lasting effects can be extended by attack skill hits」的載入檢查：第一列可以載入，其餘各違反一項
+    public static TheoryData<string, string?> ExtensionEffects => new()
+    {
+        { ChanceSkill("roar", ExtendedBuff), null },
+        { ChanceSkill("roar", ExtendedBuff.Replace("\"rounds\": 4", "\"rounds\": 0")), "extension 只能放在持續至少 1 回合的效果" },
+        { ChanceSkill("roar", ExtendedBuff.Replace("\"rounds\": 1", "\"rounds\": 0")), "extension 的 rounds 與 maximum 至少要 1" },
+        { ChanceSkill("roar", ExtendedBuff.Replace("\"maximum\": 2", "\"maximum\": 0")), "extension 的 rounds 與 maximum 至少要 1" },
+        { ChanceSkill("roar", ExtendedBuff.Replace(", \"maximum\": 2", "")), "缺少 maximum" },
+        { ChanceSkill("roar", ExtendedBuff.Replace("AttackSkillHit", "NormalAttackHit")), "延長的 trigger 無法辨識" },
+        { ChanceSkill("roar", ExtendedBuff.Replace("\"maximum\": 2", "\"maximum\": 2, \"chance\": 50")), "的 extension 不能有 chance" },
+        { FollowUpSkillWith("roar", ExtendedBuff.Replace("\"rounds\": 4,", "\"rounds\": 4, \"when\": \"AnyStrikeHit\",")), "extension 不能和 when 一起用" },
+        { SkillJson("roar", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, $$"""[{ "source": "NormalAttack", "percent": 20, "onHit": [{{ExtendedBuff}}] }]""")),
+            "的 onHit 效果不能有 extension" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ExtensionEffects))]
+    public void Extension_is_checked_at_load(string skill, string? rejection)
+    {
+        if (rejection is null)
+        {
+            Assert.Equal(new EffectExtension(EffectExtensionTrigger.AttackSkillHit, 1, 2), LoadSkills(skill).GetSkill("roar").LevelAt(1).Effects.Single().Extension);
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "roar 第 1 級");
+            AssertSkillsRejected(skill, rejection);
+        }
+    }
 }

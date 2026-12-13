@@ -50,7 +50,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
         return new SkillCost(kind, amount ?? 0) { Percent = percent, All = all, PercentOfCurrent = percentOfCurrent, Maximum = maximum };
     }
 
-    // 每一種效果都可以有 when、trigger、whileHitPointsBelow（能不能用由 SkillPartRules 檢查）
+    // 每一種效果都可以有 when、trigger、whileHitPointsBelow、extension（能不能用由 SkillPartRules 檢查）
     public SkillEffect Effect(JsonElement element)
     {
         var effect = EffectOfKind(element);
@@ -64,7 +64,24 @@ internal sealed class SkillPartsReader(string skillId, int level)
             effect = effect with { Trigger = Enum<SkillEffectTrigger>(element, "trigger", "效果 trigger ") };
         }
 
+        if (element.TryGetProperty("extension", out var extension))
+        {
+            effect = effect with { Extension = Extension(extension) };
+        }
+
         return OptionalInt(element, "whileHitPointsBelow") is { } threshold ? effect with { WhileHitPointsBelow = threshold } : effect;
+    }
+
+    // 延長：{ trigger, rounds, maximum }，三項都要有（數值範圍由 SkillPartRules 檢查）
+    private EffectExtension Extension(JsonElement extension)
+    {
+        if (extension.ValueKind != JsonValueKind.Object)
+        {
+            throw Rejected("的 extension 必須是物件");
+        }
+
+        Allow(extension, "extension", "trigger", "rounds", "maximum");
+        return new EffectExtension(Enum<EffectExtensionTrigger>(extension, "trigger", "延長的 trigger "), Int(extension, "rounds"), Int(extension, "maximum"));
     }
 
     // when 有寫就必須是認得的名稱；null、數字等也算值不對，不說缺少
@@ -236,7 +253,7 @@ internal sealed class SkillPartsReader(string skillId, int level)
         })];
     }
 
-    private void AllowEffect(JsonElement element, string kind, params string[] names) => Allow(element, kind, [.. names, "when", "trigger", "whileHitPointsBelow"]);
+    private void AllowEffect(JsonElement element, string kind, params string[] names) => Allow(element, kind, [.. names, "when", "trigger", "whileHitPointsBelow", "extension"]);
 
     private void Allow(JsonElement element, string kind, params string[] names)
     {

@@ -280,6 +280,7 @@ public static class WogBattle
                 if (landedHit)
                 {
                     progress.Landed();
+                    playerCaster.AttackSkillHitLanded();
                     landed++;
                     landedDamage += damage;
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
@@ -500,6 +501,7 @@ public static class WogBattle
                 if (normalKind is null && hitPart)
                 {
                     progress.Landed();
+                    monsterCaster.AttackSkillHitLanded();
                     landed++;
                     landedDamage += damage;
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);

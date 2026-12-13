@@ -2506,4 +2506,58 @@ public class WogBattleSkillTests
 
         Assert.Equal([1, 3, 5], RoundsUsed(outcome, "strike").Take(3));
     }
+
+    // 戰吼：機率 100、沒有冷卻的輔助技能，自己物理傷害 +100%、4 回合，攻擊技能命中時 +1 回合、最多 +2
+    private static EquippedSkill Roar() =>
+        Sure("roar", SkillRole.Support, 2, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 100, null, null, Rounds: 4)
+            { Extension = new EffectExtension(EffectExtensionTrigger.AttackSkillHit, Rounds: 1, Maximum: 2) });
+
+    // 玩家每一回合第一下攻擊的傷害（第 1 回合起）
+    private static List<int> FirstPlayerDamageByRound(BattleOutcome outcome)
+    {
+        var round = 0;
+        var damages = new List<int>();
+        foreach (var battleEvent in outcome.Events)
+        {
+            if (battleEvent is RoundEvent roundEvent)
+            {
+                round = roundEvent.Round;
+            }
+            else if (battleEvent is AttackEvent { Attacker: CombatSide.Player } attack && damages.Count < round)
+            {
+                damages.Add(attack.Damage);
+            }
+        }
+
+        return damages;
+    }
+
+    // 規格 skill-effects「Extended up to the maximum」：第 1 回合戰吼發動後，5 下的攻擊技能打中 landed 下 → 戰吼多持續 added 回合，
+    // 持續期間不能再發動，所以下一次在第 5 + added 回合；延長的最後一回合普通攻擊仍吃到加成。
+    // 擲骰：先攻 → 戰吼 → 攻擊技能 → 每下命中、暴擊、傷害（落空 0.99）；之後一律 0.0
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(5, 2)]
+    public void Attack_skill_hits_extend_a_lasting_effect(int landed, int added)
+    {
+        var hits = Enumerable.Range(0, 5).SelectMany(hit => hit < landed ? new[] { 0.0, 0.5, 0.0 } : [0.99]);
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, 5, DamageType.Physical, JudgedAs: null);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [StrikesSkill([strike]), Roar()], new ScriptedRandom(0.0, [0.0, 0.0, 0.0, .. hits]));
+
+        Assert.Equal([1, 5 + added], RoundsUsed(outcome, "roar").Take(2));
+        var damages = FirstPlayerDamageByRound(outcome);
+        Assert.Equal(damages[1], damages[3 + added]);
+    }
+
+    // 規格 skill-effects「A normal attack does not extend」：普通攻擊與追加出手打中都不延長
+    [Fact]
+    public void Normal_attacks_and_follow_ups_do_not_extend()
+    {
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000, at: 10), [Roar(), Echo()], new ScriptedRandom(0.0));
+
+        Assert.Equal([1, 5], RoundsUsed(outcome, "roar").Take(2));
+    }
 }

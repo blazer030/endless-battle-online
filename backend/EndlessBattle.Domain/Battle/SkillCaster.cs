@@ -32,6 +32,9 @@ public sealed class SkillCaster
     // 持續中的技能已經過幾個回合開頭（發動回合為 0）；每個效果在 age < max(1, rounds) 時生效
     private readonly Dictionary<EquippedSkill, int> ages = new(ByReference);
 
+    // 這次發動以來各效果（第幾個效果）延長了幾回合
+    private readonly Dictionary<EquippedSkill, Dictionary<int, int>> extendedRounds = new(ByReference);
+
     // 發動時自己的機率沒擲中的效果（第幾個效果），這次持續期間不生效
     private readonly Dictionary<EquippedSkill, HashSet<int>> missedEffects = new(ByReference);
 
@@ -128,6 +131,7 @@ public sealed class SkillCaster
                 remainingRounds.Remove(skill);
                 ages.Remove(skill);
                 missedEffects.Remove(skill);
+                extendedRounds.Remove(skill);
                 attacksDone.Remove(skill);
                 triggeredEntries.Remove(skill);
                 triggeredEffects.Remove(skill);
@@ -300,6 +304,35 @@ public sealed class SkillCaster
         }
     }
 
+    // 攻擊技能出手的一下打中（規格 skill-effects「Lasting effects can be extended by attack skill hits」）：持續中、帶延長的效果各加回合，
+    // 同一次發動累計到上限為止；技能的持續跟著拉長，所以延長期間也不能再發動
+    public void AttackSkillHitLanded()
+    {
+        foreach (var equipped in remainingRounds.Keys.ToList())
+        {
+            var age = ages.GetValueOrDefault(equipped);
+            var missed = missedEffects.GetValueOrDefault(equipped);
+            var effects = equipped.Skill.LevelAt(equipped.Level).Effects;
+            for (var index = 0; index < effects.Count; index++)
+            {
+                if (effects[index] is not { Extension: { Trigger: EffectExtensionTrigger.AttackSkillHit } extension } effect || missed?.Contains(index) == true)
+                {
+                    continue;
+                }
+
+                var added = extendedRounds.GetValueOrDefault(equipped)?.GetValueOrDefault(index) ?? 0;
+                if (age >= effect.Rounds + added || added >= extension.Maximum)
+                {
+                    continue;
+                }
+
+                added = Math.Min(extension.Maximum, added + extension.Rounds);
+                (extendedRounds.TryGetValue(equipped, out var extended) ? extended : extendedRounds[equipped] = [])[index] = added;
+                remainingRounds[equipped] = Math.Max(remainingRounds[equipped], effect.Rounds + added - age);
+            }
+        }
+    }
+
     public IReadOnlyList<SkillCast> CastFollowUp(
         int healthPoints, int manaPoints, IRandomSource random, int opponentHealthPoints = 0, int opponentManaPoints = 0, int opponentMaxManaPoints = 0, double opponentResistance = 0) =>
         Cast(SkillTiming.AfterNormalAttackHit, healthPoints, manaPoints, random, damage: 0, new Opponent(opponentHealthPoints, opponentManaPoints, opponentMaxManaPoints, opponentResistance));
@@ -415,6 +448,7 @@ public sealed class SkillCaster
                 // 常駐的追加出手每次都發動；命中後效果照這次發動重新算，觸發的效果照各自回合數、從這一回合算起
                 remainingRounds[equipped] = LastingRounds(level);
                 ages[equipped] = 0;
+                extendedRounds.Remove(equipped);
                 triggeredEntries[equipped] = [];
                 triggeredEffects.Remove(equipped);
                 casts.Add(new SkillCast(equipped, healthPoints, manaPoints, Heal: 0));
@@ -465,6 +499,7 @@ public sealed class SkillCaster
             opponent = opponent with { HealthPoints = opponent.HealthPoints - instant.OpponentDamage, ManaPoints = opponent.ManaPoints - instant.OpponentManaPointsLoss };
             remainingRounds[equipped] = LastingRounds(level);
             ages[equipped] = 0;
+            extendedRounds.Remove(equipped);
             attacksDone.Remove(equipped);
             triggeredEntries[equipped] = [];
             triggeredEffects.Remove(equipped);
@@ -651,11 +686,12 @@ public sealed class SkillCaster
     {
         var age = ages.GetValueOrDefault(equipped);
         var missed = missedEffects.GetValueOrDefault(equipped);
+        var extended = extendedRounds.GetValueOrDefault(equipped);
         var attackDone = attacksDone.Contains(equipped);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, []).Where(effect => age < Math.Max(1, effect.Rounds));
         return equipped.Skill.LevelAt(equipped.Level).Effects
             .Where((effect, index) => effect.When is null && HealthPointsAllow(effect) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
-                || (age < Math.Max(1, effect.Rounds) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
+                || (age < Math.Max(1, effect.Rounds) + (extended?.GetValueOrDefault(index) ?? 0) && missed?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
             .Concat(triggered);
     }
 

@@ -425,4 +425,11 @@ public class SkillSummaryTests
     public void Reduce_cooldown_part() =>
         Assert.EndsWith("普通攻擊命中後 攻擊技能冷卻 -1",
             SkillSummary.Of(Level([], [], [new ReduceCooldownEffect(SkillRole.Attack, 1) { Trigger = SkillEffectTrigger.NormalAttackHit }])));
+
+    // 規格 skill-effects「Effect text describes the swordsman parts」：可以延長的持續效果
+    [Fact]
+    public void Extension_part() =>
+        Assert.EndsWith("自己物理傷害 +40%，4 回合（攻擊技能命中時 +1 回合，最多 +2）",
+            SkillSummary.Of(Level([], [], [new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 40, null, null, Rounds: 4)
+                { Extension = new EffectExtension(EffectExtensionTrigger.AttackSkillHit, 1, 2) }])));
 }
