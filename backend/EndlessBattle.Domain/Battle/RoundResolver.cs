@@ -18,6 +18,9 @@ public sealed record StrikePart(AttackKind Kind, bool Hit, bool Critical, bool R
 public sealed record StrikeResult(IReadOnlyList<StrikePart> Parts, double ElementMultiplier)
 {
     public int Damage => Parts.Sum(part => part.Damage);
+
+    // 各份護甲前的傷害（含屬性與追加傷害），順序同 Parts；沒中的一份是 0。給反射用（規格 skill-effects「Reflecting damage back」）
+    public IReadOnlyList<int> BeforeArmor { get; init; } = [];
 }
 
 // 回合內的擲骰判定：先攻、單次出手
@@ -64,7 +67,7 @@ public static class RoundResolver
         var attackerSkills = attackerModifiers ?? new BattleModifiers();
         var defenderSkills = defenderModifiers ?? new BattleModifiers();
         var elementMultiplier = ElementMultiplier(attacker, defender, attackerSkills);
-        var parts = new List<StrikePart>(kinds.Count);
+        var parts = new List<(StrikePart, int)>(kinds.Count);
         foreach (var kind in kinds)
         {
             var bonusDamage = attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, anyBonusKinds ?? kinds, kind, attackerSkills.BonusDamage);
@@ -72,7 +75,7 @@ public static class RoundResolver
             parts.Add(Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage));
         }
 
-        return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
+        return Result(parts, elementMultiplier);
     }
 
     // 攻擊技能自己的一擊（規格 skill-strikes）：只有一份，傷害照來源算；判定面的追加傷害與不分種類的追加傷害整份加進來。
@@ -108,7 +111,7 @@ public static class RoundResolver
         var range = ScaledByModifiers(StrikeRange(attacker, strike), modifiers, skillPointsSpent);
         var part = Part(attacker, defender, judged, strike.DamageType ?? throw new InvalidOperationException($"來源 {strike.Source} 的出手必須有 DamageType"), range, random, attackerSkills, defenderSkills, elementMultiplier, bonusDamage,
             HitAdjustments.Of(modifiers));
-        return new StrikeResult([part], part.Hit ? elementMultiplier : ElementTable.Neutral);
+        return Result([part], elementMultiplier);
     }
 
     // 來源是普通攻擊的一下（規格 skill-strikes「Skills can follow the caster's normal attack」）：照普通攻擊的每一面算，
@@ -131,7 +134,7 @@ public static class RoundResolver
         var parts = kinds.Select(kind => Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind),
             (kind == AttackKind.Physical ? attacker.PhysicalDamage : attacker.MagicDamage) ?? new DamageRange(0, 0), random, attackerSkills, defenderSkills, elementMultiplier,
             attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers), share)).ToList();
-        return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
+        return Result(parts, elementMultiplier);
     }
 
     // 傷害倍率與「每消耗 1 SP 加傷害」相乘（沒有消耗 SP 時照原本只乘傷害倍率），上下限各自四捨五入；追加傷害不乘
@@ -174,7 +177,35 @@ public static class RoundResolver
             return Part(attacker, defender, kind, StrikePart.DamageTypeOf(kind), ScaledByModifiers(range, modifiers, skillPointsSpent), random, attackerSkills, defenderSkills,
                 elementMultiplier, attackerSkills.PartBonusDamage(kind) + AnyKindShare(attacker, kinds, kind, attackerSkills.BonusDamage), HitAdjustments.Of(modifiers));
         }).ToList();
-        return new StrikeResult(parts, parts.Any(part => part.Hit) ? elementMultiplier : ElementTable.Neutral);
+        return Result(parts, elementMultiplier);
+    }
+
+    // 一下的各份與它們護甲前的傷害；有任一份命中時才帶屬性倍率
+    private static StrikeResult Result(IReadOnlyList<(StrikePart Part, int BeforeArmor)> parts, double elementMultiplier) =>
+        new([.. parts.Select(entry => entry.Part)], parts.Any(entry => entry.Part.Hit) ? elementMultiplier : ElementTable.Neutral)
+        {
+            BeforeArmor = [.. parts.Select(entry => entry.BeforeArmor)],
+        };
+
+    // 反射回去的傷害（規格 skill-effects「Reflecting damage back」）：打中的每一份照護甲前的傷害 × percent%（四捨五入），
+    // 照那一份的類型過攻擊方的護甲（不無視、不穿甲）與減傷，真實傷害不過；各份加總。不擲骰、不乘屬性。
+    // TrueDamage：打中的每一份都是真實傷害
+    public static (int Damage, bool TrueDamage) Reflected(StrikeResult hit, double percent, CombatantState attacker, BattleModifiers attackerModifiers)
+    {
+        var landed = hit.Parts.Select((part, index) => (part, beforeArmor: hit.BeforeArmor[index])).Where(entry => entry.part.Hit).ToList();
+        var damage = landed.Sum(entry =>
+        {
+            var amount = DerivedStatsRound(entry.beforeArmor * percent / 100);
+            if (amount <= 0 || entry.part.DamageType == DamageType.True)
+            {
+                return Math.Max(0, amount);
+            }
+
+            var defense = DefenseKindOf(entry.part.DamageType);
+            var mitigated = CombatFormulas.Mitigate(amount, defense == AttackKind.Physical ? attacker.PhysicalArmor : attacker.MagicArmor, armorPenetration: 0);
+            return attackerModifiers.DamageTaken(defense, mitigated);
+        });
+        return (damage, landed.Count > 0 && landed.All(entry => entry.part.DamageType == DamageType.True));
     }
 
     private static List<StrikeModifier> RollModifiers(SkillStrike strike, IRandomSource random) =>
@@ -227,7 +258,7 @@ public static class RoundResolver
     }
 
     // judged 決定命中與暴擊照哪一面；damageType 決定過哪一種防禦（真實：不過護甲、魔法抵抗與減傷）；range 是這一份的傷害上下限。命中的一下至少 1
-    private static StrikePart Part(
+    private static (StrikePart Part, int BeforeArmor) Part(
         CombatantState attacker,
         CombatantState defender,
         AttackKind judged,
@@ -248,7 +279,7 @@ public static class RoundResolver
             var hitChance = CombatFormulas.HitChance(attacker.Hit, defender.Evasion, attackerSkills.HitRate + defenderSkills.EnemyHitRate + adjusted.HitPoints);
             if (!CombatFormulas.Roll(hitChance, random))
             {
-                return new StrikePart(judged, Hit: false, Critical: false, Resisted: false, Damage: 0) { DamageType = damageType };
+                return (new StrikePart(judged, Hit: false, Critical: false, Resisted: false, Damage: 0) { DamageType = damageType }, 0);
             }
         }
 
@@ -266,7 +297,7 @@ public static class RoundResolver
 
         if (damageType == DamageType.True)
         {
-            return new StrikePart(judged, Hit: true, critical, Resisted: false, Math.Max(1, beforeArmor)) { DamageType = damageType };
+            return (new StrikePart(judged, Hit: true, critical, Resisted: false, Math.Max(1, beforeArmor)) { DamageType = damageType }, beforeArmor);
         }
 
         var defense = DefenseKindOf(damageType);
@@ -279,7 +310,7 @@ public static class RoundResolver
             damage = CombatFormulas.ResistMagic(damage);
         }
 
-        return new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage)) { DamageType = damageType };
+        return (new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage)) { DamageType = damageType }, beforeArmor);
     }
 
     private static int DerivedStatsRound(double value) => Characters.DerivedStats.RoundLikePhp(value);

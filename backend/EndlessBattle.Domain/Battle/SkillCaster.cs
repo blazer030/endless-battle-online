@@ -56,6 +56,10 @@ public sealed class SkillCaster
     // 觸發後生效中的效果（沒擲中自己機率的不算）：照各自的回合數持續，出手結束也不失效
     private readonly Dictionary<EquippedSkill, List<SkillEffect>> triggeredEffects = new(ByReference);
 
+    // 技能這次發動是這一場的第幾次發動，給反射照生效的順序排
+    private readonly Dictionary<EquippedSkill, long> activations = new(ByReference);
+    private long activationCount;
+
     // 這一場打中的下數，給累加的效果算層數；到最多的層數就不再數
     private int attackHitsLanded;
     private readonly int layerLimit;
@@ -223,6 +227,11 @@ public sealed class SkillCaster
 
         return null;
     }
+
+    // 生效中的反射，照生效的順序（規格 skill-effects「Reflecting damage back」）
+    public IReadOnlyList<(EquippedSkill Skill, ReflectEffect Effect)> Reflects() =>
+        [.. skills.Where(IsInEffect).OrderBy(equipped => activations.GetValueOrDefault(equipped))
+            .SelectMany(equipped => ActiveEffects(equipped).OfType<ReflectEffect>().Select(effect => (equipped, effect)))];
 
     // 這一回合持續傷害的總量：仍在持續、沒有失手的 DamageOverTime 效果
     public int DamageOverTime() => DamageOverTimeBySkill().Sum(entry => entry.Damage);
@@ -506,6 +515,7 @@ public sealed class SkillCaster
             opponent = opponent with { HealthPoints = opponent.HealthPoints - instant.OpponentDamage, ManaPoints = opponent.ManaPoints - instant.OpponentManaPointsLoss };
             remainingRounds[equipped] = LastingRounds(level);
             ages[equipped] = 0;
+            activations[equipped] = ++activationCount;
             extendedRounds.Remove(equipped);
             attacksDone.Remove(equipped);
             triggeredEntries[equipped] = [];

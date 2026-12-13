@@ -202,6 +202,9 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "ResetCooldown":
                 AllowEffect(element, kind, "kind");
                 return new ResetCooldownEffect();
+            case "Reflect":
+                AllowEffect(element, kind, "kind", "rounds", "percent", "restore");
+                return new ReflectEffect(Double(element, "percent"), rounds) { RestorePercentOfMaximumHitPoints = OptionalReflectRestore(element) };
             default:
                 throw Rejected($"的效果種類無法辨識：{kind}");
         }
@@ -222,6 +225,23 @@ internal sealed class SkillPartsReader(string skillId, int level)
 
         Allow(stacking, "stacking", "trigger", "maximum");
         return new EffectStacking(Enum<EffectStackingTrigger>(stacking, "trigger", "累加的 trigger "), Int(stacking, "maximum"));
+    }
+
+    // 反射的回復：{ percentOfMaximumHitPoints }（數值範圍由 SkillPartRules 檢查）
+    private double? OptionalReflectRestore(JsonElement element)
+    {
+        if (!element.TryGetProperty("restore", out var restore))
+        {
+            return null;
+        }
+
+        if (restore.ValueKind != JsonValueKind.Object)
+        {
+            throw Rejected("的 restore 必須是物件");
+        }
+
+        Allow(restore, "restore", "percentOfMaximumHitPoints");
+        return Double(restore, "percentOfMaximumHitPoints");
     }
 
     // 內容檔寫屬性名稱，轉成 ElementTable 的 1～6

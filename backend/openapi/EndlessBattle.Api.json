@@ -6897,6 +6897,7 @@
         "enum": [
           "FollowUp",
           "Endured",
+          "Reflected",
           null
         ]
       },

@@ -154,6 +154,13 @@ public sealed record EffectStacking(EffectStackingTrigger Trigger, int Maximum);
 // AttackHit：施放者的一下攻擊（普通攻擊或技能出手）打中，在那一下結算之後
 public enum EffectStackingTrigger { AttackHit }
 
+// 持續期間，對手的普通攻擊與技能出手每打中持有者一下，就把那一下護甲前的傷害 × Percent% 打回攻擊方（規格 skill-effects「Reflecting damage back」）；
+// 有 RestorePercentOfMaximumHitPoints 時每次反射後回復最大 HP 的這個比例
+public sealed record ReflectEffect(double Percent, int Rounds) : SkillEffect(Rounds)
+{
+    public double? RestorePercentOfMaximumHitPoints { get; init; }
+}
+
 // 只有這一方有時，每回合必定先攻、不擲先攻（規格 skill-effects「Acting first」）
 public sealed record ActsFirstEffect(int Rounds = 0) : SkillEffect(Rounds);
 

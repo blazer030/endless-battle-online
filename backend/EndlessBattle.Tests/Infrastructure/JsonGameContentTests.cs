@@ -3924,6 +3924,17 @@ public class JsonGameContentTests
         Assert.Equal(new ArmorIgnoreEffect(2) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 5) }, LoadSkills(skill).GetSkill("cleave").LevelAt(1).Effects.Single());
     }
 
+    // 規格 skill-effects「Reflecting damage back」：反射讀出百分比、回合與每次反射的回復；沒寫 restore 時沒有回復
+    [Fact]
+    public void Reflect_reads_its_share_and_restore()
+    {
+        var withRestore = ChanceSkill("reflect", """{ "kind": "Reflect", "percent": 60, "rounds": 4, "restore": { "percentOfMaximumHitPoints": 3 } }""");
+        var plain = ChanceSkill("reflect", """{ "kind": "Reflect", "percent": 30, "rounds": 2 }""");
+
+        Assert.Equal(new ReflectEffect(60, 4) { RestorePercentOfMaximumHitPoints = 3 }, LoadSkills(withRestore).GetSkill("reflect").LevelAt(1).Effects.Single());
+        Assert.Equal(new ReflectEffect(30, 2), LoadSkills(plain).GetSkill("reflect").LevelAt(1).Effects.Single());
+    }
+
     private const string SwordIntentEffect = """{ "kind": "ReduceCooldown", "role": "Attack", "amount": 1, "trigger": "NormalAttackHit" }""";
 
     // 規格 skill-effects「Reducing cooldowns when a normal attack lands」的載入檢查：前兩列可以載入，其餘各違反一項

@@ -269,6 +269,11 @@ public static class WogBattle
                 monsterHealthPoints = MonsterAfterDamage(damage);
                 damageDealt += damage;
                 Record(new AttackEvent(hitSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
+                if (Reflect(CombatSide.Monster, result, hitSeconds))
+                {
+                    break;
+                }
+
                 if (EvadedPhysical(result) && monsterCaster.Evaded())
                 {
                     ApplyModifiers();
@@ -310,21 +315,21 @@ public static class WogBattle
                     PlayerFollowUp(kinds, hitSeconds);
                 }
 
-                if (monsterHealthPoints == 0)
+                if (Over())
                 {
                     break;
                 }
             }
 
-            // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效
-            if (strikeHits.Count > 0
+            // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效；自己被反射打倒時不生效
+            if (strikeHits.Count > 0 && playerHealthPoints > 0
                 && playerCaster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints,
                     ResistanceOf(CombatSide.Monster)) is { } waited)
             {
                 RecordPlayerTriggered(waited, lastHitSeconds);
             }
 
-            return monsterHealthPoints == 0;
+            return Over();
         }
 
         // 普通攻擊命中後的技能（規格 skill-strikes「Skills can follow the caster's normal attack」）：先記一筆觸發的技能事件，
@@ -352,6 +357,11 @@ public static class WogBattle
                     monsterHealthPoints = MonsterAfterDamage(damage);
                     damageDealt += damage;
                     Record(new AttackEvent(atSeconds, CombatSide.Player, result.Parts, damage, result.ElementMultiplier, monsterHealthPoints));
+                    if (Reflect(CombatSide.Monster, result, atSeconds))
+                    {
+                        return;
+                    }
+
                     if (EvadedPhysical(result) && monsterCaster.Evaded())
                     {
                         ApplyModifiers();
@@ -492,6 +502,11 @@ public static class WogBattle
 
                 playerHealthPoints = PlayerAfterDamage(damage);
                 Record(new AttackEvent(hitSeconds, CombatSide.Monster, result.Parts, damage, result.ElementMultiplier, playerHealthPoints));
+                if (Reflect(CombatSide.Player, result, hitSeconds))
+                {
+                    break;
+                }
+
                 if (EvadedPhysical(result) && playerCaster.Evaded())
                 {
                     ApplyModifiers();
@@ -532,21 +547,21 @@ public static class WogBattle
                     MonsterFollowUp(monsterKind, hitSeconds);
                 }
 
-                if (playerHealthPoints == 0)
+                if (Over())
                 {
                     break;
                 }
             }
 
-            // 出手清單打完（或玩家倒下而停）後，等出手打完的效果依命中結果生效
-            if (strikeHits.Count > 0
+            // 出手清單打完（或玩家倒下而停）後，等出手打完的效果依命中結果生效；自己被反射打倒時不生效
+            if (strikeHits.Count > 0 && monsterHealthPoints > 0
                 && monsterCaster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints,
                     ResistanceOf(CombatSide.Player)) is { } waited)
             {
                 RecordMonsterTriggered(waited, lastHitSeconds);
             }
 
-            return playerHealthPoints == 0;
+            return Over();
         }
 
         // 同玩家的追加出手；每一下照怪物的出手清單規則（寵物可以代擋），選面照剛才那一下普通攻擊
@@ -581,6 +596,11 @@ public static class WogBattle
 
                     playerHealthPoints = PlayerAfterDamage(damage);
                     Record(new AttackEvent(atSeconds, CombatSide.Monster, result.Parts, damage, result.ElementMultiplier, playerHealthPoints));
+                    if (Reflect(CombatSide.Player, result, atSeconds))
+                    {
+                        return;
+                    }
+
                     if (EvadedPhysical(result) && playerCaster.Evaded())
                     {
                         ApplyModifiers();
@@ -620,6 +640,59 @@ public static class WogBattle
                     return;
                 }
             }
+        }
+
+        // 有一方倒下了（攻擊方也可能被反射打倒）
+        bool Over() => playerHealthPoints == 0 || monsterHealthPoints == 0;
+
+        // 打中 holder 的一下結算、事件記下之後，holder 生效中的反射照生效的順序各反射一次（規格 skill-effects「Reflecting damage back」）：
+        // 這一下把 holder 打到 0 HP 時不反射；攻擊方倒下後後面的不再反射。每次反射記一筆觸發的技能事件，時間跟著那一下。
+        // 回傳攻擊方是否被反射打倒
+        bool Reflect(CombatSide holder, StrikeResult result, double atSeconds)
+        {
+            var playerHolds = holder == CombatSide.Player;
+            if ((playerHolds ? playerHealthPoints : monsterHealthPoints) == 0)
+            {
+                return false;
+            }
+
+            foreach (var (equipped, effect) in (playerHolds ? playerCaster : monsterCaster).Reflects())
+            {
+                if ((playerHolds ? monsterHealthPoints : playerHealthPoints) == 0)
+                {
+                    break;
+                }
+
+                var (damage, trueDamage) = playerHolds
+                    ? RoundResolver.Reflected(result, effect.Percent, opponent, monsterModifiers)
+                    : RoundResolver.Reflected(result, effect.Percent, fighter, playerModifiers);
+                if (damage <= 0)
+                {
+                    continue;
+                }
+
+                var holderState = playerHolds ? player : monster;
+                var restore = effect.RestorePercentOfMaximumHitPoints is { } percent ? BattleModifiers.Round(holderState.MaxHealthPoints * percent / 100) : 0;
+                if (playerHolds)
+                {
+                    monsterHealthPoints = MonsterAfterDamage(damage);
+                    damageDealt += damage;
+                    var heal = Math.Clamp(restore, 0, player.MaxHealthPoints - playerHealthPoints);
+                    playerHealthPoints += heal;
+                    Record(new SkillEvent(atSeconds, CombatSide.Player, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, playerManaPoints, heal, damage, monsterHealthPoints,
+                        TrueDamage: trueDamage, Triggered: true, TriggerKind: SkillTriggerKind.Reflected));
+                }
+                else
+                {
+                    playerHealthPoints = PlayerAfterDamage(damage);
+                    var heal = Math.Clamp(restore, 0, monster.MaxHealthPoints - monsterHealthPoints);
+                    monsterHealthPoints += heal;
+                    Record(new SkillEvent(atSeconds, CombatSide.Monster, equipped.Skill.Id, equipped.Skill.Name, equipped.Level, monsterManaPoints, heal, damage, playerHealthPoints,
+                        TrueDamage: trueDamage, Triggered: true, TriggerKind: SkillTriggerKind.Reflected));
+                }
+            }
+
+            return (playerHolds ? monsterHealthPoints : playerHealthPoints) == 0;
         }
 
         // 回傳怪物是否倒下；寵物傷害計入對怪物的累計傷害
