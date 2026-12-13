@@ -1,0 +1,148 @@
+## Purpose
+
+The second-tier job 騎士 (`job-11`): the skills it teaches, its mastery skill and their icons.
+
+## ADDED Requirements
+
+### Requirement: job-11 is 騎士 and teaches three skills
+
+The job `job-11` of the released content SHALL stay named 騎士; its tier, parents, growth, damage settings, combat weights, bonuses, proficiency costs and requirements SHALL stay as they were. The job–skill relation SHALL pair `job-11` with exactly `skill-721`, `skill-722` and `skill-723`. Its mastery skill SHALL stay `skill-606`. The skills `skill-142`, `skill-147`, `skill-153`, `skill-159`, `skill-424`, `skill-454` and `skill-510` SHALL stay in the released content unchanged, SHALL stay usable by monsters and weapons that list them, and a character who learned one SHALL keep it and be able to upgrade and equip it.
+
+#### Scenario: The job list shows the new skills
+
+- **WHEN** the player requests the job list with the released content
+- **THEN** `job-11` is named 騎士, requires 戰士 at proficiency level 3, and lists the skills 盾擊, 反擊 and 凜然 and the mastery skill 聖盾
+
+#### Scenario: Old skills stay learned
+
+- **GIVEN** a character who learned `skill-153` at level 2 before this change
+- **WHEN** the character opens the skill overview as 騎士
+- **THEN** `skill-153` is listed among the other learned skills at level 2 and can be upgraded and equipped
+
+### Requirement: 盾擊
+
+`skill-721` 盾擊 SHALL be an active attack skill with timing `BeforeAttack`, 10 levels, the condition `Chance` 100, a `SkillPoints` cost, one strike entry of 1 hit of source `PhysicalDamage` at 100 percent with damage type `Physical`, and a `BonusDamage` effect of attack kind `Physical` scaled by the caster's `PhysicalArmor` at the level's ratio for the round of the activation, so that the hit's damage before armor is the caster's physical damage plus its physical armor × the ratio. From level 5 the entry SHALL have an `onHit` `Stun` of chance 20 for 1 round. At level 10 the entry SHALL also have an `onHit` `StatChange` on the caster's `PhysicalArmor` of +20 percent for 2 rounds.
+
+#### Scenario: 盾擊 by level
+
+##### Example: values
+
+| Level | Money | SP cost | Cooldown | Armor ratio | On hit |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 5000 | 10 | 5 | 0.5 | — |
+| 2 | 15000 | 11 | 5 | 0.6 | — |
+| 3 | 40000 | 12 | 5 | 0.7 | — |
+| 4 | 90000 | 13 | 5 | 0.8 | — |
+| 5 | 180000 | 14 | 5 | 0.9 | stun 20%, 1 round |
+| 6 | 320000 | 15 | 4 | 1.0 | stun 20%, 1 round |
+| 7 | 520000 | 16 | 4 | 1.1 | stun 20%, 1 round |
+| 8 | 800000 | 17 | 4 | 1.2 | stun 20%, 1 round |
+| 9 | 1200000 | 18 | 4 | 1.3 | stun 20%, 1 round |
+| 10 | 1800000 | 19 | 4 | 1.4 | stun 20%, 1 round; own physical armor +20%, 2 rounds |
+
+- **WHEN** the released content is loaded
+- **THEN** each level of `skill-721` has the values of its row
+
+#### Scenario: Armor becomes damage
+
+- **GIVEN** a 騎士 with physical damage 100 to 100 and physical armor 200 using `skill-721` at level 1, and the hit lands without a critical
+- **WHEN** the skill is activated
+- **THEN** the hit's damage before armor is 200
+
+#### Scenario: The armor gained at level 10 comes after the hit
+
+- **GIVEN** a 騎士 with physical damage 100 to 100 and physical armor 200 using `skill-721` at level 10, and the hit lands without a critical
+- **WHEN** the skill is activated
+- **THEN** the hit's damage before armor is 380, and after it the 騎士's physical armor is 240 until the end of the next round
+
+#### Scenario: A miss gives nothing
+
+- **GIVEN** `skill-721` at level 10
+- **WHEN** the hit misses
+- **THEN** the opponent is not rolled for the stun and the 騎士's physical armor does not change
+
+### Requirement: 反擊
+
+`skill-722` 反擊 SHALL be an active support skill with timing `BeforeAttack`, 10 levels, the condition `Chance` 100, a `SkillPoints` cost, and a `Reflect` effect of the level's percent for the level's rounds. From level 5 it SHALL also have a `DamageReduction` of attack kind `Any` of 10 percent for the same rounds. At level 10 the `Reflect` SHALL have `restore` with `percentOfMaximumHitPoints` 3.
+
+#### Scenario: 反擊 by level
+
+##### Example: values
+
+| Level | Money | SP cost | Cooldown | Reflect % | Rounds | Damage reduction % | Restore % of maximum HP |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 5000 | 16 | 7 | 30 | 2 | — | — |
+| 2 | 15000 | 17 | 7 | 33 | 2 | — | — |
+| 3 | 40000 | 19 | 7 | 37 | 2 | — | — |
+| 4 | 90000 | 20 | 7 | 40 | 3 | — | — |
+| 5 | 180000 | 21 | 7 | 43 | 3 | 10 | — |
+| 6 | 320000 | 23 | 6 | 47 | 3 | 10 | — |
+| 7 | 520000 | 24 | 6 | 50 | 3 | 10 | — |
+| 8 | 800000 | 25 | 6 | 53 | 4 | 10 | — |
+| 9 | 1200000 | 27 | 6 | 57 | 4 | 10 | — |
+| 10 | 1800000 | 28 | 6 | 60 | 4 | 10 | 3 |
+
+- **WHEN** the released content is loaded
+- **THEN** each level of `skill-722` has the values of its row
+
+#### Scenario: The share is taken before the reduction
+
+- **GIVEN** a 騎士 with `skill-722` at level 5 in force and physical armor 0, and a monster with physical armor 0
+- **WHEN** the monster's physical hit of 200 before armor lands
+- **THEN** the 騎士 loses 180 HP and the monster takes 86
+
+#### Scenario: Level 10 restores on each reflection
+
+- **GIVEN** a 騎士 with maximum HP 1000 and `skill-722` at level 10 in force
+- **WHEN** two hits of the monster land in one round
+- **THEN** two skill events with `triggerKind` `Reflected` are recorded, each with `heal` up to 30
+
+### Requirement: 凜然
+
+`skill-723` 凜然 SHALL be a passive support skill with timing `BeforeAttack`, 5 levels, no conditions, no costs, cooldown 0 and three `StatChange` effects on the opponent with `rounds` 0: `HitRating`, `PhysicalCriticalRating` and `MagicCriticalRating`, each lowered by the level's percent. At level 5 it SHALL also have two `StatChange` effects on the opponent with `rounds` 0: `PhysicalCriticalDamage` and `MagicCriticalDamage`, each with amount −15.
+
+#### Scenario: 凜然 by level
+
+##### Example: values
+
+| Level | Money | Hit and critical ratings % | Critical damage |
+| --- | --- | --- | --- |
+| 1 | 5000 | −10 | — |
+| 2 | 40000 | −12 | — |
+| 3 | 180000 | −14 | — |
+| 4 | 520000 | −16 | — |
+| 5 | 1200000 | −20 | −15 points |
+
+- **WHEN** the released content is loaded
+- **THEN** each level of `skill-723` has the values of its row
+
+#### Scenario: The opponent's ratings are lowered for the whole battle
+
+- **GIVEN** a 騎士 with `skill-723` at level 5 equipped and a monster with hit rating 1000, physical critical rating 500 and magic critical rating 300
+- **WHEN** a battle is fought
+- **THEN** from the first round the monster's hit rating is 800, its physical critical rating 400 and its magic critical rating 240, and its critical damage is 15 points lower on both sides
+
+### Requirement: 聖盾
+
+`skill-606` 聖盾 SHALL be a passive support skill with 1 level, money 0, no conditions, no costs, cooldown 0 and one effect: `DamageCap` with `percentOfMaximumHitPoints` 25.
+
+#### Scenario: No single blow takes more than a quarter
+
+- **GIVEN** a character with maximum HP 2000 and `skill-606` equipped
+- **WHEN** a hit of 1800 after armor lands
+- **THEN** the character loses 500 HP
+
+#### Scenario: It works on any job
+
+- **GIVEN** a 術士 who mastered 騎士 and has `skill-606` equipped
+- **WHEN** a battle is fought
+- **THEN** the cap applies as it does for a 騎士
+
+### Requirement: The four knight skills have icons
+
+The content manifest SHALL have a skill icon for `skill-721`, `skill-722`, `skill-723` and `skill-606`, imported with the skill icon specification of the `content-assets` capability.
+
+#### Scenario: Icons are listed
+
+- **WHEN** `pnpm cli missing skills` is run in `tools/assets` after the import
+- **THEN** none of the four skills is reported missing
