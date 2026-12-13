@@ -1235,6 +1235,19 @@ public class JsonGameContentTests
 
     private const string PierceStrike = """{ "source": "PhysicalDamage", "percent": 150, "damageType": "True" }""";
 
+    // 前面的出手全部命中才打的一筆
+    private const string WaitingStrike = """{ "source": "PhysicalDamage", "percent": 75, "damageType": "Physical", "when": "AllPreviousStrikesHit" }""";
+
+    // 規格 skill-strikes「A strike entry can wait for the earlier entries」：第二筆起可以帶 when，讀進來是 AllPreviousStrikesHit；沒寫的是 null
+    [Fact]
+    public void Strike_entry_can_wait_for_the_earlier_entries()
+    {
+        var strikes = LoadSkills(SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{PierceStrike}, {WaitingStrike}]")))
+            .GetSkill("pierce").LevelAt(1).Strikes;
+
+        Assert.Equal([null, StrikeWhen.AllPreviousStrikesHit], strikes.Select(strike => strike.When));
+    }
+
     private static string WithHits(int hits) => PierceStrike.Replace("\"percent\": 150", $"\"percent\": 150, \"hits\": {hits}");
 
     // 規格 skill-strikes「Strike settings are checked at load」的例子表：每一列各自是一份內容，訊息指出技能，等級有問題時含等級
@@ -1251,6 +1264,9 @@ public class JsonGameContentTests
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WithHits(20)}, {WithHits(1)}]")), "pierce 第 1 級" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WithHits(int.MaxValue)}, {WithHits(int.MaxValue)}]")), "pierce 第 1 級的出手設定（strikes）的總下數不能超過 20" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, "[null]")), "pierce 第 1 級" },
+        // 規格 skill-strikes「A strike entry can wait for the earlier entries」：第一筆不能等、when 只有 AllPreviousStrikesHit
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{WaitingStrike}, {PierceStrike}]")), "pierce 第 1 級的出手設定（strikes）的第一筆不能有 when" },
+        { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, $"[{PierceStrike}, {WaitingStrike.Replace("AllPreviousStrikesHit", "AllStrikesHit")}]")), "的 when 必須是 AllPreviousStrikesHit：AllStrikesHit" },
         { SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1, StrikeLevel(1, One(PierceStrike.Replace("\"percent\": 150", "\"percent\": 150, \"hit\": 3")))), "pierce 第 1 級" },
         {
             SkillJson("pierce", "Active", "BeforeAttack", "Attack", 1,

@@ -131,6 +131,15 @@ public class SkillSummaryTests
             ],
             "造成 80% 物理傷害，再造成 2 次 120% 魔法傷害，再造成精神 200% 的真實傷害"
         },
+        // 規格 skill-strikes「Summary line」：等前面全部命中的一筆寫成「全部命中後再造成 …」
+        {
+            [
+                StrikeOf(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical),
+                StrikeOf(StrikeSource.PhysicalDamage, 150, 1, DamageType.Physical),
+                StrikeOf(StrikeSource.PhysicalDamage, 75, 1, DamageType.Physical) with { When = StrikeWhen.AllPreviousStrikesHit },
+            ],
+            "造成 150% 物理傷害，再造成 150% 物理傷害，全部命中後再造成 75% 物理傷害"
+        },
     };
 
     [Theory]

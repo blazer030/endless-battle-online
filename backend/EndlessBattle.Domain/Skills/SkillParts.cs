@@ -435,10 +435,12 @@ public static class SkillPartRules
             }
         }
 
-        foreach (var (level, strike) in strikeLevels.SelectMany(level => level.Strikes.Select(strike => (level, strike))))
+        foreach (var (level, strike, index) in strikeLevels.SelectMany(level => level.Strikes.Select((strike, index) => (level, strike, index))))
         {
             var problem = strike switch
             {
+                // 第一筆前面沒有出手可等
+                { When: not null } when index == 0 => "的第一筆不能有 when",
                 { Source: StrikeSource.BothDamage, Percent: not null } => "的來源是兩面時不能有 percent",
                 { Source: StrikeSource.BothDamage, PhysicalPercent: null } => "的來源是兩面時缺少 physicalPercent",
                 { Source: StrikeSource.BothDamage, MagicPercent: null } => "的來源是兩面時缺少 magicPercent",

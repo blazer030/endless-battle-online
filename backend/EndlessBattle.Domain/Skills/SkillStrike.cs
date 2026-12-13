@@ -26,6 +26,9 @@ public sealed record SkillStrike(StrikeSource Source, double? Percent, int Hits,
     // 這一筆在一次發動裡第一下打中時生效的效果
     public IReadOnlyList<SkillEffect> OnHit { get; init; } = [];
 
+    // 這一筆打不打的條件（規格 skill-strikes「A strike entry can wait for the earlier entries」）；null 是一定打
+    public StrikeWhen? When { get; init; }
+
     // 來源是兩面（BothDamage）時，物理那一份與魔法那一份各自的百分比
     public double? PhysicalPercent { get; init; }
 
@@ -33,17 +36,17 @@ public sealed record SkillStrike(StrikeSource Source, double? Percent, int Hits,
 
     // 清單照內容比對，不比參考
     public bool Equals(SkillStrike? other) =>
-        other is not null && (Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent)
-            == (other.Source, other.Percent, other.Hits, other.DamageType, other.JudgedAs, other.PhysicalPercent, other.MagicPercent)
+        other is not null && (Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, When)
+            == (other.Source, other.Percent, other.Hits, other.DamageType, other.JudgedAs, other.PhysicalPercent, other.MagicPercent, other.When)
         && Modifiers.SequenceEqual(other.Modifiers) && OnHit.SequenceEqual(other.OnHit);
 
-    public override int GetHashCode() => HashCode.Combine(Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, Modifiers.Count + OnHit.Count);
+    public override int GetHashCode() => HashCode.Combine(Source, Percent, Hits, DamageType, JudgedAs, PhysicalPercent, MagicPercent, (When, Modifiers.Count + OnHit.Count));
 
     // ToString 只印內容寫的值：SinglePercent、JudgedSide 在沒寫的來源會丟例外，不能被記錄型別預設的 ToString 讀到
     private bool PrintMembers(System.Text.StringBuilder builder)
     {
         builder.Append($"Source = {Source}, Percent = {Percent}, Hits = {Hits}, DamageType = {DamageType}, JudgedAs = {JudgedAs}, ");
-        builder.Append($"PhysicalPercent = {PhysicalPercent}, MagicPercent = {MagicPercent}, Modifiers = {Modifiers.Count}, OnHit = {OnHit.Count}");
+        builder.Append($"PhysicalPercent = {PhysicalPercent}, MagicPercent = {MagicPercent}, When = {When}, Modifiers = {Modifiers.Count}, OnHit = {OnHit.Count}");
         return true;
     }
 
@@ -59,6 +62,12 @@ public sealed record SkillStrike(StrikeSource Source, double? Percent, int Hits,
         StrikeSource.MagicDamage => AttackKind.Magic,
         _ => JudgedAs ?? throw new InvalidOperationException($"來源 {Source} 的出手必須有 JudgedAs"),
     };
+}
+
+// 出手一筆的條件：AllPreviousStrikesHit 是同一次發動裡前面每一筆的每一下都命中才打
+public enum StrikeWhen
+{
+    AllPreviousStrikesHit,
 }
 
 public enum StrikeModifierKind

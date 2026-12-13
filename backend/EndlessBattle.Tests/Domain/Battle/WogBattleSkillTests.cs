@@ -270,6 +270,49 @@ public class WogBattleSkillTests
             FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage));
     }
 
+    // 物理傷害 percent%、1 下，前面的出手全部命中才打
+    private static SkillStrike WaitingHit(double percent) =>
+        new(StrikeSource.PhysicalDamage, percent, 1, DamageType.Physical, JudgedAs: null) { When = StrikeWhen.AllPreviousStrikesHit };
+
+    // 規格 skill-strikes「Thrown or skipped」：兩筆各 1 下、第三筆 75% 等前面全部命中；略過時不擲命中、不記攻擊事件。
+    // 擲骰（備用 0.99）：先攻 → 發動 → 每下命中 0.0、暴擊 0.5、傷害（落空擲 0.99）→ 第三筆照樣
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void Strike_entry_waits_for_every_earlier_hit(bool firstLands, bool secondLands, bool thirdThrown)
+    {
+        double[] Hit(bool lands) => lands ? [0.0, 0.5, 0.0] : [0.99];
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, .. Hit(firstLands), .. Hit(secondLands), .. Hit(true)]);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000), [StrikesSkill([HitsWithOnHit(1), HitsWithOnHit(1), WaitingHit(75)])], random);
+
+        var hits = FirstRoundAttacksBy(outcome, CombatSide.Player);
+        Assert.Equal(thirdThrown ? 3 : 2, hits.Count);
+        if (thirdThrown)
+        {
+            Assert.Equal(75, hits[2].Damage);
+        }
+    }
+
+    // 規格 skill-strikes「A skipped entry does not break AllStrikesHit」：第二筆等第一筆；第一筆落空 → 第二筆略過、全部命中的回復不生效；
+    // 兩筆都中 → 生效（缺 100 HP、回復最大 HP 1%）
+    [Theory]
+    [InlineData(false, 900)]
+    [InlineData(true, 910)]
+    public void Skipped_entry_does_not_break_all_strikes_hit(bool firstLands, int healthPoints)
+    {
+        // 第一筆落空時第二筆略過、不擲骰
+        double[] hits = firstLands ? [0.0, 0.5, 0.0, 0.0, 0.5, 0.0] : [0.99];
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, .. hits]);
+
+        var outcome = WogBattle.Run(Player(hp: 900), Monster(hp: 100_000),
+            [StrikesSkill([HitsWithOnHit(1), WaitingHit(100)], RestorePercentOfMaximum(1) with { When = SkillEffectWhen.AllStrikesHit })], random);
+
+        Assert.Equal(healthPoints, outcome.Player.HealthPoints);
+        Assert.Equal(firstLands ? 2 : 1, FirstRoundAttacksBy(outcome, CombatSide.Player).Count);
+    }
+
     // 回復最大 HP 的 percent%（玩家最大 HP 1000）
     private static RestoreEffect RestorePercentOfMaximum(double percent) => new(SkillResource.HitPoints, Scaling: null, PercentOfDamage: null, Rounds: 0) { PercentOfMaximum = percent };
 

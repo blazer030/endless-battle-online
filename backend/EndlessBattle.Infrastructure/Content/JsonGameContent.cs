@@ -1784,6 +1784,7 @@ public sealed class JsonGameContent : IGameContent
         {
             PhysicalPercent = strike.PhysicalPercent,
             MagicPercent = strike.MagicPercent,
+            When = strike.When is null ? null : Name<StrikeWhen>(strike.When, "when"),
             Modifiers = [.. (strike.Modifiers ?? []).Select(ToModifier)],
             // 用讀 effects 的同一段程式；能不能放在 onHit 由 SkillPartRules 檢查
             OnHit = [.. (strike.OnHit ?? []).Select(element => element.ValueKind == JsonValueKind.Null
@@ -2116,7 +2117,7 @@ public sealed class JsonGameContent : IGameContent
     // 寫錯的鍵（例如把 hits 寫成 hit）收在 UnknownKeys，載入時拒絕，不能被默默當成沒寫
     private sealed record StrikeEntry(
         string? Source, double? Percent, double? PhysicalPercent, double? MagicPercent, double? Hits, string? DamageType, string? JudgedAs,
-        IReadOnlyList<StrikeModifierEntry?>? Modifiers, IReadOnlyList<JsonElement>? OnHit)
+        IReadOnlyList<StrikeModifierEntry?>? Modifiers, IReadOnlyList<JsonElement>? OnHit, string? When)
     {
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? UnknownKeys { get; init; }

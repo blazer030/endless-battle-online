@@ -243,6 +243,7 @@ public static class WogBattle
 
             // 攻擊技能有出手清單時，這次出手改照順序打每一筆（每下一份、照那一筆的設定），不打普通攻擊
             var strikeHits = HitsOf(playerCaster.AttackStrikes);
+            var progress = new StrikeProgress();
             var kinds = RoundResolver.PlayerKinds(fighter);
             var hits = strikeHits.Count > 0 ? strikeHits.Count : kinds.Max(playerModifiers.HitsOf);
             var attackSeconds = Act();
@@ -250,6 +251,11 @@ public static class WogBattle
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
+                if (strikeHits.Count > 0 && !progress.Throws(strikeHits[hit]))
+                {
+                    continue;
+                }
+
                 UpdateHealthPoints();
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
@@ -273,6 +279,7 @@ public static class WogBattle
                 var landedHit = strikeHits.Count > 0 && result.Parts.Any(part => part.Hit);
                 if (landedHit)
                 {
+                    progress.Landed();
                     landed++;
                     landedDamage += damage;
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
@@ -321,8 +328,14 @@ public static class WogBattle
                 Record(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
                 ApplyModifiers();
                 var (landed, landedDamage, landedCritical) = (0, 0L, false);
+                var progress = new StrikeProgress();
                 foreach (var (strike, entry) in HitsOf(cast.Equipped.Skill.LevelAt(cast.Equipped.Level).Strikes))
                 {
+                    if (!progress.Throws((strike, entry)))
+                    {
+                        continue;
+                    }
+
                     UpdateHealthPoints();
                     var result = RoundResolver.SkillHit(playerModifiers.AttackingAs(fighter), monsterModifiers.DefendingAs(opponent), strike, random, playerModifiers, monsterModifiers,
                         cast.SkillPointsSpent, normalAttackKinds: kinds);
@@ -337,6 +350,7 @@ public static class WogBattle
 
                     if (result.Parts.Any(part => part.Hit))
                     {
+                        progress.Landed();
                         landed++;
                         landedDamage += damage;
                         landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
@@ -416,6 +430,7 @@ public static class WogBattle
 
             // 有出手清單時不選普通攻擊的那一份，也不擲選份的骰；每一下的判定面照那一筆
             var strikeHits = HitsOf(monsterCaster.AttackStrikes);
+            var progress = new StrikeProgress();
             AttackKind? normalKind = strikeHits.Count > 0 ? null : RoundResolver.MonsterKind(opponent, random);
             var hits = normalKind is { } kind ? monsterModifiers.HitsOf(kind) : strikeHits.Count;
             var attackSeconds = Act();
@@ -423,6 +438,11 @@ public static class WogBattle
             var lastHitSeconds = attackSeconds;
             for (var hit = 0; hit < hits; hit++)
             {
+                if (normalKind is null && !progress.Throws(strikeHits[hit]))
+                {
+                    continue;
+                }
+
                 UpdateHealthPoints();
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
                 lastHitSeconds = hitSeconds;
@@ -466,6 +486,7 @@ public static class WogBattle
                 // 同玩家：那一筆第一次打中時觸發它的命中後效果
                 if (normalKind is null && hitPart)
                 {
+                    progress.Landed();
                     landed++;
                     landedDamage += damage;
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
@@ -514,8 +535,14 @@ public static class WogBattle
                 Record(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
                 ApplyModifiers();
                 var (landed, landedDamage, landedCritical) = (0, 0L, false);
+                var progress = new StrikeProgress();
                 foreach (var (strike, entry) in HitsOf(cast.Equipped.Skill.LevelAt(cast.Equipped.Level).Strikes))
                 {
+                    if (!progress.Throws((strike, entry)))
+                    {
+                        continue;
+                    }
+
                     UpdateHealthPoints();
                     var result = RoundResolver.SkillHit(monsterModifiers.AttackingAs(opponent), playerModifiers.DefendingAs(fighter), strike, random, monsterModifiers, playerModifiers,
                         cast.SkillPointsSpent, normalAttackKinds: [kind]);
@@ -538,6 +565,7 @@ public static class WogBattle
 
                     if (hitPart)
                     {
+                        progress.Landed();
                         landed++;
                         landedDamage += damage;
                         landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
@@ -758,6 +786,34 @@ public static class WogBattle
         cast.Heal > 0 || cast.ManaPointsGain > 0 || cast.OpponentDamage > 0 || cast.OpponentManaPointsLoss > 0;
 
     // 出手清單展開成逐下的清單：每一筆照它的下數重複，順序照清單；Entry 是那一下屬於第幾筆（從 0 起）
+    // 一次發動的出手清單打到哪：等前面全部命中的一筆，在它的第一下決定整筆打不打；略過的不擲命中、不算落空
+    //（規格 skill-strikes「A strike entry can wait for the earlier entries」）。打中的下由呼叫端記，代擋的那一下不算打中
+    private sealed class StrikeProgress
+    {
+        private int thrown;
+        private int landed;
+        private int decidedEntry = -1;
+        private bool skipping;
+
+        public bool Throws((SkillStrike Strike, int Entry) hit)
+        {
+            if (hit.Entry != decidedEntry)
+            {
+                decidedEntry = hit.Entry;
+                skipping = hit.Strike.When == StrikeWhen.AllPreviousStrikesHit && landed < thrown;
+            }
+
+            if (!skipping)
+            {
+                thrown++;
+            }
+
+            return !skipping;
+        }
+
+        public void Landed() => landed++;
+    }
+
     private static IReadOnlyList<(SkillStrike Strike, int Entry)> HitsOf(IReadOnlyList<SkillStrike> strikes) =>
         [.. strikes.SelectMany((strike, entry) => Enumerable.Repeat((strike, entry), strike.Hits))];
 
