@@ -2282,7 +2282,7 @@ export interface components {
             whileHitPointsBelow?: null | number;
         };
         /** @enum {unknown} */
-        SkillEffectTrigger: "Evaded" | null;
+        SkillEffectTrigger: "Evaded" | "NormalAttackHit" | null;
         /** @enum {unknown} */
         SkillEffectWhen: "AnyStrikeHit" | "AllStrikesHit" | "AnyStrikeCritical" | null;
         SkillLevelRecord: {

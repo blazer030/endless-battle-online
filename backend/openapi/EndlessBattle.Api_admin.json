@@ -4551,6 +4551,7 @@
       "SkillEffectTrigger": {
         "enum": [
           "Evaded",
+          "NormalAttackHit",
           null
         ]
       },
