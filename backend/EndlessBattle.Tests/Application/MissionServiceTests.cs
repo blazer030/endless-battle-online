@@ -325,6 +325,25 @@ public class MissionServiceTests
         Assert.Equal([new LearnedSkill("skill-384", 1)], await skillBook.ListAsync(character.Id, CancellationToken));
     }
 
+    // 規格 missions「A reward skill the required job does not teach」：劍士（job-10）不再教斯巴達（skill-414），
+    // 完成 mission-286 仍學到 skill-414 Lv1
+    [Fact]
+    public async Task 劍士完成任務286學到斯巴達()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        Assert.False(content.Teaches("job-10", "skill-414"));
+        var official = Service(content);
+        var character = await characters.AddAsync(
+            TestCharacters.Default(AccountId, "測試者", 1, 1, DateTimeOffset.UnixEpoch) with { JobId = "job-10", Level = 2000 }, CancellationToken);
+        await GiveAsync(character, "item-1842", 1);
+        await SeedAsync(character, Active("mission-286"));
+
+        var completion = await official.CompleteAsync(AccountId, "mission-286", CancellationToken);
+
+        Assert.True(completion.SkillGranted);
+        Assert.Equal([new LearnedSkill("skill-414", 1)], await skillBook.ListAsync(character.Id, CancellationToken));
+    }
+
     // 交付清掉 test-ore 那一格，獎勵 safe-refine-stone 才放得進去
     [Fact]
     public async Task Complete_DeliveryFreesSlotForReward()
