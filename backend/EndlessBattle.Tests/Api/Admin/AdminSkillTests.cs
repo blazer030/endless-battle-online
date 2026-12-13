@@ -1088,6 +1088,23 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal("單次受到的傷害不超過最大 HP 的 25%", preview.GetProperty("effects").GetString());
     }
 
+    // 規格 admin-console「Add the restore to 反擊」：帶 restore 3 的反射，預覽寫出每次反射的回復
+    [Fact]
+    public async Task Preview_writes_the_reflect_restore_text()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = PreviewOf("""{"kind": "Reflect", "percent": 60, "rounds": 4, "restore": {"percentOfMaximumHitPoints": 3}}""");
+        skill["level"]!["conditions"] = new JsonArray(new JsonObject { ["kind"] = "Chance", ["percent"] = 100 });
+
+        var response = await client.PostAsJsonAsync("/admin/content/skills/preview", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Contains("（每次反射回復最大 HP 3%）", preview.GetProperty("effects").GetString());
+    }
+
     // 規格 content-draft「A wrong part is rejected on write」：鐵壁第 1 級的減傷加上 whileHitPointsBelow 100 → 不寫草稿
     [Fact]
     public async Task A_wrong_health_point_threshold_is_refused()
