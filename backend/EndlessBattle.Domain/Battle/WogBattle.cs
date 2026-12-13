@@ -790,7 +790,6 @@ public static class WogBattle
     private static bool HasAmount(SkillCast cast) =>
         cast.Heal > 0 || cast.ManaPointsGain > 0 || cast.OpponentDamage > 0 || cast.OpponentManaPointsLoss > 0;
 
-    // 出手清單展開成逐下的清單：每一筆照它的下數重複，順序照清單；Entry 是那一下屬於第幾筆（從 0 起）
     // 一次發動的出手清單打到哪：等前面全部命中的一筆，在它的第一下決定整筆打不打；略過的不擲命中、不算落空
     //（規格 skill-strikes「A strike entry can wait for the earlier entries」）。打中的下由呼叫端記，代擋的那一下不算打中
     private sealed class StrikeProgress
@@ -819,6 +818,7 @@ public static class WogBattle
         public void Landed() => landed++;
     }
 
+    // 出手清單展開成逐下的清單：每一筆照它的下數重複，順序照清單；Entry 是那一下屬於第幾筆（從 0 起）
     private static IReadOnlyList<(SkillStrike Strike, int Entry)> HitsOf(IReadOnlyList<SkillStrike> strikes) =>
         [.. strikes.SelectMany((strike, entry) => Enumerable.Repeat((strike, entry), strike.Hits))];
 
