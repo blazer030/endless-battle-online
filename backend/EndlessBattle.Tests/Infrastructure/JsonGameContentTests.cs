@@ -3888,6 +3888,7 @@ public class JsonGameContentTests
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "Evaded", "maximum": 5 } }"""), false },
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5, "rounds": 1 } }"""), false },
         { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 25, "rounds": 2 }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 25, "rounds": 0 }"""), false },
         { ChanceSkill("cleave", """{ "kind": "ArmorIgnore", "percent": 25 }"""), false },
         { FollowUpSkillWith("cleave", """{ "kind": "ArmorIgnore", "percent": 25, "when": "AnyStrikeHit" }"""), false },
         { SkillJson("cleave", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, """[{ "source": "NormalAttack", "percent": 20, "onHit": [{ "kind": "ArmorIgnore", "percent": 25 }] }]""")), false },
@@ -3906,6 +3907,13 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "cleave 第 1 級");
         }
     }
+
+    // 無視護甲和減少冷卻一樣沒有 rounds 欄位（後台紀錄也沒有），寫了就擋下，回合數是 0 也一樣
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void Armor_ignore_has_no_rounds(int rounds) =>
+        AssertSkillsRejected(AlwaysOnEffect("cleave", $$"""{ "kind": "ArmorIgnore", "percent": 25, "rounds": {{rounds}} }"""), "的 ArmorIgnore 不能有 rounds");
 
     [Fact]
     public void Armor_ignore_reads_its_layers()
