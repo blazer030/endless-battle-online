@@ -13,12 +13,16 @@ Gemini 和 Codex 各有所長：
 
 1. **Gemini 產動作圖**（使用者在 Gemini 網頁版產，提示詞包由我們出）。
    - 一張 4×3，11 格加一格空白，格子順序同 [BattleGemini.md](BattleGemini.md)。
-   - 提示詞包用 `.design-work/work/battlemock/codex/gemini/make_posepack.py <鍵> <中文名> [--dual]` 產生，輸出到 `.design-work/out/prompt-pack-11-<鍵>/pose/`。
+   - 提示詞包用 `.design-work/work/battlemock/codex/gemini/make_posepack.py <鍵> <中文名> [--dual] [--slim]` 產生，輸出到 `.design-work/out/prompt-pack-11-<鍵>/pose/`。
      - 兩張參考圖：圖 1 是現用的 Codex 待機格，圖 2 是立繪。
-     - 提示詞以 `jobs/<鍵>-oneshot.txt` 的版面、武器、面罩規則和各格動作為底，畫風段落刪成一段。
+     - 提示詞以 `jobs/<鍵>-oneshot.txt` 的版面、武器、面罩規則和各格動作為底。
      - 自動加上倒下兩眼漩渦、閃避往左後仰、施法頭在軀幹正上方，喝藥格併成第 11 格。
      - `--dual` 是刺客的雙刀版。
-     - 第一份是男刺客（2026-12-14）：單刀版約 11000 字元，雙刀版約 10700 字元。精簡的部分只有畫風段落，武器規則和各格動作都沒刪，所以沒有降到 8000。
+     - **預設是完整版**（2026-12-14 使用者：「提示詞可以不要用精簡版」）：結構照女刺客 cute31 那份，圖 1 錨點句、BODY RULE、FACE SHAPE RULE、COLOR RULE、FACE RULE、Style 段都在。
+       - 頭身、臉、配色、頭髮的描述要看圖 1 寫：量頭高、臉寬、眼距、髮色和衣服的顏色，寫進產生器的 `FULL` 表。
+       - 沒寫的角色，產生器會停下。
+     - `--slim` 只留一段短的畫風，檔名加 `-slim`。
+     - 男刺客（第一份）完整版：單刀約 13600 字元，雙刀約 13200 字元。
    - 臉和畫風畫錯沒關係，Codex 會重畫。要看的只有三件事：每格的姿勢、兩手的位置與握法、武器的數量和形狀。
    - 收到圖後先用 `post11.py` 切格（見下方「檔案」），逐格放大檢查。哪格動作不對，就記下來，第 3 步在那格另寫文字。
 2. **拆成三張 2×2 動作圖**：`codexfromgem/make.py` 從切好的格子排出三張，每張 1400 px。
