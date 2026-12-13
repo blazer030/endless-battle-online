@@ -9,10 +9,10 @@ public class CombatantStateTests
     [Fact]
     public void From_MonsterStartsAtFullHpAndSp()
     {
-        var monster = new MonsterDefinition("frost-wolf", "寒狼", Level: 5, HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30, Strength: 18, Intelligence: 5) { Experience = 10 };
+        var monster = new MonsterDefinition("frost-wolf", "寒狼", HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30, Strength: 18, Intelligence: 5) { Experience = 10 };
 
         Assert.Equal(
-            new CombatantState(HealthPoints: 95, MaxHealthPoints: 95, ManaPoints: 10, MaxManaPoints: 10, PhysicalDamage: new DamageRange(14, 20), MagicDamage: new DamageRange(4, 6), PhysicalArmor: 9, MagicArmor: 5, Agility: 13, Spirit: 7, Element: 2, Strength: 18, Intelligence: 5, Level: 5)
+            new CombatantState(HealthPoints: 95, MaxHealthPoints: 95, ManaPoints: 10, MaxManaPoints: 10, PhysicalDamage: new DamageRange(14, 20), MagicDamage: new DamageRange(4, 6), PhysicalArmor: 9, MagicArmor: 5, Agility: 13, Spirit: 7, Element: 2, Strength: 18, Intelligence: 5, Level: 1)
             {
                 EntryRatings = new BattleRatings(Hit: 13, Evasion: 13, PhysicalCritical: 13, MagicCritical: 5, PhysicalCriticalResistance: 18, MagicCriticalResistance: 7, MagicResistance: 7, StatusResistance: 7),
                 Stability = 70,
@@ -20,11 +20,20 @@ public class CombatantStateTests
             CombatantState.From(monster));
     }
 
+    // 遇到的等級記在戰鬥狀態上；沒給等級就是 Lv 1
+    [Fact]
+    public void From_MonsterCarriesTheLevelMet()
+    {
+        var monster = new MonsterDefinition("frost-wolf", "寒狼", HealthPoints: 95, ManaPoints: 10, Attack: 20, MagicAttack: 6, Defense: 9, MagicDefense: 5, Agility: 13, Spirit: 7, Element: 2, Meet: 30) { Experience = 10 };
+
+        Assert.Equal((7, 1), (CombatantState.From(monster, level: 7).Level, CombatantState.From(monster).Level));
+    }
+
     // 規格 Example「水妖」：沒有新欄位時穩定度 70；預設權重下命中、迴避、物理暴擊看敏捷 6，物理暴擊抵抗看力量 12，魔法暴擊看智力 16，其餘三個看精神 12
     [Fact]
     public void Monster_WaterSpiritUsesItsContentValues()
     {
-        var waterSpirit = new MonsterDefinition("monster-6", "水妖", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 20, MagicAttack: 25, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, Meet: 0, Strength: 12, Intelligence: 16) { Experience = 10 };
+        var waterSpirit = new MonsterDefinition("monster-6", "水妖", HealthPoints: 54, ManaPoints: 130, Attack: 20, MagicAttack: 25, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, Meet: 0, Strength: 12, Intelligence: 16) { Experience = 10 };
 
         var state = CombatantState.From(waterSpirit);
 
@@ -40,7 +49,7 @@ public class CombatantStateTests
     [Fact]
     public void Monster_HasNoBaseArmor()
     {
-        var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 0, Attack: 10, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 60, Spirit: 80, Element: 0, Meet: 0, Strength: 300, Intelligence: 300) { Experience = 10 };
+        var monster = new MonsterDefinition("monster-x", "測試", HealthPoints: 54, ManaPoints: 0, Attack: 10, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 60, Spirit: 80, Element: 0, Meet: 0, Strength: 300, Intelligence: 300) { Experience = 10 };
 
         var state = CombatantState.From(monster);
 
@@ -50,7 +59,7 @@ public class CombatantStateTests
     [Fact]
     public void Monster_UsesItsOptionalCombatFields()
     {
-        var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 100, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, Meet: 0)
+        var monster = new MonsterDefinition("monster-x", "測試", HealthPoints: 54, ManaPoints: 130, Attack: 100, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, Meet: 0)
         {
             Experience = 10,
             Hit = 40, Evasion = 30, Stability = 50, ArmorPenetration = 25,
@@ -67,7 +76,7 @@ public class CombatantStateTests
     [Fact]
     public void Monster_ContentRatingReplacesTheWeightedStats()
     {
-        var monster = new MonsterDefinition("monster-x", "測試", Level: 4, HealthPoints: 54, ManaPoints: 130, Attack: 100, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, Meet: 0)
+        var monster = new MonsterDefinition("monster-x", "測試", HealthPoints: 54, ManaPoints: 130, Attack: 100, MagicAttack: 0, Defense: 5, MagicDefense: 12, Agility: 6, Spirit: 12, Element: 5, Meet: 0)
         {
             Experience = 10,
             PhysicalCriticalResistance = 19,

@@ -58,7 +58,7 @@ public class BattleRatingsTests
     [Fact]
     public void Monster_UsesDefaultWeights()
     {
-        var monster = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 6, Spirit: 12, Element: 0, Meet: 0, Strength: 9, Intelligence: 4) { Experience = 10 });
+        var monster = CombatantState.From(new MonsterDefinition("monster-x", "測試", HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 6, Spirit: 12, Element: 0, Meet: 0, Strength: 9, Intelligence: 4) { Experience = 10 });
 
         Assert.Equal((6, 6, 6, 9, 4, 12, 12, 12), RatingsOf(monster));
     }
@@ -67,7 +67,7 @@ public class BattleRatingsTests
     [Fact]
     public void Monster_MagicCriticalResistanceReadsSpirit()
     {
-        var monster = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 6, Spirit: 20, Element: 0, Meet: 0, Strength: 9, Intelligence: 4) { Experience = 10 });
+        var monster = CombatantState.From(new MonsterDefinition("monster-x", "測試", HealthPoints: 10, ManaPoints: 0, Attack: 5, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 6, Spirit: 20, Element: 0, Meet: 0, Strength: 9, Intelligence: 4) { Experience = 10 });
 
         Assert.Equal(20, monster.MagicCriticalResistance);
     }

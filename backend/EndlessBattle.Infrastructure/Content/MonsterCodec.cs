@@ -44,7 +44,6 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
     {
         Id = entry.Id,
         Name = entry.Name,
-        Level = entry.Level,
         HitPoints = entry.HealthPoints,
         SkillPoints = entry.ManaPoints,
         PhysicalDamage = entry.PhysicalDamage,
@@ -67,9 +66,8 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Spirit = entry.Spirit,
         Element = ContentFileJson.ToElement(entry.Element, $"怪物 {entry.Id}"),
         EncounterRate = entry.EncounterRate,
-        PlaceId = entry.PlaceId,
-        SubPlaceIndexes = entry.SubPlaces,
         Experience = entry.Experience,
+        Money = entry.Money,
         Drops = entry.Drops.Select(drop => new MonsterDropRecord { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
         Skills = skills.Select(skill => new MonsterSkillRecord { SkillId = skill.SkillId, Level = skill.Level, ActivationRate = skill.Rate }).ToList(),
         ExclusiveMissionId = entry.MissionId,
@@ -81,7 +79,6 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
     {
         Id = record.Id,
         Name = record.Name,
-        Level = record.Level,
         HealthPoints = record.HitPoints,
         ManaPoints = record.SkillPoints,
         PhysicalDamage = record.PhysicalDamage,
@@ -102,9 +99,8 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Spirit = record.Spirit,
         Element = (int)record.Element,
         EncounterRate = record.EncounterRate,
-        PlaceId = record.PlaceId,
-        SubPlaces = record.SubPlaceIndexes,
         Experience = record.Experience,
+        Money = record.Money,
         Drops = record.Drops.Select(drop => new MonsterDropEntry { ItemId = drop.ItemId, DropRarity = drop.DropRarity }).ToList(),
         Strength = record.Strength,
         Intelligence = record.Intelligence,
@@ -119,8 +115,6 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         public required string Id { get; init; }
 
         public required string Name { get; init; }
-
-        public required int Level { get; init; }
 
         public required int HealthPoints { get; init; }
 
@@ -142,11 +136,9 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         public required int EncounterRate { get; init; }
 
-        public required int PlaceId { get; init; }
-
-        public required IReadOnlyList<int> SubPlaces { get; init; }
-
         public required int Experience { get; init; }
+
+        public required int Money { get; init; }
 
         public required IReadOnlyList<MonsterDropEntry> Drops { get; init; }
 

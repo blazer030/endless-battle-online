@@ -10,6 +10,10 @@ public class MissionTableTests
     private static readonly JsonGameContent Content =
         JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
 
+    // 原版每隻怪只在一個地點（全域是 0）：遭遇列的地點只有一個
+    private static int PlaceOf(string monsterId) =>
+        Content.AllEncounters.Where(row => row.MonsterId == monsterId).Select(row => row.PlaceId).Distinct().Single();
+
     private static IEnumerable<MissionDefinition> Regular => Content.AllMissions.Where(mission => !mission.Daily);
 
     private static IEnumerable<MissionDefinition> Dailies => Content.AllMissions.Where(mission => mission.Daily);
@@ -45,7 +49,7 @@ public class MissionTableTests
             Assert.Equal(MissionDefinition.ExperiencePerLevel * mission.Level, mission.Experience);
             foreach (var kill in mission.Kills)
             {
-                Assert.Equal(Content.GetMonster(kill.MonsterId).PlaceId, mission.PlaceId);
+                Assert.Equal(PlaceOf(kill.MonsterId), mission.PlaceId);
             }
         });
     }
@@ -92,7 +96,7 @@ public class MissionTableTests
         var mission = Content.GetMission(missionId);
 
         var expected = Content.AllMonsters.Where(monster => !CustomContent.IsCustom(monster.Id))
-            .Where(monster => monster.PlaceId >= firstPlace && monster.PlaceId <= lastPlace && monster.Meet == 0 && monster.MissionId is null)
+            .Where(monster => PlaceOf(monster.Id) >= firstPlace && PlaceOf(monster.Id) <= lastPlace && monster.Meet == 0 && monster.MissionId is null)
             .Select(monster => monster.Id)
             .ToList();
         Assert.NotEmpty(expected);
@@ -119,7 +123,7 @@ public class MissionTableTests
     {
         var mission = Content.GetMission(missionId);
         var expectedKills = Content.AllMonsters.Where(monster => !CustomContent.IsCustom(monster.Id))
-            .Where(monster => placeIds.Contains(monster.PlaceId) && monster.Meet == 0 && monster.MissionId is null)
+            .Where(monster => placeIds.Contains(PlaceOf(monster.Id)) && monster.Meet == 0 && monster.MissionId is null)
             .SelectMany(monster => new[] { 5, 6, 7 }.Select(count => new KillTarget(monster.Id, count)))
             .ToList();
 
@@ -142,6 +146,6 @@ public class MissionTableTests
             Assert.True(!monster.Npc || owner.Kills.Any(kill => kill.MonsterId == monster.Id));
             Assert.DoesNotContain(Dailies.SelectMany(mission => mission.DailyKills), kill => kill.MonsterId == monster.Id);
         });
-        Assert.Equal(("mission-2", 4, 40), (Content.GetMonster("monster-212").MissionId, Content.GetMonster("monster-212").PlaceId, Content.GetMonster("monster-212").Level));
+        Assert.Equal(("mission-2", 4), (Content.GetMonster("monster-212").MissionId, PlaceOf("monster-212")));
     }
 }

@@ -633,7 +633,7 @@ public class RoundResolverTests
     [Fact]
     public void Strike_AgainstAMonsterWithZeroStats_KeepsItsRatingsAtZero()
     {
-        var herald = CombatantState.From(new MonsterDefinition("monster-x", "測試", Level: 1, HealthPoints: 10, ManaPoints: 0, Attack: 50, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0) { Experience = 10 });
+        var herald = CombatantState.From(new MonsterDefinition("monster-x", "測試", HealthPoints: 10, ManaPoints: 0, Attack: 50, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0) { Experience = 10 });
         var character = Fighter(physical: new DamageRange(100, 100)) with { Strength = 10 };
 
         var characterStrike = RoundResolver.Strike(character, herald, [AttackKind.Physical], new ScriptedRandom(0, 0.0, 0.9999));

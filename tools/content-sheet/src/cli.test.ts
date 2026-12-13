@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { beforeEach, expect, test } from "vitest"
@@ -53,6 +53,22 @@ test("Import_UnchangedWorkbookLeavesFilesAsTheyWere", async () => {
 
   expect(await content("monsters.json")).toBe(monsters)
   expect(await content("inn.json")).toBe(inn)
+  expect(lines.at(-1)).toBe("內容檔沒有變更")
+})
+
+// 正式內容的 13 個檔（含 encounters.json）經過試算表檔案匯出再匯入，逐字不變
+test("ExportImport_RealContentRoundTripsThroughTheWorkbook", { timeout: 120_000 }, async () => {
+  const names = (await readdir(contentDirectory)).filter((name) => name.endsWith(".json")).sort()
+  expect(names).toHaveLength(13)
+  expect(names).toContain("encounters.json")
+  await rm(join(root, "backend/content"), { recursive: true })
+  await cp(contentDirectory, join(root, "backend/content"), { recursive: true })
+
+  expect(await run("export", "out.xlsx")).toBe(0)
+  expect(await run("import", "out.xlsx")).toBe(0)
+
+  for (const name of names)
+    expect(await content(name), name).toBe(await readFile(join(contentDirectory, name), "utf8"))
   expect(lines.at(-1)).toBe("內容檔沒有變更")
 })
 

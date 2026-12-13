@@ -27,7 +27,7 @@ public class AdminDraftCheckTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var monster = await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/test-sprite", CancellationToken);
-        monster!["level"] = 3;
+        monster!["money"] = 7;
 
         var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
 
@@ -44,17 +44,17 @@ public class AdminDraftCheckTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var monster = await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/test-sprite", CancellationToken);
-        monster!["placeId"] = 9;
+        monster!["encounterRate"] = 101;
 
         var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
 
         var status = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.False(status.GetProperty("valid").GetBoolean());
-        Assert.Equal("怪物 test-sprite 引用了不存在的地區：9", status.GetProperty("error").GetString());
+        Assert.Equal("怪物 test-sprite 的 encounterRate 必須在 0～100", status.GetProperty("error").GetString());
         var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/test-sprite", CancellationToken);
-        Assert.Equal(9, saved!["placeId"]!.GetValue<int>());
+        Assert.Equal(101, saved!["encounterRate"]!.GetValue<int>());
         var draft = await client.GetFromJsonAsync<JsonElement>("/admin/draft", CancellationToken);
-        Assert.Equal("怪物 test-sprite 引用了不存在的地區：9", draft.GetProperty("error").GetString());
+        Assert.Equal("怪物 test-sprite 的 encounterRate 必須在 0～100", draft.GetProperty("error").GetString());
     }
 
     [Fact]

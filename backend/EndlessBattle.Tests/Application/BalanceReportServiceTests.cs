@@ -60,9 +60,10 @@ public class BalanceReportServiceTests
                 level!["effects"] = new JsonArray(new JsonObject { ["kind"] = "Stun", ["chance"] = 100, ["rounds"] = 0 });
             }
         });
+        var plainMonsters = JsonGameContent.Load(directories.Official).EncountersOf(1).Select(encounter => encounter.Monster.Id).ToHashSet();
         Edit(directories, "monsters.json", root =>
         {
-            foreach (var monster in root["monsters"]!.AsArray().Where(monster => monster!["placeId"]!.GetValue<int>() == 1))
+            foreach (var monster in root["monsters"]!.AsArray().Where(monster => plainMonsters.Contains(monster!["id"]!.GetValue<string>())))
             {
                 monster!["healthPoints"] = 5;
                 monster["spirit"] = 0;
@@ -75,6 +76,32 @@ public class BalanceReportServiceTests
         Assert.Equal(1, plain.WinRate);
         Assert.True(plain.DamagePerSecond > 0);
         Assert.Null(plain.RoundsSurvived);
+    }
+
+    // 雪精在測試平原分區 1、2 各一列，改成指定的等級區間；回傳平原每個職業的單挑數字
+    private static List<(double WinRate, double DamagePerSecond, double? RoundsSurvived)> PlainDuelsWithSpriteAt((int Minimum, int Maximum) first, (int Minimum, int Maximum) second)
+    {
+        using var directories = new AdminContentDirectories();
+        Edit(directories, "encounters.json", root =>
+        {
+            var rows = root["encounters"]!.AsArray().Select(row => row!.AsObject()).Where(row => (string?)row["monsterId"] == "test-sprite").ToList();
+            Assert.Equal([1, 2], rows.Select(row => (int)row["subPlace"]!));
+            (rows[0]["minimumLevel"], rows[0]["maximumLevel"]) = (first.Minimum, first.Maximum);
+            (rows[1]["minimumLevel"], rows[1]["maximumLevel"]) = (second.Minimum, second.Maximum);
+        });
+
+        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5));
+        return report.Matchups.Where(row => row.PlaceId == 1).Select(row => (row.WinRate, row.DamagePerSecond, row.RoundsSurvived)).ToList();
+    }
+
+    // 規格 monster-levels「Middle level」：等級 3～4 與 6～8 合併成 3～8，打 (3 + 8) ÷ 2 = 5 級；和只放 5 級時一樣，和 1 級時不同
+    [Fact]
+    public void Matchups_FightMonstersAtTheMiddleOfTheirRange()
+    {
+        var middle = PlainDuelsWithSpriteAt((3, 4), (6, 8));
+
+        Assert.Equal(PlainDuelsWithSpriteAt((5, 5), (5, 5)), middle);
+        Assert.NotEqual(PlainDuelsWithSpriteAt((1, 1), (1, 1)), middle);
     }
 
     // 規格 Example「damage per second」
@@ -370,7 +397,7 @@ public class BalanceReportServiceTests
             job,
             [],
             place,
-            content.MonstersOf(place.Id),
+            content.EncountersOf(place.Id),
             content.GetItem,
             [new EquippedSkill(burst, burst.MaxLevel, Slot: 1), new EquippedSkill(ironSkin, ironSkin.MaxLevel, Slot: SkillLoadout.ActiveSlots + 1)],
             start,
@@ -383,8 +410,8 @@ public class BalanceReportServiceTests
         var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
 
         var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
-        // 固定種子的結果（3,440 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；critical-curve-and-both-strikes 暴擊率與命中率改兩段直線後重新釘的值
-        Assert.Equal((64_918, 3_440), (run.Summary.Experience, run.Summary.Wins));
+        // 固定種子的結果（3,408 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；monster-levels 金錢不再擲骰、亂數序列錯開後重新釘的值
+        Assert.Equal((64_246, 3_408), (run.Summary.Experience, run.Summary.Wins));
         Assert.Equal(run.Summary.Experience / BalanceReportService.SimulatedHours, plain.ExpPerHour);
     }
 
@@ -396,7 +423,7 @@ public class BalanceReportServiceTests
         var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 5));
 
         // TestContent：4 個有怪物的地區；初階 4 個、進階 3 個職業；順序是地區再職業（內容順序）
-        var places = content.AllPlaces.Where(place => content.MonstersOf(place.Id).Count > 0).Select(place => place.Id);
+        var places = content.AllPlaces.Where(place => content.EncountersOf(place.Id).Count > 0).Select(place => place.Id);
         var jobs = content.AllJobs.Select(job => job.Id).ToList();
         Assert.Contains(content.AllJobs, job => job.Tier > 1);
         Assert.Equal(

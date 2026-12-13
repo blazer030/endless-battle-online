@@ -16,6 +16,7 @@ public class AdminContentReadTests(MySqlDatabaseFixture database)
     [InlineData("skills", 13, "burst")]
     [InlineData("areas", 2, "central")]
     [InlineData("places", 4, "1")]
+    [InlineData("encounters", 12, "1:1:test-sprite")]
     public async Task List_ReturnsEveryRecordOfTheKind(string kind, int count, string firstId)
     {
         using var directories = new AdminContentDirectories();

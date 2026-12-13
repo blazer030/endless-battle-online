@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<ContentRecordService<AreaRecord>>();
         services.AddScoped<ContentRecordService<PlaceRecord>>();
         services.AddScoped<ContentRecordService<SkillRecord>>();
+        services.AddScoped<ContentRecordService<EncounterRecord>>();
         services.AddScoped<IContentRecordCheck<SkillRecord>, SkillJobCheck>();
         services.AddScoped<IContentRecordCheck<SkillRecord>, SkillStrikeCheck>();
         services.AddScoped<IContentRecordCheck<SkillRecord>, SkillPartsCheck>();

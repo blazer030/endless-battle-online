@@ -25,7 +25,6 @@ export const MonsterConverter = {
     return MonsterVo.create({
       id: parseString(dto.id, field("id")),
       name: parseString(dto.name, field("name")),
-      level: parseNumber(dto.level, field("level")),
       hitPoints: parseNumber(dto.hitPoints, field("hitPoints")),
       skillPoints: parseNumber(dto.skillPoints, field("skillPoints")),
       physicalDamage: parseNumber(dto.physicalDamage, field("physicalDamage")),
@@ -54,9 +53,8 @@ export const MonsterConverter = {
       spirit: parseNumber(dto.spirit, field("spirit")),
       element: parseOneOf(dto.element, field("element"), contentElements),
       encounterRate: parseNumber(dto.encounterRate, field("encounterRate")),
-      placeId: parseNumber(dto.placeId, field("placeId")),
-      subPlaceIndexes: parseArray(dto.subPlaceIndexes, field("subPlaceIndexes"), parseNumber),
       experience: parseNumber(dto.experience, field("experience")),
+      money: parseNumber(dto.money, field("money")),
       drops: parseArray(dto.drops, field("drops"), (item, itemPath) => {
         const drop = parseObject(item, itemPath)
         return {
@@ -82,7 +80,6 @@ export const MonsterConverter = {
     return {
       id: vo.id,
       name: vo.name,
-      level: vo.level,
       hitPoints: vo.hitPoints,
       skillPoints: vo.skillPoints,
       physicalDamage: vo.physicalDamage,
@@ -105,9 +102,8 @@ export const MonsterConverter = {
       spirit: vo.spirit,
       element: vo.element,
       encounterRate: vo.encounterRate,
-      placeId: vo.placeId,
-      subPlaceIndexes: [...vo.subPlaceIndexes],
       experience: vo.experience,
+      money: vo.money,
       drops: vo.drops.map((drop) => ({ ...drop })),
       skills: vo.skills.map((skill) => ({ ...skill })),
       exclusiveMissionId: vo.exclusiveMissionId,

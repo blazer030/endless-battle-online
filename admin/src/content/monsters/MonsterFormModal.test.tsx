@@ -128,7 +128,7 @@ describe("MonsterFormModal", () => {
     expect(lastBody(calls, "PUT").armorPenetration).toBe(300)
   })
 
-  it("saves the new level, closes the dialog and shows it in the list", async () => {
+  it("saves the new money, closes the dialog and shows it in the list", async () => {
     let saved = monsterDto()
     const calls = renderMonsters({
       "GET /admin/content/monsters": () => [saved],
@@ -139,11 +139,14 @@ describe("MonsterFormModal", () => {
     })
     const dialog = await openEdit()
 
-    await setNumber(dialog, "等級", "9")
+    // 等級與地點改由遭遇清單決定，怪物表單沒有這兩欄
+    expect(within(dialog).queryByLabelText("等級")).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole("combobox", { name: "地區" })).not.toBeInTheDocument()
+    await setNumber(dialog, "金錢", "40")
     await save(dialog)
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(lastBody(calls, "PUT")).toEqual({ ...monsterDto(), level: 9 })
+    expect(lastBody(calls, "PUT")).toEqual({ ...monsterDto(), money: 40 })
     // 打開頁面讀一次，存檔後要再讀一次草稿狀態
     await waitFor(() =>
       expect(
@@ -151,32 +154,7 @@ describe("MonsterFormModal", () => {
       ).toBeGreaterThan(1),
     )
     const row = await screen.findByRole("row", { name: /monster-1/ })
-    expect(within(row).getByText("9")).toBeInTheDocument()
-  })
-
-  it("sends the chosen place and the index of the ticked sub-place", async () => {
-    const calls = renderMonsters({}, [monsterDto({ placeId: 2, subPlaceIndexes: [] })])
-    const dialog = await openEdit()
-
-    await chooseOption(within(dialog).getByRole("combobox", { name: "地區" }), "中央平原")
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: "綠風草地" }))
-    await save(dialog)
-
-    await waitFor(() => expect(lastBody(calls, "PUT")?.placeId).toBe(1))
-    expect(lastBody(calls, "PUT").subPlaceIndexes).toEqual([2])
-  })
-
-  it("clears the ticked sub-places when the place changes", async () => {
-    const calls = renderMonsters({}, [monsterDto({ placeId: 1, subPlaceIndexes: [2, 3] })])
-    const dialog = await openEdit()
-    expect(within(dialog).getByRole("checkbox", { name: "綠風草地" })).toBeChecked()
-
-    await chooseOption(within(dialog).getByRole("combobox", { name: "地區" }), "灼熱荒漠")
-
-    expect(within(dialog).queryByRole("checkbox", { name: "綠風草地" })).not.toBeInTheDocument()
-    expect(within(dialog).getByRole("checkbox", { name: "黃沙古道" })).not.toBeChecked()
-    await save(dialog)
-    await waitFor(() => expect(lastBody(calls, "PUT")?.subPlaceIndexes).toEqual([]))
+    expect(within(row).getByText("40")).toBeInTheDocument()
   })
 
   it("adds a drop and an exclusive mission by name and sends their ids", async () => {
@@ -228,7 +206,7 @@ describe("MonsterFormModal", () => {
     await userEvent.click(within(dialog).getByRole("checkbox", { name: "NPC" }))
 
     for (const hidden of [
-      "等級",
+      "金錢",
       "HP",
       "SP",
       "物理傷害",
@@ -243,9 +221,7 @@ describe("MonsterFormModal", () => {
     }
     expect(within(dialog).queryByRole("button", { name: "新增掉落" })).not.toBeInTheDocument()
     expect(within(dialog).getByLabelText("名稱")).toBeInTheDocument()
-    expect(within(dialog).getByRole("combobox", { name: "地區" })).toBeInTheDocument()
     expect(within(dialog).getByRole("combobox", { name: "限定任務" })).toBeInTheDocument()
-    expect(within(dialog).getByRole("checkbox", { name: "綠風草地" })).toBeInTheDocument()
     expect(within(dialog).getByLabelText("遇敵率")).toBeInTheDocument()
     await userEvent.type(within(dialog).getByLabelText("遭遇訊息"), "你好")
     await save(dialog)
@@ -253,7 +229,6 @@ describe("MonsterFormModal", () => {
     await waitFor(() => expect(lastBody(calls, "PUT")?.isNpc).toBe(true))
     expect(lastBody(calls, "PUT")).toEqual({
       ...monsterDto(),
-      level: 0,
       hitPoints: 0,
       skillPoints: 0,
       physicalDamage: 0,
@@ -266,6 +241,7 @@ describe("MonsterFormModal", () => {
       spirit: 0,
       element: "None",
       experience: 0,
+      money: 0,
       drops: [],
       skills: [],
       exclusiveMissionId: "mission-2",
@@ -317,9 +293,8 @@ describe("MonsterFormModal", () => {
     await waitFor(() => expect(lastBody(calls, "POST")?.id).toBe("monster-900"))
     expect(lastBody(calls, "POST")).toMatchObject({
       name: "新怪",
-      level: 0,
       experience: 5,
-      placeId: 0,
+      money: 0,
       element: "None",
       drops: [],
       skills: [],

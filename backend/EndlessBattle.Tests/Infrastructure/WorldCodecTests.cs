@@ -1,3 +1,4 @@
+using EndlessBattle.Application.Admin.Content;
 using EndlessBattle.Infrastructure.Content;
 
 namespace EndlessBattle.Tests.Infrastructure;
@@ -26,5 +27,29 @@ public class WorldCodecTests
         Assert.Contains("\"name\": \"改名\"", written);
         Assert.Contains("\"startingPlaceId\": 1", written);
         Assert.Contains("\"areas\": [", written);
+    }
+
+    // 大區的經驗倍率與地點的掉落：寫了就讀進紀錄、寫回原樣；沒寫時紀錄是 1 與空清單，寫回也不出現
+    [Fact]
+    public void WorldCodec_ReadsAndWritesTheExperienceMultiplierAndPlaceDrops()
+    {
+        var files = CodecRoundTrip.ReadFiles(Path.Combine(AppContext.BaseDirectory, "TestContent"), new PlaceCodec());
+        var world = files["world.json"]
+            .Replace("\"placeIds\": [1, 2, 20]}", "\"placeIds\": [1, 2, 20], \"experienceMultiplier\": 1.5}")
+            .Replace("\"recommended\": [6, 15], \"restricted\": false}", "\"recommended\": [6, 15], \"restricted\": false, \"drops\": [{\"itemId\": \"test-ore\", \"dropRarity\": 3}]}");
+        Assert.Contains("\"experienceMultiplier\": 1.5", world);
+        Assert.Contains("\"drops\": [", world);
+        var edited = new Dictionary<string, string> { ["world.json"] = ContentFileFormatter.Format(System.Text.Json.Nodes.JsonNode.Parse(world)!.AsObject()) };
+
+        var areas = new AreaCodec().Read(edited);
+        var places = new PlaceCodec().Read(edited);
+
+        Assert.Equal(1.5, areas.Single(area => area.Name == "測試大陸").ExperienceMultiplier);
+        Assert.All(areas.Where(area => area.Name != "測試大陸"), area => Assert.Equal(1, area.ExperienceMultiplier));
+        var cave = places.Single(place => place.Name == "測試洞窟");
+        Assert.Equal([new MonsterDropRecord { ItemId = "test-ore", DropRarity = 3 }], cave.Drops);
+        Assert.All(places.Where(place => place.Name != "測試洞窟"), place => Assert.Empty(place.Drops));
+        Assert.Equal(edited["world.json"], new AreaCodec().Write(areas, edited)["world.json"]);
+        Assert.Equal(edited["world.json"], new PlaceCodec().Write(places, edited)["world.json"]);
     }
 }

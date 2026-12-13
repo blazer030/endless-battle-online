@@ -17,11 +17,10 @@ public class MonsterFormulaTests
         var baseline = MonsterFormula.Baseline(level);
 
         Assert.Equal(
-            (level, hp, sp, at, mat, df, mdf, agi, au),
-            (baseline.Level, baseline.HealthPoints, baseline.ManaPoints, baseline.Attack, baseline.MagicAttack, baseline.Defense, baseline.MagicDefense, baseline.Agility, baseline.Spirit));
+            (hp, sp, at, mat, df, mdf, agi, au),
+            (baseline.HealthPoints, baseline.ManaPoints, baseline.Attack, baseline.MagicAttack, baseline.Defense, baseline.MagicDefense, baseline.Agility, baseline.Spirit));
         Assert.Equal($"baseline-{level}", baseline.Id);
-        Assert.Equal((0, 0, 0), (baseline.Element, baseline.Meet, baseline.PlaceId));
-        Assert.Empty(baseline.SubPlaces);
+        Assert.Equal((0, 0), (baseline.Element, baseline.Meet));
     }
 
     // 0.5 的進位方向：L=5 時 mdf = 2+4.5 = 6.5 → AwayFromZero 為 7（銀行家捨入會得 6）

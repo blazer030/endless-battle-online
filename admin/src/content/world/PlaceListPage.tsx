@@ -17,6 +17,7 @@ import { useState } from "react"
 import { namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
 import { ContentListLayout, contentPageSize } from "../shared/ContentListLayout"
+import { DropList } from "../shared/DropList"
 import { NumberField, RowEditButton } from "../shared/fields"
 import { requiredNumber, requiredText } from "../shared/rules"
 import { matchesSearch } from "../shared/search"
@@ -30,6 +31,7 @@ type PlaceFormValues = {
   recommendedMinimum: number
   recommendedMaximum: number
   restricted: boolean
+  drops: { itemId: string; dropRarity: number }[]
 }
 
 const blankPlaceValues: PlaceFormValues = {
@@ -39,6 +41,7 @@ const blankPlaceValues: PlaceFormValues = {
   recommendedMinimum: 1,
   recommendedMaximum: 1,
   restricted: false,
+  drops: [],
 }
 
 const placeToValues = (place: PlaceVo): PlaceFormValues => ({
@@ -48,6 +51,7 @@ const placeToValues = (place: PlaceVo): PlaceFormValues => ({
   recommendedMinimum: place.recommendedMinimum,
   recommendedMaximum: place.recommendedMaximum,
   restricted: place.restricted,
+  drops: place.drops.map((drop) => ({ ...drop })),
 })
 
 const placeFromValues = (values: PlaceFormValues): PlaceVo =>
@@ -103,6 +107,7 @@ function PlaceFields({ mode }: { mode: "edit" | "create" }) {
           </Form.Item>
         )}
       </Form.List>
+      <DropList />
     </>
   )
 }

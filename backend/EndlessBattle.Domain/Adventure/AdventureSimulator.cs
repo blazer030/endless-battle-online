@@ -20,12 +20,13 @@ public static class AdventureSimulator
     // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變；
     // waitMultiplier：等待乘上的倍率，看著的節奏是 1，沒在看的時間用 BattleTiming.IdleWaitMultiplier；
     // reportEvents：沒在看的時間不輸出事件，只進摘要
+    // experienceMultiplier：所在地點的大區經驗倍率，乘在打倒怪物的基本經驗上
     public static AdventureRun Run(
         Character character,
         JobDefinition job,
         IReadOnlyList<JobBonus> levelBonuses,
         PlaceDefinition place,
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+        IReadOnlyList<PlaceEncounter> encounters,
         Func<string, ItemDefinition> items,
         IReadOnlyList<EquippedSkill> skills,
         DateTimeOffset from,
@@ -40,10 +41,12 @@ public static class AdventureSimulator
         IReadOnlyList<CharacterBuff>? buffs = null,
         IReadOnlyList<CharacterBuff>? lodgings = null,
         double waitMultiplier = 1,
-        bool reportEvents = true)
+        bool reportEvents = true,
+        double experienceMultiplier = 1)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, placeMonsters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings, experienceMultiplier,
+            place.Drops);
         var totalSeconds = (to - from).TotalSeconds;
 
         // 只要還有可用時間就開新的一輪，開打的戰鬥一律打完（可能超過可用時間）；不輸出事件時照樣結算
@@ -60,7 +63,7 @@ public static class AdventureSimulator
         Character character,
         JobDefinition job,
         IReadOnlyList<JobBonus> levelBonuses,
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+        IReadOnlyList<PlaceEncounter> encounters,
         Func<string, ItemDefinition> items,
         IReadOnlyList<EquippedSkill> skills,
         DateTimeOffset at,
@@ -72,10 +75,13 @@ public static class AdventureSimulator
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null,
+        double experienceMultiplier = 1,
+        IReadOnlyList<DropEntry>? placeDrops = null)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, placeMonsters, items, skills, at, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, at, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings, experienceMultiplier,
+            placeDrops ?? []);
         simulation.Round(keepEvents: true, waitMultiplier: 1);
         return simulation.Result();
     }
@@ -87,7 +93,7 @@ public static class AdventureSimulator
         Character character,
         JobDefinition job,
         IReadOnlyList<JobBonus> levelBonuses,
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+        IReadOnlyList<PlaceEncounter> encounters,
         Func<string, ItemDefinition> items,
         IReadOnlyList<EquippedSkill> skills,
         DateTimeOffset settledAt,
@@ -102,10 +108,13 @@ public static class AdventureSimulator
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null,
+        double experienceMultiplier = 1,
+        IReadOnlyList<DropEntry>? placeDrops = null)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, placeMonsters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings);
+            character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings, experienceMultiplier,
+            placeDrops ?? []);
         var idleSeconds = (idleUntil - idleFrom).TotalSeconds;
         while (simulation.Cursor < idleSeconds)
         {
@@ -126,13 +135,15 @@ public static class AdventureSimulator
     {
         private readonly JobDefinition job;
         private readonly IReadOnlyList<JobBonus> levelBonuses;
-        private readonly IReadOnlyList<MonsterDefinition> placeMonsters;
+        private readonly IReadOnlyList<PlaceEncounter> encounters;
         private readonly Func<string, ItemDefinition> items;
         private readonly IReadOnlyList<EquippedSkill> skills;
         private readonly IRandomSource random;
         private readonly string? masterySkillName;
         private readonly IReadOnlyList<CharacterBuff> buffs;
         private readonly IReadOnlyList<CharacterBuff> lodgings;
+        private readonly double experienceMultiplier;
+        private readonly IReadOnlyList<DropEntry> placeDrops;
         private readonly Pet? carriedPet;
         private readonly int petCount;
         private readonly EquipmentBonus bonus;
@@ -156,7 +167,7 @@ public static class AdventureSimulator
             Character character,
             JobDefinition job,
             IReadOnlyList<JobBonus> levelBonuses,
-            IReadOnlyList<MonsterDefinition> placeMonsters,
+            IReadOnlyList<PlaceEncounter> encounters,
             Func<string, ItemDefinition> items,
             IReadOnlyList<EquippedSkill> skills,
             DateTimeOffset from,
@@ -168,12 +179,14 @@ public static class AdventureSimulator
             IReadOnlyList<ActiveMission>? missions,
             AdventureCompanions? companions,
             IReadOnlyList<CharacterBuff>? buffs,
-            IReadOnlyList<CharacterBuff>? lodgings)
+            IReadOnlyList<CharacterBuff>? lodgings,
+            double experienceMultiplier,
+            IReadOnlyList<DropEntry> placeDrops)
         {
             this.character = character;
             this.job = job;
             this.levelBonuses = levelBonuses;
-            this.placeMonsters = placeMonsters;
+            this.encounters = encounters;
             this.items = items;
             this.skills = skills;
             origin = from;
@@ -186,6 +199,8 @@ public static class AdventureSimulator
             // 密藥與房型加成依每場的開打時刻判斷是否生效，不擲骰；都沒有時擲骰序列不變
             this.buffs = buffs ?? [];
             this.lodgings = lodgings ?? [];
+            this.experienceMultiplier = experienceMultiplier;
+            this.placeDrops = placeDrops;
             carriedPet = companions?.CarriedPet;
             capture = companions?.Capture;
             petCount = companions?.PetCount ?? 0;
@@ -246,7 +261,8 @@ public static class AdventureSimulator
             // 任務怪只在其任務尚未達成且未過期時出現；任務邏輯不擲骰，沒有任務怪時擲骰序列不變
             var fightStartsAt = origin.AddSeconds(Cursor);
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightStartsAt);
-            var definition = MonsterPool.Pick(placeMonsters, character.PlaceId, character.SubPlace, random, spawnable);
+            var encounter = MonsterPool.Pick(encounters, character.PlaceId, character.SubPlace, random, spawnable);
+            var definition = encounter.Monster.AtLevel(encounter.Level);
 
             // NPC 不戰鬥、沒有報酬、不算場次，也不再擲骰；目標未滿才計入任務
             if (definition.Npc)
@@ -268,7 +284,7 @@ public static class AdventureSimulator
             }
 
             var player = Buffs.ApplyTo(CombatBridge.ToCombatant(character, job, levelBonuses, bonus), buffs, fightStartsAt, lodgings);
-            var monster = CombatantState.From(definition);
+            var monster = CombatantState.From(definition, encounter.Level);
             // 寵物每場重新建立，代擋量不帶到下一場
             var pet = carriedPet is null ? null : PetBattle.ToCombatant(carriedPet, player, monster);
             // 補給的剩餘數量一場接一場帶下去；每場的 9 次上限由戰鬥自己重新計算
@@ -283,7 +299,7 @@ public static class AdventureSimulator
 
             if (keepEvents)
             {
-                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, definition.Level, definition.HealthPoints, definition.HealthPoints,
+                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, encounter.Level, definition.HealthPoints, definition.HealthPoints,
                     player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Name, carriedPet?.MonsterId, pet?.Guard));
                 foreach (var battleEvent in outcome.Events)
                 {
@@ -317,13 +333,13 @@ public static class AdventureSimulator
                     break;
                 case CombatSide.Player:
                     wins++;
-                    // 經驗密藥只乘勝場的經驗；經驗是內容的固定值，不擲骰
+                    // 經驗密藥只乘勝場的經驗；經驗與金錢照遇到的等級放大，不擲骰
                     experience = Buffs.Scale(
-                        RewardFormulas.Experience(definition),
+                        RewardFormulas.Experience(encounter.Monster, encounter.Level, experienceMultiplier),
                         Buffs.Multiplier(buffs, BuffKind.Experience, fightStartsAt, lodgings));
-                    money = RewardFormulas.Money(definition, random);
-                    // 擲骰順序：金錢 → 掉落，升級的擲骰在掉落之後
-                    dropped = DropRoller.Roll(definition.Drops, random);
+                    money = RewardFormulas.Money(encounter.Monster, encounter.Level);
+                    // 先擲怪物的掉落、再擲地點的；升級的擲骰在掉落之後
+                    dropped = [.. DropRoller.Roll(definition.Drops, random), .. DropRoller.Roll(placeDrops, random)];
                     break;
                 case CombatSide.Monster:
                     // 死亡沒有懲罰，HP 留在 0，下一場前住宿
@@ -332,7 +348,8 @@ public static class AdventureSimulator
                 default:
                     // 超限：部分經驗，沒有金錢，不計敗場
                     timeouts++;
-                    experience = RewardFormulas.TimeoutExperience(definition, outcome.DamageDealtToMonster);
+                    experience = RewardFormulas.TimeoutExperience(
+                        RewardFormulas.Experience(encounter.Monster, encounter.Level, experienceMultiplier), definition.HealthPoints, outcome.DamageDealtToMonster);
                     break;
             }
 

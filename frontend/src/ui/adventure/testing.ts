@@ -236,7 +236,8 @@ export const monster = (
 ) => ({
   monsterId: `monster-${name}`,
   name,
-  level,
+  minimumLevel: level,
+  maximumLevel: level,
   frequency,
 })
 

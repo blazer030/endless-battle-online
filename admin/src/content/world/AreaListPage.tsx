@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Button, Col, Form, Input, Row, Select, Table } from "antd"
+import { Button, Col, Form, Input, InputNumber, Row, Select, Table } from "antd"
 import { useState } from "react"
 import { filterChoice, namedChoices } from "../shared/choices"
 import { ContentFormModal, type ContentEditorState } from "../shared/ContentFormModal"
@@ -10,14 +10,15 @@ import { matchesSearch } from "../shared/search"
 import { areaRepository, placeRepository } from "./worldRepository"
 import { AreaVo } from "./WorldVo"
 
-type AreaFormValues = { id: string; name: string; placeIds: number[] }
+type AreaFormValues = { id: string; name: string; placeIds: number[]; experienceMultiplier: number }
 
-const blankAreaValues: AreaFormValues = { id: "", name: "", placeIds: [] }
+const blankAreaValues: AreaFormValues = { id: "", name: "", placeIds: [], experienceMultiplier: 1 }
 
 const areaToValues = (area: AreaVo): AreaFormValues => ({
   id: area.id,
   name: area.name,
   placeIds: [...area.placeIds],
+  experienceMultiplier: area.experienceMultiplier,
 })
 
 const areaFromValues = (values: AreaFormValues): AreaVo =>
@@ -43,6 +44,13 @@ function AreaFields({ mode }: { mode: "edit" | "create" }) {
           </Form.Item>
         </Col>
       </Row>
+      <Form.Item
+        name="experienceMultiplier"
+        label="經驗倍率"
+        rules={[{ required: true, message: "請填寫經驗倍率" }]}
+      >
+        <InputNumber min={0.01} max={100} step={0.1} style={{ width: 160 }} />
+      </Form.Item>
       <Form.Item name="placeIds" label="地區">
         <Select
           mode="multiple"

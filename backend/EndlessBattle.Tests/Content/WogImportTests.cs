@@ -4,6 +4,7 @@ using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -86,14 +87,18 @@ public class WogImportTests
     {
         var npc = Content.GetMonster("monster-265");
 
-        Assert.Equal((true, "mission-133", 0), (npc.Npc, npc.MissionId, npc.Level));
+        Assert.Equal((true, "mission-133"), (npc.Npc, npc.MissionId));
         Assert.Equal("我是倫魯 你想要前往熔炎火山打敗熔炎巨龍？ 那你一定會需要我的協助，但是你也必須拿到召喚 希瓦", npc.NpcMessage);
     }
 
+    // 原版沒寫子地區的怪，地點的每個子地區各一列
     [Fact]
     public void Import_WritesMonsterWithoutSubPlaces()
     {
-        Assert.Empty(Content.GetMonster("monster-399").SubPlaces);
+        var rows = Content.AllEncounters.Where(row => row.MonsterId == "monster-399").ToList();
+        var place = Content.GetPlace(Assert.Single(rows.Select(row => row.PlaceId).Distinct()));
+
+        Assert.Equal(place.SubPlaces.Select(subPlace => (int?)subPlace.Index), rows.Select(row => row.SubPlace));
     }
 
     [Fact]
@@ -185,9 +190,9 @@ public class WogImportTests
     {
         var slime = Content.GetMonster("monster-1");
 
-        Assert.Equal(("史萊姆", 2, 32, 5, 1), (slime.Name, slime.Level, slime.HealthPoints, slime.Element, slime.PlaceId));
-        Assert.Equal([1], slime.SubPlaces);
+        Assert.Equal(("史萊姆", 32, 5), (slime.Name, slime.HealthPoints, slime.Element));
         Assert.Contains(new DropEntry("item-204", 90), slime.Drops);
+        Assert.Equal([new EncounterRow(1, 1, "monster-1", 1, 1)], Content.AllEncounters.Where(row => row.MonsterId == "monster-1"));
     }
 
     // 規格 Scenario「Official monsters carry spirit」：內容檔沒有 au 鍵，精神等於原版的 au
@@ -218,7 +223,7 @@ public class WogImportTests
 
         Assert.Equal(28, zeroStats.Count);
         Assert.All(zeroStats.Where(id => id != 324), id => Assert.True(Content.GetMonster($"monster-{id}").Npc));
-        Assert.DoesNotContain(Content.AllMonsters, monster => !monster.Npc && (monster.Level < 1 || monster.HealthPoints < 1));
+        Assert.DoesNotContain(Content.AllMonsters, monster => !monster.Npc && monster.HealthPoints < 1);
     }
 
     private static (string SkillId, int Level, int Rate) Row(EquippedSkill skill) =>

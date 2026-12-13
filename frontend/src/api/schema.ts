@@ -3395,7 +3395,9 @@ export interface components {
             monsterId: string;
             name: string;
             /** Format: int32 */
-            level: number;
+            minimumLevel: number;
+            /** Format: int32 */
+            maximumLevel: number;
             frequency: components["schemas"]["MonsterFrequency"];
         };
         PublicJobResponse: {

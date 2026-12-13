@@ -83,6 +83,18 @@ public sealed class ContentRecordService<TRecord>(
         return await SaveAsync(records, cancellationToken);
     }
 
+    // 只有遇怪列開放刪除，由 endpoint 決定哪些種類能用
+    public async Task<ContentWriteResult> DeleteAsync(string id, CancellationToken cancellationToken)
+    {
+        var records = (await store.ReadAsync(cancellationToken)).ToList();
+        if (records.RemoveAll(existing => existing.RecordId == id) == 0)
+        {
+            return new(ContentWriteOutcome.NotFound);
+        }
+
+        return await SaveAsync(records, cancellationToken);
+    }
+
     private static ContentWriteResult Rejected(ContentFieldError error) => new(ContentWriteOutcome.Rejected, Error: error);
 
     private async Task<ContentFieldError?> FindErrorAsync(TRecord record, CancellationToken cancellationToken)

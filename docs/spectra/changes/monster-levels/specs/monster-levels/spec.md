@@ -64,7 +64,7 @@ A monster record in the content SHALL describe the monster at level 1 and SHALL 
 
 ### Requirement: An encounter picks a monster and then its level
 
-The monsters a character can meet SHALL be decided by the encounter rows instead of fields on the monster: for a character in a sub-place, the rows of that sub-place plus the global rows; for a character with no sub-place and for a mercenary, the rows of every sub-place of the place plus the global rows, where a monster with several rows SHALL count once with a level range from the lowest `minimumLevel` to the highest `maximumLevel` of its rows. The encounter-rate roll, the eligibility of mission monsters, the fallback to the whole place when no monster qualifies, and the even pick among candidates SHALL stay as they were. After the monster is picked, its level SHALL be an integer drawn evenly from its level range; when the minimum equals the maximum no random number SHALL be drawn. The monster of the fight SHALL be the picked monster scaled to that level.
+The monsters a character can meet SHALL be decided by the encounter rows instead of fields on the monster: for a character in a sub-place, the rows of that sub-place plus the global rows; for a character with no sub-place, the rows of every sub-place of the place plus the global rows; for a mercenary, the rows of every sub-place of the place without the global rows, because mercenaries SHALL NOT meet monsters of global rows. For a character with no sub-place and for a mercenary alike, a monster with several rows SHALL count once with a level range from the lowest `minimumLevel` to the highest `maximumLevel` of its rows. The encounter-rate roll, the eligibility of mission monsters, the fallback to the whole place when no monster qualifies, and the even pick among candidates SHALL stay as they were. After the monster is picked, its level SHALL be an integer drawn evenly from its level range; when the minimum equals the maximum no random number SHALL be drawn. The monster of the fight SHALL be the picked monster scaled to that level.
 
 #### Scenario: The level is drawn from the row's range
 
@@ -89,6 +89,7 @@ The monsters a character can meet SHALL be decided by the encounter rows instead
 - **GIVEN** a row with `placeId` 0 for monster G at level 1
 - **WHEN** a character stands in any sub-place of any place
 - **THEN** G is among the monsters the character can meet
+- **AND** a mercenary fighting in any place does not meet G
 
 ### Requirement: Money is the monster's base money times its level multiplier
 
@@ -180,7 +181,7 @@ For each place the balance report SHALL fight every monster a character with no 
 
 ### Requirement: Existing content keeps its strength
 
-The official content SHALL be converted so that every monster that could be met before can be met in the same places and sub-places at level 1 with the same HP, damage, armor, stats, experience and drops, and every monster that could not be met still cannot: one row with `minimumLevel` 1 and `maximumLevel` 1 for each of its sub-places, one row per sub-place of its place when it listed none, one global row when its place was 0, and no row when its place is not in `world.json`. Its `money` SHALL be the average of the removed formula for that monster: the midpoint of each of the two rolls multiplied together and by 0.4, rounded half away from zero, and 0 when the formula gave 0.
+The official content SHALL be converted so that every monster that could be met before can be met in the same places and sub-places at level 1 with the same HP, damage, armor, stats, experience and drops, and every monster that could not be met still cannot: one row with `minimumLevel` 1 and `maximumLevel` 1 for each of its sub-places, one row per sub-place of its place when it listed none, one global row when its place was 0, and no row when its place is not in `world.json`. Its `money` SHALL be the average of the removed formula for that monster at its level before the conversion: the midpoint of each of the two rolls (whose bounds the formula truncated toward zero to integers) multiplied together and by 0.4, rounded half away from zero, and 0 when the monster's damage and magic damage add up to 0.
 
 #### Scenario: A converted monster
 
@@ -188,7 +189,12 @@ The official content SHALL be converted so that every monster that could be met 
 - **WHEN** the official content is loaded
 - **THEN** `encounters.json` has exactly one row for `monster-1`, in place 1, sub-place 1, levels 1 to 1, and the monster record has no `level`, `placeId` or `subPlaces`
 
+#### Scenario: Money is the removed formula's average
+
+- **WHEN** every monster's `money` is compared with the removed formula's average, worked out directly from the monster's level, HP, damage and magic damage before the conversion without sampling
+- **THEN** every monster's `money` equals that average rounded half away from zero
+
 #### Scenario: Fights are the same as before
 
-- **WHEN** the same seeded adventures are run with the content before and after the conversion
+- **WHEN** the same seeded adventures are run with the content before and after the conversion, with the random numbers the removed money formula drew taken out of the sequence
 - **THEN** every fight has the same monster, outcome, rounds, experience and drops

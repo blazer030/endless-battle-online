@@ -21,7 +21,8 @@ const toMonsters = (value: unknown, path: string): PlaceMonster[] =>
     return {
       monsterId: parseString(monster.monsterId, `${itemPath}.monsterId`),
       name: parseString(monster.name, `${itemPath}.name`),
-      level: parseNumber(monster.level, `${itemPath}.level`),
+      minimumLevel: parseNumber(monster.minimumLevel, `${itemPath}.minimumLevel`),
+      maximumLevel: parseNumber(monster.maximumLevel, `${itemPath}.maximumLevel`),
       frequency: parseOneOf(monster.frequency, monsterFrequencies, `${itemPath}.frequency`),
     }
   })

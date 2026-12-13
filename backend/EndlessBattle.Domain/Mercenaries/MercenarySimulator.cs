@@ -42,15 +42,15 @@ public static class MercenarySimulator
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(MercenaryRules.FightIntervalSeconds);
 
-    // contract 必須是出擊中；placeMonsters 為該地區與全域怪，這裡排除全域怪、不分子地區
-    // levelBonuses：角色在所有職業已達到的等級獎勵
+    // contract 必須是出擊中；encounters 為該地區與全域的遭遇列，這裡排除全域的列、不分子地區
+    // levelBonuses：角色在所有職業已達到的等級獎勵；experienceMultiplier：出擊地點所在大區的經驗倍率；placeDrops：出擊地點的掉落
     public static MercenaryRun Run(
         Character character,
         JobDefinition job,
         IReadOnlyList<JobBonus> levelBonuses,
         MercenaryContract contract,
         MercenaryDefinition definition,
-        IReadOnlyList<MonsterDefinition> placeMonsters,
+        IReadOnlyList<PlaceEncounter> encounters,
         IReadOnlyList<EquippedSkill> skills,
         EquipmentBonus equipment,
         Pet? carriedPet,
@@ -60,7 +60,9 @@ public static class MercenarySimulator
         long proficiency,
         string? masterySkillName,
         IReadOnlyList<CharacterBuff>? buffs = null,
-        IReadOnlyList<CharacterBuff>? lodgings = null)
+        IReadOnlyList<CharacterBuff>? lodgings = null,
+        double experienceMultiplier = 1,
+        IReadOnlyList<DropEntry>? placeDrops = null)
     {
         // proficiency：現職開始時的熟練度；升級給的熟練度乘那一場戰鬥時刻的 JobExperience 倍率（規格 elixir-buffs）
         buffs ??= [];
@@ -70,7 +72,7 @@ public static class MercenarySimulator
             throw new InvalidOperationException("傭兵不在出擊中");
         }
 
-        var ownMonsters = placeMonsters.Where(monster => monster.PlaceId != MonsterPool.GlobalPlaceId).ToList();
+        var ownEncounters = encounters.Where(encounter => encounter.Row.PlaceId != MonsterPool.GlobalPlaceId).ToList();
         var dropFactor = MercenaryRules.DropDenominatorFactor(definition.DropPercent);
         var fights = new List<MercenaryFight>();
         var droppedItemIds = new List<string>();
@@ -90,7 +92,8 @@ public static class MercenarySimulator
         for (; fightAt <= now && remaining > 0; fightAt += Interval)
         {
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightAt);
-            var monster = MonsterPool.Pick(ownMonsters, placeId, subPlace: null, random, spawnable);
+            var met = MonsterPool.Pick(ownEncounters, placeId, subPlace: null, random, spawnable);
+            var monster = met.Monster.AtLevel(met.Level);
 
             // NPC 不戰鬥、不扣次數、不列入場次，只推進任務（WOG 只在打完才扣次數）
             if (monster.Npc)
@@ -101,7 +104,7 @@ public static class MercenarySimulator
 
             var derived = DerivedStats.From(character, job, levelBonuses, equipment);
             var player = CombatBridge.ToCombatant(character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints }, job, levelBonuses, equipment);
-            var opponent = CombatantState.From(monster);
+            var opponent = CombatantState.From(monster, met.Level);
             var pet = carriedPet is null ? null : PetBattle.ToCombatant(carriedPet, player, opponent);
             var outcome = WogBattle.Run(player, opponent, skills, supply: null, random, pet, monsterSkills: monster.Skills);
 
@@ -113,9 +116,10 @@ public static class MercenarySimulator
                 case CombatSide.Player:
                     result = MercenaryFightResult.Won;
                     experience = MercenaryRules.Discount(
-                        RewardFormulas.Experience(monster), definition.ExperiencePercent);
-                    money = MercenaryRules.Discount(RewardFormulas.Money(monster, random), definition.MoneyPercent);
-                    dropped = DropRoller.Roll(monster.Drops, random, dropFactor);
+                        RewardFormulas.Experience(met.Monster, met.Level, experienceMultiplier), definition.ExperiencePercent);
+                    money = MercenaryRules.Discount(RewardFormulas.Money(met.Monster, met.Level), definition.MoneyPercent);
+                    // 先擲怪物的掉落、再擲地點的，都乘傭兵的分母倍率
+                    dropped = [.. DropRoller.Roll(monster.Drops, random, dropFactor), .. DropRoller.Roll(placeDrops ?? [], random, dropFactor)];
                     missions = KillCounter.Apply(missions, monster.Id, fightAt).Missions;
                     remaining--;
                     break;
@@ -127,7 +131,9 @@ public static class MercenarySimulator
                     // PHP 超限 win=0 一律算敗，但仍給部分經驗
                     result = MercenaryFightResult.Timeout;
                     experience = MercenaryRules.Discount(
-                        RewardFormulas.TimeoutExperience(monster, outcome.DamageDealtToMonster), definition.ExperiencePercent);
+                        RewardFormulas.TimeoutExperience(
+                            RewardFormulas.Experience(met.Monster, met.Level, experienceMultiplier), monster.HealthPoints, outcome.DamageDealtToMonster),
+                        definition.ExperiencePercent);
                     remaining -= definition.DeathCost;
                     break;
             }

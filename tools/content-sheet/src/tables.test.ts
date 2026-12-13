@@ -48,6 +48,38 @@ describe("real content", () => {
     for (const [name, text] of realFiles) expect(files.get(name), name).toBe(text)
   })
 
+  // 遭遇表是第 13 個內容檔：地點、怪物都附名稱對照，匯出再匯入逐字不變
+  test("ToTables_EncountersNameTheirPlaceAndMonster", () => {
+    expect(realFiles.size).toBe(13)
+    const encounters = tableOf(toTables(realFiles), "encounters")
+    const first = rowWhere(encounters, "monsterId", "monster-1")
+
+    expect(first[column(encounters, "placeId（名稱）")]).toBe("中央平原")
+    expect(first[column(encounters, "monsterId（名稱）")]).toBe("史萊姆")
+    expect(fromTables(toTables(realFiles), realFiles).get("encounters.json")).toBe(
+      realFiles.get("encounters.json"),
+    )
+  })
+
+  // 地點的掉落拆成子表，跟怪物的掉落一樣一列一個道具
+  test("ToTables_PlaceDropsBecomeAChildTable", () => {
+    const world = realFiles.get("world.json") ?? ""
+    const withDrops = world.replace(
+      /("id": 1, "name": "中央平原".*?)\}/,
+      '$1, "drops": [{"itemId": "item-204", "dropRarity": 90}]}',
+    )
+    expect(withDrops).not.toBe(world)
+    const files: ContentFiles = new Map([...realFiles, ["world.json", withDrops]])
+
+    const tables = toTables(files)
+    const drops = tableOf(tables, "world.places.drops")
+    const row = rowWhere(drops, "itemId", "item-204")
+
+    expect(row[column(drops, "itemId（名稱）")]).toBe("錢包")
+    expect(row[column(drops, "dropRarity")]).toBe(90)
+    expect(fromTables(tables, files).get("world.json")).toBe(withDrops)
+  })
+
   // 沒有原檔時欄位順序照工作表，值要完全一樣
   test("FromTables_WithoutTheCurrentFilesRebuildsTheSameValues", () => {
     const files = fromTables(toTables(realFiles), new Map())

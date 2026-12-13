@@ -24,7 +24,7 @@ public class AdminDraftPublishTests(MySqlDatabaseFixture database)
         using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        await EditSpriteAsync(client, monster => monster["level"] = 3);
+        await EditSpriteAsync(client, monster => monster["money"] = 7);
         var draftMonsters = await File.ReadAllTextAsync(Path.Combine(directories.Draft, "monsters.json"), CancellationToken);
 
         var response = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
@@ -45,14 +45,14 @@ public class AdminDraftPublishTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var officialMonsters = await File.ReadAllTextAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
-        await EditSpriteAsync(client, monster => monster["placeId"] = 9);
+        await EditSpriteAsync(client, monster => monster["encounterRate"] = 101);
 
         var response = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal("invalidDraft", body.GetProperty("reason").GetString());
-        Assert.Equal("怪物 test-sprite 引用了不存在的地區：9", body.GetProperty("error").GetString());
+        Assert.Equal("怪物 test-sprite 的 encounterRate 必須在 0～100", body.GetProperty("error").GetString());
         Assert.Equal(officialMonsters, await File.ReadAllTextAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken));
         Assert.True(Directory.Exists(directories.Draft));
     }
@@ -81,7 +81,7 @@ public class AdminDraftPublishTests(MySqlDatabaseFixture database)
         using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
-        await EditSpriteAsync(client, monster => monster["level"] = 3);
+        await EditSpriteAsync(client, monster => monster["money"] = 7);
         var officialItemsPath = Path.Combine(directories.Official, "items.json");
         var changedItems = await File.ReadAllTextAsync(officialItemsPath, CancellationToken) + "\n";
         await File.WriteAllTextAsync(officialItemsPath, changedItems, CancellationToken);
@@ -116,7 +116,7 @@ public class AdminDraftPublishTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var officialMonsters = await File.ReadAllTextAsync(Path.Combine(directories.Official, "monsters.json"), CancellationToken);
-        await EditSpriteAsync(client, monster => monster["level"] = 3);
+        await EditSpriteAsync(client, monster => monster["money"] = 7);
 
         var response = await client.DeleteAsync("/admin/draft", CancellationToken);
 

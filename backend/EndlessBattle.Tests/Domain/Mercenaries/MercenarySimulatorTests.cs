@@ -9,6 +9,7 @@ using EndlessBattle.Domain.Pets;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.World;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Mercenaries;
@@ -25,10 +26,13 @@ public class MercenarySimulatorTests
 
     private static readonly MercenaryDefinition Full = new("test", "測試傭兵", Price: 100, Fights: 10, MoneyPercent: 100, DropPercent: 100, ExperiencePercent: 100, DeathCost: 2);
 
-    private static MonsterDefinition Monster(string id, int hp = 100, int at = 10, int df = 1, int placeId = 1) =>
-        new(id, id, Level: 5, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, Meet: 0, placeId) { Experience = 100 };
+    private static MonsterDefinition Monster(string id, int hp = 100, int at = 10, int df = 1) =>
+        new(id, id, hp, ManaPoints: 5, at, MagicAttack: 0, df, MagicDefense: 1, Agility: 12, Spirit: 10, Element: 0, Meet: 0) { Experience = 100, Money = 2 };
 
     private static readonly MonsterDefinition Dummy = Monster("dummy");
+
+    // 傭兵出擊的地點 1，不分區、等級 1
+    private static PlaceEncounter[] Rows(params MonsterDefinition[] monsters) => TestEncounters.At(1, monsters);
 
     private static Character Hero() => TestCharacters.Default(accountId: 1, "勇者", 1, 1, Now) with { NextLevelExperience = 1_000_000_000 };
 
@@ -44,12 +48,15 @@ public class MercenarySimulatorTests
         IReadOnlyList<ActiveMission>? missions = null,
         IRandomSource? random = null,
         IReadOnlyList<EquippedSkill>? skills = null,
-        EquipmentBonus? equipment = null) =>
+        EquipmentBonus? equipment = null,
+        IReadOnlyList<PlaceEncounter>? encounters = null,
+        IReadOnlyList<DropEntry>? placeDrops = null) =>
         MercenarySimulator.Run(
-            character, Warrior, [], contract, definition ?? Full, monsters ?? [Dummy], skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
+            character, Warrior, [], contract, definition ?? Full, encounters ?? Rows([.. monsters ?? [Dummy]]), skills ?? [], equipment ?? EquipmentBonus.Zero, pet, missions ?? [], Now,
             random ?? new ScriptedRandom(0.0),
             proficiency: 0,
-            masterySkillName: null);
+            masterySkillName: null,
+            placeDrops: placeDrops);
 
     [Fact]
     public void Mercenary_FightsEveryHundredSeconds()
@@ -81,6 +88,21 @@ public class MercenarySimulatorTests
 
         Assert.Equal((MercenaryFightResult.Won, 500L), (win.Fights.Single().Result, win.Fights.Single().Experience));
         Assert.Equal((MercenaryFightResult.Timeout, 37L), (timeout.Fights.Single().Result, timeout.Fights.Single().Experience));
+    }
+
+    // 規格 monster-levels「Money is the monster's base money times its level multiplier」：傭兵的金錢折扣乘在放大後的金錢上，
+    // money 40 的怪 Lv 10 是 62、金錢 50% → 31；大區經驗倍率 1.5 也照乘：經驗 100 × 1.5513 × 1.5 = 232.7 → 233，經驗 100% 不折
+    [Fact]
+    public void Mercenary_DiscountsTheScaledMoneyAndScalesExperienceByArea()
+    {
+        var halfMoney = Full with { MoneyPercent = 50 };
+
+        var run = MercenarySimulator.Run(
+            Hero(), Warrior, [], Contract(1, Now), halfMoney, [TestEncounters.Row(Dummy with { Money = 40 }, 1, minimumLevel: 10, maximumLevel: 10)], [], EquipmentBonus.Zero, null,
+            [], Now, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, experienceMultiplier: 1.5);
+
+        var fight = Assert.Single(run.Fights);
+        Assert.Equal((MercenaryFightResult.Won, 233L, 31L), (fight.Result, fight.Experience, fight.Money));
     }
 
     [Fact]
@@ -195,12 +217,23 @@ public class MercenarySimulatorTests
         Assert.Equal(Contract(10_000 - 864, Now.AddSeconds(70)), run.Contract);
     }
 
+    // 傭兵也照遭遇列的等級打放大後的怪：Lv 3 的 dummy 經驗 100 × 1.05² = 110.25 → 110
+    [Fact]
+    public void Mercenary_FightsTheMonsterAtTheRowsLevel()
+    {
+        var run = Run(Hero(), Contract(1, Now), encounters: [TestEncounters.Row(Dummy, 1, minimumLevel: 3, maximumLevel: 3)]);
+
+        var fight = Assert.Single(run.Fights);
+        Assert.Equal((MercenaryFightResult.Won, 110L), (fight.Result, fight.Experience));
+    }
+
     [Fact]
     public void Mercenary_NeverMeetsGlobalMonsters()
     {
-        var ghost = Monster("ghost", placeId: 0);
+        var ghost = Monster("ghost");
 
-        var run = Run(Hero(), Contract(100, Now.AddSeconds(-3000)), monsters: [ghost, Dummy], random: new SeededRandom(7));
+        var run = Run(
+            Hero(), Contract(100, Now.AddSeconds(-3000)), encounters: [TestEncounters.Row(ghost, MonsterPool.GlobalPlaceId), .. Rows(Dummy)], random: new SeededRandom(7));
 
         Assert.Equal(31, run.Fights.Count);
         Assert.All(run.Fights, fight => Assert.Equal("dummy", fight.MonsterId));
@@ -222,7 +255,7 @@ public class MercenarySimulatorTests
     }
 
     private static readonly MonsterDefinition Herald = new(
-        "herald", "信使", Level: 0, HealthPoints: 0, ManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0, PlaceId: 1, SubPlaces: [])
+        "herald", "信使", HealthPoints: 0, ManaPoints: 0, Attack: 0, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: 0)
     {
         Experience = 0,
         MissionId = "visit",
@@ -274,6 +307,33 @@ public class MercenarySimulatorTests
         Assert.Empty(discounted.DroppedItemIds);
         Assert.Equal(["ore"], Assert.Single(plain.Fights).Drops);
         Assert.Equal(["ore"], plain.DroppedItemIds);
+    }
+
+    // 規格 monster-levels「Both tables drop」：傭兵也是怪物的掉落在前、出擊地點的在後
+    [Fact]
+    public void Mercenary_RollsTheMonsterDropsThenThePlaceDrops()
+    {
+        var run = Run(Hero(), Contract(10, Now), monsters: [Dummy with { Drops = [new DropEntry("ore", 1)] }], placeDrops: [new DropEntry("herb", 1)]);
+
+        Assert.Equal(["ore", "herb"], Assert.Single(run.Fights).Drops);
+        Assert.Equal(["ore", "herb"], run.DroppedItemIds);
+    }
+
+    // 地點的掉落也乘傭兵的分母倍率：同 Mercenary_AppliesDropDenominatorFactor，只是掉落寫在地點
+    [Fact]
+    public void Mercenary_AppliesDropDenominatorFactorToPlaceDrops()
+    {
+        DropEntry[] placeDrops = [new DropEntry("ore", 10)];
+        var stingy = Full with { DropPercent = 30 };
+        var counter = new ScriptedRandom(0.0);
+        Run(Hero(), Contract(10, Now), stingy, random: counter, placeDrops: placeDrops);
+        double[] script = [.. Enumerable.Repeat(0.0, counter.Consumed - 1), 0.067];
+
+        var discounted = Run(Hero(), Contract(10, Now), stingy, random: new ScriptedRandom(0.0, script), placeDrops: placeDrops);
+        var plain = Run(Hero(), Contract(10, Now), Full, random: new ScriptedRandom(0.0, script), placeDrops: placeDrops);
+
+        Assert.Empty(Assert.Single(discounted.Fights).Drops);
+        Assert.Equal(["ore"], Assert.Single(plain.Fights).Drops);
     }
 
     // 999 + 100 > 1000 → Lv2，剩 99，成長取下限 (2,0,1,1,1,0,0)
@@ -354,7 +414,7 @@ public class MercenarySimulatorTests
         IReadOnlyList<CharacterBuff> buffs = elixir ? [new(BuffKind.JobExperience, 1.5, Now.AddHours(-1), Now.AddHours(1))] : [];
 
         var run = MercenarySimulator.Run(
-            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, [Dummy], [], EquipmentBonus.Zero, null, [], Now,
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, Rows(Dummy), [], EquipmentBonus.Zero, null, [], Now,
             new ScriptedRandom(0.0), proficiency: 1000, buffs: buffs, masterySkillName: null);
 
         Assert.Equal(1, run.LevelsGained);
@@ -371,7 +431,7 @@ public class MercenarySimulatorTests
         IReadOnlyList<CharacterBuff> buffs = [new(BuffKind.JobExperience, 1.5, Now.AddHours(-1), Now.AddSeconds(-50))];
 
         var run = MercenarySimulator.Run(
-            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(2, Now.AddSeconds(-100)), Full, [rich], [], EquipmentBonus.Zero, null, [],
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(2, Now.AddSeconds(-100)), Full, Rows(rich), [], EquipmentBonus.Zero, null, [],
             Now, new ScriptedRandom(0.0), proficiency: 0, buffs: buffs, masterySkillName: null);
 
         Assert.Equal(2, run.Fights.Count);
@@ -387,7 +447,7 @@ public class MercenarySimulatorTests
         IReadOnlyList<CharacterBuff> lodgings = [new(BuffKind.JobExperience, 1.10, Now.AddHours(-1), Now.AddHours(1))];
 
         var run = MercenarySimulator.Run(
-            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, [Dummy], [], EquipmentBonus.Zero, null, [], Now,
+            Hero() with { Experience = 999, NextLevelExperience = 1000 }, costed, [], Contract(1, Now), Full, Rows(Dummy), [], EquipmentBonus.Zero, null, [], Now,
             new ScriptedRandom(0.0), proficiency: 0, lodgings: lodgings, masterySkillName: null);
 
         Assert.Equal(440, Assert.Single(run.LevelUps).Proficiency);

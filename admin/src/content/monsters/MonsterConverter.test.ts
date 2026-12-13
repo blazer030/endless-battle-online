@@ -31,11 +31,11 @@ describe("MonsterConverter", () => {
   })
 
   it("reports the path of a missing required field", () => {
-    const withoutLevel: Partial<MonsterDto> = monsterDto()
-    delete withoutLevel.level
+    const withoutMoney: Partial<MonsterDto> = monsterDto()
+    delete withoutMoney.money
 
-    expect(() => convertList([withoutLevel])).toThrow(ContentParseError)
-    expect(() => convertList([withoutLevel])).toThrow("monsters[0].level")
+    expect(() => convertList([withoutMoney])).toThrow(ContentParseError)
+    expect(() => convertList([withoutMoney])).toThrow("monsters[0].money")
   })
 
   it.each([
@@ -43,7 +43,7 @@ describe("MonsterConverter", () => {
     ["element", { element: "Lightning" }, "monsters[0].element"],
     ["drop rarity", { drops: [{ itemId: "item-204" }] }, "monsters[0].drops[0].dropRarity"],
     ["skill id", { skills: [{ level: 1, activationRate: 1 }] }, "monsters[0].skills[0].skillId"],
-    ["sub-place", { subPlaceIndexes: ["1"] }, "monsters[0].subPlaceIndexes[0]"],
+    ["money", { money: "3" }, "monsters[0].money"],
     ["mission", { exclusiveMissionId: undefined }, "monsters[0].exclusiveMissionId"],
     ["npc flag", { isNpc: 1 }, "monsters[0].isNpc"],
   ])("reports the path of a wrong %s", (_name, overrides, path) => {
@@ -73,7 +73,6 @@ describe("MonsterConverter", () => {
       exclusiveMissionId: "mission-2",
       isNpc: true,
       npcMessage: "你好",
-      subPlaceIndexes: [1, 3],
     })
 
     expect(MonsterConverter.toDto(MonsterConverter.toVo(dto))).toEqual(dto)

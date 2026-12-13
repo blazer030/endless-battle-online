@@ -12,11 +12,17 @@ export const AreaConverter = {
       id: parseString(dto.id, `${path}.id`),
       name: parseString(dto.name, `${path}.name`),
       placeIds: parseArray(dto.placeIds, `${path}.placeIds`, parseNumber),
+      experienceMultiplier: parseNumber(dto.experienceMultiplier, `${path}.experienceMultiplier`),
     })
   },
 
   toDto(vo: AreaVo): AreaDto {
-    return { id: vo.id, name: vo.name, placeIds: [...vo.placeIds] }
+    return {
+      id: vo.id,
+      name: vo.name,
+      placeIds: [...vo.placeIds],
+      experienceMultiplier: vo.experienceMultiplier,
+    }
   },
 }
 
@@ -31,6 +37,13 @@ export const PlaceConverter = {
       recommendedMinimum: parseNumber(recommended.minimum, `${recommendedPath}.minimum`),
       recommendedMaximum: parseNumber(recommended.maximum, `${recommendedPath}.maximum`),
       restricted: parseBoolean(dto.restricted, `${path}.restricted`),
+      drops: parseArray(dto.drops, `${path}.drops`, (item, itemPath) => {
+        const drop = parseObject(item, itemPath)
+        return {
+          itemId: parseString(drop.itemId, `${itemPath}.itemId`),
+          dropRarity: parseNumber(drop.dropRarity, `${itemPath}.dropRarity`),
+        }
+      }),
     })
   },
 
@@ -41,6 +54,7 @@ export const PlaceConverter = {
       subPlaceNames: [...vo.subPlaceNames],
       recommendedLevel: { minimum: vo.recommendedMinimum, maximum: vo.recommendedMaximum },
       restricted: vo.restricted,
+      drops: vo.drops.map((drop) => ({ ...drop })),
     }
   },
 }

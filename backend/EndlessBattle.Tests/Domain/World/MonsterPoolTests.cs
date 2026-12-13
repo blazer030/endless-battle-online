@@ -1,4 +1,5 @@
 using EndlessBattle.Domain.Content;
+using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
@@ -8,120 +9,108 @@ namespace EndlessBattle.Tests.Domain.World;
 // rand(0,100) = NextInt(101)：擲 0.5 → ⌊50.5⌋ = 50；擲 0.0 → 0；擲 0.999 → ⌊100.9⌋ = 100
 public class MonsterPoolTests
 {
-    private static MonsterDefinition Monster(string id, int meet, int placeId, params int[] subPlaces) =>
-        new(id, id, Level: 1, HealthPoints: 10, ManaPoints: 1, Attack: 1, MagicAttack: 0, Defense: 1, MagicDefense: 1, Agility: 1, Spirit: 1, Element: 0, meet, placeId, subPlaces) { Experience = 10 };
+    private static MonsterDefinition Monster(string id, int meet = 0) =>
+        new(id, id, HealthPoints: 10, ManaPoints: 1, Attack: 1, MagicAttack: 0, Defense: 1, MagicDefense: 1, Agility: 1, Spirit: 1, Element: 0, meet) { Experience = 10 };
 
-    private static string[] Ids(IEnumerable<MonsterDefinition> monsters) => monsters.Select(monster => monster.Id).ToArray();
+    // 一隻怪在一個地點的幾個分區各一列（等級 1 到 1）；placeId 0 是全域的列
+    private static IEnumerable<PlaceEncounter> Rows(MonsterDefinition monster, int placeId, params int[] subPlaces) =>
+        subPlaces.Length == 0
+            ? [new PlaceEncounter(new EncounterRow(placeId, null, monster.Id, 1, 1), monster)]
+            : subPlaces.Select(subPlace => new PlaceEncounter(new EncounterRow(placeId, subPlace, monster.Id, 1, 1), monster));
+
+    private static PlaceEncounter Row(MonsterDefinition monster, int placeId, int? subPlace, int minimumLevel, int maximumLevel) =>
+        new(new EncounterRow(placeId, subPlace, monster.Id, minimumLevel, maximumLevel), monster);
+
+    private static PlaceEncounter[] Place(params IEnumerable<PlaceEncounter>[] rows) => rows.SelectMany(row => row).ToArray();
+
+    private static string[] Ids(IEnumerable<EncounterCandidate> candidates) => candidates.Select(candidate => candidate.Monster.Id).ToArray();
 
     // 地區 3 子地區 2：a（子地區 1,2）、b（只有 2）、c（只有 1）、d（子地區 2 但 meet 60 > 50）
     [Fact]
     public void Pool_FiltersBySubPlaceAndMeet()
     {
-        MonsterDefinition[] monsters =
-        [
-            Monster("a", 0, 3, 1, 2), Monster("b", 50, 3, 2), Monster("c", 0, 3, 1), Monster("d", 60, 3, 2),
-        ];
+        var rows = Place(Rows(Monster("a"), 3, 1, 2), Rows(Monster("b", 50), 3, 2), Rows(Monster("c"), 3, 1), Rows(Monster("d", 60), 3, 2));
 
-        Assert.Equal(["a", "b"], Ids(MonsterPool.Candidates(monsters, 3, 2, roll: 50)));
+        Assert.Equal(["a", "b"], Ids(MonsterPool.Candidates(rows, 3, 2, roll: 50)));
     }
 
+    // 沒有分區的角色：整個地點的列，同一隻怪只算一隻
     [Fact]
     public void Pool_IgnoresSubPlace_WhenNull()
     {
-        MonsterDefinition[] monsters = [Monster("a", 0, 3, 1), Monster("b", 0, 3, 2)];
+        var rows = Place(Rows(Monster("a"), 3, 1, 3), Rows(Monster("b"), 3, 2));
 
-        Assert.Equal(["a", "b"], Ids(MonsterPool.Candidates(monsters, 3, null, roll: 0)));
+        Assert.Equal(["a", "b"], Ids(MonsterPool.Candidates(rows, 3, null, roll: 0)));
     }
 
-    // 全域怪（placeId 0）不受子地區限制；其他地區的怪不入選
+    // 全域的列不受分區限制；其他地點的列不入選
     [Fact]
     public void Pool_IncludesGlobalMonsters()
     {
-        MonsterDefinition[] monsters = [Monster("local", 0, 3, 1), Monster("global", 0, 0), Monster("other", 0, 4, 2)];
+        var rows = Place(Rows(Monster("local"), 3, 1), Rows(Monster("global"), 0), Rows(Monster("other"), 4, 2));
 
-        Assert.Equal(["global"], Ids(MonsterPool.Candidates(monsters, 3, 2, roll: 0)));
+        Assert.Equal(["global"], Ids(MonsterPool.Candidates(rows, 3, 2, roll: 0)));
     }
 
-    // 地區 3 有子地區：沒設子地區的 a 在每個子地區都會出現
+    // 規格 monster-encounters「Eligibility comes from the encounter rows」：只有地點 7 分區 2 的列，只在分區 2 入選
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(4)]
-    public void Candidates_EmptySubPlacesEligibleInEverySubPlace(int subPlace)
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    [InlineData(4, false)]
+    public void Eligibility_comes_from_the_encounter_rows(int subPlace, bool eligible)
     {
-        // anchor 讓這個子地區有候選，不會走「沒有候選就退回全地區」的分支
-        MonsterDefinition[] monsters = [Monster("a", 0, 3), Monster("anchor", 0, 3, subPlace), Monster("other", 0, 3, subPlace % 4 + 1)];
+        // anchor 讓每個分區都有候選，不會走「沒有候選就退回全地點」的分支
+        var rows = Place(Rows(Monster("two"), 7, 2), Rows(Monster("anchor"), 7, 1, 2, 3, 4));
 
-        Assert.Equal(["a", "anchor"], Ids(MonsterPool.Candidates(monsters, 3, subPlace, roll: 100)));
-    }
-
-    // Example：子地區 2 的候選
-    [Fact]
-    public void Candidates_ListedSubPlacesStillFilter()
-    {
-        MonsterDefinition[] monsters = [Monster("empty", 0, 3), Monster("two", 0, 3, 2), Monster("others", 0, 3, 1, 3)];
-
-        Assert.Equal(["empty", "two"], Ids(MonsterPool.Candidates(monsters, 3, 2, roll: 100)));
-    }
-
-    // 別的地區沒設子地區的怪不會混進來
-    [Fact]
-    public void Candidates_EmptySubPlacesStaysInItsPlace()
-    {
-        MonsterDefinition[] monsters = [Monster("here", 0, 3), Monster("elsewhere", 0, 4)];
-
-        Assert.Equal(["here"], Ids(MonsterPool.Candidates(monsters, 3, 2, roll: 100)));
+        Assert.Equal(eligible, Ids(MonsterPool.Candidates(rows, 7, subPlace, roll: 100)).Contains("two"));
     }
 
     // 子地區 4 沒有任何怪 → 退回該地區全部（含全域），連 meet 也不看（meet 90 > 擲 0）
     [Fact]
     public void Pool_FallsBackToPlace_WhenSubPlaceHasNoCandidates()
     {
-        MonsterDefinition[] monsters = [Monster("a", 0, 3, 1), Monster("b", 90, 3, 2), Monster("g", 90, 0)];
+        var rows = Place(Rows(Monster("a"), 3, 1), Rows(Monster("b", 90), 3, 2), Rows(Monster("g", 90), 0));
 
-        Assert.Equal(["a", "b", "g"], Ids(MonsterPool.Candidates(monsters, 3, 4, roll: 0)));
+        Assert.Equal(["a", "b", "g"], Ids(MonsterPool.Candidates(rows, 3, 4, roll: 0)));
     }
 
-    // 擲 0 → 候選 a、b、c；第二擲 0.5 → ⌊0.5 × 3⌋ = 1 → b
+    // 擲 0 → 候選 a、b、c；第二擲 0.5 → ⌊0.5 × 3⌋ = 1 → b；等級 1 到 1 不擲骰
     [Fact]
     public void Pool_UniformAmongCandidates()
     {
-        MonsterDefinition[] monsters = [Monster("a", 0, 3, 1), Monster("b", 0, 3, 1), Monster("c", 0, 3, 1)];
+        var rows = Place(Rows(Monster("a"), 3, 1), Rows(Monster("b"), 3, 1), Rows(Monster("c"), 3, 1));
         var random = new ScriptedRandom(0.0, 0.0, 0.5);
 
-        Assert.Equal("b", MonsterPool.Pick(monsters, 3, 1, random).Id);
+        Assert.Equal(new MetMonster(rows[1].Monster, 1), MonsterPool.Pick(rows, 3, 1, random));
         Assert.Equal(2, random.Consumed);
     }
 
-    private static MonsterDefinition MissionMonster(string id, string missionId, int meet, int placeId, params int[] subPlaces) =>
-        Monster(id, meet, placeId, subPlaces) with { MissionId = missionId };
+    private static MonsterDefinition MissionMonster(string id, string missionId, int meet = 0) => Monster(id, meet) with { MissionId = missionId };
 
     // 任務怪沒帶任務集合（或集合為空）時一律不入選，退回全地區的分支也一樣（chief meet 0 本來會入選）
     [Fact]
     public void Pool_ExcludesMissionMonstersByDefault()
     {
-        MonsterDefinition[] monsters = [Monster("a", 0, 3, 1), MissionMonster("chief", "hunt", 0, 3, 1)];
-        MonsterDefinition[] onlyRare = [Monster("a", 90, 3, 1), MissionMonster("chief", "hunt", 0, 3, 1)];
+        var rows = Place(Rows(Monster("a"), 3, 1), Rows(MissionMonster("chief", "hunt"), 3, 1));
+        var onlyRare = Place(Rows(Monster("a", 90), 3, 1), Rows(MissionMonster("chief", "hunt"), 3, 1));
 
-        Assert.Equal(["a"], Ids(MonsterPool.Candidates(monsters, 3, 1, roll: 0)));
-        Assert.Equal(["a"], Ids(MonsterPool.Candidates(monsters, 3, 1, roll: 0, new HashSet<string>())));
+        Assert.Equal(["a"], Ids(MonsterPool.Candidates(rows, 3, 1, roll: 0)));
+        Assert.Equal(["a"], Ids(MonsterPool.Candidates(rows, 3, 1, roll: 0, new HashSet<string>())));
         Assert.Equal(["a"], Ids(MonsterPool.Candidates(onlyRare, 3, 1, roll: 0)));
-        Assert.Equal(["a"], Ids(MonsterPool.Candidates(monsters, 3, 4, roll: 0)));
+        Assert.Equal(["a"], Ids(MonsterPool.Candidates(rows, 3, 4, roll: 0)));
     }
 
     [Fact]
     public void Pool_IncludesMissionMonsterWhenItsMissionIsActive()
     {
-        MonsterDefinition[] monsters =
-        [
-            Monster("a", 0, 3, 1), MissionMonster("chief", "hunt", 0, 3, 1), MissionMonster("other", "elsewhere", 0, 3, 1),
-        ];
+        var rows = Place(Rows(Monster("a"), 3, 1), Rows(MissionMonster("chief", "hunt"), 3, 1), Rows(MissionMonster("other", "elsewhere"), 3, 1));
         var active = new HashSet<string> { "hunt" };
 
-        Assert.Equal(["a", "chief"], Ids(MonsterPool.Candidates(monsters, 3, 1, roll: 0, active)));
-        Assert.Equal(["a", "chief"], Ids(MonsterPool.Candidates(monsters, 3, 4, roll: 0, active)));
+        Assert.Equal(["a", "chief"], Ids(MonsterPool.Candidates(rows, 3, 1, roll: 0, active)));
+        Assert.Equal(["a", "chief"], Ids(MonsterPool.Candidates(rows, 3, 4, roll: 0, active)));
         // 擲 0 → 候選 a、chief；第二擲 0.5 → ⌊0.5 × 2⌋ = 1 → chief
-        Assert.Equal("chief", MonsterPool.Pick(monsters, 3, 1, new ScriptedRandom(0.0, 0.0, 0.5), active).Id);
+        Assert.Equal("chief", MonsterPool.Pick(rows, 3, 1, new ScriptedRandom(0.0, 0.0, 0.5), active).Monster.Id);
     }
 
     // 測試內容地區 1：雪精（meet 0，子地區 1,2）、寒狼（meet 30，1,3）、首領（meet 60，1，任務 test-chief-hunt）。
@@ -129,37 +118,103 @@ public class MonsterPoolTests
     [Fact]
     public void Pool_ExcludesMissionMonstersUnlessActive()
     {
-        var monsters = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent")).MonstersOf(1);
+        var rows = JsonGameContent.Load(Path.Combine(AppContext.BaseDirectory, "TestContent")).EncountersOf(1);
         var none = new HashSet<string>();
         var chiefHunt = new HashSet<string> { "test-chief-hunt" };
 
-        Assert.Equal(["test-sprite", "test-wolf"], Ids(MonsterPool.Candidates(monsters, 1, 1, roll: 100, none)));
-        Assert.Equal(["test-sprite", "test-wolf", "test-sprite-chief"], Ids(MonsterPool.Candidates(monsters, 1, 1, roll: 100, chiefHunt)));
-        Assert.Equal(["test-sprite", "test-wolf"], Ids(MonsterPool.Candidates(monsters, 1, 4, roll: 100, none)));
-        Assert.Equal(["test-sprite", "test-wolf", "test-sprite-chief"], Ids(MonsterPool.Candidates(monsters, 1, 4, roll: 100, chiefHunt)));
+        Assert.Equal(["test-sprite", "test-wolf"], Ids(MonsterPool.Candidates(rows, 1, 1, roll: 100, none)));
+        Assert.Equal(["test-sprite", "test-wolf", "test-sprite-chief"], Ids(MonsterPool.Candidates(rows, 1, 1, roll: 100, chiefHunt)));
+        Assert.Equal(["test-sprite", "test-wolf"], Ids(MonsterPool.Candidates(rows, 1, 4, roll: 100, none)));
+        Assert.Equal(["test-sprite", "test-wolf", "test-sprite-chief"], Ids(MonsterPool.Candidates(rows, 1, 4, roll: 100, chiefHunt)));
     }
 
     // 地區只剩任務沒在進行的任務怪：有怪物但沒有任何可遇到的
     [Fact]
     public void Pick_ThrowsWhenOnlyInactiveMissionMonsters()
     {
-        MonsterDefinition[] monsters = [MissionMonster("chief", "hunt", 0, 3, 1)];
+        var rows = Place(Rows(MissionMonster("chief", "hunt"), 3, 1));
 
-        var exception = Assert.Throws<InvalidOperationException>(() => MonsterPool.Pick(monsters, 3, 1, new ScriptedRandom(0.0)));
+        var exception = Assert.Throws<InvalidOperationException>(() => MonsterPool.Pick(rows, 3, 1, new ScriptedRandom(0.0)));
 
         Assert.Equal("地區沒有任何可遇到的怪物", exception.Message);
-    }
-
-    // 全域怪寫了子地區也不看：子地區 2 擲 0 時全域怪（只寫子地區 1）照樣入選，不必退回全地區（否則 meet 90 的 local 也會入選）
-    [Fact]
-    public void Candidates_GlobalMonsterIgnoresSubPlace()
-    {
-        MonsterDefinition[] monsters = [Monster("local", 90, 3, 2), Monster("global", 0, 0, 1)];
-
-        Assert.Equal(["global"], Ids(MonsterPool.Candidates(monsters, 3, 2, roll: 0)));
     }
 
     [Fact]
     public void Pool_ThrowsOnEmptyPlace() =>
         Assert.Throws<InvalidOperationException>(() => MonsterPool.Pick([], 3, 1, new ScriptedRandom(0.0)));
+
+    // 規格 monster-levels「The level is drawn from the row's range」：分區 1 只有 A、等級 3 到 5，遇 300 次三個等級都出現
+    [Fact]
+    public void The_level_is_drawn_from_the_rows_range()
+    {
+        var a = Monster("A");
+        PlaceEncounter[] rows = [Row(a, 1, 1, 3, 5)];
+        var random = new SeededRandom(20261213);
+
+        var met = Enumerable.Range(0, 300).Select(_ => MonsterPool.Pick(rows, 1, 1, random)).ToList();
+
+        Assert.All(met, encounter => Assert.Same(a, encounter.Monster));
+        Assert.Equal([3, 4, 5], met.Select(encounter => encounter.Level).Distinct().Order());
+    }
+
+    // 規格 monster-levels「A fixed level draws nothing」：等級固定時只擲遭遇率與挑怪兩次，和沒有等級之前一樣
+    [Fact]
+    public void A_fixed_level_draws_nothing()
+    {
+        PlaceEncounter[] rows = [Row(Monster("A"), 1, 1, 7, 7), Row(Monster("B"), 1, 1, 7, 7)];
+        var random = new ScriptedRandom(0.0, 0.0, 0.5, 0.99);
+
+        var met = MonsterPool.Pick(rows, 1, 1, random);
+
+        Assert.Equal(("B", 7), (met.Monster.Id, met.Level));
+        Assert.Equal(2, random.Consumed);
+    }
+
+    // 區間有寬度時，挑完怪才擲等級：擲 0.0 → 遭遇率 0、0.0 → 唯一的 A、0.5 → ⌊0.5 × 3⌋ = 1 → 3 + 1 = 4
+    [Fact]
+    public void The_level_is_drawn_after_the_monster()
+    {
+        PlaceEncounter[] rows = [Row(Monster("A"), 1, 1, 3, 5)];
+        var random = new ScriptedRandom(0.0, 0.0, 0.0, 0.5);
+
+        Assert.Equal(4, MonsterPool.Pick(rows, 1, 1, random).Level);
+        Assert.Equal(3, random.Consumed);
+    }
+
+    // 規格 monster-levels「A character with no sub-place merges the rows of a monster」：A 在分區 1（1～2）與 3（4～6）、B 在分區 2（3）
+    [Fact]
+    public void A_character_with_no_sub_place_merges_the_rows_of_a_monster()
+    {
+        var a = Monster("A");
+        var b = Monster("B");
+        PlaceEncounter[] rows = [Row(a, 1, 1, 1, 2), Row(a, 1, 3, 4, 6), Row(b, 1, 2, 3, 3)];
+
+        Assert.Equal(
+            [new EncounterCandidate(a, 1, 6), new EncounterCandidate(b, 3, 3)],
+            MonsterPool.Candidates(rows, 1, null, roll: 100));
+    }
+
+    // 規格 monster-levels「A global row is met everywhere」：全域的 G 在每個地點的每個分區都是候選
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(1, 4)]
+    [InlineData(2, 3)]
+    [InlineData(20, null)]
+    public void A_global_row_is_met_everywhere(int placeId, int? subPlace)
+    {
+        var g = Monster("G");
+        var rows = Place(Rows(Monster("anchor"), placeId, subPlace is { } index ? [index] : []), [Row(g, 0, null, 1, 1)]);
+
+        Assert.Contains("G", Ids(MonsterPool.Candidates(rows, placeId, subPlace, roll: 100)));
+    }
+
+    // 同一隻怪同時有全域的列與這個分區的列：只算一隻，等級區間取最寬
+    [Fact]
+    public void A_monster_with_a_global_row_and_a_local_row_counts_once()
+    {
+        var g = Monster("G");
+        PlaceEncounter[] rows = [Row(g, 0, null, 1, 1), Row(g, 1, 2, 5, 6)];
+
+        Assert.Equal([new EncounterCandidate(g, 1, 6)], MonsterPool.Candidates(rows, 1, 2, roll: 100));
+    }
 }

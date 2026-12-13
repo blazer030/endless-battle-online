@@ -3,13 +3,12 @@ using EndlessBattle.Domain.Battle;
 namespace EndlessBattle.Domain.Content;
 
 // 欄位對應 WOG 怪物資料：Element 0 為無屬性、1～6 對應六屬性；Meet 為遇敵率（0～100）
-// PlaceId 0 為全域怪；SubPlaces 為所屬子地區（1～4），空的表示在該地區每個子地區都會出現；全域怪與無子地區的地區一定是空的
+// 數值都是 Lv 1 的樣子，遇到時照遭遇列擲出的等級放大（MonsterLevel.AtLevel）；在哪裡遇到由遭遇清單決定
 // MissionId 非 null 為任務怪（WOG m_mission）：只在該任務進行中才會遇到
 // Strength、Intelligence 給預設權重（物理暴擊抵抗、魔法暴擊）與技能的「能力比對手高」條件比較；自訂怪物沒寫時為 0
 public sealed record MonsterDefinition(
     string Id,
     string Name,
-    int Level,
     int HealthPoints,
     int ManaPoints,
     int Attack,
@@ -20,21 +19,20 @@ public sealed record MonsterDefinition(
     int Spirit,
     int Element,
     int Meet,
-    int PlaceId = 0,
-    IReadOnlyList<int>? SubPlaces = null,
     IReadOnlyList<DropEntry>? Drops = null,
     string? MissionId = null,
     int Strength = 0,
     int Intelligence = 0)
 {
-    public IReadOnlyList<int> SubPlaces { get; init; } = SubPlaces ?? [];
-
     public IReadOnlyList<DropEntry> Drops { get; init; } = Drops ?? [];
 
     // 打倒的基礎經驗（內容的固定值，不看角色等級、不擲骰）
     public required int Experience { get; init; }
 
-    // NPC（WOG m_npc）：遇到時不戰鬥，只推進任務；等級、HP、敏捷可以是 0。NpcMessage 是遭遇時顯示的原版訊息，可以沒有
+    // 打贏的基本金錢（Lv 1 的值，遇到時乘等級倍率）
+    public int Money { get; init; }
+
+    // NPC（WOG m_npc）：遇到時不戰鬥，只推進任務；HP、敏捷可以是 0。NpcMessage 是遭遇時顯示的原版訊息，可以沒有
     public bool Npc { get; init; }
 
     public string? NpcMessage { get; init; }

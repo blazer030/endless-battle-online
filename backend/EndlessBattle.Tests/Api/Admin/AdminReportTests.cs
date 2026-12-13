@@ -208,13 +208,13 @@ public class AdminReportTests(MySqlDatabaseFixture database)
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
         var monster = await client.GetFromJsonAsync<JsonObject>("/admin/content/monsters/test-sprite", CancellationToken);
-        monster!["placeId"] = 9;
+        monster!["encounterRate"] = 101;
         (await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken)).EnsureSuccessStatusCode();
 
         var response = await client.PostAsJsonAsync("/admin/reports", new { source = "draft" }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal("怪物 test-sprite 引用了不存在的地區：9", body.GetProperty("error").GetString());
+        Assert.Equal("怪物 test-sprite 的 encounterRate 必須在 0～100", body.GetProperty("error").GetString());
     }
 }

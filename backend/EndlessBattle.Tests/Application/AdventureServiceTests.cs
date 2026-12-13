@@ -66,7 +66,12 @@ public class AdventureServiceTests
         repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, passes, buffs, lodgings, content, clock, new ScriptedRandomFactory(), unitOfWork);
 
     // TestContent 的副本：改寫指定內容檔的清單（例如 monsters.json 的 monsters）後載入，載入完就刪掉暫存目錄
-    private static JsonGameContent ContentWith(params (string File, Action<JsonArray> Edit)[] edits)
+    // 改內容檔裡和檔名同名的清單（monsters.json 的 monsters）
+    private static JsonGameContent ContentWith(params (string File, Action<JsonArray> Edit)[] edits) =>
+        ContentWithRoots(edits.Select(edit => (edit.File, (Action<JsonObject>)(root => edit.Edit(root[Path.GetFileNameWithoutExtension(edit.File)]!.AsArray())))).ToArray());
+
+    // 改內容檔的整個根物件（world.json 這類根不是單一清單的檔案）
+    private static JsonGameContent ContentWithRoots(params (string File, Action<JsonObject> Edit)[] edits)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-adventure-content-");
         try
@@ -80,7 +85,7 @@ public class AdventureServiceTests
             {
                 var path = Path.Combine(directory.FullName, file);
                 var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
-                edit(root[Path.GetFileNameWithoutExtension(file)]!.AsArray());
+                edit(root);
                 File.WriteAllText(path, root.ToJsonString());
             }
 
@@ -138,7 +143,8 @@ public class AdventureServiceTests
         Assert.Equal(Start.AddSeconds(settledAt), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
     }
 
-    // 看著 20 秒：每段等待一過就推進，在 0、6.5、13、19.5 各開一場，結算到 26 秒。測試雪精經驗 14：950 + 4 × 14 = 1006 > 1000 → 第 4 場升 Lv2，剩 6
+    // 看著 20 秒：每段等待一過就推進，在 0、6.5、13、19.5 各開一場，結算到 26 秒。測試雪精經驗 14：950 + 4 × 14 = 1006 > 1000 → 第 4 場升 Lv2，剩 6；
+    // 金錢每場是雪精的 3，共 12
     [Fact]
     public async Task Advance_SettlesThroughLastStartedFight()
     {
@@ -149,7 +155,7 @@ public class AdventureServiceTests
         Assert.Equal(4, result.Results.Count);
         Assert.All(result.Results, response => Assert.Single(response.Events.OfType<EncounterEvent>()));
         Assert.All(result.Events.OfType<EncounterEvent>(), encounter => Assert.Equal("test-sprite", encounter.MonsterId));
-        Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 56, Money: 0, Proficiency: 400, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
+        Assert.Equal(new AdvanceSummary(Fights: 4, Wins: 4, Losses: 0, Timeouts: 0, Experience: 56, Money: 12, Proficiency: 400, LevelsGained: 1, SkillsCast: 0, Drops: 4), result.Summary);
         Assert.All(result.Results, response => Assert.True(response.EventsCoverAll));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(Start.AddSeconds(26), stored!.LastSettledAt, TimeSpan.FromMilliseconds(1));
@@ -600,7 +606,7 @@ public class AdventureServiceTests
         var content = ContentWith(("monsters.json", monsters =>
         {
             var sprite = NodeOf(monsters, "test-sprite");
-            (sprite["level"], sprite["healthPoints"], sprite["manaPoints"], sprite["physicalDamage"], sprite["magicDamage"], sprite["physicalArmor"]) = (5, 60, 5, 40, 0, 1000);
+            (sprite["healthPoints"], sprite["manaPoints"], sprite["physicalDamage"], sprite["magicDamage"], sprite["physicalArmor"]) = (60, 5, 40, 0, 1000);
             (sprite["magicArmor"], sprite["agility"], sprite["spirit"], sprite["element"]) = (1, 12, 10, 0);
         }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["physicalArmor"] = 1000 }));
         var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 0, Agility = 0 }, HealthPoints = 260 });
@@ -667,7 +673,7 @@ public class AdventureServiceTests
 
         var from = clock.UtcNow.AddHours(-24);
         var expected = AdventureSimulator.Run(
-            character, Content.GetJob("warrior"), [], Content.GetPlace(1), Content.MonstersOf(1), Content.GetItem, [],
+            character, Content.GetJob("warrior"), [], Content.GetPlace(1), Content.EncountersOf(1), Content.GetItem, [],
             from, clock.UtcNow, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
             waitMultiplier: BattleTiming.IdleWaitMultiplier, reportEvents: false);
         // 摘要的掉落是進背包的件數：8656 件補給品只放得下 15 格 × 99 = 1485
@@ -1283,7 +1289,7 @@ public class AdventureServiceTests
     }
 
     // 傭兵在 now − 300 秒出擊 → now − 200、now − 100、now 三場都打雪精（滿血第 1 回合擊倒）：
-    // 經驗 14 × 50% = 7、金錢 0、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
+    // 經驗 14 × 50% = 7、金錢 3 × 50% = 1.5 → 2、掉落 test-supply；test-hunt 在傭兵這三場就達成 3/3，冒險的 4 場不再計入。
     // 接著角色自己在請求當下開的一場。NextExp 很大以免升級，所以沒有熟練度。合約最後寫
     [Fact]
     public async Task Advance_SettlesMercenaryBeforeAdventure()
@@ -1299,8 +1305,8 @@ public class AdventureServiceTests
         Assert.Equal("阿傭", report.Name);
         Assert.Equal([now.AddSeconds(-200), now.AddSeconds(-100), now], report.Fights.Select(fight => fight.At));
         Assert.All(report.Fights, fight => Assert.Equal(
-            ("test-sprite", MercenaryFightResult.Won, 7L, 0L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
-        Assert.Equal((21L, 0L, 0, 7, false), (report.Experience, report.Money, report.LevelsGained, report.Remaining, report.Dismissed));
+            ("test-sprite", MercenaryFightResult.Won, 7L, 2L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
+        Assert.Equal((21L, 6L, 0, 7, false), (report.Experience, report.Money, report.LevelsGained, report.Remaining, report.Dismissed));
         Assert.Equal((1, 14L, 0, 1), (result.Summary.Wins, result.Summary.Experience, result.Summary.MissionKills, result.Summary.Drops));
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal(21 + 14, stored!.Experience);
@@ -1366,6 +1372,23 @@ public class AdventureServiceTests
         Assert.Equal("mercenary:update", log[^1]);
         Assert.Equal(1, log.Count(entry => entry.StartsWith("add:", StringComparison.Ordinal)));
         Assert.True(log.IndexOf("add:test-supply") < log.IndexOf("mercenary:update"));
+    }
+
+    // 地點 1 的掉落（鐵礦 dropRarity 1 一定掉）接在怪物的掉落之後：傭兵與冒險都擲
+    [Fact]
+    public async Task Advance_RollsThePlaceDropsAfterTheMonsterDrops()
+    {
+        var content = ContentWithRoots(("world.json", world =>
+            world["places"]!.AsArray().Single(place => (int)place!["id"]! == 1)!["drops"] = JsonNode.Parse("""[{"itemId": "test-ore", "dropRarity": 1}]""")));
+        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
+        await DeployMercenaryAsync(character, remaining: 1, clock.UtcNow);
+
+        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal("test-ore", Assert.Single(result.Mercenary!.Fights).Drops[^1]);
+        var rewards = result.Events.OfType<RewardEvent>().ToList();
+        Assert.NotEmpty(rewards);
+        Assert.All(rewards, reward => Assert.Equal("test-ore", reward.Drops[^1].ItemId));
     }
 
     // 補給品分類 15 格、最後一格 98 個，只剩 1 個空位：傭兵唯一一場的掉落先放進去，冒險開的那一場的掉落 Discarded、不算進 Drops

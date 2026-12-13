@@ -183,8 +183,21 @@ describe("placePanel for the current place", () => {
 describe("placePanel monsters", () => {
   const now = new Date(2026, 11, 5, 15, 0)
   const character = makeCharacter({ placeId: 5, subPlace: null })
-  const slime = { monsterId: "monster-1", name: "史萊姆", level: 1, frequency: "Common" as const }
-  const rabbit = { monsterId: "monster-9", name: "飛兔", level: 4, frequency: "Rare" as const }
+  const slime = {
+    monsterId: "monster-1",
+    name: "史萊姆",
+    minimumLevel: 1,
+    maximumLevel: 1,
+    frequency: "Common" as const,
+  }
+  // 清單上的等級是最低等級
+  const rabbit = {
+    monsterId: "monster-9",
+    name: "飛兔",
+    minimumLevel: 4,
+    maximumLevel: 6,
+    frequency: "Rare" as const,
+  }
 
   it("lists the monsters of the selected sub place under its name", () => {
     const place = makePlace({

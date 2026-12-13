@@ -56,7 +56,7 @@ public sealed class WorldService(
                 place.Id,
                 place.Name,
                 place.SubPlaces
-                    .Select(subPlace => new WorldSubPlaceView(subPlace.Index, subPlace.Name, PlaceMonsters.For(content.MonstersOf(place.Id), place.Id, subPlace.Index)))
+                    .Select(subPlace => new WorldSubPlaceView(subPlace.Index, subPlace.Name, PlaceMonsters.For(content.EncountersOf(place.Id), place.Id, subPlace.Index)))
                     .ToList(),
                 place.Recommended,
                 place.Restricted,
@@ -64,7 +64,7 @@ public sealed class WorldService(
                 PlaceRecommendation.For(place, character.Level),
                 bag.Where(entry => keyItems.GetValueOrDefault(entry.ItemId)?.Key?.PlaceId == place.Id).Sum(entry => entry.Quantity),
                 passes.GetValueOrDefault(place.Id)?.ExpiresAt,
-                PlaceMonsters.For(content.MonstersOf(place.Id), place.Id, subPlace: null))).ToList())).ToList();
+                PlaceMonsters.For(content.EncountersOf(place.Id), place.Id, subPlace: null))).ToList())).ToList();
     }
 
     // 先把到現在為止的時間在舊地區結算，再以結算後的版本寫入新位置；推進或寫入撞版本都丟 ConflictException。

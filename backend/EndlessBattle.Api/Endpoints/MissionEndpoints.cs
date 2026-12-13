@@ -139,7 +139,10 @@ public static class MissionEndpoints
     private static MissionKillResponse ToResponse(KillTarget kill, int progress, IGameContent content)
     {
         var monster = content.GetMonster(kill.MonsterId);
-        var placeName = monster.PlaceId == MonsterPool.GlobalPlaceId ? AnyPlaceName : content.GetPlace(monster.PlaceId).Name;
-        return new MissionKillResponse(monster.Id, monster.Name, monster.PlaceId, placeName, kill.Count, progress);
+        // 怪物可能在好幾個地點：有全域的列就是各地，否則是第一列的地點
+        var placeIds = content.AllEncounters.Where(row => row.MonsterId == monster.Id).Select(row => row.PlaceId).ToList();
+        var placeId = placeIds.Count == 0 || placeIds.Contains(MonsterPool.GlobalPlaceId) ? MonsterPool.GlobalPlaceId : placeIds[0];
+        var placeName = placeId == MonsterPool.GlobalPlaceId ? AnyPlaceName : content.GetPlace(placeId).Name;
+        return new MissionKillResponse(monster.Id, monster.Name, placeId, placeName, kill.Count, progress);
     }
 }

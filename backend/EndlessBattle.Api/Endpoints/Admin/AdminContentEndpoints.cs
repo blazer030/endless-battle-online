@@ -16,6 +16,14 @@ public static class AdminContentEndpoints
         MapRecords<SkillRecord>(content, "skills");
         MapRecords<AreaRecord>(content, "areas");
         MapRecords<PlaceRecord>(content, "places");
+        MapRecords<EncounterRecord>(content, "encounters");
+
+        // 只有遇怪列能刪除，其他種類沒有 DELETE
+        content.MapDelete("/encounters/{id}", async Task<Results<Ok<DraftStatus>, NotFound>> (
+                string id, ContentRecordService<EncounterRecord> service, CancellationToken cancellationToken) =>
+            await service.DeleteAsync(id, cancellationToken) is { Outcome: ContentWriteOutcome.Saved, Draft: { } draft }
+                ? TypedResults.Ok(draft)
+                : TypedResults.NotFound());
         content.MapGet("/missions", async Task<Ok<IReadOnlyList<MissionSummaryRecord>>> (
                 ContentRecordService<MissionSummaryRecord> service, CancellationToken cancellationToken) =>
             TypedResults.Ok(await service.ListAsync(cancellationToken)));
