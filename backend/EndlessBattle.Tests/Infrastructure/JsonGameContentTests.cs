@@ -3957,7 +3957,9 @@ public class JsonGameContentTests
     {
         { ChanceSkill("knight", ReflectThirty.Replace("\"rounds\": 2", "\"rounds\": 0")), "Reflect 30 with rounds 0", false },
         { ChanceSkill("knight", ReflectThirty.Replace("30", "0")), "Reflect 0 for 2 rounds", false },
-        { ChanceSkill("knight", ReflectThirty.Replace("30", "120")), "Reflect 120 for 2 rounds", false },
+        { ChanceSkill("knight", ReflectThirty.Replace("30", "301")), "Reflect 301 for 2 rounds", false },
+        { ChanceSkill("knight", ReflectThirty.Replace("30", "160")), "Reflect 160 for 2 rounds", true },
+        { ChanceSkill("knight", ReflectThirty.Replace("30", "300")), "Reflect 300 for 2 rounds", true },
         { ChanceSkill("knight", ReflectThirty.Replace("}", ", \"restore\": { \"percentOfMaximumHitPoints\": 0 } }")), "Reflect with restore 0", false },
         { ChanceSkill("knight", ReflectThirty.Replace("}", ", \"restore\": { \"percentOfMaximumHitPoints\": 101 } }")), "Reflect with restore above 100", false },
         { StrikeWithOnHit("knight", ReflectThirty), "a strike whose onHit holds a Reflect", false },

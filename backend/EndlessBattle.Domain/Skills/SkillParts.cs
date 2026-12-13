@@ -377,7 +377,7 @@ public static class SkillPartRules
         return level.Effects.OfType<ReflectEffect>().Select(reflect => reflect switch
         {
             { Rounds: < 1 } => "的 Reflect 至少要持續 1 回合",
-            { Percent: <= 0 or > 100 } => "的 Reflect 的 percent 必須大於 0、最多 100",
+            { Percent: <= 0 or > 300 } => "的 Reflect 的 percent 必須大於 0、最多 300",
             { RestorePercentOfMaximumHitPoints: <= 0 or > 100 } => "的 Reflect 的 restore.percentOfMaximumHitPoints 必須大於 0、最多 100",
             { When: not null } => "的 Reflect 不能有 when",
             { Extension: not null } => "的 Reflect 不能有 extension",
