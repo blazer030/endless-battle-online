@@ -1,9 +1,5 @@
 {
   "jobSkills": [
-    {"jobId": "job-11", "skillId": "skill-142"},
-    {"jobId": "job-11", "skillId": "skill-147"},
-    {"jobId": "job-11", "skillId": "skill-153"},
-    {"jobId": "job-11", "skillId": "skill-159"},
     {"jobId": "job-12", "skillId": "skill-165"},
     {"jobId": "job-12", "skillId": "skill-171"},
     {"jobId": "job-12", "skillId": "skill-176"},
@@ -42,16 +38,13 @@
     {"jobId": "job-12", "skillId": "skill-374"},
     {"jobId": "job-16", "skillId": "skill-384"},
     {"jobId": "job-12", "skillId": "skill-404"},
-    {"jobId": "job-11", "skillId": "skill-424"},
     {"jobId": "job-14", "skillId": "skill-434"},
     {"jobId": "job-15", "skillId": "skill-444"},
-    {"jobId": "job-11", "skillId": "skill-454"},
     {"jobId": "job-15", "skillId": "skill-464"},
     {"jobId": "job-12", "skillId": "skill-474"},
     {"jobId": "job-16", "skillId": "skill-482"},
     {"jobId": "job-16", "skillId": "skill-492"},
     {"jobId": "job-17", "skillId": "skill-500"},
-    {"jobId": "job-11", "skillId": "skill-510"},
     {"jobId": "job-15", "skillId": "skill-550"},
     {"jobId": "job-13", "skillId": "skill-560"},
     {"jobId": "job-17", "skillId": "skill-588"},
@@ -65,6 +58,9 @@
     {"jobId": "job-9", "skillId": "skill-708"},
     {"jobId": "job-10", "skillId": "skill-711"},
     {"jobId": "job-10", "skillId": "skill-712"},
-    {"jobId": "job-10", "skillId": "skill-713"}
+    {"jobId": "job-10", "skillId": "skill-713"},
+    {"jobId": "job-11", "skillId": "skill-721"},
+    {"jobId": "job-11", "skillId": "skill-722"},
+    {"jobId": "job-11", "skillId": "skill-723"}
   ]
 }

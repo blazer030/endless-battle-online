@@ -436,7 +436,7 @@ public class SkillServiceTests
     public static TheoryData<string, long, string, string, string, string> RejectionRows => new()
     {
         { "skill-705", 1_000_000, "job-6", "", "", "WRONG_JOB" },
-        { "skill-153", 0, "job-11", "skill-147:2", "", "PREREQUISITE,NOT_ENOUGH_MONEY" },
+        { "skill-183", 0, "job-12", "skill-165:2", "", "PREREQUISITE,NOT_ENOUGH_MONEY" },
         { "skill-701", 0, "job-6", "skill-701:5", "", "MAX_LEVEL" },
         { "skill-706", 1_000_000, "job-6", "", "job-8", "WRONG_JOB" },
         { "skill-705", 0, "job-6", "", "", "WRONG_JOB,NOT_ENOUGH_MONEY" },
@@ -583,5 +583,29 @@ public class SkillServiceTests
         Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
         Assert.Equal(["skill-711", "skill-712", "skill-713"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
         Assert.Equal([new SkillSlot(1, "skill-119")], equipped.Slots);
+    }
+
+    // 規格 tier-two-knight-skills「Old skills stay learned」（正式內容）：學過 skill-153 Lv 2 的角色轉成騎士，
+    // 總覽把它列在目前職業不教的已學技能、還能升到 Lv 3，也能裝上；騎士教的是盾擊、反擊、凜然
+    [Fact]
+    public async Task An_old_skill_stays_learned_as_a_knight()
+    {
+        var content = JsonGameContent.Load(Path.Combine(BackendPaths.BackendDirectory, "content"));
+        var inventory = new InMemoryInventoryRepository();
+        var releasedAdventure = new AdventureService(
+            characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
+            new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryAreaPassRepository(), new InMemoryBuffRepository(),
+            new InMemoryLodgingRepository(), content, clock, new ZeroRandomFactory(), unitOfWork);
+        var released = new SkillService(characters, proficiencies, skillBook, loadout, content, releasedAdventure, unitOfWork);
+        var knight = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { JobId = "job-11" }, CancellationToken);
+        await skillBook.UpsertAsync(knight.Id, new LearnedSkill("skill-153", 2), CancellationToken);
+
+        var overview = await released.GetAsync(AccountId, CancellationToken);
+        var equipped = await released.SetSlotsAsync(AccountId, [new SkillSlot(2, "skill-153")], CancellationToken);
+
+        var old = Assert.Single(overview.Skills, skill => skill.Id == "skill-153");
+        Assert.Equal((2, false, (int?)3), (old.Level, old.TaughtByCurrentJob, old.Next?.Level));
+        Assert.Equal(["skill-721", "skill-722", "skill-723"], overview.Skills.Where(skill => skill.TaughtByCurrentJob).Select(skill => skill.Id));
+        Assert.Equal([new SkillSlot(2, "skill-153")], equipped.Slots);
     }
 }

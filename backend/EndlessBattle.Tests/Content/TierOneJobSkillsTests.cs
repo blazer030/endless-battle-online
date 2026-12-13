@@ -334,9 +334,8 @@ public class TierOneJobSkillsTests
         Assert.Equal((CombatSide.Player, 20), (Assert.IsType<AttackEvent>(action[2]).Attacker, ((AttackEvent)action[2]).Damage));
     }
 
-    // 一階四個職業與劍士以外的關聯沒有被動過（2dfddd3 之前的 job-skills.json）；劍士的關聯見 SwordsmanSkillsTests
+    // 一階四個職業、劍士與騎士以外的關聯沒有被動過（2dfddd3 之前的 job-skills.json）；劍士與騎士的關聯見 SwordsmanSkillsTests、KnightSkillsTests
     [Theory]
-    [InlineData("job-11", "skill-142 skill-147 skill-153 skill-159 skill-424 skill-454 skill-510")]
     [InlineData("job-12", "skill-165 skill-171 skill-176 skill-183 skill-340 skill-374 skill-404 skill-474")]
     [InlineData("job-13", "skill-191 skill-192 skill-193 skill-194 skill-195 skill-196 skill-197 skill-198 skill-199 skill-200 skill-201 skill-202 skill-203 skill-209 skill-215 skill-221 skill-348 skill-560")]
     [InlineData("job-14", "skill-227 skill-235 skill-242 skill-248 skill-434")]

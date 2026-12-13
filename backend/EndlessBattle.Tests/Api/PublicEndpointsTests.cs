@@ -163,15 +163,16 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             Assert.Equal(Enumerable.Range(1, 5), skill.GetProperty("levels").EnumerateArray().Select(level => level.GetProperty("level").GetInt32()));
         });
 
-        var knight = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-11");
-        var counter = knight.GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "skill-153");
-        Assert.Equal(7, counter.GetProperty("maxLevel").GetInt32());
-        var prerequisite = counter.GetProperty("prerequisite");
-        Assert.Equal("skill-147", prerequisite.GetProperty("skillId").GetString());
-        Assert.Equal("重擊", prerequisite.GetProperty("name").GetString());
+        // 規格 public-game-data「Public job list with skills」：魔導師學魔力爆發，前置魔法連擊 Lv 3，最高 8 級
+        var mage = jobs.EnumerateArray().Single(job => job.GetProperty("id").GetString() == "job-12");
+        var burst = mage.GetProperty("skills").EnumerateArray().Single(skill => skill.GetProperty("id").GetString() == "skill-183");
+        Assert.Equal(8, burst.GetProperty("maxLevel").GetInt32());
+        var prerequisite = burst.GetProperty("prerequisite");
+        Assert.Equal("skill-165", prerequisite.GetProperty("skillId").GetString());
+        Assert.Equal("魔法連擊", prerequisite.GetProperty("name").GetString());
         Assert.Equal(3, prerequisite.GetProperty("level").GetInt32());
-        Assert.Equal(7, counter.GetProperty("levels").GetArrayLength());
-        Assert.Equal(JsonValueKind.String, counter.GetProperty("description").ValueKind);
+        Assert.Equal(8, burst.GetProperty("levels").GetArrayLength());
+        Assert.Equal(JsonValueKind.String, burst.GetProperty("description").ValueKind);
     }
 
     // 職業介紹冊只顯示名稱、入門或前置與描述，第一階職業教的每一招都要有描述

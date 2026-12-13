@@ -987,6 +987,45 @@ public class AdminSkillTests(MySqlDatabaseFixture database)
         Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
     }
 
+    // 規格 content-draft「Skill records carry the knight parts」的 Round trip：騎士的四招逐一讀出、原樣寫回，發布後 skills.json 逐位元組相同
+    [Fact]
+    public async Task The_knight_skills_round_trip()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var before = await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken);
+
+        foreach (var skillId in new[] { "skill-721", "skill-722", "skill-723", "skill-606" })
+        {
+            var skill = await client.GetFromJsonAsync<JsonObject>($"/admin/content/skills/{skillId}", CancellationToken);
+            var response = await client.PutAsJsonAsync($"/admin/content/skills/{skillId}", skill, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{skillId} {response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        }
+
+        var published = await client.PostAsync("/admin/draft/publish", null, CancellationToken);
+
+        Assert.True(published.IsSuccessStatusCode, $"{published.StatusCode} {await published.Content.ReadAsStringAsync(CancellationToken)}");
+        Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(directories.Official, "skills.json"), CancellationToken));
+    }
+
+    // 規格 admin-console「The skill form edits the knight parts」：skill-722 第 9 級的反射加上 restore 3，存檔後的效果帶 restore
+    [Fact]
+    public async Task A_restore_can_be_added_to_a_reflect()
+    {
+        using var directories = new AdminContentDirectories(OfficialContent);
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var skill = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-722", CancellationToken);
+        skill!["levels"]![8]!["effects"]![0]!["restore"] = new JsonObject { ["percentOfMaximumHitPoints"] = 3 };
+
+        var response = await client.PutAsJsonAsync("/admin/content/skills/skill-722", skill, CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(CancellationToken)}");
+        var saved = await client.GetFromJsonAsync<JsonObject>("/admin/content/skills/skill-722", CancellationToken);
+        Assert.Equal("""{"kind":"Reflect","percent":57,"rounds":4,"restore":{"percentOfMaximumHitPoints":3}}""", saved!["levels"]![8]!["effects"]![0]!.ToJsonString());
+    }
+
     // 規格 content-draft「Skill records carry the knight parts」：反射（含 restore）與單次傷害上限，存進草稿、讀回、再存不變
     [Theory]
     [InlineData("burst", """{"kind": "Reflect", "percent": 30, "rounds": 2}""")]

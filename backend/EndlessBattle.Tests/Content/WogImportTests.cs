@@ -354,8 +354,8 @@ public class WogImportTests
     [Fact]
     public void JobSkills_FollowOriginalJobs()
     {
-        // 一階職業（job-6～9）改教新技能（規格 tier-one-job-skills），其他職業照原版
-        Assert.True(Content.Teaches("job-11", "skill-510"));
+        // 一階職業（job-6～9）、劍士與騎士改教新技能（規格 tier-one-job-skills 等），其他職業照原版
+        Assert.True(Content.Teaches("job-12", "skill-474"));
         Assert.Equal(new SkillPrerequisite("skill-21", 3), Content.GetSkill("skill-31").Prerequisite);
     }
 

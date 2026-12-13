@@ -58,10 +58,10 @@ public class OfficialSkillTests
 
     // 一階職業的新技能與奧義照 tier-one-job-skills 的表，不套換算規則
     private static readonly HashSet<string> NewSkillIds =
-        [.. Enumerable.Range(601, 5).Concat(Enumerable.Range(701, 8)).Concat(Enumerable.Range(711, 3)).Select(number => $"skill-{number}")];
+        [.. Enumerable.Range(601, 6).Concat(Enumerable.Range(701, 8)).Concat(Enumerable.Range(711, 3)).Concat(Enumerable.Range(721, 3)).Select(number => $"skill-{number}")];
 
     // 規格 battle-turn-flow「Existing skills carry a provisional role and cooldown」：逐招照規則算出類型與冷卻，每一級的冷卻都相同；
-    // 攻擊技能作用在自己身上的效果持續 0 或 1 回合。skill-601～605、701～708、711～713 不在此列
+    // 攻擊技能作用在自己身上的效果持續 0 或 1 回合。skill-601～606、701～708、711～713、721～723 不在此列
     [Fact]
     public void Every_skill_follows_the_provisional_role_and_cooldown_rules()
     {
