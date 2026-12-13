@@ -16,6 +16,7 @@
 - 術士空手修正（使用者：「拿法杖的那幾個職業另外一隻手都呈現很奇怪的方向」，確認是施法格）：施法格空手改在腰前、手肘彎、掌心朝下，不往身後伸；舉起格空手改握拳。板子改用 `job-sorcerer-m-sheet8-codex-clean.png`、`job-sorcerer-f-sheet-codex-cf3-clean.png`。前後對照 `.design-work/shots/staff-freehand-compare.png`。術士（男）的提示詞原文在 BattleCodex.md，文末附改了的兩行。喝藥格沿用。
 - 喝藥格：只附該主角板子用的姿勢表；武器照右手規則，左手拿瓶。
 - 後製：`prep.py job <鍵> <姿勢表>` → `sticker/out/codex/heroes/<鍵>-plain|rim.webp`、`<鍵>.json`；喝藥格 `prep_extra.py` → `out/codex/extra/drink-<鍵>-*.webp`。
+- 2026-12-13 盜賊（女）閃避格四指（使用者確認）：`make_prompts.py` 加 HAND RULE（張開的手五指）重產 `job-thief-f-sheet6-codex.png`，只取閃避格拼進 sheet5（`codex/hybrid.py` → `job-thief-f-sheet-hybrid.png`），其他格與臉不變。下面的盜賊（女）姿勢表全文已含 HAND RULE。
 
 | 鍵 | 職業 | 立繪 | 板子用的姿勢表 |
 |---|---|---|---|
