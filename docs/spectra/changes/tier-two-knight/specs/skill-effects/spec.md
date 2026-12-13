@@ -161,3 +161,25 @@ Loading the content, and checking a draft, SHALL refuse a skill when any of thes
 | a strike whose `onHit` holds a `DamageCap` | refused |
 | `Reflect` 30 for 2 rounds in a support skill's level | loads |
 | `DamageCap` 25 in an always-on level | loads |
+
+### Requirement: Lowering the opponent's critical damage
+
+A `StatChange` on the opponent SHALL accept the stats `PhysicalCriticalDamage` and `MagicCriticalDamage` with `amount` (points); `percent` and `scaling` SHALL be refused for them as they are on the caster. While the effect is in force, the critical damage the opponent uses for a critical hit of that side SHALL be its own value plus its own changes plus this amount, and SHALL NOT be below 100. The effect SHALL be allowed wherever a `StatChange` on the opponent's `HitRate` is allowed, an always-on level included, and SHALL behave the same for a monster's skill as for a character's.
+
+#### Scenario: A critical hit is weaker
+
+- **GIVEN** an attacker with physical critical damage 150 and a defender with an always-on `StatChange` on the opponent's `PhysicalCriticalDamage` of amount −15
+- **WHEN** the attacker's physical part with maximum 200 is critical
+- **THEN** its damage before armor is 270
+
+#### Scenario: Not below a plain maximum
+
+- **GIVEN** an attacker with magic critical damage 110 and a defender whose effect lowers the opponent's `MagicCriticalDamage` by 15
+- **WHEN** the attacker's magic part with maximum 200 is critical
+- **THEN** its damage before armor is 200
+
+#### Scenario: The text names it
+
+- **WHEN** the text is generated for a `StatChange` on the opponent's `PhysicalCriticalDamage` of amount −15 with `rounds` 0
+- **THEN** the text contains `對手物理暴擊傷害 -15`
+

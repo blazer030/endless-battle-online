@@ -38,7 +38,7 @@
 
 ### Modified Capabilities
 
-- `skill-effects`: 新增反射、單次傷害上限，以及它們的說明文字與載入限制。
+- `skill-effects`: 新增反射、單次傷害上限，以及它們的說明文字與載入限制；對手的暴擊傷害可以用點數增減。
 - `content-draft`: 技能紀錄帶新零件的欄位。
 - `admin-console`: 技能表單可以編輯新零件。
 - `adventure-screen`: 技能事件的觸發種類多一個值 `Reflected`，戰報顯示反射的傷害與回復。
