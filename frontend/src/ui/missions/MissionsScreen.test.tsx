@@ -327,9 +327,9 @@ test("HandStampsReadyMissions", async () => {
 
 // 規格 Only the skill is missing
 test("HandDoesNotStampWhenOnlySkillIsMissing", async () => {
-  const skillOnly = regular("mission-318", 5500, {
+  const skillOnly = regular("mission-323", 5500, {
     kills: [{ ...regular("x").kills[0], count: 3, progress: 3 }],
-    requiredSkill: { skillId: "skill-414", name: "施毒", level: 3, met: false, learnedLevel: 2 },
+    requiredSkill: { skillId: "skill-424", name: "壓制", level: 3, met: false, learnedLevel: 2 },
     ready: false,
   })
   await renderMissions(createMissionsApi(lv150Board({ active: [skillOnly] })))
@@ -389,17 +389,17 @@ test("SheetOfAnAvailableMission", async () => {
 
 // 規格 Sheet of an active mission with an unmet skill
 test("SheetOfAnActiveMissionMarksUnmetSkill", async () => {
-  const skillMission = regular("mission-318", 5500, {
-    title: "輝煌都市傳說(1)",
-    requiredSkill: { skillId: "skill-414", name: "施毒", level: 2, met: false, learnedLevel: 1 },
+  const skillMission = regular("mission-323", 5500, {
+    title: "狼族的意志(1)",
+    requiredSkill: { skillId: "skill-424", name: "壓制", level: 2, met: false, learnedLevel: 1 },
   })
   await renderMissions(createMissionsApi(lv150Board({ active: [skillMission] })))
 
-  fireEvent.click(within(hand()).getByRole("button", { name: /^輝煌都市傳說/ }))
+  fireEvent.click(within(hand()).getByRole("button", { name: /^狼族的意志/ }))
   const sheet = screen.getByRole("dialog")
 
   const skill = within(sheet).getByTestId("goal-1")
-  expect(skill).toHaveTextContent("技能 施毒 Lv2")
+  expect(skill).toHaveTextContent("技能 壓制 Lv2")
   expect(skill).toHaveTextContent("目前 Lv1")
   expect(skill).toHaveAttribute("data-short", "true")
   expect(within(sheet).queryByText(/^Lv 5,500/)).toBeNull()
