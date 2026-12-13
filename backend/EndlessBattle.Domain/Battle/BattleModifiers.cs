@@ -45,6 +45,9 @@ public sealed record BattleModifiers(
     // 常駐的無視護甲：自己每一下攻擊無視對手護甲的百分比（和出手調整的 IgnoreArmor 相加、最多 100）
     public double ArmorIgnorePercent { get; init; }
 
+    // 單次傷害上限（最大 HP 的百分比），有好幾個時取最低；null 是沒有上限（規格 skill-effects「Capping the damage of a single blow」）
+    public double? DamageCapPercent { get; init; }
+
     // 技能對自己與對手八個戰鬥值的百分比與固定值
     public RatingPercents RatingPercent { get; init; } = RatingPercents.Zero;
 
@@ -81,6 +84,12 @@ public sealed record BattleModifiers(
     // 施放者受到的傷害，依攻擊方式套用減傷；原本有傷害時減免後至少 1
     public int DamageTaken(AttackKind kind, int damage) =>
         damage > 0 ? Math.Max(1, Round(damage * (kind == AttackKind.Physical ? PhysicalTaken : MagicTaken))) : damage;
+
+    // 施放者這一次受到的傷害套上單次傷害上限：最大 HP × 百分比（四捨五入、至少 1）
+    public int Capped(int damage, int maxHealthPoints) => DamageCapOf(maxHealthPoints) is { } cap ? Math.Min(damage, cap) : damage;
+
+    public int? DamageCapOf(int maxHealthPoints) =>
+        DamageCapPercent is { } percent ? Math.Max(1, Round(maxHealthPoints * percent / 100)) : null;
 
     // 施放者出手時的攻擊屬性、被攻擊時的防禦屬性（魔劍、魔盾）；沒有轉換時用本身的屬性
     public CombatantState AttackingAs(CombatantState caster) => AttackElement is { } element ? caster with { Element = element } : caster;

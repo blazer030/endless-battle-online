@@ -766,6 +766,9 @@ public sealed class SkillCaster
                 case ElementAdvantageEffect advantage:
                     modifiers = modifiers with { ElementAdvantagePercent = modifiers.ElementAdvantagePercent + advantage.Percent };
                     break;
+                case DamageCapEffect cap:
+                    modifiers = modifiers with { DamageCapPercent = Math.Min(modifiers.DamageCapPercent ?? double.MaxValue, cap.PercentOfMaximumHitPoints) };
+                    break;
                 case ArmorIgnoreEffect ignore:
                     var layers = ignore.Stacking is { } stacking ? Math.Min(attackHitsLanded, stacking.Maximum) : 1;
                     modifiers = modifiers with { ArmorIgnorePercent = modifiers.ArmorIgnorePercent + ignore.Percent * layers };

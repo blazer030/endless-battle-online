@@ -3935,6 +3935,15 @@ public class JsonGameContentTests
         Assert.Equal(new ReflectEffect(30, 2), LoadSkills(plain).GetSkill("reflect").LevelAt(1).Effects.Single());
     }
 
+    // 規格 skill-effects「Capping the damage of a single blow」：常駐的單次傷害上限讀出最大 HP 的百分比
+    [Fact]
+    public void Damage_cap_reads_its_share_of_maximum_health_points()
+    {
+        var skill = AlwaysOnEffect("aegis", """{ "kind": "DamageCap", "percentOfMaximumHitPoints": 25 }""");
+
+        Assert.Equal(new DamageCapEffect(25), LoadSkills(skill).GetSkill("aegis").LevelAt(1).Effects.Single());
+    }
+
     private const string SwordIntentEffect = """{ "kind": "ReduceCooldown", "role": "Attack", "amount": 1, "trigger": "NormalAttackHit" }""";
 
     // 規格 skill-effects「Reducing cooldowns when a normal attack lands」的載入檢查：前兩列可以載入，其餘各違反一項

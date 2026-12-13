@@ -338,8 +338,7 @@ public static class WogBattle
         {
             foreach (var cast in playerCaster.CastFollowUp(playerHealthPoints, playerManaPoints, random, monsterHealthPoints, monsterManaPoints, monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)))
             {
-                ApplyPlayer(cast);
-                Record(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+                Record(SkillEventOf(ApplyPlayer(cast), CombatSide.Player, monsterHealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
                 ApplyModifiers();
                 var (landed, landedDamage, landedCritical) = (0, 0L, false);
                 var progress = new StrikeProgress();
@@ -569,8 +568,7 @@ public static class WogBattle
         {
             foreach (var cast in monsterCaster.CastFollowUp(monsterHealthPoints, monsterManaPoints, random, playerHealthPoints, playerManaPoints, player.MaxManaPoints, ResistanceOf(CombatSide.Player)))
             {
-                ApplyMonster(cast);
-                Record(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
+                Record(SkillEventOf(ApplyMonster(cast), CombatSide.Monster, playerHealthPoints, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
                 ApplyModifiers();
                 var (landed, landedDamage, landedCritical) = (0, 0L, false);
                 var progress = new StrikeProgress();
@@ -705,7 +703,7 @@ public static class WogBattle
 
             UpdateHealthPoints();
             var result = PetBattle.Strike(pet, fighter, opponent, random);
-            var damage = monsterModifiers.DamageTaken(result.Kind, result.Damage);
+            var damage = monsterModifiers.Capped(monsterModifiers.DamageTaken(result.Kind, result.Damage), monster.MaxHealthPoints);
             monsterHealthPoints = MonsterAfterDamage(damage);
             damageDealt += damage;
             Record(new PetAttackEvent(Act(), pet.Name, result.Kind, result.Hit, result.Critical, damage, monsterHealthPoints));
@@ -734,58 +732,60 @@ public static class WogBattle
         {
             foreach (var cast in casts)
             {
-                ApplyPlayer(cast);
-                Record(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds ?? Act()));
+                Record(SkillEventOf(ApplyPlayer(cast), CombatSide.Player, monsterHealthPoints, atSeconds ?? Act()));
             }
         }
 
         // 命中後效果與等出手打完的效果：有量才記一筆觸發的技能事件，帶觸發那一下的時間、不佔時間
         void RecordPlayerTriggered(SkillCast cast, double atSeconds)
         {
-            ApplyPlayer(cast);
+            cast = ApplyPlayer(cast);
             if (HasAmount(cast))
             {
                 Record(SkillEventOf(cast, CombatSide.Player, monsterHealthPoints, atSeconds) with { Triggered = true });
             }
         }
 
-        // 玩家技能結算後的 HP、SP 與對對手的影響
-        void ApplyPlayer(SkillCast cast)
+        // 玩家技能結算後的 HP、SP 與對對手的影響；削減對手 HP 的量套上對手的單次傷害上限，回傳套上之後的結算結果給事件用
+        SkillCast ApplyPlayer(SkillCast cast)
         {
+            cast = cast with { OpponentDamage = monsterCaster.Current.Capped(cast.OpponentDamage, monster.MaxHealthPoints) };
             playerHealthPoints = cast.HealthPointsAfter;
             playerManaPoints = cast.ManaPointsAfter;
             monsterHealthPoints = MonsterAfterDamage(cast.OpponentDamage);
             damageDealt += cast.OpponentDamage;
             monsterManaPoints = Math.Max(0, monsterManaPoints - cast.OpponentManaPointsLoss);
             monsterCaster.Silence(cast.SilenceRounds);
+            return cast;
         }
 
         void RecordMonster(IReadOnlyList<SkillCast> casts, double? atSeconds = null)
         {
             foreach (var cast in casts)
             {
-                ApplyMonster(cast);
-                Record(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds ?? Act()));
+                Record(SkillEventOf(ApplyMonster(cast), CombatSide.Monster, playerHealthPoints, atSeconds ?? Act()));
             }
         }
 
         void RecordMonsterTriggered(SkillCast cast, double atSeconds)
         {
-            ApplyMonster(cast);
+            cast = ApplyMonster(cast);
             if (HasAmount(cast))
             {
                 Record(SkillEventOf(cast, CombatSide.Monster, playerHealthPoints, atSeconds) with { Triggered = true });
             }
         }
 
-        // 怪物技能結算後的 HP、SP 與對對手的影響
-        void ApplyMonster(SkillCast cast)
+        // 同 ApplyPlayer
+        SkillCast ApplyMonster(SkillCast cast)
         {
+            cast = cast with { OpponentDamage = playerCaster.Current.Capped(cast.OpponentDamage, player.MaxHealthPoints) };
             monsterHealthPoints = cast.HealthPointsAfter;
             monsterManaPoints = cast.ManaPointsAfter;
             playerHealthPoints = PlayerAfterDamage(cast.OpponentDamage);
             playerManaPoints = Math.Max(0, playerManaPoints - cast.OpponentManaPointsLoss);
             playerCaster.Silence(cast.SilenceRounds);
+            return cast;
         }
 
         // 回合結束時機的技能，玩家先、怪物後；回傳是否有人倒下
@@ -806,7 +806,7 @@ public static class WogBattle
         {
             foreach (var (equipped, scaled) in playerCaster.DamageOverTimeBySkill())
             {
-                var damage = CombatFormulas.ResistDamage(scaled, ResistanceOf(CombatSide.Monster));
+                var damage = monsterCaster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(CombatSide.Monster)), monster.MaxHealthPoints);
                 monsterHealthPoints = MonsterAfterDamage(damage);
                 damageDealt += damage;
                 Record(new SkillEvent(Act(), CombatSide.Player, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
@@ -819,7 +819,7 @@ public static class WogBattle
 
             foreach (var (equipped, scaled) in monsterCaster.DamageOverTimeBySkill())
             {
-                var damage = CombatFormulas.ResistDamage(scaled, ResistanceOf(CombatSide.Player));
+                var damage = playerCaster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(CombatSide.Player)), player.MaxHealthPoints);
                 playerHealthPoints = PlayerAfterDamage(damage);
                 Record(new SkillEvent(Act(), CombatSide.Monster, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
                     monsterManaPoints, Heal: 0, damage, playerHealthPoints, Lasting: true, TrueDamage: true));

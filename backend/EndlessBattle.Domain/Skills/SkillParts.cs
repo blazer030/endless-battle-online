@@ -161,6 +161,10 @@ public sealed record ReflectEffect(double Percent, int Rounds) : SkillEffect(Rou
     public double? RestorePercentOfMaximumHitPoints { get; init; }
 }
 
+// 常駐：這一方每一次受到的傷害（一下攻擊的各份合計、持續傷害的每一跳、削減目前 HP、反射）在護甲、魔法抵抗、減傷之後，
+// 最多是最大 HP × PercentOfMaximumHitPoints%（規格 skill-effects「Capping the damage of a single blow」）
+public sealed record DamageCapEffect(double PercentOfMaximumHitPoints, int Rounds = 0) : SkillEffect(Rounds);
+
 // 只有這一方有時，每回合必定先攻、不擲先攻（規格 skill-effects「Acting first」）
 public sealed record ActsFirstEffect(int Rounds = 0) : SkillEffect(Rounds);
 
