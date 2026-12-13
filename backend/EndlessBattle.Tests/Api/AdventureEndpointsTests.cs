@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -21,7 +20,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     // 建角後馬上進一次冒險頁：之後撥時鐘的時間照一般角色結算
-    private static async Task<HttpClient> CreateClientWithCharacterAsync(EndlessBattleApiFactory factory)
+    internal static async Task<HttpClient> CreateClientWithCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await CreateClientWithNewCharacterAsync(factory);
         await client.EnterAdventureAsync();
@@ -37,7 +36,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         return client;
     }
 
-    private static async Task<JsonElement> AdvanceAsync(HttpClient client)
+    internal static async Task<JsonElement> AdvanceAsync(HttpClient client)
     {
         var response = await client.PostAsync("/api/adventure/advance", null, CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -920,38 +919,6 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         Assert.Empty(body.GetProperty("events").EnumerateArray());
         Assert.Equal(0, body.GetProperty("summary").GetProperty("fights").GetInt32());
         Assert.Equal(0, body.GetProperty("summary").GetProperty("experience").GetInt64());
-    }
-
-    // 離線 6 小時：上萬場一次算完，結算到最後一場打完，馬上再推進是空的
-    [Fact]
-    public async Task Advance_SixHours_ReturnsSummaryQuickly()
-    {
-        await using var factory = new EndlessBattleApiFactory(database);
-        var client = await CreateClientWithCharacterAsync(factory);
-        var created = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
-        factory.Clock.Advance(TimeSpan.FromHours(6));
-
-        var stopwatch = Stopwatch.StartNew();
-        var body = await AdvanceAsync(client);
-        stopwatch.Stop();
-
-        Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"推進花了 {stopwatch.ElapsedMilliseconds} ms");
-        var summary = body.GetProperty("summary");
-        Assert.True(summary.GetProperty("fights").GetInt32() > 1000);
-        Assert.True(summary.GetProperty("levelsGained").GetInt32() > 0);
-        Assert.True(body.GetProperty("character").GetProperty("level").GetInt32() > 1);
-        string[] baseStats = ["strength", "intelligence", "agility", "spirit"];
-        var statsBefore = created.GetProperty("stats");
-        var statsAfter = body.GetProperty("character").GetProperty("stats");
-        Assert.Contains(baseStats, stat => statsAfter.GetProperty(stat).GetInt32() > statsBefore.GetProperty(stat).GetInt32());
-
-        // 回應不含 lastSettledAt：馬上再推進是空的 → 已結算到現在之後；再過 60 秒至少結算一場 → 結算點不晚於現在 + 60 秒
-        // （那一場可能是沒在看的、只進摘要，看最後一段等待走完了沒）
-        var immediatelyAfter = await AdvanceAsync(client);
-        Assert.Empty(immediatelyAfter.GetProperty("events").EnumerateArray());
-        factory.Clock.Advance(TimeSpan.FromSeconds(60));
-        var minuteLater = await AdvanceAsync(client);
-        Assert.True(minuteLater.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
     }
 
     // 規格 job-proficiency-levels「One level in a battle」：經驗差 1 就升級，第一場勝場升一級；60 秒內的經驗不夠升第二級。
