@@ -265,6 +265,37 @@ describe("skill level strikes", () => {
     )
   })
 
+  // 缺陷：兩面與普通攻擊的一筆沒有傷害類型、也沒有固定的判定面，換過來時不能沿用前一個來源留下的魔法判定與真實傷害，
+  // 後端允許的調整都要給（與載入時相同）
+  it.each(["物理與魔法傷害", "普通攻擊"])(
+    "SkillForm_OffersEveryKindAfterSwitchingTo %s",
+    async (source) => {
+      const magicTrue: StrikeDto = { source: "MagicDamage", percent: 100, damageType: "True" }
+      renderSkillPage(attackSkill([skillLevel(1, { strikes: [magicTrue] })]))
+      const dialog = await openSkillEdit()
+      const first = entry(activeLevel(dialog), 1)
+
+      await chooseOption(within(first).getByRole("combobox", { name: "來源" }), source)
+      await userEvent.click(within(first).getByRole("button", { name: "新增調整" }))
+      await userEvent.click(within(adjustment(first, 1)).getByRole("combobox", { name: "種類" }))
+
+      // 剛關上的來源下拉選單可能還在畫面上，只確認每一種調整都有
+      await waitFor(() =>
+        expect(visibleOptions()).toEqual(
+          expect.arrayContaining([
+            "傷害倍率",
+            "命中率",
+            "暴擊率",
+            "必定命中",
+            "必定暴擊",
+            "無視護甲",
+            "每消耗 1 SP 加傷害",
+          ]),
+        ),
+      )
+    },
+  )
+
   // 規格 admin-console「Empty lists are not written」
   it("SkillForm_WritesNoEmptyAdjustmentOrOnHitList", async () => {
     const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
