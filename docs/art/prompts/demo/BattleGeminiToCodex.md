@@ -183,6 +183,11 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
       - `wbrief-B2rot.txt`：版型是 Gemini 那格旋轉 20°，人物仍朝右，只有身體傾斜反過來。
       - `wbrief-B2mir.txt`：版型是 Gemini 那格整個左右鏡射，人物朝左。
     - 用 `post.py wcfg src=warrior-m-pose 3=A2 7=B2rot`（或 `7=B2mir`）組合。素材庫 v562 有候選 A、B 兩列；第一輪移到備用。
+  - 第三輪：使用者選了 B，但說「他現在看的方向錯了」。
+    - 原因：Gemini 原圖那格其實是朝左（耳朵在臉的右邊），鏡射後的版型已經朝右。B2mir 的提示詞卻寫成「這格朝左、不要轉過來」，Codex 就把頭轉向左邊。
+    - 修法：版型照舊用 `wtplmir-B`，提示詞改成「照版型畫，臉跟其他格一樣朝右」（`wbrief-B3.txt`）。只換閃避格，其他十格逐位元組不變。
+    - 組合：`post.py wcfg src=warrior-m-pose 3=A2 7=B3` → `warrior-m-codexfromgem3`。素材庫 v563 只留這一列候選，第二輪 A、B 移到備用。
+    - 教訓：判斷 Gemini 某格朝哪邊要看耳朵在臉的哪一邊，不要只看身體或劍。
 - **之後的包怎麼避免照貼：改用 `--ref=<別的職業鍵>`**（使用者：「或是拿其他職業的當參考」。先前拿女騎士當圖 1，沒有照貼的問題）。
   - 圖 1 換成另一個職業的現用待機格。提示詞寫明那是別的角色，只照畫風、線粗、黑點眼、頭身，不照服裝、頭髮、臉、配色、武器。
   - 這個角色自己的臉、配色、頭髮，改由 FULL 表的文字和圖 2 立繪決定。產生器會檢查 FULL 那三段沒有寫「image 1」。
