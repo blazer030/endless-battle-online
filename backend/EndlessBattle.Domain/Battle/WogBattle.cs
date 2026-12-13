@@ -383,10 +383,15 @@ public static class WogBattle
             }
         }
 
-        // 打中的一下之後：物理判定打中的第一份試一次物理命中後的技能，魔法判定打中的每一份各試一次魔法命中後的技能
-        //（規格 skill-effects「Skills can follow the caster's magic hits」）
+        // 打中的一下之後：先給累加的效果加層（這一下自己不吃新的一層），再由物理判定打中的第一份試一次物理命中後的技能、
+        // 魔法判定打中的每一份各試一次魔法命中後的技能（規格 skill-effects「Skills can follow the caster's magic hits」）
         void HitSkills(CombatSide attacker, StrikeResult result, double hitSeconds)
         {
+            if (result.Parts.Any(part => part.Hit) && (attacker == CombatSide.Player ? playerCaster : monsterCaster).AttackHitLanded())
+            {
+                ApplyModifiers();
+            }
+
             if (result.Parts.FirstOrDefault(part => part.Kind == AttackKind.Physical && part.Hit) is { } physicalHit)
             {
                 AfterHitSkills(attacker, SkillTiming.AfterHit, physicalHit.Damage, physicalHit.Critical, hitSeconds);

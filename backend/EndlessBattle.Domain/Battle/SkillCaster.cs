@@ -53,6 +53,10 @@ public sealed class SkillCaster
     // 觸發後生效中的效果（沒擲中自己機率的不算）：照各自的回合數持續，出手結束也不失效
     private readonly Dictionary<EquippedSkill, List<SkillEffect>> triggeredEffects = new(ByReference);
 
+    // 這一場打中的下數，給累加的效果算層數；到最多的層數就不再數
+    private int attackHitsLanded;
+    private readonly int layerLimit;
+
     // money 是施放者身上的錢；null 表示不限（怪物），金錢消耗不扣
     public SkillCaster(CombatantState caster, IReadOnlyList<EquippedSkill> skills, CombatantState? opponent = null, long? money = null)
     {
@@ -63,10 +67,25 @@ public sealed class SkillCaster
         healthPoints = caster.HealthPoints;
         hasEvasionTriggers = this.skills.Any(skill => skill.Skill.LevelAt(skill.Level).Effects.Any(effect => effect.Trigger == SkillEffectTrigger.Evaded));
         hasHealthPointThresholds = this.skills.Any(skill => skill.Skill.Levels.Any(level => level.Effects.Any(effect => effect.WhileHitPointsBelow is not null)));
+        layerLimit = this.skills.SelectMany(skill => skill.Skill.LevelAt(skill.Level).Effects).OfType<ArmorIgnoreEffect>().Max(effect => effect.Stacking?.Maximum) ?? 0;
         Recompute();
     }
 
     public BattleModifiers Current { get; private set; } = new();
+
+    // 施放者的一下攻擊打中（普通攻擊或技能出手；寵物、持續傷害、反射不算），在那一下結算之後：累加的效果加一層。
+    // 層數有變、修正要重新套用時回傳 true（規格 skill-effects「Ignoring armor as a standing effect」）
+    public bool AttackHitLanded()
+    {
+        if (attackHitsLanded >= layerLimit)
+        {
+            return false;
+        }
+
+        attackHitsLanded++;
+        Recompute();
+        return true;
+    }
 
     // 這次出手發動的攻擊技能那一級的出手清單；沒有發動攻擊技能、或技能沒有出手設定時是空清單（規格 skill-strikes）
     public IReadOnlyList<SkillStrike> AttackStrikes => attacking is { } skill ? skill.Skill.LevelAt(skill.Level).Strikes : [];
@@ -655,6 +674,10 @@ public sealed class SkillCaster
                     break;
                 case ElementAdvantageEffect advantage:
                     modifiers = modifiers with { ElementAdvantagePercent = modifiers.ElementAdvantagePercent + advantage.Percent };
+                    break;
+                case ArmorIgnoreEffect ignore:
+                    var layers = ignore.Stacking is { } stacking ? Math.Min(attackHitsLanded, stacking.Maximum) : 1;
+                    modifiers = modifiers with { ArmorIgnorePercent = modifiers.ArmorIgnorePercent + ignore.Percent * layers };
                     break;
             }
         }

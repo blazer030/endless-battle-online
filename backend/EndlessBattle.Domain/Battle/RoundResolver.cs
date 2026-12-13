@@ -271,7 +271,7 @@ public static class RoundResolver
 
         var defense = DefenseKindOf(damageType);
         var physicalDefense = defense == AttackKind.Physical;
-        var damage = CombatFormulas.Mitigate(beforeArmor, adjusted.ArmorAfterIgnoring(physicalDefense ? defender.PhysicalArmor : defender.MagicArmor), attacker.ArmorPenetration);
+        var damage = CombatFormulas.Mitigate(beforeArmor, adjusted.ArmorAfterIgnoring(physicalDefense ? defender.PhysicalArmor : defender.MagicArmor, attackerSkills.ArmorIgnorePercent), attacker.ArmorPenetration);
 
         var resisted = !physicalDefense && CombatFormulas.Roll(CombatFormulas.MagicResistanceChance(defender.MagicResistance, attacker.Intelligence), random);
         if (resisted)
@@ -289,10 +289,13 @@ public static class RoundResolver
     {
         public static HitAdjustments None { get; } = new(0, 0, false, false, 0);
 
-        // 無視護甲只減正的護甲，算在穿甲之前；負的護甲不動
+        // 無視護甲只減正的護甲，算在穿甲之前；負的護甲不動。standingPercent 是常駐的無視護甲，和這一下的調整相加、最多 100
         // 護甲×（100−百分比）÷100 再四捨五入；不寫成 ×(1−百分比÷100)，避免 1−0.9 的浮點誤差把剛好 .5 的結果捨掉
-        public int ArmorAfterIgnoring(int armor) =>
-            armor > 0 && IgnoreArmorPercent > 0 ? DerivedStatsRound(armor * (100 - IgnoreArmorPercent) / 100) : armor;
+        public int ArmorAfterIgnoring(int armor, double standingPercent)
+        {
+            var percent = Math.Min(100, IgnoreArmorPercent + standingPercent);
+            return armor > 0 && percent > 0 ? DerivedStatsRound(armor * (100 - percent) / 100) : armor;
+        }
 
         public static HitAdjustments Of(IReadOnlyList<StrikeModifier> modifiers)
         {

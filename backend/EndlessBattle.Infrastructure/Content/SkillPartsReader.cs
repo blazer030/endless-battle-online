@@ -176,12 +176,32 @@ internal sealed class SkillPartsReader(string skillId, int level)
             case "ElementAdvantage":
                 AllowEffect(element, kind, "kind", "rounds", "percent");
                 return new ElementAdvantageEffect(Double(element, "percent"), rounds);
+            case "ArmorIgnore":
+                AllowEffect(element, kind, "kind", "rounds", "percent", "stacking");
+                return new ArmorIgnoreEffect(Double(element, "percent"), rounds) { Stacking = OptionalStacking(element) };
             case "ResetCooldown":
                 AllowEffect(element, kind, "kind");
                 return new ResetCooldownEffect();
             default:
                 throw Rejected($"的效果種類無法辨識：{kind}");
         }
+    }
+
+    // 累加：{ trigger, maximum }，兩項都要有（數值範圍由 SkillPartRules 檢查）
+    private EffectStacking? OptionalStacking(JsonElement element)
+    {
+        if (!element.TryGetProperty("stacking", out var stacking))
+        {
+            return null;
+        }
+
+        if (stacking.ValueKind != JsonValueKind.Object)
+        {
+            throw Rejected("的 stacking 必須是物件");
+        }
+
+        Allow(stacking, "stacking", "trigger", "maximum");
+        return new EffectStacking(Enum<EffectStackingTrigger>(stacking, "trigger", "累加的 trigger "), Int(stacking, "maximum"));
     }
 
     // 內容檔寫屬性名稱，轉成 ElementTable 的 1～6

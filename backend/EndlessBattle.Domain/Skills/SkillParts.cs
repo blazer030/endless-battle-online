@@ -127,6 +127,19 @@ public sealed record EndureEffect(int Uses, int Rounds = 0) : SkillEffect(Rounds
 // 持續期間，施放者的技能發動時不扣 SP、SP 夠不夠都能發動；發動它的那一次照付（規格 skill-effects「Free skill point costs」）
 public sealed record FreeSkillPointsEffect(int Rounds) : SkillEffect(Rounds);
 
+// 常駐：施放者每一下攻擊無視對手該種護甲的 Percent%，和出手調整 IgnoreArmor 相加、最多 100，真實傷害不受影響；
+// 有 Stacking 時值是 Percent × 目前層數（規格 skill-effects「Ignoring armor as a standing effect」）
+public sealed record ArmorIgnoreEffect(double Percent, int Rounds = 0) : SkillEffect(Rounds)
+{
+    public EffectStacking? Stacking { get; init; }
+}
+
+// 層數從每場 0 起，Trigger 發生一次加一層，到 Maximum 為止，持續到戰鬥結束
+public sealed record EffectStacking(EffectStackingTrigger Trigger, int Maximum);
+
+// AttackHit：施放者的一下攻擊（普通攻擊或技能出手）打中，在那一下結算之後
+public enum EffectStackingTrigger { AttackHit }
+
 // 只有這一方有時，每回合必定先攻、不擲先攻（規格 skill-effects「Acting first」）
 public sealed record ActsFirstEffect(int Rounds = 0) : SkillEffect(Rounds);
 
@@ -276,7 +289,7 @@ public static class SkillPartRules
         return restores.Any(restore => restore.Rounds < 1) ? "的 RestoreOverTime 至少要持續 1 回合" : null;
     }
 
-    // 只能放在常駐一級的效果（撐住、必定先手、增益放大）：沒有條件、不在 onHit、沒有 when；rounds 0、沒有 trigger 與 whileHitPointsBelow
+    // 只能放在常駐一級的效果（撐住、必定先手、增益放大、無視護甲）：沒有條件、不在 onHit、沒有 when；rounds 0、沒有 trigger 與 whileHitPointsBelow
     // 由常駐與各自的規則擋下。回傳違反的地方（接在「技能 編號 第 n 級」之後），沒有問題時 null
     public static string? AlwaysOnEffectProblem(SkillLevel level)
     {
@@ -285,6 +298,7 @@ public static class SkillPartRules
             EndureEffect => "Endure",
             ActsFirstEffect => "ActsFirst",
             BuffAmplifyEffect => "BuffAmplify",
+            ArmorIgnoreEffect => "ArmorIgnore",
             _ => null,
         };
 
@@ -300,6 +314,9 @@ public static class SkillPartRules
                 (null, _) => null,
                 (_, EndureEffect { Uses: < 1 }) => "的 uses 至少要 1",
                 (_, BuffAmplifyEffect { Percent: <= 0 }) => "的 percent 要大於 0",
+                (_, ArmorIgnoreEffect { Percent: <= 0 or > 100 }) => "的 percent 必須大於 0、最多 100",
+                (_, ArmorIgnoreEffect { Stacking.Maximum: < 1 }) => "的 stacking.maximum 至少要 1",
+                (_, ArmorIgnoreEffect { Stacking: { } stacking } ignore) when ignore.Percent * stacking.Maximum > 100 => "的 percent × stacking.maximum 不能超過 100",
                 _ when level.Conditions is not [] => "只能放在沒有發動條件（常駐）的一級",
                 (_, { When: not null }) => "不能有 when",
                 _ => null,

@@ -410,4 +410,13 @@ public class SkillSummaryTests
     [Fact]
     public void Buff_amplify_part() =>
         Assert.EndsWith("每有一招發動中的輔助技能，增益效果 +10%", SkillSummary.Of(Level([], [], [new BuffAmplifyEffect(10)])));
+
+    // 規格 skill-effects「Effect text describes the swordsman parts」：常駐的無視護甲，與累加的那一種
+    [Fact]
+    public void Armor_ignore_parts()
+    {
+        Assert.EndsWith("攻擊無視 25% 護甲", SkillSummary.Of(Level([], [], [new ArmorIgnoreEffect(25)])));
+        Assert.EndsWith("每次攻擊命中 再無視 2% 護甲（最多 5 層）",
+            SkillSummary.Of(Level([], [], [new ArmorIgnoreEffect(2) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 5) }])));
+    }
 }

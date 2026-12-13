@@ -194,6 +194,8 @@ public static class SkillSummary
             StunEffect stun => $"對手無法行動 機率 {stun.Chance}%",
             FreeSkillPointsEffect => "技能不消耗 SP",
             ActsFirstEffect => "必定先手",
+            ArmorIgnoreEffect { Stacking: { } stacking } ignore => $"每次攻擊命中 再無視 {Number(ignore.Percent)}% 護甲（最多 {stacking.Maximum} 層）",
+            ArmorIgnoreEffect ignore => $"攻擊無視 {Number(ignore.Percent)}% 護甲",
             BuffAmplifyEffect amplify => $"每有一招發動中的輔助技能，增益效果 +{Number(amplify.Percent)}%",
             EndureEffect endure => $"HP 歸零時以 1 HP 撐住（每場 {endure.Uses} 次）",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "未知的效果"),

@@ -2354,4 +2354,80 @@ public class WogBattleSkillTests
 
         Assert.All(FirstAttackers(outcome), side => Assert.Equal(CombatSide.Monster, side));
     }
+
+    // 常駐的無視護甲（斬鐵）；裝在被動欄
+    private static EquippedSkill ArmorPiercing(params ArmorIgnoreEffect[] effects) =>
+        new(new SkillDefinition("armor-piercing", "斬鐵", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], effects)]), 1, 4);
+
+    private static readonly ArmorIgnoreEffect TwoPercentLayers = new(2) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, Maximum: 5) };
+
+    // 規格 skill-effects「A share of the armor is ignored」「Adds to the strike adjustment」：常駐無視 25%、對手物理護甲 80 →
+    // 普通攻擊照護甲 60 算；出手帶 IgnoreArmor 30 時合計 55%，照護甲 36 算。擲骰：先攻 → （發動）→ 命中、暴擊、傷害
+    [Theory]
+    [InlineData(false, 60)]
+    [InlineData(true, 36)]
+    public void Armor_ignore_reduces_the_defender_armor(bool strikeIgnoresArmor, int armor)
+    {
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null)
+            { Modifiers = [new StrikeModifier(StrikeModifierKind.IgnoreArmor, 30, Amount: null, Chance: null)] };
+        double[] activation = strikeIgnoresArmor ? [0.0] : [];
+        var random = new ScriptedRandom(0.99, [0.0, .. activation, 0.0, 0.5, 0.0]);
+        EquippedSkill[] skills = strikeIgnoresArmor ? [StrikeSkill(strike), ArmorPiercing(new ArmorIgnoreEffect(25))] : [ArmorPiercing(new ArmorIgnoreEffect(25))];
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 80 }, skills, random);
+
+        Assert.Equal(CombatFormulas.Mitigate(100, armor, 0), FirstRoundAttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
+
+    // 兩者相加最多 100：無視 80 加上出手的 IgnoreArmor 30 → 護甲 0
+    [Fact]
+    public void Armor_ignore_and_the_strike_adjustment_add_up_to_at_most_all_the_armor()
+    {
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null)
+            { Modifiers = [new StrikeModifier(StrikeModifierKind.IgnoreArmor, 30, Amount: null, Chance: null)] };
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0]);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 80 }, [StrikeSkill(strike), ArmorPiercing(new ArmorIgnoreEffect(80))], random);
+
+        Assert.Equal(CombatFormulas.Mitigate(100, 0, 0), FirstRoundAttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
+
+    // 真實傷害本來就不過護甲，無視護甲不改變它
+    [Fact]
+    public void Armor_ignore_leaves_true_damage_alone()
+    {
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0]);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 80 }, [StrikeSkill(TrueHit), ArmorPiercing(new ArmorIgnoreEffect(25))], random);
+
+        Assert.Equal(200, FirstRoundAttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
+
+    // 規格 skill-effects「Layers」：無視 2% 累加、最多 5 層，護甲 100 的對手吃一筆 9 下的出手；第二下落空。
+    // 每一下照它之前打中的下數算層數（落空不加），這一下自己不吃新的一層
+    [Fact]
+    public void Armor_ignore_layers_grow_with_the_landed_hits()
+    {
+        bool[] lands = [true, false, true, true, true, true, true, true, true];
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, .. lands.SelectMany(land => land ? new[] { 0.0, 0.5, 0.0 } : [0.99])]);
+        var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, lands.Length, DamageType.Physical, JudgedAs: null);
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 100 }, [StrikeSkill(strike), ArmorPiercing(TwoPercentLayers)], random);
+
+        var landedBefore = lands.Select((_, index) => lands.Take(index).Count(land => land)).ToList();
+        var expected = lands.Select((land, index) => land ? CombatFormulas.Mitigate(100, 100 - 2 * Math.Min(landedBefore[index], 5), 0) : 0);
+        Assert.Equal(expected, FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage));
+    }
+
+    // 每場重來：上一場累到的層數不帶進下一場
+    [Fact]
+    public void Armor_ignore_layers_start_again_in_every_battle()
+    {
+        var piercing = ArmorPiercing(TwoPercentLayers);
+        WogBattle.Run(Player(), Monster(hp: 500) with { PhysicalArmor = 100 }, [piercing], new ScriptedRandom(0.0));
+
+        var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 100 }, [piercing], new ScriptedRandom(0.99, [0.0, 0.0, 0.5, 0.0]));
+
+        Assert.Equal(CombatFormulas.Mitigate(100, 100, 0), FirstRoundAttacksBy(outcome, CombatSide.Player)[0].Damage);
+    }
 }

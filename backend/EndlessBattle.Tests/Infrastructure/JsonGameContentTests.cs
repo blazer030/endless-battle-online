@@ -3863,4 +3863,44 @@ public class JsonGameContentTests
             AssertSkillsRejected(skill, "ensemble 第 1 級");
         }
     }
+
+    // 規格 skill-effects「Ignoring armor as a standing effect」的載入檢查：前兩列可以載入，其餘各違反一項
+    public static TheoryData<string, bool> ArmorIgnoreEffects => new()
+    {
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 25 }"""), true },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5 } }"""), true },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 0 }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 101 }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore" }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 0 } }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 30, "stacking": { "trigger": "AttackHit", "maximum": 4 } }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "Evaded", "maximum": 5 } }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5, "rounds": 1 } }"""), false },
+        { AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 25, "rounds": 2 }"""), false },
+        { ChanceSkill("cleave", """{ "kind": "ArmorIgnore", "percent": 25 }"""), false },
+        { FollowUpSkillWith("cleave", """{ "kind": "ArmorIgnore", "percent": 25, "when": "AnyStrikeHit" }"""), false },
+        { SkillJson("cleave", "Passive", "AfterNormalAttackHit", "Support", 1, AlwaysOnLevel(1, """[{ "source": "NormalAttack", "percent": 20, "onHit": [{ "kind": "ArmorIgnore", "percent": 25 }] }]""")), false },
+    };
+
+    [Theory]
+    [MemberData(nameof(ArmorIgnoreEffects))]
+    public void Armor_ignore_is_checked_at_load(string skill, bool loads)
+    {
+        if (loads)
+        {
+            Assert.IsType<ArmorIgnoreEffect>(LoadSkills(skill).GetSkill("cleave").LevelAt(1).Effects.Single());
+        }
+        else
+        {
+            AssertSkillsRejected(skill, "cleave 第 1 級");
+        }
+    }
+
+    [Fact]
+    public void Armor_ignore_reads_its_layers()
+    {
+        var skill = AlwaysOnEffect("cleave", """{ "kind": "ArmorIgnore", "percent": 2, "stacking": { "trigger": "AttackHit", "maximum": 5 } }""");
+
+        Assert.Equal(new ArmorIgnoreEffect(2) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 5) }, LoadSkills(skill).GetSkill("cleave").LevelAt(1).Effects.Single());
+    }
 }
