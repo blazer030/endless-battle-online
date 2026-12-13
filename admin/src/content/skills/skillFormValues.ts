@@ -219,19 +219,22 @@ const strikeToRow = (strike: SkillStrikeVo): StrikeRow => ({
   onHit: (strike.onHit ?? []).map(effectToRow),
 })
 
-// 必填的倍率由表單規則擋下，這裡空白當 0
-const strikeFromRow = ({
-  source,
-  percent,
-  physicalPercent,
-  magicPercent,
-  hits,
-  damageType,
-  judgedAs,
-  modifiers,
-  onHit,
-  when,
-}: StrikeRow): SkillStrikeVo => ({
+// 必填的倍率由表單規則擋下，這裡空白當 0；第一筆不寫 when（移除前面的出手後，原本等待的那筆可能變成第一筆）
+const strikeFromRow = (
+  {
+    source,
+    percent,
+    physicalPercent,
+    magicPercent,
+    hits,
+    damageType,
+    judgedAs,
+    modifiers,
+    onHit,
+    when,
+  }: StrikeRow,
+  index: number,
+): SkillStrikeVo => ({
   source,
   ...(source === "BothDamage"
     ? { physicalPercent: physicalPercent ?? 0, magicPercent: magicPercent ?? 0 }
@@ -241,7 +244,7 @@ const strikeFromRow = ({
   ...(isStatSource(source) ? { judgedAs } : {}),
   ...(modifiers.length > 0 ? { modifiers: modifiers.map(modifierFromRow) } : {}),
   ...(onHit.length > 0 ? { onHit: onHit.map(effectFromRow) } : {}),
-  ...(when === undefined || when === null ? {} : { when }),
+  ...(index === 0 || when === undefined || when === null ? {} : { when }),
 })
 
 const levelToRow = (level: SkillLevelVo): LevelRow => ({

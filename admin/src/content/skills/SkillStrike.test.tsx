@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption, visibleOptions } from "../../test/antd"
 import { respond } from "../../test/fetchMock"
 import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
-import type { SkillDto } from "./SkillConverter"
+import { SkillConverter, type SkillDto } from "./SkillConverter"
+import { skillFromValues, skillToValues } from "./skillFormValues"
 import { skillDto, skillLevel } from "./testData"
 
 afterEach(() => {
@@ -584,6 +585,31 @@ describe("skill level strikes of the swordsman parts", () => {
     await saveSkill(dialog, calls)
 
     expect(lastSkillPut(calls).levels[0].strikes).toEqual([strike, waiting])
+  })
+
+  // 移除第一筆後，原本等前面命中的那筆變成第一筆：不再寫出 when（第一筆不能有，存檔會被擋）
+  it("SkillForm_DropsTheWaitOfAnEntryThatBecomesFirst", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, waiting] })]))
+    const dialog = await openSkillEdit()
+
+    await userEvent.click(within(activeLevel(dialog)).getByRole("button", { name: "移除出手 1" }))
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].strikes).toEqual([strike])
+  })
+
+  it("SkillValues_WriteNoWaitOnTheFirstEntry", () => {
+    const values = skillToValues(
+      SkillConverter.toVo(attackSkill([skillLevel(1, { strikes: [strike, waiting] })])[0]!),
+    )
+    const [, second] = values.levels[0]!.strikes
+
+    const skill = skillFromValues({
+      ...values,
+      levels: [{ ...values.levels[0]!, strikes: [second!] }],
+    })
+
+    expect(skill.levels[0]!.strikes).toEqual([{ ...strike }])
   })
 
   it("SkillForm_OffersNoWaitOnTheFirstEntry", async () => {
