@@ -23,6 +23,42 @@ describe("SkillConverter", () => {
     expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
   })
 
+  // 規格 content-draft「Skill records carry the swordsman parts」：出手的 when、延長、無視護甲（含累加）、減少冷卻原樣往返
+  it("keeps the swordsman parts through toVo, the form values and toDto", () => {
+    const dto = skillDto({
+      role: "Attack",
+      maxLevel: 1,
+      levels: [
+        skillLevel(1, {
+          effects: [
+            {
+              kind: "StatChange",
+              target: "Caster",
+              stat: "PhysicalDamage",
+              percent: 40,
+              rounds: 4,
+              extension: { trigger: "AttackSkillHit", rounds: 1, maximum: 2 },
+            },
+            { kind: "ArmorIgnore", percent: 2, stacking: { trigger: "AttackHit", maximum: 5 } },
+            { kind: "ReduceCooldown", role: "Attack", amount: 1, trigger: "NormalAttackHit" },
+          ],
+          strikes: [
+            { source: "PhysicalDamage", percent: 150, damageType: "Physical" },
+            {
+              source: "PhysicalDamage",
+              percent: 75,
+              damageType: "Physical",
+              when: "AllPreviousStrikesHit",
+            },
+          ],
+        }),
+      ],
+    })
+
+    expect(SkillConverter.toDto(convert(dto))).toEqual(dto)
+    expect(SkillConverter.toDto(skillFromValues(skillToValues(convert(dto))))).toEqual(dto)
+  })
+
   it("reports the path of a missing learning cost", () => {
     const level: Partial<ReturnType<typeof skillLevel>> = skillLevel(1)
     delete level.learningCost

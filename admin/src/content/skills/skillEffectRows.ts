@@ -1,10 +1,13 @@
 import type { ContentElement } from "../shared/elements"
 import type {
+  EffectExtensionTrigger,
+  EffectStackingTrigger,
   SkillAttackKind,
   SkillEffectVo,
   SkillEffectTrigger,
   SkillEffectWhen,
   SkillResource,
+  SkillRole,
   SkillScalingVo,
   SkillStat,
   SkillTarget,
@@ -37,7 +40,15 @@ export type EffectRow = {
   when?: SkillEffectWhen
   trigger?: SkillEffectTrigger
   whileHitPointsBelow?: number
+  role?: SkillRole
+  // 觸發清掉時只剩數值，存檔時不寫
+  stacking?: { trigger?: EffectStackingTrigger; maximum?: number }
+  extension?: { trigger?: EffectExtensionTrigger; rounds?: number; maximum?: number }
 }
+
+// 沒有回合的種類：不顯示回合欄，也不能延長
+export const withoutRounds = (kind: EffectKind) =>
+  kind === "ResetCooldown" || kind === "ArmorIgnore" || kind === "ReduceCooldown"
 
 const defaultScaling = (): SkillScalingVo[] => [{ basis: "Strength", ratio: 1 }]
 
@@ -76,6 +87,10 @@ export function defaultEffectRow(kind: EffectKind, rounds = 0): EffectRow {
       return { kind, rounds, element: "Earth" }
     case "ResetCooldown":
       return { kind, rounds, when: "AnyStrikeHit" }
+    case "ArmorIgnore":
+      return { kind, rounds, percent: 0 }
+    case "ReduceCooldown":
+      return { kind, rounds, role: "Attack", amount: 1, trigger: "NormalAttackHit" }
   }
 }
 
@@ -96,7 +111,7 @@ function modeOf(effect: SkillEffectVo): EffectMode | undefined {
   }
 }
 
-// 沒有回合的效果（ResetCooldown）在表單裡是 0，必填的回合欄才過得了
+// 沒有回合的效果（ResetCooldown 等）在表單裡是 0，必填的回合欄才過得了
 export const effectToRow = (effect: SkillEffectVo): EffectRow => ({
   ...(structuredClone(effect) as EffectRow),
   rounds: "rounds" in effect ? effect.rounds : 0,
@@ -109,14 +124,17 @@ const scalingOf = (row: EffectRow) => (row.scaling ?? []).map((term) => ({ ...te
 const optionalChance = (row: EffectRow) =>
   row.chance === undefined || row.chance === null ? {} : { chance: row.chance }
 
-// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when。trigger、whileHitPointsBelow 有值、
+// 有出手的一級：效果帶上選的生效時機；沒有出手時不寫 when。trigger、whileHitPointsBelow、extension 有值、
 // 而且這一列的種類與對象有那個欄位時才寫（表單只對這些列顯示）
 export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEffectVo => {
   const onCaster = row.kind === "StatChange" && row.target === "Caster"
+  const extension = row.extension
   return {
     ...effectFromRow(row),
     ...(hasStrikes && row.when !== undefined ? { when: row.when } : {}),
-    ...(row.trigger === undefined || row.trigger === null || !onCaster
+    ...(row.trigger === undefined ||
+    row.trigger === null ||
+    !(onCaster || row.kind === "ReduceCooldown")
       ? {}
       : { trigger: row.trigger }),
     ...(row.whileHitPointsBelow === undefined ||
@@ -124,6 +142,15 @@ export const effectFromLevelRow = (row: EffectRow, hasStrikes: boolean): SkillEf
     !(onCaster || row.kind === "DamageReduction")
       ? {}
       : { whileHitPointsBelow: row.whileHitPointsBelow }),
+    ...(extension?.trigger === undefined || withoutRounds(row.kind)
+      ? {}
+      : {
+          extension: {
+            trigger: extension.trigger,
+            rounds: extension.rounds ?? 0,
+            maximum: extension.maximum ?? 0,
+          },
+        }),
   }
 }
 
@@ -200,5 +227,15 @@ export function effectFromRow(row: EffectRow): SkillEffectVo {
       return { kind, element: row.element ?? "Earth", rounds }
     case "ResetCooldown":
       return { kind }
+    case "ArmorIgnore":
+      return {
+        kind,
+        percent: row.percent ?? 0,
+        ...(row.stacking?.trigger === undefined
+          ? {}
+          : { stacking: { trigger: row.stacking.trigger, maximum: row.stacking.maximum ?? 0 } }),
+      }
+    case "ReduceCooldown":
+      return { kind, role: row.role ?? "Attack", amount: row.amount ?? 0 }
   }
 }

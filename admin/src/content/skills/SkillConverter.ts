@@ -10,6 +10,8 @@ import {
   parseString,
 } from "../shared/parse"
 import {
+  effectExtensionTriggers,
+  effectStackingTriggers,
   skillAttackKinds,
   skillBases,
   skillEffectTriggers,
@@ -24,6 +26,7 @@ import {
   strikeJudgedSides,
   strikeModifierKinds,
   strikeSources,
+  strikeWhens,
   SkillVo,
   type SkillConditionVo,
   type SkillCostVo,
@@ -97,7 +100,7 @@ function parseCost(item: unknown, path: string): SkillCostVo {
 // 沒寫的選填鍵不放進 VO，寫回時才不會多出鍵
 function parseEffect(item: unknown, path: string): SkillEffectVo {
   const effect = parseEffectPart(item, path)
-  const { when, trigger, whileHitPointsBelow } = parseObject(item, path)
+  const { when, trigger, whileHitPointsBelow, extension } = parseObject(item, path)
   return {
     ...effect,
     ...(when === undefined || when === null
@@ -111,6 +114,26 @@ function parseEffect(item: unknown, path: string): SkillEffectVo {
       : {
           whileHitPointsBelow: parseNumber(whileHitPointsBelow, `${path}.whileHitPointsBelow`),
         }),
+    ...(extension === undefined || extension === null
+      ? {}
+      : { extension: parseExtension(extension, `${path}.extension`) }),
+  }
+}
+
+function parseExtension(item: unknown, path: string) {
+  const extension = parseObject(item, path)
+  return {
+    trigger: parseOneOf(extension.trigger, `${path}.trigger`, effectExtensionTriggers),
+    rounds: parseNumber(extension.rounds, `${path}.rounds`),
+    maximum: parseNumber(extension.maximum, `${path}.maximum`),
+  }
+}
+
+function parseStacking(item: unknown, path: string) {
+  const stacking = parseObject(item, path)
+  return {
+    trigger: parseOneOf(stacking.trigger, `${path}.trigger`, effectStackingTriggers),
+    maximum: parseNumber(stacking.maximum, `${path}.maximum`),
   }
 }
 
@@ -192,6 +215,20 @@ function parseEffectPart(item: unknown, path: string): SkillEffectVo {
       }
     case "ResetCooldown":
       return { kind }
+    case "ArmorIgnore":
+      return {
+        kind,
+        percent: number("percent"),
+        ...(part.stacking === undefined || part.stacking === null
+          ? {}
+          : { stacking: parseStacking(part.stacking, `${path}.stacking`) }),
+      }
+    case "ReduceCooldown":
+      return {
+        kind,
+        role: parseOneOf(part.role, `${path}.role`, skillRoles),
+        amount: number("amount"),
+      }
     default:
       throw new ContentParseError(`${path}.kind`, "認識的效果種類")
   }
@@ -237,6 +274,9 @@ function parseStrike(item: unknown, path: string): SkillStrikeVo {
     ...(strike.onHit === undefined || strike.onHit === null
       ? {}
       : { onHit: parseArray(strike.onHit, `${path}.onHit`, parseEffect) }),
+    ...(strike.when === undefined || strike.when === null
+      ? {}
+      : { when: parseOneOf(strike.when, `${path}.when`, strikeWhens) }),
   }
 }
 

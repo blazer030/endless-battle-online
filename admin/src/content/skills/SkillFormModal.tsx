@@ -8,6 +8,7 @@ import { NumberField } from "../shared/fields"
 import { requiredNumber, requiredText } from "../shared/rules"
 import { ConditionList, CostList } from "./SkillConditionCostFields"
 import { EffectList } from "./SkillEffectFields"
+import { EffectPreview } from "./SkillEffectPreview"
 import { StrikeFields } from "./SkillStrikeFields"
 import { skillRoleLabels, skillSlotLabels, skillTimingLabels } from "./skillLabels"
 import {
@@ -35,6 +36,7 @@ function LevelFields({ index }: { index: number }) {
       <CostList levelIndex={index} />
       <EffectList levelIndex={index} />
       <StrikeFields levelIndex={index} />
+      <EffectPreview levelIndex={index} />
     </>
   )
 }

@@ -40,24 +40,29 @@ const setNumber = async (dialog: HTMLElement, label: string, value: string) => {
 
 describe("skill level effects", () => {
   it.each([
-    ["能力增減", ["種類", "對象", "能力", "方式", "百分比", "機率", "回合", "HP 低於", "觸發"]],
-    ["追加傷害", ["種類", "攻擊方式", "基準 1", "倍率 1", "機率", "回合"]],
-    ["連擊", ["種類", "攻擊方式", "連擊次數", "回合"]],
-    ["減傷", ["種類", "攻擊方式", "百分比", "回合", "HP 低於"]],
-    ["回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "回合"]],
-    ["暈眩", ["種類", "機率", "回合"]],
-    ["封鎖", ["種類", "機率", "回合"]],
-    ["百分比傷害", ["種類", "百分比", "回合"]],
-    ["屬性剋制", ["種類", "百分比", "回合"]],
-    ["持續傷害", ["種類", "基準 1", "倍率 1", "回合"]],
-    ["減少 SP", ["種類", "方式", "固定值", "回合"]],
-    ["攻擊屬性", ["種類", "屬性", "回合"]],
-    ["防禦屬性", ["種類", "屬性", "回合"]],
-    ["每回合回復", ["種類", "資源", "基準 1", "倍率 1", "回合"]],
-    ["撐住", ["種類", "次數", "回合"]],
-    ["不耗 SP", ["種類", "回合"]],
-    ["必定先手", ["種類", "回合"]],
-    ["增益放大", ["種類", "百分比", "回合"]],
+    [
+      "能力增減",
+      ["種類", "對象", "能力", "方式", "百分比", "機率", "回合", "延長", "HP 低於", "觸發"],
+    ],
+    ["追加傷害", ["種類", "攻擊方式", "基準 1", "倍率 1", "機率", "回合", "延長"]],
+    ["連擊", ["種類", "攻擊方式", "連擊次數", "回合", "延長"]],
+    ["減傷", ["種類", "攻擊方式", "百分比", "回合", "延長", "HP 低於"]],
+    ["回復", ["種類", "資源", "方式", "基準 1", "倍率 1", "回合", "延長"]],
+    ["暈眩", ["種類", "機率", "回合", "延長"]],
+    ["封鎖", ["種類", "機率", "回合", "延長"]],
+    ["百分比傷害", ["種類", "百分比", "回合", "延長"]],
+    ["屬性剋制", ["種類", "百分比", "回合", "延長"]],
+    ["持續傷害", ["種類", "基準 1", "倍率 1", "回合", "延長"]],
+    ["減少 SP", ["種類", "方式", "固定值", "回合", "延長"]],
+    ["攻擊屬性", ["種類", "屬性", "回合", "延長"]],
+    ["防禦屬性", ["種類", "屬性", "回合", "延長"]],
+    ["每回合回復", ["種類", "資源", "基準 1", "倍率 1", "回合", "延長"]],
+    ["撐住", ["種類", "次數", "回合", "延長"]],
+    ["不耗 SP", ["種類", "回合", "延長"]],
+    ["必定先手", ["種類", "回合", "延長"]],
+    ["增益放大", ["種類", "百分比", "回合", "延長"]],
+    ["無視護甲", ["種類", "百分比", "累加"]],
+    ["減少冷卻", ["種類", "技能種類", "減少", "觸發"]],
   ])("shows only the fields of %s", async (kindLabel, fields) => {
     renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
     const dialog = await openSkillEdit()
@@ -73,7 +78,7 @@ describe("skill level effects", () => {
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "封鎖")
 
-    expect(effectFields(dialog).toSorted()).toEqual(["種類", "機率", "回合"].toSorted())
+    expect(effectFields(dialog).toSorted()).toEqual(["種類", "機率", "回合", "延長"].toSorted())
     await setNumber(dialog, "效果 1 機率", "25")
     await saveSkill(dialog, calls)
     expect(lastSkillPut(calls).levels[0].effects).toEqual([
@@ -216,7 +221,7 @@ describe("skill level effects of the tier-one parts", () => {
 
     await waitFor(() =>
       expect(effectFields(dialog).toSorted()).toEqual(
-        ["種類", "對象", "能力", "方式", "百分比", "機率", "回合"].toSorted(),
+        ["種類", "對象", "能力", "方式", "百分比", "機率", "回合", "延長"].toSorted(),
       ),
     )
   })
@@ -314,6 +319,164 @@ describe("skill level effects of the tier-one parts", () => {
     ]) {
       expect(offered).not.toContain(kind)
     }
+  })
+})
+
+describe("skill level effects of the swordsman parts", () => {
+  // 規格 admin-console「Add a stacking armor ignore」
+  it("saves a stacking armor ignore", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "無視護甲")
+    await setNumber(dialog, "效果 1 百分比", "2")
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 1 累加" }),
+      "每次攻擊命中",
+    )
+    await setNumber(dialog, "效果 1 最多層數", "5")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "ArmorIgnore", percent: 2, stacking: { trigger: "AttackHit", maximum: 5 } },
+    ])
+  })
+
+  // 規格 admin-console「Add a stacking armor ignore」：預覽顯示後台產生的文字
+  it("previews the text of the stacking armor ignore", async () => {
+    const ignore = {
+      kind: "ArmorIgnore",
+      percent: 2,
+      stacking: { trigger: "AttackHit", maximum: 5 },
+    }
+    const calls = renderSkillPage(skillWith([statChange]), {
+      "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
+        effects:
+          JSON.stringify(body.level.effects) === JSON.stringify([ignore])
+            ? "每次攻擊命中 再無視 2% 護甲（最多 5 層）"
+            : "其他",
+        problem: null,
+      }),
+    })
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "無視護甲")
+    await setNumber(dialog, "效果 1 百分比", "2")
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 1 累加" }),
+      "每次攻擊命中",
+    )
+    await setNumber(dialog, "效果 1 最多層數", "5")
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "每次攻擊命中 再無視 2% 護甲（最多 5 層）",
+      ),
+    )
+    expect(calls.filter((call) => call.method === "POST").at(-1)?.body).toMatchObject({
+      role: "Support",
+      timing: "BeforeAttack",
+    })
+  })
+
+  it("previews the problem of a broken part", async () => {
+    renderSkillPage(skillWith([statChange]), {
+      "POST /admin/content/skills/preview": {
+        effects: null,
+        problem: "第 1 級的 percent 必須大於 0",
+      },
+    })
+    const dialog = await openSkillEdit()
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
+        "第 1 級的 percent 必須大於 0",
+      ),
+    )
+  })
+
+  it("drops the stacking when it is turned off", async () => {
+    const ignore = {
+      kind: "ArmorIgnore",
+      percent: 2,
+      stacking: { trigger: "AttackHit", maximum: 5 },
+    }
+    const calls = renderSkillPage(skillWith([ignore]))
+    const dialog = await openSkillEdit()
+
+    expect(within(dialog).getByLabelText("效果 1 最多層數")).toHaveValue("5")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 累加" }), "不累加")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([{ kind: "ArmorIgnore", percent: 2 }])
+  })
+
+  it("saves a cooldown reduction triggered by a normal attack hit", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "減少冷卻")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 技能種類" }), "輔助")
+    await setNumber(dialog, "效果 1 減少", "2")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { kind: "ReduceCooldown", role: "Support", amount: 2, trigger: "NormalAttackHit" },
+    ])
+  })
+
+  it("sets the extension of a lasting effect", async () => {
+    const calls = renderSkillPage(skillWith([statChange]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "效果 1 延長" }),
+      "攻擊技能命中時",
+    )
+    await setNumber(dialog, "效果 1 每次延長", "1")
+    await setNumber(dialog, "效果 1 最多延長", "2")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([
+      { ...statChange, extension: { trigger: "AttackSkillHit", rounds: 1, maximum: 2 } },
+    ])
+  })
+
+  it("clears the extension", async () => {
+    const extension = { trigger: "AttackSkillHit", rounds: 1, maximum: 2 }
+    const calls = renderSkillPage(skillWith([{ ...statChange, extension }]))
+    const dialog = await openSkillEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 延長" }), "不延長")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].effects).toEqual([statChange])
+  })
+
+  it("offers no extension after a hit", async () => {
+    renderSkillPage(
+      skillWith([]).map((skill) => ({
+        ...skill,
+        role: "Attack" as const,
+        levels: skill.levels.map((level) => ({
+          ...level,
+          strikes: [
+            {
+              source: "PhysicalDamage" as const,
+              percent: 100,
+              damageType: "Physical" as const,
+              onHit: [statChange as never],
+            },
+          ],
+        })),
+      })),
+    )
+    const dialog = await openSkillEdit()
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("命中後效果 1 回合")).toBeInTheDocument(),
+    )
+    expect(within(dialog).queryByRole("combobox", { name: "命中後效果 1 延長" })).toBeNull()
   })
 })
 

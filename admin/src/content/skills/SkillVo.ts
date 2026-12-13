@@ -122,7 +122,12 @@ export type SkillStrikeVo = {
   readonly modifiers?: readonly StrikeModifierVo[]
   // 這一筆第一次打中時生效的效果；沒有時沒有這個鍵
   readonly onHit?: readonly SkillEffectVo[]
+  // 前面每一筆都命中才打這一筆；沒有時沒有這個鍵
+  readonly when?: StrikeWhen
 }
+
+export const strikeWhens = ["AllPreviousStrikesHit"] as const
+export type StrikeWhen = (typeof strikeWhens)[number]
 
 // 這一筆照哪一面判定命中與暴擊：來源是傷害時是那一面，來源是能力時照 judgedAs
 export const judgedSideOf = (source: StrikeSource, judgedAs: StrikeJudgedSide): StrikeJudgedSide =>
@@ -154,15 +159,30 @@ export type SkillCostVo =
 export const skillEffectWhens = ["AnyStrikeHit", "AllStrikesHit", "AnyStrikeCritical"] as const
 export type SkillEffectWhen = (typeof skillEffectWhens)[number]
 
-// 戰鬥中的事件發生後才生效：迴避後到下一次出手結束
-export const skillEffectTriggers = ["Evaded"] as const
+// 戰鬥中的事件發生後才生效：迴避後到下一次出手結束；普通攻擊命中後（只給減少冷卻）
+export const skillEffectTriggers = ["Evaded", "NormalAttackHit"] as const
 export type SkillEffectTrigger = (typeof skillEffectTriggers)[number]
+
+// 持續效果每次攻擊技能命中延長 rounds 回合，一次發動最多延長 maximum 回合
+export const effectExtensionTriggers = ["AttackSkillHit"] as const
+export type EffectExtensionTrigger = (typeof effectExtensionTriggers)[number]
+export type EffectExtensionVo = {
+  readonly trigger: EffectExtensionTrigger
+  readonly rounds: number
+  readonly maximum: number
+}
+
+// 無視護甲每次攻擊命中再疊一層，最多 maximum 層
+export const effectStackingTriggers = ["AttackHit"] as const
+export type EffectStackingTrigger = (typeof effectStackingTriggers)[number]
+export type EffectStackingVo = { readonly trigger: EffectStackingTrigger; readonly maximum: number }
 
 // whileHitPointsBelow：施放者 HP 低於最大 HP 的這個百分比時才算
 export type SkillEffectVo = SkillEffectPartVo & {
   readonly when?: SkillEffectWhen
   readonly trigger?: SkillEffectTrigger
   readonly whileHitPointsBelow?: number
+  readonly extension?: EffectExtensionVo
 }
 
 type SkillEffectPartVo =
@@ -244,6 +264,10 @@ type SkillEffectPartVo =
     }
   // 等出手打完、when 成立時清掉這次發動開始的冷卻；只有 kind 與 when
   | { readonly kind: "ResetCooldown" }
+  // 常駐的無視護甲（只放在常駐的一級）；沒有累加時沒有 stacking
+  | { readonly kind: "ArmorIgnore"; readonly percent: number; readonly stacking?: EffectStackingVo }
+  // 普通攻擊命中後，那一種技能的冷卻減少 amount 回合（只放在常駐的一級）
+  | { readonly kind: "ReduceCooldown"; readonly role: SkillRole; readonly amount: number }
 
 export type SkillLevelVo = {
   readonly level: number

@@ -124,6 +124,14 @@ export function StrikeFields({ levelIndex }: { levelIndex: number }) {
   )
 }
 
+// 照常出手時不寫 when；表單裡用這個值代表
+const always = "Always"
+
+const whenChoices = [
+  { value: always, label: "照常出手" },
+  { value: "AllPreviousStrikesHit", label: "前面全部命中才出手" },
+]
+
 type EntryProps = { levelIndex: number; rowName: number; index: number; onRemove: () => void }
 
 // 出手清單的一筆；來源是能力時要選判定面
@@ -198,6 +206,19 @@ function StrikeEntryFields({ levelIndex, rowName, index, onRemove }: EntryProps)
           <Col span={4}>
             <Form.Item label="傷害類型" name={[rowName, "damageType"]}>
               <Select aria-label="傷害類型" options={damageTypeChoices} />
+            </Form.Item>
+          </Col>
+        )}
+        {/* 第一筆前面沒有出手，不能等 */}
+        {index > 0 && (
+          <Col span={5}>
+            <Form.Item
+              label="出手條件"
+              name={[rowName, "when"]}
+              getValueProps={(value: unknown) => ({ value: value ?? always })}
+              normalize={(value: string) => (value === always ? undefined : value)}
+            >
+              <Select aria-label="出手條件" options={whenChoices} />
             </Form.Item>
           </Col>
         )}

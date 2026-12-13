@@ -3,15 +3,22 @@ import { Button, Col, Form, InputNumber, Row, Select } from "antd"
 import type { ReactNode } from "react"
 import { contentElements, elementLabels, type ContentElement } from "../shared/elements"
 import { requiredNumber } from "../shared/rules"
-import { defaultEffectRow, type EffectKind, type EffectMode } from "./skillEffectRows"
+import {
+  defaultEffectRow,
+  withoutRounds,
+  type EffectKind,
+  type EffectMode,
+} from "./skillEffectRows"
 import { skillBasisChoices } from "./skillLabels"
 import {
   skillAttackKinds,
   skillResources,
+  skillRoles,
   skillStatChoices,
   skillTargets,
   type SkillAttackKind,
   type SkillResource,
+  type SkillRole,
   type SkillStat,
   type SkillTarget,
 } from "./SkillVo"
@@ -36,7 +43,11 @@ const effectKindChoices: { value: EffectKind; label: string }[] = [
   { value: "ActsFirst", label: "必定先手" },
   { value: "BuffAmplify", label: "增益放大" },
   { value: "ResetCooldown", label: "重置冷卻" },
+  { value: "ArmorIgnore", label: "無視護甲" },
+  { value: "ReduceCooldown", label: "減少冷卻" },
 ]
+
+const roleLabels: Record<SkillRole, string> = { Attack: "攻擊", Support: "輔助" }
 
 const statLabels: Record<SkillStat, string> = {
   PhysicalDamage: "物理傷害",
@@ -174,10 +185,33 @@ const timingChoices = [{ value: activation, label: "發動時" }, ...strikeTimin
 // 不需要觸發時不寫 trigger；表單裡用這個值代表
 const untriggered = "None"
 
-const triggerChoices = [
+const evadedTriggerChoices = [
   { value: untriggered, label: "不需要" },
   { value: "Evaded", label: "迴避後" },
 ]
+
+const normalAttackTriggerChoices = [
+  { value: untriggered, label: "不需要" },
+  { value: "NormalAttackHit", label: "普通攻擊命中後" },
+]
+
+// 不累加、不延長時不寫 stacking、extension；表單裡用這個值代表
+const none = "None"
+
+const stackingChoices = [
+  { value: none, label: "不累加" },
+  { value: "AttackHit", label: "每次攻擊命中" },
+]
+
+const extensionChoices = [
+  { value: none, label: "不延長" },
+  { value: "AttackSkillHit", label: "攻擊技能命中時" },
+]
+
+const noneAsEmpty = {
+  getValueProps: (value: unknown) => ({ value: value ?? none }),
+  normalize: (value: string) => (value === none ? undefined : value),
+}
 
 // 只能放在一級效果清單的種類，命中後的效果不給選
 const levelOnlyKinds: EffectKind[] = [
@@ -188,6 +222,8 @@ const levelOnlyKinds: EffectKind[] = [
   "ActsFirst",
   "BuffAmplify",
   "ResetCooldown",
+  "ArmorIgnore",
+  "ReduceCooldown",
 ]
 
 const onHitKindChoices = effectKindChoices.filter(
@@ -218,10 +254,18 @@ export function EffectRowFields({
   const kind = Form.useWatch([...path, "kind"], form) as EffectKind | undefined
   const mode = Form.useWatch([...path, "mode"], form) as EffectMode | undefined
   const target = Form.useWatch([...path, "target"], form) as SkillTarget | undefined
+  const stacking = Form.useWatch([...path, "stacking", "trigger"], form) as string | undefined
+  const extension = Form.useWatch([...path, "extension", "trigger"], form) as string | undefined
   // HP 門檻給作用在自己身上的能力增減與減傷，觸發只給作用在自己身上的能力增減；命中後的效果都沒有
   const onCaster = kind === "StatChange" && target === "Caster"
   const threshold = !onHit && (onCaster || kind === "DamageReduction")
-  const trigger = !onHit && onCaster
+  const trigger = !onHit && (onCaster || kind === "ReduceCooldown")
+  const extendable = !onHit && kind !== undefined && !withoutRounds(kind)
+  const nestedNumber = (name: string[], text: string) => (
+    <Field>
+      <RequiredNumber name={[rowName, ...name]} label={text} aria={`${label} ${text}`} integer />
+    </Field>
+  )
 
   const number = (field: string, text: string, integer = false) => (
     <Field>
@@ -388,7 +432,46 @@ export function EffectRowFields({
             </Form.Item>
           </Field>
         )}
-        {kind !== "ResetCooldown" && number("rounds", "回合", true)}
+        {kind === "ArmorIgnore" && (
+          <>
+            {number("percent", "百分比")}
+            <Field>
+              <Form.Item name={[rowName, "stacking", "trigger"]} label="累加" {...noneAsEmpty}>
+                <Select aria-label={`${label} 累加`} options={stackingChoices} />
+              </Form.Item>
+            </Field>
+            {stacking !== undefined && nestedNumber(["stacking", "maximum"], "最多層數")}
+          </>
+        )}
+        {kind === "ReduceCooldown" && (
+          <>
+            <Field>
+              <Form.Item name={[rowName, "role"]} label="技能種類">
+                <Select
+                  aria-label={`${label} 技能種類`}
+                  options={skillRoles.map((value) => ({ value, label: roleLabels[value] }))}
+                />
+              </Form.Item>
+            </Field>
+            {number("amount", "減少", true)}
+          </>
+        )}
+        {kind !== undefined && !withoutRounds(kind) && number("rounds", "回合", true)}
+        {extendable && (
+          <>
+            <Field>
+              <Form.Item name={[rowName, "extension", "trigger"]} label="延長" {...noneAsEmpty}>
+                <Select aria-label={`${label} 延長`} options={extensionChoices} />
+              </Form.Item>
+            </Field>
+            {extension !== undefined && (
+              <>
+                {nestedNumber(["extension", "rounds"], "每次延長")}
+                {nestedNumber(["extension", "maximum"], "最多延長")}
+              </>
+            )}
+          </>
+        )}
         {threshold &&
           optionalNumber("whileHitPointsBelow", "HP 低於（%，可不填）", "HP 低於", true)}
         {trigger && (
@@ -399,7 +482,12 @@ export function EffectRowFields({
               getValueProps={(value: unknown) => ({ value: value ?? untriggered })}
               normalize={(value: string) => (value === untriggered ? undefined : value)}
             >
-              <Select aria-label={`${label} 觸發`} options={triggerChoices} />
+              <Select
+                aria-label={`${label} 觸發`}
+                options={
+                  kind === "ReduceCooldown" ? normalAttackTriggerChoices : evadedTriggerChoices
+                }
+              />
             </Form.Item>
           </Field>
         )}

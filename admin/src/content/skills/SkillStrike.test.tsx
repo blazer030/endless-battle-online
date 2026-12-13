@@ -546,3 +546,52 @@ describe("skill level strikes of the tier-one parts", () => {
     expect(lastSkillPut(calls).levels[0].strikes).toEqual([{ ...followUp, percent: 40 }])
   })
 })
+
+describe("skill level strikes of the swordsman parts", () => {
+  const waiting: StrikeDto = { ...strike, when: "AllPreviousStrikesHit" }
+
+  // 規格 admin-console「Edit the third hit of 十字斬」
+  it("SkillForm_RemovesTheWaitOfTheThirdEntry", async () => {
+    const calls = renderSkillPage(
+      attackSkill([skillLevel(1, { strikes: [strike, strike, waiting] })]),
+    )
+    const dialog = await openSkillEdit()
+    const third = entry(activeLevel(dialog), 3)
+
+    await chooseOption(within(third).getByRole("combobox", { name: "出手條件" }), "照常出手")
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].strikes).toEqual([strike, strike, strike])
+  })
+
+  it("SkillForm_KeepsTheWaitItRead", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, waiting] })]))
+    const dialog = await openSkillEdit()
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].strikes).toEqual([strike, waiting])
+  })
+
+  it("SkillForm_SetsTheWaitOfASecondEntry", async () => {
+    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, strike] })]))
+    const dialog = await openSkillEdit()
+    const second = entry(activeLevel(dialog), 2)
+
+    await chooseOption(
+      within(second).getByRole("combobox", { name: "出手條件" }),
+      "前面全部命中才出手",
+    )
+    await saveSkill(dialog, calls)
+
+    expect(lastSkillPut(calls).levels[0].strikes).toEqual([strike, waiting])
+  })
+
+  it("SkillForm_OffersNoWaitOnTheFirstEntry", async () => {
+    renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, strike] })]))
+    const dialog = await openSkillEdit()
+
+    expect(
+      within(entry(activeLevel(dialog), 1)).queryByRole("combobox", { name: "出手條件" }),
+    ).toBeNull()
+  })
+})

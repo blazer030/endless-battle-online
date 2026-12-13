@@ -9,6 +9,7 @@ import {
   type StrikeDamageType,
   type StrikeJudgedSide,
   type StrikeSource,
+  type StrikeWhen,
   type SkillBasis,
   type SkillConditionVo,
   type SkillCostVo,
@@ -56,6 +57,8 @@ export type StrikeRow = {
   judgedAs: StrikeJudgedSide
   modifiers: ModifierRow[]
   onHit: EffectRow[]
+  // 前面每一筆都命中才打；照常出手時沒有
+  when?: StrikeWhen | null
 }
 
 export type LevelRow = {
@@ -227,6 +230,7 @@ const strikeFromRow = ({
   judgedAs,
   modifiers,
   onHit,
+  when,
 }: StrikeRow): SkillStrikeVo => ({
   source,
   ...(source === "BothDamage"
@@ -237,6 +241,7 @@ const strikeFromRow = ({
   ...(isStatSource(source) ? { judgedAs } : {}),
   ...(modifiers.length > 0 ? { modifiers: modifiers.map(modifierFromRow) } : {}),
   ...(onHit.length > 0 ? { onHit: onHit.map(effectFromRow) } : {}),
+  ...(when === undefined || when === null ? {} : { when }),
 })
 
 const levelToRow = (level: SkillLevelVo): LevelRow => ({
@@ -285,6 +290,18 @@ export function resizeLevels(levels: readonly LevelRow[], maxLevel: number): Lev
   return resized
 }
 
+// 攻擊技能與普通攻擊命中後的技能才能有出手清單
+const takesStrikes = (role: SkillRole, timing: SkillTiming) =>
+  role === "Attack" || timing === "AfterNormalAttackHit"
+
+// 效果預覽用：表單裡的一級照存檔時的寫法轉出來
+export const levelPreviewOf = (
+  row: LevelRow,
+  index: number,
+  role: SkillRole,
+  timing: SkillTiming,
+): SkillLevelVo => levelFromRow(row, index, takesStrikes(role, timing))
+
 export const skillFromValues = (values: SkillFormValues): SkillVo =>
   SkillVo.create({
     id: values.id.trim(),
@@ -300,10 +317,6 @@ export const skillFromValues = (values: SkillFormValues): SkillVo =>
         : { skillId: values.prerequisiteSkillId, level: values.prerequisiteLevel ?? 1 },
     jobIds: values.jobIds,
     levels: resizeLevels(values.levels, values.maxLevel).map((row, index) =>
-      levelFromRow(
-        row,
-        index,
-        values.role === "Attack" || values.timing === "AfterNormalAttackHit",
-      ),
+      levelFromRow(row, index, takesStrikes(values.role, values.timing)),
     ),
   })
