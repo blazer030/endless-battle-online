@@ -38,15 +38,30 @@
 
 和一階的做法相同：`job-skills.json` 裡 job-10 的五筆換成三筆新的，`skills.json` 不刪舊技能（怪物與武器在用，已學過的角色靠編號繼續使用與升級）。不需要 migration。
 
-### 任務的技能獎勵不必是該職業教的技能
+### 任務的技能獎勵不必是該職業教的技能；給技能的任務暫時移除
 
 原本內容載入要求任務的技能獎勵是 `requirements.jobId` 的職業在 `job-skills.json` 能學的技能（只寫在 `JsonGameContent.ValidateMission`，沒有規格）。job-10 換成三招後，mission-286「狂戰士修煉(斯巴達)」要求 job-10、獎勵 skill-414，內容就載不起來。
 
-改成：技能獎勵只要技能存在、`level` 是 1 就好。理由：已學的技能本來就不分職業能裝能升（skill-learning「A skill no job teaches」）；任務線等二階職業都換完再整體重看，這次不為一個職業拆任務鏈。其他二階職業換技能時也不會再卡在這條。主 session 2026-12-13 先定（A），使用者還沒看過，推翻再改。
+機制：技能獎勵只要技能存在、`level` 是 1 就好。理由：已學的技能本來就不分職業能裝能升（skill-learning「A skill no job teaches」）；其他二階職業換技能時也不會再卡在這條。獎勵技能的讀取、發放、`skillGranted` 都保留。
 
-後果：劍士仍可從 mission-286 拿到舊技能 skill-414 斯巴達，mission-318 之後那串任務也照舊要求 skill-414 Lv 2；任務名稱「狂戰士修煉」還沒改。這些留到任務線整理時處理。
+內容：使用者 2026-12-13 決定暫時移掉任務給的技能，任務本身與受牽連的任務也一起移掉，機制留著。從正式內容移除：
 
-### 載入檢查多加的限制
+| 任務 | 名稱 | 原因 |
+| --- | --- | --- |
+| mission-258 | 舞者修煉(葬心) | 給技能（skill-384） |
+| mission-260 | 魔導師修煉(燃燒魔力) | 給技能（skill-374） |
+| mission-286 | 狂戰士修煉(斯巴達) | 給技能（skill-414） |
+| mission-287 | 騎士修煉(壓制) | 給技能（skill-424） |
+| mission-288 | 刺客修煉(施毒) | 給技能（skill-434） |
+| mission-289 | 武術家修煉(明王) | 給技能（skill-444） |
+| mission-318 | 安卡薩力斯之怒(1) | 要求 skill-414 Lv 2，斯巴達沒有職業教、也沒有任務給了 |
+| mission-319 | 安卡薩力斯之怒(2) | 前置是 mission-318 |
+
+mission-319 的任務怪 monster-473「憤怒的安卡薩力斯」只為這個任務存在（`missionId` 指向它），一起移除，連同它的 3 列怪物技能與 4 列遭遇；任務怪不能指向不存在的任務。其他要求技能的任務（320、323、328、331、334、337）要的技能目前都有職業教，留著；只要求 job-10、沒有技能條件的任務（240、241）也留著。
+
+存檔裡指到這些任務的紀錄不刪、不寫 migration：任務板、擊殺計數本來就略過內容裡沒有的任務（`MissionBoard.Current`、`KillCounter.Track`），紀錄留著，內容加回來時照舊。
+
+### 載入檢查多加的限制### 載入檢查多加的限制
 
 除了 Implementation Contract 列的，實作時另外加了幾條（Claude 的判斷）：`ReduceCooldown` 一定要帶 `trigger: NormalAttackHit`，`NormalAttackHit` 也只能放在 `ReduceCooldown` 上；`ReduceCooldown` 與 `extension` 不能放在命中後的效果（`onHit`）；`extension` 不能和效果的 `when`、`trigger` 一起用。理由是目前只有劍意與戰吼用到，先擋住沒有定義過行為的組合，之後要用再放寬。
 
