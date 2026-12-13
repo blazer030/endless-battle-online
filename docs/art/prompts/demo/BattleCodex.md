@@ -8,6 +8,7 @@ Nano Banana、Gemini 產的兩組（成品「EBO 設計」的「戰鬥演出」�
 - 戰士的提示詞與 Codex 的呼叫方式、坑見 [BattleMock.md](BattleMock.md) 的「用 Codex 產」。
 - 這份是**其他職業**：從現有的水彩職業立繪產出同畫風的 10 格姿勢表。
 - 跟水彩立繪的提示詞範本（Gemini）是兩回事，不要混用。
+- 一階其餘五組（戰士女、術士女、盜賊男、樂手男女，2026-12-13）實際送出的全文見 [BattleCodexTier1.md](BattleCodexTier1.md)。
 
 ## 畫風基準
 
