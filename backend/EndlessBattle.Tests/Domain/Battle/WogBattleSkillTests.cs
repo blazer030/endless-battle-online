@@ -2403,20 +2403,35 @@ public class WogBattleSkillTests
         Assert.Equal(200, FirstRoundAttacksBy(outcome, CombatSide.Player)[0].Damage);
     }
 
-    // 規格 skill-effects「Layers」：無視 2% 累加、最多 5 層，護甲 100 的對手吃一筆 9 下的出手；第二下落空。
-    // 每一下照它之前打中的下數算層數（落空不加），這一下自己不吃新的一層
-    [Fact]
-    public void Armor_ignore_layers_grow_with_the_landed_hits()
+    // 無視 2% 累加、最多 5 層，護甲 100 的對手吃一筆出手，lands 是每一下中或不中；回傳打出的每一下傷害（落空是 0）
+    private static List<int> LayeredHits(bool[] lands)
     {
-        bool[] lands = [true, false, true, true, true, true, true, true, true];
         var random = new ScriptedRandom(0.99, [0.0, 0.0, .. lands.SelectMany(land => land ? new[] { 0.0, 0.5, 0.0 } : [0.99])]);
         var strike = new SkillStrike(StrikeSource.PhysicalDamage, 100, lands.Length, DamageType.Physical, JudgedAs: null);
-
         var outcome = WogBattle.Run(Player(), Monster(hp: 100_000) with { PhysicalArmor = 100 }, [StrikeSkill(strike), ArmorPiercing(TwoPercentLayers)], random);
+        return FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage).ToList();
+    }
 
-        var landedBefore = lands.Select((_, index) => lands.Take(index).Count(land => land)).ToList();
-        var expected = lands.Select((land, index) => land ? CombatFormulas.Mitigate(100, 100 - 2 * Math.Min(landedBefore[index], 5), 0) : 0);
-        Assert.Equal(expected, FirstRoundAttacksBy(outcome, CombatSide.Player).Select(hit => hit.Damage));
+    // 規格 skill-effects「Layers」的例表：這一下之前打中幾下 → 這一下無視幾 %（這一下自己不吃新的一層）
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 2)]
+    [InlineData(5, 10)]
+    [InlineData(8, 10)]
+    public void Armor_ignore_layers_grow_with_the_landed_hits(int landedBefore, int ignored)
+    {
+        var hits = LayeredHits(Enumerable.Repeat(true, landedBefore + 1).ToArray());
+
+        Assert.Equal(CombatFormulas.Mitigate(100, 100 - ignored, 0), hits[^1]);
+    }
+
+    // 落空不加層：中、落空、中 → 第三下之前只打中 1 下，無視 2%
+    [Fact]
+    public void A_missed_hit_adds_no_layer()
+    {
+        var hits = LayeredHits([true, false, true]);
+
+        Assert.Equal([CombatFormulas.Mitigate(100, 100, 0), 0, CombatFormulas.Mitigate(100, 98, 0)], hits);
     }
 
     // 每場重來：上一場累到的層數不帶進下一場

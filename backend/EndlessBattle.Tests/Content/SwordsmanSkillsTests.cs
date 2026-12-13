@@ -215,7 +215,7 @@ public class SwordsmanSkillsTests
     }
 
     // 規格「Attack skill hits extend 戰吼」：戰吼 Lv 10 發動後，十字斬 Lv 10 同一回合三下都中 → 兩個效果多 2 回合，
-    // 第 5、6 回合仍吃得到物理傷害 +40%，第 7 回合才沒有。擲骰一律 0.5：怪物先攻、打中不暴擊
+    // 第 5、6 回合仍吃得到物理傷害 +40%（第 6 回合十字斬冷卻好了，第一下 150% × 1.4 = 210），第 7 回合才沒有。擲骰一律 0.5：怪物先攻、打中不暴擊
     [Fact]
     public void Attack_skill_hits_extend_the_war_cry()
     {
@@ -223,8 +223,35 @@ public class SwordsmanSkillsTests
 
         var rounds = PlayerAttacksByRound(outcome);
         Assert.Equal(3, rounds[0].Count);
-        Assert.Equal([140, 140, 140, 140], new[] { 1, 2, 3, 4 }.Select(round => rounds[round][0].Damage));
+        Assert.Equal([140, 140, 140, 140, 210], new[] { 1, 2, 3, 4, 5 }.Select(round => rounds[round][0].Damage));
         Assert.Equal(100, rounds[6][0].Damage);
+    }
+
+    // 同上，命中 +10% 那個效果也延長：命中 200 的劍士第 5、6 回合仍是 220，第 7 回合回到 200（沒有延長時第 5 回合就回到 200）
+    [Fact]
+    public void Attack_skill_hits_extend_the_war_cry_hit_rate_too()
+    {
+        var swordsman = Swordsman() with { EntryRatings = new BattleRatings(Hit: 200, Evasion: 0, PhysicalCritical: 0, MagicCritical: 0, PhysicalCriticalResistance: 0,
+            MagicCriticalResistance: 0, MagicResistance: 0, StatusResistance: 0) };
+        var caster = new SkillCaster(swordsman, [Equip("skill-711", 10), Equip("skill-712", 10, slot: 2)]);
+        var random = new ScriptedRandom(0.5);
+
+        caster.ExpireAtRoundStart();
+        Assert.Single(caster.CastBeforeAttack(swordsman.HealthPoints, swordsman.ManaPoints, random));
+        Assert.Single(caster.CastAttack(swordsman.HealthPoints, swordsman.ManaPoints, random));
+        for (var hit = 0; hit < 3; hit++)
+        {
+            caster.AttackSkillHitLanded();
+        }
+
+        var hitByRound = new List<int>();
+        for (var round = 2; round <= 7; round++)
+        {
+            caster.ExpireAtRoundStart();
+            hitByRound.Add(caster.Current.ApplyToCaster(swordsman).Hit);
+        }
+
+        Assert.Equal([220, 220, 220, 220, 220, 200], hitByRound);
     }
 
     // 規格「斬鐵 at level 5 grows with hits」：護甲 100 的對手，第 n 下無視 25% + 2% × min(n − 1, 5)。擲骰一律 0.5：每回合普通攻擊打中
