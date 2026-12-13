@@ -19,14 +19,17 @@ public class MissionResponseTests
         return new MissionEntry(mission, DailyMissions.Resolve(mission, 1, null), record, false, null);
     }
 
-    private static MissionResponse Respond(MissionDefinition mission, MissionState? state = null, params LearnedSkill[] learned)
+    private static MissionResponse Respond(MissionDefinition mission, MissionState? state = null, params LearnedSkill[] learned) =>
+        Respond(Content, mission, state, learned);
+
+    private static MissionResponse Respond(JsonGameContent content, MissionDefinition mission, MissionState? state, LearnedSkill[] learned)
     {
         var entry = Entry(mission, state);
         IReadOnlyList<MissionEntry> available = state is null ? [entry] : [];
         IReadOnlyList<MissionEntry> active = state == MissionState.Active ? [entry] : [];
         IReadOnlyList<MissionEntry> completed = state == MissionState.Completed ? [entry] : [];
         var board = new MissionBoardView(available, active, completed, Now.AddHours(22), new Dictionary<string, int>(), null, learned);
-        var response = MissionEndpoints.ToResponse(board, Content);
+        var response = MissionEndpoints.ToResponse(board, content);
         return Assert.Single([.. response.Available, .. response.Active, .. response.Completed]);
     }
 
@@ -81,5 +84,37 @@ public class MissionResponseTests
         var board = MissionBoard.Build(hero, Content.AllMissions, [], new Dictionary<string, int>(), Now);
 
         Assert.Equal(50, MissionEndpoints.ToResponse(board, Content).FirstDailyLevel);
+    }
+
+    // 怪物在任務自己的地點有列時，擊殺目標標那個地點，不看第一列在哪裡
+    [Fact]
+    public void KillPlace_IsTheMissionsOwnPlaceWhenTheMonsterIsMetThere()
+    {
+        var content = ShippedContentWithFirstEncounter("""{"placeId": 1, "subPlace": 1, "monsterId": "monster-212", "minimumLevel": 1, "maximumLevel": 1},""");
+
+        var kill = Assert.Single(Respond(content, content.GetMission("mission-2"), null, []).Kills);
+
+        Assert.Equal((4, content.GetPlace(4).Name), (kill.PlaceId, kill.PlaceName));
+    }
+
+    // 複製正式內容、在遭遇表最前面插一列後載入
+    private static JsonGameContent ShippedContentWithFirstEncounter(string row)
+    {
+        var directory = Directory.CreateTempSubdirectory("ebo-content-");
+        try
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(BackendPaths.BackendDirectory, "content"), "*.json"))
+            {
+                File.Copy(file, Path.Combine(directory.FullName, Path.GetFileName(file)));
+            }
+
+            var path = Path.Combine(directory.FullName, "encounters.json");
+            File.WriteAllText(path, File.ReadAllText(path).Replace("\"encounters\": [", "\"encounters\": [\n    " + row, StringComparison.Ordinal));
+            return JsonGameContent.Load(directory.FullName);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 }

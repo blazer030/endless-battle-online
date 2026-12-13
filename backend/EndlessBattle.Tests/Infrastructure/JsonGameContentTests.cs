@@ -2661,6 +2661,21 @@ public class JsonGameContentTests
         Assert.Contains("chief", message);
     }
 
+    // 沒有遭遇列的怪物在任務板上沒有地點可標，也遇不到
+    [Fact]
+    public void Missions_RejectDailyPoolWithMonsterWithoutEncounters()
+    {
+        var monsters = MissionMonsters.Replace(
+            "\"money\": 5 }] }",
+            "\"money\": 5 }, { \"id\": \"stray\", \"name\": \"流浪者\", \"healthPoints\": 60, \"manaPoints\": 10, \"physicalDamage\": 14, \"magicDamage\": 8, \"physicalArmor\": 6, \"magicArmor\": 4, \"agility\": 9, \"spirit\": 6, \"element\": 2, \"encounterRate\": 0, \"experience\": 10, \"money\": 5 }] }",
+            StringComparison.Ordinal);
+        var missions = ReplaceOnce(ValidMissionList, "\"dailyKills\": [{ \"monsterId\": \"sprite\"", "\"dailyKills\": [{ \"monsterId\": \"stray\"");
+
+        var message = MissionRejection(missions, monsters);
+
+        Assert.Equal("任務 daily 的 dailyKills 怪物沒有遭遇列：stray", message);
+    }
+
     private const string PetRewardField = "\"skill\": { \"skillId\": \"guard\", \"level\": 1 }";
 
     private static string WithPetReward(string monsterId, int level) =>

@@ -82,7 +82,7 @@ public static class MissionEndpoints
             mission.PlaceId,
             mission.PlaceId is { } placeId ? content.GetPlace(placeId).Name : null,
             mission.Daily,
-            objective.Kills.Select((kill, index) => ToResponse(kill, entry.Record?.ProgressOf(index) ?? 0, content)).ToList(),
+            objective.Kills.Select((kill, index) => ToResponse(kill, mission.PlaceId, entry.Record?.ProgressOf(index) ?? 0, content)).ToList(),
             objective.Deliver
                 .Select(item =>
                 {
@@ -136,12 +136,10 @@ public static class MissionEndpoints
     private static MissionRewardPetResponse ToResponse(PetReward pet, IGameContent content) =>
         new(pet.MonsterId, content.GetMonster(pet.MonsterId).Name, pet.Level);
 
-    private static MissionKillResponse ToResponse(KillTarget kill, int progress, IGameContent content)
+    private static MissionKillResponse ToResponse(KillTarget kill, int? missionPlaceId, int progress, IGameContent content)
     {
         var monster = content.GetMonster(kill.MonsterId);
-        // 怪物可能在好幾個地點：有全域的列就是各地，否則是第一列的地點
-        var placeIds = content.AllEncounters.Where(row => row.MonsterId == monster.Id).Select(row => row.PlaceId).ToList();
-        var placeId = placeIds.Count == 0 || placeIds.Contains(MonsterPool.GlobalPlaceId) ? MonsterPool.GlobalPlaceId : placeIds[0];
+        var placeId = KillPlace.Of(content.AllEncounters, monster.Id, missionPlaceId);
         var placeName = placeId == MonsterPool.GlobalPlaceId ? AnyPlaceName : content.GetPlace(placeId).Name;
         return new MissionKillResponse(monster.Id, monster.Name, placeId, placeName, kill.Count, progress);
     }

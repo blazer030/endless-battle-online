@@ -1281,6 +1281,7 @@ public sealed class JsonGameContent : IGameContent
             {
                 var monster = RequireKill(kill);
                 Require(monster.MissionId is null, $"的 dailyKills 不能用任務怪：{kill.MonsterId}");
+                Require(monsterPlaces[kill.MonsterId].Any(), $"的 dailyKills 怪物沒有遭遇列：{kill.MonsterId}");
             }
 
             foreach (var reward in mission.DailyRewards)
