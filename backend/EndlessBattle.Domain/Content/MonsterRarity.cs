@@ -8,3 +8,22 @@ public enum MonsterRarity
     Rare,
     Legendary,
 }
+
+public static class MonsterRarities
+{
+    // 只認四個名稱本身（大小寫相同）；Enum.TryParse 會把 "3"、"Uncommon, Rare" 當成 Legendary
+    public static bool TryParse(string? text, out MonsterRarity rarity)
+    {
+        foreach (var value in Enum.GetValues<MonsterRarity>())
+        {
+            if (string.Equals(value.ToString(), text, StringComparison.Ordinal))
+            {
+                rarity = value;
+                return true;
+            }
+        }
+
+        rarity = default;
+        return false;
+    }
+}

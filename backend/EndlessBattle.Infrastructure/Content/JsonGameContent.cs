@@ -1618,12 +1618,7 @@ public sealed class JsonGameContent : IGameContent
 
         RejectRemovedStatKeys($"怪物 {entry.Id}", entry);
 
-        MonsterRarity? rarity = entry.Rarity switch
-        {
-            null => null,
-            var value when Enum.TryParse<MonsterRarity>(value, ignoreCase: true, out var stated) && Enum.IsDefined(stated) => stated,
-            var value => throw new GameContentException($"怪物 {entry.Id} 的 rarity 無法辨識：{value}"),
-        };
+        var rarity = ContentFileJson.ToRarity(entry.Rarity, entry.Id);
 
         if (entry.MissionId is not null && entry.Hatchable == true)
         {

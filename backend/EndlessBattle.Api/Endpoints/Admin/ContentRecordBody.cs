@@ -17,7 +17,7 @@ public static partial class ContentRecordBody
         NumberHandling = JsonNumberHandling.Strict,
         // 表單送出時 kind 不一定在第一個欄位
         AllowOutOfOrderMetadataProperties = true,
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+        Converters = { new MonsterRarityConverter(), new JsonStringEnumConverter(allowIntegerValues: false) },
     };
 
     public static async Task<ContentRecordBody<TRecord>> ReadAsync<TRecord>(HttpRequest request, CancellationToken cancellationToken)

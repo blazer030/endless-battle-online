@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using EndlessBattle.Application.Admin.Content;
+using EndlessBattle.Domain.Content;
 
 namespace EndlessBattle.Infrastructure.Content;
 
@@ -116,4 +117,10 @@ public static class ContentFileJson
         Enum.IsDefined((ContentElement)value)
             ? (ContentElement)value
             : throw new GameContentException($"{owner} 的 element {value} 不是有效的屬性");
+
+    // 內容載入與後台草稿共用：沒寫是 null，寫了就必須是四個名稱之一
+    public static MonsterRarity? ToRarity(string? value, string monsterId) =>
+        value is null ? null
+        : MonsterRarities.TryParse(value, out var rarity) ? rarity
+        : throw new GameContentException($"怪物 {monsterId} 的 rarity 無法辨識：{value}");
 }

@@ -597,11 +597,15 @@ public class JsonGameContentTests
         Assert.Contains("hatchable", exception.Message);
     }
 
-    // 稀有度只能是四個值之一
-    [Fact]
-    public void Load_RejectsAnUnknownRarity()
+    // 稀有度只能是四個名稱之一（大小寫要相同）；數字字串與逗號組合不是名稱
+    [Theory]
+    [InlineData("Epic")]
+    [InlineData("3")]
+    [InlineData("Uncommon, Rare")]
+    [InlineData("legendary")]
+    public void Load_RejectsAnUnknownRarity(string rarity)
     {
-        var exception = LoadShippedContentWith("monsters.json", "\"encounterRate\":", "\"rarity\": \"Epic\", \"encounterRate\":");
+        var exception = LoadShippedContentWith("monsters.json", "\"encounterRate\":", $"\"rarity\": \"{rarity}\", \"encounterRate\":");
 
         Assert.Contains("monster-1", exception.Message);
         Assert.Contains("rarity", exception.Message);

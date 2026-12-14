@@ -529,4 +529,25 @@ public class AdminMonsterTests(MySqlDatabaseFixture database)
         Assert.Equal("hatchable", error.GetProperty("field").GetString());
         Assert.Equal(before, ReadDraft(directories, "monsters.json"));
     }
+
+    // 後台存檔的稀有度：數字字串、逗號組合與不認得的名稱都拒絕，不寫草稿
+    [Theory]
+    [InlineData("3")]
+    [InlineData("Uncommon, Rare")]
+    [InlineData("Epic")]
+    public async Task AdminMonster_RefusesAnUnknownRarity(string rarity)
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var monster = await GetMonsterAsync(client, "test-sprite");
+        monster["rarity"] = rarity;
+
+        var response = await client.PutAsJsonAsync("/admin/content/monsters/test-sprite", monster, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("rarity", error.GetProperty("field").GetString());
+        Assert.False(Directory.Exists(directories.Draft));
+    }
 }

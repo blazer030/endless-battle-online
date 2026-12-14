@@ -74,12 +74,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         ExclusiveMissionId = entry.MissionId,
         IsNpc = entry.Npc == true,
         NpcMessage = entry.NpcMessage,
-        Rarity = entry.Rarity switch
-        {
-            null => null,
-            var value when Enum.TryParse<MonsterRarity>(value, ignoreCase: true, out var rarity) && Enum.IsDefined(rarity) => rarity,
-            var value => throw new GameContentException($"怪物 {entry.Id} 的 rarity 無法辨識：{value}"),
-        },
+        Rarity = ContentFileJson.ToRarity(entry.Rarity, entry.Id),
         Hatchable = entry.Hatchable,
     };
 
