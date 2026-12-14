@@ -338,6 +338,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 使用者：「只有待機的手套不見了一隻」（A 張待機握劍的手是空手）→ `run-swm.sh A2`（swmbrief-A2 補一句每格兩手都戴棕色皮手套、待機握劍的手也是），`post.py swmcfg src=swordsman-m-pose 0=A2` 只換待機格，其他 10 格逐位元不變；第一版合成留在 `swmcfg-4x3-v1.png`。
   - 素材庫 v585 在二階板放了候選列 `swordsman-m-codexgem`（第一版 blob 8fcbe2075803a8b27b1a4e01b72bcfab），v586 換成補手套版（blob e6ad46041449989980e91d369765c621），二階板高 4936 → 5207，等使用者確認。
   - **上線**（使用者：「好，換」，素材庫 v587）：`heroes/swordsman-m-*` ← `trial-swmcfg-swordsman-m`，`extra/drink-swordsman-m-*` 與 `extra/meta.json` 一起換；備份 `heroes-before-codexgem-swm/`、`extra-before-codexgem-swm/`。`prep_extra.py` 加 `SHEETS.pop('swordsman-m', None)`（備份 `prep_extra-before-codexgem-swm.py`）。`strips.py` 重做後只有 `swordsman-m.webp` 變，跟候選逐位元相同。舊現用 blob 4602a42b53fa4a4183d51d3c3a12d332 移到備用（`patch-swordsman-m-old-spare.py`）。格子 353×332（原 395×344）；二階板高 5207 → 4939。
+- **女劍士**（`make_posepack.py swordsman-f 女劍士 --ref=assassin-f`，2026-12-14 出包；使用者：「好，做女劍士」「三個都 a」）：
+  - 圖 1 是女刺客的現用待機格，只用來對畫風；同是二階、約 3 頭身，武器不同（REFS 加了 assassin-f）。圖 2 是女劍士立繪。完整版。FULL 表加了 swordsman-f：約 3 頭身（現用待機人高 269，同男劍士）、暗灰青長大波浪髮 (87,103,97)、側邊細辮綁紅緞帶（每格都要看得到）、暗紅菱格上衣下襬開衩成暗紅與米白裙片、銀胸甲兩邊圓肩甲、紅腰帶腰側蝴蝶結、深灰長褲、銀脛甲；照立繪空手不戴手套。
+  - 三格照男劍士（對照圖 `shots/swf-options.png`）：舉起 (a) 雙手握劍柄在頭旁、劍尖朝前上、臉露出來（現用圖高舉過頭、劍尖朝後上）；揮擊 (a) 往前下劈到底，拳頭在腰、劍尖低於胸口（現用圖水平伸出像刺）；閃避 (a) 戰士式往後跳在半空、雙膝收起、劍直立胸前。四格由男劍士的句子換成 she/her，紅腰帶之外加長髮與裙片往後飄。
+  - 照慣例：倒下補「沒有手碰到劍」（現用圖跪著、手握著插在地上的劍）；勝利左手伸直舉劍；喝藥不畫塞子。產生器備份 `make_posepack-before-swordsman-f.py`；重跑男劍士的包輸出逐字不變。
 - **素材庫改成同一倍率**（2026-12-14，使用者：「女戰士的圖好像比較小號一點」「改成同一倍率」，素材庫 v583）：
   - 原因：`strips.py` 把每組縮成格高 300，女戰士勝利格舉劍讓格子高 383（其他 310～368），整組被縮成 0.78 倍；原圖人物高其實各組一致（待機 285～305 px）。
   - 改法：`strips.py` 與 `post11.py` 的候選條都乘同一個倍率 300/342（男戰士、男刺客的格高 342，大小不變），格高跟著原圖變；`build.py` 角色格一律用同一個顯示倍率（176 ÷ 最高的格高），格子從 200 加寬到 240（女馴獸師揮鞭最寬），兩塊戰鬥圖板寬 2708 → 3188，二階板移到 x 3268。
