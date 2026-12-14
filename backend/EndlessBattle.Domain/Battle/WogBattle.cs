@@ -76,7 +76,7 @@ public static class WogBattle
             PetStep();
 
             RecordCasts(playerFighter, playerFighter.Caster.CastBeforeAttack(playerFighter.HealthPoints, playerFighter.ManaPoints, random, monsterFighter.HealthPoints, monsterFighter.ManaPoints,
-                monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)));
+                monster.MaxManaPoints, ResistanceOf(monsterFighter, playerFighter)));
             if (monsterFighter.HealthPoints == 0)
             {
                 Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Monster));
@@ -85,7 +85,7 @@ public static class WogBattle
 
             // 怪物接在玩家之後施放
             RecordCasts(monsterFighter, monsterFighter.Caster.CastBeforeAttack(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, playerFighter.HealthPoints, playerFighter.ManaPoints,
-                player.MaxManaPoints, ResistanceOf(CombatSide.Player)));
+                player.MaxManaPoints, ResistanceOf(playerFighter, monsterFighter)));
             if (playerFighter.HealthPoints == 0)
             {
                 Record(new DefeatEvent(events[^1].AtSeconds, CombatSide.Player));
@@ -154,6 +154,10 @@ public static class WogBattle
 
         Fighter OpponentOf(Fighter fighter) => fighter == playerFighter ? monsterFighter : playerFighter;
 
+        // fighter 面對 facing 時的技能修正：本回合算好的，是對主要對手的；對其他人時只取落在 facing 身上的那些
+        BattleModifiers ModifiersOf(Fighter fighter, Fighter facing) =>
+            facing == OpponentOf(fighter) ? fighter.Modifiers : fighter.Caster.Against(facing.Side);
+
         // 記下一筆事件；這筆是把某一方打到 1 HP 撐住的傷害時，緊接著記撐住的技能事件（規格 skill-effects「Enduring a lethal blow」）
         void Record(BattleEvent battleEvent)
         {
@@ -220,16 +224,14 @@ public static class WogBattle
             return atSeconds;
         }
 
-        // target 對異常狀態的抵抗率（%）：守方的異常狀態抵抗含目前的技能修正，攻方看精神本身
-        double ResistanceOf(CombatSide target)
+        // target 對 from 的異常狀態的抵抗率（%）：雙方的能力都含目前的技能修正（自己的，加上對方落在自己身上的）
+        double ResistanceOf(Fighter target, Fighter from)
         {
-            var playerModifiers = playerFighter.Caster.Against(CombatSide.Monster);
-            var monsterModifiers = monsterFighter.Caster.Against(CombatSide.Player);
-            var playerState = monsterModifiers.ApplyToOpponent(playerModifiers.ApplyToCaster(player));
-            var monsterState = playerModifiers.ApplyToOpponent(monsterModifiers.ApplyToCaster(monster));
-            return target == CombatSide.Player
-                ? CombatFormulas.StatusResistance(playerState.StatusResistance, monsterState.Spirit)
-                : CombatFormulas.StatusResistance(monsterState.StatusResistance, playerState.Spirit);
+            var targetModifiers = target.Caster.Against(from.Side);
+            var fromModifiers = from.Caster.Against(target.Side);
+            var targetState = fromModifiers.ApplyToOpponent(targetModifiers.ApplyToCaster(target.Initial));
+            var fromState = targetModifiers.ApplyToOpponent(fromModifiers.ApplyToCaster(from.Initial));
+            return CombatFormulas.StatusResistance(targetState.StatusResistance, fromState.Spirit);
         }
 
         bool Escapes()
@@ -260,8 +262,8 @@ public static class WogBattle
         bool Attack(Fighter attacker)
         {
             var defender = OpponentOf(attacker);
-            if (defender.Modifiers.StunChance > 0
-                && CombatFormulas.Roll(CombatFormulas.Resist(defender.Modifiers.StunChance, CombatFormulas.StatusResistance(attacker.State.StatusResistance, defender.State.Spirit)), random))
+            if (ModifiersOf(defender, attacker).StunChance > 0
+                && CombatFormulas.Roll(CombatFormulas.Resist(ModifiersOf(defender, attacker).StunChance, CombatFormulas.StatusResistance(attacker.State.StatusResistance, defender.State.Spirit)), random))
             {
                 Record(new AttackEvent(Act(), attacker.Side, [], Damage: 0, ElementMultiplier: 1.0, defender.HealthPoints, Stunned: true) { Target = defender.Side });
                 return false;
@@ -269,7 +271,7 @@ public static class WogBattle
 
             // 攻擊技能的事件緊接在這次出手之前；削減對手 HP 的攻擊技能可能直接打倒對手
             RecordCasts(attacker, attacker.Caster.CastAttack(attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints, defender.Initial.MaxManaPoints,
-                ResistanceOf(defender.Side)));
+                ResistanceOf(defender, attacker)));
             if (defender.HealthPoints == 0)
             {
                 return true;
@@ -282,7 +284,7 @@ public static class WogBattle
             var strikeHits = HitsOf(attacker.Caster.AttackStrikes);
             var progress = new StrikeProgress();
             var actionKinds = strikeHits.Count == 0 || attacker == playerFighter ? NormalAttackKinds(attacker) : null;
-            var hits = strikeHits.Count > 0 ? strikeHits.Count : actionKinds!.Max(attacker.Modifiers.HitsOf);
+            var hits = strikeHits.Count > 0 ? strikeHits.Count : actionKinds!.Max(ModifiersOf(attacker, defender).HitsOf);
             var attackSeconds = Act();
             var (landed, landedDamage, landedCritical) = (0, 0L, false);
             var lastHitSeconds = attackSeconds;
@@ -304,11 +306,12 @@ public static class WogBattle
                         StrikeSource.BothDamage => [AttackKind.Physical],
                         _ => [strikeHits[hit].Strike.JudgedSide],
                     };
+                var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
                 var result = strikeHits.Count > 0
-                    ? RoundResolver.SkillHit(attacker.Modifiers.AttackingAs(attacker.State), defender.Modifiers.DefendingAs(defender.Now), strikeHits[hit].Strike, random,
-                        attacker.Modifiers, defender.Modifiers, attacker.Caster.AttackSkillPointsSpent, normalAttackKinds: hitKinds)
-                    : RoundResolver.Strike(attacker.Modifiers.AttackingAs(attacker.State), defender.Modifiers.DefendingAs(defender.State),
-                        hitKinds.Where(kind => hit < attacker.Modifiers.HitsOf(kind)).ToList(), random, attacker.Modifiers, defender.Modifiers,
+                    ? RoundResolver.SkillHit(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.Now), strikeHits[hit].Strike, random,
+                        attacking, defending, attacker.Caster.AttackSkillPointsSpent, normalAttackKinds: hitKinds)
+                    : RoundResolver.Strike(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.State),
+                        hitKinds.Where(kind => hit < attacking.HitsOf(kind)).ToList(), random, attacking, defending,
                         anyBonusKinds: hitKinds);
                 var damage = result.Damage;
                 // 兩面的一下任一份打中就算打中，打中的任一份暴擊就算暴擊；怪物追加出手的選面照第一份打中的那份
@@ -346,7 +349,7 @@ public static class WogBattle
 
                 if (landedHit
                     && attacker.Caster.StrikeLanded(strikeHits[hit].Entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                        defender.Initial.MaxManaPoints, ResistanceOf(defender.Side)) is { } triggered)
+                        defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker)) is { } triggered)
                 {
                     RecordTriggered(attacker, triggered, hitSeconds);
                     ApplyModifiers();
@@ -377,7 +380,7 @@ public static class WogBattle
             // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效；自己被反射打倒時不生效
             if (strikeHits.Count > 0 && attacker.HealthPoints > 0
                 && attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                    defender.Initial.MaxManaPoints, ResistanceOf(defender.Side)) is { } waited)
+                    defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker)) is { } waited)
             {
                 RecordTriggered(attacker, waited, lastHitSeconds);
             }
@@ -391,7 +394,7 @@ public static class WogBattle
         {
             var defender = OpponentOf(attacker);
             foreach (var cast in attacker.Caster.CastFollowUp(attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints, defender.Initial.MaxManaPoints,
-                         ResistanceOf(defender.Side)))
+                         ResistanceOf(defender, attacker)))
             {
                 Record(SkillEventOf(Apply(attacker, cast), attacker.Side, defender, atSeconds) with { Triggered = true, TriggerKind = SkillTriggerKind.FollowUp });
                 ApplyModifiers();
@@ -405,8 +408,9 @@ public static class WogBattle
                     }
 
                     UpdateHealthPoints();
-                    var result = RoundResolver.SkillHit(attacker.Modifiers.AttackingAs(attacker.State), defender.Modifiers.DefendingAs(defender.Now), strike, random,
-                        attacker.Modifiers, defender.Modifiers, cast.SkillPointsSpent, normalAttackKinds: kinds);
+                    var (attacking, defending) = (ModifiersOf(attacker, defender), ModifiersOf(defender, attacker));
+                    var result = RoundResolver.SkillHit(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.Now), strike, random,
+                        attacking, defending, cast.SkillPointsSpent, normalAttackKinds: kinds);
                     var damage = result.Damage;
                     // 兩面的一下任一份打中就算打中
                     var hitPart = result.Parts.Any(part => part.Hit);
@@ -435,7 +439,7 @@ public static class WogBattle
                         landedDamage += damage;
                         landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
                         if (attacker.Caster.StrikeLanded(entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                                defender.Initial.MaxManaPoints, ResistanceOf(defender.Side), cast.Equipped) is { } triggered)
+                                defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker), cast.Equipped) is { } triggered)
                         {
                             RecordTriggered(attacker, triggered, atSeconds);
                             ApplyModifiers();
@@ -450,7 +454,7 @@ public static class WogBattle
                 }
 
                 if (attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                        defender.Initial.MaxManaPoints, ResistanceOf(defender.Side), cast.Equipped) is { } waited)
+                        defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker), cast.Equipped) is { } waited)
                 {
                     RecordTriggered(attacker, waited, atSeconds);
                     ApplyModifiers();
@@ -500,7 +504,7 @@ public static class WogBattle
         {
             var defender = OpponentOf(attacker);
             RecordCasts(attacker, attacker.Caster.CastAfterHit(timing, damage, attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                defender.Initial.MaxManaPoints, ResistanceOf(defender.Side), critical), hitSeconds);
+                defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker), critical), hitSeconds);
         }
 
         // 有一方倒下了（攻擊方也可能被反射打倒）
@@ -524,7 +528,7 @@ public static class WogBattle
                     break;
                 }
 
-                var (damage, trueDamage) = RoundResolver.Reflected(result, effect.Percent, attacker.State, attacker.Modifiers);
+                var (damage, trueDamage) = RoundResolver.Reflected(result, effect.Percent, attacker.State, ModifiersOf(attacker, holder));
                 if (damage <= 0)
                 {
                     continue;
@@ -637,14 +641,14 @@ public static class WogBattle
         bool RoundEndSkills()
         {
             RecordCasts(playerFighter, playerFighter.Caster.CastAtRoundEnd(playerFighter.HealthPoints, playerFighter.ManaPoints, random, monsterFighter.HealthPoints, monsterFighter.ManaPoints,
-                monster.MaxManaPoints, ResistanceOf(CombatSide.Monster)));
+                monster.MaxManaPoints, ResistanceOf(monsterFighter, playerFighter)));
             if (monsterFighter.HealthPoints == 0)
             {
                 return true;
             }
 
             RecordCasts(monsterFighter, monsterFighter.Caster.CastAtRoundEnd(monsterFighter.HealthPoints, monsterFighter.ManaPoints, random, playerFighter.HealthPoints, playerFighter.ManaPoints,
-                player.MaxManaPoints, ResistanceOf(CombatSide.Player)));
+                player.MaxManaPoints, ResistanceOf(playerFighter, monsterFighter)));
             return playerFighter.HealthPoints == 0;
         }
 
@@ -656,7 +660,7 @@ public static class WogBattle
                 var target = OpponentOf(caster);
                 foreach (var (equipped, scaled) in caster.Caster.DamageOverTimeOn(target.Side))
                 {
-                    var damage = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target.Side)), target.Initial.MaxHealthPoints);
+                    var damage = target.Caster.Current.Capped(CombatFormulas.ResistDamage(scaled, ResistanceOf(target, caster)), target.Initial.MaxHealthPoints);
                     Damage(target, damage);
                     Record(new SkillEvent(Act(), caster.Side, equipped.Skill.Id, equipped.Skill.Name, equipped.Level,
                         caster.ManaPoints, Heal: 0, damage, target.HealthPoints, Lasting: true, TrueDamage: true) { Opponent = target.Side });
