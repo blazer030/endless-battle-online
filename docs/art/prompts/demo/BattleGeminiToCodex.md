@@ -280,6 +280,10 @@ Image 1 is a POSE TEMPLATE: four poses of our female assassin in a 2-column × 2
   - 舉起、揮擊、閃避、勝利照男盜賊：產生器把 thief-m 的四句換成 she/her，斗篷之外加長髮往後飄。
   - 倒下補「沒有手碰到刀」（現用圖刀壓在手下）。
   - 喝藥：舊的 `extra/drink-thief-f.txt` 還寫軟木塞，產生器換成「沒有塞子、只有一個開口」的寫法。`drink-sorcerer-m.txt` 也有塞子，男術士出包時會一樣被換掉。
+  - Gemini 圖（`out/prompt-pack-11-thief-f/pose/gemini-pose.webp`，切格 `gemini/thief-f-pose/`）使用者看過：「動作都差不多，不過喝藥的表藥不太對，但就請 codex 改就好」（Gemini 的喝藥格是平靜的閉眼）。閃避格刀在遠側那隻手，照 Gemini。
+  - Codex：`codexfromgem/run-sf.sh`（sfbrief-A/B/C、sftpl-*、sfstyle-codex-idle.png），三張各一次（130、60、60 秒）。C 張只改喝藥表情：開心閉眼 ^ ^＋臉紅。
+  - 後製：`post.py sfcfg src=thief-f-pose` → `post11.py codexfromgem/sfcfg-4x3.png thief-f-codexfromgem trial-sfcfg-thief-f`（373×322，anchor 0.9317；待機人物高 274，現用 276）。對照 `compare4.py tf` → `shots/cfg4tf-*.png`。
+  - 素材庫 v571 在一階板放了候選列 `thief-f-codexgem`（blob 80ef336c422f6b330e107bc126257e00），等使用者確認。
 - 備案 `--bust`：圖 1 只給這個角色自己的頭到胸，留在產生器裡。原本打算從女戰士起使用，現在改用 `--ref`。原說明如下。
 - **（備案）--bust**：從女戰士起加 `--bust`，圖 1 只給現用待機格的頭到胸（裁到 0.62 身高）。
   - 為什麼選這個：
