@@ -11,6 +11,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private const long VersionBeforeBagExpansions = 21;
     private const long VersionBeforeTickets = 22;
     private const long VersionBeforeRoundGrowth = 33;
+    private const long VersionBeforeCaptureRemoval = 35;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -145,6 +146,44 @@ public class MigrationTests(MySqlDatabaseFixture database)
         }
 
         Assert.Equal([(488, 0, 0, 204, 9390, 1145, 0), (5, 0, 0, 0, 0, 0, 0)], rows);
+    }
+
+    // 規格 region-eggs「A character holding removed items」：補給欄 5 個捕捉器、背包 3 顆舊寵物蛋與 10 瓶 50HP 回復劑、裝備一把短劍；
+    // 捕捉器與舊寵物蛋連同補給欄都清掉，其他不動
+    [Fact]
+    public async Task RemovedCaptureItems_LeaveTheSaves()
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforeCaptureRemoval);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at) VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at) VALUES (1, 1, '老角色', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            INSERT INTO character_inventory (id, character_id, item_id, quantity)
+            VALUES (1, 1, 'item-258', 5), (2, 1, 'pet-egg', 3), (3, 1, 'item-223', 10), (4, 1, 'item-8', 1);
+            INSERT INTO character_equipment (character_id, slot, inventory_id, supply_quantity) VALUES (1, 'Supply', 1, 5), (1, 'Weapon', 4, NULL);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeCaptureRemoval);
+
+        Assert.Equal([("item-223", 10), ("item-8", 1)], await RowsAsync<(string, int)>(connectionString,
+            "SELECT item_id, quantity FROM character_inventory ORDER BY id", reader => (reader.GetString(0), reader.GetInt32(1))));
+        Assert.Equal([("Weapon", 4L)], await RowsAsync<(string, long)>(connectionString,
+            "SELECT slot, inventory_id FROM character_equipment ORDER BY slot", reader => (reader.GetString(0), reader.GetInt64(1))));
+    }
+
+    private static async Task<List<T>> RowsAsync<T>(string connectionString, string sql, Func<System.Data.Common.DbDataReader, T> read)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new MySqlCommand(sql, connection);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        var rows = new List<T>();
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            rows.Add(read(reader));
+        }
+
+        return rows;
     }
 
     // Testcontainers 的 root 密碼與一般使用者相同；一般使用者沒有建立 schema 的權限
