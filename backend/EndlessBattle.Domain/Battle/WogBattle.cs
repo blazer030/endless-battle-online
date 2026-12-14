@@ -356,13 +356,16 @@ public static class WogBattle
                 return false;
             }
 
-            // 攻擊技能的事件緊接在這次出手之前；削減對手 HP 的攻擊技能可能直接打倒對手
+            // 攻擊技能的事件緊接在這次出手之前；削減對手 HP 的攻擊技能可能直接打倒對手。
+            // 打倒的是寵物時戰鬥沒有結束，這次出手剩下的改打新的目標（主角）
             RecordCasts(attacker, attacker.Caster.CastAttack(attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints, defender.Initial.MaxManaPoints,
                 ResistanceOf(defender, attacker)));
-            if (defender.HealthPoints == 0)
+            if (Over())
             {
                 return true;
             }
+
+            defender = OpponentOf(attacker);
 
             ApplyModifiers();
 
@@ -431,9 +434,11 @@ public static class WogBattle
                     landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
                 }
 
+                // 觸發的效果落在效果開始時的目標：這一下打倒寵物時是主角，照主角的 HP、SP 與抵抗算
+                var affected = OpponentOf(attacker);
                 if (landedHit
-                    && attacker.Caster.StrikeLanded(strikeHits[hit].Entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                        defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker)) is { } triggered)
+                    && attacker.Caster.StrikeLanded(strikeHits[hit].Entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, affected.HealthPoints, affected.ManaPoints,
+                        affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker)) is { } triggered)
                 {
                     RecordTriggered(attacker, triggered, hitSeconds);
                     ApplyModifiers();
@@ -446,7 +451,7 @@ public static class WogBattle
                 {
                     foreach (var cast in attacker.Caster.NormalAttackLanded(attacker.HealthPoints, attacker.ManaPoints))
                     {
-                        Record(SkillEventOf(cast, attacker.Side, defender, hitSeconds) with { Triggered = true });
+                        Record(SkillEventOf(cast, attacker.Side, OpponentOf(attacker), hitSeconds) with { Triggered = true });
                     }
                 }
 
@@ -461,10 +466,11 @@ public static class WogBattle
                 }
             }
 
-            // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效；自己被反射打倒時不生效
+            // 出手清單打完（或對手倒下而停）後，等出手打完的效果依命中結果生效；自己被反射打倒時不生效。落在這時的目標
+            var waitedOn = OpponentOf(attacker);
             if (strikeHits.Count > 0 && attacker.HealthPoints > 0
-                && attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                    defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker)) is { } waited)
+                && attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, waitedOn.HealthPoints, waitedOn.ManaPoints,
+                    waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker)) is { } waited)
             {
                 RecordTriggered(attacker, waited, lastHitSeconds);
             }
@@ -518,8 +524,9 @@ public static class WogBattle
                         landed++;
                         landedDamage += damage;
                         landedCritical |= result.Parts.Any(part => part.Hit && part.Critical);
-                        if (attacker.Caster.StrikeLanded(entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                                defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker), cast.Equipped) is { } triggered)
+                        var affected = OpponentOf(attacker);
+                        if (attacker.Caster.StrikeLanded(entry, damage, attacker.HealthPoints, attacker.ManaPoints, random, affected.HealthPoints, affected.ManaPoints,
+                                affected.Initial.MaxManaPoints, ResistanceOf(affected, attacker), cast.Equipped) is { } triggered)
                         {
                             RecordTriggered(attacker, triggered, atSeconds);
                             ApplyModifiers();
@@ -527,20 +534,22 @@ public static class WogBattle
                     }
 
                     HitSkills(attacker, result, atSeconds);
-                    if (defender.HealthPoints == 0)
+                    // 只有主角或怪物倒下才停；寵物倒下時剩下的下打新的目標（主角）
+                    if (Over())
                     {
                         break;
                     }
                 }
 
-                if (attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, defender.HealthPoints, defender.ManaPoints,
-                        defender.Initial.MaxManaPoints, ResistanceOf(defender, attacker), cast.Equipped) is { } waited)
+                var waitedOn = OpponentOf(attacker);
+                if (attacker.Caster.StrikesDone(landed, landedCritical, ClampToInt(landedDamage), attacker.HealthPoints, attacker.ManaPoints, random, waitedOn.HealthPoints, waitedOn.ManaPoints,
+                        waitedOn.Initial.MaxManaPoints, ResistanceOf(waitedOn, attacker), cast.Equipped) is { } waited)
                 {
                     RecordTriggered(attacker, waited, atSeconds);
                     ApplyModifiers();
                 }
 
-                if (defender.HealthPoints == 0)
+                if (Over())
                 {
                     return;
                 }

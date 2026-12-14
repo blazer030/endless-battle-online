@@ -148,4 +148,92 @@ public class MonsterTargetTests
         Assert.Equal(CombatSide.Monster, outcome.Winner);
         Assert.Empty(outcome.Events.OfType<PetDefeatEvent>());
     }
+
+    // 發動時就削掉對手目前 HP percent% 的攻擊技能（沒有出手清單：發動後打普通攻擊）
+    private static EquippedSkill Cutting(double percent) =>
+        new(new SkillDefinition("cut", "斬魂", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new PercentDamageEffect(percent, 0)])]) { Role = SkillRole.Attack }, 1, 1);
+
+    // 缺陷：攻擊技能發動時就把寵物打到 0 HP，戰鬥被當成主角戰敗。主角 HP 還很多，第 1 回合不該結束
+    [Fact]
+    public void Attack_skill_that_fells_the_pet_does_not_end_the_fight()
+    {
+        var outcome = Run(Hero(), Monster(), Pet(), [Cutting(100)]);
+
+        Assert.True(outcome.Rounds > 1);
+        Assert.DoesNotContain(Round(outcome, 1), battleEvent => battleEvent is DefeatEvent);
+    }
+
+    // 規格「The rest of the attack goes to the hero when the pet falls」：技能發動時寵物倒下，同一次出手的普通攻擊改打主角
+    [Fact]
+    public void Normal_attack_after_the_skill_fells_the_pet_hits_the_hero()
+    {
+        var outcome = Run(Hero(), Monster(), Pet(), [Cutting(100)]);
+
+        var round = Round(outcome, 1);
+        var cut = round.OfType<SkillEvent>().Single(cast => cast.Caster == CombatSide.Monster);
+        Assert.Equal((CombatSide.Pet, 0), (cut.Opponent, cut.OpponentHealthPointsAfter));
+        Assert.IsType<PetDefeatEvent>(round[round.IndexOf(cut) + 1]);
+        Assert.Equal(CombatSide.Player, Assert.Single(MonsterHits(round)).Target);
+    }
+
+    // 普通攻擊打中後追加出手：照物理傷害打 hits 下
+    private static EquippedSkill Echo(int hits) =>
+        new(new SkillDefinition("echo", "迴響", SkillType.Passive, SkillTiming.AfterNormalAttackHit, "",
+            [new SkillLevel(1, 0, 0, [], [], []) { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, hits, DamageType.Physical, JudgedAs: null)] }]) { Role = SkillRole.Support }, 1, 1);
+
+    // 缺陷：追加出手的第一下打倒寵物，剩下的就不打了。主角這回合要吃到剩下兩下（各 80）
+    [Fact]
+    public void Follow_up_that_fells_the_pet_still_hurts_the_hero()
+    {
+        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 100), [Echo(3)]);
+
+        Assert.Equal(160, MonsterHits(Round(outcome, 1)).Where(hit => hit.Target == CombatSide.Player).Sum(hit => hit.Damage));
+    }
+
+    // 規格「The rest of the attack goes to the hero when the pet falls」：普通攻擊把寵物打到 20，追加出手第一下打倒牠，剩下兩下改打主角
+    [Fact]
+    public void Rest_of_the_follow_up_goes_to_the_hero_when_the_pet_falls()
+    {
+        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 100), [Echo(3)]);
+
+        Assert.Equal([CombatSide.Pet, CombatSide.Pet, CombatSide.Player, CombatSide.Player], MonsterHits(Round(outcome, 1)).Select(hit => hit.Target));
+    }
+
+    // 機率 100、冷卻 10 的攻擊技能：打 1 下，這一級另有等出手打完（有任何一下打中）才生效的效果
+    private static EquippedSkill StrikeThen(SkillEffect waiting) =>
+        new(new SkillDefinition("crush", "碾碎", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 10, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [waiting with { When = SkillEffectWhen.AnyStrikeHit }])
+                { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null)] }]) { Role = SkillRole.Attack }, 1, 1);
+
+    // 缺陷：打倒寵物的那一下的命中後效果照倒下寵物的 HP 算（削 50% 變成 0）。牠倒下之後才開始的效果落在主角，照主角的 HP 算
+    [Fact]
+    public void On_hit_effect_after_the_pet_falls_cuts_the_hero()
+    {
+        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 30), [Strikes(1, new PercentDamageEffect(50, 0))]);
+
+        var cut = Assert.Single(Round(outcome, 1).OfType<SkillEvent>(), cast => cast.Triggered);
+        Assert.Equal((CombatSide.Player, 5000, 5000), (cut.Opponent, cut.Damage, cut.OpponentHealthPointsAfter));
+    }
+
+    // 規格「The monster's effects on an opponent fall on its target of that round」：效果開始那一刻寵物已經倒下 → 記在寵物倒下之後
+    [Fact]
+    public void On_hit_effect_after_the_pet_falls_comes_after_its_defeat()
+    {
+        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 30), [Strikes(1, new PercentDamageEffect(50, 0))]);
+
+        var round = Round(outcome, 1);
+        var cut = round.OfType<SkillEvent>().Single(cast => cast.Triggered);
+        Assert.True(round.IndexOf(cut) > round.FindIndex(battleEvent => battleEvent is PetDefeatEvent));
+    }
+
+    // 等出手打完才生效的效果同理：出手的最後一下打倒寵物，效果照主角的 HP 算
+    [Fact]
+    public void Waiting_effect_after_the_pet_falls_cuts_the_hero()
+    {
+        var outcome = Run(Hero(), Monster(at: 80), Pet(hp: 30), [StrikeThen(new PercentDamageEffect(50, 0))]);
+
+        var cut = Assert.Single(Round(outcome, 1).OfType<SkillEvent>(), cast => cast.Triggered);
+        Assert.Equal((CombatSide.Player, 5000), (cut.Opponent, cut.Damage));
+    }
 }
