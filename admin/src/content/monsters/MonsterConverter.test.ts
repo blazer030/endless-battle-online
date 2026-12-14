@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { ContentParseError } from "../shared/parse"
 import { MonsterConverter, type MonsterDto } from "./MonsterConverter"
-import { monsterDto } from "./testData"
+import { monsterBody, monsterDto } from "./testData"
 
 const convertList = (dtos: unknown[]) =>
   dtos.map((dto, index) => MonsterConverter.toVo(dto as MonsterDto, `monsters[${index}]`))
@@ -51,10 +51,10 @@ describe("MonsterConverter", () => {
   })
 
   it("ignores fields it does not know", () => {
-    const vo = MonsterConverter.toVo({ ...monsterDto(), rarity: 3 } as MonsterDto)
+    const vo = MonsterConverter.toVo({ ...monsterDto(), legacyField: 3 } as MonsterDto)
 
     expect(vo.name).toBe("史萊姆")
-    expect("rarity" in vo).toBe(false)
+    expect("legacyField" in vo).toBe(false)
   })
 
   // 可選的戰鬥欄位：有寫就原樣帶回，沒寫就不送
@@ -63,7 +63,7 @@ describe("MonsterConverter", () => {
 
     const back = MonsterConverter.toDto(MonsterConverter.toVo(dto))
 
-    expect(back).toEqual(dto)
+    expect(back).toEqual(monsterBody(dto))
     expect("evasion" in back).toBe(false)
     expect("armorPenetration" in back).toBe(false)
   })
@@ -73,8 +73,34 @@ describe("MonsterConverter", () => {
       exclusiveMissionId: "mission-2",
       isNpc: true,
       npcMessage: "你好",
+      rarity: "Rare",
+      hatchable: false,
     })
 
-    expect(MonsterConverter.toDto(MonsterConverter.toVo(dto))).toEqual(dto)
+    expect(MonsterConverter.toDto(MonsterConverter.toVo(dto))).toEqual(monsterBody(dto))
+  })
+
+  // 規格 content-draft「Monster records carry rarity and the hatchable flag」：沒寫的不送，有效值只讀
+  it("reads the effective values and sends only the stated ones", () => {
+    const vo = MonsterConverter.toVo(
+      monsterDto({ encounterRate: 5, effectiveRarity: "Uncommon", effectiveHatchable: false }),
+    )
+
+    expect([vo.rarity, vo.hatchable, vo.effectiveRarity, vo.effectiveHatchable]).toEqual([
+      null,
+      null,
+      "Uncommon",
+      false,
+    ])
+    const body = MonsterConverter.toDto(vo)
+    expect(
+      ["rarity", "hatchable", "effectiveRarity", "effectiveHatchable"].filter((key) => key in body),
+    ).toEqual([])
+  })
+
+  it("reports the path of an unknown rarity", () => {
+    expect(() => convertList([monsterDto({ rarity: "Mythic" as never })])).toThrow(
+      "monsters[0].rarity",
+    )
   })
 })

@@ -6,7 +6,14 @@ import { App } from "../../App"
 import { chooseOption, visibleOptions } from "../../test/antd"
 import { mockFetch, respond, type FetchCall } from "../../test/fetchMock"
 import type { MonsterDto } from "./MonsterConverter"
-import { itemRecords, missionRecords, monsterDto, placeRecords, skillRecords } from "./testData"
+import {
+  itemRecords,
+  missionRecords,
+  monsterBody,
+  monsterDto,
+  placeRecords,
+  skillRecords,
+} from "./testData"
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -132,8 +139,9 @@ describe("MonsterFormModal", () => {
     let saved = monsterDto()
     const calls = renderMonsters({
       "GET /admin/content/monsters": () => [saved],
+      // 伺服器讀回時會算出有效稀有度與可否孵化
       "PUT /admin/content/monsters/monster-1": (body: MonsterDto) => {
-        saved = body
+        saved = { ...body, effectiveRarity: "Common", effectiveHatchable: true }
         return savedStatus
       },
     })
@@ -146,7 +154,7 @@ describe("MonsterFormModal", () => {
     await save(dialog)
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(lastBody(calls, "PUT")).toEqual({ ...monsterDto(), money: 40 })
+    expect(lastBody(calls, "PUT")).toEqual({ ...monsterBody(monsterDto()), money: 40 })
     // 打開頁面讀一次，存檔後要再讀一次草稿狀態
     await waitFor(() =>
       expect(
@@ -228,7 +236,7 @@ describe("MonsterFormModal", () => {
 
     await waitFor(() => expect(lastBody(calls, "PUT")?.isNpc).toBe(true))
     expect(lastBody(calls, "PUT")).toEqual({
-      ...monsterDto(),
+      ...monsterBody(monsterDto()),
       hitPoints: 0,
       skillPoints: 0,
       physicalDamage: 0,
@@ -274,7 +282,7 @@ describe("MonsterFormModal", () => {
     await save(dialog)
 
     await waitFor(() =>
-      expect(lastBody(calls, "POST")).toEqual({ ...monsterDto(), id: "monster-900" }),
+      expect(lastBody(calls, "POST")).toEqual({ ...monsterBody(monsterDto()), id: "monster-900" }),
     )
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
@@ -461,5 +469,68 @@ describe("MonsterFormModal", () => {
 
     expect(await within(dialog).findByText(/skills\[0\]/)).toBeInTheDocument()
     expect(within(dialog).getByRole("button", { name: "儲存" })).toBeDisabled()
+  })
+})
+
+// 規格 admin-console「The monster form edits rarity and whether it can hatch」
+describe("MonsterFormModal rarity and hatching", () => {
+  const formItem = (dialog: HTMLElement, label: string) =>
+    within(dialog).getByRole("combobox", { name: label }).closest<HTMLElement>(".ant-form-item")!
+  const shown = (dialog: HTMLElement, label: string) =>
+    formItem(dialog, label).querySelector(".ant-select")?.textContent
+  const beside = (dialog: HTMLElement, label: string) =>
+    formItem(dialog, label).querySelector(".ant-form-item-extra")?.textContent
+
+  it("shows the default the game uses beside each select", async () => {
+    renderMonsters()
+    const dialog = await openEdit()
+
+    expect([shown(dialog, "稀有度"), beside(dialog, "稀有度")]).toEqual(["依出現率", "普通"])
+    expect([shown(dialog, "可孵化"), beside(dialog, "可孵化")]).toEqual(["預設", "可以"])
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "稀有度" }))
+    expect(visibleOptions()).toEqual(["依出現率", "普通", "少見", "稀有", "傳說"])
+
+    await setNumber(dialog, "遇敵率", "5")
+    expect(beside(dialog, "稀有度")).toBe("少見")
+  })
+
+  it("saves a stated rarity and a monster that cannot hatch", async () => {
+    const calls = renderMonsters()
+    const dialog = await openEdit()
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "稀有度" }), "稀有")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "可孵化" }), "不可以")
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect([lastBody(calls, "PUT").rarity, lastBody(calls, "PUT").hatchable]).toEqual([
+      "Rare",
+      false,
+    ])
+  })
+
+  it("leaves unstated fields out of the saved record", async () => {
+    const calls = renderMonsters()
+    const dialog = await openEdit()
+
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    const body = lastBody(calls, "PUT")
+    expect(["rarity", "hatchable"].filter((key) => key in body)).toEqual([])
+  })
+
+  it("locks hatching for a mission monster", async () => {
+    const calls = renderMonsters({}, [
+      monsterDto({ exclusiveMissionId: "mission-2", effectiveHatchable: false }),
+    ])
+    const dialog = await openEdit()
+
+    expect(within(dialog).getByRole("combobox", { name: "可孵化" })).toBeDisabled()
+    expect(shown(dialog, "可孵化")).toBe("不可以")
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect("hatchable" in lastBody(calls, "PUT")).toBe(false)
   })
 })

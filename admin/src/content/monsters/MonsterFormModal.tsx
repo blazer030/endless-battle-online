@@ -19,6 +19,13 @@ import {
 } from "./monsterFormValues"
 import { monsterRepository } from "./monsterRepository"
 import type { MonsterVo } from "./MonsterVo"
+import {
+  defaultHatchable,
+  defaultRarity,
+  hatchableLabel,
+  monsterRarities,
+  rarityLabels,
+} from "./rarity"
 
 const combatFields: readonly (readonly [keyof MonsterFormValues, string])[] = [
   ["hitPoints", "HP"],
@@ -135,6 +142,44 @@ function SkillList() {
   )
 }
 
+const rarityOptions = [
+  { value: "", label: "依出現率" },
+  ...monsterRarities.map((rarity) => ({ value: rarity, label: rarityLabels[rarity] })),
+]
+
+const hatchOptions = [
+  { value: "", label: "預設" },
+  { value: "yes", label: "可以" },
+  { value: "no", label: "不可以" },
+]
+
+// 旁邊顯示欄位留在第一個選項時遊戲用的值；任務怪不能孵，可孵化鎖在「不可以」
+function RarityFields() {
+  const form = Form.useFormInstance<MonsterFormValues>()
+  const encounterRate = Form.useWatch("encounterRate", form) ?? 0
+  const missionId = Form.useWatch("exclusiveMissionId", form) ?? ""
+  return (
+    <Row gutter={16}>
+      <Col span={8}>
+        <Form.Item name="rarity" label="稀有度" extra={rarityLabels[defaultRarity(encounterRate)]}>
+          <Select options={rarityOptions} />
+        </Form.Item>
+      </Col>
+      <Col span={8}>
+        {missionId === "" ? (
+          <Form.Item name="hatchable" label="可孵化" extra={hatchableLabel(defaultHatchable(null))}>
+            <Select options={hatchOptions} />
+          </Form.Item>
+        ) : (
+          <Form.Item label="可孵化" extra={hatchableLabel(false)}>
+            <Select aria-label="可孵化" disabled value="no" options={hatchOptions} />
+          </Form.Item>
+        )}
+      </Col>
+    </Row>
+  )
+}
+
 function MonsterFields({ mode }: { mode: "edit" | "create" }) {
   const form = Form.useFormInstance<MonsterFormValues>()
   const isNpc = Form.useWatch("isNpc", form)
@@ -177,6 +222,7 @@ function MonsterFields({ mode }: { mode: "edit" | "create" }) {
           </Form.Item>
         </Col>
       </Row>
+      <RarityFields />
       {isNpc ? (
         <Row gutter={16}>
           <Col span={6}>

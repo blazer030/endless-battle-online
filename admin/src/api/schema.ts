@@ -1950,6 +1950,8 @@ export interface components {
             /** Format: int32 */
             dropRarity: number;
         };
+        /** @enum {unknown} */
+        MonsterRarity: "Common" | "Uncommon" | "Rare" | "Legendary" | null;
         MonsterRecord: {
             id: string;
             name: string;
@@ -2005,6 +2007,10 @@ export interface components {
             exclusiveMissionId: null | string;
             isNpc: boolean;
             npcMessage: null | string;
+            rarity?: null | components["schemas"]["MonsterRarity"];
+            hatchable?: null | boolean;
+            effectiveRarity?: components["schemas"]["MonsterRarity"];
+            effectiveHatchable?: boolean;
         };
         MonsterSkillRecord: {
             skillId: string;

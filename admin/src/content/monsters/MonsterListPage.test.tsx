@@ -74,8 +74,23 @@ describe("MonsterListPage", () => {
     expect(screen.queryByRole("row", { name: /monster-1/ })).not.toBeInTheDocument()
   })
 
+  // 規格 admin-console「The monster form edits rarity and whether it can hatch」：清單顯示有效值
+  it("shows the effective rarity and whether the monster can hatch", async () => {
+    renderMonsters([
+      monsterDto(),
+      monsterDto({ id: "monster-2", effectiveRarity: "Rare", effectiveHatchable: false }),
+    ])
+
+    const common = await screen.findByRole("row", { name: /monster-1/ })
+    const rare = screen.getByRole("row", { name: /monster-2/ })
+    expect(screen.getByRole("columnheader", { name: "稀有度" })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: "可孵化" })).toBeInTheDocument()
+    expect([within(common).getByText("普通"), within(common).getByText("可以")]).toHaveLength(2)
+    expect([within(rare).getByText("稀有"), within(rare).getByText("不可以")]).toHaveLength(2)
+  })
+
   it("shows a monster normally when the response has an extra field", async () => {
-    renderMonsters([{ ...monsterDto(), rarity: 3 }])
+    renderMonsters([{ ...monsterDto(), legacyField: 3 }])
 
     expect(await screen.findByRole("row", { name: /monster-1/ })).toBeInTheDocument()
   })

@@ -164,6 +164,7 @@ function ConsumableFields({ kind }: { kind: ConsumableKind | undefined }) {
           </Col>
         </Row>
       )}
+      {kind === "PetEgg" && <EggPlaceField />}
       {kind && usesAmount(kind) && (
         <Row gutter={16}>
           <Col span={8}>
@@ -179,6 +180,23 @@ function ConsumableFields({ kind }: { kind: ConsumableKind | undefined }) {
         </Row>
       )}
     </>
+  )
+}
+
+function EggPlaceField() {
+  const places = usePlaceOptions().data ?? []
+  return (
+    <Row gutter={16}>
+      <Col span={12}>
+        <Form.Item
+          name="eggPlaceId"
+          label="蛋的地點"
+          rules={[{ required: true, message: "請選擇蛋的地點" }]}
+        >
+          <Select showSearch filterOption={filterChoice} options={namedChoices(places)} />
+        </Form.Item>
+      </Col>
+    </Row>
   )
 }
 

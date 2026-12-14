@@ -25,8 +25,18 @@ export const monsterDto = (overrides: Partial<MonsterDto> = {}): MonsterDto => (
   exclusiveMissionId: null,
   isNpc: false,
   npcMessage: null,
+  effectiveRarity: "Common",
+  effectiveHatchable: true,
   ...overrides,
 })
+
+// 存檔送出的本體：有效稀有度與可否孵化只供顯示，不送回
+export const monsterBody = (dto: MonsterDto): MonsterDto => {
+  const body = { ...dto }
+  delete body.effectiveRarity
+  delete body.effectiveHatchable
+  return body
+}
 
 export const placeRecords = [
   placeDto({

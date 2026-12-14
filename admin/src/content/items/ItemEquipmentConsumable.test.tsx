@@ -358,3 +358,71 @@ describe("ItemFormModal consumables", () => {
     )
   })
 })
+
+// 規格 admin-console「The item form edits the egg place」
+describe("ItemFormModal region eggs", () => {
+  const egg = itemDto({
+    id: "region-egg-1",
+    name: "中央平原的蛋",
+    category: "Consumable",
+    consumableKind: "PetEgg",
+    amount: 1,
+    shopSellable: false,
+    eggPlaceId: 1,
+  })
+  const shownValue = (dialog: HTMLElement, label: string) =>
+    within(dialog).getByRole("combobox", { name: label }).closest(".ant-select")?.textContent
+
+  it("shows the egg place and offers no capture kind", async () => {
+    const calls = renderItemPage([...items, egg], {
+      "PUT /admin/content/items/region-egg-1": { exists: true, valid: true, error: null },
+    })
+    const dialog = await openItemEdit("region-egg-1")
+
+    expect(shownValue(dialog, "蛋的地點")).toBe("中央平原")
+    expect(within(dialog).getByText("能力倍率")).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "消耗品種類" }))
+    expect(visibleOptions()).toContain("寵物蛋")
+    expect(visibleOptions()).not.toContain("捕捉道具")
+
+    await chooseOption(within(dialog).getByRole("combobox", { name: "蛋的地點" }), "灼熱荒漠")
+    await saveItem(dialog, calls, "PUT")
+    expect(lastItemBody(calls, "PUT").eggPlaceId).toBe(2)
+  })
+
+  it("requires the egg place", async () => {
+    const calls = renderItemPage()
+    const dialog = await openItemCreate()
+    await userEvent.type(within(dialog).getByLabelText("id"), "region-egg-9")
+    await userEvent.type(within(dialog).getByLabelText("名稱"), "新的蛋")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "分類" }), "消耗品")
+    await chooseOption(within(dialog).getByRole("combobox", { name: "消耗品種類" }), "寵物蛋")
+    await setNumber(dialog, "數值", "1")
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    expect(await within(dialog).findByText("請選擇蛋的地點")).toBeInTheDocument()
+    expect(lastItemBody(calls, "POST")).toBeUndefined()
+  })
+
+  it("has no egg place for other consumables", async () => {
+    renderItemPage()
+    const dialog = await openItemEdit("item-223")
+
+    expect(within(dialog).queryByRole("combobox", { name: "蛋的地點" })).not.toBeInTheDocument()
+  })
+
+  it("sends the egg place only for an egg", () => {
+    const supply = ItemConverter.toVo(
+      itemDto({
+        category: "Consumable",
+        consumableKind: "Supply",
+        supplyHitPoints: 5,
+        eggPlaceId: 3,
+      }),
+    )
+
+    expect(ItemConverter.toDto(ItemConverter.toVo(egg)).eggPlaceId).toBe(1)
+    expect(ItemConverter.toDto(supply).eggPlaceId).toBeUndefined()
+  })
+})

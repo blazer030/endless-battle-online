@@ -8,6 +8,7 @@ import { matchesSearch } from "../shared/search"
 import { MonsterFormModal } from "./MonsterFormModal"
 import { monsterRepository } from "./monsterRepository"
 import type { MonsterVo } from "./MonsterVo"
+import { hatchableLabel, rarityLabels } from "./rarity"
 
 export function MonsterListPage() {
   const monsters = useQuery({
@@ -52,6 +53,16 @@ export function MonsterListPage() {
           },
           { key: "hitPoints", title: "HP", dataIndex: "hitPoints" },
           { key: "money", title: "金錢", dataIndex: "money" },
+          {
+            key: "rarity",
+            title: "稀有度",
+            render: (_, monster) => rarityLabels[monster.effectiveRarity],
+          },
+          {
+            key: "hatchable",
+            title: "可孵化",
+            render: (_, monster) => hatchableLabel(monster.effectiveHatchable),
+          },
           {
             key: "actions",
             title: "",

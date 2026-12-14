@@ -1,4 +1,5 @@
 import type { ContentElement } from "../shared/elements"
+import type { MonsterRarity } from "./rarity"
 
 export type MonsterDropVo = { readonly itemId: string; readonly dropRarity: number }
 
@@ -42,6 +43,11 @@ type MonsterVoParams = {
   exclusiveMissionId: string | null
   isNpc: boolean
   npcMessage: string | null
+  // 內容寫的稀有度與可否孵化，沒寫是 null；有效值是遊戲實際用的，只供顯示
+  rarity: MonsterRarity | null
+  hatchable: boolean | null
+  effectiveRarity: MonsterRarity
+  effectiveHatchable: boolean
 }
 
 export class MonsterVo {
@@ -76,6 +82,10 @@ export class MonsterVo {
   readonly exclusiveMissionId: string | null
   readonly isNpc: boolean
   readonly npcMessage: string | null
+  readonly rarity: MonsterRarity | null
+  readonly hatchable: boolean | null
+  readonly effectiveRarity: MonsterRarity
+  readonly effectiveHatchable: boolean
 
   private constructor(params: MonsterVoParams) {
     this.id = params.id
@@ -109,6 +119,10 @@ export class MonsterVo {
     this.exclusiveMissionId = params.exclusiveMissionId
     this.isNpc = params.isNpc
     this.npcMessage = params.npcMessage
+    this.rarity = params.rarity
+    this.hatchable = params.hatchable
+    this.effectiveRarity = params.effectiveRarity
+    this.effectiveHatchable = params.effectiveHatchable
   }
 
   static create(params: MonsterVoParams): MonsterVo {

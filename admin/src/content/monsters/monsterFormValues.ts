@@ -1,5 +1,9 @@
 import type { ContentElement } from "../shared/elements"
 import { MonsterVo } from "./MonsterVo"
+import { defaultHatchable, defaultRarity, type MonsterRarity } from "./rarity"
+
+// 空字串代表「沒寫」：稀有度依出現率、可孵化用預設
+export type HatchChoice = "" | "yes" | "no"
 
 export type MonsterFormValues = {
   id: string
@@ -35,6 +39,8 @@ export type MonsterFormValues = {
   exclusiveMissionId: string
   isNpc: boolean
   npcMessage: string
+  rarity: MonsterRarity | ""
+  hatchable: HatchChoice
 }
 
 export const blankMonsterValues: MonsterFormValues = {
@@ -69,6 +75,8 @@ export const blankMonsterValues: MonsterFormValues = {
   exclusiveMissionId: "",
   isNpc: false,
   npcMessage: "",
+  rarity: "",
+  hatchable: "",
 }
 
 export function monsterToValues(monster: MonsterVo): MonsterFormValues {
@@ -104,8 +112,12 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
     exclusiveMissionId: monster.exclusiveMissionId ?? "",
     isNpc: monster.isNpc,
     npcMessage: monster.npcMessage ?? "",
+    rarity: monster.rarity ?? "",
+    hatchable: monster.hatchable === null ? "" : monster.hatchable ? "yes" : "no",
   }
 }
+
+const statedHatchable = (choice: HatchChoice) => (choice === "" ? null : choice === "yes")
 
 // NPC 不戰鬥：隱藏的戰鬥欄位存回 0，掉落與技能清空
 const npcCombatValues = {
@@ -137,12 +149,23 @@ const npcCombatValues = {
 } as const
 
 export function monsterFromValues(values: MonsterFormValues): MonsterVo {
+  const exclusiveMissionId = values.exclusiveMissionId === "" ? null : values.exclusiveMissionId
+  const rarity = values.rarity === "" ? null : values.rarity
+  // 任務怪不能孵：鎖住時只保留內容原本寫的「不可以」
+  const hatchable =
+    exclusiveMissionId !== null && values.hatchable === "yes"
+      ? null
+      : statedHatchable(values.hatchable)
   return MonsterVo.create({
     ...values,
     experience: values.experience ?? 0,
     ...(values.isNpc ? npcCombatValues : {}),
     id: values.id.trim(),
-    exclusiveMissionId: values.exclusiveMissionId === "" ? null : values.exclusiveMissionId,
+    exclusiveMissionId,
     npcMessage: values.isNpc && values.npcMessage !== "" ? values.npcMessage : null,
+    rarity,
+    hatchable,
+    effectiveRarity: rarity ?? defaultRarity(values.encounterRate),
+    effectiveHatchable: defaultHatchable(exclusiveMissionId) && (hatchable ?? true),
   })
 }

@@ -11,8 +11,11 @@ import {
   parseString,
 } from "../shared/parse"
 import { MonsterVo } from "./MonsterVo"
+import { monsterRarities } from "./rarity"
 
 export type MonsterDto = components["schemas"]["MonsterRecord"]
+
+const isPresent = (value: unknown) => value !== undefined && value !== null
 
 // 可選欄位沒寫時不送，內容檔也就不會出現這個鍵
 const optional = <K extends string>(key: K, value: number | null) =>
@@ -73,6 +76,12 @@ export const MonsterConverter = {
       exclusiveMissionId: parseNullableString(dto.exclusiveMissionId, field("exclusiveMissionId")),
       isNpc: parseBoolean(dto.isNpc, field("isNpc")),
       npcMessage: parseNullableString(dto.npcMessage, field("npcMessage")),
+      rarity: isPresent(dto.rarity)
+        ? parseOneOf(dto.rarity, field("rarity"), monsterRarities)
+        : null,
+      hatchable: isPresent(dto.hatchable) ? parseBoolean(dto.hatchable, field("hatchable")) : null,
+      effectiveRarity: parseOneOf(dto.effectiveRarity, field("effectiveRarity"), monsterRarities),
+      effectiveHatchable: parseBoolean(dto.effectiveHatchable, field("effectiveHatchable")),
     })
   },
 
@@ -109,6 +118,8 @@ export const MonsterConverter = {
       exclusiveMissionId: vo.exclusiveMissionId,
       isNpc: vo.isNpc,
       npcMessage: vo.npcMessage,
+      ...(vo.rarity === null ? {} : { rarity: vo.rarity }),
+      ...(vo.hatchable === null ? {} : { hatchable: vo.hatchable }),
     }
   },
 }

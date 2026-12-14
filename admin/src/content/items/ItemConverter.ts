@@ -130,6 +130,7 @@ export const ItemConverter = {
         placeId: parseNumber(key.placeId, `${path}.key.placeId`),
         seconds: parseNumber(key.seconds, `${path}.key.seconds`),
       },
+      eggPlaceId: parseOptionalNumber(dto.eggPlaceId, `${path}.eggPlaceId`) ?? null,
       elixir: elixir && {
         kind: parseOneOf(elixir.kind, `${path}.elixir.kind`, elixirKinds),
         multiplier: parseNumber(elixir.multiplier, `${path}.elixir.multiplier`),
@@ -197,6 +198,9 @@ export const ItemConverter = {
           : { fixed: statsToDto(vo.stone.fixed) }),
         boxClass: vo.stone.boxClass ?? undefined,
       }
+    }
+    if (kind === "PetEgg" && vo.eggPlaceId !== null) {
+      dto.eggPlaceId = vo.eggPlaceId
     }
     if (category === "Key" && vo.key) {
       dto.key = { ...vo.key }
