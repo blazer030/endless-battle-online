@@ -356,6 +356,21 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal([("maxHealthPoints", 25, 50)], ranges);
     }
 
+    // 規格 region-eggs「The bag tells which place an egg belongs to」：蛋帶地點名（測試寵物蛋是測試平原的），其他道具是 null
+    [Fact]
+    public async Task Inventory_EggCarriesItsPlaceName()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        await GiveAsync(characterId, "test-pet-egg");
+        await GiveAsync(characterId, "test-supply");
+
+        var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
+
+        Assert.Equal("測試平原", BagItem(inventory, "test-pet-egg").GetProperty("eggPlaceName").GetString());
+        Assert.Equal(JsonValueKind.Null, BagItem(inventory, "test-supply").GetProperty("eggPlaceName").ValueKind);
+    }
+
     // 規格 bag-actions：密藥、魔石、精鍊石、鑰匙各自帶效果數值，其他效果欄位是 null 或空
     [Fact]
     public async Task Inventory_EffectFieldsFollowItemKind()

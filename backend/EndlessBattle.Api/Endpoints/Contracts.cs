@@ -562,7 +562,8 @@ public sealed record InventoryItemResponse(
     ItemElixirResponse? Elixir, // 只有密藥有值
     ItemStoneResponse? Stone, // 只有魔石有值
     IReadOnlyList<RefineRangeResponse> RefineRanges, // 只有精鍊石不為空
-    ItemKeyResponse? Key); // 只有禁區鑰匙有值
+    ItemKeyResponse? Key, // 只有禁區鑰匙有值
+    string? EggPlaceName); // 只有寵物蛋有值：孵得出哪個地點的怪
 
 public sealed record WeaponSkillResponse(string SkillId, string Name, int Level, int Rate);
 

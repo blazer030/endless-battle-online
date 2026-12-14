@@ -2836,6 +2836,7 @@ export interface components {
             stone: null | components["schemas"]["ItemStoneResponse"];
             refineRanges: components["schemas"]["RefineRangeResponse"][];
             key: null | components["schemas"]["ItemKeyResponse"];
+            eggPlaceName: null | string;
         };
         InventoryResponse: {
             bag: components["schemas"]["BagCategoryResponse"][];

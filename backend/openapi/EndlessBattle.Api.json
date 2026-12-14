@@ -3760,7 +3760,8 @@
           "elixir",
           "stone",
           "refineRanges",
-          "key"
+          "key",
+          "eggPlaceName"
         ],
         "type": "object",
         "properties": {
@@ -3894,6 +3895,12 @@
               {
                 "$ref": "#/components/schemas/ItemKeyResponse"
               }
+            ]
+          },
+          "eggPlaceName": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }

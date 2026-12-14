@@ -5,8 +5,9 @@ using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Application.Inventory;
 
-// Sockets 與 Entry.Sockets 同序，附上魔石名稱；ContentOrder 是道具在內容清單的位置（從 0 起）；KeyPlaceName 只有禁區鑰匙有值
-public sealed record InventoryItem(InventoryEntry Entry, ItemDefinition Item, IReadOnlyList<SocketView> Sockets, int ContentOrder, string? KeyPlaceName)
+// Sockets 與 Entry.Sockets 同序，附上魔石名稱；ContentOrder 是道具在內容清單的位置（從 0 起）；KeyPlaceName 只有禁區鑰匙有值、EggPlaceName 只有寵物蛋有值
+public sealed record InventoryItem(
+    InventoryEntry Entry, ItemDefinition Item, IReadOnlyList<SocketView> Sockets, int ContentOrder, string? KeyPlaceName, string? EggPlaceName)
 {
     public static InventoryItem From(InventoryEntry entry, IGameContent content, IReadOnlyDictionary<string, int> contentOrder)
     {
@@ -16,7 +17,8 @@ public sealed record InventoryItem(InventoryEntry Entry, ItemDefinition Item, IR
             item,
             entry.Sockets.Select(socket => new SocketView(socket, content.GetItem(socket.StoneId).Name)).ToList(),
             contentOrder[item.Id],
-            item.Key is { } key ? content.GetPlace(key.PlaceId).Name : null);
+            item.Key is { } key ? content.GetPlace(key.PlaceId).Name : null,
+            item.EggPlaceId is { } eggPlaceId ? content.GetPlace(eggPlaceId).Name : null);
     }
 }
 

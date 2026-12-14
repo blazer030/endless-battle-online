@@ -109,7 +109,8 @@ public static class InventoryEndpoints
                 stone.Max is { } maximum ? StatBonusResponse.From(maximum) : null)
             : null,
         item.Item.Refine is { } refine ? RefineRanges(refine) : [],
-        item.Item.Key is { } key && item.KeyPlaceName is { } placeName ? new ItemKeyResponse(placeName, key.Seconds) : null);
+        item.Item.Key is { } key && item.KeyPlaceName is { } placeName ? new ItemKeyResponse(placeName, key.Seconds) : null,
+        item.EggPlaceName);
 
     private static IReadOnlyList<RefineRangeResponse> RefineRanges(RefineStoneSpec refine) =>
         new (string Stat, StatRange? Range)[]
